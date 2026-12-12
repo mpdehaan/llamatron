@@ -121,17 +121,18 @@ impl ClipSlot {
     }
 
     /// A new clip playing one pattern once.
-    pub fn playing(pattern: &str) -> ClipSlot {
+    pub fn playing(pattern: &str) -> Result<ClipSlot, Refusal> {
         let mut clip = ClipSlot { settings: Settings::default() };
-        // One name is a list of patterns a clip takes.
-        let _ = clip.set_patterns(Some(vec![pattern.to_string()]));
-        clip
+        clip.set_patterns(Some(vec![pattern.to_string()]))?;
+        Ok(clip)
     }
 
     /// Plays other patterns in place of its own, each its new name; the pattern it morphs into stays.
-    pub fn play_renamed_patterns(&mut self, renamed: &dyn Fn(&str) -> String) {
-        // Patterns' new names are names, which a clip's patterns take.
-        let _ = self.change(&PATTERNS, |names| names.iter().map(|name| renamed(name)).collect());
+    pub fn play_renamed_patterns(
+        &mut self,
+        renamed: &dyn Fn(&str) -> String,
+    ) -> Result<(), Refusal> {
+        self.change(&PATTERNS, |names| names.iter().map(|name| renamed(name)).collect())
     }
 
     pub fn first_pattern_name(&self) -> String {
@@ -263,8 +264,8 @@ impl ClipSlot {
     }
 
     /// Takes a generator or a chain out of the clip's chains.
-    pub(crate) fn forget_generator(&mut self, name: &str) {
-        leave_out_listed(&mut self.settings, &CHAINS, name);
+    pub(crate) fn forget_generator(&mut self, name: &str) -> Result<(), Refusal> {
+        leave_out_listed(&mut self.settings, &CHAINS, name)
     }
 
     /// Stops grabbing from a track that goes.
@@ -276,21 +277,22 @@ impl ClipSlot {
 
     /// Follows a rename through the clip: its patterns and the one it morphs into, the track it grabs, its scale, its
     /// chains, and, for a track renamed, its built-in generators.
-    pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) {
+    pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) -> Result<(), Refusal> {
         if rename.is_in(SetSectionWords::PATTERNS) {
-            rename.follow_in(self, &PATTERNS);
-            rename.follow_in(self, &MORPH_TO);
+            rename.follow_in(self, &PATTERNS)?;
+            rename.follow_in(self, &MORPH_TO)?;
         }
         if rename.is_in(SetSectionWords::SCALES) {
-            rename.follow_in(self, &SCALE);
+            rename.follow_in(self, &SCALE)?;
         }
         if rename.is_of_generators() {
-            rename.follow_in(self, &CHAINS);
+            rename.follow_in(self, &CHAINS)?;
         }
         if rename.is_in(SetSectionWords::TRACKS) {
-            rename.follow_in(self, &GRAB_TRACK);
-            rename.follow_in_built_ins(self, &BUILT_IN);
+            rename.follow_in(self, &GRAB_TRACK)?;
+            rename.follow_in_built_ins(self, &BUILT_IN)?;
         }
+        Ok(())
     }
 
     /// Whether the clip plays a pattern, by its name: one of its own, or the one it morphs into.

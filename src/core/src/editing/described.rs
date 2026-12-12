@@ -14,7 +14,7 @@ use crate::editing::band::ColumnGroup;
 use crate::editing::column::Column;
 use crate::editing::control::ControlKind;
 use crate::editing::format::Format;
-use crate::editing::kind::ValueKind;
+use crate::editing::kind::{TakesEveryValue, ValueKind};
 use crate::editing::kinds::whole_list::NumberList;
 use crate::editing::plain::PlainValue;
 use crate::editing::refusal::{Refusal, RefusalWithNearest};
@@ -53,6 +53,12 @@ pub trait HasSettings: Clone + 'static {
     /// Takes the setting out, which is never refused: the object then plays its start.
     fn leave_out<K: ValueKind>(&mut self, setting: &Setting<K>) {
         self.settings_mut().leave_out(setting);
+    }
+
+    /// Stores a value of a kind that takes every value of its type, None taking the setting out, which is never
+    /// refused.
+    fn put<K: TakesEveryValue>(&mut self, setting: &Setting<K>, value: Option<K::Value>) {
+        self.settings_mut().put(setting, value);
     }
 
     /// Changes the value the object holds, where it holds one, such as a name renamed wherever it stands in the value;

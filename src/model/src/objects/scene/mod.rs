@@ -10,7 +10,7 @@ mod tests;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings as _, ObjectLayout, SettingsTab};
-use llamatron_core::editing::refusal::RefusalWithNearest;
+use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::text::fill;
@@ -81,8 +81,7 @@ impl Scene {
 
     pub(crate) fn named(name: &str) -> Scene {
         let mut settings = Settings::default();
-        // A name a set gives is text, which a scene's name always takes.
-        let _ = settings.set(&NAME, Some(name.to_string()));
+        settings.put(&NAME, Some(name.to_string()));
         Scene { settings, clip_slots: Some(Vec::new()) }
     }
 
@@ -165,27 +164,29 @@ impl Scene {
     }
 
     /// Follows a rename through the scene: its scale, its groove, its chains, and its clips.
-    pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) {
+    pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) -> Result<(), Refusal> {
         if rename.is_in(SetSectionWords::SCALES) {
-            rename.follow_in(self, &SCALE);
+            rename.follow_in(self, &SCALE)?;
         }
         if rename.is_in(SetSectionWords::GROOVES) {
-            rename.follow_in(self, &GROOVE);
+            rename.follow_in(self, &GROOVE)?;
         }
         if rename.is_of_generators() {
-            rename.follow_in(self, &CHAINS);
+            rename.follow_in(self, &CHAINS)?;
         }
         for (_, clip) in self.clip_slots.iter_mut().flatten() {
-            clip.follow_rename(rename);
+            clip.follow_rename(rename)?;
         }
+        Ok(())
     }
 
     /// Takes a generator or a chain out of the scene's chains and its clips', the chains left out where none is left.
-    pub(crate) fn forget_generator(&mut self, name: &str) {
-        leave_out_listed(&mut self.settings, &CHAINS, name);
+    pub(crate) fn forget_generator(&mut self, name: &str) -> Result<(), Refusal> {
+        leave_out_listed(&mut self.settings, &CHAINS, name)?;
         for (_, clip) in self.clip_slots.iter_mut().flatten() {
-            clip.forget_generator(name);
+            clip.forget_generator(name)?;
         }
+        Ok(())
     }
 
     /// Adds a copy of a track's clip for another track, where the track has one.

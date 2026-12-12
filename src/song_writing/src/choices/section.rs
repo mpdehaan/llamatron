@@ -212,8 +212,8 @@ impl ChosenSection {
     pub fn of_form(section: FormSection) -> ChosenSection {
         let mut chosen =
             <ChosenSection as HasLayout<WizardChoicesContext<'_>>>::of(Settings::default());
-        // A form's section is a kind of section and bars within a section's limits, so neither is refused.
-        let _ = chosen.set(&KIND, Some(section.part));
+        chosen.put(&KIND, Some(section.part));
+        // A form's bars are within a section's limits, so they are never refused.
         let _ = chosen.set(&BARS, Some(section.bars as i64));
         chosen
     }
@@ -224,11 +224,10 @@ impl ChosenSection {
         let mut own =
             ChosenSection::of_form(FormSection { part: section.part, bars: section.bars() });
         own.drawn_changes = chart.verse_returns.drawn_of(section).to_vec();
-        // The song's own players, drums, entry and fade are values a section takes, so none is refused.
-        let _ = own.set(&WHO_PLAYS, Some(section.plays.clone()));
-        let _ = own.set(&DRUMS, section.drums);
-        let _ = own.set(&ENTERS, section.enters);
-        let _ = own.set(&FADE, Some(section.fade));
+        own.put(&WHO_PLAYS, Some(section.plays.clone()));
+        own.put(&DRUMS, section.drums);
+        own.put(&ENTERS, section.enters);
+        own.put(&FADE, Some(section.fade));
         own
     }
 

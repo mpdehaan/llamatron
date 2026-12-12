@@ -9,7 +9,7 @@ use llamatron_strings::errors;
 use crate::data::Data;
 use crate::editing::allowed::KindValues;
 use crate::editing::control::ControlKind;
-use crate::editing::kind::ValueKind;
+use crate::editing::kind::{TakesEveryValue, ValueKind};
 use crate::editing::kinds::refused;
 use crate::editing::plain::PlainValue;
 use crate::editing::refusal::RefusalWithNearest;
@@ -48,6 +48,8 @@ impl<K: ValueKind> OptionalListKind<K> {
         self.place.value_of(&plain).map(Some)
     }
 }
+
+impl<K: TakesEveryValue> TakesEveryValue for OptionalListKind<K> {}
 
 impl<K: ValueKind> ValueKind for OptionalListKind<K> {
     type Value = Vec<Option<K::Value>>;

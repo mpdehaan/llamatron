@@ -5,7 +5,7 @@
 //! LFO's speed or its Range at the Audio speed, its Wave or its Shape, its Tune and Fine, its Mix, its Sub and whether
 //! it is on. Each takes its settings' words and labels by its number, and Osc 3 offers waves and a range of its own.
 
-use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::kinds::choice::{ChoiceKind, NamedWords};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::step::ListedNumber;
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -76,7 +76,7 @@ pub(crate) struct AshevilleOscillatorSettings {
     pub(crate) speed: Setting<ChoiceKind<AshevilleSpeed>>,
     pub(crate) rate: Setting<WholeKind>,
     pub(crate) range: Setting<ListedNumber>,
-    pub(crate) wave: Setting<ChoiceKind<Wave>>,
+    pub(crate) wave: Setting<ChoiceKind<Wave, NamedWords>>,
     pub(crate) shape: Setting<WholeKind>,
     pub(crate) tune: Setting<WholeKind>,
     pub(crate) fine: Setting<WholeKind>,

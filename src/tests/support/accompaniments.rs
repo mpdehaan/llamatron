@@ -142,7 +142,7 @@ fn song_of_two_tracks(written: ClipContent, octave: i64) -> Setlist {
     song.set(&song::SCALE, Some(test_names::C_MAJOR.to_string())).expect("the scale just added");
     for track in [CHORDS_TRACK, PLAYER_TRACK] {
         let new_track = NewTrack { name: track, place: None, kind: TrackType::Normal };
-        song.add_track(&new_track, Instrument::general_midi(None));
+        song.add_track(&new_track, Instrument::general_midi(None).expect("the drum kit"));
     }
     let chords = Item::Pattern(chords_pattern(octave));
     set.add_item(SetSectionWords::PATTERNS, CHORDS_TRACK, chords).expect("the chords");
@@ -161,7 +161,7 @@ fn the_song(set: &mut Setlist) -> &mut Song {
 
 /// A clip playing a pattern once.
 fn played_once(pattern: &str) -> ClipSlot {
-    let mut clip = ClipSlot::playing(pattern);
+    let mut clip = ClipSlot::playing(pattern).expect("a clip plays a pattern");
     clip.set_repeat(Some(1)).expect("played once");
     clip
 }

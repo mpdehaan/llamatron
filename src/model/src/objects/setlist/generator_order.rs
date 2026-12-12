@@ -8,6 +8,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::listing::move_in_list;
+use llamatron_core::editing::refusal::Refusal;
 
 use super::{generator_sections, Setlist, GENERATOR_ORDER};
 use crate::file::constants::file_format::{FileLayout, SetSectionWords};
@@ -66,32 +67,37 @@ impl Setlist {
 
     /// Moves the item at a place of the list a section's item stands in up or down it; false where it would pass either
     /// end.
-    pub(super) fn move_listed(&mut self, section: &str, place: usize, offset: i64) -> bool {
+    pub(super) fn move_listed(
+        &mut self,
+        section: &str,
+        place: usize,
+        offset: i64,
+    ) -> Result<bool, Refusal> {
         if step_kind(section).is_none() {
-            return self.move_item(section, place, offset);
+            return Ok(self.move_item(section, place, offset));
         }
         let mut listed = self.generators_in_order();
         let moved = move_in_list(&mut listed, place, offset);
         if moved {
-            self.write_generator_order(&listed);
+            self.write_generator_order(&listed)?;
         }
-        moved
+        Ok(moved)
     }
 
     /// Sorts the list a section's item stands in by name for good.
-    pub(super) fn sort_listed(&mut self, section: &str) {
+    pub(super) fn sort_listed(&mut self, section: &str) -> Result<(), Refusal> {
         if step_kind(section).is_none() {
-            return self.sort_section(section);
+            self.sort_section(section);
+            return Ok(());
         }
         let mut listed = self.generators_in_order();
         sort_named(&mut listed);
-        self.write_generator_order(&listed);
+        self.write_generator_order(&listed)
     }
 
-    fn write_generator_order(&mut self, listed: &[(String, &'static str)]) {
+    fn write_generator_order(&mut self, listed: &[(String, &'static str)]) -> Result<(), Refusal> {
         let step = |(name, section): &(String, &str)| Some(order_step(step_kind(section)?, name));
         let steps = listed.iter().filter_map(step).collect();
-        // A list of steps is what the order takes, so it is never refused.
-        let _ = self.set(&GENERATOR_ORDER, Some(Data::List(steps)));
+        self.set(&GENERATOR_ORDER, Some(Data::List(steps)))
     }
 }

@@ -63,7 +63,7 @@ impl Document {
                     .find(|(old, _)| old == name)
                     .map_or(name.to_string(), |(_, new)| new.clone())
             };
-            clip.play_renamed_patterns(&renamed);
+            clip.play_renamed_patterns(&renamed).map_err(Refusal::into_message)?;
             self.put_clip(*index, track, clip)?;
         }
         Ok(())

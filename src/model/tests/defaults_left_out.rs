@@ -21,7 +21,7 @@ const FIRST: usize = 0;
 
 #[test]
 fn a_clips_repeat_at_its_default_is_left_out_and_any_other_is_written() {
-    let mut clip = ClipSlot::playing(PATTERN);
+    let mut clip = ClipSlot::playing(PATTERN).expect("a clip plays a pattern");
     clip.set_repeat(Some(PLAYED_ONCE)).expect("played once");
     assert!(clip.to_data().get(ClipSlotWords::REPEAT).is_none());
     assert_eq!(clip.get(&clip::REPEAT), PLAYED_ONCE);
@@ -31,7 +31,7 @@ fn a_clips_repeat_at_its_default_is_left_out_and_any_other_is_written() {
 
 #[test]
 fn a_clips_velocity_from_above_stays_written_at_any_value() {
-    let mut clip = ClipSlot::playing(PATTERN);
+    let mut clip = ClipSlot::playing(PATTERN).expect("a clip plays a pattern");
     clip.set(&clip::VELOCITY, Some(FULL_VELOCITY)).expect("full velocity");
     assert!(clip.to_data().get(TrackWords::VELOCITY).is_some());
 }

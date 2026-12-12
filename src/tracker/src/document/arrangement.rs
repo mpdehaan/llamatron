@@ -4,6 +4,7 @@
 //! Changes the scenes, tracks and clips of the current song.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refusal::Refusal;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::instrument::{Instrument, SOUND_ENGINE};
@@ -18,7 +19,7 @@ impl Document {
     pub(crate) fn fracture(&mut self) -> Result<Vec<String>, String> {
         let song = self.current_song_name().to_string();
         let mut changed = self.setlist().clone();
-        let copies = changed.fracture(&song);
+        let copies = changed.fracture(&song).map_err(Refusal::into_message)?;
         if !copies.is_empty() {
             self.change_set(|setlist| *setlist = changed);
         }

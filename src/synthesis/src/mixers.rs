@@ -74,9 +74,8 @@ impl MixerChannel {
     pub fn with_sound(&self, sound: &SynthSound) -> MixerChannel {
         let held = sound.to_data();
         let mut mixer = self.clone();
-        // A part the sound holds is data the mixer takes whole.
-        let _ = mixer.set(&CHARACTER, held.get(spec::AMP).cloned());
-        let _ = mixer.set(&EFFECTS, held.get(spec::EFFECTS).cloned());
+        mixer.put(&CHARACTER, held.get(spec::AMP).cloned());
+        mixer.put(&EFFECTS, held.get(spec::EFFECTS).cloned());
         mixer
     }
 

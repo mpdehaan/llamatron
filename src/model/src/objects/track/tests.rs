@@ -91,7 +91,8 @@ fn a_new_tracks_instrument_starts_on_the_first_oscillators_its_type_takes() {
         assert_eq!(track.own_instrument().get(&SOUND_ENGINE), SoundEngine::Synth);
         assert_eq!(oscillators_of(&track), oscillators::first_taken(kind.takes()));
     }
-    let effects_only = Instrument::general_midi_through(1, spec::DRIVE_EFFECT, &[]);
+    let effects_only =
+        Instrument::general_midi_through(1, spec::DRIVE_EFFECT, &[]).expect("the piano");
     let track = Track::new(TrackType::Drum, effects_only.clone());
     assert_eq!(track.own_instrument(), &effects_only);
 }

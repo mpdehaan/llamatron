@@ -176,14 +176,14 @@ impl Pattern {
             rows.push(values);
         }
         let mut pattern = Pattern { steps, settings, rows, hits };
-        pattern.empty_tied_notes();
+        pattern.empty_tied_notes()?;
         Ok(pattern)
     }
 
     /// Empty each step that both ties the note before it on and has a note or grabs one of its own, since a tied step
     /// plays nothing of its own: the tie and the note both go, the step a rest.
-    fn empty_tied_notes(&mut self) {
-        let Some(ties) = self.row(PatternRowWords::TIE) else { return };
+    fn empty_tied_notes(&mut self) -> Result<(), RefusalWithNearest> {
+        let Some(ties) = self.row(PatternRowWords::TIE) else { return Ok(()) };
         let tied: Vec<usize> = (0..ties.len()).filter(|step| ties[*step].is_truthy()).collect();
         let tied_notes: Vec<usize> =
             tied.into_iter().filter(|step| self.has_sound(*step)).collect();
@@ -193,9 +193,9 @@ impl Pattern {
             {
                 ties[step] = blank(PatternRowWords::TIE);
             }
-            // The step is one of the pattern's own, so emptying it is never refused.
-            let _ = self.clear_sound(step);
+            self.clear_sound(step)?;
         }
+        Ok(())
     }
 
     pub fn step_count(&self) -> i128 {

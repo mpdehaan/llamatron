@@ -86,9 +86,11 @@ fn a_rename_is_followed_through_the_scenes_scale_and_chains() {
     let mut scene =
         read(vec![(SceneWords::SCALE, Data::text(MINOR)), (SceneWords::CHAINS, chains)])
             .expect("a scene of names the set holds");
-    scene.follow_rename(&Rename { section: SetSectionWords::SCALES, old: MINOR, new: RENAMED });
+    let scales = Rename { section: SetSectionWords::SCALES, old: MINOR, new: RENAMED };
+    assert!(scene.follow_rename(&scales).is_ok());
     assert_eq!(scene.own(&SCALE), Some(RENAMED.to_string()));
-    scene.follow_rename(&Rename { section: SetSectionWords::CHAINS, old: ARP, new: RENAMED });
+    let chains = Rename { section: SetSectionWords::CHAINS, old: ARP, new: RENAMED };
+    assert!(scene.follow_rename(&chains).is_ok());
     assert_eq!(scene.own(&CHAINS), Some(vec![RENAMED.to_string()]));
 }
 
@@ -97,7 +99,7 @@ fn forgetting_the_last_chain_leaves_the_chains_out() {
     let chains = Data::List(vec![Data::text(ARP)]);
     let mut scene =
         read(vec![(SceneWords::CHAINS, chains)]).expect("a scene of a generator the set holds");
-    scene.forget_generator(ARP);
+    assert!(scene.forget_generator(ARP).is_ok());
     assert_eq!(scene.own(&CHAINS), None);
     assert_eq!(scene.to_data(), Data::map_of(Vec::new()));
 }

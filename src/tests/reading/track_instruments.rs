@@ -63,7 +63,9 @@ fn previewed(setlist: &Setlist) -> Option<String> {
 
 #[test]
 fn the_preview_instrument_follows_its_track() {
-    let renamed = changed(|setlist| setlist.rename_track(spec::SONG, LEAD, RENAMED));
+    let renamed = changed(|setlist| {
+        setlist.rename_track(spec::SONG, LEAD, RENAMED).expect("the track renamed");
+    });
     assert_eq!(previewed(&renamed).as_deref(), Some(RENAMED));
     let deleted = changed(|setlist| remove_track(setlist, LEAD));
     assert_eq!(previewed(&deleted), None);
@@ -87,7 +89,9 @@ fn a_saved_set_keeps_the_instruments_its_tracks_hold() {
 
 #[test]
 fn a_renamed_track_is_followed_by_the_tracks_that_use_its_instrument() {
-    let setlist = changed(|setlist| setlist.rename_track(spec::SONG, LEAD, RENAMED));
+    let setlist = changed(|setlist| {
+        setlist.rename_track(spec::SONG, LEAD, RENAMED).expect("the track renamed");
+    });
     for track in [RENAMED, ECHO, ANSWER] {
         assert_eq!(sound_of(&setlist, track), Some(LEADS_SOUND), "{track}");
     }

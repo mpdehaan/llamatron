@@ -7,7 +7,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::KindValues;
 use llamatron_core::editing::control::ControlKind;
-use llamatron_core::editing::kind::ValueKind;
+use llamatron_core::editing::kind::{TakesEveryValue, ValueKind};
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::setting::Wording;
@@ -20,6 +20,8 @@ use crate::constants::file_format::MECHADRUM_SOUNDS;
 /// A part of a sound, or one of its lists, kept as the data its type's object reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SoundPartKind;
+
+impl TakesEveryValue for SoundPartKind {}
 
 impl ValueKind for SoundPartKind {
     type Value = Data;
@@ -62,6 +64,9 @@ impl ValueKind for SoundPartKind {
 /// shorter list is refused, with the sound its kit fills as its nearest.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SynthSoundKind;
+
+/// A sound is always whole: reading one fills a short kit out to its slots, and its kit is only ever stored whole.
+impl TakesEveryValue for SynthSoundKind {}
 
 impl ValueKind for SynthSoundKind {
     type Value = SynthSound;

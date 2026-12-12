@@ -81,8 +81,7 @@ impl Track {
     /// the type.
     pub(crate) fn new(kind: TrackType, instrument: Instrument) -> Track {
         let mut track = Track { settings: Settings::default(), instrument };
-        // Every type is one a track takes.
-        let _ = track.set(&TRACK_TYPE, Some(kind));
+        track.put(&TRACK_TYPE, Some(kind));
         track.instrument.fit_sound(kind);
         track
     }
@@ -169,8 +168,8 @@ impl Track {
     }
 
     /// Takes a generator or a chain out of the track's chains.
-    pub(crate) fn forget_generator(&mut self, name: &str) {
-        leave_out_listed(&mut self.settings, &CHAINS, name);
+    pub(crate) fn forget_generator(&mut self, name: &str) -> Result<(), Refusal> {
+        leave_out_listed(&mut self.settings, &CHAINS, name)
     }
 
     /// Gives the track an instrument of its own, as when the track it played through goes, its sound fitted to the
@@ -182,16 +181,17 @@ impl Track {
 
     /// Follows a rename through the track: its groove, its chains, and, for a track renamed, its built-in generators and
     /// the track its instrument plays through.
-    pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) {
+    pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) -> Result<(), Refusal> {
         if rename.is_in(SetSectionWords::GROOVES) {
-            rename.follow_in(self, &GROOVE);
+            rename.follow_in(self, &GROOVE)?;
         }
         if rename.is_of_generators() {
-            rename.follow_in(self, &CHAINS);
+            rename.follow_in(self, &CHAINS)?;
         }
         if rename.is_in(SetSectionWords::TRACKS) {
-            rename.follow_in_built_ins(self, &BUILT_IN);
-            self.instrument.follow_rename(rename);
+            rename.follow_in_built_ins(self, &BUILT_IN)?;
+            self.instrument.follow_rename(rename)?;
         }
+        Ok(())
     }
 }

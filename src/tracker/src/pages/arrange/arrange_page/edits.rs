@@ -4,6 +4,7 @@
 //! Adds and pastes clips on Arrange, and asks the questions that several of its edits share.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refusal::Refusal;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::pattern::SCALE_LENGTH;
@@ -99,8 +100,10 @@ fn put_blank_pattern(app: &mut App, row: usize, track: &str) -> Option<String> {
     if !ArrangePage::edited(app, |document| document.add_blank_pattern(&blank)) {
         return None;
     }
-    if !ArrangePage::edited(app, |document| document.put_clip(row, track, ClipSlot::playing(&name)))
-    {
+    let put = |document: &mut Document| {
+        document.put_clip(row, track, ClipSlot::playing(&name).map_err(Refusal::into_message)?)
+    };
+    if !ArrangePage::edited(app, put) {
         return None;
     }
     if !kind.is_drum() {
@@ -196,8 +199,10 @@ impl ArrangePage {
                     }
                     return;
                 };
-                let clip = ClipSlot::playing(pattern);
-                ArrangePage::edited(app, |document| document.put_clip(row, &track, clip));
+                ArrangePage::edited(app, |document| {
+                    let clip = ClipSlot::playing(pattern).map_err(Refusal::into_message)?;
+                    document.put_clip(row, &track, clip)
+                });
             },
         );
         app.show_dialog(Box::new(dialog));

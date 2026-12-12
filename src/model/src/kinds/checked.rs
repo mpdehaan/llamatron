@@ -172,9 +172,8 @@ pub(crate) fn leave_out_listed(
     settings: &mut Settings,
     key: &Setting<CheckedKind<Vec<String>>>,
     name: &str,
-) {
+) -> Result<(), Refusal> {
     let mut names = settings.get(key);
     names.retain(|each| each != name);
-    // The names left are names the setting held, which it takes.
-    let _ = settings.set(key, Some(names).filter(|names| !names.is_empty()));
+    settings.set(key, Some(names).filter(|names| !names.is_empty()))
 }

@@ -8,6 +8,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::refusal::Refusal;
 use llamatron_engine::timing::microseconds_a_quarter;
 use llamatron_engine::units::PERCENT;
 use llamatron_math::Rational;
@@ -73,6 +74,8 @@ pub struct ImportedSong {
     pub silent: i64,
     /// How many of its patterns the set has already, which the song plays in place of new ones.
     pub shared: i64,
+    /// The refusal of each track's sound its instrument refused, whose instrument is off.
+    pub refused: Vec<String>,
 }
 
 fn text(value: &str) -> Data {
@@ -237,16 +240,15 @@ fn suggested_word(text: &str) -> String {
 }
 
 /// The instrument a voice's track holds: its sound through FluidSynth.
-fn fluidsynth_instrument(voice: &ImportedLine) -> Data {
-    Instrument::general_midi(voice.sound).to_data()
+fn fluidsynth_instrument(voice: &ImportedLine) -> Result<Instrument, Refusal> {
+    Instrument::general_midi(voice.sound)
 }
 
 /// The instrument of a voice that FluidSynth has no channel for, which keeps its sound and plays nothing.
-fn silent_instrument(voice: &ImportedLine) -> Data {
-    let mut instrument = Instrument::general_midi(voice.sound);
-    // Off is an engine the instrument takes.
-    let _ = instrument.set(&SOUND_ENGINE, Some(SoundEngine::Off));
-    instrument.to_data()
+fn silent_instrument(voice: &ImportedLine) -> Result<Instrument, Refusal> {
+    let mut instrument = Instrument::general_midi(voice.sound)?;
+    instrument.put(&SOUND_ENGINE, Some(SoundEngine::Off));
+    Ok(instrument)
 }
 
 /// The name a scale gets from a key, such as C_major: lowercase with underscores, the note's name keeping its capital.
@@ -317,10 +319,15 @@ impl ImportedSongBuilder<'_> {
         }
         song.push((file_format::SongWords::SCALE, text(&scale_names[0])));
         let mut tracks = Vec::new();
+        let mut refused = Vec::new();
         for ((track, voice), instrument) in
             track_names.iter().zip(self.voices).zip(self.instruments())
         {
-            tracks.push((text(track), self.track_data(voice, instrument)));
+            let instrument = instrument.unwrap_or_else(|refusal| {
+                refused.push(refusal.into_message());
+                Instrument::off()
+            });
+            tracks.push((text(track), self.track_data(voice, instrument.to_data())));
         }
         song.push((SetSectionWords::TRACKS, Data::Map(tracks)));
         let names = SongNames {
@@ -350,6 +357,7 @@ impl ImportedSongBuilder<'_> {
             scales,
             silent: self.silent_count(),
             shared,
+            refused,
         }
     }
 
@@ -367,8 +375,8 @@ impl ImportedSongBuilder<'_> {
         Data::map_of(data)
     }
 
-    /// The instrument of each voice's track, in order.
-    fn instruments(&self) -> Vec<Data> {
+    /// The instrument of each voice's track, in order; a sound the instrument refuses gives its refusal.
+    fn instruments(&self) -> Vec<Result<Instrument, Refusal>> {
         let mut melodic = 0;
         let mut made = Vec::new();
         for voice in self.voices {

@@ -6,7 +6,7 @@
 //! part's in its engine's part config: a setting it leaves out then plays the value given.
 
 use crate::data::Data;
-use crate::editing::kind::ValueKind;
+use crate::editing::kind::{TakesEveryValue, ValueKind};
 use crate::editing::refusal::Refusal;
 use crate::editing::setting::Setting;
 
@@ -79,16 +79,26 @@ impl Settings {
         setting: &Setting<K>,
         value: Option<K::Value>,
     ) -> Result<(), Refusal> {
+        let checked = value.map(|value| setting.checked(&value)).transpose()?;
+        self.store_taken(setting, checked);
+        Ok(())
+    }
+
+    /// Sets a value of a kind that takes every value of its type, as `set` does, which is never refused.
+    pub fn put<K: TakesEveryValue>(&mut self, setting: &Setting<K>, value: Option<K::Value>) {
+        self.store_taken(setting, value);
+    }
+
+    /// Stores a value the key takes, None taking the setting out.
+    fn store_taken<K: ValueKind>(&mut self, setting: &Setting<K>, value: Option<K::Value>) {
         let Some(value) = value else {
-            self.leave_out(setting);
-            return Ok(());
+            return self.leave_out(setting);
         };
-        let written = setting.kind().written(&setting.checked(&value)?);
+        let written = setting.kind().written(&value);
         match self.values.iter().position(|(name, _)| *name == setting.name()) {
             Some(place) => self.values[place].1 = written,
             None => self.values.push((setting.name(), written)),
         }
-        Ok(())
     }
 
     /// Takes the setting out, which is never refused.

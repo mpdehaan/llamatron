@@ -21,7 +21,7 @@ const GROWN_COUNT: i64 = 3;
 
 #[test]
 fn a_lowest_value_set_above_the_highest_is_refused_and_the_draw_keeps_its_own() {
-    let mut song = Song::at_tempo(TEMPO);
+    let mut song = Song::at_tempo(TEMPO).expect("a song takes the tempo");
     assert!(song.change_draw(DrawName::AD, |draw| draw.set(&HIGHEST, Some(HIGH))).is_ok());
     let refused = song.change_draw(DrawName::AD, |draw| draw.set(&LOWEST, Some(ABOVE_HIGH)));
     assert!(refused.is_err());
@@ -30,7 +30,7 @@ fn a_lowest_value_set_above_the_highest_is_refused_and_the_draw_keeps_its_own() 
 
 #[test]
 fn a_slot_past_a_value_changed_takes_the_nearer_and_a_blank_stays_blank() {
-    let mut song = Song::at_tempo(TEMPO);
+    let mut song = Song::at_tempo(TEMPO).expect("a song takes the tempo");
     let slots = vec![Some(0), Some(ABOVE_HIGH), None];
     assert!(song.change_draw(DrawName::AD, |draw| draw.set(&SLOTS, Some(slots))).is_ok());
     assert!(song.change_draw(DrawName::AD, |draw| draw.set(&HIGHEST, Some(HIGH))).is_ok());
@@ -39,7 +39,7 @@ fn a_slot_past_a_value_changed_takes_the_nearer_and_a_blank_stays_blank() {
 
 #[test]
 fn a_draw_put_back_to_what_it_plays_when_left_out_leaves_the_song() {
-    let mut song = Song::at_tempo(TEMPO);
+    let mut song = Song::at_tempo(TEMPO).expect("a song takes the tempo");
     let redraws = |on| move |draw: &mut Draw| draw.set(&CONDITIONS_REDRAW, on);
     assert!(song.change_draw(DrawName::AD, redraws(Some(true))).is_ok());
     assert_eq!(song.draws().len(), 1);
@@ -49,7 +49,7 @@ fn a_draw_put_back_to_what_it_plays_when_left_out_leaves_the_song() {
 
 #[test]
 fn a_draw_starts_with_blank_slots_and_its_count_adds_blanks_or_takes_the_last_away() {
-    let mut song = Song::at_tempo(TEMPO);
+    let mut song = Song::at_tempo(TEMPO).expect("a song takes the tempo");
     assert_eq!(song.draw(DrawName::AD).slots(), vec![None; STARTING_SLOTS]);
     let count_row = |draw: &Draw| {
         let row = draw_layout().row(SLOTS.id()).expect("the slots' row");

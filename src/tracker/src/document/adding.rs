@@ -15,7 +15,6 @@ use llamatron_model::objects::named::{Chain, NamedScale};
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::song::{self, NewTrack, Song};
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_model::schema::tables::defaults::DEFAULT_TEMPO;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::{errors, names};
 
@@ -77,7 +76,7 @@ impl Document {
         let scale = self.names_of(SetSectionWords::SCALES).first().cloned();
         let instrument = Instrument::starting(TrackType::Normal);
         let scene = named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, FIRST_NUMBER.into())]);
-        let mut song = Song::blank(DEFAULT_TEMPO, &scene);
+        let mut song = Song::blank(&scene);
         song.set(&song::SCALE, scale).map_err(Refusal::into_message)?;
         let main = numbered_name(names::MSG_NEW_MAIN_TRACK_WORD);
         let track = NewTrack { name: &main, place: None, kind: TrackType::Normal };

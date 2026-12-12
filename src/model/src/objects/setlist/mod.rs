@@ -137,13 +137,12 @@ fn kind_of_section(section: &str) -> Option<&'static str> {
 
 /// The set's settings read from a file's data, its hidden visualizers put in the visualizers' order and its Generators
 /// page's order keeping only the steps it can name.
-fn settings_read(data: &Data) -> Settings {
+fn settings_read(data: &Data) -> Result<Settings, Refusal> {
     let mut set = Setlist::of(Setlist::layout().settings_of(data));
     let order = sensible_generator_order(set.own(&GENERATOR_ORDER).as_ref());
-    // Each is a list its setting takes, made sensible.
-    let _ = set.set(&GENERATOR_ORDER, order);
-    let _ = set.set_hidden_visualizers(set.own(&HIDDEN_VISUALIZERS));
-    set.settings
+    set.set(&GENERATOR_ORDER, order)?;
+    set.set_hidden_visualizers(set.own(&HIDDEN_VISUALIZERS))?;
+    Ok(set.settings)
 }
 
 /// A generator order made sensible: each entry a one-key map of a generator's kind to its name, anything else left out.
@@ -204,7 +203,8 @@ impl Setlist {
         }
         let sections = setlist_sections();
         let mut setlist = Setlist {
-            settings: settings_read(&data),
+            settings: settings_read(&data)
+                .map_err(|refusal| SongFileError::plain(refusal.into_message()))?,
             sections: sections.iter().map(|section| NamedItems { section, items: None }).collect(),
         };
         for place in 0..sections.len() {
@@ -384,7 +384,7 @@ impl Setlist {
 
     /// Adds a new song of no tracks and no scenes after the others, at a tempo; refused where a song has the name.
     pub fn add_song(&mut self, name: &str, tempo: i64) -> Result<(), Refusal> {
-        let song = Song::at_tempo(tempo);
+        let song = Song::at_tempo(tempo)?;
         self.add_item(SetSectionWords::SONGS, name, Item::Song(Box::new(song)))
     }
 
@@ -398,45 +398,46 @@ impl Setlist {
     /// reading the scenes from the top and each scene's tracks in the file's order, keeps it, and every later clip that
     /// plays it plays a copy, named as a duplicate is and kept in the pattern's group. A pattern a clip names twice in its
     /// own list stays one pattern there.
-    pub fn fracture(&mut self, song: &str) -> Vec<String> {
+    pub fn fracture(&mut self, song: &str) -> Result<Vec<String>, Refusal> {
         let taken =
             self.items(SetSectionWords::PATTERNS).iter().map(|(name, _)| name.clone()).collect();
         let mut fracturing = PatternCopies::of(taken);
         if let Some(held) = self.song_mut(song) {
-            held.fracture_clips(&mut fracturing);
+            held.fracture_clips(&mut fracturing)?;
         }
         let copies = fracturing.copies();
         for (old, new) in &copies {
-            self.copy_item(SetSectionWords::PATTERNS, old, new);
+            self.copy_item(SetSectionWords::PATTERNS, old, new)?;
         }
-        copies.into_iter().map(|(_, new)| new).collect()
+        Ok(copies.into_iter().map(|(_, new)| new).collect())
     }
 
     /// Renames an item of one of the set's sections, keeping its place, and everything that names it follows: the
     /// Generators page's order and every chain for a generator or a chain, and every song.
-    pub fn rename_item(&mut self, section: &str, old: &str, new: &str) {
+    pub fn rename_item(&mut self, section: &str, old: &str, new: &str) -> Result<(), Refusal> {
         if let Some(items) = self.section_items_mut(section) {
             rename_named(items, old, new);
         }
         let rename = Rename { section, old, new };
         if let Some(kind) = rename.step_kind() {
-            self.follow_in_steps(kind, &rename);
+            self.follow_in_steps(kind, &rename)?;
         }
         for item in self.items_mut(SetSectionWords::SONGS) {
             if let Item::Song(song) = item {
-                song.follow_rename(&rename);
+                song.follow_rename(&rename)?;
             }
         }
+        Ok(())
     }
 
     /// Adds a copy of an item of a section at its end under a new name; a generator's copy comes straight after what it
     /// copies in the Generators page's order, where the set keeps one.
-    pub fn copy_item(&mut self, section: &str, name: &str, new: &str) {
+    pub fn copy_item(&mut self, section: &str, name: &str, new: &str) -> Result<(), Refusal> {
         if let Some(items) = self.section_items_mut(section) {
             copy_named(items, name, new);
         }
         let Some(kind) = step_kind(section) else {
-            return;
+            return Ok(());
         };
         self.change_order(|order| {
             let step = |named: &str| order_step(kind, named);
@@ -444,19 +445,19 @@ impl Setlist {
             if let Some(place) = order.iter().position(|each| *each == step(name)) {
                 order.insert(place + 1, step(new));
             }
-        });
+        })
     }
 
     /// Takes an item out of a section; a generator or a chain goes out of the Generators page's order, every chain's
     /// steps and every song's lists of generators as well.
-    pub fn remove_item(&mut self, section: &str, name: &str) {
+    pub fn remove_item(&mut self, section: &str, name: &str) -> Result<(), Refusal> {
         if let Some(items) = self.section_items_mut(section) {
             items.retain(|(each, _)| each != name);
         }
         let Some(kind) = step_kind(section) else {
-            return;
+            return Ok(());
         };
-        self.change_order(|order| order.retain(|each| *each != order_step(kind, name)));
+        self.change_order(|order| order.retain(|each| *each != order_step(kind, name)))?;
         for item in self.items_mut(SetSectionWords::CHAINS) {
             if let Item::Chain(chain) = item {
                 chain.forget_step(kind, name);
@@ -464,24 +465,26 @@ impl Setlist {
         }
         for item in self.items_mut(SetSectionWords::SONGS) {
             if let Item::Song(song) = item {
-                song.forget_generator(name);
+                song.forget_generator(name)?;
             }
         }
+        Ok(())
     }
 
     /// Renames a track of a song, and every generator of the set that names it follows.
-    pub fn rename_track(&mut self, song: &str, old: &str, new: &str) {
+    pub fn rename_track(&mut self, song: &str, old: &str, new: &str) -> Result<(), Refusal> {
         if let Some(held) = self.song_mut(song) {
-            held.rename_track(old, new);
+            held.rename_track(old, new)?;
         }
         let rename = Rename { section: SetSectionWords::TRACKS, old, new };
         for entry in GENERATOR_REGISTRY {
             for item in self.items_mut(entry.section) {
                 if let Item::Generator(settings) = item {
-                    settings.follow_track_rename(entry.name, &rename);
+                    settings.follow_track_rename(entry.name, &rename)?;
                 }
             }
         }
+        Ok(())
     }
 
     /// The groups the patterns stand in, by name, as many times as patterns name them.
@@ -500,8 +503,7 @@ impl Setlist {
         for item in self.items_mut(SetSectionWords::PATTERNS) {
             if let Item::Pattern(pattern) = item {
                 if pattern.own(&GROUP).as_deref() == Some(old) {
-                    // A group's name is text, which a pattern's group never refuses.
-                    let _ = pattern.set(&GROUP, Some(new.to_string()));
+                    pattern.put(&GROUP, Some(new.to_string()));
                 }
             }
         }
@@ -510,27 +512,27 @@ impl Setlist {
     /// Follows the rename of a generator or a chain, named by a kind, through the Generators page's order and every
     /// chain's steps.
     /// Changes the steps of the Generators page's order, where the set keeps one.
-    fn change_order(&mut self, change: impl FnOnce(&mut Vec<Data>)) {
-        // Each change keeps the order a list of steps naming items of the set, which the setting takes.
-        let _ = self.change(&GENERATOR_ORDER, |mut order| {
+    fn change_order(&mut self, change: impl FnOnce(&mut Vec<Data>)) -> Result<(), Refusal> {
+        self.change(&GENERATOR_ORDER, |mut order| {
             if let Data::List(steps) = &mut order {
                 change(steps);
             }
             order
-        });
+        })
     }
 
-    fn follow_in_steps(&mut self, kind: &str, rename: &Rename<'_>) {
+    fn follow_in_steps(&mut self, kind: &str, rename: &Rename<'_>) -> Result<(), Refusal> {
         self.change_order(|order| {
             for step in order.iter_mut() {
                 rename.follow_in_step(step, kind);
             }
-        });
+        })?;
         for item in self.items_mut(SetSectionWords::CHAINS) {
             if let Item::Chain(chain) = item {
                 chain.follow_rename(kind, rename);
             }
         }
+        Ok(())
     }
 
     /// A section's items, to change; none for a section the file left out.

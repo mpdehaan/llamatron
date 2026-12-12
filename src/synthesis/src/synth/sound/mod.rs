@@ -75,11 +75,10 @@ impl SynthSound {
         let mut sound = SynthSound { settings: Settings::read(data, names.into_iter()) };
         if SynthSound::short_kit(data).is_some() {
             let voices = Kit::of(&sound.part(spec::OSCILLATORS)).voices_data();
-            // A kit's voices filled out to its slots are voices the oscillators take, as they took those listed.
-            let _ = sound.change(&OSCILLATORS, |mut oscillators| {
-                oscillators.set(KIT_VOICES, voices);
-                oscillators
-            });
+            let mut oscillators =
+                sound.own(&OSCILLATORS).unwrap_or_else(|| Data::map_of(Vec::new()));
+            oscillators.set(KIT_VOICES, voices);
+            sound.put(&OSCILLATORS, Some(oscillators));
         }
         sound
     }
@@ -124,9 +123,9 @@ impl SynthSound {
         let empty = || Data::Map(Vec::new());
         let envelopes =
             ENVELOPE_PARTS.iter().map(|part| data.get(part).cloned().unwrap_or_else(empty));
-        // A list of envelopes and a type's own Voices are taken as they are.
-        let _ = sound.set(&ENVELOPES, Some(Data::List(envelopes.collect())));
+        sound.put(&ENVELOPES, Some(Data::List(envelopes.collect())));
         if let Some(voices) = entry.voices {
+            // A type's own Voices are within the Voices' limits, which a walk of the registry holds.
             let _ = sound.set(&VOICES, Some(voices));
         }
         sound
@@ -180,11 +179,9 @@ impl SynthSound {
                 .iter()
                 .map(|each| if *each == part { value.clone() } else { self.part(each) })
                 .collect();
-            // A list of envelopes is taken whole.
-            let _ = self.set(&ENVELOPES, Some(Data::List(envelopes)));
+            self.put(&ENVELOPES, Some(Data::List(envelopes)));
         } else if let Some(setting) = SynthSound::part_setting(part) {
-            // A part is taken as its data.
-            let _ = self.set(setting, Some(value));
+            self.put(setting, Some(value));
         }
     }
 

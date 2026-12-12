@@ -188,6 +188,7 @@ impl MidiImport {
         );
         let mut warnings =
             self.warnings(&voices, &parts, &firsts, &cut, grid, moved, choices.get(&CONTROLS));
+        warnings.extend(song.refused.iter().cloned());
         if song.silent > 0 {
             warnings.push(llamatron_strings::named(
                 llamatron_strings::importing::MSG_WARN_SILENT,

@@ -101,13 +101,13 @@ impl Setlist {
             return Err(refusal);
         }
         match request {
-            ListActionRequest::Rename { name, new } => self.rename_item(section, name, new),
-            ListActionRequest::Copy { name, new } => self.copy_item(section, name, new),
+            ListActionRequest::Rename { name, new } => self.rename_item(section, name, new)?,
+            ListActionRequest::Copy { name, new } => self.copy_item(section, name, new)?,
             ListActionRequest::Move { place, offset } => {
-                return Ok(self.move_listed(section, place, offset))
+                return self.move_listed(section, place, offset)
             }
-            ListActionRequest::Sort => self.sort_listed(section),
-            ListActionRequest::Delete { name } => self.remove_item(section, name),
+            ListActionRequest::Sort => self.sort_listed(section)?,
+            ListActionRequest::Delete { name } => self.remove_item(section, name)?,
         }
         Ok(true)
     }

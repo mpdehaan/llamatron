@@ -11,7 +11,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::format::Format;
-use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::kinds::choice::{ChoiceKind, NamedWords};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -228,7 +228,7 @@ const fn whole(
 }
 
 /// How it plays a clip; as a guitar plays, fretted and struck, where left out.
-pub static MODE: Setting<ChoiceKind<AccompanimentMode>> =
+pub static MODE: Setting<ChoiceKind<AccompanimentMode, NamedWords>> =
     Setting::new(AccompanimentWords::MODE, MSG_MODE_LABEL, ChoiceKind::only_named(MODE_NAMES))
         .defaulting_to(AccompanimentMode::Guitar);
 /// The figure it plays each chord as in keys/band mode; short beat chords where left out.

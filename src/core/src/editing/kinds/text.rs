@@ -6,7 +6,7 @@
 use crate::data::Data;
 use crate::editing::allowed::KindValues;
 use crate::editing::control::ControlKind;
-use crate::editing::kind::ValueKind;
+use crate::editing::kind::{TakesEveryValue, ValueKind};
 use crate::editing::kinds::not_text;
 use crate::editing::plain::{AsPlain, PlainValue};
 use crate::editing::refusal::{Refusal, RefusalWithNearest};
@@ -14,6 +14,8 @@ use crate::editing::setting::Wording;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TypedTextKind;
+
+impl TakesEveryValue for TypedTextKind {}
 
 impl ValueKind for TypedTextKind {
     type Value = String;

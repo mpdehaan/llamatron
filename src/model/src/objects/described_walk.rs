@@ -163,7 +163,7 @@ fn every_groove_setting_comes_back_from_its_file_and_leaves_its_start_out() {
     let read = |data: &Data| Groove::from_data(data).expect("a groove it wrote reads");
     let rows = Groove::layout().rows();
     walk_every_setting(
-        &Groove::straight(1),
+        &Groove::straight(1).expect("one cell is a groove"),
         None,
         &rows,
         &Filing { read: &read, written: &Groove::to_data },
@@ -243,7 +243,7 @@ fn every_clip_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_
     let read = |data: &Data| {
         ClipSlot::from_data(data, &EveryName, WALKED_TRACK).expect("a clip it wrote reads")
     };
-    let mut new = ClipSlot::playing(WALKED_PATTERN);
+    let mut new = ClipSlot::playing(WALKED_PATTERN).expect("a clip plays a pattern");
     assert!(new.set_repeat(Some(MIN_MORPH_REPEAT)).is_ok());
     assert!(new.set_morph_to(Some(WALKED_PATTERN.to_string())).is_ok());
     assert!(new.set_morph_style(Some(morph_styles::MIDDLE)).is_ok());

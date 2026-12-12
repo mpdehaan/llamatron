@@ -5,7 +5,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::refusal::RefusalWithNearest;
+use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_engine::realizer::TEST_SEED;
 use llamatron_engine::units::MAJOR_THIRD;
 use llamatron_math::constants::units::HALVES;
@@ -90,14 +90,17 @@ pub(super) fn names_in(data: &Data, section: &str) -> Vec<String> {
 }
 
 /// An edit's result as the comparison records it: the edit, where, what it was made on, and the set after it.
-/// The set's data after a change made to a copy of its objects.
+/// The set's data after a change made to a copy of its objects; the change's refusal, as text, where the set refuses
+/// it.
 fn changed_copy(
     setlist: &llamatron_model::objects::setlist::Setlist,
-    change: impl FnOnce(&mut llamatron_model::objects::setlist::Setlist),
+    change: impl FnOnce(&mut llamatron_model::objects::setlist::Setlist) -> Result<(), Refusal>,
 ) -> Data {
     let mut copy = setlist.clone();
-    change(&mut copy);
-    copy.to_data()
+    match change(&mut copy) {
+        Ok(()) => copy.to_data(),
+        Err(refusal) => Data::text(&refusal.into_message()),
+    }
 }
 
 /// A change made to a song of the set, where the set has it.
@@ -153,10 +156,14 @@ pub(super) fn section_edits(
     if held.len() > 1 {
         let moved = changed_copy(setlist, |copy| {
             copy.move_item(section, 0, 1);
+            Ok(())
         });
         results.push(edit_of(edits::MOVE, section, first, moved));
     }
-    let sorted = changed_copy(setlist, |copy| copy.sort_section(section));
+    let sorted = changed_copy(setlist, |copy| {
+        copy.sort_section(section);
+        Ok(())
+    });
     results.push(edit_of(edits::SORT, section, first, sorted));
     results
 }
@@ -179,6 +186,7 @@ pub(super) fn scene_edits(
         edits::ADDED,
         changed_copy(setlist, |copy| {
             change_song(copy, song, |held| held.add_scene(0, edits::ADDED));
+            Ok(())
         }),
     ));
     results.push(edit_of(
@@ -187,6 +195,7 @@ pub(super) fn scene_edits(
         edits::ADDED,
         changed_copy(setlist, |copy| {
             change_song(copy, song, |held| held.copy_scene(0, edits::ADDED));
+            Ok(())
         }),
     ));
     results.push(edit_of(
@@ -195,6 +204,7 @@ pub(super) fn scene_edits(
         "",
         changed_copy(setlist, |copy| {
             change_song(copy, song, |held| held.remove_scene(0));
+            Ok(())
         }),
     ));
     if let Some((track, _)) = scene.clip_slots().first() {
@@ -206,6 +216,7 @@ pub(super) fn scene_edits(
                 change_song(copy, song, |held| {
                     held.take_clip(0, track);
                 });
+                Ok(())
             }),
         ));
     }
@@ -248,6 +259,7 @@ pub(super) fn song_edits(
         first,
         changed_copy(setlist, |copy| {
             change_song(copy, song, |held| held.copy_track(first, &new));
+            Ok(())
         }),
     ));
     results.push(edit_of(
@@ -256,6 +268,7 @@ pub(super) fn song_edits(
         first,
         changed_copy(setlist, |copy| {
             change_song(copy, song, |held| held.remove_track(first));
+            Ok(())
         }),
     ));
     if names.len() > 1 {
@@ -263,6 +276,7 @@ pub(super) fn song_edits(
             change_song(copy, song, |held| {
                 held.move_track(0, 1);
             });
+            Ok(())
         });
         results.push(edit_of(edits::MOVE, song, first, moved));
     }
@@ -272,6 +286,7 @@ pub(super) fn song_edits(
             song,
             llamatron_model::objects::song::Song::sort_tracks,
         );
+        Ok(())
     });
     results.push(edit_of(edits::SORT, song, first, sorted));
     results.extend(track_additions(setlist, song));
@@ -279,9 +294,7 @@ pub(super) fn song_edits(
         edits::FRACTURE,
         song,
         "",
-        changed_copy(setlist, |copy| {
-            copy.fracture(song);
-        }),
+        changed_copy(setlist, |copy| copy.fracture(song).map(|_| ())),
     ));
     results.extend(scene_edits(setlist, song));
     results
@@ -307,6 +320,7 @@ fn track_additions(setlist: &llamatron_model::objects::setlist::Setlist, song: &
             edits::ADDED,
             changed_copy(setlist, |copy| {
                 change_song(copy, song, |held| held.add_track(&track, Instrument::off()));
+                Ok(())
             }),
         )
     };

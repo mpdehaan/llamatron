@@ -70,8 +70,7 @@ impl BasicOscillators {
 /// The oscillators a part starts with where it holds no list of its own: one saw.
 fn starting() -> Vec<BasicOscillator> {
     let mut saw = BasicOscillator::from_data(&Data::map_of(Vec::new()));
-    // The saw is a wave the Waveform takes.
-    let _ = saw.set(&WAVEFORM, Some(OscillatorWave::Saw));
+    saw.put(&WAVEFORM, Some(OscillatorWave::Saw));
     vec![saw]
 }
 

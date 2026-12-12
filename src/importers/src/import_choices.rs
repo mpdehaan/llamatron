@@ -67,8 +67,7 @@ impl ImportChoices {
     /// The choices the dialog starts on, for a song of a name, of a file whose notes give a step size.
     pub(crate) fn named(song_name: &str, found_step_size: Rational) -> ImportChoices {
         let mut choices = ImportChoices { settings: Settings::default(), found_step_size };
-        // Any text is a song's name the import can take.
-        let _ = choices.set(&SONG_NAME, Some(song_name.to_string()));
+        choices.put(&SONG_NAME, Some(song_name.to_string()));
         choices
     }
 

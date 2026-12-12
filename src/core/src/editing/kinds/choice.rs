@@ -3,55 +3,78 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! One value of a closed set, each shown by its name.
 
+use std::fmt::Debug;
 use std::marker::PhantomData;
 
 use crate::data::Data;
 use crate::editing::allowed::{KindValues, ShownChoice as Offering};
 use crate::editing::control::ControlKind;
-use crate::editing::kind::ValueKind;
+use crate::editing::kind::{TakesEveryValue, ValueKind};
 use crate::editing::kinds::not_a_choice;
 use crate::editing::plain::PlainValue;
 use crate::editing::refusal::RefusalWithNearest;
 use crate::editing::setting::Wording;
 use crate::editing::word::ClosedSet;
 
-/// One value of a closed set, each shown by the name its table gives its word.
+/// One value of a closed set, each shown by the name its table gives its word; the subset it offers and takes, every
+/// word of its set unless its type says otherwise.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ChoiceKind<W: ClosedSet> {
+pub struct ChoiceKind<W: ClosedSet, S: OfferedSubset = EveryWord> {
     names: &'static [(&'static str, &'static str)],
-    among: OfferedSubset,
-    set: PhantomData<W>,
+    set: PhantomData<(W, S)>,
 }
 
-/// Which of its set's words a choice offers and takes: every one, or only those its table names.
+/// Which of its set's words a choice offers and takes.
+pub trait OfferedSubset: Copy + Debug + PartialEq + Eq + 'static {
+    /// The words offered and taken, in order, from the set's words and the choice's table.
+    fn words(set: &[&'static str], names: &[(&'static str, &'static str)]) -> Vec<&'static str>;
+}
+
+/// Every word of its set.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum OfferedSubset {
-    EveryWord,
-    NamedWords,
+pub struct EveryWord;
+
+impl OfferedSubset for EveryWord {
+    fn words(set: &[&'static str], _names: &[(&'static str, &'static str)]) -> Vec<&'static str> {
+        set.to_vec()
+    }
+}
+
+/// Only the words its table names, in its table's order, such as what lights a gate where it stands.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct NamedWords;
+
+impl OfferedSubset for NamedWords {
+    fn words(_set: &[&'static str], names: &[(&'static str, &'static str)]) -> Vec<&'static str> {
+        names.iter().map(|(word, _)| *word).collect()
+    }
 }
 
 impl<W: ClosedSet> ChoiceKind<W> {
     /// A choice of every word of its set, each shown by its table's name.
     pub const fn named(names: &'static [(&'static str, &'static str)]) -> ChoiceKind<W> {
-        ChoiceKind { names, among: OfferedSubset::EveryWord, set: PhantomData }
+        ChoiceKind { names, set: PhantomData }
     }
 
     /// A choice of every word of its set, each shown as written: a set whose words are the names a person sees.
     pub const fn as_written() -> ChoiceKind<W> {
         ChoiceKind::named(&[])
     }
+}
 
+impl<W: ClosedSet> ChoiceKind<W, NamedWords> {
     /// A choice of only the words its table names, in its table's order, such as what lights a gate where it stands.
-    pub const fn only_named(names: &'static [(&'static str, &'static str)]) -> ChoiceKind<W> {
-        ChoiceKind { names, among: OfferedSubset::NamedWords, set: PhantomData }
+    pub const fn only_named(
+        names: &'static [(&'static str, &'static str)],
+    ) -> ChoiceKind<W, NamedWords> {
+        ChoiceKind { names, set: PhantomData }
     }
+}
 
+impl<W: ClosedSet, S: OfferedSubset> ChoiceKind<W, S> {
     /// The words it offers and takes, in order.
     fn words(&self) -> Vec<&'static str> {
-        match self.among {
-            OfferedSubset::EveryWord => W::WORDS.to_vec(),
-            OfferedSubset::NamedWords => self.names.iter().map(|(word, _)| *word).collect(),
-        }
+        S::words(W::WORDS, self.names)
     }
 
     /// The name a person sees for a word; the word itself where the table names it not.
@@ -60,7 +83,9 @@ impl<W: ClosedSet> ChoiceKind<W> {
     }
 }
 
-impl<W: ClosedSet> ValueKind for ChoiceKind<W> {
+impl<W: ClosedSet> TakesEveryValue for ChoiceKind<W> {}
+
+impl<W: ClosedSet, S: OfferedSubset> ValueKind for ChoiceKind<W, S> {
     type Value = W;
     type Default = W;
 

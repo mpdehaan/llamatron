@@ -10,7 +10,7 @@ mod settings;
 mod sound;
 pub(crate) mod text;
 
-use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::kinds::choice::{ChoiceKind, NamedWords};
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 
@@ -35,7 +35,7 @@ const STARTING_MEMORY: i64 = 30;
 const STARTING_STABILITY: i64 = 100;
 
 /// What lights the gate in the Filter's place: a flash, the key, or any envelope.
-pub(crate) static TRIGGER: Setting<ChoiceKind<GateTrigger>> = Setting::new(
+pub(crate) static TRIGGER: Setting<ChoiceKind<GateTrigger, NamedWords>> = Setting::new(
     spec::TRIGGER,
     synth_text::MSG_TRIGGER,
     ChoiceKind::only_named(text::MSG_TRIGGERS_IN_FILTER),
@@ -49,7 +49,7 @@ pub(crate) static TRIGGER_TIME: Setting<WholeKind> = declared::gauge(
 )
 .defaulting_to(STARTING_FLASH);
 /// What the gate shuts in the Filter's place, its lowpass or both.
-pub(crate) static GATE_MODE: Setting<ChoiceKind<GateMode>> = Setting::new(
+pub(crate) static GATE_MODE: Setting<ChoiceKind<GateMode, NamedWords>> = Setting::new(
     spec::GATE_MODE,
     synth_text::MSG_MODE,
     ChoiceKind::only_named(text::MSG_GATE_MODES_IN_FILTER),
@@ -86,14 +86,14 @@ pub static IN_FILTER: Part = Part {
 };
 
 /// What lights the gate in the Amp's place: a flash, the key, or Env 1, which opens the Amp.
-pub(crate) static TRIGGER_IN_AMP: Setting<ChoiceKind<GateTrigger>> = Setting::new(
+pub(crate) static TRIGGER_IN_AMP: Setting<ChoiceKind<GateTrigger, NamedWords>> = Setting::new(
     spec::TRIGGER,
     synth_text::MSG_TRIGGER,
     ChoiceKind::only_named(text::MSG_TRIGGERS_IN_AMP),
 )
 .defaulting_to(GateTrigger::Flash);
 /// What the gate in the Amp's place shuts: its VCA, its lowpass or both.
-pub(crate) static GATE_MODE_IN_AMP: Setting<ChoiceKind<GateMode>> = Setting::new(
+pub(crate) static GATE_MODE_IN_AMP: Setting<ChoiceKind<GateMode, NamedWords>> = Setting::new(
     spec::GATE_MODE,
     synth_text::MSG_MODE,
     ChoiceKind::only_named(text::MSG_GATE_MODES_IN_AMP),

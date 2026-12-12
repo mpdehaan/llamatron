@@ -120,8 +120,7 @@ impl Draw {
             draw.leave_out(&LOWEST);
             draw.leave_out(&HIGHEST);
         }
-        // The values now stand in order, so holding the slots between them is never refused.
-        let _ = draw.hold_slots_within_values();
+        draw.hold_slots_within_values().map_err(RefusalWithNearest::without_nearest)?;
         Ok(draw)
     }
 
@@ -268,25 +267,27 @@ impl Song {
         Ok(())
     }
 
-    /// A new song as the Songs page adds it: a tempo, no tracks yet, and a first scene that lists no clips.
-    pub fn blank(tempo: i64, first_scene: &str) -> Song {
-        Song {
-            scenes: Some(vec![Scene::named_without_clips(first_scene)]),
-            ..Song::at_tempo(tempo)
-        }
+    /// A new song as the Songs page adds it: no tracks yet, a first scene that lists no clips, and its settings left
+    /// out, so it plays at the default tempo.
+    pub fn blank(first_scene: &str) -> Song {
+        Song { scenes: Some(vec![Scene::named_without_clips(first_scene)]), ..Song::empty() }
     }
 
-    /// A new song of no tracks and no scenes, at a tempo.
-    pub(crate) fn at_tempo(tempo: i64) -> Song {
-        let mut song = Song {
+    /// A new song of no tracks and no scenes, its settings left out.
+    fn empty() -> Song {
+        Song {
             settings: Settings::default(),
             draws: None,
             tracks: Some(Vec::new()),
             scenes: Some(Vec::new()),
-        };
-        // Any number is a tempo.
-        let _ = song.set(&TEMPO, Some(Rational::whole(tempo.into())));
-        song
+        }
+    }
+
+    /// A new song of no tracks and no scenes, at a tempo; refused for a tempo a song does not take.
+    pub(crate) fn at_tempo(tempo: i64) -> Result<Song, Refusal> {
+        let mut song = Song::empty();
+        song.set(&TEMPO, Some(Rational::whole(tempo.into())))?;
+        Ok(song)
     }
 
     /// Adds a new track of no clips at its place, playing an instrument.
@@ -311,8 +312,7 @@ impl Song {
         let Some(mut copy) = scenes.get(index).cloned() else {
             return;
         };
-        // A scene takes any name.
-        let _ = copy.set(&scene::NAME, Some(name.to_string()));
+        copy.put(&scene::NAME, Some(name.to_string()));
         scenes.insert(index + 1, copy);
     }
 
@@ -569,44 +569,47 @@ fn plays_an_instrument(track: &Track, tracks: &[(String, Track)]) -> bool {
 
 impl Song {
     /// Follows a rename through the song: its preview instrument, its scale and its groove, then its tracks and its scenes.
-    pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) {
+    pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) -> Result<(), Refusal> {
         if rename.is_in(SetSectionWords::TRACKS) {
-            rename.follow_in(self, &PREVIEW_INSTRUMENT);
+            rename.follow_in(self, &PREVIEW_INSTRUMENT)?;
         }
         if rename.is_in(SetSectionWords::SCALES) {
-            rename.follow_in(self, &SCALE);
+            rename.follow_in(self, &SCALE)?;
         }
         if rename.is_in(SetSectionWords::GROOVES) {
-            rename.follow_in(self, &GROOVE);
+            rename.follow_in(self, &GROOVE)?;
         }
         for (_, track) in self.tracks.iter_mut().flatten() {
-            track.follow_rename(rename);
+            track.follow_rename(rename)?;
         }
         for scene in self.scenes.iter_mut().flatten() {
-            scene.follow_rename(rename);
+            scene.follow_rename(rename)?;
         }
+        Ok(())
     }
 
     /// Takes a generator or a chain out of every list of generators of the song: its tracks', its scenes' and its clips'.
-    pub(crate) fn forget_generator(&mut self, name: &str) {
+    pub(crate) fn forget_generator(&mut self, name: &str) -> Result<(), Refusal> {
         for (_, track) in self.tracks.iter_mut().flatten() {
-            track.forget_generator(name);
+            track.forget_generator(name)?;
         }
         for scene in self.scenes.iter_mut().flatten() {
-            scene.forget_generator(name);
+            scene.forget_generator(name)?;
         }
+        Ok(())
     }
 
     /// Gives each clip patterns of its own, reading the scenes from the top and each scene's tracks in the file's order.
-    pub(crate) fn fracture_clips(&mut self, fracturing: &mut PatternCopies) {
+    pub(crate) fn fracture_clips(&mut self, fracturing: &mut PatternCopies) -> Result<(), Refusal> {
         let tracks: Vec<String> = self.tracks().iter().map(|(name, _)| name.clone()).collect();
         for scene in self.scenes.iter_mut().flatten() {
             for track in &tracks {
                 if let Some(clip) = scene.clip_slot_mut(track) {
-                    fracturing.give_own_patterns(clip);
+                    fracturing.give_own_patterns(clip)?;
                 }
             }
         }
+        Ok(())
     }
 
     /// Adds a copy of a track right after it, with a copy of its clip in every scene.
@@ -657,14 +660,13 @@ impl Song {
         heirs_track.set_instrument(instrument);
         let heir = heir.clone();
         for (_, track) in users {
-            // The heir is a track of the song, which an instrument may play through.
-            let _ = track.instrument_mut().set(&TRACK, Some(heir.clone()));
+            track.instrument_mut().put(&TRACK, Some(heir.clone()));
         }
     }
 
     /// Renames a track, keeping its place: its clips in every scene keep their places under the new name, and every
     /// setting of the song that names it follows.
-    pub(crate) fn rename_track(&mut self, old: &str, new: &str) {
+    pub(crate) fn rename_track(&mut self, old: &str, new: &str) -> Result<(), Refusal> {
         if let Some(tracks) = self.tracks.as_mut() {
             rename_named(tracks, old, new);
         }
@@ -672,7 +674,7 @@ impl Song {
             scene.rename_clip_track(old, new);
         }
         let rename = Rename { section: SetSectionWords::TRACKS, old, new };
-        self.follow_rename(&rename);
+        self.follow_rename(&rename)
     }
 
     /// Stores the genre, as the program writes it, or nothing where it names no known genre; the subgenre stays only
@@ -691,9 +693,8 @@ impl Song {
 
     fn put_style(&mut self, genre: Option<&str>, subgenre: Option<&str>) {
         let (genre, subgenre) = sensible_style(genre, subgenre);
-        // A genre and a subgenre are text, which both settings take.
-        let _ = self.set(&GENRE, genre.map(str::to_string));
-        let _ = self.set(&SUBGENRE, subgenre.map(str::to_string));
+        self.put(&GENRE, genre.map(str::to_string));
+        self.put(&SUBGENRE, subgenre.map(str::to_string));
     }
 
     pub fn track(&self, name: &str) -> Option<&Track> {
@@ -780,18 +781,15 @@ impl Song {
     }
 
     /// Sets one of its mixers, the submixers before it, where it holds none, filled plain.
-    pub fn set_mixer(&mut self, place: MixerPlace, mixer: &MixerChannel) {
+    pub fn set_mixer(&mut self, place: MixerPlace, mixer: &MixerChannel) -> Result<(), Refusal> {
         let MixerPlace::Submixer(index) = place else {
-            // A mixer written by its own object passes the song's check.
-            let _ = self.set(&MASTER, Some(mixer.to_data()));
-            return;
+            return self.set(&MASTER, Some(mixer.to_data()));
         };
         let held = self.own(&MIXERS);
         let mut mixers = held.as_ref().and_then(Data::as_list).unwrap_or_default().to_vec();
         mixers.resize(mixers.len().max(SUBMIXERS), Data::map_of(Vec::new()));
         mixers[index] = mixer.to_data();
-        // A list of mixers each written by its own object passes the song's check.
-        let _ = self.set(&MIXERS, Some(Data::List(mixers)));
+        self.set(&MIXERS, Some(Data::List(mixers)))
     }
 
     /// The tracks whose instruments play into a submixer, counted from 1: the built-in synths that chose it, in the
@@ -824,14 +822,13 @@ impl Song {
         let engine = instrument.get(&SOUND_ENGINE);
         if engine != before {
             self.refuse_engine(track, engine)?;
-            instrument.start_engine(held.get(&TRACK_TYPE));
+            instrument.start_engine(held.get(&TRACK_TYPE)).map_err(Refusal::into_message)?;
         }
         if engine != before && engine == SoundEngine::OtherTrack {
             let usable = self.tracks_to_use(track);
             let used = instrument.own(&TRACK).filter(|used| usable.contains(used));
             let first = usable.first().cloned().ok_or(errors::ERR_NO_OTHER_INSTRUMENT)?;
-            // A track of the song is one an instrument may play through.
-            let _ = instrument.set(&TRACK, Some(used.unwrap_or(first)));
+            instrument.put(&TRACK, Some(used.unwrap_or(first)));
         }
         if let Some(changed) = self.track_mut(track) {
             changed.set_instrument(instrument);

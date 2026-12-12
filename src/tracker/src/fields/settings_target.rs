@@ -534,8 +534,7 @@ impl LayoutObjectTarget for MixerPlace {
         };
         let mut mixer = song.mixer(*self);
         change(&mut mixer).map_err(Refusal::into_message)?;
-        song.set_mixer(*self, &mixer);
-        Ok(())
+        song.set_mixer(*self, &mixer).map_err(Refusal::into_message)
     }
 }
 

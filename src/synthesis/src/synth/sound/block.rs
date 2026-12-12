@@ -52,9 +52,8 @@ impl EffectBlock {
     /// it holds them, then every setting of the data but its type.
     pub fn with_effect_settings(&self, effect: &Data) -> EffectBlock {
         let mut block = EffectBlock::of_item(&Data::Null);
-        // The block's own Effect and Bypass are values they took.
-        let _ = block.set(&EFFECT, self.own(&EFFECT));
-        let _ = block.set(&BYPASS, self.own(&BYPASS));
+        block.put(&EFFECT, self.own(&EFFECT));
+        block.put(&BYPASS, self.own(&BYPASS));
         let effects = Settings::read(effect, EffectBlock::words().iter().copied());
         EffectBlock { settings: block.settings.followed_by(effects) }
     }

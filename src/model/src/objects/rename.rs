@@ -7,6 +7,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::kind::ValueKind;
+use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::setting::Setting;
 
 use crate::file::constants::file_format::{FileLayout, SetSectionWords};
@@ -51,11 +52,11 @@ impl Rename<'_> {
         &self,
         object: &mut O,
         setting: &Setting<K>,
-    ) where
+    ) -> Result<(), Refusal>
+    where
         K::Value: NamesItems,
     {
-        // The new name is one its section took, so the setting takes it as it took the old one.
-        let _ = object.change(setting, |value| value.renamed(self));
+        object.change(setting, |value| value.renamed(self))
     }
 
     /// Renames a value of a built-in generator's data where it is the old name, or each of a list's items that is.
@@ -105,9 +106,8 @@ impl Rename<'_> {
         &self,
         object: &mut O,
         built_ins: &Setting<CheckedDataKind>,
-    ) {
-        // Built-in generators' data the setting took stays data it takes, a name changed in it.
-        let _ = object.change(built_ins, |built_ins| self.built_ins_renamed(built_ins));
+    ) -> Result<(), Refusal> {
+        object.change(built_ins, |built_ins| self.built_ins_renamed(built_ins))
     }
 
     /// Built-in generators' data, each setting naming the track renamed changed to its new name.

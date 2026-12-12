@@ -21,7 +21,7 @@ use test_names::{BASS, LEAD, PIANO};
 
 #[test]
 fn a_subgenre_that_does_not_fit_its_genre_is_dropped() {
-    let mut song = Song::at_tempo(BEATS);
+    let mut song = Song::at_tempo(BEATS).expect("a song takes the tempo");
     song.set_genre(Some(genres::ROCK));
     song.set_subgenre(Some(genres::PUNK));
     assert_eq!(song.own(&SUBGENRE).as_deref(), Some(genres::PUNK));
@@ -44,11 +44,11 @@ fn a_genre_written_as_a_mashup_is_read_as_the_mashup_genre_and_its_subgenre() {
 
 #[test]
 fn a_renamed_track_is_followed_by_the_preview_instrument_and_a_track_taken_out_forgotten() {
-    let mut song = Song::at_tempo(BEATS);
+    let mut song = Song::at_tempo(BEATS).expect("a song takes the tempo");
     let lead = NewTrack { name: LEAD, place: None, kind: TrackType::Normal };
     song.add_track(&lead, Instrument::off());
     assert!(song.set(&PREVIEW_INSTRUMENT, Some(LEAD.to_string())).is_ok());
-    song.rename_track(LEAD, PIANO);
+    assert!(song.rename_track(LEAD, PIANO).is_ok());
     assert_eq!(song.own(&PREVIEW_INSTRUMENT).as_deref(), Some(PIANO));
     song.remove_track(PIANO);
     assert_eq!(song.own(&PREVIEW_INSTRUMENT), None);
@@ -56,7 +56,7 @@ fn a_renamed_track_is_followed_by_the_preview_instrument_and_a_track_taken_out_f
 
 /// A song of normal tracks by name, each playing an instrument.
 fn song_of(tracks: &[(&str, Instrument)]) -> Song {
-    let mut song = Song::at_tempo(BEATS);
+    let mut song = Song::at_tempo(BEATS).expect("a song takes the tempo");
     for (name, instrument) in tracks {
         let track = NewTrack { name, place: None, kind: TrackType::Normal };
         song.add_track(&track, instrument.clone());
@@ -75,7 +75,7 @@ fn choose(song: &mut Song, track: &str, engine: SoundEngine) -> Result<(), Strin
 fn an_engines_own_settings_stay_while_another_engine_plays() {
     let port = "a port";
     let midi = Instrument::through_port(port, 1).expect("a channel MIDI has");
-    let sampled = Instrument::general_midi(Some(1));
+    let sampled = Instrument::general_midi(Some(1)).expect("the piano");
     let mut song = song_of(&[(LEAD, sampled.clone()), (BASS, sampled), (PIANO, midi)]);
     for engine in [SoundEngine::Synth, SoundEngine::Midi] {
         assert!(choose(&mut song, PIANO, engine).is_ok());
@@ -97,13 +97,13 @@ fn an_engines_own_settings_stay_while_another_engine_plays() {
 /// this one's; the instrument is left as it was.
 #[test]
 fn use_from_other_track_is_refused_with_nothing_to_use_or_while_used() {
-    let mut alone = song_of(&[(LEAD, Instrument::general_midi(Some(1)))]);
+    let mut alone = song_of(&[(LEAD, Instrument::general_midi(Some(1)).expect("the piano"))]);
     let refused = choose(&mut alone, LEAD, SoundEngine::OtherTrack);
     assert_eq!(refused, Err(errors::ERR_NO_OTHER_INSTRUMENT.to_string()));
     let lead = alone.track_instrument(LEAD).expect("the lead's instrument");
     assert_eq!(lead.get(&SOUND_ENGINE), SoundEngine::Fluidsynth);
     let mut used = song_of(&[
-        (LEAD, Instrument::general_midi(Some(1))),
+        (LEAD, Instrument::general_midi(Some(1)).expect("the piano")),
         (PIANO, Instrument::through_track(LEAD)),
     ]);
     let refused = choose(&mut used, LEAD, SoundEngine::OtherTrack);
@@ -116,8 +116,10 @@ fn use_from_other_track_is_refused_with_nothing_to_use_or_while_used() {
 fn fluidsynth_is_refused_with_no_channel_free() {
     let names: Vec<String> =
         (0..=MOST_FLUIDSYNTH_TRACKS).map(|number| format!("{LEAD} {number}")).collect();
-    let mut tracks: Vec<(&str, Instrument)> =
-        names.iter().map(|name| (name.as_str(), Instrument::general_midi(Some(1)))).collect();
+    let mut tracks: Vec<(&str, Instrument)> = names
+        .iter()
+        .map(|name| (name.as_str(), Instrument::general_midi(Some(1)).expect("the piano")))
+        .collect();
     tracks.push((PIANO, Instrument::off()));
     let mut song = song_of(&tracks);
     let refused = choose(&mut song, PIANO, SoundEngine::Fluidsynth);

@@ -49,3 +49,6 @@ pub trait ValueKind: Copy + 'static {
         Err(Refusal::wrong_kind())
     }
 }
+
+/// A kind that takes every value of its type, so storing one of its values is never refused.
+pub trait TakesEveryValue: ValueKind {}

@@ -97,12 +97,12 @@ pub(crate) fn write_song(set: &Setlist, chart: &Chart, name: &str) -> Result<Set
     writer.add_song_settings()?;
     writer.add_tracks()?;
     for (place, member) in chart.band.iter().enumerate() {
-        writer.add_musician(place, member);
+        writer.add_musician(place, member)?;
         writer.keep_accompaniments(place, member);
-        writer.add_lean(member);
+        writer.add_lean(member)?;
     }
-    writer.add_drummer();
-    writer.add_tune_phrasing();
+    writer.add_drummer()?;
+    writer.add_tune_phrasing()?;
     for (index, section) in chart.sections.iter().enumerate() {
         writer.add_scene(index, section)?;
     }
@@ -214,12 +214,17 @@ impl SongWriter<'_> {
     }
 
     /// Switches on a generator built into a track of the song, with its settings.
-    fn set_track_built_in(&mut self, track: &str, kind: &str, settings: &GeneratorSettings) {
+    fn set_track_built_in(
+        &mut self,
+        track: &str,
+        kind: &str,
+        settings: &GeneratorSettings,
+    ) -> Result<(), String> {
         let Some(track) = self.track_mut(track) else {
-            return;
+            return Ok(());
         };
-        // A built-in switched on with its kind's settings is what the track's check holds.
-        let _ = switched_on(settings).and_then(|on| track.set_built_in(kind, Some(&on)));
+        let on = switched_on(settings).map_err(Refusal::into_message)?;
+        track.set_built_in(kind, Some(&on)).map_err(Refusal::into_message)
     }
 
     /// The song's key as a scale of the set in the song's scale, and the song's scale set to it; and the key the last
@@ -228,8 +233,7 @@ impl SongWriter<'_> {
         let frame = self.chart.frame;
         let scale_name = self.add_key_scale(frame.key)?;
         if let Some(song) = self.song_mut() {
-            // The scale was just added to the set, so the song's check passes it.
-            let _ = song.set(&song::SCALE, Some(scale_name));
+            song.set(&song::SCALE, Some(scale_name)).map_err(Refusal::into_message)?;
         }
         if let Some(raised) = frame.raised_key {
             self.raised_scale = Some(self.add_key_scale(raised)?);
@@ -254,7 +258,7 @@ impl SongWriter<'_> {
     /// the set made for it.
     fn add_swing(&mut self) -> Result<(), String> {
         let swing = self.chart.frame.drummer.swing;
-        let Some(groove) = swing.groove() else {
+        let Some(groove) = swing.groove().map_err(Refusal::into_message)? else {
             return Ok(());
         };
         let mut name = swing.word().to_string();
@@ -263,8 +267,7 @@ impl SongWriter<'_> {
             self.add_item(SetSection::GROOVES, &name, Item::Groove(groove))?;
         }
         if let Some(song) = self.song_mut() {
-            // The groove is a factory groove or one just added to the set, so the song's check passes it.
-            let _ = song.set(&song::GROOVE, Some(name));
+            song.set(&song::GROOVE, Some(name)).map_err(Refusal::into_message)?;
         }
         Ok(())
     }
@@ -314,19 +317,21 @@ impl SongWriter<'_> {
         }
         self.add_pitched_track(MSG_WIZARD_TUNE_TRACK, self.chart.subgenre.tune_sound)?;
         for member in &self.chart.band {
-            self.add_normal_track(member.style.track, &instrument_of(member))?;
+            let instrument = instrument_of(member).map_err(Refusal::into_message)?;
+            self.add_normal_track(member.style.track, &instrument)?;
         }
         for track in self.drum_tracks.clone() {
             let new_track =
                 NewTrack { name: track.track_name(), place: None, kind: TrackType::Drum };
-            self.add_track(&new_track, &track.instrument());
+            self.add_track(&new_track, &track.instrument().map_err(Refusal::into_message)?);
         }
         Ok(())
     }
 
     /// A track of pitched notes, playing a General MIDI sound.
     fn add_pitched_track(&mut self, name: &str, sound: i64) -> Result<(), String> {
-        self.add_normal_track(name, &Instrument::general_midi(Some(sound)))
+        let instrument = Instrument::general_midi(Some(sound)).map_err(Refusal::into_message)?;
+        self.add_normal_track(name, &instrument)
     }
 
     /// A track of pitched notes playing an instrument.
@@ -340,21 +345,19 @@ impl SongWriter<'_> {
     /// touch say, and reading the guide track's chords, which move what the clip writes onto them, except for a
     /// member whose Accompaniment reads the chords itself, whose figures' passing notes are left alone; that
     /// member's Musician that reads the chords is kept for the clips of a state that plays as written.
-    fn add_musician(&mut self, place: usize, member: &BandMember) {
+    fn add_musician(&mut self, place: usize, member: &BandMember) -> Result<(), String> {
         let Some(musician) = member_musician(member) else {
-            return;
+            return Ok(());
         };
         let mut following = musician.clone();
-        let chords = Some(MSG_WIZARD_CHORDS_TRACK.to_string());
-        if following.set(&CHORDS_FROM, chords).is_err() {
-            return;
-        }
+        following.put(&CHORDS_FROM, Some(MSG_WIZARD_CHORDS_TRACK.to_string()));
         let on_track = match member.style.accompaniment {
             BarRouting::KeysBand(_) | BarRouting::Guitar(_) => &musician,
             BarRouting::AsWritten => &following,
         };
-        self.set_track_built_in(member.style.track, MUSICIAN, on_track);
+        self.set_track_built_in(member.style.track, MUSICIAN, on_track)?;
         self.following_musicians.push((place, following));
+        Ok(())
     }
 
     /// A member's Accompaniment for each state that has one, a guitar's strokes or a keys/band style, kept for the
@@ -391,48 +394,44 @@ impl SongWriter<'_> {
     }
 
     /// A member's Timing on the member's track's Timing tab, where the member's type leans against the beat.
-    fn add_lean(&mut self, member: &BandMember) {
+    fn add_lean(&mut self, member: &BandMember) -> Result<(), String> {
         let Some(timing) = member.player_type.lean().and_then(timing_for) else {
-            return;
+            return Ok(());
         };
-        self.set_track_built_in(member.style.track, TIMING, &timing);
+        self.set_track_built_in(member.style.track, TIMING, &timing)
     }
 
     /// The drummer's Musician, giving way to the tune, on every drum track's Musician tab.
-    fn add_drummer(&mut self) {
+    fn add_drummer(&mut self) -> Result<(), String> {
         let Some(mut drummer) = GeneratorSettings::of_kind(MUSICIAN) else {
-            return;
+            return Ok(());
         };
-        let set_up = [
-            drummer.set(&PLAYER, Some(DRUMMER)),
-            drummer.set(&TUNE_FROM, Some(MSG_WIZARD_TUNE_TRACK.to_string())),
-            drummer.set(&LOOSENESS, Some(DRUMMER_LOOSENESS)),
-        ];
-        if set_up.iter().any(Result::is_err) {
-            return;
-        }
+        drummer.set(&PLAYER, Some(DRUMMER)).map_err(Refusal::into_message)?;
+        drummer.put(&TUNE_FROM, Some(MSG_WIZARD_TUNE_TRACK.to_string()));
+        drummer.set(&LOOSENESS, Some(DRUMMER_LOOSENESS)).map_err(Refusal::into_message)?;
         for track in self.drum_tracks.clone() {
-            self.set_track_built_in(track.track_name(), MUSICIAN, &drummer);
-            self.add_drum_feel(track);
+            self.set_track_built_in(track.track_name(), MUSICIAN, &drummer)?;
+            self.add_drum_feel(track)?;
         }
+        Ok(())
     }
 
     /// A drum track's Timing, on its Timing tab, where its drummer's feel moves it against the beat.
-    fn add_drum_feel(&mut self, track: DrumTrack) {
+    fn add_drum_feel(&mut self, track: DrumTrack) -> Result<(), String> {
         let feel = self.chart.frame.drummer.feel;
         let lean = drum_lean(feel, track, self.chart.frame.tempo);
         let Some(timing) = lean.and_then(timing_for) else {
-            return;
+            return Ok(());
         };
-        self.set_track_built_in(track.track_name(), TIMING, &timing);
+        self.set_track_built_in(track.track_name(), TIMING, &timing)
     }
 
     /// The tune's Phrasing, on the tune's track's Phrasing tab.
-    fn add_tune_phrasing(&mut self) {
+    fn add_tune_phrasing(&mut self) -> Result<(), String> {
         let Some(phrasing) = tune_phrasing() else {
-            return;
+            return Ok(());
         };
-        self.set_track_built_in(MSG_WIZARD_TUNE_TRACK, PHRASING, &phrasing);
+        self.set_track_built_in(MSG_WIZARD_TUNE_TRACK, PHRASING, &phrasing)
     }
 
     /// A section's scene: the guide's chords, the tune, each playing member's clip and the drums.
@@ -668,8 +667,7 @@ impl SongWriter<'_> {
 fn reading_the_guide(
     (state, mut accompaniment): (Intensity, GeneratorSettings),
 ) -> (Intensity, GeneratorSettings) {
-    // The guide track's name is text, which Chords from takes.
-    let _ = accompaniment.set(&CHORDS_FROM, Some(MSG_WIZARD_CHORDS_TRACK.to_string()));
+    accompaniment.put(&CHORDS_FROM, Some(MSG_WIZARD_CHORDS_TRACK.to_string()));
     (state, accompaniment)
 }
 
@@ -859,7 +857,7 @@ impl<'a> SectionLine<'a> {
 
 /// A member's instrument: its General MIDI sound, an organ's played through the rotating speaker cabinet and an
 /// electric guitar's through a mild drive.
-fn instrument_of(member: &BandMember) -> Instrument {
+fn instrument_of(member: &BandMember) -> Result<Instrument, Refusal> {
     let sound = member.sound;
     if matches!(member.style.musician, BACKING_ORGAN | LEAD_ORGAN) {
         return Instrument::general_midi_through(sound, ROTARY, &[]);
@@ -1026,7 +1024,7 @@ fn clip_playing(
     repeat: i64,
     built_ins: &[(&str, &GeneratorSettings)],
 ) -> Result<ClipSlot, Refusal> {
-    let mut clip = ClipSlot::playing(pattern);
+    let mut clip = ClipSlot::playing(pattern)?;
     clip.set_repeat(Some(repeat))?;
     for (kind, settings) in built_ins {
         clip.set_built_in(kind, Some(&switched_on(settings)?))?;

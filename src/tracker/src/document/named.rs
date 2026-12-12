@@ -60,7 +60,9 @@ impl Document {
     ) -> Result<(), String> {
         let song = self.current_song_name().to_string();
         if section == SetSectionWords::TRACKS {
-            self.change_set(|setlist| setlist.rename_track(&song, old, new));
+            let mut changed = self.setlist().clone();
+            changed.rename_track(&song, old, new).map_err(Refusal::into_message)?;
+            self.change_set(|setlist| *setlist = changed);
             let groups = self.setlist().pattern_groups();
             if groups.iter().any(|group| group == old) && !groups.iter().any(|group| group == new) {
                 self.change_set(|setlist| setlist.rename_pattern_group(old, new));
@@ -87,7 +89,8 @@ impl Document {
             (section, FACTORY_GROOVES.iter().find(|(each, ..)| *each == name))
         {
             let cell_length = Rational::new(length.0, length.1);
-            let groove = Groove::of_cells(cells, &cell_length.to_string());
+            let groove =
+                Groove::of_cells(cells, &cell_length.to_string()).map_err(Refusal::into_message)?;
             self.add_item(SetSectionWords::GROOVES, &new, Item::Groove(groove))?;
         } else {
             self.perform(section, ListActionRequest::Copy { name, new: &new })?;

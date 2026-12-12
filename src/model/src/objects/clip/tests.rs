@@ -25,7 +25,7 @@ const FOUR_TIMES: i64 = 4;
 /// A clip of the tune, played four times and morphing into the answer, in a minor scale, grabbing the bass, running a
 /// chain.
 fn morphing() -> ClipSlot {
-    let mut clip = ClipSlot::playing(TUNE);
+    let mut clip = ClipSlot::playing(TUNE).expect("a clip plays a pattern");
     assert!(clip.set_repeat(Some(FOUR_TIMES)).is_ok());
     assert!(clip.set_morph_to(Some(ANSWER.to_string())).is_ok());
     assert!(clip.set(&SCALE, Some(MINOR.to_string())).is_ok());
@@ -50,7 +50,7 @@ fn leaving_the_repeat_out_takes_the_morph_with_it_and_too_few_repeats_are_refuse
 fn a_rename_is_followed_through_every_name_the_clip_holds() {
     let renamed = |section, old| {
         let mut clip = morphing();
-        clip.follow_rename(&Rename { section, old, new: RENAMED });
+        assert!(clip.follow_rename(&Rename { section, old, new: RENAMED }).is_ok());
         clip
     };
     let patterns = renamed(SetSectionWords::PATTERNS, TUNE);

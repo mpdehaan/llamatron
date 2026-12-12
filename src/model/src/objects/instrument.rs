@@ -73,8 +73,7 @@ impl Instrument {
     /// An instrument that plays on an engine, its other settings left out.
     fn playing_on(engine: SoundEngine) -> Instrument {
         let mut instrument = Instrument::off();
-        // Every engine is one the Engine takes.
-        let _ = instrument.set(&SOUND_ENGINE, Some(engine));
+        instrument.put(&SOUND_ENGINE, Some(engine));
         instrument
     }
 
@@ -87,13 +86,13 @@ impl Instrument {
 
     /// Brings what choosing its engine brings, on a track of a type: FluidSynth starts a normal track's instrument with no
     /// General MIDI sound on the first, the piano, and the built-in synth fits its sound to the track.
-    pub(crate) fn start_engine(&mut self, track: TrackType) {
+    pub(crate) fn start_engine(&mut self, track: TrackType) -> Result<(), Refusal> {
         let lacks_gm_sound = track == TrackType::Normal && self.own(&GM_SOUND).is_none();
         if self.get(&SOUND_ENGINE) == SoundEngine::Fluidsynth && lacks_gm_sound {
-            // The piano is a General MIDI sound.
-            let _ = self.set(&GM_SOUND, Some(STARTING_GM_SOUND));
+            self.set(&GM_SOUND, Some(STARTING_GM_SOUND))?;
         }
         self.fit_sound(track);
+        Ok(())
     }
 
     /// Starts a built-in synth's oscillators again on the first type a track of a type takes, where they are of a type
@@ -108,29 +107,31 @@ impl Instrument {
             return;
         }
         sound.set_part_type(spec::OSCILLATORS, oscillators::first_taken(takes));
-        // A sound is always taken.
-        let _ = self.set(&SOUND, Some(sound));
+        self.put(&SOUND, Some(sound));
     }
 
-    /// An instrument that plays a General MIDI sound through FluidSynth, or the drum kit where the sound is None.
-    pub fn general_midi(sound: Option<i64>) -> Instrument {
+    /// An instrument that plays a General MIDI sound through FluidSynth, or the drum kit where the sound is None;
+    /// refused for a sound General MIDI does not have.
+    pub fn general_midi(sound: Option<i64>) -> Result<Instrument, Refusal> {
         let mut instrument = Instrument::playing_on(SoundEngine::Fluidsynth);
-        // A sound General MIDI lacks is left out, which plays the drum kit.
-        let _ = instrument.set(&GM_SOUND, sound);
-        instrument
+        instrument.set(&GM_SOUND, sound)?;
+        Ok(instrument)
     }
 
     /// An instrument that plays a General MIDI sound through FluidSynth and then an effect in its first block, the
     /// effect named and its settings given, the rest at their defaults, as an organ plays through a rotating speaker.
-    pub fn general_midi_through(sound: i64, effect: &str, settings: &[(&str, Data)]) -> Instrument {
+    pub fn general_midi_through(
+        sound: i64,
+        effect: &str,
+        settings: &[(&str, Data)],
+    ) -> Result<Instrument, Refusal> {
         let mut entries = vec![(Data::text(spec::EFFECT), Data::text(effect))];
         entries.extend(settings.iter().map(|(name, value)| (Data::text(name), value.clone())));
         let block = Data::Map(entries);
         let effects = Data::map_of(vec![(spec::EFFECTS, Data::List(vec![block]))]);
-        let mut instrument = Instrument::general_midi(Some(sound));
-        // A sound is always taken.
-        let _ = instrument.set(&SOUND, Some(SynthSound::from_data(&effects)));
-        instrument
+        let mut instrument = Instrument::general_midi(Some(sound))?;
+        instrument.put(&SOUND, Some(SynthSound::from_data(&effects)));
+        Ok(instrument)
     }
 
     /// An instrument that plays out of a MIDI output port on a channel, as a recording's tracks play into a DAW; refused
@@ -145,8 +146,7 @@ impl Instrument {
     /// An instrument that plays through another track's, as the drums of a split kit play through the kick's.
     pub fn through_track(track: &str) -> Instrument {
         let mut instrument = Instrument::playing_on(SoundEngine::OtherTrack);
-        // Any track's name is one the setting takes.
-        let _ = instrument.set(&TRACK, Some(track.to_string()));
+        instrument.put(&TRACK, Some(track.to_string()));
         instrument
     }
 
@@ -191,10 +191,11 @@ impl Instrument {
     }
 
     /// Follows a rename of a track through the track it plays through.
-    pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) {
+    pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) -> Result<(), Refusal> {
         if rename.is_in(SetSectionWords::TRACKS) {
-            rename.follow_in(self, &TRACK);
+            rename.follow_in(self, &TRACK)?;
         }
+        Ok(())
     }
 }
 

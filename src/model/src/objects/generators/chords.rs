@@ -11,7 +11,7 @@ use std::ops::RangeInclusive;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
-use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::kinds::choice::{ChoiceKind, NamedWords};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
@@ -226,7 +226,7 @@ static QUALITY_VALUES: &[Plain] = &[
 ];
 
 /// What it does to a clip's notes, each shown by its name; voicing where left out.
-pub static MODE: Setting<ChoiceKind<ChordsMode>> =
+pub static MODE: Setting<ChoiceKind<ChordsMode, NamedWords>> =
     Setting::new(generators::MODE, MSG_MODE_LABEL, ChoiceKind::only_named(MODE_NAMES))
         .defaulting_to(ChordsMode::Voicing);
 /// Its progression's chords, by degree; left out, the first degree alone.
