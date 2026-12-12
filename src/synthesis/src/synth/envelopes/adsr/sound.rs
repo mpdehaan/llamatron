@@ -4,6 +4,7 @@
 //! The snappy ADSR, and the AR and ASR it reads as: attack, hold, decay, sustain and release, with its curves.
 
 use crate::dsp::PERCENT;
+use crate::synth::envelopes::drawing::{drawn, NotePart, Stage};
 use crate::synth::envelopes::{
     EnvelopePart, EnvelopeState, NoteTime, CURVE_POWER, SHORTEST_ATTACK, SHORTEST_TIME, SILENT,
     SNAP_SPEED, STRAIGHT, SWELL_BEND, T60, TIMER_CURVE,
@@ -74,6 +75,25 @@ pub fn compiled(stages: Stages, shape: Shape) -> EnvelopePart {
 }
 
 impl EnvelopePart {
+    /// The ADSR's note drawn: its attack and hold; then an AR's fall, or the decay to the sustain (none where the
+    /// sustain is full, as an ASR's is), the sustain and the release, each fall lasting until -60 dB.
+    pub(crate) fn adsr_drawn(&self) -> Vec<Stage> {
+        let EnvelopePart::Adsr { attack, hold, decay, sustain, release, struck, .. } = *self else {
+            return Vec::new();
+        };
+        let mut lengths = vec![(NotePart::Held, attack), (NotePart::Held, hold)];
+        if struck {
+            lengths.push((NotePart::Held, decay * T60));
+        } else {
+            let decaying = if sustain < 1.0 { decay * T60 } else { 0.0 };
+            lengths.push((NotePart::Held, decaying));
+            lengths.push((NotePart::Sustained, 0.0));
+            lengths.push((NotePart::Released, release * T60));
+        }
+        let mut state = EnvelopeState::default();
+        drawn(&lengths, |note| self.level(&mut state, note, None))
+    }
+
     pub(crate) fn adsr_level(
         &self,
         state: &mut EnvelopeState,

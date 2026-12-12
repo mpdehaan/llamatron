@@ -289,7 +289,14 @@ fn column_of(
         }
         fields.push(field);
     }
-    ColumnDescription { heading, measure, fields, fields_above_heading: 0, blank_lines_above: 0 }
+    ColumnDescription {
+        heading,
+        measure,
+        fields,
+        fields_above_heading: 0,
+        blank_lines_above: 0,
+        envelope: None,
+    }
 }
 
 /// A column's lines past the cursor's mark, the blank ones before its first left out; the cells before the next

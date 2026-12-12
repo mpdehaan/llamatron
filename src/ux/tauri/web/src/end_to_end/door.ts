@@ -28,6 +28,7 @@ type DoorStep =
   | { step: 'Button'; hint: string }
   | { step: 'TypeFilter'; text: string }
   | { step: 'Subwindow' }
+  | { step: 'ClickShade' }
   | { step: 'Dropdowns' }
   | { step: 'Arrows' }
   | { step: 'TabEnds'; chevrons: number }
@@ -527,6 +528,18 @@ async function button(hint: string): Promise<object> {
   return { classes: titled(hint)?.className ?? null };
 }
 
+/** A click on a dialog's dimmed glass just inside its top left corner, outside the dialog, answered and painted. */
+async function clickShade(): Promise<object> {
+  const shade = document.querySelector('.subwindow-shade');
+  if (!shade) return { error: 'no dialog is open' };
+  const box = shade.getBoundingClientRect();
+  pointer('pointerdown', shade, box.left + 1, box.top + 1);
+  pointer('pointerup', shade, box.left + 1, box.top + 1);
+  await lastAnswer;
+  await painted();
+  return {};
+}
+
 /** Text typed into the sidebar's filter box a letter at a time, each key sent as a person's is: how many keys the page
  * took from the box, and how many rows the sidebar's list then shows. */
 async function typeFilter(text: string): Promise<object> {
@@ -795,6 +808,8 @@ async function run(text: string): Promise<string> {
       return JSON.stringify(await typeFilter(step.text));
     case 'Subwindow':
       return JSON.stringify(subwindow());
+    case 'ClickShade':
+      return JSON.stringify(await clickShade());
     case 'Dropdowns':
       return JSON.stringify(await dropdowns());
     case 'Arrows':

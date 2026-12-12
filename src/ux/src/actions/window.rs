@@ -69,8 +69,7 @@ pub static ACTIONS: [UserAction; 30] = [
         Vec::new()
     }),
     UserAction::new(ActionId::KeysList, ActionTitle::KEYS_LIST, &[KeyChord::F1])
-        .when(|window| applies_if(!window.has_subwindow()))
-        .doing(open_keys_list),
+        .doing(open_or_close_keys_list),
     UserAction::new(ActionId::Back, ActionTitle::BACK, &[KeyChord::ESCAPE])
         .when(|window| present_if(window.can_go_back()))
         .doing(|window, _| {
@@ -133,9 +132,14 @@ fn stop(window: &mut UxWindow, _: Option<&KeyChord>) -> Vec<EngineRequest> {
     Vec::new()
 }
 
-/// The keys list, over the page whose keys it lists.
-fn open_keys_list(window: &mut UxWindow, _: Option<&KeyChord>) -> Vec<EngineRequest> {
-    let list = keys_list(window);
-    window.open_subwindow(list);
+/// The keys list, over the page whose keys it lists; pressed again, F1 or the Keys button closes whatever subwindow
+/// is open, the keys list among them.
+fn open_or_close_keys_list(window: &mut UxWindow, _: Option<&KeyChord>) -> Vec<EngineRequest> {
+    if window.has_subwindow() {
+        window.go_back();
+    } else {
+        let list = keys_list(window);
+        window.open_subwindow(list);
+    }
     Vec::new()
 }

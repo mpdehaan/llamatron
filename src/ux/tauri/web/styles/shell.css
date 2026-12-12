@@ -427,7 +427,11 @@ body {
   bottom: calc(100vh - var(--anchor-top) + var(--dropdown-gap));
 }
 
+/* The dialog's title, and in its top right corner the button that closes it. */
 .subwindow-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   font-size: var(--heading-size);
   font-weight: var(--heading-weight);
   letter-spacing: var(--heading-spacing);

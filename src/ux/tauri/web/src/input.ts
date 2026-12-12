@@ -65,8 +65,13 @@ function onSystemItem(event: Event): void {
 const NEXT_REGION = 'Tab';
 const LEAVING_KEYS = ['ArrowUp', 'ArrowDown'];
 
+/** ESC, which closes a dialog or a dropdown open over the page even while a text box has the caret. */
+const CLOSING_KEY = 'Escape';
+const OPEN_SUBWINDOW = '.subwindow, .dropdown';
+
 function onKey(event: KeyboardEvent): void {
-  const isLeavingBox = (event.key === NEXT_REGION && event.shiftKey) || LEAVING_KEYS.includes(event.key);
+  const isClosing = event.key === CLOSING_KEY && document.querySelector(OPEN_SUBWINDOW) !== null;
+  const isLeavingBox = (event.key === NEXT_REGION && event.shiftKey) || LEAVING_KEYS.includes(event.key) || isClosing;
   if (event.metaKey || (isTextBox(event.target) && !isLeavingBox)) return;
   if (isTextBox(event.target)) event.target.blur();
   event.preventDefault();
@@ -134,6 +139,12 @@ function askFrame(): void {
 
 /** A button of a bar pressed: its action sent; false where the element is no such button. */
 function pressButton(element: Element): boolean {
+  // A click on a dialog's dimmed glass itself, outside the dialog, does the dialog's closing action.
+  const closing = element instanceof HTMLElement ? element.dataset.closingAction : undefined;
+  if (closing) {
+    send({ kind: 'Action', action: closing as ActionId });
+    return true;
+  }
   const button = element.closest<HTMLElement>('[data-action]');
   if (!button) return false;
   send({ kind: 'Action', action: button.dataset.action as ActionId });

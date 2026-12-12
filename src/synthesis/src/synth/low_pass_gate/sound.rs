@@ -25,6 +25,7 @@ use crate::dsp::cutoff::{octaves_ratio, prewarped};
 use crate::dsp::{
     flushed, COEFFICIENT_STEP, HIGHEST_SHARE, LOWEST_CUTOFF, MIDDLE_C, SEMITONES_AN_OCTAVE,
 };
+use crate::synth::envelopes::drawing::Stage;
 use crate::synth::envelopes::{
     EnvelopeMemory, EnvelopeState, NoteTime, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
 };
@@ -47,6 +48,8 @@ const DARK_LIGHT: f64 = 1e-4;
 /// The gate's filter's two stages, and the cells in series in its divider, two.
 const STAGES: usize = 2;
 const CELLS: f64 = 2.0;
+/// The sample rate a gate is drawn at: its cell answers in seconds, the same at any rate.
+const ANY_RATE: f64 = 1.0;
 
 /// How the gate shapes the sound: loudness, cutoff, or both.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -208,6 +211,14 @@ impl GatePart {
             rise_share: 1.0 - (-1.0 / (rise * rate)).exp(),
             fall_share: 1.0 - (-LN_10 / (fall * rate)).exp(),
         }
+    }
+
+    /// The gate's light through a note, which opens its loudness and its cutoff together, drawn from its spec where its
+    /// own cell lights it; None where an envelope lights it (that envelope is drawn on its own tab) or the spec is no
+    /// gate's.
+    pub fn drawn(spec: &Data) -> Option<Vec<Stage>> {
+        let gate = GatePart::compiled(spec, ANY_RATE)?;
+        (gate.trigger == GateTrigger::Cell).then(|| gate.cell.drawn())
     }
 
     /// Whether an envelope, by its place, lights this gate, so that the voice works it out.

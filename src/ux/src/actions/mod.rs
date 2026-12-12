@@ -277,16 +277,18 @@ pub fn standing(window: &UxWindow, id: ActionId) -> ActionStanding {
     }
 }
 
-/// The actions the keys reach now and that apply, in the order a key is matched; a page's own action takes its keys
-/// over the window's, as the Draws page's Space does over Play, the window's action then taking none.
+/// The actions the keys reach now and that apply, in the order a key is matched and the keys list lists them: those of
+/// the page, its tab, view or area first, the window's last; a page's own action takes its keys over the window's, as
+/// the Draws page's Space does over Play, the window's action then taking none.
 pub fn taking_keys(window: &UxWindow) -> impl Iterator<Item = &'static UserAction> {
     let scope = window.key_scope();
     let reached = ActionOwner::ALL
         .into_iter()
         .filter(move |owner| owner.is_reached_from(scope) && owner.is_shown(window));
     let owned = reached.flat_map(|owner| owner.actions().iter().map(move |action| (owner, action)));
-    let applying: Vec<(ActionOwner, &'static UserAction)> =
+    let mut applying: Vec<(ActionOwner, &'static UserAction)> =
         owned.filter(|(_, action)| (action.applies)(window) == ActionStanding::Applies).collect();
+    applying.sort_by_key(|(owner, _)| *owner == ActionOwner::Window);
     let pages_keys: Vec<&str> = applying
         .iter()
         .filter(|(owner, _)| *owner != ActionOwner::Window)

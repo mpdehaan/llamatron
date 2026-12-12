@@ -12,6 +12,7 @@ use llamatron_core::editing::word::Word;
 
 use crate::constants::spec;
 use crate::dsp::{GOLDEN_GAMMA, SPLITMIX_MULTIPLIERS, SPLITMIX_SHIFTS};
+use crate::synth::envelopes::drawing::{drawn, lasting, NotePart, Stage, FADED};
 use crate::synth::envelopes::{EnvelopeMemory, EnvelopeState, NoteTime, SHORTEST_ATTACK, SILENT};
 
 /// How much of Drift's warmth a cell's rise takes, against its fall's whole.
@@ -204,6 +205,28 @@ impl Cell {
         memory.last_note = Some((state, seconds));
         memory.released_at = None;
         state
+    }
+
+    /// A note's light drawn, struck from a rested cell at full velocity: a flash's rise for its length and the fall
+    /// after; or, lit while the key is held, the rise until the light has settled, the light held, and the fall once the
+    /// key is let go; each fall lasting until -60 dB.
+    pub fn drawn(&self) -> Vec<Stage> {
+        let state = self.start(&mut EnvelopeMemory::default(), 1.0, 0.0);
+        let light_at = |age: f64, released: Option<f64>| {
+            let mut probe = state;
+            self.level(&mut probe, NoteTime { age, released })
+        };
+        let lengths = if self.gated {
+            let settled = light_at(f64::INFINITY, None);
+            let rise = lasting(0.0, |age| settled - light_at(age, None) < FADED * settled);
+            let fall = lasting(rise, |age| light_at(age, Some(rise)) < FADED);
+            vec![(NotePart::Held, rise), (NotePart::Sustained, 0.0), (NotePart::Released, fall)]
+        } else {
+            let fall = lasting(self.width, |age| light_at(age, None) < FADED);
+            vec![(NotePart::Held, self.width), (NotePart::Held, fall)]
+        };
+        let mut playing = state;
+        drawn(&lengths, |note| self.level(&mut playing, note))
     }
 
     /// The cell's light at a time into its note, as a share of full; marks the state done once it has fallen silent.

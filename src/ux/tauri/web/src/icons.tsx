@@ -153,6 +153,7 @@ export const ACTION_ICONS: Readonly<Partial<Record<ActionId, Drawing>>> = {
   Listen: faPlay,
   Stop: faStop,
   Silence: faXmark,
+  Back: faXmark,
   InsertScene: faSquarePlus,
   Fracture: faBurst,
   SceneView: faEye,

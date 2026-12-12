@@ -147,15 +147,16 @@ fn on_arranges(header: &str) -> DescriptionReader {
 #[test]
 fn the_keys_list_names_exactly_the_actions_with_keys_that_apply_where_the_cursor_is() {
     let on_track = keys_listed(&mut on_arranges(SAMPLE_TRACK));
+    // The page's own keys first, then those that act everywhere.
     let expected = [
+        ActionTitle::INSERT_TRACK,
+        ActionTitle::FRACTURE,
         MSG_ABOUT_TITLE,
         ActionTitle::OPEN,
         ActionTitle::KEYS_LIST,
         ActionTitle::FOCUS_AREA,
         ActionTitle::PLAY,
         ActionTitle::SILENCE,
-        ActionTitle::INSERT_TRACK,
-        ActionTitle::FRACTURE,
     ];
     assert_eq!(on_track, expected);
     let on_scene = keys_listed(&mut on_arranges(SAMPLE_SCENE));

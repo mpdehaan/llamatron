@@ -243,6 +243,30 @@ fn f1_opens_the_keys_list_and_escape_closes_it_before_the_page_under_it() {
     assert_eq!(window.trail.top().address, PageAddress::Arrange);
 }
 
+/// The keys list opened from any area, by F1 or the Keys button, closes by ESC, by F1 again, by the Keys button again
+/// and by the button in its corner, leaving the page under it.
+#[test]
+fn the_keys_list_closes_every_way_from_every_area() {
+    let keys_button = || UserInput::Action(ChosenAction { action: ActionId::KeysList });
+    let corner_button = UserInput::Action(ChosenAction { action: ActionId::Back });
+    let closers = [key("Escape"), key("F1"), keys_button(), corner_button];
+    let regions =
+        [KeyRegion::Page, KeyRegion::TopBar, KeyRegion::List, KeyRegion::Modes, KeyRegion::Group];
+    for region in regions {
+        let openers = [key("F1"), keys_button()].into_iter().cycle();
+        for (opener, closer) in openers.zip(closers.clone()) {
+            let mut window = UxWindow::default();
+            window.trail.open(PageAddress::Track { track: SAMPLE_TRACK.to_string() });
+            window.perform(UserInput::Region(RegionClick { region }));
+            window.perform(opener);
+            assert!(window.has_subwindow(), "{region:?}");
+            window.perform(closer.clone());
+            assert!(!window.has_subwindow(), "{region:?} {closer:?}");
+            assert_ne!(window.trail.top().address, PageAddress::Arrange);
+        }
+    }
+}
+
 #[test]
 fn a_file_chosen_or_dropped_is_named_in_the_info_bar_as_given_until_the_next_input() {
     let mut window = UxWindow::default();

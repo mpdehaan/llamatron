@@ -14,6 +14,7 @@ pub mod ar;
 pub mod asr;
 pub mod chip_fall;
 pub mod chip_steps;
+pub mod drawing;
 pub mod sid_adsr;
 #[cfg(test)]
 pub(crate) mod testing;
@@ -42,6 +43,7 @@ use self::ar::ArEnvelope;
 use self::asr::AsrEnvelope;
 use self::chip_fall::ChipFallEnvelope;
 use self::chip_steps::ChipStepsEnvelope;
+use self::drawing::Stage;
 use self::sid_adsr::SidAdsrEnvelope;
 use self::vactrol::VactrolEnvelope;
 use crate::constants::spec;
@@ -376,6 +378,20 @@ impl EnvelopePart {
         let level = self.level_now(state, note, short);
         state.last = level;
         level
+    }
+
+    /// A note struck from rest at full velocity, drawn stage by stage from the envelope's own levels; None for a type
+    /// whose levels make no picture of stages: the acid gate (its accent and its charge carried from note to note), the
+    /// chip's steps and fall (a table of levels a step at a time, not a curve), and Off.
+    pub fn drawn(&self) -> Option<Vec<Stage>> {
+        match self {
+            EnvelopePart::Adsr { .. } => Some(self.adsr_drawn()),
+            EnvelopePart::SidAdsr { held, release_step } => {
+                Some(sid_adsr::sid_drawn(held, *release_step))
+            }
+            EnvelopePart::Photocell(cell) => Some(cell.drawn()),
+            _ => None,
+        }
     }
 
     fn level_now(&self, state: &mut EnvelopeState, note: NoteTime, short: Option<f64>) -> f64 {

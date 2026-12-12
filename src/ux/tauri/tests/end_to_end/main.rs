@@ -83,6 +83,7 @@ pub enum DoorStep {
     SystemItem { event: String, in_box: bool },
     SystemItemChosen { item: SystemItem },
     Subwindow,
+    ClickShade,
     Dropdowns,
     Arrows,
     TabEnds { chevrons: u32 },

@@ -9,13 +9,26 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { DropdownAnchor, SubwindowDescription } from '../generated/descriptions';
 import { Look } from '../looks/Look';
 import { List } from '../looks/List';
+import { ACTION_ICONS, Icon } from '../icons';
+
+/** The dimmed glass around a dialog, a click on which closes the dialog as its corner's button does. */
+const SHADE = 'subwindow-shade';
 
 export function Subwindow({ subwindow }: { subwindow: SubwindowDescription | null }) {
   if (subwindow?.state !== 'Open') return null;
+  const close = subwindow.close;
+  const closeIcon = close && ACTION_ICONS[close.action];
   return (
-    <div class="subwindow-shade">
+    <div class={SHADE} data-closing-action={close?.action}>
       <div class="subwindow">
-        <div class="subwindow-title">{subwindow.title}</div>
+        <div class="subwindow-title">
+          {subwindow.title}
+          {close && (
+            <span class="bar-button subwindow-close" data-action={close.action} title={close.hint}>
+              {closeIcon ? <Icon icon={closeIcon} /> : close.title}
+            </span>
+          )}
+        </div>
         <div class="glass">
           <Look page={subwindow.look} />
         </div>

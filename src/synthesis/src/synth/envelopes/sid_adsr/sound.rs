@@ -5,6 +5,7 @@
 
 use llamatron_math::constants::units::PAIR;
 
+use crate::synth::envelopes::drawing::{drawn, NotePart, Stage};
 use crate::synth::envelopes::{
     EnvelopePart, EnvelopeState, NoteTime, SID_CLOCK, SID_DIVISIONS, SID_PERIODS, SID_SUSTAIN_STEP,
     SID_TOP,
@@ -75,6 +76,22 @@ pub(crate) fn along(points: &[(f64, f64)], time: f64) -> f64 {
         }
     }
     points[points.len() - 1].1
+}
+
+/// The chip's note drawn: its attack up its rate table, its decay to the sustain step, the sustain, and the release
+/// from the counter the sustain left.
+pub(crate) fn sid_drawn(held: &[(f64, f64)], release_step: f64) -> Vec<Stage> {
+    let rise = held.get(1).map_or(0.0, |point| point.0);
+    let decayed = held.last().map_or(0.0, |point| point.0);
+    let release = sid_fall(along(held, decayed).floor(), 0.0, release_step);
+    let lengths = [
+        (NotePart::Held, rise),
+        (NotePart::Held, decayed - rise),
+        (NotePart::Sustained, 0.0),
+        (NotePart::Released, release.last().map_or(0.0, |point| point.0)),
+    ];
+    let mut state = EnvelopeState::default();
+    drawn(&lengths, |note| sid_level(held, release_step, &mut state, note))
 }
 
 pub(crate) fn sid_level(

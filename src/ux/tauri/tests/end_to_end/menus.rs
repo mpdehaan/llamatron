@@ -84,10 +84,22 @@ pub(crate) fn f1_opens_the_keys_list_over_the_page_and_escape_closes_it_before_t
                 && shown.rows.iter().any(|row| row.contains("ESC") && row.contains("Back"))
         })
     };
-    let _: Value = tour.ask(&DoorStep::Button { hint: KEYS_BUTTON.to_string() });
-    let clicked: Option<SubwindowShown> = tour.ask(&DoorStep::Subwindow);
-    tour.expect(is_keys_list(&clicked), format!("the Keys button opens {clicked:?}"));
-    tour.press(&["Escape"]);
+    let keys_button = DoorStep::Button { hint: KEYS_BUTTON.to_string() };
+    let back_hint = find(ActionId::Back).map(|(_, back)| back.hint()).unwrap_or_default();
+    let closers = [
+        ("F1 again", DoorStep::Keys { keys: vec!["F1".to_string()] }),
+        ("the Keys button again", DoorStep::Button { hint: KEYS_BUTTON.to_string() }),
+        ("the button in its corner", DoorStep::Button { hint: back_hint }),
+        ("a click outside it", DoorStep::ClickShade),
+    ];
+    for (way, closer) in closers {
+        let _: Value = tour.ask(&keys_button);
+        let clicked: Option<SubwindowShown> = tour.ask(&DoorStep::Subwindow);
+        tour.expect(is_keys_list(&clicked), format!("the Keys button opens {clicked:?}"));
+        let _: Value = tour.ask(&closer);
+        let closed: Option<SubwindowShown> = tour.ask(&DoorStep::Subwindow);
+        tour.expect(closed.is_none(), format!("{way} leaves the keys list open"));
+    }
     tour.press(&["F1"]);
     let shown: Option<SubwindowShown> = tour.ask(&DoorStep::Subwindow);
     tour.expect(is_keys_list(&shown), format!("F1 opens {shown:?}"));

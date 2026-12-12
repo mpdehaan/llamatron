@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::description::button_bar::BarButton;
+use crate::description::envelope::EnvelopeDrawing;
 use crate::description::grid::CharacterGrid;
 use crate::description::list::ListDescription;
 use crate::window::cursor_place::{CursorPlace, FieldName};
@@ -216,7 +217,8 @@ pub struct ColumnGroupDescription {
 
 /// A column of fields under an optional heading, with its measure; as the tracker draws it, some of its fields may
 /// stand above its heading (an effect's choice above the heading of its first column of settings), and blank lines at
-/// its top, so that its heading stands beside a heading lower in the column before it.
+/// its top, so that its heading stands beside a heading lower in the column before it; and, under its fields, the
+/// drawing of the envelope or the light its fields set, where it has one.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ColumnDescription {
@@ -225,6 +227,7 @@ pub struct ColumnDescription {
     pub fields: Vec<FieldDescription>,
     pub fields_above_heading: u32,
     pub blank_lines_above: u32,
+    pub envelope: Option<EnvelopeDrawing>,
 }
 
 /// A column's widths in character cells: its longest label, and its widest possible value with its source.

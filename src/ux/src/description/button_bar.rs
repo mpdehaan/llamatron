@@ -40,13 +40,20 @@ pub fn bar_buttons(window: &UxWindow, bars: &[BarGroups]) -> Vec<BarButton> {
 
 /// An action's button where the person is, beginning no group; none where the action is absent.
 pub fn action_button(window: &UxWindow, id: ActionId) -> Option<BarButton> {
-    let action = find(id)?.1;
     let standing = standing(window, id);
-    (standing != ActionStanding::Absent).then(|| BarButton {
-        action: action.id,
-        title: action.title.to_string(),
-        hint: action.hint(),
-        standing,
-        starts_group: false,
-    })
+    (standing != ActionStanding::Absent).then(|| BarButton::of(id, standing)).flatten()
+}
+
+impl BarButton {
+    /// An action's button standing as given, beginning no group; none for an action the table does not hold.
+    pub fn of(id: ActionId, standing: ActionStanding) -> Option<BarButton> {
+        let action = find(id)?.1;
+        Some(BarButton {
+            action: action.id,
+            title: action.title.to_string(),
+            hint: action.hint(),
+            standing,
+            starts_group: false,
+        })
+    }
 }
