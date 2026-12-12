@@ -71,6 +71,7 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
             spec::BLOCK_SHELF,
         ],
     },
+    knobs: &[],
     mix: Some(&MIX),
     editor: SavedObjectAccess::of::<ProgramEqEffect>(),
     compiled,

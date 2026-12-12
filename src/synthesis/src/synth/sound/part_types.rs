@@ -52,8 +52,13 @@ pub(super) fn offered_in(sound: &SynthSound, part: &str) -> Vec<(&'static str, S
 pub fn sorted_by_name(types: Vec<(&'static str, &str)>) -> Vec<(&'static str, String)> {
     let mut sorted: Vec<(&'static str, String)> =
         types.into_iter().map(|(kind, name)| (kind, name.to_string())).collect();
-    sorted.sort_by_key(|(_, name)| (!name.starts_with(NOT_A_NAME), name.to_lowercase()));
+    sorted.sort_by_key(|(_, name)| order_by_name(name));
     sorted
+}
+
+/// Where a name stands on a picker: after any that is not a name, such as (none), by its letters ignoring case.
+pub(crate) fn order_by_name(name: &str) -> (bool, String) {
+    (!name.starts_with(NOT_A_NAME), name.to_lowercase())
 }
 
 /// The types the part in a place of the voice offers where the sound stands, by name: the oscillators only those its

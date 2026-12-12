@@ -5,6 +5,7 @@
 //! routes live outside it (Env1 to the amp, Env2 to the cutoff through the Env amount, the key through Key track), so
 //! that its slots stay free. Empty slots and those of no amount are left out when it is compiled.
 
+pub mod offered;
 pub mod route_context;
 pub mod settings;
 pub(crate) mod source_kind;
@@ -51,7 +52,7 @@ pub static VIA: SettingDeclaration<RouteSourceKind> =
 pub static DESTINATION: SettingDeclaration<WordListKind> = SettingDeclaration::new(
     spec::DESTINATION,
     text::MSG_DESTINATION,
-    WordListKind::named(text::MSG_MATRIX_DESTINATION_NAMES),
+    WordListKind::built(offered::destination_names),
 )
 .short(text::MSG_SHORT_DESTINATION)
 .refused_with(errors::ERR_NOT_READ_BY_MATRIX);

@@ -8,10 +8,11 @@ use llamatron_model::schema::tables::limits::MATRIX_SLOTS;
 use llamatron_screen_reader::reader::{go_to, Screen};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::LFOS;
+use llamatron_synthesis::effects::tilt_eq;
+use llamatron_synthesis::synth::matrix::offered::destination_names;
 use llamatron_synthesis::synth::matrix::settings::MatrixRoute;
 use llamatron_synthesis::synth::matrix::text::{
-    MSG_CC_SHOWN, MSG_DESTINATION, MSG_MATRIX_DESTINATION_NAMES, MSG_MATRIX_SOURCE_NAMES,
-    MSG_SOURCE, MSG_VIA,
+    MSG_CC_SHOWN, MSG_DESTINATION, MSG_MATRIX_SOURCE_NAMES, MSG_SOURCE, MSG_VIA,
 };
 use llamatron_synthesis::synth::matrix::{DEFAULT_CONTROL, SOURCE};
 
@@ -63,8 +64,10 @@ fn a_midi_cc_source_holds_its_number_on_the_row_under_its_lane() {
         (lane_label(MSG_SOURCE, lane), lane_label(synths::MSG_SLOT_SOURCE_CC_LABEL, lane));
     let cc_shown = |control: i64| named(MSG_CC_SHOWN, &[(fill::NUMBER, control.into())]);
     let cell = cell_labeled(&app, &source).expect("the Source cell");
-    assert_eq!(cell.choice_labels().last().map(String::as_str), Some(synths::MSG_MIDI_CC_CHOICE));
-    let midi_cc = cell.choices().last().cloned().expect("the MIDI CC choice");
+    let midi_cc_place =
+        cell.choice_labels().iter().position(|label| label == synths::MSG_MIDI_CC_CHOICE);
+    let midi_cc_place = midi_cc_place.expect("the MIDI CC choice");
+    let midi_cc = cell.choices()[midi_cc_place].clone();
     let handled = edit_cell(&mut app, &source, Edit::Choice(midi_cc.clone()));
     assert_eq!(handled, Some(EditOutcome::Done), "nothing asked");
     assert_eq!(source_of(&app, lane), midi_cc);
@@ -77,14 +80,32 @@ fn a_midi_cc_source_holds_its_number_on_the_row_under_its_lane() {
     edit_cell(&mut app, &number, Edit::Clear);
     assert_eq!(source_of(&app, lane), midi_cc);
     let choices = cell_labeled(&app, &source).expect("the Source cell").choices();
-    let before_midi_cc = 2;
-    let last_source = choices[choices.len() - before_midi_cc].clone();
-    edit_cell(&mut app, &source, Edit::Choice(last_source));
+    let before_midi_cc = choices[midi_cc_place - 1].clone();
+    edit_cell(&mut app, &source, Edit::Choice(before_midi_cc));
     assert!(number_shown(&app).is_none(), "no CC row");
     let step = cell_labeled(&app, &source).expect("the Source cell").step_edit(1);
     let handled = edit_cell(&mut app, &source, step);
     assert_eq!(source_of(&app, lane), midi_cc, "] steps onto MIDI CC");
     assert_eq!(handled, Some(EditOutcome::Done), "stepping opens nothing");
+}
+
+/// The Source, Via and Moves pickers list their choices by name, ignoring case, (none) first, whatever kinds of
+/// modulator and effect the sound holds.
+#[test]
+fn every_matrix_picker_lists_its_choices_by_name() {
+    let snail = map(&[(spec::TYPE, Data::text(spec::SNAIL))]);
+    let effect = |kind: &str| map(&[(spec::EFFECT, Data::text(kind))]);
+    let blocks = Data::List(vec![effect(spec::ROTARY), effect(tilt_eq::constants::NAME)]);
+    let app = app_of(spec::BASIC, &[(LFOS, Data::List(vec![snail])), (spec::EFFECTS, blocks)]);
+    let none = named_in(MSG_MATRIX_SOURCE_NAMES, spec::NONE);
+    for template in [MSG_SOURCE, MSG_VIA, MSG_DESTINATION] {
+        let labels =
+            cell_labeled(&app, &lane_label(template, 1)).expect("the cell").choice_labels();
+        let mut sorted = labels[1..].to_vec();
+        sorted.sort_by_key(|label| label.to_lowercase());
+        assert_eq!(labels[0], none, "{template}");
+        assert_eq!(labels[1..], sorted[..], "{template}");
+    }
 }
 
 #[test]
@@ -93,7 +114,7 @@ fn the_matrix_offers_each_oscillators_destinations_by_the_engine() {
         let app = app_of(engine, &[]);
         cell_labeled(&app, &lane_label(MSG_DESTINATION, 1)).expect("the Moves cell").choice_labels()
     };
-    let shown = |key: &str| named_in(MSG_MATRIX_DESTINATION_NAMES, key);
+    let shown = |key: &str| named_in(destination_names(), key);
     let asheville = names(spec::ASHEVILLE);
     let one = names(spec::BASIC);
     assert!(
@@ -151,7 +172,7 @@ fn the_matrix_pickers_name_each_slots_type() {
     assert!(sources.contains(&with_type(&envelope, ADSR.shown_name)), "{sources:?}");
     assert_eq!(source.value(), snail_output);
     let destination = cell_labeled(&app, &lane_label(MSG_DESTINATION, 1)).expect("the Moves cell");
-    let snail_input = named_in(MSG_MATRIX_DESTINATION_NAMES, spec::LFO1_SLOW);
+    let snail_input = named_in(destination_names(), spec::LFO1_SLOW);
     let typed_input = snail_slot + &after_slot(&snail_input);
     let destinations = destination.choice_labels();
     assert!(destinations.contains(&typed_input), "{destinations:?}");
@@ -200,7 +221,7 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
     tracker.app.show_page(Box::new(page));
     tracker.process_requests();
     let source = named_in(MSG_MATRIX_SOURCE_NAMES, spec::LFO1);
-    let destination = named_in(MSG_MATRIX_DESTINATION_NAMES, spec::CUTOFF);
+    let destination = named_in(destination_names(), spec::CUTOFF);
     let routed_lane = 2;
     let lane_two = named(text::MSG_LANE_LABEL, &[(fill::NUMBER, routed_lane.into())]);
     go_to(&mut tracker, &[&source, &destination]);

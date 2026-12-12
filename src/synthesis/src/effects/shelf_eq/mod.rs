@@ -85,6 +85,7 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
             spec::BLOCK_HIGH_GAIN,
         ],
     },
+    knobs: &[],
     mix: None,
     editor: SavedObjectAccess::of::<ShelfEqEffect>(),
     compiled,

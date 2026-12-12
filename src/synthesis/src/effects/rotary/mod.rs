@@ -19,6 +19,7 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 pub(crate) use self::settings::RotaryEffect;
 pub(crate) use self::sound::*;
 use crate::constants::spec;
+use crate::effects::knobs::{Knob, KnobOffer};
 use crate::effects::{mix, CompiledEffect, EffectEntry};
 use crate::{declared, MatrixOffers, FULL_PERCENT};
 
@@ -58,7 +59,8 @@ pub(crate) static MIX: SettingDeclaration<WholeKind> = mix(FULL_PERCENT);
 pub(crate) const ENTRY: EffectEntry = EffectEntry {
     name: spec::ROTARY,
     shown_name: text::MSG_NAME_SHOWN,
-    offers: MatrixOffers { sources: &[], destinations: &[spec::BLOCK_SPEED] },
+    offers: MatrixOffers::NOTHING,
+    knobs: &[KnobOffer { word: spec::BLOCK_SPEED, setting: &SPEED, knob: Knob::Speed }],
     mix: Some(&MIX),
     editor: SavedObjectAccess::of::<RotaryEffect>(),
     compiled,

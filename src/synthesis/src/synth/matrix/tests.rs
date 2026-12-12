@@ -57,6 +57,24 @@ fn every_route_setting_keeps_what_is_set_leaves_its_start_out_and_refuses_past_i
     assert!(amount.value.store(&mut route, &PlainValue::Whole(MOST_AMOUNT + 1)).is_err());
 }
 
+/// Every destination a part offers, in every block, has a word no other destination has, and a route naming it moves
+/// what the part offers.
+#[test]
+fn every_offered_destination_has_its_own_word_and_moves_what_is_offered() {
+    let whole_amount = 100;
+    for offer in offered::offered() {
+        let named_so = offered::destination_names().iter().filter(|(word, _)| *word == offer.word);
+        assert_eq!(named_so.count(), 1, "{}", offer.word);
+        let matrix = ModMatrix::compiled(&[Data::Map(vec![
+            (spec::SOURCE.into(), spec::ENV1.into()),
+            (spec::DESTINATION.into(), offer.word.as_str().into()),
+            (spec::AMOUNT.into(), Data::whole(whole_amount)),
+        ])]);
+        let moved: Vec<Destination> = matrix.routes.iter().map(|route| route.destination).collect();
+        assert!(moved == [offer.moves], "{}", offer.word);
+    }
+}
+
 /// The number under a Source that reads a MIDI CC is the CC it reads, stored as the source that reads it; nothing
 /// starts it on the CC a route first reads.
 #[test]

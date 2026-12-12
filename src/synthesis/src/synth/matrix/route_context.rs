@@ -10,14 +10,15 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{fill, named, synths};
 
+use super::offered::destination_names;
 use super::settings::MatrixRoute;
-use super::text::{MSG_MATRIX_DESTINATION_NAMES, MSG_MATRIX_SOURCE_NAMES};
+use super::text::MSG_MATRIX_SOURCE_NAMES;
 use super::{control_named, control_word, DEFAULT_CONTROL, DESTINATION, SOURCE, SOURCES_ONLY, VIA};
 use crate::constants::spec;
 use crate::effects::{self, EFFECT_BLOCKS};
 use crate::synth::sound::block::{EffectBlock, EFFECT};
 use crate::synth::sound::modulator_slot::{ModulatorSlot, MODULATOR};
-use crate::synth::sound::{SynthSound, ENVELOPE_PARTS};
+use crate::synth::sound::{order_by_name, SynthSound, ENVELOPE_PARTS};
 use crate::synth::{envelopes, modulators, oscillators};
 use crate::{registry, MatrixOffers};
 
@@ -90,7 +91,9 @@ impl RouteContext {
         for number in 1..=EFFECT_BLOCKS as usize {
             let held = sound.list_item::<EffectBlock>(number).get(&EFFECT);
             for entry in effects::REGISTRY {
-                let names = effects::in_block(&every_static(entry.offers), number);
+                let knobs = entry.knobs.iter().map(|knob| knob.word);
+                let endings = every_static(entry.offers).into_iter().chain(knobs);
+                let names = endings.map(|ending| effects::in_block(ending, number)).collect();
                 around.slots.add(names, entry.name == held);
             }
         }
@@ -102,8 +105,8 @@ impl RouteContext {
         name == current || (self.slots.allows(name) && self.oscillators.allows(name))
     }
 
-    /// The sources a route offers where it holds one, but those it may not read there, each by name, and a MIDI CC
-    /// last: the one it reads, else the CC it starts on.
+    /// The sources a route offers where it holds one, but those it may not read there, and a MIDI CC (the one it
+    /// reads, else the CC it starts on), by name.
     fn sources(&self, current: &str, unread: &[&str]) -> Vec<ShownChoice> {
         let offered =
             |(word, _): &&(&str, &str)| self.offers(word, current) && !unread.contains(word);
@@ -115,7 +118,7 @@ impl RouteContext {
             None => control_word(DEFAULT_CONTROL),
         };
         choices.push(ShownChoice::word(&control, synths::MSG_MIDI_CC_CHOICE.to_string()));
-        choices
+        by_name(choices)
     }
 
     /// A choice by its name, its picker naming the type of the slot or envelope it reads.
@@ -158,12 +161,18 @@ pub(super) fn vias(route: &MatrixRoute, around: &RouteContext) -> Vec<ShownChoic
     around.sources(&route.get(&VIA), &SOURCES_ONLY)
 }
 
-/// The destinations a route offers.
+/// The destinations a route offers, by name.
 pub(super) fn destinations(route: &MatrixRoute, around: &RouteContext) -> Vec<ShownChoice> {
     let current = route.get(&DESTINATION);
     let offered = |(word, _): &&(&str, &str)| around.offers(word, current);
-    let listed = MSG_MATRIX_DESTINATION_NAMES.iter().filter(offered);
-    listed.map(|(word, name)| around.choice(word, name)).collect()
+    let listed = destination_names().iter().filter(offered);
+    by_name(listed.map(|(word, name)| around.choice(word, name)).collect())
+}
+
+/// Choices in the order of the names a picker shows.
+fn by_name(mut choices: Vec<ShownChoice>) -> Vec<ShownChoice> {
+    choices.sort_by_key(|choice| order_by_name(&choice.shown));
+    choices
 }
 
 /// The name of the type of an envelope a sound holds, where it holds one that has a name.

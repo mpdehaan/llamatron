@@ -43,6 +43,7 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
     offers: MatrixOffers { sources: &[], destinations: &[spec::BLOCK_TILT, spec::BLOCK_PIVOT] },
+    knobs: &[],
     mix: None,
     editor: SavedObjectAccess::of::<TiltEqEffect>(),
     compiled,

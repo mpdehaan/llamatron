@@ -13,15 +13,17 @@ use crate::editing::plain::PlainValue;
 use crate::editing::refusal::RefusalWithNearest;
 use crate::editing::setting_declaration::Wording;
 
-/// The words offered, in their order: each shown by the name beside it, or each shown as written.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// The words offered, in their order: each shown by the name beside it, in a table written out or one its owner builds
+/// once, or each shown as written.
+#[derive(Clone, Copy, Debug)]
 enum WordNaming {
     Named(&'static [(&'static str, &'static str)]),
+    Built(fn() -> &'static [(&'static str, &'static str)]),
     AsWritten(&'static [&'static str]),
 }
 
 /// One of a list's words, in its order.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug)]
 pub struct WordListKind {
     words: WordNaming,
 }
@@ -30,6 +32,11 @@ impl WordListKind {
     /// One of a table's words, each shown by the name beside it.
     pub const fn named(table: &'static [(&'static str, &'static str)]) -> WordListKind {
         WordListKind { words: WordNaming::Named(table) }
+    }
+
+    /// One of the words of a table its owner builds once, such as from a registry, each shown by the name beside it.
+    pub const fn built(table: fn() -> &'static [(&'static str, &'static str)]) -> WordListKind {
+        WordListKind { words: WordNaming::Built(table) }
     }
 
     /// One of a list's words, each shown as written.
@@ -41,6 +48,7 @@ impl WordListKind {
     fn shown(&self) -> Vec<(&'static str, &'static str)> {
         match self.words {
             WordNaming::Named(table) => table.to_vec(),
+            WordNaming::Built(table) => table().to_vec(),
             WordNaming::AsWritten(words) => words.iter().map(|word| (*word, *word)).collect(),
         }
     }

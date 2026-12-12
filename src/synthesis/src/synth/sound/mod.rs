@@ -25,6 +25,7 @@ use llamatron_core::editing::settings::Settings;
 
 pub use self::kind::{SoundPartKind, SynthSoundKind};
 use self::list_item::SoundListItem;
+pub(crate) use self::part_types::order_by_name;
 use self::part_types::{is_offered, offered_in, part_type_entries};
 pub use self::part_types::{offered_types, part_type_setting, sorted_by_name, NOT_A_NAME};
 use self::settings::{

@@ -33,7 +33,7 @@ use llamatron_core::editing::settings::Settings;
 use self::bitcrush::Bitcrush;
 use self::cut_filter::CutFilter;
 use self::drive::Drive;
-use self::knobs::{Knob, KnobModulation};
+use self::knobs::{Knob, KnobModulation, KnobOffer};
 use self::multitap::MultiTap;
 use self::program_eq::ProgramEq;
 use self::reverb1::Reverb1;
@@ -110,13 +110,14 @@ pub fn playing_blocks(blocks: &[Data], most: usize) -> Data {
 pub(crate) const EMPTY: &str = spec::NONE;
 
 /// One effect as the program knows it, declared once in its own folder: its name, its name shown, what it offers the
-/// Mod Matrix, its Mix where one blends it with the sound it takes (None for an effect always heard whole, as an
+/// Mod Matrix (by word, and as knobs), its Mix where one blends it with the sound it takes (None for an effect always heard whole, as an
 /// equalizer is, whose blend with the dry sound would only partly undo it), its object's editor, and the effect a
 /// block's data holds, as the block plays it at a sample rate.
 pub struct EffectEntry {
     pub name: &'static str,
     pub(crate) shown_name: &'static str,
     pub(crate) offers: MatrixOffers,
+    pub(crate) knobs: &'static [KnobOffer],
     pub(crate) mix: Option<&'static SettingDeclaration<WholeKind>>,
     pub(crate) editor: SavedObjectAccess,
     pub(crate) compiled: fn(&Data, f64) -> CompiledEffect,
@@ -192,9 +193,9 @@ pub fn offered() -> Vec<(&'static str, &'static str)> {
 /// How many effect blocks an instrument has, side by side on its Effects tab.
 pub const EFFECT_BLOCKS: i64 = 2;
 
-/// The Mod Matrix names that a block's effect gives, from their endings and the block's number.
-pub(crate) fn in_block(endings: &[&str], number: usize) -> Vec<String> {
-    endings.iter().map(|ending| format!("{}{number}{ending}", spec::FX)).collect()
+/// The Mod Matrix word that a block's effect gives, from its ending and the block's number.
+pub(crate) fn in_block(ending: &str, number: usize) -> String {
+    format!("{}{number}{ending}", spec::FX)
 }
 
 /// A chunk through an effect heard whole, with no Mix.
