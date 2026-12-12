@@ -550,8 +550,9 @@ mod tests {
     use crate::editing::edited::{SavedObject, SavedObjectAccess};
     use crate::editing::facts::ResolvedRow;
     use crate::editing::kinds::flag::FlagKind;
+    use crate::editing::kinds::optional_list::OptionalListKind;
     use crate::editing::kinds::whole::WholeKind;
-    use crate::editing::kinds::whole_list::{SlotListKind, WholeListKind};
+    use crate::editing::kinds::whole_list::WholeListKind;
 
     const LEVEL_START: i64 = 5;
     const LEVEL_HIGHEST: i64 = 10;
@@ -778,10 +779,10 @@ mod tests {
     #[test]
     fn a_place_of_a_slot_list_stores_that_slot_alone_and_clearing_it_leaves_it_blank() {
         const COUNT: usize = 3;
-        static SLOTS: Setting<SlotListKind> = Setting::new(
+        static SLOTS: Setting<OptionalListKind<WholeKind>> = Setting::new(
             LEVEL_NAME,
             LEVEL_LABEL,
-            SlotListKind::counted((COUNT, COUNT), 0, LEVEL_HIGHEST),
+            OptionalListKind::counted(WholeKind::between(0, LEVEL_HIGHEST), (COUNT, COUNT)),
         );
         let second = ObjectSetting::<LevelAndDepthPanel>::place(&SLOTS, 1).row();
         let mut panel = panel_of(Vec::new());

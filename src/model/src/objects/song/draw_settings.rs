@@ -9,8 +9,8 @@ use std::ops::RangeInclusive;
 use llamatron_core::editing::described::{HasSettings as _, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::one_of::WordListKind;
+use llamatron_core::editing::kinds::optional_list::OptionalListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::kinds::whole_list::SlotListKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value::ValueAccess;
 use llamatron_strings::{errors, labels};
@@ -29,13 +29,12 @@ pub static DIRECTION: Setting<WordListKind> = Setting::new(
 )
 .refused_with(errors::ERR_BAD_DRAW_DIRECTION);
 /// The draw's slots, each a value or blank. A draw that leaves them out holds none.
-pub static SLOTS: Setting<SlotListKind> = Setting::optional(
+pub static SLOTS: Setting<OptionalListKind<WholeKind>> = Setting::optional(
     DrawWords::SLOTS,
     labels::MSG_DRAW_SLOTS_LABEL,
-    SlotListKind::counted(
+    OptionalListKind::counted(
+        WholeKind::between(MIN_DRAW_VALUE, MAX_DRAW_VALUE),
         (MIN_DRAW_SLOTS as usize, MAX_DRAW_SLOTS as usize),
-        MIN_DRAW_VALUE,
-        MAX_DRAW_VALUE,
     ),
 )
 .refused_with(errors::ERR_BAD_DRAW_SLOTS);

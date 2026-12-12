@@ -12,8 +12,8 @@ use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::flag::FlagKind;
+use llamatron_core::editing::kinds::optional_list::OptionalListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::kinds::whole_list::SlotListKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
@@ -65,11 +65,15 @@ pub static HIGHEST_OCTAVE: Setting<WholeKind> =
     octave(TrackWords::HIGHEST_OCTAVE, labels::MSG_HIGHEST_OCTAVE_LABEL, MAX_OCTAVE);
 /// The CC number each of the pattern editor's CC rows sends on it, blank where a row sends none; left out where no row
 /// sends one.
-pub static CC: Setting<SlotListKind> = Setting::new(
+pub static CC: Setting<OptionalListKind<WholeKind>> = Setting::new(
     TrackWords::CC,
     labels::MSG_CC_LANES_TAB,
-    SlotListKind::counted((CC_LANES, CC_LANES), MIN_CC_NUMBER, MAX_CC_NUMBER),
-);
+    OptionalListKind::counted(
+        WholeKind::between(MIN_CC_NUMBER, MAX_CC_NUMBER),
+        (CC_LANES, CC_LANES),
+    ),
+)
+.refused_with(errors::ERR_BAD_VALUE);
 /// The groove it plays with; its scene's or its song's where it is left out.
 pub static GROOVE: Setting<CheckedKind<GrooveChoice>> = Setting::optional(
     TrackWords::GROOVE,

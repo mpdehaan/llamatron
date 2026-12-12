@@ -8,10 +8,11 @@
 use llamatron_core::editing::allowed::ShownChoice;
 use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::kinds::optional_list::OptionalListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::kinds::whole_list::SlotListKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::word::ClosedSet;
+use llamatron_strings::errors;
 
 use crate::file::constants::file_format::{StepDirectionWords, StrumDirection};
 use crate::kinds::checked::CheckedKind;
@@ -101,11 +102,15 @@ pub static OCTAVE_JUMP: Setting<ChoiceKind<OctaveJump>> = Setting::new(
     ChoiceKind::named(OCTAVE_JUMP_NAMES),
 );
 /// The offsets that move each note along the scale, one a step, a blank step silent; left out, none.
-pub static OFFSETS: Setting<SlotListKind> = Setting::optional(
+pub static OFFSETS: Setting<OptionalListKind<WholeKind>> = Setting::optional(
     generators::OFFSETS,
     MSG_OFFSETS_LABEL,
-    SlotListKind::counted((1, MOST_OFFSET_STEPS), -MOST_OFFSET, MOST_OFFSET),
-);
+    OptionalListKind::counted(
+        WholeKind::between(-MOST_OFFSET, MOST_OFFSET),
+        (1, MOST_OFFSET_STEPS),
+    ),
+)
+.refused_with(errors::ERR_BAD_VALUE);
 
 /// The lengths a step is chosen from, the one the Arp holds among them.
 fn step_choices(arp: &GeneratorSettings, _: &GeneratorSettingsContext) -> Vec<ShownChoice> {
