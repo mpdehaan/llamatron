@@ -7,12 +7,13 @@ use std::sync::Arc;
 use llamatron_core::data::Data;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, ENVELOPES, LFOS, OSCILLATORS, VOLUME};
+use llamatron_synthesis::constants::spec::{
+    EFFECT, EFFECTS, ENVELOPES, LFOS, MASTER, OSCILLATORS, VOLUME,
+};
 use llamatron_synthesis::dsp::testing::{RATE, TENTH_SECOND};
 use llamatron_synthesis::dsp::{MAX_VELOCITY, MIDDLE_C, SEMITONES_AN_OCTAVE};
 
 use super::*;
-use crate::constants::spec::MASTER;
 use crate::constants::wire::event::{ALL_OFF, NOTE_OFF, NOTE_ON};
 
 /// The voices a basic test instrument has; its envelopes' quick attack and short release, and its glide, in milliseconds as a set holds them;
@@ -219,7 +220,7 @@ fn an_instrument_plays_through_the_mixers_the_engine_is_given() {
         engine.render(0, &mut left, &mut right);
         left
     };
-    let shut = Data::Map(vec![(MASTER.into(), Data::Map(vec![(VOLUME.into(), 0.0.into())]))]);
+    let shut = Data::Map(vec![(MASTER.into(), Data::Map(vec![(VOLUME.into(), Data::whole(0))]))]);
     assert!(played(Some(shut)).iter().all(|sample| *sample == 0.0));
     assert_eq!(played(Some(Data::Null)), played(None));
     assert!(played(None).iter().any(|sample| *sample != 0.0));

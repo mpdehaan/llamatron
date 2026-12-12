@@ -4,6 +4,7 @@
 //! The type of each part of a sound's voice, as its page chooses it: one row a part, offering the types its kind's
 //! registry holds, by name, the oscillators only those its track takes.
 
+use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::ShownChoice;
 use llamatron_core::editing::described::ObjectSetting;
 use llamatron_core::editing::kinds::text::TypedTextKind;
@@ -25,6 +26,23 @@ pub const NOT_A_NAME: char = '(';
 /// A part's type, one row for each part of the voice.
 static PART_TYPE: Setting<TypedTextKind> =
     Setting::new(spec::TYPE, synths::MSG_PART_TYPE_LABEL, TypedTextKind);
+
+/// The type a kind of part, such as an envelope, names in its data, read through the part's Type: the type it plays
+/// where it names none.
+pub(crate) struct PartType {
+    left_out: &'static str,
+}
+
+impl PartType {
+    pub(crate) const fn playing(left_out: &'static str) -> PartType {
+        PartType { left_out }
+    }
+
+    /// The type a part's data names, else the one the kind plays where it names none.
+    pub(crate) fn value_in(&self, part: &Data) -> String {
+        PART_TYPE.held_in(part).unwrap_or_else(|| self.left_out.to_string())
+    }
+}
 
 /// The types a part of a voice offers behind oscillators of a range, each its name and its name on the picker, from its
 /// kind's registry: Env 1, which opens a synth's Amp and so ends its notes, is off only behind a drum's, whose hits

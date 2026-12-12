@@ -174,12 +174,12 @@ impl SoundOwner {
             SoundOwner::Instrument(name) => edited
                 .setlist
                 .change_instrument(name, |instrument| instrument.set(&SOUND, Some(sound))),
-            SoundOwner::Mixer(place) => match edited.song() {
-                Some(song) => song
-                    .set_mixer(*place, &song.mixer(*place).with_sound(&sound))
-                    .map_err(Refusal::into_message),
-                None => Ok(()),
-            },
+            SoundOwner::Mixer(place) => {
+                if let Some(song) = edited.song() {
+                    song.set_mixer(*place, &song.mixer(*place).with_sound(&sound));
+                }
+                Ok(())
+            }
         }
     }
 

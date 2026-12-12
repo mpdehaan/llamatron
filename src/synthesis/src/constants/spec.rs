@@ -31,7 +31,6 @@ pub(crate) const BEND_TIME: &str = "bend_time";
 pub(crate) const BENT: &str = "bent";
 pub(crate) const BIPOLAR: &str = "bipolar";
 pub(crate) const BITS: &str = "bits";
-pub(crate) const BLOCK: &str = "block";
 pub(crate) const BLOCK_BANDWIDTH: &str = "_bandwidth";
 pub(crate) const BLOCK_HIGH_ATTEN: &str = "_high_atten";
 pub(crate) const BLOCK_HIGH_BOOST: &str = "_high_boost";
@@ -150,6 +149,12 @@ pub const MEDIUM: &str = "medium";
 pub const MEMORY: &str = "memory";
 pub(crate) const METAL: &str = "metal";
 pub const MIX: &str = "mix";
+/// A song's submixers and its master mixer, which they feed.
+pub const MIXERS: &str = "mixers";
+pub const MASTER: &str = "master";
+/// The submixer and the effect blocks of each FluidSynth channel, a list each by channel, sent beside a song's mixers.
+pub const FLUID_SUBMIXERS: &str = "fluid_submixers";
+pub const FLUID_EFFECTS: &str = "fluid_effects";
 pub const MODE: &str = "mode";
 pub const MODEL: &str = "model";
 pub(crate) const MONO: &str = "mono";

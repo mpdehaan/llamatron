@@ -2,13 +2,10 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! One mixer: the stereo sum of what plays into it, through its Character, its effects and its Volume.
-use llamatron_core::data::Data;
-use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::constants::spec::{CHARACTER, VOLUME};
 use llamatron_synthesis::dsp::MOST_FRAMES;
 use llamatron_synthesis::effects::chain::{ChainInput, EffectChain};
+use llamatron_synthesis::mixers::MixerChannel;
 use llamatron_synthesis::synth::amp::{self, AmpLevel, AmpState, CompiledAmp};
-use llamatron_synthesis::values::{field, list, number};
 
 use crate::constants::wav::STEREO;
 
@@ -25,17 +22,13 @@ pub(crate) struct Mixer {
 }
 
 impl Mixer {
-    /// A mixer from its spec: its Volume from 0 to 1, its Character as an Amp's spec, and its effects; a missing spec is
-    /// a mixer that changes nothing.
-    pub(crate) fn compiled(spec: Option<&Data>, rate: f64) -> Mixer {
-        let empty = Data::Null;
-        let spec = spec.unwrap_or(&empty);
-        let character = field(spec, CHARACTER).unwrap_or(&empty);
+    /// A song's mixer as it plays: its level, its Character and its effect blocks.
+    pub(crate) fn compiled(mixer: &MixerChannel, rate: f64) -> Mixer {
         Mixer {
-            character: amp::compiled(character),
+            character: amp::compiled(&mixer.character()),
             sides: [AmpState::default(); STEREO],
-            effects: EffectChain::compiled(list(spec, spec::EFFECTS), ChainInput::Stereo, rate),
-            volume: number(spec, VOLUME, 1.0).clamp(0.0, 1.0),
+            effects: EffectChain::compiled(&mixer.playing_blocks(), ChainInput::Stereo, rate),
+            volume: mixer.level(),
             left: vec![0.0; MOST_FRAMES],
             right: vec![0.0; MOST_FRAMES],
         }

@@ -38,14 +38,16 @@ use crate::dsp::cutoff::octaves_ratio;
 use crate::dsp::four_stages::{StageUnit, STAGES};
 use crate::dsp::{HIGHEST_SHARE, LOWEST_CUTOFF};
 use crate::registry::{self, Registered};
+use crate::synth::sound::PartType;
 use crate::synth::{low_pass_gate, text as synth_text};
-use crate::values::word;
 use crate::{declared, Part, Unit};
 
 pub const ENVELOPE_OCTAVES: f64 = 4.0;
 const MOST_DRIVE: f64 = 10.0;
 /// The Filter slot's name when it holds no filter.
 pub const NO_FILTER: &str = spec::NONE;
+/// The Filter slot's type, no filter where its data names none.
+pub(crate) static FILTER_TYPE: PartType = PartType::playing(NO_FILTER);
 
 /// What a registered filter is: one of the filters this module runs, or the low-pass gate, a part of its own
 /// (`low_pass_gate/`) that is the voice's filter and amp together.
@@ -68,6 +70,13 @@ pub(crate) static CUTOFF: Setting<WholeKind> =
         .defaulting_to(STARTING_CUTOFF);
 pub(crate) static RESONANCE: Setting<WholeKind> =
     declared::percent(spec::RESONANCE, synth_text::MSG_RESONANCE, STARTING_RESONANCE);
+
+/// The Resonance an acid gate's accent hears from the part in the Filter's place: the percent the part holds, and none
+/// where it leaves Resonance out.
+pub fn heard_resonance(filter: &Data) -> f64 {
+    RESONANCE.held_in(filter).map_or(0.0, |resonance| resonance as f64)
+}
+
 pub(crate) static ENV_AMOUNT: Setting<WholeKind> =
     declared::signed_percent(spec::ENV_AMOUNT, text::MSG_ENV_AMOUNT)
         .defaulting_to(STARTING_ENV_AMOUNT);
@@ -303,8 +312,7 @@ impl CompiledFilter {
     /// The filter a part's data holds, or None for none or the low-pass gate.
     pub fn compiled(data: &Data, rate: f64) -> Option<CompiledFilter> {
         // No filter, the low-pass gate (its own part), or a name no registry holds builds no filter here.
-        let named = word(data, spec::TYPE, NO_FILTER);
-        match registry::entry(REGISTRY, named)?.build {
+        match registry::entry(REGISTRY, &FILTER_TYPE.value_in(data))?.build {
             FilterChoice::Filter(kind) => Some(kind.compiled(data, rate)),
             FilterChoice::Gate | FilterChoice::Empty => None,
         }

@@ -47,8 +47,8 @@ use self::vactrol::VactrolEnvelope;
 use crate::constants::spec;
 use crate::registry::{self, Registered};
 use crate::synth::photocell::Photocell;
+use crate::synth::sound::PartType;
 use crate::synth::text as synth_text;
-use crate::values::word;
 use crate::{declared, Part};
 
 /// A level too quiet to hear, below which an envelope is done.
@@ -165,11 +165,13 @@ impl EnvelopeMemory {
 /// The envelope type that is no envelope, which Env2 and Env3 may hold.
 pub const OFF: &str = spec::NONE;
 
+/// An envelope's type, the ADSR where its data names none.
+static ENVELOPE_TYPE: PartType = PartType::playing(spec::ADSR);
+
 /// An envelope part from its spec, built by its registry's entry; resonance is the filter's, which the acid gate's
 /// capacitor is fed through. A type no entry holds is no envelope.
 pub fn compiled(spec: &Data, resonance: f64) -> CompiledEnvelope {
-    let named = word(spec, spec::TYPE, spec::ADSR);
-    match registry::entry(REGISTRY, named) {
+    match registry::entry(REGISTRY, &ENVELOPE_TYPE.value_in(spec)) {
         Some(entry) => entry.kind.compiled(spec, resonance),
         None => CompiledEnvelope::Off,
     }

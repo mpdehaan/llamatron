@@ -6,15 +6,20 @@
 //! its rows, and compiled from what it plays.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::allowed::ShownChoice;
+use llamatron_core::editing::allowed::{KindValues, ShownChoice};
 use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::edited::SavedObject;
+use llamatron_core::editing::kind::{TakesEveryValue, ValueKind};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting::Setting;
+use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::refusal::RefusalWithNearest;
+use llamatron_core::editing::setting::{Setting, Wording};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value::ValueAccess;
-use llamatron_strings::{labels, synths};
+use llamatron_strings::text::fill;
+use llamatron_strings::{errors, labels, named, synths};
 
 use crate::constants::spec;
 use crate::declared::gauge;
@@ -23,8 +28,9 @@ use crate::synth::amp;
 use crate::synth::sound::{sorted_by_name, SoundPartKind, SynthSound};
 use crate::{effects, registry, Unit, FULL_PERCENT};
 
-/// How many submixers a song has, and how many effect blocks each mixer has.
+/// How many submixers a song has, the number of the first, counted from 1, and how many effect blocks each mixer has.
 pub const SUBMIXERS: usize = 4;
+pub const FIRST_SUBMIXER: i64 = 1;
 pub const MIXER_EFFECT_BLOCKS: usize = 4;
 
 /// Which of a song's mixers: a submixer, counted from 0, or the master.
@@ -57,9 +63,7 @@ pub struct MixerChannel {
 impl MixerChannel {
     /// The type of its Character, a clean pass where it names none.
     fn character_type(&self) -> String {
-        let held = self.own(&CHARACTER);
-        let kind = held.as_ref().and_then(|character| character.get(spec::TYPE)?.as_str());
-        kind.unwrap_or(spec::CLEAN).to_string()
+        amp::AMP_TYPE.value_in(&self.own(&CHARACTER).unwrap_or(Data::Null))
     }
 
     /// The mixer as a sound its Character and effect blocks are edited in: its Character in the Amp's place.
@@ -79,22 +83,75 @@ impl MixerChannel {
         mixer
     }
 
-    /// The mixer as the backend compiles it: its Volume as a share, none while muted; its Character as an Amp's data,
-    /// a clean pass where it names no registered type; and its effect blocks that play.
-    pub fn played(&self) -> Data {
+    /// The share of what reaches it that it passes: its Volume, none while muted.
+    pub fn level(&self) -> f64 {
         let volume = if self.get(&MUTE) { 0 } else { self.get(&VOLUME) };
+        volume as f64 / PERCENT
+    }
+
+    /// Its Character as an Amp's data, a clean pass where it names no registered type.
+    pub fn character(&self) -> Data {
         let is_registered = |character: &Data| {
-            let kind = character.get(spec::TYPE).and_then(Data::as_str).unwrap_or_default();
-            registry::entry(amp::REGISTRY, kind).is_some()
+            registry::entry(amp::REGISTRY, &amp::AMP_TYPE.value_in(character)).is_some()
         };
         let registered = self.own(&CHARACTER).filter(is_registered);
+        registered.unwrap_or_else(|| Data::Map(Vec::new()))
+    }
+
+    /// Its effect blocks that play, each in its place.
+    pub fn playing_blocks(&self) -> Vec<Data> {
         let blocks = self.own(&EFFECTS);
         let blocks = blocks.as_ref().and_then(Data::as_list).unwrap_or_default();
-        Data::map_of(vec![
-            (spec::VOLUME, Data::Float(volume as f64 / PERCENT)),
-            (spec::CHARACTER, registered.unwrap_or_else(|| Data::Map(Vec::new()))),
-            (spec::EFFECTS, effects::playing_blocks(blocks, MIXER_EFFECT_BLOCKS)),
-        ])
+        effects::playing_blocks(blocks, MIXER_EFFECT_BLOCKS)
+    }
+}
+
+/// A mixer as a setting's value, such as a song's master: a mapping of its settings, read as a mixer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct MixerKind;
+
+/// A mixer read is always whole, each setting it holds taken or left out.
+impl TakesEveryValue for MixerKind {}
+
+impl ValueKind for MixerKind {
+    type Value = MixerChannel;
+    type Default = ();
+
+    fn default_value(&self, _default: ()) -> MixerChannel {
+        self.kind_default()
+    }
+
+    fn kind_default(&self) -> MixerChannel {
+        MixerChannel::from_data(&Data::Null)
+    }
+
+    fn taken(&self, wording: &Wording, data: &Data) -> Result<MixerChannel, RefusalWithNearest> {
+        if !matches!(data, Data::Map(_)) {
+            let message =
+                named(wording.text_or(errors::ERR_NOT_SETTINGS), &[(fill::VALUE, data.into())]);
+            return Err(RefusalWithNearest::new(message));
+        }
+        Ok(MixerChannel::from_data(data))
+    }
+
+    fn written(&self, value: &MixerChannel) -> Data {
+        value.to_data()
+    }
+
+    fn to_plain(&self, _value: &MixerChannel) -> PlainValue {
+        PlainValue::Nothing
+    }
+
+    fn value_of(&self, _plain: &PlainValue) -> Option<MixerChannel> {
+        None
+    }
+
+    fn offered(&self) -> KindValues {
+        KindValues::Text
+    }
+
+    fn control(&self) -> ControlKind {
+        ControlKind::Typed
     }
 }
 
@@ -144,8 +201,6 @@ impl HasLayout for MixerChannel {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_core::editing::edited::SavedObject;
-
     use super::*;
 
     /// A mixer read from its data writes the same data back, and one the song leaves out plays at full Volume, unmuted
@@ -164,6 +219,6 @@ mod tests {
         assert_eq!(plain.get(&VOLUME), FULL_PERCENT);
         assert!(!plain.get(&MUTE));
         assert_eq!(plain.character_type(), spec::CLEAN);
-        assert_eq!(plain.played().get(spec::VOLUME).and_then(Data::as_f64), Some(1.0));
+        assert_eq!(plain.level(), 1.0);
     }
 }

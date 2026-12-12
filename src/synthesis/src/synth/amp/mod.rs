@@ -29,7 +29,7 @@ use crate::dsp::oversample::Halfband;
 use crate::dsp::saturation::{AntialiasedCurve, SaturationCurve, SOFT_LIMIT};
 use crate::registry::{self, Registered};
 use crate::synth::low_pass_gate::{self, GateInAmp};
-use crate::values::word;
+use crate::synth::sound::PartType;
 use crate::Part;
 
 /// The kinds of Amp, each a circuit.
@@ -229,6 +229,9 @@ pub(crate) fn character_types() -> Vec<(&'static str, &'static str)> {
         .collect()
 }
 
+/// The Amp's type, Clean where its data names none.
+pub(crate) static AMP_TYPE: PartType = PartType::playing(spec::CLEAN);
+
 /// Every Amp type, each its name and its name on the picker.
 pub fn offered() -> Vec<(&'static str, &'static str)> {
     registry::offered(REGISTRY)
@@ -237,8 +240,8 @@ pub fn offered() -> Vec<(&'static str, &'static str)> {
 /// An Amp from its part's data, as the set holds it, read by its type's object; Clean for no type or one no registry
 /// holds.
 pub fn compiled(spec: &Data) -> CompiledAmp {
-    let named = word(spec, spec::TYPE, spec::CLEAN);
-    let amp_type = registry::entry(REGISTRY, named).map_or(AmpType::Clean, |entry| entry.amp_type);
+    let amp_type = registry::entry(REGISTRY, &AMP_TYPE.value_in(spec))
+        .map_or(AmpType::Clean, |entry| entry.amp_type);
     amp_type.compiled(spec)
 }
 

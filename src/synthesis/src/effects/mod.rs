@@ -28,7 +28,6 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::edited::SavedObjectAccess;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
-use llamatron_core::editing::settings::Settings;
 
 use self::bitcrush::Bitcrush;
 use self::cut_filter::CutFilter;
@@ -47,7 +46,7 @@ use self::wow_flutter::WowFlutter;
 use crate::constants::spec;
 use crate::dsp::resample::StereoPair;
 use crate::registry::{self, Registered};
-use crate::values::{is_on, number, word};
+use crate::synth::sound::block::{BYPASS, EFFECT};
 use crate::{declared, MatrixOffers, Part, FULL_PERCENT};
 
 /// What an effect is, as its entry builds it.
@@ -73,37 +72,26 @@ pub(crate) struct Effect {
     block: usize,
 }
 
-/// An instrument's effects in order, from their specs.
-pub(crate) fn compiled(specs: &[Data], rate: f64) -> Vec<Effect> {
+/// An instrument's effects in order, from their blocks, each block in its place.
+pub(crate) fn compiled(blocks: &[Data], rate: f64) -> Vec<Effect> {
     let mut effects = Vec::new();
-    for spec in specs {
+    for (block, spec) in blocks.iter().enumerate() {
         // An empty block, or a name no registry holds, adds no effect.
-        let Some(entry) = entry(word(spec, spec::EFFECT, EMPTY)) else {
+        let Some(entry) = entry(&EFFECT.value_in(spec)) else {
             continue;
         };
         let mix = entry.mix.map_or(WHOLE, |mix| share_of(spec, mix));
-        effects.push(Effect {
-            kind: (entry.compiled)(spec, rate),
-            mix,
-            block: number(spec, spec::BLOCK, 0.0) as usize,
-        });
+        effects.push(Effect { kind: (entry.compiled)(spec, rate), mix, block });
     }
     effects
 }
 
-/// The blocks that play, of the most there may be: each that holds an effect and is not bypassed, as it holds it, with
-/// its place among the blocks.
-pub fn playing_blocks(blocks: &[Data], most: usize) -> Data {
-    let plays =
-        |block: &Data| !is_on(block, spec::BYPASS) && word(block, spec::EFFECT, EMPTY) != EMPTY;
-    let placed = blocks.iter().take(most).enumerate().filter(|(_, block)| plays(block)).map(
-        |(place, block)| {
-            let mut placed = block.clone();
-            placed.set(spec::BLOCK, Data::whole(place as i64));
-            placed
-        },
-    );
-    Data::List(placed.collect())
+/// The blocks that play, of the most there may be, each in its place: each that holds an effect and is not bypassed, as
+/// it holds it, and nothing in the place of any other.
+pub fn playing_blocks(blocks: &[Data], most: usize) -> Vec<Data> {
+    let plays = |block: &Data| !BYPASS.value_in(block) && EFFECT.value_in(block) != EMPTY;
+    let placed = |block: &Data| if plays(block) { block.clone() } else { Data::Null };
+    blocks.iter().take(most).map(placed).collect()
 }
 
 /// An effect block's name when it holds none.
@@ -161,8 +149,7 @@ const WHOLE: f64 = 1.0;
 
 /// An effect's Mix as a share of the whole, from its block's data.
 fn share_of(spec: &Data, mix: &'static Setting<WholeKind>) -> f64 {
-    let settings = Settings::read(spec, std::iter::once(mix.name()));
-    settings.get(mix) as f64 / FULL_PERCENT as f64
+    mix.value_in(spec) as f64 / FULL_PERCENT as f64
 }
 
 /// An effect's Mix, starting where the effect starts it.

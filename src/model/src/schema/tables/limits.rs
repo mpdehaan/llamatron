@@ -58,9 +58,6 @@ pub(crate) const MIN_INSTRUMENT_LATENCY: i64 = 0;
 pub(crate) const MAX_INSTRUMENT_LATENCY: i64 = 500;
 pub(crate) const MIN_PAN: i64 = 0;
 pub(crate) const MAX_PAN: i64 = 100;
-/// The submixers an instrument may play into, counted from 1.
-pub const FIRST_SUBMIXER: i64 = 1;
-pub(crate) const SUBMIXERS: i64 = 4;
 pub const MAX_PERCENT: i64 = 100;
 pub const MATRIX_SLOTS: i64 = 6;
 

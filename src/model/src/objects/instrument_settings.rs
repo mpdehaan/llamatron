@@ -21,6 +21,7 @@ use llamatron_math::constants::units::UNCHANGED_PERCENT;
 use llamatron_midi::{MAX_CHANNEL, MAX_VELOCITY, MIN_CHANNEL, MIN_VELOCITY};
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, marks, messages, named, synths};
+use llamatron_synthesis::mixers::{FIRST_SUBMIXER, SUBMIXERS};
 use llamatron_synthesis::synth::sound::SynthSoundKind;
 
 use crate::file::constants::file_format::InstrumentWords;
@@ -30,9 +31,8 @@ use crate::objects::instrument::Instrument;
 use crate::objects::song::Song;
 use crate::schema::tables::defaults;
 use crate::schema::tables::limits::{
-    FIRST_SUBMIXER, MAX_GM_SOUND, MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD, MAX_PAN,
-    MAX_VELOCITY_PERCENT, MIN_GM_SOUND, MIN_INSTRUMENT_LATENCY, MIN_KEYSWITCH_LEAD, MIN_PAN,
-    MIN_VELOCITY_PERCENT, SUBMIXERS,
+    MAX_GM_SOUND, MAX_INSTRUMENT_LATENCY, MAX_KEYSWITCH_LEAD, MAX_PAN, MAX_VELOCITY_PERCENT,
+    MIN_GM_SOUND, MIN_INSTRUMENT_LATENCY, MIN_KEYSWITCH_LEAD, MIN_PAN, MIN_VELOCITY_PERCENT,
 };
 
 /// A gauge stepped one at a time.
@@ -83,7 +83,7 @@ pub static PAN: Setting<WholeKind> =
 pub static MIXER: Setting<WholeKind> = Setting::new(
     InstrumentWords::MIXER,
     synths::MSG_MIXER_LABEL,
-    WholeKind::between(FIRST_SUBMIXER, SUBMIXERS),
+    WholeKind::between(FIRST_SUBMIXER, SUBMIXERS as i64),
 )
 .defaulting_to(FIRST_SUBMIXER)
 .refused_with(errors::ERR_BAD_MIXER)

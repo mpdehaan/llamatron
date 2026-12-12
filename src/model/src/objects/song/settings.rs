@@ -18,6 +18,7 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_math::rational::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, marks};
+pub use llamatron_synthesis::song_mixers::{MASTER, MIXERS};
 
 use super::Song;
 use crate::file::constants::file_format::{
@@ -94,18 +95,6 @@ pub static WIZARD: Setting<CheckedDataKind> = Setting::optional(
     SongWords::WIZARD,
     labels::MSG_WIZARD_CHOICES_LABEL,
     CheckedDataKind::by(Check::WizardChoices),
-);
-/// Its submixers, kept as their data.
-pub static MIXERS: Setting<CheckedDataKind> = Setting::optional(
-    SongWords::MIXERS,
-    labels::MSG_MIXERS_LABEL,
-    CheckedDataKind::by(Check::Mixers),
-);
-/// Its master mixer, kept as its data.
-pub static MASTER: Setting<CheckedDataKind> = Setting::optional(
-    SongWords::MASTER,
-    labels::MSG_MASTER_LABEL,
-    CheckedDataKind::by(Check::Mixer),
 );
 
 impl HasSettings for Song {

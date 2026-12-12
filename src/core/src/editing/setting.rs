@@ -180,6 +180,17 @@ impl<K: ValueKind> Setting<K> {
         self.kind.taken(&self.wording(), data)
     }
 
+    /// What it plays in some data of settings by name, such as a part's or a mixer's: the value the data holds for it
+    /// where the key takes that, else its default.
+    pub fn value_in(&self, data: &Data) -> K::Value {
+        self.held_in(data).unwrap_or_else(|| self.default_value())
+    }
+
+    /// The value some data of settings by name holds for it, where the key takes that; None where it holds none.
+    pub fn held_in(&self, data: &Data) -> Option<K::Value> {
+        data.get(self.name).and_then(|held| self.taken(held).ok())
+    }
+
     /// The value, where the key takes it; otherwise its refusal.
     pub(crate) fn checked(&self, value: &K::Value) -> Result<K::Value, Refusal> {
         self.taken(&self.kind.written(value)).map_err(|refused| refused.refusal)

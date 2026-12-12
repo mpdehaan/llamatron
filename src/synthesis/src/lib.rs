@@ -21,8 +21,8 @@ pub mod dsp;
 pub mod effects;
 pub mod mixers;
 pub(crate) mod registry;
+pub mod song_mixers;
 pub mod synth;
-pub mod values;
 
 /// A value a setting starts on, as a table of a part's defaults holds it: nothing, a switch, a whole number, a text, a
 /// list or a mapping of names.

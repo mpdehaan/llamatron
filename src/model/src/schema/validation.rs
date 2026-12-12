@@ -250,14 +250,7 @@ pub(crate) fn checked(
         Check::GuitarBar => guitar_bar(value),
         Check::GuitarAccents => guitar_accents(value),
         Check::StepRow => step_row(value),
-        Check::Mixers => refused_unless(
-            value
-                .as_list()
-                .is_some_and(|mixers| mixers.iter().all(|mixer| mixer.as_map().is_some())),
-            errors::ERR_MIXERS_NOT_LIST,
-            as_value,
-        ),
-        Check::BuiltIns | Check::MusicianBySection | Check::Mixer => {
+        Check::BuiltIns | Check::MusicianBySection => {
             refused_unless(matches!(value, Data::Map(_)), errors::ERR_NOT_SETTINGS, as_value)
         }
         Check::Keyswitches => keyswitches(value),

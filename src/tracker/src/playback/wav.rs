@@ -19,6 +19,7 @@ use llamatron_backend::protocol::offline::{RenderRequest, ScheduledNote, TimedMi
 use llamatron_backend::protocol::FluidSetup;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refusal::Refusal;
 use llamatron_engine::error::RenderError;
 use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_exporters::midi::{song_seconds, timed_track, TimedTrack};
@@ -143,10 +144,11 @@ pub fn export(document: &Document, grid: &ExportedSong, path: &Path) -> Result<(
         None
     };
     let song_seconds = song_seconds(grid).map_err(refusal)?;
+    let mixers = mixers_spec(document.song(), &fluid_channels(document.song(), &routes));
     let song = OfflineSong {
         built_in,
         fluid,
-        mixers: mixers_spec(document.song(), &fluid_channels(document.song(), &routes)),
+        mixers: mixers.map_err(Refusal::into_message)?,
         seconds: song_seconds + TAIL_SECONDS,
     };
     let scratch = Scratch::new()?;

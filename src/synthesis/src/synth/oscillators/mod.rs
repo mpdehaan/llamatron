@@ -51,8 +51,8 @@ use crate::dsp::{
     SPLITMIX_MULTIPLIERS, SPLITMIX_SHIFTS,
 };
 use crate::registry::{self, Registered};
+use crate::synth::sound::PartType;
 use crate::synth::text::MSG_PART_HEADINGS;
-use crate::values::word;
 use crate::{Part, PartConfig};
 
 const MIDDLE_A: f64 = 69.0;
@@ -210,10 +210,12 @@ pub(crate) enum ChipChannel {
     Noise,
 }
 
+/// The oscillators' type, Basic where their data names none.
+pub(crate) static OSCILLATORS_TYPE: PartType = PartType::playing(spec::BASIC);
+
 /// The oscillators a spec describes, built by their registry's entry; a type no entry holds sounds nothing.
 pub fn compiled(spec: &Data, rate: f64) -> CompiledOscillators {
-    let named = word(spec, spec::TYPE, spec::BASIC);
-    match registry::entry(REGISTRY, named) {
+    match registry::entry(REGISTRY, &OSCILLATORS_TYPE.value_in(spec)) {
         Some(entry) => (entry.build)(spec, rate),
         None => CompiledOscillators::Silent,
     }
@@ -222,8 +224,8 @@ pub fn compiled(spec: &Data, rate: f64) -> CompiledOscillators {
 /// How far the oscillators a spec describes move the voice's notes, in cents: an engine of one oscillator, such as the
 /// SID's, is tuned by its Detune and Fine; the engines of several tune each oscillator their own way and have neither.
 pub fn tuning_cents(spec: &Data) -> f64 {
-    let named = word(spec, spec::TYPE, spec::BASIC);
-    registry::entry(REGISTRY, named).map_or(0.0, |entry| (entry.tuning)(spec))
+    registry::entry(REGISTRY, &OSCILLATORS_TYPE.value_in(spec))
+        .map_or(0.0, |entry| (entry.tuning)(spec))
 }
 
 /// How an oscillator type is built: from its spec, at a sample rate.
@@ -380,12 +382,12 @@ pub(crate) fn part_config(name: &str) -> Option<&'static PartConfig> {
 
 /// Whether the oscillators a spec describes offer Glide, their type the one a spec that names none plays.
 pub fn offers_glide_of(spec: &Data) -> bool {
-    offers_glide(word(spec, spec::TYPE, spec::BASIC))
+    offers_glide(&OSCILLATORS_TYPE.value_in(spec))
 }
 
 /// What the oscillators a spec describes play, their type the one a spec that names none plays unless given.
 pub fn plays_of(spec: &Data) -> Polyphony {
-    plays(word(spec, spec::TYPE, spec::BASIC))
+    plays(&OSCILLATORS_TYPE.value_in(spec))
 }
 
 /// Every oscillator type, the one list of them, in the order its picker offers them.

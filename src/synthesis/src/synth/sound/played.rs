@@ -35,7 +35,7 @@ impl SynthSound {
             self.items(spec::MATRIX).iter().map(MatrixRoute::from_data).collect();
         played.set(spec::LFOS, self.heard_modulators(&routes));
         let blocks = effects::playing_blocks(&self.items(spec::EFFECTS), EFFECT_BLOCKS as usize);
-        played.set(spec::EFFECTS, blocks);
+        played.set(spec::EFFECTS, Data::List(blocks));
         played.set(spec::MATRIX, Data::List(routes.iter().map(MatrixRoute::to_data).collect()));
         played
     }
@@ -57,10 +57,9 @@ impl SynthSound {
         let read: Vec<usize> = ends.filter_map(|end| modulators::slot_read(&end)).collect();
         let slot = |number: usize| {
             let held = self.item(spec::LFOS, number);
-            let kind =
-                held.get(spec::TYPE).map_or(spec::LFO, |kind| kind.as_str().unwrap_or_default());
-            let editor = super::editor(spec::LFOS, kind)?;
-            let slot = typed_settings(kind, editor.played(&held, &Data::Null));
+            let kind = modulators::MODULATOR_TYPE.value_in(&held);
+            let editor = super::editor(spec::LFOS, &kind)?;
+            let slot = typed_settings(&kind, editor.played(&held, &Data::Null));
             (read.contains(&number) && modulators::is_on(&slot)).then_some(slot)
         };
         Data::List((1..=LFO_COUNT).map(|number| slot(number).unwrap_or(Data::Null)).collect())

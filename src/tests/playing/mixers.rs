@@ -4,17 +4,16 @@
 //! A song's mixers, as its set file holds them, reach the engine: each submixer's Volume, Character and effects, the
 //! master's Volume, and every mixer the song leaves out a plain one.
 
-use llamatron_backend::constants::spec::{MASTER, MIXERS};
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::edited::SavedObject as _;
 use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song;
-use llamatron_model::schema::tables::limits::FIRST_SUBMIXER;
 use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::constants::spec::{EFFECTS, VOLUME};
-use llamatron_synthesis::mixers::SUBMIXERS;
+use llamatron_synthesis::mixers::{MixerPlace, FIRST_SUBMIXER, SUBMIXERS};
+use llamatron_synthesis::song_mixers::SongMixers;
 use llamatron_tests::{read_set, test_names};
 use llamatron_tracker::constants::spec::SONG;
 use llamatron_tracker::document::Document;
@@ -28,10 +27,6 @@ const MIXERS_SET: &str = "playing/mixers_set.yml";
 const FLUIDSYNTH_SET: &str = "playing/fluidsynth_mixers.yml";
 const CHOSEN: &str = test_names::LEAD;
 const LEFT_ALONE: &str = test_names::BASS;
-
-fn number(value: Option<&Data>) -> f64 {
-    value.and_then(Data::as_f64).unwrap_or(f64::NAN)
-}
 
 /// A set saved and read again keeps its song's submixers and its master, each with its Volume, Character and effects.
 #[test]
@@ -51,21 +46,19 @@ fn a_saved_set_keeps_its_songs_mixers() {
 fn a_songs_mixers_reach_the_engine_as_its_file_holds_them() {
     let setlist = read_set(MIXERS_SET);
     let song = setlist.song(SONG).expect("the song");
-    let mixers = mixers_spec(song, &FluidChannels::default());
-    let submixers = mixers.get(MIXERS).and_then(Data::as_list).expect("the submixers");
-    assert_eq!(submixers.len(), SUBMIXERS);
+    let sent = mixers_spec(song, &FluidChannels::default()).expect("the mixers are sent");
+    let mixers = SongMixers::from_data(&sent);
+    let submixer = |index: usize| mixers.mixer(MixerPlace::Submixer(index));
     let (whole, second_volume, master_volume) = (1.0, 0.6, 0.8);
-    assert_eq!(number(submixers[0].get(VOLUME)), whole);
-    let second = &submixers[1];
-    assert_eq!(number(second.get(VOLUME)), second_volume);
-    let character = second.get(spec::CHARACTER).expect("a Character");
+    assert_eq!(submixer(0).level(), whole);
+    let second = submixer(1);
+    assert_eq!(second.level(), second_volume);
+    let character = second.character();
     assert_eq!(character.get(spec::TYPE).and_then(Data::as_str), Some(spec::TRANSISTOR));
-    let effects = second.get(EFFECTS).and_then(Data::as_list).expect("its effects");
-    assert_eq!(effects.len(), 1);
-    let last = &submixers[SUBMIXERS - 1];
-    assert_eq!(number(last.get(VOLUME)), whole, "a mixer left out is plain");
-    let master = mixers.get(MASTER).expect("the master");
-    assert_eq!(number(master.get(VOLUME)), master_volume);
+    let playing = second.playing_blocks().into_iter().filter(|block| !block.is_null()).count();
+    assert_eq!(playing, 1, "its effects");
+    assert_eq!(submixer(SUBMIXERS - 1).level(), whole, "a mixer left out is plain");
+    assert_eq!(mixers.mixer(MixerPlace::Master).level(), master_volume);
 }
 
 #[test]

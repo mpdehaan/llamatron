@@ -32,8 +32,8 @@ use crate::dsp::blep::{blep, naive_triangle, sine, JUMP};
 use crate::dsp::{Random, FIRST_TEMPO, MOST_FRAMES, SECONDS_A_MINUTE};
 use crate::registry::{self, Registered, RegisteredChoice};
 use crate::synth::matrix::{BankRoute, BankSource, RateRoute, WeightRoute};
+use crate::synth::sound::PartType;
 use crate::synth::text as synth_text;
-use crate::values::word;
 use crate::Part;
 
 /// Smoothstep's coefficients, 3x² - 2x³; and half a cycle, where the square falls.
@@ -205,10 +205,13 @@ pub fn offered() -> Vec<(&'static str, &'static str)> {
     registry::offered(REGISTRY)
 }
 
+/// A Modulators slot's type, an LFO where its data names none.
+pub(crate) static MODULATOR_TYPE: PartType = PartType::playing(spec::LFO);
+
 /// Whether a slot, as its data holds it, is on: its type's On switch, as set or as it starts; never for a type no
 /// registry holds.
 pub(crate) fn is_on(slot: &Data) -> bool {
-    registry::entry(REGISTRY, word(slot, spec::TYPE, spec::LFO))
+    registry::entry(REGISTRY, &MODULATOR_TYPE.value_in(slot))
         .is_some_and(|entry| entry.kind.is_on(slot))
 }
 
@@ -268,8 +271,8 @@ impl Lfo {
 }
 
 /// The modulator type a slot's spec names, by its registry's name; None for an empty slot.
-fn slot_type(spec: &Data) -> Option<&str> {
-    (!spec.is_null()).then(|| word(spec, spec::TYPE, spec::LFO))
+fn slot_type(spec: &Data) -> Option<String> {
+    (!spec.is_null()).then(|| MODULATOR_TYPE.value_in(spec))
 }
 
 /// A slot's LFO, if its spec names one.

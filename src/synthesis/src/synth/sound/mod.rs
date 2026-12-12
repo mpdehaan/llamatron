@@ -28,9 +28,9 @@ use llamatron_core::editing::settings::Settings;
 
 pub use self::kind::{SoundPartKind, SynthSoundKind};
 use self::list_item::SoundListItem;
-pub(crate) use self::part_types::order_by_name;
 use self::part_types::{is_offered, offered_in, part_type_entries};
 pub use self::part_types::{offered_types, part_type_setting, sorted_by_name, NOT_A_NAME};
+pub(crate) use self::part_types::{order_by_name, PartType};
 use self::settings::{
     sound_layout, DISCONNECT_AMP, DISCONNECT_FILTER, ENVELOPES, OSCILLATORS, PARTS, VOICES,
 };
@@ -106,8 +106,8 @@ impl SynthSound {
             oscillators::REGISTRY.iter().map(starting).collect()
         });
         let own = self.own(&OSCILLATORS);
-        let kind = own.as_ref().and_then(|oscillators| oscillators.get(spec::TYPE)?.as_str());
-        let kind = kind.unwrap_or(spec::BASIC);
+        let kind = oscillators::OSCILLATORS_TYPE.value_in(&own.unwrap_or(Data::Null));
+        let kind = kind.as_str();
         let of = |name: &str| every.iter().find(|(each, _)| *each == name).map(|(_, sound)| sound);
         of(kind).or_else(|| of(oscillators::first_taken(oscillators::range(kind))))
     }

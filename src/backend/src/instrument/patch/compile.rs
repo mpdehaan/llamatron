@@ -8,7 +8,7 @@ use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::edited::SavedObject;
 use llamatron_synthesis::constants::file_format::{FilterSharing, SoundWords};
 use llamatron_synthesis::constants::spec::{
-    AMP, EFFECTS, ENV1, ENV2, ENV3, LFOS, MATRIX, OSCILLATORS, RESONANCE,
+    AMP, EFFECTS, ENV1, ENV2, ENV3, LFOS, MATRIX, OSCILLATORS,
 };
 use llamatron_synthesis::dsp::stereo_chorus::StereoChorus;
 use llamatron_synthesis::dsp::{Random, MIDDLE_C, MOST_FRAMES, PERCENT};
@@ -18,7 +18,7 @@ use llamatron_synthesis::synth::amp::AmpState;
 use llamatron_synthesis::synth::envelopes::{
     self, CompiledEnvelope, EnvelopeMemory, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
 };
-use llamatron_synthesis::synth::filters::{CompiledFilter, FilterState};
+use llamatron_synthesis::synth::filters::{self, CompiledFilter, FilterState};
 use llamatron_synthesis::synth::low_pass_gate::CompiledGate;
 use llamatron_synthesis::synth::matrix::{self, ModMatrix, Source};
 use llamatron_synthesis::synth::modulators::snail::WEIGHTED_COUNT;
@@ -31,7 +31,6 @@ use llamatron_synthesis::synth::sound::settings::{
 };
 use llamatron_synthesis::synth::sound::SynthSound;
 use llamatron_synthesis::synth::{amp, oscillators};
-use llamatron_synthesis::values::{field, number};
 
 use crate::constants::spec;
 use crate::instrument::patch::drum::Drum;
@@ -64,7 +63,7 @@ pub(super) fn modular(sound: &SynthSound, tuned_from: Option<f64>, rate: f64) ->
     let tuning_cents =
         oscillators::tuning_cents(&oscillators) + percussion_cents(tuned_from, &oscillator);
     let filter_spec = sound.part(SoundWords::FILTER);
-    let resonance = number(&filter_spec, RESONANCE, 0.0);
+    let resonance = filters::heard_resonance(&filter_spec);
     let envelope = |part: &str| envelopes::compiled(&sound.part(part), resonance);
     let filter = CompiledFilter::compiled(&filter_spec, rate);
     let amp_spec = sound.part(AMP);
@@ -173,7 +172,7 @@ impl Patch {
     /// drum is tuned from beside it.
     pub fn compiled(spec: &Data, rate: f64) -> Patch {
         let synth = SynthSound::from_data(spec);
-        let tuned_from = field(spec, spec::TUNED_FROM).and_then(Data::as_f64);
+        let tuned_from = spec.get(spec::TUNED_FROM).and_then(Data::as_f64);
         let oscillators = synth.part(OSCILLATORS);
         // A drum plays its hits in place of the oscillators, from a sound of its own (drums/).
         let plays = oscillators::plays_of(&oscillators);
@@ -207,12 +206,12 @@ impl Patch {
             voices_read.extend(knob.route().snail_outputs_read());
         }
         let effects = EffectChain::compiled(&synth.items(EFFECTS), chain_input(&sound), rate);
-        let pan = field(spec, spec::PAN).and_then(Data::as_f64);
+        let pan = spec.get(spec::PAN).and_then(Data::as_f64);
         Patch {
             right: right_channel(&sound, &effects, rate),
             sound,
             placing: MixerSend {
-                submixer: submixer_of(field(spec, spec::MIXER)),
+                submixer: submixer_of(spec.get(spec::MIXER)),
                 pan: pan.map_or(CENTER, |pan| pan / PERCENT),
                 volume: synth.get(&VOLUME) as f64 / PERCENT,
             },

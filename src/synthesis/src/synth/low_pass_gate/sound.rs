@@ -20,7 +20,6 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::edited::SavedObject;
 
 use super::settings::{GateInAmp, GateInFilter};
-use crate::constants::spec;
 use crate::dsp::cutoff::{octaves_ratio, prewarped};
 use crate::dsp::{
     flushed, COEFFICIENT_STEP, HIGHEST_SHARE, LOWEST_CUTOFF, MIDDLE_C, SEMITONES_AN_OCTAVE,
@@ -28,8 +27,8 @@ use crate::dsp::{
 use crate::synth::envelopes::{
     EnvelopeMemory, EnvelopeState, NoteTime, ENV1_PLACE, ENV2_PLACE, ENV3_PLACE, ENVELOPE_COUNT,
 };
+use crate::synth::filters::FILTER_TYPE;
 use crate::synth::photocell::{self, CellLighting, Photocell, PhotocellSettings};
-use crate::values::word;
 
 /// The cell's light as conductance: how sharply it opens with the lamp's brightness, its resistance lit and dark, and the
 /// divider it makes the loudness with.
@@ -163,8 +162,9 @@ pub(crate) struct GateValues {
 impl CompiledGate {
     /// A gate from its spec, as the place it stands in reads it, or None for a spec of another type.
     pub fn compiled(spec: &Data, rate: f64) -> Option<CompiledGate> {
-        // The gate stands in the Filter's place under its own name, and in the Amp's under the Amp's.
-        match word(spec, spec::TYPE, spec::NONE) {
+        // The gate stands in the Filter's place under its own name, and in the Amp's under the Amp's; a part naming no
+        // type, as the Filter's type reads it, is no gate in either.
+        match FILTER_TYPE.value_in(spec).as_str() {
             named if named == super::IN_FILTER.name => {
                 Some(GateInFilter::from_data(spec).compiled(rate))
             }
@@ -303,6 +303,7 @@ fn gain(conductance: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::constants::spec;
     use crate::dsp::cutoff::exactly;
     use crate::dsp::testing::{difference_decibels, saw, sine, QUARTER_SECOND, RATE, SECOND};
     use crate::synth::envelopes::{ENV1_PLACE, ENV2_PLACE};

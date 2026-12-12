@@ -48,6 +48,4 @@ pub enum Check {
     Glide,
     StepRow,
     ResetDraws,
-    Mixer,
-    Mixers,
 }

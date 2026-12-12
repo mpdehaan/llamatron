@@ -11,6 +11,7 @@ use llamatron_backend::fluid::FLUID_CHANNELS;
 use llamatron_backend::protocol::live::{OpenedPort, PortKind};
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_engine::order::walk_order;
 use llamatron_engine::realizer::tempo::tempo_in;
@@ -26,11 +27,12 @@ use llamatron_model::objects::pattern::DIRECTION;
 use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::track::{self, Track};
 use llamatron_model::objects::{clip, scene};
-use llamatron_model::schema::tables::limits::{FIRST_SUBMIXER, MIN_GM_SOUND};
+use llamatron_model::schema::tables::limits::MIN_GM_SOUND;
 use llamatron_strings::{errors, messages};
 use llamatron_synthesis::dsp::{
     MILLISECONDS_A_SECOND, PERCENT, QUARTERS_A_WHOLE_NOTE, SECONDS_A_MINUTE,
 };
+use llamatron_synthesis::mixers::FIRST_SUBMIXER;
 
 use crate::constants::ports::{BUILT_IN_PORT_PREFIX, FLUIDSYNTH_PORT_PREFIX};
 use crate::document::Document;
@@ -345,7 +347,10 @@ impl Transport {
         };
         sender.set_sounds(&sounds(document, &new_routes));
         let fluid = fluid_channels(document.song(), &new_routes);
-        sender.set_mixers(&mixers_spec(document.song(), &fluid));
+        match mixers_spec(document.song(), &fluid) {
+            Ok(mixers) => sender.set_mixers(&mixers),
+            Err(refusal) => return Some(refusal.into_message()),
+        }
         let now = sender.now();
         let changes = program_changes(&following.routes, &new_routes, now + LAUNCH_LEAD_SECONDS);
         if !changes.is_empty() {
@@ -611,7 +616,8 @@ impl Transport {
             .map_err(|problem| format!("{problem:?}"))?;
         let sender = self.sender.as_mut().ok_or_else(sender_gone)?;
         sender.set_sounds(&sounds(document, &routes));
-        sender.set_mixers(&mixers_spec(song, &fluid_channels(song, &routes)));
+        let mixers = mixers_spec(song, &fluid_channels(song, &routes));
+        sender.set_mixers(&mixers.map_err(Refusal::into_message)?);
         let now = sender.now();
         self.song_name = document.current_song_name().to_string();
         self.following = Some(ScoreInputs {

@@ -3,17 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The names of a sound as the tracker writes it and the backend reads it: its parts, settings and their values.
 
-/// The main mixer in the mixers' spec, which the submixers feed.
-pub const MASTER: &str = "master";
-
-/// The submixer an instrument plays into, counted from 1, and the submixers in the mixers' spec.
+/// The submixer an instrument plays into, counted from 1.
 pub const MIXER: &str = "mixer";
-pub const MIXERS: &str = "mixers";
 
 /// Where an instrument stands between the speakers, 0 left, 50 the middle, 100 right.
 pub const PAN: &str = "pan";
 pub const TUNED_FROM: &str = "tuned_from";
-
-/// The submixer each FluidSynth channel plays into, counted from 1, a list by channel.
-pub const FLUID_EFFECTS: &str = "fluid_effects";
-pub const FLUID_SUBMIXERS: &str = "fluid_submixers";

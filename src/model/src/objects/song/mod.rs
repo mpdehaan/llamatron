@@ -12,7 +12,6 @@ mod tests;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, SettingsTab};
-use llamatron_core::editing::edited::SavedObject as _;
 use llamatron_core::editing::listing::move_in_list;
 use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::row::SettingRow;
@@ -21,7 +20,8 @@ use llamatron_math::rational::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, messages, named};
-use llamatron_synthesis::mixers::{MixerChannel, MixerPlace, SUBMIXERS};
+use llamatron_synthesis::mixers::{MixerChannel, MixerPlace};
+use llamatron_synthesis::song_mixers;
 
 pub use self::settings::{
     SongContext, ENTRY_SIZE, GENRE, GROOVE, LIVE_RESPONSIVENESS, MASTER, MIXERS,
@@ -766,30 +766,12 @@ impl Song {
 
     /// One of its mixers, a plain one where it holds none.
     pub fn mixer(&self, place: MixerPlace) -> MixerChannel {
-        let held = match place {
-            MixerPlace::Submixer(index) => {
-                let mixers = self.own(&MIXERS);
-                mixers
-                    .as_ref()
-                    .and_then(Data::as_list)
-                    .and_then(|mixers| mixers.get(index))
-                    .cloned()
-            }
-            MixerPlace::Master => self.own(&MASTER),
-        };
-        MixerChannel::from_data(&held.unwrap_or(Data::Null))
+        song_mixers::mixer_in(self, place)
     }
 
     /// Sets one of its mixers, the submixers before it, where it holds none, filled plain.
-    pub fn set_mixer(&mut self, place: MixerPlace, mixer: &MixerChannel) -> Result<(), Refusal> {
-        let MixerPlace::Submixer(index) = place else {
-            return self.set(&MASTER, Some(mixer.to_data()));
-        };
-        let held = self.own(&MIXERS);
-        let mut mixers = held.as_ref().and_then(Data::as_list).unwrap_or_default().to_vec();
-        mixers.resize(mixers.len().max(SUBMIXERS), Data::map_of(Vec::new()));
-        mixers[index] = mixer.to_data();
-        self.set(&MIXERS, Some(Data::List(mixers)))
+    pub fn set_mixer(&mut self, place: MixerPlace, mixer: &MixerChannel) {
+        song_mixers::put_mixer(self, place, mixer);
     }
 
     /// The tracks whose instruments play into a submixer, counted from 1: the built-in synths that chose it, in the

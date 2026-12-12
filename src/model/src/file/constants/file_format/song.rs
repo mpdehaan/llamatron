@@ -18,8 +18,8 @@ impl SongWords {
     pub const PREVIEW_INSTRUMENT: &'static str = "preview_instrument";
     pub const WIZARD: &'static str = "wizard";
     /// The song's four submixers, a list of each one's settings, and the master mixer's settings.
-    pub const MIXERS: &'static str = "mixers";
-    pub const MASTER: &'static str = "master";
+    pub const MIXERS: &'static str = llamatron_synthesis::constants::spec::MIXERS;
+    pub const MASTER: &'static str = llamatron_synthesis::constants::spec::MASTER;
 }
 
 pub struct LiveResponsivenessWords;

@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the mixers page as a person uses it, read from the drawn screen.
 
-use llamatron_backend::constants::spec::MIXERS;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::edited::SavedObject as _;
 use llamatron_model::objects::song;
 use llamatron_model::schema::tables::limits::MAX_PERCENT;
 use llamatron_screen_reader::reader::{go_to, press, press_until_visible, turn_to_tab, Screen};
@@ -15,6 +15,8 @@ use llamatron_synthesis::constants::spec::VOLUME;
 use llamatron_synthesis::effects::program_eq::text as program_eq;
 use llamatron_synthesis::effects::text::{MSG_EFFECT_BLOCK_LABEL, MSG_FREQ_SHOWN};
 use llamatron_synthesis::effects::tilt_eq::text as tilt_eq;
+use llamatron_synthesis::mixers::MixerPlace;
+use llamatron_synthesis::song_mixers::SongMixers;
 use llamatron_synthesis::synth::text::MSG_DRIVE;
 
 use crate::document::Document;
@@ -40,7 +42,7 @@ fn mixer_tab(number: usize) -> String {
 fn stored_setting(tracker: &Tracker, index: usize, setting: &str) -> Option<Data> {
     let song = tracker.app.document.song();
     let mixers = song.own(&song::MIXERS)?;
-    mixers.as_list()?.get(index)?.get(setting).cloned()
+    mixers.get(index)?.as_ref()?.to_data().get(setting).cloned()
 }
 
 #[test]
@@ -75,10 +77,10 @@ fn a_muted_submixer_is_kept_by_the_song_and_sent_silent_whatever_its_volume() {
     let muted = stored_setting(&tracker, third_index, spec::MUTE);
     assert!(muted.is_some_and(|muted| muted.is_true()));
     let sent = mixers_spec(tracker.app.document.song(), &FluidChannels::default());
-    let submixers = sent.get(MIXERS).and_then(Data::as_list).expect("the submixers");
-    let silent = Some(0.0);
-    assert_eq!(submixers[third_index].get(VOLUME).and_then(Data::as_f64), silent);
-    assert_ne!(submixers[0].get(VOLUME).and_then(Data::as_f64), silent, "the others still play");
+    let sent = SongMixers::from_data(&sent.expect("the mixers are sent"));
+    let level = |index: usize| sent.mixer(MixerPlace::Submixer(index)).level();
+    assert_eq!(level(third_index), 0.0);
+    assert_ne!(level(0), 0.0, "the others still play");
 }
 
 /// The two ends of a gauge's bar, as the gauge template draws them.

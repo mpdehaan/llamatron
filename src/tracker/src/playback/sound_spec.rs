@@ -7,11 +7,13 @@
 use llamatron_backend::constants::spec;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::edited::SavedObject as _;
+use llamatron_core::editing::refusal::Refusal;
 use llamatron_model::objects::instrument::{Instrument, MIXER, PAN};
 use llamatron_model::objects::song::Song;
 use llamatron_synthesis::constants::spec::{EFFECTS, OSCILLATORS};
 use llamatron_synthesis::effects::{self, EFFECT_BLOCKS};
-use llamatron_synthesis::mixers::{MixerPlace, SUBMIXERS};
+use llamatron_synthesis::song_mixers::SongMixers;
 use llamatron_synthesis::synth::oscillators;
 
 use crate::playback::instrument_sound::Sound;
@@ -40,20 +42,12 @@ pub struct FluidChannels {
 /// The effect blocks a FluidSynth channel plays its instrument through, as the backend compiles them; a built-in
 /// synth's go in its own spec (synth_spec).
 pub(crate) fn fluid_channel_effects(instrument: &Instrument) -> Data {
-    effects::playing_blocks(&Sound::of(instrument).synth().items(EFFECTS), EFFECT_BLOCKS as usize)
+    let blocks = Sound::of(instrument).synth().items(EFFECTS);
+    Data::List(effects::playing_blocks(&blocks, EFFECT_BLOCKS as usize))
 }
 
-/// A song's mixers as the backend compiles them: the four submixers' list and the master, each its Volume as a
-/// fraction, its Character as an Amp's spec and its effect blocks; a mixer the song does not hold changes nothing. With
-/// them, the submixer and the effect blocks of each FluidSynth channel.
-pub fn mixers_spec(song: &Song, fluid: &FluidChannels) -> Data {
-    let played = |place: MixerPlace| song.mixer(place).played();
-    let submixers = (0..SUBMIXERS).map(|index| played(MixerPlace::Submixer(index))).collect();
-    let fluid_submixers = fluid.submixers.iter().copied().map(Data::whole).collect();
-    Data::map_of(vec![
-        (spec::MIXERS, Data::List(submixers)),
-        (spec::MASTER, played(MixerPlace::Master)),
-        (spec::FLUID_SUBMIXERS, Data::List(fluid_submixers)),
-        (spec::FLUID_EFFECTS, Data::List(fluid.effects.clone())),
-    ])
+/// A song's mixers as the backend compiles them, with the submixer and the effect blocks of each FluidSynth channel;
+/// refused where a channel's submixer is none of the song's.
+pub fn mixers_spec(song: &Song, fluid: &FluidChannels) -> Result<Data, Refusal> {
+    Ok(SongMixers::of_song(song, &fluid.submixers, &fluid.effects)?.to_data())
 }
