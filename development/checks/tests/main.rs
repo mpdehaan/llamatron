@@ -29,6 +29,38 @@ pub(crate) fn read_with<P: AsRef<Path>>(reader: Reader, arguments: &[P]) -> Read
     }
 }
 
+/// The mark of a sample's line a reader must report, and how a reader writes a report's place: the path, a colon, the
+/// line and a colon.
+const FLAGGED_MARK: &str = "// flagged";
+const PLACE_SEPARATOR: char = ':';
+
+/// A sample's marked lines, and the lines a reader reports of it, run with the options given before it.
+#[cfg(test)]
+pub(crate) fn marked_and_reported(
+    reader: Reader,
+    sample: &str,
+    options: &[&str],
+) -> (Vec<usize>, Vec<usize>) {
+    let sample = Path::new(env!("CARGO_MANIFEST_DIR")).join(sample);
+    let text = std::fs::read_to_string(&sample).expect("the sample reads");
+    let marked: Vec<usize> = text
+        .lines()
+        .enumerate()
+        .filter(|(_, line)| line.contains(FLAGGED_MARK))
+        .map(|(place, _)| place + 1)
+        .collect();
+    let mut arguments: Vec<String> = options.iter().map(|option| option.to_string()).collect();
+    arguments.push(sample.display().to_string());
+    let mut reported: Vec<usize> = read_with(reader, &arguments)
+        .printed
+        .lines()
+        .filter_map(|line| line.split(PLACE_SEPARATOR).nth(1))
+        .filter_map(|number| number.parse().ok())
+        .collect();
+    reported.sort_unstable();
+    (marked, reported)
+}
+
 mod chains;
 mod import_groups;
 mod lint_limits;
@@ -38,6 +70,7 @@ mod page_drawing;
 mod preludes;
 mod rename_only;
 mod retired_names;
+mod setting_keys;
 mod shared_keys;
 mod touched_functions;
 mod type_names;

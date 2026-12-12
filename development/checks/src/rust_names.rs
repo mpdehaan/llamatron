@@ -40,14 +40,12 @@ pub const PRINTLN: &str = "println";
 pub const PUSH: &str = "push";
 pub const SELF: &str = "self";
 pub const SET: &str = "set";
-pub const SET_WRITTEN: &str = "set_written";
 pub const SHOW: &str = "show";
 pub const SRC: &str = "src";
 pub const DEVELOPMENT: &str = "development";
 pub const RUST_EXTENSION: &str = "rs";
 pub const STD: &str = "std";
 pub const STORE: &str = "store";
-pub const STORED_VALUE: &str = "stored_value";
 pub const SUFFIX_DOT: char = '.';
 pub const SUPER: &str = "super";
 pub const SWAP: &str = "swap";
@@ -91,3 +89,23 @@ pub const KEYWORDS: [&str; 40] = [
     "ref", "return", "self", "Self", "static", "struct", "super", "trait", "true", "type",
     "unsafe", "use", "where", "while", "None", "Some",
 ];
+
+/// The program's own methods and modules the readers of its settings and pages look for.
+pub const SETTINGS: &str = "settings";
+pub const SETTINGS_MUT: &str = "settings_mut";
+pub const GET: &str = "get";
+pub const OWN: &str = "own";
+pub const HELD: &str = "held";
+pub const CHANGE: &str = "change";
+pub const NAME: &str = "name";
+pub const ID: &str = "id";
+pub const OPTIONAL: &str = "optional";
+pub const DEFAULTING_TO: &str = "defaulting_to";
+pub const NUMBER: &str = "number";
+pub const CHOICE: &str = "choice";
+pub const TOGGLE: &str = "toggle";
+pub const TOGGLE_FROM: &str = "toggle_from";
+pub const PICKER: &str = "picker";
+pub const STEPPED_PICKER: &str = "stepped_picker";
+pub const TEXT: &str = "text";
+pub const GAUGES: &str = "gauges";

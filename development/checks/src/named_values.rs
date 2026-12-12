@@ -30,8 +30,8 @@ use syn::visit::{self, Visit};
 use syn::{BinOp, Expr, ExprLit, Lit, Local, Macro, Token};
 
 use crate::{
-    added_lines, every_rust_file, is_test_only, rust_names, BUILT, FAILED, REPORTED, RUST_SUFFIX,
-    UNPARSED, UNREADABLE,
+    added_lines, every_rust_file, is_test_only, read_tree, rust_names, BUILT, FAILED, REPORTED,
+    RUST_SUFFIX,
 };
 
 /// The numbers that need no name, in their plain sense.
@@ -486,9 +486,7 @@ fn is_worded(text: &str) -> bool {
 
 /// Every literal a file types in place, each with its line and its literals joined, or why the file cannot be read.
 fn typed_in_place(path: &str) -> Result<BTreeMap<usize, Vec<String>>, String> {
-    let text = std::fs::read_to_string(path).map_err(|_| format!("{path}: {UNREADABLE}"))?;
-    let tree =
-        syn::parse_file(&text).map_err(|problem| format!("{path}: {UNPARSED}: {problem}"))?;
+    let tree = read_tree(path)?;
     let mut finder = LiteralFinder {
         found: Vec::new(),
         reads_formats: !UNSEEN_PLACES.iter().any(|place| path.contains(place)),

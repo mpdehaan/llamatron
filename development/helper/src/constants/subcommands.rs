@@ -10,6 +10,7 @@ pub(crate) const CHECK_OBJECT_PRIVACY: &str = "check-object-privacy";
 pub(crate) const CHECK_PAGE_DRAWING: &str = "check-page-drawing";
 pub(crate) const CHECK_RETIRED_NAMES: &str = "check-retired-names";
 pub(crate) const CHECK_SCREENS: &str = "check-screens";
+pub(crate) const CHECK_SETTING_KEYS: &str = "check-setting-keys";
 pub(crate) const CHECK_SHARED_KEYS: &str = "check-shared-keys";
 pub(crate) const CHECK_SHELL_COMMAND: &str = "check-shell-command";
 pub(crate) const CHECK_STALE_BUILD: &str = "check-stale-build";

@@ -5,7 +5,7 @@
 //! adds.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::process::Command;
+use std::process::{Command, ExitCode};
 
 use crate::rename_only::is_rename_only;
 
@@ -20,6 +20,7 @@ pub mod preludes;
 pub mod rename_only;
 pub mod retired_names;
 pub mod rust_names;
+pub mod setting_keys;
 pub mod shared_keys;
 pub mod touched_functions;
 pub mod type_names;
@@ -203,6 +204,59 @@ pub fn is_test_only(attributes: &[syn::Attribute]) -> bool {
                 .parse_args::<syn::Ident>()
                 .is_ok_and(|argument| argument == rust_names::TEST)
     })
+}
+
+/// A Rust file's syntax tree, or why the file cannot be read or parsed.
+pub fn read_tree(path: &str) -> Result<syn::File, String> {
+    let text = std::fs::read_to_string(path).map_err(|_| format!("{path}: {UNREADABLE}"))?;
+    syn::parse_file(&text).map_err(|problem| format!("{path}: {UNPARSED}: {problem}"))
+}
+
+/// Whether every file a check was given could be read and parsed.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum SourceReading {
+    Whole,
+    SomeUnreadable,
+}
+
+/// The syntax trees of the files, each with its path, and whether every file could be read, each problem printed.
+pub fn read_trees(paths: &[String]) -> (Vec<(&str, syn::File)>, SourceReading) {
+    let mut trees = Vec::new();
+    let mut reading = SourceReading::Whole;
+    for path in paths {
+        match read_tree(path) {
+            Ok(tree) => trees.push((path.as_str(), tree)),
+            Err(problem) => {
+                eprintln!("{problem}");
+                reading = SourceReading::SomeUnreadable;
+            }
+        }
+    }
+    (trees, reading)
+}
+
+/// How a check ends: failed where a file could not be read, reported where its report says anything, else clean.
+pub fn exit_code(report: &[String], reading: SourceReading) -> ExitCode {
+    if reading == SourceReading::SomeUnreadable {
+        ExitCode::from(FAILED)
+    } else if !report.is_empty() {
+        ExitCode::from(REPORTED)
+    } else {
+        ExitCode::SUCCESS
+    }
+}
+
+/// The files a reader of the program's own code reads: those named, or else every Rust file of `src/` that holds no
+/// tests and is not built.
+pub fn program_files(named: &[String]) -> Vec<String> {
+    if !named.is_empty() {
+        return named.to_vec();
+    }
+    let mut every = Vec::new();
+    every_file(std::path::Path::new(rust_names::SRC), &mut every);
+    every
+        .retain(|path| path.ends_with(RUST_SUFFIX) && !path.contains(BUILT) && !is_test_file(path));
+    every
 }
 
 /// Every file of the folders of Rust the checks read.

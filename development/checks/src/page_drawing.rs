@@ -4,22 +4,26 @@
 //! The check of how pages draw (CLAUDE.md, "Drawing"): a page says what to show and the shared widgets how,
 //! so no page counts a text's characters (a width is in terminal
 //! cells, by the one cell-width function), pads or aligns text with a format's width, or writes a box character of
-//! its own. It reads the pages of `src/tracker/src/pages/` by their syntax trees, and the widgets of
+//! its own; and no page or dialog builds a setting's field itself, by a field's own constructor or a gauge's helper,
+//! since the shared field builder draws every setting from its declaration. It reads the pages of
+//! `src/tracker/src/pages/` and the dialogs of `src/tracker/src/dialogs/` by their syntax trees, and the widgets of
 //! `src/tracker/src/fields/` for character counts alone, since padding text and drawing boxes are a widget's own work.
 //!
-//! Run with no arguments, it reads every page and widget; with files named, each of them as a page, or, after
-//! `--widgets`, as a widget. It prints each place a page draws for itself, and fails where it prints any.
+//! Run with no arguments, it reads every page, dialog and widget, and reports each page it lists as still building
+//! fields itself that no longer does; with files named, each of them as a page, or, after `--widgets`, as a widget. It
+//! prints each place a page draws for itself, and fails where it prints any.
 
+use std::collections::BTreeSet;
 use std::process::ExitCode;
 
 use proc_macro2::{Span, TokenTree};
 use syn::visit::Visit;
-use syn::{Expr, ExprMethodCall, Lit, Macro};
+use syn::{Expr, ExprCall, ExprMethodCall, Lit, Macro, UsePath};
 
-use crate::{every_file, rust_names, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE};
+use crate::{every_file, exit_code, is_test_file, read_trees, rust_names, RUST_SUFFIX, SAMPLES};
 
-/// The pages read, a Rust file's suffix, and the samples of the checks' own tests, which break the rules on purpose.
-const PAGES_FOLDER: &str = "src/tracker/src/pages";
+/// The pages and dialogs read, held to every rule.
+const PAGE_FOLDERS: [&str; 2] = ["src/tracker/src/pages", "src/tracker/src/dialogs"];
 /// The shared widgets, held to measuring in cells alone, and the option that reads the files named as widgets.
 const WIDGETS_FOLDER: &str = "src/tracker/src/fields";
 const WIDGETS_FLAG: &str = "--widgets";
@@ -37,11 +41,41 @@ const SPEC_MARK: char = ':';
 /// The block of box-drawing characters.
 const BOX_FIRST: char = '\u{2500}';
 const BOX_LAST: char = '\u{257F}';
-/// What a report says, and what the check exits with where it reports anything or cannot read a file.
+/// A field's type, the constructors of its fields for a setting, and the module of a gauge's helpers.
+const FIELD: &str = "Field";
+const FIELD_CONSTRUCTORS: [&str; 7] = [
+    rust_names::NUMBER,
+    rust_names::CHOICE,
+    rust_names::TOGGLE,
+    rust_names::TOGGLE_FROM,
+    rust_names::PICKER,
+    rust_names::STEPPED_PICKER,
+    rust_names::TEXT,
+];
+const GAUGES: &str = rust_names::GAUGES;
+/// The pages and dialogs that still build a setting's field themselves, each waiting for the user's yes to stay or to
+/// move onto the shared field builder.
+const FIELD_BUILDING_PAGES: [&str; 10] = [
+    "src/tracker/src/dialogs/import.rs",
+    "src/tracker/src/pages/arrange/track_editor/mod.rs",
+    "src/tracker/src/pages/generators/drift_values.rs",
+    "src/tracker/src/pages/generators/editors.rs",
+    "src/tracker/src/pages/generators/generator_ref.rs",
+    "src/tracker/src/pages/generators/musician_sections.rs",
+    "src/tracker/src/pages/set/draws_page/mod.rs",
+    "src/tracker/src/pages/wizard/chords_row.rs",
+    "src/tracker/src/pages/wizard/form_tab.rs",
+    "src/tracker/src/pages/wizard/wizard_ref.rs",
+];
+/// What a report says.
 const COUNTS_CHARACTERS: &str =
     "counts characters: a width is in cells, by the one cell-width function";
 const ALIGNS_TEXT: &str = "pads or aligns text with a format's width: a widget pads, in cells";
 const DRAWS_BOXES: &str = "writes a box character: a frame or grid builder draws boxes";
+const BUILDS_FIELDS: &str =
+    "builds a setting's field itself: the shared field builder draws it from its declaration";
+const NO_LONGER_BUILDS: &str =
+    "is listed as building fields itself but no longer does: take it off the list";
 
 /// Whether a text holds a box-drawing character.
 fn holds_box(text: &str) -> bool {
@@ -75,12 +109,33 @@ fn aligns(format: &str) -> bool {
     false
 }
 
-/// What a file is held to: a page to every rule, a widget only to measuring in cells, since padding text and drawing
-/// boxes are a widget's own work.
+/// Whether a call is of a field's constructor for a setting, such as `Field::number(..)`.
+fn is_field_constructor(call: &ExprCall) -> bool {
+    let Expr::Path(function) = &*call.func else {
+        return false;
+    };
+    let segments: Vec<String> = function
+        .path
+        .segments
+        .iter()
+        .map(|segment| segment.ident.to_string())
+        .collect();
+    match segments.as_slice() {
+        [.., owner, constructor] => {
+            owner == FIELD && FIELD_CONSTRUCTORS.contains(&constructor.as_str())
+        }
+        _ => false,
+    }
+}
+
+/// What a file is held to: a page to every rule, a page's tests to every rule but building fields, which a test may
+/// do to say what it expects, and a widget only to measuring in cells, since padding text and drawing boxes are a
+/// widget's own work.
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 enum RuleScope {
     #[default]
     Page,
+    PageTests,
     Widget,
 }
 
@@ -106,6 +161,28 @@ impl<'tree> Visit<'tree> for PageDrawingFinder {
             self.note(call.method.span(), COUNTS_CHARACTERS);
         }
         syn::visit::visit_expr_method_call(self, call);
+    }
+
+    fn visit_expr_call(&mut self, call: &'tree ExprCall) {
+        if self.reading == RuleScope::Page && is_field_constructor(call) {
+            self.note(call.paren_token.span.open(), BUILDS_FIELDS);
+        }
+        syn::visit::visit_expr_call(self, call);
+    }
+
+    fn visit_use_path(&mut self, used: &'tree UsePath) {
+        if self.reading == RuleScope::Page && used.ident == GAUGES {
+            self.note(used.ident.span(), BUILDS_FIELDS);
+        }
+        syn::visit::visit_use_path(self, used);
+    }
+
+    fn visit_path(&mut self, path: &'tree syn::Path) {
+        let gauge = path.segments.iter().find(|segment| segment.ident == GAUGES);
+        if let Some(gauge) = gauge.filter(|_| self.reading == RuleScope::Page) {
+            self.note(gauge.ident.span(), BUILDS_FIELDS);
+        }
+        syn::visit::visit_path(self, path);
     }
 
     fn visit_lit(&mut self, literal: &'tree Lit) {
@@ -150,17 +227,14 @@ impl<'tree> Visit<'tree> for PageDrawingFinder {
     }
 }
 
-/// Each place a page draws for itself, by line, or why the file cannot be read.
-fn places_of(path: &str, reading: RuleScope) -> Result<Vec<(usize, &'static str)>, String> {
-    let text = std::fs::read_to_string(path).map_err(|_| format!("{path}: {UNREADABLE}"))?;
-    let tree =
-        syn::parse_file(&text).map_err(|problem| format!("{path}: {UNPARSED}: {problem}"))?;
+/// Each place a page draws for itself, by line.
+fn places_of(tree: &syn::File, reading: RuleScope) -> Vec<(usize, &'static str)> {
     let mut finder = PageDrawingFinder {
         reading,
         ..PageDrawingFinder::default()
     };
-    finder.visit_file(&tree);
-    Ok(finder.found)
+    finder.visit_file(tree);
+    finder.found
 }
 
 /// Whether the check reads a file: a Rust file that is not one of the check's samples.
@@ -168,47 +242,79 @@ fn is_read(path: &str) -> bool {
     path.ends_with(RUST_SUFFIX) && !path.starts_with(SAMPLES)
 }
 
-/// Report every place a page draws for itself, and fail where there is one or a file cannot be read.
-pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
-    let mut named: Vec<String> = arguments.to_vec();
-    // The files named after --widgets are read as widgets, as the check's own tests read a widget sample.
-    let named_widgets = named.first().is_some_and(|first| first == WIDGETS_FLAG);
-    if named_widgets {
-        named.remove(0);
-    }
-    let files = if named.is_empty() {
-        let mut every = Vec::new();
-        every_file(std::path::Path::new(PAGES_FOLDER), &mut every);
-        every_file(std::path::Path::new(WIDGETS_FOLDER), &mut every);
-        every
-    } else {
-        named
-    };
-    let (mut reported, mut unreadable) = (false, false);
-    for path in files.iter().filter(|path| is_read(path)) {
-        let reading = if named_widgets || path.starts_with(WIDGETS_FOLDER) {
-            RuleScope::Widget
-        } else {
-            RuleScope::Page
-        };
-        match places_of(path, reading) {
-            Ok(found) => {
-                for (line, why) in found {
-                    report.push(format!("{path}:{line}: {why}"));
-                    reported = true;
+/// Which files a run reads: every page, dialog and widget, or the files named, as pages or, after `--widgets`, as
+/// widgets, as the check's own tests read a widget sample.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum FilesRead {
+    Every,
+    NamedPages,
+    NamedWidgets,
+}
+
+impl FilesRead {
+    /// Which files the arguments name, and the files.
+    fn of(arguments: &[String]) -> (FilesRead, Vec<String>) {
+        match arguments.split_first() {
+            None => {
+                let mut every = Vec::new();
+                for folder in PAGE_FOLDERS.iter().chain([&WIDGETS_FOLDER]) {
+                    every_file(std::path::Path::new(folder), &mut every);
                 }
+                (FilesRead::Every, every)
             }
-            Err(problem) => {
-                eprintln!("{problem}");
-                unreadable = true;
+            Some((first, rest)) if first == WIDGETS_FLAG => {
+                (FilesRead::NamedWidgets, rest.to_vec())
             }
+            Some(_) => (FilesRead::NamedPages, arguments.to_vec()),
         }
     }
-    if unreadable {
-        ExitCode::from(FAILED)
-    } else if reported {
-        ExitCode::from(REPORTED)
+}
+
+/// What a file is held to, by where it stands: a file named outside the folders read is a page.
+fn scope_of(path: &str, read: FilesRead) -> RuleScope {
+    let is_in_pages = PAGE_FOLDERS.iter().any(|folder| path.starts_with(folder));
+    if read == FilesRead::NamedWidgets || path.starts_with(WIDGETS_FOLDER) {
+        RuleScope::Widget
+    } else if is_in_pages && is_test_file(path) {
+        RuleScope::PageTests
     } else {
-        ExitCode::SUCCESS
+        RuleScope::Page
     }
+}
+
+/// Report each place a file draws for itself, but a page's building of fields where the page is listed as still doing
+/// so, which puts it among the pages found building.
+fn report_places<'p>(
+    path: &'p str,
+    places: &[(usize, &'static str)],
+    building: &mut BTreeSet<&'p str>,
+    report: &mut Vec<String>,
+) {
+    for (line, why) in places {
+        if *why == BUILDS_FIELDS && FIELD_BUILDING_PAGES.contains(&path) {
+            building.insert(path);
+        } else {
+            report.push(format!("{path}:{line}: {why}"));
+        }
+    }
+}
+
+/// Report every place a page draws for itself, and every page listed as building fields itself that no longer does;
+/// fail where there is one or a file cannot be read.
+pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
+    let (read, mut files) = FilesRead::of(arguments);
+    files.retain(|path| is_read(path));
+    let (trees, reading) = read_trees(&files);
+    let mut building = BTreeSet::new();
+    for (path, tree) in &trees {
+        let places = places_of(tree, scope_of(path, read));
+        report_places(path, &places, &mut building, report);
+    }
+    let no_longer = FIELD_BUILDING_PAGES
+        .iter()
+        .filter(|listed| !building.contains(*listed));
+    for listed in no_longer.filter(|_| read == FilesRead::Every) {
+        report.push(format!("{listed}: {NO_LONGER_BUILDS}"));
+    }
+    exit_code(report, reading)
 }

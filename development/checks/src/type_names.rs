@@ -14,7 +14,7 @@ use std::process::ExitCode;
 use syn::visit::Visit;
 use syn::{Ident, ItemEnum, ItemStruct, ItemTrait};
 
-use crate::{every_rust_file, BUILT, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE};
+use crate::{every_rust_file, read_tree, BUILT, FAILED, REPORTED, RUST_SUFFIX, SAMPLES};
 
 /// What a report says of a name declared more than once.
 const DECLARED: &str = "is declared";
@@ -59,9 +59,7 @@ impl<'tree> Visit<'tree> for TypeNameFinder {
 
 /// The types a file declares, by name and line, or why the file cannot be read.
 fn types_of(path: &str) -> Result<Vec<(String, usize)>, String> {
-    let text = std::fs::read_to_string(path).map_err(|_| format!("{path}: {UNREADABLE}"))?;
-    let tree =
-        syn::parse_file(&text).map_err(|problem| format!("{path}: {UNPARSED}: {problem}"))?;
+    let tree = read_tree(path)?;
     let mut finder = TypeNameFinder::default();
     finder.visit_file(&tree);
     Ok(finder.found)
