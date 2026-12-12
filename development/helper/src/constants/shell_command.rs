@@ -68,6 +68,8 @@ pub(crate) const ESCAPE: char = '\\';
 /// The folder under the top folder, ignored by git, where the project's tools and Claude keep their temporary files:
 /// the one place inside the repository a command may write into.
 pub(crate) const SCRATCH: &str = "scratch";
+/// The scratch folder's folder of worktrees: each is a copy of the repository, written only outside its own scratch.
+pub(crate) const WORKTREES: &str = "worktrees";
 /// The start of a path in the home folder, and the variable that names it.
 pub(crate) const HOME_START: &str = "~/";
 pub(crate) const HOME: &str = "HOME";
