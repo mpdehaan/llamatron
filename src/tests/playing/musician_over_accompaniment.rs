@@ -7,8 +7,9 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_math::Rational;
+use llamatron_model::objects::choices::musician::Activity;
 use llamatron_model::objects::generators::constants::generators::{
-    ACCOMPANIMENT, MUSICIAN, RHYTHM_GUITARIST, VERY_BUSY,
+    ACCOMPANIMENT, MUSICIAN, RHYTHM_GUITARIST,
 };
 use llamatron_model::objects::generators::musician::{ACTIVITY, PLAYER};
 use llamatron_model::objects::generators::GeneratorSettings;
@@ -23,7 +24,7 @@ const WRITTEN_BARS: i128 = 2;
 fn very_busy(instrument: &'static str) -> GeneratorSettings {
     let mut musician = GeneratorSettings::of_kind(MUSICIAN).expect("a Musician");
     musician.set(&PLAYER, Some(instrument)).expect("a player");
-    musician.set(&ACTIVITY, Some(VERY_BUSY)).expect("an activity");
+    musician.set(&ACTIVITY, Some(Activity::VeryBusy)).expect("an activity");
     musician
 }
 

@@ -6,9 +6,11 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_model::file::constants::file_format::SECTION_KINDS;
+use llamatron_core::editing::word::ClosedSet;
+use llamatron_model::objects::choices::musician::SectionForm;
+use llamatron_model::objects::choices::scene_section::SceneSection;
 use llamatron_model::objects::generators::musician::{
-    self, sections, MusicianSection, BY_SECTION, PLAYED, PLAYS, SECTION_FORMS,
+    self, sections, MusicianSection, BY_SECTION, PLAYED, PLAYS,
 };
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::scene;
@@ -22,7 +24,7 @@ use crate::widgets::panels::table::{widths, TableColumn};
 fn used_kinds(app: &App) -> Vec<String> {
     let mut kinds = Vec::new();
     for scene in app.document.song().scenes() {
-        kinds.extend(scene.own(&scene::SECTION).map(str::to_string));
+        kinds.extend(scene.own(&scene::SECTION).map(|kind| kind.word().to_string()));
     }
     kinds
 }
@@ -55,7 +57,7 @@ fn kinds(app: &App, settings: &GeneratorSettings) -> Vec<&'static str> {
     let used = used_kinds(app);
     let named: Vec<String> = sections(settings).items.into_iter().map(|item| item.name).collect();
     let mut kinds = Vec::new();
-    for kind in SECTION_KINDS {
+    for kind in SceneSection::WORDS {
         let is_used = used.iter().any(|each| each == kind);
         if is_used || named.iter().any(|each| each == kind) {
             kinds.push(*kind);
@@ -67,7 +69,8 @@ fn kinds(app: &App, settings: &GeneratorSettings) -> Vec<&'static str> {
 fn column_widths() -> Vec<usize> {
     let toggle_marks = [marks::MSG_TOGGLE_ON, marks::MSG_FIELD_TOGGLE_OFF];
     let toggle_values = toggle_marks.map(str::to_string);
-    let played_values: Vec<String> = SECTION_FORMS.iter().map(|form| form.to_string()).collect();
+    let played_values: Vec<String> =
+        SectionForm::WORDS.iter().map(|form| form.to_string()).collect();
     let (toggle_picks, played_picks) = (false, true);
     widths(&[
         TableColumn::fitting(musician::MSG_PLAYS_LABEL, &toggle_values, toggle_picks),
@@ -87,14 +90,14 @@ fn cells(settings: &GeneratorSettings, row: SectionSettings) -> Vec<Field> {
     }
     let how_much = Field::choice(ChoiceField {
         label: musician::MSG_PLAYED_LABEL,
-        choices: SECTION_FORMS.iter().map(|form| form.to_string()).collect(),
-        current: section.get(&PLAYED),
+        choices: SectionForm::WORDS.iter().map(|form| form.to_string()).collect(),
+        current: section.get(&PLAYED).word(),
         ..ChoiceField::default()
     });
     let how_much = how_much.on_change(move |app, edit| {
         let Edit::Choice(chosen) = edit else { return };
-        let form = SECTION_FORMS.iter().find(|form| *form == chosen);
-        row.write(app, |section| section.set(&PLAYED, form.copied()));
+        let form = SectionForm::from_word(chosen);
+        row.write(app, |section| section.set(&PLAYED, form));
     });
     vec![toggle, how_much]
 }

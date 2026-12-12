@@ -13,8 +13,8 @@ use llamatron_core::editing::described::{
 };
 use llamatron_core::editing::format::{Format, ReadoutKind, Zone};
 use llamatron_core::editing::kind::ValueKind;
+use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
-use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
@@ -28,11 +28,12 @@ use llamatron_strings::{errors, labels, marks, messages, named};
 
 use super::Scene;
 use crate::file::constants::file_format::{
-    SceneWords, TrackWords, VelocityWords, DRAW_NAMES, PLACED_SHAPES, SECTION_KINDS,
+    SceneWords, TrackWords, VelocityWords, DRAW_NAMES, PLACED_SHAPES,
 };
 use crate::kinds::checked::CheckedKind;
 use crate::kinds::exact::ExactKind;
 use crate::objects::choices::ramp::RampSettings;
+use crate::objects::choices::scene_section::SceneSection;
 use crate::objects::choices::shape::{Shape, ShapeSettings};
 use crate::objects::generators::shapes::{shape_entries, shape_settings};
 use crate::objects::groove_choice::GrooveChoice;
@@ -68,10 +69,10 @@ static BARS_ZONES: [Zone; 2] = [
 pub static NAME: Setting<TypedTextKind> =
     Setting::optional(SceneWords::NAME, labels::MSG_NAME_LABEL, TypedTextKind)
         .refused_with(errors::ERR_SCENE_NAME_NOT_TEXT);
-pub static SECTION: Setting<WordListKind> = Setting::optional(
+pub static SECTION: Setting<ChoiceKind<SceneSection>> = Setting::optional(
     SceneWords::SECTION,
     labels::MSG_SCENE_SECTION_LABEL,
-    WordListKind::as_written(SECTION_KINDS),
+    ChoiceKind::as_written(),
 )
 .refused_with(errors::ERR_BAD_SECTION);
 pub static REPEAT: Setting<WholeKind> = Setting::new(

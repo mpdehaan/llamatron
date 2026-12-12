@@ -375,7 +375,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             )?,
         };
         let surroundings = MusicianContext {
-            section: self.scene.scene.own(&scene::SECTION).map(str::to_string),
+            section: self.scene.scene.own(&scene::SECTION).map(|kind| kind.word().to_string()),
             chords,
             tune: self.realizer.tune_heard(self.scene, self.track_name, tune_from.as_deref())?,
         };
@@ -632,7 +632,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         if played.length != length || played.sounds.is_empty() || repeat < clip::MIN_MORPH_REPEAT {
             return Ok(played);
         }
-        let mode = self.clip_slot.get(&clip::MORPH_STYLE).to_string();
+        let mode = self.clip_slot.get(&clip::MORPH_STYLE);
         let direction = self.clip_slot.own(&clip::DIRECTION).map(ClosedSet::word);
         let target_call = PassCall {
             pattern_name: &target_name,

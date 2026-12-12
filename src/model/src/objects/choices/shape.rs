@@ -4,7 +4,7 @@
 //! The shapes a Shapes generator draws, the parts each is set by, and a shape's keys.
 
 use llamatron_core::editing::format::Format;
-use llamatron_core::editing::kinds::one_of::WordListKind;
+use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::word::ClosedSet;
@@ -13,7 +13,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{labels, marks};
 
 use crate::file::constants::file_format;
-use crate::file::constants::file_format::SHAPE_THENS;
+use crate::file::constants::file_format::ShapeThenWords;
 use crate::kinds::checked::CheckedKind;
 use crate::kinds::written_length::WrittenLengthKind;
 use crate::schema::tables::settings::Check;
@@ -55,12 +55,29 @@ impl Shape {
     }
 }
 
+/// What a shape does once it has run its length.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ShapeThen {
+    /// Stays at its end.
+    Hold,
+    /// Starts again from its start.
+    Repeat,
+    /// Runs back to its start, then forth again.
+    Bounce,
+}
+
+impl ClosedSet for ShapeThen {
+    const ALL: &'static [ShapeThen] = &[ShapeThen::Hold, ShapeThen::Repeat, ShapeThen::Bounce];
+    const WORDS: &'static [&'static str] =
+        &[ShapeThenWords::HOLD, ShapeThenWords::REPEAT, ShapeThenWords::BOUNCE];
+}
+
 /// A shape's four keys: the percent it starts and ends at, how long it takes as written, and what it does after.
 pub struct ShapeSettings {
     pub start: Setting<WholeKind>,
     pub end: Setting<WholeKind>,
     pub over: Setting<CheckedKind<WrittenLengthKind>>,
-    pub then: Setting<WordListKind>,
+    pub then: Setting<ChoiceKind<ShapeThen>>,
 }
 
 /// How many parts a shape is set by: its start, end, length and what it does after.
@@ -77,8 +94,7 @@ impl ShapeSettings {
             end: shape_percent(end, percent).short(labels::MSG_END_SHAPE_PART),
             over: Setting::optional(over.0, over.1, CheckedKind::by(Check::TimeLength))
                 .short(labels::MSG_OVER_SHAPE_PART),
-            then: Setting::new(then.0, then.1, WordListKind::as_written(SHAPE_THENS))
-                .defaulting_to(file_format::ShapeThen::HOLD)
+            then: Setting::new(then.0, then.1, ChoiceKind::as_written())
                 .short(labels::MSG_THEN_SHAPE_PART),
         }
     }

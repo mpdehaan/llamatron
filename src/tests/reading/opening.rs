@@ -8,8 +8,8 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{GeneratorKind, PatternRowWords};
+use llamatron_model::objects::choices::morph_style::MorphStyle;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
-use llamatron_model::objects::clip::constants::morph_styles;
 use llamatron_model::objects::clip::{MORPH_STYLE, MORPH_TO};
 use llamatron_model::objects::instrument::{SOUND, SOUND_ENGINE};
 use llamatron_model::objects::setlist::Setlist;
@@ -155,7 +155,7 @@ fn a_morph_that_cannot_play_opens_at_its_defaults_and_one_without_its_style_play
     assert_eq!(too_soon.to_data().get(file_format::ClipSlotWords::REPEAT), None);
     let without_style = clip_of("morph_without_its_style.yml");
     assert!(without_style.own(&MORPH_TO).is_some());
-    assert_eq!(without_style.get(&MORPH_STYLE), morph_styles::LEFT);
+    assert_eq!(without_style.get(&MORPH_STYLE), MorphStyle::Left);
 }
 
 /// A draw's slot past its highest value opens at the highest.

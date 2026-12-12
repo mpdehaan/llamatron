@@ -397,7 +397,7 @@ fn a_musician_setting_on_a_players_panel_reaches_the_made_songs_musician() {
         .track(player)
         .and_then(|track| track.built_in(MUSICIAN))
         .expect("the player's Musician tab");
-    assert_eq!(musician.get(&ACTIVITY), chosen);
+    assert_eq!(musician.get(&ACTIVITY).word(), chosen);
 }
 
 #[test]

@@ -6,7 +6,7 @@
 use llamatron_core::editing::above::InheritedFrom;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::MORPH_STYLE_CHOICES;
+use llamatron_model::objects::choices::morph_style::MorphStyle;
 use llamatron_model::objects::choices::pattern_order::PatternOrder;
 use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::generators::arp::OFFSETS;
@@ -332,7 +332,7 @@ fn morph_to_chooses_a_pattern_and_its_direction_steps() {
     let shows = field_shows;
     assert!(shows(&tracker, morph_to, test_names::OTHER));
     go_to(&mut tracker, &[direction]);
-    let [first, second, ..] = MORPH_STYLE_CHOICES else {
+    let [first, second, ..] = MorphStyle::WORDS else {
         panic!("the morph has directions to step through");
     };
     assert!(shows(&tracker, direction, first));
@@ -360,21 +360,20 @@ fn morphs_in(tracker: &Tracker, style: &str) -> bool {
         Setlist::from_data(&tracker.app.document.setlist().to_data()).ok().and_then(|setlist| {
             let song = setlist.song(setlist.song_names()[0])?;
             let clip = song.scenes()[0].clip_slot(test_names::LEAD)?;
-            Some(clip.get(&clip::MORPH_STYLE).to_string())
+            Some(clip.get(&clip::MORPH_STYLE).word())
         });
-    field_shows(tracker, labels::MSG_MORPH_DIRECTION_LABEL, style)
-        && saved.as_deref() == Some(style)
+    field_shows(tracker, labels::MSG_MORPH_DIRECTION_LABEL, style) && saved == Some(style)
 }
 
 #[test]
 fn a_morph_set_to_right_returns_to_left_by_its_choice_and_by_bksp() {
-    let [left, .., right] = MORPH_STYLE_CHOICES else {
+    let [left, .., right] = MorphStyle::WORDS else {
         panic!("the morph has directions from both ends");
     };
     let mut tracker = repeating_clip();
     choose_the_other_pattern_to_morph_to(&mut tracker);
     go_to(&mut tracker, &[labels::MSG_MORPH_DIRECTION_LABEL]);
-    let steps_from_left_to_right = MORPH_STYLE_CHOICES.len() - 1;
+    let steps_from_left_to_right = MorphStyle::WORDS.len() - 1;
     let step = |tracker: &mut Tracker, keys| {
         for _ in 0..steps_from_left_to_right {
             press(tracker, keys);

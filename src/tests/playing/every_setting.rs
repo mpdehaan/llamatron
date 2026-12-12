@@ -11,6 +11,7 @@ use llamatron_core::editing::described::HasLayout;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{AccompanimentStyle, AccompanimentWords};
@@ -264,7 +265,7 @@ fn every_setting_plays() {
 fn every_accompaniment_style_plays_in_keys_band_mode() {
     let place = SettingLevel::Generator(generators::ACCOMPANIMENT);
     let mut refused = Vec::new();
-    for style in AccompanimentStyle::ALL {
+    for &style in AccompanimentStyle::ALL {
         let settings = [
             (AccompanimentWords::MODE, Data::text(generators::KEYS_BAND)),
             (AccompanimentWords::STYLE, Data::text(style.word())),

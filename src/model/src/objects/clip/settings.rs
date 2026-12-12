@@ -12,7 +12,6 @@ use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
-use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::Setting;
@@ -21,9 +20,10 @@ use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::{errors, labels, marks, messages};
 
 use super::ClipSlot;
-use crate::file::constants::file_format::{ClipSlotWords, SetSectionWords, MORPH_STYLE_CHOICES};
+use crate::file::constants::file_format::{ClipSlotWords, SetSectionWords};
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::follow_action::{FollowAction, FOLLOW_ACTION_NAMES};
+use crate::objects::choices::morph_style::MorphStyle;
 use crate::objects::choices::pattern_order::{PatternOrder, PATTERN_ORDER_NAMES};
 use crate::objects::choices::ramp::RampSettings;
 use crate::objects::choices::shape::Shape;
@@ -38,7 +38,7 @@ pub use crate::objects::scene::{
 use crate::objects::setlist::{self, Setlist};
 use crate::objects::song::{self, Song};
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
-use crate::schema::tables::defaults::{DEFAULT_MORPH_STYLE, DEFAULT_REPEAT};
+use crate::schema::tables::defaults::DEFAULT_REPEAT;
 use crate::schema::tables::limits::{MAX_CLIP_NAME_LENGTH, MAX_CLIP_REPEAT};
 use crate::schema::tables::settings::Check;
 
@@ -96,12 +96,11 @@ pub static MORPH_TO: Setting<CheckedKind<String>> = Setting::optional(
 )
 .drawn(ControlKind::Picked);
 /// Where its morph sweeps in from; from the left where it is left out, and set only while it morphs.
-pub static MORPH_STYLE: Setting<WordListKind> = Setting::new(
+pub static MORPH_STYLE: Setting<ChoiceKind<MorphStyle>> = Setting::new(
     ClipSlotWords::MORPH_STYLE,
     labels::MSG_MORPH_DIRECTION_LABEL,
-    WordListKind::as_written(MORPH_STYLE_CHOICES),
+    ChoiceKind::as_written(),
 )
-.defaulting_to(DEFAULT_MORPH_STYLE)
 .refused_with(errors::ERR_BAD_MORPH_STYLE);
 /// The track whose last note its Grab steps play; none of its own.
 pub static GRAB_TRACK: Setting<CheckedKind<String>> = Setting::optional(

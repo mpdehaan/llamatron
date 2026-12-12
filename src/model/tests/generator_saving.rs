@@ -7,6 +7,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::SetlistWords;
+use llamatron_model::objects::choices::musician::NoteLength;
 use llamatron_model::objects::generators::arp::{self, ArpOrder};
 use llamatron_model::objects::generators::constants::generators::{
     ARP, AS_WRITTEN, MUSICIAN, ORDER,
@@ -32,7 +33,7 @@ fn an_arps_order_at_its_default_is_left_out_and_any_other_is_written() {
 #[test]
 fn a_musicians_notes_written_as_the_phrasings_default_are_still_written() {
     let mut musician = GeneratorSettings::of_kind(MUSICIAN).expect("a Musician");
-    musician.set(&NOTES, Some(AS_WRITTEN)).expect("as written");
+    musician.set(&NOTES, Some(NoteLength::AsWritten)).expect("as written");
     let saved = musician.to_data();
     let notes = saved.get(SetlistWords::NOTES).map(Data::as_written);
     assert_eq!(notes.as_deref(), Some(AS_WRITTEN));

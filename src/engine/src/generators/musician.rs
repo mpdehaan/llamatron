@@ -9,7 +9,9 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::{MersenneTwister, Rational, Seed};
-use llamatron_model::file::constants::file_format;
+use llamatron_model::objects::choices::musician::{
+    AccentedBeats, Activity, GivingWay, NoteLength, PlayingRange, SectionForm,
+};
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::musician::{
     self as settings_of, ACCENTS, ACTIVITY, LOOSENESS, LOUDNESS, PLAYED, PLAYER, PLAYS, RANGE,
@@ -99,15 +101,15 @@ pub(crate) struct Musician {
     bar: Rational,
     beat: Rational,
     surroundings: MusicianContext,
-    activity: String,
+    activity: Activity,
     loudness: i64,
     looseness: i64,
-    gives_way: String,
-    accents: String,
-    notes: String,
-    range: String,
+    gives_way: GivingWay,
+    accents: AccentedBeats,
+    notes: NoteLength,
+    range: PlayingRange,
     plays: bool,
-    form: String,
+    form: SectionForm,
     seed: Option<i128>,
 }
 
@@ -121,19 +123,19 @@ impl Musician {
         let kind = surroundings.section.as_deref();
         let section = kind.map(|kind| settings_of::section(settings, kind));
         let plays = section.as_ref().is_none_or(|section| section.get(&PLAYS));
-        let form = section.map_or(generators::WHOLE, |section| section.get(&PLAYED)).to_string();
+        let form = section.map_or(SectionForm::Whole, |section| section.get(&PLAYED));
         Musician {
-            gives_way: settings_of::gives_way(settings).to_string(),
-            notes: settings_of::note_length(settings).to_string(),
+            gives_way: settings_of::gives_way(settings),
+            notes: settings_of::note_length(settings),
             pitches: pitches_of(settings),
             bar,
             beat,
             surroundings,
-            activity: settings.get(&ACTIVITY).to_string(),
+            activity: settings.get(&ACTIVITY),
             loudness: settings.get(&LOUDNESS),
             looseness: settings.get(&LOOSENESS),
-            accents: settings.get(&ACCENTS).to_string(),
-            range: settings.get(&RANGE).to_string(),
+            accents: settings.get(&ACCENTS),
+            range: settings.get(&RANGE),
             plays,
             form,
             seed,
@@ -193,17 +195,17 @@ impl Musician {
     fn play_form(&self, parts: &mut [ClipEvent], notes: &[usize]) {
         for place in notes {
             let part = &mut parts[*place];
-            match self.form.as_str() {
-                generators::SOFTER => part.louder_by(-SOFTER_BY),
-                generators::THINNED if !self.on_grid(part, self.beat) => part.silence(),
-                generators::HEAD_ONLY if (part.start / self.bar).floor() % EVERY_OTHER != 0 => {
+            match self.form {
+                SectionForm::Softer => part.louder_by(-SOFTER_BY),
+                SectionForm::Thinned if !self.on_grid(part, self.beat) => part.silence(),
+                SectionForm::HeadOnly if (part.start / self.bar).floor() % EVERY_OTHER != 0 => {
                     part.silence();
                 }
-                generators::MUTED => {
+                SectionForm::Muted => {
                     part.heard = part.heard.min(Rational::new(1, MUTED_DIVISOR));
                     part.louder_by(-MUTED_SOFTER);
                 }
-                generators::HITS => {
+                SectionForm::Hits => {
                     if self.on_grid(part, self.bar) {
                         part.heard = part.heard.min(Rational::new(1, HIT_DIVISOR));
                     } else {
@@ -219,22 +221,21 @@ impl Musician {
     fn play_activity(&self, parts: &mut [ClipEvent], notes: &[usize]) {
         for place in notes {
             let part = &mut parts[*place];
-            match self.activity.as_str() {
-                generators::SPARSE | generators::LIGHT => {
+            match self.activity {
+                Activity::Sparse | Activity::Light => {
                     let half_bar = self.bar / Rational::whole(HALVES);
-                    let grid = if self.activity == generators::SPARSE
-                        && (half_bar / self.beat).is_whole()
-                    {
-                        half_bar
-                    } else {
-                        self.beat
-                    };
+                    let grid =
+                        if self.activity == Activity::Sparse && (half_bar / self.beat).is_whole() {
+                            half_bar
+                        } else {
+                            self.beat
+                        };
                     if part.heard < self.beat && !self.on_grid(part, grid) {
                         part.silence();
                     }
                 }
-                generators::BUSY | generators::VERY_BUSY => {
-                    let longest = if self.activity == generators::BUSY {
+                Activity::Busy | Activity::VeryBusy => {
+                    let longest = if self.activity == Activity::Busy {
                         Rational::new(1, BUSY_DIVISOR)
                     } else {
                         Rational::new(1, LIGHT_DIVISOR)
@@ -243,7 +244,7 @@ impl Musician {
                         part.strikes = STRUCK_AGAIN;
                     }
                 }
-                _ => {}
+                Activity::AsWritten => {}
             }
         }
     }
@@ -253,7 +254,7 @@ impl Musician {
         let Some(tune) = &self.surroundings.tune else {
             return;
         };
-        if self.gives_way == generators::NONE {
+        if self.gives_way == GivingWay::None {
             return;
         }
         for place in notes {
@@ -261,16 +262,16 @@ impl Musician {
             if !tune.sounds_at(part.start) {
                 continue;
             }
-            if self.gives_way == generators::PLAYS_IN_THE_GAPS {
+            if self.gives_way == GivingWay::PlaysInTheGaps {
                 part.silence();
                 continue;
             }
-            part.louder_by(if self.gives_way == generators::SOME {
+            part.louder_by(if self.gives_way == GivingWay::Some {
                 -GIVES_WAY_SOME_SOFTER
             } else {
                 -GIVES_WAY_OFTEN_SOFTER
             });
-            if self.gives_way == generators::OFTEN
+            if self.gives_way == GivingWay::Often
                 && part.heard < self.beat
                 && !self.on_grid(part, self.beat)
             {
@@ -281,7 +282,7 @@ impl Musician {
 
     /// Each note held until the next starts, or cut short.
     fn hold_notes(&self, parts: &mut [ClipEvent], notes: &[usize]) {
-        if self.notes == generators::HELD {
+        if self.notes == NoteLength::Held {
             for pair in notes.windows(PAIR) {
                 let after = parts[pair[1]].start;
                 let part = &mut parts[pair[0]];
@@ -289,7 +290,7 @@ impl Musician {
                     part.heard = part.heard.max(after - part.start);
                 }
             }
-        } else if self.notes == generators::SHORT {
+        } else if self.notes == NoteLength::Short {
             for place in notes {
                 let part = &mut parts[*place];
                 part.heard = part
@@ -301,18 +302,18 @@ impl Musician {
 
     /// The notes the musician leans on played louder.
     fn lean_on(&self, parts: &mut [ClipEvent], notes: &[usize]) {
-        if self.accents == generators::NONE {
+        if self.accents == AccentedBeats::None {
             return;
         }
         for place in notes {
             let in_bar = self.in_bar(&parts[*place]);
             let on_beat = (in_bar / self.beat).is_whole();
-            let leaned = match self.accents.as_str() {
-                generators::DOWNBEAT => in_bar == Rational::ZERO,
-                file_format::ReadyBarWords::BACKBEAT => {
+            let leaned = match self.accents {
+                AccentedBeats::Downbeat => in_bar == Rational::ZERO,
+                AccentedBeats::Backbeat => {
                     on_beat && (in_bar / self.beat).floor() % BEATS_A_BACKBEAT == 1
                 }
-                _ => !on_beat,
+                AccentedBeats::Offbeats | AccentedBeats::None => !on_beat,
             };
             if leaned {
                 parts[*place].louder_by(LEANED_LOUDER);
@@ -325,10 +326,10 @@ impl Musician {
         let Some((lowest, highest)) = self.pitches else {
             return;
         };
-        let shift = match self.range.as_str() {
-            generators::LOW => -HALF_STEPS_PER_OCTAVE,
-            generators::HIGH => HALF_STEPS_PER_OCTAVE,
-            _ => return,
+        let shift = match self.range {
+            PlayingRange::Low => -HALF_STEPS_PER_OCTAVE,
+            PlayingRange::High => HALF_STEPS_PER_OCTAVE,
+            PlayingRange::AsWritten => return,
         };
         for place in notes {
             let part = &mut parts[*place];

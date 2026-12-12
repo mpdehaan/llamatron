@@ -12,9 +12,9 @@ use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_math::Rational;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
-use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::ShapeWords;
 use llamatron_model::objects::choices::ramp::RampSettings;
+use llamatron_model::objects::choices::shape::ShapeThen;
 use llamatron_model::objects::generators::shapes::shape_settings;
 use llamatron_model::objects::scene;
 use llamatron_model::schema::tables::defaults::DEFAULT_VELOCITY;
@@ -48,7 +48,7 @@ pub(crate) struct ShapeValues {
     pub(crate) start: Rational,
     pub(crate) end: Rational,
     pub(crate) over: Option<Rational>,
-    pub(crate) then: String,
+    pub(crate) then: ShapeThen,
     pub(crate) accent: i64,
 }
 
@@ -73,12 +73,12 @@ impl PlacedShape {
 }
 
 /// One shape as an object holds it: its start and end as percentages, how long it takes, and what it does after.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default)]
 pub struct ShapeParts {
     pub start: Option<Rational>,
     pub end: Option<Rational>,
     pub(crate) over: Option<BarsOrLength>,
-    pub(crate) then: Option<String>,
+    pub(crate) then: Option<ShapeThen>,
 }
 
 impl ShapeParts {
@@ -90,7 +90,7 @@ impl ShapeParts {
             start: object.own(&declared.start).map(|start| Rational::whole(start.into())),
             end: object.own(&declared.end).map(|end| Rational::whole(end.into())),
             over: object.own(&declared.over).and_then(|over| over.length()),
-            then: object.own(&declared.then).map(str::to_string),
+            then: object.own(&declared.then),
         }
     }
 }
@@ -109,7 +109,7 @@ pub(crate) fn shape_values(parts: ShapeParts, accent: i64, bar: Rational) -> Opt
         start: parts.start.unwrap_or(Rational::whole(UNCHANGED_PERCENT)),
         end: parts.end.unwrap_or(Rational::whole(UNCHANGED_PERCENT)),
         over,
-        then: parts.then.unwrap_or(file_format::ShapeThen::HOLD.to_string()),
+        then: parts.then.unwrap_or(ShapeThen::Hold),
         accent,
     })
 }
@@ -122,9 +122,9 @@ fn percent_at(values: &ShapeValues, time: Rational, span: Rational) -> Rational 
         return values.end;
     }
     let place = time / length;
-    let share = match values.then.as_str() {
-        file_format::ShapeThen::REPEAT => place - Rational::whole(place.floor()),
-        file_format::ShapeThen::BOUNCE => {
+    let share = match values.then {
+        ShapeThen::Repeat => place - Rational::whole(place.floor()),
+        ShapeThen::Bounce => {
             let lap = place
                 - Rational::whole(
                     THERE_AND_BACK * (place / Rational::whole(THERE_AND_BACK)).floor(),
@@ -135,7 +135,7 @@ fn percent_at(values: &ShapeValues, time: Rational, span: Rational) -> Rational 
                 lap
             }
         }
-        _ => place.min(Rational::whole(1)),
+        ShapeThen::Hold => place.min(Rational::whole(1)),
     };
     values.start + (values.end - values.start) * share
 }

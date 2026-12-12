@@ -41,9 +41,10 @@ impl FollowActionWords {
     pub const OFF: &'static str = "off";
 }
 
-/// Where a clip's morph sweeps in from, in the order its picker lists them.
-pub static MORPH_STYLE_CHOICES: &[&str] = &[
-    crate::objects::clip::constants::morph_styles::LEFT,
-    crate::objects::clip::constants::morph_styles::MIDDLE,
-    crate::objects::clip::constants::morph_styles::RIGHT,
-];
+pub struct MorphStyleWords;
+
+impl MorphStyleWords {
+    pub const LEFT: &'static str = "left";
+    pub const MIDDLE: &'static str = "middle";
+    pub const RIGHT: &'static str = "right";
+}

@@ -26,9 +26,10 @@ impl DrawWords {
     pub(crate) const CONDITIONS_REDRAW: &'static str = "conditions_redraw";
 }
 
-pub struct DrawDirection;
+/// The directions a draw takes beside a pattern's step directions.
+pub struct DrawDirectionWords;
 
-impl DrawDirection {
+impl DrawDirectionWords {
     pub const SERIAL: &'static str = "serial";
     pub const ANY: &'static str = "any";
 }
@@ -147,17 +148,4 @@ pub static STATEMENT_OF_ROW: &[(&str, &[&str])] = &[
     ("mute_c3", &["mute", "value"]),
     ("mute_c4", &["mute", "comparison"]),
     ("mute_c5", &["mute", "against"]),
-];
-
-pub static DRAW_DIRECTIONS: &[&str] = &[
-    "forward",
-    "reverse_a",
-    "reverse_b",
-    "alternate",
-    "pendulum",
-    "random",
-    "brownian",
-    "eitherway",
-    "serial",
-    "any",
 ];

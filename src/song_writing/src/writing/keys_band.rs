@@ -33,6 +33,6 @@ pub(crate) fn keys_band_accompaniments(
 fn accompaniment_for(style: AccompanimentStyle) -> Option<GeneratorSettings> {
     let mut accompaniment = GeneratorSettings::of_kind(ACCOMPANIMENT)?;
     accompaniment.set(&MODE, Some(AccompanimentMode::KeysBand)).ok()?;
-    accompaniment.set(&STYLE, Some(style.word())).ok()?;
+    accompaniment.set(&STYLE, Some(style)).ok()?;
     Some(accompaniment)
 }

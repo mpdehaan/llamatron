@@ -13,7 +13,7 @@ use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::row::SettingRow;
 
 use crate::file::constants::file_format::ChordQualityWords;
-use crate::objects::clip::constants::morph_styles;
+use crate::objects::choices::morph_style::MorphStyle;
 use crate::objects::clip::{ClipSlot, MIN_MORPH_REPEAT};
 use crate::objects::generators::{GeneratorSettings, GeneratorSettingsContext};
 use crate::objects::instrument::Instrument;
@@ -246,7 +246,7 @@ fn every_clip_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_
     let mut new = ClipSlot::playing(WALKED_PATTERN).expect("a clip plays a pattern");
     assert!(new.set_repeat(Some(MIN_MORPH_REPEAT)).is_ok());
     assert!(new.set_morph_to(Some(WALKED_PATTERN.to_string())).is_ok());
-    assert!(new.set_morph_style(Some(morph_styles::MIDDLE)).is_ok());
+    assert!(new.set_morph_style(Some(MorphStyle::Middle)).is_ok());
     walk_every_setting(
         &new,
         None,

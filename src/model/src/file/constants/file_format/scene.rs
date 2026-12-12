@@ -62,22 +62,3 @@ impl SectionKindWords {
     pub(crate) const DEVELOPMENT: &'static str = "development";
     pub const ENDING: &'static str = "ending";
 }
-
-pub static SECTION_KINDS: &[&str] = &[
-    SectionKindWords::INTRO,
-    SectionKindWords::VERSE,
-    SectionKindWords::PRE_CHORUS,
-    SectionKindWords::CHORUS,
-    SectionKindWords::POST_CHORUS,
-    SectionKindWords::BRIDGE,
-    SectionKindWords::SOLO,
-    SectionKindWords::BREAKDOWN,
-    SectionKindWords::BUILD,
-    SectionKindWords::DROP,
-    SectionKindWords::GROOVE,
-    SectionKindWords::INTERLUDE,
-    SectionKindWords::THEME,
-    SectionKindWords::VARIATION,
-    SectionKindWords::DEVELOPMENT,
-    SectionKindWords::ENDING,
-];

@@ -12,6 +12,7 @@ use llamatron_core::editing::above::InheritedFrom;
 use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::edited::SavedObject;
+use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
@@ -21,12 +22,14 @@ use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::utils::pairs::put;
 
-use crate::file::constants::file_format::{
-    AccompanimentWords, ReadyBarWords, SetlistWords, TrackWords,
-};
+use crate::file::constants::file_format::{AccompanimentWords, SetlistWords, TrackWords};
 use crate::kinds::checked::CheckedDataKind;
+use crate::objects::choices::musician::{
+    AccentedBeats, Activity, GivingWay, NoteLength, PlayingRange, SectionForm,
+};
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::{
     enabled_entry, GeneratorSettings, GeneratorSettingsContext, CHORDS_FROM,
@@ -72,33 +75,6 @@ const PLAYERS: &[&str] = &[
     generators::STRING_SECTION,
     generators::PERCUSSIONIST,
 ];
-/// How busy it may play.
-const ACTIVITIES: &[&str] = &[
-    generators::SPARSE,
-    generators::LIGHT,
-    generators::AS_WRITTEN,
-    generators::BUSY,
-    generators::VERY_BUSY,
-];
-/// How it may give way to the tune.
-const WAYS_OF_GIVING_WAY: &[&str] =
-    &[generators::NONE, generators::SOME, generators::OFTEN, generators::PLAYS_IN_THE_GAPS];
-/// The beats it may accent.
-const ACCENTED_BEATS: &[&str] =
-    &[generators::NONE, generators::DOWNBEAT, ReadyBarWords::BACKBEAT, generators::OFFBEATS];
-/// How it may join its notes.
-const NOTE_LENGTHS: &[&str] = &[generators::AS_WRITTEN, generators::HELD, generators::SHORT];
-/// The ranges it may play in.
-const RANGES: &[&str] = &[generators::LOW, generators::AS_WRITTEN, generators::HIGH];
-/// How it may play in a kind of section, the whole of its part where the section says nothing.
-pub const SECTION_FORMS: &[&str] = &[
-    generators::WHOLE,
-    generators::SOFTER,
-    generators::THINNED,
-    generators::HEAD_ONLY,
-    generators::MUTED,
-    generators::HITS,
-];
 /// A small number drawn as a bar, stepped by one.
 const GAUGE: ControlKind = ControlKind::Gauge(Gauge::even(Strides::ONES));
 
@@ -110,9 +86,9 @@ pub static PLAYER: Setting<WordListKind> =
 pub static TUNE_FROM: Setting<TypedTextKind> =
     Setting::optional(generators::TUNE_FROM, MSG_TUNE_FROM_LABEL, TypedTextKind);
 /// How busy it plays; as written where left out.
-pub static ACTIVITY: Setting<WordListKind> =
-    Setting::new(generators::ACTIVITY, MSG_ACTIVITY_LABEL, WordListKind::as_written(ACTIVITIES))
-        .defaulting_to(generators::AS_WRITTEN);
+pub static ACTIVITY: Setting<ChoiceKind<Activity>> =
+    Setting::new(generators::ACTIVITY, MSG_ACTIVITY_LABEL, ChoiceKind::as_written())
+        .defaulting_to(Activity::AsWritten);
 /// How much louder or softer it plays; neither where left out.
 pub static LOUDNESS: Setting<WholeKind> = Setting::new(
     generators::LOUDNESS,
@@ -125,25 +101,18 @@ pub static LOOSENESS: Setting<WholeKind> =
     Setting::new(generators::LOOSENESS, MSG_LOOSENESS_LABEL, WholeKind::between(0, MAX_LOOSENESS))
         .drawn(GAUGE);
 /// How it gives way to the tune; left out, as its player does.
-pub static GIVES_WAY: Setting<WordListKind> = Setting::optional(
-    generators::GIVES_WAY,
-    MSG_GIVES_WAY_LABEL,
-    WordListKind::as_written(WAYS_OF_GIVING_WAY),
-);
+pub static GIVES_WAY: Setting<ChoiceKind<GivingWay>> =
+    Setting::optional(generators::GIVES_WAY, MSG_GIVES_WAY_LABEL, ChoiceKind::as_written());
 /// The beats it accents; none where left out.
-pub static ACCENTS: Setting<WordListKind> = Setting::new(
-    AccompanimentWords::ACCENTS,
-    MSG_ACCENTS_LABEL,
-    WordListKind::as_written(ACCENTED_BEATS),
-)
-.defaulting_to(generators::NONE);
+pub static ACCENTS: Setting<ChoiceKind<AccentedBeats>> =
+    Setting::new(AccompanimentWords::ACCENTS, MSG_ACCENTS_LABEL, ChoiceKind::as_written());
 /// How it joins its notes; left out, as its player does.
-pub static NOTES: Setting<WordListKind> =
-    Setting::optional(SetlistWords::NOTES, MSG_NOTES_LABEL, WordListKind::as_written(NOTE_LENGTHS));
+pub static NOTES: Setting<ChoiceKind<NoteLength>> =
+    Setting::optional(SetlistWords::NOTES, MSG_NOTES_LABEL, ChoiceKind::as_written());
 /// The range it plays in; as written where left out.
-pub static RANGE: Setting<WordListKind> =
-    Setting::new(generators::RANGE, MSG_RANGE_LABEL, WordListKind::as_written(RANGES))
-        .defaulting_to(generators::AS_WRITTEN);
+pub static RANGE: Setting<ChoiceKind<PlayingRange>> =
+    Setting::new(generators::RANGE, MSG_RANGE_LABEL, ChoiceKind::as_written())
+        .defaulting_to(PlayingRange::AsWritten);
 /// Whether and how it plays in each kind of section, by the section's kind; left out, whole in every one.
 pub static BY_SECTION: Setting<CheckedDataKind> = Setting::optional(
     generators::BY_SECTION,
@@ -154,9 +123,8 @@ pub static BY_SECTION: Setting<CheckedDataKind> = Setting::optional(
 pub static PLAYS: Setting<FlagKind> =
     Setting::new(generators::PLAYS, MSG_PLAYS_LABEL, FlagKind).defaulting_to(true);
 /// How it plays in a kind of section; the whole of its part where left out.
-pub static PLAYED: Setting<WordListKind> =
-    Setting::new(generators::PLAYED, MSG_PLAYED_LABEL, WordListKind::as_written(SECTION_FORMS))
-        .defaulting_to(generators::WHOLE);
+pub static PLAYED: Setting<ChoiceKind<SectionForm>> =
+    Setting::new(generators::PLAYED, MSG_PLAYED_LABEL, ChoiceKind::as_written());
 
 /// The settings of its touch, which a song wizard's player sets over what its type sets, in its page's order.
 pub const TOUCH_SETTINGS: [SettingId; 7] = [
@@ -175,28 +143,28 @@ fn player_plays_pitches(player: &str) -> bool {
 }
 
 /// How a player gives way to the tune where its Musician leaves that out.
-fn players_way_of_giving_way(player: &str) -> &'static str {
+fn players_way_of_giving_way(player: &str) -> GivingWay {
     match player {
-        generators::BASSIST | generators::DRUMMER | generators::PERCUSSIONIST => generators::NONE,
+        generators::BASSIST | generators::DRUMMER | generators::PERCUSSIONIST => GivingWay::None,
         generators::LEAD_GUITARIST
         | generators::LEAD_ORGAN
         | generators::LEAD_PIANO
         | generators::LEAD_SYNTH
-        | generators::ANSWERING_PLAYER => generators::PLAYS_IN_THE_GAPS,
-        _ => generators::SOME,
+        | generators::ANSWERING_PLAYER => GivingWay::PlaysInTheGaps,
+        _ => GivingWay::Some,
     }
 }
 
 /// How a player joins its notes where its Musician leaves that out.
-fn players_note_length(player: &str) -> &'static str {
+fn players_note_length(player: &str) -> NoteLength {
     match player {
         generators::BACKING_ORGAN
         | generators::BACKING_SYNTH
         | generators::LEAD_ORGAN
         | generators::BACKUP_SINGERS
-        | generators::STRING_SECTION => generators::HELD,
-        generators::HORN_SECTION => generators::SHORT,
-        _ => generators::AS_WRITTEN,
+        | generators::STRING_SECTION => NoteLength::Held,
+        generators::HORN_SECTION => NoteLength::Short,
+        _ => NoteLength::AsWritten,
     }
 }
 
@@ -211,23 +179,23 @@ fn names_a_tune(musician: &GeneratorSettings) -> bool {
 }
 
 /// How it gives way to the tune: as set, else as its player does.
-pub fn gives_way(musician: &GeneratorSettings) -> &'static str {
+pub fn gives_way(musician: &GeneratorSettings) -> GivingWay {
     musician.own(&GIVES_WAY).unwrap_or_else(|| players_way_of_giving_way(musician.get(&PLAYER)))
 }
 
 /// How it joins its notes: as set, else as its player does.
-pub fn note_length(musician: &GeneratorSettings) -> &'static str {
+pub fn note_length(musician: &GeneratorSettings) -> NoteLength {
     musician.own(&NOTES).unwrap_or_else(|| players_note_length(musician.get(&PLAYER)))
 }
 
 /// How its player gives way, which it plays where it leaves that out.
 fn players_giving_way(musician: &GeneratorSettings, _: &GeneratorSettingsContext) -> PlainValue {
-    PlainValue::Text(players_way_of_giving_way(musician.get(&PLAYER)).to_string())
+    PlainValue::Text(players_way_of_giving_way(musician.get(&PLAYER)).word().to_string())
 }
 
 /// How its player joins its notes, which it plays where it leaves that out.
 fn players_notes(musician: &GeneratorSettings, _: &GeneratorSettingsContext) -> PlainValue {
-    PlainValue::Text(players_note_length(musician.get(&PLAYER)).to_string())
+    PlainValue::Text(players_note_length(musician.get(&PLAYER)).word().to_string())
 }
 
 /// One kind of section as a Musician names it: whether it plays there, and how.

@@ -14,8 +14,9 @@ use std::collections::HashMap;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::{MersenneTwister, Number, Rational, Seed};
 use llamatron_midi::{MAX_MIDI_NUMBER, MAX_VELOCITY, MIN_MIDI_NUMBER};
-use llamatron_model::file::constants::file_format::{
-    Approach, ChordColor, SingleNotes, StrokeWords, TuningWords,
+use llamatron_model::file::constants::file_format::StrokeWords;
+use llamatron_model::objects::choices::guitar::{
+    Approach, ChordColor, GuitarTuning, SingleNotes, StrumDirection,
 };
 use llamatron_model::objects::generators::accompaniment::{
     accents, bar, cell, APPROACH, CAPO, COLOR, DIRECTION, FADE, GUITAR_STRINGS, LET_RING,
@@ -99,13 +100,13 @@ thread_local! {
 }
 
 /// The open strings' notes of a tuning, lowest first.
-fn open_strings(tuning: &str) -> [i64; GUITAR_STRINGS] {
+fn open_strings(tuning: GuitarTuning) -> [i64; GUITAR_STRINGS] {
     match tuning {
-        TuningWords::DROP_D => DROP_D_TUNING,
-        TuningWords::OPEN_G => OPEN_G_TUNING,
-        TuningWords::OPEN_D => OPEN_D_TUNING,
-        TuningWords::DADGAD => DADGAD_TUNING,
-        _ => STANDARD_TUNING,
+        GuitarTuning::Standard => STANDARD_TUNING,
+        GuitarTuning::DropD => DROP_D_TUNING,
+        GuitarTuning::OpenG => OPEN_G_TUNING,
+        GuitarTuning::OpenD => OPEN_D_TUNING,
+        GuitarTuning::Dadgad => DADGAD_TUNING,
     }
 }
 
@@ -134,9 +135,9 @@ pub(crate) struct Guitar {
     shape: bool,
     open: Vec<i64>,
     position: i64,
-    single_notes: String,
-    color: String,
-    approach: String,
+    single_notes: SingleNotes,
+    color: ChordColor,
+    approach: Approach,
     strokes: bool,
     bar: Vec<String>,
     accents: Vec<bool>,
@@ -194,9 +195,9 @@ impl Guitar {
             shape: settings.get(&SHAPE),
             open,
             position: settings.get(&POSITION),
-            single_notes: settings.get(&SINGLE_NOTES).to_string(),
-            color: settings.get(&COLOR).to_string(),
-            approach: settings.get(&APPROACH).to_string(),
+            single_notes: settings.get(&SINGLE_NOTES),
+            color: settings.get(&COLOR),
+            approach: settings.get(&APPROACH),
             strokes: settings.get(&STROKES) && !bar.is_empty(),
             accents: accents(settings),
             bar,
@@ -253,24 +254,24 @@ impl Guitar {
         let chord_above = |above: &[i64]| {
             Playable::chord_above(note, above).map_err(|problem| RenderError::Refused(problem.0))
         };
-        match self.single_notes.as_str() {
-            SingleNotes::POWER_CHORD => return self.power_chord(&note),
-            SingleNotes::SCALE_CHORD => {
+        match self.single_notes {
+            SingleNotes::PowerChord => return self.power_chord(&note),
+            SingleNotes::ScaleChord => {
                 if let Some(above) = scale.and_then(|scale| triad_above(&note, scale)) {
                     return self.voiced(&chord_above(&above)?);
                 }
             }
-            SingleNotes::OCTAVE if note.midi + HALF_STEPS_PER_OCTAVE <= MAX_MIDI_NUMBER => {
+            SingleNotes::Octave if note.midi + HALF_STEPS_PER_OCTAVE <= MAX_MIDI_NUMBER => {
                 return chord_above(&[HALF_STEPS_PER_OCTAVE])
             }
-            SingleNotes::THIRD_ABOVE => {
+            SingleNotes::ThirdAbove => {
                 if let Some(above) = scale.and_then(|scale| triad_above(&note, scale)) {
                     if note.midi + above[0] <= MAX_MIDI_NUMBER {
                         return chord_above(&above[..1]);
                     }
                 }
             }
-            SingleNotes::DOUBLE_STOP if note.midi >= FOURTH_BELOW => {
+            SingleNotes::DoubleStop if note.midi >= FOURTH_BELOW => {
                 return Ok(Playable::chord(vec![moved(&note, note.midi - FOURTH_BELOW)?, note]))
             }
             _ => {}
@@ -280,11 +281,11 @@ impl Guitar {
 
     /// A chord's notes, lowest first, as the color voices them: a ninth added, or the third moved or left out.
     fn colored(&self, notes: Vec<NoteSound>) -> Rendered<Vec<NoteSound>> {
-        if self.color == ChordColor::AS_WRITTEN {
+        if self.color == ChordColor::AsWritten {
             return Ok(notes);
         }
         let root = notes[0];
-        if self.color == ChordColor::ADD_9 {
+        if self.color == ChordColor::Add9 {
             let ninth = root.midi + NINTH_ABOVE;
             if ninth > MAX_MIDI_NUMBER {
                 return Ok(notes);
@@ -298,9 +299,9 @@ impl Guitar {
             let above = (note.midi - root.midi).rem_euclid(HALF_STEPS_PER_OCTAVE);
             if above != MINOR_THIRD && above != MAJOR_THIRD {
                 colored.push(note);
-            } else if self.color == ChordColor::SUS_2 {
+            } else if self.color == ChordColor::Sus2 {
                 colored.push(moved(&note, note.midi - above + MAJOR_SECOND)?);
-            } else if self.color == ChordColor::SUS_4 {
+            } else if self.color == ChordColor::Sus4 {
                 colored.push(moved(&note, note.midi - above + PERFECT_FOURTH)?);
             }
         }
@@ -368,7 +369,7 @@ impl Guitar {
                     let sounding = SoundingSpan { played, start: time, end };
                     let mut strokes = self.strokes_on(sounding, place)?;
                     let pitches = pitches_of(played);
-                    if self.approach != Approach::OFF
+                    if self.approach != Approach::Off
                         && before.as_ref().is_some_and(|before| *before != pitches)
                     {
                         strokes = self.approached(sounding, strokes)?;
@@ -390,7 +391,7 @@ impl Guitar {
         let moment =
             Rational::new(1, APPROACH_DIVISOR).min((end - start) / Rational::whole(HALVES));
         let lands = start + moment;
-        let from_fret = if self.approach == Approach::FROM_BELOW { -1 } else { 1 };
+        let from_fret = if self.approach == Approach::FromBelow { -1 } else { 1 };
         let strings = crate::positions::notes_of(played);
         if !strings
             .iter()
@@ -858,7 +859,7 @@ fn circular_distance(one: i64, other: i64) -> i64 {
 
 /// How an Accompaniment that strums strums a clip's chords, as its settings say.
 pub(crate) struct StrumValues {
-    pub(crate) direction: String,
+    pub(crate) direction: StrumDirection,
     /// How long a strum takes from its first string to its last, in milliseconds.
     pub(crate) spread: i64,
     pub(crate) fade: i64,
@@ -874,7 +875,7 @@ pub(crate) fn strum_values(settings: &GeneratorSettings) -> Option<StrumValues> 
     }
     let upstroke = settings.get(&UPSTROKE);
     Some(StrumValues {
-        direction: settings.get(&DIRECTION).to_string(),
+        direction: settings.get(&DIRECTION),
         spread: settings.get(&SPREAD),
         fade: settings.get(&FADE),
         loose_timing: settings.get(&LOOSE_TIMING),

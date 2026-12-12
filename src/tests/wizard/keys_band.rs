@@ -9,6 +9,7 @@
 use std::thread::{spawn, JoinHandle};
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_engine::generators::parts::parts_of;
 use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
@@ -101,7 +102,7 @@ fn assert_plays_style(set: &Setlist, scene: usize, member: &BandMember, style: A
     assert_eq!(kinds, expected, "{label}");
     let accompaniment = &generators[0].1;
     assert_eq!(accompaniment.own(&MODE), Some(AccompanimentMode::KeysBand), "{label}");
-    assert_eq!(accompaniment.get(&STYLE), style.word(), "{label}");
+    assert_eq!(accompaniment.get(&STYLE), style, "{label}");
     let chords_from = accompaniment.own(&CHORDS_FROM);
     assert_eq!(chords_from.as_deref(), Some(MSG_WIZARD_CHORDS_TRACK), "{label}");
 }
@@ -114,7 +115,7 @@ fn every_state_with_a_keys_band_style_plays_accompaniment_then_musician_then_tim
 /// Holds that each state with a keys/band style in a subgenre's song from a seed plays it; the states held.
 fn styles_held(subgenre: &'static Subgenre, seed: i64) -> usize {
     let (chart, set) = made(subgenre, seed);
-    let scenes = scenes_playing(&chart, &AccompanimentStyle::ALL);
+    let scenes = scenes_playing(&chart, AccompanimentStyle::ALL);
     for played in &scenes {
         let member = &chart.band[played.member];
         let style = style_in(member, &chart.sections[played.scene]);

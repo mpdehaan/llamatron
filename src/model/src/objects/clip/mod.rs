@@ -5,7 +5,6 @@
 //! (`clip.get(&REPEAT)`, `clip.set(&LOOP, value)`), which checks a value and refuses a bad one with its text. Its
 //! patterns, its repeats and its morph are stored through methods of their own, which keep them playable together.
 
-pub mod constants;
 pub mod settings;
 #[cfg(test)]
 mod tests;
@@ -26,6 +25,7 @@ pub use self::settings::{
 use crate::file::constants::file_format::{ClipSlotWords, SetSectionWords};
 use crate::kinds::checked::{leave_out_listed, leave_out_unnamed};
 use crate::objects::built_ins::{built_in_of, with_built_in};
+use crate::objects::choices::morph_style::MorphStyle;
 use crate::objects::generators::GeneratorSettings;
 use crate::objects::rename::Rename;
 use crate::objects::song::built_ins_passed_over;
@@ -210,7 +210,7 @@ impl ClipSlot {
     }
 
     /// A morph's style, its default left out; refused where it would leave a style without a target.
-    pub(crate) fn set_morph_style(&mut self, style: Option<&'static str>) -> Result<(), Refusal> {
+    pub(crate) fn set_morph_style(&mut self, style: Option<MorphStyle>) -> Result<(), Refusal> {
         self.change_morph(|clip| clip.set(&MORPH_STYLE, style))
     }
 

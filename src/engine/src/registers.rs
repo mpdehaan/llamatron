@@ -11,10 +11,13 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::{MersenneTwister, Rational};
-use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::DRAW_NAMES;
-use llamatron_model::objects::song::draw_settings::{CONDITIONS_REDRAW, DIRECTION, SLOTS};
+use llamatron_model::objects::choices::step_direction::StepDirection;
+use llamatron_model::objects::song::draw_settings::{
+    DrawDirection, CONDITIONS_REDRAW, DIRECTION, SLOTS,
+};
 use llamatron_model::objects::song::Draw;
 
 use crate::order::{chosen_move, walk_order};
@@ -63,7 +66,7 @@ impl StepDraws {
 /// A draw as the set holds it: its direction and its slots.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct DrawSlots {
-    direction: String,
+    direction: DrawDirection,
     slots: Vec<Option<i64>>,
     pub(crate) redraws_in_conditions: bool,
 }
@@ -71,7 +74,7 @@ pub(crate) struct DrawSlots {
 impl DrawSlots {
     pub(crate) fn of(draw: &Draw) -> DrawSlots {
         DrawSlots {
-            direction: draw.get(&DIRECTION).to_string(),
+            direction: draw.get(&DIRECTION),
             slots: draw.own(&SLOTS).unwrap_or_default(),
             redraws_in_conditions: draw.get(&CONDITIONS_REDRAW),
         }
@@ -126,19 +129,21 @@ impl DrawPositions {
     /// The place among a draw's filled slots, of a count, that it takes next, by its direction.
     fn next_of(&mut self, name: usize, count: usize, chooser: &mut MersenneTwister) -> usize {
         let DrawPositions { draws, rounds, taken, places, .. } = self;
-        let direction = draws[name].direction.as_str();
-        if direction == file_format::DrawDirection::ANY
-            || direction == file_format::StepDirectionWords::RANDOM
-        {
-            return chooser.randrange_to(count as i128) as usize;
-        }
-        if direction == file_format::DrawDirection::SERIAL {
-            let mut left =
-                rounds[name].take().filter(|left| !left.is_empty()).unwrap_or((0..count).collect());
-            let next = left.remove(chooser.randrange_to(left.len() as i128) as usize);
-            rounds[name] = Some(left);
-            return next;
-        }
+        let direction = match draws[name].direction {
+            DrawDirection::Any | DrawDirection::Walk(StepDirection::Random) => {
+                return chooser.randrange_to(count as i128) as usize;
+            }
+            DrawDirection::Serial => {
+                let mut left = rounds[name]
+                    .take()
+                    .filter(|left| !left.is_empty())
+                    .unwrap_or((0..count).collect());
+                let next = left.remove(chooser.randrange_to(left.len() as i128) as usize);
+                rounds[name] = Some(left);
+                return next;
+            }
+            DrawDirection::Walk(walk) => walk.word(),
+        };
         if let Some(order) = walk_order(count, direction) {
             let done = taken[name].unwrap_or(0);
             taken[name] = Some(done + 1);

@@ -14,7 +14,7 @@ use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::errors;
 
-use crate::file::constants::file_format::{StepDirectionWords, StrumDirection};
+use crate::file::constants::file_format::{StepDirectionWords, StrumDirectionWords};
 use crate::kinds::checked::CheckedKind;
 use crate::objects::choices::time_lengths::time_choices;
 use crate::objects::generators::constants::generators;
@@ -54,7 +54,7 @@ impl ClosedSet for ArpOrder {
         generators::UP,
         generators::DOWN,
         generators::UP_DOWN,
-        StrumDirection::DOWN_UP,
+        StrumDirectionWords::DOWN_UP,
         StepDirectionWords::RANDOM,
     ];
 }

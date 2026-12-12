@@ -7,8 +7,7 @@
 
 use llamatron_math::Rational;
 use llamatron_midi::{midi_file, MAX_VELOCITY};
-use llamatron_model::file::constants::file_format;
-use llamatron_model::objects::generators::constants::generators;
+use llamatron_model::objects::choices::guitar::StrumDirection;
 use llamatron_model::schema::tables::defaults::KEYSWITCH_VELOCITY;
 use llamatron_model::values::scale::Scale;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
@@ -43,7 +42,7 @@ fn glide_overlap() -> Rational {
 /// from, how far into its run the clip starts, and how many chords its track strummed earlier in the run.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct StrumPlan {
-    pub(crate) direction: String,
+    pub(crate) direction: StrumDirection,
     pub(crate) gap: Rational,
     pub(crate) fade: i64,
     pub(crate) loose_timing: i64,
@@ -72,14 +71,11 @@ impl StrumPlan {
         let StrummedChord { notes, time, count, place } = chord;
         let mut pitches: Vec<(i64, NoteSound)> = notes.to_vec();
         pitches.sort_by_key(|(midi, _)| *midi);
-        let down = match self.direction.as_str() {
-            file_format::StrumDirection::BY_THE_BEAT => {
-                ((time + self.offset) / self.beat).is_whole()
-            }
-            file_format::StrumDirection::DOWN_UP => {
-                (count + self.chords_before) % STRUMS_A_TURN == 0
-            }
-            other => other == generators::DOWN,
+        let down = match self.direction {
+            StrumDirection::ByTheBeat => ((time + self.offset) / self.beat).is_whole(),
+            StrumDirection::DownUp => (count + self.chords_before) % STRUMS_A_TURN == 0,
+            StrumDirection::Down => true,
+            StrumDirection::Up => false,
         };
         if !down {
             pitches.reverse();

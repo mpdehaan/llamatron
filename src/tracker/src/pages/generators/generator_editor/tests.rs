@@ -8,6 +8,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
 use llamatron_model::objects::choices::drifted_value::DriftedValue;
+use llamatron_model::objects::choices::musician::NoteLength;
 use llamatron_model::objects::choices::shape::Shape;
 use llamatron_model::objects::generators::accompaniment::{
     AccompanimentMode, MODE, POSITION, STYLE,
@@ -165,7 +166,7 @@ fn a_musicians_notes_open_on_its_players_way_and_step_through_it() {
     press(&mut tracker, &Keys::MORE);
     assert!(cursor_row_shows(&tracker, generators::HELD), "the player's way is not offered twice");
     let settings = settings_of(&tracker, generators::MUSICIAN, generators::MUSICIAN);
-    assert_eq!(settings.own(&NOTES), Some(generators::HELD));
+    assert_eq!(settings.own(&NOTES), Some(NoteLength::Held));
     press(&mut tracker, &Keys::LESS);
     assert!(cursor_row_shows(&tracker, &players));
     let settings = settings_of(&tracker, generators::MUSICIAN, generators::MUSICIAN);
@@ -418,7 +419,7 @@ fn a_keys_band_accompaniments_style_steps_to_the_next_by_name() {
     let name = made_accompaniment(&tracker);
     let kind = generators::ACCOMPANIMENT;
     let style = |tracker: &Tracker| settings_of(tracker, &name, kind).own(&STYLE);
-    assert_eq!(style(&tracker), Some(AccompanimentStyle::BoomChick.word()));
+    assert_eq!(style(&tracker), Some(AccompanimentStyle::BoomChick));
     press(&mut tracker, &Keys::LESS);
     assert!(cursor_row_shows(&tracker, accompaniment::MSG_SHORT_BEAT_CHORDS));
     assert_eq!(style(&tracker), None);

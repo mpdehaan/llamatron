@@ -5,6 +5,7 @@
 //! bar of C and bar of F becomes a walking line through both, a clip that writes its own chords plays them as block
 //! chords on the beats, and every style starts each chord on the chord's root, whichever way the chords are heard.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_engine::generators::parts::parts_of;
 use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_math::Rational;
@@ -103,7 +104,7 @@ fn every_style_starts_each_chord_on_its_root_from_a_chords_track_and_from_the_cl
         (ClipContent::HeldRootUnderChordsTrack, BASS_OCTAVE),
         (ClipContent::OwnChords, MIDDLE_OCTAVE),
     ];
-    for style in AccompanimentStyle::ALL {
+    for &style in AccompanimentStyle::ALL {
         for (written, octave) in ways {
             let played = heard(style, written, octave);
             let named = format!("{style:?} {written:?}");

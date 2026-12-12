@@ -5,6 +5,7 @@
 //! the notes each strike sounds, where it starts, how long it is heard, and the approach a bass line makes into the
 //! next root.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format::{AccompanimentStyle, ChordQualityWords};
 use llamatron_model::objects::generators::accompaniment::STYLE;
 use llamatron_model::objects::generators::constants::generators;
@@ -109,7 +110,7 @@ fn clip_of(sounds: Vec<Playable>) -> Clip {
 fn style_settings(style: Option<AccompanimentStyle>) -> GeneratorSettings {
     let mut settings =
         GeneratorSettings::of_kind(generators::ACCOMPANIMENT).expect("the Accompaniment's kind");
-    settings.set(&STYLE, style.map(AccompanimentStyle::word)).expect("a style word");
+    settings.set(&STYLE, style).expect("a style");
     settings
 }
 
@@ -482,7 +483,7 @@ fn ostinato_repeats_the_first_bar_moved_onto_each_later_chord() {
 
 #[test]
 fn every_figure_fills_each_written_chord_exactly() {
-    for style in AccompanimentStyle::ALL {
+    for &style in AccompanimentStyle::ALL {
         let keys_band = KeysBand::of(&style_settings(Some(style)), &place(), None);
         let clip = keys_band.generate(&clip_of(c_then_f_triads())).expect("the figure plays");
         let total = clip.sounds.iter().fold(Rational::ZERO, |sum, sound| sum + sound.place());

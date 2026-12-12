@@ -20,19 +20,21 @@ pub use chords::{
     BassNote, ChordSymbol, DoublingWords, Omission, Tension, BASS_NOTES, CHORD_SYMBOLS, DOUBLINGS,
     INTERVAL_CHORDS, OMISSIONS, OMITTED_ROLES, PROGRESSION_CHORDS, SCALE_CHORDS, TENSIONS,
 };
-pub use clip::{ClipSlotWords, FollowActionWords, PatternOrderWords, MORPH_STYLE_CHOICES};
+pub use clip::{ClipSlotWords, FollowActionWords, MorphStyleWords, PatternOrderWords};
 pub use draws::{
-    DrawDirection, DrawName, DrawUse, DrawWords, Operator, StatementPart, StepStatement,
-    ARITHMETIC_OPERATORS, DIVIDING_OPERATORS, DRAW_DIRECTIONS, DRAW_NAMES, DRAW_NOTE_ROWS,
-    DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS, OPERATORS, PARITY_OPERATORS, RESULT_COMPARISONS,
-    STATEMENT_OF_ROW, STATEMENT_PARTS, STATEMENT_ROWS, VALUE_NAMES,
+    DrawDirectionWords, DrawName, DrawUse, DrawWords, Operator, StatementPart, StepStatement,
+    ARITHMETIC_OPERATORS, DIVIDING_OPERATORS, DRAW_NAMES, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
+    DRAW_VELOCITY_ROWS, OPERATORS, PARITY_OPERATORS, RESULT_COMPARISONS, STATEMENT_OF_ROW,
+    STATEMENT_PARTS, STATEMENT_ROWS, VALUE_NAMES,
 };
 pub use generators::{
-    AccompanimentStyle, AccompanimentWords, Approach, ChordColor, ChordQualityWords,
-    DriftDirection, DriftValue, GeneratorKind, GeneratorRestart, NamedProgressionWords,
-    ReadyBarWords, ShapeThen, ShapeWords, SingleNotes, StrokeWords, StrumDirection, TuningWords,
-    APPROACHES, GENERATOR_ENABLED, GENERATOR_RESTART, PLACED_SHAPES, SHAPES, SHAPE_THENS,
-    SINGLE_NOTES, STROKES,
+    AccompanimentStyle, AccompanimentWords, ChordQualityWords, DriftDirection, DriftValue,
+    GeneratorKind, GeneratorRestart, NamedProgressionWords, ReadyBarWords, ShapeThenWords,
+    ShapeWords, StrokeWords, GENERATOR_ENABLED, GENERATOR_RESTART, PLACED_SHAPES, SHAPES, STROKES,
+};
+pub(crate) use generators::{
+    AccompanimentStyleWords, ApproachWords, ChordColorWords, SingleNotesWords, StrumDirectionWords,
+    TuningWords,
 };
 pub use instrument::{
     InstrumentWords, KeyswitchWords, SoundEngineWords, KEYSWITCH_SLOTS, KEYSWITCH_SLOT_COUNT,
@@ -42,7 +44,7 @@ pub use pattern::{
     Accidental, GateModifier, PatternRowWords, PatternWords, StepDirectionWords, ACCIDENTALS,
     CC_ROWS, CHORD_ROWS, FORWARD, GATE_LENGTH_CHOICES, NOTE_LETTERS, PATTERN_ROWS, PITCH_ROWS,
 };
-pub use scene::{SceneWords, SectionKindWords, VelocityWords, SECTION_KINDS};
+pub use scene::{SceneWords, SectionKindWords, VelocityWords};
 pub use set::{
     FileLayout, OctaveLabelsWords, SetSectionWords, SetlistWords, LIVE_OCTAVE_OFFSET,
     OPEN_GENERATOR_TYPES,

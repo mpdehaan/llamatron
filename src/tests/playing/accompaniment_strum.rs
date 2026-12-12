@@ -4,6 +4,7 @@
 //! An Accompaniment in strum mode strums a clip's chords after everything else in the chain has played them, even
 //! when it stands first in the chain, and of several that strum, the last one in the chain strums the clip.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_engine::timing::{timed_events, NoteEvent};
 use llamatron_math::Rational;
