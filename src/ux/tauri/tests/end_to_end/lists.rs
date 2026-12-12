@@ -46,6 +46,8 @@ struct CursorWords {
     sidebar: Option<String>,
     is_sidebar_in_view: bool,
     mode: Option<String>,
+    is_on_group: bool,
+    is_in_box: bool,
 }
 
 /// The key that moves the keys to the next region, as the web engine names it.
@@ -199,39 +201,90 @@ pub(crate) fn the_pattern_groups_name_opens_a_picker_whose_click_shows_that_grou
     tour.expect(shown.rows == second.names, format!("{second_name} shows {:?}", shown.rows));
 }
 
-/// Shift+Tab moves the keys from the glass to the mode icons, to the list and back to the glass, each region's cursor
-/// where it was left: the arrows move only the cursor of the region the keys are in.
-pub(crate) fn shift_tab_moves_the_keys_around_the_glass_the_mode_icons_and_the_list_each_keeping_its_cursor(
+/// Where the cursor stands after keys pressed in turn.
+fn cursor_after(tour: &mut Tour, keys: &[&str]) -> CursorWords {
+    tour.press(keys);
+    tour.ask(&DoorStep::Cursor)
+}
+
+/// A click on a mode's icon gives the icons the keys, whose arrows move among them; Shift+Tab moves the keys between
+/// the glass and the sidebar, each keeping its cursor, the icons' included; in the sidebar Down goes from the icons'
+/// last row to the group's name, whose ENTER opens its picker, to the filter box, which has the caret, and to the
+/// list, Up leading back the same way.
+pub(crate) fn shift_tab_moves_the_keys_between_the_glass_and_the_sidebar_whose_arrows_reach_its_icons_group_and_filter_box(
     tour: &mut Tour,
 ) {
-    let _: serde_json::Value = tour.ask(&DoorStep::ClickBlank { in_sidebar: true });
-    tour.press(&[NEXT_REGION, "ArrowDown"]);
-    let on_glass: CursorWords = tour.ask(&DoorStep::Cursor);
-    tour.expect(on_glass.mode.is_none(), "the icons' cursor shows while the keys are on the glass");
-    tour.press(&[NEXT_REGION]);
-    let first_icon: CursorWords = tour.ask(&DoorStep::Cursor);
-    tour.press(&["ArrowRight"]);
-    let on_icons: CursorWords = tour.ask(&DoorStep::Cursor);
-    let is_moved = on_icons.mode.is_some() && on_icons.mode != first_icon.mode;
+    choose_mode(tour, PATTERNS);
+    let clicked: CursorWords = tour.ask(&DoorStep::Cursor);
+    tour.expect(
+        clicked.mode.is_some(),
+        "a click on a mode's icon leaves the icons without the keys",
+    );
+    let on_icons = cursor_after(tour, &["ArrowRight"]);
+    let is_moved = on_icons.mode.is_some() && on_icons.mode != clicked.mode;
     tour.expect(is_moved, format!("Right on the mode icons moves to {:?}", on_icons.mode));
-    tour.expect(on_icons.text == on_glass.text, "an arrow on the icons moved the glass's cursor");
-    tour.press(&[NEXT_REGION, "ArrowDown"]);
-    let in_list: CursorWords = tour.ask(&DoorStep::Cursor);
-    let is_list = in_list.mode.is_none() && in_list.sidebar != on_icons.sidebar;
-    tour.expect(is_list, format!("Shift+Tab then Down from the icons leaves {in_list:?}"));
+    let on_glass = cursor_after(tour, &[NEXT_REGION, "ArrowDown"]);
+    tour.expect(on_glass.mode.is_none(), "the icons' cursor shows while the keys are on the glass");
+    let back = cursor_after(tour, &[NEXT_REGION]);
+    tour.expect(back.mode == on_icons.mode, format!("Shift+Tab came back to {:?}", back.mode));
+    let glass_again = cursor_after(tour, &[NEXT_REGION]);
+    tour.expect(glass_again.text == on_glass.text, "the glass's cursor moved while away");
     tour.press(&[NEXT_REGION]);
-    let back: CursorWords = tour.ask(&DoorStep::Cursor);
+    choose_mode(tour, PATTERNS);
+    let on_group = cursor_after(tour, &["ArrowDown", "ArrowDown"]);
+    tour.expect(on_group.is_on_group, format!("Down from the icons' last row: {on_group:?}"));
+    tour.press(&["Enter"]);
+    let picker: Option<SubwindowShown> = tour.ask(&DoorStep::Subwindow);
+    tour.expect(picker.is_some(), "ENTER on the group's name opens no picker");
+    let in_box = cursor_after(tour, &["Escape", "ArrowDown"]);
+    tour.expect(in_box.is_in_box, format!("Down from the group's name: {in_box:?}"));
+    let in_list = cursor_after(tour, &["ArrowDown"]);
     tour.expect(
-        back.text == on_glass.text,
-        format!("the glass's cursor came back on {:?}", back.text),
+        !in_list.is_in_box && in_list.sidebar.is_some(),
+        format!("Down from the filter box: {in_list:?}"),
     );
-    tour.press(&[NEXT_REGION]);
-    let icons_again: CursorWords = tour.ask(&DoorStep::Cursor);
+    let up = cursor_after(tour, &["ArrowUp", "ArrowUp", "ArrowUp"]);
+    tour.expect(up.mode.is_some(), format!("Up from the list's top to the icons: {up:?}"));
+    tour.stop();
+}
+
+/// A digit chooses the mode of its icon (1 top left, two rows of four) from the icons and from the list alike, the
+/// keys then in the list; `[` and `]` show the mode before and after.
+pub(crate) fn a_digit_chooses_its_icons_mode_and_the_brackets_step_a_mode(tour: &mut Tour) {
+    let titles: Vec<String> = modes().into_iter().map(|(_, title)| title).collect();
+    choose_mode(tour, PATTERNS);
+    for (key, at) in [("2", 1), ("1", 0), ("]", 1), ("[", 0)] {
+        tour.press(&[key]);
+        let shown: SidebarShown = tour.ask(&DoorStep::Sidebar);
+        tour.expect(shown.heading == titles[at], format!("{key} shows {}", shown.heading));
+    }
+    tour.stop();
+}
+
+/// A click on a list's row gives the list the keys, whose Down moves to the next row; a click on the glass gives the
+/// glass the keys, whose arrow moves from what was clicked.
+pub(crate) fn a_click_gives_the_keys_to_where_it_lands_the_arrows_moving_on_from_there(
+    tour: &mut Tour,
+) {
+    let rows = choose_mode(tour, PATTERNS);
+    if let [first, second, ..] = rows.as_slice() {
+        tour.click_row(first);
+        let moved = cursor_after(tour, &["ArrowDown"]);
+        tour.expect(
+            moved.sidebar.as_ref() == Some(second),
+            format!("Down after a click on {first} is on {:?}", moved.sidebar),
+        );
+    }
+    let on_glass: CursorWords = tour.ask(&DoorStep::Cursor);
+    let Some(clicked) = on_glass.text.clone() else {
+        return tour.fault("the glass shows no cursor");
+    };
+    tour.click(&clicked);
+    let moved = cursor_after(tour, &["ArrowRight"]);
     tour.expect(
-        icons_again.mode == on_icons.mode,
-        format!("the icons' cursor came back on {:?}", icons_again.mode),
+        moved.text.is_some() && moved.text != on_glass.text,
+        format!("Right after a click on {clicked} is on {:?}", moved.text),
     );
-    tour.press(&[NEXT_REGION, NEXT_REGION]);
     tour.stop();
 }
 

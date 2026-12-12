@@ -11,6 +11,7 @@ pub mod bars;
 pub mod draws;
 pub mod instrument;
 pub mod menus;
+pub mod modes;
 pub mod pattern;
 pub mod sidebar;
 pub mod window;
@@ -48,7 +49,7 @@ pub enum ActionId {
     ExportWav,
     KeysList,
     Back,
-    NextArea,
+    FocusArea,
     Undo,
     Redo,
     Cut,
@@ -91,6 +92,10 @@ pub enum ActionId {
     Ungroup,
     Sort,
     OpenOrCloseSection,
+    ChooseIcon,
+    ChooseMode,
+    PreviousMode,
+    NextMode,
 }
 
 /// Whether an action applies where the person is: it does; it is on already, shown lit and taking no key; it is shown
@@ -103,7 +108,8 @@ pub enum ActionStanding {
     Absent,
 }
 
-/// Where the keys go: to the window as a whole, to the page, to the sidebar's list, or to the sidebar's mode icons.
+/// Where the keys go: to the window as a whole, to the page, to the sidebar's list, or to the sidebar above its list
+/// (its mode icons, its group's name, its filter box).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ActionScope {
     Window,
@@ -113,7 +119,8 @@ pub enum ActionScope {
 }
 
 /// The part of the window whose actions a file of the table holds: the window's own, Arrange's, a track's Instrument
-/// side's, a pattern's page's, a draw section's page's, and the sidebar's, each of which belongs to some of its modes.
+/// side's, a pattern's page's, a draw section's page's, the sidebar's, each of which belongs to some of its modes, and
+/// the sidebar's modes', reached from its mode icons and its list alike.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ActionOwner {
     Window,
@@ -122,17 +129,19 @@ pub enum ActionOwner {
     Pattern,
     Draws,
     Sidebar,
+    Modes,
 }
 
 impl ActionOwner {
     /// The owners, in the order a key is matched: the window's own first.
-    pub const ALL: [ActionOwner; 6] = [
+    pub const ALL: [ActionOwner; 7] = [
         ActionOwner::Window,
         ActionOwner::Arrange,
         ActionOwner::InstrumentSide,
         ActionOwner::Pattern,
         ActionOwner::Draws,
         ActionOwner::Sidebar,
+        ActionOwner::Modes,
     ];
 
     /// Its actions, in the order a key is matched.
@@ -144,13 +153,14 @@ impl ActionOwner {
             ActionOwner::Pattern => &pattern::ACTIONS,
             ActionOwner::Draws => &draws::ACTIONS,
             ActionOwner::Sidebar => &sidebar::ACTIONS,
+            ActionOwner::Modes => &modes::ACTIONS,
         }
     }
 
     /// Whether its page is the one shown; the window and the sidebar always are.
     pub fn is_shown(self, window: &UxWindow) -> bool {
         match self {
-            ActionOwner::Window | ActionOwner::Sidebar => true,
+            ActionOwner::Window | ActionOwner::Sidebar | ActionOwner::Modes => true,
             ActionOwner::Arrange => matches!(window.describe_page(), PageDescription::Arrange(_)),
             ActionOwner::InstrumentSide => is_on_instrument_side(window),
             ActionOwner::Pattern => window.page_address().is_pattern(),
@@ -158,18 +168,23 @@ impl ActionOwner {
         }
     }
 
-    /// Where the keys must go to reach its actions.
-    pub fn key_scope(self) -> ActionScope {
+    /// Whether the keys reach its actions where they go: the window's own everywhere, the others in their region.
+    pub fn is_reached_from(self, scope: ActionScope) -> bool {
         match self {
-            ActionOwner::Window => ActionScope::Window,
+            ActionOwner::Window => true,
             ActionOwner::Arrange
             | ActionOwner::InstrumentSide
             | ActionOwner::Pattern
-            | ActionOwner::Draws => ActionScope::Page,
-            ActionOwner::Sidebar => ActionScope::Sidebar,
+            | ActionOwner::Draws => scope == ActionScope::Page,
+            ActionOwner::Sidebar => scope == ActionScope::Sidebar,
+            ActionOwner::Modes => matches!(scope, ActionScope::Sidebar | ActionScope::Modes),
         }
     }
 }
+
+/// What an action does, given the key it was pressed with, none where it was chosen from the menu bar or pressed as
+/// a button, and what it asks the engine for.
+pub type ActionDoing = fn(&mut UxWindow, Option<&KeyChord>) -> Vec<EngineRequest>;
 
 /// Something a person can do: its name, its title, the keys it is pressed with, whether it applies where its owner
 /// is shown, and what it does there, asking the engine for what only the engine can do; none where it is not built
@@ -179,7 +194,7 @@ pub struct UserAction {
     pub title: &'static str,
     pub keys: &'static [KeyChord],
     applies: fn(&UxWindow) -> ActionStanding,
-    pub does: Option<fn(&mut UxWindow) -> Vec<EngineRequest>>,
+    pub does: Option<ActionDoing>,
 }
 
 impl UserAction {
@@ -194,13 +209,19 @@ impl UserAction {
     }
 
     /// The action, doing what `perform` does.
-    pub const fn doing(self, perform: fn(&mut UxWindow) -> Vec<EngineRequest>) -> UserAction {
+    pub const fn doing(self, perform: ActionDoing) -> UserAction {
         UserAction { does: Some(perform), ..self }
     }
 
-    /// Do the action, asking the engine for what only it can do; nothing where it is not built yet.
-    pub fn perform(&self, window: &mut UxWindow) -> Vec<EngineRequest> {
-        self.does.map(|does| does(window)).unwrap_or_default()
+    /// Do the action, pressed with a key or chosen without one, asking the engine for what only it can do; nothing
+    /// where it is not built yet.
+    pub fn perform(&self, window: &mut UxWindow, key: Option<&KeyChord>) -> Vec<EngineRequest> {
+        self.does.map(|does| does(window, key)).unwrap_or_default()
+    }
+
+    /// The action's key by the tracker's name for it, none where it has no such key.
+    pub fn chord(&self, key: &str) -> Option<&'static KeyChord> {
+        self.keys.iter().find(|chord| chord.name == key)
     }
 
     /// Every action, in the order a key is matched.
@@ -210,12 +231,14 @@ impl UserAction {
 
     /// Whether a key, by the tracker's name, presses the action.
     pub fn is_pressed_by(&self, key: &str) -> bool {
-        self.keys.iter().any(|chord| chord.name == key)
+        self.chord(key).is_some()
     }
 
-    /// The action's keys as the tracker shows them, none where it has no key.
+    /// The action's keys as the tracker shows them, a name shared by several keys (such as 1-8) once; none where it
+    /// has no key.
     pub fn shown_keys(&self) -> Option<String> {
-        let shown: Vec<&str> = self.keys.iter().map(|chord| chord.shown).collect();
+        let mut shown: Vec<&str> = self.keys.iter().map(|chord| chord.shown).collect();
+        shown.dedup();
         (!shown.is_empty()).then(|| shown.join(MSG_WINDOW_KEYS_JOINED))
     }
 
@@ -266,10 +289,9 @@ pub fn standing(window: &UxWindow, id: ActionId) -> ActionStanding {
 /// over the window's, as the Draws page's Space does over Play, the window's action then taking none.
 pub fn taking_keys(window: &UxWindow) -> impl Iterator<Item = &'static UserAction> {
     let scope = window.key_scope();
-    let reached = ActionOwner::ALL.into_iter().filter(move |owner| {
-        let reach = owner.key_scope();
-        (reach == ActionScope::Window || reach == scope) && owner.is_shown(window)
-    });
+    let reached = ActionOwner::ALL
+        .into_iter()
+        .filter(move |owner| owner.is_reached_from(scope) && owner.is_shown(window));
     let owned = reached.flat_map(|owner| owner.actions().iter().map(move |action| (owner, action)));
     let applying: Vec<(ActionOwner, &'static UserAction)> =
         owned.filter(|(_, action)| (action.applies)(window) == ActionStanding::Applies).collect();

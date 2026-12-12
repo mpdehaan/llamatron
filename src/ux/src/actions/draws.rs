@@ -22,7 +22,7 @@ pub static ACTIONS: [UserAction; 1] = [UserAction::new(
     let place = window.describe_page().cursor_place();
     applies_if(matches!(place, Some(CursorPlace::Section(_))))
 })
-.doing(|window| {
+.doing(|window, _| {
     window.open_or_close_section();
     Vec::new()
 })];

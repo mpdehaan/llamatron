@@ -279,9 +279,11 @@ fn a_tour_of_every_page_tab_and_view_keeps_every_rule_of_the_window_at_every_sto
         &mut tour,
     );
     lists::the_sidebars_list_keeps_its_cursor_in_view_as_it_moves_down(&mut tour);
-    lists::shift_tab_moves_the_keys_around_the_glass_the_mode_icons_and_the_list_each_keeping_its_cursor(
+    lists::shift_tab_moves_the_keys_between_the_glass_and_the_sidebar_whose_arrows_reach_its_icons_group_and_filter_box(
         &mut tour,
     );
+    lists::a_digit_chooses_its_icons_mode_and_the_brackets_step_a_mode(&mut tour);
+    lists::a_click_gives_the_keys_to_where_it_lands_the_arrows_moving_on_from_there(&mut tour);
     details::every_draw_section_opens_and_closes_on_a_click_and_on_space_and_enter_showing_its_lines(&mut tour);
     menus::the_top_bars_play_says_its_key_under_the_pointer_and_lights_when_pressed(&mut tour);
     menus::letters_typed_into_the_filter_box_stay_in_the_box_and_filter_the_sidebars_list(

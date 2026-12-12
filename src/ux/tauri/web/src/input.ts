@@ -4,7 +4,8 @@
 // The page's one listener for keys, one for pointers and one for text typed. Each input goes to Rust as it is,
 // naming the target or the action found on the element; nothing here decides what an input means. A scroll arrow and
 // a chevron of tabs or of columns alone stay on the page, since how far an area is scrolled is the page's. A click
-// where nothing is to be clicked, in the page or the sidebar, gives that region the keys. The web
+// anywhere in the page or the sidebar gives that region the keys: Rust gives them on a target, and the region is sent
+// first anywhere else (a button, the filter box, a blank place) but on a scroll arrow or chevron (1245). The web
 // engine's own handling of a key is stopped (moving focus, scrolling, going back), except a Command chord's, which the menu bar
 // acts on only when the page lets it go, and a key typed into a text box, which the box keeps; a click elsewhere
 // leaves the box. The system's Edit items Cut, Copy and Paste reach the page as the web engine's clipboard events: a
@@ -59,11 +60,13 @@ function onSystemItem(event: Event): void {
   send({ kind: 'Action', action: SYSTEM_ITEMS[event.type] });
 }
 
-/** Shift+Tab moves the keys between the window's regions, from the filter box too. */
+/** The keys that leave a text box for Rust: Shift+Tab, which moves the keys between the sidebar and the page, and Up
+ * and Down, which move them to the region above or below; a box of one line has no use of its own for them. */
 const NEXT_REGION = 'Tab';
+const LEAVING_KEYS = ['ArrowUp', 'ArrowDown'];
 
 function onKey(event: KeyboardEvent): void {
-  const isLeavingBox = event.key === NEXT_REGION && event.shiftKey;
+  const isLeavingBox = (event.key === NEXT_REGION && event.shiftKey) || LEAVING_KEYS.includes(event.key);
   if (event.metaKey || (isTextBox(event.target) && !isLeavingBox)) return;
   if (isTextBox(event.target)) event.target.blur();
   event.preventDefault();
@@ -137,22 +140,31 @@ function pressButton(element: Element): boolean {
   return true;
 }
 
+/** The region a click with the main button gives the keys, where it is in one. */
+function clickedRegion(event: PointerEvent, target: Element): KeyRegion | undefined {
+  if (event.button !== MAIN_BUTTON) return undefined;
+  return target.closest<HTMLElement>('[data-keys]')?.dataset.keys as KeyRegion | undefined;
+}
+
 function onPointerDown(event: PointerEvent): void {
-  if (isTextBox(event.target)) return;
-  if (isTextBox(document.activeElement)) document.activeElement.blur();
   if (!(event.target instanceof Element)) return;
   const target = event.target;
+  if (isTextBox(document.activeElement) && target !== document.activeElement) document.activeElement.blur();
   const isScrolled = [scrollByArrow, scrollTabsByChevron, scrollColumnsByChevron].some((scroll) => scroll(target));
-  if (isScrolled || pressButton(target)) {
+  if (isScrolled) {
     event.preventDefault();
     return;
   }
-  const element = targetElement(event.target);
-  if (!element) {
-    const region = target.closest<HTMLElement>('[data-keys]')?.dataset.keys as KeyRegion | undefined;
-    if (region && event.button === MAIN_BUTTON) send({ kind: 'Region', region });
+  // A click on a target is sent alone, Rust giving the keys to its region; anywhere else the region is sent first.
+  const region = clickedRegion(event, target);
+  const element = targetElement(target);
+  if (region && (!element || isTextBox(target))) send({ kind: 'Region', region });
+  if (isTextBox(target)) return;
+  if (pressButton(target)) {
+    event.preventDefault();
     return;
   }
+  if (!element) return;
   event.preventDefault();
   const button = event.button === SECONDARY_BUTTON ? 'Secondary' : 'Main';
   const clicks = event.detail >= DOUBLE_CLICK ? 'Double' : 'Single';

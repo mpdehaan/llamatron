@@ -8,17 +8,19 @@ use ts_rs::TS;
 
 use crate::description::button_bar::BarButton;
 use crate::description::list::ListDescription;
+use crate::window::input::KeyRegion;
 use crate::window::targets::TargetId;
 
-/// The sidebar: its modes and the buttons among their icons, with the icon the cursor is on (counted over the modes,
-/// then the buttons) where the keys go to the icons; the box its list is filtered by, the list, and at its foot the
-/// group its list shows where the mode has groups and the mode's buttons.
+/// The sidebar: the part of it the keys are in, none while they are on the page; its modes and the buttons among
+/// their icons, with the icon the icons' cursor is on (counted over the modes, then the buttons); the box its list is
+/// filtered by, the list, and at its foot the group its list shows where the mode has groups and the mode's buttons.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct SidebarDescription {
+    pub keys_in: Option<KeyRegion>,
     pub modes: Vec<SidebarMode>,
     pub mode_buttons: Vec<BarButton>,
-    pub mode_cursor: Option<usize>,
+    pub mode_cursor: usize,
     pub filter: TargetId,
     pub list: ListDescription,
     pub group: Option<ButtonDescription>,

@@ -46,7 +46,12 @@ impl ActionTitle {
     pub const DELETE: &'static str = "Delete";
     pub const KEYS_LIST: &'static str = "Keys on this page";
     pub const BACK: &'static str = "Back";
-    pub const NEXT_AREA: &'static str = "Next area";
+    pub const FOCUS_AREA: &'static str = "Focus area";
+    pub const CHOOSE: &'static str = "Choose";
+    pub const MODE: &'static str = "Mode";
+    pub const PREVIOUS_MODE: &'static str = "Previous mode";
+    pub const NEXT_MODE: &'static str = "Next mode";
+    pub const JUMP: &'static str = "Jump";
     pub const PREVIEW_PATTERN: &'static str = "Preview pattern";
     pub const PLAY: &'static str = "Play";
     pub const LISTEN: &'static str = "Listen";

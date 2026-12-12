@@ -221,8 +221,9 @@ body {
   color: var(--ground-dark);
 }
 
-/* The icon under the icons' cursor, while Shift+Tab has the keys on them, in the cursor's color. */
-.mode.cursor {
+/* The icon under the icons' cursor, or the group's name, while the keys are on it, in the cursor's color. */
+.mode.cursor,
+.group.cursor {
   border-color: var(--amber-border);
   color: var(--amber-light);
 }

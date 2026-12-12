@@ -34,6 +34,7 @@ use crate::description::sidebar::{ModeId, SidebarDescription, MODES_A_ROW};
 use crate::description::subwindow::SubwindowDescription;
 use crate::description::top_bar::TopBarDescription;
 use crate::description::window::WindowDescription;
+use crate::keys::chords::KeyChord;
 use crate::keys::constants::{DOWN, ENTER, LEFT, RIGHT, UP};
 use crate::keys::key_names::tracker_key;
 use crate::lights::LightReport;
@@ -51,6 +52,10 @@ use crate::window::page_trail::PageTrail;
 use crate::window::picker::{Picker, PickerSubject};
 use crate::window::sidebar_state::SidebarState;
 use crate::window::targets::{TargetId, TargetTable};
+
+/// A step to the sidebar's region above, or below.
+const UPWARD: isize = -1;
+const DOWNWARD: isize = 1;
 
 /// What reaches a page: a key by the tracker's name for it, a click on a place, or a drag on a place to a point along
 /// its track (0 to 1).
@@ -116,7 +121,7 @@ impl UxWindow {
             SampleOpening::Page(address) => {
                 window.open(address);
             }
-            SampleOpening::Sidebar => window.key_region = KeyRegion::Sidebar,
+            SampleOpening::Sidebar => window.give_keys(KeyRegion::List),
             SampleOpening::Refusal => window.notice = window.samples.refusal().clone(),
         }
         window
@@ -132,9 +137,7 @@ impl UxWindow {
             }
             UserInput::Action(chosen) => return self.act(chosen.action),
             UserInput::Pointer(press) => self.point(&press),
-            UserInput::Region(RegionClick { region }) => {
-                self.key_region = region;
-            }
+            UserInput::Region(RegionClick { region }) => self.give_keys(region),
             UserInput::Drag(step) => self.drag(&step),
             UserInput::Text(entry) => self.type_into(entry),
             UserInput::Dropped(DroppedFile { path })
@@ -158,8 +161,7 @@ impl UxWindow {
         let mut sidebar = self.sidebar();
         sidebar.buttons = bar_buttons(self, &[SIDEBAR_FOOT]);
         sidebar.mode_buttons = bar_buttons(self, &[SIDEBAR_MODES]);
-        sidebar.mode_cursor =
-            (self.key_region == KeyRegion::Modes).then_some(self.sidebar.mode_cursor);
+        sidebar.keys_in = self.key_region.is_in_sidebar().then_some(self.key_region);
         let mut top_bar = self.samples.top_bar().clone();
         top_bar.is_over_arrange = *self.page_address() != PageAddress::Arrange;
         top_bar.buttons = bar_buttons(self, &[TOP_BAR]);
@@ -229,21 +231,51 @@ impl UxWindow {
     }
 
     /// Where the keys go now: to the subwindow open, where only the window's own actions take them; else to the region
-    /// the keys are in: the sidebar's mode icons, its list, or the page.
+    /// the keys are in: the sidebar above its list (its mode icons, its group's name, its filter box), its list, or the
+    /// page.
     pub(crate) fn key_scope(&self) -> ActionScope {
         if self.has_subwindow() {
             return ActionScope::Window;
         }
         match self.key_region {
-            KeyRegion::Modes => ActionScope::Modes,
-            KeyRegion::Sidebar => ActionScope::Sidebar,
+            KeyRegion::Modes | KeyRegion::Group | KeyRegion::Filter => ActionScope::Modes,
+            KeyRegion::List => ActionScope::Sidebar,
             KeyRegion::Page => ActionScope::Page,
         }
     }
 
-    /// Move the keys to the next region, each keeping its cursor where it was left.
-    pub(crate) fn move_keys_to_next_region(&mut self) {
-        self.key_region = self.key_region.next();
+    /// Give the keys to a region; a region of the sidebar is where Shift+Tab brings them back to from the page.
+    fn give_keys(&mut self, region: KeyRegion) {
+        if region.is_in_sidebar() {
+            self.sidebar.region = region;
+        }
+        self.key_region = region;
+    }
+
+    /// Move the keys between the sidebar and the page (1239 as changed by the user), each keeping its cursor where it
+    /// was left: to the page from the sidebar, and back to where they were in the sidebar.
+    pub(crate) fn move_keys_between_areas(&mut self) {
+        let region =
+            if self.key_region.is_in_sidebar() { KeyRegion::Page } else { self.sidebar.region };
+        self.give_keys(region);
+    }
+
+    /// The sidebar's regions from its top: its mode icons, its group's name where its mode has groups, its filter box
+    /// and its list.
+    fn sidebar_regions(&self) -> Vec<KeyRegion> {
+        let has_group = self.sidebar().group.is_some();
+        let regions = [KeyRegion::Modes, KeyRegion::Group, KeyRegion::Filter, KeyRegion::List];
+        regions.into_iter().filter(|region| has_group || *region != KeyRegion::Group).collect()
+    }
+
+    /// Give the keys to the sidebar's region above or below the one they are in, where there is one.
+    fn step_sidebar_region(&mut self, by: isize) {
+        let regions = self.sidebar_regions();
+        let at = regions.iter().position(|region| *region == self.key_region);
+        let stepped = at.and_then(|at| at.checked_add_signed(by)).and_then(|at| regions.get(at));
+        if let Some(region) = stepped.copied() {
+            self.give_keys(region);
+        }
     }
 
     pub(crate) fn is_playing(&self) -> bool {
@@ -293,42 +325,59 @@ impl UxWindow {
     /// page's own move.
     fn press(&mut self, key: &str) -> Vec<EngineRequest> {
         if let Some(action) = action_for(self, key) {
-            return self.perform_action(action);
+            return self.perform_action(action, action.chord(key));
         }
         match self.key_scope() {
             ActionScope::Window => self.press_in_picker(key),
-            ActionScope::Modes => return self.press_on_modes(key),
+            ActionScope::Modes => self.press_above_list(key),
             ActionScope::Sidebar if key == ENTER => self.open_sidebar_row(),
-            ActionScope::Sidebar => {
-                if let SampleMove::Cursor(place) = sidebar_step(&self.sidebar().list, key) {
-                    self.sidebar.cursor = Some(place);
-                }
-            }
+            ActionScope::Sidebar => match sidebar_step(&self.sidebar().list, key) {
+                SampleMove::Cursor(place) => self.sidebar.cursor = Some(place),
+                _ if key == UP => self.step_sidebar_region(UPWARD),
+                _ => {}
+            },
             ActionScope::Page => self.perform_on_page(&PageInput::Key(key.to_string())),
         }
         Vec::new()
     }
 
+    /// A key in the sidebar above its list: the arrows on the mode icons move their cursor, Down from their last row
+    /// going on to the region below; Up and Down on the group's name and the filter box go to the region above or
+    /// below; ENTER on the group's name opens its picker.
+    fn press_above_list(&mut self, key: &str) {
+        match (self.key_region, key) {
+            (KeyRegion::Modes, _) => self.move_mode_cursor(key),
+            (KeyRegion::Group, ENTER) => self.open_group_picker(),
+            (_, UP) => self.step_sidebar_region(UPWARD),
+            (_, DOWN) => self.step_sidebar_region(DOWNWARD),
+            _ => {}
+        }
+    }
+
     /// An action chosen from the menu bar or pressed as a button, done where it applies.
     fn act(&mut self, id: ActionId) -> Vec<EngineRequest> {
         let applying = find(id).filter(|_| standing(self, id) == ActionStanding::Applies);
-        applying.map(|(_, action)| self.perform_action(action)).unwrap_or_default()
+        applying.map(|(_, action)| self.perform_action(action, None)).unwrap_or_default()
     }
 
-    /// Do an action; where it is not built yet, the info bar says so.
-    fn perform_action(&mut self, action: &UserAction) -> Vec<EngineRequest> {
+    /// Do an action, pressed with a key or chosen without one; where it is not built yet, the info bar says so.
+    fn perform_action(
+        &mut self,
+        action: &UserAction,
+        key: Option<&KeyChord>,
+    ) -> Vec<EngineRequest> {
         if action.does.is_none() {
             let text = named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, action.title.into())]);
             self.notice = InfoBarDescription { text, ..InfoBarDescription::default() };
         }
-        action.perform(self)
+        action.perform(self, key)
     }
 
-    /// A click with the main button: on the program's name or the back icon it goes home to Arrange; on a mode of
-    /// the sidebar it shows that mode, and the mode's own page where it has one; on the group's name it opens the
-    /// picker of groups, on a row of a picker it chooses that row; on the sidebar's list it moves the sidebar's
-    /// cursor, a double-click loading a song or opening any other row's page, and sends keys there; on the page it
-    /// reaches the page, and sends keys there.
+    /// A click with the main button: on the program's name it goes home to Arrange; on a row of a picker it chooses
+    /// that row; on a mode of the sidebar it shows that mode, the keys going to the icons there; on the group's name
+    /// it opens the picker of groups, the keys going there; on the sidebar's list it moves the sidebar's cursor, a
+    /// double-click loading a song or opening any other row's page, and sends keys there; on the page it reaches the
+    /// page, and sends keys there, as the arrows had moved the cursor to what was clicked.
     fn point(&mut self, press: &PointerPress) {
         if press.button != PointerButton::Main {
             return;
@@ -340,17 +389,19 @@ impl UxWindow {
         } else if let Some(row) = picked {
             self.choose_in_picker(row);
         } else if let Some(mode) = sample.mode_of(press.target) {
-            self.choose_mode(mode);
+            self.give_keys(KeyRegion::Modes);
+            self.show_mode(mode);
         } else if press.target == sample.group_target() {
+            self.give_keys(KeyRegion::Group);
             self.open_group_picker();
         } else if let Some(place) = self.sidebar_place(press.target) {
-            self.key_region = KeyRegion::Sidebar;
+            self.give_keys(KeyRegion::List);
             self.sidebar.cursor = Some(place);
             if press.clicks == ClickCount::Double {
                 self.open_sidebar_row();
             }
         } else if let Some(place) = self.page_place(press.target) {
-            self.key_region = KeyRegion::Page;
+            self.give_keys(KeyRegion::Page);
             self.perform_on_page(&PageInput::Click(place, press.clicks));
         }
     }
@@ -359,7 +410,7 @@ impl UxWindow {
     fn drag(&mut self, step: &DragStep) {
         let place = self.page_place(step.target);
         if let (Some(place), false) = (place, step.phase == DragPhase::Cancel) {
-            self.key_region = KeyRegion::Page;
+            self.give_keys(KeyRegion::Page);
             self.perform_on_page(&PageInput::Drag(place, step.fraction));
         }
     }
@@ -397,33 +448,68 @@ impl UxWindow {
     /// Open a page, where it has a sample, the keys going to it.
     fn open_with_keys(&mut self, address: PageAddress) {
         if self.open(address) {
-            self.key_region = KeyRegion::Page;
+            self.give_keys(KeyRegion::Page);
         }
     }
 
-    /// Show a sidebar's mode, the keys going to the sidebar.
-    fn choose_mode(&mut self, mode: ModeId) {
-        self.key_region = KeyRegion::Sidebar;
+    /// The sidebar's modes, in the order of their icons.
+    fn modes(&self) -> Vec<ModeId> {
+        self.sidebar().modes.iter().map(|mode| mode.id).collect()
+    }
+
+    /// Show a sidebar's mode, the cursor of its icons on it; the keys stay where they are, but on the group's name of
+    /// a mode with groups, which they leave for the filter box below it.
+    fn show_mode(&mut self, mode: ModeId) {
+        if let Some(at) = self.modes().iter().position(|shown| *shown == mode) {
+            self.sidebar.mode_cursor = at;
+        }
         self.sidebar.choose_mode(mode);
+        if self.key_region == KeyRegion::Group && self.sidebar().group.is_none() {
+            self.give_keys(KeyRegion::Filter);
+        }
     }
 
-    /// A key on the sidebar's mode icons: Left and Right move their cursor along them, Up and Down a row of them,
-    /// stopping at either end; ENTER chooses the mode under it, as a click does, or does the button's action.
-    fn press_on_modes(&mut self, key: &str) -> Vec<EngineRequest> {
-        let modes: Vec<ModeId> = self.sidebar().modes.iter().map(|mode| mode.id).collect();
-        let buttons = bar_buttons(self, &[SIDEBAR_MODES]);
-        let at = self.sidebar.mode_cursor;
-        if key == ENTER {
-            let button = at.checked_sub(modes.len()).and_then(|place| buttons.get(place));
-            return match (modes.get(at), button) {
-                (Some(mode), _) => {
-                    self.choose_mode(*mode);
-                    Vec::new()
-                }
-                (None, Some(button)) => self.act(button.action),
-                (None, None) => Vec::new(),
-            };
+    /// Whether the keys are on the sidebar's mode icons.
+    pub(crate) fn is_on_mode_icons(&self) -> bool {
+        self.key_region == KeyRegion::Modes && !self.has_subwindow()
+    }
+
+    /// Which of the sidebar's mode icons their cursor is on.
+    pub(crate) fn mode_cursor(&self) -> usize {
+        self.sidebar.mode_cursor
+    }
+
+    /// Choose a mode icon by its place in their order: a mode is shown, the keys going to its list (1243); a button
+    /// among them does its action.
+    pub(crate) fn choose_icon(&mut self, at: usize) -> Vec<EngineRequest> {
+        let modes = self.modes();
+        if let Some(mode) = modes.get(at) {
+            self.show_mode(*mode);
+            self.give_keys(KeyRegion::List);
+            return Vec::new();
         }
+        let buttons = bar_buttons(self, &[SIDEBAR_MODES]);
+        let button = at.checked_sub(modes.len()).and_then(|place| buttons.get(place));
+        button.map(|button| self.act(button.action)).unwrap_or_default()
+    }
+
+    /// Show the mode before or after the one shown, by its icons' order, stopping at either end; the first where
+    /// none is shown yet.
+    pub(crate) fn step_mode(&mut self, by: isize) {
+        let modes = self.modes();
+        let shown = self.sidebar.mode.and_then(|mode| modes.iter().position(|id| *id == mode));
+        let last = modes.len().saturating_sub(1);
+        let at = shown.map_or(0, |at| at.saturating_add_signed(by).min(last));
+        if let Some(mode) = modes.get(at) {
+            self.show_mode(*mode);
+        }
+    }
+
+    /// An arrow on the sidebar's mode icons: Left and Right move their cursor along them, Up and Down a row of them,
+    /// stopping at either end.
+    fn move_mode_cursor(&mut self, key: &str) {
+        let count = self.modes().len() + bar_buttons(self, &[SIDEBAR_MODES]).len();
+        let at = self.sidebar.mode_cursor;
         let by = match key {
             LEFT => -1,
             RIGHT => 1,
@@ -431,9 +517,11 @@ impl UxWindow {
             DOWN => MODES_A_ROW,
             _ => 0,
         };
-        let moved = at.checked_add_signed(by).filter(|moved| *moved < modes.len() + buttons.len());
-        self.sidebar.mode_cursor = moved.unwrap_or(at);
-        Vec::new()
+        match at.checked_add_signed(by).filter(|moved| *moved < count) {
+            Some(moved) => self.sidebar.mode_cursor = moved,
+            None if key == DOWN => self.step_sidebar_region(DOWNWARD),
+            None => {}
+        }
     }
 
     /// Open the picker of the groups of the sidebar's list, its cursor on the group shown.
@@ -456,7 +544,7 @@ impl UxWindow {
         self.go_back();
         match picker.subject {
             PickerSubject::SidebarGroup => {
-                self.key_region = KeyRegion::Sidebar;
+                self.give_keys(KeyRegion::List);
                 self.sidebar.show_group(row);
             }
             PickerSubject::Field(name) => {

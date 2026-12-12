@@ -6,8 +6,9 @@
 use llamatron_strings::text::legends::KeyName;
 
 use crate::keys::constants::{
-    A, B, CTRL_O, CTRL_S, CTRL_T, CTRL_Y, CTRL_Z, D, E, ENTER, ESCAPE, F, F1, F3, G, H, I, K, L, M,
-    O, P, PERIOD, R, S, SHIFT_TAB, SPACE, TAB, W, X,
+    A, B, CTRL_O, CTRL_S, CTRL_T, CTRL_Y, CTRL_Z, D, E, ENTER, ESCAPE, F, F1, F3, G, H, I,
+    ICON_DIGITS, J, K, L, LEFT_BRACKET, M, O, P, PERIOD, R, RIGHT_BRACKET, S, SHIFT_TAB, SPACE,
+    TAB, W, X,
 };
 
 /// A key an action is pressed with: its name in the tracker's key tables, and the name a person reads.
@@ -52,4 +53,18 @@ impl KeyChord {
     pub const W: KeyChord = chord(W, KeyName::W);
     pub const X: KeyChord = chord(X, KeyName::X);
     pub const PERIOD: KeyChord = chord(PERIOD, KeyName::PERIOD);
+    pub const J: KeyChord = chord(J, KeyName::J);
+    pub const LEFT_BRACKET: KeyChord = chord(LEFT_BRACKET, KeyName::LEFT_BRACKET);
+    pub const RIGHT_BRACKET: KeyChord = chord(RIGHT_BRACKET, KeyName::RIGHT_BRACKET);
+    /// The digits choosing the sidebar's mode icons, shown together once.
+    pub const ICON_DIGITS: [KeyChord; 8] = [
+        chord(ICON_DIGITS[0], KeyName::ONE_TO_EIGHT),
+        chord(ICON_DIGITS[1], KeyName::ONE_TO_EIGHT),
+        chord(ICON_DIGITS[2], KeyName::ONE_TO_EIGHT),
+        chord(ICON_DIGITS[3], KeyName::ONE_TO_EIGHT),
+        chord(ICON_DIGITS[4], KeyName::ONE_TO_EIGHT),
+        chord(ICON_DIGITS[5], KeyName::ONE_TO_EIGHT),
+        chord(ICON_DIGITS[6], KeyName::ONE_TO_EIGHT),
+        chord(ICON_DIGITS[7], KeyName::ONE_TO_EIGHT),
+    ];
 }

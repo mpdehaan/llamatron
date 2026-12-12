@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What the person did, as the page reports it; the page never decides what an input means.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::actions::ActionId;
@@ -70,22 +70,21 @@ pub struct RegionClick {
     pub region: KeyRegion,
 }
 
-/// The regions that take the keys: the sidebar's mode icons, the sidebar's list, or the page.
-#[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+/// The regions that take the keys, the sidebar's from its top: its mode icons, the name of the group its list shows,
+/// its filter box and its list; then the page.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum KeyRegion {
     Modes,
-    Sidebar,
+    Group,
+    Filter,
+    List,
     Page,
 }
 
 impl KeyRegion {
-    /// The region Shift+Tab moves the keys to, in a loop: the page, the mode icons, the list, the page again.
-    pub fn next(self) -> KeyRegion {
-        match self {
-            KeyRegion::Page => KeyRegion::Modes,
-            KeyRegion::Modes => KeyRegion::Sidebar,
-            KeyRegion::Sidebar => KeyRegion::Page,
-        }
+    /// Whether the region is part of the sidebar.
+    pub fn is_in_sidebar(self) -> bool {
+        self != KeyRegion::Page
     }
 }
 

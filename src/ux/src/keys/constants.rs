@@ -92,6 +92,9 @@ pub const S: &str = "s";
 pub const W: &str = "w";
 pub const X: &str = "x";
 pub const PERIOD: &str = ".";
+pub const J: &str = "j";
+/// The digits that choose the sidebar's mode icons, in their order.
+pub const ICON_DIGITS: [&str; 8] = ["1", "2", "3", "4", "5", "6", "7", "8"];
 /// The keys the menu bar's shortcuts are pressed with beside Command, each its own name.
 pub const Q: &str = "q";
 pub const Z: &str = "z";

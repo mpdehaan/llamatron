@@ -3,13 +3,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The sidebar, always beside the page, laid out alike in every mode (answer 1121): its modes as icons in two rows of
 // four, each named with its key under the pointer, the chosen one inverted, the one under the icons' cursor ringed in
-// the cursor's color while Shift+Tab has the keys on them, and after them, alike, the buttons that
-// stand among them (the Song wizard's); the chosen mode's name as its heading; the box its list is filtered by,
+// the cursor's color while the keys are on them, and after them, alike, the buttons that
+// stand among them (the Song wizard's); the chosen mode's name as its heading; the box its list is filtered by, which
+// has the caret while the keys are on it,
 // always there with the same left edge, height and row, whose text is the page's until it is sent, taking its row's
 // width but where the group's dropdown stands beside it, in a mode with groups, the group filtering the list as the
 // text does; the list on a pane of glass, scrolling inside it; and at its foot the mode's buttons, large,
 // two a row, each its icon and its word.
 // A mode's icon is found by its name and its words under the pointer come from Rust.
+import type { RefObject } from 'preact';
+import { useEffect, useRef } from 'preact/hooks';
 import type { SidebarDescription } from '../generated/descriptions';
 import { ACTION_ICONS, Icon, MODE_ICONS } from '../icons';
 import { ButtonBar } from '../widgets/ButtonBar';
@@ -22,29 +25,41 @@ function iconClass(at: number, cursor: number | null, isChosen: boolean): string
   return ['mode', isChosen && 'chosen', at === cursor && 'cursor'].filter(Boolean).join(' ');
 }
 
+/** The filter box has the caret exactly while Rust has the keys on it. */
+function useCaretWhileKeysIn(box: RefObject<HTMLInputElement | null>, isIn: boolean): void {
+  useEffect(() => {
+    if (isIn) box.current?.focus();
+    else if (document.activeElement === box.current) box.current?.blur();
+  }, [isIn]);
+}
+
 export function Sidebar({ sidebar }: { sidebar: SidebarDescription | null }) {
   const area = useCursorInView(sidebar?.list.cursor ?? null);
+  const box = useRef<HTMLInputElement>(null);
+  const keysIn = sidebar?.keys_in ?? null;
+  useCaretWhileKeysIn(box, keysIn === 'Filter');
+  const iconCursor = keysIn === 'Modes' ? (sidebar?.mode_cursor ?? null) : null;
   return (
-    <aside class="sidebar" data-keys="Sidebar">
+    <aside class="sidebar" data-keys="List">
       {sidebar && (
         <>
           <nav class="modes" data-keys="Modes">
             {sidebar.modes.map((mode, at) => (
-              <span class={iconClass(at, sidebar.mode_cursor, mode.is_chosen)} data-target={mode.target} title={mode.hint}>
+              <span class={iconClass(at, iconCursor, mode.is_chosen)} data-target={mode.target} title={mode.hint}>
                 <Icon icon={MODE_ICONS[mode.id]} />
               </span>
             ))}
             {sidebar.mode_buttons.map((button, at) => (
-              <span class={iconClass(sidebar.modes.length + at, sidebar.mode_cursor, false)} data-action={button.action} title={button.hint}>
+              <span class={iconClass(sidebar.modes.length + at, iconCursor, false)} data-action={button.action} title={button.hint}>
                 {ACTION_ICONS[button.action] ? <Icon icon={ACTION_ICONS[button.action]!} /> : button.title}
               </span>
             ))}
           </nav>
           <div class="sidebar-heading">{sidebar.modes.find((mode) => mode.is_chosen)?.title}</div>
           <div class="filter-row">
-            <input class="filter" type="text" spellcheck={false} data-target={sidebar.filter} />
+            <input class="filter" type="text" spellcheck={false} data-target={sidebar.filter} data-keys="Filter" ref={box} />
             {sidebar.group && (
-              <span class="group" data-target={sidebar.group.target} title={sidebar.group.hint}>
+              <span class={keysIn === 'Group' ? 'group cursor' : 'group'} data-target={sidebar.group.target} title={sidebar.group.hint}>
                 <span class="group-name">{sidebar.group.title}</span>
                 <span class="picker-mark" />
               </span>

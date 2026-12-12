@@ -66,6 +66,7 @@ impl KeyName {
     pub const ENTER_ESCAPE: &'static str = "ENTER/ESC";
     pub const SEARCH_CHARACTERS: &'static str = "A-Z 0-9";
     pub const DIGITS: &'static str = "0-9";
+    pub const ONE_TO_EIGHT: &'static str = "1-8";
     pub const NOTE_LETTERS: &'static str = "A-G";
 }
 

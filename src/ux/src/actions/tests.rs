@@ -43,7 +43,7 @@ fn every_window() -> impl Iterator<Item = (String, UxWindow)> {
         playing.play();
         let mut listing = UxWindow::on_sample(Some(sample.clone()));
         if let Some(keys_list) = action_for(&listing, F1) {
-            keys_list.perform(&mut listing);
+            keys_list.perform(&mut listing, None);
         }
         let name = sample.name().to_string();
         [
@@ -156,7 +156,7 @@ fn the_keys_list_names_exactly_the_actions_with_keys_that_apply_where_the_cursor
         MSG_ABOUT_TITLE,
         ActionTitle::OPEN,
         ActionTitle::KEYS_LIST,
-        ActionTitle::NEXT_AREA,
+        ActionTitle::FOCUS_AREA,
         ActionTitle::PLAY,
         ActionTitle::SILENCE,
         ActionTitle::INSERT_TRACK,
@@ -234,6 +234,7 @@ fn the_song_wizard_stands_among_the_mode_icons_in_every_mode_and_choosing_it_lea
 fn an_action_not_built_says_so_in_the_info_bar_when_done() {
     let mut reader = DescriptionReader::new();
     assert!(reader.click_mode("Song"));
+    reader.press(KeyChord::ENTER.name);
     reader.press(KeyChord::S.name);
     let told = reader.info_bar().map(|bar| bar.text.clone()).unwrap_or_default();
     assert_eq!(told, named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, ActionTitle::SORT.into())]));

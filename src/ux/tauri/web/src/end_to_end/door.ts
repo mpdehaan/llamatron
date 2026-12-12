@@ -169,13 +169,20 @@ async function settled(): Promise<void> {
 
 /** The words of whatever the cursor is on, on the glass and in the sidebar, whether the sidebar's is in view inside
  * the area its list scrolls in, and what the mode icon under the icons' cursor says under the pointer, where the keys
- * are on the icons. */
+ * are on the icons; whether the keys are on the group's name, and whether the filter box has the caret. */
 function cursor(): object {
-  const row = document.querySelector('.sidebar .cursor');
+  const row = document.querySelector('.sidebar-list .cursor');
   const area = row?.closest(`.${SCROLL_AREA}`);
   const isInView = row && area ? isInside(row.getBoundingClientRect(), area.getBoundingClientRect()) : false;
   const mode = document.querySelector<HTMLElement>('.modes .cursor')?.title ?? null;
-  return { text: words(shownGlass()?.querySelector('.cursor')), sidebar: words(row), is_sidebar_in_view: isInView, mode };
+  return {
+    text: words(shownGlass()?.querySelector('.cursor')),
+    sidebar: words(row),
+    is_sidebar_in_view: isInView,
+    mode,
+    is_on_group: document.querySelector('.group.cursor') !== null,
+    is_in_box: document.activeElement?.classList.contains('filter') ?? false,
+  };
 }
 
 /** The titles of the tabs drawn without an icon. */

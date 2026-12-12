@@ -58,7 +58,7 @@ fn in_sorted(window: &UxWindow) -> ActionStanding {
 }
 
 /// Make the song current and show Arrange on it, closing every page over Arrange.
-fn load_song(window: &mut UxWindow) -> Vec<EngineRequest> {
+fn load_song(window: &mut UxWindow, _: Option<&KeyChord>) -> Vec<EngineRequest> {
     window.show_arrange();
     Vec::new()
 }

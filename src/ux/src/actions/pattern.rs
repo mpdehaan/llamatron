@@ -11,7 +11,7 @@ use crate::keys::chords::KeyChord;
 
 pub static ACTIONS: [UserAction; 13] = [
     UserAction::new(ActionId::StepsOrPianoRoll, ActionTitle::STEPS_OR_PIANO_ROLL, &[KeyChord::TAB])
-        .doing(|window| {
+        .doing(|window, _| {
             window.show_next_view();
             Vec::new()
         }),

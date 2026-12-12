@@ -5,17 +5,33 @@
 
 use crate::description::sidebar::ModeId;
 use crate::window::cursor_place::CursorPlace;
+use crate::window::input::KeyRegion;
 
 /// The sidebar's mode, none until one is chosen; which of its groups the list shows; the row its cursor is on, none
 /// until it is put on one; the text its list is filtered by; and which of its mode icons (the modes, then the buttons
-/// among them) the cursor of the icons is on, where it stays while the keys are elsewhere.
-#[derive(Default)]
+/// among them) the cursor of the icons is on, where it stays while the keys are elsewhere; and the part of the sidebar
+/// the keys were last in, where Shift+Tab brings them back to.
 pub struct SidebarState {
     pub mode: Option<ModeId>,
     pub group: usize,
     pub cursor: Option<CursorPlace>,
     pub filter: String,
     pub mode_cursor: usize,
+    pub region: KeyRegion,
+}
+
+/// The sidebar as the window opens: no mode chosen yet, the keys coming back to its list.
+impl Default for SidebarState {
+    fn default() -> SidebarState {
+        SidebarState {
+            mode: None,
+            group: 0,
+            cursor: None,
+            filter: String::new(),
+            mode_cursor: 0,
+            region: KeyRegion::List,
+        }
+    }
 }
 
 impl SidebarState {

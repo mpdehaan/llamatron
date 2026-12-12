@@ -190,23 +190,54 @@ fn open_and_an_export_ask_the_engine_for_its_chooser() {
 }
 
 #[test]
-fn enter_on_a_mode_icon_shows_its_mode_and_sends_the_keys_to_its_list_and_the_icons_stop_at_their_ends(
+fn up_from_the_list_reaches_the_mode_icons_whose_enter_shows_its_mode_and_sends_the_keys_to_its_list(
 ) {
     let mut window = UxWindow::default();
-    let shift_tab = UserInput::Key(KeyStroke {
-        key: "Tab".to_string(),
-        code: String::new(),
-        modifiers: Modifiers { shift: true, ..Modifiers::default() },
-    });
-    window.perform(shift_tab);
-    assert_eq!(window.key_scope(), ActionScope::Modes);
+    let shift_tab = || {
+        UserInput::Key(KeyStroke {
+            key: "Tab".to_string(),
+            code: String::new(),
+            modifiers: Modifiers { shift: true, ..Modifiers::default() },
+        })
+    };
+    window.perform(shift_tab());
+    assert_eq!(window.key_scope(), ActionScope::Sidebar, "Shift+Tab goes to the sidebar's list");
+    for _ in [KeyRegion::List, KeyRegion::Filter, KeyRegion::Group] {
+        window.perform(key("ArrowUp"));
+    }
+    assert!(
+        window.is_on_mode_icons(),
+        "Up from the list's top passes the filter box and the group"
+    );
+    window.perform(shift_tab());
+    window.perform(shift_tab());
+    assert!(window.is_on_mode_icons(), "Shift+Tab comes back to the icons");
     window.perform(key("ArrowLeft"));
-    assert_eq!(window.description().sidebar.and_then(|sidebar| sidebar.mode_cursor), Some(0));
+    assert_eq!(window.description().sidebar.map(|sidebar| sidebar.mode_cursor), Some(0));
     window.perform(key("ArrowDown"));
     window.perform(key("Enter"));
-    let sidebar = window.sidebar();
-    let chosen = sidebar.modes.iter().position(|mode| mode.is_chosen);
-    assert_eq!(chosen, usize::try_from(MODES_A_ROW).ok());
+    let chosen = || window.sidebar().modes.iter().position(|mode| mode.is_chosen);
+    assert_eq!(chosen(), usize::try_from(MODES_A_ROW).ok());
+    assert_eq!(window.key_scope(), ActionScope::Sidebar);
+}
+
+#[test]
+fn a_digit_chooses_the_mode_of_its_icon_and_the_brackets_step_a_mode_stopping_at_the_ends() {
+    let mut window = UxWindow::default();
+    let chosen = |window: &UxWindow| window.sidebar().modes.iter().position(|mode| mode.is_chosen);
+    let (first, third) = (0, 2);
+    let digit = |at: usize| key(KeyChord::ICON_DIGITS[at].name);
+    let shown_first = chosen(&window);
+    window.perform(digit(third));
+    assert_eq!(chosen(&window), shown_first, "a digit on the page is the page's");
+    window.perform(UserInput::Region(RegionClick { region: KeyRegion::List }));
+    window.perform(digit(third));
+    assert_eq!(chosen(&window), Some(third));
+    window.perform(key(KeyChord::RIGHT_BRACKET.name));
+    assert_eq!(chosen(&window), Some(third + 1));
+    window.perform(digit(first));
+    window.perform(key(KeyChord::LEFT_BRACKET.name));
+    assert_eq!(chosen(&window), Some(first), "[ stops at the first mode");
     assert_eq!(window.key_scope(), ActionScope::Sidebar);
 }
 

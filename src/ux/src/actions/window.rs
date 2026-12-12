@@ -5,8 +5,7 @@
 //! the tracker's export offers, in its order and words); the edits (Undo, Redo, and Cut, Copy, Paste and Delete,
 //! which the menu bar shows as the system's own and the page passes on where no text box has the caret); the top
 //! bar's (Preview pattern, shown only where a pattern can be previewed; Play, which is Listen where the page has something of its own to listen to; Stop; Silence
-//! everything); the keys list; Back; and Next area, which moves the keys from the page to the sidebar's mode icons, to
-//! its list and back to the page. Until the window holds a set, Save and the edits are greyed and an export
+//! everything); the keys list; Back; and Focus area, which moves the keys between the page and the sidebar. Until the window holds a set, Save and the edits are greyed and an export
 //! asks only for its folder, which the info bar then names.
 
 use llamatron_strings::text::about::MSG_ABOUT_TITLE;
@@ -34,15 +33,15 @@ const GENERAL_MIDI: usize = 3;
 /// An export, which asks the system's chooser for the folder it goes to.
 const fn exported(id: ActionId, title: &'static str) -> UserAction {
     UserAction::new(id, title, &[])
-        .doing(|_| vec![EngineRequest::ChooseFile(FileChoice::ExportFolder)])
+        .doing(|_, _| vec![EngineRequest::ChooseFile(FileChoice::ExportFolder)])
 }
 
 pub static ACTIONS: [UserAction; 24] = [
     UserAction::new(ActionId::About, MSG_ABOUT_TITLE, &[KeyChord::F3])
-        .doing(|_| vec![EngineRequest::ShowAbout]),
-    UserAction::new(ActionId::Quit, PageName::QUIT, &[]).doing(|_| vec![EngineRequest::Quit]),
+        .doing(|_, _| vec![EngineRequest::ShowAbout]),
+    UserAction::new(ActionId::Quit, PageName::QUIT, &[]).doing(|_, _| vec![EngineRequest::Quit]),
     UserAction::new(ActionId::Open, ActionTitle::OPEN, &[KeyChord::CTRL_O])
-        .doing(|_| vec![EngineRequest::ChooseFile(FileChoice::Open)]),
+        .doing(|_, _| vec![EngineRequest::ChooseFile(FileChoice::Open)]),
     UserAction::new(ActionId::Save, PageName::SAVE, &[KeyChord::CTRL_S]).when(greyed_everywhere),
     exported(ActionId::ExportLiveSet, MSG_EXPORT_CATEGORIES[LIVE_SET]),
     exported(ActionId::ExportStems, MSG_MIDI_EXPORT_CHOICES[STEMS]),
@@ -55,15 +54,15 @@ pub static ACTIONS: [UserAction; 24] = [
         .doing(open_keys_list),
     UserAction::new(ActionId::Back, ActionTitle::BACK, &[KeyChord::ESCAPE])
         .when(|window| present_if(window.can_go_back()))
-        .doing(|window| {
+        .doing(|window, _| {
             window.go_back();
             Vec::new()
         }),
     // Shift+Tab, the user's own choice of key (1238 B), over the tracker's rule that no binding uses Shift.
-    UserAction::new(ActionId::NextArea, ActionTitle::NEXT_AREA, &[KeyChord::SHIFT_TAB])
+    UserAction::new(ActionId::FocusArea, ActionTitle::FOCUS_AREA, &[KeyChord::SHIFT_TAB])
         .when(|window| applies_if(!window.has_subwindow()))
-        .doing(|window| {
-            window.move_keys_to_next_region();
+        .doing(|window, _| {
+            window.move_keys_between_areas();
             Vec::new()
         }),
     UserAction::new(ActionId::Undo, ActionTitle::UNDO, &[KeyChord::CTRL_Z]).when(greyed_everywhere),
@@ -99,18 +98,18 @@ fn play_standing(window: &UxWindow, action: ActionId) -> ActionStanding {
     }
 }
 
-fn play(window: &mut UxWindow) -> Vec<EngineRequest> {
+fn play(window: &mut UxWindow, _: Option<&KeyChord>) -> Vec<EngineRequest> {
     window.play();
     Vec::new()
 }
 
-fn stop(window: &mut UxWindow) -> Vec<EngineRequest> {
+fn stop(window: &mut UxWindow, _: Option<&KeyChord>) -> Vec<EngineRequest> {
     window.stop();
     Vec::new()
 }
 
 /// The keys list, over the page whose keys it lists.
-fn open_keys_list(window: &mut UxWindow) -> Vec<EngineRequest> {
+fn open_keys_list(window: &mut UxWindow, _: Option<&KeyChord>) -> Vec<EngineRequest> {
     let list = keys_list(window);
     window.open_subwindow(list);
     Vec::new()

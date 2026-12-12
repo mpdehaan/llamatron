@@ -25,7 +25,7 @@ pub static ACTIONS: [UserAction; 6] = [
     UserAction::new(ActionId::Fracture, ActionTitle::FRACTURE, &[KeyChord::F]),
     UserAction::new(ActionId::SceneView, ActionTitle::SCENE_VIEW, &[KeyChord::W])
         .when(greyed_everywhere),
-    UserAction::new(ActionId::SongSettings, ActionTitle::SONG_SETTINGS, &[]).doing(|window| {
+    UserAction::new(ActionId::SongSettings, ActionTitle::SONG_SETTINGS, &[]).doing(|window, _| {
         window.open_song_settings();
         Vec::new()
     }),

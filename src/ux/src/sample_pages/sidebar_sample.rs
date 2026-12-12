@@ -73,9 +73,10 @@ impl SidebarSample {
                 hint: MSG_WINDOW_PATTERN_GROUP.to_string(),
             });
         SidebarDescription {
+            keys_in: None,
             modes: modes.collect(),
             mode_buttons: Vec::new(),
-            mode_cursor: None,
+            mode_cursor: state.mode_cursor,
             filter: self.filter,
             list,
             group: group_button,
