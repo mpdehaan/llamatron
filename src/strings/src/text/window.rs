@@ -15,6 +15,7 @@ pub const MSG_WINDOW_SAMPLE_LIGHTS: &str = "Arrange with its lights in each of t
 pub const MSG_WINDOW_SAMPLES_USAGE: &str = "usage: llamatron-window-samples FOLDER";
 pub const MSG_WINDOW_SAMPLES_WRITTEN: &str = "the window's samples: {count} files written in {text} seconds";
 pub const ERR_WINDOW_SAMPLES: &str = "the window's samples could not be made: {text}";
+pub const ERR_WINDOW_STEPS_SECTIONS: &str = "a pattern's steps' sections do not all open: {names}";
 pub const MSG_WINDOW_SAMPLE_STRESS_TABLE: &str = "the speed test's table of 1,300 cells, every one of which changes on any key";
 
 /// What a button says under the pointer: the action, and the key it is pressed with.

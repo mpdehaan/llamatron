@@ -27,6 +27,12 @@ use crate::{arrange, details, from_crate, lists, menus, DoorStep, PageDoor, Subw
 const ARRANGE: &str = "Arrange";
 /// What the button that switches a page's view says under the pointer.
 const VIEW_SWITCH: &str = "Steps or piano roll (Tab)";
+/// A pattern's view of its steps, and the marks of an open and a closed section before its title.
+const STEPS_VIEW: &str = "Steps";
+/// How a kit pattern's page names it on its glass, whose steps have no sections.
+const KIT_PATTERN: &str = "Editing Kit Pattern";
+const OPEN_MARK: &str = "-";
+const CLOSED_MARK: &str = "+";
 
 /// A click's answer: what went wrong where nothing has the words clicked.
 #[derive(Deserialize)]
@@ -197,7 +203,8 @@ impl Tour {
     /// The page's other view shown by the button at the glass's top right, its switch clear of the tab box.
     fn switch_view(&mut self, opened: &StopReport) {
         let _: Value = self.ask(&DoorStep::Button { hint: VIEW_SWITCH.to_string() });
-        let other = self.stop().shown;
+        let switched = self.stop();
+        let other = switched.shown;
         let is_other = other.view.is_some() && other.view != opened.shown.view;
         self.expect(
             is_other && other.text != opened.shown.text,
@@ -205,6 +212,29 @@ impl Tour {
         );
         let is_clear = opened.shown.is_switch_clear && other.is_switch_clear;
         self.expect(is_clear, "the view's switch covers the tab box");
+        if other.view.as_deref() == Some(STEPS_VIEW) {
+            let is_kit = switched.covering.caption.starts_with(KIT_PATTERN);
+            self.open_and_close_each_section(is_kit);
+        }
+    }
+
+    /// Each section of a pattern's steps, every one the tracker lists (a kit's steps have none), shown with its mark,
+    /// closed or opened by a click and by ENTER, and left as it was.
+    fn open_and_close_each_section(&mut self, is_kit: bool) {
+        let sections: Vec<String> = self.ask(&DoorStep::Sections);
+        self.expect(
+            sections.is_empty() == is_kit,
+            format!("the steps show the sections {sections:?}"),
+        );
+        for shown in &sections {
+            let (mark, title) = shown.split_at(shown.find(' ').unwrap_or_default());
+            let flipped = if mark == OPEN_MARK { CLOSED_MARK } else { OPEN_MARK };
+            let other = format!("{flipped}{title}");
+            self.click(shown);
+            self.press(&["Enter"]);
+            self.click(shown);
+            self.click(&other);
+        }
     }
 
     /// The choice field's picker opened by a click: titled by its label, listing its choices; closed by ESC.

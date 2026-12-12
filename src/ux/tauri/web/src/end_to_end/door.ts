@@ -22,6 +22,7 @@ type DoorStep =
   | { step: 'ScrollArrow'; down: boolean; count: number }
   | { step: 'Names' }
   | { step: 'Pluses' }
+  | { step: 'Sections' }
   | { step: 'Button'; hint: string }
   | { step: 'TypeFilter'; text: string }
   | { step: 'Subwindow' }
@@ -671,6 +672,10 @@ async function run(text: string): Promise<string> {
       return JSON.stringify(names());
     case 'Pluses':
       return JSON.stringify(pluses());
+    case 'Sections':
+      return JSON.stringify(
+        [...(shownGlass()?.querySelectorAll('.sections .table-row .cell') ?? [])].map((row) => row.textContent ?? ''),
+      );
     case 'Button':
       return JSON.stringify(await button(step.hint));
     case 'TypeFilter':

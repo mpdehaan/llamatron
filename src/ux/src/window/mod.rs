@@ -215,10 +215,24 @@ impl UxWindow {
         self.samples.sidebar(&self.sidebar)
     }
 
-    /// Show the page's next view, such as a pattern's steps after its piano roll; false where it has none.
+    /// Show the page's next view, such as a pattern's steps after its piano roll, the cursor where the view opens; false
+    /// where it has none.
     pub(crate) fn show_next_view(&mut self) -> bool {
         let address = self.trail.top().address.clone();
-        self.samples.show_next_view(&address)
+        let is_shown = self.samples.show_next_view(&address);
+        if is_shown {
+            self.trail.top_mut().cursor = self.opening_place();
+        }
+        is_shown
+    }
+
+    /// Where the cursor stands as the page shown opens: on its tab or its first field; else where its sample puts it,
+    /// such as on the draw section a row opens; else on its first section that opens and closes.
+    fn opening_place(&self) -> Option<CursorPlace> {
+        let page = self.describe_page();
+        let places = page.places().into_iter().map(|(_, place)| place);
+        let mut sections = places.filter(|place| matches!(place, CursorPlace::Section(_)));
+        page.first_place().or_else(|| page.cursor_place()).or_else(|| sections.next())
     }
 
     /// Open or close the section of the page shown that the cursor is on; false where it is on none.
@@ -602,7 +616,7 @@ impl UxWindow {
         let has_sample = self.samples.open_page(&address);
         if has_sample {
             self.trail.open(address);
-            self.trail.top_mut().cursor = self.describe_page().first_place();
+            self.trail.top_mut().cursor = self.opening_place();
         }
         has_sample
     }

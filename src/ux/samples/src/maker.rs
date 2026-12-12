@@ -14,7 +14,8 @@ use serde::Serialize;
 
 use crate::choices::ChoiceReader;
 use crate::constants::{
-    JSON_EXTENSION, MOST_TABS, NAME_JOIN, NAME_MARK, PAGES, PATTERN_SCREEN, SCREEN, TITLES_JOINED,
+    JSON_EXTENSION, MOST_TABS, NAME_JOIN, NAME_MARK, PAGES, PATTERN_SCREEN, SCREEN, STEPS_SCREEN,
+    TITLES_JOINED,
 };
 use crate::screen_pages::{rows_of, tab_row, tab_sample, tab_titles};
 use crate::screens::{text_lines, ScreenReader};
@@ -43,6 +44,11 @@ impl SampleMaker {
     /// open.
     pub fn pattern_screen(&self, keys: &[&str]) -> Vec<String> {
         self.reader.screen(keys, PATTERN_SCREEN).unwrap_or_default()
+    }
+
+    /// A pattern's steps after keys, every row of them drawn; no lines where the set does not open.
+    pub fn steps_screen(&self, keys: &[&str]) -> Vec<String> {
+        self.reader.screen(keys, STEPS_SCREEN).unwrap_or_default()
     }
 
     /// Every tab of a page the keys reach, PgDn by PgDn, until a tab comes round again or the page has none; each

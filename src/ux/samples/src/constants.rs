@@ -17,6 +17,9 @@ pub const SCREEN: ScreenSize = ScreenSize { width: 240, height: 90 };
 /// A pattern's screen: as many cells as its drawing has room for on the window's glass at 1280 by 800, so that its
 /// piano roll and steps fit the glass, the tracker keeping the cursor in view in them as on its own screen.
 pub const PATTERN_SCREEN: ScreenSize = ScreenSize { width: 100, height: 30 };
+/// A pattern's steps: as wide as its screen, tall enough that the tracker draws every row of every section open, so
+/// that none is cut off; the glass scrolls them.
+pub const STEPS_SCREEN: ScreenSize = ScreenSize { width: PATTERN_SCREEN.width, height: 200 };
 /// The folder the set is copied into before it is opened, so that the example is never written, under the output.
 pub const COPY_FOLDER: &str = "set";
 /// The output's folder of pages and its file of the sidebar's lists, beside the extension of a written file.
@@ -105,6 +108,8 @@ pub const GENERATORS_HEADING: &str = "SELECT GENERATOR";
 pub const NEW_GROUP: &str = "+ New";
 /// A draw section's row: its open or closed mark, a space, and its name of two letters ending in D.
 pub const DRAW_MARKS: [char; 2] = ['+', '-'];
+/// The mark of an open section, a draw section's or a pattern's steps'.
+pub const OPEN_MARK: char = '-';
 pub const DRAW_END: char = 'D';
 pub const DRAW_NAME_CELLS: usize = 2;
 /// The Song mode's first row, which opens the set's own page, its File/Global page.

@@ -35,7 +35,8 @@ function Column({ column, cursor }: { column: ColumnDescription; cursor: TargetI
 export function Details({ details }: { details: DetailsDescription }) {
   const box = useCursorInView(details.cursor);
   const frame = useOverflowMark();
-  const kind = details.grid ? 'tab-box drawing' : `${SCROLL_AREA} tab-box`;
+  const isDrawingAlone = details.grid !== null && details.sections.length === 0;
+  const kind = isDrawingAlone ? 'tab-box drawing' : `${SCROLL_AREA} tab-box`;
   return (
     <div class="details">
       <div class="caption">{details.stripe.caption}</div>

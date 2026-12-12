@@ -1,16 +1,16 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Draws page's action, with the tracker's keys (Space and ENTER): the section the cursor is on opens, or closes.
-//! It takes Space over the window's Play there, as the tracker's Draws page does.
+//! The action of a page with sections that open and close (the Draws page's, a pattern's steps'), with the tracker's
+//! keys (Space and ENTER): the section the cursor is on opens, or closes. It takes Space over the window's Play on a
+//! section's row, as the tracker's pages do.
 
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::actions::{applies_if, ActionId, UserAction};
-use crate::description::sidebar::ModeId;
+use crate::description::page::PageDescription;
 use crate::keys::chords::KeyChord;
 use crate::window::cursor_place::CursorPlace;
-use crate::window::page_address::PageAddress;
 use crate::window::UxWindow;
 
 pub static ACTIONS: [UserAction; 1] = [UserAction::new(
@@ -27,7 +27,7 @@ pub static ACTIONS: [UserAction; 1] = [UserAction::new(
     Vec::new()
 })];
 
-/// Whether the page shown is a draw section's.
-pub fn is_on_draws(window: &UxWindow) -> bool {
-    matches!(window.page_address(), PageAddress::Item { mode: ModeId::Draws, .. })
+/// Whether the page shown has sections that open and close.
+pub fn has_sections(window: &UxWindow) -> bool {
+    matches!(window.describe_page(), PageDescription::Details(details) if !details.sections.is_empty())
 }

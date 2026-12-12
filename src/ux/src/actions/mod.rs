@@ -8,11 +8,11 @@
 
 pub mod arrange;
 pub mod bars;
-pub mod draws;
 pub mod instrument;
 pub mod menus;
 pub mod modes;
 pub mod pattern;
+pub mod sections;
 pub mod sidebar;
 pub mod window;
 
@@ -27,8 +27,8 @@ use llamatron_strings::text::window::{
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::actions::draws::is_on_draws;
 use crate::actions::instrument::is_on_instrument_side;
+use crate::actions::sections::has_sections;
 use crate::description::page::PageDescription;
 use crate::keys::chords::KeyChord;
 use crate::window::engine_request::EngineRequest;
@@ -120,15 +120,15 @@ pub enum ActionScope {
 }
 
 /// The part of the window whose actions a file of the table holds: the window's own, Arrange's, a track's Instrument
-/// side's, a pattern's page's, a draw section's page's, the sidebar's, each of which belongs to some of its modes, and
-/// the sidebar's modes', reached from its mode icons and its list alike.
+/// side's, a pattern's page's, a page's with sections that open and close, the sidebar's, each of which belongs to
+/// some of its modes, and the sidebar's modes', reached from its mode icons and its list alike.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ActionOwner {
     Window,
     Arrange,
     InstrumentSide,
     Pattern,
-    Draws,
+    Sections,
     Sidebar,
     Modes,
 }
@@ -140,7 +140,7 @@ impl ActionOwner {
         ActionOwner::Arrange,
         ActionOwner::InstrumentSide,
         ActionOwner::Pattern,
-        ActionOwner::Draws,
+        ActionOwner::Sections,
         ActionOwner::Sidebar,
         ActionOwner::Modes,
     ];
@@ -152,7 +152,7 @@ impl ActionOwner {
             ActionOwner::Arrange => &arrange::ACTIONS,
             ActionOwner::InstrumentSide => &instrument::ACTIONS,
             ActionOwner::Pattern => &pattern::ACTIONS,
-            ActionOwner::Draws => &draws::ACTIONS,
+            ActionOwner::Sections => &sections::ACTIONS,
             ActionOwner::Sidebar => &sidebar::ACTIONS,
             ActionOwner::Modes => &modes::ACTIONS,
         }
@@ -165,7 +165,7 @@ impl ActionOwner {
             ActionOwner::Arrange => matches!(window.describe_page(), PageDescription::Arrange(_)),
             ActionOwner::InstrumentSide => is_on_instrument_side(window),
             ActionOwner::Pattern => window.page_address().is_pattern(),
-            ActionOwner::Draws => is_on_draws(window),
+            ActionOwner::Sections => has_sections(window),
         }
     }
 
@@ -176,7 +176,7 @@ impl ActionOwner {
             ActionOwner::Arrange
             | ActionOwner::InstrumentSide
             | ActionOwner::Pattern
-            | ActionOwner::Draws => scope == ActionScope::Page,
+            | ActionOwner::Sections => scope == ActionScope::Page,
             ActionOwner::Sidebar => scope == ActionScope::Sidebar,
             ActionOwner::Modes => matches!(scope, ActionScope::Sidebar | ActionScope::Modes),
         }

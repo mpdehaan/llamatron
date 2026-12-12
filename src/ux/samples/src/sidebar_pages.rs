@@ -6,8 +6,8 @@
 
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
-use llamatron_strings::text::window::MSG_WINDOW_ACTION_HINT;
-use llamatron_ux::description::details::{PageColor, PageSection};
+use llamatron_strings::text::window::{ERR_WINDOW_STEPS_SECTIONS, MSG_WINDOW_ACTION_HINT};
+use llamatron_ux::description::details::{DetailsDescription, PageColor, PageSection};
 use llamatron_ux::description::grid::CharacterGrid;
 use llamatron_ux::description::sidebar::{ModeId, SidebarMode};
 use llamatron_ux::keys::constants::{DOWN, ENTER, PAGEDOWN, TAB};
@@ -17,11 +17,12 @@ use llamatron_ux::window::page_address::PageAddress;
 use llamatron_ux::window::targets::TargetId;
 
 use crate::constants::{
-    BLANK, BLANK_TEXT, CURSOR, DRAWS, DRAW_END, DRAW_FILE, DRAW_MARKS, DRAW_NAME_CELLS,
-    FILTER_TARGET, FIRST_MODE_TARGET, FIRST_SHOWN_MODE, GENERATORS, GENERATORS_HEADING, GROOVES,
-    GROOVES_HEADING, GROOVE_FILE, MIXERS, MIXER_FILE, MODES, NEW_GROUP, NEW_ROW, PATTERNS,
-    PATTERNS_HEADING, PATTERN_FILE, PIANO_ROLL, SCALES, SCALES_HEADING, SCALE_FILE, SET_FILE,
-    SET_FILE_NAME, SET_ROW, SONGS, SONGS_HEADING, SONG_FILE, STEPS, USE_MARK,
+    BLANK, BLANK_TEXT, BOXES, BOX_BOTTOM, CURSOR, DRAWS, DRAW_END, DRAW_FILE, DRAW_MARKS,
+    DRAW_NAME_CELLS, FILTER_TARGET, FIRST_MODE_TARGET, FIRST_SHOWN_MODE, GENERATORS,
+    GENERATORS_HEADING, GROOVES, GROOVES_HEADING, GROOVE_FILE, MIXERS, MIXER_FILE, MODES,
+    NEW_GROUP, NEW_ROW, OPEN_MARK, PATTERNS, PATTERNS_HEADING, PATTERN_FILE, PIANO_ROLL, SCALES,
+    SCALES_HEADING, SCALE_FILE, SET_FILE, SET_FILE_NAME, SET_ROW, SONGS, SONGS_HEADING, SONG_FILE,
+    STEPS, TAB_EDGE, TITLES_JOINED, USE_MARK,
 };
 use crate::maker::{SampleMaker, Samples};
 use crate::screen_pages::{body_lines, drawn_page, list_names, tab_titles};
@@ -124,7 +125,7 @@ fn patterns_list(maker: &mut SampleMaker) -> Result<ModeList, String> {
             let to_pattern = [to_group.clone(), vec![DOWN; row], vec![ENTER]].concat();
             let roll = drawn_page(&maker.pattern_screen(&to_pattern), PageColor::Patterns);
             let to_steps = [to_pattern.as_slice(), &[TAB]].concat();
-            let steps = drawn_page(&maker.pattern_screen(&to_steps), PageColor::Patterns);
+            let steps = steps_page(maker, &to_steps)?;
             let views = vec![
                 PageView { name: PIANO_ROLL.to_string(), page: roll },
                 PageView { name: STEPS.to_string(), page: steps },
@@ -135,6 +136,69 @@ fn patterns_list(maker: &mut SampleMaker) -> Result<ModeList, String> {
         found.push(RowGroup { group: Some(group), names });
     }
     Ok(ModeList { mode: ModeId::Patterns, page: None, groups: found })
+}
+
+/// A pattern's steps, drawn on a screen tall enough for every row: the rows above the first section as the terminal
+/// draws them, then each section the tracker lists, opening and closing, open where the tracker opens it at the start;
+/// each section's lines are read with every section opened (PageDown to its heading, ENTER on one closed). Refused
+/// where a section does not open so.
+fn steps_page(maker: &SampleMaker, to_steps: &[&str]) -> Result<DetailsDescription, String> {
+    let shut = maker.steps_screen(to_steps);
+    let body = body_lines(&shut);
+    let headings: Vec<(usize, bool, String)> = body
+        .iter()
+        .enumerate()
+        .filter_map(|(at, line)| section_heading(line).map(|(is_open, title)| (at, is_open, title)))
+        .collect();
+    let mut keys = to_steps.to_vec();
+    for (_, is_open, _) in &headings {
+        keys.push(PAGEDOWN);
+        if !is_open {
+            keys.push(ENTER);
+        }
+    }
+    let opened_screen = maker.steps_screen(&keys);
+    let opened = body_lines(&opened_screen);
+    let starts: Vec<usize> = (0..opened.len())
+        .filter(|at| section_heading(&opened[*at]).is_some_and(|(is_open, _)| is_open))
+        .collect();
+    if starts.len() != headings.len() {
+        let titles: Vec<&str> = headings.iter().map(|(_, _, title)| title.as_str()).collect();
+        let names = [(fill::NAMES, titles.join(TITLES_JOINED).into())];
+        return Err(named(ERR_WINDOW_STEPS_SECTIONS, &names));
+    }
+    let mut targets = Targets::default();
+    let mut sections = Vec::new();
+    for (at, ((_, is_open, title), start)) in headings.iter().zip(&starts).enumerate() {
+        let end = starts.get(at + 1).copied().unwrap_or_else(|| table_end(opened, *start));
+        let lines = opened[start + 1..end].to_vec();
+        let grid = CharacterGrid { lines };
+        let target = targets.next_target();
+        sections.push(PageSection { target, title: title.clone(), is_open: *is_open, grid });
+    }
+    let first = headings.first().map_or(body.len(), |(at, ..)| *at);
+    let mut page = drawn_page(&shut, PageColor::Patterns);
+    page.grid = Some(CharacterGrid { lines: body[..first].to_vec() });
+    let every_line: usize = sections.iter().map(|section| section.grid.lines.len() + 1).sum();
+    page.tab_box.rows = u32::try_from(first + every_line).unwrap_or(u32::MAX);
+    page.sections = sections;
+    Ok(page)
+}
+
+/// A section's heading in the steps, where a line is one: whether it is open by its mark, and its title.
+fn section_heading(line: &str) -> Option<(bool, String)> {
+    let text = line.trim_matches(|letter: char| letter == TAB_EDGE || letter.is_whitespace());
+    let (mark, title) = text.split_once(BLANK)?;
+    let is_mark = mark.chars().count() == 1 && mark.starts_with(DRAW_MARKS);
+    let is_heading =
+        is_mark && !title.is_empty() && !title.contains(|letter| BOXES.contains(letter));
+    is_heading.then(|| (mark.starts_with(OPEN_MARK), title.trim().to_string()))
+}
+
+/// The line past a table's bottom edge, the first at or after a line; the lines' end where there is none.
+fn table_end(lines: &[String], from: usize) -> usize {
+    let bottom = lines[from..].iter().position(|line| line.trim_start().starts_with(BOX_BOTTOM));
+    bottom.map_or(lines.len(), |at| from + at + 1)
 }
 
 /// The mixers, each its tab of the Mixers page, which opens on that tab.

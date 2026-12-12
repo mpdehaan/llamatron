@@ -96,6 +96,7 @@ pub enum DoorStep {
     ScrollArrow { down: bool, count: u32 },
     Names,
     Pluses,
+    Sections,
     ClickBlank { in_sidebar: bool },
     Reach,
 }

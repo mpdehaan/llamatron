@@ -11,10 +11,10 @@ use ts_rs::TS;
 use crate::actions::{is_page_key, taking_keys, UserAction};
 use crate::window::UxWindow;
 
-/// The lines the legend has on a page (the user, 2026-12-11), and on a pattern's page, whose keys need a third so that
-/// every one shows (the user, 1244 A).
+/// The lines the legend has on a page (the user, 2026-12-11), and on a pattern's page, whose keys need more so that
+/// every one shows (the user, 1244 A): its steps' open/close makes thirteen, four a line at 1280 wide.
 pub const LEGEND_LINES: u32 = 2;
-pub const PATTERN_LEGEND_LINES: u32 = 3;
+pub const PATTERN_LEGEND_LINES: u32 = 4;
 
 /// Keys that act where the person is, in the table's order, and the lines the legend has on the page shown, the same
 /// whatever the keys, so that the page keeps its height.
