@@ -7,7 +7,7 @@
 // others. The `+` row is drawn whole, an empty cell under every track. A scene's or a clip's play button stands at
 // its cell's left edge, its light under it, and its words inset beside them; a track's light stands there before its
 // name, so that the names line up. A name too long for its cell is cut with "…" and carries the whole name for the
-// mouse-over; a play button turns to stop while its light plays. The upper-left corner is empty; the cell at the right end of the headers' row
+// mouse-over; a play button turns to stop while its light plays. The upper-left corner names the page, a label only; the cell at the right end of the headers' row
 // holds the gear, in its middle, that opens the song's settings; the top bar's Play plays the song.
 import type { ArrangeCell, ArrangeDescription, LightId, TargetId, TrackGroup } from '../generated/descriptions';
 import { ACTION_ICONS, ICONS, Icon } from '../icons';
@@ -90,7 +90,7 @@ function Headers({ arrange }: { arrange: ArrangeDescription }) {
   const { corner, cursor } = arrange;
   return (
     <>
-      <div class="corner" />
+      <div class="corner">{arrange.title}</div>
       {arrange.track_groups.map((group) => (
         <>
           {group.tracks.map((track, at) => (

@@ -170,6 +170,7 @@ fn the_keys_list_names_exactly_the_actions_with_keys_that_apply_where_the_cursor
         ActionTitle::FOCUS_AREA,
         ActionTitle::PLAY,
         ActionTitle::SILENCE,
+        ActionTitle::MODE,
     ];
     assert_eq!(on_track, expected);
     let on_scene = keys_listed(&mut on_arranges(SAMPLE_SCENE));

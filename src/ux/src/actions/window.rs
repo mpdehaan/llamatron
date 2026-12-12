@@ -7,7 +7,8 @@
 //! which the menu bar shows as the system's own and the page passes on where no text box has the caret); the top
 //! bar's (Preview pattern, shown only where a pattern can be previewed; Play, which is Listen where the page has something of its own to listen to; Stop; Silence
 //! everything); the keys list; Back; Focus area, which moves the keys between the page and the sidebar; and Jump,
-//! which opens the page of what the cursor is on, as the tracker's J does, wherever there is one. Until the window holds a set, Save and the edits are greyed and an export
+//! which opens the page of what the cursor is on, as the tracker's J does, wherever there is one; and a digit, which
+//! chooses the sidebar's mode icon of its place (1 top left), as a click does, wherever it types nothing. Until the window holds a set, Save and the edits are greyed and an export
 //! asks only for its folder, which the info bar then names.
 
 use llamatron_strings::text::about::MSG_ABOUT_TITLE;
@@ -38,7 +39,7 @@ const fn exported(id: ActionId, title: &'static str) -> UserAction {
         .doing(|_, _| vec![EngineRequest::ChooseFile(FileChoice::ExportFolder)])
 }
 
-pub static ACTIONS: [UserAction; 30] = [
+pub static ACTIONS: [UserAction; 31] = [
     UserAction::new(ActionId::About, MSG_ABOUT_TITLE, &[KeyChord::F3])
         .doing(|_, _| vec![EngineRequest::ShowAbout]),
     UserAction::new(ActionId::Quit, PageName::QUIT, &[]).doing(|_, _| vec![EngineRequest::Quit]),
@@ -107,6 +108,12 @@ pub static ACTIONS: [UserAction; 30] = [
         .when(|window| applies_if(window.is_playing()))
         .doing(stop),
     UserAction::new(ActionId::Silence, ActionTitle::SILENCE, &[KeyChord::CTRL_T]).doing(stop),
+    UserAction::new(ActionId::ChooseMode, ActionTitle::MODE, &KeyChord::ICON_DIGITS)
+        .when(|window| present_if(window.can_choose_mode_by_digit()))
+        .doing(|window, key| {
+            let at = KeyChord::ICON_DIGITS.iter().position(|digit| Some(digit) == key);
+            at.map(|at| window.choose_icon(at)).unwrap_or_default()
+        }),
 ];
 
 /// The standing of Play or of Listen: on a page that has something of its own to listen to, Listen stands in Play's

@@ -102,7 +102,7 @@ impl SampleStart {
     /// The page an object's page sample is; none for any other sample.
     pub fn address(&self) -> Option<PageAddress> {
         match self {
-            SampleStart::Page(name) => PageFile::read(name).map(|file| file.address),
+            SampleStart::Page(name) => PageFile::read(name).ok().map(|file| file.address),
             SampleStart::File(_) | SampleStart::StressTable => None,
         }
     }

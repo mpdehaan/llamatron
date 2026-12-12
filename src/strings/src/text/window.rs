@@ -29,6 +29,8 @@ pub const MSG_WINDOW_NOT_BUILT: &str = "{action}: not built yet";
 pub const MSG_WINDOW_PATTERN_GROUP: &str = "Pattern group";
 /// The last row of the top bar's dropdown of songs, which adds a song.
 pub const MSG_WINDOW_ADD_SONG_ROW: &str = "+ Add";
+/// The title of the dialog that names each page file the window could not read, beside why.
+pub const ERR_WINDOW_UNREADABLE_PAGES: &str = "These pages could not be read";
 /// What parts an action's keys where it has more than one, as the tracker shows them.
 pub const MSG_WINDOW_KEYS_JOINED: &str = "/";
 

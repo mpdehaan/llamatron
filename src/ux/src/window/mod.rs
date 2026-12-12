@@ -18,6 +18,7 @@ mod tests;
 
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
+use llamatron_strings::text::labels::Crumb;
 use llamatron_strings::text::window::{MSG_WINDOW_ADD_SONG_ROW, MSG_WINDOW_NOT_BUILT};
 
 use crate::actions::bars::{SIDEBAR_FOOT, TOP_BAR, TOP_BAR_SET, TOP_BAR_SONG, VIEW_SWITCH};
@@ -39,8 +40,10 @@ use crate::keys::constants::{DOWN, ENTER, LEFT, RIGHT, UP};
 use crate::keys::key_names::tracker_key;
 use crate::lights::LightReport;
 use crate::sample_pages::moves::{sidebar_step, SampleMove};
+use crate::sample_pages::page_sample::PageFile;
 use crate::sample_pages::sample_start::{SampleOpening, SampleStart};
 use crate::sample_pages::SamplePages;
+use crate::subwindows::unreadable_pages::unreadable_pages;
 use crate::window::cursor_place::CursorPlace;
 use crate::window::engine_request::EngineRequest;
 use crate::window::input::{
@@ -102,7 +105,8 @@ impl Default for UxWindow {
             sidebar: SidebarState::default(),
             key_region: KeyRegion::Page,
             top_bar_cursor: 0,
-            subwindow: SubwindowDescription::Closed,
+            subwindow: unreadable_pages(PageFile::unreadable())
+                .unwrap_or(SubwindowDescription::Closed),
             picker: None,
             notice: InfoBarDescription::default(),
             described: DescribedRegions::default(),
@@ -159,6 +163,7 @@ impl UxWindow {
             PageDescription::Details(details) => details.view_switch = self.view_switch(),
             PageDescription::Arrange(arrange) => {
                 arrange.song_settings = action_button(self, ActionId::SongSettings);
+                arrange.title = Some(Crumb::ARRANGE.to_string());
             }
             PageDescription::List(_) => {}
         }
@@ -607,6 +612,24 @@ impl UxWindow {
         }
     }
 
+    /// Whether a digit chooses a sidebar mode where the keys are: anywhere but in a dialog or a dropdown, in the
+    /// filter box, or on a field a digit types into, by its kind of control.
+    pub(crate) fn can_choose_mode_by_digit(&self) -> bool {
+        let page = self.describe_page();
+        let is_typed_into = match (&page, page.cursor_place()) {
+            (PageDescription::Details(details), Some(CursorPlace::Field(name))) => {
+                details.field(&name).is_some_and(|field| field.control.is_typed_into())
+            }
+            _ => false,
+        };
+        let is_typing = match self.key_region {
+            KeyRegion::Filter => true,
+            KeyRegion::Page => is_typed_into,
+            KeyRegion::TopBar | KeyRegion::Modes | KeyRegion::Group | KeyRegion::List => false,
+        };
+        !self.has_subwindow() && !is_typing
+    }
+
     /// Whether the keys are on the sidebar's mode icons.
     pub(crate) fn is_on_mode_icons(&self) -> bool {
         self.key_region == KeyRegion::Modes && !self.has_subwindow()
@@ -713,12 +736,14 @@ impl UxWindow {
     }
 
     /// Open a page over the others, on its first tab, the cursor on its first place, where it has a sample; whether it
-    /// has one.
+    /// has one. Where it has none and a page file did not read, the dialog naming those files opens instead.
     fn open(&mut self, address: PageAddress) -> bool {
         let has_sample = self.samples.open_page(&address);
         if has_sample {
             self.trail.open(address);
             self.trail.top_mut().cursor = self.opening_place();
+        } else if let Some(dialog) = unreadable_pages(PageFile::unreadable()) {
+            self.open_subwindow(dialog);
         }
         has_sample
     }

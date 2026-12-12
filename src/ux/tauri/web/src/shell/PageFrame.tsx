@@ -14,6 +14,7 @@ import type {
   ButtonDescription,
   DetailsDescription,
   KeyLegend,
+  PageColor,
   PageDescription,
   SubwindowDescription,
 } from '../generated/descriptions';
@@ -22,6 +23,9 @@ import { Details } from '../looks/Details';
 import { Look } from '../looks/Look';
 import { Legend } from '../widgets/Legend';
 import { Subwindow } from './Subwindow';
+
+/** The stripe's color on Arrange's own grid, under every page. */
+const HOME: PageColor = 'Home';
 
 type Frame = {
   page: PageDescription | null;
@@ -54,7 +58,7 @@ export function PageFrame({ page, isOverArrange, home, subwindow, legend }: Fram
           </span>
         )}
       </nav>
-      <div class="stripe" data-page-color={details?.stripe.color} />
+      <div class="stripe" data-page-color={details?.stripe.color ?? HOME} />
       <div class="glass-stack" style={{ '--legend-lines': legend?.lines }}>
         <div class="glass">{under.current && <Look page={under.current} />}</div>
         {details && (

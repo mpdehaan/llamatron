@@ -135,9 +135,11 @@ pub struct PageStripe {
     pub caption: String,
 }
 
-/// The families of pages, each with its color in the page's style sheet.
+/// The families of pages, each with its color in the page's style sheet; Home is Arrange's own grid, the page under
+/// every other, whose stripe stands light gray (1341), apart from the pages reached from it.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq)]
 pub enum PageColor {
+    Home,
     Arrange,
     Songs,
     Patterns,
@@ -274,6 +276,13 @@ pub enum FieldControl {
     OwnEditor,
     MultiPicker,
     Fixed,
+}
+
+impl FieldControl {
+    /// Whether a digit typed on the field enters its value, as on the tracker's numbers and typed text (1340).
+    pub fn is_typed_into(&self) -> bool {
+        matches!(self, FieldControl::Gauge { .. } | FieldControl::Stepped | FieldControl::Typed)
+    }
 }
 
 /// A choice field's choices in its picker's order, and the place of the one it holds.

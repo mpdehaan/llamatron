@@ -203,6 +203,8 @@
 
 /* Each page's color, from the tracker's own (src/tracker/src/screen/themes.rs), with the caption's ink the tracker
    puts on it: black on a light color, white on a dark one. The color shows only in the stripe. */
+/* Arrange's own grid, the page under every other: light gray, the window's own (1341). */
+[data-page-color='Home'] { --page-color: rgb(200 200 200); --page-caption: #000000; }
 [data-page-color='Arrange'] { --page-color: rgb(0 200 230); --page-caption: #000000; }
 [data-page-color='Songs'] { --page-color: rgb(0 90 255); --page-caption: #ffffff; }
 [data-page-color='Patterns'] { --page-color: rgb(220 0 0); --page-caption: #ffffff; }

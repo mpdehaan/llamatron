@@ -19,6 +19,9 @@ use llamatron_ux::description::arrange::ArrangeDescription;
 use llamatron_ux::sample_pages::page_sample::PageFile;
 use llamatron_ux::sample_pages::sample_file::SampleFile;
 use llamatron_ux::sample_pages::sidebar_sample::SidebarSample;
+use llamatron_ux::testing::constants::SAMPLE_TRACK_PAGE;
+use llamatron_ux::window::page_address::PageAddress;
+use serde::Deserialize;
 use serde_json::Value;
 
 use crate::details::JUMP;
@@ -30,6 +33,9 @@ use crate::DoorStep;
 const ENTER: &str = "Enter";
 const ESC: &str = "Escape";
 const KEYS_LIST: &str = "F1";
+/// The digits that choose the second and third of the sidebar's modes.
+const SECOND_MODE: &str = "2";
+const THIRD_MODE: &str = "3";
 /// The top bar's buttons this walk never presses: those that sound (no test plays through the speakers) and Open,
 /// which shows the system's chooser of files, a window of its own.
 const NEVER_PRESSED: [ActionId; 4] =
@@ -178,6 +184,8 @@ fn sidebar_rows() -> Vec<(String, Option<String>)> {
 /// Every main path walked on a tour just started on Arrange (the test is the tour's, beside its others).
 pub(crate) fn walk_every_main_path(tour: &mut Tour) {
     let mut walk = MainPaths { tour, kinds: BTreeSet::new(), is_left_by_escape: true };
+    every_page_file_reads_and_the_window_opens_on_no_dialog(&mut walk);
+    a_digit_chooses_a_mode_from_the_glass_and_types_on_a_number_field(&mut walk);
     for name in arrange_things() {
         for way in WAYS_IN {
             walk.open(&name, way, Place::Glass);
@@ -194,6 +202,61 @@ pub(crate) fn walk_every_main_path(tour: &mut Tour) {
     every_top_bar_button_answers_and_arrange_still_opens(&mut walk);
     the_keys_list_opens_and_closes_and_arrange_still_opens(&mut walk);
     every_kind_of_page_the_samples_hold_was_opened(&mut walk);
+}
+
+/// Every page file reads, and the window opens with no dialog over it (one naming a file that does not read would).
+fn every_page_file_reads_and_the_window_opens_on_no_dialog(walk: &mut MainPaths<'_>) {
+    for page in PageFile::unreadable() {
+        walk.tour.fault(format!("the page {} does not read: {}", page.name, page.reason));
+    }
+    let shown: Option<crate::SubwindowShown> = walk.tour.ask(&DoorStep::Subwindow);
+    walk.tour.expect(shown.is_none(), format!("the window opens on a dialog: {shown:?}"));
+}
+
+/// The sidebar's heading, which names the mode shown, of all the sidebar's answer holds.
+#[derive(Deserialize)]
+struct SidebarHeading {
+    heading: String,
+}
+
+fn sidebar_heading(walk: &mut MainPaths<'_>) -> String {
+    let sidebar: SidebarHeading = walk.tour.ask(&DoorStep::Sidebar);
+    sidebar.heading
+}
+
+/// A digit pressed on Arrange's glass, the cursor on a clip, chooses the mode of its icon; pressed on the sample
+/// track's page with the cursor on a field a digit types into, it chooses none, and the page stays.
+fn a_digit_chooses_a_mode_from_the_glass_and_types_on_a_number_field(walk: &mut MainPaths<'_>) {
+    let modes = sidebar_rows();
+    let second = modes.get(1).map(|(hint, _)| hint.clone()).unwrap_or_default();
+    let _: Value = walk.tour.ask(&DoorStep::Button { hint: second });
+    let second_heading = sidebar_heading(walk);
+    let first = modes.first().map(|(hint, _)| hint.clone()).unwrap_or_default();
+    let _: Value = walk.tour.ask(&DoorStep::Button { hint: first });
+    walk.tour.click(&arrange_things().pop().unwrap_or_default());
+    walk.tour.press(&[SECOND_MODE]);
+    let heading = sidebar_heading(walk);
+    walk.tour.expect(heading == second_heading, format!("2 on a clip shows {heading:?}"));
+    let file = PageFile::read(SAMPLE_TRACK_PAGE);
+    let first_tab = file.as_ref().ok().and_then(|file| file.tabs.first());
+    let typed = first_tab.and_then(|tab| tab.fields().find(|field| field.control.is_typed_into()));
+    let label = typed.map(|field| field.label.clone()).unwrap_or_default();
+    walk.tour
+        .expect(!label.is_empty(), "the sample track's first tab has no field a digit types into");
+    let track = match file.map(|file| file.address) {
+        Ok(PageAddress::Track { track }) => track,
+        _ => first_track(),
+    };
+    let _: Value = walk.tour.ask(&DoorStep::Open { text: track });
+    let caption = walk.caption();
+    walk.tour.click(&label);
+    walk.tour.press(&[THIRD_MODE]);
+    let (after, still) = (sidebar_heading(walk), walk.caption());
+    walk.tour.expect(
+        after == heading && still == caption,
+        format!("3 on {label} shows the mode {after:?} and the page {still:?}"),
+    );
+    walk.leave();
 }
 
 /// A clip's page opened by ENTER, then J there opens a pattern over it, which ESC leaves for the clip.

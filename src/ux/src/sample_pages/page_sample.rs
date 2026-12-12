@@ -32,6 +32,20 @@ pub struct PageFile {
     pub views: Vec<PageView>,
 }
 
+/// The page files as read: those that read, and those that do not.
+#[derive(Default)]
+struct PageFiles {
+    read: Vec<PageFile>,
+    unreadable: Vec<UnreadablePage>,
+}
+
+/// A page file that does not read: its name, and why.
+#[derive(Clone, Debug, PartialEq)]
+pub struct UnreadablePage {
+    pub name: String,
+    pub reason: String,
+}
+
 /// One view of a page that has more than one, and its name.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -60,17 +74,35 @@ impl PageFile {
         )
     }
 
-    /// The file read; none where it is not there or does not read.
-    pub fn read(name: &str) -> Option<PageFile> {
-        serde_json::from_str(&PageFile::text(name).ok()?).ok()
+    /// The file read; why not where it is not there or does not read.
+    pub fn read(name: &str) -> Result<PageFile, String> {
+        let text = PageFile::text(name).map_err(|error| error.to_string())?;
+        serde_json::from_str(&text).map_err(|error| error.to_string())
     }
 
-    /// Every page file that reads, read once while the program runs.
-    pub fn all() -> &'static [PageFile] {
-        static FILES: OnceLock<Vec<PageFile>> = OnceLock::new();
+    /// Every page file, read once while the program runs.
+    fn read_all() -> &'static PageFiles {
+        static FILES: OnceLock<PageFiles> = OnceLock::new();
         FILES.get_or_init(|| {
-            PageFile::names().iter().filter_map(|name| PageFile::read(name)).collect()
+            let mut files = PageFiles::default();
+            for name in PageFile::names() {
+                match PageFile::read(&name) {
+                    Ok(file) => files.read.push(file),
+                    Err(reason) => files.unreadable.push(UnreadablePage { name, reason }),
+                }
+            }
+            files
         })
+    }
+
+    /// Every page file that reads.
+    pub fn all() -> &'static [PageFile] {
+        &PageFile::read_all().read
+    }
+
+    /// Every page file that does not read, with why: a window built before its pages' descriptions changed.
+    pub fn unreadable() -> &'static [UnreadablePage] {
+        &PageFile::read_all().unreadable
     }
 
     /// The names of the rows of its tabs' lists, a clip's patterns, the row that adds one left out.

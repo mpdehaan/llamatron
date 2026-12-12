@@ -447,7 +447,9 @@ body {
   overflow: hidden;
 }
 
+/* The stripe spans the glass under it edge to edge, so that every page, Arrange's included, is the same width. */
 .stripe {
+  margin: 0 var(--glass-margin);
   height: var(--stripe-height);
   line-height: var(--stripe-height);
   padding: 0 calc(var(--gap) * 2);

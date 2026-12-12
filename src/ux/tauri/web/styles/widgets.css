@@ -508,7 +508,7 @@
   background: var(--glass-backlight);
 }
 
-/* The empty upper-left corner stays over both the headers and the Scenes column; the gear stands in the middle of its
+/* The upper-left corner, naming the page, stays over both the headers and the Scenes column; the gear stands in the middle of its
    cell at the right end of the headers. */
 .corner {
   z-index: 2;

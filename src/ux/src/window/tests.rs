@@ -21,6 +21,18 @@ fn key(web: &str) -> UserInput {
 }
 
 #[test]
+fn arranges_upper_left_cell_names_the_page_and_is_no_place_for_the_cursor() {
+    let mut window = UxWindow::default();
+    let Some(PageDescription::Arrange(arrange)) = window.description().page else {
+        panic!("the window opens on Arrange");
+    };
+    assert_eq!(arrange.title.as_deref(), Some(Crumb::ARRANGE));
+    let first_row = arrange.places().first().map(|(_, place)| place.clone());
+    assert_ne!(first_row, None, "the grid has places");
+    assert!(!matches!(first_row, Some(CursorPlace::Corner)), "the upper-left cell is no place");
+}
+
+#[test]
 fn the_first_description_holds_every_region_and_an_unchanged_one_is_left_out_of_the_next() {
     let mut window = UxWindow::default();
     let first = window.description();
@@ -330,11 +342,13 @@ fn up_from_the_list_reaches_the_mode_icons_whose_enter_shows_its_mode_and_sends_
 fn a_digit_chooses_the_mode_of_its_icon_and_the_brackets_step_a_mode_stopping_at_the_ends() {
     let mut window = UxWindow::default();
     let chosen = |window: &UxWindow| window.sidebar().modes.iter().position(|mode| mode.is_chosen);
-    let (first, third) = (0, 2);
+    let (first, second, third) = (0, 1, 2);
     let digit = |at: usize| key(KeyChord::ICON_DIGITS[at].name);
-    let shown_first = chosen(&window);
+    window.perform(digit(second));
+    assert_eq!(chosen(&window), Some(second), "a digit on Arrange chooses a mode");
+    window.perform(UserInput::Region(RegionClick { region: KeyRegion::Filter }));
     window.perform(digit(third));
-    assert_eq!(chosen(&window), shown_first, "a digit on the page is the page's");
+    assert_eq!(chosen(&window), Some(second), "a digit in the filter box types");
     window.perform(UserInput::Region(RegionClick { region: KeyRegion::List }));
     window.perform(digit(third));
     assert_eq!(chosen(&window), Some(third));

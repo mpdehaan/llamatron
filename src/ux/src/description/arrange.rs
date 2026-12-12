@@ -14,10 +14,12 @@ use crate::window::targets::TargetId;
 /// The song's grid: the corner, the tracks' headers in groups each ending with the column that adds a track, a row a
 /// scene, the row that adds a scene, and the cursor's place. The headers and the scenes' column stay in place while
 /// the grid scrolls. The corner, the cell at the right end of the headers' row, draws the button that opens the
-/// song's settings, a gear.
+/// song's settings, a gear. The upper-left cell, over the scenes' column, names the page; a label, never a place for
+/// the cursor.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ArrangeDescription {
+    pub title: Option<String>,
     pub corner: ArrangeCorner,
     pub track_groups: Vec<TrackGroup>,
     pub scenes: Vec<SceneRow>,

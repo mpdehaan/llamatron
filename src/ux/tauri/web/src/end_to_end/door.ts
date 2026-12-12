@@ -50,6 +50,7 @@ const REGIONS = {
   sidebar: '.sidebar',
   page: '.page-frame',
   stripe: '.stripe',
+  glass_stack: '.glass-stack',
   info_bar: '.info-bar',
   legend: '.legend',
 };

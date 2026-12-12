@@ -21,6 +21,8 @@ use crate::{DoorStep, PageBox, PageDoor, PressTimes};
 
 /// The presses a measurement walks, and the share of them whose change must show on the first frame after the key.
 const PRESSES: u32 = 200;
+/// How far apart, in the page's pixels, two edges may stand and be one edge: below a device pixel's rounding.
+const EDGE_GRAIN: f64 = 0.5;
 const SHARE_PAINTED_FIRST: f64 = 0.95;
 /// The most llamatron's own work for a key may take, from the key to its description applied, in 95 of 100 presses
 /// (answer 1058), in milliseconds.
@@ -53,6 +55,7 @@ struct RegionBoxes {
     sidebar: Option<PageBox>,
     page: Option<PageBox>,
     stripe: Option<PageBox>,
+    glass_stack: Option<PageBox>,
     info_bar: Option<PageBox>,
     legend: Option<PageBox>,
     glass: Option<PageBox>,
@@ -65,6 +68,20 @@ impl RegionBoxes {
         let foot =
             |legend: PageBox| PageBox { top: legend.top + legend.height, height: 0.0, ..legend };
         RegionBoxes { legend: self.legend.map(foot), ..self.clone() }
+    }
+
+    /// What is wrong with the stripe over the glass: missing, or its left or right edge not the glass's, so that every
+    /// page, Arrange's included, looks the same width.
+    fn stripe_off_the_glass(&self) -> Option<String> {
+        let (Some(stripe), Some(glass)) = (self.stripe, self.glass_stack) else {
+            return Some(format!("the stripe or the glass is not shown: {self:?}"));
+        };
+        let right = |at: PageBox| at.left + at.width;
+        let is_off = (stripe.left - glass.left).abs() > EDGE_GRAIN
+            || (right(stripe) - right(glass)).abs() > EDGE_GRAIN;
+        is_off.then(|| {
+            format!("the stripe {stripe:?} does not span the glass {glass:?} edge to edge")
+        })
     }
 }
 
@@ -155,6 +172,9 @@ pub(crate) fn stop_problems(
     let mut problems = report.layout.clone();
     if report.regions.standing() != baseline.regions.standing() {
         problems.push(format!("the regions moved: {:?}", report.regions));
+    }
+    if let Some(problem) = report.regions.stripe_off_the_glass() {
+        problems.push(problem);
     }
     problems.extend(legend_problems(&report.legend, facts));
     problems.extend(top_bar_problems(&report.top_bar, &baseline.top_bar, facts.preview));

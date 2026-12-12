@@ -4,3 +4,4 @@
 //! The subwindows: frames over the page, one at a time, each holding one of the looks.
 
 pub mod keys_list;
+pub mod unreadable_pages;
