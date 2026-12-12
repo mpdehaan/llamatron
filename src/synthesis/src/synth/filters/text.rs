@@ -5,9 +5,4 @@
 //! folder.
 
 pub const MSG_CUTOFF: &str = "Cutoff";
-pub(crate) const MSG_RESONANCE: &str = "Resonance";
 pub(crate) const MSG_ENV_AMOUNT: &str = "Env amount";
-pub(crate) const MSG_KEY_TRACK: &str = "Key track";
-pub(crate) const MSG_DRIVE: &str = "Drive";
-pub(crate) const MSG_MODE: &str = "Mode";
-pub(crate) const MSG_CIRCUIT: &str = "Circuit";

@@ -14,6 +14,7 @@ pub use self::settings::AdsrEnvelope;
 pub(crate) use self::sound::*;
 use super::{text as shared, LONGEST_DECAY};
 use crate::constants::spec;
+use crate::synth::text as synth_text;
 use crate::{declared, MatrixOffers, Part};
 
 /// The longest the ADSR holds full before its decay, in milliseconds, and where its Decay and Sustain start.
@@ -22,9 +23,9 @@ const STARTING_DECAY: i64 = 300;
 const STARTING_SUSTAIN: i64 = 60;
 
 pub(crate) static HOLD: SettingDeclaration<WholeKind> =
-    declared::milliseconds(spec::HOLD, shared::MSG_HOLD, (0, LONGEST_HOLD));
+    declared::milliseconds(spec::HOLD, synth_text::MSG_HOLD, (0, LONGEST_HOLD));
 pub(crate) static DECAY: SettingDeclaration<WholeKind> =
-    declared::milliseconds(spec::DECAY, shared::MSG_DECAY, (0, LONGEST_DECAY))
+    declared::milliseconds(spec::DECAY, synth_text::MSG_DECAY, (0, LONGEST_DECAY))
         .defaulting_to(STARTING_DECAY);
 pub(crate) static SNAP: SettingDeclaration<WholeKind> =
     declared::percent(spec::SNAP, text::MSG_SNAP, 0);

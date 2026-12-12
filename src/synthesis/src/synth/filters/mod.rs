@@ -38,7 +38,7 @@ use crate::dsp::cutoff::octaves_ratio;
 use crate::dsp::four_stages::{StageUnit, STAGES};
 use crate::dsp::{HIGHEST_SHARE, LOWEST_CUTOFF};
 use crate::registry::{self, Registered};
-use crate::synth::low_pass_gate;
+use crate::synth::{low_pass_gate, text as synth_text};
 use crate::values::word;
 use crate::{declared, Part, Unit};
 
@@ -67,14 +67,14 @@ pub(crate) static CUTOFF: SettingDeclaration<WholeKind> =
     declared::gauge(spec::CUTOFF, text::MSG_CUTOFF, CUTOFF_HERTZ, Unit::Hertz)
         .defaulting_to(STARTING_CUTOFF);
 pub(crate) static RESONANCE: SettingDeclaration<WholeKind> =
-    declared::percent(spec::RESONANCE, text::MSG_RESONANCE, STARTING_RESONANCE);
+    declared::percent(spec::RESONANCE, synth_text::MSG_RESONANCE, STARTING_RESONANCE);
 pub(crate) static ENV_AMOUNT: SettingDeclaration<WholeKind> =
     declared::signed_percent(spec::ENV_AMOUNT, text::MSG_ENV_AMOUNT)
         .defaulting_to(STARTING_ENV_AMOUNT);
 pub(crate) static KEY_TRACK: SettingDeclaration<WholeKind> =
-    declared::percent(spec::KEY_TRACK, text::MSG_KEY_TRACK, STARTING_KEY_TRACK);
+    declared::percent(spec::KEY_TRACK, synth_text::MSG_KEY_TRACK, STARTING_KEY_TRACK);
 pub(crate) static DRIVE: SettingDeclaration<WholeKind> =
-    declared::percent(spec::DRIVE, text::MSG_DRIVE, 0);
+    declared::percent(spec::DRIVE, synth_text::MSG_DRIVE, 0);
 
 /// Every filter type a voice's Filter offers, each its name and its name on the picker, the empty slot first.
 pub fn offered() -> Vec<(&'static str, &'static str)> {

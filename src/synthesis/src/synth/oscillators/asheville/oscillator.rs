@@ -18,6 +18,7 @@ use super::text;
 use crate::constants::spec;
 use crate::synth::constants::part_values;
 use crate::synth::oscillators::text as shared;
+use crate::synth::text as synth_text;
 use crate::{declared, Unit};
 
 /// How many settings one oscillator has.
@@ -100,8 +101,8 @@ impl AshevilleOscillatorSettings {
                 speed.1,
                 ChoiceKind::named(text::MSG_ASHEVILLE_SPEED_NAMES),
             )
-            .short(shared::MSG_SHORT_SPEED),
-            rate: declared::lfo_rate(rate.0, rate.1).short(shared::MSG_SHORT_RATE),
+            .short(synth_text::MSG_SHORT_SPEED),
+            rate: declared::lfo_rate(rate.0, rate.1).short(synth_text::MSG_SHORT_RATE),
             range: declared::steps(range.0, range.1, footages, shown::footage)
                 .defaulting_to(starting_range)
                 .short(text::MSG_SHORT_RANGE),
@@ -109,7 +110,7 @@ impl AshevilleOscillatorSettings {
                 .defaulting_to(starting_wave)
                 .short(shared::MSG_SHORT_WAVE),
             shape: declared::percent(shape.0, shape.1, STARTING_SHAPE)
-                .short(shared::MSG_SHORT_SHAPE),
+                .short(synth_text::MSG_SHORT_SHAPE),
             tune: declared::bounded(
                 tune.0,
                 tune.1,
@@ -131,7 +132,7 @@ impl AshevilleOscillatorSettings {
                 .short(text::MSG_SHORT_SUB),
             on: SettingDeclaration::new(on.0, on.1, FlagKind)
                 .defaulting_to(STARTS_ON)
-                .short(shared::MSG_SHORT_ON),
+                .short(synth_text::MSG_SHORT_ON),
         }
     }
 }

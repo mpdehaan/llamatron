@@ -25,7 +25,7 @@ pub(crate) use self::settings::{ShelfBand, ShelfEqEffect};
 pub(crate) use self::sound::*;
 use crate::effects::frequency_steps::FrequencySteps;
 use crate::effects::knobs::Knob;
-use crate::effects::{CompiledEffect, EffectEntry};
+use crate::effects::{text as shared, CompiledEffect, EffectEntry};
 use crate::{declared, MatrixOffers};
 
 /// How far either shelf lifts or cuts, in decibels, and how many of its steps make a decibel.
@@ -52,17 +52,17 @@ const fn gain(name: &'static str, label: &'static str) -> SettingDeclaration<Who
 const fn slope(name: &'static str, label: &'static str) -> SettingDeclaration<ListedNumber> {
     declared::steps(name, label, &SLOPES, shown::slope)
         .defaulting_to(SLOPE_START)
-        .short(text::MSG_SLOPE_SHOWN)
+        .short(shared::MSG_SLOPE_SHOWN)
 }
 
 pub(crate) static LOW_FREQ: SettingDeclaration<ListedNumber> =
-    LOW_STEPS.key(constants::LOW_FREQ, text::MSG_LOW_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
+    LOW_STEPS.key(constants::LOW_FREQ, text::MSG_LOW_FREQ_LABEL).short(shared::MSG_FREQ_SHOWN);
 pub(crate) static LOW_GAIN: SettingDeclaration<WholeKind> =
     gain(constants::LOW_GAIN, text::MSG_LOW_GAIN_LABEL);
 pub(crate) static LOW_SLOPE: SettingDeclaration<ListedNumber> =
     slope(constants::LOW_SLOPE, text::MSG_LOW_SLOPE_LABEL);
 pub(crate) static HIGH_FREQ: SettingDeclaration<ListedNumber> =
-    HIGH_STEPS.key(constants::HIGH_FREQ, text::MSG_HIGH_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
+    HIGH_STEPS.key(constants::HIGH_FREQ, text::MSG_HIGH_FREQ_LABEL).short(shared::MSG_FREQ_SHOWN);
 pub(crate) static HIGH_GAIN: SettingDeclaration<WholeKind> =
     gain(constants::HIGH_GAIN, text::MSG_HIGH_GAIN_LABEL);
 pub(crate) static HIGH_SLOPE: SettingDeclaration<ListedNumber> =

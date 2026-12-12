@@ -21,7 +21,7 @@ use llamatron_strings::shown;
 pub(crate) use self::settings::CutFilterEffect;
 pub(crate) use self::sound::*;
 use crate::effects::frequency_steps::{FrequencySteps, OFF_HERTZ};
-use crate::effects::{CompiledEffect, EffectEntry};
+use crate::effects::{text as shared, CompiledEffect, EffectEntry};
 use crate::{declared, MatrixOffers};
 
 /// The low cut's steps, Off first, starting on 20 Hz to take away rumble.
@@ -41,17 +41,17 @@ const LOW_SLOPE_START: i64 = 24;
 const HIGH_SLOPE_START: i64 = 12;
 
 pub(crate) static LOW_FREQ: SettingDeclaration<ListedNumber> =
-    LOW_STEPS.key(constants::LOW_FREQ, text::MSG_LOW_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
+    LOW_STEPS.key(constants::LOW_FREQ, text::MSG_LOW_FREQ_LABEL).short(shared::MSG_FREQ_SHOWN);
 pub(crate) static LOW_SLOPE: SettingDeclaration<ListedNumber> =
     declared::steps(constants::LOW_SLOPE, text::MSG_LOW_SLOPE_LABEL, &SLOPES, shown::slope)
         .defaulting_to(LOW_SLOPE_START)
-        .short(text::MSG_SLOPE_SHOWN);
+        .short(shared::MSG_SLOPE_SHOWN);
 pub(crate) static HIGH_FREQ: SettingDeclaration<ListedNumber> =
-    HIGH_STEPS.key(constants::HIGH_FREQ, text::MSG_HIGH_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
+    HIGH_STEPS.key(constants::HIGH_FREQ, text::MSG_HIGH_FREQ_LABEL).short(shared::MSG_FREQ_SHOWN);
 pub(crate) static HIGH_SLOPE: SettingDeclaration<ListedNumber> =
     declared::steps(constants::HIGH_SLOPE, text::MSG_HIGH_SLOPE_LABEL, &SLOPES, shown::slope)
         .defaulting_to(HIGH_SLOPE_START)
-        .short(text::MSG_SLOPE_SHOWN);
+        .short(shared::MSG_SLOPE_SHOWN);
 
 pub(crate) const ENTRY: EffectEntry = EffectEntry {
     name: constants::NAME,

@@ -4,8 +4,6 @@
 //! The texts the rotary speaker shows.
 
 pub(crate) const MSG_NAME_SHOWN: &str = "Rotary";
-pub(crate) const MSG_SPEED_LABEL: &str = "FX {number} speed";
-pub(crate) const MSG_DRIVE_LABEL: &str = "FX {number} drive";
 pub(crate) const MSG_DISTANCE_LABEL: &str = "FX {number} distance";
 pub(crate) const MSG_WIDTH_LABEL: &str = "FX {number} width";
 pub(crate) const MSG_BALANCE_LABEL: &str = "FX {number} balance";
@@ -18,8 +16,6 @@ pub(crate) static MSG_DRUM_SPEED_NAMES: &[(&str, &str)] = &[
     (super::constants::DRUM_SLOW, "slow"),
     (super::constants::DRUM_STOPPED, "stopped"),
 ];
-pub(crate) const MSG_SPEED_SHOWN: &str = "Speed";
-pub(crate) const MSG_DRIVE_SHOWN: &str = "Drive";
 pub(crate) const MSG_DISTANCE_SHOWN: &str = "Distance";
 pub(crate) const MSG_WIDTH_SHOWN: &str = "Width";
 pub(crate) const MSG_BALANCE_SHOWN: &str = "Balance";

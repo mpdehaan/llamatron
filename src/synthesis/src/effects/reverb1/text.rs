@@ -6,24 +6,18 @@
 use super::constants;
 
 pub(crate) const MSG_NAME_SHOWN: &str = "Reverb 1";
-pub(crate) const MSG_PROGRAM_LABEL: &str = "FX {number} program";
 pub(crate) const MSG_BASS_LABEL: &str = "FX {number} bass";
 pub(crate) const MSG_MID_LABEL: &str = "FX {number} mid";
 pub(crate) const MSG_CROSSOVER_LABEL: &str = "FX {number} crossover";
 pub(crate) const MSG_TREBLE_DECAY_LABEL: &str = "FX {number} treble decay";
 pub(crate) const MSG_DEPTH_LABEL: &str = "FX {number} depth";
-pub(crate) const MSG_PRE_DELAY_LABEL: &str = "FX {number} pre-delay";
-pub(crate) const MSG_DIFFUSION_LABEL: &str = "FX {number} diffusion";
 pub(crate) const MSG_MODE_ENHANCE_LABEL: &str = "FX {number} mode enhance";
 pub(crate) const MSG_DECAY_OPTIMUM_LABEL: &str = "FX {number} decay optim.";
-pub(crate) const MSG_PROGRAM_SHOWN: &str = "Program";
 pub(crate) const MSG_BASS_SHOWN: &str = "Bass";
 pub(crate) const MSG_MID_SHOWN: &str = "Mid";
 pub(crate) const MSG_CROSSOVER_SHOWN: &str = "Crossover";
 pub(crate) const MSG_TREBLE_DECAY_SHOWN: &str = "Treble decay";
 pub(crate) const MSG_DEPTH_SHOWN: &str = "Depth";
-pub(crate) const MSG_PRE_DELAY_SHOWN: &str = "Pre-delay";
-pub(crate) const MSG_DIFFUSION_SHOWN: &str = "Diffusion";
 pub(crate) const MSG_MODE_ENHANCE_SHOWN: &str = "Mode enhance";
 pub(crate) const MSG_DECAY_OPTIMUM_SHOWN: &str = "Decay optim.";
 pub(crate) static MSG_PROGRAM_NAMES: &[(&str, &str)] = &[

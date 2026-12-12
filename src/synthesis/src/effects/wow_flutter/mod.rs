@@ -18,7 +18,7 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 pub(crate) use self::settings::{TapeMachine, WowFlutterEffect};
 pub(crate) use self::sound::*;
-use crate::effects::{mix, CompiledEffect, EffectEntry};
+use crate::effects::{mix, text as shared, CompiledEffect, EffectEntry};
 use crate::{declared, MatrixOffers, FULL_PERCENT};
 
 /// How much the larger and the smaller movements start swaying the tape, in percent.
@@ -33,10 +33,10 @@ pub(crate) static MACHINE: SettingDeclaration<ChoiceKind<TapeMachine>> = Setting
 .defaulting_to(TapeMachine::Cassette)
 .short(text::MSG_MACHINE_SHOWN);
 pub(crate) static WOW: SettingDeclaration<WholeKind> =
-    declared::percent(constants::WOW, text::MSG_WOW_LABEL, HALF).short(text::MSG_WOW_SHOWN);
+    declared::percent(constants::WOW, shared::MSG_WOW_LABEL, HALF).short(shared::MSG_WOW_SHOWN);
 pub(crate) static FLUTTER: SettingDeclaration<WholeKind> =
-    declared::percent(constants::FLUTTER, text::MSG_FLUTTER_LABEL, SOME)
-        .short(text::MSG_FLUTTER_SHOWN);
+    declared::percent(constants::FLUTTER, shared::MSG_FLUTTER_LABEL, SOME)
+        .short(shared::MSG_FLUTTER_SHOWN);
 pub(crate) static UNEVEN: SettingDeclaration<WholeKind> =
     declared::percent(constants::UNEVEN, text::MSG_UNEVEN_LABEL, HALF)
         .short(text::MSG_UNEVEN_SHOWN);
@@ -49,9 +49,9 @@ pub(crate) static CATCHES: SettingDeclaration<WholeKind> =
     declared::percent(constants::CATCHES, text::MSG_CATCHES_LABEL, SOME)
         .short(text::MSG_CATCHES_SHOWN);
 pub(crate) static STEREO: SettingDeclaration<FlagKind> =
-    SettingDeclaration::new(constants::STEREO, text::MSG_STEREO_LABEL, FlagKind)
+    SettingDeclaration::new(constants::STEREO, shared::MSG_STEREO_LABEL, FlagKind)
         .defaulting_to(true)
-        .short(text::MSG_STEREO_SHOWN);
+        .short(shared::MSG_STEREO_SHOWN);
 pub(crate) static MIX: SettingDeclaration<WholeKind> = mix(FULL_PERCENT);
 
 pub(crate) const ENTRY: EffectEntry = EffectEntry {

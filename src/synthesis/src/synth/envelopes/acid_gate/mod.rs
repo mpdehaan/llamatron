@@ -14,10 +14,10 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 pub(crate) use self::settings::AcidGateEnvelope;
 pub(crate) use self::sound::*;
-use super::text as shared;
 use crate::constants::spec;
 use crate::synth::circuit::CircuitRevision;
 use crate::synth::constants::part_values;
+use crate::synth::text as synth_text;
 use crate::{declared, MatrixOffers, Part, Unit};
 
 /// Where the Acid gate's settings start, and the ranges of its accent's threshold, in velocity, and of its times.
@@ -35,7 +35,7 @@ const STARTING_SOFT_ATTACK: i64 = 30;
 pub(crate) static CIRCUIT: SettingDeclaration<ChoiceKind<CircuitRevision>> =
     SettingDeclaration::new(
         part_values::CIRCUIT,
-        shared::MSG_CIRCUIT,
+        synth_text::MSG_CIRCUIT,
         ChoiceKind::named(text::MSG_ACID_GATE_CIRCUIT_NAMES),
     )
     .defaulting_to(CircuitRevision::Stock);

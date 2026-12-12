@@ -11,13 +11,13 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 pub(crate) use self::settings::CleanAmp;
-use super::text as shared;
 use crate::constants::spec;
+use crate::synth::text as synth_text;
 use crate::{declared, MatrixOffers, Part};
 
 /// How Env 1 opens a Clean amp, from linear to exponential, and how warmly it rounds off its loudest moments.
 pub(crate) static RESPONSE: SettingDeclaration<WholeKind> =
-    declared::percent(spec::RESPONSE, shared::MSG_RESPONSE, 0);
+    declared::percent(spec::RESPONSE, synth_text::MSG_RESPONSE, 0);
 pub(crate) static AMP_CHARACTER: SettingDeclaration<WholeKind> =
     declared::percent(spec::AMP_CHARACTER, text::MSG_AMP_CHARACTER, 0);
 

@@ -26,7 +26,7 @@ use llamatron_strings::synths;
 
 pub(crate) use self::settings::Reverb1Effect;
 pub(crate) use self::sound::*;
-use crate::effects::{mix, CompiledEffect, EffectEntry};
+use crate::effects::{mix, text as shared, CompiledEffect, EffectEntry};
 use crate::{declared, MatrixOffers, Unit};
 
 /// The machine's own rate.
@@ -42,10 +42,10 @@ const DIFFUSIONS: (i64, i64) = (1, 63);
 
 pub(crate) static PROGRAM: SettingDeclaration<WordListKind> = SettingDeclaration::new(
     constants::PROGRAM,
-    text::MSG_PROGRAM_LABEL,
+    shared::MSG_PROGRAM_LABEL,
     WordListKind::named(text::MSG_PROGRAM_NAMES),
 )
-.short(text::MSG_PROGRAM_SHOWN);
+.short(shared::MSG_PROGRAM_SHOWN);
 pub(crate) static BASS: SettingDeclaration<WholeKind> =
     declared::gauge(constants::BASS, text::MSG_BASS_LABEL, DECAYS, Unit::TenthSeconds)
         .defaulting_to(30)
@@ -71,17 +71,17 @@ pub(crate) static DEPTH: SettingDeclaration<WholeKind> =
         .defaulting_to(35)
         .short(text::MSG_DEPTH_SHOWN);
 pub(crate) static PRE_DELAY: SettingDeclaration<WholeKind> =
-    declared::milliseconds(constants::PRE_DELAY, text::MSG_PRE_DELAY_LABEL, PRE_DELAYS)
+    declared::milliseconds(constants::PRE_DELAY, shared::MSG_PRE_DELAY_LABEL, PRE_DELAYS)
         .defaulting_to(24)
-        .short(text::MSG_PRE_DELAY_SHOWN);
+        .short(shared::MSG_PRE_DELAY_SHOWN);
 pub(crate) static DIFFUSION: SettingDeclaration<WholeKind> = declared::bounded(
     constants::DIFFUSION,
-    text::MSG_DIFFUSION_LABEL,
+    shared::MSG_DIFFUSION_LABEL,
     DIFFUSIONS,
     synths::MSG_NUMBER_SHOWN,
 )
 .defaulting_to(40)
-.short(text::MSG_DIFFUSION_SHOWN);
+.short(shared::MSG_DIFFUSION_SHOWN);
 pub(crate) static MODE_ENHANCE: SettingDeclaration<FlagKind> =
     SettingDeclaration::new(constants::MODE_ENHANCE, text::MSG_MODE_ENHANCE_LABEL, FlagKind)
         .defaulting_to(true)

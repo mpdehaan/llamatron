@@ -24,7 +24,7 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 pub(crate) use self::settings::{TapeEffect, TapeSpeed};
 pub(crate) use self::side::TapeSample;
 pub(crate) use self::sound::*;
-use crate::effects::{mix, CompiledEffect, EffectEntry};
+use crate::effects::{mix, text as shared, CompiledEffect, EffectEntry};
 use crate::{declared, MatrixOffers, FULL_PERCENT};
 
 /// How hard the tape is pushed, and how much its head bump lifts, as it starts, in percent.
@@ -33,25 +33,26 @@ const HALF: i64 = FULL_PERCENT / 2;
 const STARTING_ASPERITY: i64 = 25;
 
 pub(crate) static DRIVE: SettingDeclaration<WholeKind> =
-    declared::percent(constants::DRIVE, text::MSG_DRIVE_LABEL, HALF).short(text::MSG_DRIVE_SHOWN);
+    declared::percent(constants::DRIVE, shared::MSG_DRIVE_LABEL, HALF)
+        .short(shared::MSG_DRIVE_SHOWN);
 pub(crate) static SPEED: SettingDeclaration<ChoiceKind<TapeSpeed>> = SettingDeclaration::new(
     constants::SPEED,
-    text::MSG_SPEED_LABEL,
+    shared::MSG_SPEED_LABEL,
     ChoiceKind::named(text::MSG_SPEED_NAMES),
 )
 .defaulting_to(TapeSpeed::Middle)
-.short(text::MSG_SPEED_SHOWN);
+.short(shared::MSG_SPEED_SHOWN);
 pub(crate) static BUMP: SettingDeclaration<WholeKind> =
     declared::percent(constants::BUMP, text::MSG_BUMP_LABEL, HALF).short(text::MSG_BUMP_SHOWN);
 /// Whether a mono sound reaching the tape becomes stereo, its two tracks each with parts and noises of its own.
 pub(crate) static STEREO: SettingDeclaration<FlagKind> =
-    SettingDeclaration::new(constants::STEREO, text::MSG_STEREO_LABEL, FlagKind)
-        .short(text::MSG_STEREO_SHOWN);
+    SettingDeclaration::new(constants::STEREO, shared::MSG_STEREO_LABEL, FlagKind)
+        .short(shared::MSG_STEREO_SHOWN);
 pub(crate) static WOW: SettingDeclaration<WholeKind> =
-    declared::percent(constants::WOW, text::MSG_WOW_LABEL, 0).short(text::MSG_WOW_SHOWN);
+    declared::percent(constants::WOW, shared::MSG_WOW_LABEL, 0).short(shared::MSG_WOW_SHOWN);
 pub(crate) static FLUTTER: SettingDeclaration<WholeKind> =
-    declared::percent(constants::FLUTTER, text::MSG_FLUTTER_LABEL, 0)
-        .short(text::MSG_FLUTTER_SHOWN);
+    declared::percent(constants::FLUTTER, shared::MSG_FLUTTER_LABEL, 0)
+        .short(shared::MSG_FLUTTER_SHOWN);
 pub(crate) static ASPERITY: SettingDeclaration<WholeKind> =
     declared::percent(constants::ASPERITY, text::MSG_ASPERITY_LABEL, STARTING_ASPERITY)
         .short(text::MSG_ASPERITY_SHOWN);

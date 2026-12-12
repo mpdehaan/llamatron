@@ -23,7 +23,7 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 pub(crate) use self::settings::{DelayMode, MultiTapEffect, TapSettings, TimeChange};
 pub(crate) use self::sound::*;
 use crate::constants::spec;
-use crate::effects::{mix, CompiledEffect, EffectEntry};
+use crate::effects::{mix, text as shared, CompiledEffect, EffectEntry};
 use crate::{declared, MatrixOffers, Unit};
 
 /// How much of the echoes a new MultiTap mixes in.
@@ -173,14 +173,12 @@ pub(crate) static NOISE: SettingDeclaration<WholeKind> =
     declared::percent(spec::NOISE, text::MSG_EFFECT_NOISE_LABEL, 15)
         .short(text::MSG_EFFECT_NOISE_SHOWN);
 pub(crate) static DRIVE: SettingDeclaration<WholeKind> =
-    declared::percent(spec::DRIVE, text::MSG_EFFECT_DRIVE_LABEL, 30)
-        .short(text::MSG_EFFECT_DRIVE_SHOWN);
+    declared::percent(spec::DRIVE, shared::MSG_DRIVE_LABEL, 30).short(shared::MSG_DRIVE_SHOWN);
 pub(crate) static WOW: SettingDeclaration<WholeKind> =
-    declared::percent(constants::WOW, text::MSG_EFFECT_WOW_LABEL, 10)
-        .short(text::MSG_EFFECT_WOW_SHOWN);
+    declared::percent(constants::WOW, shared::MSG_WOW_LABEL, 10).short(shared::MSG_WOW_SHOWN);
 pub(crate) static FLUTTER: SettingDeclaration<WholeKind> =
-    declared::percent(constants::FLUTTER, text::MSG_EFFECT_FLUTTER_LABEL, 5)
-        .short(text::MSG_EFFECT_FLUTTER_SHOWN);
+    declared::percent(constants::FLUTTER, shared::MSG_FLUTTER_LABEL, 5)
+        .short(shared::MSG_FLUTTER_SHOWN);
 pub(crate) static MIX: SettingDeclaration<WholeKind> = mix(STARTING_MIX);
 
 pub(crate) const ENTRY: EffectEntry = EffectEntry {

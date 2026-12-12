@@ -15,6 +15,7 @@ use llamatron_strings::synths;
 pub(crate) use self::settings::ChipFallEnvelope;
 pub(crate) use self::sound::*;
 use crate::constants::spec;
+use crate::synth::text as synth_text;
 use crate::{declared, MatrixOffers, Part};
 
 /// How slowly the Chip fall falls, from 0, fastest, to its slowest, where it starts.
@@ -22,7 +23,7 @@ const SLOWEST_PACE: i64 = 15;
 
 pub(crate) static PACE: SettingDeclaration<WholeKind> = declared::bounded(
     spec::LEVEL_PACE,
-    text::MSG_PACE,
+    synth_text::MSG_PACE,
     (0, SLOWEST_PACE),
     synths::MSG_NUMBER_SHOWN,
 )

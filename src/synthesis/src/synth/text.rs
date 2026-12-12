@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The texts the instrument page shows for the synth as a whole: its parts' names and headings, its glide shapes
-//! and its filter sharings, each by its word in the file.
+//! and its filter sharings, each by its word in the file; and the labels several of its kinds' settings share.
 
 use crate::constants::file_format;
 use crate::constants::spec::OSCILLATORS;
@@ -32,3 +32,23 @@ pub static MSG_PART_HEADINGS: &[(&str, &str)] = &[
     (file_format::SoundWords::FILTER, "Filter"),
     (file_format::MatrixDestination::AMP, "Amp"),
 ];
+pub(crate) const MSG_AGE: &str = "Age";
+pub(crate) const MSG_ATTACK: &str = "Attack";
+pub(crate) const MSG_CIRCUIT: &str = "Circuit";
+pub const MSG_DECAY: &str = "Decay";
+pub const MSG_DRIVE: &str = "Drive";
+pub(crate) const MSG_HOLD: &str = "Hold";
+pub(crate) const MSG_KEY_TRACK: &str = "Key track";
+pub(crate) const MSG_MEMORY: &str = "Memory";
+pub(crate) const MSG_MODE: &str = "Mode";
+pub(crate) const MSG_PACE: &str = "Pace";
+pub(crate) const MSG_RESONANCE: &str = "Resonance";
+pub(crate) const MSG_RESPONSE: &str = "Response";
+pub(crate) const MSG_SHORT_ON: &str = "On";
+pub(crate) const MSG_SHORT_RATE: &str = "Rate";
+pub(crate) const MSG_SHORT_SHAPE: &str = "Shape";
+pub(crate) const MSG_SHORT_SPEED: &str = "Speed";
+pub(crate) const MSG_SPREAD: &str = "Spread";
+pub(crate) const MSG_STABILITY: &str = "Stability";
+pub(crate) const MSG_TRIGGER_TIME: &str = "Trigger time";
+pub(crate) const MSG_TRIGGER: &str = "Trigger";

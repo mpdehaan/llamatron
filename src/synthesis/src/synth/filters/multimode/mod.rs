@@ -12,13 +12,14 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 pub(crate) use self::settings::MultimodeFilter;
 pub(crate) use self::sound::*;
-use super::{text as shared, FilterMode};
+use super::FilterMode;
 use crate::constants::spec;
+use crate::synth::text as synth_text;
 use crate::{MatrixOffers, Part};
 
 pub(crate) static MODE: SettingDeclaration<ChoiceKind<FilterMode>> = SettingDeclaration::new(
     spec::MODE,
-    shared::MSG_MODE,
+    synth_text::MSG_MODE,
     ChoiceKind::named(text::MSG_MULTIMODE_MODES),
 )
 .defaulting_to(FilterMode::Low);

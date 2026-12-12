@@ -47,6 +47,7 @@ use self::vactrol::VactrolEnvelope;
 use crate::constants::spec;
 use crate::registry::{self, Registered};
 use crate::synth::photocell::Photocell;
+use crate::synth::text as synth_text;
 use crate::values::word;
 use crate::{declared, Part};
 
@@ -264,7 +265,7 @@ const MOST_CURVE: i64 = 100;
 const STARTING_CURVE: i64 = 50;
 
 pub(crate) static ATTACK: SettingDeclaration<WholeKind> =
-    declared::milliseconds(spec::ATTACK, text::MSG_ATTACK, (0, LONGEST_STAGE))
+    declared::milliseconds(spec::ATTACK, synth_text::MSG_ATTACK, (0, LONGEST_STAGE))
         .defaulting_to(STARTING_ATTACK);
 pub static RELEASE: SettingDeclaration<WholeKind> =
     declared::milliseconds(spec::RELEASE, text::MSG_RELEASE, (0, LONGEST_STAGE))

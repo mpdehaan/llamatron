@@ -4,7 +4,7 @@
 //! The knobs of an effect block's effect that the Mod Matrix moves, each with its word and name as an effect offers
 //! it, and the knobs an effect turns, each gliding to where it is set and moved.
 
-use super::{program_eq, rotary, text, tilt_eq};
+use super::{program_eq, text, tilt_eq};
 use crate::constants::spec;
 use crate::dsp::smoother::{Smoother, GLIDE_SECONDS};
 use crate::synth::matrix::offered::DestinationOffer;
@@ -62,7 +62,7 @@ impl Knob {
             Knob::HighGain => (spec::BLOCK_HIGH_GAIN, text::MSG_HIGH_GAIN_KNOB),
             Knob::Tilt => (spec::BLOCK_TILT, tilt_eq::text::MSG_TILT_SHOWN),
             Knob::Pivot => (spec::BLOCK_PIVOT, tilt_eq::text::MSG_PIVOT_SHOWN),
-            Knob::Speed => (spec::BLOCK_SPEED, rotary::text::MSG_SPEED_SHOWN),
+            Knob::Speed => (spec::BLOCK_SPEED, text::MSG_SPEED_SHOWN),
         };
         DestinationOffer::new(word, name, Destination::Knob(0, self))
     }

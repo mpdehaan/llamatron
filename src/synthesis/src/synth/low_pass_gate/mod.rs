@@ -18,6 +18,7 @@ pub(crate) use self::settings::{GateInAmp, GateInFilter};
 pub use self::sound::*;
 use crate::constants::spec;
 use crate::synth::constants::part_values;
+use crate::synth::text as synth_text;
 use crate::{declared, MatrixOffers, Part, Unit};
 
 /// A flash's and a ping's length, in tenths of a millisecond, and where each starts; the gate's Open cutoff, in hertz,
@@ -35,13 +36,13 @@ const STARTING_STABILITY: i64 = 100;
 /// What lights the gate in the Filter's place: a flash, the key, or any envelope.
 pub(crate) static TRIGGER: SettingDeclaration<ChoiceKind<GateTrigger>> = SettingDeclaration::new(
     spec::TRIGGER,
-    text::MSG_TRIGGER,
+    synth_text::MSG_TRIGGER,
     ChoiceKind::only_named(text::MSG_TRIGGERS_IN_FILTER),
 )
 .defaulting_to(GateTrigger::Flash);
 pub(crate) static TRIGGER_TIME: SettingDeclaration<WholeKind> = declared::gauge(
     spec::TRIGGER_TIME,
-    text::MSG_TRIGGER_TIME,
+    synth_text::MSG_TRIGGER_TIME,
     FLASH_TENTHS,
     Unit::TenthMilliseconds,
 )
@@ -49,7 +50,7 @@ pub(crate) static TRIGGER_TIME: SettingDeclaration<WholeKind> = declared::gauge(
 /// What the gate shuts in the Filter's place, its lowpass or both.
 pub(crate) static GATE_MODE: SettingDeclaration<ChoiceKind<GateMode>> = SettingDeclaration::new(
     spec::GATE_MODE,
-    text::MSG_MODE,
+    synth_text::MSG_MODE,
     ChoiceKind::only_named(text::MSG_GATE_MODES_IN_FILTER),
 )
 .defaulting_to(GateMode::Both);
@@ -60,20 +61,20 @@ pub(crate) static PING_TIME: SettingDeclaration<WholeKind> =
     declared::gauge(spec::PING_TIME, text::MSG_PING_TIME, PING_TENTHS, Unit::TenthMilliseconds)
         .defaulting_to(STARTING_PING);
 pub(crate) static GATE_RESONANCE: SettingDeclaration<WholeKind> =
-    declared::percent(spec::RESONANCE, text::MSG_RESONANCE, 0);
+    declared::percent(spec::RESONANCE, synth_text::MSG_RESONANCE, 0);
 pub(crate) static OPEN: SettingDeclaration<WholeKind> =
     declared::gauge(spec::OPEN, text::MSG_OPEN, OPEN_HERTZ, Unit::Hertz)
         .defaulting_to(STARTING_OPEN);
 pub(crate) static GATE_KEY_TRACK: SettingDeclaration<WholeKind> =
-    declared::percent(spec::KEY_TRACK, text::MSG_KEY_TRACK, 0);
+    declared::percent(spec::KEY_TRACK, synth_text::MSG_KEY_TRACK, 0);
 pub(crate) static RESPONSE: SettingDeclaration<WholeKind> =
-    declared::percent(spec::RESPONSE, text::MSG_RESPONSE, STARTING_RESPONSE);
+    declared::percent(spec::RESPONSE, synth_text::MSG_RESPONSE, STARTING_RESPONSE);
 pub(crate) static MEMORY: SettingDeclaration<WholeKind> =
-    declared::percent(spec::MEMORY, text::MSG_MEMORY, STARTING_MEMORY);
+    declared::percent(spec::MEMORY, synth_text::MSG_MEMORY, STARTING_MEMORY);
 pub(crate) static AGE: SettingDeclaration<WholeKind> =
-    declared::percent(spec::AGE, text::MSG_AGE, 0);
+    declared::percent(spec::AGE, synth_text::MSG_AGE, 0);
 pub(crate) static STABILITY: SettingDeclaration<WholeKind> =
-    declared::percent(spec::STABILITY, text::MSG_STABILITY, STARTING_STABILITY);
+    declared::percent(spec::STABILITY, synth_text::MSG_STABILITY, STARTING_STABILITY);
 
 /// The gate in the Filter's place.
 pub static IN_FILTER: Part = Part {
@@ -88,7 +89,7 @@ pub static IN_FILTER: Part = Part {
 pub(crate) static TRIGGER_IN_AMP: SettingDeclaration<ChoiceKind<GateTrigger>> =
     SettingDeclaration::new(
         spec::TRIGGER,
-        text::MSG_TRIGGER,
+        synth_text::MSG_TRIGGER,
         ChoiceKind::only_named(text::MSG_TRIGGERS_IN_AMP),
     )
     .defaulting_to(GateTrigger::Flash);
@@ -96,7 +97,7 @@ pub(crate) static TRIGGER_IN_AMP: SettingDeclaration<ChoiceKind<GateTrigger>> =
 pub(crate) static GATE_MODE_IN_AMP: SettingDeclaration<ChoiceKind<GateMode>> =
     SettingDeclaration::new(
         spec::GATE_MODE,
-        text::MSG_MODE,
+        synth_text::MSG_MODE,
         ChoiceKind::only_named(text::MSG_GATE_MODES_IN_AMP),
     )
     .defaulting_to(GateMode::Both);

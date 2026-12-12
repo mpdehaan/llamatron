@@ -19,6 +19,7 @@ use super::{offers, type_move};
 use crate::constants::spec;
 use crate::synth::matrix::offered::DestinationOffer;
 use crate::synth::matrix::Destination;
+use crate::synth::text as synth_text;
 use crate::{declared, MatrixOffers, Part};
 
 /// How far the saws are detuned from one another where they start, in percent.
@@ -28,7 +29,7 @@ pub(crate) static SAWS: SettingDeclaration<ChoiceKind<Saws>> =
     SettingDeclaration::new(spec::SAWS, text::MSG_SAWS, ChoiceKind::named(text::MSG_SAWS_NAMES))
         .defaulting_to(Saws::SixtyFour);
 pub(crate) static SPREAD: SettingDeclaration<WholeKind> =
-    declared::percent(spec::SPREAD, text::MSG_SPREAD, STARTING_SPREAD);
+    declared::percent(spec::SPREAD, synth_text::MSG_SPREAD, STARTING_SPREAD);
 pub(crate) static WIDTH: SettingDeclaration<ChoiceKind<Width>> = SettingDeclaration::new(
     spec::STEREO_WIDTH,
     text::MSG_WIDTH,
@@ -44,7 +45,7 @@ pub(crate) static OCTAVE_DOWN: SettingDeclaration<WholeKind> =
 pub(crate) static SUB: SettingDeclaration<WholeKind> =
     declared::percent(spec::SUB, text::MSG_SUB, 0);
 pub(crate) static DRIVE: SettingDeclaration<WholeKind> =
-    declared::percent(spec::DRIVE, text::MSG_DRIVE, 0);
+    declared::percent(spec::DRIVE, synth_text::MSG_DRIVE, 0);
 pub(crate) static CHORUS: SettingDeclaration<ChoiceKind<ChorusAmount>> = SettingDeclaration::new(
     spec::CHORUS,
     text::MSG_CHORUS,

@@ -6,18 +6,9 @@
 
 use crate::constants::spec;
 
-pub(crate) const MSG_TRIGGER: &str = "Trigger";
-pub(crate) const MSG_TRIGGER_TIME: &str = "Trigger time";
-pub(crate) const MSG_MODE: &str = "Mode";
 pub(crate) const MSG_SIGNAL: &str = "Signal";
 pub(crate) const MSG_PING_TIME: &str = "Ping time";
-pub(crate) const MSG_RESONANCE: &str = "Resonance";
 pub(crate) const MSG_OPEN: &str = "Open";
-pub(crate) const MSG_KEY_TRACK: &str = "Key track";
-pub(crate) const MSG_RESPONSE: &str = "Response";
-pub(crate) const MSG_MEMORY: &str = "Memory";
-pub(crate) const MSG_AGE: &str = "Age";
-pub(crate) const MSG_STABILITY: &str = "Stability";
 /// What lights the gate in the Filter's place, and in the Amp's.
 pub(crate) static MSG_TRIGGERS_IN_FILTER: &[(&str, &str)] = &[
     (spec::TRIGGER, "Trigger"),

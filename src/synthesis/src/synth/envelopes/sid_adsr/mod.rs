@@ -15,6 +15,7 @@ pub(crate) use self::settings::SidAdsrEnvelope;
 pub(crate) use self::sound::*;
 use super::text as shared;
 use crate::constants::spec;
+use crate::synth::text as synth_text;
 use crate::{declared, MatrixOffers, Part};
 
 /// The steps of the chip's rate table, and how many times an attack's a decay or a release takes.
@@ -46,9 +47,9 @@ const LOUDEST_SUSTAIN: i64 = 15;
 const STARTING_SUSTAIN: i64 = 10;
 
 pub(crate) static ATTACK: SettingDeclaration<WholeKind> =
-    declared::rate_step(spec::ATTACK, shared::MSG_ATTACK, &ATTACK_MILLISECONDS);
+    declared::rate_step(spec::ATTACK, synth_text::MSG_ATTACK, &ATTACK_MILLISECONDS);
 pub(crate) static DECAY: SettingDeclaration<WholeKind> =
-    declared::rate_step(spec::DECAY, shared::MSG_DECAY, &FALL_MILLISECONDS)
+    declared::rate_step(spec::DECAY, synth_text::MSG_DECAY, &FALL_MILLISECONDS)
         .defaulting_to(STARTING_FALL);
 pub(crate) static SUSTAIN: SettingDeclaration<WholeKind> = declared::bounded(
     spec::SUSTAIN,

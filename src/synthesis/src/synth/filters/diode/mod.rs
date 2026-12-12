@@ -13,10 +13,10 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 pub(crate) use self::settings::DiodeFilter;
 pub(crate) use self::sound::*;
-use super::text as shared;
 use crate::constants::spec;
 use crate::synth::circuit::CircuitRevision;
 use crate::synth::constants::part_values;
+use crate::synth::text as synth_text;
 use crate::{declared, MatrixOffers, Part};
 
 /// How much harder Drive pushes the Diode than the other filters.
@@ -29,7 +29,7 @@ const FM_OCTAVES: f64 = 2.0;
 pub(crate) static CIRCUIT: SettingDeclaration<ChoiceKind<CircuitRevision>> =
     SettingDeclaration::new(
         part_values::CIRCUIT,
-        shared::MSG_CIRCUIT,
+        synth_text::MSG_CIRCUIT,
         ChoiceKind::named(text::MSG_CIRCUITS),
     )
     .defaulting_to(CircuitRevision::Stock);

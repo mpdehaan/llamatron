@@ -20,7 +20,7 @@ use llamatron_strings::{marks, synths};
 
 pub(crate) use self::settings::{Reverb2Effect, Reverb2Program};
 pub(crate) use self::sound::*;
-use crate::effects::{mix, CompiledEffect, EffectEntry};
+use crate::effects::{mix, text as shared, CompiledEffect, EffectEntry};
 use crate::{declared, MatrixOffers, Unit};
 
 const START_MIX: i64 = 30;
@@ -41,22 +41,22 @@ const fn tenth_seconds(
 pub(crate) static PROGRAM: SettingDeclaration<ChoiceKind<Reverb2Program>> =
     SettingDeclaration::new(
         constants::PROGRAM,
-        text::MSG_PROGRAM_LABEL,
+        shared::MSG_PROGRAM_LABEL,
         ChoiceKind::named(text::MSG_PROGRAM_NAMES),
     )
-    .short(text::MSG_PROGRAM_SHOWN);
+    .short(shared::MSG_PROGRAM_SHOWN);
 pub(crate) static HALL_DECAY: SettingDeclaration<WholeKind> =
     tenth_seconds(constants::HALL_DECAY, 300, 30);
 pub(crate) static DECAY: SettingDeclaration<WholeKind> = tenth_seconds(constants::DECAY, 100, 30);
 pub(crate) static DENSE_DECAY: SettingDeclaration<WholeKind> =
     tenth_seconds(constants::DENSE_DECAY, 1000, 25);
 pub(crate) static HALL_PRE_DELAY: SettingDeclaration<WholeKind> =
-    declared::milliseconds(constants::HALL_PRE_DELAY, text::MSG_PRE_DELAY_LABEL, (1, 250))
+    declared::milliseconds(constants::HALL_PRE_DELAY, shared::MSG_PRE_DELAY_LABEL, (1, 250))
         .defaulting_to(25)
-        .short(text::MSG_PRE_DELAY_SHOWN);
+        .short(shared::MSG_PRE_DELAY_SHOWN);
 pub(crate) static PRE_DELAY: SettingDeclaration<WholeKind> =
-    declared::milliseconds(constants::PRE_DELAY, text::MSG_PRE_DELAY_LABEL, (0, 999))
-        .short(text::MSG_PRE_DELAY_SHOWN);
+    declared::milliseconds(constants::PRE_DELAY, shared::MSG_PRE_DELAY_LABEL, (0, 999))
+        .short(shared::MSG_PRE_DELAY_SHOWN);
 pub(crate) static HALL_POSITION: SettingDeclaration<WholeKind> = declared::bounded(
     constants::HALL_POSITION,
     text::MSG_POSITION_LABEL,
@@ -75,11 +75,11 @@ pub(crate) static POSITION: SettingDeclaration<WholeKind> = declared::bounded(
 .short(text::MSG_POSITION_SHOWN);
 pub(crate) static DIFFUSION: SettingDeclaration<WordListKind> = SettingDeclaration::new(
     constants::DIFFUSION,
-    text::MSG_DIFFUSION_LABEL,
+    shared::MSG_DIFFUSION_LABEL,
     WordListKind::named(text::MSG_DIFFUSION_NAMES),
 )
 .defaulting_to(constants::HIGH)
-.short(text::MSG_DIFFUSION_SHOWN);
+.short(shared::MSG_DIFFUSION_SHOWN);
 pub(crate) static LOW_FACTOR: SettingDeclaration<WholeKind> = declared::bounded(
     constants::LOW_FACTOR,
     text::MSG_LOW_FACTOR_LABEL,

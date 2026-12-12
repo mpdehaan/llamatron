@@ -20,6 +20,7 @@ pub(crate) use self::sound::*;
 use super::chip::SweepDirection;
 use super::{offers, text as shared};
 use crate::constants::spec;
+use crate::synth::text as synth_text;
 use crate::{declared, MatrixOffers, Part};
 
 /// The sweep's slowest pace, at whose zero it holds the pitch; its largest step, and the step it starts on.
@@ -33,9 +34,13 @@ pub(crate) static VOICE: SettingDeclaration<ChoiceKind<CartChannel>> = SettingDe
     ChoiceKind::named(text::MSG_VOICE_NAMES),
 )
 .defaulting_to(CartChannel::Pulse);
-pub(crate) static PACE: SettingDeclaration<WholeKind> =
-    declared::bounded(spec::SWEEP_PACE, text::MSG_PACE, (0, SLOWEST_PACE), marks::MSG_PACE_SHOWN)
-        .shown_as(Format::filled(marks::MSG_PACE_SHOWN, fill::NUMBER).with_zero(Some(spec::HELD)));
+pub(crate) static PACE: SettingDeclaration<WholeKind> = declared::bounded(
+    spec::SWEEP_PACE,
+    synth_text::MSG_PACE,
+    (0, SLOWEST_PACE),
+    marks::MSG_PACE_SHOWN,
+)
+.shown_as(Format::filled(marks::MSG_PACE_SHOWN, fill::NUMBER).with_zero(Some(spec::HELD)));
 pub(crate) static DIRECTION: SettingDeclaration<ChoiceKind<SweepDirection>> =
     SettingDeclaration::new(
         spec::SWEEP_DIRECTION,

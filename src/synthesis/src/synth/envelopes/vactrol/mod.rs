@@ -14,9 +14,9 @@ use llamatron_core::editing::setting_declaration::SettingDeclaration;
 
 pub(crate) use self::settings::VactrolEnvelope;
 pub(crate) use self::sound::*;
-use super::text as shared;
 use crate::constants::spec;
 use crate::synth::photocell::CellLighting;
+use crate::synth::text as synth_text;
 use crate::{declared, MatrixOffers, Part, Unit};
 
 /// A flash's length, in tenths of a millisecond, and where it starts; where the cell's Response, Memory and Stability
@@ -29,25 +29,25 @@ const STARTING_STABILITY: i64 = 100;
 
 pub(crate) static TRIGGER: SettingDeclaration<ChoiceKind<CellLighting>> = SettingDeclaration::new(
     spec::TRIGGER,
-    shared::MSG_TRIGGER,
+    synth_text::MSG_TRIGGER,
     ChoiceKind::named(text::MSG_VACTROL_TRIGGER_NAMES),
 )
 .defaulting_to(CellLighting::ByFlash);
 pub(crate) static TRIGGER_TIME: SettingDeclaration<WholeKind> = declared::gauge(
     spec::TRIGGER_TIME,
-    shared::MSG_TRIGGER_TIME,
+    synth_text::MSG_TRIGGER_TIME,
     FLASH_TENTHS,
     Unit::TenthMilliseconds,
 )
 .defaulting_to(STARTING_FLASH);
 pub(crate) static RESPONSE: SettingDeclaration<WholeKind> =
-    declared::percent(spec::RESPONSE, shared::MSG_RESPONSE, STARTING_RESPONSE);
+    declared::percent(spec::RESPONSE, synth_text::MSG_RESPONSE, STARTING_RESPONSE);
 pub(crate) static MEMORY: SettingDeclaration<WholeKind> =
-    declared::percent(spec::MEMORY, shared::MSG_MEMORY, STARTING_MEMORY);
+    declared::percent(spec::MEMORY, synth_text::MSG_MEMORY, STARTING_MEMORY);
 pub(crate) static AGE: SettingDeclaration<WholeKind> =
-    declared::percent(spec::AGE, shared::MSG_AGE, 0);
+    declared::percent(spec::AGE, synth_text::MSG_AGE, 0);
 pub(crate) static STABILITY: SettingDeclaration<WholeKind> =
-    declared::percent(spec::STABILITY, shared::MSG_STABILITY, STARTING_STABILITY);
+    declared::percent(spec::STABILITY, synth_text::MSG_STABILITY, STARTING_STABILITY);
 
 pub(crate) static VACTROL: Part = Part {
     name: spec::VACTROL,

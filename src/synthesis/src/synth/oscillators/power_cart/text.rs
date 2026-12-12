@@ -12,7 +12,6 @@ pub(crate) const MSG_VOICE: &str = "Voice";
 /// The Voices and the Channels, beside the words the file writes.
 pub(crate) static MSG_VOICE_NAMES: &[(&str, &str)] =
     &[(spec::PULSE, "Pulse"), (spec::TRIANGLE, "Triangle"), (spec::NOISE, "Noise")];
-pub(crate) const MSG_PACE: &str = "Pace";
 pub(crate) const MSG_DIRECTION: &str = "Direction";
 pub(crate) const MSG_STEP: &str = "Step";
 pub(crate) const MSG_CHANNEL: &str = "Channel";

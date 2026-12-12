@@ -9,7 +9,7 @@ use llamatron_model::objects::track_type::TrackType;
 use llamatron_screen_reader::reader::Screen;
 use llamatron_strings::utils::pairs::lookup;
 use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::synth::envelopes::text::MSG_DECAY;
+use llamatron_synthesis::synth::text::MSG_DECAY;
 use llamatron_synthesis::synth::{envelopes, oscillators};
 
 use super::tests::{

@@ -20,7 +20,7 @@ pub(crate) use self::settings::RotaryEffect;
 pub(crate) use self::sound::*;
 use crate::constants::spec;
 use crate::effects::knobs::Knob;
-use crate::effects::{mix, CompiledEffect, EffectEntry};
+use crate::effects::{mix, text as shared, CompiledEffect, EffectEntry};
 use crate::{declared, MatrixOffers, FULL_PERCENT};
 
 /// The speeds the cabinet's switch stands at, each shown by its word.
@@ -31,9 +31,9 @@ const SPEED_ZONES: [Zone; 3] = [
 ];
 
 pub(crate) static SPEED: SettingDeclaration<WholeKind> =
-    declared::zoned(constants::SPEED, text::MSG_SPEED_LABEL, constants::FAST, &SPEED_ZONES)
+    declared::zoned(constants::SPEED, shared::MSG_SPEED_LABEL, constants::FAST, &SPEED_ZONES)
         .defaulting_to(constants::SLOW)
-        .short(text::MSG_SPEED_SHOWN);
+        .short(shared::MSG_SPEED_SHOWN);
 pub(crate) static DRUM_SPEED: SettingDeclaration<ChoiceKind<DrumSpeed>> = SettingDeclaration::new(
     constants::DRUM_SPEED,
     text::MSG_DRUM_SPEED_LABEL,
@@ -45,7 +45,7 @@ pub(crate) static ACCELERATION: SettingDeclaration<WholeKind> =
     declared::percent(constants::ACCELERATION, text::MSG_ACCELERATION_LABEL, 50)
         .short(text::MSG_ACCELERATION_SHOWN);
 pub(crate) static DRIVE: SettingDeclaration<WholeKind> =
-    declared::percent(constants::DRIVE, text::MSG_DRIVE_LABEL, 20).short(text::MSG_DRIVE_SHOWN);
+    declared::percent(constants::DRIVE, shared::MSG_DRIVE_LABEL, 20).short(shared::MSG_DRIVE_SHOWN);
 pub(crate) static DISTANCE: SettingDeclaration<WholeKind> =
     declared::percent(constants::DISTANCE, text::MSG_DISTANCE_LABEL, 40)
         .short(text::MSG_DISTANCE_SHOWN);

@@ -10,12 +10,8 @@ pub(crate) const MSG_DETUNE: &str = "Detune";
 pub(crate) const MSG_DETUNE_UNIT: &str = "{number:+d} c";
 pub(crate) const MSG_FINE: &str = "Fine";
 pub(crate) const MSG_MODEL: &str = "Model";
-pub(crate) const MSG_SHORT_SPEED: &str = "Speed";
-pub(crate) const MSG_SHORT_RATE: &str = "Rate";
 pub(crate) const MSG_SHORT_WAVE: &str = "Wave";
-pub(crate) const MSG_SHORT_SHAPE: &str = "Shape";
 pub(crate) const MSG_SHORT_FINE: &str = "Fine";
-pub(crate) const MSG_SHORT_ON: &str = "On";
 pub(crate) const MSG_DUTY: &str = "Duty";
 /// The chips' duties, noises and sweep directions, beside the words the file writes.
 pub(crate) static MSG_DUTY_NAMES: &[(&str, &str)] = &[

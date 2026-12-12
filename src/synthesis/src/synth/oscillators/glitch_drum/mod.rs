@@ -20,6 +20,7 @@ use super::{offers, type_move};
 use crate::constants::spec;
 use crate::synth::matrix::offered::DestinationOffer;
 use crate::synth::matrix::Destination;
+use crate::synth::text as synth_text;
 use crate::{declared, MatrixOffers, Part, FULL_PERCENT};
 
 pub(crate) const MOST_BEND: i64 = 72;
@@ -49,9 +50,12 @@ static ATTACK_ZONES: [Zone; 3] = [
     Zone::from(SLOW_FROM, text::MSG_SLOW),
 ];
 
-pub(crate) static MODE: SettingDeclaration<ChoiceKind<GlitchDrumMode>> =
-    SettingDeclaration::new(spec::MODE, text::MSG_MODE, ChoiceKind::named(text::MSG_MODE_NAMES))
-        .defaulting_to(GlitchDrumMode::Bent);
+pub(crate) static MODE: SettingDeclaration<ChoiceKind<GlitchDrumMode>> = SettingDeclaration::new(
+    spec::MODE,
+    synth_text::MSG_MODE,
+    ChoiceKind::named(text::MSG_MODE_NAMES),
+)
+.defaulting_to(GlitchDrumMode::Bent);
 pub(crate) static SOURCE: SettingDeclaration<ChoiceKind<WaveSource>> = SettingDeclaration::new(
     spec::SOURCE,
     text::MSG_SOURCE,
@@ -61,20 +65,23 @@ pub(crate) static SOURCE: SettingDeclaration<ChoiceKind<WaveSource>> = SettingDe
 pub(crate) static HARMONICS: SettingDeclaration<WholeKind> =
     declared::percent(spec::HARMONICS, text::MSG_HARMONICS, STARTING_HARMONICS);
 pub(crate) static SPREAD: SettingDeclaration<WholeKind> =
-    declared::percent(spec::SPREAD, text::MSG_SPREAD, 0);
+    declared::percent(spec::SPREAD, synth_text::MSG_SPREAD, 0);
 pub(crate) static MORPH: SettingDeclaration<WholeKind> =
     declared::percent(spec::MORPH, text::MSG_MORPH, 0);
 pub(crate) static FOLD: SettingDeclaration<WholeKind> =
     declared::percent(spec::FOLD, text::MSG_FOLD, STARTING_FOLD);
 pub(crate) static ATTACK: SettingDeclaration<WholeKind> =
-    declared::zoned(spec::ATTACK, text::MSG_ATTACK, FULL_PERCENT, &ATTACK_ZONES)
+    declared::zoned(spec::ATTACK, synth_text::MSG_ATTACK, FULL_PERCENT, &ATTACK_ZONES)
         .defaulting_to(STARTING_ATTACK);
 pub(crate) static HOLD: SettingDeclaration<WholeKind> =
-    declared::milliseconds(spec::HOLD, text::MSG_HOLD, (0, LONGEST_HOLD_MS))
+    declared::milliseconds(spec::HOLD, synth_text::MSG_HOLD, (0, LONGEST_HOLD_MS))
         .defaulting_to(STARTING_HOLD_MS);
-pub(crate) static DECAY: SettingDeclaration<WholeKind> =
-    declared::milliseconds(spec::DECAY, text::MSG_DECAY, (SHORTEST_DECAY_MS, LONGEST_DECAY_MS))
-        .defaulting_to(STARTING_DECAY_MS);
+pub(crate) static DECAY: SettingDeclaration<WholeKind> = declared::milliseconds(
+    spec::DECAY,
+    synth_text::MSG_DECAY,
+    (SHORTEST_DECAY_MS, LONGEST_DECAY_MS),
+)
+.defaulting_to(STARTING_DECAY_MS);
 pub(crate) static CURVE: SettingDeclaration<WholeKind> =
     declared::percent(spec::CURVE, text::MSG_CURVE, STARTING_CURVE);
 pub(crate) static BEND: SettingDeclaration<WholeKind> =

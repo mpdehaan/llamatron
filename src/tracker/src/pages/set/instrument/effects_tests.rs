@@ -15,11 +15,12 @@ use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{BYPASS, EFFECT, EFFECTS};
 use llamatron_synthesis::effects::multitap::constants::{NAME, TAP2_ON};
 use llamatron_synthesis::effects::multitap::text::{
-    MSG_EFFECT_DARKNESS_LABEL, MSG_EFFECT_FLUTTER_LABEL, MSG_EFFECT_MODE_LABEL,
-    MSG_EFFECT_NOISE_LABEL, MSG_EFFECT_TAP_LABEL, MSG_EFFECT_TIME_CHANGE_LABEL,
-    MSG_EFFECT_WOW_LABEL,
+    MSG_EFFECT_DARKNESS_LABEL, MSG_EFFECT_MODE_LABEL, MSG_EFFECT_NOISE_LABEL, MSG_EFFECT_TAP_LABEL,
+    MSG_EFFECT_TIME_CHANGE_LABEL,
 };
-use llamatron_synthesis::effects::text::{MSG_EFFECT_BLOCK_LABEL, MSG_EFFECT_MIX_LABEL};
+use llamatron_synthesis::effects::text::{
+    MSG_EFFECT_BLOCK_LABEL, MSG_EFFECT_MIX_LABEL, MSG_FLUTTER_LABEL, MSG_WOW_LABEL,
+};
 use llamatron_synthesis::effects::{self, tilt_eq, REGISTRY};
 use llamatron_synthesis::synth::sound::block;
 
@@ -263,12 +264,9 @@ fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
     let fields = editor.effects_tab(&app, &sound, &mut wiring).columns[0].fields.clone();
     let numbered = |label: &str| named(label, &[(fill::NUMBER, 1.into())]);
     let shown = labels_of(&fields);
-    for label in [
-        MSG_EFFECT_DARKNESS_LABEL,
-        MSG_EFFECT_NOISE_LABEL,
-        MSG_EFFECT_WOW_LABEL,
-        MSG_EFFECT_FLUTTER_LABEL,
-    ] {
+    for label in
+        [MSG_EFFECT_DARKNESS_LABEL, MSG_EFFECT_NOISE_LABEL, MSG_WOW_LABEL, MSG_FLUTTER_LABEL]
+    {
         assert!(shown.contains(&numbered(label).as_str()), "{label}");
     }
     assert!(!shown.contains(&numbered(MSG_EFFECT_TIME_CHANGE_LABEL).as_str()));

@@ -8,8 +8,6 @@
 use crate::constants::spec;
 
 pub(crate) const MSG_ON: &str = "LFO {number} on";
-pub(crate) const MSG_SHORT_ON: &str = "On";
-pub(crate) const MSG_SHORT_SHAPE: &str = "Shape";
 pub(crate) const MSG_SINE: &str = "Sine";
 pub(crate) const MSG_TRIANGLE: &str = "Triangle";
 pub(crate) const MSG_SAW_UP: &str = "Saw up";
@@ -17,7 +15,6 @@ pub(crate) const MSG_SAW_DOWN: &str = "Saw down";
 pub(crate) const MSG_SQUARE: &str = "Square";
 pub(crate) const MSG_SAMPLE_AND_HOLD: &str = "Sample & Hold";
 pub(crate) const MSG_SMOOTH_RANDOM: &str = "Smooth random";
-pub(crate) const MSG_SHORT_SPEED: &str = "Speed";
 /// The Speeds, slowest first, as their picker lists them.
 pub(crate) static MSG_SPEED_NAMES: &[(&str, &str)] = &[
     (spec::LOW, "Low"),
@@ -26,7 +23,6 @@ pub(crate) static MSG_SPEED_NAMES: &[(&str, &str)] = &[
     (spec::VERY_HIGH, "Very High"),
 ];
 /// The short label a Rate, a Ratio and a Division all show, standing in one place.
-pub(crate) const MSG_SHORT_RATE: &str = "Rate";
 /// An LFO's Rate, Ratio and Key: here, where the instrument page's tests can read them.
 pub const MSG_RATE: &str = "LFO {number} rate";
 pub const MSG_RATIO: &str = "LFO {number} ratio";

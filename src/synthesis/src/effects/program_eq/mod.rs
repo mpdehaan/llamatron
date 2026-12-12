@@ -26,14 +26,14 @@ pub(crate) use self::settings::ProgramEqEffect;
 pub(crate) use self::sound::*;
 use self::steps::{HIGH_STEPS, LOW_STEPS, SHELF_STEPS};
 use crate::effects::knobs::Knob;
-use crate::effects::{mix, CompiledEffect, EffectEntry};
+use crate::effects::{mix, text as shared, CompiledEffect, EffectEntry};
 use crate::{declared, MatrixOffers, FULL_PERCENT};
 
 /// The place the bandwidth starts on, its middle.
 const BANDWIDTH_MIDDLE: i64 = FULL_PERCENT / 2;
 
 pub(crate) static LOW_FREQ: SettingDeclaration<ListedNumber> =
-    LOW_STEPS.key(constants::LOW_FREQ, text::MSG_LOW_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
+    LOW_STEPS.key(constants::LOW_FREQ, text::MSG_LOW_FREQ_LABEL).short(shared::MSG_FREQ_SHOWN);
 pub(crate) static LOW_BOOST: SettingDeclaration<WholeKind> =
     declared::percent(constants::LOW_BOOST, text::MSG_LOW_BOOST_LABEL, 0)
         .short(text::MSG_BOOST_SHOWN);
@@ -41,7 +41,7 @@ pub(crate) static LOW_ATTEN: SettingDeclaration<WholeKind> =
     declared::percent(constants::LOW_ATTEN, text::MSG_LOW_ATTEN_LABEL, 0)
         .short(text::MSG_ATTEN_SHOWN);
 pub(crate) static HIGH_FREQ: SettingDeclaration<ListedNumber> =
-    HIGH_STEPS.key(constants::HIGH_FREQ, text::MSG_HIGH_FREQ_LABEL).short(text::MSG_FREQ_SHOWN);
+    HIGH_STEPS.key(constants::HIGH_FREQ, text::MSG_HIGH_FREQ_LABEL).short(shared::MSG_FREQ_SHOWN);
 pub(crate) static HIGH_BOOST: SettingDeclaration<WholeKind> =
     declared::percent(constants::HIGH_BOOST, text::MSG_HIGH_BOOST_LABEL, 0)
         .short(text::MSG_BOOST_SHOWN);

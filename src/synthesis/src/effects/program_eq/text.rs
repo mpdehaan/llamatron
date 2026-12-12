@@ -13,7 +13,6 @@ pub(crate) const MSG_BANDWIDTH_LABEL: &str = "FX {number} bandwidth";
 pub(crate) const MSG_HIGH_ATTEN_LABEL: &str = "FX {number} high atten";
 pub(crate) const MSG_SHELF_LABEL: &str = "FX {number} shelf";
 /// The short labels the tab shows beside each setting.
-pub const MSG_FREQ_SHOWN: &str = "Freq";
 pub(crate) const MSG_BOOST_SHOWN: &str = "Boost";
 pub(crate) const MSG_ATTEN_SHOWN: &str = "Atten";
 pub(crate) const MSG_BANDWIDTH_SHOWN: &str = "Bandwidth";

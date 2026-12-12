@@ -32,6 +32,7 @@ use crate::dsp::blep::{blep, naive_triangle, sine, JUMP};
 use crate::dsp::{Random, FIRST_TEMPO, MOST_FRAMES, SECONDS_A_MINUTE};
 use crate::registry::{self, Registered, RegisteredChoice};
 use crate::synth::matrix::{BankRoute, BankSource, RateRoute, WeightRoute};
+use crate::synth::text as synth_text;
 use crate::values::word;
 use crate::Part;
 
@@ -137,7 +138,7 @@ pub struct LfoBank {
 pub(crate) static ON: SettingDeclaration<FlagKind> =
     SettingDeclaration::new(spec::ON, text::MSG_ON, FlagKind)
         .defaulting_to(true)
-        .short(text::MSG_SHORT_ON);
+        .short(synth_text::MSG_SHORT_ON);
 
 /// Which type a Modulators slot holds, each building its type's object.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

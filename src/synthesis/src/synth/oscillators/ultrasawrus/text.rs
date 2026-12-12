@@ -16,7 +16,6 @@ pub(crate) static MSG_SAWS_NAMES: &[(&str, &str)] = &[
     (spec::THIRTY_TWO, "32"),
     (spec::SIXTY_FOUR, "64"),
 ];
-pub(crate) const MSG_SPREAD: &str = "Spread";
 pub(crate) const MSG_WIDTH: &str = "Width";
 pub(crate) static MSG_WIDTH_NAMES: &[(&str, &str)] =
     &[(spec::MONO, "Mono"), (spec::HALF, "Half"), (spec::WIDE, "Wide")];
@@ -24,7 +23,6 @@ pub(crate) const MSG_LOW_CUT: &str = "Low cut";
 pub(crate) const MSG_OCTAVE_UP: &str = "Octave up";
 pub(crate) const MSG_OCTAVE_DOWN: &str = "Octave down";
 pub(crate) const MSG_SUB: &str = "Sub";
-pub(crate) const MSG_DRIVE: &str = "Drive";
 pub(crate) const MSG_CHORUS: &str = "Chorus";
 pub(crate) static MSG_CHORUS_NAMES: &[(&str, &str)] =
     &[(spec::OFF, "Off"), (spec::LIGHT, "Light"), (spec::DEEP, "Deep")];

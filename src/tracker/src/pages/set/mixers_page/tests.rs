@@ -13,9 +13,9 @@ use llamatron_strings::synths;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::VOLUME;
 use llamatron_synthesis::effects::program_eq::text as program_eq;
-use llamatron_synthesis::effects::text::MSG_EFFECT_BLOCK_LABEL;
+use llamatron_synthesis::effects::text::{MSG_EFFECT_BLOCK_LABEL, MSG_FREQ_SHOWN};
 use llamatron_synthesis::effects::tilt_eq::text as tilt_eq;
-use llamatron_synthesis::synth::amp::text::MSG_DRIVE;
+use llamatron_synthesis::synth::text::MSG_DRIVE;
 
 use crate::document::Document;
 use crate::keybindings::{FieldPage as FieldKeys, MainPage as MainKeys};
@@ -143,7 +143,7 @@ fn the_program_eq_stands_in_low_and_high_columns_under_its_choice() {
     assert_eq!(heading_line, choice_line + 1);
     let freqs = &screen.lines()[heading_line + 1];
     let low_and_high = 2;
-    assert_eq!(freqs.matches(program_eq::MSG_FREQ_SHOWN).count(), low_and_high, "{freqs}");
+    assert_eq!(freqs.matches(MSG_FREQ_SHOWN).count(), low_and_high, "{freqs}");
 }
 
 #[test]
