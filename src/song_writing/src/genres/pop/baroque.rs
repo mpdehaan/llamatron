@@ -10,9 +10,7 @@
 //! a verse and a four-bar chorus that holds the refrain. Every state and share is judgment.
 
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
-use llamatron_model::objects::generators::constants::generators::{
-    ANSWERING_PLAYER, BACKING_PIANO, BACKUP_SINGERS, BASSIST, STRING_SECTION,
-};
+use llamatron_model::objects::choices::musician::BandPlayer;
 use llamatron_model::schema::tables::constants::genres::{BAROQUE, POP};
 use llamatron_music_theory::numeral::{KeyScale, I, IV, V, VI, VII};
 use llamatron_strings::song_wizard::{
@@ -227,7 +225,7 @@ static PLAYERS: [MemberStyle; 5] = [
         job: Job::Chords,
         track: MSG_WIZARD_HARPSICHORD_TRACK,
         sound: HARPSICHORD,
-        musician: BACKING_PIANO,
+        musician: BandPlayer::BackingPiano,
         player_type: MemberType::Busy,
         octave: HARPSICHORD_OCTAVE,
         ways: [Some(&TRIAD_HELD), Some(&BROKEN_QUARTERS), Some(&TRIAD_HELD), Some(&TRIAD_HELD)],
@@ -238,7 +236,7 @@ static PLAYERS: [MemberStyle; 5] = [
         job: Job::Color,
         track: MSG_WIZARD_STRINGS_TRACK,
         sound: STRINGS,
-        musician: STRING_SECTION,
+        musician: BandPlayer::StringSection,
         player_type: MemberType::Anchors,
         octave: STRINGS_OCTAVE,
         ways: [
@@ -254,7 +252,7 @@ static PLAYERS: [MemberStyle; 5] = [
         job: Job::Lead,
         track: MSG_WIZARD_LEAD_TRACK,
         sound: OBOE,
-        musician: ANSWERING_PLAYER,
+        musician: BandPlayer::AnsweringPlayer,
         player_type: MemberType::Melodic,
         octave: LEAD_OCTAVE,
         ways: [None, Some(&ANSWER_AT_THE_END), Some(&LITTLE_RUN_UP), Some(&ANSWER_FALLING)],
@@ -265,7 +263,7 @@ static PLAYERS: [MemberStyle; 5] = [
         job: Job::Voices,
         track: MSG_WIZARD_VOICES_TRACK,
         sound: VOICES,
-        musician: BACKUP_SINGERS,
+        musician: BandPlayer::BackupSingers,
         player_type: MemberType::Anchors,
         octave: VOICES_OCTAVE,
         ways: [None, Some(&TRIAD_HELD), Some(&TRIAD_QUARTERS), Some(&HIGH_TRIAD_HELD)],
@@ -276,7 +274,7 @@ static PLAYERS: [MemberStyle; 5] = [
         job: Job::Bass,
         track: MSG_WIZARD_BASS_TRACK,
         sound: FINGERED_BASS,
-        musician: BASSIST,
+        musician: BandPlayer::Bassist,
         player_type: MemberType::Anchors,
         octave: BASS_OCTAVE,
         ways: [

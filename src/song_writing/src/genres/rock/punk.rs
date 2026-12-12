@@ -10,7 +10,7 @@
 //! to 200 toward mid-tempo pop punk.
 
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
-use llamatron_model::objects::generators::constants::generators::{BASSIST, RHYTHM_GUITARIST};
+use llamatron_model::objects::choices::musician::BandPlayer;
 use llamatron_model::schema::tables::constants::genres::{PUNK, ROCK};
 use llamatron_music_theory::numeral::{KeyScale, FLAT_III, FLAT_VII, I, IV, V, VI};
 use llamatron_strings::song_wizard::{MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK};
@@ -171,7 +171,7 @@ static PLAYERS: [MemberStyle; 2] = [
         job: Job::Chords,
         track: MSG_WIZARD_GUITAR_TRACK,
         sound: OVERDRIVEN_GUITAR,
-        musician: RHYTHM_GUITARIST,
+        musician: BandPlayer::RhythmGuitarist,
         player_type: MemberType::Anchors,
         octave: GUITAR_OCTAVE,
         ways: [Some(&POWER_RINGING), Some(&POWER_RINGING), Some(&POWER_RINGING), Some(&TRIAD_HELD)],
@@ -182,7 +182,7 @@ static PLAYERS: [MemberStyle; 2] = [
         job: Job::Bass,
         track: MSG_WIZARD_BASS_TRACK,
         sound: FINGERED_BASS,
-        musician: BASSIST,
+        musician: BandPlayer::Bassist,
         player_type: MemberType::Anchors,
         octave: BASS_OCTAVE,
         ways: [

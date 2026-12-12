@@ -19,6 +19,7 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
     LiveResponsivenessWords, PatternWords, SetSectionWords, SongWords,
 };
+use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::instrument::{Instrument, CHANNEL, GM_SOUND};
 use llamatron_model::objects::instrument_owner::{instrument_label, InstrumentOwner};
 use llamatron_model::objects::instrument_previews::{preview_scale, starting_preview, PreviewKind};
@@ -418,7 +419,7 @@ fn pattern_copy(
         scales_of_pattern(setlist, document.song(), pattern)
     };
     let scale = scales.first().cloned();
-    let passes = passes_to_come_round(held.step_count() as usize, held.get(&DIRECTION).word());
+    let passes = passes_to_come_round(held.step_count() as usize, held.get(&DIRECTION));
     let tracks: Vec<&str> = document.song().track_names();
     let track = unique_name(names::MSG_PREVIEW_TRACK_NAME, &tracks);
     let setting = instrument_setting(instrument);
@@ -708,7 +709,7 @@ fn device_route(device: String, channel: Option<i128>) -> TrackOutput {
 }
 
 /// How many passes of a pattern a direction takes to come back to where it started.
-fn passes_to_come_round(steps: usize, direction: &str) -> i64 {
+fn passes_to_come_round(steps: usize, direction: StepDirection) -> i64 {
     let Some(order) = walk_order(steps, direction) else {
         return ONE_PASS;
     };

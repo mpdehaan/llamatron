@@ -14,7 +14,6 @@ use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, O
 use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
-use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::listing::{NamedObject, ObjectList};
@@ -28,7 +27,7 @@ use llamatron_strings::utils::pairs::put;
 use crate::file::constants::file_format::{AccompanimentWords, SetlistWords, TrackWords};
 use crate::kinds::checked::CheckedDataKind;
 use crate::objects::choices::musician::{
-    AccentedBeats, Activity, GivingWay, NoteLength, PlayingRange, SectionForm,
+    AccentedBeats, Activity, BandPlayer, GivingWay, NoteLength, PlayingRange, SectionForm,
 };
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::{
@@ -57,31 +56,12 @@ pub const MSG_SECTIONS_CAPTION: &str = "Sections";
 pub const MSG_PLAYS_LABEL: &str = "Plays";
 pub const MSG_PLAYED_LABEL: &str = "Played";
 
-/// The players a Musician may be, a rhythm guitarist where it names none.
-const PLAYERS: &[&str] = &[
-    generators::RHYTHM_GUITARIST,
-    generators::BASSIST,
-    generators::DRUMMER,
-    generators::BACKING_PIANO,
-    generators::BACKING_ORGAN,
-    generators::BACKING_SYNTH,
-    generators::LEAD_GUITARIST,
-    generators::LEAD_ORGAN,
-    generators::LEAD_PIANO,
-    generators::LEAD_SYNTH,
-    generators::ANSWERING_PLAYER,
-    generators::BACKUP_SINGERS,
-    generators::HORN_SECTION,
-    generators::STRING_SECTION,
-    generators::PERCUSSIONIST,
-];
 /// A small number drawn as a bar, stepped by one.
 const GAUGE: ControlKind = ControlKind::Gauge(Gauge::even(Strides::ONES));
 
 /// The player it is, as written; a rhythm guitarist where left out.
-pub static PLAYER: Setting<WordListKind> =
-    Setting::new(TrackWords::INSTRUMENT, MSG_INSTRUMENT_LABEL, WordListKind::as_written(PLAYERS))
-        .defaulting_to(generators::RHYTHM_GUITARIST);
+pub static PLAYER: Setting<ChoiceKind<BandPlayer>> =
+    Setting::new(TrackWords::INSTRUMENT, MSG_INSTRUMENT_LABEL, ChoiceKind::as_written());
 /// The track whose tune it hears; left out, none.
 pub static TUNE_FROM: Setting<TypedTextKind> =
     Setting::optional(generators::TUNE_FROM, MSG_TUNE_FROM_LABEL, TypedTextKind);
@@ -137,40 +117,9 @@ pub const TOUCH_SETTINGS: [SettingId; 7] = [
     RANGE.id(),
 ];
 
-/// Whether a player plays pitches: every player but a drummer and a percussionist does.
-fn player_plays_pitches(player: &str) -> bool {
-    !matches!(player, generators::DRUMMER | generators::PERCUSSIONIST)
-}
-
-/// How a player gives way to the tune where its Musician leaves that out.
-fn players_way_of_giving_way(player: &str) -> GivingWay {
-    match player {
-        generators::BASSIST | generators::DRUMMER | generators::PERCUSSIONIST => GivingWay::None,
-        generators::LEAD_GUITARIST
-        | generators::LEAD_ORGAN
-        | generators::LEAD_PIANO
-        | generators::LEAD_SYNTH
-        | generators::ANSWERING_PLAYER => GivingWay::PlaysInTheGaps,
-        _ => GivingWay::Some,
-    }
-}
-
-/// How a player joins its notes where its Musician leaves that out.
-fn players_note_length(player: &str) -> NoteLength {
-    match player {
-        generators::BACKING_ORGAN
-        | generators::BACKING_SYNTH
-        | generators::LEAD_ORGAN
-        | generators::BACKUP_SINGERS
-        | generators::STRING_SECTION => NoteLength::Held,
-        generators::HORN_SECTION => NoteLength::Short,
-        _ => NoteLength::AsWritten,
-    }
-}
-
 /// Whether its player plays pitches.
 pub fn plays_pitches(musician: &GeneratorSettings) -> bool {
-    player_plays_pitches(musician.get(&PLAYER))
+    musician.get(&PLAYER).plays_pitches()
 }
 
 /// Whether it names a track whose tune it hears.
@@ -180,22 +129,22 @@ fn names_a_tune(musician: &GeneratorSettings) -> bool {
 
 /// How it gives way to the tune: as set, else as its player does.
 pub fn gives_way(musician: &GeneratorSettings) -> GivingWay {
-    musician.own(&GIVES_WAY).unwrap_or_else(|| players_way_of_giving_way(musician.get(&PLAYER)))
+    musician.own(&GIVES_WAY).unwrap_or_else(|| musician.get(&PLAYER).giving_way())
 }
 
 /// How it joins its notes: as set, else as its player does.
 pub fn note_length(musician: &GeneratorSettings) -> NoteLength {
-    musician.own(&NOTES).unwrap_or_else(|| players_note_length(musician.get(&PLAYER)))
+    musician.own(&NOTES).unwrap_or_else(|| musician.get(&PLAYER).note_length())
 }
 
 /// How its player gives way, which it plays where it leaves that out.
 fn players_giving_way(musician: &GeneratorSettings, _: &GeneratorSettingsContext) -> PlainValue {
-    PlainValue::Text(players_way_of_giving_way(musician.get(&PLAYER)).word().to_string())
+    PlainValue::Text(musician.get(&PLAYER).giving_way().word().to_string())
 }
 
 /// How its player joins its notes, which it plays where it leaves that out.
 fn players_notes(musician: &GeneratorSettings, _: &GeneratorSettingsContext) -> PlainValue {
-    PlainValue::Text(players_note_length(musician.get(&PLAYER)).word().to_string())
+    PlainValue::Text(musician.get(&PLAYER).note_length().word().to_string())
 }
 
 /// One kind of section as a Musician names it: whether it plays there, and how.

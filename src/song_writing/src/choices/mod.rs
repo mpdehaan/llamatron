@@ -20,7 +20,6 @@ use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kind::ValueKind as _;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
-use llamatron_core::editing::kinds::one_of::WordListKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
@@ -30,10 +29,10 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value::ValueAccess;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::kinds::checked::CheckedKind;
+use llamatron_model::objects::choices::root_name::RootName;
 use llamatron_model::schema::tables::limits::{MAX_TEMPO, MIN_TEMPO};
 use llamatron_model::schema::tables::settings::Check;
 use llamatron_model::values::scale::ScaleType;
-use llamatron_model::values::tables::note::ROOT_NAMES;
 use llamatron_music_theory::numeral::Numeral;
 use llamatron_strings::labels;
 
@@ -76,11 +75,8 @@ pub(crate) static SUBGENRE: Setting<TypedTextKind> =
     Setting::optional(ChoiceWord::SUBGENRE, labels::MSG_SUBGENRE_LABEL, TypedTextKind)
         .drawn(ControlKind::Chosen);
 /// The key the song is in, by its root; the subgenre's draw where it is left out.
-pub static KEY: Setting<WordListKind> = Setting::optional(
-    ChoiceWord::KEY,
-    labels::MSG_WIZARD_KEY_LABEL,
-    WordListKind::as_written(ROOT_NAMES),
-);
+pub static KEY: Setting<ChoiceKind<RootName>> =
+    Setting::optional(ChoiceWord::KEY, labels::MSG_WIZARD_KEY_LABEL, ChoiceKind::as_written());
 /// The song's tempo, in beats a minute.
 pub(crate) static TEMPO: Setting<WholeKind> = Setting::optional(
     ChoiceWord::TEMPO,

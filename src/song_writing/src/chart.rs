@@ -9,6 +9,7 @@
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format::SectionKindWords;
+use llamatron_model::objects::choices::root_name::RootName;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::TuneNote;
@@ -446,7 +447,7 @@ fn placement_of(
 ) -> KeyPlacement {
     let shape = choices.scale().map_or(drawn_scale.shape(), |chosen| chosen.shape());
     let peak = written.notes.iter().map(|note| note.step).max().unwrap_or(0);
-    let chosen = choices.own(&KEY);
+    let chosen = choices.own(&KEY).map(RootName::word);
     let search = KeyChoiceInputs { subgenre: choices.subgenre(), chosen, peak, shape };
     place_peak(&search, &mut draws.from(DrawSource::Key))
 }

@@ -7,7 +7,8 @@
 use std::collections::HashMap;
 
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
-use llamatron_model::file::constants::file_format::{PatternOrderWords, StepDirectionWords};
+use llamatron_model::file::constants::file_format::PatternOrderWords;
+use llamatron_model::objects::choices::step_direction::StepDirection;
 
 /// Random numbers drawn from a seed as Python's random.Random(seed) draws them, the generator seeded only at the first draw,
 /// since a clip prepares a stream for each of its random choices and almost never draws from them; or from no seed, for a
@@ -38,7 +39,7 @@ impl SeededRandom {
 /// Where a clip is in each list of steps, carried across its passes.
 pub(crate) struct StepOrder {
     choices: SeededRandom,
-    places: HashMap<(String, String), i64>,
+    places: HashMap<(String, StepDirection), i64>,
 }
 
 impl StepOrder {
@@ -47,8 +48,13 @@ impl StepOrder {
     }
 
     /// The next count steps to play from a list of count steps, one pass, for the list a key names.
-    pub(crate) fn next_steps(&mut self, key: &str, count: usize, direction: &str) -> Vec<usize> {
-        let place_key = (key.to_string(), direction.to_string());
+    pub(crate) fn next_steps(
+        &mut self,
+        key: &str,
+        count: usize,
+        direction: StepDirection,
+    ) -> Vec<usize> {
+        let place_key = (key.to_string(), direction);
         match walk_order(count, direction) {
             Some(order) => {
                 let taken = *self.places.get(&place_key).unwrap_or(&0) as usize;
@@ -59,8 +65,13 @@ impl StepOrder {
         }
     }
 
-    fn chosen_step(&mut self, key: &(String, String), count: usize, direction: &str) -> usize {
-        if direction == StepDirectionWords::RANDOM {
+    fn chosen_step(
+        &mut self,
+        key: &(String, StepDirection),
+        count: usize,
+        direction: StepDirection,
+    ) -> usize {
+        if direction == StepDirection::Random {
             return self.choices.source().randrange_to(count as i128) as usize;
         }
         let Some(place) = self.places.get(key).copied() else {
@@ -82,12 +93,12 @@ const THERE_AND_BACK: i64 = 2;
 
 /// Which way a direction that chooses as it goes moves this time: brownian on half the time, back a quarter and staying put
 /// the rest; eitherway on or back, half the time each.
-pub(crate) fn chosen_move(direction: &str, choices: &mut MersenneTwister) -> i64 {
+pub(crate) fn chosen_move(direction: StepDirection, choices: &mut MersenneTwister) -> i64 {
     let chance = choices.random();
     if chance < ONWARD_SHARE {
         return 1;
     }
-    if direction == StepDirectionWords::BROWNIAN {
+    if direction == StepDirection::Brownian {
         if chance < ONWARD_OR_BACK_SHARE {
             return -1;
         }
@@ -97,21 +108,21 @@ pub(crate) fn chosen_move(direction: &str, choices: &mut MersenneTwister) -> i64
 }
 
 /// The steps of a direction that repeats exactly, or None for one chosen as it goes.
-pub fn walk_order(count: usize, direction: &str) -> Option<Vec<usize>> {
+pub fn walk_order(count: usize, direction: StepDirection) -> Option<Vec<usize>> {
     let forward: Vec<usize> = (0..count).collect();
     let backward: Vec<usize> = forward.iter().rev().copied().collect();
     Some(match direction {
-        StepDirectionWords::FORWARD => forward,
-        StepDirectionWords::REVERSE_A => {
+        StepDirection::Forward => forward,
+        StepDirection::ReverseA => {
             [&forward[..1.min(count)], &backward[..count.saturating_sub(1)]].concat()
         }
-        StepDirectionWords::REVERSE_B => backward,
-        StepDirectionWords::ALTERNATE => [forward, backward].concat(),
-        StepDirectionWords::PENDULUM => {
+        StepDirection::ReverseB => backward,
+        StepDirection::Alternate => [forward, backward].concat(),
+        StepDirection::Pendulum => {
             let inner = if count > 1 { &backward[1..count - 1] } else { &[][..] };
             [&forward[..], inner].concat()
         }
-        _ => return None,
+        StepDirection::Random | StepDirection::Brownian | StepDirection::Eitherway => return None,
     })
 }
 

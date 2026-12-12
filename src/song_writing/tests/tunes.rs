@@ -6,8 +6,10 @@
 //! of the chord under it, and different seeds give different main ideas.
 
 use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::word::ClosedSet;
+use llamatron_model::objects::choices::root_name::RootName;
 use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, ROCK};
-use llamatron_model::values::tables::note::{NoteName, SEMITONES_ABOVE_C};
+use llamatron_model::values::tables::note::SEMITONES_ABOVE_C;
 use llamatron_music_theory::hook_measures::longest_note;
 use llamatron_music_theory::tune::{midi_of, TuneNote};
 use llamatron_song_writing::chart::{Chart, Section, SectionKind};
@@ -27,7 +29,7 @@ const HOME_DEGREE: i64 = 1;
 const PEAK_LOWEST: i64 = 72;
 const PEAK_HIGHEST: i64 = 76;
 /// A key a person might choose, which none of the subgenre's keys is.
-const CHOSEN_KEY: &str = NoteName::F;
+const CHOSEN_KEY: RootName = RootName::F;
 
 #[cfg(test)]
 fn chart_of(seed: i64) -> Chart {
@@ -151,7 +153,7 @@ fn a_chosen_key_is_kept_and_only_the_tunes_octave_moves() {
         let mut choices = WizardChoices::new(subgenre, seed);
         assert!(choices.set(&KEY, Some(CHOSEN_KEY)).is_ok());
         let chart = Chart::write(&choices);
-        assert_eq!(chart.frame.key, CHOSEN_KEY, "seed {seed}");
+        assert_eq!(chart.frame.key, CHOSEN_KEY.word(), "seed {seed}");
     }
 }
 

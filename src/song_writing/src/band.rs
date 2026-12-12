@@ -8,6 +8,7 @@
 
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
+use llamatron_model::objects::choices::musician::BandPlayer;
 use llamatron_strings::labels;
 
 use crate::subgenre::EIGHTHS_IN_A_BAR;
@@ -176,7 +177,7 @@ pub struct MemberStyle {
     /// The General MIDI sound, counted from 1.
     pub(crate) sound: i64,
     /// The kind of Musician that plays the ways over the chords.
-    pub(crate) musician: &'static str,
+    pub(crate) musician: BandPlayer,
     pub(crate) player_type: MemberType,
     /// The octave the ways are written in, as llamatron counts octaves.
     pub(crate) octave: i64,

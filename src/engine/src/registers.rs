@@ -11,7 +11,6 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::{MersenneTwister, Rational};
 use llamatron_model::file::constants::file_format::DRAW_NAMES;
 use llamatron_model::objects::choices::step_direction::StepDirection;
@@ -142,7 +141,7 @@ impl DrawPositions {
                 rounds[name] = Some(left);
                 return next;
             }
-            DrawDirection::Walk(walk) => walk.word(),
+            DrawDirection::Walk(walk) => walk,
         };
         if let Some(order) = walk_order(count, direction) {
             let done = taken[name].unwrap_or(0);

@@ -20,6 +20,6 @@ pub static SEMITONES_ABOVE_C: &[(&str, i64)] = &[("B#", 12), ("C", 0), ("Cb", -1
 pub static NOTE_NAMES: &[&str] = &["B#", "C", "Cb", "C#", "Db", "D", "D#", "Eb", "E", "Fb", "E#", "F", "F#", "Gb", "G", "G#", "Ab", "A", "A#", "Bb", "B"];
 pub static SHARP_NAMES: &[&str] = &["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 pub static FLAT_NAMES: &[&str] = &["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
-pub static ROOT_NAMES: &[&str] = &["C", "C#", "Db", "D", "D#", "Eb", "E", "F", "F#", "Gb", "G", "G#", "Ab", "A", "A#", "Bb", "B"];
+pub const ROOT_NAMES: &[&str] = &["C", "C#", "Db", "D", "D#", "Eb", "E", "F", "F#", "Gb", "G", "G#", "Ab", "A", "A#", "Bb", "B"];
 pub const FIRST_DEGREE: i64 = 1;
 pub const FLAT_SIGN: &str = "b";

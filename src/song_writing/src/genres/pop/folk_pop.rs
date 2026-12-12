@@ -8,9 +8,7 @@
 //! gentle drums; every state and share is judgment.
 
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
-use llamatron_model::objects::generators::constants::generators::{
-    ANSWERING_PLAYER, BACKUP_SINGERS, BASSIST, RHYTHM_GUITARIST,
-};
+use llamatron_model::objects::choices::musician::BandPlayer;
 use llamatron_model::schema::tables::constants::genres::{FOLK_POP, POP};
 use llamatron_music_theory::numeral::{KeyScale, FLAT_VII, I, IV, V};
 use llamatron_strings::song_wizard::{
@@ -193,7 +191,7 @@ static PLAYERS: [MemberStyle; 4] = [
         job: Job::Chords,
         track: MSG_WIZARD_GUITAR_TRACK,
         sound: CLEAN_GUITAR,
-        musician: RHYTHM_GUITARIST,
+        musician: BandPlayer::RhythmGuitarist,
         player_type: MemberType::Anchors,
         octave: GUITAR_OCTAVE,
         ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD)],
@@ -204,7 +202,7 @@ static PLAYERS: [MemberStyle; 4] = [
         job: Job::Lead,
         track: MSG_WIZARD_LEAD_TRACK,
         sound: HARMONICA,
-        musician: ANSWERING_PLAYER,
+        musician: BandPlayer::AnsweringPlayer,
         player_type: MemberType::LeavesMostOut,
         octave: LEAD_OCTAVE,
         ways: [None, Some(&ANSWER_AT_THE_END), Some(&LITTLE_RUN_UP), Some(&ANSWER_FALLING)],
@@ -215,7 +213,7 @@ static PLAYERS: [MemberStyle; 4] = [
         job: Job::Voices,
         track: MSG_WIZARD_VOICES_TRACK,
         sound: VOICES,
-        musician: BACKUP_SINGERS,
+        musician: BandPlayer::BackupSingers,
         player_type: MemberType::Anchors,
         octave: VOICES_OCTAVE,
         ways: [None, Some(&TRIAD_HELD), Some(&TRIAD_QUARTERS), Some(&HIGH_TRIAD_HELD)],
@@ -226,7 +224,7 @@ static PLAYERS: [MemberStyle; 4] = [
         job: Job::Bass,
         track: MSG_WIZARD_BASS_TRACK,
         sound: FINGERED_BASS,
-        musician: BASSIST,
+        musician: BandPlayer::Bassist,
         player_type: MemberType::Anchors,
         octave: BASS_OCTAVE,
         ways: [

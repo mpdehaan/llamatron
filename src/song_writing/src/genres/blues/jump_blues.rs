@@ -8,9 +8,7 @@
 //! turnaround's two chords a bar are not written yet. Every state and share is judgment.
 
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
-use llamatron_model::objects::generators::constants::generators::{
-    ANSWERING_PLAYER, BASSIST, HORN_SECTION,
-};
+use llamatron_model::objects::choices::musician::BandPlayer;
 use llamatron_model::schema::tables::constants::genres::{BLUES, JUMP_BLUES};
 use llamatron_music_theory::numeral::KeyScale;
 use llamatron_strings::song_wizard::{
@@ -161,7 +159,7 @@ static PLAYERS: [MemberStyle; 3] = [
         job: Job::Chords,
         track: MSG_WIZARD_HORNS_TRACK,
         sound: HORNS,
-        musician: HORN_SECTION,
+        musician: BandPlayer::HornSection,
         player_type: MemberType::Anchors,
         octave: HORNS_OCTAVE,
         ways: [
@@ -177,7 +175,7 @@ static PLAYERS: [MemberStyle; 3] = [
         job: Job::Lead,
         track: MSG_WIZARD_LEAD_TRACK,
         sound: SAXOPHONE,
-        musician: ANSWERING_PLAYER,
+        musician: BandPlayer::AnsweringPlayer,
         player_type: MemberType::ShowsOff,
         octave: LEAD_OCTAVE,
         ways: [None, Some(&ANSWER_AT_THE_END), Some(&ANSWER_FALLING), Some(&ANSWER_RISING)],
@@ -188,7 +186,7 @@ static PLAYERS: [MemberStyle; 3] = [
         job: Job::Bass,
         track: MSG_WIZARD_BASS_TRACK,
         sound: UPRIGHT_BASS,
-        musician: BASSIST,
+        musician: BandPlayer::Bassist,
         player_type: MemberType::Anchors,
         octave: BASS_OCTAVE,
         ways: [Some(&ROOT_HELD), Some(&ROOT_HELD), Some(&WALKING_DOWN), Some(&BOOGIE_UP_AND_BACK)],

@@ -7,10 +7,8 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_math::Rational;
-use llamatron_model::objects::choices::musician::Activity;
-use llamatron_model::objects::generators::constants::generators::{
-    ACCOMPANIMENT, MUSICIAN, RHYTHM_GUITARIST,
-};
+use llamatron_model::objects::choices::musician::{Activity, BandPlayer};
+use llamatron_model::objects::generators::constants::generators::{ACCOMPANIMENT, MUSICIAN};
 use llamatron_model::objects::generators::musician::{ACTIVITY, PLAYER};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_tests::accompaniments::{played_by_musician_c_then_f, PLAYER_TRACK};
@@ -21,7 +19,7 @@ const MIDDLE_OCTAVE: i64 = 4;
 const WRITTEN_BARS: i128 = 2;
 
 /// A player's Musician playing very busily.
-fn very_busy(instrument: &'static str) -> GeneratorSettings {
+fn very_busy(instrument: BandPlayer) -> GeneratorSettings {
     let mut musician = GeneratorSettings::of_kind(MUSICIAN).expect("a Musician");
     musician.set(&PLAYER, Some(instrument)).expect("a player");
     musician.set(&ACTIVITY, Some(Activity::VeryBusy)).expect("an activity");
@@ -41,6 +39,6 @@ fn clip_length(accompaniment: &GeneratorSettings, musician: &GeneratorSettings) 
 #[test]
 fn a_very_busy_guitarist_over_ringing_strums_keeps_the_clips_length() {
     let accompaniment = GeneratorSettings::of_kind(ACCOMPANIMENT).expect("an Accompaniment");
-    let length = clip_length(&accompaniment, &very_busy(RHYTHM_GUITARIST));
+    let length = clip_length(&accompaniment, &very_busy(BandPlayer::RhythmGuitarist));
     assert_eq!(length, Rational::whole(WRITTEN_BARS));
 }

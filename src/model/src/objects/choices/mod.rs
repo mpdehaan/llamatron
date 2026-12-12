@@ -19,6 +19,7 @@ pub(crate) mod octave_labels;
 pub mod pattern_order;
 pub mod ramp;
 pub(crate) mod restart;
+pub mod root_name;
 pub mod scene_section;
 pub mod set_section;
 pub mod shape;

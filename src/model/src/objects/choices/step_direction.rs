@@ -9,7 +9,7 @@ use llamatron_strings::labels;
 use crate::file::constants::file_format::StepDirectionWords;
 
 /// The order a pattern plays its steps in.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum StepDirection {
     Forward,
     ReverseA,

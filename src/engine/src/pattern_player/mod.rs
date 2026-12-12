@@ -19,11 +19,11 @@ use std::rc::Rc;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_math::Rational;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format::SCALE_CHORDS;
+use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::pattern::{Pattern, DIRECTION};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
@@ -99,7 +99,7 @@ pub(crate) enum PassUse {
 #[derive(Clone, Copy)]
 pub(crate) struct PassCall<'a> {
     pub(crate) pattern_name: &'a str,
-    pub(crate) direction: Option<&'a str>,
+    pub(crate) direction: Option<StepDirection>,
     pub(crate) start: Rational,
     pub(crate) registers: &'a DrawAccess,
     pub(crate) pass_use: PassUse,
@@ -139,7 +139,7 @@ struct PlayedPattern {
     step_length: Rational,
     pass_length: Rational,
     /// The direction the pattern's steps are played in where the clip names none.
-    direction: String,
+    direction: StepDirection,
     drum: bool,
     /// The octave a step plays in where it names none.
     default_octave: i64,
@@ -344,7 +344,7 @@ impl<'a> PatternPlayer<'a> {
             step_length: self.setlist.pattern_step_size(pattern),
             pass_length: self.pattern_length(pattern),
             steps: self.pattern_steps(name, pattern)?,
-            direction: pattern.get(&DIRECTION).word().to_string(),
+            direction: pattern.get(&DIRECTION),
             drum: pattern.is_drum(),
             default_octave: self.setlist.pattern_default_octave(pattern),
         });
@@ -383,7 +383,7 @@ impl<'a> PatternPlayer<'a> {
         let pass_length = pattern.pass_length;
         let where_ = named(errors::ERR_WHERE_PATTERN, &[(fill::NAME, pattern_name.into())]);
         let pattern_steps = &pattern.steps;
-        let direction = direction.unwrap_or(&pattern.direction);
+        let direction = direction.unwrap_or(pattern.direction);
         let steps = order.next_steps(
             &crate::constants::name_templates::step_order_seed(pattern_name),
             pattern_steps.values.len(),

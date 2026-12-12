@@ -9,9 +9,7 @@
 //! style often borrows. Every state and share is judgment.
 
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
-use llamatron_model::objects::generators::constants::generators::{
-    BACKING_ORGAN, BASSIST, LEAD_GUITARIST,
-};
+use llamatron_model::objects::choices::musician::BandPlayer;
 use llamatron_model::schema::tables::constants::genres::{BLUES, MINOR_BLUES};
 use llamatron_music_theory::numeral::{KeyScale, IV, V, VI, VII};
 use llamatron_strings::song_wizard::{
@@ -152,7 +150,7 @@ static PLAYERS: [MemberStyle; 3] = [
         job: Job::Chords,
         track: MSG_WIZARD_ORGAN_TRACK,
         sound: ORGAN,
-        musician: BACKING_ORGAN,
+        musician: BandPlayer::BackingOrgan,
         player_type: MemberType::Anchors,
         octave: ORGAN_OCTAVE,
         ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_QUARTERS), Some(&HIGH_TRIAD_HELD)],
@@ -163,7 +161,7 @@ static PLAYERS: [MemberStyle; 3] = [
         job: Job::Lead,
         track: MSG_WIZARD_LEAD_TRACK,
         sound: LEAD_GUITAR,
-        musician: LEAD_GUITARIST,
+        musician: BandPlayer::LeadGuitarist,
         player_type: MemberType::Melodic,
         octave: LEAD_OCTAVE,
         ways: [None, None, None, None],
@@ -174,7 +172,7 @@ static PLAYERS: [MemberStyle; 3] = [
         job: Job::Bass,
         track: MSG_WIZARD_BASS_TRACK,
         sound: FINGERED_BASS,
-        musician: BASSIST,
+        musician: BandPlayer::Bassist,
         player_type: MemberType::Anchors,
         octave: BASS_OCTAVE,
         ways: [Some(&ROOT_HELD), Some(&ROOT_AND_FIFTH_HALVES), Some(&SLOW_WALK), Some(&ROOT_HELD)],

@@ -26,9 +26,10 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format::SetSectionWords as SetSection;
+use llamatron_model::objects::choices::musician::BandPlayer;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::generators::constants::generators::{
-    ACCOMPANIMENT, BACKING_ORGAN, DRUMMER, LEAD_ORGAN, MUSICIAN, PHRASING, TIMING,
+    ACCOMPANIMENT, MUSICIAN, PHRASING, TIMING,
 };
 use llamatron_model::objects::generators::musician::{LOOSENESS, PLAYER, TUNE_FROM};
 use llamatron_model::objects::generators::{GeneratorSettings, CHORDS_FROM, ENABLED};
@@ -406,7 +407,7 @@ impl SongWriter<'_> {
         let Some(mut drummer) = GeneratorSettings::of_kind(MUSICIAN) else {
             return Ok(());
         };
-        drummer.set(&PLAYER, Some(DRUMMER)).map_err(Refusal::into_message)?;
+        drummer.set(&PLAYER, Some(BandPlayer::Drummer)).map_err(Refusal::into_message)?;
         drummer.put(&TUNE_FROM, Some(MSG_WIZARD_TUNE_TRACK.to_string()));
         drummer.set(&LOOSENESS, Some(DRUMMER_LOOSENESS)).map_err(Refusal::into_message)?;
         for track in self.drum_tracks.clone() {
@@ -859,7 +860,7 @@ impl<'a> SectionLine<'a> {
 /// electric guitar's through a mild drive.
 fn instrument_of(member: &BandMember) -> Result<Instrument, Refusal> {
     let sound = member.sound;
-    if matches!(member.style.musician, BACKING_ORGAN | LEAD_ORGAN) {
+    if member.style.musician.plays_organ() {
         return Instrument::general_midi_through(sound, ROTARY, &[]);
     }
     if ELECTRIC_GUITARS.contains(&sound) && member.style.job != Job::Bass {

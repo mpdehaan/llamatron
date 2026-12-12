@@ -10,9 +10,8 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::{MersenneTwister, Rational, Seed};
 use llamatron_model::objects::choices::musician::{
-    AccentedBeats, Activity, GivingWay, NoteLength, PlayingRange, SectionForm,
+    AccentedBeats, Activity, BandPlayer, GivingWay, NoteLength, PlayingRange, SectionForm,
 };
-use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::musician::{
     self as settings_of, ACCENTS, ACTIVITY, LOOSENESS, LOUDNESS, PLAYED, PLAYER, PLAYS, RANGE,
 };
@@ -29,28 +28,27 @@ use crate::sound::Playable;
 use crate::tune_source::TuneSource;
 use crate::units::HALVES;
 
-/// The bassist's range, in MIDI numbers; how much softer a softer form plays, in velocity; every second beat being a
-/// backbeat; and an octave's semitones, by which a part moves lower or higher.
-const BASS_RANGE: (i64, i64) = (28, 55);
+/// How much softer a softer form plays, in velocity; every second beat being a backbeat; and an octave's semitones, by
+/// which a part moves lower or higher.
 const SOFTER_BY: i64 = 18;
 const BEATS_A_BACKBEAT: i128 = 2;
 
-/// Each pitched player's range, lowest and highest note; and a pitched player's range that none names.
-const PLAYERS: [(&str, (i64, i64)); 12] = [
-    (generators::BACKING_PIANO, (36, 96)),
-    (generators::BACKING_ORGAN, (36, 84)),
-    (generators::BACKING_SYNTH, (36, 96)),
-    (generators::LEAD_GUITARIST, (52, 88)),
-    (generators::LEAD_ORGAN, (48, 91)),
-    (generators::LEAD_PIANO, (48, 100)),
-    (generators::LEAD_SYNTH, (48, 100)),
-    (generators::ANSWERING_PLAYER, (48, 88)),
-    (generators::BACKUP_SINGERS, (48, 79)),
-    (generators::HORN_SECTION, (46, 82)),
-    (generators::STRING_SECTION, (36, 96)),
-    (generators::RHYTHM_GUITARIST, (40, 76)),
+/// Each pitched player's range, lowest and highest note, in MIDI numbers.
+const PLAYER_RANGES: [(BandPlayer, (i64, i64)); 13] = [
+    (BandPlayer::Bassist, (28, 55)),
+    (BandPlayer::BackingPiano, (36, 96)),
+    (BandPlayer::BackingOrgan, (36, 84)),
+    (BandPlayer::BackingSynth, (36, 96)),
+    (BandPlayer::LeadGuitarist, (52, 88)),
+    (BandPlayer::LeadOrgan, (48, 91)),
+    (BandPlayer::LeadPiano, (48, 100)),
+    (BandPlayer::LeadSynth, (48, 100)),
+    (BandPlayer::AnsweringPlayer, (48, 88)),
+    (BandPlayer::BackupSingers, (48, 79)),
+    (BandPlayer::HornSection, (46, 82)),
+    (BandPlayer::StringSection, (36, 96)),
+    (BandPlayer::RhythmGuitarist, (40, 76)),
 ];
-const DEFAULT_RANGE: (i64, i64) = (40, 76);
 /// A muted note's longest, a sixteenth, and how much softer it plays; a hit's longest, a quarter; the longest a busy and
 /// a light part leaves a note, a quarter and an eighth; the strikes a long note is struck again in; how much softer a
 /// player who gives way some, or often, plays; each strike's length, an eighth; how much louder a note leaned on plays;
@@ -74,15 +72,8 @@ const STAGES: usize = 7;
 
 /// The pitches a Musician's player can play, lowest and highest; None for a player of drums.
 fn pitches_of(settings: &GeneratorSettings) -> Option<(i64, i64)> {
-    if !settings_of::plays_pitches(settings) {
-        return None;
-    }
     let player = settings.get(&PLAYER);
-    if player == generators::BASSIST {
-        return Some(BASS_RANGE);
-    }
-    let named = PLAYERS.iter().find(|(each, _)| *each == player);
-    Some(named.map_or(DEFAULT_RANGE, |(_, range)| *range))
+    PLAYER_RANGES.iter().find(|(each, _)| *each == player).map(|(_, range)| *range)
 }
 
 /// What a musician hears round its clip: the kind of section the scene is, the chords of the track it reads them from, and

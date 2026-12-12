@@ -633,7 +633,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             return Ok(played);
         }
         let mode = self.clip_slot.get(&clip::MORPH_STYLE);
-        let direction = self.clip_slot.own(&clip::DIRECTION).map(ClosedSet::word);
+        let direction = self.clip_slot.own(&clip::DIRECTION);
         let target_call = PassCall {
             pattern_name: &target_name,
             direction,
@@ -662,7 +662,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         start: Rational,
     ) -> Rendered<Pass> {
         let player = passing.player;
-        let direction = self.clip_slot.own(&clip::DIRECTION).map(ClosedSet::word);
+        let direction = self.clip_slot.own(&clip::DIRECTION);
         if names.len() == 1 {
             let call = PassCall {
                 pattern_name: &names[0],

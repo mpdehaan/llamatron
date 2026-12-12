@@ -20,6 +20,7 @@ use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_math::rational::Rational;
 use llamatron_midi::{DRUM_CHANNEL, MELODIC_CHANNELS, MIN_CHANNEL};
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
+use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::instrument::{
     Instrument, CHANNEL, GM_SOUND, LATENCY, MIXER, SOUND_ENGINE,
 };
@@ -64,7 +65,7 @@ pub(crate) fn step_sounding(
     elapsed: f64,
     step_seconds: f64,
     steps: usize,
-    direction: &str,
+    direction: StepDirection,
 ) -> Option<usize> {
     let order = walk_order(steps, direction)?;
     if order.is_empty() || step_seconds <= 0.0 {
@@ -468,17 +469,8 @@ impl Transport {
                 let tempo = tempo_in(scene, song).to_float();
                 let step_seconds =
                     whole_notes_a_step * QUARTERS_A_WHOLE_NOTE * SECONDS_A_MINUTE / tempo;
-                let direction = clip
-                    .own(&clip::DIRECTION)
-                    .unwrap_or_else(|| held.get(&DIRECTION))
-                    .word()
-                    .to_string();
-                return step_sounding(
-                    elapsed,
-                    step_seconds,
-                    held.step_count() as usize,
-                    &direction,
-                );
+                let direction = clip.own(&clip::DIRECTION).unwrap_or_else(|| held.get(&DIRECTION));
+                return step_sounding(elapsed, step_seconds, held.step_count() as usize, direction);
             }
         }
         None
@@ -929,8 +921,6 @@ fn program_changes(
 
 #[cfg(test)]
 mod tests {
-    use llamatron_model::file::constants::file_format;
-
     use super::*;
     use crate::testing::sets::read_set;
     use crate::testing::test_names::LEAD;
@@ -982,36 +972,18 @@ mod tests {
         let a_step_in = |place: f64| place * step_seconds + step_seconds / halves;
         let (third, sixth, first_backward) = (2, 5, 3);
         assert_eq!(
-            step_sounding(
-                a_step_in(third as f64),
-                step_seconds,
-                steps,
-                file_format::StepDirectionWords::FORWARD
-            ),
+            step_sounding(a_step_in(third as f64), step_seconds, steps, StepDirection::Forward),
             Some(third)
         );
         assert_eq!(
-            step_sounding(
-                a_step_in(sixth as f64),
-                step_seconds,
-                steps,
-                file_format::StepDirectionWords::FORWARD
-            ),
+            step_sounding(a_step_in(sixth as f64), step_seconds, steps, StepDirection::Forward),
             Some(1)
         );
-        let backward = file_format::StepDirectionWords::REVERSE_B;
+        let backward = StepDirection::ReverseB;
         assert_eq!(
             step_sounding(a_step_in(0.0), step_seconds, steps, backward),
             Some(first_backward)
         );
-        assert_eq!(
-            step_sounding(
-                a_step_in(0.0),
-                step_seconds,
-                steps,
-                file_format::StepDirectionWords::RANDOM
-            ),
-            None
-        );
+        assert_eq!(step_sounding(a_step_in(0.0), step_seconds, steps, StepDirection::Random), None);
     }
 }

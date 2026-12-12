@@ -10,9 +10,7 @@
 //! Every state and share is judgment.
 
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
-use llamatron_model::objects::generators::constants::generators::{
-    BACKING_PIANO, BACKUP_SINGERS, BASSIST, HORN_SECTION, RHYTHM_GUITARIST,
-};
+use llamatron_model::objects::choices::musician::BandPlayer;
 use llamatron_model::schema::tables::constants::genres::{DISCO, FUNK_GENRE};
 use llamatron_music_theory::numeral::{KeyScale, I, III, IV, V, VI, VII};
 use llamatron_strings::song_wizard::{
@@ -242,7 +240,7 @@ static PLAYERS: [MemberStyle; 5] = [
         job: Job::Chords,
         track: MSG_WIZARD_GUITAR_TRACK,
         sound: MUTED_GUITAR,
-        musician: RHYTHM_GUITARIST,
+        musician: BandPlayer::RhythmGuitarist,
         player_type: MemberType::Busy,
         octave: GUITAR_OCTAVE,
         ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD)],
@@ -253,7 +251,7 @@ static PLAYERS: [MemberStyle; 5] = [
         job: Job::Chords,
         track: MSG_WIZARD_KEYS_TRACK,
         sound: ELECTRIC_PIANO,
-        musician: BACKING_PIANO,
+        musician: BandPlayer::BackingPiano,
         player_type: MemberType::Anchors,
         octave: PIANO_OCTAVE,
         ways: [
@@ -269,7 +267,7 @@ static PLAYERS: [MemberStyle; 5] = [
         job: Job::Color,
         track: MSG_WIZARD_HORNS_TRACK,
         sound: HORNS,
-        musician: HORN_SECTION,
+        musician: BandPlayer::HornSection,
         player_type: MemberType::LeavesMostOut,
         octave: HORNS_OCTAVE,
         ways: [None, Some(&TRIAD_HELD), Some(&TRIAD_HALVES), Some(&HIGH_TRIAD_HELD)],
@@ -280,7 +278,7 @@ static PLAYERS: [MemberStyle; 5] = [
         job: Job::Voices,
         track: MSG_WIZARD_VOICES_TRACK,
         sound: VOICES,
-        musician: BACKUP_SINGERS,
+        musician: BandPlayer::BackupSingers,
         player_type: MemberType::Anchors,
         octave: VOICES_OCTAVE,
         ways: [None, Some(&TRIAD_HELD), Some(&TRIAD_HALVES), Some(&HIGH_TRIAD_HELD)],
@@ -291,7 +289,7 @@ static PLAYERS: [MemberStyle; 5] = [
         job: Job::Bass,
         track: MSG_WIZARD_BASS_TRACK,
         sound: FINGERED_BASS,
-        musician: BASSIST,
+        musician: BandPlayer::Bassist,
         player_type: MemberType::Anchors,
         octave: BASS_OCTAVE,
         ways: [

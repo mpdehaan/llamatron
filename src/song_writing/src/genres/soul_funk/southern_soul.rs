@@ -10,9 +10,7 @@
 //! holds the refrain. Its twelve-bar progression is left out, since its verses are eight bars. Every state and
 //! share is judgment.
 
-use llamatron_model::objects::generators::constants::generators::{
-    BACKING_ORGAN, BASSIST, HORN_SECTION, LEAD_ORGAN, RHYTHM_GUITARIST,
-};
+use llamatron_model::objects::choices::musician::BandPlayer;
 use llamatron_model::schema::tables::constants::genres::{FUNK_GENRE, SOUTHERN_SOUL};
 use llamatron_music_theory::numeral::{KeyScale, FLAT_VII, I, IV, V};
 use llamatron_strings::song_wizard::{
@@ -207,7 +205,7 @@ static PLAYERS: [MemberStyle; 5] = [
         job: Job::Chords,
         track: MSG_WIZARD_GUITAR_TRACK,
         sound: GUITAR,
-        musician: RHYTHM_GUITARIST,
+        musician: BandPlayer::RhythmGuitarist,
         player_type: MemberType::Anchors,
         octave: GUITAR_OCTAVE,
         ways: [Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD), Some(&TRIAD_HELD)],
@@ -218,7 +216,7 @@ static PLAYERS: [MemberStyle; 5] = [
         job: Job::Color,
         track: MSG_WIZARD_ORGAN_TRACK,
         sound: ORGAN,
-        musician: BACKING_ORGAN,
+        musician: BandPlayer::BackingOrgan,
         player_type: MemberType::Anchors,
         octave: ORGAN_OCTAVE,
         ways: [
@@ -234,7 +232,7 @@ static PLAYERS: [MemberStyle; 5] = [
         job: Job::Color,
         track: MSG_WIZARD_HORNS_TRACK,
         sound: HORNS,
-        musician: HORN_SECTION,
+        musician: BandPlayer::HornSection,
         player_type: MemberType::LeavesMostOut,
         octave: HORNS_OCTAVE,
         ways: [
@@ -250,7 +248,7 @@ static PLAYERS: [MemberStyle; 5] = [
         job: Job::Lead,
         track: MSG_WIZARD_LEAD_TRACK,
         sound: SOLO_ORGAN,
-        musician: LEAD_ORGAN,
+        musician: BandPlayer::LeadOrgan,
         player_type: MemberType::Melodic,
         octave: LEAD_OCTAVE,
         ways: [None, None, Some(&ANSWER_AT_THE_END), Some(&ANSWER_FALLING)],
@@ -261,7 +259,7 @@ static PLAYERS: [MemberStyle; 5] = [
         job: Job::Bass,
         track: MSG_WIZARD_BASS_TRACK,
         sound: FINGERED_BASS,
-        musician: BASSIST,
+        musician: BandPlayer::Bassist,
         player_type: MemberType::LeavesMostOut,
         octave: BASS_OCTAVE,
         ways: [

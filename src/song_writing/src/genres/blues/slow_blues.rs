@@ -9,9 +9,7 @@
 //! state and share is judgment.
 
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
-use llamatron_model::objects::generators::constants::generators::{
-    BACKING_PIANO, BASSIST, LEAD_GUITARIST,
-};
+use llamatron_model::objects::choices::musician::BandPlayer;
 use llamatron_model::schema::tables::constants::genres::{BLUES, SLOW_BLUES};
 use llamatron_music_theory::numeral::KeyScale;
 use llamatron_strings::song_wizard::{
@@ -150,7 +148,7 @@ static PLAYERS: [MemberStyle; 3] = [
         job: Job::Chords,
         track: MSG_WIZARD_PIANO_TRACK,
         sound: PIANO,
-        musician: BACKING_PIANO,
+        musician: BandPlayer::BackingPiano,
         player_type: MemberType::Anchors,
         octave: PIANO_OCTAVE,
         ways: [
@@ -166,7 +164,7 @@ static PLAYERS: [MemberStyle; 3] = [
         job: Job::Lead,
         track: MSG_WIZARD_LEAD_TRACK,
         sound: LEAD_GUITAR,
-        musician: LEAD_GUITARIST,
+        musician: BandPlayer::LeadGuitarist,
         player_type: MemberType::Melodic,
         octave: LEAD_OCTAVE,
         ways: [None, Some(&ANSWER_AT_THE_END), Some(&ANSWER_FALLING), Some(&ANSWER_RISING)],
@@ -177,7 +175,7 @@ static PLAYERS: [MemberStyle; 3] = [
         job: Job::Bass,
         track: MSG_WIZARD_BASS_TRACK,
         sound: FINGERED_BASS,
-        musician: BASSIST,
+        musician: BandPlayer::Bassist,
         player_type: MemberType::Anchors,
         octave: BASS_OCTAVE,
         ways: [Some(&ROOT_HELD), Some(&ROOT_AND_FIFTH_HALVES), Some(&SLOW_WALK), Some(&ROOT_HELD)],
