@@ -164,7 +164,8 @@ impl ChordsEditor {
         let mut columns = Vec::new();
         let mut index = 0;
         for (heading, column) in labels::MSG_PROGRESSION_GROUPS.iter().zip(NAMED_PROGRESSIONS) {
-            columns.push(vec![(heading.to_string(), (index..index + column.len()).collect())]);
+            columns
+                .push(vec![(Some(heading.to_string()), (index..index + column.len()).collect())]);
             index += column.len();
         }
         let options = keys.iter().map(|progression| progression.shown.to_string()).collect();

@@ -36,6 +36,21 @@ pub enum EndBehavior {
     Wrap,
 }
 
+/// A group of a picker's choices under a heading, by their keys, such as the scales of Asia; a group with no heading
+/// stands without one, such as a column of the root's keyboard.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PickerGroup {
+    pub heading: Option<&'static str>,
+    pub keys: Vec<String>,
+}
+
+/// A page of a grouped picker: its name, None for a picker of one page, and its columns, each of groups top to bottom.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PickerPage {
+    pub label: Option<&'static str>,
+    pub columns: Vec<Vec<PickerGroup>>,
+}
+
 /// What a setting's picker says beside its values; nothing of its own by default.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct PickerText {
@@ -46,4 +61,6 @@ pub struct PickerText {
     pub none_label: Option<&'static str>,
     pub empty: Option<EmptyPicker>,
     pub ends: EndBehavior,
+    /// The pages its choices are laid out on in groups; None for a plain list.
+    pub pages: Option<fn() -> Vec<PickerPage>>,
 }

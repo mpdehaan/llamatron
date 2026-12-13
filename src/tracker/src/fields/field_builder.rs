@@ -12,12 +12,12 @@ use llamatron_core::editing::control::{ControlKind, Gauge};
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::inherited::InheritedFrom;
-use llamatron_core::editing::picker::{PickerText, ResetChoice};
+use llamatron_core::editing::picker::{PickerGroup, PickerPage, PickerText, ResetChoice};
 use llamatron_core::editing::plain;
 use llamatron_session::document::settings::sorted_names;
 
 use crate::dialogs::rename::NameQuestion;
-use crate::dialogs::MessageDialog;
+use crate::dialogs::{grouped_grid, MessageDialog};
 use crate::fields::controls::number::TypedWith;
 use crate::fields::field::{self, ChoiceField, ChoiceStepper, Clearing, Edit, NumberField};
 use crate::fields::field_page::Node;
@@ -44,6 +44,7 @@ use crate::widgets::controls::horizontal_gauge::{
     gauge_origin, GaugeLayout, HorizontalGauge, TextGauge,
 };
 use crate::widgets::controls::toggle_mark::toggle_mark;
+use crate::widgets::panels::grid_picker::GridPickerPage;
 
 /// The cells of a gauge standing in a line of cells, narrow enough for the line to fit.
 const GAUGE_CELLS_IN_A_LINE: usize = 3;
@@ -469,7 +470,8 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         if let Some(none) = self.picker().none_label {
             entries.insert(0, (none.to_string(), FROM_ABOVE.to_string()));
         }
-        let (names, choices) = entries.into_iter().unzip();
+        let (names, choices): (Vec<String>, Vec<String>) = entries.into_iter().unzip();
+        let grouped = self.grouped_question(&names, &choices, &current);
         let title = self.facts.as_ref().and_then(|facts| facts.title.clone());
         let mut field = field::Field::choice(ChoiceField {
             label: &self.label(),
@@ -483,9 +485,65 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
                 facts.unavailable.iter().filter_map(plain::PlainValue::choice_text).collect()
             }),
         });
+        if let Some(question) = grouped {
+            Self::attach_question(&mut field, question);
+        }
         field.handlers.change = Some(self.writer.on_change());
         self.attach_default_clear(&mut field);
         field
+    }
+
+    /// The picker a row whose choices are grouped opens, on the current choice: a sound picker's families, each
+    /// opening beside the list, else a grid of the declared pages, each choice by its shorter name with its text beside
+    /// it; None for a row of a plain list. A choice no group holds, such as none, stands above a sound picker's families.
+    fn grouped_question(
+        &self,
+        names: &[String],
+        keys: &[String],
+        current: &str,
+    ) -> Option<Question> {
+        let facts = self.facts.as_ref()?;
+        let pages = facts.picker.pages?();
+        let place = |key: &String| keys.iter().position(|each| each == key);
+        if facts.control == ControlKind::SoundPicker {
+            let sound = |key: &String| Some((names[place(key)?].clone(), key.clone()));
+            let groups: Vec<PickerGroup> =
+                pages.into_iter().flat_map(|page| page.columns).flatten().collect();
+            let grouped = |key: &&String| groups.iter().any(|group| group.keys.contains(key));
+            let family = |group: PickerGroup| {
+                let heading = group.heading.unwrap_or_default().to_string();
+                (heading, group.keys.iter().filter_map(sound).collect())
+            };
+            return Some(Question::Sound {
+                title: self.title(),
+                top: keys.iter().filter(|key| !grouped(key)).filter_map(sound).collect(),
+                groups: groups.clone().into_iter().map(family).collect(),
+                current: current.to_string(),
+            });
+        }
+        let grid_page = |page: PickerPage| {
+            let group = |group: PickerGroup| {
+                (group.heading.map(str::to_string), group.keys.iter().filter_map(place).collect())
+            };
+            let columns: Vec<Vec<_>> = page
+                .columns
+                .into_iter()
+                .map(|groups| groups.into_iter().map(group).collect())
+                .collect();
+            let rows = grouped_grid(&columns);
+            match page.label {
+                Some(label) => GridPickerPage::named(label, rows),
+                None => GridPickerPage::unnamed(rows),
+            }
+        };
+        Some(Question::Grid {
+            title: self.title(),
+            options: keys.iter().map(|key| self.cell_name(key)).collect(),
+            current: place(&current.to_string()).unwrap_or(0),
+            choices: keys.to_vec(),
+            pages: pages.into_iter().map(grid_page).collect(),
+            details: facts.choice_details.clone(),
+        })
     }
 
     fn unset_choice_label(&self) -> String {

@@ -16,7 +16,6 @@ mod envelopes_tests;
 mod filter;
 #[cfg(test)]
 mod filter_tests;
-pub(crate) mod gm_sounds;
 mod keyswitch_map;
 mod kit;
 #[cfg(test)]

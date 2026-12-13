@@ -229,7 +229,7 @@ impl SoundDialog {
     fn choose(&self, app: &mut App) {
         if let Some(value) = self.under_cursor() {
             app.go_back();
-            app.answer(DialogAnswer::Chosen(value.to_string()));
+            app.answer(DialogAnswer::Chosen(value));
         }
     }
 
@@ -252,15 +252,15 @@ impl SoundDialog {
     }
 
     fn can_listen(&self, app: &App) -> bool {
-        let value = self.under_cursor();
+        let sound = Self::sound_number(self.under_cursor().as_ref());
         app.session.fluidsynth_installed
-            && Self::can_try(value)
-            && !(value.is_some() && app.session.preview.playing_sound() == value)
+            && sound.is_some()
+            && app.session.preview.playing_sound() != sound
     }
 
     fn is_listening(&self, app: &App) -> bool {
-        let value = self.under_cursor();
-        Self::can_try(value) && value.is_some() && app.session.preview.playing_sound() == value
+        let sound = Self::sound_number(self.under_cursor().as_ref());
+        sound.is_some() && app.session.preview.playing_sound() == sound
     }
 
     fn move_cursor(&mut self, key: &str) {
@@ -274,8 +274,8 @@ impl SoundDialog {
     }
 
     fn listen(&mut self, app: &mut App) {
-        if let Some(value) = self.under_cursor() {
-            self.try_sound(app, value);
+        if let Some(sound) = Self::sound_number(self.under_cursor().as_ref()) {
+            self.try_sound(app, sound);
         }
     }
 }

@@ -16,6 +16,7 @@ use llamatron_model::file::constants::file_format::{
 use llamatron_model::objects::choices::accidental_sign::AccidentalSign;
 use llamatron_model::objects::choices::chord_quality::quality_mark;
 use llamatron_model::values::note::semitones_above_c;
+use llamatron_model::values::scale::scale_notes;
 use llamatron_model::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_music_theory::numeral::ROMAN_NUMERALS;
@@ -23,7 +24,6 @@ use llamatron_strings::marks;
 use llamatron_strings::utils::pairs::{lookup, push_onto};
 
 use crate::music::chord_text::ChordScale;
-use crate::music::scales::scale_notes;
 use crate::prelude::*;
 
 /// Extra notes are allowed so that a melody's passing notes do not hide the chord.

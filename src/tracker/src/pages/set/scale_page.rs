@@ -3,18 +3,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits a scale, and shows its notes on a keyboard.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::named::{KIND, ROOT};
 use llamatron_model::objects::setlist::uses::{
     clip_slots_naming, counted, join_in_sentence, scenes_naming, songs_naming,
 };
-use llamatron_model::values::scale::ScaleType;
+use llamatron_model::values::scale::{scale_notes, ScaleType};
 use llamatron_session::document::history::Renames;
-use llamatron_session::music::scales::scale_notes;
 use llamatron_strings::messages;
 
-use crate::fields::setting_specs::scale_pickers::root_and_kind;
 use crate::fields::settings_target::ScaleRef;
 use crate::fields::{layout, NameLayout, PageLayout, SettingsPage};
 use crate::keybindings::{KeyClass, ScalePage as Keys};
@@ -38,7 +37,10 @@ pub(crate) struct ScalePage {
 
 impl ScalePage {
     fn root_and_kind(&self, app: &App) -> (String, String) {
-        root_and_kind(app, &self.name)
+        match app.session.document.setlist().named_scale(&self.name) {
+            Some(found) => (found.get(&ROOT), found.get(&KIND)),
+            None => (String::new(), String::new()),
+        }
     }
 
     fn uses_line(&self, app: &App) -> String {

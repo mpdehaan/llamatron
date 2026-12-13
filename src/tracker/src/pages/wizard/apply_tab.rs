@@ -5,6 +5,7 @@
 //! adds the song to the set as one undo step and shows it on Arrange.
 
 use llamatron_core::editing::word::ClosedSet;
+use llamatron_model::objects::gm_sounds::gm_sound_text;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_song_writing::chart::Chart;
 use llamatron_song_writing::make_song;
@@ -14,7 +15,6 @@ use super::SharedState;
 use crate::fields::field::Field;
 use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::pages::arrange::arrange_page::ArrangePage;
-use crate::pages::set::instrument::gm_sounds::gm_sound_text;
 use crate::pages::wizard::form_tab::song_time;
 use crate::prelude::*;
 

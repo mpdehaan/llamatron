@@ -323,7 +323,7 @@ impl LayoutObjectTarget for ScaleRef {
     type Context<'a> = ();
 
     fn setting_specs(&self) -> &'static [SettingSpec<ScaleRef>] {
-        setting_specs::scale::SETTINGS
+        &[]
     }
 
     fn object<'a>(&'a self, document: &'a Document) -> Option<(Cow<'a, NamedScale>, ())> {

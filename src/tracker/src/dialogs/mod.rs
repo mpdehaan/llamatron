@@ -34,7 +34,7 @@ pub(crate) use help::HelpDialog;
 pub(crate) use message::MessageDialog;
 pub(crate) use prompt::{typed_length, IntegerRange, PromptDialog};
 pub(crate) use quit::{QuitAnswer, QuitDialog};
-pub(crate) use sound::SoundDialog;
+pub(crate) use sound::{Sound, SoundDialog};
 
 use crate::prelude::*;
 use crate::screen::drawing::wrapped;

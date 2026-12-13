@@ -7,14 +7,14 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_strings::spoken::as_words;
-use llamatron_strings::{errors, messages, TemplateValue};
+use llamatron_strings::{errors, marks, messages, TemplateValue};
 
 use crate::constants::problem_keys;
 use crate::file::constants::file_format;
 use crate::fundamentals::tables::enums::{ScaleTypeEntry, SCALE_TYPES};
 use crate::kinds::checked::CheckedKind;
 use crate::schema::validation::{refused_unless, KnownNames};
-use crate::values::note::Note;
+use crate::values::note::{Expression, Note, Spelling};
 
 /// A scale type, by the member it is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -64,6 +64,27 @@ impl ScaleType {
     pub fn has_minor_third(&self) -> bool {
         self.shape.get(THIRD_PLACE) == Some(&MINOR_THIRD_HALF_STEPS)
     }
+}
+
+/// The octave a scale's notes are spelled in when only their names are wanted.
+pub const SPELLING_OCTAVE: i64 = 4;
+
+/// A scale's notes by name from its root, such as "C D E F G A B"; empty for a root or kind that names none.
+pub fn scale_notes(root: &str, kind: &str) -> String {
+    let Some(kind) = ScaleType::named(kind) else {
+        return String::new();
+    };
+    let Ok(start) =
+        Note::new(Spelling { name: root, octave: SPELLING_OCTAVE }, Expression::default())
+    else {
+        return String::new();
+    };
+    let mut note_names = Vec::new();
+    for step in kind.shape() {
+        let note = start.half_step(*step).ok();
+        note_names.extend(note.map(|note| note.name()));
+    }
+    note_names.join(marks::MSG_SCALE_NOTES_GAP)
 }
 
 /// A setting holding a scale type by name, such as a scale's type or the wizard's scale.

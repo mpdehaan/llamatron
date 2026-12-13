@@ -123,17 +123,21 @@ impl Dialog for GridPickerDialog {
     }
 }
 
-/// Each column is a list of groups, and each group is a heading and the indexes of its choices.
-pub(crate) fn grouped_grid(columns: &[Vec<(String, Vec<usize>)>]) -> Vec<Vec<GridPickerCell>> {
+/// Each column is a list of groups, and each group is its heading, where it has one, and the indexes of its choices.
+pub(crate) fn grouped_grid(
+    columns: &[Vec<(Option<String>, Vec<usize>)>],
+) -> Vec<Vec<GridPickerCell>> {
     let built: Vec<Vec<GridPickerCell>> = columns
         .iter()
         .map(|groups| {
             let mut cells = Vec::new();
             for (heading, items) in groups {
-                if !cells.is_empty() {
-                    cells.push(GridPickerCell::Gap);
+                if let Some(heading) = heading {
+                    if !cells.is_empty() {
+                        cells.push(GridPickerCell::Gap);
+                    }
+                    cells.push(GridPickerCell::Heading(heading.clone()));
                 }
-                cells.push(GridPickerCell::Heading(heading.clone()));
                 cells.extend(items.iter().map(|place| GridPickerCell::Choice(*place)));
             }
             cells

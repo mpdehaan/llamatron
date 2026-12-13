@@ -58,6 +58,8 @@ pub struct ResolvedRow {
     /// The title of the prompt or picker the row opens.
     pub title: Option<String>,
     pub picker: PickerText,
+    /// The text beside each of `choices` in its picker, in the same order; None where the choices stand alone.
+    pub choice_details: Option<Vec<String>>,
     reading: TypedReading,
 }
 
@@ -72,6 +74,10 @@ impl ResolvedRow {
     ) -> ResolvedRow {
         let (value, allowed) = (row.value(), row.allowed());
         let choices = allowed.is_one_of().then(|| allowed.choices(object, context));
+        let choice_details = row.choice_details.zip(choices.as_ref()).map(|(details, choices)| {
+            let key = |choice: &LabeledChoice| choice.value.choice_key().unwrap_or_default();
+            choices.iter().map(|choice| details(object, context, &key(choice))).collect()
+        });
         ResolvedRow {
             label: row.label,
             short_label: row.short_label,
@@ -104,8 +110,11 @@ impl ResolvedRow {
             unavailable: row.unavailable.map_or_else(Vec::new, |choices| choices(object, context)),
             can_clear: row.can_clear,
             measured: row.measured.as_ref().map(|measured| measured(object, context)),
-            title: row.title.clone(),
+            title: row
+                .title_by
+                .map_or_else(|| row.title.clone(), |title| Some(title(object, context))),
             picker: row.picker,
+            choice_details,
             reading: value.reading(),
         }
     }

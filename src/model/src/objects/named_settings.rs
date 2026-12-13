@@ -7,22 +7,23 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::control::ControlKind;
-use llamatron_core::editing::described::{ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasSettings as _, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::listed_rational::ListedRationalKind;
 use llamatron_core::editing::kinds::listed_word::ListedWordKind;
 use llamatron_core::editing::kinds::whole_list::WholeListKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_math::Rational;
-use llamatron_strings::{errors, labels, legends, TemplateValue};
+use llamatron_strings::{errors, fill, labels, legends, messages, named, TemplateValue};
 
 use crate::file::constants::file_format::{GrooveWords, ScaleWords};
 use crate::kinds::checked::CheckedKind;
 use crate::objects::named::{Groove, NamedScale};
 use crate::objects::row_choices::{choice_of, ChoiceNaming};
+use crate::objects::scale_pickers::{kind_pages, root_keyboard};
 use crate::schema::validation::{refused_unless, KnownNames};
 use crate::values::note::semitones_above_c;
-use crate::values::scale::{ScaleType, SCALE_TYPE_KIND};
+use crate::values::scale::{scale_notes, ScaleType, SCALE_TYPE_KIND};
 use crate::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
 
 /// The most a groove's cell is pulled early, as a percent.
@@ -72,8 +73,15 @@ pub static CELL_LENGTH: Setting<ListedRationalKind> = Setting::new(
 /// A scale's settings in the file's order: its root, then its type.
 pub(crate) fn scale_layout() -> ObjectLayout<NamedScale> {
     ObjectLayout::filed(vec![
-        ObjectSetting::of(&ROOT).offering(root_names),
-        ObjectSetting::of(&KIND).offering(scale_types),
+        ObjectSetting::of(&ROOT)
+            .offering(root_names)
+            .titled(messages::MSG_ROOT_TITLE.to_string())
+            .grouped(root_keyboard),
+        ObjectSetting::of(&KIND)
+            .offering(scale_types)
+            .titled_by(kind_title)
+            .grouped(kind_pages)
+            .detailed_by(kind_notes),
     ])
 }
 
@@ -89,10 +97,29 @@ fn root_names(_scale: &NamedScale, _around: &()) -> Vec<LabeledChoice> {
     names.map(|name| choice_of(name, ChoiceNaming::AsWritten)).collect()
 }
 
-/// The scale types, by their names in the file, each shown in words.
+/// The scale types, by their names in the file, each shown in words, and by its shorter name in a narrow place.
 fn scale_types(_scale: &NamedScale, _around: &()) -> Vec<LabeledChoice> {
     let kinds = ScaleType::file_names();
-    kinds.iter().map(|kind| choice_of(kind, ChoiceNaming::Words)).collect()
+    let choice = |kind: &String| {
+        choice_of(kind, ChoiceNaming::Words).with_short(ScaleType::shown_name_of(kind))
+    };
+    kinds.iter().map(choice).collect()
+}
+
+/// The title of a scale's Kind picker, naming the scale's root.
+fn kind_title(scale: &NamedScale, _around: &()) -> String {
+    named(messages::MSG_KIND_TITLE, &[(fill::ROOT, scale.get(&ROOT).as_str().into())])
+}
+
+/// What a kind of scale gives from the scale's root, such as "C dorian: C D Eb F G A Bb".
+fn kind_notes(scale: &NamedScale, _around: &(), kind: &str) -> String {
+    let root = scale.get(&ROOT);
+    let words = [
+        (fill::ROOT, root.as_str().into()),
+        (fill::KIND, ScaleType::shown_name_of(kind).as_str().into()),
+        (fill::NOTES, scale_notes(&root, kind).as_str().into()),
+    ];
+    named(messages::MSG_SCALE_NOTES_DETAIL, &words)
 }
 
 /// A scale's root: a note's name.

@@ -16,28 +16,21 @@ use llamatron_core::editing::value_error::ValueError;
 use llamatron_session::document::Document;
 use llamatron_song_writing::choices::composition::{Composition, TuneNode};
 use llamatron_song_writing::choices::drummer::DrummerChoices;
-use llamatron_song_writing::choices::member::{MemberChoices, SOUND};
+use llamatron_song_writing::choices::member::MemberChoices;
 use llamatron_song_writing::choices::section::ChosenSection;
 use llamatron_song_writing::choices::{WizardChoices, WizardChoicesContext};
-use llamatron_strings::messages;
 
 use super::composition_editing::change_rewriting;
 use super::state::ChartPurpose;
 use super::SharedState;
-use crate::fields::field::{Clearing, Edit, Field};
+use crate::fields::field::Field;
 use crate::fields::field_builder::{build_tab, TargetContext};
 use crate::fields::layout::TabLayout;
-use crate::fields::question::Question;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::SettingsTarget;
 use crate::fields::tab_box::FieldTab;
-use crate::pages::set::instrument::gm_sounds::{gm_sound_text, sound_families};
 use crate::prelude::*;
-use crate::widgets::controls::from_above::InheritedLabel;
 use crate::widgets::controls::horizontal_gauge::GaugeLayout;
-
-/// The answer of the Sound picker's first entry, which gives the sound back to the subgenre.
-const SUBGENRE_SOUND: usize = 0;
 
 /// Whose choices a field changes: the song's own, the section's at a place in the form, the player's at a place in
 /// the band, the drummer's, or the composition's on the panel of a node of its chain.
@@ -55,50 +48,6 @@ pub(super) enum WizardPlace {
 pub(super) struct WizardRef {
     pub(super) state: SharedState,
     pub(super) place: WizardPlace,
-}
-
-/// The settings the wizard draws its own way: a player's sound, picked among the sounds' families.
-static SPECS: [SettingSpec<WizardRef>; 1] =
-    [SettingSpec { build_with: Some(sound_field), ..SettingSpec::hints(SOUND.id()) }];
-
-/// A player's Sound, picked among the sounds' families with the subgenre's sound first, which gives the sound back to
-/// the subgenre as Bksp does.
-fn sound_field(_: &App, player: &WizardRef) -> Field {
-    let facts = player.facts(SOUND.id());
-    let whole = |value: &PlainValue| match value {
-        PlainValue::Whole(whole) => Some(*whole),
-        _ => None,
-    };
-    let chosen = facts.as_ref().and_then(|facts| whole(&facts.own));
-    let above = facts.as_ref().and_then(|facts| facts.inherited.clone());
-    let given = above.as_ref().map_or_else(String::new, |(source, value)| {
-        let sound = gm_sound_text(whole(value).unwrap_or_default());
-        InheritedLabel { value: &sound, above: *source }.shown()
-    });
-    let shown = chosen.map_or_else(|| given.clone(), gm_sound_text);
-    let current = chosen.map_or(SUBGENRE_SOUND, |sound| sound as usize);
-    let changed = player.clone();
-    Field::picker(SOUND.label(), &shown)
-        .with_question(move |_| Question::Sound {
-            title: messages::MSG_GM_SOUND_TITLE.to_string(),
-            top: vec![(given.clone(), SUBGENRE_SOUND)],
-            groups: sound_families(),
-            current,
-        })
-        .on_change(move |app, edit| choose_sound(app, &changed, edit))
-        .with_clear(Clearing::Reset)
-}
-
-fn choose_sound(app: &mut App, player: &WizardRef, edit: &Edit) {
-    let Edit::Choice(chosen) = edit else { return };
-    let Ok(sound) = chosen.parse::<usize>() else {
-        return;
-    };
-    let sound = match sound {
-        SUBGENRE_SOUND => PlainValue::Nothing,
-        sound => PlainValue::Whole(sound as i64),
-    };
-    player.store(app, SOUND.id(), &sound);
 }
 
 /// The object a row of the wizard's choices belongs to, as its layout describes it.
@@ -236,7 +185,7 @@ impl SettingsTarget for WizardRef {
     type SettingId = SettingId;
 
     fn setting_specs(&self) -> &'static [SettingSpec<WizardRef>] {
-        &SPECS
+        &[]
     }
 
     fn stored_value(&self, _document: &Document, setting: SettingId) -> Option<Data> {

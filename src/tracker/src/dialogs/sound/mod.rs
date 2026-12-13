@@ -12,7 +12,9 @@ use llamatron_session::playback::realtime::preview::SoundTrial;
 
 use crate::prelude::*;
 
-pub(crate) type Sound = (String, usize);
+/// A sound as the dialog lists it: its name, and the key its choice answers with, a General MIDI sound's number or a
+/// choice of no sound of its own.
+pub(crate) type Sound = (String, String);
 
 const RUN_STEP: &str = "1/8";
 const RUN_OCTAVE: i64 = 4;
@@ -21,7 +23,7 @@ pub(crate) struct SoundDialog {
     title: String,
     ungrouped: Vec<Sound>,
     groups: Vec<(String, Vec<Sound>)>,
-    current: usize,
+    current: String,
     cursor: usize,
     flyout: Option<usize>,
     flyout_row: usize,
@@ -35,7 +37,7 @@ impl SoundDialog {
         title: &str,
         ungrouped: Vec<Sound>,
         groups: Vec<(String, Vec<Sound>)>,
-        current: usize,
+        current: String,
     ) -> SoundDialog {
         let cursor = match ungrouped.iter().position(|(_, value)| *value == current) {
             Some(place) => place,
@@ -71,18 +73,19 @@ impl SoundDialog {
         found
     }
 
-    fn under_cursor(&self) -> Option<usize> {
+    fn under_cursor(&self) -> Option<String> {
         if self.typed.is_some() {
             return None;
         }
         if let Some(group) = self.flyout {
-            return self.groups[group].1.get(self.flyout_row).map(|(_, value)| *value);
+            return self.groups[group].1.get(self.flyout_row).map(|(_, value)| value.clone());
         }
-        self.ungrouped.get(self.cursor).map(|(_, value)| *value)
+        self.ungrouped.get(self.cursor).map(|(_, value)| value.clone())
     }
 
-    fn can_try(value: Option<usize>) -> bool {
-        value.is_some_and(|value| value != 0)
+    /// The General MIDI sound a choice's key names; None for a choice of no sound of its own.
+    fn sound_number(key: Option<&String>) -> Option<usize> {
+        key?.parse().ok()
     }
 
     fn try_sound(&mut self, app: &mut App, value: usize) {

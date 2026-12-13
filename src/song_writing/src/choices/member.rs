@@ -5,6 +5,7 @@
 //! Musician's touch settings a person sets over what its kind sets and, for the lead, how it doubles the last chorus;
 //! each left out where the subgenre's, or the kind's, stands.
 
+use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
@@ -17,8 +18,9 @@ use llamatron_model::objects::generators::musician;
 use llamatron_model::objects::generators::musician::{
     ACCENTS, ACTIVITY, GIVES_WAY, LOOSENESS, LOUDNESS, NOTES, RANGE, TOUCH_SETTINGS,
 };
+use llamatron_model::objects::gm_sounds::{gm_families, gm_sound_choices};
 use llamatron_model::objects::instrument_settings::{MAX_GM_SOUND, MIN_GM_SOUND};
-use llamatron_strings::{labels, synths};
+use llamatron_strings::{labels, messages, synths};
 
 use crate::band::{Job, MemberType};
 use crate::band_choices::{BandMember, TouchSetting};
@@ -37,7 +39,8 @@ pub static SOUND: Setting<WholeKind> = Setting::optional(
     ChoiceWord::SOUND,
     labels::MSG_WIZARD_SOUND_LABEL,
     WholeKind::between(MIN_GM_SOUND, MAX_GM_SOUND),
-);
+)
+.drawn(ControlKind::SoundPicker);
 /// How the lead doubles the last chorus's tune.
 pub(crate) static DOUBLE: Setting<ChoiceKind<LeadDouble>> = Setting::optional(
     ChoiceWord::DOUBLE,
@@ -91,9 +94,14 @@ fn player_entries<'a>() -> Vec<ObjectSetting<MemberChoices, WizardChoicesContext
         ObjectSetting::of(&TYPE).inherited_from(InheritedFrom::Subgenre, |_, at| {
             word_or_nothing(at.member().map(|member| member.style.player_type))
         }),
-        ObjectSetting::of(&SOUND).inherited_from(InheritedFrom::Subgenre, |_, at| {
-            at.member().map_or(PlainValue::Nothing, |member| PlainValue::Whole(member.style.sound))
-        }),
+        ObjectSetting::of(&SOUND)
+            .inherited_from(InheritedFrom::Subgenre, |_, at: &WizardChoicesContext<'a>| {
+                at.member()
+                    .map_or(PlainValue::Nothing, |member| PlainValue::Whole(member.style.sound))
+            })
+            .offering(|_, _| gm_sound_choices())
+            .titled(messages::MSG_GM_SOUND_TITLE.to_string())
+            .grouped(gm_families),
     ]
 }
 

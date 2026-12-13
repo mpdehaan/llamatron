@@ -1,29 +1,17 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Pickers for a scale's root and kind.
+//! How a scale's pickers lay out their choices: the kinds on two pages of groups by where they come from, and the
+//! roots as a keyboard, the sharps' row over the flats'.
 
-use llamatron_core::editing::described::HasSettings as _;
-use llamatron_model::file::constants::file_format;
-use llamatron_model::objects::named::{KIND, ROOT};
-use llamatron_model::values::scale::ScaleType;
-use llamatron_model::values::tables::note::{FLAT_NAMES, ROOT_NAMES, SHARP_NAMES};
+use llamatron_core::editing::picker::{PickerGroup, PickerPage};
 use llamatron_music_theory::constants::scales;
-use llamatron_session::music::scales::scale_notes;
-use llamatron_strings::messages;
+use llamatron_strings::labels;
 
-use crate::dialogs::grouped_grid;
-use crate::fields::question::Question;
-use crate::prelude::*;
-use crate::widgets::panels::grid_picker::{GridPickerCell, GridPickerPage};
+use crate::file::constants::file_format;
+use crate::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
 
-pub(crate) fn root_and_kind(app: &App, scale: &str) -> (String, String) {
-    match app.session.document.setlist().named_scale(scale) {
-        Some(found) => (found.get(&ROOT), found.get(&KIND)),
-        None => (String::new(), String::new()),
-    }
-}
-
+/// A column of a page of kinds: its groups, each a heading and the kinds under it by their file words.
 type KindColumn = &'static [(&'static str, &'static [&'static str])];
 const KIND_PAGES: &[(&str, &[KindColumn])] = &[
     (
@@ -140,84 +128,30 @@ const KIND_PAGES: &[(&str, &[KindColumn])] = &[
     ),
 ];
 
-fn root_index(name: &str) -> Option<usize> {
-    ROOT_NAMES.iter().position(|root| *root == name)
+/// The kinds of scale on their pages, each page's columns of groups under their headings.
+pub(crate) fn kind_pages() -> Vec<PickerPage> {
+    let group = |(heading, kinds): &(&'static str, &[&str])| PickerGroup {
+        heading: Some(heading),
+        keys: kinds.iter().map(|kind| kind.to_string()).collect(),
+    };
+    let page = |(label, columns): &(&'static str, &[KindColumn])| PickerPage {
+        label: Some(label),
+        columns: columns.iter().map(|groups| groups.iter().map(group).collect()).collect(),
+    };
+    KIND_PAGES.iter().map(page).collect()
 }
 
-fn root_keyboard() -> Vec<Vec<GridPickerCell>> {
-    let mut sharps = Vec::new();
-    let mut flats = Vec::new();
-    for (sharp, flat) in SHARP_NAMES.iter().zip(FLAT_NAMES) {
-        sharps.push(root_index(sharp).map_or(GridPickerCell::Gap, GridPickerCell::Choice));
-        let flat_index = if flat == sharp { None } else { root_index(flat) };
-        flats.push(flat_index.map_or(GridPickerCell::Gap, GridPickerCell::Choice));
-    }
-    vec![sharps, flats]
-}
-
-pub(crate) fn root_picker(root: &str) -> Question {
-    let names: Vec<String> = ROOT_NAMES.iter().map(|name| name.to_string()).collect();
-    let grid = root_keyboard();
-    Question::Grid {
-        title: messages::MSG_ROOT_TITLE.to_string(),
-        options: names.clone(),
-        current: root_index(root).unwrap_or(0),
-        choices: names,
-        pages: vec![GridPickerPage::unnamed(grid)],
-        details: None,
-    }
-}
-
-fn kind_index(kinds: &[String], name: &str) -> usize {
-    let found = kinds.iter().position(|kind_name| kind_name == name);
-    found.unwrap_or(0)
-}
-
-fn column_indexes(groups: KindColumn, kinds: &[String]) -> Vec<(String, Vec<usize>)> {
-    let mut column = Vec::new();
-    for (heading, names) in groups {
-        let mut indexes = Vec::new();
-        for name in *names {
-            indexes.push(kind_index(kinds, name));
+/// The roots as a keyboard: a column for each note, its sharp's name over its flat's where the two differ.
+pub(crate) fn root_keyboard() -> Vec<PickerPage> {
+    let column = |(sharp, flat): (&&str, &&str)| {
+        let mut keys = vec![sharp.to_string()];
+        if flat != sharp {
+            keys.push(flat.to_string());
         }
-        column.push((heading.to_string(), indexes));
-    }
-    column
-}
-
-fn notes_detail(root: &str, kind: &str) -> String {
-    let label = ScaleType::shown_name_of(kind);
-    let notes = scale_notes(root, kind);
-    let words = [
-        (fill::ROOT, root.into()),
-        (fill::KIND, label.as_str().into()),
-        (fill::NOTES, notes.as_str().into()),
-    ];
-    named(messages::MSG_SCALE_NOTES_DETAIL, &words)
-}
-
-pub(crate) fn kind_picker(root: &str, kind: &str) -> Question {
-    let kinds = ScaleType::file_names();
-    let mut shown = Vec::new();
-    let mut details = Vec::new();
-    for kind_name in &kinds {
-        shown.push(ScaleType::shown_name_of(kind_name));
-        details.push(notes_detail(root, kind_name));
-    }
-    let mut pages = Vec::new();
-    for (page, columns) in KIND_PAGES {
-        let mut indexed_columns = Vec::new();
-        for groups in *columns {
-            indexed_columns.push(column_indexes(groups, &kinds));
-        }
-        pages.push(GridPickerPage::named(page, grouped_grid(&indexed_columns)));
-    }
-    Question::Grid {
-        title: named(messages::MSG_KIND_TITLE, &[(fill::ROOT, root.into())]),
-        options: shown,
-        current: kind_index(&kinds, kind),
-        choices: kinds,
-        pages,
-        details: Some(details),
-    }
+        vec![PickerGroup { heading: None, keys }]
+    };
+    vec![PickerPage {
+        label: None,
+        columns: SHARP_NAMES.iter().zip(FLAT_NAMES).map(column).collect(),
+    }]
 }

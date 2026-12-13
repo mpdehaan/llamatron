@@ -13,6 +13,7 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::pattern_rows::MIN_DEGREE;
 use llamatron_model::values::note::{Expression, Note, Spelling, MAX_OCTAVE, MIN_OCTAVE};
+use llamatron_model::values::scale::SPELLING_OCTAVE;
 use llamatron_model::values::tables::note::ROOT_NAMES;
 use llamatron_music_theory::constants::characters;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
@@ -21,7 +22,6 @@ use llamatron_session::music::chord_tones::chord_tones;
 use llamatron_session::music::patterns::{
     self, covering_notes, pattern_octave_range, pattern_scale, scale_half_steps, scale_root, value,
 };
-use llamatron_session::music::scales::SPELLING_OCTAVE;
 use llamatron_session::music::scene_notes::chord_scale;
 
 use super::DIATONIC_NOTES;

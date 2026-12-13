@@ -4,7 +4,8 @@
 //! The questions that fields ask in dialogs, and what the answers do.
 
 use crate::dialogs::{
-    DialogAnswer, GridPickerDialog, OnChoice, PickerDialog, PickerOption, PromptDialog, SoundDialog,
+    DialogAnswer, GridPickerDialog, OnChoice, PickerDialog, PickerOption, PromptDialog, Sound,
+    SoundDialog,
 };
 use crate::fields::field::Edit;
 use crate::prelude::*;
@@ -29,14 +30,9 @@ pub(crate) enum Question {
         pages: Vec<GridPickerPage>,
         details: Option<Vec<String>>,
     },
-    /// Each group opens a flyout. `top` is listed before the groups. Sounds are labels with values,
-    /// and `current` is the value that the dialog opens on.
-    Sound {
-        title: String,
-        top: Vec<(String, usize)>,
-        groups: Vec<(String, Vec<(String, usize)>)>,
-        current: usize,
-    },
+    /// Each group opens a flyout. `top` is listed before the groups. Sounds are names with keys, and `current` is the
+    /// key the dialog opens on.
+    Sound { title: String, top: Vec<Sound>, groups: Vec<(String, Vec<Sound>)>, current: String },
 }
 
 #[derive(Clone, Debug, PartialEq)]

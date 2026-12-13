@@ -16,7 +16,7 @@ use crate::editing::format::Format;
 use crate::editing::inherited::{InheritedFrom, InheritedValue};
 use crate::editing::kind::{TakesEveryValue, ValueKind};
 use crate::editing::kinds::whole_list::NumberList;
-use crate::editing::picker::{EmptyPicker, EndBehavior, PickerText, ResetChoice};
+use crate::editing::picker::{EmptyPicker, EndBehavior, PickerPage, PickerText, ResetChoice};
 use crate::editing::plain::PlainValue;
 use crate::editing::row::{CellLine, Readout};
 use crate::editing::setting::{Setting, SettingId};
@@ -127,7 +127,12 @@ pub struct ObjectSetting<O, C = ()> {
     pub(crate) measured: Option<Readout<O, C>>,
     /// The title of the prompt or picker the row opens; None where it opens under its label.
     pub(crate) title: Option<String>,
+    /// The title worked out from the object where it stands, such as a scale's Kind naming its root; None where fixed.
+    pub(crate) title_by: Option<fn(&O, &C) -> String>,
     pub(crate) picker: PickerText,
+    /// The text beside each choice in its picker, worked out from the object where it stands, such as the notes each
+    /// kind of scale gives from the scale's root; None where the choices stand alone.
+    pub(crate) choice_details: Option<fn(&O, &C, &str) -> String>,
     offering: Option<fn(&O, &C) -> Vec<LabeledChoice>>,
     range: Option<fn(&O, &C) -> RangeInclusive<i64>>,
     /// Where the row stands fixed showing a text in place of its value; None for a row always free.
@@ -180,6 +185,8 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             line: None,
             measured: None,
             title: None,
+            title_by: None,
+            choice_details: None,
             picker: PickerText::default(),
             offering: None,
             range: None,
@@ -264,6 +271,21 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
     /// The entry, its prompt or picker under a title of its own, such as an arpeggio's steps or a scene's Scale.
     pub fn titled(self, title: String) -> ObjectSetting<O, C> {
         ObjectSetting { title: Some(title), ..self }
+    }
+
+    /// The entry, its prompt or picker under a title worked out from the object where it stands.
+    pub fn titled_by(self, title: fn(&O, &C) -> String) -> ObjectSetting<O, C> {
+        ObjectSetting { title_by: Some(title), ..self }
+    }
+
+    /// The entry, its picker laid out on pages of grouped choices.
+    pub fn grouped(self, pages: fn() -> Vec<PickerPage>) -> ObjectSetting<O, C> {
+        ObjectSetting { picker: PickerText { pages: Some(pages), ..self.picker }, ..self }
+    }
+
+    /// The entry, each choice of its picker shown with a text worked out from the object and the choice's key.
+    pub fn detailed_by(self, details: fn(&O, &C, &str) -> String) -> ObjectSetting<O, C> {
+        ObjectSetting { choice_details: Some(details), ..self }
     }
 
     /// The entry, its picker's first choice giving the setting back to where it comes from when left out.

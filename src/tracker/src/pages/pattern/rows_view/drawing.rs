@@ -14,10 +14,10 @@ use llamatron_model::objects::setlist::uses::clip_slots_naming;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track;
 use llamatron_model::schema::tables::pattern_rows::{row_label, MIN_DEGREE};
+use llamatron_model::values::scale::scale_notes;
 use llamatron_session::document::settings::shown_octave;
 use llamatron_session::music::keyswitches::slot_of_row;
 use llamatron_session::music::patterns::{self, value};
-use llamatron_session::music::scales::scale_notes;
 use llamatron_strings::spoken::{as_title, as_words};
 
 use super::sections::RowSection;

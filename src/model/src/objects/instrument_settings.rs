@@ -28,6 +28,7 @@ use llamatron_synthesis::synth::sound::SynthSoundKind;
 
 use crate::file::constants::file_format::{InstrumentWords, KEYSWITCH_SLOT_COUNT};
 use crate::objects::choices::sound_engine::{SoundEngine, SOUND_ENGINE_NAMES};
+use crate::objects::gm_sounds::{gm_families, gm_sound_choices};
 use crate::objects::instrument::Instrument;
 use crate::objects::named_keyswitch::NamedKeyswitch;
 use crate::objects::song::Song;
@@ -87,7 +88,8 @@ pub static GM_SOUND: Setting<WholeKind> = Setting::optional(
     synths::MSG_GM_SOUND_LABEL,
     WholeKind::between(MIN_GM_SOUND, MAX_GM_SOUND),
 )
-.error_text(errors::ERR_BAD_GM_SOUND);
+.error_text(errors::ERR_BAD_GM_SOUND)
+.drawn(ControlKind::SoundPicker);
 /// Whether a MIDI instrument plays the glides of its track's steps; a built-in synth keeps its Glide in its sound.
 pub static GLIDES: Setting<FlagKind> =
     Setting::new(InstrumentWords::GLIDES, synths::MSG_GLIDE_LABEL, FlagKind)
@@ -247,7 +249,12 @@ pub(crate) fn instrument_layout<'a>() -> ObjectLayout<Instrument, InstrumentCont
         ObjectSetting::of(&SOUND_ENGINE).unavailable(engines_out_of_reach).not_cleared(),
         ObjectSetting::of(&DEVICE).when(plays_midi),
         ObjectSetting::of(&CHANNEL).titled(channel).when(plays_midi),
-        ObjectSetting::of(&GM_SOUND).when_in(plays_a_gm_sound),
+        ObjectSetting::of(&GM_SOUND)
+            .when_in(plays_a_gm_sound)
+            .offering(|_, _| gm_sound_choices())
+            .titled(messages::MSG_GM_SOUND_TITLE.to_string())
+            .grouped(gm_families)
+            .none_labeled(marks::MSG_NONE_SHOWN),
         ObjectSetting::of(&PAN).when(plays_into_a_submixer),
         ObjectSetting::of(&MIXER).when(plays_into_a_submixer),
         ObjectSetting::of(&GLIDES).when(plays_midi),

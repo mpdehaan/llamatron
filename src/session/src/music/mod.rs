@@ -12,6 +12,5 @@ pub mod kit_rows;
 pub mod lengths;
 pub mod numerals;
 pub mod patterns;
-pub mod scales;
 pub mod scene_notes;
 pub mod voice_leading;
