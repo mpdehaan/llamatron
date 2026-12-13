@@ -2223,6 +2223,7 @@ dependencies = [
  "llamatron-midi",
  "llamatron-model",
  "llamatron-music-theory",
+ "llamatron-song-writing",
  "llamatron-strings",
  "llamatron-synthesis",
 ]

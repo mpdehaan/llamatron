@@ -9,8 +9,8 @@ use llamatron_core::editing::edited::SavedObject as _;
 use llamatron_math::constants::units::PERCENT;
 use llamatron_model::objects::song;
 use llamatron_screen_reader::reader::{go_to, press, press_until_visible, turn_to_tab, Screen};
-use llamatron_session::document::Document;
 use llamatron_session::playback::sound_spec::{mixers_spec, FluidChannels};
+use llamatron_session::testing::fixtures::empty_set;
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::VOLUME;
@@ -29,7 +29,7 @@ use crate::screen::drawing::BoxCharacters;
 
 /// The scenario: a new set, its mixers left plain, with the mixers page opened from the main page.
 fn on_a_new_sets_mixers() -> Tracker {
-    let mut tracker = Tracker::new(Document::new_set().expect("a new set"));
+    let mut tracker = Tracker::new(empty_set());
     press(&mut tracker, &MainKeys::MIXERS);
     tracker
 }
