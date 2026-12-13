@@ -23,8 +23,6 @@ pub(crate) mod settings_target;
 pub(crate) mod tab_box;
 
 pub(crate) use crate::fields::declared_page::SettingsPage;
-pub(crate) use crate::fields::layout::{
-    ButtonLayout, ColumnLayout, FieldLayout, NameLayout, PageLayout, TabLayout,
-};
+pub(crate) use crate::fields::layout::{ButtonLayout, NameLayout, PageLayout, TabLayout};
 pub(crate) use crate::fields::name_list::{MoveModeState, NameList};
 pub(crate) use crate::fields::settings_target::SettingsTarget;

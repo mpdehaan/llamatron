@@ -11,6 +11,7 @@ use llamatron_core::editing::described::SettingsTab;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
+use llamatron_model::objects::naming::name_order;
 use llamatron_session::document::addressed::SettingRows;
 use llamatron_session::document::shown_numbers::whole_part;
 use llamatron_session::document::shown_rows::{shown_row, ShownValue};
@@ -190,7 +191,7 @@ fn name_group(name: &str, numbers: &mut UiDetailsNumbers) -> UiColumnGroupDescri
 }
 
 /// A tab's column groups: the settings it shows above its columns, where it has any, then its columns side by side,
-/// each of the rows that show for the object as it is.
+/// each of the rows that show for the object as it is, a column that shows none left out.
 fn tab_groups<T: SettingRows + ?Sized>(
     address: &T,
     tab: &SettingsTab,
@@ -213,8 +214,8 @@ fn tab_groups<T: SettingRows + ?Sized>(
     if !top.is_empty() {
         groups.push(UiColumnGroupDescription { columns: vec![column_of(None, top)] });
     }
-    let columns =
-        tab.columns.iter().map(|(heading, ids)| column_of(*heading, fields(ids))).collect();
+    let columns = tab.columns.iter().map(|(heading, ids)| column_of(*heading, fields(ids)));
+    let columns = columns.filter(|column| !column.fields.is_empty()).collect();
     groups.push(UiColumnGroupDescription { columns });
     groups
 }
@@ -306,7 +307,12 @@ fn choices_of(row: &ResolvedRow) -> UiFieldChoices {
     let plays = row.default.as_ref().unwrap_or(&row.effective).choice_key();
     let opens_on = own.clone().or(plays.filter(|_| choices.is_empty()));
     let mut current = None;
-    for (place, offered) in row.choices.iter().flatten().enumerate() {
+    // A row of names lists them in name order, as every picker of names does.
+    let mut listed: Vec<_> = row.choices.iter().flatten().enumerate().collect();
+    if row.control == ControlKind::Picked {
+        listed.sort_by_key(|(_, choice)| name_order(&choice.label));
+    }
+    for (place, offered) in listed {
         let key = offered.value.choice_key();
         let is_above = above.as_ref().is_some_and(|(_, above)| Some(above) == key.as_ref());
         if row.picker.reset.is_none() && is_above && own != key {

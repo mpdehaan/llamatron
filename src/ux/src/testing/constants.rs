@@ -10,8 +10,6 @@ use llamatron_strings::text::window::MSG_WINDOW_FILE_SETTINGS_CAPTION;
 pub const CAPTURE_TRACK: &str = "chords";
 pub const CAPTURE_SCENE: &str = "intro";
 pub const CAPTURE_TRACK_PAGE: &str = "track_chords";
-/// The first draw section's page capture, the Draws page with that section open.
-pub const DRAWS_PAGE: &str = "draw_ad";
 /// A submixer's page capture, and its gauge that starts at none.
 pub const MIXER_PAGE: &str = "mixer_mixer-1";
 pub const AMOUNT: &str = "Amount";

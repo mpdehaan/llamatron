@@ -7,7 +7,7 @@
 use std::borrow::Cow;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, HasSettings as _, ObjectSetting};
+use llamatron_core::editing::described::{HasLayout, HasSettings as _, ObjectSetting, SettingsTab};
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
@@ -115,6 +115,16 @@ pub trait AddressedObject {
 pub trait SettingRows {
     /// The row's facts; None where there is no such object or row.
     fn row(&self, document: &Document, setting: SettingId) -> Option<ResolvedRow>;
+
+    /// A tab as it stands for the object: each column of the settings that show, a column that shows none left out.
+    fn shown(&self, document: &Document, mut tab: SettingsTab) -> SettingsTab {
+        let is_shown = |id: &SettingId| self.row(document, *id).is_some_and(|row| row.is_visible);
+        for (_, ids) in &mut tab.columns {
+            ids.retain(is_shown);
+        }
+        tab.columns.retain(|(_, ids)| !ids.is_empty());
+        tab
+    }
 }
 
 impl<T: AddressedObject> SettingRows for T {

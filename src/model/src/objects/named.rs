@@ -8,6 +8,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
 use llamatron_core::editing::kind::ValueKind as _;
 use llamatron_core::editing::listing::move_in_list;
+use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_math::Rational;
@@ -33,6 +34,11 @@ pub struct NamedScale {
 const SCALE_KEYS: [&str; 2] = [ScaleWords::ROOT, ScaleWords::TYPE];
 
 impl NamedScale {
+    /// The settings a scale's page shows under its name.
+    pub fn shown_settings() -> Vec<SettingId> {
+        vec![ROOT.id(), KIND.id()]
+    }
+
     /// A scale read from its data: its root and its type and nothing else, each refused in its check's words where
     /// the check refuses it, since a scale never stands without either.
     pub(crate) fn from_data(data: &Data) -> Result<NamedScale, NearestValueError> {

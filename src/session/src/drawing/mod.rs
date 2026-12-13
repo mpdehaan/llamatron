@@ -13,6 +13,7 @@ pub mod map;
 pub mod pattern_grid;
 pub mod row_grid;
 pub mod scale_keyboard;
+pub mod slot_strip;
 pub mod style;
 pub mod text;
 pub mod theme;

@@ -4,15 +4,20 @@
 //! The pages the window draws from the open set itself, by their addresses: a song's and a scene's. Every other page is
 //! still drawn from its capture until its look is live.
 
+use llamatron_core::editing::described::HasLayout as _;
 use llamatron_model::objects::scene::{chains_tab, Scene};
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
-use llamatron_session::document::addresses::{SceneRef, SongRef};
+use llamatron_session::document::addresses::{SceneRef, SetRef, SongRef};
 use llamatron_session::document::Document;
-use llamatron_strings::text::window::{MSG_WINDOW_SCENE_CAPTION, MSG_WINDOW_SONG_CAPTION};
+use llamatron_strings::text::window::{
+    MSG_WINDOW_FILE_SETTINGS_CAPTION, MSG_WINDOW_SCENE_CAPTION, MSG_WINDOW_SONG_CAPTION,
+};
 use llamatron_strings::{fill, named};
 
 use crate::description::details::{UiDetailsDescription, UiPageColor, UiPageStripe};
 use crate::looks::bespoke::describe_bespoke;
+use crate::looks::clip_page::describe_clip_page;
 use crate::looks::details::{describe_layout_page, UiLayoutPage};
 use crate::looks::track_page::describe_track_page;
 use crate::window::page_address::UiPageAddress;
@@ -53,6 +58,18 @@ pub fn describe_live_page(
         }
         UiPageAddress::Item { .. } => describe_bespoke(document, address),
         UiPageAddress::Track { track } => describe_track_page(document, track, tab),
+        UiPageAddress::Clip { track, scene } => describe_clip_page(document, scene, track, tab),
+        UiPageAddress::SetFile => {
+            let caption = MSG_WINDOW_FILE_SETTINGS_CAPTION.to_string();
+            let page = UiLayoutPage {
+                address: &SetRef,
+                stripe: UiPageStripe { color: UiPageColor::SetFile, caption },
+                tabs: Setlist::layout().tab_placements(),
+                chosen: 0,
+                name: None,
+            };
+            Some(describe_layout_page(&chosen(page, tab), document))
+        }
         _ => None,
     }
 }
@@ -101,7 +118,9 @@ mod tests {
         let mut walked = 0;
         for (address, captured) in tabs {
             let tab = captured.chosen_tab().map(|tab| tab.title.as_str());
-            if is_side_not_live(captured) {
+            // A page the text UI draws, rather than shows as fields, is held to its capture by the bespoke pages' walk.
+            let is_drawn = captured.grid.is_some() || !captured.sections.is_empty();
+            if is_side_not_live(captured) || is_drawn {
                 continue;
             }
             let Some(live) = describe_live_page(&document, address, tab) else {

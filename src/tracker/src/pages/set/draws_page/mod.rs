@@ -6,12 +6,9 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::file::constants::file_format::DRAW_NAMES;
-use llamatron_model::objects::song::draw_settings::{
-    CONDITIONS_REDRAW, DIRECTION, HIGHEST, LOWEST, SLOTS,
-};
+use llamatron_model::objects::song::draw_settings::{HIGHEST, LOWEST, SLOTS};
 use llamatron_model::objects::song::Draw;
 use llamatron_session::document::addresses::DrawRef;
 use llamatron_strings::messages;
@@ -90,17 +87,14 @@ fn write_slot(app: &mut App, draw: &str, slot: usize, value: Option<i64>) {
     draw.change(app, move |held| set_slot(held, slot, value));
 }
 
-/// A draw's settings in the order the page shows them, above the strip of its slots.
-fn shown_settings() -> Vec<SettingId> {
-    vec![DIRECTION.id(), SLOTS.id(), LOWEST.id(), HIGHEST.id(), CONDITIONS_REDRAW.id()]
-}
-
 impl DrawsPage {
     fn draw_fields(app: &App, place: usize, name: &str) -> Vec<Field> {
         let target = DrawRef { name: name.to_string() };
         let context = TargetContext { app, target: &target };
-        let mut fields: Vec<Field> =
-            shown_settings().into_iter().map(|setting| setting_field(setting, &context)).collect();
+        let mut fields: Vec<Field> = Draw::shown_settings()
+            .into_iter()
+            .map(|setting| setting_field(setting, &context))
+            .collect();
         let draw = app.session.document.song().draw(name);
         let strip =
             DrawFields { draw: name, lowest: draw.get(&LOWEST), highest: draw.get(&HIGHEST) };

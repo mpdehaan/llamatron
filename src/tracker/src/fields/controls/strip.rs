@@ -1,25 +1,19 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Draws the slots of a draw on the Draws page.
+//! The slots of a draw on the Draws page, as a field of cells, drawn as the session draws a strip of slots.
 
-use llamatron_session::drawing::boxes::Weight;
-use llamatron_session::drawing::frame::{Frame, FrameEdge};
-use llamatron_session::drawing::text::cell_width;
-use llamatron_session::drawing::{cursor_mark, cursor_text, padded, Styles};
+use llamatron_session::drawing::slot_strip::{slots_fitting, SlotStrip};
 
 use crate::fields::controls::{
-    cell_under_cursor, cells_keys, pad_right, DrawOptions, FieldControl, RowDrawing,
+    cell_under_cursor, cells_keys, DrawOptions, FieldControl, RowDrawing,
 };
 use crate::fields::field::{Field, KeyContext};
 use crate::keys::shown::KeyItem;
 use crate::prelude::*;
 use crate::widgets::viewport::center_item;
 
-const STRIP_EDGES: usize = 2;
-const STRIP_PAD: &str = "    ";
-const STRIP_LABEL_WIDTH: usize = 7;
-const STRIP_CELL_WIDTH: usize = 5;
+/// The line of the strip's drawing its values stand on.
 const VALUES_LINE: usize = 4;
 
 #[derive(Clone, Debug)]
@@ -28,100 +22,25 @@ pub(crate) struct StripControl {
     pub(crate) lit: Option<usize>,
 }
 
-struct VisibleSlots {
-    first: usize,
-    count: usize,
-}
-
-impl VisibleSlots {
-    fn fit(slots: usize, cell_with_cursor: Option<usize>, width: usize) -> VisibleSlots {
-        let used_width = STRIP_PAD.len() + STRIP_LABEL_WIDTH + STRIP_EDGES;
-        let max_count = width.saturating_sub(used_width) / (STRIP_CELL_WIDTH + 1);
-        let count = max_count.min(slots).max(1);
-        let first = match cell_with_cursor {
-            Some(cell) => center_item(slots, cell, count).start,
-            None => 0,
-        };
-        VisibleSlots { first, count }
-    }
-
-    fn widths(&self) -> Vec<usize> {
-        let mut widths = vec![STRIP_LABEL_WIDTH];
-        widths.extend(vec![STRIP_CELL_WIDTH; self.count]);
-        widths
-    }
-}
-
-fn slot_text(value: &str) -> String {
-    named(marks::MSG_DRAW_STRIP_CELL, &[(fill::VALUE, value.into())])
-}
-
-fn rule(edge: FrameEdge, widths: &[usize]) -> Text {
-    let rule = Frame::new(Weight::Light).rule(edge, widths);
-    Text::styled(&format!("{STRIP_PAD}{rule}"), Styles::DIM)
-}
-
-fn line_label(name: &str) -> String {
-    let bar = Frame::new(Weight::Light).bar();
-    let label = pad_right(&padded(name), STRIP_LABEL_WIDTH);
-    format!("{bar}{label}")
-}
-
-fn values_start(has_cursor: bool) -> Text {
-    let mark_width = cell_width(cursor_mark(has_cursor)).min(STRIP_PAD.len());
-    let mut values = cursor_text(has_cursor);
-    values.append(&STRIP_PAD[mark_width..], Styles::PLAIN);
-    values
-}
-
-impl StripControl {
-    fn slot_style(&self, slot: usize, cell_with_cursor: Option<usize>) -> &'static str {
-        let on_cursor = cell_with_cursor == Some(slot);
-        let is_lit = self.lit == Some(slot);
-        if on_cursor && is_lit {
-            return Styles::DRAW_LIGHT_REVERSED;
-        }
-        if on_cursor {
-            return Styles::REVERSE;
-        }
-        if is_lit {
-            return Styles::DRAW_LIGHT;
-        }
-        Styles::PLAIN
-    }
-}
-
 impl FieldControl for StripControl {
     fn cloned(&self) -> Box<dyn FieldControl> {
         Box::new(self.clone())
     }
 
     fn lines(&self, strip: &Field, options: &DrawOptions<'_>, drawing: RowDrawing) -> Vec<Text> {
-        let cell_with_cursor = cell_under_cursor(strip, options, drawing.is_selected);
-        let visible = VisibleSlots::fit(self.cells.len(), cell_with_cursor, drawing.width);
-        let widths = visible.widths();
-        let bar = Frame::new(Weight::Light).bar();
-        let mut numbers = Text::plain(STRIP_PAD);
-        numbers.append(&line_label(labels::MSG_DRAW_STRIP_SLOT_ROW), Styles::DIM);
-        let mut values = values_start(drawing.is_selected);
-        values.append(&line_label(labels::MSG_DRAW_STRIP_VALUE_ROW), Styles::DIM);
-        let shown_slots = self.cells.iter().enumerate().skip(visible.first);
-        for (slot, cell) in shown_slots.take(visible.count) {
-            numbers.append(bar, Styles::DIM);
-            numbers.append(&slot_text(&(slot + 1).to_string()), Styles::DIM);
-            values.append(bar, Styles::DIM);
-            values.append(&slot_text(cell.value()), self.slot_style(slot, cell_with_cursor));
-        }
-        numbers.append(bar, Styles::DIM);
-        values.append(bar, Styles::DIM);
-        vec![
-            Text::default(),
-            rule(FrameEdge::Top, &widths),
-            numbers,
-            rule(FrameEdge::Between, &widths),
-            values,
-            rule(FrameEdge::Bottom, &widths),
-        ]
+        let cursor = cell_under_cursor(strip, options, drawing.is_selected);
+        let count = slots_fitting(drawing.width).min(self.cells.len()).max(1);
+        let first = cursor.map_or(0, |cell| center_item(self.cells.len(), cell, count).start);
+        let values: Vec<String> = self.cells.iter().map(|cell| cell.value().to_string()).collect();
+        let strip = SlotStrip {
+            values: &values,
+            first,
+            count,
+            cursor,
+            lit: self.lit,
+            has_cursor: drawing.is_selected,
+        };
+        strip.lines()
     }
 
     fn cursor_line(&self) -> usize {

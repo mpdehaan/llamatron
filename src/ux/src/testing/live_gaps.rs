@@ -14,7 +14,7 @@ const TRACK_CHOICE: &str =
                             none, are the text UI's own field (step 20)";
 const OWN_EDITOR: &str =
     "a generator's setting the text UI draws with an editor of its own: a guitar bar, a \
-                          Musician's sections, a Timing part's steps (step 21)";
+                          Musician's sections, a Timing part's steps, a Chords' progression (step 21)";
 
 /// The fields a live page cannot show yet as the text UI does, by their tab and label, each with why.
 const FIELDS_NOT_LIVE: &[(&str, &str, &str)] = &[
@@ -22,6 +22,7 @@ const FIELDS_NOT_LIVE: &[(&str, &str, &str)] = &[
     (musician::MSG_TAB_LABEL, chords::MSG_CHORDS_FROM_LABEL, TRACK_CHOICE),
     (musician::MSG_TAB_LABEL, musician::MSG_TUNE_FROM_LABEL, TRACK_CHOICE),
     (accompaniment::MSG_TAB_LABEL, accompaniment::MSG_BAR_LABEL, OWN_EDITOR),
+    (chords::MSG_TAB_LABEL, chords::MSG_LABEL, OWN_EDITOR),
     (musician::MSG_TAB_LABEL, musician::MSG_SECTIONS_CAPTION, OWN_EDITOR),
     (timing::MSG_TAB_LABEL, timing::MSG_RUSH_STEPS_LABEL, OWN_EDITOR),
     (timing::MSG_TAB_LABEL, timing::MSG_DRAG_STEPS_LABEL, OWN_EDITOR),

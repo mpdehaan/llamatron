@@ -1,9 +1,11 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pages that are drawings rather than columns of fields, each worked out from the open set by the drawing code the
-//! text UI shares, a module each, registered by one line: a groove's cells and a scale's keyboard.
+//! The pages that are drawings, under their fields where they have any, each worked out from the open set by the drawing
+//! code the text UI shares, a module each, registered by one line: a groove's cells, a scale's keyboard and a draw's
+//! slots.
 
+mod draw;
 mod groove;
 mod scale;
 
@@ -23,7 +25,7 @@ pub struct UiBespokePage {
 }
 
 /// Every bespoke page, a line each.
-pub const BESPOKE_PAGES: [UiBespokePage; 2] = [groove::PAGE, scale::PAGE];
+pub const BESPOKE_PAGES: [UiBespokePage; 3] = [groove::PAGE, scale::PAGE, draw::PAGE];
 
 /// The bespoke page at an address, from the open set; none for an address no bespoke page draws.
 pub fn describe_bespoke(

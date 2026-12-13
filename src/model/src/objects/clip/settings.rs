@@ -193,15 +193,19 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
             ObjectSetting::through(&MORPH_TO, ClipSlot::set_morph_to)
                 .offering(morph_targets)
                 .resetting(TO_NONE)
-                .when_empty(NO_OTHER_PATTERNS),
-            ObjectSetting::through(&MORPH_STYLE, ClipSlot::set_morph_style),
+                .when_empty(NO_OTHER_PATTERNS)
+                .when_in(can_morph),
+            ObjectSetting::through(&MORPH_STYLE, ClipSlot::set_morph_style)
+                .when_in(|clip, around| can_morph(clip, around) && clip.own(&MORPH_TO).is_some()),
             ObjectSetting::of(&GRAB_TRACK)
+                .when_in(plays_pitches)
                 .refusing(circle_refusal)
                 .offering(other_tracks)
                 .resetting(TO_NONE)
                 .when_empty(NO_OTHER_TRACKS),
             ObjectSetting::of(&FOLLOW_ACTION).inherited_from(InheritedFrom::Set, set_follow_action),
             ObjectSetting::of(&SCALE)
+                .when_in(plays_pitches)
                 .titled(messages::MSG_CLIP_SCALE_TITLE.to_string())
                 .resetting(ResetChoice::labeled(labels::MSG_SCENE_OPTION))
                 .offering(scales)
@@ -219,11 +223,37 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
                 .unavailable(|_, around: &ClipContext<'_>| draws_without_values(around.song))
                 .unset_label(|_, around: &ClipContext<'_>| no_draws(around.song)),
         );
+        let order = vec![
+            PATTERN_ORDER.id(),
+            DIRECTION.id(),
+            REPEAT.id(),
+            LOOP.id(),
+            MORPH_TO.id(),
+            MORPH_STYLE.id(),
+            FOLLOW_ACTION.id(),
+        ];
         ObjectLayout::filed(entries)
+            .tab(
+                labels::MSG_SETTINGS_TAB,
+                vec![
+                    (Some(labels::MSG_ORDER_HEADING), order),
+                    (Some(labels::MSG_PLAYING_HEADING), vec![SCALE.id(), GRAB_TRACK.id()]),
+                ],
+            )
             .with_tab(scene::velocity_tab())
             .with_tab(scene::shapes_tab())
             .with_tab(scene::reset_draws_tab())
     }
+}
+
+/// Whether the clip on its track may morph: it repeats, and on a kit, whose voices have no pitch to morph, never.
+fn can_morph(clip: &ClipSlot, around: &ClipContext<'_>) -> bool {
+    clip.get(&REPEAT) > 1 && plays_pitches(clip, around)
+}
+
+/// Whether the clip's track plays pitches, which a kit's patterns do not: no scale, and no step that grabs a note.
+fn plays_pitches(_: &ClipSlot, around: &ClipContext<'_>) -> bool {
+    around.song.track_type(around.track) != TrackType::Kit
 }
 
 /// The clip's loudness ramps in and out, by their place.

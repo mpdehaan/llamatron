@@ -14,6 +14,7 @@ mod tests;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, SettingsTab};
 use llamatron_core::editing::listing::move_in_list;
+use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_math::rational::Rational;
@@ -40,7 +41,8 @@ use crate::objects::named_list::sort_named;
 use crate::objects::rename::{rename_named, Rename};
 use crate::objects::scene::{self, Scene};
 use crate::objects::song::draw_settings::{
-    draw_layout, HIGHEST, LOWEST, MAX_DRAW_SLOTS, MIN_DRAW_SLOTS, SLOTS, STARTING_SLOTS,
+    draw_layout, CONDITIONS_REDRAW, DIRECTION, HIGHEST, LOWEST, MAX_DRAW_SLOTS, MIN_DRAW_SLOTS,
+    SLOTS, STARTING_SLOTS,
 };
 use crate::objects::track::{self, Track};
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
@@ -107,6 +109,11 @@ pub struct Draw {
 }
 
 impl Draw {
+    /// A draw's settings in the order its page shows them, above the strip of its slots.
+    pub fn shown_settings() -> Vec<SettingId> {
+        vec![DIRECTION.id(), SLOTS.id(), LOWEST.id(), HIGHEST.id(), CONDITIONS_REDRAW.id()]
+    }
+
     /// A draw read from its data: its lowest and highest values both left out where they cross, then each slot past
     /// them taking the nearer; refused where its data holds no settings.
     pub(crate) fn from_data(data: &Data) -> Result<Draw, NearestValueError> {

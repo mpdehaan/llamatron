@@ -5,7 +5,7 @@
 
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::set_section::SetSection;
-use llamatron_model::objects::named::{KIND, ROOT};
+use llamatron_model::objects::named::NamedScale;
 use llamatron_session::document::addresses::ScaleRef;
 use llamatron_session::document::history::Renames;
 use llamatron_session::drawing::scale_keyboard::scale_remarks;
@@ -70,7 +70,10 @@ impl SettingsPage for ScalePage {
         };
         PageLayout {
             name: Some(name),
-            fields: vec![layout::FieldLayout::new(ROOT.id()), layout::FieldLayout::new(KIND.id())],
+            fields: NamedScale::shown_settings()
+                .into_iter()
+                .map(layout::FieldLayout::new)
+                .collect(),
             ..PageLayout::default()
         }
     }

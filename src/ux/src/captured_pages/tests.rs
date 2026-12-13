@@ -13,7 +13,6 @@ use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::actions::{action_for, UiActionId};
 use crate::captured_pages::capture_file::UiCaptureFile;
 use crate::captured_pages::capture_start::{UiCaptureStart, UiStartRequest};
 use crate::captured_pages::constants::{CAPTURE_OPTION, LIST_CAPTURES_OPTION, STRESS_TABLE};
@@ -30,10 +29,10 @@ use crate::description::page::UiPageDescription;
 use crate::description::sidebar::UiModeId;
 use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
 use crate::keys::constants::{
-    DOWN, ENTER, ESCAPE, LEFT, LEFT_BRACKET, PAGEDOWN, PAGEUP, RIGHT, RIGHT_BRACKET, SPACE, UP,
+    DOWN, ENTER, ESCAPE, LEFT, LEFT_BRACKET, PAGEDOWN, PAGEUP, RIGHT, RIGHT_BRACKET, UP,
 };
 use crate::testing::constants::{
-    AMOUNT, CAPTURE_LISTS, CAPTURE_SCENE, CAPTURE_TRACK, DRAWS_PAGE, MIXER_PAGE, SET_PAGE,
+    AMOUNT, CAPTURE_LISTS, CAPTURE_SCENE, CAPTURE_TRACK, MIXER_PAGE, SET_PAGE,
 };
 use crate::testing::live_gaps::is_field_not_live;
 use crate::testing::{field_place, UiDescriptionReader};
@@ -41,7 +40,6 @@ use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::UiClickCount;
 use crate::window::page_address::UiPageAddress;
 use crate::window::targets::UiTargetTable;
-use crate::window::UiWindow;
 
 /// A text read into a type and written back, beside the text as it stands.
 fn read_and_written<T: DeserializeOwned + Serialize>(name: &str, text: &str) -> (Value, Value) {
@@ -324,28 +322,6 @@ fn every_row_of_every_sidebar_mode_opens_its_page_on_enter_on_its_first_field() 
         }
     }
     assert!(problems.is_empty(), "{problems:#?}");
-}
-
-#[test]
-fn space_and_enter_open_and_close_the_draw_section_under_the_cursor_and_space_plays_nothing_there()
-{
-    let mut reader = UiDescriptionReader::opened_on(Some(UiCaptureStart::Page(DRAWS_PAGE.into())));
-    let is_open = |reader: &UiDescriptionReader| {
-        let details = reader.details().expect("the Draws page shows");
-        let Some(UiCursorPlace::Section(title)) = reader.cursor() else {
-            panic!("the cursor is on a section: {:?}", reader.cursor());
-        };
-        details.sections.iter().any(|section| section.title == title && section.is_open)
-    };
-    assert!(is_open(&reader), "the row's section opens with the page");
-    reader.press(SPACE);
-    assert!(!is_open(&reader), "Space closes it");
-    let window = UiWindow::on_capture(Some(UiCaptureStart::Page(DRAWS_PAGE.into())));
-    let spaced = action_for(&window, SPACE).map(|action| action.id);
-    assert_eq!(spaced, Some(UiActionId::OpenOrCloseSection), "Space is the page's there, not Play");
-    reader.press(DOWN);
-    reader.press(ENTER);
-    assert!(is_open(&reader), "ENTER opens the next");
 }
 
 #[test]

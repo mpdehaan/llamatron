@@ -19,7 +19,8 @@ use crate::window::field_arrows::field_toward;
 use crate::window::input::UiClickCount;
 use crate::window::page_address::UiPageAddress;
 use crate::window::page_moves::{
-    details_stops, flip_toggle, picked, set_gauge, step_along, step_gauge, tab_shown, UiPageMove,
+    details_stops, flip_toggle, opened_from_list, picked, set_gauge, step_along, step_gauge,
+    tab_shown, UiPageMove,
 };
 use crate::window::UiPageInput;
 
@@ -323,19 +324,4 @@ impl UiPageCapture {
 /// Whether a tab's capture is the one shown, by the title of the tab shown; a page with no tabs has one capture, shown.
 fn is_tab_shown(tab: &UiDetailsDescription, shown_tab: &str) -> bool {
     tab.chosen_tab().map_or("", |chosen| chosen.title.as_str()) == shown_tab
-}
-
-/// The pattern a row of a page's list opens, as a clip's list of patterns does; nothing for the row that adds one or
-/// for any other place.
-fn opened_from_list(details: &UiDetailsDescription, place: &UiCursorPlace) -> UiPageMove {
-    let UiCursorPlace::Row(name) = place else {
-        return UiPageMove::Nothing;
-    };
-    let rows = details.list.iter().flat_map(|list| &list.rows);
-    let is_pattern = rows.into_iter().any(|row| row.name() == name && !row.is_new_item);
-    if is_pattern {
-        UiPageMove::Open(UiPageAddress::pattern(name))
-    } else {
-        UiPageMove::Nothing
-    }
 }

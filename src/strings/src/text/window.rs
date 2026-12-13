@@ -59,6 +59,8 @@ pub const ERR_WINDOW_UNREADABLE_PAGES: &str = "These pages could not be read";
 pub const MSG_WINDOW_KEYS_JOINED: &str = "/";
 /// The caption of a track's own page, on its Track side.
 pub const MSG_WINDOW_TRACK_CAPTION: &str = "Editing Track: {name}";
+/// The caption of a clip's own page.
+pub const MSG_WINDOW_CLIP_CAPTION: &str = "Editing Clip: ({scene}, {track})";
 
 /// The menus' titles.
 pub const MSG_WINDOW_MENU_APP: &str = "llamatron";
@@ -133,3 +135,5 @@ pub const MSG_WINDOW_SCALE_CAPTION: &str = "Editing Scale: {name}";
 pub const MSG_WINDOW_ROW_COLUMN: &str = "{label} {value}";
 /// Why nothing plays, in the info bar: the tracker's dialog's title, then its lines.
 pub const MSG_WINDOW_REFUSAL: &str = "{title}: {text}";
+/// The caption of a draw's own page.
+pub const MSG_WINDOW_DRAW_CAPTION: &str = "Editing Draw: {name}";

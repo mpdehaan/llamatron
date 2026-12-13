@@ -5,15 +5,16 @@
 //! pattern opens over it; every tab of both sides of a track's page shows its own rows; a tab's columns move in
 //! blocks, never cut at the glass's edge; a click on another tab shows it in the same tab box, a drag on a gauge
 //! changes its value, a stepped value moves no field, a click where nothing is to be clicked gives the keys to the
-//! page or the sidebar clicked, every draw section opens and closes on a click, Space and ENTER, and a tab box taller
+//! page or the sidebar clicked, every draw opens its own page of its settings over its slots, and a tab box taller
 //! than the glass shows text arrows that scroll it a line. In the real window alone: a key pressed while the page
 //! slides in acts at once.
 
 use std::collections::BTreeMap;
 
 use llamatron_ux::captured_pages::page_capture::UiPageFile;
+use llamatron_ux::description::sidebar::UiModeId;
 use llamatron_ux::keys::constants::J;
-use llamatron_ux::testing::constants::{CAPTURE_TRACK_PAGE, DRAWS_PAGE};
+use llamatron_ux::testing::constants::CAPTURE_TRACK_PAGE;
 use llamatron_ux::window::page_address::UiPageAddress;
 use serde::Deserialize;
 
@@ -105,9 +106,8 @@ struct UiArrowScroll {
     glass: f64,
 }
 
-/// The tracker's marks of an open and a closed draw section before its title, as the page draws them.
-const OPEN_SECTION: &str = "- ";
-const CLOSED_SECTION: &str = "+ ";
+/// The line of a draw's strip of slots that numbers them, counted from the strip's last line.
+const SLOT_NUMBERS_FROM_END: usize = 4;
 
 /// The capture track's page opened from Arrange by a double-click on its name and held to what a track's page does,
 /// then closed by ESC under the keys list.
@@ -349,48 +349,29 @@ fn a_clips_pattern_opens_over_it(tour: &mut UiTour) {
     );
 }
 
-pub(crate) fn every_draw_section_opens_and_closes_on_a_click_and_on_space_and_enter_showing_its_lines(
-    tour: &mut UiTour,
-) {
-    let page = UiPageFile::read(DRAWS_PAGE).expect("the draws' page is made");
-    let sections = page.tabs.first().map(|tab| tab.sections.clone()).unwrap_or_default();
-    tour.expect(!sections.is_empty(), "the Draws page has no sections");
+pub(crate) fn every_draw_opens_its_own_page_of_its_settings_over_its_slots(tour: &mut UiTour) {
     let rows = choose_mode(tour, DRAWS);
-    tour.click_row(rows.first().map(String::as_str).unwrap_or_default());
-    tour.press(&["Enter"]);
-    for section in sections {
-        let title = &section.title;
-        let first_line =
-            section.grid.lines.iter().map(|line| line.trim()).find(|line| !line.is_empty());
-        let first_line = first_line.unwrap_or_default().to_string();
-        let expect = |tour: &mut UiTour, moment: &str, mark: &str| {
-            let shown = tour.stop().shown;
-            tour.expect(
-                shown.text.contains(&format!("{mark}{title}")),
-                format!("{title} after {moment} is not marked {mark:?}"),
-            );
-            let shows_lines = mark != OPEN_SECTION || shown.text.contains(&first_line);
-            tour.expect(
-                shows_lines,
-                format!("{title} after {moment} does not show {first_line:?}"),
-            );
-            tour.expect(
-                shown.is_cursor_seen,
-                format!("after {moment}, the cursor on {title} lies outside the glass"),
-            );
-        };
-        if !section.is_open {
-            tour.click(&format!("{CLOSED_SECTION}{title}"));
-            expect(tour, "a click", OPEN_SECTION);
-        }
-        tour.press(&[" "]);
-        expect(tour, "Space", CLOSED_SECTION);
+    tour.expect(!rows.is_empty(), "the Draws mode lists no draws");
+    for row in &rows {
+        tour.click_row(row);
         tour.press(&["Enter"]);
-        expect(tour, "ENTER", OPEN_SECTION);
-        tour.click(&format!("{OPEN_SECTION}{title}"));
-        expect(tour, "a click on the open one", CLOSED_SECTION);
+        let shown = tour.stop().shown;
+        let page =
+            UiPageFile::of(&UiPageAddress::Item { mode: UiModeId::Draws, name: row.clone() });
+        let open = page
+            .and_then(|page| page.tabs.first()?.sections.iter().find(|section| section.is_open));
+        let lines = open.map(|section| section.grid.lines.as_slice()).unwrap_or_default();
+        let numbers = lines.len().checked_sub(SLOT_NUMBERS_FROM_END).and_then(|at| lines.get(at));
+        let numbers = numbers.map(|line| line.trim()).unwrap_or_default();
+        let is_shown = shown.text.contains(row.as_str()) && shown.text.contains(numbers);
+        tour.expect(is_shown, format!("{row}'s page does not show its name and {numbers:?}"));
+        tour.expect(
+            shown.is_cursor_seen,
+            format!("the cursor on {row}'s page lies outside the glass"),
+        );
+        let _: serde_json::Value = tour.ask(&UiDoorStep::Back);
+        choose_mode(tour, DRAWS);
     }
-    let _: serde_json::Value = tour.ask(&UiDoorStep::Back);
 }
 
 #[test]

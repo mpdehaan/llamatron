@@ -4,15 +4,17 @@
 //! What a key or a click does on a page drawn from the open set, the page's tab kept on its visit: from a field the
 //! arrows move by where the fields stand, Up from one with nothing above it going to the tab shown; elsewhere Up and Down
 //! move along the page's places, and Left and Right along its row of tabs, showing each; PgUp and PgDn show the tab
-//! before or after; ENTER and a click on a choice field open its picker where its choices are known. Changing a value
-//! is the fields' own step (10).
+//! before or after; ENTER and a click on a choice field open its picker where its choices are known; ENTER and a double
+//! click on a row of a clip's patterns open that pattern. Changing a value is the fields' own step (10).
 
 use crate::description::details::UiDetailsDescription;
 use crate::keys::constants::{DOWN, ENTER, LEFT, PAGEDOWN, PAGEUP, RIGHT, UP};
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::field_arrows::field_toward;
 use crate::window::input::UiClickCount;
-use crate::window::page_moves::{details_stops, picked, step_along, tab_shown, UiPageMove};
+use crate::window::page_moves::{
+    details_stops, opened_from_list, picked, step_along, tab_shown, UiPageMove,
+};
 use crate::window::page_trail::UiPageVisit;
 use crate::window::targets::UiTargetTable;
 use crate::window::UiPageInput;
@@ -36,6 +38,9 @@ pub fn perform_on_live(
         }
         UiPageInput::Click(place @ UiCursorPlace::Field(name), UiClickCount::Single) => {
             picked(details, name).unwrap_or_else(|| UiPageMove::Cursor(place.clone()))
+        }
+        UiPageInput::Click(place @ UiCursorPlace::Row(_), UiClickCount::Double) => {
+            opened_from_list(details, place)
         }
         UiPageInput::Click(place, _) => UiPageMove::Cursor(place.clone()),
         UiPageInput::Drag(..) => UiPageMove::Nothing,
@@ -68,6 +73,7 @@ fn press(
         (ENTER, Some(UiCursorPlace::Field(name))) => {
             picked(details, name).unwrap_or(UiPageMove::Nothing)
         }
+        (ENTER, Some(place @ UiCursorPlace::Row(_))) => opened_from_list(details, place),
         _ => UiPageMove::Nothing,
     }
 }

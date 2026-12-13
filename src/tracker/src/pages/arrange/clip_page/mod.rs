@@ -4,13 +4,13 @@
 //! The page that edits a clip.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::setting::SettingId;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
+use llamatron_session::document::addressed::SettingRows as _;
 use llamatron_session::document::addresses::{ClipRef, GeneratorOwner};
 use llamatron_session::document::clips::NewClipPattern;
 use llamatron_session::document::history::Renames;
@@ -28,8 +28,8 @@ use crate::fields::name_list::{
 };
 use crate::fields::settings_target::owner_crumbs;
 use crate::fields::{
-    tab_box, ButtonLayout, ColumnLayout, FieldLayout, MoveModeState, NameLayout, NameList,
-    PageLayout, SettingsPage, SettingsTarget, TabLayout,
+    tab_box, ButtonLayout, MoveModeState, NameLayout, NameList, PageLayout, SettingsPage,
+    SettingsTarget, TabLayout,
 };
 use crate::keybindings::{ClipPage as Keys, KeyClass};
 use crate::page_core::page::{editing_caption, HasKeyClass, Identity, ReportedTime};
@@ -75,17 +75,12 @@ impl SettingsPage for ClipPage {
     fn layout(&self, app: &App) -> PageLayout<ClipRef> {
         let target = self.target();
         let song = app.session.document.song();
-        let Some(clip) = target.clip_in(song) else {
+        if target.clip_in(song).is_none() {
             return PageLayout::default();
-        };
-        let holder = GeneratorOwner::Clip(target.clone());
-        let kind = holder.track_kind(song);
-        let mut columns = vec![order_column(clip, kind)];
-        columns.extend(playing_column(kind));
-        let settings =
-            TabLayout::Columns { label: labels::MSG_SETTINGS_TAB, top: Vec::new(), columns };
-        let mut tabs = vec![settings];
-        tabs.extend(ClipSlot::placed().into_iter().map(TabLayout::placed));
+        }
+        let kind = GeneratorOwner::Clip(target.clone()).track_kind(song);
+        let shown = |tab| TabLayout::placed(target.shown(&app.session.document, tab));
+        let mut tabs: Vec<_> = ClipSlot::placed().into_iter().map(shown).collect();
         for kind in kind.built_in_kinds() {
             tabs.extend(self.built_in_tab(app, kind).map(TabLayout::Custom));
         }
@@ -164,36 +159,6 @@ static OWN_KEYS: &[FormKeyEntry<ClipPage>] = &[
         action: |page, app, _| listen_or_stop(app, &page.target()),
     },
 ];
-
-/// A kit's hits have no notes between two patterns to morph through.
-fn order_column(clip: &ClipSlot, track: TrackType) -> ColumnLayout<SettingId> {
-    let mut fields = vec![
-        FieldLayout::new(clip::PATTERN_ORDER.id()),
-        FieldLayout::new(clip::DIRECTION.id()),
-        FieldLayout::new(clip::REPEAT.id()),
-        FieldLayout::new(clip::LOOP.id()),
-    ];
-    let repeats = clip.get(&clip::REPEAT) > 1 && track != TrackType::Kit;
-    if repeats {
-        fields.push(FieldLayout::new(clip::MORPH_TO.id()));
-    }
-    if repeats && clip.own(&clip::MORPH_TO).is_some() {
-        fields.push(FieldLayout::new(clip::MORPH_STYLE.id()));
-    }
-    fields.push(FieldLayout::new(clip::FOLLOW_ACTION.id()));
-    ColumnLayout { heading: Some(labels::MSG_ORDER_HEADING), fields }
-}
-
-/// A kit pattern has no scale and no step that grabs a note.
-fn playing_column(track: TrackType) -> Option<ColumnLayout<SettingId>> {
-    if track == TrackType::Kit {
-        return None;
-    }
-    Some(ColumnLayout {
-        heading: Some(labels::MSG_PLAYING_HEADING),
-        fields: vec![FieldLayout::new(clip::SCALE.id()), FieldLayout::new(clip::GRAB_TRACK.id())],
-    })
-}
 
 impl ClipPage {
     fn built_in_tab(&self, app: &App, kind: &'static str) -> Option<tab_box::FieldTab> {
