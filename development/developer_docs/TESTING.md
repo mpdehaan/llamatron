@@ -60,7 +60,7 @@ away, its MIDI and FluidSynth ports only record what they are sent, and it
 lists no MIDI ports, so no screen depends on the computer. The walk counts a
 key that starts something playing as a key that acts. `llamatron-helper
 check-sound-outputs` fails where a sound output device is chosen anywhere but
-`src/tracker/src/main/startup.rs`, or where the libraries that open the sound
+`src/session/src/program_start.rs`, or where the libraries that open the sound
 card and MIDI ports are named outside the backend's files that open them.
 
 ## The Comparisons

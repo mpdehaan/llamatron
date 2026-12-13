@@ -7,6 +7,7 @@
 use crate::document::Document;
 use crate::playback::realtime::preview::PatternPreview;
 use crate::playback::realtime::transport::Transport;
+use crate::playback::wav::fluidsynth_installed;
 
 /// The set a person has open, with its playing and previewing.
 pub struct SetSession {
@@ -28,6 +29,11 @@ impl SetSession {
             fluidsynth_installed: false,
             behind_draft: None,
         }
+    }
+
+    /// Note whether FluidSynth is installed here, as a program's start does.
+    pub fn find_fluidsynth(&mut self) {
+        self.fluidsynth_installed = fluidsynth_installed();
     }
 
     /// Hold a draft of a set over the set being edited: every page opened meanwhile edits and plays the draft, and the

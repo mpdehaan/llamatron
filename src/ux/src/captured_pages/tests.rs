@@ -15,7 +15,7 @@ use serde_json::Value;
 
 use crate::actions::{action_for, UiActionId};
 use crate::captured_pages::capture_file::UiCaptureFile;
-use crate::captured_pages::capture_start::{UiCaptureRequest, UiCaptureStart};
+use crate::captured_pages::capture_start::{UiCaptureStart, UiStartRequest};
 use crate::captured_pages::constants::{CAPTURE_OPTION, LIST_CAPTURES_OPTION, STRESS_TABLE};
 use crate::captured_pages::page_capture::UiPageFile;
 use crate::captured_pages::sidebar_capture::UiSidebarCapture;
@@ -776,14 +776,16 @@ fn the_listing_has_a_line_for_each_capture_and_a_wrong_name_or_option_is_refused
     assert!(listing.contains("the page of track_chords"), "{listing}");
     let words = |words: &[&str]| words.iter().map(|word| (*word).to_string()).collect::<Vec<_>>();
     let wrong = "no such capture";
-    let refused = UiCaptureRequest::read(&words(&[CAPTURE_OPTION, wrong]));
+    let refused = UiStartRequest::read(&words(&[CAPTURE_OPTION, wrong]));
     assert!(refused.is_err_and(|text| text.contains(wrong) && text.contains(&listing)));
-    assert!(UiCaptureRequest::read(&words(&[CAPTURE_OPTION])).is_err());
+    assert!(UiStartRequest::read(&words(&[CAPTURE_OPTION])).is_err());
     let unknown = "--no-such-option";
-    let refused = UiCaptureRequest::read(&words(&[unknown]));
+    let refused = UiStartRequest::read(&words(&[unknown]));
     assert!(refused.is_err_and(|text| text.contains(unknown)));
-    assert_eq!(UiCaptureRequest::read(&words(&[LIST_CAPTURES_OPTION])), Ok(UiCaptureRequest::List));
-    assert_eq!(UiCaptureRequest::read(&[]), Ok(UiCaptureRequest::Open(None)));
-    let stress = UiCaptureRequest::read(&words(&[CAPTURE_OPTION, STRESS_TABLE]));
-    assert_eq!(stress, Ok(UiCaptureRequest::Open(Some(UiCaptureStart::StressTable))));
+    assert_eq!(UiStartRequest::read(&words(&[LIST_CAPTURES_OPTION])), Ok(UiStartRequest::List));
+    assert_eq!(UiStartRequest::read(&[]), Ok(UiStartRequest::Set(None)));
+    let set = "songs/a set.yml";
+    assert_eq!(UiStartRequest::read(&words(&[set])), Ok(UiStartRequest::Set(Some(set.into()))));
+    let stress = UiStartRequest::read(&words(&[CAPTURE_OPTION, STRESS_TABLE]));
+    assert_eq!(stress, Ok(UiStartRequest::Capture(UiCaptureStart::StressTable)));
 }

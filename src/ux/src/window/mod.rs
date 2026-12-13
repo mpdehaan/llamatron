@@ -20,7 +20,8 @@ pub mod targets;
 #[cfg(test)]
 mod tests;
 
-use llamatron_session::document::Document;
+use llamatron_session::document::{Document, LoadedDocument};
+use llamatron_session::program_start::{choose_sound_output, open_at_start};
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::named;
 use llamatron_strings::text::errors::ERR_LAST_SONG_SHOWN;
@@ -1001,6 +1002,29 @@ impl UiWindow {
     /// The row of the sidebar's list a target stands for.
     fn sidebar_place(&self, target: UiTargetId) -> Option<UiCursorPlace> {
         UiTargetTable::of(self.sidebar().list.places()).place(target).cloned()
+    }
+}
+
+impl UiWindow {
+    /// The window as the program starts it, on the set named, else a new set, the run's sound sent to the computer's
+    /// default output.
+    pub fn at_start(path: Option<&std::path::Path>) -> Result<UiWindow, String> {
+        let window = UiWindow::on_set(path)?;
+        choose_sound_output(None);
+        Ok(window)
+    }
+
+    /// The window at Arrange on the set named, else a new set, the note an older file's conversion gives in the info
+    /// bar, and FluidSynth found where it is installed. Refused with the set's path where it does not open.
+    pub fn on_set(path: Option<&std::path::Path>) -> Result<UiWindow, String> {
+        let LoadedDocument { document, note } = open_at_start(path)?;
+        let mut session = SetSession::new(document);
+        session.find_fluidsynth();
+        let mut window = UiWindow::new(session);
+        if let Some(text) = note {
+            window.notice = UiInfoBarDescription { text, is_refusal: false };
+        }
+        Ok(window)
     }
 }
 

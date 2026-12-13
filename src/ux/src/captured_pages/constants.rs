@@ -30,6 +30,8 @@ pub const STRESS_TABLE: &str = "stress_table";
 /// The window's options: open on a named capture; list the captures with what each shows.
 pub const CAPTURE_OPTION: &str = "--capture";
 pub const LIST_CAPTURES_OPTION: &str = "--list-captures";
+/// What every option starts with, which a set's path never does.
+pub const OPTION_START: &str = "--";
 
 /// The stress table: 1,300 cells, every one of which changes on any key.
 pub const STRESS_ROWS: u32 = 50;

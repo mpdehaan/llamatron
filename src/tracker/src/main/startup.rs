@@ -5,10 +5,9 @@
 
 use std::path::Path;
 
-use llamatron_backend::protocol::live::SoundOutput;
 use llamatron_session::document::addresses::SceneRef;
-use llamatron_session::document::Document;
-use llamatron_session::playback::realtime::backend::send_sound_to;
+use llamatron_session::document::{Document, LoadedDocument};
+use llamatron_session::program_start::open_at_start;
 use llamatron_strings::{errors, messages, shown};
 
 use crate::keybindings::MainPage;
@@ -23,32 +22,14 @@ use crate::prelude::*;
 
 pub(crate) const ARRANGE_PAGE: &str = "ArrangePage";
 
-/// Send the run's sound and MIDI to the computer's outputs, the sound to the output the launch names or else the
-/// default one. The program calls this first, on every run a person starts; tests and tools never do, so they play
-/// silently and list no MIDI ports.
-pub fn choose_sound_output(launch: &StartupOptions) {
-    send_sound_to(SoundOutput::Device(launch.sound_output.clone()));
-}
-
 pub fn run(path: Option<&Path>, launch: &StartupOptions) -> Result<(), String> {
-    let opened = match path {
-        Some(path) => Some(
-            Document::open_with_note(path)
-                .map_err(|error| format!("{}: {error}", path.display()))?,
-        ),
-        None => None,
-    };
-    let (mut document, note) = match opened {
-        Some(opened) => (opened.document, opened.note),
-        None => (Document::new_set()?, None),
-    };
+    let LoadedDocument { mut document, note } = open_at_start(path)?;
     if launch.for_recording && !launch.interactive {
         refuse_endless_song(&document)?;
     }
     reroute_take(&mut document, launch)?;
     let mut tracker = Tracker::new(document);
-    tracker.app.session.fluidsynth_installed =
-        llamatron_session::playback::wav::fluidsynth_installed();
+    tracker.app.session.find_fluidsynth();
     if let Some(note) = note {
         tracker.app.say(&note);
     }

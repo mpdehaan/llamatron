@@ -16,3 +16,8 @@ pub const DRAWS_PAGE: &str = "draw_ad";
 pub const SET_PAGE: &str = MSG_WINDOW_FILE_SETTINGS_CAPTION;
 /// The keys of a page's file that hold its captures, a tab each or a view each.
 pub const CAPTURE_LISTS: [&str; 2] = ["tabs", "views"];
+/// Where the window's tests save the sets they open, in the top folder's scratch folder, which git ignores; the wizard
+/// song's file there, and the seed it is written from.
+pub const WINDOW_TESTS_FOLDER: &str = "../../scratch/window_tests";
+pub const WIZARD_SET: &str = "wizard_song.yml";
+pub const WIZARD_SEED: i64 = 1;

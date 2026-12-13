@@ -24,7 +24,7 @@ pub struct StartupOptions {
     pub(crate) midi_port: Option<String>,
     pub(crate) track_assign: Option<String>,
     /// The audio output the set's own sound goes to, by its name, such as a loopback device a recording records.
-    pub(crate) sound_output: Option<String>,
+    pub sound_output: Option<String>,
 }
 
 impl StartupOptions {

@@ -21,5 +21,8 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 ts-rs = { version = "12", features = ["no-serde-warnings"] }
 
+[dev-dependencies]
+llamatron-session = { path = "../session", features = ["testing"] }
+
 [lints]
 workspace = true

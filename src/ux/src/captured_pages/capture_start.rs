@@ -1,8 +1,11 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The capture a window opens on, named on its command line, and the list of every name with what it shows. Fixture
-//! only: it goes in stage 1 with the captures, when the window opens on real pages.
+//! What the window's command line asks for: the set it opens, or the capture it opens on, named on its command line,
+//! and the list of every capture's name with what it shows. The captures are fixture only: they go in stage 1, when
+//! the window opens on real pages.
+
+use std::path::PathBuf;
 
 use llamatron_strings::characters::NEWLINE;
 use llamatron_strings::named;
@@ -15,7 +18,9 @@ use llamatron_strings::text::window::{
 };
 
 use crate::captured_pages::capture_file::UiCaptureFile;
-use crate::captured_pages::constants::{CAPTURE_OPTION, LIST_CAPTURES_OPTION, STRESS_TABLE};
+use crate::captured_pages::constants::{
+    CAPTURE_OPTION, LIST_CAPTURES_OPTION, OPTION_START, STRESS_TABLE,
+};
 use crate::captured_pages::page_capture::UiPageFile;
 use crate::window::page_address::UiPageAddress;
 
@@ -38,10 +43,12 @@ pub enum UiCaptureOpening {
     ValueError,
 }
 
-/// What the window's command line asks for: the window, on a capture where one is named, or the list of the captures.
+/// What the window's command line asks for: the window on the set named, else on a new set; the window on a capture;
+/// or the list of the captures.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum UiCaptureRequest {
-    Open(Option<UiCaptureStart>),
+pub enum UiStartRequest {
+    Set(Option<PathBuf>),
+    Capture(UiCaptureStart),
     List,
 }
 
@@ -107,16 +114,17 @@ impl UiCaptureStart {
     }
 }
 
-impl UiCaptureRequest {
-    /// What the command line's words, past the program's name, ask for; refused for an option the window does not
-    /// know, and for a capture's name no capture has.
-    pub fn read(arguments: &[String]) -> Result<UiCaptureRequest, String> {
+impl UiStartRequest {
+    /// What the command line's words, past the program's name, ask for: a word that is no option names the set;
+    /// refused for an option the window does not know, and for a capture's name no capture has.
+    pub fn read(arguments: &[String]) -> Result<UiStartRequest, String> {
         match arguments {
-            [] => Ok(UiCaptureRequest::Open(None)),
-            [option] if option == LIST_CAPTURES_OPTION => Ok(UiCaptureRequest::List),
+            [] => Ok(UiStartRequest::Set(None)),
+            [set] if !set.starts_with(OPTION_START) => Ok(UiStartRequest::Set(Some(set.into()))),
+            [option] if option == LIST_CAPTURES_OPTION => Ok(UiStartRequest::List),
             [option, name @ ..] if option == CAPTURE_OPTION && name.len() <= 1 => {
                 let name = name.first().map_or("", String::as_str);
-                UiCaptureStart::named(name).map(|capture| UiCaptureRequest::Open(Some(capture)))
+                UiCaptureStart::named(name).map(UiStartRequest::Capture)
             }
             [option, ..] => {
                 Err(named(ERR_CLI_UNKNOWN_OPTION, &[(fill::OPTION, option.as_str().into())]))

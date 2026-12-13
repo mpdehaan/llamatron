@@ -2,12 +2,13 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use llamatron_session::testing::fixtures;
 use llamatron_strings::text::window::ActionTitle;
 
 use super::*;
 use crate::keys::constants::O;
 use crate::lights::{UiLightId, UiLightState};
-use crate::testing::constants::CAPTURE_TRACK;
+use crate::testing::constants::{CAPTURE_TRACK, WINDOW_TESTS_FOLDER, WIZARD_SEED, WIZARD_SET};
 use crate::window::engine_request::UiFileChoice;
 use crate::window::input::{UiChosenAction, UiKeyStroke, UiModifiers};
 
@@ -523,4 +524,27 @@ fn the_song_pages_save_save_as_and_delete_each_ask_first_and_yes_alone_does_the_
     window.perform(key("Enter"));
     let notice = &window.notice.text;
     assert!(notice.contains(PageName::SAVE), "YES saves, not built yet: {notice}");
+}
+
+/// The program's window opens on the set named, Arrange showing its song's scenes, and on a new set where none is
+/// named; a set that is not there is refused with its path.
+#[test]
+fn the_window_opens_on_the_set_named_and_else_on_a_new_set() {
+    let path =
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(WINDOW_TESTS_FOLDER).join(WIZARD_SET);
+    let mut saved = fixtures::wizard_song(fixtures::arena_rock(), WIZARD_SEED);
+    saved.save(&path).expect("the set saves");
+    for (path, held) in [(Some(path.as_path()), saved), (None, fixtures::empty_set())] {
+        let mut window = UiWindow::on_set(path).expect("the set opens");
+        let Some(UiPageDescription::Arrange(arrange)) = window.description().page else {
+            panic!("the window opens on Arrange");
+        };
+        let names: Vec<String> = arrange.scenes.iter().map(|row| row.header.name.clone()).collect();
+        let song = held.song();
+        let held: Vec<String> = (0..song.scenes().len()).map(|at| song.scene_name(at)).collect();
+        assert_eq!(names, held);
+    }
+    let missing = std::path::Path::new(WIZARD_SET);
+    let opened = UiWindow::on_set(Some(missing));
+    assert!(opened.is_err_and(|refusal| refusal.contains(WIZARD_SET)));
 }
