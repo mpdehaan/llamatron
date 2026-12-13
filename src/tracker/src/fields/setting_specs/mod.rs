@@ -4,9 +4,7 @@
 //! Specs for the settings of the set, songs, draws, tracks, scenes, clips and instruments.
 
 pub(crate) mod clip;
-pub(crate) mod draw;
 pub(crate) mod instrument;
 pub(crate) mod scene;
 pub(crate) mod set;
 pub(crate) mod song;
-pub(crate) mod track;

@@ -7,6 +7,7 @@
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::word::ClosedSet;
+use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, labels};
 use llamatron_synthesis::synth::oscillators::Suitability;
 
@@ -43,6 +44,11 @@ pub static TRACK_TYPE: Setting<ChoiceKind<TrackType>> = Setting::new(
 .error_text(errors::ERR_BAD_TRACK_TYPE);
 
 impl TrackType {
+    /// What a person sees the kind called, such as "drum".
+    pub fn label(self) -> &'static str {
+        lookup(TRACK_TYPE_NAMES, &self.word()).copied().unwrap_or_default()
+    }
+
     pub fn is_drum(self) -> bool {
         self.takes().is_drum()
     }

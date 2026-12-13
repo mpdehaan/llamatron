@@ -6,6 +6,7 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_midi::MELODIC_CHANNELS;
+use llamatron_strings::{fill, named};
 
 use crate::objects::instrument::Instrument;
 use crate::objects::song::Song;
@@ -71,9 +72,12 @@ impl Song {
     }
 
     /// Whether a muted track can be unmuted.
-    pub fn can_unmute(&self, track: &str) -> bool {
-        self.track(track).is_none_or(|track| {
-            track.is_drum() || !self.uses_fluidsynth(track) || self.has_fluidsynth_channel()
-        })
+    pub fn can_unmute(&self, track: &Track) -> bool {
+        track.is_drum() || !self.uses_fluidsynth(track) || self.has_fluidsynth_channel()
     }
+}
+
+/// A text about a track that FluidSynth has no channel for, naming how many melodic tracks it plays at most.
+pub fn fluidsynth_full(template: &str) -> String {
+    named(template, &[(fill::MOST, MOST_FLUIDSYNTH_TRACKS.into())])
 }

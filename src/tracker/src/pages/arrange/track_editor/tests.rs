@@ -10,6 +10,7 @@ use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::SongWords;
 use llamatron_model::objects::choices::sound_engine::{SoundEngine, SOUND_ENGINE_NAMES};
+use llamatron_model::objects::fluidsynth_tracks::fluidsynth_full;
 use llamatron_model::objects::generators::arp;
 use llamatron_model::objects::generators::arp::OFFSETS;
 use llamatron_model::objects::generators::constants::generators;
@@ -26,7 +27,6 @@ use llamatron_strings::{errors, legends, synths};
 
 use super::*;
 use crate::fields::pickers::groove_names;
-use crate::fields::setting_specs::track::fluidsynth_full;
 use crate::fields::settings_target::SettingsTarget;
 use crate::keybindings::{
     FieldPage as FieldKeys, InstrumentEditor as InstrumentKeys, OffsetsEditor,

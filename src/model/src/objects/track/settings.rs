@@ -26,6 +26,7 @@ use llamatron_strings::{errors, labels, marks, messages};
 use super::Track;
 use crate::file::constants::file_format::TrackWords;
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
+use crate::objects::fluidsynth_tracks::fluidsynth_full;
 use crate::objects::groove_choice::GrooveChoice;
 use crate::objects::instrument::Instrument;
 use crate::objects::row_choices::groove_or_off_choices;
@@ -46,6 +47,18 @@ pub const CC_LANES: usize = 4;
 pub struct TrackContext<'a> {
     pub set: &'a Setlist,
     pub song: &'a Song,
+}
+
+/// A track's kind, shown fixed: a track keeps the kind it was made with.
+fn type_lock(track: &Track, _around: &TrackContext<'_>) -> Option<&'static str> {
+    Some(track.get(&TRACK_TYPE).label())
+}
+
+/// Why a track cannot be unmuted: FluidSynth has no channel left for it.
+fn unmute_refusal(track: &Track, around: &TrackContext<'_>, muted: &PlainValue) -> Option<String> {
+    let is_unmuted = *muted != PlainValue::Flag(true);
+    (is_unmuted && !around.song.can_unmute(track))
+        .then(|| fluidsynth_full(errors::ERR_FLUIDSYNTH_TRACKS_FULL))
 }
 
 pub static MUTE: Setting<FlagKind> =
@@ -168,8 +181,8 @@ impl<'a> HasLayout<TrackContext<'a>> for Track {
         let lanes: Vec<_> = (0..CC_LANES).map(cc_lane).collect();
         let lane_ids = lanes.iter().map(ObjectSetting::id).collect();
         let mut entries = vec![
-            ObjectSetting::of(&TRACK_TYPE),
-            ObjectSetting::of(&MUTE),
+            ObjectSetting::of(&TRACK_TYPE).locked(type_lock),
+            ObjectSetting::of(&MUTE).refusing(unmute_refusal),
             ObjectSetting::of(&SOLO),
             ObjectSetting::of(&TRANSPOSE).locked(drum_track_lock),
             ObjectSetting::through(&LOWEST_OCTAVE, |track: &mut Track, octave| {

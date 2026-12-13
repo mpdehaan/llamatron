@@ -100,6 +100,8 @@ type MakeValueAccess<O> = Box<dyn Fn() -> ValueAccess<O>>;
 type OfferedValues = Box<dyn Fn() -> KindValues>;
 type WriteSetting = Box<dyn Fn(&Settings) -> Option<Data>>;
 type CheckData = Box<dyn Fn(&Data) -> Result<(), NearestValueError>>;
+/// Why a value cannot be stored where the object stands; None where it can.
+type Refusal<O, C> = fn(&O, &C, &PlainValue) -> Option<String>;
 /// A column of entries, headed or not.
 pub(crate) type ObjectSettingColumn<O, C> = (Option<&'static str>, Vec<ObjectSetting<O, C>>);
 
@@ -133,6 +135,9 @@ pub struct ObjectSetting<O, C = ()> {
     /// The text beside each choice in its picker, worked out from the object where it stands, such as the notes each
     /// kind of scale gives from the scale's root; None where the choices stand alone.
     pub(crate) choice_details: Option<fn(&O, &C, &str) -> String>,
+    /// Why a value cannot be stored where the object stands, such as a track unmuted with FluidSynth's channels
+    /// full; None where every value the setting takes can be.
+    refusal: Option<Refusal<O, C>>,
     offering: Option<fn(&O, &C) -> Vec<LabeledChoice>>,
     range: Option<fn(&O, &C) -> RangeInclusive<i64>>,
     /// Where the row stands fixed showing a text in place of its value; None for a row always free.
@@ -187,6 +192,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             title: None,
             title_by: None,
             choice_details: None,
+            refusal: None,
             picker: PickerText::default(),
             offering: None,
             range: None,
@@ -286,6 +292,19 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
     /// The entry, each choice of its picker shown with a text worked out from the object and the choice's key.
     pub fn detailed_by(self, details: fn(&O, &C, &str) -> String) -> ObjectSetting<O, C> {
         ObjectSetting { choice_details: Some(details), ..self }
+    }
+
+    /// The entry, refusing a value that cannot be stored where the object stands, saying why.
+    pub fn refusing(
+        self,
+        refusal: fn(&O, &C, &PlainValue) -> Option<String>,
+    ) -> ObjectSetting<O, C> {
+        ObjectSetting { refusal: Some(refusal), ..self }
+    }
+
+    /// Why a value cannot be stored where the object stands; None where it can.
+    pub fn refusal(&self, object: &O, context: &C, value: &PlainValue) -> Option<String> {
+        self.refusal.and_then(|refusal| refusal(object, context, value))
     }
 
     /// The entry, its picker's first choice giving the setting back to where it comes from when left out.

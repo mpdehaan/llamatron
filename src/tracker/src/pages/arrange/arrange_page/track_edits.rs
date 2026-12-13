@@ -6,6 +6,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::clip;
+use llamatron_model::objects::fluidsynth_tracks::fluidsynth_full;
 use llamatron_model::objects::song::NewTrack;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_strings::{errors, messages, names};
@@ -13,7 +14,6 @@ use llamatron_strings::{errors, messages, names};
 use super::grid_cursor::{ArrangeGridCursor, GridColumn, GridRow};
 use super::ArrangePage;
 use crate::dialogs::{MessageDialog, PickerDialog, PickerOption};
-use crate::fields::setting_specs::track::{fluidsynth_full, kind_name};
 use crate::pages::arrange::arrange_page::edits::{ask_how_patterns_copy, confirm_delete};
 use crate::prelude::*;
 
@@ -56,7 +56,7 @@ impl ArrangePage {
 
     fn ask_drum_kind(app: &mut App, place: Option<usize>) {
         let kinds = [TrackType::Drum, TrackType::Kit];
-        let picks = kinds.map(|kind| PickerOption::of(kind_name(kind), kind)).to_vec();
+        let picks = kinds.map(|kind| PickerOption::of(kind.label(), kind)).to_vec();
         let first = 0;
         let dialog = PickerDialog::running(
             messages::MSG_NEW_DRUM_TRACK_TITLE,

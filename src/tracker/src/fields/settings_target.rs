@@ -185,7 +185,14 @@ impl<T: LayoutObjectTarget> SettingsTarget for T {
     }
 
     fn write(&self, app: &mut App, setting: SettingId, value: Option<Data>) {
-        self.change(app, stored_through::<T>(setting, value));
+        let plain = PlainValue::of(value.as_ref());
+        let refusal = self.object(&app.session.document).and_then(|(object, around)| {
+            layout_row::<T>(setting)?.refusal(&object, &around, &plain)
+        });
+        match refusal {
+            Some(refusal) => app.refuse(&refusal),
+            None => self.change(app, stored_through::<T>(setting, value)),
+        }
     }
 
     fn exists(&self, document: &Document) -> bool {
@@ -344,7 +351,7 @@ impl LayoutObjectTarget for DrawRef {
     type Context<'a> = ();
 
     fn setting_specs(&self) -> &'static [SettingSpec<DrawRef>] {
-        setting_specs::draw::SETTINGS
+        &[]
     }
 
     fn object<'a>(&'a self, document: &'a Document) -> Option<(Cow<'a, Draw>, ())> {
@@ -426,7 +433,7 @@ impl LayoutObjectTarget for TrackRef {
     type Context<'a> = TrackContext<'a>;
 
     fn setting_specs(&self) -> &'static [SettingSpec<TrackRef>] {
-        setting_specs::track::SETTINGS
+        &[]
     }
 
     fn object<'a>(&'a self, document: &'a Document) -> Option<(Cow<'a, Track>, TrackContext<'a>)> {

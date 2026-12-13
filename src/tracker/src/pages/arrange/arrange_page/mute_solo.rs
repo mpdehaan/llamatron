@@ -8,8 +8,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::track;
 
 use super::ArrangePage;
-use crate::fields::setting_specs::track::store_mute;
-use crate::fields::settings_target::TrackRef;
+use crate::fields::settings_target::{SettingsTarget as _, TrackRef};
 use crate::prelude::*;
 
 impl ArrangePage {
@@ -35,7 +34,7 @@ impl ArrangePage {
     pub(super) fn toggle_mute(&self, app: &mut App, track: &str) {
         let muted = Self::is_muted(app, track);
         let track = TrackRef { name: track.to_string() };
-        store_mute(app, &track, (!muted).then_some(Data::Bool(true)));
+        track.write(app, track::MUTE.id(), (!muted).then_some(Data::Bool(true)));
     }
 
     pub(super) fn toggle_solo(&self, app: &mut App, track: &str) {
