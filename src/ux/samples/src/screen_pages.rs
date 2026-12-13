@@ -6,9 +6,10 @@
 //! no tab box, its lines between the caption and the legend as the terminal's characters; and a list page's names.
 
 use llamatron_ux::description::details::{
-    ColumnDescription, DetailsDescription, PageColor, PageStripe, TabBoxMeasure, TabLabel,
+    UiColumnDescription, UiDetailsDescription, UiPageColor, UiPageStripe, UiTabBoxMeasure,
+    UiTabLabel,
 };
-use llamatron_ux::description::grid::CharacterGrid;
+use llamatron_ux::description::grid::UiCharacterGrid;
 
 use crate::columns::{cells, column_groups};
 use crate::constants::{
@@ -17,11 +18,11 @@ use crate::constants::{
     SIDES_LINES, TAB_EDGE, TAB_ROW_LINES, TOGGLES_ON, TOGGLE_OFF,
 };
 use crate::tab_ids::tab_id;
-use crate::targets::Targets;
+use crate::targets::UiTargets;
 
 /// A boxed label of a row of tabs or sides: its title, its toggle where it has one, whether it is chosen, and whether
 /// it begins a group.
-struct BoxedLabel {
+struct UiBoxedLabel {
     title: String,
     is_on: Option<bool>,
     is_chosen: bool,
@@ -57,7 +58,7 @@ fn title_case(words: &str) -> String {
 
 /// The labels of a row of tabs or sides, each boxed between edges; one is chosen where its edge is doubled, or where
 /// the line under the row, where given, is open under it. A blank between two edges begins a group.
-fn labels(row: &[char], under: Option<&[char]>) -> Vec<BoxedLabel> {
+fn labels(row: &[char], under: Option<&[char]>) -> Vec<UiBoxedLabel> {
     let edges: Vec<usize> =
         (0..row.len()).filter(|at| row[*at] == TAB_EDGE || row[*at] == CHOSEN_EDGE).collect();
     let mut found = Vec::new();
@@ -77,7 +78,7 @@ fn labels(row: &[char], under: Option<&[char]>) -> Vec<BoxedLabel> {
         let is_open =
             edge.is_some_and(|edge| !edge.is_empty() && edge.iter().all(|cell| *cell == BLANK));
         let is_chosen = row[start] == CHOSEN_EDGE || is_open;
-        found.push(BoxedLabel {
+        found.push(UiBoxedLabel {
             title: title.to_string(),
             is_on: toggle.map(|mark| TOGGLES_ON.contains(&mark)),
             is_chosen,
@@ -89,10 +90,10 @@ fn labels(row: &[char], under: Option<&[char]>) -> Vec<BoxedLabel> {
 }
 
 /// A tab or a side, by its kind, its target the next; none for a title of no kind known.
-fn label(targets: &mut Targets, boxed: BoxedLabel, color: PageColor) -> Option<TabLabel> {
-    let BoxedLabel { title, is_on, is_chosen, is_group_start } = boxed;
+fn label(targets: &mut UiTargets, boxed: UiBoxedLabel, color: UiPageColor) -> Option<UiTabLabel> {
+    let UiBoxedLabel { title, is_on, is_chosen, is_group_start } = boxed;
     let id = tab_id(&title, color)?;
-    Some(TabLabel { target: targets.next_target(), id, title, is_chosen, is_group_start, is_on })
+    Some(UiTabLabel { target: targets.next_target(), id, title, is_chosen, is_group_start, is_on })
 }
 
 /// The titles of the row of tabs a screen shows, where it has one.
@@ -117,7 +118,7 @@ pub fn tab_row(lines: &[String]) -> Option<usize> {
 }
 
 /// A screen's sides: the boxed row over its tabs, the chosen side's box doubled.
-fn sides(lines: &[String], targets: &mut Targets, color: PageColor) -> Option<Vec<TabLabel>> {
+fn sides(lines: &[String], targets: &mut UiTargets, color: UiPageColor) -> Option<Vec<UiTabLabel>> {
     let row = SIDES_LINES.filter_map(|at| lines.get(at)).find(|line| {
         line.contains(CHOSEN_EDGE) && line.trim_start().starts_with([CHOSEN_EDGE, TAB_EDGE, CURSOR])
     });
@@ -128,7 +129,7 @@ fn sides(lines: &[String], targets: &mut Targets, color: PageColor) -> Option<Ve
     let firsts = found
         .into_iter()
         .enumerate()
-        .map(|(at, boxed)| BoxedLabel { is_group_start: at == 0, ..boxed });
+        .map(|(at, boxed)| UiBoxedLabel { is_group_start: at == 0, ..boxed });
     firsts.map(|boxed| label(targets, boxed, color)).collect()
 }
 
@@ -153,20 +154,20 @@ fn trimmed(mut lines: Vec<String>) -> Vec<String> {
 }
 
 /// Lines as the terminal's characters, the cursor's mark left out.
-fn grid(lines: Vec<String>) -> CharacterGrid {
-    CharacterGrid {
+fn grid(lines: Vec<String>) -> UiCharacterGrid {
+    UiCharacterGrid {
         lines: trimmed(lines).into_iter().map(|line| line.replace(CURSOR, BLANK_TEXT)).collect(),
     }
 }
 
 /// A page as one tab's sample, read from a screen with a tab box; none where a tab or side is of no kind known.
-pub fn tab_sample(lines: &[String], color: PageColor) -> Option<DetailsDescription> {
-    let mut targets = Targets::default();
+pub fn tab_sample(lines: &[String], color: UiPageColor) -> Option<UiDetailsDescription> {
+    let mut targets = UiTargets::default();
     let sides = sides(lines, &mut targets, color)?;
     let row = tab_row(lines)?;
     let under = lines.get(row + 1).map(|under| cells_of(under));
     let boxed = labels(&cells_of(&lines[row]), under.as_deref());
-    let tabs: Vec<TabLabel> =
+    let tabs: Vec<UiTabLabel> =
         boxed.into_iter().map(|boxed| label(&mut targets, boxed, color)).collect::<Option<_>>()?;
     let inner = box_lines(lines, row);
     let chosen = tabs.iter().find(|tab| tab.is_chosen).map(|tab| tab.target);
@@ -187,21 +188,21 @@ pub fn tab_sample(lines: &[String], color: PageColor) -> Option<DetailsDescripti
 }
 
 /// A page with no tab box, its lines between its caption and its legend's rule as the terminal's characters.
-pub fn drawn_page(lines: &[String], color: PageColor) -> DetailsDescription {
+pub fn drawn_page(lines: &[String], color: UiPageColor) -> UiDetailsDescription {
     let mut page = empty_page(lines, color);
     page.grid = Some(grid(body_lines(lines).to_vec()));
     page
 }
 
-fn empty_page(lines: &[String], color: PageColor) -> DetailsDescription {
-    DetailsDescription {
-        stripe: PageStripe { color, caption: caption(lines) },
+fn empty_page(lines: &[String], color: UiPageColor) -> UiDetailsDescription {
+    UiDetailsDescription {
+        stripe: UiPageStripe { color, caption: caption(lines) },
         list: None,
         grid: None,
         sections: Vec::new(),
         sides: Vec::new(),
         tabs: Vec::new(),
-        tab_box: TabBoxMeasure { rows: 0 },
+        tab_box: UiTabBoxMeasure { rows: 0 },
         groups: Vec::new(),
         cursor: None,
         view_switch: None,
@@ -242,7 +243,7 @@ pub fn list_names(lines: &[String], heading: Option<&str>, new_row: &str) -> Vec
 }
 
 /// The rows of a sample: its drawing's lines, its list's rows and heading, or its groups' tallest columns.
-pub fn rows_of(page: &DetailsDescription) -> u32 {
+pub fn rows_of(page: &UiDetailsDescription) -> u32 {
     if let Some(grid) = &page.grid {
         return cells(grid.lines.len());
     }
@@ -250,7 +251,7 @@ pub fn rows_of(page: &DetailsDescription) -> u32 {
         return cells(list.rows.len() + 1);
     }
     let group_rows = page.groups.iter().map(|group| {
-        1 + group.columns.iter().map(ColumnDescription::lines).max().unwrap_or_default()
+        1 + group.columns.iter().map(UiColumnDescription::lines).max().unwrap_or_default()
     });
     group_rows.sum()
 }

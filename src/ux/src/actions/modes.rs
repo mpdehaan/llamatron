@@ -8,26 +8,34 @@
 
 use llamatron_strings::text::window::ActionTitle;
 
-use crate::actions::{present_if, ActionId, UserAction};
-use crate::keys::chords::KeyChord;
-use crate::window::engine_request::EngineRequest;
-use crate::window::UxWindow;
+use crate::actions::{present_if, UiActionId, UiUserAction};
+use crate::keys::chords::UiKeyChord;
+use crate::window::engine_request::UiEngineRequest;
+use crate::window::UiWindow;
 
 /// Step back one mode, or on one.
 const BACK_ONE: isize = -1;
 const ON_ONE: isize = 1;
 
-pub static ACTIONS: [UserAction; 3] = [
-    UserAction::new(ActionId::ChooseIcon, ActionTitle::CHOOSE, &[KeyChord::ENTER, KeyChord::SPACE])
-        .when(|window| present_if(window.is_on_mode_icons()))
-        .doing(|window, _| window.choose_icon(window.mode_cursor())),
-    UserAction::new(ActionId::PreviousMode, ActionTitle::PREVIOUS_MODE, &[KeyChord::LEFT_BRACKET])
-        .doing(|window, _| step_mode(window, BACK_ONE)),
-    UserAction::new(ActionId::NextMode, ActionTitle::NEXT_MODE, &[KeyChord::RIGHT_BRACKET])
+pub static ACTIONS: [UiUserAction; 3] = [
+    UiUserAction::new(
+        UiActionId::ChooseIcon,
+        ActionTitle::CHOOSE,
+        &[UiKeyChord::ENTER, UiKeyChord::SPACE],
+    )
+    .when(|window| present_if(window.is_on_mode_icons()))
+    .doing(|window, _| window.choose_icon(window.mode_cursor())),
+    UiUserAction::new(
+        UiActionId::PreviousMode,
+        ActionTitle::PREVIOUS_MODE,
+        &[UiKeyChord::LEFT_BRACKET],
+    )
+    .doing(|window, _| step_mode(window, BACK_ONE)),
+    UiUserAction::new(UiActionId::NextMode, ActionTitle::NEXT_MODE, &[UiKeyChord::RIGHT_BRACKET])
         .doing(|window, _| step_mode(window, ON_ONE)),
 ];
 
-fn step_mode(window: &mut UxWindow, by: isize) -> Vec<EngineRequest> {
+fn step_mode(window: &mut UiWindow, by: isize) -> Vec<UiEngineRequest> {
     window.step_mode(by);
     Vec::new()
 }

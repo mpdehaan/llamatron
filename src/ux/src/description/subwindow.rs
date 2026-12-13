@@ -6,12 +6,12 @@
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::actions::{ActionId, ActionStanding};
-use crate::description::button_bar::BarButton;
-use crate::description::details::TabLabel;
-use crate::description::list::ListDescription;
-use crate::description::page::PageDescription;
-use crate::window::targets::TargetId;
+use crate::actions::{UiActionId, UiActionStanding};
+use crate::description::button_bar::UiBarButton;
+use crate::description::details::UiTabLabel;
+use crate::description::list::UiListDescription;
+use crate::description::page::UiPageDescription;
+use crate::window::targets::UiTargetId;
 
 /// Whether a subwindow is open: a dialog with its title, the button in its corner that closes it, its tabs where it
 /// has them, what it holds, in one of the looks, the looks of its other tabs, drawn unseen under it so that the dialog
@@ -21,36 +21,36 @@ use crate::window::targets::TargetId;
 /// action that closes it once the pointer leaves it and that thing, where leaving closes it.
 #[derive(Serialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "state")]
-pub enum SubwindowDescription {
+pub enum UiSubwindowDescription {
     Closed,
     Open {
         title: String,
-        close: Option<BarButton>,
-        tabs: Vec<TabLabel>,
-        look: Box<PageDescription>,
-        unseen_tabs: Vec<PageDescription>,
-        text_box: Option<TextBox>,
-        buttons: Vec<BarButton>,
-        button_cursor: Option<ActionId>,
+        close: Option<UiBarButton>,
+        tabs: Vec<UiTabLabel>,
+        look: Box<UiPageDescription>,
+        unseen_tabs: Vec<UiPageDescription>,
+        text_box: Option<UiTextBox>,
+        buttons: Vec<UiBarButton>,
+        button_cursor: Option<UiActionId>,
     },
     Dropdown {
-        anchor: DropdownAnchor,
-        list: ListDescription,
-        leaving_closes: Option<ActionId>,
+        anchor: UiDropdownAnchor,
+        list: UiListDescription,
+        leaving_closes: Option<UiActionId>,
     },
 }
 
-impl SubwindowDescription {
+impl UiSubwindowDescription {
     /// A dialog over the glass with its title, holding a look, Back's button (ESC) in its corner, and buttons under the
     /// look.
     pub fn dialog(
         title: &str,
-        look: PageDescription,
-        buttons: Vec<BarButton>,
-    ) -> SubwindowDescription {
-        SubwindowDescription::Open {
+        look: UiPageDescription,
+        buttons: Vec<UiBarButton>,
+    ) -> UiSubwindowDescription {
+        UiSubwindowDescription::Open {
             title: title.to_string(),
-            close: BarButton::of(ActionId::Back, ActionStanding::Applies),
+            close: UiBarButton::of(UiActionId::Back, UiActionStanding::Applies),
             tabs: Vec::new(),
             look: Box::new(look),
             unseen_tabs: Vec::new(),
@@ -63,10 +63,10 @@ impl SubwindowDescription {
     /// The dialog with a row of tabs over its look, such as Help's, and the looks of the tabs not shown.
     pub fn with_tabs(
         mut self,
-        tabs: Vec<TabLabel>,
-        unseen_tabs: Vec<PageDescription>,
-    ) -> SubwindowDescription {
-        if let SubwindowDescription::Open { tabs: shown, unseen_tabs: unseen, .. } = &mut self {
+        tabs: Vec<UiTabLabel>,
+        unseen_tabs: Vec<UiPageDescription>,
+    ) -> UiSubwindowDescription {
+        if let UiSubwindowDescription::Open { tabs: shown, unseen_tabs: unseen, .. } = &mut self {
             *shown = tabs;
             *unseen = unseen_tabs;
         }
@@ -75,8 +75,12 @@ impl SubwindowDescription {
 
     /// The dialog asking to confirm: the keys' cursor on one of its buttons, and a box to type into where it asks for
     /// a text.
-    pub fn asking(mut self, cursor: ActionId, text_box: Option<TextBox>) -> SubwindowDescription {
-        if let SubwindowDescription::Open { button_cursor, text_box: shown_box, .. } = &mut self {
+    pub fn asking(
+        mut self,
+        cursor: UiActionId,
+        text_box: Option<UiTextBox>,
+    ) -> UiSubwindowDescription {
+        if let UiSubwindowDescription::Open { button_cursor, text_box: shown_box, .. } = &mut self {
             *button_cursor = Some(cursor);
             *shown_box = text_box;
         }
@@ -85,10 +89,10 @@ impl SubwindowDescription {
 
     /// A dropdown under the thing it opened from; one under a top bar's control closes, as ESC does, once the pointer
     /// leaves it and that control (the user, 2026-12-12).
-    pub fn dropdown(anchor: DropdownAnchor, list: ListDescription) -> SubwindowDescription {
+    pub fn dropdown(anchor: UiDropdownAnchor, list: UiListDescription) -> UiSubwindowDescription {
         let leaving_closes =
-            matches!(anchor, DropdownAnchor::TopBarButton(_)).then_some(ActionId::Back);
-        SubwindowDescription::Dropdown { anchor, list, leaving_closes }
+            matches!(anchor, UiDropdownAnchor::TopBarButton(_)).then_some(UiActionId::Back);
+        UiSubwindowDescription::Dropdown { anchor, list, leaving_closes }
     }
 }
 
@@ -96,13 +100,13 @@ impl SubwindowDescription {
 /// top bar's buttons, by its action.
 /// A box in a dialog to type a text into: its target, which the text typed names, and its text now.
 #[derive(Serialize, TS, Clone, Debug, PartialEq)]
-pub struct TextBox {
-    pub target: TargetId,
+pub struct UiTextBox {
+    pub target: UiTargetId,
     pub text: String,
 }
 
 #[derive(Serialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
-pub enum DropdownAnchor {
-    Target(TargetId),
-    TopBarButton(ActionId),
+pub enum UiDropdownAnchor {
+    Target(UiTargetId),
+    TopBarButton(UiActionId),
 }

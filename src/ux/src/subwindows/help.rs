@@ -7,59 +7,59 @@
 
 use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_HELP_ABOUT, MSG_WINDOW_HELP_KEYS};
 
-use crate::description::details::{TabId, TabLabel};
-use crate::description::list::ListDescription;
-use crate::description::page::PageDescription;
-use crate::description::subwindow::SubwindowDescription;
+use crate::description::details::{UiTabId, UiTabLabel};
+use crate::description::list::UiListDescription;
+use crate::description::page::UiPageDescription;
+use crate::description::subwindow::UiSubwindowDescription;
 use crate::keys::constants::{LEFT, PAGEDOWN, PAGEUP, RIGHT};
 use crate::subwindows::keys_list::keys_list;
-use crate::window::targets::TargetId;
-use crate::window::UxWindow;
+use crate::window::targets::UiTargetId;
+use crate::window::UiWindow;
 
 /// Help's tabs in their order, each with its title.
-const TABS: [(TabId, &str); 2] =
-    [(TabId::KeyboardNavigation, MSG_WINDOW_HELP_KEYS), (TabId::About, MSG_WINDOW_HELP_ABOUT)];
+const TABS: [(UiTabId, &str); 2] =
+    [(UiTabId::KeyboardNavigation, MSG_WINDOW_HELP_KEYS), (UiTabId::About, MSG_WINDOW_HELP_ABOUT)];
 /// The first of the tabs' targets, and of the About tab's rows', past the keys list's and the unreadable pages'.
 const FIRST_TAB_TARGET: u32 = 7900;
 const FIRST_ABOUT_TARGET: u32 = 8500;
 
 /// Help open: each tab's list, and the tab shown.
 #[derive(Clone, Debug, PartialEq)]
-pub struct HelpSubwindow {
-    keys: ListDescription,
-    about: ListDescription,
-    shown: TabId,
+pub struct UiHelpDialog {
+    keys: UiListDescription,
+    about: UiListDescription,
+    shown: UiTabId,
 }
 
-impl HelpSubwindow {
+impl UiHelpDialog {
     /// Help over the window as it is, on a tab, About's lines as given.
-    pub fn of(window: &UxWindow, about: &[String], shown: TabId) -> HelpSubwindow {
+    pub fn of(window: &UiWindow, about: &[String], shown: UiTabId) -> UiHelpDialog {
         let rows = about.iter().map(|line| vec![line.clone()]).collect();
-        let about = ListDescription::of_rows(rows, FIRST_ABOUT_TARGET);
-        HelpSubwindow { keys: keys_list(window), about, shown }
+        let about = UiListDescription::of_rows(rows, FIRST_ABOUT_TARGET);
+        UiHelpDialog { keys: keys_list(window), about, shown }
     }
 
     /// The dialog: its tabs, the tab shown chosen, over that tab's list, the other tab's list drawn unseen under it, so
     /// that choosing a tab never changes the dialog's size (the user, 2026-12-12).
-    pub fn subwindow(&self) -> SubwindowDescription {
+    pub fn subwindow(&self) -> UiSubwindowDescription {
         let (list, unseen) = match self.shown {
-            TabId::About => (self.about.clone(), self.keys.clone()),
+            UiTabId::About => (self.about.clone(), self.keys.clone()),
             _ => (self.keys.clone(), self.about.clone()),
         };
-        let tabs = TABS.iter().zip(FIRST_TAB_TARGET..).map(|((id, title), target)| TabLabel {
-            target: TargetId(target),
+        let tabs = TABS.iter().zip(FIRST_TAB_TARGET..).map(|((id, title), target)| UiTabLabel {
+            target: UiTargetId(target),
             id: *id,
             title: (*title).to_string(),
             is_chosen: *id == self.shown,
             is_group_start: false,
             is_on: None,
         });
-        let dialog = SubwindowDescription::dialog(
+        let dialog = UiSubwindowDescription::dialog(
             ActionTitle::HELP,
-            PageDescription::List(list),
+            UiPageDescription::List(list),
             Vec::new(),
         );
-        dialog.with_tabs(tabs.collect(), vec![PageDescription::List(unseen)])
+        dialog.with_tabs(tabs.collect(), vec![UiPageDescription::List(unseen)])
     }
 
     /// A key on Help: Left and PgUp show the tab before, Right and PgDn the tab after, stopping at either end; false
@@ -78,7 +78,7 @@ impl HelpSubwindow {
     }
 
     /// Show the tab a target stands for; false where it stands for none.
-    pub fn click(&mut self, target: TargetId) -> bool {
+    pub fn click(&mut self, target: UiTargetId) -> bool {
         let at = target.0.checked_sub(FIRST_TAB_TARGET).and_then(|at| usize::try_from(at).ok());
         let tab = at.and_then(|at| TABS.get(at));
         if let Some((id, _)) = tab {

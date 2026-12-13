@@ -10,12 +10,12 @@ use ts_rs::TS;
 /// A light on the page: a description names it, and the report says its state.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(transparent)]
-pub struct LightId(pub u32);
+pub struct UiLightId(pub u32);
 
 /// What a light means, the same everywhere: green steady playing, green blinking queued to start, amber blinking
 /// queued to stop, dark stopped, red muted, blue soloed. The page paints each.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
-pub enum LightState {
+pub enum UiLightState {
     Playing,
     QueuedToStart,
     QueuedToStop,
@@ -27,15 +27,15 @@ pub enum LightState {
 /// The clock's text and every light's state.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct LightReport {
+pub struct UiLightReport {
     pub clock_text: String,
-    pub lights: Vec<LightReading>,
+    pub lights: Vec<UiLightReading>,
 }
 
 /// One light's state.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct LightReading {
-    pub light: LightId,
-    pub state: LightState,
+pub struct UiLightReading {
+    pub light: UiLightId,
+    pub state: UiLightState,
 }

@@ -6,10 +6,10 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::description::button_bar::BarButton;
-use crate::lights::LightId;
-use crate::window::cursor_place::CursorPlace;
-use crate::window::targets::TargetId;
+use crate::description::button_bar::UiBarButton;
+use crate::lights::UiLightId;
+use crate::window::cursor_place::UiCursorPlace;
+use crate::window::targets::UiTargetId;
 
 /// The song's grid: the corner, the tracks' headers in groups each ending with the column that adds a track, a row a
 /// scene, the row that adds a scene, and the cursor's place. The headers and the scenes' column stay in place while
@@ -18,65 +18,65 @@ use crate::window::targets::TargetId;
 /// what it does under the pointer.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct ArrangeDescription {
+pub struct UiArrangeDescription {
     pub title: Option<String>,
     pub play_hint: Option<String>,
-    pub corner: ArrangeCorner,
-    pub track_groups: Vec<TrackGroup>,
-    pub scenes: Vec<SceneRow>,
-    pub add_scene: TargetId,
-    pub cursor: Option<TargetId>,
-    pub song_settings: Option<BarButton>,
+    pub corner: UiArrangeCorner,
+    pub track_groups: Vec<UiTrackGroup>,
+    pub scenes: Vec<UiSceneRow>,
+    pub add_scene: UiTargetId,
+    pub cursor: Option<UiTargetId>,
+    pub song_settings: Option<UiBarButton>,
 }
 
-impl ArrangeDescription {
+impl UiArrangeDescription {
     /// Every track's header, in order across the groups.
-    pub fn tracks(&self) -> impl Iterator<Item = &TrackHeader> {
+    pub fn tracks(&self) -> impl Iterator<Item = &UiTrackHeader> {
         self.track_groups.iter().flat_map(|group| &group.tracks)
     }
 
     /// The grid of places the cursor moves over, in the grid's columns: the gear over the Scenes column, the tracks'
     /// headers and each group's `+` that adds a track; then each scene's header and cells, nothing under the `+`
     /// columns; then the `+` that adds a scene.
-    pub fn grid(&self) -> Vec<Vec<Option<(TargetId, CursorPlace)>>> {
-        let corner = Some((self.corner.target, CursorPlace::Corner));
+    pub fn grid(&self) -> Vec<Vec<Option<(UiTargetId, UiCursorPlace)>>> {
+        let corner = Some((self.corner.target, UiCursorPlace::Corner));
         let headers = self.track_groups.iter().flat_map(|group| {
             let tracks = group
                 .tracks
                 .iter()
-                .map(|track| Some((track.target, CursorPlace::TrackHeader(track.name.clone()))));
+                .map(|track| Some((track.target, UiCursorPlace::TrackHeader(track.name.clone()))));
             tracks.chain([Some((
                 group.add_track,
-                CursorPlace::AddTrack { is_drums: group.is_drums },
+                UiCursorPlace::AddTrack { is_drums: group.is_drums },
             ))])
         });
         let mut grid = vec![std::iter::once(corner).chain(headers).collect()];
         for scene in &self.scenes {
             let name = &scene.header.name;
             let mut cells = self.tracks().zip(&scene.cells).map(|(track, cell)| {
-                let place = CursorPlace::Clip { track: track.name.clone(), scene: name.clone() };
+                let place = UiCursorPlace::Clip { track: track.name.clone(), scene: name.clone() };
                 Some((cell.target, place))
             });
             let groups = self.track_groups.iter().flat_map(|group| {
                 let row: Vec<_> = cells.by_ref().take(group.tracks.len()).chain([None]).collect();
                 row
             });
-            let header = Some((scene.header.target, CursorPlace::SceneHeader(name.clone())));
+            let header = Some((scene.header.target, UiCursorPlace::SceneHeader(name.clone())));
             grid.push(std::iter::once(header).chain(groups).collect());
         }
-        grid.push(vec![Some((self.add_scene, CursorPlace::AddScene))]);
+        grid.push(vec![Some((self.add_scene, UiCursorPlace::AddScene))]);
         grid
     }
 
     /// The clip in a track's column on a scene's row, if the cell holds one.
-    pub fn clip_at(&self, track: &str, scene: &str) -> Option<&ClipSummary> {
+    pub fn clip_at(&self, track: &str, scene: &str) -> Option<&UiClipSummary> {
         let column = self.tracks().position(|header| header.name == track)?;
         let row = self.scenes.iter().find(|row| row.header.name == scene)?;
         row.cells.get(column)?.clip.as_ref()
     }
 
     /// Every target of the grid with the place it stands for, row by row.
-    pub fn places(&self) -> Vec<(TargetId, CursorPlace)> {
+    pub fn places(&self) -> Vec<(UiTargetId, UiCursorPlace)> {
         self.grid().into_iter().flatten().flatten().collect()
     }
 }
@@ -85,64 +85,64 @@ impl ArrangeDescription {
 /// plays the song.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct ArrangeCorner {
-    pub target: TargetId,
+pub struct UiArrangeCorner {
+    pub target: UiTargetId,
 }
 
 /// Tracks side by side, whether they are drum tracks, and the column after them that adds a track of their kind.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct TrackGroup {
-    pub tracks: Vec<TrackHeader>,
+pub struct UiTrackGroup {
+    pub tracks: Vec<UiTrackHeader>,
     pub is_drums: bool,
-    pub add_track: TargetId,
+    pub add_track: UiTargetId,
 }
 
 /// A track's name at the top of its column, and its light.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct TrackHeader {
-    pub target: TargetId,
+pub struct UiTrackHeader {
+    pub target: UiTargetId,
     pub name: String,
-    pub light: LightId,
+    pub light: UiLightId,
 }
 
 /// A scene's header and its cells, a cell a track.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct SceneRow {
-    pub header: SceneHeader,
-    pub cells: Vec<ArrangeCell>,
+pub struct UiSceneRow {
+    pub header: UiSceneHeader,
+    pub cells: Vec<UiArrangeCell>,
 }
 
 /// A scene's number, name and length, the button that plays it, and its light, which that button shows: stopped a
 /// play triangle, playing a stop square glowing green, queued to start or stop blinking orange.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct SceneHeader {
-    pub target: TargetId,
-    pub play: TargetId,
+pub struct UiSceneHeader {
+    pub target: UiTargetId,
+    pub play: UiTargetId,
     pub number: u32,
     pub name: String,
     pub length_text: String,
-    pub light: LightId,
+    pub light: UiLightId,
 }
 
 /// One cell of the grid: empty, or holding a clip.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct ArrangeCell {
-    pub target: TargetId,
-    pub clip: Option<ClipSummary>,
+pub struct UiArrangeCell {
+    pub target: UiTargetId,
+    pub clip: Option<UiClipSummary>,
 }
 
 /// What a clip's cell shows: its name, its marks (how it repeats), the button that plays it, and its light, which that
 /// button shows as a scene's does.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct ClipSummary {
+pub struct UiClipSummary {
     pub name: String,
     pub marks: String,
-    pub play: TargetId,
-    pub light: LightId,
+    pub play: UiTargetId,
+    pub light: UiLightId,
 }

@@ -5,14 +5,14 @@
 // answers. A description older than the last applied is dropped.
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import type { LightReport, UserInput, WindowDescription } from './generated/descriptions';
+import type { UiLightReport, UiUserInput, UiWindowDescription } from './generated/descriptions';
 
-export type Apply = (description: WindowDescription) => void;
+export type Apply = (description: UiWindowDescription) => void;
 
 let lastApplied = 0;
 let apply: Apply = () => {};
 
-function receive(description: WindowDescription): void {
+function receive(description: UiWindowDescription): void {
   if (description.revision <= lastApplied) return;
   lastApplied = description.revision;
   apply(description);
@@ -23,18 +23,18 @@ function receive(description: WindowDescription): void {
  * dropped). */
 export async function connect(applyDescription: Apply): Promise<void> {
   apply = applyDescription;
-  void listen<string>('description', (event) => receive(JSON.parse(event.payload) as WindowDescription));
-  receive(await invoke<WindowDescription>('describe'));
+  void listen<string>('description', (event) => receive(JSON.parse(event.payload) as UiWindowDescription));
+  receive(await invoke<UiWindowDescription>('describe'));
 }
 
 /** Sends an input; resolves when its answer has been applied, at the time it was. */
-export async function perform(input: UserInput): Promise<number> {
-  receive(await invoke<WindowDescription>('perform', { input }));
+export async function perform(input: UiUserInput): Promise<number> {
+  receive(await invoke<UiWindowDescription>('perform', { input }));
   return performance.now();
 }
 
-export function lights(): Promise<LightReport> {
-  return invoke<LightReport>('lights');
+export function lights(): Promise<UiLightReport> {
+  return invoke<UiLightReport>('lights');
 }
 
 /** Runs each step the test door sends and gives back its answer; only a build with the door sends any. */

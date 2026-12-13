@@ -12,7 +12,7 @@
 // (the style sheet's). A button that is not shown moves nothing at its right. While
 // the keys are on the bar, the button under their cursor is ringed in the cursor's color.
 import type { ComponentChildren } from 'preact';
-import type { ActionId, BarButton, SongButton, TopBarDescription } from '../generated/descriptions';
+import type { UiActionId, UiBarButton, UiSongButton, UiTopBarDescription } from '../generated/descriptions';
 import { ButtonBar } from '../widgets/ButtonBar';
 
 /** A thing's classes: its own, red while what it names has changes not saved, ringed while under the keys' cursor. */
@@ -22,10 +22,10 @@ function marked(own: string, isUnsaved: boolean, isCursor: boolean): string {
 
 /** One part of the song's button: its action, what it says under the pointer, and what it shows. */
 function SongPart({ part, own, isUnsaved, cursor, children }: {
-  part: BarButton | null;
+  part: UiBarButton | null;
   own: string;
   isUnsaved: boolean;
-  cursor: ActionId | null;
+  cursor: UiActionId | null;
   children: ComponentChildren;
 }) {
   if (!part) return null;
@@ -36,7 +36,7 @@ function SongPart({ part, own, isUnsaved, cursor, children }: {
   );
 }
 
-function Song({ song, cursor }: { song: SongButton; cursor: ActionId | null }) {
+function Song({ song, cursor }: { song: UiSongButton; cursor: UiActionId | null }) {
   return (
     <span class="song-button">
       <SongPart part={song.settings} own="song-name" isUnsaved={song.is_unsaved} cursor={cursor}>
@@ -49,7 +49,7 @@ function Song({ song, cursor }: { song: SongButton; cursor: ActionId | null }) {
   );
 }
 
-export function TopBar({ bar }: { bar: TopBarDescription | null }) {
+export function TopBar({ bar }: { bar: UiTopBarDescription | null }) {
   return (
     <header class="top-bar">
       {bar && (

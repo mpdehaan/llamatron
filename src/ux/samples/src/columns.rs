@@ -9,45 +9,46 @@
 //! box whose columns mix rows with values and rows without is not read.
 
 use llamatron_ux::description::details::{
-    ColumnDescription, ColumnGroupDescription, ColumnMeasure, FieldDescription, FieldWidget,
+    UiColumnDescription, UiColumnGroupDescription, UiColumnMeasure, UiFieldControl,
+    UiFieldDescription,
 };
-use llamatron_ux::window::targets::TargetId;
+use llamatron_ux::window::targets::UiTargetId;
 
 use crate::constants::{
     BLANK, BLANK_TEXT, BOXES, COLUMN_GAP, CURSOR, FROM_ABOVE, GAP, GAUGE, GAUGE_CENTER, GAUGE_END,
     GAUGE_FULL, GAUGE_GRAIN, GAUGE_START, HALF, JOINING_BLANK, LIGHT_RULE, LIST_COLUMN_GAP,
     MARK_CELLS, OWN_EDITOR, PICKER, TOGGLES_ON, TOGGLE_OFF,
 };
-use crate::targets::Targets;
+use crate::targets::UiTargets;
 
 /// A row of a column: its text past the cursor's mark, and whether the mark is on it.
-struct ColumnLine {
+struct UiColumnLine {
     text: String,
     is_cursor: bool,
 }
 
 /// A field as the tracker draws it: its label, its value with its marks, and whether the cursor is on it.
-struct FieldLine {
+struct UiFieldLine {
     label: String,
     value: String,
     is_cursor: bool,
 }
 
 /// A table's column title and the cell it starts at.
-struct TableTitle {
+struct UiTableTitle {
     start: usize,
     title: String,
 }
 
-type Block = Vec<Vec<char>>;
+type UiBlock = Vec<Vec<char>>;
 
 /// The column groups of a tab box's lines, and the target of the field the cursor is on; none where the box is not
 /// plain columns of fields.
 pub fn column_groups(
     lines: &[String],
-    targets: &mut Targets,
-) -> Option<(Vec<ColumnGroupDescription>, Option<TargetId>)> {
-    let mut blocks: Vec<Block> = Vec::new();
+    targets: &mut UiTargets,
+) -> Option<(Vec<UiColumnGroupDescription>, Option<UiTargetId>)> {
+    let mut blocks: Vec<UiBlock> = Vec::new();
     let mut block = Vec::new();
     for line in lines.iter().map(|line| gauges_joined(line)).chain([Vec::new()]) {
         if is_blank_line(&line) {
@@ -68,7 +69,7 @@ pub fn column_groups(
     let mut groups = Vec::new();
     for block in blocks {
         if let Some(columns) = table_columns(&block, targets, &mut cursor) {
-            groups.push(ColumnGroupDescription { columns });
+            groups.push(UiColumnGroupDescription { columns });
             continue;
         }
         let mut columns = Vec::new();
@@ -76,7 +77,7 @@ pub fn column_groups(
             columns.push(column(&block, span, targets, &mut cursor)?);
         }
         columns.retain(|column| !column.fields.is_empty());
-        groups.push(ColumnGroupDescription { columns });
+        groups.push(UiColumnGroupDescription { columns });
     }
     Some((groups, cursor))
 }
@@ -87,7 +88,7 @@ fn is_blank_line(cells: &[char]) -> bool {
 
 /// A group with the boxes drawn inside a tab box read as blank, each box's insides then columns of their own, and the
 /// lines its boxes' edges alone drew left out; a line blank inside the boxes parts no group, as a box holds together.
-fn boxes_blanked(mut block: Block) -> Block {
+fn boxes_blanked(mut block: UiBlock) -> UiBlock {
     for cell in block.iter_mut().flatten() {
         if BOXES.contains(*cell) || *cell == LIGHT_RULE {
             *cell = BLANK;
@@ -110,10 +111,10 @@ fn segment(line: &[char], from: usize, to: usize) -> String {
 /// the first title and draw a cell under each title; each cell a field labeled by its row, the cursor on the cell
 /// marked, else on the first cell of the row marked.
 fn table_columns(
-    block: &Block,
-    targets: &mut Targets,
-    cursor: &mut Option<TargetId>,
-) -> Option<Vec<ColumnDescription>> {
+    block: &UiBlock,
+    targets: &mut UiTargets,
+    cursor: &mut Option<UiTargetId>,
+) -> Option<Vec<UiColumnDescription>> {
     let (title_line, rows) = block.split_first()?;
     let titles = table_titles(title_line);
     let first = titles.first()?.start;
@@ -129,7 +130,7 @@ fn table_columns(
     }
     let ends: Vec<usize> =
         titles.iter().skip(1).map(|title| title.start).chain([usize::MAX]).collect();
-    let mut cells: Vec<Vec<FieldLine>> = titles.iter().map(|_| Vec::new()).collect();
+    let mut cells: Vec<Vec<UiFieldLine>> = titles.iter().map(|_| Vec::new()).collect();
     for row in rows {
         let label = segment(row, 0, first).trim().to_string();
         let is_marked =
@@ -139,7 +140,7 @@ fn table_columns(
         for (place, (title, end)) in titles.iter().zip(&ends).enumerate() {
             let value = segment(row, title.start, *end).trim().to_string();
             let is_cursor = cursor_cell == Some(place);
-            cells[place].push(FieldLine { label: label.clone(), value, is_cursor });
+            cells[place].push(UiFieldLine { label: label.clone(), value, is_cursor });
         }
     }
     let columns = titles.into_iter().zip(cells);
@@ -149,9 +150,9 @@ fn table_columns(
 }
 
 /// A table's titles where they start, each parted from the next by a gap between columns.
-fn table_titles(line: &[char]) -> Vec<TableTitle> {
+fn table_titles(line: &[char]) -> Vec<UiTableTitle> {
     let gap_cells = LIST_COLUMN_GAP.len();
-    let mut titles: Vec<TableTitle> = Vec::new();
+    let mut titles: Vec<UiTableTitle> = Vec::new();
     let mut blanks = gap_cells;
     for (at, cell) in segment(line, 0, usize::MAX).chars().enumerate() {
         if cell == BLANK {
@@ -159,7 +160,7 @@ fn table_titles(line: &[char]) -> Vec<TableTitle> {
             continue;
         }
         if blanks >= gap_cells {
-            titles.push(TableTitle { start: at, title: String::new() });
+            titles.push(UiTableTitle { start: at, title: String::new() });
         }
         if let Some(last) = titles.last_mut() {
             if blanks > 0 && !last.title.is_empty() {
@@ -236,16 +237,16 @@ fn column_spans(block: &[Vec<char>]) -> Vec<(usize, Option<usize>)> {
 fn column(
     block: &[Vec<char>],
     span: (usize, Option<usize>),
-    targets: &mut Targets,
-    cursor: &mut Option<TargetId>,
-) -> Option<ColumnDescription> {
+    targets: &mut UiTargets,
+    cursor: &mut Option<UiTargetId>,
+) -> Option<UiColumnDescription> {
     let rows = column_lines(block, span);
     let heading_at = rows
         .iter()
         .position(|row| gap(&row.text).is_none() && !row.is_cursor)
         .filter(|at| at + 1 < rows.len());
     let heading = heading_at.map(|at| rows[at].text.trim().to_string());
-    let below: Vec<&ColumnLine> = rows
+    let below: Vec<&UiColumnLine> = rows
         .iter()
         .enumerate()
         .filter(|(at, _)| Some(*at) != heading_at)
@@ -256,7 +257,7 @@ fn column(
     for row in below {
         let (label, value) =
             if is_list { (row.text.trim().to_string(), String::new()) } else { gap(&row.text)? };
-        fields.push(FieldLine { label, value, is_cursor: row.is_cursor });
+        fields.push(UiFieldLine { label, value, is_cursor: row.is_cursor });
     }
     let (start, end) = span;
     let is_blank =
@@ -270,14 +271,14 @@ fn column(
 /// A column of fields under an optional heading, measured by its longest label and its widest value as drawn.
 fn column_of(
     heading: Option<String>,
-    lines: Vec<FieldLine>,
-    targets: &mut Targets,
-    cursor: &mut Option<TargetId>,
-) -> ColumnDescription {
-    let widest = |text: fn(&FieldLine) -> &str| {
+    lines: Vec<UiFieldLine>,
+    targets: &mut UiTargets,
+    cursor: &mut Option<UiTargetId>,
+) -> UiColumnDescription {
+    let widest = |text: fn(&UiFieldLine) -> &str| {
         cells(lines.iter().map(|line| text(line).chars().count()).max().unwrap_or_default())
     };
-    let measure = ColumnMeasure {
+    let measure = UiColumnMeasure {
         label_cells: widest(|line| &line.label),
         value_cells: widest(|line| &line.value),
     };
@@ -289,7 +290,7 @@ fn column_of(
         }
         fields.push(field);
     }
-    ColumnDescription {
+    UiColumnDescription {
         heading,
         measure,
         fields,
@@ -301,12 +302,15 @@ fn column_of(
 
 /// A column's lines past the cursor's mark, the blank ones before its first left out; the cells before the next
 /// column hold that column's mark.
-fn column_lines(block: &[Vec<char>], (start, end): (usize, Option<usize>)) -> Vec<ColumnLine> {
+fn column_lines(block: &[Vec<char>], (start, end): (usize, Option<usize>)) -> Vec<UiColumnLine> {
     let lines = block.iter().map(|line| {
         let end = end.map_or(line.len(), |end| end.saturating_sub(MARK_CELLS)).min(line.len());
         let part = &line[start.saturating_sub(MARK_CELLS).min(end)..end];
         let (mark, text) = part.split_at(MARK_CELLS.min(part.len()));
-        ColumnLine { text: text_of(text).trim_end().to_string(), is_cursor: mark.contains(&CURSOR) }
+        UiColumnLine {
+            text: text_of(text).trim_end().to_string(),
+            is_cursor: mark.contains(&CURSOR),
+        }
     });
     let kept = lines.filter(|line| !line.text.trim().is_empty() || line.is_cursor);
     kept.skip_while(|line| line.text.trim().is_empty()).collect()
@@ -326,9 +330,9 @@ fn gap(text: &str) -> Option<(String, String)> {
 }
 
 /// A field from its label and its value as the tracker draws it.
-fn field(label: String, value: &str, targets: &mut Targets) -> FieldDescription {
+fn field(label: String, value: &str, targets: &mut UiTargets) -> UiFieldDescription {
     let (control, value_text, source_text) = control_of(value);
-    FieldDescription {
+    UiFieldDescription {
         target: targets.next_target(),
         label,
         value_text,
@@ -339,7 +343,7 @@ fn field(label: String, value: &str, targets: &mut Targets) -> FieldDescription 
 }
 
 /// A value's control, its text and where a value from above comes from, read from its marks.
-fn control_of(value: &str) -> (FieldWidget, String, Option<String>) {
+fn control_of(value: &str) -> (UiFieldControl, String, Option<String>) {
     let has_picker = value.ends_with(PICKER);
     let value = value.trim_end_matches(PICKER).trim_end();
     let (value, source) = match value.rfind(FROM_ABOVE).filter(|_| value.ends_with(')')) {
@@ -347,22 +351,22 @@ fn control_of(value: &str) -> (FieldWidget, String, Option<String>) {
         None => (value, None),
     };
     if value.is_empty() {
-        return (FieldWidget::Fixed, String::new(), source);
+        return (UiFieldControl::Fixed, String::new(), source);
     }
     if let Some(is_on) = toggle(value) {
-        return (FieldWidget::Toggle { is_on }, String::new(), source);
+        return (UiFieldControl::Toggle { is_on }, String::new(), source);
     }
     if let Some((control, reading)) = gauge(value) {
         return (control, reading, source);
     }
     let control = if has_picker {
-        FieldWidget::Choice { choices: None }
+        UiFieldControl::Choice { choices: None }
     } else if value.starts_with(OWN_EDITOR.0) && value.ends_with(OWN_EDITOR.1) {
-        FieldWidget::OwnEditor
+        UiFieldControl::OwnEditor
     } else if value.trim_start_matches(['+', '-']).starts_with(|cell: char| cell.is_ascii_digit()) {
-        FieldWidget::Stepped
+        UiFieldControl::Stepped
     } else {
-        FieldWidget::Typed
+        UiFieldControl::Typed
     };
     (control, value.to_string(), source)
 }
@@ -376,7 +380,7 @@ fn toggle(value: &str) -> Option<bool> {
 
 /// A gauge's place along its track and its reading, where the value is one: a run of the gauge's characters, framed
 /// or not, a centered one where it shows its middle.
-fn gauge(value: &str) -> Option<(FieldWidget, String)> {
+fn gauge(value: &str) -> Option<(UiFieldControl, String)> {
     let (bar, reading) = match value.split_once(GAUGE_END) {
         Some((bar, reading)) if bar.starts_with(GAUGE_START) => {
             (bar.trim_start_matches(GAUGE_START), reading)
@@ -407,7 +411,7 @@ fn gauge(value: &str) -> Option<(FieldWidget, String)> {
         f64::from(cells(full.len())) / count
     };
     let fraction = (fraction * GAUGE_GRAIN).round() / GAUGE_GRAIN;
-    Some((FieldWidget::Gauge { fraction, is_centered }, reading.trim().to_string()))
+    Some((UiFieldControl::Gauge { fraction, is_centered }, reading.trim().to_string()))
 }
 
 /// A count of cells as the description holds it.

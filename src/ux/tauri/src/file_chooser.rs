@@ -4,24 +4,24 @@
 //! The system's own chooser of files and folders (answer 998), its answer sent back to the window as an input, none
 //! where the person cancelled.
 
-use llamatron_ux::window::engine_request::FileChoice;
-use llamatron_ux::window::input::{ChosenPath, UserInput};
+use llamatron_ux::window::engine_request::UiFileChoice;
+use llamatron_ux::window::input::{UiChosenPath, UiUserInput};
 use tauri::{AppHandle, Runtime};
 use tauri_plugin_dialog::{DialogExt, FilePath};
 
 use crate::commands::push;
 
 /// The chooser shown for what the window asks: a file to open, a file to save as, or the folder an export goes to.
-pub(crate) fn choose_file<R: Runtime>(app: &AppHandle<R>, choice: FileChoice) {
+pub(crate) fn choose_file<R: Runtime>(app: &AppHandle<R>, choice: UiFileChoice) {
     let chooser = app.dialog().file();
     let answering = app.clone();
     let answer = move |path: Option<FilePath>| {
         let path = path.map(|path| path.to_string());
-        push(&answering, UserInput::Chosen(ChosenPath { path }));
+        push(&answering, UiUserInput::Chosen(UiChosenPath { path }));
     };
     match choice {
-        FileChoice::Open => chooser.pick_file(answer),
-        FileChoice::SaveAs => chooser.save_file(answer),
-        FileChoice::ExportFolder => chooser.pick_folder(answer),
+        UiFileChoice::Open => chooser.pick_file(answer),
+        UiFileChoice::SaveAs => chooser.save_file(answer),
+        UiFileChoice::ExportFolder => chooser.pick_folder(answer),
     }
 }

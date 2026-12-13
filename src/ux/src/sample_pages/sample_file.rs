@@ -12,7 +12,7 @@ use crate::sample_pages::constants::{
 
 /// One sample file, which knows its file's name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SampleFile {
+pub enum UiSampleFile {
     TopBar,
     InfoBarRefusal,
     Arrange,
@@ -20,24 +20,24 @@ pub enum SampleFile {
     Lights,
 }
 
-impl SampleFile {
+impl UiSampleFile {
     /// Every sample file.
-    pub const ALL: [SampleFile; 5] = [
-        SampleFile::TopBar,
-        SampleFile::InfoBarRefusal,
-        SampleFile::Arrange,
-        SampleFile::Sidebar,
-        SampleFile::Lights,
+    pub const ALL: [UiSampleFile; 5] = [
+        UiSampleFile::TopBar,
+        UiSampleFile::InfoBarRefusal,
+        UiSampleFile::Arrange,
+        UiSampleFile::Sidebar,
+        UiSampleFile::Lights,
     ];
 
     /// The file's name in the fixtures folder.
     pub fn file_name(self) -> &'static str {
         match self {
-            SampleFile::TopBar => TOP_BAR,
-            SampleFile::InfoBarRefusal => INFO_BAR_REFUSAL,
-            SampleFile::Arrange => ARRANGE,
-            SampleFile::Sidebar => SIDEBAR,
-            SampleFile::Lights => LIGHTS,
+            UiSampleFile::TopBar => TOP_BAR,
+            UiSampleFile::InfoBarRefusal => INFO_BAR_REFUSAL,
+            UiSampleFile::Arrange => ARRANGE,
+            UiSampleFile::Sidebar => SIDEBAR,
+            UiSampleFile::Lights => LIGHTS,
         }
     }
 
@@ -49,14 +49,14 @@ impl SampleFile {
 
     /// The file's text: the sidebar's from the samples made from the tracker's screens, the rest from the fixtures.
     pub fn text(self) -> std::io::Result<String> {
-        let folder = if self == SampleFile::Sidebar { MADE } else { FIXTURES };
+        let folder = if self == UiSampleFile::Sidebar { MADE } else { FIXTURES };
         std::fs::read_to_string(std::path::Path::new(folder).join(self.file_name()))
     }
 
     /// The file read into its description's type.
     #[expect(
         clippy::expect_used,
-        reason = "the spike's start-up check: every sample file reads into its type, as the walk of SampleFile::ALL holds"
+        reason = "the spike's start-up check: every sample file reads into its type, as the walk of UiSampleFile::ALL holds"
     )]
     pub fn read<T: DeserializeOwned>(self) -> T {
         let text = self.text().expect("every sample file is in the fixtures folder");

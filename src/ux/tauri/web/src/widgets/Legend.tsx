@@ -5,9 +5,9 @@
 // where the person is, beside its action's title, in the order Rust gives them, under a rule, in cells lined up in
 // columns over the lines its description gives; keys past the last line are left to the keys list. Its room is the
 // same on every page, so that nothing above it moves as its keys change.
-import type { KeyLegend } from '../generated/descriptions';
+import type { UiKeyLegend } from '../generated/descriptions';
 
-export function Legend({ legend }: { legend: KeyLegend | null }) {
+export function Legend({ legend }: { legend: UiKeyLegend | null }) {
   return (
     <div class="legend">
       {legend?.keys.map((key) => (

@@ -8,7 +8,7 @@
 // dialog's tabs not shown are drawn unseen under the one shown, so that the dialog keeps its largest tab's size. One
 // at a time.
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
-import type { DropdownAnchor, SubwindowDescription, TextBox } from '../generated/descriptions';
+import type { UiDropdownAnchor, UiSubwindowDescription, UiTextBox } from '../generated/descriptions';
 import { Look } from '../looks/Look';
 import { List } from '../looks/List';
 import { ACTION_ICONS, Icon } from '../icons';
@@ -20,7 +20,7 @@ const SHADE = 'subwindow-shade';
 /** A tab's look drawn unseen under the one shown, holding the dialog to its largest tab's size. */
 export const UNSEEN_TAB = 'unseen-tab';
 
-export function Subwindow({ subwindow }: { subwindow: SubwindowDescription | null }) {
+export function Subwindow({ subwindow }: { subwindow: UiSubwindowDescription | null }) {
   if (subwindow?.state !== 'Open') return null;
   const close = subwindow.close;
   const closeIcon = close && ACTION_ICONS[close.action];
@@ -55,7 +55,7 @@ export function Subwindow({ subwindow }: { subwindow: SubwindowDescription | nul
 
 /** A dialog's box to type into, such as Save As's file name: it has the caret while the dialog is open, its text
  * Rust's, every change sent as the sidebar's filter's is. */
-function DialogBox({ box }: { box: TextBox }) {
+function DialogBox({ box }: { box: UiTextBox }) {
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => input.current?.focus(), []);
   return (
@@ -65,7 +65,7 @@ function DialogBox({ box }: { box: TextBox }) {
 
 /** Where the page finds the thing a dropdown opened from: one of the page's or the sidebar's by its target, or one of
  * the top bar's buttons by its action. */
-function anchorSelector(anchor: DropdownAnchor): string {
+function anchorSelector(anchor: UiDropdownAnchor): string {
   return 'Target' in anchor ? `[data-target="${anchor.Target}"]` : `.top-bar [data-action="${anchor.TopBarButton}"]`;
 }
 
@@ -89,7 +89,7 @@ function place(dropdown: HTMLElement, anchor: Element): void {
   for (const [name, pixels] of Object.entries(at)) dropdown.style.setProperty(`--anchor-${name}`, `${pixels}px`);
 }
 
-export function Dropdown({ subwindow }: { subwindow: SubwindowDescription | null }) {
+export function Dropdown({ subwindow }: { subwindow: UiSubwindowDescription | null }) {
   const frame = useRef<HTMLDivElement>(null);
   const anchor = subwindow?.state === 'Dropdown' ? anchorSelector(subwindow.anchor) : null;
   useLayoutEffect(() => {

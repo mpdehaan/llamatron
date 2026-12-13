@@ -4,13 +4,13 @@
 // One field on the glass, a row of its column's grid: the cursor's mark, the label, the value as its control draws it
 // with where a value from above comes from, and then the marks beside it: a value from above, a locked row, a choice
 // whose picker opens on it.
-import type { FieldWidget, FieldDescription } from '../generated/descriptions';
+import type { UiFieldControl, UiFieldDescription } from '../generated/descriptions';
 import { ICONS, Icon } from '../icons';
 import { Gauge } from './Gauge';
 import { Toggle } from './Toggle';
 
-function Value({ field }: { field: FieldDescription }) {
-  const control: FieldWidget = field.control;
+function Value({ field }: { field: UiFieldDescription }) {
+  const control: UiFieldControl = field.control;
   switch (control.kind) {
     case 'Gauge':
       return (
@@ -26,7 +26,7 @@ function Value({ field }: { field: FieldDescription }) {
   }
 }
 
-export function FieldRow({ field, isCursor }: { field: FieldDescription; isCursor: boolean }) {
+export function FieldRow({ field, isCursor }: { field: UiFieldDescription; isCursor: boolean }) {
   const hasPicker = field.control.kind === 'Choice';
   return (
     <div class={isCursor ? 'field cursor' : 'field'} data-target={field.target}>

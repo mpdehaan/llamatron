@@ -29,14 +29,14 @@ use ts_rs::TS;
 
 use crate::actions::instrument::is_on_instrument_side;
 use crate::actions::sections::has_sections;
-use crate::description::page::PageDescription;
-use crate::keys::chords::KeyChord;
-use crate::window::engine_request::EngineRequest;
-use crate::window::UxWindow;
+use crate::description::page::UiPageDescription;
+use crate::keys::chords::UiKeyChord;
+use crate::window::engine_request::UiEngineRequest;
+use crate::window::UiWindow;
 
 /// Every action, by the name the menu bar and the page send it back by.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ActionId {
+pub enum UiActionId {
     About,
     Quit,
     Open,
@@ -109,7 +109,7 @@ pub enum ActionId {
 /// Whether an action applies where the person is: it does; it is on already, shown lit and taking no key; it is shown
 /// greyed; or it is no part of this page, and its button is not shown.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ActionStanding {
+pub enum UiActionStanding {
     Applies,
     Lit,
     Greyed,
@@ -119,7 +119,7 @@ pub enum ActionStanding {
 /// Where the keys go: to the window as a whole, to the page, to the sidebar's list, or to the sidebar above its list
 /// (its mode icons, its group's name, its filter box), or to the top bar's buttons.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ActionScope {
+pub enum UiActionScope {
     Window,
     Page,
     Sidebar,
@@ -131,7 +131,7 @@ pub enum ActionScope {
 /// side's, a pattern's page's, a page's with sections that open and close, the sidebar's, each of which belongs to
 /// some of its modes, and the sidebar's modes', reached from its mode icons and its list alike.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ActionOwner {
+pub enum UiActionOwner {
     Window,
     Arrange,
     InstrumentSide,
@@ -141,101 +141,107 @@ pub enum ActionOwner {
     Modes,
 }
 
-impl ActionOwner {
+impl UiActionOwner {
     /// The owners, in the order a key is matched: the window's own first.
-    pub const ALL: [ActionOwner; 7] = [
-        ActionOwner::Window,
-        ActionOwner::Arrange,
-        ActionOwner::InstrumentSide,
-        ActionOwner::Pattern,
-        ActionOwner::Sections,
-        ActionOwner::Sidebar,
-        ActionOwner::Modes,
+    pub const ALL: [UiActionOwner; 7] = [
+        UiActionOwner::Window,
+        UiActionOwner::Arrange,
+        UiActionOwner::InstrumentSide,
+        UiActionOwner::Pattern,
+        UiActionOwner::Sections,
+        UiActionOwner::Sidebar,
+        UiActionOwner::Modes,
     ];
 
     /// Its actions, in the order a key is matched.
-    pub fn actions(self) -> &'static [UserAction] {
+    pub fn actions(self) -> &'static [UiUserAction] {
         match self {
-            ActionOwner::Window => &window::ACTIONS,
-            ActionOwner::Arrange => &arrange::ACTIONS,
-            ActionOwner::InstrumentSide => &instrument::ACTIONS,
-            ActionOwner::Pattern => &pattern::ACTIONS,
-            ActionOwner::Sections => &sections::ACTIONS,
-            ActionOwner::Sidebar => &sidebar::ACTIONS,
-            ActionOwner::Modes => &modes::ACTIONS,
+            UiActionOwner::Window => &window::ACTIONS,
+            UiActionOwner::Arrange => &arrange::ACTIONS,
+            UiActionOwner::InstrumentSide => &instrument::ACTIONS,
+            UiActionOwner::Pattern => &pattern::ACTIONS,
+            UiActionOwner::Sections => &sections::ACTIONS,
+            UiActionOwner::Sidebar => &sidebar::ACTIONS,
+            UiActionOwner::Modes => &modes::ACTIONS,
         }
     }
 
     /// Whether its page is the one shown; the window and the sidebar always are.
-    pub fn is_shown(self, window: &UxWindow) -> bool {
+    pub fn is_shown(self, window: &UiWindow) -> bool {
         match self {
-            ActionOwner::Window | ActionOwner::Sidebar | ActionOwner::Modes => true,
-            ActionOwner::Arrange => matches!(window.describe_page(), PageDescription::Arrange(_)),
-            ActionOwner::InstrumentSide => is_on_instrument_side(window),
-            ActionOwner::Pattern => window.page_address().is_pattern(),
-            ActionOwner::Sections => has_sections(window),
+            UiActionOwner::Window | UiActionOwner::Sidebar | UiActionOwner::Modes => true,
+            UiActionOwner::Arrange => {
+                matches!(window.describe_page(), UiPageDescription::Arrange(_))
+            }
+            UiActionOwner::InstrumentSide => is_on_instrument_side(window),
+            UiActionOwner::Pattern => window.page_address().is_pattern(),
+            UiActionOwner::Sections => has_sections(window),
         }
     }
 
     /// Whether the keys reach its actions where they go: the window's own everywhere, the others in their region.
-    pub fn is_reached_from(self, scope: ActionScope) -> bool {
+    pub fn is_reached_from(self, scope: UiActionScope) -> bool {
         match self {
-            ActionOwner::Window => true,
-            ActionOwner::Arrange
-            | ActionOwner::InstrumentSide
-            | ActionOwner::Pattern
-            | ActionOwner::Sections => scope == ActionScope::Page,
-            ActionOwner::Sidebar => scope == ActionScope::Sidebar,
-            ActionOwner::Modes => matches!(scope, ActionScope::Sidebar | ActionScope::Modes),
+            UiActionOwner::Window => true,
+            UiActionOwner::Arrange
+            | UiActionOwner::InstrumentSide
+            | UiActionOwner::Pattern
+            | UiActionOwner::Sections => scope == UiActionScope::Page,
+            UiActionOwner::Sidebar => scope == UiActionScope::Sidebar,
+            UiActionOwner::Modes => matches!(scope, UiActionScope::Sidebar | UiActionScope::Modes),
         }
     }
 }
 
 /// What an action does, given the key it was pressed with, none where it was chosen from the menu bar or pressed as
 /// a button, and what it asks the engine for.
-pub type ActionDoing = fn(&mut UxWindow, Option<&KeyChord>) -> Vec<EngineRequest>;
+pub type UiActionDoing = fn(&mut UiWindow, Option<&UiKeyChord>) -> Vec<UiEngineRequest>;
 
 /// Something a person can do: its name, its title, the keys it is pressed with, whether it applies where its owner
 /// is shown, and what it does there, asking the engine for what only the engine can do; none where it is not built
 /// yet.
-pub struct UserAction {
-    pub id: ActionId,
+pub struct UiUserAction {
+    pub id: UiActionId,
     pub title: &'static str,
-    pub keys: &'static [KeyChord],
-    applies: fn(&UxWindow) -> ActionStanding,
-    pub does: Option<ActionDoing>,
+    pub keys: &'static [UiKeyChord],
+    applies: fn(&UiWindow) -> UiActionStanding,
+    pub does: Option<UiActionDoing>,
 }
 
-impl UserAction {
+impl UiUserAction {
     /// An action that applies wherever its owner is shown and is not built yet; `when` and `doing` say otherwise.
-    pub const fn new(id: ActionId, title: &'static str, keys: &'static [KeyChord]) -> UserAction {
-        UserAction { id, title, keys, applies: applies_everywhere, does: None }
+    pub const fn new(
+        id: UiActionId,
+        title: &'static str,
+        keys: &'static [UiKeyChord],
+    ) -> UiUserAction {
+        UiUserAction { id, title, keys, applies: applies_everywhere, does: None }
     }
 
     /// The action, applying where `applies` says.
-    pub const fn when(self, applies: fn(&UxWindow) -> ActionStanding) -> UserAction {
-        UserAction { applies, ..self }
+    pub const fn when(self, applies: fn(&UiWindow) -> UiActionStanding) -> UiUserAction {
+        UiUserAction { applies, ..self }
     }
 
     /// The action, doing what `perform` does.
-    pub const fn doing(self, perform: ActionDoing) -> UserAction {
-        UserAction { does: Some(perform), ..self }
+    pub const fn doing(self, perform: UiActionDoing) -> UiUserAction {
+        UiUserAction { does: Some(perform), ..self }
     }
 
     /// Do the action, pressed with a key or chosen without one, asking the engine for what only it can do; nothing
     /// where it is not built yet.
-    pub fn perform(&self, window: &mut UxWindow, key: Option<&KeyChord>) -> Vec<EngineRequest> {
+    pub fn perform(&self, window: &mut UiWindow, key: Option<&UiKeyChord>) -> Vec<UiEngineRequest> {
         self.does.map(|does| does(window, key)).unwrap_or_default()
     }
 
     /// The action's key by the tracker's name for it, none where it has no such key.
-    pub fn chord(&self, key: &str) -> Option<&'static KeyChord> {
+    pub fn chord(&self, key: &str) -> Option<&'static UiKeyChord> {
         self.keys.iter().find(|chord| chord.name == key)
     }
 
     /// Every action, in the order a key is matched.
-    pub fn all() -> impl Iterator<Item = &'static UserAction> {
-        ActionOwner::ALL.into_iter().flat_map(ActionOwner::actions)
+    pub fn all() -> impl Iterator<Item = &'static UiUserAction> {
+        UiActionOwner::ALL.into_iter().flat_map(UiActionOwner::actions)
     }
 
     /// Whether a key, by the tracker's name, presses the action.
@@ -269,8 +275,8 @@ impl UserAction {
 }
 
 /// The action with a name, and its owner.
-pub fn find(id: ActionId) -> Option<(ActionOwner, &'static UserAction)> {
-    let owned = ActionOwner::ALL
+pub fn find(id: UiActionId) -> Option<(UiActionOwner, &'static UiUserAction)> {
+    let owned = UiActionOwner::ALL
         .into_iter()
         .flat_map(|owner| owner.actions().iter().map(move |action| (owner, action)));
     owned.into_iter().find(|(_, action)| action.id == id)
@@ -278,76 +284,76 @@ pub fn find(id: ActionId) -> Option<(ActionOwner, &'static UserAction)> {
 
 /// Whether an action is the page's own key alone: no part of the window's own, which work everywhere, and listed by
 /// no bar and no menu.
-pub fn is_page_key(id: ActionId) -> bool {
+pub fn is_page_key(id: UiActionId) -> bool {
     let is_listed = bars::bar_actions()
-        .chain(menus::MENU_BAR.iter().flat_map(menus::Menu::actions))
+        .chain(menus::MENU_BAR.iter().flat_map(menus::UiMenu::actions))
         .any(|listed| listed == id);
-    let is_windows = find(id).is_some_and(|(owner, _)| owner == ActionOwner::Window);
+    let is_windows = find(id).is_some_and(|(owner, _)| owner == UiActionOwner::Window);
     !is_listed && !is_windows
 }
 
 /// An action's standing where the person is: absent where its owner is not shown, else what it says of itself.
-pub fn standing(window: &UxWindow, id: ActionId) -> ActionStanding {
+pub fn standing(window: &UiWindow, id: UiActionId) -> UiActionStanding {
     match find(id) {
         Some((owner, action)) if owner.is_shown(window) => (action.applies)(window),
-        _ => ActionStanding::Absent,
+        _ => UiActionStanding::Absent,
     }
 }
 
 /// The actions the keys reach now and that apply, in the order a key is matched and the keys list lists them: those of
 /// the page, its tab, view or area first, the window's last; a page's own action takes its keys over the window's, as
 /// the Draws page's Space does over Play, the window's action then taking none.
-pub fn taking_keys(window: &UxWindow) -> impl Iterator<Item = &'static UserAction> {
+pub fn taking_keys(window: &UiWindow) -> impl Iterator<Item = &'static UiUserAction> {
     let scope = window.key_scope();
-    let reached = ActionOwner::ALL
+    let reached = UiActionOwner::ALL
         .into_iter()
         .filter(move |owner| owner.is_reached_from(scope) && owner.is_shown(window));
     let owned = reached.flat_map(|owner| owner.actions().iter().map(move |action| (owner, action)));
-    let mut applying: Vec<(ActionOwner, &'static UserAction)> =
-        owned.filter(|(_, action)| (action.applies)(window) == ActionStanding::Applies).collect();
-    applying.sort_by_key(|(owner, _)| *owner == ActionOwner::Window);
+    let mut applying: Vec<(UiActionOwner, &'static UiUserAction)> =
+        owned.filter(|(_, action)| (action.applies)(window) == UiActionStanding::Applies).collect();
+    applying.sort_by_key(|(owner, _)| *owner == UiActionOwner::Window);
     let pages_keys: Vec<&str> = applying
         .iter()
-        .filter(|(owner, _)| *owner != ActionOwner::Window)
+        .filter(|(owner, _)| *owner != UiActionOwner::Window)
         .flat_map(|(_, action)| action.keys.iter().map(|chord| chord.name))
         .collect();
     let is_taken =
-        move |action: &UserAction| pages_keys.iter().any(|key| action.is_pressed_by(key));
+        move |action: &UiUserAction| pages_keys.iter().any(|key| action.is_pressed_by(key));
     let free = applying
         .into_iter()
-        .filter(move |(owner, action)| *owner != ActionOwner::Window || !is_taken(action));
+        .filter(move |(owner, action)| *owner != UiActionOwner::Window || !is_taken(action));
     free.map(|(_, action)| action)
 }
 
 /// The action a key, by the tracker's name, does here: the first the keys reach that it presses and that applies.
-pub fn action_for(window: &UxWindow, key: &str) -> Option<&'static UserAction> {
+pub fn action_for(window: &UiWindow, key: &str) -> Option<&'static UiUserAction> {
     taking_keys(window).find(|action| action.is_pressed_by(key))
 }
 
 /// Where an action applies everywhere its owner is shown.
-pub fn applies_everywhere(_: &UxWindow) -> ActionStanding {
-    ActionStanding::Applies
+pub fn applies_everywhere(_: &UiWindow) -> UiActionStanding {
+    UiActionStanding::Applies
 }
 
 /// Where an action is greyed everywhere, as long as the window holds no set for it to act on.
-pub fn greyed_everywhere(_: &UxWindow) -> ActionStanding {
-    ActionStanding::Greyed
+pub fn greyed_everywhere(_: &UiWindow) -> UiActionStanding {
+    UiActionStanding::Greyed
 }
 
 /// An action that applies where it can act, and is no part of the page where it cannot, its button not shown.
-pub fn present_if(can_act: bool) -> ActionStanding {
+pub fn present_if(can_act: bool) -> UiActionStanding {
     if can_act {
-        ActionStanding::Applies
+        UiActionStanding::Applies
     } else {
-        ActionStanding::Absent
+        UiActionStanding::Absent
     }
 }
 
 /// An action that applies where it can act, greyed where it cannot.
-pub fn applies_if(can_act: bool) -> ActionStanding {
+pub fn applies_if(can_act: bool) -> UiActionStanding {
     if can_act {
-        ActionStanding::Applies
+        UiActionStanding::Applies
     } else {
-        ActionStanding::Greyed
+        UiActionStanding::Greyed
     }
 }

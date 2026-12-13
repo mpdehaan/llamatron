@@ -6,25 +6,25 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::actions::bars::BarGroups;
-use crate::actions::{find, standing, ActionId, ActionStanding};
-use crate::window::UxWindow;
+use crate::actions::bars::UiBarGroups;
+use crate::actions::{find, standing, UiActionId, UiActionStanding};
+use crate::window::UiWindow;
 
 /// One button: the action it does, its title, what it says under the pointer, whether it applies, is lit or is
 /// greyed, and whether it begins a group set apart from the buttons before it.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct BarButton {
-    pub action: ActionId,
+pub struct UiBarButton {
+    pub action: UiActionId,
     pub title: String,
     pub hint: String,
-    pub standing: ActionStanding,
+    pub standing: UiActionStanding,
     pub starts_group: bool,
 }
 
 /// The buttons of some bars where the person is, in each bar's order: a button for each action not absent, the first
 /// of each group after a bar's first beginning a group.
-pub fn bar_buttons(window: &UxWindow, bars: &[BarGroups]) -> Vec<BarButton> {
+pub fn bar_buttons(window: &UiWindow, bars: &[UiBarGroups]) -> Vec<UiBarButton> {
     let mut buttons = Vec::new();
     for bar in bars {
         for (at, group) in bar.iter().enumerate() {
@@ -39,16 +39,16 @@ pub fn bar_buttons(window: &UxWindow, bars: &[BarGroups]) -> Vec<BarButton> {
 }
 
 /// An action's button where the person is, beginning no group; none where the action is absent.
-pub fn action_button(window: &UxWindow, id: ActionId) -> Option<BarButton> {
+pub fn action_button(window: &UiWindow, id: UiActionId) -> Option<UiBarButton> {
     let standing = standing(window, id);
-    (standing != ActionStanding::Absent).then(|| BarButton::of(id, standing)).flatten()
+    (standing != UiActionStanding::Absent).then(|| UiBarButton::of(id, standing)).flatten()
 }
 
-impl BarButton {
+impl UiBarButton {
     /// An action's button standing as given, beginning no group; none for an action the table does not hold.
-    pub fn of(id: ActionId, standing: ActionStanding) -> Option<BarButton> {
+    pub fn of(id: UiActionId, standing: UiActionStanding) -> Option<UiBarButton> {
         let action = find(id)?.1;
-        Some(BarButton {
+        Some(UiBarButton {
             action: action.id,
             title: action.title.to_string(),
             hint: action.hint(),

@@ -11,35 +11,35 @@ use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use llamatron_ux::window::UxWindow;
+use llamatron_ux::window::UiWindow;
 
 /// The tracker's own tick (`TICK` in `src/tracker/src/main/terminal.rs`).
 const TICK: Duration = Duration::from_millis(30);
 
 /// Work for the window, run on the session thread.
-type Job = Box<dyn FnOnce(&mut UxWindow) + Send>;
+type UiJob = Box<dyn FnOnce(&mut UiWindow) + Send>;
 
 /// The way to the session thread.
-pub struct SessionThread {
-    jobs: Sender<Job>,
+pub struct UiSessionThread {
+    jobs: Sender<UiJob>,
 }
 
-impl SessionThread {
+impl UiSessionThread {
     /// The thread started, owning the window.
-    pub fn start(window: UxWindow) -> SessionThread {
-        let (jobs, arriving) = channel::<Job>();
+    pub fn start(window: UiWindow) -> UiSessionThread {
+        let (jobs, arriving) = channel::<UiJob>();
         thread::spawn(move || serve(window, &arriving));
-        SessionThread { jobs }
+        UiSessionThread { jobs }
     }
 
     /// Runs `work` on the window and waits for its answer. A panic inside comes back as its message, which the window
     /// then shows in its info bar.
     pub fn run<T: Send + 'static>(
         &self,
-        work: impl FnOnce(&mut UxWindow) -> T + Send + 'static,
+        work: impl FnOnce(&mut UiWindow) -> T + Send + 'static,
     ) -> Result<T, String> {
         let (answer, answered) = channel();
-        let job: Job = Box::new(move |window| {
+        let job: UiJob = Box::new(move |window| {
             let outcome = catch_unwind(AssertUnwindSafe(|| work(window))).map_err(|panic| {
                 let text = panic_text(panic.as_ref());
                 window.show_failure(text.clone());
@@ -53,7 +53,7 @@ impl SessionThread {
 }
 
 /// The thread's loop: each job as it arrives, a tick between, until the program ends.
-fn serve(mut window: UxWindow, arriving: &Receiver<Job>) {
+fn serve(mut window: UiWindow, arriving: &Receiver<UiJob>) {
     let mut next_tick = Instant::now() + TICK;
     loop {
         match arriving.recv_timeout(next_tick.saturating_duration_since(Instant::now())) {

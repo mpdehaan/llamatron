@@ -4,10 +4,10 @@
 // A bar of buttons, each an action: its icon, where it has one, and its title beside it; what it does and its key
 // under the pointer; greyed where it does not apply, lit where it is on already, ringed where the keys' cursor is on
 // it; a gap before each group. A press sends the action; whether it does anything is Rust's to say.
-import type { ActionId, BarButton } from '../generated/descriptions';
+import type { UiActionId, UiBarButton } from '../generated/descriptions';
 import { ACTION_ICONS, Icon } from '../icons';
 
-function buttonClass(button: BarButton, cursor: ActionId | null): string {
+function buttonClass(button: UiBarButton, cursor: UiActionId | null): string {
   const marks = {
     greyed: button.standing === 'Greyed',
     lit: button.standing === 'Lit',
@@ -17,7 +17,7 @@ function buttonClass(button: BarButton, cursor: ActionId | null): string {
   return ['bar-button', ...Object.entries(marks).flatMap(([mark, isMarked]) => (isMarked ? [mark] : []))].join(' ');
 }
 
-export function ButtonBar({ buttons, cursor = null }: { buttons: BarButton[]; cursor?: ActionId | null }) {
+export function ButtonBar({ buttons, cursor = null }: { buttons: UiBarButton[]; cursor?: UiActionId | null }) {
   return (
     <nav class="button-bar">
       {buttons.map((button) => {

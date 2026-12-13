@@ -10,7 +10,7 @@
 // close, as the draws'; under the tab box, the page's own buttons, as the tracker draws a page's buttons, such as the
 // song page's Save, Save As and Delete. A column is a grid whose
 // tracks are its measures in character cells; the page measures nothing.
-import type { ColumnDescription, DetailsDescription, TargetId } from '../generated/descriptions';
+import type { UiColumnDescription, UiDetailsDescription, UiTargetId } from '../generated/descriptions';
 import { ButtonBar } from '../widgets/ButtonBar';
 import { CharacterGrid } from '../widgets/CharacterGrid';
 import { ColumnRow } from '../widgets/ColumnRow';
@@ -21,9 +21,9 @@ import { ScrollArrows } from '../widgets/ScrollBox';
 import { Sections } from '../widgets/Sections';
 import { SCROLLED_BY_ARROWS, SCROLL_AREA, TAB_FRAME, useCursorInView, useOverflowMark } from '../widgets/scrolling';
 
-function Column({ column, cursor }: { column: ColumnDescription; cursor: TargetId | null }) {
+function Column({ column, cursor }: { column: UiColumnDescription; cursor: UiTargetId | null }) {
   const cells = { '--label-cells': column.measure.label_cells, '--value-cells': column.measure.value_cells };
-  const field = (each: ColumnDescription['fields'][number]) => <FieldRow field={each} isCursor={each.target === cursor} />;
+  const field = (each: UiColumnDescription['fields'][number]) => <FieldRow field={each} isCursor={each.target === cursor} />;
   const above = column.fields_above_heading;
   return (
     <div class="column" style={cells}>
@@ -37,7 +37,7 @@ function Column({ column, cursor }: { column: ColumnDescription; cursor: TargetI
   );
 }
 
-export function Details({ details }: { details: DetailsDescription }) {
+export function Details({ details }: { details: UiDetailsDescription }) {
   const box = useCursorInView(details.cursor);
   const frame = useOverflowMark();
   const isDrawingAlone = details.grid !== null && details.sections.length === 0;

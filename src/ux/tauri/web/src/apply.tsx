@@ -4,7 +4,7 @@
 // Puts a description on the page: each region it gives replaces the one shown, a region it leaves out stays, and the
 // toolkit changes only what differs; the system's Edit items Rust takes go to the page's listener.
 import { render } from 'preact';
-import type { WindowDescription } from './generated/descriptions';
+import type { UiWindowDescription } from './generated/descriptions';
 import { takeSystemItems } from './input';
 import { InfoBar } from './shell/InfoBar';
 import { PageFrame } from './shell/PageFrame';
@@ -12,7 +12,7 @@ import { Sidebar } from './shell/Sidebar';
 import { Dropdown } from './shell/Subwindow';
 import { TopBar } from './shell/TopBar';
 
-type Regions = Pick<WindowDescription, 'top_bar' | 'sidebar' | 'page' | 'subwindow' | 'info_bar' | 'legend'>;
+type Regions = Pick<UiWindowDescription, 'top_bar' | 'sidebar' | 'page' | 'subwindow' | 'info_bar' | 'legend'>;
 
 const shown: Regions = { top_bar: null, sidebar: null, page: null, subwindow: null, info_bar: null, legend: null };
 
@@ -36,7 +36,7 @@ function Window({ regions }: { regions: Regions }) {
   );
 }
 
-export function apply(description: WindowDescription): void {
+export function apply(description: UiWindowDescription): void {
   shown.top_bar = description.top_bar ?? shown.top_bar;
   shown.sidebar = description.sidebar ?? shown.sidebar;
   shown.page = description.page ?? shown.page;

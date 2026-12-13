@@ -6,46 +6,46 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::actions::ActionId;
-use crate::window::targets::TargetId;
+use crate::actions::UiActionId;
+use crate::window::targets::UiTargetId;
 
 /// One input: a key, a click or a drag on a target, a click on a region where nothing is to be clicked, text typed
 /// into a target, an action chosen from the menu bar or a button, a file dropped on the window, a file chosen in the
 /// system's chooser, or the window's close button.
 #[derive(Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "kind", deny_unknown_fields)]
-pub enum UserInput {
-    Key(KeyStroke),
-    Pointer(PointerPress),
-    Region(RegionClick),
-    Drag(DragStep),
-    Text(TextEntry),
-    Action(ChosenAction),
-    Dropped(DroppedFile),
-    Chosen(ChosenPath),
+pub enum UiUserInput {
+    Key(UiKeyStroke),
+    Pointer(UiPointerPress),
+    Region(UiRegionClick),
+    Drag(UiDragStep),
+    Text(UiTextEntry),
+    Action(UiChosenAction),
+    Dropped(UiDroppedFile),
+    Chosen(UiChosenPath),
     Closing,
 }
 
 /// An action chosen from the menu bar or pressed as a button.
 #[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct ChosenAction {
-    pub action: ActionId,
+pub struct UiChosenAction {
+    pub action: UiActionId,
 }
 
 /// A key as the web engine names it, the key's own name and its place on the keyboard, with the modifiers held.
 #[derive(Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct KeyStroke {
+pub struct UiKeyStroke {
     pub key: String,
     pub code: String,
-    pub modifiers: Modifiers,
+    pub modifiers: UiModifiers,
 }
 
 /// The modifier keys held with a key, a click or a drag.
 #[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq, Default)]
 #[serde(deny_unknown_fields)]
-pub struct Modifiers {
+pub struct UiModifiers {
     pub shift: bool,
     pub control: bool,
     pub alt: bool,
@@ -55,25 +55,25 @@ pub struct Modifiers {
 /// A click on a target: which button, one click or two, and the modifiers held.
 #[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct PointerPress {
-    pub target: TargetId,
-    pub button: PointerButton,
-    pub clicks: ClickCount,
-    pub modifiers: Modifiers,
+pub struct UiPointerPress {
+    pub target: UiTargetId,
+    pub button: UiPointerButton,
+    pub clicks: UiClickCount,
+    pub modifiers: UiModifiers,
 }
 
 /// A click on a region that takes the keys, where nothing is to be clicked, such as a pattern's drawing: the keys go
 /// to that region.
 #[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct RegionClick {
-    pub region: KeyRegion,
+pub struct UiRegionClick {
+    pub region: UiKeyRegion,
 }
 
 /// The regions that take the keys, the sidebar's from its top: its mode icons, the name of the group its list shows,
 /// its filter box and its list; then the page; and the top bar's buttons.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
-pub enum KeyRegion {
+pub enum UiKeyRegion {
     Modes,
     Group,
     Filter,
@@ -82,23 +82,23 @@ pub enum KeyRegion {
     TopBar,
 }
 
-impl KeyRegion {
+impl UiKeyRegion {
     /// Whether the region is part of the sidebar.
     pub fn is_in_sidebar(self) -> bool {
-        !matches!(self, KeyRegion::Page | KeyRegion::TopBar)
+        !matches!(self, UiKeyRegion::Page | UiKeyRegion::TopBar)
     }
 }
 
 /// The pointer's button: the main one, or the one that opens a menu.
 #[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PointerButton {
+pub enum UiPointerButton {
     Main,
     Secondary,
 }
 
 /// One click, or two in quick succession.
 #[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ClickCount {
+pub enum UiClickCount {
     Single,
     Double,
 }
@@ -107,18 +107,18 @@ pub enum ClickCount {
 /// many rows up or down it has moved, the target under the pointer for a drop, and the modifiers held.
 #[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct DragStep {
-    pub target: TargetId,
-    pub phase: DragPhase,
+pub struct UiDragStep {
+    pub target: UiTargetId,
+    pub phase: UiDragPhase,
     pub fraction: f64,
     pub rows: i32,
-    pub over: Option<TargetId>,
-    pub modifiers: Modifiers,
+    pub over: Option<UiTargetId>,
+    pub modifiers: UiModifiers,
 }
 
 /// Where a drag is: begun, moving, let go, or called off.
 #[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
-pub enum DragPhase {
+pub enum UiDragPhase {
     Start,
     Move,
     End,
@@ -128,21 +128,21 @@ pub enum DragPhase {
 /// Text typed into a target's text box, taken with ENTER.
 #[derive(Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct TextEntry {
-    pub target: TargetId,
+pub struct UiTextEntry {
+    pub target: UiTargetId,
     pub text: String,
 }
 
 /// A file dropped on the window, by its path.
 #[derive(Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct DroppedFile {
+pub struct UiDroppedFile {
     pub path: String,
 }
 
 /// The file or folder chosen in the system's chooser, none where it was cancelled.
 #[derive(Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct ChosenPath {
+pub struct UiChosenPath {
     pub path: Option<String>,
 }

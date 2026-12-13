@@ -9,47 +9,47 @@
 
 use llamatron_strings::text::window::ActionTitle;
 
-use crate::actions::{applies_if, greyed_everywhere, ActionId, ActionStanding, UserAction};
-use crate::description::page::PageDescription;
-use crate::keys::chords::KeyChord;
-use crate::window::cursor_place::CursorPlace;
-use crate::window::UxWindow;
+use crate::actions::{applies_if, greyed_everywhere, UiActionId, UiActionStanding, UiUserAction};
+use crate::description::page::UiPageDescription;
+use crate::keys::chords::UiKeyChord;
+use crate::window::cursor_place::UiCursorPlace;
+use crate::window::UiWindow;
 
-pub static ACTIONS: [UserAction; 5] = [
-    UserAction::new(ActionId::InsertScene, ActionTitle::INSERT_SCENE, &[KeyChord::I])
+pub static ACTIONS: [UiUserAction; 5] = [
+    UiUserAction::new(UiActionId::InsertScene, ActionTitle::INSERT_SCENE, &[UiKeyChord::I])
         .when(on_scene_or_clip),
-    UserAction::new(ActionId::InsertTrack, ActionTitle::INSERT_TRACK, &[KeyChord::I])
+    UiUserAction::new(UiActionId::InsertTrack, ActionTitle::INSERT_TRACK, &[UiKeyChord::I])
         .when(on_track_heading),
-    UserAction::new(ActionId::BlankPattern, ActionTitle::BLANK_PATTERN, &[KeyChord::B])
+    UiUserAction::new(UiActionId::BlankPattern, ActionTitle::BLANK_PATTERN, &[UiKeyChord::B])
         .when(on_empty_cell),
-    UserAction::new(ActionId::Fracture, ActionTitle::FRACTURE, &[KeyChord::F]),
-    UserAction::new(ActionId::SceneView, ActionTitle::SCENE_VIEW, &[KeyChord::W])
+    UiUserAction::new(UiActionId::Fracture, ActionTitle::FRACTURE, &[UiKeyChord::F]),
+    UiUserAction::new(UiActionId::SceneView, ActionTitle::SCENE_VIEW, &[UiKeyChord::W])
         .when(greyed_everywhere),
 ];
 
 /// Applying where the cursor is on Arrange's place that is one of a kind, greyed elsewhere.
 fn on_place(
-    window: &UxWindow,
-    is_kind: fn(&PageDescription, &CursorPlace) -> bool,
-) -> ActionStanding {
+    window: &UiWindow,
+    is_kind: fn(&UiPageDescription, &UiCursorPlace) -> bool,
+) -> UiActionStanding {
     let page = window.describe_page();
     applies_if(page.cursor_place().is_some_and(|place| is_kind(&page, &place)))
 }
 
-fn on_scene_or_clip(window: &UxWindow) -> ActionStanding {
+fn on_scene_or_clip(window: &UiWindow) -> UiActionStanding {
     on_place(window, |_, place| {
-        matches!(place, CursorPlace::SceneHeader(_) | CursorPlace::Clip { .. })
+        matches!(place, UiCursorPlace::SceneHeader(_) | UiCursorPlace::Clip { .. })
     })
 }
 
-fn on_track_heading(window: &UxWindow) -> ActionStanding {
-    on_place(window, |_, place| matches!(place, CursorPlace::TrackHeader(_)))
+fn on_track_heading(window: &UiWindow) -> UiActionStanding {
+    on_place(window, |_, place| matches!(place, UiCursorPlace::TrackHeader(_)))
 }
 
 /// Applying where the cursor is on a cell of the grid with no clip in it.
-fn on_empty_cell(window: &UxWindow) -> ActionStanding {
+fn on_empty_cell(window: &UiWindow) -> UiActionStanding {
     on_place(window, |page, place| match (page, place) {
-        (PageDescription::Arrange(arrange), CursorPlace::Clip { track, scene }) => {
+        (UiPageDescription::Arrange(arrange), UiCursorPlace::Clip { track, scene }) => {
             arrange.clip_at(track, scene).is_none()
         }
         _ => false,

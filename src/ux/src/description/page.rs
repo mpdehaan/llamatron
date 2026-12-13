@@ -6,63 +6,63 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::description::arrange::ArrangeDescription;
-use crate::description::details::DetailsDescription;
-use crate::description::list::ListDescription;
-use crate::window::cursor_place::CursorPlace;
-use crate::window::targets::{TargetId, TargetTable};
+use crate::description::arrange::UiArrangeDescription;
+use crate::description::details::UiDetailsDescription;
+use crate::description::list::UiListDescription;
+use crate::window::cursor_place::UiCursorPlace;
+use crate::window::targets::{UiTargetId, UiTargetTable};
 
 /// What the page region shows, in one of the three looks.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "look", deny_unknown_fields)]
-pub enum PageDescription {
-    Details(DetailsDescription),
-    List(ListDescription),
-    Arrange(ArrangeDescription),
+pub enum UiPageDescription {
+    Details(UiDetailsDescription),
+    List(UiListDescription),
+    Arrange(UiArrangeDescription),
 }
 
-impl PageDescription {
+impl UiPageDescription {
     /// Every target of the page with the place it stands for, in the page's order.
-    pub fn places(&self) -> Vec<(TargetId, CursorPlace)> {
+    pub fn places(&self) -> Vec<(UiTargetId, UiCursorPlace)> {
         match self {
-            PageDescription::Details(details) => details.places(),
-            PageDescription::List(list) => list.places(),
-            PageDescription::Arrange(arrange) => arrange.places(),
+            UiPageDescription::Details(details) => details.places(),
+            UiPageDescription::List(list) => list.places(),
+            UiPageDescription::Arrange(arrange) => arrange.places(),
         }
     }
 
     /// The target the cursor is on.
-    pub fn cursor(&self) -> Option<TargetId> {
+    pub fn cursor(&self) -> Option<UiTargetId> {
         match self {
-            PageDescription::Details(details) => details.cursor,
-            PageDescription::List(list) => list.cursor,
-            PageDescription::Arrange(arrange) => arrange.cursor,
+            UiPageDescription::Details(details) => details.cursor,
+            UiPageDescription::List(list) => list.cursor,
+            UiPageDescription::Arrange(arrange) => arrange.cursor,
         }
     }
 
     /// What the cursor is on.
-    pub fn cursor_place(&self) -> Option<CursorPlace> {
-        TargetTable::of(self.places()).place(self.cursor()?).cloned()
+    pub fn cursor_place(&self) -> Option<UiCursorPlace> {
+        UiTargetTable::of(self.places()).place(self.cursor()?).cloned()
     }
 
     /// Where the cursor stands as the page opens: on the tab shown, so that the arrows go along the tabs first, on a
     /// page with tabs; else on its first field, the first row of its first column; none on a page with neither.
-    pub fn first_place(&self) -> Option<CursorPlace> {
-        if let PageDescription::Details(details) = self {
+    pub fn first_place(&self) -> Option<UiCursorPlace> {
+        if let UiPageDescription::Details(details) = self {
             if let Some(tab) = details.chosen_tab() {
-                return Some(CursorPlace::Tab(tab.title.clone()));
+                return Some(UiCursorPlace::Tab(tab.title.clone()));
             }
         }
         let mut places = self.places().into_iter().map(|(_, place)| place);
-        places.find(|place| matches!(place, CursorPlace::Field(_)))
+        places.find(|place| matches!(place, UiCursorPlace::Field(_)))
     }
 
     /// Put the cursor on a target.
-    pub fn set_cursor(&mut self, target: Option<TargetId>) {
+    pub fn set_cursor(&mut self, target: Option<UiTargetId>) {
         match self {
-            PageDescription::Details(details) => details.cursor = target,
-            PageDescription::List(list) => list.cursor = target,
-            PageDescription::Arrange(arrange) => arrange.cursor = target,
+            UiPageDescription::Details(details) => details.cursor = target,
+            UiPageDescription::List(list) => list.cursor = target,
+            UiPageDescription::Arrange(arrange) => arrange.cursor = target,
         }
     }
 }

@@ -5,21 +5,21 @@
 
 use llamatron_strings::text::window::ActionTitle;
 
-use crate::actions::{ActionId, UserAction};
-use crate::description::details::TabId;
-use crate::description::page::PageDescription;
-use crate::keys::chords::KeyChord;
-use crate::window::UxWindow;
+use crate::actions::{UiActionId, UiUserAction};
+use crate::description::details::UiTabId;
+use crate::description::page::UiPageDescription;
+use crate::keys::chords::UiKeyChord;
+use crate::window::UiWindow;
 
-pub static ACTIONS: [UserAction; 2] = [
-    UserAction::new(ActionId::KeyswitchMap, ActionTitle::KEYSWITCH_MAP, &[KeyChord::K]),
-    UserAction::new(ActionId::ResetPart, ActionTitle::RESET_PART, &[KeyChord::R]),
+pub static ACTIONS: [UiUserAction; 2] = [
+    UiUserAction::new(UiActionId::KeyswitchMap, ActionTitle::KEYSWITCH_MAP, &[UiKeyChord::K]),
+    UiUserAction::new(UiActionId::ResetPart, ActionTitle::RESET_PART, &[UiKeyChord::R]),
 ];
 
 /// Whether the page shown is a track's, on its Instrument side.
-pub fn is_on_instrument_side(window: &UxWindow) -> bool {
-    let PageDescription::Details(details) = window.describe_page() else {
+pub fn is_on_instrument_side(window: &UiWindow) -> bool {
+    let UiPageDescription::Details(details) = window.describe_page() else {
         return false;
     };
-    details.sides.iter().any(|side| side.is_chosen && side.id == TabId::InstrumentSide)
+    details.sides.iter().any(|side| side.is_chosen && side.id == UiTabId::InstrumentSide)
 }

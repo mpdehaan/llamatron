@@ -6,33 +6,33 @@
 
 use std::path::{Path, PathBuf};
 
-use llamatron_ux::description::details::{DetailsDescription, PageColor};
+use llamatron_ux::description::details::{UiDetailsDescription, UiPageColor};
 use llamatron_ux::keys::constants::PAGEDOWN;
-use llamatron_ux::sample_pages::page_sample::{PageFile, PageView};
-use llamatron_ux::window::page_address::PageAddress;
+use llamatron_ux::sample_pages::page_sample::{UiPageFile, UiPageView};
+use llamatron_ux::window::page_address::UiPageAddress;
 use serde::Serialize;
 
-use crate::choices::ChoiceReader;
+use crate::choices::UiChoiceReader;
 use crate::constants::{
     JSON_EXTENSION, MOST_TABS, NAME_JOIN, NAME_MARK, PAGES, PATTERN_SCREEN, SCREEN, STEPS_SCREEN,
     TITLES_JOINED, WRITING_EXTENSION,
 };
 use crate::screen_pages::{rows_of, tab_row, tab_sample, tab_titles};
-use crate::screens::{cursor_lines, ScreenReader};
+use crate::screens::{cursor_lines, UiScreenReader};
 
 /// The screens' reader, the reader of the choice fields' pickers, the folder the samples are written into, and the
 /// files written.
-pub struct SampleMaker {
-    reader: ScreenReader,
-    choices: ChoiceReader,
+pub struct UiSampleMaker {
+    reader: UiScreenReader,
+    choices: UiChoiceReader,
     folder: PathBuf,
     pub written: Vec<PathBuf>,
 }
 
-impl SampleMaker {
-    pub fn of(reader: ScreenReader, folder: &Path) -> SampleMaker {
-        let choices = ChoiceReader::default();
-        SampleMaker { reader, choices, folder: folder.to_path_buf(), written: Vec::new() }
+impl UiSampleMaker {
+    pub fn of(reader: UiScreenReader, folder: &Path) -> UiSampleMaker {
+        let choices = UiChoiceReader::default();
+        UiSampleMaker { reader, choices, folder: folder.to_path_buf(), written: Vec::new() }
     }
 
     /// The screen after keys; no lines where the set does not open.
@@ -57,9 +57,9 @@ impl SampleMaker {
     pub fn tabs(
         &mut self,
         keys: &[&str],
-        color: PageColor,
-    ) -> Result<Vec<DetailsDescription>, String> {
-        let mut samples: Vec<DetailsDescription> = Vec::new();
+        color: UiPageColor,
+    ) -> Result<Vec<UiDetailsDescription>, String> {
+        let mut samples: Vec<UiDetailsDescription> = Vec::new();
         let mut pressed = keys.to_vec();
         for _ in 0..MOST_TABS {
             let Some(tracker) = self.reader.tracker(&pressed, SCREEN) else {
@@ -86,15 +86,15 @@ impl SampleMaker {
     pub fn write_page(
         &mut self,
         names: &[&str],
-        address: PageAddress,
-        samples: Samples,
+        address: UiPageAddress,
+        samples: UiSamples,
     ) -> Result<(), String> {
         let (tabs, views) = match samples {
-            Samples::Tabs(tabs) => (tabs, Vec::new()),
-            Samples::Views(views) => (Vec::new(), views),
+            UiSamples::Tabs(tabs) => (tabs, Vec::new()),
+            UiSamples::Views(views) => (Vec::new(), views),
         };
         let path = self.folder.join(PAGES).join(file_name(names)).with_extension(JSON_EXTENSION);
-        self.write(&path, &PageFile { address, tabs, views })
+        self.write(&path, &UiPageFile { address, tabs, views })
     }
 
     /// Write a value as JSON at a path, its folder made where it is missing: written beside it first and then put in
@@ -117,13 +117,13 @@ impl SampleMaker {
 }
 
 /// A page's samples: a tab each, or a view each.
-pub enum Samples {
-    Tabs(Vec<DetailsDescription>),
-    Views(Vec<PageView>),
+pub enum UiSamples {
+    Tabs(Vec<UiDetailsDescription>),
+    Views(Vec<UiPageView>),
 }
 
 /// The samples of one page, each with the rows of its tallest tab, so that the tab box keeps its size.
-pub fn same_box(mut samples: Vec<DetailsDescription>) -> Vec<DetailsDescription> {
+pub fn same_box(mut samples: Vec<UiDetailsDescription>) -> Vec<UiDetailsDescription> {
     let tallest = samples.iter().map(rows_of).max().unwrap_or_default();
     for sample in &mut samples {
         sample.tab_box.rows = tallest;

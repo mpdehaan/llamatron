@@ -6,21 +6,21 @@
 //! answer is sent to the page unasked. A description is turned into text on the session thread, so the whole of
 //! Rust's part of an answer is spent there.
 
-use llamatron_ux::lights::LightReport;
-use llamatron_ux::window::input::UserInput;
-use llamatron_ux::window::UxWindow;
+use llamatron_ux::lights::UiLightReport;
+use llamatron_ux::window::input::UiUserInput;
+use llamatron_ux::window::UiWindow;
 use tauri::ipc::Response;
 use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 
 use crate::constants::DESCRIPTION_EVENT;
 use crate::engine::carry_out;
 use crate::menu_bar::grey_menu_items;
-use crate::session_thread::SessionThread;
+use crate::session_thread::UiSessionThread;
 
 /// What the window shows now, the regions unchanged since the last description left out.
 #[tauri::command]
 #[expect(clippy::needless_pass_by_value, reason = "Tauri hands a command its state by value")]
-pub(crate) fn describe(session: State<'_, SessionThread>) -> Result<Response, String> {
+pub(crate) fn describe(session: State<'_, UiSessionThread>) -> Result<Response, String> {
     session.run(described).map(Response::new)
 }
 
@@ -30,8 +30,8 @@ pub(crate) fn describe(session: State<'_, SessionThread>) -> Result<Response, St
 #[expect(clippy::needless_pass_by_value, reason = "Tauri hands a command its state by value")]
 pub(crate) fn perform<R: Runtime>(
     app: AppHandle<R>,
-    session: State<'_, SessionThread>,
-    input: UserInput,
+    session: State<'_, UiSessionThread>,
+    input: UiUserInput,
 ) -> Result<Response, String> {
     match answer(&app, &session, input) {
         Ok(text) => Ok(Response::new(text)),
@@ -42,13 +42,13 @@ pub(crate) fn perform<R: Runtime>(
 /// Each light's state and the clock.
 #[tauri::command]
 #[expect(clippy::needless_pass_by_value, reason = "Tauri hands a command its state by value")]
-pub(crate) fn lights(session: State<'_, SessionThread>) -> Result<LightReport, String> {
+pub(crate) fn lights(session: State<'_, UiSessionThread>) -> Result<UiLightReport, String> {
     session.run(|window| window.lights())
 }
 
 /// An input from outside the page performed, and what the window then shows sent to the page.
-pub(crate) fn push<R: Runtime>(app: &AppHandle<R>, input: UserInput) {
-    let session = app.state::<SessionThread>();
+pub(crate) fn push<R: Runtime>(app: &AppHandle<R>, input: UiUserInput) {
+    let session = app.state::<UiSessionThread>();
     if let Ok(text) = answer(app, &session, input) {
         let _ = app.emit(DESCRIPTION_EVENT, text);
     }
@@ -58,8 +58,8 @@ pub(crate) fn push<R: Runtime>(app: &AppHandle<R>, input: UserInput) {
 /// afresh; the description that answers, as text.
 fn answer<R: Runtime>(
     app: &AppHandle<R>,
-    session: &SessionThread,
-    input: UserInput,
+    session: &UiSessionThread,
+    input: UiUserInput,
 ) -> Result<String, String> {
     let (requests, text) = session.run(move |window| (window.perform(input), described(window)))?;
     carry_out(app, requests);
@@ -68,6 +68,6 @@ fn answer<R: Runtime>(
 }
 
 /// The window's description as the text the bridge carries.
-fn described(window: &mut UxWindow) -> String {
+fn described(window: &mut UiWindow) -> String {
     serde_json::to_string(&window.description()).unwrap_or_default()
 }

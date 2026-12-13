@@ -13,7 +13,7 @@ use std::sync::mpsc::{channel, Receiver, Sender};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use llamatron_ux::actions::menus::SystemItem;
+use llamatron_ux::actions::menus::UiSystemItem;
 use serde::Deserialize;
 use serde_json::Value;
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, Runtime, State, WebviewWindow};
@@ -39,19 +39,19 @@ const NO_ANSWER: &str = "the page did not answer";
 /// The step the door does itself, as the system's menu would: a system's Edit item chosen.
 #[derive(Deserialize)]
 #[serde(tag = "step")]
-enum DoorOwnStep {
-    SystemItemChosen { item: SystemItem },
+enum UiDoorOwnStep {
+    SystemItemChosen { item: UiSystemItem },
 }
 
 /// Where the page's answers arrive.
-pub(crate) struct TestDoor {
+pub(crate) struct UiTestDoor {
     answers: Sender<String>,
 }
 
 /// The page's answer to the step it was given.
 #[tauri::command]
 #[expect(clippy::needless_pass_by_value, reason = "Tauri hands a command its state by value")]
-pub(crate) fn door_answer(door: State<'_, TestDoor>, text: String) {
+pub(crate) fn door_answer(door: State<'_, UiTestDoor>, text: String) {
     let _ = door.answers.send(text);
 }
 
@@ -59,7 +59,7 @@ pub(crate) fn door_answer(door: State<'_, TestDoor>, text: String) {
 pub(crate) fn open<R: Runtime>(app: &AppHandle<R>, window: &WebviewWindow<R>) -> tauri::Result<()> {
     window.set_position(OFF_SCREEN)?;
     let (answers, arriving) = channel();
-    app.manage(TestDoor { answers });
+    app.manage(UiTestDoor { answers });
     let app = app.clone();
     let window = window.clone();
     thread::spawn(move || serve(&app, &window, &arriving));
@@ -86,8 +86,8 @@ fn answer<R: Runtime>(
     arriving: &Receiver<String>,
     line: String,
 ) -> String {
-    match serde_json::from_str::<DoorOwnStep>(&line) {
-        Ok(DoorOwnStep::SystemItemChosen { item }) => match choose_system_item(window, item) {
+    match serde_json::from_str::<UiDoorOwnStep>(&line) {
+        Ok(UiDoorOwnStep::SystemItemChosen { item }) => match choose_system_item(window, item) {
             Ok(()) => Value::Null.to_string(),
             Err(failure) => failure.to_string(),
         },

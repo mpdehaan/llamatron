@@ -5,7 +5,7 @@
 // own area and nowhere else: by the arrows, by the pointer's wheel, and to keep the cursor's row in view. The arrows
 // are shared with a tab box taller than the glass (answer 1126).
 import type { ComponentChildren } from 'preact';
-import type { TargetId } from '../generated/descriptions';
+import type { UiTargetId } from '../generated/descriptions';
 import { SCROLLED_BY_ARROWS, SCROLL_AREA, SCROLL_BOX, useCursorInView } from './scrolling';
 
 /** The arrows, as text. */
@@ -26,7 +26,7 @@ export function ScrollArrows() {
   );
 }
 
-export function ScrollBox({ rows, cursor, children }: { rows: number; cursor: TargetId | null; children: ComponentChildren }) {
+export function ScrollBox({ rows, cursor, children }: { rows: number; cursor: UiTargetId | null; children: ComponentChildren }) {
   const area = useCursorInView(cursor);
   return (
     <div class={`${SCROLL_BOX} ${SCROLLED_BY_ARROWS}`} style={{ '--shown-rows': rows }}>

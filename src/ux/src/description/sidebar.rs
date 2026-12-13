@@ -6,25 +6,25 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::description::button_bar::BarButton;
-use crate::description::details::PageColor;
-use crate::description::list::ListDescription;
-use crate::window::input::KeyRegion;
-use crate::window::targets::TargetId;
+use crate::description::button_bar::UiBarButton;
+use crate::description::details::UiPageColor;
+use crate::description::list::UiListDescription;
+use crate::window::input::UiKeyRegion;
+use crate::window::targets::UiTargetId;
 
 /// The sidebar: the part of it the keys are in, none while they are elsewhere; its modes, with the icon the icons'
 /// cursor is on; the box its list is filtered by, the list, and at its foot the group its list shows where the mode
 /// has groups and the mode's buttons.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct SidebarDescription {
-    pub keys_in: Option<KeyRegion>,
-    pub modes: Vec<SidebarMode>,
+pub struct UiSidebarDescription {
+    pub keys_in: Option<UiKeyRegion>,
+    pub modes: Vec<UiSidebarMode>,
     pub mode_cursor: usize,
-    pub filter: TargetId,
-    pub list: ListDescription,
-    pub group: Option<ButtonDescription>,
-    pub buttons: Vec<BarButton>,
+    pub filter: UiTargetId,
+    pub list: UiListDescription,
+    pub group: Option<UiButtonDescription>,
+    pub buttons: Vec<UiBarButton>,
 }
 
 /// How many mode icons stand in a row, as the page lays them out (two rows of three, the six modes; the page's
@@ -36,18 +36,18 @@ pub const MODES_A_ROW: isize = 3;
 /// which its icon is drawn in.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct SidebarMode {
-    pub target: TargetId,
-    pub id: ModeId,
+pub struct UiSidebarMode {
+    pub target: UiTargetId,
+    pub id: UiModeId,
     pub title: String,
     pub hint: String,
     pub is_chosen: bool,
-    pub color: PageColor,
+    pub color: UiPageColor,
 }
 
 /// Every mode of the sidebar, by the name a front end finds its icon by.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ModeId {
+pub enum UiModeId {
     Scales,
     Patterns,
     Grooves,
@@ -56,16 +56,16 @@ pub enum ModeId {
     Draws,
 }
 
-impl ModeId {
+impl UiModeId {
     /// The color of the pages the mode lists.
-    pub fn color(self) -> PageColor {
+    pub fn color(self) -> UiPageColor {
         match self {
-            ModeId::Scales => PageColor::Scales,
-            ModeId::Patterns => PageColor::Patterns,
-            ModeId::Grooves => PageColor::Grooves,
-            ModeId::Mixers => PageColor::Mixers,
-            ModeId::Generators => PageColor::Generators,
-            ModeId::Draws => PageColor::Draws,
+            UiModeId::Scales => UiPageColor::Scales,
+            UiModeId::Patterns => UiPageColor::Patterns,
+            UiModeId::Grooves => UiPageColor::Grooves,
+            UiModeId::Mixers => UiPageColor::Mixers,
+            UiModeId::Generators => UiPageColor::Generators,
+            UiModeId::Draws => UiPageColor::Draws,
         }
     }
 }
@@ -73,8 +73,8 @@ impl ModeId {
 /// A button: what it says, and what it says under the pointer.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct ButtonDescription {
-    pub target: TargetId,
+pub struct UiButtonDescription {
+    pub target: UiTargetId,
     pub title: String,
     pub hint: String,
 }

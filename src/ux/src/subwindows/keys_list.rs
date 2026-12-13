@@ -5,16 +5,16 @@
 //! actions, each its keys as the tracker shows them beside its action's title.
 
 use crate::actions::taking_keys;
-use crate::description::list::ListDescription;
-use crate::window::UxWindow;
+use crate::description::list::UiListDescription;
+use crate::window::UiWindow;
 
 /// The first of the keys list's targets, past every sample's.
 const FIRST_TARGET: u32 = 7000;
 
 /// The keys list for where the person is: the keys of the page, its tab, view or area first, then the keys that act
 /// everywhere, as the tracker's F1 lists them.
-pub fn keys_list(window: &UxWindow) -> ListDescription {
+pub fn keys_list(window: &UiWindow) -> UiListDescription {
     let rows = taking_keys(window)
         .filter_map(|action| Some(vec![action.shown_keys()?, action.title.to_string()]));
-    ListDescription::of_rows(rows.collect(), FIRST_TARGET)
+    UiListDescription::of_rows(rows.collect(), FIRST_TARGET)
 }

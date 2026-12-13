@@ -16,14 +16,14 @@ use llamatron_strings::text::window::{
 
 /// The set's own page's settings the window leaves out: the tracker's visualizers, which the window does not draw.
 const LEFT_OUT_OF_SET_FILE: [&str; 2] = [MSG_VISUALIZER_LABEL, MSG_HIDE_VISUALIZERS_LABEL];
-use llamatron_ux::description::details::{DetailsDescription, PageColor, PageSection};
-use llamatron_ux::description::grid::CharacterGrid;
-use llamatron_ux::description::sidebar::{ModeId, SidebarMode};
+use llamatron_ux::description::details::{UiDetailsDescription, UiPageColor, UiPageSection};
+use llamatron_ux::description::grid::UiCharacterGrid;
+use llamatron_ux::description::sidebar::{UiModeId, UiSidebarMode};
 use llamatron_ux::keys::constants::{DOWN, ENTER, PAGEDOWN, TAB};
-use llamatron_ux::sample_pages::page_sample::PageView;
-use llamatron_ux::sample_pages::sidebar_sample::{ModeList, RowGroup, SidebarSample};
-use llamatron_ux::window::page_address::PageAddress;
-use llamatron_ux::window::targets::TargetId;
+use llamatron_ux::sample_pages::page_sample::UiPageView;
+use llamatron_ux::sample_pages::sidebar_sample::{UiModeList, UiRowGroup, UiSidebarSample};
+use llamatron_ux::window::page_address::UiPageAddress;
+use llamatron_ux::window::targets::UiTargetId;
 
 use crate::constants::{
     BLANK, BLANK_TEXT, BOXES, BOX_BOTTOM, CURSOR, DRAWS, DRAW_END, DRAW_FILE, DRAW_MARKS,
@@ -33,32 +33,32 @@ use crate::constants::{
     SCALES_HEADING, SCALE_FILE, SET_FILE, SET_FILE_NAME, SONGS, SONGS_HEADING, SONG_FILE, TAB_EDGE,
     TITLES_JOINED, USE_MARK,
 };
-use crate::maker::{SampleMaker, Samples};
+use crate::maker::{UiSampleMaker, UiSamples};
 use crate::screen_pages::{body_lines, drawn_page, list_names, tab_titles};
-use crate::targets::Targets;
+use crate::targets::UiTargets;
 
 /// The sidebar's sample, every row's page written on the way.
-pub fn sidebar_sample(maker: &mut SampleMaker) -> Result<SidebarSample, String> {
+pub fn sidebar_sample(maker: &mut UiSampleMaker) -> Result<UiSidebarSample, String> {
     let songs = songs(maker)?;
     let lists = vec![
         scales_list(maker)?,
         patterns_list(maker)?,
         drawn_list(
             maker,
-            (ModeId::Grooves, GROOVES, GROOVES_HEADING),
-            (GROOVE_FILE, PageColor::Grooves),
+            (UiModeId::Grooves, GROOVES, GROOVES_HEADING),
+            (GROOVE_FILE, UiPageColor::Grooves),
         )?,
         mixers_list(maker)?,
         one_group(
-            ModeId::Generators,
+            UiModeId::Generators,
             list_names(&maker.screen(&[GENERATORS]), Some(GENERATORS_HEADING), NEW_ROW),
         ),
         draws_list(maker)?,
     ];
     let modes = MODES.iter().zip(FIRST_MODE_TARGET..).map(|((letter, title, id), target)| {
         let words = [(fill::ACTION, (*title).into()), (fill::KEY, (*letter).into())];
-        SidebarMode {
-            target: TargetId(target),
+        UiSidebarMode {
+            target: UiTargetId(target),
             id: *id,
             title: (*title).to_string(),
             hint: named(MSG_WINDOW_ACTION_HINT, &words),
@@ -66,15 +66,15 @@ pub fn sidebar_sample(maker: &mut SampleMaker) -> Result<SidebarSample, String> 
             color: id.color(),
         }
     });
-    Ok(SidebarSample { modes: modes.collect(), filter: TargetId(FILTER_TARGET), lists, songs })
+    Ok(UiSidebarSample { modes: modes.collect(), filter: UiTargetId(FILTER_TARGET), lists, songs })
 }
 
-fn one_group(mode: ModeId, names: Vec<String>) -> ModeList {
-    ModeList { mode, groups: vec![RowGroup { group: None, names }] }
+fn one_group(mode: UiModeId, names: Vec<String>) -> UiModeList {
+    UiModeList { mode, groups: vec![UiRowGroup { group: None, names }] }
 }
 
-fn item(mode: ModeId, name: &str) -> PageAddress {
-    PageAddress::Item { mode, name: name.to_string() }
+fn item(mode: UiModeId, name: &str) -> UiPageAddress {
+    UiPageAddress::Item { mode, name: name.to_string() }
 }
 
 /// The keys that reach the page of a list page's row: the page's key, Down to the row, ENTER.
@@ -84,34 +84,34 @@ fn row_keys(page: &str, row: usize) -> Vec<&str> {
 
 /// A list page's rows, each opening a page the terminal draws.
 fn drawn_list(
-    maker: &mut SampleMaker,
-    (mode, page, heading): (ModeId, &str, &str),
-    (file, color): (&str, PageColor),
-) -> Result<ModeList, String> {
+    maker: &mut UiSampleMaker,
+    (mode, page, heading): (UiModeId, &str, &str),
+    (file, color): (&str, UiPageColor),
+) -> Result<UiModeList, String> {
     let names = list_names(&maker.screen(&[page]), Some(heading), NEW_ROW);
     for (row, name) in names.iter().enumerate() {
         let sample = drawn_page(&maker.screen(&row_keys(page, row)), color);
-        maker.write_page(&[file, name], item(mode, name), Samples::Tabs(vec![sample]))?;
+        maker.write_page(&[file, name], item(mode, name), UiSamples::Tabs(vec![sample]))?;
     }
     Ok(one_group(mode, names))
 }
 
 /// The scales, each by its name without the mark of what uses it ("G Major (song)"), its page drawn.
-fn scales_list(maker: &mut SampleMaker) -> Result<ModeList, String> {
+fn scales_list(maker: &mut UiSampleMaker) -> Result<UiModeList, String> {
     let names = list_names(&maker.screen(&[SCALES]), Some(SCALES_HEADING), NEW_ROW);
     let names: Vec<String> =
         names.iter().map(|name| name.split(USE_MARK).next().unwrap_or(name).to_string()).collect();
     for (row, name) in names.iter().enumerate() {
-        let sample = drawn_page(&maker.screen(&row_keys(SCALES, row)), PageColor::Scales);
-        let address = item(ModeId::Scales, name);
-        maker.write_page(&[SCALE_FILE, name], address, Samples::Tabs(vec![sample]))?;
+        let sample = drawn_page(&maker.screen(&row_keys(SCALES, row)), UiPageColor::Scales);
+        let address = item(UiModeId::Scales, name);
+        maker.write_page(&[SCALE_FILE, name], address, UiSamples::Tabs(vec![sample]))?;
     }
-    Ok(one_group(ModeId::Scales, names))
+    Ok(one_group(UiModeId::Scales, names))
 }
 
 /// Every pattern group's patterns, each pattern's page in its two views: the piano roll it opens on, the steps on
 /// Tab.
-fn patterns_list(maker: &mut SampleMaker) -> Result<ModeList, String> {
+fn patterns_list(maker: &mut UiSampleMaker) -> Result<UiModeList, String> {
     let groups = tab_titles(&maker.screen(&[PATTERNS]));
     let mut found = Vec::new();
     for (at, group) in groups.into_iter().filter(|title| title != NEW_GROUP).enumerate() {
@@ -119,28 +119,28 @@ fn patterns_list(maker: &mut SampleMaker) -> Result<ModeList, String> {
         let names = list_names(&maker.screen(&to_group), Some(PATTERNS_HEADING), NEW_ROW);
         for (row, name) in names.iter().enumerate() {
             let to_pattern = [to_group.clone(), vec![DOWN; row], vec![ENTER]].concat();
-            let roll = drawn_page(&maker.pattern_screen(&to_pattern), PageColor::Patterns);
+            let roll = drawn_page(&maker.pattern_screen(&to_pattern), UiPageColor::Patterns);
             let to_steps = [to_pattern.as_slice(), &[TAB]].concat();
             let steps = steps_page(maker, &to_steps)?;
             let views = vec![
-                PageView { name: MSG_WINDOW_PIANO_ROLL.to_string(), page: roll },
-                PageView { name: MSG_WINDOW_STEPS.to_string(), page: steps },
+                UiPageView { name: MSG_WINDOW_PIANO_ROLL.to_string(), page: roll },
+                UiPageView { name: MSG_WINDOW_STEPS.to_string(), page: steps },
             ];
-            let address = item(ModeId::Patterns, name);
-            maker.write_page(&[PATTERN_FILE, name], address, Samples::Views(views))?;
+            let address = item(UiModeId::Patterns, name);
+            maker.write_page(&[PATTERN_FILE, name], address, UiSamples::Views(views))?;
         }
-        found.push(RowGroup { group: Some(group), names });
+        found.push(UiRowGroup { group: Some(group), names });
     }
-    Ok(ModeList { mode: ModeId::Patterns, groups: [filter_groups(&found), found].concat() })
+    Ok(UiModeList { mode: UiModeId::Patterns, groups: [filter_groups(&found), found].concat() })
 }
 
 /// The pattern group filter's first two choices, before the groups: every pattern, shown first, and the patterns in
 /// no group, which the tracker's groups leave none of.
-fn filter_groups(groups: &[RowGroup]) -> Vec<RowGroup> {
+fn filter_groups(groups: &[UiRowGroup]) -> Vec<UiRowGroup> {
     let every = groups.iter().flat_map(|group| group.names.iter().cloned()).collect();
     vec![
-        RowGroup { group: Some(MSG_WINDOW_ALL_PATTERNS.to_string()), names: every },
-        RowGroup { group: Some(MSG_WINDOW_UNGROUPED_PATTERNS.to_string()), names: Vec::new() },
+        UiRowGroup { group: Some(MSG_WINDOW_ALL_PATTERNS.to_string()), names: every },
+        UiRowGroup { group: Some(MSG_WINDOW_UNGROUPED_PATTERNS.to_string()), names: Vec::new() },
     ]
 }
 
@@ -148,7 +148,7 @@ fn filter_groups(groups: &[RowGroup]) -> Vec<RowGroup> {
 /// draws them, then each section the tracker lists, opening and closing, open where the tracker opens it at the start;
 /// each section's lines are read with every section opened (PageDown to its heading, ENTER on one closed). Refused
 /// where a section does not open so.
-fn steps_page(maker: &SampleMaker, to_steps: &[&str]) -> Result<DetailsDescription, String> {
+fn steps_page(maker: &UiSampleMaker, to_steps: &[&str]) -> Result<UiDetailsDescription, String> {
     let shut = maker.steps_screen(to_steps);
     let body = body_lines(&shut);
     let headings: Vec<(usize, bool, String)> = body
@@ -173,18 +173,18 @@ fn steps_page(maker: &SampleMaker, to_steps: &[&str]) -> Result<DetailsDescripti
         let names = [(fill::NAMES, titles.join(TITLES_JOINED).into())];
         return Err(named(ERR_WINDOW_STEPS_SECTIONS, &names));
     }
-    let mut targets = Targets::default();
+    let mut targets = UiTargets::default();
     let mut sections = Vec::new();
     for (at, ((_, is_open, title), start)) in headings.iter().zip(&starts).enumerate() {
         let end = starts.get(at + 1).copied().unwrap_or_else(|| table_end(opened, *start));
         let lines = opened[start + 1..end].to_vec();
-        let grid = CharacterGrid { lines };
+        let grid = UiCharacterGrid { lines };
         let target = targets.next_target();
-        sections.push(PageSection { target, title: title.clone(), is_open: *is_open, grid });
+        sections.push(UiPageSection { target, title: title.clone(), is_open: *is_open, grid });
     }
     let first = headings.first().map_or(body.len(), |(at, ..)| *at);
-    let mut page = drawn_page(&shut, PageColor::Patterns);
-    page.grid = Some(CharacterGrid { lines: body[..first].to_vec() });
+    let mut page = drawn_page(&shut, UiPageColor::Patterns);
+    page.grid = Some(UiCharacterGrid { lines: body[..first].to_vec() });
     let every_line: usize = sections.iter().map(|section| section.grid.lines.len() + 1).sum();
     page.tab_box.rows = u32::try_from(first + every_line).unwrap_or(u32::MAX);
     page.sections = sections;
@@ -208,53 +208,53 @@ fn table_end(lines: &[String], from: usize) -> usize {
 }
 
 /// The mixers, each its tab of the Mixers page, which opens on that tab.
-fn mixers_list(maker: &mut SampleMaker) -> Result<ModeList, String> {
-    let tabs = maker.tabs(&[MIXERS], PageColor::Mixers)?;
+fn mixers_list(maker: &mut UiSampleMaker) -> Result<UiModeList, String> {
+    let tabs = maker.tabs(&[MIXERS], UiPageColor::Mixers)?;
     let names: Vec<String> =
         tabs.iter().filter_map(|tab| tab.chosen_tab().map(|chosen| chosen.title.clone())).collect();
     for (at, name) in names.iter().enumerate() {
         let mut turned = tabs.clone();
         turned.rotate_left(at);
-        let address = item(ModeId::Mixers, name);
-        maker.write_page(&[MIXER_FILE, name], address, Samples::Tabs(turned))?;
+        let address = item(UiModeId::Mixers, name);
+        maker.write_page(&[MIXER_FILE, name], address, UiSamples::Tabs(turned))?;
     }
-    Ok(one_group(ModeId::Mixers, names))
+    Ok(one_group(UiModeId::Mixers, names))
 }
 
 /// The draw sections, each opening the Draws page with every section on it, that one open and the cursor on it; each
 /// section's lines are the tracker's while it is open.
-fn draws_list(maker: &mut SampleMaker) -> Result<ModeList, String> {
+fn draws_list(maker: &mut UiSampleMaker) -> Result<UiModeList, String> {
     let lines = maker.screen(&[DRAWS]);
     let names: Vec<String> =
         body_lines(&lines).iter().filter_map(|line| draw_section(line)).collect();
-    let mut targets = Targets::default();
+    let mut targets = UiTargets::default();
     let mut sections = Vec::new();
     for (row, name) in names.iter().enumerate() {
         let opened = maker.screen(&row_keys(DRAWS, row));
         let lines = section_lines(body_lines(&opened), name);
-        sections.push(PageSection {
+        sections.push(UiPageSection {
             target: targets.next_target(),
             title: name.clone(),
             is_open: false,
-            grid: CharacterGrid { lines },
+            grid: UiCharacterGrid { lines },
         });
     }
     for (row, name) in names.iter().enumerate() {
-        let mut page = drawn_page(&lines, PageColor::Draws);
+        let mut page = drawn_page(&lines, UiPageColor::Draws);
         page.grid = None;
         page.sections = sections.clone();
         page.sections[row].is_open = true;
         page.tab_box.rows = section_rows(&page.sections);
         page.cursor = Some(page.sections[row].target);
-        let address = item(ModeId::Draws, name);
-        maker.write_page(&[DRAW_FILE, name], address, Samples::Tabs(vec![page]))?;
+        let address = item(UiModeId::Draws, name);
+        maker.write_page(&[DRAW_FILE, name], address, UiSamples::Tabs(vec![page]))?;
     }
-    Ok(one_group(ModeId::Draws, names))
+    Ok(one_group(UiModeId::Draws, names))
 }
 
 /// The rows the tab box keeps for sections: a row each, and the lines of the longest, so that it keeps its size as any
 /// one opens.
-fn section_rows(sections: &[PageSection]) -> u32 {
+fn section_rows(sections: &[UiPageSection]) -> u32 {
     let longest = sections.iter().map(|section| section.grid.lines.len()).max().unwrap_or_default();
     u32::try_from(sections.len() + longest).unwrap_or(u32::MAX)
 }
@@ -284,18 +284,18 @@ fn draw_section(line: &str) -> Option<String> {
 
 /// The set's songs by name, each song's settings page written with its tabs, and the set's own File/Global page,
 /// captioned as the settings of every song of the set, its visualizers left out.
-fn songs(maker: &mut SampleMaker) -> Result<Vec<String>, String> {
-    let mut samples = maker.tabs(&[SET_FILE], PageColor::SetFile)?;
+fn songs(maker: &mut UiSampleMaker) -> Result<Vec<String>, String> {
+    let mut samples = maker.tabs(&[SET_FILE], UiPageColor::SetFile)?;
     for sample in &mut samples {
         sample.stripe.caption = MSG_WINDOW_FILE_SETTINGS_CAPTION.to_string();
         sample.leave_out_fields(&LEFT_OUT_OF_SET_FILE);
     }
-    maker.write_page(&[SET_FILE_NAME], PageAddress::SetFile, Samples::Tabs(samples))?;
+    maker.write_page(&[SET_FILE_NAME], UiPageAddress::SetFile, UiSamples::Tabs(samples))?;
     let names = list_names(&maker.screen(&[SONGS]), Some(SONGS_HEADING), NEW_ROW);
     for (row, name) in names.iter().enumerate() {
-        let samples = maker.tabs(&row_keys(SONGS, row), PageColor::Songs)?;
-        let address = PageAddress::Song { name: name.clone() };
-        maker.write_page(&[SONG_FILE, name], address, Samples::Tabs(samples))?;
+        let samples = maker.tabs(&row_keys(SONGS, row), UiPageColor::Songs)?;
+        let address = UiPageAddress::Song { name: name.clone() };
+        maker.write_page(&[SONG_FILE, name], address, UiSamples::Tabs(samples))?;
     }
     Ok(names)
 }

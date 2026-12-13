@@ -2,56 +2,57 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The tests' one reader of the window, as the screen reader is the tracker's: it says what a person would see, by
-//! the words on the page, and presses keys and clicks and drags named things through `UxWindow::perform`, moving the
+//! the words on the page, and presses keys and clicks and drags named things through `UiWindow::perform`, moving the
 //! cursor to a named row by what is under it, never by counting presses. A question it cannot answer is added here.
 
 pub mod constants;
 #[cfg(test)]
 mod tests;
 
-use crate::description::arrange::ClipSummary;
-use crate::description::details::{DetailsDescription, FieldDescription};
-use crate::description::info_bar::InfoBarDescription;
-use crate::description::list::ListDescription;
-use crate::description::page::PageDescription;
-use crate::description::sidebar::SidebarDescription;
-use crate::description::subwindow::SubwindowDescription;
-use crate::description::top_bar::TopBarDescription;
+use crate::description::arrange::UiClipSummary;
+use crate::description::details::{UiDetailsDescription, UiFieldDescription};
+use crate::description::info_bar::UiInfoBarDescription;
+use crate::description::list::UiListDescription;
+use crate::description::page::UiPageDescription;
+use crate::description::sidebar::UiSidebarDescription;
+use crate::description::subwindow::UiSubwindowDescription;
+use crate::description::top_bar::UiTopBarDescription;
 use crate::keys::constants::{
     CONTROL_LETTERS, DOWN, ESCAPE, NAMED_KEYS, RIGHT, SPACE, SPACE_BAR, UP,
 };
-use crate::sample_pages::sample_start::SampleStart;
-use crate::window::cursor_place::{CursorPlace, FieldName};
-use crate::window::engine_request::EngineRequest;
+use crate::sample_pages::sample_start::UiSampleStart;
+use crate::window::cursor_place::{UiCursorPlace, UiFieldName};
+use crate::window::engine_request::UiEngineRequest;
 use crate::window::input::{
-    ClickCount, DragPhase, DragStep, KeyStroke, Modifiers, PointerButton, PointerPress, UserInput,
+    UiClickCount, UiDragPhase, UiDragStep, UiKeyStroke, UiModifiers, UiPointerButton,
+    UiPointerPress, UiUserInput,
 };
-use crate::window::targets::{TargetId, TargetTable};
-use crate::window::UxWindow;
+use crate::window::targets::{UiTargetId, UiTargetTable};
+use crate::window::UiWindow;
 
 /// The most rows a move to a named row passes before it gives up.
 const MOST_ROWS: usize = 200;
 
 /// A window, and what it shows: the last description of each region.
-pub struct DescriptionReader {
-    window: UxWindow,
-    top_bar: Option<TopBarDescription>,
-    sidebar: Option<SidebarDescription>,
-    page: Option<PageDescription>,
-    subwindow: Option<SubwindowDescription>,
-    info_bar: Option<InfoBarDescription>,
+pub struct UiDescriptionReader {
+    window: UiWindow,
+    top_bar: Option<UiTopBarDescription>,
+    sidebar: Option<UiSidebarDescription>,
+    page: Option<UiPageDescription>,
+    subwindow: Option<UiSubwindowDescription>,
+    info_bar: Option<UiInfoBarDescription>,
 }
 
-impl DescriptionReader {
+impl UiDescriptionReader {
     /// The window as it starts, on Arrange.
-    pub fn new() -> DescriptionReader {
-        DescriptionReader::opened_on(None)
+    pub fn new() -> UiDescriptionReader {
+        UiDescriptionReader::opened_on(None)
     }
 
     /// The window opened on a sample, as its command line opens it.
-    pub fn opened_on(sample: Option<SampleStart>) -> DescriptionReader {
-        let window = UxWindow::on_sample(sample);
-        let mut reader = DescriptionReader {
+    pub fn opened_on(sample: Option<UiSampleStart>) -> UiDescriptionReader {
+        let window = UiWindow::on_sample(sample);
+        let mut reader = UiDescriptionReader {
             window,
             top_bar: None,
             sidebar: None,
@@ -74,15 +75,15 @@ impl DescriptionReader {
     }
 
     /// Send an input and read what the window then shows; what the engine is asked for.
-    pub fn send(&mut self, input: UserInput) -> Vec<EngineRequest> {
+    pub fn send(&mut self, input: UiUserInput) -> Vec<UiEngineRequest> {
         let asked = self.window.perform(input);
         self.read();
         asked
     }
 
     /// Press a key, named as the tracker's key tables name it.
-    pub fn press(&mut self, key: &str) -> Vec<EngineRequest> {
-        self.send(UserInput::Key(stroke(key)))
+    pub fn press(&mut self, key: &str) -> Vec<UiEngineRequest> {
+        self.send(UiUserInput::Key(stroke(key)))
     }
 
     /// An arrow on the page, the cursor staying at the page's edge: Up past the page's top gives the keys to the top
@@ -95,33 +96,33 @@ impl DescriptionReader {
     }
 
     /// Click a named thing once or twice; false where nothing of that name is shown.
-    pub fn click(&mut self, name: &str, clicks: ClickCount) -> bool {
+    pub fn click(&mut self, name: &str, clicks: UiClickCount) -> bool {
         let target = self.target(name);
         self.click_target(target, clicks)
     }
 
     /// Click the cell in a track's column on a scene's row of Arrange, once or twice; false where Arrange is not shown.
-    pub fn click_cell(&mut self, track: &str, scene: &str, clicks: ClickCount) -> bool {
-        let cell = CursorPlace::Clip { track: track.to_string(), scene: scene.to_string() };
+    pub fn click_cell(&mut self, track: &str, scene: &str, clicks: UiClickCount) -> bool {
+        let cell = UiCursorPlace::Clip { track: track.to_string(), scene: scene.to_string() };
         self.click_place(&cell, clicks)
     }
 
     /// Click a place of the page once or twice; false where the page does not show it.
-    pub fn click_place(&mut self, place: &CursorPlace, clicks: ClickCount) -> bool {
-        let places = self.page().map(PageDescription::places).unwrap_or_default();
-        let target = TargetTable::of(places).target(place);
+    pub fn click_place(&mut self, place: &UiCursorPlace, clicks: UiClickCount) -> bool {
+        let places = self.page().map(UiPageDescription::places).unwrap_or_default();
+        let target = UiTargetTable::of(places).target(place);
         self.click_target(target, clicks)
     }
 
     /// Click a target with the main button; false where there is none.
-    fn click_target(&mut self, target: Option<TargetId>, clicks: ClickCount) -> bool {
+    fn click_target(&mut self, target: Option<UiTargetId>, clicks: UiClickCount) -> bool {
         let Some(target) = target else {
             return false;
         };
-        let modifiers = Modifiers::default();
-        self.send(UserInput::Pointer(PointerPress {
+        let modifiers = UiModifiers::default();
+        self.send(UiUserInput::Pointer(UiPointerPress {
             target,
-            button: PointerButton::Main,
+            button: UiPointerButton::Main,
             clicks,
             modifiers,
         }));
@@ -133,9 +134,9 @@ impl DescriptionReader {
         let Some(target) = self.field(label).map(|field| field.target) else {
             return false;
         };
-        for phase in [DragPhase::Start, DragPhase::Move, DragPhase::End] {
-            let modifiers = Modifiers::default();
-            self.send(UserInput::Drag(DragStep {
+        for phase in [UiDragPhase::Start, UiDragPhase::Move, UiDragPhase::End] {
+            let modifiers = UiModifiers::default();
+            self.send(UiUserInput::Drag(UiDragStep {
                 target,
                 phase,
                 fraction,
@@ -151,7 +152,7 @@ impl DescriptionReader {
     pub fn click_mode(&mut self, title: &str) -> bool {
         let modes = self.sidebar.iter().flat_map(|sidebar| &sidebar.modes);
         let target = modes.into_iter().find(|mode| mode.title == title).map(|mode| mode.target);
-        self.click_target(target, ClickCount::Single)
+        self.click_target(target, UiClickCount::Single)
     }
 
     /// Click the name of the group the sidebar's list shows; false where it shows none.
@@ -161,7 +162,7 @@ impl DescriptionReader {
             .as_ref()
             .and_then(|sidebar| sidebar.group.as_ref())
             .map(|group| group.target);
-        self.click_target(target, ClickCount::Single)
+        self.click_target(target, UiClickCount::Single)
     }
 
     /// The rows of the list the subwindow shows, by their first cell's words; none where no list is open.
@@ -176,7 +177,7 @@ impl DescriptionReader {
         let Some(list) = self.subwindow_list() else {
             return (None, None);
         };
-        let name = |target: Option<TargetId>| {
+        let name = |target: Option<UiTargetId>| {
             let row = list.rows.iter().find(|row| Some(row.target) == target);
             row.map(|row| row.name().to_string())
         };
@@ -187,35 +188,35 @@ impl DescriptionReader {
     pub fn click_subwindow_row(&mut self, name: &str) -> bool {
         let rows = self.subwindow_list().map(|list| list.rows.clone()).unwrap_or_default();
         let target = rows.iter().find(|row| row.name() == name).map(|row| row.target);
-        self.click_target(target, ClickCount::Single)
+        self.click_target(target, UiClickCount::Single)
     }
 
     /// The list the subwindow shows, where one is open with a list.
-    fn subwindow_list(&self) -> Option<&ListDescription> {
+    fn subwindow_list(&self) -> Option<&UiListDescription> {
         match self.subwindow.as_ref()? {
-            SubwindowDescription::Dropdown { list, .. } => Some(list),
-            SubwindowDescription::Open { look, .. } => match look.as_ref() {
-                PageDescription::List(list) => Some(list),
+            UiSubwindowDescription::Dropdown { list, .. } => Some(list),
+            UiSubwindowDescription::Open { look, .. } => match look.as_ref() {
+                UiPageDescription::List(list) => Some(list),
                 _ => None,
             },
-            SubwindowDescription::Closed => None,
+            UiSubwindowDescription::Closed => None,
         }
     }
 
     /// The sidebar as last shown.
-    pub fn sidebar(&self) -> Option<&SidebarDescription> {
+    pub fn sidebar(&self) -> Option<&UiSidebarDescription> {
         self.sidebar.as_ref()
     }
 
     /// The page as last shown.
-    pub fn page(&self) -> Option<&PageDescription> {
+    pub fn page(&self) -> Option<&UiPageDescription> {
         self.page.as_ref()
     }
 
     /// The details page shown, where the page is one.
-    pub fn details(&self) -> Option<&DetailsDescription> {
+    pub fn details(&self) -> Option<&UiDetailsDescription> {
         match self.page()? {
-            PageDescription::Details(details) => Some(details),
+            UiPageDescription::Details(details) => Some(details),
             _ => None,
         }
     }
@@ -242,7 +243,7 @@ impl DescriptionReader {
     }
 
     /// The field with a label on the details page shown.
-    pub fn field(&self, label: &str) -> Option<&FieldDescription> {
+    pub fn field(&self, label: &str) -> Option<&UiFieldDescription> {
         self.details()?.fields().find(|field| field.label == label)
     }
 
@@ -257,30 +258,30 @@ impl DescriptionReader {
     }
 
     /// The clip in a track's column on a scene's row of Arrange.
-    pub fn clip(&self, track: &str, scene: &str) -> Option<&ClipSummary> {
+    pub fn clip(&self, track: &str, scene: &str) -> Option<&UiClipSummary> {
         match self.page()? {
-            PageDescription::Arrange(arrange) => arrange.clip_at(track, scene),
+            UiPageDescription::Arrange(arrange) => arrange.clip_at(track, scene),
             _ => None,
         }
     }
 
     /// What the page's cursor is on.
-    pub fn cursor(&self) -> Option<CursorPlace> {
+    pub fn cursor(&self) -> Option<UiCursorPlace> {
         self.page()?.cursor_place()
     }
 
     /// The row the sidebar's cursor is on.
-    pub fn sidebar_cursor(&self) -> Option<CursorPlace> {
+    pub fn sidebar_cursor(&self) -> Option<UiCursorPlace> {
         self.sidebar.as_ref()?.list.cursor_place()
     }
 
     /// The subwindow over the page, as last shown.
-    pub fn subwindow(&self) -> Option<&SubwindowDescription> {
+    pub fn subwindow(&self) -> Option<&UiSubwindowDescription> {
         self.subwindow.as_ref()
     }
 
     /// The info bar's text, whether it is a refusal, and the page's buttons.
-    pub fn info_bar(&self) -> Option<&InfoBarDescription> {
+    pub fn info_bar(&self) -> Option<&UiInfoBarDescription> {
         self.info_bar.as_ref()
     }
 
@@ -297,12 +298,12 @@ impl DescriptionReader {
         }
         // Right on a tab would show another tab: only the fields' rows are walked.
         let mut fields =
-            line.into_iter().flatten().filter(|place| matches!(place, CursorPlace::Field(_)));
+            line.into_iter().flatten().filter(|place| matches!(place, UiCursorPlace::Field(_)));
         fields.any(|place| self.move_along_row(name, &place))
     }
 
     /// From a place, Right a column at a time to the row's end, down each column met until on a named row.
-    fn move_along_row(&mut self, name: &str, from: &CursorPlace) -> bool {
+    fn move_along_row(&mut self, name: &str, from: &UiCursorPlace) -> bool {
         self.return_to(from);
         for _ in 0..MOST_ROWS {
             let before = self.cursor();
@@ -319,8 +320,8 @@ impl DescriptionReader {
     }
 
     /// The cursor put back on a place by a click, a picker the click opens closed.
-    fn return_to(&mut self, place: &CursorPlace) {
-        self.click_place(place, ClickCount::Single);
+    fn return_to(&mut self, place: &UiCursorPlace) {
+        self.click_place(place, UiClickCount::Single);
         if !self.subwindow_rows().is_empty() {
             self.press(ESCAPE);
         }
@@ -347,8 +348,8 @@ impl DescriptionReader {
     }
 
     /// The target of a thing by its name: on the page first, then in the sidebar's list.
-    fn target(&self, name: &str) -> Option<TargetId> {
-        let page = self.page().map(PageDescription::places).unwrap_or_default();
+    fn target(&self, name: &str) -> Option<UiTargetId> {
+        let page = self.page().map(UiPageDescription::places).unwrap_or_default();
         let sidebar =
             self.sidebar.as_ref().map(|sidebar| sidebar.list.places()).unwrap_or_default();
         let mut places = page.into_iter().chain(sidebar);
@@ -356,38 +357,38 @@ impl DescriptionReader {
     }
 }
 
-impl Default for DescriptionReader {
-    fn default() -> DescriptionReader {
-        DescriptionReader::new()
+impl Default for UiDescriptionReader {
+    fn default() -> UiDescriptionReader {
+        UiDescriptionReader::new()
     }
 }
 
 /// A field's place by its column's heading, where the column has one, and its label.
-pub fn field_place(heading: Option<&str>, label: &str) -> CursorPlace {
+pub fn field_place(heading: Option<&str>, label: &str) -> UiCursorPlace {
     let heading = heading.map(str::to_string);
-    CursorPlace::Field(FieldName { heading, label: label.to_string() })
+    UiCursorPlace::Field(UiFieldName { heading, label: label.to_string() })
 }
 
 /// The name a place is found by: a header's, tab's, section's or row's name, a field's label; none for the corner or a
 /// clip or a `+` cell.
-fn place_name(place: &CursorPlace) -> &str {
+fn place_name(place: &UiCursorPlace) -> &str {
     match place {
-        CursorPlace::TrackHeader(name)
-        | CursorPlace::SceneHeader(name)
-        | CursorPlace::Tab(name)
-        | CursorPlace::Section(name)
-        | CursorPlace::Row(name) => name,
-        CursorPlace::Field(field) => &field.label,
-        CursorPlace::Corner
-        | CursorPlace::Clip { .. }
-        | CursorPlace::AddTrack { .. }
-        | CursorPlace::AddScene => "",
+        UiCursorPlace::TrackHeader(name)
+        | UiCursorPlace::SceneHeader(name)
+        | UiCursorPlace::Tab(name)
+        | UiCursorPlace::Section(name)
+        | UiCursorPlace::Row(name) => name,
+        UiCursorPlace::Field(field) => &field.label,
+        UiCursorPlace::Corner
+        | UiCursorPlace::Clip { .. }
+        | UiCursorPlace::AddTrack { .. }
+        | UiCursorPlace::AddScene => "",
     }
 }
 
 /// The key the web engine sends for a key the tracker names.
-fn stroke(name: &str) -> KeyStroke {
-    let mut modifiers = Modifiers::default();
+fn stroke(name: &str) -> UiKeyStroke {
+    let mut modifiers = UiModifiers::default();
     let control = CONTROL_LETTERS.iter().find(|(_, tracker)| *tracker == name);
     let named = NAMED_KEYS.iter().find(|(_, plain, shifted)| *plain == name || *shifted == name);
     let key = match (control, named) {
@@ -402,5 +403,5 @@ fn stroke(name: &str) -> KeyStroke {
         (None, None) if name == SPACE => SPACE_BAR.to_string(),
         (None, None) => name.to_string(),
     };
-    KeyStroke { key, code: String::new(), modifiers }
+    UiKeyStroke { key, code: String::new(), modifiers }
 }

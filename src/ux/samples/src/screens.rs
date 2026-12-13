@@ -15,36 +15,36 @@ use crate::constants::{BLANK, CURSOR};
 
 /// A screen's size in character cells.
 #[derive(Clone, Copy)]
-pub struct ScreenSize {
+pub struct UiScreenSize {
     pub width: usize,
     pub height: usize,
 }
 
 /// The set's copy the tracker opens, never the example itself.
-pub struct ScreenReader {
+pub struct UiScreenReader {
     set: PathBuf,
 }
 
-impl ScreenReader {
+impl UiScreenReader {
     /// A reader of the set at a path, copied into a folder first; refused where the set cannot be read or copied. No
     /// screen read opens a MIDI port or the sound card: the tracker's sound stays silent until the program's own start
     /// chooses a device, which this never does.
-    pub fn of(set: &Path, folder: &Path) -> Result<ScreenReader, String> {
+    pub fn of(set: &Path, folder: &Path) -> Result<UiScreenReader, String> {
         let name = set.file_name().ok_or_else(|| set.display().to_string())?;
         std::fs::create_dir_all(folder).map_err(|problem| problem.to_string())?;
         let copy = folder.join(name);
         std::fs::copy(set, &copy).map_err(|problem| problem.to_string())?;
-        Ok(ScreenReader { set: copy })
+        Ok(UiScreenReader { set: copy })
     }
 
     /// The lines of a screen of a size after the keys, each with its trailing spaces cut; none where the set does not
     /// open.
-    pub fn screen(&self, keys: &[&str], size: ScreenSize) -> Option<Vec<String>> {
+    pub fn screen(&self, keys: &[&str], size: UiScreenSize) -> Option<Vec<String>> {
         self.tracker(keys, size).map(|tracker| text_lines(&tracker.screen_drawn().lines))
     }
 
     /// The tracker on the set, its screen of a size, after the keys; none where the set does not open.
-    pub fn tracker(&self, keys: &[&str], size: ScreenSize) -> Option<Tracker> {
+    pub fn tracker(&self, keys: &[&str], size: UiScreenSize) -> Option<Tracker> {
         let mut tracker = Tracker::new(Document::open(&self.set).ok()?);
         tracker.app.fluidsynth_installed = true;
         tracker.resize(size.width, size.height);

@@ -7,20 +7,20 @@
 
 use llamatron_strings::text::window::ActionTitle;
 
-use crate::actions::{applies_if, ActionId, UserAction};
-use crate::description::page::PageDescription;
-use crate::keys::chords::KeyChord;
-use crate::window::cursor_place::CursorPlace;
-use crate::window::UxWindow;
+use crate::actions::{applies_if, UiActionId, UiUserAction};
+use crate::description::page::UiPageDescription;
+use crate::keys::chords::UiKeyChord;
+use crate::window::cursor_place::UiCursorPlace;
+use crate::window::UiWindow;
 
-pub static ACTIONS: [UserAction; 1] = [UserAction::new(
-    ActionId::OpenOrCloseSection,
+pub static ACTIONS: [UiUserAction; 1] = [UiUserAction::new(
+    UiActionId::OpenOrCloseSection,
     ActionTitle::OPEN_OR_CLOSE_SECTION,
-    &[KeyChord::SPACE, KeyChord::ENTER],
+    &[UiKeyChord::SPACE, UiKeyChord::ENTER],
 )
 .when(|window| {
     let place = window.describe_page().cursor_place();
-    applies_if(matches!(place, Some(CursorPlace::Section(_))))
+    applies_if(matches!(place, Some(UiCursorPlace::Section(_))))
 })
 .doing(|window, _| {
     window.open_or_close_section();
@@ -28,6 +28,6 @@ pub static ACTIONS: [UserAction; 1] = [UserAction::new(
 })];
 
 /// Whether the page shown has sections that open and close.
-pub fn has_sections(window: &UxWindow) -> bool {
-    matches!(window.describe_page(), PageDescription::Details(details) if !details.sections.is_empty())
+pub fn has_sections(window: &UiWindow) -> bool {
+    matches!(window.describe_page(), UiPageDescription::Details(details) if !details.sections.is_empty())
 }

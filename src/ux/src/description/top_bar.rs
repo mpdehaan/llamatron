@@ -6,9 +6,9 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::actions::ActionId;
-use crate::description::button_bar::BarButton;
-use crate::description::sidebar::ButtonDescription;
+use crate::actions::UiActionId;
+use crate::description::button_bar::UiBarButton;
+use crate::description::sidebar::UiButtonDescription;
 
 /// From its left: the program's name, above the sidebar, whose target and hint are the back arrow's, which goes home
 /// to Arrange from above every page over it; whether a page stands over Arrange; the set's file name and whether the
@@ -16,25 +16,25 @@ use crate::description::sidebar::ButtonDescription;
 /// clock. The keys' cursor is on the button of an action while the keys are on the bar.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct TopBarDescription {
-    pub home: ButtonDescription,
+pub struct UiTopBarDescription {
+    pub home: UiButtonDescription,
     pub is_over_arrange: bool,
     pub set_name: String,
     pub is_set_unsaved: bool,
-    pub set_buttons: Vec<BarButton>,
-    pub song: SongButton,
-    pub buttons: Vec<BarButton>,
+    pub set_buttons: Vec<UiBarButton>,
+    pub song: UiSongButton,
+    pub buttons: Vec<UiBarButton>,
     pub clock_text: String,
-    pub cursor: Option<ActionId>,
+    pub cursor: Option<UiActionId>,
 }
 
 /// The current song's button, split in two: its main part shows the song's name and whether the song has changes not
 /// saved, and opens the song's settings page; its ▾ drops down the set's songs.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct SongButton {
+pub struct UiSongButton {
     pub name: String,
     pub is_unsaved: bool,
-    pub settings: Option<BarButton>,
-    pub songs: Option<BarButton>,
+    pub settings: Option<UiBarButton>,
+    pub songs: Option<UiBarButton>,
 }

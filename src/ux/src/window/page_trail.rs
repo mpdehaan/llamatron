@@ -3,37 +3,37 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The pages open, one over another, Arrange always first.
 
-use crate::window::cursor_place::CursorPlace;
-use crate::window::page_address::PageAddress;
+use crate::window::cursor_place::UiCursorPlace;
+use crate::window::page_address::UiPageAddress;
 
 /// Arrange, and the pages open over it, each with where its cursor is. `ESC` closes the topmost, never Arrange.
-pub struct PageTrail {
-    arrange: PageVisit,
-    over: Vec<PageVisit>,
+pub struct UiPageTrail {
+    arrange: UiPageVisit,
+    over: Vec<UiPageVisit>,
 }
 
 /// One page open, and the cursor's place on it, none until the page first puts it somewhere.
-pub struct PageVisit {
-    pub address: PageAddress,
-    pub cursor: Option<CursorPlace>,
+pub struct UiPageVisit {
+    pub address: UiPageAddress,
+    pub cursor: Option<UiCursorPlace>,
 }
 
-impl PageTrail {
+impl UiPageTrail {
     /// Arrange alone.
-    pub fn at_arrange() -> PageTrail {
-        PageTrail {
-            arrange: PageVisit { address: PageAddress::Arrange, cursor: None },
+    pub fn at_arrange() -> UiPageTrail {
+        UiPageTrail {
+            arrange: UiPageVisit { address: UiPageAddress::Arrange, cursor: None },
             over: Vec::new(),
         }
     }
 
     /// The page on top.
-    pub fn top(&self) -> &PageVisit {
+    pub fn top(&self) -> &UiPageVisit {
         self.over.last().unwrap_or(&self.arrange)
     }
 
     /// The page on top, to move its cursor.
-    pub fn top_mut(&mut self) -> &mut PageVisit {
+    pub fn top_mut(&mut self) -> &mut UiPageVisit {
         match self.over.last_mut() {
             Some(visit) => visit,
             None => &mut self.arrange,
@@ -42,10 +42,10 @@ impl PageTrail {
 
     /// Open a page over the others; a page open already comes back to the top, the pages opened over it closed, so that
     /// no page stands in the trail twice.
-    pub fn open(&mut self, address: PageAddress) {
+    pub fn open(&mut self, address: UiPageAddress) {
         match self.over.iter().position(|visit| visit.address == address) {
             Some(at) => self.over.truncate(at + 1),
-            None => self.over.push(PageVisit { address, cursor: None }),
+            None => self.over.push(UiPageVisit { address, cursor: None }),
         }
     }
 

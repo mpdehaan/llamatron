@@ -11,6 +11,6 @@ use ts_rs::TS;
 /// The drawing's lines, each character one cell of the glass.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct CharacterGrid {
+pub struct UiCharacterGrid {
     pub lines: Vec<String>,
 }

@@ -16,37 +16,38 @@ use llamatron_strings::text::window::{
 };
 
 use crate::actions::bars::{bar_actions, ALL_BARS, TOP_BAR_SET};
-use crate::actions::menus::{exports, Menu, MenuEntry, SystemItem, MENU_BAR};
+use crate::actions::menus::{exports, UiMenu, UiMenuEntry, UiSystemItem, MENU_BAR};
 use crate::actions::{
-    action_for, find, standing, taking_keys, ActionId, ActionOwner, ActionStanding, UserAction,
+    action_for, find, standing, taking_keys, UiActionId, UiActionOwner, UiActionStanding,
+    UiUserAction,
 };
-use crate::description::legend::KeyLegend;
-use crate::description::page::PageDescription;
-use crate::description::subwindow::SubwindowDescription;
-use crate::keys::chords::KeyChord;
+use crate::description::legend::UiKeyLegend;
+use crate::description::page::UiPageDescription;
+use crate::description::subwindow::UiSubwindowDescription;
+use crate::keys::chords::UiKeyChord;
 use crate::keys::constants::{DOWN, ENTER, F1};
-use crate::sample_pages::sample_start::SampleStart;
+use crate::sample_pages::sample_start::UiSampleStart;
 use crate::testing::constants::{SAMPLE_SCENE, SAMPLE_TRACK};
-use crate::testing::DescriptionReader;
-use crate::window::input::{ChosenAction, ClickCount, UserInput};
-use crate::window::UxWindow;
+use crate::testing::UiDescriptionReader;
+use crate::window::input::{UiChosenAction, UiClickCount, UiUserInput};
+use crate::window::UiWindow;
 
 /// The tracker's export categories the File menu's Export lists by their own words, by their place in its list.
 const LIVE_SET_CATEGORY: usize = 0;
 const WAV_CATEGORY: usize = 2;
 
 /// The window opened on every sample, then again with something playing and with the keys list open over it.
-fn every_window() -> impl Iterator<Item = (String, UxWindow)> {
-    SampleStart::all().flat_map(|sample| {
-        let mut playing = UxWindow::on_sample(Some(sample.clone()));
+fn every_window() -> impl Iterator<Item = (String, UiWindow)> {
+    UiSampleStart::all().flat_map(|sample| {
+        let mut playing = UiWindow::on_sample(Some(sample.clone()));
         playing.play();
-        let mut listing = UxWindow::on_sample(Some(sample.clone()));
+        let mut listing = UiWindow::on_sample(Some(sample.clone()));
         if let Some(keys_list) = action_for(&listing, F1) {
             keys_list.perform(&mut listing, None);
         }
         let name = sample.name().to_string();
         [
-            (name.clone(), UxWindow::on_sample(Some(sample))),
+            (name.clone(), UiWindow::on_sample(Some(sample))),
             (format!("{name}, playing"), playing),
             (format!("{name}, keys list open"), listing),
         ]
@@ -54,8 +55,8 @@ fn every_window() -> impl Iterator<Item = (String, UxWindow)> {
 }
 
 /// Every action a bar, the menu tree or the Export dialog lists, as many times as it lists it.
-fn listed() -> Vec<ActionId> {
-    let menus = MENU_BAR.iter().flat_map(Menu::actions);
+fn listed() -> Vec<UiActionId> {
+    let menus = MENU_BAR.iter().flat_map(UiMenu::actions);
     bar_actions().chain(menus).chain(exports()).collect()
 }
 
@@ -64,8 +65,8 @@ fn listed() -> Vec<ActionId> {
 #[test]
 fn every_action_a_bar_or_menu_lists_is_in_the_table_once_and_every_other_has_a_key() {
     let listed = listed();
-    let bars: Vec<ActionId> = bar_actions().collect();
-    let menus: Vec<ActionId> = MENU_BAR.iter().flat_map(Menu::actions).collect();
+    let bars: Vec<UiActionId> = bar_actions().collect();
+    let menus: Vec<UiActionId> = MENU_BAR.iter().flat_map(UiMenu::actions).collect();
     for id in &listed {
         assert!(find(*id).is_some(), "{id:?} is listed but in no owner's table");
         for kind in [&bars, &menus] {
@@ -73,7 +74,7 @@ fn every_action_a_bar_or_menu_lists_is_in_the_table_once_and_every_other_has_a_k
             assert!(count <= 1, "{id:?} is listed twice");
         }
     }
-    for action in UserAction::all() {
+    for action in UiUserAction::all() {
         let is_listed = listed.contains(&action.id);
         assert!(is_listed || !action.keys.is_empty(), "{:?} cannot be reached", action.id);
     }
@@ -82,7 +83,7 @@ fn every_action_a_bar_or_menu_lists_is_in_the_table_once_and_every_other_has_a_k
 #[test]
 fn no_two_actions_share_a_name_and_every_one_has_a_title() {
     let mut names = Vec::new();
-    for action in UserAction::all() {
+    for action in UiUserAction::all() {
         assert!(!names.contains(&action.id), "{:?} is in the table twice", action.id);
         names.push(action.id);
         assert!(!action.title.is_empty(), "{:?} has no title", action.id);
@@ -102,7 +103,7 @@ fn no_two_actions_that_a_key_reaches_at_once_share_the_key() {
 #[test]
 fn a_bar_never_shows_the_actions_of_two_pages() {
     for bar in ALL_BARS {
-        let mut owners: Vec<ActionOwner> = bar
+        let mut owners: Vec<UiActionOwner> = bar
             .iter()
             .copied()
             .flatten()
@@ -110,7 +111,7 @@ fn a_bar_never_shows_the_actions_of_two_pages() {
             .map(|(owner, _)| owner)
             .collect();
         owners.dedup();
-        owners.retain(|owner| *owner != ActionOwner::Window);
+        owners.retain(|owner| *owner != UiActionOwner::Window);
         assert!(owners.len() <= 1, "{owners:?}");
     }
 }
@@ -119,12 +120,12 @@ fn a_bar_never_shows_the_actions_of_two_pages() {
 fn the_legend_shows_the_pages_own_keys_never_the_windows_own_nor_an_action_a_button_or_menu_shows()
 {
     let windows_own: Vec<&str> =
-        ActionOwner::Window.actions().iter().map(|action| action.title).collect();
+        UiActionOwner::Window.actions().iter().map(|action| action.title).collect();
     let listed: Vec<&str> =
         listed().into_iter().filter_map(find).map(|(_, action)| action.title).collect();
     let mut is_any_shown = false;
     for (name, window) in every_window() {
-        for key in KeyLegend::of(&window).keys {
+        for key in UiKeyLegend::of(&window).keys {
             is_any_shown = true;
             let title = key.title.as_str();
             assert!(
@@ -138,21 +139,21 @@ fn the_legend_shows_the_pages_own_keys_never_the_windows_own_nor_an_action_a_but
 }
 
 /// The titles of the keys list's rows, opened with `F1` over what the reader shows; none where it does not open.
-fn keys_listed(reader: &mut DescriptionReader) -> Vec<String> {
+fn keys_listed(reader: &mut UiDescriptionReader) -> Vec<String> {
     reader.press(F1);
-    let Some(SubwindowDescription::Open { look, .. }) = reader.subwindow() else {
+    let Some(UiSubwindowDescription::Open { look, .. }) = reader.subwindow() else {
         return Vec::new();
     };
-    let PageDescription::List(list) = look.as_ref() else {
+    let UiPageDescription::List(list) = look.as_ref() else {
         return Vec::new();
     };
     list.rows.iter().filter_map(|row| row.cells.last()).map(|cell| cell.text.clone()).collect()
 }
 
 /// Arrange, the cursor put on a named header by a click.
-fn on_arranges(header: &str) -> DescriptionReader {
-    let mut reader = DescriptionReader::new();
-    assert!(reader.click(header, ClickCount::Single), "{header} is on Arrange");
+fn on_arranges(header: &str) -> UiDescriptionReader {
+    let mut reader = UiDescriptionReader::new();
+    assert!(reader.click(header, UiClickCount::Single), "{header} is on Arrange");
     reader
 }
 
@@ -180,8 +181,8 @@ fn the_keys_list_names_exactly_the_actions_with_keys_that_apply_where_the_cursor
 #[test]
 fn b_on_an_empty_cell_is_a_key_the_keys_list_names() {
     let empty_cell = "lead";
-    let mut on_empty = DescriptionReader::new();
-    assert!(on_empty.click_cell(empty_cell, SAMPLE_SCENE, ClickCount::Single));
+    let mut on_empty = UiDescriptionReader::new();
+    assert!(on_empty.click_cell(empty_cell, SAMPLE_SCENE, UiClickCount::Single));
     let titles = keys_listed(&mut on_empty);
     assert!(titles.contains(&ActionTitle::BLANK_PATTERN.to_string()), "{titles:?}");
 }
@@ -189,34 +190,37 @@ fn b_on_an_empty_cell_is_a_key_the_keys_list_names() {
 #[test]
 fn each_sidebar_mode_shows_its_own_buttons_at_its_foot_add_first() {
     let expected = [
-        ("Scales", vec![ActionId::Add, ActionId::Sort]),
-        ("Patterns", vec![ActionId::Add, ActionId::Group, ActionId::Ungroup, ActionId::Sort]),
-        ("Grooves", vec![ActionId::Add]),
+        ("Scales", vec![UiActionId::Add, UiActionId::Sort]),
+        (
+            "Patterns",
+            vec![UiActionId::Add, UiActionId::Group, UiActionId::Ungroup, UiActionId::Sort],
+        ),
+        ("Grooves", vec![UiActionId::Add]),
         ("Mixers", vec![]),
-        ("Generators", vec![ActionId::Add, ActionId::Sort]),
+        ("Generators", vec![UiActionId::Add, UiActionId::Sort]),
         ("Draws", vec![]),
     ];
-    let mut reader = DescriptionReader::new();
+    let mut reader = UiDescriptionReader::new();
     for (mode, buttons) in expected {
         assert!(reader.click_mode(mode));
         let foot = reader.sidebar().map(|sidebar| sidebar.buttons.clone()).unwrap_or_default();
-        let actions: Vec<ActionId> = foot.iter().map(|button| button.action).collect();
+        let actions: Vec<UiActionId> = foot.iter().map(|button| button.action).collect();
         assert_eq!(actions, buttons, "{mode}");
     }
 }
 
 #[test]
 fn the_song_wizard_is_a_top_bar_button_in_every_mode_and_choosing_it_leaves_the_list_as_it_is() {
-    let mut reader = DescriptionReader::new();
+    let mut reader = UiDescriptionReader::new();
     let titles: Vec<String> = reader
         .sidebar()
         .map(|sidebar| sidebar.modes.iter().map(|mode| mode.title.clone()).collect())
         .unwrap_or_default();
-    assert!(TOP_BAR_SET.iter().any(|group| group.contains(&ActionId::SongWizard)));
+    assert!(TOP_BAR_SET.iter().any(|group| group.contains(&UiActionId::SongWizard)));
     for title in titles {
         assert!(reader.click_mode(&title));
         let sidebar = reader.sidebar().cloned().expect("the sidebar shows");
-        reader.send(UserInput::Action(ChosenAction { action: ActionId::SongWizard }));
+        reader.send(UiUserInput::Action(UiChosenAction { action: UiActionId::SongWizard }));
         let told = reader.info_bar().map(|bar| bar.text.clone()).unwrap_or_default();
         let not_built =
             named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, ActionTitle::SONG_WIZARD.into())]);
@@ -227,10 +231,10 @@ fn the_song_wizard_is_a_top_bar_button_in_every_mode_and_choosing_it_leaves_the_
 
 #[test]
 fn an_action_not_built_says_so_in_the_info_bar_when_done() {
-    let mut reader = DescriptionReader::new();
+    let mut reader = UiDescriptionReader::new();
     assert!(reader.click_mode("Scales"));
-    reader.press(KeyChord::ENTER.name);
-    reader.press(KeyChord::S.name);
+    reader.press(UiKeyChord::ENTER.name);
+    reader.press(UiKeyChord::S.name);
     let told = reader.info_bar().map(|bar| bar.text.clone()).unwrap_or_default();
     assert_eq!(told, named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, ActionTitle::SORT.into())]));
 }
@@ -238,15 +242,15 @@ fn an_action_not_built_says_so_in_the_info_bar_when_done() {
 #[test]
 fn a_song_chosen_from_the_top_bars_songs_shows_arrange_on_it_closing_every_page_over_arrange() {
     let song = "duck_blur";
-    let mut reader = DescriptionReader::new();
+    let mut reader = UiDescriptionReader::new();
     let is_on_arrange =
-        |reader: &DescriptionReader| matches!(reader.page(), Some(PageDescription::Arrange(_)));
-    let songs = UserInput::Action(ChosenAction { action: ActionId::Songs });
-    assert!(reader.click(SAMPLE_TRACK, ClickCount::Double));
+        |reader: &UiDescriptionReader| matches!(reader.page(), Some(UiPageDescription::Arrange(_)));
+    let songs = UiUserInput::Action(UiChosenAction { action: UiActionId::Songs });
+    assert!(reader.click(SAMPLE_TRACK, UiClickCount::Double));
     reader.send(songs.clone());
     assert!(reader.click_subwindow_row(song));
     assert!(is_on_arrange(&reader), "a click loads, never opens");
-    assert!(reader.click(SAMPLE_TRACK, ClickCount::Double));
+    assert!(reader.click(SAMPLE_TRACK, UiClickCount::Double));
     reader.send(songs);
     reader.press(ENTER);
     assert!(is_on_arrange(&reader), "ENTER loads too");
@@ -255,38 +259,38 @@ fn a_song_chosen_from_the_top_bars_songs_shows_arrange_on_it_closing_every_page_
 
 #[test]
 fn a_button_whose_action_is_not_built_says_so_under_the_pointer_and_every_other_does_something() {
-    let not_built = |action: &UserAction| {
+    let not_built = |action: &UiUserAction| {
         action.hint().ends_with(&named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, "".into())]))
     };
-    for action in UserAction::all() {
+    for action in UiUserAction::all() {
         assert_eq!(not_built(action), action.does.is_none(), "{:?}", action.id);
     }
-    let fracture = find(ActionId::Fracture).expect("Fracture is in the table").1;
+    let fracture = find(UiActionId::Fracture).expect("Fracture is in the table").1;
     assert!(not_built(fracture));
 }
 
 #[test]
 fn a_patterns_page_shows_the_switch_between_its_two_views_and_no_other_page_does() {
-    let mut reader = DescriptionReader::new();
+    let mut reader = UiDescriptionReader::new();
     let switch =
-        |reader: &DescriptionReader| reader.details().and_then(|page| page.view_switch.clone());
-    assert!(reader.click_cell(SAMPLE_TRACK, SAMPLE_SCENE, ClickCount::Double));
+        |reader: &UiDescriptionReader| reader.details().and_then(|page| page.view_switch.clone());
+    assert!(reader.click_cell(SAMPLE_TRACK, SAMPLE_SCENE, UiClickCount::Double));
     assert!(switch(&reader).is_none());
     reader.press(DOWN);
     reader.press(ENTER);
-    let view = |reader: &DescriptionReader| switch(reader).map(|switch| switch.view);
+    let view = |reader: &UiDescriptionReader| switch(reader).map(|switch| switch.view);
     assert_eq!(view(&reader).as_deref(), Some(MSG_WINDOW_PIANO_ROLL));
     let button = switch(&reader).map(|switch| (switch.button.action, switch.button.standing));
-    assert_eq!(button, Some((ActionId::StepsOrPianoRoll, ActionStanding::Applies)));
+    assert_eq!(button, Some((UiActionId::StepsOrPianoRoll, UiActionStanding::Applies)));
     let roll = reader.details_text();
-    reader.send(UserInput::Action(ChosenAction { action: ActionId::StepsOrPianoRoll }));
+    reader.send(UiUserInput::Action(UiChosenAction { action: UiActionId::StepsOrPianoRoll }));
     assert_eq!(view(&reader).as_deref(), Some(MSG_WINDOW_STEPS));
     assert_ne!(reader.details_text(), roll);
 }
 
 #[test]
 fn a_click_on_a_sidebar_mode_shows_its_heading_and_its_own_list() {
-    let mut reader = DescriptionReader::new();
+    let mut reader = UiDescriptionReader::new();
     assert!(reader.click_mode("Grooves"));
     let sidebar = reader.sidebar().expect("the sidebar is described");
     assert!(sidebar.modes.iter().any(|mode| mode.is_chosen && mode.title == "Grooves"));
@@ -295,12 +299,12 @@ fn a_click_on_a_sidebar_mode_shows_its_heading_and_its_own_list() {
 }
 
 /// The titles of a menu's entries, in order: an item's its action's, a system item's its action's.
-fn titles(menu: &Menu) -> Vec<&'static str> {
-    let title = |id: ActionId| find(id).map_or("", |(_, action)| action.title);
+fn titles(menu: &UiMenu) -> Vec<&'static str> {
+    let title = |id: UiActionId| find(id).map_or("", |(_, action)| action.title);
     let entries = menu.entries.iter().map(|entry| match entry {
-        MenuEntry::Item(id, _) => title(*id),
-        MenuEntry::Under(under) => under.title,
-        MenuEntry::System(item) => title(item.action()),
+        UiMenuEntry::Item(id, _) => title(*id),
+        UiMenuEntry::Under(under) => under.title,
+        UiMenuEntry::System(item) => title(item.action()),
     });
     entries.collect()
 }
@@ -340,17 +344,17 @@ fn the_menu_bar_holds_only_what_the_user_chose_in_the_trackers_words() {
 
 #[test]
 fn save_and_every_edit_item_are_greyed_while_the_window_holds_no_set() {
-    let window = UxWindow::default();
-    assert_eq!(standing(&window, ActionId::Save), ActionStanding::Greyed);
-    assert_eq!(standing(&window, ActionId::Open), ActionStanding::Applies);
+    let window = UiWindow::default();
+    assert_eq!(standing(&window, UiActionId::Save), UiActionStanding::Greyed);
+    assert_eq!(standing(&window, UiActionId::Open), UiActionStanding::Applies);
     let [_, _, edit, _, _] = &MENU_BAR;
-    assert!(edit.actions().iter().all(|id| standing(&window, *id) == ActionStanding::Greyed));
+    assert!(edit.actions().iter().all(|id| standing(&window, *id) == UiActionStanding::Greyed));
 }
 
 #[test]
 fn cut_copy_paste_and_delete_are_the_systems_and_none_is_taken_while_no_set_is_held() {
     let [_, _, edit, _, _] = &MENU_BAR;
-    let system = [SystemItem::Cut, SystemItem::Copy, SystemItem::Paste, SystemItem::Delete];
+    let system = [UiSystemItem::Cut, UiSystemItem::Copy, UiSystemItem::Paste, UiSystemItem::Delete];
     assert_eq!(edit.system_items(), system);
     for (name, mut window) in every_window() {
         assert!(window.description().system_items_taken.is_empty(), "{name}");

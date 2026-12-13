@@ -6,23 +6,23 @@ use std::ops::RangeInclusive;
 
 use crate::keys::constants::{CONTROL_LETTERS, MARKS, NAMED_KEYS, SPACE, SPACE_BAR};
 use crate::keys::key_names::tracker_key;
-use crate::window::input::{KeyStroke, Modifiers};
+use crate::window::input::{UiKeyStroke, UiModifiers};
 
 /// The letters and digits, every one of which reaches the page.
 const LETTERS: RangeInclusive<char> = 'a'..='z';
 const CAPITALS: RangeInclusive<char> = 'A'..='Z';
 const DIGITS: RangeInclusive<char> = '0'..='9';
 
-fn stroke(key: &str, modifiers: Modifiers) -> KeyStroke {
-    KeyStroke { key: key.to_string(), code: String::new(), modifiers }
+fn stroke(key: &str, modifiers: UiModifiers) -> UiKeyStroke {
+    UiKeyStroke { key: key.to_string(), code: String::new(), modifiers }
 }
 
-fn plain(key: &str) -> KeyStroke {
-    stroke(key, Modifiers::default())
+fn plain(key: &str) -> UiKeyStroke {
+    stroke(key, UiModifiers::default())
 }
 
-fn shifted(key: &str) -> KeyStroke {
-    stroke(key, Modifiers { shift: true, ..Modifiers::default() })
+fn shifted(key: &str) -> UiKeyStroke {
+    stroke(key, UiModifiers { shift: true, ..UiModifiers::default() })
 }
 
 #[test]
@@ -52,7 +52,7 @@ fn every_named_key_that_reaches_the_page_has_the_trackers_name_alone_and_with_sh
 
 #[test]
 fn every_control_chord_of_the_tracker_has_its_name() {
-    let control = Modifiers { control: true, ..Modifiers::default() };
+    let control = UiModifiers { control: true, ..UiModifiers::default() };
     for (letter, name) in CONTROL_LETTERS {
         assert_eq!(
             tracker_key(&stroke(letter, control)),
@@ -68,21 +68,21 @@ fn a_key_not_in_the_list_is_refused_never_guessed() {
     for key in unlisted {
         assert_eq!(tracker_key(&plain(key)), None, "{key}");
     }
-    let control = Modifiers { control: true, ..Modifiers::default() };
+    let control = UiModifiers { control: true, ..UiModifiers::default() };
     let unbound = "q";
     assert_eq!(tracker_key(&stroke(unbound, control)), None);
 }
 
 #[test]
 fn a_command_chord_is_left_to_the_menu_bar() {
-    let command = Modifiers { command: true, ..Modifiers::default() };
+    let command = UiModifiers { command: true, ..UiModifiers::default() };
     let open = "o";
     assert_eq!(tracker_key(&stroke(open, command)), None);
 }
 
 #[test]
 fn a_mark_typed_with_option_is_named_as_the_mark() {
-    let option = Modifiers { alt: true, shift: false, ..Modifiers::default() };
+    let option = UiModifiers { alt: true, shift: false, ..UiModifiers::default() };
     let hash = "#";
     assert_eq!(tracker_key(&stroke(hash, option)), Some(hash.to_string()));
 }

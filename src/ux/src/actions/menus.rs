@@ -14,36 +14,36 @@ use llamatron_strings::text::window::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::actions::{standing, ActionId, ActionStanding};
+use crate::actions::{standing, UiActionId, UiActionStanding};
 use crate::keys::constants::{O, Q, S, SLASH, Z};
-use crate::window::UxWindow;
+use crate::window::UiWindow;
 
 /// A menu: its title, whose items it holds, and its entries in order.
-pub struct Menu {
+pub struct UiMenu {
     pub title: &'static str,
-    pub kind: MenuKind,
-    pub entries: &'static [MenuEntry],
+    pub kind: UiMenuKind,
+    pub entries: &'static [UiMenuEntry],
 }
 
 /// Whose a menu is: llamatron's own, or one the system fills or adds to (its Window menu; the Help menu, where it
 /// puts its search).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum MenuKind {
+pub enum UiMenuKind {
     Own,
     SystemWindow,
     SystemHelp,
 }
 
 /// An entry of a menu: an action's item with its shortcut; a menu that opens from it; or one of the system's own items.
-pub enum MenuEntry {
-    Item(ActionId, Option<Shortcut>),
-    Under(&'static Menu),
-    System(SystemItem),
+pub enum UiMenuEntry {
+    Item(UiActionId, Option<UiShortcut>),
+    Under(&'static UiMenu),
+    System(UiSystemItem),
 }
 
 /// A shortcut: Command and a key, Shift and Command and a key, or a key alone, the key by the tracker's name for it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Shortcut {
+pub enum UiShortcut {
     Command(&'static str),
     ShiftCommand(&'static str),
     Alone(&'static str),
@@ -52,110 +52,110 @@ pub enum Shortcut {
 /// The Edit menu's items that are the system's own, each standing for llamatron's action of the same name: the system
 /// acts on a text box's text, and the page passes it on anywhere else.
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SystemItem {
+pub enum UiSystemItem {
     Cut,
     Copy,
     Paste,
     Delete,
 }
 
-impl SystemItem {
+impl UiSystemItem {
     /// llamatron's action of the same name.
-    pub fn action(self) -> ActionId {
+    pub fn action(self) -> UiActionId {
         match self {
-            SystemItem::Cut => ActionId::Cut,
-            SystemItem::Copy => ActionId::Copy,
-            SystemItem::Paste => ActionId::Paste,
-            SystemItem::Delete => ActionId::Delete,
+            UiSystemItem::Cut => UiActionId::Cut,
+            UiSystemItem::Copy => UiActionId::Copy,
+            UiSystemItem::Paste => UiActionId::Paste,
+            UiSystemItem::Delete => UiActionId::Delete,
         }
     }
 }
 
-static MIDI_EXPORT: Menu = Menu {
+static MIDI_EXPORT: UiMenu = UiMenu {
     title: MSG_MIDI_EXPORT_HEADING,
-    kind: MenuKind::Own,
+    kind: UiMenuKind::Own,
     entries: &[
-        MenuEntry::Item(ActionId::ExportStems, None),
-        MenuEntry::Item(ActionId::ExportMultitrack, None),
-        MenuEntry::Item(ActionId::ExportClips, None),
-        MenuEntry::Item(ActionId::ExportGeneralMidi, None),
+        UiMenuEntry::Item(UiActionId::ExportStems, None),
+        UiMenuEntry::Item(UiActionId::ExportMultitrack, None),
+        UiMenuEntry::Item(UiActionId::ExportClips, None),
+        UiMenuEntry::Item(UiActionId::ExportGeneralMidi, None),
     ],
 };
 
-static EXPORT: Menu = Menu {
+static EXPORT: UiMenu = UiMenu {
     title: PageName::EXPORT,
-    kind: MenuKind::Own,
+    kind: UiMenuKind::Own,
     entries: &[
-        MenuEntry::Item(ActionId::ExportLiveSet, None),
-        MenuEntry::Under(&MIDI_EXPORT),
-        MenuEntry::Item(ActionId::ExportWav, None),
+        UiMenuEntry::Item(UiActionId::ExportLiveSet, None),
+        UiMenuEntry::Under(&MIDI_EXPORT),
+        UiMenuEntry::Item(UiActionId::ExportWav, None),
     ],
 };
 
 /// The menus on the bar, in its order.
-pub static MENU_BAR: [Menu; 5] = [
-    Menu {
+pub static MENU_BAR: [UiMenu; 5] = [
+    UiMenu {
         title: MSG_WINDOW_MENU_APP,
-        kind: MenuKind::Own,
-        entries: &[MenuEntry::Item(ActionId::Quit, Some(Shortcut::Command(Q)))],
+        kind: UiMenuKind::Own,
+        entries: &[UiMenuEntry::Item(UiActionId::Quit, Some(UiShortcut::Command(Q)))],
     },
-    Menu {
+    UiMenu {
         title: MSG_WINDOW_MENU_FILE,
-        kind: MenuKind::Own,
+        kind: UiMenuKind::Own,
         entries: &[
-            MenuEntry::Item(ActionId::Open, Some(Shortcut::Command(O))),
-            MenuEntry::Item(ActionId::Save, Some(Shortcut::Command(S))),
+            UiMenuEntry::Item(UiActionId::Open, Some(UiShortcut::Command(O))),
+            UiMenuEntry::Item(UiActionId::Save, Some(UiShortcut::Command(S))),
         ],
     },
-    Menu {
+    UiMenu {
         title: MSG_WINDOW_MENU_EDIT,
-        kind: MenuKind::Own,
+        kind: UiMenuKind::Own,
         entries: &[
-            MenuEntry::Item(ActionId::Undo, Some(Shortcut::Command(Z))),
-            MenuEntry::Item(ActionId::Redo, Some(Shortcut::ShiftCommand(Z))),
-            MenuEntry::System(SystemItem::Cut),
-            MenuEntry::System(SystemItem::Copy),
-            MenuEntry::System(SystemItem::Paste),
-            MenuEntry::System(SystemItem::Delete),
+            UiMenuEntry::Item(UiActionId::Undo, Some(UiShortcut::Command(Z))),
+            UiMenuEntry::Item(UiActionId::Redo, Some(UiShortcut::ShiftCommand(Z))),
+            UiMenuEntry::System(UiSystemItem::Cut),
+            UiMenuEntry::System(UiSystemItem::Copy),
+            UiMenuEntry::System(UiSystemItem::Paste),
+            UiMenuEntry::System(UiSystemItem::Delete),
         ],
     },
-    Menu { title: MSG_WINDOW_MENU_WINDOW, kind: MenuKind::SystemWindow, entries: &[] },
-    Menu {
+    UiMenu { title: MSG_WINDOW_MENU_WINDOW, kind: UiMenuKind::SystemWindow, entries: &[] },
+    UiMenu {
         title: MSG_WINDOW_MENU_HELP,
-        kind: MenuKind::SystemHelp,
-        entries: &[MenuEntry::Item(ActionId::KeysList, Some(Shortcut::ShiftCommand(SLASH)))],
+        kind: UiMenuKind::SystemHelp,
+        entries: &[UiMenuEntry::Item(UiActionId::KeysList, Some(UiShortcut::ShiftCommand(SLASH)))],
     },
 ];
 
-impl Menu {
+impl UiMenu {
     /// The actions this menu and the menus under it list, the system's items by their actions.
-    pub fn actions(&self) -> Vec<ActionId> {
+    pub fn actions(&self) -> Vec<UiActionId> {
         let entries = self.entries.iter().flat_map(|entry| match entry {
-            MenuEntry::Item(action, _) => vec![*action],
-            MenuEntry::Under(under) => under.actions(),
-            MenuEntry::System(item) => vec![item.action()],
+            UiMenuEntry::Item(action, _) => vec![*action],
+            UiMenuEntry::Under(under) => under.actions(),
+            UiMenuEntry::System(item) => vec![item.action()],
         });
         entries.collect()
     }
 
     /// The system's items of this menu and of the menus under it, in order.
-    pub fn system_items(&self) -> Vec<SystemItem> {
+    pub fn system_items(&self) -> Vec<UiSystemItem> {
         let found = self.entries.iter().flat_map(|entry| match entry {
-            MenuEntry::System(item) => vec![*item],
-            MenuEntry::Under(under) => under.system_items(),
-            MenuEntry::Item(..) => Vec::new(),
+            UiMenuEntry::System(item) => vec![*item],
+            UiMenuEntry::Under(under) => under.system_items(),
+            UiMenuEntry::Item(..) => Vec::new(),
         });
         found.collect()
     }
 }
 
 /// The exports, in the Export menu's order, MIDI's under it included: what the top bar's Export drops down.
-pub fn exports() -> Vec<ActionId> {
+pub fn exports() -> Vec<UiActionId> {
     EXPORT.actions()
 }
 
 /// The system's Edit items llamatron takes where no text box has the caret: those whose action applies here.
-pub fn system_items_taken(window: &UxWindow) -> Vec<ActionId> {
-    let items = MENU_BAR.iter().flat_map(Menu::system_items).map(SystemItem::action);
-    items.filter(|action| standing(window, *action) == ActionStanding::Applies).collect()
+pub fn system_items_taken(window: &UiWindow) -> Vec<UiActionId> {
+    let items = MENU_BAR.iter().flat_map(UiMenu::system_items).map(UiSystemItem::action);
+    items.filter(|action| standing(window, *action) == UiActionStanding::Applies).collect()
 }

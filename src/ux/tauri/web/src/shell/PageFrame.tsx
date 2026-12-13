@@ -11,12 +11,12 @@
 // glass dimmed behind it.
 import { useRef, useState } from 'preact/hooks';
 import type {
-  ButtonDescription,
-  DetailsDescription,
-  KeyLegend,
-  PageColor,
-  PageDescription,
-  SubwindowDescription,
+  UiButtonDescription,
+  UiDetailsDescription,
+  UiKeyLegend,
+  UiPageColor,
+  UiPageDescription,
+  UiSubwindowDescription,
 } from '../generated/descriptions';
 import { ICONS, Icon } from '../icons';
 import { Details } from '../looks/Details';
@@ -25,21 +25,21 @@ import { Legend } from '../widgets/Legend';
 import { Subwindow } from './Subwindow';
 
 /** The stripe's color on Arrange's own grid, under every page. */
-const HOME: PageColor = 'Home';
+const HOME: UiPageColor = 'Home';
 
 type Frame = {
-  page: PageDescription | null;
+  page: UiPageDescription | null;
   isOverArrange: boolean;
-  home: ButtonDescription | null;
-  subwindow: SubwindowDescription | null;
-  legend: KeyLegend | null;
+  home: UiButtonDescription | null;
+  subwindow: UiSubwindowDescription | null;
+  legend: UiKeyLegend | null;
 };
 
 export function PageFrame({ page, isOverArrange, home, subwindow, legend }: Frame) {
   const details = page?.look === 'Details' ? page : null;
-  const under = useRef<PageDescription | null>(null);
-  const before = useRef<DetailsDescription | null>(null);
-  const leaving = useRef<DetailsDescription | null>(null);
+  const under = useRef<UiPageDescription | null>(null);
+  const before = useRef<UiDetailsDescription | null>(null);
+  const leaving = useRef<UiDetailsDescription | null>(null);
   const [, settle] = useState(0);
   if (page && !details) under.current = page;
   if (details) leaving.current = null;

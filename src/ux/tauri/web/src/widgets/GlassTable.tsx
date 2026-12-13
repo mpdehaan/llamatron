@@ -6,11 +6,11 @@
 // touch, the cursor's row inverted with its mark, the chosen row's dot where the cursor is elsewhere, each row's light,
 // and the row that adds an item. Where the list
 // shows a fixed number of rows, they stand in a box that scrolls.
-import type { ListDescription, GlassRow, TargetId } from '../generated/descriptions';
+import type { UiListDescription, UiListRow, UiTargetId } from '../generated/descriptions';
 import { Light } from './Light';
 import { ScrollBox } from './ScrollBox';
 
-function Row({ row, cursor, chosen }: { row: GlassRow; cursor: TargetId | null; chosen: TargetId | null }) {
+function Row({ row, cursor, chosen }: { row: UiListRow; cursor: UiTargetId | null; chosen: UiTargetId | null }) {
   const marks = [
     row.target === cursor && 'cursor',
     row.target === chosen && 'chosen',
@@ -29,13 +29,13 @@ function Row({ row, cursor, chosen }: { row: GlassRow; cursor: TargetId | null; 
 
 /** The table's columns as its rows' grid: the cursor's mark, each column's measure in cells, and the lights where a
  * row has one. */
-function columns(list: ListDescription): string {
+function columns(list: UiListDescription): string {
   const measures = list.headings.map((heading) => `calc(${heading.cells} * var(--glass-cell))`);
   const lights = list.rows.some((row) => row.light !== null) ? ['var(--light-size)'] : [];
   return ['var(--cursor-mark-width)', ...measures, ...lights].join(' ');
 }
 
-export function GlassTable({ list, cursor }: { list: ListDescription; cursor: TargetId | null }) {
+export function GlassTable({ list, cursor }: { list: UiListDescription; cursor: UiTargetId | null }) {
   const hasHeadings = list.headings.some((heading) => heading.title !== '');
   const rows = list.rows.map((row) => <Row row={row} cursor={cursor} chosen={list.chosen} />);
   return (

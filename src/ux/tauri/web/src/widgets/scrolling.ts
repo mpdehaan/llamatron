@@ -6,7 +6,7 @@
 // the area's top and left (its scroll padding); a scroll arrow moves its box's area by whole rows, a chevron a row of
 // tabs by a tab, and a row of columns by a whole column.
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import type { TargetId } from '../generated/descriptions';
+import type { UiTargetId } from '../generated/descriptions';
 
 /** The classes of a box with scroll arrows and of an area that scrolls inside its own box. */
 export const SCROLL_BOX = 'scroll-box';
@@ -35,7 +35,7 @@ export function keepInView(area: HTMLElement, element: HTMLElement): void {
 
 /** The reference for an area that scrolls inside its box, which brings the cursor's element into view whenever the
  * cursor moves. */
-export function useCursorInView(cursor: TargetId | null) {
+export function useCursorInView(cursor: UiTargetId | null) {
   const area = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const element = area.current?.querySelector<HTMLElement>(`[data-target="${cursor}"]`);

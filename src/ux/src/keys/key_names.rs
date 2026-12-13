@@ -6,10 +6,10 @@
 //! Option is passed over, as the terminal passes it over: on some keyboards it gives a mark of its own, such as `#`.
 
 use crate::keys::constants::{CONTROL_LETTERS, MARKS, NAMED_KEYS, SPACE, SPACE_BAR};
-use crate::window::input::KeyStroke;
+use crate::window::input::UiKeyStroke;
 
 /// The tracker's name for a key, as its key tables name it; none for a key the window does not take.
-pub fn tracker_key(stroke: &KeyStroke) -> Option<String> {
+pub fn tracker_key(stroke: &UiKeyStroke) -> Option<String> {
     let held = stroke.modifiers;
     if held.command {
         return None;

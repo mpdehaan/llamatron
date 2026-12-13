@@ -13,51 +13,51 @@ use crate::keys::constants::{
 
 /// A key an action is pressed with: its name in the tracker's key tables, and the name a person reads.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct KeyChord {
+pub struct UiKeyChord {
     pub name: &'static str,
     pub shown: &'static str,
 }
 
-const fn chord(name: &'static str, shown: &'static str) -> KeyChord {
-    KeyChord { name, shown }
+const fn chord(name: &'static str, shown: &'static str) -> UiKeyChord {
+    UiKeyChord { name, shown }
 }
 
-impl KeyChord {
-    pub const ESCAPE: KeyChord = chord(ESCAPE, KeyName::ESCAPE);
-    pub const F1: KeyChord = chord(F1, KeyName::F1);
-    pub const F3: KeyChord = chord(F3, KeyName::F3);
-    pub const SPACE: KeyChord = chord(SPACE, KeyName::SPACE);
-    pub const ENTER: KeyChord = chord(ENTER, KeyName::ENTER);
-    pub const TAB: KeyChord = chord(TAB, KeyName::TAB);
-    pub const SHIFT_TAB: KeyChord = chord(SHIFT_TAB, KeyName::SHIFT_TAB);
-    pub const CTRL_O: KeyChord = chord(CTRL_O, KeyName::CTRL_O);
-    pub const CTRL_S: KeyChord = chord(CTRL_S, KeyName::CTRL_S);
-    pub const CTRL_T: KeyChord = chord(CTRL_T, KeyName::CTRL_T);
-    pub const CTRL_Y: KeyChord = chord(CTRL_Y, KeyName::CTRL_Y);
-    pub const CTRL_Z: KeyChord = chord(CTRL_Z, KeyName::CTRL_Z);
-    pub const A: KeyChord = chord(A, KeyName::A);
-    pub const B: KeyChord = chord(B, KeyName::B);
-    pub const D: KeyChord = chord(D, KeyName::D);
-    pub const E: KeyChord = chord(E, KeyName::E);
-    pub const F: KeyChord = chord(F, KeyName::F);
-    pub const G: KeyChord = chord(G, KeyName::G);
-    pub const H: KeyChord = chord(H, KeyName::H);
-    pub const I: KeyChord = chord(I, KeyName::I);
-    pub const K: KeyChord = chord(K, KeyName::K);
-    pub const L: KeyChord = chord(L, KeyName::L);
-    pub const M: KeyChord = chord(M, KeyName::M);
-    pub const O: KeyChord = chord(O, KeyName::O);
-    pub const P: KeyChord = chord(P, KeyName::P);
-    pub const R: KeyChord = chord(R, KeyName::R);
-    pub const S: KeyChord = chord(S, KeyName::S);
-    pub const W: KeyChord = chord(W, KeyName::W);
-    pub const X: KeyChord = chord(X, KeyName::X);
-    pub const PERIOD: KeyChord = chord(PERIOD, KeyName::PERIOD);
-    pub const J: KeyChord = chord(J, KeyName::J);
-    pub const LEFT_BRACKET: KeyChord = chord(LEFT_BRACKET, KeyName::LEFT_BRACKET);
-    pub const RIGHT_BRACKET: KeyChord = chord(RIGHT_BRACKET, KeyName::RIGHT_BRACKET);
+impl UiKeyChord {
+    pub const ESCAPE: UiKeyChord = chord(ESCAPE, KeyName::ESCAPE);
+    pub const F1: UiKeyChord = chord(F1, KeyName::F1);
+    pub const F3: UiKeyChord = chord(F3, KeyName::F3);
+    pub const SPACE: UiKeyChord = chord(SPACE, KeyName::SPACE);
+    pub const ENTER: UiKeyChord = chord(ENTER, KeyName::ENTER);
+    pub const TAB: UiKeyChord = chord(TAB, KeyName::TAB);
+    pub const SHIFT_TAB: UiKeyChord = chord(SHIFT_TAB, KeyName::SHIFT_TAB);
+    pub const CTRL_O: UiKeyChord = chord(CTRL_O, KeyName::CTRL_O);
+    pub const CTRL_S: UiKeyChord = chord(CTRL_S, KeyName::CTRL_S);
+    pub const CTRL_T: UiKeyChord = chord(CTRL_T, KeyName::CTRL_T);
+    pub const CTRL_Y: UiKeyChord = chord(CTRL_Y, KeyName::CTRL_Y);
+    pub const CTRL_Z: UiKeyChord = chord(CTRL_Z, KeyName::CTRL_Z);
+    pub const A: UiKeyChord = chord(A, KeyName::A);
+    pub const B: UiKeyChord = chord(B, KeyName::B);
+    pub const D: UiKeyChord = chord(D, KeyName::D);
+    pub const E: UiKeyChord = chord(E, KeyName::E);
+    pub const F: UiKeyChord = chord(F, KeyName::F);
+    pub const G: UiKeyChord = chord(G, KeyName::G);
+    pub const H: UiKeyChord = chord(H, KeyName::H);
+    pub const I: UiKeyChord = chord(I, KeyName::I);
+    pub const K: UiKeyChord = chord(K, KeyName::K);
+    pub const L: UiKeyChord = chord(L, KeyName::L);
+    pub const M: UiKeyChord = chord(M, KeyName::M);
+    pub const O: UiKeyChord = chord(O, KeyName::O);
+    pub const P: UiKeyChord = chord(P, KeyName::P);
+    pub const R: UiKeyChord = chord(R, KeyName::R);
+    pub const S: UiKeyChord = chord(S, KeyName::S);
+    pub const W: UiKeyChord = chord(W, KeyName::W);
+    pub const X: UiKeyChord = chord(X, KeyName::X);
+    pub const PERIOD: UiKeyChord = chord(PERIOD, KeyName::PERIOD);
+    pub const J: UiKeyChord = chord(J, KeyName::J);
+    pub const LEFT_BRACKET: UiKeyChord = chord(LEFT_BRACKET, KeyName::LEFT_BRACKET);
+    pub const RIGHT_BRACKET: UiKeyChord = chord(RIGHT_BRACKET, KeyName::RIGHT_BRACKET);
     /// The digits choosing the sidebar's mode icons, shown together once.
-    pub const ICON_DIGITS: [KeyChord; 6] = [
+    pub const ICON_DIGITS: [UiKeyChord; 6] = [
         chord(ICON_DIGITS[0], KeyName::ONE_TO_SIX),
         chord(ICON_DIGITS[1], KeyName::ONE_TO_SIX),
         chord(ICON_DIGITS[2], KeyName::ONE_TO_SIX),

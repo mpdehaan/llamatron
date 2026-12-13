@@ -14,16 +14,16 @@ use std::fmt::Display;
 use std::path::PathBuf;
 use std::{env, fs};
 
-use llamatron_ux::actions::{standing, ActionId};
-use llamatron_ux::description::legend::KeyLegend;
-use llamatron_ux::window::UxWindow;
+use llamatron_ux::actions::{standing, UiActionId};
+use llamatron_ux::description::legend::UiKeyLegend;
+use llamatron_ux::window::UiWindow;
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
 use serde_json::Value;
 
 use crate::constants::{PICTURES, PICTURE_EXTENSION};
-use crate::window::{stop_problems, Baseline, Covering, StopReport, WindowFacts};
-use crate::{arrange, details, from_crate, lists, main_paths, menus, DoorStep, PageDoor};
+use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport, UiWindowFacts};
+use crate::{arrange, details, from_crate, lists, main_paths, menus, UiDoorStep, UiPageDoor};
 
 /// The variable whose words, while iterating, limit the pages walked whole to those whose names hold them.
 const ONLY_PAGES: &str = "TOUR_PAGES";
@@ -40,14 +40,14 @@ const CLOSED_MARK: &str = "+";
 
 /// A click's answer: what went wrong where nothing has the words clicked.
 #[derive(Deserialize)]
-struct ClickResult {
+struct UiClickResult {
     error: Option<String>,
 }
 
 /// The arrows walked over a page's controls: those never reached from where the cursor opened, and the places not led
 /// back from.
 #[derive(Deserialize)]
-struct Reached {
+struct UiReached {
     missing: Vec<String>,
     stuck: Vec<String>,
 }
@@ -60,9 +60,9 @@ const KEY_JOIN: &str = "|";
 /// The headless page walked from stop to stop: Arrange's stop, which every other is held against; the name of the
 /// page being walked, none on Arrange; the kinds of page walked whole and the tabs checked; where the tour stands, by
 /// its page and tab; and what was found wrong.
-pub(crate) struct Tour {
-    door: PageDoor,
-    baseline: Baseline,
+pub(crate) struct UiTour {
+    door: UiPageDoor,
+    baseline: UiBaseline,
     page: String,
     kinds: BTreeSet<String>,
     tabs: BTreeSet<String>,
@@ -71,20 +71,20 @@ pub(crate) struct Tour {
 }
 
 /// A page's kind, as its caption says it.
-fn kind_of(opened: &StopReport) -> String {
+fn kind_of(opened: &UiStopReport) -> String {
     opened.covering.caption.split(KIND_END).next().unwrap_or_default().to_string()
 }
 
-impl Tour {
+impl UiTour {
     /// The headless page started on Arrange, its first stop the baseline, its picture saved.
-    fn start() -> Tour {
-        let mut door = PageDoor::headless();
-        let first: StopReport = door.ask(&DoorStep::Stop);
-        let (baseline, problems) = Baseline::of(&first);
+    fn start() -> UiTour {
+        let mut door = UiPageDoor::headless();
+        let first: UiStopReport = door.ask(&UiDoorStep::Stop);
+        let (baseline, problems) = UiBaseline::of(&first);
         let place = ARRANGE.to_string();
         let (kinds, tabs) = (BTreeSet::new(), BTreeSet::new());
         let page = String::new();
-        let mut tour = Tour { door, baseline, page, kinds, tabs, place, problems };
+        let mut tour = UiTour { door, baseline, page, kinds, tabs, place, problems };
         fs::create_dir_all(from_crate(PICTURES)).expect("the pictures' folder is made");
         tour.stop();
         tour
@@ -92,7 +92,7 @@ impl Tour {
 
     /// Every control the page shows reached by the arrows from where its cursor opened, and the cursor led back there.
     fn reach(&mut self) {
-        let reached: Reached = self.ask(&DoorStep::Reach);
+        let reached: UiReached = self.ask(&UiDoorStep::Reach);
         for control in reached.missing {
             self.fault(format!(
                 "{control} is not reached by the arrows from where the cursor opens"
@@ -104,14 +104,14 @@ impl Tour {
     }
 
     /// The page's answer to one step.
-    pub(crate) fn ask<T: DeserializeOwned>(&mut self, step: &DoorStep) -> T {
+    pub(crate) fn ask<T: DeserializeOwned>(&mut self, step: &UiDoorStep) -> T {
         self.door.ask(step)
     }
 
     /// Something read from the window the page shows, as it stands.
     pub(crate) fn door_window<T: Send + 'static>(
         &self,
-        read: impl FnOnce(&mut UxWindow) -> T + Send + 'static,
+        read: impl FnOnce(&mut UiWindow) -> T + Send + 'static,
     ) -> T {
         self.door.read_window(read)
     }
@@ -119,21 +119,21 @@ impl Tour {
     /// Keys pressed in turn, untimed.
     pub(crate) fn press(&mut self, keys: &[&str]) {
         let keys = keys.iter().map(|key| (*key).to_string()).collect();
-        let _: Value = self.ask(&DoorStep::Keys { keys });
+        let _: Value = self.ask(&UiDoorStep::Keys { keys });
     }
 
     /// The thing on the glass, or else in the sidebar, with these words clicked; a problem where none is.
     pub(crate) fn click(&mut self, text: &str) {
-        self.click_by(&DoorStep::Click { text: text.to_string() });
+        self.click_by(&UiDoorStep::Click { text: text.to_string() });
     }
 
     /// The sidebar's row with these words clicked; a problem where none is.
     pub(crate) fn click_row(&mut self, text: &str) {
-        self.click_by(&DoorStep::ClickRow { text: text.to_string() });
+        self.click_by(&UiDoorStep::ClickRow { text: text.to_string() });
     }
 
-    fn click_by(&mut self, step: &DoorStep) {
-        let clicked: ClickResult = self.ask(step);
+    fn click_by(&mut self, step: &UiDoorStep) {
+        let clicked: UiClickResult = self.ask(step);
         if let Some(error) = clicked.error {
             self.fault(error);
         }
@@ -152,15 +152,15 @@ impl Tour {
     }
 
     /// The window as it stands, held to every rule of the window as a whole; the tour's place named after it.
-    pub(crate) fn stop(&mut self) -> StopReport {
-        let report: StopReport = self.ask(&DoorStep::Stop);
+    pub(crate) fn stop(&mut self) -> UiStopReport {
+        let report: UiStopReport = self.ask(&UiDoorStep::Stop);
         self.place = self.place_name(&report);
         let facts = self.door.read_window(|window| {
-            let legend = KeyLegend::of(window);
-            WindowFacts {
+            let legend = UiKeyLegend::of(window);
+            UiWindowFacts {
                 legend: legend.keys.into_iter().map(|key| key.title).collect(),
                 legend_lines: legend.lines,
-                preview: standing(window, ActionId::PreviewPattern),
+                preview: standing(window, UiActionId::PreviewPattern),
             }
         });
         for problem in stop_problems(&report, &self.baseline, &facts) {
@@ -172,13 +172,13 @@ impl Tour {
     /// The page just opened walked under its name: its stop; where it is the first page of its kind (pages of a kind
     /// share their tabs, so every rule of a tab is held there once), the page walked whole; then the back arrow,
     /// which goes straight to Arrange. The page's first stop is given back.
-    pub(crate) fn walk_page(&mut self, name: &str) -> StopReport {
+    pub(crate) fn walk_page(&mut self, name: &str) -> UiStopReport {
         self.page = name.to_string();
         let opened = self.stop();
         if self.is_first_of_kind(name, &opened) {
             self.walk_whole(name, &opened);
         }
-        let home: Covering = self.ask(&DoorStep::Back);
+        let home: UiCovering = self.ask(&UiDoorStep::Back);
         self.page.clear();
         self.expect(
             home.back.is_empty() && home.caption.is_empty(),
@@ -190,7 +190,7 @@ impl Tour {
 
     /// Whether the page is the first of its kind (its caption's kind, and its sides' and tabs' titles) walked, among
     /// the pages the tour walks whole: every page, or while iterating only those whose names hold `TOUR_PAGES`.
-    fn is_first_of_kind(&mut self, name: &str, opened: &StopReport) -> bool {
+    fn is_first_of_kind(&mut self, name: &str, opened: &UiStopReport) -> bool {
         let is_walked = env::var(ONLY_PAGES).iter().all(|words| name.contains(words.as_str()));
         let kind =
             [&[kind_of(opened)], &opened.sides[..], &opened.tabs[..]].concat().join(KEY_JOIN);
@@ -199,7 +199,7 @@ impl Tour {
 
     /// The page walked whole: its picture; every control reached by the arrows; each tab of each side shown; its
     /// other view.
-    fn walk_whole(&mut self, name: &str, opened: &StopReport) {
+    fn walk_whole(&mut self, name: &str, opened: &UiStopReport) {
         self.save_picture(name);
         self.reach();
         let kind = kind_of(opened);
@@ -218,7 +218,7 @@ impl Tour {
 
     /// Each tab of the side shown, each but the one chosen clicked and shown chosen, and checked where no tab of the
     /// same title in the same row of tabs on a page of the same kind was (`side` names the kind and the side).
-    fn walk_tabs(&mut self, side: &str, at: &StopReport) {
+    fn walk_tabs(&mut self, side: &str, at: &UiStopReport) {
         let row = [&[side.to_string()], &at.tabs[..]].concat().join(KEY_JOIN);
         let chosen = at.shown.chosen.clone().unwrap_or_default();
         self.check_tab(&row, &chosen);
@@ -234,8 +234,8 @@ impl Tour {
     }
 
     /// The page's other view shown by the button at the glass's top right, its switch clear of the tab box.
-    fn switch_view(&mut self, opened: &StopReport) {
-        let _: Value = self.ask(&DoorStep::Button { hint: VIEW_SWITCH.to_string() });
+    fn switch_view(&mut self, opened: &UiStopReport) {
+        let _: Value = self.ask(&UiDoorStep::Button { hint: VIEW_SWITCH.to_string() });
         let switched = self.stop();
         let other = switched.shown;
         let is_other = other.view.is_some() && other.view != opened.shown.view;
@@ -254,7 +254,7 @@ impl Tour {
     /// Each section of a pattern's steps, every one the tracker lists (a kit's steps have none), shown with its mark,
     /// closed or opened by a click and by ENTER, and left as it was.
     fn open_and_close_each_section(&mut self, is_kit: bool) {
-        let sections: Vec<String> = self.ask(&DoorStep::Sections);
+        let sections: Vec<String> = self.ask(&UiDoorStep::Sections);
         self.expect(
             sections.is_empty() == is_kit,
             format!("the steps show the sections {sections:?}"),
@@ -277,8 +277,8 @@ impl Tour {
         if !self.tabs.insert([row, tab].join(KEY_JOIN)) {
             return;
         }
-        let mut problems: Vec<String> = self.ask(&DoorStep::Dropdowns);
-        problems.extend(self.ask::<Vec<String>>(&DoorStep::Arrows));
+        let mut problems: Vec<String> = self.ask(&UiDoorStep::Dropdowns);
+        problems.extend(self.ask::<Vec<String>>(&UiDoorStep::Arrows));
         for problem in problems {
             self.fault(problem);
         }
@@ -286,12 +286,12 @@ impl Tour {
 
     /// A picture of the window saved in the scratch folder, named after what it shows.
     fn save_picture(&mut self, name: &str) {
-        let _: String = self.ask(&DoorStep::Picture { path: picture_path(name) });
+        let _: String = self.ask(&UiDoorStep::Picture { path: picture_path(name) });
     }
 
     /// A stop named by its page (Arrange where no page stands; the page walked, or else its caption), its tab and its
     /// view.
-    fn place_name(&self, report: &StopReport) -> String {
+    fn place_name(&self, report: &UiStopReport) -> String {
         let caption = report.covering.caption.as_str();
         let page = match (caption.is_empty(), self.page.is_empty()) {
             (true, _) => ARRANGE,
@@ -321,7 +321,7 @@ pub(crate) fn picture_path(name: &str) -> PathBuf {
 /// The main paths a person takes, walked whole on every run and in the commit check, never filtered (main_paths.rs).
 #[test]
 fn every_main_path_opens_moves_between_and_leaves_pages() {
-    let mut tour = Tour::start();
+    let mut tour = UiTour::start();
     main_paths::walk_every_main_path(&mut tour);
     tour.finish();
 }
@@ -329,7 +329,7 @@ fn every_main_path_opens_moves_between_and_leaves_pages() {
 // The tour runs as four, each on a headless page of its own, side by side.
 #[test]
 fn a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop() {
-    let mut tour = Tour::start();
+    let mut tour = UiTour::start();
     tour.save_picture(ARRANGE);
     tour.reach();
     arrange::every_name_carries_its_whole_and_one_too_long_ends_in_a_cut(&mut tour);
@@ -347,7 +347,7 @@ fn a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop() {
 
 #[test]
 fn a_tour_of_every_track_and_scene_page_keeps_every_rule_of_the_window_at_every_stop() {
-    let mut tour = Tour::start();
+    let mut tour = UiTour::start();
     details::a_tracks_page(&mut tour);
     details::every_track_and_scene_of_arrange_opens_its_own_page_naming_it(&mut tour);
     tour.finish();
@@ -355,14 +355,14 @@ fn a_tour_of_every_track_and_scene_page_keeps_every_rule_of_the_window_at_every_
 
 #[test]
 fn a_tour_of_every_clip_page_keeps_every_rule_of_the_window_at_every_stop() {
-    let mut tour = Tour::start();
+    let mut tour = UiTour::start();
     details::every_clip_of_arrange_opens_its_own_page_naming_its_track_and_scene(&mut tour);
     tour.finish();
 }
 
 #[test]
 fn a_tour_of_the_sidebar_and_its_pages_keeps_every_rule_of_the_window_at_every_stop() {
-    let mut tour = Tour::start();
+    let mut tour = UiTour::start();
     lists::a_click_on_each_modes_icon_shows_its_heading_and_its_list_and_each_row_opens_its_page_on_enter(
         &mut tour,
     );

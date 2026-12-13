@@ -6,32 +6,32 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::window::cursor_place::CursorPlace;
+use crate::window::cursor_place::UiCursorPlace;
 
 /// A thing on the page that can be clicked or dragged. The page only sends the number back; the window's table says
 /// what it stands for.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[serde(transparent)]
-pub struct TargetId(pub u32);
+pub struct UiTargetId(pub u32);
 
 /// What each target of a description stands for.
-pub struct TargetTable {
-    entries: Vec<(TargetId, CursorPlace)>,
+pub struct UiTargetTable {
+    entries: Vec<(UiTargetId, UiCursorPlace)>,
 }
 
-impl TargetTable {
+impl UiTargetTable {
     /// The table of a description's places.
-    pub fn of(entries: Vec<(TargetId, CursorPlace)>) -> TargetTable {
-        TargetTable { entries }
+    pub fn of(entries: Vec<(UiTargetId, UiCursorPlace)>) -> UiTargetTable {
+        UiTargetTable { entries }
     }
 
     /// The place a target stands for.
-    pub fn place(&self, target: TargetId) -> Option<&CursorPlace> {
+    pub fn place(&self, target: UiTargetId) -> Option<&UiCursorPlace> {
         self.entries.iter().find(|(id, _)| *id == target).map(|(_, place)| place)
     }
 
     /// The target that stands for a place.
-    pub fn target(&self, place: &CursorPlace) -> Option<TargetId> {
+    pub fn target(&self, place: &UiCursorPlace) -> Option<UiTargetId> {
         self.entries.iter().find(|(_, held)| held == place).map(|(id, _)| *id)
     }
 }

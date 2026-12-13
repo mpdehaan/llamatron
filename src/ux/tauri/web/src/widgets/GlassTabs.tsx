@@ -6,17 +6,17 @@
 // not fit the glass never wrap: the row scrolls sideways, the tab under the cursor or else the chosen one kept in view,
 // with a chevron at each end that has more tabs past it (answer 1112).
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import type { TabLabel, TargetId } from '../generated/descriptions';
+import type { UiTabLabel, UiTargetId } from '../generated/descriptions';
 import { ICONS, Icon, TAB_ICONS } from '../icons';
 import { SCROLL_AREA, TAB_ROW, keepInView, markTabEnds } from './scrolling';
 import { Toggle } from './Toggle';
 
-function tabClass(tab: TabLabel, cursor: TargetId | null): string {
+function tabClass(tab: UiTabLabel, cursor: UiTargetId | null): string {
   const marks = { chosen: tab.is_chosen, 'group-start': tab.is_group_start, cursor: tab.target === cursor };
   return ['tab', ...Object.entries(marks).flatMap(([mark, isMarked]) => (isMarked ? [mark] : []))].join(' ');
 }
 
-export function GlassTabs({ labels, kind, cursor }: { labels: TabLabel[]; kind: 'sides' | 'tabs'; cursor: TargetId | null }) {
+export function GlassTabs({ labels, kind, cursor }: { labels: UiTabLabel[]; kind: 'sides' | 'tabs'; cursor: UiTargetId | null }) {
   const row = useRef<HTMLElement>(null);
   const shown = labels.find((tab) => tab.target === cursor) ?? labels.find((tab) => tab.is_chosen);
   useLayoutEffect(() => {

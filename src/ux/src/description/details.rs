@@ -6,12 +6,12 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::description::button_bar::BarButton;
-use crate::description::envelope::EnvelopeDrawing;
-use crate::description::grid::CharacterGrid;
-use crate::description::list::ListDescription;
-use crate::window::cursor_place::{CursorPlace, FieldName};
-use crate::window::targets::TargetId;
+use crate::description::button_bar::UiBarButton;
+use crate::description::envelope::UiEnvelopeDrawing;
+use crate::description::grid::UiCharacterGrid;
+use crate::description::list::UiListDescription;
+use crate::window::cursor_place::{UiCursorPlace, UiFieldName};
+use crate::window::targets::UiTargetId;
 
 /// One object's page: its stripe, with the caption the glass shows first; its sides and tabs; and what the chosen tab
 /// holds: its column groups stacked top to bottom, a list, such as a clip's patterns, a drawing as the terminal draws
@@ -19,57 +19,57 @@ use crate::window::targets::TargetId;
 /// the page's own buttons under its tab box, as the tracker draws a page's buttons, such as the song page's Save.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct DetailsDescription {
-    pub stripe: PageStripe,
-    pub list: Option<ListDescription>,
-    pub grid: Option<CharacterGrid>,
-    pub sections: Vec<PageSection>,
-    pub sides: Vec<TabLabel>,
-    pub tabs: Vec<TabLabel>,
-    pub tab_box: TabBoxMeasure,
-    pub groups: Vec<ColumnGroupDescription>,
-    pub cursor: Option<TargetId>,
-    pub view_switch: Option<Box<ViewSwitch>>,
-    pub buttons: Vec<BarButton>,
+pub struct UiDetailsDescription {
+    pub stripe: UiPageStripe,
+    pub list: Option<UiListDescription>,
+    pub grid: Option<UiCharacterGrid>,
+    pub sections: Vec<UiPageSection>,
+    pub sides: Vec<UiTabLabel>,
+    pub tabs: Vec<UiTabLabel>,
+    pub tab_box: UiTabBoxMeasure,
+    pub groups: Vec<UiColumnGroupDescription>,
+    pub cursor: Option<UiTargetId>,
+    pub view_switch: Option<Box<UiViewSwitch>>,
+    pub buttons: Vec<UiBarButton>,
 }
 
 /// The button over the glass's top right corner that switches a page between its views, such as a pattern's piano
 /// roll and steps, beside the name of the view shown.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct ViewSwitch {
+pub struct UiViewSwitch {
     pub view: String,
-    pub button: BarButton,
+    pub button: UiBarButton,
 }
 
 /// A section of a page that opens and closes, as each of the draws' does: its title, whether it is open, and its lines
 /// as the terminal draws them while it is open.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct PageSection {
-    pub target: TargetId,
+pub struct UiPageSection {
+    pub target: UiTargetId,
     pub title: String,
     pub is_open: bool,
-    pub grid: CharacterGrid,
+    pub grid: UiCharacterGrid,
 }
 
-impl DetailsDescription {
+impl UiDetailsDescription {
     /// Every target with the place it stands for: the sides and tabs, the list's rows, the sections, then the fields,
     /// group by group and column by column.
-    pub fn places(&self) -> Vec<(TargetId, CursorPlace)> {
+    pub fn places(&self) -> Vec<(UiTargetId, UiCursorPlace)> {
         let labels = self.sides.iter().chain(&self.tabs);
-        let mut places: Vec<(TargetId, CursorPlace)> =
-            labels.map(|tab| (tab.target, CursorPlace::Tab(tab.title.clone()))).collect();
-        places.extend(self.list.as_ref().map(ListDescription::places).unwrap_or_default());
+        let mut places: Vec<(UiTargetId, UiCursorPlace)> =
+            labels.map(|tab| (tab.target, UiCursorPlace::Tab(tab.title.clone()))).collect();
+        places.extend(self.list.as_ref().map(UiListDescription::places).unwrap_or_default());
         places.extend(
             self.sections
                 .iter()
-                .map(|section| (section.target, CursorPlace::Section(section.title.clone()))),
+                .map(|section| (section.target, UiCursorPlace::Section(section.title.clone()))),
         );
         let columns = self.groups.iter().flat_map(|group| &group.columns);
         places.extend(columns.flat_map(|column| {
-            let named = |field: &FieldDescription| {
-                (field.target, CursorPlace::Field(column.name_of(field)))
+            let named = |field: &UiFieldDescription| {
+                (field.target, UiCursorPlace::Field(column.name_of(field)))
             };
             column.fields.iter().map(named)
         }));
@@ -77,19 +77,19 @@ impl DetailsDescription {
     }
 
     /// Every field of the chosen tab, group by group and column by column.
-    pub fn fields(&self) -> impl Iterator<Item = &FieldDescription> {
+    pub fn fields(&self) -> impl Iterator<Item = &UiFieldDescription> {
         self.groups.iter().flat_map(|group| &group.columns).flat_map(|column| &column.fields)
     }
 
     /// The field with a name.
-    pub fn field(&self, name: &FieldName) -> Option<&FieldDescription> {
+    pub fn field(&self, name: &UiFieldName) -> Option<&UiFieldDescription> {
         let columns = self.groups.iter().flat_map(|group| &group.columns);
         let mut headed = columns.filter(|column| column.heading == name.heading);
         headed.find_map(|column| column.fields.iter().find(|field| field.label == name.label))
     }
 
     /// The field with a name, to change its value.
-    pub fn field_mut(&mut self, name: &FieldName) -> Option<&mut FieldDescription> {
+    pub fn field_mut(&mut self, name: &UiFieldName) -> Option<&mut UiFieldDescription> {
         let columns = self.groups.iter_mut().flat_map(|group| &mut group.columns);
         let mut headed = columns.filter(|column| column.heading == name.heading);
         headed.find_map(|column| column.fields.iter_mut().find(|field| field.label == name.label))
@@ -112,15 +112,15 @@ impl DetailsDescription {
     }
 
     /// The tab shown.
-    pub fn chosen_tab(&self) -> Option<&TabLabel> {
+    pub fn chosen_tab(&self) -> Option<&UiTabLabel> {
         self.tabs.iter().find(|tab| tab.is_chosen)
     }
 }
 
-impl ColumnDescription {
+impl UiColumnDescription {
     /// A field of the column by its heading and its label.
-    pub fn name_of(&self, field: &FieldDescription) -> FieldName {
-        FieldName { heading: self.heading.clone(), label: field.label.clone() }
+    pub fn name_of(&self, field: &UiFieldDescription) -> UiFieldName {
+        UiFieldName { heading: self.heading.clone(), label: field.label.clone() }
     }
 
     /// The line of the column a row of its fields stands on: past the blank lines above, and past the heading where the
@@ -141,15 +141,15 @@ impl ColumnDescription {
 /// The page's color family, painted only in the stripe above the glass, and its caption.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct PageStripe {
-    pub color: PageColor,
+pub struct UiPageStripe {
+    pub color: UiPageColor,
     pub caption: String,
 }
 
 /// The families of pages, each with its color in the page's style sheet; Home is Arrange's own grid, the page under
 /// every other, whose stripe stands light gray (1341), apart from the pages reached from it.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq)]
-pub enum PageColor {
+pub enum UiPageColor {
     Home,
     Arrange,
     Songs,
@@ -168,9 +168,9 @@ pub enum PageColor {
 /// tab that switches something on, such as a generator's, whether it is on.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct TabLabel {
-    pub target: TargetId,
-    pub id: TabId,
+pub struct UiTabLabel {
+    pub target: UiTargetId,
+    pub id: UiTabId,
     pub title: String,
     pub is_chosen: bool,
     pub is_group_start: bool,
@@ -180,7 +180,7 @@ pub struct TabLabel {
 /// Every kind of tab and side, by the name a front end finds its icon by: a track's sides; a track's, a clip's, a
 /// scene's and an instrument's tabs; the song's, the set's; and any mixer's.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TabId {
+pub enum UiTabId {
     TrackSide,
     InstrumentSide,
     TrackSettings,
@@ -219,15 +219,15 @@ pub enum TabId {
 /// The rows of the tallest tab, so that the tab box keeps its size from tab to tab.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct TabBoxMeasure {
+pub struct UiTabBoxMeasure {
     pub rows: u32,
 }
 
 /// Columns side by side.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct ColumnGroupDescription {
-    pub columns: Vec<ColumnDescription>,
+pub struct UiColumnGroupDescription {
+    pub columns: Vec<UiColumnDescription>,
 }
 
 /// A column of fields under an optional heading, with its measure; as the tracker draws it, some of its fields may
@@ -236,19 +236,19 @@ pub struct ColumnGroupDescription {
 /// drawing of the envelope or the light its fields set, where it has one.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct ColumnDescription {
+pub struct UiColumnDescription {
     pub heading: Option<String>,
-    pub measure: ColumnMeasure,
-    pub fields: Vec<FieldDescription>,
+    pub measure: UiColumnMeasure,
+    pub fields: Vec<UiFieldDescription>,
     pub fields_above_heading: u32,
     pub blank_lines_above: u32,
-    pub envelope: Option<EnvelopeDrawing>,
+    pub envelope: Option<UiEnvelopeDrawing>,
 }
 
 /// A column's widths in character cells: its longest label, and its widest possible value with its source.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct ColumnMeasure {
+pub struct UiColumnMeasure {
     pub label_cells: u32,
     pub value_cells: u32,
 }
@@ -257,11 +257,11 @@ pub struct ColumnMeasure {
 /// locked.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct FieldDescription {
-    pub target: TargetId,
+pub struct UiFieldDescription {
+    pub target: UiTargetId,
     pub label: String,
     pub value_text: String,
-    pub control: FieldWidget,
+    pub control: UiFieldControl,
     pub source_text: Option<String>,
     pub is_locked: bool,
 }
@@ -269,7 +269,7 @@ pub struct FieldDescription {
 /// How a field is changed, one variant a kind of control.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "kind", deny_unknown_fields)]
-pub enum FieldWidget {
+pub enum UiFieldControl {
     /// How far along its track the value is, from 0 to 1, and whether it fills out from its center.
     Gauge {
         fraction: f64,
@@ -278,7 +278,7 @@ pub enum FieldWidget {
     Stepped,
     /// One of a list, chosen in its picker; its choices none where they could not be read.
     Choice {
-        choices: Option<FieldChoices>,
+        choices: Option<UiFieldChoices>,
     },
     Toggle {
         is_on: bool,
@@ -291,25 +291,28 @@ pub enum FieldWidget {
     Fixed,
 }
 
-impl FieldWidget {
+impl UiFieldControl {
     /// Whether a digit typed on the field enters its value, as on the tracker's numbers and typed text (1340).
     pub fn is_typed_into(&self) -> bool {
-        matches!(self, FieldWidget::Gauge { .. } | FieldWidget::Stepped | FieldWidget::Typed)
+        matches!(
+            self,
+            UiFieldControl::Gauge { .. } | UiFieldControl::Stepped | UiFieldControl::Typed
+        )
     }
 }
 
 /// A choice field's choices in its picker's order, and the place of the one it holds.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct FieldChoices {
-    pub choices: Vec<FieldChoice>,
+pub struct UiFieldChoices {
+    pub choices: Vec<UiFieldChoice>,
     pub current: u32,
 }
 
 /// One choice of a picker: its name, and what it does where the picker says.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct FieldChoice {
+pub struct UiFieldChoice {
     pub name: String,
     pub description: Option<String>,
 }

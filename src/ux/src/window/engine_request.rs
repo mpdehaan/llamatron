@@ -5,9 +5,9 @@
 
 /// A request to the display engine.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum EngineRequest {
-    /// Show the system's chooser, its answer coming back as `UserInput::Chosen`.
-    ChooseFile(FileChoice),
+pub enum UiEngineRequest {
+    /// Show the system's chooser, its answer coming back as `UiUserInput::Chosen`.
+    ChooseFile(UiFileChoice),
     RevealInFolder {
         path: String,
     },
@@ -15,12 +15,12 @@ pub enum EngineRequest {
     SetTitle {
         title: String,
     },
-    SetZoom(ZoomChange),
+    SetZoom(UiZoomChange),
 }
 
 /// What the system's chooser is asked for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum FileChoice {
+pub enum UiFileChoice {
     Open,
     SaveAs,
     ExportFolder,
@@ -28,7 +28,7 @@ pub enum FileChoice {
 
 /// How the window's contents are scaled.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ZoomChange {
+pub enum UiZoomChange {
     Larger,
     Smaller,
     ActualSize,

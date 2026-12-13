@@ -6,18 +6,18 @@
 //! the right end of the headers opens the song's settings, by a click and by ENTER; every name carries its whole for the mouse-over,
 //! and one too long for its cell ends in "…".
 
-use llamatron_ux::description::arrange::ArrangeDescription;
-use llamatron_ux::sample_pages::sample_file::SampleFile;
-use llamatron_ux::sample_pages::sidebar_sample::SidebarSample;
+use llamatron_ux::description::arrange::UiArrangeDescription;
+use llamatron_ux::sample_pages::sample_file::UiSampleFile;
+use llamatron_ux::sample_pages::sidebar_sample::UiSidebarSample;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::tour::Tour;
-use crate::{DoorStep, PageBox};
+use crate::tour::UiTour;
+use crate::{UiDoorStep, UiPageBox};
 
 /// A button pressed by what it says under the pointer: what went wrong where no button says it.
 #[derive(Deserialize)]
-struct PressedButton {
+struct UiPressedButton {
     error: Option<String>,
 }
 
@@ -35,26 +35,26 @@ const TRACK_KINDS: usize = 2;
 
 /// Where the first track's header and the first scene's header stand.
 #[derive(Deserialize, Debug)]
-struct HeaderPlaces {
-    header: Option<PageBox>,
-    scene: Option<PageBox>,
+struct UiHeaderPlaces {
+    header: Option<UiPageBox>,
+    scene: Option<UiPageBox>,
 }
 
 /// How far the grid scrolled down and across, the headers' places before and after, and how many cells each of its
 /// rows holds, top to bottom.
 #[derive(Deserialize, Debug)]
-struct GridScroll {
+struct UiGridScroll {
     down: f64,
     across: f64,
-    before: HeaderPlaces,
-    after: HeaderPlaces,
+    before: UiHeaderPlaces,
+    after: UiHeaderPlaces,
     rows: Vec<usize>,
 }
 
 /// A name on the glass: its text, what it carries for the mouse-over, whether it is cut, and whether a cut ends in
 /// "…".
 #[derive(Deserialize, Debug)]
-struct ShownName {
+struct UiShownName {
     text: String,
     title: String,
     is_cut: bool,
@@ -64,7 +64,7 @@ struct ShownName {
 /// A cell that adds a track or a scene, by its classes, and how far its "+" stands from the cell's middle, across and
 /// down, in pixels.
 #[derive(Deserialize, Debug)]
-struct Plus {
+struct UiPlus {
     cell: String,
     across: f64,
     down: f64,
@@ -75,9 +75,9 @@ fn is_same(one: f64, other: f64) -> bool {
 }
 
 pub(crate) fn the_grid_scrolls_under_its_headers_beside_its_scenes_and_draws_every_row_whole(
-    tour: &mut Tour,
+    tour: &mut UiTour,
 ) {
-    let scrolled: GridScroll = tour.ask(&DoorStep::ScrollGrid);
+    let scrolled: UiGridScroll = tour.ask(&UiDoorStep::ScrollGrid);
     let first = scrolled.rows.first().copied().unwrap_or_default();
     let is_whole = scrolled.rows.len() >= LEAST_ROWS && first > 1;
     tour.expect(
@@ -103,31 +103,31 @@ pub(crate) fn the_grid_scrolls_under_its_headers_beside_its_scenes_and_draws_eve
     tour.expect(is_followed, format!("the headers do not follow the grid across: {scrolled:?}"));
 }
 
-pub(crate) fn each_plus_stands_in_the_middle_of_its_cell(tour: &mut Tour) {
-    let pluses: Vec<Plus> = tour.ask(&DoorStep::Pluses);
+pub(crate) fn each_plus_stands_in_the_middle_of_its_cell(tour: &mut UiTour) {
+    let pluses: Vec<UiPlus> = tour.ask(&UiDoorStep::Pluses);
     let kinds = pluses.iter().filter(|plus| plus.cell.contains(TRACK_HEADER)).count();
     tour.expect(kinds == TRACK_KINDS && pluses.len() > kinds, format!("{pluses:?}"));
-    let off: Vec<&Plus> = pluses
+    let off: Vec<&UiPlus> = pluses
         .iter()
         .filter(|plus| plus.across.abs() > ONE_PIXEL || plus.down.abs() > ONE_PIXEL)
         .collect();
     tour.expect(off.is_empty(), format!("a \"+\" stands off its cell's middle: {off:?}"));
 }
 
-pub(crate) fn every_name_carries_its_whole_and_one_too_long_ends_in_a_cut(tour: &mut Tour) {
-    let names: Vec<ShownName> = tour.ask(&DoorStep::Names);
+pub(crate) fn every_name_carries_its_whole_and_one_too_long_ends_in_a_cut(tour: &mut UiTour) {
+    let names: Vec<UiShownName> = tour.ask(&UiDoorStep::Names);
     tour.expect(!names.is_empty(), "Arrange shows no names");
-    let wrong: Vec<&ShownName> = names
+    let wrong: Vec<&UiShownName> = names
         .iter()
         .filter(|name| name.title != name.text || (name.is_cut && !name.ends_in_cut))
         .collect();
     tour.expect(wrong.is_empty(), format!("{wrong:#?}"));
 }
 
-pub(crate) fn the_corners_gear_opens_the_current_songs_page(tour: &mut Tour) {
-    let sample: SidebarSample = SampleFile::Sidebar.read();
+pub(crate) fn the_corners_gear_opens_the_current_songs_page(tour: &mut UiTour) {
+    let sample: UiSidebarSample = UiSampleFile::Sidebar.read();
     let song = sample.current_song().expect("the samples hold a song").to_string();
-    let pressed: PressedButton = tour.ask(&DoorStep::Button { hint: SONG_SETTINGS.into() });
+    let pressed: UiPressedButton = tour.ask(&UiDoorStep::Button { hint: SONG_SETTINGS.into() });
     tour.expect(
         pressed.error.is_none(),
         format!("no gear stands in Arrange's corner: {:?}", pressed.error),
@@ -135,7 +135,7 @@ pub(crate) fn the_corners_gear_opens_the_current_songs_page(tour: &mut Tour) {
     let opened = tour.walk_page(&format!("song {song}")).shown.text;
     tour.expect(opened.contains(&song), format!("the song's page does not name {song}: {opened}"));
     // The gear's page is reached by keys too: ENTER on the gear, in the upper-left corner left of the first track.
-    let arrange: ArrangeDescription = SampleFile::Arrange.read();
+    let arrange: UiArrangeDescription = UiSampleFile::Arrange.read();
     let first_track = arrange.tracks().next().expect("the samples hold a track");
     tour.click(&first_track.name);
     tour.press(&["ArrowLeft", "Enter"]);
@@ -144,5 +144,5 @@ pub(crate) fn the_corners_gear_opens_the_current_songs_page(tour: &mut Tour) {
         by_keys.contains(&song),
         format!("ENTER on the corner does not open the song's page: {by_keys}"),
     );
-    let _: Value = tour.ask(&DoorStep::Back);
+    let _: Value = tour.ask(&UiDoorStep::Back);
 }

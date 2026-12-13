@@ -5,7 +5,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::description::sidebar::ModeId;
+use crate::description::sidebar::UiModeId;
 
 /// A page, by what it shows: Arrange; a track's page by the track's name, a scene's by its name, a clip's by its
 /// track's and scene's names; a song's settings page by the song's name; the set's File/Global page; the page of a row
@@ -13,31 +13,31 @@ use crate::description::sidebar::ModeId;
 /// table.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
-pub enum PageAddress {
+pub enum UiPageAddress {
     Arrange,
     Track { track: String },
     Scene { scene: String },
     Clip { track: String, scene: String },
     Song { name: String },
     SetFile,
-    Item { mode: ModeId, name: String },
+    Item { mode: UiModeId, name: String },
     StressTable,
 }
 
-impl PageAddress {
+impl UiPageAddress {
     /// The page of a pattern, as the sidebar's Patterns mode and a clip's list of patterns open it.
-    pub fn pattern(name: &str) -> PageAddress {
-        PageAddress::Item { mode: ModeId::Patterns, name: name.to_string() }
+    pub fn pattern(name: &str) -> UiPageAddress {
+        UiPageAddress::Item { mode: UiModeId::Patterns, name: name.to_string() }
     }
 
     /// Whether the page has something of its own to listen to, so that Play listens to it, as the tracker's Listen:
     /// a clip's and a pattern's.
     pub fn is_listened_to(&self) -> bool {
-        matches!(self, PageAddress::Clip { .. }) || self.is_pattern()
+        matches!(self, UiPageAddress::Clip { .. }) || self.is_pattern()
     }
 
     /// Whether the page is a pattern's.
     pub fn is_pattern(&self) -> bool {
-        matches!(self, PageAddress::Item { mode: ModeId::Patterns, .. })
+        matches!(self, UiPageAddress::Item { mode: UiModeId::Patterns, .. })
     }
 }

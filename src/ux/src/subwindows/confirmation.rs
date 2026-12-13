@@ -13,14 +13,14 @@ use llamatron_strings::text::legends::MSG_SONG_WHAT;
 use llamatron_strings::text::messages::{MSG_DELETE_QUESTION, MSG_SAVE_AS_PROMPT};
 
 use crate::actions::bars::CONFIRM_BUTTONS;
-use crate::actions::{ActionId, ActionStanding};
-use crate::description::button_bar::BarButton;
-use crate::description::list::ListDescription;
-use crate::description::page::PageDescription;
-use crate::description::subwindow::{SubwindowDescription, TextBox};
+use crate::actions::{UiActionId, UiActionStanding};
+use crate::description::button_bar::UiBarButton;
+use crate::description::list::UiListDescription;
+use crate::description::page::UiPageDescription;
+use crate::description::subwindow::{UiSubwindowDescription, UiTextBox};
 use crate::keys::constants::{ENTER, LEFT, RIGHT};
-use crate::window::targets::TargetId;
-use crate::window::UxWindow;
+use crate::window::targets::UiTargetId;
+use crate::window::UiWindow;
 
 /// The target of Save As's box, and the first of the dialog's lines', past Help's.
 const BOX_TARGET: u32 = 8690;
@@ -28,17 +28,17 @@ const FIRST_LINE_TARGET: u32 = 8700;
 
 /// An answer to a dialog asking to confirm.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Answer {
+pub enum UiAnswer {
     Yes,
     No,
 }
 
-impl Answer {
+impl UiAnswer {
     /// The button that gives the answer.
-    fn action(self) -> ActionId {
+    fn action(self) -> UiActionId {
         match self {
-            Answer::Yes => ActionId::Yes,
-            Answer::No => ActionId::No,
+            UiAnswer::Yes => UiActionId::Yes,
+            UiAnswer::No => UiActionId::No,
         }
     }
 }
@@ -46,32 +46,32 @@ impl Answer {
 /// A confirmation open: its title, its lines, the text of its box where it asks for one, the title of the action it
 /// asks before, and the answer the keys' cursor is on.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Confirmation {
+pub struct UiConfirmation {
     title: String,
     lines: Vec<String>,
     text: Option<String>,
     pub action: &'static str,
-    cursor: Answer,
+    cursor: UiAnswer,
 }
 
-impl Confirmation {
+impl UiConfirmation {
     /// Save's: titled Save, naming the set's file.
-    pub fn save(window: &UxWindow) -> Confirmation {
+    pub fn save(window: &UiWindow) -> UiConfirmation {
         let lines = vec![window.set_name().to_string()];
-        Confirmation::asking(PageName::SAVE, lines, None, PageName::SAVE)
+        UiConfirmation::asking(PageName::SAVE, lines, None, PageName::SAVE)
     }
 
     /// Save As's: the tracker's prompt, its box holding the set's file name first.
-    pub fn save_as(window: &UxWindow) -> Confirmation {
+    pub fn save_as(window: &UiWindow) -> UiConfirmation {
         let text = Some(window.set_name().to_string());
-        Confirmation::asking(MSG_SAVE_AS_PROMPT, Vec::new(), text, MSG_SAVE_AS_BUTTON)
+        UiConfirmation::asking(MSG_SAVE_AS_PROMPT, Vec::new(), text, MSG_SAVE_AS_BUTTON)
     }
 
     /// Delete's, as the tracker asks before deleting a song: the song by its name.
-    pub fn delete_song(name: &str, action: &'static str) -> Confirmation {
+    pub fn delete_song(name: &str, action: &'static str) -> UiConfirmation {
         let what = named(MSG_SONG_WHAT, &[(fill::NAME, name.into())]);
         let question = named(MSG_DELETE_QUESTION, &[(fill::WHAT, what.as_str().into())]);
-        Confirmation::asking(&question, Vec::new(), None, action)
+        UiConfirmation::asking(&question, Vec::new(), None, action)
     }
 
     fn asking(
@@ -79,26 +79,28 @@ impl Confirmation {
         lines: Vec<String>,
         text: Option<String>,
         action: &'static str,
-    ) -> Confirmation {
-        Confirmation { title: title.to_string(), lines, text, action, cursor: Answer::Yes }
+    ) -> UiConfirmation {
+        UiConfirmation { title: title.to_string(), lines, text, action, cursor: UiAnswer::Yes }
     }
 
     /// The dialog: its title over its lines, the box where it has one, and YES and NO, the cursor on one.
-    pub fn subwindow(&self) -> SubwindowDescription {
+    pub fn subwindow(&self) -> UiSubwindowDescription {
         let rows = self.lines.iter().map(|line| vec![line.clone()]).collect();
-        let look = PageDescription::List(ListDescription::of_rows(rows, FIRST_LINE_TARGET));
+        let look = UiPageDescription::List(UiListDescription::of_rows(rows, FIRST_LINE_TARGET));
         let ids = CONFIRM_BUTTONS.iter().copied().flatten();
-        let buttons = ids.filter_map(|id| BarButton::of(*id, ActionStanding::Applies)).collect();
-        let text_box = self.text.clone().map(|text| TextBox { target: TargetId(BOX_TARGET), text });
-        SubwindowDescription::dialog(&self.title, look, buttons)
+        let buttons =
+            ids.filter_map(|id| UiBarButton::of(*id, UiActionStanding::Applies)).collect();
+        let text_box =
+            self.text.clone().map(|text| UiTextBox { target: UiTargetId(BOX_TARGET), text });
+        UiSubwindowDescription::dialog(&self.title, look, buttons)
             .asking(self.cursor.action(), text_box)
     }
 
     /// A key: Left and Right move the cursor to YES or NO; ENTER answers with the one under it.
-    pub fn press(&mut self, key: &str) -> Option<Answer> {
+    pub fn press(&mut self, key: &str) -> Option<UiAnswer> {
         match key {
-            LEFT => self.cursor = Answer::Yes,
-            RIGHT => self.cursor = Answer::No,
+            LEFT => self.cursor = UiAnswer::Yes,
+            RIGHT => self.cursor = UiAnswer::No,
             ENTER => return Some(self.cursor),
             _ => {}
         }
@@ -106,8 +108,8 @@ impl Confirmation {
     }
 
     /// Take a text typed into the box, where the target is the box's; whether it was.
-    pub fn type_into(&mut self, target: TargetId, text: String) -> bool {
-        let is_box = target == TargetId(BOX_TARGET) && self.text.is_some();
+    pub fn type_into(&mut self, target: UiTargetId, text: String) -> bool {
+        let is_box = target == UiTargetId(BOX_TARGET) && self.text.is_some();
         if is_box {
             self.text = Some(text);
         }

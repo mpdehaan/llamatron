@@ -41,7 +41,7 @@ const STEP_GONE: &str = "the step is gone:";
 const WAY_GONE: &str = "the way in is gone:";
 const FILTERED: &str = "the walk reads";
 /// The walk's own ways in, by the place they are listed, each of which it must try.
-const WAYS: [&str; 3] = ["WayIn::DoubleClick", "WayIn::Enter", "WayIn::Jump"];
+const WAYS: [&str; 3] = ["UiWayIn::DoubleClick", "UiWayIn::Enter", "UiWayIn::Jump"];
 
 /// The function of a file named so.
 fn function<'a>(tree: &'a syn::File, name: &str) -> Option<&'a ItemFn> {

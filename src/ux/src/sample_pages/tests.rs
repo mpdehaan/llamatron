@@ -13,33 +13,34 @@ use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::actions::{action_for, ActionId};
-use crate::description::arrange::ArrangeDescription;
+use crate::actions::{action_for, UiActionId};
+use crate::description::arrange::UiArrangeDescription;
 use crate::description::details::{
-    ColumnDescription, ColumnGroupDescription, DetailsDescription, FieldChoices, FieldWidget,
+    UiColumnDescription, UiColumnGroupDescription, UiDetailsDescription, UiFieldChoices,
+    UiFieldControl,
 };
-use crate::description::info_bar::InfoBarDescription;
-use crate::description::list::ListDescription;
-use crate::description::page::PageDescription;
-use crate::description::sidebar::ModeId;
-use crate::description::subwindow::{DropdownAnchor, SubwindowDescription};
+use crate::description::info_bar::UiInfoBarDescription;
+use crate::description::list::UiListDescription;
+use crate::description::page::UiPageDescription;
+use crate::description::sidebar::UiModeId;
+use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
 use crate::keys::constants::{
     DOWN, ENTER, ESCAPE, LEFT, LEFT_BRACKET, PAGEDOWN, PAGEUP, RIGHT, RIGHT_BRACKET, SPACE, UP,
 };
-use crate::lights::LightReport;
+use crate::lights::UiLightReport;
 use crate::sample_pages::constants::{LIST_SAMPLES_OPTION, SAMPLE_OPTION, STRESS_TABLE};
-use crate::sample_pages::page_sample::PageFile;
-use crate::sample_pages::sample_file::SampleFile;
-use crate::sample_pages::sample_start::{SampleRequest, SampleStart};
-use crate::sample_pages::sidebar_sample::SidebarSample;
-use crate::sample_pages::top_bar_sample::TopBarSample;
+use crate::sample_pages::page_sample::UiPageFile;
+use crate::sample_pages::sample_file::UiSampleFile;
+use crate::sample_pages::sample_start::{UiSampleRequest, UiSampleStart};
+use crate::sample_pages::sidebar_sample::UiSidebarSample;
+use crate::sample_pages::top_bar_sample::UiTopBarSample;
 use crate::testing::constants::{DRAWS_PAGE, SAMPLE_LISTS, SAMPLE_SCENE, SAMPLE_TRACK, SET_PAGE};
-use crate::testing::{field_place, DescriptionReader};
-use crate::window::cursor_place::CursorPlace;
-use crate::window::input::ClickCount;
-use crate::window::page_address::PageAddress;
-use crate::window::targets::TargetTable;
-use crate::window::UxWindow;
+use crate::testing::{field_place, UiDescriptionReader};
+use crate::window::cursor_place::UiCursorPlace;
+use crate::window::input::UiClickCount;
+use crate::window::page_address::UiPageAddress;
+use crate::window::targets::UiTargetTable;
+use crate::window::UiWindow;
 
 /// A text read into a type and written back, beside the text as it stands.
 fn read_and_written<T: DeserializeOwned + Serialize>(name: &str, text: &str) -> (Value, Value) {
@@ -66,30 +67,30 @@ fn targets(value: &Value, keys: &[&str], found: &mut Vec<u64>) {
 /// Every page file's text, by its name.
 fn page_texts() -> Vec<(String, String)> {
     let text = |name: String| {
-        let text = PageFile::text(&name).expect("the page file is in its folder");
+        let text = UiPageFile::text(&name).expect("the page file is in its folder");
         (name, text)
     };
-    PageFile::names().into_iter().map(text).collect()
+    UiPageFile::names().into_iter().map(text).collect()
 }
 
 #[test]
 fn every_sample_file_reads_into_its_type_and_writes_back_the_same() {
-    for file in SampleFile::ALL {
+    for file in UiSampleFile::ALL {
         let text = file.text().expect("the sample file is in the fixtures folder");
         let name = file.file_name();
         let (text, again) = match file {
-            SampleFile::TopBar => read_and_written::<TopBarSample>(name, &text),
-            SampleFile::InfoBarRefusal => read_and_written::<InfoBarDescription>(name, &text),
-            SampleFile::Arrange => read_and_written::<ArrangeDescription>(name, &text),
-            SampleFile::Sidebar => read_and_written::<SidebarSample>(name, &text),
-            SampleFile::Lights => read_and_written::<LightReport>(name, &text),
+            UiSampleFile::TopBar => read_and_written::<UiTopBarSample>(name, &text),
+            UiSampleFile::InfoBarRefusal => read_and_written::<UiInfoBarDescription>(name, &text),
+            UiSampleFile::Arrange => read_and_written::<UiArrangeDescription>(name, &text),
+            UiSampleFile::Sidebar => read_and_written::<UiSidebarSample>(name, &text),
+            UiSampleFile::Lights => read_and_written::<UiLightReport>(name, &text),
         };
         assert_eq!(text, again, "{name}");
     }
     let pages = page_texts();
     assert!(!pages.is_empty());
     for (name, text) in pages {
-        let (text, again) = read_and_written::<PageFile>(&name, &text);
+        let (text, again) = read_and_written::<UiPageFile>(&name, &text);
         assert_eq!(text, again, "{name}");
     }
 }
@@ -98,7 +99,7 @@ fn every_sample_file_reads_into_its_type_and_writes_back_the_same() {
 fn no_two_targets_of_one_description_share_a_number() {
     // The keys of a description that name a target of its own; the cursor names one of them.
     let target_keys = ["target", "play", "add_track", "add_scene", "filter"];
-    let files = SampleFile::ALL.map(|file| {
+    let files = UiSampleFile::ALL.map(|file| {
         (
             file.file_name().to_string(),
             file.text().expect("the sample file is in the fixtures folder"),
@@ -121,15 +122,15 @@ fn no_two_targets_of_one_description_share_a_number() {
 
 #[test]
 fn every_tab_of_a_page_keeps_the_tab_boxs_size() {
-    for name in PageFile::names() {
-        let file = PageFile::read(&name).expect("every page file reads");
+    for name in UiPageFile::names() {
+        let file = UiPageFile::read(&name).expect("every page file reads");
         let first = file.tabs.first().map(|tab| tab.tab_box);
         assert!(file.tabs.iter().all(|tab| Some(tab.tab_box) == first), "{name}");
     }
 }
 
 /// Press a key until the cursor stops moving, and say where it stopped.
-fn press_to_edge(reader: &mut DescriptionReader, key: &str) -> Option<CursorPlace> {
+fn press_to_edge(reader: &mut UiDescriptionReader, key: &str) -> Option<UiCursorPlace> {
     loop {
         let before = reader.cursor();
         reader.step(key);
@@ -141,38 +142,38 @@ fn press_to_edge(reader: &mut DescriptionReader, key: &str) -> Option<CursorPlac
 
 #[test]
 fn the_arrows_move_over_arranges_headers_and_cells_and_stop_at_every_edge() {
-    let mut reader = DescriptionReader::new();
+    let mut reader = UiDescriptionReader::new();
     press_to_edge(&mut reader, LEFT);
     let (first_scene, first_track) = ("intro", "chords");
     assert_eq!(
         press_to_edge(&mut reader, UP),
-        Some(CursorPlace::Corner),
+        Some(UiCursorPlace::Corner),
         "the gear tops the scenes"
     );
     reader.press(DOWN);
-    assert_eq!(reader.cursor(), Some(CursorPlace::SceneHeader(first_scene.to_string())));
+    assert_eq!(reader.cursor(), Some(UiCursorPlace::SceneHeader(first_scene.to_string())));
     reader.press(RIGHT);
-    let first_header = Some(CursorPlace::TrackHeader(first_track.to_string()));
+    let first_header = Some(UiCursorPlace::TrackHeader(first_track.to_string()));
     assert_eq!(press_to_edge(&mut reader, UP), first_header);
-    assert_eq!(press_to_edge(&mut reader, LEFT), Some(CursorPlace::Corner));
-    let drums_plus = Some(CursorPlace::AddTrack { is_drums: true });
+    assert_eq!(press_to_edge(&mut reader, LEFT), Some(UiCursorPlace::Corner));
+    let drums_plus = Some(UiCursorPlace::AddTrack { is_drums: true });
     assert_eq!(press_to_edge(&mut reader, RIGHT), drums_plus);
     assert_eq!(press_to_edge(&mut reader, DOWN), drums_plus);
     let last_track = "drums";
     reader.press(LEFT);
-    assert_eq!(reader.cursor(), Some(CursorPlace::TrackHeader(last_track.to_string())));
+    assert_eq!(reader.cursor(), Some(UiCursorPlace::TrackHeader(last_track.to_string())));
     let last_scene = "ending";
     let corner_cell =
-        CursorPlace::Clip { track: last_track.to_string(), scene: last_scene.to_string() };
+        UiCursorPlace::Clip { track: last_track.to_string(), scene: last_scene.to_string() };
     assert_eq!(press_to_edge(&mut reader, DOWN), Some(corner_cell));
     press_to_edge(&mut reader, LEFT);
-    assert_eq!(press_to_edge(&mut reader, DOWN), Some(CursorPlace::AddScene));
-    assert_eq!(press_to_edge(&mut reader, RIGHT), Some(CursorPlace::AddScene));
+    assert_eq!(press_to_edge(&mut reader, DOWN), Some(UiCursorPlace::AddScene));
+    assert_eq!(press_to_edge(&mut reader, RIGHT), Some(UiCursorPlace::AddScene));
 }
 
 #[test]
 fn the_arrows_stop_on_each_plus_cell_and_enter_or_a_click_there_says_adding_is_not_built_yet() {
-    let mut reader = DescriptionReader::new();
+    let mut reader = UiDescriptionReader::new();
     press_to_edge(&mut reader, LEFT);
     reader.press(RIGHT);
     press_to_edge(&mut reader, UP);
@@ -183,55 +184,56 @@ fn the_arrows_stop_on_each_plus_cell_and_enter_or_a_click_there_says_adding_is_n
         if reader.cursor() == before {
             break;
         }
-        pluses
-            .extend(reader.cursor().filter(|place| matches!(place, CursorPlace::AddTrack { .. })));
+        pluses.extend(
+            reader.cursor().filter(|place| matches!(place, UiCursorPlace::AddTrack { .. })),
+        );
     }
     let both_kinds =
-        [CursorPlace::AddTrack { is_drums: false }, CursorPlace::AddTrack { is_drums: true }];
+        [UiCursorPlace::AddTrack { is_drums: false }, UiCursorPlace::AddTrack { is_drums: true }];
     assert_eq!(pluses, both_kinds);
-    assert_eq!(reader.cursor(), Some(CursorPlace::AddTrack { is_drums: true }), "the last place");
-    let said = |reader: &DescriptionReader| reader.info_bar().map(|bar| bar.text.clone());
+    assert_eq!(reader.cursor(), Some(UiCursorPlace::AddTrack { is_drums: true }), "the last place");
+    let said = |reader: &UiDescriptionReader| reader.info_bar().map(|bar| bar.text.clone());
     let insert_track =
         named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, ActionTitle::INSERT_TRACK.into())]);
     reader.press(ENTER);
     assert_eq!(said(&reader), Some(insert_track));
-    assert!(matches!(reader.page(), Some(PageDescription::Arrange(_))));
+    assert!(matches!(reader.page(), Some(UiPageDescription::Arrange(_))));
     let insert_scene =
         named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, ActionTitle::INSERT_SCENE.into())]);
-    assert!(reader.click_place(&CursorPlace::AddScene, ClickCount::Single));
-    assert_eq!(reader.cursor(), Some(CursorPlace::AddScene));
+    assert!(reader.click_place(&UiCursorPlace::AddScene, UiClickCount::Single));
+    assert_eq!(reader.cursor(), Some(UiCursorPlace::AddScene));
     assert_eq!(said(&reader), Some(insert_scene));
 }
 
 #[test]
 fn enter_or_a_double_click_on_a_clip_opens_its_page_and_on_an_empty_cell_nothing() {
     let (lead, bass, intro) = ("lead", "bass", "intro");
-    let mut reader = DescriptionReader::new();
-    assert!(reader.click_cell(lead, intro, ClickCount::Double));
-    assert!(matches!(reader.page(), Some(PageDescription::Arrange(_))));
-    assert!(reader.click_cell(bass, intro, ClickCount::Single));
+    let mut reader = UiDescriptionReader::new();
+    assert!(reader.click_cell(lead, intro, UiClickCount::Double));
+    assert!(matches!(reader.page(), Some(UiPageDescription::Arrange(_))));
+    assert!(reader.click_cell(bass, intro, UiClickCount::Single));
     reader.press(ENTER);
     let caption = reader.details().map(|details| details.stripe.caption.clone());
     assert_eq!(caption.as_deref(), Some("Editing Clip: (intro, bass)"));
     reader.press(ESCAPE);
-    assert!(reader.click_cell(bass, intro, ClickCount::Double));
+    assert!(reader.click_cell(bass, intro, UiClickCount::Double));
     assert!(reader.details().is_some());
 }
 
 /// The names a page must show of its object: the set's own page by its caption.
-fn names_of(address: &PageAddress) -> Vec<&str> {
+fn names_of(address: &UiPageAddress) -> Vec<&str> {
     match address {
-        PageAddress::Track { track } => vec![track],
-        PageAddress::Scene { scene } => vec![scene],
-        PageAddress::Clip { track, scene } => vec![track, scene],
-        PageAddress::SetFile => vec![SET_PAGE],
-        PageAddress::Song { name } | PageAddress::Item { name, .. } => vec![name],
-        PageAddress::Arrange | PageAddress::StressTable => Vec::new(),
+        UiPageAddress::Track { track } => vec![track],
+        UiPageAddress::Scene { scene } => vec![scene],
+        UiPageAddress::Clip { track, scene } => vec![track, scene],
+        UiPageAddress::SetFile => vec![SET_PAGE],
+        UiPageAddress::Song { name } | UiPageAddress::Item { name, .. } => vec![name],
+        UiPageAddress::Arrange | UiPageAddress::StressTable => Vec::new(),
     }
 }
 
 /// What is wrong with the page a reader shows for an address: it is not that object's, or it does not name it.
-fn page_problems(reader: &DescriptionReader, address: &PageAddress) -> Vec<String> {
+fn page_problems(reader: &UiDescriptionReader, address: &UiPageAddress) -> Vec<String> {
     let shown = reader.details_text();
     let missing = names_of(address).into_iter().filter(|name| !shown.contains(name));
     let mut problems: Vec<String> =
@@ -242,9 +244,9 @@ fn page_problems(reader: &DescriptionReader, address: &PageAddress) -> Vec<Strin
     };
     let first_field = || {
         let column = details.groups.first()?.columns.first()?;
-        Some(CursorPlace::Field(column.name_of(column.fields.first()?)))
+        Some(UiCursorPlace::Field(column.name_of(column.fields.first()?)))
     };
-    let chosen = details.chosen_tab().map(|tab| CursorPlace::Tab(tab.title.clone()));
+    let chosen = details.chosen_tab().map(|tab| UiCursorPlace::Tab(tab.title.clone()));
     let first = chosen.or_else(first_field);
     if first.is_some() && reader.cursor() != first {
         problems.push(format!("{address:?} opens on {:?}, not {first:?}", reader.cursor()));
@@ -255,40 +257,40 @@ fn page_problems(reader: &DescriptionReader, address: &PageAddress) -> Vec<Strin
 #[test]
 fn a_tracks_page_opens_on_its_first_tab_whose_right_arrow_shows_the_next_and_down_reaches_its_first_field(
 ) {
-    let mut reader = DescriptionReader::new();
-    assert!(reader.click(SAMPLE_TRACK, ClickCount::Double));
-    let tabs = |reader: &DescriptionReader| {
+    let mut reader = UiDescriptionReader::new();
+    assert!(reader.click(SAMPLE_TRACK, UiClickCount::Double));
+    let tabs = |reader: &UiDescriptionReader| {
         reader.details().map(|details| details.tabs.clone()).unwrap_or_default()
     };
     let second = tabs(&reader).get(1).map(|tab| tab.title.clone()).expect("a track has tabs");
     reader.press(RIGHT);
-    assert_eq!(reader.cursor(), Some(CursorPlace::Tab(second.clone())));
+    assert_eq!(reader.cursor(), Some(UiCursorPlace::Tab(second.clone())));
     let chosen = reader.details().and_then(|details| details.chosen_tab().cloned());
     assert_eq!(chosen.map(|tab| tab.title), Some(second));
     reader.press(DOWN);
-    assert!(matches!(reader.cursor(), Some(CursorPlace::Field(_))), "{:?}", reader.cursor());
+    assert!(matches!(reader.cursor(), Some(UiCursorPlace::Field(_))), "{:?}", reader.cursor());
 }
 
 #[test]
 fn every_track_scene_and_clip_of_arrange_opens_its_own_page_showing_its_name() {
-    let mut reader = DescriptionReader::new();
-    let Some(PageDescription::Arrange(arrange)) = reader.page().cloned() else {
+    let mut reader = UiDescriptionReader::new();
+    let Some(UiPageDescription::Arrange(arrange)) = reader.page().cloned() else {
         panic!("the window starts on Arrange");
     };
     let mut problems = Vec::new();
     for (_, place) in arrange.places() {
         let (address, is_clicked) = match &place {
-            CursorPlace::TrackHeader(track) => (
-                PageAddress::Track { track: track.clone() },
-                reader.click(track, ClickCount::Double),
+            UiCursorPlace::TrackHeader(track) => (
+                UiPageAddress::Track { track: track.clone() },
+                reader.click(track, UiClickCount::Double),
             ),
-            CursorPlace::SceneHeader(scene) => (
-                PageAddress::Scene { scene: scene.clone() },
-                reader.click(scene, ClickCount::Double),
+            UiCursorPlace::SceneHeader(scene) => (
+                UiPageAddress::Scene { scene: scene.clone() },
+                reader.click(scene, UiClickCount::Double),
             ),
-            CursorPlace::Clip { track, scene } if arrange.clip_at(track, scene).is_some() => {
-                let address = PageAddress::Clip { track: track.clone(), scene: scene.clone() };
-                (address, reader.click_cell(track, scene, ClickCount::Double))
+            UiCursorPlace::Clip { track, scene } if arrange.clip_at(track, scene).is_some() => {
+                let address = UiPageAddress::Clip { track: track.clone(), scene: scene.clone() };
+                (address, reader.click_cell(track, scene, UiClickCount::Double))
             }
             _ => continue,
         };
@@ -301,8 +303,8 @@ fn every_track_scene_and_clip_of_arrange_opens_its_own_page_showing_its_name() {
 
 #[test]
 fn every_row_of_every_sidebar_mode_opens_its_page_on_enter_on_its_first_field() {
-    let mut reader = DescriptionReader::new();
-    let modes: Vec<(ModeId, String)> = reader
+    let mut reader = UiDescriptionReader::new();
+    let modes: Vec<(UiModeId, String)> = reader
         .sidebar()
         .map(|sidebar| sidebar.modes.iter().map(|mode| (mode.id, mode.title.clone())).collect())
         .unwrap_or_default();
@@ -310,12 +312,12 @@ fn every_row_of_every_sidebar_mode_opens_its_page_on_enter_on_its_first_field() 
     for (mode, title) in modes {
         assert!(reader.click_mode(&title));
         let shown = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
-        if shown.is_empty() != (mode == ModeId::Generators) {
+        if shown.is_empty() != (mode == UiModeId::Generators) {
             problems.push(format!("{mode:?} lists {} rows", shown.len()));
         }
         for row in &shown {
-            let address = PageAddress::Item { mode, name: row.name().to_string() };
-            reader.click(row.name(), ClickCount::Single);
+            let address = UiPageAddress::Item { mode, name: row.name().to_string() };
+            reader.click(row.name(), UiClickCount::Single);
             reader.press(ENTER);
             problems.extend(page_problems(&reader, &address));
             reader.press(ESCAPE);
@@ -328,10 +330,10 @@ fn every_row_of_every_sidebar_mode_opens_its_page_on_enter_on_its_first_field() 
 #[test]
 fn space_and_enter_open_and_close_the_draw_section_under_the_cursor_and_space_plays_nothing_there()
 {
-    let mut reader = DescriptionReader::opened_on(Some(SampleStart::Page(DRAWS_PAGE.into())));
-    let is_open = |reader: &DescriptionReader| {
+    let mut reader = UiDescriptionReader::opened_on(Some(UiSampleStart::Page(DRAWS_PAGE.into())));
+    let is_open = |reader: &UiDescriptionReader| {
         let details = reader.details().expect("the Draws page shows");
-        let Some(CursorPlace::Section(title)) = reader.cursor() else {
+        let Some(UiCursorPlace::Section(title)) = reader.cursor() else {
             panic!("the cursor is on a section: {:?}", reader.cursor());
         };
         details.sections.iter().any(|section| section.title == title && section.is_open)
@@ -339,9 +341,9 @@ fn space_and_enter_open_and_close_the_draw_section_under_the_cursor_and_space_pl
     assert!(is_open(&reader), "the row's section opens with the page");
     reader.press(SPACE);
     assert!(!is_open(&reader), "Space closes it");
-    let window = UxWindow::on_sample(Some(SampleStart::Page(DRAWS_PAGE.into())));
+    let window = UiWindow::on_sample(Some(UiSampleStart::Page(DRAWS_PAGE.into())));
     let spaced = action_for(&window, SPACE).map(|action| action.id);
-    assert_eq!(spaced, Some(ActionId::OpenOrCloseSection), "Space is the page's there, not Play");
+    assert_eq!(spaced, Some(UiActionId::OpenOrCloseSection), "Space is the page's there, not Play");
     reader.press(DOWN);
     reader.press(ENTER);
     assert!(is_open(&reader), "ENTER opens the next");
@@ -349,22 +351,22 @@ fn space_and_enter_open_and_close_the_draw_section_under_the_cursor_and_space_pl
 
 #[test]
 fn opening_a_page_already_open_adds_no_page_to_the_trail() {
-    let mut reader = DescriptionReader::new();
+    let mut reader = UiDescriptionReader::new();
     let pattern = "bounce";
     assert!(reader.click_mode("Patterns"));
-    assert!(reader.click(pattern, ClickCount::Double));
-    assert!(reader.click(pattern, ClickCount::Double), "the same pattern, opened again");
+    assert!(reader.click(pattern, UiClickCount::Double));
+    assert!(reader.click(pattern, UiClickCount::Double), "the same pattern, opened again");
     reader.press(ESCAPE);
     assert!(
-        matches!(reader.page(), Some(PageDescription::Arrange(_))),
+        matches!(reader.page(), Some(UiPageDescription::Arrange(_))),
         "one Escape reaches Arrange"
     );
 }
 
 #[test]
 fn the_pattern_group_starts_on_all_and_its_picker_lists_all_and_ungrouped_then_the_groups() {
-    let mut reader = DescriptionReader::new();
-    let group = |reader: &DescriptionReader| {
+    let mut reader = UiDescriptionReader::new();
+    let group = |reader: &UiDescriptionReader| {
         reader.sidebar().and_then(|sidebar| sidebar.group.clone()).map(|group| group.title)
     };
     let (chords, first_of_chords) = ("chords", "stabs");
@@ -377,7 +379,7 @@ fn the_pattern_group_starts_on_all_and_its_picker_lists_all_and_ungrouped_then_t
     assert!(reader.click_subwindow_row(chords));
     assert!(reader.subwindow_rows().is_empty());
     assert_eq!(group(&reader).as_deref(), Some(chords));
-    assert_eq!(reader.sidebar_cursor(), Some(CursorPlace::Row(first_of_chords.to_string())));
+    assert_eq!(reader.sidebar_cursor(), Some(UiCursorPlace::Row(first_of_chords.to_string())));
     assert!(reader.click_group());
     reader.press(DOWN);
     reader.press(ENTER);
@@ -392,10 +394,10 @@ fn the_pattern_group_starts_on_all_and_its_picker_lists_all_and_ungrouped_then_t
 
 #[test]
 fn up_and_down_move_from_the_row_of_tabs_into_the_fields_and_down_a_column_to_its_end() {
-    let mut reader = DescriptionReader::new();
+    let mut reader = UiDescriptionReader::new();
     let track = "chords";
-    reader.click(track, ClickCount::Double);
-    assert_eq!(reader.cursor(), Some(CursorPlace::Tab("Track Settings".to_string())));
+    reader.click(track, UiClickCount::Double);
+    assert_eq!(reader.cursor(), Some(UiCursorPlace::Tab("Track Settings".to_string())));
     reader.press(DOWN);
     assert_eq!(reader.cursor(), Some(field_place(None, "Name")));
     reader.press(DOWN);
@@ -405,15 +407,15 @@ fn up_and_down_move_from_the_row_of_tabs_into_the_fields_and_down_a_column_to_it
 
 #[test]
 fn page_down_and_a_click_on_a_tab_show_that_tab() {
-    let mut reader = DescriptionReader::new();
+    let mut reader = UiDescriptionReader::new();
     let track = "chords";
-    reader.click(track, ClickCount::Double);
+    reader.click(track, UiClickCount::Double);
     reader.press(PAGEDOWN);
     assert_eq!(reader.chosen_tab(), Some("MIDI CCs"));
     reader.press(PAGEUP);
     reader.press(PAGEUP);
     assert_eq!(reader.chosen_tab(), Some("Track Settings"));
-    reader.click("Musician", ClickCount::Single);
+    reader.click("Musician", UiClickCount::Single);
     assert_eq!(reader.chosen_tab(), Some("Musician"));
     press_to_edge(&mut reader, PAGEDOWN);
     assert_eq!(reader.chosen_tab(), Some("More Generators"));
@@ -421,34 +423,34 @@ fn page_down_and_a_click_on_a_tab_show_that_tab() {
 
 #[test]
 fn the_arrows_move_along_the_tabs_choosing_each_while_the_tabs_have_the_cursor() {
-    let mut reader = DescriptionReader::new();
-    reader.click(SAMPLE_TRACK, ClickCount::Double);
+    let mut reader = UiDescriptionReader::new();
+    reader.click(SAMPLE_TRACK, UiClickCount::Double);
     reader.press(RIGHT);
     assert_eq!(reader.chosen_tab(), Some("MIDI CCs"));
-    assert_eq!(reader.cursor(), Some(CursorPlace::Tab("MIDI CCs".to_string())));
+    assert_eq!(reader.cursor(), Some(UiCursorPlace::Tab("MIDI CCs".to_string())));
     reader.press(LEFT);
     reader.press(LEFT);
     assert_eq!(reader.chosen_tab(), Some("Track Settings"));
-    reader.click("Instrument", ClickCount::Single);
+    reader.click("Instrument", UiClickCount::Single);
     assert_eq!(reader.chosen_tab(), Some("Instrument Settings"));
-    reader.click("Envelopes", ClickCount::Single);
+    reader.click("Envelopes", UiClickCount::Single);
     assert!(reader.field("Attack").is_some());
 }
 
 #[test]
 fn up_from_the_top_of_a_column_goes_to_the_field_standing_above_it_across_bands() {
-    let mut reader = DescriptionReader::new();
-    reader.click(SAMPLE_TRACK, ClickCount::Double);
-    let up_from = |reader: &mut DescriptionReader, heading: &str, label: &str| {
-        reader.click_place(&field_place(Some(heading), label), ClickCount::Single);
+    let mut reader = UiDescriptionReader::new();
+    reader.click(SAMPLE_TRACK, UiClickCount::Double);
+    let up_from = |reader: &mut UiDescriptionReader, heading: &str, label: &str| {
+        reader.click_place(&field_place(Some(heading), label), UiClickCount::Single);
         reader.press(UP);
         reader.cursor()
     };
     assert_eq!(up_from(&mut reader, "Notes", "Transpose"), Some(field_place(None, "Name")));
-    reader.click("Instrument", ClickCount::Single);
+    reader.click("Instrument", UiClickCount::Single);
     assert_eq!(up_from(&mut reader, "SYNTH", "Mixer No."), Some(field_place(None, "Engine")));
     reader.press(UP);
-    let tab = CursorPlace::Tab("Instrument Settings".to_string());
+    let tab = UiCursorPlace::Tab("Instrument Settings".to_string());
     assert_eq!(reader.cursor(), Some(tab), "Up from the top field reaches the row of tabs");
 }
 
@@ -457,16 +459,16 @@ fn up_from_the_top_of_a_column_goes_to_the_field_standing_above_it_across_bands(
 /// column that way has one there (an effect's choice standing above its settings' heading reaches the next effect's
 /// choice), else a field of the column beside in its band, or the field itself past the band's first or last column.
 fn column_moves(
-    group: &ColumnGroupDescription,
-) -> Vec<(CursorPlace, &'static str, Vec<CursorPlace>)> {
+    group: &UiColumnGroupDescription,
+) -> Vec<(UiCursorPlace, &'static str, Vec<UiCursorPlace>)> {
     let columns = &group.columns;
-    let places = |column: &ColumnDescription| -> Vec<CursorPlace> {
-        column.fields.iter().map(|field| CursorPlace::Field(column.name_of(field))).collect()
+    let places = |column: &UiColumnDescription| -> Vec<UiCursorPlace> {
+        column.fields.iter().map(|field| UiCursorPlace::Field(column.name_of(field))).collect()
     };
-    let on_line = |column: &ColumnDescription, line: u32| {
+    let on_line = |column: &UiColumnDescription, line: u32| {
         let rows = 0..column.fields.len();
         let row = rows.into_iter().find(|row| column.line_of(*row) == line)?;
-        Some(vec![CursorPlace::Field(column.name_of(&column.fields[row]))])
+        Some(vec![UiCursorPlace::Field(column.name_of(&column.fields[row]))])
     };
     let mut moves = Vec::new();
     for (at, column) in columns.iter().enumerate() {
@@ -490,8 +492,8 @@ fn column_moves(
 }
 
 /// The places a tab stands for more than once, which no cursor can tell apart.
-fn repeated_places(tab: &DetailsDescription) -> Vec<CursorPlace> {
-    let places: Vec<CursorPlace> = tab.places().into_iter().map(|(_, place)| place).collect();
+fn repeated_places(tab: &UiDetailsDescription) -> Vec<UiCursorPlace> {
+    let places: Vec<UiCursorPlace> = tab.places().into_iter().map(|(_, place)| place).collect();
     let repeated = places.iter().enumerate().filter(|(at, place)| places[..*at].contains(place));
     repeated.map(|(_, place)| place.clone()).collect()
 }
@@ -499,13 +501,13 @@ fn repeated_places(tab: &DetailsDescription) -> Vec<CursorPlace> {
 /// What goes wrong on one tab of a page: a place standing for more than one target, and each move of Left or Right
 /// that lands anywhere but the field it must.
 fn column_move_problems(
-    reader: &mut DescriptionReader,
+    reader: &mut UiDescriptionReader,
     page: &str,
-    tab: &DetailsDescription,
+    tab: &UiDetailsDescription,
 ) -> Vec<String> {
     let chosen = tab.sides.iter().filter(|side| side.is_chosen).chain(tab.chosen_tab());
     for label in chosen {
-        reader.click_place(&CursorPlace::Tab(label.title.clone()), ClickCount::Single);
+        reader.click_place(&UiCursorPlace::Tab(label.title.clone()), UiClickCount::Single);
     }
     let repeated = repeated_places(tab);
     let mut problems: Vec<String> = repeated
@@ -513,7 +515,7 @@ fn column_move_problems(
         .map(|place| format!("{page}: {place:?} stands for more than one target"))
         .collect();
     for (from, key, to) in tab.groups.iter().flat_map(column_moves) {
-        let is_shown = reader.click_place(&from, ClickCount::Single);
+        let is_shown = reader.click_place(&from, UiClickCount::Single);
         // A click on a choice field opens its picker too, which ESC closes, the cursor staying on the field.
         if !reader.subwindow_rows().is_empty() {
             reader.press(ESCAPE);
@@ -530,9 +532,9 @@ fn column_move_problems(
 #[test]
 fn the_arrows_move_from_every_field_of_every_tab_along_its_column_and_to_the_column_beside() {
     let mut problems = Vec::new();
-    for name in PageFile::names() {
-        let file = PageFile::read(&name).expect("every page file reads");
-        let mut reader = DescriptionReader::opened_on(Some(SampleStart::Page(name.clone())));
+    for name in UiPageFile::names() {
+        let file = UiPageFile::read(&name).expect("every page file reads");
+        let mut reader = UiDescriptionReader::opened_on(Some(UiSampleStart::Page(name.clone())));
         for tab in &file.tabs {
             problems.extend(column_move_problems(&mut reader, &name, tab));
         }
@@ -543,7 +545,7 @@ fn the_arrows_move_from_every_field_of_every_tab_along_its_column_and_to_the_col
 #[test]
 fn every_tab_of_a_tracks_page_is_fields_the_cursor_moves_through_never_characters() {
     let tracks =
-        PageFile::all().iter().filter(|file| matches!(file.address, PageAddress::Track { .. }));
+        UiPageFile::all().iter().filter(|file| matches!(file.address, UiPageAddress::Track { .. }));
     let drawn: Vec<String> = tracks
         .flat_map(|file| file.tabs.iter().map(move |tab| (file, tab)))
         .filter(|(_, tab)| tab.grid.is_some() || tab.groups.is_empty())
@@ -558,20 +560,20 @@ fn every_tab_of_a_tracks_page_is_fields_the_cursor_moves_through_never_character
 /// field's label and listing the choices the tracker's own picker lists, its cursor and its mark on the field's
 /// current choice; Down moves its cursor; ESC closes it; ENTER closes it and says choosing is not built yet.
 fn picker_problems(
-    reader: &mut DescriptionReader,
+    reader: &mut UiDescriptionReader,
     page: &str,
-    tab: &DetailsDescription,
+    tab: &UiDetailsDescription,
 ) -> Vec<String> {
     let chosen = tab.sides.iter().filter(|side| side.is_chosen).chain(tab.chosen_tab());
     for label in chosen {
-        reader.click_place(&CursorPlace::Tab(label.title.clone()), ClickCount::Single);
+        reader.click_place(&UiCursorPlace::Tab(label.title.clone()), UiClickCount::Single);
     }
     let fields =
         tab.groups.iter().flat_map(|group| &group.columns).flat_map(|column| {
             column.fields.iter().map(|field| (column.heading.as_deref(), field))
         });
     let problems = fields.filter_map(|(heading, field)| {
-        let FieldWidget::Choice { choices } = &field.control else { return None };
+        let UiFieldControl::Choice { choices } = &field.control else { return None };
         let Some(choices) = choices else {
             return Some(format!("{page}: {}'s choices were not read", field.label));
         };
@@ -584,28 +586,29 @@ fn picker_problems(
 
 /// What goes wrong with one choice field's picker, as `picker_problems` says.
 fn field_picker_problem(
-    reader: &mut DescriptionReader,
-    place: &CursorPlace,
+    reader: &mut UiDescriptionReader,
+    place: &UiCursorPlace,
     label: &str,
-    choices: &FieldChoices,
+    choices: &UiFieldChoices,
 ) -> Option<String> {
     let names: Vec<String> = choices.choices.iter().map(|choice| choice.name.clone()).collect();
     let at = usize::try_from(choices.current).unwrap_or_default();
     let current = names.get(at).cloned();
     let below = names.get((at + 1).min(names.len().saturating_sub(1))).cloned();
-    let opened = |reader: &DescriptionReader| {
+    let opened = |reader: &UiDescriptionReader| {
         let anchor = match reader.subwindow() {
-            Some(SubwindowDescription::Dropdown {
-                anchor: DropdownAnchor::Target(anchor), ..
+            Some(UiSubwindowDescription::Dropdown {
+                anchor: UiDropdownAnchor::Target(anchor),
+                ..
             }) => Some(*anchor),
             _ => None,
         };
         (anchor, reader.subwindow_rows(), reader.subwindow_marks())
     };
-    let places = reader.page().map(PageDescription::places).unwrap_or_default();
-    let field = TargetTable::of(places).target(place);
+    let places = reader.page().map(UiPageDescription::places).unwrap_or_default();
+    let field = UiTargetTable::of(places).target(place);
     let expected = (field, names, (current.clone(), current));
-    reader.click_place(place, ClickCount::Single);
+    reader.click_place(place, UiClickCount::Single);
     let on_click = opened(reader);
     reader.press(ESCAPE);
     reader.press(ENTER);
@@ -626,9 +629,9 @@ fn field_picker_problem(
 fn every_choice_field_opens_its_picker_of_the_trackers_choices_on_the_current_one_on_a_click_and_on_enter(
 ) {
     let mut problems = Vec::new();
-    for name in PageFile::names() {
-        let file = PageFile::read(&name).expect("every page file reads");
-        let mut reader = DescriptionReader::opened_on(Some(SampleStart::Page(name.clone())));
+    for name in UiPageFile::names() {
+        let file = UiPageFile::read(&name).expect("every page file reads");
+        let mut reader = UiDescriptionReader::opened_on(Some(UiSampleStart::Page(name.clone())));
         for tab in &file.tabs {
             problems.extend(picker_problems(&mut reader, &name, tab));
         }
@@ -638,8 +641,8 @@ fn every_choice_field_opens_its_picker_of_the_trackers_choices_on_the_current_on
 
 #[test]
 fn a_clips_patterns_are_a_tab_of_their_own_beside_settings_and_open_on_enter() {
-    let mut reader = DescriptionReader::new();
-    reader.click_cell(SAMPLE_TRACK, SAMPLE_SCENE, ClickCount::Double);
+    let mut reader = UiDescriptionReader::new();
+    reader.click_cell(SAMPLE_TRACK, SAMPLE_SCENE, UiClickCount::Double);
     let tabs: Vec<String> = reader
         .details()
         .map(|details| details.tabs.iter().map(|tab| tab.title.clone()).collect())
@@ -647,10 +650,10 @@ fn a_clips_patterns_are_a_tab_of_their_own_beside_settings_and_open_on_enter() {
     assert_eq!(tabs.first().map(String::as_str), Some("Patterns"));
     assert_eq!(tabs.get(1).map(String::as_str), Some("Settings"));
     assert_eq!(reader.chosen_tab(), Some("Patterns"));
-    assert_eq!(reader.cursor(), Some(CursorPlace::Tab("Patterns".to_string())));
+    assert_eq!(reader.cursor(), Some(UiCursorPlace::Tab("Patterns".to_string())));
     reader.press(DOWN);
     let first_pattern = "stabs";
-    assert_eq!(reader.cursor(), Some(CursorPlace::Row(first_pattern.to_string())));
+    assert_eq!(reader.cursor(), Some(UiCursorPlace::Row(first_pattern.to_string())));
     reader.press(ENTER);
     assert_eq!(
         reader.details().map(|details| details.stripe.caption.as_str()),
@@ -659,18 +662,18 @@ fn a_clips_patterns_are_a_tab_of_their_own_beside_settings_and_open_on_enter() {
 }
 
 /// The reader on the track's Musician tab, its cursor on a gauge that starts at none.
-fn on_looseness() -> DescriptionReader {
-    let mut reader = DescriptionReader::new();
+fn on_looseness() -> UiDescriptionReader {
+    let mut reader = UiDescriptionReader::new();
     let track = "chords";
-    reader.click(track, ClickCount::Double);
-    reader.click("Musician", ClickCount::Single);
-    assert!(reader.click("Looseness", ClickCount::Single));
+    reader.click(track, UiClickCount::Double);
+    reader.click("Musician", UiClickCount::Single);
+    assert!(reader.click("Looseness", UiClickCount::Single));
     reader
 }
 
-fn gauge_fraction(reader: &DescriptionReader, label: &str) -> Option<f64> {
+fn gauge_fraction(reader: &UiDescriptionReader, label: &str) -> Option<f64> {
     match reader.field(label)?.control {
-        FieldWidget::Gauge { fraction, .. } => Some(fraction),
+        UiFieldControl::Gauge { fraction, .. } => Some(fraction),
         _ => None,
     }
 }
@@ -702,35 +705,35 @@ fn a_drag_sets_a_gauge_to_the_place_dragged_to() {
 
 #[test]
 fn enter_flips_a_toggle() {
-    let mut reader = DescriptionReader::new();
+    let mut reader = UiDescriptionReader::new();
     let track = "chords";
-    reader.click(track, ClickCount::Double);
+    reader.click(track, UiClickCount::Double);
     assert!(reader.move_to("Mute"));
     reader.press(ENTER);
     assert_eq!(
         reader.field("Mute").map(|field| field.control.clone()),
-        Some(FieldWidget::Toggle { is_on: true })
+        Some(UiFieldControl::Toggle { is_on: true })
     );
 }
 
 #[test]
 fn a_click_and_the_arrows_move_the_sidebars_cursor() {
-    let mut reader = DescriptionReader::new();
+    let mut reader = UiDescriptionReader::new();
     let (first, second) = ("bounce", "drive");
-    assert_eq!(reader.sidebar_cursor(), Some(CursorPlace::Row(first.to_string())));
-    assert!(reader.click(second, ClickCount::Single));
-    assert_eq!(reader.sidebar_cursor(), Some(CursorPlace::Row(second.to_string())));
+    assert_eq!(reader.sidebar_cursor(), Some(UiCursorPlace::Row(first.to_string())));
+    assert!(reader.click(second, UiClickCount::Single));
+    assert_eq!(reader.sidebar_cursor(), Some(UiCursorPlace::Row(second.to_string())));
     reader.press(UP);
-    assert_eq!(reader.sidebar_cursor(), Some(CursorPlace::Row(first.to_string())));
+    assert_eq!(reader.sidebar_cursor(), Some(UiCursorPlace::Row(first.to_string())));
     let first_scene = "intro";
-    assert_eq!(reader.cursor(), Some(CursorPlace::SceneHeader(first_scene.to_string())));
+    assert_eq!(reader.cursor(), Some(UiCursorPlace::SceneHeader(first_scene.to_string())));
 }
 
 #[test]
 fn any_key_on_the_stress_table_changes_every_cell() {
-    let mut reader = DescriptionReader::opened_on(Some(SampleStart::StressTable));
-    let cells = |reader: &DescriptionReader| -> Vec<String> {
-        let Some(PageDescription::List(ListDescription { rows, .. })) = reader.page() else {
+    let mut reader = UiDescriptionReader::opened_on(Some(UiSampleStart::StressTable));
+    let cells = |reader: &UiDescriptionReader| -> Vec<String> {
+        let Some(UiPageDescription::List(UiListDescription { rows, .. })) = reader.page() else {
             return Vec::new();
         };
         rows.iter().flat_map(|row| row.cells.iter().map(|cell| cell.text.clone())).collect()
@@ -746,15 +749,15 @@ fn any_key_on_the_stress_table_changes_every_cell() {
 #[test]
 fn the_window_opens_on_every_sample_by_its_name_where_a_person_reaches_it() {
     let mut problems = Vec::new();
-    for sample in SampleStart::all() {
-        let found = SampleStart::named(sample.name()).expect("every sample is found by its name");
-        let reader = DescriptionReader::opened_on(Some(found));
+    for sample in UiSampleStart::all() {
+        let found = UiSampleStart::named(sample.name()).expect("every sample is found by its name");
+        let reader = UiDescriptionReader::opened_on(Some(found));
         let is_refusal = reader.info_bar().is_some_and(|bar| bar.is_refusal);
         match (&sample, sample.address(), reader.page()) {
-            (SampleStart::File(SampleFile::InfoBarRefusal), ..) if is_refusal => {}
-            (SampleStart::File(_), _, Some(PageDescription::Arrange(_))) => {}
-            (SampleStart::StressTable, _, Some(PageDescription::List(_))) => {}
-            (SampleStart::Page(_), Some(address), Some(PageDescription::Details(_))) => {
+            (UiSampleStart::File(UiSampleFile::InfoBarRefusal), ..) if is_refusal => {}
+            (UiSampleStart::File(_), _, Some(UiPageDescription::Arrange(_))) => {}
+            (UiSampleStart::StressTable, _, Some(UiPageDescription::List(_))) => {}
+            (UiSampleStart::Page(_), Some(address), Some(UiPageDescription::Details(_))) => {
                 problems.extend(page_problems(&reader, &address));
             }
             _ => problems.push(format!("{} opens no page of its own", sample.name())),
@@ -765,21 +768,21 @@ fn the_window_opens_on_every_sample_by_its_name_where_a_person_reaches_it() {
 
 #[test]
 fn the_listing_has_a_line_for_each_sample_and_a_wrong_name_or_option_is_refused_with_it() {
-    let listing = SampleStart::listing();
+    let listing = UiSampleStart::listing();
     let names: Vec<&str> = listing.lines().filter_map(|line| line.split(TAB).next()).collect();
-    let all: Vec<SampleStart> = SampleStart::all().collect();
-    assert_eq!(names, all.iter().map(SampleStart::name).collect::<Vec<_>>());
+    let all: Vec<UiSampleStart> = UiSampleStart::all().collect();
+    assert_eq!(names, all.iter().map(UiSampleStart::name).collect::<Vec<_>>());
     assert!(listing.contains("the page of track_chords"), "{listing}");
     let words = |words: &[&str]| words.iter().map(|word| (*word).to_string()).collect::<Vec<_>>();
     let wrong = "no such sample";
-    let refused = SampleRequest::read(&words(&[SAMPLE_OPTION, wrong]));
+    let refused = UiSampleRequest::read(&words(&[SAMPLE_OPTION, wrong]));
     assert!(refused.is_err_and(|text| text.contains(wrong) && text.contains(&listing)));
-    assert!(SampleRequest::read(&words(&[SAMPLE_OPTION])).is_err());
+    assert!(UiSampleRequest::read(&words(&[SAMPLE_OPTION])).is_err());
     let unknown = "--no-such-option";
-    let refused = SampleRequest::read(&words(&[unknown]));
+    let refused = UiSampleRequest::read(&words(&[unknown]));
     assert!(refused.is_err_and(|text| text.contains(unknown)));
-    assert_eq!(SampleRequest::read(&words(&[LIST_SAMPLES_OPTION])), Ok(SampleRequest::List));
-    assert_eq!(SampleRequest::read(&[]), Ok(SampleRequest::Open(None)));
-    let stress = SampleRequest::read(&words(&[SAMPLE_OPTION, STRESS_TABLE]));
-    assert_eq!(stress, Ok(SampleRequest::Open(Some(SampleStart::StressTable))));
+    assert_eq!(UiSampleRequest::read(&words(&[LIST_SAMPLES_OPTION])), Ok(UiSampleRequest::List));
+    assert_eq!(UiSampleRequest::read(&[]), Ok(UiSampleRequest::Open(None)));
+    let stress = UiSampleRequest::read(&words(&[SAMPLE_OPTION, STRESS_TABLE]));
+    assert_eq!(stress, Ok(UiSampleRequest::Open(Some(UiSampleStart::StressTable))));
 }

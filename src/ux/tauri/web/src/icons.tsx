@@ -69,7 +69,7 @@ import {
   faXmark,
   type IconDefinition,
 } from '@fortawesome/free-solid-svg-icons';
-import type { ActionId, ModeId, TabId } from './generated/descriptions';
+import type { UiActionId, UiModeId, UiTabId } from './generated/descriptions';
 
 /** What an icon is drawn from: its width and height, and its outline's paths, as the free set gives them. */
 type Drawing = Pick<IconDefinition, 'icon'>;
@@ -102,7 +102,7 @@ export const ICONS = {
 } as const;
 
 /** Each tab's icon, by the tab's name; a side has none. */
-export const TAB_ICONS: Readonly<Partial<Record<TabId, Drawing>>> = {
+export const TAB_ICONS: Readonly<Partial<Record<UiTabId, Drawing>>> = {
   TrackSettings: faScrewdriverWrench,
   MidiCcs: faChartLine,
   Chords: faLayerGroup,
@@ -136,7 +136,7 @@ export const TAB_ICONS: Readonly<Partial<Record<TabId, Drawing>>> = {
 };
 
 /** Each of the sidebar's modes' icon, by the mode's name. */
-export const MODE_ICONS: Readonly<Record<ModeId, Drawing>> = {
+export const MODE_ICONS: Readonly<Record<UiModeId, Drawing>> = {
   Scales: faStairs,
   Patterns: faTableCells,
   Grooves: faDrum,
@@ -147,7 +147,7 @@ export const MODE_ICONS: Readonly<Record<ModeId, Drawing>> = {
 
 /** The icon of each button that has one (answers 1069 to 1071, 1118, 1120, 1123, 1125); a button with none shows
  * its title. */
-export const ACTION_ICONS: Readonly<Partial<Record<ActionId, Drawing>>> = {
+export const ACTION_ICONS: Readonly<Partial<Record<UiActionId, Drawing>>> = {
   PreviewPattern: faCirclePlay,
   Play: faPlay,
   Listen: faPlay,

@@ -4,22 +4,22 @@
 //! The set the samples are made from, the screen they are read on, the keys that reach each page, and the marks the
 //! tracker draws with that the reading looks for.
 
-use llamatron_ux::description::sidebar::ModeId;
+use llamatron_ux::description::sidebar::UiModeId;
 use llamatron_ux::keys::constants::{DOWN, RIGHT, UP};
 
-use crate::screens::ScreenSize;
+use crate::screens::UiScreenSize;
 
 /// The set, from this crate's folder, and the screen it is drawn on: wide enough that no tab box hides a column, tall
 /// enough that none hides a row.
 pub const SET: &str =
     concat!(env!("CARGO_MANIFEST_DIR"), "/../../../examples/by_genre/video_game/duck_blur.yml");
-pub const SCREEN: ScreenSize = ScreenSize { width: 240, height: 90 };
+pub const SCREEN: UiScreenSize = UiScreenSize { width: 240, height: 90 };
 /// A pattern's screen: as many cells as its drawing has room for on the window's glass at 1280 by 800, so that its
 /// piano roll and steps fit the glass, the tracker keeping the cursor in view in them as on its own screen.
-pub const PATTERN_SCREEN: ScreenSize = ScreenSize { width: 100, height: 30 };
+pub const PATTERN_SCREEN: UiScreenSize = UiScreenSize { width: 100, height: 30 };
 /// A pattern's steps: as wide as its screen, tall enough that the tracker draws every row of every section open, so
 /// that none is cut off; the glass scrolls them.
-pub const STEPS_SCREEN: ScreenSize = ScreenSize { width: PATTERN_SCREEN.width, height: 200 };
+pub const STEPS_SCREEN: UiScreenSize = UiScreenSize { width: PATTERN_SCREEN.width, height: 200 };
 /// The folder the set is copied into before it is opened, so that the example is never written, under the output.
 pub const COPY_FOLDER: &str = "set";
 /// The output's folder of pages and its file of the sidebar's lists, beside the extension of a written file.
@@ -117,15 +117,15 @@ pub const DRAW_NAME_CELLS: usize = 2;
 /// The sidebar's modes, each its key on the tracker's main screen, its title and its name, in the sidebar's order;
 /// their targets count from the first, the box their list is filtered by takes the one past the group's, and the
 /// Patterns mode is shown first.
-pub const MODES: [(&str, &str, ModeId); 6] = [
-    ("Z", "Scales", ModeId::Scales),
-    ("P", "Patterns", ModeId::Patterns),
-    ("D", "Draws", ModeId::Draws),
-    ("M", "Mixers", ModeId::Mixers),
-    ("G", "Generators", ModeId::Generators),
-    ("V", "Grooves", ModeId::Grooves),
+pub const MODES: [(&str, &str, UiModeId); 6] = [
+    ("Z", "Scales", UiModeId::Scales),
+    ("P", "Patterns", UiModeId::Patterns),
+    ("D", "Draws", UiModeId::Draws),
+    ("M", "Mixers", UiModeId::Mixers),
+    ("G", "Generators", UiModeId::Generators),
+    ("V", "Grooves", UiModeId::Grooves),
 ];
-pub const FIRST_SHOWN_MODE: ModeId = ModeId::Patterns;
+pub const FIRST_SHOWN_MODE: UiModeId = UiModeId::Patterns;
 pub const FIRST_MODE_TARGET: u32 = 900;
 pub const FILTER_TARGET: u32 = 929;
 /// The page files' names: their kinds' words, and the mark that stands for anything but a letter or digit.

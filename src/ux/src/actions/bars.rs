@@ -6,62 +6,62 @@
 //! absent; an action no bar and no menu lists is a key alone, as every page's own action is but a pattern's view
 //! switch.
 
-use crate::actions::ActionId;
+use crate::actions::UiActionId;
 
 /// A bar's buttons in order, group by group.
-pub type BarGroups = &'static [&'static [ActionId]];
+pub type UiBarGroups = &'static [&'static [UiActionId]];
 
 /// The top bar's set's buttons, after the song's button, on every page: the set's File/Global page, Open, Save, Export
 /// and the Song wizard.
-pub static TOP_BAR_SET: BarGroups = &[&[
-    ActionId::SetSettings,
-    ActionId::Open,
-    ActionId::Save,
-    ActionId::Export,
-    ActionId::SongWizard,
+pub static TOP_BAR_SET: UiBarGroups = &[&[
+    UiActionId::SetSettings,
+    UiActionId::Open,
+    UiActionId::Save,
+    UiActionId::Export,
+    UiActionId::SongWizard,
 ]];
 
 /// The two parts of the top bar's song button: its main part, which opens the current song's settings page (the gear
 /// in Arrange's corner too), and its ▾, which drops down the set's songs.
-pub static TOP_BAR_SONG: BarGroups = &[&[ActionId::SongSettings, ActionId::Songs]];
+pub static TOP_BAR_SONG: UiBarGroups = &[&[UiActionId::SongSettings, UiActionId::Songs]];
 
 /// The top bar's buttons filling from its right, before the clock, on every page.
-pub static TOP_BAR: BarGroups = &[
+pub static TOP_BAR: UiBarGroups = &[
     &[
-        ActionId::PreviewPattern,
-        ActionId::Play,
-        ActionId::Listen,
-        ActionId::Stop,
-        ActionId::Silence,
+        UiActionId::PreviewPattern,
+        UiActionId::Play,
+        UiActionId::Listen,
+        UiActionId::Stop,
+        UiActionId::Silence,
     ],
-    &[ActionId::KeysList],
+    &[UiActionId::KeysList],
 ];
 
 /// The top bar's buttons from its left, after the set's file name: the song's button's two parts right beside the
 /// name, the set's buttons, then those filling from its right.
-pub const TOP_BAR_ORDER: [BarGroups; 3] = [TOP_BAR_SONG, TOP_BAR_SET, TOP_BAR];
+pub const TOP_BAR_ORDER: [UiBarGroups; 3] = [TOP_BAR_SONG, TOP_BAR_SET, TOP_BAR];
 
 /// The button over a pattern page's glass, at its top right, beside the name of the view shown (1158); a page's other
 /// actions are keys alone.
-pub static VIEW_SWITCH: BarGroups = &[&[ActionId::StepsOrPianoRoll]];
+pub static VIEW_SWITCH: UiBarGroups = &[&[UiActionId::StepsOrPianoRoll]];
 
 /// The sidebar's foot's, each shown in the modes it belongs to: Add first, the Patterns mode's Group and Ungroup, and
 /// Sort (1159 A).
-pub static SIDEBAR_FOOT: BarGroups =
-    &[&[ActionId::Add, ActionId::Group, ActionId::Ungroup, ActionId::Sort]];
+pub static SIDEBAR_FOOT: UiBarGroups =
+    &[&[UiActionId::Add, UiActionId::Group, UiActionId::Ungroup, UiActionId::Sort]];
 
 /// The buttons under a dialog's list that chooses, such as Export's: OK, then Cancel.
-pub static DIALOG_BUTTONS: BarGroups = &[&[ActionId::ChooseInDialog, ActionId::Cancel]];
+pub static DIALOG_BUTTONS: UiBarGroups = &[&[UiActionId::ChooseInDialog, UiActionId::Cancel]];
 
 /// The buttons under the song's settings page, as the tracker draws its pages' buttons: Save, Save As and Delete.
-pub static SONG_PAGE_BUTTONS: BarGroups =
-    &[&[ActionId::SaveSong, ActionId::SaveSongAs, ActionId::DeleteSong]];
+pub static SONG_PAGE_BUTTONS: UiBarGroups =
+    &[&[UiActionId::SaveSong, UiActionId::SaveSongAs, UiActionId::DeleteSong]];
 
 /// The answers under a dialog that asks to confirm, in the tracker's words: YES, then NO.
-pub static CONFIRM_BUTTONS: BarGroups = &[&[ActionId::Yes, ActionId::No]];
+pub static CONFIRM_BUTTONS: UiBarGroups = &[&[UiActionId::Yes, UiActionId::No]];
 
 /// Every bar of buttons.
-pub const ALL_BARS: [BarGroups; 8] = [
+pub const ALL_BARS: [UiBarGroups; 8] = [
     TOP_BAR_SET,
     TOP_BAR_SONG,
     TOP_BAR,
@@ -73,6 +73,6 @@ pub const ALL_BARS: [BarGroups; 8] = [
 ];
 
 /// Every action a bar lists, as many times as it lists it.
-pub fn bar_actions() -> impl Iterator<Item = ActionId> {
+pub fn bar_actions() -> impl Iterator<Item = UiActionId> {
     ALL_BARS.into_iter().flat_map(|bar| bar.iter().copied().flatten().copied())
 }

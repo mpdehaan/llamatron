@@ -12,12 +12,12 @@
 //! answer is painted inside the budget.
 
 use llamatron_ux::actions::bars::{TOP_BAR, TOP_BAR_ORDER};
-use llamatron_ux::actions::ActionStanding;
-use llamatron_ux::sample_pages::sample_start::SampleStart;
+use llamatron_ux::actions::UiActionStanding;
+use llamatron_ux::sample_pages::sample_start::UiSampleStart;
 use serde::Deserialize;
 
 use crate::constants::{CLOCK, HOME, NAMES};
-use crate::{DoorStep, PageBox, PageDoor, PressTimes};
+use crate::{UiDoorStep, UiPageBox, UiPageDoor, UiPressTimes};
 
 /// The presses a measurement walks, and the share of them whose change must show on the first frame after the key.
 const PRESSES: u32 = 200;
@@ -35,39 +35,42 @@ const MOVABLE: [&str; 3] = ["PreviewPattern", "Play", "Listen"];
 /// bar, the tabs drawn without an icon, the buttons silent under the pointer, how the page area is covered, what the
 /// glass shows, and the titles of its sides and tabs.
 #[derive(Deserialize, Debug)]
-pub(crate) struct StopReport {
-    regions: RegionBoxes,
+pub(crate) struct UiStopReport {
+    regions: UiRegionBoxes,
     layout: Vec<String>,
-    legend: ShownLegend,
-    top_bar: Vec<TopBarThing>,
+    legend: UiShownLegend,
+    top_bar: Vec<UiTopBarThing>,
     tabs_without_icon: Vec<String>,
     untitled: Vec<String>,
-    pub(crate) covering: Covering,
-    pub(crate) shown: Shown,
+    pub(crate) covering: UiCovering,
+    pub(crate) shown: UiShown,
     pub(crate) sides: Vec<String>,
     pub(crate) tabs: Vec<String>,
 }
 
 /// The regions' boxes and the glass the person sees, none where one is not on the page.
 #[derive(Deserialize, Debug, PartialEq, Clone)]
-struct RegionBoxes {
-    top_bar: Option<PageBox>,
-    sidebar: Option<PageBox>,
-    page: Option<PageBox>,
-    stripe: Option<PageBox>,
-    glass_stack: Option<PageBox>,
-    info_bar: Option<PageBox>,
-    legend: Option<PageBox>,
-    glass: Option<PageBox>,
+struct UiRegionBoxes {
+    top_bar: Option<UiPageBox>,
+    sidebar: Option<UiPageBox>,
+    page: Option<UiPageBox>,
+    stripe: Option<UiPageBox>,
+    glass_stack: Option<UiPageBox>,
+    info_bar: Option<UiPageBox>,
+    legend: Option<UiPageBox>,
+    glass: Option<UiPageBox>,
 }
 
-impl RegionBoxes {
+impl UiRegionBoxes {
     /// The regions as they must stand at every stop: the legend by its foot alone, since a pattern's page gives it
     /// more lines, upward over the glass.
-    fn standing(&self) -> RegionBoxes {
-        let foot =
-            |legend: PageBox| PageBox { top: legend.top + legend.height, height: 0.0, ..legend };
-        RegionBoxes { legend: self.legend.map(foot), ..self.clone() }
+    fn standing(&self) -> UiRegionBoxes {
+        let foot = |legend: UiPageBox| UiPageBox {
+            top: legend.top + legend.height,
+            height: 0.0,
+            ..legend
+        };
+        UiRegionBoxes { legend: self.legend.map(foot), ..self.clone() }
     }
 
     /// What is wrong with the stripe over the glass: missing, or its left or right edge not the glass's, so that every
@@ -76,7 +79,7 @@ impl RegionBoxes {
         let (Some(stripe), Some(glass)) = (self.stripe, self.glass_stack) else {
             return Some(format!("the stripe or the glass is not shown: {self:?}"));
         };
-        let right = |at: PageBox| at.left + at.width;
+        let right = |at: UiPageBox| at.left + at.width;
         let is_off = (stripe.left - glass.left).abs() > EDGE_GRAIN
             || (right(stripe) - right(glass)).abs() > EDGE_GRAIN;
         is_off.then(|| {
@@ -88,7 +91,7 @@ impl RegionBoxes {
 /// The key legend at the glass's foot: the titles of the keys shown, the left edges of each line's cells, and the
 /// keys cut.
 #[derive(Deserialize, Debug)]
-struct ShownLegend {
+struct UiShownLegend {
     titles: Vec<String>,
     lines: Vec<Vec<f64>>,
     cut: Vec<String>,
@@ -96,17 +99,17 @@ struct ShownLegend {
 
 /// One thing of the top bar, by its name (a button's action, or what it is), and its box.
 #[derive(Deserialize, Debug, PartialEq, Clone)]
-struct TopBarThing {
+struct UiTopBarThing {
     name: String,
     #[serde(rename = "box")]
-    box_: PageBox,
+    box_: UiPageBox,
 }
 
 /// How the page area is covered: the glass shown whole inside it, nothing scrolled, how many of Arrange's headers
 /// and cells show, the stripe's color, the caption first on the glass, and the back arrow's words, empty where none
 /// stands.
 #[derive(Deserialize, Debug)]
-pub(crate) struct Covering {
+pub(crate) struct UiCovering {
     is_inside: bool,
     scrolled: f64,
     arrange_shown: u32,
@@ -118,7 +121,7 @@ pub(crate) struct Covering {
 /// Every word on the glass, the tab chosen, the name of the view the page is in, whether the cursor's row and the
 /// first line it opens lie inside the tab box, and whether the view's switch stands clear above the tab box.
 #[derive(Deserialize, Debug)]
-pub(crate) struct Shown {
+pub(crate) struct UiShown {
     pub(crate) is_cursor_seen: bool,
     pub(crate) text: String,
     pub(crate) chosen: Option<String>,
@@ -127,22 +130,22 @@ pub(crate) struct Shown {
 }
 
 /// What every stop is held against: the regions and the top bar of the first stop, on Arrange.
-pub(crate) struct Baseline {
-    regions: RegionBoxes,
-    top_bar: Vec<TopBarThing>,
+pub(crate) struct UiBaseline {
+    regions: UiRegionBoxes,
+    top_bar: Vec<UiTopBarThing>,
 }
 
 /// What the window itself says a stop should show: the titles of the keys of its legend and its lines, and where
 /// Preview pattern stands.
-pub(crate) struct WindowFacts {
+pub(crate) struct UiWindowFacts {
     pub(crate) legend: Vec<String>,
     pub(crate) legend_lines: u32,
-    pub(crate) preview: ActionStanding,
+    pub(crate) preview: UiActionStanding,
 }
 
-impl Baseline {
+impl UiBaseline {
     /// The first stop as the baseline, with what is wrong with it: a region not shown.
-    pub(crate) fn of(first: &StopReport) -> (Baseline, Vec<String>) {
+    pub(crate) fn of(first: &UiStopReport) -> (UiBaseline, Vec<String>) {
         let regions = &first.regions;
         let each = [
             regions.top_bar,
@@ -159,15 +162,15 @@ impl Baseline {
         } else {
             vec![format!("a region is not shown: {regions:?}")]
         };
-        (Baseline { regions: regions.clone(), top_bar: first.top_bar.clone() }, problems)
+        (UiBaseline { regions: regions.clone(), top_bar: first.top_bar.clone() }, problems)
     }
 }
 
 /// What is wrong at a stop, by every rule of the window as a whole.
 pub(crate) fn stop_problems(
-    report: &StopReport,
-    baseline: &Baseline,
-    facts: &WindowFacts,
+    report: &UiStopReport,
+    baseline: &UiBaseline,
+    facts: &UiWindowFacts,
 ) -> Vec<String> {
     let mut problems = report.layout.clone();
     if report.regions.standing() != baseline.regions.standing() {
@@ -188,7 +191,7 @@ pub(crate) fn stop_problems(
 
 /// What is wrong with the legend: a key cut, keys other than the page's own first ones, more lines than the window
 /// gives it, cells out of columns, and the page's own keys past its last line.
-fn legend_problems(shown: &ShownLegend, facts: &WindowFacts) -> Vec<String> {
+fn legend_problems(shown: &UiShownLegend, facts: &UiWindowFacts) -> Vec<String> {
     let titles = &facts.legend;
     let mut problems: Vec<String> =
         shown.cut.iter().map(|title| format!("{title} is cut")).collect();
@@ -215,9 +218,9 @@ fn legend_problems(shown: &ShownLegend, facts: &WindowFacts) -> Vec<String> {
 /// cannot apply or missing where it can; the clock not farthest right; and anything else moved (the set's file name by
 /// its left edge, as it is cut at its right where the bar is crowded).
 fn top_bar_problems(
-    things: &[TopBarThing],
-    first: &[TopBarThing],
-    preview: ActionStanding,
+    things: &[UiTopBarThing],
+    first: &[UiTopBarThing],
+    preview: UiActionStanding,
 ) -> Vec<String> {
     let mut problems = Vec::new();
     let leading_bars = TOP_BAR_ORDER.iter().take_while(|bar| **bar != TOP_BAR);
@@ -233,13 +236,13 @@ fn top_bar_problems(
         problems.push(format!("the top bar's left reads {shown:?}, not {leading:?}"));
     }
     let is_shown = things.iter().any(|thing| thing.name == MOVABLE[0]);
-    if is_shown != (preview != ActionStanding::Absent) {
+    if is_shown != (preview != UiActionStanding::Absent) {
         problems.push(format!("Preview pattern shown is {is_shown} where it stands {preview:?}"));
     }
     if things.last().map(|thing| thing.name.as_str()) != Some(CLOCK) {
         problems.push(format!("the clock is not farthest right: {things:?}"));
     }
-    let right = |thing: &TopBarThing| thing.box_.left + thing.box_.width;
+    let right = |thing: &UiTopBarThing| thing.box_.left + thing.box_.width;
     for thing in things {
         let same = first.iter().find(|other| other.name == thing.name);
         let is_play = thing.name == "Play" || thing.name == "Listen";
@@ -262,7 +265,7 @@ fn top_bar_problems(
 
 /// What is wrong with how the page area is covered: a details page not whole inside it, scrolled, showing part of
 /// Arrange or missing its stripe, caption or back arrow; Arrange not whole in place.
-fn covering_problems(covering: &Covering) -> Vec<String> {
+fn covering_problems(covering: &UiCovering) -> Vec<String> {
     let is_scrolled = covering.scrolled.abs() > f64::EPSILON;
     let is_page = !covering.back.is_empty();
     let problems = [
@@ -280,7 +283,7 @@ fn covering_problems(covering: &Covering) -> Vec<String> {
 }
 
 /// Presses timed against the budget: the whole on the first frame in 95 of 100, llamatron's own work under 8 ms.
-fn assert_inside_the_budget(timed: &PressTimes) {
+fn assert_inside_the_budget(timed: &UiPressTimes) {
     println!("{timed}");
     assert_eq!(timed.unchanged, 0, "every key changed what is shown");
     let least_painted_first = SHARE_PAINTED_FIRST * f64::from(PRESSES);
@@ -291,16 +294,16 @@ fn assert_inside_the_budget(timed: &PressTimes) {
 #[test]
 #[ignore = "opens the real window: a measurement, run only when asked by make -f Makefile.dev measure-window"]
 fn a_key_reaches_rust_and_its_answer_is_painted_inside_the_budget() {
-    let mut door = PageDoor::in_window();
+    let mut door = UiPageDoor::in_window();
     door.press(&["ArrowRight"]);
     let keys = vec!["Enter".into(), "Escape".into()];
-    assert_inside_the_budget(&door.ask(&DoorStep::Press { keys, count: PRESSES }));
+    assert_inside_the_budget(&door.ask(&UiDoorStep::Press { keys, count: PRESSES }));
 }
 
 #[test]
 #[ignore = "opens the real window: a measurement, run only when asked by make -f Makefile.dev measure-window"]
 fn one_key_on_the_stress_table_repaints_every_cell_inside_the_budget() {
-    let mut door = PageDoor::in_window_on(&SampleStart::StressTable);
+    let mut door = UiPageDoor::in_window_on(&UiSampleStart::StressTable);
     let keys = vec!["ArrowDown".into()];
-    assert_inside_the_budget(&door.ask(&DoorStep::Press { keys, count: PRESSES }));
+    assert_inside_the_budget(&door.ask(&UiDoorStep::Press { keys, count: PRESSES }));
 }

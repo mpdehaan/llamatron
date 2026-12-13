@@ -2,15 +2,15 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use crate::testing::{field_place, DescriptionReader};
-use crate::window::cursor_place::CursorPlace;
-use crate::window::input::ClickCount;
+use crate::testing::{field_place, UiDescriptionReader};
+use crate::window::cursor_place::UiCursorPlace;
+use crate::window::input::UiClickCount;
 
 /// The reader on the first track's page, opened by a double-click on its header.
-fn on_track_page() -> DescriptionReader {
-    let mut reader = DescriptionReader::new();
+fn on_track_page() -> UiDescriptionReader {
+    let mut reader = UiDescriptionReader::new();
     let track = "chords";
-    assert!(reader.click(track, ClickCount::Double));
+    assert!(reader.click(track, UiClickCount::Double));
     reader
 }
 
@@ -28,22 +28,22 @@ fn the_reader_finds_a_field_by_its_label_and_reads_its_value() {
 
 #[test]
 fn the_reader_says_what_the_cursor_is_on() {
-    let reader = DescriptionReader::new();
+    let reader = UiDescriptionReader::new();
     let first_scene = "intro";
-    assert_eq!(reader.cursor(), Some(CursorPlace::SceneHeader(first_scene.to_string())));
+    assert_eq!(reader.cursor(), Some(UiCursorPlace::SceneHeader(first_scene.to_string())));
 }
 
 #[test]
 fn the_reader_says_which_tab_is_chosen() {
     let mut reader = on_track_page();
     assert_eq!(reader.chosen_tab(), Some("Track Settings"));
-    assert!(reader.click("MIDI CCs", ClickCount::Single));
+    assert!(reader.click("MIDI CCs", UiClickCount::Single));
     assert_eq!(reader.chosen_tab(), Some("MIDI CCs"));
 }
 
 #[test]
 fn the_reader_finds_the_cell_of_a_clip_by_its_track_and_scene() {
-    let reader = DescriptionReader::new();
+    let reader = UiDescriptionReader::new();
     let (bass, lead, intro, bounce) = ("bass", "lead", "intro", "bounce");
     let clip = reader.clip(bass, intro).expect("the bass plays in the intro");
     assert_eq!(clip.name, bounce);

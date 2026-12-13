@@ -2,9 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The check that no two types share a name reports exactly the lines of a pair of samples whose struct, enum or
-//! trait shares its name with another, at any depth and in a test module too, and no alias or name declared once: the
-//! samples, `data/type_names_sample.rs` and `data/type_names_other.rs`, mark each such line with the comment
-//! `flagged`.
+//! trait shares its name with another, at any depth and in a test module too, and no alias or name declared once; and
+//! of a window file, every type and alias without the prefix `Ui`: the samples, `data/type_names_sample.rs`,
+//! `data/type_names_other.rs` and `data/src/ux/type_names_window.rs`, mark each such line with the comment `flagged`.
 
 use std::path::{Path, PathBuf};
 
@@ -13,9 +13,10 @@ use llamatron_checks::type_names::run;
 use crate::read_with;
 
 /// The pair of samples, beside the tests; and the mark of a line the check must report.
-const SAMPLES: [&str; 2] = [
+const SAMPLES: [&str; 3] = [
     "tests/data/type_names_sample.rs",
     "tests/data/type_names_other.rs",
+    "tests/data/src/ux/type_names_window.rs",
 ];
 const FLAGGED_MARK: &str = "// flagged";
 /// How the check writes a report's place: the path, a colon, the line and a colon.

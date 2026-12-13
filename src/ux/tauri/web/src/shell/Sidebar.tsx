@@ -12,7 +12,7 @@
 // A mode's icon is found by its name and its words under the pointer come from Rust.
 import type { RefObject } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
-import type { SidebarDescription } from '../generated/descriptions';
+import type { UiSidebarDescription } from '../generated/descriptions';
 import { Icon, MODE_ICONS } from '../icons';
 import { ButtonBar } from '../widgets/ButtonBar';
 import { GlassTable } from '../widgets/GlassTable';
@@ -32,7 +32,7 @@ function useCaretWhileKeysIn(box: RefObject<HTMLInputElement | null>, isIn: bool
   }, [isIn]);
 }
 
-export function Sidebar({ sidebar }: { sidebar: SidebarDescription | null }) {
+export function Sidebar({ sidebar }: { sidebar: UiSidebarDescription | null }) {
   const area = useCursorInView(sidebar?.list.cursor ?? null);
   const box = useRef<HTMLInputElement>(null);
   const keysIn = sidebar?.keys_in ?? null;

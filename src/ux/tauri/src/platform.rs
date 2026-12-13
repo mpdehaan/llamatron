@@ -16,18 +16,18 @@ use tauri::Runtime;
 )]
 pub(crate) fn choose_system_item<R: Runtime>(
     window: &tauri::WebviewWindow<R>,
-    item: llamatron_ux::actions::menus::SystemItem,
+    item: llamatron_ux::actions::menus::UiSystemItem,
 ) -> tauri::Result<()> {
-    use llamatron_ux::actions::menus::SystemItem;
+    use llamatron_ux::actions::menus::UiSystemItem;
     use objc2::runtime::AnyObject;
     use objc2::{sel, MainThreadMarker};
     use objc2_app_kit::NSApplication;
 
     let action = match item {
-        SystemItem::Cut => sel!(cut:),
-        SystemItem::Copy => sel!(copy:),
-        SystemItem::Paste => sel!(paste:),
-        SystemItem::Delete => sel!(delete:),
+        UiSystemItem::Cut => sel!(cut:),
+        UiSystemItem::Copy => sel!(copy:),
+        UiSystemItem::Paste => sel!(paste:),
+        UiSystemItem::Delete => sel!(delete:),
     };
     window.with_webview(move |webview| {
         let view = webview.inner().cast::<AnyObject>();
@@ -49,7 +49,7 @@ pub(crate) fn choose_system_item<R: Runtime>(
 #[cfg(all(not(target_os = "macos"), feature = "end-to-end"))]
 pub(crate) fn choose_system_item<R: Runtime>(
     _: &tauri::WebviewWindow<R>,
-    _: llamatron_ux::actions::menus::SystemItem,
+    _: llamatron_ux::actions::menus::UiSystemItem,
 ) -> tauri::Result<()> {
     Ok(())
 }

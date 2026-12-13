@@ -3,18 +3,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The numbers a sample's targets take, one after another, so that no two of one description share one.
 
-use llamatron_ux::window::targets::TargetId;
+use llamatron_ux::window::targets::UiTargetId;
 
 /// The last number given.
 #[derive(Default)]
-pub struct Targets {
+pub struct UiTargets {
     given: u32,
 }
 
-impl Targets {
+impl UiTargets {
     /// The next number.
-    pub fn next_target(&mut self) -> TargetId {
+    pub fn next_target(&mut self) -> UiTargetId {
         self.given += 1;
-        TargetId(self.given)
+        UiTargetId(self.given)
     }
 }

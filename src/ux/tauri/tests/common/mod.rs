@@ -5,9 +5,9 @@
 //! one is, answering the page's calls as the bridge carries them. Shared by the tests of the calls and the tests of
 //! the page run headless.
 
-use llamatron_ux::window::UxWindow;
+use llamatron_ux::window::UiWindow;
 use llamatron_ux_tauri::constants::MAIN_WINDOW;
-use llamatron_ux_tauri::session_thread::SessionThread;
+use llamatron_ux_tauri::session_thread::UiSessionThread;
 use serde_json::Value;
 use tauri::ipc::{CallbackFn, InvokeBody};
 use tauri::test::{
@@ -24,8 +24,8 @@ const PAGE_ORIGIN: &str = "tauri://localhost";
 
 /// The program with its calls, owning `ux_window`, and its window.
 #[cfg(test)]
-pub(crate) fn program(ux_window: UxWindow) -> (App<MockRuntime>, WebviewWindow<MockRuntime>) {
-    let session = SessionThread::start(ux_window);
+pub(crate) fn program(ux_window: UiWindow) -> (App<MockRuntime>, WebviewWindow<MockRuntime>) {
+    let session = UiSessionThread::start(ux_window);
     let app = llamatron_ux_tauri::with_commands(mock_builder(), session)
         .build(mock_context(noop_assets()))
         .expect("the program builds");

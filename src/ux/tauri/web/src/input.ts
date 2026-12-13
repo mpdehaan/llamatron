@@ -13,7 +13,7 @@
 // where Rust says that action applies. The system's Delete raises no event outside a text box. The pointer leaving a
 // dropdown marked to close so, and the thing it opened from, sends the dropdown's closing action.
 import { perform } from './bridge';
-import type { ActionId, DragPhase, KeyRegion, Modifiers, TargetId, UserInput } from './generated/descriptions';
+import type { UiActionId, UiDragPhase, UiKeyRegion, UiModifiers, UiTargetId, UiUserInput } from './generated/descriptions';
 import { anchorOf } from './shell/Subwindow';
 import { scrollByArrow, scrollColumnsByChevron, scrollTabsByChevron } from './widgets/scrolling';
 
@@ -25,11 +25,11 @@ const MAIN_BUTTON = 0;
 const SECONDARY_BUTTON = 2;
 const DOUBLE_CLICK = 2;
 
-function send(input: UserInput): void {
+function send(input: UiUserInput): void {
   lastAnswer = perform(input);
 }
 
-function modifiers(event: KeyboardEvent | PointerEvent): Modifiers {
+function modifiers(event: KeyboardEvent | PointerEvent): UiModifiers {
   return { shift: event.shiftKey, control: event.ctrlKey, alt: event.altKey, command: event.metaKey };
 }
 
@@ -40,13 +40,13 @@ function isTextBox(element: EventTarget | null): element is HTMLInputElement {
 
 /** The system's Edit items, by the clipboard event the web engine raises when each is chosen, and the word before it
  * of the event it raises to ask whether the item is greyed. */
-const SYSTEM_ITEMS: Readonly<Record<string, ActionId>> = { cut: 'Cut', copy: 'Copy', paste: 'Paste' };
+const SYSTEM_ITEMS: Readonly<Record<string, UiActionId>> = { cut: 'Cut', copy: 'Copy', paste: 'Paste' };
 const ASKING = 'before';
 
 /** The system's items Rust takes where no text box has the caret, as its last description said. */
-let systemItemsTaken: ActionId[] = [];
+let systemItemsTaken: UiActionId[] = [];
 
-export function takeSystemItems(taken: ActionId[]): void {
+export function takeSystemItems(taken: UiActionId[]): void {
   systemItemsTaken = taken;
 }
 
@@ -89,7 +89,7 @@ function targetElement(element: Element | null): HTMLElement | null {
   return element?.closest<HTMLElement>('[data-target]') ?? null;
 }
 
-function targetId(element: HTMLElement): TargetId {
+function targetId(element: HTMLElement): UiTargetId {
   return Number(element.dataset.target);
 }
 
@@ -105,7 +105,7 @@ type Drag = {
 };
 let drag: Drag | null = null;
 
-function dragStep(phase: DragPhase, event: PointerEvent): UserInput {
+function dragStep(phase: UiDragPhase, event: PointerEvent): UiUserInput {
   const { element, startY } = drag!;
   const box = element.getBoundingClientRect();
   const over = targetElement(document.elementFromPoint(event.clientX, event.clientY));
@@ -149,19 +149,19 @@ function pressButton(element: Element): boolean {
   // A click on a dialog's dimmed glass itself, outside the dialog, does the dialog's closing action.
   const closing = element instanceof HTMLElement ? element.dataset.closingAction : undefined;
   if (closing) {
-    send({ kind: 'Action', action: closing as ActionId });
+    send({ kind: 'Action', action: closing as UiActionId });
     return true;
   }
   const button = element.closest<HTMLElement>('[data-action]');
   if (!button) return false;
-  send({ kind: 'Action', action: button.dataset.action as ActionId });
+  send({ kind: 'Action', action: button.dataset.action as UiActionId });
   return true;
 }
 
 /** The region a click with the main button gives the keys, where it is in one. */
-function clickedRegion(event: PointerEvent, target: Element): KeyRegion | undefined {
+function clickedRegion(event: PointerEvent, target: Element): UiKeyRegion | undefined {
   if (event.button !== MAIN_BUTTON) return undefined;
-  return target.closest<HTMLElement>('[data-keys]')?.dataset.keys as KeyRegion | undefined;
+  return target.closest<HTMLElement>('[data-keys]')?.dataset.keys as UiKeyRegion | undefined;
 }
 
 function onPointerDown(event: PointerEvent): void {
@@ -203,7 +203,7 @@ function onPointerOut(event: PointerEvent): void {
     node instanceof Node && (dropdown.contains(node) || !!anchor?.contains(node));
   if (!isOn(event.target) || isOn(event.relatedTarget)) return;
   dropdown.dataset.left = '';
-  send({ kind: 'Action', action: closing as ActionId });
+  send({ kind: 'Action', action: closing as UiActionId });
 }
 
 function onPointerMove(event: PointerEvent): void {

@@ -23,13 +23,13 @@ use llamatron_strings::text::window::ActionTitle;
 
 use crate::actions::instrument::is_on_instrument_side;
 use crate::actions::{
-    applies_if, greyed_everywhere, present_if, ActionId, ActionStanding, UserAction,
+    applies_if, greyed_everywhere, present_if, UiActionId, UiActionStanding, UiUserAction,
 };
-use crate::description::details::TabId;
-use crate::keys::chords::KeyChord;
-use crate::subwindows::confirmation::{Answer, Confirmation};
-use crate::window::engine_request::{EngineRequest, FileChoice};
-use crate::window::UxWindow;
+use crate::description::details::UiTabId;
+use crate::keys::chords::UiKeyChord;
+use crate::subwindows::confirmation::{UiAnswer, UiConfirmation};
+use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
+use crate::window::UiWindow;
 
 /// The tracker's export categories and its MIDI choices, by their place in its lists (`MSG_EXPORT_CATEGORIES`,
 /// `MSG_MIDI_EXPORT_CHOICES`); PDF, the last category, is not offered.
@@ -41,151 +41,165 @@ const CLIPS: usize = 2;
 const GENERAL_MIDI: usize = 3;
 
 /// An export, which asks the system's chooser for the folder it goes to.
-const fn exported(id: ActionId, title: &'static str) -> UserAction {
-    UserAction::new(id, title, &[])
-        .doing(|_, _| vec![EngineRequest::ChooseFile(FileChoice::ExportFolder)])
+const fn exported(id: UiActionId, title: &'static str) -> UiUserAction {
+    UiUserAction::new(id, title, &[])
+        .doing(|_, _| vec![UiEngineRequest::ChooseFile(UiFileChoice::ExportFolder)])
 }
 
-pub static ACTIONS: [UserAction; 38] = [
-    UserAction::new(ActionId::About, MSG_ABOUT_TITLE, &[KeyChord::F3]).doing(|window, _| {
-        window.open_or_close_help(TabId::About);
+pub static ACTIONS: [UiUserAction; 38] = [
+    UiUserAction::new(UiActionId::About, MSG_ABOUT_TITLE, &[UiKeyChord::F3]).doing(|window, _| {
+        window.open_or_close_help(UiTabId::About);
         Vec::new()
     }),
-    UserAction::new(ActionId::Quit, PageName::QUIT, &[]).doing(|_, _| vec![EngineRequest::Quit]),
-    UserAction::new(ActionId::Open, ActionTitle::OPEN, &[KeyChord::CTRL_O])
-        .doing(|_, _| vec![EngineRequest::ChooseFile(FileChoice::Open)]),
-    UserAction::new(ActionId::Save, PageName::SAVE, &[KeyChord::CTRL_S]).when(greyed_everywhere),
-    exported(ActionId::ExportLiveSet, MSG_EXPORT_CATEGORIES[LIVE_SET]),
-    exported(ActionId::ExportStems, MSG_MIDI_EXPORT_CHOICES[STEMS]),
-    exported(ActionId::ExportMultitrack, MSG_MIDI_EXPORT_CHOICES[MULTITRACK]),
-    exported(ActionId::ExportClips, MSG_MIDI_EXPORT_CHOICES[CLIPS]),
-    exported(ActionId::ExportGeneralMidi, MSG_MIDI_EXPORT_CHOICES[GENERAL_MIDI]),
-    exported(ActionId::ExportWav, MSG_EXPORT_CATEGORIES[WAV]),
-    UserAction::new(ActionId::SetSettings, ActionTitle::FILE_SETTINGS, &[]).doing(|window, _| {
-        window.open_or_close_set_settings();
-        Vec::new()
-    }),
-    UserAction::new(ActionId::Export, PageName::EXPORT, &[]).doing(|window, _| {
+    UiUserAction::new(UiActionId::Quit, PageName::QUIT, &[])
+        .doing(|_, _| vec![UiEngineRequest::Quit]),
+    UiUserAction::new(UiActionId::Open, ActionTitle::OPEN, &[UiKeyChord::CTRL_O])
+        .doing(|_, _| vec![UiEngineRequest::ChooseFile(UiFileChoice::Open)]),
+    UiUserAction::new(UiActionId::Save, PageName::SAVE, &[UiKeyChord::CTRL_S])
+        .when(greyed_everywhere),
+    exported(UiActionId::ExportLiveSet, MSG_EXPORT_CATEGORIES[LIVE_SET]),
+    exported(UiActionId::ExportStems, MSG_MIDI_EXPORT_CHOICES[STEMS]),
+    exported(UiActionId::ExportMultitrack, MSG_MIDI_EXPORT_CHOICES[MULTITRACK]),
+    exported(UiActionId::ExportClips, MSG_MIDI_EXPORT_CHOICES[CLIPS]),
+    exported(UiActionId::ExportGeneralMidi, MSG_MIDI_EXPORT_CHOICES[GENERAL_MIDI]),
+    exported(UiActionId::ExportWav, MSG_EXPORT_CATEGORIES[WAV]),
+    UiUserAction::new(UiActionId::SetSettings, ActionTitle::FILE_SETTINGS, &[]).doing(
+        |window, _| {
+            window.open_or_close_set_settings();
+            Vec::new()
+        },
+    ),
+    UiUserAction::new(UiActionId::Export, PageName::EXPORT, &[]).doing(|window, _| {
         window.open_export_picker();
         Vec::new()
     }),
-    UserAction::new(ActionId::SongWizard, ActionTitle::SONG_WIZARD, &[]),
-    UserAction::new(ActionId::SongSettings, ActionTitle::SONG_SETTINGS, &[]).doing(|window, _| {
-        window.open_song_settings();
-        Vec::new()
-    }),
-    UserAction::new(ActionId::Songs, PageName::SONGS, &[]).doing(|window, _| {
+    UiUserAction::new(UiActionId::SongWizard, ActionTitle::SONG_WIZARD, &[]),
+    UiUserAction::new(UiActionId::SongSettings, ActionTitle::SONG_SETTINGS, &[]).doing(
+        |window, _| {
+            window.open_song_settings();
+            Vec::new()
+        },
+    ),
+    UiUserAction::new(UiActionId::Songs, PageName::SONGS, &[]).doing(|window, _| {
         window.open_songs_picker();
         Vec::new()
     }),
-    UserAction::new(ActionId::SaveSong, PageName::SAVE, &[])
+    UiUserAction::new(UiActionId::SaveSong, PageName::SAVE, &[])
         .when(|window| present_if(window.is_on_song_page()))
         .doing(|window, _| {
-            window.confirm(Confirmation::save(window));
+            window.confirm(UiConfirmation::save(window));
             Vec::new()
         }),
-    UserAction::new(ActionId::SaveSongAs, MSG_SAVE_AS_BUTTON, &[])
+    UiUserAction::new(UiActionId::SaveSongAs, MSG_SAVE_AS_BUTTON, &[])
         .when(|window| present_if(window.is_on_song_page()))
         .doing(|window, _| {
-            window.confirm(Confirmation::save_as(window));
+            window.confirm(UiConfirmation::save_as(window));
             Vec::new()
         }),
-    UserAction::new(ActionId::DeleteSong, ActionTitle::DELETE, &[])
+    UiUserAction::new(UiActionId::DeleteSong, ActionTitle::DELETE, &[])
         .when(|window| present_if(window.is_on_song_page()))
         .doing(|window, _| {
             window.confirm_delete_song();
             Vec::new()
         }),
-    UserAction::new(ActionId::Yes, MSG_YES_BUTTON, &[])
+    UiUserAction::new(UiActionId::Yes, MSG_YES_BUTTON, &[])
         .when(|window| present_if(window.has_confirmation()))
         .doing(|window, _| {
-            window.answer(Answer::Yes);
+            window.answer(UiAnswer::Yes);
             Vec::new()
         }),
-    UserAction::new(ActionId::No, MSG_NO_BUTTON, &[])
+    UiUserAction::new(UiActionId::No, MSG_NO_BUTTON, &[])
         .when(|window| present_if(window.has_confirmation()))
         .doing(|window, _| {
-            window.answer(Answer::No);
+            window.answer(UiAnswer::No);
             Vec::new()
         }),
     // Before Play, which Space presses elsewhere: in a dialog's list, Space chooses as ENTER does.
-    UserAction::new(ActionId::ChooseInDialog, ActionTitle::OK, &[KeyChord::ENTER, KeyChord::SPACE])
-        .when(|window| present_if(window.has_picker_dialog()))
-        .doing(|window, _| window.choose_under_picker_cursor()),
-    UserAction::new(ActionId::Cancel, ActionTitle::CANCEL, &[])
+    UiUserAction::new(
+        UiActionId::ChooseInDialog,
+        ActionTitle::OK,
+        &[UiKeyChord::ENTER, UiKeyChord::SPACE],
+    )
+    .when(|window| present_if(window.has_picker_dialog()))
+    .doing(|window, _| window.choose_under_picker_cursor()),
+    UiUserAction::new(UiActionId::Cancel, ActionTitle::CANCEL, &[])
         .when(|window| present_if(window.has_picker_dialog()))
         .doing(|window, _| {
             window.go_back();
             Vec::new()
         }),
-    UserAction::new(ActionId::KeysList, ActionTitle::HELP, &[KeyChord::F1]).doing(|window, _| {
-        window.open_or_close_help(TabId::KeyboardNavigation);
-        Vec::new()
-    }),
-    UserAction::new(ActionId::Back, ActionTitle::BACK, &[KeyChord::ESCAPE])
+    UiUserAction::new(UiActionId::KeysList, ActionTitle::HELP, &[UiKeyChord::F1]).doing(
+        |window, _| {
+            window.open_or_close_help(UiTabId::KeyboardNavigation);
+            Vec::new()
+        },
+    ),
+    UiUserAction::new(UiActionId::Back, ActionTitle::BACK, &[UiKeyChord::ESCAPE])
         .when(|window| present_if(window.can_go_back()))
         .doing(|window, _| {
             window.go_back();
             Vec::new()
         }),
     // Shift+Tab, the user's own choice of key (1238 B), over the tracker's rule that no binding uses Shift.
-    UserAction::new(ActionId::FocusArea, ActionTitle::FOCUS_AREA, &[KeyChord::SHIFT_TAB])
+    UiUserAction::new(UiActionId::FocusArea, ActionTitle::FOCUS_AREA, &[UiKeyChord::SHIFT_TAB])
         .when(|window| applies_if(!window.has_subwindow()))
         .doing(|window, _| {
             window.move_keys_between_areas();
             Vec::new()
         }),
-    UserAction::new(ActionId::Jump, ActionTitle::JUMP, &[KeyChord::J])
+    UiUserAction::new(UiActionId::Jump, ActionTitle::JUMP, &[UiKeyChord::J])
         .when(|window| present_if(window.jump_target().is_some()))
         .doing(|window, _| {
             window.jump();
             Vec::new()
         }),
-    UserAction::new(ActionId::Undo, ActionTitle::UNDO, &[KeyChord::CTRL_Z]).when(greyed_everywhere),
-    UserAction::new(ActionId::Redo, ActionTitle::REDO, &[KeyChord::CTRL_Y]).when(greyed_everywhere),
-    UserAction::new(ActionId::Cut, ActionTitle::CUT, &[]).when(greyed_everywhere),
-    UserAction::new(ActionId::Copy, ActionTitle::COPY, &[]).when(greyed_everywhere),
-    UserAction::new(ActionId::Paste, ActionTitle::PASTE, &[]).when(greyed_everywhere),
-    UserAction::new(ActionId::Delete, ActionTitle::DELETE, &[]).when(greyed_everywhere),
-    UserAction::new(ActionId::PreviewPattern, ActionTitle::PREVIEW_PATTERN, &[KeyChord::P])
+    UiUserAction::new(UiActionId::Undo, ActionTitle::UNDO, &[UiKeyChord::CTRL_Z])
+        .when(greyed_everywhere),
+    UiUserAction::new(UiActionId::Redo, ActionTitle::REDO, &[UiKeyChord::CTRL_Y])
+        .when(greyed_everywhere),
+    UiUserAction::new(UiActionId::Cut, ActionTitle::CUT, &[]).when(greyed_everywhere),
+    UiUserAction::new(UiActionId::Copy, ActionTitle::COPY, &[]).when(greyed_everywhere),
+    UiUserAction::new(UiActionId::Paste, ActionTitle::PASTE, &[]).when(greyed_everywhere),
+    UiUserAction::new(UiActionId::Delete, ActionTitle::DELETE, &[]).when(greyed_everywhere),
+    UiUserAction::new(UiActionId::PreviewPattern, ActionTitle::PREVIEW_PATTERN, &[UiKeyChord::P])
         .when(|window| present_if(is_on_instrument_side(window))),
-    UserAction::new(ActionId::Play, ActionTitle::PLAY, &[KeyChord::SPACE])
-        .when(|window| play_standing(window, ActionId::Play))
+    UiUserAction::new(UiActionId::Play, ActionTitle::PLAY, &[UiKeyChord::SPACE])
+        .when(|window| play_standing(window, UiActionId::Play))
         .doing(play),
-    UserAction::new(ActionId::Listen, ActionTitle::LISTEN, &[KeyChord::L])
-        .when(|window| play_standing(window, ActionId::Listen))
+    UiUserAction::new(UiActionId::Listen, ActionTitle::LISTEN, &[UiKeyChord::L])
+        .when(|window| play_standing(window, UiActionId::Listen))
         .doing(play),
-    UserAction::new(ActionId::Stop, ActionTitle::STOP, &[KeyChord::SPACE, KeyChord::L])
+    UiUserAction::new(UiActionId::Stop, ActionTitle::STOP, &[UiKeyChord::SPACE, UiKeyChord::L])
         .when(|window| applies_if(window.is_playing()))
         .doing(stop),
-    UserAction::new(ActionId::Silence, ActionTitle::SILENCE, &[KeyChord::CTRL_T]).doing(stop),
-    UserAction::new(ActionId::ChooseMode, ActionTitle::MODE, &KeyChord::ICON_DIGITS)
+    UiUserAction::new(UiActionId::Silence, ActionTitle::SILENCE, &[UiKeyChord::CTRL_T]).doing(stop),
+    UiUserAction::new(UiActionId::ChooseMode, ActionTitle::MODE, &UiKeyChord::ICON_DIGITS)
         .when(|window| present_if(window.can_choose_mode_by_digit()))
         .doing(|window, key| {
-            let at = KeyChord::ICON_DIGITS.iter().position(|digit| Some(digit) == key);
+            let at = UiKeyChord::ICON_DIGITS.iter().position(|digit| Some(digit) == key);
             at.map(|at| window.choose_icon(at)).unwrap_or_default()
         }),
 ];
 
 /// The standing of Play or of Listen: on a page that has something of its own to listen to, Listen stands in Play's
 /// place; lit while something plays.
-fn play_standing(window: &UxWindow, action: ActionId) -> ActionStanding {
+fn play_standing(window: &UiWindow, action: UiActionId) -> UiActionStanding {
     let listens = window.page_address().is_listened_to();
-    if listens != (action == ActionId::Listen) {
-        ActionStanding::Absent
+    if listens != (action == UiActionId::Listen) {
+        UiActionStanding::Absent
     } else if window.is_playing() {
-        ActionStanding::Lit
+        UiActionStanding::Lit
     } else {
-        ActionStanding::Applies
+        UiActionStanding::Applies
     }
 }
 
-fn play(window: &mut UxWindow, _: Option<&KeyChord>) -> Vec<EngineRequest> {
+fn play(window: &mut UiWindow, _: Option<&UiKeyChord>) -> Vec<UiEngineRequest> {
     window.play();
     Vec::new()
 }
 
-fn stop(window: &mut UxWindow, _: Option<&KeyChord>) -> Vec<EngineRequest> {
+fn stop(window: &mut UiWindow, _: Option<&UiKeyChord>) -> Vec<UiEngineRequest> {
     window.stop();
     Vec::new()
 }

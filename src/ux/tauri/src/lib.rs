@@ -15,7 +15,7 @@ mod menu_bar;
 mod platform;
 pub mod session_thread;
 
-use llamatron_ux::window::input::{DroppedFile, UserInput};
+use llamatron_ux::window::input::{UiDroppedFile, UiUserInput};
 use tauri::{
     Builder, DragDropEvent, Manager, PhysicalPosition, PhysicalSize, Runtime, WebviewWindow,
     WindowEvent,
@@ -24,10 +24,10 @@ use tauri::{
 use crate::commands::push;
 use crate::constants::{MAIN_WINDOW, SCREEN_SHARE};
 use crate::menu_bar::{choose_menu_item, install_menu_bar};
-use crate::session_thread::SessionThread;
+use crate::session_thread::UiSessionThread;
 
 /// The calls the page makes and the thread they reach: what the program and its tests share, with no window.
-pub fn with_commands<R: Runtime>(builder: Builder<R>, session: SessionThread) -> Builder<R> {
+pub fn with_commands<R: Runtime>(builder: Builder<R>, session: UiSessionThread) -> Builder<R> {
     builder.manage(session).invoke_handler(tauri::generate_handler![
         commands::describe,
         commands::perform,
@@ -48,7 +48,7 @@ pub fn with_window<R: Runtime>(builder: Builder<R>) -> Builder<R> {
             if let WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) = event {
                 if let Some(path) = paths.first() {
                     let path = path.display().to_string();
-                    push(window.app_handle(), UserInput::Dropped(DroppedFile { path }));
+                    push(window.app_handle(), UiUserInput::Dropped(UiDroppedFile { path }));
                 }
             }
         })

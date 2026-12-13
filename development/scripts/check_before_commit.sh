@@ -100,7 +100,8 @@ if [ -n "$changed" ]; then
     # Every declared setting is listed by an object of its crate, and no optional one names a default (CLAUDE.md,
     # "Objects").
     beside check_setting_keys "$helper" check-setting-keys
-    # No two structs, enums or traits of the workspace share a name, test code included (CLAUDE.md, "Structure").
+    # No two structs, enums or traits of the workspace share a name, test code included, and every type of the
+    # window's crates under src/ux starts with Ui (CLAUDE.md, "Names").
     beside check_type_names "$helper" check-type-names
     # Nothing but the program's own start chooses a sound output device, and only the backend's files that open the
     # sound card and MIDI ports name their libraries, so that every test and tool plays silently.

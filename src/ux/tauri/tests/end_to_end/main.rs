@@ -31,11 +31,11 @@ use std::io::{BufRead, BufReader, Lines, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
-use llamatron_ux::actions::menus::SystemItem;
+use llamatron_ux::actions::menus::UiSystemItem;
 use llamatron_ux::sample_pages::constants::SAMPLE_OPTION;
-use llamatron_ux::sample_pages::sample_start::SampleStart;
-use llamatron_ux::window::UxWindow;
-use llamatron_ux_tauri::session_thread::SessionThread;
+use llamatron_ux::sample_pages::sample_start::UiSampleStart;
+use llamatron_ux::window::UiWindow;
+use llamatron_ux_tauri::session_thread::UiSessionThread;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -56,7 +56,7 @@ pub fn from_crate(path: &str) -> PathBuf {
 }
 
 /// A step for the page, as the page's door reads it (`src/ux/tauri/web/src/end_to_end/door.ts`): read everything a
-/// stop of the tour checks (`tour::StopReport`); press keys in turn, each press timed to the frame that shows its
+/// stop of the tour checks (`tour::UiStopReport`); press keys in turn, each press timed to the frame that shows its
 /// change, or untimed, each answered before the next; click the thing on the glass with these words, or the sidebar's row with them; drag a field's gauge to a share of its width; report the tab
 /// box's size and each field's place; say what the cursor is on; scroll Arrange's grid to its far corner; click a
 /// scroll arrow of the tab box a number of times; report every name on the glass; click the button that says a hint
@@ -73,7 +73,7 @@ pub fn from_crate(path: &str) -> PathBuf {
 #[cfg(test)]
 #[derive(Serialize)]
 #[serde(tag = "step")]
-pub enum DoorStep {
+pub enum UiDoorStep {
     Stop,
     Back,
     Columns { chevrons: i32 },
@@ -83,7 +83,7 @@ pub enum DoorStep {
     TypeFilter { text: String },
     FilterBox,
     SystemItem { event: String, in_box: bool },
-    SystemItemChosen { item: SystemItem },
+    SystemItemChosen { item: UiSystemItem },
     Subwindow,
     ClickShade,
     PointerLeaves,
@@ -113,7 +113,7 @@ pub enum DoorStep {
 /// and its size in the page's pixels.
 #[cfg(test)]
 #[derive(Deserialize, Debug)]
-pub struct SubwindowShown {
+pub struct UiSubwindowShown {
     pub title: String,
     pub rows: Vec<String>,
     pub is_in_place: bool,
@@ -125,15 +125,15 @@ pub struct SubwindowShown {
 /// what stands open once the pointer left both.
 #[cfg(test)]
 #[derive(Deserialize, Debug)]
-pub struct PointerLeaving {
+pub struct UiPointerLeaving {
     pub stays_between: bool,
-    pub left: Option<SubwindowShown>,
+    pub left: Option<UiSubwindowShown>,
 }
 
 /// A box on the page, in the page's pixels.
 #[cfg(test)]
 #[derive(Deserialize, Debug, PartialEq, Clone, Copy)]
-pub struct PageBox {
+pub struct UiPageBox {
     pub left: f64,
     pub top: f64,
     pub width: f64,
@@ -143,14 +143,14 @@ pub struct PageBox {
 /// The median, the 95th of 100 and the slowest of a run's times, in milliseconds.
 #[cfg(test)]
 #[derive(Deserialize)]
-pub struct TimeSpread {
+pub struct UiTimeSpread {
     median: f64,
     pub p95: f64,
     slowest: f64,
 }
 
 #[cfg(test)]
-impl fmt::Display for TimeSpread {
+impl fmt::Display for UiTimeSpread {
     fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(out, "median {} ms, 95th {} ms, slowest {} ms", self.median, self.p95, self.slowest)
     }
@@ -160,16 +160,16 @@ impl fmt::Display for TimeSpread {
 /// the frame painted, how many showed their change on the first frame after the key, and how many changed nothing.
 #[cfg(test)]
 #[derive(Deserialize)]
-pub struct PressTimes {
+pub struct UiPressTimes {
     count: u32,
-    pub own_work: TimeSpread,
-    whole: TimeSpread,
+    pub own_work: UiTimeSpread,
+    whole: UiTimeSpread,
     pub painted_first: u32,
     pub unchanged: u32,
 }
 
 #[cfg(test)]
-impl fmt::Display for PressTimes {
+impl fmt::Display for UiPressTimes {
     fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             out,
@@ -181,12 +181,12 @@ impl fmt::Display for PressTimes {
 
 /// The program on Tauri's test runtime that answers the headless page's calls, and its window.
 #[cfg(test)]
-type CallAnswerer = (App<MockRuntime>, WebviewWindow<MockRuntime>);
+type UiCallAnswerer = (App<MockRuntime>, WebviewWindow<MockRuntime>);
 
 /// A call the headless page makes, as it carries it: the call's name and its arguments.
 #[cfg(test)]
 #[derive(Deserialize)]
-struct PageCall {
+struct UiPageCall {
     cmd: String,
     args: Value,
 }
@@ -194,48 +194,48 @@ struct PageCall {
 /// The page running with its door open, headless or in the real window: steps are written to it, and its answers
 /// read; the headless page's calls are answered on the way.
 #[cfg(test)]
-pub struct PageDoor {
+pub struct UiPageDoor {
     program: Child,
     steps: Option<ChildStdin>,
     answers: Lines<BufReader<ChildStdout>>,
-    calls: Option<CallAnswerer>,
+    calls: Option<UiCallAnswerer>,
 }
 
 #[cfg(test)]
-impl PageDoor {
+impl UiPageDoor {
     /// The built page run headless on Arrange.
-    pub fn headless() -> PageDoor {
+    pub fn headless() -> UiPageDoor {
         let mut command = Command::new(NODE);
         command.arg(from_crate(HEADLESS_PAGE)).arg(from_crate(BUILT_PAGE));
         command.env(BROWSERS_VARIABLE, from_crate(BROWSERS));
-        PageDoor::start(command, Some(common::program(UxWindow::on_sample(None))))
+        UiPageDoor::start(command, Some(common::program(UiWindow::on_sample(None))))
     }
 
     /// What `read` reads of the window the headless page's calls reach, as it stands now.
     pub fn read_window<T: Send + 'static>(
         &self,
-        read: impl FnOnce(&mut UxWindow) -> T + Send + 'static,
+        read: impl FnOnce(&mut UiWindow) -> T + Send + 'static,
     ) -> T {
         let (app, _window) = self
             .calls
             .as_ref()
             .expect("only the headless page's window is reached through the door");
-        app.state::<SessionThread>().run(read).expect("the window answers")
+        app.state::<UiSessionThread>().run(read).expect("the window answers")
     }
 
     /// The program started on Arrange, its window open.
-    pub fn in_window() -> PageDoor {
-        PageDoor::start(Command::new(env!("CARGO_BIN_EXE_llamatron-window")), None)
+    pub fn in_window() -> UiPageDoor {
+        UiPageDoor::start(Command::new(env!("CARGO_BIN_EXE_llamatron-window")), None)
     }
 
     /// The program started on a sample, as its command line opens it, its window open.
-    pub fn in_window_on(sample: &SampleStart) -> PageDoor {
+    pub fn in_window_on(sample: &UiSampleStart) -> UiPageDoor {
         let mut command = Command::new(env!("CARGO_BIN_EXE_llamatron-window"));
         command.args([SAMPLE_OPTION, sample.name()]);
-        PageDoor::start(command, None)
+        UiPageDoor::start(command, None)
     }
 
-    fn start(mut command: Command, calls: Option<CallAnswerer>) -> PageDoor {
+    fn start(mut command: Command, calls: Option<UiCallAnswerer>) -> UiPageDoor {
         let mut program = command
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -243,7 +243,7 @@ impl PageDoor {
             .expect("the program starts");
         let steps = program.stdin.take();
         let answers = BufReader::new(program.stdout.take().expect("its output")).lines();
-        PageDoor { program, steps, answers, calls }
+        UiPageDoor { program, steps, answers, calls }
     }
 
     /// A line written to the page.
@@ -255,7 +255,8 @@ impl PageDoor {
 
     /// The headless page's call answered by the program's own call.
     fn answer(&mut self, call: &str) {
-        let call: PageCall = serde_json::from_str(call).expect("a call reads as the page makes it");
+        let call: UiPageCall =
+            serde_json::from_str(call).expect("a call reads as the page makes it");
         let (_app, window) =
             self.calls.as_ref().expect("only the headless page makes its calls through the door");
         let result = match common::call(window, &call.cmd, call.args) {
@@ -266,14 +267,14 @@ impl PageDoor {
     }
 
     /// Keys pressed in turn, each timed to the frame that shows its change.
-    pub fn press(&mut self, keys: &[&str]) -> PressTimes {
+    pub fn press(&mut self, keys: &[&str]) -> UiPressTimes {
         let keys: Vec<String> = keys.iter().map(|key| (*key).to_string()).collect();
         let count = u32::try_from(keys.len()).expect("a few keys");
-        self.ask(&DoorStep::Press { keys, count })
+        self.ask(&UiDoorStep::Press { keys, count })
     }
 
     /// The page's answer to one step.
-    pub fn ask<T: DeserializeOwned>(&mut self, step: &DoorStep) -> T {
+    pub fn ask<T: DeserializeOwned>(&mut self, step: &UiDoorStep) -> T {
         self.send(&serde_json::to_string(step).expect("a step is written as JSON"));
         loop {
             let line = self.answers.next().expect("the door answers").expect("its answer reads");
@@ -289,7 +290,7 @@ impl PageDoor {
 
 /// The door closed, which ends the program.
 #[cfg(test)]
-impl Drop for PageDoor {
+impl Drop for UiPageDoor {
     fn drop(&mut self) {
         self.steps = None;
         let _ = self.program.wait();

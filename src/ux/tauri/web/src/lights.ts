@@ -4,14 +4,14 @@
 // The screen-rate loop, outside the toolkit for speed: while anything plays or blinks, it asks Rust for the lights once
 // a frame and moves the clock and each light's element directly.
 import { lights } from './bridge';
-import type { LightReport, LightState } from './generated/descriptions';
+import type { UiLightReport, UiLightState } from './generated/descriptions';
 
 /** The states that move: a playing light's clock, and the blinking of a light queued to start or stop. */
-const MOVING: LightState[] = ['Playing', 'QueuedToStart', 'QueuedToStop'];
+const MOVING: UiLightState[] = ['Playing', 'QueuedToStart', 'QueuedToStop'];
 
 let isRunning = false;
 
-function show(report: LightReport): void {
+function show(report: UiLightReport): void {
   const clock = document.querySelector('.clock');
   if (clock) clock.textContent = report.clock_text;
   for (const reading of report.lights) {

@@ -6,16 +6,16 @@
 
 use std::process::ExitCode;
 
-use llamatron_ux::sample_pages::sample_start::{SampleRequest, SampleStart};
-use llamatron_ux::window::UxWindow;
-use llamatron_ux_tauri::session_thread::SessionThread;
+use llamatron_ux::sample_pages::sample_start::{UiSampleRequest, UiSampleStart};
+use llamatron_ux::window::UiWindow;
+use llamatron_ux_tauri::session_thread::UiSessionThread;
 use llamatron_ux_tauri::{with_commands, with_window};
 
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
-    match SampleRequest::read(&arguments) {
-        Ok(SampleRequest::List) => println!("{}", SampleStart::listing()),
-        Ok(SampleRequest::Open(sample)) => open(UxWindow::on_sample(sample)),
+    match UiSampleRequest::read(&arguments) {
+        Ok(UiSampleRequest::List) => println!("{}", UiSampleStart::listing()),
+        Ok(UiSampleRequest::Open(sample)) => open(UiWindow::on_sample(sample)),
         Err(problem) => {
             eprintln!("{problem}");
             return ExitCode::FAILURE;
@@ -25,8 +25,8 @@ fn main() -> ExitCode {
 }
 
 /// The window opened, until it is closed.
-fn open(window: UxWindow) {
-    let session = SessionThread::start(window);
+fn open(window: UiWindow) {
+    let session = UiSessionThread::start(window);
     let builder = with_window(with_commands(tauri::Builder::default(), session));
     if let Err(error) = builder.run(tauri::generate_context!()) {
         eprintln!("{error}");

@@ -9,7 +9,7 @@
 // stands there before its name, so that the names line up. A name too long for its cell is cut with "…" and carries
 // the whole name for the mouse-over. The upper-left corner holds the gear that opens the song's settings, a place for
 // the cursor, then the page's name, a label only; the top bar's Play plays the song.
-import type { ArrangeCell, ArrangeDescription, LightId, TargetId, TrackGroup } from '../generated/descriptions';
+import type { UiArrangeCell, UiArrangeDescription, UiLightId, UiTargetId, UiTrackGroup } from '../generated/descriptions';
 import { ACTION_ICONS, ICONS, Icon } from '../icons';
 import { Light } from '../widgets/Light';
 import { SCROLL_AREA, useCursorInView } from '../widgets/scrolling';
@@ -18,7 +18,7 @@ import { SCROLL_AREA, useCursorInView } from '../widgets/scrolling';
 const ADD = '+';
 
 /** The class a thing on the grid takes where the cursor is on it. */
-function marked(base: string, target: TargetId, cursor: TargetId | null): string {
+function marked(base: string, target: UiTargetId, cursor: UiTargetId | null): string {
   return target === cursor ? `${base} cursor` : base;
 }
 
@@ -32,7 +32,7 @@ function Name({ text }: { text: string }) {
 }
 
 /** A button that plays, which shows its light's state: stop instead while it plays; what it does under the pointer. */
-function PlayButton({ target, light, hint }: { target: TargetId; light: LightId; hint: string | null }) {
+function PlayButton({ target, light, hint }: { target: UiTargetId; light: UiLightId; hint: string | null }) {
   return (
     <span class="play-button" data-target={target} data-light={light} title={hint ?? undefined}>
       <span class="play-icon">
@@ -46,7 +46,7 @@ function PlayButton({ target, light, hint }: { target: TargetId; light: LightId;
 }
 
 /** The grid's columns: the Scenes column, then each group's tracks followed by its `+` column. */
-function columns(arrange: ArrangeDescription): string {
+function columns(arrange: UiArrangeDescription): string {
   const groups = arrange.track_groups.map((group) =>
     [...group.tracks.map(() => 'var(--arrange-track-width)'), 'var(--arrange-add-width)'].join(' '),
   );
@@ -54,7 +54,7 @@ function columns(arrange: ArrangeDescription): string {
 }
 
 /** A scene's cells, a list for each group of tracks. */
-function byGroup(arrange: ArrangeDescription, cells: ArrangeCell[]): ArrangeCell[][] {
+function byGroup(arrange: UiArrangeDescription, cells: UiArrangeCell[]): UiArrangeCell[][] {
   const groups = arrange.track_groups;
   const first = (at: number) => groups.slice(0, at).reduce((sum, group) => sum + group.tracks.length, 0);
   return groups.map((group, at) => cells.slice(first(at), first(at) + group.tracks.length));
@@ -62,13 +62,13 @@ function byGroup(arrange: ArrangeDescription, cells: ArrangeCell[]): ArrangeCell
 
 /** The class of a track's column's header or cell: the first of the drum tracks has the line that parts them from the
  * others. */
-function trackColumn(base: string, group: TrackGroup, at: number): string {
+function trackColumn(base: string, group: UiTrackGroup, at: number): string {
   return group.is_drums && at === 0 ? `${base} drums-start` : base;
 }
 
 /** A clip's cell: its play button at its left edge, showing its state, and its name and marks inset beside it;
  * nothing in an empty cell. */
-function Cell({ cell, base, cursor, hint }: { cell: ArrangeCell; base: string; cursor: TargetId | null; hint: string | null }) {
+function Cell({ cell, base, cursor, hint }: { cell: UiArrangeCell; base: string; cursor: UiTargetId | null; hint: string | null }) {
   const { clip } = cell;
   return (
     <div class={marked(clip ? `${base} playable` : base, cell.target, cursor)} data-target={cell.target}>
@@ -85,7 +85,7 @@ function Cell({ cell, base, cursor, hint }: { cell: ArrangeCell; base: string; c
   );
 }
 
-function Headers({ arrange }: { arrange: ArrangeDescription }) {
+function Headers({ arrange }: { arrange: UiArrangeDescription }) {
   const { corner, cursor } = arrange;
   return (
     <>
@@ -112,7 +112,7 @@ function Headers({ arrange }: { arrange: ArrangeDescription }) {
   );
 }
 
-function Scenes({ arrange }: { arrange: ArrangeDescription }) {
+function Scenes({ arrange }: { arrange: UiArrangeDescription }) {
   const { cursor } = arrange;
   return (
     <>
@@ -156,7 +156,7 @@ function Scenes({ arrange }: { arrange: ArrangeDescription }) {
   );
 }
 
-export function Arrange({ arrange }: { arrange: ArrangeDescription }) {
+export function Arrange({ arrange }: { arrange: UiArrangeDescription }) {
   const area = useCursorInView(arrange.cursor);
   return (
     <div class={`${SCROLL_AREA} arrange-grid`} ref={area} style={{ '--arrange-columns': columns(arrange) }}>

@@ -10,7 +10,7 @@ use ts_rs::TS;
 /// The info bar's text, empty when there is nothing to tell, a refusal lit briefly, until the next input.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq, Default)]
 #[serde(deny_unknown_fields)]
-pub struct InfoBarDescription {
+pub struct UiInfoBarDescription {
     pub text: String,
     pub is_refusal: bool,
 }

@@ -5,14 +5,14 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::description::sidebar::ButtonDescription;
+use crate::description::sidebar::UiButtonDescription;
 
 /// The program's name with the back arrow's target and hint; the set's file name; whether the set, and the current
 /// song, have changes not saved; and the clock.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct TopBarSample {
-    pub home: ButtonDescription,
+pub struct UiTopBarSample {
+    pub home: UiButtonDescription,
     pub set_name: String,
     pub is_set_unsaved: bool,
     pub is_song_unsaved: bool,

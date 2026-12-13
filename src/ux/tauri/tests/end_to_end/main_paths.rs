@@ -15,20 +15,20 @@ use std::mem::discriminant;
 
 use llamatron_ux::actions::bars::TOP_BAR_ORDER;
 use llamatron_ux::actions::menus::exports;
-use llamatron_ux::actions::{find, standing, ActionId, ActionStanding};
-use llamatron_ux::description::arrange::ArrangeDescription;
-use llamatron_ux::sample_pages::page_sample::PageFile;
-use llamatron_ux::sample_pages::sample_file::SampleFile;
-use llamatron_ux::sample_pages::sidebar_sample::SidebarSample;
+use llamatron_ux::actions::{find, standing, UiActionId, UiActionStanding};
+use llamatron_ux::description::arrange::UiArrangeDescription;
+use llamatron_ux::sample_pages::page_sample::UiPageFile;
+use llamatron_ux::sample_pages::sample_file::UiSampleFile;
+use llamatron_ux::sample_pages::sidebar_sample::UiSidebarSample;
 use llamatron_ux::testing::constants::SAMPLE_TRACK_PAGE;
-use llamatron_ux::window::page_address::PageAddress;
+use llamatron_ux::window::page_address::UiPageAddress;
 use serde::Deserialize;
 use serde_json::Value;
 
 use crate::details::JUMP;
-use crate::tour::Tour;
-use crate::window::StopReport;
-use crate::DoorStep;
+use crate::tour::UiTour;
+use crate::window::UiStopReport;
+use crate::UiDoorStep;
 
 /// The keys a person opens and leaves with, as the web engine names them.
 const ENTER: &str = "Enter";
@@ -41,54 +41,54 @@ const SECOND_MODE: &str = "2";
 const THIRD_MODE: &str = "3";
 /// The top bar's buttons this walk never presses: those that sound (no test plays through the speakers) and Open,
 /// which shows the system's chooser of files, a window of its own.
-const NEVER_PRESSED: [ActionId; 4] =
-    [ActionId::PreviewPattern, ActionId::Play, ActionId::Listen, ActionId::Open];
+const NEVER_PRESSED: [UiActionId; 4] =
+    [UiActionId::PreviewPattern, UiActionId::Play, UiActionId::Listen, UiActionId::Open];
 
 /// The ways a person opens what they point at.
 #[derive(Clone, Copy, Debug)]
-enum WayIn {
+enum UiWayIn {
     DoubleClick,
     Enter,
     Jump,
 }
 
-const WAYS_IN: [WayIn; 3] = [WayIn::DoubleClick, WayIn::Enter, WayIn::Jump];
+const WAYS_IN: [UiWayIn; 3] = [UiWayIn::DoubleClick, UiWayIn::Enter, UiWayIn::Jump];
 
 /// The walk: the tour's door, the kinds of page opened (by their captions' kinds), and whether the next page is left
 /// by ESC or by the back arrow.
-struct MainPaths<'a> {
-    tour: &'a mut Tour,
+struct UiMainPaths<'a> {
+    tour: &'a mut UiTour,
     kinds: BTreeSet<String>,
     is_left_by_escape: bool,
 }
 
-impl MainPaths<'_> {
+impl UiMainPaths<'_> {
     /// The caption of the page shown, empty on Arrange: read alone, the window's other rules being the tour's.
     fn caption(&mut self) -> String {
-        let report: StopReport = self.tour.ask(&DoorStep::Stop);
+        let report: UiStopReport = self.tour.ask(&UiDoorStep::Stop);
         report.covering.caption
     }
 
     /// Whether J applies where the keys are.
     fn can_jump(&mut self) -> bool {
-        let jump = self.tour.door_window(|window| standing(window, ActionId::Jump));
-        jump == ActionStanding::Applies
+        let jump = self.tour.door_window(|window| standing(window, UiActionId::Jump));
+        jump == UiActionStanding::Applies
     }
 
     /// The thing named so opened one way: a page must open where the way applies, and nothing where it does not
     /// (J where it has no page to open). The page opened is left back to Arrange.
-    fn open(&mut self, name: &str, way: WayIn, from: Place) {
+    fn open(&mut self, name: &str, way: UiWayIn, from: UiPlace) {
         let applies = match way {
-            WayIn::DoubleClick => {
-                let _: Value = self.tour.ask(&DoorStep::Open { text: name.to_string() });
+            UiWayIn::DoubleClick => {
+                let _: Value = self.tour.ask(&UiDoorStep::Open { text: name.to_string() });
                 true
             }
-            WayIn::Enter => {
+            UiWayIn::Enter => {
                 self.click(name, from);
                 self.tour.press(&[ENTER]);
                 true
             }
-            WayIn::Jump => {
+            UiWayIn::Jump => {
                 self.click(name, from);
                 let can_jump = self.can_jump();
                 self.tour.press(&[JUMP]);
@@ -106,8 +106,8 @@ impl MainPaths<'_> {
     }
 
     /// A click on the thing named so, on the glass or on a sidebar's row.
-    fn click(&mut self, name: &str, from: Place) {
-        if from == Place::Sidebar {
+    fn click(&mut self, name: &str, from: UiPlace) {
+        if from == UiPlace::Sidebar {
             self.tour.click_row(name);
         } else {
             self.tour.click(name);
@@ -122,7 +122,7 @@ impl MainPaths<'_> {
                 self.tour.press(&[ESC]);
             }
         } else {
-            let _: Value = self.tour.ask(&DoorStep::Back);
+            let _: Value = self.tour.ask(&UiDoorStep::Back);
         }
         self.is_left_by_escape = !self.is_left_by_escape;
         let caption = self.caption();
@@ -130,13 +130,14 @@ impl MainPaths<'_> {
     }
 
     fn can_go_back(&mut self) -> bool {
-        self.tour.door_window(|window| standing(window, ActionId::Back)) == ActionStanding::Applies
+        self.tour.door_window(|window| standing(window, UiActionId::Back))
+            == UiActionStanding::Applies
     }
 
     /// Arrange still opens its first track's page, by a double-click, after what was named.
     fn arrange_still_opens(&mut self, after: &str) {
         let track = first_track();
-        let _: Value = self.tour.ask(&DoorStep::Open { text: track.clone() });
+        let _: Value = self.tour.ask(&UiDoorStep::Open { text: track.clone() });
         let caption = self.caption();
         self.tour
             .expect(caption.contains(&track), format!("after {after}, {track} opens {caption:?}"));
@@ -146,7 +147,7 @@ impl MainPaths<'_> {
 
 /// Where the thing opened is clicked: on the glass, or a sidebar's row.
 #[derive(Clone, Copy, PartialEq)]
-enum Place {
+enum UiPlace {
     Glass,
     Sidebar,
 }
@@ -158,14 +159,14 @@ fn kind_of(caption: &str) -> String {
 }
 
 fn first_track() -> String {
-    let arrange: ArrangeDescription = SampleFile::Arrange.read();
+    let arrange: UiArrangeDescription = UiSampleFile::Arrange.read();
     let first = arrange.tracks().next().map(|track| track.name.clone());
     first.unwrap_or_default()
 }
 
 /// Arrange's first track, first scene and first clip of the first scene, by their names.
 fn arrange_things() -> Vec<String> {
-    let arrange: ArrangeDescription = SampleFile::Arrange.read();
+    let arrange: UiArrangeDescription = UiSampleFile::Arrange.read();
     let track = first_track();
     let scene = arrange.scenes.first().map(|scene| scene.header.name.clone()).unwrap_or_default();
     let clip =
@@ -176,7 +177,7 @@ fn arrange_things() -> Vec<String> {
 
 /// Each sidebar mode's hint under the pointer, and its first row, where it has one.
 fn sidebar_rows() -> Vec<(String, Option<String>)> {
-    let sample: SidebarSample = SampleFile::Sidebar.read();
+    let sample: UiSidebarSample = UiSampleFile::Sidebar.read();
     let first_row = |mode| {
         let list = sample.lists.iter().find(|list| list.mode == mode)?;
         list.groups.first()?.names.first().cloned()
@@ -185,20 +186,20 @@ fn sidebar_rows() -> Vec<(String, Option<String>)> {
 }
 
 /// Every main path walked on a tour just started on Arrange (the test is the tour's, beside its others).
-pub(crate) fn walk_every_main_path(tour: &mut Tour) {
-    let mut walk = MainPaths { tour, kinds: BTreeSet::new(), is_left_by_escape: true };
+pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
+    let mut walk = UiMainPaths { tour, kinds: BTreeSet::new(), is_left_by_escape: true };
     every_page_file_reads_and_the_window_opens_on_no_dialog(&mut walk);
     a_digit_chooses_a_mode_from_the_glass_and_types_on_a_number_field(&mut walk);
     for name in arrange_things() {
         for way in WAYS_IN {
-            walk.open(&name, way, Place::Glass);
+            walk.open(&name, way, UiPlace::Glass);
         }
     }
     a_clips_pattern_opens_by_j_from_the_clips_page(&mut walk);
     for (hint, row) in sidebar_rows() {
-        let _: Value = walk.tour.ask(&DoorStep::Button { hint: hint.clone() });
+        let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint.clone() });
         for way in WAYS_IN.into_iter().filter(|_| row.is_some()) {
-            walk.open(row.as_deref().unwrap_or_default(), way, Place::Sidebar);
+            walk.open(row.as_deref().unwrap_or_default(), way, UiPlace::Sidebar);
         }
         walk.arrange_still_opens(&hint);
     }
@@ -210,49 +211,49 @@ pub(crate) fn walk_every_main_path(tour: &mut Tour) {
 }
 
 /// Every page file reads, and the window opens with no dialog over it (one naming a file that does not read would).
-fn every_page_file_reads_and_the_window_opens_on_no_dialog(walk: &mut MainPaths<'_>) {
-    for page in PageFile::unreadable() {
+fn every_page_file_reads_and_the_window_opens_on_no_dialog(walk: &mut UiMainPaths<'_>) {
+    for page in UiPageFile::unreadable() {
         walk.tour.fault(format!("the page {} does not read: {}", page.name, page.reason));
     }
-    let shown: Option<crate::SubwindowShown> = walk.tour.ask(&DoorStep::Subwindow);
+    let shown: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
     walk.tour.expect(shown.is_none(), format!("the window opens on a dialog: {shown:?}"));
 }
 
 /// The sidebar's heading, which names the mode shown, of all the sidebar's answer holds.
 #[derive(Deserialize)]
-struct SidebarHeading {
+struct UiSidebarHeading {
     heading: String,
 }
 
-fn sidebar_heading(walk: &mut MainPaths<'_>) -> String {
-    let sidebar: SidebarHeading = walk.tour.ask(&DoorStep::Sidebar);
+fn sidebar_heading(walk: &mut UiMainPaths<'_>) -> String {
+    let sidebar: UiSidebarHeading = walk.tour.ask(&UiDoorStep::Sidebar);
     sidebar.heading
 }
 
 /// A digit pressed on Arrange's glass, the cursor on a clip, chooses the mode of its icon; pressed on the sample
 /// track's page with the cursor on a field a digit types into, it chooses none, and the page stays.
-fn a_digit_chooses_a_mode_from_the_glass_and_types_on_a_number_field(walk: &mut MainPaths<'_>) {
+fn a_digit_chooses_a_mode_from_the_glass_and_types_on_a_number_field(walk: &mut UiMainPaths<'_>) {
     let modes = sidebar_rows();
     let second = modes.get(1).map(|(hint, _)| hint.clone()).unwrap_or_default();
-    let _: Value = walk.tour.ask(&DoorStep::Button { hint: second });
+    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: second });
     let second_heading = sidebar_heading(walk);
     let first = modes.first().map(|(hint, _)| hint.clone()).unwrap_or_default();
-    let _: Value = walk.tour.ask(&DoorStep::Button { hint: first });
+    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: first });
     walk.tour.click(&arrange_things().pop().unwrap_or_default());
     walk.tour.press(&[SECOND_MODE]);
     let heading = sidebar_heading(walk);
     walk.tour.expect(heading == second_heading, format!("2 on a clip shows {heading:?}"));
-    let file = PageFile::read(SAMPLE_TRACK_PAGE);
+    let file = UiPageFile::read(SAMPLE_TRACK_PAGE);
     let first_tab = file.as_ref().ok().and_then(|file| file.tabs.first());
     let typed = first_tab.and_then(|tab| tab.fields().find(|field| field.control.is_typed_into()));
     let label = typed.map(|field| field.label.clone()).unwrap_or_default();
     walk.tour
         .expect(!label.is_empty(), "the sample track's first tab has no field a digit types into");
     let track = match file.map(|file| file.address) {
-        Ok(PageAddress::Track { track }) => track,
+        Ok(UiPageAddress::Track { track }) => track,
         _ => first_track(),
     };
-    let _: Value = walk.tour.ask(&DoorStep::Open { text: track });
+    let _: Value = walk.tour.ask(&UiDoorStep::Open { text: track });
     let caption = walk.caption();
     walk.tour.click(&label);
     walk.tour.press(&[THIRD_MODE]);
@@ -265,7 +266,7 @@ fn a_digit_chooses_a_mode_from_the_glass_and_types_on_a_number_field(walk: &mut 
 }
 
 /// A clip's page opened by ENTER, then J there opens a pattern over it, which ESC leaves for the clip.
-fn a_clips_pattern_opens_by_j_from_the_clips_page(walk: &mut MainPaths<'_>) {
+fn a_clips_pattern_opens_by_j_from_the_clips_page(walk: &mut UiMainPaths<'_>) {
     let clip = arrange_things().pop().unwrap_or_default();
     walk.tour.click(&clip);
     walk.tour.press(&[ENTER]);
@@ -285,11 +286,11 @@ fn a_clips_pattern_opens_by_j_from_the_clips_page(walk: &mut MainPaths<'_>) {
 
 /// Every button of the top bar pressed, but those that sound or ask the system for a file: whatever it opens is
 /// closed by ESC, and Arrange still opens a track after each.
-fn every_top_bar_button_answers_and_arrange_still_opens(walk: &mut MainPaths<'_>) {
+fn every_top_bar_button_answers_and_arrange_still_opens(walk: &mut UiMainPaths<'_>) {
     let actions = TOP_BAR_ORDER.into_iter().flat_map(|bar| bar.iter().copied().flatten().copied());
     for id in actions.filter(|id| !NEVER_PRESSED.contains(id)) {
         let hint = find(id).map(|(_, action)| action.hint()).unwrap_or_default();
-        let _: Value = walk.tour.ask(&DoorStep::Button { hint });
+        let _: Value = walk.tour.ask(&UiDoorStep::Button { hint });
         let caption = walk.caption();
         if !caption.is_empty() {
             walk.kinds.insert(kind_of(&caption));
@@ -303,25 +304,25 @@ fn every_top_bar_button_answers_and_arrange_still_opens(walk: &mut MainPaths<'_>
 
 /// The top bar's Export opens a dialog on the glass listing every export, its cursor moved by the arrows; its Cancel
 /// button closes it (OK is never pressed: it asks the system for a folder).
-fn the_export_dialog_lists_every_export_and_cancel_closes_it(walk: &mut MainPaths<'_>) {
+fn the_export_dialog_lists_every_export_and_cancel_closes_it(walk: &mut UiMainPaths<'_>) {
     let hint_of = |id| find(id).map(|(_, action)| action.hint()).unwrap_or_default();
-    let _: Value = walk.tour.ask(&DoorStep::Button { hint: hint_of(ActionId::Export) });
-    let shown: Option<crate::SubwindowShown> = walk.tour.ask(&DoorStep::Subwindow);
+    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint_of(UiActionId::Export) });
+    let shown: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
     let rows = shown.as_ref().map(|shown| shown.rows.len()).unwrap_or_default();
     walk.tour.expect(rows == exports().len(), format!("Export opens {shown:?}"));
     walk.tour.press(&[DOWN, DOWN]);
-    let _: Value = walk.tour.ask(&DoorStep::Button { hint: hint_of(ActionId::Cancel) });
-    let left: Option<crate::SubwindowShown> = walk.tour.ask(&DoorStep::Subwindow);
+    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint_of(UiActionId::Cancel) });
+    let left: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
     walk.tour.expect(left.is_none(), "Cancel leaves the Export dialog open");
     walk.arrange_still_opens("the Export dialog");
 }
 
 /// The song's list under the top bar's song button stays open while the pointer goes from the button onto it, and
 /// closes once the pointer leaves both; Arrange still opens a track after.
-fn the_song_list_closes_when_the_pointer_leaves_it(walk: &mut MainPaths<'_>) {
-    let hint = find(ActionId::Songs).map(|(_, action)| action.hint()).unwrap_or_default();
-    let _: Value = walk.tour.ask(&DoorStep::Button { hint });
-    let leaving: Option<crate::PointerLeaving> = walk.tour.ask(&DoorStep::PointerLeaves);
+fn the_song_list_closes_when_the_pointer_leaves_it(walk: &mut UiMainPaths<'_>) {
+    let hint = find(UiActionId::Songs).map(|(_, action)| action.hint()).unwrap_or_default();
+    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint });
+    let leaving: Option<crate::UiPointerLeaving> = walk.tour.ask(&UiDoorStep::PointerLeaves);
     let is_closed =
         leaving.as_ref().is_some_and(|leaving| leaving.stays_between && leaving.left.is_none());
     walk.tour.expect(
@@ -336,34 +337,34 @@ fn the_song_list_closes_when_the_pointer_leaves_it(walk: &mut MainPaths<'_>) {
 
 /// F1 opens Help on the keys list, Right shows its About tab at the same size, and ESC closes it; F1 opens it and F1
 /// again closes it; Arrange opens a track after each.
-fn the_keys_list_opens_and_closes_and_arrange_still_opens(walk: &mut MainPaths<'_>) {
+fn the_keys_list_opens_and_closes_and_arrange_still_opens(walk: &mut UiMainPaths<'_>) {
     for closing in [ESC, KEYS_LIST] {
         walk.tour.press(&[KEYS_LIST]);
-        let shown: Option<crate::SubwindowShown> = walk.tour.ask(&DoorStep::Subwindow);
+        let shown: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
         walk.tour.expect(shown.is_some(), "F1 opens no keys list");
         walk.tour.press(&[RIGHT]);
-        let about: Option<crate::SubwindowShown> = walk.tour.ask(&DoorStep::Subwindow);
+        let about: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
         let is_about = about.as_ref().is_some_and(|about| {
             !about.rows.is_empty() && shown.as_ref().is_some_and(|keys| keys.rows != about.rows)
         });
         walk.tour.expect(is_about, format!("Right on Help shows no About: {about:?}"));
-        let size = |shown: &Option<crate::SubwindowShown>| {
+        let size = |shown: &Option<crate::UiSubwindowShown>| {
             shown.as_ref().map(|shown| (shown.width.round(), shown.height.round()))
         };
         let is_same_size = size(&shown) == size(&about);
         walk.tour
             .expect(is_same_size, format!("Help's size changes with its tab: {shown:?} {about:?}"));
         walk.tour.press(&[closing]);
-        let left: Option<crate::SubwindowShown> = walk.tour.ask(&DoorStep::Subwindow);
+        let left: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
         walk.tour.expect(left.is_none(), format!("{closing} leaves the keys list open"));
         walk.arrange_still_opens(&format!("the keys list closed by {closing}"));
     }
 }
 
 /// As many kinds of page were opened as the samples hold kinds of page.
-fn every_kind_of_page_the_samples_hold_was_opened(walk: &mut MainPaths<'_>) {
+fn every_kind_of_page_the_samples_hold_was_opened(walk: &mut UiMainPaths<'_>) {
     let mut held_kinds = Vec::new();
-    for kind in PageFile::all().iter().map(|file| discriminant(&file.address)) {
+    for kind in UiPageFile::all().iter().map(|file| discriminant(&file.address)) {
         if !held_kinds.contains(&kind) {
             held_kinds.push(kind);
         }

@@ -4,33 +4,36 @@
 
 use ts_rs::{Config, TS};
 
-use crate::actions::{ActionId, ActionStanding};
+use crate::actions::{UiActionId, UiActionStanding};
 use crate::description::arrange::{
-    ArrangeCell, ArrangeCorner, ArrangeDescription, ClipSummary, SceneHeader, SceneRow, TrackGroup,
-    TrackHeader,
+    UiArrangeCell, UiArrangeCorner, UiArrangeDescription, UiClipSummary, UiSceneHeader, UiSceneRow,
+    UiTrackGroup, UiTrackHeader,
 };
-use crate::description::button_bar::BarButton;
+use crate::description::button_bar::UiBarButton;
 use crate::description::details::{
-    ColumnDescription, ColumnGroupDescription, ColumnMeasure, DetailsDescription, FieldChoice,
-    FieldChoices, FieldDescription, FieldWidget, PageColor, PageSection, PageStripe, TabBoxMeasure,
-    TabId, TabLabel, ViewSwitch,
+    UiColumnDescription, UiColumnGroupDescription, UiColumnMeasure, UiDetailsDescription,
+    UiFieldChoice, UiFieldChoices, UiFieldControl, UiFieldDescription, UiPageColor, UiPageSection,
+    UiPageStripe, UiTabBoxMeasure, UiTabId, UiTabLabel, UiViewSwitch,
 };
-use crate::description::envelope::{DrawnPoint, DrawnStage, EnvelopeDrawing, NotePart};
-use crate::description::grid::CharacterGrid;
-use crate::description::info_bar::InfoBarDescription;
-use crate::description::legend::{KeyLegend, LegendAction};
-use crate::description::list::{GlassRow, ListCell, ListDescription, ListHeading};
-use crate::description::page::PageDescription;
-use crate::description::sidebar::{ButtonDescription, ModeId, SidebarDescription, SidebarMode};
-use crate::description::subwindow::{DropdownAnchor, SubwindowDescription, TextBox};
-use crate::description::top_bar::{SongButton, TopBarDescription};
-use crate::description::window::WindowDescription;
-use crate::lights::{LightId, LightReading, LightReport, LightState};
+use crate::description::envelope::{UiDrawnPoint, UiDrawnStage, UiEnvelopeDrawing, UiNotePart};
+use crate::description::grid::UiCharacterGrid;
+use crate::description::info_bar::UiInfoBarDescription;
+use crate::description::legend::{UiKeyLegend, UiLegendKey};
+use crate::description::list::{UiListCell, UiListDescription, UiListHeading, UiListRow};
+use crate::description::page::UiPageDescription;
+use crate::description::sidebar::{
+    UiButtonDescription, UiModeId, UiSidebarDescription, UiSidebarMode,
+};
+use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription, UiTextBox};
+use crate::description::top_bar::{UiSongButton, UiTopBarDescription};
+use crate::description::window::UiWindowDescription;
+use crate::lights::{UiLightId, UiLightReading, UiLightReport, UiLightState};
 use crate::window::input::{
-    ChosenAction, ChosenPath, ClickCount, DragPhase, DragStep, DroppedFile, KeyRegion, KeyStroke,
-    Modifiers, PointerButton, PointerPress, RegionClick, TextEntry, UserInput,
+    UiChosenAction, UiChosenPath, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile,
+    UiKeyRegion, UiKeyStroke, UiModifiers, UiPointerButton, UiPointerPress, UiRegionClick,
+    UiTextEntry, UiUserInput,
 };
-use crate::window::targets::TargetId;
+use crate::window::targets::UiTargetId;
 
 /// The page's types, written by `ts-rs` from the Rust types and committed, never typed by hand.
 const COMMITTED_TYPES: &str = include_str!("../../tauri/web/src/generated/descriptions.ts");
@@ -42,74 +45,74 @@ from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
 const DECLARATIONS: [fn(&Config) -> String; 68] = [
-    WindowDescription::decl,
-    TopBarDescription::decl,
-    SongButton::decl,
-    BarButton::decl,
-    ActionId::decl,
-    ActionStanding::decl,
-    SidebarDescription::decl,
-    SidebarMode::decl,
-    ModeId::decl,
-    ButtonDescription::decl,
-    InfoBarDescription::decl,
-    KeyLegend::decl,
-    LegendAction::decl,
-    PageDescription::decl,
-    SubwindowDescription::decl,
-    DropdownAnchor::decl,
-    TextBox::decl,
-    DetailsDescription::decl,
-    PageStripe::decl,
-    CharacterGrid::decl,
-    ViewSwitch::decl,
-    PageSection::decl,
-    PageColor::decl,
-    TabLabel::decl,
-    TabId::decl,
-    TabBoxMeasure::decl,
-    ColumnGroupDescription::decl,
-    ColumnDescription::decl,
-    ColumnMeasure::decl,
-    EnvelopeDrawing::decl,
-    DrawnStage::decl,
-    DrawnPoint::decl,
-    NotePart::decl,
-    FieldDescription::decl,
-    FieldWidget::decl,
-    FieldChoices::decl,
-    FieldChoice::decl,
-    ListDescription::decl,
-    ListHeading::decl,
-    GlassRow::decl,
-    ListCell::decl,
-    ArrangeDescription::decl,
-    ArrangeCorner::decl,
-    TrackGroup::decl,
-    TrackHeader::decl,
-    SceneRow::decl,
-    SceneHeader::decl,
-    ArrangeCell::decl,
-    ClipSummary::decl,
-    LightId::decl,
-    LightState::decl,
-    LightReport::decl,
-    LightReading::decl,
-    TargetId::decl,
-    UserInput::decl,
-    KeyStroke::decl,
-    Modifiers::decl,
-    PointerPress::decl,
-    RegionClick::decl,
-    KeyRegion::decl,
-    PointerButton::decl,
-    ClickCount::decl,
-    DragStep::decl,
-    DragPhase::decl,
-    TextEntry::decl,
-    ChosenAction::decl,
-    DroppedFile::decl,
-    ChosenPath::decl,
+    UiWindowDescription::decl,
+    UiTopBarDescription::decl,
+    UiSongButton::decl,
+    UiBarButton::decl,
+    UiActionId::decl,
+    UiActionStanding::decl,
+    UiSidebarDescription::decl,
+    UiSidebarMode::decl,
+    UiModeId::decl,
+    UiButtonDescription::decl,
+    UiInfoBarDescription::decl,
+    UiKeyLegend::decl,
+    UiLegendKey::decl,
+    UiPageDescription::decl,
+    UiSubwindowDescription::decl,
+    UiDropdownAnchor::decl,
+    UiTextBox::decl,
+    UiDetailsDescription::decl,
+    UiPageStripe::decl,
+    UiCharacterGrid::decl,
+    UiViewSwitch::decl,
+    UiPageSection::decl,
+    UiPageColor::decl,
+    UiTabLabel::decl,
+    UiTabId::decl,
+    UiTabBoxMeasure::decl,
+    UiColumnGroupDescription::decl,
+    UiColumnDescription::decl,
+    UiColumnMeasure::decl,
+    UiEnvelopeDrawing::decl,
+    UiDrawnStage::decl,
+    UiDrawnPoint::decl,
+    UiNotePart::decl,
+    UiFieldDescription::decl,
+    UiFieldControl::decl,
+    UiFieldChoices::decl,
+    UiFieldChoice::decl,
+    UiListDescription::decl,
+    UiListHeading::decl,
+    UiListRow::decl,
+    UiListCell::decl,
+    UiArrangeDescription::decl,
+    UiArrangeCorner::decl,
+    UiTrackGroup::decl,
+    UiTrackHeader::decl,
+    UiSceneRow::decl,
+    UiSceneHeader::decl,
+    UiArrangeCell::decl,
+    UiClipSummary::decl,
+    UiLightId::decl,
+    UiLightState::decl,
+    UiLightReport::decl,
+    UiLightReading::decl,
+    UiTargetId::decl,
+    UiUserInput::decl,
+    UiKeyStroke::decl,
+    UiModifiers::decl,
+    UiPointerPress::decl,
+    UiRegionClick::decl,
+    UiKeyRegion::decl,
+    UiPointerButton::decl,
+    UiClickCount::decl,
+    UiDragStep::decl,
+    UiDragPhase::decl,
+    UiTextEntry::decl,
+    UiChosenAction::decl,
+    UiDroppedFile::decl,
+    UiChosenPath::decl,
 ];
 
 /// Every type the page reads or sends, after the file's header.
@@ -141,14 +144,14 @@ fn write_page_types() {
 fn a_description_refuses_a_field_it_does_not_declare() {
     let declared = r#"{"text":"stabs"}"#;
     let undeclared = r#"{"text":"stabs","color":"red"}"#;
-    assert!(serde_json::from_str::<ListCell>(declared).is_ok());
-    assert!(serde_json::from_str::<ListCell>(undeclared).is_err());
+    assert!(serde_json::from_str::<UiListCell>(declared).is_ok());
+    assert!(serde_json::from_str::<UiListCell>(undeclared).is_err());
 }
 
 #[test]
 fn an_input_refuses_a_field_it_does_not_declare() {
     let declared = r#"{"kind":"Key","key":"a","code":"KeyA","modifiers":{"shift":false,"control":false,"alt":false,"command":false}}"#;
     let undeclared = r#"{"kind":"Key","key":"a","code":"KeyA","repeat":true,"modifiers":{"shift":false,"control":false,"alt":false,"command":false}}"#;
-    assert!(serde_json::from_str::<UserInput>(declared).is_ok());
-    assert!(serde_json::from_str::<UserInput>(undeclared).is_err());
+    assert!(serde_json::from_str::<UiUserInput>(declared).is_ok());
+    assert!(serde_json::from_str::<UiUserInput>(undeclared).is_err());
 }

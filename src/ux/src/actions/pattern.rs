@@ -7,38 +7,42 @@
 
 use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_PIANO_ROLL};
 
-use crate::actions::{applies_if, ActionId, ActionStanding, UserAction};
-use crate::keys::chords::KeyChord;
-use crate::window::UxWindow;
+use crate::actions::{applies_if, UiActionId, UiActionStanding, UiUserAction};
+use crate::keys::chords::UiKeyChord;
+use crate::window::UiWindow;
 
-pub static ACTIONS: [UserAction; 14] = [
-    UserAction::new(ActionId::StepsOrPianoRoll, ActionTitle::STEPS_OR_PIANO_ROLL, &[KeyChord::TAB])
-        .doing(|window, _| {
-            window.show_next_view();
-            Vec::new()
-        }),
-    UserAction::new(ActionId::InsertStep, ActionTitle::INSERT_STEP, &[KeyChord::I]),
-    UserAction::new(ActionId::RemoveStep, ActionTitle::REMOVE_STEP, &[KeyChord::D]),
-    UserAction::new(ActionId::Size, ActionTitle::SIZE, &[KeyChord::S]),
-    UserAction::new(ActionId::Munge, ActionTitle::MUNGE, &[KeyChord::M]),
-    UserAction::new(ActionId::Reconfigure, ActionTitle::RECONFIGURE, &[KeyChord::R]),
-    UserAction::new(ActionId::LoadOver, ActionTitle::LOAD_OVER, &[KeyChord::O]),
-    UserAction::new(ActionId::Chord, ActionTitle::CHORD, &[KeyChord::H]),
-    UserAction::new(ActionId::Keyswitch, ActionTitle::KEYSWITCH, &[KeyChord::K]),
-    UserAction::new(ActionId::Grab, ActionTitle::GRAB, &[KeyChord::G]).when(on_piano_roll),
-    UserAction::new(ActionId::Split, ActionTitle::SPLIT, &[KeyChord::X]),
-    UserAction::new(ActionId::SharpOrFlat, ActionTitle::SHARP_OR_FLAT, &[KeyChord::PERIOD])
+pub static ACTIONS: [UiUserAction; 14] = [
+    UiUserAction::new(
+        UiActionId::StepsOrPianoRoll,
+        ActionTitle::STEPS_OR_PIANO_ROLL,
+        &[UiKeyChord::TAB],
+    )
+    .doing(|window, _| {
+        window.show_next_view();
+        Vec::new()
+    }),
+    UiUserAction::new(UiActionId::InsertStep, ActionTitle::INSERT_STEP, &[UiKeyChord::I]),
+    UiUserAction::new(UiActionId::RemoveStep, ActionTitle::REMOVE_STEP, &[UiKeyChord::D]),
+    UiUserAction::new(UiActionId::Size, ActionTitle::SIZE, &[UiKeyChord::S]),
+    UiUserAction::new(UiActionId::Munge, ActionTitle::MUNGE, &[UiKeyChord::M]),
+    UiUserAction::new(UiActionId::Reconfigure, ActionTitle::RECONFIGURE, &[UiKeyChord::R]),
+    UiUserAction::new(UiActionId::LoadOver, ActionTitle::LOAD_OVER, &[UiKeyChord::O]),
+    UiUserAction::new(UiActionId::Chord, ActionTitle::CHORD, &[UiKeyChord::H]),
+    UiUserAction::new(UiActionId::Keyswitch, ActionTitle::KEYSWITCH, &[UiKeyChord::K]),
+    UiUserAction::new(UiActionId::Grab, ActionTitle::GRAB, &[UiKeyChord::G]).when(on_piano_roll),
+    UiUserAction::new(UiActionId::Split, ActionTitle::SPLIT, &[UiKeyChord::X]),
+    UiUserAction::new(UiActionId::SharpOrFlat, ActionTitle::SHARP_OR_FLAT, &[UiKeyChord::PERIOD])
         .when(on_piano_roll),
-    UserAction::new(ActionId::EntrySize, ActionTitle::ENTRY_SIZE, &[KeyChord::E]),
-    UserAction::new(
-        ActionId::Adjust,
+    UiUserAction::new(UiActionId::EntrySize, ActionTitle::ENTRY_SIZE, &[UiKeyChord::E]),
+    UiUserAction::new(
+        UiActionId::Adjust,
         ActionTitle::ADJUST,
-        &[KeyChord::LEFT_BRACKET, KeyChord::RIGHT_BRACKET],
+        &[UiKeyChord::LEFT_BRACKET, UiKeyChord::RIGHT_BRACKET],
     )
     .when(on_piano_roll),
 ];
 
 /// Where an action of the piano roll alone applies: on the piano roll, greyed on the steps.
-fn on_piano_roll(window: &UxWindow) -> ActionStanding {
+fn on_piano_roll(window: &UiWindow) -> UiActionStanding {
     applies_if(window.view_name() == Some(MSG_WINDOW_PIANO_ROLL))
 }

@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The check that no two types of the workspace share a name (CLAUDE.md, "Structure"): every struct, enum and trait
-//! of `src/` and `development/`, at any depth and in test code too, is named once. Type aliases and unions are not
-//! counted.
+//! The check that no two types of the workspace share a name (CLAUDE.md, "Names"): every struct, enum and trait of
+//! `src/` and `development/`, at any depth and in test code too, is named once. Type aliases and unions are not
+//! counted. Every type of the window's crates under `src/ux/`, its aliases included, starts with `Ui`.
 //!
 //! Run with no arguments, it reads every Rust file of the workspace; with files named, each of them. It prints each
 //! declaration of a name declared more than once, and fails where it prints any.
@@ -12,13 +12,17 @@ use std::collections::BTreeMap;
 use std::process::ExitCode;
 
 use syn::visit::Visit;
-use syn::{Ident, ItemEnum, ItemStruct, ItemTrait};
+use syn::{Ident, ItemEnum, ItemStruct, ItemTrait, ItemType};
 
 use crate::{every_rust_file, read_tree, BUILT, FAILED, REPORTED, RUST_SUFFIX, SAMPLES};
 
 /// What a report says of a name declared more than once.
 const DECLARED: &str = "is declared";
 const NAME_EACH: &str = "times: name each for the thing it is";
+/// The window's crates, whose every type starts with the window's prefix, and what a report says of one that does not.
+const WINDOW_FOLDER: &str = "src/ux/";
+const WINDOW_PREFIX: &str = "Ui";
+const UNPREFIXED: &str = "is a type of the window's crates: its name starts with";
 
 /// Where a type is declared: its file and line.
 struct Declaration {
@@ -26,10 +30,11 @@ struct Declaration {
     line: usize,
 }
 
-/// The structs, enums and traits of a file, by name and line, at any depth.
+/// The structs, enums and traits of a file, by name and line, at any depth; and its type aliases apart.
 #[derive(Default)]
 struct TypeNameFinder {
     found: Vec<(String, usize)>,
+    aliases: Vec<(String, usize)>,
 }
 
 impl TypeNameFinder {
@@ -55,14 +60,37 @@ impl<'tree> Visit<'tree> for TypeNameFinder {
         self.push(&item.ident);
         syn::visit::visit_item_trait(self, item);
     }
+
+    fn visit_item_type(&mut self, item: &'tree ItemType) {
+        self.aliases
+            .push((item.ident.to_string(), item.ident.span().start().line));
+        syn::visit::visit_item_type(self, item);
+    }
 }
 
 /// The types a file declares, by name and line, or why the file cannot be read.
-fn types_of(path: &str) -> Result<Vec<(String, usize)>, String> {
+fn types_of(path: &str) -> Result<TypeNameFinder, String> {
     let tree = read_tree(path)?;
     let mut finder = TypeNameFinder::default();
     finder.visit_file(&tree);
-    Ok(finder.found)
+    Ok(finder)
+}
+
+/// Report every type of a window file, its aliases included, whose name lacks the window's prefix; say whether there is one.
+fn report_unprefixed(path: &str, types: &TypeNameFinder, report: &mut Vec<String>) -> bool {
+    if !path.contains(WINDOW_FOLDER) {
+        return false;
+    }
+    let mut reported = false;
+    for (name, line) in types.found.iter().chain(&types.aliases) {
+        if !name.starts_with(WINDOW_PREFIX) {
+            report.push(format!(
+                "{path}:{line}: {name} {UNPREFIXED} {WINDOW_PREFIX}"
+            ));
+            reported = true;
+        }
+    }
+    reported
 }
 
 /// Whether the check reads a file: a Rust file neither built nor a sample.
@@ -92,7 +120,8 @@ fn report_shared_names(
     reported
 }
 
-/// Report every declaration of a type name declared more than once; fail where there is one or a file cannot be read.
+/// Report every declaration of a type name declared more than once, and every window type without its prefix; fail
+/// where there is one or a file cannot be read.
 pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
     let files = if arguments.is_empty() {
         every_rust_file()
@@ -101,10 +130,12 @@ pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
     };
     let mut declarations: BTreeMap<String, Vec<Declaration>> = BTreeMap::new();
     let mut unreadable = false;
+    let mut unprefixed = false;
     for path in files.iter().filter(|path| is_read(path)) {
         match types_of(path) {
-            Ok(found) => {
-                for (name, line) in found {
+            Ok(types) => {
+                unprefixed |= report_unprefixed(path, &types, report);
+                for (name, line) in types.found {
                     let path = path.clone();
                     declarations
                         .entry(name)
@@ -121,7 +152,7 @@ pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
     let shared = report_shared_names(&declarations, report);
     if unreadable {
         ExitCode::from(FAILED)
-    } else if shared {
+    } else if shared || unprefixed {
         ExitCode::from(REPORTED)
     } else {
         ExitCode::SUCCESS

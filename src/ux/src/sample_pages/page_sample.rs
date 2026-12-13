@@ -9,39 +9,39 @@ use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
 
-use crate::description::details::DetailsDescription;
+use crate::description::details::UiDetailsDescription;
 use crate::keys::constants::{
     DOWN, ENTER, LEFT, LEFT_BRACKET, PAGEDOWN, PAGEUP, RIGHT, RIGHT_BRACKET, UP,
 };
 use crate::sample_pages::constants::{FIXTURE_EXTENSION, PAGES};
 use crate::sample_pages::field_arrows::field_toward;
 use crate::sample_pages::moves::{
-    details_stops, flip_toggle, picked, set_gauge, step_along, step_gauge, tab_shown, SampleMove,
+    details_stops, flip_toggle, picked, set_gauge, step_along, step_gauge, tab_shown, UiSampleMove,
 };
-use crate::window::cursor_place::{CursorPlace, FieldName};
-use crate::window::input::ClickCount;
-use crate::window::page_address::PageAddress;
-use crate::window::PageInput;
+use crate::window::cursor_place::{UiCursorPlace, UiFieldName};
+use crate::window::input::UiClickCount;
+use crate::window::page_address::UiPageAddress;
+use crate::window::UiPageInput;
 
 /// A page's file: the page it is, and its samples, a tab each or a view each.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct PageFile {
-    pub address: PageAddress,
-    pub tabs: Vec<DetailsDescription>,
-    pub views: Vec<PageView>,
+pub struct UiPageFile {
+    pub address: UiPageAddress,
+    pub tabs: Vec<UiDetailsDescription>,
+    pub views: Vec<UiPageView>,
 }
 
 /// The page files as read: those that read, and those that do not.
 #[derive(Default)]
-struct PageFiles {
-    read: Vec<PageFile>,
-    unreadable: Vec<UnreadablePage>,
+struct UiPageFiles {
+    read: Vec<UiPageFile>,
+    unreadable: Vec<UiUnreadablePage>,
 }
 
 /// A page file that does not read: its name, and why.
 #[derive(Clone, Debug, PartialEq)]
-pub struct UnreadablePage {
+pub struct UiUnreadablePage {
     pub name: String,
     pub reason: String,
 }
@@ -49,12 +49,12 @@ pub struct UnreadablePage {
 /// One view of a page that has more than one, and its name.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct PageView {
+pub struct UiPageView {
     pub name: String,
-    pub page: DetailsDescription,
+    pub page: UiDetailsDescription,
 }
 
-impl PageFile {
+impl UiPageFile {
     /// Every page file, by its name without its extension, in the names' order.
     pub fn names() -> Vec<String> {
         let entries = std::fs::read_dir(PAGES).into_iter().flatten().flatten();
@@ -75,20 +75,20 @@ impl PageFile {
     }
 
     /// The file read; why not where it is not there or does not read.
-    pub fn read(name: &str) -> Result<PageFile, String> {
-        let text = PageFile::text(name).map_err(|error| error.to_string())?;
+    pub fn read(name: &str) -> Result<UiPageFile, String> {
+        let text = UiPageFile::text(name).map_err(|error| error.to_string())?;
         serde_json::from_str(&text).map_err(|error| error.to_string())
     }
 
     /// Every page file, read once while the program runs.
-    fn read_all() -> &'static PageFiles {
-        static FILES: OnceLock<PageFiles> = OnceLock::new();
+    fn read_all() -> &'static UiPageFiles {
+        static FILES: OnceLock<UiPageFiles> = OnceLock::new();
         FILES.get_or_init(|| {
-            let mut files = PageFiles::default();
-            for name in PageFile::names() {
-                match PageFile::read(&name) {
+            let mut files = UiPageFiles::default();
+            for name in UiPageFile::names() {
+                match UiPageFile::read(&name) {
                     Ok(file) => files.read.push(file),
-                    Err(reason) => files.unreadable.push(UnreadablePage { name, reason }),
+                    Err(reason) => files.unreadable.push(UiUnreadablePage { name, reason }),
                 }
             }
             files
@@ -96,13 +96,13 @@ impl PageFile {
     }
 
     /// Every page file that reads.
-    pub fn all() -> &'static [PageFile] {
-        &PageFile::read_all().read
+    pub fn all() -> &'static [UiPageFile] {
+        &UiPageFile::read_all().read
     }
 
     /// Every page file that does not read, with why: a window built before its pages' descriptions changed.
-    pub fn unreadable() -> &'static [UnreadablePage] {
-        &PageFile::read_all().unreadable
+    pub fn unreadable() -> &'static [UiUnreadablePage] {
+        &UiPageFile::read_all().unreadable
     }
 
     /// The names of the rows of its tabs' lists, a clip's patterns, the row that adds one left out.
@@ -113,39 +113,39 @@ impl PageFile {
     }
 
     /// The file of a page; none for a page with no file.
-    pub fn of(address: &PageAddress) -> Option<&'static PageFile> {
-        PageFile::all().iter().find(|file| file.address == *address)
+    pub fn of(address: &UiPageAddress) -> Option<&'static UiPageFile> {
+        UiPageFile::all().iter().find(|file| file.address == *address)
     }
 }
 
 /// A page's samples and the tab or view shown.
-pub struct PageSample {
-    file: PageFile,
+pub struct UiPageSample {
+    file: UiPageFile,
     shown_tab: String,
     shown_view: usize,
 }
 
-impl PageSample {
+impl UiPageSample {
     /// The page from its file, on its first tab or view.
-    pub fn of(file: PageFile) -> PageSample {
-        let mut page = PageSample { file, shown_tab: String::new(), shown_view: 0 };
+    pub fn of(file: UiPageFile) -> UiPageSample {
+        let mut page = UiPageSample { file, shown_tab: String::new(), shown_view: 0 };
         page.show_first_tab();
         page
     }
 
     /// Show the page's first tab.
     pub fn show_first_tab(&mut self) {
-        let first = self.file.tabs.first().and_then(DetailsDescription::chosen_tab);
+        let first = self.file.tabs.first().and_then(UiDetailsDescription::chosen_tab);
         self.shown_tab = first.map(|tab| tab.title.clone()).unwrap_or_default();
     }
 
-    pub fn address(&self) -> &PageAddress {
+    pub fn address(&self) -> &UiPageAddress {
         &self.file.address
     }
 
     /// The page as shown: its view, or its tab's sample, or else the first sample's tabs with the tab shown chosen and
     /// nothing on it, the cursor on the tab.
-    pub fn describe(&self) -> Option<DetailsDescription> {
+    pub fn describe(&self) -> Option<UiDetailsDescription> {
         if let Some(view) = self.file.views.get(self.shown_view) {
             return Some(view.page.clone());
         }
@@ -176,7 +176,7 @@ impl PageSample {
     }
 
     /// The sample shown, to change a value of; none for a tab with no sample.
-    fn shown_mut(&mut self) -> Option<&mut DetailsDescription> {
+    fn shown_mut(&mut self) -> Option<&mut UiDetailsDescription> {
         let (view, shown_tab) = (self.shown_view, self.shown_tab.clone());
         if !self.file.views.is_empty() {
             return self.file.views.get_mut(view).map(|view| &mut view.page);
@@ -194,7 +194,7 @@ impl PageSample {
             .tabs
             .iter()
             .find(|tab| tab.sides.iter().any(|side| side.is_chosen && side.title == title));
-        let shown = match side.and_then(DetailsDescription::chosen_tab) {
+        let shown = match side.and_then(UiDetailsDescription::chosen_tab) {
             Some(first) if !is_tab => first.title.clone(),
             _ if is_tab => title.to_string(),
             _ => return false,
@@ -220,35 +220,35 @@ impl PageSample {
     /// closing it; a drag along a gauge sets it.
     pub fn perform(
         &mut self,
-        details: &DetailsDescription,
-        current: Option<&CursorPlace>,
-        input: &PageInput,
-    ) -> SampleMove {
+        details: &UiDetailsDescription,
+        current: Option<&UiCursorPlace>,
+        input: &UiPageInput,
+    ) -> UiSampleMove {
         match input {
-            PageInput::Key(key) => self.press(details, current, key),
-            PageInput::Click(place @ CursorPlace::Tab(title), _) => {
+            UiPageInput::Key(key) => self.press(details, current, key),
+            UiPageInput::Click(place @ UiCursorPlace::Tab(title), _) => {
                 if self.show(title) {
-                    SampleMove::Cursor(place.clone())
+                    UiSampleMove::Cursor(place.clone())
                 } else {
-                    SampleMove::Nothing
+                    UiSampleMove::Nothing
                 }
             }
-            PageInput::Click(place @ CursorPlace::Section(title), _) => {
+            UiPageInput::Click(place @ UiCursorPlace::Section(title), _) => {
                 self.open_or_close(title);
-                SampleMove::Cursor(place.clone())
+                UiSampleMove::Cursor(place.clone())
             }
-            PageInput::Click(place, ClickCount::Double) => opened_from_list(details, place),
-            PageInput::Click(place @ CursorPlace::Field(name), ClickCount::Single) => {
-                picked(details, name).unwrap_or_else(|| SampleMove::Cursor(place.clone()))
+            UiPageInput::Click(place, UiClickCount::Double) => opened_from_list(details, place),
+            UiPageInput::Click(place @ UiCursorPlace::Field(name), UiClickCount::Single) => {
+                picked(details, name).unwrap_or_else(|| UiSampleMove::Cursor(place.clone()))
             }
-            PageInput::Click(place, ClickCount::Single) => SampleMove::Cursor(place.clone()),
-            PageInput::Drag(place @ CursorPlace::Field(name), fraction) => {
+            UiPageInput::Click(place, UiClickCount::Single) => UiSampleMove::Cursor(place.clone()),
+            UiPageInput::Drag(place @ UiCursorPlace::Field(name), fraction) => {
                 if let Some(field) = self.shown_mut().and_then(|shown| shown.field_mut(name)) {
                     set_gauge(field, *fraction);
                 }
-                SampleMove::Cursor(place.clone())
+                UiSampleMove::Cursor(place.clone())
             }
-            PageInput::Drag(..) => SampleMove::Nothing,
+            UiPageInput::Drag(..) => UiSampleMove::Nothing,
         }
     }
 
@@ -264,73 +264,75 @@ impl PageSample {
     /// toggle under it; `[` and `]` step the gauge under it.
     fn press(
         &mut self,
-        details: &DetailsDescription,
-        current: Option<&CursorPlace>,
+        details: &UiDetailsDescription,
+        current: Option<&UiCursorPlace>,
         key: &str,
-    ) -> SampleMove {
+    ) -> UiSampleMove {
         let by = if matches!(key, LEFT | PAGEUP) { -1 } else { 1 };
         match (key, current) {
-            (UP | DOWN | LEFT | RIGHT, Some(CursorPlace::Field(name))) => {
+            (UP | DOWN | LEFT | RIGHT, Some(UiCursorPlace::Field(name))) => {
                 match field_toward(details, name, key) {
-                    Some(reached) => SampleMove::Cursor(CursorPlace::Field(reached)),
+                    Some(reached) => UiSampleMove::Cursor(UiCursorPlace::Field(reached)),
                     None if key == UP => tab_shown(details),
-                    None => SampleMove::Nothing,
+                    None => UiSampleMove::Nothing,
                 }
             }
             (UP | DOWN, _) => step_along(&details_stops(details), current, key),
-            (LEFT | RIGHT, Some(CursorPlace::Tab(title))) => self
-                .beside(title, by)
-                .map_or(SampleMove::Nothing, |title| SampleMove::Cursor(CursorPlace::Tab(title))),
+            (LEFT | RIGHT, Some(UiCursorPlace::Tab(title))) => {
+                self.beside(title, by).map_or(UiSampleMove::Nothing, |title| {
+                    UiSampleMove::Cursor(UiCursorPlace::Tab(title))
+                })
+            }
             (PAGEUP | PAGEDOWN, _) => {
                 let shown = self.shown_tab.clone();
-                self.beside(&shown, by).map_or(SampleMove::Nothing, |_| SampleMove::TabShown)
+                self.beside(&shown, by).map_or(UiSampleMove::Nothing, |_| UiSampleMove::TabShown)
             }
-            (ENTER, Some(place @ CursorPlace::Row(_))) => opened_from_list(details, place),
-            (ENTER, Some(CursorPlace::Field(name))) => {
+            (ENTER, Some(place @ UiCursorPlace::Row(_))) => opened_from_list(details, place),
+            (ENTER, Some(UiCursorPlace::Field(name))) => {
                 picked(details, name).unwrap_or_else(|| self.change_field(name, key))
             }
-            (_, Some(CursorPlace::Field(name))) => self.change_field(name, key),
-            _ => SampleMove::Nothing,
+            (_, Some(UiCursorPlace::Field(name))) => self.change_field(name, key),
+            _ => UiSampleMove::Nothing,
         }
     }
 
     /// What `[`, `]` and ENTER do to the named field: step its gauge, or flip its toggle.
-    fn change_field(&mut self, name: &FieldName, key: &str) -> SampleMove {
+    fn change_field(&mut self, name: &UiFieldName, key: &str) -> UiSampleMove {
         let Some(field) = self.shown_mut().and_then(|shown| shown.field_mut(name)) else {
-            return SampleMove::Nothing;
+            return UiSampleMove::Nothing;
         };
         match key {
             LEFT_BRACKET => step_gauge(field, -1.0),
             RIGHT_BRACKET => step_gauge(field, 1.0),
             ENTER => {
                 flip_toggle(field);
-                SampleMove::Nothing
+                UiSampleMove::Nothing
             }
-            _ => SampleMove::Nothing,
+            _ => UiSampleMove::Nothing,
         }
     }
 
-    fn is_shown(&self, tab: &DetailsDescription) -> bool {
+    fn is_shown(&self, tab: &UiDetailsDescription) -> bool {
         is_tab_shown(tab, &self.shown_tab)
     }
 }
 
 /// Whether a tab's sample is the one shown, by the title of the tab shown; a page with no tabs has one sample, shown.
-fn is_tab_shown(tab: &DetailsDescription, shown_tab: &str) -> bool {
+fn is_tab_shown(tab: &UiDetailsDescription, shown_tab: &str) -> bool {
     tab.chosen_tab().map_or("", |chosen| chosen.title.as_str()) == shown_tab
 }
 
 /// The pattern a row of a page's list opens, as a clip's list of patterns does; nothing for the row that adds one or
 /// for any other place.
-fn opened_from_list(details: &DetailsDescription, place: &CursorPlace) -> SampleMove {
-    let CursorPlace::Row(name) = place else {
-        return SampleMove::Nothing;
+fn opened_from_list(details: &UiDetailsDescription, place: &UiCursorPlace) -> UiSampleMove {
+    let UiCursorPlace::Row(name) = place else {
+        return UiSampleMove::Nothing;
     };
     let rows = details.list.iter().flat_map(|list| &list.rows);
     let is_pattern = rows.into_iter().any(|row| row.name() == name && !row.is_new_item);
     if is_pattern {
-        SampleMove::Open(PageAddress::pattern(name))
+        UiSampleMove::Open(UiPageAddress::pattern(name))
     } else {
-        SampleMove::Nothing
+        UiSampleMove::Nothing
     }
 }

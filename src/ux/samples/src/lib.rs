@@ -20,25 +20,25 @@ pub mod targets;
 use std::path::Path;
 
 use llamatron_strings::text::about::MSG_ABOUT_TITLE;
-use llamatron_ux::description::arrange::ArrangeDescription;
+use llamatron_ux::description::arrange::UiArrangeDescription;
 use llamatron_ux::keys::constants::F3;
 use llamatron_ux::sample_pages::constants::ABOUT;
-use llamatron_ux::sample_pages::sample_file::SampleFile;
+use llamatron_ux::sample_pages::sample_file::UiSampleFile;
 
 use crate::arrange_pages::write_arrange_pages;
 use crate::constants::{COPY_FOLDER, PAGES, SET, SIDEBAR};
-use crate::maker::SampleMaker;
+use crate::maker::UiSampleMaker;
 use crate::screen_pages::dialog_lines;
-use crate::screens::ScreenReader;
+use crate::screens::UiScreenReader;
 use crate::sidebar_pages::sidebar_sample;
 
 /// Write every sample into a folder, each file replacing its last whole, and then remove the pages written there
 /// before that this run did not write; how many files were written. No page is ever missing while they are made, so
 /// that a window or a test reading them meanwhile opens every page.
 pub fn write_samples(folder: &Path) -> Result<usize, String> {
-    let reader = ScreenReader::of(Path::new(SET), &folder.join(COPY_FOLDER))?;
-    let mut maker = SampleMaker::of(reader, folder);
-    let arrange: ArrangeDescription = SampleFile::Arrange.read();
+    let reader = UiScreenReader::of(Path::new(SET), &folder.join(COPY_FOLDER))?;
+    let mut maker = UiSampleMaker::of(reader, folder);
+    let arrange: UiArrangeDescription = UiSampleFile::Arrange.read();
     write_arrange_pages(&mut maker, &arrange)?;
     let sidebar = sidebar_sample(&mut maker)?;
     let path = maker.folder().join(SIDEBAR);

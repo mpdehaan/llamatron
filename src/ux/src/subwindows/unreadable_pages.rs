@@ -6,23 +6,23 @@
 
 use llamatron_strings::text::window::ERR_WINDOW_UNREADABLE_PAGES;
 
-use crate::description::list::ListDescription;
-use crate::description::page::PageDescription;
-use crate::description::subwindow::SubwindowDescription;
-use crate::sample_pages::page_sample::UnreadablePage;
+use crate::description::list::UiListDescription;
+use crate::description::page::UiPageDescription;
+use crate::description::subwindow::UiSubwindowDescription;
+use crate::sample_pages::page_sample::UiUnreadablePage;
 
 /// The first of the dialog's targets, past the keys list's.
 const FIRST_TARGET: u32 = 8000;
 
 /// The dialog, a row a page file that does not read with why; none where every page file reads.
-pub fn unreadable_pages(unreadable: &[UnreadablePage]) -> Option<SubwindowDescription> {
+pub fn unreadable_pages(unreadable: &[UiUnreadablePage]) -> Option<UiSubwindowDescription> {
     if unreadable.is_empty() {
         return None;
     }
     let rows = unreadable.iter().map(|page| vec![page.name.clone(), page.reason.clone()]);
-    let list = ListDescription::of_rows(rows.collect(), FIRST_TARGET);
-    let look = PageDescription::List(list);
-    Some(SubwindowDescription::dialog(ERR_WINDOW_UNREADABLE_PAGES, look, Vec::new()))
+    let list = UiListDescription::of_rows(rows.collect(), FIRST_TARGET);
+    let look = UiPageDescription::List(list);
+    Some(UiSubwindowDescription::dialog(ERR_WINDOW_UNREADABLE_PAGES, look, Vec::new()))
 }
 
 #[cfg(test)]
@@ -37,12 +37,13 @@ mod tests {
     fn a_page_file_that_does_not_read_is_named_with_why_in_a_dialog_and_none_opens_where_all_read()
     {
         assert_eq!(unreadable_pages(&[]), None);
-        let page = UnreadablePage { name: PAGE.into(), reason: REASON.into() };
-        let Some(SubwindowDescription::Open { title, look, .. }) = unreadable_pages(&[page]) else {
+        let page = UiUnreadablePage { name: PAGE.into(), reason: REASON.into() };
+        let Some(UiSubwindowDescription::Open { title, look, .. }) = unreadable_pages(&[page])
+        else {
             panic!("a dialog opens");
         };
         assert_eq!(title, ERR_WINDOW_UNREADABLE_PAGES);
-        let PageDescription::List(list) = *look else { panic!("the dialog lists the pages") };
+        let UiPageDescription::List(list) = *look else { panic!("the dialog lists the pages") };
         let cells: Vec<&str> = list.rows[0].cells.iter().map(|cell| cell.text.as_str()).collect();
         assert_eq!(cells, [PAGE, REASON]);
     }

@@ -8,10 +8,10 @@
 //! and Right first to the nearest field on the field's own line, and only where none stands there, to the row nearest
 //! it in the column beside it in its band, so that a column shorter than its neighbour is still reached.
 
-use crate::description::details::{ColumnDescription, DetailsDescription};
+use crate::description::details::{UiColumnDescription, UiDetailsDescription};
 use crate::keys::constants::{DOWN, LEFT, RIGHT, UP};
 use crate::sample_pages::constants::CELLS_UNIT;
-use crate::window::cursor_place::FieldName;
+use crate::window::cursor_place::UiFieldName;
 
 /// The glass's style sheet of measures, where a column's widths on the glass are defined.
 const GLASS_TOKENS: &str = include_str!("../../tauri/web/styles/tokens.css");
@@ -39,8 +39,8 @@ fn column_edge_cells() -> u32 {
 
 /// A field where it stands on the glass, in character cells: its band, its column in the band and its row in the
 /// column; its left and right edges; and its line from the top of the tab.
-struct FieldBox {
-    name: FieldName,
+struct UiFieldBox {
+    name: UiFieldName,
     band: usize,
     column: usize,
     row: usize,
@@ -49,20 +49,20 @@ struct FieldBox {
     line: u32,
 }
 
-impl FieldBox {
-    fn overlaps_across(&self, other: &FieldBox) -> bool {
+impl UiFieldBox {
+    fn overlaps_across(&self, other: &UiFieldBox) -> bool {
         self.left < other.right && other.left < self.right
     }
 
     /// How far its middle stands across from another's, in half cells.
-    fn distance_across(&self, other: &FieldBox) -> u32 {
+    fn distance_across(&self, other: &UiFieldBox) -> u32 {
         (self.left + self.right).abs_diff(other.left + other.right)
     }
 }
 
 /// Every field of the chosen tab where it stands: the bands top to bottom, each as tall as its tallest column and a
 /// line between bands, each column's heading a line over its fields.
-fn field_boxes(details: &DetailsDescription) -> Vec<FieldBox> {
+fn field_boxes(details: &UiDetailsDescription) -> Vec<UiFieldBox> {
     let mut boxes = Vec::new();
     let mut top = 0;
     let edge_cells = column_edge_cells();
@@ -74,7 +74,7 @@ fn field_boxes(details: &DetailsDescription) -> Vec<FieldBox> {
             for (row, field) in each.fields.iter().enumerate() {
                 let line = top + each.line_of(row);
                 let name = each.name_of(field);
-                boxes.push(FieldBox { name, band, column, row, left, right: left + width, line });
+                boxes.push(UiFieldBox { name, band, column, row, left, right: left + width, line });
             }
             height = height.max(each.lines());
             left += width;
@@ -86,10 +86,10 @@ fn field_boxes(details: &DetailsDescription) -> Vec<FieldBox> {
 
 /// The field an arrow moves the cursor to from a named field; none where no field lies that way.
 pub fn field_toward(
-    details: &DetailsDescription,
-    name: &FieldName,
+    details: &UiDetailsDescription,
+    name: &UiFieldName,
     key: &str,
-) -> Option<FieldName> {
+) -> Option<UiFieldName> {
     let boxes = field_boxes(details);
     let from = boxes.iter().find(|each| each.name == *name)?;
     let is_down = key == DOWN;
@@ -99,7 +99,7 @@ pub fn field_toward(
             let in_column = boxes.iter().find(|each| {
                 each.band == from.band && each.column == from.column && Some(each.row) == row
             });
-            let is_that_way = |each: &&FieldBox| {
+            let is_that_way = |each: &&UiFieldBox| {
                 if is_down {
                     each.band > from.band
                 } else {
@@ -133,13 +133,13 @@ pub fn field_toward(
 
 /// The field in the column beside a field's in its band, on the row nearest its own.
 fn beside_in_band(
-    details: &DetailsDescription,
-    from: &FieldBox,
+    details: &UiDetailsDescription,
+    from: &UiFieldBox,
     is_right: bool,
-) -> Option<FieldName> {
+) -> Option<UiFieldName> {
     let columns = &details.groups.get(from.band)?.columns;
     let column = if is_right { from.column.checked_add(1) } else { from.column.checked_sub(1) };
-    let beside: &ColumnDescription = columns.get(column?)?;
+    let beside: &UiColumnDescription = columns.get(column?)?;
     let nearest = beside.fields.get(from.row).or_else(|| beside.fields.last())?;
     Some(beside.name_of(nearest))
 }
