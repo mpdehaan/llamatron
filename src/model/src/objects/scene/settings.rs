@@ -45,6 +45,7 @@ use crate::objects::groove_choice::GrooveChoice;
 use crate::objects::row_choices::{groove_or_off_choices, scale_choices};
 use crate::objects::setlist::Setlist;
 use crate::objects::song::{self, Song};
+use crate::schema::tables::generator_registry::listed_chains;
 use crate::schema::validation::{
     check_chain_names, check_groove_choice, names_in, refused_unless, Blank, KnownNames, Lookup,
 };
@@ -391,7 +392,7 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
                 .resetting(ResetChoice::labeled(labels::MSG_SONG_OPTION)),
         );
         entries.push(ObjectSetting::of(&LAUNCH_TOGETHER));
-        entries.push(ObjectSetting::of(&CHAINS));
+        entries.push(ObjectSetting::of(&CHAINS).shown_by(chains_shown));
         entries.push(ObjectSetting::of(&VELOCITY));
         entries.extend(VELOCITY_IN.entries());
         entries.extend(VELOCITY_OUT.entries());
@@ -435,4 +436,9 @@ fn song_groove(_scene: &Scene, around: &SceneContext<'_>) -> PlainValue {
 fn song_scale(_scene: &Scene, around: &SceneContext<'_>) -> PlainValue {
     let scale = around.song.own(&song::SCALE);
     PlainValue::Text(scale.unwrap_or_else(|| messages::MSG_NO_SCALE.to_string()))
+}
+
+/// The generators it lists, each by its kind and name, else none.
+fn chains_shown(scene: &Scene, around: &SceneContext<'_>) -> String {
+    listed_chains(around.set, &scene.get(&CHAINS))
 }

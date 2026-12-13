@@ -5,6 +5,7 @@
 //! places them, the chosen tab's columns of fields, each value as the session shows it with where it comes from, and
 //! the page's name field above them where it has one. Every place is numbered in that order, tabs first.
 
+use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::SettingsTab;
 use llamatron_core::editing::facts::ResolvedRow;
@@ -18,16 +19,17 @@ use llamatron_strings::labels;
 
 use crate::description::details::{
     UiColumnDescription, UiColumnGroupDescription, UiColumnMeasure, UiDetailsDescription,
-    UiFieldControl, UiFieldDescription, UiPageStripe, UiTabBoxMeasure, UiTabId, UiTabLabel,
+    UiFieldControl, UiFieldDescription, UiPageStripe, UiTabBoxMeasure, UiTabLabel,
 };
+use crate::looks::tab_ids::tab_id;
 use crate::window::targets::UiTargetId;
 
-/// A page of an addressed object, as its look draws it: the object, its stripe, its tabs as its layout places them with
-/// the identity each is drawn by, the tab shown, and the name it is called by where the page renames it.
+/// A page of an addressed object, as its look draws it: the object, its stripe, its tabs as its layout places them, the
+/// tab shown, and the name it is called by where the page renames it, which its first tab shows.
 pub struct UiLayoutPage<'a, T> {
     pub address: &'a T,
     pub stripe: UiPageStripe,
-    pub tabs: Vec<(UiTabId, SettingsTab)>,
+    pub tabs: Vec<SettingsTab>,
     pub chosen: usize,
     pub name: Option<String>,
 }
@@ -53,10 +55,10 @@ pub fn describe_layout_page<T: AddressedObject>(
     let mut numbers = UiDetailsNumbers::default();
     let tabs = tab_labels(page, &mut numbers);
     let mut groups = Vec::new();
-    if let Some(name) = &page.name {
+    if let Some(name) = page.name.as_ref().filter(|_| page.chosen == 0) {
         groups.push(name_group(name, &mut numbers));
     }
-    if let Some((_, tab)) = page.tabs.get(page.chosen) {
+    if let Some(tab) = page.tabs.get(page.chosen) {
         groups.extend(tab_groups(page.address, tab, document, &mut numbers));
     }
     let rows = groups.iter().map(group_lines).sum::<u32>();
@@ -76,17 +78,19 @@ pub fn describe_layout_page<T: AddressedObject>(
     }
 }
 
-/// The page's tabs in its layout's order, the chosen one marked.
+/// The page's tabs in its layout's order, each of a kind the window draws, the chosen one marked.
 fn tab_labels<T>(page: &UiLayoutPage<'_, T>, numbers: &mut UiDetailsNumbers) -> Vec<UiTabLabel> {
-    let label = |(place, (id, tab)): (usize, &(UiTabId, SettingsTab))| UiTabLabel {
-        target: numbers.target(),
-        id: *id,
-        title: tab.label.to_string(),
-        is_chosen: place == page.chosen,
-        is_group_start: place == 0,
-        is_on: None,
+    let label = |(place, tab): (usize, &SettingsTab)| {
+        Some(UiTabLabel {
+            target: numbers.target(),
+            id: tab_id(tab.label, page.stripe.color)?,
+            title: tab.label.to_string(),
+            is_chosen: place == page.chosen,
+            is_group_start: place == 0,
+            is_on: None,
+        })
     };
-    page.tabs.iter().enumerate().map(label).collect()
+    page.tabs.iter().enumerate().filter_map(label).collect()
 }
 
 /// The page's name, typed in a field of its own above its tab's columns.
@@ -111,11 +115,15 @@ fn tab_groups<T: AddressedObject>(
     numbers: &mut UiDetailsNumbers,
 ) -> Vec<UiColumnGroupDescription> {
     let mut fields = |ids: &[SettingId]| {
-        ids.iter()
-            .filter_map(|id| address.row_facts(document, *id))
-            .filter(|row| row.is_visible)
-            .map(|row| field_of(&row, document, numbers.target()))
-            .collect::<Vec<_>>()
+        let rows = ids.iter().filter_map(|id| address.row_facts(document, *id));
+        let mut fields = Vec::new();
+        for row in rows.filter(|row| row.is_visible) {
+            match row.control {
+                ControlKind::MultiPicker => fields.extend(switches_of(&row, numbers)),
+                _ => fields.push(field_of(&row, document, numbers.target())),
+            }
+        }
+        fields
     };
     let mut groups = Vec::new();
     let top = fields(&tab.top);
@@ -128,13 +136,36 @@ fn tab_groups<T: AddressedObject>(
     groups
 }
 
-/// A row as its field shows it: its label, its value as the session shows it with its source apart, and how it is
+/// A row of several names a switch each: a switch under each name it offers that can be taken, on where the object
+/// holds the name, as the draws a scene starts again.
+fn switches_of(row: &ResolvedRow, numbers: &mut UiDetailsNumbers) -> Vec<UiFieldDescription> {
+    let held = match &row.own {
+        PlainValue::Names(names) => names.clone(),
+        _ => Vec::new(),
+    };
+    let offered =
+        row.choices.iter().flatten().filter(|choice| !row.unavailable.contains(&choice.value));
+    let switch = |choice: &LabeledChoice| {
+        let is_on = choice.value.choice_text().is_some_and(|name| held.contains(&name));
+        UiFieldDescription {
+            target: numbers.target(),
+            label: choice.label.clone(),
+            value_text: String::new(),
+            control: UiFieldControl::Toggle { is_on },
+            source_text: None,
+            is_locked: false,
+        }
+    };
+    offered.map(switch).collect()
+}
+
+/// A row as its field shows it: its label, the shorter one its column shows where it has one, its value as the session shows it with its source apart, and how it is
 /// changed.
 fn field_of(row: &ResolvedRow, document: &Document, target: UiTargetId) -> UiFieldDescription {
     let ShownValue { text, source } = shown_row(row, document.setlist());
     UiFieldDescription {
         target,
-        label: row.label.to_string(),
+        label: row.short_label.unwrap_or(row.label).to_string(),
         value_text: text,
         control: control_of(row),
         source_text: source.map(|source| source.source_text()),

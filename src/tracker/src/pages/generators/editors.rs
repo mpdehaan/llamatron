@@ -18,12 +18,10 @@ use llamatron_model::objects::generators::{
 };
 use llamatron_model::objects::scene;
 use llamatron_session::document::settings::sorted_names;
-use llamatron_strings::messages;
 
 use crate::fields::field::{ChoiceField, Clearing, Field};
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::GeneratorOwner;
-use crate::pages::arrange::arrange_tabs::{chain_names, listed_generator};
 use crate::pages::generators::drift_values::drift_row;
 use crate::pages::generators::generator_list_page::GeneratorListPage;
 use crate::pages::generators::generator_ref::GeneratorRef;
@@ -218,40 +216,25 @@ fn steps_field(_app: &App, generator_ref: &GeneratorRef, part: TimingPart) -> Fi
 /// the field opens.
 struct OwnEditor {
     setting: SettingId,
-    shown: fn(&App, &GeneratorOwner) -> String,
     open: fn(&mut App, GeneratorOwner),
 }
 
 /// The settings of a track, a scene or a clip edited on a page of their own; a track's and a clip's generators share
 /// the scene's word.
-static OWN_EDITORS: &[OwnEditor] =
-    &[OwnEditor { setting: scene::CHAINS.id(), shown: listed_chains, open: open_chains }];
+static OWN_EDITORS: &[OwnEditor] = &[OwnEditor { setting: scene::CHAINS.id(), open: open_chains }];
 
 /// The field of a setting edited on a page of its own, showing what the setting holds, ENTER opening its page; None
 /// for a setting no page edits.
 pub(crate) fn own_editor_field(
-    app: &App,
+    _app: &App,
     facts: &ResolvedRow,
     owner: GeneratorOwner,
 ) -> Option<Field> {
     let is_edited = |editor: &&OwnEditor| Some(editor.setting.name()) == facts.setting;
     let editor = OWN_EDITORS.iter().find(is_edited)?;
-    let shown = (editor.shown)(app, &owner);
+    let shown = facts.shown.clone().unwrap_or_default();
     let open = editor.open;
     Some(Field::opener(facts.label, &shown).on_open(move |app| open(app, owner.clone())))
-}
-
-/// The generators a track, a scene or a clip lists, each by its kind and name, else none.
-fn listed_chains(app: &App, owner: &GeneratorOwner) -> String {
-    let chains = owner.chains(&app.session.document);
-    let listed: Vec<String> = chain_names(chains.as_ref())
-        .iter()
-        .map(|name| listed_generator(app.session.document.setlist(), name))
-        .collect();
-    if listed.is_empty() {
-        return marks::MSG_NONE_SHOWN.to_string();
-    }
-    listed.join(messages::MSG_LIST_JOIN)
 }
 
 fn open_chains(app: &mut App, holder: GeneratorOwner) {

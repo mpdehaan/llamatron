@@ -328,7 +328,8 @@ impl UiWindow {
     /// The page shown, as its look describes it: the one place a page's description comes from.
     pub(crate) fn describe_page(&self) -> UiPageDescription {
         let visit = self.trail.top();
-        if let Some(live) = describe_live_page(&self.session.document, &visit.address) {
+        let tab = self.captures.shown_tab(&visit.address);
+        if let Some(live) = describe_live_page(&self.session.document, &visit.address, tab) {
             let mut page = UiPageDescription::Details(live);
             if let Some(place) = visit.cursor.as_ref() {
                 page.set_cursor(UiTargetTable::of(page.places()).target(place));

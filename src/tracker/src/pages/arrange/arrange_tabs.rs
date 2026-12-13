@@ -7,20 +7,8 @@
 use llamatron_core::data::Data;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-
-use crate::pages::generators::generators_page::label_of;
-use crate::prelude::*;
-
-pub(crate) fn listed_generator(setlist: &Setlist, name: &str) -> String {
-    let kind = GENERATOR_REGISTRY
-        .iter()
-        .find(|entry| setlist.item(entry.section, name).is_some())
-        .map_or(labels::MSG_CHAIN_LABEL, |entry| label_of(entry.name));
-    named(labels::MSG_LISTED_GENERATOR, &[(fill::KIND, kind.into()), (fill::NAME, name.into())])
-}
 
 pub(crate) fn chain_names(chains: Option<&Data>) -> Vec<String> {
     chains.and_then(Data::as_list).map_or(Vec::new(), |names| {

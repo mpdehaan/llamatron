@@ -10,6 +10,7 @@ use llamatron_ux::description::details::{
     UiTabLabel,
 };
 use llamatron_ux::description::grid::UiCharacterGrid;
+use llamatron_ux::looks::tab_ids::tab_id;
 
 use crate::columns::{cells, column_groups};
 use crate::constants::{
@@ -17,7 +18,6 @@ use crate::constants::{
     CAPTION_PARTS, CHOSEN_EDGE, CURSOR, EDGES, LIGHT_RULE, LIST_COLUMN_GAP, RULE_LENGTH,
     SIDES_LINES, TAB_EDGE, TAB_ROW_LINES, TOGGLES_ON, TOGGLE_OFF,
 };
-use crate::tab_ids::tab_id;
 use crate::targets::UiTargets;
 
 /// A boxed label of a row of tabs or sides: its title, its toggle where it has one, whether it is chosen, and whether

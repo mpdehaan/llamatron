@@ -43,6 +43,7 @@ pub use crate::objects::scene::{
 use crate::objects::setlist::{self, Setlist};
 use crate::objects::song::{self, Song};
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
+use crate::schema::tables::generator_registry::listed_chains;
 use crate::schema::validation::{
     as_value_of, check_settings_map, names_in, refused, refused_unless, Blank, KnownNames, Lookup,
 };
@@ -178,7 +179,7 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
                 .titled(messages::MSG_RENAME_CLIP_PROMPT.to_string())
                 .resetting(ResetChoice::labeled(PATTERNS_NAME)),
             ObjectSetting::through(&PATTERNS, ClipSlot::set_patterns),
-            ObjectSetting::of(&CHAINS),
+            ObjectSetting::of(&CHAINS).shown_by(chains_shown),
             ObjectSetting::of(&LOOP),
             ObjectSetting::of(&PATTERN_ORDER),
             ObjectSetting::through(&REPEAT, ClipSlot::set_repeat),
@@ -394,4 +395,9 @@ fn circle_refusal(
         errors::ERR_REMOVE_OTHER_GRAB.to_string(),
     ];
     Some(Refused::shown(errors::ERR_CIRCULAR_GRAB_TITLE, lines))
+}
+
+/// The generators it lists, each by its kind and name, else none.
+fn chains_shown(clip: &ClipSlot, around: &ClipContext<'_>) -> String {
+    listed_chains(around.set, &clip.get(&CHAINS))
 }

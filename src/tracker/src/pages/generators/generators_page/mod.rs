@@ -4,7 +4,6 @@
 //! The Generators page, which lists the set's generators and chains in the set's order.
 
 use llamatron_model::file::constants::file_format::{SetSectionWords, CHAIN_KIND};
-use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::{legends, messages, names};
@@ -46,21 +45,8 @@ const COLUMNS: [TableColumn<'static>; 3] = [
 ];
 
 pub(crate) fn label_of(kind: &str) -> &'static str {
-    use llamatron_model::objects::generators::{
-        accompaniment, arp, chords, drift, hocket, musician, phrasing, shapes, timing,
-    };
-    match kind {
-        generators::ARP => arp::MSG_LABEL,
-        generators::CHORDS => chords::MSG_LABEL,
-        generators::DRIFT => drift::MSG_LABEL,
-        generators::ACCOMPANIMENT => accompaniment::MSG_LABEL,
-        generators::HOCKET => hocket::MSG_LABEL,
-        generators::MUSICIAN => musician::MSG_LABEL,
-        generators::PHRASING => phrasing::MSG_LABEL,
-        generators::SHAPES => shapes::MSG_LABEL,
-        generators::TIMING => timing::MSG_LABEL,
-        _ => labels::MSG_CHAIN_LABEL,
-    }
+    let entry = GENERATOR_REGISTRY.iter().find(|entry| entry.name == kind);
+    entry.map_or(labels::MSG_CHAIN_LABEL, |entry| entry.label)
 }
 
 struct ListedGenerator<'g> {

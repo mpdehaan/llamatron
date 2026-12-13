@@ -163,6 +163,11 @@ impl UiPageCapture {
         Some(empty)
     }
 
+    /// The title of the tab shown.
+    pub fn shown_tab(&self) -> &str {
+        &self.shown_tab
+    }
+
     /// The name of the view shown, where the page has views.
     pub fn view_name(&self) -> Option<&str> {
         self.file.views.get(self.shown_view).map(|view| view.name.as_str())

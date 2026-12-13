@@ -26,6 +26,9 @@ pub fn shown_row(row: &ResolvedRow, setlist: &Setlist) -> ShownValue {
     if let Some(text) = row.locked {
         return own_text(text.to_string());
     }
+    if let Some(text) = &row.shown {
+        return own_text(text.clone());
+    }
     match row.control {
         ControlKind::Toggle => switch_text(row),
         ControlKind::Prompted => {
@@ -73,7 +76,7 @@ fn choice_text(row: &ResolvedRow) -> ShownValue {
     own_text(row.cell_name(&default).unwrap_or(default))
 }
 
-/// A switch by its format's word, else its mark, on as the object holds it, as the level above gives it, or as it
+/// A switch by its format's word, else no text, its mark being the front end's to draw; on as the object holds it, as the level above gives it, or as it
 /// plays left out.
 fn switch_text(row: &ResolvedRow) -> ShownValue {
     let above = from_above(row);
@@ -83,8 +86,7 @@ fn switch_text(row: &ResolvedRow) -> ShownValue {
         (PlainValue::Nothing, None) => row.default.as_ref().is_some_and(is_on),
         (own, _) => is_on(own),
     };
-    let mark = if on { marks::MSG_TOGGLE_ON } else { marks::MSG_FIELD_TOGGLE_OFF };
-    let text = row.format.flag_word(on).unwrap_or(mark).to_string();
+    let text = row.format.flag_word(on).unwrap_or_default().to_string();
     ShownValue { text, source: above.map(|(source, _)| *source) }
 }
 

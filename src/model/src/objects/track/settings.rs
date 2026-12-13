@@ -35,6 +35,7 @@ use crate::objects::scene;
 use crate::objects::setlist::Setlist;
 use crate::objects::song::{self, Song};
 use crate::objects::track_type::TRACK_TYPE;
+use crate::schema::tables::generator_registry::listed_chains;
 use crate::schema::validation::{check_chain_names, check_groove_choice, check_settings_map};
 use crate::values::note::{MAX_OCTAVE, MAX_VELOCITY_PERCENT, MIN_OCTAVE, MIN_VELOCITY_PERCENT};
 
@@ -207,7 +208,7 @@ impl<'a> HasLayout<TrackContext<'a>> for Track {
                 .inherited_from(InheritedFrom::Instrument, instrument_velocity),
             ObjectSetting::of(&ACCENT),
             ObjectSetting::of(&VELOCITY),
-            ObjectSetting::of(&CHAINS),
+            ObjectSetting::of(&CHAINS).shown_by(chains_shown),
             ObjectSetting::of(&BUILT_IN),
         ]);
         ObjectLayout::filed(entries)
@@ -266,4 +267,9 @@ fn highest_octaves(track: &Track, _around: &TrackContext<'_>) -> RangeInclusive<
 /// The default velocity the track's instrument gives it.
 fn instrument_velocity(track: &Track, around: &TrackContext<'_>) -> PlainValue {
     PlainValue::Whole(around.song.default_velocity_of(track))
+}
+
+/// The generators it lists, each by its kind and name, else none.
+fn chains_shown(track: &Track, around: &TrackContext<'_>) -> String {
+    listed_chains(around.set, &track.get(&CHAINS))
 }

@@ -60,6 +60,8 @@ pub struct ResolvedRow {
     pub picker: PickerText,
     /// The text beside each of `choices` in its picker, in the same order; None where the choices stand alone.
     pub choice_details: Option<Vec<String>>,
+    /// The value as the object where it stands words it; None where it shows as itself.
+    pub shown: Option<String>,
     reading: TypedReading,
 }
 
@@ -115,6 +117,7 @@ impl ResolvedRow {
                 .map_or_else(|| row.title.clone(), |title| Some(title(object, context))),
             picker: row.picker,
             choice_details,
+            shown: row.shown_by.map(|shown| shown(object, context)),
             reading: value.reading(),
         }
     }

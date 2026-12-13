@@ -136,6 +136,9 @@ pub struct ObjectSetting<O, C = ()> {
     /// The text beside each choice in its picker, worked out from the object where it stands, such as the notes each
     /// kind of scale gives from the scale's root; None where the choices stand alone.
     pub(crate) choice_details: Option<fn(&O, &C, &str) -> String>,
+    /// How the value is shown, worked out from the object where it stands, such as the generators a scene lists by
+    /// their kinds; None where its value shows as itself.
+    pub(crate) shown_by: Option<fn(&O, &C) -> String>,
     /// Why a value cannot be stored where the object stands, such as a track unmuted with FluidSynth's channels
     /// full; None where every value the setting takes can be.
     refusal: Option<Refusal<O, C>>,
@@ -193,6 +196,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             title: None,
             title_by: None,
             choice_details: None,
+            shown_by: None,
             refusal: None,
             picker: PickerText::default(),
             offering: None,
@@ -293,6 +297,11 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
     /// The entry, each choice of its picker shown with a text worked out from the object and the choice's key.
     pub fn detailed_by(self, details: fn(&O, &C, &str) -> String) -> ObjectSetting<O, C> {
         ObjectSetting { choice_details: Some(details), ..self }
+    }
+
+    /// The entry, its value shown as the object where it stands words it.
+    pub fn shown_by(self, shown: fn(&O, &C) -> String) -> ObjectSetting<O, C> {
+        ObjectSetting { shown_by: Some(shown), ..self }
     }
 
     /// The entry, refusing a value that cannot be stored where the object stands, saying why.

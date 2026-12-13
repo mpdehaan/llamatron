@@ -240,6 +240,11 @@ impl UiCapturedPages {
         }
     }
 
+    /// The title of the tab a page shows, while its tabs are still moved between on its capture.
+    pub fn shown_tab(&self, address: &UiPageAddress) -> Option<&str> {
+        self.page(address).map(UiPageCapture::shown_tab)
+    }
+
     fn page(&self, address: &UiPageAddress) -> Option<&UiPageCapture> {
         self.pages.iter().find(|page| page.address() == address)
     }

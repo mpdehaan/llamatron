@@ -6,3 +6,4 @@
 pub mod arrange;
 pub mod details;
 pub mod pages;
+pub mod tab_ids;

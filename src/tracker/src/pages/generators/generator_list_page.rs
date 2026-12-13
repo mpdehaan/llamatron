@@ -9,7 +9,7 @@ use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
+use llamatron_model::schema::tables::generator_registry::{listed_generator, GENERATOR_REGISTRY};
 use llamatron_session::document::history::Renames;
 use llamatron_strings::{errors, messages};
 
@@ -18,7 +18,7 @@ use crate::fields::settings_target::GeneratorOwner;
 use crate::keybindings::{GeneratorListPage as Keys, KeyClass};
 use crate::keys::stepping::StepWay;
 use crate::page_core::page::{HasKeyClass, Identity};
-use crate::pages::arrange::arrange_tabs::{chain_names, listed_generator, suits};
+use crate::pages::arrange::arrange_tabs::{chain_names, suits};
 use crate::pages::generators::generators_page::label_of;
 use crate::pages::list_page::{on_item, ListKeyEntry, ListPageContent, ListRow, RowSource};
 use crate::prelude::*;
