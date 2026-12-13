@@ -47,7 +47,7 @@ const fn exported(id: UiActionId, title: &'static str) -> UiUserAction {
         .doing(|_, _| vec![UiEngineRequest::ChooseFile(UiFileChoice::ExportFolder)])
 }
 
-pub static ACTIONS: [UiUserAction; 39] = [
+pub static ACTIONS: [UiUserAction; 38] = [
     UiUserAction::new(UiActionId::About, MSG_ABOUT_TITLE, &[UiKeyChord::F3]).doing(|window, _| {
         window.open_or_close_help(UiTabId::About);
         Vec::new()
@@ -143,13 +143,6 @@ pub static ACTIONS: [UiUserAction; 39] = [
         .when(|window| present_if(window.can_go_back()))
         .doing(|window, _| {
             window.go_back();
-            Vec::new()
-        }),
-    // Shift+Tab, the user's own choice of key (1238 B), over the tracker's rule that no binding uses Shift.
-    UiUserAction::new(UiActionId::FocusArea, ActionTitle::FOCUS_AREA, &[UiKeyChord::SHIFT_TAB])
-        .when(|window| applies_if(!window.has_subwindow()))
-        .doing(|window, _| {
-            window.move_keys_between_areas();
             Vec::new()
         }),
     UiUserAction::new(UiActionId::Jump, ActionTitle::JUMP, &[UiKeyChord::J])

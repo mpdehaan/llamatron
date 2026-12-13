@@ -7,7 +7,7 @@
 
 use llamatron_ux::captured_pages::capture_file::UiCaptureFile;
 use llamatron_ux::captured_pages::sidebar_capture::UiSidebarCapture;
-use llamatron_ux::description::sidebar::UiModeId;
+use llamatron_ux::description::sidebar::{UiModeId, MODES_A_ROW};
 use serde::Deserialize;
 
 use crate::details::JUMP;
@@ -43,9 +43,6 @@ struct UiCursorWords {
     is_on_group: bool,
     is_in_box: bool,
 }
-
-/// The key that moves the keys to the next region, as the web engine names it.
-const NEXT_REGION: &str = "Shift+Tab";
 
 /// The sidebar's modes with what each says under the pointer.
 fn modes() -> Vec<(String, String)> {
@@ -186,11 +183,11 @@ fn cursor_after(tour: &mut UiTour, keys: &[&str]) -> UiCursorWords {
     tour.ask(&UiDoorStep::Cursor)
 }
 
-/// A click on a mode's icon gives the icons the keys, whose arrows move among them; Shift+Tab moves the keys between
-/// the glass and the sidebar, each keeping its cursor, the icons' included; in the sidebar Down goes from the icons'
-/// last row to the group's name, whose ENTER opens its picker, to the filter box, which has the caret, and to the
-/// list, Up leading back the same way.
-pub(crate) fn shift_tab_moves_the_keys_between_the_glass_and_the_sidebar_whose_arrows_reach_its_icons_group_and_filter_box(
+/// A click on a mode's icon gives the icons the keys, whose arrows move among them; Right past the icons' row and Left
+/// past the glass's left edge move the keys between the sidebar and the glass, each keeping its cursor, the icons'
+/// included (1454 A); in the sidebar Down goes from the icons' last row to the group's name, whose ENTER opens its
+/// picker, to the filter box, which has the caret, and to the list, Up leading back the same way.
+pub(crate) fn the_arrows_move_the_keys_between_the_glass_and_the_sidebar_whose_arrows_reach_its_icons_group_and_filter_box(
     tour: &mut UiTour,
 ) {
     choose_mode(tour, PATTERNS);
@@ -202,13 +199,25 @@ pub(crate) fn shift_tab_moves_the_keys_between_the_glass_and_the_sidebar_whose_a
     let on_icons = cursor_after(tour, &["ArrowRight"]);
     let is_moved = on_icons.mode.is_some() && on_icons.mode != clicked.mode;
     tour.expect(is_moved, format!("Right on the mode icons moves to {:?}", on_icons.mode));
-    let on_glass = cursor_after(tour, &[NEXT_REGION, "ArrowDown"]);
-    tour.expect(on_glass.mode.is_none(), "the icons' cursor shows while the keys are on the glass");
-    let back = cursor_after(tour, &[NEXT_REGION]);
-    tour.expect(back.mode == on_icons.mode, format!("Shift+Tab came back to {:?}", back.mode));
-    let glass_again = cursor_after(tour, &[NEXT_REGION]);
+    let mut row_end = on_icons;
+    let mut on_glass = cursor_after(tour, &["ArrowRight"]);
+    for _ in 0..MODES_A_ROW.unsigned_abs() {
+        if on_glass.mode.is_none() {
+            break;
+        }
+        row_end = on_glass;
+        on_glass = cursor_after(tour, &["ArrowRight"]);
+    }
+    tour.expect(on_glass.mode.is_none(), "Right past the icons' row reaches the glass");
+    let on_glass = cursor_after(tour, &["ArrowDown"]);
+    let back = cursor_after(tour, &["ArrowLeft"]);
+    tour.expect(
+        back.mode == row_end.mode,
+        format!("Left past the glass came back to {:?}", back.mode),
+    );
+    let glass_again = cursor_after(tour, &["ArrowRight"]);
     tour.expect(glass_again.text == on_glass.text, "the glass's cursor moved while away");
-    tour.press(&[NEXT_REGION]);
+    tour.press(&["ArrowLeft"]);
     choose_mode(tour, PATTERNS);
     let on_group = cursor_after(tour, &["ArrowDown", "ArrowDown"]);
     tour.expect(on_group.is_on_group, format!("Down from the icons' last row: {on_group:?}"));

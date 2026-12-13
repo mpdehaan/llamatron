@@ -10,7 +10,7 @@ use crate::window::input::UiKeyRegion;
 /// The sidebar's mode, none until one is chosen; which of its groups the list shows; the row its cursor is on, none
 /// until it is put on one; the text its list is filtered by; and which of its mode icons (the modes, then the buttons
 /// among them) the cursor of the icons is on, where it stays while the keys are elsewhere; and the part of the sidebar
-/// the keys were last in, where Shift+Tab brings them back to.
+/// the keys were last in, where Left from the page's left edge brings them back to.
 pub struct UiSidebarState {
     pub mode: Option<UiModeId>,
     pub group: usize,

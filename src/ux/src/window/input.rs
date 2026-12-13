@@ -33,13 +33,34 @@ pub struct UiChosenAction {
     pub action: UiActionId,
 }
 
-/// A key as the web engine names it, the key's own name and its place on the keyboard, with the modifiers held.
+/// A key as the web engine names it, the key's own name and its place on the keyboard, with the modifiers held, and
+/// whether it comes again from being held down.
 #[derive(Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiKeyStroke {
     pub key: String,
     pub code: String,
     pub modifiers: UiModifiers,
+    pub is_held: bool,
+}
+
+/// Whether an arrow pressed at an area's edge goes on into the area beside it (1454 A): a fresh press does, from the
+/// glass to the sidebar and back; a key held down stops at the edge, so that holding it never slides across.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UiEdgeCrossing {
+    Crosses,
+    Stops,
+}
+
+impl UiKeyStroke {
+    /// Whether the key, pressed at an area's edge, goes on into the area beside it.
+    pub fn crossing(&self) -> UiEdgeCrossing {
+        if self.is_held {
+            UiEdgeCrossing::Stops
+        } else {
+            UiEdgeCrossing::Crosses
+        }
+    }
 }
 
 /// The modifier keys held with a key, a click or a drag.

@@ -62,9 +62,8 @@ function onSystemItem(event: Event): void {
   send({ kind: 'Action', action: SYSTEM_ITEMS[event.type] });
 }
 
-/** The keys that leave a text box for Rust: Shift+Tab, which moves the keys between the sidebar and the page, and Up
- * and Down, which move them to the region above or below; a box of one line has no use of its own for them. */
-const NEXT_REGION = 'Tab';
+/** The keys that leave a text box for Rust: Up and Down, which move the keys to the region above or below; a box of one
+ * line has no use of its own for them. */
 const LEAVING_KEYS = ['ArrowUp', 'ArrowDown'];
 
 /** ESC, which closes a dialog or a dropdown open over the page even while a text box has the caret. */
@@ -78,11 +77,11 @@ function onKey(event: KeyboardEvent): void {
   const isClosing = event.key === CLOSING_KEY && document.querySelector(OPEN_SUBWINDOW) !== null;
   const isAnswering = event.key === ANSWERING_KEY && document.querySelector(OPEN_DIALOG) !== null;
   const isLeavingBox =
-    (event.key === NEXT_REGION && event.shiftKey) || LEAVING_KEYS.includes(event.key) || isClosing || isAnswering;
+    LEAVING_KEYS.includes(event.key) || isClosing || isAnswering;
   if (event.metaKey || (isTextBox(event.target) && !isLeavingBox)) return;
   if (isTextBox(event.target)) event.target.blur();
   event.preventDefault();
-  send({ kind: 'Key', key: event.key, code: event.code, modifiers: modifiers(event) });
+  send({ kind: 'Key', key: event.key, code: event.code, modifiers: modifiers(event), is_held: event.repeat });
 }
 
 function targetElement(element: Element | null): HTMLElement | null {

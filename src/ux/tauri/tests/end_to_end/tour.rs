@@ -373,7 +373,7 @@ fn a_tour_of_the_sidebar_and_its_pages_keeps_every_rule_of_the_window_at_every_s
         &mut tour,
     );
     lists::the_sidebars_list_keeps_its_cursor_in_view_as_it_moves_down(&mut tour);
-    lists::shift_tab_moves_the_keys_between_the_glass_and_the_sidebar_whose_arrows_reach_its_icons_group_and_filter_box(
+    lists::the_arrows_move_the_keys_between_the_glass_and_the_sidebar_whose_arrows_reach_its_icons_group_and_filter_box(
         &mut tour,
     );
     lists::a_digit_chooses_its_icons_mode_and_the_brackets_step_a_mode(&mut tour);

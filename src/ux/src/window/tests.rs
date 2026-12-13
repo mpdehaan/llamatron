@@ -17,6 +17,7 @@ fn key(web: &str) -> UiUserInput {
         key: web.to_string(),
         code: String::new(),
         modifiers: UiModifiers::default(),
+        is_held: false,
     })
 }
 
@@ -365,6 +366,7 @@ fn open_and_an_export_ask_the_engine_for_its_chooser() {
         key: O.to_string(),
         code: String::new(),
         modifiers: UiModifiers { control: true, ..UiModifiers::default() },
+        is_held: false,
     });
     assert_eq!(window.perform(control_o), [UiEngineRequest::ChooseFile(UiFileChoice::Open)]);
     let wav = window.perform(choose(UiActionId::ExportWav));
@@ -387,19 +389,27 @@ fn open_and_an_export_ask_the_engine_for_its_chooser() {
     assert!(!window.has_subwindow(), "F1 closes Help");
 }
 
+/// The same key held down: the web engine's repeat of it.
+fn held(web: &str) -> UiUserInput {
+    UiUserInput::Key(UiKeyStroke {
+        key: web.to_string(),
+        code: String::new(),
+        modifiers: UiModifiers::default(),
+        is_held: true,
+    })
+}
+
 #[test]
-fn up_from_the_list_reaches_the_mode_icons_whose_enter_shows_its_mode_and_sends_the_keys_to_its_list(
-) {
+fn the_arrows_cross_between_the_glass_and_the_sidebar_where_a_held_one_stops_at_the_edge() {
     let mut window = UiWindow::default();
-    let shift_tab = || {
-        UiUserInput::Key(UiKeyStroke {
-            key: "Tab".to_string(),
-            code: String::new(),
-            modifiers: UiModifiers { shift: true, ..UiModifiers::default() },
-        })
-    };
-    window.perform(shift_tab());
-    assert_eq!(window.key_scope(), UiActionScope::Sidebar, "Shift+Tab goes to the sidebar's list");
+    window.perform(held("ArrowLeft"));
+    assert_eq!(window.key_scope(), UiActionScope::Page, "a held Left stops at the glass's edge");
+    window.perform(key("ArrowLeft"));
+    assert_eq!(
+        window.key_scope(),
+        UiActionScope::Sidebar,
+        "Left past the glass goes to the sidebar's list"
+    );
     for _ in [UiKeyRegion::List, UiKeyRegion::Filter, UiKeyRegion::Group] {
         window.perform(key("ArrowUp"));
     }
@@ -407,10 +417,21 @@ fn up_from_the_list_reaches_the_mode_icons_whose_enter_shows_its_mode_and_sends_
         window.is_on_mode_icons(),
         "Up from the list's top passes the filter box and the group"
     );
-    window.perform(shift_tab());
-    window.perform(shift_tab());
-    assert!(window.is_on_mode_icons(), "Shift+Tab comes back to the icons");
+    for _ in 1..MODES_A_ROW {
+        window.perform(key("ArrowRight"));
+    }
+    assert!(window.is_on_mode_icons(), "Right moves along the icons' row");
+    window.perform(key("ArrowRight"));
+    assert_eq!(
+        window.key_scope(),
+        UiActionScope::Page,
+        "Right past the row's end goes to the glass"
+    );
     window.perform(key("ArrowLeft"));
+    assert!(window.is_on_mode_icons(), "Left past the glass comes back to the icons");
+    for _ in 1..MODES_A_ROW {
+        window.perform(key("ArrowLeft"));
+    }
     assert_eq!(window.description().sidebar.map(|sidebar| sidebar.mode_cursor), Some(0));
     window.perform(key("ArrowDown"));
     window.perform(key("Enter"));

@@ -86,10 +86,10 @@ impl UiDescriptionReader {
         self.send(UiUserInput::Key(stroke(key)))
     }
 
-    /// An arrow on the page, the cursor staying at the page's edge: Up past the page's top gives the keys to the top
-    /// bar, and Down brings them back.
+    /// An arrow on the page as one held down, the cursor staying at the page's edge: held, it never crosses to the
+    /// sidebar; Up past the page's top gives the keys to the top bar, and Down brings them back.
     pub fn step(&mut self, key: &str) {
-        self.press(key);
+        self.send(UiUserInput::Key(UiKeyStroke { is_held: true, ..stroke(key) }));
         if self.top_bar.as_ref().is_some_and(|bar| bar.cursor.is_some()) {
             self.press(DOWN);
         }
@@ -403,5 +403,5 @@ fn stroke(name: &str) -> UiKeyStroke {
         (None, None) if name == SPACE => SPACE_BAR.to_string(),
         (None, None) => name.to_string(),
     };
-    UiKeyStroke { key, code: String::new(), modifiers }
+    UiKeyStroke { key, code: String::new(), modifiers, is_held: false }
 }

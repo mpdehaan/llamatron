@@ -60,8 +60,8 @@ use crate::subwindows::unreadable_pages::unreadable_pages;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::engine_request::UiEngineRequest;
 use crate::window::input::{
-    UiChosenPath, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile, UiKeyRegion,
-    UiPointerButton, UiPointerPress, UiRegionClick, UiTextEntry, UiUserInput,
+    UiChosenPath, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile, UiEdgeCrossing,
+    UiKeyRegion, UiPointerButton, UiPointerPress, UiRegionClick, UiTextEntry, UiUserInput,
 };
 use crate::window::page_address::UiPageAddress;
 use crate::window::page_trail::UiPageTrail;
@@ -189,7 +189,9 @@ impl UiWindow {
         self.notice = UiInfoBarDescription::default();
         match input {
             UiUserInput::Key(stroke) => {
-                return tracker_key(&stroke).map(|key| self.press(&key)).unwrap_or_default()
+                return tracker_key(&stroke)
+                    .map(|key| self.press(&key, stroke.crossing()))
+                    .unwrap_or_default()
             }
             UiUserInput::Action(chosen) => return self.act(chosen.action),
             UiUserInput::Pointer(press) => return self.point(&press),
@@ -391,20 +393,12 @@ impl UiWindow {
         }
     }
 
-    /// Give the keys to a region; a region of the sidebar is where Shift+Tab brings them back to from the page.
+    /// Give the keys to a region; a region of the sidebar is where Left from the page's left edge brings them back to.
     fn give_keys(&mut self, region: UiKeyRegion) {
         if region.is_in_sidebar() {
             self.sidebar.region = region;
         }
         self.key_region = region;
-    }
-
-    /// Move the keys between the sidebar and the page (1239 as changed by the user), each keeping its cursor where it
-    /// was left: to the page from the sidebar, and back to where they were in the sidebar.
-    pub(crate) fn move_keys_between_areas(&mut self) {
-        let region =
-            if self.key_region.is_in_sidebar() { UiKeyRegion::Page } else { self.sidebar.region };
-        self.give_keys(region);
     }
 
     /// The sidebar's regions from its top: its mode icons, its group's name where its mode has groups, its filter box
@@ -477,25 +471,34 @@ impl UiWindow {
     }
 
     /// A key: the action it does here, where one takes it; else, unless a subwindow is open, the sidebar's, the top
-    /// bar's or the page's own move, Up where the page's cursor has nothing above it giving the keys to the top bar.
-    fn press(&mut self, key: &str) -> Vec<UiEngineRequest> {
+    /// bar's or the page's own move, Up where the page's cursor has nothing above it giving the keys to the top bar;
+    /// and, pressed fresh, Left where the page's cursor has nothing to its left giving the keys back to the sidebar
+    /// where they were, Right where the sidebar's has nothing to its right giving them to the page (1454 A).
+    fn press(&mut self, key: &str, crossing: UiEdgeCrossing) -> Vec<UiEngineRequest> {
         if let Some(action) = action_for(self, key) {
             return self.perform_action(action, action.chord(key));
         }
         match self.key_scope() {
             UiActionScope::Window => return self.press_in_subwindow(key),
             UiActionScope::TopBar => return self.press_on_top_bar(key),
-            UiActionScope::Modes => self.press_above_list(key),
+            UiActionScope::Modes => self.press_above_list(key, crossing),
             UiActionScope::Sidebar if key == ENTER => self.open_sidebar_row(),
             UiActionScope::Sidebar => match sidebar_step(&self.sidebar().list, key) {
                 UiCaptureMove::Cursor(place) => self.sidebar.cursor = Some(place),
                 _ if key == UP => self.step_sidebar_region(UPWARD),
+                _ if key == RIGHT && crossing == UiEdgeCrossing::Crosses => {
+                    self.give_keys(UiKeyRegion::Page);
+                }
                 _ => {}
             },
             UiActionScope::Page => {
                 let is_moved = self.perform_on_page(&UiPageInput::Key(key.to_string()));
-                if !is_moved && key == UP {
-                    self.give_keys(UiKeyRegion::TopBar);
+                match key {
+                    UP if !is_moved => self.give_keys(UiKeyRegion::TopBar),
+                    LEFT if !is_moved && crossing == UiEdgeCrossing::Crosses => {
+                        self.give_keys(self.sidebar.region);
+                    }
+                    _ => {}
                 }
             }
         }
@@ -503,10 +506,18 @@ impl UiWindow {
     }
 
     /// A key in the sidebar above its list: the arrows on the mode icons move their cursor, Down from their last row
-    /// going on to the region below; Up and Down on the group's name and the filter box go to the region above or
-    /// below; ENTER on the group's name opens its picker.
-    fn press_above_list(&mut self, key: &str) {
+    /// going on to the region below and Right from the end of their row, pressed fresh, to the page; Up and Down on the
+    /// group's name and the filter box go to the region above or below, and Right on the group's name, pressed fresh,
+    /// to the page; ENTER on the group's name opens its picker.
+    fn press_above_list(&mut self, key: &str, crossing: UiEdgeCrossing) {
+        let crosses = crossing == UiEdgeCrossing::Crosses;
         match (self.key_region, key) {
+            (UiKeyRegion::Modes, RIGHT) if self.is_at_row_end() => {
+                if crosses {
+                    self.give_keys(UiKeyRegion::Page);
+                }
+            }
+            (UiKeyRegion::Group, RIGHT) if crosses => self.give_keys(UiKeyRegion::Page),
             (UiKeyRegion::Modes, _) => self.move_mode_cursor(key),
             (UiKeyRegion::Group, ENTER) => self.open_group_picker(),
             (_, UP) => self.step_sidebar_region(UPWARD),
@@ -829,6 +840,12 @@ impl UiWindow {
 
     /// An arrow on the sidebar's mode icons: Left and Right move their cursor along them, Up and Down a row of them,
     /// stopping at either end.
+    /// Whether the mode icons' cursor is on the last icon of its row, with nothing to its right.
+    fn is_at_row_end(&self) -> bool {
+        let (at, a_row) = (self.sidebar.mode_cursor, MODES_A_ROW.unsigned_abs());
+        (at + 1) % a_row == 0 || at + 1 == self.modes().len()
+    }
+
     fn move_mode_cursor(&mut self, key: &str) {
         let count = self.modes().len();
         let at = self.sidebar.mode_cursor;

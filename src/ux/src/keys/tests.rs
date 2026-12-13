@@ -14,7 +14,7 @@ const CAPITALS: RangeInclusive<char> = 'A'..='Z';
 const DIGITS: RangeInclusive<char> = '0'..='9';
 
 fn stroke(key: &str, modifiers: UiModifiers) -> UiKeyStroke {
-    UiKeyStroke { key: key.to_string(), code: String::new(), modifiers }
+    UiKeyStroke { key: key.to_string(), code: String::new(), modifiers, is_held: false }
 }
 
 fn plain(key: &str) -> UiKeyStroke {

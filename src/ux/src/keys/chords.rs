@@ -7,8 +7,7 @@ use llamatron_strings::text::legends::KeyName;
 
 use crate::keys::constants::{
     A, B, CTRL_O, CTRL_S, CTRL_T, CTRL_Y, CTRL_Z, D, E, ENTER, ESCAPE, F, F1, F3, G, H, I,
-    ICON_DIGITS, J, K, L, LEFT_BRACKET, M, O, P, PERIOD, R, RIGHT_BRACKET, S, SHIFT_TAB, SPACE,
-    TAB, W, X,
+    ICON_DIGITS, J, K, L, LEFT_BRACKET, M, O, P, PERIOD, R, RIGHT_BRACKET, S, SPACE, TAB, W, X,
 };
 
 /// A key an action is pressed with: its name in the tracker's key tables, and the name a person reads.
@@ -29,7 +28,6 @@ impl UiKeyChord {
     pub const SPACE: UiKeyChord = chord(SPACE, KeyName::SPACE);
     pub const ENTER: UiKeyChord = chord(ENTER, KeyName::ENTER);
     pub const TAB: UiKeyChord = chord(TAB, KeyName::TAB);
-    pub const SHIFT_TAB: UiKeyChord = chord(SHIFT_TAB, KeyName::SHIFT_TAB);
     pub const CTRL_O: UiKeyChord = chord(CTRL_O, KeyName::CTRL_O);
     pub const CTRL_S: UiKeyChord = chord(CTRL_S, KeyName::CTRL_S);
     pub const CTRL_T: UiKeyChord = chord(CTRL_T, KeyName::CTRL_T);

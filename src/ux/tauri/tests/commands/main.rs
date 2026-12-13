@@ -60,7 +60,7 @@ fn call<T: DeserializeOwned>(window: &WebviewWindow<MockRuntime>, command: &str,
 #[cfg(test)]
 fn key(name: &str) -> Value {
     let modifiers = json!({"shift": false, "control": false, "alt": false, "command": false});
-    json!({"input": {"kind": "Key", "key": name, "code": name, "modifiers": modifiers}})
+    json!({"input": {"kind": "Key", "key": name, "code": name, "modifiers": modifiers, "is_held": false}})
 }
 
 #[test]

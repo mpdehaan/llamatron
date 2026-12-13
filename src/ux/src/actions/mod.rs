@@ -52,7 +52,6 @@ pub enum UiActionId {
     ChooseInDialog,
     Cancel,
     Back,
-    FocusArea,
     Jump,
     Undo,
     Redo,

@@ -155,8 +155,8 @@ fn a_description_refuses_a_field_it_does_not_declare() {
 
 #[test]
 fn an_input_refuses_a_field_it_does_not_declare() {
-    let declared = r#"{"kind":"Key","key":"a","code":"KeyA","modifiers":{"shift":false,"control":false,"alt":false,"command":false}}"#;
-    let undeclared = r#"{"kind":"Key","key":"a","code":"KeyA","repeat":true,"modifiers":{"shift":false,"control":false,"alt":false,"command":false}}"#;
+    let declared = r#"{"kind":"Key","key":"a","code":"KeyA","is_held":false,"modifiers":{"shift":false,"control":false,"alt":false,"command":false}}"#;
+    let undeclared = r#"{"kind":"Key","key":"a","code":"KeyA","is_held":false,"repeat":true,"modifiers":{"shift":false,"control":false,"alt":false,"command":false}}"#;
     assert!(serde_json::from_str::<UiUserInput>(declared).is_ok());
     assert!(serde_json::from_str::<UiUserInput>(undeclared).is_err());
 }
