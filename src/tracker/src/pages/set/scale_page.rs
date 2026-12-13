@@ -6,7 +6,6 @@
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::named::{KIND, ROOT};
-use llamatron_model::values::scale::ScaleType;
 use llamatron_session::document::addresses::ScaleRef;
 use llamatron_session::document::history::Renames;
 use llamatron_session::drawing::scale_keyboard::scale_remarks;
@@ -17,10 +16,6 @@ use crate::keybindings::{KeyClass, ScalePage as Keys};
 use crate::page_core::page::{editing_caption, item_crumb, named_exists, HasKeyClass, Identity};
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
-
-pub(crate) fn scale_kind_name(kind: &str) -> Option<ScaleType> {
-    ScaleType::named(kind)
-}
 
 pub(crate) struct ScalePage {
     pub(crate) name: String,

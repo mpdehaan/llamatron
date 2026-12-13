@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 use llamatron_importers::import::MidiImport;
 use llamatron_session::constants::environment;
+use llamatron_session::document::lists::ListedRow;
 use llamatron_session::document::Document;
 use llamatron_session::drawing::{Align, Styles, INDENT};
 use llamatron_session::playback::realtime::backend::device_port_names;
@@ -19,9 +20,7 @@ use crate::dialogs::MessageDialog;
 use crate::keybindings::{KeyClass, OpenPage as Keys};
 use crate::page_core::everywhere::SET_SUFFIXES;
 use crate::page_core::page::{HasKeyClass, Identity, ReportedTime};
-use crate::pages::list_page::{
-    on_item, ListKeyEntry, ListPage, ListPageContent, ListRow, RowSource,
-};
+use crate::pages::list_page::{on_item, ListKeyEntry, ListPage, ListPageContent, RowSource};
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
@@ -198,7 +197,7 @@ impl ListPageContent for OpenPage {
         None
     }
 
-    fn rows(&self, _app: &App) -> Vec<ListRow> {
+    fn rows(&self, _app: &App) -> Vec<ListedRow> {
         let mut names: Vec<String> = std::fs::read_dir(&self.folder)
             .map(|entries| {
                 entries
@@ -208,10 +207,10 @@ impl ListPageContent for OpenPage {
             })
             .unwrap_or_default();
         names.sort_by_key(|name| name.to_lowercase());
-        let parent = ListRow::new(PARENT.to_string(), vec![marks::MSG_PARENT_ROW.to_string()]);
+        let parent = ListedRow::new(PARENT.to_string(), vec![marks::MSG_PARENT_ROW.to_string()]);
         let mut rows = vec![parent];
         for name in names.iter().filter(|name| self.is_folder(name)) {
-            rows.push(ListRow::new(
+            rows.push(ListedRow::new(
                 name.clone(),
                 vec![named(marks::MSG_FOLDER_ROW, &[(fill::NAME, name.as_str().into())])],
             ));
@@ -219,7 +218,7 @@ impl ListPageContent for OpenPage {
         for name in &names {
             let lowered = name.to_lowercase();
             if self.suffixes().iter().any(|suffix| lowered.ends_with(suffix)) {
-                rows.push(ListRow::new(name.clone(), vec![name.clone()]));
+                rows.push(ListedRow::new(name.clone(), vec![name.clone()]));
             }
         }
         rows

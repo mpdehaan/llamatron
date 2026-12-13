@@ -3,59 +3,27 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Songs page, which lists the set's songs and chooses the current one.
 
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::objects::song;
-use llamatron_session::document::settings::exact_text;
+use llamatron_session::document::lists::{ListedRow, SONG_HEADINGS};
 use llamatron_session::drawing::Align;
 use llamatron_strings::{legends, messages, names};
 
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{KeyClass, SongsPage as Keys};
 use crate::page_core::page::{HasKeyClass, Identity};
-use crate::pages::list_page::{on_item, ItemWords, ListKeyEntry, ListPageContent, ListRow};
+use crate::pages::list_page::{on_item, ItemWords, ListKeyEntry, ListPageContent};
 use crate::pages::set::song_page::SongPage;
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
 
 const COLUMNS: [TableColumn<'static>; 6] = [
-    TableColumn {
-        heading: labels::ColumnHeadings::SELECT_SONG,
-        width: None,
-        align: Align::Left,
-        picks: false,
-    },
-    TableColumn {
-        heading: labels::ColumnHeadings::CURRENT,
-        width: Some(7),
-        align: Align::Left,
-        picks: false,
-    },
-    TableColumn {
-        heading: labels::ColumnHeadings::TEMPO,
-        width: Some(7),
-        align: Align::Right,
-        picks: false,
-    },
-    TableColumn {
-        heading: labels::ColumnHeadings::SCALE,
-        width: Some(14),
-        align: Align::Left,
-        picks: false,
-    },
-    TableColumn {
-        heading: labels::ColumnHeadings::TRACKS,
-        width: Some(6),
-        align: Align::Right,
-        picks: false,
-    },
-    TableColumn {
-        heading: labels::ColumnHeadings::SCENES,
-        width: Some(6),
-        align: Align::Right,
-        picks: false,
-    },
+    TableColumn { heading: SONG_HEADINGS[0], width: None, align: Align::Left, picks: false },
+    TableColumn { heading: SONG_HEADINGS[1], width: Some(7), align: Align::Left, picks: false },
+    TableColumn { heading: SONG_HEADINGS[2], width: Some(7), align: Align::Right, picks: false },
+    TableColumn { heading: SONG_HEADINGS[3], width: Some(14), align: Align::Left, picks: false },
+    TableColumn { heading: SONG_HEADINGS[4], width: Some(6), align: Align::Right, picks: false },
+    TableColumn { heading: SONG_HEADINGS[5], width: Some(6), align: Align::Right, picks: false },
 ];
 
 pub(crate) struct SongsPage;
@@ -85,27 +53,8 @@ impl ListPageContent for SongsPage {
         &COLUMNS
     }
 
-    fn rows(&self, app: &App) -> Vec<ListRow> {
-        let setlist = app.session.document.setlist();
-        let current = app.session.document.current_song_name();
-        let mut rows = Vec::new();
-        for name in setlist.song_names() {
-            let Some(song) = setlist.song(name) else {
-                continue;
-            };
-            let mark = if name == current { marks::MSG_CURRENT_SONG_MARK } else { "" };
-            let scale = song.own(&song::SCALE).unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string());
-            let cells = vec![
-                name.to_string(),
-                mark.to_string(),
-                exact_text(song.get(&song::TEMPO)),
-                scale,
-                song.track_names().len().to_string(),
-                song.scenes().len().to_string(),
-            ];
-            rows.push(ListRow::new(name.to_string(), cells));
-        }
-        rows
+    fn rows(&self, app: &App) -> Vec<ListedRow> {
+        app.session.document.song_rows()
     }
 
     fn is_current(&self, app: &App, row: &str) -> bool {

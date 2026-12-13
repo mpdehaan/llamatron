@@ -102,10 +102,16 @@ pub static GENERATOR_REGISTRY: &[GeneratorEntry] = &[
     },
 ];
 
+/// The label of the kind of generator a section of the set holds; a chain's where no kind holds it.
+pub fn section_label(section: &str) -> &'static str {
+    let entry = GENERATOR_REGISTRY.iter().find(|entry| entry.section == section);
+    entry.map_or(labels::MSG_CHAIN_LABEL, |entry| entry.label)
+}
+
 /// A generator a set holds, by its kind's label and its name, such as "Chords (verse)"; a chain where no kind holds it.
 pub fn listed_generator(setlist: &Setlist, name: &str) -> String {
     let entry = GENERATOR_REGISTRY.iter().find(|entry| setlist.item(entry.section, name).is_some());
-    let kind = entry.map_or(labels::MSG_CHAIN_LABEL, |entry| entry.label);
+    let kind = section_label(entry.map_or("", |entry| entry.section));
     named(labels::MSG_LISTED_GENERATOR, &[(fill::KIND, kind.into()), (fill::NAME, name.into())])
 }
 

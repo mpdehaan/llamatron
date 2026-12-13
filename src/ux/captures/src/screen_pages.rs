@@ -222,8 +222,18 @@ pub fn body_lines(lines: &[String]) -> &[String] {
 
 /// The names in a list page's first column, under its heading where it has one, the row that adds one left out.
 pub fn list_names(lines: &[String], heading: Option<&str>, new_row: &str) -> Vec<String> {
+    list_lines(lines, heading, new_row).iter().map(|row| first_column(row)).collect()
+}
+
+/// The text of a list's row's first column.
+pub fn first_column(row: &str) -> String {
+    row.split(LIST_COLUMN_GAP).next().unwrap_or(row).trim().to_string()
+}
+
+/// The lines of a list's rows under its heading, each from its first cell to its last, the row that adds left out.
+pub fn list_lines(lines: &[String], heading: Option<&str>, new_row: &str) -> Vec<String> {
     let mut is_under = heading.is_none();
-    let mut names = Vec::new();
+    let mut rows = Vec::new();
     for line in body_lines(lines) {
         let text = line.replace(CURSOR, BLANK_TEXT);
         let text = text.trim_matches([BLANK, TAB_EDGE]);
@@ -232,14 +242,12 @@ pub fn list_names(lines: &[String], heading: Option<&str>, new_row: &str) -> Vec
         } else if is_under
             && !text.is_empty()
             && !text.starts_with(|cell| BOXES.contains(cell) || cell == LIGHT_RULE)
+            && !text.starts_with(new_row)
         {
-            let name = text.split(LIST_COLUMN_GAP).next().unwrap_or(text).trim();
-            if !name.starts_with(new_row) {
-                names.push(name.to_string());
-            }
+            rows.push(text.trim().to_string());
         }
     }
-    names
+    rows
 }
 
 /// The rows of a capture: its drawing's lines, its list's rows and heading, or its groups' tallest columns.

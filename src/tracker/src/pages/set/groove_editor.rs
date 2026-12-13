@@ -29,10 +29,6 @@ use crate::pages::one_row_editor::{on_every_step, OneRow, StepKeyEntry};
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 
-pub(crate) fn groove_of(app: &App, name: &str) -> (Vec<Option<i64>>, String) {
-    groove_cells(app.session.document.setlist(), name)
-}
-
 pub(crate) struct GrooveEditor {
     pub(crate) name: String,
 }
@@ -62,7 +58,7 @@ impl GrooveEditor {
 
     /// Makes the groove's cells the next length the cell length offers, after the longest the shortest.
     fn next_cell_length(&self, app: &mut App) {
-        let (_, current) = groove_of(app, &self.name);
+        let (_, current) = groove_cells(app.session.document.setlist(), &self.name);
         let KindValues::Listed(lengths) = CELL_LENGTH.kind().offered() else { return };
         let current = PlainValue::Text(current);
         let place = lengths.iter().position(|length| length.value == current);
@@ -135,7 +131,7 @@ impl OneRow for GrooveEditor {
     }
 
     fn values(&self, app: &App) -> Vec<Option<i64>> {
-        groove_of(app, &self.name).0
+        groove_cells(app.session.document.setlist(), &self.name).0
     }
 
     fn can_edit(&self, _app: &App) -> bool {
@@ -143,7 +139,7 @@ impl OneRow for GrooveEditor {
     }
 
     fn set_value(&mut self, app: &mut App, step: usize, value: Option<i64>) {
-        let (mut cells, _) = groove_of(app, &self.name);
+        let (mut cells, _) = groove_cells(app.session.document.setlist(), &self.name);
         if step < cells.len() {
             cells[step] = Some(value.unwrap_or(0).clamp(-MAX_GROOVE_AMOUNT, MAX_GROOVE_AMOUNT));
             self.store_cells(app, &cells);
@@ -151,7 +147,7 @@ impl OneRow for GrooveEditor {
     }
 
     fn add_step(&mut self, app: &mut App, step: usize) {
-        let (mut cells, _) = groove_of(app, &self.name);
+        let (mut cells, _) = groove_cells(app.session.document.setlist(), &self.name);
         if cells.len() >= MAX_GROOVE_CELLS as usize {
             return;
         }
@@ -160,7 +156,7 @@ impl OneRow for GrooveEditor {
     }
 
     fn remove_step(&mut self, app: &mut App, step: usize) {
-        let (mut cells, _) = groove_of(app, &self.name);
+        let (mut cells, _) = groove_cells(app.session.document.setlist(), &self.name);
         if cells.len() <= MIN_GROOVE_CELLS as usize || step >= cells.len() {
             return;
         }

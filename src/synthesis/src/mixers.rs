@@ -14,7 +14,7 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value::ValueAccess;
-use llamatron_strings::{labels, synths};
+use llamatron_strings::{fill, labels, named, synths};
 
 use crate::constants::spec;
 use crate::declared::gauge;
@@ -33,6 +33,23 @@ pub const MIXER_EFFECT_BLOCKS: usize = 4;
 pub enum MixerPlace {
     Submixer(usize),
     Master,
+}
+
+impl MixerPlace {
+    /// Every mixer of a song: its submixers in order, then its master.
+    pub fn every() -> Vec<MixerPlace> {
+        (0..SUBMIXERS).map(MixerPlace::Submixer).chain([MixerPlace::Master]).collect()
+    }
+
+    /// The mixer's name, a submixer's by its number counted from 1.
+    pub fn label(self) -> String {
+        match self {
+            MixerPlace::Submixer(index) => {
+                named(synths::MSG_MIXER_TAB, &[(fill::NUMBER, (index + 1).into())])
+            }
+            MixerPlace::Master => synths::MSG_MASTER_TAB.to_string(),
+        }
+    }
 }
 
 /// How loud it passes what reaches it, in percent; as loud as it reaches where it says nothing.

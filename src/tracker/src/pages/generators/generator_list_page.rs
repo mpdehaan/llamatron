@@ -12,6 +12,7 @@ use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::schema::tables::generator_registry::{listed_generator, GENERATOR_REGISTRY};
 use llamatron_session::document::addresses::GeneratorOwner;
 use llamatron_session::document::history::Renames;
+use llamatron_session::document::lists::ListedRow;
 use llamatron_session::drawing::Align;
 use llamatron_strings::{errors, messages};
 
@@ -22,7 +23,7 @@ use crate::keys::stepping::StepWay;
 use crate::page_core::page::{HasKeyClass, Identity};
 use crate::pages::arrange::arrange_tabs::{chain_names, suits};
 use crate::pages::generators::generators_page::label_of;
-use crate::pages::list_page::{on_item, ListKeyEntry, ListPageContent, ListRow, RowSource};
+use crate::pages::list_page::{on_item, ListKeyEntry, ListPageContent, RowSource};
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
@@ -146,13 +147,13 @@ impl ListPageContent for GeneratorListPage {
         &COLUMNS
     }
 
-    fn rows(&self, app: &App) -> Vec<ListRow> {
+    fn rows(&self, app: &App) -> Vec<ListedRow> {
         let setlist = app.session.document.setlist();
         self.names(app)
             .iter()
             .enumerate()
             .map(|(place, name)| {
-                ListRow::new(place.to_string(), vec![listed_generator(setlist, name)])
+                ListedRow::new(place.to_string(), vec![listed_generator(setlist, name)])
             })
             .collect()
     }

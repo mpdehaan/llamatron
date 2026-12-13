@@ -41,7 +41,5 @@ pub const STRESS_FIRST_TARGET: u32 = 5000;
 /// Each cell shows a number of three digits, counting on as keys are pressed.
 pub const STRESS_VALUES: u32 = 1000;
 pub const STRESS_CELL_CELLS: u32 = 3;
-/// The first of the sidebar's rows' targets, past every page's.
-pub const SIDEBAR_FIRST_ROW: u32 = 20000;
 /// The first of a picker's rows' targets, past the sidebar's.
 pub const PICKER_FIRST_ROW: u32 = 21000;

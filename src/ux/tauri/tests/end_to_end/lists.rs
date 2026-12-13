@@ -46,8 +46,7 @@ struct UiCursorWords {
 
 /// The sidebar's modes with what each says under the pointer.
 fn modes() -> Vec<(String, String)> {
-    let capture: UiSidebarCapture = UiCaptureFile::Sidebar.read();
-    capture.modes.into_iter().map(|mode| (mode.hint, mode.title)).collect()
+    crate::first_sidebar().modes.into_iter().map(|mode| (mode.hint, mode.title)).collect()
 }
 
 /// The names of the Patterns mode's groups.

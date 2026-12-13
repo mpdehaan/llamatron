@@ -8,29 +8,28 @@
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::{
-    ERR_WINDOW_STEPS_SECTIONS, MSG_WINDOW_ACTION_HINT, MSG_WINDOW_ALL_PATTERNS,
-    MSG_WINDOW_FILE_SETTINGS_CAPTION, MSG_WINDOW_PIANO_ROLL, MSG_WINDOW_STEPS,
-    MSG_WINDOW_UNGROUPED_PATTERNS,
+    ERR_WINDOW_STEPS_SECTIONS, MSG_WINDOW_ALL_PATTERNS, MSG_WINDOW_FILE_SETTINGS_CAPTION,
+    MSG_WINDOW_PIANO_ROLL, MSG_WINDOW_STEPS, MSG_WINDOW_UNGROUPED_PATTERNS,
 };
 use llamatron_ux::captured_pages::page_capture::UiPageView;
 use llamatron_ux::captured_pages::sidebar_capture::{UiModeList, UiRowGroup, UiSidebarCapture};
 use llamatron_ux::description::details::{UiDetailsDescription, UiPageColor, UiPageSection};
 use llamatron_ux::description::grid::UiCharacterGrid;
-use llamatron_ux::description::sidebar::{UiModeId, UiSidebarMode};
+use llamatron_ux::description::sidebar::UiModeId;
 use llamatron_ux::keys::constants::{DOWN, ENTER, PAGEDOWN, TAB};
 use llamatron_ux::window::page_address::UiPageAddress;
-use llamatron_ux::window::targets::UiTargetId;
 
 use crate::constants::{
     BLANK, BLANK_TEXT, BOXES, BOX_BOTTOM, CURSOR, DRAWS, DRAW_END, DRAW_FILE, DRAW_MARKS,
-    DRAW_NAME_CELLS, FILTER_TARGET, FIRST_MODE_TARGET, FIRST_SHOWN_MODE, GENERATORS,
-    GENERATORS_HEADING, GROOVES, GROOVES_HEADING, GROOVE_FILE, MIXERS, MIXER_FILE, MODES,
-    NEW_GROUP, NEW_ROW, OPEN_MARK, PATTERNS, PATTERNS_HEADING, PATTERN_FILE, SCALES,
+    DRAW_NAME_CELLS, GENERATORS, GENERATORS_HEADING, GROOVES, GROOVES_HEADING, GROOVE_FILE, MIXERS,
+    MIXER_FILE, NEW_GROUP, NEW_ROW, OPEN_MARK, PATTERNS, PATTERNS_HEADING, PATTERN_FILE, SCALES,
     SCALES_HEADING, SCALE_FILE, SET_FILE, SET_FILE_NAME, SONGS, SONGS_HEADING, SONG_FILE, TAB_EDGE,
     TITLES_JOINED, USE_MARK,
 };
 use crate::maker::{UiCaptureMaker, UiCaptures};
-use crate::screen_pages::{body_lines, drawn_page, list_names, tab_titles};
+use crate::screen_pages::{
+    body_lines, drawn_page, first_column, list_lines, list_names, tab_titles,
+};
 use crate::targets::UiTargets;
 
 /// The sidebar's capture, every row's page written on the way.
@@ -47,26 +46,24 @@ pub fn sidebar_capture(maker: &mut UiCaptureMaker) -> Result<UiSidebarCapture, S
         mixers_list(maker)?,
         one_group(
             UiModeId::Generators,
-            list_names(&maker.screen(&[GENERATORS]), Some(GENERATORS_HEADING), NEW_ROW),
+            list_lines(&maker.screen(&[GENERATORS]), Some(GENERATORS_HEADING), NEW_ROW),
         ),
         draws_list(maker)?,
     ];
-    let modes = MODES.iter().zip(FIRST_MODE_TARGET..).map(|((letter, title, id), target)| {
-        let words = [(fill::ACTION, (*title).into()), (fill::KEY, (*letter).into())];
-        UiSidebarMode {
-            target: UiTargetId(target),
-            id: *id,
-            title: (*title).to_string(),
-            hint: named(MSG_WINDOW_ACTION_HINT, &words),
-            is_chosen: *id == FIRST_SHOWN_MODE,
-            color: id.color(),
-        }
-    });
-    Ok(UiSidebarCapture { modes: modes.collect(), filter: UiTargetId(FILTER_TARGET), lists, songs })
+    Ok(UiSidebarCapture { lists, songs })
 }
 
-fn one_group(mode: UiModeId, names: Vec<String>) -> UiModeList {
-    UiModeList { mode, groups: vec![UiRowGroup { group: None, names }] }
+/// A mode's list of one group, of the rows' lines, each named by its first column.
+fn one_group(mode: UiModeId, lines: Vec<String>) -> UiModeList {
+    UiModeList { mode, groups: vec![row_group(None, lines)] }
+}
+
+/// A group of rows' lines, each named by its first column, a scale's without the mark of what uses it
+/// ("G Major (song)").
+fn row_group(group: Option<String>, lines: Vec<String>) -> UiRowGroup {
+    let names = lines.iter().map(|line| first_column(line));
+    let names = names.map(|name| name.split(USE_MARK).next().unwrap_or(&name).to_string());
+    UiRowGroup { group, names: names.collect(), lines }
 }
 
 fn item(mode: UiModeId, name: &str) -> UiPageAddress {
@@ -84,25 +81,26 @@ fn drawn_list(
     (mode, page, heading): (UiModeId, &str, &str),
     (file, color): (&str, UiPageColor),
 ) -> Result<UiModeList, String> {
-    let names = list_names(&maker.screen(&[page]), Some(heading), NEW_ROW);
-    for (row, name) in names.iter().enumerate() {
+    let list = one_group(mode, list_lines(&maker.screen(&[page]), Some(heading), NEW_ROW));
+    for (row, name) in list.groups[0].names.iter().enumerate() {
         let capture = drawn_page(&maker.screen(&row_keys(page, row)), color);
         maker.write_page(&[file, name], item(mode, name), UiCaptures::Tabs(vec![capture]))?;
     }
-    Ok(one_group(mode, names))
+    Ok(list)
 }
 
 /// The scales, each by its name without the mark of what uses it ("G Major (song)"), its page drawn.
 fn scales_list(maker: &mut UiCaptureMaker) -> Result<UiModeList, String> {
-    let names = list_names(&maker.screen(&[SCALES]), Some(SCALES_HEADING), NEW_ROW);
-    let names: Vec<String> =
-        names.iter().map(|name| name.split(USE_MARK).next().unwrap_or(name).to_string()).collect();
-    for (row, name) in names.iter().enumerate() {
+    let list = one_group(
+        UiModeId::Scales,
+        list_lines(&maker.screen(&[SCALES]), Some(SCALES_HEADING), NEW_ROW),
+    );
+    for (row, name) in list.groups[0].names.iter().enumerate() {
         let capture = drawn_page(&maker.screen(&row_keys(SCALES, row)), UiPageColor::Scales);
         let address = item(UiModeId::Scales, name);
         maker.write_page(&[SCALE_FILE, name], address, UiCaptures::Tabs(vec![capture]))?;
     }
-    Ok(one_group(UiModeId::Scales, names))
+    Ok(list)
 }
 
 /// Every pattern group's patterns, each pattern's page in its two views: the piano roll it opens on, the steps on
@@ -112,8 +110,11 @@ fn patterns_list(maker: &mut UiCaptureMaker) -> Result<UiModeList, String> {
     let mut found = Vec::new();
     for (at, group) in groups.into_iter().filter(|title| title != NEW_GROUP).enumerate() {
         let to_group = [vec![PATTERNS], vec![PAGEDOWN; at]].concat();
-        let names = list_names(&maker.screen(&to_group), Some(PATTERNS_HEADING), NEW_ROW);
-        for (row, name) in names.iter().enumerate() {
+        let found_group = row_group(
+            Some(group),
+            list_lines(&maker.screen(&to_group), Some(PATTERNS_HEADING), NEW_ROW),
+        );
+        for (row, name) in found_group.names.iter().enumerate() {
             let to_pattern = [to_group.clone(), vec![DOWN; row], vec![ENTER]].concat();
             let roll = drawn_page(&maker.pattern_screen(&to_pattern), UiPageColor::Patterns);
             let to_steps = [to_pattern.as_slice(), &[TAB]].concat();
@@ -125,7 +126,7 @@ fn patterns_list(maker: &mut UiCaptureMaker) -> Result<UiModeList, String> {
             let address = item(UiModeId::Patterns, name);
             maker.write_page(&[PATTERN_FILE, name], address, UiCaptures::Views(views))?;
         }
-        found.push(UiRowGroup { group: Some(group), names });
+        found.push(found_group);
     }
     Ok(UiModeList { mode: UiModeId::Patterns, groups: [filter_groups(&found), found].concat() })
 }
@@ -133,10 +134,10 @@ fn patterns_list(maker: &mut UiCaptureMaker) -> Result<UiModeList, String> {
 /// The pattern group filter's first two choices, before the groups: every pattern, shown first, and the patterns in
 /// no group, which the tracker's groups leave none of.
 fn filter_groups(groups: &[UiRowGroup]) -> Vec<UiRowGroup> {
-    let every = groups.iter().flat_map(|group| group.names.iter().cloned()).collect();
+    let every = groups.iter().flat_map(|group| group.lines.iter().cloned()).collect();
     vec![
-        UiRowGroup { group: Some(MSG_WINDOW_ALL_PATTERNS.to_string()), names: every },
-        UiRowGroup { group: Some(MSG_WINDOW_UNGROUPED_PATTERNS.to_string()), names: Vec::new() },
+        row_group(Some(MSG_WINDOW_ALL_PATTERNS.to_string()), every),
+        row_group(Some(MSG_WINDOW_UNGROUPED_PATTERNS.to_string()), Vec::new()),
     ]
 }
 

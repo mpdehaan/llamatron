@@ -11,6 +11,7 @@ pub mod clips;
 pub mod generator_address;
 pub mod history;
 pub mod listened_instrument;
+pub mod lists;
 pub mod named;
 pub(crate) mod new_set;
 pub mod patterns;

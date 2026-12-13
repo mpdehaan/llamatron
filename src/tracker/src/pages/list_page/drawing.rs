@@ -33,7 +33,7 @@ impl<L: ListPageContent> ListPage<L> {
         let empty = vec![String::new(); self.listing.columns().len().saturating_sub(1)];
         for place in matches.iter().skip(start).take(visible_count) {
             let (values, style) = match &rows[*place] {
-                Some(row) => (row.cells.clone(), self.listing.row_style(app, &row.key)),
+                Some(row) => (row.cells.clone(), self.listing.row_style(app, &row.name)),
                 None => {
                     let mut plus = vec![marks::MSG_NEW_ROW.to_string()];
                     plus.extend(empty.iter().cloned());

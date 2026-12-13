@@ -9,17 +9,12 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_engine::units::seconds_at;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::pattern::GROUP;
-use llamatron_model::objects::setlist::uses::uses_of;
-use llamatron_model::objects::setlist::Item;
-use llamatron_model::objects::song;
-use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
+use llamatron_session::document::lists::{ListedRow, PATTERN_HEADINGS};
 use llamatron_session::drawing::{Align, Styles};
-use llamatron_session::playback::clock::clock_from_rational;
 use llamatron_session::playback::realtime::preview::PatternToHear;
 use llamatron_strings::{legends, messages};
 
@@ -27,7 +22,7 @@ use crate::constants::pages;
 use crate::keybindings::{KeyClass, PatternsPage as Keys};
 use crate::page_core::page::{HasKeyClass, Identity};
 use crate::pages::list_page::{
-    chosen_tab, ItemWords, ListKeyEntry, ListPageContent, ListRow, TabbedListing,
+    chosen_tab, ItemWords, ListKeyEntry, ListPageContent, TabbedListing,
 };
 use crate::pages::listening::{
     listen_to_pattern, pattern_listen_key, stop_listening_to_pattern, ListenKey,
@@ -38,36 +33,16 @@ use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
 
 const COLUMNS: [TableColumn<'static>; 5] = [
+    TableColumn { heading: PATTERN_HEADINGS[0], width: None, align: Align::Left, picks: false },
     TableColumn {
-        heading: labels::ColumnHeadings::SELECT_PATTERN,
-        width: None,
-        align: Align::Left,
-        picks: false,
-    },
-    TableColumn {
-        heading: labels::ColumnHeadings::TYPE,
+        heading: PATTERN_HEADINGS[1],
         width: Some(labels::MSG_NORMAL_KIND_COLUMN.len()),
         align: Align::Left,
         picks: false,
     },
-    TableColumn {
-        heading: labels::ColumnHeadings::STEPS,
-        width: Some(5),
-        align: Align::Right,
-        picks: false,
-    },
-    TableColumn {
-        heading: labels::ColumnHeadings::TIME,
-        width: Some(6),
-        align: Align::Right,
-        picks: false,
-    },
-    TableColumn {
-        heading: labels::ColumnHeadings::USED,
-        width: Some(4),
-        align: Align::Right,
-        picks: false,
-    },
+    TableColumn { heading: PATTERN_HEADINGS[2], width: Some(5), align: Align::Right, picks: false },
+    TableColumn { heading: PATTERN_HEADINGS[3], width: Some(6), align: Align::Right, picks: false },
+    TableColumn { heading: PATTERN_HEADINGS[4], width: Some(4), align: Align::Right, picks: false },
 ];
 
 /// Empty, because no pattern has an empty name.
@@ -85,23 +60,9 @@ pub(crate) struct PatternsPage {
     new_groups: Rc<RefCell<Vec<String>>>,
 }
 
-fn group_of(item: &Item) -> Option<String> {
-    match item {
-        Item::Pattern(pattern) => pattern.own(&GROUP),
-        _ => None,
-    }
-}
-
 impl PatternsPage {
     fn groups(&self, app: &App) -> Vec<String> {
-        let mut groups: Vec<String> = app
-            .session
-            .document
-            .setlist()
-            .items(SetSectionWords::PATTERNS)
-            .iter()
-            .filter_map(|(_, item)| group_of(item))
-            .collect();
+        let mut groups = app.session.document.pattern_groups();
         for made in self.empty_new_groups() {
             if !groups.contains(&made) {
                 groups.push(made);
@@ -112,21 +73,10 @@ impl PatternsPage {
         groups
     }
 
-    fn patterns_in(&self, app: &App, group: Option<&str>) -> Vec<String> {
-        app.session
-            .document
-            .setlist()
-            .items(SetSectionWords::PATTERNS)
-            .iter()
-            .filter(|(_, item)| group_of(item).as_deref() == group)
-            .map(|(name, _)| name.clone())
-            .collect()
-    }
-
     fn pattern_tabs(&self, app: &App) -> Vec<PatternTab> {
         let mut tabs: Vec<PatternTab> =
             self.groups(app).into_iter().map(PatternTab::Group).collect();
-        if !self.patterns_in(app, None).is_empty() {
+        if !app.session.document.patterns_in(None).is_empty() {
             tabs.push(PatternTab::Ungrouped);
         }
         tabs.push(PatternTab::New);
@@ -149,32 +99,9 @@ impl PatternsPage {
         tabs[place].clone()
     }
 
-    fn pattern_rows(&self, app: &App, group: Option<&str>) -> Vec<ListRow> {
-        let setlist = app.session.document.setlist();
-        let song = app.session.document.song();
-        let tempo = song.get(&song::TEMPO);
-        let mut rows = Vec::new();
-        for name in self.patterns_in(app, group) {
-            let Some(pattern) = setlist.pattern(&name) else {
-                continue;
-            };
-            let kind = match pattern.get(&TRACK_TYPE) {
-                TrackType::Normal => labels::MSG_NORMAL_KIND_COLUMN,
-                TrackType::Drum => labels::MSG_DRUM_KIND_COLUMN,
-                TrackType::Kit => labels::MSG_KIT_KIND_COLUMN,
-            };
-            let seconds = seconds_at(setlist.pattern_length(pattern), tempo);
-            let uses = uses_of(setlist, SetSectionWords::PATTERNS, &name).len();
-            let cells = vec![
-                name.clone(),
-                kind.to_string(),
-                pattern.step_count().to_string(),
-                clock_from_rational(seconds),
-                uses.to_string(),
-            ];
-            rows.push(ListRow::new(name, cells));
-        }
-        rows
+    fn pattern_rows(&self, app: &App, group: Option<&str>) -> Vec<ListedRow> {
+        let document = &app.session.document;
+        document.pattern_rows(&document.patterns_in(group))
     }
 
     fn one_cell(text: &str) -> Vec<String> {
@@ -341,10 +268,10 @@ impl ListPageContent for PatternsPage {
         &COLUMNS
     }
 
-    fn rows(&self, app: &App) -> Vec<ListRow> {
+    fn rows(&self, app: &App) -> Vec<ListedRow> {
         match self.chosen(app) {
             PatternTab::New => {
-                vec![ListRow::new(
+                vec![ListedRow::new(
                     BUTTON_ROW.to_string(),
                     Self::one_cell(labels::MSG_NEW_GROUP_BUTTON),
                 )]
@@ -352,7 +279,10 @@ impl ListPageContent for PatternsPage {
             PatternTab::Ungrouped => self.pattern_rows(app, None),
             PatternTab::Group(group) => {
                 let mut rows = self.pattern_rows(app, Some(&group));
-                rows.push(ListRow::new(BUTTON_ROW.to_string(), Self::one_cell(marks::MSG_NEW_ROW)));
+                rows.push(ListedRow::new(
+                    BUTTON_ROW.to_string(),
+                    Self::one_cell(marks::MSG_NEW_ROW),
+                ));
                 rows
             }
         }
@@ -378,7 +308,7 @@ impl ListPageContent for PatternsPage {
         KEY_ENTRIES
     }
 
-    fn every_row(&self, app: &App) -> Vec<ListRow> {
+    fn every_row(&self, app: &App) -> Vec<ListedRow> {
         let mut rows = Vec::new();
         for tab in self.pattern_tabs(app) {
             match tab {

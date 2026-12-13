@@ -56,6 +56,9 @@ use crate::keys::constants::{DOWN, ENTER, LEFT, RIGHT, UP};
 use crate::keys::key_names::tracker_key;
 use crate::lights::UiLightReport;
 use crate::looks::arrange::describe_arrange;
+use crate::looks::lists::{
+    describe_sidebar, group_picker, group_target, mode_of, row_columns, songs_by_name,
+};
 use crate::looks::pages::describe_live_page;
 use crate::subwindows::confirmation::{UiAnswer, UiConfirmation};
 use crate::subwindows::help::UiHelpDialog;
@@ -232,7 +235,7 @@ impl UiWindow {
         sidebar.buttons = bar_buttons(self, &[SIDEBAR_FOOT]);
         sidebar.keys_in = self.key_region.is_in_sidebar().then_some(self.key_region);
         let top_bar = self.top_bar();
-        let info_bar = self.notice.clone();
+        let info_bar = self.info_bar();
         let legend = UiKeyLegend::of(self);
         let taken = system_items_taken(self);
         let described = &mut self.described;
@@ -268,7 +271,7 @@ impl UiWindow {
         let capture = self.captures.top_bar();
         let song_parts = bar_buttons(self, &[TOP_BAR_SONG]);
         let song = UiSongButton {
-            name: self.captures.sidebar_capture().current_song().unwrap_or_default().to_string(),
+            name: self.session.document.current_song_name().to_string(),
             is_unsaved: capture.is_song_unsaved,
             settings: song_parts.first().cloned(),
             songs: song_parts.last().cloned(),
@@ -359,7 +362,7 @@ impl UiWindow {
 
     /// The sidebar as it shows now, filtered, its cursor on its row; its foot's buttons are the description's.
     pub(crate) fn sidebar(&self) -> UiSidebarDescription {
-        self.captures.sidebar(&self.sidebar)
+        describe_sidebar(&self.session.document, &self.sidebar)
     }
 
     /// Show the page's next view, such as a pattern's steps after its piano roll, the cursor where the view opens; false
@@ -578,7 +581,6 @@ impl UiWindow {
             }
             return Vec::new();
         }
-        let capture = self.captures.sidebar_capture();
         if let Some(picker) = &self.picker {
             match picker.row_of(press.target) {
                 Some(row) => return self.choose_in_picker(row),
@@ -586,10 +588,10 @@ impl UiWindow {
             }
         } else if press.target == self.captures.top_bar().home.target {
             self.show_arrange();
-        } else if let Some(mode) = capture.mode_of(press.target) {
+        } else if let Some(mode) = mode_of(press.target) {
             self.give_keys(UiKeyRegion::Modes);
             self.show_mode(mode);
-        } else if press.target == capture.group_target() {
+        } else if press.target == group_target() {
             self.give_keys(UiKeyRegion::Group);
             self.open_group_picker();
         } else if let Some(place) = self.sidebar_place(press.target) {
@@ -648,13 +650,13 @@ impl UiWindow {
     /// Ask before deleting the song shown, by its name; the last song of the set is refused instead, as the tracker
     /// refuses it, in the info bar.
     pub(crate) fn confirm_delete_song(&mut self) {
-        let capture = self.captures.sidebar_capture();
-        if capture.songs.len() <= 1 {
+        let document = &self.session.document;
+        if document.setlist().song_names().len() <= 1 {
             let text = ERR_LAST_SONG_SHOWN.to_string();
             self.notice = UiInfoBarDescription { text, is_refusal: true };
             return;
         }
-        let name = capture.current_song().unwrap_or_default().to_string();
+        let name = document.current_song_name().to_string();
         self.confirm(UiConfirmation::delete_song(&name, ActionTitle::DELETE));
     }
 
@@ -708,9 +710,7 @@ impl UiWindow {
 
     /// Open the current song's page over the page shown.
     pub(crate) fn open_song_settings(&mut self) {
-        if let Some(song) = self.captures.current_song() {
-            self.open_with_keys(song);
-        }
+        self.open_with_keys(self.current_song());
     }
 
     /// Open the set's File/Global page over the page shown; close it where it is the page shown.
@@ -725,9 +725,9 @@ impl UiWindow {
     /// Open the picker of the set's songs under the song's button, by name in the order of the alphabet whatever
     /// their letters' case, the current one current, and last the row that adds a song.
     pub(crate) fn open_songs_picker(&mut self) {
-        let capture = self.captures.sidebar_capture();
-        let songs = capture.songs_by_name();
-        let current = songs.iter().position(|name| Some(name.as_str()) == capture.current_song());
+        let songs = songs_by_name(&self.session.document);
+        let current = self.session.document.current_song_name();
+        let current = songs.iter().position(|name| name == current);
         let rows = [songs, vec![MSG_WINDOW_ADD_SONG_ROW.to_string()]].concat();
         let anchor = UiDropdownAnchor::TopBarButton(UiActionId::SongSettings);
         self.open_picker(UiPicker::of_names(
@@ -878,7 +878,7 @@ impl UiWindow {
 
     /// Open the picker of the groups of the sidebar's list, its cursor on the group shown.
     fn open_group_picker(&mut self) {
-        self.open_picker(self.captures.sidebar_capture().group_picker(&self.sidebar));
+        self.open_picker(group_picker(&self.session.document, &self.sidebar));
     }
 
     /// Open a picker over the page, the only subwindow.
@@ -901,8 +901,8 @@ impl UiWindow {
                 self.sidebar.show_group(row);
             }
             UiPickerSubject::Field(name) => self.say_not_built(&name.label),
-            UiPickerSubject::Songs if row < self.captures.sidebar_capture().songs.len() => {
-                self.show_arrange();
+            UiPickerSubject::Songs if row < songs_by_name(&self.session.document).len() => {
+                self.load_song(row);
             }
             UiPickerSubject::Songs => {
                 return find(UiActionId::Add)
@@ -963,11 +963,10 @@ impl UiWindow {
     /// The one place an input reaches a page; whether it did anything there.
     fn perform_on_page(&mut self, input: &UiPageInput) -> bool {
         let live = self.live_page();
-        let arrange = describe_arrange(&self.session.document);
         let visit = self.trail.top_mut();
         let done = match &live {
             Some(details) => perform_on_live(details, visit, input),
-            None => self.captures.perform(&arrange, visit, input),
+            None => self.captures.perform(&self.session.document, visit, input),
         };
         let is_done = !matches!(done, UiPageMove::Nothing);
         match done {
@@ -1024,4 +1023,31 @@ fn changed<T: Clone + PartialEq>(last: &mut Option<T>, now: T) -> Option<T> {
     }
     *last = Some(now.clone());
     Some(now)
+}
+
+impl UiWindow {
+    /// The current song's settings page.
+    fn current_song(&self) -> UiPageAddress {
+        UiPageAddress::Song { name: self.session.document.current_song_name().to_string() }
+    }
+
+    /// Make a song of the set current, by its place among the songs by name, and show Arrange on it.
+    fn load_song(&mut self, row: usize) {
+        if let Some(name) = songs_by_name(&self.session.document).get(row) {
+            self.session.document.select_song(name);
+        }
+        self.show_arrange();
+    }
+
+    /// What the info bar tells: what the last input told, else, while the keys are on the sidebar's list, the columns
+    /// of the row under its cursor (1035).
+    fn info_bar(&self) -> UiInfoBarDescription {
+        let columns = (self.notice.text.is_empty() && self.key_region == UiKeyRegion::List)
+            .then(|| row_columns(&self.session.document, &self.sidebar))
+            .flatten();
+        columns.map_or_else(
+            || self.notice.clone(),
+            |text| UiInfoBarDescription { text, is_refusal: false },
+        )
+    }
 }

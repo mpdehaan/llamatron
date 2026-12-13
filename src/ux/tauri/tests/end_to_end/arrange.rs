@@ -6,8 +6,6 @@
 //! the right end of the headers opens the song's settings, by a click and by ENTER; every name carries its whole for the mouse-over,
 //! and one too long for its cell ends in "…".
 
-use llamatron_ux::captured_pages::capture_file::UiCaptureFile;
-use llamatron_ux::captured_pages::sidebar_capture::UiSidebarCapture;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -124,8 +122,7 @@ pub(crate) fn every_name_carries_its_whole_and_one_too_long_ends_in_a_cut(tour: 
 }
 
 pub(crate) fn the_corners_gear_opens_the_current_songs_page(tour: &mut UiTour) {
-    let capture: UiSidebarCapture = UiCaptureFile::Sidebar.read();
-    let song = capture.current_song().expect("the captures hold a song").to_string();
+    let song = crate::current_song();
     let pressed: UiPressedButton = tour.ask(&UiDoorStep::Button { hint: SONG_SETTINGS.into() });
     tour.expect(
         pressed.error.is_none(),

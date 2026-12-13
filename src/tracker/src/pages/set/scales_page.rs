@@ -3,49 +3,25 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Scales page, which lists the set's scales.
 
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::named::{KIND, ROOT};
-use llamatron_model::objects::setlist::uses::uses_of;
-use llamatron_model::objects::setlist::Item;
-use llamatron_model::objects::song;
+use llamatron_session::document::lists::{ListedRow, SCALE_HEADINGS};
 use llamatron_session::drawing::Align;
-use llamatron_strings::{legends, messages, names, shown};
+use llamatron_strings::{legends, messages, names};
 
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{KeyClass, ScalesPage as Keys};
 use crate::page_core::page::{HasKeyClass, Identity};
-use crate::pages::list_page::{on_item, ItemWords, ListKeyEntry, ListPageContent, ListRow};
-use crate::pages::set::scale_page::{scale_kind_name, ScalePage};
+use crate::pages::list_page::{on_item, ItemWords, ListKeyEntry, ListPageContent};
+use crate::pages::set::scale_page::ScalePage;
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
 
 const COLUMNS: [TableColumn<'static>; 4] = [
-    TableColumn {
-        heading: labels::ColumnHeadings::SELECT_SCALE,
-        width: None,
-        align: Align::Left,
-        picks: false,
-    },
-    TableColumn {
-        heading: labels::ColumnHeadings::SCALE,
-        width: Some(24),
-        align: Align::Left,
-        picks: false,
-    },
-    TableColumn {
-        heading: labels::ColumnHeadings::NOTES,
-        width: Some(5),
-        align: Align::Right,
-        picks: false,
-    },
-    TableColumn {
-        heading: labels::ColumnHeadings::USED,
-        width: Some(4),
-        align: Align::Right,
-        picks: false,
-    },
+    TableColumn { heading: SCALE_HEADINGS[0], width: None, align: Align::Left, picks: false },
+    TableColumn { heading: SCALE_HEADINGS[1], width: Some(24), align: Align::Left, picks: false },
+    TableColumn { heading: SCALE_HEADINGS[2], width: Some(5), align: Align::Right, picks: false },
+    TableColumn { heading: SCALE_HEADINGS[3], width: Some(4), align: Align::Right, picks: false },
 ];
 
 pub(crate) struct ScalesPage;
@@ -75,27 +51,8 @@ impl ListPageContent for ScalesPage {
         &COLUMNS
     }
 
-    fn rows(&self, app: &App) -> Vec<ListRow> {
-        let setlist = app.session.document.setlist();
-        let song_scale = app.session.document.song().own(&song::SCALE);
-        let mut rows = Vec::new();
-        for (name, item) in setlist.items(SetSectionWords::SCALES) {
-            let Item::Scale(scale) = item else { continue };
-            let mark = if song_scale.as_deref() == Some(name.as_str()) {
-                marks::MSG_SONG_SCALE_MARK
-            } else {
-                ""
-            };
-            let (root, kind) = (scale.get(&ROOT), scale.get(&KIND));
-            let notes = shown::scale_root_and_kind(&root, &kind);
-            let size = scale_kind_name(&kind).map_or(0, |kind| kind.shape().len());
-            let uses = uses_of(setlist, SetSectionWords::SCALES, name).len();
-            rows.push(ListRow::new(
-                name.clone(),
-                vec![format!("{name}{mark}"), notes, size.to_string(), uses.to_string()],
-            ));
-        }
-        rows
+    fn rows(&self, app: &App) -> Vec<ListedRow> {
+        app.session.document.scale_rows()
     }
 
     fn named(&self) -> Option<ItemWords> {

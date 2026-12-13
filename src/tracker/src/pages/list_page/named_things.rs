@@ -147,7 +147,9 @@ impl<L: ListPageContent> ListPage<L> {
                 return listing.carry_row(app, place, step);
             }
             match carried {
-                (Some(row), Some(neighbour)) => carry_named(listing, app, &row.key, &neighbour.key),
+                (Some(row), Some(neighbour)) => {
+                    carry_named(listing, app, &row.name, &neighbour.name)
+                }
                 _ => false,
             }
         });

@@ -6,19 +6,17 @@
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::named::Groove;
-use llamatron_model::objects::naming::new_name;
-use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::objects::setlist::Item;
+use llamatron_session::document::lists::{ListedRow, GROOVE_HEADINGS};
 use llamatron_session::document::named::is_factory_groove;
 use llamatron_session::drawing::Align;
 use llamatron_strings::{legends, messages, names};
 
-use crate::fields::pickers::groove_names;
 use crate::keybindings::{GroovesPage as Keys, KeyClass};
 use crate::page_core::page::{HasKeyClass, Identity};
-use crate::pages::list_page::{ItemWords, ListKeyEntry, ListPageContent, ListRow};
+use crate::pages::list_page::{ItemWords, ListKeyEntry, ListPageContent};
 use crate::pages::one_row_editor::OneRowEditor;
-use crate::pages::set::groove_editor::{groove_of, GrooveEditor};
+use crate::pages::set::groove_editor::GrooveEditor;
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
@@ -26,47 +24,12 @@ use crate::widgets::panels::table::TableColumn;
 const NEW_GROOVE_CELL_COUNT: usize = 16;
 
 const COLUMNS: [TableColumn<'static>; 5] = [
-    TableColumn {
-        heading: labels::ColumnHeadings::SELECT_GROOVE,
-        width: None,
-        align: Align::Left,
-        picks: false,
-    },
-    TableColumn {
-        heading: labels::ColumnHeadings::FROM,
-        width: Some(9),
-        align: Align::Left,
-        picks: false,
-    },
-    TableColumn {
-        heading: labels::ColumnHeadings::CELLS,
-        width: Some(40),
-        align: Align::Left,
-        picks: false,
-    },
-    TableColumn {
-        heading: labels::ColumnHeadings::CELL,
-        width: Some(5),
-        align: Align::Right,
-        picks: false,
-    },
-    TableColumn {
-        heading: labels::ColumnHeadings::USED,
-        width: Some(4),
-        align: Align::Right,
-        picks: false,
-    },
+    TableColumn { heading: GROOVE_HEADINGS[0], width: None, align: Align::Left, picks: false },
+    TableColumn { heading: GROOVE_HEADINGS[1], width: Some(9), align: Align::Left, picks: false },
+    TableColumn { heading: GROOVE_HEADINGS[2], width: Some(40), align: Align::Left, picks: false },
+    TableColumn { heading: GROOVE_HEADINGS[3], width: Some(5), align: Align::Right, picks: false },
+    TableColumn { heading: GROOVE_HEADINGS[4], width: Some(4), align: Align::Right, picks: false },
 ];
-
-pub(crate) fn numbers_text(numbers: &[Option<i64>]) -> String {
-    numbers
-        .iter()
-        .map(|number| {
-            number.map_or(marks::MSG_NO_NUMBER_MARK.to_string(), |number| number.to_string())
-        })
-        .collect::<Vec<_>>()
-        .join(marks::MSG_NUMBER_ROW_GAP)
-}
 
 pub(crate) struct GroovesPage;
 
@@ -95,23 +58,8 @@ impl ListPageContent for GroovesPage {
         &COLUMNS
     }
 
-    fn rows(&self, app: &App) -> Vec<ListRow> {
-        let setlist = app.session.document.setlist();
-        let mut rows = Vec::new();
-        for name in groove_names(app) {
-            let (cells, length) = groove_of(app, &name);
-            let source = if is_factory_groove(&name) {
-                marks::MSG_FACTORY_GROOVE_SHOWN
-            } else {
-                marks::MSG_OWN_GROOVE_SHOWN
-            };
-            let uses = uses_of(setlist, SetSectionWords::GROOVES, &name).len();
-            rows.push(ListRow::new(
-                name.clone(),
-                vec![name, source.to_string(), numbers_text(&cells), length, uses.to_string()],
-            ));
-        }
-        rows
+    fn rows(&self, app: &App) -> Vec<ListedRow> {
+        app.session.document.groove_rows()
     }
 
     fn named(&self) -> Option<ItemWords> {
@@ -132,7 +80,7 @@ impl ListPageContent for GroovesPage {
 }
 
 fn add_groove(app: &mut App) -> Option<String> {
-    let name = new_name(names::MSG_NEW_GROOVE_WORD, &groove_names(app));
+    let name = app.session.document.new_name(SetSectionWords::GROOVES, names::MSG_NEW_GROOVE_WORD);
     let groove = Groove::straight(NEW_GROOVE_CELL_COUNT).map_err(ValueError::into_message);
     let added = groove.and_then(|groove| {
         app.session.document.add_item(SetSectionWords::GROOVES, &name, Item::Groove(groove))

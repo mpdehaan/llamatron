@@ -6,5 +6,6 @@
 pub mod arrange;
 pub mod bespoke;
 pub mod details;
+pub mod lists;
 pub mod pages;
 pub mod tab_ids;

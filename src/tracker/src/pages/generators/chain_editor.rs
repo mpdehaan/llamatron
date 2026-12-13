@@ -9,6 +9,7 @@ use llamatron_model::objects::named::Chain;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_session::document::history::Renames;
+use llamatron_session::document::lists::ListedRow;
 use llamatron_session::drawing::Align;
 use llamatron_strings::messages;
 
@@ -20,9 +21,7 @@ use crate::page_core::page::{editing_caption, item_crumb, named_exists, HasKeyCl
 use crate::pages::generators::generators_page::{
     editor_of, label_of, listed_kinds, new_generator, OnGeneratorChosen,
 };
-use crate::pages::list_page::{
-    anywhere, on_item, ListKeyEntry, ListPageContent, ListRow, RowSource,
-};
+use crate::pages::list_page::{anywhere, on_item, ListKeyEntry, ListPageContent, RowSource};
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
@@ -168,14 +167,14 @@ impl ListPageContent for ChainEditor {
         &COLUMNS
     }
 
-    fn rows(&self, app: &App) -> Vec<ListRow> {
+    fn rows(&self, app: &App) -> Vec<ListedRow> {
         let Some(chain) = app.session.document.setlist().chain(&self.name) else {
             return Vec::new();
         };
         step_texts(chain.steps())
             .into_iter()
             .enumerate()
-            .map(|(place, text)| ListRow::new(place.to_string(), vec![text]))
+            .map(|(place, text)| ListedRow::new(place.to_string(), vec![text]))
             .collect()
     }
 

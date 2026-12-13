@@ -13,6 +13,7 @@ use llamatron_core::editing::listing::ListActionKind;
 use llamatron_model::constants::problem_keys;
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_session::document::lists::ListedRow;
 use llamatron_session::drawing::geometry::Size;
 use llamatron_session::drawing::map::Map;
 use llamatron_session::drawing::Styles;
@@ -34,21 +35,9 @@ use crate::widgets::PressOutcome;
 
 pub(crate) const HEADING_LINES: usize = 2;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct ListRow {
-    pub(crate) key: String,
-    pub(crate) cells: Vec<String>,
-}
-
-impl ListRow {
-    pub(crate) fn new(key: String, cells: Vec<String>) -> ListRow {
-        ListRow { key, cells }
-    }
-}
-
 pub(crate) trait ListPageContent: Identity + 'static {
     fn columns(&self) -> &[TableColumn<'static>];
-    fn rows(&self, app: &App) -> Vec<ListRow>;
+    fn rows(&self, app: &App) -> Vec<ListedRow>;
 
     /// Whether the list ends in a row that adds an item: for the set's items, as their section says, a list of several
     /// sections adding to every one; always for places in a list the page holds; never for files.
@@ -96,7 +85,7 @@ pub(crate) trait ListPageContent: Identity + 'static {
         Styles::PLAIN.to_string()
     }
 
-    fn every_row(&self, app: &App) -> Vec<ListRow> {
+    fn every_row(&self, app: &App) -> Vec<ListedRow> {
         self.rows(app)
     }
 
@@ -244,7 +233,7 @@ impl<L: ListPageContent> ListPage<L> {
         KeyItem::of(self.listing.class(), binding)
     }
 
-    fn listed_rows(&self, app: &App) -> Vec<ListRow> {
+    fn listed_rows(&self, app: &App) -> Vec<ListedRow> {
         if self.list.is_searching() {
             self.listing.every_row(app)
         } else {
@@ -252,8 +241,9 @@ impl<L: ListPageContent> ListPage<L> {
         }
     }
 
-    fn rows_with_plus(&self, app: &App) -> Vec<Option<ListRow>> {
-        let mut rows: Vec<Option<ListRow>> = self.listed_rows(app).into_iter().map(Some).collect();
+    fn rows_with_plus(&self, app: &App) -> Vec<Option<ListedRow>> {
+        let mut rows: Vec<Option<ListedRow>> =
+            self.listed_rows(app).into_iter().map(Some).collect();
         if self.listing.can_add() {
             rows.push(None);
         }
@@ -266,7 +256,7 @@ impl<L: ListPageContent> ListPage<L> {
 
     fn current(&self, app: &App) -> Option<String> {
         let rows = self.listed_rows(app);
-        rows.get(self.place(app)).map(|row| row.key.clone())
+        rows.get(self.place(app)).map(|row| row.name.clone())
     }
 
     fn matches(&self, app: &App) -> Vec<usize> {
@@ -286,7 +276,7 @@ impl<L: ListPageContent> ListPage<L> {
             return;
         };
         let rows = self.listed_rows(app);
-        if let Some(place) = rows.iter().position(|found| found.key == row) {
+        if let Some(place) = rows.iter().position(|found| found.name == row) {
             self.list.set_row(place);
         }
     }
@@ -348,7 +338,7 @@ impl<L: ListPageContent> ListPage<L> {
     }
 
     fn put_cursor_on(&mut self, app: &App, name: &str) {
-        if let Some(place) = self.listed_rows(app).iter().position(|row| row.key == name) {
+        if let Some(place) = self.listed_rows(app).iter().position(|row| row.name == name) {
             self.list.set_row(place);
         }
     }

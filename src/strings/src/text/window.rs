@@ -127,3 +127,6 @@ impl ActionTitle {
 pub const MSG_WINDOW_GROOVE_CAPTION: &str = "Editing Groove: {name}";
 /// The caption of a scale's own page.
 pub const MSG_WINDOW_SCALE_CAPTION: &str = "Editing Scale: {name}";
+/// A column of the sidebar's row under its cursor, as the info bar shows it: its heading in the text UI's list, then
+/// its value; the columns are joined as a list is.
+pub const MSG_WINDOW_ROW_COLUMN: &str = "{label} {value}";

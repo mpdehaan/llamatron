@@ -27,7 +27,6 @@ use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, legends, synths};
 
 use super::*;
-use crate::fields::pickers::groove_names;
 use crate::fields::settings_target::SettingsTarget;
 use crate::keybindings::{
     FieldPage as FieldKeys, InstrumentEditor as InstrumentKeys, OffsetsEditor,
@@ -265,7 +264,8 @@ fn groove_steps_through_from_above_off_and_the_grooves() {
         let shown = Screen::of(tracker).value_at_cursor(label);
         shown.is_some_and(|shown| shown.starts_with(value))
     };
-    let first_groove = sorted_names(&groove_names(&tracker.app))[0].clone();
+    let first_groove =
+        sorted_names(&tracker.app.session.document.names_of(SetSectionWords::GROOVES))[0].clone();
     go_to(&mut tracker, &[label]);
     press(&mut tracker, &FieldKeys::LESS);
     assert_eq!(groove(&tracker), None, "from above is the first choice");

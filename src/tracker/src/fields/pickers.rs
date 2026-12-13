@@ -3,8 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Questions that let someone pick a name, a groove or a described choice.
 
-use llamatron_engine::groove::FACTORY_GROOVES;
-use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_session::drawing::text::{cell_width, padded};
 
 use crate::fields::question::Question;
@@ -12,18 +10,6 @@ use crate::prelude::*;
 
 /// The answer for a picker's first row, which removes the setting.
 pub(crate) const FROM_ABOVE: &str = "";
-
-/// Not a name that a groove can have.
-pub(crate) fn groove_names(app: &App) -> Vec<String> {
-    let mut names = Vec::new();
-    for (name, _, _) in FACTORY_GROOVES {
-        names.push(name.to_string());
-    }
-    for (name, _) in app.session.document.setlist().items(SetSectionWords::GROOVES) {
-        names.push(name.clone());
-    }
-    names
-}
 
 pub(crate) fn name_or_above_question(
     title: &str,

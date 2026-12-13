@@ -38,6 +38,7 @@ use llamatron_ux::captured_pages::capture_start::UiCaptureStart;
 use llamatron_ux::captured_pages::constants::CAPTURE_OPTION;
 use llamatron_ux::description::arrange::UiArrangeDescription;
 use llamatron_ux::description::page::UiPageDescription;
+use llamatron_ux::description::sidebar::UiSidebarDescription;
 use llamatron_ux::window::UiWindow;
 use llamatron_ux_tauri::session_thread::UiSessionThread;
 use serde::de::DeserializeOwned;
@@ -59,6 +60,20 @@ pub fn capture_arrange() -> UiArrangeDescription {
         Some(UiPageDescription::Arrange(arrange)) => arrange,
         _ => panic!("the window starts on Arrange"),
     }
+}
+
+/// The sidebar as the window first shows it, on the captures' set.
+pub fn first_sidebar() -> UiSidebarDescription {
+    UiWindow::default()
+        .description()
+        .sidebar
+        .expect("the window's first description holds the sidebar")
+}
+
+/// The current song of the captures' set, by its name on the top bar.
+pub fn current_song() -> String {
+    let top_bar = UiWindow::default().description().top_bar;
+    top_bar.expect("the window's first description holds the top bar").song.name
 }
 
 /// A path from this crate's folder.

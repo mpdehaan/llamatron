@@ -4,8 +4,8 @@
 //! The Generators page, which lists the set's generators and chains in the set's order.
 
 use llamatron_model::file::constants::file_format::{SetSectionWords, CHAIN_KIND};
-use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
+use llamatron_session::document::lists::{ListedRow, GENERATOR_HEADINGS};
 use llamatron_session::drawing::Align;
 use llamatron_strings::{legends, messages, names};
 
@@ -15,29 +15,22 @@ use crate::keybindings::{GeneratorsPage as Keys, KeyClass};
 use crate::page_core::page::{HasKeyClass, Identity, Page};
 use crate::pages::generators::chain_editor::ChainEditor;
 use crate::pages::generators::generator_editor::GeneratorEditor;
-use crate::pages::list_page::{
-    on_item, ItemWords, ListKeyEntry, ListPage, ListPageContent, ListRow,
-};
+use crate::pages::list_page::{on_item, ItemWords, ListKeyEntry, ListPage, ListPageContent};
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
 
 const KIND_WIDTH: usize = 12;
 const COLUMNS: [TableColumn<'static>; 3] = [
+    TableColumn { heading: GENERATOR_HEADINGS[0], width: None, align: Align::Left, picks: false },
     TableColumn {
-        heading: labels::ColumnHeadings::SELECT_ANY_GENERATOR,
-        width: None,
-        align: Align::Left,
-        picks: false,
-    },
-    TableColumn {
-        heading: labels::ColumnHeadings::KIND,
+        heading: GENERATOR_HEADINGS[1],
         width: Some(KIND_WIDTH),
         align: Align::Left,
         picks: false,
     },
     TableColumn {
-        heading: labels::ColumnHeadings::USED,
+        heading: GENERATOR_HEADINGS[2],
         width: Some(4),
         align: Align::Right,
         picks: false,
@@ -167,22 +160,10 @@ impl ListPageContent for GeneratorsPage {
         &COLUMNS
     }
 
-    fn rows(&self, app: &App) -> Vec<ListRow> {
-        let setlist = app.session.document.setlist();
-        let kinds = listed_kinds();
-        let label_of_section = |section: &str| {
-            kinds.iter().find(|(_, each, _)| *each == section).map_or("", |(_, _, label)| label)
-        };
-        let mut rows = Vec::new();
-        for (name, section) in setlist.generators_in_order() {
-            let uses = uses_of(setlist, section, &name).len();
-            let cells = vec![name.clone(), label_of_section(section).to_string(), uses.to_string()];
-            rows.push(ListRow::new(name, cells));
-        }
-        rows
+    fn rows(&self, app: &App) -> Vec<ListedRow> {
+        app.session.document.generator_rows()
     }
 
-    /// A generator's or a chain's words, which name its kind, in its kind's section.
     fn words_of(&self, app: &App, row: &str) -> Option<ItemWords> {
         let generator = find_generator(app, row)?;
         let label = [(fill::LABEL, generator.label.into())];

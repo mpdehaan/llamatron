@@ -9,7 +9,7 @@ mod tests;
 
 use llamatron_session::playback::instrument_sound::Sound;
 use llamatron_strings::synths;
-use llamatron_synthesis::mixers::{MixerPlace, CHARACTER, MUTE, SUBMIXERS, VOLUME};
+use llamatron_synthesis::mixers::{MixerPlace, CHARACTER, MUTE, VOLUME};
 
 use crate::fields::field::Field;
 use crate::fields::field_builder::{setting_field, TargetContext};
@@ -30,10 +30,7 @@ pub(crate) struct MixersPage;
 
 impl MixersPage {
     fn tabs(app: &App) -> Vec<FieldTab> {
-        let mut tabs: Vec<FieldTab> =
-            (0..SUBMIXERS).map(|index| mixer_tab(app, MixerPlace::Submixer(index))).collect();
-        tabs.push(mixer_tab(app, MixerPlace::Master));
-        tabs
+        MixerPlace::every().into_iter().map(|mixer| mixer_tab(app, mixer)).collect()
     }
 }
 
@@ -47,18 +44,13 @@ fn mixer_tab(app: &App, mixer: MixerPlace) -> FieldTab {
     }
     top.push(setting_field(CHARACTER.id(), &context));
     top.extend(InstrumentEditor::held_open_fields(app, mixer));
-    let label = match mixer {
-        MixerPlace::Submixer(index) => {
-            let number = index + 1;
-            top.push(plays_field(app, number));
-            named(synths::MSG_MIXER_TAB, &[(fill::NUMBER, number.into())])
-        }
-        MixerPlace::Master => synths::MSG_MASTER_TAB.to_string(),
-    };
+    if let MixerPlace::Submixer(index) = mixer {
+        top.push(plays_field(app, index + 1));
+    }
     let sound = Sound::of_synth(app.session.document.song().mixer(mixer).sound());
     let columns =
         InstrumentEditor::mixer_effect_columns(app, mixer, &sound, &mut Wiring::of_mixer());
-    let mut tab = FieldTab::new(&label, columns);
+    let mut tab = FieldTab::new(&mixer.label(), columns);
     tab.top = top;
     tab
 }

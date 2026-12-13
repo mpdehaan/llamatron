@@ -188,7 +188,8 @@ fn sidebar_rows() -> Vec<(String, Option<String>)> {
         let list = capture.lists.iter().find(|list| list.mode == mode)?;
         list.groups.first()?.names.first().cloned()
     };
-    capture.modes.iter().map(|mode| (mode.hint.clone(), first_row(mode.id))).collect()
+    let modes = crate::first_sidebar().modes;
+    modes.into_iter().map(|mode| (mode.hint, first_row(mode.id))).collect()
 }
 
 /// Every main path walked on a tour just started on Arrange (the test is the tour's, beside its others).

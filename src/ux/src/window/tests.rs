@@ -160,7 +160,7 @@ fn the_top_bar_shows_the_sets_file_name_its_buttons_and_the_songs_button_in_orde
         UiActionId::SongWizard,
     ];
     assert_eq!(set, expected);
-    assert_eq!(Some(bar.song.name.as_str()), window.captures.sidebar_capture().current_song());
+    assert_eq!(bar.song.name, window.session.document.current_song_name());
     let song_parts =
         [&bar.song.settings, &bar.song.songs].map(|part| part.as_ref().map(|b| b.action));
     assert_eq!(song_parts, [Some(UiActionId::SongSettings), Some(UiActionId::Songs)]);
@@ -235,7 +235,7 @@ fn the_songs_button_drops_down_the_songs_by_name_then_add_under_the_songs_name()
     let mut window = UiWindow::default();
     window.perform(choose(UiActionId::Songs));
     let anchor = UiDropdownAnchor::TopBarButton(UiActionId::SongSettings);
-    let songs = window.captures.sidebar_capture().songs_by_name();
+    let songs = songs_by_name(&window.session.document);
     let rows = [songs, vec![MSG_WINDOW_ADD_SONG_ROW.to_string()]].concat();
     assert_eq!(dropdown(&window), Some((rows, anchor)));
     window.perform(key("ArrowDown"));
@@ -491,9 +491,9 @@ fn the_song_pages_save_save_as_and_delete_each_ask_first_and_yes_alone_does_the_
     };
     let shown: Vec<UiActionId> = described.buttons.iter().map(|button| button.action).collect();
     assert_eq!(shown, [UiActionId::SaveSong, UiActionId::SaveSongAs, UiActionId::DeleteSong]);
-    let song = window.captures.sidebar_capture().current_song().unwrap_or_default().to_string();
+    let song = window.session.document.current_song_name().to_string();
     window.perform(choose(UiActionId::DeleteSong));
-    assert_eq!(window.captures.sidebar_capture().songs.len(), 1, "the capture set holds one song");
+    assert_eq!(window.session.document.setlist().song_names().len(), 1, "the set holds one song");
     assert!(window.notice.is_refusal && !window.has_subwindow(), "the last song is refused");
     window.confirm(UiConfirmation::delete_song(&song, ActionTitle::DELETE));
     let (title, text, cursor) = confirmation(&window).expect("Delete asks first");

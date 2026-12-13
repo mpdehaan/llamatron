@@ -16,25 +16,25 @@ pub mod top_bar_capture;
 #[cfg(test)]
 mod tests;
 
+use llamatron_session::document::Document;
+
 use crate::captured_pages::capture_file::UiCaptureFile;
 use crate::captured_pages::capture_start::{UiCaptureOpening, UiCaptureStart};
 use crate::captured_pages::constants::{ABOUT, MADE};
 use crate::captured_pages::page_capture::{UiPageCapture, UiPageFile};
-use crate::captured_pages::sidebar_capture::UiSidebarCapture;
 use crate::captured_pages::stress::UiStressTable;
 use crate::captured_pages::top_bar_capture::UiTopBarCapture;
 use crate::description::arrange::UiArrangeDescription;
 use crate::description::info_bar::UiInfoBarDescription;
 use crate::description::page::UiPageDescription;
-use crate::description::sidebar::UiSidebarDescription;
 use crate::keys::constants::ENTER;
 use crate::lights::UiLightReport;
+use crate::looks::arrange::describe_arrange;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::UiClickCount;
 use crate::window::page_address::UiPageAddress;
 use crate::window::page_moves::{arrange_step, is_button_cell, opened, UiPageMove};
 use crate::window::page_trail::UiPageVisit;
-use crate::window::sidebar_state::UiSidebarState;
 use crate::window::targets::UiTargetTable;
 use crate::window::UiPageInput;
 
@@ -43,7 +43,6 @@ pub struct UiCapturedPages {
     top_bar: UiTopBarCapture,
     refusal: UiInfoBarDescription,
     pages: Vec<UiPageCapture>,
-    sidebar: UiSidebarCapture,
     lights: UiLightReport,
     about: Vec<String>,
     stress: UiStressTable,
@@ -63,7 +62,6 @@ impl UiCapturedPages {
             top_bar: UiCaptureFile::TopBar.read(),
             refusal: UiCaptureFile::InfoBarRefusal.read(),
             pages: Vec::new(),
-            sidebar: UiCaptureFile::Sidebar.read(),
             lights: UiCaptureFile::Lights.read(),
             about: about_lines(),
             stress: UiStressTable::default(),
@@ -78,12 +76,6 @@ impl UiCapturedPages {
 
     pub fn top_bar(&self) -> &UiTopBarCapture {
         &self.top_bar
-    }
-
-    /// The current song's settings page.
-    pub fn current_song(&self) -> Option<UiPageAddress> {
-        let name = self.sidebar.current_song()?.to_string();
-        Some(UiPageAddress::Song { name })
     }
 
     pub fn is_playing(&self) -> bool {
@@ -105,16 +97,6 @@ impl UiCapturedPages {
 
     pub fn lights(&self) -> &UiLightReport {
         &self.lights
-    }
-
-    /// The sidebar's capture, whose modes and lists the sidebar shows.
-    pub fn sidebar_capture(&self) -> &UiSidebarCapture {
-        &self.sidebar
-    }
-
-    /// The sidebar as it shows where the person is in it.
-    pub fn sidebar(&self, state: &UiSidebarState) -> UiSidebarDescription {
-        self.sidebar.describe(state)
     }
 
     /// Make ready a page to open on its first tab, its capture read from its file the first time; false where it has
@@ -197,20 +179,21 @@ impl UiCapturedPages {
         }
     }
 
-    /// What an input does on a page's capture.
+    /// What an input does on a page's capture, or on Arrange as the open set shows it, its corner opening the current
+    /// song's page.
     pub fn perform(
         &mut self,
-        arrange: &UiArrangeDescription,
+        document: &Document,
         visit: &UiPageVisit,
         input: &UiPageInput,
     ) -> UiPageMove {
         let address = &visit.address;
-        let page = self.describe(arrange, address, visit.cursor.as_ref());
+        let page = self.describe(&describe_arrange(document), address, visit.cursor.as_ref());
         let current = page.cursor_place();
         match page {
             UiPageDescription::Arrange(arrange) => {
-                let song = self.current_song();
-                perform_on_arrange(&arrange, current.as_ref(), input, song)
+                let song = UiPageAddress::Song { name: document.current_song_name().to_string() };
+                perform_on_arrange(&arrange, current.as_ref(), input, Some(song))
             }
             UiPageDescription::Details(details) => {
                 let capture = self.page_mut(address);
