@@ -15,6 +15,9 @@ use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::picker::{PickerGroup, PickerPage, PickerText, ResetChoice};
 use llamatron_core::editing::plain;
 use llamatron_session::document::settings::sorted_names;
+use llamatron_session::document::shown_numbers::{
+    held_number, held_text, numbered, shown_measured, shown_value, whole_part, ReadoutNumber,
+};
 
 use crate::dialogs::rename::NameQuestion;
 use crate::dialogs::{grouped_grid, MessageDialog};
@@ -26,9 +29,6 @@ use crate::fields::layout::{
     ButtonLayout, ColumnLayout, FieldLayout, NameLayout, PageLayout, TabLayout,
 };
 use crate::fields::name_list;
-use crate::fields::number_format::{
-    held_number, held_text, numbered, shown_measured, shown_value, whole_part, ReadoutNumber,
-};
 use crate::fields::pickers::{
     align_descriptions, name_or_above_question, name_question, FROM_ABOVE,
 };

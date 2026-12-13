@@ -1,35 +1,34 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A whole number as its row's format shows it: numbered as the set numbers octaves where it is an octave, filled into
-//! the row's text, or with its sign.
+//! A number as its row's format shows it: numbered as the set numbers octaves where it is an octave, filled into the
+//! row's text, with its measure beside it, such as a frequency in hertz, or with its sign.
 
 use llamatron_core::editing::format::{Format, Numbering, ReadoutField, ReadoutKind, Sign};
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_math::rational::Rational;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_session::document::settings::{exact_text, shown_octave};
-use llamatron_session::music::keyswitches::note_name;
-use llamatron_strings::{shown, TemplateValue};
+use llamatron_strings::{marks, shown, synths, TemplateValue};
 
-use crate::fields::gauges::hertz_text;
+use crate::document::settings::{exact_text, shown_octave};
+use crate::music::keyswitches::note_name;
 use crate::prelude::*;
 
 /// A number as the field shows it, from the number the object holds.
-pub(crate) fn shown_number(format: &Format, held: i64, setlist: &Setlist) -> String {
+pub fn shown_number(format: &Format, held: i64, setlist: &Setlist) -> String {
     shown_measured(format, ReadoutNumber { held, measured: None }, setlist)
 }
 
 /// A number the object holds, and the measure its row works out beside it, where it has one.
 #[derive(Clone, Copy)]
-pub(crate) struct ReadoutNumber {
-    pub(crate) held: i64,
-    pub(crate) measured: Option<f64>,
+pub struct ReadoutNumber {
+    pub held: i64,
+    pub measured: Option<f64>,
 }
 
 /// A number as the field shows it: by its format's word at zero, filled into its zone's text or its template, divided
 /// as its format says, with its measure beside it, or with its sign.
-pub(crate) fn shown_measured(format: &Format, number: ReadoutNumber, setlist: &Setlist) -> String {
+pub fn shown_measured(format: &Format, number: ReadoutNumber, setlist: &Setlist) -> String {
     let shown = numbered(format, number.held, setlist);
     if let Some(zero) = format.zero().filter(|_| shown == 0) {
         return zero.to_string();
@@ -75,7 +74,7 @@ fn divided(format: &Format, number: i64) -> TemplateValue {
 
 /// A value as the field shows it, with the measure its row works out beside it: a whole number as its format shows it,
 /// an exact one filled into the format's text; None for a value that is not a number.
-pub(crate) fn shown_value(
+pub fn shown_value(
     format: &Format,
     value: &PlainValue,
     measured: Option<f64>,
@@ -121,7 +120,7 @@ fn whole_number(exact: Rational) -> i64 {
 
 /// The whole number a field steps from for a value: an exact one to the nearest whole number; None for a value that is
 /// not a number.
-pub(crate) fn whole_part(value: &PlainValue) -> Option<i64> {
+pub fn whole_part(value: &PlainValue) -> Option<i64> {
     match value {
         PlainValue::Whole(whole) => Some(*whole),
         PlainValue::Exact(exact) => Some(whole_number(*exact)),
@@ -130,7 +129,7 @@ pub(crate) fn whole_part(value: &PlainValue) -> Option<i64> {
 }
 
 /// A number the object holds in the numbering the field shows and takes typed.
-pub(crate) fn numbered(format: &Format, held: i64, setlist: &Setlist) -> i64 {
+pub fn numbered(format: &Format, held: i64, setlist: &Setlist) -> i64 {
     match format.numbering() {
         Numbering::AsHeld => held,
         Numbering::Octave => shown_octave(setlist, held),
@@ -139,7 +138,7 @@ pub(crate) fn numbered(format: &Format, held: i64, setlist: &Setlist) -> i64 {
 
 /// A typed text as the object holds it: a whole number typed in the field's numbering in the object's, any other text
 /// as typed.
-pub(crate) fn held_text(format: &Format, text: &str, setlist: &Setlist) -> String {
+pub fn held_text(format: &Format, text: &str, setlist: &Setlist) -> String {
     match (format.numbering(), text.parse::<i64>()) {
         (Numbering::Octave, Ok(number)) => held_number(format, number, setlist).to_string(),
         _ => text.to_string(),
@@ -147,9 +146,21 @@ pub(crate) fn held_text(format: &Format, text: &str, setlist: &Setlist) -> Strin
 }
 
 /// The number the object holds for one typed or stepped in the field's numbering.
-pub(crate) fn held_number(format: &Format, number: i64, setlist: &Setlist) -> i64 {
+pub fn held_number(format: &Format, number: i64, setlist: &Setlist) -> i64 {
     match format.numbering() {
         Numbering::AsHeld => number,
         Numbering::Octave => number - shown_octave(setlist, 0),
+    }
+}
+
+/// A frequency as a field shows it: to a tenth of a hertz below ten, in whole hertz below a thousand, else in kilohertz.
+pub fn hertz_text(hertz: f64) -> String {
+    let (tens, thousand) = (10.0, 1000.0);
+    if hertz < tens {
+        named(synths::MSG_TENTHS_HERTZ_SHOWN, &[(fill::NUMBER, hertz.into())])
+    } else if hertz < thousand {
+        shown::hertz(hertz.round() as i64)
+    } else {
+        named(synths::MSG_KILOHERTZ_SHOWN, &[(fill::NUMBER, (hertz / thousand).into())])
     }
 }

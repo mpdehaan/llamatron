@@ -1,0 +1,120 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A row's value as every front end shows it, worked out from the row's facts alone: a choice by its name, a number as
+//! its format shows it, a switch by its word, and a value the object leaves out by where it comes from, its "none" or
+//! what it then plays.
+
+use llamatron_core::editing::control::ControlKind;
+use llamatron_core::editing::facts::ResolvedRow;
+use llamatron_core::editing::inherited::InheritedFrom;
+use llamatron_core::editing::plain::PlainValue;
+use llamatron_model::objects::setlist::Setlist;
+use llamatron_strings::marks;
+
+use crate::document::shown_numbers::{shown_measured, shown_value, whole_part, ReadoutNumber};
+
+/// A row's value as a page shows it, and where it comes from where the object leaves it out and a level above gives it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ShownValue {
+    pub text: String,
+    pub source: Option<InheritedFrom>,
+}
+
+/// A row's value as a page shows it, its numbers as the set numbers them.
+pub fn shown_row(row: &ResolvedRow, setlist: &Setlist) -> ShownValue {
+    if let Some(text) = row.locked {
+        return own_text(text.to_string());
+    }
+    match row.control {
+        ControlKind::Toggle => switch_text(row),
+        ControlKind::Prompted => {
+            let typed = row.effective.choice_text().filter(|text| !text.is_empty());
+            own_text(typed.unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string()))
+        }
+        ControlKind::Gauge(_) => gauge_text(row, setlist),
+        _ if row.choices.is_some() => choice_text(row),
+        _ if row.range.is_some() => number_text(row, setlist),
+        _ => own_text(
+            row.own.choice_text().or_else(|| row.effective.choice_text()).unwrap_or_default(),
+        ),
+    }
+}
+
+/// A value of the object's own, from no level above.
+fn own_text(text: String) -> ShownValue {
+    ShownValue { text, source: None }
+}
+
+/// The level above that gives the value where the object leaves it out, and the value there.
+fn from_above(row: &ResolvedRow) -> Option<&(InheritedFrom, PlainValue)> {
+    row.inherited.as_ref().filter(|_| row.own == PlainValue::Nothing)
+}
+
+/// A choice by its name in a narrow cell; left out, the name of the choice above, the row's own text, its picker's
+/// word for giving the setting back or for none, else the name of what it plays: its default, or the value in effect.
+fn choice_text(row: &ResolvedRow) -> ShownValue {
+    if let Some(own) = row.own.choice_key() {
+        return own_text(row.cell_name(&own).unwrap_or(own));
+    }
+    if let Some((source, value)) = from_above(row) {
+        let key = value.choice_key().unwrap_or_default();
+        let text = row.value_label(&key).unwrap_or(key);
+        return ShownValue { text, source: Some(*source) };
+    }
+    if let Some(text) = &row.unset_text {
+        return own_text(text.clone());
+    }
+    if let Some(word) = row.picker.reset.map(|reset| reset.label).or(row.picker.none_label) {
+        return own_text(word.to_string());
+    }
+    let plays = row.default.as_ref().unwrap_or(&row.effective);
+    let default = plays.choice_key().unwrap_or_default();
+    own_text(row.cell_name(&default).unwrap_or(default))
+}
+
+/// A switch by its format's word, else its mark, on as the object holds it, as the level above gives it, or as it
+/// plays left out.
+fn switch_text(row: &ResolvedRow) -> ShownValue {
+    let above = from_above(row);
+    let is_on = |value: &PlainValue| *value == PlainValue::Flag(true);
+    let on = match (&row.own, above) {
+        (PlainValue::Nothing, Some((_, value))) => is_on(value),
+        (PlainValue::Nothing, None) => row.default.as_ref().is_some_and(is_on),
+        (own, _) => is_on(own),
+    };
+    let mark = if on { marks::MSG_TOGGLE_ON } else { marks::MSG_FIELD_TOGGLE_OFF };
+    let text = row.format.flag_word(on).unwrap_or(mark).to_string();
+    ShownValue { text, source: above.map(|(source, _)| *source) }
+}
+
+/// A number as its format shows it: the object's own, the level above's, the row's own text where it plays nothing
+/// left out, else what it plays left out, or none.
+fn number_text(row: &ResolvedRow, setlist: &Setlist) -> ShownValue {
+    let shown = |value: &PlainValue| shown_value(&row.format, value, row.measured, setlist);
+    if let Some((source, value)) = from_above(row) {
+        return ShownValue { text: shown(value).unwrap_or_default(), source: Some(*source) };
+    }
+    if row.own == PlainValue::Nothing {
+        if let Some(text) = &row.unset_text {
+            return own_text(text.clone());
+        }
+    }
+    let held = Some(&row.own)
+        .filter(|own| **own != PlainValue::Nothing)
+        .or(row.default.as_ref())
+        .or(row.unset_value.as_ref());
+    own_text(held.and_then(shown).unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string()))
+}
+
+/// A gauge's number as its format shows it, with its measure: the level above's where the object leaves it out, else
+/// the one in effect.
+fn gauge_text(row: &ResolvedRow, setlist: &Setlist) -> ShownValue {
+    let above = from_above(row);
+    let value = above.map_or(&row.effective, |(_, value)| value);
+    let lowest = row.range.map_or(0, |(lowest, _)| lowest);
+    let held = whole_part(value).unwrap_or(lowest);
+    let number = ReadoutNumber { held, measured: row.measured };
+    let text = shown_measured(&row.format, number, setlist);
+    ShownValue { text, source: above.map(|(source, _)| *source) }
+}

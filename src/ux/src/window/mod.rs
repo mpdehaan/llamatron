@@ -53,6 +53,7 @@ use crate::keys::constants::{DOWN, ENTER, LEFT, RIGHT, UP};
 use crate::keys::key_names::tracker_key;
 use crate::lights::UiLightReport;
 use crate::looks::arrange::describe_arrange;
+use crate::looks::pages::describe_live_page;
 use crate::subwindows::confirmation::{UiAnswer, UiConfirmation};
 use crate::subwindows::help::UiHelpDialog;
 use crate::subwindows::unreadable_pages::unreadable_pages;
@@ -325,6 +326,13 @@ impl UiWindow {
     /// The page shown, as its look describes it: the one place a page's description comes from.
     pub(crate) fn describe_page(&self) -> UiPageDescription {
         let visit = self.trail.top();
+        if let Some(live) = describe_live_page(&self.session.document, &visit.address) {
+            let mut page = UiPageDescription::Details(live);
+            if let Some(place) = visit.cursor.as_ref() {
+                page.set_cursor(UiTargetTable::of(page.places()).target(place));
+            }
+            return page;
+        }
         let arrange = describe_arrange(&self.session.document);
         self.captures.describe(&arrange, &visit.address, visit.cursor.as_ref())
     }

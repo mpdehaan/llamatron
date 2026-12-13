@@ -13,15 +13,13 @@ publish = false
 doctest = false
 
 [dependencies]
+llamatron-core = { path = "../core" }
 llamatron-model = { path = "../model" }
 llamatron-session = { path = "../session" }
 llamatron-strings = { path = "../strings" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 ts-rs = { version = "12", features = ["no-serde-warnings"] }
-
-[dev-dependencies]
-llamatron-core = { path = "../core" }
 
 [lints]
 workspace = true

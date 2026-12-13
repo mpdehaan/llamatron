@@ -14,6 +14,8 @@ pub mod named;
 pub(crate) mod new_set;
 pub mod patterns;
 pub mod settings;
+pub mod shown_numbers;
+pub mod shown_rows;
 
 use std::path::{Path, PathBuf};
 

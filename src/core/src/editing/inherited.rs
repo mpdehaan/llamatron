@@ -4,7 +4,7 @@
 //! Where a setting's value comes from when an object leaves the setting out, and the value it then takes, worked out
 //! from the object and what surrounds it.
 
-use llamatron_strings::marks;
+use llamatron_strings::{fill, marks, named};
 
 use crate::editing::plain::PlainValue;
 
@@ -23,6 +23,11 @@ pub enum InheritedFrom {
 }
 
 impl InheritedFrom {
+    /// Where a value comes from as a page shows it apart from the value, such as "(from scene)".
+    pub fn source_text(self) -> String {
+        named(self.template(), &[(fill::VALUE, "".into())]).trim().to_string()
+    }
+
     /// The template a value from here is shown by, such as A Minor (from scene).
     pub fn template(self) -> &'static str {
         match self {

@@ -3,13 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the Modulators tab.
 use llamatron_core::data::Data;
+use llamatron_session::document::shown_numbers::hertz_text;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::LFOS;
 use llamatron_synthesis::synth::{modulators, speeds as lfo_speed};
 
 use super::tests::{built_in_fish, engine_app, fish_key, map, sound_of};
 use super::*;
-use crate::fields::gauges::hertz_text;
 use crate::prelude::*;
 
 #[test]

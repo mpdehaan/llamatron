@@ -48,6 +48,8 @@ pub const MSG_WINDOW_ADD_SONG_ROW: &str = "+ Add";
 /// Help's tabs: the keys list, and the tracker's About.
 pub const MSG_WINDOW_HELP_KEYS: &str = "Keyboard Navigation";
 pub const MSG_WINDOW_HELP_ABOUT: &str = "About";
+/// The caption of a song's own page.
+pub const MSG_WINDOW_SONG_CAPTION: &str = "Editing Song: {name}";
 /// The caption of the set's own page, which the top bar's gear opens.
 pub const MSG_WINDOW_FILE_SETTINGS_CAPTION: &str = "File Settings (All Songs In Set)";
 /// The title of the dialog that names each page file the window could not read, beside why.

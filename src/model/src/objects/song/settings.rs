@@ -14,6 +14,7 @@ use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, O
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
+use llamatron_core::editing::plain::{AsPlain as _, PlainValue};
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::NearestValueError;
@@ -124,7 +125,9 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
         ];
         ObjectLayout::filed(vec![
             ObjectSetting::of(&TEMPO).ranged(tempos),
-            ObjectSetting::of(&TIME_SIGNATURE).offering(time_signatures),
+            ObjectSetting::of(&TIME_SIGNATURE)
+                .offering(time_signatures)
+                .defaulting_by(time_signature_played),
             ObjectSetting::of(&ENTRY_SIZE)
                 .offering(entry_sizes)
                 .none_labeled(marks::MSG_ONE_STEP_SHOWN),
@@ -172,6 +175,11 @@ fn time_signatures(_song: &Song, _around: &SongContext<'_>) -> Vec<LabeledChoice
 
 fn entry_sizes(_song: &Song, _around: &SongContext<'_>) -> Vec<LabeledChoice> {
     plain_choices(STEP_SIZE_CHOICES)
+}
+
+/// The time signature a song plays where it leaves its own out.
+fn time_signature_played(song: &Song, _around: &SongContext<'_>) -> PlainValue {
+    song.get(&TIME_SIGNATURE).to_plain()
 }
 
 /// The set's scales, in name order.
