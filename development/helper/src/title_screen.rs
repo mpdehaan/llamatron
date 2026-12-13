@@ -15,10 +15,10 @@ use llamatron_synthesis::dsp::Random;
 
 pub(crate) use crate::constants::title_screen::TITLE_FILE;
 use crate::constants::title_screen::{
-    ART_MIDDLE, ART_PIXEL, CHANNEL, EVEN_SHARE, FLOOR_FROM, ICON, ICON_COLUMNS, ICON_ROWS,
-    LASER_AND_MOUNTAINS, LEFT_BAND, LEFT_STRIP, LIGHTNESS, LINE_LIGHTER, LINE_SHARE, ON_LINE, RGBA,
-    RIGHT_BAND, RIGHT_STRIP, RIM, ROW_END, SCENE_WIDTH, SEEN, SHADES, SHADE_CURVE, SKY, SPREAD,
-    STAR, STAR_SEED, STAR_SHARE, VANISHING_COLUMN, VANISHING_ROW,
+    ART_MIDDLE, ART_PIXEL, CHANNEL, EVEN_SHARE, FLOOR_FROM, HIDDEN_STARS, ICON, ICON_COLUMNS,
+    ICON_ROWS, LASER_AND_MOUNTAINS, LEFT_BAND, LEFT_STRIP, LIGHTNESS, LINE_LIGHTER, LINE_SHARE,
+    ON_LINE, RGBA, RIGHT_BAND, RIGHT_STRIP, RIM, ROW_END, SCENE_WIDTH, SEEN, SHADES, SHADE_CURVE,
+    SKY, SPREAD, STAR, STAR_SEED, STAR_SHARE, VANISHING_COLUMN, VANISHING_ROW,
 };
 
 /// The icon's pixels by row and column: each one's lightness, 0 to 1, where it is seen.
@@ -125,8 +125,8 @@ fn lightness_at(values: &[f64], share: f64) -> f64 {
     sorted.get(at).copied().unwrap_or_default()
 }
 
-/// A pixel of the widened scene, by its row and its column: the icon's own where the icon has it, the scene going on
-/// past it elsewhere.
+/// A pixel of the widened scene, by its row and its column: the icon's own where the icon has it (a hidden star its
+/// row's even shade), the scene going on past it elsewhere.
 fn scene_pixel(
     icon: &Icon,
     (row, column): (usize, usize),
@@ -140,11 +140,13 @@ fn scene_pixel(
     let own = usize::try_from(icon_column)
         .ok()
         .filter(|&at| ICON_COLUMNS.contains(&at) && is_inside(icon, (row, at)))
-        .and_then(|at| icon[row][at]);
-    if let Some(lightness) = own {
-        return lightness;
-    }
+        .and_then(|at| {
+            icon[row][at].map(|lightness| (lightness, HIDDEN_STARS.contains(&(row, at))))
+        });
     let side = if is_left { even.left } else { even.right };
+    if let Some((lightness, is_hidden)) = own {
+        return if is_hidden { side } else { lightness };
+    }
     if SKY.contains(&row) {
         let is_star = stars.uniform() < STAR_SHARE;
         return if is_star { STAR } else { side };

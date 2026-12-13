@@ -33,16 +33,17 @@ pub struct UiBootTimes {
     pub digits: u32,
 }
 
-/// The boot's times, the one place each is set: eight and seven tenths seconds in all, of which the splash, as long as
-/// the tracker's title card waves, settles and sweeps its scanner under the letters, is 5.
+/// The boot's times, the one place each is set: twelve and seven tenths seconds in all, of which the board's self-test
+/// is 3 and a tenth, the title screen alone before the splash 3, and the splash, as long as the tracker's title card
+/// waves, settles and sweeps its scanner under the letters, 5.
 pub const BOOT_TIMES: UiBootTimes = UiBootTimes {
     dark: 250,
     power: 450,
-    self_test: 1100,
+    self_test: 3100,
     phosphor: 700,
     logo_delay: 150,
     logo_fade: 450,
-    splash_delay: 1000,
+    splash_delay: 3000,
     splash_fade: 150,
     splash: 5000,
     settle: 900,
