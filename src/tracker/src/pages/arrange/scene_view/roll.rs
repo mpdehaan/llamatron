@@ -3,8 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws Scene View, except for its sidebar.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::constants::characters::DECIMAL_RADIX;
 use llamatron_math::constants::units::PAIR;
+use llamatron_model::objects::song;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::text::visualizers;
 
@@ -18,16 +20,18 @@ use super::{
 use crate::document::settings::shown_octave;
 use crate::music::chord_text::ChordScale;
 use crate::music::heard_chords::{beat_chords, SoundingNote};
-use crate::music::scene_notes::{chord_scale, effective_values, Effective, SceneNote, SceneNotes};
+use crate::music::scene_notes::{
+    chord_scale, effective_values, SceneInEffect, SceneNote, SceneNotes,
+};
 use crate::prelude::*;
 use crate::screen::constants::styles;
-use crate::screen::drawing::{fit, BoxCharacters, Style as Styles, DASHED_BAR, LINE_CHARACTER};
+use crate::screen::drawing::{fit, BoxCharacters, Styles, DASHED_BAR, LINE_CHARACTER};
 use crate::screen::style::Style;
 use crate::screen::text::cell_width;
 use crate::widgets::geometry::Size;
-use crate::widgets::grids::scene_roll::{DrawnColumn, Fill, RollLine, SceneRoll};
+use crate::widgets::grids::scene_roll::{BarFill, DrawnColumn, RollLine, SceneRoll};
 use crate::widgets::map::Map;
-use crate::widgets::panels::inset_window::{cut_line, InsetWindow};
+use crate::widgets::panels::inset_window::{cut_line, InsetWindow, LineEnd};
 use crate::widgets::Widget;
 
 pub(super) fn color_style(color: (u8, u8, u8), background: Option<(u8, u8, u8)>) -> Style {
@@ -128,7 +132,7 @@ impl SceneView {
         let Some(effective) = effective_values(song, self.index) else {
             return lines;
         };
-        let signature = song.time_signature();
+        let signature = song.get(&song::TIME_SIGNATURE);
         let shown_signature = named(
             marks::MSG_SCENE_VIEW_SIGNATURE,
             &[(fill::BEATS, signature.beats().into()), (fill::UNIT, signature.unit().into())],
@@ -146,9 +150,8 @@ impl SceneView {
             ],
         );
         lines.push(Text::styled(&cut_text(&values, width), Styles::DIM));
-        let unpadded = false;
         let legend = self.legend(app, &notes, &effective);
-        lines.push(cut_line(&legend, width, unpadded));
+        lines.push(cut_line(&legend, width, LineEnd::Ragged));
         let body_width = body_width(width);
         let room = self.roll_size(Size { width, height });
         let scale =
@@ -156,9 +159,8 @@ impl SceneView {
         let mut body = self.chord_lines(&notes, scale.as_ref(), room.columns);
         body.extend(self.roll_lines(app, &notes, room));
         let sidebar = self.sidebar(app, body.len());
-        let pad = true;
         for (line, side) in body.iter_mut().zip(sidebar) {
-            let mut joined = cut_line(line, body_width, pad);
+            let mut joined = cut_line(line, body_width, LineEnd::Padded);
             joined.append(BoxCharacters::BAR, Styles::DIM);
             joined.append_text(&side);
             *line = joined;
@@ -168,7 +170,7 @@ impl SceneView {
         lines
     }
 
-    fn legend(&self, app: &App, notes: &SceneNotes, effective: &Effective) -> Text {
+    fn legend(&self, app: &App, notes: &SceneNotes, effective: &SceneInEffect) -> Text {
         let mut text = Text::default();
         let mut tracks: Vec<usize> = notes.notes.iter().map(|note| note.track).collect();
         tracks.sort_unstable();
@@ -306,8 +308,11 @@ impl SceneView {
         let mut tracks: Vec<usize> = found.iter().map(|(note, _)| note.track).collect();
         tracks.sort_unstable();
         tracks.dedup();
-        let fill =
-            if found.is_empty() && character == DASHED_BAR { Fill::First } else { Fill::Every };
+        let fill = if found.is_empty() && character == DASHED_BAR {
+            BarFill::First
+        } else {
+            BarFill::Every
+        };
         DrawnColumn { character, style, ends, shared: tracks.len() > 1, fill }
     }
 
@@ -376,7 +381,12 @@ impl SceneView {
         Some((character, Some(style)))
     }
 
-    pub fn drawn_over(&self, app: &App, screen: Vec<Text>, inset: &InsetFrame<'_>) -> Vec<Text> {
+    pub(crate) fn drawn_over(
+        &self,
+        app: &App,
+        screen: Vec<Text>,
+        inset: &InsetFrame<'_>,
+    ) -> Vec<Text> {
         let window = InsetWindow {
             size: inset.size,
             title: inset.title,

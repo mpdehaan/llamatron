@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The rim shot: a short, bright resonance.
 
-use super::{click, clip, length, Phase, Strike, T60};
+use super::{click, clip, length, DrumHitInputs, PhaseAccumulator, T60};
 
 /// The rim shot's voicing: its pitch from its lowest to its highest in hertz; its shortest length factor and Decay's
 /// span; its length, as a share of the factor; how far Sweep drops its pitch and how quickly; its two tones' ratio and
@@ -25,13 +25,13 @@ const RIM_CLICK_VELOCITY: f64 = 0.4;
 const RIM_MOST_DRIVE: f64 = 11.0;
 
 /// The rim shot: two short sine tones in a clashing ratio, a click and drive.
-pub(super) fn rim(strike: &Strike) -> Vec<f64> {
+pub(super) fn rim(strike: &DrumHitInputs) -> Vec<f64> {
     let rate = strike.rate;
     let frequency = RIM_LOWEST_HERTZ
         * (RIM_HIGHEST_HERTZ / RIM_LOWEST_HERTZ).powf(strike.pitch)
         * strike.tuning;
     let factor = RIM_SHORTEST_FACTOR * RIM_DECAY_SPAN.powf(strike.decay);
-    let (mut low, mut high) = (Phase::new(rate), Phase::new(rate));
+    let (mut low, mut high) = (PhaseAccumulator::new(rate), PhaseAccumulator::new(rate));
     let mut body: Vec<f64> = (0..length(RIM_LENGTH * factor, rate))
         .map(|place| {
             let t = place as f64 / rate;

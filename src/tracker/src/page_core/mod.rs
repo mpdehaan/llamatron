@@ -4,8 +4,8 @@
 //! What all pages are built on: the shared state, the traits of pages and dialogs, and the keys
 //! that work everywhere.
 
-pub mod app;
-pub mod everywhere;
+pub(crate) mod app;
+pub(crate) mod everywhere;
 pub(crate) mod key_table;
 pub(crate) mod move_mode;
 pub mod page;

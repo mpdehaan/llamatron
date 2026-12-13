@@ -41,12 +41,12 @@ impl ChordSymbol {
     pub const DOMINANT13: &'static str = "dom13";
     pub const MAJOR13: &'static str = "M13";
     pub const MINOR13: &'static str = "m13";
-    pub const SCALE_FIFTH: &'static str = "5";
+    pub(crate) const SCALE_FIFTH: &'static str = "5";
     pub const SCALE_TRIAD: &'static str = "3";
-    pub const SCALE_SEVENTH: &'static str = "7";
-    pub const SCALE_NINTH: &'static str = "9";
-    pub const SCALE_ELEVENTH: &'static str = "11";
-    pub const SCALE_THIRTEENTH: &'static str = "13";
+    pub(crate) const SCALE_SEVENTH: &'static str = "7";
+    pub(crate) const SCALE_NINTH: &'static str = "9";
+    pub(crate) const SCALE_ELEVENTH: &'static str = "11";
+    pub(crate) const SCALE_THIRTEENTH: &'static str = "13";
 }
 
 pub static INTERVAL_CHORDS: &[&str] = &["+P8", "+m3", "+M3", "+P4", "+m6", "+M6"];
@@ -73,9 +73,9 @@ pub static CHORD_SYMBOLS: &[&str] = &[
     "+M6",
 ];
 
-pub struct Doubling;
+pub struct DoublingWords;
 
-impl Doubling {
+impl DoublingWords {
     pub const LOW_UP: &'static str = "low_up";
     pub const ALL_UP: &'static str = "all_up";
     pub const ALL_DOWN: &'static str = "all_down";
@@ -107,24 +107,24 @@ pub static OMITTED_ROLES: &[(&str, &[&str])] = &[
 pub struct BassNote;
 
 impl BassNote {
-    pub const FLAT_SECOND: &'static str = "b2";
-    pub const SECOND: &'static str = "2";
-    pub const SHARP_SECOND: &'static str = "#2";
-    pub const FLAT_THIRD: &'static str = "b3";
-    pub const THIRD: &'static str = "3";
-    pub const SHARP_THIRD: &'static str = "#3";
-    pub const FLAT_FOURTH: &'static str = "b4";
-    pub const FOURTH: &'static str = "4";
-    pub const SHARP_FOURTH: &'static str = "#4";
-    pub const FLAT_FIFTH: &'static str = "b5";
-    pub const FIFTH: &'static str = "5";
-    pub const SHARP_FIFTH: &'static str = "#5";
-    pub const FLAT_SIXTH: &'static str = "b6";
-    pub const SIXTH: &'static str = "6";
-    pub const SHARP_SIXTH: &'static str = "#6";
-    pub const FLAT_SEVENTH: &'static str = "b7";
-    pub const SEVENTH: &'static str = "7";
-    pub const SHARP_SEVENTH: &'static str = "#7";
+    pub(crate) const FLAT_SECOND: &'static str = "b2";
+    pub(crate) const SECOND: &'static str = "2";
+    pub(crate) const SHARP_SECOND: &'static str = "#2";
+    pub(crate) const FLAT_THIRD: &'static str = "b3";
+    pub(crate) const THIRD: &'static str = "3";
+    pub(crate) const SHARP_THIRD: &'static str = "#3";
+    pub(crate) const FLAT_FOURTH: &'static str = "b4";
+    pub(crate) const FOURTH: &'static str = "4";
+    pub(crate) const SHARP_FOURTH: &'static str = "#4";
+    pub(crate) const FLAT_FIFTH: &'static str = "b5";
+    pub(crate) const FIFTH: &'static str = "5";
+    pub(crate) const SHARP_FIFTH: &'static str = "#5";
+    pub(crate) const FLAT_SIXTH: &'static str = "b6";
+    pub(crate) const SIXTH: &'static str = "6";
+    pub(crate) const SHARP_SIXTH: &'static str = "#6";
+    pub(crate) const FLAT_SEVENTH: &'static str = "b7";
+    pub(crate) const SEVENTH: &'static str = "7";
+    pub(crate) const SHARP_SEVENTH: &'static str = "#7";
 }
 
 pub static BASS_NOTES: &[(&str, &[i64])] = &[
@@ -152,12 +152,12 @@ pub struct Tension;
 
 impl Tension {
     pub const FLAT_NINTH: &'static str = "b9";
-    pub const NINTH: &'static str = "9";
-    pub const SHARP_NINTH: &'static str = "#9";
-    pub const ELEVENTH: &'static str = "11";
-    pub const SHARP_ELEVENTH: &'static str = "#11";
-    pub const FLAT_THIRTEENTH: &'static str = "b13";
-    pub const THIRTEENTH: &'static str = "13";
+    pub(crate) const NINTH: &'static str = "9";
+    pub(crate) const SHARP_NINTH: &'static str = "#9";
+    pub(crate) const ELEVENTH: &'static str = "11";
+    pub(crate) const SHARP_ELEVENTH: &'static str = "#11";
+    pub(crate) const FLAT_THIRTEENTH: &'static str = "b13";
+    pub(crate) const THIRTEENTH: &'static str = "13";
 }
 
 pub static TENSIONS: &[(&str, i64)] =

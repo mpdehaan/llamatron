@@ -5,6 +5,9 @@
 //! Butler, *Unlocking the Groove*): what a song's sections are and where its hook lives. A subgenre names the kinds
 //! its songs are, with shares, and the writers ask for the kind, never the genre (WIZ-59.51).
 
+use llamatron_core::editing::word::ClosedSet;
+use llamatron_strings::labels;
+
 /// A kind of song.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum SongKind {
@@ -26,9 +29,33 @@ pub enum SongKind {
     Drift,
 }
 
+/// Every kind of song, each by the name a person sees.
+impl ClosedSet for SongKind {
+    const ALL: &'static [SongKind] = &[
+        SongKind::ContrastingVerseAndChorus,
+        SongKind::VerseAndChorusOnOneLoop,
+        SongKind::VerseWithRefrain,
+        SongKind::TwelveBar,
+        SongKind::GrooveAndChant,
+        SongKind::BuildAndDrop,
+        SongKind::LayersOnATerrace,
+        SongKind::Drift,
+    ];
+    const WORDS: &'static [&'static str] = &[
+        labels::MSG_WIZARD_KIND_CONTRASTING,
+        labels::MSG_WIZARD_KIND_ONE_LOOP,
+        labels::MSG_WIZARD_KIND_REFRAIN,
+        labels::MSG_WIZARD_KIND_TWELVE_BAR,
+        labels::MSG_WIZARD_KIND_GROOVE,
+        labels::MSG_WIZARD_KIND_BUILD_AND_DROP,
+        labels::MSG_WIZARD_KIND_TERRACE,
+        labels::MSG_WIZARD_KIND_DRIFT,
+    ];
+}
+
 impl SongKind {
     /// Whether the song's hook is a refrain at the end of its verse, with no chorus of its own.
-    pub fn has_refrain(self) -> bool {
+    pub(crate) fn has_refrain(self) -> bool {
         self == SongKind::VerseWithRefrain
     }
 

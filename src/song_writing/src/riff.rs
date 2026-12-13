@@ -11,13 +11,14 @@
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::tune::{TuneNote, TICKS_IN_AN_EIGHTH};
 
-use crate::band::{Hit, Job, Tone};
-use crate::chart::Part;
+use crate::band::{Hit, HitTone, Job};
+use crate::chart::SectionKind;
 use crate::subgenre::TICKS_IN_A_BAR;
 use crate::touch::Touch;
 
 /// The parts a riff's carrier plays its riff in, in place of its way of playing.
-pub const RIFF_PARTS: [Part; 3] = [Part::Intro, Part::Verse, Part::Chorus];
+pub(crate) const RIFF_PARTS: [SectionKind; 3] =
+    [SectionKind::Intro, SectionKind::Verse, SectionKind::Chorus];
 
 /// The kind of a style's riff: what it is made of.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -46,35 +47,39 @@ pub struct Riff {
 }
 
 /// Rhythm cells: each hit's start and length in eighths, the first on the one.
-type Cell = &'static [(usize, usize)];
+type RiffCell = &'static [(usize, usize)];
 
-const GUITAR_CELLS: [Cell; 4] = [
+const GUITAR_CELLS: [RiffCell; 4] = [
     &[(0, 1), (1, 1), (3, 1), (4, 2), (7, 1)],
     &[(0, 2), (2, 1), (3, 1), (6, 2)],
     &[(0, 1), (1, 1), (2, 1), (4, 1), (5, 1), (6, 2)],
     &[(0, 3), (3, 1), (4, 1), (6, 1)],
 ];
-const KEYBOARD_CELLS: [Cell; 3] = [
+const KEYBOARD_CELLS: [RiffCell; 3] = [
     &[(0, 1), (2, 1), (3, 1), (5, 1), (6, 1)],
     &[(0, 1), (1, 1), (3, 1), (4, 1), (6, 1)],
     &[(0, 2), (3, 1), (4, 2), (7, 1)],
 ];
-const BASS_GROOVE_CELLS: [Cell; 3] = [
+const BASS_GROOVE_CELLS: [RiffCell; 3] = [
     &[(0, 2), (3, 1), (4, 1), (6, 1)],
     &[(0, 1), (2, 1), (3, 1), (5, 1), (7, 1)],
     &[(0, 2), (2, 1), (5, 1), (6, 1)],
 ];
-const OCTAVE_CELLS: [Cell; 1] = [&[(0, 1), (1, 1), (2, 1), (3, 1), (4, 1), (5, 1), (6, 1), (7, 1)]];
+const OCTAVE_CELLS: [RiffCell; 1] =
+    [&[(0, 1), (1, 1), (2, 1), (3, 1), (4, 1), (5, 1), (6, 1), (7, 1)]];
 
 /// Each kind's tones after the first hit, which is the root: drawn for each hit.
-const GUITAR_TONES: [Tone; 5] = [Tone::Power, Tone::Root, Tone::Seventh, Tone::Fifth, Tone::Octave];
-const KEYBOARD_TONES: [Tone; 4] = [Tone::Fifth, Tone::Octave, Tone::Third, Tone::Root];
-const BASS_GROOVE_TONES: [Tone; 4] = [Tone::Octave, Tone::Seventh, Tone::Fifth, Tone::Root];
+const GUITAR_TONES: [HitTone; 5] =
+    [HitTone::Power, HitTone::Root, HitTone::Seventh, HitTone::Fifth, HitTone::Octave];
+const KEYBOARD_TONES: [HitTone; 4] =
+    [HitTone::Fifth, HitTone::Octave, HitTone::Third, HitTone::Root];
+const BASS_GROOVE_TONES: [HitTone; 4] =
+    [HitTone::Octave, HitTone::Seventh, HitTone::Fifth, HitTone::Root];
 /// Octave bass alternates the root and its octave.
-const OCTAVE_TONES: [Tone; 2] = [Tone::Root, Tone::Octave];
+const OCTAVE_TONES: [HitTone; 2] = [HitTone::Root, HitTone::Octave];
 
 impl RiffKind {
-    fn cells(self) -> &'static [Cell] {
+    fn cells(self) -> &'static [RiffCell] {
         match self {
             RiffKind::GuitarRiff => &GUITAR_CELLS,
             RiffKind::KeyboardFigure => &KEYBOARD_CELLS,
@@ -83,7 +88,7 @@ impl RiffKind {
         }
     }
 
-    fn tones(self) -> &'static [Tone] {
+    fn tones(self) -> &'static [HitTone] {
         match self {
             RiffKind::GuitarRiff => &GUITAR_TONES,
             RiffKind::KeyboardFigure => &KEYBOARD_TONES,
@@ -111,12 +116,17 @@ pub fn drawn_riff(style: RiffStyle, generator: &mut MersenneTwister) -> Riff {
     Riff { hits }
 }
 
-fn tone_at(kind: RiffKind, tones: &[Tone], place: usize, generator: &mut MersenneTwister) -> Tone {
+fn tone_at(
+    kind: RiffKind,
+    tones: &[HitTone],
+    place: usize,
+    generator: &mut MersenneTwister,
+) -> HitTone {
     if kind == RiffKind::OctaveBass {
         return tones[place % tones.len()];
     }
     if place == 0 {
-        return Tone::Root;
+        return HitTone::Root;
     }
     *generator.choice(tones)
 }

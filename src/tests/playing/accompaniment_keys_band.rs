@@ -5,15 +5,14 @@
 //! bar of C and bar of F becomes a walking line through both, a clip that writes its own chords plays them as block
 //! chords on the beats, and every style starts each chord on the chord's root, whichever way the chords are heard.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_engine::generators::parts::parts_of;
-use llamatron_engine::realizer::SongRealizer;
+use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_tests::accompaniments::{keys_band_over_c_then_f, Written, PLAYER_TRACK};
+use llamatron_tests::accompaniments::{keys_band_over_c_then_f, ClipContent, PLAYER_TRACK};
 use llamatron_tracker::constants::spec;
-
-const SEED: i64 = 7;
 /// The octave a bass part is written in, and the octave a keyboard's chords are written in.
 const BASS_OCTAVE: i64 = 3;
 const MIDDLE_OCTAVE: i64 = 4;
@@ -27,10 +26,15 @@ const MAJOR_THIRD: i64 = 4;
 const PERFECT_FIFTH: i64 = 7;
 
 /// What the player's track sounds: each note or chord's start, and its MIDI numbers, lowest first.
-fn heard(style: AccompanimentStyle, written: Written, octave: i64) -> Vec<(Rational, Vec<i64>)> {
+fn heard(
+    style: AccompanimentStyle,
+    written: ClipContent,
+    octave: i64,
+) -> Vec<(Rational, Vec<i64>)> {
     let set = keys_band_over_c_then_f(style.word(), written, octave);
     let song = set.song(spec::SONG).expect("the scenario's song");
-    let grid = SongRealizer::new(&set, song, Some(SEED)).render().expect("the scenario renders");
+    let grid =
+        SongRealizer::new(&set, song, Some(TEST_SEED)).render().expect("the scenario renders");
     let clip = grid.rows[0].clip_of(PLAYER_TRACK).expect("the player's clip");
     let sounds = clip.resolved_sounds().expect("the clip's sounds");
     let mut heard = Vec::new();
@@ -55,7 +59,7 @@ fn quarter(beats: i128) -> Rational {
 #[test]
 fn walking_bass_walks_one_held_note_through_each_chord_the_chords_track_plays() {
     let line: Vec<i64> =
-        heard(AccompanimentStyle::WalkingBass, Written::HeldRootUnderChordsTrack, BASS_OCTAVE)
+        heard(AccompanimentStyle::WalkingBass, ClipContent::HeldRootUnderChordsTrack, BASS_OCTAVE)
             .into_iter()
             .map(|(_, pitches)| pitches[0])
             .collect();
@@ -77,7 +81,7 @@ fn walking_bass_walks_one_held_note_through_each_chord_the_chords_track_plays() 
 
 #[test]
 fn short_beat_chords_strike_the_clips_own_chords_on_every_beat() {
-    let played = heard(AccompanimentStyle::ShortBeatChords, Written::OwnChords, MIDDLE_OCTAVE);
+    let played = heard(AccompanimentStyle::ShortBeatChords, ClipContent::OwnChords, MIDDLE_OCTAVE);
     let c = MIDDLE_OCTAVE * HALF_STEPS_PER_OCTAVE;
     let f = c + F_CLASS;
     let triad_and_octave = |root: i64| {
@@ -96,9 +100,11 @@ fn short_beat_chords_strike_the_clips_own_chords_on_every_beat() {
 #[test]
 fn every_style_starts_each_chord_on_its_root_from_a_chords_track_and_from_the_clips_own_chords() {
     let bar = Rational::whole(1);
-    let ways =
-        [(Written::HeldRootUnderChordsTrack, BASS_OCTAVE), (Written::OwnChords, MIDDLE_OCTAVE)];
-    for style in AccompanimentStyle::ALL {
+    let ways = [
+        (ClipContent::HeldRootUnderChordsTrack, BASS_OCTAVE),
+        (ClipContent::OwnChords, MIDDLE_OCTAVE),
+    ];
+    for &style in AccompanimentStyle::ALL {
         for (written, octave) in ways {
             let played = heard(style, written, octave);
             let named = format!("{style:?} {written:?}");

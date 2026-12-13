@@ -53,7 +53,7 @@ scales:
 patterns:
   - name: kick
     steps: 16
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, C, ~, ~, ~, C, ~, ~, ~, C, ~, ~, ~]
@@ -61,7 +61,7 @@ patterns:
     velocity: [110, ~, ~, ~, 110, ~, ~, ~, 110, ~, ~, ~, 110, ~, ~, ~]
   - name: snare
     steps: 16
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/16
     degree: [~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, ~]
@@ -69,7 +69,7 @@ patterns:
     velocity: [~, ~, ~, ~, 110, ~, ~, ~, ~, ~, ~, ~, 110, ~, ~, ~]
   - name: tamb
     steps: 16
-    drum: true
+    track_type: drum
     group: tamb
     step_size: 1/16
     degree: [F, F, F, F, F, F, F, F, F, F, F, F, F, F, F, F]
@@ -78,7 +78,7 @@ patterns:
     velocity: [80, 47, 74, 47, 80, 47, 74, 47, 80, 47, 74, 47, 80, 47, 74, 47]
   - name: ride
     steps: 16
-    drum: true
+    track_type: drum
     group: ride
     step_size: 1/16
     degree: [D, ~, D, ~, D, ~, D, ~, D, ~, D, ~, D, ~, D, ~]
@@ -87,7 +87,7 @@ patterns:
     velocity: [68, ~, 62, ~, 68, ~, 62, ~, 68, ~, 62, ~, 68, ~, 62, ~]
   - name: toms
     steps: 16
-    drum: true
+    track_type: drum
     group: toms
     step_size: 1/16
     degree: [A, ~, A, A, ~, ~, A, ~, A, ~, A, A, ~, ~, A, A]
@@ -95,7 +95,7 @@ patterns:
     velocity: [108, ~, 108, 108, ~, ~, 108, ~, 108, ~, 108, 108, ~, ~, 108, 108]
   - name: toms high
     steps: 16
-    drum: true
+    track_type: drum
     group: toms high
     step_size: 1/16
     degree: [~, ~, ~, ~, D, D, ~, ~, ~, ~, ~, ~, D, ~, ~, ~]
@@ -159,18 +159,18 @@ songs:
     genre: TV Theme
 
     tracks:
-      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
-      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: tamb, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: ride, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: toms, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: toms high, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: strings, instrument: { device: "*FluidSynth", gm_sound: 49 } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 34 } }
-      - { name: timpani, instrument: { device: "*FluidSynth", gm_sound: 48 } }
-      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 57 } }
-      - { name: trombone, instrument: { device: "*FluidSynth", gm_sound: 58 } }
-      - { name: stabs, instrument: { device: "*FluidSynth", gm_sound: 62 } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: tamb, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: ride, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: toms, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: toms high, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: strings, instrument: { sound_engine: fluidsynth, gm_sound: 49 } }
+      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 34 } }
+      - { name: timpani, instrument: { sound_engine: fluidsynth, gm_sound: 48 } }
+      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 57 } }
+      - { name: trombone, instrument: { sound_engine: fluidsynth, gm_sound: 58 } }
+      - { name: stabs, instrument: { sound_engine: fluidsynth, gm_sound: 62 } }
 
     scenes:
       - name: fanfare

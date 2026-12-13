@@ -52,6 +52,17 @@ back as it was written. One reads the code itself:
 an effect is named anywhere in the tracker but its tables of ready-made sounds,
 so that no page decides by a part's name.
 
+Every test and tool plays silently. Only the program's own start sends the
+sound to the computer's sound output and the MIDI to its ports. Anything else
+that plays, such as a test pressing Listen or the walk pressing Space, plays
+through the same audio callback on a clock of its own. Its sound is thrown
+away, its MIDI and FluidSynth ports only record what they are sent, and it
+lists no MIDI ports, so no screen depends on the computer. The walk counts a
+key that starts something playing as a key that acts. `llamatron-helper
+check-sound-outputs` fails where a sound output device is chosen anywhere but
+`src/tracker/src/main/startup.rs`, or where the libraries that open the sound
+card and MIDI ports are named outside the backend's files that open them.
+
 ## The Comparisons
 
 Every example is held to llamatron's own recorded answers.

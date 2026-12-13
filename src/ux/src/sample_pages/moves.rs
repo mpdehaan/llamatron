@@ -9,7 +9,7 @@ use llamatron_strings::text::window::ActionTitle;
 
 use crate::description::arrange::ArrangeDescription;
 use crate::description::details::{
-    DetailsDescription, FieldChoices, FieldControl, FieldDescription,
+    DetailsDescription, FieldChoices, FieldDescription, FieldWidget,
 };
 use crate::description::list::ListDescription;
 use crate::keys::constants::{DOWN, LEFT, RIGHT, UP};
@@ -148,7 +148,7 @@ pub fn tab_shown(details: &DetailsDescription) -> SampleMove {
 /// The picker a named choice field opens, on its choices; none for a field of another kind or whose choices are not
 /// known.
 pub fn picked(details: &DetailsDescription, name: &FieldName) -> Option<SampleMove> {
-    let FieldControl::Choice { choices: Some(choices) } = &details.field(name)?.control else {
+    let FieldWidget::Choice { choices: Some(choices) } = &details.field(name)?.control else {
         return None;
     };
     Some(SampleMove::Pick(name.clone(), choices.clone()))
@@ -156,7 +156,7 @@ pub fn picked(details: &DetailsDescription, name: &FieldName) -> Option<SampleMo
 
 /// Move a gauge by a number of twentieths of its track; refused past either end, the value staying as it was.
 pub fn step_gauge(field: &mut FieldDescription, twentieths: f64) -> SampleMove {
-    let FieldControl::Gauge { fraction, .. } = field.control else {
+    let FieldWidget::Gauge { fraction, .. } = field.control else {
         return SampleMove::Nothing;
     };
     let moved = ((fraction * GAUGE_STEPS).round() + twentieths) / GAUGE_STEPS;
@@ -169,7 +169,7 @@ pub fn step_gauge(field: &mut FieldDescription, twentieths: f64) -> SampleMove {
 
 /// Put a gauge at a place along its track, its value shown as the whole percent.
 pub fn set_gauge(field: &mut FieldDescription, place: f64) {
-    if let FieldControl::Gauge { fraction, .. } = &mut field.control {
+    if let FieldWidget::Gauge { fraction, .. } = &mut field.control {
         *fraction = place.clamp(0.0, 1.0);
         field.value_text = format!("{}%", (*fraction * PERCENT).round());
     }
@@ -177,7 +177,7 @@ pub fn set_gauge(field: &mut FieldDescription, place: f64) {
 
 /// Flip a toggle.
 pub fn flip_toggle(field: &mut FieldDescription) {
-    if let FieldControl::Toggle { is_on } = &mut field.control {
+    if let FieldWidget::Toggle { is_on } = &mut field.control {
         *is_on = !*is_on;
     }
 }

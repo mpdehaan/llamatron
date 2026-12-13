@@ -9,13 +9,13 @@ use llamatron_math::Rational;
 use llamatron_synthesis::dsp::{QUARTERS_A_WHOLE_NOTE, SECONDS_A_MINUTE};
 
 /// How long a whole note lasts in seconds at a tempo in quarter notes a minute.
-pub fn seconds_per_whole(tempo: f64) -> f64 {
+pub(crate) fn seconds_per_whole(tempo: f64) -> f64 {
     QUARTERS_A_WHOLE_NOTE * SECONDS_A_MINUTE / tempo
 }
 
 /// The tempos of one row in order, each from a time in whole notes counted from the row's start.
 #[derive(Clone, Debug)]
-pub struct RowClock {
+pub(crate) struct RowClock {
     starts: Vec<f64>,
     seconds: Vec<f64>,
     wholes: Vec<f64>,
@@ -25,7 +25,7 @@ pub struct RowClock {
 
 impl RowClock {
     /// The clock of a row's tempos, each a time in whole notes and a tempo, the first from the row's start.
-    pub fn new(tempos: &[(Rational, f64)]) -> RowClock {
+    pub(crate) fn new(tempos: &[(Rational, f64)]) -> RowClock {
         let mut clock = RowClock {
             starts: Vec::new(),
             seconds: Vec::new(),
@@ -47,12 +47,12 @@ impl RowClock {
     }
 
     /// Each tempo of the row from where it starts, in whole notes from the row's start, and in quarter notes a minute.
-    pub fn tempos(&self) -> &[(Rational, f64)] {
+    pub(crate) fn tempos(&self) -> &[(Rational, f64)] {
         &self.tempos
     }
 
     /// How many seconds into the row a time in whole notes falls.
-    pub fn seconds_at(&self, time: f64) -> f64 {
+    pub(crate) fn seconds_at(&self, time: f64) -> f64 {
         if self.starts.len() == 1 {
             return time * self.wholes[0];
         }
@@ -61,12 +61,12 @@ impl RowClock {
     }
 
     /// How many seconds into the row an exact time falls, divided as Python's float() of a Fraction divides.
-    pub fn seconds_at_exact(&self, time: Rational) -> f64 {
+    pub(crate) fn seconds_at_exact(&self, time: Rational) -> f64 {
         self.seconds_at(time.to_float())
     }
 
     /// How many whole notes into the row a moment in seconds falls.
-    pub fn whole_at(&self, seconds: f64) -> f64 {
+    pub(crate) fn whole_at(&self, seconds: f64) -> f64 {
         if self.starts.len() == 1 {
             return seconds / self.wholes[0];
         }
@@ -75,7 +75,7 @@ impl RowClock {
     }
 
     /// How long a whole note lasts at a moment of the row, in seconds.
-    pub fn seconds_per_whole_at(&self, seconds: f64) -> f64 {
+    pub(crate) fn seconds_per_whole_at(&self, seconds: f64) -> f64 {
         let place = self.seconds.iter().rposition(|start| *start <= seconds).unwrap_or(0);
         self.wholes[place]
     }

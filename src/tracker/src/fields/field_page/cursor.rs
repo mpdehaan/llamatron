@@ -4,21 +4,21 @@
 //! Moves the cursor on a settings page.
 
 use super::visible_fields::{FieldPlace, VisibleFields};
-use super::{FieldPage, Form, FIRST_FIELD};
+use super::{FieldPage, FieldPageContent, FIRST_FIELD};
 use crate::fields::tab_box::{BoxCursor, BoxMove};
-use crate::keys::stepping::{stepped_place, Step};
+use crate::keys::stepping::{stepped_place, StepWay};
 use crate::prelude::*;
 use crate::widgets::panels::tree_view::heading_from;
 
-impl<F: Form> FieldPage<F> {
-    pub(super) fn move_cursor(&mut self, app: &App, visible: &VisibleFields, step: Step) {
+impl<F: FieldPageContent> FieldPage<F> {
+    pub(super) fn move_cursor(&mut self, app: &App, visible: &VisibleFields, step: StepWay) {
         self.state.cell = 0;
         let place = self.cursor_place(visible);
         if let FieldPlace::InTab(here) = place {
             let layout = self.box_layout(app, visible);
             let box_move = match step {
-                Step::Forward => layout.below(here),
-                Step::Back => layout.above(here),
+                StepWay::Forward => layout.below(here),
+                StepWay::Back => layout.above(here),
             };
             self.follow_box_move(visible, box_move);
             return;
@@ -46,7 +46,7 @@ impl<F: Form> FieldPage<F> {
         }
     }
 
-    pub(super) fn move_across(&mut self, app: &App, visible: &VisibleFields, step: Step) {
+    pub(super) fn move_across(&mut self, app: &App, visible: &VisibleFields, step: StepWay) {
         let FieldPlace::InTab(here) = self.cursor_place(visible) else {
             return;
         };
@@ -63,7 +63,7 @@ impl<F: Form> FieldPage<F> {
         self.state.put_cursor(FieldPlace::InTab(there));
     }
 
-    pub(super) fn move_along_buttons(&mut self, visible: &VisibleFields, step: Step) {
+    pub(super) fn move_along_buttons(&mut self, visible: &VisibleFields, step: StepWay) {
         let FieldPlace::Button(here) = self.cursor_place(visible) else {
             return;
         };
@@ -71,13 +71,13 @@ impl<F: Form> FieldPage<F> {
         self.state.put_cursor(FieldPlace::Button(there));
     }
 
-    pub(super) fn move_along_cells(&mut self, visible: &VisibleFields, step: Step) {
+    pub(super) fn move_along_cells(&mut self, visible: &VisibleFields, step: StepWay) {
         let row = visible.field(self.cursor_place(visible));
         let count = row.map_or(0, |row| row.cells().len());
         self.state.cell = stepped_place(self.state.cell, count, step);
     }
 
-    pub(super) fn step_tab(&self, app: &mut App, visible: &VisibleFields, step: Step) {
+    pub(super) fn step_tab(&self, app: &mut App, visible: &VisibleFields, step: StepWay) {
         let Some(tab_box) = visible.tab_box() else {
             return;
         };
@@ -87,7 +87,12 @@ impl<F: Form> FieldPage<F> {
             .insert(self.form.name().to_string(), tab_box.tabs[place].label.clone());
     }
 
-    pub(super) fn page_through_tabs(&mut self, app: &mut App, visible: &VisibleFields, step: Step) {
+    pub(super) fn page_through_tabs(
+        &mut self,
+        app: &mut App,
+        visible: &VisibleFields,
+        step: StepWay,
+    ) {
         let cursor = self.cursor_place(visible).box_cursor();
         let field = cursor.and_then(BoxCursor::field);
         let old_position = field.map(|here| self.box_layout(app, visible).position(here));
@@ -103,7 +108,7 @@ impl<F: Form> FieldPage<F> {
         self.state.put_cursor(FieldPlace::InTab(here));
     }
 
-    pub(super) fn jump_section(&mut self, visible: &VisibleFields, step: Step) {
+    pub(super) fn jump_section(&mut self, visible: &VisibleFields, step: StepWay) {
         let place = self.cursor_place(visible);
         let headings = visible.places_where(|field| field.is_heading());
         if let Some(heading) = heading_from(&headings, place, step) {

@@ -5,50 +5,48 @@
 
 pub(crate) mod button;
 pub(crate) mod cells;
-pub mod choice;
+pub(crate) mod choice;
 pub(crate) mod heading;
 pub(crate) mod list_item;
 pub(crate) mod listed;
 pub(crate) mod name;
-pub mod number;
+pub(crate) mod number;
 pub(crate) mod plain;
 pub(crate) mod strip;
 pub(crate) mod tab_row;
 pub(crate) mod table_row;
-pub mod text;
-pub mod toggle;
+pub(crate) mod text;
+pub(crate) mod toggle;
 pub(crate) mod tree_node;
 
 use std::fmt::Debug;
 
-use llamatron_core::data::Data;
-
-use crate::fields::field::{Edit, Enter, Field, KeyContext, SlotKeys};
+use crate::fields::field::{Edit, EnterAction, Field, KeyContext, SlotKeys};
 use crate::fields::question::KeyOutcome;
 use crate::keybindings::FieldPage as Keys;
 use crate::keys::shown::KeyItem;
 use crate::prelude::*;
-use crate::screen::drawing::{Style, SPACE};
+use crate::screen::drawing::{Styles, SPACE};
 use crate::widgets::controls::button::Button;
 use crate::widgets::controls::setting::{Settable, SettingLine};
 
 /// Cells have no padding of their own, so this is all that separates them.
 pub(crate) const TABLE_CELL_GAP: &str = SPACE;
 
-pub struct DrawOptions<'a> {
-    pub cell: usize,
-    pub open: &'a dyn Fn(&Field) -> bool,
+pub(crate) struct DrawOptions<'a> {
+    pub(crate) cell: usize,
+    pub(crate) open: &'a dyn Fn(&Field) -> bool,
 }
 
 #[derive(Clone, Copy)]
-pub struct RowDrawing {
-    pub is_selected: bool,
-    pub label_width: usize,
-    pub width: usize,
+pub(crate) struct RowDrawing {
+    pub(crate) is_selected: bool,
+    pub(crate) label_width: usize,
+    pub(crate) width: usize,
 }
 
-pub(crate) trait Control: Debug {
-    fn cloned(&self) -> Box<dyn Control>;
+pub(crate) trait FieldControl: Debug {
+    fn cloned(&self) -> Box<dyn FieldControl>;
 
     fn lines(&self, row: &Field, _options: &DrawOptions<'_>, drawing: RowDrawing) -> Vec<Text> {
         setting_lines(row, drawing)
@@ -102,7 +100,7 @@ pub(crate) trait Control: Debug {
         Vec::new()
     }
 
-    fn enter(&self) -> Option<Enter> {
+    fn enter(&self) -> Option<EnterAction> {
         None
     }
 
@@ -147,12 +145,6 @@ pub(crate) trait Control: Debug {
 
     fn press_edit(&self) -> Option<Edit> {
         None
-    }
-
-    /// The outer None means that nothing is stored. The inner None means that the setting is
-    /// removed.
-    fn value_to_store(&self, edit: &Edit) -> Option<Option<Data>> {
-        plain_value_to_store(edit)
     }
 
     fn remark(&self) -> Option<&str> {
@@ -202,13 +194,17 @@ pub(crate) trait Control: Debug {
     }
 }
 
-impl Clone for Box<dyn Control> {
-    fn clone(&self) -> Box<dyn Control> {
+impl Clone for Box<dyn FieldControl> {
+    fn clone(&self) -> Box<dyn FieldControl> {
         self.cloned()
     }
 }
 
-pub fn field_lines(field: &Field, options: &DrawOptions<'_>, drawing: RowDrawing) -> Vec<Text> {
+pub(crate) fn field_lines(
+    field: &Field,
+    options: &DrawOptions<'_>,
+    drawing: RowDrawing,
+) -> Vec<Text> {
     field.control.lines(field, options, drawing)
 }
 
@@ -240,15 +236,6 @@ pub(crate) fn cells_keys(cells: &[Field], context: &KeyContext) -> Vec<KeyItem> 
     keys
 }
 
-pub(crate) fn plain_value_to_store(edit: &Edit) -> Option<Option<Data>> {
-    match edit {
-        Edit::Number(number) => Some(Some(Data::whole(*number))),
-        Edit::Toggle(on) => Some(Some(Data::Bool(*on))),
-        Edit::Clear => Some(None),
-        _ => None,
-    }
-}
-
 pub(crate) fn pad_right(text: &str, width: usize) -> String {
     format!("{text:<width$}")
 }
@@ -264,16 +251,16 @@ pub(crate) fn cell_under_cursor(
 
 pub(crate) fn cell_style(under_cursor: bool) -> &'static str {
     if under_cursor {
-        Style::REVERSE
+        Styles::REVERSE
     } else {
-        Style::PLAIN
+        Styles::PLAIN
     }
 }
 
 pub(crate) fn label_style(has_cursor: bool) -> &'static str {
     if has_cursor {
-        Style::BOLD
+        Styles::BOLD
     } else {
-        Style::PLAIN
+        Styles::PLAIN
     }
 }

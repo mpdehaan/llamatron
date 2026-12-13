@@ -139,9 +139,6 @@ fn show_step(arguments: &[String]) -> ExitCode {
     ExitCode::from(code)
 }
 
-/// The seed every comparison renders from, the harness's RENDER_SEED.
-const RENDER_SEED: i64 = 1;
-
 #[cfg(test)]
 mod tests {
     use crate::shots::with_folder_shown_as_home;

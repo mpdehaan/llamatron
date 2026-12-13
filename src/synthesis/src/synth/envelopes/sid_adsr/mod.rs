@@ -5,16 +5,18 @@
 
 mod settings;
 mod sound;
+pub(crate) mod text;
 
-use llamatron_core::editing::kinds::whole::Whole;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::setting::Setting;
 use llamatron_strings::marks;
 
-pub use self::settings::SidAdsrEnvelope;
-pub use self::sound::*;
-use super::text;
+pub(crate) use self::settings::SidAdsrEnvelope;
+pub(crate) use self::sound::*;
+use super::text as shared;
 use crate::constants::spec;
-use crate::{keys, Layout, Offers, Part};
+use crate::synth::text as synth_text;
+use crate::{declared, MatrixOffers, Part};
 
 /// The steps of the chip's rate table, and how many times an attack's a decay or a release takes.
 const RATE_STEPS: usize = 16;
@@ -22,11 +24,11 @@ const FALL_TIMES: i64 = 3;
 
 /// The milliseconds the attack of each step of the chip's rate table takes, as the chip's documents give them, which
 /// its page shows beside the step.
-pub const ATTACK_MILLISECONDS: [i64; RATE_STEPS] =
+pub(crate) const ATTACK_MILLISECONDS: [i64; RATE_STEPS] =
     [2, 8, 16, 24, 38, 56, 68, 80, 100, 250, 500, 800, 1000, 3000, 5000, 8000];
 /// The milliseconds a decay or a release of each step takes: three times its attack, the chip's counter falling
 /// through its exponential divisions.
-pub const FALL_MILLISECONDS: [i64; RATE_STEPS] = times_over(ATTACK_MILLISECONDS, FALL_TIMES);
+pub(crate) const FALL_MILLISECONDS: [i64; RATE_STEPS] = times_over(ATTACK_MILLISECONDS, FALL_TIMES);
 
 /// Each number of a list of the rate table's steps, so many times over.
 const fn times_over(milliseconds: [i64; RATE_STEPS], times: i64) -> [i64; RATE_STEPS] {
@@ -44,22 +46,25 @@ const STARTING_FALL: i64 = 9;
 const LOUDEST_SUSTAIN: i64 = 15;
 const STARTING_SUSTAIN: i64 = 10;
 
-pub static ATTACK: SettingDeclaration<Whole> =
-    keys::rate_step(spec::ATTACK, text::MSG_ATTACK, &ATTACK_MILLISECONDS);
-pub static DECAY: SettingDeclaration<Whole> =
-    keys::rate_step(spec::DECAY, text::MSG_DECAY, &FALL_MILLISECONDS).starting(STARTING_FALL);
-pub static SUSTAIN: SettingDeclaration<Whole> =
-    keys::bounded(spec::SUSTAIN, text::MSG_SUSTAIN, (0, LOUDEST_SUSTAIN), marks::MSG_LEVEL_SHOWN)
-        .starting(STARTING_SUSTAIN);
-pub static RELEASE: SettingDeclaration<Whole> =
-    keys::rate_step(spec::RELEASE, text::MSG_RELEASE, &FALL_MILLISECONDS).starting(STARTING_FALL);
+pub(crate) static ATTACK: Setting<WholeKind> =
+    declared::rate_step(spec::ATTACK, synth_text::MSG_ATTACK, &ATTACK_MILLISECONDS);
+pub(crate) static DECAY: Setting<WholeKind> =
+    declared::rate_step(spec::DECAY, synth_text::MSG_DECAY, &FALL_MILLISECONDS)
+        .defaulting_to(STARTING_FALL);
+pub(crate) static SUSTAIN: Setting<WholeKind> = declared::bounded(
+    spec::SUSTAIN,
+    shared::MSG_SUSTAIN,
+    (0, LOUDEST_SUSTAIN),
+    marks::MSG_LEVEL_SHOWN,
+)
+.defaulting_to(STARTING_SUSTAIN);
+pub(crate) static RELEASE: Setting<WholeKind> =
+    declared::rate_step(spec::RELEASE, shared::MSG_RELEASE, &FALL_MILLISECONDS)
+        .defaulting_to(STARTING_FALL);
 
-pub static SID_ADSR: Part = Part {
+pub(crate) static SID_ADSR: Part = Part {
     name: spec::SID_ADSR,
     shown_name: text::MSG_SID_ADSR_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[],
-    offers: Offers::NOTHING,
+    offers: MatrixOffers::NOTHING,
     unhooks: &[],
 };

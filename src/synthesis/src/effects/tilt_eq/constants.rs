@@ -7,4 +7,4 @@
 pub const NAME: &str = "tilt_eq";
 
 pub const TILT: &str = "tilt";
-pub const PIVOT: &str = "pivot";
+pub(crate) const PIVOT: &str = "pivot";

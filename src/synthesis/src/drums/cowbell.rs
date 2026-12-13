@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The cowbell: two squares through a band pass.
 
-use super::{clip, length, Phase, Strike, HIGHEST_SHARE, T60};
+use super::{clip, length, DrumHitInputs, PhaseAccumulator, HIGHEST_SHARE, T60};
 use crate::dsp::{self, band_pass_pair, Biquad, BUTTERWORTH_Q};
 
 /// The cowbell's voicing: its pitch from its lowest to its highest in hertz; its shortest decay and Decay's span; Sweep's
@@ -30,13 +30,13 @@ const COWBELL_VELOCITY_LEVEL: f64 = 0.3;
 const COWBELL_COLOR_DRIVE: f64 = 2.0;
 
 /// The cowbell: two squares in a clashing ratio through a band pass, a quick fall over a held floor, and a low pass.
-pub(super) fn cowbell(strike: &Strike) -> Vec<f64> {
+pub(super) fn cowbell(strike: &DrumHitInputs) -> Vec<f64> {
     let rate = strike.rate;
     let frequency = COWBELL_LOWEST_HERTZ
         * (COWBELL_HIGHEST_HERTZ / COWBELL_LOWEST_HERTZ).powf(strike.pitch)
         * strike.tuning;
     let decay = COWBELL_SHORTEST_DECAY * COWBELL_DECAY_SPAN.powf(strike.decay);
-    let (mut low, mut high) = (Phase::new(rate), Phase::new(rate));
+    let (mut low, mut high) = (PhaseAccumulator::new(rate), PhaseAccumulator::new(rate));
     let mut squares: Vec<f64> = (0..length(decay, rate))
         .map(|place| {
             let bump = 1.0

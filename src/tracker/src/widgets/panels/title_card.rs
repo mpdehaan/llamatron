@@ -12,7 +12,6 @@ use crate::screen::constants::styles;
 use crate::screen::style::Style;
 use crate::screen::text::{cell_width, centered_start};
 use crate::visualizers::picture::CHANNELS;
-use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
@@ -133,9 +132,9 @@ fn shaded_style(color: Rgb, level: f64) -> String {
     Style::words_of(&[&Style::rgb_parts(red, green, blue), ON_BLACK])
 }
 
-type Cell = Option<(char, String)>;
+type TitleCell = Option<(char, String)>;
 
-fn line_from_cells(cells: &[Cell]) -> Text {
+fn line_from_cells(cells: &[TitleCell]) -> Text {
     let black = Style::words_of(&[styles::DEFAULT, ON_BLACK]);
     let mut line = Text::default();
     let mut run = String::new();
@@ -159,7 +158,7 @@ fn line_from_cells(cells: &[Cell]) -> Text {
 }
 
 fn centered_text(text: &str, width: usize, color: Rgb, level: f64) -> Text {
-    let mut cells: Vec<Cell> = vec![None; width];
+    let mut cells: Vec<TitleCell> = vec![None; width];
     if level > 0.0 {
         let left = centered_start(width, cell_width(text));
         let style = shaded_style(color, level);
@@ -170,31 +169,36 @@ fn centered_text(text: &str, width: usize, color: Rgb, level: f64) -> Text {
     line_from_cells(&cells)
 }
 
-pub fn title_lines(width: usize, height: usize, elapsed: f64, duration: Option<f64>) -> Vec<Text> {
-    let card = TitleCard { height, elapsed, duration, prompt: Prompt::Hidden };
+pub(crate) fn title_lines(
+    width: usize,
+    height: usize,
+    elapsed: f64,
+    duration: Option<f64>,
+) -> Vec<Text> {
+    let card = TitleCard { height, elapsed, duration, prompt: PromptVisibility::Hidden };
     card.draw(width, &mut Map::default())
 }
 
-pub fn start_lines(width: usize, height: usize, elapsed: f64) -> Vec<Text> {
-    let card = TitleCard { height, elapsed, duration: None, prompt: Prompt::Shown };
+pub(crate) fn start_lines(width: usize, height: usize, elapsed: f64) -> Vec<Text> {
+    let card = TitleCard { height, elapsed, duration: None, prompt: PromptVisibility::Shown };
     card.draw(width, &mut Map::default())
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Prompt {
+pub(crate) enum PromptVisibility {
     Shown,
     Hidden,
 }
 
 /// `elapsed` and `duration` are in seconds.
-pub struct TitleCard {
-    pub height: usize,
-    pub elapsed: f64,
-    pub duration: Option<f64>,
-    pub prompt: Prompt,
+pub(crate) struct TitleCard {
+    pub(crate) height: usize,
+    pub(crate) elapsed: f64,
+    pub(crate) duration: Option<f64>,
+    pub(crate) prompt: PromptVisibility,
 }
 
-struct Layout {
+struct TitleLayout {
     scale: usize,
     letters_width: usize,
     left: usize,
@@ -210,11 +214,11 @@ struct LetterRow<'a> {
 }
 
 impl TitleCard {
-    fn layout(&self, width: usize) -> Layout {
+    fn layout(&self, width: usize) -> TitleLayout {
         let word = about::MSG_SPLASH_WORD;
         let scale = if word_width(word, WIDE_SCALE) <= width { WIDE_SCALE } else { NARROW_SCALE };
         let letters_width = word_width(word, scale);
-        Layout {
+        TitleLayout {
             scale,
             letters_width,
             left: centered_start(width, letters_width),
@@ -225,15 +229,15 @@ impl TitleCard {
 
     fn title_height(&self) -> usize {
         let last = match self.prompt {
-            Prompt::Shown => PROMPT_ROW,
-            Prompt::Hidden => ADDRESS_ROW,
+            PromptVisibility::Shown => PROMPT_ROW,
+            PromptVisibility::Hidden => ADDRESS_ROW,
         };
         last + 1
     }
 
     fn lines(&self, width: usize) -> Vec<Text> {
         let layout = self.layout(width);
-        let mut cells: Vec<Vec<Cell>> = vec![vec![None; width]; self.height];
+        let mut cells: Vec<Vec<TitleCell>> = vec![vec![None; width]; self.height];
         self.draw_letters(&layout, &mut cells);
         self.draw_scanner(&layout, &mut cells);
         let mut lines: Vec<Text> = cells.iter().map(|row| line_from_cells(row)).collect();
@@ -242,7 +246,7 @@ impl TitleCard {
         lines
     }
 
-    fn draw_letters(&self, layout: &Layout, cells: &mut [Vec<Cell>]) {
+    fn draw_letters(&self, layout: &TitleLayout, cells: &mut [Vec<TitleCell>]) {
         let word = about::MSG_SPLASH_WORD;
         let style = shaded_style(TITLE_BLUE, ease(self.elapsed / FADE_IN_SECONDS) * layout.fade);
         let count = cell_width(word);
@@ -263,7 +267,7 @@ impl TitleCard {
         }
     }
 
-    fn draw_scanner(&self, layout: &Layout, cells: &mut [Vec<Cell>]) {
+    fn draw_scanner(&self, layout: &TitleLayout, cells: &mut [Vec<TitleCell>]) {
         let Some(line) = cells.get_mut(layout.top + SCANNER_ROW) else {
             return;
         };
@@ -277,7 +281,7 @@ impl TitleCard {
         }
     }
 
-    fn draw_address(&self, layout: &Layout, width: usize, lines: &mut [Text]) {
+    fn draw_address(&self, layout: &TitleLayout, width: usize, lines: &mut [Text]) {
         let Some(line) = lines.get_mut(layout.top + ADDRESS_ROW) else {
             return;
         };
@@ -285,8 +289,8 @@ impl TitleCard {
         *line = centered_text(about::MSG_SPLASH_ADDRESS, width, ADDRESS_BLUE, level);
     }
 
-    fn draw_prompt(&self, layout: &Layout, width: usize, lines: &mut [Text]) {
-        if self.prompt == Prompt::Hidden {
+    fn draw_prompt(&self, layout: &TitleLayout, width: usize, lines: &mut [Text]) {
+        if self.prompt == PromptVisibility::Hidden {
             return;
         }
         let Some(line) = lines.get_mut(layout.top + PROMPT_ROW) else {
@@ -301,7 +305,7 @@ impl TitleCard {
     }
 }
 
-fn draw_row(cells: &mut [Vec<Cell>], row: &LetterRow<'_>) {
+fn draw_row(cells: &mut [Vec<TitleCell>], row: &LetterRow<'_>) {
     let Ok(line) = usize::try_from(row.line) else {
         return;
     };
@@ -317,10 +321,6 @@ fn draw_row(cells: &mut [Vec<Cell>], row: &LetterRow<'_>) {
 }
 
 impl Widget for TitleCard {
-    fn measure(&self, width: usize) -> Size {
-        Size { width, height: self.height }
-    }
-
     fn draw(&self, width: usize, _map: &mut Map) -> Vec<Text> {
         self.lines(width)
     }
@@ -337,8 +337,6 @@ mod tests {
         let lines = title_lines(width, height, settled, None);
         assert_eq!(lines.len(), height);
         assert!(lines.iter().all(|line| line.cell_len() == width));
-        let card = TitleCard { height, elapsed: settled, duration: None, prompt: Prompt::Hidden };
-        assert_eq!(card.measure(width), Size { width, height });
         assert!(lines.iter().any(|line| line.text().contains(about::MSG_SPLASH_ADDRESS)));
     }
 

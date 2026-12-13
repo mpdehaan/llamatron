@@ -4,6 +4,6 @@
 //! The daemon's edge with the sound card and the computer: the output stream and its callback (player.rs), the clock notes
 //! are timed on (clock.rs), and WAV files (wav.rs).
 
-pub mod clock;
+pub(crate) mod clock;
 pub mod player;
-pub mod wav;
+pub(crate) mod wav;

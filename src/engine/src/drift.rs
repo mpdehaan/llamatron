@@ -10,11 +10,15 @@
 
 use std::collections::HashMap;
 
+use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_math::{MersenneTwister, Rational, Seed};
-use llamatron_model::file::constants::file_format;
-use llamatron_model::objects::generators::drift::{drift_at_defaults, DriftPath, DriftSettings};
-use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::schema::validation::TimeLength;
+use llamatron_model::kinds::checked::CheckedKind;
+use llamatron_model::objects::generators::drift::{
+    self as drift, drift_at_defaults, DriftPath, DriftVersions,
+};
+use llamatron_model::objects::generators::{every, GeneratorSettings};
+use llamatron_model::schema::validation::BarsOrLength;
 
 /// A pendulum's swing there and back, two lengths; and a chance's hundred percent.
 const THERE_AND_BACK: i128 = 2;
@@ -26,12 +30,12 @@ const STEP_TOWARD_B: i64 = 1;
 /// What the drifts a clip hears do to one step: added to its velocity, its probability and its degree, and the scale and
 /// root that take the clip's place, or None.
 #[derive(Clone, Debug, Default, PartialEq)]
-pub struct StepEffects {
-    pub velocity: i64,
-    pub probability: i64,
-    pub degree: i64,
-    pub scale: Option<String>,
-    pub root: Option<String>,
+pub(crate) struct StepEffects {
+    pub(crate) velocity: i64,
+    pub(crate) probability: i64,
+    pub(crate) degree: i64,
+    pub(crate) scale: Option<String>,
+    pub(crate) root: Option<String>,
 }
 
 /// What one drift picked at one trigger: its blended numbers, its degree's random part, and its scale and root overrides.
@@ -67,39 +71,30 @@ struct Overrides {
 
 /// A drift's settings as a set writes them, or none for a drift the set does not hold.
 #[derive(Clone, Copy)]
-struct DriftWritten<'d> {
+struct StoredDrift<'d> {
     settings: &'d GeneratorSettings,
     bar: Rational,
 }
 
-impl DriftWritten<'_> {
+impl StoredDrift<'_> {
     /// How long one of the drift's triggers lasts, a bar where it says nothing.
     fn every(&self) -> Rational {
-        match self.settings.every() {
-            Some(TimeLength::Bars(count)) => self.bar * Rational::whole(count as i128),
-            Some(TimeLength::Length(length)) => length,
+        match every(self.settings) {
+            Some(BarsOrLength::Bars(count)) => self.bar * Rational::whole(count as i128),
+            Some(BarsOrLength::Length(length)) => length,
             None => self.bar,
         }
     }
 
-    fn steps_to_b(&self) -> i128 {
-        self.settings.steps_to_b()
-    }
-
-    fn path(&self) -> DriftPath {
-        self.settings.path()
-    }
-
     /// A drifting number's two versions, nothing where one is not written.
-    fn versions(&self, value: &str) -> Versions {
-        let (a, b) = self.settings.version_numbers(value);
-        Versions { a, b }
+    fn versions(&self, versions: &DriftVersions<WholeKind>) -> Versions {
+        let number = |version| i128::from(self.settings.own(version).unwrap_or(0));
+        Versions { a: number(&versions.a), b: number(&versions.b) }
     }
 
     /// A scale's or a root's two versions.
-    fn overrides(&self, value: &str) -> Overrides {
-        let (a, b) = self.settings.version_texts(value);
-        Overrides { a, b }
+    fn overrides(&self, versions: &DriftVersions<CheckedKind<String>>) -> Overrides {
+        Overrides { a: self.settings.own(&versions.a), b: self.settings.own(&versions.b) }
     }
 }
 
@@ -124,7 +119,7 @@ struct Drift {
 
 impl Drift {
     /// A drift from its settings, which draws from its own seed, the song's and its name.
-    fn of(written: DriftWritten<'_>, name: &str, seed: Option<i64>) -> Drift {
+    fn of(written: StoredDrift<'_>, name: &str, seed: Option<i64>) -> Drift {
         let chooser = match seed {
             Some(seed) => {
                 let text = crate::constants::name_templates::drift_seed(&seed.to_string(), name);
@@ -134,16 +129,16 @@ impl Drift {
         };
         Drift {
             every: written.every(),
-            steps_to_b: written.steps_to_b(),
-            path: written.path(),
-            velocity: written.versions(file_format::DriftValue::VELOCITY),
-            probability: written.versions(file_format::DriftValue::PROBABILITY),
-            degree: written.versions(file_format::DriftValue::DEGREE),
-            degree_random: written.versions(file_format::DriftValue::DEGREE_RANDOM),
-            scale_chance: written.versions(file_format::DriftValue::SCALE_PROBABILITY),
-            root_chance: written.versions(file_format::DriftValue::ROOT_PROBABILITY),
-            scale: written.overrides(file_format::SongSetting::SCALE),
-            root: written.overrides(file_format::ScaleSetting::ROOT),
+            steps_to_b: i128::from(written.settings.get(&drift::STEPS_TO_B)),
+            path: written.settings.get(&drift::PATH),
+            velocity: written.versions(&drift::VELOCITY),
+            probability: written.versions(&drift::PROBABILITY),
+            degree: written.versions(&drift::DEGREE),
+            degree_random: written.versions(&drift::DEGREE_RANDOM),
+            scale_chance: written.versions(&drift::SCALE_PROBABILITY),
+            root_chance: written.versions(&drift::ROOT_PROBABILITY),
+            scale: written.overrides(&drift::SCALE),
+            root: written.overrides(&drift::ROOT),
             chooser,
             walk: vec![0],
             triggers: HashMap::new(),
@@ -235,7 +230,7 @@ fn overridden(
 }
 
 /// Every drift of a song as it plays, worked out a trigger at a time and remembered.
-pub struct DriftPlay {
+pub(crate) struct SongDrifts {
     seed: Option<i64>,
     bar: Rational,
     settings: HashMap<String, GeneratorSettings>,
@@ -245,18 +240,18 @@ pub struct DriftPlay {
     drifts: HashMap<String, Drift>,
 }
 
-impl DriftPlay {
-    pub fn new(
+impl SongDrifts {
+    pub(crate) fn new(
         seed: Option<i64>,
         bar: Rational,
         settings: HashMap<String, GeneratorSettings>,
-    ) -> DriftPlay {
-        DriftPlay { seed, bar, settings, at_defaults: drift_at_defaults(), drifts: HashMap::new() }
+    ) -> SongDrifts {
+        SongDrifts { seed, bar, settings, at_defaults: drift_at_defaults(), drifts: HashMap::new() }
     }
 
     /// A drift's settings as the set writes them, or none for a drift the set does not hold.
-    fn written(&self, name: &str) -> DriftWritten<'_> {
-        DriftWritten {
+    fn written(&self, name: &str) -> StoredDrift<'_> {
+        StoredDrift {
             settings: self.settings.get(name).unwrap_or(&self.at_defaults),
             bar: self.bar,
         }
@@ -273,7 +268,7 @@ impl DriftPlay {
 
     /// What the drifts named do to a step at a song time, their numbers added and the last one's overrides winning; origins
     /// gives where each drift's clock starts.
-    pub fn effects(
+    pub(crate) fn effects(
         &mut self,
         names: &[String],
         time: Rational,

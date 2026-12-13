@@ -4,6 +4,7 @@
 //! The song wizard's Apply tab: a summary of the song to read, its sections and each player's sound, and Apply, which
 //! adds the song to the set as one undo step and shows it on Arrange.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_song_writing::chart::Chart;
 use llamatron_song_writing::make_song;
@@ -11,14 +12,14 @@ use llamatron_strings::{legends, messages};
 
 use super::SharedState;
 use crate::fields::field::Field;
-use crate::fields::tab_box::{Tab, TabColumn};
+use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::pages::arrange::arrange_page::ArrangePage;
 use crate::pages::set::instrument::gm_sounds::gm_sound_text;
 use crate::pages::wizard::form_tab::song_time;
 use crate::prelude::*;
 
 /// What the Apply tab sums up: the page's state, the chart written from its choices, and the song's name.
-pub(super) struct ApplyView<'a> {
+pub(super) struct ApplyTabInputs<'a> {
     pub(super) state: &'a SharedState,
     pub(super) chart: &'a Chart,
     pub(super) name: &'a str,
@@ -34,8 +35,7 @@ fn key_text(chart: &Chart) -> String {
 
 /// The song's sections in order, each by its kind alone, so that a whole form fits the tab's line.
 fn form_text(chart: &Chart) -> String {
-    let kinds: Vec<&str> =
-        chart.sections.iter().map(|section| section.part.section_kind()).collect();
+    let kinds: Vec<&str> = chart.sections.iter().map(|section| section.part.word()).collect();
     kinds.join(labels::MSG_WIZARD_FORM_SPACE_JOIN)
 }
 
@@ -54,7 +54,7 @@ fn band_fields(chart: &Chart) -> Vec<Field> {
     fields
 }
 
-fn summary(view: &ApplyView<'_>) -> Vec<Field> {
+fn summary(view: &ApplyTabInputs<'_>) -> Vec<Field> {
     let chart = view.chart;
     let genre = named(
         labels::MSG_WIZARD_GENRE_SHOWN,
@@ -97,10 +97,10 @@ fn apply_button(state: &SharedState) -> Field {
 }
 
 /// The tab: the summary, then Apply under it, with what it does.
-pub(super) fn apply_tab(view: &ApplyView<'_>) -> Tab {
+pub(super) fn apply_tab(view: &ApplyTabInputs<'_>) -> FieldTab {
     let button = TabColumn::footer_row(vec![apply_button(view.state)])
         .with_remarks(vec![labels::MSG_WIZARD_APPLY_REMARK.to_string()]);
-    Tab::new(
+    FieldTab::new(
         labels::MSG_WIZARD_APPLY_TAB,
         vec![TabColumn::panel(labels::MSG_WIZARD_APPLY_HEADING, summary(view)), button],
     )

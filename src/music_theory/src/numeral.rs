@@ -4,14 +4,14 @@
 //! A chord as a Roman numeral in a key: a degree of the key's scale, and whether it is the key's own chord or
 //! one borrowed from the minor key on the same root, as bVII, bVI, bIII and iv are (HARMONY, "Borrowed Chords").
 
-use crate::constants::scales::ScaleKind;
+use crate::constants::scales::ScaleTypeWords;
 
 /// The notes a triad stacks in thirds.
 pub const TRIAD_NOTES: i64 = 3;
 
 /// Where a chord's notes come from: the key's own scale, or the minor scale on the same root.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Side {
+pub enum ScaleOrigin {
     Diatonic,
     BorrowedFromMinor,
 }
@@ -20,25 +20,25 @@ pub enum Side {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Numeral {
     degree: i64,
-    side: Side,
+    side: ScaleOrigin,
 }
 
 impl Numeral {
     /// The key's own chord on a degree, 1 to 7.
-    pub const fn diatonic(degree: i64) -> Numeral {
-        Numeral { degree, side: Side::Diatonic }
+    pub(crate) const fn diatonic(degree: i64) -> Numeral {
+        Numeral { degree, side: ScaleOrigin::Diatonic }
     }
 
     /// The chord on a degree of the minor key on the same root, such as bVII on degree 7.
-    pub const fn borrowed(degree: i64) -> Numeral {
-        Numeral { degree, side: Side::BorrowedFromMinor }
+    pub(crate) const fn borrowed(degree: i64) -> Numeral {
+        Numeral { degree, side: ScaleOrigin::BorrowedFromMinor }
     }
 
     pub fn degree(self) -> i64 {
         self.degree
     }
 
-    pub fn side(self) -> Side {
+    pub fn side(self) -> ScaleOrigin {
         self.side
     }
 
@@ -50,8 +50,8 @@ impl Numeral {
     /// The scale a step's chord is borrowed from, as a pattern's chord scale names it, or None for the key's own.
     pub fn chord_scale(self) -> Option<&'static str> {
         match self.side {
-            Side::Diatonic => None,
-            Side::BorrowedFromMinor => Some(ScaleKind::MINOR),
+            ScaleOrigin::Diatonic => None,
+            ScaleOrigin::BorrowedFromMinor => Some(ScaleTypeWords::MINOR),
         }
     }
 
@@ -59,8 +59,8 @@ impl Numeral {
     /// borrowed tone the major key does not hold (bVII's root): the notes a tune may lean on over the chord.
     pub fn tones_in_key(self) -> Vec<i64> {
         let steps = match self.side {
-            Side::Diatonic => &MAJOR_HALF_STEPS,
-            Side::BorrowedFromMinor => &MINOR_HALF_STEPS,
+            ScaleOrigin::Diatonic => &MAJOR_HALF_STEPS,
+            ScaleOrigin::BorrowedFromMinor => &MINOR_HALF_STEPS,
         };
         CHORD_TONE_DEGREES
             .iter()
@@ -93,8 +93,8 @@ impl KeyScale {
     /// The scale's kind as a set file writes it.
     pub fn kind(self) -> &'static str {
         match self {
-            KeyScale::Major => ScaleKind::MAJOR,
-            KeyScale::Minor => ScaleKind::MINOR,
+            KeyScale::Major => ScaleTypeWords::MAJOR,
+            KeyScale::Minor => ScaleTypeWords::MINOR,
         }
     }
 

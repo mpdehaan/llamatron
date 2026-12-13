@@ -8,7 +8,7 @@ use llamatron_synthesis::dsp::MOST_FRAMES;
 use llamatron_synthesis::effects::chain::ChainInput;
 use llamatron_synthesis::synth::filters::FilterState;
 
-use crate::instrument::patch::modular::Modular;
+use crate::instrument::patch::modular::PartsVoice;
 
 pub(crate) struct RightChannel {
     pub(super) buffer: Vec<f32>,
@@ -47,7 +47,7 @@ impl RightChannel {
     }
 
     /// The chorus on both channels, then the shared filter on the right.
-    pub(super) fn finish(&mut self, modular: &Modular, left: &mut [f32]) {
+    pub(super) fn finish(&mut self, modular: &PartsVoice, left: &mut [f32]) {
         let right = &mut self.buffer[..left.len()];
         if let Some(chorus) = self.chorus.as_mut() {
             chorus.process(left, right);

@@ -7,16 +7,20 @@
 //! and a hook written by hand is the chorus's hook; and a node's later nodes written by hand are the ones a change
 //! would leave standing.
 
+use llamatron_core::editing::described::HasSettings;
 use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_music_theory::tune::TuneNote;
-use llamatron_song_writing::chart::{Chart, Choices};
+use llamatron_song_writing::chart::Chart;
+use llamatron_song_writing::choices::composition::{
+    Composition, TuneNode, CHORUS_PLAN, PRE_CHORUS_PLAN, THREAD, VERSE_PLAN, WRITER,
+};
+use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::chorus_methods::plans::LinePlan;
 use llamatron_song_writing::chorus_methods::ChorusWriter;
-use llamatron_song_writing::composition::{Composition, TuneNode};
 use llamatron_song_writing::genres::presets_of;
 use llamatron_song_writing::pre_chorus_tune::PreChorusPlan;
 use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
-use llamatron_song_writing::verse_tune::Thread;
+use llamatron_song_writing::verse_tune::HookBorrowing;
 
 const SEED: i64 = 3;
 const HAND_STEP: i64 = 26;
@@ -25,8 +29,8 @@ const WRITES_ARENA_ROCK: &str = "the wizard writes arena rock";
 /// An arena rock song written with some Composition choices.
 fn song_with(composition: Composition) -> Option<Chart> {
     let subgenre = presets_of(ROCK, ARENA_ROCK)?;
-    let mut choices = Choices::new(subgenre, SEED);
-    choices.set_composition(composition);
+    let mut choices = WizardChoices::new(subgenre, SEED);
+    *choices.composition_mut() = composition;
     Some(Chart::write(&choices))
 }
 
@@ -76,11 +80,14 @@ fn another_take_of_the_verse_leaves_the_chorus_alone() {
 #[test]
 fn the_chosen_writer_and_plans_are_the_ones_written_to() {
     let mut composition = Composition::default();
-    composition.chorus_writer = Some(ChorusWriter::Expectation);
-    composition.chorus_plan = Some(LinePlan::QuestionAndAnswerTwice);
-    composition.verse_plan = Some(LinePlan::VerseOneLineTurning);
-    composition.thread = Some(Thread::OppositeShape);
-    composition.pre_chorus_plan = Some(PreChorusPlan::LineAndLineRaised);
+    let chosen = [
+        composition.set(&WRITER, Some(ChorusWriter::Expectation)),
+        composition.set(&CHORUS_PLAN, Some(LinePlan::QuestionAndAnswerTwice)),
+        composition.set(&VERSE_PLAN, Some(LinePlan::VerseOneLineTurning)),
+        composition.set(&THREAD, Some(HookBorrowing::OppositeShape)),
+        composition.set(&PRE_CHORUS_PLAN, Some(PreChorusPlan::LineAndLineRaised)),
+    ];
+    assert!(chosen.iter().all(Result::is_ok));
     let chart = song_with(composition).expect(WRITES_ARENA_ROCK);
     assert_eq!(chart.chorus.map(|tune| tune.plan), Some(LinePlan::QuestionAndAnswerTwice));
     assert_eq!(chart.verse.map(|tune| tune.plan), Some(LinePlan::VerseOneLineTurning));

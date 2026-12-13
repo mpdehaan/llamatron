@@ -9,7 +9,7 @@
 //! box whose columns mix rows with values and rows without is not read.
 
 use llamatron_ux::description::details::{
-    ColumnDescription, ColumnGroupDescription, ColumnMeasure, FieldControl, FieldDescription,
+    ColumnDescription, ColumnGroupDescription, ColumnMeasure, FieldDescription, FieldWidget,
 };
 use llamatron_ux::window::targets::TargetId;
 
@@ -339,7 +339,7 @@ fn field(label: String, value: &str, targets: &mut Targets) -> FieldDescription 
 }
 
 /// A value's control, its text and where a value from above comes from, read from its marks.
-fn control_of(value: &str) -> (FieldControl, String, Option<String>) {
+fn control_of(value: &str) -> (FieldWidget, String, Option<String>) {
     let has_picker = value.ends_with(PICKER);
     let value = value.trim_end_matches(PICKER).trim_end();
     let (value, source) = match value.rfind(FROM_ABOVE).filter(|_| value.ends_with(')')) {
@@ -347,22 +347,22 @@ fn control_of(value: &str) -> (FieldControl, String, Option<String>) {
         None => (value, None),
     };
     if value.is_empty() {
-        return (FieldControl::Fixed, String::new(), source);
+        return (FieldWidget::Fixed, String::new(), source);
     }
     if let Some(is_on) = toggle(value) {
-        return (FieldControl::Toggle { is_on }, String::new(), source);
+        return (FieldWidget::Toggle { is_on }, String::new(), source);
     }
     if let Some((control, reading)) = gauge(value) {
         return (control, reading, source);
     }
     let control = if has_picker {
-        FieldControl::Choice { choices: None }
+        FieldWidget::Choice { choices: None }
     } else if value.starts_with(OWN_EDITOR.0) && value.ends_with(OWN_EDITOR.1) {
-        FieldControl::OwnEditor
+        FieldWidget::OwnEditor
     } else if value.trim_start_matches(['+', '-']).starts_with(|cell: char| cell.is_ascii_digit()) {
-        FieldControl::Stepped
+        FieldWidget::Stepped
     } else {
-        FieldControl::Typed
+        FieldWidget::Typed
     };
     (control, value.to_string(), source)
 }
@@ -376,7 +376,7 @@ fn toggle(value: &str) -> Option<bool> {
 
 /// A gauge's place along its track and its reading, where the value is one: a run of the gauge's characters, framed
 /// or not, a centered one where it shows its middle.
-fn gauge(value: &str) -> Option<(FieldControl, String)> {
+fn gauge(value: &str) -> Option<(FieldWidget, String)> {
     let (bar, reading) = match value.split_once(GAUGE_END) {
         Some((bar, reading)) if bar.starts_with(GAUGE_START) => {
             (bar.trim_start_matches(GAUGE_START), reading)
@@ -407,7 +407,7 @@ fn gauge(value: &str) -> Option<(FieldControl, String)> {
         f64::from(cells(full.len())) / count
     };
     let fraction = (fraction * GAUGE_GRAIN).round() / GAUGE_GRAIN;
-    Some((FieldControl::Gauge { fraction, is_centered }, reading.trim().to_string()))
+    Some((FieldWidget::Gauge { fraction, is_centered }, reading.trim().to_string()))
 }
 
 /// A count of cells as the description holds it.

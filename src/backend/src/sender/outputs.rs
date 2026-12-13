@@ -24,7 +24,7 @@ use llamatron_midi::{
 use crate::audio::clock;
 use crate::audio::player::{self, Command, Commands};
 use crate::constants::wire::{event, INSTRUMENTS_PER_PORT};
-use crate::daemon::{HitStore, Struck};
+use crate::daemon::{DrumHitRequest, HitStore};
 
 const MIDI_BYTES: usize = 3;
 
@@ -47,7 +47,7 @@ impl Shared {
     }
 }
 
-pub enum Output {
+pub enum PortOutput {
     Recording {
         sent: Vec<(f64, Vec<u8>)>,
         scheduled: bool,
@@ -65,15 +65,15 @@ pub enum Output {
     Midir(midir::MidiOutputConnection),
 }
 
-impl Output {
+impl PortOutput {
     /// Send a message now.
     pub fn send(&mut self, data: &[u8]) {
         match self {
-            Output::Recording { sent, .. } => sent.push((clock::now(), data.to_vec())),
+            PortOutput::Recording { sent, .. } => sent.push((clock::now(), data.to_vec())),
             #[cfg(target_os = "macos")]
-            Output::CoreMidi(port) => port.send_now(data),
+            PortOutput::CoreMidi(port) => port.send_now(data),
             #[cfg(not(target_os = "macos"))]
-            Output::Midir(connection) => {
+            PortOutput::Midir(connection) => {
                 if let Err(problem) = connection.send(data) {
                     log::warn!("a MIDI message could not be sent: {problem}");
                 }
@@ -85,46 +85,46 @@ impl Output {
     /// Hand a message over to be sent at a reading of the clock, or at once when that moment has passed.
     pub fn send_at(&mut self, data: &[u8], at: f64) {
         match self {
-            Output::Recording { sent, scheduled } => {
+            PortOutput::Recording { sent, scheduled } => {
                 let moment = if *scheduled { at.max(clock::now()) } else { clock::now() };
                 sent.push((moment, data.to_vec()));
             }
-            Output::BuiltIn { first, shared } => built_in_note(*first, shared, data, at),
-            Output::Fluid { shared } => {
+            PortOutput::BuiltIn { first, shared } => built_in_note(*first, shared, data, at),
+            PortOutput::Fluid { shared } => {
                 let [status, first, second] = padded(data);
                 shared.send(Command::Midi { when: at - shared.delay, status, first, second });
             }
             #[cfg(target_os = "macos")]
-            Output::CoreMidi(port) => port.send_at(data, at),
+            PortOutput::CoreMidi(port) => port.send_at(data, at),
             #[cfg(not(target_os = "macos"))]
-            Output::Midir(_) => self.send(data),
+            PortOutput::Midir(_) => self.send(data),
         }
     }
 
     /// Take back every message held whose moment has not come.
     pub fn flush(&mut self) {
         match self {
-            Output::Recording { sent, .. } => {
+            PortOutput::Recording { sent, .. } => {
                 let now = clock::now();
                 sent.retain(|item| item.0 <= now);
             }
-            Output::BuiltIn { first, shared } => {
+            PortOutput::BuiltIn { first, shared } => {
                 let last = *first + INSTRUMENTS_PER_PORT - 1;
                 shared.send(Command::Forget { when: shared.forget_after(), first: *first, last });
             }
-            Output::Fluid { shared } => {
+            PortOutput::Fluid { shared } => {
                 shared.send(Command::ForgetMidi { when: shared.forget_after() });
             }
             #[cfg(target_os = "macos")]
-            Output::CoreMidi(port) => port.flush(),
+            PortOutput::CoreMidi(port) => port.flush(),
             #[cfg(not(target_os = "macos"))]
-            Output::Midir(_) => {}
+            PortOutput::Midir(_) => {}
         }
     }
 
     /// Close the port; a recording keeps only what was delivered, in the order of its moments.
     pub fn close(&mut self) {
-        if let Output::Recording { sent, scheduled: true } = self {
+        if let PortOutput::Recording { sent, scheduled: true } = self {
             let now = clock::now();
             sent.retain(|item| item.0 <= now);
             sent.sort_by(|first, second| first.0.total_cmp(&second.0));
@@ -134,7 +134,7 @@ impl Output {
     /// What a recording output was given, empty for any other.
     pub fn recorded(&self) -> Vec<(f64, Vec<u8>)> {
         match self {
-            Output::Recording { sent, .. } => sent.clone(),
+            PortOutput::Recording { sent, .. } => sent.clone(),
             _ => Vec::new(),
         }
     }
@@ -167,7 +167,7 @@ fn built_in_note(first: usize, shared: &Shared, data: &[u8], at: f64) {
     let mut hit = None;
     if engine_kind == event::NOTE_ON {
         if let Ok(mut hits) = shared.hits.lock() {
-            let struck = Struck { instrument, pitch, velocity };
+            let struck = DrumHitRequest { instrument, pitch, velocity };
             hit = hits.hit(&struck, shared.rate);
         }
     }

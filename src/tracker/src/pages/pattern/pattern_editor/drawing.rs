@@ -3,9 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the pattern editor's rows view and piano roll.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::constants::units::{HALVES, PAIR};
 use llamatron_math::Rational;
-use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::pattern::{Pattern, TIME_SIGNATURE};
 
 use super::cursor::PitchSpan;
 use super::roll::Roll;
@@ -13,16 +14,17 @@ use super::roll_edits::switches_keys;
 use super::{PatternEditor, LINES_AROUND_ROWS};
 use crate::constants::pages;
 use crate::music::patterns::{note_span, partial_cell};
-use crate::page_core::page::Drawn;
+use crate::page_core::page::PageImage;
 use crate::pages::listening::sounding_step;
-use crate::pages::pattern::pattern_editor::header::Header;
+use crate::pages::pattern::pattern_editor::header::PatternEditorHeader;
 use crate::pages::pattern::rows_view::sections::RowSection;
-use crate::pages::pattern::rows_view::GridView;
+use crate::pages::pattern::rows_view::RowsGridView;
 use crate::prelude::*;
 use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::geometry::Size;
 use crate::widgets::grids::pattern_grid::{
-    self as grid, CellKind, Edge, LabelKind, RollCell, RollRow, Rule, RuleKind, CELL_WIDTH,
+    self as grid, CellEdge, CellKind, LabelKind, RollCell, RollRow, RuledLine, RuledLineKind,
+    CELL_WIDTH,
 };
 use crate::widgets::grids::roll_grid::{RollGrid, RollPart};
 use crate::widgets::map::Map;
@@ -36,7 +38,7 @@ struct RollStep {
     in_range: bool,
 }
 
-struct Window {
+struct VisibleSteps {
     first: usize,
     last: usize,
     beats: Vec<usize>,
@@ -51,14 +53,6 @@ fn filled_columns(part: Rational) -> usize {
     (columns as usize).clamp(1, CELL_WIDTH - 1)
 }
 
-pub(super) fn fraction(length: Rational) -> String {
-    if length.denominator() == 1 {
-        length.numerator().to_string()
-    } else {
-        format!("{}/{}", length.numerator(), length.denominator())
-    }
-}
-
 impl PatternEditor {
     pub(super) fn label_width(&self, app: &App, roll: &Roll<'_>) -> usize {
         let rows_width = self.rows(app).widest_label();
@@ -69,16 +63,17 @@ impl PatternEditor {
     }
 
     pub(super) fn beats(&self, app: &App, pattern: &Pattern) -> Vec<usize> {
-        let signature =
-            pattern.time_signature().unwrap_or_else(|| app.document.song().time_signature());
+        let signature = pattern
+            .own(&TIME_SIGNATURE)
+            .unwrap_or_else(|| app.document.song().get(&TIME_SIGNATURE));
         let step_size = app.document.setlist().pattern_step_size(pattern);
         (0..pattern.step_count() as usize)
             .filter(|step| signature.starts_a_beat(step_size * Rational::whole(*step as i128)))
             .collect()
     }
 
-    fn rule(&self, kind: RuleKind, window: &Window, boxed: Option<usize>) -> RollPart {
-        RollPart::Rule(Rule {
+    fn rule(&self, kind: RuledLineKind, window: &VisibleSteps, boxed: Option<usize>) -> RollPart {
+        RollPart::Rule(RuledLine {
             kind,
             first: window.first,
             last: window.last,
@@ -88,7 +83,7 @@ impl PatternEditor {
         })
     }
 
-    fn pitch_row(&self, roll: &Roll<'_>, pitch: i64, window: &Window) -> RollPart {
+    fn pitch_row(&self, roll: &Roll<'_>, pitch: i64, window: &VisibleSteps) -> RollPart {
         let (first, last, beats) = (window.first, window.last, &window.beats);
         let on_row = pitch == window.cursor_pitch;
         let in_range = roll.in_range(pitch);
@@ -107,8 +102,11 @@ impl PatternEditor {
             let (edge, cell) = Self::step_cell(roll, &at);
             steps.push((each, edge, cell));
         }
-        let last_edge =
-            if on_row && (last == step || last == step + 1) { Edge::Cursor } else { Edge::Divider };
+        let last_edge = if on_row && (last == step || last == step + 1) {
+            CellEdge::Cursor
+        } else {
+            CellEdge::Divider
+        };
         RollPart::Pitch(RollRow {
             label: roll.row_label(pitch),
             label_kind,
@@ -118,14 +116,14 @@ impl PatternEditor {
         })
     }
 
-    fn step_cell(roll: &Roll<'_>, at: &RollStep) -> (Edge, RollCell) {
+    fn step_cell(roll: &Roll<'_>, at: &RollStep) -> (CellEdge, RollCell) {
         let RollStep { pitch, step, cursor_step, in_range } = *at;
         let start = roll.covering.get(&step).copied();
         let pitch_of_start = start.and_then(|start| roll.pitch_of(start));
         let plain_edge = if cursor_step.is_some_and(|cursor| step == cursor || step == cursor + 1) {
-            Edge::Cursor
+            CellEdge::Cursor
         } else {
-            Edge::Divider
+            CellEdge::Divider
         };
         let selected = cursor_step == Some(step);
         let note_here = start.is_some() && pitch_of_start == Some(pitch);
@@ -139,7 +137,7 @@ impl PatternEditor {
         };
         if !note_here {
             if let Some(start) = start.filter(|start| roll.ghost_pitches(*start).contains(&pitch)) {
-                let edge = if start == step { plain_edge } else { Edge::Ghost };
+                let edge = if start == step { plain_edge } else { CellEdge::Ghost };
                 return (
                     edge,
                     RollCell {
@@ -157,9 +155,9 @@ impl PatternEditor {
                 plain_edge
             } else {
                 if hollow {
-                    Edge::Hollow
+                    CellEdge::Hollow
                 } else {
-                    Edge::Note
+                    CellEdge::Note
                 }
             };
             let mark = if start != step {
@@ -182,7 +180,7 @@ impl PatternEditor {
         (plain_edge, RollCell::of(kind, selected))
     }
 
-    pub(super) fn roll_body(&self, app: &App, width: usize, height: usize) -> Drawn {
+    pub(super) fn roll_body(&self, app: &App, width: usize, height: usize) -> PageImage {
         let roll = Roll::of(app, &self.name);
         let rows = roll.rows();
         let pitch = self.cursor_pitch(&roll, &rows);
@@ -195,24 +193,28 @@ impl PatternEditor {
         let pitches = self.roll.visible_pitches(&roll, &span);
         let beats = self.beats(app, roll.pattern);
         let boxed_beside = |pitches: &[i64]| pitches.contains(&pitch).then_some(self.step);
-        let header =
-            Header { roll: &roll, width, steps: (first, last), extra: self.roll_extra(app, &roll) };
+        let header = PatternEditorHeader {
+            roll: &roll,
+            width,
+            steps: (first, last),
+            extra: self.roll_extra(app, &roll),
+        };
         let mut lines = self.header_lines(app, header);
-        let window = Window { first, last, beats: beats.clone(), cursor_pitch: pitch };
+        let window = VisibleSteps { first, last, beats: beats.clone(), cursor_pitch: pitch };
         let mut parts = vec![
-            self.rule(RuleKind::Top, &window, None),
+            self.rule(RuledLineKind::Top, &window, None),
             RollPart::StepNumbers,
-            self.rule(RuleKind::Heading, &window, boxed_beside(&pitches[..1])),
+            self.rule(RuledLineKind::Heading, &window, boxed_beside(&pitches[..1])),
         ];
         for (place, each) in pitches.iter().enumerate() {
             parts.push(self.pitch_row(&roll, *each, &window));
             if roll.starts_an_octave(*each) && place + 1 < pitches.len() {
                 let beside = boxed_beside(&pitches[place..place + PAIR]);
-                parts.push(self.rule(RuleKind::Inner, &window, beside));
+                parts.push(self.rule(RuledLineKind::Inner, &window, beside));
             }
         }
         let beside_last = boxed_beside(&pitches[pitches.len() - 1..]);
-        parts.push(self.rule(RuleKind::Bottom, &window, beside_last));
+        parts.push(self.rule(RuledLineKind::Bottom, &window, beside_last));
         let keyswitched = (first..last).filter(|step| switches_keys(&roll, *step)).collect();
         let grid = RollGrid {
             parts,
@@ -226,7 +228,7 @@ impl PatternEditor {
         let above = lines.len();
         let mut map = Map::default();
         lines.extend(grid.draw(width, &mut map));
-        Drawn {
+        PageImage {
             lines: Self::append_description(
                 lines,
                 &self.describe(app, &roll),
@@ -236,7 +238,7 @@ impl PatternEditor {
         }
     }
 
-    pub(super) fn rows_body(&self, app: &App, width: usize, height: usize) -> Drawn {
+    pub(super) fn rows_body(&self, app: &App, width: usize, height: usize) -> PageImage {
         let roll = Roll::of(app, &self.name);
         let rows = self.rows(app);
         let label_width = self.label_width(app, &roll);
@@ -253,12 +255,12 @@ impl PatternEditor {
             _ => section.and_then(RowSection::named).and_then(RowSection::hint).map(str::to_string),
         };
         let extra = vec![hint.unwrap_or_else(|| self.scale_text(app, &roll))];
-        let header = Header { roll: &roll, width, steps: (first, last), extra };
+        let header = PatternEditorHeader { roll: &roll, width, steps: (first, last), extra };
         let mut lines = self.header_lines(app, header);
         let beats = self.beats(app, roll.pattern);
         let label_width = self.label_width(app, &roll).max(rows.widest_label());
         let sounding = sounding_step(app, &self.name);
-        let view = GridView {
+        let view = RowsGridView {
             span: grid::StepSpan { first, last, beats: &beats },
             step: self.step,
             label_width,
@@ -268,7 +270,7 @@ impl PatternEditor {
         let above = lines.len();
         let mut map = Map::default();
         lines.extend(grid.draw(width, &mut map));
-        Drawn {
+        PageImage {
             lines: Self::append_description(
                 lines,
                 &self.describe(app, &roll),

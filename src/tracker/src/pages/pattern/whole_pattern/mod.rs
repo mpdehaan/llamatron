@@ -7,17 +7,16 @@ mod munging;
 mod reconfiguring;
 
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::Section;
-use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_model::schema::tables::limits::{MAX_STEPS, MIN_STEPS};
+use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::objects::pattern::{Pattern, MAX_STEPS, MIN_STEPS};
+use llamatron_model::objects::setlist::uses::counted;
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_strings::{errors, messages};
 
-pub use self::munging::munge;
-pub use self::reconfiguring::{load_over, reconfigure};
-use crate::dialogs::rename::ask_rename;
-use crate::dialogs::{typed_integer, Answer, ConfirmDialog, OpensOn, PromptDialog};
-use crate::document::uses::counted;
+pub(crate) use self::munging::munge;
+pub(crate) use self::reconfiguring::{load_over, reconfigure};
+use crate::dialogs::rename::NameQuestion;
+use crate::dialogs::{ConfirmDialog, DefaultAnswer, IntegerRange, PromptDialog};
 use crate::prelude::*;
 use crate::widgets::panels::dialog::TitleKind;
 
@@ -32,17 +31,17 @@ const MIN_STEPS_TO_REORDER: usize = 2;
 const DOUBLED: usize = 2;
 
 #[derive(Clone)]
-pub struct PatternTarget {
-    pub name: String,
-    pub step: usize,
-    pub steps: usize,
-    pub kind: TrackKind,
-    pub default_octave: i64,
-    pub scale_size: Option<i64>,
-    pub step_size: Rational,
+pub(crate) struct PatternTarget {
+    pub(crate) name: String,
+    pub(crate) step: usize,
+    pub(crate) steps: usize,
+    pub(crate) kind: TrackType,
+    pub(crate) default_octave: i64,
+    pub(crate) scale_size: Option<i64>,
+    pub(crate) step_size: Rational,
 }
 
-pub fn change_pattern(
+pub(crate) fn change_pattern(
     app: &mut App,
     name: &str,
     change: impl FnOnce(&mut Pattern) -> Result<(), String>,
@@ -61,34 +60,22 @@ pub fn change_pattern(
 }
 
 fn ask_text(app: &mut App, title: &str, value: &str, then: impl Fn(&mut App, &str) + 'static) {
-    let dialog =
-        PromptDialog::new(title, value).then(Box::new(move |app: &mut App, answer: &Answer| {
-            if let Answer::Typed(text) = answer {
-                then(app, text);
-            }
-        }));
-    app.show_dialog(Box::new(dialog));
+    app.show_dialog(Box::new(PromptDialog::new(title, value).then(then)));
 }
 
 fn confirm(app: &mut App, title: &str, lines: Vec<String>, then: impl Fn(&mut App) + 'static) {
-    let dialog = ConfirmDialog::new(title, lines, OpensOn::Yes, TitleKind::Confirm)
-        .then(Box::new(move |app: &mut App, _: &Answer| then(app)));
+    let dialog =
+        ConfirmDialog::new(title, lines, DefaultAnswer::Yes, TitleKind::Confirm).then(then);
     app.show_dialog(Box::new(dialog));
 }
 
-pub fn ask_steps(app: &mut App, target: &PatternTarget) {
+pub(crate) fn ask_steps(app: &mut App, target: &PatternTarget) {
     let name = target.name.clone();
+    let range = IntegerRange::refused_as(MIN_STEPS, MAX_STEPS, errors::ERR_STEPS_OUT_OF_RANGE);
     ask_text(app, messages::MSG_STEPS_PROMPT, &target.steps.to_string(), move |app, text| {
-        let Some(steps) = typed_integer(app, text) else {
+        let Some(steps) = range.typed(app, text) else {
             return;
         };
-        if !(MIN_STEPS..=MAX_STEPS).contains(&steps) {
-            app.refuse(&named(
-                errors::ERR_STEPS_OUT_OF_RANGE,
-                &[(fill::LOW, MIN_STEPS.into()), (fill::HIGH, MAX_STEPS.into())],
-            ));
-            return;
-        }
         let lost = app
             .document
             .setlist()
@@ -97,7 +84,7 @@ pub fn ask_steps(app: &mut App, target: &PatternTarget) {
         let name = name.clone();
         let set = move |app: &mut App| {
             change_pattern(app, &name, |pattern| {
-                pattern.set_steps(steps as i128).map_err(|problem| problem.message)
+                pattern.set_steps(steps as i128).map_err(|problem| problem.refusal.into_message())
             });
         };
         if lost > 0 {
@@ -108,6 +95,12 @@ pub fn ask_steps(app: &mut App, target: &PatternTarget) {
     });
 }
 
-pub fn rename(app: &mut App, name: &str) {
-    ask_rename(app, Section::PATTERNS, name, messages::MSG_RENAME_PATTERN_PROMPT);
+pub(crate) fn rename(app: &mut App, name: &str) {
+    NameQuestion::renaming_item(
+        app,
+        SetSectionWords::PATTERNS,
+        name,
+        messages::MSG_RENAME_PATTERN_PROMPT,
+    )
+    .ask(app);
 }

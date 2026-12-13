@@ -10,9 +10,9 @@ pub const IN_MACRO: u8 = 1;
 
 pub fn unused_function() {} // flagged
 
-pub struct Holder;
+pub struct UnusedItemsSample;
 
-impl Holder {
+impl UnusedItemsSample {
     pub const UNUSED_INSIDE: u8 = 2; // flagged
 
     pub fn described() -> String { // flagged
@@ -22,8 +22,8 @@ impl Holder {
     }
 }
 
-fn private_helper(_: Holder) {}
+fn private_helper(_: UnusedItemsSample) {}
 
 pub fn main() {
-    private_helper(Holder);
+    private_helper(UnusedItemsSample);
 }

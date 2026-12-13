@@ -5,8 +5,8 @@
 
 use llamatron_strings::legends;
 
-use crate::fields::controls::Control;
-use crate::fields::field::Enter;
+use crate::fields::controls::FieldControl;
+use crate::fields::field::EnterAction;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum EnterTarget {
@@ -49,8 +49,8 @@ impl PlainControl {
     }
 }
 
-impl Control for PlainControl {
-    fn cloned(&self) -> Box<dyn Control> {
+impl FieldControl for PlainControl {
+    fn cloned(&self) -> Box<dyn FieldControl> {
         Box::new(*self)
     }
 
@@ -58,11 +58,11 @@ impl Control for PlainControl {
         self.step_keys == StepKeys::On
     }
 
-    fn enter(&self) -> Option<Enter> {
+    fn enter(&self) -> Option<EnterAction> {
         match self.enter_target {
             EnterTarget::Nothing => None,
-            EnterTarget::PageOrPrompt => Enter::with_legend(legends::What::EDIT),
-            EnterTarget::Picker => Some(Enter::OpensPicker),
+            EnterTarget::PageOrPrompt => EnterAction::with_legend(legends::LegendWord::EDIT),
+            EnterTarget::Picker => Some(EnterAction::OpensPicker),
         }
     }
 }

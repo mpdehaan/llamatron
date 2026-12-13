@@ -4,22 +4,22 @@
 //! Draws a table of cells with headings and a cursor.
 
 use crate::prelude::*;
-use crate::screen::drawing::{cursor_mark, cursor_text, fit, fit_aligned, Align, Style, SPACE};
+use crate::screen::drawing::{cursor_mark, cursor_text, fit, fit_aligned, Align, Styles, SPACE};
 use crate::screen::text::cell_width;
 
 /// With no width, the column takes what the others leave. If `picks` is true, ENTER opens a picker
 /// there, and each value is followed by a mark.
-pub struct TableColumn<'a> {
-    pub heading: &'a str,
-    pub width: Option<usize>,
-    pub align: Align,
-    pub picks: bool,
+pub(crate) struct TableColumn<'a> {
+    pub(crate) heading: &'a str,
+    pub(crate) width: Option<usize>,
+    pub(crate) align: Align,
+    pub(crate) picks: bool,
 }
 
 impl<'a> TableColumn<'a> {
     /// Makes the column wide enough for every value it can show, so that it does not change size as
     /// values change (SP6 in UX_DRAWING.md).
-    pub fn fitting(heading: &'a str, values: &[String], picks: bool) -> TableColumn<'a> {
+    pub(crate) fn fitting(heading: &'a str, values: &[String], picks: bool) -> TableColumn<'a> {
         let suffix = if picks { cell_width(&picker_suffix()) } else { 0 };
         let widest = values.iter().map(|value| cell_width(value) + suffix).max();
         let width = widest.unwrap_or(0).max(cell_width(heading));
@@ -27,49 +27,49 @@ impl<'a> TableColumn<'a> {
     }
 }
 
-pub fn widths(columns: &[TableColumn<'_>]) -> Vec<usize> {
+pub(crate) fn widths(columns: &[TableColumn<'_>]) -> Vec<usize> {
     columns.iter().map(|column| column.width.unwrap_or(0)).collect()
 }
 
-pub fn picker_suffix() -> String {
+pub(crate) fn picker_suffix() -> String {
     format!("{SPACE}{}", marks::MSG_PICKER_MARK)
 }
 
-pub struct TableCell {
-    pub text: String,
-    pub style: &'static str,
+pub(crate) struct TableCell {
+    pub(crate) text: String,
+    pub(crate) style: &'static str,
 }
 
-pub struct TableRow {
-    pub lead: String,
-    pub lead_style: &'static str,
-    pub cells: Vec<TableCell>,
+pub(crate) struct TableRow {
+    pub(crate) lead: String,
+    pub(crate) lead_style: &'static str,
+    pub(crate) cells: Vec<TableCell>,
 }
 
 /// The cursor is on a whole row or on one cell. When it is on a cell, every cell leaves space for
 /// the mark.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TableCursor {
+pub(crate) enum TableCursor {
     Row(Option<usize>),
     Cell(Option<(usize, usize)>),
 }
 
-pub struct Table<'a> {
-    pub columns: &'a [TableColumn<'a>],
-    pub rows: Vec<TableRow>,
-    pub cursor: TableCursor,
+pub(crate) struct Table<'a> {
+    pub(crate) columns: &'a [TableColumn<'a>],
+    pub(crate) rows: Vec<TableRow>,
+    pub(crate) cursor: TableCursor,
 }
 
 impl Table<'_> {
-    pub fn lines(&self, width: usize) -> Vec<Text> {
+    pub(crate) fn lines(&self, width: usize) -> Vec<Text> {
         (0..self.rows.len()).map(|row| self.row_line(row, width)).collect()
     }
 
-    pub fn heading_line(&self, width: usize) -> Text {
+    pub(crate) fn heading_line(&self, width: usize) -> Text {
         let mark_space = SPACE.repeat(mark_width());
         let lead = self.rows.first().map_or(0, |row| cell_width(&row.lead));
         let mut line = Text::default();
-        line.append(&SPACE.repeat(lead + mark_space.len()), Style::PLAIN);
+        line.append(&SPACE.repeat(lead + mark_space.len()), Styles::PLAIN);
         let mut headings = String::new();
         let last = self.columns.len().saturating_sub(1);
         for (column_index, column) in self.columns.iter().enumerate() {
@@ -83,7 +83,7 @@ impl Table<'_> {
                     .push_str(&fit(column.heading, self.column_width(column_index, width, lead)));
             }
         }
-        line.append(&headings, Style::DIM);
+        line.append(&headings, Styles::DIM);
         line
     }
 
@@ -136,7 +136,7 @@ impl Table<'_> {
         let align = self.columns[column_index].align;
         text.append(&fit_aligned(&cell.text, value_room, align), cell.style);
         if picks {
-            text.append(marks::MSG_PICKER_MARK, Style::DIM);
+            text.append(marks::MSG_PICKER_MARK, Styles::DIM);
         }
         text
     }
@@ -160,10 +160,10 @@ mod tests {
     fn row(lead: &str, name: &str, note: &str) -> TableRow {
         TableRow {
             lead: lead.to_string(),
-            lead_style: Style::PLAIN,
+            lead_style: Styles::PLAIN,
             cells: vec![
-                TableCell { text: name.to_string(), style: Style::PLAIN },
-                TableCell { text: note.to_string(), style: Style::DIM },
+                TableCell { text: name.to_string(), style: Styles::PLAIN },
+                TableCell { text: note.to_string(), style: Styles::DIM },
             ],
         }
     }

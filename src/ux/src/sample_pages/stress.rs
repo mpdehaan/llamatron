@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The stress table, the speed harness's largest page: 1,300 cells, every one of which changes on any key.
 
-use crate::description::list::{ListCell, ListDescription, ListHeading, ListRow};
+use crate::description::list::{GlassRow, ListCell, ListDescription, ListHeading};
 use crate::sample_pages::constants::{
     STRESS_CELL_CELLS, STRESS_COLUMNS, STRESS_FIRST_COLUMN, STRESS_FIRST_TARGET, STRESS_ROWS,
     STRESS_VALUES,
@@ -27,7 +27,7 @@ impl StressTable {
         let letters = (STRESS_FIRST_COLUMN..).take(STRESS_COLUMNS as usize);
         let headings = letters
             .map(|letter| ListHeading { title: letter.to_string(), cells: STRESS_CELL_CELLS });
-        let rows = (0..STRESS_ROWS).map(|row| ListRow {
+        let rows = (0..STRESS_ROWS).map(|row| GlassRow {
             target: TargetId(STRESS_FIRST_TARGET + row),
             cells: (0..STRESS_COLUMNS).map(|column| self.cell(row, column)).collect(),
             light: None,

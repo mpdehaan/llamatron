@@ -109,7 +109,7 @@ impl PieceStyle {
         let mut after_on = false;
         for word in text.split_whitespace() {
             match word {
-                file_format::LfoSetting::ON => after_on = true,
+                file_format::LfoWords::ON => after_on = true,
                 styles::BOLD => style.bold = true,
                 ChordSymbol::DIMINISHED => style.dim = true,
                 styles::ITALIC => style.italic = true,

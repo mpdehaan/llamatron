@@ -48,7 +48,7 @@ use crate::sample_pages::page_sample::PageFile;
 use crate::sample_pages::sample_start::{SampleOpening, SampleStart};
 use crate::sample_pages::SamplePages;
 use crate::subwindows::confirmation::{Answer, Confirmation};
-use crate::subwindows::help::HelpDialog;
+use crate::subwindows::help::HelpSubwindow;
 use crate::subwindows::unreadable_pages::unreadable_pages;
 use crate::window::cursor_place::CursorPlace;
 use crate::window::engine_request::EngineRequest;
@@ -58,7 +58,7 @@ use crate::window::input::{
 };
 use crate::window::page_address::PageAddress;
 use crate::window::page_trail::PageTrail;
-use crate::window::picker::{Picker, PickerFrame, PickerSubject};
+use crate::window::picker::{PickerFrame, PickerState, PickerSubject};
 use crate::window::sidebar_state::SidebarState;
 use crate::window::targets::{TargetId, TargetTable};
 
@@ -85,8 +85,8 @@ pub struct UxWindow {
     key_region: KeyRegion,
     top_bar_cursor: usize,
     subwindow: SubwindowDescription,
-    picker: Option<Picker>,
-    help: Option<HelpDialog>,
+    picker: Option<PickerState>,
+    help: Option<HelpSubwindow>,
     confirmation: Option<Confirmation>,
     notice: InfoBarDescription,
     described: DescribedRegions,
@@ -647,7 +647,7 @@ impl UxWindow {
         let current = songs.iter().position(|name| Some(name.as_str()) == sample.current_song());
         let rows = [songs, vec![MSG_WINDOW_ADD_SONG_ROW.to_string()]].concat();
         let anchor = DropdownAnchor::TopBarButton(ActionId::SongSettings);
-        self.open_picker(Picker::of_names(
+        self.open_picker(PickerState::of_names(
             PickerSubject::Songs,
             PickerFrame::Dropdown(anchor),
             rows,
@@ -662,7 +662,12 @@ impl UxWindow {
         let ids = DIALOG_BUTTONS.iter().copied().flatten();
         let buttons = ids.filter_map(|id| BarButton::of(*id, ActionStanding::Applies));
         let frame = PickerFrame::Dialog { title: PageName::EXPORT, buttons: buttons.collect() };
-        self.open_picker(Picker::of_names(PickerSubject::Exports, frame, titles.collect(), None));
+        self.open_picker(PickerState::of_names(
+            PickerSubject::Exports,
+            frame,
+            titles.collect(),
+            None,
+        ));
     }
 
     /// Open Help on a tab, over the page whose keys it lists; with any subwindow open, F1 or F3 pressed again, close it
@@ -672,14 +677,14 @@ impl UxWindow {
             self.go_back();
             return;
         }
-        let help = HelpDialog::of(self, self.samples.about(), tab);
+        let help = HelpSubwindow::of(self, self.samples.about(), tab);
         self.subwindow = help.subwindow();
         self.help = Some(help);
     }
 
     /// Whether a picker stands open as a dialog over the glass.
     pub(crate) fn has_picker_dialog(&self) -> bool {
-        self.picker.as_ref().is_some_and(Picker::is_dialog)
+        self.picker.as_ref().is_some_and(PickerState::is_dialog)
     }
 
     /// Choose the row under the open picker's cursor, as ENTER does.
@@ -786,7 +791,7 @@ impl UxWindow {
     }
 
     /// Open a picker over the page, the only subwindow.
-    fn open_picker(&mut self, picker: Picker) {
+    fn open_picker(&mut self, picker: PickerState) {
         self.subwindow = picker.subwindow();
         self.picker = Some(picker);
     }
@@ -879,7 +884,7 @@ impl UxWindow {
                 visit.cursor = Some(place.clone());
                 let table = TargetTable::of(self.describe_page().places());
                 if let Some(anchor) = table.target(&place) {
-                    self.open_picker(Picker::of_field(name, anchor, &choices));
+                    self.open_picker(PickerState::of_field(name, anchor, &choices));
                 }
             }
             SampleMove::NotBuilt(place, title) => {

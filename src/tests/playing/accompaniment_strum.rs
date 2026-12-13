@@ -4,17 +4,16 @@
 //! An Accompaniment in strum mode strums a clip's chords after everything else in the chain has played them, even
 //! when it stands first in the chain, and of several that strum, the last one in the chain strums the clip.
 
-use llamatron_engine::realizer::SongRealizer;
+use llamatron_core::editing::word::ClosedSet;
+use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_engine::timing::{timed_events, NoteEvent};
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_tests::accompaniments::{
-    accompanied_c_then_f, keys_band, strum, AccompanimentStep, Written, PLAYER_TRACK,
+    accompanied_c_then_f, keys_band, strum, AccompanimentStep, ClipContent, PLAYER_TRACK,
 };
 use llamatron_tracker::constants::spec;
-
-const SEED: i64 = 7;
 const MIDDLE_OCTAVE: i64 = 4;
 const QUARTERS_IN_A_WHOLE_NOTE: i128 = 4;
 /// The names the set holds the Accompaniments by: a block-chords figure, and two that strum.
@@ -28,7 +27,8 @@ const WIDE_SPREAD: i64 = 60;
 /// The notes the player's clip sends, each with its start, end, MIDI number and velocity.
 fn sent(set: &Setlist) -> Vec<NoteEvent> {
     let song = set.song(spec::SONG).expect("the scenario's song");
-    let grid = SongRealizer::new(set, song, Some(SEED)).render().expect("the scenario renders");
+    let grid =
+        SongRealizer::new(set, song, Some(TEST_SEED)).render().expect("the scenario renders");
     let clip = grid.rows[0].clip_of(PLAYER_TRACK).expect("the player's clip");
     let (notes, _) = timed_events(clip, clip.scale.as_ref()).expect("the clip's notes");
     notes
@@ -54,7 +54,7 @@ fn first_chords_starts(notes: &[NoteEvent]) -> Vec<Rational> {
 #[test]
 fn a_strum_first_in_the_chain_strums_the_figure_a_later_accompaniment_plays() {
     let figure_alone =
-        accompanied_c_then_f(vec![short_beat_chords()], Written::OwnChords, MIDDLE_OCTAVE);
+        accompanied_c_then_f(vec![short_beat_chords()], ClipContent::OwnChords, MIDDLE_OCTAVE);
     let together = first_chords_starts(&sent(&figure_alone));
     assert!(together.len() > 1, "the short beat chord has several notes");
     assert!(
@@ -65,7 +65,7 @@ fn a_strum_first_in_the_chain_strums_the_figure_a_later_accompaniment_plays() {
         AccompanimentStep { name: FIRST_STRUM, settings: strum(WIDE_SPREAD) },
         short_beat_chords(),
     ];
-    let strummed = accompanied_c_then_f(strummed_steps, Written::OwnChords, MIDDLE_OCTAVE);
+    let strummed = accompanied_c_then_f(strummed_steps, ClipContent::OwnChords, MIDDLE_OCTAVE);
     let spread = first_chords_starts(&sent(&strummed));
     assert_eq!(spread.len(), together.len(), "the strum keeps every note of the chord");
     let mut distinct = spread.clone();
@@ -83,7 +83,7 @@ fn of_two_strums_in_a_chain_the_last_strums_the_clip() {
     let both = vec![step(FIRST_STRUM, NARROW_SPREAD), step(LAST_STRUM, WIDE_SPREAD)];
     let last_alone = vec![step(LAST_STRUM, WIDE_SPREAD)];
     let first_alone = vec![step(FIRST_STRUM, NARROW_SPREAD)];
-    let heard = |steps| sent(&accompanied_c_then_f(steps, Written::OwnChords, MIDDLE_OCTAVE));
+    let heard = |steps| sent(&accompanied_c_then_f(steps, ClipContent::OwnChords, MIDDLE_OCTAVE));
     let from_both = heard(both);
     assert_eq!(from_both, heard(last_alone), "the last strum is heard");
     assert_ne!(from_both, heard(first_alone), "the first strum is not");

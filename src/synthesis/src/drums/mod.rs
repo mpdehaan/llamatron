@@ -30,6 +30,7 @@ pub mod machines;
 mod rim;
 mod snare;
 mod synth_kick;
+pub(crate) mod text;
 mod triangle_tom;
 
 use std::f64::consts::{PI, TAU};
@@ -40,7 +41,7 @@ use crate::dsp::{
     self, band_pass_pair, Biquad, Random, BUTTERWORTH_Q, DECIBELS_A_DECADE, DECIBEL_BASE, HALF,
     MAX_CC_VALUE, MAX_VELOCITY, MIDDLE_C, OCTAVE, SEMITONES_AN_OCTAVE,
 };
-use crate::registry::{self, Entry};
+use crate::registry::{self, RegistryEntry};
 
 /// The knob's middle, where a knob a spec leaves out stands; each knob's place among the five; and a velocity's top.
 const MIDDLE_KNOB: f64 = 64.0;
@@ -75,11 +76,11 @@ const T60: f64 = 6.91;
 const LONGEST_HIT_SECONDS: f64 = 4.0;
 
 /// One hit of a drum, at the sample rate it was rendered for.
-pub type Hit = Arc<Vec<f32>>;
+pub type HitSamples = Arc<Vec<f32>>;
 
 /// The knobs as shares from 0 to 1, and what the note brings, which each machine's recipe reads.
 #[derive(Clone, Copy)]
-pub struct Strike {
+pub struct DrumHitInputs {
     pitch: f64,
     decay: f64,
     color: f64,
@@ -91,65 +92,77 @@ pub struct Strike {
 }
 
 /// How a drum machine renders a hit: from the strike its knobs and the note make, drawing from the hit's own noise.
-pub type Build = fn(&Strike, &mut Random) -> Vec<f64>;
+pub(crate) type Build = fn(&DrumHitInputs, &mut Random) -> Vec<f64>;
 
 /// Every drum machine, by the name a spec gives it, the file that holds it, and how it renders a hit.
-pub static REGISTRY: &[Entry<Build>] = &[
-    Entry { name: spec::KICK, file: "kick.rs", build: |strike, noise| kick::kick(strike, noise) },
-    Entry {
+pub static REGISTRY: &[RegistryEntry<Build>] = &[
+    RegistryEntry {
+        name: spec::KICK,
+        file: "kick.rs",
+        build: |strike, noise| kick::kick(strike, noise),
+    },
+    RegistryEntry {
         name: spec::HARD_KICK,
         file: "hard_kick.rs",
         build: |strike, noise| hard_kick::hard_kick(strike, noise),
     },
-    Entry {
+    RegistryEntry {
         name: spec::SYNTH_KICK,
         file: "synth_kick.rs",
         build: |strike, _noise| synth_kick::synth_kick(strike),
     },
-    Entry {
+    RegistryEntry {
         name: spec::SNARE,
         file: "snare.rs",
         build: |strike, noise| snare::snare(strike, noise),
     },
-    Entry { name: spec::CLAP, file: "clap.rs", build: |strike, noise| clap::clap(strike, noise) },
-    Entry { name: spec::RIM, file: "rim.rs", build: |strike, _noise| rim::rim(strike) },
-    Entry { name: spec::HATS, file: "hats.rs", build: |strike, noise| hats::hats(strike, noise) },
-    Entry {
+    RegistryEntry {
+        name: spec::CLAP,
+        file: "clap.rs",
+        build: |strike, noise| clap::clap(strike, noise),
+    },
+    RegistryEntry { name: spec::RIM, file: "rim.rs", build: |strike, _noise| rim::rim(strike) },
+    RegistryEntry {
+        name: spec::HATS,
+        file: "hats.rs",
+        build: |strike, noise| hats::hats(strike, noise),
+    },
+    RegistryEntry {
         name: spec::COWBELL,
         file: "cowbell.rs",
         build: |strike, _noise| cowbell::cowbell(strike),
     },
-    Entry {
+    RegistryEntry {
         name: spec::ACOUSTIC_TOM,
         file: "acoustic_tom.rs",
         build: |strike, noise| acoustic_tom::acoustic_tom(strike, noise),
     },
-    Entry {
+    RegistryEntry {
         name: spec::KARPLUS_DRUM,
         file: "karplus_drum.rs",
         build: |strike, noise| karplus_drum::karplus_drum(strike, noise),
     },
-    Entry {
+    RegistryEntry {
         name: spec::HELD_KICK,
         file: "held_kick.rs",
         build: |strike, noise| held_kick::held_kick(strike, noise),
     },
-    Entry {
+    RegistryEntry {
         name: spec::GATED_SNARE,
         file: "gated_snare.rs",
         build: |strike, noise| gated_snare::gated_snare(strike, noise),
     },
-    Entry {
+    RegistryEntry {
         name: spec::EVEN_CLAP,
         file: "even_clap.rs",
         build: |strike, noise| even_clap::even_clap(strike, noise),
     },
-    Entry {
+    RegistryEntry {
         name: spec::CLIPPED_RIM,
         file: "clipped_rim.rs",
         build: |strike, _noise| clipped_rim::clipped_rim(strike),
     },
-    Entry {
+    RegistryEntry {
         name: spec::TRIANGLE_TOM,
         file: "triangle_tom.rs",
         build: |strike, noise| triangle_tom::triangle_tom(strike, noise),
@@ -157,7 +170,8 @@ pub static REGISTRY: &[Entry<Build>] = &[
 ];
 
 /// The files of the drums' folder that are no machine of their own, besides its shared mod.rs.
-pub const HELPERS: &[&str] = &["circuit.rs", "machines.rs"];
+#[cfg(test)]
+pub(crate) const HELPERS: &[&str] = &["circuit.rs", "machines.rs", "text.rs"];
 
 /// A note a drum is asked to play: its machine by name, its knobs, the note's pitch and velocity, and the sample rate.
 pub struct DrumNote<'a> {
@@ -169,10 +183,10 @@ pub struct DrumNote<'a> {
 }
 
 /// One hit of a drum note; a machine no registry holds plays nothing, as every registry's name that builds nothing.
-pub fn render_hit(note: &DrumNote<'_>) -> Hit {
+pub fn render_hit(note: &DrumNote<'_>) -> HitSamples {
     let DrumNote { machine, knobs, pitch, velocity, rate } = *note;
     let knob = |place: usize| knobs.get(place).copied().unwrap_or(MIDDLE_KNOB) / MAX_CC_VALUE;
-    let strike = Strike {
+    let strike = DrumHitInputs {
         pitch: knob(PITCH_KNOB),
         decay: knob(DECAY_KNOB),
         color: knob(COLOR_KNOB),
@@ -220,14 +234,14 @@ fn length(seconds: f64, rate: f64) -> usize {
 }
 
 /// A phase that runs on by a frequency each sample, starting at zero, as the running sum the recipes read.
-struct Phase {
+struct PhaseAccumulator {
     phase: f64,
     rate: f64,
 }
 
-impl Phase {
-    fn new(rate: f64) -> Phase {
-        Phase { phase: 0.0, rate }
+impl PhaseAccumulator {
+    fn new(rate: f64) -> PhaseAccumulator {
+        PhaseAccumulator { phase: 0.0, rate }
     }
 
     #[inline]
@@ -316,7 +330,7 @@ mod tests {
     }
 
     /// A hit of a machine at its middle knobs but for one.
-    fn hit_with(machine: &str, place: usize, knob: f64) -> Hit {
+    fn hit_with(machine: &str, place: usize, knob: f64) -> HitSamples {
         let (rate, velocity) = (48000.0, 100.0);
         let mut knobs = [MIDDLE_KNOB; SWEEP_KNOB + 1];
         knobs[place] = knob;
@@ -324,7 +338,7 @@ mod tests {
     }
 
     /// The loudest sample of a hit between two moments.
-    fn loudest(hit: &Hit, from: f64, to: f64) -> f32 {
+    fn loudest(hit: &HitSamples, from: f64, to: f64) -> f32 {
         let rate = 48000.0;
         hit[(from * rate) as usize..(to * rate) as usize]
             .iter()

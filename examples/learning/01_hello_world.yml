@@ -41,8 +41,8 @@ songs:
     genre: Exercise
 
     tracks:
-      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 1 } }
-      - { name: pad, instrument: { device: "*FluidSynth", gm_sound: 90 } }
+      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 1 } }
+      - { name: pad, instrument: { sound_engine: fluidsynth, gm_sound: 90 } }
 
     scenes:
       - name: up

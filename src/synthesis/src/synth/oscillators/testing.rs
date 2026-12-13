@@ -21,7 +21,7 @@ pub(crate) fn played(pairs: Vec<(&str, Data)>, pitch: f64) -> Vec<f64> {
             let note = SampledNote {
                 pitch,
                 seconds: place as f64 / RATE,
-                moves: Moves::default(),
+                moves: OscillatorModulation::default(),
                 rate: RATE,
             };
             part.sample(&mut state, note).left

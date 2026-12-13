@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A row with a button: boxed, or on one line in brackets where a panel has no room for boxes.
 
-use crate::fields::controls::{Control, DrawOptions, RowDrawing};
-use crate::fields::field::{Edit, Enter, Field};
+use crate::fields::controls::{DrawOptions, FieldControl, RowDrawing};
+use crate::fields::field::{Edit, EnterAction, Field};
 use crate::prelude::*;
 use crate::screen::drawing::INDENT;
 use crate::widgets::controls::button::{Button, ButtonRow};
@@ -15,7 +15,7 @@ const NAME_LINE: usize = 1;
 
 /// How a button is drawn: in a box of three lines, or on one line in brackets.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum ButtonForm {
+pub(crate) enum ButtonStyle {
     Boxed,
     Bracketed,
 }
@@ -24,11 +24,11 @@ pub(crate) enum ButtonForm {
 pub(crate) struct ButtonControl {
     pub(crate) key_name: String,
     pub(crate) enter_what: String,
-    pub(crate) form: ButtonForm,
+    pub(crate) form: ButtonStyle,
 }
 
-impl Control for ButtonControl {
-    fn cloned(&self) -> Box<dyn Control> {
+impl FieldControl for ButtonControl {
+    fn cloned(&self) -> Box<dyn FieldControl> {
         Box::new(self.clone())
     }
 
@@ -37,8 +37,8 @@ impl Control for ButtonControl {
         let selected = drawing.is_selected.then_some(0);
         let row = ButtonRow::new(vec![button], selected);
         match self.form {
-            ButtonForm::Boxed => row.boxed_lines().iter().map(indented).collect(),
-            ButtonForm::Bracketed => {
+            ButtonStyle::Boxed => row.boxed_lines().iter().map(indented).collect(),
+            ButtonStyle::Bracketed => {
                 row.stacked(&mut Map::default()).iter().map(indented).collect()
             }
         }
@@ -46,8 +46,8 @@ impl Control for ButtonControl {
 
     fn cursor_line(&self) -> usize {
         match self.form {
-            ButtonForm::Boxed => NAME_LINE,
-            ButtonForm::Bracketed => 0,
+            ButtonStyle::Boxed => NAME_LINE,
+            ButtonStyle::Bracketed => 0,
         }
     }
 
@@ -59,8 +59,8 @@ impl Control for ButtonControl {
         Some(Button::new(&self.key_name, &row.label))
     }
 
-    fn enter(&self) -> Option<Enter> {
-        Enter::with_legend(&self.enter_what)
+    fn enter(&self) -> Option<EnterAction> {
+        EnterAction::with_legend(&self.enter_what)
     }
 
     fn press_edit(&self) -> Option<Edit> {

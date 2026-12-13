@@ -135,14 +135,14 @@ pub(crate) fn letters_typed_into_the_filter_box_stay_in_the_box_and_filter_the_s
 
 /// A button's classes after it was clicked.
 #[derive(Deserialize)]
-struct Clicked {
+struct ButtonClasses {
     classes: String,
 }
 
 pub(crate) fn the_top_bars_play_says_its_key_under_the_pointer_and_lights_when_pressed(
     tour: &mut Tour,
 ) {
-    let clicked: Clicked = tour.ask(&DoorStep::Button { hint: "Play (Space)".to_string() });
+    let clicked: ButtonClasses = tour.ask(&DoorStep::Button { hint: "Play (Space)".to_string() });
     tour.expect(clicked.classes.contains(LIT), format!("Play is not lit: {}", clicked.classes));
 }
 
@@ -214,7 +214,7 @@ pub(crate) fn the_top_bars_buttons_answer_a_click_and_the_keys_from_the_page(tou
         "Export opens a dialog of every export inside the glass",
     );
     tour.press(&["Escape"]);
-    let save: Clicked = tour.ask(&DoorStep::Button { hint: hint_of(ActionId::Save) });
+    let save: ButtonClasses = tour.ask(&DoorStep::Button { hint: hint_of(ActionId::Save) });
     tour.expect(save.classes.contains(GREYED), format!("Save is not greyed: {}", save.classes));
     tour.stop();
 }

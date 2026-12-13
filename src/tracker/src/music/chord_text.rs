@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Writes a chord's name and spells its notes.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_engine::tables::FIXED_CHORDS;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
@@ -10,8 +11,7 @@ use llamatron_model::file::constants::file_format::{
 };
 use llamatron_model::objects::choices::accidental_sign::accidental_mark;
 use llamatron_model::objects::choices::note_doubling::NoteDoubling;
-use llamatron_model::objects::choices::written_chord::{chord_said, WrittenChord};
-use llamatron_model::objects::named_choice::NamedChoice;
+use llamatron_model::objects::choices::written_chord::{chord_said, StoredChord};
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_model::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
@@ -36,26 +36,25 @@ const LETTER_STEPS_PAST_OCTAVE: [(i64, usize); 7] =
 
 #[derive(Clone, Debug)]
 pub struct ChordScale {
-    pub root: String,
-    pub kind: String,
-    pub shape: Vec<i64>,
+    pub(crate) root: String,
+    pub(crate) kind: String,
+    pub(crate) shape: Vec<i64>,
 }
 
 impl ChordScale {
-    pub fn new(root: &str, kind: &str) -> Option<ChordScale> {
+    pub(crate) fn new(root: &str, kind: &str) -> Option<ChordScale> {
         let shape = ScaleType::named(kind)?.shape().to_vec();
         Some(ChordScale { root: root.to_string(), kind: kind.to_string(), shape })
     }
 }
 
-pub struct SpelledChord {
-    pub root: String,
-    pub name: String,
-    pub long_name: String,
-    pub notes: Vec<String>,
+pub(crate) struct SpelledChord {
+    pub(crate) name: String,
+    pub(crate) long_name: String,
+    pub(crate) notes: Vec<String>,
 }
 
-pub fn in_title_case(text: &str) -> String {
+pub(crate) fn in_title_case(text: &str) -> String {
     let mut result = String::new();
     let mut after_letter = false;
     for character in text.chars() {
@@ -74,7 +73,7 @@ pub fn in_title_case(text: &str) -> String {
     result
 }
 
-pub fn borrowed(scale: Option<&ChordScale>, kind: Option<&str>) -> Option<ChordScale> {
+pub(crate) fn borrowed(scale: Option<&ChordScale>, kind: Option<&str>) -> Option<ChordScale> {
     match (scale, kind) {
         (Some(scale), Some(kind)) => {
             ChordScale::new(&scale.root, kind).or_else(|| Some(scale.clone()))
@@ -83,7 +82,7 @@ pub fn borrowed(scale: Option<&ChordScale>, kind: Option<&str>) -> Option<ChordS
     }
 }
 
-pub fn scale_text(scale: &ChordScale) -> String {
+pub(crate) fn scale_text(scale: &ChordScale) -> String {
     named(
         marks::MSG_SCALE_NAMED,
         &[
@@ -93,12 +92,12 @@ pub fn scale_text(scale: &ChordScale) -> String {
     )
 }
 
-pub fn degree_text(degree: i64, accidental: Option<&str>) -> String {
+pub(crate) fn degree_text(degree: i64, accidental: Option<&str>) -> String {
     let mark = accidental_mark(accidental);
     format!("{mark}{degree}")
 }
 
-pub fn scale_shape(scale: Option<&ChordScale>) -> Vec<i64> {
+pub(crate) fn scale_shape(scale: Option<&ChordScale>) -> Vec<i64> {
     scale.map_or(DEFAULT_SHAPE.to_vec(), |scale| scale.shape.clone())
 }
 
@@ -154,7 +153,11 @@ fn spelled_note(root: &str, half_steps: i64) -> String {
     spell_note(letter, signs)
 }
 
-pub fn root_name(scale: Option<&ChordScale>, degree: i64, accidental: Option<&str>) -> String {
+pub(crate) fn root_name(
+    scale: Option<&ChordScale>,
+    degree: i64,
+    accidental: Option<&str>,
+) -> String {
     let root = scale.map_or(DEFAULT_ROOT, |scale| scale.root.as_str());
     let shape = scale_shape(scale);
     let place = (degree - 1).rem_euclid(shape.len() as i64) as usize;
@@ -194,7 +197,7 @@ fn fixed_half_steps(symbol: Option<&str>) -> Option<&'static [i64]> {
 
 /// The half steps above its root of a chord's own notes, past the root: a fixed chord's, else its symbol's scale notes
 /// above its degree, or above its own degree where it has one.
-pub fn own_half_steps(
+pub(crate) fn own_half_steps(
     scale: Option<&ChordScale>,
     degree: i64,
     symbol: Option<&str>,
@@ -214,7 +217,7 @@ pub fn own_half_steps(
 }
 
 /// A chord's half steps with the tensions written on it added, each once.
-pub fn with_tensions(mut half_steps: Vec<i64>, tensions: &[String]) -> Vec<i64> {
+pub(crate) fn with_tensions(mut half_steps: Vec<i64>, tensions: &[String]) -> Vec<i64> {
     for tension in tensions {
         if let Some((_, added)) = TENSIONS.iter().find(|(found, _)| found == tension) {
             if !half_steps.contains(added) {
@@ -257,31 +260,35 @@ fn shown_tensions(added: &[(&str, i64)]) -> String {
 fn suffix_and_long_name(found_symbol: Option<&str>, root: &str) -> (String, String) {
     match found_symbol {
         Some(symbol) => {
-            let suffix = WrittenChord::named(symbol).map_or("", WrittenChord::suffix);
+            let suffix = StoredChord::from_word(symbol).map_or("", StoredChord::suffix);
             (suffix.to_string(), format!("{root} {}", first_chord_name(symbol)))
         }
         None => (marks::MSG_UNNAMED_CHORD_SUFFIX.to_string(), root.to_string()),
     }
 }
 
-pub struct ChordInWords {
-    pub scale: Option<ChordScale>,
-    pub degree: i64,
-    pub accidental: Option<String>,
-    pub kind: Option<String>,
-    pub symbol: Option<String>,
-    pub tensions: Vec<String>,
-    pub own_degree: Option<i64>,
+pub(crate) struct ChordInWords {
+    pub(crate) scale: Option<ChordScale>,
+    pub(crate) degree: i64,
+    pub(crate) accidental: Option<String>,
+    pub(crate) kind: Option<String>,
+    pub(crate) symbol: Option<String>,
+    pub(crate) tensions: Vec<String>,
+    pub(crate) own_degree: Option<i64>,
     /// If there is no chord symbol, a pattern's step is one note, but a progression's chord is the
     /// scale's triad.
-    pub single_note: bool,
-    pub doubling: Option<String>,
+    pub(crate) single_note: bool,
+    pub(crate) doubling: Option<String>,
 }
 
 impl ChordInWords {
     /// A scale degree's chord as its scale builds it, or as the scale of a kind borrowed from builds it, with nothing
     /// written on it.
-    pub fn of_degree(scale: Option<ChordScale>, degree: i64, kind: Option<&str>) -> ChordInWords {
+    pub(crate) fn of_degree(
+        scale: Option<ChordScale>,
+        degree: i64,
+        kind: Option<&str>,
+    ) -> ChordInWords {
         ChordInWords {
             scale,
             degree,
@@ -299,7 +306,7 @@ impl ChordInWords {
         self.single_note && self.symbol.is_none()
     }
 
-    pub fn note_names(&self) -> Vec<String> {
+    pub(crate) fn note_names(&self) -> Vec<String> {
         if self.scale.is_none() {
             return Vec::new();
         }
@@ -309,7 +316,7 @@ impl ChordInWords {
         self.spelled(self.kind.as_deref()).notes
     }
 
-    pub fn sentences(&self) -> Vec<String> {
+    pub(crate) fn sentences(&self) -> Vec<String> {
         let Some(scale) = &self.scale else {
             return vec![messages::MSG_CHORD_NO_SCALE_KNOWN.to_string()];
         };
@@ -320,7 +327,8 @@ impl ChordInWords {
             .doubling
             .iter()
             .map(|doubling| {
-                let doubling_text = NoteDoubling::named(doubling).map_or("", NoteDoubling::said);
+                let doubling_text =
+                    NoteDoubling::from_word(doubling).map_or("", NoteDoubling::said);
                 named(messages::MSG_DOUBLED_SENTENCE, &[(fill::DOUBLED, doubling_text.into())])
             })
             .collect();
@@ -384,12 +392,11 @@ impl ChordInWords {
         SpelledChord {
             name: format!("{root}{suffix}{tensions}"),
             long_name: format!("{long_name} {tensions}").trim().to_string(),
-            root,
             notes,
         }
     }
 
-    pub fn name(&self) -> String {
+    pub(crate) fn name(&self) -> String {
         if self.is_one_note() {
             return root_name(
                 borrowed(self.scale.as_ref(), self.kind.as_deref()).as_ref(),
@@ -400,14 +407,14 @@ impl ChordInWords {
         self.spelled(self.kind.as_deref()).name
     }
 
-    pub fn notes(&self) -> String {
+    pub(crate) fn notes(&self) -> String {
         if self.is_one_note() {
             return self.name();
         }
         self.spelled(self.kind.as_deref()).notes.join(marks::MSG_NOTES_SEPARATOR)
     }
 
-    pub fn status_text(&self, place: &str) -> String {
+    pub(crate) fn status_text(&self, place: &str) -> String {
         let Some(scale) = &self.scale else {
             return String::new();
         };

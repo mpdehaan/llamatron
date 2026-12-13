@@ -5,28 +5,26 @@
 //! circuit's, set only in the file.
 
 mod settings;
+pub(crate) mod text;
 
-use llamatron_core::editing::kinds::whole::Whole;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::setting::Setting;
 
-pub use self::settings::CleanAmp;
-use super::text;
+pub(crate) use self::settings::CleanAmp;
 use crate::constants::spec;
-use crate::{keys, Layout, Offers, Part};
+use crate::synth::text as synth_text;
+use crate::{declared, MatrixOffers, Part};
 
 /// How Env 1 opens a Clean amp, from linear to exponential, and how warmly it rounds off its loudest moments.
-pub static RESPONSE: SettingDeclaration<Whole> =
-    keys::percent(spec::RESPONSE, text::MSG_RESPONSE, 0);
-pub static AMP_CHARACTER: SettingDeclaration<Whole> =
-    keys::percent(spec::AMP_CHARACTER, text::MSG_AMP_CHARACTER, 0);
+pub(crate) static RESPONSE: Setting<WholeKind> =
+    declared::percent(spec::RESPONSE, synth_text::MSG_RESPONSE, 0);
+pub(crate) static AMP_CHARACTER: Setting<WholeKind> =
+    declared::percent(spec::AMP_CHARACTER, text::MSG_AMP_CHARACTER, 0);
 
 pub static CLEAN: Part = Part {
     name: spec::CLEAN,
     shown_name: text::MSG_CLEAN_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[],
-    offers: Offers::NOTHING,
+    offers: MatrixOffers::NOTHING,
     unhooks: &[],
 };
 
@@ -36,7 +34,7 @@ mod tests {
 
     use super::*;
     use crate::synth::amp::testing::{amp, loudest, FULL, LINEAR};
-    use crate::synth::amp::{compiled, AmpState, Opening};
+    use crate::synth::amp::{compiled, AmpLevel, AmpState};
 
     /// A Clean amp's Character rounds off a loud note and leaves a quiet one nearly as it was.
     #[test]
@@ -55,7 +53,7 @@ mod tests {
     #[test]
     fn a_clean_amp_is_the_signal_times_its_opening() {
         let (signal, half) = (0.8, 0.5);
-        let opening = Opening { level: half, moved: 1.0 };
+        let opening = AmpLevel { level: half, moved: 1.0 };
         let mut state = AmpState::default();
         let linear = amp(spec::CLEAN, LINEAR, 0);
         assert_eq!(linear.process(&mut state, signal, opening), signal * half);

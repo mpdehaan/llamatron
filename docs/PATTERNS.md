@@ -9,7 +9,7 @@ play patterns, and many clips can play the same one.
 
 Press `P` on the main screen. Patterns are in groups, with a tab for each. The
 list shows each pattern's type, its steps, how long it lasts and how many
-clips use it.
+clips use it, in the set's order.
 
 `Tab` moves between the row of tabs and the list. `PgUp` and `PgDn` change
 tab.
@@ -23,6 +23,8 @@ tab.
 | `C` | Copies it |
 | `G` | Moves it to another group |
 | `Bksp` | Deletes it, once nothing uses it |
+| `M` | Moves it within its group. `↑↓` carry it and `ENTER` drops it. |
+| `S` | Sorts the patterns by name |
 
 | Key on the row of tabs | What it does |
 | --- | --- |

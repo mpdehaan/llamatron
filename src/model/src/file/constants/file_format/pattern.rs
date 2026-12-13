@@ -3,24 +3,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A pattern: its settings, its rows, and the values a step's cell takes.
 
-pub struct PatternSetting;
+pub struct PatternWords;
 
-impl PatternSetting {
+impl PatternWords {
     pub const STEPS: &'static str = "steps";
     pub const STEP_SIZE: &'static str = "step_size";
     pub const TIME_SIGNATURE: &'static str = "time_signature";
     pub const ENTRY_SIZE: &'static str = "entry_size";
-    pub const DRUM: &'static str = "drum";
-    pub const KIT: &'static str = "kit";
     pub const VOICES: &'static str = "voices";
     pub const DIRECTION: &'static str = "direction";
     pub const GROUP: &'static str = "group";
     pub const SCALE_LENGTH: &'static str = "scale_length";
 }
 
-pub struct Row;
+pub struct PatternRowWords;
 
-impl Row {
+impl PatternRowWords {
     pub const DEGREE: &'static str = "degree";
     pub const GATE: &'static str = "gate";
     pub const DOT: &'static str = "dot";
@@ -48,50 +46,50 @@ impl Row {
     pub const CC3: &'static str = "cc3";
     pub const CC4: &'static str = "cc4";
     pub const SLIDE: &'static str = "slide";
-    pub const AD_NOTE: &'static str = "ad_note";
-    pub const BD_NOTE: &'static str = "bd_note";
-    pub const CD_NOTE: &'static str = "cd_note";
-    pub const DD_NOTE: &'static str = "dd_note";
-    pub const ED_NOTE: &'static str = "ed_note";
-    pub const FD_NOTE: &'static str = "fd_note";
-    pub const GD_NOTE: &'static str = "gd_note";
-    pub const HD_NOTE: &'static str = "hd_note";
-    pub const AD_VELOCITY: &'static str = "ad_velocity";
-    pub const BD_VELOCITY: &'static str = "bd_velocity";
-    pub const CD_VELOCITY: &'static str = "cd_velocity";
-    pub const DD_VELOCITY: &'static str = "dd_velocity";
-    pub const ED_VELOCITY: &'static str = "ed_velocity";
-    pub const FD_VELOCITY: &'static str = "fd_velocity";
-    pub const GD_VELOCITY: &'static str = "gd_velocity";
-    pub const HD_VELOCITY: &'static str = "hd_velocity";
-    pub const AD_RESET: &'static str = "ad_reset";
-    pub const BD_RESET: &'static str = "bd_reset";
-    pub const CD_RESET: &'static str = "cd_reset";
-    pub const DD_RESET: &'static str = "dd_reset";
-    pub const ED_RESET: &'static str = "ed_reset";
-    pub const FD_RESET: &'static str = "fd_reset";
-    pub const GD_RESET: &'static str = "gd_reset";
-    pub const HD_RESET: &'static str = "hd_reset";
+    pub(crate) const AD_NOTE: &'static str = "ad_note";
+    pub(crate) const BD_NOTE: &'static str = "bd_note";
+    pub(crate) const CD_NOTE: &'static str = "cd_note";
+    pub(crate) const DD_NOTE: &'static str = "dd_note";
+    pub(crate) const ED_NOTE: &'static str = "ed_note";
+    pub(crate) const FD_NOTE: &'static str = "fd_note";
+    pub(crate) const GD_NOTE: &'static str = "gd_note";
+    pub(crate) const HD_NOTE: &'static str = "hd_note";
+    pub(crate) const AD_VELOCITY: &'static str = "ad_velocity";
+    pub(crate) const BD_VELOCITY: &'static str = "bd_velocity";
+    pub(crate) const CD_VELOCITY: &'static str = "cd_velocity";
+    pub(crate) const DD_VELOCITY: &'static str = "dd_velocity";
+    pub(crate) const ED_VELOCITY: &'static str = "ed_velocity";
+    pub(crate) const FD_VELOCITY: &'static str = "fd_velocity";
+    pub(crate) const GD_VELOCITY: &'static str = "gd_velocity";
+    pub(crate) const HD_VELOCITY: &'static str = "hd_velocity";
+    pub(crate) const AD_RESET: &'static str = "ad_reset";
+    pub(crate) const BD_RESET: &'static str = "bd_reset";
+    pub(crate) const CD_RESET: &'static str = "cd_reset";
+    pub(crate) const DD_RESET: &'static str = "dd_reset";
+    pub(crate) const ED_RESET: &'static str = "ed_reset";
+    pub(crate) const FD_RESET: &'static str = "fd_reset";
+    pub(crate) const GD_RESET: &'static str = "gd_reset";
+    pub(crate) const HD_RESET: &'static str = "hd_reset";
     pub const STOP_C1: &'static str = "stop_c1";
-    pub const STOP_C2: &'static str = "stop_c2";
-    pub const STOP_C3: &'static str = "stop_c3";
-    pub const STOP_C4: &'static str = "stop_c4";
-    pub const STOP_C5: &'static str = "stop_c5";
+    pub(crate) const STOP_C2: &'static str = "stop_c2";
+    pub(crate) const STOP_C3: &'static str = "stop_c3";
+    pub(crate) const STOP_C4: &'static str = "stop_c4";
+    pub(crate) const STOP_C5: &'static str = "stop_c5";
     pub const RESTART_C1: &'static str = "restart_c1";
-    pub const RESTART_C2: &'static str = "restart_c2";
-    pub const RESTART_C3: &'static str = "restart_c3";
-    pub const RESTART_C4: &'static str = "restart_c4";
-    pub const RESTART_C5: &'static str = "restart_c5";
+    pub(crate) const RESTART_C2: &'static str = "restart_c2";
+    pub(crate) const RESTART_C3: &'static str = "restart_c3";
+    pub(crate) const RESTART_C4: &'static str = "restart_c4";
+    pub(crate) const RESTART_C5: &'static str = "restart_c5";
     pub const MUTE_C1: &'static str = "mute_c1";
-    pub const MUTE_C2: &'static str = "mute_c2";
+    pub(crate) const MUTE_C2: &'static str = "mute_c2";
     pub const MUTE_C3: &'static str = "mute_c3";
-    pub const MUTE_C4: &'static str = "mute_c4";
-    pub const MUTE_C5: &'static str = "mute_c5";
+    pub(crate) const MUTE_C4: &'static str = "mute_c4";
+    pub(crate) const MUTE_C5: &'static str = "mute_c5";
 }
 
-pub struct Direction;
+pub struct StepDirectionWords;
 
-impl Direction {
+impl StepDirectionWords {
     pub const FORWARD: &'static str = "forward";
     pub const REVERSE_A: &'static str = "reverse_a";
     pub const REVERSE_B: &'static str = "reverse_b";
@@ -99,7 +97,7 @@ impl Direction {
     pub const PENDULUM: &'static str = "pendulum";
     pub const RANDOM: &'static str = "random";
     pub const BROWNIAN: &'static str = "brownian";
-    pub const EITHERWAY: &'static str = "eitherway";
+    pub(crate) const EITHERWAY: &'static str = "eitherway";
 }
 
 pub static GATE_LENGTH_CHOICES: &[&str] =
@@ -208,17 +206,6 @@ pub static PATTERN_ROWS: &[&str] = &[
 pub static CC_ROWS: &[&str] = &["cc1", "cc2", "cc3", "cc4"];
 
 pub const FORWARD: &str = "forward";
-
-pub static DIRECTIONS: &[&str] = &[
-    "forward",
-    "reverse_a",
-    "reverse_b",
-    "alternate",
-    "pendulum",
-    "random",
-    "brownian",
-    "eitherway",
-];
 
 pub const NOTE_LETTERS: &str = "ABCDEFG";
 

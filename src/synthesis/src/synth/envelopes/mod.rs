@@ -8,21 +8,20 @@
 //! Each answers a level from 0 to about 1 at a time into its note, in closed form, so that no sample ever depends on the
 //! chunk it falls in. Env1 is the amp, Env2 the filter's sweep and Env3 the pitch envelope.
 
-pub mod acid_gate;
+pub(crate) mod acid_gate;
 pub mod adsr;
-pub mod ar;
-pub mod asr;
-pub mod chip_fall;
-pub mod chip_steps;
-pub mod drawing;
-pub mod sid_adsr;
+pub(crate) mod ar;
+pub(crate) mod asr;
+pub(crate) mod chip_fall;
+pub(crate) mod chip_steps;
+pub(crate) mod sid_adsr;
 #[cfg(test)]
 pub(crate) mod testing;
 #[cfg(test)]
 mod tests;
 pub mod text;
-pub mod two_stage;
-pub mod vactrol;
+pub(crate) mod two_stage;
+pub(crate) mod vactrol;
 
 /// The envelopes a voice has, Env 1 to Env 3, and each one's place among them.
 pub const ENVELOPE_COUNT: usize = 3;
@@ -31,10 +30,10 @@ pub const ENV2_PLACE: usize = 1;
 pub const ENV3_PLACE: usize = 2;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{self, Described, Layout};
-use llamatron_core::editing::edited::{Edited, Editor};
-use llamatron_core::editing::kinds::whole::Whole;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::described::{self, HasLayout, ObjectLayout};
+use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::setting::Setting;
 use llamatron_strings::{marks, synths};
 
 use self::acid_gate::AcidGateEnvelope;
@@ -43,14 +42,14 @@ use self::ar::ArEnvelope;
 use self::asr::AsrEnvelope;
 use self::chip_fall::ChipFallEnvelope;
 use self::chip_steps::ChipStepsEnvelope;
-use self::drawing::Stage;
 use self::sid_adsr::SidAdsrEnvelope;
 use self::vactrol::VactrolEnvelope;
 use crate::constants::spec;
 use crate::registry::{self, Registered};
-use crate::synth::photocell::Cell;
-use crate::values::word;
-use crate::{keys, Part};
+use crate::synth::photocell::Photocell;
+use crate::synth::sound::PartType;
+use crate::synth::text as synth_text;
+use crate::{declared, Part};
 
 /// A level too quiet to hear, below which an envelope is done.
 pub(crate) const SILENT: f64 = 1e-4;
@@ -68,10 +67,6 @@ const SNAP_SPEED: f64 = 8.0;
 const ACCENT_ATTACK: f64 = 0.001;
 const END_FADE: f64 = 0.008;
 const ACCENT_LOUDER: f64 = 0.7;
-const ACCENT_DEEPER: f64 = 0.25;
-const ENV_MOD_SHARE: f64 = 0.75;
-const CHARGE_STEP: f64 = 0.35;
-const CHARGE_SECONDS: f64 = 0.5;
 const CHIP_TICKS: f64 = 64.0;
 const CHIP_LEVELS: f64 = 15.0;
 const CHIP_FADE: f64 = 0.005;
@@ -96,20 +91,20 @@ pub struct NoteTime {
 /// accent, and whether it has fallen silent.
 #[derive(Clone, Copy, Default)]
 pub struct EnvelopeState {
-    pub released_from: Option<f64>,
+    pub(crate) released_from: Option<f64>,
     /// Where the note's envelope starts from: 0 for a fresh note, or the level a restruck voice's envelope had reached,
     /// so that striking a note again never jumps to silence and clicks.
     pub start_level: f64,
     /// The level it gave last, which a restruck voice's envelope starts from.
     pub last: f64,
-    pub drive: f64,
-    pub rise: f64,
-    pub hyperbola: f64,
-    pub accented: bool,
+    pub(crate) drive: f64,
+    pub(crate) rise: f64,
+    pub(crate) hyperbola: f64,
+    pub(crate) accented: bool,
     pub done: bool,
 }
 
-pub enum EnvelopePart {
+pub enum CompiledEnvelope {
     Adsr {
         attack: f64,
         hold: f64,
@@ -126,7 +121,7 @@ pub enum EnvelopePart {
         release_step: f64,
     },
     /// A photoresistor cell, the vactrol's.
-    Photocell(Cell),
+    Photocell(Photocell),
     AcidGate(acid_gate::AcidGate),
     ChipSteps(chip_steps::ChipSteps),
     ChipFall(chip_fall::ChipFall),
@@ -135,22 +130,20 @@ pub enum EnvelopePart {
     Off,
 }
 
-/// What the acid gate and the vactrol remember across the notes of their instrument: the capacitor's charge, the cell's
-/// light, and when each was left, in seconds on the voice's clock, with how many hits the vactrol has had.
+/// What the vactrol remembers across the notes of its instrument: the cell's light, and when it was left, in seconds on
+/// the voice's clock, with how many hits it has had.
 #[derive(Clone, Copy, Default)]
 pub struct EnvelopeMemory {
-    pub charge: f64,
-    pub charged_at: f64,
-    pub left: f64,
-    pub left_at: f64,
-    pub hits: u64,
+    pub(crate) left: f64,
+    pub(crate) left_at: f64,
+    pub(crate) hits: u64,
     /// The vactrol's last note: its state as it started, and when, from which its light at any later moment is worked out.
-    pub last_note: Option<(EnvelopeState, f64)>,
+    pub(crate) last_note: Option<(EnvelopeState, f64)>,
     /// The vactrol cell's light history, 0 when rested to 1 when long lit, and when it was last worked out.
-    pub history: f64,
-    pub history_at: f64,
+    pub(crate) history: f64,
+    pub(crate) history_at: f64,
     /// When the vactrol's last note was released, once it has been, in seconds on the voice's clock.
-    pub released_at: Option<f64>,
+    pub(crate) released_at: Option<f64>,
 }
 
 impl EnvelopeMemory {
@@ -166,19 +159,20 @@ impl EnvelopeMemory {
 /// The envelope type that is no envelope, which Env2 and Env3 may hold.
 pub const OFF: &str = spec::NONE;
 
-/// An envelope part from its spec, built by its registry's entry; resonance is the filter's, which the acid gate's
-/// capacitor is fed through. A type no entry holds is no envelope.
-pub fn compiled(spec: &Data, resonance: f64) -> EnvelopePart {
-    let named = word(spec, spec::TYPE, spec::ADSR);
-    match registry::entry(REGISTRY, named) {
-        Some(entry) => entry.kind.compiled(spec, resonance),
-        None => EnvelopePart::Off,
+/// An envelope's type, the ADSR where its data names none.
+static ENVELOPE_TYPE: PartType = PartType::playing(spec::ADSR);
+
+/// An envelope part from its spec, built by its registry's entry. A type no entry holds is no envelope.
+pub fn compiled(spec: &Data) -> CompiledEnvelope {
+    match registry::entry(REGISTRY, &ENVELOPE_TYPE.value_in(spec)) {
+        Some(entry) => entry.kind.compiled(spec),
+        None => CompiledEnvelope::Off,
     }
 }
 
 /// Which envelope type an entry is, each building its type's object.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum EnvelopeKind {
+pub(crate) enum EnvelopeType {
     AcidGate,
     Adsr,
     Ar,
@@ -190,68 +184,29 @@ pub enum EnvelopeKind {
     Off,
 }
 
-impl EnvelopeKind {
-    /// The envelope of this type that the part's data holds, as the voice plays it; resonance is the filter's, which
-    /// the acid gate's capacitor is fed through.
-    fn compiled(self, data: &Data, resonance: f64) -> EnvelopePart {
+impl EnvelopeType {
+    /// The envelope of this type that the part's data holds, as the voice plays it.
+    fn compiled(self, data: &Data) -> CompiledEnvelope {
         match self {
-            EnvelopeKind::AcidGate => AcidGateEnvelope::from_data(data).compiled(resonance),
-            EnvelopeKind::Adsr => AdsrEnvelope::from_data(data).compiled(),
-            EnvelopeKind::Ar => ArEnvelope::from_data(data).compiled(),
-            EnvelopeKind::Asr => AsrEnvelope::from_data(data).compiled(),
-            EnvelopeKind::ChipFall => ChipFallEnvelope::from_data(data).compiled(),
-            EnvelopeKind::ChipSteps => ChipStepsEnvelope::from_data(data).compiled(),
-            EnvelopeKind::SidAdsr => SidAdsrEnvelope::from_data(data).compiled(),
-            EnvelopeKind::Vactrol => VactrolEnvelope::from_data(data).compiled(),
-            EnvelopeKind::Off => EnvelopePart::Off,
+            EnvelopeType::AcidGate => AcidGateEnvelope::from_data(data).compiled(),
+            EnvelopeType::Adsr => AdsrEnvelope::from_data(data).compiled(),
+            EnvelopeType::Ar => ArEnvelope::from_data(data).compiled(),
+            EnvelopeType::Asr => AsrEnvelope::from_data(data).compiled(),
+            EnvelopeType::ChipFall => ChipFallEnvelope::from_data(data).compiled(),
+            EnvelopeType::ChipSteps => ChipStepsEnvelope::from_data(data).compiled(),
+            EnvelopeType::SidAdsr => SidAdsrEnvelope::from_data(data).compiled(),
+            EnvelopeType::Vactrol => VactrolEnvelope::from_data(data).compiled(),
+            EnvelopeType::Off => CompiledEnvelope::Off,
         }
     }
-
-    /// The words of the settings this type's object holds, in its file's order; none for Off.
-    fn names(self) -> Vec<&'static str> {
-        match self {
-            EnvelopeKind::AcidGate => AcidGateEnvelope::names(),
-            EnvelopeKind::Adsr => AdsrEnvelope::names(),
-            EnvelopeKind::Ar => ArEnvelope::names(),
-            EnvelopeKind::Asr => AsrEnvelope::names(),
-            EnvelopeKind::ChipFall => ChipFallEnvelope::names(),
-            EnvelopeKind::ChipSteps => ChipStepsEnvelope::names(),
-            EnvelopeKind::SidAdsr => SidAdsrEnvelope::names(),
-            EnvelopeKind::Vactrol => VactrolEnvelope::names(),
-            EnvelopeKind::Off => Vec::new(),
-        }
-    }
-
-    /// The editor of this type's object, for its page; None for Off, which has no settings.
-    fn editor(self) -> Option<Editor> {
-        match self {
-            EnvelopeKind::AcidGate => Some(Editor::of::<AcidGateEnvelope>()),
-            EnvelopeKind::Adsr => Some(Editor::of::<AdsrEnvelope>()),
-            EnvelopeKind::Ar => Some(Editor::of::<ArEnvelope>()),
-            EnvelopeKind::Asr => Some(Editor::of::<AsrEnvelope>()),
-            EnvelopeKind::ChipFall => Some(Editor::of::<ChipFallEnvelope>()),
-            EnvelopeKind::ChipSteps => Some(Editor::of::<ChipStepsEnvelope>()),
-            EnvelopeKind::SidAdsr => Some(Editor::of::<SidAdsrEnvelope>()),
-            EnvelopeKind::Vactrol => Some(Editor::of::<VactrolEnvelope>()),
-            EnvelopeKind::Off => None,
-        }
-    }
-}
-
-/// The words of the settings the envelope type of a name holds; None for a name no registry holds.
-pub fn names(name: &str) -> Option<Vec<&'static str>> {
-    Some(registry::entry(REGISTRY, name)?.kind.names())
-}
-
-/// The editor of the envelope type of a name, for its page; None for Off or a name no registry holds.
-pub fn editor(name: &str) -> Option<Editor> {
-    registry::entry(REGISTRY, name)?.kind.editor()
 }
 
 /// An envelope type's settings: one tab, its entries in one column, headed by nothing, which the page shows under the
 /// type in its slot's column.
-pub(crate) fn envelope_layout<O: Described>(entries: Vec<described::Entry<O>>) -> Layout<O> {
-    Layout::column(synths::MSG_ENVELOPES_TAB, entries)
+pub(crate) fn envelope_layout<O: HasLayout>(
+    entries: Vec<described::ObjectSetting<O>>,
+) -> ObjectLayout<O> {
+    ObjectLayout::column(synths::MSG_ENVELOPES_TAB, entries)
 }
 
 /// The longest an envelope's stage of attack, decay or release reaches, in milliseconds, and where the ADSR, the AR and
@@ -263,31 +218,32 @@ const STARTING_RELEASE: i64 = 200;
 const MOST_CURVE: i64 = 100;
 const STARTING_CURVE: i64 = 50;
 
-pub static ATTACK: SettingDeclaration<Whole> =
-    keys::milliseconds(spec::ATTACK, text::MSG_ATTACK, (0, LONGEST_STAGE))
-        .starting(STARTING_ATTACK);
-pub static RELEASE: SettingDeclaration<Whole> =
-    keys::milliseconds(spec::RELEASE, text::MSG_RELEASE, (0, LONGEST_STAGE))
-        .starting(STARTING_RELEASE);
-pub static ATTACK_CURVE: SettingDeclaration<Whole> = keys::bounded(
+pub(crate) static ATTACK: Setting<WholeKind> =
+    declared::milliseconds(spec::ATTACK, synth_text::MSG_ATTACK, (0, LONGEST_STAGE))
+        .defaulting_to(STARTING_ATTACK);
+pub static RELEASE: Setting<WholeKind> =
+    declared::milliseconds(spec::RELEASE, text::MSG_RELEASE, (0, LONGEST_STAGE))
+        .defaulting_to(STARTING_RELEASE);
+pub(crate) static ATTACK_CURVE: Setting<WholeKind> = declared::bounded(
     spec::ATTACK_CURVE,
     text::MSG_ATTACK_CURVE,
     (-MOST_CURVE, MOST_CURVE),
     marks::MSG_SIGNED_NUMBER_SHOWN,
 )
-.starting(STARTING_CURVE);
+.defaulting_to(STARTING_CURVE);
 /// The longest stage the ADSR's Decay reaches, for the ADSR's own keys.
 pub(crate) const LONGEST_DECAY: i64 = LONGEST_STAGE;
 
-/// One envelope type as the program knows it: its name, its description beside its sound (none for Off), and which
-/// type it is.
-pub struct Entry {
+/// One envelope type as the program knows it: its name, its description beside its sound (none for Off), which type it
+/// is, and its editor (none for Off).
+pub struct EnvelopeEntry {
     pub name: &'static str,
     pub part: Option<&'static Part>,
-    pub kind: EnvelopeKind,
+    pub(crate) kind: EnvelopeType,
+    pub(crate) editor: Option<SavedObjectAccess>,
 }
 
-impl Registered for Entry {
+impl Registered for EnvelopeEntry {
     fn name(&self) -> &'static str {
         self.name
     }
@@ -299,112 +255,105 @@ impl Registered for Entry {
     fn shown_name(&self) -> &'static str {
         self.part.map_or(text::MSG_OFF_NAME, |part| part.shown_name)
     }
+
+    fn editor(&self) -> Option<SavedObjectAccess> {
+        self.editor
+    }
 }
 
 /// Every envelope type, the one list of them.
-pub static REGISTRY: &[Entry] = &[
-    Entry {
+pub static REGISTRY: &[EnvelopeEntry] = &[
+    EnvelopeEntry {
         name: acid_gate::ACID_GATE.name,
         part: Some(&acid_gate::ACID_GATE),
-        kind: EnvelopeKind::AcidGate,
+        kind: EnvelopeType::AcidGate,
+        editor: Some(SavedObjectAccess::of::<AcidGateEnvelope>()),
     },
-    Entry { name: adsr::ADSR.name, part: Some(&adsr::ADSR), kind: EnvelopeKind::Adsr },
-    Entry { name: ar::AR.name, part: Some(&ar::AR), kind: EnvelopeKind::Ar },
-    Entry { name: asr::ASR.name, part: Some(&asr::ASR), kind: EnvelopeKind::Asr },
-    Entry {
+    EnvelopeEntry {
+        name: adsr::ADSR.name,
+        part: Some(&adsr::ADSR),
+        kind: EnvelopeType::Adsr,
+        editor: Some(SavedObjectAccess::of::<AdsrEnvelope>()),
+    },
+    EnvelopeEntry {
+        name: ar::AR.name,
+        part: Some(&ar::AR),
+        kind: EnvelopeType::Ar,
+        editor: Some(SavedObjectAccess::of::<ArEnvelope>()),
+    },
+    EnvelopeEntry {
+        name: asr::ASR.name,
+        part: Some(&asr::ASR),
+        kind: EnvelopeType::Asr,
+        editor: Some(SavedObjectAccess::of::<AsrEnvelope>()),
+    },
+    EnvelopeEntry {
         name: chip_fall::CHIP_FALL.name,
         part: Some(&chip_fall::CHIP_FALL),
-        kind: EnvelopeKind::ChipFall,
+        kind: EnvelopeType::ChipFall,
+        editor: Some(SavedObjectAccess::of::<ChipFallEnvelope>()),
     },
-    Entry {
+    EnvelopeEntry {
         name: chip_steps::CHIP_STEPS.name,
         part: Some(&chip_steps::CHIP_STEPS),
-        kind: EnvelopeKind::ChipSteps,
+        kind: EnvelopeType::ChipSteps,
+        editor: Some(SavedObjectAccess::of::<ChipStepsEnvelope>()),
     },
-    Entry { name: OFF, part: None, kind: EnvelopeKind::Off },
-    Entry {
+    EnvelopeEntry { name: OFF, part: None, kind: EnvelopeType::Off, editor: None },
+    EnvelopeEntry {
         name: sid_adsr::SID_ADSR.name,
         part: Some(&sid_adsr::SID_ADSR),
-        kind: EnvelopeKind::SidAdsr,
+        kind: EnvelopeType::SidAdsr,
+        editor: Some(SavedObjectAccess::of::<SidAdsrEnvelope>()),
     },
-    Entry {
+    EnvelopeEntry {
         name: vactrol::VACTROL.name,
         part: Some(&vactrol::VACTROL),
-        kind: EnvelopeKind::Vactrol,
+        kind: EnvelopeType::Vactrol,
+        editor: Some(SavedObjectAccess::of::<VactrolEnvelope>()),
     },
 ];
 
-/// Every envelope type a slot offers, each its name and its name on the picker, Off among them, which only Env 2 and
-/// Env 3 may be.
+/// Every envelope type a slot offers, each its name and its name on the picker, Off among them, which Env 1 may be only
+/// behind a drum's oscillators.
 pub fn offered() -> Vec<(&'static str, &'static str)> {
     registry::offered(REGISTRY)
 }
 
-/// The description of the envelope type of a name, where one is registered.
-pub fn envelope(name: &str) -> Option<&'static Part> {
-    registry::part(REGISTRY, name)
-}
-
-impl EnvelopePart {
-    /// Whether the envelope's accent adds a sweep of its own to the filter through Env 2, as the acid gate's does.
-    pub fn accents(&self) -> bool {
-        matches!(self, EnvelopePart::AcidGate(_))
-    }
-
+impl CompiledEnvelope {
     /// Whether the note's velocity is how hard the envelope is struck, rather than a level applied after it.
     pub fn takes_velocity(&self) -> bool {
-        matches!(self, EnvelopePart::Photocell(_))
+        matches!(self, CompiledEnvelope::Photocell(_))
     }
 
-    /// Start a note's envelope, from what its instrument remembers, seconds being the note's start on the voice clock; the
-    /// acid gate returns its accent's extra filter depth and its short decay.
-    pub fn start(
-        &self,
-        memory: &mut EnvelopeMemory,
-        velocity: f64,
-        seconds: f64,
-    ) -> (EnvelopeState, f64, Option<f64>) {
+    /// Start a note's envelope, from what its instrument remembers, seconds being the note's start on the voice clock.
+    pub fn start(&self, memory: &mut EnvelopeMemory, velocity: f64, seconds: f64) -> EnvelopeState {
         match self {
-            EnvelopePart::Photocell(cell) => (cell.start(memory, velocity, seconds), 0.0, None),
-            EnvelopePart::AcidGate(gate) => gate.start(memory, velocity, seconds),
-            _ => (EnvelopeState::default(), 0.0, None),
+            CompiledEnvelope::Photocell(cell) => cell.start(memory, velocity, seconds),
+            CompiledEnvelope::AcidGate(gate) => gate.start(velocity),
+            _ => EnvelopeState::default(),
         }
     }
 
-    /// The envelope's level at a time into its note; short, when given, is a decay an accent forces in place of the
-    /// envelope's own. Marks the state done once the note has fallen silent.
+    /// The envelope's level at a time into its note. Marks the state done once the note has fallen silent.
     #[inline]
-    pub fn level(&self, state: &mut EnvelopeState, note: NoteTime, short: Option<f64>) -> f64 {
-        let level = self.level_now(state, note, short);
+    pub fn level(&self, state: &mut EnvelopeState, note: NoteTime) -> f64 {
+        let level = self.level_now(state, note);
         state.last = level;
         level
     }
 
-    /// A note struck from rest at full velocity, drawn stage by stage from the envelope's own levels; None for a type
-    /// whose levels make no picture of stages: the acid gate (its accent and its charge carried from note to note), the
-    /// chip's steps and fall (a table of levels a step at a time, not a curve), and Off.
-    pub fn drawn(&self) -> Option<Vec<Stage>> {
+    fn level_now(&self, state: &mut EnvelopeState, note: NoteTime) -> f64 {
         match self {
-            EnvelopePart::Adsr { .. } => Some(self.adsr_drawn()),
-            EnvelopePart::SidAdsr { held, release_step } => {
-                Some(sid_adsr::sid_drawn(held, *release_step))
-            }
-            EnvelopePart::Photocell(cell) => Some(cell.drawn()),
-            _ => None,
-        }
-    }
-
-    fn level_now(&self, state: &mut EnvelopeState, note: NoteTime, short: Option<f64>) -> f64 {
-        match self {
-            EnvelopePart::Adsr { .. } => self.adsr_level(state, note, short),
-            EnvelopePart::SidAdsr { held, release_step } => {
+            CompiledEnvelope::Adsr { .. } => self.adsr_level(state, note),
+            CompiledEnvelope::SidAdsr { held, release_step } => {
                 sid_adsr::sid_level(held, *release_step, state, note)
             }
-            EnvelopePart::Photocell(cell) => cell.level(state, note),
-            EnvelopePart::AcidGate(gate) => gate.level(state, note),
-            EnvelopePart::ChipSteps(steps) => steps.level(state, note),
-            EnvelopePart::ChipFall(fall) => fall.level(state, note),
-            EnvelopePart::Off => 0.0,
+            CompiledEnvelope::Photocell(cell) => cell.level(state, note),
+            CompiledEnvelope::AcidGate(gate) => gate.level(state, note),
+            CompiledEnvelope::ChipSteps(steps) => steps.level(state, note),
+            CompiledEnvelope::ChipFall(fall) => fall.level(state, note),
+            CompiledEnvelope::Off => 0.0,
         }
     }
 }

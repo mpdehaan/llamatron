@@ -13,7 +13,7 @@ use llamatron_music_theory::numeral::Numeral;
 use llamatron_music_theory::tune::TuneNote;
 
 use crate::chorus_methods::lines::{end, moved, Ending, LINE_BARS, LINE_TICKS, STRONG_BEAT_TICKS};
-use crate::chorus_methods::operations::{LineSource, Operation};
+use crate::chorus_methods::operations::{Operation, OperationInputs};
 use crate::chorus_methods::writer::Writer;
 use crate::subgenre::TICKS_IN_A_BAR;
 
@@ -37,7 +37,7 @@ pub enum TwelveBarForm {
 }
 
 /// What a twelve-bar's tune is written from: its writer, and its chords, a bar each, for twelve bars.
-pub struct TwelveBarRequest<'a> {
+pub struct TwelveBarInputs<'a> {
     pub writer: &'a dyn Writer,
     pub chords: &'a [Numeral],
     pub form: TwelveBarForm,
@@ -47,13 +47,13 @@ pub struct TwelveBarRequest<'a> {
 /// room the tune leaves.
 pub struct TwelveBarTune {
     pub notes: Vec<TuneNote>,
-    pub hook: Vec<TuneNote>,
+    pub(crate) hook: Vec<TuneNote>,
     pub answers: Vec<TuneNote>,
 }
 
 /// The twelve-bar's tune in its form.
 pub fn twelve_bar_tune(
-    request: &TwelveBarRequest<'_>,
+    request: &TwelveBarInputs<'_>,
     generator: &mut MersenneTwister,
 ) -> TwelveBarTune {
     let mut line = request.writer.hook(bars_from(request.chords, 0), generator);
@@ -72,7 +72,7 @@ fn bars_from(chords: &[Numeral], bar: usize) -> &[Numeral] {
 
 /// The line, the line staying put over the fourth chord, and the closing line, each in its four bars.
 fn sung_lines(
-    request: &TwelveBarRequest<'_>,
+    request: &TwelveBarInputs<'_>,
     line: &[TuneNote],
     generator: &mut MersenneTwister,
 ) -> TwelveBarTune {
@@ -86,7 +86,7 @@ fn sung_lines(
 
 /// The riff said through the first line, moved whole over the second line's chords, then the closing line.
 fn riff_chorus(
-    request: &TwelveBarRequest<'_>,
+    request: &TwelveBarInputs<'_>,
     line: &[TuneNote],
     generator: &mut MersenneTwister,
 ) -> TwelveBarTune {
@@ -97,7 +97,7 @@ fn riff_chorus(
     }
     for statement in 0..STATEMENTS_IN_A_LINE {
         let bar = BARS_IN_A_LINE + statement * RIFF_BARS;
-        let remade = Remade { line: &riff, bar, operation: Operation::Sequence };
+        let remade = LineRemake { line: &riff, bar, operation: Operation::Sequence };
         let fitted = made(request, &remade, generator);
         notes.extend(moved(&fitted, bar * TICKS_IN_A_BAR, 0));
     }
@@ -109,7 +109,7 @@ fn riff_chorus(
 /// Four short calls, the line's first half bar at each bar, then the refrain: the line, the line staying put, and the
 /// closing line, in the last eight bars.
 fn stop_time(
-    request: &TwelveBarRequest<'_>,
+    request: &TwelveBarInputs<'_>,
     line: &[TuneNote],
     generator: &mut MersenneTwister,
 ) -> TwelveBarTune {
@@ -131,7 +131,7 @@ fn stop_time(
 /// The answering instrument's answer in each line's last two bars: the writer's answer to the line over those bars'
 /// chords, ending open so that it leads on, the last one round to the next chorus.
 fn answers(
-    request: &TwelveBarRequest<'_>,
+    request: &TwelveBarInputs<'_>,
     line: &[TuneNote],
     generator: &mut MersenneTwister,
 ) -> Vec<TuneNote> {
@@ -146,7 +146,7 @@ fn answers(
 }
 
 /// A line to make from another: the line, the bar from whose chords on it is made, and the operation.
-struct Remade<'a> {
+struct LineRemake<'a> {
     line: &'a [TuneNote],
     bar: usize,
     operation: Operation,
@@ -154,22 +154,22 @@ struct Remade<'a> {
 
 /// The line staying put over the chords from a bar on, ending as it did.
 fn staying(
-    request: &TwelveBarRequest<'_>,
+    request: &TwelveBarInputs<'_>,
     line: &[TuneNote],
     bar: usize,
     generator: &mut MersenneTwister,
 ) -> Vec<TuneNote> {
-    let remade = Remade { line, bar, operation: Operation::StayPut };
+    let remade = LineRemake { line, bar, operation: Operation::StayPut };
     made(request, &remade, generator)
 }
 
 /// A line made from another by an operation, over the chords from a bar on.
 fn made(
-    request: &TwelveBarRequest<'_>,
-    remade: &Remade<'_>,
+    request: &TwelveBarInputs<'_>,
+    remade: &LineRemake<'_>,
     generator: &mut MersenneTwister,
 ) -> Vec<TuneNote> {
-    let source = LineSource {
+    let source = OperationInputs {
         hook: remade.line,
         chords: bars_from(request.chords, remade.bar),
         writer: request.writer,
@@ -179,7 +179,7 @@ fn made(
 
 /// The writer's answer to the line, over the chords from a bar on, closing home.
 fn closing_line(
-    request: &TwelveBarRequest<'_>,
+    request: &TwelveBarInputs<'_>,
     line: &[TuneNote],
     bar: usize,
     generator: &mut MersenneTwister,

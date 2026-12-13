@@ -9,4 +9,4 @@ pub(crate) mod reading;
 pub mod style;
 pub mod svg;
 pub mod text;
-pub mod themes;
+pub(crate) mod themes;

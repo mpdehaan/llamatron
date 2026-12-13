@@ -6,8 +6,8 @@
 //! scored on the measures of a good hook, weighted; and one is drawn from the top band by the song's seed, never simply
 //! the single highest, so that two songs do not share the safest hook.
 
-pub mod rhythm;
-pub mod shape;
+pub(crate) mod rhythm;
+pub(crate) mod shape;
 
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::hook_measures::{
@@ -17,7 +17,7 @@ use llamatron_music_theory::hook_measures::{
 use llamatron_music_theory::numeral::Numeral;
 use llamatron_music_theory::tune::TuneNote;
 
-use crate::draws::{Draws, Source};
+use crate::draws::{DrawSource, SeededPicks};
 use crate::main_idea::rhythm::{Row, RHYTHM_FAMILIES};
 use crate::main_idea::shape::{pitches, SHAPE_FAMILIES};
 use crate::subgenre::TICKS_IN_A_BAR;
@@ -29,20 +29,20 @@ const TOP_BAND_SHARE: f64 = 0.9;
 const TOP_BAND_LEAST: usize = 8;
 
 /// A measure of a hook that reads the notes alone, and its weight in the score.
-struct Measure {
+struct HookMetric {
     measure: fn(&[TuneNote]) -> f64,
     weight: f64,
 }
 
 /// The measures that read the notes alone, weighted as WIZ-28.25 weighs them; the long note's place on its chord is
 /// weighed apart, since it reads the chords too.
-const MEASURES: [Measure; 6] = [
-    Measure { measure: short_into_long, weight: 8.0 },
-    Measure { measure: recovered_leap, weight: 7.0 },
-    Measure { measure: single_peak_on_stress, weight: 6.0 },
-    Measure { measure: plain_contour, weight: 7.0 },
-    Measure { measure: compact_range, weight: 4.0 },
-    Measure { measure: stresses_agree, weight: 5.0 },
+const MEASURES: [HookMetric; 6] = [
+    HookMetric { measure: short_into_long, weight: 8.0 },
+    HookMetric { measure: recovered_leap, weight: 7.0 },
+    HookMetric { measure: single_peak_on_stress, weight: 6.0 },
+    HookMetric { measure: plain_contour, weight: 7.0 },
+    HookMetric { measure: compact_range, weight: 4.0 },
+    HookMetric { measure: stresses_agree, weight: 5.0 },
 ];
 const LONG_NOTE_ON_CHORD_WEIGHT: f64 = 7.0;
 
@@ -59,17 +59,17 @@ struct Candidate {
 }
 
 /// The main idea over the chorus's first two chords, chosen from the candidates' top band by the song's seed.
-pub fn choose_main_idea(chords: &[Numeral], draws: &Draws) -> MainIdea {
+pub(crate) fn choose_main_idea(chords: &[Numeral], draws: &SeededPicks) -> MainIdea {
     let mut band = top_band(candidates(chords, draws));
-    let place = draws.from(Source::HookPick).choice_place(band.len().max(1));
+    let place = draws.from(DrawSource::HookPick).choice_place(band.len().max(1));
     let notes = if place < band.len() { band.swap_remove(place).notes } else { Vec::new() };
     MainIdea { notes }
 }
 
 /// Every candidate: each rhythm row of each family, in each shape, tried twice, scored.
-fn candidates(chords: &[Numeral], draws: &Draws) -> Vec<Candidate> {
-    let mut rhythms = draws.from(Source::HookRhythm);
-    let mut pitch_draws = draws.from(Source::HookPitches);
+fn candidates(chords: &[Numeral], draws: &SeededPicks) -> Vec<Candidate> {
+    let mut rhythms = draws.from(DrawSource::HookRhythm);
+    let mut pitch_draws = draws.from(DrawSource::HookPitches);
     let rows: Vec<_> =
         RHYTHM_FAMILIES.iter().flat_map(|family| family.rows(&mut rhythms)).collect();
     let mut candidates = Vec::new();

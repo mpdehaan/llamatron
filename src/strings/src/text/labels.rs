@@ -153,9 +153,9 @@ impl Crumb {
     pub const ARRANGE: &'static str = "ARRANGE";
 }
 
-pub struct Column;
+pub struct ColumnHeadings;
 
-impl Column {
+impl ColumnHeadings {
     pub const NAME: &'static str = "NAME";
     pub const NOTE: &'static str = "NOTE";
     pub const TYPE: &'static str = "TYPE";
@@ -357,7 +357,6 @@ pub const MSG_WIZARD_MAIN_IDEA_SUMMARY: &str = "{count} notes: the song's hook";
 pub const MSG_WIZARD_CHORDS_SUMMARY: &str = "{part}: {what}";
 pub const MSG_WIZARD_GENRE_SHOWN: &str = "{name}, {kind}";
 pub const MSG_WIZARD_PLAYER_SOUND: &str = "{name}: {sound}";
-pub const MSG_WIZARD_LIST_JOIN: &str = ", ";
 pub const MSG_WIZARD_CHORD_JOIN: &str = "  ";
 pub const MSG_WIZARD_FORM_SPACE_JOIN: &str = " ";
 pub const MSG_WIZARD_APPLY_REMARK: &str = "writes the song as one undo step, then shows Arrange";
@@ -453,7 +452,6 @@ pub const MSG_KIT_KIND: &str = "Kit";
 pub const MSG_DRUM_KIND_COLUMN: &str = "drum";
 pub const MSG_KIT_KIND_COLUMN: &str = "kit";
 pub const MSG_KIT_PATTERN_CAPTION: &str = "EDITING KIT PATTERN: {name}   {count} voices";
-pub static MSG_KIT_VOICE_NAMES: &[&str] = &["Kick", "Kick 2", "Snare", "Karplus", "Low tom", "Mid tom", "High tom", "Closed hat", "Open hat", "Rim", "Clap", "Cowbell"];
 pub const MSG_CHANCE_LANE: &str = "Chance";
 pub const MSG_UNGROUPED: &str = "Ungrouped";
 pub const MSG_NEW_GROUP_TAB: &str = "+ New";
@@ -483,6 +481,7 @@ pub const MSG_TEMPO_RAMPS_TAB: &str = "Tempo Ramps";
 pub const MSG_ROUTING_HEADING: &str = "Routing";
 pub const MSG_ENABLED_LABEL: &str = "Enabled";
 pub const MSG_RESTART_LABEL: &str = "Restart";
+pub const MSG_EVERY_LABEL: &str = "Every";
 pub const MSG_STEP_NUMBER_ROW_LABEL: &str = "Step";
 pub const MSG_CHORD_ROW_LABEL: &str = "Chord";
 pub const MSG_NUMERAL_ROW_LABEL: &str = "Degree";
@@ -495,6 +494,18 @@ pub const MSG_PROGRESSION_TENSIONS_ROW_LABEL: &str = "Tens.";
 pub static MSG_PROGRESSION_GROUPS: &[&str] = &["Pop and rock", "Blues, jazz, folk and more"];
 pub const MSG_ACCENT_LABEL: &str = "Accent";
 pub const MSG_MUTE_LABEL: &str = "Mute";
+/// The settings of a track no page shows as one field: its solo and its built-in generators.
+pub const MSG_SOLO_LABEL: &str = "Solo";
+pub const MSG_BUILT_INS_LABEL: &str = "Built-in generators";
+/// The settings of a song no page shows as one field: its wizard's choices, its submixers and its master mixer.
+pub const MSG_WIZARD_CHOICES_LABEL: &str = "Wizard choices";
+pub const MSG_MIXERS_LABEL: &str = "Mixers";
+pub const MSG_MASTER_LABEL: &str = "Master";
+/// The settings of a set no page shows: the version that wrote it, whether it plays in real time, and the Generators
+/// page's order.
+pub const MSG_VERSION_LABEL: &str = "Version";
+pub const MSG_REAL_TIME_LABEL: &str = "Real time";
+pub const MSG_GENERATOR_ORDER_LABEL: &str = "Generator order";
 pub const MSG_TRANSPOSE_LABEL: &str = "Transpose";
 pub const MSG_LOWEST_OCTAVE_LABEL: &str = "Lowest octave";
 pub const MSG_HIGHEST_OCTAVE_LABEL: &str = "Highest octave";
@@ -513,7 +524,7 @@ pub const MSG_DRAW_STRIP_LABEL: &str = "Strip";
 pub const MSG_DRAW_STRIP_SLOT_ROW: &str = "slot";
 pub const MSG_DRAW_STRIP_VALUE_ROW: &str = "value";
 pub const MSG_SECTION_LABEL: &str = "{mark} {name}";
-pub const MSG_SCALE_HEADER: &str = "Scale {scale}";
+pub(crate) const MSG_SCALE_HEADER: &str = "Scale {scale}";
 pub const MSG_NO_SCALE_NEEDED: &str = "no scale needed";
 pub const MSG_SEVERAL_SCALES: &str = "Scale varies by scene";
 pub const MSG_WRITTEN_FOR: &str = "{scale}, written for {length}";
@@ -559,6 +570,9 @@ pub const MSG_SIDES_LABEL: &str = "Sides";
 pub const MSG_TRACK_SIDE: &str = "Track";
 pub const MSG_INSTRUMENT_SIDE: &str = "Instrument";
 pub const MSG_DEFAULT_VELOCITY_LABEL: &str = "Default velocity";
+/// The settings of an instrument no page shows as one field: its sound and a keyswitch's note.
+pub const MSG_INSTRUMENT_SOUND_LABEL: &str = "Sound";
+pub const MSG_KEYSWITCH_NOTE_LABEL: &str = "Note";
 pub const MSG_LISTED_GENERATOR: &str = "{kind} ({name})";
 pub const MSG_GENERATORS_FIELD_LABEL: &str = "Generators";
 pub const MSG_EVERY_CLIP_RESTART: &str = "every clip";
@@ -713,17 +727,17 @@ pub const MSG_DENSITY_SHAPE: &str = "Density";
 pub const MSG_SWELL_SHAPE: &str = "Swell";
 pub const MSG_ARTICULATE_SHAPE: &str = "Articulate";
 pub const MSG_START_SHAPE_PART: &str = "Start";
-pub const MSG_START_SHAPE_FIELD: &str = "{shape} start";
 pub const MSG_END_SHAPE_PART: &str = "End";
-pub const MSG_END_SHAPE_FIELD: &str = "{shape} end";
 pub const MSG_OVER_SHAPE_PART: &str = "Over";
-pub const MSG_OVER_SHAPE_FIELD: &str = "{shape} over";
 pub const MSG_THEN_SHAPE_PART: &str = "Then";
-pub const MSG_THEN_SHAPE_FIELD: &str = "{shape} then";
 pub const MSG_DENSITY_START_LABEL: &str = "Density start";
 pub const MSG_DENSITY_END_LABEL: &str = "Density end";
 pub const MSG_DENSITY_OVER_LABEL: &str = "Density over";
 pub const MSG_DENSITY_THEN_LABEL: &str = "Density then";
+pub const MSG_SWELL_START_LABEL: &str = "Swell start";
+pub const MSG_SWELL_END_LABEL: &str = "Swell end";
+pub const MSG_SWELL_OVER_LABEL: &str = "Swell over";
+pub const MSG_SWELL_THEN_LABEL: &str = "Swell then";
 pub const MSG_ARTICULATE_START_LABEL: &str = "Articulate start";
 pub const MSG_ARTICULATE_END_LABEL: &str = "Articulate end";
 pub const MSG_ARTICULATE_OVER_LABEL: &str = "Articulate over";

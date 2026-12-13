@@ -25,15 +25,15 @@ pub struct Arms {
 }
 
 impl Arms {
-    pub fn horizontal(weight: Weight) -> Arms {
+    pub(crate) fn horizontal(weight: Weight) -> Arms {
         Arms { left: weight, right: weight, ..Arms::default() }
     }
 
-    pub fn vertical(weight: Weight) -> Arms {
+    pub(crate) fn vertical(weight: Weight) -> Arms {
         Arms { up: weight, down: weight, ..Arms::default() }
     }
 
-    pub fn with(self, other: Arms) -> Arms {
+    pub(crate) fn with(self, other: Arms) -> Arms {
         let top_arm = |mine: Weight, theirs: Weight| {
             if theirs == Weight::None {
                 mine
@@ -126,7 +126,7 @@ pub fn arms_of(character: &str) -> Option<Arms> {
     JUNCTIONS.iter().find(|(_, drawn)| *drawn == character).map(|(arms, _)| *arms)
 }
 
-pub fn junction(cell: Arms) -> &'static str {
+pub(crate) fn junction(cell: Arms) -> &'static str {
     let lighter = cell.replace_weight(Weight::Heavy, Weight::Light);
     let lightest = lighter.replace_weight(Weight::Double, Weight::Light);
     let candidates = [cell, lighter, lightest, cell.mirrored(), lightest.mirrored()];
@@ -137,22 +137,22 @@ fn exact_character(cell: Arms) -> Option<&'static str> {
     lookup(JUNCTIONS, &cell).copied()
 }
 
-pub struct ArmLine {
+pub(crate) struct ArmLine {
     cells: Vec<Arms>,
 }
 
 impl ArmLine {
-    pub fn new(width: usize) -> ArmLine {
+    pub(crate) fn new(width: usize) -> ArmLine {
         ArmLine { cells: vec![Arms::default(); width] }
     }
 
-    pub fn add(&mut self, column: usize, arms: Arms) {
+    pub(crate) fn add(&mut self, column: usize, arms: Arms) {
         if let Some(cell) = self.cells.get_mut(column) {
             *cell = cell.with(arms);
         }
     }
 
-    pub fn add_run(&mut self, from: usize, to: usize, weight: Weight) {
+    pub(crate) fn add_run(&mut self, from: usize, to: usize, weight: Weight) {
         if to <= from {
             return;
         }
@@ -164,7 +164,7 @@ impl ArmLine {
         self.add(to, arms(weight, Weight::None));
     }
 
-    pub fn drawn(&self) -> String {
+    pub(crate) fn drawn(&self) -> String {
         self.cells.iter().map(|cell| junction(*cell)).collect()
     }
 }

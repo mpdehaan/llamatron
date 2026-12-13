@@ -5,29 +5,69 @@
 //! switches, and its block's Mix. The chorus program does not reverberate, so it shows none of what only a reverb uses.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Entry, Layout};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::synths;
 
 use super::{
     constants, BASS, CROSSOVER, DECAY_OPTIMUM, DEPTH, DIFFUSION, MID, MIX, MODE_ENHANCE, PRE_DELAY,
     PROGRAM, TREBLE_DECAY,
 };
-use crate::settings::part_heading;
+use crate::registry::part_heading;
+
+/// Reverb 1's programs: eight reverbs and a chorus.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Reverb1Program {
+    SmallHall,
+    VocalPlate,
+    LargeHall,
+    Chamber,
+    PercussionPlate,
+    SmallHall2,
+    Room,
+    ConstantPlate,
+    Chorus,
+}
+
+impl ClosedSet for Reverb1Program {
+    const ALL: &'static [Reverb1Program] = &[
+        Reverb1Program::SmallHall,
+        Reverb1Program::VocalPlate,
+        Reverb1Program::LargeHall,
+        Reverb1Program::Chamber,
+        Reverb1Program::PercussionPlate,
+        Reverb1Program::SmallHall2,
+        Reverb1Program::Room,
+        Reverb1Program::ConstantPlate,
+        Reverb1Program::Chorus,
+    ];
+    const WORDS: &'static [&'static str] = &[
+        constants::SMALL_HALL,
+        constants::VOCAL_PLATE,
+        constants::LARGE_HALL,
+        constants::CHAMBER,
+        constants::PERCUSSION_PLATE,
+        constants::SMALL_HALL_2,
+        constants::ROOM,
+        constants::CONSTANT_PLATE,
+        constants::CHORUS,
+    ];
+}
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Reverb1Effect {
+pub(crate) struct Reverb1Effect {
     settings: Settings,
 }
 
 impl Reverb1Effect {
     /// Whether its program reverberates, as every program but the chorus does.
     fn reverberates(&self) -> bool {
-        self.get(&PROGRAM) != constants::CHORUS
+        self.get(&PROGRAM) != Reverb1Program::Chorus
     }
 }
 
-impl Described for Reverb1Effect {
+impl HasSettings for Reverb1Effect {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -35,27 +75,29 @@ impl Described for Reverb1Effect {
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.settings
     }
+}
 
+impl HasLayout for Reverb1Effect {
     fn of(settings: Settings) -> Reverb1Effect {
         Reverb1Effect { settings }
     }
 
-    fn layout() -> Layout<Reverb1Effect> {
+    fn layout() -> ObjectLayout<Reverb1Effect> {
         let reverberating = Reverb1Effect::reverberates;
         let entries = vec![
-            Entry::of(&PROGRAM),
-            Entry::of(&BASS).when(reverberating),
-            Entry::of(&MID).when(reverberating),
-            Entry::of(&CROSSOVER).when(reverberating),
-            Entry::of(&TREBLE_DECAY),
-            Entry::of(&DEPTH),
-            Entry::of(&PRE_DELAY),
-            Entry::of(&DIFFUSION).when(reverberating),
-            Entry::of(&MODE_ENHANCE).when(reverberating),
-            Entry::of(&DECAY_OPTIMUM).when(reverberating),
-            Entry::of(&MIX),
+            ObjectSetting::of(&PROGRAM),
+            ObjectSetting::of(&BASS).when(reverberating),
+            ObjectSetting::of(&MID).when(reverberating),
+            ObjectSetting::of(&CROSSOVER).when(reverberating),
+            ObjectSetting::of(&TREBLE_DECAY),
+            ObjectSetting::of(&DEPTH),
+            ObjectSetting::of(&PRE_DELAY),
+            ObjectSetting::of(&DIFFUSION).when(reverberating),
+            ObjectSetting::of(&MODE_ENHANCE).when(reverberating),
+            ObjectSetting::of(&DECAY_OPTIMUM).when(reverberating),
+            ObjectSetting::of(&MIX),
         ];
-        Layout::column(synths::MSG_FX_TAB, entries)
+        ObjectLayout::column(synths::MSG_FX_TAB, entries)
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

@@ -37,7 +37,7 @@ A clip runs its own generators first, then its scene's, then its track's.
 ## Generators Page
 
 Press `G` on the main screen. The list shows each generator's kind and how
-many places use it.
+many places use it, in the set's order.
 
 ![The Generators page](screenshots/generators.svg)
 
@@ -49,6 +49,8 @@ many places use it.
 | `C` | Copies it |
 | `/` | Searches |
 | `Bksp` | Deletes it, after asking, and removes it everywhere it is used |
+| `M` | Moves it. `↑↓` carry it and `ENTER` drops it. |
+| `S` | Sorts the generators by name |
 
 ## Enabled
 

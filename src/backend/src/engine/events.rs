@@ -5,7 +5,7 @@
 
 use std::cmp::Ordering;
 
-use llamatron_synthesis::drums::Hit;
+use llamatron_synthesis::drums::HitSamples;
 
 use crate::constants::wire::event::NOTE_OFF;
 use crate::fluid::Fluid;
@@ -14,36 +14,36 @@ use crate::mixers::Mixers;
 
 /// What the engine lets go of, for the housekeeper to free off the audio thread; nothing reads it, it is only dropped.
 pub enum Trash {
-    Hit(Hit),
+    Hit(HitSamples),
     Patch(Box<Patch>),
     Fluid(Box<Fluid>),
     Mixers(Box<Mixers>),
 }
 
 /// A MIDI message for FluidSynth at its sample.
-pub struct MidiEvent {
-    pub sample: i64,
-    pub order: u64,
-    pub status: u8,
-    pub first: u8,
-    pub second: u8,
+pub struct FluidMidiEvent {
+    pub(crate) sample: i64,
+    pub(crate) order: u64,
+    pub(crate) status: u8,
+    pub(crate) first: u8,
+    pub(crate) second: u8,
 }
 
-impl PartialEq for MidiEvent {
+impl PartialEq for FluidMidiEvent {
     fn eq(&self, other: &Self) -> bool {
         (self.sample, self.order) == (other.sample, other.order)
     }
 }
 
-impl Eq for MidiEvent {}
+impl Eq for FluidMidiEvent {}
 
-impl PartialOrd for MidiEvent {
+impl PartialOrd for FluidMidiEvent {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
         Some(self.cmp(other))
     }
 }
 
-impl Ord for MidiEvent {
+impl Ord for FluidMidiEvent {
     // Reversed, so that the heap's top is the earliest message, those of one sample in the order they came.
     fn cmp(&self, other: &Self) -> Ordering {
         (other.sample, other.order).cmp(&(self.sample, self.order))
@@ -54,38 +54,38 @@ impl Ord for MidiEvent {
 pub type Bin = Option<rtrb::Producer<Trash>>;
 
 /// One event at its sample.
-pub struct Event {
+pub struct EngineEvent {
     pub sample: i64,
     pub order: u64,
     pub kind: i64,
     pub instrument: usize,
     pub pitch: f64,
     pub velocity: f64,
-    pub hit: Option<Hit>,
+    pub hit: Option<HitSamples>,
 }
 
-impl Event {
+impl EngineEvent {
     /// A note's end comes before a note's start on one sample, then the order they arrived in.
     fn key(&self) -> (i64, bool, u64) {
         (self.sample, self.kind != NOTE_OFF, self.order)
     }
 }
 
-impl PartialEq for Event {
+impl PartialEq for EngineEvent {
     fn eq(&self, other: &Self) -> bool {
         self.key() == other.key()
     }
 }
 
-impl Eq for Event {}
+impl Eq for EngineEvent {}
 
-impl PartialOrd for Event {
+impl PartialOrd for EngineEvent {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
         Some(self.cmp(other))
     }
 }
 
-impl Ord for Event {
+impl Ord for EngineEvent {
     // Reversed, so that the heap's top is the earliest event.
     fn cmp(&self, other: &Self) -> Ordering {
         other.key().cmp(&self.key())

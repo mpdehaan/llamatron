@@ -3,63 +3,68 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Wow & Flutter: the pitch of an unsteady tape machine.
 
-pub mod constants;
+pub(crate) mod constants;
 mod settings;
 mod sound;
-pub mod text;
+pub(crate) mod text;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::Described;
-use llamatron_core::editing::edited::{Edited, Editor};
-use llamatron_core::editing::kinds::choice::Choice;
-use llamatron_core::editing::kinds::flag::Flag;
-use llamatron_core::editing::kinds::whole::Whole;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::edited::{SavedObject, SavedObjectAccess};
+use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::kinds::flag::FlagKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::setting::Setting;
 
-pub use self::settings::{TapeMachine, WowFlutterEffect};
-pub use self::sound::*;
-use crate::effects::{mix, Entry, Kind};
-use crate::{keys, Offers, FULL_PERCENT};
+pub(crate) use self::settings::{TapeMachine, WowFlutterEffect};
+pub(crate) use self::sound::*;
+use crate::effects::{mix, text as shared, CompiledEffect, EffectEntry};
+use crate::{declared, MatrixOffers, FULL_PERCENT};
 
 /// How much the larger and the smaller movements start swaying the tape, in percent.
 const HALF: i64 = FULL_PERCENT / 2;
 const SOME: i64 = 30;
 
-pub static MACHINE: SettingDeclaration<Choice<TapeMachine>> = SettingDeclaration::new(
+pub(crate) static MACHINE: Setting<ChoiceKind<TapeMachine>> = Setting::new(
     constants::MACHINE,
     text::MSG_MACHINE_LABEL,
-    Choice::named(text::MSG_MACHINE_NAMES),
+    ChoiceKind::named(text::MSG_MACHINE_NAMES),
 )
-.starting(TapeMachine::Cassette)
+.defaulting_to(TapeMachine::Cassette)
 .short(text::MSG_MACHINE_SHOWN);
-pub static WOW: SettingDeclaration<Whole> =
-    keys::percent(constants::WOW, text::MSG_WOW_LABEL, HALF).short(text::MSG_WOW_SHOWN);
-pub static FLUTTER: SettingDeclaration<Whole> =
-    keys::percent(constants::FLUTTER, text::MSG_FLUTTER_LABEL, SOME).short(text::MSG_FLUTTER_SHOWN);
-pub static UNEVEN: SettingDeclaration<Whole> =
-    keys::percent(constants::UNEVEN, text::MSG_UNEVEN_LABEL, HALF).short(text::MSG_UNEVEN_SHOWN);
-pub static DRIFT: SettingDeclaration<Whole> =
-    keys::percent(constants::DRIFT, text::MSG_DRIFT_LABEL, SOME).short(text::MSG_DRIFT_SHOWN);
-pub static SCRAPE: SettingDeclaration<Whole> =
-    keys::percent(constants::SCRAPE, text::MSG_SCRAPE_LABEL, SOME).short(text::MSG_SCRAPE_SHOWN);
-pub static CATCHES: SettingDeclaration<Whole> =
-    keys::percent(constants::CATCHES, text::MSG_CATCHES_LABEL, SOME).short(text::MSG_CATCHES_SHOWN);
-pub static STEREO: SettingDeclaration<Flag> =
-    SettingDeclaration::new(constants::STEREO, text::MSG_STEREO_LABEL, Flag)
-        .starting(true)
-        .short(text::MSG_STEREO_SHOWN);
-pub static MIX: SettingDeclaration<Whole> = mix(FULL_PERCENT);
+pub(crate) static WOW: Setting<WholeKind> =
+    declared::percent(constants::WOW, shared::MSG_WOW_LABEL, HALF).short(shared::MSG_WOW_SHOWN);
+pub(crate) static FLUTTER: Setting<WholeKind> =
+    declared::percent(constants::FLUTTER, shared::MSG_FLUTTER_LABEL, SOME)
+        .short(shared::MSG_FLUTTER_SHOWN);
+pub(crate) static UNEVEN: Setting<WholeKind> =
+    declared::percent(constants::UNEVEN, text::MSG_UNEVEN_LABEL, HALF)
+        .short(text::MSG_UNEVEN_SHOWN);
+pub(crate) static DRIFT: Setting<WholeKind> =
+    declared::percent(constants::DRIFT, text::MSG_DRIFT_LABEL, SOME).short(text::MSG_DRIFT_SHOWN);
+pub(crate) static SCRAPE: Setting<WholeKind> =
+    declared::percent(constants::SCRAPE, text::MSG_SCRAPE_LABEL, SOME)
+        .short(text::MSG_SCRAPE_SHOWN);
+pub(crate) static CATCHES: Setting<WholeKind> =
+    declared::percent(constants::CATCHES, text::MSG_CATCHES_LABEL, SOME)
+        .short(text::MSG_CATCHES_SHOWN);
+pub(crate) static STEREO: Setting<FlagKind> =
+    Setting::new(constants::STEREO, shared::MSG_STEREO_LABEL, FlagKind)
+        .defaulting_to(true)
+        .short(shared::MSG_STEREO_SHOWN);
+pub(crate) static MIX: Setting<WholeKind> = mix(FULL_PERCENT);
 
-pub const ENTRY: Entry = Entry {
+pub(crate) const ENTRY: EffectEntry = EffectEntry {
     name: constants::NAME,
     shown_name: text::MSG_NAME_SHOWN,
-    offers: Offers::NOTHING,
+    offers: MatrixOffers::NOTHING,
     mix: Some(&MIX),
-    editor: Editor::of::<WowFlutterEffect>(),
+    editor: SavedObjectAccess::of::<WowFlutterEffect>(),
     compiled,
-    names: WowFlutterEffect::names,
 };
 
-fn compiled(data: &Data, rate: f64) -> Kind {
-    Kind::WowFlutter(Box::new(WowFlutter::compiled(&WowFlutterEffect::from_data(data), rate)))
+fn compiled(data: &Data, rate: f64) -> CompiledEffect {
+    CompiledEffect::WowFlutter(Box::new(WowFlutter::compiled(
+        &WowFlutterEffect::from_data(data),
+        rate,
+    )))
 }

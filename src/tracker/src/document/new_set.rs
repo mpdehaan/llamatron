@@ -6,19 +6,19 @@
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
-    ClipSlotSetting, FileLayout, PatternSetting, Row, ScaleSetting, Section, SetlistSetting,
-    SongSetting, TrackSetting,
+    ClipSlotWords, FileLayout, PatternRowWords, PatternWords, ScaleWords, SetSectionWords,
+    SetlistWords, SongWords, TrackWords,
 };
-use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::track_kind::TrackKind;
-use llamatron_model::schema::tables::defaults::{DEFAULT_OCTAVE, DEFAULT_STEP_SIZE, DEFAULT_TEMPO};
+use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::objects::setlist::{Setlist, DEFAULT_STEP_SIZE};
+use llamatron_model::objects::song::settings::DEFAULT_TEMPO;
+use llamatron_model::objects::track_type::TrackType;
+use llamatron_model::values::note::{self, DEFAULT_OCTAVE};
 use llamatron_strings::names;
 
-use crate::document::new_instrument::new_instrument;
 use crate::prelude::*;
 
-const DEFAULT_DRUM_OCTAVE: i128 =
-    llamatron_model::schema::tables::defaults::DEFAULT_DRUM_OCTAVE as i128;
+const DEFAULT_DRUM_OCTAVE: i128 = note::DEFAULT_DRUM_OCTAVE as i128;
 const ROOT: &str = "C";
 const STEPS: usize = 16;
 const STEPS_PER_BEAT: usize = 4;
@@ -40,24 +40,24 @@ fn new_song(song_names: &NewSongNames<'_>) -> Data {
     let NewSongNames { main, scene, pattern, scale } = *song_names;
     Data::map_of(vec![
         (FileLayout::NAME, Data::text(names::MSG_DEFAULT_SONG_NAME)),
-        (SongSetting::TEMPO, Data::Whole(i128::from(DEFAULT_TEMPO))),
-        (SongSetting::SCALE, Data::text(scale)),
+        (SongWords::TEMPO, Data::Whole(i128::from(DEFAULT_TEMPO))),
+        (SongWords::SCALE, Data::text(scale)),
         (
-            Section::TRACKS,
+            SetSectionWords::TRACKS,
             Data::List(vec![Data::map_of(vec![
                 (FileLayout::NAME, Data::text(main)),
-                (TrackSetting::INSTRUMENT, new_instrument(TrackKind::Normal)),
+                (TrackWords::INSTRUMENT, Instrument::starting(TrackType::Normal).to_data()),
             ])]),
         ),
         (
-            Section::SCENES,
+            SetSectionWords::SCENES,
             Data::List(vec![Data::map_of(vec![
                 (FileLayout::NAME, Data::text(scene)),
                 (
                     FileLayout::CLIPS,
                     Data::List(vec![Data::map_of(vec![
                         (FileLayout::TRACK, Data::text(main)),
-                        (ClipSlotSetting::PATTERN, Data::text(pattern)),
+                        (ClipSlotWords::PATTERN, Data::text(pattern)),
                     ])]),
                 ),
             ])]),
@@ -65,7 +65,7 @@ fn new_song(song_names: &NewSongNames<'_>) -> Data {
     ])
 }
 
-pub fn new_set() -> Result<Setlist, String> {
+pub(crate) fn new_set() -> Result<Setlist, String> {
     let scale = first_name(names::MSG_NUMBERED_NAME, names::MSG_NEW_SCALE_WORD);
     let pattern = first_name(names::MSG_NUMBERED_NAME, names::MSG_NEW_PATTERN_WORD);
     let scene = first_name(names::MSG_NUMBERED_NAME, names::MSG_NEW_SCENE_WORD);
@@ -76,28 +76,28 @@ pub fn new_set() -> Result<Setlist, String> {
     let song_names = NewSongNames { main: &main, scene: &scene, pattern: &pattern, scale: &scale };
     let song = new_song(&song_names);
     let set = Data::map_of(vec![
-        (SetlistSetting::STEP_SIZE, Data::text(DEFAULT_STEP_SIZE)),
-        (SetlistSetting::DEFAULT_OCTAVE, Data::Whole(i128::from(DEFAULT_OCTAVE))),
-        (SetlistSetting::DEFAULT_DRUM_OCTAVE, Data::Whole(DEFAULT_DRUM_OCTAVE)),
-        (SetlistSetting::OCTAVE_LABELS, Data::text(file_format::OctaveLabels::LIVE)),
+        (SetlistWords::STEP_SIZE, Data::text(DEFAULT_STEP_SIZE)),
+        (SetlistWords::DEFAULT_OCTAVE, Data::Whole(i128::from(DEFAULT_OCTAVE))),
+        (SetlistWords::DEFAULT_DRUM_OCTAVE, Data::Whole(DEFAULT_DRUM_OCTAVE)),
+        (SetlistWords::OCTAVE_LABELS, Data::text(file_format::OctaveLabelsWords::LIVE)),
         (
-            Section::SCALES,
+            SetSectionWords::SCALES,
             Data::List(vec![Data::map_of(vec![
                 (FileLayout::NAME, Data::text(&scale)),
-                (ScaleSetting::ROOT, Data::text(ROOT)),
-                (ScaleSetting::TYPE, Data::text(file_format::Quality::MAJOR)),
+                (ScaleWords::ROOT, Data::text(ROOT)),
+                (ScaleWords::TYPE, Data::text(file_format::ChordQualityWords::MAJOR)),
             ])]),
         ),
         (
-            Section::PATTERNS,
+            SetSectionWords::PATTERNS,
             Data::List(vec![Data::map_of(vec![
                 (FileLayout::NAME, Data::text(&pattern)),
-                (PatternSetting::STEPS, Data::Whole(STEPS as i128)),
-                (PatternSetting::GROUP, Data::text(&main)),
-                (Row::DEGREE, Data::List(degrees)),
+                (PatternWords::STEPS, Data::Whole(STEPS as i128)),
+                (PatternWords::GROUP, Data::text(&main)),
+                (PatternRowWords::DEGREE, Data::List(degrees)),
             ])]),
         ),
-        (Section::SONGS, Data::List(vec![song])),
+        (SetSectionWords::SONGS, Data::List(vec![song])),
     ]);
     Setlist::read_data(set).map_err(|error| error.message)
 }

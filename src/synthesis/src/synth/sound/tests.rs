@@ -1,0 +1,187 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The whole sound's tests: what it plays where it leaves a setting or a part out, and what a part's type and a value
+//! set over its part config leave behind.
+
+use llamatron_core::editing::plain::PlainValue;
+
+use super::block::EffectBlock;
+use super::settings::VOLUME;
+use super::*;
+
+/// A sound of a type of oscillators and nothing else.
+fn sound_of(oscillators: &str) -> SynthSound {
+    let part = Data::map_of(vec![(spec::TYPE, Data::text(oscillators))]);
+    SynthSound::from_data(&Data::map_of(vec![(spec::OSCILLATORS, part)]))
+}
+
+/// What the part config of a type holds under a word.
+fn in_part_config(kind: &str, word: &str) -> Data {
+    oscillators::part_config(kind)
+        .map(|part_config| part_config.to_data())
+        .and_then(|part_config| part_config.get(word).cloned())
+        .unwrap_or(Data::Null)
+}
+
+/// A sound that sets nothing but its oscillators' type plays the part config of the first type of their family, a drum's
+/// MechaDrum's, a kit's the kit's and any other Basic's: its other parts, and its own settings the part config gives; a
+/// setting no part config gives plays its default.
+#[test]
+fn a_sound_of_only_its_oscillators_plays_its_familys_part_config() {
+    for entry in oscillators::REGISTRY {
+        let sound = sound_of(entry.name);
+        let first = oscillators::first_taken(entry.range);
+        for part in VOICE_PARTS.into_iter().filter(|part| *part != spec::OSCILLATORS) {
+            assert_eq!(sound.part(part), in_part_config(first, part), "{} {part}", entry.name);
+        }
+        assert_eq!(sound.get(&VOLUME), VOLUME.default_value());
+        let written = Data::map_of(vec![(spec::TYPE, Data::text(entry.name))]);
+        assert_eq!(sound.to_data(), Data::map_of(vec![(spec::OSCILLATORS, written)]));
+    }
+}
+
+/// A part's value set equal to its own default, where its part config gives another, is kept and played as set, as Env 2's
+/// Decay set to the ADSR's own default plays that and not Basic's part config's.
+#[test]
+fn a_value_equal_to_its_default_over_a_part_config_that_differs_stays_written() {
+    let mut sound = SynthSound::from_data(&Data::Null);
+    let envelope = spec::ENV2;
+    let part = sound.part(envelope);
+    let starts = sound.part_starts(envelope);
+    let editor = editor(envelope, spec::ADSR).expect("the ADSR is an object");
+    let decay = |starts: &Data| {
+        let rows = (editor.columns)(&part, starts).into_iter().flat_map(|column| column.rows);
+        rows.into_iter().find(|row| row.facts.setting == Some(spec::DECAY)).expect("a Decay")
+    };
+    let own_default = decay(&Data::Null).facts.default.expect("a default");
+    let part_config_decay = decay(&starts).facts.played;
+    assert_ne!(own_default, part_config_decay);
+    let stored = (editor.store)(&part, &starts, decay(&starts).key, &own_default)
+        .expect("the ADSR takes its own default");
+    sound.set_part(envelope, stored);
+    // Env 2 plays second of the envelopes.
+    let decay = |sound: &SynthSound| {
+        let envelopes =
+            sound.played().get(spec::ENVELOPES).and_then(Data::as_list).map(<[Data]>::to_vec);
+        envelopes.unwrap_or_default()[1].get(spec::DECAY).cloned()
+    };
+    let played = decay(&sound);
+    assert_eq!(PlainValue::of(played.as_ref()), own_default);
+    assert_eq!(decay(&SynthSound::from_data(&sound.to_data())), played);
+}
+
+/// Changing a part's type starts that part again, its part config's where the part config is of the type, and leaves every
+/// other part as it was.
+#[test]
+fn changing_a_parts_type_starts_the_part_again_and_leaves_the_others() {
+    let mut sound = sound_of(spec::OH3);
+    let envelope = spec::ENV2;
+    sound.set_part(envelope, Data::map_of(vec![(spec::TYPE, Data::text(spec::ADSR))]));
+    let oscillators = sound.part(spec::OSCILLATORS);
+    sound.set_part_type(envelope, spec::AR);
+    assert_eq!(sound.part(envelope), Data::map_of(vec![(spec::TYPE, Data::text(spec::AR))]));
+    sound.set_part_type(envelope, spec::ADSR);
+    assert_eq!(sound.part(envelope), in_part_config(spec::BASIC, envelope));
+    assert_eq!(sound.part(spec::OSCILLATORS), oscillators);
+}
+
+/// A drum whose Env 1 is set Off, given oscillators that never offer Env 1 Off, starts Env 1 again on what they start
+/// it on, so that no part holds a type its picker does not offer; given another drum's, Env 1 stays Off.
+#[test]
+fn oscillators_that_take_env_1_off_its_picker_start_it_again() {
+    let off = Data::map_of(vec![(spec::TYPE, Data::text(envelopes::OFF))]);
+    let drums = oscillators::REGISTRY.iter().filter(|entry| entry.range.is_drum());
+    for (drum, other) in
+        drums.flat_map(|drum| oscillators::REGISTRY.iter().map(move |other| (drum, other)))
+    {
+        let mut sound = sound_of(drum.name);
+        sound.set_part(spec::ENV1, off.clone());
+        sound.set_part_type(spec::OSCILLATORS, other.name);
+        let env_1 = sound.part_type(spec::ENV1);
+        assert!(
+            is_offered(&sound, spec::ENV1, &env_1),
+            "{} after {}: {env_1}",
+            other.name,
+            drum.name
+        );
+        if other.range.is_drum() {
+            assert_eq!(env_1, envelopes::OFF, "{} after {}", other.name, drum.name);
+        }
+    }
+}
+
+/// Every part config, as the engine is sent it, plays each part of a voice whole: the part config's type, and every value the
+/// part config gives a setting of that type.
+#[test]
+fn every_part_config_is_played_with_each_part_whole() {
+    let kinds = oscillators::REGISTRY.iter().filter(|entry| entry.part_config.is_some());
+    for kind in kinds.map(|entry| entry.name) {
+        let played = SynthSound::from_data(&sound_of(kind).played());
+        for part in VOICE_PARTS {
+            let part_config = in_part_config(kind, part);
+            let whole = played.part(part);
+            let part_type = part_config.get(spec::TYPE).and_then(Data::as_str).unwrap_or_default();
+            assert_eq!(played.part_type(part), part_type, "{kind} {part}");
+            for name in editor(part, part_type).map(|editor| (editor.names)()).unwrap_or_default() {
+                let given = part_config.get(name).filter(|value| !value.is_null());
+                assert!(given.is_none_or(|value| whole.get(name) == Some(value)), "{kind} {name}");
+            }
+        }
+    }
+}
+
+/// An effect block of every effect is written as it was read, its effect's settings in their order included; its
+/// Effect, chosen again, stays in its place, and taken out leaves the empty block's playing.
+#[test]
+fn an_effect_block_keeps_its_effects_settings_and_its_effect_stays_in_place() {
+    let settings_value = Data::whole(1);
+    for entry in effects::REGISTRY {
+        let mut pairs =
+            vec![(spec::BYPASS, Data::Bool(true)), (spec::EFFECT, Data::text(entry.name))];
+        pairs.extend((entry.editor.names)().into_iter().map(|name| (name, settings_value.clone())));
+        let data = Data::map_of(pairs);
+        let mut block = EffectBlock::of_item(&data);
+        assert_eq!(block.item_data(), data, "{}", entry.name);
+        let effect = EffectBlock::row(block::EFFECT.id()).expect("the Effect's row");
+        let other = PlainValue::Text(effects::EMPTY.to_string());
+        assert_eq!(effect.value.store(&mut block, &other), Ok(()));
+        let keys = |data: &Data| {
+            data.as_map().unwrap_or_default().iter().map(|(key, _)| key.clone()).collect::<Vec<_>>()
+        };
+        assert_eq!(keys(&block.item_data()), keys(&data), "{}", entry.name);
+        assert_eq!(effect.value.store(&mut block, &PlainValue::Nothing), Ok(()));
+        assert_eq!(block.get(&block::EFFECT), effects::EMPTY, "{}", entry.name);
+    }
+}
+
+/// A sound of each type of oscillators plays the Voices the type's entry gives, else its family's part config's.
+#[test]
+fn a_sound_of_each_type_of_oscillators_plays_the_voices_its_entry_gives() {
+    for entry in oscillators::REGISTRY {
+        let given = in_part_config(oscillators::first_taken(entry.range), spec::VOICES).as_i64();
+        let voices = entry.voices.or(given).unwrap_or_else(|| VOICES.default_value());
+        assert_eq!(sound_of(entry.name).get(&VOICES), voices, "{}", entry.name);
+    }
+}
+
+/// A part whose type unhooks a connection switches it off, unless the sound switches it on by hand.
+#[test]
+fn a_part_that_unhooks_a_connection_switches_it_off_unless_set_by_hand() {
+    for part in VOICE_PARTS {
+        for (kind, _) in offered_in(&SynthSound::from_data(&Data::Null), part) {
+            let Some(described) = component(part, kind).and_then(|component| component.part())
+            else {
+                continue;
+            };
+            for connection in [&DISCONNECT_FILTER, &DISCONNECT_AMP] {
+                let mut sound = SynthSound::from_data(&Data::Null);
+                sound.set_part(part, Data::map_of(vec![(spec::TYPE, Data::text(kind))]));
+                let unhooks = described.unhooks.contains(&connection.id());
+                assert_eq!(sound.connection_off(connection), unhooks, "{part} {kind}");
+                assert_eq!(sound.set(connection, Some(false)), Ok(()));
+                assert!(!sound.connection_off(connection), "{part} {kind} on by hand");
+            }
+        }
+    }
+}

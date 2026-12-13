@@ -9,7 +9,7 @@ use llamatron_math::Rational;
 use crate::error::Rendered;
 use crate::keyswitch::SwitchedSlots;
 use crate::pattern_player::Pass;
-use crate::sound::Sound;
+use crate::sound::Playable;
 
 /// What a pass played before a step's statement cut it at an end: a note still sounding cut there, and the CC messages
 /// and keyswitches before it; nothing at all where it was cut at its start. Done says whether the statement ended the
@@ -41,13 +41,16 @@ pub(super) fn cut_short(played: Pass, end: Rational, done: bool) -> Rendered<Pas
     })
 }
 
-fn total_length(pieces: &[Sound]) -> Rational {
+fn total_length(pieces: &[Playable]) -> Rational {
     pieces.iter().fold(Rational::ZERO, |total, piece| total + piece.place())
 }
 
 /// What a step sounds, lasting exactly until end, for a tie on the step that ends there: the last piece lengthened, or
 /// where the gate reached past the tie, the pieces sharing the tied span equally, so that a ratchet keeps its count.
-pub(super) fn tied(sounding: &(Rational, Vec<Sound>), end: Rational) -> (Rational, Vec<Sound>) {
+pub(super) fn tied(
+    sounding: &(Rational, Vec<Playable>),
+    end: Rational,
+) -> (Rational, Vec<Playable>) {
     let (start, pieces) = sounding;
     let extra = end - (*start + total_length(pieces));
     let last = &pieces[pieces.len() - 1];
@@ -66,10 +69,10 @@ pub(super) fn tied(sounding: &(Rational, Vec<Sound>), end: Rational) -> (Rationa
 /// The notes of a pass as a clip's sequence of sounds: a note whose gate reaches exactly to the next is an ordinary position,
 /// a shorter one is followed by rests a step each, and a longer one is held so that the next starts while it sounds.
 pub(super) fn in_sequence(
-    sounding: &[(Rational, Vec<Sound>)],
+    sounding: &[(Rational, Vec<Playable>)],
     length: Rational,
     step_length: Rational,
-) -> Vec<Sound> {
+) -> Vec<Playable> {
     let mut positions = Vec::new();
     let mut now = Rational::ZERO;
     for (place, (start, played)) in sounding.iter().enumerate() {
@@ -84,9 +87,9 @@ pub(super) fn in_sequence(
                 // Probability dropped the note, so there is nothing to hold over the next note: its steps are silent.
                 positions.extend(rests(*start, following, step_length));
             } else if played.len() > 1 {
-                positions.push(Sound::phrase(played.clone(), gap));
+                positions.push(Playable::phrase(played.clone(), gap));
             } else {
-                positions.push(Sound::held(played[0].clone(), gap));
+                positions.push(Playable::held(played[0].clone(), gap));
             }
             now = following;
         } else {
@@ -101,13 +104,13 @@ pub(super) fn in_sequence(
 }
 
 /// The rests from a start to an end, one a step, the first ending at the next step.
-fn rests(start: Rational, end: Rational, step_length: Rational) -> Vec<Sound> {
+fn rests(start: Rational, end: Rational, step_length: Rational) -> Vec<Playable> {
     let mut rests = Vec::new();
     let mut now = start;
     let mut step_end = step_length * Rational::whole((start / step_length).floor() + 1);
     while now < end {
         let piece_end = step_end.min(end);
-        rests.push(Sound::Rest(piece_end - now));
+        rests.push(Playable::Rest(piece_end - now));
         now = piece_end;
         step_end = step_end + step_length;
     }

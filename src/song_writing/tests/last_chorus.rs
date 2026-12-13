@@ -5,10 +5,10 @@
 //! scene after it to a scale a whole step above the song's, and the scenes before keep the song's; a style that never
 //! changes key keeps its scale; and the lead plays its own pattern in the last chorus.
 
-use llamatron_core::editing::described::Described as _;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::scene;
 use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, BLUES, ROCK, SHUFFLE};
-use llamatron_song_writing::chart::{Chart, Part};
+use llamatron_song_writing::chart::{Chart, SectionKind};
 use llamatron_song_writing::genres::presets_of;
 use llamatron_strings::song_wizard::MSG_WIZARD_LEAD_TRACK;
 
@@ -23,8 +23,9 @@ fn scene_scales(made: &MadeSong) -> Vec<Option<String>> {
 
 /// The place of a song's last chorus, where its chorus returns.
 fn last_chorus(chart: &Chart) -> Option<usize> {
-    let choruses = chart.sections.iter().filter(|section| section.part == Part::Chorus).count();
-    let place = chart.sections.iter().rposition(|section| section.part == Part::Chorus);
+    let choruses =
+        chart.sections.iter().filter(|section| section.part == SectionKind::Chorus).count();
+    let place = chart.sections.iter().rposition(|section| section.part == SectionKind::Chorus);
     place.filter(|_| choruses > 1)
 }
 

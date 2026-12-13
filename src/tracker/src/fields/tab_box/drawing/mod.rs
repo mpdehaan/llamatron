@@ -9,17 +9,17 @@ use self::columns::{
     bands, column_bands, column_width, draw_columns, footer_columns, HiddenColumns, COLUMN_GAP,
 };
 use super::layout::{TabPosition, TOP_BAND};
-use super::{BoxCursor, Tab, TabBox, TabColumn};
+use super::{BoxCursor, FieldTab, TabBox, TabColumn};
 use crate::fields::controls::{field_lines, DrawOptions, RowDrawing};
 use crate::fields::field_column::FieldColumn;
 use crate::prelude::*;
-use crate::screen::drawing::{Style, SPACE};
+use crate::screen::drawing::{Styles, SPACE};
 use crate::screen::text::cell_width;
 use crate::widgets::boxes::{arms_of, junction, Arms, Weight};
-use crate::widgets::panels::frame::{Edge, Frame};
+use crate::widgets::panels::frame::{Frame, FrameEdge};
 use crate::widgets::panels::legend::Legend;
 use crate::widgets::panels::tab_bar::{boxed_tabs, inner_width, TabBar, TabName, NAME_LINE};
-use crate::widgets::theme::{style_of, Role};
+use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::viewport::ScrollingList;
 
 const MAX_REMARKS: usize = 3;
@@ -27,13 +27,13 @@ pub(crate) const TAB_ROW_LINES: usize = 3;
 const BLANK_LINES_UNDER: usize = 1;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct BoxWindow {
-    pub max_rows: usize,
-    pub first_row: usize,
+pub(crate) struct VisibleRows {
+    pub(crate) max_rows: usize,
+    pub(crate) first_row: usize,
 }
 
 /// The height of the tallest tab, so that nothing under the box moves when the tab changes.
-pub fn box_rows(options: &DrawOptions<'_>, tab_box: &TabBox, width: usize) -> usize {
+pub(crate) fn box_rows(options: &DrawOptions<'_>, tab_box: &TabBox, width: usize) -> usize {
     let inner = inner_width(width);
     tab_box
         .tabs
@@ -51,7 +51,7 @@ fn foot_lines(tab_box: &TabBox) -> usize {
 }
 
 /// The keys a tab says on the box's last line, after its tree's rule where it has one.
-fn foot_line(tab: &Tab, inner: usize, rule: Option<usize>) -> Text {
+fn foot_line(tab: &FieldTab, inner: usize, rule: Option<usize>) -> Text {
     let mut line = rule_line(rule);
     let room = inner.saturating_sub(line.cell_len());
     let legend = Legend { keys: &tab.foot };
@@ -63,20 +63,24 @@ fn foot_line(tab: &Tab, inner: usize, rule: Option<usize>) -> Text {
 #[cfg(test)]
 const BOX_FRAME_LINES: usize = TAB_ROW_LINES + 1;
 
-pub struct BoxView {
-    pub chosen: usize,
-    pub cursor: Option<BoxCursor>,
-    pub width: usize,
-    pub window: Option<BoxWindow>,
+pub(crate) struct BoxView {
+    pub(crate) chosen: usize,
+    pub(crate) cursor: Option<BoxCursor>,
+    pub(crate) width: usize,
+    pub(crate) window: Option<VisibleRows>,
 }
 
-pub struct DrawnBox {
-    pub lines: Vec<Text>,
-    pub cursor_line: Option<usize>,
-    pub first_row: usize,
+pub(crate) struct BoxImage {
+    pub(crate) lines: Vec<Text>,
+    pub(crate) cursor_line: Option<usize>,
+    pub(crate) first_row: usize,
 }
 
-pub fn draw_tab_box(options: &DrawOptions<'_>, tab_box: &TabBox, view: &BoxView) -> DrawnBox {
+pub(crate) fn draw_tab_box(
+    options: &DrawOptions<'_>,
+    tab_box: &TabBox,
+    view: &BoxView,
+) -> BoxImage {
     let BoxView { chosen, cursor, width, window } = *view;
     let inner = inner_width(width);
     let height = box_rows(options, tab_box, width);
@@ -90,9 +94,9 @@ pub fn draw_tab_box(options: &DrawOptions<'_>, tab_box: &TabBox, view: &BoxView)
     let row_count = lines.len();
     let foot = foot_lines(tab_box);
     lines.resize_with(height.max(row_count + foot) - foot, || rule_line(rule));
-    let rows = Rows { lines, cursor: cursor_line, boxes };
+    let rows = TabRows { lines, cursor: cursor_line, boxes };
     // The foot stands under the rows that scroll, so that a box cut to fit still says it.
-    let window = window.map(|window| BoxWindow {
+    let window = window.map(|window| VisibleRows {
         max_rows: window.max_rows.saturating_sub(foot).max(1),
         ..window
     });
@@ -102,7 +106,7 @@ pub fn draw_tab_box(options: &DrawOptions<'_>, tab_box: &TabBox, view: &BoxView)
     if foot > 0 {
         shown.push(foot_line(&tab_box.tabs[chosen], inner, rule));
     }
-    let names: Vec<TabName> = tab_box.tabs.iter().map(Tab::tab_name).collect();
+    let names: Vec<TabName> = tab_box.tabs.iter().map(FieldTab::tab_name).collect();
     let bar = TabBar { tabs: &names, chosen, has_cursor: on_tabs };
     let mut result = boxed_tabs(bar, width, &shown);
     // The bottom edge shows what is hidden, and what the cursor's row does, so that neither takes a
@@ -118,7 +122,7 @@ pub fn draw_tab_box(options: &DrawOptions<'_>, tab_box: &TabBox, view: &BoxView)
     } else {
         cursor_line.map(|line| TAB_ROW_LINES + line - first_row)
     };
-    DrawnBox { lines: result, cursor_line, first_row }
+    BoxImage { lines: result, cursor_line, first_row }
 }
 
 /// Where a rule between columns reaches the box's top or bottom edge, as a tree's rule does, the edge takes the
@@ -161,7 +165,7 @@ fn join_edge(lines: &mut [Text], edge_line: usize, beside_line: usize, toward: A
 /// A line with the character at a column put in place of another, in the line's style there.
 fn replaced_at(line: &Text, column: usize, character: &str) -> Text {
     let mut replaced = line.slice(0, column);
-    replaced.append(character, style_of(Role::Edge));
+    replaced.append(character, style_of(TextRole::Edge));
     replaced.append_text(&line.slice(column + 1, line.len()));
     replaced
 }
@@ -169,12 +173,12 @@ fn replaced_at(line: &Text, column: usize, character: &str) -> Text {
 fn dim_lines(lines: &mut [Text]) {
     for line in lines {
         let end = line.len();
-        line.stylize(Style::DIM, 0, end);
+        line.stylize(Styles::DIM, 0, end);
     }
 }
 
 /// The rows of a tab, the one with the cursor, and the rows of the top and the bottom edges of its boxed columns.
-struct Rows {
+struct TabRows {
     lines: Vec<Text>,
     cursor: Option<usize>,
     boxes: Option<BoxEdges>,
@@ -203,10 +207,10 @@ impl BoxEdges {
     }
 }
 
-impl Rows {
+impl TabRows {
     /// The rows a window shows and the first of them. A boxed column that runs on past the window has its edges drawn at
     /// the window's, so that its box is whole.
-    fn visible(self, window: Option<BoxWindow>) -> (Vec<Text>, usize) {
+    fn visible(self, window: Option<VisibleRows>) -> (Vec<Text>, usize) {
         let Some(window) = window.filter(|window| window.max_rows < self.lines.len()) else {
             return (self.lines, 0);
         };
@@ -229,7 +233,7 @@ impl Rows {
         (shown, first)
     }
 
-    fn first_visible(&self, window: BoxWindow) -> usize {
+    fn first_visible(&self, window: VisibleRows) -> usize {
         let last_first = self.lines.len() - window.max_rows;
         let start = window.first_row.min(last_first);
         let Some(cursor) = self.cursor else {
@@ -298,7 +302,11 @@ fn column_positions(
     positions
 }
 
-pub fn field_positions(options: &DrawOptions<'_>, tab: &Tab, width: usize) -> Vec<TabPosition> {
+pub(crate) fn field_positions(
+    options: &DrawOptions<'_>,
+    tab: &FieldTab,
+    width: usize,
+) -> Vec<TabPosition> {
     let inner = inner_width(width);
     let mut positions: Vec<TabPosition> = (0..tab.top.len())
         .map(|place| TabPosition { band: TOP_BAND, column: 0, line: place as i64 })
@@ -330,7 +338,7 @@ struct TabContents {
 
 fn tab_contents(
     options: &DrawOptions<'_>,
-    tab: &Tab,
+    tab: &FieldTab,
     inner: usize,
     cursor: Option<usize>,
 ) -> TabContents {
@@ -370,7 +378,7 @@ fn tab_contents(
     if !tab.remarks.is_empty() {
         lines.push(Text::default());
         for remark in tab.remarks.iter().take(MAX_REMARKS) {
-            lines.push(Text::styled(remark, Style::DIM));
+            lines.push(Text::styled(remark, Styles::DIM));
         }
     }
     TabContents { lines, cursor_line, hidden, remark, boxes, rule }
@@ -390,7 +398,7 @@ fn rule_line(rule: Option<usize>) -> Text {
         return Text::default();
     };
     let mut line = Text::plain(&SPACE.repeat(rule));
-    line.append(Frame::new(Weight::Light).bar(), style_of(Role::DimEdge));
+    line.append(Frame::new(Weight::Light).bar(), style_of(TextRole::DimEdge));
     line
 }
 
@@ -429,14 +437,14 @@ fn draw_bottom_edge(text: &BottomEdge<'_>, width: usize) -> Text {
     left.push_str(&hidden_count_text(text.rows.below, marks::MSG_HIDDEN_BELOW));
     let right = hidden_count_text(text.columns.right, marks::MSG_HIDDEN_RIGHT);
     let frame = Frame::new(Weight::Light);
-    let (lead, tail) = frame.corners_and_runs(Edge::Bottom);
+    let (lead, tail) = frame.corners_and_runs(FrameEdge::Bottom);
     let used_width = cell_width(&lead) + cell_width(&left) + cell_width(&right) + cell_width(&tail);
     let middle = frame.run(width.saturating_sub(used_width));
     let mut edge = Text::plain(&lead);
-    edge.append(&left, Style::DIM);
-    edge.append(&middle, Style::PLAIN);
-    edge.append(&right, Style::DIM);
-    edge.append(&tail, Style::PLAIN);
+    edge.append(&left, Styles::DIM);
+    edge.append(&middle, Styles::PLAIN);
+    edge.append(&right, Styles::DIM);
+    edge.append(&tail, Styles::PLAIN);
     edge
 }
 

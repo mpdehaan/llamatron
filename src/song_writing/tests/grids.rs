@@ -7,9 +7,12 @@
 //! eighths through 8th swing 58; early rock and roll swings its eighths at 56 through a groove of the set made for it,
 //! its second cell moved 12% of an eighth; arena rock plays straight.
 
-use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings;
 use llamatron_math::Rational;
-use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::clip::PATTERNS;
+use llamatron_model::objects::named::CELLS;
+use llamatron_model::objects::pattern::{Pattern, STEP_SIZE};
+use llamatron_model::objects::song;
 use llamatron_model::schema::tables::constants::genres::{
     ARENA_ROCK, BLUES, FUNK, FUNK_GENRE, NEW_ORLEANS, ROCK, ROCK_AND_ROLL, SHUFFLE,
 };
@@ -43,7 +46,7 @@ fn patterns_by_track(made: &MadeSong) -> Vec<(String, Pattern)> {
     let mut found = Vec::new();
     for scene in made.song().scenes() {
         for (track, clip) in scene.clip_slots() {
-            let patterns = clip.pattern_names();
+            let patterns = clip.get(&PATTERNS);
             let played = patterns.iter().filter_map(|name| made.set().pattern(name));
             found.extend(played.map(|pattern| (track.clone(), pattern.clone())));
         }
@@ -58,7 +61,7 @@ fn assert_band_steps(subgenre: &'static Subgenre, steps_in_a_bar: i128) {
     let played = band.iter().filter(|(track, _)| !guides.contains(&track.as_str()));
     for (track, pattern) in played {
         let step = Rational::new(1, steps_in_a_bar);
-        assert_eq!(pattern.step_size(), Some(step), "{}: {track}", subgenre.name);
+        assert_eq!(pattern.own(&STEP_SIZE), Some(step), "{}: {track}", subgenre.name);
     }
 }
 
@@ -87,7 +90,7 @@ fn a_shuffles_hats_strike_each_beat_long_and_short() {
 
 /// The groove a made song names, where it names one.
 fn song_groove(made: &MadeSong) -> Option<String> {
-    made.song().own_groove()
+    made.song().own(&song::GROOVE)
 }
 
 #[test]
@@ -101,11 +104,7 @@ fn funk_the_second_line_and_rock_and_roll_swing_and_arena_rock_plays_straight() 
         made(presets_of(ROCK, ROCK_AND_ROLL).expect("the wizard writes rock and roll"));
     let name = song_groove(&rock_and_roll).expect("rock and roll swings");
     let groove = rock_and_roll.set().groove(&name).expect("the set holds the swing");
-    let cells = groove
-        .cells()
-        .as_list()
-        .map(|cells| cells.iter().filter_map(Data::as_i64).collect::<Vec<_>>());
-    assert_eq!(cells, Some(ROCK_AND_ROLL_CELLS.to_vec()));
+    assert_eq!(groove.get(&CELLS), ROCK_AND_ROLL_CELLS.to_vec());
     let arena_rock = made(presets_of(ROCK, ARENA_ROCK).expect("the wizard writes arena rock"));
     assert_eq!(song_groove(&arena_rock), None);
 }

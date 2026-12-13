@@ -5,10 +5,9 @@
 
 use llamatron_math::constants::units::PAIR;
 
-use crate::synth::envelopes::drawing::{drawn, NotePart, Stage};
 use crate::synth::envelopes::{
-    EnvelopePart, EnvelopeState, NoteTime, SID_CLOCK, SID_DIVISIONS, SID_PERIODS, SID_SUSTAIN_STEP,
-    SID_TOP,
+    CompiledEnvelope, EnvelopeState, NoteTime, SID_CLOCK, SID_DIVISIONS, SID_PERIODS,
+    SID_SUSTAIN_STEP, SID_TOP,
 };
 
 /// The shortest span divided by, so that two points at one time divide by nothing.
@@ -20,11 +19,11 @@ const TOP_SUSTAIN_STEP: f64 = 15.0;
 /// The chip's envelope as its registers hold it: the step of its rate table each of attack, decay and release takes,
 /// and its sustain, of its sixteen steps.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct SidSteps {
-    pub attack: f64,
-    pub decay: f64,
-    pub sustain: f64,
-    pub release: f64,
+pub(crate) struct SidSteps {
+    pub(crate) attack: f64,
+    pub(crate) decay: f64,
+    pub(crate) sustain: f64,
+    pub(crate) release: f64,
 }
 
 /// A step of the chip's rate table, in seconds a counter step takes.
@@ -32,14 +31,14 @@ fn rate(step: f64) -> f64 {
     SID_PERIODS[(step as usize).min(SID_PERIODS.len() - 1)] / SID_CLOCK
 }
 
-pub fn sid_adsr(steps: SidSteps) -> EnvelopePart {
+pub(crate) fn sid_adsr(steps: SidSteps) -> CompiledEnvelope {
     let sustain = steps.sustain.clamp(0.0, TOP_SUSTAIN_STEP) * SID_SUSTAIN_STEP;
     let rise = SID_TOP * rate(steps.attack);
     let mut held = vec![(0.0, 0.0)];
     for (time, level) in sid_fall(SID_TOP, sustain, rate(steps.decay)) {
         held.push((rise + time, level));
     }
-    EnvelopePart::SidAdsr { held, release_step: rate(steps.release) }
+    CompiledEnvelope::SidAdsr { held, release_step: rate(steps.release) }
 }
 
 /// The SID chip's fall from a counter level to a floor, as (seconds, level) points, one straight segment for each division
@@ -78,22 +77,6 @@ pub(crate) fn along(points: &[(f64, f64)], time: f64) -> f64 {
     points[points.len() - 1].1
 }
 
-/// The chip's note drawn: its attack up its rate table, its decay to the sustain step, the sustain, and the release
-/// from the counter the sustain left.
-pub(crate) fn sid_drawn(held: &[(f64, f64)], release_step: f64) -> Vec<Stage> {
-    let rise = held.get(1).map_or(0.0, |point| point.0);
-    let decayed = held.last().map_or(0.0, |point| point.0);
-    let release = sid_fall(along(held, decayed).floor(), 0.0, release_step);
-    let lengths = [
-        (NotePart::Held, rise),
-        (NotePart::Held, decayed - rise),
-        (NotePart::Sustained, 0.0),
-        (NotePart::Released, release.last().map_or(0.0, |point| point.0)),
-    ];
-    let mut state = EnvelopeState::default();
-    drawn(&lengths, |note| sid_level(held, release_step, &mut state, note))
-}
-
 pub(crate) fn sid_level(
     held: &[(f64, f64)],
     release_step: f64,
@@ -125,16 +108,13 @@ mod tests {
     #[test]
     fn the_sid_adsr_holds_its_sixteen_level_sustain() {
         let (rate_step, sustain_step) = (9, 8);
-        let part = compiled(
-            &spec(&[
-                (spec::TYPE, Data::text(spec::SID_ADSR)),
-                (spec::ATTACK, Data::whole(0)),
-                (spec::DECAY, Data::whole(rate_step)),
-                (spec::SUSTAIN, Data::whole(sustain_step)),
-                (spec::RELEASE, Data::whole(rate_step)),
-            ]),
-            0.0,
-        );
+        let part = compiled(&spec(&[
+            (spec::TYPE, Data::text(spec::SID_ADSR)),
+            (spec::ATTACK, Data::whole(0)),
+            (spec::DECAY, Data::whole(rate_step)),
+            (spec::SUSTAIN, Data::whole(sustain_step)),
+            (spec::RELEASE, Data::whole(rate_step)),
+        ]));
         let (heard_seconds, released, before_release) = (3.0, 0.5, 499);
         let (levels, done) = play(&part, Some(released), heard_seconds);
         assert!(

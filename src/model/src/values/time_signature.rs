@@ -4,6 +4,7 @@
 //! Time signatures, like 4/4 or 6/8: how many beats make a bar, and which note
 //! counts as a beat.
 
+use llamatron_core::editing::plain::{AsPlain, PlainValue};
 use llamatron_math::constants::characters;
 use llamatron_math::Rational;
 use llamatron_strings::text::fill;
@@ -75,7 +76,7 @@ impl TimeSignature {
     }
 
     /// Whether the beat is a dotted note, as in 6/8, where the bar is counted in two.
-    pub fn is_compound(&self) -> bool {
+    pub(crate) fn is_compound(&self) -> bool {
         self.beats >= SMALLEST_COMPOUND && self.beats % COMPOUND_GROUP == 0
     }
 
@@ -91,5 +92,26 @@ impl TimeSignature {
     /// Whether a time from a bar's start falls exactly on a beat.
     pub fn starts_a_beat(&self, time: Rational) -> bool {
         (time / self.beat_length()).is_whole()
+    }
+}
+
+/// What plays where nothing names a time signature: common time.
+impl Default for TimeSignature {
+    fn default() -> TimeSignature {
+        TimeSignature::COMMON
+    }
+}
+
+/// A time signature as a setting holds it: its text, like 6/8.
+impl AsPlain for TimeSignature {
+    fn to_plain(&self) -> PlainValue {
+        PlainValue::Text(self.to_text())
+    }
+
+    fn from_plain(plain: &PlainValue) -> Option<TimeSignature> {
+        match plain {
+            PlainValue::Text(text) => TimeSignature::from_text(text).ok(),
+            _ => None,
+        }
     }
 }

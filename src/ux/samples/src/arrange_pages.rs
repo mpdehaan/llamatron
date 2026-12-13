@@ -6,7 +6,7 @@
 
 use llamatron_ux::description::arrange::ArrangeDescription;
 use llamatron_ux::description::details::{DetailsDescription, PageColor, TabId, TabLabel};
-use llamatron_ux::description::list::{ListCell, ListDescription, ListHeading, ListRow};
+use llamatron_ux::description::list::{GlassRow, ListCell, ListDescription, ListHeading};
 use llamatron_ux::keys::constants::{DOWN, ENTER, RIGHT, TAB, UP};
 use llamatron_ux::window::page_address::PageAddress;
 use llamatron_ux::window::targets::TargetId;
@@ -119,10 +119,10 @@ fn with_patterns_tab(
     for label in &mut first.tabs {
         label.is_chosen = label.target == TargetId(CLIP_PATTERNS_TAB);
     }
-    let rows: Vec<ListRow> = names
+    let rows: Vec<GlassRow> = names
         .iter()
         .zip(CLIP_PATTERNS_TAB + 1..)
-        .map(|(name, target)| ListRow {
+        .map(|(name, target)| GlassRow {
             target: TargetId(target),
             cells: vec![ListCell { text: name.clone() }],
             light: None,

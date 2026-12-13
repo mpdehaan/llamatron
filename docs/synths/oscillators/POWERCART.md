@@ -9,7 +9,7 @@ round basses, and chip drums.
 
 | Setting | What it does |
 | --- | --- |
-| Voice | Pulse, Triangle or Noise. Triangle is always full volume while the note is held. |
+| Voice | Pulse, Triangle or Noise |
 | Duty | How wide the Pulse is |
 | Noise | Long is a hiss, and Short is a metallic buzz |
 | Pace | How often the Pulse's pitch sweeps. Higher is slower. It can also be held. |

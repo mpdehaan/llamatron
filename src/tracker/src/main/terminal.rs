@@ -24,7 +24,7 @@ use crate::dialogs::MessageDialog;
 use crate::keybindings::StartScreen;
 use crate::keys::constants::keys;
 use crate::keys::shown::keys_of;
-use crate::main::launch::{Launch, LaunchProgress, Tick};
+use crate::main::launch::{LaunchAction, LaunchProgress, StartupOptions};
 use crate::main::startup::{start, ARRANGE_PAGE};
 use crate::main::tracker::Tracker;
 use crate::prelude::*;
@@ -95,7 +95,7 @@ impl LastKey {
 pub(crate) fn run_keys(
     tracker: &mut Tracker,
     progress: &mut LaunchProgress,
-    launch: &Launch,
+    launch: &StartupOptions,
 ) -> Result<(), String> {
     let mut out = io::stdout();
     let mut changed = true;
@@ -105,14 +105,14 @@ pub(crate) fn run_keys(
         let playing = tracker.app.transport.is_playing() || tracker.app.preview.is_playing();
         let on_arrange = tracker.top().name() == ARRANGE_PAGE;
         let showing_title = match progress.tick(playing, on_arrange) {
-            Tick::Quit => return Ok(()),
-            Tick::Start => {
+            LaunchAction::Quit => return Ok(()),
+            LaunchAction::Start => {
                 start(tracker, launch);
                 changed = true;
                 None
             }
-            Tick::Title { elapsed, seconds } => Some((elapsed, seconds)),
-            Tick::Tracker => None,
+            LaunchAction::Title { elapsed, seconds } => Some((elapsed, seconds)),
+            LaunchAction::Tracker => None,
         };
         let (width, height) = terminal::size().map_err(|error| error.to_string())?;
         if let Some((elapsed, seconds)) = showing_title {

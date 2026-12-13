@@ -4,10 +4,11 @@
 //! Plays an instrument from its page, and opens its preview pattern.
 
 use llamatron_model::objects::instrument_previews::{preview_key, PreviewKind};
-use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_model::objects::track_type::TrackType;
 
 use super::InstrumentEditor;
 use crate::fields::field::Field;
+use crate::fields::settings_target::LayoutObjectTarget as _;
 use crate::page_core::page::Identity;
 use crate::pages::listening::{listen_to_instrument, stop_listening_to_pattern, ListenKey};
 use crate::pages::pattern::open_preview_pattern;
@@ -38,15 +39,14 @@ impl InstrumentEditor {
         };
         if instrument.preview().is_none() {
             let sound = Sound::of(instrument);
-            let kind = match self.track_kind(app, instrument) {
-                TrackKind::Kit => PreviewKind::Kit,
-                TrackKind::Drum => PreviewKind::Drum,
-                TrackKind::Normal => sound.preview_kind(instrument),
+            let kind = match self.track_type(app) {
+                TrackType::Kit => PreviewKind::Kit,
+                TrackType::Drum => PreviewKind::Drum,
+                TrackType::Normal => sound.preview_kind(instrument),
             };
-            app.document.change_set(|setlist| {
-                if let Some(instrument) = setlist.instrument_mut(&self.name) {
-                    instrument.make_preview(kind);
-                }
+            self.target().change(app, |instrument| {
+                instrument.make_preview(kind);
+                Ok(())
             });
         }
         let key = preview_key(&self.name);

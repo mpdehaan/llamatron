@@ -11,7 +11,7 @@ use crate::fundamentals::tables::scale_shapes;
 /// A scale type by one name a file may use for it: the name it is known by, its semitones above the root, and a
 /// shorter name a page shows it by where its words are too long.
 #[derive(Debug)]
-pub struct ScaleTypeEntry {
+pub(crate) struct ScaleTypeEntry {
     name: &'static str,
     member: &'static str,
     shape: &'static [i64],
@@ -32,31 +32,31 @@ impl ScaleTypeEntry {
     }
 
     /// The name a file may write, in capitals.
-    pub fn name(&self) -> &'static str {
+    pub(crate) fn name(&self) -> &'static str {
         self.name
     }
 
     /// The name of the scale type the name stands for, in capitals; an alias's member.
-    pub fn member(&self) -> &'static str {
+    pub(crate) fn member(&self) -> &'static str {
         self.member
     }
 
-    pub fn shape(&self) -> &'static [i64] {
+    pub(crate) fn shape(&self) -> &'static [i64] {
         self.shape
     }
 
     /// The shorter name a page shows the scale type by; None where its words are shown.
-    pub fn short(&self) -> Option<&'static str> {
+    pub(crate) fn short(&self) -> Option<&'static str> {
         self.short
     }
 
     /// Whether the name is the scale type's own and not an alias.
-    pub fn is_member(&self) -> bool {
+    pub(crate) fn is_member(&self) -> bool {
         self.name == self.member
     }
 }
 
-pub static SCALE_TYPES: &[ScaleTypeEntry] = &[
+pub(crate) static SCALE_TYPES: &[ScaleTypeEntry] = &[
     ScaleTypeEntry::new("MAJOR", "MAJOR", scale_shapes::MAJOR),
     ScaleTypeEntry::new("IONIAN", "MAJOR", scale_shapes::IONIAN),
     ScaleTypeEntry::new("DORIAN", "DORIAN", scale_shapes::DORIAN),

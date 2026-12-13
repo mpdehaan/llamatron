@@ -12,20 +12,34 @@ use llamatron_midi::{MAX_MIDI_NUMBER, MAX_VELOCITY, MIN_MIDI_NUMBER, MIN_VELOCIT
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::lookup;
-use llamatron_strings::{errors, named, reprs, Value};
+use llamatron_strings::{errors, named, reprs, TemplateValue};
 
 use crate::constants::problem_keys;
 use crate::file::constants::file_format;
-use crate::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
 use crate::values::tables::note::{FLAT_NAMES, FLAT_SIGN, SEMITONES_ABOVE_C, SHARP_NAMES};
 use crate::ValueError;
 
+/// The lowest octave a note is written in.
+pub const MIN_OCTAVE: i64 = 0;
+/// The highest octave a note is written in.
+pub const MAX_OCTAVE: i64 = 10;
+/// The octave a melodic note is entered in, until a set chooses another.
+pub const DEFAULT_OCTAVE: i64 = 5;
+/// The octave a drum note is entered in, until a set chooses another.
+pub const DEFAULT_DRUM_OCTAVE: i64 = 3;
+/// The velocity a note plays at where nothing names one.
+pub const DEFAULT_VELOCITY: i64 = 127;
+/// The least a velocity is scaled to, as a percent.
+pub(crate) const MIN_VELOCITY_PERCENT: i64 = 0;
+/// The most a velocity is scaled to, as a percent.
+pub(crate) const MAX_VELOCITY_PERCENT: i64 = 200;
+
 /// A number as Python's repr writes it, for a message.
-pub fn number_value(number: &Number) -> Value {
+pub(crate) fn number_value(number: &Number) -> TemplateValue {
     match number {
-        Number::Whole(whole) => Value::Whole(*whole as i64),
-        Number::Float(float) => Value::Float(*float),
-        Number::Exact(rational) => Value::Text(named(
+        Number::Whole(whole) => TemplateValue::Whole(*whole as i64),
+        Number::Float(float) => TemplateValue::Float(*float),
+        Number::Exact(rational) => TemplateValue::Text(named(
             reprs::REPR_RATIONAL,
             &[
                 (fill::NUMERATOR, (rational.numerator()).to_string().into()),
@@ -36,7 +50,7 @@ pub fn number_value(number: &Number) -> Value {
 }
 
 /// Check that a length is a finite number of whole notes above zero.
-pub fn checked_length(length: Number) -> Result<Number, ValueError> {
+pub(crate) fn checked_length(length: Number) -> Result<Number, ValueError> {
     if length.is_finite() && length > Number::Whole(0) {
         return Ok(length);
     }
@@ -51,18 +65,6 @@ pub fn semitones_above_c(name: &str) -> Option<i64> {
 /// The static spelling a name is, so that a note holds no text of its own.
 fn known_name(name: &str) -> Option<&'static str> {
     SEMITONES_ABOVE_C.iter().find(|(known, _)| *known == name).map(|(known, _)| *known)
-}
-
-/// A silence of a length.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Rest {
-    length: Number,
-}
-
-impl Rest {
-    pub fn new(length: Number) -> Result<Rest, ValueError> {
-        Ok(Rest { length: checked_length(length)? })
-    }
 }
 
 /// A spelled pitch with a length, a velocity and a glide.
@@ -143,7 +145,7 @@ impl Note {
                 errors::ERR_OUTSIDE_MIDI,
                 &[
                     (file_format::FileLayout::NAME, name.into()),
-                    (file_format::Row::OCTAVE, octave_number.into()),
+                    (file_format::PatternRowWords::OCTAVE, octave_number.into()),
                     (problem_keys::NUMBER, midi_number.into()),
                 ],
             )));
@@ -157,10 +159,6 @@ impl Note {
 
     pub fn octave_number(&self) -> i64 {
         self.octave_number
-    }
-
-    pub fn length(&self) -> Option<Number> {
-        self.length
     }
 
     pub fn midi_number(&self) -> i64 {
@@ -215,6 +213,5 @@ mod tests {
         assert_eq!(b_sharp.midi_number(), b_sharp_number);
         assert!(Note::new(Spelling { name: "H", octave: middle_octave }, Expression::default())
             .is_err());
-        assert!(Rest::new(Number::Whole(0)).is_err());
     }
 }

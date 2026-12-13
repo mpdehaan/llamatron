@@ -5,10 +5,11 @@
 
 use llamatron_math::constants::units::PAIR;
 use llamatron_midi::drums::GmDrum;
-use llamatron_model::file::constants::file_format::SectionKind;
+use llamatron_model::file::constants::file_format::SectionKindWords;
 use llamatron_screen_reader::reader::{go_to, press, Screen};
 use llamatron_strings::legends;
 use llamatron_synthesis::constants::spec::DRUMS;
+use llamatron_synthesis::synth::oscillators::kit::text::MSG_KIT_VOICE_NAMES;
 
 use super::*;
 use crate::keybindings::{KitGrid as Keys, Page as PageKeys};
@@ -27,7 +28,7 @@ const SNARE_VELOCITY: i64 = 112;
 const SNARE_STEP: usize = 1;
 
 fn beat() -> Tracker {
-    Scenario::KITS.on_clip_pattern(SectionKind::VERSE, DRUMS)
+    Scenario::KITS.on_clip_pattern(SectionKindWords::VERSE, DRUMS)
 }
 
 fn hit(tracker: &Tracker, sound: i64, step: usize) -> Option<KitHit> {
@@ -51,10 +52,10 @@ fn shows_on_snare_row(tracker: &Tracker, text: &str) -> bool {
 #[test]
 fn a_kit_pattern_has_a_row_for_each_voice_and_each_other_sound_it_hits() {
     let mut tracker = beat();
-    for name in labels::MSG_KIT_VOICE_NAMES {
+    for name in MSG_KIT_VOICE_NAMES {
         go_to(&mut tracker, &[name]);
     }
-    let mut tracker = Scenario::KITS.on_clip_pattern(SectionKind::VERSE, SAMPLED);
+    let mut tracker = Scenario::KITS.on_clip_pattern(SectionKindWords::VERSE, SAMPLED);
     go_to(&mut tracker, &["Cowbell"]);
 }
 
@@ -63,7 +64,7 @@ fn a_hit_is_put_in_with_the_velocity_of_the_last_and_taken_out() {
     let mut tracker = on_the_snare();
     press(&mut tracker, &Keys::LESS);
     let softer = hit(&tracker, GmDrum::SNARE, SNARE_STEP).expect("the snare's hit");
-    assert_eq!(softer.velocity, SNARE_VELOCITY - Lane::Velocity.stride());
+    assert_eq!(softer.velocity, SNARE_VELOCITY - KitLane::Velocity.stride());
     go_to(&mut tracker, &[RIM]);
     press(&mut tracker, &Keys::HIT);
     let rim = hit(&tracker, GmDrum::RIM, SNARE_STEP).expect("the rim's hit");
@@ -80,7 +81,7 @@ fn the_voices_go_up_from_the_kick_at_the_bottom() {
     let screen = Screen::of(&tracker);
     assert!(screen.cursor_on(KICK));
     let line = |name: &str| screen.place_of(name).map(|(line, _)| line);
-    let shown = &labels::MSG_KIT_VOICE_NAMES[1..SHOWN_VOICES];
+    let shown = &MSG_KIT_VOICE_NAMES[1..SHOWN_VOICES];
     for pair in shown.windows(PAIR) {
         let (lower, upper) = (line(pair[0]), line(pair[1]));
         assert!(upper.is_some() && upper < lower, "{pair:?}");
@@ -108,12 +109,12 @@ fn the_lanes_change_the_hits_of_the_voice_under_the_cursor() {
     assert!(!Screen::of(&tracker).has_key(&Keys::CLEAR));
     press(&mut tracker, &Keys::LESS);
     let changed = hit(&tracker, GmDrum::SNARE, SNARE_STEP).expect("the snare's hit");
-    assert_eq!(changed.velocity, SNARE_VELOCITY + Lane::Velocity.stride());
+    assert_eq!(changed.velocity, SNARE_VELOCITY + KitLane::Velocity.stride());
     assert!(changed.chance.is_some());
     press(&mut tracker, &Keys::CLEAR);
     let changed = hit(&tracker, GmDrum::SNARE, SNARE_STEP).expect("the snare's hit");
     assert_eq!(changed.chance, None);
-    go_to(&mut tracker, &[&Lane::Accent.label()]);
+    go_to(&mut tracker, &[&KitLane::Accent.label()]);
     press(&mut tracker, &Keys::TOGGLE);
     let changed = hit(&tracker, GmDrum::SNARE, SNARE_STEP).expect("the snare's hit");
     assert!(changed.accent);
@@ -132,7 +133,7 @@ fn eight_voices_show_on_the_smallest_screen() {
     let moves = [keys::RIGHT, keys::LEFT, keys::TAB, keys::DOWN, keys::DOWN];
     for key in moves {
         let screen = Screen::of(&tracker);
-        for name in &labels::MSG_KIT_VOICE_NAMES[..SHOWN_VOICES] {
+        for name in &MSG_KIT_VOICE_NAMES[..SHOWN_VOICES] {
             assert!(screen.shows(name), "{name}: {:#?}", screen.lines());
         }
         tracker.press(key);

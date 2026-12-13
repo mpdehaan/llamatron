@@ -10,7 +10,8 @@ use std::cell::Cell;
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_music_theory::numeral::{Numeral, I, IV, V};
 use llamatron_music_theory::tune::{eighths, TuneNote};
-use llamatron_song_writing::chart::{Chart, Choices, Part};
+use llamatron_song_writing::chart::{Chart, SectionKind};
+use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::chorus_methods::chord_lock::{long_notes_off_chords, ChordLock};
 use llamatron_song_writing::chorus_methods::lines::{LINES, LINE_TICKS};
 use llamatron_song_writing::chorus_tune::{ChorusTune, CHORUS_TUNE_BARS};
@@ -64,11 +65,10 @@ fn chorus_and_chords(chart: &Chart) -> Option<(&ChorusTune, &[Numeral])> {
     let tune = chart
         .chorus
         .as_ref()
-        .filter(|tune| tune.part == Part::Chorus && tune.bars == CHORUS_TUNE_BARS)?;
-    let section = chart
-        .sections
-        .iter()
-        .find(|section| section.part == Part::Chorus && section.chords.len() >= CHORUS_TUNE_BARS)?;
+        .filter(|tune| tune.part == SectionKind::Chorus && tune.bars == CHORUS_TUNE_BARS)?;
+    let section = chart.sections.iter().find(|section| {
+        section.part == SectionKind::Chorus && section.chords.len() >= CHORUS_TUNE_BARS
+    })?;
     Some((tune, &section.chords[..CHORUS_TUNE_BARS]))
 }
 
@@ -99,7 +99,7 @@ fn most_long_notes_of_every_subgenres_choruses_are_tones_of_their_chords() {
     for subgenre in SUBGENRES {
         for seed in SEEDS {
             let (on_chords, long) =
-                long_notes_counted(&Chart::write(&Choices::new(subgenre, seed)));
+                long_notes_counted(&Chart::write(&WizardChoices::new(subgenre, seed)));
             on += on_chords;
             all += long;
         }

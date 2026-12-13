@@ -5,39 +5,78 @@
 //! built from, by the name a spec gives it. A name no registry holds builds nothing rather than falling through to
 //! another kind, and the tests walk the registries, so that a component exists for the program only once registered.
 
-#[cfg(test)]
+use llamatron_core::data::Data;
+use llamatron_core::editing::edited::SavedObjectAccess;
+
 use crate::constants::spec;
 use crate::Part;
 
-/// One registered component: the name a spec gives it, the file in its kind's folder that holds it, and how it is built.
-pub struct Entry<Build: 'static> {
-    pub name: &'static str,
-    pub file: &'static str,
-    pub build: Build,
+/// What a part's data starts with, before its settings: its type's word.
+pub(crate) fn part_heading(kind: &'static str) -> Vec<(&'static str, Data)> {
+    vec![(spec::TYPE, Data::text(kind))]
 }
 
-/// One registered choice of a setting that is no component of its own, such as an LFO's shape or a Mod Matrix source:
-/// the name a spec gives it and what it stands for.
-pub struct Named<Value: 'static> {
+/// One registered component: the name a spec gives it, the file in its kind's folder that holds it, and how it is built.
+pub struct RegistryEntry<Build: 'static> {
     pub name: &'static str,
-    pub value: Value,
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "read only by the test that holds each folder's files to its registry"
+        )
+    )]
+    pub(crate) file: &'static str,
+    pub(crate) build: Build,
+}
+
+/// One registered choice of a setting that is no component of its own, such as an LFO's shape or a drum's model: the name
+/// a spec gives it, its name as its picker shows it, and what it stands for.
+pub struct RegisteredChoice<Value: 'static> {
+    pub name: &'static str,
+    pub(crate) shown: &'static str,
+    pub(crate) value: Value,
+}
+
+/// A registered choice is no part, so it has no description.
+impl<Value> Registered for RegisteredChoice<Value> {
+    fn name(&self) -> &'static str {
+        self.name
+    }
+
+    fn part(&self) -> Option<&'static Part> {
+        None
+    }
+
+    fn shown_name(&self) -> &'static str {
+        self.shown
+    }
 }
 
 /// What a registry of choices holds under a name, if any.
-pub fn named<Value: Copy>(choices: &'static [Named<Value>], name: &str) -> Option<Value> {
+pub(crate) fn named<Value: Copy>(
+    choices: &'static [RegisteredChoice<Value>],
+    name: &str,
+) -> Option<Value> {
     choices.iter().find(|choice| choice.name == name).map(|choice| choice.value)
 }
 
 /// What every kind's registry entry answers: the name a spec gives it; its description beside its sound, none for a
 /// choice that is no part of its own, such as the empty filter slot or an envelope that is Off; and its name as a
 /// picker shows it.
-pub trait Registered {
+pub(crate) trait Registered {
     fn name(&self) -> &'static str;
     fn part(&self) -> Option<&'static Part>;
     fn shown_name(&self) -> &'static str;
+
+    /// How the page edits the component and the sound plays it, where it is an object of its own: none for a choice or
+    /// a component held as a file.
+    fn editor(&self) -> Option<SavedObjectAccess> {
+        None
+    }
 }
 
-impl<Build> Registered for Entry<Build> {
+impl<Build> Registered for RegistryEntry<Build> {
     fn name(&self) -> &'static str {
         self.name
     }
@@ -53,23 +92,30 @@ impl<Build> Registered for Entry<Build> {
 }
 
 /// The entry a registry holds under a name, if any.
-pub fn entry<Kind: Registered>(entries: &'static [Kind], name: &str) -> Option<&'static Kind> {
+pub(crate) fn entry<Kind: Registered>(
+    entries: &'static [Kind],
+    name: &str,
+) -> Option<&'static Kind> {
     entries.iter().find(|entry| entry.name() == name)
 }
 
 /// The description of the part a registry holds under a name, where one is registered and has one.
-pub fn part<Kind: Registered>(entries: &'static [Kind], name: &str) -> Option<&'static Part> {
+pub(crate) fn part<Kind: Registered>(
+    entries: &'static [Kind],
+    name: &str,
+) -> Option<&'static Part> {
     entry(entries, name).and_then(Registered::part)
 }
 
-/// Every entry of a registry as a picker offers it, in the registry's order: its name and its name shown.
-pub fn offered<Kind: Registered>(entries: &'static [Kind]) -> Vec<(&'static str, &'static str)> {
+pub(crate) fn offered<Kind: Registered>(
+    entries: &'static [Kind],
+) -> Vec<(&'static str, &'static str)> {
     entries.iter().map(|entry| (entry.name(), entry.shown_name())).collect()
 }
 
 /// Every registry with its kind's folder, for the tests that hold each folder's files to its registry.
 #[cfg(test)]
-pub fn folders() -> Vec<(&'static str, Vec<&'static str>, &'static [&'static str])> {
+pub(crate) fn folders() -> Vec<(&'static str, Vec<&'static str>, &'static [&'static str])> {
     vec![(
         spec::DRUMS,
         crate::drums::REGISTRY.iter().map(|entry| entry.file).collect(),
@@ -108,48 +154,19 @@ fn part_folders() -> Vec<(&'static str, Vec<&'static str>)> {
 
 /// Every registered type's editor, by its name, for a type whose object draws its page.
 #[cfg(test)]
-fn every_editor() -> Vec<(&'static str, llamatron_core::editing::edited::Editor)> {
-    use crate::constants::file_format::SoundSetting;
+fn every_editor() -> Vec<(&'static str, SavedObjectAccess)> {
+    use crate::constants::file_format::SoundWords;
     use crate::constants::spec::{EFFECTS, ENV1, LFOS, OSCILLATORS};
     use crate::synth::{amp, envelopes, filters, modulators, oscillators, sound};
     let mut slots: Vec<(&str, &'static str)> = Vec::new();
     slots.extend(oscillators::REGISTRY.iter().map(|entry| (OSCILLATORS, entry.name())));
-    slots.extend(filters::REGISTRY.iter().map(|entry| (SoundSetting::FILTER, entry.name())));
+    slots.extend(filters::REGISTRY.iter().map(|entry| (SoundWords::FILTER, entry.name())));
     slots.extend(envelopes::REGISTRY.iter().map(|entry| (ENV1, entry.name())));
     slots.extend(amp::REGISTRY.iter().map(|entry| (spec::AMP, entry.name())));
     slots.extend(modulators::REGISTRY.iter().map(|entry| (LFOS, entry.name())));
     slots.extend(crate::effects::REGISTRY.iter().map(|entry| (EFFECTS, entry.name())));
     let editor = |(slot, name): (&str, &'static str)| Some((name, sound::editor(slot, name)?));
     slots.into_iter().filter_map(editor).collect()
-}
-
-/// Every registered part of every kind, the shared ones once for each kind that offers them.
-#[cfg(test)]
-fn every_part() -> Vec<&'static Part> {
-    use crate::effects;
-    use crate::synth::{amp, envelopes, filters, modulators, oscillators};
-    let mut parts: Vec<&'static Part> = Vec::new();
-    parts.extend(oscillators::REGISTRY.iter().filter_map(Registered::part));
-    parts.extend(filters::REGISTRY.iter().filter_map(Registered::part));
-    parts.extend(envelopes::REGISTRY.iter().filter_map(Registered::part));
-    parts.extend(amp::REGISTRY.iter().filter_map(Registered::part));
-    parts.extend(effects::REGISTRY.iter().filter_map(Registered::part));
-    parts.extend(modulators::REGISTRY.iter().filter_map(Registered::part));
-    parts
-}
-
-/// The names a Mode setting shows for its choices, in the order it lists them, or None for a setting that is no Mode.
-#[cfg(test)]
-fn mode_names(setting: &crate::Setting) -> Option<Vec<&'static str>> {
-    use crate::Control;
-    let modes = [spec::MODE, spec::GATE_MODE];
-    if !modes.contains(&setting.key) {
-        return None;
-    }
-    match setting.control {
-        Control::Choice { names, .. } => Some(names.to_vec()),
-        _ => None,
-    }
 }
 
 #[cfg(test)]
@@ -166,18 +183,8 @@ mod tests {
     /// Every part's Mode lists its choices by the names it shows, ignoring case, as UX_DRAWING.md's PK1 asks.
     #[test]
     fn every_parts_mode_lists_its_choices_by_name() {
-        for part in every_part() {
-            for setting in part.settings {
-                let Some(names) = mode_names(setting) else {
-                    continue;
-                };
-                let mut by_name = names.clone();
-                by_name.sort_by_key(|name| name.to_lowercase());
-                assert_eq!(names, by_name, "{} {}", part.name, setting.key);
-            }
-        }
         for (name, editor) in every_editor() {
-            let rows = (editor.columns)(&Data::map_of(Vec::new()));
+            let rows = (editor.columns)(&Data::map_of(Vec::new()), &Data::Null);
             let modes = rows.into_iter().flat_map(|column| column.rows);
             for facts in
                 modes.map(|row| row.facts).filter(|facts| facts.setting == Some(spec::MODE))

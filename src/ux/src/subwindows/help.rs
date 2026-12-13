@@ -25,18 +25,18 @@ const FIRST_ABOUT_TARGET: u32 = 8500;
 
 /// Help open: each tab's list, and the tab shown.
 #[derive(Clone, Debug, PartialEq)]
-pub struct HelpDialog {
+pub struct HelpSubwindow {
     keys: ListDescription,
     about: ListDescription,
     shown: TabId,
 }
 
-impl HelpDialog {
+impl HelpSubwindow {
     /// Help over the window as it is, on a tab, About's lines as given.
-    pub fn of(window: &UxWindow, about: &[String], shown: TabId) -> HelpDialog {
+    pub fn of(window: &UxWindow, about: &[String], shown: TabId) -> HelpSubwindow {
         let rows = about.iter().map(|line| vec![line.clone()]).collect();
         let about = ListDescription::of_rows(rows, FIRST_ABOUT_TARGET);
-        HelpDialog { keys: keys_list(window), about, shown }
+        HelpSubwindow { keys: keys_list(window), about, shown }
     }
 
     /// The dialog: its tabs, the tab shown chosen, over that tab's list, the other tab's list drawn unseen under it, so

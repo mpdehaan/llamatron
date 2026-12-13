@@ -8,19 +8,20 @@
     reason = "each page's bindings are a module named for the page's class, as the key map and F1 name it"
 )]
 
-pub mod SongsPage {
-    pub use crate::keys::bindings::ListPage::{ADD, ADD_HERE, CARRY, COPY};
-    pub use crate::keys::bindings::Page::BACK;
-    use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, What};
-    pub static CURRENT: Binding =
+pub(crate) mod SongsPage {
+    pub(crate) use crate::keys::bindings::ListPage::{ADD, ADD_HERE, CARRY, COPY};
+    pub(crate) use crate::keys::bindings::Page::BACK;
+    use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, LegendWord};
+    pub(crate) static CURRENT: Binding =
         Binding::one(keys::SPACE, KeyName::SPACE, legends::MSG_MAKE_CURRENT_WHAT);
-    pub use crate::keys::bindings::ListPage::{
+    pub(crate) use crate::keys::bindings::ListPage::{
         DELETE, DROP, MOVE, RENAME, SEARCH, SEARCH_CANCEL, SEARCH_COMPLETE, SEARCH_ERASE,
         SEARCH_KEEP, SEARCH_TYPE, SELECT,
     };
-    pub static SETTINGS: Binding = Binding::one(keys::ENTER, KeyName::ENTER, What::SETTINGS);
-    pub use crate::keys::bindings::ListPage::SORT;
-    pub static CLASS: KeyClass = KeyClass {
+    pub(crate) static SETTINGS: Binding =
+        Binding::one(keys::ENTER, KeyName::ENTER, LegendWord::SETTINGS);
+    pub(crate) use crate::keys::bindings::ListPage::SORT;
+    pub(crate) static CLASS: KeyClass = KeyClass {
         name: "SongsPage",
         keys: &[
             &BACK,
@@ -47,24 +48,24 @@ pub mod SongsPage {
     };
 }
 
-pub mod ScalesPage {
+pub(crate) mod ScalesPage {
     use crate::keys::bindings::KeyClass;
-    pub use crate::keys::bindings::ListPage::{EDIT, SEARCH};
-    pub static CLASS: KeyClass = KeyClass {
+    pub(crate) use crate::keys::bindings::ListPage::{EDIT, SEARCH};
+    pub(crate) static CLASS: KeyClass = KeyClass {
         name: "ScalesPage",
         keys: crate::keys::bindings::ListPage::CLASS.keys,
         help_only: &[&SEARCH],
     };
 }
 
-pub mod OpenPage {
+pub(crate) mod OpenPage {
     use crate::keys::bindings::KeyClass;
-    pub use crate::keys::bindings::ListPage::{
+    pub(crate) use crate::keys::bindings::ListPage::{
         SEARCH, SEARCH_CANCEL, SEARCH_COMPLETE, SEARCH_ERASE, SEARCH_KEEP, SEARCH_TYPE, SELECT,
     };
-    pub use crate::keys::bindings::Page::BACK;
-    pub use crate::keys::bindings::Shared::OPEN;
-    pub static CLASS: KeyClass = KeyClass {
+    pub(crate) use crate::keys::bindings::Page::BACK;
+    pub(crate) use crate::keys::bindings::Shared::OPEN;
+    pub(crate) static CLASS: KeyClass = KeyClass {
         name: "OpenPage",
         keys: &[
             &BACK,
@@ -81,15 +82,16 @@ pub mod OpenPage {
     };
 }
 
-pub mod GroovesPage {
-    pub use crate::keys::bindings::ListPage::{
+pub(crate) mod GroovesPage {
+    pub(crate) use crate::keys::bindings::ListPage::{
         ADD, ADD_HERE, CARRY, COPY, DELETE, DROP, EDIT, MOVE, RENAME, SEARCH, SEARCH_CANCEL,
         SEARCH_COMPLETE, SEARCH_ERASE, SEARCH_KEEP, SEARCH_TYPE, SELECT, SORT,
     };
-    pub use crate::keys::bindings::Page::BACK;
+    pub(crate) use crate::keys::bindings::Page::BACK;
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
-    pub static VIEW: Binding = Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_VIEW_WHAT);
-    pub static CLASS: KeyClass = KeyClass {
+    pub(crate) static VIEW: Binding =
+        Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_VIEW_WHAT);
+    pub(crate) static CLASS: KeyClass = KeyClass {
         name: "GroovesPage",
         keys: &[
             &BACK,
@@ -116,56 +118,56 @@ pub mod GroovesPage {
     };
 }
 
-pub mod FilePage {
-    pub use crate::keys::bindings::FieldPage::RENAME;
+pub(crate) mod FilePage {
+    pub(crate) use crate::keys::bindings::FieldPage::RENAME;
     use crate::keys::bindings::KeyClass;
-    pub use crate::keys::bindings::Page::{OPEN_SET, SAVE};
-    pub static CLASS: KeyClass = KeyClass {
+    pub(crate) use crate::keys::bindings::Page::{OPEN_SET, SAVE};
+    pub(crate) static CLASS: KeyClass = KeyClass {
         name: "FilePage",
         keys: crate::keys::bindings::FieldPage::CLASS.keys,
         help_only: &[&RENAME],
     };
 }
 
-pub mod MixersPage {
+pub(crate) mod MixersPage {
     use crate::keys::bindings::KeyClass;
-    pub static CLASS: KeyClass = KeyClass {
+    pub(crate) static CLASS: KeyClass = KeyClass {
         name: "MixersPage",
         keys: crate::keys::bindings::FieldPage::CLASS.keys,
         help_only: &[],
     };
 }
 
-pub mod SongPage {
-    pub use crate::keys::bindings::FieldPage::RENAME;
+pub(crate) mod SongPage {
+    pub(crate) use crate::keys::bindings::FieldPage::RENAME;
     use crate::keys::bindings::KeyClass;
-    pub use crate::keys::bindings::Page::EXPORT;
-    pub static CLASS: KeyClass = KeyClass {
+    pub(crate) use crate::keys::bindings::Page::EXPORT;
+    pub(crate) static CLASS: KeyClass = KeyClass {
         name: "SongPage",
         keys: crate::keys::bindings::FieldPage::CLASS.keys,
         help_only: &[&RENAME],
     };
 }
 
-pub mod ScalePage {
-    pub use crate::keys::bindings::FieldPage::RENAME;
+pub(crate) mod ScalePage {
+    pub(crate) use crate::keys::bindings::FieldPage::RENAME;
     use crate::keys::bindings::KeyClass;
-    pub static CLASS: KeyClass = KeyClass {
+    pub(crate) static CLASS: KeyClass = KeyClass {
         name: "ScalePage",
         keys: crate::keys::bindings::FieldPage::CLASS.keys,
         help_only: &[&RENAME],
     };
 }
 
-pub mod DrawsPage {
-    pub use crate::keys::bindings::FieldPage::{
+pub(crate) mod DrawsPage {
+    pub(crate) use crate::keys::bindings::FieldPage::{
         ALONG_CELLS, CLEAR, ENTER, LESS, MORE, SECTION, SELECT, TOGGLE,
     };
     use crate::keys::bindings::KeyClass;
-    pub use crate::keys::bindings::Page::BACK;
-    pub use crate::keys::bindings::Shared::TYPE_DIGITS as TYPE_SLOT;
-    pub use crate::keys::bindings::ValueField::{LESS as SLOT_LESS, MORE as SLOT_MORE};
-    pub static CLASS: KeyClass = KeyClass {
+    pub(crate) use crate::keys::bindings::Page::BACK;
+    pub(crate) use crate::keys::bindings::Shared::TYPE_DIGITS as TYPE_SLOT;
+    pub(crate) use crate::keys::bindings::ValueField::{LESS as SLOT_LESS, MORE as SLOT_MORE};
+    pub(crate) static CLASS: KeyClass = KeyClass {
         name: "DrawsPage",
         keys: &[
             &BACK,
@@ -185,24 +187,24 @@ pub mod DrawsPage {
     };
 }
 
-pub mod InstrumentEditor {
-    pub use crate::keys::bindings::FieldPage::{
+pub(crate) mod InstrumentEditor {
+    pub(crate) use crate::keys::bindings::FieldPage::{
         ACROSS, ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS, CLEAR, ENTER, INTO_TAB,
     };
-    pub use crate::keys::bindings::Page::BACK;
+    pub(crate) use crate::keys::bindings::Page::BACK;
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
-    pub static PREVIEW_PATTERN: Binding =
+    pub(crate) static PREVIEW_PATTERN: Binding =
         Binding::one(keys::P, KeyName::P, legends::MSG_PREVIEW_WHAT);
-    pub static KEYSWITCH_MAP: Binding =
+    pub(crate) static KEYSWITCH_MAP: Binding =
         Binding::one(keys::K, KeyName::K, legends::MSG_KEYSWITCH_MAP_WHAT);
-    pub static RESET: Binding = Binding::one(keys::R, KeyName::R, legends::MSG_RESET_WHAT);
-    pub static TRACK_SIDE: Binding =
+    pub(crate) static RESET: Binding = Binding::one(keys::R, KeyName::R, legends::MSG_RESET_WHAT);
+    pub(crate) static TRACK_SIDE: Binding =
         Binding::one(keys::I, KeyName::I, legends::MSG_TRACK_SIDE_WHAT);
-    pub use crate::keys::bindings::FieldPage::{
+    pub(crate) use crate::keys::bindings::FieldPage::{
         LESS, MORE, RENAME, SECTION, SELECT, TAB_PAGES, TOGGLE, TO_TABS,
     };
-    pub use crate::keys::bindings::Shared::{LISTEN, STOP_LISTENING};
-    pub static CLASS: KeyClass = KeyClass {
+    pub(crate) use crate::keys::bindings::Shared::{LISTEN, STOP_LISTENING};
+    pub(crate) static CLASS: KeyClass = KeyClass {
         name: "InstrumentEditor",
         keys: &[
             &BACK,
@@ -232,27 +234,28 @@ pub mod InstrumentEditor {
     };
 }
 
-pub mod NotesPage {
-    pub use crate::keys::bindings::ListPage::SEARCH_CANCEL as CANCEL;
-    pub use crate::keys::bindings::Page::BACK;
-    pub use crate::keys::bindings::ValueField::CLEAR;
-    use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, Keys, What};
-    pub static EDIT: Binding = Binding::one(keys::E, KeyName::E, What::EDIT);
-    pub use crate::keys::bindings::GridPicker::MOVE;
-    pub use crate::keys::bindings::Picker::ERASE;
-    pub static NEW_LINE: Binding =
+pub(crate) mod NotesPage {
+    pub(crate) use crate::keys::bindings::ListPage::SEARCH_CANCEL as CANCEL;
+    pub(crate) use crate::keys::bindings::Page::BACK;
+    pub(crate) use crate::keys::bindings::ValueField::CLEAR;
+    use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, Keys, LegendWord};
+    pub(crate) static EDIT: Binding = Binding::one(keys::E, KeyName::E, LegendWord::EDIT);
+    pub(crate) use crate::keys::bindings::GridPicker::MOVE;
+    pub(crate) use crate::keys::bindings::Picker::ERASE;
+    pub(crate) static NEW_LINE: Binding =
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_NEW_LINE_WHAT);
-    pub use crate::keys::bindings::Picker::CHOOSE as PRESS_BUTTON;
-    pub static SCROLL: Binding = Binding {
+    pub(crate) use crate::keys::bindings::Picker::CHOOSE as PRESS_BUTTON;
+    pub(crate) static SCROLL: Binding = Binding {
         keys: Keys::Steps { back: &[keys::UP], forward: &[keys::DOWN] },
         name: KeyName::UP_DOWN,
-        what: What::SCROLL,
+        what: LegendWord::SCROLL,
     };
-    pub use crate::keys::bindings::ButtonRow::SELECT as SELECT_BUTTON;
-    pub static TO_BUTTONS: Binding =
+    pub(crate) use crate::keys::bindings::ButtonRow::SELECT as SELECT_BUTTON;
+    pub(crate) static TO_BUTTONS: Binding =
         Binding::one(keys::TAB, KeyName::TAB, legends::MSG_TO_BUTTONS_WHAT);
-    pub static TO_TEXT: Binding = Binding::one(keys::TAB, KeyName::TAB, legends::MSG_TO_TEXT_WHAT);
-    pub static CLASS: KeyClass = KeyClass {
+    pub(crate) static TO_TEXT: Binding =
+        Binding::one(keys::TAB, KeyName::TAB, legends::MSG_TO_TEXT_WHAT);
+    pub(crate) static CLASS: KeyClass = KeyClass {
         name: "NotesPage",
         keys: &[
             &BACK,
@@ -272,13 +275,14 @@ pub mod NotesPage {
     };
 }
 
-pub mod GrooveEditor {
+pub(crate) mod GrooveEditor {
     use crate::keys::bindings::KeyClass;
-    pub use crate::keys::bindings::ListPage::RENAME;
-    pub use crate::keys::bindings::OneRowEditor::{LESS, MORE, MOVE, TYPE};
-    pub use crate::keys::bindings::Page::BACK;
-    pub use crate::keys::bindings::Shared::{CELL_LENGTH, INSERT_CELL, REMOVE_CELL};
-    pub static CLASS: KeyClass = KeyClass {
+    pub(crate) use crate::keys::bindings::ListPage::RENAME;
+    pub(crate) use crate::keys::bindings::OneRowEditor::{LESS, MORE, MOVE, TYPE};
+    pub(crate) use crate::keys::bindings::Page::BACK;
+    pub(crate) use crate::keys::bindings::Shared::{CELL_LENGTH, INSERT_CELL, REMOVE_CELL};
+    pub(crate) use crate::keys::bindings::ValueField::CLEAR;
+    pub(crate) static CLASS: KeyClass = KeyClass {
         name: "GrooveEditor",
         keys: &[
             &BACK,
@@ -289,6 +293,7 @@ pub mod GrooveEditor {
             &INSERT_CELL,
             &REMOVE_CELL,
             &CELL_LENGTH,
+            &CLEAR,
             &RENAME,
         ],
         help_only: &[],

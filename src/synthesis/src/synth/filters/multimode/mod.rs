@@ -5,26 +5,25 @@
 
 mod settings;
 mod sound;
+pub(crate) mod text;
 
-use llamatron_core::editing::kinds::choice::Choice;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::setting::Setting;
 
-pub use self::settings::MultimodeFilter;
-pub use self::sound::*;
-use super::{text, FilterMode};
+pub(crate) use self::settings::MultimodeFilter;
+pub(crate) use self::sound::*;
+use super::FilterMode;
 use crate::constants::spec;
-use crate::{Layout, Offers, Part};
+use crate::synth::text as synth_text;
+use crate::{MatrixOffers, Part};
 
-pub static MODE: SettingDeclaration<Choice<FilterMode>> =
-    SettingDeclaration::new(spec::MODE, text::MSG_MODE, Choice::named(text::MSG_MULTIMODE_MODES))
-        .starting(FilterMode::Low);
+pub(crate) static MODE: Setting<ChoiceKind<FilterMode>> =
+    Setting::new(spec::MODE, synth_text::MSG_MODE, ChoiceKind::named(text::MSG_MULTIMODE_MODES))
+        .defaulting_to(FilterMode::Low);
 
-pub static MULTIMODE: Part = Part {
+pub(crate) static MULTIMODE: Part = Part {
     name: spec::MULTIMODE,
     shown_name: text::MSG_MULTIMODE_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[],
-    offers: Offers::NOTHING,
+    offers: MatrixOffers::NOTHING,
     unhooks: &[],
 };

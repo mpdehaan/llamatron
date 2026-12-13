@@ -6,10 +6,10 @@
 
 use std::rc::Rc;
 
-use llamatron_core::editing::described::Described as _;
-use llamatron_model::file::constants::file_format::{GeneratorKind, Restart};
-use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::objects::scene;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::file::constants::file_format::{GeneratorKind, GeneratorRestart};
+use llamatron_model::objects::generators::{GeneratorSettings, RESTART};
+use llamatron_model::objects::{clip, scene, track};
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, names};
@@ -18,17 +18,17 @@ use crate::error::{refused, Rendered};
 use crate::generators::chords::Continuation;
 use crate::generators::GeneratorState;
 use crate::realizer::{
-    ClipAt, SongRealizer, WrittenScene, SEED_SCENE_FACTOR, SEED_SONG_FACTOR, SEED_TRACK_FACTOR,
+    ClipLocation, SceneRepeat, SongRealizer, SEED_SCENE_FACTOR, SEED_SONG_FACTOR, SEED_TRACK_FACTOR,
 };
 use crate::render_cache::GeneratorOfClip;
 
 /// What keeps a generator's end state apart from another's in a clip: its kind, its name, and how many times before it
 /// came up in the clip's chains.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct GeneratorKey {
-    pub kind: GeneratorKind,
-    pub name: String,
-    pub times_before: i64,
+pub(crate) struct GeneratorRunId {
+    pub(crate) kind: GeneratorKind,
+    pub(crate) name: String,
+    pub(crate) times_before: i64,
 }
 
 /// The state a generator leaves a clip in, for the next to carry on from: a voicing's last chord, or none.
@@ -36,16 +36,16 @@ pub(crate) type EndState = Option<GeneratorState>;
 
 /// A step of a clip's chains: its generator's kind, the name it goes by, and its settings, a built-in's its own and a
 /// named generator's the set's.
-pub struct ChainStep {
-    pub kind: GeneratorKind,
-    pub name: String,
-    pub settings: GeneratorSettings,
+pub(crate) struct ChainStep {
+    pub(crate) kind: GeneratorKind,
+    pub(crate) name: String,
+    pub(crate) settings: GeneratorSettings,
 }
 
 impl ChainStep {
     /// When the step's generator starts its run over, as its settings say, or None where they say nothing.
-    pub fn restart(&self) -> Option<Restart> {
-        self.settings.restart()
+    pub(crate) fn restart(&self) -> Option<GeneratorRestart> {
+        self.settings.own(&RESTART)
     }
 }
 
@@ -66,7 +66,11 @@ impl<'a> SongRealizer<'a> {
     /// standing in for its track's of the same kind, then the chains of its own list, its scene's and its track's.
     ///
     /// Worked out the first time the render asks, and shared after: the set does not change while it is rendered.
-    pub fn chains_of(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Rc<Vec<ChainStep>>> {
+    pub(crate) fn chains_of(
+        &self,
+        scene: &SceneRepeat<'a>,
+        track: &str,
+    ) -> Rendered<Rc<Vec<ChainStep>>> {
         if let Some(kept) = self.clip_cache.chain(scene.number, track) {
             return Ok(kept);
         }
@@ -76,7 +80,7 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// A clip's chain, read from the set.
-    fn chain_steps(&self, scene: &WrittenScene<'a>, track: &str) -> Rendered<Vec<ChainStep>> {
+    fn chain_steps(&self, scene: &SceneRepeat<'a>, track: &str) -> Rendered<Vec<ChainStep>> {
         let Some(clip_slot) = scene.scene.clip_slot(track) else {
             return Ok(Vec::new());
         };
@@ -85,9 +89,9 @@ impl<'a> SongRealizer<'a> {
         for (kind, settings) in clip_slot.built_ins_played(on_track) {
             steps.push(chain_step(kind, names::MSG_BUILT_IN_NAME, settings)?);
         }
-        let mut names = clip_slot.own_chains().unwrap_or_default();
+        let mut names = clip_slot.get(&clip::CHAINS);
         names.extend(scene.scene.get(&scene::CHAINS));
-        names.extend(on_track.own_chains().unwrap_or_default());
+        names.extend(on_track.get(&track::CHAINS));
         for name in names {
             steps.extend(self.chain_run(&name)?);
         }
@@ -138,11 +142,11 @@ impl<'a> SongRealizer<'a> {
 
     /// Where a generator carries on from in a track's clip: how far into its run the clip starts, and the state the same
     /// track's latest clip before in the run left it in, the clips before played first if they are not yet.
-    pub fn continuation(
+    pub(crate) fn continuation(
         &self,
-        clip: ClipAt<'_, 'a>,
-        key: &GeneratorKey,
-        restart: Option<Restart>,
+        clip: ClipLocation<'_, 'a>,
+        key: &GeneratorRunId,
+        restart: Option<GeneratorRestart>,
     ) -> Rendered<Continuation> {
         let offset = self.run_offset(clip.scene, restart)?;
         let start = self.run_start(clip.scene, restart);
@@ -159,9 +163,9 @@ impl<'a> SongRealizer<'a> {
     /// it is not yet; none where no clip of them left one.
     fn earlier_state(
         &self,
-        before: &[WrittenScene<'a>],
+        before: &[SceneRepeat<'a>],
         track: &str,
-        key: &GeneratorKey,
+        key: &GeneratorRunId,
     ) -> Rendered<EndState> {
         for written in before.iter().rev() {
             if written.scene.clip_slot(track).is_none() {
@@ -176,15 +180,20 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// Cache the state a generator of a clip's chains ended in, for the clip that carries it on.
-    pub fn cache_end_state(&self, clip: ClipAt<'_, '_>, key: GeneratorKey, state: EndState) {
+    pub(crate) fn cache_end_state(
+        &self,
+        clip: ClipLocation<'_, '_>,
+        key: GeneratorRunId,
+        state: EndState,
+    ) {
         let generator = GeneratorOfClip { scene: clip.scene.number, track: clip.track, key };
         self.clip_cache.cache_end_state(generator, state);
     }
 
     /// The seed a generator that chooses at random takes at a place in a clip's chains, or None for an unseeded render.
-    pub fn chain_step_seed(
+    pub(crate) fn chain_step_seed(
         &self,
-        scene: &WrittenScene<'_>,
+        scene: &SceneRepeat<'_>,
         track: &str,
         index: i128,
     ) -> Rendered<Option<i128>> {

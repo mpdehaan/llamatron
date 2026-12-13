@@ -4,7 +4,7 @@
 //! A sounding note: the note struck that a voice is made for, and the voice's own memory of its oscillator, its
 //! envelopes, its filter and its low-pass gates.
 
-use llamatron_synthesis::drums::Hit;
+use llamatron_synthesis::drums::HitSamples;
 use llamatron_synthesis::synth::amp::AmpState;
 use llamatron_synthesis::synth::envelopes::{EnvelopeState, ENVELOPE_COUNT};
 use llamatron_synthesis::synth::filters::FilterState;
@@ -21,29 +21,28 @@ pub(super) const GATE_COUNT: usize = 2;
 
 /// A note struck, which a voice is made for: the voice's number, its instrument's place, the note's pitch, the sample
 /// it starts at, its level from 0 to 1, and a drum's hit where it plays one.
-pub struct Struck {
+pub struct NoteStart {
     pub id: u64,
     pub instrument: usize,
     pub pitch: f64,
     pub start: i64,
     pub level: f64,
-    pub hit: Option<Hit>,
+    pub hit: Option<HitSamples>,
 }
 
 /// A sounding note.
 pub struct Voice {
-    pub id: u64,
-    pub instrument: usize,
-    pub pitch: f64,
+    pub(crate) id: u64,
+    pub(crate) pitch: f64,
     /// The pitch as it glides to the note's.
     pub(super) gliding_pitch: f64,
-    pub start: i64,
-    pub age: usize,
+    pub(crate) start: i64,
+    pub(crate) age: usize,
     pub release_at: Option<i64>,
-    pub cut_at: Option<i64>,
-    pub level: f64,
-    pub silent: bool,
-    pub hit: Option<Hit>,
+    pub(crate) cut_at: Option<i64>,
+    pub(crate) level: f64,
+    pub(crate) silent: bool,
+    pub(crate) hit: Option<HitSamples>,
     pub(super) oscillator: OscillatorState,
     /// Where each Key LFO is in its cycles on this voice, since each follows the voice's own note.
     pub(super) lfo_cycles: [f64; LFO_COUNT],
@@ -63,8 +62,6 @@ pub struct Voice {
     pub(super) glide_from: f64,
     pub(super) glide_at: i64,
     pub(super) random: f64,
-    pub(super) accent_depth: f64,
-    pub(super) short_decay: Option<f64>,
     /// Whether the voice's release has been told to its instrument's envelope memories.
     pub(super) release_told: bool,
 }
@@ -85,7 +82,7 @@ impl Voice {
     /// Carry on from a voice of the same instrument struck again before it fell silent: its oscillators' phases, its
     /// filter, its Key LFOs and where each envelope had reached, which this voice's envelopes now rise from, so that a
     /// restruck one-voice instrument neither clicks nor restarts its waves.
-    pub fn restrike_from(&mut self, old: &Voice) {
+    pub(crate) fn restrike_from(&mut self, old: &Voice) {
         self.oscillator = old.oscillator;
         self.filter = old.filter;
         self.gates = old.gates;
@@ -114,11 +111,10 @@ impl Voice {
         }
     }
 
-    pub fn new(struck: Struck) -> Voice {
-        let Struck { id, instrument, pitch, start, level, hit } = struck;
+    pub fn new(struck: NoteStart) -> Voice {
+        let NoteStart { id, pitch, start, level, hit, .. } = struck;
         Voice {
             id,
-            instrument,
             pitch,
             gliding_pitch: pitch,
             start,
@@ -142,8 +138,6 @@ impl Voice {
             glide_from: pitch,
             glide_at: start,
             random: 0.0,
-            accent_depth: 0.0,
-            short_decay: None,
             release_told: false,
         }
     }

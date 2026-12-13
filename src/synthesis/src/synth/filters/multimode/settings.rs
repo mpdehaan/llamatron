@@ -4,41 +4,41 @@
 //! The Multimode's settings as an object: the filters' shared settings and its Mode.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Entry, Layout};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::word::ClosedSet;
 
 use super::MODE;
 use crate::constants::spec;
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 use crate::synth::filters::common::CompiledCommon;
 use crate::synth::filters::{
-    filter_layout, FilterBuild, FilterKind, FilterMode, FilterPart, OwnSettings, CUTOFF, DRIVE,
-    ENV_AMOUNT, EVEN_PUSH, KEY_TRACK, RESONANCE,
+    filter_layout, CompiledFilter, FilterBuild, FilterMode, FilterType, TypeSettings, CUTOFF,
+    DRIVE, ENV_AMOUNT, EVEN_PUSH, KEY_TRACK, RESONANCE,
 };
 
-impl Word for FilterMode {
+impl ClosedSet for FilterMode {
     const ALL: &'static [FilterMode] =
         &[FilterMode::Band, FilterMode::High, FilterMode::Low, FilterMode::Notch];
     const WORDS: &'static [&'static str] = &[spec::BAND, spec::HIGH, spec::LOW, spec::NOTCH];
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct MultimodeFilter {
+pub(crate) struct MultimodeFilter {
     settings: Settings,
 }
 
 impl MultimodeFilter {
     /// The filter as the voice plays it, at a sample rate.
-    pub fn compiled(&self, rate: f64) -> FilterPart {
+    pub(crate) fn compiled(&self, rate: f64) -> CompiledFilter {
         let common = CompiledCommon::of(self);
-        let own = OwnSettings::of(&common);
-        let (kind, mode, push) = (FilterKind::Multimode, self.get(&MODE), EVEN_PUSH);
-        FilterPart::of(FilterBuild { kind, mode, push, common, own, rate })
+        let own = TypeSettings::of(&common);
+        let (kind, mode, push) = (FilterType::Multimode, self.get(&MODE), EVEN_PUSH);
+        CompiledFilter::of(FilterBuild { kind, mode, push, common, own, rate })
     }
 }
 
-impl Described for MultimodeFilter {
+impl HasSettings for MultimodeFilter {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -46,19 +46,21 @@ impl Described for MultimodeFilter {
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.settings
     }
+}
 
+impl HasLayout for MultimodeFilter {
     fn of(settings: Settings) -> MultimodeFilter {
         MultimodeFilter { settings }
     }
 
-    fn layout() -> Layout<MultimodeFilter> {
+    fn layout() -> ObjectLayout<MultimodeFilter> {
         filter_layout(vec![
-            Entry::of(&CUTOFF),
-            Entry::of(&RESONANCE),
-            Entry::of(&MODE),
-            Entry::of(&ENV_AMOUNT),
-            Entry::of(&KEY_TRACK),
-            Entry::of(&DRIVE),
+            ObjectSetting::of(&CUTOFF),
+            ObjectSetting::of(&RESONANCE),
+            ObjectSetting::of(&MODE),
+            ObjectSetting::of(&ENV_AMOUNT),
+            ObjectSetting::of(&KEY_TRACK),
+            ObjectSetting::of(&DRIVE),
         ])
     }
 

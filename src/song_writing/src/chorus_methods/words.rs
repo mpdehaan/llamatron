@@ -30,7 +30,7 @@ const PUSH_SHARE: f64 = 0.4;
 const GOAL_DEGREES: [i64; 2] = [3, 5];
 const APPROACHES: [i64; 2] = [-1, 1];
 
-pub fn chorus(chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNote> {
+pub(crate) fn chorus(chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNote> {
     let title = TITLES[generator.choice_place(TITLES.len())];
     let rhythm = rhythm_of(title, generator);
     let goal = home_step(*generator.choice(&GOAL_DEGREES));

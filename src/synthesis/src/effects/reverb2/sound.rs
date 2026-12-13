@@ -6,18 +6,18 @@
 
 use std::f64::consts::TAU;
 
-use llamatron_core::editing::described::Described;
+use llamatron_core::editing::described::HasSettings;
 
 use super::programs::{
-    Program, Tap, DENSE_PLATE, DIFFUSERS, EARLY_TAPS, LINES, PLATE, ROOM, STEREO_ROOM,
+    EarlyTap, Reverb2Structure, DENSE_PLATE, DIFFUSERS, EARLY_TAPS, LINES, PLATE, ROOM, STEREO_ROOM,
 };
-use super::settings::{Reverb2Effect, Reverb2Program};
+use super::settings::{HallDiffusion, Reverb2Effect, Reverb2Program};
 use super::{
-    constants, DECAY, DENSE_DECAY, DIFFUSION, HALL_DECAY, HALL_POSITION, HALL_PRE_DELAY,
-    HIGH_FACTOR, HIGH_ROLLOFF, LOW_FACTOR, LOW_ROLLOFF, POSITION, PRE_DELAY, PROGRAM,
+    DECAY, DENSE_DECAY, DIFFUSION, HALL_DECAY, HALL_POSITION, HALL_PRE_DELAY, HIGH_FACTOR,
+    HIGH_ROLLOFF, LOW_FACTOR, LOW_ROLLOFF, POSITION, PRE_DELAY, PROGRAM,
 };
 use crate::dsp::delay_line::DelayLine;
-use crate::dsp::resample::{Resampler, Sides};
+use crate::dsp::resample::{Resampler, StereoPair};
 use crate::dsp::{flushed, Biquad, DECIBELS_A_DECADE, DECIBEL_BASE, MILLISECONDS_A_SECOND};
 
 const INNER_RATE: f64 = 40_000.0;
@@ -49,29 +49,31 @@ const PLATE_HIGH_HERTZ: f64 = 6_500.0;
 /// How much of the early reflections and of the tail are heard at the front and the back.
 const EARLY_FADE: f64 = 0.85;
 const LATE_FRONT: f64 = 0.2;
-const DIFFUSIONS: [(&str, f64); 3] =
-    [(constants::LOW, 0.3), (constants::MEDIUM, 0.5), (constants::HIGH, 0.68)];
+/// Each Diffusion's amount.
+const LOW_DIFFUSION: f64 = 0.3;
+const MEDIUM_DIFFUSION: f64 = 0.5;
+const HIGH_DIFFUSION: f64 = 0.68;
 /// The signs the lines are heard with on the left and the right.
 const LEFT_SIGNS: [f64; LINES] = [1.0, -1.0, 1.0, 1.0, -1.0, 1.0, -1.0, -1.0];
 const RIGHT_SIGNS: [f64; LINES] = [1.0, 1.0, -1.0, 1.0, 1.0, -1.0, -1.0, 1.0];
 
-pub struct Reverb2 {
+pub(crate) struct Reverb2 {
     resampler: Resampler,
-    tank: Tank,
+    tank: Reverb2Tank,
     decay_seconds: f64,
     rate: f64,
 }
 
 /// What a program's settings come to.
-struct Tuning {
-    program: &'static Program,
+struct ProgramValues {
+    program: &'static Reverb2Structure,
     decay: f64,
     pre_delay: f64,
     diffusion: f64,
     early: f64,
     late: f64,
-    low: Band,
-    high: Band,
+    low: DecayBand,
+    high: DecayBand,
     input: TankInput,
 }
 
@@ -83,36 +85,36 @@ enum TankInput {
 
 /// Where a band starts, and how its decay differs from the middle's.
 #[derive(Clone, Copy)]
-struct Band {
+struct DecayBand {
     hertz: f64,
     factor: f64,
 }
 
 /// The reverb at its own rate.
-struct Tank {
-    tuning: Tuning,
+struct Reverb2Tank {
+    tuning: ProgramValues,
     band_left: Biquad,
     band_right: Biquad,
     pre_left: DelayLine,
     pre_right: DelayLine,
     pre_delay: usize,
-    diffuse_left: [AllPass; DIFFUSERS],
-    diffuse_right: [AllPass; DIFFUSERS],
-    lines: [Line; LINES],
+    diffuse_left: [Reverb2AllPass; DIFFUSERS],
+    diffuse_right: [Reverb2AllPass; DIFFUSERS],
+    lines: [FeedbackDelay; LINES],
     /// What its program's wet sound is turned by, as a gain.
     heard: f64,
 }
 
-struct AllPass {
+struct Reverb2AllPass {
     line: DelayLine,
     length: usize,
 }
 
 /// One delay of the network, with how much of each band comes round.
-struct Line {
+struct FeedbackDelay {
     delay: DelayLine,
     length: usize,
-    diffuser: Option<AllPass>,
+    diffuser: Option<Reverb2AllPass>,
     low_share: f64,
     high_share: f64,
     low_gain: f64,
@@ -122,8 +124,8 @@ struct Line {
     under_high: f64,
 }
 
-impl Tuning {
-    fn compiled(effect: &Reverb2Effect) -> Tuning {
+impl ProgramValues {
+    fn compiled(effect: &Reverb2Effect) -> ProgramValues {
         let of = |number: i64| number as f64;
         let position = |held: i64, most: f64| ((of(held) - 1.0) / most).clamp(0.0, 1.0);
         let placed = |back: f64| (1.0 - EARLY_FADE * back, LATE_FRONT + (1.0 - LATE_FRONT) * back);
@@ -131,15 +133,15 @@ impl Tuning {
         match effect.get(&PROGRAM) {
             Reverb2Program::Room => {
                 let (early, late) = placed(position(effect.get(&POSITION), MOST_POSITION_ROOM));
-                Tuning {
+                ProgramValues {
                     program: &ROOM,
                     decay: of(effect.get(&DECAY)) / TENTHS,
                     pre_delay: in_room(effect.get(&PRE_DELAY)),
                     diffusion: ROOM_DIFFUSION,
                     early,
                     late,
-                    low: Band { hertz: ROOM_LOW_HERTZ, factor: ROOM_LOW_FACTOR },
-                    high: Band { hertz: ROOM_HIGH_HERTZ, factor: ROOM_HIGH_FACTOR },
+                    low: DecayBand { hertz: ROOM_LOW_HERTZ, factor: ROOM_LOW_FACTOR },
+                    high: DecayBand { hertz: ROOM_HIGH_HERTZ, factor: ROOM_HIGH_FACTOR },
                     input: TankInput::Mono,
                 }
             }
@@ -152,18 +154,18 @@ impl Tuning {
             Reverb2Program::StereoRoom => {
                 let (early, late) =
                     placed(position(effect.get(&HALL_POSITION), MOST_POSITION_HALL));
-                Tuning {
+                ProgramValues {
                     program: &STEREO_ROOM,
                     decay: of(effect.get(&HALL_DECAY)) / TENTHS,
                     pre_delay: in_room(effect.get(&HALL_PRE_DELAY)),
                     diffusion: diffusion_of(effect.get(&DIFFUSION)),
                     early,
                     late,
-                    low: Band {
+                    low: DecayBand {
                         hertz: of(effect.get(&LOW_ROLLOFF)),
                         factor: of(effect.get(&LOW_FACTOR)),
                     },
-                    high: Band {
+                    high: DecayBand {
                         hertz: of(effect.get(&HIGH_ROLLOFF)),
                         factor: of(effect.get(&HIGH_FACTOR)),
                     },
@@ -174,51 +176,52 @@ impl Tuning {
     }
 }
 
-fn plate(program: &'static Program, decay_tenths: f64, pre_delay: f64) -> Tuning {
-    Tuning {
+fn plate(program: &'static Reverb2Structure, decay_tenths: f64, pre_delay: f64) -> ProgramValues {
+    ProgramValues {
         program,
         decay: decay_tenths / TENTHS,
         pre_delay,
         diffusion: PLATE_DIFFUSION,
         early: 0.0,
         late: 1.0,
-        low: Band { hertz: ROOM_LOW_HERTZ, factor: PLATE_LOW_FACTOR },
-        high: Band { hertz: PLATE_HIGH_HERTZ, factor: PLATE_HIGH_FACTOR },
+        low: DecayBand { hertz: ROOM_LOW_HERTZ, factor: PLATE_LOW_FACTOR },
+        high: DecayBand { hertz: PLATE_HIGH_HERTZ, factor: PLATE_HIGH_FACTOR },
         input: TankInput::Mono,
     }
 }
 
-fn diffusion_of(name: &str) -> f64 {
-    DIFFUSIONS
-        .iter()
-        .find(|(known, _)| *known == name)
-        .map_or(ROOM_DIFFUSION, |(_, diffusion)| *diffusion)
+fn diffusion_of(diffusion: HallDiffusion) -> f64 {
+    match diffusion {
+        HallDiffusion::Low => LOW_DIFFUSION,
+        HallDiffusion::Medium => MEDIUM_DIFFUSION,
+        HallDiffusion::High => HIGH_DIFFUSION,
+    }
 }
 
 impl Reverb2 {
     /// Reverb 2 from its object, at a sample rate.
-    pub fn compiled(effect: &Reverb2Effect, rate: f64) -> Reverb2 {
-        let tuning = Tuning::compiled(effect);
+    pub(crate) fn compiled(effect: &Reverb2Effect, rate: f64) -> Reverb2 {
+        let tuning = ProgramValues::compiled(effect);
         let decay_seconds = longest_decay(&tuning) + tuning.pre_delay;
         Reverb2 {
             resampler: Resampler::new(INNER_RATE, rate),
-            tank: Tank::new(tuning),
+            tank: Reverb2Tank::new(tuning),
             decay_seconds,
             rate,
         }
     }
 
-    pub fn tail_samples(&self) -> usize {
+    pub(crate) fn tail_samples(&self) -> usize {
         (self.decay_seconds * self.rate) as usize
     }
 
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.resampler.reset();
         self.tank.reset();
     }
 
     #[inline]
-    pub fn process(&mut self, input: Sides) -> Sides {
+    pub(crate) fn process(&mut self, input: StereoPair) -> StereoPair {
         let tank = &mut self.tank;
         self.resampler.process(input, |sides| tank.process(sides))
     }
@@ -229,18 +232,18 @@ fn factored(decay: f64, factor: f64) -> f64 {
     decay * (factor / FACTOR_STEPS).exp2()
 }
 
-fn longest_decay(tuning: &Tuning) -> f64 {
+fn longest_decay(tuning: &ProgramValues) -> f64 {
     let low = factored(tuning.decay, tuning.low.factor);
     tuning.decay.max(low)
 }
 
-impl Tank {
-    fn new(tuning: Tuning) -> Tank {
+impl Reverb2Tank {
+    fn new(tuning: ProgramValues) -> Reverb2Tank {
         let program = tuning.program;
         let longest = (LONGEST_PRE_DELAY * INNER_RATE) as usize + longest_early(program);
-        let all_passes = |lengths: [usize; DIFFUSERS]| lengths.map(AllPass::new);
-        let lines = std::array::from_fn(|index| Line::new(&tuning, index));
-        Tank {
+        let all_passes = |lengths: [usize; DIFFUSERS]| lengths.map(Reverb2AllPass::new);
+        let lines = std::array::from_fn(|index| FeedbackDelay::new(&tuning, index));
+        Reverb2Tank {
             heard: DECIBEL_BASE.powf(program.heard_decibels / DECIBELS_A_DECADE),
             band_left: Biquad::low_pass(BAND_HERTZ, BAND_QUALITY, INNER_RATE),
             band_right: Biquad::low_pass(BAND_HERTZ, BAND_QUALITY, INNER_RATE),
@@ -269,12 +272,12 @@ impl Tank {
     }
 
     #[inline]
-    fn process(&mut self, input: Sides) -> Sides {
+    fn process(&mut self, input: StereoPair) -> StereoPair {
         let taken = match self.tuning.input {
             TankInput::Stereo => input,
             TankInput::Mono => {
                 let middle = (input.left + input.right) / 2.0;
-                Sides { left: middle, right: middle }
+                StereoPair { left: middle, right: middle }
             }
         };
         self.pre_left.push(word_of(self.band_left.process(taken.left) * HEADROOM));
@@ -284,28 +287,28 @@ impl Tank {
         let program = self.tuning.program;
         let early_level = self.tuning.early * program.early_level * self.heard;
         let late_level = self.tuning.late * program.late_level * self.heard;
-        Sides {
+        StereoPair {
             left: (early.left * early_level + late.left * late_level) / HEADROOM,
             right: (early.right * early_level + late.right * late_level) / HEADROOM,
         }
     }
 
     #[inline]
-    fn early(&self) -> Sides {
+    fn early(&self) -> StereoPair {
         if self.tuning.early == 0.0 {
-            return Sides::default();
+            return StereoPair::default();
         }
         let program = self.tuning.program;
         let left = self.tapped(&self.pre_left, &program.early_left);
         let right = self.tapped(&self.pre_right, &program.early_right);
-        Sides {
+        StereoPair {
             left: left + right * program.early_crossing,
             right: right + left * program.early_crossing,
         }
     }
 
     #[inline]
-    fn tapped(&self, line: &DelayLine, taps: &[Tap; EARLY_TAPS]) -> f64 {
+    fn tapped(&self, line: &DelayLine, taps: &[EarlyTap; EARLY_TAPS]) -> f64 {
         let mut sum = 0.0;
         for tap in taps {
             sum += line.at(self.pre_delay + tap.delay) * tap.level;
@@ -314,7 +317,7 @@ impl Tank {
     }
 
     #[inline]
-    fn late(&mut self) -> Sides {
+    fn late(&mut self) -> StereoPair {
         let diffusion = self.tuning.diffusion;
         let mut left = self.pre_left.at(self.pre_delay);
         let mut right = self.pre_right.at(self.pre_delay);
@@ -325,7 +328,7 @@ impl Tank {
             right = diffuser.process(right, diffusion);
         }
         let mut outs: [f64; LINES] = std::array::from_fn(|index| self.lines[index].output());
-        let mut heard = Sides::default();
+        let mut heard = StereoPair::default();
         for (index, out) in outs.iter().enumerate() {
             heard.left += out * LEFT_SIGNS[index];
             heard.right += out * RIGHT_SIGNS[index];
@@ -358,7 +361,7 @@ fn mix_hadamard(values: &mut [f64; LINES]) {
     }
 }
 
-fn longest_early(program: &Program) -> usize {
+fn longest_early(program: &Reverb2Structure) -> usize {
     let taps = program.early_left.iter().chain(&program.early_right);
     taps.map(|tap| tap.delay).max().unwrap_or(0)
 }
@@ -369,9 +372,9 @@ fn word_of(sample: f64) -> f64 {
     (sample * WORD_TOP).trunc().clamp(-WORD_TOP, WORD_TOP - 1.0) / WORD_TOP
 }
 
-impl AllPass {
-    fn new(length: usize) -> AllPass {
-        AllPass { line: DelayLine::new(length), length }
+impl Reverb2AllPass {
+    fn new(length: usize) -> Reverb2AllPass {
+        Reverb2AllPass { line: DelayLine::new(length), length }
     }
 
     #[inline]
@@ -383,17 +386,17 @@ impl AllPass {
     }
 }
 
-impl Line {
-    fn new(tuning: &Tuning, index: usize) -> Line {
+impl FeedbackDelay {
+    fn new(tuning: &ProgramValues, index: usize) -> FeedbackDelay {
         let length = tuning.program.lines[index];
         let diffuser = tuning.program.line_diffusers[index];
         let seconds = (length + diffuser) as f64 / INNER_RATE;
         let gain = |decay: f64| BASE.powf(DECAY_EXPONENT * seconds / decay);
         let share = |hertz: f64| 1.0 - (-TAU * hertz / INNER_RATE).exp();
-        Line {
+        FeedbackDelay {
             delay: DelayLine::new(length),
             length,
-            diffuser: (diffuser > 0).then(|| AllPass::new(diffuser)),
+            diffuser: (diffuser > 0).then(|| Reverb2AllPass::new(diffuser)),
             low_share: share(tuning.low.hertz),
             high_share: share(tuning.high.hertz),
             low_gain: gain(factored(tuning.decay, tuning.low.factor)),
@@ -437,10 +440,11 @@ impl Line {
 #[cfg(test)]
 mod tests {
     use llamatron_core::data::Data;
-    use llamatron_core::editing::edited::Edited;
+    use llamatron_core::editing::edited::SavedObject;
 
     use super::*;
     use crate::dsp::testing::{decibels, plucked_level, rms, sine, RATE, SECOND, TENTH_SECOND};
+    use crate::effects::reverb2::constants;
     use crate::effects::{REVERB_NOTES_DECIBELS, REVERB_NOTES_NEAR};
 
     /// A tone in the band whose decay is the one set.
@@ -478,7 +482,7 @@ mod tests {
         for place in 0..seconds * SECOND {
             let sample =
                 if place < TENTH_SECOND / SIDES { sine(MIDDLE_HERTZ, 1.0, place) } else { 0.0 };
-            let sides = Sides { left: sample, right: sample };
+            let sides = StereoPair { left: sample, right: sample };
             let out = reverb.process(sides);
             left.push(out.left as f32);
             right.push(out.right as f32);

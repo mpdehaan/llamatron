@@ -3,12 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws a settings page.
 
-use super::visible_fields::{ButtonArrangement, FieldPlace, VisibleFields};
-use super::{FieldPage, Form, LayoutMetrics, MIN_BOX_ROWS};
+use std::rc::Rc;
+
+use super::visible_fields::{BoxLayoutKey, ButtonArrangement, FieldPlace, VisibleFields};
+use super::{FieldPage, FieldPageContent, LayoutMetrics, MIN_BOX_ROWS};
 use crate::fields::controls::{field_lines, DrawOptions, RowDrawing};
 use crate::fields::field::Field;
 use crate::fields::tab_box::{
-    box_rows, draw_tab_box, field_positions, BoxView, BoxWindow, TabLayout,
+    box_rows, draw_tab_box, field_positions, BoxView, TabCursorMap, VisibleRows,
 };
 use crate::prelude::*;
 use crate::screen::drawing::{cursor_text, INDENT};
@@ -54,21 +56,29 @@ struct SettingsDrawing<'a> {
     cursor: FieldPlace,
     label_width: usize,
     width: usize,
-    window: Option<BoxWindow>,
+    window: Option<VisibleRows>,
 }
 
-impl<F: Form> FieldPage<F> {
+impl<F: FieldPageContent> FieldPage<F> {
     fn draw_options<'a>(&self, open: &'a dyn Fn(&Field) -> bool) -> DrawOptions<'a> {
         DrawOptions { cell: self.state.cell, open }
     }
 
-    pub(super) fn box_layout(&self, app: &App, visible: &VisibleFields) -> TabLayout {
-        let Some(tab_box) = visible.tab_box() else {
-            return TabLayout::new(Vec::new());
+    /// Where each field of the open tab stands in the box, worked out once for the fields as built.
+    pub(super) fn box_layout(&self, app: &App, visible: &VisibleFields) -> Rc<TabCursorMap> {
+        let at = BoxLayoutKey {
+            tab: visible.chosen,
+            width: self.state.box_width,
+            cell: self.state.cell,
         };
-        let open = |field: &Field| Self::is_open(app, field);
-        let tab = &tab_box.tabs[visible.chosen];
-        TabLayout::new(field_positions(&self.draw_options(&open), tab, self.state.box_width))
+        visible.box_layout(at, || {
+            let Some(tab_box) = visible.tab_box() else {
+                return TabCursorMap::new(Vec::new());
+            };
+            let open = |field: &Field| Self::is_open(app, field);
+            let tab = &tab_box.tabs[visible.chosen];
+            TabCursorMap::new(field_positions(&self.draw_options(&open), tab, at.width))
+        })
     }
 
     /// The room the labels take with the gap after them: the widest label of the fields shown, or of every field the
@@ -91,7 +101,7 @@ impl<F: Form> FieldPage<F> {
         let Some(rows) = whole.box_rows.filter(|_| over > 0) else {
             return self.cut_to_height(whole, height);
         };
-        let window = BoxWindow {
+        let window = VisibleRows {
             max_rows: rows.saturating_sub(over).max(MIN_BOX_ROWS).min(rows),
             first_row: self.state.first_box_row,
         };
@@ -99,7 +109,7 @@ impl<F: Form> FieldPage<F> {
         self.cut_to_height(cut, height)
     }
 
-    fn draw_lines(&self, app: &App, width: usize, window: Option<BoxWindow>) -> FormLines {
+    fn draw_lines(&self, app: &App, width: usize, window: Option<VisibleRows>) -> FormLines {
         let visible = self.visible();
         let cursor = self.cursor_place(&visible);
         let open = |field: &Field| Self::is_open(app, field);

@@ -3,34 +3,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Opens the Keyswitch Map dialog, and stores its slots.
 
-use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::objects::instrument::KEYSWITCHES;
+use llamatron_model::objects::named_keyswitch::NamedKeyswitch;
 use llamatron_strings::messages;
 
 use super::InstrumentEditor;
-use crate::constants::spec;
 use crate::dialogs::keyswitch_map::KeyswitchMapDialog;
-use crate::music::keyswitches::{instrument_keyswitches, Keyswitch};
+use crate::fields::settings_target::LayoutObjectTarget as _;
+use crate::music::keyswitches::instrument_keyswitches;
 use crate::prelude::*;
 
-fn slot_to_store(slot: &Keyswitch) -> Data {
-    let mut pairs = Vec::new();
-    if let Some(name) = &slot.name {
-        pairs.push((Data::text(spec::NAME), Data::text(name)));
-    }
-    if let Some(note) = slot.note {
-        pairs.push((Data::text(spec::NOTE), Data::whole(note)));
-    }
-    if pairs.is_empty() {
-        Data::Null
-    } else {
-        Data::Map(pairs)
-    }
-}
-
-fn slots_to_store(slots: &[Keyswitch]) -> Option<Data> {
-    let stored: Vec<Data> = slots.iter().map(slot_to_store).collect();
-    let is_any_filled = stored.iter().any(|slot| !slot.is_null());
-    is_any_filled.then_some(Data::List(stored))
+/// The map's slots as the instrument's keyswitches; none where no slot holds a name or a note.
+fn keyswitches_of(slots: Vec<NamedKeyswitch>) -> Option<Vec<Option<NamedKeyswitch>>> {
+    let slots = slots.into_iter().map(|keyswitch| (!keyswitch.is_empty()).then_some(keyswitch));
+    let slots: Vec<Option<NamedKeyswitch>> = slots.collect();
+    slots.iter().any(Option::is_some).then_some(slots)
 }
 
 impl InstrumentEditor {
@@ -39,11 +27,9 @@ impl InstrumentEditor {
         let title =
             named(messages::MSG_KEYSWITCH_MAP_TITLE, &[(fill::INSTRUMENT, self.label().into())]);
         let target = self.target();
-        let then = Box::new(move |app: &mut App, slots: Vec<Keyswitch>| {
-            target.change(app, |instrument| {
-                // The map's slots hold notes the keyswitches take.
-                let _ = instrument.set_keyswitches(slots_to_store(&slots));
-            });
+        let then = Box::new(move |app: &mut App, slots: Vec<NamedKeyswitch>| {
+            // The map holds a keyswitch for each slot.
+            target.change(app, |instrument| instrument.set(&KEYSWITCHES, keyswitches_of(slots)));
         });
         app.show_dialog(Box::new(KeyswitchMapDialog::new(&title, keyswitches, then)));
     }

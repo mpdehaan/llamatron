@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The genres' names, as a set file writes them.
 
-pub const AMBIENT: &str = "ambient";
+pub(crate) const AMBIENT: &str = "ambient";
 pub const ARENA_ROCK: &str = "arena rock";
 pub const ROCK: &str = "Rock";
 pub const BRITISH_INVASION: &str = "british invasion";
@@ -33,14 +33,14 @@ pub const NEW_ORLEANS: &str = "new orleans";
 pub const DISCO: &str = "disco";
 pub const BAROQUE: &str = "baroque";
 pub const BUBBLEGUM: &str = "bubblegum";
-pub const CHIPTUNE: &str = "chiptune";
-pub const DOWNTEMPO: &str = "downtempo";
-pub const DUBSTEP: &str = "dubstep";
-pub const ELECTRO: &str = "electro";
+pub(crate) const CHIPTUNE: &str = "chiptune";
+pub(crate) const DOWNTEMPO: &str = "downtempo";
+pub(crate) const DUBSTEP: &str = "dubstep";
+pub(crate) const ELECTRO: &str = "electro";
 pub const FUNK: &str = "funk";
-pub const HOUSE: &str = "house";
-pub const ITALO: &str = "italo";
-pub const ROOTS: &str = "roots";
+pub(crate) const HOUSE: &str = "house";
+pub(crate) const ITALO: &str = "italo";
+pub(crate) const ROOTS: &str = "roots";
 pub const SUNSHINE: &str = "sunshine";
-pub const TECHNO: &str = "techno";
-pub const TRANCE: &str = "trance";
+pub(crate) const TECHNO: &str = "techno";
+pub(crate) const TRANCE: &str = "trance";

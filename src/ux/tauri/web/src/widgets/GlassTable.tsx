@@ -6,11 +6,11 @@
 // touch, the cursor's row inverted with its mark, the chosen row's dot where the cursor is elsewhere, each row's light,
 // and the row that adds an item. Where the list
 // shows a fixed number of rows, they stand in a box that scrolls.
-import type { ListDescription, ListRow, TargetId } from '../generated/descriptions';
+import type { ListDescription, GlassRow, TargetId } from '../generated/descriptions';
 import { Light } from './Light';
 import { ScrollBox } from './ScrollBox';
 
-function Row({ row, cursor, chosen }: { row: ListRow; cursor: TargetId | null; chosen: TargetId | null }) {
+function Row({ row, cursor, chosen }: { row: GlassRow; cursor: TargetId | null; chosen: TargetId | null }) {
   const marks = [
     row.target === cursor && 'cursor',
     row.target === chosen && 'chosen',

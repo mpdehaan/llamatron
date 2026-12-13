@@ -5,7 +5,7 @@
 //! draws, and how a key binding shows in a legend.
 
 use llamatron_screen_reader::interface::{
-    Area, Arrow, Drawn, LegendKey, Marks, Regions, Screenable,
+    Area, Arrow, LegendKey, Marks, Regions, ScreenImage, Screenable,
 };
 
 use crate::keys::bindings::Binding;
@@ -13,13 +13,13 @@ use crate::keys::constants::keys;
 use crate::keys::shown::first_key;
 use crate::main::tracker::Tracker;
 use crate::screen::drawing::{BoxCharacters, SELECTED_MARK};
-use crate::widgets::geometry::Area as ScreenArea;
+use crate::widgets::geometry::WidgetArea;
 
 impl Screenable for Tracker {
-    fn drawn(&self) -> Drawn {
+    fn drawn(&self) -> ScreenImage {
         let drawn = self.screen_drawn();
         let regions = drawn.map.regions;
-        Drawn {
+        ScreenImage {
             lines: drawn.lines.iter().map(|line| line.text()).collect(),
             cursor: drawn.map.cursor().map(reader_area),
             regions: Regions {
@@ -73,6 +73,6 @@ impl LegendKey for Binding {
 }
 
 /// An area of the drawn screen as the reader names it.
-fn reader_area(area: ScreenArea) -> Area {
+fn reader_area(area: WidgetArea) -> Area {
     Area { left: area.left, top: area.top, width: area.size.width, height: area.size.height }
 }

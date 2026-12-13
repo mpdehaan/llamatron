@@ -33,7 +33,7 @@ pub struct Template {
 
 /// What fills a template's second field, a measure beside the number, and how a page writes it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum MeasureKind {
+pub enum ReadoutKind {
     /// A frequency the object works out, written in hertz or kilohertz to suit its size, such as an LFO's rate.
     Hertz,
     /// A whole number the list holds at the place of the number shown, such as the milliseconds each step of a chip's
@@ -41,20 +41,23 @@ pub enum MeasureKind {
     Listed(&'static [i64]),
     /// The name of the MIDI note the number is, in the set's numbering of octaves, such as a drum voice's note.
     NoteName,
+    /// A number the object works out, written whole where it is whole and in its fewest decimals where it is not, such
+    /// as the tempo a scene's percent comes to.
+    Exact,
 }
 
 /// The template's second field, which a measure beside the number fills, and what that measure is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct MeasureField {
+pub struct ReadoutField {
     pub field: &'static str,
-    pub kind: MeasureKind,
+    pub kind: ReadoutKind,
 }
 
 /// The part of a gauge that starts at a number, and the text a number in it is filled into.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Zone {
-    pub from: i64,
-    pub shown: &'static str,
+    pub(crate) from: i64,
+    pub(crate) shown: &'static str,
 }
 
 impl Zone {
@@ -63,7 +66,7 @@ impl Zone {
     }
 
     /// The text of the zone that a number is in; empty where it is in none.
-    pub fn shown_of(zones: &[Zone], number: i64) -> &'static str {
+    pub(crate) fn shown_of(zones: &[Zone], number: i64) -> &'static str {
         let reached = zones.iter().rev().find(|zone| zone.from <= number);
         reached.map_or("", |zone| zone.shown)
     }
@@ -83,7 +86,16 @@ pub struct Format {
     zones: &'static [Zone],
     /// The template's second field, which a measure beside the number fills, such as the hertz an LFO's Rate gives at
     /// its Speed.
-    measure: Option<MeasureField>,
+    measure: Option<ReadoutField>,
+    /// The words a yes or no is shown by in place of its mark.
+    flag_words: Option<FlagWords>,
+}
+
+/// The words a yes or no is shown by: on's and off's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct FlagWords {
+    on: &'static str,
+    off: &'static str,
 }
 
 impl Format {
@@ -97,7 +109,19 @@ impl Format {
             zero: None,
             zones: &[],
             measure: None,
+            flag_words: None,
         }
+    }
+
+    /// A yes or no shown by a word for each, such as whether a file's chords come in as chords or as tracks.
+    pub const fn worded(on: &'static str, off: &'static str) -> Format {
+        Format { flag_words: Some(FlagWords { on, off }), ..Format::plain() }
+    }
+
+    /// The word a yes or no is shown by, where the format names one.
+    pub fn flag_word(&self, on: bool) -> Option<&'static str> {
+        let words = self.flag_words?;
+        Some(if on { words.on } else { words.off })
     }
 
     /// A number filled into a text, such as a percent or a time in milliseconds.
@@ -136,8 +160,8 @@ impl Format {
     }
 
     /// The same format, a measure of a kind filling the template's field of this name.
-    pub const fn measured(self, field: &'static str, kind: MeasureKind) -> Format {
-        Format { measure: Some(MeasureField { field, kind }), ..self }
+    pub const fn measured(self, field: &'static str, kind: ReadoutKind) -> Format {
+        Format { measure: Some(ReadoutField { field, kind }), ..self }
     }
 
     /// The text a number is filled into: its zone's where the format has zones, else its template's.
@@ -169,7 +193,7 @@ impl Format {
         self.zero
     }
 
-    pub fn measure(&self) -> Option<MeasureField> {
+    pub fn measure(&self) -> Option<ReadoutField> {
         self.measure
     }
 }

@@ -6,20 +6,22 @@
 //! instrument (below for a low instrument, above for a high one, else the other where the first leaves its range),
 //! never past its highest note; a lead whose range is not known, or that neither octave fits, does not double.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::units::PAIR;
 use llamatron_model::values::tables::note::{
     FLAT_NAMES, FLAT_SIGN, SEMITONES_ABOVE_C, SHARP_NAMES,
 };
 use llamatron_music_theory::numeral::DEGREES_IN_A_SCALE;
 use llamatron_music_theory::tune::{midi_of, TuneNote};
+use llamatron_strings::labels;
 use llamatron_strings::utils::pairs::lookup;
 
-use crate::chart::{Part, Section};
-use crate::draws::{Draws, Source};
+use crate::chart::{Section, SectionKind};
+use crate::draws::{DrawSource, SeededPicks};
 
 /// Whether a style's songs may change key for the last chorus.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum KeyChange {
+pub(crate) enum LiftAllowed {
     Never,
     HalfTheSongs,
 }
@@ -30,19 +32,19 @@ const KEY_CHANGE_CHANCE: f64 = 0.5;
 const WHOLE_STEP: i64 = 2;
 const HALF_STEPS_IN_AN_OCTAVE: i64 = 12;
 
-impl KeyChange {
+impl LiftAllowed {
     /// The key the last chorus rises to from a song's key, drawn, or None where the song keeps its key.
-    pub fn drawn(self, key: &'static str, draws: &Draws) -> Option<&'static str> {
-        if self == KeyChange::Never {
+    pub(crate) fn drawn(self, key: &'static str, draws: &SeededPicks) -> Option<&'static str> {
+        if self == LiftAllowed::Never {
             return None;
         }
-        let rises = draws.from(Source::KeyChange).random() < KEY_CHANGE_CHANCE;
+        let rises = draws.from(DrawSource::KeyChange).random() < KEY_CHANGE_CHANCE;
         rises.then(|| whole_step_above(key)).flatten()
     }
 }
 
 /// The key a whole step above another, spelled with flats where the key is, else with sharps.
-pub fn whole_step_above(key: &'static str) -> Option<&'static str> {
+pub(crate) fn whole_step_above(key: &'static str) -> Option<&'static str> {
     let above_c = *lookup(SEMITONES_ABOVE_C, &key)?;
     let raised = (above_c + WHOLE_STEP).rem_euclid(HALF_STEPS_IN_AN_OCTAVE) as usize;
     let names = if key.ends_with(FLAT_SIGN) { FLAT_NAMES } else { SHARP_NAMES };
@@ -50,10 +52,10 @@ pub fn whole_step_above(key: &'static str) -> Option<&'static str> {
 }
 
 /// The place of a song's last chorus among its sections, where it has two choruses or more, a chorus that returns.
-pub fn last_chorus_place(sections: &[Section]) -> Option<usize> {
-    let choruses = sections.iter().filter(|section| section.part == Part::Chorus).count();
+pub(crate) fn last_chorus_place(sections: &[Section]) -> Option<usize> {
+    let choruses = sections.iter().filter(|section| section.part == SectionKind::Chorus).count();
     let returns = choruses > 1;
-    let place = sections.iter().rposition(|section| section.part == Part::Chorus);
+    let place = sections.iter().rposition(|section| section.part == SectionKind::Chorus);
     place.filter(|_| returns)
 }
 
@@ -144,7 +146,7 @@ impl Pitches {
 /// A line the lead plays alone, its solo or its answers, moved by the octaves that keep every note inside the
 /// instrument's range: as written where it fits, else an octave down, else up; as written where none fits or the
 /// lead's range is not known.
-pub fn fitted_to_lead(notes: &[TuneNote], sound: i64, pitches: &Pitches) -> Vec<TuneNote> {
+pub(crate) fn fitted_to_lead(notes: &[TuneNote], sound: i64, pitches: &Pitches) -> Vec<TuneNote> {
     let Some(range) = lookup(&LEAD_RANGES, &sound) else {
         return notes.to_vec();
     };
@@ -163,8 +165,15 @@ pub enum LeadDouble {
     Off,
 }
 
-/// Every way of doubling, in the order a person picks among them.
-pub const LEAD_DOUBLES: [LeadDouble; 3] = [LeadDouble::Below, LeadDouble::Above, LeadDouble::Off];
+/// Every way of doubling, in the order a person picks among them, each by the name a person sees.
+impl ClosedSet for LeadDouble {
+    const ALL: &'static [LeadDouble] = &[LeadDouble::Below, LeadDouble::Above, LeadDouble::Off];
+    const WORDS: &'static [&'static str] = &[
+        labels::MSG_WIZARD_DOUBLE_BELOW,
+        labels::MSG_WIZARD_DOUBLE_ABOVE,
+        labels::MSG_WIZARD_DOUBLE_OFF,
+    ];
+}
 
 impl LeadDouble {
     /// The octaves the double moves the tune by; None where the lead does not double it.

@@ -10,7 +10,7 @@ use crate::prelude::*;
 
 pub(crate) const SPELLING_OCTAVE: i64 = 4;
 
-pub fn scale_notes(root: &str, kind: &str) -> String {
+pub(crate) fn scale_notes(root: &str, kind: &str) -> String {
     let Some(kind) = ScaleType::named(kind) else {
         return String::new();
     };

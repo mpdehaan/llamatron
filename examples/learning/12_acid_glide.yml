@@ -47,14 +47,14 @@ patterns:
     velocity: [110, 85, 85, 85, 110, 85, 85, 85, 110, 85, 85, 85, 110, 85, 85, 85]
   - name: kick
     steps: 4
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/4
     degree: [C, C, C, C]
     octave: [3, 3, 3, 3]
   - name: hats
     steps: 4
-    drum: true
+    track_type: drum
     group: hats
     step_size: 1/8
     degree: [~, F, ~, F]
@@ -62,7 +62,7 @@ patterns:
     octave: [~, 3, ~, 3]
   - name: clap
     steps: 4
-    drum: true
+    track_type: drum
     group: clap
     step_size: 1/4
     degree: [~, D, ~, D]
@@ -76,10 +76,10 @@ songs:
     genre: Electronic
 
     tracks:
-      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
-      - { name: hats, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: clap, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: acid, instrument: { kind: built_in, sound: { engine: basic, volume: 40, glides: true, glide: 80, oscillators: { type: oh3 }, envelopes: [{ type: acid_gate }], filter: { type: diode, cutoff: 800, resonance: 60, env_amount: 60 } } } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { name: hats, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: clap, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: acid, instrument: { sound_engine: built_in, sound: { volume: 40, glides: true, glide: 80, oscillators: { type: oh3 }, envelopes: [{ type: acid_gate }], filter: { type: diode, cutoff: 800, resonance: 60, env_amount: 60 }, matrix: [{ source: env2, via: velocity, destination: cutoff, amount: 100 }, { source: env2, via: velocity, destination: cutoff, amount: 100 }, { source: env2, via: velocity, destination: cutoff, amount: 100 }, { source: env2, destination: cutoff, amount: -100 }, { source: env2, destination: cutoff, amount: -100 }, { source: env2, destination: cutoff, amount: -1 }] } } }
 
     scenes:
       - name: no glide

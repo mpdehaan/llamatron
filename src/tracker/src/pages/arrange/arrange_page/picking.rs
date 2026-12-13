@@ -3,14 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Picks a line of a cell's details on Arrange, and opens, adds or removes what it names.
 
-use llamatron_core::editing::described::Described as _;
-use llamatron_model::objects::clip::ClipSlot;
-use llamatron_model::objects::scene;
-use llamatron_model::objects::track::Track;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::objects::{clip, scene, track};
 
 use super::{ArrangePage, CELL_PADDING};
 use crate::fields::field_page::FieldPage;
-use crate::fields::settings_target::ClipRef;
+use crate::fields::settings_target::{ClipRef, LayoutObjectTarget as _, SceneRef, TrackRef};
 use crate::page_core::app::TrackSide;
 use crate::pages::arrange::details::{
     details_layout, CellPlace, DetailLine, DetailsLayout, Target,
@@ -24,7 +22,7 @@ use crate::pages::set::scale_page::ScalePage;
 use crate::prelude::*;
 
 impl ArrangePage {
-    pub fn grab_circles(app: &App, index: usize, track: &str, other: &str) -> bool {
+    pub(crate) fn grab_circles(app: &App, index: usize, track: &str, other: &str) -> bool {
         let circle = app.document.grab_circle(index, track, other);
         circle.is_some()
     }
@@ -44,18 +42,18 @@ impl ArrangePage {
     }
 
     pub(super) fn open_target(&self, app: &mut App, target: Target) {
-        use llamatron_model::file::constants::file_format::{Section, TrackSetting};
+        use llamatron_model::file::constants::file_format::{SetSectionWords, TrackWords};
         match target.kind {
-            Section::CHAINS => {
+            SetSectionWords::CHAINS => {
                 app.show_page(Box::new(ListPage::new(ChainEditor { name: target.name })));
             }
-            Section::SCALES => {
+            SetSectionWords::SCALES => {
                 app.show_page(Box::new(FieldPage::new(ScalePage { name: target.name })));
             }
-            Section::GROOVES => {
+            SetSectionWords::GROOVES => {
                 app.show_page(Box::new(OneRowEditor::new(GrooveEditor { name: target.name })));
             }
-            TrackSetting::INSTRUMENT => {
+            TrackWords::INSTRUMENT => {
                 let side = TrackSide::Instrument;
                 app.show_page(track_page(app, &target.name, side, SideCursor::InSide));
             }
@@ -65,15 +63,15 @@ impl ArrangePage {
     }
 
     pub(super) fn add_cell_chain(&self, app: &mut App) {
-        use crate::fields::settings_target::{GeneratorHolder, SceneRef, TrackRef};
+        use crate::fields::settings_target::{GeneratorOwner, SceneRef, TrackRef};
         use crate::pages::generators::generator_list_page::ask_to_add;
         let Some(cell) = self.cursor_cell(app) else {
             return;
         };
         let holder = match cell {
-            CellPlace::Track(name) => GeneratorHolder::Track(TrackRef { name }),
-            CellPlace::Scene(index) => GeneratorHolder::Scene(SceneRef { index }),
-            CellPlace::Clip(scene, track) => GeneratorHolder::Clip(ClipRef { scene, track }),
+            CellPlace::Track(name) => GeneratorOwner::Track(TrackRef { name }),
+            CellPlace::Scene(index) => GeneratorOwner::Scene(SceneRef { index }),
+            CellPlace::Clip(scene, track) => GeneratorOwner::Clip(ClipRef { scene, track }),
         };
         let moves_cursor = false;
         ask_to_add(app, holder, moves_cursor);
@@ -81,26 +79,18 @@ impl ArrangePage {
 
     /// Takes a chain out of a track's chains, by its place, through the track's own setter.
     fn remove_track_chain(&self, app: &mut App, track: &str, place: usize) {
-        let song_name = app.document.current_song_name().to_string();
-        let held = app.document.song().track(track).and_then(Track::own_chains);
+        let held = app.document.song().track(track).map(|held| held.get(&track::CHAINS));
         let mut names = held.unwrap_or_default();
         if place >= names.len() {
             return;
         }
         names.remove(place);
         let kept = Some(names).filter(|names| !names.is_empty());
-        app.document.change_set(|setlist| {
-            let track = setlist.song_mut(&song_name).and_then(|song| song.track_mut(track));
-            if let Some(track) = track {
-                // The chains kept are names the track held, so the track's check passes them.
-                let _ = track.set_chains(kept);
-            }
-        });
+        TrackRef::named(track).change(app, |held| held.set(&track::CHAINS, kept));
     }
 
     /// Takes a chain out of a scene's chains, by its place, through the scene's own setter.
     fn remove_scene_chain(&self, app: &mut App, index: usize, place: usize) {
-        let song_name = app.document.current_song_name().to_string();
         let Some(mut names) =
             app.document.song().scenes().get(index).map(|scene| scene.get(&scene::CHAINS))
         else {
@@ -110,13 +100,7 @@ impl ArrangePage {
             return;
         }
         names.remove(place);
-        app.document.change_set(|setlist| {
-            let scene = setlist.song_mut(&song_name).and_then(|song| song.scene_mut(index));
-            if let Some(scene) = scene {
-                // The chains kept are names the scene held, so the scene's check passes them.
-                let _ = scene.set(&scene::CHAINS, Some(names));
-            }
-        });
+        SceneRef { index }.change(app, |scene| scene.set(&scene::CHAINS, Some(names)));
     }
 
     pub(super) fn remove_cell_chain(&self, app: &mut App, place: usize) {
@@ -134,24 +118,14 @@ impl ArrangePage {
 
     /// Takes a chain out of a clip's chains, by its place, through the clip's own setter.
     fn remove_clip_chain(&self, app: &mut App, clip: &ClipRef, place: usize) {
-        let song_name = app.document.current_song_name().to_string();
-        let held = Self::clip(app, clip.scene, &clip.track).and_then(ClipSlot::own_chains);
-        let mut names = held.unwrap_or_default();
+        let held = Self::clip(app, clip.scene, &clip.track);
+        let mut names = held.map(|held| held.get(&clip::CHAINS)).unwrap_or_default();
         if place >= names.len() {
             return;
         }
         names.remove(place);
         let kept = Some(names).filter(|names| !names.is_empty());
-        app.document.change_set(|setlist| {
-            let held = setlist
-                .song_mut(&song_name)
-                .and_then(|song| song.scene_mut(clip.scene))
-                .and_then(|scene| scene.clip_slot_mut(&clip.track));
-            if let Some(held) = held {
-                // The chains kept are names the clip held, so the clip's check passes them.
-                let _ = held.set_chains(kept);
-            }
-        });
+        clip.change(app, |held| held.set(&clip::CHAINS, kept));
     }
 
     pub(super) fn details_at_cursor(&self, app: &App, layout: &DetailsLayout) -> Vec<DetailLine> {

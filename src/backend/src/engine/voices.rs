@@ -8,18 +8,19 @@ use std::collections::BinaryHeap;
 use llamatron_synthesis::dsp::MAX_VELOCITY;
 
 use super::{
-    Engine, Event, Trash, MOST_VOICES, OVERLAP_TOLERANCE_SECONDS, TEMPO_PART, TEMPO_TENTHS,
+    AudioEngine, EngineEvent, Trash, MOST_VOICES, OVERLAP_TOLERANCE_SECONDS, TEMPO_PART,
+    TEMPO_TENTHS,
 };
 use crate::constants::wire::event::{
     ALL_OFF, CONTROL, NOTE_OFF, NOTE_ON, PLAY_STARTED, PLAY_STOPPED, SCENE_STARTED, TEMPO_COARSE,
     TEMPO_FINE,
 };
-use crate::instrument::patch::voice::{Struck, Voice};
+use crate::instrument::patch::voice::{NoteStart, Voice};
 use crate::instrument::patch::voice_list::VoiceList;
-use crate::instrument::patch::{Patch, Sound};
+use crate::instrument::patch::{CompiledSound, Patch};
 
-impl Engine {
-    pub(super) fn begin(&mut self, mut event: Event) {
+impl AudioEngine {
+    pub(super) fn begin(&mut self, mut event: EngineEvent) {
         let instrument = event.instrument;
         if self.instruments.get(instrument).is_none_or(Option::is_none) {
             if let Some(hit) = event.hit.take() {
@@ -88,7 +89,7 @@ impl Engine {
         }
     }
 
-    pub(super) fn note_on(&mut self, event: Event) {
+    pub(super) fn note_on(&mut self, event: EngineEvent) {
         let instrument = event.instrument;
         let Some(mut patch) = self.instruments[instrument].take() else {
             return;
@@ -106,7 +107,7 @@ impl Engine {
         &mut self,
         patch: &mut Patch,
         playing: &mut VoiceList,
-        mut event: Event,
+        mut event: EngineEvent,
     ) {
         let instrument = event.instrument;
         // A one-voice instrument with Glide on slides to a note that starts while its last is still held, at its Glide
@@ -149,7 +150,7 @@ impl Engine {
             return;
         }
         self.next_voice += 1;
-        let mut voice = Voice::new(Struck {
+        let mut voice = Voice::new(NoteStart {
             id: self.next_voice,
             instrument,
             pitch: event.pitch,
@@ -253,7 +254,7 @@ impl Engine {
     /// end after the start; a note gliding into the next overlaps it by far more, a 128th note.
     pub(super) fn end_due_with(&mut self, instrument: usize, pitch: f64, sample: i64) -> bool {
         let latest = sample + (OVERLAP_TOLERANCE_SECONDS * self.rate).round() as i64;
-        let is_end = |event: &Event| {
+        let is_end = |event: &EngineEvent| {
             event.kind == NOTE_OFF
                 && event.instrument == instrument
                 && event.pitch == pitch
@@ -271,7 +272,12 @@ impl Engine {
     }
 
     /// Cut the struck drum's own last hit, unless its hits overlap, and every hit of its choke group, each fading out.
-    pub(super) fn cut_drums(&mut self, patch: &Patch, playing: &mut VoiceList, event: &Event) {
+    pub(super) fn cut_drums(
+        &mut self,
+        patch: &Patch,
+        playing: &mut VoiceList,
+        event: &EngineEvent,
+    ) {
         let Some(drums) = patch.drums() else { return };
         let Some(drum) = drums.drum(event.pitch) else {
             return;
@@ -302,7 +308,7 @@ fn cut_hit(voice: &mut Voice, sample: i64) {
 
 /// Cut every hit of an instrument that plays a drum of a choke group.
 fn choke_hits(patch: &mut Patch, choke: i64, sample: i64) {
-    let Sound::Drums(drums, _) = &patch.sound else {
+    let CompiledSound::Drums(drums, _) = &patch.sound else {
         return;
     };
     for voice in patch.playing.iter_mut() {

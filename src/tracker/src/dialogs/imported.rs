@@ -3,24 +3,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Says what an import made, and its warnings.
 
-use llamatron_importers::import::Imported;
+use llamatron_importers::import::ImportResult;
 use llamatron_strings::text::importing;
 
 use crate::keybindings::{ImportedDialog as DoneKeys, KeyClass};
 use crate::keys::shown::KeyItem;
-use crate::page_core::page::{Dialog, Keyed, Named};
+use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
 use crate::screen::drawing::wrapped;
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 
-pub struct ImportedDialog {
+pub(crate) struct ImportedDialog {
     messages: Vec<String>,
     warnings: Vec<String>,
 }
 
 impl ImportedDialog {
-    pub fn new(imported: &Imported) -> ImportedDialog {
+    pub(crate) fn new(imported: &ImportResult) -> ImportedDialog {
         let mut messages = vec![named(
             importing::MSG_IMPORTED_SONG,
             &[
@@ -37,7 +37,7 @@ impl ImportedDialog {
     }
 }
 
-impl Named for ImportedDialog {
+impl HasKeyClass for ImportedDialog {
     fn name(&self) -> &'static str {
         "ImportedDialog"
     }

@@ -5,17 +5,18 @@
 //! in lines, each growing toward its main note and falling away, a breath after it, its notes run together or apart. No note
 //! is left out, no pitch changes and nothing is drawn by chance.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::Rational;
 use llamatron_model::objects::generators::phrasing::{
-    Breath, NoteJoin, PhrasingSettings, RiseAndFall,
+    Breath, NoteJoin, RiseAndFall, BREATH, LINE_BARS, NOTES, RISE_AND_FALL,
 };
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_strings::errors;
 
 use crate::clip::Clip;
 use crate::error::{RenderError, Rendered};
-use crate::generators::parts::{parts_of, Part};
+use crate::generators::parts::{parts_of, ClipEvent};
 use crate::units::HALVES;
 
 /// A deep breath's length, a quarter of a whole note.
@@ -33,7 +34,7 @@ const FIFTHS: i128 = 5;
 const START_HEIGHT: i128 = -2;
 const END_HEIGHT: i128 = -4;
 
-pub struct Phrasing {
+pub(crate) struct Phrasing {
     line: Rational,
     bar: Rational,
     breath: Rational,
@@ -42,14 +43,14 @@ pub struct Phrasing {
 }
 
 impl Phrasing {
-    pub fn of(settings: &GeneratorSettings, bar: Rational) -> Rendered<Phrasing> {
-        let line_bars = i128::from(settings.line_bars());
-        let breath = match settings.breath() {
+    pub(crate) fn of(settings: &GeneratorSettings, bar: Rational) -> Rendered<Phrasing> {
+        let line_bars = i128::from(settings.get(&LINE_BARS));
+        let breath = match settings.get(&BREATH) {
             Breath::NoBreath => Rational::ZERO,
             Breath::Deep => Rational::new(1, DEEP_BREATH_DIVISOR),
             Breath::Quick => Rational::new(1, QUICK_BREATH_DIVISOR),
         };
-        let depth = match settings.rise_and_fall() {
+        let depth = match settings.get(&RISE_AND_FALL) {
             RiseAndFall::Flat => 0,
             RiseAndFall::ALot => DEEP_RISE,
             RiseAndFall::ALittle => GENTLE_RISE,
@@ -62,11 +63,11 @@ impl Phrasing {
             bar,
             breath,
             depth,
-            join: settings.note_join(),
+            join: settings.get(&NOTES),
         })
     }
 
-    pub fn generate(&self, clip: &Clip) -> Rendered<Clip> {
+    pub(crate) fn generate(&self, clip: &Clip) -> Rendered<Clip> {
         let mut parts = parts_of(&clip.resolved_sounds()?);
         let mut lines: Vec<(i128, Vec<usize>)> = Vec::new();
         for (place, part) in parts.iter().enumerate() {
@@ -84,12 +85,12 @@ impl Phrasing {
             self.take_breath(&mut parts[line[line.len() - 1]]);
             self.shape_loudness(&mut parts, line);
         }
-        let sounds = parts.iter().flat_map(Part::sounds).collect();
+        let sounds = parts.iter().flat_map(ClipEvent::sounds).collect();
         Ok(Clip { sounds, time_signature: None, looping: true, ..clip.clone() })
     }
 
     /// A line's notes choppy or flowing: all but its last when flowing, which the breath follows.
-    fn join_notes(&self, parts: &mut [Part], line: &[usize]) {
+    fn join_notes(&self, parts: &mut [ClipEvent], line: &[usize]) {
         if self.join == NoteJoin::Choppy {
             for place in line {
                 let heard = parts[*place].heard;
@@ -117,7 +118,7 @@ impl Phrasing {
 
     /// A line's last note shortened for the breath after it, by no more than half the note, and by nothing where the tune
     /// already rests or the note sounds on into the next line.
-    fn take_breath(&self, last: &mut Part) {
+    fn take_breath(&self, last: &mut ClipEvent) {
         let line_end = Rational::whole((last.start / self.line).floor() + 1) * self.line;
         let silence = line_end - (last.start + last.heard);
         let wanted = self.breath - silence;
@@ -127,7 +128,7 @@ impl Phrasing {
     }
 
     /// A line risen to its main note and fallen away, a note on a bar's start a little louder.
-    fn shape_loudness(&self, parts: &mut [Part], line: &[usize]) {
+    fn shape_loudness(&self, parts: &mut [ClipEvent], line: &[usize]) {
         if self.depth == 0 {
             return;
         }
@@ -159,7 +160,7 @@ impl Phrasing {
 
     /// The note a line grows toward: its longest note starting on a bar's start or middle in the line's second half, the
     /// higher and then the later of two as long; or the longest in the second half; or the longest of all.
-    fn main_note(&self, parts: &[Part], line: &[usize]) -> usize {
+    fn main_note(&self, parts: &[ClipEvent], line: &[usize]) -> usize {
         let middle = Rational::whole((parts[line[0]].start / self.line).floor()) * self.line
             + self.line / Rational::whole(HALVES);
         let late: Vec<usize> =

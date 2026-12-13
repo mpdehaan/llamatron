@@ -5,17 +5,17 @@
 //! the one before (the main tune, the verse written against it, the pre-chorus), each holding a node a line where it
 //! has lines, and a node for each other kind of section with a tune, beside the panel of the node under the cursor.
 
-use llamatron_song_writing::chart::{Chart, Part};
+use llamatron_song_writing::chart::{Chart, SectionKind};
 use llamatron_song_writing::chorus_methods::lines::LINES;
 
 use super::composition_panels::{
-    chords_panel, first_of_each_kind, line_panel, main_idea_panel, main_tune, main_tune_panel,
-    pre_chorus_panel, tune_panel, verse_panel, CompositionView, LineOf,
+    chords_panel, first_of_each_kind, line_panel, main_idea_panel, main_tune_panel,
+    pre_chorus_panel, tune_panel, verse_panel, CompositionTabInputs, PlanLineReport,
 };
 use super::names::tune_node_name;
 use super::state::TreeTab;
 use super::tree::{NodeEntry, TreeRows};
-use crate::fields::tab_box::{Tab, TabColumn};
+use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::prelude::*;
 
 /// A node of the tree, as the panel beside it is chosen by.
@@ -28,11 +28,11 @@ enum CompositionNode {
     Verse,
     VerseLine(usize),
     PreChorus,
-    Tune(Part),
+    Tune(SectionKind),
 }
 
 /// The kinds of section whose sections carry a tune.
-fn kinds_with_tunes(chart: &Chart) -> Vec<Part> {
+fn kinds_with_tunes(chart: &Chart) -> Vec<SectionKind> {
     first_of_each_kind(chart)
         .into_iter()
         .map(|section| section.part)
@@ -41,15 +41,15 @@ fn kinds_with_tunes(chart: &Chart) -> Vec<Part> {
 }
 
 /// Whether any section of a kind carries a tune.
-fn has_a_tune(chart: &Chart, part: Part) -> bool {
+fn has_a_tune(chart: &Chart, part: SectionKind) -> bool {
     chart.sections.iter().any(|section| section.part == part && !section.tune.is_empty())
 }
 
 /// The node that holds a part's tune in the chain, by its name.
-fn chain_node_name(part: Part) -> &'static str {
+fn chain_node_name(part: SectionKind) -> &'static str {
     match part {
-        Part::Verse => labels::MSG_WIZARD_VERSE_NODE,
-        Part::PreChorus => labels::MSG_WIZARD_PRE_CHORUS_NODE,
+        SectionKind::Verse => labels::MSG_WIZARD_VERSE_NODE,
+        SectionKind::PreChorus => labels::MSG_WIZARD_PRE_CHORUS_NODE,
         _ => labels::MSG_WIZARD_CHORUS_NODE,
     }
 }
@@ -76,13 +76,13 @@ fn with_lines(
 }
 
 /// The parts the chain's nodes stand for, which the other tune nodes leave out.
-fn chained_parts(chart: &Chart) -> Vec<Part> {
-    let mut parts: Vec<Part> = main_tune(chart).map(|tune| tune.part).into_iter().collect();
+fn chained_parts(chart: &Chart) -> Vec<SectionKind> {
+    let mut parts: Vec<SectionKind> = chart.main_tune().map(|tune| tune.part).into_iter().collect();
     if chart.verse.is_some() {
-        parts.push(Part::Verse);
+        parts.push(SectionKind::Verse);
     }
     if chart.pre_chorus.is_some() {
-        parts.push(Part::PreChorus);
+        parts.push(SectionKind::PreChorus);
     }
     parts
 }
@@ -93,7 +93,7 @@ fn composition_nodes(app: &App, chart: &Chart) -> Vec<(NodeEntry, CompositionNod
         (NodeEntry::leaf(labels::MSG_WIZARD_CHORDS_NODE), CompositionNode::Chords),
         (NodeEntry::leaf(labels::MSG_WIZARD_MAIN_IDEA_NODE), CompositionNode::MainIdea),
     ];
-    if let Some(tune) = main_tune(chart) {
+    if let Some(tune) = chart.main_tune() {
         let name = chain_node_name(tune.part);
         nodes.extend(with_lines(
             app,
@@ -119,35 +119,39 @@ fn composition_nodes(app: &App, chart: &Chart) -> Vec<(NodeEntry, CompositionNod
     nodes
 }
 
-fn panel_of(view: &CompositionView<'_>, node: CompositionNode) -> Option<TabColumn> {
+fn panel_of(
+    app: &App,
+    view: &CompositionTabInputs<'_>,
+    node: CompositionNode,
+) -> Option<TabColumn> {
     let chart = view.chart;
     match node {
         CompositionNode::Chords => Some(chords_panel(chart)),
-        CompositionNode::MainIdea => Some(main_idea_panel(view)),
-        CompositionNode::MainTune => main_tune_panel(view),
-        CompositionNode::MainTuneLine(place) => main_tune(chart).map(|tune| {
-            line_panel(&LineOf { plan: tune.plan, operations: &tune.operations, place })
+        CompositionNode::MainIdea => Some(main_idea_panel(app, view)),
+        CompositionNode::MainTune => main_tune_panel(app, view),
+        CompositionNode::MainTuneLine(place) => chart.main_tune().map(|tune| {
+            line_panel(&PlanLineReport { plan: tune.plan, operations: &tune.operations, place })
         }),
-        CompositionNode::Verse => verse_panel(view),
+        CompositionNode::Verse => verse_panel(app, view),
         CompositionNode::VerseLine(place) => chart.verse.as_ref().map(|verse| {
-            line_panel(&LineOf { plan: verse.plan, operations: &[None; LINES], place })
+            line_panel(&PlanLineReport { plan: verse.plan, operations: &[None; LINES], place })
         }),
-        CompositionNode::PreChorus => pre_chorus_panel(view),
+        CompositionNode::PreChorus => pre_chorus_panel(app, view),
         CompositionNode::Tune(part) => tune_panel(view, part),
     }
 }
 
-pub(super) fn composition_tab(app: &App, view: &CompositionView<'_>) -> Tab {
+pub(super) fn composition_tab(app: &App, view: &CompositionTabInputs<'_>) -> FieldTab {
     let rows = TreeRows { state: view.state, tab: TreeTab::Composition, carried: None };
     let nodes = composition_nodes(app, view.chart);
     let chosen = rows.chosen(nodes.len());
-    let panel = nodes.get(chosen).and_then(|(_, node)| panel_of(view, *node));
+    let panel = nodes.get(chosen).and_then(|(_, node)| panel_of(app, view, *node));
     let entries = nodes.into_iter().map(|(entry, _)| entry).collect();
     rows.tab(labels::MSG_WIZARD_COMPOSITION_TAB, entries, panel)
 }
 
 /// The kind of section the Composition tab's chosen node is heard in, which the Listen buttons play.
-pub(super) fn composition_heard(app: &App, view: &CompositionView<'_>) -> Option<Part> {
+pub(super) fn composition_heard(app: &App, view: &CompositionTabInputs<'_>) -> Option<SectionKind> {
     let nodes = composition_nodes(app, view.chart);
     let chosen =
         view.state.borrow().chosen(TreeTab::Composition).min(nodes.len().saturating_sub(1));
@@ -156,15 +160,15 @@ pub(super) fn composition_heard(app: &App, view: &CompositionView<'_>) -> Option
 
 /// The kind of section a node's tune is heard in: the main tune's for the main idea and its lines, the verse's for
 /// the verse and its lines; None for the chords.
-fn part_of(chart: &Chart, node: CompositionNode) -> Option<Part> {
+fn part_of(chart: &Chart, node: CompositionNode) -> Option<SectionKind> {
     let main_tune_part = chart.chorus.as_ref().map(|tune| tune.part);
     match node {
         CompositionNode::Chords => None,
         CompositionNode::MainIdea
         | CompositionNode::MainTune
         | CompositionNode::MainTuneLine(_) => main_tune_part,
-        CompositionNode::Verse | CompositionNode::VerseLine(_) => Some(Part::Verse),
-        CompositionNode::PreChorus => Some(Part::PreChorus),
+        CompositionNode::Verse | CompositionNode::VerseLine(_) => Some(SectionKind::Verse),
+        CompositionNode::PreChorus => Some(SectionKind::PreChorus),
         CompositionNode::Tune(part) => Some(part),
     }
 }

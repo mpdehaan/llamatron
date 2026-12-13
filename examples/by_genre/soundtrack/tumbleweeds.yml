@@ -53,7 +53,7 @@ scales:
 patterns:
   - name: gallop
     steps: 16
-    drum: true
+    track_type: drum
     group: toms
     step_size: 1/16
     degree: [A, ~, A, A, A, ~, A, A, A, ~, A, A, A, ~, A, A]
@@ -61,7 +61,7 @@ patterns:
     velocity: [88, ~, 64, 64, 88, ~, 64, 64, 88, ~, 64, 64, 88, ~, 64, 64]
   - name: gallop soft
     steps: 16
-    drum: true
+    track_type: drum
     group: toms
     step_size: 1/16
     degree: [A, ~, A, A, A, ~, A, A, A, ~, A, A, A, ~, A, A]
@@ -69,7 +69,7 @@ patterns:
     velocity: [50, ~, 50, 50, 50, ~, 50, 50, 50, ~, 50, 50, 50, ~, 50, 50]
   - name: kick
     steps: 16
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~]
@@ -77,7 +77,7 @@ patterns:
     velocity: [84, ~, ~, ~, ~, ~, ~, ~, 84, ~, ~, ~, ~, ~, ~, ~]
   - name: crash
     steps: 64
-    drum: true
+    track_type: drum
     group: crash
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
@@ -167,18 +167,18 @@ songs:
     genre: Soundtrack
 
     tracks:
-      - { name: toms, drum: true, instrument: { device: "*FluidSynth" } }
-      - { name: kick, drum: true, velocity: 85, instrument: { kind: other_track, track: toms } }
-      - { name: crash, drum: true, instrument: { kind: other_track, track: toms } }
-      - { name: ocarina, instrument: { device: "*FluidSynth", gm_sound: 80 } }
-      - { name: whistle, instrument: { device: "*FluidSynth", gm_sound: 79 } }
-      - { name: voices, instrument: { device: "*FluidSynth", gm_sound: 53 } }
-      - { name: guitar, instrument: { device: "*FluidSynth", gm_sound: 28 } }
-      - { name: harmonica, instrument: { device: "*FluidSynth", gm_sound: 23 } }
-      - { name: trumpet, instrument: { device: "*FluidSynth", gm_sound: 57 } }
-      - { name: strings, instrument: { device: "*FluidSynth", gm_sound: 49 } }
-      - { name: bell, instrument: { device: "*FluidSynth", gm_sound: 15 } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 33 } }
+      - { name: toms, track_type: drum, instrument: { sound_engine: fluidsynth } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: other_track, track: toms } }
+      - { name: crash, track_type: drum, instrument: { sound_engine: other_track, track: toms } }
+      - { name: ocarina, instrument: { sound_engine: fluidsynth, gm_sound: 80 } }
+      - { name: whistle, instrument: { sound_engine: fluidsynth, gm_sound: 79 } }
+      - { name: voices, instrument: { sound_engine: fluidsynth, gm_sound: 53 } }
+      - { name: guitar, instrument: { sound_engine: fluidsynth, gm_sound: 28 } }
+      - { name: harmonica, instrument: { sound_engine: fluidsynth, gm_sound: 23 } }
+      - { name: trumpet, instrument: { sound_engine: fluidsynth, gm_sound: 57 } }
+      - { name: strings, instrument: { sound_engine: fluidsynth, gm_sound: 49 } }
+      - { name: bell, instrument: { sound_engine: fluidsynth, gm_sound: 15 } }
+      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
 
     scenes:
       - name: bell

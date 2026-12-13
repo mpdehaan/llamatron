@@ -20,7 +20,7 @@ fn a_use_draws_row_shows_what_each_step_does() {
     let pattern = setlist.pattern(test_names::TUNE).expect("the pattern");
     let open = OpenHeadings::default();
     let middle_octave = 4;
-    let rows = Rows {
+    let rows = RowsViewInputs {
         setlist: &setlist,
         song,
         pattern,
@@ -55,7 +55,7 @@ fn asked_on(setlist: &Setlist, row: &str) -> StatementQuestion {
     let pattern = setlist.pattern(test_names::TUNE).expect("the pattern");
     let open = OpenHeadings::default();
     let middle_octave = 4;
-    let rows = Rows {
+    let rows = RowsViewInputs {
         setlist,
         song,
         pattern,
@@ -69,7 +69,7 @@ fn asked_on(setlist: &Setlist, row: &str) -> StatementQuestion {
         keyswitch_hint: String::new(),
     };
     let item = KeyItem::of(&StatementRow::CLASS, &StatementRow::CHOOSE);
-    let pressed = RowKey { item: &item, key: crate::keys::constants::keys::ENTER, typed: "" };
+    let pressed = RowKeyPress { item: &item, key: crate::keys::constants::keys::ENTER, typed: "" };
     let first_step = 0;
     let edit = rows.edit(row, first_step, &pressed);
     let Some(RowQuestion::Statement(question)) = edit.question else {
@@ -81,7 +81,7 @@ fn asked_on(setlist: &Setlist, row: &str) -> StatementQuestion {
 #[test]
 fn enter_on_the_draw_tested_picks_among_the_draws() {
     let setlist = mute_statements();
-    let question = asked_on(&setlist, Row::MUTE_C1);
+    let question = asked_on(&setlist, PatternRowWords::MUTE_C1);
     let mut expected = vec![marks::MSG_NONE_SHOWN.to_string()];
     expected.extend(DRAW_NAMES.iter().map(|name| name.to_string()));
     assert_eq!(question.shown_choices(), expected);
@@ -103,7 +103,7 @@ fn enter_on_the_draw_tested_picks_among_the_draws() {
 #[test]
 fn enter_on_a_number_part_asks_for_the_number() {
     let setlist = mute_statements();
-    let question = asked_on(&setlist, Row::MUTE_C3);
+    let question = asked_on(&setlist, PatternRowWords::MUTE_C3);
     let held = 2;
     assert!(question.choices.is_none());
     assert_eq!(question.current_text(), held.to_string());

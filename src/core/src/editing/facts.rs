@@ -4,54 +4,71 @@
 //! What a row says of a setting where its object stands, worked out once, so that a front end draws it with no object
 //! of its own: its labels, what the object holds, its choices, its default, its range and its value from above.
 
-use crate::editing::above::Source;
-use crate::editing::allowed::Choice;
-use crate::editing::control::Control;
+use crate::editing::above::InheritedFrom;
+use crate::editing::allowed::ShownChoice;
+use crate::editing::control::ControlKind;
 use crate::editing::format::Format;
-use crate::editing::plain::Plain;
-use crate::editing::row::{Line, Row};
+use crate::editing::plain::PlainValue;
+use crate::editing::refusal::Refusal;
+use crate::editing::row::{CellLine, SettingRow};
+use crate::editing::value::TypedReading;
 
 /// A row's facts, worked out for one object where it stands.
-pub struct Facts {
+pub struct ResolvedRow {
     pub label: &'static str,
     pub short_label: Option<&'static str>,
     pub setting: Option<&'static str>,
-    pub line: Option<Line>,
+    pub line: Option<CellLine>,
     /// The number of the item the row is one of, counted from 1; None for a row of the object itself.
     pub number: Option<usize>,
     /// What the object itself holds; nothing where it leaves the setting out.
-    pub own: Plain,
+    pub own: PlainValue,
     /// The values the setting allows, each shown by its name; None for a setting that is not one of a list.
-    pub choices: Option<Vec<Choice>>,
+    pub choices: Option<Vec<ShownChoice>>,
     /// The value the object plays with the setting left out; None where it comes from above or plays nothing.
-    pub default: Option<Plain>,
+    pub default: Option<PlainValue>,
+    /// What an optional setting shows and steps from while the object leaves it out; None where it names nothing.
+    pub resting: Option<PlainValue>,
     /// The value in effect.
-    pub played: Plain,
+    pub played: PlainValue,
     /// The lowest and highest whole number the setting takes; None for a setting that is not a number.
     pub range: Option<(i64, i64)>,
     /// Where the value comes from when the object leaves the setting out, and the value there.
-    pub above: Option<(Source, Plain)>,
+    pub above: Option<(InheritedFrom, PlainValue)>,
     pub format: Format,
-    pub control: Control,
+    pub control: ControlKind,
+    /// Whether the row shows for the object as it is, where it stands.
+    pub is_shown: bool,
     /// The text the row shows fixed in place of its value; None where it is free.
     pub locked: Option<&'static str>,
+    /// The text the row shows in place of a value the object leaves out; None where it shows what it then plays.
+    pub left_out_text: Option<String>,
+    /// The names a name may not take where the object stands.
+    pub names_taken: Vec<String>,
+    /// The most characters a typed text takes; None for no limit of its own.
+    pub longest: Option<usize>,
+    /// The choices that cannot be taken where the object stands.
+    pub unavailable: Vec<PlainValue>,
+    /// Whether Bksp puts the setting back to what it plays when left out.
+    pub can_clear: bool,
     /// The measure the format's second field shows, where the row has one.
     pub measured: Option<f64>,
     /// The title of the prompt a prompted row opens.
     pub prompt: Option<String>,
+    reading: TypedReading,
 }
 
-impl Facts {
+impl ResolvedRow {
     /// The facts of an object's row, the object standing where its context says, its default worked out on a copy of
     /// its own settings alone.
     pub fn of<O: Clone + 'static, C>(
-        row: &Row<O, C>,
+        row: &SettingRow<O, C>,
         object: &O,
         context: &C,
         settings_only: &O,
-    ) -> Facts {
+    ) -> ResolvedRow {
         let choices = row.allowed.is_one_of().then(|| row.allowed.choices(object, context));
-        Facts {
+        ResolvedRow {
             label: row.label,
             short_label: row.short_label,
             setting: row.setting,
@@ -59,23 +76,83 @@ impl Facts {
             number: row.number,
             own: row.value.own(object),
             choices,
-            default: played_left_out(row, settings_only),
+            default: row.default_by.map_or_else(
+                || played_left_out(row, settings_only),
+                |default| Some(default(settings_only, context)),
+            ),
+            resting: row.resting.clone(),
             played: row.value.played(object),
             range: row.allowed.range(object, context).map(|range| (*range.start(), *range.end())),
-            above: row.above.as_ref().map(|above| (above.source, above.value_for(object, context))),
+            // A source that gives nothing where the object stands, such as a player's type that sets none of a
+            // Musician's touch, is no source there.
+            above: row
+                .above
+                .as_ref()
+                .map(|above| (above.source, above.value_for(object, context)))
+                .filter(|(_, value)| *value != PlainValue::Nothing),
             format: row.format,
             control: row.control,
-            locked: row.locked.as_ref().and_then(|locked| locked.text_for(object)),
-            measured: row.measured.as_ref().map(|measured| measured(object)),
+            is_shown: row.shown.is_shown(object, context),
+            locked: row.locked.and_then(|locked| locked(object, context)),
+            left_out_text: row.left_out_text.and_then(|text| text(object, context)),
+            names_taken: row.names_taken.map_or_else(Vec::new, |names| names(object, context)),
+            longest: row.longest,
+            unavailable: row.unavailable.map_or_else(Vec::new, |choices| choices(object, context)),
+            can_clear: row.can_clear,
+            measured: row.measured.as_ref().map(|measured| measured(object, context)),
             prompt: row.prompt.clone(),
+            reading: row.value.reading(),
         }
+    }
+
+    /// The value a person's typed text stands for, a number past the row's limits where the object stands taking the
+    /// nearest of them; refused where the row takes no such text.
+    pub fn typed(&self, text: &str) -> Result<PlainValue, Refusal> {
+        let value = (self.reading)(text)?;
+        Ok(match self.range {
+            Some(range) => value.clamped(range),
+            None => value,
+        })
+    }
+
+    /// The name a value shows by among the choices; None where no choice has the value.
+    pub fn shown_name(&self, value: &str) -> Option<String> {
+        Some(self.choice(value)?.shown.clone())
+    }
+
+    /// The name a value shows by in a narrow cell: its choice's shorter name, else its name; None where no choice has
+    /// the value.
+    pub fn cell_name(&self, value: &str) -> Option<String> {
+        let choice = self.choice(value)?;
+        Some(choice.short.clone().unwrap_or_else(|| choice.shown.clone()))
+    }
+
+    /// The choice that has a value, as a choice is written.
+    fn choice(&self, value: &str) -> Option<&ShownChoice> {
+        let choices = self.choices.as_ref()?;
+        choices.iter().find(|choice| choice.value.choice_text().as_deref() == Some(value))
+    }
+
+    /// The values of the choices, as a choice is written.
+    pub fn choice_values(&self) -> Option<Vec<String>> {
+        let choices = self.choices.as_ref()?;
+        Some(choices.iter().filter_map(|choice| choice.value.choice_text()).collect())
+    }
+
+    /// Whether the setting is one of a list of numbers, such as an organ's footages.
+    pub fn chooses_numbers(&self) -> bool {
+        let choices = self.choices.as_deref().unwrap_or_default();
+        choices.first().is_some_and(|choice| matches!(choice.value, PlainValue::Whole(_)))
     }
 }
 
 /// The value an object plays with a row's setting left out; None where it then plays nothing of its own.
-fn played_left_out<O: Clone + 'static, C>(row: &Row<O, C>, object: &O) -> Option<Plain> {
+fn played_left_out<O: Clone + 'static, C>(
+    row: &SettingRow<O, C>,
+    object: &O,
+) -> Option<PlainValue> {
     let mut left_out = object.clone();
-    row.value.store(&mut left_out, &Plain::Nothing).ok()?;
+    row.value.store(&mut left_out, &PlainValue::Nothing).ok()?;
     let played = row.value.played(&left_out);
-    (played != Plain::Nothing).then_some(played)
+    (played != PlainValue::Nothing).then_some(played)
 }

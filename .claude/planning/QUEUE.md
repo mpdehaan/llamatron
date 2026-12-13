@@ -8,6 +8,8 @@ Before starting a line, check its idea is still in its file; if it is gone, it w
 
 ## Now: the song wizard
 
+- UX-74 The window reads the objects' layouts, first after the settings refactoring and the window spike are both
+  merged into main, before any other window work.
 - OTH-111 Crates that earn their keep: its development tools as two programs with modes first, before the rest of
   OTH-109.
 - OTH-109 The file format only behind the API, as self-sufficient objects, before any other work, with OTH-108 in it:
@@ -123,3 +125,4 @@ When a question waits on the user, do synth work that needs no mockup.
 - OTH-108 The importer through the model's API.
 - GEN-24 A note pushed before its clip's start (discussed with the user first).
 - OTH-114 A test of controller sweeps through MIDI.
+- UX-72 Icons of llamatron's own.

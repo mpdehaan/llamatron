@@ -14,13 +14,13 @@ mod roll_edits;
 mod row_edits;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::units::seconds_at;
-use llamatron_model::file::constants::file_format::{Row, Section};
+use llamatron_model::file::constants::file_format::{PatternRowWords, SetSectionWords};
 use llamatron_model::objects::choices::set_section::SetSection;
-use llamatron_model::objects::instrument_previews;
-use llamatron_model::objects::named_choice::NamedChoice;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::track_kind::TrackKind;
+use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
+use llamatron_model::objects::{instrument_previews, song};
 use llamatron_strings::messages;
 
 use self::cursor::{RollCursor, RowsCursor};
@@ -29,20 +29,19 @@ use crate::constants::pages;
 use crate::document::history::Renames;
 use crate::keybindings::{KeyClass, PatternEditor as Keys};
 use crate::keys::shown::KeyItem;
-use crate::music::chord_text::{ChordInWords, ChordScale};
+use crate::music::chord_text::ChordInWords;
 use crate::music::keyswitches::{
     instrument_keyswitches, keyswitch_instrument, slot_name, slot_rows,
 };
-use crate::music::patterns::{
-    self, pattern_scale, scale_half_steps, scale_root, scales_of_pattern, value,
-};
+use crate::music::patterns::{self, pattern_scale, scale_half_steps, scales_of_pattern, value};
+use crate::music::scene_notes::chord_scale;
 use crate::page_core::key_table::KeyPress;
 use crate::page_core::page::{
-    body_room, clock_from_rational, follow_name, item_crumb, named_exists, Drawn, Duration,
-    Identity, Keyed, ListenOwner, Named, Page,
+    body_room, clock_from_rational, follow_name, item_crumb, named_exists, HasKeyClass, Identity,
+    Keyed, ListenOwner, Page, PageImage, ReportedTime,
 };
-use crate::pages::pattern::rows_view::Rows;
-use crate::playback::realtime::preview::ListenedPattern;
+use crate::pages::pattern::rows_view::RowsViewInputs;
+use crate::playback::realtime::preview::PatternToHear;
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::widgets::geometry::Size;
@@ -55,14 +54,14 @@ const LEGEND_LINES: usize = 4;
 const REFERENCE_OCTAVE: i64 = 5;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum View {
+enum PatternEditorMode {
     Rows,
     Roll,
     Kit,
 }
 
-pub struct PatternEditor {
-    pub name: String,
+pub(crate) struct PatternEditor {
+    pub(crate) name: String,
     step: usize,
     first_step: usize,
     rows: RowsCursor,
@@ -73,7 +72,7 @@ pub struct PatternEditor {
 }
 
 impl PatternEditor {
-    pub fn new(name: &str) -> PatternEditor {
+    pub(crate) fn new(name: &str) -> PatternEditor {
         PatternEditor {
             name: name.to_string(),
             step: 0,
@@ -86,7 +85,11 @@ impl PatternEditor {
         }
     }
 
-    pub fn opened_from(name: &str, opener_crumbs: Vec<String>, track: &str) -> PatternEditor {
+    pub(crate) fn opened_from(
+        name: &str,
+        opener_crumbs: Vec<String>,
+        track: &str,
+    ) -> PatternEditor {
         PatternEditor {
             opener_crumbs: Some(opener_crumbs),
             opened_track: Some(track.to_string()),
@@ -94,24 +97,24 @@ impl PatternEditor {
         }
     }
 
-    fn listened(&self) -> ListenedPattern {
-        ListenedPattern { pattern: self.name.clone(), opened_track: self.opened_track.clone() }
+    fn listened(&self) -> PatternToHear {
+        PatternToHear { pattern: self.name.clone(), opened_track: self.opened_track.clone() }
     }
 
-    pub fn opened_for_preview(key: &str, opener_crumbs: Vec<String>) -> PatternEditor {
+    pub(crate) fn opened_for_preview(key: &str, opener_crumbs: Vec<String>) -> PatternEditor {
         PatternEditor { opener_crumbs: Some(opener_crumbs), ..PatternEditor::new(key) }
     }
 
     fn on_roll(&self, app: &App) -> bool {
-        self.view(app) == View::Roll
+        self.view(app) == PatternEditorMode::Roll
     }
 
-    fn view(&self, app: &App) -> View {
+    fn view(&self, app: &App) -> PatternEditorMode {
         let pattern = app.document.setlist().pattern(&self.name);
-        match pattern.map(Pattern::kind) {
-            Some(TrackKind::Kit) => View::Kit,
-            Some(TrackKind::Normal) if app.session.on_roll => View::Roll,
-            _ => View::Rows,
+        match pattern.map(|pattern| pattern.get(&TRACK_TYPE)) {
+            Some(TrackType::Kit) => PatternEditorMode::Kit,
+            Some(TrackType::Normal) if app.session.on_roll => PatternEditorMode::Roll,
+            _ => PatternEditorMode::Rows,
         }
     }
 
@@ -122,7 +125,7 @@ impl PatternEditor {
             .map_or(1, |pattern| pattern.step_count() as usize)
     }
 
-    pub(super) fn rows<'a>(&self, app: &'a App) -> Rows<'a> {
+    pub(super) fn rows<'a>(&self, app: &'a App) -> RowsViewInputs<'a> {
         let setlist = app.document.setlist();
         let song = app.document.song();
         #[expect(
@@ -130,17 +133,12 @@ impl PatternEditor {
             reason = "the tracker closes the editor when its pattern is gone, and follows its renames"
         )]
         let pattern = setlist.pattern(&self.name).expect("the editor's pattern is in the set");
-        let default_octave = if pattern.is_drum() {
-            setlist.default_drum_octave()
-        } else {
-            setlist.default_octave()
-        };
         let (keyswitch_slots, keyswitch_hint) =
             slot_rows(app, &self.name, self.opened_track.as_deref());
         let (instrument, _) = keyswitch_instrument(app, &self.name, self.opened_track.as_deref());
         let keyswitches = instrument_keyswitches(app, instrument.as_deref());
         let slot_names = (0..keyswitches.len()).map(|slot| slot_name(&keyswitches, slot)).collect();
-        Rows {
+        RowsViewInputs {
             setlist,
             song,
             pattern,
@@ -148,7 +146,7 @@ impl PatternEditor {
             scale: pattern_scale(setlist, song, &self.name),
             open: &app.session.open_sections,
             gauge_rows: self.rows.gauge_rows,
-            default_octave,
+            default_octave: setlist.pattern_default_octave(pattern),
             keyswitch_slots,
             slot_names,
             keyswitch_hint,
@@ -182,9 +180,7 @@ impl PatternEditor {
             reason = "the tracker closes the editor when its pattern is gone, and follows its renames"
         )]
         let pattern = setlist.pattern(&self.name).expect("the editor's pattern is in the set");
-        let kind = pattern.kind();
-        let default_octave =
-            if kind.is_drum() { setlist.default_drum_octave() } else { setlist.default_octave() };
+        let kind = pattern.get(&TRACK_TYPE);
         let scale_size = (!kind.is_drum())
             .then(|| scales_of_pattern(setlist, app.document.song(), &self.name).first().cloned())
             .flatten()
@@ -194,14 +190,14 @@ impl PatternEditor {
             step,
             steps: pattern.step_count() as usize,
             kind,
-            default_octave,
+            default_octave: setlist.pattern_default_octave(pattern),
             scale_size,
             step_size: setlist.pattern_step_size(pattern),
         }
     }
 }
 
-impl Named for PatternEditor {
+impl HasKeyClass for PatternEditor {
     fn name(&self) -> &'static str {
         "PatternEditor"
     }
@@ -220,7 +216,7 @@ impl Keyed for PatternEditor {
     fn keys(&self, app: &App) -> Vec<KeyItem> {
         let view = self.view(app);
         let mut keys = view.keys().keys(self, app);
-        if view == View::Rows {
+        if view == PatternEditorMode::Rows {
             keys.extend(self.cursor_row_keys(app));
         }
         keys
@@ -230,7 +226,7 @@ impl Keyed for PatternEditor {
         let view = self.view(app);
         if let Some(act) = view.keys().action_for(item) {
             act(self, app, &KeyPress { item, key });
-        } else if view == View::Rows {
+        } else if view == PatternEditorMode::Rows {
             self.press_cursor_row(app, item, key);
         }
     }
@@ -238,7 +234,7 @@ impl Keyed for PatternEditor {
 
 impl Identity for PatternEditor {
     fn follow_renames(&mut self, renames: &Renames) {
-        let section = Section::PATTERNS;
+        let section = SetSectionWords::PATTERNS;
         follow_name(&mut self.name, section, renames);
     }
 
@@ -246,7 +242,7 @@ impl Identity for PatternEditor {
         if instrument_previews::is_preview(&self.name) {
             return app.document.setlist().pattern(&self.name).is_some();
         }
-        named_exists(app, Section::PATTERNS, &self.name)
+        named_exists(app, SetSectionWords::PATTERNS, &self.name)
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
@@ -263,7 +259,7 @@ impl Identity for PatternEditor {
     }
 
     fn caption(&self, app: &App) -> Option<String> {
-        if self.view(app) == View::Kit {
+        if self.view(app) == PatternEditorMode::Kit {
             let name = patterns::shown_pattern_name(&self.name);
             let words =
                 [(fill::NAME, name.as_str().into()), (fill::COUNT, self.voice_count(app).into())];
@@ -283,15 +279,15 @@ impl Identity for PatternEditor {
         Some(themes::PATTERNS)
     }
 
-    fn duration(&self, app: &App) -> Duration {
+    fn duration(&self, app: &App) -> ReportedTime {
         let setlist = app.document.setlist();
         let song = app.document.song();
         let Some(pattern) = setlist.pattern(&self.name) else {
-            return Duration::Nothing;
+            return ReportedTime::Nothing;
         };
-        let tempo = song.tempo();
+        let tempo = song.get(&song::TEMPO);
         let seconds = seconds_at(setlist.pattern_length(pattern), tempo);
-        Duration::Clock(clock_from_rational(seconds))
+        ReportedTime::Clock(clock_from_rational(seconds))
     }
 }
 
@@ -316,19 +312,19 @@ impl Page for PatternEditor {
 
     fn resting_status(&self, app: &App) -> String {
         match self.view(app) {
-            View::Rows | View::Roll => self.chord_at_cursor(app),
-            View::Kit => self.describe_hit(app),
+            PatternEditorMode::Rows | PatternEditorMode::Roll => self.chord_at_cursor(app),
+            PatternEditorMode::Kit => self.describe_hit(app),
         }
     }
 
-    fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
+    fn drawn(&self, app: &App, width: usize, height: usize) -> PageImage {
         match self.view(app) {
-            View::Rows => self.rows_body(app, width, height),
-            View::Roll => self.roll_body(app, width, height),
-            View::Kit => {
+            PatternEditorMode::Rows => self.rows_body(app, width, height),
+            PatternEditorMode::Roll => self.roll_body(app, width, height),
+            PatternEditorMode::Kit => {
                 let size = Size { width, height };
                 let pattern = app.document.setlist().pattern(&self.name);
-                pattern.map_or(Drawn::unmapped(Vec::new()), |pattern| {
+                pattern.map_or(PageImage::unmapped(Vec::new()), |pattern| {
                     self.kit_body(app, pattern, size)
                 })
             }
@@ -352,7 +348,7 @@ impl PatternEditor {
         let Some(pattern) = setlist.pattern(&self.name) else {
             return String::new();
         };
-        let Some(Data::Whole(degree)) = value(pattern, Row::DEGREE, step) else {
+        let Some(Data::Whole(degree)) = value(pattern, PatternRowWords::DEGREE, step) else {
             return String::new();
         };
         let text = |row: &str| match value(pattern, row, step) {
@@ -360,18 +356,17 @@ impl PatternEditor {
             Some(Data::Whole(whole)) => Some(whole.to_string()),
             _ => None,
         };
-        let Some(symbol) = text(Row::CHORD) else {
+        let Some(symbol) = text(PatternRowWords::CHORD) else {
             return String::new();
         };
         if pattern.is_drum() {
             return String::new();
         }
         let song = app.document.song();
-        let scale = scales_of_pattern(setlist, song, &self.name).first().and_then(|name| {
-            let held = setlist.named_scale(name)?;
-            ChordScale::new(&scale_root(setlist, name), held.kind().as_str()?)
-        });
-        let tensions = value(pattern, Row::TENSION, step)
+        let scale = scales_of_pattern(setlist, song, &self.name)
+            .first()
+            .and_then(|name| chord_scale(setlist, name));
+        let tensions = value(pattern, PatternRowWords::TENSION, step)
             .and_then(Data::as_list)
             .map(|tensions| {
                 tensions.iter().filter_map(|tension| tension.as_str().map(str::to_string)).collect()
@@ -380,8 +375,8 @@ impl PatternEditor {
         let chord = ChordInWords {
             scale,
             degree: *degree as i64,
-            accidental: text(Row::ACCIDENTAL),
-            kind: text(Row::CHORD_SCALE),
+            accidental: text(PatternRowWords::ACCIDENTAL),
+            kind: text(PatternRowWords::CHORD_SCALE),
             symbol: Some(symbol),
             tensions,
             own_degree: None,

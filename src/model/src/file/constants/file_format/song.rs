@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A song's settings, and the step sizes, times and time signatures a set or a song chooses from.
 
-pub struct SongSetting;
+pub struct SongWords;
 
-impl SongSetting {
+impl SongWords {
     pub const TEMPO: &'static str = "tempo";
     pub const TIME_SIGNATURE: &'static str = "time_signature";
     pub const ENTRY_SIZE: &'static str = "entry_size";
@@ -18,46 +18,17 @@ impl SongSetting {
     pub const PREVIEW_INSTRUMENT: &'static str = "preview_instrument";
     pub const WIZARD: &'static str = "wizard";
     /// The song's four submixers, a list of each one's settings, and the master mixer's settings.
-    pub const MIXERS: &'static str = "mixers";
-    pub const MASTER: &'static str = "master";
+    pub const MIXERS: &'static str = llamatron_synthesis::constants::spec::MIXERS;
+    pub const MASTER: &'static str = llamatron_synthesis::constants::spec::MASTER;
 }
 
-/// A mixer's own settings, as a submixer or the master holds them.
-pub struct MixerSetting;
+pub struct LiveResponsivenessWords;
 
-impl MixerSetting {
-    pub const VOLUME: &'static str = "volume";
-    /// Whether a submixer is silent, true or false.
-    pub const MUTE: &'static str = "mute";
-    pub const CHARACTER: &'static str = "character";
-    pub const EFFECTS: &'static str = "effects";
-}
-
-pub struct LiveResponsiveness;
-
-impl LiveResponsiveness {
+impl LiveResponsivenessWords {
     pub const NEXT_BAR: &'static str = "next_bar";
     pub const CLIP_RESTART: &'static str = "clip_restart";
     pub const ASAP: &'static str = "asap";
 }
-
-pub static LIVE_RESPONSIVENESSES: &[&str] = &["next_bar", "clip_restart", "asap"];
-
-pub static VISUALIZER_NAMES: &[&str] = &[
-    "lava_lamp",
-    "piano_roll",
-    "spectrum",
-    "llamas",
-    "hypercube",
-    "pipes",
-    "plasma",
-    "maze",
-    "mystify",
-    "laser_llama",
-    "mandelbrot",
-    "digital_rain",
-    "cycle",
-];
 
 pub static STEP_SIZE_CHOICES: &[&str] = &["1/64", "1/32", "1/16", "1/8", "1/4", "1/2", "1"];
 
@@ -65,30 +36,31 @@ pub const ONE_BAR_WRITTEN: &str = "1 bar";
 
 pub const BARS_WRITTEN: &str = "{count} bars";
 
-/// The triplet and dotted lengths a time setting offers, as a file writes them.
-pub struct TimeLength;
+/// The triplet and dotted lengths a time setting offers, and a bar, as a file writes them.
+pub struct TimeLengthWords;
 
-impl TimeLength {
-    pub const SIXTEENTH_TRIPLET: &'static str = "1/24";
-    pub const DOTTED_SIXTEENTH: &'static str = "3/32";
-    pub const EIGHTH_TRIPLET: &'static str = "1/12";
-    pub const DOTTED_EIGHTH: &'static str = "3/16";
-    pub const QUARTER_TRIPLET: &'static str = "1/6";
+impl TimeLengthWords {
+    pub(crate) const ONE_BAR: &'static str = "1 bar";
+    pub(crate) const SIXTEENTH_TRIPLET: &'static str = "1/24";
+    pub(crate) const DOTTED_SIXTEENTH: &'static str = "3/32";
+    pub(crate) const EIGHTH_TRIPLET: &'static str = "1/12";
+    pub(crate) const DOTTED_EIGHTH: &'static str = "3/16";
+    pub(crate) const QUARTER_TRIPLET: &'static str = "1/6";
 }
 
 pub static TIME_CHOICES: &[&str] = &[
     "1/64",
     "1/32",
     "1/16",
-    TimeLength::SIXTEENTH_TRIPLET,
-    TimeLength::DOTTED_SIXTEENTH,
+    TimeLengthWords::SIXTEENTH_TRIPLET,
+    TimeLengthWords::DOTTED_SIXTEENTH,
     "1/8",
-    TimeLength::EIGHTH_TRIPLET,
-    TimeLength::DOTTED_EIGHTH,
+    TimeLengthWords::EIGHTH_TRIPLET,
+    TimeLengthWords::DOTTED_EIGHTH,
     "1/4",
-    TimeLength::QUARTER_TRIPLET,
+    TimeLengthWords::QUARTER_TRIPLET,
     "1/2",
-    "1 bar",
+    TimeLengthWords::ONE_BAR,
     "2 bars",
     "4 bars",
     "8 bars",

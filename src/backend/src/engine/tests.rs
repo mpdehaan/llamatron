@@ -5,25 +5,25 @@
 use std::sync::Arc;
 
 use llamatron_core::data::Data;
-use llamatron_synthesis::constants::file_format::SoundSetting;
+use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, LFOS, OSCILLATORS, VOLUME};
+use llamatron_synthesis::constants::spec::{
+    EFFECT, EFFECTS, ENVELOPES, LFOS, MASTER, OSCILLATORS, VOLUME,
+};
 use llamatron_synthesis::dsp::testing::{RATE, TENTH_SECOND};
 use llamatron_synthesis::dsp::{MAX_VELOCITY, MIDDLE_C, SEMITONES_AN_OCTAVE};
-use llamatron_synthesis::FULL_PERCENT;
 
 use super::*;
-use crate::constants::spec::{ENVELOPES, MASTER};
 use crate::constants::wire::event::{ALL_OFF, NOTE_OFF, NOTE_ON};
 
-/// The voices a basic test instrument has; its envelopes' quick attack and short release, and its glide, in seconds;
+/// The voices a basic test instrument has; its envelopes' quick attack and short release, and its glide, in milliseconds as a set holds them;
 /// the velocity its notes play at; the notes the tests play, middle C and the C under it; and the chunk the engine
 /// renders.
 const FOUR_VOICES: i64 = 4;
 /// An ADSR's attack and release as a set holds them, in milliseconds.
 const QUICK_ATTACK: i64 = 1;
 const SHORT_RELEASE: i64 = 50;
-const GLIDE_SECONDS: f64 = 0.06;
+const GLIDE_MILLISECONDS: i64 = 60;
 const VELOCITY: f64 = 100.0;
 const LOW_C: f64 = 48.0;
 const CHUNK: usize = 128;
@@ -55,7 +55,7 @@ fn basic_with_voices(voices: i64) -> Box<Patch> {
         (OSCILLATORS.into(), oscillators),
         (ENVELOPES.into(), Data::List(vec![envelope.clone(), envelope.clone(), envelope])),
         (spec::VOICES.into(), voices.into()),
-        (spec::GLIDE.into(), GLIDE_SECONDS.into()),
+        (spec::GLIDE.into(), GLIDE_MILLISECONDS.into()),
     ]);
     Box::new(Patch::compiled(&spec, RATE))
 }
@@ -67,8 +67,8 @@ fn gliding_one_voice() -> Box<Patch> {
     patch
 }
 
-fn note(sample: i64, kind: i64, pitch: f64) -> Event {
-    Event { sample, order: 0, kind, instrument: 0, pitch, velocity: VELOCITY, hit: None }
+fn note(sample: i64, kind: i64, pitch: f64) -> EngineEvent {
+    EngineEvent { sample, order: 0, kind, instrument: 0, pitch, velocity: VELOCITY, hit: None }
 }
 
 /// Whether Env 2 reaches the filter's cutoff, as the sound's Disconnect filter says.
@@ -106,11 +106,11 @@ fn swept_with(env_amount: f64, env2: Env2ToFilter, routes: Vec<Data>) -> Vec<f32
     let spec = Data::Map(vec![
         (OSCILLATORS.into(), oscillators),
         (ENVELOPES.into(), Data::List(vec![envelope.clone(), envelope.clone(), envelope])),
-        (SoundSetting::FILTER.into(), filter),
+        (SoundWords::FILTER.into(), filter),
         (spec::DISCONNECT_FILTER.into(), disconnected.into()),
         (spec::MATRIX.into(), Data::List(routes)),
     ]);
-    let mut engine = Engine::new(RATE, None);
+    let mut engine = AudioEngine::new(RATE, None);
     engine.set_instrument(0, Box::new(Patch::compiled(&spec, RATE)));
     engine.schedule(note(0, NOTE_ON, LOW_C));
     let chunk = 512;
@@ -184,7 +184,7 @@ fn a_delays_echoes_ring_out_after_the_last_note() {
         pairs.push((EFFECTS.into(), Data::List(vec![delay])));
     }
     let rate = 48000.0;
-    let mut engine = Engine::new(rate, None);
+    let mut engine = AudioEngine::new(rate, None);
     engine.set_instrument(0, Box::new(Patch::compiled(&spec, rate)));
     let note_ends = (note_seconds * rate) as i64;
     engine.schedule(note(0, NOTE_ON, MIDDLE_C));
@@ -210,7 +210,7 @@ fn a_delays_echoes_ring_out_after_the_last_note() {
 #[test]
 fn an_instrument_plays_through_the_mixers_the_engine_is_given() {
     let played = |mixers: Option<Data>| {
-        let mut engine = Engine::new(RATE, None);
+        let mut engine = AudioEngine::new(RATE, None);
         engine.set_instrument(0, basic());
         if let Some(spec) = mixers {
             engine.set_mixers(Box::new(Mixers::compiled(&spec, RATE)));
@@ -220,7 +220,7 @@ fn an_instrument_plays_through_the_mixers_the_engine_is_given() {
         engine.render(0, &mut left, &mut right);
         left
     };
-    let shut = Data::Map(vec![(MASTER.into(), Data::Map(vec![(VOLUME.into(), 0.0.into())]))]);
+    let shut = Data::Map(vec![(MASTER.into(), Data::Map(vec![(VOLUME.into(), Data::whole(0))]))]);
     assert!(played(Some(shut)).iter().all(|sample| *sample == 0.0));
     assert_eq!(played(Some(Data::Null)), played(None));
     assert!(played(None).iter().any(|sample| *sample != 0.0));
@@ -228,7 +228,7 @@ fn an_instrument_plays_through_the_mixers_the_engine_is_given() {
 
 #[test]
 fn a_note_begins_on_its_exact_sample() {
-    let mut engine = Engine::new(RATE, None);
+    let mut engine = AudioEngine::new(RATE, None);
     engine.set_instrument(0, basic());
     let (begins, settled) = (70, 72);
     engine.schedule(note(begins, NOTE_ON, MIDDLE_C));
@@ -242,7 +242,7 @@ fn a_note_begins_on_its_exact_sample() {
 
 #[test]
 fn a_released_note_falls_silent_and_its_voice_is_freed() {
-    let mut engine = Engine::new(RATE, None);
+    let mut engine = AudioEngine::new(RATE, None);
     engine.set_instrument(0, basic());
     engine.schedule(note(0, NOTE_ON, MIDDLE_C));
     engine.schedule(note(TENTH_SECOND as i64, NOTE_OFF, MIDDLE_C));
@@ -260,7 +260,7 @@ fn a_released_note_falls_silent_and_its_voice_is_freed() {
 fn a_one_voice_instrument_slides_only_into_a_real_overlap() {
     let (start, next, low, high) = (0, 4800, 48.0, 55.0);
     let sounding_voice = |late: i64| {
-        let mut engine = Engine::new(RATE, None);
+        let mut engine = AudioEngine::new(RATE, None);
         engine.set_instrument(0, gliding_one_voice());
         engine.schedule(note(start, NOTE_ON, low));
         engine.schedule(note(next, NOTE_ON, high));
@@ -287,7 +287,7 @@ fn a_one_voice_instrument_slides_only_into_a_real_overlap() {
 fn a_one_voice_instrument_plays_a_chords_lowest_note() {
     let (low, middle, high) = (48.0, 52.0, 55.0);
     for order in [[high, low, middle], [low, high, middle], [middle, high, low]] {
-        let mut engine = Engine::new(RATE, None);
+        let mut engine = AudioEngine::new(RATE, None);
         engine.set_instrument(0, basic_with_voices(1));
         for pitch in order {
             engine.schedule(note(0, NOTE_ON, pitch));
@@ -303,7 +303,7 @@ fn a_one_voice_instrument_plays_a_chords_lowest_note() {
 /// where it had fallen rather than from silence beside a cut voice, so that it does not click.
 #[test]
 fn a_one_voice_instrument_restruck_rises_from_where_it_was() {
-    let mut engine = Engine::new(RATE, None);
+    let mut engine = AudioEngine::new(RATE, None);
     let mut patch = basic_with_voices(1);
     patch.glides = false;
     engine.set_instrument(0, patch);
@@ -331,7 +331,7 @@ fn instruments_shared_among_helpers_sound_the_same_as_on_one_thread() {
     let instruments = 6;
     let helpers = 3;
     let played = |shared: bool| {
-        let mut engine = Engine::new(RATE, None);
+        let mut engine = AudioEngine::new(RATE, None);
         engine.workers =
             workers::Workers::with_helpers(MOST_INSTRUMENTS, if shared { helpers } else { 0 });
         let chord = [0.0, 4.0, 7.0];
@@ -364,7 +364,7 @@ fn instruments_shared_among_helpers_sound_the_same_as_on_one_thread() {
 #[test]
 fn a_busy_instrument_restarts_its_oldest_voice_in_place() {
     let most = 2;
-    let mut engine = Engine::new(RATE, None);
+    let mut engine = AudioEngine::new(RATE, None);
     engine.set_instrument(0, basic_with_voices(most));
     let (first, second, third, fourth) = (60.0, 64.0, 67.0, 71.0);
     let later = 2400;
@@ -405,12 +405,12 @@ fn tremolo(second_note: Option<f64>) -> Vec<f32> {
         (spec::MATRIX.into(), Data::List(vec![route])),
         (spec::VOICES.into(), voices.into()),
     ]);
-    let mut engine = Engine::new(RATE, None);
+    let mut engine = AudioEngine::new(RATE, None);
     engine.set_instrument(0, Box::new(Patch::compiled(&spec, RATE)));
     engine.schedule(note(0, NOTE_ON, LOW_C));
     if let Some(pitch) = second_note {
         let later = 1_000;
-        engine.schedule(Event { velocity: 0.0, ..note(later, NOTE_ON, pitch) });
+        engine.schedule(EngineEvent { velocity: 0.0, ..note(later, NOTE_ON, pitch) });
     }
     let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
     let mut heard = Vec::new();
@@ -430,7 +430,7 @@ fn a_new_note_leaves_the_lfo_of_a_held_note_alone() {
 
 #[test]
 fn key_tracking_follows_a_glide() {
-    let mut engine = Engine::new(RATE, None);
+    let mut engine = AudioEngine::new(RATE, None);
     engine.set_instrument(0, gliding_one_voice());
     let (low, high, slides_at) = (48.0, 72.0, 2_400);
     engine.schedule(note(0, NOTE_ON, low));
@@ -447,17 +447,20 @@ fn key_tracking_follows_a_glide() {
     assert!(between.count() > fewest, "{followed:?}");
 }
 
-/// A drum whose hits overlap, struck by flat hits of some levels together and stopped a while after.
+/// A drum whose hits overlap and play through no filter, struck by flat hits of some levels together and stopped a
+/// while after.
 fn stopped_hits(levels: &[f32]) -> Vec<f32> {
     let oscillators = Data::Map(vec![
         (spec::TYPE.into(), spec::DRUM.into()),
         (spec::OVERLAP.into(), true.into()),
     ]);
-    let spec = Data::Map(vec![(OSCILLATORS.into(), oscillators)]);
-    let mut engine = Engine::new(RATE, None);
+    let no_filter = Data::Map(vec![(spec::TYPE.into(), spec::NONE.into())]);
+    let spec =
+        Data::Map(vec![(OSCILLATORS.into(), oscillators), (SoundWords::FILTER.into(), no_filter)]);
+    let mut engine = AudioEngine::new(RATE, None);
     engine.set_instrument(0, Box::new(Patch::compiled(&spec, RATE)));
     for level in levels {
-        engine.schedule(Event {
+        engine.schedule(EngineEvent {
             hit: Some(Arc::new(vec![*level; TENTH_SECOND])),
             ..note(0, NOTE_ON, MIDDLE_C)
         });
@@ -488,7 +491,7 @@ fn a_cut_note_fades_alone() {
 fn the_callbacks_work_allocates_nothing_once_its_instruments_are_set() {
     let instruments = 6;
     let (bin, _trash) = rtrb::RingBuffer::new(CHUNK);
-    let mut engine = Engine::new(RATE, Some(bin));
+    let mut engine = AudioEngine::new(RATE, Some(bin));
     for number in 0..instruments {
         engine.set_instrument(number, basic());
     }
@@ -496,13 +499,13 @@ fn the_callbacks_work_allocates_nothing_once_its_instruments_are_set() {
     // Each note is let go halfway through its chunk.
     let halves = 2;
     let released = (CHUNK / halves) as i64;
-    let played = |engine: &mut Engine, left: &mut [f32], right: &mut [f32], first: usize| {
+    let played = |engine: &mut AudioEngine, left: &mut [f32], right: &mut [f32], first: usize| {
         for chunk in first..first + FORTY_CHUNKS {
             let start = (chunk * CHUNK) as i64;
             for number in 0..instruments {
                 let pitch = MIDDLE_C + number as f64;
-                engine.schedule(Event { instrument: number, ..note(start, NOTE_ON, pitch) });
-                engine.schedule(Event {
+                engine.schedule(EngineEvent { instrument: number, ..note(start, NOTE_ON, pitch) });
+                engine.schedule(EngineEvent {
                     instrument: number,
                     ..note(start + released, NOTE_OFF, pitch)
                 });
@@ -518,17 +521,10 @@ fn the_callbacks_work_allocates_nothing_once_its_instruments_are_set() {
     assert_eq!(assert_no_alloc::violation_count(), 0, "the callback's work allocated");
 }
 
-/// A type of part's spec of its every setting at its default, in the units the set's file holds, which the type's
-/// object reads; a setting with no default is left out.
+/// A type of part's spec of its every setting at its default: its type alone, each setting left out for the type's
+/// object to play at its default.
 fn part_of_defaults(part: &llamatron_synthesis::Part) -> Data {
-    let mut pairs: Vec<(Data, Data)> = vec![(spec::TYPE.into(), part.name.into())];
-    for setting in part.settings {
-        let value = setting.default.to_data();
-        if !value.is_null() {
-            pairs.push((setting.key.into(), value));
-        }
-    }
-    Data::Map(pairs)
+    Data::Map(vec![(spec::TYPE.into(), part.name.into())])
 }
 
 /// A one-voice patch of an oscillator type's defaults, through an ADSR and no filter, sliding into overlapping notes
@@ -546,7 +542,7 @@ fn one_voice_of(oscillators: &Data, glides: bool) -> Box<Patch> {
 }
 
 /// The loudest sample of a few chunks the engine renders from a chunk on, and how many times it rises through zero.
-fn loudest_and_rises(engine: &mut Engine, first_chunk: usize, chunks: usize) -> (f32, usize) {
+fn loudest_and_rises(engine: &mut AudioEngine, first_chunk: usize, chunks: usize) -> (f32, usize) {
     let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
     let (mut loudest, mut rises, mut last) = (0.0_f32, 0, 0.0_f32);
     for chunk in first_chunk..first_chunk + chunks {
@@ -572,29 +568,26 @@ fn every_voiced_oscillator() -> Vec<(&'static str, Data)> {
         .collect()
 }
 
+/// A type's defaults, each of its settings that makes its cycles differ set so that every cycle is alike.
 fn steady_spec(part: &llamatron_synthesis::Part) -> Data {
     let mut spec = part_of_defaults(part);
-    if let Data::Map(pairs) = &mut spec {
-        for (key, value) in pairs.iter_mut() {
-            *value = match key.as_str() {
-                Some(spec::TONE) => spec::TONE_A.into(),
-                Some(spec::BLUR | spec::SHRED | spec::SPREAD | spec::SUB) => Data::whole(0),
-                Some(spec::FOLD_OVER) => UNFOLDED.into(),
-                Some(spec::ENVELOPE) => Data::whole(FULL_PERCENT),
-                Some(spec::SAWS) => spec::SEVEN.into(),
-                Some(spec::MODE) => spec::NORMAL.into(),
-                Some(spec::HOLD | spec::DECAY) => Data::whole(STEADY_MILLISECONDS),
-                _ => continue,
-            };
-        }
+    let editor = llamatron_synthesis::synth::sound::editor(OSCILLATORS, part.name);
+    for name in editor.map(|editor| (editor.names)()).unwrap_or_default() {
+        let steady = match name {
+            spec::TONE => spec::TONE_A.into(),
+            spec::SPREAD | spec::SUB => Data::whole(0),
+            spec::SAWS => spec::SEVEN.into(),
+            spec::MODE => spec::NORMAL.into(),
+            spec::HOLD | spec::DECAY => Data::whole(STEADY_MILLISECONDS),
+            _ => continue,
+        };
+        spec.set(name, steady);
     }
     spec
 }
 
 /// Longer than these tests play.
 const STEADY_MILLISECONDS: i64 = 10_000;
-/// A Fold-over of 1.00x.
-const UNFOLDED: i64 = 100;
 
 /// How many chunks each part of these tests plays, the notes they play an octave apart, and how near two counts of
 /// cycles agree.
@@ -614,7 +607,7 @@ fn a_note_carried_into_every_oscillator_type_sounds_in_it() {
     let glides = false;
     for (from_name, from) in &types {
         for (to_name, to) in &types {
-            let mut engine = Engine::new(RATE, None);
+            let mut engine = AudioEngine::new(RATE, None);
             engine.set_instrument(0, one_voice_of(from, glides));
             engine.schedule(note(0, NOTE_ON, LOW_NOTE));
             let _ = loudest_and_rises(&mut engine, 0, PLAYED_CHUNKS);
@@ -623,7 +616,7 @@ fn a_note_carried_into_every_oscillator_type_sounds_in_it() {
             let again = (THIRD_PART * CHUNK) as i64;
             engine.schedule(note(again, NOTE_ON, LOW_NOTE + SEMITONES_AN_OCTAVE));
             let restruck = loudest_and_rises(&mut engine, THIRD_PART, PLAYED_CHUNKS);
-            let mut alone = Engine::new(RATE, None);
+            let mut alone = AudioEngine::new(RATE, None);
             alone.set_instrument(0, one_voice_of(to, glides));
             alone.schedule(note(0, NOTE_ON, LOW_NOTE + SEMITONES_AN_OCTAVE));
             let fresh = loudest_and_rises(&mut alone, 0, PLAYED_CHUNKS);
@@ -644,7 +637,7 @@ fn a_note_carried_into_every_oscillator_type_sounds_in_it() {
 fn every_oscillator_type_restruck_or_slid_plays_the_new_note() {
     for (name, oscillators) in every_voiced_oscillator() {
         for glides in [false, true] {
-            let mut engine = Engine::new(RATE, None);
+            let mut engine = AudioEngine::new(RATE, None);
             engine.set_instrument(0, one_voice_of(&oscillators, glides));
             engine.schedule(note(0, NOTE_ON, LOW_NOTE));
             let _ = loudest_and_rises(&mut engine, 0, PLAYED_CHUNKS);
@@ -655,7 +648,7 @@ fn every_oscillator_type_restruck_or_slid_plays_the_new_note() {
             ));
             let _ = loudest_and_rises(&mut engine, PLAYED_CHUNKS, PLAYED_CHUNKS);
             let (_, moved) = loudest_and_rises(&mut engine, THIRD_PART, PLAYED_CHUNKS);
-            let mut alone = Engine::new(RATE, None);
+            let mut alone = AudioEngine::new(RATE, None);
             alone.set_instrument(0, one_voice_of(&oscillators, glides));
             alone.schedule(note(0, NOTE_ON, LOW_NOTE + SEMITONES_AN_OCTAVE));
             let _ = loudest_and_rises(&mut alone, 0, PLAYED_CHUNKS);
@@ -690,7 +683,7 @@ fn a_route_to_an_oscillators_level_moves_it_unrounded() {
                 (OSCILLATORS.into(), oscillators.clone()),
                 (spec::MATRIX.into(), Data::List(vec![route])),
             ]);
-            let mut engine = Engine::new(RATE, None);
+            let mut engine = AudioEngine::new(RATE, None);
             engine.set_instrument(0, Box::new(Patch::compiled(&spec, RATE)));
             let mut struck = note(0, NOTE_ON, LOW_NOTE);
             struck.velocity = MAX_VELOCITY;

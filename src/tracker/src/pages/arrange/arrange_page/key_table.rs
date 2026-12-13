@@ -264,7 +264,7 @@ pub(super) static PICKING: KeyTable<ArrangePage> = KeyTable {
         },
         KeyEntry {
             binding: &Keys::REMOVE_CHAIN,
-            when: |page, app| page.picked_kind(app) == Some(file_format::Section::CHAINS),
+            when: |page, app| page.picked_kind(app) == Some(file_format::SetSectionWords::CHAINS),
             action: |page, app, _| page.remove_picked_chain(app),
         },
         KeyEntry {

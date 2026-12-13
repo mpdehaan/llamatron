@@ -23,7 +23,7 @@ pub mod messages;
 #[rustfmt::skip]
 pub mod names;
 #[rustfmt::skip]
-pub mod printing;
+pub(crate) mod printing;
 #[rustfmt::skip]
 pub mod reprs;
 #[rustfmt::skip]

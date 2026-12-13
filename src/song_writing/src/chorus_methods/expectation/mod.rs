@@ -7,9 +7,9 @@
 //! into the hook's long note. Its answer takes another rhythm of the hook's family and starts inside the range, near
 //! the hook's last note. Which line is which, and how each ends, is the line plan's.
 
-pub mod hook;
-pub mod line;
-pub mod weights;
+pub(crate) mod hook;
+pub(crate) mod line;
+pub(crate) mod weights;
 
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::{KeyScale, Numeral};
@@ -17,10 +17,10 @@ use llamatron_music_theory::tune::TuneNote;
 
 use crate::chorus_methods::expectation::hook::hook_of;
 use crate::chorus_methods::expectation::weights::{
-    DegreeWeights, LineContext, MAJOR_DEGREE_WEIGHTS, MINOR_DEGREE_WEIGHTS, RANGE,
+    DegreeWeights, LineWeighingInputs, MAJOR_DEGREE_WEIGHTS, MINOR_DEGREE_WEIGHTS, RANGE,
 };
 use crate::chorus_methods::lines::home_step;
-use crate::chorus_methods::writer::{NewNotes, Writer};
+use crate::chorus_methods::writer::{NewLineInputs, Writer};
 use crate::main_idea::rhythm::{Row, RHYTHM_FAMILIES};
 
 /// The degrees the tune's middle note may be.
@@ -55,8 +55,8 @@ impl ExpectationWriter {
         }
     }
 
-    fn context<'a>(&self, chords: &'a [Numeral], row: &'a Row) -> LineContext<'a> {
-        LineContext { chords, middle: self.middle, row, degree_weights: self.degree_weights }
+    fn context<'a>(&self, chords: &'a [Numeral], row: &'a Row) -> LineWeighingInputs<'a> {
+        LineWeighingInputs { chords, middle: self.middle, row, degree_weights: self.degree_weights }
     }
 
     /// A step kept inside the tune's range.
@@ -81,7 +81,7 @@ impl Writer for ExpectationWriter {
         self.context(chords, &self.answer_row).plain_line(from, generator)
     }
 
-    fn notes_on(&self, line: &NewNotes<'_>, generator: &mut MersenneTwister) -> Vec<TuneNote> {
+    fn notes_on(&self, line: &NewLineInputs<'_>, generator: &mut MersenneTwister) -> Vec<TuneNote> {
         let row: Row = line.rhythm.to_vec();
         let from = self.inside(line.from);
         self.context(line.chords, &row).plain_line(from, generator)

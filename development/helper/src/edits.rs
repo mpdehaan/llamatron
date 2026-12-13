@@ -4,14 +4,20 @@
 //! The edit walks: the edits the pages make to a set, its sections, scenes, songs and patterns, and their results.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
+use llamatron_engine::realizer::TEST_SEED;
 use llamatron_engine::units::MAJOR_THIRD;
 use llamatron_math::constants::units::HALVES;
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{Row, DRAW_NOTE_ROWS, PITCH_ROWS};
+use llamatron_model::file::constants::file_format::{PatternRowWords, DRAW_NOTE_ROWS, PITCH_ROWS};
 use llamatron_model::file::data::json::json;
+use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::schema::validation::InvalidValue;
+use llamatron_model::objects::pattern::{DIRECTION, GROUP};
+use llamatron_model::objects::setlist::generator_sections;
+use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::text::fill;
 use llamatron_tracker::keys::constants::keys;
@@ -32,10 +38,10 @@ const TONES_OCTAVE: i64 = 3;
 /// The sections whose first item the edits step renames, copies, deletes, moves and sorts, and what a renamed item's name
 /// adds.
 const EDITED_SECTIONS: [&str; 14] = [
-    file_format::Section::SCALES,
-    file_format::Section::PATTERNS,
-    file_format::Section::GROOVES,
-    file_format::Section::CHAINS,
+    file_format::SetSectionWords::SCALES,
+    file_format::SetSectionWords::PATTERNS,
+    file_format::SetSectionWords::GROOVES,
+    file_format::SetSectionWords::CHAINS,
     generators::ARPS,
     generators::CHORDS,
     generators::DRIFTS,
@@ -45,7 +51,7 @@ const EDITED_SECTIONS: [&str; 14] = [
     generators::PHRASINGS,
     generators::SHAPES,
     generators::TIMINGS,
-    file_format::Section::SONGS,
+    file_format::SetSectionWords::SONGS,
 ];
 const RENAMED: &str = "-renamed";
 
@@ -53,19 +59,12 @@ const RENAMED: &str = "-renamed";
 /// deleted, moved down one and sorted, each on a fresh copy of the set.
 pub(super) fn edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> String {
     let data = setlist.to_data();
-    let generator_sections: Vec<&str> =
-        llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY
-            .iter()
-            .map(|entry| entry.section)
-            .chain([file_format::Section::CHAINS])
-            .collect();
-    let every_generator: Vec<String> = generator_sections
-        .iter()
+    let every_generator: Vec<String> = generator_sections()
         .flat_map(|section| names_in(&data, section))
         .collect();
     let mut results: Vec<Data> = Vec::new();
     for section in EDITED_SECTIONS {
-        let taken = if generator_sections.contains(&section) {
+        let taken = if generator_sections().any(|each| each == section) {
             every_generator.clone()
         } else {
             names_in(&data, section)
@@ -91,14 +90,17 @@ pub(super) fn names_in(data: &Data, section: &str) -> Vec<String> {
 }
 
 /// An edit's result as the comparison records it: the edit, where, what it was made on, and the set after it.
-/// The set's data after a change made to a copy of its objects.
+/// The set's data after a change made to a copy of its objects; the change's refusal, as text, where the set refuses
+/// it.
 fn changed_copy(
     setlist: &llamatron_model::objects::setlist::Setlist,
-    change: impl FnOnce(&mut llamatron_model::objects::setlist::Setlist),
+    change: impl FnOnce(&mut llamatron_model::objects::setlist::Setlist) -> Result<(), Refusal>,
 ) -> Data {
     let mut copy = setlist.clone();
-    change(&mut copy);
-    copy.to_data()
+    match change(&mut copy) {
+        Ok(()) => copy.to_data(),
+        Err(refusal) => Data::text(&refusal.into_message()),
+    }
 }
 
 /// A change made to a song of the set, where the set has it.
@@ -154,10 +156,14 @@ pub(super) fn section_edits(
     if held.len() > 1 {
         let moved = changed_copy(setlist, |copy| {
             copy.move_item(section, 0, 1);
+            Ok(())
         });
         results.push(edit_of(edits::MOVE, section, first, moved));
     }
-    let sorted = changed_copy(setlist, |copy| copy.sort_section(section));
+    let sorted = changed_copy(setlist, |copy| {
+        copy.sort_section(section);
+        Ok(())
+    });
     results.push(edit_of(edits::SORT, section, first, sorted));
     results
 }
@@ -180,6 +186,7 @@ pub(super) fn scene_edits(
         edits::ADDED,
         changed_copy(setlist, |copy| {
             change_song(copy, song, |held| held.add_scene(0, edits::ADDED));
+            Ok(())
         }),
     ));
     results.push(edit_of(
@@ -188,6 +195,7 @@ pub(super) fn scene_edits(
         edits::ADDED,
         changed_copy(setlist, |copy| {
             change_song(copy, song, |held| held.copy_scene(0, edits::ADDED));
+            Ok(())
         }),
     ));
     results.push(edit_of(
@@ -196,6 +204,7 @@ pub(super) fn scene_edits(
         "",
         changed_copy(setlist, |copy| {
             change_song(copy, song, |held| held.remove_scene(0));
+            Ok(())
         }),
     ));
     if let Some((track, _)) = scene.clip_slots().first() {
@@ -207,6 +216,7 @@ pub(super) fn scene_edits(
                 change_song(copy, song, |held| {
                     held.take_clip(0, track);
                 });
+                Ok(())
             }),
         ));
     }
@@ -223,9 +233,9 @@ pub(super) fn song_edits(
     use llamatron_model::objects::naming::copy_name;
     let mut results = Vec::new();
     let Some(tracks) = data
-        .get(file_format::Section::SONGS)
+        .get(file_format::SetSectionWords::SONGS)
         .and_then(|songs| songs.get(song))
-        .and_then(|held| held.get(file_format::Section::TRACKS))
+        .and_then(|held| held.get(file_format::SetSectionWords::TRACKS))
         .cloned()
     else {
         return results;
@@ -249,6 +259,7 @@ pub(super) fn song_edits(
         first,
         changed_copy(setlist, |copy| {
             change_song(copy, song, |held| held.copy_track(first, &new));
+            Ok(())
         }),
     ));
     results.push(edit_of(
@@ -257,6 +268,7 @@ pub(super) fn song_edits(
         first,
         changed_copy(setlist, |copy| {
             change_song(copy, song, |held| held.remove_track(first));
+            Ok(())
         }),
     ));
     if names.len() > 1 {
@@ -264,6 +276,7 @@ pub(super) fn song_edits(
             change_song(copy, song, |held| {
                 held.move_track(0, 1);
             });
+            Ok(())
         });
         results.push(edit_of(edits::MOVE, song, first, moved));
     }
@@ -273,6 +286,7 @@ pub(super) fn song_edits(
             song,
             llamatron_model::objects::song::Song::sort_tracks,
         );
+        Ok(())
     });
     results.push(edit_of(edits::SORT, song, first, sorted));
     results.extend(track_additions(setlist, song));
@@ -280,9 +294,7 @@ pub(super) fn song_edits(
         edits::FRACTURE,
         song,
         "",
-        changed_copy(setlist, |copy| {
-            copy.fracture(song);
-        }),
+        changed_copy(setlist, |copy| copy.fracture(song).map(|_| ())),
     ));
     results.extend(scene_edits(setlist, song));
     results
@@ -292,11 +304,10 @@ pub(super) fn song_edits(
 fn track_additions(setlist: &llamatron_model::objects::setlist::Setlist, song: &str) -> Vec<Data> {
     use llamatron_model::objects::instrument::Instrument;
     use llamatron_model::objects::song::NewTrack;
-    use llamatron_model::objects::track_kind::TrackKind;
     let at_the_end = NewTrack {
         name: edits::ADDED,
         place: None,
-        kind: TrackKind::Normal,
+        kind: TrackType::Normal,
     };
     let at_the_start = NewTrack {
         place: Some(0),
@@ -309,6 +320,7 @@ fn track_additions(setlist: &llamatron_model::objects::setlist::Setlist, song: &
             edits::ADDED,
             changed_copy(setlist, |copy| {
                 change_song(copy, song, |held| held.add_track(&track, Instrument::off()));
+                Ok(())
             }),
         )
     };
@@ -318,21 +330,21 @@ fn track_additions(setlist: &llamatron_model::objects::setlist::Setlist, song: &
 /// How many of a set's patterns the pattern_edits step edits, and the direction and group it gives them.
 pub(super) const EDITED_PATTERNS: usize = 3;
 /// The direction the step gives each edited pattern.
-pub(super) const EDITED_DIRECTION: &str = file_format::Direction::PENDULUM;
+pub(super) const EDITED_DIRECTION: StepDirection = StepDirection::Pendulum;
 /// The group the step gives each edited pattern.
 pub(super) const EDITED_GROUP: &str = edits::EDITED;
 pub(super) const DRUM_DEGREE: &str = "C";
-
-/// Each of a set's first patterns after each of the pattern_edits step's edits on a fresh copy, as JSON.
-/// The seed every scene's written view is rendered from, so that both programs draw the same random parts.
-pub(super) const SCENE_VIEW_SEED: i64 = 7;
 
 /// Every scene of the first song as Scene View shows it written: its notes, its length, the chord on each beat and the
 /// values it plays with.
 pub(super) fn scene_views(setlist: &llamatron_model::objects::setlist::Setlist) -> Vec<Data> {
     use llamatron_tracker::music::scene_notes::{effective_values, scene_notes, SceneNotesRequest};
     let mut results = Vec::new();
-    let Some((song_name, _)) = setlist.items(file_format::Section::SONGS).first().cloned() else {
+    let Some((song_name, _)) = setlist
+        .items(file_format::SetSectionWords::SONGS)
+        .first()
+        .cloned()
+    else {
         return results;
     };
     let Some(song) = setlist.song(&song_name) else {
@@ -347,13 +359,13 @@ pub(super) fn scene_views(setlist: &llamatron_model::objects::setlist::Setlist) 
             song_name: &song_name,
             index,
             written: true,
-            seed: Some(SCENE_VIEW_SEED),
+            seed: Some(TEST_SEED),
         };
         let shown = match scene_notes(setlist, request) {
             Err(_) => Data::List(vec![Data::text(problem_keys::REFUSED), values]),
             Ok(notes) => Data::List(vec![
                 Data::List(note_rows_data(&notes)),
-                Data::text(&rational_text(notes.length)),
+                Data::text(&notes.length.to_string()),
                 Data::List(heard_chords_data(setlist, &effective, &notes)),
                 values,
             ]),
@@ -368,7 +380,9 @@ pub(super) fn scene_views(setlist: &llamatron_model::objects::setlist::Setlist) 
 }
 
 /// The settings in effect in a scene, with where each comes from, and its clips' own scales by track.
-pub(super) fn effective_data(effective: &llamatron_tracker::music::scene_notes::Effective) -> Data {
+pub(super) fn effective_data(
+    effective: &llamatron_tracker::music::scene_notes::SceneInEffect,
+) -> Data {
     let mut clip_scales = effective.clip_scales.clone();
     clip_scales.sort();
     Data::List(vec![
@@ -390,7 +404,7 @@ pub(super) fn effective_data(effective: &llamatron_tracker::music::scene_notes::
 /// The chords a scene is heard as, beat by beat, each with its start, its name and its numeral in the scene's scale.
 pub(super) fn heard_chords_data(
     setlist: &llamatron_model::objects::setlist::Setlist,
-    effective: &llamatron_tracker::music::scene_notes::Effective,
+    effective: &llamatron_tracker::music::scene_notes::SceneInEffect,
     notes: &llamatron_tracker::music::scene_notes::SceneNotes,
 ) -> Vec<Data> {
     use llamatron_tracker::music::scene_notes::chord_scale;
@@ -419,7 +433,7 @@ pub(super) fn heard_chords_data(
     .into_iter()
     .map(|chord| {
         Data::List(vec![
-            Data::text(&rational_text(chord.start)),
+            Data::text(&chord.start.to_string()),
             Data::text(&chord.name),
             Data::text(&chord.numeral),
         ])
@@ -453,10 +467,10 @@ pub(super) fn note_rows_data(
         })
         .collect();
     rows.sort_by(|a, b| {
-        (a.0, rational_text(a.1), rational_text(a.2), a.3, a.4, a.5).cmp(&(
+        (a.0, a.1.to_string(), a.2.to_string(), a.3, a.4, a.5).cmp(&(
             b.0,
-            rational_text(b.1),
-            rational_text(b.2),
+            b.1.to_string(),
+            b.2.to_string(),
             b.3,
             b.4,
             b.5,
@@ -466,23 +480,14 @@ pub(super) fn note_rows_data(
         .map(|(track, start, end, pitch, drum, marked)| {
             Data::List(vec![
                 Data::Whole(track as i128),
-                Data::text(&rational_text(start)),
-                Data::text(&rational_text(end)),
+                Data::text(&start.to_string()),
+                Data::text(&end.to_string()),
                 Data::whole(pitch),
                 Data::Bool(drum),
                 Data::Bool(marked),
             ])
         })
         .collect()
-}
-
-/// An exact number as Python's str of a Fraction writes it: a whole number, or a numerator over a denominator.
-pub(super) fn rational_text(value: llamatron_math::Rational) -> String {
-    if value.denominator() == 1 {
-        value.numerator().to_string()
-    } else {
-        format!("{}/{}", value.numerator(), value.denominator())
-    }
 }
 
 /// What every edit of a pattern works from: the pattern before any edit, its steps, and its middle step.
@@ -495,17 +500,18 @@ pub(super) struct EditedFrom<'p> {
 
 /// A pattern the comparison edits, and what an edit of it comes to: done, or why the pattern refused it.
 type Pattern = llamatron_model::objects::pattern::Pattern;
-type Edited = Result<(), InvalidValue>;
+type PatternEditResult = Result<(), RefusalWithNearest>;
 
 /// One of the pattern edits the comparison runs: a change to a copy of the pattern.
-pub(super) type PatternEdit = fn(&mut Pattern, EditedFrom<'_>) -> Edited;
+pub(super) type PatternEdit = fn(&mut Pattern, EditedFrom<'_>) -> PatternEditResult;
 
+/// Each of a set's first patterns after each of the pattern_edits step's edits on a fresh copy, as JSON.
 pub(super) fn pattern_edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> String {
     let mut results = Vec::new();
     results.extend(chord_text_results(setlist));
     results.extend(scene_views(setlist));
     for (name, item) in setlist
-        .items(file_format::Section::PATTERNS)
+        .items(file_format::SetSectionWords::PATTERNS)
         .iter()
         .take(EDITED_PATTERNS)
     {
@@ -522,7 +528,7 @@ pub(super) fn pattern_edits_of(setlist: &llamatron_model::objects::setlist::Setl
             let mut pattern = original.clone();
             let outcome = match change(&mut pattern, from) {
                 Ok(()) => pattern.to_data(),
-                Err(problem) => Data::text(&format!("refused: {}", problem.message)),
+                Err(problem) => Data::text(&format!("refused: {}", problem.refusal.into_message())),
             };
             results.push(Data::List(vec![
                 Data::text(edit),
@@ -540,14 +546,11 @@ pub(super) fn first_chord_scale(
     setlist: &llamatron_model::objects::setlist::Setlist,
 ) -> Option<llamatron_tracker::music::chord_text::ChordScale> {
     setlist
-        .items(file_format::Section::SCALES)
+        .items(file_format::SetSectionWords::SCALES)
         .first()
         .and_then(|(scale, item)| match item {
-            llamatron_model::objects::setlist::Item::Scale(held) => {
-                llamatron_tracker::music::chord_text::ChordScale::new(
-                    &llamatron_tracker::music::patterns::scale_root(setlist, scale),
-                    held.kind().as_str()?,
-                )
+            llamatron_model::objects::setlist::Item::Scale(_) => {
+                llamatron_tracker::music::scene_notes::chord_scale(setlist, scale)
             }
             _ => None,
         })
@@ -677,51 +680,58 @@ pub(super) fn edits_of_pattern(steps: usize) -> Vec<(&'static str, PatternEdit)>
 }
 
 /// The first step's degree changed: to a note letter in a drum pattern, whose degree is one, and a number otherwise.
-fn set_first_degree(pattern: &mut Pattern, from: EditedFrom<'_>) -> Edited {
+fn set_first_degree(pattern: &mut Pattern, from: EditedFrom<'_>) -> PatternEditResult {
     let degree = if from.original.is_drum() {
         Data::text(DRUM_DEGREE)
     } else {
         Data::Whole(EDITED_DEGREE)
     };
-    pattern.set_value(Row::DEGREE, 0, Some(degree))
+    pattern.set_value(PatternRowWords::DEGREE, 0, Some(degree))
 }
 
 /// The last step's velocity changed.
-fn set_last_velocity(pattern: &mut Pattern, from: EditedFrom<'_>) -> Edited {
+fn set_last_velocity(pattern: &mut Pattern, from: EditedFrom<'_>) -> PatternEditResult {
     let velocity = Some(Data::Whole(EDITED_VELOCITY));
-    pattern.set_value(
-        file_format::TrackSetting::VELOCITY,
-        from.steps - 1,
-        velocity,
-    )
+    pattern.set_value(file_format::TrackWords::VELOCITY, from.steps - 1, velocity)
 }
 
 /// The pattern's group changed.
-fn set_edited_group(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
-    pattern.set_group(Some(EDITED_GROUP));
-    Ok(())
+fn set_edited_group(pattern: &mut Pattern, _: EditedFrom<'_>) -> PatternEditResult {
+    let group = Some(EDITED_GROUP.to_string());
+    pattern
+        .set(&GROUP, group)
+        .map_err(RefusalWithNearest::without_nearest)
 }
 
 /// The pattern's direction changed.
-fn set_edited_direction(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
-    pattern.set_direction(EDITED_DIRECTION);
-    Ok(())
+fn set_edited_direction(pattern: &mut Pattern, _: EditedFrom<'_>) -> PatternEditResult {
+    let direction = Some(EDITED_DIRECTION);
+    pattern
+        .set(&DIRECTION, direction)
+        .map_err(RefusalWithNearest::without_nearest)
 }
 
-/// The pattern made a drum pattern if it was a tuned one, and a tuned one if it was a drum pattern, without its notes.
-fn set_other_kind(pattern: &mut Pattern, from: EditedFrom<'_>) -> Edited {
-    let pitches = PITCH_ROWS.iter().filter(|row| **row != Row::OCTAVE);
+/// The pattern made a drum pattern if it was a tuned one, and a tuned one if it was a drum pattern, without its notes;
+/// a kit pattern stays a kit pattern.
+fn set_other_kind(pattern: &mut Pattern, from: EditedFrom<'_>) -> PatternEditResult {
+    let other = match from.original.get(&TRACK_TYPE) {
+        TrackType::Normal => TrackType::Drum,
+        TrackType::Drum => TrackType::Normal,
+        TrackType::Kit => TrackType::Kit,
+    };
+    let pitches = PITCH_ROWS
+        .iter()
+        .filter(|row| **row != PatternRowWords::OCTAVE);
     let mut rows: Vec<&str> = pitches.copied().collect();
     rows.extend(DRAW_NOTE_ROWS.iter().map(|(_, row)| *row));
     pattern.clear_rows(&rows);
-    let becomes_drum = !from.original.is_drum();
     pattern
-        .set_drum(Some(becomes_drum))
-        .map_err(|refusal| InvalidValue::new(refusal.into_message()))
+        .set_track_type(Some(other))
+        .map_err(RefusalWithNearest::without_nearest)
 }
 
 /// The long notes divided into notes a part of a step long.
-fn divide_long_notes(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
+fn divide_long_notes(pattern: &mut Pattern, _: EditedFrom<'_>) -> PatternEditResult {
     let part = llamatron_math::Rational::new(1, DIVIDED_STEP_PARTS);
     let covering = llamatron_tracker::music::patterns::covering_notes(pattern, part);
     pattern.divide_long_notes(&covering);
@@ -729,43 +739,43 @@ fn divide_long_notes(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
 }
 
 /// The pattern's clear all but pitch, an edit that cannot be refused.
-fn unchecked_clear_all_but_pitch(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
+fn unchecked_clear_all_but_pitch(pattern: &mut Pattern, _: EditedFrom<'_>) -> PatternEditResult {
     pattern.clear_all_but_pitch();
     Ok(())
 }
 
 /// The pattern's clear chords, an edit that cannot be refused.
-fn unchecked_clear_chords(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
+fn unchecked_clear_chords(pattern: &mut Pattern, _: EditedFrom<'_>) -> PatternEditResult {
     pattern.clear_chords();
     Ok(())
 }
 
 /// The pattern's clear statements, an edit that cannot be refused.
-fn unchecked_clear_statements(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
+fn unchecked_clear_statements(pattern: &mut Pattern, _: EditedFrom<'_>) -> PatternEditResult {
     pattern.clear_statements();
     Ok(())
 }
 
 /// The pattern's smooth ccs, an edit that cannot be refused.
-fn unchecked_smooth_ccs(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
+fn unchecked_smooth_ccs(pattern: &mut Pattern, _: EditedFrom<'_>) -> PatternEditResult {
     pattern.smooth_ccs();
     Ok(())
 }
 
 /// The pattern's smooth velocity, an edit that cannot be refused.
-fn unchecked_smooth_velocity(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
+fn unchecked_smooth_velocity(pattern: &mut Pattern, _: EditedFrom<'_>) -> PatternEditResult {
     pattern.smooth_velocity();
     Ok(())
 }
 
 /// The pattern's join repeated notes, an edit that cannot be refused.
-fn unchecked_join_repeated_notes(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
+fn unchecked_join_repeated_notes(pattern: &mut Pattern, _: EditedFrom<'_>) -> PatternEditResult {
     pattern.join_repeated_notes();
     Ok(())
 }
 
 /// The pattern's reverse pitches, an edit that cannot be refused.
-fn unchecked_reverse_pitches(pattern: &mut Pattern, _: EditedFrom<'_>) -> Edited {
+fn unchecked_reverse_pitches(pattern: &mut Pattern, _: EditedFrom<'_>) -> PatternEditResult {
     pattern.reverse_pitches();
     Ok(())
 }
@@ -834,7 +844,7 @@ fn voice_led(
             octaves,
         ) {
             Ok(()) => pattern.to_data(),
-            Err(problem) => Data::text(&format!("refused: {}", problem.message)),
+            Err(problem) => Data::text(&format!("refused: {}", problem.refusal.into_message())),
         };
         results.push(Data::List(vec![
             Data::text(edits::APPLY_VOICE_LEADING),

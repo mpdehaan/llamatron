@@ -4,13 +4,13 @@
 //! The subgenres the song wizard writes, a folder a genre and a file a subgenre, registered here once (WIZ-1.8). No
 //! writer names a genre: each reads the presets it is given.
 
-pub mod blues;
-pub mod keys;
-pub mod pop;
-pub mod rock;
-pub mod soul_funk;
-pub mod strokes;
-pub mod ways;
+pub(crate) mod blues;
+pub(crate) mod keys;
+pub(crate) mod pop;
+pub(crate) mod rock;
+pub(crate) mod soul_funk;
+pub(crate) mod strokes;
+pub(crate) mod ways;
 
 use crate::subgenre::Subgenre;
 

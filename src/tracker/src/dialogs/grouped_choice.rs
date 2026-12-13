@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A dialog that picks one choice from groups, whose headings open and close. Typing searches every group.
 
-use crate::dialogs::{ChoiceDialog, Pick};
+use crate::dialogs::{PickerDialog, PickerOption};
 use crate::keybindings::{Binding, GroupedChoiceDialog as Keys, KeyClass};
 use crate::keys::shown::{in_order, KeyItem};
-use crate::keys::stepping::{arrow_step, stepped_place, Step};
+use crate::keys::stepping::{arrow_step, stepped_place, StepWay};
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
-use crate::page_core::page::{Dialog, Keyed, Named};
+use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 use crate::widgets::panels::picker::{Picker, PickerRow};
@@ -16,8 +16,8 @@ use crate::widgets::panels::tree_view::OpenHeadings;
 
 const VISIBLE_ROWS: usize = 12;
 
-pub struct GroupedChoiceDialog {
-    choices: ChoiceDialog,
+pub(crate) struct GroupedPickerDialog {
+    choices: PickerDialog,
     headings: Vec<String>,
     sizes: Vec<usize>,
     opened: OpenHeadings,
@@ -27,23 +27,23 @@ pub struct GroupedChoiceDialog {
 /// A heading's index, and the index of a choice among all the choices. None is the heading itself.
 type GroupRow = (usize, Option<usize>);
 
-pub struct Group<T> {
-    pub heading: String,
-    pub picks: Vec<Pick<T>>,
+pub(crate) struct Group<T> {
+    pub(crate) heading: String,
+    pub(crate) picks: Vec<PickerOption<T>>,
 }
 
-impl GroupedChoiceDialog {
-    pub fn new<T: 'static>(
+impl GroupedPickerDialog {
+    pub(crate) fn new<T: 'static>(
         title: &str,
         groups: Vec<Group<T>>,
         opened: OpenHeadings,
         then: impl FnMut(&mut App, &T) + 'static,
-    ) -> GroupedChoiceDialog {
+    ) -> GroupedPickerDialog {
         let headings = groups.iter().map(|group| group.heading.clone()).collect();
         let sizes = groups.iter().map(|group| group.picks.len()).collect();
         let picks = groups.into_iter().flat_map(|group| group.picks).collect();
-        GroupedChoiceDialog {
-            choices: ChoiceDialog::running(title, picks, 0, then),
+        GroupedPickerDialog {
+            choices: PickerDialog::running(title, picks, 0, then),
             headings,
             sizes,
             opened,
@@ -76,7 +76,7 @@ impl GroupedChoiceDialog {
         !self.choices.list.typed.is_empty()
     }
 
-    fn jump(&mut self, step: Step) {
+    fn jump(&mut self, step: StepWay) {
         let headings: Vec<usize> = self
             .rows()
             .iter()
@@ -84,7 +84,7 @@ impl GroupedChoiceDialog {
             .filter(|(_, (_, choice))| choice.is_none())
             .map(|(place, _)| place)
             .collect();
-        let found = if step == Step::Back {
+        let found = if step == StepWay::Back {
             headings.iter().rev().find(|place| **place < self.row)
         } else {
             headings.iter().find(|place| **place > self.row)
@@ -141,7 +141,7 @@ impl GroupedChoiceDialog {
     }
 }
 
-impl Named for GroupedChoiceDialog {
+impl HasKeyClass for GroupedPickerDialog {
     fn name(&self) -> &'static str {
         "GroupedChoiceDialog"
     }
@@ -151,7 +151,7 @@ impl Named for GroupedChoiceDialog {
     }
 }
 
-impl Keyed for GroupedChoiceDialog {
+impl Keyed for GroupedPickerDialog {
     fn keys(&self, app: &App) -> Vec<KeyItem> {
         if self.searching() {
             return self.choices.keys(app).iter().map(|item| Self::bind(item.binding)).collect();
@@ -181,7 +181,7 @@ impl Keyed for GroupedChoiceDialog {
     }
 }
 
-impl Dialog for GroupedChoiceDialog {
+impl Dialog for GroupedPickerDialog {
     fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = in_order(self.class(), self.keys(app));
         DialogFrame::titled(
@@ -194,7 +194,7 @@ impl Dialog for GroupedChoiceDialog {
     }
 }
 
-static BROWSING: KeyTable<GroupedChoiceDialog> = KeyTable {
+static BROWSING: KeyTable<GroupedPickerDialog> = KeyTable {
     class: &Keys::CLASS,
     table: &[
         KeyEntry { binding: &Keys::CANCEL, when: always, action: |_, app, _| app.go_back() },
@@ -235,7 +235,7 @@ static BROWSING: KeyTable<GroupedChoiceDialog> = KeyTable {
     ],
 };
 
-impl GroupedChoiceDialog {
+impl GroupedPickerDialog {
     fn move_cursor(&mut self, key: &str) {
         self.row = stepped_place(self.row, self.rows().len(), arrow_step(key));
     }

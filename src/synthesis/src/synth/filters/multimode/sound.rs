@@ -9,7 +9,7 @@ use crate::dsp::cutoff::prewarped;
 use crate::dsp::flushed;
 use crate::dsp::oversample::StackedHalfbands;
 use crate::dsp::saturation::DrivenInput;
-use crate::synth::filters::{FilterMode, Sample, Tuned};
+use crate::synth::filters::{CutoffAndResonance, FilterInput, FilterMode};
 
 const HALFBANDS: usize = 2;
 const LOWEST_Q: f64 = 0.5;
@@ -22,20 +22,20 @@ const MOST_PASSES: usize = 8;
 
 /// What a Multimode is asked for: its mode, and how hard Drive pushes the sound in, at least 1.
 #[derive(Clone, Copy)]
-pub struct MultimodeSettings {
-    pub mode: FilterMode,
-    pub push: f64,
+pub(crate) struct CompiledMultimode {
+    pub(crate) mode: FilterMode,
+    pub(crate) push: f64,
 }
 
 #[derive(Clone, Copy, Debug, Default)]
-pub struct MultimodeState {
+pub(crate) struct MultimodeState {
     halfbands: StackedHalfbands,
     drive: DrivenInput,
-    circuit: Circuit,
+    circuit: MultimodeCircuit,
 }
 
 #[derive(Clone, Copy, Debug, Default)]
-struct Circuit {
+struct MultimodeCircuit {
     band: f64,
     band_integrator: f64,
     low_integrator: f64,
@@ -45,7 +45,12 @@ struct Circuit {
 
 impl MultimodeState {
     #[inline]
-    pub fn process(&mut self, settings: MultimodeSettings, tuned: Tuned, sample: Sample) -> f64 {
+    pub(crate) fn process(
+        &mut self,
+        settings: CompiledMultimode,
+        tuned: CutoffAndResonance,
+        sample: FilterInput,
+    ) -> f64 {
         let rate = sample.rate;
         let fast = rate * (1usize << HALFBANDS) as f64;
         self.circuit.gain = prewarped(tuned.held(rate) / fast);
@@ -57,7 +62,7 @@ impl MultimodeState {
     }
 }
 
-impl Circuit {
+impl MultimodeCircuit {
     #[inline]
     fn step(&mut self, mode: FilterMode, input: f64) -> f64 {
         let gain = self.gain;
@@ -78,7 +83,7 @@ impl Circuit {
     /// The band-pass that the integrators' equations settle at: the error rises steadily with it, so there is one.
     #[inline]
     fn solved_band(&self, input: f64) -> f64 {
-        let Circuit { gain, damping, .. } = *self;
+        let MultimodeCircuit { gain, damping, .. } = *self;
         let fed = self.band_integrator + gain * (input - self.low_integrator);
         let linear = 1.0 + gain * (damping + gain);
         let cubed = gain * PEAK_DAMPING;
@@ -101,7 +106,7 @@ mod tests {
     use crate::constants::spec;
     use crate::dsp::testing::{sine, SECOND};
     use crate::synth::filters::testing::{part, TRIED_CUTOFF};
-    use crate::synth::filters::{FilterMoves, FilterState};
+    use crate::synth::filters::{FilterModulation, FilterState};
 
     /// The state-variable filter's band integrator saturates: at full resonance a loud sine at its cutoff stays within a
     /// few times full scale, while a quiet one still rings up its peak.
@@ -116,7 +121,7 @@ mod tests {
                         .process(
                             &mut state,
                             sine(TRIED_CUTOFF, amplitude, place),
-                            FilterMoves::default(),
+                            FilterModulation::default(),
                         )
                         .abs()
                 })

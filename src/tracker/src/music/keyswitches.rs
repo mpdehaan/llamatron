@@ -5,9 +5,13 @@
 //! Instrument page.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{Section, KEYSWITCH_SLOT_COUNT};
-use llamatron_model::objects::instrument_keys::instrument_label;
+use llamatron_model::file::constants::file_format::{SetSectionWords, KEYSWITCH_SLOT_COUNT};
+use llamatron_model::objects::instrument::KEYSWITCHES;
+use llamatron_model::objects::instrument_owner::instrument_label;
+use llamatron_model::objects::named_keyswitch::{NamedKeyswitch, NAME};
+use llamatron_model::objects::setlist::uses::clip_slots_naming;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
@@ -15,12 +19,11 @@ use llamatron_strings::messages;
 
 use crate::document::listened_instrument::instrument_key;
 use crate::document::settings::shown_octave;
-use crate::document::uses::clip_slots_naming;
 use crate::prelude::*;
 
-pub const KEYSWITCH_NOTE_WIDTH: usize = 12;
+pub(crate) const KEYSWITCH_NOTE_WIDTH: usize = 12;
 /// Every one of these rows edits the same Keyswitch row of the pattern.
-pub const SLOT_ROWS: [&str; 10] = [
+pub(crate) const SLOT_ROWS: [&str; 10] = [
     "keyswitch slot 0",
     "keyswitch slot 1",
     "keyswitch slot 2",
@@ -33,47 +36,28 @@ pub const SLOT_ROWS: [&str; 10] = [
     "keyswitch slot 9",
 ];
 
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct Keyswitch {
-    pub name: Option<String>,
-    pub note: Option<i64>,
-}
-
-pub fn slot_of_row(row: &str) -> Option<usize> {
+pub(crate) fn slot_of_row(row: &str) -> Option<usize> {
     SLOT_ROWS.iter().position(|each| *each == row)
 }
 
-pub fn instrument_keyswitches(app: &App, instrument: Option<&str>) -> Vec<Keyswitch> {
-    let empty = vec![Keyswitch::default(); KEYSWITCH_SLOT_COUNT as usize];
-    let Some(name) = instrument else { return empty };
-    let Some(held) = app.document.setlist().instrument(name) else {
-        return empty;
-    };
-    let Some(slots) = held.keyswitches().and_then(Data::as_list) else {
-        return empty;
-    };
-    let mut keyswitches: Vec<Keyswitch> = slots
-        .iter()
-        .map(|slot| Keyswitch {
-            name: slot
-                .get(file_format::FileLayout::NAME)
-                .and_then(Data::as_str)
-                .map(str::to_string),
-            note: slot.get(file_format::KeyswitchSetting::NOTE).and_then(Data::as_i64),
-        })
-        .collect();
-    keyswitches.resize(KEYSWITCH_SLOT_COUNT as usize, Keyswitch::default());
+/// The instrument's keyswitch in each slot of its map, an empty one where it has none.
+pub(crate) fn instrument_keyswitches(app: &App, instrument: Option<&str>) -> Vec<NamedKeyswitch> {
+    let found = instrument.and_then(|name| app.document.setlist().instrument(name));
+    let slots = found.map_or_else(Vec::new, |found| found.get(&KEYSWITCHES));
+    let mut keyswitches: Vec<NamedKeyswitch> =
+        slots.into_iter().map(Option::unwrap_or_default).collect();
+    keyswitches.resize(KEYSWITCH_SLOT_COUNT as usize, NamedKeyswitch::default());
     keyswitches
 }
 
-pub fn slot_name(keyswitches: &[Keyswitch], slot: usize) -> String {
-    match keyswitches.get(slot).and_then(|keyswitch| keyswitch.name.clone()) {
+pub(crate) fn slot_name(keyswitches: &[NamedKeyswitch], slot: usize) -> String {
+    match keyswitches.get(slot).and_then(|keyswitch| keyswitch.own(&NAME)) {
         Some(name) => name,
         None => named(marks::MSG_KEYSWITCH_SLOT_NAMED, &[(fill::SLOT, slot.into())]),
     }
 }
 
-pub fn note_text(setlist: &Setlist, note: i64) -> String {
+pub(crate) fn note_text(setlist: &Setlist, note: i64) -> String {
     let name = note_name(setlist, note);
     named(
         marks::MSG_KEYSWITCH_NOTE,
@@ -82,7 +66,7 @@ pub fn note_text(setlist: &Setlist, note: i64) -> String {
 }
 
 /// A MIDI note's name with its octave, in the set's numbering of octaves, such as C#3.
-pub fn note_name(setlist: &Setlist, note: i64) -> String {
+pub(crate) fn note_name(setlist: &Setlist, note: i64) -> String {
     let octave = shown_octave(setlist, note.div_euclid(HALF_STEPS_PER_OCTAVE));
     format!("{}{octave}", SHARP_NAMES[note.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize])
 }
@@ -90,7 +74,7 @@ pub fn note_name(setlist: &Setlist, note: i64) -> String {
 /// Returns the instrument's key, if it is certain, and the text to show above the slots. It is
 /// certain if the editor was opened from a clip, or if every track that plays the pattern has the
 /// same instrument.
-pub fn keyswitch_instrument(
+pub(crate) fn keyswitch_instrument(
     app: &App,
     pattern: &str,
     opened_track: Option<&str>,
@@ -102,7 +86,7 @@ pub fn keyswitch_instrument(
     if let Some(track) = opened {
         names.push(instrument_key(setlist, current, track));
     } else {
-        for (song, _, _, track) in clip_slots_naming(setlist, Section::PATTERNS, pattern) {
+        for (song, _, _, track) in clip_slots_naming(setlist, SetSectionWords::PATTERNS, pattern) {
             let instrument = instrument_key(setlist, &song, &track);
             if !names.contains(&instrument) {
                 names.push(instrument);
@@ -124,14 +108,19 @@ fn used_slots(app: &App, pattern: &str) -> Vec<usize> {
         return used;
     };
     for step in 0..held.step_count().max(0) as usize {
-        let written = crate::music::patterns::value(held, file_format::Row::KEYSWITCH, step);
+        let written =
+            crate::music::patterns::value(held, file_format::PatternRowWords::KEYSWITCH, step);
         let slots = written.and_then(Data::as_list).unwrap_or(&[]);
         used.extend(slots.iter().filter_map(Data::as_whole).map(|slot| slot as usize));
     }
     used
 }
 
-pub fn slot_rows(app: &App, pattern: &str, opened_track: Option<&str>) -> (Vec<usize>, String) {
+pub(crate) fn slot_rows(
+    app: &App,
+    pattern: &str,
+    opened_track: Option<&str>,
+) -> (Vec<usize>, String) {
     let (instrument, hint) = keyswitch_instrument(app, pattern, opened_track);
     let mut used = used_slots(app, pattern);
     let Some(instrument) = instrument else {
@@ -142,7 +131,7 @@ pub fn slot_rows(app: &App, pattern: &str, opened_track: Option<&str>) -> (Vec<u
     let mapped = instrument_keyswitches(app, Some(&instrument))
         .iter()
         .enumerate()
-        .filter(|(_, keyswitch)| **keyswitch != Keyswitch::default())
+        .filter(|(_, keyswitch)| !keyswitch.is_empty())
         .map(|(slot, _)| slot)
         .collect::<Vec<_>>();
     used.extend(mapped);

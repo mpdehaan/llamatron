@@ -5,7 +5,8 @@
 //! moves no note by its Transpose, and the main idea's highest note sounds no higher than E5, as arena rock's once did
 //! an octave up on an overdriven guitar.
 
-use llamatron_model::objects::track::Track;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::objects::track;
 use llamatron_song_writing::chart::Chart;
 use llamatron_song_writing::genres::SUBGENRES;
 use llamatron_song_writing::last_chorus::Pitches;
@@ -33,7 +34,7 @@ fn the_tune_sounds_in_a_singers_register() {
             let peak = peak_midi(&made.chart);
             assert!(peak <= PEAK_HIGHEST, "{}, seed {seed}: peak {peak}", subgenre.name);
             let tune = made.song().track(MSG_WIZARD_TUNE_TRACK);
-            let transpose = tune.and_then(Track::own_transpose);
+            let transpose = tune.and_then(|tune| tune.own(&track::TRANSPOSE));
             assert_eq!(transpose, None, "{}, seed {seed}", subgenre.name);
         }
     }

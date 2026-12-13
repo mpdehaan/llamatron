@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Karplus-Strong drum: a waveguide whose samples flip sign at random.
 
-use super::{length, Strike, HIGHEST_SHARE};
+use super::{length, DrumHitInputs, HIGHEST_SHARE};
 use crate::dsp::{self, Biquad, Random, BUTTERWORTH_Q, DECIBEL_BASE};
 
 /// Karplus and Strong's drum, a waveguide: a burst of noise circulating in a delay line a period long, each pass averaged
@@ -28,7 +28,7 @@ const KARPLUS_DULLEST: f64 = 0.5;
 const KARPLUS_BRIGHTENING: f64 = 0.45;
 const KARPLUS_DROP_SECONDS: f64 = 0.03;
 
-pub(super) fn karplus_drum(strike: &Strike, noise: &mut Random) -> Vec<f64> {
+pub(super) fn karplus_drum(strike: &DrumHitInputs, noise: &mut Random) -> Vec<f64> {
     let rate = strike.rate;
     let frequency = KARPLUS_LOWEST_HERTZ * KARPLUS_PITCH_SPAN.powf(strike.pitch) * strike.tuning;
     let decay = KARPLUS_SHORTEST_DECAY * KARPLUS_DECAY_SPAN.powf(strike.decay);

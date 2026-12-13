@@ -9,7 +9,8 @@
 //! given its name: a number or a character inside a constant or a static, as the whole value of a `let` (a plain value,
 //! or a tuple or list of them), or in an attribute. A repeated value's length is read even where a `let` names the
 //! value, such as the 3 of `[0; 3]`, since the name does not say what the length counts. A name is given its name only where constants are given, a crate's `constants/` folder or an owner's
-//! `constants.rs`, so a constant elsewhere that retypes one is reported.
+//! `constants.rs`, so a constant elsewhere that retypes one is reported; a text constant (`MSG_`) holds a text a person
+//! reads, never a name, and is passed over.
 //! A macro's tokens are read as the expressions they hold. Its format is a text a person may see or a name the program
 //! makes, and is reported where it holds a word, which belongs in a template of the strings crate or a constants folder;
 //! a test's, a panic's and the comparer's formats are passed over, since no person sees them in the program. A text
@@ -30,8 +31,8 @@ use syn::visit::{self, Visit};
 use syn::{BinOp, Expr, ExprLit, Lit, Local, Macro, Token};
 
 use crate::{
-    added_lines, every_rust_file, is_test_only, rust_names, BUILT, FAILED, REPORTED, RUST_SUFFIX,
-    UNPARSED, UNREADABLE,
+    added_lines, every_rust_file, is_test_only, read_tree, rust_names, BUILT, FAILED, REPORTED,
+    RUST_SUFFIX,
 };
 
 /// The numbers that need no name, in their plain sense.
@@ -80,7 +81,7 @@ const EVERYTHING: &str = "--everything";
 /// A folder of constants, a crate's or an owner's, and an owner's own file of constants (CLAUDE.md, S14).
 const CONSTANTS_FOLDER: &str = "/constants/";
 const CONSTANTS_FILE: &str = "/constants.rs";
-const DEFINING_PLACES: [&str; 13] = [
+const DEFINING_PLACES: [&str; 12] = [
     "src/midi/",
     "src/tracker/src/testing/test_names.rs",
     "src/tests/support/test_names.rs",
@@ -88,7 +89,6 @@ const DEFINING_PLACES: [&str; 13] = [
     "development/helper/src/screen_names.rs",
     "development/helper/src/workspace.rs",
     "src/strings/src/text/",
-    "src/strings/src/generator_texts/",
     "src/model/src/schema/tables/",
     "src/model/src/fundamentals/tables/",
     "src/model/src/values/tables/",
@@ -240,8 +240,17 @@ fn is_plain(expression: &Expr) -> bool {
     }
 }
 
+/// How the name of a constant holding a text a person reads begins: its value is that text, even one word in lower case,
+/// wherever its component keeps it.
+const TEXT_PREFIX: &str = "MSG_";
+
+/// Whether a constant or a static holds a text a person reads.
+fn names_a_text(name: &syn::Ident) -> bool {
+    name.to_string().starts_with(TEXT_PREFIX)
+}
+
 /// The literals of a file typed in place, each with its line.
-struct Finder {
+struct LiteralFinder {
     found: Vec<(usize, String)>,
     /// Whether the formats read are texts a person may see, which they are not in a test or the comparer.
     reads_formats: bool,
@@ -250,7 +259,7 @@ struct Finder {
     defining: bool,
 }
 
-impl Finder {
+impl LiteralFinder {
     /// Note a literal where it is typed in place.
     fn note(&mut self, literal: &Lit, span: Span) {
         let is_text = matches!(literal, Lit::Str(_) | Lit::ByteStr(_));
@@ -364,7 +373,7 @@ impl Finder {
     }
 }
 
-impl<'tree> Visit<'tree> for Finder {
+impl<'tree> Visit<'tree> for LiteralFinder {
     /// A literal in an expression.
     fn visit_expr_lit(&mut self, literal: &'tree ExprLit) {
         self.note(&literal.lit, literal.lit.span());
@@ -384,12 +393,16 @@ impl<'tree> Visit<'tree> for Finder {
     }
 
     fn visit_item_const(&mut self, constant: &'tree syn::ItemConst) {
-        self.read_definition(&constant.expr);
+        if !names_a_text(&constant.ident) {
+            self.read_definition(&constant.expr);
+        }
     }
 
     /// A static gives its numbers their names, as a constant does.
     fn visit_item_static(&mut self, static_item: &'tree syn::ItemStatic) {
-        self.read_definition(&static_item.expr);
+        if !names_a_text(&static_item.ident) {
+            self.read_definition(&static_item.expr);
+        }
     }
 
     /// An associated constant, inside an `impl`, gives its number its name too.
@@ -447,7 +460,7 @@ impl<'tree> Visit<'tree> for Finder {
     }
 }
 
-impl Finder {
+impl LiteralFinder {
     /// Note each text passed to a call that holds a space or a capital: a sentence a person may see, or a format's
     /// name, which belongs in the strings crate or a constants folder. A test's and the comparer's are passed over.
     fn read_arguments<'a>(&mut self, arguments: impl Iterator<Item = &'a Expr>) {
@@ -486,10 +499,8 @@ fn is_worded(text: &str) -> bool {
 
 /// Every literal a file types in place, each with its line and its literals joined, or why the file cannot be read.
 fn typed_in_place(path: &str) -> Result<BTreeMap<usize, Vec<String>>, String> {
-    let text = std::fs::read_to_string(path).map_err(|_| format!("{path}: {UNREADABLE}"))?;
-    let tree =
-        syn::parse_file(&text).map_err(|problem| format!("{path}: {UNPARSED}: {problem}"))?;
-    let mut finder = Finder {
+    let tree = read_tree(path)?;
+    let mut finder = LiteralFinder {
         found: Vec::new(),
         reads_formats: !UNSEEN_PLACES.iter().any(|place| path.contains(place)),
         defining: false,

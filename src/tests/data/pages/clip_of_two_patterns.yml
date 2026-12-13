@@ -6,7 +6,7 @@ patterns:
   - { name: tune, steps: 4, degree: [1, 2, 3, 4] }
   - { name: hook, steps: 4, degree: [5, 4, 3, 2] }
   - { name: bridge, steps: 4, degree: [6, 5, 4, 3] }
-  - { name: beat, steps: 4, drum: true, degree: [C, null, C, null] }
+  - { name: beat, steps: 4, track_type: drum, degree: [C, null, C, null] }
 songs:
   - name: song
     scale: c_major

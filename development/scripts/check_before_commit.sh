@@ -35,7 +35,7 @@ if [ -n "$changed" ]; then
     fi
 fi
 if [ -n "$changed" ]; then
-    # The Rust's own checks: its layout, clippy with every warning an error, its tests in the quick dev build, and the
+    # The Rust's own checks: its layout, clippy with every warning an error, its tests, and the
     # commit check's own build, which the comparisons run (CLAUDE.md). The steps that take time run side by
     # side, each into a file of its own, which is shown whole where its step fails.
     echo 'check before commit: checking the Rust with cargo'
@@ -80,7 +80,7 @@ if [ -n "$changed" ]; then
     # Each module's use lines in three blocks, std's, other crates' and this crate's (CLAUDE.md).
     beside check_import_groups "$helper" check-import-groups
     # No page counts characters, aligns text with a format or writes a box character: the
-    # widgets draw (CLAUDE.md, "Drawing").
+    # widgets draw (CLAUDE.md, "Drawing"); and no page or dialog builds a setting's field itself.
     beside check_page_drawing "$helper" check-page-drawing
     # No name holds the word python and no comment speaks of the retired program (CLAUDE.md).
     beside check_retired_names "$helper" check-retired-names
@@ -92,10 +92,19 @@ if [ -n "$changed" ]; then
     beside check_shared_keys "$helper" check-shared-keys
     # No public constant, function or type that nothing names: the compiler warns only of private ones (S14).
     beside check_unused_items "$helper" check-unused-items
-    # No object of the model offers a door to its settings by name, and nothing outside it goes through one (OB8).
+    # No object offers a getter or setter of its own for one setting, and nothing outside the settings library reaches a
+    # setting by its word (CLAUDE.md, "Objects").
     beside check_object_privacy "$helper" check-object-privacy
     # The window's main paths are walked on every commit to the window, never ignored or filtered (below).
     beside check_main_paths "$helper" check-main-paths
+    # Every declared setting is listed by an object of its crate, and no optional one names a default (CLAUDE.md,
+    # "Objects").
+    beside check_setting_keys "$helper" check-setting-keys
+    # No two structs, enums or traits of the workspace share a name, test code included (CLAUDE.md, "Structure").
+    beside check_type_names "$helper" check-type-names
+    # Nothing but the program's own start chooses a sound output device, and only the backend's files that open the
+    # sound card and MIDI ports name their libraries, so that every test and tool plays silently.
+    beside check_sound_outputs "$helper" check-sound-outputs
     # The tools the check runs besides Rust's own: cargo-deny for every dependency's license, cargo-machete for unused
     # dependencies, and cargo-nextest, which runs every test side by side (development/scripts/install_check_tools.sh).
     if ! command -v cargo-deny >/dev/null 2>&1 || ! command -v cargo-machete >/dev/null 2>&1 \
@@ -103,7 +112,8 @@ if [ -n "$changed" ]; then
         echo 'check before commit: the check needs its tools: run sh development/scripts/install_check_tools.sh' >&2
         exit 1
     fi
-    # clippy, the tests and the build each keep to a folder of their own under src/target, so they run side by side.
+    # The tests and the build share the commit-check profile's folder, so each reuses what the other compiled (cargo
+    # takes turns at the folder); clippy, which only checks, keeps to its own and runs beside them.
     beside rustfmt cargo fmt --manifest-path src/Cargo.toml --all --check
     beside licenses cargo deny --manifest-path src/Cargo.toml --log-level error check licenses bans sources
     beside unused_dependencies cargo machete src development
@@ -121,14 +131,14 @@ if [ -n "$changed" ]; then
     done
     if [ -n "$test_scope" ]; then
         # shellcheck disable=SC2086 # the scope is a list of cargo's own arguments
-        beside tests cargo nextest run --manifest-path src/Cargo.toml $test_scope --cargo-quiet --status-level fail --final-status-level fail
+        beside tests cargo nextest run --manifest-path src/Cargo.toml $test_scope --cargo-profile commit-check --cargo-quiet --status-level fail --final-status-level fail
     else
         echo 0 > "$results/tests.code"
         : > "$results/tests"
     fi
     # The tests' own crate is left out of the build: it holds no part of the program but llamatron under another name.
     beside build cargo build --manifest-path src/Cargo.toml --workspace --exclude llamatron-tests --profile commit-check --quiet
-    settle check_named_values check_import_groups check_page_drawing check_retired_names check_lint_limits check_touched_functions check_shared_keys check_unused_items check_object_privacy check_main_paths \
+    settle check_named_values check_import_groups check_page_drawing check_retired_names check_lint_limits check_touched_functions check_shared_keys check_unused_items check_object_privacy check_main_paths check_setting_keys check_type_names check_sound_outputs \
         rustfmt licenses unused_dependencies clippy tests build
     # The window's main paths, every way a person opens, moves between and leaves pages, walked headless and whole on
     # every change to the window, never filtered; the target fails where the walk did not run and pass, and the

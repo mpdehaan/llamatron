@@ -9,23 +9,25 @@
 pub mod chord_lock;
 pub mod expectation;
 pub mod lines;
-pub mod mixed;
-pub mod motif;
+pub(crate) mod mixed;
+pub(crate) mod motif;
 pub mod operations;
 pub mod plans;
-pub mod skeleton;
+pub(crate) mod skeleton;
 pub mod stock;
 pub mod twelve_bar;
-pub mod words;
+pub(crate) mod words;
 pub mod writer;
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::{KeyScale, Numeral};
 use llamatron_music_theory::tune::TuneNote;
+use llamatron_strings::labels;
 
 use crate::chorus_methods::expectation::ExpectationWriter;
 use crate::chorus_methods::mixed::MixedWriter;
-use crate::chorus_methods::plans::{written_chorus, ChorusRequest, LINE_PLANS};
+use crate::chorus_methods::plans::{written_chorus, ChorusInputs, LINE_PLANS};
 use crate::chorus_methods::stock::StockWriter;
 use crate::chorus_methods::writer::Writer;
 
@@ -68,7 +70,7 @@ fn planned_chorus(
     chords: &[Numeral],
     generator: &mut MersenneTwister,
 ) -> Vec<TuneNote> {
-    let request = ChorusRequest::new(chords, writer, *generator.choice(&LINE_PLANS));
+    let request = ChorusInputs::new(chords, writer, *generator.choice(&LINE_PLANS));
     written_chorus(&request, generator)
 }
 
@@ -81,9 +83,27 @@ pub enum ChorusWriter {
     StockHookExpectedRest,
 }
 
+/// The writers, in the order a person is offered them, each by the name a person sees.
+impl ClosedSet for ChorusWriter {
+    const ALL: &'static [ChorusWriter] = &[
+        ChorusWriter::StockFigures,
+        ChorusWriter::Expectation,
+        ChorusWriter::StockHookExpectedRest,
+    ];
+    const WORDS: &'static [&'static str] = &[
+        labels::MSG_WIZARD_WRITER_STOCK_FIGURES,
+        labels::MSG_WIZARD_WRITER_EXPECTATION,
+        labels::MSG_WIZARD_WRITER_MIXED,
+    ];
+}
+
 impl ChorusWriter {
     /// The writer for one chorus on a scale, with whatever it draws for itself drawn.
-    pub fn writer(self, scale: KeyScale, generator: &mut MersenneTwister) -> Box<dyn Writer> {
+    pub(crate) fn writer(
+        self,
+        scale: KeyScale,
+        generator: &mut MersenneTwister,
+    ) -> Box<dyn Writer> {
         match self {
             ChorusWriter::StockFigures => Box::new(StockWriter::on(scale)),
             ChorusWriter::Expectation => Box::new(ExpectationWriter::drawn(scale, generator)),

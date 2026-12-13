@@ -7,26 +7,36 @@
 //! all of it in who plays. And how often a subgenre's songs with a chorus have a pre-chorus. Every strength is
 //! judgment, from the research's tables, to be tuned by ear.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_music_theory::tune::{eighths, TuneNote};
+use llamatron_strings::labels;
 
 /// How strong one measure of contrast is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Strength {
+pub(crate) enum Strength {
     None,
     Slight,
     Clear,
     Strong,
 }
 
-/// The strengths, weakest first, each table's places in this order.
-pub const STRENGTHS: [Strength; 4] =
-    [Strength::None, Strength::Slight, Strength::Clear, Strength::Strong];
+/// The strengths, weakest first, each table's places in this order, each by the name a person sees.
+impl ClosedSet for Strength {
+    const ALL: &'static [Strength] =
+        &[Strength::None, Strength::Slight, Strength::Clear, Strength::Strong];
+    const WORDS: &'static [&'static str] = &[
+        labels::MSG_WIZARD_STRENGTH_NONE,
+        labels::MSG_WIZARD_STRENGTH_SLIGHT,
+        labels::MSG_WIZARD_STRENGTH_CLEAR,
+        labels::MSG_WIZARD_STRENGTH_STRONG,
+    ];
+}
 
 impl Strength {
     /// How far a hook's line falls short of a chorus's long notes of this strength: at none, a long note it holds
     /// before its last; at slight, its last note short; at clear, no long note at all; at strong, each note short of
     /// half its notes.
-    pub fn long_notes_short_by(self, line: &[TuneNote]) -> usize {
+    pub(crate) fn long_notes_short_by(self, line: &[TuneNote]) -> usize {
         let long = line.iter().filter(|note| note.length >= LONG_NOTE).count();
         let last_is_long = line.last().is_some_and(|note| note.length >= LONG_NOTE);
         match self {
@@ -36,23 +46,19 @@ impl Strength {
             Strength::Strong => line.len().div_ceil(MOSTLY).saturating_sub(long),
         }
     }
-
-    fn index(self) -> usize {
-        STRENGTHS.iter().position(|strength| *strength == self).unwrap_or(0)
-    }
 }
 
 /// A subgenre's four strengths of contrast between verse and chorus.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ContrastStrengths {
     /// How far the chorus sits above the verse.
-    pub height: Strength,
+    pub(crate) height: Strength,
     /// How much busier the verse is than the chorus.
-    pub busyness: Strength,
+    pub(crate) busyness: Strength,
     /// How much of the chorus is long notes.
-    pub long_notes: Strength,
+    pub(crate) long_notes: Strength,
     /// How much the band changes from verse to chorus.
-    pub band: Strength,
+    pub(crate) band: Strength,
 }
 
 /// How far under the chorus's highest note the verse's stays, in scale steps, by height: the same register, a step,
@@ -73,17 +79,17 @@ const MOSTLY: usize = 2;
 impl ContrastStrengths {
     /// The verse's ceiling under the chorus's highest note, in scale steps.
     pub fn verse_under_the_chorus(&self) -> i64 {
-        VERSE_UNDER_THE_CHORUS[self.height.index()]
+        VERSE_UNDER_THE_CHORUS[self.height.place()]
     }
 
     /// How many times the chorus's notes a bar the verse has at the least.
-    pub fn verse_busier_by(&self) -> f64 {
-        VERSE_BUSIER_BY[self.busyness.index()].max(LEAST_BUSIER_BY)
+    pub(crate) fn verse_busier_by(&self) -> f64 {
+        VERSE_BUSIER_BY[self.busyness.place()].max(LEAST_BUSIER_BY)
     }
 
     /// The song's Energy contrast, which moves the players between their states, unless a person chose one.
-    pub fn energy_contrast(&self) -> i64 {
-        ENERGY_CONTRAST[self.band.index()]
+    pub(crate) fn energy_contrast(&self) -> i64 {
+        ENERGY_CONTRAST[self.band.place()]
     }
 }
 
@@ -110,7 +116,7 @@ const PRE_CHORUS_CHANCES: [f64; 5] = [0.0, 0.15, 0.35, 0.6, 0.85];
 
 impl PreChorusShare {
     /// The chance that a song whose drawn form has no pre-chorus is given one.
-    pub fn chance(self) -> f64 {
+    pub(crate) fn chance(self) -> f64 {
         let place = SHARES.iter().position(|share| *share == self).unwrap_or(0);
         PRE_CHORUS_CHANCES[place]
     }

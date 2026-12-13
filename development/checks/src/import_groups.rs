@@ -21,9 +21,7 @@ use syn::{Item, ItemUse, UseTree, Visibility};
 
 use crate::parent_imports::taken_through_parent;
 use crate::preludes::prelude_breaks;
-use crate::{
-    every_rust_file, rust_names, FAILED, REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE,
-};
+use crate::{every_rust_file, read_tree, rust_names, FAILED, REPORTED, RUST_SUFFIX, SAMPLES};
 
 /// The crates of the standard library, and the names of this crate's own paths.
 const STANDARD_CRATES: [&str; 3] = [rust_names::STD, rust_names::CORE, rust_names::ALLOC];
@@ -68,18 +66,18 @@ fn block_of(tree: &UseTree) -> Block {
 
 /// Who may use what a `use` line names, which two lines of one module may differ in.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Reach {
+enum UseVisibility {
     Private,
     Public,
     Restricted,
 }
 
 /// Who may use what a `use` line names.
-fn reach_of(visibility: &Visibility) -> Reach {
+fn reach_of(visibility: &Visibility) -> UseVisibility {
     match visibility {
-        Visibility::Inherited => Reach::Private,
-        Visibility::Public(_) => Reach::Public,
-        Visibility::Restricted(_) => Reach::Restricted,
+        Visibility::Inherited => UseVisibility::Private,
+        Visibility::Public(_) => UseVisibility::Public,
+        Visibility::Restricted(_) => UseVisibility::Restricted,
     }
 }
 
@@ -98,7 +96,7 @@ fn module_of(tree: &UseTree) -> Option<String> {
 }
 
 /// The module a `use` line is held to one line of, with who may use its names; nothing for a line under an attribute.
-fn held_module(used: &ItemUse) -> Option<(Reach, String)> {
+fn held_module(used: &ItemUse) -> Option<(UseVisibility, String)> {
     if !used.attrs.is_empty() {
         return None;
     }
@@ -110,7 +108,7 @@ fn held_module(used: &ItemUse) -> Option<(Reach, String)> {
 /// ends on, its attributes included.
 struct UseLine {
     block: Block,
-    module: Option<(Reach, String)>,
+    module: Option<(UseVisibility, String)>,
     first: usize,
     last: usize,
 }
@@ -169,7 +167,7 @@ fn breaks_in_run(lines: &[UseLine], found: &mut Vec<(usize, &'static str)>) {
             found.push((after.first, NOT_APART));
         }
     }
-    let mut seen: Vec<&(Reach, String)> = Vec::new();
+    let mut seen: Vec<&(UseVisibility, String)> = Vec::new();
     for line in lines {
         let Some(module) = &line.module else { continue };
         if seen.contains(&module) {
@@ -181,9 +179,7 @@ fn breaks_in_run(lines: &[UseLine], found: &mut Vec<(usize, &'static str)>) {
 
 /// Each place a file's `use` lines break the blocks, by line, or why the file cannot be read.
 fn breaks_of(path: &str) -> Result<Vec<(usize, &'static str)>, String> {
-    let text = std::fs::read_to_string(path).map_err(|_| format!("{path}: {UNREADABLE}"))?;
-    let tree =
-        syn::parse_file(&text).map_err(|problem| format!("{path}: {UNPARSED}: {problem}"))?;
+    let tree = read_tree(path)?;
     let mut found = Vec::new();
     breaks_in(&tree.items, &mut found);
     for (line, _name) in taken_through_parent(path, &tree.items) {

@@ -5,31 +5,31 @@
 
 use crate::keys::shown::KeyItem;
 use crate::prelude::*;
-use crate::screen::drawing::{wrapped, Style, SPACE};
+use crate::screen::drawing::{wrapped, Styles, SPACE};
 use crate::screen::text::{cell_width, centered_start};
 use crate::widgets::boxes::Weight;
-use crate::widgets::geometry::{Area, Size};
-use crate::widgets::panels::frame::{Edge, Frame, BOX_SIDES};
+use crate::widgets::geometry::{Size, WidgetArea};
+use crate::widgets::panels::frame::{Frame, FrameEdge, BOX_SIDES};
 use crate::widgets::panels::legend::Legend;
 
-pub const DIALOG_WIDTH: usize = 70;
-pub const DIALOG_MARGIN: usize = 4;
-pub const FLYOUT_SHIFT: usize = 2;
+pub(crate) const DIALOG_WIDTH: usize = 70;
+pub(crate) const DIALOG_MARGIN: usize = 4;
+pub(crate) const FLYOUT_SHIFT: usize = 2;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TitleKind {
+pub(crate) enum TitleKind {
     Confirm,
     Delete,
 }
 
 #[derive(Clone, Copy)]
-pub enum Heading<'a> {
+pub(crate) enum Heading<'a> {
     Title { text: &'a str, asks: TitleKind },
     Custom(&'a dyn Fn(usize) -> Vec<Text>),
 }
 
 impl Heading<'_> {
-    pub fn lines(&self, width: usize) -> Vec<Text> {
+    pub(crate) fn lines(&self, width: usize) -> Vec<Text> {
         match self {
             Heading::Custom(draw_lines) => draw_lines(width),
             Heading::Title { text, asks } => title_lines(text, *asks, width),
@@ -38,7 +38,7 @@ impl Heading<'_> {
 }
 
 fn title_lines(title: &str, asks: TitleKind, width: usize) -> Vec<Text> {
-    let style = if asks == TitleKind::Delete { Style::DELETE_TITLE } else { Style::BOLD };
+    let style = if asks == TitleKind::Delete { Styles::DELETE_TITLE } else { Styles::BOLD };
     if cell_width(title) <= width {
         return vec![Text::styled(title, style)];
     }
@@ -46,15 +46,15 @@ fn title_lines(title: &str, asks: TitleKind, width: usize) -> Vec<Text> {
 }
 
 #[derive(Clone, Copy)]
-pub struct DialogFrame<'a> {
-    pub heading: Heading<'a>,
-    pub lines: &'a dyn Fn(usize) -> Vec<Text>,
-    pub keys: &'a [KeyItem],
-    pub preferred_width: usize,
+pub(crate) struct DialogFrame<'a> {
+    pub(crate) heading: Heading<'a>,
+    pub(crate) lines: &'a dyn Fn(usize) -> Vec<Text>,
+    pub(crate) keys: &'a [KeyItem],
+    pub(crate) preferred_width: usize,
 }
 
 impl<'a> DialogFrame<'a> {
-    pub fn titled(
+    pub(crate) fn titled(
         title: &'a str,
         asks: TitleKind,
         lines: &'a dyn Fn(usize) -> Vec<Text>,
@@ -68,12 +68,12 @@ impl<'a> DialogFrame<'a> {
         }
     }
 
-    pub fn drawn(&self, screen_width: usize) -> Vec<Text> {
+    pub(crate) fn drawn(&self, screen_width: usize) -> Vec<Text> {
         let (contents, width) = self.contents_and_width(screen_width);
         box_lines(&contents, width)
     }
 
-    pub fn with_flyout(
+    pub(crate) fn with_flyout(
         &self,
         screen_width: usize,
         flyout: &dyn Fn(usize) -> Option<Vec<Text>>,
@@ -115,20 +115,20 @@ impl<'a> DialogFrame<'a> {
 fn box_lines(contents: &[Text], width: usize) -> Vec<Text> {
     let inner = width - DIALOG_MARGIN;
     let frame = Frame::new(Weight::Heavy);
-    let mut boxed = vec![Text::plain(&frame.edge(Edge::Top, width - BOX_SIDES))];
+    let mut boxed = vec![Text::plain(&frame.edge(FrameEdge::Top, width - BOX_SIDES))];
     for line in contents {
         let mut framed = Text::plain(&format!("{}{SPACE}", frame.bar()));
         let padding = inner.saturating_sub(line.cell_len());
         framed.append_text(line);
-        framed.append(&format!("{}{SPACE}{}", SPACE.repeat(padding), frame.bar()), Style::PLAIN);
+        framed.append(&format!("{}{SPACE}{}", SPACE.repeat(padding), frame.bar()), Styles::PLAIN);
         boxed.push(framed);
     }
-    boxed.push(Text::plain(&frame.edge(Edge::Bottom, width - BOX_SIDES)));
+    boxed.push(Text::plain(&frame.edge(FrameEdge::Bottom, width - BOX_SIDES)));
     boxed
 }
 
 /// Keeps the top and bottom edges, and cuts lines from the end.
-pub fn fit_to_height(boxed: Vec<Text>, height: usize) -> Vec<Text> {
+pub(crate) fn fit_to_height(boxed: Vec<Text>, height: usize) -> Vec<Text> {
     let edges = BOX_SIDES;
     if boxed.len() <= height || height <= edges {
         return boxed;
@@ -146,7 +146,7 @@ fn overlay_flyout(dialog_lines: &[Text], flyout_lines: &[Text]) -> Vec<Text> {
         .map(|row| {
             if row < FLYOUT_SHIFT {
                 let mut line = dialog_lines[row].clone();
-                line.append(&shift, Style::PLAIN);
+                line.append(&shift, Styles::PLAIN);
                 return line;
             }
             let mut line = match dialog_lines.get(row) {
@@ -159,18 +159,18 @@ fn overlay_flyout(dialog_lines: &[Text], flyout_lines: &[Text]) -> Vec<Text> {
         .collect()
 }
 
-pub fn box_area(screen: Size, boxed: &[Text], shift: usize) -> Area {
+pub(crate) fn box_area(screen: Size, boxed: &[Text], shift: usize) -> WidgetArea {
     let box_width = boxed.iter().map(Text::cell_len).max().unwrap_or(0);
-    Area {
+    WidgetArea {
         left: centered_start(screen.width, box_width.saturating_sub(shift)),
         top: centered_start(screen.height, boxed.len().saturating_sub(shift)),
         size: Size { width: box_width, height: boxed.len() },
     }
 }
 
-pub fn overlay_dialog(lines: &mut [Text], boxed: &[Text], width: usize, shift: usize) {
+pub(crate) fn overlay_dialog(lines: &mut [Text], boxed: &[Text], width: usize, shift: usize) {
     let screen = Size { width, height: lines.len() };
-    let Area { left, top, size } = box_area(screen, boxed, shift);
+    let WidgetArea { left, top, size } = box_area(screen, boxed, shift);
     let box_width = size.width;
     for (row, box_line) in boxed.iter().enumerate() {
         let Some(line) = lines.get_mut(top + row) else {
@@ -178,7 +178,7 @@ pub fn overlay_dialog(lines: &mut [Text], boxed: &[Text], width: usize, shift: u
         };
         let mut padded = line.clone();
         let short = (left + box_width).saturating_sub(padded.cell_len());
-        padded.append(&SPACE.repeat(short), Style::PLAIN);
+        padded.append(&SPACE.repeat(short), Styles::PLAIN);
         let mut combined = padded.slice(0, left);
         combined.append_text(box_line);
         combined.append_text(&padded.slice(left + box_line.cell_len(), padded.cell_len()));

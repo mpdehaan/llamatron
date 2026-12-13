@@ -1,25 +1,108 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The objects an object holds, in the file's order, each by the name a page shows it by, such as a kit's voices.
+//! The objects an object holds, in the file's order, each by the name a page shows it by, such as a kit's voices; and
+//! what a holder lets a list of its items do.
+
+use crate::editing::refusal::Refusal;
+
+/// What a list can do to its items.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ListActionKind {
+    Add,
+    Rename,
+    Copy,
+    Move,
+    Sort,
+    Delete,
+}
+
+/// One thing a holder lets a list of its items do, and why the holder refuses it, given the item it is done to.
+pub struct ListAction<H: ?Sized> {
+    pub kind: ListActionKind,
+    pub refused: fn(&H, Option<&str>) -> Option<Refusal>,
+}
+
+impl<H: ?Sized> ListAction<H> {
+    /// An action the holder never refuses.
+    pub const fn allowed(kind: ListActionKind) -> ListAction<H> {
+        ListAction { kind, refused: |_, _| None }
+    }
+}
+
+/// An action asked of a holder's list, with what it acts on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ListActionRequest<'a> {
+    Rename {
+        name: &'a str,
+        new: &'a str,
+    },
+    Copy {
+        name: &'a str,
+        new: &'a str,
+    },
+    /// Carries the item at a place of the list by an offset.
+    Move {
+        place: usize,
+        offset: i64,
+    },
+    Sort,
+    Delete {
+        name: &'a str,
+    },
+}
+
+impl ListActionRequest<'_> {
+    pub fn kind(&self) -> ListActionKind {
+        match self {
+            ListActionRequest::Rename { .. } => ListActionKind::Rename,
+            ListActionRequest::Copy { .. } => ListActionKind::Copy,
+            ListActionRequest::Move { .. } => ListActionKind::Move,
+            ListActionRequest::Sort => ListActionKind::Sort,
+            ListActionRequest::Delete { .. } => ListActionKind::Delete,
+        }
+    }
+
+    /// The name of the item acted on; none for an action on the whole list or on a place.
+    pub fn name(&self) -> Option<&str> {
+        match self {
+            ListActionRequest::Rename { name, .. }
+            | ListActionRequest::Copy { name, .. }
+            | ListActionRequest::Delete { name } => Some(name),
+            ListActionRequest::Move { .. } | ListActionRequest::Sort => None,
+        }
+    }
+}
+
+/// Moves the item at a place of a list up or down it by an offset, as Move mode carries it; false where it would pass
+/// either end.
+pub fn move_in_list<T>(items: &mut Vec<T>, place: usize, offset: i64) -> bool {
+    let target = place as i64 + offset;
+    if place >= items.len() || !(0..items.len() as i64).contains(&target) {
+        return false;
+    }
+    let item = items.remove(place);
+    items.insert(target as usize, item);
+    true
+}
 
 /// The objects an object holds, under the heading a page shows over them.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Listing<O> {
+pub struct ObjectList<O> {
     pub heading: Option<&'static str>,
-    pub items: Vec<Listed<O>>,
+    pub items: Vec<NamedObject<O>>,
 }
 
 /// One object of a listing, by its name.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Listed<O> {
+pub struct NamedObject<O> {
     pub name: String,
     pub object: O,
 }
 
-impl<O> Listing<O> {
+impl<O> ObjectList<O> {
     /// The item of a number, counting from 1; none past the last.
-    pub fn item(&self, number: usize) -> Option<&Listed<O>> {
+    pub fn item(&self, number: usize) -> Option<&NamedObject<O>> {
         self.items.get(number.checked_sub(1)?)
     }
 }
@@ -41,12 +124,23 @@ mod tests {
 
     #[test]
     fn an_item_is_found_by_its_number_from_one_and_none_past_the_last() {
-        let named = |name: &&str| Listed { name: name.to_string(), object: () };
-        let listing = Listing { heading: None, items: NAMES.iter().map(named).collect() };
+        let named = |name: &&str| NamedObject { name: name.to_string(), object: () };
+        let listing = ObjectList { heading: None, items: NAMES.iter().map(named).collect() };
         for (place, name) in NAMES.iter().enumerate() {
             assert_eq!(listing.item(place + 1).map(|item| item.name.as_str()), Some(*name));
         }
         assert!(listing.item(0).is_none());
         assert!(listing.item(PAST_THE_LAST).is_none());
+    }
+
+    #[test]
+    fn an_item_moves_by_its_offset_and_stops_at_either_end() {
+        let mut names = NAMES.to_vec();
+        assert!(move_in_list(&mut names, 0, 1));
+        assert_eq!(names, [SECOND, FIRST]);
+        assert!(!move_in_list(&mut names, 1, 1));
+        assert!(!move_in_list(&mut names, 0, -1));
+        assert!(!move_in_list(&mut names, PAST_THE_LAST, -1));
+        assert_eq!(names, [SECOND, FIRST]);
     }
 }

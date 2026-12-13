@@ -61,8 +61,8 @@ songs:
     genre: Electronic
 
     tracks:
-      - { name: theme, instrument: { device: "*FluidSynth", gm_sound: 13 } }
-      - { name: pedal, instrument: { device: "*FluidSynth", gm_sound: 43 } }
+      - { name: theme, instrument: { sound_engine: fluidsynth, gm_sound: 13 } }
+      - { name: pedal, instrument: { sound_engine: fluidsynth, gm_sound: 43 } }
 
     scenes:
       - name: "Clip direction: forward"

@@ -3,16 +3,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The pattern editor's keys, except those of the rows view's rows.
 
-use llamatron_model::file::constants::file_format::Row;
+use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::instrument_previews;
 use llamatron_strings::errors;
 
 use super::roll_edits::RollEditTarget;
-use super::{PatternEditor, View};
+use super::{PatternEditor, PatternEditorMode};
 use crate::keybindings::{
     KitGrid as KitKeys, PatternEditor as Keys, PatternRows as RowsKeys, PianoRoll as RollKeys,
 };
-use crate::keys::stepping::Step;
+use crate::keys::stepping::StepWay;
 use crate::page_core::key_table::{always, KeyEntry, KeyTable, KeyTableGroup};
 use crate::pages::listening::{
     listen_to_pattern, pattern_listen_key, stop_listening_to_pattern, ListenKey,
@@ -56,7 +56,7 @@ static WHOLE_PATTERN: KeyTable<PatternEditor> = KeyTable {
     table: &[
         KeyEntry {
             binding: &Keys::RESIZE,
-            when: |page, app| page.view(app) != View::Kit,
+            when: |page, app| page.view(app) != PatternEditorMode::Kit,
             action: |page, app, _| page.ask_size(app),
         },
         KeyEntry {
@@ -71,7 +71,7 @@ static WHOLE_PATTERN: KeyTable<PatternEditor> = KeyTable {
         },
         KeyEntry {
             binding: &Keys::LOAD_OVER,
-            when: |page, app| page.view(app) != View::Kit,
+            when: |page, app| page.view(app) != PatternEditorMode::Kit,
             action: |page, app, _| page.ask_load_over(app),
         },
         KeyEntry {
@@ -243,12 +243,12 @@ static KIT_EDITS: KeyTable<PatternEditor> = KeyTable {
         KeyEntry {
             binding: &KitKeys::LESS,
             when: PatternEditor::on_hit_number,
-            action: |page, app, _| page.step_hit(app, Step::Back),
+            action: |page, app, _| page.step_hit(app, StepWay::Back),
         },
         KeyEntry {
             binding: &KitKeys::MORE,
             when: PatternEditor::on_hit_number,
-            action: |page, app, _| page.step_hit(app, Step::Forward),
+            action: |page, app, _| page.step_hit(app, StepWay::Forward),
         },
         KeyEntry {
             binding: &KitKeys::TYPE,
@@ -288,12 +288,12 @@ static KIT_EDITS: KeyTable<PatternEditor> = KeyTable {
     ],
 };
 
-impl View {
+impl PatternEditorMode {
     pub(super) fn keys(self) -> &'static KeyTableGroup<PatternEditor> {
         match self {
-            View::Rows => &ROWS,
-            View::Roll => &ROLL,
-            View::Kit => &KIT,
+            PatternEditorMode::Rows => &ROWS,
+            PatternEditorMode::Roll => &ROLL,
+            PatternEditorMode::Kit => &KIT,
         }
     }
 }
@@ -310,7 +310,8 @@ impl PatternEditor {
     fn can_remove_step(&self, app: &App) -> bool {
         let rows = self.rows(app);
         let (_, cursor) = self.row_cursor(&rows);
-        let takes_letters = rows.pattern.is_drum() && cursor == RowName::Row(Row::DEGREE);
+        let takes_letters =
+            rows.pattern.is_drum() && cursor == RowName::Row(PatternRowWords::DEGREE);
         self.step_count(app) > 1 && !takes_letters
     }
 
@@ -350,14 +351,14 @@ impl PatternEditor {
     fn insert_step_at_cursor(&self, app: &mut App) {
         let step = self.cursor_step(app);
         self.change_pattern(app, |pattern| {
-            pattern.insert_step(step).map_err(|problem| problem.message)
+            pattern.insert_step(step).map_err(|problem| problem.refusal.into_message())
         });
     }
 
     fn remove_step_at_cursor(&self, app: &mut App) {
         let step = self.cursor_step(app);
         self.change_pattern(app, |pattern| {
-            pattern.remove_step(step).map_err(|problem| problem.message)
+            pattern.remove_step(step).map_err(|problem| problem.refusal.into_message())
         });
     }
 

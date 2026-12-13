@@ -86,35 +86,35 @@ patterns:
     octave: [2, ~, ~, ~, 2, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
   - name: kick
     steps: 16
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, C, ~, C, ~, ~, ~, ~, ~, C, ~]
     octave: [3, ~, ~, ~, ~, ~, 3, ~, 3, ~, ~, ~, ~, ~, 3, ~]
   - name: kick fill
     steps: 16
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, C, ~, C, ~, C, ~, ~, ~, C, C]
     octave: [3, ~, ~, ~, ~, ~, 3, ~, 3, ~, 3, ~, ~, ~, 3, 3]
   - name: snare
     steps: 16
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/16
     degree: [~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, ~]
     octave: [~, ~, ~, ~, 3, ~, ~, ~, ~, ~, ~, ~, 3, ~, ~, ~]
   - name: snare fill
     steps: 16
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/16
     degree: [~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, D, D, D]
     octave: [~, ~, ~, ~, 3, ~, ~, ~, ~, ~, ~, ~, 3, 3, 3, 3]
   - name: hats
     steps: 16
-    drum: true
+    track_type: drum
     group: hats
     step_size: 1/16
     degree: [F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~, F, ~]
@@ -127,11 +127,11 @@ songs:
     genre: Exercise
 
     tracks:
-      - { name: riff, default_velocity: 100, built_in: { accompaniment: { enabled: true, single_notes: power_chord } }, instrument: { device: "*FluidSynth", gm_sound: 31 } }
-      - { name: bass, default_velocity: 96, instrument: { device: "*FluidSynth", gm_sound: 35 } }
-      - { name: kick, drum: true, velocity: 85, default_velocity: 112, instrument: { device: "*FluidSynth" } }
-      - { name: snare, drum: true, default_velocity: 104, instrument: { kind: other_track, track: kick } }
-      - { name: hats, drum: true, default_velocity: 64, instrument: { kind: other_track, track: kick } }
+      - { name: riff, default_velocity: 100, built_in: { accompaniment: { enabled: true, single_notes: power_chord } }, instrument: { sound_engine: fluidsynth, gm_sound: 31 } }
+      - { name: bass, default_velocity: 96, instrument: { sound_engine: fluidsynth, gm_sound: 35 } }
+      - { name: kick, track_type: drum, velocity: 85, default_velocity: 112, instrument: { sound_engine: fluidsynth } }
+      - { name: snare, track_type: drum, default_velocity: 104, instrument: { sound_engine: other_track, track: kick } }
+      - { name: hats, track_type: drum, default_velocity: 64, instrument: { sound_engine: other_track, track: kick } }
 
     scenes:
       - name: the bars

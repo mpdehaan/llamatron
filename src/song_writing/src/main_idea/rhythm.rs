@@ -10,14 +10,14 @@ use llamatron_music_theory::tune::eighths;
 
 /// A row of notes, each its start and its length in ticks from the row's start; the families' templates are written
 /// in eighths and read as ticks.
-pub type Row = Vec<(usize, usize)>;
+pub(crate) type Row = Vec<(usize, usize)>;
 
 /// The shortest note that can be split in two: two eighths.
 const SPLITTABLE: usize = eighths(2);
 
 /// A family of hook rhythms (HOOKS, "Building a Sung Hook").
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum RhythmFamily {
+pub(crate) enum RhythmFamily {
     /// On the beat, with long notes.
     OnTheBeat,
     /// Pushed an eighth ahead of beats 3 and 1.
@@ -32,7 +32,7 @@ pub enum RhythmFamily {
     EvenWithAGap,
 }
 
-pub const RHYTHM_FAMILIES: [RhythmFamily; 6] = [
+pub(crate) const RHYTHM_FAMILIES: [RhythmFamily; 6] = [
     RhythmFamily::OnTheBeat,
     RhythmFamily::Pushed,
     RhythmFamily::PickedUp,
@@ -91,7 +91,7 @@ impl RhythmFamily {
     }
 
     /// The family's four rows: each of its two, as written and with one shorter note split in two.
-    pub fn rows(self, generator: &mut MersenneTwister) -> Vec<Row> {
+    pub(crate) fn rows(self, generator: &mut MersenneTwister) -> Vec<Row> {
         let mut rows = Vec::new();
         for template in self.templates() {
             let row: Row = template

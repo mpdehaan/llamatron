@@ -4,44 +4,44 @@
 //! The Ladder's settings as an object: the filters' shared settings, its Slope and its Bass compensation.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Entry, Layout};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::units::share;
 
 use super::{BASS_COMPENSATION, SLOPE};
 use crate::constants::spec;
 use crate::dsp::four_stages::STAGES;
-use crate::settings::part_heading;
+use crate::registry::part_heading;
 use crate::synth::filters::common::CompiledCommon;
 use crate::synth::filters::{
-    filter_layout, FilterBuild, FilterKind, FilterMode, FilterPart, OwnSettings, CUTOFF, DRIVE,
-    ENV_AMOUNT, EVEN_PUSH, KEY_TRACK, RESONANCE,
+    filter_layout, CompiledFilter, FilterBuild, FilterMode, FilterType, TypeSettings, CUTOFF,
+    DRIVE, ENV_AMOUNT, EVEN_PUSH, KEY_TRACK, RESONANCE,
 };
 
 /// How steep a pole of the Ladder is, in decibels an octave.
 const DB_A_POLE: i64 = 6;
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct LadderFilter {
+pub(crate) struct LadderFilter {
     settings: Settings,
 }
 
 impl LadderFilter {
     /// The filter as the voice plays it, at a sample rate: as many poles as its slope runs, and the bass it gives back.
-    pub fn compiled(&self, rate: f64) -> FilterPart {
+    pub(crate) fn compiled(&self, rate: f64) -> CompiledFilter {
         let common = CompiledCommon::of(self);
         let poles = (self.get(&SLOPE) / DB_A_POLE).clamp(1, STAGES as i64) as usize;
-        let own = OwnSettings {
+        let own = TypeSettings {
             poles,
             bass_compensation: share(self.get(&BASS_COMPENSATION)),
-            ..OwnSettings::of(&common)
+            ..TypeSettings::of(&common)
         };
-        let (kind, mode, push) = (FilterKind::Ladder, FilterMode::Low, EVEN_PUSH);
-        FilterPart::of(FilterBuild { kind, mode, push, common, own, rate })
+        let (kind, mode, push) = (FilterType::Ladder, FilterMode::Low, EVEN_PUSH);
+        CompiledFilter::of(FilterBuild { kind, mode, push, common, own, rate })
     }
 }
 
-impl Described for LadderFilter {
+impl HasSettings for LadderFilter {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -49,20 +49,22 @@ impl Described for LadderFilter {
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.settings
     }
+}
 
+impl HasLayout for LadderFilter {
     fn of(settings: Settings) -> LadderFilter {
         LadderFilter { settings }
     }
 
-    fn layout() -> Layout<LadderFilter> {
+    fn layout() -> ObjectLayout<LadderFilter> {
         filter_layout(vec![
-            Entry::of(&CUTOFF),
-            Entry::of(&RESONANCE),
-            Entry::of(&SLOPE),
-            Entry::of(&ENV_AMOUNT),
-            Entry::of(&KEY_TRACK),
-            Entry::of(&DRIVE),
-            Entry::of(&BASS_COMPENSATION),
+            ObjectSetting::of(&CUTOFF),
+            ObjectSetting::of(&RESONANCE),
+            ObjectSetting::of(&SLOPE),
+            ObjectSetting::of(&ENV_AMOUNT),
+            ObjectSetting::of(&KEY_TRACK),
+            ObjectSetting::of(&DRIVE),
+            ObjectSetting::of(&BASS_COMPENSATION),
         ])
     }
 

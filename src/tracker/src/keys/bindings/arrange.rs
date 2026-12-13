@@ -8,34 +8,34 @@
     reason = "each page's bindings are a module named for the page's class, as the key map and F1 name it"
 )]
 
-pub mod ScenePage {
-    pub use crate::keys::bindings::FieldPage::RENAME;
+pub(crate) mod ScenePage {
+    pub(crate) use crate::keys::bindings::FieldPage::RENAME;
     use crate::keys::bindings::KeyClass;
-    pub static CLASS: KeyClass = KeyClass {
+    pub(crate) static CLASS: KeyClass = KeyClass {
         name: "ScenePage",
         keys: crate::keys::bindings::FieldPage::CLASS.keys,
         help_only: &[&RENAME],
     };
 }
 
-pub mod ClipPage {
-    pub use crate::keys::bindings::FieldPage::ACROSS;
+pub(crate) mod ClipPage {
+    pub(crate) use crate::keys::bindings::FieldPage::ACROSS;
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
-    pub static ADD_PATTERN: Binding =
+    pub(crate) static ADD_PATTERN: Binding =
         Binding::one(keys::A, KeyName::A, legends::MSG_ADD_PATTERN_WHAT);
-    pub use crate::keys::bindings::FieldPage::{
+    pub(crate) use crate::keys::bindings::FieldPage::{
         ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS, CLEAR, ENTER, INTO_TAB, LESS, MORE,
     };
-    pub use crate::keys::bindings::ListPage::{CARRY, DROP};
-    pub use crate::keys::bindings::Page::BACK;
-    pub use crate::keys::bindings::Shared::LISTEN;
-    pub static MOVE_PATTERN: Binding =
+    pub(crate) use crate::keys::bindings::ListPage::{CARRY, DROP};
+    pub(crate) use crate::keys::bindings::Page::BACK;
+    pub(crate) use crate::keys::bindings::Shared::LISTEN;
+    pub(crate) static MOVE_PATTERN: Binding =
         Binding::one(keys::M, KeyName::M, legends::MSG_MOVE_PATTERN_WHAT);
-    pub use crate::keys::bindings::FieldPage::{
+    pub(crate) use crate::keys::bindings::FieldPage::{
         RENAME, SECTION, SELECT, TAB_PAGES, TOGGLE, TO_TABS,
     };
-    pub use crate::keys::bindings::Shared::{OPEN_PATTERN, STOP_LISTENING};
-    pub static CLASS: KeyClass = KeyClass {
+    pub(crate) use crate::keys::bindings::Shared::{OPEN_PATTERN, STOP_LISTENING};
+    pub(crate) static CLASS: KeyClass = KeyClass {
         name: "ClipPage",
         keys: &[
             &BACK,
@@ -66,15 +66,15 @@ pub mod ClipPage {
     };
 }
 
-pub mod TrackEditor {
-    pub use crate::keys::bindings::FieldPage::{
+pub(crate) mod TrackEditor {
+    pub(crate) use crate::keys::bindings::FieldPage::{
         ACROSS, ALONG_BUTTONS, ALONG_CELLS, ALONG_TABS, BACK, CLEAR, ENTER, INTO_TAB, LESS, MORE,
         RENAME, SECTION, SELECT, TAB_PAGES, TOGGLE, TO_TABS,
     };
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName};
-    pub static INSTRUMENT_SIDE: Binding =
+    pub(crate) static INSTRUMENT_SIDE: Binding =
         Binding::one(keys::I, KeyName::I, legends::MSG_INSTRUMENT_SIDE_WHAT);
-    pub static CLASS: KeyClass = KeyClass {
+    pub(crate) static CLASS: KeyClass = KeyClass {
         name: "TrackEditor",
         keys: &[
             &BACK,
@@ -99,114 +99,119 @@ pub mod TrackEditor {
     };
 }
 
-pub mod ArrangePage {
-    use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, Keys, What};
-    pub static ADD_CHAIN: Binding =
+pub(crate) mod ArrangePage {
+    use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, Keys, LegendWord};
+    pub(crate) static ADD_CHAIN: Binding =
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_ADD_CHAIN_WHAT);
-    pub static ADD_CLIP: Binding =
+    pub(crate) static ADD_CLIP: Binding =
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_ADD_CLIP_WHAT);
-    pub static ADD_PATTERN: Binding =
+    pub(crate) static ADD_PATTERN: Binding =
         Binding::one(keys::P, KeyName::P, legends::MSG_ADD_PATTERN_WHAT);
-    pub static ADD_TRACK: Binding =
+    pub(crate) static ADD_TRACK: Binding =
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_ADD_TRACK_WHAT);
-    pub use crate::keys::bindings::Page::BACK;
-    pub static BLANK_PATTERN: Binding =
+    pub(crate) use crate::keys::bindings::Page::BACK;
+    pub(crate) static BLANK_PATTERN: Binding =
         Binding::one(keys::B, KeyName::B, legends::MSG_BLANK_PATTERN_WHAT);
-    pub static CLOSE_DETAILS: Binding =
+    pub(crate) static CLOSE_DETAILS: Binding =
         Binding::one(keys::D, KeyName::D, legends::MSG_CLOSE_DETAILS_WHAT);
-    pub static COPY_CLIP: Binding = Binding::one(keys::C, KeyName::C, legends::MSG_COPY_CLIP_WHAT);
-    pub static COPY_SCENE: Binding =
+    pub(crate) static COPY_CLIP: Binding =
+        Binding::one(keys::C, KeyName::C, legends::MSG_COPY_CLIP_WHAT);
+    pub(crate) static COPY_SCENE: Binding =
         Binding::one(keys::C, KeyName::C, legends::MSG_COPY_SCENE_WHAT);
-    pub static COPY_TRACK: Binding =
+    pub(crate) static COPY_TRACK: Binding =
         Binding::one(keys::C, KeyName::C, legends::MSG_COPY_TRACK_WHAT);
-    pub static DELETE_CLIP: Binding =
+    pub(crate) static DELETE_CLIP: Binding =
         Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, legends::MSG_DELETE_CLIP_WHAT);
-    pub static DELETE_SCENE: Binding =
+    pub(crate) static DELETE_SCENE: Binding =
         Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, legends::MSG_DELETE_SCENE_WHAT);
-    pub static DELETE_TRACK: Binding =
+    pub(crate) static DELETE_TRACK: Binding =
         Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, legends::MSG_DELETE_TRACK_WHAT);
-    pub static EDIT_CLIP: Binding =
+    pub(crate) static EDIT_CLIP: Binding =
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_EDIT_CLIP_WHAT);
-    pub static ESCAPE_CELL: Binding =
+    pub(crate) static ESCAPE_CELL: Binding =
         Binding::many(&[keys::ESCAPE], KeyName::ESCAPE, legends::MSG_OUT_OF_DETAILS_WHAT);
-    pub use crate::keys::bindings::Shared::CLOSE as ESCAPE_INSET;
-    pub static FRACTURE: Binding = Binding::one(keys::F, KeyName::F, legends::MSG_FRACTURE_WHAT);
-    pub static HIDE_DETAILS: Binding =
+    pub(crate) use crate::keys::bindings::Shared::CLOSE as ESCAPE_INSET;
+    pub(crate) static FRACTURE: Binding =
+        Binding::one(keys::F, KeyName::F, legends::MSG_FRACTURE_WHAT);
+    pub(crate) static HIDE_DETAILS: Binding =
         Binding::one(keys::D, KeyName::D, legends::MSG_HIDE_DETAILS_WHAT);
-    pub static INSERT_SCENE: Binding =
+    pub(crate) static INSERT_SCENE: Binding =
         Binding::one(keys::I, KeyName::I, legends::MSG_INSERT_SCENE_WHAT);
-    pub static INSERT_TRACK: Binding =
+    pub(crate) static INSERT_TRACK: Binding =
         Binding::one(keys::I, KeyName::I, legends::MSG_INSERT_TRACK_WHAT);
-    pub static INSET_BARS: Binding = Binding {
+    pub(crate) static INSET_BARS: Binding = Binding {
         keys: Keys::Steps { back: &[keys::PAGEUP], forward: &[keys::PAGEDOWN] },
         name: KeyName::PAGE_UP_DOWN,
         what: legends::MSG_JUMP_BAR_WHAT,
     };
-    pub use crate::keys::bindings::GridPicker::MOVE as INSET_MOVE;
-    pub static INSET_SCROLL: Binding = Binding {
+    pub(crate) use crate::keys::bindings::GridPicker::MOVE as INSET_MOVE;
+    pub(crate) static INSET_SCROLL: Binding = Binding {
         keys: Keys::Steps { back: &[keys::LEFT_BRACKET], forward: &[keys::RIGHT_BRACKET] },
         name: KeyName::BRACKETS,
         what: legends::MSG_SCROLL_SIDEBAR_WHAT,
     };
-    pub static INSET_ZOOM: Binding = Binding {
+    pub(crate) static INSET_ZOOM: Binding = Binding {
         keys: Keys::Steps { back: &[keys::MINUS], forward: &[keys::EQUALS] },
         name: KeyName::MINUS_EQUALS,
         what: legends::MSG_ZOOM_WHAT,
     };
-    pub static INTO_DETAILS: Binding =
+    pub(crate) static INTO_DETAILS: Binding =
         Binding::one(keys::TAB, KeyName::TAB, legends::MSG_INTO_DETAILS_WHAT);
-    pub use crate::keys::bindings::GridPicker::MOVE;
-    pub static CUT_CLIP: Binding = Binding::one(keys::X, KeyName::X, What::CUT_CLIP);
-    pub static CUT_SCENE: Binding = Binding::one(keys::X, KeyName::X, What::CUT_SCENE);
-    pub static CUT_TRACK: Binding = Binding::one(keys::X, KeyName::X, What::CUT_TRACK);
-    pub use crate::keys::bindings::Shared::{OPEN as OPEN_DETAIL, OPEN_PATTERN};
-    pub static OUT_OF_DETAILS: Binding =
+    pub(crate) use crate::keys::bindings::GridPicker::MOVE;
+    pub(crate) static CUT_CLIP: Binding = Binding::one(keys::X, KeyName::X, LegendWord::CUT_CLIP);
+    pub(crate) static CUT_SCENE: Binding = Binding::one(keys::X, KeyName::X, LegendWord::CUT_SCENE);
+    pub(crate) static CUT_TRACK: Binding = Binding::one(keys::X, KeyName::X, LegendWord::CUT_TRACK);
+    pub(crate) use crate::keys::bindings::Shared::{OPEN as OPEN_DETAIL, OPEN_PATTERN};
+    pub(crate) static OUT_OF_DETAILS: Binding =
         Binding::one(keys::TAB, KeyName::TAB, legends::MSG_OUT_OF_DETAILS_WHAT);
-    pub static MUTE_TRACK: Binding = Binding::one(keys::M, KeyName::M, What::MUTE);
-    pub static UNMUTE_TRACK: Binding = Binding::one(keys::M, KeyName::M, What::UNMUTE);
-    pub static SOLO_TRACK: Binding = Binding::one(keys::S, KeyName::S, What::SOLO);
-    pub static UNSOLO_TRACK: Binding = Binding::one(keys::S, KeyName::S, What::UNSOLO);
-    pub static PASTE: Binding = Binding::one(keys::V, KeyName::V, What::PASTE);
-    pub use crate::keys::bindings::Picker::MOVE as PICK_DETAIL;
-    pub static PLAY_CLIP: Binding =
+    pub(crate) static MUTE_TRACK: Binding = Binding::one(keys::M, KeyName::M, LegendWord::MUTE);
+    pub(crate) static UNMUTE_TRACK: Binding = Binding::one(keys::M, KeyName::M, LegendWord::UNMUTE);
+    pub(crate) static SOLO_TRACK: Binding = Binding::one(keys::S, KeyName::S, LegendWord::SOLO);
+    pub(crate) static UNSOLO_TRACK: Binding = Binding::one(keys::S, KeyName::S, LegendWord::UNSOLO);
+    pub(crate) static PASTE: Binding = Binding::one(keys::V, KeyName::V, LegendWord::PASTE);
+    pub(crate) use crate::keys::bindings::Picker::MOVE as PICK_DETAIL;
+    pub(crate) static PLAY_CLIP: Binding =
         Binding::one(keys::SPACE, KeyName::SPACE, legends::MSG_PLAY_CLIP_WHAT);
-    pub static PLAY_SCENE: Binding =
+    pub(crate) static PLAY_SCENE: Binding =
         Binding::one(keys::SPACE, KeyName::SPACE, legends::MSG_PLAY_SCENE_WHAT);
-    pub static PLAY_SONG: Binding =
+    pub(crate) static PLAY_SONG: Binding =
         Binding::one(keys::SPACE, KeyName::SPACE, legends::MSG_PLAY_SONG_WHAT);
-    pub static LOOP_CLIP: Binding = Binding::one(keys::L, KeyName::L, legends::MSG_LOOP_CLIP_WHAT);
-    pub static LOOP_SCENE: Binding =
+    pub(crate) static LOOP_CLIP: Binding =
+        Binding::one(keys::L, KeyName::L, legends::MSG_LOOP_CLIP_WHAT);
+    pub(crate) static LOOP_SCENE: Binding =
         Binding::one(keys::L, KeyName::L, legends::MSG_LOOP_SCENE_WHAT);
-    pub static LOOP_SONG: Binding = Binding::one(keys::L, KeyName::L, legends::MSG_LOOP_SONG_WHAT);
-    pub static REMOVE_CHAIN: Binding =
+    pub(crate) static LOOP_SONG: Binding =
+        Binding::one(keys::L, KeyName::L, legends::MSG_LOOP_SONG_WHAT);
+    pub(crate) static REMOVE_CHAIN: Binding =
         Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, legends::MSG_REMOVE_CHAIN_WHAT);
-    pub static SCENE_SETTINGS: Binding =
+    pub(crate) static SCENE_SETTINGS: Binding =
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_SCENE_SETTINGS_WHAT);
-    pub static SCENE_VIEW: Binding =
+    pub(crate) static SCENE_VIEW: Binding =
         Binding::one(keys::W, KeyName::W, legends::MSG_SCENE_VIEW_WHAT);
-    pub static SHOW_DETAILS: Binding =
+    pub(crate) static SHOW_DETAILS: Binding =
         Binding::one(keys::D, KeyName::D, legends::MSG_SHOW_DETAILS_WHAT);
-    pub static STEP_VISUALIZER: Binding = Binding {
+    pub(crate) static STEP_VISUALIZER: Binding = Binding {
         keys: Keys::Steps { back: &[keys::LEFT_BRACKET], forward: &[keys::RIGHT_BRACKET] },
         name: KeyName::BRACKETS,
         what: legends::MSG_STEP_VISUALIZER_WHAT,
     };
-    pub static STOP_CLIP: Binding =
+    pub(crate) static STOP_CLIP: Binding =
         Binding::one(keys::SPACE, KeyName::SPACE, legends::MSG_STOP_CLIP_WHAT);
-    pub static STOP_PLAYING: Binding =
+    pub(crate) static STOP_PLAYING: Binding =
         Binding::one(keys::SPACE, KeyName::SPACE, legends::MSG_STOP_WHAT);
-    pub static TO_CLIPS: Binding =
+    pub(crate) static TO_CLIPS: Binding =
         Binding::many(&[keys::ESCAPE], KeyName::ESCAPE, legends::MSG_TO_CLIPS_WHAT);
-    pub static TO_PLAYED: Binding = Binding::one(keys::W, KeyName::W, legends::MSG_TO_PLAYED_WHAT);
-    pub static TO_WRITTEN: Binding =
+    pub(crate) static TO_PLAYED: Binding =
+        Binding::one(keys::W, KeyName::W, legends::MSG_TO_PLAYED_WHAT);
+    pub(crate) static TO_WRITTEN: Binding =
         Binding::one(keys::W, KeyName::W, legends::MSG_TO_WRITTEN_WHAT);
-    pub static SONG_SETTINGS: Binding =
+    pub(crate) static SONG_SETTINGS: Binding =
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_SONG_SETTINGS_WHAT);
-    pub static TRACK_SETTINGS: Binding =
+    pub(crate) static TRACK_SETTINGS: Binding =
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_TRACK_SETTINGS_WHAT);
-    pub static VISUALIZER: Binding =
+    pub(crate) static VISUALIZER: Binding =
         Binding::one(keys::Z, KeyName::Z, legends::MSG_VISUALIZER_WHAT);
-    pub static CLASS: KeyClass = KeyClass {
+    pub(crate) static CLASS: KeyClass = KeyClass {
         name: "ArrangePage",
         keys: &[
             &BACK,

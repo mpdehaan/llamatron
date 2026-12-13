@@ -4,7 +4,7 @@
 //! The sections the pattern editor's rows view groups its rows under, each with its heading and the hint shown while
 //! the cursor is in it.
 
-use llamatron_model::file::constants::file_format::TrackSetting;
+use llamatron_model::file::constants::file_format::TrackWords;
 use llamatron_model::objects::generators::constants::generators;
 
 use crate::constants::pages;
@@ -48,7 +48,7 @@ impl RowSection {
             RowSection::Timing => generators::TIMING,
             RowSection::Keyswitch => pages::KEYSWITCH_SECTION,
             RowSection::Advanced => pages::ADVANCED,
-            RowSection::Ccs => TrackSetting::CC,
+            RowSection::Ccs => TrackWords::CC,
             RowSection::UseDraws => pages::DRAW_APPLY,
             RowSection::StopWhen => pages::STOP_WHEN,
             RowSection::RestartWhen => pages::RESTART_WHEN,

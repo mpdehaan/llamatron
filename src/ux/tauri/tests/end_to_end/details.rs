@@ -53,13 +53,13 @@ const GAUGE: &str = "Loudness";
 
 /// A box's size, or a field's place, in the page's pixels.
 #[derive(Deserialize, Debug, PartialEq)]
-struct Size {
+struct PixelSize {
     width: f64,
     height: f64,
 }
 
 #[derive(Deserialize, Debug, PartialEq)]
-struct Place {
+struct PixelPosition {
     left: f64,
     top: f64,
 }
@@ -67,12 +67,12 @@ struct Place {
 /// The tab box's size and each field's place by its label.
 #[derive(Deserialize, Debug, PartialEq)]
 struct FieldBoxes {
-    tab_box: Option<Size>,
-    fields: BTreeMap<String, Place>,
+    tab_box: Option<PixelSize>,
+    fields: BTreeMap<String, PixelPosition>,
 }
 
 #[derive(Deserialize)]
-struct CursorWords {
+struct DetailsCursorWords {
     text: Option<String>,
 }
 
@@ -86,12 +86,12 @@ struct DraggedValue {
 struct ColumnRow {
     more_before: bool,
     more_after: bool,
-    columns: Vec<ShownColumn>,
+    columns: Vec<ColumnVisibility>,
 }
 
 /// A column by its heading or first label, whether it is shown, and whether it lies whole inside the glass.
 #[derive(Deserialize, Debug)]
-struct ShownColumn {
+struct ColumnVisibility {
     name: String,
     is_shown: bool,
     is_whole: bool,
@@ -216,7 +216,7 @@ fn a_tabs_columns_move_in_blocks_each_shown_whole_or_hidden_and_the_cursor_reach
     let _: String = tour.ask(&DoorStep::Picture { path: picture_path(DROPDOWN_PICTURE) });
     tour.press(&["Escape"]);
     tour.press(&["ArrowRight"; COLUMNS_BEFORE_THE_LAST]);
-    let cursor: CursorWords = tour.ask(&DoorStep::Cursor);
+    let cursor: DetailsCursorWords = tour.ask(&DoorStep::Cursor);
     tour.expect(
         cursor.text.as_deref() == Some(PAST_THE_EDGE),
         format!("the cursor reaches {:?}", cursor.text),
@@ -232,17 +232,17 @@ fn a_tabs_columns_move_in_blocks_each_shown_whole_or_hidden_and_the_cursor_reach
 fn a_click_where_nothing_is_to_be_clicked_gives_the_keys_to_the_page_or_the_sidebar_clicked(
     tour: &mut Tour,
 ) {
-    let opened: CursorWords = tour.ask(&DoorStep::Cursor);
-    let _: CursorWords = tour.ask(&DoorStep::ClickBlank { in_sidebar: true });
+    let opened: DetailsCursorWords = tour.ask(&DoorStep::Cursor);
+    let _: DetailsCursorWords = tour.ask(&DoorStep::ClickBlank { in_sidebar: true });
     tour.press(&["ArrowDown"]);
-    let in_sidebar: CursorWords = tour.ask(&DoorStep::Cursor);
+    let in_sidebar: DetailsCursorWords = tour.ask(&DoorStep::Cursor);
     tour.expect(
         in_sidebar.text == opened.text,
         "the keys went to the page, not the sidebar clicked",
     );
-    let _: CursorWords = tour.ask(&DoorStep::ClickBlank { in_sidebar: false });
+    let _: DetailsCursorWords = tour.ask(&DoorStep::ClickBlank { in_sidebar: false });
     tour.press(&["ArrowDown"]);
-    let on_page: CursorWords = tour.ask(&DoorStep::Cursor);
+    let on_page: DetailsCursorWords = tour.ask(&DoorStep::Cursor);
     tour.expect(on_page.text != opened.text, "the keys did not come back to the page clicked");
 }
 
@@ -316,7 +316,7 @@ pub(crate) fn every_clip_of_arrange_opens_its_own_page_naming_its_track_and_scen
 fn j_opens_a_clips_one_pattern_or_else_the_clip(tour: &mut Tour, track: &str, scene: &str) {
     let clip = PageAddress::Clip { track: track.to_string(), scene: scene.to_string() };
     let patterns = PageFile::of(&clip).map(PageFile::list_names).unwrap_or_default();
-    let before: CursorWords = tour.ask(&DoorStep::Cursor);
+    let before: DetailsCursorWords = tour.ask(&DoorStep::Cursor);
     tour.press(&[JUMP]);
     let caption = tour.stop().covering.caption;
     let kind = if patterns.len() == 1 { PATTERN_CAPTION } else { CLIP_CAPTION };
@@ -325,7 +325,7 @@ fn j_opens_a_clips_one_pattern_or_else_the_clip(tour: &mut Tour, track: &str, sc
         format!("J on {track} in {scene} ({} patterns) opens {caption}", patterns.len()),
     );
     tour.press(&["Escape"]);
-    let after: CursorWords = tour.ask(&DoorStep::Cursor);
+    let after: DetailsCursorWords = tour.ask(&DoorStep::Cursor);
     tour.expect(after.text == before.text, format!("ESC from J comes back on {:?}", after.text));
 }
 
@@ -334,9 +334,9 @@ fn j_opens_a_clips_one_pattern_or_else_the_clip(tour: &mut Tour, track: &str, sc
 /// straight to Arrange.
 fn a_clips_pattern_opens_over_it(tour: &mut Tour) {
     tour.press(&["Enter", "ArrowDown"]);
-    let on_row: CursorWords = tour.ask(&DoorStep::Cursor);
+    let on_row: DetailsCursorWords = tour.ask(&DoorStep::Cursor);
     tour.press(&["Enter", "Escape"]);
-    let back: CursorWords = tour.ask(&DoorStep::Cursor);
+    let back: DetailsCursorWords = tour.ask(&DoorStep::Cursor);
     tour.expect(
         back.text == on_row.text,
         format!("ESC from a pattern comes back on {:?}", back.text),
@@ -402,6 +402,6 @@ fn a_key_pressed_while_the_page_slides_in_acts_at_once() {
     let timed = door.press(&keys);
     assert_eq!(timed.unchanged, 0, "{timed}");
     assert_eq!(usize::try_from(timed.painted_first).ok(), Some(keys.len()), "{timed}");
-    let cursor: CursorWords = door.ask(&DoorStep::Cursor);
+    let cursor: DetailsCursorWords = door.ask(&DoorStep::Cursor);
     assert_eq!(cursor.text.as_deref(), Some("Kind"));
 }

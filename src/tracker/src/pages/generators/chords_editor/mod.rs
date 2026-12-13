@@ -7,15 +7,17 @@ mod keys;
 mod picking;
 mod shown;
 
+use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::TENSIONS;
 use llamatron_model::objects::choices::accidental_sign::accidental_mark;
-use llamatron_model::objects::generators::chords::ChordsSettings;
+use llamatron_model::objects::generators::chords::{
+    self, row_data, tension_names, MAX_PROGRESSION_CHORDS, MAX_PROGRESSION_DEGREE,
+    MIN_PROGRESSION_CHORDS, MIN_PROGRESSION_DEGREE,
+};
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::schema::tables::limits::{
-    MAX_PROGRESSION_CHORDS, MAX_PROGRESSION_DEGREE, MIN_PROGRESSION_CHORDS, MIN_PROGRESSION_DEGREE,
-};
 use llamatron_strings::messages;
 
 use self::keys::KEY_ENTRIES;
@@ -24,16 +26,16 @@ use crate::document::history::Renames;
 use crate::keybindings::{Binding, ChordsEditor as Keys, KeyClass};
 use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::page_core::page::{
-    editing_caption, follow_name, item_crumb, named_exists, Identity, Named,
+    editing_caption, follow_name, item_crumb, named_exists, HasKeyClass, Identity,
 };
 use crate::pages::generators::generator_editor::caption_word;
 use crate::pages::generators::generator_ref::GeneratorRef;
-use crate::pages::one_row_editor::{OneRow, RowWindow, StepKeyEntry};
+use crate::pages::one_row_editor::{OneRow, StepKeyEntry, VisibleRowSteps};
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::widgets::controls::vertical_gauge::{gauge_cell, Resolution};
-use crate::widgets::grids::row_grid::{GridLine, HeadingStyle};
-use crate::widgets::panels::frame::Edge;
+use crate::widgets::grids::row_grid::{HeadingStyle, RowGridLine};
+use crate::widgets::panels::frame::FrameEdge;
 
 const CELL_WIDTH: usize = 7;
 const CHORD_ROW: usize = 0;
@@ -51,25 +53,20 @@ const MAX_CELL_TEXT: usize = 5;
 
 const ACCIDENTAL_CYCLE: [&str; 2] = [file_format::Accidental::SHARP, file_format::Accidental::FLAT];
 
-pub struct ChordsEditor {
-    pub section: &'static str,
-    pub name: String,
-    pub edited_row: usize,
+pub(crate) struct ChordsEditor {
+    pub(crate) section: &'static str,
+    pub(crate) name: String,
+    pub(crate) edited_row: usize,
 }
 
 #[derive(Default)]
-struct Rows {
+struct ProgressionRows {
     chords: Vec<i64>,
     accidentals: Vec<Option<String>>,
     qualities: Vec<Option<String>>,
     tensions: Vec<Vec<String>>,
     scales: Vec<Option<String>>,
     inversions: Vec<Option<i64>>,
-}
-
-/// A progression's row as stored: None where no chord names anything.
-fn row_of<T>(values: Vec<Option<T>>) -> Option<Vec<Option<T>>> {
-    values.iter().any(Option::is_some).then_some(values)
 }
 
 /// A chord's tensions in the order the tensions are listed, each only once.
@@ -87,40 +84,43 @@ impl ChordsEditor {
         GeneratorRef::Named { section: self.section, name: self.name.clone() }
     }
 
-    fn rows(&self, app: &App) -> Rows {
+    fn rows(&self, app: &App) -> ProgressionRows {
         let held = self.generator_ref().settings(&app.document);
         let settings = held.or_else(|| GeneratorSettings::of_kind(generators::CHORDS));
         let Some(settings) = settings else {
-            return Rows::default();
+            return ProgressionRows::default();
         };
-        let chords =
-            settings.own_progression_chords().unwrap_or_else(|| settings.progression_chords());
-        let count = chords.len();
-        Rows {
-            accidentals: settings.accidentals(count),
-            qualities: settings.qualities(count),
-            scales: settings.scale_names(count),
-            inversions: settings.inversions(count),
-            tensions: settings.tensions(count).into_iter().map(ordered_tensions).collect(),
-            chords,
+        let degrees = chords::progression_chords(&settings);
+        let count = degrees.len();
+        ProgressionRows {
+            accidentals: chords::accidentals(&settings, count),
+            qualities: chords::qualities(&settings, count),
+            scales: chords::scale_names(&settings, count),
+            inversions: chords::inversions(&settings, count),
+            tensions: chords::tensions(&settings, count)
+                .into_iter()
+                .map(ordered_tensions)
+                .collect(),
+            chords: degrees,
         }
     }
 
-    fn store(&self, app: &mut App, rows: Rows) {
+    fn store(&self, app: &mut App, rows: ProgressionRows) {
         let tensions: Vec<Option<Vec<String>>> =
             rows.tensions.into_iter().map(|held| (!held.is_empty()).then_some(held)).collect();
+        let degrees = Data::List(rows.chords.into_iter().map(Data::whole).collect());
         self.generator_ref().change(app, |settings| {
-            settings.set_progression_chords(Some(rows.chords))?;
-            settings.set_accidentals(row_of(rows.accidentals))?;
-            settings.set_inversions(row_of(rows.inversions))?;
-            settings.set_scale_names(row_of(rows.scales))?;
-            settings.set_qualities(row_of(rows.qualities))?;
-            settings.set_tensions(row_of(tensions))
+            settings.set(&chords::PROGRESSION, Some(degrees))?;
+            settings.set(&chords::ACCIDENTALS, row_data(rows.accidentals, Data::Text))?;
+            settings.set(&chords::INVERSIONS, row_data(rows.inversions, Data::whole))?;
+            settings.set(&chords::SCALES, row_data(rows.scales, Data::Text))?;
+            settings.set(&chords::QUALITIES, row_data(rows.qualities, Data::Text))?;
+            settings.set(&chords::TENSIONS, row_data(tensions, tension_names))
         });
     }
 }
 
-impl Named for ChordsEditor {
+impl HasKeyClass for ChordsEditor {
     fn name(&self) -> &'static str {
         "ChordsEditor"
     }
@@ -204,23 +204,23 @@ impl OneRow for ChordsEditor {
     fn lines(
         &self,
         app: &App,
-        heading: &dyn Fn(String, HeadingStyle) -> GridLine,
-        window: RowWindow,
-    ) -> Vec<GridLine> {
-        let RowWindow { first, last, step, .. } = window;
+        heading: &dyn Fn(String, HeadingStyle) -> RowGridLine,
+        window: VisibleRowSteps,
+    ) -> Vec<RowGridLine> {
+        let VisibleRowSteps { first, last, step, .. } = window;
         let rows = self.rows(app);
         let count = last - first;
         let selected = |row: usize| (self.edited_row == row).then_some(step);
         let row = |label: &str, cells: Vec<(usize, String)>, selected: Option<usize>| {
-            GridLine::Row { label: label.to_string(), cells, selected, bold: false }
+            RowGridLine::Row { label: label.to_string(), cells, selected, bold: false }
         };
         let cells = |text: &dyn Fn(usize) -> String| -> Vec<(usize, String)> {
             (first..last).map(|index| (index, text(index))).collect()
         };
         let mut lines = vec![
             heading(messages::MSG_CHORDS_NOTE.to_string(), HeadingStyle::Dim),
-            GridLine::Rule { edge: Edge::Top, count },
-            GridLine::Row {
+            RowGridLine::Rule { edge: FrameEdge::Top, count },
+            RowGridLine::Row {
                 label: labels::MSG_CHORD_ROW_LABEL.to_string(),
                 cells: cells(&|index| (index + 1).to_string()),
                 selected: Some(step),
@@ -237,7 +237,7 @@ impl OneRow for ChordsEditor {
         lines.push(row(labels::MSG_NUMERAL_ROW_LABEL, numerals, selected(CHORD_ROW)));
         let names = cells(&|index| Self::in_words(app, &rows, index).name());
         lines.push(row(labels::MSG_CHORD_NAME_ROW_LABEL, names, None));
-        lines.push(GridLine::Rule { edge: Edge::Between, count });
+        lines.push(RowGridLine::Rule { edge: FrameEdge::Between, count });
         let accidentals =
             cells(&|index| accidental_mark(rows.accidentals[index].as_deref()).to_string());
         lines.push(row(
@@ -263,7 +263,7 @@ impl OneRow for ChordsEditor {
             rows.inversions[index].map_or(String::new(), |inversion| inversion.to_string())
         });
         lines.push(row(labels::MSG_INVERSION_ROW_LABEL, inversions, selected(INVERSION_ROW)));
-        lines.push(GridLine::Rule { edge: Edge::Bottom, count });
+        lines.push(RowGridLine::Rule { edge: FrameEdge::Bottom, count });
         lines
     }
 

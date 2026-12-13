@@ -3,18 +3,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Widgets that hold or arrange other things, such as lists, tables and dialogs.
 
-pub mod dialog;
-pub mod frame;
-pub mod grid_picker;
-pub mod header;
-pub mod inset_window;
-pub mod key_columns;
-pub mod legend;
-pub mod list;
-pub mod pick_many;
-pub mod picker;
-pub mod status_line;
-pub mod tab_bar;
-pub mod table;
-pub mod title_card;
-pub mod tree_view;
+pub(crate) mod dialog;
+pub(crate) mod frame;
+pub(crate) mod grid_picker;
+pub(crate) mod header;
+pub(crate) mod inset_window;
+pub(crate) mod key_columns;
+pub(crate) mod legend;
+pub(crate) mod list;
+pub(crate) mod pick_many;
+pub(crate) mod picker;
+pub(crate) mod status_line;
+pub(crate) mod tab_bar;
+pub(crate) mod table;
+pub(crate) mod title_card;
+pub(crate) mod tree_view;

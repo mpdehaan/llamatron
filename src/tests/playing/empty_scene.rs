@@ -6,8 +6,8 @@
 //! its longest clip. Played in real time, it stops playback: nothing of the scenes after it is sent, whether the song
 //! reaches it or it is launched by hand.
 
-use llamatron_engine::realizer::grid::Grid;
-use llamatron_engine::realizer::SongRealizer;
+use llamatron_engine::realizer::grid::ExportedSong;
+use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_engine::units::QUARTERS_A_WHOLE_NOTE;
 use llamatron_exporters::midi::{song_file, song_seconds, stems, timed_track, SongFileKind};
 use llamatron_importers::reading::read_midi;
@@ -16,11 +16,9 @@ use llamatron_tests::{read_set, test_names};
 use llamatron_tracker::constants::spec;
 use llamatron_tracker::document::Document;
 use llamatron_tracker::playback::realtime::player::{Player, Sender};
-use llamatron_tracker::playback::realtime::score::Score;
-use llamatron_tracker::playback::realtime::timeline::{ClipTag, Playing};
+use llamatron_tracker::playback::realtime::score::PlayableSong;
+use llamatron_tracker::playback::realtime::timeline::{ClipTag, TimelineEvent};
 use llamatron_tracker::playback::realtime::transport::routes;
-
-const SEED: i64 = 7;
 /// The scenario's tune lasts two quarter notes, and a bar four.
 const TUNE_QUARTERS: i128 = 2;
 const BAR_QUARTERS: i128 = 4;
@@ -35,10 +33,10 @@ const TUNE_AROUND_AN_EMPTY_SCENE: &str = "playing/empty_scene_between.yml";
 const LOOPING_ABOVE_AN_EMPTY_SCENE: &str = "playing/looping_above_an_empty_scene.yml";
 
 /// The scenario's song, rendered.
-fn tune_around_an_empty_scene() -> Grid {
+fn tune_around_an_empty_scene() -> ExportedSong {
     let setlist = read_set(TUNE_AROUND_AN_EMPTY_SCENE);
     let song = setlist.song(spec::SONG).expect("the song");
-    SongRealizer::new(&setlist, song, Some(SEED)).render().expect("the song renders")
+    SongRealizer::new(&setlist, song, Some(TEST_SEED)).render().expect("the song renders")
 }
 
 /// A count of quarter notes as a share of a whole note.
@@ -100,12 +98,12 @@ const DURING_THE_FIRST_SCENE: f64 = 0.25;
 
 /// A sender that keeps the scene of every event it is handed, and counts nothing else.
 #[derive(Default)]
-struct ScenesSent {
+struct SceneRecorder {
     scenes: Vec<usize>,
 }
 
-impl Sender for ScenesSent {
-    fn add(&mut self, events: Vec<Playing>) {
+impl Sender for SceneRecorder {
+    fn add(&mut self, events: Vec<TimelineEvent>) {
         self.scenes.extend(events.iter().map(|event| event.tag.scene));
     }
 
@@ -119,13 +117,14 @@ impl Sender for ScenesSent {
 /// A player of a scenario's song, sending straight away.
 fn scenario_player(file: &str) -> Player {
     let document = Document::new(read_set(file), None);
-    let score = Score::new(document.setlist(), document.song(), &routes(&document), Some(SEED));
+    let score =
+        PlayableSong::new(document.setlist(), document.song(), &routes(&document), Some(TEST_SEED));
     let no_lead = 0.0;
     Player::new(score.expect("the song renders"), no_lead)
 }
 
 /// Step the player's clock from a moment on, and return the moment it reached.
-fn run(player: &mut Player, sender: &mut ScenesSent, from: f64) -> f64 {
+fn run(player: &mut Player, sender: &mut SceneRecorder, from: f64) -> f64 {
     let mut now = from;
     for _ in 0..TICKS {
         now += TICK_SECONDS;
@@ -137,7 +136,7 @@ fn run(player: &mut Player, sender: &mut ScenesSent, from: f64) -> f64 {
 #[test]
 fn the_song_played_stops_where_it_reaches_a_scene_with_no_clips() {
     let mut player = scenario_player(TUNE_AROUND_AN_EMPTY_SCENE);
-    let mut sender = ScenesSent::default();
+    let mut sender = SceneRecorder::default();
     let start = 0.0;
     player.play_song(&mut sender, start);
     let now = run(&mut player, &mut sender, start);
@@ -149,7 +148,7 @@ fn the_song_played_stops_where_it_reaches_a_scene_with_no_clips() {
 #[test]
 fn a_clip_looping_above_a_scene_with_no_clips_stops_with_the_song() {
     let mut player = scenario_player(LOOPING_ABOVE_AN_EMPTY_SCENE);
-    let mut sender = ScenesSent::default();
+    let mut sender = SceneRecorder::default();
     let start = 0.0;
     player.play_song(&mut sender, start);
     let now = run(&mut player, &mut sender, start);
@@ -160,7 +159,7 @@ fn a_clip_looping_above_a_scene_with_no_clips_stops_with_the_song() {
 #[test]
 fn a_scene_with_no_clips_launched_by_hand_stops_what_plays() {
     let mut player = scenario_player(TUNE_AROUND_AN_EMPTY_SCENE);
-    let mut sender = ScenesSent::default();
+    let mut sender = SceneRecorder::default();
     let start = 0.0;
     player.play_song(&mut sender, start);
     player.tick(&mut sender, DURING_THE_FIRST_SCENE);

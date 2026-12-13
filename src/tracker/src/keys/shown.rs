@@ -7,20 +7,20 @@ use llamatron_strings::legends;
 
 use crate::keybindings::{Binding, KeyClass, Keys};
 use crate::keys::constants::keys;
-use crate::keys::stepping::Step;
+use crate::keys::stepping::StepWay;
 
 #[derive(Clone, Debug)]
 pub struct KeyItem {
-    pub binding: &'static Binding,
-    pub owner: &'static KeyClass,
+    pub(crate) binding: &'static Binding,
+    pub(crate) owner: &'static KeyClass,
     pub keys: Vec<&'static str>,
     pub label: String,
     pub what: String,
-    pub shown: bool,
+    pub(crate) shown: bool,
 }
 
 impl KeyItem {
-    pub fn of(owner: &'static KeyClass, binding: &'static Binding) -> KeyItem {
+    pub(crate) fn of(owner: &'static KeyClass, binding: &'static Binding) -> KeyItem {
         KeyItem {
             binding,
             owner,
@@ -31,17 +31,17 @@ impl KeyItem {
         }
     }
 
-    pub fn saying(mut self, what: &str) -> KeyItem {
+    pub(crate) fn saying(mut self, what: &str) -> KeyItem {
         self.what = what.to_string();
         self
     }
 
-    pub fn named(mut self, label: &str) -> KeyItem {
+    pub(crate) fn named(mut self, label: &str) -> KeyItem {
         self.label = label.to_string();
         self
     }
 
-    pub fn with_keys(mut self, keys: Vec<&'static str>) -> KeyItem {
+    pub(crate) fn with_keys(mut self, keys: Vec<&'static str>) -> KeyItem {
         self.keys = keys;
         self
     }
@@ -51,10 +51,10 @@ impl KeyItem {
         std::ptr::eq(self.binding, binding)
     }
 
-    pub fn step_of(&self, key: &str) -> Step {
+    pub(crate) fn step_of(&self, key: &str) -> StepWay {
         match &self.binding.keys {
-            Keys::Steps { back, .. } if back.contains(&key) => Step::Back,
-            _ => Step::Forward,
+            Keys::Steps { back, .. } if back.contains(&key) => StepWay::Back,
+            _ => StepWay::Forward,
         }
     }
 
@@ -63,7 +63,7 @@ impl KeyItem {
     }
 }
 
-pub fn keys_of(keys: &Keys) -> Vec<&'static str> {
+pub(crate) fn keys_of(keys: &Keys) -> Vec<&'static str> {
     match keys {
         Keys::One(key) => vec![*key],
         Keys::Many(keys) => keys.to_vec(),
@@ -71,11 +71,11 @@ pub fn keys_of(keys: &Keys) -> Vec<&'static str> {
     }
 }
 
-pub fn first_key(binding: &Binding) -> &'static str {
+pub(crate) fn first_key(binding: &Binding) -> &'static str {
     keys_of(&binding.keys)[0]
 }
 
-pub fn in_order(owner: &'static KeyClass, items: Vec<KeyItem>) -> Vec<KeyItem> {
+pub(crate) fn in_order(owner: &'static KeyClass, items: Vec<KeyItem>) -> Vec<KeyItem> {
     let mut result = Vec::new();
     let mut run: Vec<KeyItem> = Vec::new();
     for item in items {
@@ -92,7 +92,7 @@ pub fn in_order(owner: &'static KeyClass, items: Vec<KeyItem>) -> Vec<KeyItem> {
     result
 }
 
-pub fn arrows_joined(items: Vec<KeyItem>) -> Vec<KeyItem> {
+pub(crate) fn arrows_joined(items: Vec<KeyItem>) -> Vec<KeyItem> {
     let up_down = items.iter().position(|item| item.label == legends::KeyName::UP_DOWN);
     let left_right = items.iter().position(|item| item.label == legends::KeyName::LEFT_RIGHT);
     let (Some(up_down), Some(left_right)) = (up_down, left_right) else {

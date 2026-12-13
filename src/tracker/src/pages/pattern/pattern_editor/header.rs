@@ -5,23 +5,26 @@
 
 use std::collections::BTreeMap;
 
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::instrument_previews::preview_scale_instrument;
+use llamatron_model::objects::named::KIND;
 use llamatron_model::objects::naming::same_name;
-use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::pattern::{
+    Pattern, DIRECTION, ENTRY_SIZE, SCALE_LENGTH, STEP_SIZE, TIME_SIGNATURE,
+};
 use llamatron_strings::spoken::{as_title, as_words};
 use llamatron_strings::{messages, names, shown};
 
 use super::roll::Roll;
 use super::PatternEditor;
 use crate::music::patterns::{self, scale_half_steps, scale_root, scales_of_pattern};
-use crate::pages::pattern::pattern_editor::drawing::fraction;
 use crate::prelude::*;
 use crate::screen::drawing::fit;
 use crate::screen::text::cell_width;
 
-pub(super) struct Header<'a> {
+pub(super) struct PatternEditorHeader<'a> {
     pub(super) roll: &'a Roll<'a>,
     pub(super) width: usize,
     pub(super) steps: (usize, usize),
@@ -65,28 +68,25 @@ fn steps_cell(pattern: &Pattern) -> String {
 }
 
 fn step_size_cell(pattern: &Pattern, step_size: Rational) -> String {
-    let size = fraction(step_size);
+    let size = step_size.to_string();
     let words = [
         (fill::SIZE, size.as_str().into()),
-        (fill::WHOSE, whose(pattern.step_size().as_ref()).into()),
+        (fill::WHOSE, whose(pattern.own(&STEP_SIZE).as_ref()).into()),
     ];
     named(marks::MSG_STEP_SIZE_SHOWN, &words)
 }
 
 fn direction_cell(pattern: &Pattern) -> String {
-    let name = pattern.direction().unwrap_or_else(|| file_format::Direction::FORWARD.to_string());
-    let direction = as_words(&name);
+    let direction = as_words(pattern.get(&DIRECTION).word());
     let words = [(fill::DIRECTION, direction.as_str().into())];
     named(marks::MSG_DIRECTION_HEADER, &words)
 }
 
 fn time_signature_cell(app: &App, pattern: &Pattern) -> String {
-    let signature =
-        pattern.time_signature().unwrap_or_else(|| app.document.song().time_signature()).to_text();
-    let words = [
-        (fill::SIGNATURE, signature.as_str().into()),
-        (fill::WHOSE, whose(pattern.own_time_signature().as_ref()).into()),
-    ];
+    let own = pattern.own(&TIME_SIGNATURE);
+    let signature = own.unwrap_or_else(|| app.document.song().get(&TIME_SIGNATURE)).to_text();
+    let words =
+        [(fill::SIGNATURE, signature.as_str().into()), (fill::WHOSE, whose(own.as_ref()).into())];
     named(marks::MSG_TIME_SIGNATURE_SHOWN, &words)
 }
 
@@ -140,7 +140,7 @@ impl PatternEditor {
 
     pub(super) fn scale_text(&self, app: &App, roll: &Roll<'_>) -> String {
         let scale_text = self.scale_named(app, roll);
-        let Some(length) = roll.pattern.scale_length() else {
+        let Some(length) = roll.pattern.own(&SCALE_LENGTH) else {
             return scale_text;
         };
         let scales = scales_of_pattern(roll.setlist, app.document.song(), &self.name);
@@ -167,8 +167,8 @@ impl PatternEditor {
         }
     }
 
-    pub(super) fn header_lines(&self, app: &App, header: Header<'_>) -> Vec<Text> {
-        let Header { roll, width, steps: (first, last), extra } = header;
+    pub(super) fn header_lines(&self, app: &App, header: PatternEditorHeader<'_>) -> Vec<Text> {
+        let PatternEditorHeader { roll, width, steps: (first, last), extra } = header;
         let pattern = roll.pattern;
         let drum = if pattern.is_drum() { marks::MSG_DRUM_ON } else { marks::MSG_DRUM_OFF };
         let first_cells = vec![
@@ -187,16 +187,17 @@ impl PatternEditor {
 
     pub(super) fn roll_extra(&self, app: &App, roll: &Roll<'_>) -> Vec<String> {
         let pattern = roll.pattern;
-        let pattern_entry = pattern.entry_length();
-        let entry_size =
-            pattern_entry.or_else(|| app.document.song().entry_length()).unwrap_or(roll.step_size);
+        let pattern_entry = pattern.own(&ENTRY_SIZE);
+        let entry_size = pattern_entry
+            .or_else(|| app.document.song().own(&ENTRY_SIZE))
+            .unwrap_or(roll.step_size);
         let entry_whose = if pattern_entry.is_some() { "" } else { marks::MSG_FROM_SONG_SHOWN };
         vec![
             self.scale_text(app, roll),
             named(
                 marks::MSG_ENTRY_SIZE_SHOWN,
                 &[
-                    (fill::SIZE, fraction(entry_size).as_str().into()),
+                    (fill::SIZE, entry_size.to_string().as_str().into()),
                     (fill::WHOSE, entry_whose.into()),
                 ],
             ),
@@ -207,7 +208,7 @@ impl PatternEditor {
 fn one_scale_heading(roll: &Roll<'_>, scale: &str) -> String {
     let root = scale_root(roll.setlist, scale);
     let kind = match roll.setlist.named_scale(scale) {
-        Some(found) => found.kind().as_str().unwrap_or("").to_string(),
+        Some(found) => found.get(&KIND),
         _ => String::new(),
     };
     let default = named(

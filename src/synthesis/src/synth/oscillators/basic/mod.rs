@@ -3,85 +3,74 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Basic: one plain wave, its Wave, Detune, Fine and Level in a column of its own.
 
-pub mod oscillator;
-pub mod preset;
-pub mod settings;
+pub(crate) mod oscillator;
+pub(crate) mod part_config;
+pub(crate) mod settings;
 mod sound;
+pub mod text;
 
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::setting::Setting;
 
 use self::oscillator::OscillatorWave;
-pub use self::sound::*;
-use super::text;
+pub(crate) use self::sound::*;
+use super::{
+    detuning, offers, text as shared, untuned, GlideSupport, OscillatorEntry, Polyphony,
+    Suitability,
+};
 use crate::constants::spec;
-use crate::{Control, Layout, Offers, Part, Preset, Setting, Unit};
-
-pub static OSCILLATORS: Setting = Setting::new(
-    spec::OSCILLATORS,
-    text::MSG_OSCILLATORS,
-    Control::ByTab,
-    Preset::List(&[Preset::Map(&[(spec::WAVEFORM, Preset::Text(spec::SAW))])]),
-);
+use crate::synth::matrix::offered::DestinationOffer;
+use crate::synth::matrix::Destination;
+use crate::{declared, MatrixOffers, Part, FULL_PERCENT};
 
 /// How many of its oscillators Basic plays: its first alone, a set from before it had one keeping only that.
-pub const PLAYED: usize = 1;
-/// How far an oscillator's Detune reaches either way, in cents, and its Fine, in tenths of a cent.
-const MOST_DETUNE_CENTS: i64 = 100;
-const MOST_FINE_TENTHS: i64 = 100;
-/// An oscillator's Level at full, in percent.
-const FULL_LEVEL: i64 = 100;
+pub(crate) const PLAYED: usize = 1;
+/// The number of the oscillator the page shows, counted from 1: the first, the one Basic plays.
+pub(crate) const SHOWN_NUMBER: usize = 1;
 
-/// Each oscillator's Wave, none where it is off.
-pub static WAVEFORM: Setting = Setting {
-    shown: Some(text::MSG_SHORT_WAVE),
-    ..Setting::new(
-        spec::WAVEFORM,
-        text::MSG_OSCILLATOR_HEADING,
-        Control::choice(OscillatorWave::WORDS, &text::MSG_WAVEFORM_NAMES),
-        Preset::Text(spec::OFF),
-    )
-};
-/// Each oscillator's Detune in cents.
-pub static DETUNE: Setting = Setting {
-    shown: Some(text::MSG_SHORT_DETUNE),
-    ..Setting::new(
-        spec::DETUNE,
-        text::MSG_OSCILLATOR_DETUNE,
-        Control::bounded(-MOST_DETUNE_CENTS, MOST_DETUNE_CENTS, text::MSG_CENTS),
-        Preset::Whole(0),
-    )
-};
-/// Each oscillator's Fine in tenths of a cent.
-pub static FINE: Setting = Setting {
-    shown: Some(text::MSG_SHORT_FINE),
-    ..Setting::new(
-        spec::FINE,
-        text::MSG_OSCILLATOR_FINE,
-        Control::gauge(-MOST_FINE_TENTHS, MOST_FINE_TENTHS, Unit::TenthCents),
-        Preset::Whole(0),
-    )
-};
-/// Each oscillator's Level in percent.
-pub static LEVEL: Setting = Setting {
-    shown: Some(text::MSG_SHORT_LEVEL),
-    ..Setting::new(
-        spec::LEVEL,
-        text::MSG_OSCILLATOR_LEVEL,
-        Control::gauge(0, FULL_LEVEL, Unit::Percent),
-        Preset::Whole(FULL_LEVEL),
-    )
-};
+/// Each oscillator's Wave, off where it is left out.
+pub(crate) static WAVEFORM: Setting<ChoiceKind<OscillatorWave>> = Setting::new(
+    spec::WAVEFORM,
+    text::MSG_OSCILLATOR_HEADING,
+    ChoiceKind::named(text::MSG_WAVEFORM_NAMES),
+)
+.short(shared::MSG_SHORT_WAVE);
+pub(crate) static DETUNE: Setting<WholeKind> =
+    detuning::detune(text::MSG_OSCILLATOR_DETUNE).short(text::MSG_SHORT_DETUNE);
+pub(crate) static FINE: Setting<WholeKind> =
+    detuning::fine(text::MSG_OSCILLATOR_FINE).short(shared::MSG_SHORT_FINE);
+/// Each oscillator's Level in percent, full where it is left out.
+pub(crate) static LEVEL: Setting<WholeKind> =
+    declared::percent(spec::LEVEL, text::MSG_OSCILLATOR_LEVEL, FULL_PERCENT)
+        .short(text::MSG_SHORT_LEVEL);
 
 pub static BASIC: Part = Part {
     name: spec::BASIC,
     shown_name: text::MSG_BASIC_NAME,
-    settings: &[&OSCILLATORS],
-    layout: Layout::Object,
-    starts_on: &[],
     // One oscillator's sources and destinations, and its Level.
-    offers: Offers {
-        sources: super::ONE_OSCILLATOR.sources,
-        destinations: &[spec::PITCH, spec::PULSE_WIDTH, spec::DETUNE, spec::FINE, spec::LEVEL],
+    offers: MatrixOffers {
+        sources: &[offers::OSC],
+        destinations: &[
+            offers::PITCH,
+            offers::PULSE_WIDTH,
+            offers::DETUNE,
+            offers::FINE,
+            DestinationOffer::new(spec::LEVEL, text::MSG_LEVEL_OFFER, Destination::Level),
+        ],
     },
     unhooks: &[],
+};
+
+pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
+    name: BASIC.name,
+    part: &BASIC,
+    build: |spec, _rate| compiled(&settings::BasicOscillators::from_data(spec)),
+    tuning: untuned,
+    editor: settings::EDITOR,
+    plays: Polyphony::Voices,
+    range: Suitability::Any,
+    glide: GlideSupport::Offered,
+    part_config: Some(&part_config::PART_CONFIG),
+    voices: None,
 };

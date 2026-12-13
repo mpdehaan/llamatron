@@ -11,7 +11,8 @@ mod engine;
 #[cfg(test)]
 mod engine_tests;
 mod envelopes;
-mod fields;
+#[cfg(test)]
+mod envelopes_tests;
 mod filter;
 #[cfg(test)]
 mod filter_tests;
@@ -27,54 +28,49 @@ mod listening;
 mod matrix;
 #[cfg(test)]
 mod matrix_tests;
-pub(in crate::pages::set) mod mixer_ref;
 mod oscillators;
 #[cfg(test)]
 mod oscillators_tests;
-mod pickers;
-mod plays;
 mod reset;
 #[cfg(test)]
 mod reset_tests;
-mod settings_tab;
+mod sound_ref;
 #[cfg(test)]
 mod tests;
-pub(in crate::pages::set) mod values;
+mod values;
 mod voice_part_settings;
 pub(in crate::pages::set) mod wiring;
-mod writing;
 
-use llamatron_model::file::constants::file_format::Section;
-use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::instrument_keys::{instrument_label, HoldingTrack};
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::setting::SettingId;
+use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::objects::choices::sound_engine::SoundEngine;
+use llamatron_model::objects::instrument::{Instrument, SOUND_ENGINE};
+use llamatron_model::objects::instrument_owner::{instrument_label, InstrumentOwner};
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_strings::{messages, synths};
 
-use self::settings_tab::EngineSettings;
 use self::voice_part_settings::plays_a_kit;
 use self::wiring::Wiring;
 use crate::constants::spec;
-use crate::dialogs::rename::ask_rename;
+use crate::dialogs::rename::NameQuestion;
 use crate::document::history::Renames;
 use crate::fields::field::Field;
-use crate::fields::field_page::{Form, FormKeyEntry, Node, Sides};
+use crate::fields::field_builder::{setting_field, TargetContext};
+use crate::fields::field_page::{FieldPageContent, FormKeyEntry, Node, PageSides};
 use crate::fields::settings_target::InstrumentRef;
 use crate::fields::tab_box::TabBox;
 use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
 use crate::page_core::app::TrackSide;
-use crate::page_core::page::{follow_name, Identity, Named};
+use crate::page_core::page::{follow_name, HasKeyClass, Identity};
 use crate::pages::arrange::track_sides::{open_side, track_sides, SideCursor};
 use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 
 #[derive(Clone)]
-pub struct InstrumentEditor {
-    pub name: String,
-}
-
-pub(super) struct InstrumentView<'a> {
-    pub instrument: &'a Instrument,
-    pub sound: &'a Sound,
+pub(crate) struct InstrumentEditor {
+    pub(crate) name: String,
 }
 
 impl InstrumentEditor {
@@ -82,25 +78,23 @@ impl InstrumentEditor {
         InstrumentRef { name: self.name.clone() }
     }
 
+    /// The field of one of the instrument's own settings, drawn from its row.
+    fn declared_field(&self, app: &App, setting: SettingId) -> Field {
+        setting_field(setting, &TargetContext { app, target: &self.target() })
+    }
+
     fn built(&self, app: &App) -> (Vec<Node>, Wiring) {
         let Some(instrument) = self.instrument(app) else {
             return (Vec::new(), Wiring::of(self));
         };
-        let stored = Sound::of(instrument);
-        let sound = stored.for_track(self.track_kind(app, instrument));
+        let sound = Sound::of(instrument);
         let mut wiring = Wiring::of(self);
         wiring.is_kit = plays_a_kit(&sound);
         let mut nodes = Vec::new();
         let uses_another = instrument.other_track().is_some();
-        let view = InstrumentView { instrument, sound: &sound };
-        let engine = EngineSettings {
-            field: self.engine_field(app, instrument, &mut wiring),
-            column: self.engine_column(app, &view, &mut wiring),
-        };
-        let mut tabs = vec![Self::settings_tab(instrument, engine, &mut wiring)];
-        if Self::engine_of(instrument)
-            == llamatron_model::objects::choices::constants::pages::BUILT_IN_SYNTH
-        {
+        let mut tabs = vec![self.settings_tab(app, instrument, &mut wiring)];
+        let engine = instrument.get(&SOUND_ENGINE);
+        if engine == SoundEngine::Synth {
             // The voice's parts after a gap from the instrument's settings, and its modulation after a gap from them.
             tabs.push(self.oscillators_tab(app, &sound, &mut wiring).after_gap());
             // A kit's hits play through one filter and Amp for the whole kit, with no envelopes.
@@ -112,15 +106,13 @@ impl InstrumentEditor {
                 self.amp_tab(app, &sound, &mut wiring),
                 self.effects_tab(app, &sound, &mut wiring),
                 self.lfos_tab(app, &sound, &mut wiring).after_gap(),
-                Self::matrix_tab(&sound, &mut wiring),
+                self.matrix_tab(app, &sound, &mut wiring),
             ]);
         }
         // FluidSynth plays its sounds itself, so its instrument has only the sound it plays and its effects beside its
         // settings.
-        if Self::engine_of(instrument)
-            == llamatron_model::objects::choices::constants::pages::FLUIDSYNTH
-        {
-            tabs.push(self.voice_tab(app, instrument, &mut wiring));
+        if engine == SoundEngine::Fluidsynth {
+            tabs.push(self.voice_tab(app));
             tabs.push(self.effects_tab(app, &sound, &mut wiring));
         }
         nodes.push(Node::TabBox(TabBox { label: labels::MSG_TABS_LABEL.to_string(), tabs }));
@@ -154,7 +146,13 @@ impl InstrumentEditor {
     }
 
     fn instrument<'a>(&self, app: &'a App) -> Option<&'a Instrument> {
-        app.document.setlist().instrument(&self.name)
+        self.target().instrument(app)
+    }
+
+    /// The type of the instrument's track.
+    fn track_type(&self, app: &App) -> TrackType {
+        let around = app.document.setlist().instrument_context(&self.name);
+        around.map_or(TrackType::Normal, |around| around.song.track_type(around.track))
     }
 
     /// The instrument's track.
@@ -163,7 +161,7 @@ impl InstrumentEditor {
     }
 }
 
-impl Named for InstrumentEditor {
+impl HasKeyClass for InstrumentEditor {
     fn name(&self) -> &'static str {
         "InstrumentEditor"
     }
@@ -175,14 +173,14 @@ impl Named for InstrumentEditor {
 
 impl Identity for InstrumentEditor {
     fn follow_renames(&mut self, renames: &Renames) {
-        let Some(HoldingTrack { song, track }) = HoldingTrack::of_key(&self.name) else {
+        let Some(InstrumentOwner { song, track }) = InstrumentOwner::of_key(&self.name) else {
             return;
         };
         let mut song = song.to_string();
         let mut track = track.to_string();
-        follow_name(&mut song, Section::SONGS, renames);
-        follow_name(&mut track, Section::TRACKS, renames);
-        let followed = HoldingTrack { song: &song, track: &track };
+        follow_name(&mut song, SetSectionWords::SONGS, renames);
+        follow_name(&mut track, SetSectionWords::TRACKS, renames);
+        let followed = InstrumentOwner { song: &song, track: &track };
         self.name = followed.key();
     }
 
@@ -208,10 +206,10 @@ impl Identity for InstrumentEditor {
     }
 }
 
-impl Form for InstrumentEditor {
+impl FieldPageContent for InstrumentEditor {
     fn rename(&self, app: &mut App) -> Option<()> {
         let prompt = messages::MSG_RENAME_TRACK_PROMPT;
-        ask_rename(app, Section::TRACKS, self.label(), prompt);
+        NameQuestion::renaming_item(app, SetSectionWords::TRACKS, self.label(), prompt).ask(app);
         Some(())
     }
 
@@ -224,7 +222,7 @@ impl Form for InstrumentEditor {
         OWN_KEYS
     }
 
-    fn sides(&self, app: &App) -> Option<Sides> {
+    fn sides(&self, app: &App) -> Option<PageSides> {
         track_sides(app, self.label(), TrackSide::Instrument)
     }
 

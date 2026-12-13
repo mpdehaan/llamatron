@@ -10,23 +10,36 @@
 //! ride from the climb; and every other section lifts the end of each four-bar phrase but its last, the closed hat
 //! opening on the phrase's last eighth. A person may give any section another of these shapes.
 
-use crate::band::State;
-use crate::chart::{Part, PreChorusDrums, Section};
-use crate::drums::{Drum, DrumBar, DrumStyle, DrumTrack};
-use crate::grid::Grid;
+use llamatron_core::editing::word::ClosedSet;
+use llamatron_strings::labels;
+
+use crate::band::Intensity;
+use crate::chart::{PreChorusDrums, Section, SectionKind};
+use crate::drums::{DrumBar, DrumStyle, DrumTrack, KitPieceKind};
+use crate::grid::RhythmGrid;
 use crate::subgenre::EIGHTHS_IN_A_BAR;
 use crate::touch::Touch;
-use crate::writing::figure::{Figure, Sound, Stroke};
+use crate::writing::figure::{StepFigure, StepSound, Stroke};
 
-/// Every shape, in the order a person picks among them.
-pub const DRUM_SHAPES: [DrumShape; 6] = [
-    DrumShape::Plain,
-    DrumShape::Build,
-    DrumShape::DropThenBuild,
-    DrumShape::HalfTime,
-    DrumShape::LayeredIntro,
-    DrumShape::SoloStages,
-];
+/// Every shape, in the order a person picks among them, each by the name a person sees.
+impl ClosedSet for DrumShape {
+    const ALL: &'static [DrumShape] = &[
+        DrumShape::Plain,
+        DrumShape::Build,
+        DrumShape::DropThenBuild,
+        DrumShape::HalfTime,
+        DrumShape::LayeredIntro,
+        DrumShape::SoloStages,
+    ];
+    const WORDS: &'static [&'static str] = &[
+        labels::MSG_WIZARD_DRUMS_PLAIN,
+        labels::MSG_WIZARD_DRUMS_BUILD,
+        labels::MSG_WIZARD_DRUMS_DROP_THEN_BUILD,
+        labels::MSG_WIZARD_DRUMS_HALF_TIME,
+        labels::MSG_WIZARD_DRUMS_LAYERED,
+        labels::MSG_WIZARD_DRUMS_SOLO_STAGES,
+    ];
+}
 
 /// The bars of a drummer's figure, the second adding its pieces.
 const BARS_IN_A_FIGURE: usize = 2;
@@ -50,7 +63,7 @@ const HALF_TIME_KICK: [usize; 3] = [0, 3, 7];
 const SECOND_TOM_EIGHTHS: [usize; 2] = [3, 7];
 /// The hat pedal's eighths in a tom groove: every beat.
 const PEDAL_EIGHTHS: [usize; 4] = [0, 2, 4, 6];
-const LOUD_STATES: [State; 2] = [State::Strong, State::Full];
+const LOUD_STATES: [Intensity; 2] = [Intensity::Strong, Intensity::Full];
 /// The half-time shuffle's triplets: the backbeat, the ghost notes around it, and the kick's pickup.
 const SHUFFLE_BACKBEAT: usize = 6;
 const SHUFFLE_GHOSTS: [usize; 4] = [1, 4, 7, 10];
@@ -59,7 +72,7 @@ const SHUFFLE_PICKUP: usize = 5;
 const LAST_EIGHTH: usize = EIGHTHS_IN_A_BAR - 1;
 
 /// A piece's touches on each step of a bar on the grid, silent where None.
-type Steps = Vec<Option<Touch>>;
+type TouchSteps = Vec<Option<Touch>>;
 
 /// How the drums shape a section.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -80,15 +93,15 @@ impl DrumShape {
 
     /// The shape the subgenre gives a section's drums, by its part, its bars and, for a pre-chorus, how the song's
     /// pre-choruses start.
-    pub fn given(part: Part, bars: usize, pre_chorus: PreChorusDrums) -> DrumShape {
+    pub(crate) fn given(part: SectionKind, bars: usize, pre_chorus: PreChorusDrums) -> DrumShape {
         match part {
-            Part::PreChorus if pre_chorus == PreChorusDrums::DropThenBuild => {
+            SectionKind::PreChorus if pre_chorus == PreChorusDrums::DropThenBuild => {
                 DrumShape::DropThenBuild
             }
-            Part::PreChorus => DrumShape::Build,
-            Part::Bridge => DrumShape::HalfTime,
-            Part::Solo => DrumShape::SoloStages,
-            Part::Intro if bars >= LAYERED_INTRO_BARS => DrumShape::LayeredIntro,
+            SectionKind::PreChorus => DrumShape::Build,
+            SectionKind::Bridge => DrumShape::HalfTime,
+            SectionKind::Solo => DrumShape::SoloStages,
+            SectionKind::Intro if bars >= LAYERED_INTRO_BARS => DrumShape::LayeredIntro,
             _ => DrumShape::Plain,
         }
     }
@@ -128,7 +141,7 @@ pub(crate) struct StateBars {
 }
 
 impl StateBars {
-    pub(crate) fn of(drums: &DrumStyle, state: State, grid: Grid) -> StateBars {
+    pub(crate) fn of(drums: &DrumStyle, state: Intensity, grid: RhythmGrid) -> StateBars {
         let mut first = SectionBar::of(drums.bar_in(state), grid);
         first.loud = LOUD_STATES.contains(&state);
         let mut second = first.clone();
@@ -166,18 +179,18 @@ fn ends_a_phrase(index: usize, bars: usize) -> bool {
 /// piece, and any other pieces.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct SectionBar {
-    grid: Grid,
+    grid: RhythmGrid,
     /// Whether the drummer plays the state loudly, so that a half-time bridge rides the ride.
     loud: bool,
-    kick: Steps,
-    backbeat: (Drum, Steps),
-    cymbal: (Drum, Steps),
-    others: Vec<(Drum, Steps)>,
+    kick: TouchSteps,
+    backbeat: (KitPieceKind, TouchSteps),
+    cymbal: (KitPieceKind, TouchSteps),
+    others: Vec<(KitPieceKind, TouchSteps)>,
 }
 
 impl SectionBar {
     /// A state's bar of eighths placed on a grid.
-    pub(crate) fn of(bar: &DrumBar, grid: Grid) -> SectionBar {
+    pub(crate) fn of(bar: &DrumBar, grid: RhythmGrid) -> SectionBar {
         SectionBar {
             grid,
             loud: false,
@@ -201,14 +214,14 @@ impl SectionBar {
         }
     }
 
-    fn silent_steps(&self) -> Steps {
+    fn silent_steps(&self) -> TouchSteps {
         vec![None; self.grid.steps_in_a_bar()]
     }
 
     /// Every piece the bar strikes, each with its steps.
-    fn pieces(&self) -> Vec<(Drum, &Steps)> {
+    fn pieces(&self) -> Vec<(KitPieceKind, &TouchSteps)> {
         let mut pieces = vec![
-            (Drum::Kick, &self.kick),
+            (KitPieceKind::Kick, &self.kick),
             (self.backbeat.0, &self.backbeat.1),
             (self.cymbal.0, &self.cymbal.1),
         ];
@@ -217,8 +230,8 @@ impl SectionBar {
     }
 
     /// The bar's strokes on one track, as a bar on its grid.
-    pub(crate) fn on_track(&self, track: DrumTrack) -> Figure {
-        let mut figure = Figure::silent(self.grid, 1);
+    pub(crate) fn on_track(&self, track: DrumTrack) -> StepFigure {
+        let mut figure = StepFigure::silent(self.grid, 1);
         let pieces = self.pieces();
         for (drum, steps) in pieces.iter().filter(|(drum, _)| drum.track() == track) {
             strike(&mut figure, *drum, steps);
@@ -237,12 +250,12 @@ impl SectionBar {
     /// a second tom on the "and" of two and of four.
     fn tom_groove(&self) -> SectionBar {
         let mut grooved = self.clone();
-        grooved.cymbal.0 = Drum::LowTom;
+        grooved.cymbal.0 = KitPieceKind::LowTom;
         let pedal = self.at_eighths(&PEDAL_EIGHTHS, Touch::Plain);
         let pedal = self.accented_on_one_and_three(&pedal);
         let second_tom = self.at_eighths(&SECOND_TOM_EIGHTHS, Touch::Plain);
-        grooved.others.push((Drum::PedalHat, pedal));
-        grooved.others.push((Drum::MiddleTom, second_tom));
+        grooved.others.push((KitPieceKind::PedalHat, pedal));
+        grooved.others.push((KitPieceKind::MiddleTom, second_tom));
         grooved
     }
 
@@ -250,7 +263,7 @@ impl SectionBar {
     /// 7, the hats accented on one and three, or the ride where the drummer plays loudly; on triplets, the half-time
     /// shuffle, ghost notes around the backbeat and the kick on the first beat and its last triplet.
     fn half_time(&self) -> SectionBar {
-        if self.grid == Grid::Triplets {
+        if self.grid == RhythmGrid::Triplets {
             return self.half_time_shuffle();
         }
         let mut halved = self.clone();
@@ -259,7 +272,7 @@ impl SectionBar {
         halved.backbeat.1 = self.only_at(beat_three, first_touch(&self.backbeat.1));
         halved.cymbal.1 = self.accented_on_one_and_three(&self.cymbal.1);
         if self.loud {
-            halved.cymbal.0 = Drum::Ride;
+            halved.cymbal.0 = KitPieceKind::Ride;
         }
         halved
     }
@@ -296,7 +309,7 @@ impl SectionBar {
     }
 
     /// A riding cymbal's steps with the accents on one and three, its other strokes plain.
-    fn accented_on_one_and_three(&self, steps: &Steps) -> Steps {
+    fn accented_on_one_and_three(&self, steps: &TouchSteps) -> TouchSteps {
         let one_and_three = [0, self.grid.step_of_eighth(BEAT_THREE)];
         (0..steps.len())
             .map(|place| steps[place].and(Some(accent_at(place, &one_and_three))))
@@ -304,7 +317,7 @@ impl SectionBar {
     }
 
     /// A bar struck on some eighths, each placed on the grid, the first with one touch and the rest plainly.
-    fn at_eighths(&self, eighths: &[usize], first: Touch) -> Steps {
+    fn at_eighths(&self, eighths: &[usize], first: Touch) -> TouchSteps {
         let mut steps = self.silent_steps();
         for eighth in eighths {
             steps[self.grid.step_of_eighth(*eighth)] = Some(Touch::Plain);
@@ -328,25 +341,25 @@ impl SectionBar {
     /// The bar under a solo's climb: the riding hand on the ride.
     fn on_the_ride(&self) -> SectionBar {
         let mut ridden = self.clone();
-        ridden.cymbal.0 = Drum::Ride;
+        ridden.cymbal.0 = KitPieceKind::Ride;
         ridden
     }
 
     /// The bar lifting a phrase's end: a closed hat opening on the last eighth, the closed stroke there given up.
     fn lifted(&self) -> SectionBar {
-        if self.cymbal.0 != Drum::ClosedHat {
+        if self.cymbal.0 != KitPieceKind::ClosedHat {
             return self.clone();
         }
         let last = self.grid.step_of_eighth(LAST_EIGHTH);
         let mut lifted = self.clone();
         let touch = self.cymbal.1[last].unwrap_or(Touch::Soft);
         lifted.cymbal.1[last] = None;
-        lifted.others.push((Drum::OpenHat, self.only_at(last, touch)));
+        lifted.others.push((KitPieceKind::OpenHat, self.only_at(last, touch)));
         lifted
     }
 
     /// A kick on every beat, each struck as the kick's own stroke there, or plainly where it had none.
-    fn on_every_beat(&self, kick: &Steps) -> Steps {
+    fn on_every_beat(&self, kick: &TouchSteps) -> TouchSteps {
         let mut steps = kick.clone();
         for place in (0..steps.len()).step_by(self.grid.steps_in_a_beat()) {
             steps[place] = Some(kick[place].unwrap_or(Touch::Plain));
@@ -355,7 +368,7 @@ impl SectionBar {
     }
 
     /// A bar struck once, on one step.
-    fn only_at(&self, place: usize, touch: Touch) -> Steps {
+    fn only_at(&self, place: usize, touch: Touch) -> TouchSteps {
         let mut steps = self.silent_steps();
         steps[place] = Some(touch);
         steps
@@ -372,15 +385,16 @@ fn accent_at(place: usize, one_and_three: &[usize]) -> Touch {
 }
 
 /// The touch of a piece's first stroke in a bar, or a plain one where it strikes nothing.
-fn first_touch(steps: &Steps) -> Touch {
+fn first_touch(steps: &TouchSteps) -> Touch {
     steps.iter().flatten().next().copied().unwrap_or(Touch::Plain)
 }
 
 /// A piece struck on its steps of a bar.
-fn strike(figure: &mut Figure, drum: Drum, steps: &Steps) {
+fn strike(figure: &mut StepFigure, drum: KitPieceKind, steps: &TouchSteps) {
     for (place, touch) in steps.iter().enumerate() {
         if let Some(touch) = touch {
-            figure.steps[place] = Some(Stroke::struck(Sound::Drum(drum.piece()), touch.velocity()));
+            figure.steps[place] =
+                Some(Stroke::struck(StepSound::Drum(drum.piece()), touch.velocity()));
         }
     }
 }

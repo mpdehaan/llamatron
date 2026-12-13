@@ -9,7 +9,7 @@ use llamatron_model::file::data::loading::load;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
-use super::stored::Held;
+use super::stored::StoredAnswer;
 use super::FAILED;
 use crate::constants::commands;
 use crate::digests::sha512_hex;
@@ -20,10 +20,10 @@ const SHOWN_AFTER: usize = 120;
 const SHOWN_BEFORE: usize = 20;
 /// Whether llamatron's answer for a step is the one held: the checksum's where that alone is stored, otherwise compared
 /// as the step's answers are.
-pub(super) fn is_same(step: &str, held: &Held, answer: &str) -> bool {
+pub(super) fn is_same(step: &str, held: &StoredAnswer, answer: &str) -> bool {
     let text = match held {
-        Held::Checksum(digest) => return sha512_hex(answer.as_bytes()) == *digest,
-        Held::Text(text) => text,
+        StoredAnswer::Checksum(digest) => return sha512_hex(answer.as_bytes()) == *digest,
+        StoredAnswer::Text(text) => text,
     };
     match step {
         commands::SAVE => is_same_set(text, answer),
@@ -80,10 +80,10 @@ fn is_equal(first: &Data, second: &Data) -> bool {
 }
 
 /// What to show of an answer that differs from the one held.
-pub(super) fn difference(held: &Held, answer: &str) -> String {
+pub(super) fn difference(held: &StoredAnswer, answer: &str) -> String {
     match held {
-        Held::Checksum(_) => MSG_DIFFERS_FROM_CHECKSUM.to_string(),
-        Held::Text(text) => first_difference(text, answer),
+        StoredAnswer::Checksum(_) => MSG_DIFFERS_FROM_CHECKSUM.to_string(),
+        StoredAnswer::Text(text) => first_difference(text, answer),
     }
 }
 

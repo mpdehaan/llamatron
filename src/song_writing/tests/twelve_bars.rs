@@ -13,7 +13,7 @@ use llamatron_song_writing::chorus_methods::expectation::ExpectationWriter;
 use llamatron_song_writing::chorus_methods::lines::STRONG_BEAT_TICKS;
 use llamatron_song_writing::chorus_methods::stock::StockWriter;
 use llamatron_song_writing::chorus_methods::twelve_bar::{
-    twelve_bar_tune, TwelveBarForm, TwelveBarRequest, TwelveBarTune, TWELVE_BARS,
+    twelve_bar_tune, TwelveBarForm, TwelveBarInputs, TwelveBarTune, TWELVE_BARS,
 };
 use llamatron_song_writing::chorus_methods::writer::Writer;
 use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
@@ -28,7 +28,7 @@ const LINES: usize = 3;
 const TWELVE_BAR: [Numeral; TWELVE_BARS] = [I, I, I, I, IV, IV, I, I, V, IV, I, V];
 
 fn tune_of(writer: &dyn Writer, form: TwelveBarForm, seed: i128) -> TwelveBarTune {
-    let request = TwelveBarRequest { writer, chords: &TWELVE_BAR, form };
+    let request = TwelveBarInputs { writer, chords: &TWELVE_BAR, form };
     twelve_bar_tune(&request, &mut MersenneTwister::new(Seed::Whole(seed)))
 }
 

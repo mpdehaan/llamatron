@@ -7,46 +7,47 @@
 use std::cell::OnceCell;
 use std::collections::HashMap;
 
-use llamatron_core::editing::described::Described as _;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{GeneratorKind, Restart, Shape, CC_ROWS};
-use llamatron_model::objects::clip::ClipSlot;
-use llamatron_model::objects::generators::chords::{ChordsMode, ChordsSettings};
-use llamatron_model::objects::generators::musician::MusicianSettings;
-use llamatron_model::objects::generators::shapes::ShapesSettings;
-use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::scene;
-use llamatron_model::schema::tables::limits::MAX_CLIP_REPEAT;
+use llamatron_model::file::constants::file_format::{GeneratorKind, GeneratorRestart, ShapeWords};
+use llamatron_model::objects::clip::settings::MAX_CLIP_REPEAT;
+use llamatron_model::objects::clip::{self, ClipSlot};
+use llamatron_model::objects::generators::chords::{self, ChordsMode};
+use llamatron_model::objects::generators::musician::TUNE_FROM;
+use llamatron_model::objects::generators::shapes::SWELL_ACCENT;
+use llamatron_model::objects::generators::{GeneratorSettings, CHORDS_FROM, RESTART};
+use llamatron_model::objects::instrument::{Instrument, VELOCITY};
+use llamatron_model::objects::pattern::{Pattern, TIME_SIGNATURE};
+use llamatron_model::objects::{scene, setlist, track};
 use llamatron_model::values::scale::Scale;
 use llamatron_strings::errors;
 
 use crate::chord_source::ChordSource;
-use crate::clip::{Clip, Control};
+use crate::clip::{Clip, ControlChange};
 use crate::error::{refused, Rendered};
 use crate::generators::accompaniment::guitar::{ChordedGuitar, Guitar, GuitarPlace};
 use crate::generators::accompaniment::keys_band::KeysBand;
 use crate::generators::accompaniment::Technique;
 use crate::generators::arp::Arp;
 use crate::generators::chords::{ChordsPlan, Continuation};
-use crate::generators::musician::{Musician, Surroundings};
+use crate::generators::musician::{Musician, MusicianContext};
 use crate::generators::phrasing::Phrasing;
 use crate::generators::timing::TimingGenerator;
-use crate::generators::{Generator, GeneratorPlace};
+use crate::generators::{Generator, GeneratorContext};
 use crate::keyswitch::{switch_notes, SwitchNote, SwitchedSlots};
 use crate::morph::{morph_controls, Blend};
-use crate::order::{ordered_patterns, DrawnWhenAsked, StepOrder};
-use crate::pattern_player::{Pass, PassCall, PassUse, PatternPlayer, Played};
-use crate::realizer::chains::{ChainStep, GeneratorKey};
-use crate::realizer::{ClipAt, SongRealizer, WrittenScene};
-use crate::registers::{draw_place, Registers};
+use crate::order::{ordered_patterns, SeededRandom, StepOrder};
+use crate::pattern_player::{Pass, PassCall, PassUse, PatternPlayer, PatternPlayerContext};
+use crate::realizer::chains::{ChainStep, GeneratorRunId};
+use crate::realizer::{ClipLocation, SceneRepeat, SongRealizer};
+use crate::registers::{draw_place, DrawAccess};
 use crate::shapes::{
-    shape_values, PlacedRamp, PlacedShape, PlacedVelocity, Reshaping, ShapeParts, Velocity,
-    WrittenVelocity, PLACED_SHAPES, SHAPES,
+    shape_values, ClipLoudness, ClipShapes, PlacedRamp, PlacedShape, PlacedVelocity, ShapeParts,
+    StoredLoudness, PLACED_SHAPES, SHAPES,
 };
-use crate::sound::Sound;
+use crate::sound::Playable;
 
 const PROBABILITY_SEED: &str = "{seed}/{scene}/{track}";
 const DIRECTION_SEED: &str = "{seed}/{scene}/{track}/direction";
@@ -55,13 +56,13 @@ const MORPH_DIRECTION_SEED: &str = "{seed}/{scene}/{track}/morph direction";
 /// A morph's amount on its last repeat: all of the target.
 const FULL_MORPH: i128 = 100;
 
-pub struct ClipSlotPlayer<'r, 'a> {
+pub(crate) struct ClipSlotPlayer<'r, 'a> {
     realizer: &'r SongRealizer<'a>,
-    scene: &'r WrittenScene<'a>,
+    scene: &'r SceneRepeat<'a>,
     track_name: &'r str,
     clip_slot: &'a ClipSlot,
     // How the clip's steps meet the draws: counting what they draw, or reading the scene's timeline.
-    registers: &'r Registers,
+    registers: &'r DrawAccess,
     // The track's instrument and the first pattern the clip plays, each found in the set the first time it is asked
     // for and cached while the clip is played, or None where the set has none.
     instrument: OnceCell<Option<&'a Instrument>>,
@@ -69,11 +70,11 @@ pub struct ClipSlotPlayer<'r, 'a> {
 }
 
 impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
-    pub fn new(
+    pub(crate) fn new(
         realizer: &'r SongRealizer<'a>,
-        at: ClipAt<'r, 'a>,
+        at: ClipLocation<'r, 'a>,
         clip_slot: &'a ClipSlot,
-        registers: &'r Registers,
+        registers: &'r DrawAccess,
     ) -> ClipSlotPlayer<'r, 'a> {
         ClipSlotPlayer {
             realizer,
@@ -109,23 +110,23 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     }
 
     /// The finished clip.
-    pub fn play(&self) -> Rendered<Clip> {
+    pub(crate) fn play(&self) -> Rendered<Clip> {
         let setlist = self.realizer.setlist();
         let track = self.realizer.track(self.track_name)?;
         let scale = self.clip_scale()?;
         let counting = self.registers.is_counting();
-        let resets = draw_places(&self.clip_slot.draws_reset());
+        let resets = draw_places(&self.clip_slot.get(&clip::RESET_DRAWS));
         if !resets.is_empty() && self.scene.first_play {
             self.registers.as_clip_starts(&resets);
         }
         // A clip played to count its draws grabs nothing, hears no drift, and runs through no chain or shape, none of which
         // changes what its steps draw or how long it lasts.
-        let grab_track = self.clip_slot.grab_track().filter(|_| !counting);
+        let grab_track = self.clip_slot.own(&clip::GRAB_TRACK).filter(|_| !counting);
         let grab = match grab_track {
             Some(other) => self.realizer.grab_source(self.scene, self.track_name, &other)?,
             None => None,
         };
-        let player = PatternPlayer::new(Played {
+        let player = PatternPlayer::new(PatternPlayerContext {
             setlist,
             song: self.realizer.song(),
             track,
@@ -155,7 +156,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let controls = self.sent_controls(&controls, end)?;
         let keyswitches = self.switch_notes(&switched, end)?;
         // A clip carries its pattern's own time signature, if it has one, for the bars a DAW draws.
-        let signature = self.first_pattern()?.time_signature();
+        let signature = self.first_pattern()?.own(&TIME_SIGNATURE);
         Ok(Clip {
             name: Some(self.clip_slot.display_name()),
             sounds,
@@ -186,9 +187,13 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
 
     /// The CC values the track sends before the clip ends, each lane turned into the track's CC number; a lane the track
     /// has no number for sends nothing.
-    fn sent_controls(&self, controls: &[Control], end: Rational) -> Rendered<Vec<Control>> {
+    fn sent_controls(
+        &self,
+        controls: &[ControlChange],
+        end: Rational,
+    ) -> Rendered<Vec<ControlChange>> {
         let track = self.realizer.track(self.track_name)?;
-        let numbers = track.cc_numbers().unwrap_or_else(|| vec![None; CC_ROWS.len()]);
+        let numbers = track.get(&track::CC);
         Ok(controls
             .iter()
             .filter(|control| control.time < end)
@@ -197,7 +202,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                     .get(control.number as usize)
                     .copied()
                     .flatten()
-                    .map(|number| Control { number, ..*control })
+                    .map(|number| ControlChange { number, ..*control })
             })
             .collect())
     }
@@ -226,7 +231,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             }
             let count = times.entry((step.kind, step.name.clone())).or_insert(0);
             let key =
-                GeneratorKey { kind: step.kind, name: step.name.clone(), times_before: *count };
+                GeneratorRunId { kind: step.kind, name: step.name.clone(), times_before: *count };
             *count += 1;
             let mut generator = self.generator_of(step, index, &key)?;
             clip = generator.generate(&clip)?;
@@ -241,7 +246,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         &self,
         step: &ChainStep,
         index: usize,
-        key: &GeneratorKey,
+        key: &GeneratorRunId,
     ) -> Rendered<Generator> {
         let bar = self.realizer.time_signature().bar_length();
         let generator = match step.kind {
@@ -249,15 +254,15 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 let settings = ChordsPlan::of(&step.settings);
                 let restart = settings.restart();
                 let continuation = self.realizer.continuation(self.clip_at(), key, restart)?;
-                let followed = match step.settings.mode() {
-                    Some(ChordsMode::FollowProgression) => self.realizer.chords_followed(
+                let followed = match step.settings.get(&chords::MODE) {
+                    ChordsMode::FollowProgression => self.realizer.chords_followed(
                         self.scene,
                         self.track_name,
                         settings.chords_from().as_deref(),
                     )?,
                     _ => None,
                 };
-                Generator::Chords(settings.make_generator(bar, &continuation, followed)?)
+                Generator::Chords(settings.make_generator(bar, &continuation, followed))
             }
             GeneratorKind::Accompaniment => self.accompaniment_of(step, index, key)?,
             GeneratorKind::Musician => self.musician_of(step, index, bar)?,
@@ -285,7 +290,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 let seed =
                     self.realizer.chain_step_seed(self.scene, self.track_name, index as i128)?;
                 let continuation = self.continuation_of(step, key)?;
-                let place = GeneratorPlace {
+                let place = GeneratorContext {
                     bar,
                     beat: self.realizer.time_signature().beat_length(),
                     seed,
@@ -308,14 +313,14 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         &self,
         step: &ChainStep,
         index: usize,
-        key: &GeneratorKey,
+        key: &GeneratorRunId,
     ) -> Rendered<Generator> {
         let signature = self.realizer.time_signature();
         let generator = match Technique::of(&step.settings) {
             Technique::Strum => Generator::Unchanged,
             Technique::Guitar => self.guitar_of(step, index, key)?,
             Technique::KeysBand => {
-                let place = GeneratorPlace {
+                let place = GeneratorContext {
                     bar: signature.bar_length(),
                     beat: signature.beat_length(),
                     seed: None,
@@ -329,7 +334,12 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
 
     /// An Accompaniment step's guitar, with its seed along the clip's chains and where it carries on from, over the
     /// chords the track Chords from names unless the clip plays drums.
-    fn guitar_of(&self, step: &ChainStep, index: usize, key: &GeneratorKey) -> Rendered<Generator> {
+    fn guitar_of(
+        &self,
+        step: &ChainStep,
+        index: usize,
+        key: &GeneratorRunId,
+    ) -> Rendered<Generator> {
         let seed = self.realizer.chain_step_seed(self.scene, self.track_name, index as i128)?;
         let continuation = self.continuation_of(step, key)?;
         let place = GuitarPlace {
@@ -347,15 +357,15 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         if self.realizer.plays_drums(self.scene, self.track_name) {
             return Ok(None);
         }
-        let chords_from = step.settings.chords_from();
+        let chords_from = step.settings.own(&CHORDS_FROM);
         self.realizer.chords_followed(self.scene, self.track_name, chords_from.as_deref())
     }
 
     /// A Musician step's generator: its section, the chords it follows unless it plays drums, the tune it hears, and its
     /// seed along the clip's chains.
     fn musician_of(&self, step: &ChainStep, index: usize, bar: Rational) -> Rendered<Generator> {
-        let chords_from = step.settings.chords_from();
-        let tune_from = step.settings.tune_from();
+        let chords_from = step.settings.own(&CHORDS_FROM);
+        let tune_from = step.settings.own(&TUNE_FROM);
         let chords = match self.realizer.plays_drums(self.scene, self.track_name) {
             true => None,
             false => self.realizer.chords_followed(
@@ -364,24 +374,24 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 chords_from.as_deref(),
             )?,
         };
-        let surroundings = Surroundings {
-            section: self.scene.scene.own(&scene::SECTION).map(str::to_string),
+        let surroundings = MusicianContext {
+            section: self.scene.scene.own(&scene::SECTION).map(|kind| kind.word().to_string()),
             chords,
             tune: self.realizer.tune_heard(self.scene, self.track_name, tune_from.as_deref())?,
         };
         let seed = self.realizer.chain_step_seed(self.scene, self.track_name, index as i128)?;
         let place =
-            GeneratorPlace { bar, beat: self.realizer.time_signature().beat_length(), seed };
+            GeneratorContext { bar, beat: self.realizer.time_signature().beat_length(), seed };
         Ok(Generator::Musician(Box::new(Musician::of(&step.settings, &place, surroundings))))
     }
 
     /// The clip being played, by where it is.
-    fn clip_at(&self) -> ClipAt<'r, 'a> {
-        ClipAt { scene: self.scene, track: self.track_name }
+    fn clip_at(&self) -> ClipLocation<'r, 'a> {
+        ClipLocation { scene: self.scene, track: self.track_name }
     }
 
     /// Where a step of the clip's chains carries on from, as its Restart setting says.
-    fn continuation_of(&self, step: &ChainStep, key: &GeneratorKey) -> Rendered<Continuation> {
+    fn continuation_of(&self, step: &ChainStep, key: &GeneratorRunId) -> Rendered<Continuation> {
         self.realizer.continuation(self.clip_at(), key, step.restart())
     }
 
@@ -396,7 +406,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 continue;
             }
             for shape in SHAPES {
-                if shape_values(ShapeParts::of_shapes(&step.settings, shape), 0, bar).is_some() {
+                if shape_values(ShapeParts::of(&step.settings, shape), 0, bar).is_some() {
                     named.insert(shape, step.settings.clone());
                 }
             }
@@ -407,24 +417,20 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         for shape in SHAPES {
             if let Some(settings) = named.get(shape) {
                 let accent = match *shape {
-                    Shape::SWELL => settings.swell_accent(),
+                    ShapeWords::SWELL => settings.get(&SWELL_ACCENT),
                     _ => 0,
                 };
-                let restart = settings.restart();
+                let restart = settings.own(&RESTART);
                 let span = self.realizer.run_span(self.scene, restart, clip_length)?;
                 let offset = self.realizer.run_offset(self.scene, restart)?;
-                if let Some(values) =
-                    shape_values(ShapeParts::of_shapes(settings, shape), accent, bar)
-                {
+                if let Some(values) = shape_values(ShapeParts::of(settings, shape), accent, bar) {
                     placed.insert(shape, PlacedShape { values, span, offset });
                 }
             } else if PLACED_SHAPES.contains(shape) {
-                if let Some(values) =
-                    shape_values(ShapeParts::of_clip(self.clip_slot, shape), 0, bar)
-                {
+                if let Some(values) = shape_values(ShapeParts::of(self.clip_slot, shape), 0, bar) {
                     placed.insert(shape, PlacedShape::from_the_start(values, clip_length));
                 } else if let Some(values) =
-                    shape_values(ShapeParts::of_scene(self.scene.scene, shape), 0, bar)
+                    shape_values(ShapeParts::of(self.scene.scene, shape), 0, bar)
                 {
                     placed.insert(shape, PlacedShape::from_the_start(values, scene_length));
                 }
@@ -434,10 +440,10 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         if placed.is_empty() && velocity.is_none() {
             return Ok(clip);
         }
-        let reshaping = Reshaping {
-            density: placed.remove(Shape::DENSITY),
-            swell: placed.remove(Shape::SWELL),
-            articulate: placed.remove(Shape::ARTICULATE),
+        let reshaping = ClipShapes {
+            density: placed.remove(ShapeWords::DENSITY),
+            swell: placed.remove(ShapeWords::SWELL),
+            articulate: placed.remove(ShapeWords::ARTICULATE),
             velocity,
             span: clip_length,
             bar,
@@ -457,20 +463,17 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     ) -> Rendered<Option<PlacedVelocity>> {
         let track = self.realizer.track(self.track_name)?;
         let percent = |value: i64| Rational::whole(i128::from(value));
-        let instrument = self.instrument()?.and_then(Instrument::velocity);
-        let outer = [
-            instrument.map(percent),
-            track.own_velocity_percent().map(|velocity| Rational::whole(i128::from(velocity))),
-        ];
-        let velocity = Velocity::of(
-            &WrittenVelocity::of_scene(self.scene.scene),
-            &WrittenVelocity::of_clip(self.clip_slot),
+        let instrument = self.instrument()?.and_then(|instrument| instrument.own(&VELOCITY));
+        let outer = [instrument.map(percent), track.own(&track::VELOCITY).map(percent)];
+        let velocity = ClipLoudness::of(
+            &StoredLoudness::of(self.scene.scene),
+            &StoredLoudness::of(self.clip_slot),
             &outer,
         );
         if velocity.changes_nothing() {
             return Ok(None);
         }
-        let before = self.realizer.run_offset(self.scene, Some(Restart::OnNewScene))?;
+        let before = self.realizer.run_offset(self.scene, Some(GeneratorRestart::OnNewScene))?;
         let ramp_in = velocity.ramp_in.map(|ramp| PlacedRamp {
             start: ramp.start,
             end: ramp.end,
@@ -481,9 +484,12 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             None => None,
             Some(ramp) => {
                 let end = if !ramp.of_clip {
-                    self.realizer.run_span(self.scene, Some(Restart::OnNewScene), clip_length)?
-                        - before
-                } else if self.clip_slot.loops() {
+                    self.realizer.run_span(
+                        self.scene,
+                        Some(GeneratorRestart::OnNewScene),
+                        clip_length,
+                    )? - before
+                } else if self.clip_slot.get(&clip::LOOP) {
                     scene_length
                 } else {
                     clip_length
@@ -505,14 +511,14 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     }
 
     /// The step size of the pattern the clip plays.
-    pub fn pattern_step(&self) -> Rendered<Rational> {
+    pub(crate) fn pattern_step(&self) -> Rendered<Rational> {
         let setlist = self.realizer.setlist();
         Ok(setlist.pattern_step_size(self.first_pattern()?))
     }
 
     /// The scale the clip plays in: its own, or else its scene's, which is the song's when the scene has none.
     fn scale_name(&self) -> Option<String> {
-        self.clip_slot.scale_name().or_else(|| self.scene.scale_name.clone())
+        self.clip_slot.own(&clip::SCALE).or_else(|| self.scene.scale_name.clone())
     }
 
     /// The clip's scale rooted at the octave of the first note its pattern plays, or None where nothing gives it one.
@@ -522,10 +528,10 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         };
         let setlist = self.realizer.setlist();
         let named = setlist.named_scale(&name).ok_or_else(|| {
-            refused(errors::ERR_SCENE_NO_SUCH_SCALE, &[(file_format::SongSetting::SCALE, &name)])
+            refused(errors::ERR_SCENE_NO_SUCH_SCALE, &[(file_format::SongWords::SCALE, &name)])
         })?;
         let pattern = self.first_pattern()?;
-        let octave = pattern.first_octave().unwrap_or(setlist.default_octave());
+        let octave = pattern.first_octave().unwrap_or(setlist.get(&setlist::DEFAULT_OCTAVE));
         named
             .scale_at(octave)
             .map(Some)
@@ -549,16 +555,20 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         scale: Option<Scale>,
         fill: Option<Rational>,
     ) -> Rendered<(Clip, Vec<SwitchedSlots>)> {
-        let mut rolls = DrawnWhenAsked::new(self.seed_for(PROBABILITY_SEED));
-        let mut order = StepOrder::new(DrawnWhenAsked::new(self.seed_for(DIRECTION_SEED)));
-        let mut pattern_rolls = DrawnWhenAsked::new(self.seed_for(PATTERN_ORDER_SEED));
+        let mut rolls = SeededRandom::new(self.seed_for(PROBABILITY_SEED));
+        let mut order = StepOrder::new(SeededRandom::new(self.seed_for(DIRECTION_SEED)));
+        let mut pattern_rolls = SeededRandom::new(self.seed_for(PATTERN_ORDER_SEED));
         let mut target_order =
-            StepOrder::new(DrawnWhenAsked::new(self.seed_for(MORPH_DIRECTION_SEED)));
-        let repeat = self.clip_slot.repeat();
+            StepOrder::new(SeededRandom::new(self.seed_for(MORPH_DIRECTION_SEED)));
+        let repeat = self.clip_slot.get(&clip::REPEAT);
         // A looping clip that a step of its pattern can stop plays until the step's statement holds, giving up after the
         // most passes a clip can repeat.
-        let most = if fill.is_none() && self.clip_slot.loops() { MAX_CLIP_REPEAT } else { repeat };
-        let mut so_far = PassesSoFar::default();
+        let most = if fill.is_none() && self.clip_slot.get(&clip::LOOP) {
+            MAX_CLIP_REPEAT
+        } else {
+            repeat
+        };
+        let mut so_far = ClipSoFar::default();
         let mut place = 0;
         loop {
             let going = match fill {
@@ -569,16 +579,16 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 break;
             }
             let names = ordered_patterns(
-                &self.clip_slot.pattern_names(),
-                self.clip_slot.pattern_order().as_deref(),
+                &self.clip_slot.get(&clip::PATTERNS),
+                self.clip_slot.own(&clip::PATTERN_ORDER).map(ClosedSet::word),
                 place,
                 &mut pattern_rolls,
             );
             let start = so_far.length;
-            let mut passing = Passing { player, rolls: &mut rolls, order: &mut order };
+            let mut passing = PassTools { player, rolls: &mut rolls, order: &mut order };
             let played = self.play_patterns(&mut passing, &names, start)?;
-            let mut aiming = Passing { player, rolls: &mut rolls, order: &mut target_order };
-            let morph = MorphAt { place: place % repeat, repeat, scale, start };
+            let mut aiming = PassTools { player, rolls: &mut rolls, order: &mut target_order };
+            let morph = MorphPosition { place: place % repeat, repeat, scale, start };
             let played = self.morphed(played, &mut aiming, &morph)?;
             if played.length == Rational::ZERO {
                 break;
@@ -606,34 +616,27 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     fn morphed(
         &self,
         played: Pass,
-        aiming: &mut Passing<'_, '_>,
-        morph: &MorphAt,
+        aiming: &mut PassTools<'_, '_>,
+        morph: &MorphPosition,
     ) -> Rendered<Pass> {
-        let MorphAt { place, repeat, scale, start } = *morph;
+        let MorphPosition { place, repeat, scale, start } = *morph;
         let player = aiming.player;
-        let Some(target_name) = self.clip_slot.morph_to() else {
+        let Some(target_name) = self.clip_slot.own(&clip::MORPH_TO) else {
             return Ok(played);
         };
         let mut length = Rational::ZERO;
-        for name in self.clip_slot.pattern_names() {
+        for name in self.clip_slot.get(&clip::PATTERNS) {
             length = length + player.pattern_length(player.pattern(&name)?);
         }
         // A morph needs two repeats or more, which the file holds it to; one repeat has no pass to morph across.
-        if played.length != length
-            || played.sounds.is_empty()
-            || repeat < llamatron_model::objects::clip::MIN_MORPH_REPEAT
-        {
+        if played.length != length || played.sounds.is_empty() || repeat < clip::MIN_MORPH_REPEAT {
             return Ok(played);
         }
-        let Some(mode) = self.clip_slot.morph_style() else {
-            return Err(crate::error::RenderError::Refused(
-                errors::ERR_MORPH_NEEDS_STYLE.to_string(),
-            ));
-        };
-        let direction = self.clip_slot.direction();
+        let mode = self.clip_slot.get(&clip::MORPH_STYLE);
+        let direction = self.clip_slot.own(&clip::DIRECTION);
         let target_call = PassCall {
             pattern_name: &target_name,
-            direction: direction.as_deref(),
+            direction,
             start,
             registers: self.registers,
             pass_use: PassUse::Target,
@@ -654,29 +657,29 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     /// One pass through the clip's patterns in the order given, each played whole after the one before.
     fn play_patterns(
         &self,
-        passing: &mut Passing<'_, '_>,
+        passing: &mut PassTools<'_, '_>,
         names: &[String],
         start: Rational,
     ) -> Rendered<Pass> {
         let player = passing.player;
-        let direction = self.clip_slot.direction();
+        let direction = self.clip_slot.own(&clip::DIRECTION);
         if names.len() == 1 {
             let call = PassCall {
                 pattern_name: &names[0],
-                direction: direction.as_deref(),
+                direction,
                 start,
                 registers: self.registers,
                 pass_use: PassUse::Played,
             };
             return player.play_pass(&call, passing.rolls, passing.order);
         }
-        let mut so_far = PassesSoFar::default();
+        let mut so_far = ClipSoFar::default();
         let mut tied_from_before = Rational::ZERO;
         let mut done = false;
         for (place, name) in names.iter().enumerate() {
             let call = PassCall {
                 pattern_name: name,
-                direction: direction.as_deref(),
+                direction,
                 start: start + so_far.length,
                 registers: self.registers,
                 pass_use: PassUse::Played,
@@ -708,15 +711,15 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
 }
 
 /// What plays a pass: the pattern player, the draws of its steps' Probability, and the order it walks its steps in.
-struct Passing<'p, 'd> {
+struct PassTools<'p, 'd> {
     player: &'d PatternPlayer<'p>,
-    rolls: &'d mut DrawnWhenAsked,
+    rolls: &'d mut SeededRandom,
     order: &'d mut StepOrder,
 }
 
 /// Where a pass stands in the clip's morph: its place among the clip's repeats and how many there are, the clip's
 /// scale, and when the pass starts.
-struct MorphAt {
+struct MorphPosition {
     place: i64,
     repeat: i64,
     scale: Option<Scale>,
@@ -726,14 +729,14 @@ struct MorphAt {
 /// What the passes played so far add up to: their sounds end to end, their controls and keyswitches each moved to
 /// where its pass starts, and their length.
 #[derive(Default)]
-struct PassesSoFar {
-    sounds: Vec<Sound>,
-    controls: Vec<Control>,
+struct ClipSoFar {
+    sounds: Vec<Playable>,
+    controls: Vec<ControlChange>,
     keyswitches: Vec<SwitchedSlots>,
     length: Rational,
 }
 
-impl PassesSoFar {
+impl ClipSoFar {
     /// The note still sounding where the passes end, and a keyswitch held there, last for the ties a new pass starts
     /// with; a pass that starts with none changes nothing.
     fn hold_ties(&mut self, tied: Rational) {
@@ -756,7 +759,7 @@ impl PassesSoFar {
 }
 
 /// The sounds a clip finishes with: a looping clip's cut where its scene ends, and the whole of what any other clip played.
-fn finished_sounds(clip: &Clip, looping: bool, fill: Option<Rational>) -> Rendered<Vec<Sound>> {
+fn finished_sounds(clip: &Clip, looping: bool, fill: Option<Rational>) -> Rendered<Vec<Playable>> {
     let Some(fill) = fill.filter(|_| looping) else {
         return clip.played_sounds();
     };
@@ -771,19 +774,19 @@ fn finished_sounds(clip: &Clip, looping: bool, fill: Option<Rational>) -> Render
 
 /// A clip's sounds with the note still sounding at their end held for extra longer, for ties that follow; a rest at the end
 /// means nothing sounds, unless it is the rest of a pass of ties after a held note that sounds through it.
-fn tied_on(mut sounds: Vec<Sound>, extra: Rational) -> Vec<Sound> {
+fn tied_on(mut sounds: Vec<Playable>, extra: Rational) -> Vec<Playable> {
     let Some(last) = sounds.last().cloned() else {
         return sounds;
     };
     let place = last.place();
     let held = match &last {
-        Sound::Note(_) | Sound::Chord { .. } => {
-            Sound::held(last.lasting(Some(place + extra)), place)
+        Playable::Note(_) | Playable::Chord { .. } => {
+            Playable::held(last.lasting(Some(place + extra)), place)
         }
-        Sound::Held { sound, .. } if place <= sound.place() => {
-            Sound::held(sound.lasting(Some(sound.place() + extra)), place)
+        Playable::Held { sound, .. } if place <= sound.place() => {
+            Playable::held(sound.lasting(Some(sound.place() + extra)), place)
         }
-        Sound::Rest(_) => return held_through_rests(sounds, extra),
+        Playable::Rest(_) => return held_through_rests(sounds, extra),
         _ => return sounds,
     };
     let end = sounds.len() - 1;
@@ -791,7 +794,7 @@ fn tied_on(mut sounds: Vec<Sound>, extra: Rational) -> Vec<Sound> {
     sounds
 }
 
-fn held_through_rests(mut sounds: Vec<Sound>, extra: Rational) -> Vec<Sound> {
+fn held_through_rests(mut sounds: Vec<Playable>, extra: Rational) -> Vec<Playable> {
     let mut first_rest = sounds.len();
     let mut resting = Rational::ZERO;
     while first_rest > 0 && sounds[first_rest - 1].is_rest() {
@@ -801,18 +804,18 @@ fn held_through_rests(mut sounds: Vec<Sound>, extra: Rational) -> Vec<Sound> {
     if first_rest == 0 {
         return sounds;
     }
-    let Sound::Held { length, sound } = &sounds[first_rest - 1] else {
+    let Playable::Held { length, sound } = &sounds[first_rest - 1] else {
         return sounds;
     };
     if sound.place() != *length + resting {
         return sounds;
     }
-    sounds[first_rest - 1] = Sound::held(sound.lasting(Some(sound.place() + extra)), *length);
+    sounds[first_rest - 1] = Playable::held(sound.lasting(Some(sound.place() + extra)), *length);
     sounds
 }
 
 /// The places of the draws named, each once, in order.
-pub fn draw_places(names: &[String]) -> Vec<usize> {
+pub(crate) fn draw_places(names: &[String]) -> Vec<usize> {
     let mut places: Vec<usize> = names.iter().filter_map(|name| draw_place(name)).collect();
     places.sort();
     places.dedup();

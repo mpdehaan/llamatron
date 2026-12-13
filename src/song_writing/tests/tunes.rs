@@ -5,14 +5,18 @@
 //! note lands on the home degree, the verse stays a third or more under the main idea's peak, the main idea's long note stands on a tone
 //! of the chord under it, and different seeds give different main ideas.
 
+use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::word::ClosedSet;
+use llamatron_model::objects::choices::root_name::RootName;
 use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, ROCK};
-use llamatron_model::values::tables::note::{NoteName, SEMITONES_ABOVE_C};
+use llamatron_model::values::tables::note::SEMITONES_ABOVE_C;
 use llamatron_music_theory::hook_measures::longest_note;
 use llamatron_music_theory::tune::{midi_of, TuneNote};
-use llamatron_song_writing::chart::{Chart, Choices, Part, Section};
+use llamatron_song_writing::chart::{Chart, Section, SectionKind};
+use llamatron_song_writing::choices::{WizardChoices, KEY};
 use llamatron_song_writing::chorus_methods::lines::LINE_TICKS;
 use llamatron_song_writing::chorus_methods::operations::Operation;
-use llamatron_song_writing::chorus_methods::plans::{LinePlan, Role};
+use llamatron_song_writing::chorus_methods::plans::{LinePlan, LineRole};
 use llamatron_song_writing::genres::presets_of;
 use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
 use llamatron_strings::utils::pairs::lookup;
@@ -25,16 +29,16 @@ const HOME_DEGREE: i64 = 1;
 const PEAK_LOWEST: i64 = 72;
 const PEAK_HIGHEST: i64 = 76;
 /// A key a person might choose, which none of the subgenre's keys is.
-const CHOSEN_KEY: &str = NoteName::F;
+const CHOSEN_KEY: RootName = RootName::F;
 
 #[cfg(test)]
 fn chart_of(seed: i64) -> Chart {
     let subgenre = presets_of(ROCK, ARENA_ROCK).expect("the wizard writes arena rock");
-    Chart::write(&Choices::new(subgenre, seed))
+    Chart::write(&WizardChoices::new(subgenre, seed))
 }
 
 #[cfg(test)]
-fn sections_of(chart: &Chart, part: Part) -> Vec<&Section> {
+fn sections_of(chart: &Chart, part: SectionKind) -> Vec<&Section> {
     chart.sections.iter().filter(|section| section.part == part).collect()
 }
 
@@ -51,11 +55,11 @@ fn statement_at(tune: &[TuneNote], from: usize, count: usize) -> Vec<TuneNote> {
 /// The places of the lines a plan states the hook unchanged in, its ending aside.
 #[cfg(test)]
 fn hook_lines(plan: LinePlan) -> Vec<usize> {
-    let exact = Role::FromHook(&[Operation::Exact]);
+    let exact = LineRole::FromHook(&[Operation::Exact]);
     plan.lines()
         .iter()
         .enumerate()
-        .filter(|(_, planned)| planned.role == Role::Hook || planned.role == exact)
+        .filter(|(_, planned)| planned.role == LineRole::Hook || planned.role == exact)
         .map(|(place, _)| place)
         .collect()
 }
@@ -77,7 +81,7 @@ fn every_chorus_states_the_main_idea_wherever_its_plan_puts_the_hook() {
         let idea = &chart.main_idea.notes;
         let plan = chart.chorus.as_ref().map(|tune| tune.plan).expect("arena rock has a chorus");
         assert!(!idea.is_empty(), "seed {seed}: a main idea");
-        for chorus in sections_of(&chart, Part::Chorus) {
+        for chorus in sections_of(&chart, SectionKind::Chorus) {
             assert_hook_stated(&chorus.tune, idea, plan);
         }
     }
@@ -96,7 +100,7 @@ fn assert_hook_stated(tune: &[TuneNote], idea: &[TuneNote], plan: LinePlan) {
 fn every_chorus_lands_on_the_home_degree() {
     for seed in SEEDS {
         let chart = chart_of(seed);
-        for chorus in sections_of(&chart, Part::Chorus) {
+        for chorus in sections_of(&chart, SectionKind::Chorus) {
             let last = chorus.tune.last().expect("the chorus has a tune");
             assert_eq!(last.degree(), HOME_DEGREE, "seed {seed}");
         }
@@ -108,7 +112,7 @@ fn every_verse_stays_a_third_under_the_main_ideas_peak() {
     for seed in SEEDS {
         let chart = chart_of(seed);
         let peak = chart.main_idea.notes.iter().map(|note| note.step).max().expect("a peak");
-        for verse in sections_of(&chart, Part::Verse) {
+        for verse in sections_of(&chart, SectionKind::Verse) {
             let highest =
                 verse.tune.iter().map(|note| note.step).max().expect("the verse has a tune");
             assert!(highest <= peak - VERSE_UNDER_PEAK, "seed {seed}: {highest} against {peak}");
@@ -120,7 +124,7 @@ fn every_verse_stays_a_third_under_the_main_ideas_peak() {
 fn the_main_ideas_long_note_stands_on_its_chord() {
     for seed in SEEDS {
         let chart = chart_of(seed);
-        let chorus = sections_of(&chart, Part::Chorus)[0];
+        let chorus = sections_of(&chart, SectionKind::Chorus)[0];
         let longest = longest_note(&chart.main_idea.notes).expect("a long note");
         let chord = chorus.chords[longest.start / TICKS_IN_A_BAR];
         assert!(chord.tones_in_key().contains(&longest.degree()), "seed {seed}");
@@ -146,10 +150,10 @@ fn the_main_ideas_peak_lands_in_the_singers_high_window() {
 fn a_chosen_key_is_kept_and_only_the_tunes_octave_moves() {
     let subgenre = presets_of(ROCK, ARENA_ROCK).expect("the wizard writes arena rock");
     for seed in SEEDS {
-        let mut choices = Choices::new(subgenre, seed);
-        choices.set_key(Some(CHOSEN_KEY));
+        let mut choices = WizardChoices::new(subgenre, seed);
+        assert!(choices.set(&KEY, Some(CHOSEN_KEY)).is_ok());
         let chart = Chart::write(&choices);
-        assert_eq!(chart.frame.key, CHOSEN_KEY, "seed {seed}");
+        assert_eq!(chart.frame.key, CHOSEN_KEY.word(), "seed {seed}");
     }
 }
 

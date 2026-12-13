@@ -5,24 +5,24 @@
 //! Stability.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Entry, Layout};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::units::{seconds_from_tenths, share};
 
 use super::{vactrol, VactrolCell, AGE, MEMORY, RESPONSE, STABILITY, TRIGGER, TRIGGER_TIME};
 use crate::constants::spec;
-use crate::settings::part_heading;
-use crate::synth::envelopes::{envelope_layout, EnvelopePart};
-use crate::synth::photocell::Lit;
+use crate::registry::part_heading;
+use crate::synth::envelopes::{envelope_layout, CompiledEnvelope};
+use crate::synth::photocell::CellLighting;
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct VactrolEnvelope {
+pub(crate) struct VactrolEnvelope {
     settings: Settings,
 }
 
 impl VactrolEnvelope {
     /// The envelope as the voice plays it.
-    pub fn compiled(&self) -> EnvelopePart {
+    pub(crate) fn compiled(&self) -> CompiledEnvelope {
         vactrol(VactrolCell {
             response: share(self.get(&RESPONSE)),
             age: share(self.get(&AGE)),
@@ -34,7 +34,7 @@ impl VactrolEnvelope {
     }
 }
 
-impl Described for VactrolEnvelope {
+impl HasSettings for VactrolEnvelope {
     fn settings(&self) -> &Settings {
         &self.settings
     }
@@ -42,21 +42,23 @@ impl Described for VactrolEnvelope {
     fn settings_mut(&mut self) -> &mut Settings {
         &mut self.settings
     }
+}
 
+impl HasLayout for VactrolEnvelope {
     fn of(settings: Settings) -> VactrolEnvelope {
         VactrolEnvelope { settings }
     }
 
-    fn layout() -> Layout<VactrolEnvelope> {
+    fn layout() -> ObjectLayout<VactrolEnvelope> {
         envelope_layout(vec![
-            Entry::of(&TRIGGER),
+            ObjectSetting::of(&TRIGGER),
             // A flash's length acts only while a flash lights the cell.
-            Entry::of(&TRIGGER_TIME)
-                .when(|vactrol: &VactrolEnvelope| vactrol.get(&TRIGGER) == Lit::ByFlash),
-            Entry::of(&RESPONSE),
-            Entry::of(&MEMORY),
-            Entry::of(&AGE),
-            Entry::of(&STABILITY),
+            ObjectSetting::of(&TRIGGER_TIME)
+                .when(|vactrol: &VactrolEnvelope| vactrol.get(&TRIGGER) == CellLighting::ByFlash),
+            ObjectSetting::of(&RESPONSE),
+            ObjectSetting::of(&MEMORY),
+            ObjectSetting::of(&AGE),
+            ObjectSetting::of(&STABILITY),
         ])
     }
 

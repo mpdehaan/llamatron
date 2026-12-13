@@ -64,15 +64,15 @@ fn omitted_symbol_rank(symbol: &str) -> i64 {
 /// A chord named: its symbol, None for a note doubled alone, its inversion, the MIDI number its degree is written from, its
 /// Double and Omit, its Bass with whether the Bass Octave plays, and its one tension.
 #[derive(Clone, Debug, PartialEq)]
-pub struct NamedChord {
-    pub symbol: Option<&'static str>,
-    pub inversion: i64,
-    pub root: i64,
-    pub doubling: Option<&'static str>,
-    pub omission: Option<&'static str>,
-    pub bass: Option<i64>,
-    pub bass_octave: bool,
-    pub tension: Option<&'static str>,
+pub(crate) struct NamedChord {
+    pub(crate) symbol: Option<&'static str>,
+    pub(crate) inversion: i64,
+    pub(crate) root: i64,
+    pub(crate) doubling: Option<&'static str>,
+    pub(crate) omission: Option<&'static str>,
+    pub(crate) bass: Option<i64>,
+    pub(crate) bass_octave: bool,
+    pub(crate) tension: Option<&'static str>,
 }
 
 impl NamedChord {
@@ -87,12 +87,12 @@ impl NamedChord {
 
 /// What a chord is heard against: the key's pitch classes, or None where it isn't known, and the reading of the step before.
 #[derive(Clone, Debug, Default)]
-pub struct Hearing {
-    pub in_key: Option<Vec<i64>>,
-    pub before: Option<NamedChord>,
+pub(crate) struct ChordNamingContext {
+    pub(crate) in_key: Option<Vec<i64>>,
+    pub(crate) before: Option<NamedChord>,
 }
 
-impl Hearing {
+impl ChordNamingContext {
     fn ranked(&self, readings: Vec<NamedChord>) -> NamedChord {
         let mut readings = readings;
         readings.sort_by_key(|named| {
@@ -107,13 +107,13 @@ impl Hearing {
             .is_none_or(|key| key.contains(&named.root.rem_euclid(HALF_STEPS_PER_OCTAVE)))
     }
 
-    pub fn after(&self, named: &NamedChord) -> Hearing {
-        Hearing { in_key: self.in_key.clone(), before: Some(named.clone()) }
+    pub(crate) fn after(&self, named: &NamedChord) -> ChordNamingContext {
+        ChordNamingContext { in_key: self.in_key.clone(), before: Some(named.clone()) }
     }
 }
 
 #[derive(Clone, Copy, Debug)]
-struct Reading {
+struct ChordReading {
     symbol: &'static str,
     omission: Option<&'static str>,
     tension: Option<&'static str>,
@@ -121,7 +121,7 @@ struct Reading {
     root: i64,
 }
 
-impl Reading {
+impl ChordReading {
     fn kind_rank(&self) -> (i64, i64) {
         (omission_rank(self.omission, self.tension.is_some()), tension_rank(self.tension))
     }
@@ -168,17 +168,17 @@ fn inverted(notes: &[i64], inversion: usize) -> Option<Vec<i64>> {
 }
 
 /// Every shape a chord can sound, by its notes' half steps above its lowest, with each reading, in the order they were made.
-fn voicings() -> &'static HashMap<Vec<i64>, Vec<Reading>> {
-    static TABLE: OnceLock<HashMap<Vec<i64>, Vec<Reading>>> = OnceLock::new();
+fn voicings() -> &'static HashMap<Vec<i64>, Vec<ChordReading>> {
+    static TABLE: OnceLock<HashMap<Vec<i64>, Vec<ChordReading>>> = OnceLock::new();
     TABLE.get_or_init(|| {
-        let mut table: HashMap<Vec<i64>, Vec<Reading>> = HashMap::new();
+        let mut table: HashMap<Vec<i64>, Vec<ChordReading>> = HashMap::new();
         for omission in
             std::iter::once(None).chain(OMISSIONS.iter().map(|omission| Some(*omission)))
         {
             for tension in std::iter::once(None).chain(TENSIONS.iter().map(|(name, _)| Some(*name)))
             {
                 for (symbol, shape) in crate_fixed_chords() {
-                    let chord = Reading { symbol, omission, tension, inversion: 0, root: 0 };
+                    let chord = ChordReading { symbol, omission, tension, inversion: 0, root: 0 };
                     add_inversions(&mut table, shape, chord);
                 }
             }
@@ -189,7 +189,11 @@ fn voicings() -> &'static HashMap<Vec<i64>, Vec<Reading>> {
 
 /// Add every inversion of a chord, from its shape with its omission and tension, to the table of shapes, where the
 /// chord can take them: an omission only on a triad, and a tension never on an interval.
-fn add_inversions(table: &mut HashMap<Vec<i64>, Vec<Reading>>, shape: &[i64], chord: Reading) {
+fn add_inversions(
+    table: &mut HashMap<Vec<i64>, Vec<ChordReading>>,
+    shape: &[i64],
+    chord: ChordReading,
+) {
     if chord.omission.is_some() && shape.len() != TRIAD {
         return;
     }
@@ -205,7 +209,7 @@ fn add_inversions(table: &mut HashMap<Vec<i64>, Vec<Reading>>, shape: &[i64], ch
         };
         let lowest = voiced[0];
         let key: Vec<i64> = voiced.iter().map(|note| note - lowest).collect();
-        table.entry(key).or_default().push(Reading {
+        table.entry(key).or_default().push(ChordReading {
             inversion: inversion as i64,
             root: -lowest,
             ..chord
@@ -219,20 +223,24 @@ fn crate_fixed_chords() -> &'static [(&'static str, &'static [i64])] {
 
 /// The changes a reading of a chord makes to its plain form: a note left out, a tension added, both or neither.
 #[derive(Clone, Copy)]
-struct Changes {
+struct ChordAlterations {
     omitted: bool,
     tensioned: bool,
 }
 
-impl Changes {
-    const NONE: Changes = Changes { omitted: false, tensioned: false };
-    const AN_OMISSION: Changes = Changes { omitted: true, tensioned: false };
-    const A_TENSION: Changes = Changes { omitted: false, tensioned: true };
-    const BOTH: Changes = Changes { omitted: true, tensioned: true };
+impl ChordAlterations {
+    const NONE: ChordAlterations = ChordAlterations { omitted: false, tensioned: false };
+    const AN_OMISSION: ChordAlterations = ChordAlterations { omitted: true, tensioned: false };
+    const A_TENSION: ChordAlterations = ChordAlterations { omitted: false, tensioned: true };
+    const BOTH: ChordAlterations = ChordAlterations { omitted: true, tensioned: true };
 }
 
-fn voiced_chord(pitches: &[i64], hearing: &Hearing, changes: Changes) -> Option<NamedChord> {
-    let Changes { omitted, tensioned } = changes;
+fn voiced_chord(
+    pitches: &[i64],
+    hearing: &ChordNamingContext,
+    changes: ChordAlterations,
+) -> Option<NamedChord> {
+    let ChordAlterations { omitted, tensioned } = changes;
     let mut unique = pitches.to_vec();
     unique.dedup();
     if pitches.len() < FEWEST_NOTES || unique.len() != pitches.len() {
@@ -240,7 +248,7 @@ fn voiced_chord(pitches: &[i64], hearing: &Hearing, changes: Changes) -> Option<
     }
     let lowest = pitches[0];
     let key: Vec<i64> = pitches.iter().map(|pitch| pitch - lowest).collect();
-    let mut readings: Vec<Reading> = voicings()
+    let mut readings: Vec<ChordReading> = voicings()
         .get(&key)
         .map(|found| {
             found
@@ -255,8 +263,8 @@ fn voiced_chord(pitches: &[i64], hearing: &Hearing, changes: Changes) -> Option<
     if readings.is_empty() {
         return None;
     }
-    let soonest = readings.iter().map(Reading::kind_rank).min()?;
-    readings.sort_by_key(Reading::rank);
+    let soonest = readings.iter().map(ChordReading::kind_rank).min()?;
+    readings.sort_by_key(ChordReading::rank);
     let named: Vec<NamedChord> = readings
         .iter()
         .filter(|reading| reading.kind_rank() == soonest)
@@ -276,9 +284,9 @@ fn voiced_chord(pitches: &[i64], hearing: &Hearing, changes: Changes) -> Option<
 
 fn doubled_notes(doubling: &str) -> (isize, Option<isize>, i64) {
     match doubling {
-        file_format::Doubling::LOW_UP => (0, Some(1), 1),
-        file_format::Doubling::ALL_UP => (0, None, 1),
-        file_format::Doubling::ALL_DOWN => (0, None, -1),
+        file_format::DoublingWords::LOW_UP => (0, Some(1), 1),
+        file_format::DoublingWords::ALL_UP => (0, None, 1),
+        file_format::DoublingWords::ALL_DOWN => (0, None, -1),
         _ => (-1, None, -1),
     }
 }
@@ -333,8 +341,12 @@ fn doubled_pitches(pitches: &[i64], doubling: &str) -> Vec<i64> {
     all
 }
 
-fn doubled_chord(pitches: &[i64], hearing: &Hearing, changes: Changes) -> Option<NamedChord> {
-    let Changes { omitted, tensioned } = changes;
+fn doubled_chord(
+    pitches: &[i64],
+    hearing: &ChordNamingContext,
+    changes: ChordAlterations,
+) -> Option<NamedChord> {
+    let ChordAlterations { omitted, tensioned } = changes;
     for doubling in DOUBLINGS.iter().copied() {
         let Some(undoubled) = undoubled_pitches(pitches, doubling) else {
             continue;
@@ -361,23 +373,23 @@ fn doubled_chord(pitches: &[i64], hearing: &Hearing, changes: Changes) -> Option
     None
 }
 
-fn plain_chord(pitches: &[i64], hearing: &Hearing) -> Option<NamedChord> {
-    voiced_chord(pitches, hearing, Changes::NONE)
+fn plain_chord(pitches: &[i64], hearing: &ChordNamingContext) -> Option<NamedChord> {
+    voiced_chord(pitches, hearing, ChordAlterations::NONE)
 }
 
-fn chord_with_one_change(pitches: &[i64], hearing: &Hearing) -> Option<NamedChord> {
-    doubled_chord(pitches, hearing, Changes::NONE)
-        .or_else(|| voiced_chord(pitches, hearing, Changes::AN_OMISSION))
-        .or_else(|| voiced_chord(pitches, hearing, Changes::A_TENSION))
+fn chord_with_one_change(pitches: &[i64], hearing: &ChordNamingContext) -> Option<NamedChord> {
+    doubled_chord(pitches, hearing, ChordAlterations::NONE)
+        .or_else(|| voiced_chord(pitches, hearing, ChordAlterations::AN_OMISSION))
+        .or_else(|| voiced_chord(pitches, hearing, ChordAlterations::A_TENSION))
 }
 
-fn chord_with_two_changes(pitches: &[i64], hearing: &Hearing) -> Option<NamedChord> {
-    doubled_chord(pitches, hearing, Changes::AN_OMISSION)
-        .or_else(|| doubled_chord(pitches, hearing, Changes::A_TENSION))
-        .or_else(|| voiced_chord(pitches, hearing, Changes::BOTH))
+fn chord_with_two_changes(pitches: &[i64], hearing: &ChordNamingContext) -> Option<NamedChord> {
+    doubled_chord(pitches, hearing, ChordAlterations::AN_OMISSION)
+        .or_else(|| doubled_chord(pitches, hearing, ChordAlterations::A_TENSION))
+        .or_else(|| voiced_chord(pitches, hearing, ChordAlterations::BOTH))
 }
 
-fn slash_chord(pitches: &[i64], hearing: &Hearing) -> Option<NamedChord> {
+fn slash_chord(pitches: &[i64], hearing: &ChordNamingContext) -> Option<NamedChord> {
     let bass_octave =
         pitches.len() > DOUBLED_BASS_OVER && pitches[1] - pitches[0] == HALF_STEPS_PER_OCTAVE;
     let under = if bass_octave { DOUBLED_BASS } else { 1 };
@@ -401,7 +413,7 @@ fn slash_chord(pitches: &[i64], hearing: &Hearing) -> Option<NamedChord> {
 }
 
 /// The chord some pitches, lowest first, sound, or None for none a pattern's step can play.
-pub fn chord_named(pitches: &[i64], hearing: &Hearing) -> Option<NamedChord> {
+pub(crate) fn chord_named(pitches: &[i64], hearing: &ChordNamingContext) -> Option<NamedChord> {
     for reading in [plain_chord, chord_with_one_change, chord_with_two_changes, slash_chord] {
         if let Some(named) = reading(pitches, hearing) {
             return Some(named);

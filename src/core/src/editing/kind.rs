@@ -2,39 +2,53 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a setting's value is: a kind takes the value from a set's data, checking it against its own limits and refusing
-//! it in its key's wording, writes it back, turns it into the plain value a front end shows and takes, and says what a
+//! it in its setting's wording, writes it back, turns it into the plain value a front end shows and takes, and says what a
 //! page offers and how it is drawn. Each kind is written once for every setting of its kind.
 
 use crate::data::Data;
-use crate::editing::allowed::Offered;
-use crate::editing::control::Control;
-use crate::editing::plain::Plain;
-use crate::editing::refusal::Refused;
-use crate::editing::setting_declaration::Wording;
+use crate::editing::allowed::KindValues;
+use crate::editing::control::ControlKind;
+use crate::editing::plain::PlainValue;
+use crate::editing::refusal::{Refusal, RefusalWithNearest};
+use crate::editing::setting::Wording;
 
-pub trait Kind: Copy + 'static {
+pub trait ValueKind: Copy + 'static {
     /// The typed value a caller gets and gives.
     type Value: Clone + PartialEq + 'static;
-    /// What a static key can hold as the value its setting starts on.
-    type Start: Copy + 'static;
+    /// What a static setting declaration can hold as its default.
+    type Default: Copy + 'static;
 
-    fn started(&self, start: Self::Start) -> Self::Value;
+    fn default_value(&self, default: Self::Default) -> Self::Value;
 
-    /// What plays where the key names no start: zero, off, or the first of a set.
-    fn unset(&self) -> Self::Value;
+    /// What plays where the setting names no default: zero, off, or the first of a set.
+    fn kind_default(&self) -> Self::Value;
 
-    /// The value some data gives, where the kind takes it; otherwise its refusal in the key's wording.
-    fn taken(&self, wording: &Wording, data: &Data) -> Result<Self::Value, Refused>;
+    /// The value some data gives, where the kind takes it; otherwise its refusal in the setting's wording.
+    fn taken(&self, wording: &Wording, data: &Data) -> Result<Self::Value, RefusalWithNearest>;
 
     fn written(&self, value: &Self::Value) -> Data;
 
-    fn to_plain(&self, value: &Self::Value) -> Plain;
+    fn to_plain(&self, value: &Self::Value) -> PlainValue;
 
     /// The value a plain value stands for; None where it is of another kind.
-    fn value_of(&self, plain: &Plain) -> Option<Self::Value>;
+    fn value_of(&self, plain: &PlainValue) -> Option<Self::Value>;
 
-    fn offered(&self) -> Offered;
+    fn offered(&self) -> KindValues;
 
-    /// The control that suits the kind where its key names none.
-    fn control(&self) -> Control;
+    /// The control that suits the kind where its setting names none.
+    fn control(&self) -> ControlKind;
+
+    /// The most characters a typed text of the kind takes; None for no limit of its own.
+    fn longest(&self) -> Option<usize> {
+        None
+    }
+
+    /// The value a person's typed text stands for, a number past the kind's limits taking the nearest; refused where
+    /// the text is none, or the kind is never typed, since a page offers it otherwise.
+    fn typed(&self, _text: &str) -> Result<Self::Value, Refusal> {
+        Err(Refusal::wrong_kind())
+    }
 }
+
+/// A kind that takes every value of its type, so storing one of its values is never refused.
+pub trait TakesEveryValue: ValueKind {}

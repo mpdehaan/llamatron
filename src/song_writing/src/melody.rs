@@ -10,14 +10,14 @@ use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::Numeral;
 use llamatron_music_theory::tune::{eighths, step_of, TuneNote};
 
-use crate::chart::Part;
+use crate::chart::SectionKind;
 use crate::chorus_tune::ChorusTune;
-use crate::draws::{Draws, Source};
+use crate::draws::{DrawSource, SeededPicks};
 use crate::main_idea::shape::nearest_tone;
 use crate::main_idea::MainIdea;
 use crate::pre_chorus_tune::PreChorusTune;
 use crate::returns::{changed_verse, fills_of, VerseChange, VerseReturns};
-use crate::solo::{written_solo, SoloSetting};
+use crate::solo::{written_solo, SoloInputs};
 use crate::song_tunes::SongTunes;
 use crate::subgenre::TICKS_IN_A_BAR;
 use crate::verse_tune::VerseTune;
@@ -41,35 +41,35 @@ const VERSE_MOVES: [i64; 5] = [-1, 0, 0, 1, -1];
 const TICKS_IN_A_STRONG_BEAT: usize = eighths(4);
 
 /// What every section's tune is written from: the main idea, and the song's draws.
-pub struct TuneContext<'c> {
-    pub main_idea: &'c MainIdea,
-    pub draws: &'c Draws,
+pub(crate) struct SectionTuneInputs<'c> {
+    pub(crate) main_idea: &'c MainIdea,
+    pub(crate) draws: &'c SeededPicks,
     /// The song's one chorus tune, where its kind has a chorus of its own.
-    pub chorus: Option<&'c ChorusTune>,
+    pub(crate) chorus: Option<&'c ChorusTune>,
     /// The song's verse tune, written against its chorus, where it has one.
-    pub verse: Option<&'c VerseTune>,
+    pub(crate) verse: Option<&'c VerseTune>,
     /// The song's pre-chorus tune, written from its verse and chorus, where it has one.
-    pub pre_chorus: Option<&'c PreChorusTune>,
+    pub(crate) pre_chorus: Option<&'c PreChorusTune>,
     /// How each section's lines are written beyond its tune: the returning verses' changes and the solo's setting.
-    pub plan: &'c SectionPlan,
+    pub(crate) plan: &'c SectionPlan,
 }
 
 /// How a song's sections are written beyond their tunes: the changes each returning verse takes, and how the lead
 /// solos.
-pub struct SectionPlan {
-    pub returns: VerseReturns,
-    pub solo: SoloSetting,
+pub(crate) struct SectionPlan {
+    pub(crate) returns: VerseReturns,
+    pub(crate) solo: SoloInputs,
 }
 
-impl<'c> TuneContext<'c> {
+impl<'c> SectionTuneInputs<'c> {
     /// The context of a song's main idea, draws and tunes.
-    pub fn new(
+    pub(crate) fn new(
         main_idea: &'c MainIdea,
-        draws: &'c Draws,
+        draws: &'c SeededPicks,
         tunes: &'c SongTunes,
         plan: &'c SectionPlan,
-    ) -> TuneContext<'c> {
-        TuneContext {
+    ) -> SectionTuneInputs<'c> {
+        SectionTuneInputs {
             main_idea,
             draws,
             chorus: tunes.chorus.as_ref(),
@@ -87,71 +87,81 @@ const BRIDGE_UNDER_PEAK: i64 = 0;
 
 /// A section's tune, its notes placed from the section's start, over its chords a bar each, by its part and its number
 /// among its part's sections. A solo has none: the lead plays it.
-pub fn tune_of(
-    part: Part,
+pub(crate) fn tune_of(
+    part: SectionKind,
     number: i64,
     chords: &[Numeral],
-    context: &TuneContext<'_>,
+    context: &SectionTuneInputs<'_>,
 ) -> Vec<TuneNote> {
     let idea = context.main_idea;
     match part {
-        Part::Intro => repeated_hook(chords.len(), idea),
-        Part::Chorus => {
+        SectionKind::Intro => repeated_hook(chords.len(), idea),
+        SectionKind::Chorus => {
             main_tune_over(context, part, chords.len()).unwrap_or_else(|| chorus_tune(chords, idea))
         }
-        Part::Verse => verse_tune_over(chords, number, context),
-        Part::PreChorus => pre_chorus_tune_over(chords, context),
-        Part::Bridge => reciting_tune(chords, context, Source::BridgeTune, BRIDGE_UNDER_PEAK),
-        Part::Solo => Vec::new(),
-        Part::Ending => held_home(idea),
+        SectionKind::Verse => verse_tune_over(chords, number, context),
+        SectionKind::PreChorus => pre_chorus_tune_over(chords, context),
+        SectionKind::Bridge => {
+            reciting_tune(chords, context, DrawSource::BridgeTune, BRIDGE_UNDER_PEAK)
+        }
+        SectionKind::Solo => Vec::new(),
+        SectionKind::Ending => held_home(idea),
     }
 }
 
 /// A verse's tune: the song's main tune where it is the verse's, its hook unchanged; else its verse tune, else a
 /// reciting tune, changed as the verse returns.
-fn verse_tune_over(chords: &[Numeral], number: i64, context: &TuneContext<'_>) -> Vec<TuneNote> {
-    if let Some(main) = main_tune_over(context, Part::Verse, chords.len()) {
+fn verse_tune_over(
+    chords: &[Numeral],
+    number: i64,
+    context: &SectionTuneInputs<'_>,
+) -> Vec<TuneNote> {
+    if let Some(main) = main_tune_over(context, SectionKind::Verse, chords.len()) {
         return main;
     }
     let tune = context
         .verse
         .and_then(|verse| verse.over_bars(chords.len()))
-        .unwrap_or_else(|| reciting_tune(chords, context, Source::VerseTune, VERSE_UNDER_PEAK));
+        .unwrap_or_else(|| reciting_tune(chords, context, DrawSource::VerseTune, VERSE_UNDER_PEAK));
     changed_verse(&tune, context.plan.returns.of_verse(number))
 }
 
 /// The lead's fills in a verse that returns with them, in the breaths of its tune; empty in any other section.
-pub fn verse_fills(
-    part: Part,
+pub(crate) fn verse_fills(
+    part: SectionKind,
     number: i64,
     tune: &[TuneNote],
-    context: &TuneContext<'_>,
+    context: &SectionTuneInputs<'_>,
 ) -> Vec<TuneNote> {
     let fills = context.plan.returns.of_verse(number).contains(&VerseChange::Fills);
-    if part != Part::Verse || !fills {
+    if part != SectionKind::Verse || !fills {
         return Vec::new();
     }
     fills_of(tune)
 }
 
 /// A pre-chorus's tune: the song's pre-chorus tune where it has one, else a reciting tune.
-fn pre_chorus_tune_over(chords: &[Numeral], context: &TuneContext<'_>) -> Vec<TuneNote> {
+fn pre_chorus_tune_over(chords: &[Numeral], context: &SectionTuneInputs<'_>) -> Vec<TuneNote> {
     let Some(tune) = context.pre_chorus else {
-        return reciting_tune(chords, context, Source::PreChorusTune, PRE_CHORUS_UNDER_PEAK);
+        return reciting_tune(chords, context, DrawSource::PreChorusTune, PRE_CHORUS_UNDER_PEAK);
     };
     tune.over_bars(chords.len())
 }
 
 /// The song's main tune laid over a section of some bars, where it is laid over this part.
-fn main_tune_over(context: &TuneContext<'_>, part: Part, bars: usize) -> Option<Vec<TuneNote>> {
+fn main_tune_over(
+    context: &SectionTuneInputs<'_>,
+    part: SectionKind,
+    bars: usize,
+) -> Option<Vec<TuneNote>> {
     context.chorus.filter(|tune| tune.part == part).and_then(|tune| tune.over_bars(bars))
 }
 
 /// A reciting tune drawn from its own source, kept a number of scale steps under the hook's peak.
 fn reciting_tune(
     chords: &[Numeral],
-    context: &TuneContext<'_>,
-    source: Source,
+    context: &SectionTuneInputs<'_>,
+    source: DrawSource,
     under_peak: i64,
 ) -> Vec<TuneNote> {
     let ceiling = peak_of(context.main_idea) - under_peak;
@@ -159,8 +169,8 @@ fn reciting_tune(
 }
 
 /// The solo the lead plays over a section's chords, from the song's hook (235 A), as the song's plan says it solos.
-pub fn solo_line(chords: &[Numeral], context: &TuneContext<'_>) -> Vec<TuneNote> {
-    let mut generator = context.draws.from(Source::SoloLine);
+pub(crate) fn solo_line(chords: &[Numeral], context: &SectionTuneInputs<'_>) -> Vec<TuneNote> {
+    let mut generator = context.draws.from(DrawSource::SoloLine);
     written_solo(chords, &context.main_idea.notes, context.plan.solo, &mut generator)
 }
 

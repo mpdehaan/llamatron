@@ -4,18 +4,17 @@
 //! An Accompaniment in guitar mode with Chords from set strums the chords of the track it names: one note held under
 //! another track's bar of C and bar of F is fretted and struck as C, then as F.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::generators::parts::parts_of;
-use llamatron_engine::realizer::SongRealizer;
+use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_math::Rational;
 use llamatron_model::objects::generators::constants::generators::ACCOMPANIMENT;
-use llamatron_model::objects::generators::GeneratorSettings;
+use llamatron_model::objects::generators::{GeneratorSettings, CHORDS_FROM};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_tests::accompaniments::{
-    accompanied_c_then_f, AccompanimentStep, Written, CHORDS_TRACK, PLAYER_TRACK,
+    accompanied_c_then_f, AccompanimentStep, ClipContent, CHORDS_TRACK, PLAYER_TRACK,
 };
 use llamatron_tracker::constants::spec;
-
-const SEED: i64 = 7;
 /// The octave the held note is written in.
 const MIDDLE_OCTAVE: i64 = 4;
 /// The pitch classes of the chords' roots and of the note F's chord has that C's has not, its third, A.
@@ -25,11 +24,13 @@ const A_CLASS: i64 = 9;
 /// The pitch classes the player's track sounds in a bar.
 fn classes_in_bar(bar: i128) -> Vec<i64> {
     let mut guitar = GeneratorSettings::of_kind(ACCOMPANIMENT).expect("an Accompaniment");
-    guitar.set_chords_from(Some(CHORDS_TRACK.to_string())).expect("the chords track");
+    guitar.set(&CHORDS_FROM, Some(CHORDS_TRACK.to_string())).expect("the chords track");
     let step = AccompanimentStep { name: PLAYER_TRACK, settings: guitar };
-    let set = accompanied_c_then_f(vec![step], Written::HeldRootUnderChordsTrack, MIDDLE_OCTAVE);
+    let set =
+        accompanied_c_then_f(vec![step], ClipContent::HeldRootUnderChordsTrack, MIDDLE_OCTAVE);
     let song = set.song(spec::SONG).expect("the scenario's song");
-    let grid = SongRealizer::new(&set, song, Some(SEED)).render().expect("the scenario renders");
+    let grid =
+        SongRealizer::new(&set, song, Some(TEST_SEED)).render().expect("the scenario renders");
     let clip = grid.rows[0].clip_of(PLAYER_TRACK).expect("the player's clip");
     let sounds = clip.resolved_sounds().expect("the clip's sounds");
     let (start, end) = (Rational::whole(bar), Rational::whole(bar + 1));

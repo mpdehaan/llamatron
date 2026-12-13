@@ -3,37 +3,37 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that shows a groove's cells, and edits them unless it is a factory groove.
 
-use llamatron_core::data::Data;
+use llamatron_core::editing::allowed::KindValues;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::kind::ValueKind as _;
+use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::refusal::Refusal;
 use llamatron_engine::groove::FACTORY_GROOVES;
-use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::Section;
+use llamatron_math::Rational;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::set_section::SetSection;
-use llamatron_model::objects::named::Groove;
-use llamatron_model::objects::named_choice::NamedChoice;
-use llamatron_model::schema::tables::defaults::DEFAULT_GROOVE_CELL_LENGTH;
-use llamatron_model::schema::tables::limits::{
-    MAX_GROOVE_AMOUNT, MAX_GROOVE_CELLS, MIN_GROOVE_CELLS,
+use llamatron_model::objects::named::{
+    CELLS, CELL_LENGTH, MAX_GROOVE_AMOUNT, MAX_GROOVE_CELLS, MIN_GROOVE_CELLS,
 };
 use llamatron_strings::messages;
 
-use crate::dialogs::rename::ask_rename;
+use crate::dialogs::rename::NameQuestion;
 use crate::document::history::Renames;
 use crate::document::named::is_factory_groove;
+use crate::fields::settings_target::change_set;
 use crate::keybindings::{Binding, GrooveEditor as Keys, KeyClass};
 use crate::page_core::page::{
-    editing_caption, follow_name, item_crumb, named_exists, Identity, Named,
+    editing_caption, follow_name, item_crumb, named_exists, HasKeyClass, Identity,
 };
-use crate::pages::one_row_editor::{on_every_step, OneRow, RowWindow, StepKeyEntry};
+use crate::pages::one_row_editor::{on_every_step, OneRow, StepKeyEntry, VisibleRowSteps};
 use crate::prelude::*;
-use crate::screen::drawing::Style;
+use crate::screen::drawing::Styles;
 use crate::screen::themes::{self, Color};
 use crate::widgets::grids::pattern_grid::CELL_WIDTH;
-use crate::widgets::grids::row_grid::{GridLine, HeadingStyle};
-use crate::widgets::panels::frame::Edge;
+use crate::widgets::grids::row_grid::{HeadingStyle, RowGridLine};
+use crate::widgets::panels::frame::FrameEdge;
 
-const CELL_LENGTH_CHOICES: [&str; 4] = ["1/32", "1/16", "1/8", "1/4"];
-
-pub fn groove_of(app: &App, name: &str) -> (Vec<Option<i64>>, String) {
+pub(crate) fn groove_of(app: &App, name: &str) -> (Vec<Option<i64>>, String) {
     if let Some((_, cells, (numerator, denominator))) =
         FACTORY_GROOVES.iter().find(|(found, _, _)| *found == name)
     {
@@ -43,63 +43,50 @@ pub fn groove_of(app: &App, name: &str) -> (Vec<Option<i64>>, String) {
         );
     }
     let Some(groove) = app.document.setlist().groove(name) else {
-        return (Vec::new(), DEFAULT_GROOVE_CELL_LENGTH.to_string());
+        return (Vec::new(), CELL_LENGTH.default_value().to_string());
     };
-    let cells = groove.cells().as_list().unwrap_or(&[]).iter().map(|cell| cell.as_i64()).collect();
-    let length = match groove.cell_length() {
-        Some(Data::Text(text)) => text.clone(),
-        Some(Data::Whole(whole)) => whole.to_string(),
-        _ => DEFAULT_GROOVE_CELL_LENGTH.to_string(),
-    };
-    (cells, length)
+    (groove.get(&CELLS).into_iter().map(Some).collect(), groove.get(&CELL_LENGTH).to_string())
 }
 
-pub struct GrooveEditor {
-    pub name: String,
+pub(crate) struct GrooveEditor {
+    pub(crate) name: String,
 }
 
 impl GrooveEditor {
     fn store_cells(&self, app: &mut App, cells: &[Option<i64>]) {
         let name = self.name.clone();
-        app.document.change_set(|setlist| {
-            let Some(groove) = setlist.groove_mut(&name) else {
-                return;
-            };
-            let mut data = groove.to_data();
-            if let Data::Map(pairs) = &mut data {
-                let cells =
-                    Data::List(cells.iter().map(|cell| Data::whole(cell.unwrap_or(0))).collect());
-                match pairs
-                    .iter_mut()
-                    .find(|(key, _)| key.as_str() == Some(file_format::GrooveSetting::CELLS))
-                {
-                    Some(pair) => pair.1 = cells,
-                    None => pairs.insert(0, (Data::text(file_format::GrooveSetting::CELLS), cells)),
-                }
-            }
-            if let Ok(changed) = Groove::from_data(&data) {
-                *groove = changed;
-            }
+        let cells = cells.iter().map(|cell| cell.unwrap_or(0)).collect();
+        change_set(app, |edited| {
+            let groove = edited.setlist.groove_mut(&name);
+            groove
+                .map_or(Ok(()), |groove| groove.set(&CELLS, Some(cells)))
+                .map_err(Refusal::into_message)
         });
     }
 
+    /// Stores how long the groove's cells are, None putting the default back.
+    fn store_cell_length(&self, app: &mut App, length: Option<Rational>) {
+        let name = self.name.clone();
+        change_set(app, |edited| {
+            let groove = edited.setlist.groove_mut(&name);
+            groove
+                .map_or(Ok(()), |groove| groove.set(&CELL_LENGTH, length))
+                .map_err(Refusal::into_message)
+        });
+    }
+
+    /// Makes the groove's cells the next length the cell length offers, after the longest the shortest.
     fn next_cell_length(&self, app: &mut App) {
         let (_, current) = groove_of(app, &self.name);
-        let place = CELL_LENGTH_CHOICES.iter().position(|choice| *choice == current);
-        let following = match place {
-            Some(place) if place + 1 < CELL_LENGTH_CHOICES.len() => CELL_LENGTH_CHOICES[place + 1],
-            _ => CELL_LENGTH_CHOICES[0],
-        };
-        let name = self.name.clone();
-        app.document.change_set(|setlist| {
-            if let Some(groove) = setlist.groove_mut(&name) {
-                groove.set_cell_length(following);
-            }
-        });
+        let KindValues::Listed(lengths) = CELL_LENGTH.kind().offered() else { return };
+        let current = PlainValue::Text(current);
+        let place = lengths.iter().position(|length| length.value == current);
+        let following = &lengths[place.map_or(0, |place| (place + 1) % lengths.len())];
+        self.store_cell_length(app, CELL_LENGTH.kind().value_of(&following.value));
     }
 }
 
-impl Named for GrooveEditor {
+impl HasKeyClass for GrooveEditor {
     fn name(&self) -> &'static str {
         "GrooveEditor"
     }
@@ -111,12 +98,12 @@ impl Named for GrooveEditor {
 
 impl Identity for GrooveEditor {
     fn follow_renames(&mut self, renames: &Renames) {
-        let section = Section::GROOVES;
+        let section = SetSectionWords::GROOVES;
         follow_name(&mut self.name, section, renames);
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        named_exists(app, Section::GROOVES, &self.name)
+        named_exists(app, SetSectionWords::GROOVES, &self.name)
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {
@@ -199,10 +186,10 @@ impl OneRow for GrooveEditor {
     fn lines(
         &self,
         app: &App,
-        heading: &dyn Fn(String, HeadingStyle) -> GridLine,
-        window: RowWindow,
-    ) -> Vec<GridLine> {
-        let RowWindow { first, last, step, .. } = window;
+        heading: &dyn Fn(String, HeadingStyle) -> RowGridLine,
+        window: VisibleRowSteps,
+    ) -> Vec<RowGridLine> {
+        let VisibleRowSteps { first, last, step, .. } = window;
         let (cells, length) = groove_of(app, &self.name);
         let title = named(
             marks::MSG_GROOVE_NAME_SHOWN,
@@ -213,20 +200,22 @@ impl OneRow for GrooveEditor {
         );
         let mut lines = vec![
             heading(title, HeadingStyle::Bold),
-            GridLine::Drawn(Text::styled(
+            RowGridLine::Drawn(Text::styled(
                 &named(messages::MSG_GROOVE_NOTE, &[(fill::LENGTH, length.as_str().into())]),
-                Style::DIM,
+                Styles::DIM,
             )),
-            GridLine::Drawn(Text::styled(messages::MSG_GROOVE_REPEATS_NOTE, Style::DIM)),
+            RowGridLine::Drawn(Text::styled(messages::MSG_GROOVE_REPEATS_NOTE, Styles::DIM)),
         ];
         if is_factory_groove(&self.name) {
-            lines
-                .push(GridLine::Drawn(Text::styled(messages::MSG_FACTORY_GROOVE_NOTE, Style::DIM)));
+            lines.push(RowGridLine::Drawn(Text::styled(
+                messages::MSG_FACTORY_GROOVE_NOTE,
+                Styles::DIM,
+            )));
         }
         let count = last - first;
-        lines.push(GridLine::Drawn(Text::default()));
-        lines.push(GridLine::Rule { edge: Edge::Top, count });
-        lines.push(GridLine::Row {
+        lines.push(RowGridLine::Drawn(Text::default()));
+        lines.push(RowGridLine::Rule { edge: FrameEdge::Top, count });
+        lines.push(RowGridLine::Row {
             label: labels::MSG_CELL_ROW_LABEL.to_string(),
             cells: (first..last).map(|place| (place, (place + 1).to_string())).collect(),
             selected: None,
@@ -235,13 +224,13 @@ impl OneRow for GrooveEditor {
         let amounts = (first..last)
             .map(|place| (place, cells[place].map_or("None".to_string(), |cell| cell.to_string())))
             .collect();
-        lines.push(GridLine::Row {
+        lines.push(RowGridLine::Row {
             label: labels::MSG_AMOUNT_ROW_LABEL.to_string(),
             cells: amounts,
             selected: Some(step),
             bold: false,
         });
-        lines.push(GridLine::Rule { edge: Edge::Bottom, count });
+        lines.push(RowGridLine::Rule { edge: FrameEdge::Bottom, count });
         lines
     }
 
@@ -257,6 +246,11 @@ static KEY_ENTRIES: &[StepKeyEntry<GrooveEditor>] = &[
         action: |row, app, _| row.next_cell_length(app),
     },
     StepKeyEntry {
+        binding: &Keys::CLEAR,
+        when: on_every_step,
+        action: |row, app, _| row.store_cell_length(app, None),
+    },
+    StepKeyEntry {
         binding: &Keys::RENAME,
         when: on_every_step,
         action: |row, app, _| row.rename(app),
@@ -266,6 +260,31 @@ static KEY_ENTRIES: &[StepKeyEntry<GrooveEditor>] = &[
 impl GrooveEditor {
     fn rename(&self, app: &mut App) {
         let prompt = messages::MSG_RENAME_GROOVE_PROMPT;
-        ask_rename(app, Section::GROOVES, &self.name, prompt);
+        NameQuestion::renaming_item(app, SetSectionWords::GROOVES, &self.name, prompt).ask(app);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use llamatron_screen_reader::reader::{press, Screen};
+
+    use super::*;
+    use crate::keybindings::GroovesPage as ListKeys;
+    use crate::testing::scenarios::Scenario;
+
+    #[test]
+    fn backspace_puts_the_cells_back_to_the_length_a_groove_plays_when_it_leaves_it_out() {
+        let mut tracker = Scenario::ONE_CLIP.on_grooves();
+        press(&mut tracker, &ListKeys::ADD);
+        let left_out = CELL_LENGTH.default_value();
+        let note = named(messages::MSG_GROOVE_NOTE, &[(fill::LENGTH, left_out.to_string().into())]);
+        // The note's first sentence, which names the length; the rest runs past the page's edge.
+        let length: String = note.trim().chars().take_while(|letter| *letter != '.').collect();
+        assert!(Screen::of(&tracker).shows(&length), "a new groove's cells: {length}");
+        press(&mut tracker, &Keys::CELL_LENGTH);
+        assert!(!Screen::of(&tracker).shows(&length), "S makes the cells another length");
+        assert!(Screen::of(&tracker).has_key(&Keys::CLEAR));
+        press(&mut tracker, &Keys::CLEAR);
+        assert!(Screen::of(&tracker).shows(&length), "Bksp puts the length back");
     }
 }

@@ -22,7 +22,7 @@ pub(super) enum Repeat {
 
 impl ChipFall {
     // After Mesen2 by Sour, GPL-3.0 (ApuEnvelope), as CHIP_TABLES.md records it.
-    pub fn level(&self, state: &mut EnvelopeState, note: NoteTime) -> f64 {
+    pub(crate) fn level(&self, state: &mut EnvelopeState, note: NoteTime) -> f64 {
         let steps = (note.age * QUARTER_FRAMES_A_SECOND / (self.pace + 1.0)).floor();
         let level = match self.repeat {
             Repeat::Once => (CHIP_LEVELS - steps).max(0.0),
@@ -56,14 +56,11 @@ mod tests {
     fn a_chip_fall_ends_once_and_loops_for_ever() {
         let (pace, heard_seconds) = (1, 2.0);
         let played = |repeats: bool| {
-            let part = compiled(
-                &spec(&[
-                    (spec::TYPE, Data::text(spec::CHIP_FALL)),
-                    (spec::LEVEL_PACE, Data::whole(pace)),
-                    (spec::LOOP, Data::Bool(repeats)),
-                ]),
-                0.0,
-            );
+            let part = compiled(&spec(&[
+                (spec::TYPE, Data::text(spec::CHIP_FALL)),
+                (spec::LEVEL_PACE, Data::whole(pace)),
+                (spec::LOOP, Data::Bool(repeats)),
+            ]));
             play(&part, None, heard_seconds)
         };
         let (once, looped) = (false, true);

@@ -5,11 +5,11 @@
 //! part, the keys of a sound's numbered parts, and the seeds a random choice draws from. Each is a template, filled by
 //! name where it is used.
 
-pub const WAV_FILE: &str = "{name}.wav";
+pub(crate) const WAV_FILE: &str = "{name}.wav";
 /// A key pressed with Ctrl, by the letter.
-pub const CONTROL_KEY: &str = "ctrl+{key}";
+pub(crate) const CONTROL_KEY: &str = "ctrl+{key}";
 /// A settings page's kind of place, as a walk of the program tells places apart: what the page edits and the field,
 /// and the tab a field in a tab box stands on.
-pub const PLACE_KIND: &str = "{kind} {name}";
-pub const PLACE_IN_TAB: &str = "{kind} {tab}: {name}";
-pub const WAV_SCRATCH_FOLDER: &str = "llamatron-wav-{process}-{stamp}";
+pub(crate) const PLACE_KIND: &str = "{kind} {name}";
+pub(crate) const PLACE_IN_TAB: &str = "{kind} {tab}: {name}";
+pub(crate) const WAV_SCRATCH_FOLDER: &str = "llamatron-wav-{process}-{stamp}";

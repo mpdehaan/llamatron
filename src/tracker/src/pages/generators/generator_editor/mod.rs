@@ -3,53 +3,34 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits a generator's settings.
 
-mod generator_fields;
-mod tables;
-mod view_fields;
-mod views;
-mod writing;
-
-use llamatron_model::objects::generators::arp::ArpSettings;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::messages;
 
-use self::generator_fields::shows_in;
-pub use self::generator_fields::GeneratorFieldBuilder;
-pub(crate) use self::views::{view_behavior, ROMAN_NUMERALS};
-pub(crate) use self::writing::octave_limits;
-use crate::dialogs::rename::ask_rename;
+use crate::dialogs::rename::NameQuestion;
 use crate::document::history::Renames;
 use crate::fields::field::Field;
-use crate::fields::field_page::{Form, Node};
+use crate::fields::field_page::{FieldPageContent, Node};
 use crate::fields::settings_target::SettingsTarget;
-use crate::fields::tab_box::TabBox;
+use crate::fields::tab_box::{FieldTab, TabBox};
 use crate::keybindings::{Binding, GeneratorEditor as Keys, KeyClass};
 use crate::page_core::page::{
-    editing_caption, follow_name, item_crumb, named_exists, Identity, Named,
+    editing_caption, follow_name, item_crumb, named_exists, HasKeyClass, Identity,
 };
+use crate::pages::generators::editors::TABBED_PAGES;
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::generators::generators_page::listed_kinds;
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
-use crate::tables::generator_views::PageLayout;
-
-const LEAST_SHAPE_PERCENT: i64 = 10;
-const MOST_SHAPE_PERCENT: i64 = 200;
-
-const MOST_DENSITY_PERCENT: i64 = 100;
-const MOST_SWELL_PERCENT: i64 = 200;
-
-const NEW_OFFSET_STEPS: usize = 8;
 
 #[derive(Clone)]
-pub struct GeneratorEditor {
-    pub kind: &'static str,
-    pub name: String,
+pub(crate) struct GeneratorEditor {
+    pub(crate) kind: &'static str,
+    pub(crate) name: String,
 }
 
-pub fn caption_word(kind: &str) -> &'static str {
-    use llamatron_strings::generator_texts::{
+pub(crate) fn caption_word(kind: &str) -> &'static str {
+    use llamatron_model::objects::generators::{
         accompaniment, arp, chords, drift, hocket, musician, phrasing, shapes, timing,
     };
     match kind {
@@ -78,7 +59,7 @@ impl GeneratorEditor {
     }
 }
 
-impl Named for GeneratorEditor {
+impl HasKeyClass for GeneratorEditor {
     fn name(&self) -> &'static str {
         "GeneratorEditor"
     }
@@ -111,13 +92,13 @@ impl Identity for GeneratorEditor {
     }
 }
 
-impl Form for GeneratorEditor {
+impl FieldPageContent for GeneratorEditor {
     fn rename(&self, app: &mut App) -> Option<()> {
         let prompt = named(
             messages::MSG_RENAME_GENERATOR_PROMPT,
             &[(fill::LABEL, self.kind_label().into())],
         );
-        ask_rename(app, self.section(), &self.name, &prompt);
+        NameQuestion::renaming_item(app, self.section(), &self.name, &prompt).ask(app);
         Some(())
     }
 
@@ -130,28 +111,25 @@ impl Form for GeneratorEditor {
     }
 
     fn form(&self, app: &App) -> Vec<Node> {
-        let nodes = self.built(app, |editor, builder| editor.nodes(builder));
-        nodes.unwrap_or_default()
+        if let Some(tab) = self.tabbed(app) {
+            return vec![Node::TabBox(self.tab_box(tab))];
+        }
+        let fields = self.rows(app).unwrap_or_default();
+        fields.into_iter().map(|field| Node::Field(Box::new(field))).collect()
     }
 
+    /// The labels of a page of rows; a page of a tab box keeps its labels in its tab box.
     fn every_label(&self, app: &App) -> Vec<String> {
-        let labels = self.built(app, |editor, builder| editor.every_label_in_rows(builder));
-        labels.unwrap_or_default()
+        if self.is_tabbed() {
+            return Vec::new();
+        }
+        let fields = self.rows(app).unwrap_or_default();
+        fields.iter().map(Field::display_label).collect()
     }
 
     fn remarks(&self, _app: &App, _width: usize) -> Vec<Text> {
         Vec::new()
     }
-}
-
-/// Gives an Arp with no offsets a row of steps left where they are, for its offsets editor to open on.
-fn add_missing_offsets(app: &mut App, generator_ref: &GeneratorRef) {
-    let settings = generator_ref.settings(&app.document);
-    if settings.is_some_and(|settings| settings.offsets().is_some()) {
-        return;
-    }
-    let row = vec![Some(0); NEW_OFFSET_STEPS];
-    generator_ref.change(app, |settings| settings.set_offsets(Some(row)));
 }
 
 impl GeneratorEditor {
@@ -163,58 +141,37 @@ impl GeneratorEditor {
             .map_or("", |(_, _, label)| label)
     }
 
-    /// What a build makes from the generator's settings, or None where the set holds no such generator.
-    fn built<T>(
-        &self,
-        app: &App,
-        build: impl FnOnce(&Self, &mut GeneratorFieldBuilder<'_>) -> T,
-    ) -> Option<T> {
+    /// Whether the page shows its kind's tab whole, in a tab box.
+    fn is_tabbed(&self) -> bool {
+        TABBED_PAGES.contains(&self.kind)
+    }
+
+    /// The fields of a page of rows, one under another: its Name, then the rows its page shows; None where the set
+    /// holds no such generator.
+    fn rows(&self, app: &App) -> Option<Vec<Field>> {
         let generator_ref = self.generator_ref();
         if !generator_ref.exists(&app.document) {
             return None;
         }
-        let mut builder = GeneratorFieldBuilder::of(app, self.kind, &generator_ref)?;
-        Some(build(self, &mut builder))
+        let mut fields = vec![Field::name(&self.name)];
+        fields.extend(generator_ref.declared_rows(app)?);
+        Some(fields)
     }
 
-    /// The page's parts: its fields one under another, or its Name, Enabled and Mode above its columns in a tab box.
-    fn nodes(&self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Node> {
-        match builder.view.page_layout {
-            PageLayout::Rows => {
-                self.rows(builder).into_iter().map(|field| Node::Field(Box::new(field))).collect()
-            }
-            PageLayout::Columns => vec![Node::TabBox(self.tab_box(builder))],
-        }
+    /// The kind's tab of a page that shows it whole; None for a page of rows, or where the set holds no such generator.
+    fn tabbed(&self, app: &App) -> Option<FieldTab> {
+        let generator_ref = self.generator_ref();
+        let is_shown = self.is_tabbed() && generator_ref.exists(&app.document);
+        is_shown.then(|| generator_ref.declared_tab(app)).flatten()
     }
 
-    fn rows(&self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<Field> {
-        let mut fields = vec![Field::name(&self.name), builder.enabled_field()];
-        fields.extend(builder.mode_fields());
-        let chosen = builder.mode();
-        for column in builder.view.columns {
-            if shows_in(column, chosen.as_deref()) {
-                fields.extend(builder.column_fields(column));
-            }
-        }
-        fields
-    }
-
-    /// One tab of the generator's kind, its Name at the top, its Enabled field standing in for the tab's mark.
-    fn tab_box(&self, builder: &mut GeneratorFieldBuilder<'_>) -> TabBox {
-        let mut tab = builder.tab(self.kind_label());
+    /// The kind's tab, named as the Generators page lists the kind, its Name at the top, its Enabled field standing in
+    /// for the tab's mark.
+    fn tab_box(&self, mut tab: FieldTab) -> TabBox {
+        tab.label = self.kind_label().to_string();
         tab.top.insert(0, Field::name(&self.name));
         tab.on = None;
         TabBox { label: labels::MSG_TABS_LABEL.to_string(), tabs: vec![tab] }
-    }
-
-    /// The labels of every field of a page of rows, in any mode; a page of columns keeps its labels in its tab box.
-    fn every_label_in_rows(&self, builder: &mut GeneratorFieldBuilder<'_>) -> Vec<String> {
-        if builder.view.page_layout == PageLayout::Columns {
-            return Vec::new();
-        }
-        let mut labels = vec![Field::name(&self.name).display_label()];
-        labels.extend(builder.every_label());
-        labels
     }
 }
 

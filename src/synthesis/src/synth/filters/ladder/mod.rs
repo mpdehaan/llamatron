@@ -5,17 +5,17 @@
 
 mod settings;
 mod sound;
+pub(crate) mod text;
 
-use llamatron_core::editing::kinds::step::Step;
-use llamatron_core::editing::kinds::whole::Whole;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::setting::Setting;
 use llamatron_strings::shown;
 
-pub use self::settings::LadderFilter;
-pub use self::sound::*;
-use super::text;
+pub(crate) use self::settings::LadderFilter;
+pub(crate) use self::sound::*;
 use crate::constants::spec;
-use crate::{keys, Layout, Offers, Part};
+use crate::{declared, MatrixOffers, Part};
 
 /// The slopes a Ladder may take, in decibels an octave, and the one it starts on.
 const SLOPES: [i64; 4] = [6, 12, 18, 24];
@@ -25,17 +25,18 @@ const STARTING_SLOPE: i64 = 24;
 const STARTING_BASS_COMPENSATION: i64 = 80;
 
 /// The Slope sets how many of its poles it runs, 6 dB a pole.
-pub static SLOPE: SettingDeclaration<Step> =
-    keys::steps(spec::SLOPE, text::MSG_SLOPE, &SLOPES, shown::slope).starting(STARTING_SLOPE);
-pub static BASS_COMPENSATION: SettingDeclaration<Whole> =
-    keys::percent(spec::BASS_COMPENSATION, text::MSG_BASS_COMPENSATION, STARTING_BASS_COMPENSATION);
+pub(crate) static SLOPE: Setting<ListedNumberKind> =
+    declared::steps(spec::SLOPE, text::MSG_SLOPE, &SLOPES, shown::slope)
+        .defaulting_to(STARTING_SLOPE);
+pub(crate) static BASS_COMPENSATION: Setting<WholeKind> = declared::percent(
+    spec::BASS_COMPENSATION,
+    text::MSG_BASS_COMPENSATION,
+    STARTING_BASS_COMPENSATION,
+);
 
 pub static LADDER: Part = Part {
     name: spec::LADDER,
     shown_name: text::MSG_LADDER_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[],
-    offers: Offers::NOTHING,
+    offers: MatrixOffers::NOTHING,
     unhooks: &[],
 };

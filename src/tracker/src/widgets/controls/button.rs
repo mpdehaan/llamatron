@@ -10,10 +10,10 @@ use crate::prelude::*;
 use crate::screen::drawing::{cursor_text, padded, SPACE};
 use crate::screen::text::cell_width;
 use crate::widgets::boxes::Weight;
-use crate::widgets::geometry::{Area, Size};
+use crate::widgets::geometry::{Size, WidgetArea};
 use crate::widgets::map::Map;
-use crate::widgets::panels::frame::{Edge, Frame};
-use crate::widgets::theme::{style_of, Role};
+use crate::widgets::panels::frame::{Frame, FrameEdge};
+use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::{PressOutcome, Widget};
 
 const BOXED_LINES: usize = 3;
@@ -22,13 +22,13 @@ const BOTTOM_LINE: usize = 2;
 const INSET: usize = 1;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Button {
-    pub key_name: String,
-    pub label: String,
+pub(crate) struct Button {
+    pub(crate) key_name: String,
+    pub(crate) label: String,
 }
 
 impl Button {
-    pub fn new(key_name: &str, label: &str) -> Button {
+    pub(crate) fn new(key_name: &str, label: &str) -> Button {
         Button { key_name: key_name.to_string(), label: label.to_string() }
     }
 
@@ -48,63 +48,66 @@ impl Button {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ButtonRow {
-    pub buttons: Vec<Button>,
-    pub selected: Option<usize>,
+pub(crate) struct ButtonRow {
+    pub(crate) buttons: Vec<Button>,
+    pub(crate) selected: Option<usize>,
 }
 
 impl ButtonRow {
-    pub fn new(buttons: Vec<Button>, selected: Option<usize>) -> ButtonRow {
+    pub(crate) fn new(buttons: Vec<Button>, selected: Option<usize>) -> ButtonRow {
         ButtonRow { buttons, selected }
     }
 
-    pub fn named(names: &[&str], selected: Option<usize>) -> ButtonRow {
+    pub(crate) fn named(names: &[&str], selected: Option<usize>) -> ButtonRow {
         let buttons = names.iter().map(|name| Button::new("", name)).collect();
         ButtonRow::new(buttons, selected)
     }
 
-    pub fn boxed_lines(&self) -> Vec<Text> {
+    pub(crate) fn boxed_lines(&self) -> Vec<Text> {
         self.boxed(&mut Map::default())
     }
 
-    pub fn boxed_width(&self) -> usize {
+    pub(crate) fn boxed_width(&self) -> usize {
         let boxes: usize = self.buttons.iter().map(|button| button.inner_width() + BORDERS).sum();
         boxes + self.buttons.len().saturating_sub(1)
     }
 
-    pub fn stacks_at_width(&self, width: usize) -> bool {
+    pub(crate) fn stacks_at_width(&self, width: usize) -> bool {
         self.boxed_width() > width
     }
 
-    pub fn boxed(&self, map: &mut Map) -> Vec<Text> {
+    pub(crate) fn boxed(&self, map: &mut Map) -> Vec<Text> {
         let mut lines = vec![Text::default(); BOXED_LINES];
         let mut left = 0;
         for (index, button) in self.buttons.iter().enumerate() {
             if index > 0 {
                 for line in &mut lines {
-                    line.append(SPACE, style_of(Role::Plain));
+                    line.append(SPACE, style_of(TextRole::Plain));
                 }
                 left += 1;
             }
             let chosen = Some(index) == self.selected;
             self.box_button(&mut lines, button, chosen);
             let size = Size { width: button.inner_width() + BORDERS, height: BOXED_LINES };
-            map.add(index, Area { left, top: 0, size });
+            map.add(index, WidgetArea { left, top: 0, size });
             left += size.width;
         }
         lines
     }
 
-    pub fn stacked(&self, map: &mut Map) -> Vec<Text> {
+    pub(crate) fn stacked(&self, map: &mut Map) -> Vec<Text> {
         let mut lines = Vec::new();
         for (index, button) in self.buttons.iter().enumerate() {
             let has_cursor = self.selected == Some(index);
             let mut line = cursor_text(has_cursor);
             let name =
                 named(marks::MSG_STACKED_BUTTON, &[(fill::NAME, button.label.as_str().into())]);
-            line.append(&name, style_of(if has_cursor { Role::Chosen } else { Role::Plain }));
+            line.append(
+                &name,
+                style_of(if has_cursor { TextRole::Chosen } else { TextRole::Plain }),
+            );
             let size = Size { width: line.cell_len(), height: 1 };
-            map.add(index, Area { left: 0, top: index, size });
+            map.add(index, WidgetArea { left: 0, top: index, size });
             lines.push(line);
         }
         lines
@@ -113,32 +116,24 @@ impl ButtonRow {
     fn box_button(&self, lines: &mut [Text], button: &Button, chosen: bool) {
         let frame = Frame::new(if chosen { Weight::Double } else { Weight::Light });
         let inner = button.inner_width();
-        let plain = style_of(Role::Plain);
-        lines[0].append(&frame.edge(Edge::Top, inner), plain);
+        let plain = style_of(TextRole::Plain);
+        lines[0].append(&frame.edge(FrameEdge::Top, inner), plain);
         lines[NAME_LINE].append(&format!("{}{SPACE}", frame.bar()), plain);
         let key = button.shown_key();
         if !key.is_empty() {
-            lines[NAME_LINE].append(&key, style_of(Role::Key));
+            lines[NAME_LINE].append(&key, style_of(TextRole::Key));
             lines[NAME_LINE].append(SPACE, plain);
         }
-        let name_role = if chosen { Role::Chosen } else { Role::Plain };
+        let name_role = if chosen { TextRole::Chosen } else { TextRole::Plain };
         lines[NAME_LINE].append(&button.label, style_of(name_role));
         lines[NAME_LINE].append(&format!("{SPACE}{}", frame.bar()), plain);
-        lines[BOTTOM_LINE].append(&frame.edge(Edge::Bottom, inner), plain);
+        lines[BOTTOM_LINE].append(&frame.edge(FrameEdge::Bottom, inner), plain);
     }
 }
 
 const BORDERS: usize = 2;
 
 impl Widget for ButtonRow {
-    fn measure(&self, width: usize) -> Size {
-        if self.stacks_at_width(width) {
-            Size { width: width.min(self.boxed_width()), height: self.buttons.len() }
-        } else {
-            Size { width: self.boxed_width(), height: BOXED_LINES }
-        }
-    }
-
     fn draw(&self, width: usize, map: &mut Map) -> Vec<Text> {
         if self.stacks_at_width(width) {
             self.stacked(map)
@@ -200,7 +195,6 @@ mod tests {
         assert!(row.stacks_at_width(narrow));
         let lines = row.draw(narrow, &mut map);
         assert_eq!(lines.len(), row.buttons.len());
-        assert_eq!(row.measure(narrow).height, row.buttons.len());
         assert!(!row.stacks_at_width(row.boxed_width()));
     }
 

@@ -10,7 +10,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 use llamatron_tracker::main::tracker::Tracker;
 use llamatron_ux::description::details::{
-    DetailsDescription, FieldChoice, FieldChoices, FieldControl, FieldDescription, PageColor,
+    DetailsDescription, FieldChoice, FieldChoices, FieldDescription, FieldWidget, PageColor,
 };
 use llamatron_ux::keys::constants::{DOWN, ENTER, ESCAPE, LEFT, RIGHT, UP};
 use llamatron_ux::window::targets::TargetId;
@@ -68,7 +68,7 @@ impl ChoiceReader {
     pub fn read(&mut self, tracker: Tracker, sample: &mut DetailsDescription, color: PageColor) {
         let pickers: Vec<TargetId> = sample
             .fields()
-            .filter(|field| matches!(field.control, FieldControl::Choice { .. }))
+            .filter(|field| matches!(field.control, FieldWidget::Choice { .. }))
             .map(|field| field.target)
             .collect();
         if pickers.is_empty() {
@@ -93,7 +93,7 @@ impl ChoiceReader {
         }
         let fields = sample.groups.iter_mut().flat_map(|group| &mut group.columns);
         for field in fields.flat_map(|column| &mut column.fields) {
-            if let FieldControl::Choice { choices } = &mut field.control {
+            if let FieldWidget::Choice { choices } = &mut field.control {
                 *choices = read.remove(&field.target).flatten();
             }
         }
@@ -134,8 +134,9 @@ impl FieldWalk<'_> {
         &mut self,
         lists: &mut HashMap<Vec<String>, Vec<FieldChoice>>,
     ) -> Option<FieldChoices> {
-        let depth = self.tracker.depth();
+        let before = top_address(&self.tracker);
         self.tracker.press(ENTER);
+        let has_opened = top_address(&self.tracker) != before;
         let choices = self.window().and_then(|first| {
             let opened_on = first.names();
             let current = first.cursor_choice()?;
@@ -150,7 +151,7 @@ impl FieldWalk<'_> {
             let at = choices.iter().position(|choice| *choice == current)?;
             Some(FieldChoices { choices, current: cells(at) })
         });
-        if self.tracker.depth() > depth {
+        if has_opened {
             self.tracker.press(ESCAPE);
         }
         choices
@@ -213,6 +214,11 @@ impl FieldWalk<'_> {
         }
         Some(PickerWindow { title, rows, cursor: cursor? })
     }
+}
+
+/// Where the page or dialog on top of the tracker stands in memory, which changes when a key opens another over it.
+fn top_address(tracker: &Tracker) -> *const () {
+    std::ptr::from_ref(tracker.top()).cast::<()>()
 }
 
 /// A tab's title and its fields' targets, headings and labels, which name its layout: tabs of one layout move the

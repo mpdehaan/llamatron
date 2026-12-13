@@ -6,14 +6,14 @@
 
 use llamatron_model::values::tables::note::NoteName;
 
-use crate::drums::Drum;
+use crate::drums::KitPieceKind;
 
 /// A piece of the kit as a note.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct KitPiece {
-    pub name: &'static str,
-    pub sharp: bool,
-    pub octave: i64,
+pub(crate) struct KitPiece {
+    pub(crate) name: &'static str,
+    pub(crate) sharp: bool,
+    pub(crate) octave: i64,
 }
 
 /// The octaves the kit's pieces fall in.
@@ -24,39 +24,39 @@ const fn piece(name: &'static str, sharp: bool, octave: i64) -> KitPiece {
     KitPiece { name, sharp, octave }
 }
 
-pub const KICK: KitPiece = piece(NoteName::C, false, LOW_OCTAVE);
-pub const SIDE_STICK: KitPiece = piece(NoteName::C, true, LOW_OCTAVE);
-pub const SNARE: KitPiece = piece(NoteName::D, false, LOW_OCTAVE);
-pub const CLAP: KitPiece = piece(NoteName::D, true, LOW_OCTAVE);
-pub const CLOSED_HAT: KitPiece = piece(NoteName::F, true, LOW_OCTAVE);
-pub const LOW_TOM: KitPiece = piece(NoteName::A, false, LOW_OCTAVE);
-pub const OPEN_HAT: KitPiece = piece(NoteName::A, true, LOW_OCTAVE);
-pub const PEDAL_HAT: KitPiece = piece(NoteName::G, true, LOW_OCTAVE);
-pub const MIDDLE_TOM: KitPiece = piece(NoteName::B, false, LOW_OCTAVE);
-pub const CRASH: KitPiece = piece(NoteName::C, true, HIGH_OCTAVE);
-pub const HIGH_TOM: KitPiece = piece(NoteName::D, false, HIGH_OCTAVE);
-pub const RIDE: KitPiece = piece(NoteName::D, true, HIGH_OCTAVE);
-pub const TAMBOURINE: KitPiece = piece(NoteName::F, true, HIGH_OCTAVE);
-pub const COWBELL: KitPiece = piece(NoteName::G, true, HIGH_OCTAVE);
+pub(crate) const KICK: KitPiece = piece(NoteName::C, false, LOW_OCTAVE);
+pub(crate) const SIDE_STICK: KitPiece = piece(NoteName::C, true, LOW_OCTAVE);
+pub(crate) const SNARE: KitPiece = piece(NoteName::D, false, LOW_OCTAVE);
+pub(crate) const CLAP: KitPiece = piece(NoteName::D, true, LOW_OCTAVE);
+pub(crate) const CLOSED_HAT: KitPiece = piece(NoteName::F, true, LOW_OCTAVE);
+pub(crate) const LOW_TOM: KitPiece = piece(NoteName::A, false, LOW_OCTAVE);
+pub(crate) const OPEN_HAT: KitPiece = piece(NoteName::A, true, LOW_OCTAVE);
+pub(crate) const PEDAL_HAT: KitPiece = piece(NoteName::G, true, LOW_OCTAVE);
+pub(crate) const MIDDLE_TOM: KitPiece = piece(NoteName::B, false, LOW_OCTAVE);
+pub(crate) const CRASH: KitPiece = piece(NoteName::C, true, HIGH_OCTAVE);
+pub(crate) const HIGH_TOM: KitPiece = piece(NoteName::D, false, HIGH_OCTAVE);
+pub(crate) const RIDE: KitPiece = piece(NoteName::D, true, HIGH_OCTAVE);
+pub(crate) const TAMBOURINE: KitPiece = piece(NoteName::F, true, HIGH_OCTAVE);
+pub(crate) const COWBELL: KitPiece = piece(NoteName::G, true, HIGH_OCTAVE);
 
-impl Drum {
+impl KitPieceKind {
     /// The note the piece sounds.
-    pub fn piece(self) -> KitPiece {
+    pub(crate) fn piece(self) -> KitPiece {
         match self {
-            Drum::Kick => KICK,
-            Drum::Snare => SNARE,
-            Drum::SideStick => SIDE_STICK,
-            Drum::Clap => CLAP,
-            Drum::ClosedHat => CLOSED_HAT,
-            Drum::OpenHat => OPEN_HAT,
-            Drum::PedalHat => PEDAL_HAT,
-            Drum::Ride => RIDE,
-            Drum::Crash => CRASH,
-            Drum::HighTom => HIGH_TOM,
-            Drum::MiddleTom => MIDDLE_TOM,
-            Drum::LowTom => LOW_TOM,
-            Drum::Tambourine => TAMBOURINE,
-            Drum::Cowbell => COWBELL,
+            KitPieceKind::Kick => KICK,
+            KitPieceKind::Snare => SNARE,
+            KitPieceKind::SideStick => SIDE_STICK,
+            KitPieceKind::Clap => CLAP,
+            KitPieceKind::ClosedHat => CLOSED_HAT,
+            KitPieceKind::OpenHat => OPEN_HAT,
+            KitPieceKind::PedalHat => PEDAL_HAT,
+            KitPieceKind::Ride => RIDE,
+            KitPieceKind::Crash => CRASH,
+            KitPieceKind::HighTom => HIGH_TOM,
+            KitPieceKind::MiddleTom => MIDDLE_TOM,
+            KitPieceKind::LowTom => LOW_TOM,
+            KitPieceKind::Tambourine => TAMBOURINE,
+            KitPieceKind::Cowbell => COWBELL,
         }
     }
 }

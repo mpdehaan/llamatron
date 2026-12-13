@@ -7,8 +7,8 @@
 use llamatron_core::data::Data;
 
 use crate::constants::wire::INSTRUMENTS_PER_PORT;
-use crate::protocol::FluidSettings;
-use crate::sender::engine::Sent;
+use crate::protocol::FluidSetup;
+use crate::sender::engine::TimedEvent;
 
 /// One request the tracker hands the live loop; the first is always `Open`.
 #[derive(Clone, Debug, PartialEq)]
@@ -16,7 +16,7 @@ pub enum LiveRequest {
     Open(SenderSetup),
     /// Take this moment as the timeline's zero.
     Start,
-    Add(Vec<Sent>),
+    Add(Vec<TimedEvent>),
     /// Take back a play's events due after a moment on the timeline.
     Forget {
         tag: u32,
@@ -31,20 +31,28 @@ pub enum LiveRequest {
     Close,
 }
 
-/// What the sender opens on: its ports, whether it only records what it would send, how it hands MIDI to its ports,
-/// the sound output by name (none for the computer's default), and FluidSynth where a port plays through it.
+/// What the sender opens on: its ports, how it hands MIDI to its ports, where its sound goes, and FluidSynth where a
+/// port plays through it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SenderSetup {
     pub ports: Vec<OpenedPort>,
-    pub recording: bool,
-    pub driver: Driver,
-    pub device: Option<String>,
-    pub fluid: Option<FluidSettings>,
+    pub driver: SendTiming,
+    pub output: SoundOutput,
+    pub fluid: Option<FluidSetup>,
+}
+
+/// Where the sender's sound goes: a sound output device, by its name or the computer's default where none is named; or
+/// nowhere, the stream played on a clock of its own and its MIDI and FluidSynth ports only recording, as tests and tools
+/// play.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum SoundOutput {
+    Device(Option<String>),
+    Silent,
 }
 
 /// How the sender hands MIDI to its ports: each event stamped with its time ahead of it, or sent at its moment.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Driver {
+pub enum SendTiming {
     Timestamped,
     Immediate,
 }
@@ -66,7 +74,7 @@ pub enum PortKind {
 
 impl OpenedPort {
     /// The number of a built-in port's first instrument, or None for a port of another kind.
-    pub fn first_instrument(&self) -> Option<usize> {
+    pub(crate) fn first_instrument(&self) -> Option<usize> {
         match self.kind {
             PortKind::BuiltIn { group } => Some(group * INSTRUMENTS_PER_PORT),
             PortKind::Midi | PortKind::FluidSynth => None,

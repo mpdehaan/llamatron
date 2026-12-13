@@ -4,22 +4,27 @@
 //! A row's value: the object's own getter, which gives the setting's default where nothing is stored, and its own
 //! setter, which validates what it is given; held so that rows of every kind of value stand in one list.
 
-use crate::editing::plain::{AsPlain, Plain};
+use std::rc::Rc;
+
+use crate::editing::plain::{AsPlain, PlainValue};
 use crate::editing::refusal::Refusal;
 
 /// How a row reads a value from the object, as a plain value.
-type Read<O> = Box<dyn Fn(&O) -> Plain>;
+type ValueReader<O> = Box<dyn Fn(&O) -> PlainValue>;
 /// How a row stores a plain value through the object's setter, or why the object refused it.
-type Store<O> = Box<dyn Fn(&mut O, &Plain) -> Result<(), Refusal>>;
+type ValueWriter<O> = Box<dyn Fn(&mut O, &PlainValue) -> Result<(), Refusal>>;
+/// How a row reads a person's typed text as a plain value, or why it refuses the text.
+pub(crate) type TypedReading = Rc<dyn Fn(&str) -> Result<PlainValue, Refusal>>;
 
 /// A row's value: what the object itself holds, its setter, and what it plays.
-pub struct Value<O> {
-    own: Read<O>,
-    played: Read<O>,
-    store: Store<O>,
+pub struct ValueAccess<O> {
+    own: ValueReader<O>,
+    played: ValueReader<O>,
+    store: ValueWriter<O>,
+    reading: TypedReading,
 }
 
-impl<O: 'static> Value<O> {
+impl<O: 'static> ValueAccess<O> {
     /// A setting's value: `own` gives what the object holds (None where the file leaves the setting out), `set` takes
     /// the same (None taking the setting out), and `played` gives the value in effect, the default or what comes from
     /// above where nothing is held.
@@ -27,74 +32,68 @@ impl<O: 'static> Value<O> {
         own: impl Fn(&O) -> Option<V> + 'static,
         set: impl Fn(&mut O, Option<V>) -> Result<(), Refusal> + 'static,
         played: impl Fn(&O) -> V + 'static,
-    ) -> Value<O> {
-        Value {
+    ) -> ValueAccess<O> {
+        ValueAccess {
             own: Box::new(move |object| own(object).to_plain()),
             played: Box::new(move |object| played(object).to_plain()),
             store: Box::new(move |object, plain| stored(object, plain, &set)),
+            reading: reading_as::<V>(),
         }
     }
 
     /// A setting's value read and stored as plain values, for a setting whose kind turns its typed value into one.
     pub fn plain(
-        own: impl Fn(&O) -> Plain + 'static,
-        set: impl Fn(&mut O, &Plain) -> Result<(), Refusal> + 'static,
-        played: impl Fn(&O) -> Plain + 'static,
-    ) -> Value<O> {
-        Value { own: Box::new(own), played: Box::new(played), store: Box::new(set) }
-    }
-
-    /// A setting's value with no default and nothing from above: what plays is what the object holds.
-    pub fn held<V: AsPlain + 'static>(
-        own: impl Fn(&O) -> Option<V> + Clone + 'static,
-        set: impl Fn(&mut O, Option<V>) -> Result<(), Refusal> + 'static,
-    ) -> Value<O> {
-        let played = own.clone();
-        Value {
-            own: Box::new(move |object| own(object).to_plain()),
-            played: Box::new(move |object| played(object).to_plain()),
-            store: Box::new(move |object, plain| stored(object, plain, &set)),
+        own: impl Fn(&O) -> PlainValue + 'static,
+        set: impl Fn(&mut O, &PlainValue) -> Result<(), Refusal> + 'static,
+        played: impl Fn(&O) -> PlainValue + 'static,
+    ) -> ValueAccess<O> {
+        ValueAccess {
+            own: Box::new(own),
+            played: Box::new(played),
+            store: Box::new(set),
+            reading: Rc::new(|_| Err(Refusal::wrong_kind())),
         }
     }
 
-    /// Whether the object holds the value it plays with the setting left out, so that a file need not write it; never
-    /// for a setting whose value comes from elsewhere when it is left out, which plays what it holds.
-    pub fn is_at_default(&self, object: &O) -> bool
-    where
-        O: Clone,
-    {
-        let own = self.own(object);
-        if own == Plain::Nothing {
-            return false;
-        }
-        let mut left_out = object.clone();
-        if self.store(&mut left_out, &Plain::Nothing).is_err() {
-            return false;
-        }
-        self.played(&left_out) == own
+    /// The value, a typed text read as `reading` says, such as by its setting's kind.
+    pub(crate) fn read_typed_by(
+        self,
+        reading: impl Fn(&str) -> Result<PlainValue, Refusal> + 'static,
+    ) -> ValueAccess<O> {
+        ValueAccess { reading: Rc::new(reading), ..self }
     }
 
     /// What the object itself holds; nothing where it holds nothing.
-    pub fn own(&self, object: &O) -> Plain {
+    pub fn own(&self, object: &O) -> PlainValue {
         (self.own)(object)
     }
 
     /// The value in effect.
-    pub fn played(&self, object: &O) -> Plain {
+    pub fn played(&self, object: &O) -> PlainValue {
         (self.played)(object)
     }
 
     /// Stores a value through the object's setter, nothing taking the setting out; refused where it is of another kind
     /// or the object refuses it.
-    pub fn store(&self, object: &mut O, plain: &Plain) -> Result<(), Refusal> {
+    pub fn store(&self, object: &mut O, plain: &PlainValue) -> Result<(), Refusal> {
         (self.store)(object, plain)
     }
+
+    /// How the value reads a person's typed text.
+    pub(crate) fn reading(&self) -> TypedReading {
+        Rc::clone(&self.reading)
+    }
+}
+
+/// A typed text read as a value of type V.
+fn reading_as<V: AsPlain>() -> TypedReading {
+    Rc::new(|text| V::typed(text).map(|value| value.to_plain()))
 }
 
 /// A plain value stored through a setter.
 fn stored<O, V: AsPlain>(
     object: &mut O,
-    plain: &Plain,
+    plain: &PlainValue,
     set: &impl Fn(&mut O, Option<V>) -> Result<(), Refusal>,
 ) -> Result<(), Refusal> {
     let value = Option::<V>::from_plain(plain).ok_or_else(Refusal::wrong_kind)?;
@@ -136,29 +135,29 @@ mod tests {
         }
     }
 
-    fn count_value() -> Value<Counter> {
-        Value::of(Counter::own_count, Counter::set_count, Counter::count)
+    fn count_value() -> ValueAccess<Counter> {
+        ValueAccess::of(Counter::own_count, Counter::set_count, Counter::count)
     }
 
     #[test]
     fn a_value_reads_what_is_held_and_what_plays_and_stores_through_the_setter() {
         let value = count_value();
         let mut counter = Counter { count: None };
-        assert_eq!(value.own(&counter), Plain::Nothing);
-        assert_eq!(value.played(&counter), Plain::Whole(PLAYED_WHEN_UNSET));
+        assert_eq!(value.own(&counter), PlainValue::Nothing);
+        assert_eq!(value.played(&counter), PlainValue::Whole(PLAYED_WHEN_UNSET));
         let three = 3;
-        assert_eq!(value.store(&mut counter, &Plain::Whole(three)), Ok(()));
-        assert_eq!(value.own(&counter), Plain::Whole(three));
-        assert_eq!(value.store(&mut counter, &Plain::Nothing), Ok(()));
-        assert_eq!(value.own(&counter), Plain::Nothing);
+        assert_eq!(value.store(&mut counter, &PlainValue::Whole(three)), Ok(()));
+        assert_eq!(value.own(&counter), PlainValue::Whole(three));
+        assert_eq!(value.store(&mut counter, &PlainValue::Nothing), Ok(()));
+        assert_eq!(value.own(&counter), PlainValue::Nothing);
     }
 
     #[test]
     fn the_object_refuses_a_bad_value_and_keeps_its_own() {
         let value = count_value();
         let mut counter = Counter { count: Some(1) };
-        assert!(value.store(&mut counter, &Plain::Whole(MOST + 1)).is_err());
-        assert!(value.store(&mut counter, &Plain::Flag(true)).is_err());
+        assert!(value.store(&mut counter, &PlainValue::Whole(MOST + 1)).is_err());
+        assert!(value.store(&mut counter, &PlainValue::Flag(true)).is_err());
         assert_eq!(counter.count, Some(1));
     }
 }

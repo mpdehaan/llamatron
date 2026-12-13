@@ -5,15 +5,20 @@
 //! holds one, and opens with the nearest value its setting allows, or with the setting's default.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{GeneratorKind, InstrumentKind, Row};
-use llamatron_model::objects::instrument::Instrument;
+use llamatron_model::file::constants::file_format::{GeneratorKind, PatternRowWords};
+use llamatron_model::objects::choices::morph_style::MorphStyle;
+use llamatron_model::objects::choices::sound_engine::SoundEngine;
+use llamatron_model::objects::clip::{MORPH_STYLE, MORPH_TO};
+use llamatron_model::objects::instrument::{SOUND, SOUND_ENGINE};
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::song::draw_settings::SLOTS;
 use llamatron_model::objects::song::Song;
+use llamatron_model::objects::track::{HIGHEST_OCTAVE, LOWEST_OCTAVE};
 use llamatron_synthesis::constants::file_format::MECHADRUM_SOUNDS;
 use llamatron_synthesis::constants::spec::{KIT_VOICES, OSCILLATORS};
 use llamatron_synthesis::synth::oscillators::kit;
-use llamatron_synthesis::Preset;
 use llamatron_tests::{set_text, test_names};
 
 /// The track of instrument_used_from_a_user.yml that plays the instrument of a track that plays another's.
@@ -50,7 +55,8 @@ fn row_of(setlist: &Setlist, pattern: &str, row: &str) -> Option<Vec<Data>> {
 #[test]
 fn a_step_of_no_kind_its_row_takes_opens_blank() {
     let setlist = opened("degree_not_a_degree.yml");
-    let degrees = row_of(&setlist, test_names::TUNE, Row::DEGREE).expect("the Degree row");
+    let degrees =
+        row_of(&setlist, test_names::TUNE, PatternRowWords::DEGREE).expect("the Degree row");
     assert_eq!(degrees[1], Data::Null);
     assert_eq!(degrees[0], Data::whole(1));
 }
@@ -60,7 +66,7 @@ fn a_step_of_no_kind_its_row_takes_opens_blank() {
 fn a_chord_on_a_drum_pattern_opens_blank() {
     let setlist = opened("chord_on_a_drum_pattern.yml");
     assert!(setlist.pattern(test_names::BEAT).is_some(), "the pattern opens");
-    let chords = row_of(&setlist, test_names::BEAT, Row::CHORD).unwrap_or_default();
+    let chords = row_of(&setlist, test_names::BEAT, PatternRowWords::CHORD).unwrap_or_default();
     assert!(chords.iter().all(Data::is_null), "{chords:?}");
 }
 
@@ -69,7 +75,7 @@ fn a_chord_on_a_drum_pattern_opens_blank() {
 fn an_on_or_off_row_left_empty_opens_with_its_steps_off() {
     let setlist = opened("glide_left_empty.yml");
     let (on, off) = (Data::Bool(true), Data::Bool(false));
-    let glide = row_of(&setlist, test_names::TUNE, Row::GLIDE).expect("the Glide row");
+    let glide = row_of(&setlist, test_names::TUNE, PatternRowWords::GLIDE).expect("the Glide row");
     assert_eq!(glide, [on, off.clone(), off.clone(), off]);
 }
 
@@ -78,8 +84,8 @@ fn an_on_or_off_row_left_empty_opens_with_its_steps_off() {
 fn a_value_of_no_kind_opens_with_its_default() {
     let setlist = opened("shape_over_no_length.yml");
     let rise = generator_data(&setlist, GeneratorKind::Shapes, test_names::RISE);
-    assert_eq!(rise.get(file_format::SceneSetting::DENSITY_OVER), None);
-    let start = rise.get(file_format::SceneSetting::DENSITY_START);
+    assert_eq!(rise.get(file_format::SceneWords::DENSITY_OVER), None);
+    let start = rise.get(file_format::SceneWords::DENSITY_START);
     assert_eq!(start, Some(&Data::whole(DENSITY_START)));
     assert!(Setlist::from_data(&setlist.to_data()).is_ok());
 }
@@ -92,14 +98,15 @@ fn a_kit_with_too_few_voices_opens_with_its_missing_slots_filled() {
     let drums = "drums";
     let song = setlist.song(drums).expect("the song");
     let track = song.track(drums).expect("the track");
-    let sound = song.instrument_of(track).and_then(Instrument::sound).expect("the kit's sound");
+    let sound = song.instrument_of(track).and_then(|kit| kit.own(&SOUND)).expect("the kit's sound");
+    let sound = sound.to_data();
     let voices = sound
         .get(OSCILLATORS)
         .and_then(|oscillators| oscillators.get(KIT_VOICES))
         .and_then(Data::as_list)
         .expect("the kit's voices");
     let listed = 5;
-    let starting = Preset::to_data(kit::VOICES.default);
+    let starting = kit::starting_voices();
     assert_eq!(voices.len(), MECHADRUM_SOUNDS.len());
     assert_eq!(voices[listed..], starting.as_list().expect("the starting voices")[listed..]);
 }
@@ -109,7 +116,7 @@ fn a_kit_with_too_few_voices_opens_with_its_missing_slots_filled() {
 fn a_tracks_crossed_octaves_both_open_at_their_defaults() {
     let setlist = opened("track_octaves_backwards.yml");
     let lead = song_of(&setlist).track(test_names::LEAD).expect("the track");
-    assert_eq!((lead.own_lowest_octave(), lead.own_highest_octave()), (None, None));
+    assert_eq!((lead.own(&LOWEST_OCTAVE), lead.own(&HIGHEST_OCTAVE)), (None, None));
 }
 
 /// A Chords generator voicing from an octave above the one it voices up to opens with both at their defaults.
@@ -117,8 +124,7 @@ fn a_tracks_crossed_octaves_both_open_at_their_defaults() {
 fn a_chords_generators_crossed_octaves_both_open_at_their_defaults() {
     let setlist = opened("chords_octaves_backwards.yml");
     let high = generator_data(&setlist, GeneratorKind::Chords, test_names::HIGH);
-    for octave in
-        [file_format::TrackSetting::LOWEST_OCTAVE, file_format::TrackSetting::HIGHEST_OCTAVE]
+    for octave in [file_format::TrackWords::LOWEST_OCTAVE, file_format::TrackWords::HIGHEST_OCTAVE]
     {
         assert_eq!(high.get(octave), None, "{octave}");
     }
@@ -128,28 +134,28 @@ fn a_chords_generators_crossed_octaves_both_open_at_their_defaults() {
 #[test]
 fn a_tied_step_with_a_note_opens_as_a_rest() {
     let setlist = opened("tie_on_a_note.yml");
-    let degrees = row_of(&setlist, test_names::TUNE, Row::DEGREE).expect("the Degree row");
+    let degrees =
+        row_of(&setlist, test_names::TUNE, PatternRowWords::DEGREE).expect("the Degree row");
     assert_eq!(degrees[1], Data::Null);
-    let ties = row_of(&setlist, test_names::TUNE, Row::TIE).unwrap_or_default();
+    let ties = row_of(&setlist, test_names::TUNE, PatternRowWords::TIE).unwrap_or_default();
     assert!(!ties.iter().any(Data::is_truthy), "{ties:?}");
 }
 
-/// A clip whose morph cannot play opens without it: one with too few repeats loses its morph and its Repeat, one with
-/// half a morph loses its morph and keeps its Repeat.
+/// A clip whose morph cannot play opens without it, losing its morph and its Repeat where it has too few repeats; a
+/// morph that names no style plays its default, from the left.
 #[test]
-fn a_morph_that_cannot_play_opens_at_its_defaults() {
-    let kept_repeat = 4;
-    for (file, repeat) in
-        [("morph_with_one_repeat.yml", None), ("morph_without_its_style.yml", Some(kept_repeat))]
-    {
+fn a_morph_that_cannot_play_opens_at_its_defaults_and_one_without_its_style_plays_from_the_left() {
+    let clip_of = |file: &str| {
         let setlist = opened(file);
         let scene = &song_of(&setlist).scenes()[0];
-        let clip = scene.clip_slot(test_names::LEAD).expect("the clip");
-        assert_eq!(clip.morph_to(), None, "{file}");
-        let repeat_written =
-            clip.to_data().get(file_format::ClipSlotSetting::REPEAT).and_then(Data::as_i64);
-        assert_eq!(repeat_written, repeat, "{file}");
-    }
+        scene.clip_slot(test_names::LEAD).expect("the clip").clone()
+    };
+    let too_soon = clip_of("morph_with_one_repeat.yml");
+    assert_eq!(too_soon.own(&MORPH_TO), None);
+    assert_eq!(too_soon.to_data().get(file_format::ClipSlotWords::REPEAT), None);
+    let without_style = clip_of("morph_without_its_style.yml");
+    assert!(without_style.own(&MORPH_TO).is_some());
+    assert_eq!(without_style.get(&MORPH_STYLE), MorphStyle::Left);
 }
 
 /// A draw's slot past its highest value opens at the highest.
@@ -158,7 +164,7 @@ fn a_draw_slot_past_its_values_opens_at_the_nearest() {
     let setlist = opened("draw_slot_out_of_range.yml");
     let (_, draw) = song_of(&setlist).draws().first().expect("the draw");
     let highest = 11;
-    assert_eq!(draw.slots(), Some(vec![Some(0), Some(1), Some(highest)]));
+    assert_eq!(draw.own(&SLOTS), Some(vec![Some(0), Some(1), Some(highest)]));
 }
 
 /// A track playing the instrument of a track that plays another's itself opens playing no instrument.
@@ -166,16 +172,18 @@ fn a_draw_slot_past_its_values_opens_at_the_nearest() {
 fn a_track_borrowing_from_a_borrower_opens_playing_no_instrument() {
     let setlist = opened("instrument_used_from_a_user.yml");
     let answer = song_of(&setlist).track(BORROWER).expect("the track");
-    assert_eq!(answer.own_instrument().kind(), InstrumentKind::OFF);
+    assert_eq!(answer.own_instrument().get(&SOUND_ENGINE), SoundEngine::Off);
 }
 
 /// A row shorter than its pattern opens blank on the steps it lacks, and a longer one with its first steps.
 #[test]
 fn a_row_of_the_wrong_length_opens_with_as_many_steps_as_its_pattern() {
     let setlist = opened("rows_of_the_wrong_length.yml");
-    let velocity = row_of(&setlist, test_names::TUNE, Row::VELOCITY).expect("the Velocity row");
+    let velocity =
+        row_of(&setlist, test_names::TUNE, PatternRowWords::VELOCITY).expect("the Velocity row");
     let [first, second] = WRITTEN_VELOCITIES;
     assert_eq!(velocity, [Data::whole(first), Data::whole(second), Data::Null, Data::Null]);
-    let degrees = row_of(&setlist, test_names::TUNE, Row::DEGREE).expect("the Degree row");
+    let degrees =
+        row_of(&setlist, test_names::TUNE, PatternRowWords::DEGREE).expect("the Degree row");
     assert_eq!(degrees, (1..=PATTERN_STEPS).map(Data::whole).collect::<Vec<_>>());
 }

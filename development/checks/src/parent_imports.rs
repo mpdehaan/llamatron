@@ -97,7 +97,7 @@ fn taken_from_parent(used: &ItemUse) -> Vec<String> {
 
 /// The lines of a file's own `use` lines that take a name through the parent module which the parent only imports,
 /// each with the first such name; none where the parent's file is not found or cannot be read.
-pub fn taken_through_parent(path: &str, items: &[Item]) -> Vec<(usize, String)> {
+pub(crate) fn taken_through_parent(path: &str, items: &[Item]) -> Vec<(usize, String)> {
     let parent = parent_file(Path::new(path));
     let text = parent.and_then(|file| std::fs::read_to_string(file).ok());
     let Some(tree) = text.and_then(|text| syn::parse_file(&text).ok()) else {

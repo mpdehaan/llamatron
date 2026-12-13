@@ -23,7 +23,7 @@ pub struct Regions {
 }
 
 /// One drawing of the screen: its lines as a person reads them, where its cursor is, and its regions.
-pub struct Drawn {
+pub struct ScreenImage {
     pub lines: Vec<String>,
     pub cursor: Option<Area>,
     pub regions: Regions,
@@ -55,7 +55,7 @@ pub enum Arrow {
 /// A program whose screen the reader reads and whose keys it presses.
 pub trait Screenable {
     /// The screen as it is now drawn.
-    fn drawn(&self) -> Drawn;
+    fn drawn(&self) -> ScreenImage;
     /// Press a key as a person does.
     fn press_key(&mut self, key: &str);
     /// The key a direction's arrow is pressed as.

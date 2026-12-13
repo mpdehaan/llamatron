@@ -54,7 +54,7 @@ scales:
 patterns:
   - name: kick
     steps: 16
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, C, ~, C, ~, ~, ~, ~, ~, C, ~]
@@ -62,7 +62,7 @@ patterns:
     velocity: [104, ~, ~, ~, ~, ~, 104, ~, 104, ~, ~, ~, ~, ~, 104, ~]
   - name: rim
     steps: 16
-    drum: true
+    track_type: drum
     group: rim
     step_size: 1/16
     degree: [~, ~, ~, ~, C, ~, ~, ~, ~, ~, ~, ~, C, ~, ~, ~]
@@ -71,7 +71,7 @@ patterns:
     velocity: [~, ~, ~, ~, 88, ~, ~, ~, ~, ~, ~, ~, 88, ~, ~, ~]
   - name: hat
     steps: 16
-    drum: true
+    track_type: drum
     group: hat
     step_size: 1/16
     degree: [F, F, F, F, F, F, F, F, F, F, F, F, F, F, F, F]
@@ -80,7 +80,7 @@ patterns:
     velocity: [74, 45, 68, 45, 74, 45, 68, 45, 74, 45, 68, 45, 74, 45, 68, 45]
   - name: conga
     steps: 16
-    drum: true
+    track_type: drum
     group: conga
     step_size: 1/16
     degree: [~, ~, D, ~, ~, D, ~, D, ~, ~, D, ~, D, ~, D, ~]
@@ -89,7 +89,7 @@ patterns:
     velocity: [~, ~, 82, ~, ~, 77, ~, 59, ~, ~, 82, ~, 88, ~, 64, ~]
   - name: shaker
     steps: 16
-    drum: true
+    track_type: drum
     group: shaker
     step_size: 1/16
     degree: [A, ~, A, ~, A, ~, A, ~, A, ~, A, ~, A, ~, A, ~]
@@ -163,7 +163,7 @@ patterns:
     tie: [false, false, false, true, false, true, false, true, false, true, true, true, true, true, false, true, false, true, true, true, false, true, false, true, false, true, true, true, true, true, false, false, false, false, false, true, false, true, false, true, false, true, true, true, false, true, true, true, false, true, false, true, false, true, false, true, false, true, true, true, true, true, false, false]
   - name: big kick
     steps: 16
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, C, ~, C, ~, C, ~, ~, ~, C, ~, C, ~]
@@ -171,7 +171,7 @@ patterns:
     velocity: [118, ~, ~, ~, 118, ~, 118, ~, 118, ~, ~, ~, 118, ~, 118, ~]
   - name: big snare
     steps: 16
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/16
     degree: [~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, ~]
@@ -179,7 +179,7 @@ patterns:
     velocity: [~, ~, ~, ~, 124, ~, ~, ~, ~, ~, ~, ~, 124, ~, ~, ~]
   - name: open
     steps: 16
-    drum: true
+    track_type: drum
     group: open
     step_size: 1/16
     degree: [A, ~, A, ~, A, ~, A, ~, A, ~, A, ~, A, ~, A, ~]
@@ -188,7 +188,7 @@ patterns:
     velocity: [88, ~, 82, ~, 88, ~, 82, ~, 88, ~, 82, ~, 88, ~, 82, ~]
   - name: crash
     steps: 64
-    drum: true
+    track_type: drum
     group: crash
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~]
@@ -253,23 +253,23 @@ songs:
     genre: Pop
 
     tracks:
-      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
-      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: rim, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: conga, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: shaker, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: open, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: crash, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: marimba, instrument: { device: "*FluidSynth", gm_sound: 13 } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 36 } }
-      - { name: keys, instrument: { device: "*FluidSynth", gm_sound: 5 } }
-      - { name: brass, instrument: { device: "*FluidSynth", gm_sound: 63 } }
-      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 86 } }
-      - { name: harmony, instrument: { device: "*FluidSynth", gm_sound: 53 } }
-      - { name: harmony low, instrument: { kind: other_track, track: harmony } }
-      - { name: strings, instrument: { device: "*FluidSynth", gm_sound: 49 } }
-      - { name: flute, instrument: { device: "*FluidSynth", gm_sound: 74 } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: rim, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: hat, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: conga, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: shaker, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: open, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: crash, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: marimba, instrument: { sound_engine: fluidsynth, gm_sound: 13 } }
+      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 36 } }
+      - { name: keys, instrument: { sound_engine: fluidsynth, gm_sound: 5 } }
+      - { name: brass, instrument: { sound_engine: fluidsynth, gm_sound: 63 } }
+      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 86 } }
+      - { name: harmony, instrument: { sound_engine: fluidsynth, gm_sound: 53 } }
+      - { name: harmony low, instrument: { sound_engine: other_track, track: harmony } }
+      - { name: strings, instrument: { sound_engine: fluidsynth, gm_sound: 49 } }
+      - { name: flute, instrument: { sound_engine: fluidsynth, gm_sound: 74 } }
 
     scenes:
       - name: riff

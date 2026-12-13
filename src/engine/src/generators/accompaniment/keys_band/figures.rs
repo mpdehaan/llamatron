@@ -26,7 +26,7 @@ pub(super) const FOUR_AND: i64 = 7;
 
 /// Which of a chord's tones a figure plays.
 #[derive(Clone, Copy, Debug)]
-pub(super) enum Tone {
+pub(super) enum ChordTone {
     Root,
     Third,
     Fifth,
@@ -36,63 +36,63 @@ pub(super) enum Tone {
 
 /// A tone of the chord and how many octaves above or below the chord's own root it sounds.
 #[derive(Clone, Copy, Debug)]
-pub(super) struct Voice {
-    pub tone: Tone,
-    pub octaves: i64,
+pub(super) struct FigureTone {
+    pub(crate) tone: ChordTone,
+    pub(crate) octaves: i64,
 }
 
-const ROOT: Voice = Voice { tone: Tone::Root, octaves: 0 };
-const THIRD: Voice = Voice { tone: Tone::Third, octaves: 0 };
-const FIFTH: Voice = Voice { tone: Tone::Fifth, octaves: 0 };
-const SIXTH: Voice = Voice { tone: Tone::Sixth, octaves: 0 };
-const SEVENTH: Voice = Voice { tone: Tone::Seventh, octaves: 0 };
-const OCTAVE: Voice = Voice { tone: Tone::Root, octaves: 1 };
-const TENTH: Voice = Voice { tone: Tone::Third, octaves: 1 };
-const LOW_ROOT: Voice = Voice { tone: Tone::Root, octaves: -1 };
-const LOW_FIFTH: Voice = Voice { tone: Tone::Fifth, octaves: -1 };
-const LOWEST_ROOT: Voice = Voice { tone: Tone::Root, octaves: -2 };
-const LOWEST_FIFTH: Voice = Voice { tone: Tone::Fifth, octaves: -2 };
+const ROOT: FigureTone = FigureTone { tone: ChordTone::Root, octaves: 0 };
+const THIRD: FigureTone = FigureTone { tone: ChordTone::Third, octaves: 0 };
+const FIFTH: FigureTone = FigureTone { tone: ChordTone::Fifth, octaves: 0 };
+const SIXTH: FigureTone = FigureTone { tone: ChordTone::Sixth, octaves: 0 };
+const SEVENTH: FigureTone = FigureTone { tone: ChordTone::Seventh, octaves: 0 };
+const OCTAVE: FigureTone = FigureTone { tone: ChordTone::Root, octaves: 1 };
+const TENTH: FigureTone = FigureTone { tone: ChordTone::Third, octaves: 1 };
+const LOW_ROOT: FigureTone = FigureTone { tone: ChordTone::Root, octaves: -1 };
+const LOW_FIFTH: FigureTone = FigureTone { tone: ChordTone::Fifth, octaves: -1 };
+const LOWEST_ROOT: FigureTone = FigureTone { tone: ChordTone::Root, octaves: -2 };
+const LOWEST_FIFTH: FigureTone = FigureTone { tone: ChordTone::Fifth, octaves: -2 };
 
 /// The groups of voices the figures strike together.
-const TRIAD: &[Voice] = &[ROOT, THIRD, FIFTH];
-const TRIAD_AND_OCTAVE: &[Voice] = &[ROOT, THIRD, FIFTH, OCTAVE];
-const TRIAD_OVER_LOW_ROOT: &[Voice] = &[LOW_ROOT, ROOT, THIRD, FIFTH];
-const LOWER_PAIR: &[Voice] = &[ROOT, THIRD];
-const LOWER_PAIR_OVER_LOW_ROOT: &[Voice] = &[LOW_ROOT, ROOT, THIRD];
-const LOWER_PAIR_OVER_LOW_FIFTH: &[Voice] = &[LOW_FIFTH, ROOT, THIRD];
-const LOW_OCTAVE_ROOTS: &[Voice] = &[LOWEST_ROOT, LOW_ROOT];
-const LOW_OCTAVE_FIFTHS: &[Voice] = &[LOWEST_FIFTH, LOW_FIFTH];
-const SHELL: &[Voice] = &[ROOT, THIRD, SEVENTH];
+const TRIAD: &[FigureTone] = &[ROOT, THIRD, FIFTH];
+const TRIAD_AND_OCTAVE: &[FigureTone] = &[ROOT, THIRD, FIFTH, OCTAVE];
+const TRIAD_OVER_LOW_ROOT: &[FigureTone] = &[LOW_ROOT, ROOT, THIRD, FIFTH];
+const LOWER_PAIR: &[FigureTone] = &[ROOT, THIRD];
+const LOWER_PAIR_OVER_LOW_ROOT: &[FigureTone] = &[LOW_ROOT, ROOT, THIRD];
+const LOWER_PAIR_OVER_LOW_FIFTH: &[FigureTone] = &[LOW_FIFTH, ROOT, THIRD];
+const LOW_OCTAVE_ROOTS: &[FigureTone] = &[LOWEST_ROOT, LOW_ROOT];
+const LOW_OCTAVE_FIFTHS: &[FigureTone] = &[LOWEST_FIFTH, LOW_FIFTH];
+const SHELL: &[FigureTone] = &[ROOT, THIRD, SEVENTH];
 
 /// The single voices the broken-chord figures play.
-const ROOT_ALONE: &[Voice] = &[ROOT];
-const THIRD_ALONE: &[Voice] = &[THIRD];
-const FIFTH_ALONE: &[Voice] = &[FIFTH];
-const SIXTH_ALONE: &[Voice] = &[SIXTH];
-const OCTAVE_ALONE: &[Voice] = &[OCTAVE];
-const TENTH_ALONE: &[Voice] = &[TENTH];
-const LOW_ROOT_ALONE: &[Voice] = &[LOW_ROOT];
-const LOW_FIFTH_ALONE: &[Voice] = &[LOW_FIFTH];
+const ROOT_ALONE: &[FigureTone] = &[ROOT];
+const THIRD_ALONE: &[FigureTone] = &[THIRD];
+const FIFTH_ALONE: &[FigureTone] = &[FIFTH];
+const SIXTH_ALONE: &[FigureTone] = &[SIXTH];
+const OCTAVE_ALONE: &[FigureTone] = &[OCTAVE];
+const TENTH_ALONE: &[FigureTone] = &[TENTH];
+const LOW_ROOT_ALONE: &[FigureTone] = &[LOW_ROOT];
+const LOW_FIFTH_ALONE: &[FigureTone] = &[LOW_FIFTH];
 
 /// One strike of a figure: the eighth of the bar it starts on, how many sixteenths it lasts, and the voices struck.
 #[derive(Debug)]
-pub(super) struct Strike {
-    pub at: i64,
-    pub lasts: i64,
-    pub voices: &'static [Voice],
+pub(super) struct FigureHit {
+    pub(crate) at: i64,
+    pub(crate) lasts: i64,
+    pub(crate) voices: &'static [FigureTone],
 }
 
 /// A style's strikes over a bar of four beats, and how many sixteenths the approach to the next chord's root lasts
 /// at the end of each chord, for a style that approaches it.
 #[derive(Debug)]
 pub(super) struct BarFigure {
-    pub strikes: &'static [Strike],
-    pub approach: Option<i64>,
+    pub(crate) strikes: &'static [FigureHit],
+    pub(crate) approach: Option<i64>,
 }
 
 /// What a style plays over each chord: its strikes, or the clip's first bar.
 #[derive(Debug)]
-pub(super) enum Figure {
+pub(super) enum StyleFigure {
     Strikes(&'static BarFigure),
     FirstBar,
 }
@@ -101,7 +101,9 @@ pub(super) enum Figure {
 pub(super) const EIGHTHS_IN_A_BAR: usize = 8;
 
 /// A strike on each eighth of the bar, each an eighth long.
-const fn eighths_of(voices: [&'static [Voice]; EIGHTHS_IN_A_BAR]) -> [Strike; EIGHTHS_IN_A_BAR] {
+const fn eighths_of(
+    voices: [&'static [FigureTone]; EIGHTHS_IN_A_BAR],
+) -> [FigureHit; EIGHTHS_IN_A_BAR] {
     let [one, one_and, two, two_and, three, three_and, four, four_and] = voices;
     [
         strike(ONE, EIGHTH, one),
@@ -116,8 +118,8 @@ const fn eighths_of(voices: [&'static [Voice]; EIGHTHS_IN_A_BAR]) -> [Strike; EI
 }
 
 /// A strike of voices on an eighth of the bar, lasting some sixteenths.
-const fn strike(at: i64, lasts: i64, voices: &'static [Voice]) -> Strike {
-    Strike { at, lasts, voices }
+const fn strike(at: i64, lasts: i64, voices: &'static [FigureTone]) -> FigureHit {
+    FigureHit { at, lasts, voices }
 }
 
 /// Lowest, highest, middle, highest of the close triad, in eighths (catalog: the starting eight, 149).
@@ -299,28 +301,28 @@ const WALKING_BASS: BarFigure = BarFigure {
 };
 
 /// Each style's figure.
-static FIGURES: [(AccompanimentStyle, Figure); 17] = [
-    (AccompanimentStyle::AlbertiBass, Figure::Strikes(&ALBERTI_BASS)),
-    (AccompanimentStyle::ArpeggioDown, Figure::Strikes(&ARPEGGIO_DOWN)),
-    (AccompanimentStyle::ArpeggioUp, Figure::Strikes(&ARPEGGIO_UP)),
-    (AccompanimentStyle::ArpeggioUpAndDown, Figure::Strikes(&ARPEGGIO_UP_AND_DOWN)),
-    (AccompanimentStyle::QuarterNoteChords, Figure::Strikes(&QUARTER_NOTE_CHORDS)),
-    (AccompanimentStyle::ShortBeatChords, Figure::Strikes(&SHORT_BEAT_CHORDS)),
-    (AccompanimentStyle::BoomChick, Figure::Strikes(&BOOM_CHICK)),
-    (AccompanimentStyle::HammeredEighths, Figure::Strikes(&HAMMERED_EIGHTHS)),
-    (AccompanimentStyle::OctaveBass, Figure::Strikes(&OCTAVE_BASS)),
-    (AccompanimentStyle::OomPah, Figure::Strikes(&OOM_PAH)),
-    (AccompanimentStyle::Ostinato, Figure::FirstBar),
-    (AccompanimentStyle::PumpingEighths, Figure::Strikes(&PUMPING_EIGHTHS)),
-    (AccompanimentStyle::RockingBrokenChord, Figure::Strikes(&ROCKING_BROKEN_CHORD)),
-    (AccompanimentStyle::ShellVoicing, Figure::Strikes(&SHELL_VOICING)),
-    (AccompanimentStyle::Stride, Figure::Strikes(&STRIDE)),
-    (AccompanimentStyle::TwoFeel, Figure::Strikes(&TWO_FEEL)),
-    (AccompanimentStyle::WalkingBass, Figure::Strikes(&WALKING_BASS)),
+static FIGURES: [(AccompanimentStyle, StyleFigure); 17] = [
+    (AccompanimentStyle::AlbertiBass, StyleFigure::Strikes(&ALBERTI_BASS)),
+    (AccompanimentStyle::ArpeggioDown, StyleFigure::Strikes(&ARPEGGIO_DOWN)),
+    (AccompanimentStyle::ArpeggioUp, StyleFigure::Strikes(&ARPEGGIO_UP)),
+    (AccompanimentStyle::ArpeggioUpAndDown, StyleFigure::Strikes(&ARPEGGIO_UP_AND_DOWN)),
+    (AccompanimentStyle::QuarterNoteChords, StyleFigure::Strikes(&QUARTER_NOTE_CHORDS)),
+    (AccompanimentStyle::ShortBeatChords, StyleFigure::Strikes(&SHORT_BEAT_CHORDS)),
+    (AccompanimentStyle::BoomChick, StyleFigure::Strikes(&BOOM_CHICK)),
+    (AccompanimentStyle::HammeredEighths, StyleFigure::Strikes(&HAMMERED_EIGHTHS)),
+    (AccompanimentStyle::OctaveBass, StyleFigure::Strikes(&OCTAVE_BASS)),
+    (AccompanimentStyle::OomPah, StyleFigure::Strikes(&OOM_PAH)),
+    (AccompanimentStyle::Ostinato, StyleFigure::FirstBar),
+    (AccompanimentStyle::PumpingEighths, StyleFigure::Strikes(&PUMPING_EIGHTHS)),
+    (AccompanimentStyle::RockingBrokenChord, StyleFigure::Strikes(&ROCKING_BROKEN_CHORD)),
+    (AccompanimentStyle::ShellVoicing, StyleFigure::Strikes(&SHELL_VOICING)),
+    (AccompanimentStyle::Stride, StyleFigure::Strikes(&STRIDE)),
+    (AccompanimentStyle::TwoFeel, StyleFigure::Strikes(&TWO_FEEL)),
+    (AccompanimentStyle::WalkingBass, StyleFigure::Strikes(&WALKING_BASS)),
 ];
 
 /// The figure a style plays; every style has one, and short beat chords stands in for a style the table lacks.
-pub(super) fn figure_of(style: AccompanimentStyle) -> &'static Figure {
+pub(super) fn figure_of(style: AccompanimentStyle) -> &'static StyleFigure {
     FIGURES
         .iter()
         .find(|(each, _)| *each == style)
@@ -328,4 +330,4 @@ pub(super) fn figure_of(style: AccompanimentStyle) -> &'static Figure {
 }
 
 /// Short beat chords as a figure, for a style the table lacks.
-static SHORT_BEAT_CHORDS_FIGURE: Figure = Figure::Strikes(&SHORT_BEAT_CHORDS);
+static SHORT_BEAT_CHORDS_FIGURE: StyleFigure = StyleFigure::Strikes(&SHORT_BEAT_CHORDS);

@@ -5,7 +5,7 @@
 //! for 24 dB, its frequency, its slope and whether it is on each gliding when an edit changes them, so that nothing
 //! clicks.
 
-use llamatron_core::editing::described::Described;
+use llamatron_core::editing::described::HasSettings;
 
 use super::settings::CutFilterEffect;
 use super::{HIGH_FREQ, HIGH_SLOPE, HIGH_STEPS, LOW_FREQ, LOW_SLOPE, LOW_STEPS};
@@ -16,27 +16,27 @@ use crate::effects::frequency_steps::FrequencySteps;
 
 /// Which part of the sound a side keeps: what lies over its corner, as a low cut does, or under it, as a high cut does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Keeps {
+enum KeptBand {
     Over,
     Under,
 }
 
-impl Keeps {
+impl KeptBand {
     /// The part of a section's outputs a side keeps.
     #[inline]
     fn of(self, outputs: SvfOutputs) -> f64 {
         match self {
-            Keeps::Over => outputs.high,
-            Keeps::Under => outputs.low,
+            KeptBand::Over => outputs.high,
+            KeptBand::Under => outputs.low,
         }
     }
 }
 
 /// One side of the Cut Filter, as its settings choose it: its steps, the part it keeps, its frequency in hertz and its
 /// slope in decibels an octave.
-struct SideSettings {
+struct CompiledCutEdge {
     steps: FrequencySteps,
-    keeps: Keeps,
+    keeps: KeptBand,
     frequency: i64,
     slope: i64,
 }
@@ -44,9 +44,9 @@ struct SideSettings {
 /// One side of the Cut Filter: its frequency's place across its steps, how far it is on and how far it is at the
 /// steeper slope, each gliding, and its sections.
 #[derive(Clone, Copy, Debug)]
-struct CutSide {
+struct CutEdge {
     steps: FrequencySteps,
-    keeps: Keeps,
+    keeps: KeptBand,
     place: Smoother,
     on: Smoother,
     steep: Smoother,
@@ -60,15 +60,15 @@ struct CutSide {
 const STEEP_SLOPE: i64 = 24;
 const STEEP_SECTIONS: usize = BUTTERWORTH_FOUR_Q.len();
 
-impl CutSide {
-    fn compiled(settings: &SideSettings, rate: f64) -> CutSide {
+impl CutEdge {
+    fn compiled(settings: &CompiledCutEdge, rate: f64) -> CutEdge {
         let steps = settings.steps;
         let hertz = steps.hertz_of(settings.frequency);
         let start = steps.hertz_of(steps.start).unwrap_or(0.0);
         let place = steps.place_of(hertz.unwrap_or(start));
         let on = if hertz.is_some() { 1.0 } else { 0.0 };
         let steep = if settings.slope == STEEP_SLOPE { 1.0 } else { 0.0 };
-        let mut side = CutSide {
+        let mut side = CutEdge {
             steps,
             keeps: settings.keeps,
             place: Smoother::at(place, GLIDE_SECONDS, rate),
@@ -109,7 +109,7 @@ impl CutSide {
 
     /// Go on from the side an edit replaces: its sections' memory, and its frequency, on and slope gliding from where
     /// they stood.
-    fn carry(&mut self, from: &CutSide, rate: f64) {
+    fn carry(&mut self, from: &CutEdge, rate: f64) {
         self.gentle = from.gentle;
         self.steep_pair = from.steep_pair;
         self.place.carry(&from.place);
@@ -127,45 +127,45 @@ impl CutSide {
 }
 
 /// The Cut Filter: its low cut, then its high cut.
-pub struct CutFilter {
-    low: CutSide,
-    high: CutSide,
+pub(crate) struct CutFilter {
+    low: CutEdge,
+    high: CutEdge,
     rate: f64,
 }
 
 impl CutFilter {
     /// The Cut Filter from its object, at a sample rate.
-    pub fn compiled(effect: &CutFilterEffect, rate: f64) -> CutFilter {
-        let low = SideSettings {
+    pub(crate) fn compiled(effect: &CutFilterEffect, rate: f64) -> CutFilter {
+        let low = CompiledCutEdge {
             steps: LOW_STEPS,
-            keeps: Keeps::Over,
+            keeps: KeptBand::Over,
             frequency: effect.get(&LOW_FREQ),
             slope: effect.get(&LOW_SLOPE),
         };
-        let high = SideSettings {
+        let high = CompiledCutEdge {
             steps: HIGH_STEPS,
-            keeps: Keeps::Under,
+            keeps: KeptBand::Under,
             frequency: effect.get(&HIGH_FREQ),
             slope: effect.get(&HIGH_SLOPE),
         };
-        CutFilter { low: CutSide::compiled(&low, rate), high: CutSide::compiled(&high, rate), rate }
+        CutFilter { low: CutEdge::compiled(&low, rate), high: CutEdge::compiled(&high, rate), rate }
     }
 
     /// One sample through the low cut and the high cut.
     #[inline]
-    pub fn process(&mut self, input: f64) -> f64 {
+    pub(crate) fn process(&mut self, input: f64) -> f64 {
         let low_cut = self.low.process(input, self.rate);
         self.high.process(low_cut, self.rate)
     }
 
     /// Go on from the Cut Filter an edit replaces.
-    pub fn carry(&mut self, from: &CutFilter) {
+    pub(crate) fn carry(&mut self, from: &CutFilter) {
         self.low.carry(&from.low, self.rate);
         self.high.carry(&from.high, self.rate);
     }
 
     /// Back to rest.
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.low.reset();
         self.high.reset();
     }

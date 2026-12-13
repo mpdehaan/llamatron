@@ -3,14 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Inserts, copies and deletes scenes on Arrange.
 
-use llamatron_core::editing::described::Described as _;
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::naming::new_name;
 use llamatron_model::objects::scene;
 use llamatron_strings::{errors, messages, names};
 
-use super::grid_cursor::{GridCursor, GridRow};
+use super::grid_cursor::{ArrangeGridCursor, GridRow};
 use super::ArrangePage;
 use crate::dialogs::MessageDialog;
+use crate::fields::settings_target::SceneRef;
 use crate::pages::arrange::arrange_page::edits::{ask_how_patterns_copy, confirm_delete};
 use crate::prelude::*;
 
@@ -30,15 +31,16 @@ impl ArrangePage {
         let index = self.cursor.scene().map_or(0, |scene| scene + 1);
         let name = Self::new_scene_name(app);
         if Self::edited(app, |document| document.add_scene(index, &name)) {
-            self.cursor = GridCursor::on_name_of_scene(index);
+            self.cursor = ArrangeGridCursor::on_name_of_scene(index);
         }
     }
 
     pub(super) fn copy_scene(&self, app: &mut App) {
         let row = self.scene_index();
-        let name = super::scene_name(&app.document.song().scenes()[row], row);
+        let name = SceneRef { index: row }.name_in(app.document.song());
         let title = named(messages::MSG_COPY_SCENE_TITLE, &[(fill::NAME, name.as_str().into())]);
-        let copy_at = GridCursor { row: GridRow::Scene(row + 1), column: self.cursor.column };
+        let copy_at =
+            ArrangeGridCursor { row: GridRow::Scene(row + 1), column: self.cursor.column };
         ask_how_patterns_copy(
             app,
             &title,
@@ -75,7 +77,7 @@ impl ArrangePage {
         }
         let question = named(
             messages::MSG_DELETE_SCENE_QUESTION,
-            &[(fill::NAME, super::scene_name(scene, row).as_str().into())],
+            &[(fill::NAME, SceneRef { index: row }.name_in(app.document.song()).as_str().into())],
         );
         let mut lines = Vec::new();
         if count > 0 {

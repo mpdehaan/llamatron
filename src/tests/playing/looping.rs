@@ -4,14 +4,13 @@
 //! Arrange's Loop on the song: the song plays from its first scene again each time it ends, until it is stopped or
 //! played as usual.
 
+use llamatron_engine::realizer::TEST_SEED;
 use llamatron_tests::read_set;
 use llamatron_tracker::document::Document;
 use llamatron_tracker::playback::realtime::player::{Player, Sender};
-use llamatron_tracker::playback::realtime::score::Score;
-use llamatron_tracker::playback::realtime::timeline::{ClipTag, Playing};
+use llamatron_tracker::playback::realtime::score::PlayableSong;
+use llamatron_tracker::playback::realtime::timeline::{ClipTag, TimelineEvent};
 use llamatron_tracker::playback::realtime::transport::routes;
-
-const SEED: i64 = 7;
 /// The scenario's set: one pattern, played by the same track in two scenes of one song, which lasts two seconds.
 const SCENARIO: &str = "playing/a_pattern_in_two_scenes.yml";
 const FIRST_SCENE: usize = 0;
@@ -21,18 +20,18 @@ const TICKS: usize = 800;
 
 /// A sender that keeps the scene of every event it is handed.
 #[derive(Default)]
-struct ScenesSent {
+struct LoopSceneRecorder {
     scenes: Vec<usize>,
 }
 
-impl ScenesSent {
+impl LoopSceneRecorder {
     fn first_scene_events(&self) -> usize {
         self.scenes.iter().filter(|scene| **scene == FIRST_SCENE).count()
     }
 }
 
-impl Sender for ScenesSent {
-    fn add(&mut self, events: Vec<Playing>) {
+impl Sender for LoopSceneRecorder {
+    fn add(&mut self, events: Vec<TimelineEvent>) {
         self.scenes.extend(events.iter().map(|event| event.tag.scene));
     }
 
@@ -45,13 +44,14 @@ impl Sender for ScenesSent {
 
 fn scenario_player() -> Player {
     let document = Document::new(read_set(SCENARIO), None);
-    let score = Score::new(document.setlist(), document.song(), &routes(&document), Some(SEED));
+    let score =
+        PlayableSong::new(document.setlist(), document.song(), &routes(&document), Some(TEST_SEED));
     let no_lead = 0.0;
     Player::new(score.expect("the song renders"), no_lead)
 }
 
 /// Step the player's clock from a moment on, and return the moment it reached.
-fn run(player: &mut Player, sender: &mut ScenesSent, from: f64) -> f64 {
+fn run(player: &mut Player, sender: &mut LoopSceneRecorder, from: f64) -> f64 {
     let mut now = from;
     for _ in 0..TICKS {
         now += TICK_SECONDS;
@@ -64,12 +64,12 @@ fn run(player: &mut Player, sender: &mut ScenesSent, from: f64) -> f64 {
 fn a_looping_song_starts_again_each_time_it_ends_until_it_is_stopped() {
     let start = 0.0;
     let mut once = scenario_player();
-    let mut played_once = ScenesSent::default();
+    let mut played_once = LoopSceneRecorder::default();
     once.play_song(&mut played_once, start);
     let ended = run(&mut once, &mut played_once, start);
     assert!(!once.is_playing(ended), "played as usual, the song ends");
     let mut looping = scenario_player();
-    let mut looped = ScenesSent::default();
+    let mut looped = LoopSceneRecorder::default();
     looping.loop_song(&mut looped, start);
     let still = run(&mut looping, &mut looped, start);
     assert!(looping.is_playing(still), "looping, the song goes on");
@@ -88,7 +88,7 @@ fn a_looping_song_starts_again_each_time_it_ends_until_it_is_stopped() {
 fn a_song_played_as_usual_after_a_loop_ends_as_usual() {
     let start = 0.0;
     let mut player = scenario_player();
-    let mut sender = ScenesSent::default();
+    let mut sender = LoopSceneRecorder::default();
     player.loop_song(&mut sender, start);
     player.play_scene(&mut sender, start, FIRST_SCENE);
     let ended = run(&mut player, &mut sender, start);

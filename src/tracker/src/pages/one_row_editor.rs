@@ -5,12 +5,12 @@
 
 use crate::keybindings::{Binding, KeyClass, OneRowEditor as Keys};
 use crate::keys::shown::KeyItem;
-use crate::keys::stepping::{arrow_step, stepped_place, Direction, Step};
-use crate::page_core::page::{Drawn, Identity, Keyed, Named, Page};
+use crate::keys::stepping::{arrow_step, stepped_place, ArrowDirection, StepWay};
+use crate::page_core::page::{HasKeyClass, Identity, Keyed, Page, PageImage};
 use crate::page_core::typed_digits::{Digit, TypedDigits};
 use crate::prelude::*;
 use crate::widgets::geometry::Size;
-use crate::widgets::grids::row_grid::{GridLine, HeadingStyle, RowGrid, LABEL_WIDTH};
+use crate::widgets::grids::row_grid::{HeadingStyle, RowGrid, RowGridLine, LABEL_WIDTH};
 use crate::widgets::map::Map;
 use crate::widgets::viewport::ScrollingList;
 use crate::widgets::Widget;
@@ -18,30 +18,29 @@ use crate::widgets::Widget;
 const GRID_MARGIN: usize = 4;
 
 #[derive(Clone, Copy)]
-pub struct RowWindow {
-    pub first: usize,
-    pub last: usize,
-    pub height: usize,
-    pub step: usize,
+pub(crate) struct VisibleRowSteps {
+    pub(crate) first: usize,
+    pub(crate) last: usize,
+    pub(crate) height: usize,
+    pub(crate) step: usize,
 }
 
-pub struct RowPress<'a> {
-    pub item: &'a KeyItem,
-    pub key: &'a str,
-    pub step: usize,
+pub(crate) struct RowPress<'a> {
+    pub(crate) key: &'a str,
+    pub(crate) step: usize,
 }
 
-pub struct StepKeyEntry<R: 'static> {
-    pub binding: &'static Binding,
-    pub when: fn(&R, &App, usize) -> bool,
-    pub action: fn(&mut R, &mut App, &RowPress<'_>),
+pub(crate) struct StepKeyEntry<R: 'static> {
+    pub(crate) binding: &'static Binding,
+    pub(crate) when: fn(&R, &App, usize) -> bool,
+    pub(crate) action: fn(&mut R, &mut App, &RowPress<'_>),
 }
 
-pub fn on_every_step<R>(_row: &R, _app: &App, _step: usize) -> bool {
+pub(crate) fn on_every_step<R>(_row: &R, _app: &App, _step: usize) -> bool {
     true
 }
 
-pub trait OneRow: Identity + 'static {
+pub(crate) trait OneRow: Identity + 'static {
     fn cell_width(&self) -> usize;
     /// The largest number either side of zero.
     fn max_value(&self) -> i64;
@@ -81,13 +80,13 @@ pub trait OneRow: Identity + 'static {
     fn lines(
         &self,
         app: &App,
-        heading: &dyn Fn(String, HeadingStyle) -> GridLine,
-        window: RowWindow,
-    ) -> Vec<GridLine>;
+        heading: &dyn Fn(String, HeadingStyle) -> RowGridLine,
+        window: VisibleRowSteps,
+    ) -> Vec<RowGridLine>;
 }
 
-pub struct OneRowEditor<R: OneRow> {
-    pub row: R,
+pub(crate) struct OneRowEditor<R: OneRow> {
+    pub(crate) row: R,
     step: usize,
     first_step: usize,
     typed: TypedDigits,
@@ -97,16 +96,16 @@ const DEFAULT_VALUE: i64 = 0;
 const MIN_TYPED: i64 = 0;
 
 impl<R: OneRow> OneRowEditor<R> {
-    pub fn new(row: R) -> OneRowEditor<R> {
+    pub(crate) fn new(row: R) -> OneRowEditor<R> {
         OneRowEditor { row, step: 0, first_step: 0, typed: TypedDigits::default() }
     }
 
     fn press_values(&mut self, app: &mut App, item: &KeyItem, key: &str) -> bool {
         let step = self.clamp_step(app);
         if item.is(&Keys::LESS) {
-            self.step_value(app, step, Step::Back);
+            self.step_value(app, step, StepWay::Back);
         } else if item.is(&Keys::MORE) {
-            self.step_value(app, step, Step::Forward);
+            self.step_value(app, step, StepWay::Forward);
         } else if item.is(&Keys::TYPE) {
             self.type_digit(app, step, key);
         } else {
@@ -135,11 +134,11 @@ impl<R: OneRow> OneRowEditor<R> {
             return;
         };
         if (entry.when)(&self.row, app, step) {
-            (entry.action)(&mut self.row, app, &RowPress { item, key, step });
+            (entry.action)(&mut self.row, app, &RowPress { key, step });
         }
     }
 
-    fn step_value(&mut self, app: &mut App, step: usize, way: Step) {
+    fn step_value(&mut self, app: &mut App, step: usize, way: StepWay) {
         let max_value = self.row.max_value();
         let here = self.row.values(app).get(step).copied().flatten();
         let moved = (here.unwrap_or(DEFAULT_VALUE) + way.offset()).clamp(-max_value, max_value);
@@ -212,7 +211,7 @@ impl<R: OneRow> OneRowEditor<R> {
     }
 }
 
-impl<R: OneRow> Named for OneRowEditor<R> {
+impl<R: OneRow> HasKeyClass for OneRowEditor<R> {
     fn name(&self) -> &'static str {
         self.row.name()
     }
@@ -256,7 +255,7 @@ impl<R: OneRow> Keyed for OneRowEditor<R> {
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
         let count = self.row.values(app).len();
-        let vertical = Direction::of_key(key).is_some_and(Direction::is_vertical);
+        let vertical = ArrowDirection::of_key(key).is_some_and(ArrowDirection::is_vertical);
         if item.is(&Keys::BACK) {
             app.go_back();
             return;
@@ -289,25 +288,25 @@ impl<R: OneRow> Page for OneRowEditor<R> {
         self.row.status_text(app, self.step)
     }
 
-    fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
+    fn drawn(&self, app: &App, width: usize, height: usize) -> PageImage {
         let step = self.step;
         let count = self.row.values(app).len();
         let shown = self.visible_step_count(width);
         let (first, last) = self.window_of_steps(count, shown);
         let steps_text = self.steps_shown_text(count, first, last);
-        let heading = |text: String, style: HeadingStyle| GridLine::Heading {
+        let heading = |text: String, style: HeadingStyle| RowGridLine::Heading {
             text,
             style,
             steps_text: steps_text.clone(),
         };
-        let window = RowWindow { first, last, height, step };
+        let window = VisibleRowSteps { first, last, height, step };
         let grid = RowGrid {
             lines: self.row.lines(app, &heading, window),
             cell_width: self.row.cell_width(),
         };
         let mut map = Map::default();
         let lines = grid.draw(width, &mut map);
-        Drawn { lines, map }
+        PageImage { lines, map }
     }
 
     fn identity(&self) -> &dyn Identity {

@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The tracker's pages.
 
-pub mod arrange;
-pub mod generators;
-pub mod list_page;
-pub mod listening;
-pub mod main_page;
-pub mod one_row_editor;
-pub mod pattern;
-pub mod set;
-pub mod wizard;
+pub(crate) mod arrange;
+pub(crate) mod generators;
+pub(crate) mod list_page;
+pub(crate) mod listening;
+pub(crate) mod main_page;
+pub(crate) mod one_row_editor;
+pub(crate) mod pattern;
+pub(crate) mod set;
+pub(crate) mod wizard;

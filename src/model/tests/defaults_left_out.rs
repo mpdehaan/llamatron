@@ -5,9 +5,10 @@
 //! out, a setting whose value comes from above when it is left out stays written at any value, and an empty list is left
 //! out.
 
-use llamatron_model::file::constants::file_format::{ClipSlotSetting, Section, TrackSetting};
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::file::constants::file_format::{ClipSlotWords, SetSectionWords, TrackWords};
 use llamatron_model::file::layout::OBJECT_SCENE_TRACKS;
-use llamatron_model::objects::clip::ClipSlot;
+use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::setlist::Setlist;
 
 const PATTERN: &str = test_names::HOOK;
@@ -20,19 +21,19 @@ const FIRST: usize = 0;
 
 #[test]
 fn a_clips_repeat_at_its_default_is_left_out_and_any_other_is_written() {
-    let mut clip = ClipSlot::playing(PATTERN);
+    let mut clip = ClipSlot::playing(PATTERN).expect("a clip plays a pattern");
     clip.set_repeat(Some(PLAYED_ONCE)).expect("played once");
-    assert!(clip.to_data().get(ClipSlotSetting::REPEAT).is_none());
-    assert_eq!(clip.repeat(), PLAYED_ONCE);
+    assert!(clip.to_data().get(ClipSlotWords::REPEAT).is_none());
+    assert_eq!(clip.get(&clip::REPEAT), PLAYED_ONCE);
     clip.set_repeat(Some(PLAYED_TWICE)).expect("played twice");
-    assert!(clip.to_data().get(ClipSlotSetting::REPEAT).is_some());
+    assert!(clip.to_data().get(ClipSlotWords::REPEAT).is_some());
 }
 
 #[test]
 fn a_clips_velocity_from_above_stays_written_at_any_value() {
-    let mut clip = ClipSlot::playing(PATTERN);
-    clip.set_velocity_percent(Some(FULL_VELOCITY)).expect("full velocity");
-    assert!(clip.to_data().get(TrackSetting::VELOCITY).is_some());
+    let mut clip = ClipSlot::playing(PATTERN).expect("a clip plays a pattern");
+    clip.set(&clip::VELOCITY, Some(FULL_VELOCITY)).expect("full velocity");
+    assert!(clip.to_data().get(TrackWords::VELOCITY).is_some());
 }
 
 #[test]
@@ -40,9 +41,12 @@ fn an_empty_song_writes_no_empty_lists_and_still_takes_its_first_scene() {
     let mut set = Setlist::empty().expect("an empty set");
     set.add_song(SONG, TEMPO).expect("the song");
     let saved = set.to_data();
-    let song = saved.get(Section::SONGS).and_then(|songs| songs.get(SONG)).expect("the saved song");
-    assert!(song.get(Section::TRACKS).is_none());
-    assert!(song.get(Section::SCENES).is_none());
+    let song = saved
+        .get(SetSectionWords::SONGS)
+        .and_then(|songs| songs.get(SONG))
+        .expect("the saved song");
+    assert!(song.get(SetSectionWords::TRACKS).is_none());
+    assert!(song.get(SetSectionWords::SCENES).is_none());
     let mut read = Setlist::from_data(&saved).expect("the set reads back");
     let held = read.song_mut(SONG).expect("the song read back");
     held.add_scene(FIRST, test_names::ONE);

@@ -33,7 +33,7 @@ const SHELF_SERIES_OHMS: f64 = 91.0;
 /// The network's parts that the knobs and the frequency steps set: resistances in ohms, capacitances in farads and the
 /// inductance in henries.
 #[derive(Clone, Copy, Debug, Default)]
-pub(super) struct Circuit {
+pub(super) struct EqComponents {
     pub(super) boost_top: f64,
     pub(super) boost_bottom: f64,
     pub(super) bandwidth: f64,
@@ -73,7 +73,7 @@ pub(super) struct Network {
 }
 
 /// The waves each join sent up in a sample, which its down pass reads again.
-struct Sent {
+struct UpWaves {
     tank_capacitor: f64,
     tank_inductor: f64,
     tank_pair: f64,
@@ -95,7 +95,7 @@ struct Sent {
 
 impl Network {
     /// Set every join for the circuit's parts, at a sample rate, from the leaves up.
-    pub(super) fn set(&mut self, circuit: &Circuit, rate: f64) {
+    pub(super) fn set(&mut self, circuit: &EqComponents, rate: f64) {
         let tank_pair = self.tank_pair.set(
             Reactance::capacitor_resistance(circuit.tank_capacitor, rate),
             Reactance::inductor_resistance(circuit.tank_inductor, rate),
@@ -142,7 +142,7 @@ impl Network {
 
     /// Every join's wave up, from the reactive parts' memories.
     #[inline]
-    fn send_up(&self) -> Sent {
+    fn send_up(&self) -> UpWaves {
         let tank_capacitor = self.tank_capacitor.capacitor_wave();
         let tank_inductor = self.tank_inductor.inductor_wave();
         let tank_pair = Series::up(tank_capacitor, tank_inductor);
@@ -160,7 +160,7 @@ impl Network {
         let upper = Series::up(high_boost, middle);
         let low_boost_capacitor = self.low_boost_capacitor.capacitor_wave();
         let low_boost = self.low_boost.up(0.0, low_boost_capacitor);
-        Sent {
+        UpWaves {
             tank_capacitor,
             tank_inductor,
             tank_pair,
@@ -183,7 +183,7 @@ impl Network {
 
     /// The waves down through the low cut and the load, giving the voltage across the load's lower resistor.
     #[inline]
-    fn send_down_low_side(&mut self, wave: f64, sent: &Sent) -> f64 {
+    fn send_down_low_side(&mut self, wave: f64, sent: &UpWaves) -> f64 {
         let low_cut_and_load = self.low_cut_and_load.down(wave, sent.low_cut, 0.0);
         let low_cut =
             Parallel::down(low_cut_and_load.first, sent.low_cut, sent.low_cut_capacitor, 0.0);
@@ -194,7 +194,7 @@ impl Network {
 
     /// The waves down through the high cut's divider to the shelf's capacitor.
     #[inline]
-    fn send_down_high_cut(&mut self, wave: f64, sent: &Sent) {
+    fn send_down_high_cut(&mut self, wave: f64, sent: &UpWaves) {
         let high_cut = self.high_cut.down(wave, 0.0, sent.cut_shunt);
         let cut_shunt = Parallel::down(high_cut.second, sent.cut_shunt, 0.0, sent.shelf);
         let shelf = self.shelf.down(cut_shunt.second, sent.shelf_capacitor, 0.0);
@@ -203,7 +203,7 @@ impl Network {
 
     /// The waves down through the high boost's divider to the tank's capacitor and inductor.
     #[inline]
-    fn send_down_high_boost(&mut self, wave: f64, sent: &Sent) {
+    fn send_down_high_boost(&mut self, wave: f64, sent: &UpWaves) {
         let high_boost = self.high_boost.down(wave, 0.0, sent.boost_shunt);
         let boost_shunt = Parallel::down(high_boost.second, sent.boost_shunt, sent.tank, 0.0);
         let tank = self.tank.down(boost_shunt.first, sent.tank_pair, 0.0);

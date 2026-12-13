@@ -6,4 +6,4 @@
 //! digits with.
 
 /// The colon between a ratio's two numbers, such as 3:2.
-pub const RATIO_SEPARATOR: char = ':';
+pub(crate) const RATIO_SEPARATOR: char = ':';

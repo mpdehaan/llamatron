@@ -3,39 +3,39 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Decides where the arrows move the cursor inside a tab box (SP3 in UX_DRAWING.md).
 
-use crate::keys::stepping::Step;
+use crate::keys::stepping::StepWay;
 
 pub(super) const TOP_BAND: i64 = -1;
 const FIRST_COLUMN: i64 = 0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct TabPosition {
-    pub band: i64,
-    pub column: i64,
-    pub line: i64,
+pub(crate) struct TabPosition {
+    pub(crate) band: i64,
+    pub(crate) column: i64,
+    pub(crate) line: i64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum BoxMove {
+pub(crate) enum BoxMove {
     Field(usize),
     Tabs,
     Below,
 }
 
-pub struct TabLayout {
+pub(crate) struct TabCursorMap {
     positions: Vec<TabPosition>,
 }
 
-impl TabLayout {
-    pub fn new(positions: Vec<TabPosition>) -> TabLayout {
-        TabLayout { positions }
+impl TabCursorMap {
+    pub(crate) fn new(positions: Vec<TabPosition>) -> TabCursorMap {
+        TabCursorMap { positions }
     }
 
-    pub fn position(&self, index: usize) -> TabPosition {
+    pub(crate) fn position(&self, index: usize) -> TabPosition {
         self.positions[index]
     }
 
-    pub fn below(&self, index: usize) -> BoxMove {
+    pub(crate) fn below(&self, index: usize) -> BoxMove {
         let position = self.positions[index];
         let column = self.column_fields(position.band, position.column);
         if let Some(next) = column.into_iter().find(|field| *field > index) {
@@ -48,7 +48,7 @@ impl TabLayout {
         BoxMove::Field(self.column_fields(band, nearest)[0])
     }
 
-    pub fn above(&self, index: usize) -> BoxMove {
+    pub(crate) fn above(&self, index: usize) -> BoxMove {
         let position = self.positions[index];
         let column = self.column_fields(position.band, position.column);
         if let Some(previous) = column.into_iter().rfind(|field| *field < index) {
@@ -63,7 +63,7 @@ impl TabLayout {
             .map_or(BoxMove::Tabs, |field| BoxMove::Field(*field))
     }
 
-    pub fn beside(&self, index: usize, step: Step) -> usize {
+    pub(crate) fn beside(&self, index: usize, step: StepWay) -> usize {
         let position = self.positions[index];
         let fields = self.column_fields(position.band, position.column + step.offset());
         self.nearest(fields, position.line).unwrap_or(index)
@@ -71,13 +71,13 @@ impl TabLayout {
 
     /// The first field of the column after a field's, as ENTER on a tree's node goes to the top of its panel; the
     /// field itself where no column follows.
-    pub fn head_of_next_column(&self, index: usize) -> usize {
+    pub(crate) fn head_of_next_column(&self, index: usize) -> usize {
         let position = self.positions[index];
         let next = self.column_fields(position.band, position.column + 1);
         next.first().copied().unwrap_or(index)
     }
 
-    pub fn closest_field(&self, position: TabPosition) -> usize {
+    pub(crate) fn closest_field(&self, position: TabPosition) -> usize {
         let mut bands = self.bands();
         bands.sort_by_key(|band| (band - position.band).abs());
         for band in bands {
@@ -89,14 +89,14 @@ impl TabLayout {
         0
     }
 
-    pub fn has_columns_beside(&self, index: usize) -> bool {
+    pub(crate) fn has_columns_beside(&self, index: usize) -> bool {
         let position = self.positions[index];
         self.positions
             .iter()
             .any(|other| other.band == position.band && other.column != position.column)
     }
 
-    pub fn entry_from_below(&self) -> Option<usize> {
+    pub(crate) fn entry_from_below(&self) -> Option<usize> {
         let band = *self.bands().last()?;
         self.column_fields(band, FIRST_COLUMN).last().copied()
     }
@@ -144,12 +144,12 @@ impl TabLayout {
 mod tests {
     use super::*;
 
-    fn two_columns() -> TabLayout {
+    fn two_columns() -> TabCursorMap {
         let band = 0;
         let at = |column, line| TabPosition { band, column, line };
         let (first, second) = (0, 1);
         let (top, middle, bottom) = (0, 1, 2);
-        TabLayout::new(vec![
+        TabCursorMap::new(vec![
             at(first, top),
             at(first, middle),
             at(first, bottom),
@@ -174,9 +174,9 @@ mod tests {
     fn left_and_right_go_to_the_nearest_field_beside_and_stop_at_the_sides() {
         let layout = two_columns();
         let (first_foot, second_head, second_foot) = (2, 3, 4);
-        assert_eq!(layout.beside(first_foot, Step::Forward), second_foot);
-        assert_eq!(layout.beside(second_head, Step::Back), 0);
-        assert_eq!(layout.beside(first_foot, Step::Back), first_foot);
+        assert_eq!(layout.beside(first_foot, StepWay::Forward), second_foot);
+        assert_eq!(layout.beside(second_head, StepWay::Back), 0);
+        assert_eq!(layout.beside(first_foot, StepWay::Back), first_foot);
         assert!(layout.has_columns_beside(first_foot));
     }
 
@@ -195,6 +195,6 @@ mod tests {
         assert_eq!(layout.entry_from_below(), Some(first_foot));
         let second_foot = 4;
         assert_eq!(layout.closest_field(layout.position(second_foot)), second_foot);
-        assert_eq!(TabLayout::new(Vec::new()).entry_from_below(), None);
+        assert_eq!(TabCursorMap::new(Vec::new()).entry_from_below(), None);
     }
 }

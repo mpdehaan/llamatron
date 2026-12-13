@@ -7,10 +7,11 @@
 
 use llamatron_model::schema::tables::constants::genres::{BAROQUE, POP};
 use llamatron_music_theory::tune::TuneNote;
-use llamatron_song_writing::chart::{Chart, Choices, Part};
+use llamatron_song_writing::chart::{Chart, SectionKind};
+use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::chorus_methods::lines::LINE_TICKS;
 use llamatron_song_writing::chorus_methods::operations::Operation;
-use llamatron_song_writing::chorus_methods::plans::{LinePlan, Role};
+use llamatron_song_writing::chorus_methods::plans::{LinePlan, LineRole};
 use llamatron_song_writing::form::{refrain_form, section, FormSection};
 use llamatron_song_writing::genres::presets_of;
 
@@ -23,38 +24,41 @@ const INTRO_BARS: usize = 4;
 
 /// A verse and chorus form: an intro, two verses and choruses, and an ending.
 const VERSE_AND_CHORUS: [FormSection; 6] = [
-    section(Part::Intro, INTRO_BARS),
-    section(Part::Verse, VERSE_BARS),
-    section(Part::Chorus, CHORUS_BARS),
-    section(Part::Verse, VERSE_BARS),
-    section(Part::Chorus, CHORUS_BARS),
-    section(Part::Ending, INTRO_BARS),
+    section(SectionKind::Intro, INTRO_BARS),
+    section(SectionKind::Verse, VERSE_BARS),
+    section(SectionKind::Chorus, CHORUS_BARS),
+    section(SectionKind::Verse, VERSE_BARS),
+    section(SectionKind::Chorus, CHORUS_BARS),
+    section(SectionKind::Ending, INTRO_BARS),
 ];
 
 #[test]
 fn a_refrain_form_keeps_no_chorus_and_has_three_verses_and_a_bridge_before_the_last() {
     let form = refrain_form(&VERSE_AND_CHORUS);
-    let parts: Vec<Part> = form.iter().map(|each| each.part).collect();
-    assert!(!parts.contains(&Part::Chorus) && !parts.contains(&Part::PreChorus), "{parts:?}");
-    let verses = parts.iter().filter(|part| **part == Part::Verse).count();
+    let parts: Vec<SectionKind> = form.iter().map(|each| each.part).collect();
+    assert!(
+        !parts.contains(&SectionKind::Chorus) && !parts.contains(&SectionKind::PreChorus),
+        "{parts:?}"
+    );
+    let verses = parts.iter().filter(|part| **part == SectionKind::Verse).count();
     assert!(verses >= LEAST_VERSES, "{parts:?}");
-    let last_verse = parts.iter().rposition(|part| *part == Part::Verse);
-    let bridge = parts.iter().position(|part| *part == Part::Bridge);
+    let last_verse = parts.iter().rposition(|part| *part == SectionKind::Verse);
+    let bridge = parts.iter().position(|part| *part == SectionKind::Bridge);
     assert!(bridge.is_some() && bridge < last_verse, "{parts:?}");
 }
 
 fn baroque_chart(seed: i64) -> Option<Chart> {
     let subgenre = presets_of(POP, BAROQUE)?;
-    Some(Chart::write(&Choices::new(subgenre, seed)))
+    Some(Chart::write(&WizardChoices::new(subgenre, seed)))
 }
 
 /// The lines a plan states the hook in unchanged, its ending aside.
 fn refrain_lines(plan: LinePlan) -> Vec<usize> {
-    let exact = Role::FromHook(&[Operation::Exact]);
+    let exact = LineRole::FromHook(&[Operation::Exact]);
     plan.lines()
         .iter()
         .enumerate()
-        .filter(|(_, planned)| planned.role == Role::Hook || planned.role == exact)
+        .filter(|(_, planned)| planned.role == LineRole::Hook || planned.role == exact)
         .map(|(place, _)| place)
         .collect()
 }
@@ -72,9 +76,9 @@ fn every_verse_of_a_refrain_song_states_the_refrain_and_ends_home() {
     for seed in SEEDS {
         let chart = baroque_chart(seed).expect("the wizard writes baroque pop");
         let tune = chart.chorus.as_ref().expect("a refrain song has a main tune");
-        assert_eq!(tune.part, Part::Verse, "seed {seed}");
-        assert!(chart.sections.iter().all(|each| each.part != Part::Chorus), "seed {seed}");
-        for verse in chart.sections.iter().filter(|each| each.part == Part::Verse) {
+        assert_eq!(tune.part, SectionKind::Verse, "seed {seed}");
+        assert!(chart.sections.iter().all(|each| each.part != SectionKind::Chorus), "seed {seed}");
+        for verse in chart.sections.iter().filter(|each| each.part == SectionKind::Verse) {
             assert_refrain_stated(&verse.tune, &chart.main_idea.notes, tune.plan);
         }
     }

@@ -3,18 +3,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the mixers page as a person uses it, read from the drawn screen.
 
-use llamatron_backend::constants::spec::MIXERS;
 use llamatron_core::data::Data;
-use llamatron_model::file::constants::file_format::MixerSetting;
-use llamatron_model::schema::tables::limits::MAX_PERCENT;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::edited::SavedObject as _;
+use llamatron_math::constants::units::PERCENT;
+use llamatron_model::objects::song;
 use llamatron_screen_reader::reader::{go_to, press, press_until_visible, turn_to_tab, Screen};
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::VOLUME;
 use llamatron_synthesis::effects::program_eq::text as program_eq;
-use llamatron_synthesis::effects::text::MSG_EFFECT_BLOCK_LABEL;
+use llamatron_synthesis::effects::text::{MSG_EFFECT_BLOCK_LABEL, MSG_FREQ_SHOWN};
 use llamatron_synthesis::effects::tilt_eq::text as tilt_eq;
-use llamatron_synthesis::synth::amp::text::MSG_DRIVE;
+use llamatron_synthesis::mixers::MixerPlace;
+use llamatron_synthesis::song_mixers::SongMixers;
+use llamatron_synthesis::synth::text::MSG_DRIVE;
 
 use crate::document::Document;
 use crate::keybindings::{FieldPage as FieldKeys, MainPage as MainKeys};
@@ -38,8 +41,8 @@ fn mixer_tab(number: usize) -> String {
 /// A setting of a submixer, counted from 0, as the song stores it.
 fn stored_setting(tracker: &Tracker, index: usize, setting: &str) -> Option<Data> {
     let song = tracker.app.document.song();
-    let mixers = song.mixers()?.as_list()?;
-    mixers.get(index)?.get(setting).cloned()
+    let mixers = song.own(&song::MIXERS)?;
+    mixers.get(index)?.as_ref()?.to_data().get(setting).cloned()
 }
 
 #[test]
@@ -50,17 +53,17 @@ fn a_submixers_volume_and_character_are_set_on_its_tab_and_the_song_keeps_them()
     turn_to_tab(&mut tracker, keys::PAGEDOWN, &mixer_tab(second));
     go_to(&mut tracker, &[synths::MSG_VOLUME_LABEL]);
     press(&mut tracker, &FieldKeys::LESS);
-    let stepped_down = MAX_PERCENT - 1;
-    let volume = stored_setting(&tracker, second_index, MixerSetting::VOLUME);
+    let stepped_down = PERCENT - 1;
+    let volume = stored_setting(&tracker, second_index, VOLUME);
     assert_eq!(volume.and_then(|volume| volume.as_i64()), Some(stepped_down));
     assert!(!Screen::of(&tracker).shows(MSG_DRIVE), "Clean has no Drive");
     go_to(&mut tracker, &[synths::MSG_CHARACTER_LABEL]);
     press(&mut tracker, &FieldKeys::MORE);
-    let character = stored_setting(&tracker, second_index, MixerSetting::CHARACTER);
+    let character = stored_setting(&tracker, second_index, spec::CHARACTER);
     let kind = character.and_then(|character| character.get(spec::TYPE).cloned());
     assert!(kind.is_some_and(|kind| kind.as_str() != Some(spec::CLEAN)));
     assert!(Screen::of(&tracker).shows(MSG_DRIVE), "the next Character drives");
-    assert!(stored_setting(&tracker, 0, MixerSetting::VOLUME).is_none());
+    assert!(stored_setting(&tracker, 0, VOLUME).is_none());
 }
 
 #[test]
@@ -71,13 +74,13 @@ fn a_muted_submixer_is_kept_by_the_song_and_sent_silent_whatever_its_volume() {
     turn_to_tab(&mut tracker, keys::PAGEDOWN, &mixer_tab(third));
     go_to(&mut tracker, &[labels::MSG_MUTE_LABEL]);
     press(&mut tracker, &FieldKeys::TOGGLE);
-    let muted = stored_setting(&tracker, third_index, MixerSetting::MUTE);
+    let muted = stored_setting(&tracker, third_index, spec::MUTE);
     assert!(muted.is_some_and(|muted| muted.is_true()));
     let sent = mixers_spec(tracker.app.document.song(), &FluidChannels::default());
-    let submixers = sent.get(MIXERS).and_then(Data::as_list).expect("the submixers");
-    let silent = Some(0.0);
-    assert_eq!(submixers[third_index].get(VOLUME).and_then(Data::as_f64), silent);
-    assert_ne!(submixers[0].get(VOLUME).and_then(Data::as_f64), silent, "the others still play");
+    let sent = SongMixers::from_data(&sent.expect("the mixers are sent"));
+    let level = |index: usize| sent.mixer(MixerPlace::Submixer(index)).level();
+    assert_eq!(level(third_index), 0.0);
+    assert_ne!(level(0), 0.0, "the others still play");
 }
 
 /// The two ends of a gauge's bar, as the gauge template draws them.
@@ -142,13 +145,13 @@ fn the_program_eq_stands_in_low_and_high_columns_under_its_choice() {
     assert_eq!(heading_line, choice_line + 1);
     let freqs = &screen.lines()[heading_line + 1];
     let low_and_high = 2;
-    assert_eq!(freqs.matches(program_eq::MSG_FREQ_SHOWN).count(), low_and_high, "{freqs}");
+    assert_eq!(freqs.matches(MSG_FREQ_SHOWN).count(), low_and_high, "{freqs}");
 }
 
 #[test]
 fn a_submixer_that_nothing_chose_plays_none() {
     let mut tracker = on_a_new_sets_mixers();
-    let last = llamatron_backend::mixers::SUBMIXERS;
+    let last = llamatron_synthesis::mixers::SUBMIXERS;
     turn_to_tab(&mut tracker, keys::PAGEDOWN, &mixer_tab(last));
     let plays = Screen::of(&tracker);
     let row = plays.row_with(synths::MSG_PLAYS_LABEL).unwrap_or_default();

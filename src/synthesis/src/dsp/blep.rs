@@ -22,7 +22,7 @@ const WIDE_STEP: f64 = 0.25;
 /// Half a cycle a sample, the band's top, past which no correction is made; and a wave's full jump of two, from -1 to 1
 /// or back, which every wave the backend draws makes.
 const HALF_CYCLE: f64 = 0.5;
-pub const JUMP: f64 = 2.0;
+pub(crate) const JUMP: f64 = 2.0;
 /// The B-spline kernel's reach, two samples either side of a jump or a corner.
 const KERNEL_REACH: f64 = 2.0;
 /// The integrated cubic B-spline's step residual: beyond a sample, (2 - s)^4 / 4!; within one, a half plus
@@ -50,7 +50,7 @@ const DELAYED_HALF: f64 = 0.5;
 
 /// The two-sided polyBLEP's correction near a jump of two at a cycle's start, at a place in the cycle and a step a sample.
 #[inline]
-pub fn blep(place: f64, step: f64) -> f64 {
+pub(crate) fn blep(place: f64, step: f64) -> f64 {
     if step <= 0.0 || step >= HALF_CYCLE {
         return 0.0;
     }
@@ -102,7 +102,7 @@ fn spline_ramp_residual(samples: f64) -> f64 {
 /// The correction near a jump of two at a cycle's start, at a place in the cycle and a step a sample: four samples wide
 /// where they fit, else two.
 #[inline]
-pub fn wide_blep(place: f64, step: f64) -> f64 {
+pub(crate) fn wide_blep(place: f64, step: f64) -> f64 {
     if step <= 0.0 || step >= WIDE_STEP {
         return blep(place, step);
     }
@@ -129,25 +129,25 @@ fn wide_blamp(place: f64, step: f64, rise: f64) -> f64 {
 
 /// A rising saw from -1 to 1.
 #[inline]
-pub fn saw(place: f64, step: f64) -> f64 {
+pub(crate) fn saw(place: f64, step: f64) -> f64 {
     JUMP * place - 1.0 - wide_blep(place, step)
 }
 
 /// A pulse high for the first share of its cycle its width gives, low for the rest.
 #[inline]
-pub fn pulse(place: f64, step: f64, width: f64) -> f64 {
+pub(crate) fn pulse(place: f64, step: f64, width: f64) -> f64 {
     let level = if place < width { 1.0 } else { -1.0 };
     level + wide_blep(place, step) - wide_blep((place - width).rem_euclid(1.0), step)
 }
 
 /// The triangle's slope, four a cycle up and four down, which turns by eight at each corner.
 const TRIANGLE_TURN: f64 = 8.0;
-pub const TRIANGLE_SLOPE: f64 = 4.0;
+pub(crate) const TRIANGLE_SLOPE: f64 = 4.0;
 
 /// A triangle, its two corners rounded: the bottom at the cycle's start, where the slope turns up, and the top at its
 /// middle, where it turns down.
 #[inline]
-pub fn triangle(place: f64, step: f64) -> f64 {
+pub(crate) fn triangle(place: f64, step: f64) -> f64 {
     let bottom = wide_blamp(place, step, TRIANGLE_TURN);
     let top = wide_blamp((place + HALF_CYCLE).fract(), step, -TRIANGLE_TURN);
     naive_triangle(place) + bottom + top
@@ -155,27 +155,27 @@ pub fn triangle(place: f64, step: f64) -> f64 {
 
 /// A triangle with sharp corners, for a hard-synced wave whose corrections are its own.
 #[inline]
-pub fn naive_triangle(place: f64) -> f64 {
+pub(crate) fn naive_triangle(place: f64) -> f64 {
     1.0 - TRIANGLE_SLOPE * (place - HALF_CYCLE).abs()
 }
 
 /// A sine.
 #[inline]
-pub fn sine(place: f64) -> f64 {
+pub(crate) fn sine(place: f64) -> f64 {
     (std::f64::consts::TAU * place).sin()
 }
 
 /// The one-sample-delayed BLEP's share of a jump falling a fraction of a sample before this sample's end, in this sample.
 // After stmlib's ThisBlepSample (stmlib/dsp/polyblep.h, Emilie Gillet, MIT).
 #[inline]
-pub fn this_sample(fraction: f64) -> f64 {
+pub(crate) fn this_sample(fraction: f64) -> f64 {
     DELAYED_HALF * fraction * fraction
 }
 
 /// Its share in the next sample.
 // After stmlib's NextBlepSample (stmlib/dsp/polyblep.h, Emilie Gillet, MIT).
 #[inline]
-pub fn next_sample(fraction: f64) -> f64 {
+pub(crate) fn next_sample(fraction: f64) -> f64 {
     let rest = 1.0 - fraction;
     -DELAYED_HALF * rest * rest
 }

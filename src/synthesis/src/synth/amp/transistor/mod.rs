@@ -4,29 +4,28 @@
 //! The Transistor amp: the classic monosynths' discrete VCA, warming its loudest notes. Its settings are its own
 //! circuit's, set only in the file.
 
-use llamatron_core::editing::kinds::whole::Whole;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+pub(crate) mod text;
 
-use super::text;
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::setting::Setting;
+
 use crate::constants::spec;
-use crate::{keys, Layout, Offers, Part};
+use crate::synth::text as synth_text;
+use crate::{declared, MatrixOffers, Part};
 
 /// Where this circuit's Response, from linear to exponential, and its Drive start, in percent.
 const STARTING_RESPONSE: i64 = 30;
 const STARTING_DRIVE: i64 = 25;
 
-pub static RESPONSE: SettingDeclaration<Whole> =
-    keys::percent(spec::RESPONSE, text::MSG_RESPONSE, STARTING_RESPONSE);
-pub static DRIVE: SettingDeclaration<Whole> =
-    keys::percent(spec::DRIVE, text::MSG_DRIVE, STARTING_DRIVE);
+pub(crate) static RESPONSE: Setting<WholeKind> =
+    declared::percent(spec::RESPONSE, synth_text::MSG_RESPONSE, STARTING_RESPONSE);
+pub(crate) static DRIVE: Setting<WholeKind> =
+    declared::percent(spec::DRIVE, synth_text::MSG_DRIVE, STARTING_DRIVE);
 
-pub static TRANSISTOR: Part = Part {
+pub(crate) static TRANSISTOR: Part = Part {
     name: spec::TRANSISTOR,
     shown_name: text::MSG_TRANSISTOR_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[],
-    offers: Offers::NOTHING,
+    offers: MatrixOffers::NOTHING,
     unhooks: &[],
 };
 

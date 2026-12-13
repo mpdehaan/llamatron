@@ -6,8 +6,8 @@
 use super::arithmetic::{
     thirty_seconds, word_of, Allotment, LowPass, Memory, Region, Triangle, ONE,
 };
-use super::machine_settings::MachineSettings;
-use super::programs::{HalfLengths, Input, Program, DIFFUSERS, HALVES, TAPS};
+use super::machine_settings::Reverb1Values;
+use super::programs::{HalfLengths, Input, Reverb1Structure, DIFFUSERS, HALVES, TAPS};
 use super::INNER_RATE;
 
 /// How far a first all-pass's end moves, in samples and in thirty-seconds of one.
@@ -39,11 +39,11 @@ impl Diffusion {
 }
 
 #[derive(Clone, Copy)]
-struct AllPass {
+struct Reverb1AllPass {
     region: Region,
 }
 
-impl AllPass {
+impl Reverb1AllPass {
     /// A word through it, its end moved by thirty-seconds of a sample.
     #[inline]
     fn process(&self, memory: &mut Memory, input: i32, diffusion: Diffusion) -> i32 {
@@ -58,9 +58,9 @@ impl AllPass {
 }
 
 struct Half {
-    first_all_pass: AllPass,
+    first_all_pass: Reverb1AllPass,
     first_delay: Region,
-    second_all_pass: AllPass,
+    second_all_pass: Reverb1AllPass,
     second_delay: Region,
     crossover: LowPass,
     treble: LowPass,
@@ -70,11 +70,15 @@ struct Half {
 }
 
 impl Half {
-    fn new(lengths: &HalfLengths, allotment: &mut Allotment, settings: &MachineSettings) -> Half {
+    fn new(lengths: &HalfLengths, allotment: &mut Allotment, settings: &Reverb1Values) -> Half {
         Half {
-            first_all_pass: AllPass { region: allotment.region(lengths.first_all_pass, REACH) },
+            first_all_pass: Reverb1AllPass {
+                region: allotment.region(lengths.first_all_pass, REACH),
+            },
             first_delay: allotment.region(lengths.first_delay, 0),
-            second_all_pass: AllPass { region: allotment.region(lengths.second_all_pass, 0) },
+            second_all_pass: Reverb1AllPass {
+                region: allotment.region(lengths.second_all_pass, 0),
+            },
             second_delay: allotment.region(lengths.second_delay, 0),
             crossover: LowPass::new(settings.crossover),
             treble: LowPass::new(settings.treble),
@@ -115,12 +119,12 @@ struct Spread {
     mode_depth: i32,
 }
 
-pub(super) struct Tank {
-    program: &'static Program,
+pub(super) struct Reverb1Tank {
+    program: &'static Reverb1Structure,
     memory: Memory,
     pre_delays: [Region; HALVES],
     pre_delay: usize,
-    diffusers: [[AllPass; DIFFUSERS]; HALVES],
+    diffusers: [[Reverb1AllPass; DIFFUSERS]; HALVES],
     diffusion: i32,
     halves: [Half; HALVES],
     near_gain: i32,
@@ -130,22 +134,22 @@ pub(super) struct Tank {
     level: i32,
 }
 
-impl Tank {
-    pub(super) fn new(program: &'static Program, settings: &MachineSettings) -> Tank {
+impl Reverb1Tank {
+    pub(super) fn new(program: &'static Reverb1Structure, settings: &Reverb1Values) -> Reverb1Tank {
         let mut allotment = Allotment::default();
         let first_pre_delay = allotment.region(super::LONGEST_PRE_DELAY, 0);
         let second_pre_delay = match program.input {
             Input::Averaged => first_pre_delay,
             Input::Stereo => allotment.region(super::LONGEST_PRE_DELAY, 0),
         };
-        let diffusers = program
-            .diffusers
-            .map(|lengths| lengths.map(|length| AllPass { region: allotment.region(length, 0) }));
+        let diffusers = program.diffusers.map(|lengths| {
+            lengths.map(|length| Reverb1AllPass { region: allotment.region(length, 0) })
+        });
         let mut halves = std::array::from_fn(|index| {
             Half::new(&program.halves[index], &mut allotment, settings)
         });
         set_gains(&mut halves, program, settings);
-        Tank {
+        Reverb1Tank {
             program,
             memory: Memory::new(),
             pre_delays: [first_pre_delay, second_pre_delay],
@@ -247,7 +251,7 @@ impl Tank {
 }
 
 /// Give the halves the gains whose product, once round, is nearest each band's decay.
-fn set_gains(halves: &mut [Half; HALVES], program: &Program, settings: &MachineSettings) {
+fn set_gains(halves: &mut [Half; HALVES], program: &Reverb1Structure, settings: &Reverb1Values) {
     let round = program.halves.iter().map(HalfLengths::total).sum::<usize>() as f64;
     let once = |seconds: f64| BASE.powf(DECAY_EXPONENT * round / (INNER_RATE * seconds));
     let bass = nearest_pair(once(settings.bass_seconds));
@@ -290,7 +294,7 @@ mod tests {
     #[test]
     fn every_program_fits_the_memory() {
         for program in &PROGRAMS {
-            let tank = Tank::new(program, &MachineSettings::for_a_test());
+            let tank = Reverb1Tank::new(program, &Reverb1Values::for_a_test());
             let used = tank.halves[1].second_delay.end();
             assert!(used <= WORDS, "{}: {used}", program.name);
         }

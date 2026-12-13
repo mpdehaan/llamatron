@@ -7,23 +7,23 @@ scales:
 patterns:
   - name: beat
     steps: 4
-    kit: true
+    track_type: kit
     voices:
       - { sound: 38, velocity: [~, 112, ~, ~] }
       - { sound: 81, velocity: [90, ~, ~, ~] }
   - name: sampled beat
     steps: 4
-    kit: true
+    track_type: kit
 songs:
   - name: song
     tempo: 120
     tracks:
       - name: drums
-        kit: true
-        instrument: { role: percussion, kind: built_in, sound: { engine: kit } }
+        track_type: kit
+        instrument: { sound_engine: built_in, sound: { oscillators: { type: kit } } }
       - name: sampled
-        kit: true
-        instrument: { device: "*FluidSynth" }
+        track_type: kit
+        instrument: { sound_engine: fluidsynth }
     scenes:
       - name: verse
         clips:

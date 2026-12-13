@@ -14,11 +14,13 @@ use crate::dialogs::MessageDialog;
 use crate::document::Document;
 use crate::keybindings::{KeyClass, OpenPage as Keys};
 use crate::page_core::everywhere::SET_SUFFIXES;
-use crate::page_core::page::{Duration, Identity, Named};
-use crate::pages::list_page::{on_item, ListKeyEntry, ListPage, Listing, Row};
+use crate::page_core::page::{HasKeyClass, Identity, ReportedTime};
+use crate::pages::list_page::{
+    on_item, ListKeyEntry, ListPage, ListPageContent, ListRow, RowSource,
+};
 use crate::playback::silent_instruments::warn_of_silent_instruments;
 use crate::prelude::*;
-use crate::screen::drawing::{Align, Style, INDENT};
+use crate::screen::drawing::{Align, Styles, INDENT};
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
 
@@ -27,19 +29,19 @@ const HIDDEN_PREFIX: char = '.';
 const MIDI_SUFFIXES: [&str; 2] = [".mid", ".midi"];
 
 static COLUMNS: [TableColumn<'static>; 1] = [TableColumn {
-    heading: labels::Column::SELECT_FILE,
+    heading: labels::ColumnHeadings::SELECT_FILE,
     width: None,
     align: Align::Left,
     picks: false,
 }];
 
-pub struct OpenPage {
+pub(crate) struct OpenPage {
     folder: PathBuf,
     midi: bool,
 }
 
 impl OpenPage {
-    pub fn new(app: &App) -> ListPage<OpenPage> {
+    pub(crate) fn new(app: &App) -> ListPage<OpenPage> {
         let folder = match &app.session.last_set_folder {
             Some(folder) if folder.is_dir() => folder.clone(),
             _ if Path::new(pages::EXAMPLES).is_dir() => PathBuf::from(pages::EXAMPLES),
@@ -48,7 +50,7 @@ impl OpenPage {
         ListPage::new(OpenPage { folder, midi: false })
     }
 
-    pub fn for_midi(app: &App) -> ListPage<OpenPage> {
+    pub(crate) fn for_midi(app: &App) -> ListPage<OpenPage> {
         let folder = match &app.session.last_midi_folder {
             Some(folder) if folder.is_dir() => folder.clone(),
             _ => std::env::var_os(environment::HOME)
@@ -133,7 +135,7 @@ impl OpenPage {
     }
 }
 
-pub fn take_up(app: &mut App, document: Document, note: Option<String>) {
+pub(crate) fn take_up(app: &mut App, document: Document, note: Option<String>) {
     let path = document.path().map(|path| path.display().to_string()).unwrap_or_default();
     app.document = document;
     app.say(
@@ -142,7 +144,7 @@ pub fn take_up(app: &mut App, document: Document, note: Option<String>) {
     warn_of_silent_instruments(app);
 }
 
-impl Named for OpenPage {
+impl HasKeyClass for OpenPage {
     fn name(&self) -> &'static str {
         "OpenPage"
     }
@@ -164,25 +166,25 @@ impl Identity for OpenPage {
         Some(themes::SET_FILE)
     }
 
-    fn duration(&self, _app: &App) -> Duration {
-        Duration::Nothing
+    fn duration(&self, _app: &App) -> ReportedTime {
+        ReportedTime::Nothing
     }
 }
 
-impl Listing for OpenPage {
+impl ListPageContent for OpenPage {
     fn columns(&self) -> &[TableColumn<'static>] {
         &COLUMNS
     }
 
-    fn can_add(&self) -> bool {
-        false
+    fn row_source(&self) -> RowSource {
+        RowSource::Files
     }
 
     fn name_column_width(&self) -> Option<usize> {
         None
     }
 
-    fn rows(&self, _app: &App) -> Vec<Row> {
+    fn rows(&self, _app: &App) -> Vec<ListRow> {
         let mut names: Vec<String> = std::fs::read_dir(&self.folder)
             .map(|entries| {
                 entries
@@ -192,10 +194,10 @@ impl Listing for OpenPage {
             })
             .unwrap_or_default();
         names.sort_by_key(|name| name.to_lowercase());
-        let parent = Row::new(PARENT.to_string(), vec![marks::MSG_PARENT_ROW.to_string()]);
+        let parent = ListRow::new(PARENT.to_string(), vec![marks::MSG_PARENT_ROW.to_string()]);
         let mut rows = vec![parent];
         for name in names.iter().filter(|name| self.is_folder(name)) {
-            rows.push(Row::new(
+            rows.push(ListRow::new(
                 name.clone(),
                 vec![named(marks::MSG_FOLDER_ROW, &[(fill::NAME, name.as_str().into())])],
             ));
@@ -203,14 +205,14 @@ impl Listing for OpenPage {
         for name in &names {
             let lowered = name.to_lowercase();
             if self.suffixes().iter().any(|suffix| lowered.ends_with(suffix)) {
-                rows.push(Row::new(name.clone(), vec![name.clone()]));
+                rows.push(ListRow::new(name.clone(), vec![name.clone()]));
             }
         }
         rows
     }
 
     fn lines_above(&self, _app: &App) -> Vec<Text> {
-        vec![Text::styled(&format!("{INDENT}{}", self.shown_path()), Style::DIM), Text::default()]
+        vec![Text::styled(&format!("{INDENT}{}", self.shown_path()), Styles::DIM), Text::default()]
     }
 
     fn key_entries(&self) -> &'static [ListKeyEntry<Self>] {
@@ -243,7 +245,7 @@ impl OpenPage {
 mod opening_tests {
     use llamatron_core::data::Data;
     use llamatron_midi::MAX_VELOCITY;
-    use llamatron_model::file::constants::file_format::Row;
+    use llamatron_model::file::constants::file_format::PatternRowWords;
 
     use super::*;
     use crate::testing::scenarios::Scenario;
@@ -258,7 +260,8 @@ mod opening_tests {
         assert_eq!(tracker.app.document.path(), Some(path.as_path()));
         assert!(!tracker.app.document.is_dirty());
         let tune = tracker.app.document.setlist().pattern(TUNE).expect("the pattern opens");
-        let first = tune.row(Row::VELOCITY).and_then(|row| row.first()).and_then(Data::as_i64);
+        let first =
+            tune.row(PatternRowWords::VELOCITY).and_then(|row| row.first()).and_then(Data::as_i64);
         assert_eq!(first, Some(MAX_VELOCITY));
     }
 }

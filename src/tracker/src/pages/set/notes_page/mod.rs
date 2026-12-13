@@ -3,16 +3,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that shows and edits the set's Notes. Edits stay in a draft until Save.
 
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::objects::setlist;
 use llamatron_strings::{characters, messages};
 
-use crate::dialogs::{Answer, ConfirmDialog, OpensOn};
+use crate::dialogs::{ConfirmDialog, DefaultAnswer};
+use crate::fields::settings_target::{LayoutObjectTarget as _, SetRef};
 use crate::keybindings::{KeyClass, NotesPage as Keys};
 use crate::keys::shown::KeyItem;
-use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place, Direction, Step};
+use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place, ArrowDirection, StepWay};
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
-use crate::page_core::page::{body_room, Drawn, Identity, Keyed, Named, Page};
+use crate::page_core::page::{body_room, HasKeyClass, Identity, Keyed, Page, PageImage};
 use crate::prelude::*;
-use crate::screen::drawing::{wrapped, Style, INDENT};
+use crate::screen::drawing::{wrapped, Styles, INDENT};
 use crate::screen::text::cell_width;
 use crate::screen::themes::{self, Color};
 use crate::widgets::controls::button::ButtonRow;
@@ -24,7 +27,7 @@ const WRAP_MARGIN: usize = 4;
 
 const SAVE: usize = 0;
 
-pub struct NotesPage {
+pub(crate) struct NotesPage {
     draft: Option<Vec<String>>,
     on_buttons: bool,
     button: usize,
@@ -34,22 +37,19 @@ pub struct NotesPage {
 }
 
 fn stored_text(app: &App) -> String {
-    app.document.setlist().notes().unwrap_or_default()
+    app.document.setlist().own(&setlist::NOTES).unwrap_or_default()
 }
 
 fn ask_clear(app: &mut App) {
     let dialog = ConfirmDialog::new(
         messages::MSG_CLEAR_NOTES_TITLE,
         Vec::new(),
-        OpensOn::No,
+        DefaultAnswer::No,
         TitleKind::Delete,
     )
-    .then(Box::new(|app: &mut App, _: &Answer| {
-        app.document.change_set(|setlist| {
-            // Taking the Notes out is always allowed.
-            let _ = setlist.set_notes(None);
-        });
-    }));
+    .then(|app: &mut App| {
+        app.document.change_set(|setlist| setlist.leave_out(&setlist::NOTES));
+    });
     app.show_dialog(Box::new(dialog));
 }
 
@@ -66,7 +66,7 @@ fn stored_lines(app: &App) -> Vec<String> {
 }
 
 fn is_protected(app: &App) -> bool {
-    app.document.setlist().is_protected()
+    app.document.setlist().get(&setlist::PROTECTED)
 }
 
 fn chars(line: &str) -> usize {
@@ -78,7 +78,7 @@ fn slice(line: &str, start: usize, end: usize) -> String {
 }
 
 impl NotesPage {
-    pub fn new(app: &App, editing: bool) -> NotesPage {
+    pub(crate) fn new(app: &App, editing: bool) -> NotesPage {
         let mut page =
             NotesPage { draft: None, on_buttons: false, button: SAVE, row: 0, column: 0, top: 0 };
         if editing && !is_protected(app) {
@@ -108,10 +108,7 @@ impl NotesPage {
             return;
         }
         let text = format!("{}\n", lines.join("\n"));
-        app.document.change_set(|setlist| {
-            // The Notes take any text.
-            let _ = setlist.set_notes(Some(text));
-        });
+        SetRef.change(app, |setlist| setlist.set(&setlist::NOTES, Some(text)));
     }
 
     fn lines(&self, app: &App) -> Vec<String> {
@@ -126,7 +123,7 @@ impl NotesPage {
         }
     }
 
-    fn scroll(&mut self, step: Step) {
+    fn scroll(&mut self, step: StepWay) {
         let top = self.top as i64 + step.offset();
         self.top = top.max(0) as usize;
     }
@@ -134,11 +131,11 @@ impl NotesPage {
     fn move_cursor(&mut self, app: &App, key: &str) {
         let lines = self.lines(app);
         match arrow_direction(key) {
-            Direction::Up | Direction::Down => {
+            ArrowDirection::Up | ArrowDirection::Down => {
                 self.row = stepped_place(self.row, lines.len(), arrow_step(key));
                 self.column = self.column.min(chars(&lines[self.row]));
             }
-            Direction::Left => {
+            ArrowDirection::Left => {
                 if self.column > 0 {
                     self.column -= 1;
                 } else if self.row > 0 {
@@ -146,7 +143,7 @@ impl NotesPage {
                     self.column = chars(&lines[self.row]);
                 }
             }
-            Direction::Right => {
+            ArrowDirection::Right => {
                 if self.column < chars(&lines[self.row]) {
                     self.column += 1;
                 } else if self.row + 1 < lines.len() {
@@ -297,7 +294,7 @@ impl NotesPage {
     }
 }
 
-impl Named for NotesPage {
+impl HasKeyClass for NotesPage {
     fn name(&self) -> &'static str {
         "NotesPage"
     }
@@ -364,8 +361,8 @@ impl NotesPage {
                 let start = self.column.saturating_sub(width.saturating_sub(EDIT_MARGIN));
                 let mut text = Text::plain(&format!("{INDENT}{}", slice(line, start, self.column)));
                 let under = slice(line, self.column, self.column + 1);
-                text.append(if under.is_empty() { " " } else { &under }, Style::REVERSE);
-                text.append(&slice(line, self.column + 1, chars(line)), Style::PLAIN);
+                text.append(if under.is_empty() { " " } else { &under }, Styles::REVERSE);
+                text.append(&slice(line, self.column + 1, chars(line)), Styles::PLAIN);
                 shown.push(text);
             }
             while shown.len() < room + 1 {
@@ -380,7 +377,7 @@ impl NotesPage {
             } else {
                 messages::MSG_NO_NOTES_NOTE
             };
-            return vec![Text::styled(note, Style::DIM)];
+            return vec![Text::styled(note, Styles::DIM)];
         }
         read_lines(app, width).into_iter().skip(self.top).take(room).collect()
     }
@@ -418,8 +415,8 @@ impl Identity for NotesPage {
 }
 
 impl Page for NotesPage {
-    fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
-        Drawn::unmapped(self.body_lines(app, width, height))
+    fn drawn(&self, app: &App, width: usize, height: usize) -> PageImage {
+        PageImage::unmapped(self.body_lines(app, width, height))
     }
 
     fn identity(&self) -> &dyn Identity {

@@ -5,9 +5,9 @@ patterns:
 songs:
   - name: song
     tracks:
-      - { name: sampled, instrument: { device: "*FluidSynth" } }
-      - { name: away, instrument: { device: another computer's port } }
-      - { name: here, instrument: { device: a connected port } }
+      - { name: sampled, instrument: { sound_engine: fluidsynth } }
+      - { name: away, instrument: { sound_engine: midi, device: another computer's port } }
+      - { name: here, instrument: { sound_engine: midi, device: a connected port } }
     scenes:
       - name: scene
         clips: [{ track: sampled, pattern: tune }]

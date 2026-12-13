@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Which notes of a chord a step plays again an octave away.
 
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::{labels, messages};
 
-use crate::file::constants::file_format::Doubling;
-use crate::objects::named_choice::NamedChoice;
+use crate::file::constants::file_format::DoublingWords;
 
 /// Which notes of a chord a step plays again an octave away.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -17,21 +17,20 @@ pub enum NoteDoubling {
     TopDown,
 }
 
-impl NamedChoice for NoteDoubling {
-    fn every() -> &'static [NoteDoubling] {
-        &[NoteDoubling::LowUp, NoteDoubling::AllUp, NoteDoubling::AllDown, NoteDoubling::TopDown]
-    }
+impl ClosedSet for NoteDoubling {
+    const ALL: &'static [NoteDoubling] =
+        &[NoteDoubling::LowUp, NoteDoubling::AllUp, NoteDoubling::AllDown, NoteDoubling::TopDown];
+    const WORDS: &'static [&'static str] = &[
+        DoublingWords::LOW_UP,
+        DoublingWords::ALL_UP,
+        DoublingWords::ALL_DOWN,
+        DoublingWords::TOP_DOWN,
+    ];
+}
 
-    fn word(self) -> &'static str {
-        match self {
-            NoteDoubling::LowUp => Doubling::LOW_UP,
-            NoteDoubling::AllUp => Doubling::ALL_UP,
-            NoteDoubling::AllDown => Doubling::ALL_DOWN,
-            NoteDoubling::TopDown => Doubling::TOP_DOWN,
-        }
-    }
-
-    fn shown_name(self) -> &'static str {
+impl NoteDoubling {
+    /// The name a page shows the value by.
+    pub fn shown_name(self) -> &'static str {
         match self {
             NoteDoubling::LowUp => labels::MSG_LOW_UP_DOUBLING,
             NoteDoubling::AllUp => labels::MSG_ALL_UP_DOUBLING,
@@ -39,9 +38,7 @@ impl NamedChoice for NoteDoubling {
             NoteDoubling::TopDown => labels::MSG_TOP_DOWN_DOUBLING,
         }
     }
-}
 
-impl NoteDoubling {
     /// What the doubling plays, as a sentence about the chord says it.
     pub fn said(self) -> &'static str {
         match self {

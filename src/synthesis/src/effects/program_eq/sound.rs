@@ -7,12 +7,12 @@
 
 use std::f64::consts::{PI, TAU};
 
-use llamatron_core::editing::described::Described;
-use llamatron_core::editing::kinds::step::Step;
-use llamatron_core::editing::kinds::whole::Whole;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::described::HasSettings;
+use llamatron_core::editing::kinds::listed_number::ListedNumberKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::setting::Setting;
 
-use super::network::{Circuit, Network, LOAD_BOTTOM_OHMS, LOAD_TOP_OHMS};
+use super::network::{EqComponents, Network, LOAD_BOTTOM_OHMS, LOAD_TOP_OHMS};
 use super::settings::ProgramEqEffect;
 use super::steps::{low_capacitor_at, HIGH_STEPS, LOW_STEPS, SHELF_STEPS};
 use super::{BANDWIDTH, HIGH_ATTEN, HIGH_BOOST, HIGH_FREQ, LOW_ATTEN, LOW_BOOST, LOW_FREQ, SHELF};
@@ -57,7 +57,7 @@ const MAKE_UP_SPREAD_DECIBELS: f64 = 0.3;
 /// object.
 struct EqKnob {
     knob: Knob,
-    percent: &'static SettingDeclaration<Whole>,
+    percent: &'static Setting<WholeKind>,
 }
 
 const EQ_KNOBS: [EqKnob; 5] = [
@@ -111,7 +111,7 @@ fn make_up_gain() -> f64 {
 /// and its steps.
 struct EqFrequency {
     knob: Knob,
-    hertz: &'static SettingDeclaration<Step>,
+    hertz: &'static Setting<ListedNumberKind>,
     steps: FrequencySteps,
 }
 
@@ -134,7 +134,7 @@ const TURNED: [Knob; 8] = [
 ];
 
 /// The Program EQ: its network, its knobs and frequencies gliding, and its color.
-pub struct ProgramEq {
+pub(crate) struct ProgramEq {
     network: Network,
     rate: f64,
     /// Every knob's place, its frequencies' among their steps evenly in pitch.
@@ -147,7 +147,7 @@ pub struct ProgramEq {
 
 impl ProgramEq {
     /// The Program EQ from its object, at a sample rate: its knobs from 0 to 1 and its frequency steps.
-    pub fn compiled(effect: &ProgramEqEffect, rate: f64) -> ProgramEq {
+    pub(crate) fn compiled(effect: &ProgramEqEffect, rate: f64) -> ProgramEq {
         let mut set = [0.0; KNOB_COUNT];
         for each in &EQ_KNOBS {
             set[each.knob.index()] = (effect.get(each.percent) as f64 / PERCENT).clamp(0.0, 1.0);
@@ -171,7 +171,7 @@ impl ProgramEq {
 
     /// One sample through the network and the color.
     #[inline]
-    pub fn process(&mut self, input: f64) -> f64 {
+    pub(crate) fn process(&mut self, input: f64) -> f64 {
         if self.knobs.is_gliding() {
             self.knobs.glide();
             self.set_network();
@@ -185,13 +185,13 @@ impl ProgramEq {
     }
 
     /// Move each knob by what the Mod Matrix moves it by, a share of its whole turn, from where it is set.
-    pub fn move_knobs(&mut self, moved: &[f64; KNOB_COUNT]) {
+    pub(crate) fn move_knobs(&mut self, moved: &[f64; KNOB_COUNT]) {
         self.knobs.move_by(moved);
     }
 
     /// Go on from the Program EQ an edit replaces: its network's memory, and its knobs and frequencies gliding from
     /// where they stood to where this one sets them.
-    pub fn carry(&mut self, from: &ProgramEq) {
+    pub(crate) fn carry(&mut self, from: &ProgramEq) {
         self.network = from.network;
         self.knobs.carry(&from.knobs);
         self.color = from.color;
@@ -201,14 +201,14 @@ impl ProgramEq {
 
     /// Play one side of a stereo sound, its network's parts and its make-up gain spread from the page's as that side's
     /// parts are.
-    pub fn place_on(&mut self, side: Side) {
+    pub(crate) fn place_on(&mut self, side: Side) {
         self.side = side;
         self.make_up = make_up_gain() * side.spread_level(MAKE_UP_SPREAD_DECIBELS);
         self.set_network();
     }
 
     /// Back to rest.
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.network.reset();
         self.color = Halfband::default();
         self.color_dc.reset();
@@ -235,7 +235,7 @@ impl ProgramEq {
     }
 
     /// The network's parts from where the knobs and frequencies stand, as this side's unit has them.
-    fn circuit(&self) -> Circuit {
+    fn circuit(&self) -> EqComponents {
         let boost_turn = high_taper(self.knob(Knob::HighBoost));
         let (boost_top, boost_bottom) = divided(boost_turn, self.part(HIGH_BOOST_OHMS));
         let cut_turn = high_taper(self.knob(Knob::HighAtten));
@@ -248,7 +248,7 @@ impl ProgramEq {
         let bandwidth = BANDWIDTH_FIXED_OHMS + self.knob(Knob::Bandwidth) * BANDWIDTH_OHMS;
         let low_cut = audio_taper(self.knob(Knob::LowAtten)) * self.part(LOW_CUT_OHMS);
         let low_boost = audio_taper(self.knob(Knob::LowBoost)) * self.part(LOW_BOOST_OHMS);
-        Circuit {
+        EqComponents {
             boost_top,
             boost_bottom,
             bandwidth: self.part(bandwidth),

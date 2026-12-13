@@ -17,9 +17,11 @@ use llamatron_core::data::Data;
 use llamatron_midi::drums::GmDrum;
 use llamatron_music_theory::constants::scales;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_synthesis::constants::file_format::KitVoiceSetting;
+use llamatron_synthesis::constants::file_format::KitVoiceWords;
 
-use crate::file::constants::file_format::{ChordSymbol, PatternSetting, Row, ScaleSetting};
+use crate::file::constants::file_format::{
+    ChordSymbol, PatternRowWords, PatternWords, ScaleWords, TrackTypeWords, TrackWords,
+};
 use crate::objects::named::NamedScale;
 
 /// What a preview's key starts with: a character no name typed or read from a file holds, so that no pattern of the set
@@ -87,8 +89,8 @@ pub fn preview_scale() -> Option<&'static NamedScale> {
     static SCALE: OnceLock<Option<NamedScale>> = OnceLock::new();
     let scale = SCALE.get_or_init(|| {
         let data = Data::Map(vec![
-            (Data::text(ScaleSetting::ROOT), Data::text(PREVIEW_ROOT)),
-            (Data::text(ScaleSetting::TYPE), Data::text(scales::ScaleKind::CHROMATIC)),
+            (Data::text(ScaleWords::ROOT), Data::text(PREVIEW_ROOT)),
+            (Data::text(ScaleWords::TYPE), Data::text(scales::ScaleTypeWords::CHROMATIC)),
         ]);
         NamedScale::from_data(&data).ok()
     });
@@ -120,8 +122,8 @@ pub fn starting_preview(kind: PreviewKind) -> Data {
 
 fn sixteenths() -> Data {
     let mut data = Data::Map(Vec::new());
-    data.set(PatternSetting::STEPS, Data::Whole(PREVIEW_STEPS as i128));
-    data.set(PatternSetting::STEP_SIZE, Data::text(PREVIEW_STEP_SIZE));
+    data.set(PatternWords::STEPS, Data::Whole(PREVIEW_STEPS as i128));
+    data.set(PatternWords::STEP_SIZE, Data::text(PREVIEW_STEP_SIZE));
     data
 }
 
@@ -132,8 +134,8 @@ fn drum_preview() -> Data {
     let degrees = (0..PREVIEW_STEPS)
         .map(|step| if step % QUARTER_STEPS == 0 { Data::text(PREVIEW_ROOT) } else { Data::Null })
         .collect();
-    data.set(PatternSetting::DRUM, Data::Bool(true));
-    data.set(Row::DEGREE, Data::List(degrees));
+    data.set(TrackWords::TRACK_TYPE, Data::text(TrackTypeWords::DRUM));
+    data.set(PatternRowWords::DEGREE, Data::List(degrees));
     data
 }
 
@@ -157,27 +159,27 @@ impl BeatSound {
             velocities[step] = Data::Whole(BEAT_VELOCITY);
         }
         Data::map_of(vec![
-            (KitVoiceSetting::SOUND, Data::whole(self.sound)),
-            (Row::VELOCITY, Data::List(velocities)),
+            (KitVoiceWords::SOUND, Data::whole(self.sound)),
+            (PatternRowWords::VELOCITY, Data::List(velocities)),
         ])
     }
 }
 
 fn kit_preview() -> Data {
     let mut data = sixteenths();
-    data.set(PatternSetting::KIT, Data::Bool(true));
+    data.set(TrackWords::TRACK_TYPE, Data::text(TrackTypeWords::KIT));
     let voices = BEAT.iter().map(BeatSound::to_data).collect();
-    data.set(PatternSetting::VOICES, Data::List(voices));
+    data.set(PatternWords::VOICES, Data::List(voices));
     data
 }
 
 fn chords_preview() -> Data {
     let mut data = sixteenths();
-    data.set(PatternSetting::SCALE_LENGTH, Data::Whole(STEPS_IN_AN_OCTAVE));
-    data.set(Row::DEGREE, chord_row(|chord| Data::Whole(chord.degree)));
-    data.set(Row::OCTAVE, chord_row(|chord| Data::Whole(chord.octave)));
-    data.set(Row::CHORD, chord_row(|chord| Data::text(chord.symbol)));
-    data.set(Row::GATE, chord_row(|_| Data::text(CHORD_GATE)));
+    data.set(PatternWords::SCALE_LENGTH, Data::Whole(STEPS_IN_AN_OCTAVE));
+    data.set(PatternRowWords::DEGREE, chord_row(|chord| Data::Whole(chord.degree)));
+    data.set(PatternRowWords::OCTAVE, chord_row(|chord| Data::Whole(chord.octave)));
+    data.set(PatternRowWords::CHORD, chord_row(|chord| Data::text(chord.symbol)));
+    data.set(PatternRowWords::GATE, chord_row(|_| Data::text(CHORD_GATE)));
     data
 }
 
@@ -199,9 +201,9 @@ fn run_preview(octave: i128) -> Data {
         .iter()
         .map(|step| Data::Whole(octave + (step - 1) / STEPS_IN_AN_OCTAVE))
         .collect();
-    data.set(PatternSetting::SCALE_LENGTH, Data::Whole(STEPS_IN_AN_OCTAVE));
-    data.set(Row::DEGREE, Data::List(degrees));
-    data.set(Row::OCTAVE, Data::List(octaves));
+    data.set(PatternWords::SCALE_LENGTH, Data::Whole(STEPS_IN_AN_OCTAVE));
+    data.set(PatternRowWords::DEGREE, Data::List(degrees));
+    data.set(PatternRowWords::OCTAVE, Data::List(octaves));
     data
 }
 

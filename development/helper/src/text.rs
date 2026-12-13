@@ -28,8 +28,9 @@ pub(crate) const MSG_CHECK_NAMED_VALUES: &str =
     "Every value typed in place where a named constant belongs: in the lines \
 the working tree adds, in the files named, or in every file with --everything.";
 pub(crate) const MSG_CHECK_OBJECT_PRIVACY: &str =
-    "No object of the model offering a door that reads or writes a setting \
-by its name, and no file going through one; the files named, or else every Rust file.";
+    "No object with settings offering a getter or setter of its own that only \
+reads or stores one setting, and no setting reached by its word in the file outside the settings library; the files \
+named, or else every Rust file of src/.";
 pub(crate) const MSG_CHECK_PAGE_DRAWING_ARGUMENTS: &str = "[--widgets] [FILE ...]";
 pub(crate) const MSG_CHECK_PAGE_DRAWING: &str =
     "No page counting a text's characters, padding text with a format or \
@@ -41,12 +42,22 @@ pub(crate) const MSG_CHECK_SCREENS_ARGUMENTS: &str = "[SET ...] [--all]";
 pub(crate) const MSG_CHECK_SCREENS: &str = "Every key every page offers pressed at each kind of place, on the sets \
 named, every example with --all, or else the sets that hold every kind of page; a panic, a layout broken at 80x24 or \
 160x50, or a key that does nothing fails it.";
+pub(crate) const MSG_CHECK_SETTING_KEYS: &str =
+    "No declared setting that no object of its crate lists, and no optional \
+setting naming a default; the files named, or else every Rust file of src/.";
 pub(crate) const MSG_CHECK_SHARED_KEYS: &str =
     "No two bindings of the key table holding the same keys, legend name and \
 word; the files named, or else the whole key table.";
+pub(crate) const MSG_CHECK_SOUND_OUTPUTS: &str =
+    "No sound output device chosen outside the program's start, and no library \
+that opens the sound card or MIDI ports named outside the backend's files that open them; the files named, or else \
+every Rust file of src/ and development/.";
 pub(crate) const MSG_CHECK_TOUCHED_FUNCTIONS: &str =
     "Every function the working tree changes held whole to the counted \
 rules of a function's shape; the files named, or else the changed files.";
+pub(crate) const MSG_CHECK_TYPE_NAMES: &str =
+    "No two structs, enums or traits sharing a name, test code included; the \
+files named, or else every Rust file of src/ and development/.";
 pub(crate) const MSG_CHECK_UNUSED_ITEMS: &str =
     "Every public item that nothing names; the files named, or else every \
 Rust file.";

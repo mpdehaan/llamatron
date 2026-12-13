@@ -4,30 +4,31 @@
 //! A scene as a set stores it: its settings, each reached through its key (`scene.get(&REPEAT)`,
 //! `scene.set(&REPEAT, value)`), which checks a value and refuses a bad one with its text; and its clips by track.
 
-pub mod keys;
+pub mod settings;
 #[cfg(test)]
 mod tests;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{Described, Layout, TabPlacing};
-use llamatron_core::editing::row::Row;
-use llamatron_core::editing::setting_declaration::KeyId;
+use llamatron_core::editing::described::{HasLayout, HasSettings as _, ObjectLayout, SettingsTab};
+use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
+use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
-pub use self::keys::{
-    loudness_key, shape_key, tempo_ramp_key, SceneSurroundings, ARTICULATE, CHAINS, DENSITY,
-    GROOVE, LAUNCH_TOGETHER, NAME, REPEAT, RESET_DRAWS, SCALE, SECTION, TEMPO, TEMPO_IN, TEMPO_OUT,
-    VELOCITY, VELOCITY_IN, VELOCITY_OUT,
+pub use self::settings::{
+    chains_tab, reset_draws_tab, shapes_tab, velocity_tab, SceneContext, ARTICULATE, CHAINS,
+    DENSITY, GROOVE, LAUNCH_TOGETHER, NAME, REPEAT, RESET_DRAWS, SCALE, SECTION, TEMPO, TEMPO_IN,
+    TEMPO_OUT, VELOCITY, VELOCITY_IN, VELOCITY_OUT,
 };
-use crate::file::constants::file_format::Section;
+pub(crate) use self::settings::{draws_without_values, no_draws, resettable_draws};
+use crate::file::constants::file_format::SetSectionWords;
 use crate::file::layout::OBJECT_SCENE_TRACKS;
-use crate::kinds::checked::leave_out_unnamed;
-use crate::objects::clip::ClipSlot;
+use crate::kinds::checked::{leave_out_listed, leave_out_unnamed};
+use crate::objects::clip::{self, ClipSlot};
 use crate::objects::named_list::copy_named;
 use crate::objects::rename::{rename_named, Rename};
-use crate::schema::validation::{Context, InvalidValue};
+use crate::schema::validation::KnownNames;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Scene {
@@ -36,16 +37,19 @@ pub struct Scene {
 }
 
 /// The scene's layout, wherever it stands: its keys in the file's order.
-fn layout<'a>() -> Layout<Scene, SceneSurroundings<'a>> {
-    <Scene as Described<SceneSurroundings<'a>>>::layout()
+fn layout<'a>() -> ObjectLayout<Scene, SceneContext<'a>> {
+    <Scene as HasLayout<SceneContext<'a>>>::layout()
 }
 
 impl Scene {
     /// A scene read from its data in the set its names are looked up in: every setting taken by its key, a scale,
     /// groove or chain the set lacks left out, then its clips.
-    pub fn from_data(data: &Data, names: &dyn Context) -> Result<Scene, InvalidValue> {
+    pub(crate) fn from_data(
+        data: &Data,
+        names: &dyn KnownNames,
+    ) -> Result<Scene, RefusalWithNearest> {
         if !matches!(data, Data::Map(_)) {
-            return Err(InvalidValue::new(errors::ERR_SCENE_EXPECTED_SETTINGS.to_string()));
+            return Err(RefusalWithNearest::new(errors::ERR_SCENE_EXPECTED_SETTINGS.to_string()));
         }
         let mut settings = layout().settings_of(data);
         leave_out_unnamed(&mut settings, &SCALE, names);
@@ -77,41 +81,32 @@ impl Scene {
 
     pub(crate) fn named(name: &str) -> Scene {
         let mut settings = Settings::default();
-        // A name a set gives is text, which a scene's name always takes.
-        let _ = settings.set(&NAME, Some(name.to_string()));
+        settings.put(&NAME, Some(name.to_string()));
         Scene { settings, clip_slots: Some(Vec::new()) }
     }
 
-    /// The row of one of the scene's keys, as its page draws it.
-    pub fn row<'a>(id: KeyId) -> Option<Row<Scene, SceneSurroundings<'a>>> {
-        layout().row(id)
-    }
-
     /// Every one of the scene's rows, in the file's order.
-    pub fn rows<'a>() -> Vec<Row<Scene, SceneSurroundings<'a>>> {
+    pub fn rows<'a>() -> Vec<SettingRow<Scene, SceneContext<'a>>> {
         layout().rows()
     }
 
     /// The tabs the scene's page places its keys on.
-    pub fn placed() -> Vec<TabPlacing> {
+    pub fn placed() -> Vec<SettingsTab> {
         layout().placed()
-    }
-
-    /// A copy holding only the scene's own settings, none of what it holds under it, for working out what its
-    /// settings play: no setting's default depends on what it holds.
-    pub fn with_settings_only(&self) -> Scene {
-        Scene { settings: self.settings.clone(), clip_slots: None }
     }
 }
 
 /// A scene's clips, by track, each read in the set and refused where its track is none of the song's.
-fn clips_of(tracks: &Data, names: &dyn Context) -> Result<Vec<(String, ClipSlot)>, InvalidValue> {
+fn clips_of(
+    tracks: &Data,
+    names: &dyn KnownNames,
+) -> Result<Vec<(String, ClipSlot)>, RefusalWithNearest> {
     let mut read = Vec::new();
     for (track, clip_slot) in tracks.as_map().unwrap_or(&[]) {
         let track = track.as_written();
         if !names.has_track(&track) {
             let words = [(fill::TRACK, track.as_str().into())];
-            return Err(InvalidValue::new(named(errors::ERR_NO_SUCH_TRACK, &words)));
+            return Err(RefusalWithNearest::new(named(errors::ERR_NO_SUCH_TRACK, &words)));
         }
         read.push((track.clone(), ClipSlot::from_data(clip_slot, names, &track)?));
     }
@@ -132,11 +127,12 @@ impl Scene {
     }
 
     pub fn every_clip_loops(&self) -> bool {
-        !self.clip_slots().is_empty() && self.clip_slots().iter().all(|(_, clip)| clip.loops())
+        !self.clip_slots().is_empty()
+            && self.clip_slots().iter().all(|(_, clip)| clip.get(&clip::LOOP))
     }
 
     /// Takes a clip out of the scene's cell on a track, and hands it back.
-    pub fn take_clip(&mut self, track: &str) -> Option<ClipSlot> {
+    pub(crate) fn take_clip(&mut self, track: &str) -> Option<ClipSlot> {
         let clips = self.clip_slots.as_mut()?;
         let place = clips.iter().position(|(found, _)| found == track)?;
         Some(clips.remove(place).1)
@@ -153,7 +149,7 @@ impl Scene {
     }
 
     /// Puts a clip in the scene's cell on a track, its clips kept in the order of the song's tracks.
-    pub fn put_clip(&mut self, track: &str, clip: ClipSlot, order: &[String]) {
+    pub(crate) fn put_clip(&mut self, track: &str, clip: ClipSlot, order: &[String]) {
         let clips = self.clip_slots.get_or_insert_with(Vec::new);
         clips.retain(|(found, _)| found != track);
         let rank = |name: &str| order.iter().position(|each| each == name).unwrap_or(usize::MAX);
@@ -168,30 +164,29 @@ impl Scene {
     }
 
     /// Follows a rename through the scene: its scale, its groove, its chains, and its clips.
-    pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) {
-        if rename.is_in(Section::SCALES) {
-            self.settings.change(&SCALE, |scale| rename.follow_in(scale));
+    pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) -> Result<(), Refusal> {
+        if rename.is_in(SetSectionWords::SCALES) {
+            rename.follow_in(self, &SCALE)?;
         }
-        if rename.is_in(Section::GROOVES) {
-            self.settings.change(&GROOVE, |groove| rename.follow_in(groove));
+        if rename.is_in(SetSectionWords::GROOVES) {
+            rename.follow_in(self, &GROOVE)?;
         }
         if rename.is_of_generators() {
-            self.settings.change(&CHAINS, |chains| rename.follow_in(chains));
+            rename.follow_in(self, &CHAINS)?;
         }
         for (_, clip) in self.clip_slots.iter_mut().flatten() {
-            clip.follow_rename(rename);
+            clip.follow_rename(rename)?;
         }
+        Ok(())
     }
 
     /// Takes a generator or a chain out of the scene's chains and its clips', the chains left out where none is left.
-    pub(crate) fn forget_generator(&mut self, name: &str) {
-        let mut chains = self.own(&CHAINS).unwrap_or_default();
-        chains.retain(|chain| chain != name);
-        // The chains left are names the scene held, which its chains take.
-        let _ = self.set(&CHAINS, Some(chains).filter(|chains| !chains.is_empty()));
+    pub(crate) fn forget_generator(&mut self, name: &str) -> Result<(), Refusal> {
+        leave_out_listed(&mut self.settings, &CHAINS, name)?;
         for (_, clip) in self.clip_slots.iter_mut().flatten() {
-            clip.forget_generator(name);
+            clip.forget_generator(name)?;
         }
+        Ok(())
     }
 
     /// Adds a copy of a track's clip for another track, where the track has one.

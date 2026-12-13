@@ -9,24 +9,25 @@
 //! scale steps up, less one; a degree with a sharp or flat moves every note by exact half steps. A chord may borrow a scale
 //! type on the clip's root, or name a quality or tensions, which set the figure's third, fifth, seventh and the notes between.
 
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_math::Rational;
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{Restart, ACCIDENTALS, TENSIONS};
+use llamatron_model::file::constants::file_format::{GeneratorRestart, ACCIDENTALS, TENSIONS};
 use llamatron_model::fundamentals::voice_leading;
-use llamatron_model::objects::generators::chords::{ChordsMode, ChordsSettings};
-use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::schema::validation::TimeLength;
+use llamatron_model::objects::generators::chords::{self, ChordsMode};
+use llamatron_model::objects::generators::{every, GeneratorSettings, CHORDS_FROM, RESTART};
+use llamatron_model::schema::validation::BarsOrLength;
 use llamatron_model::values::scale::{Scale, ScaleType};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::errors;
-use llamatron_strings::text::fill;
 
 use crate::chord_source::{ChordSource, HeardChord};
 use crate::clip::Clip;
-use crate::error::{RenderError, Rendered};
+use crate::error::Rendered;
 use crate::generators::auto_chord::AutoChord;
-use crate::sound::{along_scale, scale_place, NoteSound, OutOfRange, Sound};
+use crate::sound::{along_scale, scale_place, NoteRangeError, NoteSound, Playable};
 use crate::tables::fixed_chord;
 use crate::timing::degree_note;
 use crate::units::{
@@ -50,47 +51,43 @@ const OCTAVES_TRIED: i64 = 4;
 /// Where a generator carries on from: how far into its run the clip starts, and the state the same track's clip before left
 /// it in, a voicing's last chord.
 #[derive(Clone, Debug, Default)]
-pub struct Continuation {
-    pub offset: Rational,
-    pub state: Option<super::GeneratorState>,
+pub(crate) struct Continuation {
+    pub(crate) offset: Rational,
+    pub(crate) state: Option<super::GeneratorState>,
 }
 
 /// What a Chords generator's settings make at a clip's place: its progression, its voicing and its Auto chord.
-pub struct ChordsPlan<'a> {
+pub(crate) struct ChordsPlan<'a> {
     settings: &'a GeneratorSettings,
 }
 
 impl<'a> ChordsPlan<'a> {
-    pub fn of(settings: &'a GeneratorSettings) -> ChordsPlan<'a> {
+    pub(crate) fn of(settings: &'a GeneratorSettings) -> ChordsPlan<'a> {
         ChordsPlan { settings }
     }
 
-    pub fn restart(&self) -> Option<Restart> {
-        self.settings.restart()
+    pub(crate) fn restart(&self) -> Option<GeneratorRestart> {
+        self.settings.own(&RESTART)
     }
 
-    pub fn chords_from(&self) -> Option<String> {
-        self.settings.chords_from()
+    pub(crate) fn chords_from(&self) -> Option<String> {
+        self.settings.own(&CHORDS_FROM)
     }
 
     /// Whether it voices each chord nearest the one before: as set, else in Voicing mode alone.
     fn voices(&self) -> bool {
-        match self.settings.voice_leading() {
-            Some(on) => on,
-            None => self.settings.mode() == Some(ChordsMode::Voicing),
-        }
+        chords::voices(self.settings)
     }
 
     fn progression(&self, bar: Rational, continuation: &Continuation) -> Progression {
-        let every = match self.settings.every() {
-            TimeLength::Bars(count) => bar * Rational::whole(count as i128),
-            TimeLength::Length(length) => length,
+        let every = match every(self.settings) {
+            Some(BarsOrLength::Bars(count)) => bar * Rational::whole(count as i128),
+            Some(BarsOrLength::Length(length)) => length,
+            None => bar,
         };
-        let chords = self.settings.progression_chords();
-        let count = chords.len();
-        let accidentals = self
-            .settings
-            .accidentals(count)
+        let degrees = chords::progression_chords(self.settings);
+        let count = degrees.len();
+        let accidentals = chords::accidentals(self.settings, count)
             .into_iter()
             .map(|value| {
                 value
@@ -98,14 +95,14 @@ impl<'a> ChordsPlan<'a> {
                     .map(|(_, steps)| *steps)
             })
             .collect();
-        let inversions = self.settings.inversions(count);
-        let scale_names = self.settings.scale_names(count);
+        let inversions = chords::inversions(self.settings, count);
+        let scale_names = chords::scale_names(self.settings, count);
         let scales =
             scale_names.iter().map(|value| value.as_deref().and_then(scale_type_named)).collect();
-        let tension_names = self.settings.tensions(count);
+        let tension_names = chords::tensions(self.settings, count);
         let tensions: Vec<Option<Vec<i64>>> =
             tension_names.iter().map(|names| names.as_deref().map(tensions_in_order)).collect();
-        let qualities = self.settings.qualities(count);
+        let qualities = chords::qualities(self.settings, count);
         let replaced: Vec<Vec<(i64, i64)>> = qualities
             .iter()
             .zip(&tension_names)
@@ -113,7 +110,7 @@ impl<'a> ChordsPlan<'a> {
             .collect();
         let plain = scale_names.iter().all(Option::is_none) && replaced.iter().all(Vec::is_empty);
         Progression {
-            chords,
+            chords: degrees,
             accidentals,
             inversions,
             scales,
@@ -127,9 +124,9 @@ impl<'a> ChordsPlan<'a> {
 
     fn voicing(&self, continuation: &Continuation) -> VoiceLeading {
         VoiceLeading {
-            lowest_octave: self.settings.voicing_lowest_octave(),
-            highest_octave: self.settings.voicing_highest_octave(),
-            root_in_bass: self.settings.root_in_bass(),
+            lowest_octave: self.settings.get(&chords::LOWEST_OCTAVE),
+            highest_octave: self.settings.get(&chords::HIGHEST_OCTAVE),
+            root_in_bass: self.settings.get(&chords::ROOT_IN_BASS),
             before: match &continuation.state {
                 Some(super::GeneratorState::Voicing(before)) => Some(before.clone()),
                 _ => None,
@@ -138,33 +135,25 @@ impl<'a> ChordsPlan<'a> {
     }
 
     /// The generator its settings make at a clip's place: what its Mode does to the notes, then its voicing.
-    pub fn make_generator(
+    pub(crate) fn make_generator(
         &self,
         bar: Rational,
         continuation: &Continuation,
         followed: Option<ChordSource>,
-    ) -> Rendered<ChordsGenerator> {
-        let moving = match self.settings.mode() {
-            Some(ChordsMode::Progression) => {
-                Some(Moving::Progression(self.progression(bar, continuation)))
+    ) -> ChordsGenerator {
+        let moving = match self.settings.get(&chords::MODE) {
+            ChordsMode::Progression => {
+                Some(ChordsAction::Progression(self.progression(bar, continuation)))
             }
-            Some(ChordsMode::FollowProgression) => Some(Moving::Follow(followed)),
-            Some(ChordsMode::AutoChord) => Some(Moving::Auto(AutoChord {
-                chord: self.settings.auto_chord(),
-                on_top: self.settings.note_on_top(),
+            ChordsMode::FollowProgression => Some(ChordsAction::Follow(followed)),
+            ChordsMode::AutoChord => Some(ChordsAction::Auto(AutoChord {
+                chord: self.settings.get(&chords::AUTO_CHORD).word().to_string(),
+                on_top: self.settings.get(&chords::NOTE_ON_TOP),
             })),
-            Some(ChordsMode::Voicing) => None,
-            None => {
-                let word = self.settings.mode_word();
-                let problem = llamatron_strings::named(
-                    errors::ERR_NO_SUCH_CHORDS_MODE,
-                    &[(fill::MODE, word.as_str().into())],
-                );
-                return Err(RenderError::Refused(problem));
-            }
+            ChordsMode::Voicing => None,
         };
         let voicing = self.voices().then(|| self.voicing(continuation));
-        Ok(ChordsGenerator { moving, voicing })
+        ChordsGenerator { moving, voicing }
     }
 }
 
@@ -240,27 +229,27 @@ fn replaced_places(symbol: Option<&str>, tensions: Option<&[String]>) -> Vec<(i6
     places
 }
 
-pub enum Moving {
+pub(crate) enum ChordsAction {
     Progression(Progression),
     Follow(Option<ChordSource>),
     Auto(AutoChord),
 }
 
 /// Runs a Chords generator's parts in order on a clip: what its Mode makes of the notes, then its voicing.
-pub struct ChordsGenerator {
-    moving: Option<Moving>,
+pub(crate) struct ChordsGenerator {
+    moving: Option<ChordsAction>,
     voicing: Option<VoiceLeading>,
 }
 
 impl ChordsGenerator {
-    pub fn generate(&mut self, clip: &Clip) -> Rendered<Clip> {
+    pub(crate) fn generate(&mut self, clip: &Clip) -> Rendered<Clip> {
         let mut clip = clip.clone();
         clip.sounds = clip.resolved_sounds()?;
         if let Some(moving) = &self.moving {
             clip = match moving {
-                Moving::Progression(progression) => progression.generate(&clip)?,
-                Moving::Follow(chords) => follow(&clip, chords.as_ref())?,
-                Moving::Auto(auto_chord) => auto_chord.generate(&clip)?,
+                ChordsAction::Progression(progression) => progression.generate(&clip)?,
+                ChordsAction::Follow(chords) => follow(&clip, chords.as_ref())?,
+                ChordsAction::Auto(auto_chord) => auto_chord.generate(&clip)?,
             };
         }
         if let Some(voicing) = &mut self.voicing {
@@ -270,17 +259,17 @@ impl ChordsGenerator {
     }
 
     /// The state the next clip carries on from: its voicing's last chord.
-    pub fn end_state(&self) -> Option<Vec<i64>> {
+    pub(crate) fn end_state(&self) -> Option<Vec<i64>> {
         self.voicing.as_ref().and_then(|voicing| voicing.before.clone())
     }
 }
 
 /// A clip made from another with new sounds, keeping its name, scale, length and note length.
-fn remade(clip: &Clip, sounds: Vec<Sound>) -> Clip {
+fn remade(clip: &Clip, sounds: Vec<Playable>) -> Clip {
     Clip { sounds, time_signature: None, looping: true, ..clip.clone() }
 }
 
-pub struct Progression {
+pub(crate) struct Progression {
     chords: Vec<i64>,
     accidentals: Vec<Option<i64>>,
     inversions: Vec<Option<i64>>,
@@ -309,13 +298,13 @@ impl Progression {
         Ok(remade(clip, result))
     }
 
-    fn moved(&self, sound: &Sound, place: usize, scale: Option<&Scale>) -> Rendered<Sound> {
+    fn moved(&self, sound: &Playable, place: usize, scale: Option<&Scale>) -> Rendered<Playable> {
         Ok(match sound {
-            Sound::Degree { .. } if scale.is_some() => {
+            Playable::Degree { .. } if scale.is_some() => {
                 self.moved(&resolve_degree(sound, scale)?, place, scale)?
             }
-            Sound::Note(note) => Sound::Note(self.moved_note(*note, place, scale)),
-            Sound::Chord { notes, .. } => {
+            Playable::Note(note) => Playable::Note(self.moved_note(*note, place, scale)),
+            Playable::Chord { notes, .. } => {
                 let mut moved: Vec<NoteSound> =
                     notes.iter().map(|note| self.moved_note(*note, place, scale)).collect();
                 if let Some(tensions) =
@@ -323,12 +312,13 @@ impl Progression {
                 {
                     moved = with_tensions(moved, tensions);
                 }
-                Sound::chord(moved).inverted(self.inversions[place])
+                Playable::chord(moved).inverted(self.inversions[place])
             }
-            Sound::Held { length, sound } => {
-                Sound::Held { length: *length, sound: Box::new(self.moved(sound, place, scale)?) }
-            }
-            Sound::Phrase { length, parts } => Sound::Phrase {
+            Playable::Held { length, sound } => Playable::Held {
+                length: *length,
+                sound: Box::new(self.moved(sound, place, scale)?),
+            },
+            Playable::Phrase { length, parts } => Playable::Phrase {
                 length: *length,
                 parts: parts
                     .iter()
@@ -353,13 +343,14 @@ impl Progression {
         note: NoteSound,
         place: usize,
         scale: Option<&Scale>,
-    ) -> Result<NoteSound, OutOfRange> {
+    ) -> Result<NoteSound, NoteRangeError> {
         match self.accidentals[place] {
             None => along_scale(note, self.chords[place] - 1, scale),
             Some(accidental) => {
                 let steps = half_steps_to(self.chords[place], scale) + accidental;
-                note.half_step(steps)
-                    .ok_or_else(|| OutOfRange(errors::ERR_CHORD_NOTE_LEAVES_MIDI_RANGE.to_string()))
+                note.half_step(steps).ok_or_else(|| {
+                    NoteRangeError(errors::ERR_CHORD_NOTE_LEAVES_MIDI_RANGE.to_string())
+                })
             }
         }
     }
@@ -371,7 +362,7 @@ impl Progression {
         note: NoteSound,
         place: usize,
         scale: &Scale,
-    ) -> Result<NoteSound, OutOfRange> {
+    ) -> Result<NoteSound, NoteRangeError> {
         let borrowed = self.scales[place].map(|kind| Scale::new(*scale.root(), kind));
         let drawn_from = borrowed.as_ref().unwrap_or(scale);
         let (above, extra) = place_in(note.midi, scale);
@@ -390,16 +381,16 @@ impl Progression {
         let root =
             self.to_chord(along_scale(note, -above, Some(drawn_from))?, place, Some(drawn_from))?;
         root.half_step(half_steps)
-            .ok_or_else(|| OutOfRange(errors::ERR_CHORD_NOTE_LEAVES_MIDI_RANGE.to_string()))
+            .ok_or_else(|| NoteRangeError(errors::ERR_CHORD_NOTE_LEAVES_MIDI_RANGE.to_string()))
     }
 }
 
 /// A degree made the note it plays in a scale; any other sound, or a degree with no scale, as it is.
-pub(crate) fn resolve_degree(sound: &Sound, scale: Option<&Scale>) -> Rendered<Sound> {
+pub(crate) fn resolve_degree(sound: &Playable, scale: Option<&Scale>) -> Rendered<Playable> {
     if scale.is_none() {
         return Ok(sound.clone());
     }
-    Ok(degree_note(sound, scale)?.map_or_else(|| sound.clone(), Sound::Note))
+    Ok(degree_note(sound, scale)?.map_or_else(|| sound.clone(), Playable::Note))
 }
 
 /// Which note of a scale's octave, counted from 0, a MIDI number is at or just above, and how many half steps above it.
@@ -411,13 +402,17 @@ fn place_in(midi: i64, scale: &Scale) -> (i64, i64) {
 }
 
 /// A note of one scale as the note at the same place of another on the same root, keeping its distance above a scale note.
-fn carried(note: NoteSound, scale: &Scale, drawn_from: &Scale) -> Result<NoteSound, OutOfRange> {
+fn carried(
+    note: NoteSound,
+    scale: &Scale,
+    drawn_from: &Scale,
+) -> Result<NoteSound, NoteRangeError> {
     let (place, _) = place_in(note.midi, scale);
     let shape = scale.scale_type().shape();
     let other = drawn_from.scale_type().shape();
     let steps = other[place as usize % other.len()] - shape[place as usize];
     note.half_step(steps)
-        .ok_or_else(|| OutOfRange(errors::ERR_BORROWED_NOTE_LEAVES_MIDI_RANGE.to_string()))
+        .ok_or_else(|| NoteRangeError(errors::ERR_BORROWED_NOTE_LEAVES_MIDI_RANGE.to_string()))
 }
 
 /// A chord's notes with its tensions added above its lowest note, each left out where the chord has its pitch already.
@@ -449,7 +444,7 @@ fn half_steps_to(degree: i64, scale: Option<&Scale>) -> i64 {
 
 /// A clip's notes moved to the chord sounding on another track as each starts; before the first chord, or with no track to
 /// follow, nothing moves.
-pub fn follow(clip: &Clip, chords: Option<&ChordSource>) -> Rendered<Clip> {
+pub(crate) fn follow(clip: &Clip, chords: Option<&ChordSource>) -> Rendered<Clip> {
     let sounds = clip.resolved_sounds()?;
     let (Some(chords), Some(scale)) = (chords, clip.scale.as_ref()) else {
         return Ok(remade(clip, sounds));
@@ -464,31 +459,34 @@ pub fn follow(clip: &Clip, chords: Option<&ChordSource>) -> Rendered<Clip> {
 }
 
 fn followed(
-    sound: &Sound,
+    sound: &Playable,
     start: Rational,
     scale: &Scale,
     chords: &ChordSource,
-) -> Rendered<Sound> {
+) -> Rendered<Playable> {
     Ok(match sound {
-        Sound::Degree { .. } => {
+        Playable::Degree { .. } => {
             followed(&resolve_degree(sound, Some(scale))?, start, scale, chords)?
         }
-        Sound::Held { length, sound } => {
-            Sound::Held { length: *length, sound: Box::new(followed(sound, start, scale, chords)?) }
-        }
-        Sound::Phrase { length, parts } => {
+        Playable::Held { length, sound } => Playable::Held {
+            length: *length,
+            sound: Box::new(followed(sound, start, scale, chords)?),
+        },
+        Playable::Phrase { length, parts } => {
             let mut moved = Vec::new();
             let mut start = start;
             for part in parts {
                 moved.push(followed(part, start, scale, chords)?);
                 start = start + part.place();
             }
-            Sound::Phrase { length: *length, parts: moved }
+            Playable::Phrase { length: *length, parts: moved }
         }
         other => match (chords.chord_at(start), other) {
             (None, _) => other.clone(),
-            (Some(chord), Sound::Note(note)) => Sound::Note(to_followed_chord(*note, chord, scale)),
-            (Some(chord), Sound::Chord { notes, .. }) => Sound::chord(
+            (Some(chord), Playable::Note(note)) => {
+                Playable::Note(to_followed_chord(*note, chord, scale))
+            }
+            (Some(chord), Playable::Chord { notes, .. }) => Playable::chord(
                 notes.iter().map(|note| to_followed_chord(*note, chord, scale)).collect(),
             ),
             _ => other.clone(),
@@ -503,7 +501,7 @@ pub(crate) fn to_followed_chord(note: NoteSound, chord: &HeardChord, scale: &Sca
     let (steps, extra) = place_in(*root, scale);
     let moved = if extra != 0 {
         note.half_step((root - scale.root().midi_number()).rem_euclid(HALF_STEPS_PER_OCTAVE))
-            .ok_or_else(|| OutOfRange(String::new()))
+            .ok_or_else(|| NoteRangeError(String::new()))
     } else {
         along_scale(note, steps, Some(scale))
     };
@@ -518,7 +516,7 @@ fn as_the_chord_has_it(
     moved: NoteSound,
     chord: &HeardChord,
     scale: &Scale,
-) -> Result<NoteSound, OutOfRange> {
+) -> Result<NoteSound, NoteRangeError> {
     let (root, held) = chord;
     let (above, extra) = place_in(note.midi, scale);
     let kind: &[i64] = match above {
@@ -539,11 +537,11 @@ fn as_the_chord_has_it(
     if !kind.contains(&own) || has.contains(&own) || has.len() != 1 {
         return Ok(moved);
     }
-    moved.half_step(has[0] - own).ok_or_else(|| OutOfRange(String::new()))
+    moved.half_step(has[0] - own).ok_or_else(|| NoteRangeError(String::new()))
 }
 
 /// Each chord of a clip voiced as near as it can be to the chord before, within its octaves.
-pub struct VoiceLeading {
+pub(crate) struct VoiceLeading {
     lowest_octave: i64,
     highest_octave: i64,
     root_in_bass: bool,
@@ -556,10 +554,10 @@ impl VoiceLeading {
         let mut result = Vec::new();
         for sound in clip.resolved_sounds()? {
             let (chord, held) = match &sound {
-                Sound::Held { length, sound } => (sound.as_ref().clone(), Some(*length)),
+                Playable::Held { length, sound } => (sound.as_ref().clone(), Some(*length)),
                 other => (other.clone(), None),
             };
-            let Sound::Chord { .. } = chord else {
+            let Playable::Chord { .. } = chord else {
                 result.push(sound);
                 continue;
             };
@@ -567,13 +565,13 @@ impl VoiceLeading {
                 Some(before) => self.voiced(&chord, before),
                 None => chord,
             };
-            if let Sound::Chord { notes, .. } = &voiced {
+            if let Playable::Chord { notes, .. } = &voiced {
                 let mut pitches: Vec<i64> = notes.iter().map(|note| note.midi).collect();
                 pitches.sort();
                 before = Some(pitches);
             }
             result.push(match held {
-                Some(length) => Sound::held(voiced, length),
+                Some(length) => Playable::held(voiced, length),
                 None => voiced,
             });
         }
@@ -588,8 +586,8 @@ impl VoiceLeading {
     }
 
     /// A chord voiced nearest the pitches before it, its notes kept in the order it was built.
-    fn voiced(&self, chord: &Sound, before: &[i64]) -> Sound {
-        let Sound::Chord { notes, .. } = chord else {
+    fn voiced(&self, chord: &Playable, before: &[i64]) -> Playable {
+        let Playable::Chord { notes, .. } = chord else {
             return chord.clone();
         };
         let mut by_pitch: Vec<usize> = (0..notes.len()).collect();
@@ -629,6 +627,6 @@ impl VoiceLeading {
                 voiced[*place] = moved;
             }
         }
-        Sound::chord(voiced)
+        Playable::chord(voiced)
     }
 }

@@ -5,47 +5,46 @@
 //! song's.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::allowed::Offered;
-use llamatron_core::editing::control::Control;
-use llamatron_core::editing::kind::Kind;
-use llamatron_core::editing::plain::{AsPlain, Plain};
-use llamatron_core::editing::refusal::{Refusal, Refused};
-use llamatron_core::editing::setting_declaration::Wording;
+use llamatron_core::editing::allowed::KindValues;
+use llamatron_core::editing::control::ControlKind;
+use llamatron_core::editing::kind::ValueKind;
+use llamatron_core::editing::plain::{AsPlain, PlainValue};
+use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
+use llamatron_core::editing::setting::Wording;
 use llamatron_math::rational::Rational;
 use llamatron_strings::text::fill;
-use llamatron_strings::{errors, named, Value};
+use llamatron_strings::{errors, named, TemplateValue};
 
-use super::refused_by;
 use crate::schema::validation::{fraction_data, number};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Exact {
+pub struct ExactKind {
     lowest: i64,
     highest: i64,
 }
 
-impl Exact {
-    pub const fn between(lowest: i64, highest: i64) -> Exact {
-        Exact { lowest, highest }
+impl ExactKind {
+    pub(crate) const fn between(lowest: i64, highest: i64) -> ExactKind {
+        ExactKind { lowest, highest }
     }
 }
 
-impl Kind for Exact {
+impl ValueKind for ExactKind {
     type Value = Rational;
-    type Start = i64;
+    type Default = i64;
 
-    fn started(&self, start: i64) -> Rational {
-        Rational::whole(start.into())
+    fn default_value(&self, default: i64) -> Rational {
+        Rational::whole(default.into())
     }
 
-    fn unset(&self) -> Rational {
+    fn kind_default(&self) -> Rational {
         Rational::ZERO
     }
 
     /// A number within the limits; a number past them is refused with the limit it passed nearest, anything that is no
     /// number in the number's own words.
-    fn taken(&self, wording: &Wording, data: &Data) -> Result<Rational, Refused> {
-        let found = number(data).map_err(refused_by)?;
+    fn taken(&self, wording: &Wording, data: &Data) -> Result<Rational, RefusalWithNearest> {
+        let found = number(data)?;
         let (lowest, highest) =
             (Rational::whole(self.lowest.into()), Rational::whole(self.highest.into()));
         if (lowest..=highest).contains(&found) {
@@ -55,29 +54,58 @@ impl Kind for Exact {
             (fill::NAME, wording.name.into()),
             (fill::LOWEST, self.lowest.into()),
             (fill::HIGHEST, self.highest.into()),
-            (fill::VALUE, Value::from(data)),
+            (fill::VALUE, TemplateValue::from(data)),
         ];
         let refusal = Refusal::new(named(wording.text_or(errors::ERR_BAD_NUMBER), &words));
-        Err(Refused { refusal, nearest: Some(fraction_data(found.clamp(lowest, highest))) })
+        Err(RefusalWithNearest {
+            refusal,
+            nearest: Some(fraction_data(found.clamp(lowest, highest))),
+        })
     }
 
     fn written(&self, value: &Rational) -> Data {
         Data::exact(*value)
     }
 
-    fn to_plain(&self, value: &Rational) -> Plain {
+    fn to_plain(&self, value: &Rational) -> PlainValue {
         value.to_plain()
     }
 
-    fn value_of(&self, plain: &Plain) -> Option<Rational> {
+    fn value_of(&self, plain: &PlainValue) -> Option<Rational> {
         Rational::from_plain(plain)
     }
 
-    fn offered(&self) -> Offered {
-        Offered::Between(self.lowest, self.highest)
+    fn offered(&self) -> KindValues {
+        KindValues::Between(self.lowest, self.highest)
     }
 
-    fn control(&self) -> Control {
-        Control::Stepped
+    fn typed(&self, text: &str) -> Result<Rational, Refusal> {
+        let (lowest, highest) =
+            (Rational::whole(self.lowest.into()), Rational::whole(self.highest.into()));
+        Ok(Rational::typed(text)?.clamp(lowest, highest))
+    }
+
+    fn control(&self) -> ControlKind {
+        ControlKind::Stepped
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const HIGHEST: i64 = 200;
+    const PERCENT: ExactKind = ExactKind::between(1, HIGHEST);
+
+    #[test]
+    fn a_typed_fraction_or_decimal_is_taken_and_one_past_the_limits_takes_the_nearest_limit() {
+        let (top, bottom) = (175, 2);
+        let fraction = Rational::new(top, bottom);
+        let decimal = "87.5";
+        assert_eq!(PERCENT.typed(&fraction.to_string()), Ok(fraction));
+        assert_eq!(PERCENT.typed(decimal), Ok(fraction));
+        assert_eq!(PERCENT.typed(&(HIGHEST + 1).to_string()), Ok(Rational::whole(HIGHEST.into())));
+        let word = "fast";
+        assert!(PERCENT.typed(word).is_err());
     }
 }

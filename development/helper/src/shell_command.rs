@@ -20,7 +20,7 @@ use crate::constants::shell_command::{
     ALONE, ASSIGNMENT, COMMAND, COMMAND_BREAKS, DECISION, DENY, DOUBLE_QUOTE, ESCAPE, EVENT,
     FOLDER, FOLLOWERS, HEREDOC, HOME, HOME_START, INLINE_OPTIONS, INTERPRETERS, IN_PLACE_EDITORS,
     IN_PLACE_OPTION, NOT_FILES, OUTPUT, PIPE, PRE_TOOL_USE, REASON, REDIRECT, SCRATCH, SHELL,
-    SINGLE_QUOTE, TARGET_ENDS, TEE, TEE_APPEND, THE_CHECK, TOOL_INPUT, WRITES,
+    SINGLE_QUOTE, TARGET_ENDS, TEE, TEE_APPEND, THE_CHECK, TOOL_INPUT, WORKTREES, WRITES,
 };
 use crate::text::{MSG_EDITS_IN_PLACE, MSG_FOLLOWED, MSG_INLINE_WRITES, MSG_WRITES_INTO};
 
@@ -281,11 +281,18 @@ fn words_of(line: &str) -> Vec<String> {
     words
 }
 
-/// Whether a path, from the folder a command runs in, lies inside the repository, outside its scratch folder.
+/// Whether a path, from the folder a command runs in, lies inside a copy of the repository, outside that copy's scratch
+/// folder: the repository itself, or a worktree standing in its scratch folder's worktrees.
 fn is_in_repository(target: &str, folder: &Path) -> bool {
     let path = resolved(target, folder);
     let top = repository();
-    path.starts_with(&top) && !path.starts_with(top.join(SCRATCH))
+    let Ok(in_scratch) = path.strip_prefix(top.join(SCRATCH)) else {
+        return path.starts_with(&top);
+    };
+    let mut parts = in_scratch.components().map(|part| part.as_os_str());
+    parts.next() == Some(WORKTREES.as_ref())
+        && parts.next().is_some()
+        && parts.next().is_some_and(|part| part != SCRATCH)
 }
 
 /// A path as the command means it: the home folder for `~/`, the command's folder for a relative path, with `.` and
@@ -328,6 +335,10 @@ mod tests {
     const PIPED_BUILD: &str = "cargo build -q 2>&1 | grep error";
     const REDIRECT_INTO_REPOSITORY: &str = "echo text > src/written.rs";
     const SED_ON_A_REPOSITORY_FILE: &str = "sed -i '' 's/old/new/' README.md";
+    const SED_ON_A_WORKTREES_FILE: &str =
+        "sed -i '' 's/old/new/' scratch/worktrees/run/src/core/src/lib.rs";
+    const WRITE_INTO_A_WORKTREES_SCRATCH: &str =
+        "echo text > scratch/worktrees/run/scratch/notes.txt";
     const INLINE_WRITER: &str = "python3 -c \"open('notes.txt', 'w').write('x')\"";
     const QUOTED_ARROW: &str =
         "grep -n \"(MORPH_TO, Edit::Enter) =>\" src/tracker/src/pages/arrange/clip_page.rs";
@@ -354,6 +365,7 @@ mod tests {
             PIPED_CHECK,
             REDIRECT_INTO_REPOSITORY,
             SED_ON_A_REPOSITORY_FILE,
+            SED_ON_A_WORKTREES_FILE,
             INLINE_WRITER,
         ] {
             assert!(refusal(command, &top).is_some(), "{command}");
@@ -369,6 +381,7 @@ mod tests {
             PIPED_BUILD,
             BUILD_AFTER_A_MOVE,
             SED_ON_A_SCRATCH_FILE,
+            WRITE_INTO_A_WORKTREES_SCRATCH,
             SAVED_SCRIPT,
             CHECK_SCRIPT_READ,
             READ_BESIDE_A_SEARCH,

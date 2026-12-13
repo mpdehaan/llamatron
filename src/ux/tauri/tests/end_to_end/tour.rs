@@ -40,7 +40,7 @@ const CLOSED_MARK: &str = "+";
 
 /// A click's answer: what went wrong where nothing has the words clicked.
 #[derive(Deserialize)]
-struct Clicked {
+struct ClickResult {
     error: Option<String>,
 }
 
@@ -133,7 +133,7 @@ impl Tour {
     }
 
     fn click_by(&mut self, step: &DoorStep) {
-        let clicked: Clicked = self.ask(step);
+        let clicked: ClickResult = self.ask(step);
         if let Some(error) = clicked.error {
             self.fault(error);
         }

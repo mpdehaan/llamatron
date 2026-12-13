@@ -22,13 +22,13 @@ pub const PATTERN_LEGEND_LINES: u32 = 4;
 /// Keys that act where the person is, in the table's order, and the lines the legend has.
 #[derive(Serialize, TS, Clone, Debug, PartialEq)]
 pub struct KeyLegend {
-    pub keys: Vec<LegendKey>,
+    pub keys: Vec<LegendAction>,
     pub lines: u32,
 }
 
 /// One action of the legend: its keys as the tracker shows them, and its title.
 #[derive(Serialize, TS, Clone, Debug, PartialEq)]
-pub struct LegendKey {
+pub struct LegendAction {
     pub keys: String,
     pub title: String,
 }
@@ -42,7 +42,7 @@ impl KeyLegend {
             is_page_key(action.id) && !action.keys.iter().any(|key| EVERYWHERE_KEYS.contains(key))
         };
         let keys = taking_keys(window).filter(is_shown).filter_map(|action| {
-            Some(LegendKey { keys: action.shown_keys()?, title: action.title.to_string() })
+            Some(LegendAction { keys: action.shown_keys()?, title: action.title.to_string() })
         });
         let is_pattern = window.page_address().is_pattern();
         let lines = if is_pattern { PATTERN_LEGEND_LINES } else { LEGEND_LINES };

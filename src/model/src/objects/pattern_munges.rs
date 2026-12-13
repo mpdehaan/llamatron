@@ -8,6 +8,7 @@
 use std::collections::BTreeMap;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_strings::text::fill;
@@ -16,12 +17,16 @@ use llamatron_strings::{errors, named};
 use super::{blank, is_held_by_rest, Pattern};
 use crate::file::constants::file_format;
 use crate::file::constants::file_format::{PATTERN_ROWS, PITCH_ROWS};
-use crate::schema::tables::limits::{MAX_OCTAVE, MIN_DEGREE, MIN_OCTAVE, MIN_STEPS};
-use crate::schema::validation::InvalidValue;
+use crate::objects::pattern::MIN_STEPS;
+use crate::schema::tables::pattern_rows::MIN_DEGREE;
+use crate::values::note::{MAX_OCTAVE, MIN_OCTAVE};
 
 /// What says how long a note lasts, which a note made of another's steps takes none of.
-const LENGTH_ROWS: [&str; 3] =
-    [file_format::Row::GATE, file_format::Row::DOT, file_format::Row::TIE];
+const LENGTH_ROWS: [&str; 3] = [
+    file_format::PatternRowWords::GATE,
+    file_format::PatternRowWords::DOT,
+    file_format::PatternRowWords::TIE,
+];
 
 impl Pattern {
     /// A step's value on a row, the row's blank where the pattern holds none of it.
@@ -62,7 +67,7 @@ impl Pattern {
     /// The steps that hold a note of their own, leaving out a step that only grabs one.
     fn written_notes(&self) -> Vec<usize> {
         (0..self.steps as usize)
-            .filter(|step| !self.held(file_format::Row::DEGREE, *step).is_null())
+            .filter(|step| !self.held(file_format::PatternRowWords::DEGREE, *step).is_null())
             .collect()
     }
 
@@ -76,9 +81,9 @@ impl Pattern {
     }
 
     /// The step after the last tie following a note's step, which is the step after the note when nothing ties to it.
-    pub fn tied_end(&self, step: usize) -> usize {
+    pub(crate) fn tied_end(&self, step: usize) -> usize {
         let mut end = step + 1;
-        while end < self.steps as usize && self.is_on(file_format::Row::TIE, end) {
+        while end < self.steps as usize && self.is_on(file_format::PatternRowWords::TIE, end) {
             end += 1;
         }
         end
@@ -89,11 +94,11 @@ impl Pattern {
     pub fn join_repeated_notes(&mut self) {
         let mut start: Option<usize> = None;
         for step in 0..self.steps as usize {
-            if self.is_on(file_format::Row::TIE, step) {
+            if self.is_on(file_format::PatternRowWords::TIE, step) {
                 continue;
             }
-            if self.held(file_format::Row::DEGREE, step).is_null()
-                || self.is_on(file_format::Row::GRAB, step)
+            if self.held(file_format::PatternRowWords::DEGREE, step).is_null()
+                || self.is_on(file_format::PatternRowWords::GRAB, step)
             {
                 start = None;
             } else if let Some(first) = start.filter(|first| self.pitch(step) == self.pitch(*first))
@@ -101,10 +106,18 @@ impl Pattern {
                 for row in Self::sound_rows() {
                     self.hold(row, step, blank(row));
                 }
-                self.hold(file_format::Row::TIE, step, Data::Bool(true));
+                self.hold(file_format::PatternRowWords::TIE, step, Data::Bool(true));
                 // The joined note lasts through its ties, whatever gate its first step had.
-                self.hold(file_format::Row::GATE, first, blank(file_format::Row::GATE));
-                self.hold(file_format::Row::DOT, first, blank(file_format::Row::DOT));
+                self.hold(
+                    file_format::PatternRowWords::GATE,
+                    first,
+                    blank(file_format::PatternRowWords::GATE),
+                );
+                self.hold(
+                    file_format::PatternRowWords::DOT,
+                    first,
+                    blank(file_format::PatternRowWords::DOT),
+                );
             } else {
                 start = Some(step);
             }
@@ -123,14 +136,25 @@ impl Pattern {
                     if LENGTH_ROWS.contains(&row) { blank(row) } else { self.held(row, start) };
                 self.hold(row, step, value);
             }
-            self.hold(file_format::Row::GATE, start, blank(file_format::Row::GATE));
-            self.hold(file_format::Row::DOT, start, blank(file_format::Row::DOT));
+            self.hold(
+                file_format::PatternRowWords::GATE,
+                start,
+                blank(file_format::PatternRowWords::GATE),
+            );
+            self.hold(
+                file_format::PatternRowWords::DOT,
+                start,
+                blank(file_format::PatternRowWords::DOT),
+            );
         }
     }
 
     /// Move the notes earlier and later among the rests, at random: the notes keep their order and their lengths, and every
     /// rest is still there, somewhere else.
-    pub fn randomize_rhythm(&mut self, random: &mut MersenneTwister) -> Result<(), InvalidValue> {
+    pub fn randomize_rhythm(
+        &mut self,
+        random: &mut MersenneTwister,
+    ) -> Result<(), RefusalWithNearest> {
         let (mut notes, mut rests) = (Vec::new(), Vec::new());
         let mut step = 0;
         while step < self.steps as usize {
@@ -170,9 +194,9 @@ impl Pattern {
     }
 
     /// Make a rest of every so many steps, counting from the first: with 4, the fourth, the eighth and on.
-    pub fn clear_every(&mut self, every: i64) -> Result<(), InvalidValue> {
+    pub fn clear_every(&mut self, every: i64) -> Result<(), RefusalWithNearest> {
         if !(MIN_STEPS..=self.steps as i64).contains(&every) {
-            return Err(InvalidValue::new(named(
+            return Err(RefusalWithNearest::new(named(
                 errors::ERR_MUNGE_NUMBER_OUT_OF_RANGE,
                 &[(fill::LOW, MIN_STEPS.into()), (fill::HIGH, (self.steps as i64).into())],
             )));
@@ -186,7 +210,7 @@ impl Pattern {
     /// Move each typed velocity by a random amount, at most so much up or down, kept to what a velocity may be; a blank
     /// velocity stays blank.
     pub fn humanize_velocity(&mut self, most: i64, random: &mut MersenneTwister) {
-        let Some(place) = Self::place_of(file_format::TrackSetting::VELOCITY) else {
+        let Some(place) = Self::place_of(file_format::TrackWords::VELOCITY) else {
             return;
         };
         let Some(velocities) = self.rows[place].as_mut() else {
@@ -209,19 +233,19 @@ impl Pattern {
         step: usize,
         scale_size: i64,
         default_octave: i64,
-    ) -> Result<(), InvalidValue> {
-        if self.is_drum() || self.held(file_format::Row::DEGREE, step).is_null() {
-            return Err(InvalidValue::new(errors::ERR_INVERT_NEEDS_A_NOTE.to_string()));
+    ) -> Result<(), RefusalWithNearest> {
+        if self.is_drum() || self.held(file_format::PatternRowWords::DEGREE, step).is_null() {
+            return Err(RefusalWithNearest::new(errors::ERR_INVERT_NEEDS_A_NOTE.to_string()));
         }
         let octave_of = |pattern: &Pattern, note: usize| {
             pattern
-                .held(file_format::Row::OCTAVE, note)
+                .held(file_format::PatternRowWords::OCTAVE, note)
                 .as_whole()
                 .map_or(default_octave, |octave| octave as i64)
         };
         let place = |pattern: &Pattern, note: usize| {
             octave_of(pattern, note) * scale_size
-                + pattern.held(file_format::Row::DEGREE, note).as_i64().unwrap_or(0)
+                + pattern.held(file_format::PatternRowWords::DEGREE, note).as_i64().unwrap_or(0)
                 - MIN_DEGREE
         };
         let mut mirrored = Vec::new();
@@ -230,22 +254,22 @@ impl Pattern {
             let moved = mirror + mirror - place(self, note) - octave_of(self, note) * scale_size;
             let (octaves, degree) = (moved.div_euclid(scale_size), moved.rem_euclid(scale_size));
             if !(MIN_OCTAVE..=MAX_OCTAVE).contains(&(octave_of(self, note) + octaves)) {
-                return Err(InvalidValue::new(errors::ERR_INVERT_OUT_OF_RANGE.to_string()));
+                return Err(RefusalWithNearest::new(errors::ERR_INVERT_OUT_OF_RANGE.to_string()));
             }
             mirrored.push((note, degree + MIN_DEGREE, octaves));
         }
         for (note, degree, octaves) in mirrored {
             if octaves != 0 {
                 let octave = octave_of(self, note) + octaves;
-                self.hold(file_format::Row::OCTAVE, note, Data::whole(octave));
+                self.hold(file_format::PatternRowWords::OCTAVE, note, Data::whole(octave));
             }
-            self.hold(file_format::Row::DEGREE, note, Data::whole(degree));
+            self.hold(file_format::PatternRowWords::DEGREE, note, Data::whole(degree));
         }
         Ok(())
     }
 
     /// Put the steps in a random order.
-    pub fn shuffle(&mut self, random: &mut MersenneTwister) -> Result<(), InvalidValue> {
+    pub fn shuffle(&mut self, random: &mut MersenneTwister) -> Result<(), RefusalWithNearest> {
         let mut order: Vec<usize> = (0..self.steps as usize).collect();
         random.shuffle(&mut order);
         self.rearrange(&order)
@@ -256,7 +280,7 @@ impl Pattern {
         &mut self,
         step: usize,
         random: &mut MersenneTwister,
-    ) -> Result<(), InvalidValue> {
+    ) -> Result<(), RefusalWithNearest> {
         self.check_step(step as i128)?;
         self.shuffle_part(step, self.steps as usize - 1, random)
     }
@@ -266,7 +290,7 @@ impl Pattern {
         &mut self,
         step: usize,
         random: &mut MersenneTwister,
-    ) -> Result<(), InvalidValue> {
+    ) -> Result<(), RefusalWithNearest> {
         self.check_step(step as i128)?;
         self.shuffle_part(0, step, random)
     }
@@ -277,7 +301,7 @@ impl Pattern {
         first: usize,
         last: usize,
         random: &mut MersenneTwister,
-    ) -> Result<(), InvalidValue> {
+    ) -> Result<(), RefusalWithNearest> {
         let mut order: Vec<usize> = (0..self.steps as usize).collect();
         random.shuffle(&mut order[first..=last]);
         self.rearrange(&order)

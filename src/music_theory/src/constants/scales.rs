@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The set file's words for a scale's kinds, which music theory knows and the model stores.
 
-pub struct ScaleKind;
+pub struct ScaleTypeWords;
 
-impl ScaleKind {
+impl ScaleTypeWords {
     pub const MAJOR: &'static str = "major";
     pub const IONIAN: &'static str = "ionian";
     pub const DORIAN: &'static str = "dorian";

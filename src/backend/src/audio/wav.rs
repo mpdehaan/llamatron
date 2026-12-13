@@ -16,7 +16,7 @@ const CHANNELS: u16 = STEREO as u16;
 const BYTES: u16 = 4;
 
 /// Write two channels of samples as a WAV file of 32-bit floats at a rate.
-pub fn write_stereo(path: &str, rate: u32, left: &[f32], right: &[f32]) -> io::Result<()> {
+pub(crate) fn write_stereo(path: &str, rate: u32, left: &[f32], right: &[f32]) -> io::Result<()> {
     let mut file = BufWriter::new(File::create(path)?);
     let data = (left.len() * CHANNELS as usize * BYTES as usize) as u32;
     file.write_all(RIFF_CHUNK)?;

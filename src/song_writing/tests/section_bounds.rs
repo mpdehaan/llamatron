@@ -4,7 +4,8 @@
 //! Every section's notes stay inside it: in songs of every subgenre, no note of a section's tune or of the lead's own
 //! line sounds past the section's end, as a groove-and-chant chorus once did, its tie running off its pattern.
 
-use llamatron_song_writing::chart::{Chart, Choices};
+use llamatron_song_writing::chart::Chart;
+use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::genres::SUBGENRES;
 use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
 
@@ -29,7 +30,7 @@ fn overrun_of(chart: &Chart, seed: i64) -> Option<String> {
 fn no_note_sounds_past_its_sections_end() {
     for subgenre in SUBGENRES {
         for seed in SEEDS {
-            let overrun = overrun_of(&Chart::write(&Choices::new(subgenre, seed)), seed);
+            let overrun = overrun_of(&Chart::write(&WizardChoices::new(subgenre, seed)), seed);
             assert_eq!(overrun, None);
         }
     }

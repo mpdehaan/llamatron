@@ -5,15 +5,16 @@
 //! For example, from C major to F major, C stays, E moves to F and G moves to A.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::Row;
+use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::schema::tables::limits::{INVERSIONS, MAX_OCTAVE, MIN_DEGREE, MIN_OCTAVE};
-use llamatron_model::schema::validation::InvalidValue;
+use llamatron_model::schema::tables::pattern_rows::{INVERSIONS, MIN_DEGREE};
+use llamatron_model::values::note::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::music::chord_text::ChordScale;
-use crate::music::chord_tones::{chord_tones, Tone};
+use crate::music::chord_tones::{chord_tones, SpelledDegreeTuple};
 use crate::music::patterns::value;
 
 /// Zero is first, so that the written octave wins when two choices move the notes equally.
@@ -55,7 +56,7 @@ fn voice_chord(pitches: &[i64], inversion: usize, shift: i64) -> Vec<i64> {
         .collect()
 }
 
-fn tone_half_steps(tone: &Tone, scale: &ChordScale) -> i64 {
+fn tone_half_steps(tone: &SpelledDegreeTuple, scale: &ChordScale) -> i64 {
     let (degree, octave, accidental) = tone;
     let length = scale.shape.len() as i64;
     let (octaves_above, position) =
@@ -69,7 +70,7 @@ fn tone_half_steps(tone: &Tone, scale: &ChordScale) -> i64 {
 }
 
 fn octave_at(pattern: &Pattern, step: usize, default_octave: i64) -> i64 {
-    value(pattern, Row::OCTAVE, step).and_then(Data::as_i64).unwrap_or(default_octave)
+    value(pattern, PatternRowWords::OCTAVE, step).and_then(Data::as_i64).unwrap_or(default_octave)
 }
 
 fn chord_pitches(
@@ -77,18 +78,20 @@ fn chord_pitches(
     step: usize,
     scale: &ChordScale,
     default_octave: i64,
-) -> Result<Vec<i64>, InvalidValue> {
+) -> Result<Vec<i64>, RefusalWithNearest> {
     let octave = octave_at(pattern, step, default_octave);
-    let degree = value(pattern, Row::DEGREE, step).and_then(Data::as_whole).unwrap_or(1) as i64;
-    let accidental =
-        value(pattern, Row::ACCIDENTAL, step).and_then(Data::as_str).map(str::to_string);
+    let degree =
+        value(pattern, PatternRowWords::DEGREE, step).and_then(Data::as_whole).unwrap_or(1) as i64;
+    let accidental = value(pattern, PatternRowWords::ACCIDENTAL, step)
+        .and_then(Data::as_str)
+        .map(str::to_string);
     let mut rooted = pattern.clone();
-    rooted.set_value(Row::INVERSION, step, None)?;
+    rooted.set_value(PatternRowWords::INVERSION, step, None)?;
     let tones = chord_tones(&rooted, step, octave, Some(scale));
     if tones.is_empty() {
         return Ok(Vec::new());
     }
-    let root: Tone = (degree, octave, accidental);
+    let root: SpelledDegreeTuple = (degree, octave, accidental);
     Ok(std::iter::once(&root).chain(&tones).map(|tone| tone_half_steps(tone, scale)).collect())
 }
 
@@ -126,10 +129,10 @@ pub fn apply_voice_leading(
     scale: &ChordScale,
     default_octave: i64,
     can_move_octaves: bool,
-) -> Result<(), InvalidValue> {
+) -> Result<(), RefusalWithNearest> {
     let mut before: Option<Vec<i64>> = None;
     let steps: Vec<usize> = (0..pattern.step_count().max(0) as usize)
-        .filter(|step| value(pattern, Row::DEGREE, *step).is_some())
+        .filter(|step| value(pattern, PatternRowWords::DEGREE, *step).is_some())
         .collect();
     for step in steps {
         let pitches = chord_pitches(pattern, step, scale, default_octave)?;
@@ -137,8 +140,9 @@ pub fn apply_voice_leading(
             continue;
         }
         let Some(previous) = &before else {
-            let inversion =
-                value(pattern, Row::INVERSION, step).and_then(Data::as_whole).unwrap_or(0) as usize;
+            let inversion = value(pattern, PatternRowWords::INVERSION, step)
+                .and_then(Data::as_whole)
+                .unwrap_or(0) as usize;
             let mut first = invert(&pitches, inversion);
             first.sort_unstable();
             before = Some(first);
@@ -147,12 +151,12 @@ pub fn apply_voice_leading(
         let octave = octave_at(pattern, step, default_octave);
         let (inversion, shift) = nearest_voicing(&pitches, octave, can_move_octaves, previous);
         pattern.set_value(
-            Row::INVERSION,
+            PatternRowWords::INVERSION,
             step,
             (inversion != 0).then_some(Data::Whole(inversion as i128)),
         )?;
         if shift != 0 {
-            pattern.set_value(Row::OCTAVE, step, Some(Data::whole(octave + shift)))?;
+            pattern.set_value(PatternRowWords::OCTAVE, step, Some(Data::whole(octave + shift)))?;
         }
         let mut next = voice_chord(&pitches, inversion, shift);
         next.sort_unstable();

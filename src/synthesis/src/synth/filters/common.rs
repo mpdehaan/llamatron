@@ -4,24 +4,24 @@
 //! What every filter type holds, read once for them all as the compile reads it: its Cutoff, Resonance, Env amount, Key
 //! track and Drive, each type's object holding them by their shared keys.
 
-use llamatron_core::editing::described::Described;
+use llamatron_core::editing::described::HasSettings;
 use llamatron_core::units::share;
 
 use super::{CUTOFF, DRIVE, ENV_AMOUNT, KEY_TRACK, RESONANCE};
 
 /// A filter's shared settings as the compile reads them.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct CompiledCommon {
-    pub cutoff: f64,
-    pub resonance: f64,
-    pub amount: f64,
-    pub key_track: f64,
-    pub drive: f64,
+pub(crate) struct CompiledCommon {
+    pub(crate) cutoff: f64,
+    pub(crate) resonance: f64,
+    pub(crate) amount: f64,
+    pub(crate) key_track: f64,
+    pub(crate) drive: f64,
 }
 
 impl CompiledCommon {
     /// A filter's shared settings, the cutoff in hertz and the rest as shares.
-    pub fn of<O: Described>(filter: &O) -> CompiledCommon {
+    pub(crate) fn of<O: HasSettings>(filter: &O) -> CompiledCommon {
         CompiledCommon {
             cutoff: filter.get(&CUTOFF) as f64,
             resonance: share(filter.get(&RESONANCE)),

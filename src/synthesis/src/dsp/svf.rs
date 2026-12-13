@@ -13,51 +13,51 @@ use super::{flushed, HIGHEST_SHARE};
 
 /// The integrators' gain at a frequency, the tangent of its share of the rate, held under the top of the band, so that
 /// the filter's corner lands exactly on it.
-pub fn integrator_gain(hertz: f64, rate: f64) -> f64 {
+pub(crate) fn integrator_gain(hertz: f64, rate: f64) -> f64 {
     let held = hertz.clamp(0.0, HIGHEST_SHARE * rate);
     (PI * held / rate).tan()
 }
 
 /// A one-pole of one trapezoidal integrator.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct OnePoleSplit {
+pub(crate) struct OnePoleSplit {
     state: f64,
 }
 
 /// What a one-pole gives: what lies under its corner and what lies over it, which add up to its input.
 #[derive(Clone, Copy, Debug)]
-pub struct Split {
-    pub low: f64,
-    pub high: f64,
+pub(crate) struct OnePoleOutputs {
+    pub(crate) low: f64,
+    pub(crate) high: f64,
 }
 
 impl OnePoleSplit {
     /// One sample split at the corner whose integrator gain is given.
     #[inline]
-    pub fn process(&mut self, input: f64, gain: f64) -> Split {
+    pub(crate) fn process(&mut self, input: f64, gain: f64) -> OnePoleOutputs {
         let share = gain / (1.0 + gain);
         let step = (input - self.state) * share;
         let low = step + self.state;
         self.state = flushed(low + step);
-        Split { low, high: input - low }
+        OnePoleOutputs { low, high: input - low }
     }
 
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.state = 0.0;
     }
 }
 
 /// A two-pole state-variable filter's coefficients, for its integrators' gain and its damping, two over its Q.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct SvfCoefficients {
+pub(crate) struct SvfCoefficients {
     first: f64,
     second: f64,
     third: f64,
-    pub damping: f64,
+    pub(crate) damping: f64,
 }
 
 impl SvfCoefficients {
-    pub fn new(gain: f64, damping: f64) -> SvfCoefficients {
+    pub(crate) fn new(gain: f64, damping: f64) -> SvfCoefficients {
         let first = 1.0 / (1.0 + gain * (gain + damping));
         let second = gain * first;
         SvfCoefficients { first, second, third: gain * second, damping }
@@ -66,22 +66,22 @@ impl SvfCoefficients {
 
 /// What a state-variable filter gives: its low, band and high outputs.
 #[derive(Clone, Copy, Debug)]
-pub struct SvfOutputs {
-    pub low: f64,
-    pub band: f64,
-    pub high: f64,
+pub(crate) struct SvfOutputs {
+    pub(crate) low: f64,
+    pub(crate) band: f64,
+    pub(crate) high: f64,
 }
 
 /// A two-pole state-variable filter of two trapezoidal integrators.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct Svf {
+pub(crate) struct Svf {
     first_state: f64,
     second_state: f64,
 }
 
 impl Svf {
     #[inline]
-    pub fn process(&mut self, input: f64, coefficients: &SvfCoefficients) -> SvfOutputs {
+    pub(crate) fn process(&mut self, input: f64, coefficients: &SvfCoefficients) -> SvfOutputs {
         let from_second = input - self.second_state;
         let band = coefficients.first * self.first_state + coefficients.second * from_second;
         let low = self.second_state
@@ -92,7 +92,7 @@ impl Svf {
         SvfOutputs { low, band, high: input - coefficients.damping * band - low }
     }
 
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.first_state = 0.0;
         self.second_state = 0.0;
     }
@@ -106,13 +106,13 @@ mod tests {
 
     /// Which of the filter's outputs a test hears.
     #[derive(Clone, Copy, PartialEq, Eq)]
-    enum Output {
+    enum SvfOutput {
         Low,
         High,
     }
 
     /// The level in decibels of a steady sine through a low or high output, once settled.
-    fn level(hertz: f64, corner: f64, heard: Output) -> f64 {
+    fn level(hertz: f64, corner: f64, heard: SvfOutput) -> f64 {
         let coefficients = SvfCoefficients::new(integrator_gain(corner, RATE), 1.0 / BUTTERWORTH_Q);
         let mut filter = Svf::default();
         let (mut before, mut after) = (0.0, 0.0);
@@ -120,8 +120,8 @@ mod tests {
             let input = sine(hertz, 1.0, place);
             let outputs = filter.process(input, &coefficients);
             let out = match heard {
-                Output::Low => outputs.low,
-                Output::High => outputs.high,
+                SvfOutput::Low => outputs.low,
+                SvfOutput::High => outputs.high,
             };
             if place >= HALF_SECOND {
                 before += input * input;
@@ -138,9 +138,9 @@ mod tests {
         let corner = 1_000.0;
         let (under, over) = (100.0, 10_000.0);
         let (half_power, near) = (-3.01, 0.05);
-        assert!((level(corner, corner, Output::Low) - half_power).abs() < near);
-        assert!((level(corner, corner, Output::High) - half_power).abs() < near);
-        assert!(level(under, corner, Output::Low).abs() < near);
-        assert!(level(over, corner, Output::High).abs() < near);
+        assert!((level(corner, corner, SvfOutput::Low) - half_power).abs() < near);
+        assert!((level(corner, corner, SvfOutput::High) - half_power).abs() < near);
+        assert!(level(under, corner, SvfOutput::Low).abs() < near);
+        assert!(level(over, corner, SvfOutput::High).abs() < near);
     }
 }

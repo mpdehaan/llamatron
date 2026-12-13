@@ -16,7 +16,7 @@ use crate::window::targets::{TargetId, TargetTable};
 #[serde(deny_unknown_fields)]
 pub struct ListDescription {
     pub headings: Vec<ListHeading>,
-    pub rows: Vec<ListRow>,
+    pub rows: Vec<GlassRow>,
     pub shown_rows: Option<u32>,
     pub cursor: Option<TargetId>,
     pub chosen: Option<TargetId>,
@@ -40,7 +40,7 @@ impl ListDescription {
         let rows = rows
             .into_iter()
             .zip(first..)
-            .map(|(cells, target)| ListRow {
+            .map(|(cells, target)| GlassRow {
                 target: TargetId(target),
                 cells: cells.into_iter().map(|text| ListCell { text }).collect(),
                 light: None,
@@ -79,14 +79,14 @@ pub struct ListHeading {
 /// A row: its cells, its light, and whether it is the row that adds an item to the list.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct ListRow {
+pub struct GlassRow {
     pub target: TargetId,
     pub cells: Vec<ListCell>,
     pub light: Option<LightId>,
     pub is_new_item: bool,
 }
 
-impl ListRow {
+impl GlassRow {
     /// The row's first cell's text, which names it.
     pub fn name(&self) -> &str {
         self.cells.first().map_or("", |cell| cell.text.as_str())

@@ -6,10 +6,10 @@
 //! holds the MIDI ports, the built-in synths and FluidSynth.
 
 pub mod backend;
-pub mod clip_notes;
+pub(crate) mod clip_notes;
 pub mod player;
-pub mod preview;
-pub mod row_clock;
+pub(crate) mod preview;
+pub(crate) mod row_clock;
 pub mod score;
 pub mod timeline;
 pub mod transport;

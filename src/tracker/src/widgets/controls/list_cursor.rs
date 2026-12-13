@@ -11,13 +11,13 @@ use crate::widgets::PressOutcome;
 
 /// `count` can be one more than the number of names, for the + row.
 #[derive(Clone, Copy)]
-pub struct ListRows<'a> {
-    pub names: &'a [String],
-    pub count: usize,
+pub(crate) struct ListRows<'a> {
+    pub(crate) names: &'a [String],
+    pub(crate) count: usize,
 }
 
 #[derive(Default)]
-pub struct ListCursor {
+pub(crate) struct ListCursor {
     row: usize,
     is_searching: bool,
     typed: String,
@@ -25,29 +25,29 @@ pub struct ListCursor {
 }
 
 impl ListCursor {
-    pub fn row(&self) -> usize {
+    pub(crate) fn row(&self) -> usize {
         self.row
     }
 
-    pub fn set_row(&mut self, row: usize) {
+    pub(crate) fn set_row(&mut self, row: usize) {
         self.row = row;
     }
 
-    pub fn clamp_to_count(&mut self, count: usize) -> usize {
+    pub(crate) fn clamp_to_count(&mut self, count: usize) -> usize {
         let row = self.row.min(count.saturating_sub(1));
         self.row = row;
         row
     }
 
-    pub fn is_searching(&self) -> bool {
+    pub(crate) fn is_searching(&self) -> bool {
         self.is_searching
     }
 
-    pub fn typed(&self) -> &str {
+    pub(crate) fn typed(&self) -> &str {
         &self.typed
     }
 
-    pub fn matches(&self, rows: ListRows<'_>) -> Vec<usize> {
+    pub(crate) fn matches(&self, rows: ListRows<'_>) -> Vec<usize> {
         if !self.is_searching {
             return (0..rows.count).collect();
         }
@@ -60,7 +60,7 @@ impl ListCursor {
             .collect()
     }
 
-    pub fn keys(&self, class: &'static KeyClass) -> Vec<KeyItem> {
+    pub(crate) fn keys(&self, class: &'static KeyClass) -> Vec<KeyItem> {
         let of = |binding| KeyItem::of(class, binding);
         if !self.is_searching {
             return vec![of(&Keys::MOVE)];
@@ -75,7 +75,7 @@ impl ListCursor {
         ]
     }
 
-    pub fn press(&mut self, item: &KeyItem, key: &str, rows: ListRows<'_>) -> PressOutcome {
+    pub(crate) fn press(&mut self, item: &KeyItem, key: &str, rows: ListRows<'_>) -> PressOutcome {
         if item.is(&Keys::MOVE) {
             self.move_cursor(key, rows);
         } else if item.is(&Keys::START) {
@@ -99,7 +99,7 @@ impl ListCursor {
         PressOutcome::Changed
     }
 
-    pub fn type_character(&mut self, character: char, rows: ListRows<'_>) {
+    pub(crate) fn type_character(&mut self, character: char, rows: ListRows<'_>) {
         self.typed.push(character);
         self.move_cursor_to_match(rows);
     }

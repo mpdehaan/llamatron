@@ -6,7 +6,7 @@
 
 use std::time::{Duration, Instant};
 
-use super::{cycle, made, Mode};
+use super::{cycle, made, VisualizerDrawing};
 use crate::prelude::*;
 use crate::screen::constants::styles;
 use crate::widgets::geometry::Size;
@@ -14,7 +14,7 @@ use crate::widgets::geometry::Size;
 /// How long a mode's name shows when it changes.
 const NAME_SECONDS: f64 = 8.0;
 /// How often the page draws a frame while the visualizer shows.
-pub const FRAME_INTERVAL: Duration = Duration::from_millis(50);
+pub(crate) const FRAME_INTERVAL: Duration = Duration::from_millis(50);
 /// A name is shown with a space either side, in reverse video.
 const NAME_PADDING: &str = " ";
 
@@ -31,8 +31,8 @@ fn has_screen_at(option: &str, seconds: f64) -> bool {
 }
 
 /// A visualizer showing: its mode, and what it needs to draw each frame.
-pub struct Showing {
-    mode: Box<dyn Mode>,
+pub(crate) struct RunningVisualizer {
+    mode: Box<dyn VisualizerDrawing>,
     began: Instant,
     /// The player's clock when the mode last heard the notes, so that each frame hears what started since.
     heard_since: Option<f64>,
@@ -41,27 +41,27 @@ pub struct Showing {
     name_since: Instant,
 }
 
-impl Showing {
+impl RunningVisualizer {
     /// A mode by its name in a set file, fresh, hidden naming the modes the set leaves out; None for a mode not built.
-    pub fn of(option: &str, hidden: &[String]) -> Option<Showing> {
+    pub(crate) fn of(option: &str, hidden: &[String]) -> Option<RunningVisualizer> {
         let mode = made(option, hidden)?;
         let name = mode.shown_name();
         let now = Instant::now();
-        Some(Showing { mode, began: now, heard_since: None, name, name_since: now })
+        Some(RunningVisualizer { mode, began: now, heard_since: None, name, name_since: now })
     }
 
     /// The mode's name in a set file.
-    pub fn option(&self) -> &'static str {
+    pub(crate) fn option(&self) -> &'static str {
         self.mode.option()
     }
 
     /// Whether the visualizer has the screen now, in a take whose visualizer fills it (has_screen_at).
-    pub fn has_screen(&self) -> bool {
+    pub(crate) fn has_screen(&self) -> bool {
         has_screen_at(self.option(), self.began.elapsed().as_secs_f64())
     }
 
     /// The lines of the frame for an area, from what the song playing has sounded since the last frame.
-    pub fn frame(&mut self, app: &App, width: usize, height: usize) -> Vec<Text> {
+    pub(crate) fn frame(&mut self, app: &App, width: usize, height: usize) -> Vec<Text> {
         let (heard_at, heard) = app.transport.heard(&app.document, self.heard_since);
         self.heard_since = heard_at;
         let now = self.began.elapsed().as_secs_f64();
@@ -70,7 +70,7 @@ impl Showing {
 
     /// The mode's name to show now, in reverse video with a space either side, for NAME_SECONDS after it changes; None
     /// after that.
-    pub fn name_to_show(&mut self) -> Option<Text> {
+    pub(crate) fn name_to_show(&mut self) -> Option<Text> {
         let name = self.mode.shown_name();
         if name != self.name {
             self.name = name;

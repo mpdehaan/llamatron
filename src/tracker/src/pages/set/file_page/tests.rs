@@ -3,9 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the File/Global page.
 
-use llamatron_model::file::constants::file_format::{STEP_SIZE_CHOICES, VISUALIZER_NAMES};
-use llamatron_model::schema::tables::defaults::DEFAULT_STEP_SIZE;
-use llamatron_model::schema::tables::limits::{MAX_OCTAVE, MIN_OCTAVE};
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::word::ClosedSet as _;
+use llamatron_model::file::constants::file_format::STEP_SIZE_CHOICES;
+use llamatron_model::objects::choices::visualizer::Visualizer;
+use llamatron_model::objects::setlist;
+use llamatron_model::objects::setlist::DEFAULT_STEP_SIZE;
+use llamatron_model::values::note::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_screen_reader::reader::{go_right_to, go_to, press, Screen};
 
 use super::*;
@@ -36,7 +40,7 @@ fn default_octave_steps_to_the_highest_octave_and_stops() {
         press(&mut tracker, &FieldKeys::MORE);
     }
     let setlist = tracker.app.document.setlist();
-    assert_eq!(setlist.own_default_octave(), Some(MAX_OCTAVE));
+    assert_eq!(setlist.own(&setlist::DEFAULT_OCTAVE), Some(MAX_OCTAVE));
 }
 
 #[test]
@@ -53,7 +57,8 @@ fn step_size_shows_its_default_and_steps_to_the_next_size() {
     let place =
         STEP_SIZE_CHOICES.iter().position(|size| *size == DEFAULT_STEP_SIZE).unwrap_or_default();
     let next = STEP_SIZE_CHOICES[place + 1].to_string();
-    assert_eq!(tracker.app.document.setlist().own_step_size(), Some(next));
+    let own = tracker.app.document.setlist().own(&setlist::STEP_SIZE);
+    assert_eq!(own.map(|size| size.to_string()), Some(next));
 }
 
 #[test]
@@ -62,7 +67,7 @@ fn hide_visualizers_picks_modes_together_and_none_leaves_the_setting_out() {
     tracker.app.show_page(Box::new(FieldPage::new(FilePage)));
     tracker.process_requests();
     let label = labels::MSG_HIDE_VISUALIZERS_LABEL;
-    let hidden_mode = VISUALIZER_NAMES[1];
+    let hidden_mode = Visualizer::WORDS[1];
     let shown_mode = mode_name(hidden_mode);
     let flip_the_mode = |tracker: &mut Tracker| {
         go_to(tracker, &[label]);
@@ -73,14 +78,14 @@ fn hide_visualizers_picks_modes_together_and_none_leaves_the_setting_out() {
         press(tracker, &PickKeys::DONE);
     };
     flip_the_mode(&mut tracker);
-    let hidden = tracker.app.document.setlist().hidden_visualizers();
+    let hidden = tracker.app.document.setlist().own(&setlist::HIDDEN_VISUALIZERS);
     assert_eq!(hidden, Some(vec![hidden_mode.to_string()]));
     assert!(Screen::of(&tracker)
         .value_at_cursor(label)
         .is_some_and(|shown| shown.starts_with(&shown_mode)));
     flip_the_mode(&mut tracker);
     let setlist = tracker.app.document.setlist();
-    assert!(setlist.hidden_visualizers().is_none());
+    assert!(setlist.own(&setlist::HIDDEN_VISUALIZERS).is_none());
 }
 
 #[test]
@@ -88,7 +93,7 @@ fn new_asks_about_unsaved_changes_then_starts_a_new_set() {
     let path = set_path("pages/clip_of_two_patterns.yml");
     let mut document = Document::open(&path).expect("the scenario's set opens");
     document.change_set(|setlist| {
-        setlist.set_title(Some(test_names::CHANGED.to_string())).expect("a title");
+        setlist.set(&setlist::TITLE, Some(test_names::CHANGED.to_string())).expect("a title");
     });
     let mut tracker = Tracker::new(document);
     tracker.app.show_page(Box::new(FieldPage::new(FilePage)));

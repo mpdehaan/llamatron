@@ -6,17 +6,18 @@
 
 mod settings;
 mod sound;
+pub(crate) mod text;
 
-use llamatron_core::editing::kinds::choice::Choice;
-use llamatron_core::editing::kinds::whole::Whole;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::setting::Setting;
 
-pub use self::settings::VactrolEnvelope;
-pub use self::sound::*;
-use super::text;
+pub(crate) use self::settings::VactrolEnvelope;
+pub(crate) use self::sound::*;
 use crate::constants::spec;
-use crate::synth::photocell::Lit;
-use crate::{keys, Layout, Offers, Part, Unit};
+use crate::synth::photocell::CellLighting;
+use crate::synth::text as synth_text;
+use crate::{declared, MatrixOffers, Part, Unit};
 
 /// A flash's length, in tenths of a millisecond, and where it starts; where the cell's Response, Memory and Stability
 /// start, in percent.
@@ -26,29 +27,30 @@ const STARTING_RESPONSE: i64 = 67;
 const STARTING_MEMORY: i64 = 30;
 const STARTING_STABILITY: i64 = 100;
 
-pub static TRIGGER: SettingDeclaration<Choice<Lit>> = SettingDeclaration::new(
+pub(crate) static TRIGGER: Setting<ChoiceKind<CellLighting>> = Setting::new(
     spec::TRIGGER,
-    text::MSG_TRIGGER,
-    Choice::named(text::MSG_VACTROL_TRIGGER_NAMES),
+    synth_text::MSG_TRIGGER,
+    ChoiceKind::named(text::MSG_VACTROL_TRIGGER_NAMES),
 )
-.starting(Lit::ByFlash);
-pub static TRIGGER_TIME: SettingDeclaration<Whole> =
-    keys::gauge(spec::TRIGGER_TIME, text::MSG_TRIGGER_TIME, FLASH_TENTHS, Unit::TenthMilliseconds)
-        .starting(STARTING_FLASH);
-pub static RESPONSE: SettingDeclaration<Whole> =
-    keys::percent(spec::RESPONSE, text::MSG_RESPONSE, STARTING_RESPONSE);
-pub static MEMORY: SettingDeclaration<Whole> =
-    keys::percent(spec::MEMORY, text::MSG_MEMORY, STARTING_MEMORY);
-pub static AGE: SettingDeclaration<Whole> = keys::percent(spec::AGE, text::MSG_AGE, 0);
-pub static STABILITY: SettingDeclaration<Whole> =
-    keys::percent(spec::STABILITY, text::MSG_STABILITY, STARTING_STABILITY);
+.defaulting_to(CellLighting::ByFlash);
+pub(crate) static TRIGGER_TIME: Setting<WholeKind> = declared::gauge(
+    spec::TRIGGER_TIME,
+    synth_text::MSG_TRIGGER_TIME,
+    FLASH_TENTHS,
+    Unit::TenthMilliseconds,
+)
+.defaulting_to(STARTING_FLASH);
+pub(crate) static RESPONSE: Setting<WholeKind> =
+    declared::percent(spec::RESPONSE, synth_text::MSG_RESPONSE, STARTING_RESPONSE);
+pub(crate) static MEMORY: Setting<WholeKind> =
+    declared::percent(spec::MEMORY, synth_text::MSG_MEMORY, STARTING_MEMORY);
+pub(crate) static AGE: Setting<WholeKind> = declared::percent(spec::AGE, synth_text::MSG_AGE, 0);
+pub(crate) static STABILITY: Setting<WholeKind> =
+    declared::percent(spec::STABILITY, synth_text::MSG_STABILITY, STARTING_STABILITY);
 
-pub static VACTROL: Part = Part {
+pub(crate) static VACTROL: Part = Part {
     name: spec::VACTROL,
     shown_name: text::MSG_VACTROL_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[],
-    offers: Offers::NOTHING,
+    offers: MatrixOffers::NOTHING,
     unhooks: &[],
 };

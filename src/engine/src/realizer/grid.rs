@@ -9,10 +9,10 @@ use crate::clip::FinishedClip;
 use crate::error::Rendered;
 
 /// A song rendered: its tracks, and each written-out scene's name and clips by track.
-pub struct Grid {
+pub struct ExportedSong {
     pub tracks: Vec<String>,
-    pub columns: Vec<GridColumn>,
-    pub rows: Vec<GridRow>,
+    pub columns: Vec<ExportedTrack>,
+    pub rows: Vec<ExportedScene>,
     /// The song's tempo, and its time signature.
     pub tempo: f64,
     pub time_signature: llamatron_model::values::time_signature::TimeSignature,
@@ -20,7 +20,7 @@ pub struct Grid {
 
 /// A track as the exports write it: its name, whether it is muted or plays drums, its instrument's General MIDI sound, and
 /// the pan CC's value its instrument's Pan gives, where set.
-pub struct GridColumn {
+pub struct ExportedTrack {
     pub name: String,
     pub mute: bool,
     pub drum: bool,
@@ -28,7 +28,7 @@ pub struct GridColumn {
     pub pan: Option<i64>,
 }
 
-pub struct GridRow {
+pub struct ExportedScene {
     pub name: String,
     pub tempo: Option<f64>,
     /// The changes of tempo inside the row after its start, where its scene ramps, each with its time from the row's start.
@@ -36,7 +36,7 @@ pub struct GridRow {
     pub clips: Vec<(String, FinishedClip)>,
 }
 
-impl GridRow {
+impl ExportedScene {
     /// How long the row lasts, in whole notes: as long as its longest clip, and no time at all with no clip.
     pub fn length(&self) -> Rendered<Rational> {
         let mut longest = Rational::ZERO;

@@ -1,5 +1,6 @@
 # llamatron: a set for the tests of a generator's page: shapes whose Density starts at 10% and lasts the shortest length, a
-# musician with a setting for the verse, the song's one kind of section, and a drift that writes nothing.
+# musician with a setting for the verse, the song's one kind of section, a drift that writes nothing, and a timing
+# left as it starts.
 scales:
   - { name: c_major, root: C, type: major }
 patterns:
@@ -8,6 +9,7 @@ generators:
   - { name: shapes, kind: shapes, density_start: 10, density_over: 1/64 }
   - { name: musician, kind: musician, instrument: bassist, by_section: { verse: { played: hits } } }
   - { name: climb, kind: drift }
+  - { name: timing, kind: timing }
 songs:
   - name: song
     scale: c_major

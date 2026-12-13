@@ -3,14 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The columns of a kit: its voices' names, and the settings of the voice that is chosen, drawn from the voice's object.
 
-use llamatron_core::editing::listing::Listed;
+use llamatron_core::editing::listing::NamedObject;
 use llamatron_strings::messages;
+use llamatron_synthesis::constants::spec::{KIT_VOICES, OSCILLATORS};
 use llamatron_synthesis::synth::oscillators::kit::KitVoiceSettings;
 
 use super::voice_part_settings::{kit_of, plays_a_kit, VoicePlace};
-use super::wiring::{Wiring, Write};
+use super::wiring::Wiring;
 use super::InstrumentEditor;
-use crate::fields::field::{Chosen, Clearing, Field};
+use crate::fields::field::{ChosenName, Clearing, Edit, Field};
 use crate::fields::tab_box::TabColumn;
 use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
@@ -24,21 +25,39 @@ pub(super) fn voice_name(sound: &Sound, number: usize) -> Option<String> {
 /// A voice's name in the column of names: ENTER renames it, `Bksp` gives back its slot's name, and choosing it shows
 /// its settings beside.
 fn name_field(
-    voice: &Listed<KitVoiceSettings>,
+    voice: &NamedObject<KitVoiceSettings>,
     number: usize,
     chosen: usize,
     wiring: &mut Wiring,
 ) -> Field {
     let words = [(fill::NAME, voice.name.as_str().into())];
     let title = named(messages::MSG_RENAME_VOICE_PROMPT, &words);
-    let is_chosen = if number == chosen { Chosen::Yes } else { Chosen::No };
+    let is_chosen = if number == chosen { ChosenName::Yes } else { ChosenName::No };
     let field = Field::list_item(&voice.name, &title, is_chosen)
         .with_clear(Clearing::Reset)
         .on_focus(move |app| app.session.kit_voice = number - 1);
-    wiring.connected(Write::VoiceName(number), field)
+    wiring.voice_name(number, field)
 }
 
 impl InstrumentEditor {
+    /// Renames a kit's voice, by its number from 1, as typed, or gives it back its slot's name where nothing is typed or
+    /// `Bksp` is pressed.
+    pub(super) fn rename_voice(&self, app: &mut App, number: usize, edit: &Edit) {
+        let name = match edit {
+            Edit::Text(typed) if !typed.trim().is_empty() => Some(typed.trim().to_string()),
+            Edit::Text(_) | Edit::Clear => None,
+            _ => return,
+        };
+        let Some(instrument) = self.instrument(app) else {
+            return;
+        };
+        let sound = Sound::of(instrument);
+        let mut kit = kit_of(&sound);
+        kit.rename_voice(number, name);
+        let changed = sound.with_part_value(OSCILLATORS, KIT_VOICES, kit.voices_data());
+        self.target().write_sound(app, &changed);
+    }
+
     /// The columns of a sound whose oscillators are a kit: its voices' names, then the chosen voice's settings, the first
     /// of their columns under the voice's name; none for any other sound.
     pub(super) fn kit_columns(

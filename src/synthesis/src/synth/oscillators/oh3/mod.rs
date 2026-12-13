@@ -3,38 +3,54 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Oh3: the acid bass's one oscillator, a saw or its square, tuned in half steps.
 
-pub mod preset;
-pub mod settings;
+pub(crate) mod settings;
 mod sound;
+pub(crate) mod text;
 
-use llamatron_core::editing::word::Word;
+use llamatron_core::editing::edited::SavedObjectAccess;
+use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::setting::Setting;
 use llamatron_strings::marks;
 
 use self::settings::AcidWave;
-pub use self::sound::*;
-use super::{text, DETUNE, FINE};
+pub(crate) use self::sound::*;
+use super::{built, tuned, GlideSupport, OscillatorEntry, Polyphony, Suitability};
 use crate::constants::spec;
-use crate::{Control, Layout, Part, Preset, Setting};
+use crate::{declared, Part};
 
-pub static ACID_WAVE: Setting = Setting::new(
+/// How far the Tuning reaches either way, in half steps: an octave.
+const MOST_TUNING: i64 = 12;
+
+pub(crate) static ACID_WAVE: Setting<ChoiceKind<AcidWave>> = Setting::new(
     spec::ACID_WAVE,
     text::MSG_ACID_WAVE,
-    Control::choice(AcidWave::WORDS, &text::MSG_ACID_ACID_WAVE_NAMES),
-    Preset::Text(spec::SAW),
-);
-pub static TUNING: Setting = Setting::new(
+    ChoiceKind::named(text::MSG_ACID_ACID_WAVE_NAMES),
+)
+.defaulting_to(AcidWave::Saw);
+pub(crate) static TUNING: Setting<WholeKind> = declared::bounded(
     spec::TUNING,
     text::MSG_TUNING,
-    Control::bounded(-12, 12, marks::MSG_SEMITONES_SHOWN),
-    Preset::Whole(0),
+    (-MOST_TUNING, MOST_TUNING),
+    marks::MSG_SEMITONES_SHOWN,
 );
 
-pub static ACID: Part = Part {
+pub(crate) static ACID: Part = Part {
     name: spec::OH3,
     shown_name: text::MSG_ACID_NAME,
-    settings: &[&ACID_WAVE, &TUNING, &DETUNE, &FINE],
-    layout: Layout::Object,
-    starts_on: &[],
-    offers: super::ONE_OSCILLATOR,
+    offers: super::offers::ONE_OSCILLATOR,
     unhooks: &[],
+};
+
+pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
+    name: ACID.name,
+    part: &ACID,
+    build: built::<settings::Oh3Oscillators>,
+    tuning: tuned::<settings::Oh3Oscillators>,
+    editor: SavedObjectAccess::of::<settings::Oh3Oscillators>(),
+    plays: Polyphony::OneVoice,
+    range: Suitability::Bass,
+    glide: GlideSupport::Offered,
+    part_config: None,
+    voices: Some(1),
 };

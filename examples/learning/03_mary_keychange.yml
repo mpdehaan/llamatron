@@ -51,8 +51,8 @@ songs:
     genre: "Children's"
 
     tracks:
-      - { name: tune, instrument: { device: "*FluidSynth", gm_sound: 11 } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 33 } }
+      - { name: tune, instrument: { sound_engine: fluidsynth, gm_sound: 11 } }
+      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
 
     scenes:
       - name: C major

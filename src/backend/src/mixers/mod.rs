@@ -4,19 +4,17 @@
 //! A song's mixers: four submixers, each the stereo sum of the instruments that play into it, and the master mixer the
 //! submixers feed, each with its Character, its effects and its Volume. Nothing in them is modulated.
 
-pub mod mixer;
+pub(crate) mod mixer;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::edited::SavedObject;
 use llamatron_synthesis::effects::chain::{ChainInput, EffectChain};
-use llamatron_synthesis::values::{as_number, field, list};
+use llamatron_synthesis::mixers::{MixerPlace, SUBMIXERS};
+use llamatron_synthesis::song_mixers::SongMixers;
 
 use self::mixer::Mixer;
-use crate::constants::spec::{FLUID_EFFECTS, FLUID_SUBMIXERS, MASTER, MIXERS};
 use crate::fluid::FLUID_CHANNELS;
 
-/// How many submixers a song has, and how many effect blocks each mixer has.
-pub const SUBMIXERS: usize = 4;
-pub const MIXER_EFFECT_BLOCKS: usize = 4;
 /// How far a pan moves a side from the middle before that side is at full level: a balance, so that the middle leaves
 /// both sides as they were.
 const BALANCE_REACH: f64 = 2.0;
@@ -37,30 +35,30 @@ pub struct Mixers {
 /// Where an instrument plays into the mixers: its submixer, counted from 0, its pan, from 0 left to 1 right, and its
 /// volume.
 #[derive(Clone, Copy)]
-pub struct Placing {
+pub struct MixerSend {
     pub submixer: usize,
     pub pan: f64,
     pub volume: f64,
 }
 
 impl Mixers {
-    /// The mixers from their spec, a map of the submixers' list and the master's spec; a missing one changes nothing.
-    pub fn compiled(spec: &Data, rate: f64) -> Mixers {
-        let submixers = list(spec, MIXERS);
-        let fluid = list(spec, FLUID_SUBMIXERS);
-        let fluid_effects = list(spec, FLUID_EFFECTS);
+    /// The mixers a song's mixers' data holds (`SongMixers`); a mixer it leaves out changes nothing.
+    pub(crate) fn compiled(spec: &Data, rate: f64) -> Mixers {
+        let mixers = SongMixers::from_data(spec);
+        let mixer = |place: MixerPlace| Mixer::compiled(&mixers.mixer(place), rate);
+        let fluid_chain = |channel: usize| {
+            EffectChain::compiled(&mixers.channel_effects(channel), ChainInput::Stereo, rate)
+        };
         Mixers {
-            submixers: std::array::from_fn(|place| Mixer::compiled(submixers.get(place), rate)),
-            master: Mixer::compiled(field(spec, MASTER), rate),
-            fluid_submixers: std::array::from_fn(|channel| submixer_of(fluid.get(channel))),
-            fluid_effects: (0..FLUID_CHANNELS)
-                .map(|channel| fluid_chain(fluid_effects.get(channel), rate))
-                .collect(),
+            submixers: std::array::from_fn(|place| mixer(MixerPlace::Submixer(place))),
+            master: mixer(MixerPlace::Master),
+            fluid_submixers: std::array::from_fn(|channel| mixers.channel_submixer(channel)),
+            fluid_effects: (0..FLUID_CHANNELS).map(fluid_chain).collect(),
         }
     }
 
     /// Shape a FluidSynth channel's two sides, counted from 0, through its instrument's effect blocks.
-    pub fn shape_fluid(&mut self, channel: usize, left: &mut [f32], right: &mut [f32]) {
+    pub(crate) fn shape_fluid(&mut self, channel: usize, left: &mut [f32], right: &mut [f32]) {
         if let Some(chain) = self.fluid_effects.get_mut(channel) {
             if chain.has_effects() {
                 chain.apply_stereo(left, right, ChainInput::Stereo);
@@ -70,8 +68,8 @@ impl Mixers {
 
     /// Where a FluidSynth channel, counted from 0, plays: into its submixer, in the middle, since FluidSynth pans its
     /// own channels, at full level.
-    pub fn fluid_placing(&self, channel: usize) -> Placing {
-        Placing {
+    pub(crate) fn fluid_placing(&self, channel: usize) -> MixerSend {
+        MixerSend {
             submixer: self.fluid_submixers.get(channel).copied().unwrap_or(0),
             pan: CENTER,
             volume: 1.0,
@@ -79,19 +77,19 @@ impl Mixers {
     }
 
     /// Mixers that change nothing, which a song has until it says otherwise.
-    pub fn plain(rate: f64) -> Mixers {
+    pub(crate) fn plain(rate: f64) -> Mixers {
         Mixers::compiled(&Data::Null, rate)
     }
 
     /// Empty every sum for a chunk of frames.
-    pub fn clear(&mut self, frames: usize) {
+    pub(crate) fn clear(&mut self, frames: usize) {
         for mixer in &mut self.submixers {
             mixer.clear(frames);
         }
     }
 
     /// Add an instrument's two sides into its submixer, at its volume and its pan.
-    pub fn add(&mut self, sides: (&[f32], &[f32]), placing: Placing) {
+    pub(crate) fn add(&mut self, sides: (&[f32], &[f32]), placing: MixerSend) {
         let place = placing.submixer.min(SUBMIXERS - 1);
         let (left, right) = balance(placing.pan);
         let volume = placing.volume as f32;
@@ -99,7 +97,7 @@ impl Mixers {
     }
 
     /// Run each submixer and sum them into the master, run it, and leave the chunk in the two channels.
-    pub fn finish(&mut self, left: &mut [f32], right: &mut [f32]) {
+    pub(crate) fn finish(&mut self, left: &mut [f32], right: &mut [f32]) {
         let frames = left.len().min(right.len());
         let (left, right) = (&mut left[..frames], &mut right[..frames]);
         let Mixers { submixers, master, .. } = self;
@@ -120,7 +118,7 @@ impl Mixers {
         right.copy_from_slice(&master.right[..frames]);
     }
 
-    pub fn set_tempo(&mut self, tempo: f64) {
+    pub(crate) fn set_tempo(&mut self, tempo: f64) {
         for mixer in self.every_mut() {
             mixer.set_tempo(tempo);
         }
@@ -130,7 +128,7 @@ impl Mixers {
     }
 
     /// Seed what wanders in each mixer's effects, each mixer by its own place.
-    pub fn seed(&mut self) {
+    pub(crate) fn seed(&mut self) {
         for (place, mixer) in self.every_mut().enumerate() {
             mixer.seed(place as u64);
         }
@@ -152,18 +150,6 @@ fn balance(pan: f64) -> (f32, f32) {
     (left as f32, right as f32)
 }
 
-/// A FluidSynth channel's effect blocks, from its instrument's list of them; none where the spec gives none.
-fn fluid_chain(blocks: Option<&Data>, rate: f64) -> EffectChain {
-    let specs = blocks.and_then(Data::as_list).unwrap_or(&[]);
-    EffectChain::compiled(specs, ChainInput::Stereo, rate)
-}
-
-/// A submixer counted from 0, from its number counted from 1; the first for none, and the last past the last.
-pub(crate) fn submixer_of(number: Option<&Data>) -> usize {
-    let counted_from_one = number.and_then(as_number).unwrap_or(1.0) as usize;
-    counted_from_one.clamp(1, SUBMIXERS) - 1
-}
-
 fn add_into(from: &[f32], into: &mut [f32]) {
     for (sample, added) in into.iter_mut().zip(from) {
         *sample += added;
@@ -173,7 +159,9 @@ fn add_into(from: &[f32], into: &mut [f32]) {
 #[cfg(test)]
 mod tests {
     use llamatron_synthesis::constants::spec;
-    use llamatron_synthesis::constants::spec::VOLUME;
+    use llamatron_synthesis::constants::spec::{
+        FLUID_EFFECTS, FLUID_SUBMIXERS, MASTER, MIXERS, VOLUME,
+    };
     use llamatron_synthesis::dsp::testing::{rms, sine, RATE, TENTH_SECOND};
 
     use super::*;
@@ -182,14 +170,14 @@ mod tests {
     const LEVEL: f64 = 0.5;
     /// How near two levels count as the same, beyond single-precision rounding.
     const EXACT: f64 = 1e-5;
-    const MIDDLE: Placing = Placing { submixer: 0, pan: CENTER, volume: 1.0 };
+    const MIDDLE: MixerSend = MixerSend { submixer: 0, pan: CENTER, volume: 1.0 };
 
     fn tone() -> Vec<f32> {
         (0..TENTH_SECOND).map(|place| sine(NOTE, LEVEL, place) as f32).collect()
     }
 
     /// The mix of one tone added at a placing, through mixers of a spec.
-    fn mixed(spec: &Data, placings: &[Placing]) -> (Vec<f32>, Vec<f32>) {
+    fn mixed(spec: &Data, placings: &[MixerSend]) -> (Vec<f32>, Vec<f32>) {
         let mut mixers = Mixers::compiled(spec, RATE);
         let played = tone();
         mixers.clear(TENTH_SECOND);
@@ -214,31 +202,31 @@ mod tests {
 
     #[test]
     fn pan_turns_the_far_side_down_and_leaves_the_near_side_whole() {
-        let hard_left = Placing { pan: 0.0, ..MIDDLE };
+        let hard_left = MixerSend { pan: 0.0, ..MIDDLE };
         let (left, right) = mixed(&Data::Null, &[hard_left]);
         assert_eq!(left, tone());
         assert_eq!(rms(&right), 0.0);
         let (three_quarters, half) = (0.75, 0.5);
-        let leaning = Placing { pan: three_quarters, ..MIDDLE };
+        let leaning = MixerSend { pan: three_quarters, ..MIDDLE };
         let (left, right) = mixed(&Data::Null, &[leaning]);
         assert!((rms(&left) / rms(&right) - half).abs() < EXACT);
     }
 
     #[test]
     fn every_submixer_reaches_the_master_at_its_volume() {
-        let quiet = 0.25;
+        let (quiet, full) = (25, 100);
         let submixers = (0..SUBMIXERS)
             .map(|place| {
-                let volume = if place == 1 { quiet } else { 1.0 };
-                map(vec![(VOLUME, volume.into())])
+                let volume = if place == 1 { quiet } else { full };
+                map(vec![(VOLUME, Data::whole(volume))])
             })
             .collect();
         let spec = map(vec![(MIXERS, Data::List(submixers))]);
-        let second = Placing { submixer: 1, ..MIDDLE };
+        let second = MixerSend { submixer: 1, ..MIDDLE };
         let (left, _) = mixed(&spec, &[second]);
-        let expected = rms(&tone()) * quiet;
+        let expected = rms(&tone()) * quiet as f64 / full as f64;
         assert!((rms(&left) - expected).abs() < EXACT, "{}", rms(&left));
-        let third = Placing { submixer: SUBMIXERS - 1, ..MIDDLE };
+        let third = MixerSend { submixer: SUBMIXERS - 1, ..MIDDLE };
         let (both, _) = mixed(&spec, &[MIDDLE, third]);
         let (one, _) = mixed(&spec, &[MIDDLE]);
         assert!((rms(&both) - rms(&one) - rms(&one)).abs() < EXACT);
@@ -259,7 +247,7 @@ mod tests {
         let on_first = map(vec![(MIXERS, Data::List(vec![transistor]))]);
         let (left, _) = mixed(&on_first, &[MIDDLE]);
         assert_ne!(left, tone());
-        let silent = map(vec![(VOLUME, 0.0.into())]);
+        let silent = map(vec![(VOLUME, Data::whole(0))]);
         let master_shut = map(vec![(MASTER, silent)]);
         let (left, _) = mixed(&master_shut, &[MIDDLE]);
         assert_eq!(rms(&left), 0.0);

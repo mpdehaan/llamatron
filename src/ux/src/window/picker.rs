@@ -36,7 +36,7 @@ pub enum PickerFrame {
 /// is (none for Export's choices, where nothing is chosen yet), and the row its cursor is on, which starts on the
 /// current one, else on the first.
 #[derive(Clone, Debug, PartialEq)]
-pub struct Picker {
+pub struct PickerState {
     pub subject: PickerSubject,
     frame: PickerFrame,
     rows: Vec<Vec<String>>,
@@ -44,20 +44,20 @@ pub struct Picker {
     pub cursor: usize,
 }
 
-impl Picker {
+impl PickerState {
     /// A picker of choices by their names alone.
     pub fn of_names(
         subject: PickerSubject,
         frame: PickerFrame,
         names: Vec<String>,
         current: Option<usize>,
-    ) -> Picker {
+    ) -> PickerState {
         let rows = names.into_iter().map(|name| vec![name]).collect();
-        Picker::opened(subject, frame, rows, current)
+        PickerState::opened(subject, frame, rows, current)
     }
 
     /// The picker of a choice field's choices, under the field, each choice with what it does where told.
-    pub fn of_field(name: FieldName, anchor: TargetId, choices: &FieldChoices) -> Picker {
+    pub fn of_field(name: FieldName, anchor: TargetId, choices: &FieldChoices) -> PickerState {
         let rows = choices
             .choices
             .iter()
@@ -67,7 +67,7 @@ impl Picker {
             .collect();
         let current = usize::try_from(choices.current).unwrap_or_default();
         let frame = PickerFrame::Dropdown(DropdownAnchor::Target(anchor));
-        Picker::opened(PickerSubject::Field(name), frame, rows, Some(current))
+        PickerState::opened(PickerSubject::Field(name), frame, rows, Some(current))
     }
 
     fn opened(
@@ -75,8 +75,8 @@ impl Picker {
         frame: PickerFrame,
         rows: Vec<Vec<String>>,
         current: Option<usize>,
-    ) -> Picker {
-        Picker { subject, frame, rows, current, cursor: current.unwrap_or_default() }
+    ) -> PickerState {
+        PickerState { subject, frame, rows, current, cursor: current.unwrap_or_default() }
     }
 
     /// Whether the picker stands as a dialog over the glass.

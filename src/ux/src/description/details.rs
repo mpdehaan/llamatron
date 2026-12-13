@@ -261,7 +261,7 @@ pub struct FieldDescription {
     pub target: TargetId,
     pub label: String,
     pub value_text: String,
-    pub control: FieldControl,
+    pub control: FieldWidget,
     pub source_text: Option<String>,
     pub is_locked: bool,
 }
@@ -269,7 +269,7 @@ pub struct FieldDescription {
 /// How a field is changed, one variant a kind of control.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "kind", deny_unknown_fields)]
-pub enum FieldControl {
+pub enum FieldWidget {
     /// How far along its track the value is, from 0 to 1, and whether it fills out from its center.
     Gauge {
         fraction: f64,
@@ -291,10 +291,10 @@ pub enum FieldControl {
     Fixed,
 }
 
-impl FieldControl {
+impl FieldWidget {
     /// Whether a digit typed on the field enters its value, as on the tracker's numbers and typed text (1340).
     pub fn is_typed_into(&self) -> bool {
-        matches!(self, FieldControl::Gauge { .. } | FieldControl::Stepped | FieldControl::Typed)
+        matches!(self, FieldWidget::Gauge { .. } | FieldWidget::Stepped | FieldWidget::Typed)
     }
 }
 

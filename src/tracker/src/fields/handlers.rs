@@ -6,10 +6,9 @@
 use std::fmt;
 use std::rc::Rc;
 
-use crate::fields::controls::Control;
+use crate::fields::controls::FieldControl;
 use crate::fields::field::{Edit, Field};
 use crate::fields::question::Question;
-use crate::fields::settings_target::SettingsTarget;
 use crate::prelude::*;
 
 pub(crate) type OnEvent = Rc<dyn Fn(&mut App)>;
@@ -72,20 +71,7 @@ pub(crate) fn with_edit_handlers(field: Field, on_edit: OnEdit) -> Field {
     field.on_press(move |app| on_edit(app, &pressed))
 }
 
-impl Field {
-    pub(crate) fn store_in_setting<T: SettingsTarget>(self, target: &T, setting: T::Key) -> Field {
-        let control = self.control.cloned();
-        let target = target.clone();
-        let store: OnEdit = Rc::new(move |app, edit| {
-            if let Some(value) = control.value_to_store(edit) {
-                target.write(app, setting, value);
-            }
-        });
-        with_edit_handlers(self, store)
-    }
-}
-
-fn clear_selects_unset(control: &dyn Control, edit: Edit) -> Edit {
+fn clear_selects_unset(control: &dyn FieldControl, edit: Edit) -> Edit {
     match &edit {
         Edit::Choice(chosen) if control.is_unset_choice(chosen) => Edit::Clear,
         _ => edit,
@@ -96,7 +82,7 @@ impl Handlers {
     pub(crate) fn handle(
         &self,
         app: &mut App,
-        control: &dyn Control,
+        control: &dyn FieldControl,
         edit: Edit,
     ) -> Option<EditOutcome> {
         let edit = self.step_as_choice(app, edit);
@@ -110,7 +96,7 @@ impl Handlers {
         Some(EditOutcome::Done)
     }
 
-    fn find_call(&self, control: &dyn Control, edit: &Edit) -> Option<HandlerCall> {
+    fn find_call(&self, control: &dyn FieldControl, edit: &Edit) -> Option<HandlerCall> {
         let pressed = control.is_button();
         match edit {
             Edit::Toggle(_) => event(&self.press),

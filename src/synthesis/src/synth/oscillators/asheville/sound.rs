@@ -19,9 +19,12 @@
 
 use std::f64::consts::TAU;
 
-use super::oscillator::AshevilleOscillator;
-use super::settings::{AshevilleSettings, Model};
-use super::LOW_RANGE;
+use llamatron_core::editing::described::HasSettings;
+
+use super::settings::AshevilleOscillators;
+use super::{
+    CHARACTER, DRIFT, FEEDBACK, FEEDBACK_ON, LOW_RANGE, NOISE_LEVEL, OSCILLATORS, RING, TUNE_SNAP,
+};
 use crate::dsp::blep::{pulse, saw, triangle};
 use crate::dsp::{
     signed_draw, GOLDEN_GAMMA, HALF, NOISE_SEED_SCALE, PERCENT, TENTHS_A_CENT, TWICE,
@@ -30,7 +33,7 @@ use crate::dsp::{
 use crate::synth::oscillators::{frequency_of, OscillatorState, SampledNote};
 
 /// How many oscillators Asheville has, and the slow wanderings of each.
-pub const OSCILLATOR_COUNT: usize = 3;
+pub(crate) const OSCILLATOR_COUNT: usize = 3;
 const WANDERINGS: usize = 2;
 /// The smooth step's curve, three times the square less twice the cube.
 const SMOOTH_SQUARE: f64 = 3.0;
@@ -46,7 +49,7 @@ const LOWEST_SUB: f64 = 2.0;
 /// The waves of the panel: triangle, the shark tooth (between triangle and saw), saw, reverse saw (Osc 3's), square, and
 /// the wide and narrow pulses.
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub enum Wave {
+pub(crate) enum Wave {
     Triangle,
     SharkTooth,
     Saw,
@@ -91,7 +94,7 @@ const NOISE_GAIN: f64 = 0.5;
 const MOST_STEP: f64 = 0.45;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Character {
+pub(crate) enum Character {
     Warm,
     ColdStart,
     Worn,
@@ -100,18 +103,18 @@ pub enum Character {
 /// One oscillator: its footage as semitones from the note, its wave or its continuous shape, its tuning in cents, its
 /// level and whether it sounds.
 #[derive(Clone, Copy, Debug)]
-pub struct Oscillator {
-    pub range: f64,
-    pub wave: Wave,
-    pub shape: f64,
-    pub cents: f64,
-    pub mix: f64,
-    pub on: bool,
+pub(crate) struct Oscillator {
+    pub(crate) range: f64,
+    pub(crate) wave: Wave,
+    pub(crate) shape: f64,
+    pub(crate) cents: f64,
+    pub(crate) mix: f64,
+    pub(crate) on: bool,
     /// How many octaves under the oscillator its sub sounds, 0 for none.
-    pub sub: u32,
+    pub(crate) sub: u32,
     /// Where its Speed is an LFO's, the rate in hertz it runs at whatever the note, as a modulator; None where it plays
     /// the note at its Range.
-    pub hertz: Option<f64>,
+    pub(crate) hertz: Option<f64>,
 }
 
 /// A sub's level against its oscillator's.
@@ -120,21 +123,21 @@ const SUB_LEVEL: f64 = 0.7;
 /// Asheville's oscillators as a patch compiles them.
 #[derive(Clone, Debug)]
 pub struct Asheville {
-    pub oscillators: [Oscillator; OSCILLATOR_COUNT],
-    pub continuous: bool,
-    pub character: Character,
-    pub drift: f64,
-    pub feedback: f64,
+    pub(crate) oscillators: [Oscillator; OSCILLATOR_COUNT],
+    pub(crate) continuous: bool,
+    pub(crate) character: Character,
+    pub(crate) drift: f64,
+    pub(crate) feedback: f64,
     /// The white noise's level in the mix, 0 for none.
-    pub noise: f64,
+    pub(crate) noise: f64,
     /// The ring modulator's level in the mix, Osc 1 times Osc 2, 0 for none.
-    pub ring: f64,
+    pub(crate) ring: f64,
     /// Whether each oscillator's Tune is pulled toward unison, fifths and octaves.
-    pub snap: bool,
+    pub(crate) snap: bool,
     /// What makes the instrument's oscillators a set of their own, seeded by the instrument: where each sits off its
     /// tuning, from -1 to 1 of the most, and where each of its two slow wanderings stands, in turns.
-    pub spread: [f64; OSCILLATOR_COUNT],
-    pub wander_phases: [[f64; WANDERINGS]; OSCILLATOR_COUNT],
+    pub(crate) spread: [f64; OSCILLATOR_COUNT],
+    pub(crate) wander_phases: [[f64; WANDERINGS]; OSCILLATOR_COUNT],
 }
 
 /// The intervals Snap pulls a Tune toward, in cents either way: unison, a fifth, an octave, an octave and a fifth, two
@@ -174,41 +177,42 @@ fn share(percent: i64) -> f64 {
 
 /// One oscillator as its settings set it: its footage in half steps from the note, or the hertz of its Rate at an LFO's
 /// Speed; its wave or shape; its Tune with its Fine; its level in the mix; its sub; and whether it sounds.
-fn oscillator(settings: &AshevilleOscillator) -> Oscillator {
-    let footage = settings.range();
+fn oscillator(settings: &AshevilleOscillators, place: usize) -> Oscillator {
+    let own = &OSCILLATORS[place];
+    let footage = settings.get(&own.range);
     let range = FOOTAGE_HALF_STEPS
         .iter()
         .find(|(feet, _)| *feet == footage)
         .map_or(0.0, |(_, half_steps)| *half_steps);
     // At an LFO's Speed the oscillator runs at its Rate's hertz whatever the note.
-    let hertz = settings.runs_as_lfo().then(|| settings.rate_hertz());
-    let cents = settings.tune() as f64 + settings.fine() as f64 / TENTHS_A_CENT;
+    let hertz = settings.runs_as_lfo(place).then(|| settings.rate_hertz(place));
+    let cents = settings.get(&own.tune) as f64 + settings.get(&own.fine) as f64 / TENTHS_A_CENT;
     Oscillator {
         range,
-        wave: settings.wave(),
-        shape: share(settings.shape()),
+        wave: settings.get(&own.wave),
+        shape: share(settings.get(&own.shape)),
         cents,
-        mix: share(settings.mix()),
-        on: settings.is_on(),
-        sub: (settings.sub() as f64).clamp(0.0, LOWEST_SUB) as u32,
+        mix: share(settings.get(&own.mix)),
+        on: settings.get(&own.on),
+        sub: (settings.get(&own.sub) as f64).clamp(0.0, LOWEST_SUB) as u32,
         hertz,
     }
 }
 
 /// Asheville from its settings: its three oscillators, its Model and Character, and its panel's Noise, Ring, Snap,
 /// Drift and Feedback, the knobs as shares, Feedback none while it is off.
-pub fn compiled(settings: &AshevilleSettings) -> Asheville {
-    let oscillators = settings.oscillators().each_ref().map(oscillator);
-    let feedback = if settings.is_feedback_on() { share(settings.feedback()) } else { 0.0 };
+pub(crate) fn compiled(settings: &AshevilleOscillators) -> Asheville {
+    let oscillators = std::array::from_fn(|place| oscillator(settings, place));
+    let feedback = if settings.get(&FEEDBACK_ON) { share(settings.get(&FEEDBACK)) } else { 0.0 };
     let mut asheville = Asheville {
         oscillators,
-        continuous: settings.model() == Model::Continuous,
-        character: settings.character(),
-        drift: share(settings.drift()),
+        continuous: settings.is_continuous(),
+        character: settings.get(&CHARACTER),
+        drift: share(settings.get(&DRIFT)),
         feedback,
-        noise: share(settings.noise_level()),
-        ring: share(settings.ring()),
-        snap: settings.is_tune_snap_on(),
+        noise: share(settings.get(&NOISE_LEVEL)),
+        ring: share(settings.get(&RING)),
+        snap: settings.get(&TUNE_SNAP),
         spread: [0.0; OSCILLATOR_COUNT],
         wander_phases: [[0.0; WANDERINGS]; OSCILLATOR_COUNT],
     };
@@ -260,7 +264,7 @@ fn continuous(shape: f64, place: f64, step: f64, width_moved: f64) -> f64 {
 impl Asheville {
     /// Ready a voice's oscillators as a note begins: each at a phase of its own, as free-running oscillators never start
     /// a note together.
-    pub fn begin(&self, state: &mut OscillatorState, random: f64) {
+    pub(crate) fn begin(&self, state: &mut OscillatorState, random: f64) {
         for (place, phase) in state.phases.iter_mut().enumerate() {
             *phase = crate::synth::oscillators::free_phase(random, place);
             // A sub is its oscillator divided down, so that it switches only where its oscillator's cycle begins: it
@@ -275,7 +279,7 @@ impl Asheville {
 
     /// Seed what makes the instrument's oscillators their own by a number, such as the instrument's: each one's spread
     /// and where its wanderings stand, each a draw of its own, so that no two oscillators wander together.
-    pub fn seed(&mut self, number: u64) {
+    pub(crate) fn seed(&mut self, number: u64) {
         let seed = f64::from_bits(number.wrapping_mul(GOLDEN_GAMMA) | 1);
         for place in 0..OSCILLATOR_COUNT {
             self.spread[place] = 2.0 * crate::synth::oscillators::free_phase(seed, place) - 1.0;
@@ -322,7 +326,7 @@ impl Asheville {
     /// voice's drift read from when the note began and the voice's own random number, both kept in its state. Each
     /// oscillator's value is kept in the state's sides, from -1 to 1, for the Mod Matrix's Osc 1 to Osc 3 sources.
     #[inline]
-    pub fn sample(&self, state: &mut OscillatorState, note: SampledNote) -> f64 {
+    pub(crate) fn sample(&self, state: &mut OscillatorState, note: SampledNote) -> f64 {
         let SampledNote { pitch, moves, rate, .. } = note;
         // The jitter: white noise low-passed near JITTER_HERTZ, scaled so that its spread is one; a uniform draw's
         // spread is 1/sqrt(3), and a one-pole of coefficient p keeps sqrt(p/2) of it.
@@ -397,7 +401,7 @@ impl Asheville {
 #[cfg(test)]
 mod tests {
     use llamatron_core::data::Data;
-    use llamatron_core::editing::edited::Edited;
+    use llamatron_core::editing::edited::SavedObject;
 
     use super::*;
     use crate::constants::spec;
@@ -417,7 +421,7 @@ mod tests {
     fn panel(settings: &[(&str, Data)]) -> Asheville {
         let data =
             Data::Map(settings.iter().map(|(key, value)| ((*key).into(), value.clone())).collect());
-        compiled(&AshevilleSettings::from_data(&data))
+        compiled(&AshevilleOscillators::from_data(&data))
     }
 
     /// Every oscillator switched off, each at a footage.

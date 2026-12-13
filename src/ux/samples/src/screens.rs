@@ -5,12 +5,10 @@
 //! so that what one list changes never reaches the next.
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::Ordering;
 
 use llamatron_tracker::document::Document;
 use llamatron_tracker::main::tracker::Tracker;
-use llamatron_tracker::playback::realtime::backend::SENDING_ALLOWED;
-use llamatron_tracker::screen::drawing::Style;
+use llamatron_tracker::screen::constants::styles::REVERSE;
 use llamatron_tracker::screen::text::Text;
 
 use crate::constants::{BLANK, CURSOR};
@@ -28,10 +26,10 @@ pub struct ScreenReader {
 }
 
 impl ScreenReader {
-    /// A reader of the set at a path, copied into a folder first, the tracker's sender switched off so that no screen
-    /// read ever opens a MIDI port or the sound card; refused where the set cannot be read or copied.
+    /// A reader of the set at a path, copied into a folder first; refused where the set cannot be read or copied. No
+    /// screen read opens a MIDI port or the sound card: the tracker's sound stays silent until the program's own start
+    /// chooses a device, which this never does.
     pub fn of(set: &Path, folder: &Path) -> Result<ScreenReader, String> {
-        SENDING_ALLOWED.store(false, Ordering::SeqCst);
         let name = set.file_name().ok_or_else(|| set.display().to_string())?;
         std::fs::create_dir_all(folder).map_err(|problem| problem.to_string())?;
         let copy = folder.join(name);
@@ -64,7 +62,7 @@ pub fn cursor_lines(lines: &[Text]) -> Vec<String> {
     let marked = |line: &Text| {
         let mut cells: Vec<char> = Vec::new();
         for segment in line.segments() {
-            let is_cell = segment.style.is_on(Style::REVERSE) && !segment.text.trim().is_empty();
+            let is_cell = segment.style.is_on(REVERSE) && !segment.text.trim().is_empty();
             if is_cell && cells.last() == Some(&BLANK) {
                 cells.pop();
                 cells.push(CURSOR);

@@ -10,7 +10,7 @@ use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::tune::{degree_of, TuneNote};
 
 use crate::chorus_methods::expectation::line::{HOOK_LEAD_BITS, TRIES};
-use crate::chorus_methods::expectation::weights::{LineContext, RANGE};
+use crate::chorus_methods::expectation::weights::{LineWeighingInputs, RANGE};
 use crate::main_idea::shape::nearest_tone;
 
 /// The leaps into the long note, in scale steps: a fourth, a fifth and a sixth.
@@ -19,7 +19,10 @@ const HOOK_LEAPS: [i64; 3] = [3, 4, 5];
 const FIRST_DEGREES: [i64; 4] = [1, 3, 5, 6];
 
 /// The hook over a line's chords and rhythm.
-pub fn hook_of(context: &LineContext<'_>, generator: &mut MersenneTwister) -> Vec<TuneNote> {
+pub(crate) fn hook_of(
+    context: &LineWeighingInputs<'_>,
+    generator: &mut MersenneTwister,
+) -> Vec<TuneNote> {
     let long = long_place(context);
     let goal = goal_step(context, long);
     let mut steps = lead_in(context, long, goal, generator);
@@ -29,7 +32,7 @@ pub fn hook_of(context: &LineContext<'_>, generator: &mut MersenneTwister) -> Ve
 }
 
 /// The place of the row's longest note, the earliest of the longest, past the first.
-fn long_place(context: &LineContext<'_>) -> usize {
+fn long_place(context: &LineWeighingInputs<'_>) -> usize {
     let mut long = context.row.len().saturating_sub(1);
     for (place, (_, length)) in context.row.iter().enumerate().skip(1) {
         if *length > context.row[long].1 {
@@ -40,7 +43,7 @@ fn long_place(context: &LineContext<'_>) -> usize {
 }
 
 /// The long note's step: a tone of its chord at the top of the range or one step under it.
-fn goal_step(context: &LineContext<'_>, long: usize) -> i64 {
+fn goal_step(context: &LineWeighingInputs<'_>, long: usize) -> i64 {
     let top = context.middle + RANGE;
     let tones = context.tones_under(long);
     [top, top - 1]
@@ -52,7 +55,7 @@ fn goal_step(context: &LineContext<'_>, long: usize) -> i64 {
 /// The notes before the long note, drawn plainly until the leap into the goal can be made from the last of them; after
 /// the tries, the last draw with its last note moved to make the nearest leap.
 fn lead_in(
-    context: &LineContext<'_>,
+    context: &LineWeighingInputs<'_>,
     long: usize,
     goal: i64,
     generator: &mut MersenneTwister,
@@ -76,7 +79,7 @@ fn lead_in(
 }
 
 /// The hook's first step: one of its starting degrees near the middle, drawn by weight.
-fn first_step(context: &LineContext<'_>, generator: &mut MersenneTwister) -> i64 {
+fn first_step(context: &LineWeighingInputs<'_>, generator: &mut MersenneTwister) -> i64 {
     let weighted: Vec<(i64, f64)> = context
         .weighted_steps(&[])
         .into_iter()

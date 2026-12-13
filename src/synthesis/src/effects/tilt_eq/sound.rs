@@ -7,7 +7,7 @@
 //! With G the Tilt's gain and the split's corner at the pivot times G, the filter is G s / (s + w0 G) + (1 / G) w0 G /
 //! (s + w0 G) = (G s + w0) / (s + w0 G): 1 / G at the bottom, G at the top, and exactly 1 in size at the pivot w0.
 
-use llamatron_core::editing::described::Described;
+use llamatron_core::editing::described::HasSettings;
 
 use super::settings::TiltEqEffect;
 use super::{MOST_DECIBELS, PIVOT, PIVOT_STEPS, STEPS_A_DECIBEL, TILT};
@@ -20,7 +20,7 @@ use crate::effects::knobs::{GlidingKnobs, Knob, KNOB_COUNT};
 const TURNED: [Knob; 2] = [Knob::Tilt, Knob::Pivot];
 
 /// The Tilt EQ: its split, its knobs gliding, and what they make of it.
-pub struct TiltEq {
+pub(crate) struct TiltEq {
     split: OnePoleSplit,
     knobs: GlidingKnobs,
     rate: f64,
@@ -37,7 +37,7 @@ fn decibels_at(place: f64) -> f64 {
 
 impl TiltEq {
     /// The Tilt EQ from its object, at a sample rate.
-    pub fn compiled(effect: &TiltEqEffect, rate: f64) -> TiltEq {
+    pub(crate) fn compiled(effect: &TiltEqEffect, rate: f64) -> TiltEq {
         let most = MOST_DECIBELS as f64;
         let decibels = effect.get(&TILT) as f64 / STEPS_A_DECIBEL as f64;
         let pivot = PIVOT_STEPS.hertz_of(effect.get(&PIVOT));
@@ -57,7 +57,7 @@ impl TiltEq {
 
     /// One sample through the split, its ends tipped.
     #[inline]
-    pub fn process(&mut self, input: f64) -> f64 {
+    pub(crate) fn process(&mut self, input: f64) -> f64 {
         if self.knobs.is_gliding() {
             self.knobs.glide();
             self.set_split();
@@ -67,19 +67,19 @@ impl TiltEq {
     }
 
     /// Move the Tilt and the Pivot by what the Mod Matrix moves them by, a share of their whole turn.
-    pub fn move_knobs(&mut self, moved: &[f64; KNOB_COUNT]) {
+    pub(crate) fn move_knobs(&mut self, moved: &[f64; KNOB_COUNT]) {
         self.knobs.move_by(moved);
     }
 
     /// Go on from the Tilt EQ an edit replaces, gliding from where it stood.
-    pub fn carry(&mut self, from: &TiltEq) {
+    pub(crate) fn carry(&mut self, from: &TiltEq) {
         self.split = from.split;
         self.knobs.carry(&from.knobs);
         self.set_split();
     }
 
     /// Back to rest.
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.split.reset();
     }
 

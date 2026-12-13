@@ -1,26 +1,32 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A Mod Matrix route's settings as an object: what it reads, what scales it, what it moves, which way and how far.
-//! Its source, via and destination are names the matrix reads, some made from a number, such as `cc74`, so it holds
-//! them as text and its setters ask the matrix whether it reads each.
+//! A Mod Matrix route's settings as an object: what it reads, what scales it, what it moves, which way and how far, each
+//! offering what the parts of the sound holding it give; and the number of the MIDI CC its Source or Via reads, on the
+//! row under its lane.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::Edited;
-use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::row::Row;
-use llamatron_core::editing::tab::Tab;
-use llamatron_core::editing::value::Value;
-use llamatron_core::editing::word::Word;
-use llamatron_strings::text::fill;
-use llamatron_strings::{errors, named, synths};
+use llamatron_core::editing::allowed::ShownChoice;
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::format::Format;
+use llamatron_core::editing::row::SettingRow;
+use llamatron_core::editing::setting::{Setting, SettingId};
+use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::value::ValueAccess;
+use llamatron_core::editing::word::ClosedSet;
+use llamatron_strings::{fill, messages, synths};
 
-use super::slot::{AMOUNT, DESTINATION, POLARITY, SOURCE, VIA};
-use super::{reads_destination, reads_source};
+use super::route_context::{destinations, sources, vias, RouteContext};
+use super::source_kind::RouteSourceKind;
+use super::text::{MSG_CC_SHOWN, MSG_POLARITY_MARKS, MSG_POLARITY_NAMES};
+use super::{
+    control_named, control_word, AMOUNT, DEFAULT_CONTROL, DESTINATION, POLARITY, SOURCE, VIA,
+};
 use crate::constants::spec;
-use crate::settings::{part_data, Chosen, Whole, Written};
-use crate::synth::one_column_tab;
-use crate::Setting;
+use crate::dsp::HIGHEST_CONTROL;
+use crate::registry::part_heading;
+use crate::synth::sound::list_item::SoundListItem;
+use crate::synth::sound::SynthSound;
 
 /// Whether a route that reads a source swinging both ways moves its destination both ways, or one way alone.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -29,203 +35,112 @@ pub enum Polarity {
     Unipolar,
 }
 
-impl Word for Polarity {
+impl ClosedSet for Polarity {
     const ALL: &'static [Polarity] = &[Polarity::Bipolar, Polarity::Unipolar];
     const WORDS: &'static [&'static str] = &[spec::BIPOLAR, spec::UNIPOLAR];
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct MatrixRoute {
-    source: Option<String>,
-    via: Option<String>,
-    destination: Option<String>,
-    polarity: Chosen<Polarity>,
-    amount: Whole,
-}
-
-/// Which of a route's names a row reads and stores.
-#[derive(Clone, Copy)]
-enum RouteName {
-    Source,
-    Via,
-    Destination,
+    settings: Settings,
 }
 
 impl MatrixRoute {
-    /// What it reads; none where it reads nothing.
-    pub fn source(&self) -> &str {
-        self.source.as_deref().unwrap_or(spec::NONE)
+    /// Whether its Source reads a MIDI CC.
+    fn reads_control(&self) -> bool {
+        control_named(&self.get(&SOURCE)).is_some()
     }
 
-    pub fn set_source(&mut self, name: Option<String>) -> Result<(), Refusal> {
-        self.source = checked(&SOURCE, name, reads_source)?;
-        Ok(())
-    }
-
-    /// What scales what it reads; none where nothing does.
-    pub fn via(&self) -> &str {
-        self.via.as_deref().unwrap_or(spec::NONE)
-    }
-
-    pub fn set_via(&mut self, name: Option<String>) -> Result<(), Refusal> {
-        self.via = checked(&VIA, name, reads_source)?;
-        Ok(())
-    }
-
-    /// What it moves; none where it moves nothing.
-    pub fn destination(&self) -> &str {
-        self.destination.as_deref().unwrap_or(spec::NONE)
-    }
-
-    pub fn set_destination(&mut self, name: Option<String>) -> Result<(), Refusal> {
-        self.destination = checked(&DESTINATION, name, reads_destination)?;
-        Ok(())
-    }
-
-    pub fn polarity(&self) -> Polarity {
-        self.polarity.played()
-    }
-
-    pub fn set_polarity(&mut self, polarity: Option<Polarity>) -> Result<(), Refusal> {
-        self.polarity.set(polarity)
-    }
-
-    /// How far it moves its destination, in percent either way.
-    pub fn amount(&self) -> i64 {
-        self.amount.played()
-    }
-
-    pub fn set_amount(&mut self, percent: Option<i64>) -> Result<(), Refusal> {
-        self.amount.set(percent)
-    }
-
-    /// How far it moves its destination, as a share either way, as the matrix reads it.
-    pub fn amount_share(&self) -> f64 {
-        self.amount.as_read()
-    }
-
-    /// Whether it moves its destination one way alone.
-    pub fn is_unipolar(&self) -> bool {
-        self.polarity() == Polarity::Unipolar
-    }
-
-    fn name(&self, which: RouteName) -> &Option<String> {
-        match which {
-            RouteName::Source => &self.source,
-            RouteName::Via => &self.via,
-            RouteName::Destination => &self.destination,
-        }
-    }
-
-    fn set_name(&mut self, which: RouteName, name: Option<String>) -> Result<(), Refusal> {
-        match which {
-            RouteName::Source => self.set_source(name),
-            RouteName::Via => self.set_via(name),
-            RouteName::Destination => self.set_destination(name),
-        }
+    /// Whether its Via reads a MIDI CC.
+    fn scales_by_control(&self) -> bool {
+        control_named(&self.get(&VIA)).is_some()
     }
 }
 
-/// A name a route stores, refused where the matrix does not read it; none stands for leaving it out.
-fn checked(
-    setting: &Setting,
-    name: Option<String>,
-    reads: fn(&str) -> bool,
-) -> Result<Option<String>, Refusal> {
-    let Some(name) = name.filter(|name| name != spec::NONE) else {
-        return Ok(None);
+/// The polarities, each by its name, its cell showing its mark.
+fn polarities(_route: &MatrixRoute, _around: &RouteContext) -> Vec<ShownChoice> {
+    let polarity = |((word, name), mark): (&(&str, &str), &str)| {
+        ShownChoice::word(word, name.to_string()).with_short(mark.to_string())
     };
-    if reads(&name) {
-        return Ok(Some(name));
-    }
-    let words = [(fill::NAME, setting.key.into()), (fill::VALUE, name.as_str().into())];
-    Err(Refusal::new(named(errors::ERR_NOT_READ_BY_MATRIX, &words)))
+    MSG_POLARITY_NAMES.iter().zip(MSG_POLARITY_MARKS).map(polarity).collect()
 }
 
-/// A name a route holds as the data holds it; nothing where it is left out or names what the matrix does not read.
-fn read_name(setting: &Setting, data: &Data, reads: fn(&str) -> bool) -> Option<String> {
-    let held = data.get(setting.key).and_then(Data::as_str)?;
-    (held != spec::NONE && reads(held)).then(|| held.to_string())
+/// The number of the CC a Source or Via reads, stored as the source that reads it; nothing starts it on the CC it
+/// starts on.
+fn control_number(end: &'static Setting<RouteSourceKind>) -> ValueAccess<MatrixRoute> {
+    let read = move |route: &MatrixRoute| control_named(&route.get(end)).map(i64::from);
+    let store = move |route: &mut MatrixRoute, number: Option<i64>| {
+        route.set(end, Some(control_word(number.unwrap_or(DEFAULT_CONTROL))))
+    };
+    ValueAccess::of(read, store, move |route| read(route).unwrap_or(DEFAULT_CONTROL))
 }
 
-/// The row of one of a route's names, reading and storing it as text.
-fn name_row(setting: &'static Setting, which: RouteName) -> Row<MatrixRoute, ()> {
-    let value = Value::of(
-        move |route: &MatrixRoute| route.name(which).clone(),
-        move |route: &mut MatrixRoute, name: Option<String>| route.set_name(which, name),
-        move |route: &MatrixRoute| {
-            route.name(which).clone().unwrap_or_else(|| spec::NONE.to_string())
-        },
-    );
-    setting.row(value)
+/// The entry of the number of the CC a Source or Via reads, under a label of its own.
+fn control_entry(
+    end: &'static Setting<RouteSourceKind>,
+    label: &'static str,
+) -> ObjectSetting<MatrixRoute, RouteContext> {
+    ObjectSetting::with_access(end, move || control_number(end))
+        .again()
+        .labeled(label)
+        .ranged(|_, _| 0..=i64::from(HIGHEST_CONTROL))
+        .shown_as(Format::filled(MSG_CC_SHOWN, fill::NUMBER))
+        .prompted(messages::MSG_MIDI_CC_TITLE.to_string())
 }
 
-impl Edited for MatrixRoute {
-    fn from_data(data: &Data) -> MatrixRoute {
-        MatrixRoute {
-            source: read_name(&SOURCE, data, reads_source),
-            via: read_name(&VIA, data, reads_source),
-            destination: read_name(&DESTINATION, data, reads_destination),
-            polarity: Chosen::read(&POLARITY, data),
-            amount: Whole::read(&AMOUNT, data),
-        }
+impl SoundListItem for MatrixRoute {
+    type Context = RouteContext;
+
+    const LIST: &'static str = spec::MATRIX;
+
+    fn of_item(item: &Data) -> MatrixRoute {
+        MatrixRoute { settings: Settings::read(item, MatrixRoute::names().into_iter()) }
     }
 
-    fn to_data(&self) -> Data {
-        let mut written = Written::new();
-        let names = [(&SOURCE, &self.source), (&VIA, &self.via), (&DESTINATION, &self.destination)];
-        for (setting, name) in names {
-            written.extend(name.as_ref().map(|name| (setting.key, Data::text(name))));
-        }
-        self.polarity.write(&mut written);
-        self.amount.write(&mut written);
-        part_data(spec::MATRIX, written)
+    fn row(setting: SettingId) -> Option<SettingRow<MatrixRoute, RouteContext>> {
+        MatrixRoute::layout().row(setting)
     }
 
-    fn tabs(&self) -> Vec<Tab<MatrixRoute, ()>> {
-        one_column_tab(
-            synths::MSG_MATRIX_TAB,
-            vec![
-                name_row(&SOURCE, RouteName::Source),
-                name_row(&VIA, RouteName::Via),
-                name_row(&DESTINATION, RouteName::Destination),
-                self.polarity.row(|o: &MatrixRoute| &o.polarity, |o, v| o.set_polarity(v)),
-                self.amount.row(|o: &MatrixRoute| &o.amount, |o, v| o.set_amount(v)),
-            ],
-        )
+    fn context(sound: &SynthSound) -> RouteContext {
+        RouteContext::of(sound)
+    }
+
+    /// The route as its lane writes it: its settings in their order, each held at its default left out.
+    fn item_data(&self) -> Data {
+        Data::map_of(MatrixRoute::layout().written(&self.settings))
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::synth::testing::{a_round_trip_keeps_what_is_set, part_of};
-
-    #[test]
-    fn a_routes_settings_come_back_from_their_data_with_defaults_left_out() {
-        let half_way_down = -50;
-        let set = part_of(
-            spec::MATRIX,
-            &[
-                (spec::SOURCE, Data::text(spec::LFO1)),
-                (spec::DESTINATION, Data::text(spec::LFO2_RATE)),
-                (spec::AMOUNT, Data::whole(half_way_down)),
-            ],
-        );
-        a_round_trip_keeps_what_is_set::<MatrixRoute>(&set);
-        let starting = MatrixRoute::from_data(&part_of(spec::MATRIX, &[]));
-        assert_eq!(starting.to_data(), part_of(spec::MATRIX, &[]));
+impl HasSettings for MatrixRoute {
+    fn settings(&self) -> &Settings {
+        &self.settings
     }
 
-    #[test]
-    fn a_route_refuses_a_name_the_matrix_does_not_read_and_an_amount_past_full() {
-        let mut route = MatrixRoute::from_data(&part_of(spec::MATRIX, &[]));
-        let (no_such_source, a_cc) = ("lfo9", "cc74");
-        assert!(route.set_source(Some(no_such_source.to_string())).is_err());
-        assert!(route.set_source(Some(a_cc.to_string())).is_ok());
-        assert_eq!(route.source(), a_cc);
-        let (full, past_it) = (100, 101);
-        assert!(route.set_amount(Some(-full)).is_ok());
-        assert!(route.set_amount(Some(past_it)).is_err());
+    fn settings_mut(&mut self) -> &mut Settings {
+        &mut self.settings
+    }
+}
+
+impl HasLayout<RouteContext> for MatrixRoute {
+    fn of(settings: Settings) -> MatrixRoute {
+        MatrixRoute { settings }
+    }
+
+    fn layout() -> ObjectLayout<MatrixRoute, RouteContext> {
+        let entries = vec![
+            ObjectSetting::of(&SOURCE).offering(sources),
+            ObjectSetting::of(&VIA).offering(vias),
+            ObjectSetting::of(&DESTINATION).offering(destinations),
+            ObjectSetting::of(&POLARITY).offering(polarities),
+            ObjectSetting::of(&AMOUNT),
+            control_entry(&SOURCE, synths::MSG_SLOT_SOURCE_CC_LABEL)
+                .when(MatrixRoute::reads_control),
+            control_entry(&VIA, synths::MSG_SLOT_VIA_CC_LABEL).when(MatrixRoute::scales_by_control),
+        ];
+        ObjectLayout::column(synths::MSG_MATRIX_TAB, entries)
+    }
+
+    fn heading() -> Vec<(&'static str, Data)> {
+        part_heading(spec::MATRIX)
     }
 }

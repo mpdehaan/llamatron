@@ -6,7 +6,7 @@
 use llamatron_core::data::Data;
 
 use super::{compiled, Effect};
-use crate::effects::knobs::KnobMoves;
+use crate::effects::knobs::KnobModulation;
 use crate::effects::sides::Side;
 
 /// What the effects are given.
@@ -109,7 +109,7 @@ impl EffectChain {
     }
 
     /// Move each block's knobs, by its place.
-    pub fn move_knobs(&mut self, moves: &KnobMoves) {
+    pub fn move_knobs(&mut self, moves: &KnobModulation) {
         for effect in self.left.iter_mut().chain(self.right.iter_mut()) {
             effect.move_knobs(moves);
         }

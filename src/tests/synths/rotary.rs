@@ -5,14 +5,14 @@
 
 use llamatron_backend::instrument::patch::voice::Voice;
 use llamatron_backend::instrument::patch::Patch;
-use llamatron_model::file::constants::file_format::TrackSetting;
+use llamatron_model::file::constants::file_format::TrackWords;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_synthesis::constants::file_format::SoundSetting;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, LFOS};
 use llamatron_synthesis::constants::{file_format, spec};
+use llamatron_synthesis::effects::knobs::Knob;
 use llamatron_synthesis::effects::rotary;
-use llamatron_tests::sounds::{list, DRUMS_FROM};
-use llamatron_tracker::playback::instrument_sound::Sound;
+use llamatron_synthesis::synth::matrix::{Destination, Source};
+use llamatron_tests::sounds::{destination_word, list, sent_spec, source_word};
 
 use crate::synths::testing::{
     differs, first_note, instrument, route, sound, text, whole, CHUNK, HELD_SECONDS, RATE,
@@ -28,7 +28,6 @@ fn rotary_moved_by(source: &str, destination: &str) -> Instrument {
     ]);
     let quick_lfo = sound(&[(spec::SHAPE, text(spec::SQUARE))]);
     instrument(sound(&[
-        (SoundSetting::ENGINE, text(spec::BASIC)),
         (EFFECTS, list(vec![empty, rotary])),
         (LFOS, list(vec![quick_lfo])),
         (spec::MATRIX, list(vec![route(source, destination, whole_amount)])),
@@ -38,8 +37,7 @@ fn rotary_moved_by(source: &str, destination: &str) -> Instrument {
 /// What an instrument plays of a held note with a MIDI CC at its highest.
 fn held_under_a_cc(instrument: &Instrument, control: usize) -> Vec<f32> {
     let highest = 127.0;
-    let spec =
-        llamatron_tracker::playback::sound_spec::synth_spec(&Sound::of(instrument), DRUMS_FROM);
+    let spec = sent_spec(instrument);
     let mut patch = Patch::compiled(&spec, RATE);
     patch.set_control(control, highest);
     let mut voice = Voice::new(first_note());
@@ -55,22 +53,31 @@ fn held_under_a_cc(instrument: &Instrument, control: usize) -> Vec<f32> {
     out
 }
 
+/// The places of the first and second effect blocks.
+const FIRST: usize = 0;
+const SECOND: usize = 1;
+
+/// The word of the destination that moves the Speed of a block's Rotary, as the Mod Matrix offers it.
+fn speed_of_block(block: usize) -> String {
+    destination_word(Destination::Knob(block, Knob::Speed)).to_string()
+}
+
 /// A route from a note's source or the whole instrument's moves the speed of the Rotary in its own block, and a route
 /// to another block's speed moves nothing.
 #[test]
 fn every_kind_of_source_moves_a_rotarys_speed() {
     let control = 1;
-    let still = held_under_a_cc(&rotary_moved_by(spec::NONE, spec::FX2_SPEED), control);
+    let still = held_under_a_cc(&rotary_moved_by(spec::NONE, &speed_of_block(SECOND)), control);
     let sources = [
-        TrackSetting::VELOCITY.to_string(),
+        TrackWords::VELOCITY.to_string(),
         file_format::SoundPart::ENV1.to_string(),
-        spec::LFO1.to_string(),
+        source_word(Source::Lfo(0)).to_string(),
         format!("{}{control}", spec::CC),
     ];
     for source in sources {
-        let moved = held_under_a_cc(&rotary_moved_by(&source, spec::FX2_SPEED), control);
+        let moved = held_under_a_cc(&rotary_moved_by(&source, &speed_of_block(SECOND)), control);
         assert!(differs(&still, &moved), "{source} moves the speed");
-        let other = held_under_a_cc(&rotary_moved_by(&source, spec::FX1_SPEED), control);
+        let other = held_under_a_cc(&rotary_moved_by(&source, &speed_of_block(FIRST)), control);
         assert!(!differs(&still, &other), "{source} moves no other block");
     }
 }

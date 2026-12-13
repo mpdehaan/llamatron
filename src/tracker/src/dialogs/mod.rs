@@ -3,38 +3,40 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The dialogs, with the answers that they give and the choices that they show.
 
-pub mod about;
+pub(crate) mod about;
 mod choice;
-pub mod chord;
+pub(crate) mod chord;
 mod confirm;
 mod export;
 mod grid_choice;
-pub mod grouped_choice;
+pub(crate) mod grouped_choice;
 mod help;
-pub mod import;
-pub mod imported;
-pub mod keyswitch;
-pub mod keyswitch_map;
+pub(crate) mod import;
+#[cfg(test)]
+mod import_tests;
+pub(crate) mod imported;
+pub(crate) mod keyswitch;
+pub(crate) mod keyswitch_map;
 mod message;
 pub mod new_pattern;
+#[cfg(test)]
+mod new_pattern_tests;
 mod pick_many;
 mod prompt;
 mod quit;
-pub mod rename;
+pub(crate) mod rename;
 mod sound;
 
-pub use choice::ChoiceDialog;
-pub(crate) use choice::WhenChosen;
-pub use confirm::{ConfirmDialog, OpensOn};
-pub use export::ExportDialog;
-pub use grid_choice::{grouped_grid, GridChoiceDialog};
-pub use help::HelpDialog;
-pub use message::MessageDialog;
-pub use pick_many::PickManyDialog;
-pub use prompt::PromptDialog;
-pub(crate) use prompt::{typed_integer, typed_length};
-pub use quit::{QuitAnswer, QuitDialog};
-pub use sound::{Sound, SoundDialog};
+pub(crate) use choice::{OnChoice, PickerDialog};
+pub(crate) use confirm::{ConfirmDialog, DefaultAnswer};
+pub(crate) use export::ExportDialog;
+pub(crate) use grid_choice::{grouped_grid, GridPickerDialog};
+pub(crate) use help::HelpDialog;
+pub(crate) use message::MessageDialog;
+pub(crate) use pick_many::MultiPickerDialog;
+pub(crate) use prompt::{typed_length, IntegerRange, PromptDialog};
+pub(crate) use quit::{QuitAnswer, QuitDialog};
+pub(crate) use sound::SoundDialog;
 
 use crate::prelude::*;
 use crate::screen::drawing::wrapped;
@@ -43,36 +45,33 @@ use crate::widgets::controls::button::ButtonRow;
 const TITLE_GAP: usize = 2;
 
 #[derive(Clone, Debug, PartialEq)]
-pub enum Answer {
-    Yes,
+pub enum DialogAnswer {
     Chosen(String),
     Typed(String),
     Picked(Vec<String>),
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub struct Pick<T> {
-    pub shown: String,
-    pub value: T,
+pub(crate) struct PickerOption<T> {
+    pub(crate) shown: String,
+    pub(crate) value: T,
 }
 
-impl<T> Pick<T> {
-    pub fn of(shown: &str, value: T) -> Pick<T> {
-        Pick { shown: shown.to_string(), value }
+impl<T> PickerOption<T> {
+    pub(crate) fn of(shown: &str, value: T) -> PickerOption<T> {
+        PickerOption { shown: shown.to_string(), value }
     }
 }
 
-impl Pick<String> {
-    pub fn name(name: &str) -> Pick<String> {
-        Pick::of(name, name.to_string())
+impl PickerOption<String> {
+    pub(crate) fn name(name: &str) -> PickerOption<String> {
+        PickerOption::of(name, name.to_string())
     }
 
-    pub fn names(names: &[String]) -> Vec<Pick<String>> {
-        names.iter().map(|name| Pick::name(name)).collect()
+    pub(crate) fn names(names: &[String]) -> Vec<PickerOption<String>> {
+        names.iter().map(|name| PickerOption::name(name)).collect()
     }
 }
-
-pub type Then = Box<dyn FnMut(&mut App, &Answer)>;
 
 fn message_lines(messages: &[String], buttons: &ButtonRow, width: usize) -> Vec<Text> {
     let mut lines: Vec<Text> =

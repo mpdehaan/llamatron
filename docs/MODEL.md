@@ -68,7 +68,7 @@ Arrange edit and `Ctrl+X` exports.
 | --- | --- |
 | `Space` | Makes the song current |
 | `ENTER` | Makes it current and opens its settings |
-| `A` | Adds a song |
+| `A` | Adds a song named `song-1` and makes it current. `N` renames it. |
 | `N` | Renames it |
 | `C` | Copies it, with its tracks, scenes and draws. A copy of `verse` is named `verse-2`. |
 | `M` | Moves it. `↑↓` carry it and `ENTER` drops it. |

@@ -10,7 +10,9 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use llamatron_synthesis::synth::{amp, envelopes, filters, modulators, oscillators, SHARED};
+use llamatron_synthesis::constants::file_format::SoundWords;
+use llamatron_synthesis::constants::spec::{AMP, EFFECTS, ENV1, LFOS, OSCILLATORS};
+use llamatron_synthesis::synth::{amp, envelopes, filters, modulators, oscillators, sound, SHARED};
 use llamatron_synthesis::{effects, Part};
 
 /// The workspace's folder, the parts' files of words, the parts' folder, and the tracker's.
@@ -90,7 +92,7 @@ fn constant_of(line: &str) -> Option<(String, String)> {
 }
 
 /// Every constant of the parts' word files by the path a file names it through, such as `spec::LADDER` or
-/// `file_format::Duty::HALF`, and the text it holds.
+/// `file_format::DutyWords::HALF`, and the text it holds.
 fn part_words() -> BTreeMap<String, String> {
     let mut paths = BTreeMap::new();
     for file in WORD_FILES {
@@ -188,14 +190,14 @@ fn owners(
     (owners, naming)
 }
 
-/// Every setting's key of every type, a list's items' among them, which a type's name may share in its text.
+/// Every setting's key of every type, as each kind's registry lists its object's, which a type's name may share in its
+/// text.
 fn setting_keys(types: &[&Part]) -> Vec<&'static str> {
-    let mut keys = Vec::new();
-    for part in types {
-        keys.extend(part.settings.iter().map(|setting| setting.key));
-    }
-    keys.extend(effects::REGISTRY.iter().flat_map(|entry| (entry.names)()));
-    keys
+    let slots = [OSCILLATORS, SoundWords::FILTER, ENV1, AMP, LFOS, EFFECTS];
+    let effects = effects::REGISTRY.iter().map(|entry| entry.name);
+    let names = types.iter().map(|part| part.name).chain(effects);
+    let editors = names.flat_map(|name| slots.map(|slot| sound::editor(slot, name)));
+    editors.flatten().flat_map(|editor| (editor.names)()).collect()
 }
 
 #[test]

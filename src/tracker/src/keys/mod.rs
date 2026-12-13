@@ -6,4 +6,4 @@
 pub mod bindings;
 pub mod constants;
 pub mod shown;
-pub mod stepping;
+pub(crate) mod stepping;

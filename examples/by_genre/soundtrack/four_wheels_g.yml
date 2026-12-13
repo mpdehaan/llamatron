@@ -49,7 +49,7 @@ scales:
 patterns:
   - name: kick
     steps: 16
-    drum: true
+    track_type: drum
     group: kick
     step_size: 1/16
     degree: [C, ~, ~, ~, ~, ~, C, ~, C, ~, ~, ~, ~, ~, ~, ~]
@@ -57,7 +57,7 @@ patterns:
     velocity: [112, ~, ~, ~, ~, ~, 112, ~, 112, ~, ~, ~, ~, ~, ~, ~]
   - name: snare
     steps: 16
-    drum: true
+    track_type: drum
     group: snare
     step_size: 1/16
     degree: [~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, ~]
@@ -65,7 +65,7 @@ patterns:
     velocity: [~, ~, ~, ~, 110, ~, ~, ~, ~, ~, ~, ~, 110, ~, ~, ~]
   - name: hat
     steps: 16
-    drum: true
+    track_type: drum
     group: hat
     step_size: 1/16
     degree: [F, F, F, F, F, F, F, F, F, F, F, F, F, F, F, F]
@@ -74,7 +74,7 @@ patterns:
     velocity: [74, 43, 68, 43, 74, 43, 68, 43, 74, 43, 68, 43, 74, 43, 68, 43]
   - name: clap
     steps: 16
-    drum: true
+    track_type: drum
     group: clap
     step_size: 1/16
     degree: [~, ~, ~, ~, D, ~, ~, ~, ~, ~, ~, ~, D, ~, ~, D]
@@ -129,15 +129,15 @@ songs:
     genre: Soundtrack
 
     tracks:
-      - { name: kick, drum: true, velocity: 85, instrument: { device: "*FluidSynth" } }
-      - { name: snare, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: hat, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: clap, drum: true, instrument: { kind: other_track, track: kick } }
-      - { name: bass, instrument: { device: "*FluidSynth", gm_sound: 39 } }
-      - { name: brass, instrument: { device: "*FluidSynth", gm_sound: 63 } }
-      - { name: lead, instrument: { device: "*FluidSynth", gm_sound: 82 } }
-      - { name: marimba, instrument: { device: "*FluidSynth", gm_sound: 13 } }
-      - { name: bells, instrument: { device: "*FluidSynth", gm_sound: 99 } }
+      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: hat, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: clap, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 39 } }
+      - { name: brass, instrument: { sound_engine: fluidsynth, gm_sound: 63 } }
+      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 82 } }
+      - { name: marimba, instrument: { sound_engine: fluidsynth, gm_sound: 13 } }
+      - { name: bells, instrument: { sound_engine: fluidsynth, gm_sound: 99 } }
 
     scenes:
       - name: hook alone

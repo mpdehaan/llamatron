@@ -7,14 +7,19 @@
 //! chorus closes on its last line only. The three-line blues is not among them: its four-bar lines need a frame of
 //! their own.
 
+use llamatron_core::editing::allowed::ShownChoice;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::Numeral;
 use llamatron_music_theory::tune::TuneNote;
+use llamatron_strings::labels;
+use llamatron_strings::utils::pairs::lookup;
 
 use crate::chorus_methods::chord_lock::{long_notes_off_chords, ChordLock};
 use crate::chorus_methods::lines::{chorus_of, end, home_step, line_chords, Ending, LINES};
-use crate::chorus_methods::operations::{LineSource, Operation};
-use crate::chorus_methods::writer::{rhythm_of, NewNotes, Writer};
+use crate::chorus_methods::operations::{Operation, OperationInputs};
+use crate::chorus_methods::writer::{rhythm_of, NewLineInputs, Writer};
+use crate::constants::wizard::LinePlanWord;
 use crate::contrast::Strength;
 use crate::subgenre::TICKS_IN_A_BAR;
 
@@ -34,7 +39,7 @@ const CLIMBS: [Operation; 2] = [Operation::SequenceUp, Operation::CutShortAndRep
 
 /// What one line of a plan is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Role {
+pub enum LineRole {
     /// The hook itself.
     Hook,
     /// The hook, made into this line by one of these operations, drawn.
@@ -61,12 +66,30 @@ pub enum Role {
     Closing,
 }
 
-impl Role {
+impl LineRole {
+    /// The name a person sees the line by on the wizard's Composition tab.
+    pub fn name(self) -> &'static str {
+        match self {
+            LineRole::Hook => labels::MSG_WIZARD_ROLE_HOOK,
+            LineRole::FromHook(_) => labels::MSG_WIZARD_ROLE_FROM_HOOK,
+            LineRole::Answer => labels::MSG_WIZARD_ROLE_ANSWER,
+            LineRole::AnswerAgain => labels::MSG_WIZARD_ROLE_ANSWER_AGAIN,
+            LineRole::FromAnswer(_) => labels::MSG_WIZARD_ROLE_FROM_ANSWER,
+            LineRole::Higher => labels::MSG_WIZARD_ROLE_HIGHER,
+            LineRole::HigherAgain => labels::MSG_WIZARD_ROLE_HIGHER_AGAIN,
+            LineRole::Build => labels::MSG_WIZARD_ROLE_BUILD,
+            LineRole::FromBuild(_) => labels::MSG_WIZARD_ROLE_FROM_BUILD,
+            LineRole::Chant => labels::MSG_WIZARD_ROLE_CHANT,
+            LineRole::ChantTurned => labels::MSG_WIZARD_ROLE_CHANT_TURNED,
+            LineRole::Closing => labels::MSG_WIZARD_ROLE_CLOSING,
+        }
+    }
+
     /// Whether the line may be the hook unchanged: the hook, or made from it by an operation that may leave it exact.
     fn may_say_the_hook(self) -> bool {
         match self {
-            Role::Hook => true,
-            Role::FromHook(operations) => {
+            LineRole::Hook => true,
+            LineRole::FromHook(operations) => {
                 operations.contains(&Operation::Exact) || operations.contains(&Operation::StayPut)
             }
             _ => false,
@@ -76,10 +99,10 @@ impl Role {
     /// The operations that make this line from the line it is made from, where it is not that line itself.
     fn operations(self) -> Option<&'static [Operation]> {
         match self {
-            Role::FromHook(operations)
-            | Role::FromAnswer(operations)
-            | Role::FromBuild(operations) => Some(operations),
-            Role::ChantTurned => Some(&[Operation::HeadKeptNewTail]),
+            LineRole::FromHook(operations)
+            | LineRole::FromAnswer(operations)
+            | LineRole::FromBuild(operations) => Some(operations),
+            LineRole::ChantTurned => Some(&[Operation::HeadKeptNewTail]),
             _ => None,
         }
     }
@@ -88,11 +111,11 @@ impl Role {
 /// A line of a plan: what it is and how it ends.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct PlannedLine {
-    pub role: Role,
+    pub role: LineRole,
     pub ending: Ending,
 }
 
-const fn line(role: Role, ending: Ending) -> PlannedLine {
+const fn line(role: LineRole, ending: Ending) -> PlannedLine {
     PlannedLine { role, ending }
 }
 
@@ -119,12 +142,62 @@ pub enum LinePlan {
     VerseOneLineTurning,
 }
 
+impl ClosedSet for LinePlan {
+    const ALL: &'static [LinePlan] = &[
+        LinePlan::StatementRestatementDepartureReturn,
+        LinePlan::HookEveryLine,
+        LinePlan::ThreeHooksAndATail,
+        LinePlan::QuestionAndAnswerTwice,
+        LinePlan::HookAnswerHookClose,
+        LinePlan::TwoPairs,
+        LinePlan::BuildToTheHook,
+        LinePlan::Chant,
+        LinePlan::VerseWithRefrain,
+        LinePlan::LineRefrainLineRefrain,
+        LinePlan::VerseLineAndAnswer,
+        LinePlan::VerseTwoPairs,
+        LinePlan::VerseOneLineTurning,
+    ];
+    const WORDS: &'static [&'static str] = &[
+        LinePlanWord::OUT_AND_BACK,
+        LinePlanWord::HOOK_EVERY_LINE,
+        LinePlanWord::THREE_HOOKS,
+        LinePlanWord::ASK_AND_ANSWER,
+        LinePlanWord::HOOK_AND_ANSWER,
+        LinePlanWord::TWO_PAIRS,
+        LinePlanWord::BUILD_TO_HOOK,
+        LinePlanWord::CHANT,
+        LinePlanWord::ENDS_ON_REFRAIN,
+        LinePlanWord::REFRAIN_TWICE,
+        LinePlanWord::LINE_AND_ANSWER,
+        LinePlanWord::VERSE_TWO_PAIRS,
+        LinePlanWord::ONE_LINE_TURNS,
+    ];
+}
+
+/// Each plan's word and the name a person sees it by.
+pub(crate) static LINE_PLAN_NAMES: &[(&str, &str)] = &[
+    (LinePlanWord::OUT_AND_BACK, labels::MSG_WIZARD_PLAN_OUT_AND_BACK),
+    (LinePlanWord::HOOK_EVERY_LINE, labels::MSG_WIZARD_PLAN_HOOK_EVERY_LINE),
+    (LinePlanWord::THREE_HOOKS, labels::MSG_WIZARD_PLAN_THREE_HOOKS),
+    (LinePlanWord::ASK_AND_ANSWER, labels::MSG_WIZARD_PLAN_ASK_AND_ANSWER),
+    (LinePlanWord::HOOK_AND_ANSWER, labels::MSG_WIZARD_PLAN_HOOK_AND_ANSWER),
+    (LinePlanWord::TWO_PAIRS, labels::MSG_WIZARD_PLAN_TWO_PAIRS),
+    (LinePlanWord::BUILD_TO_HOOK, labels::MSG_WIZARD_PLAN_BUILD_TO_HOOK),
+    (LinePlanWord::CHANT, labels::MSG_WIZARD_PLAN_CHANT),
+    (LinePlanWord::ENDS_ON_REFRAIN, labels::MSG_WIZARD_PLAN_ENDS_ON_REFRAIN),
+    (LinePlanWord::REFRAIN_TWICE, labels::MSG_WIZARD_PLAN_REFRAIN_TWICE),
+    (LinePlanWord::LINE_AND_ANSWER, labels::MSG_WIZARD_PLAN_LINE_AND_ANSWER),
+    (LinePlanWord::VERSE_TWO_PAIRS, labels::MSG_WIZARD_PLAN_TWO_PAIRS),
+    (LinePlanWord::ONE_LINE_TURNS, labels::MSG_WIZARD_PLAN_ONE_LINE_TURNS),
+];
+
 /// The plans of a verse that carries the song's refrain.
 pub const REFRAIN_PLANS: [LinePlan; 2] =
     [LinePlan::VerseWithRefrain, LinePlan::LineRefrainLineRefrain];
 
 /// The plans of a verse written against its chorus.
-pub const VERSE_PLANS: [LinePlan; 3] =
+pub(crate) const VERSE_PLANS: [LinePlan; 3] =
     [LinePlan::VerseLineAndAnswer, LinePlan::VerseTwoPairs, LinePlan::VerseOneLineTurning];
 
 /// The plans of a chorus.
@@ -141,85 +214,95 @@ pub const LINE_PLANS: [LinePlan; 8] = [
 
 /// Each plan's four lines, written as the professor's table gives them.
 const STATEMENT_RESTATEMENT_DEPARTURE_RETURN: [PlannedLine; LINES] = [
-    line(Role::Hook, Ending::Open),
-    line(Role::FromHook(&RESTATEMENTS), Ending::Half),
-    line(Role::FromHook(&[Operation::CutShortAndRepeated]), Ending::Open),
-    line(Role::FromHook(&[Operation::Exact]), Ending::Closed),
+    line(LineRole::Hook, Ending::Open),
+    line(LineRole::FromHook(&RESTATEMENTS), Ending::Half),
+    line(LineRole::FromHook(&[Operation::CutShortAndRepeated]), Ending::Open),
+    line(LineRole::FromHook(&[Operation::Exact]), Ending::Closed),
 ];
 const HOOK_EVERY_LINE: [PlannedLine; LINES] = [
-    line(Role::Hook, Ending::Open),
-    line(Role::FromHook(&[Operation::Exact]), Ending::Half),
-    line(Role::FromHook(&RETURNS), Ending::Open),
-    line(Role::FromHook(&LAST_HOOKS), Ending::Closed),
+    line(LineRole::Hook, Ending::Open),
+    line(LineRole::FromHook(&[Operation::Exact]), Ending::Half),
+    line(LineRole::FromHook(&RETURNS), Ending::Open),
+    line(LineRole::FromHook(&LAST_HOOKS), Ending::Closed),
 ];
 const THREE_HOOKS_AND_A_TAIL: [PlannedLine; LINES] = [
-    line(Role::Hook, Ending::Open),
-    line(Role::FromHook(&RESTATEMENTS), Ending::Open),
-    line(Role::FromHook(&RETURNS), Ending::Open),
-    line(Role::Closing, Ending::Closed),
+    line(LineRole::Hook, Ending::Open),
+    line(LineRole::FromHook(&RESTATEMENTS), Ending::Open),
+    line(LineRole::FromHook(&RETURNS), Ending::Open),
+    line(LineRole::Closing, Ending::Closed),
 ];
 const QUESTION_AND_ANSWER_TWICE: [PlannedLine; LINES] = [
-    line(Role::Hook, Ending::Open),
-    line(Role::Answer, Ending::Half),
-    line(Role::FromHook(&[Operation::Exact]), Ending::Open),
-    line(Role::AnswerAgain, Ending::Closed),
+    line(LineRole::Hook, Ending::Open),
+    line(LineRole::Answer, Ending::Half),
+    line(LineRole::FromHook(&[Operation::Exact]), Ending::Open),
+    line(LineRole::AnswerAgain, Ending::Closed),
 ];
 const HOOK_ANSWER_HOOK_CLOSE: [PlannedLine; LINES] = [
-    line(Role::Hook, Ending::Open),
-    line(Role::Answer, Ending::Half),
-    line(Role::FromHook(&RETURNS), Ending::Open),
-    line(Role::Closing, Ending::Closed),
+    line(LineRole::Hook, Ending::Open),
+    line(LineRole::Answer, Ending::Half),
+    line(LineRole::FromHook(&RETURNS), Ending::Open),
+    line(LineRole::Closing, Ending::Closed),
 ];
 const TWO_PAIRS: [PlannedLine; LINES] = [
-    line(Role::Hook, Ending::Open),
-    line(Role::FromHook(&[Operation::Exact]), Ending::Half),
-    line(Role::Higher, Ending::Open),
-    line(Role::HigherAgain, Ending::Closed),
+    line(LineRole::Hook, Ending::Open),
+    line(LineRole::FromHook(&[Operation::Exact]), Ending::Half),
+    line(LineRole::Higher, Ending::Open),
+    line(LineRole::HigherAgain, Ending::Closed),
 ];
 const BUILD_TO_THE_HOOK: [PlannedLine; LINES] = [
-    line(Role::Build, Ending::Open),
-    line(Role::FromBuild(&[Operation::SequenceUp]), Ending::Open),
-    line(Role::FromBuild(&CLIMBS), Ending::Open),
-    line(Role::Hook, Ending::Closed),
+    line(LineRole::Build, Ending::Open),
+    line(LineRole::FromBuild(&[Operation::SequenceUp]), Ending::Open),
+    line(LineRole::FromBuild(&CLIMBS), Ending::Open),
+    line(LineRole::Hook, Ending::Closed),
 ];
 const VERSE_WITH_REFRAIN: [PlannedLine; LINES] = [
-    line(Role::Answer, Ending::Open),
-    line(Role::AnswerAgain, Ending::Half),
-    line(Role::FromAnswer(&[Operation::CutShortAndRepeated]), Ending::Open),
-    line(Role::Hook, Ending::Closed),
+    line(LineRole::Answer, Ending::Open),
+    line(LineRole::AnswerAgain, Ending::Half),
+    line(LineRole::FromAnswer(&[Operation::CutShortAndRepeated]), Ending::Open),
+    line(LineRole::Hook, Ending::Closed),
 ];
 const LINE_REFRAIN_LINE_REFRAIN: [PlannedLine; LINES] = [
-    line(Role::Answer, Ending::Open),
-    line(Role::Hook, Ending::Half),
-    line(Role::AnswerAgain, Ending::Open),
-    line(Role::FromHook(&[Operation::Exact]), Ending::Closed),
+    line(LineRole::Answer, Ending::Open),
+    line(LineRole::Hook, Ending::Half),
+    line(LineRole::AnswerAgain, Ending::Open),
+    line(LineRole::FromHook(&[Operation::Exact]), Ending::Closed),
 ];
 const VERSE_LINE_AND_ANSWER: [PlannedLine; LINES] = [
-    line(Role::Hook, Ending::Open),
-    line(Role::Answer, Ending::Half),
-    line(Role::FromHook(&[Operation::Exact]), Ending::Open),
-    line(Role::AnswerAgain, Ending::Open),
+    line(LineRole::Hook, Ending::Open),
+    line(LineRole::Answer, Ending::Half),
+    line(LineRole::FromHook(&[Operation::Exact]), Ending::Open),
+    line(LineRole::AnswerAgain, Ending::Open),
 ];
 const VERSE_TWO_PAIRS: [PlannedLine; LINES] = [
-    line(Role::Hook, Ending::Open),
-    line(Role::FromHook(&[Operation::Exact]), Ending::Half),
-    line(Role::Answer, Ending::Open),
-    line(Role::AnswerAgain, Ending::Open),
+    line(LineRole::Hook, Ending::Open),
+    line(LineRole::FromHook(&[Operation::Exact]), Ending::Half),
+    line(LineRole::Answer, Ending::Open),
+    line(LineRole::AnswerAgain, Ending::Open),
 ];
 const VERSE_ONE_LINE_TURNING: [PlannedLine; LINES] = [
-    line(Role::Hook, Ending::Open),
-    line(Role::FromHook(&[Operation::Exact]), Ending::Open),
-    line(Role::FromHook(&[Operation::Exact]), Ending::Open),
-    line(Role::FromHook(&[Operation::HeadKeptNewTail]), Ending::Open),
+    line(LineRole::Hook, Ending::Open),
+    line(LineRole::FromHook(&[Operation::Exact]), Ending::Open),
+    line(LineRole::FromHook(&[Operation::Exact]), Ending::Open),
+    line(LineRole::FromHook(&[Operation::HeadKeptNewTail]), Ending::Open),
 ];
 const CHANT: [PlannedLine; LINES] = [
-    line(Role::Chant, Ending::Open),
-    line(Role::ChantTurned, Ending::Open),
-    line(Role::Chant, Ending::Open),
-    line(Role::ChantTurned, Ending::Closed),
+    line(LineRole::Chant, Ending::Open),
+    line(LineRole::ChantTurned, Ending::Open),
+    line(LineRole::Chant, Ending::Open),
+    line(LineRole::ChantTurned, Ending::Closed),
 ];
 
 impl LinePlan {
+    /// The name a person sees the plan by.
+    pub fn name(self) -> &'static str {
+        lookup(LINE_PLAN_NAMES, &self.word()).copied().unwrap_or_default()
+    }
+
+    /// The plan offered by its word, shown by its name.
+    pub(crate) fn offered(self) -> ShownChoice {
+        ShownChoice::word(self.word(), self.name().to_string())
+    }
+
     /// The plan's four lines.
     pub fn lines(self) -> [PlannedLine; LINES] {
         match self {
@@ -251,7 +334,7 @@ impl LinePlan {
     }
 
     /// Whether the plan's lines lock onto their chords, as a chorus's do, or float over them, as a verse's do.
-    pub fn chord_lock(self) -> ChordLock {
+    pub(crate) fn chord_lock(self) -> ChordLock {
         if LINE_PLANS.contains(&self) {
             ChordLock::Locked
         } else {
@@ -261,12 +344,12 @@ impl LinePlan {
 
     /// The line the hook is first heard in: where its chords are the ones the hook is written over.
     pub fn hook_line(self) -> usize {
-        self.lines().iter().position(|planned| planned.role == Role::Hook).unwrap_or(0)
+        self.lines().iter().position(|planned| planned.role == LineRole::Hook).unwrap_or(0)
     }
 }
 
 /// What a chorus is written from: its chords, a bar each, its writer and its plan.
-pub struct ChorusRequest<'a> {
+pub struct ChorusInputs<'a> {
     chords: &'a [Numeral],
     writer: &'a dyn Writer,
     plan: LinePlan,
@@ -274,18 +357,18 @@ pub struct ChorusRequest<'a> {
     long_notes: Option<Strength>,
 }
 
-impl<'a> ChorusRequest<'a> {
-    pub fn new(chords: &'a [Numeral], writer: &'a dyn Writer, plan: LinePlan) -> ChorusRequest<'a> {
-        ChorusRequest { chords, writer, plan, long_notes: None }
+impl<'a> ChorusInputs<'a> {
+    pub fn new(chords: &'a [Numeral], writer: &'a dyn Writer, plan: LinePlan) -> ChorusInputs<'a> {
+        ChorusInputs { chords, writer, plan, long_notes: None }
     }
 
     /// The request with the chorus's long notes as its subgenre has them.
-    pub fn with_long_notes(self, long_notes: Strength) -> ChorusRequest<'a> {
-        ChorusRequest { long_notes: Some(long_notes), ..self }
+    pub(crate) fn with_long_notes(self, long_notes: Strength) -> ChorusInputs<'a> {
+        ChorusInputs { long_notes: Some(long_notes), ..self }
     }
 }
 
-impl ChorusRequest<'_> {
+impl ChorusInputs<'_> {
     /// How badly a hook's long notes miss their chords: a miss over the hook's own line's chords counts as one over
     /// every line, and a miss over each other line its plan may say it unchanged in counts once.
     fn hook_misses(&self, hook: &[TuneNote]) -> usize {
@@ -306,8 +389,8 @@ impl ChorusRequest<'_> {
 
 /// The lines a chorus is built from as they are written: the hook, and the answer, the higher line and the building
 /// line once each is first needed.
-struct WrittenLines<'a> {
-    request: &'a ChorusRequest<'a>,
+struct ComposedLines<'a> {
+    request: &'a ChorusInputs<'a>,
     hook: Vec<TuneNote>,
     answer: Option<Vec<TuneNote>>,
     higher: Option<Vec<TuneNote>>,
@@ -317,21 +400,21 @@ struct WrittenLines<'a> {
 
 /// A chorus as written: its notes, and the operation that made each line from another, where one did.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct WrittenChorus {
-    pub notes: Vec<TuneNote>,
-    pub operations: [Option<Operation>; LINES],
+pub(crate) struct ComposedChorus {
+    pub(crate) notes: Vec<TuneNote>,
+    pub(crate) operations: [Option<Operation>; LINES],
 }
 
-impl WrittenChorus {
+impl ComposedChorus {
     /// A chorus a person wrote by hand, no line made by an operation.
-    pub fn by_hand(notes: &[TuneNote]) -> WrittenChorus {
-        WrittenChorus { notes: notes.to_vec(), operations: [None; LINES] }
+    pub(crate) fn by_hand(notes: &[TuneNote]) -> ComposedChorus {
+        ComposedChorus { notes: notes.to_vec(), operations: [None; LINES] }
     }
 }
 
 /// A chorus written by a writer to a plan.
 pub fn written_chorus(
-    request: &ChorusRequest<'_>,
+    request: &ChorusInputs<'_>,
     generator: &mut MersenneTwister,
 ) -> Vec<TuneNote> {
     let hook = written_hook(request, generator);
@@ -339,7 +422,10 @@ pub fn written_chorus(
 }
 
 /// The hook a writer writes for a plan, over the chords of the line the plan puts it on, ending open.
-pub fn written_hook(request: &ChorusRequest<'_>, generator: &mut MersenneTwister) -> Vec<TuneNote> {
+pub(crate) fn written_hook(
+    request: &ChorusInputs<'_>,
+    generator: &mut MersenneTwister,
+) -> Vec<TuneNote> {
     let chords = line_chords(request.chords, request.plan.hook_line());
     let lock = request.plan.chord_lock();
     let misses = |hook: &[TuneNote]| request.hook_misses(hook);
@@ -349,12 +435,12 @@ pub fn written_hook(request: &ChorusRequest<'_>, generator: &mut MersenneTwister
 }
 
 /// A chorus written by a writer to a plan on a given hook.
-pub fn written_chorus_on(
-    request: &ChorusRequest<'_>,
+pub(crate) fn written_chorus_on(
+    request: &ChorusInputs<'_>,
     hook: Vec<TuneNote>,
     generator: &mut MersenneTwister,
-) -> WrittenChorus {
-    let mut written = WrittenLines {
+) -> ComposedChorus {
+    let mut written = ComposedLines {
         request,
         hook,
         answer: None,
@@ -365,10 +451,10 @@ pub fn written_chorus_on(
     let planned = request.plan.lines();
     let lines: [Vec<TuneNote>; LINES] =
         std::array::from_fn(|place| written.line(place, planned[place], generator));
-    WrittenChorus { notes: chorus_of(&lines), operations: written.operations }
+    ComposedChorus { notes: chorus_of(&lines), operations: written.operations }
 }
 
-impl WrittenLines<'_> {
+impl ComposedLines<'_> {
     /// One line of the plan, ended as the plan says.
     fn line(
         &mut self,
@@ -417,25 +503,25 @@ impl WrittenLines<'_> {
     /// new closing line.
     fn base_of(
         &mut self,
-        role: Role,
+        role: LineRole,
         chords: &[Numeral],
         generator: &mut MersenneTwister,
     ) -> Vec<TuneNote> {
         match role {
-            Role::Hook | Role::FromHook(_) => self.hook.clone(),
-            Role::Answer | Role::AnswerAgain | Role::FromAnswer(_) => {
+            LineRole::Hook | LineRole::FromHook(_) => self.hook.clone(),
+            LineRole::Answer | LineRole::AnswerAgain | LineRole::FromAnswer(_) => {
                 self.answer(chords, generator)
             }
-            Role::Higher | Role::HigherAgain => self.higher(chords, generator),
-            Role::Build | Role::FromBuild(_) => self.build(chords, generator),
-            Role::Chant | Role::ChantTurned => chanted(&self.hook),
-            Role::Closing => self.closing(chords, generator),
+            LineRole::Higher | LineRole::HigherAgain => self.higher(chords, generator),
+            LineRole::Build | LineRole::FromBuild(_) => self.build(chords, generator),
+            LineRole::Chant | LineRole::ChantTurned => chanted(&self.hook),
+            LineRole::Closing => self.closing(chords, generator),
         }
     }
 
     /// What an operation works on: a line, its chords, and this chorus's writer.
-    fn source<'b>(&'b self, line: &'b [TuneNote], chords: &'b [Numeral]) -> LineSource<'b> {
-        LineSource { hook: line, chords, writer: self.request.writer }
+    fn source<'b>(&'b self, line: &'b [TuneNote], chords: &'b [Numeral]) -> OperationInputs<'b> {
+        OperationInputs { hook: line, chords, writer: self.request.writer }
     }
 
     fn answer(&mut self, chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNote> {
@@ -457,7 +543,7 @@ impl WrittenLines<'_> {
         if self.higher.is_none() {
             let from = self.hook.first().map_or(0, |note| note.step) + HIGHER_BY;
             let rhythm = rhythm_of(&self.hook);
-            let line = NewNotes { rhythm: &rhythm, from, chords };
+            let line = NewLineInputs { rhythm: &rhythm, from, chords };
             let lock = self.request.plan.chord_lock();
             let writer = self.request.writer;
             let higher = lock.drawn(
@@ -489,7 +575,7 @@ impl WrittenLines<'_> {
     fn closing(&self, chords: &[Numeral], generator: &mut MersenneTwister) -> Vec<TuneNote> {
         let from = self.hook.last().map_or(0, |note| note.step);
         let rhythm = rhythm_of(&self.hook);
-        let line = NewNotes { rhythm: &rhythm, from, chords };
+        let line = NewLineInputs { rhythm: &rhythm, from, chords };
         let writer = self.request.writer;
         let lock = self.request.plan.chord_lock();
         lock.drawn(
@@ -503,7 +589,7 @@ impl WrittenLines<'_> {
 /// New notes on a line's rhythm, their last ones replaced by a stock close, drawn.
 fn closing_line(
     writer: &dyn Writer,
-    line: &NewNotes<'_>,
+    line: &NewLineInputs<'_>,
     generator: &mut MersenneTwister,
 ) -> Vec<TuneNote> {
     let mut notes = writer.notes_on(line, generator);

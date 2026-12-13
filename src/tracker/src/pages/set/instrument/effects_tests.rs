@@ -3,30 +3,29 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the Effects tab.
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::{Editor, RowKey};
-use llamatron_core::editing::facts::Facts;
-use llamatron_core::editing::plain::Plain;
-use llamatron_model::file::constants::file_format::{InstrumentSetting, FLUIDSYNTH_DEVICE};
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::edited::{RowIndex, SavedObjectAccess};
+use llamatron_core::editing::facts::ResolvedRow;
+use llamatron_core::editing::plain::PlainValue;
+use llamatron_model::file::constants::file_format::{InstrumentWords, SoundEngineWords};
 use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS};
+use llamatron_synthesis::constants::spec::{BYPASS, EFFECT, EFFECTS};
 use llamatron_synthesis::effects::multitap::constants::{NAME, TAP2_ON};
 use llamatron_synthesis::effects::multitap::text::{
-    MSG_EFFECT_DARKNESS_LABEL, MSG_EFFECT_FLUTTER_LABEL, MSG_EFFECT_MODE_LABEL,
-    MSG_EFFECT_NOISE_LABEL, MSG_EFFECT_TAP_LABEL, MSG_EFFECT_TIME_CHANGE_LABEL,
-    MSG_EFFECT_WOW_LABEL,
+    MSG_EFFECT_DARKNESS_LABEL, MSG_EFFECT_MODE_LABEL, MSG_EFFECT_NOISE_LABEL, MSG_EFFECT_TAP_LABEL,
+    MSG_EFFECT_TIME_CHANGE_LABEL,
 };
-use llamatron_synthesis::effects::text::MSG_EFFECT_MIX_LABEL;
+use llamatron_synthesis::effects::text::{
+    MSG_EFFECT_BLOCK_LABEL, MSG_EFFECT_MIX_LABEL, MSG_FLUTTER_LABEL, MSG_WOW_LABEL,
+};
 use llamatron_synthesis::effects::{self, tilt_eq, REGISTRY};
+use llamatron_synthesis::synth::sound::{block, editor};
 
-use super::tests::{
-    built_in_fish, edit_field, engine_app, fish, fish_key, labels_of, map, sound_of,
-};
-use super::wiring::Write;
+use super::tests::{built_in_fish, engine_app, fish, fish_key, labels_of, map, sound_of};
 use super::*;
-use crate::constants::spec::BYPASS;
 use crate::document::settings::drums_from;
 use crate::fields::field::Edit;
 use crate::playback::sound_spec::{fluid_channel_effects, synth_spec};
@@ -37,54 +36,56 @@ use crate::testing::test_names;
 /// what plays its channel takes them.
 #[test]
 fn a_fluidsynth_instruments_effects_are_stored_as_a_built_in_synths_are() {
-    let mut app = engine_app(fish(&[(InstrumentSetting::DEVICE, Data::text(FLUIDSYNTH_DEVICE))]));
-    let editor = InstrumentEditor { name: fish_key() };
-    let first_block = Write::Item(EFFECTS, 1, EFFECT);
+    let fluidsynth = Data::text(SoundEngineWords::FLUIDSYNTH);
+    let mut app = engine_app(fish(&[(InstrumentWords::SOUND_ENGINE, fluidsynth)]));
     let tilt = tilt_eq::constants::NAME;
-    edit_field(&editor, &mut app, first_block, Edit::Choice(tilt.to_string()));
+    let first_block = named(MSG_EFFECT_BLOCK_LABEL, &[(fill::NUMBER, 1.into())]);
+    edit_on_effects_tab(&mut app, &first_block, Edit::Choice(tilt.to_string()));
     let instrument = match app.document.setlist().instrument(&fish_key()) {
         Some(instrument) => instrument.clone(),
         _ => panic!("the instrument"),
     };
-    assert_eq!(Sound::of(&instrument).effect_setting(1, EFFECT), Data::text(tilt));
+    assert_eq!(first_effect(&Sound::of(&instrument)), tilt);
     let effects = fluid_channel_effects(&instrument);
     let first = effects.as_list().and_then(|blocks| blocks.first());
     assert_eq!(first.and_then(|block| block.get(EFFECT)), Some(&Data::text(tilt)));
     let written = dump_file_layout(&as_file_layout(&app.document.setlist().to_data()));
     let read = Setlist::read_text(&written).expect("a saved set reads");
     let saved = read.instrument(&fish_key()).expect("the saved instrument");
-    assert_eq!(
-        Sound::of(saved).effect_setting(1, EFFECT),
-        Data::text(tilt),
-        "a saved set keeps it"
-    );
+    assert_eq!(first_effect(&Sound::of(saved)), tilt, "a saved set keeps it");
+}
+
+/// The effect a sound's first block holds.
+fn first_effect(sound: &Sound) -> String {
+    sound.synth().list_item::<block::EffectBlock>(1).get(&block::EFFECT)
 }
 
 /// The values the Effects tab could write to a row other than the one it plays, each as the edit that writes it and
 /// the plain value it then plays: both ends of a range, another choice, or the other side of a switch.
-fn other_values(facts: &Facts) -> Vec<(Edit, Plain)> {
+fn other_values(facts: &ResolvedRow) -> Vec<(Edit, PlainValue)> {
     if let Some(choices) = &facts.choices {
         let other = choices.iter().find(|choice| choice.value != facts.played);
         let edit = other.and_then(|choice| match &choice.value {
-            Plain::Text(word) => Some(Edit::Choice(word.clone())),
-            Plain::Whole(number) => Some(Edit::Number(*number)),
+            PlainValue::Text(word) => Some(Edit::Choice(word.clone())),
+            PlainValue::Whole(number) => Some(Edit::Number(*number)),
             _ => None,
         });
         return edit.into_iter().zip(other.map(|choice| choice.value.clone())).collect();
     }
     if let Some((lowest, highest)) = facts.range {
-        let ends = [lowest, highest].into_iter().filter(|end| facts.played != Plain::Whole(*end));
-        return ends.map(|end| (Edit::Number(end), Plain::Whole(end))).collect();
+        let ends =
+            [lowest, highest].into_iter().filter(|end| facts.played != PlainValue::Whole(*end));
+        return ends.map(|end| (Edit::Number(end), PlainValue::Whole(end))).collect();
     }
     match facts.played {
-        Plain::Flag(on) => vec![(Edit::Toggle(!on), Plain::Flag(!on))],
+        PlainValue::Flag(on) => vec![(Edit::Toggle(!on), PlainValue::Flag(!on))],
         _ => Vec::new(),
     }
 }
 
 /// The label a row of the first effect block shows by on the Effects tab: filled with the block's number and, for a
 /// row in a line of cells, the line's place.
-fn first_block_label(facts: &Facts) -> String {
+fn first_block_label(facts: &ResolvedRow) -> String {
     let mut fills = vec![(fill::NUMBER, 1.into())];
     fills.extend(facts.line.map(|line| (fill::TAP, line.place.into())));
     named(facts.label, &fills)
@@ -104,8 +105,12 @@ fn edit_on_effects_tab(app: &mut App, label: &str, edit: Edit) {
 }
 
 /// What every setting of an effect's block plays, by its file key.
-fn played_settings(effect_editor: &Editor, block: &Data) -> Vec<(&'static str, Plain)> {
-    let rows = (effect_editor.columns)(block).into_iter().flat_map(|column| column.rows);
+fn played_settings(
+    effect_editor: &SavedObjectAccess,
+    block: &Data,
+) -> Vec<(&'static str, PlainValue)> {
+    let rows =
+        (effect_editor.columns)(block, &Data::Null).into_iter().flat_map(|column| column.rows);
     rows.filter_map(|row| Some((row.facts.setting?, row.facts.played))).collect()
 }
 
@@ -116,8 +121,8 @@ fn played_settings(effect_editor: &Editor, block: &Data) -> Vec<(&'static str, P
 fn every_effect_setting_written_on_the_effects_tab_lands_alone_and_keeps_its_block() {
     for entry in REGISTRY {
         let name = entry.name;
-        let effect_editor = effects::editor(name).expect("every effect has an object");
-        let rows: Vec<_> = (effect_editor.columns)(&effect_block(name, Bypass::Off))
+        let effect_editor = editor(EFFECTS, name).expect("every effect has an object");
+        let rows: Vec<_> = (effect_editor.columns)(&effect_block(name, Bypass::Off), &Data::Null)
             .into_iter()
             .flat_map(|column| column.rows)
             .collect();
@@ -130,8 +135,14 @@ fn every_effect_setting_written_on_the_effects_tab_lands_alone_and_keeps_its_blo
             let label = first_block_label(&row.facts);
             for (edit, written) in other_values(&row.facts) {
                 let key = row.key;
-                let written =
-                    Written { entry, setting, key, label: label.clone(), edit, plays: written };
+                let written = WrittenEffectSetting {
+                    entry,
+                    setting,
+                    key,
+                    label: label.clone(),
+                    edit,
+                    plays: written,
+                };
                 written.lands_alone();
                 written.keeps_bypass();
             }
@@ -153,18 +164,18 @@ fn effect_block(name: &str, bypass: Bypass) -> Data {
 }
 
 /// A value written to a setting of an effect on the Effects tab, as the edit that writes it and the value it plays.
-struct Written {
-    entry: &'static effects::Entry,
+struct WrittenEffectSetting {
+    entry: &'static effects::EffectEntry,
     setting: &'static str,
     /// The row of the effect's object that stores it.
-    key: RowKey,
+    key: RowIndex,
     /// The label its field shows by on the Effects tab.
     label: String,
     edit: Edit,
-    plays: Plain,
+    plays: PlainValue,
 }
 
-impl Written {
+impl WrittenEffectSetting {
     fn context(&self) -> String {
         format!("{} {} {:?}", self.entry.name, self.setting, self.plays)
     }
@@ -184,15 +195,15 @@ impl Written {
     /// object stores the value, and the block keeps its effect.
     fn lands_alone(&self) {
         let name = self.entry.name;
-        let effect_editor = effects::editor(name).expect("every effect has an object");
+        let effect_editor = editor(EFFECTS, name).expect("every effect has an object");
         let block = effect_block(name, Bypass::Off);
-        let stored =
-            (effect_editor.store)(&block, self.key, &self.plays).expect("the object takes it");
+        let stored = (effect_editor.store)(&block, &Data::Null, self.key, &self.plays)
+            .expect("the object takes it");
         let as_stored = played_settings(&effect_editor, &stored);
         let app = self.app_after(Bypass::Off);
         let editor = InstrumentEditor { name: fish_key() };
         let sound = Sound::of(editor.instrument(&app).expect(test_names::FISH));
-        assert_eq!(sound.effect_setting(1, EFFECT), Data::text(name), "{}", self.context());
+        assert_eq!(first_effect(&sound), name, "{}", self.context());
         let after = played_settings(&effect_editor, &sound.item(EFFECTS, 1));
         let played = |setting: &str| after.iter().find(|(each, _)| *each == setting);
         assert_eq!(
@@ -203,7 +214,8 @@ impl Written {
         );
         assert_eq!(after, as_stored, "{}", self.context());
         let drums_from = drums_from(app.document.setlist());
-        let sent = synth_spec(&sound, drums_from);
+        let sent = synth_spec(editor.instrument(&app).expect(test_names::FISH), drums_from)
+            .expect("the set's drum tuning is a MIDI note");
         let sent_blocks = sent.get(EFFECTS).and_then(Data::as_list);
         let sent_block = sent_blocks.and_then(|blocks| blocks.first()).cloned();
         let sent_value = sent_block.and_then(|block| block.get(self.setting).cloned());
@@ -221,8 +233,9 @@ impl Written {
         let editor = InstrumentEditor { name: fish_key() };
         let sound = Sound::of(editor.instrument(&app).expect(test_names::FISH));
         let name = self.entry.name;
-        assert_eq!(sound.effect_setting(1, EFFECT), Data::text(name), "{}", self.context());
-        assert_eq!(sound.effect_setting(1, BYPASS), Data::Bool(true), "{}", self.context());
+        assert_eq!(first_effect(&sound), name, "{}", self.context());
+        let bypassed = sound.synth().list_item::<block::EffectBlock>(1).get(&block::BYPASS);
+        assert!(bypassed, "{}", self.context());
     }
 }
 
@@ -241,22 +254,20 @@ fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
         _ => panic!("the instrument"),
     };
     let sound = Sound::of(&instrument);
-    assert_eq!(sound.effect_setting(1, spec::MODE), Data::text(spec::ANALOG));
+    let first_block = sound.item(EFFECTS, 1);
+    assert_eq!(first_block.get(spec::MODE), Some(&Data::text(spec::ANALOG)));
     assert_eq!(
-        sound.effect_setting(1, TAP2_ON),
-        Data::Bool(false),
+        first_block.get(TAP2_ON),
+        Some(&Data::Bool(false)),
         "the analog echo turns its second tap off"
     );
     let mut wiring = Wiring::of(&editor);
     let fields = editor.effects_tab(&app, &sound, &mut wiring).columns[0].fields.clone();
     let numbered = |label: &str| named(label, &[(fill::NUMBER, 1.into())]);
     let shown = labels_of(&fields);
-    for label in [
-        MSG_EFFECT_DARKNESS_LABEL,
-        MSG_EFFECT_NOISE_LABEL,
-        MSG_EFFECT_WOW_LABEL,
-        MSG_EFFECT_FLUTTER_LABEL,
-    ] {
+    for label in
+        [MSG_EFFECT_DARKNESS_LABEL, MSG_EFFECT_NOISE_LABEL, MSG_WOW_LABEL, MSG_FLUTTER_LABEL]
+    {
         assert!(shown.contains(&numbered(label).as_str()), "{label}");
     }
     assert!(!shown.contains(&numbered(MSG_EFFECT_TIME_CHANGE_LABEL).as_str()));

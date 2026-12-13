@@ -4,29 +4,29 @@
 //! Draws a row of tabs on top of a box.
 
 use crate::prelude::*;
-use crate::screen::drawing::{padded, Style, SPACE};
+use crate::screen::drawing::{padded, Styles, SPACE};
 use crate::screen::text::cell_width;
 use crate::widgets::boxes::{ArmLine, Arms, Weight};
-use crate::widgets::panels::frame::{Edge, Frame, BOX_SIDES};
+use crate::widgets::panels::frame::{Frame, FrameEdge, BOX_SIDES};
 
 pub(crate) const NAME_LINE: usize = 1;
 
 pub(crate) const INSET: &str = SPACE;
 
-pub fn inner_width(width: usize) -> usize {
+pub(crate) fn inner_width(width: usize) -> usize {
     width.saturating_sub(BOX_SIDES + INSET.len() * BOX_SIDES)
 }
 
 #[derive(Clone, Debug)]
-pub struct TabName {
-    pub name: String,
-    pub dim: bool,
+pub(crate) struct TabName {
+    pub(crate) name: String,
+    pub(crate) dim: bool,
     /// Whether a gap stands before the tab, setting it and the tabs after it apart as a group.
-    pub starts_group: bool,
+    pub(crate) starts_group: bool,
 }
 
 impl TabName {
-    pub fn plain(name: &str) -> TabName {
+    pub(crate) fn plain(name: &str) -> TabName {
         TabName { name: name.to_string(), dim: false, starts_group: false }
     }
 
@@ -83,13 +83,13 @@ fn groups(names: &[TabName]) -> Vec<&[TabName]> {
 }
 
 #[derive(Clone, Copy)]
-pub struct TabBar<'a> {
-    pub tabs: &'a [TabName],
-    pub chosen: usize,
-    pub has_cursor: bool,
+pub(crate) struct TabBar<'a> {
+    pub(crate) tabs: &'a [TabName],
+    pub(crate) chosen: usize,
+    pub(crate) has_cursor: bool,
 }
 
-pub fn boxed_tabs(bar: TabBar<'_>, width: usize, lines: &[Text]) -> Vec<Text> {
+pub(crate) fn boxed_tabs(bar: TabBar<'_>, width: usize, lines: &[Text]) -> Vec<Text> {
     let inner = inner_width(width);
     let frame = Frame::new(Weight::Light);
     let mut result = tab_row(bar, width);
@@ -100,11 +100,11 @@ pub fn boxed_tabs(bar: TabBar<'_>, width: usize, lines: &[Text]) -> Vec<Text> {
         boxed.append_text(&shown);
         boxed.append(
             &format!("{}{INSET}{}", SPACE.repeat(inner - length), frame.bar()),
-            Style::PLAIN,
+            Styles::PLAIN,
         );
         result.push(boxed);
     }
-    result.push(Text::plain(&frame.edge(Edge::Bottom, width - BOX_SIDES)));
+    result.push(Text::plain(&frame.edge(FrameEdge::Bottom, width - BOX_SIDES)));
     result
 }
 
@@ -117,19 +117,19 @@ fn tab_row(bar: TabBar<'_>, width: usize) -> Vec<Text> {
         .iter()
         .map(|group| {
             let widths: Vec<usize> = group.iter().map(TabName::width).collect();
-            frame.rule(Edge::Top, &widths)
+            frame.rule(FrameEdge::Top, &widths)
         })
         .collect();
     let mut middle = Text::default();
     for (index, tab) in names.iter().enumerate() {
         if index == 0 || tab.starts_group {
             if index > 0 {
-                middle.append(&gap, Style::PLAIN);
+                middle.append(&gap, Styles::PLAIN);
             }
-            middle.append(frame.bar(), Style::PLAIN);
+            middle.append(frame.bar(), Styles::PLAIN);
         }
         middle.append(&padded(&tab.name), &tab_style(tab, index == chosen_index, has_cursor));
-        middle.append(frame.bar(), Style::PLAIN);
+        middle.append(frame.bar(), Styles::PLAIN);
     }
     vec![
         Text::plain(&tops.join(&gap)),
@@ -141,12 +141,12 @@ fn tab_row(bar: TabBar<'_>, width: usize) -> Vec<Text> {
 /// How a tab's name is drawn: reversed where the cursor is on it, bold where it is the chosen tab, dim where it is off.
 fn tab_style(tab: &TabName, is_chosen: bool, has_cursor: bool) -> String {
     let style = match (is_chosen, has_cursor) {
-        (true, true) => Style::REVERSE,
-        (true, false) => Style::BOLD,
-        (false, true) | (false, false) => Style::PLAIN,
+        (true, true) => Styles::REVERSE,
+        (true, false) => Styles::BOLD,
+        (false, true) | (false, false) => Styles::PLAIN,
     };
     if tab.dim {
-        return format!("{style} {}", Style::DIM).trim().to_string();
+        return format!("{style} {}", Styles::DIM).trim().to_string();
     }
     style.to_string()
 }

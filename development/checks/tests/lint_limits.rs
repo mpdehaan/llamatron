@@ -9,7 +9,7 @@ use std::process::ExitCode;
 use llamatron_checks::lint_limits::run;
 use llamatron_checks::REPORTED;
 
-use crate::{read_with, Reading};
+use crate::{read_with, ReaderOutput};
 
 /// The samples, beside the tests.
 const BEFORE: &str = "tests/data/lint_limits_before.toml";
@@ -19,7 +19,7 @@ const ARGUMENTS: &str = "too-many-arguments-threshold";
 const LINES: &str = "too-many-lines-threshold";
 
 /// The check, holding one sample against another.
-fn checked(older: &str, newer: &str) -> Reading {
+fn checked(older: &str, newer: &str) -> ReaderOutput {
     let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     read_with(run, &[folder.join(older), folder.join(newer)])
 }

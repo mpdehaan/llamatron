@@ -5,62 +5,69 @@
 
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::{
-    FileLayout, InstrumentKind, InstrumentRole, InstrumentSetting, ScaleSetting, Section,
-    SongSetting, TrackSetting,
+    FileLayout, InstrumentWords, ScaleWords, SetSectionWords, SongWords, SoundEngineWords,
+    TrackWords,
 };
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_music_theory::constants::scales::ScaleKind;
+use llamatron_model::objects::track_type::TrackType;
+use llamatron_music_theory::constants::scales::ScaleTypeWords;
 use llamatron_screen_reader::reader::{press, Screen};
-use llamatron_synthesis::constants::file_format::SoundSetting;
 use llamatron_synthesis::constants::spec;
-use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, GLIDES};
+use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
 use llamatron_synthesis::effects::{self, REGISTRY};
-use llamatron_synthesis::synth::sound::VOICE_PARTS;
+use llamatron_synthesis::synth::modulators;
+use llamatron_synthesis::synth::oscillators::{self, Suitability};
+use llamatron_synthesis::synth::sound::settings::GLIDES;
+use llamatron_synthesis::synth::sound::{offered_types, sorted_by_name, NOT_A_NAME, VOICE_PARTS};
 
-use super::lfos::modulator_types;
-use super::values::{glides_on, listed_types, sorted_by_name, NOT_A_NAME};
-use super::wiring::Write;
 use super::*;
 use crate::constants::spec::SONG;
 use crate::document::Document;
 use crate::fields::field::Edit;
 use crate::fields::field_page::FieldPage;
-use crate::fields::handlers::EditOutcome;
-use crate::fields::tab_box::Tab;
+use crate::fields::tab_box::FieldTab;
 use crate::main::tracker::Tracker;
 use crate::prelude::*;
-use crate::tables::sounds::ENGINES_OF_ROLE;
 use crate::testing::sets::read_set;
 use crate::testing::test_names;
 use crate::testing::test_names::LEAD;
 
-pub(super) fn edit_field(
-    _editor: &InstrumentEditor,
-    app: &mut App,
-    write: Write,
-    edit: Edit,
-) -> EditOutcome {
-    let field = field_writing(app, write).expect("the field");
-    let handled = field.handle(app, edit);
-    let Some(handled) = handled else {
-        panic!("the field answers the edit");
-    };
-    handled
+/// The fish's field of a full label, on whichever tab draws it.
+pub(super) fn field_labeled(app: &App, label: &str) -> Option<Field> {
+    let editor = InstrumentEditor { name: fish_key() };
+    let (nodes, _) = editor.built(app);
+    let tabs = nodes.into_iter().flat_map(|node| match node {
+        Node::TabBox(tab_box) => tab_box.tabs,
+        Node::Field(_) => Vec::new(),
+    });
+    let fields = tabs.flat_map(|tab| {
+        let columns = tab.columns.into_iter().flat_map(|column| column.fields);
+        tab.top.into_iter().chain(columns).collect::<Vec<Field>>()
+    });
+    fields.into_iter().find(|field| field.label == label)
 }
 
-pub(super) fn field_writing(app: &App, write: Write) -> Option<Field> {
-    let editor = InstrumentEditor { name: fish_key() };
-    let (_, wiring) = editor.built(app);
-    wiring.connected.into_iter().find(|(found, _)| *found == write).map(|(_, field)| field)
+/// Edits the fish's field of a full label, as a key does.
+pub(super) fn edit_labeled(app: &mut App, label: &str, edit: Edit) {
+    let field = field_labeled(app, label).expect("the field");
+    assert!(field.handle(app, edit).is_some(), "the field answers the edit");
+}
+
+/// A sound's data with a part swapped for a type, as choosing the type does.
+pub(super) fn with_part_type(sound: &Sound, part: &str, kind: &str) -> Data {
+    let mut synth = sound.synth().clone();
+    synth.set_part_type(part, kind);
+    synth.to_data()
 }
 
 pub(super) fn map(pairs: &[(&str, Data)]) -> Data {
     Data::Map(pairs.iter().map(|(key, value)| (Data::text(key), value.clone())).collect())
 }
 
-pub(super) fn sound_of(engine: &str, more: &[(&str, Data)]) -> Data {
-    let mut pairs = vec![(SoundSetting::ENGINE, Data::text(engine))];
+/// A sound of a type of oscillators and more settings.
+pub(super) fn sound_of(oscillators: &str, more: &[(&str, Data)]) -> Data {
+    let mut pairs = vec![(OSCILLATORS, map(&[(spec::TYPE, Data::text(oscillators))]))];
     pairs.extend(more.iter().cloned());
     map(&pairs)
 }
@@ -68,9 +75,8 @@ pub(super) fn sound_of(engine: &str, more: &[(&str, Data)]) -> Data {
 pub(super) fn built_in_fish(sound: Data) -> Data {
     map(&[
         (FileLayout::NAME, Data::text(test_names::FISH)),
-        (InstrumentSetting::KIND, Data::text(InstrumentKind::BUILT_IN)),
-        (InstrumentSetting::ROLE, Data::text(InstrumentRole::NORMAL)),
-        (InstrumentSetting::SOUND, sound),
+        (InstrumentWords::SOUND_ENGINE, Data::text(SoundEngineWords::BUILT_IN)),
+        (InstrumentWords::SOUND, sound),
     ])
 }
 
@@ -79,37 +85,44 @@ pub(super) fn instrument_of(data: &Data) -> Instrument {
 }
 
 pub(super) fn fish_key() -> String {
-    let held = HoldingTrack { song: SONG, track: test_names::FISH };
+    let held = InstrumentOwner { song: SONG, track: test_names::FISH };
     held.key()
 }
 
 pub(super) fn engine_app(instrument: Data) -> App {
+    track_app(instrument, &[])
+}
+
+/// The fish's set, its track holding an instrument and more of the track's settings.
+pub(super) fn track_app(instrument: Data, more: &[(&str, Data)]) -> App {
     let (scale, root) = ("C Major", "C");
     let named_map = |name: &str, more: &[(&str, Data)]| {
         let mut pairs = vec![(FileLayout::NAME, Data::text(name))];
         pairs.extend(more.iter().cloned());
         map(&pairs)
     };
-    let track = named_map(test_names::FISH, &[(TrackSetting::INSTRUMENT, instrument)]);
+    let mut settings = vec![(TrackWords::INSTRUMENT, instrument)];
+    settings.extend(more.iter().cloned());
+    let track = named_map(test_names::FISH, &settings);
     let set = map(&[
         (
-            Section::SCALES,
+            SetSectionWords::SCALES,
             Data::List(vec![named_map(
                 scale,
                 &[
-                    (ScaleSetting::ROOT, Data::text(root)),
-                    (ScaleSetting::TYPE, Data::text(ScaleKind::MAJOR)),
+                    (ScaleWords::ROOT, Data::text(root)),
+                    (ScaleWords::TYPE, Data::text(ScaleTypeWords::MAJOR)),
                 ],
             )]),
         ),
         (
-            Section::SONGS,
+            SetSectionWords::SONGS,
             Data::List(vec![named_map(
                 SONG,
                 &[
-                    (SongSetting::SCALE, Data::text(scale)),
-                    (Section::TRACKS, Data::List(vec![track])),
-                    (Section::SCENES, Data::List(vec![named_map(test_names::ONE, &[])])),
+                    (SongWords::SCALE, Data::text(scale)),
+                    (SetSectionWords::TRACKS, Data::List(vec![track])),
+                    (SetSectionWords::SCENES, Data::List(vec![named_map(test_names::ONE, &[])])),
                 ],
             )]),
         ),
@@ -147,7 +160,7 @@ pub(super) fn labels_of(fields: &[Field]) -> Vec<&str> {
     fields.iter().map(|field| field.label.as_str()).collect()
 }
 
-pub(super) fn tab_named(app: &App, label: &str) -> Tab {
+pub(super) fn tab_named(app: &App, label: &str) -> FieldTab {
     let editor = InstrumentEditor { name: fish_key() };
     let (nodes, _) = editor.built(app);
     nodes
@@ -161,9 +174,11 @@ pub(super) fn tab_named(app: &App, label: &str) -> Tab {
 
 #[test]
 fn every_list_of_types_is_by_name_after_what_is_not_a_name() {
-    let mut lists: Vec<Vec<(&str, String)>> =
-        VOICE_PARTS.iter().map(|part| listed_types(part)).collect();
-    lists.push(modulator_types());
+    let mut lists: Vec<Vec<(&str, String)>> = VOICE_PARTS
+        .iter()
+        .map(|part| sorted_by_name(offered_types(part, Suitability::Any)))
+        .collect();
+    lists.push(sorted_by_name(modulators::offered()));
     lists.push(sorted_by_name(effects::offered()));
     for types in lists {
         let names: Vec<String> = types.into_iter().map(|(_, name)| name).collect();
@@ -175,7 +190,8 @@ fn every_list_of_types_is_by_name_after_what_is_not_a_name() {
 #[test]
 fn no_field_shows_an_unfilled_placeholder() {
     let unfilled = '{';
-    let engines = ENGINES_OF_ROLE.iter().flat_map(|(_, engines)| engines.iter().copied());
+    let taken = |name: &&str| oscillators::is_taken(name, TrackType::Normal.takes());
+    let engines = oscillators::REGISTRY.iter().map(|entry| entry.name).filter(taken);
     let pairs = engines.flat_map(|engine| REGISTRY.iter().map(move |entry| (engine, entry.name)));
     for (engine, effect) in pairs {
         let effects = Data::List(vec![map(&[(EFFECT, Data::text(effect))])]);
@@ -220,8 +236,8 @@ fn a_listen_in_the_preview_pattern_belongs_to_the_instruments_page() {
 
 #[test]
 fn a_typed_time_is_taken_as_typed_and_a_step_by_its_stride() {
-    use llamatron_core::editing::described::Described;
-    use llamatron_core::editing::edited::Edited;
+    use llamatron_core::editing::described::HasSettings;
+    use llamatron_core::editing::edited::SavedObject;
     use llamatron_screen_reader::reader::{go_down_to, press, turn_to_tab};
     use llamatron_synthesis::synth::envelopes::adsr::AdsrEnvelope;
     use llamatron_synthesis::synth::envelopes::text::MSG_RELEASE;
@@ -257,21 +273,25 @@ fn a_typed_time_is_taken_as_typed_and_a_step_by_its_stride() {
 
 #[test]
 fn an_instrument_a_track_holds_is_edited_inside_the_track() {
+    use llamatron_core::editing::described::HasSettings as _;
+
+    use crate::fields::settings_target::SettingsTarget as _;
+
     let set = read_set("playing/a_synth_used_by_two_tracks.yml");
     let mut tracker = Tracker::new(Document::new(set, None));
-    let lead = HoldingTrack { song: SONG, track: LEAD };
+    let lead = InstrumentOwner { song: SONG, track: LEAD };
     let editor = InstrumentEditor { name: lead.key() };
     tracker.app.show_page(Box::new(FieldPage::new(editor.clone())));
     tracker.process_requests();
     let screen = Screen::of(&tracker);
     assert!(screen.shows(LEAD));
-    let switched_on = Edit::Toggle(true);
-    editor.edit_write(&mut tracker.app, Write::Sound(GLIDES), &switched_on);
+    let sound = editor.sound_ref(&tracker.app).expect("the lead's sound");
+    sound.write(&mut tracker.app, GLIDES.id(), Some(Data::Bool(true)));
     let _setlist = tracker.app.document.setlist();
     let song = tracker.app.document.song();
     for (track, glides) in [(LEAD, true), ("echo track", true), ("other track", false)] {
         let held = song.track_instrument(track).expect("a synth");
-        assert_eq!(glides_on(&Sound::of(held)), glides, "{track}");
+        assert_eq!(Sound::of(held).synth().get(&GLIDES), glides, "{track}");
     }
     press(&mut tracker, &Keys::PREVIEW_PATTERN);
     let held = tracker.app.document.setlist().instrument(&lead.key());

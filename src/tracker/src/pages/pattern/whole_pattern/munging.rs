@@ -5,13 +5,14 @@
 
 use std::cell::RefCell;
 
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::instrument_previews::is_preview;
-use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::schema::tables::limits::{MAX_STEPS, MIN_STEPS};
-use llamatron_model::schema::validation::InvalidValue;
+use llamatron_model::objects::pattern::{Pattern, MAX_STEPS, MIN_STEPS, SCALE_LENGTH};
+use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_strings::shown::listed;
 use llamatron_strings::{errors, messages};
 
@@ -20,10 +21,10 @@ use super::{
     ask_text, change_pattern, PatternTarget, DOUBLED, MAX_LISTED_SPLITS, MIN_CHORDS_TO_LEAD,
     MIN_ROLL, MIN_STEPS_TO_REORDER, SPLIT_STEPS,
 };
-use crate::dialogs::grouped_choice::{Group, GroupedChoiceDialog};
-use crate::dialogs::{typed_integer, ChoiceDialog, MessageDialog, Pick};
-use crate::music::chord_text::ChordScale;
-use crate::music::patterns::{covering_notes, scale_root, scales_of_pattern};
+use crate::dialogs::grouped_choice::{Group, GroupedPickerDialog};
+use crate::dialogs::{IntegerRange, MessageDialog, PickerDialog, PickerOption};
+use crate::music::patterns::{covering_notes, scales_of_pattern};
+use crate::music::scene_notes::chord_scale;
 use crate::music::voice_leading::apply_voice_leading;
 use crate::prelude::*;
 
@@ -142,9 +143,11 @@ fn munge_groups() -> Vec<(&'static str, Vec<usize>)> {
 fn munge_pattern(
     app: &mut App,
     name: &str,
-    change: impl FnOnce(&mut Pattern) -> Result<(), InvalidValue>,
+    change: impl FnOnce(&mut Pattern) -> Result<(), RefusalWithNearest>,
 ) {
-    change_pattern(app, name, |pattern| change(pattern).map_err(|problem| problem.message));
+    change_pattern(app, name, |pattern| {
+        change(pattern).map_err(|problem| problem.refusal.into_message())
+    });
 }
 
 fn munge_without_refusal(app: &mut App, name: &str, change: impl FnOnce(&mut Pattern)) {
@@ -154,7 +157,7 @@ fn munge_without_refusal(app: &mut App, name: &str, change: impl FnOnce(&mut Pat
     });
 }
 
-pub fn munge(app: &mut App, target: &PatternTarget) {
+pub(crate) fn munge(app: &mut App, target: &PatternTarget) {
     let mut groups = Vec::new();
     for (heading, choices) in munge_groups() {
         groups.push(Group {
@@ -164,7 +167,7 @@ pub fn munge(app: &mut App, target: &PatternTarget) {
     }
     let target = target.clone();
     let opened = app.session.open_munge_groups.clone();
-    app.show_dialog(Box::new(GroupedChoiceDialog::new(
+    app.show_dialog(Box::new(GroupedPickerDialog::new(
         messages::MSG_MUNGE_TITLE,
         groups,
         opened,
@@ -172,8 +175,8 @@ pub fn munge(app: &mut App, target: &PatternTarget) {
     )));
 }
 
-fn munge_pick(choice: usize) -> Pick<usize> {
-    Pick::of(labels::MSG_MUNGE_CHOICES[choice], choice)
+fn munge_pick(choice: usize) -> PickerOption<usize> {
+    PickerOption::of(labels::MSG_MUNGE_CHOICES[choice], choice)
 }
 
 fn refuse_if_too_long(app: &mut App, steps: usize) -> bool {
@@ -328,15 +331,15 @@ fn pick_other_pattern(app: &mut App, target: &PatternTarget, choice: usize) {
     };
     let target = target.clone();
     let first = 0;
-    let picks = Pick::names(&others);
+    let picks = PickerOption::names(&others);
     let dialog =
-        ChoiceDialog::running(title, picks, first, move |app: &mut App, other: &String| {
+        PickerDialog::running(title, picks, first, move |app: &mut App, other: &String| {
             let Some(other) = app.document.setlist().pattern(other).cloned() else {
                 return;
             };
             let added =
                 if choice == INTERLEAVE { target.steps } else { other.step_count() as usize };
-            if other.kind() != target.kind {
+            if other.get(&TRACK_TYPE) != target.kind {
                 app.refuse(errors::ERR_INTERLEAVE_DRUM_MISMATCH);
                 return;
             }
@@ -373,21 +376,16 @@ fn ask_split(app: &mut App, target: &PatternTarget) {
         return;
     }
     let name = target.name.clone();
+    let range =
+        IntegerRange::refused_as(MIN_ROLL as i64, most as i64, errors::ERR_SPLIT_OUT_OF_RANGE);
     ask_text(
         app,
         messages::MSG_SPLIT_PROMPT,
         &SPLIT_STEPS.min(most).to_string(),
         move |app, text| {
-            let Some(steps) = typed_integer(app, text) else {
+            let Some(steps) = range.typed(app, text) else {
                 return;
             };
-            if !(MIN_ROLL as i64..=most as i64).contains(&steps) {
-                app.refuse(&named(
-                    errors::ERR_SPLIT_OUT_OF_RANGE,
-                    &[(fill::LOW, MIN_ROLL.into()), (fill::HIGH, most.into())],
-                ));
-                return;
-            }
             let made = match app.document.split_pattern(&name, steps as usize) {
                 Ok(made) => made,
                 Err(problem) => return app.refuse(&problem),
@@ -414,7 +412,8 @@ fn ask_split(app: &mut App, target: &PatternTarget) {
 }
 
 fn invert_melody(app: &mut App, target: &PatternTarget) {
-    let written = app.document.setlist().pattern(&target.name).and_then(Pattern::scale_length);
+    let pattern = app.document.setlist().pattern(&target.name);
+    let written = pattern.and_then(|pattern| pattern.own(&SCALE_LENGTH));
     let Some(size) = target.scale_size.or(written) else {
         app.refuse(errors::ERR_MUNGE_NO_SCALE);
         return;
@@ -431,9 +430,14 @@ fn lead_voices(app: &mut App, target: &PatternTarget, choice: usize) {
     let chords = app.document.setlist().pattern(&target.name).map_or(0, |pattern| {
         (0..target.steps)
             .filter(|step| {
-                crate::music::patterns::value(pattern, file_format::Row::DEGREE, *step).is_some()
-                    && crate::music::patterns::value(pattern, file_format::Row::CHORD, *step)
-                        .is_some()
+                crate::music::patterns::value(pattern, file_format::PatternRowWords::DEGREE, *step)
+                    .is_some()
+                    && crate::music::patterns::value(
+                        pattern,
+                        file_format::PatternRowWords::CHORD,
+                        *step,
+                    )
+                    .is_some()
             })
             .count()
     });
@@ -442,11 +446,9 @@ fn lead_voices(app: &mut App, target: &PatternTarget, choice: usize) {
         return;
     }
     let setlist = app.document.setlist();
-    let Some(scale) =
-        scales_of_pattern(setlist, app.document.song(), &target.name).first().and_then(|name| {
-            let held = setlist.named_scale(name)?;
-            ChordScale::new(&scale_root(setlist, name), held.kind().as_str()?)
-        })
+    let Some(scale) = scales_of_pattern(setlist, app.document.song(), &target.name)
+        .first()
+        .and_then(|name| chord_scale(setlist, name))
     else {
         return;
     };
@@ -467,21 +469,15 @@ fn ask_number(
     app: &mut App,
     name: &str,
     prompt: NumberPrompt,
-    way: impl Fn(&mut Pattern, i64) -> Result<(), InvalidValue> + 'static,
+    way: impl Fn(&mut Pattern, i64) -> Result<(), RefusalWithNearest> + 'static,
 ) {
     let NumberPrompt { title, low, high } = prompt;
     let name = name.to_string();
+    let range = IntegerRange::refused_as(low, high, errors::ERR_MUNGE_NUMBER_OUT_OF_RANGE);
     ask_text(app, title, "", move |app, text| {
-        let Some(number) = typed_integer(app, text) else {
+        let Some(number) = range.typed(app, text) else {
             return;
         };
-        if !(low..=high).contains(&number) {
-            app.refuse(&named(
-                errors::ERR_MUNGE_NUMBER_OUT_OF_RANGE,
-                &[(fill::LOW, low.into()), (fill::HIGH, high.into())],
-            ));
-            return;
-        }
         munge_pattern(app, &name, |pattern| way(pattern, number));
     });
 }
@@ -489,17 +485,12 @@ fn ask_number(
 fn ask_roll(app: &mut App, target: &PatternTarget, left: bool) {
     let (name, steps) = (target.name.clone(), target.steps);
     let title = if left { messages::MSG_ROLL_LEFT_PROMPT } else { messages::MSG_ROLL_RIGHT_PROMPT };
+    let range =
+        IntegerRange::refused_as(MIN_ROLL as i64, steps as i64, errors::ERR_ROLL_OUT_OF_RANGE);
     ask_text(app, title, "", move |app, text| {
-        let Some(count) = typed_integer(app, text) else {
+        let Some(count) = range.typed(app, text) else {
             return;
         };
-        if !(MIN_ROLL as i64..=steps as i64).contains(&count) {
-            app.refuse(&named(
-                errors::ERR_ROLL_OUT_OF_RANGE,
-                &[(fill::LOW, MIN_ROLL.into()), (fill::HIGH, steps.into())],
-            ));
-            return;
-        }
         let count = if left { count } else { -count };
         munge_pattern(app, &name, |pattern| pattern.roll(count));
     });

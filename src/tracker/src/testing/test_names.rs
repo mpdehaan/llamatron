@@ -16,6 +16,7 @@ pub(crate) const FISH: &str = "fish";
 pub(crate) const FOO: &str = "foo";
 pub(crate) const HAT: &str = "hat";
 pub(crate) const HOOK: &str = "hook";
+pub(crate) const KICK: &str = "kick";
 pub(crate) const LEAD: &str = "lead";
 pub(crate) const LIFT: &str = "lift";
 pub(crate) const NOWHERE: &str = "nowhere";

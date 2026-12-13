@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The generators: their kinds, their shared settings, and each kind's own settings and the values they take.
 
+use llamatron_core::editing::word::ClosedSet;
+
 use crate::objects::generators::constants::generators;
 
 /// A kind of generator, a closed set: each knows the word a set's file writes it as.
@@ -59,101 +61,70 @@ pub struct DriftDirection;
 impl DriftDirection {
     pub const FORWARD: &'static str = "forward";
     pub const LOOP: &'static str = "loop";
-    pub const PENDULUM: &'static str = "pendulum";
-    pub const BROWNIAN: &'static str = "brownian";
+    pub(crate) const PENDULUM: &'static str = "pendulum";
+    pub(crate) const BROWNIAN: &'static str = "brownian";
 }
 
-pub static DRIFT_DIRECTIONS: &[&str] = &["forward", "loop", "pendulum", "brownian"];
+pub struct NamedProgressionWords;
 
-pub struct NamedProgression;
-
-impl NamedProgression {
+impl NamedProgressionWords {
     pub const POP: &'static str = "pop";
-    pub const FIFTIES: &'static str = "fifties";
-    pub const SAD_POP: &'static str = "sad_pop";
-    pub const EPIC: &'static str = "epic";
-    pub const HOPEFUL: &'static str = "hopeful";
     pub const ROCK: &'static str = "rock";
-    pub const MIXOLYDIAN_ROCK: &'static str = "mixolydian_rock";
-    pub const POWER_BALLAD: &'static str = "power_ballad";
-    pub const GRUNGE: &'static str = "grunge";
     pub const PUNK: &'static str = "punk";
-    pub const ROYAL_ROAD: &'static str = "royal_road";
-    pub const HIP_HOP_LOOP: &'static str = "hip_hop_loop";
-    pub const TWELVE_BAR_BLUES: &'static str = "twelve_bar_blues";
-    pub const QUICK_CHANGE_BLUES: &'static str = "quick_change_blues";
-    pub const EIGHT_BAR_BLUES: &'static str = "eight_bar_blues";
-    pub const JAZZ_TURNAROUND: &'static str = "jazz_turnaround";
-    pub const LONG_TURNAROUND: &'static str = "long_turnaround";
-    pub const CIRCLE_OF_FIFTHS: &'static str = "circle_of_fifths";
-    pub const RHYTHM_CHANGES: &'static str = "rhythm_changes";
-    pub const FOLK: &'static str = "folk";
-    pub const GOSPEL: &'static str = "gospel";
-    pub const PACHELBEL: &'static str = "pachelbel";
-    pub const ANDALUSIAN: &'static str = "andalusian";
     pub const MINOR: &'static str = "minor";
 }
 
-pub struct StrumDirection;
+pub(crate) struct StrumDirectionWords;
 
-impl StrumDirection {
-    pub const BY_THE_BEAT: &'static str = "by_the_beat";
-    pub const DOWN: &'static str = "down";
-    pub const UP: &'static str = "up";
-    pub const DOWN_UP: &'static str = "down_up";
+impl StrumDirectionWords {
+    pub(crate) const BY_THE_BEAT: &'static str = "by_the_beat";
+    pub(crate) const DOWN: &'static str = "down";
+    pub(crate) const UP: &'static str = "up";
+    pub(crate) const DOWN_UP: &'static str = "down_up";
 }
 
-pub struct Tuning;
+pub(crate) struct TuningWords;
 
-impl Tuning {
-    pub const STANDARD: &'static str = "standard";
-    pub const DROP_D: &'static str = "drop_d";
-    pub const OPEN_G: &'static str = "open_g";
-    pub const OPEN_D: &'static str = "open_d";
-    pub const DADGAD: &'static str = "dadgad";
+impl TuningWords {
+    pub(crate) const STANDARD: &'static str = "standard";
+    pub(crate) const DROP_D: &'static str = "drop_d";
+    pub(crate) const OPEN_G: &'static str = "open_g";
+    pub(crate) const OPEN_D: &'static str = "open_d";
+    pub(crate) const DADGAD: &'static str = "dadgad";
 }
 
-pub static TUNINGS: &[&str] = &["standard", "drop_d", "open_g", "open_d", "dadgad"];
+pub(crate) struct SingleNotesWords;
 
-pub struct SingleNotes;
-
-impl SingleNotes {
-    pub const LEAVE: &'static str = "leave";
-    pub const POWER_CHORD: &'static str = "power_chord";
-    pub const SCALE_CHORD: &'static str = "scale_chord";
-    pub const OCTAVE: &'static str = "octave";
-    pub const THIRD_ABOVE: &'static str = "third_above";
-    pub const DOUBLE_STOP: &'static str = "double_stop";
+impl SingleNotesWords {
+    pub(crate) const LEAVE: &'static str = "leave";
+    pub(crate) const POWER_CHORD: &'static str = "power_chord";
+    pub(crate) const SCALE_CHORD: &'static str = "scale_chord";
+    pub(crate) const OCTAVE: &'static str = "octave";
+    pub(crate) const THIRD_ABOVE: &'static str = "third_above";
+    pub(crate) const DOUBLE_STOP: &'static str = "double_stop";
 }
 
-pub static SINGLE_NOTES: &[&str] =
-    &["leave", "power_chord", "scale_chord", "octave", "third_above", "double_stop"];
+pub(crate) struct ChordColorWords;
 
-pub struct ChordColor;
-
-impl ChordColor {
-    pub const AS_WRITTEN: &'static str = "as_written";
-    pub const ADD_9: &'static str = "add_9";
-    pub const SUS_2: &'static str = "sus_2";
-    pub const SUS_4: &'static str = "sus_4";
-    pub const NO_THIRD: &'static str = "no_third";
+impl ChordColorWords {
+    pub(crate) const AS_WRITTEN: &'static str = "as_written";
+    pub(crate) const ADD_9: &'static str = "add_9";
+    pub(crate) const SUS_2: &'static str = "sus_2";
+    pub(crate) const SUS_4: &'static str = "sus_4";
+    pub(crate) const NO_THIRD: &'static str = "no_third";
 }
 
-pub static CHORD_COLORS: &[&str] = &["as_written", "add_9", "sus_2", "sus_4", "no_third"];
+pub(crate) struct ApproachWords;
 
-pub struct Approach;
-
-impl Approach {
-    pub const OFF: &'static str = "off";
-    pub const FROM_BELOW: &'static str = "from_below";
-    pub const FROM_ABOVE: &'static str = "from_above";
+impl ApproachWords {
+    pub(crate) const OFF: &'static str = "off";
+    pub(crate) const FROM_BELOW: &'static str = "from_below";
+    pub(crate) const FROM_ABOVE: &'static str = "from_above";
 }
 
-pub static APPROACHES: &[&str] = &["off", "from_below", "from_above"];
+pub struct StrokeWords;
 
-pub struct Stroke;
-
-impl Stroke {
+impl StrokeWords {
     pub const NOTHING: &'static str = "nothing";
     pub const DOWN: &'static str = "down";
     pub const UP: &'static str = "up";
@@ -185,95 +156,68 @@ pub static STROKES: &[&str] = &[
     "string_4",
 ];
 
-pub struct ReadyBar;
+pub struct ReadyBarWords;
 
-impl ReadyBar {
+impl ReadyBarWords {
     pub const FOLK_STRUM: &'static str = "folk_strum";
     pub const BOOM_CHICK: &'static str = "boom_chick";
-    pub const TRAVIS_PICK: &'static str = "travis_pick";
-    pub const CROSSPICK: &'static str = "crosspick";
-    pub const FOUR_TO_THE_BAR: &'static str = "four_to_the_bar";
     pub const BACKBEAT: &'static str = "backbeat";
-    pub const BOOGIE: &'static str = "boogie";
     pub const SHUFFLE: &'static str = "shuffle";
     pub const SCRATCH: &'static str = "scratch";
-    pub const ARENA: &'static str = "arena";
-    pub const CHUG: &'static str = "chug";
-    pub const GALLOP: &'static str = "gallop";
-    pub const THRASH: &'static str = "thrash";
-    pub const TREMOLO: &'static str = "tremolo";
-    pub const CHIME: &'static str = "chime";
-    pub const ROLL_UP: &'static str = "roll_up";
-    pub const ROLL_DOWN: &'static str = "roll_down";
     pub const HELD: &'static str = "held";
-    pub const SKANK: &'static str = "skank";
     pub const DISCO: &'static str = "disco";
-    pub const PEDAL_RIFF: &'static str = "pedal_riff";
-    pub const POWER_GROOVE: &'static str = "power_groove";
-    pub const FIVE_BEAT: &'static str = "five_beat";
-    pub const STRUM_AND_CLICK: &'static str = "strum_and_click";
-    pub const SLOW_PICK: &'static str = "slow_pick";
-    pub const FOUR_STOMPS: &'static str = "four_stomps";
 }
 
 /// When a generator starts its run over, a closed set: each knows the word a set's file writes it as.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Restart {
+pub enum GeneratorRestart {
     EveryClip,
     OnNewScene,
     WholeSong,
 }
 
-impl Restart {
+impl GeneratorRestart {
     /// Every Restart, in the order a page offers them.
-    pub const ALL: [Restart; 3] = [Restart::EveryClip, Restart::OnNewScene, Restart::WholeSong];
+    pub(crate) const ALL: [GeneratorRestart; 3] =
+        [GeneratorRestart::EveryClip, GeneratorRestart::OnNewScene, GeneratorRestart::WholeSong];
 
     /// The word a set's file writes the Restart as.
-    pub const fn word(self) -> &'static str {
+    pub(crate) const fn word(self) -> &'static str {
         match self {
-            Restart::EveryClip => "every_clip",
-            Restart::OnNewScene => "on_new_scene",
-            Restart::WholeSong => "whole_song",
+            GeneratorRestart::EveryClip => "every_clip",
+            GeneratorRestart::OnNewScene => "on_new_scene",
+            GeneratorRestart::WholeSong => "whole_song",
         }
     }
-
-    /// The Restart a word of a set's file names, or None for a word that names none.
-    pub fn named(word: &str) -> Option<Restart> {
-        Restart::ALL.into_iter().find(|restart| restart.word() == word)
-    }
 }
-
-pub static RESTARTS: &[&str] =
-    &[Restart::EveryClip.word(), Restart::OnNewScene.word(), Restart::WholeSong.word()];
 
 pub const GENERATOR_RESTART: &str = "restart";
 
 pub const GENERATOR_ENABLED: &str = "enabled";
 
-pub struct AccompanimentSetting;
+pub struct AccompanimentWords;
 
-impl AccompanimentSetting {
-    pub const RESTART: &'static str = "restart";
+impl AccompanimentWords {
     pub const MODE: &'static str = "mode";
     pub const STYLE: &'static str = "style";
     pub const DIRECTION: &'static str = "direction";
-    pub const SHAPE: &'static str = "shape";
-    pub const TUNING: &'static str = "tuning";
-    pub const POSITION: &'static str = "position";
-    pub const CAPO: &'static str = "capo";
-    pub const STRINGS: &'static str = "strings";
+    pub(crate) const SHAPE: &'static str = "shape";
+    pub(crate) const TUNING: &'static str = "tuning";
+    pub(crate) const POSITION: &'static str = "position";
+    pub(crate) const CAPO: &'static str = "capo";
+    pub(crate) const STRINGS: &'static str = "strings";
     pub const SINGLE_NOTES: &'static str = "single_notes";
-    pub const COLOR: &'static str = "color";
+    pub(crate) const COLOR: &'static str = "color";
     pub const STROKES: &'static str = "strokes";
-    pub const BAR: &'static str = "bar";
-    pub const ACCENTS: &'static str = "accents";
-    pub const CELL: &'static str = "cell";
-    pub const LET_RING: &'static str = "let_ring";
-    pub const SPREAD: &'static str = "spread";
-    pub const FADE: &'static str = "fade";
-    pub const LOOSE_TIMING: &'static str = "loose_timing";
-    pub const UPSTROKE: &'static str = "upstroke";
-    pub const APPROACH: &'static str = "approach";
+    pub(crate) const BAR: &'static str = "bar";
+    pub(crate) const ACCENTS: &'static str = "accents";
+    pub(crate) const CELL: &'static str = "cell";
+    pub(crate) const LET_RING: &'static str = "let_ring";
+    pub(crate) const SPREAD: &'static str = "spread";
+    pub(crate) const FADE: &'static str = "fade";
+    pub(crate) const LOOSE_TIMING: &'static str = "loose_timing";
+    pub(crate) const UPSTROKE: &'static str = "upstroke";
+    pub(crate) const APPROACH: &'static str = "approach";
 }
 
 /// How an Accompaniment in keys/band mode plays each chord, a closed set of figures players build from a chord.
@@ -298,9 +242,8 @@ pub enum AccompanimentStyle {
     WalkingBass,
 }
 
-impl AccompanimentStyle {
-    /// Every style, in the order of their words.
-    pub const ALL: [AccompanimentStyle; 17] = [
+impl ClosedSet for AccompanimentStyle {
+    const ALL: &'static [AccompanimentStyle] = &[
         AccompanimentStyle::AlbertiBass,
         AccompanimentStyle::ArpeggioDown,
         AccompanimentStyle::ArpeggioUp,
@@ -320,47 +263,61 @@ impl AccompanimentStyle {
         AccompanimentStyle::WalkingBass,
     ];
 
-    /// The word a set's file writes the style as.
-    pub const fn word(self) -> &'static str {
-        match self {
-            AccompanimentStyle::AlbertiBass => "alberti_bass",
-            AccompanimentStyle::ArpeggioDown => "arpeggio_down",
-            AccompanimentStyle::ArpeggioUp => "arpeggio_up",
-            AccompanimentStyle::ArpeggioUpAndDown => "arpeggio_up_and_down",
-            AccompanimentStyle::QuarterNoteChords => "quarter_note_chords",
-            AccompanimentStyle::ShortBeatChords => "short_beat_chords",
-            AccompanimentStyle::BoomChick => "boom_chick",
-            AccompanimentStyle::HammeredEighths => "hammered_eighths",
-            AccompanimentStyle::OctaveBass => "octave_bass",
-            AccompanimentStyle::OomPah => "oom_pah",
-            AccompanimentStyle::Ostinato => "ostinato",
-            AccompanimentStyle::PumpingEighths => "pumping_eighths",
-            AccompanimentStyle::RockingBrokenChord => "rocking_broken_chord",
-            AccompanimentStyle::ShellVoicing => "shell_voicing",
-            AccompanimentStyle::Stride => "stride",
-            AccompanimentStyle::TwoFeel => "two_feel",
-            AccompanimentStyle::WalkingBass => "walking_bass",
-        }
-    }
-
-    /// The style a word of a set's file names, or None for a word that names none.
-    pub fn named(word: &str) -> Option<AccompanimentStyle> {
-        AccompanimentStyle::ALL.into_iter().find(|style| style.word() == word)
-    }
+    const WORDS: &'static [&'static str] = &[
+        AccompanimentStyleWords::ALBERTI_BASS,
+        AccompanimentStyleWords::ARPEGGIO_DOWN,
+        AccompanimentStyleWords::ARPEGGIO_UP,
+        AccompanimentStyleWords::ARPEGGIO_UP_AND_DOWN,
+        AccompanimentStyleWords::QUARTER_NOTE_CHORDS,
+        AccompanimentStyleWords::SHORT_BEAT_CHORDS,
+        AccompanimentStyleWords::BOOM_CHICK,
+        AccompanimentStyleWords::HAMMERED_EIGHTHS,
+        AccompanimentStyleWords::OCTAVE_BASS,
+        AccompanimentStyleWords::OOM_PAH,
+        AccompanimentStyleWords::OSTINATO,
+        AccompanimentStyleWords::PUMPING_EIGHTHS,
+        AccompanimentStyleWords::ROCKING_BROKEN_CHORD,
+        AccompanimentStyleWords::SHELL_VOICING,
+        AccompanimentStyleWords::STRIDE,
+        AccompanimentStyleWords::TWO_FEEL,
+        AccompanimentStyleWords::WALKING_BASS,
+    ];
 }
 
-pub struct Quality;
+pub(crate) struct AccompanimentStyleWords;
 
-impl Quality {
+impl AccompanimentStyleWords {
+    pub(crate) const ALBERTI_BASS: &'static str = "alberti_bass";
+    pub(crate) const ARPEGGIO_DOWN: &'static str = "arpeggio_down";
+    pub(crate) const ARPEGGIO_UP: &'static str = "arpeggio_up";
+    pub(crate) const ARPEGGIO_UP_AND_DOWN: &'static str = "arpeggio_up_and_down";
+    pub(crate) const QUARTER_NOTE_CHORDS: &'static str = "quarter_note_chords";
+    pub(crate) const SHORT_BEAT_CHORDS: &'static str = "short_beat_chords";
+    pub(crate) const BOOM_CHICK: &'static str = "boom_chick";
+    pub(crate) const HAMMERED_EIGHTHS: &'static str = "hammered_eighths";
+    pub(crate) const OCTAVE_BASS: &'static str = "octave_bass";
+    pub(crate) const OOM_PAH: &'static str = "oom_pah";
+    pub(crate) const OSTINATO: &'static str = "ostinato";
+    pub(crate) const PUMPING_EIGHTHS: &'static str = "pumping_eighths";
+    pub(crate) const ROCKING_BROKEN_CHORD: &'static str = "rocking_broken_chord";
+    pub(crate) const SHELL_VOICING: &'static str = "shell_voicing";
+    pub(crate) const STRIDE: &'static str = "stride";
+    pub(crate) const TWO_FEEL: &'static str = "two_feel";
+    pub(crate) const WALKING_BASS: &'static str = "walking_bass";
+}
+
+pub struct ChordQualityWords;
+
+impl ChordQualityWords {
     pub const MAJOR: &'static str = "major";
     pub const MINOR: &'static str = "minor";
     pub const DIMINISHED: &'static str = "diminished";
     pub const AUGMENTED: &'static str = "augmented";
 }
 
-pub struct Shape;
+pub struct ShapeWords;
 
-impl Shape {
+impl ShapeWords {
     pub const DENSITY: &'static str = "density";
     pub const SWELL: &'static str = "swell";
     pub const ARTICULATE: &'static str = "articulate";
@@ -370,42 +327,18 @@ pub static SHAPES: &[&str] = &["density", "swell", "articulate"];
 
 pub static PLACED_SHAPES: &[&str] = &["density", "articulate"];
 
-pub struct ShapePart;
+pub struct ShapeThenWords;
 
-impl ShapePart {
-    pub const THEN: &'static str = "then";
-}
-
-pub static SHAPE_PARTS: &[&str] = &["start", "end", "over", "then"];
-
-pub struct ShapeThen;
-
-impl ShapeThen {
+impl ShapeThenWords {
     pub const HOLD: &'static str = "hold";
     pub const REPEAT: &'static str = "repeat";
     pub const BOUNCE: &'static str = "bounce";
 }
 
-pub static SHAPE_THENS: &[&str] = &["hold", "repeat", "bounce"];
-
-pub struct DriftVersion;
-
-impl DriftVersion {
-    pub const A: &'static str = "a";
-    pub const B: &'static str = "b";
-}
-
-pub static DRIFT_VERSIONS: &[&str] = &["a", "b"];
-
 pub struct DriftValue;
 
 impl DriftValue {
-    pub const VELOCITY: &'static str = "velocity";
-    pub const PROBABILITY: &'static str = "probability";
-    pub const DEGREE: &'static str = "degree";
-    pub const DEGREE_RANDOM: &'static str = "degree_random";
-    pub const SCALE_PROBABILITY: &'static str = "scale_probability";
-    pub const ROOT_PROBABILITY: &'static str = "root_probability";
+    pub(crate) const DEGREE_RANDOM: &'static str = "degree_random";
+    pub(crate) const SCALE_PROBABILITY: &'static str = "scale_probability";
+    pub(crate) const ROOT_PROBABILITY: &'static str = "root_probability";
 }
-
-pub const SHAPE_SETTING: &str = "{shape}_{part}";

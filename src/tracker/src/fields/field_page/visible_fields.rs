@@ -3,11 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The fields that are visible on a settings page, grouped by where they are.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use crate::fields::field::Field;
-use crate::fields::field_page::form::Sides;
+use crate::fields::field_page::form::PageSides;
 use crate::fields::field_page::nodes::Node;
-use crate::fields::tab_box::{BoxCursor, TabBox};
-use crate::keys::stepping::{stepped_place, Step};
+use crate::fields::tab_box::{BoxCursor, TabBox, TabCursorMap};
+use crate::keys::stepping::{stepped_place, StepWay};
 use crate::prelude::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -81,7 +84,7 @@ pub(super) enum ButtonArrangement {
 #[derive(Default)]
 pub(super) struct VisibleFields {
     nodes: Vec<Node>,
-    pub(super) sides: Option<Sides>,
+    pub(super) sides: Option<PageSides>,
     side_row: Option<Field>,
     pub(super) above: Vec<Field>,
     tab_row: Option<Field>,
@@ -89,6 +92,16 @@ pub(super) struct VisibleFields {
     pub(super) below: Vec<Field>,
     pub(super) buttons: Vec<Field>,
     pub(super) chosen: usize,
+    /// The box's layouts worked out so far, since the legend reads one for every place of the cursor.
+    box_layouts: RefCell<Vec<(BoxLayoutKey, Rc<TabCursorMap>)>>,
+}
+
+/// What a layout of the tab box depends on: the tab open, the box's width and the cell the cursor is on.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) struct BoxLayoutKey {
+    pub(super) tab: usize,
+    pub(super) width: usize,
+    pub(super) cell: usize,
 }
 
 impl VisibleFields {
@@ -113,19 +126,57 @@ impl VisibleFields {
             }
         }
         visible.nodes = nodes;
+        visible.choose_tab(chosen);
         visible.separate_buttons();
         visible
     }
 
-    pub(super) fn with_sides(self, sides: Option<Sides>) -> VisibleFields {
+    /// The fields with a tab of the box open, the tab's fields those the cursor reaches inside the box.
+    pub(super) fn choose_tab(&mut self, chosen: usize) {
+        self.chosen = chosen;
+        let tab = self.tab_box().and_then(|tab_box| tab_box.tabs.get(chosen));
+        self.in_tab =
+            tab.map_or_else(Vec::new, |tab| tab.every_field().into_iter().cloned().collect());
+    }
+
+    /// The box's layout as `at` describes it, worked out by `lay_out` the first time it is asked for.
+    pub(super) fn box_layout(
+        &self,
+        at: BoxLayoutKey,
+        lay_out: impl FnOnce() -> TabCursorMap,
+    ) -> Rc<TabCursorMap> {
+        let found = self
+            .box_layouts
+            .borrow()
+            .iter()
+            .find(|(key, _)| *key == at)
+            .map(|(_, map)| Rc::clone(map));
+        found.unwrap_or_else(|| {
+            let map = Rc::new(lay_out());
+            self.box_layouts.borrow_mut().push((at, Rc::clone(&map)));
+            map
+        })
+    }
+
+    /// How many tabs the box has, one where the page has no box.
+    pub(super) fn tab_count(&self) -> usize {
+        self.tab_box().map_or(1, |tab_box| tab_box.tabs.len())
+    }
+
+    /// Every place the cursor can stand, each cell of a row of cells one.
+    pub(super) fn cursor_stops(&self) -> Vec<(FieldPlace, usize)> {
+        let cells = |place| self.field(place).map_or(1, |field| field.cells().len().max(1));
+        let stops = |place| (0..cells(place)).map(move |cell| (place, cell));
+        self.places().into_iter().flat_map(stops).collect()
+    }
+
+    pub(super) fn with_sides(self, sides: Option<PageSides>) -> VisibleFields {
         let side_row = sides.map(|_| Field::tab_row(labels::MSG_SIDES_LABEL));
         VisibleFields { sides, side_row, ..self }
     }
 
     fn push_tab_box(&mut self, tab_box: &TabBox) {
         self.tab_row = Some(Field::tab_row(&tab_box.label));
-        let tab = &tab_box.tabs[self.chosen];
-        self.in_tab = tab.every_field().into_iter().cloned().collect();
     }
 
     fn push_field(&mut self, field: &Field) {
@@ -210,7 +261,7 @@ impl VisibleFields {
     pub(super) fn step(
         &self,
         place: FieldPlace,
-        step: Step,
+        step: StepWay,
         buttons: ButtonArrangement,
     ) -> FieldPlace {
         let mut places = self.places();
@@ -228,7 +279,7 @@ impl VisibleFields {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fields::tab_box::{Tab, TabColumn};
+    use crate::fields::tab_box::{FieldTab, TabColumn};
     use crate::testing::test_names;
 
     fn setting() -> Field {
@@ -245,7 +296,7 @@ mod tests {
 
     fn page_with_box() -> VisibleFields {
         let column = TabColumn::new(None, vec![setting(), setting()]);
-        let tab_box = TabBox { label: String::new(), tabs: vec![Tab::new("", vec![column])] };
+        let tab_box = TabBox { label: String::new(), tabs: vec![FieldTab::new("", vec![column])] };
         let nodes = vec![
             node(setting()),
             Node::TabBox(tab_box),
@@ -295,11 +346,11 @@ mod tests {
         let visible = page_with_box();
         let (first, second) = (FieldPlace::Button(0), FieldPlace::Button(1));
         let (row, stacked) = (ButtonArrangement::Row, ButtonArrangement::Stacked);
-        assert_eq!(visible.step(FieldPlace::Below(0), Step::Forward, row), first);
-        assert_eq!(visible.step(first, Step::Forward, row), first);
-        assert_eq!(visible.step(second, Step::Forward, row), second);
-        assert_eq!(visible.step(second, Step::Back, row), FieldPlace::Below(0));
-        assert_eq!(visible.step(first, Step::Forward, stacked), second);
-        assert_eq!(visible.step(second, Step::Back, stacked), first);
+        assert_eq!(visible.step(FieldPlace::Below(0), StepWay::Forward, row), first);
+        assert_eq!(visible.step(first, StepWay::Forward, row), first);
+        assert_eq!(visible.step(second, StepWay::Forward, row), second);
+        assert_eq!(visible.step(second, StepWay::Back, row), FieldPlace::Below(0));
+        assert_eq!(visible.step(first, StepWay::Forward, stacked), second);
+        assert_eq!(visible.step(second, StepWay::Back, stacked), first);
     }
 }

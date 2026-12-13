@@ -12,8 +12,8 @@ mod visible_fields;
 
 use std::rc::Rc;
 
-pub use self::form::{on_any_row, Form, FormKeyEntry, FormKeyPress, Sides};
-pub use self::nodes::Node;
+pub(crate) use self::form::{FieldPageContent, FormKeyEntry, FormKeyPress, PageSides};
+pub(crate) use self::nodes::Node;
 use self::visible_fields::{ButtonArrangement, FieldPlace, VisibleFields};
 use crate::fields::field::{Edit, Field};
 use crate::fields::handlers::EditOutcome;
@@ -21,7 +21,7 @@ use crate::fields::question::{PendingAnswer, Question};
 use crate::fields::tab_box::TabBox;
 use crate::keybindings::KeyClass;
 use crate::keys::shown::KeyItem;
-use crate::page_core::page::{Drawn, Identity, Named, Page};
+use crate::page_core::page::{HasKeyClass, Identity, LegendCount, Page, PageImage};
 use crate::prelude::*;
 use crate::widgets::map::Map;
 
@@ -32,7 +32,7 @@ const MIN_BOX_ROWS: usize = 3;
 const FIRST_FIELD: usize = 0;
 
 #[derive(Default)]
-pub struct FormState {
+pub(crate) struct FieldPageState {
     cursor: FieldPlace,
     /// The next layout uses this label to find the cursor's field again. It is None after a key
     /// moves the cursor, and for rows of a list.
@@ -42,9 +42,13 @@ pub struct FormState {
     buttons: ButtonArrangement,
     first_line: usize,
     first_box_row: usize,
+    /// The most lines the legend takes wherever the cursor stands, on any tab, kept for it.
+    legend_lines: usize,
+    /// What the legend's lines were counted for, so that they are counted again only when it changes.
+    legend_counted: Option<LegendCount>,
 }
 
-impl FormState {
+impl FieldPageState {
     fn put_cursor(&mut self, place: FieldPlace) {
         self.cursor = place;
         self.cursor_label = None;
@@ -59,9 +63,9 @@ struct LayoutMetrics {
     first_line: usize,
 }
 
-pub struct FieldPage<F: Form> {
-    pub form: F,
-    state: FormState,
+pub(crate) struct FieldPage<F: FieldPageContent> {
+    pub(crate) form: F,
+    state: FieldPageState,
     /// Built when the page is laid out, before and after every key. It is shared so that a field
     /// can be read while the page changes.
     visible: Rc<VisibleFields>,
@@ -85,7 +89,7 @@ fn toggle_section(app: &mut App, label: &str) {
     app.session.open_field_sections.toggle(label);
 }
 
-impl<F: Form> FieldPage<F> {
+impl<F: FieldPageContent> FieldPage<F> {
     fn cursor_field_name(&self) -> String {
         let visible = self.visible();
         let place = self.cursor_place(&visible);
@@ -110,8 +114,8 @@ impl<F: Form> FieldPage<F> {
         )
     }
 
-    pub fn new(form: F) -> FieldPage<F> {
-        let state = FormState { box_width: BOX_WIDTH, ..FormState::default() };
+    pub(crate) fn new(form: F) -> FieldPage<F> {
+        let state = FieldPageState { box_width: BOX_WIDTH, ..FieldPageState::default() };
         FieldPage { form, state, visible: Rc::default(), pending_question: None }
     }
 
@@ -174,7 +178,7 @@ impl<F: Form> FieldPage<F> {
     }
 
     /// The page with the cursor on its row of sides, as moving along that row opens the other.
-    pub fn on_its_sides(form: F) -> FieldPage<F> {
+    pub(crate) fn on_its_sides(form: F) -> FieldPage<F> {
         let mut page = FieldPage::new(form);
         page.state.put_cursor(FieldPlace::Sides);
         page
@@ -233,7 +237,7 @@ impl<F: Form> FieldPage<F> {
     }
 }
 
-impl<F: Form> Named for FieldPage<F> {
+impl<F: FieldPageContent> HasKeyClass for FieldPage<F> {
     fn name(&self) -> &'static str {
         self.form.name()
     }
@@ -243,11 +247,15 @@ impl<F: Form> Named for FieldPage<F> {
     }
 }
 
-impl<F: Form> Page for FieldPage<F> {
-    fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
+impl<F: FieldPageContent> Page for FieldPage<F> {
+    fn drawn(&self, app: &App, width: usize, height: usize) -> PageImage {
         let mut map = Map::default();
         map.mark_place(&self.cursor_field_name());
-        Drawn { lines: self.draw(app, width, height).lines, map }
+        PageImage { lines: self.draw(app, width, height).lines, map }
+    }
+
+    fn reserved_legend_lines(&self) -> usize {
+        self.state.legend_lines
     }
 
     fn identity(&self) -> &dyn Identity {

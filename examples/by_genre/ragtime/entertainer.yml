@@ -613,9 +613,9 @@ songs:
     genre: Ragtime
 
     tracks:
-      - { name: up a, cc: [7, ~, ~, ~], instrument: { device: "*FluidSynth", gm_sound: 1 } }
-      - { name: up b, instrument: { kind: other_track, track: up a } }
-      - { name: down, cc: [7, ~, ~, ~], instrument: { kind: other_track, track: up a } }
+      - { name: up a, cc: [7, ~, ~, ~], instrument: { sound_engine: fluidsynth, gm_sound: 1 } }
+      - { name: up b, instrument: { sound_engine: other_track, track: up a } }
+      - { name: down, cc: [7, ~, ~, ~], instrument: { sound_engine: other_track, track: up a } }
 
     scenes:
       - name: "S01 A, bars 1-8"

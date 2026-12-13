@@ -6,14 +6,15 @@
 //! sound only in the tune's breaths.
 
 use llamatron_music_theory::tune::TuneNote;
-use llamatron_song_writing::chart::{Chart, Choices, Part, Section};
+use llamatron_song_writing::chart::{Chart, Section, SectionKind};
+use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::genres::SUBGENRES;
 
 const SEEDS: std::ops::Range<i64> = 1..9;
 
 /// A song's first and second verses, where it has two.
 fn first_two_verses(chart: &Chart) -> Option<(&Section, &Section)> {
-    let mut verses = chart.sections.iter().filter(|section| section.part == Part::Verse);
+    let mut verses = chart.sections.iter().filter(|section| section.part == SectionKind::Verse);
     Some((verses.next()?, verses.next()?))
 }
 
@@ -21,7 +22,7 @@ fn first_two_verses(chart: &Chart) -> Option<(&Section, &Section)> {
 fn every_chart() -> Vec<Chart> {
     SUBGENRES
         .iter()
-        .flat_map(|subgenre| SEEDS.map(|seed| Chart::write(&Choices::new(subgenre, seed))))
+        .flat_map(|subgenre| SEEDS.map(|seed| Chart::write(&WizardChoices::new(subgenre, seed))))
         .collect()
 }
 
@@ -38,7 +39,7 @@ const TICKS_IN_A_BAR: usize = llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
 
 /// Whether a verse carries the song's main tune, which keeps its notes as the hook does.
 fn carries_the_main_tune(chart: &Chart) -> bool {
-    chart.chorus.as_ref().is_some_and(|tune| tune.part == Part::Verse)
+    chart.chorus.as_ref().is_some_and(|tune| tune.part == SectionKind::Verse)
 }
 
 #[test]

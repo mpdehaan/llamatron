@@ -28,7 +28,7 @@ const REPEATS: &str = "repeats the keys and word of";
 const USE_IT: &str = "write `pub use` of the one entry instead";
 
 /// A binding where the table writes it: its file, its class, its name and its line.
-struct Written {
+struct BindingLocation {
     file: String,
     place: String,
     line: usize,
@@ -42,7 +42,7 @@ struct TableFile {
 
 /// The bindings of one class of a file, each by what it binds (its value as written, spaces aside), into the bindings
 /// seen.
-fn read_class(file: &str, class: &ItemMod, seen: &mut BTreeMap<String, Vec<Written>>) {
+fn read_class(file: &str, class: &ItemMod, seen: &mut BTreeMap<String, Vec<BindingLocation>>) {
     let Some((_, items)) = &class.content else {
         return;
     };
@@ -52,7 +52,7 @@ fn read_class(file: &str, class: &ItemMod, seen: &mut BTreeMap<String, Vec<Writt
         };
         if is_binding(binding) {
             let value = binding.expr.to_token_stream().to_string();
-            let written = Written {
+            let written = BindingLocation {
                 file: file.to_string(),
                 place: [class.ident.to_string(), binding.ident.to_string()].join(PATH_JOINER),
                 line: binding.ident.span().start().line,

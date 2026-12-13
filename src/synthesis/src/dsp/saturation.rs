@@ -6,25 +6,25 @@
 
 /// Two inputs closer than this are one: the antiderivative's difference over them would lose its precision, so the
 /// curve is read at their middle instead.
-pub const CLOSEST_INPUTS: f64 = 1e-6;
+pub(crate) const CLOSEST_INPUTS: f64 = 1e-6;
 const CLOSEST_SPAN: f64 = 1e-5;
 
 /// The log of the hyperbolic cosine, the antiderivative of tanh, written so that it never overflows.
 #[inline]
-pub fn log_cosh(x: f64) -> f64 {
+pub(crate) fn log_cosh(x: f64) -> f64 {
     let size = x.abs();
     size + (-2.0 * size).exp().ln_1p() - std::f64::consts::LN_2
 }
 
 /// The soft limit's ends, where it reaches one, and its Padé coefficients: x(27 + x²)/(27 + 9x²).
-pub const SOFT_LIMIT_END: f64 = 3.0;
+pub(crate) const SOFT_LIMIT_END: f64 = 3.0;
 const PADE_CONSTANT: f64 = 27.0;
 const PADE_SQUARE: f64 = 9.0;
 
 /// A soft limit close to tanh and far cheaper, x(27 + x²)/(27 + 9x²), held at its ends past three, where it reaches one.
 // After stmlib's SoftLimit (stmlib/dsp/dsp.h, Emilie Gillet, MIT); the implementation here is our own.
 #[inline]
-pub fn soft_limit(x: f64) -> f64 {
+pub(crate) fn soft_limit(x: f64) -> f64 {
     let held = x.clamp(-SOFT_LIMIT_END, SOFT_LIMIT_END);
     let square = held * held;
     held * (PADE_CONSTANT + square) / (PADE_CONSTANT + PADE_SQUARE * square)
@@ -32,9 +32,9 @@ pub fn soft_limit(x: f64) -> f64 {
 
 /// A curve that a sound is shaped through, and its antiderivative.
 #[derive(Clone, Copy)]
-pub struct Curve {
-    pub value: fn(f64) -> f64,
-    pub antiderivative: fn(f64) -> f64,
+pub(crate) struct SaturationCurve {
+    pub(crate) value: fn(f64) -> f64,
+    pub(crate) antiderivative: fn(f64) -> f64,
 }
 
 /// The soft limit's antiderivative at its end, past which it is a straight line.
@@ -51,18 +51,19 @@ fn soft_limit_area(x: f64) -> f64 {
     square / SOFT_LIMIT_SQUARE_DIVISOR + SOFT_LIMIT_LOG_SHARE * (square + SOFT_LIMIT_END).ln()
 }
 
-pub static SOFT_LIMIT: Curve = Curve { value: soft_limit, antiderivative: soft_limit_area };
+pub(crate) static SOFT_LIMIT: SaturationCurve =
+    SaturationCurve { value: soft_limit, antiderivative: soft_limit_area };
 
 /// A curve's output as its average over the span from the last input to this one, so that it folds less back down.
 // Antiderivative anti-aliasing after Parker, Zavalishin and Le Bivic (DAFx 2016); our own implementation.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct Averaged {
+pub(crate) struct AntialiasedCurve {
     previous: f64,
 }
 
-impl Averaged {
+impl AntialiasedCurve {
     #[inline]
-    pub fn process(&mut self, curve: &Curve, input: f64) -> f64 {
+    pub(crate) fn process(&mut self, curve: &SaturationCurve, input: f64) -> f64 {
         let previous = std::mem::replace(&mut self.previous, input);
         let span = input - previous;
         if span.abs() < CLOSEST_SPAN {
@@ -76,7 +77,7 @@ impl Averaged {
 /// curve pushed hard folds far less back down; what a filter's Drive runs on.
 // Antiderivative anti-aliasing after Parker, Zavalishin and Le Bivic (DAFx 2016); our own implementation.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct SmoothTanh {
+pub(crate) struct SmoothTanh {
     previous: f64,
     /// The last input's log cosh, kept so that a sample works out one antiderivative rather than two; read only while
     /// `curve_known` holds, since a span too short for the antiderivative leaves it unworked.
@@ -87,7 +88,7 @@ pub struct SmoothTanh {
 impl SmoothTanh {
     /// The tanh's average from the last input to this one.
     #[inline]
-    pub fn process(&mut self, input: f64) -> f64 {
+    pub(crate) fn process(&mut self, input: f64) -> f64 {
         let span = input - self.previous;
         if span.abs() < CLOSEST_INPUTS {
             let out = ((input + self.previous) / 2.0).tanh();
@@ -107,7 +108,7 @@ impl SmoothTanh {
 
 /// A sound pushed into a part through a curve that keeps a full-scale sample at full scale, and untouched at a push of 1.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct DrivenInput {
+pub(crate) struct DrivenInput {
     curve: SmoothTanh,
     push: f64,
     full_scale: f64,
@@ -115,7 +116,7 @@ pub struct DrivenInput {
 
 impl DrivenInput {
     #[inline]
-    pub fn process(&mut self, input: f64, push: f64) -> f64 {
+    pub(crate) fn process(&mut self, input: f64, push: f64) -> f64 {
         if push == 1.0 {
             return input;
         }

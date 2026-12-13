@@ -6,52 +6,47 @@
 use crate::prelude::*;
 use crate::screen::drawing::{cursor_text, padded};
 use crate::screen::text;
-use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
-use crate::widgets::theme::{style_of, Role};
+use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
 
 pub(crate) const LABEL_GAP: usize = 2;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Settable {
+pub(crate) enum Settable {
     Yes,
     Not,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SettingLine {
-    pub label: String,
-    pub label_width: usize,
-    pub value: String,
-    pub has_cursor: bool,
-    pub chooses: bool,
-    pub settable: Settable,
+pub(crate) struct SettingLine {
+    pub(crate) label: String,
+    pub(crate) label_width: usize,
+    pub(crate) value: String,
+    pub(crate) has_cursor: bool,
+    pub(crate) chooses: bool,
+    pub(crate) settable: Settable,
 }
 
 impl SettingLine {
-    pub fn line(&self) -> Text {
+    pub(crate) fn line(&self) -> Text {
         let mut line = Text::default();
         line.append_text(&cursor_text(self.has_cursor));
-        let label_role = if self.has_cursor { Role::Chosen } else { Role::Label };
+        let label_role = if self.has_cursor { TextRole::Chosen } else { TextRole::Label };
         line.append(&text::padded(&self.label, self.label_width), style_of(label_role));
         let value_role = match self.settable {
-            Settable::Yes => Role::Value,
-            Settable::Not => Role::Remark,
+            Settable::Yes => TextRole::Value,
+            Settable::Not => TextRole::Remark,
         };
         line.append(&padded(&self.value), style_of(value_role));
         if self.chooses {
-            line.append(marks::MSG_PICKER_MARK, style_of(Role::Remark));
+            line.append(marks::MSG_PICKER_MARK, style_of(TextRole::Remark));
         }
         line
     }
 }
 
 impl Widget for SettingLine {
-    fn measure(&self, _width: usize) -> Size {
-        Size { width: self.line().cell_len(), height: 1 }
-    }
-
     fn draw(&self, _width: usize, _map: &mut Map) -> Vec<Text> {
         vec![self.line()]
     }

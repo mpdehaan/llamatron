@@ -3,12 +3,10 @@ songs:
   - name: drums
     tracks:
       - name: drums
-        kit: true
+        track_type: kit
         instrument:
-          kind: built_in
-          role: percussion
+          sound_engine: built_in
           sound:
-            engine: kit
             oscillators:
               type: kit
               voices:

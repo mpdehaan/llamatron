@@ -7,94 +7,60 @@
 #[cfg(test)]
 mod tests;
 
-use llamatron_backend::mixers::SUBMIXERS;
-use llamatron_core::editing::control::Growth;
-use llamatron_model::schema::tables::limits::MAX_PERCENT;
 use llamatron_strings::synths;
-use llamatron_synthesis::constants::spec::{AMP, VOLUME};
-use llamatron_synthesis::synth::amp;
+use llamatron_synthesis::mixers::{MixerPlace, CHARACTER, MUTE, SUBMIXERS, VOLUME};
 
-use crate::constants::spec::MUTE;
 use crate::fields::field::Field;
-use crate::fields::field_page::{Form, Node};
-use crate::fields::gauges::gauge;
-use crate::fields::tab_box::{Tab, TabBox};
+use crate::fields::field_builder::{setting_field, TargetContext};
+use crate::fields::field_page::{FieldPageContent, Node};
+use crate::fields::tab_box::{FieldTab, TabBox};
 use crate::keybindings::{KeyClass, MixersPage as Keys};
-use crate::page_core::page::{Identity, Named};
-use crate::pages::set::instrument::mixer_ref::MixerRef;
-use crate::pages::set::instrument::values::{sorted_by_name, type_choice};
-use crate::pages::set::instrument::wiring::{Wiring, Write};
+use crate::page_core::page::{HasKeyClass, Identity};
+use crate::pages::set::instrument::wiring::Wiring;
 use crate::pages::set::instrument::InstrumentEditor;
 use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
-use crate::widgets::controls::horizontal_gauge::HorizontalGauge;
 
 /// How many of a submixer's instruments its Plays names before it counts the rest.
 const PLAYS_NAMED: usize = 3;
 
 #[derive(Clone)]
-pub struct MixersPage;
+pub(crate) struct MixersPage;
 
 impl MixersPage {
-    fn tabs(app: &App) -> Vec<Tab> {
-        let mut tabs: Vec<Tab> =
-            (0..SUBMIXERS).map(|index| mixer_tab(app, MixerRef::Submixer(index))).collect();
-        tabs.push(mixer_tab(app, MixerRef::Master));
+    fn tabs(app: &App) -> Vec<FieldTab> {
+        let mut tabs: Vec<FieldTab> =
+            (0..SUBMIXERS).map(|index| mixer_tab(app, MixerPlace::Submixer(index))).collect();
+        tabs.push(mixer_tab(app, MixerPlace::Master));
         tabs
     }
 }
 
-/// A mixer's tab: its Volume, its Character and the Character's settings, what plays into it, and its effects' boxes.
-fn mixer_tab(app: &App, mixer: MixerRef) -> Tab {
-    let sound = mixer.sound(app);
-    let mut wiring = Wiring::of_mixer(mixer);
-    let mut top = vec![volume_field(&sound, &mut wiring)];
-    if let MixerRef::Submixer(_) = mixer {
-        top.push(mute_field(&sound, &mut wiring));
+/// A mixer's tab: its Volume, a submixer's Mute, its Character and the Character's settings that act on it, what plays
+/// into it, and its effects' boxes.
+fn mixer_tab(app: &App, mixer: MixerPlace) -> FieldTab {
+    let context = TargetContext { app, target: &mixer };
+    let mut top = vec![setting_field(VOLUME.id(), &context)];
+    if let MixerPlace::Submixer(_) = mixer {
+        top.push(setting_field(MUTE.id(), &context));
     }
-    top.extend(character_fields(app, &sound, mixer, &mut wiring));
+    top.push(setting_field(CHARACTER.id(), &context));
+    top.extend(InstrumentEditor::held_open_fields(app, mixer));
     let label = match mixer {
-        MixerRef::Submixer(index) => {
+        MixerPlace::Submixer(index) => {
             let number = index + 1;
             top.push(plays_field(app, number));
             named(synths::MSG_MIXER_TAB, &[(fill::NUMBER, number.into())])
         }
-        MixerRef::Master => synths::MSG_MASTER_TAB.to_string(),
+        MixerPlace::Master => synths::MSG_MASTER_TAB.to_string(),
     };
-    let columns = InstrumentEditor::mixer_effect_columns(app, mixer, &sound, &mut wiring);
-    let mut tab = Tab::new(&label, columns);
+    let sound = Sound::of_synth(app.document.song().mixer(mixer).sound());
+    let columns =
+        InstrumentEditor::mixer_effect_columns(app, mixer, &sound, &mut Wiring::of_mixer());
+    let mut tab = FieldTab::new(&label, columns);
     tab.top = top;
     tab
-}
-
-/// The mixer's Volume, from silent to as loud as what reaches it.
-fn volume_field(sound: &Sound, wiring: &mut Wiring) -> Field {
-    let volume = HorizontalGauge {
-        number: sound.value(VOLUME).as_i64().unwrap_or(MAX_PERCENT),
-        lowest: 0,
-        highest: MAX_PERCENT,
-        unit: synths::MSG_SOUND_PERCENT_SHOWN,
-        growth: Growth::Even,
-        divisor: 1,
-    };
-    wiring.connected(Write::Sound(VOLUME), gauge(synths::MSG_VOLUME_LABEL, &volume))
-}
-
-/// A submixer's Mute, which silences everything that plays into it; off by default.
-fn mute_field(sound: &Sound, wiring: &mut Wiring) -> Field {
-    let muted = sound.value(MUTE).is_true();
-    wiring.connected(Write::Sound(MUTE), Field::toggle(labels::MSG_MUTE_LABEL, muted))
-}
-
-/// The Character, an Amp type held open over everything the mixer plays, and those of its settings that act on it.
-fn character_fields(app: &App, sound: &Sound, mixer: MixerRef, wiring: &mut Wiring) -> Vec<Field> {
-    let kind = sound.part_type(AMP);
-    let types = sorted_by_name(amp::character_types());
-    let mut fields = vec![wiring
-        .connected(Write::PartType(AMP), type_choice(synths::MSG_CHARACTER_LABEL, types, &kind))];
-    fields.extend(InstrumentEditor::held_open_fields(app, wiring, mixer));
-    fields
 }
 
 /// What plays into a submixer, counted from 1: its instruments by their tracks' names, the first few named and the
@@ -116,7 +82,7 @@ fn plays_field(app: &App, submixer: usize) -> Field {
     Field::fixed(synths::MSG_PLAYS_LABEL, &shown)
 }
 
-impl Named for MixersPage {
+impl HasKeyClass for MixersPage {
     fn name(&self) -> &'static str {
         "MixersPage"
     }
@@ -136,7 +102,7 @@ impl Identity for MixersPage {
     }
 }
 
-impl Form for MixersPage {
+impl FieldPageContent for MixersPage {
     fn form(&self, app: &App) -> Vec<Node> {
         vec![Node::TabBox(TabBox {
             label: labels::MSG_TABS_LABEL.to_string(),

@@ -3,21 +3,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Decides which keys a settings page has, and what they do.
 
-use super::form::{Form, FormKeyPress};
+use std::rc::Rc;
+
+use super::form::{FieldPageContent, FormKeyPress};
 use super::visible_fields::{ButtonArrangement, FieldPlace, VisibleFields};
 use super::{toggle_section, Cursor, FieldKeyPress, FieldPage, FIRST_FIELD};
-use crate::dialogs::Answer;
+use crate::dialogs::DialogAnswer;
 use crate::fields::field::{Edit, Field, KeyContext};
 use crate::fields::question::KeyOutcome;
 use crate::fields::tab_box::BoxCursor;
 use crate::keybindings::{Binding, FieldPage as Keys};
 use crate::keys::shown::KeyItem;
-use crate::keys::stepping::{arrow_step, stepped_place, Step};
-use crate::page_core::page::{body_room, Keyed};
+use crate::keys::stepping::{arrow_step, stepped_place, StepWay};
+use crate::page_core::page::{body_room, legend_lines, Keyed, LegendCount};
 use crate::prelude::*;
 use crate::widgets::geometry::Size;
 
-impl<F: Form> FieldPage<F> {
+impl<F: FieldPageContent> FieldPage<F> {
     pub(super) fn press_on_field(
         &mut self,
         app: &mut App,
@@ -60,6 +62,29 @@ impl<F: Form> FieldPage<F> {
     ) -> FormKeyPress<'a> {
         let row = visible.field(self.cursor_place(visible));
         FormKeyPress { item, key, row }
+    }
+
+    /// The most lines the legend takes with the cursor at any stop of any tab, the cursor and tab left as they were.
+    fn longest_legend(&mut self, app: &App, width: usize) -> usize {
+        let (cursor, cell, chosen) = (self.state.cursor, self.state.cell, self.visible.chosen);
+        let mut most = 0;
+        for tab in 0..self.visible.tab_count() {
+            self.choose_tab(tab);
+            for (place, stop_cell) in self.visible.cursor_stops() {
+                (self.state.cursor, self.state.cell) = (place, stop_cell);
+                most = most.max(legend_lines(&*self, app, width));
+            }
+        }
+        self.choose_tab(chosen);
+        (self.state.cursor, self.state.cell) = (cursor, cell);
+        most
+    }
+
+    /// Opens a tab of the box in the fields the keys read; the page has just built them, so it alone holds them.
+    fn choose_tab(&mut self, tab: usize) {
+        if let Some(visible) = Rc::get_mut(&mut self.visible) {
+            visible.choose_tab(tab);
+        }
     }
 
     pub(super) fn bind(&self, binding: &'static Binding) -> KeyItem {
@@ -141,7 +166,7 @@ impl<F: Form> FieldPage<F> {
         }
     }
 
-    fn step_side(&self, app: &mut App, visible: &VisibleFields, step: Step) {
+    fn step_side(&self, app: &mut App, visible: &VisibleFields, step: StepWay) {
         let Some(sides) = visible.sides else { return };
         if stepped_place(sides.open, sides.names.len(), step) != sides.open {
             self.form.open_other_side(app);
@@ -158,9 +183,18 @@ impl<F: Form> FieldPage<F> {
     }
 }
 
-impl<F: Form> Keyed for FieldPage<F> {
+impl<F: FieldPageContent> Keyed for FieldPage<F> {
     fn lay_out(&mut self, app: &App, screen: Size) {
         self.rebuild(app);
+        let count = LegendCount {
+            width: screen.width,
+            revision: app.document.revision(),
+            places: self.visible.places().len(),
+        };
+        if self.state.legend_counted != Some(count) {
+            self.state.legend_lines = self.longest_legend(app, screen.width);
+            self.state.legend_counted = Some(count);
+        }
         let room = body_room(&*self, app, screen.width, screen.height);
         self.sync_after_layout(app, screen.width, room);
     }
@@ -169,11 +203,11 @@ impl<F: Form> Keyed for FieldPage<F> {
         self.form.returned_to(app);
     }
 
-    fn answered(&mut self, app: &mut App, answer: Answer) {
+    fn answered(&mut self, app: &mut App, answer: DialogAnswer) {
         let Some((at, pending)) = self.pending_question.take() else {
             return;
         };
-        let Some(edit) = pending.edit_from_answer(app, answer) else {
+        let Some(edit) = pending.edit_from_answer(answer) else {
             return;
         };
         // An answer can lead to another question, such as a choice that asks for a number.
@@ -234,7 +268,7 @@ impl<F: Form> Keyed for FieldPage<F> {
     }
 }
 
-impl<F: Form> FieldPage<F> {
+impl<F: FieldPageContent> FieldPage<F> {
     /// The label of the tab the page has open, where a tab was chosen.
     fn open_tab(&self, app: &App) -> Option<String> {
         app.session.chosen_tabs.get(self.form.name()).cloned()

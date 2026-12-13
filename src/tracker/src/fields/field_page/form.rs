@@ -7,11 +7,11 @@ use crate::fields::field::Field;
 use crate::fields::field_page::nodes::Node;
 use crate::keybindings::Binding;
 use crate::keys::shown::KeyItem;
-use crate::keys::stepping::Step;
+use crate::keys::stepping::StepWay;
 use crate::page_core::page::Identity;
 use crate::prelude::*;
 
-pub trait Form: Identity + 'static {
+pub(crate) trait FieldPageContent: Identity + 'static {
     fn edited_kind(&self) -> String {
         String::new()
     }
@@ -51,7 +51,7 @@ pub trait Form: Identity + 'static {
         false
     }
 
-    fn take_cursor_step(&mut self) -> Option<Step> {
+    fn take_cursor_step(&mut self) -> Option<StepWay> {
         None
     }
 
@@ -59,7 +59,7 @@ pub trait Form: Identity + 'static {
         None
     }
 
-    fn sides(&self, _app: &App) -> Option<Sides> {
+    fn sides(&self, _app: &App) -> Option<PageSides> {
         None
     }
 
@@ -73,24 +73,20 @@ const SIDE_COUNT: usize = 2;
 
 /// The two top-level tabs of a page whose sides are pages of their own, and which is open.
 #[derive(Clone, Copy)]
-pub struct Sides {
-    pub names: [&'static str; SIDE_COUNT],
-    pub open: usize,
+pub(crate) struct PageSides {
+    pub(crate) names: [&'static str; SIDE_COUNT],
+    pub(crate) open: usize,
 }
 
-pub struct FormKeyEntry<F: 'static> {
-    pub binding: &'static Binding,
-    pub when: fn(&F, &App, Option<&Field>) -> bool,
-    pub action: fn(&mut F, &mut App, &FormKeyPress<'_>),
-}
-
-pub fn on_any_row<F>(_form: &F, _app: &App, _row: Option<&Field>) -> bool {
-    true
+pub(crate) struct FormKeyEntry<F: 'static> {
+    pub(crate) binding: &'static Binding,
+    pub(crate) when: fn(&F, &App, Option<&Field>) -> bool,
+    pub(crate) action: fn(&mut F, &mut App, &FormKeyPress<'_>),
 }
 
 #[derive(Clone, Copy)]
-pub struct FormKeyPress<'a> {
-    pub item: &'a KeyItem,
-    pub key: &'a str,
-    pub row: Option<&'a Field>,
+pub(crate) struct FormKeyPress<'a> {
+    pub(crate) item: &'a KeyItem,
+    pub(crate) key: &'a str,
+    pub(crate) row: Option<&'a Field>,
 }

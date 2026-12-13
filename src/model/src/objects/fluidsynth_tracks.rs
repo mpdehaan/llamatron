@@ -4,17 +4,18 @@
 //! How many melodic tracks of a song play through FluidSynth, which has a channel for 15; its drum tracks share one
 //! channel more. A muted track takes no channel.
 
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_midi::MELODIC_CHANNELS;
 
 use crate::objects::instrument::Instrument;
 use crate::objects::song::Song;
-use crate::objects::track::Track;
+use crate::objects::track::{Track, MUTE};
 
 /// The most melodic tracks of a song that FluidSynth plays.
 pub const MOST_FLUIDSYNTH_TRACKS: usize = MELODIC_CHANNELS.len();
 
 fn is_heard_melody(track: &Track) -> bool {
-    !track.is_drum() && !track.is_muted()
+    !track.is_drum() && !track.get(&MUTE)
 }
 
 impl Song {
@@ -35,7 +36,7 @@ impl Song {
     }
 
     /// Whether FluidSynth has a channel for one more melodic track.
-    pub fn has_fluidsynth_channel(&self) -> bool {
+    pub(crate) fn has_fluidsynth_channel(&self) -> bool {
         let one_track = 1;
         self.has_channels_for(one_track)
     }
@@ -48,9 +49,9 @@ impl Song {
     }
 
     /// Whether a track's instrument can play through FluidSynth, with those of the tracks that use it.
-    pub fn can_play_fluidsynth(&self, owner: &str) -> bool {
+    pub(crate) fn can_play_fluidsynth(&self, owner: &str) -> bool {
         let gains_channel = |name: &str, track: &Track| {
-            (name == owner || self.instrument_owner(name) == Some(owner))
+            (name == owner || self.instrument_owner(name).as_deref() == Some(owner))
                 && is_heard_melody(track)
                 && !self.uses_fluidsynth(track)
         };
@@ -59,7 +60,7 @@ impl Song {
     }
 
     /// Whether a track can play through another track's instrument.
-    pub fn can_use_instrument(&self, track: &str, other: &str) -> bool {
+    pub(crate) fn can_use_instrument(&self, track: &str, other: &str) -> bool {
         let (Some(track), Some(other)) = (self.track(track), self.track(other)) else {
             return false;
         };

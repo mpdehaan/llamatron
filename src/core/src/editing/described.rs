@@ -1,37 +1,87 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An object that lists its settings' keys once, in its file's order, and places them on its page's tabs: reading it
+//! An object that lists its settings once, in its file's order, and places them on its page's tabs: reading it
 //! from data, writing it back and its page's rows all come from that one list, written here once for every such object. An object whose rows depend on where it stands, such as a scene in its song, names
 //! that context; a synth part names none.
 
-use crate::data::Data;
-use crate::editing::above::{Above, Source};
-use crate::editing::allowed::{Allowed, Choice, Offered};
-use crate::editing::band::Band;
-use crate::editing::column::Column;
-use crate::editing::control::Control;
-use crate::editing::format::Format;
-use crate::editing::kind::Kind;
-use crate::editing::plain::Plain;
-use crate::editing::refusal::{Refusal, Refused};
-use crate::editing::row::{Line, Row};
-use crate::editing::setting_declaration::{KeyId, SettingDeclaration};
-use crate::editing::settings::Settings;
-use crate::editing::shown::Shown;
-use crate::editing::tab::Tab;
-use crate::editing::value::Value;
+use std::ops::RangeInclusive;
 
-pub trait Described<C = ()>: Clone + 'static {
+use crate::data::Data;
+use crate::editing::above::{InheritedFrom, InheritedValue};
+use crate::editing::allowed::{AllowedValues, KindValues, ShownChoice};
+use crate::editing::band::ColumnGroup;
+use crate::editing::column::Column;
+use crate::editing::control::ControlKind;
+use crate::editing::format::Format;
+use crate::editing::kind::{TakesEveryValue, ValueKind};
+use crate::editing::kinds::whole_list::NumberList;
+use crate::editing::plain::PlainValue;
+use crate::editing::refusal::{Refusal, RefusalWithNearest};
+use crate::editing::row::{CellLine, Readout, SettingRow};
+use crate::editing::setting::{Setting, SettingId};
+use crate::editing::settings::Settings;
+use crate::editing::shown::{LeftOutText, LockRule, Visibility};
+use crate::editing::tab::Tab;
+use crate::editing::value::ValueAccess;
+
+/// An object holding its settings in a store, reached by declared setting.
+pub trait HasSettings: Clone + 'static {
     fn settings(&self) -> &Settings;
 
     fn settings_mut(&mut self) -> &mut Settings;
 
+    /// What plays: its own value, else the setting's start.
+    fn get<K: ValueKind>(&self, setting: &Setting<K>) -> K::Value {
+        self.settings().get(setting)
+    }
+
+    /// The value the object holds; None where it leaves the setting out.
+    fn own<K: ValueKind>(&self, setting: &Setting<K>) -> Option<K::Value> {
+        self.settings().own(setting)
+    }
+
+    /// Stores a value the setting takes, None taking it out; otherwise the setting's refusal.
+    fn set<K: ValueKind>(
+        &mut self,
+        setting: &Setting<K>,
+        value: Option<K::Value>,
+    ) -> Result<(), Refusal> {
+        self.settings_mut().set(setting, value)
+    }
+
+    /// Takes the setting out, which is never refused: the object then plays its start.
+    fn leave_out<K: ValueKind>(&mut self, setting: &Setting<K>) {
+        self.settings_mut().leave_out(setting);
+    }
+
+    /// Stores a value of a kind that takes every value of its type, None taking the setting out, which is never
+    /// refused.
+    fn put<K: TakesEveryValue>(&mut self, setting: &Setting<K>, value: Option<K::Value>) {
+        self.settings_mut().put(setting, value);
+    }
+
+    /// Changes the value the object holds, where it holds one, such as a name renamed wherever it stands in the value;
+    /// otherwise the setting's refusal of the changed value.
+    fn change<K: ValueKind>(
+        &mut self,
+        setting: &Setting<K>,
+        change: impl FnOnce(K::Value) -> K::Value,
+    ) -> Result<(), Refusal> {
+        match self.own(setting) {
+            Some(value) => self.set(setting, Some(change(value))),
+            None => Ok(()),
+        }
+    }
+}
+
+/// An object with settings that also lists them once, in its file's order, and places them on its page's tabs.
+pub trait HasLayout<C = ()>: HasSettings {
     /// The object set to these settings.
     fn of(settings: Settings) -> Self;
 
-    /// Its settings' keys in its file's order, and where its page places them.
-    fn layout() -> Layout<Self, C>;
+    /// Its settings in its file's order, and where its page places them.
+    fn layout() -> ObjectLayout<Self, C>;
 
     /// What its data starts with that is no setting, such as a part's type.
     fn heading() -> Vec<(&'static str, Data)> {
@@ -40,189 +90,343 @@ pub trait Described<C = ()>: Clone + 'static {
 
     /// Its settings' words in the file, in its file's order.
     fn names() -> Vec<&'static str> {
-        Self::layout().entries.iter().map(|entry| entry.name).collect()
-    }
-
-    /// What plays: its own value, else the key's start.
-    fn get<K: Kind>(&self, key: &SettingDeclaration<K>) -> K::Value {
-        self.settings().get(key)
-    }
-
-    /// The value the object holds; None where it leaves the setting out.
-    fn own<K: Kind>(&self, key: &SettingDeclaration<K>) -> Option<K::Value> {
-        self.settings().own(key)
-    }
-
-    /// Stores a value the key takes, None taking the setting out; otherwise the key's refusal.
-    fn set<K: Kind>(
-        &mut self,
-        key: &SettingDeclaration<K>,
-        value: Option<K::Value>,
-    ) -> Result<(), Refusal> {
-        self.settings_mut().set(key, value)
+        Self::layout().names()
     }
 }
 
-type BuildValue<O> = Box<dyn Fn() -> Value<O>>;
-type Written = Box<dyn Fn(&Settings) -> Option<Data>>;
-type Taken = Box<dyn Fn(&Data) -> Result<(), Refused>>;
-/// Where a setting's value comes from when the object leaves it out, and how it is read there.
-type FromAbove<O, C> = (Source, fn(&O, &C) -> Plain);
+type MakeValueAccess<O> = Box<dyn Fn() -> ValueAccess<O>>;
+/// What a kind offers, worked out only for the row a page asks for, since a list of choices may be long.
+type OfferedValues = Box<dyn Fn() -> KindValues>;
+type WriteSetting = Box<dyn Fn(&Settings) -> Option<Data>>;
+type CheckData = Box<dyn Fn(&Data) -> Result<(), RefusalWithNearest>>;
 /// A column of entries, headed or not.
-pub type EntryColumn<O, C> = (Option<&'static str>, Vec<Entry<O, C>>);
+pub(crate) type ObjectSettingColumn<O, C> = (Option<&'static str>, Vec<ObjectSetting<O, C>>);
 
-/// Where a setting's key stands on its object: what its key says of it, and what depends on the object and where it
+/// Where a setting stands on its object: what its declaration says of it, and what depends on the object and where it
 /// stands.
-pub struct Entry<O, C = ()> {
-    id: KeyId,
+pub struct ObjectSetting<O, C = ()> {
+    id: SettingId,
     name: &'static str,
     label: &'static str,
     short_label: Option<&'static str>,
-    offered: Offered,
-    control: Control,
+    offered: OfferedValues,
+    control: ControlKind,
     format: Format,
-    value: BuildValue<O>,
-    written: Written,
-    taken: Taken,
-    shows: Option<fn(&O) -> bool>,
-    line: Option<Line>,
-    offering: Option<fn(&O, &C) -> Vec<Choice>>,
-    above: Option<FromAbove<O, C>>,
+    value: MakeValueAccess<O>,
+    written: WriteSetting,
+    taken: CheckData,
+    shown: Visibility<O, C>,
+    line: Option<CellLine>,
+    measured: Option<Readout<O, C>>,
+    prompt: Option<String>,
+    offering: Option<fn(&O, &C) -> Vec<ShownChoice>>,
+    range: Option<fn(&O, &C) -> RangeInclusive<i64>>,
+    locked: Option<LockRule<O, C>>,
+    left_out_text: Option<LeftOutText<O, C>>,
+    names_taken: Option<fn(&O, &C) -> Vec<String>>,
+    longest: Option<usize>,
+    unavailable: Option<fn(&O, &C) -> Vec<PlainValue>>,
+    can_clear: bool,
+    above: Option<InheritedValue<O, C>>,
+    number: Option<usize>,
+    default_by: Option<fn(&O, &C) -> PlainValue>,
+    resting: Option<PlainValue>,
 }
 
-impl<O: Described<C>, C> Entry<O, C> {
-    pub fn of<K: Kind>(key: &'static SettingDeclaration<K>) -> Entry<O, C> {
-        Entry::through(key, |object: &mut O, value| object.set(key, value))
+impl<O: HasSettings, C> ObjectSetting<O, C> {
+    pub fn of<K: ValueKind>(setting: &'static Setting<K>) -> ObjectSetting<O, C> {
+        ObjectSetting::through(setting, |object: &mut O, value| object.set(setting, value))
     }
 
-    /// A key whose value is stored through a method of the object that does more than store it.
-    pub fn through<K: Kind>(
-        key: &'static SettingDeclaration<K>,
+    /// A setting whose value is stored through a method of the object that does more than store it.
+    pub fn through<K: ValueKind>(
+        setting: &'static Setting<K>,
         set: impl Fn(&mut O, Option<K::Value>) -> Result<(), Refusal> + Clone + 'static,
-    ) -> Entry<O, C> {
-        Entry {
-            id: key.id(),
-            name: key.name(),
-            label: key.label(),
-            short_label: key.short_label(),
-            offered: key.kind().offered(),
-            control: key.control(),
-            format: key.format(),
-            value: Box::new(move || key_value(key, set.clone())),
-            written: Box::new(move |settings| written_value(settings, key)),
-            taken: Box::new(move |data| key.taken(data).map(|_| ())),
-            shows: None,
+    ) -> ObjectSetting<O, C> {
+        ObjectSetting {
+            id: setting.id(),
+            name: setting.name(),
+            label: setting.label(),
+            short_label: setting.short_label(),
+            offered: Box::new(move || setting.kind().offered()),
+            control: setting.control(),
+            format: setting.format(),
+            value: Box::new(move || key_value(setting, set.clone())),
+            written: Box::new(move |settings| written_value(settings, setting)),
+            taken: Box::new(move |data| setting.taken(data).map(|_| ())),
+            shown: Visibility::Always,
             line: None,
+            measured: None,
+            prompt: None,
             offering: None,
+            range: None,
+            locked: None,
+            left_out_text: None,
+            names_taken: None,
+            longest: setting.kind().longest(),
+            unavailable: None,
+            can_clear: true,
             above: None,
+            number: None,
+            default_by: None,
+            resting: setting.resting_value().map(|resting| setting.kind().to_plain(&resting)),
         }
     }
 
+    /// A setting whose value the object reads and stores its own way, such as a switch shown the other way round from how
+    /// it is stored.
+    pub fn with_access<K: ValueKind>(
+        setting: &'static Setting<K>,
+        value: impl Fn() -> ValueAccess<O> + 'static,
+    ) -> ObjectSetting<O, C> {
+        ObjectSetting { value: Box::new(value), ..ObjectSetting::of(setting) }
+    }
+
+    /// The entry of one place of a list setting, counted from 0, reading and storing that place alone, such as one of a
+    /// drum's knobs or a track's CC lanes.
+    pub fn place<K: NumberList>(setting: &'static Setting<K>, place: usize) -> ObjectSetting<O, C> {
+        ObjectSetting {
+            id: setting.id().at(place),
+            value: Box::new(move || place_value(setting, place)),
+            ..ObjectSetting::of(setting)
+        }
+    }
+
+    /// The setting's id where the entry stands, by which a tab places it.
+    pub fn id(&self) -> SettingId {
+        self.id
+    }
+
+    /// The entry, under a label of its own in place of its setting's, such as a knob's.
+    pub fn labeled(self, label: &'static str) -> ObjectSetting<O, C> {
+        ObjectSetting { label, ..self }
+    }
+
     /// The entry, shown only while the object says so.
-    pub fn when(self, shows: fn(&O) -> bool) -> Entry<O, C> {
-        Entry { shows: Some(shows), ..self }
+    pub fn when(self, shows: fn(&O) -> bool) -> ObjectSetting<O, C> {
+        ObjectSetting { shown: Visibility::When(shows), ..self }
+    }
+
+    /// The entry, shown only while the object, where it stands, says so, such as a sound that means nothing on a drum
+    /// track.
+    pub fn when_in(self, shows: fn(&O, &C) -> bool) -> ObjectSetting<O, C> {
+        ObjectSetting { shown: Visibility::WhenIn(shows), ..self }
+    }
+
+    /// The entry standing a second time on the object's page, apart from its first and shown and locked by rules of its
+    /// own, such as a channel shown fixed on a tab of its own.
+    pub fn again(self) -> ObjectSetting<O, C> {
+        ObjectSetting { id: self.id.again(), ..self }
+    }
+
+    /// The entry, its value shown in a format of its own in place of its setting's, such as a number standing for part
+    /// of a word.
+    pub fn shown_as(self, format: Format) -> ObjectSetting<O, C> {
+        ObjectSetting { format, ..self }
     }
 
     /// The entry, drawn as a cell of a line beside the other entries of its line.
-    pub fn in_line(self, line: Line) -> Entry<O, C> {
-        Entry { line: Some(line), ..self }
+    pub fn in_line(self, line: CellLine) -> ObjectSetting<O, C> {
+        ObjectSetting { line: Some(line), ..self }
+    }
+
+    /// The entry, its format's measure beside its value worked out from the object where it stands, such as the hertz an
+    /// LFO's Rate gives at its Speed, or the tempo a scene's percent comes to.
+    pub fn measured(self, measure: Readout<O, C>) -> ObjectSetting<O, C> {
+        ObjectSetting { measured: Some(measure), ..self }
+    }
+
+    /// The entry, typed in a prompt under a title of its own, such as an arpeggio's steps.
+    pub fn prompted(self, title: String) -> ObjectSetting<O, C> {
+        ObjectSetting { prompt: Some(title), ..self }
     }
 
     /// The entry, offering choices that depend on where the object stands, such as the scales of its set.
-    pub fn offering(self, choices: fn(&O, &C) -> Vec<Choice>) -> Entry<O, C> {
-        Entry { offering: Some(choices), ..self }
+    pub fn offering(self, choices: fn(&O, &C) -> Vec<ShownChoice>) -> ObjectSetting<O, C> {
+        ObjectSetting { offering: Some(choices), ..self }
+    }
+
+    /// The entry, its numbers between bounds that depend on the object, such as an octave that may not pass the other
+    /// end of its range.
+    pub fn ranged(self, range: fn(&O, &C) -> RangeInclusive<i64>) -> ObjectSetting<O, C> {
+        ObjectSetting { range: Some(range), ..self }
+    }
+
+    /// The entry, standing fixed under the text the object gives where it stands, such as a transposition on a drum
+    /// track.
+    pub fn locked(self, text: LockRule<O, C>) -> ObjectSetting<O, C> {
+        ObjectSetting { locked: Some(text), ..self }
+    }
+
+    /// The entry, showing the text the object gives where it stands in place of a value it leaves out, such as a clip
+    /// of several patterns playing each pattern's own direction.
+    pub fn left_out_shown_as(self, text: LeftOutText<O, C>) -> ObjectSetting<O, C> {
+        ObjectSetting { left_out_text: Some(text), ..self }
+    }
+
+    /// The entry, a name that may not be one of the names the object gives where it stands, such as another scene's.
+    pub fn named_apart_from(self, names: fn(&O, &C) -> Vec<String>) -> ObjectSetting<O, C> {
+        ObjectSetting { names_taken: Some(names), ..self }
+    }
+
+    /// The entry, naming the choices that cannot be taken where the object stands, which a page draws dim and steps
+    /// over.
+    pub fn unavailable(self, choices: fn(&O, &C) -> Vec<PlainValue>) -> ObjectSetting<O, C> {
+        ObjectSetting { unavailable: Some(choices), ..self }
+    }
+
+    /// The entry, refusing Bksp though it has a default, for a setting whose every value is a choice of its own.
+    pub fn not_cleared(self) -> ObjectSetting<O, C> {
+        ObjectSetting { can_clear: false, ..self }
     }
 
     /// The entry, taking its value from above where the object leaves it out, such as a scene's scale from its song.
-    pub fn from_above(self, source: Source, value: fn(&O, &C) -> Plain) -> Entry<O, C> {
-        Entry { above: Some((source, value)), ..self }
+    pub fn from_above(
+        self,
+        source: InheritedFrom,
+        value: fn(&O, &C) -> PlainValue,
+    ) -> ObjectSetting<O, C> {
+        ObjectSetting { above: Some(InheritedValue { source, value }), ..self }
+    }
+
+    /// The entry, one item's of several, its labels filled with the item's number, counted from 1.
+    pub fn numbered(self, number: usize) -> ObjectSetting<O, C> {
+        ObjectSetting { number: Some(number), ..self }
+    }
+
+    /// The entry of one of several parts the object holds of one setting, such as each part of a sound's type: named
+    /// apart from the others by the part's number, counted from 1.
+    pub fn for_part(self, number: usize) -> ObjectSetting<O, C> {
+        ObjectSetting { id: self.id.at(number), ..self.numbered(number) }
+    }
+
+    /// The entry, playing a value the object works out where it stands when it leaves the setting out, such as a switch
+    /// whose default depends on the object's mode or on what holds it.
+    pub fn defaulting_by(self, default: fn(&O, &C) -> PlainValue) -> ObjectSetting<O, C> {
+        ObjectSetting { default_by: Some(default), ..self }
     }
 
     /// The entry's row, as a front end reads it.
-    fn row(&self) -> Row<O, C> {
-        let allowed = self.offering.map_or_else(|| self.offered.clone().into(), Allowed::OneOf);
-        let shown = self.shows.map_or(Shown::Always, Shown::when);
-        Row {
+    fn row(&self) -> SettingRow<O, C> {
+        let allowed = match (self.offering, self.range) {
+            (Some(choices), _) => AllowedValues::OneOf(choices),
+            (None, Some(range)) => AllowedValues::Range(range),
+            (None, None) => (self.offered)().into(),
+        };
+        SettingRow {
             label: self.label,
             short_label: self.short_label,
             setting: Some(self.name),
             line: self.line,
-            number: None,
+            number: self.number,
             value: (self.value)(),
             allowed,
             control: self.control,
             format: self.format,
-            measured: None,
-            prompt: None,
-            shown,
-            locked: None,
-            above: self.above.map(|(source, value)| Above { source, value }),
+            measured: self.measured,
+            prompt: self.prompt.clone(),
+            shown: self.shown,
+            locked: self.locked,
+            left_out_text: self.left_out_text,
+            names_taken: self.names_taken,
+            longest: self.longest,
+            unavailable: self.unavailable,
+            can_clear: self.can_clear,
+            above: self
+                .above
+                .as_ref()
+                .map(|above| InheritedValue { source: above.source, value: above.value }),
+            default_by: self.default_by,
+            resting: self.resting.clone(),
         }
     }
 }
 
-/// A key's value, read and stored through the object's store, the value the object holds being the one it plays where
-/// the key is optional.
-fn key_value<O: Described<C>, C, K: Kind>(
-    key: &'static SettingDeclaration<K>,
+/// A setting's value, read and stored through the object's store, the value the object holds being the one it plays
+/// where the setting is optional.
+fn key_value<O: HasSettings, K: ValueKind>(
+    setting: &'static Setting<K>,
     set: impl Fn(&mut O, Option<K::Value>) -> Result<(), Refusal> + 'static,
-) -> Value<O> {
-    let own = move |object: &O| plain_of(key, object.own(key));
-    let played = move |object: &O| match key.is_optional() {
-        true => plain_of(key, object.own(key)),
-        false => key.kind().to_plain(&object.get(key)),
+) -> ValueAccess<O> {
+    let own = move |object: &O| plain_of(setting, object.own(setting));
+    let played = move |object: &O| match setting.is_optional() {
+        true => plain_of(setting, object.own(setting)),
+        false => setting.kind().to_plain(&object.get(setting)),
     };
-    let store = move |object: &mut O, plain: &Plain| set(object, typed_value(key, plain)?);
-    Value::plain(own, store, played)
+    let store = move |object: &mut O, plain: &PlainValue| set(object, typed_value(setting, plain)?);
+    let kind = *setting.kind();
+    let reading = move |text: &str| kind.typed(text).map(|value| kind.to_plain(&value));
+    ValueAccess::plain(own, store, played).read_typed_by(reading)
 }
 
-fn plain_of<K: Kind>(key: &SettingDeclaration<K>, value: Option<K::Value>) -> Plain {
-    value.map_or(Plain::Nothing, |value| key.kind().to_plain(&value))
+/// One place of a list setting's value, read and stored through the object's store: storing it keeps the list's other
+/// places, and nothing puts the place back to its default.
+fn place_value<O: HasSettings, K: NumberList>(
+    setting: &'static Setting<K>,
+    place: usize,
+) -> ValueAccess<O> {
+    let kind = setting.kind();
+    let own = move |object: &O| object.own(setting).map(|list| kind.number_at(&list, place));
+    let played = move |object: &O| kind.number_at(&object.get(setting), place);
+    let store = move |object: &mut O, value: Option<Option<i64>>| {
+        let mut list = object.get(setting);
+        let left_out = || kind.number_at(&setting.default_value(), place);
+        kind.put_number(&mut list, place, value.flatten().or_else(left_out));
+        object.set(setting, Some(list))
+    };
+    ValueAccess::of(own, store, played)
+}
+
+fn plain_of<K: ValueKind>(setting: &Setting<K>, value: Option<K::Value>) -> PlainValue {
+    value.map_or(PlainValue::Nothing, |value| setting.kind().to_plain(&value))
 }
 
 /// The typed value a plain value stands for, None for nothing; refused where it is of another kind.
-fn typed_value<K: Kind>(
-    key: &SettingDeclaration<K>,
-    plain: &Plain,
+fn typed_value<K: ValueKind>(
+    setting: &Setting<K>,
+    plain: &PlainValue,
 ) -> Result<Option<K::Value>, Refusal> {
-    if *plain == Plain::Nothing {
+    if *plain == PlainValue::Nothing {
         return Ok(None);
     }
-    key.kind().value_of(plain).map(Some).ok_or_else(Refusal::wrong_kind)
+    setting.kind().value_of(plain).map(Some).ok_or_else(Refusal::wrong_kind)
 }
 
-/// A setting's value as the data writes it, where the object holds one the key takes; left out where it is the
-/// key's start, unless the key is optional and plays nothing of its own when left out.
-fn written_value<K: Kind>(settings: &Settings, key: &SettingDeclaration<K>) -> Option<Data> {
-    let held = settings.held(key.name())?;
-    let own = key.taken(held).ok()?;
-    (key.is_optional() || own != key.start()).then(|| held.clone())
+/// A setting's value as the data writes it, where the object holds one the setting takes; left out where it is what plays
+/// with the setting left out, unless the setting is optional and plays nothing of its own when left out.
+fn written_value<K: ValueKind>(settings: &Settings, setting: &Setting<K>) -> Option<Data> {
+    let held = settings.held(setting.name())?;
+    let own = setting.taken(held).ok()?;
+    (setting.is_optional() || own != settings.start(setting)).then(|| held.clone())
 }
 
-/// A page's tab as its keys are placed: its label, and its columns, each headed or not, of the keys it shows.
-pub type TabPlacing = (&'static str, Vec<(Option<&'static str>, Vec<KeyId>)>);
-
-/// A page's tab: its label, and its columns, each headed or not, of the keys it shows.
-struct TabPlace {
-    label: &'static str,
-    columns: Vec<(Option<&'static str>, Vec<KeyId>)>,
+/// A page's tab as its settings are placed: its label, the settings it shows above its columns, and its columns, each
+/// headed or not, of the settings it shows.
+#[derive(Clone)]
+pub struct SettingsTab {
+    pub label: &'static str,
+    pub top: Vec<SettingId>,
+    pub columns: Vec<(Option<&'static str>, Vec<SettingId>)>,
 }
 
 /// An object's entries in its file's order, and the tabs its page places them on.
-pub struct Layout<O, C = ()> {
-    entries: Vec<Entry<O, C>>,
-    tabs: Vec<TabPlace>,
+pub struct ObjectLayout<O, C = ()> {
+    entries: Vec<ObjectSetting<O, C>>,
+    tabs: Vec<SettingsTab>,
 }
 
-impl<O: Described<C>, C> Layout<O, C> {
+impl<O: HasSettings, C> ObjectLayout<O, C> {
     /// One tab of one column, its entries in the file's order.
-    pub fn column(label: &'static str, entries: Vec<Entry<O, C>>) -> Layout<O, C> {
-        Layout::columns(label, vec![(None, entries)])
+    pub fn column(label: &'static str, entries: Vec<ObjectSetting<O, C>>) -> ObjectLayout<O, C> {
+        ObjectLayout::columns(label, vec![(None, entries)])
     }
 
     /// One tab of columns side by side, each headed or not, the file writing them column after column.
-    pub fn columns(label: &'static str, columns: Vec<EntryColumn<O, C>>) -> Layout<O, C> {
-        let mut layout = Layout { entries: Vec::new(), tabs: Vec::new() };
+    pub fn columns(
+        label: &'static str,
+        columns: Vec<ObjectSettingColumn<O, C>>,
+    ) -> ObjectLayout<O, C> {
+        let mut layout = ObjectLayout { entries: Vec::new(), tabs: Vec::new() };
         let mut placed = Vec::new();
         for (heading, entries) in columns {
             placed.push((heading, entries.iter().map(|entry| entry.id).collect()));
@@ -232,30 +436,31 @@ impl<O: Described<C>, C> Layout<O, C> {
     }
 
     /// The entries in the file's order, placed on no tab yet, for an object whose page shows them in another order.
-    pub fn filed(entries: Vec<Entry<O, C>>) -> Layout<O, C> {
-        Layout { entries, tabs: Vec::new() }
+    pub fn filed(entries: Vec<ObjectSetting<O, C>>) -> ObjectLayout<O, C> {
+        ObjectLayout { entries, tabs: Vec::new() }
     }
 
-    /// The layout with a tab more, its columns of keys each headed or not.
+    /// The layout with a tab more, its columns of settings each headed or not.
     pub fn tab(
-        mut self,
+        self,
         label: &'static str,
-        columns: Vec<(Option<&'static str>, Vec<KeyId>)>,
-    ) -> Layout<O, C> {
-        self.tabs.push(TabPlace { label, columns });
+        columns: Vec<(Option<&'static str>, Vec<SettingId>)>,
+    ) -> ObjectLayout<O, C> {
+        self.with_tab(SettingsTab { label, top: Vec::new(), columns })
+    }
+
+    /// The layout with a tab more, placed as another object's same tab is, such as the loudness a scene and a clip
+    /// share.
+    pub fn with_tab(mut self, tab: SettingsTab) -> ObjectLayout<O, C> {
+        self.tabs.push(tab);
         self
     }
 
-    /// The object read from its data.
-    pub(crate) fn read(&self, data: &Data) -> O {
-        O::of(self.settings_of(data))
-    }
-
-    /// The object's settings read from its data, each as the data writes it; a value its key does not take takes the
-    /// key's nearest value, such as a number past its range its range's end, or is left out to play its start.
+    /// The object's settings read from its data, each as the data writes it; a value its setting does not take takes
+    /// the setting's nearest value, such as a number past its range its range's end, or is left out to play its start.
     pub fn settings_of(&self, data: &Data) -> Settings {
         let mut taken = Vec::new();
-        for entry in &self.entries {
+        for entry in self.filed_entries() {
             let Some(value) = data.get(entry.name).filter(|value| !value.is_null()) else {
                 continue;
             };
@@ -265,14 +470,70 @@ impl<O: Described<C>, C> Layout<O, C> {
             };
             taken.extend(used.map(|used| (entry.name, used)));
         }
-        Settings::read(&Data::map_of(taken), self.entries.iter().map(|entry| entry.name))
+        Settings::read(&Data::map_of(taken), self.filed_entries().map(|entry| entry.name))
+    }
+
+    /// Each entry that reads and writes its setting in the file: the first of the entries sharing its word, such as the
+    /// places of one list.
+    fn filed_entries(&self) -> impl Iterator<Item = &ObjectSetting<O, C>> {
+        let first = |(at, entry): &(usize, &ObjectSetting<O, C>)| {
+            self.entries[..*at].iter().all(|earlier| earlier.name != entry.name)
+        };
+        self.entries.iter().enumerate().filter(first).map(|(_, entry)| entry)
     }
 
     /// The object's settings as its data writes them, in the file's order: each set to other than its start, an
     /// optional one whenever set.
     pub fn written(&self, settings: &Settings) -> Vec<(&'static str, Data)> {
-        let written = |entry: &Entry<O, C>| Some((entry.name, (entry.written)(settings)?));
-        self.entries.iter().filter_map(written).collect()
+        let written = |entry: &ObjectSetting<O, C>| Some((entry.name, (entry.written)(settings)?));
+        self.filed_entries().filter_map(written).collect()
+    }
+
+    /// Its settings' words in the file, in its file's order.
+    pub fn names(&self) -> Vec<&'static str> {
+        self.filed_entries().map(|entry| entry.name).collect()
+    }
+
+    /// Each tab's label, and its columns, each headed or not, of the settings it shows.
+    pub fn placed(&self) -> Vec<SettingsTab> {
+        self.tabs.clone()
+    }
+
+    /// Every entry's row, in the file's order.
+    pub fn rows(&self) -> Vec<SettingRow<O, C>> {
+        self.entries.iter().map(ObjectSetting::row).collect()
+    }
+
+    /// The row of a setting, wherever its page places it.
+    pub fn row(&self, id: SettingId) -> Option<SettingRow<O, C>> {
+        self.entries.iter().find(|entry| entry.id == id).map(ObjectSetting::row)
+    }
+
+    /// The page's tabs, each column's rows in the order the tab places its settings, the settings above its columns a band of
+    /// their own first.
+    pub(crate) fn tabs(&self) -> Vec<Tab<O, C>> {
+        let rows_of = |ids: &[SettingId]| ids.iter().filter_map(|id| self.row(*id)).collect();
+        let tab = |place: &SettingsTab| {
+            let columns = place.columns.iter().map(|(heading, ids)| Column {
+                heading: heading.map(str::to_string),
+                groups: vec![rows_of(ids)],
+            });
+            let top = (!place.top.is_empty()).then(|| ColumnGroup {
+                columns: vec![Column { heading: None, groups: vec![rows_of(&place.top)] }],
+            });
+            let mut bands: Vec<ColumnGroup<O, C>> = top.into_iter().collect();
+            bands.push(ColumnGroup { columns: columns.collect() });
+            Tab { bands }
+        };
+        self.tabs.iter().map(tab).collect()
+    }
+}
+
+impl<O: HasLayout<C>, C> ObjectLayout<O, C> {
+    /// The object read from its data, standing on the values other data gives, such as its engine's part config's; nothing
+    /// for none.
+    pub(crate) fn read(&self, data: &Data, starts: &Data) -> O {
+        O::of(self.settings_of(data).over(self.settings_of(starts)))
     }
 
     /// The object's data: its heading, then its settings in the file's order.
@@ -281,42 +542,17 @@ impl<O: Described<C>, C> Layout<O, C> {
         pairs.extend(self.written(object.settings()));
         Data::map_of(pairs)
     }
-
-    /// Each tab's label, and its columns, each headed or not, of the keys it shows.
-    pub fn placed(&self) -> Vec<TabPlacing> {
-        self.tabs.iter().map(|tab| (tab.label, tab.columns.clone())).collect()
-    }
-
-    /// Every entry's row, in the file's order.
-    pub fn rows(&self) -> Vec<Row<O, C>> {
-        self.entries.iter().map(Entry::row).collect()
-    }
-
-    /// The row of a key, wherever its page places it.
-    pub fn row(&self, id: KeyId) -> Option<Row<O, C>> {
-        self.entries.iter().find(|entry| entry.id == id).map(Entry::row)
-    }
-
-    /// The page's tabs, each column's rows in the order the tab places its keys.
-    pub fn tabs(&self) -> Vec<Tab<O, C>> {
-        let rows_of = |ids: &[KeyId]| ids.iter().filter_map(|id| self.row(*id)).collect();
-        let tab = |place: &TabPlace| {
-            let columns = place.columns.iter().map(|(heading, ids)| Column {
-                heading: heading.map(str::to_string),
-                groups: vec![rows_of(ids)],
-            });
-            Tab { label: place.label, bands: vec![Band { columns: columns.collect() }] }
-        };
-        self.tabs.iter().map(tab).collect()
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::editing::edited::{Edited, Editor};
-    use crate::editing::kinds::flag::Flag;
-    use crate::editing::kinds::whole::Whole;
+    use crate::editing::edited::{SavedObject, SavedObjectAccess};
+    use crate::editing::facts::ResolvedRow;
+    use crate::editing::kinds::flag::FlagKind;
+    use crate::editing::kinds::optional_list::OptionalListKind;
+    use crate::editing::kinds::whole::WholeKind;
+    use crate::editing::kinds::whole_list::WholeListKind;
 
     const LEVEL_START: i64 = 5;
     const LEVEL_HIGHEST: i64 = 10;
@@ -336,28 +572,28 @@ mod tests {
     }
     use test_names::{DEPTH_NAME, LEVEL_NAME, ON_NAME};
 
-    static LEVEL: SettingDeclaration<Whole> =
-        SettingDeclaration::new(LEVEL_NAME, LEVEL_LABEL, Whole::between(0, LEVEL_HIGHEST))
-            .starting(LEVEL_START)
+    static LEVEL: Setting<WholeKind> =
+        Setting::new(LEVEL_NAME, LEVEL_LABEL, WholeKind::between(0, LEVEL_HIGHEST))
+            .defaulting_to(LEVEL_START)
             .refused_with(REFUSED_LEVEL);
-    static ON: SettingDeclaration<Flag> = SettingDeclaration::new(ON_NAME, ON_LABEL, Flag);
-    static DEPTH: SettingDeclaration<Whole> =
-        SettingDeclaration::optional(DEPTH_NAME, DEPTH_LABEL, Whole::between(0, LEVEL_HIGHEST));
+    static ON: Setting<FlagKind> = Setting::new(ON_NAME, ON_LABEL, FlagKind);
+    static DEPTH: Setting<WholeKind> =
+        Setting::optional(DEPTH_NAME, DEPTH_LABEL, WholeKind::between(0, LEVEL_HIGHEST));
 
     /// A made-up object with a level, a switch, and a depth that plays nothing when left out, shown only while it is
     /// on; it writes its depth first and shows it last.
     #[derive(Clone)]
-    struct Panel {
+    struct LevelAndDepthPanel {
         settings: Settings,
     }
 
-    impl Panel {
+    impl LevelAndDepthPanel {
         fn is_on(&self) -> bool {
             self.get(&ON)
         }
     }
 
-    impl Described for Panel {
+    impl HasSettings for LevelAndDepthPanel {
         fn settings(&self) -> &Settings {
             &self.settings
         }
@@ -365,14 +601,16 @@ mod tests {
         fn settings_mut(&mut self) -> &mut Settings {
             &mut self.settings
         }
+    }
 
-        fn of(settings: Settings) -> Panel {
-            Panel { settings }
+    impl HasLayout for LevelAndDepthPanel {
+        fn of(settings: Settings) -> LevelAndDepthPanel {
+            LevelAndDepthPanel { settings }
         }
 
-        fn layout() -> Layout<Panel> {
-            let depth = Entry::of(&DEPTH).when(Panel::is_on);
-            Layout::filed(vec![depth, Entry::of(&LEVEL), Entry::of(&ON)])
+        fn layout() -> ObjectLayout<LevelAndDepthPanel> {
+            let depth = ObjectSetting::of(&DEPTH).when(LevelAndDepthPanel::is_on);
+            ObjectLayout::filed(vec![depth, ObjectSetting::of(&LEVEL), ObjectSetting::of(&ON)])
                 .tab(PANEL_LABEL, vec![(None, vec![LEVEL.id(), ON.id(), DEPTH.id()])])
         }
     }
@@ -389,7 +627,7 @@ mod tests {
         settings: Settings,
     }
 
-    impl Described<Around> for PlacedPanel {
+    impl HasSettings for PlacedPanel {
         fn settings(&self) -> &Settings {
             &self.settings
         }
@@ -397,29 +635,33 @@ mod tests {
         fn settings_mut(&mut self) -> &mut Settings {
             &mut self.settings
         }
+    }
 
+    impl HasLayout<Around> for PlacedPanel {
         fn of(settings: Settings) -> PlacedPanel {
             PlacedPanel { settings }
         }
 
-        fn layout() -> Layout<PlacedPanel, Around> {
-            let level = Entry::of(&LEVEL).offering(|_, around: &Around| {
+        fn layout() -> ObjectLayout<PlacedPanel, Around> {
+            let level = ObjectSetting::of(&LEVEL).offering(|_, around: &Around| {
                 let choice =
-                    |level: &i64| Choice { value: Plain::Whole(*level), shown: level.to_string() };
+                    |level: &i64| ShownChoice::of(PlainValue::Whole(*level), level.to_string());
                 around.levels.iter().map(choice).collect()
             });
-            let depth = Entry::of(&DEPTH)
-                .from_above(Source::Song, |_, around: &Around| Plain::Whole(around.depth));
-            Layout::column(PANEL_LABEL, vec![level, depth])
+            let depth = ObjectSetting::of(&DEPTH)
+                .from_above(InheritedFrom::Song, |_, around: &Around| {
+                    PlainValue::Whole(around.depth)
+                });
+            ObjectLayout::column(PANEL_LABEL, vec![level, depth])
         }
     }
 
-    fn panel_of(pairs: Vec<(&str, Data)>) -> Panel {
-        Panel::from_data(&Data::map_of(pairs))
+    fn panel_of(pairs: Vec<(&str, Data)>) -> LevelAndDepthPanel {
+        LevelAndDepthPanel::from_data(&Data::map_of(pairs))
     }
 
     fn labels_shown(data: &Data) -> Vec<&'static str> {
-        let columns = (Editor::of::<Panel>().columns)(data);
+        let columns = (SavedObjectAccess::of::<LevelAndDepthPanel>().columns)(data, &Data::Null);
         columns.into_iter().flat_map(|column| column.rows).map(|row| row.facts.label).collect()
     }
 
@@ -487,6 +729,71 @@ mod tests {
     }
 
     #[test]
+    fn a_measured_rows_measure_is_worked_out_from_its_object() {
+        let entry = ObjectSetting::<LevelAndDepthPanel>::of(&LEVEL)
+            .measured(|panel, _| (panel.get(&LEVEL) * LEVEL_HIGHEST) as f64);
+        let panel = panel_of(vec![(LEVEL.name(), Data::whole(LEVEL_HIGHEST))]);
+        let measure = entry.row().measured.map(|measure| measure(&panel, &()));
+        assert_eq!(measure, Some((LEVEL_HIGHEST * LEVEL_HIGHEST) as f64));
+    }
+
+    #[test]
+    fn a_row_defaulting_by_its_object_plays_what_the_object_works_out_until_it_is_set() {
+        let depth = ObjectSetting::<LevelAndDepthPanel>::of(&DEPTH)
+            .defaulting_by(|panel, _| PlainValue::Whole(panel.get(&LEVEL)))
+            .row();
+        let mut panel = panel_of(vec![(LEVEL.name(), Data::whole(LEVEL_HIGHEST))]);
+        let default =
+            |panel: &LevelAndDepthPanel| ResolvedRow::of(&depth, panel, &(), panel).default;
+        assert_eq!(default(&panel), Some(PlainValue::Whole(LEVEL_HIGHEST)));
+        assert!(depth.value.store(&mut panel, &PlainValue::Whole(1)).is_ok());
+        assert_eq!(depth.value.played(&panel), PlainValue::Whole(1));
+        assert_eq!(default(&panel), Some(PlainValue::Whole(LEVEL_HIGHEST)));
+    }
+
+    #[test]
+    fn a_prompted_rows_prompt_carries_its_title_and_a_row_not_prompted_has_none() {
+        let level = ObjectSetting::<LevelAndDepthPanel>::of(&LEVEL);
+        assert_eq!(level.row().prompt, None);
+        let prompted = level.prompted(PANEL_LABEL.to_string()).row();
+        assert_eq!(prompted.prompt.as_deref(), Some(PANEL_LABEL));
+    }
+
+    #[test]
+    fn a_place_of_a_list_stores_that_place_alone_under_its_own_label_and_refuses_past_its_limits() {
+        const COUNT: usize = 3;
+        static LEVELS: Setting<WholeListKind> =
+            Setting::new(LEVEL_NAME, LEVEL_LABEL, WholeListKind::of(COUNT, 0, LEVEL_HIGHEST))
+                .defaulting_to(&[LEVEL_START; COUNT]);
+        let second =
+            ObjectSetting::<LevelAndDepthPanel>::place(&LEVELS, 1).labeled(DEPTH_LABEL).row();
+        assert_eq!(second.label, DEPTH_LABEL);
+        let mut panel = panel_of(Vec::new());
+        assert!(second.value.store(&mut panel, &PlainValue::Whole(LEVEL_HIGHEST)).is_ok());
+        assert_eq!(panel.get(&LEVELS), [LEVEL_START, LEVEL_HIGHEST, LEVEL_START]);
+        assert!(second.value.store(&mut panel, &PlainValue::Whole(LEVEL_HIGHEST + 1)).is_err());
+        assert!(second.value.store(&mut panel, &PlainValue::Nothing).is_ok());
+        assert_eq!(panel.get(&LEVELS), [LEVEL_START; COUNT]);
+    }
+
+    #[test]
+    fn a_place_of_a_slot_list_stores_that_slot_alone_and_clearing_it_leaves_it_blank() {
+        const COUNT: usize = 3;
+        static SLOTS: Setting<OptionalListKind<WholeKind>> = Setting::new(
+            LEVEL_NAME,
+            LEVEL_LABEL,
+            OptionalListKind::counted(WholeKind::between(0, LEVEL_HIGHEST), (COUNT, COUNT)),
+        );
+        let second = ObjectSetting::<LevelAndDepthPanel>::place(&SLOTS, 1).row();
+        let mut panel = panel_of(Vec::new());
+        assert!(second.value.store(&mut panel, &PlainValue::Whole(LEVEL_HIGHEST)).is_ok());
+        assert_eq!(panel.get(&SLOTS), [None, Some(LEVEL_HIGHEST), None]);
+        assert!(second.value.store(&mut panel, &PlainValue::Whole(LEVEL_HIGHEST + 1)).is_err());
+        assert!(second.value.store(&mut panel, &PlainValue::Nothing).is_ok());
+        assert_eq!(panel.get(&SLOTS), [None; COUNT]);
+    }
+
+    #[test]
     fn a_rows_choices_and_value_from_above_come_from_where_its_object_stands() {
         let around = Around { depth: FROM_ABOVE, levels: LEVELS_OFFERED.to_vec() };
         let panel = PlacedPanel { settings: Settings::default() };
@@ -495,18 +802,46 @@ mod tests {
         assert_eq!(level.allowed.choices(&panel, &around).len(), around.levels.len());
         let depth = layout.row(DEPTH.id()).expect("a Depth row");
         let above = depth.above.map(|above| above.value_for(&panel, &around));
-        assert_eq!(above, Some(Plain::Whole(FROM_ABOVE)));
+        assert_eq!(above, Some(PlainValue::Whole(FROM_ABOVE)));
+    }
+
+    #[test]
+    fn where_its_object_stands_shows_a_row_locks_it_and_puts_its_choices_out_of_reach() {
+        let resolved = |entry: ObjectSetting<PlacedPanel, Around>, around: &Around| {
+            let panel = PlacedPanel { settings: Settings::default() };
+            ResolvedRow::of(&entry.row(), &panel, around, &panel)
+        };
+        let depth = || ObjectSetting::of(&DEPTH).when_in(|_, around: &Around| around.depth > 0);
+        let level = || {
+            ObjectSetting::of(&LEVEL)
+                .locked(|_, around: &Around| (around.depth == FROM_ABOVE).then_some(PANEL_LABEL))
+                .unavailable(|_, around: &Around| {
+                    around.levels.iter().map(|level| PlainValue::Whole(*level)).collect()
+                })
+                .not_cleared()
+        };
+        let shallow = Around { depth: 0, levels: Vec::new() };
+        assert!(!resolved(depth(), &shallow).is_shown);
+        let free = resolved(level(), &shallow);
+        assert_eq!((free.locked, free.unavailable.len(), free.can_clear), (None, 0, false));
+        let deep = Around { depth: FROM_ABOVE, levels: LEVELS_OFFERED.to_vec() };
+        assert!(resolved(depth(), &deep).is_shown);
+        let locked = resolved(level(), &deep);
+        assert_eq!(locked.locked, Some(PANEL_LABEL));
+        assert_eq!(locked.unavailable, LEVELS_OFFERED.map(PlainValue::Whole));
+        assert!(ObjectSetting::<PlacedPanel, Around>::of(&LEVEL).row().can_clear);
     }
 
     #[test]
     fn a_value_stored_through_a_row_is_checked_by_its_key() {
-        let editor = Editor::of::<Panel>();
+        let editor = SavedObjectAccess::of::<LevelAndDepthPanel>();
         let data = Data::map_of(Vec::new());
-        let columns = (editor.columns)(&data);
+        let columns = (editor.columns)(&data, &Data::Null);
         let level = columns.into_iter().flat_map(|column| column.rows).next();
         let level = level.map(|row| row.key).expect("a Level row first");
-        assert!((editor.store)(&data, level, &Plain::Whole(LEVEL_HIGHEST + 1)).is_err());
-        let stored = (editor.store)(&data, level, &Plain::Whole(LEVEL_HIGHEST));
+        assert!((editor.store)(&data, &Data::Null, level, &PlainValue::Whole(LEVEL_HIGHEST + 1))
+            .is_err());
+        let stored = (editor.store)(&data, &Data::Null, level, &PlainValue::Whole(LEVEL_HIGHEST));
         let written = Data::map_of(vec![(LEVEL.name(), Data::whole(LEVEL_HIGHEST))]);
         assert_eq!(stored.ok(), Some(written));
     }

@@ -4,16 +4,16 @@
 //! The main screen, a grid of buttons that open the pages.
 
 use llamatron_engine::realizer::SongRealizer;
-use llamatron_model::file::constants::file_format::Section;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::generators::constants::generators;
 
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{Binding, KeyClass, MainPage as Keys, Page as PageKeys};
 use crate::keys::shown::KeyItem;
-use crate::keys::stepping::{arrow_direction, Direction};
+use crate::keys::stepping::{arrow_direction, ArrowDirection};
 use crate::page_core::everywhere::quit_program;
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
-use crate::page_core::page::{Drawn, Duration, Identity, Keyed, Named, Page};
+use crate::page_core::page::{HasKeyClass, Identity, Keyed, Page, PageImage, ReportedTime};
 use crate::pages::arrange::arrange_page::ArrangePage;
 use crate::pages::generators::generators_page::GeneratorsPage;
 use crate::pages::list_page::{ListPage, TabbedListPage};
@@ -28,7 +28,7 @@ use crate::pages::set::songs_page::SongsPage;
 use crate::pages::wizard::open_wizard;
 use crate::playback::exporting::export;
 use crate::prelude::*;
-use crate::screen::drawing::Style;
+use crate::screen::drawing::Styles;
 use crate::screen::style::Style as RichStyle;
 use crate::screen::themes::{self, Color};
 use crate::widgets::grids::key_grid::{BarKey, KeyButton, KeyGrid, COLUMNS};
@@ -48,14 +48,14 @@ const GENERATOR_SECTIONS: [&str; 10] = [
     generators::PHRASINGS,
     generators::SHAPES,
     generators::TIMINGS,
-    Section::CHAINS,
+    SetSectionWords::CHAINS,
 ];
 
 /// A row's buttons from left to right, None where there is no button.
-type GridRow = [Option<&'static Binding>; COLUMNS];
-type Grid = [GridRow; GRID_ROWS];
+type MainPageGridRow = [Option<&'static Binding>; COLUMNS];
+type MainPageGrid = [MainPageGridRow; GRID_ROWS];
 
-fn rows() -> Grid {
+fn rows() -> MainPageGrid {
     [
         [&Keys::ARRANGE, &Keys::ARRANGE, &Keys::ARRANGE].map(Some),
         [&Keys::SONGS, &Keys::WIZARD, &Keys::PATTERNS].map(Some),
@@ -161,7 +161,7 @@ fn open_patterns(app: &mut App) {
 }
 
 fn open_generators(app: &mut App) {
-    app.show_page(Box::new(ListPage::new(GeneratorsPage::default())));
+    app.show_page(Box::new(ListPage::new(GeneratorsPage)));
 }
 
 fn open_scales(app: &mut App) {
@@ -193,7 +193,7 @@ fn is_same_button(first: &'static Binding, second: &'static Binding) -> bool {
     std::ptr::eq(first, second)
 }
 
-fn cell_positions(rows: &Grid, binding: &'static Binding) -> Vec<(usize, usize)> {
+fn cell_positions(rows: &MainPageGrid, binding: &'static Binding) -> Vec<(usize, usize)> {
     let mut positions = Vec::new();
     for (row, cells) in rows.iter().enumerate() {
         for (column, cell) in cells.iter().enumerate() {
@@ -207,9 +207,9 @@ fn cell_positions(rows: &Grid, binding: &'static Binding) -> Vec<(usize, usize)>
 
 /// None at an edge of the grid.
 fn next_position(
-    rows: &Grid,
+    rows: &MainPageGrid,
     position: (usize, usize),
-    direction: Direction,
+    direction: ArrowDirection,
 ) -> Option<(usize, usize)> {
     let offset = direction.step().offset();
     let (row_step, column_step) = if direction.is_vertical() { (offset, 0) } else { (0, offset) };
@@ -237,7 +237,7 @@ fn next_position(
     Some((row as usize, column as usize))
 }
 
-pub struct MainPage {
+pub(crate) struct MainPage {
     chosen: &'static Binding,
     position: Option<(usize, usize)>,
 }
@@ -249,7 +249,7 @@ impl Default for MainPage {
 }
 
 impl MainPage {
-    pub fn new() -> MainPage {
+    pub(crate) fn new() -> MainPage {
         MainPage { chosen: &Keys::ARRANGE, position: None }
     }
 
@@ -297,10 +297,10 @@ impl MainPage {
             );
         }
         let section = [
-            (&Keys::SONGS, Section::SONGS),
-            (&Keys::PATTERNS, Section::PATTERNS),
-            (&Keys::SCALES, Section::SCALES),
-            (&Keys::GROOVES, Section::GROOVES),
+            (&Keys::SONGS, SetSectionWords::SONGS),
+            (&Keys::PATTERNS, SetSectionWords::PATTERNS),
+            (&Keys::SCALES, SetSectionWords::SCALES),
+            (&Keys::GROOVES, SetSectionWords::GROOVES),
         ]
         .into_iter()
         .find(|(cell, _)| is_same_button(cell, binding))
@@ -319,7 +319,7 @@ impl MainPage {
         }
     }
 
-    fn button_row(&self, app: &App, row: &GridRow) -> Vec<KeyButton> {
+    fn button_row(&self, app: &App, row: &MainPageGridRow) -> Vec<KeyButton> {
         let mut buttons = Vec::new();
         let mut column = 0;
         while column < COLUMNS {
@@ -346,13 +346,13 @@ impl MainPage {
 
     fn edge_style(&self, binding: &'static Binding) -> RichStyle {
         match cell_theme(binding) {
-            None => RichStyle::parse(Style::DIM),
+            None => RichStyle::parse(Styles::DIM),
             Some(theme) => RichStyle::parse(&RichStyle::rgb(themes::balanced(theme))),
         }
     }
 }
 
-impl Named for MainPage {
+impl HasKeyClass for MainPage {
     fn name(&self) -> &'static str {
         "MainPage"
     }
@@ -378,7 +378,7 @@ impl MainPage {
     fn body_lines(&self, app: &App, width: usize, _height: usize) -> Vec<Text> {
         let rows = rows();
         let (buttons, bar) = rows.split_at(FIRST_FILE_BAR_ROW);
-        let bar_keys = |row: &GridRow| -> Vec<BarKey> {
+        let bar_keys = |row: &MainPageGridRow| -> Vec<BarKey> {
             let buttons = row.iter().flatten();
             buttons.map(|binding| self.bar_key(binding)).collect()
         };
@@ -408,12 +408,12 @@ impl Identity for MainPage {
         Some(String::new())
     }
 
-    fn duration(&self, app: &App) -> Duration {
+    fn duration(&self, app: &App) -> ReportedTime {
         if let Some(playing) = app.transport.playing_clock() {
-            return Duration::Clock(playing);
+            return ReportedTime::Clock(playing);
         }
         let document = &app.document;
-        Duration::Seconds(
+        ReportedTime::Seconds(
             SongRealizer::new(document.setlist(), document.song(), None).song_seconds(),
         )
     }
@@ -424,8 +424,8 @@ impl Page for MainPage {
         FOOTER.iter().map(|binding| KeyItem::of(&Keys::CLASS, binding)).collect()
     }
 
-    fn drawn(&self, app: &App, width: usize, height: usize) -> Drawn {
-        Drawn::unmapped(self.body_lines(app, width, height))
+    fn drawn(&self, app: &App, width: usize, height: usize) -> PageImage {
+        PageImage::unmapped(self.body_lines(app, width, height))
     }
 
     fn identity(&self) -> &dyn Identity {

@@ -12,14 +12,14 @@ use crate::description::arrange::{
 use crate::description::button_bar::BarButton;
 use crate::description::details::{
     ColumnDescription, ColumnGroupDescription, ColumnMeasure, DetailsDescription, FieldChoice,
-    FieldChoices, FieldControl, FieldDescription, PageColor, PageSection, PageStripe,
-    TabBoxMeasure, TabId, TabLabel, ViewSwitch,
+    FieldChoices, FieldDescription, FieldWidget, PageColor, PageSection, PageStripe, TabBoxMeasure,
+    TabId, TabLabel, ViewSwitch,
 };
 use crate::description::envelope::{DrawnPoint, DrawnStage, EnvelopeDrawing, NotePart};
 use crate::description::grid::CharacterGrid;
 use crate::description::info_bar::InfoBarDescription;
-use crate::description::legend::{KeyLegend, LegendKey};
-use crate::description::list::{ListCell, ListDescription, ListHeading, ListRow};
+use crate::description::legend::{KeyLegend, LegendAction};
+use crate::description::list::{GlassRow, ListCell, ListDescription, ListHeading};
 use crate::description::page::PageDescription;
 use crate::description::sidebar::{ButtonDescription, ModeId, SidebarDescription, SidebarMode};
 use crate::description::subwindow::{DropdownAnchor, SubwindowDescription, TextBox};
@@ -54,7 +54,7 @@ const DECLARATIONS: [fn(&Config) -> String; 68] = [
     ButtonDescription::decl,
     InfoBarDescription::decl,
     KeyLegend::decl,
-    LegendKey::decl,
+    LegendAction::decl,
     PageDescription::decl,
     SubwindowDescription::decl,
     DropdownAnchor::decl,
@@ -76,12 +76,12 @@ const DECLARATIONS: [fn(&Config) -> String; 68] = [
     DrawnPoint::decl,
     NotePart::decl,
     FieldDescription::decl,
-    FieldControl::decl,
+    FieldWidget::decl,
     FieldChoices::decl,
     FieldChoice::decl,
     ListDescription::decl,
     ListHeading::decl,
-    ListRow::decl,
+    GlassRow::decl,
     ListCell::decl,
     ArrangeDescription::decl,
     ArrangeCorner::decl,

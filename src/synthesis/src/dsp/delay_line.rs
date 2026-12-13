@@ -5,7 +5,7 @@
 
 use crate::dsp::flushed;
 
-pub struct DelayLine {
+pub(crate) struct DelayLine {
     samples: Vec<f64>,
     mask: usize,
     latest: usize,
@@ -15,30 +15,30 @@ pub struct DelayLine {
 const READ_AHEAD: usize = 4;
 
 impl DelayLine {
-    pub fn new(longest: usize) -> DelayLine {
+    pub(crate) fn new(longest: usize) -> DelayLine {
         let length = (longest + READ_AHEAD).next_power_of_two();
         DelayLine { samples: vec![0.0; length], mask: length - 1, latest: 0 }
     }
 
-    pub fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.samples.fill(0.0);
     }
 
     #[inline]
-    pub fn push(&mut self, sample: f64) {
+    pub(crate) fn push(&mut self, sample: f64) {
         self.latest = (self.latest + 1) & self.mask;
         self.samples[self.latest] = flushed(sample);
     }
 
     /// The sample pushed a whole number of samples ago.
     #[inline]
-    pub fn at(&self, delay: usize) -> f64 {
+    pub(crate) fn at(&self, delay: usize) -> f64 {
         self.samples[(self.latest + self.samples.len() - delay) & self.mask]
     }
 
     /// What was pushed a number of samples ago, at least one, by a cubic through the four samples around it.
     #[inline]
-    pub fn read(&self, delay: f64) -> f64 {
+    pub(crate) fn read(&self, delay: f64) -> f64 {
         let delay = delay.max(1.0);
         let whole = delay as usize;
         let share = delay - whole as f64;
@@ -57,7 +57,7 @@ impl DelayLine {
     /// read 53 dB true against the cubic's 30), at about four times its cost. Each point's weight is the product of
     /// the read's distances to the other points, over its divisor, worked out by running products from either end.
     #[inline]
-    pub fn read_fine(&self, delay: f64) -> f64 {
+    pub(crate) fn read_fine(&self, delay: f64) -> f64 {
         let delay = delay.max(FINE_NEAREST);
         let whole = delay as usize;
         let share = delay - whole as f64;
@@ -107,14 +107,14 @@ mod tests {
     use crate::dsp::DECIBELS_A_POWER_DECADE;
 
     /// How a read is made between the samples.
-    enum Reading {
+    enum ReadInterpolation {
         Cubic,
         Fine,
     }
 
     /// How far a read strays from a tone read at a delay that swings as a fast horn's does, in decibels against the
     /// tone.
-    fn read_error(hertz: f64, reading: &Reading) -> f64 {
+    fn read_error(hertz: f64, reading: &ReadInterpolation) -> f64 {
         let (middle, swing, turns) = (12.0, 6.5, 7.0);
         let longest = 64;
         let mut line = DelayLine::new(longest);
@@ -125,8 +125,8 @@ mod tests {
             let delay = middle + swing * (TAU * turns * time).sin();
             let exact = (TAU * hertz * (time - delay / RATE)).sin();
             let read = match reading {
-                Reading::Cubic => line.read(delay),
-                Reading::Fine => line.read_fine(delay),
+                ReadInterpolation::Cubic => line.read(delay),
+                ReadInterpolation::Fine => line.read_fine(delay),
             };
             if place > TENTH_SECOND {
                 error += (read - exact) * (read - exact);
@@ -143,9 +143,9 @@ mod tests {
         let (high, higher) = (5_000.0, 9_000.0);
         let (high_most, higher_most) = (-90.0, -50.0);
         let (cubic_high_least, cubic_higher_least) = (-50.0, -35.0);
-        assert!(read_error(high, &Reading::Fine) < high_most);
-        assert!(read_error(higher, &Reading::Fine) < higher_most);
-        assert!(read_error(high, &Reading::Cubic) > cubic_high_least);
-        assert!(read_error(higher, &Reading::Cubic) > cubic_higher_least);
+        assert!(read_error(high, &ReadInterpolation::Fine) < high_most);
+        assert!(read_error(higher, &ReadInterpolation::Fine) < higher_most);
+        assert!(read_error(high, &ReadInterpolation::Cubic) > cubic_high_least);
+        assert!(read_error(higher, &ReadInterpolation::Cubic) > cubic_higher_least);
     }
 }

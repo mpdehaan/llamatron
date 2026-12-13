@@ -1,202 +1,143 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Mod Matrix tab.
+//! The Mod Matrix tab: a lane for each route, its cells drawn from the route's rows, a row under it holding the number
+//! of the MIDI CC its Source or Via reads, and a line saying what the cursor's lane does.
 
-mod choices;
-pub(super) mod sources;
 mod table;
 
-use llamatron_midi::MAX_CC_NUMBER;
-use llamatron_model::schema::tables::limits::MATRIX_SLOTS;
-use llamatron_strings::{messages, synths};
-use llamatron_synthesis::constants::file_format::{
-    BIPOLAR_SOURCES, MATRIX_DESTINATIONS, MATRIX_SOURCES,
-};
-use llamatron_synthesis::constants::spec;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::setting::SettingId;
+use llamatron_model::objects::setlist::Setlist;
+use llamatron_strings::synths;
+use llamatron_synthesis::constants::file_format::BIPOLAR_SOURCES;
+use llamatron_synthesis::constants::spec::MATRIX;
 use llamatron_synthesis::synth::matrix;
-use llamatron_synthesis::synth::matrix::text::{
-    MSG_MATRIX_DESTINATION_NAMES, MSG_MATRIX_SOURCE_NAMES,
+use llamatron_synthesis::synth::matrix::offered::{destination_names, source_names};
+use llamatron_synthesis::synth::matrix::settings::{MatrixRoute, Polarity};
+use llamatron_synthesis::synth::matrix::{
+    AMOUNT, DESTINATION, MATRIX_SLOTS, POLARITY, SOURCE, VIA,
 };
+use llamatron_synthesis::synth::sound::list_item::SoundListItem as _;
 
-pub(super) use self::choices::MatrixChoices;
-use self::sources::{control_number, DEFAULT_CC, SOURCES_ONLY};
-use self::table::{matrix_columns, Lane, MatrixColumn};
-use crate::constants::pages;
-use crate::constants::spec::{SOURCE_CC, VIA_CC};
+use self::table::{matrix_columns, MatrixColumn};
 use crate::document::settings::named_in;
 use crate::fields::controls::table_row::TableRowControl;
-use crate::fields::field::{Clearing, Field, NumberField};
-use crate::fields::tab_box::{Tab, TabColumn};
-use crate::pages::set::instrument::values::{named_choice, names_in, text};
-use crate::pages::set::instrument::wiring::{Wiring, Write};
+use crate::fields::field::Field;
+use crate::fields::field_builder::{setting_field, TargetContext};
+use crate::fields::number_format::shown_number;
+use crate::fields::settings_target::SettingsTarget as _;
+use crate::fields::tab_box::{FieldTab, TabColumn};
+use crate::pages::set::instrument::reset::ResetTarget;
+use crate::pages::set::instrument::voice_part_settings::{SoundItemRef, SoundOwner};
+use crate::pages::set::instrument::wiring::Wiring;
 use crate::pages::set::instrument::InstrumentEditor;
 use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 
-pub(super) struct SourceCell<'a> {
-    pub label: &'a str,
-    pub current: &'a str,
-    pub via: bool,
-}
+/// A lane's route as its cells edit it, on the page drawing it.
+type RouteCells<'a> = TargetContext<'a, SoundItemRef<MatrixRoute>>;
 
 impl InstrumentEditor {
-    pub(super) fn source_field(cell: &SourceCell<'_>, matrix_choices: &MatrixChoices) -> Field {
-        let SourceCell { label, current, via } = *cell;
-        let sources: Vec<&str> = MATRIX_SOURCES
-            .iter()
-            .copied()
-            .filter(|source| *source == current || matrix_choices.slots.allows(source))
-            .filter(|source| matrix_choices.oscillators.allows(source))
-            .filter(|source| !via || !SOURCES_ONLY.contains(source))
-            .collect();
-        let mut choices: Vec<&str> = sources.clone();
-        let mut names = names_in(MSG_MATRIX_SOURCE_NAMES, &sources);
-        let cc_choice = if control_number(current).is_some() { current } else { pages::MIDI_CC };
-        choices.push(cc_choice);
-        names.push(synths::MSG_MIDI_CC_CHOICE.to_string());
-        let listed = matrix_choices.picker_names(&choices, &names);
-        let mut source = named_choice(label, &choices, &names, current);
-        source.names = Some(listed);
-        Field::choice(source)
-    }
-
-    pub(super) fn destination_field(
-        label: &str,
-        current: &str,
-        matrix_choices: &MatrixChoices,
-    ) -> Field {
-        let destinations: Vec<&str> = MATRIX_DESTINATIONS
-            .iter()
-            .copied()
-            .filter(|destination| {
-                *destination == current || matrix_choices.slots.allows(destination)
-            })
-            .filter(|destination| {
-                *destination == current || matrix_choices.oscillators.allows(destination)
-            })
-            .collect();
-        let names = names_in(MSG_MATRIX_DESTINATION_NAMES, &destinations);
-        let listed = matrix_choices.picker_names(&destinations, &names);
-        let mut destination = named_choice(label, &destinations, &names, current);
-        destination.names = Some(listed);
-        Field::choice(destination)
-    }
-
-    pub(super) fn cc_text(number: i64) -> String {
-        named(matrix::text::MSG_CC_SHOWN, &[(fill::NUMBER, number.into())])
-    }
-
-    pub(super) fn amount_range(amount: i64, source: &str, polarity: &str) -> String {
-        let both_ways = polarity != spec::UNIPOLAR && BIPOLAR_SOURCES.contains(&source);
-        let low = if both_ways { -amount } else { 0 };
-        let (low, high) = (Self::amount_text(low), Self::amount_text(amount));
-        named(
-            synths::MSG_PERCENT_RANGE_SHOWN,
-            &[(fill::LOW, low.as_str().into()), (fill::HIGH, high.as_str().into())],
-        )
-    }
-
-    pub(super) fn matrix_tab(sound: &Sound, wiring: &mut Wiring) -> Tab {
-        let matrix_choices = MatrixChoices::of(sound);
-        let widths = MatrixColumn::widths();
+    pub(super) fn matrix_tab(&self, app: &App, sound: &Sound, wiring: &mut Wiring) -> FieldTab {
+        let setlist = app.document.setlist();
+        let widths = MatrixColumn::widths(setlist);
         let columns = matrix_columns();
         let mut rows = Vec::new();
         for number in 1..=MATRIX_SLOTS as usize {
-            let lane = Lane { sound, number, choices: &matrix_choices };
-            let cells = columns.iter().map(|column| (column.cell)(&lane, wiring)).collect();
-            let remark = Self::lane_remark(sound, number);
+            let owner = SoundOwner::Instrument(self.name.clone());
+            let route = SoundItemRef::<MatrixRoute>::new(owner, number, sound);
+            let lane = TargetContext { app, target: &route };
+            let slot = Some(ResetTarget::Slot(MATRIX, number));
+            let cell = |setting: SettingId| wiring.with_reset(slot, setting_field(setting, &lane));
+            let cells = columns.iter().map(|column| cell(column.setting)).collect();
+            let remark = lane_remark(&sound.synth().list_item(number), setlist);
             let caption = (number == 1).then(MatrixColumn::caption);
             let label = named(matrix::text::MSG_LANE_LABEL, &[(fill::NUMBER, number.into())]);
-            let lane = TableRowControl {
+            let lane_row = TableRowControl {
                 cells,
                 widths: widths.clone(),
                 caption,
                 remark: Some(remark.clone()),
             };
-            let source = Write::Item(spec::MATRIX, number, spec::SOURCE);
-            let row = Field::row_of_cells(&label, lane);
-            rows.push(wiring.with_reset(source, row));
-            if let Some(cells) = Self::cc_cells(sound, number, wiring) {
+            let control_cells = control_cells(&lane, cell);
+            rows.push(wiring.with_reset(slot, Field::row_of_cells(&label, lane_row)));
+            if let Some(cells) = control_cells {
                 let cc_row = TableRowControl {
                     cells,
                     widths: widths.clone(),
                     caption: None,
                     remark: Some(remark),
                 };
-                let row = Field::row_of_cells("", cc_row);
-                rows.push(wiring.with_reset(source, row));
+                rows.push(wiring.with_reset(slot, Field::row_of_cells("", cc_row)));
             }
         }
-        Tab::new(synths::MSG_MATRIX_TAB, vec![TabColumn::new(None, rows)])
+        FieldTab::new(synths::MSG_MATRIX_TAB, vec![TabColumn::new(None, rows)])
     }
+}
 
-    pub(super) fn amount_text(amount: i64) -> String {
-        let template =
-            if amount == 0 { marks::MSG_PERCENT_SHOWN } else { synths::MSG_SIGNED_PERCENT_SHOWN };
-        let fill_name = if amount == 0 { fill::PERCENT } else { fill::NUMBER };
-        named(template, &[(fill_name, amount.into())])
+/// The cells of the row under a lane, where its Source or Via reads a MIDI CC: the number of each CC read, under its
+/// Source or its Via, the Source's cell left blank where only the Via reads one.
+fn control_cells(lane: &RouteCells<'_>, cell: impl Fn(SettingId) -> Field) -> Option<Vec<Field>> {
+    let shown = |setting: SettingId| {
+        let facts = lane.target.row_facts(&lane.app.document, setting)?;
+        Some(facts).filter(|facts| facts.is_shown).map(|_| cell(setting))
+    };
+    let (source, via) = (SOURCE.id().again(), VIA.id().again());
+    let (source_cell, via_cell) = (shown(source), shown(via));
+    if source_cell.is_none() && via_cell.is_none() {
+        return None;
     }
+    let blank = || {
+        let facts = lane.target.row_facts(&lane.app.document, source);
+        let labels = facts.and_then(|facts| lane.target.field_labels(&facts));
+        Field::fixed(&labels.map(|labels| labels.full).unwrap_or_default(), "")
+    };
+    let mut cells = vec![source_cell.unwrap_or_else(blank)];
+    cells.extend(via_cell);
+    Some(cells)
+}
 
-    fn lane_remark(sound: &Sound, number: usize) -> String {
-        let slot_text = |name: &str| text(&sound.matrix_setting(number, name));
-        let source = slot_text(spec::SOURCE);
-        let source_shown = match control_number(&source) {
-            Some(control) => Self::cc_text(control),
-            None => named_in(MSG_MATRIX_SOURCE_NAMES, &source),
-        };
-        let destination = named_in(MSG_MATRIX_DESTINATION_NAMES, &slot_text(spec::DESTINATION));
-        let range = Self::amount_range(
-            sound.matrix_setting(number, spec::AMOUNT).as_i64().unwrap_or(0),
-            &source,
-            &slot_text(spec::POLARITY),
-        );
-        named(
-            matrix::text::MSG_ROUTE_REMARK,
-            &[
-                (fill::SOURCE, source_shown.as_str().into()),
-                (fill::DESTINATION, destination.as_str().into()),
-                (fill::RANGE, range.as_str().into()),
-            ],
-        )
-    }
+/// A route's Amount as its cell shows it.
+pub(super) fn amount_text(amount: i64, setlist: &Setlist) -> String {
+    shown_number(&AMOUNT.format(), amount, setlist)
+}
 
-    fn cc_cells(sound: &Sound, number: usize, wiring: &mut Wiring) -> Option<Vec<Field>> {
-        let read = |name: &str| control_number(&text(&sound.matrix_setting(number, name)));
-        let (source, via) = (read(spec::SOURCE), read(spec::VIA));
-        if source.is_none() && via.is_none() {
-            return None;
-        }
-        let numbered = |label: &str| named(label, &[(fill::NUMBER, number.into())]);
-        let source_label = numbered(synths::MSG_SLOT_SOURCE_CC_LABEL);
-        let source_cell = match source {
-            Some(control) => wiring.connected(
-                Write::Item(spec::MATRIX, number, SOURCE_CC),
-                Self::cc_cell(&source_label, control),
-            ),
-            None => Field::fixed(&source_label, ""),
-        };
-        let mut cells = vec![source_cell];
-        if let Some(control) = via {
-            cells.push(wiring.connected(
-                Write::Item(spec::MATRIX, number, VIA_CC),
-                Self::cc_cell(&numbered(synths::MSG_SLOT_VIA_CC_LABEL), control),
-            ));
-        }
-        Some(cells)
-    }
+/// A CC a route reads, as the line under the table names it.
+pub(super) fn control_text(number: i64) -> String {
+    named(matrix::text::MSG_CC_SHOWN, &[(fill::NUMBER, number.into())])
+}
 
-    fn cc_cell(label: &str, control: i64) -> Field {
-        Field::number(NumberField {
-            label,
-            number: Some(control),
-            lowest: Some(0),
-            highest: Some(MAX_CC_NUMBER),
-            start: DEFAULT_CC,
-            shown: Some(Self::cc_text(control)),
-            prompt: Some(messages::MSG_MIDI_CC_TITLE.to_string()),
-            ..NumberField::default()
-        })
-        .with_clear(Clearing::Reset)
-    }
+/// The range a route moves its destination over: both ways where it reads a source swinging both ways and is not
+/// Unipolar, else from none.
+fn amount_range(route: &MatrixRoute, setlist: &Setlist) -> String {
+    let amount = route.get(&AMOUNT);
+    let both_ways = route.get(&POLARITY) != Polarity::Unipolar
+        && BIPOLAR_SOURCES.contains(&route.get(&SOURCE).as_str());
+    let low = if both_ways { -amount } else { 0 };
+    let (low, high) = (amount_text(low, setlist), amount_text(amount, setlist));
+    named(
+        synths::MSG_PERCENT_RANGE_SHOWN,
+        &[(fill::LOW, low.as_str().into()), (fill::HIGH, high.as_str().into())],
+    )
+}
+
+/// The line saying what a lane does: what it reads, what it moves, and over what range.
+fn lane_remark(route: &MatrixRoute, setlist: &Setlist) -> String {
+    let control = MatrixRoute::row(SOURCE.id().again()).map(|row| row.value.own(route));
+    let source_shown = match control {
+        Some(PlainValue::Whole(control)) => control_text(control),
+        _ => named_in(source_names(), &route.get(&SOURCE)),
+    };
+    let destination = named_in(destination_names(), route.get(&DESTINATION));
+    let range = amount_range(route, setlist);
+    named(
+        matrix::text::MSG_ROUTE_REMARK,
+        &[
+            (fill::SOURCE, source_shown.as_str().into()),
+            (fill::DESTINATION, destination.as_str().into()),
+            (fill::RANGE, range.as_str().into()),
+        ],
+    )
 }

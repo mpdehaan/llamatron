@@ -15,7 +15,7 @@ use std::f64::consts::TAU;
 
 use llamatron_model::objects::choices::constants::visualizers;
 
-use super::color::{note_color, Brightness, Energy, Limiter, TRACK_COLORS};
+use super::color::{note_color, Brightness, Limiter, NoteGlow, TRACK_COLORS};
 use super::picture::{Color, Painter, Picture, CHANNELS};
 use super::{squared, FrameInput, HALF, MAX_VELOCITY};
 /// The fewest colors a palette blends between.
@@ -29,7 +29,7 @@ const BLUE_FALLING_GREEN: i64 = 3;
 const BLUE_RISING_RED: i64 = 4;
 
 /// The Visualizer setting's choice that shows this visualizer.
-pub const OPTION: &str = visualizers::PLASMA;
+pub(crate) const OPTION: &str = visualizers::PLASMA;
 
 const SUPERSAMPLE: usize = 2;
 const COLOR_STEP_SHIFT: u32 = 3;
@@ -133,27 +133,27 @@ fn palette_of(colors: &[Color]) -> Vec<[f64; CHANNELS]> {
 }
 
 /// Sine waves drifting in the playing tracks' colors.
-pub struct Plasma {
+pub(crate) struct Plasma {
     rows: usize,
     columns: usize,
     edges: Vec<f64>,
     time: f64,
     nudge: f64,
-    energy: Energy,
+    energy: NoteGlow,
     colors: BTreeMap<usize, Color>,
     palette: Vec<[f64; CHANNELS]>,
     limiter: Limiter,
 }
 
 impl Plasma {
-    pub fn new() -> Plasma {
+    pub(crate) fn new() -> Plasma {
         Plasma {
             rows: 0,
             columns: 0,
             edges: Vec::new(),
             time: 0.0,
             nudge: 0.0,
-            energy: Energy::new(ENERGY_PER_NOTE, ENERGY_RISE_PER_SECOND, ENERGY_KEPT_PER_SECOND),
+            energy: NoteGlow::new(ENERGY_PER_NOTE, ENERGY_RISE_PER_SECOND, ENERGY_KEPT_PER_SECOND),
             colors: BTreeMap::new(),
             palette: palette_of(&QUIET_COLORS),
             limiter: Limiter::new(BRIGHTNESS),

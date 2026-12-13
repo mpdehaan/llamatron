@@ -5,35 +5,35 @@
 
 mod settings;
 mod sound;
+pub(crate) mod text;
 
-use llamatron_core::editing::kinds::whole::Whole;
-use llamatron_core::editing::setting_declaration::SettingDeclaration;
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::setting::Setting;
 
 pub use self::settings::AdsrEnvelope;
-pub use self::sound::*;
-use super::{text, LONGEST_DECAY};
+pub(crate) use self::sound::*;
+use super::{text as shared, LONGEST_DECAY};
 use crate::constants::spec;
-use crate::{keys, Layout, Offers, Part};
+use crate::synth::text as synth_text;
+use crate::{declared, MatrixOffers, Part};
 
 /// The longest the ADSR holds full before its decay, in milliseconds, and where its Decay and Sustain start.
 const LONGEST_HOLD: i64 = 2_000;
 const STARTING_DECAY: i64 = 300;
 const STARTING_SUSTAIN: i64 = 60;
 
-pub static HOLD: SettingDeclaration<Whole> =
-    keys::milliseconds(spec::HOLD, text::MSG_HOLD, (0, LONGEST_HOLD));
-pub static DECAY: SettingDeclaration<Whole> =
-    keys::milliseconds(spec::DECAY, text::MSG_DECAY, (0, LONGEST_DECAY)).starting(STARTING_DECAY);
-pub static SNAP: SettingDeclaration<Whole> = keys::percent(spec::SNAP, text::MSG_SNAP, 0);
-pub static SUSTAIN: SettingDeclaration<Whole> =
-    keys::percent(spec::SUSTAIN, text::MSG_SUSTAIN, STARTING_SUSTAIN);
+pub(crate) static HOLD: Setting<WholeKind> =
+    declared::milliseconds(spec::HOLD, synth_text::MSG_HOLD, (0, LONGEST_HOLD));
+pub(crate) static DECAY: Setting<WholeKind> =
+    declared::milliseconds(spec::DECAY, synth_text::MSG_DECAY, (0, LONGEST_DECAY))
+        .defaulting_to(STARTING_DECAY);
+pub(crate) static SNAP: Setting<WholeKind> = declared::percent(spec::SNAP, text::MSG_SNAP, 0);
+pub(crate) static SUSTAIN: Setting<WholeKind> =
+    declared::percent(spec::SUSTAIN, shared::MSG_SUSTAIN, STARTING_SUSTAIN);
 
 pub static ADSR: Part = Part {
     name: spec::ADSR,
     shown_name: text::MSG_ADSR_NAME,
-    settings: &[],
-    layout: Layout::Object,
-    starts_on: &[],
-    offers: Offers::NOTHING,
+    offers: MatrixOffers::NOTHING,
     unhooks: &[],
 };

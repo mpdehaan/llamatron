@@ -180,12 +180,12 @@ flowchart TD
 
 | Crate | Folder | What it holds | Modules |
 | --- | --- | --- | --- |
-| checks | `development/checks/` | What the commit check's readers of the Rust source share: the walk of the source's files, and the lines a change adds. | `chains`, `import_groups`, `lint_limits`, `named_values`, `object_privacy`, `page_drawing`, `parent_imports`, `preludes`, `rename_only`, `retired_names`, `rust_names`, `shared_keys`, `touched_functions`, `unused_items` |
+| checks | `development/checks/` | What the commit check's readers of the Rust source share: the walk of the source's files, and the lines a change adds. | `chains`, `import_groups`, `lint_limits`, `named_values`, `object_privacy`, `page_drawing`, `parent_imports`, `preludes`, `rename_only`, `retired_names`, `rust_names`, `setting_keys`, `shared_keys`, `sound_outputs`, `touched_functions`, `type_names`, `unused_items` |
 | math | `src/math/` | llamatron's exact arithmetic and random sources, the bottom layer every other crate stands on: rationals for lengths and times, mixed numbers, and the random numbers the generators draw. | `constants`, `mersenne_twister`, `number`, `rational` |
 | midi | `src/midi/` | MIDI's numbers. | `control`, `drums`, `midi_file` |
 | music-theory | `src/music_theory/` | What the music theory notes state as rules a program runs: chords as Roman numerals in a key, and the pull of a change from one chord to the next. | `constants`, `hook_measures`, `numeral`, `tune` |
-| strings | `src/strings/` | Every message llamatron shows or raises, in `src/strings/src/text/`, a module for each way a message is used; `template`, which fills a message's blanks by name; and `utils`, the few lookups no other crate owns. | `characters`, `generator_texts`, `shown`, `spoken`, `template`, `text`, `utils` |
-| core | `src/core/` | What several layers of llamatron must share and no layer below them can hold, kept small: the data of a set's file, which the model reads and writes and each part of a sound reads and writes itself from, and how an object describes what can be edited of it, which the model's objects give and the tracker draws. | `data`, `editing`, `units` |
+| strings | `src/strings/` | Every message llamatron shows or raises that no registered component owns, in `src/strings/src/text/`, a module for each way a message is used; `template`, which fills a message's blanks by name; and `utils`, the few lookups no other crate owns. | `characters`, `shown`, `spoken`, `template`, `text`, `utils` |
+| core | `src/core/` | What several layers of llamatron must share and no layer below them can hold, kept small: the data of a set's file, which the model reads and writes and each part of a sound reads and writes itself from, and how an object describes what can be edited of it, which the model's objects give and the tracker draws. | `data`, `editing` |
 | screen-reader | `src/screen_reader/` | Reads a drawn screen and moves its cursor by what is drawn, as a person does. | `interface`, `reader` |
 | synthesis | `src/synthesis/` | Every built-in synth and effect part in one subtree a part: its description, its settings, each with its kind on the instrument page, its default, its label and how its sound reads it, its layout, its own keys, limits and texts, and its sound. | `constants`, `drums`, `dsp`, `effects`, `keys`, `registry`, `settings`, `synth`, `values` |
 | backend | `src/backend/` | llamatron's backend: the built-in synths, FluidSynth, the MIDI sender and the sound card, which llamatron runs on threads of its own. | `audio`, `constants`, `daemon`, `engine`, `fluid`, `instrument`, `mixers`, `protocol`, `sender` |
@@ -445,7 +445,7 @@ The parts themselves are the synthesis crate's:
 
 | Part | Files |
 | --- | --- |
-| Oscillators | `src/synthesis/src/synth/oscillators/`, a folder each with its settings object (`settings.rs`), which the instrument page edits and the patch compiles from, and its engine's preset, and `tables.rs` |
+| Oscillators | `src/synthesis/src/synth/oscillators/`, a folder each with its settings object (`settings.rs`), which the instrument page edits and the patch compiles from, and, for the first type of each family (Basic, MechaDrum's single voice, MechaDrum's kit), the part config every sound whose oscillators are of that family falls back on, and `tables.rs` |
 | Env 1 to Env 3 | `src/synthesis/src/synth/envelopes/`, a folder each |
 | Mod 1 to Mod 4 | `src/synthesis/src/synth/modulators/`, a folder each |
 | Filter | `src/synthesis/src/synth/filters/`, a folder each |
@@ -525,8 +525,9 @@ These are deliberate:
 - **Names can change.** Everything that refers to something by name is updated
   when it's renamed, and a test checks every kind of rename.
 - **Randomness is random.** Every play and every export is a new take. The
-  tests and tools repeat a take by giving the Realizer a seed of their own,
-  which no person or command-line option reaches.
+  tests and tools repeat a take by giving the Realizer one of the fixed seeds
+  declared beside it (`src/engine/src/realizer/mod.rs`), which no person or
+  command-line option reaches.
 - **Undo is a snapshot.** After every edit the tracker keeps the set's data as
   it was, and an undo reads the set from that through the code that loads a
   file, so undo can never disagree with loading. The history lives in memory

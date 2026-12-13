@@ -3,16 +3,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The shapes a Shapes generator draws, the parts each is set by, and a shape's keys.
 
-use llamatron_core::editing::described::{Described, Entry};
-use llamatron_core::editing::kinds::one_of::OneOf;
-use llamatron_core::editing::kinds::whole::Whole;
-use llamatron_core::editing::setting_declaration::{KeyId, SettingDeclaration};
+use llamatron_core::editing::format::Format;
+use llamatron_core::editing::kinds::choice::ChoiceKind;
+use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::setting::{Setting, SettingId};
+use llamatron_core::editing::word::ClosedSet;
+use llamatron_math::constants::units::UNCHANGED_PERCENT;
+use llamatron_strings::text::fill;
 use llamatron_strings::{labels, marks};
 
 use crate::file::constants::file_format;
-use crate::kinds::checked::Checked;
-use crate::kinds::written_length::WrittenLength;
-use crate::objects::named_choice::NamedChoice;
+use crate::file::constants::file_format::ShapeThenWords;
+use crate::kinds::checked::CheckedKind;
+use crate::schema::validation::check_time_length;
+use crate::values::written_length::WrittenLength;
 
 /// A shape a Shapes generator draws over a clip: how many notes play, how loud, how long.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -22,29 +26,25 @@ pub enum Shape {
     Articulate,
 }
 
-impl NamedChoice for Shape {
-    fn every() -> &'static [Shape] {
-        &[Shape::Density, Shape::Swell, Shape::Articulate]
-    }
+impl ClosedSet for Shape {
+    const ALL: &'static [Shape] = &[Shape::Density, Shape::Swell, Shape::Articulate];
+    const WORDS: &'static [&'static str] = &[
+        file_format::ShapeWords::DENSITY,
+        file_format::ShapeWords::SWELL,
+        file_format::ShapeWords::ARTICULATE,
+    ];
+}
 
-    fn word(self) -> &'static str {
-        match self {
-            Shape::Density => file_format::Shape::DENSITY,
-            Shape::Swell => file_format::Shape::SWELL,
-            Shape::Articulate => file_format::Shape::ARTICULATE,
-        }
-    }
-
-    fn shown_name(self) -> &'static str {
+impl Shape {
+    /// The name a page shows the value by.
+    pub fn shown_name(self) -> &'static str {
         match self {
             Shape::Density => labels::MSG_DENSITY_SHAPE,
             Shape::Swell => labels::MSG_SWELL_SHAPE,
             Shape::Articulate => labels::MSG_ARTICULATE_SHAPE,
         }
     }
-}
 
-impl Shape {
     /// The name the Arrange page's details give the shape by.
     pub fn details_name(self) -> &'static str {
         match self {
@@ -55,75 +55,62 @@ impl Shape {
     }
 }
 
-/// A part of a shape: where it starts and ends, how long it takes and what it does after.
+/// What a shape does once it has run its length.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ShapePart {
-    Start,
-    End,
-    Over,
-    Then,
+pub enum ShapeThen {
+    /// Stays at its end.
+    Hold,
+    /// Starts again from its start.
+    Repeat,
+    /// Runs back to its start, then forth again.
+    Bounce,
 }
 
-impl NamedChoice for ShapePart {
-    fn every() -> &'static [ShapePart] {
-        &[ShapePart::Start, ShapePart::End, ShapePart::Over, ShapePart::Then]
-    }
-
-    fn word(self) -> &'static str {
-        match self {
-            ShapePart::Start => file_format::RampPart::START,
-            ShapePart::End => file_format::RampPart::END,
-            ShapePart::Over => file_format::RampPart::OVER,
-            ShapePart::Then => file_format::ShapePart::THEN,
-        }
-    }
-
-    fn shown_name(self) -> &'static str {
-        match self {
-            ShapePart::Start => labels::MSG_START_SHAPE_PART,
-            ShapePart::End => labels::MSG_END_SHAPE_PART,
-            ShapePart::Over => labels::MSG_OVER_SHAPE_PART,
-            ShapePart::Then => labels::MSG_THEN_SHAPE_PART,
-        }
-    }
-}
-
-impl ShapePart {
-    /// The label of the part's field, a template filled with the shape's name.
-    pub fn field_label(self) -> &'static str {
-        match self {
-            ShapePart::Start => labels::MSG_START_SHAPE_FIELD,
-            ShapePart::End => labels::MSG_END_SHAPE_FIELD,
-            ShapePart::Over => labels::MSG_OVER_SHAPE_FIELD,
-            ShapePart::Then => labels::MSG_THEN_SHAPE_FIELD,
-        }
-    }
+impl ClosedSet for ShapeThen {
+    const ALL: &'static [ShapeThen] = &[ShapeThen::Hold, ShapeThen::Repeat, ShapeThen::Bounce];
+    const WORDS: &'static [&'static str] =
+        &[ShapeThenWords::HOLD, ShapeThenWords::REPEAT, ShapeThenWords::BOUNCE];
 }
 
 /// A shape's four keys: the percent it starts and ends at, how long it takes as written, and what it does after.
-pub struct ShapeKeys {
-    pub start: SettingDeclaration<Whole>,
-    pub end: SettingDeclaration<Whole>,
-    pub over: SettingDeclaration<Checked<WrittenLength>>,
-    pub then: SettingDeclaration<OneOf>,
+pub struct ShapeSettings {
+    pub start: Setting<WholeKind>,
+    pub end: Setting<WholeKind>,
+    pub over: Setting<CheckedKind<WrittenLength>>,
+    pub then: Setting<ChoiceKind<ShapeThen>>,
 }
 
-impl ShapeKeys {
-    /// The key of a part, by the file's word for it.
-    pub fn id_of(&self, part: &str) -> Option<KeyId> {
-        let parts = [
-            (file_format::RampPart::START, self.start.id()),
-            (file_format::RampPart::END, self.end.id()),
-            (file_format::RampPart::OVER, self.over.id()),
-            (file_format::ShapePart::THEN, self.then.id()),
-        ];
-        parts.into_iter().find(|(word, _)| *word == part).map(|(_, id)| id)
+/// How many parts a shape is set by: its start, end, length and what it does after.
+const PARTS_A_SHAPE: usize = 4;
+
+impl ShapeSettings {
+    /// A shape's keys, by its four file words and labels, its start and end held within a range of its own.
+    pub(crate) const fn of(
+        [start, end, over, then]: [(&'static str, &'static str); PARTS_A_SHAPE],
+        percent: WholeKind,
+    ) -> ShapeSettings {
+        ShapeSettings {
+            start: shape_percent(start, percent).short(labels::MSG_START_SHAPE_PART),
+            end: shape_percent(end, percent).short(labels::MSG_END_SHAPE_PART),
+            over: Setting::optional(over.0, over.1, CheckedKind::by(check_time_length))
+                .short(labels::MSG_OVER_SHAPE_PART),
+            then: Setting::new(then.0, then.1, ChoiceKind::as_written())
+                .short(labels::MSG_THEN_SHAPE_PART),
+        }
     }
 
-    /// The shape's entries, in the file's order.
-    pub fn entries<O: Described<C>, C>(&'static self) -> Vec<Entry<O, C>> {
-        let start_and_end = [Entry::of(&self.start), Entry::of(&self.end)];
-        let over_and_then = [Entry::of(&self.over), Entry::of(&self.then)];
-        start_and_end.into_iter().chain(over_and_then).collect()
+    /// The keys of its parts, in the file's order.
+    pub(crate) fn ids(&self) -> Vec<SettingId> {
+        vec![self.start.id(), self.end.id(), self.over.id(), self.then.id()]
     }
+}
+
+/// A shape's start or end, in percent, stepped from where it leaves the music as it is.
+const fn shape_percent(
+    (name, label): (&'static str, &'static str),
+    percent: WholeKind,
+) -> Setting<WholeKind> {
+    Setting::optional(name, label, percent)
+        .resting(UNCHANGED_PERCENT)
+        .shown_as(Format::filled(marks::MSG_PERCENT_SHOWN, fill::PERCENT))
 }

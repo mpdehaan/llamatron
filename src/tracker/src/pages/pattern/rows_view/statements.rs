@@ -8,13 +8,12 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
     DIVIDING_OPERATORS, DRAW_NAMES, OPERATORS, RESULT_COMPARISONS, VALUE_NAMES,
 };
-use llamatron_model::schema::tables::limits::MAX_STATEMENT_NUMBER;
-use llamatron_model::schema::tables::pattern_rows::row_label;
+use llamatron_model::schema::tables::pattern_rows::{row_label, MAX_STATEMENT_NUMBER};
 use llamatron_strings::{errors, messages};
 
 use super::edits::{RowEdit, RowQuestion};
 use super::keys::RowCell;
-use super::{data_text, Rows};
+use super::{data_text, RowsViewInputs};
 use crate::pages::pattern::statements::{new_statement, with_operator, with_part};
 use crate::prelude::*;
 
@@ -35,21 +34,21 @@ fn part_choices(part: &str) -> Option<Vec<Option<Data>>> {
 }
 
 #[derive(Clone)]
-pub struct StatementChange {
+pub(crate) struct StatementChange {
     kind: &'static str,
     part: &'static str,
     statement: Option<Data>,
 }
 
-pub struct StatementQuestion {
-    pub title: String,
-    pub change: StatementChange,
-    pub choices: Option<Vec<Option<Data>>>,
-    pub current: Option<Data>,
+pub(crate) struct StatementQuestion {
+    pub(crate) title: String,
+    pub(crate) change: StatementChange,
+    pub(crate) choices: Option<Vec<Option<Data>>>,
+    pub(crate) current: Option<Data>,
 }
 
 impl StatementQuestion {
-    pub fn shown_choices(&self) -> Vec<String> {
+    pub(crate) fn shown_choices(&self) -> Vec<String> {
         let choices = self.choices.as_deref().unwrap_or_default();
         choices
             .iter()
@@ -57,18 +56,18 @@ impl StatementQuestion {
             .collect()
     }
 
-    pub fn current_place(&self) -> usize {
+    pub(crate) fn current_place(&self) -> usize {
         let choices = self.choices.as_deref().unwrap_or_default();
         choices.iter().position(|choice| *choice == self.current).unwrap_or(0)
     }
 
-    pub fn current_text(&self) -> String {
+    pub(crate) fn current_text(&self) -> String {
         self.current.as_ref().map(data_text).unwrap_or_default()
     }
 }
 
 impl StatementChange {
-    pub fn with_value(&self, chosen: Option<Data>) -> RowEdit {
+    pub(crate) fn with_value(&self, chosen: Option<Data>) -> RowEdit {
         let (kind, part) = (self.kind, self.part);
         let stored = match (part, self.statement.clone(), chosen) {
             (file_format::StatementPart::REGISTER, _, None) => None,
@@ -110,7 +109,7 @@ const STATEMENT_PART_NAMES: [&str; 5] = [
     file_format::StatementPart::AGAINST,
 ];
 
-impl<'a> Rows<'a> {
+impl<'a> RowsViewInputs<'a> {
     pub(super) fn nudge_statement(&self, row: &str, step: usize, offset: i64) -> RowEdit {
         let Some((kind, place)) = Self::statement_place(row) else {
             return RowEdit::default();

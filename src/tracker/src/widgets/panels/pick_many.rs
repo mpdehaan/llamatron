@@ -8,22 +8,21 @@ use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::prelude::*;
 use crate::widgets::controls::toggle_mark::toggle_mark;
-use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 use crate::widgets::panels::picker::{Picker, PickerRow};
 use crate::widgets::{PressOutcome, Widget};
 
 const VISIBLE_CHOICES: usize = 12;
 
-pub struct PickList {
-    pub options: Vec<String>,
-    pub names: Vec<String>,
-    pub picked: Vec<String>,
-    pub cursor: usize,
+pub(crate) struct MultiPickerList {
+    pub(crate) options: Vec<String>,
+    pub(crate) names: Vec<String>,
+    pub(crate) picked: Vec<String>,
+    pub(crate) cursor: usize,
 }
 
-impl PickList {
-    pub fn picked_options(&self) -> Vec<String> {
+impl MultiPickerList {
+    pub(crate) fn picked_options(&self) -> Vec<String> {
         self.options.iter().filter(|option| self.picked.contains(option)).cloned().collect()
     }
 
@@ -50,7 +49,7 @@ impl PickList {
         )
     }
 
-    pub fn lines(&self, width: usize) -> Vec<Text> {
+    pub(crate) fn lines(&self, width: usize) -> Vec<Text> {
         let rows =
             (0..self.options.len()).map(|index| PickerRow::plain(self.pick_text(index))).collect();
         let picker = Picker { rows, cursor: self.cursor, visible_count: VISIBLE_CHOICES };
@@ -58,12 +57,7 @@ impl PickList {
     }
 }
 
-impl Widget for PickList {
-    fn measure(&self, width: usize) -> Size {
-        let lines = self.lines(width);
-        Size { width: lines.iter().map(Text::cell_len).max().unwrap_or(0), height: lines.len() }
-    }
-
+impl Widget for MultiPickerList {
     fn draw(&self, width: usize, _map: &mut Map) -> Vec<Text> {
         self.lines(width)
     }
@@ -104,7 +98,7 @@ mod tests {
         let third_name = "cycle";
         let names: Vec<String> =
             [first_name, second_name, third_name].iter().map(|name| name.to_string()).collect();
-        let mut list = PickList {
+        let mut list = MultiPickerList {
             options: names.clone(),
             names: names.clone(),
             picked: Vec::new(),

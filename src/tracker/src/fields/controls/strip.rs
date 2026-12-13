@@ -4,15 +4,15 @@
 //! Draws the slots of a draw on the Draws page.
 
 use crate::fields::controls::{
-    cell_under_cursor, cells_keys, pad_right, Control, DrawOptions, RowDrawing,
+    cell_under_cursor, cells_keys, pad_right, DrawOptions, FieldControl, RowDrawing,
 };
 use crate::fields::field::{Field, KeyContext};
 use crate::keys::shown::KeyItem;
 use crate::prelude::*;
-use crate::screen::drawing::{cursor_mark, cursor_text, padded, Style};
+use crate::screen::drawing::{cursor_mark, cursor_text, padded, Styles};
 use crate::screen::text::cell_width;
 use crate::widgets::boxes::Weight;
-use crate::widgets::panels::frame::{Edge, Frame};
+use crate::widgets::panels::frame::{Frame, FrameEdge};
 use crate::widgets::viewport::center_item;
 
 const STRIP_EDGES: usize = 2;
@@ -55,9 +55,9 @@ fn slot_text(value: &str) -> String {
     named(marks::MSG_DRAW_STRIP_CELL, &[(fill::VALUE, value.into())])
 }
 
-fn rule(edge: Edge, widths: &[usize]) -> Text {
+fn rule(edge: FrameEdge, widths: &[usize]) -> Text {
     let rule = Frame::new(Weight::Light).rule(edge, widths);
-    Text::styled(&format!("{STRIP_PAD}{rule}"), Style::DIM)
+    Text::styled(&format!("{STRIP_PAD}{rule}"), Styles::DIM)
 }
 
 fn line_label(name: &str) -> String {
@@ -69,7 +69,7 @@ fn line_label(name: &str) -> String {
 fn values_start(has_cursor: bool) -> Text {
     let mark_width = cell_width(cursor_mark(has_cursor)).min(STRIP_PAD.len());
     let mut values = cursor_text(has_cursor);
-    values.append(&STRIP_PAD[mark_width..], Style::PLAIN);
+    values.append(&STRIP_PAD[mark_width..], Styles::PLAIN);
     values
 }
 
@@ -78,20 +78,20 @@ impl StripControl {
         let on_cursor = cell_with_cursor == Some(slot);
         let is_lit = self.lit == Some(slot);
         if on_cursor && is_lit {
-            return Style::DRAW_LIGHT_REVERSED;
+            return Styles::DRAW_LIGHT_REVERSED;
         }
         if on_cursor {
-            return Style::REVERSE;
+            return Styles::REVERSE;
         }
         if is_lit {
-            return Style::DRAW_LIGHT;
+            return Styles::DRAW_LIGHT;
         }
-        Style::PLAIN
+        Styles::PLAIN
     }
 }
 
-impl Control for StripControl {
-    fn cloned(&self) -> Box<dyn Control> {
+impl FieldControl for StripControl {
+    fn cloned(&self) -> Box<dyn FieldControl> {
         Box::new(self.clone())
     }
 
@@ -101,25 +101,25 @@ impl Control for StripControl {
         let widths = visible.widths();
         let bar = Frame::new(Weight::Light).bar();
         let mut numbers = Text::plain(STRIP_PAD);
-        numbers.append(&line_label(labels::MSG_DRAW_STRIP_SLOT_ROW), Style::DIM);
+        numbers.append(&line_label(labels::MSG_DRAW_STRIP_SLOT_ROW), Styles::DIM);
         let mut values = values_start(drawing.is_selected);
-        values.append(&line_label(labels::MSG_DRAW_STRIP_VALUE_ROW), Style::DIM);
+        values.append(&line_label(labels::MSG_DRAW_STRIP_VALUE_ROW), Styles::DIM);
         let shown_slots = self.cells.iter().enumerate().skip(visible.first);
         for (slot, cell) in shown_slots.take(visible.count) {
-            numbers.append(bar, Style::DIM);
-            numbers.append(&slot_text(&(slot + 1).to_string()), Style::DIM);
-            values.append(bar, Style::DIM);
+            numbers.append(bar, Styles::DIM);
+            numbers.append(&slot_text(&(slot + 1).to_string()), Styles::DIM);
+            values.append(bar, Styles::DIM);
             values.append(&slot_text(cell.value()), self.slot_style(slot, cell_with_cursor));
         }
-        numbers.append(bar, Style::DIM);
-        values.append(bar, Style::DIM);
+        numbers.append(bar, Styles::DIM);
+        values.append(bar, Styles::DIM);
         vec![
             Text::default(),
-            rule(Edge::Top, &widths),
+            rule(FrameEdge::Top, &widths),
             numbers,
-            rule(Edge::Between, &widths),
+            rule(FrameEdge::Between, &widths),
             values,
-            rule(Edge::Bottom, &widths),
+            rule(FrameEdge::Bottom, &widths),
         ]
     }
 

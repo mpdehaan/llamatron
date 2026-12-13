@@ -7,21 +7,21 @@ use llamatron_strings::legends;
 
 use super::visualizer::PageSize;
 use super::{
-    ArrangePage, GridDrawing, Place, BAR_LINE, FRAME_MARGIN, LINES_UNDER_A_SCENE,
+    ArrangeColumn, ArrangeGridDrawing, ArrangePage, BAR_LINE, FRAME_MARGIN, LINES_UNDER_A_SCENE,
     LINES_UNDER_THE_NAMES, SCENE_FRAME_RIGHT, SCENE_WIDTH,
 };
 use crate::music::lengths::Lengths;
 use crate::pages::arrange::arrange_page::clip_cells::ClipCell;
 use crate::pages::arrange::details::DetailLine;
 use crate::prelude::*;
-use crate::screen::drawing::{fit_aligned, Align, Style};
+use crate::screen::drawing::{fit_aligned, Align, Styles};
 use crate::screen::themes::text_style;
 use crate::widgets::grids::arrange_grid::{AboveRule, ArrangeGrid, CellFrame, Piece, TextKind};
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
 #[derive(Clone, Copy)]
-pub(super) struct DetailsDrawn<'a> {
+pub(super) struct DetailsImage<'a> {
     pub(super) details: &'a [DetailLine],
     pub(super) column: usize,
     pub(super) cursor_here: bool,
@@ -36,14 +36,14 @@ fn draw_add_mark(lines: &mut [Vec<Piece>], column: usize, width: usize) {
     });
     lines[BAR_LINE].push(Piece::Text {
         column,
-        text: fit_aligned(legends::What::ADD, width, Align::Center),
+        text: fit_aligned(legends::LegendWord::ADD, width, Align::Center),
         kind: TextKind::Plain,
     });
 }
 
 impl ArrangePage {
-    pub(super) fn dividers(&self, grid: GridDrawing<'_>) -> Piece {
-        let GridDrawing { app, layout, window: (first, last), .. } = grid;
+    pub(super) fn dividers(&self, grid: ArrangeGridDrawing<'_>) -> Piece {
+        let ArrangeGridDrawing { app, layout, window: (first, last), .. } = grid;
         let mut columns = Vec::new();
         for place in first + 1..=last {
             columns.push(self.cell_column(app, layout, place));
@@ -56,8 +56,8 @@ impl ArrangePage {
         }
     }
 
-    pub(super) fn grid_rule(&self, grid: GridDrawing<'_>, above: AboveRule) -> Piece {
-        let GridDrawing { app, layout, window: (first, last), .. } = grid;
+    pub(super) fn grid_rule(&self, grid: ArrangeGridDrawing<'_>, above: AboveRule) -> Piece {
+        let ArrangeGridDrawing { app, layout, window: (first, last), .. } = grid;
         let mut track_dividers = Vec::new();
         for place in first + 1..last {
             track_dividers.push(self.cell_column(app, layout, place));
@@ -72,7 +72,7 @@ impl ArrangePage {
     }
 
     /// The + of a column that adds a track.
-    pub(super) fn add_track_mark(&self, grid: GridDrawing<'_>, place: usize) -> Piece {
+    pub(super) fn add_track_mark(&self, grid: ArrangeGridDrawing<'_>, place: usize) -> Piece {
         Piece::Text {
             column: self.cell_column(grid.app, grid.layout, place) + FRAME_MARGIN + 1,
             text: marks::MSG_ADD_ROW_MARK.to_string(),
@@ -80,7 +80,7 @@ impl ArrangePage {
         }
     }
 
-    fn drums_column(&self, grid: GridDrawing<'_>) -> Option<usize> {
+    fn drums_column(&self, grid: ArrangeGridDrawing<'_>) -> Option<usize> {
         let (first, last) = grid.window;
         let place = Self::drum_start(grid.app);
         let in_sight = first < place && place <= last;
@@ -91,9 +91,9 @@ impl ArrangePage {
         &self,
         app: &App,
         lines: &mut [Vec<Piece>],
-        drawn: DetailsDrawn<'_>,
+        drawn: DetailsImage<'_>,
     ) {
-        let DetailsDrawn { details, column, cursor_here, max_width } = drawn;
+        let DetailsImage { details, column, cursor_here, max_width } = drawn;
         let picked = if cursor_here { self.picked_line(app) } else { None };
         for (place, (line, detail)) in lines.iter_mut().zip(details).enumerate() {
             let style = detail.color().map_or_else(|| detail.kind.style().to_string(), text_style);
@@ -107,8 +107,8 @@ impl ArrangePage {
         }
     }
 
-    fn draw_scene(&self, grid: GridDrawing<'_>, lines: &mut [Vec<Piece>], index: usize) {
-        let GridDrawing { app, layout, window: (first, last), .. } = grid;
+    fn draw_scene(&self, grid: ArrangeGridDrawing<'_>, lines: &mut [Vec<Piece>], index: usize) {
+        let ArrangeGridDrawing { app, layout, window: (first, last), .. } = grid;
         let places = Self::places(app);
         let count = lines.len();
         let dividers = self.dividers(grid);
@@ -118,7 +118,7 @@ impl ArrangePage {
         lines[count - 1].push(self.grid_rule(grid, AboveRule::Scene));
         self.draw_scene_heading(grid, lines, index);
         for (place, held) in places.iter().enumerate().take(last).skip(first) {
-            let Place::Track(track) = held else {
+            let ArrangeColumn::Track(track) = held else {
                 if self.on_clip_cell(index, place) {
                     lines[1].push(self.add_track_mark(grid, place));
                 }
@@ -140,17 +140,17 @@ impl ArrangePage {
 
     pub(super) fn frame(
         &self,
-        grid: GridDrawing<'_>,
+        grid: ArrangeGridDrawing<'_>,
         shown: &std::ops::Range<usize>,
     ) -> Option<CellFrame> {
-        let GridDrawing { app, layout, .. } = grid;
+        let ArrangeGridDrawing { app, layout, .. } = grid;
         let (first, last) = grid.window;
         let header = self.header_lines(app, layout);
         let names = header - LINES_UNDER_THE_NAMES;
         let style = if self.is_picking(app) || self.cut.is_some() {
-            Style::DETAILS_LOCKED
+            Styles::DETAILS_LOCKED
         } else {
-            Style::SELECTED_EDGE
+            Styles::SELECTED_EDGE
         };
         let around = |place: usize, top: usize, inside: usize| {
             let left = self.cell_column(app, layout, place) + FRAME_MARGIN;
@@ -197,7 +197,7 @@ impl ArrangePage {
         let scenes: usize = shown.clone().map(|index| self.scene_lines(app, layout, index)).sum();
         let total = header + scenes;
         let mut lines: Vec<Vec<Piece>> = (0..total).map(|_| Vec::new()).collect();
-        let grid_drawing = GridDrawing { app, layout, lengths: &lengths, window };
+        let grid_drawing = ArrangeGridDrawing { app, layout, lengths: &lengths, window };
         self.draw_header(grid_drawing, &mut lines[..header]);
         let mut start = header;
         for index in shown.clone() {

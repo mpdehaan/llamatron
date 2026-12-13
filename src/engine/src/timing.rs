@@ -7,9 +7,7 @@
 
 use llamatron_math::Rational;
 use llamatron_midi::{midi_file, MAX_VELOCITY};
-use llamatron_model::file::constants::file_format;
-use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::schema::tables::defaults::KEYSWITCH_VELOCITY;
+use llamatron_model::objects::choices::guitar::StrumDirection;
 use llamatron_model::values::scale::Scale;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::errors;
@@ -17,8 +15,11 @@ use llamatron_strings::text::fill;
 
 use crate::clip::{FinishedClip, Glides};
 use crate::error::{refused, RenderError, Rendered};
-use crate::sound::{NoteSound, ScaleNote, Sound};
+use crate::sound::{NoteSound, Playable, ScaleNote};
 use crate::units::{PERCENT, SECONDS_A_MINUTE};
+
+/// The velocity a keyswitch's note is sent at.
+const KEYSWITCH_VELOCITY: i64 = 100;
 
 /// A down-up strum turns every second chord.
 const STRUMS_A_TURN: i64 = 2;
@@ -42,16 +43,16 @@ fn glide_overlap() -> Rational {
 /// fade and loose timing as percentages, how many top notes an upstroke catches, the beat, the seed its loose timing draws
 /// from, how far into its run the clip starts, and how many chords its track strummed earlier in the run.
 #[derive(Clone, Debug, PartialEq)]
-pub struct StrumPlan {
-    pub direction: String,
-    pub gap: Rational,
-    pub fade: i64,
-    pub loose_timing: i64,
-    pub upstroke_count: Option<i64>,
-    pub beat: Rational,
-    pub seed: Option<i128>,
-    pub offset: Rational,
-    pub chords_before: i64,
+pub(crate) struct StrumPlan {
+    pub(crate) direction: StrumDirection,
+    pub(crate) gap: Rational,
+    pub(crate) fade: i64,
+    pub(crate) loose_timing: i64,
+    pub(crate) upstroke_count: Option<i64>,
+    pub(crate) beat: Rational,
+    pub(crate) seed: Option<i128>,
+    pub(crate) offset: Rational,
+    pub(crate) chords_before: i64,
 }
 
 /// A chord a strum plays: its notes with their MIDI numbers, when it starts, how many chords the run has strummed
@@ -72,14 +73,11 @@ impl StrumPlan {
         let StrummedChord { notes, time, count, place } = chord;
         let mut pitches: Vec<(i64, NoteSound)> = notes.to_vec();
         pitches.sort_by_key(|(midi, _)| *midi);
-        let down = match self.direction.as_str() {
-            file_format::StrumDirection::BY_THE_BEAT => {
-                ((time + self.offset) / self.beat).is_whole()
-            }
-            file_format::StrumDirection::DOWN_UP => {
-                (count + self.chords_before) % STRUMS_A_TURN == 0
-            }
-            other => other == generators::DOWN,
+        let down = match self.direction {
+            StrumDirection::ByTheBeat => ((time + self.offset) / self.beat).is_whole(),
+            StrumDirection::DownUp => (count + self.chords_before) % STRUMS_A_TURN == 0,
+            StrumDirection::Down => true,
+            StrumDirection::Up => false,
         };
         if !down {
             pitches.reverse();
@@ -155,7 +153,7 @@ pub fn timed_events(
 
 /// The slots a clip's sounds make, each a start and the notes that sound there, in time order; a stable sort keeps
 /// positions that start together in the clip's order.
-fn slots_of(positions: &[Sound], scale: Option<&Scale>) -> Rendered<Vec<Slot>> {
+fn slots_of(positions: &[Playable], scale: Option<&Scale>) -> Rendered<Vec<OnsetNotes>> {
     let mut slots = Vec::new();
     let mut start = Rational::ZERO;
     for position in positions {
@@ -168,7 +166,7 @@ fn slots_of(positions: &[Sound], scale: Option<&Scale>) -> Rendered<Vec<Slot>> {
 
 /// A clip's own notes as NoteEvents, each moved by the clip's onset, strummed where the clip strums, and held within
 /// the clip, a glided note overlapping a different note that follows.
-fn timed_slots(clip: &FinishedClip, slots: &[Slot], clip_length: Rational) -> Vec<NoteEvent> {
+fn timed_slots(clip: &FinishedClip, slots: &[OnsetNotes], clip_length: Rational) -> Vec<NoteEvent> {
     let mut timed = Vec::new();
     let mut strummed = 0;
     for (place, (slot_start, notes)) in slots.iter().enumerate() {
@@ -267,18 +265,18 @@ fn timed_handed(clip: &FinishedClip, clip_length: Rational) -> Vec<NoteEvent> {
     timed
 }
 
-type Slot = (Rational, Vec<(i64, NoteSound)>);
+type OnsetNotes = (Rational, Vec<(i64, NoteSound)>);
 
 /// Add the slots a position sounds from a start, everything a held sound holds included.
 fn place(
-    position: &Sound,
+    position: &Playable,
     start: Rational,
     scale: Option<&Scale>,
-    slots: &mut Vec<Slot>,
+    slots: &mut Vec<OnsetNotes>,
 ) -> Rendered<()> {
     match position {
-        Sound::Held { sound, .. } => place(sound, start, scale, slots),
-        Sound::Phrase { parts, .. } => {
+        Playable::Held { sound, .. } => place(sound, start, scale, slots),
+        Playable::Phrase { parts, .. } => {
             let mut start = start;
             for part in parts {
                 place(part, start, scale, slots)?;
@@ -295,8 +293,8 @@ fn place(
 
 /// The note a degree plays in its scale, keeping the degree's length, and nothing for a sound that is no degree.
 /// Refused where the degree has no scale, or its note is outside the MIDI range.
-pub fn degree_note(sound: &Sound, scale: Option<&Scale>) -> Rendered<Option<NoteSound>> {
-    let Sound::Degree { length, number, octave, scale_notes, half_steps } = sound else {
+pub(crate) fn degree_note(sound: &Playable, scale: Option<&Scale>) -> Rendered<Option<NoteSound>> {
+    let Playable::Degree { length, number, octave, scale_notes, half_steps } = sound else {
         return Ok(None);
     };
     let Some(scale) = scale else {
@@ -310,19 +308,19 @@ pub fn degree_note(sound: &Sound, scale: Option<&Scale>) -> Rendered<Option<Note
 }
 
 /// A degree as the note its scale plays; anything else as it is.
-fn resolve_degree(position: &Sound, scale: Option<&Scale>) -> Rendered<Sound> {
+fn resolve_degree(position: &Playable, scale: Option<&Scale>) -> Rendered<Playable> {
     match degree_note(position, scale)? {
-        Some(note) => Ok(Sound::Note(note)),
+        Some(note) => Ok(Playable::Note(note)),
         None => Ok(position.clone()),
     }
 }
 
 /// The notes one position sounds by MIDI number, in the order it holds them, keeping the longest of any pitch in the place of
 /// its first.
-fn sounding_notes(position: &Sound) -> Vec<(i64, NoteSound)> {
+fn sounding_notes(position: &Playable) -> Vec<(i64, NoteSound)> {
     match position {
-        Sound::Note(note) => vec![(note.midi, *note)],
-        Sound::Chord { notes, .. } => {
+        Playable::Note(note) => vec![(note.midi, *note)],
+        Playable::Chord { notes, .. } => {
             let mut found: Vec<(i64, NoteSound)> = Vec::new();
             for note in notes {
                 match found.iter_mut().find(|(midi, _)| *midi == note.midi) {

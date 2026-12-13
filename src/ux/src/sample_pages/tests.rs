@@ -16,7 +16,7 @@ use serde_json::Value;
 use crate::actions::{action_for, ActionId};
 use crate::description::arrange::ArrangeDescription;
 use crate::description::details::{
-    ColumnDescription, ColumnGroupDescription, DetailsDescription, FieldChoices, FieldControl,
+    ColumnDescription, ColumnGroupDescription, DetailsDescription, FieldChoices, FieldWidget,
 };
 use crate::description::info_bar::InfoBarDescription;
 use crate::description::list::ListDescription;
@@ -367,7 +367,7 @@ fn the_pattern_group_starts_on_all_and_its_picker_lists_all_and_ungrouped_then_t
     let group = |reader: &DescriptionReader| {
         reader.sidebar().and_then(|sidebar| sidebar.group.clone()).map(|group| group.title)
     };
-    let (chords, first_of_chords) = ("chords", "pushes");
+    let (chords, first_of_chords) = ("chords", "stabs");
     assert_eq!(group(&reader).as_deref(), Some(MSG_WINDOW_ALL_PATTERNS), "every pattern first");
     assert!(reader.click_group());
     let picked = reader.subwindow_rows();
@@ -571,7 +571,7 @@ fn picker_problems(
             column.fields.iter().map(|field| (column.heading.as_deref(), field))
         });
     let problems = fields.filter_map(|(heading, field)| {
-        let FieldControl::Choice { choices } = &field.control else { return None };
+        let FieldWidget::Choice { choices } = &field.control else { return None };
         let Some(choices) = choices else {
             return Some(format!("{page}: {}'s choices were not read", field.label));
         };
@@ -670,7 +670,7 @@ fn on_looseness() -> DescriptionReader {
 
 fn gauge_fraction(reader: &DescriptionReader, label: &str) -> Option<f64> {
     match reader.field(label)?.control {
-        FieldControl::Gauge { fraction, .. } => Some(fraction),
+        FieldWidget::Gauge { fraction, .. } => Some(fraction),
         _ => None,
     }
 }
@@ -709,7 +709,7 @@ fn enter_flips_a_toggle() {
     reader.press(ENTER);
     assert_eq!(
         reader.field("Mute").map(|field| field.control.clone()),
-        Some(FieldControl::Toggle { is_on: true })
+        Some(FieldWidget::Toggle { is_on: true })
     );
 }
 
