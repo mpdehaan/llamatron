@@ -52,7 +52,7 @@ fn a_draw_starts_with_blank_slots_and_its_count_adds_blanks_or_takes_the_last_aw
     let mut song = Song::at_tempo(TEMPO).expect("a song takes the tempo");
     assert_eq!(song.draw(DrawName::AD).slots(), vec![None; STARTING_SLOTS]);
     let count_row = |draw: &Draw| {
-        let row = draw_layout().row(SLOTS.id()).expect("the slots' row");
+        let row = draw_layout().into_setting(SLOTS.id()).expect("the slots' row");
         let facts = ResolvedRow::of(&row, draw, &(), draw);
         (facts.own, facts.played, facts.range)
     };

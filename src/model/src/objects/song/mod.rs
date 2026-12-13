@@ -14,7 +14,6 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, SettingsTab};
 use llamatron_core::editing::listing::move_in_list;
 use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
-use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::settings::Settings;
 use llamatron_math::rational::Rational;
 use llamatron_strings::text::fill;
@@ -413,11 +412,6 @@ impl Song {
         let (genre, subgenre) = (song.own(&GENRE), song.own(&SUBGENRE));
         song.put_style(genre.as_deref(), subgenre.as_deref());
         Ok(song)
-    }
-
-    /// Every one of the song's rows, in the file's order.
-    pub fn rows<'a>() -> Vec<SettingRow<Song, SongContext<'a>>> {
-        layout().rows()
     }
 
     /// The tabs the song's page places its settings on.

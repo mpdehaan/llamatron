@@ -53,14 +53,14 @@ impl SettingsTarget for SoundRef {
 
     fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
         let sound = self.sound(document.setlist())?;
-        SynthSound::row(setting)?.value.own(&sound).into_data()
+        SynthSound::row(setting)?.value().own(&sound).into_data()
     }
 
     fn write(&self, app: &mut App, setting: SettingId, value: Option<Data>) {
         let Some(row) = SynthSound::row(setting) else { return };
         SoundOwner::Instrument(self.instrument.clone()).change(app, |sound| {
             let mut changed = sound.synth().clone();
-            let stored = row.value.store(&mut changed, &PlainValue::of(value.as_ref()));
+            let stored = row.value().store(&mut changed, &PlainValue::of(value.as_ref()));
             Some(stored.map(|()| changed.to_data()))
         });
     }
@@ -105,8 +105,7 @@ impl InstrumentEditor {
         };
         let context = TargetContext { app, target: &target };
         let is_shown = |setting: &&SettingId| {
-            SynthSound::row(**setting)
-                .is_some_and(|row| row.shown.is_shown(&sound, &target.context()))
+            SynthSound::row(**setting).is_some_and(|row| row.is_shown(&sound, &target.context()))
         };
         let field = |setting: &SettingId| {
             wiring.with_reset(ResetTarget::of_sound(*setting), setting_field(*setting, &context))

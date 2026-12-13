@@ -12,7 +12,6 @@ mod tests;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, SettingsTab};
 use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
-use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
@@ -108,11 +107,6 @@ impl ClipSlot {
             })
             .collect();
         Data::map_of(pairs)
-    }
-
-    /// Every one of the clip's rows, in the file's order.
-    pub fn rows<'a>() -> Vec<SettingRow<ClipSlot, ClipContext<'a>>> {
-        layout().rows()
     }
 
     /// The tabs the clip's page places its keys on, after the Settings tab it places itself.

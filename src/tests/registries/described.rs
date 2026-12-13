@@ -8,7 +8,8 @@
 
 use std::any::type_name;
 
-use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::setting::SettingId;
 use llamatron_importers::import_choices::ImportChoices;
 use llamatron_model::objects::clip::settings::ClipContext;
 use llamatron_model::objects::clip::ClipSlot;
@@ -40,12 +41,14 @@ use llamatron_synthesis::synth::sound::{SoundContext, SynthSound};
 use llamatron_tracker::dialogs::new_pattern::NewPattern;
 
 /// Each setting a layout's tab places that the layout does not list, named with the tab.
-fn unlisted_placings<O: HasSettings, C>(object: &str, layout: &ObjectLayout<O, C>) -> Vec<String> {
+fn unlisted_placings<O: HasSettings, C>(object: &str, layout: ObjectLayout<O, C>) -> Vec<String> {
     let mut unlisted = Vec::new();
-    for tab in layout.placed() {
+    let tabs = layout.placed();
+    let listed: Vec<SettingId> = layout.into_settings().iter().map(ObjectSetting::id).collect();
+    for tab in tabs {
         let columns = tab.columns.iter().flat_map(|(_, settings)| settings);
         for setting in tab.top.iter().chain(columns) {
-            if layout.row(*setting).is_none() {
+            if !listed.contains(setting) {
                 unlisted.push(format!("{object}'s {} tab places {}", tab.label, setting.name()));
             }
         }
@@ -55,7 +58,7 @@ fn unlisted_placings<O: HasSettings, C>(object: &str, layout: &ObjectLayout<O, C
 
 /// Each setting a type's layout places but does not list.
 fn unlisted_in<O: HasLayout<C>, C>() -> Vec<String> {
-    unlisted_placings(type_name::<O>(), &O::layout())
+    unlisted_placings(type_name::<O>(), O::layout())
 }
 
 /// Each setting every generator kind's layout places but does not list.
@@ -64,7 +67,7 @@ fn unlisted_in_generators() -> Vec<String> {
     for entry in GENERATOR_REGISTRY {
         let layout = GeneratorSettings::of_kind(entry.name).and_then(|settings| settings.layout());
         if let Some(layout) = layout {
-            unlisted.extend(unlisted_placings(entry.name, &layout));
+            unlisted.extend(unlisted_placings(entry.name, layout));
         }
     }
     unlisted

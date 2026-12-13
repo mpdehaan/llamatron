@@ -9,7 +9,6 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::ShownChoice;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::format::Format;
-use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value::ValueAccess;
@@ -97,8 +96,8 @@ impl SoundListItem for MatrixRoute {
         MatrixRoute { settings: Settings::read(item, MatrixRoute::names().into_iter()) }
     }
 
-    fn row(setting: SettingId) -> Option<SettingRow<MatrixRoute, RouteContext>> {
-        MatrixRoute::layout().row(setting)
+    fn row(setting: SettingId) -> Option<ObjectSetting<MatrixRoute, RouteContext>> {
+        MatrixRoute::layout().into_setting(setting)
     }
 
     fn context(sound: &SynthSound) -> RouteContext {

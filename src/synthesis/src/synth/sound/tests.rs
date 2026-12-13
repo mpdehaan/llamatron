@@ -145,12 +145,12 @@ fn an_effect_block_keeps_its_effects_settings_and_its_effect_stays_in_place() {
         assert_eq!(block.item_data(), data, "{}", entry.name);
         let effect = EffectBlock::row(block::EFFECT.id()).expect("the Effect's row");
         let other = PlainValue::Text(effects::EMPTY.to_string());
-        assert_eq!(effect.value.store(&mut block, &other), Ok(()));
+        assert_eq!(effect.value().store(&mut block, &other), Ok(()));
         let keys = |data: &Data| {
             data.as_map().unwrap_or_default().iter().map(|(key, _)| key.clone()).collect::<Vec<_>>()
         };
         assert_eq!(keys(&block.item_data()), keys(&data), "{}", entry.name);
-        assert_eq!(effect.value.store(&mut block, &PlainValue::Nothing), Ok(()));
+        assert_eq!(effect.value().store(&mut block, &PlainValue::Nothing), Ok(()));
         assert_eq!(block.get(&block::EFFECT), effects::EMPTY, "{}", entry.name);
     }
 }

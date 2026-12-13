@@ -157,8 +157,8 @@ impl GeneratorSettings {
     /// Stores a plain value in a setting by the setting's id, nothing taking it out; refused for a setting the kind
     /// lacks and a value the setting does not take.
     pub fn store(&mut self, setting: SettingId, value: &PlainValue) -> Result<(), Refusal> {
-        let row = self.layout().and_then(|layout| layout.row(setting));
-        row.ok_or_else(Refusal::wrong_kind)?.value.store(self, value)
+        let row = self.layout().and_then(|layout| layout.into_setting(setting));
+        row.ok_or_else(Refusal::wrong_kind)?.value().store(self, value)
     }
 
     /// Follows a rename of a track through the settings that name a track, by the generator's kind.

@@ -125,7 +125,7 @@ fn amount_range(route: &MatrixRoute, setlist: &Setlist) -> String {
 
 /// The line saying what a lane does: what it reads, what it moves, and over what range.
 fn lane_remark(route: &MatrixRoute, setlist: &Setlist) -> String {
-    let control = MatrixRoute::row(SOURCE.id().again()).map(|row| row.value.own(route));
+    let control = MatrixRoute::row(SOURCE.id().again()).map(|row| row.value().own(route));
     let source_shown = match control {
         Some(PlainValue::Whole(control)) => control_text(control),
         _ => named_in(source_names(), &route.get(&SOURCE)),

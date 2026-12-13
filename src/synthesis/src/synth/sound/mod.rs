@@ -18,11 +18,10 @@ mod tests;
 use std::sync::OnceLock;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::edited::SavedObjectAccess;
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
-use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 
@@ -297,9 +296,9 @@ impl SynthSound {
     }
 
     /// The row of one of its own settings or of a part's type, for its page.
-    pub fn row(setting: SettingId) -> Option<SettingRow<SynthSound, SoundContext>> {
-        let own = <SynthSound as HasLayout<SoundContext>>::layout().row(setting);
-        own.or_else(|| ObjectLayout::filed(part_type_entries()).row(setting))
+    pub fn row(setting: SettingId) -> Option<ObjectSetting<SynthSound, SoundContext>> {
+        let own = <SynthSound as HasLayout<SoundContext>>::layout().into_setting(setting);
+        own.or_else(|| ObjectLayout::filed(part_type_entries()).into_setting(setting))
     }
 
     /// Whether one of the voice's connections, such as To Filter's, is off: as set by hand, else as a type standing in

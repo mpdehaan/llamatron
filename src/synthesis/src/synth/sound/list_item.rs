@@ -5,8 +5,7 @@
 //! item, written back to it as it holds its settings, and its rows standing where the sound holding it places them.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::HasSettings;
-use llamatron_core::editing::row::SettingRow;
+use llamatron_core::editing::described::{HasSettings, ObjectSetting};
 use llamatron_core::editing::setting::SettingId;
 
 use super::SynthSound;
@@ -22,7 +21,7 @@ pub trait SoundListItem: HasSettings + PartialEq {
     fn of_item(item: &Data) -> Self;
 
     /// The row of one of its settings, for its page.
-    fn row(setting: SettingId) -> Option<SettingRow<Self, Self::Context>>;
+    fn row(setting: SettingId) -> Option<ObjectSetting<Self, Self::Context>>;
 
     /// Where its rows stand in a sound.
     fn context(sound: &SynthSound) -> Self::Context;

@@ -41,7 +41,7 @@ impl<O: HasLayout<C>, C> SavedObject<C> for O {
     }
 
     fn tabs(&self) -> Vec<Tab<O, C>> {
-        O::layout().tabs()
+        O::layout().into_tabs()
     }
 }
 
@@ -95,7 +95,7 @@ fn shown_columns<O: SavedObject>(data: &Data, starts: &Data) -> Vec<ShownColumn>
         object.tabs().into_iter().flat_map(|tab| tab.bands).flat_map(|band| band.columns);
     for column in every_column {
         let rows = shown_rows(&column, &object, first);
-        first += column.rows().count();
+        first += column.settings().count();
         columns.push(ShownColumn { heading: column.heading, rows });
     }
     columns
@@ -103,7 +103,7 @@ fn shown_columns<O: SavedObject>(data: &Data, starts: &Data) -> Vec<ShownColumn>
 
 /// The rows of a column the object shows as it stands, keyed by their places, the column's first at a place.
 fn shown_rows<O: SavedObject>(column: &Column<O, ()>, object: &O, first: usize) -> Vec<ShownRow> {
-    let placed = column.rows().enumerate().map(|(offset, row)| (RowIndex(first + offset), row));
+    let placed = column.settings().enumerate().map(|(offset, row)| (RowIndex(first + offset), row));
     let shown = placed.filter(|(_, row)| row.shown.is_shown(object, &()));
     shown
         .map(|(key, row)| ShownRow { key, facts: ResolvedRow::of(row, object, &(), object) })
@@ -120,7 +120,7 @@ fn stored<O: SavedObject>(
 ) -> Result<Data, Refusal> {
     let mut object = O::from_data_over(data, starts);
     let tabs = object.tabs();
-    let row = tabs.iter().flat_map(Tab::rows).nth(key.0).ok_or_else(Refusal::wrong_kind)?;
-    row.value.store(&mut object, plain)?;
+    let row = tabs.iter().flat_map(Tab::settings).nth(key.0).ok_or_else(Refusal::wrong_kind)?;
+    row.value().store(&mut object, plain)?;
     Ok(object.to_data())
 }

@@ -7,10 +7,9 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::{AllowedValues, ShownChoice};
-use llamatron_core::editing::described::HasLayout;
+use llamatron_core::editing::described::{HasLayout, ObjectSetting};
 use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::row::SettingRow;
 
 use crate::file::constants::file_format::ChordQualityWords;
 use crate::objects::choices::morph_style::MorphStyle;
@@ -66,7 +65,7 @@ impl KnownNames for EveryName {
 /// than the one it plays, offered or worked out where the object stands, or the other side of a switch; None for a
 /// setting of text or of a list set.
 fn other_value<O: Clone + 'static, C>(
-    row: &SettingRow<O, C>,
+    row: &ObjectSetting<O, C>,
     object: &O,
     around: Option<&C>,
     played: &PlainValue,
@@ -75,11 +74,11 @@ fn other_value<O: Clone + 'static, C>(
         let other = choices.iter().rev().find(|choice| choice.value != *played);
         other.map(|choice| choice.value.clone())
     };
-    match (&row.allowed, played) {
+    match (&row.allowed(), played) {
         (AllowedValues::Between(lowest, highest), PlainValue::Whole(_) | PlainValue::Nothing) => {
             let at_highest = *played == PlainValue::Whole(*highest);
             let number = PlainValue::Whole(if at_highest { *lowest } else { *highest });
-            let takes_number = row.value.store(&mut object.clone(), &number).is_ok();
+            let takes_number = row.value().store(&mut object.clone(), &number).is_ok();
             let listed = PlainValue::Names(vec![highest.to_string()]);
             Some(if takes_number { number } else { listed })
         }
@@ -103,30 +102,34 @@ struct Filing<'f, O> {
 fn walk_every_setting<O: Clone + 'static, C>(
     new: &O,
     around: Option<&C>,
-    rows: &[SettingRow<O, C>],
+    rows: &[ObjectSetting<O, C>],
     filing: &Filing<'_, O>,
 ) {
     for row in rows {
-        let name = row.setting.unwrap_or_default();
-        let played = row.value.played(new);
+        let name = row.file_key();
+        let played = row.value().played(new);
         let Some(value) = other_value(row, new, around, &played) else { continue };
         let mut object = new.clone();
-        assert!(row.value.store(&mut object, &value).is_ok(), "{name} takes {value:?}");
+        assert!(row.value().store(&mut object, &value).is_ok(), "{name} takes {value:?}");
         let read = (filing.read)(&(filing.written)(&object));
-        assert_eq!(row.value.own(&read), row.value.own(&object), "{name} comes back from its file");
-        if played != PlainValue::Nothing && row.value.own(new) == PlainValue::Nothing {
+        assert_eq!(
+            row.value().own(&read),
+            row.value().own(&object),
+            "{name} comes back from its file"
+        );
+        if played != PlainValue::Nothing && row.value().own(new) == PlainValue::Nothing {
             let mut at_start = new.clone();
-            assert!(row.value.store(&mut at_start, &played).is_ok(), "{name} takes its start");
+            assert!(row.value().store(&mut at_start, &played).is_ok(), "{name} takes its start");
             assert_eq!(
                 (filing.written)(&at_start).get(name),
                 None,
                 "{name} at its start is left out"
             );
         }
-        if let AllowedValues::Between(_, highest) = row.allowed {
+        if let AllowedValues::Between(_, highest) = row.allowed() {
             let mut past = new.clone();
             assert!(
-                row.value.store(&mut past, &PlainValue::Whole(highest + 1)).is_err(),
+                row.value().store(&mut past, &PlainValue::Whole(highest + 1)).is_err(),
                 "{name} past its limits"
             );
         }
@@ -140,7 +143,7 @@ fn every_scene_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses
     walk_every_setting(
         &new,
         None,
-        &Scene::rows(),
+        &Scene::layout().into_settings(),
         &Filing { read: &read, written: &Scene::to_data },
     );
 }
@@ -149,7 +152,7 @@ fn every_scene_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses
 fn every_scale_setting_comes_back_from_its_file() {
     let read = |data: &Data| NamedScale::from_data(data).expect("a scale it wrote reads");
     let new = NamedScale::of(NoteName::C, ChordQualityWords::MAJOR).expect("C major");
-    let rows = NamedScale::layout().rows();
+    let rows = NamedScale::layout().into_settings();
     walk_every_setting(
         &new,
         Some(&()),
@@ -161,7 +164,7 @@ fn every_scale_setting_comes_back_from_its_file() {
 #[test]
 fn every_groove_setting_comes_back_from_its_file_and_leaves_its_start_out() {
     let read = |data: &Data| Groove::from_data(data).expect("a groove it wrote reads");
-    let rows = Groove::layout().rows();
+    let rows = Groove::layout().into_settings();
     walk_every_setting(
         &Groove::straight(1).expect("one cell is a groove"),
         None,
@@ -177,7 +180,7 @@ fn every_draw_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_
     walk_every_setting(
         &new,
         None,
-        &Draw::layout().rows(),
+        &Draw::layout().into_settings(),
         &Filing { read: &read, written: &Draw::to_data },
     );
 }
@@ -187,7 +190,7 @@ fn every_pattern_setting_comes_back_from_its_file_leaves_its_start_out_and_refus
 {
     let read = |data: &Data| Pattern::from_data(data).expect("a pattern it wrote reads");
     let new = Pattern::blank_for_scale(1, None, TrackType::Normal, None).expect("one blank step");
-    let rows = Pattern::layout().rows();
+    let rows = Pattern::layout().into_settings();
     walk_every_setting(&new, None, &rows, &Filing { read: &read, written: &Pattern::to_data });
 }
 
@@ -195,7 +198,7 @@ fn every_pattern_setting_comes_back_from_its_file_leaves_its_start_out_and_refus
 fn every_instrument_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_past_its_limits(
 ) {
     let read = |data: &Data| Instrument::from_data(data).expect("an instrument it wrote reads");
-    let rows = Instrument::layout().rows();
+    let rows = Instrument::layout().into_settings();
     walk_every_setting(
         &Instrument::off(),
         None,
@@ -206,7 +209,7 @@ fn every_instrument_setting_comes_back_from_its_file_leaves_its_start_out_and_re
 
 #[test]
 fn every_keyswitch_setting_comes_back_from_its_file_and_refuses_past_its_limits() {
-    let rows = NamedKeyswitch::layout().rows();
+    let rows = NamedKeyswitch::layout().into_settings();
     let filing = Filing { read: &NamedKeyswitch::from_data, written: &NamedKeyswitch::to_data };
     walk_every_setting(&NamedKeyswitch::default(), None, &rows, &filing);
 }
@@ -215,7 +218,7 @@ fn every_keyswitch_setting_comes_back_from_its_file_and_refuses_past_its_limits(
 fn every_set_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_past_its_limits() {
     let read = |data: &Data| Setlist::from_data(data).expect("a set it wrote reads");
     let new = Setlist::empty().expect("an empty set");
-    let rows = Setlist::layout().rows();
+    let rows = Setlist::layout().into_settings();
     walk_every_setting(&new, None, &rows, &Filing { read: &read, written: &Setlist::to_data });
 }
 
@@ -223,7 +226,12 @@ fn every_set_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_p
 fn every_song_setting_comes_back_from_its_file_and_leaves_its_start_out() {
     let read = |data: &Data| Song::from_data(data, &EveryName).expect("a song it wrote reads");
     let new = read(&Data::map_of(Vec::new()));
-    walk_every_setting(&new, None, &Song::rows(), &Filing { read: &read, written: &Song::to_data });
+    walk_every_setting(
+        &new,
+        None,
+        &Song::layout().into_settings(),
+        &Filing { read: &read, written: &Song::to_data },
+    );
 }
 
 #[test]
@@ -233,7 +241,7 @@ fn every_track_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses
     walk_every_setting(
         &new,
         None,
-        &Track::rows(),
+        &Track::layout().into_settings(),
         &Filing { read: &read, written: &Track::to_data },
     );
 }
@@ -250,7 +258,7 @@ fn every_clip_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_
     walk_every_setting(
         &new,
         None,
-        &ClipSlot::rows(),
+        &ClipSlot::layout().into_settings(),
         &Filing { read: &read, written: &ClipSlot::to_data },
     );
 }
@@ -266,6 +274,6 @@ fn every_declared_generators_setting_comes_back_from_its_file_leaves_its_start_o
         };
         let filing = Filing { read: &read, written: &GeneratorSettings::to_data };
         let of_the_set = GeneratorSettingsContext { is_built_in: false };
-        walk_every_setting(&new, Some(&of_the_set), &layout.rows(), &filing);
+        walk_every_setting(&new, Some(&of_the_set), &layout.into_settings(), &filing);
     }
 }

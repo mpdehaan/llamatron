@@ -11,7 +11,6 @@ mod tests;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings as _, ObjectLayout, SettingsTab};
 use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
-use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
@@ -83,11 +82,6 @@ impl Scene {
         let mut settings = Settings::default();
         settings.put(&NAME, Some(name.to_string()));
         Scene { settings, clip_slots: Some(Vec::new()) }
-    }
-
-    /// Every one of the scene's rows, in the file's order.
-    pub fn rows<'a>() -> Vec<SettingRow<Scene, SceneContext<'a>>> {
-        layout().rows()
     }
 
     /// The tabs the scene's page places its keys on.

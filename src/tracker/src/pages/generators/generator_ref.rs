@@ -123,7 +123,7 @@ impl SettingsTarget for GeneratorRef {
 
     fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
         let settings = self.settings(document)?;
-        settings.layout()?.row(setting)?.value.own(&settings).into_data()
+        settings.layout()?.into_setting(setting)?.value().own(&settings).into_data()
     }
 
     fn write(&self, app: &mut App, setting: SettingId, value: Option<Data>) {
@@ -137,7 +137,7 @@ impl SettingsTarget for GeneratorRef {
 
     fn row_facts(&self, document: &Document, setting: SettingId) -> Option<ResolvedRow> {
         let settings = self.settings(document)?;
-        let row = settings.layout()?.row(setting)?;
+        let row = settings.layout()?.into_setting(setting)?;
         Some(ResolvedRow::of(&row, &settings, &self.context(), &settings))
     }
 
@@ -173,7 +173,7 @@ impl GeneratorRef {
         let kind = self.kind();
         let context = self.context();
         let is_shown = |id: &SettingId| {
-            layout.row(*id).is_some_and(|row| row.shown.is_shown(settings, &context))
+            layout.setting(*id).is_some_and(|row| row.is_shown(settings, &context))
         };
         let columns_holding =
             |id: &SettingId| placed.columns.iter().filter(|(_, ids)| ids.contains(id)).count();
@@ -247,7 +247,8 @@ impl GeneratorRef {
                 continue;
             }
             if let Some(heading) = heading {
-                let own = |id: &SettingId| layout.row(*id).map(|row| row.value.own(&settings));
+                let own =
+                    |id: &SettingId| layout.setting(*id).map(|row| row.value().own(&settings));
                 let is_set = ids.iter().filter_map(own).any(|own| own != PlainValue::Nothing);
                 sections.push(Field::heading(heading, is_set));
             }

@@ -44,8 +44,8 @@ fn a_choice_left_out_again_gives_the_song_back_to_the_subgenre() {
 /// Stores a value through the song's row of a setting, as a page does.
 fn stored_through_row(choices: &mut WizardChoices, setting: SettingId, value: &PlainValue) {
     let layout = <WizardChoices as HasLayout<WizardChoicesContext<'_>>>::layout();
-    let row = layout.row(setting).expect("the song's row of the setting");
-    row.value.store(choices, value).expect("a value the row takes");
+    let row = layout.into_setting(setting).expect("the song's row of the setting");
+    row.value().store(choices, value).expect("a value the row takes");
 }
 
 #[test]

@@ -12,7 +12,6 @@ use llamatron_core::editing::allowed::ShownChoice;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
-use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::synths;
@@ -69,8 +68,8 @@ impl SoundListItem for EffectBlock {
         EffectBlock { settings: Settings::read(item, EffectBlock::words().iter().copied()) }
     }
 
-    fn row(setting: SettingId) -> Option<SettingRow<EffectBlock, ()>> {
-        <EffectBlock as HasLayout>::layout().row(setting)
+    fn row(setting: SettingId) -> Option<ObjectSetting<EffectBlock, ()>> {
+        <EffectBlock as HasLayout>::layout().into_setting(setting)
     }
 
     fn context(_sound: &SynthSound) {}

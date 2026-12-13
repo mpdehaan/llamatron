@@ -120,7 +120,7 @@ fn resolved<O: WizardObject>(
     context: &WizardChoicesContext<'_>,
     setting: SettingId,
 ) -> Option<ResolvedRow> {
-    let row = <O as HasLayout<WizardChoicesContext<'_>>>::layout().row(setting)?;
+    let row = <O as HasLayout<WizardChoicesContext<'_>>>::layout().into_setting(setting)?;
     // The wizard's objects stand on nothing but their own settings, so the object itself gives its defaults.
     Some(ResolvedRow::of(&row, object, context, object))
 }
@@ -131,8 +131,8 @@ fn stored<O: WizardObject>(
     setting: SettingId,
     value: &PlainValue,
 ) -> Result<(), Refusal> {
-    match <O as HasLayout<WizardChoicesContext<'_>>>::layout().row(setting) {
-        Some(row) => row.value.store(object, value),
+    match <O as HasLayout<WizardChoicesContext<'_>>>::layout().into_setting(setting) {
+        Some(row) => row.value().store(object, value),
         None => Ok(()),
     }
 }

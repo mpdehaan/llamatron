@@ -12,7 +12,6 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, SettingsTab};
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
-use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::text::fill;
@@ -94,11 +93,6 @@ impl Track {
             pairs.push((TrackWords::INSTRUMENT, instrument));
         }
         Data::map_of(pairs)
-    }
-
-    /// Every one of the track's rows, in the file's order.
-    pub fn rows<'a>() -> Vec<SettingRow<Track, TrackContext<'a>>> {
-        layout().rows()
     }
 
     /// The tabs the track's page places its settings on.

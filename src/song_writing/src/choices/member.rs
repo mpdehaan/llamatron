@@ -153,7 +153,7 @@ impl MemberChoices {
     pub(crate) fn touch(&self) -> Vec<TouchSetting> {
         let layout = <MemberChoices as HasLayout<WizardChoicesContext<'_>>>::layout();
         let set = |setting: &SettingId| {
-            let own = layout.row(*setting)?.value.own(self);
+            let own = layout.setting(*setting)?.value().own(self);
             (own != PlainValue::Nothing).then_some((*setting, own))
         };
         TOUCH_SETTINGS.iter().filter_map(set).collect()

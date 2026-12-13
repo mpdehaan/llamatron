@@ -18,7 +18,7 @@ use crate::editing::kind::{TakesEveryValue, ValueKind};
 use crate::editing::kinds::whole_list::NumberList;
 use crate::editing::plain::PlainValue;
 use crate::editing::refusal::{Refusal, RefusalWithNearest};
-use crate::editing::row::{CellLine, Readout, SettingRow};
+use crate::editing::row::{CellLine, Readout};
 use crate::editing::setting::{Setting, SettingId};
 use crate::editing::settings::Settings;
 use crate::editing::shown::{LeftOutText, LockRule, Visibility};
@@ -103,34 +103,54 @@ type CheckData = Box<dyn Fn(&Data) -> Result<(), RefusalWithNearest>>;
 pub(crate) type ObjectSettingColumn<O, C> = (Option<&'static str>, Vec<ObjectSetting<O, C>>);
 
 /// Where a setting stands on its object: what its declaration says of it, and what depends on the object and where it
-/// stands.
+/// stands. A page reads it as one of its rows.
 pub struct ObjectSetting<O, C = ()> {
     id: SettingId,
     name: &'static str,
-    label: &'static str,
-    short_label: Option<&'static str>,
+    /// Its full label, filled with `number` where the row is one item's of several, such as "Osc 1 Wave".
+    pub(crate) label: &'static str,
+    /// The shorter label its column shows beside the value, where it has one.
+    pub(crate) short_label: Option<&'static str>,
     offered: OfferedValues,
-    control: ControlKind,
-    format: Format,
+    pub(crate) control: ControlKind,
+    /// How a page shows the value where it is a whole number.
+    pub(crate) format: Format,
     value: MakeValueAccess<O>,
     written: WriteSetting,
     taken: CheckData,
-    shown: Visibility<O, C>,
-    line: Option<CellLine>,
-    measured: Option<Readout<O, C>>,
-    prompt: Option<String>,
+    pub(crate) shown: Visibility<O, C>,
+    /// The line of cells the row is drawn in; None for a row drawn as a field of its own.
+    pub(crate) line: Option<CellLine>,
+    /// The measure the format's second field shows, worked out from the object where it stands, such as the hertz of an
+    /// LFO's Rate.
+    pub(crate) measured: Option<Readout<O, C>>,
+    /// The title of the prompt a prompted row opens.
+    pub(crate) prompt: Option<String>,
     offering: Option<fn(&O, &C) -> Vec<ShownChoice>>,
     range: Option<fn(&O, &C) -> RangeInclusive<i64>>,
-    locked: Option<LockRule<O, C>>,
-    left_out_text: Option<LeftOutText<O, C>>,
-    names_taken: Option<fn(&O, &C) -> Vec<String>>,
-    longest: Option<usize>,
-    unavailable: Option<fn(&O, &C) -> Vec<PlainValue>>,
-    can_clear: bool,
-    above: Option<InheritedValue<O, C>>,
-    number: Option<usize>,
-    default_by: Option<fn(&O, &C) -> PlainValue>,
-    resting: Option<PlainValue>,
+    /// Where the row stands fixed showing a text in place of its value; None for a row always free.
+    pub(crate) locked: Option<LockRule<O, C>>,
+    /// The text the row shows in place of a value the object leaves out; None where it shows what it then plays.
+    pub(crate) left_out_text: Option<LeftOutText<O, C>>,
+    /// The names a name may not take where the object stands; None for a row that is no name.
+    pub(crate) names_taken: Option<fn(&O, &C) -> Vec<String>>,
+    /// The most characters a typed text takes; None for no limit of its own.
+    pub(crate) longest: Option<usize>,
+    /// The choices that cannot be taken where the object stands, such as an engine with no channel left; None where
+    /// every choice can.
+    pub(crate) unavailable: Option<fn(&O, &C) -> Vec<PlainValue>>,
+    /// Whether Bksp puts the setting back to what it plays when left out; false for a row whose every value is a choice
+    /// of its own, such as an instrument's Engine.
+    pub(crate) can_clear: bool,
+    /// Where the value comes from when the object leaves the setting out; None where it then plays its default.
+    pub(crate) above: Option<InheritedValue<O, C>>,
+    /// The number of the item the row is one of, counted from 1; None for a row of the object itself.
+    pub(crate) number: Option<usize>,
+    /// The value the object plays where it leaves the setting out, worked out from the object where it stands, such as a
+    /// switch on in one mode alone; None where that is the setting's own.
+    pub(crate) default_by: Option<fn(&O, &C) -> PlainValue>,
+    /// What an optional setting shows and steps from while the object leaves it out; None where it names nothing.
+    pub(crate) resting: Option<PlainValue>,
 }
 
 impl<O: HasSettings, C> ObjectSetting<O, C> {
@@ -305,39 +325,36 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
     pub fn defaulting_by(self, default: fn(&O, &C) -> PlainValue) -> ObjectSetting<O, C> {
         ObjectSetting { default_by: Some(default), ..self }
     }
+}
 
-    /// The entry's row, as a front end reads it.
-    fn row(&self) -> SettingRow<O, C> {
-        let allowed = match (self.offering, self.range) {
+impl<O, C> ObjectSetting<O, C> {
+    /// The setting's file key, by which a write finds it, since rows of several items can share one label.
+    pub fn file_key(&self) -> &'static str {
+        self.name
+    }
+
+    /// The setting's full label on its page.
+    pub fn label(&self) -> &'static str {
+        self.label
+    }
+
+    /// The setting's value, read and stored through the object.
+    pub fn value(&self) -> ValueAccess<O> {
+        (self.value)()
+    }
+
+    /// Whether the setting's row shows for the object as it is, where it stands.
+    pub fn is_shown(&self, object: &O, context: &C) -> bool {
+        self.shown.is_shown(object, context)
+    }
+
+    /// The values the setting allows where the object stands: its own choices or range where the object works them
+    /// out, else those its kind offers.
+    pub fn allowed(&self) -> AllowedValues<O, C> {
+        match (self.offering, self.range) {
             (Some(choices), _) => AllowedValues::OneOf(choices),
             (None, Some(range)) => AllowedValues::Range(range),
             (None, None) => (self.offered)().into(),
-        };
-        SettingRow {
-            label: self.label,
-            short_label: self.short_label,
-            setting: Some(self.name),
-            line: self.line,
-            number: self.number,
-            value: (self.value)(),
-            allowed,
-            control: self.control,
-            format: self.format,
-            measured: self.measured,
-            prompt: self.prompt.clone(),
-            shown: self.shown,
-            locked: self.locked,
-            left_out_text: self.left_out_text,
-            names_taken: self.names_taken,
-            longest: self.longest,
-            unavailable: self.unavailable,
-            can_clear: self.can_clear,
-            above: self
-                .above
-                .as_ref()
-                .map(|above| InheritedValue { source: above.source, value: above.value }),
-            default_by: self.default_by,
-            resting: self.resting.clone(),
         }
     }
 }
@@ -499,34 +516,55 @@ impl<O: HasSettings, C> ObjectLayout<O, C> {
         self.tabs.clone()
     }
 
-    /// Every entry's row, in the file's order.
-    pub fn rows(&self) -> Vec<SettingRow<O, C>> {
-        self.entries.iter().map(ObjectSetting::row).collect()
+    /// Every entry, in the file's order.
+    pub fn into_settings(self) -> Vec<ObjectSetting<O, C>> {
+        self.entries
     }
 
-    /// The row of a setting, wherever its page places it.
-    pub fn row(&self, id: SettingId) -> Option<SettingRow<O, C>> {
-        self.entries.iter().find(|entry| entry.id == id).map(ObjectSetting::row)
+    /// The entry of a setting, wherever its page places it.
+    pub fn setting(&self, id: SettingId) -> Option<&ObjectSetting<O, C>> {
+        self.entries.iter().find(|entry| entry.id == id)
     }
 
-    /// The page's tabs, each column's rows in the order the tab places its settings, the settings above its columns a band of
-    /// their own first.
-    pub(crate) fn tabs(&self) -> Vec<Tab<O, C>> {
-        let rows_of = |ids: &[SettingId]| ids.iter().filter_map(|id| self.row(*id)).collect();
-        let tab = |place: &SettingsTab| {
+    /// The entry of a setting, wherever its page places it, taken from the layout.
+    pub fn into_setting(self, id: SettingId) -> Option<ObjectSetting<O, C>> {
+        self.entries.into_iter().find(|entry| entry.id == id)
+    }
+
+    /// The page's tabs, each column's entries in the order the tab places its settings, the settings above its columns a
+    /// column group of their own first; each entry moves to the one place its page puts it.
+    pub(crate) fn into_tabs(self) -> Vec<Tab<O, C>> {
+        let mut entries: Vec<Option<ObjectSetting<O, C>>> =
+            self.entries.into_iter().map(Some).collect();
+        let mut tabs = Vec::new();
+        for place in &self.tabs {
+            let mut bands = Vec::new();
+            if !place.top.is_empty() {
+                let groups = vec![take_placed(&mut entries, &place.top)];
+                bands.push(ColumnGroup { columns: vec![Column { heading: None, groups }] });
+            }
             let columns = place.columns.iter().map(|(heading, ids)| Column {
                 heading: heading.map(str::to_string),
-                groups: vec![rows_of(ids)],
+                groups: vec![take_placed(&mut entries, ids)],
             });
-            let top = (!place.top.is_empty()).then(|| ColumnGroup {
-                columns: vec![Column { heading: None, groups: vec![rows_of(&place.top)] }],
-            });
-            let mut bands: Vec<ColumnGroup<O, C>> = top.into_iter().collect();
             bands.push(ColumnGroup { columns: columns.collect() });
-            Tab { bands }
-        };
-        self.tabs.iter().map(tab).collect()
+            tabs.push(Tab { bands });
+        }
+        tabs
     }
+}
+
+/// The entries a column places, taken from those not yet placed, in the column's order.
+fn take_placed<O, C>(
+    entries: &mut [Option<ObjectSetting<O, C>>],
+    ids: &[SettingId],
+) -> Vec<ObjectSetting<O, C>> {
+    let mut take = |id: &SettingId| {
+        let found =
+            entries.iter_mut().find(|entry| entry.as_ref().is_some_and(|entry| entry.id == *id));
+        found.and_then(Option::take)
+    };
+    ids.iter().filter_map(&mut take).collect()
 }
 
 impl<O: HasLayout<C>, C> ObjectLayout<O, C> {
@@ -733,29 +771,28 @@ mod tests {
         let entry = ObjectSetting::<LevelAndDepthPanel>::of(&LEVEL)
             .measured(|panel, _| (panel.get(&LEVEL) * LEVEL_HIGHEST) as f64);
         let panel = panel_of(vec![(LEVEL.name(), Data::whole(LEVEL_HIGHEST))]);
-        let measure = entry.row().measured.map(|measure| measure(&panel, &()));
+        let measure = entry.measured.map(|measure| measure(&panel, &()));
         assert_eq!(measure, Some((LEVEL_HIGHEST * LEVEL_HIGHEST) as f64));
     }
 
     #[test]
     fn a_row_defaulting_by_its_object_plays_what_the_object_works_out_until_it_is_set() {
         let depth = ObjectSetting::<LevelAndDepthPanel>::of(&DEPTH)
-            .defaulting_by(|panel, _| PlainValue::Whole(panel.get(&LEVEL)))
-            .row();
+            .defaulting_by(|panel, _| PlainValue::Whole(panel.get(&LEVEL)));
         let mut panel = panel_of(vec![(LEVEL.name(), Data::whole(LEVEL_HIGHEST))]);
         let default =
             |panel: &LevelAndDepthPanel| ResolvedRow::of(&depth, panel, &(), panel).default;
         assert_eq!(default(&panel), Some(PlainValue::Whole(LEVEL_HIGHEST)));
-        assert!(depth.value.store(&mut panel, &PlainValue::Whole(1)).is_ok());
-        assert_eq!(depth.value.played(&panel), PlainValue::Whole(1));
+        assert!(depth.value().store(&mut panel, &PlainValue::Whole(1)).is_ok());
+        assert_eq!(depth.value().played(&panel), PlainValue::Whole(1));
         assert_eq!(default(&panel), Some(PlainValue::Whole(LEVEL_HIGHEST)));
     }
 
     #[test]
     fn a_prompted_rows_prompt_carries_its_title_and_a_row_not_prompted_has_none() {
         let level = ObjectSetting::<LevelAndDepthPanel>::of(&LEVEL);
-        assert_eq!(level.row().prompt, None);
-        let prompted = level.prompted(PANEL_LABEL.to_string()).row();
+        assert_eq!(level.prompt, None);
+        let prompted = level.prompted(PANEL_LABEL.to_string());
         assert_eq!(prompted.prompt.as_deref(), Some(PANEL_LABEL));
     }
 
@@ -765,14 +802,13 @@ mod tests {
         static LEVELS: Setting<WholeListKind> =
             Setting::new(LEVEL_NAME, LEVEL_LABEL, WholeListKind::of(COUNT, 0, LEVEL_HIGHEST))
                 .defaulting_to(&[LEVEL_START; COUNT]);
-        let second =
-            ObjectSetting::<LevelAndDepthPanel>::place(&LEVELS, 1).labeled(DEPTH_LABEL).row();
+        let second = ObjectSetting::<LevelAndDepthPanel>::place(&LEVELS, 1).labeled(DEPTH_LABEL);
         assert_eq!(second.label, DEPTH_LABEL);
-        let mut panel = panel_of(Vec::new());
-        assert!(second.value.store(&mut panel, &PlainValue::Whole(LEVEL_HIGHEST)).is_ok());
+        let (value, mut panel) = (second.value(), panel_of(Vec::new()));
+        assert!(value.store(&mut panel, &PlainValue::Whole(LEVEL_HIGHEST)).is_ok());
         assert_eq!(panel.get(&LEVELS), [LEVEL_START, LEVEL_HIGHEST, LEVEL_START]);
-        assert!(second.value.store(&mut panel, &PlainValue::Whole(LEVEL_HIGHEST + 1)).is_err());
-        assert!(second.value.store(&mut panel, &PlainValue::Nothing).is_ok());
+        assert!(value.store(&mut panel, &PlainValue::Whole(LEVEL_HIGHEST + 1)).is_err());
+        assert!(value.store(&mut panel, &PlainValue::Nothing).is_ok());
         assert_eq!(panel.get(&LEVELS), [LEVEL_START; COUNT]);
     }
 
@@ -784,12 +820,12 @@ mod tests {
             LEVEL_LABEL,
             OptionalListKind::counted(WholeKind::between(0, LEVEL_HIGHEST), (COUNT, COUNT)),
         );
-        let second = ObjectSetting::<LevelAndDepthPanel>::place(&SLOTS, 1).row();
+        let second = ObjectSetting::<LevelAndDepthPanel>::place(&SLOTS, 1).value();
         let mut panel = panel_of(Vec::new());
-        assert!(second.value.store(&mut panel, &PlainValue::Whole(LEVEL_HIGHEST)).is_ok());
+        assert!(second.store(&mut panel, &PlainValue::Whole(LEVEL_HIGHEST)).is_ok());
         assert_eq!(panel.get(&SLOTS), [None, Some(LEVEL_HIGHEST), None]);
-        assert!(second.value.store(&mut panel, &PlainValue::Whole(LEVEL_HIGHEST + 1)).is_err());
-        assert!(second.value.store(&mut panel, &PlainValue::Nothing).is_ok());
+        assert!(second.store(&mut panel, &PlainValue::Whole(LEVEL_HIGHEST + 1)).is_err());
+        assert!(second.store(&mut panel, &PlainValue::Nothing).is_ok());
         assert_eq!(panel.get(&SLOTS), [None; COUNT]);
     }
 
@@ -797,10 +833,9 @@ mod tests {
     fn a_rows_choices_and_value_from_above_come_from_where_its_object_stands() {
         let around = Around { depth: FROM_ABOVE, levels: LEVELS_OFFERED.to_vec() };
         let panel = PlacedPanel { settings: Settings::default() };
-        let layout = PlacedPanel::layout();
-        let level = layout.row(LEVEL.id()).expect("a Level row");
-        assert_eq!(level.allowed.choices(&panel, &around).len(), around.levels.len());
-        let depth = layout.row(DEPTH.id()).expect("a Depth row");
+        let level = PlacedPanel::layout().into_setting(LEVEL.id()).expect("a Level row");
+        assert_eq!(level.allowed().choices(&panel, &around).len(), around.levels.len());
+        let depth = PlacedPanel::layout().into_setting(DEPTH.id()).expect("a Depth row");
         let above = depth.above.map(|above| above.value_for(&panel, &around));
         assert_eq!(above, Some(PlainValue::Whole(FROM_ABOVE)));
     }
@@ -809,7 +844,7 @@ mod tests {
     fn where_its_object_stands_shows_a_row_locks_it_and_puts_its_choices_out_of_reach() {
         let resolved = |entry: ObjectSetting<PlacedPanel, Around>, around: &Around| {
             let panel = PlacedPanel { settings: Settings::default() };
-            ResolvedRow::of(&entry.row(), &panel, around, &panel)
+            ResolvedRow::of(&entry, &panel, around, &panel)
         };
         let depth = || ObjectSetting::of(&DEPTH).when_in(|_, around: &Around| around.depth > 0);
         let level = || {
@@ -829,7 +864,7 @@ mod tests {
         let locked = resolved(level(), &deep);
         assert_eq!(locked.locked, Some(PANEL_LABEL));
         assert_eq!(locked.unavailable, LEVELS_OFFERED.map(PlainValue::Whole));
-        assert!(ObjectSetting::<PlacedPanel, Around>::of(&LEVEL).row().can_clear);
+        assert!(ObjectSetting::<PlacedPanel, Around>::of(&LEVEL).can_clear);
     }
 
     #[test]

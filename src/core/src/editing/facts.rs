@@ -7,11 +7,12 @@
 use crate::editing::above::InheritedFrom;
 use crate::editing::allowed::ShownChoice;
 use crate::editing::control::ControlKind;
+use crate::editing::described::ObjectSetting;
 use crate::editing::format::Format;
 use crate::editing::plain::PlainValue;
 use crate::editing::refusal::Refusal;
-use crate::editing::row::{CellLine, SettingRow};
-use crate::editing::value::TypedReading;
+use crate::editing::row::CellLine;
+use crate::editing::value::{TypedReading, ValueAccess};
 
 /// A row's facts, worked out for one object where it stands.
 pub struct ResolvedRow {
@@ -62,27 +63,28 @@ impl ResolvedRow {
     /// The facts of an object's row, the object standing where its context says, its default worked out on a copy of
     /// its own settings alone.
     pub fn of<O: Clone + 'static, C>(
-        row: &SettingRow<O, C>,
+        row: &ObjectSetting<O, C>,
         object: &O,
         context: &C,
         settings_only: &O,
     ) -> ResolvedRow {
-        let choices = row.allowed.is_one_of().then(|| row.allowed.choices(object, context));
+        let (value, allowed) = (row.value(), row.allowed());
+        let choices = allowed.is_one_of().then(|| allowed.choices(object, context));
         ResolvedRow {
             label: row.label,
             short_label: row.short_label,
-            setting: row.setting,
+            setting: Some(row.file_key()),
             line: row.line,
             number: row.number,
-            own: row.value.own(object),
+            own: value.own(object),
             choices,
             default: row.default_by.map_or_else(
-                || played_left_out(row, settings_only),
+                || played_left_out(&value, settings_only),
                 |default| Some(default(settings_only, context)),
             ),
             resting: row.resting.clone(),
-            played: row.value.played(object),
-            range: row.allowed.range(object, context).map(|range| (*range.start(), *range.end())),
+            played: value.played(object),
+            range: allowed.range(object, context).map(|range| (*range.start(), *range.end())),
             // A source that gives nothing where the object stands, such as a player's type that sets none of a
             // Musician's touch, is no source there.
             above: row
@@ -101,7 +103,7 @@ impl ResolvedRow {
             can_clear: row.can_clear,
             measured: row.measured.as_ref().map(|measured| measured(object, context)),
             prompt: row.prompt.clone(),
-            reading: row.value.reading(),
+            reading: value.reading(),
         }
     }
 
@@ -146,13 +148,10 @@ impl ResolvedRow {
     }
 }
 
-/// The value an object plays with a row's setting left out; None where it then plays nothing of its own.
-fn played_left_out<O: Clone + 'static, C>(
-    row: &SettingRow<O, C>,
-    object: &O,
-) -> Option<PlainValue> {
+/// The value an object plays with a setting left out; None where it then plays nothing of its own.
+fn played_left_out<O: Clone + 'static>(value: &ValueAccess<O>, object: &O) -> Option<PlainValue> {
     let mut left_out = object.clone();
-    row.value.store(&mut left_out, &PlainValue::Nothing).ok()?;
-    let played = row.value.played(&left_out);
+    value.store(&mut left_out, &PlainValue::Nothing).ok()?;
+    let played = value.played(&left_out);
     (played != PlainValue::Nothing).then_some(played)
 }

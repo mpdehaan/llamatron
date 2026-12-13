@@ -237,7 +237,7 @@ impl<I: SoundListItem + 'static> SettingsTarget for SoundItemRef<I> {
     }
 
     fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
-        I::row(setting)?.value.own(&self.item(document)?).into_data()
+        I::row(setting)?.value().own(&self.item(document)?).into_data()
     }
 
     fn write(&self, app: &mut App, setting: SettingId, value: Option<Data>) {
@@ -245,7 +245,7 @@ impl<I: SoundListItem + 'static> SettingsTarget for SoundItemRef<I> {
         self.owner.change(app, |sound| {
             let held: I = sound.synth().list_item(self.number);
             let mut item = held.clone();
-            let stored = row.value.store(&mut item, &PlainValue::of(value.as_ref()));
+            let stored = row.value().store(&mut item, &PlainValue::of(value.as_ref()));
             let changed = stored.map(|()| sound.with_item(I::LIST, self.number, item.item_data()));
             // An item left as it was is not written, so that the sound gains no empty item before it.
             (changed.is_err() || item != held).then_some(changed)

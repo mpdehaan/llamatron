@@ -251,7 +251,7 @@ fn first_label_under(heading: &str) -> &'static str {
     let tab = layout.placed().into_iter().next().expect("the Accompaniment's tab");
     let (_, ids) =
         tab.columns.into_iter().find(|(each, _)| *each == Some(heading)).expect("the column");
-    layout.row(ids[0]).expect("its first setting").label
+    layout.setting(ids[0]).expect("its first setting").label()
 }
 
 #[test]
@@ -317,12 +317,12 @@ fn labels_shown_in(mode: AccompanimentMode) -> Vec<&'static str> {
     let mut accompaniment =
         GeneratorSettings::of_kind(generators::ACCOMPANIMENT).expect("the kind");
     accompaniment.set(&MODE, Some(mode)).expect("the mode");
-    let rows = accompaniment.layout().expect("the layout").rows();
+    let rows = accompaniment.layout().expect("the layout").into_settings();
     rows.into_iter()
         .filter(|row| {
-            row.shown.is_shown(&accompaniment, &GeneratorSettingsContext { is_built_in: false })
+            row.is_shown(&accompaniment, &GeneratorSettingsContext { is_built_in: false })
         })
-        .map(|row| row.label)
+        .map(|row| row.label())
         .collect()
 }
 

@@ -10,7 +10,6 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::ShownChoice;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::text::TypedTextKind;
-use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_strings::{labels, synths};
@@ -62,8 +61,8 @@ impl SoundListItem for ModulatorSlot {
         ModulatorSlot { settings: Settings::read(item, ModulatorSlot::words().iter().copied()) }
     }
 
-    fn row(setting: SettingId) -> Option<SettingRow<ModulatorSlot, ()>> {
-        <ModulatorSlot as HasLayout>::layout().row(setting)
+    fn row(setting: SettingId) -> Option<ObjectSetting<ModulatorSlot, ()>> {
+        <ModulatorSlot as HasLayout>::layout().into_setting(setting)
     }
 
     fn context(_sound: &SynthSound) {}

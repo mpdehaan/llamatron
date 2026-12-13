@@ -8,11 +8,10 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, HasSettings as _};
+use llamatron_core::editing::described::{HasLayout, HasSettings as _, ObjectSetting};
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refusal::Refusal;
-use llamatron_core::editing::row::SettingRow;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::clip::{self, ClipContext, ClipSlot};
@@ -155,8 +154,8 @@ pub(crate) trait LayoutObjectTarget: Clone + 'static {
 /// The object's row of a setting, its context standing wherever the caller's does.
 fn layout_row<'a, T: LayoutObjectTarget>(
     setting: SettingId,
-) -> Option<SettingRow<T::Object, T::Context<'a>>> {
-    <T::Object as HasLayout<T::Context<'a>>>::layout().row(setting)
+) -> Option<ObjectSetting<T::Object, T::Context<'a>>> {
+    <T::Object as HasLayout<T::Context<'a>>>::layout().into_setting(setting)
 }
 
 /// A change to an object storing a value through its row of a setting.
@@ -165,7 +164,7 @@ fn stored_through<T: LayoutObjectTarget>(
     value: Option<Data>,
 ) -> impl FnOnce(&mut T::Object) -> Result<(), Refusal> {
     move |object| match layout_row::<T>(setting) {
-        Some(row) => row.value.store(object, &PlainValue::of(value.as_ref())),
+        Some(row) => row.value().store(object, &PlainValue::of(value.as_ref())),
         None => Ok(()),
     }
 }
@@ -179,7 +178,7 @@ impl<T: LayoutObjectTarget> SettingsTarget for T {
 
     fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
         let (object, _) = self.object(document)?;
-        layout_row::<T>(setting)?.value.own(&object).into_data()
+        layout_row::<T>(setting)?.value().own(&object).into_data()
     }
 
     fn write(&self, app: &mut App, setting: SettingId, value: Option<Data>) {

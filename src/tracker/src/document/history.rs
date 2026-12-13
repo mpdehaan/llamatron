@@ -201,7 +201,7 @@ pub(crate) fn describe_change(leaving: &Snapshot, arriving: &Snapshot) -> String
     }
     let layout = Setlist::layout();
     let own = |setlist: &Setlist, setting: SettingId| {
-        layout.row(setting).map(|row| row.value.own(setlist))
+        layout.setting(setting).map(|entry| entry.value().own(setlist))
     };
     let changed =
         SET_SETTINGS.iter().find(|(setting, _)| own(before, *setting) != own(after, *setting));
