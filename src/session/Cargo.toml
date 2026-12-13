@@ -13,8 +13,8 @@ publish = false
 doctest = false
 
 [features]
-# The sets the tests of this crate and of every front end read.
-testing = []
+# The sets the tests of this crate and of every front end read, and those built by code, one of them by the wizard.
+testing = ["dep:llamatron-song-writing"]
 
 [dependencies]
 llamatron-synthesis = { path = "../synthesis" }
@@ -28,6 +28,10 @@ llamatron-importers = { path = "../importers" }
 llamatron-backend = { path = "../backend" }
 llamatron-music-theory = { path = "../music_theory" }
 llamatron-exporters = { path = "../exporters" }
+llamatron-song-writing = { path = "../song_writing", optional = true }
+
+[dev-dependencies]
+llamatron-song-writing = { path = "../song_writing" }
 
 [lints]
 workspace = true

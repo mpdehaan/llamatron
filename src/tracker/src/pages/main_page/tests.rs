@@ -4,7 +4,7 @@
 //! Tests the main screen.
 
 use llamatron_screen_reader::reader::{go_to_cell, Screen};
-use llamatron_session::document::Document;
+use llamatron_session::testing::fixtures::empty_set;
 
 use super::*;
 use crate::keys::constants::keys;
@@ -21,7 +21,7 @@ fn boxed_width(tracker: &Tracker, page: &str) -> usize {
 
 #[test]
 fn a_page_below_arrange_has_one_button_of_a_row() {
-    let mut tracker = Tracker::new(Document::new_set().expect("a new set"));
+    let mut tracker = Tracker::new(empty_set());
     let arrange = boxed_width(&tracker, labels::PageName::ARRANGE);
     let scales_page = labels::PageName::SCALES;
     go_to_cell(&mut tracker, scales_page, scales_page);
@@ -33,7 +33,7 @@ fn a_page_below_arrange_has_one_button_of_a_row() {
 
 #[test]
 fn down_passes_over_a_row_with_no_button_below() {
-    let mut tracker = Tracker::new(Document::new_set().expect("a new set"));
+    let mut tracker = Tracker::new(empty_set());
     let draws = labels::PageName::DRAWS;
     go_to_cell(&mut tracker, draws, draws);
     tracker.press(keys::DOWN);
@@ -44,7 +44,7 @@ fn down_passes_over_a_row_with_no_button_below() {
 
 #[test]
 fn the_main_screen_names_each_page_once() {
-    let mut tracker = Tracker::new(Document::new_set().expect("a new set"));
+    let mut tracker = Tracker::new(empty_set());
     let pages = [
         labels::PageName::ARRANGE,
         labels::PageName::SONGS,

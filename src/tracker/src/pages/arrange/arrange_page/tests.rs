@@ -11,8 +11,8 @@ use llamatron_model::objects::{clip, scene};
 use llamatron_screen_reader::reader::{
     go_down_until_available, go_to, go_to_cell, go_to_line_end, go_until_available, press, Screen,
 };
-use llamatron_session::document::Document;
 use llamatron_session::playback::instrument_sound::Sound;
+use llamatron_session::testing::fixtures::empty_set;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::sound::SynthSound;
 
@@ -263,7 +263,7 @@ fn every_track_can_be_deleted_and_each_group_added_to_again() {
 
 #[test]
 fn a_new_set_and_a_new_song_have_one_main_track_and_no_drums() {
-    let mut tracker = Tracker::new(Document::new_set().expect("a new set"));
+    let mut tracker = Tracker::new(empty_set());
     let second = "second";
     let one_main_track = |tracker: &Tracker| {
         let song = tracker.app.session.document.song();

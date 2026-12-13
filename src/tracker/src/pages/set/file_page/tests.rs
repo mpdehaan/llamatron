@@ -13,6 +13,7 @@ use llamatron_model::values::note::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_screen_reader::reader::{go_right_to, go_to, press, Screen};
 use llamatron_session::document::settings::mode_name;
 use llamatron_session::document::Document;
+use llamatron_session::testing::fixtures::empty_set;
 
 use super::*;
 use crate::fields::field_page::FieldPage;
@@ -24,7 +25,7 @@ use crate::testing::sets::set_path;
 use crate::testing::test_names;
 
 fn new_set() -> App {
-    App::new(Document::new_set().expect("a new set"))
+    App::new(empty_set())
 }
 
 #[test]
