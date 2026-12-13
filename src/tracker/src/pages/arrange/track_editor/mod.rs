@@ -11,6 +11,7 @@ use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_session::document::addresses::{GeneratorOwner, TrackRef};
 use llamatron_session::document::history::Renames;
+use llamatron_session::drawing::Styles;
 use llamatron_strings::messages;
 
 use crate::fields::field_page::{FormKeyEntry, PageSides};
@@ -24,7 +25,6 @@ use crate::pages::arrange::arrange_tabs::{built_in_kinds, is_built_in_on, tab_la
 use crate::pages::arrange::track_sides::{open_side, track_sides, SideCursor};
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::prelude::*;
-use crate::screen::drawing::Styles;
 use crate::screen::themes::{self, Color};
 
 const MAX_LISTED_CLIPS: usize = 3;

@@ -7,12 +7,12 @@ use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_session::document::history::Renames;
 use llamatron_session::document::Document;
+use llamatron_session::drawing::geometry::Size;
 use llamatron_session::set_session::SetSession;
 
 use crate::constants::pages;
 use crate::dialogs::DialogAnswer;
 use crate::page_core::page::{Dialog, Layer, Page};
-use crate::widgets::geometry::Size;
 use crate::widgets::panels::tree_view::OpenHeadings;
 
 pub(crate) const SMALL_WIDTH: usize = 80;

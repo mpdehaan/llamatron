@@ -1,0 +1,41 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A groove's page: its name, what its cells mean, and every one of its cells over its amount.
+
+use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_session::document::named::groove_cells;
+use llamatron_session::document::Document;
+use llamatron_session::drawing::groove_cells::groove_lines;
+use llamatron_session::drawing::map::Map;
+use llamatron_session::drawing::pattern_grid::CELL_WIDTH;
+use llamatron_session::drawing::row_grid::{RowGrid, RowGridLine, VisibleRowSteps};
+use llamatron_strings::text::window::MSG_WINDOW_GROOVE_CAPTION;
+use llamatron_strings::{fill, named};
+
+use crate::description::details::{UiDetailsDescription, UiPageColor, UiPageStripe};
+use crate::description::sidebar::UiModeId;
+use crate::looks::bespoke::{character_grid, drawn_page, UiBespokePage};
+
+pub(super) const PAGE: UiBespokePage = UiBespokePage { mode: UiModeId::Grooves, describe };
+
+/// The width the grid is drawn at: any, since every cell is shown and its heading names no steps out of sight.
+const ANY_WIDTH: usize = 0;
+
+fn describe(document: &Document, name: &str) -> Option<UiDetailsDescription> {
+    let is_groove = document.names_of(SetSectionWords::GROOVES).iter().any(|found| found == name);
+    if !is_groove {
+        return None;
+    }
+    let setlist = document.setlist();
+    let count = groove_cells(setlist, name).0.len();
+    let every_cell = VisibleRowSteps { first: 0, last: count, height: count, step: 0 };
+    let heading = |text, style| RowGridLine::Heading { text, style, steps_text: String::new() };
+    let grid = RowGrid {
+        lines: groove_lines(setlist, name, &heading, every_cell),
+        cell_width: CELL_WIDTH,
+    };
+    let caption = named(MSG_WINDOW_GROOVE_CAPTION, &[(fill::NAME, name.into())]);
+    let stripe = UiPageStripe { color: UiPageColor::Grooves, caption };
+    Some(drawn_page(stripe, character_grid(&grid.draw(ANY_WIDTH, &mut Map::default()))))
+}

@@ -4,13 +4,13 @@
 //! Says what an import made, and its warnings.
 
 use llamatron_importers::import::ImportResult;
+use llamatron_session::drawing::wrapped;
 use llamatron_strings::text::importing;
 
 use crate::keybindings::{ImportedDialog as DoneKeys, KeyClass};
 use crate::keys::shown::KeyItem;
 use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
-use crate::screen::drawing::wrapped;
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 

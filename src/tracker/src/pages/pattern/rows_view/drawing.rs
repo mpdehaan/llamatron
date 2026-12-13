@@ -16,6 +16,10 @@ use llamatron_model::objects::track;
 use llamatron_model::schema::tables::pattern_rows::{row_label, MIN_DEGREE};
 use llamatron_model::values::scale::scale_notes;
 use llamatron_session::document::settings::shown_octave;
+use llamatron_session::drawing::pattern_grid::{
+    LabelKind, PatternGridWidths, RowLines, RuledLine, RuledLineKind, StepSpan,
+};
+use llamatron_session::drawing::text::cell_width;
 use llamatron_session::music::keyswitches::slot_of_row;
 use llamatron_session::music::patterns::{self, value};
 use llamatron_strings::spoken::{as_title, as_words};
@@ -24,12 +28,8 @@ use super::sections::RowSection;
 use super::text::MSG_CELL_MARKS;
 use super::{data_text, described, plain_text, RowName, RowsViewInputs, CELL_TEXT_WIDTH};
 use crate::prelude::*;
-use crate::screen::text::cell_width;
 use crate::widgets::controls::setting::LABEL_GAP;
 use crate::widgets::controls::vertical_gauge::VerticalGauge;
-use crate::widgets::grids::pattern_grid::{
-    LabelKind, PatternGridWidths, RowLines, RuledLine, RuledLineKind, StepSpan,
-};
 use crate::widgets::grids::step_grid::{StepGrid, StepGridPart};
 
 #[derive(Clone, Copy)]

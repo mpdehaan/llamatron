@@ -6,7 +6,7 @@
 use std::fmt::Write;
 use std::process::ExitCode;
 
-use llamatron_tracker::widgets::geometry::Size;
+use llamatron_session::drawing::geometry::Size;
 
 use super::MISUSED;
 use crate::constants::commands;

@@ -5,6 +5,8 @@
 
 use llamatron_core::editing::plain::AsPlain as _;
 use llamatron_math::Rational;
+use llamatron_session::drawing::text::cell_width;
+use llamatron_session::drawing::{Styles, SPACE};
 use llamatron_strings::errors;
 
 use super::DialogAnswer;
@@ -14,8 +16,6 @@ use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
-use crate::screen::drawing::{Styles, SPACE};
-use crate::screen::text::cell_width;
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 
 pub(crate) struct PromptDialog {

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the sound dialog.
 
+use llamatron_session::drawing::{fit, marked_row, Styles, SPACE};
 use llamatron_strings::shown;
 
 use crate::dialogs::sound::SoundDialog;
@@ -10,7 +11,6 @@ use crate::keybindings::{Binding, SoundDialog as SoundKeys};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
-use crate::screen::drawing::{fit, marked_row, Styles, SPACE};
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind, FLYOUT_SHIFT};
 use crate::widgets::panels::legend::Legend;
 use crate::widgets::viewport::center_item;

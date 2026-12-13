@@ -13,6 +13,8 @@ use llamatron_model::objects::generators::accompaniment::{self, ACCENTS, BAR, CE
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_session::document::history::Renames;
+use llamatron_session::drawing::frame::FrameEdge;
+use llamatron_session::drawing::row_grid::{HeadingStyle, RowGridLine, VisibleRowSteps};
 use llamatron_strings::messages;
 
 use crate::dialogs::{PickerDialog, PickerOption};
@@ -23,14 +25,10 @@ use crate::keys::stepping::StepWay;
 use crate::page_core::page::{HasKeyClass, Identity};
 use crate::pages::generators::generator_editor::caption_word;
 use crate::pages::generators::generator_ref::GeneratorRef;
-use crate::pages::one_row_editor::{
-    on_every_step, OneRow, OneRowEditor, StepKeyEntry, VisibleRowSteps,
-};
+use crate::pages::one_row_editor::{on_every_step, OneRow, OneRowEditor, StepKeyEntry};
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::tables::choices::guitar_bars::{ReadyBar, DEFAULT_READY_BAR, READY_BARS};
-use crate::widgets::grids::row_grid::{HeadingStyle, RowGridLine};
-use crate::widgets::panels::frame::FrameEdge;
 
 const CELL_WIDTH: usize = 3;
 const MAX_CELLS: usize = 32;

@@ -9,6 +9,7 @@ use llamatron_model::objects::named::Chain;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_session::document::history::Renames;
+use llamatron_session::drawing::Align;
 use llamatron_strings::messages;
 
 use crate::dialogs::rename::NameQuestion;
@@ -23,7 +24,6 @@ use crate::pages::list_page::{
     anywhere, on_item, ListKeyEntry, ListPageContent, ListRow, RowSource,
 };
 use crate::prelude::*;
-use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
 

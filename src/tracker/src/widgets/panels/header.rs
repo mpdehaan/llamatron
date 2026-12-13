@@ -4,16 +4,16 @@
 //! Draws the header at the top of every page.
 
 use llamatron_model::file::constants::file_format;
+use llamatron_session::constants::styles;
+use llamatron_session::drawing::boxes::Weight;
+use llamatron_session::drawing::frame::Frame;
+use llamatron_session::drawing::geometry::Size;
+use llamatron_session::drawing::style::Style as RichStyle;
+use llamatron_session::drawing::text::cell_width;
+use llamatron_session::drawing::{fit, Styles};
 
 use crate::prelude::*;
-use crate::screen::constants::styles;
-use crate::screen::drawing::{fit, Styles};
-use crate::screen::style::Style as RichStyle;
-use crate::screen::text::cell_width;
 use crate::screen::themes::{self, Color};
-use crate::widgets::boxes::Weight;
-use crate::widgets::geometry::Size;
-use crate::widgets::panels::frame::Frame;
 
 const CAPTION_SPACES: usize = 2;
 const HEADER_LINES: usize = 3;

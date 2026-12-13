@@ -6,15 +6,15 @@
 use llamatron_math::Rational;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_session::constants::styles;
 use llamatron_session::document::settings::shown_octave;
+use llamatron_session::drawing::style::Style;
 use llamatron_session::music::scene_notes::SceneNotes;
 
 use super::roll::color_style;
 use super::{row_of, sixteenth, SceneView, COLUMNS_PER_WHOLE, SIDEBAR_COLUMNS};
 use crate::pages::arrange::details::{clip_lines, or_stock, track_lines, ADD_CHAIN};
 use crate::prelude::*;
-use crate::screen::constants::styles;
-use crate::screen::style::Style;
 use crate::screen::themes::text_style;
 use crate::widgets::panels::inset_window::{cut_line, LineEnd};
 

@@ -8,7 +8,13 @@ use llamatron_math::constants::characters::DECIMAL_RADIX;
 use llamatron_math::constants::units::PAIR;
 use llamatron_model::objects::song;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_session::constants::styles;
 use llamatron_session::document::settings::shown_octave;
+use llamatron_session::drawing::geometry::Size;
+use llamatron_session::drawing::map::Map;
+use llamatron_session::drawing::style::Style;
+use llamatron_session::drawing::text::cell_width;
+use llamatron_session::drawing::{fit, BoxCharacters, Styles, DASHED_BAR, LINE_CHARACTER};
 use llamatron_session::music::chord_text::ChordScale;
 use llamatron_session::music::heard_chords::{beat_chords, SoundingNote};
 use llamatron_session::music::scene_notes::{
@@ -23,13 +29,7 @@ use super::{
     PLAYED_COLOR, READING_CHARACTER, SIDEBAR_COLUMNS, WARM_COLORS, WRITTEN_COLOR,
 };
 use crate::prelude::*;
-use crate::screen::constants::styles;
-use crate::screen::drawing::{fit, BoxCharacters, Styles, DASHED_BAR, LINE_CHARACTER};
-use crate::screen::style::Style;
-use crate::screen::text::cell_width;
-use crate::widgets::geometry::Size;
 use crate::widgets::grids::scene_roll::{BarFill, DrawnColumn, RollLine, SceneRoll};
-use crate::widgets::map::Map;
 use crate::widgets::panels::inset_window::{cut_line, InsetWindow, LineEnd};
 use crate::widgets::Widget;
 

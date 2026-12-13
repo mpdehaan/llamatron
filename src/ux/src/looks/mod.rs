@@ -4,6 +4,7 @@
 //! The looks a page is drawn in, each worked out from the open set every time the page is described.
 
 pub mod arrange;
+pub mod bespoke;
 pub mod details;
 pub mod pages;
 pub mod tab_ids;

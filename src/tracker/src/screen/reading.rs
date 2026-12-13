@@ -7,13 +7,13 @@
 use llamatron_screen_reader::interface::{
     Area, Arrow, LegendKey, Marks, Regions, ScreenImage, Screenable,
 };
+use llamatron_session::drawing::geometry::WidgetArea;
+use llamatron_session::drawing::{BoxCharacters, SELECTED_MARK};
 
 use crate::keys::bindings::Binding;
 use crate::keys::constants::keys;
 use crate::keys::shown::first_key;
 use crate::main::tracker::Tracker;
-use crate::screen::drawing::{BoxCharacters, SELECTED_MARK};
-use crate::widgets::geometry::WidgetArea;
 
 impl Screenable for Tracker {
     fn drawn(&self) -> ScreenImage {

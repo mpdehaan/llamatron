@@ -25,6 +25,8 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::song::Song;
 use llamatron_session::document::addresses::SceneRef;
+use llamatron_session::drawing::geometry::Size;
+use llamatron_session::drawing::map::Map;
 use llamatron_session::music::lengths::Lengths;
 use llamatron_strings::messages;
 pub(crate) use playing::play_through;
@@ -46,8 +48,6 @@ use crate::pages::arrange::track_sides::{track_page, SideCursor};
 use crate::pages::pattern::open_clip_pattern;
 use crate::prelude::*;
 use crate::screen::themes::Color;
-use crate::widgets::geometry::Size;
-use crate::widgets::map::Map;
 
 /// A column after the scene names: a track, or the + that ends the main tracks or the drum tracks.
 #[derive(Clone, PartialEq, Eq, Debug)]

@@ -4,6 +4,7 @@
 //! Creates each kind of field.
 
 use llamatron_core::editing::control::Strides;
+use llamatron_session::drawing::text::{cell_width, centered_start};
 
 use super::{Clearing, Field};
 use crate::fields::controls::button::{ButtonControl, ButtonStyle};
@@ -20,7 +21,6 @@ use crate::fields::controls::tree_node::TreeNodeControl;
 use crate::fields::controls::FieldControl;
 use crate::fields::handlers::Handlers;
 use crate::prelude::*;
-use crate::screen::text::{cell_width, centered_start};
 use crate::widgets::controls::section_heading::{GapAbove, HasValue, SectionHeading, StartsOpen};
 
 /// `start` is the number to step from if there is none. `shown` is the text to show in place of the

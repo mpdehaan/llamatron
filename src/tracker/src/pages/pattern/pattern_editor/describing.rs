@@ -15,14 +15,14 @@ use llamatron_model::schema::tables::pattern_rows::{MAX_GATE, MIN_DEGREE};
 use llamatron_model::schema::validation::written_length;
 use llamatron_model::values::note::{Expression, Note, Spelling};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_session::drawing::geometry::Size;
+use llamatron_session::drawing::{fit, Styles, SPACE};
 use llamatron_session::music::patterns::{self, scale_half_steps, scale_root, value};
 use llamatron_strings::messages;
 
 use super::roll::Roll;
 use super::{PatternEditor, LINES_AFTER_GRID, REFERENCE_OCTAVE};
 use crate::prelude::*;
-use crate::screen::drawing::{fit, Styles, SPACE};
-use crate::widgets::geometry::Size;
 
 fn data_text(value: &Data) -> String {
     match value {

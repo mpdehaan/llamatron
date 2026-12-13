@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A field with a line of text.
 
+use llamatron_session::drawing::map::Map;
 use llamatron_strings::legends;
 
 use crate::fields::controls::FieldControl;
@@ -10,7 +11,6 @@ use crate::fields::field::{Edit, EnterAction, Field};
 use crate::fields::question::{KeyOutcome, Question};
 use crate::prelude::*;
 use crate::widgets::controls::label::Label;
-use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
 #[derive(Clone, Debug, PartialEq, Eq)]

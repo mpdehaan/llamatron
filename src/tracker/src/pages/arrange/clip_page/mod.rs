@@ -15,6 +15,7 @@ use llamatron_session::document::addresses::{ClipRef, GeneratorOwner};
 use llamatron_session::document::clips::NewClipPattern;
 use llamatron_session::document::history::Renames;
 use llamatron_session::document::settings::sorted_names;
+use llamatron_session::drawing::Styles;
 use llamatron_session::music::lengths::Lengths;
 use llamatron_session::playback::clock::clock;
 use llamatron_strings::messages;
@@ -38,7 +39,6 @@ use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::listening::{self, is_listening, listen, stop_listening, ListenKey};
 use crate::pages::pattern::open_clip_pattern;
 use crate::prelude::*;
-use crate::screen::drawing::Styles;
 use crate::screen::themes::{self, Color};
 
 pub(crate) struct ClipPage {

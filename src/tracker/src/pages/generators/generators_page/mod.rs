@@ -6,6 +6,7 @@
 use llamatron_model::file::constants::file_format::{SetSectionWords, CHAIN_KIND};
 use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
+use llamatron_session::drawing::Align;
 use llamatron_strings::{legends, messages, names};
 
 use crate::dialogs::{PickerDialog, PickerOption};
@@ -18,7 +19,6 @@ use crate::pages::list_page::{
     on_item, ItemWords, ListKeyEntry, ListPage, ListPageContent, ListRow,
 };
 use crate::prelude::*;
-use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
 

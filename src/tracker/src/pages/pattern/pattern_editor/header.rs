@@ -14,6 +14,8 @@ use llamatron_model::objects::naming::same_name;
 use llamatron_model::objects::pattern::{
     Pattern, DIRECTION, ENTRY_SIZE, SCALE_LENGTH, STEP_SIZE, TIME_SIGNATURE,
 };
+use llamatron_session::drawing::fit;
+use llamatron_session::drawing::text::cell_width;
 use llamatron_session::music::patterns::{self, scale_half_steps, scale_root, scales_of_pattern};
 use llamatron_strings::spoken::{as_title, as_words};
 use llamatron_strings::{messages, names, shown};
@@ -21,8 +23,6 @@ use llamatron_strings::{messages, names, shown};
 use super::roll::Roll;
 use super::PatternEditor;
 use crate::prelude::*;
-use crate::screen::drawing::fit;
-use crate::screen::text::cell_width;
 
 pub(super) struct PatternEditorHeader<'a> {
     pub(super) roll: &'a Roll<'a>,

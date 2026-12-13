@@ -5,6 +5,10 @@
 
 use std::rc::Rc;
 
+use llamatron_session::drawing::map::Map;
+use llamatron_session::drawing::text::cell_width;
+use llamatron_session::drawing::{cursor_text, INDENT};
+
 use super::visible_fields::{BoxLayoutKey, ButtonArrangement, FieldPlace, VisibleFields};
 use super::{FieldPage, FieldPageContent, LayoutMetrics, MIN_BOX_ROWS};
 use crate::fields::controls::{field_lines, DrawOptions, RowDrawing};
@@ -13,11 +17,8 @@ use crate::fields::tab_box::{
     box_rows, draw_tab_box, field_positions, BoxView, TabCursorMap, VisibleRows,
 };
 use crate::prelude::*;
-use crate::screen::drawing::{cursor_text, INDENT};
-use crate::screen::text::cell_width;
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::controls::setting::LABEL_GAP;
-use crate::widgets::map::Map;
 use crate::widgets::viewport::ScrollingList;
 
 /// The line of the row of sides that holds their names, between the edges of its boxes.

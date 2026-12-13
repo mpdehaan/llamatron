@@ -3,10 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws fields one under another, with their values lined up.
 
+use llamatron_session::drawing::text::cell_width;
+
 use crate::fields::controls::{field_lines, DrawOptions, RowDrawing};
 use crate::fields::field::Field;
 use crate::prelude::*;
-use crate::screen::text::cell_width;
 
 #[derive(Clone, Copy)]
 pub(crate) struct FieldColumn<'a> {
@@ -59,8 +60,9 @@ impl FieldColumn<'_> {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_session::drawing::SPACE;
+
     use super::*;
-    use crate::screen::drawing::SPACE;
 
     #[test]
     fn a_columns_values_start_in_line_and_its_cursor_line_is_known() {

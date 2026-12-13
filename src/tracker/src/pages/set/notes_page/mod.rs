@@ -6,6 +6,9 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::setlist;
 use llamatron_session::document::addresses::SetRef;
+use llamatron_session::drawing::geometry::Size;
+use llamatron_session::drawing::text::cell_width;
+use llamatron_session::drawing::{wrapped, Styles, INDENT};
 use llamatron_strings::{characters, messages};
 
 use crate::dialogs::{ConfirmDialog, DefaultAnswer};
@@ -16,11 +19,8 @@ use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place, ArrowDir
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{body_room, HasKeyClass, Identity, Keyed, Page, PageImage};
 use crate::prelude::*;
-use crate::screen::drawing::{wrapped, Styles, INDENT};
-use crate::screen::text::cell_width;
 use crate::screen::themes::{self, Color};
 use crate::widgets::controls::button::ButtonRow;
-use crate::widgets::geometry::Size;
 use crate::widgets::panels::dialog::TitleKind;
 
 const EDIT_MARGIN: usize = 6;

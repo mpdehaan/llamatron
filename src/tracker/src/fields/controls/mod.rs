@@ -21,12 +21,13 @@ pub(crate) mod tree_node;
 
 use std::fmt::Debug;
 
+use llamatron_session::drawing::{Styles, SPACE};
+
 use crate::fields::field::{Edit, EnterAction, Field, KeyContext, SlotKeys};
 use crate::fields::question::KeyOutcome;
 use crate::keybindings::FieldPage as Keys;
 use crate::keys::shown::KeyItem;
 use crate::prelude::*;
-use crate::screen::drawing::{Styles, SPACE};
 use crate::widgets::controls::button::Button;
 use crate::widgets::controls::setting::{Settable, SettingLine};
 

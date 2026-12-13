@@ -7,18 +7,18 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::generators::arp;
 use llamatron_model::objects::generators::arp::{MOST_OFFSET, MOST_OFFSET_STEPS, OFFSETS};
 use llamatron_session::document::history::Renames;
+use llamatron_session::drawing::frame::FrameEdge;
+use llamatron_session::drawing::row_grid::{HeadingStyle, RowGridLine, VisibleRowSteps};
 use llamatron_strings::messages;
 
 use crate::fields::settings_target::SettingsTarget;
 use crate::keybindings::{Binding, KeyClass, OffsetsEditor as Keys};
 use crate::page_core::page::{HasKeyClass, Identity};
 use crate::pages::generators::generator_ref::GeneratorRef;
-use crate::pages::one_row_editor::{OneRow, StepKeyEntry, VisibleRowSteps};
+use crate::pages::one_row_editor::{OneRow, StepKeyEntry};
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::widgets::controls::vertical_gauge::{self, Resolution};
-use crate::widgets::grids::row_grid::{HeadingStyle, RowGridLine};
-use crate::widgets::panels::frame::FrameEdge;
 
 const CELL_WIDTH: usize = 6;
 const LINES_AROUND_GAUGE: usize = 7;

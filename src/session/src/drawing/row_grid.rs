@@ -1,24 +1,22 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Draws the grid of a one-row editor.
+//! Draws the grid of a one-row editor, such as a groove's cells or an arpeggiator's offsets.
 
-use crate::prelude::*;
-use crate::screen::drawing::{fit, fit_aligned, Align};
-use crate::screen::text::cell_width;
-use crate::widgets::boxes::Weight;
-use crate::widgets::geometry::{Size, WidgetArea};
-use crate::widgets::map::Map;
-use crate::widgets::panels::frame::{Frame, FrameEdge};
-use crate::widgets::theme::{style_of, TextRole};
-use crate::widgets::Widget;
+use crate::drawing::boxes::Weight;
+use crate::drawing::frame::{Frame, FrameEdge};
+use crate::drawing::geometry::{Size, WidgetArea};
+use crate::drawing::map::Map;
+use crate::drawing::text::{cell_width, Text};
+use crate::drawing::theme::{style_of, TextRole};
+use crate::drawing::{fit, fit_aligned, Align};
 
-pub(crate) const LABEL_WIDTH: usize = 8;
+pub const LABEL_WIDTH: usize = 8;
 const BAR_WIDTH: usize = 1;
 const HEADING_GAP: &str = " ";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum HeadingStyle {
+pub enum HeadingStyle {
     Dim,
     Bold,
 }
@@ -32,16 +30,25 @@ impl HeadingStyle {
     }
 }
 
-pub(crate) enum RowGridLine {
+pub enum RowGridLine {
     Heading { text: String, style: HeadingStyle, steps_text: String },
     Rule { edge: FrameEdge, count: usize },
     Row { label: String, cells: Vec<(usize, String)>, selected: Option<usize>, bold: bool },
     Drawn(Text),
 }
 
-pub(crate) struct RowGrid {
-    pub(crate) lines: Vec<RowGridLine>,
-    pub(crate) cell_width: usize,
+/// The steps a one-row editor shows: the first, the one past the last, the lines it has room for, and the cursor's.
+#[derive(Clone, Copy)]
+pub struct VisibleRowSteps {
+    pub first: usize,
+    pub last: usize,
+    pub height: usize,
+    pub step: usize,
+}
+
+pub struct RowGrid {
+    pub lines: Vec<RowGridLine>,
+    pub cell_width: usize,
 }
 
 impl RowGrid {
@@ -105,8 +112,9 @@ fn heading_line(text: &str, style: HeadingStyle, steps_text: &str, width: usize)
     line
 }
 
-impl Widget for RowGrid {
-    fn draw(&self, width: usize, map: &mut Map) -> Vec<Text> {
+impl RowGrid {
+    /// The grid's lines at a width, the cursor's cell marked on the map.
+    pub fn draw(&self, width: usize, map: &mut Map) -> Vec<Text> {
         let mut drawn = Vec::new();
         for line in &self.lines {
             if let Some(area) = self.cursor_cell(line, drawn.len()) {

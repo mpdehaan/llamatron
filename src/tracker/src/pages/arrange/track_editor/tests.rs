@@ -22,6 +22,7 @@ use llamatron_screen_reader::reader::{
 };
 use llamatron_session::document::settings::sorted_names;
 use llamatron_session::document::Document;
+use llamatron_session::drawing::{BoxCharacters, SPACE};
 use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, legends, synths};
 
@@ -35,7 +36,6 @@ use crate::keybindings::{
 use crate::keys::constants::keys;
 use crate::main::tracker::Tracker;
 use crate::pages::arrange::track_sides::track_page;
-use crate::screen::drawing::{BoxCharacters, SPACE};
 use crate::testing::scenarios::Scenario;
 use crate::testing::sets::read_set;
 use crate::testing::test_names::LEAD;

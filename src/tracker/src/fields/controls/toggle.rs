@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A field that is on or off.
 
+use llamatron_session::drawing::map::Map;
 use llamatron_strings::legends;
 
 use crate::fields::controls::FieldControl;
@@ -13,7 +14,6 @@ use crate::keys::shown::KeyItem;
 use crate::prelude::*;
 use crate::widgets::controls::label::Label;
 use crate::widgets::controls::toggle_mark::toggle_mark;
-use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -6,20 +6,20 @@
 
 use llamatron_math::constants::units::PAIR;
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
+use llamatron_strings::marks;
 use unicode_width::UnicodeWidthChar;
 
-use crate::constants::characters;
-use crate::prelude::*;
-use crate::screen::style::Style;
+use crate::drawing::style::Style;
+use crate::drawing::ELLIPSIS;
 
-pub(crate) fn centered_start(room: usize, length: usize) -> usize {
+pub fn centered_start(room: usize, length: usize) -> usize {
     room.saturating_sub(length) / 2
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Text {
     characters: Vec<char>,
-    pub(crate) style: Style,
+    pub style: Style,
     spans: Vec<(usize, usize, Style)>,
 }
 
@@ -29,7 +29,7 @@ pub struct Segment {
     pub style: Style,
 }
 
-pub(crate) fn padded(text: &str, room: usize) -> String {
+pub fn padded(text: &str, room: usize) -> String {
     let spaces = room.saturating_sub(cell_width(text));
     format!("{text}{}", ' '.to_string().repeat(spaces))
 }
@@ -39,7 +39,7 @@ pub fn cell_width(text: &str) -> usize {
 }
 
 /// Cuts a name that is too long, and ends it with an ellipsis.
-pub(crate) fn cut_name(name: &str) -> String {
+pub fn cut_name(name: &str) -> String {
     let most = MAX_NAME_LENGTH as usize;
     if cell_width(name) <= most {
         return name.to_string();
@@ -49,23 +49,23 @@ pub(crate) fn cut_name(name: &str) -> String {
 }
 
 impl Text {
-    pub(crate) fn plain(text: &str) -> Text {
+    pub fn plain(text: &str) -> Text {
         Text { characters: text.chars().collect(), ..Text::default() }
     }
 
-    pub(crate) fn styled(text: &str, style: &str) -> Text {
+    pub fn styled(text: &str, style: &str) -> Text {
         Text { characters: text.chars().collect(), style: Style::parse(style), spans: Vec::new() }
     }
 
-    pub(crate) fn with_style(text: &str, style: Style) -> Text {
+    pub fn with_style(text: &str, style: Style) -> Text {
         Text { characters: text.chars().collect(), style, spans: Vec::new() }
     }
 
-    pub(crate) fn append(&mut self, text: &str, style: &str) -> &mut Text {
+    pub fn append(&mut self, text: &str, style: &str) -> &mut Text {
         self.append_style(text, Style::parse(style))
     }
 
-    pub(crate) fn append_style(&mut self, text: &str, style: Style) -> &mut Text {
+    pub fn append_style(&mut self, text: &str, style: Style) -> &mut Text {
         let start = self.characters.len();
         self.characters.extend(text.chars());
         if !style.is_null() && self.characters.len() > start {
@@ -74,7 +74,7 @@ impl Text {
         self
     }
 
-    pub(crate) fn append_text(&mut self, other: &Text) -> &mut Text {
+    pub fn append_text(&mut self, other: &Text) -> &mut Text {
         let start = self.characters.len();
         self.characters.extend(other.characters.iter());
         if !other.style.is_null() && !other.characters.is_empty() {
@@ -90,15 +90,19 @@ impl Text {
         self.characters.iter().collect()
     }
 
-    pub(crate) fn len(&self) -> usize {
+    pub fn len(&self) -> usize {
         self.characters.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.characters.is_empty()
     }
 
     pub fn cell_len(&self) -> usize {
         self.characters.iter().map(|character| character.width().unwrap_or(0)).sum()
     }
 
-    pub(crate) fn truncate(&mut self, width: usize) {
+    pub fn truncate(&mut self, width: usize) {
         if self.cell_len() <= width {
             return;
         }
@@ -113,7 +117,7 @@ impl Text {
             keep += 1;
         }
         self.characters.truncate(keep);
-        self.characters.push(characters::ELLIPSIS);
+        self.characters.push(ELLIPSIS);
         let end = self.characters.len();
         for span in &mut self.spans {
             span.0 = span.0.min(end);
@@ -122,14 +126,14 @@ impl Text {
         self.spans.retain(|(start, finish, _)| start < finish);
     }
 
-    pub(crate) fn stylize(&mut self, style: &str, start: usize, end: usize) {
+    pub fn stylize(&mut self, style: &str, start: usize, end: usize) {
         let end = end.min(self.characters.len());
         if start < end {
             self.spans.push((start, end, Style::parse(style)));
         }
     }
 
-    pub(crate) fn translated(&self, map: &[(char, char)]) -> Text {
+    pub fn translated(&self, map: &[(char, char)]) -> Text {
         let mut result = self.clone();
         for character in &mut result.characters {
             if let Some((_, to)) = map.iter().find(|(from, _)| from == character) {
@@ -139,11 +143,11 @@ impl Text {
         result
     }
 
-    pub(crate) fn char_at(&self, place: usize) -> Option<char> {
+    pub fn char_at(&self, place: usize) -> Option<char> {
         self.characters.get(place).copied()
     }
 
-    pub(crate) fn slice_cells(&self, width: usize) -> Text {
+    pub fn slice_cells(&self, width: usize) -> Text {
         self.slice(0, width)
     }
 

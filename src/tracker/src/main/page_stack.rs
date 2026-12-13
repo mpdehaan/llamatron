@@ -4,9 +4,10 @@
 //! The open pages and dialogs. The main screen is always at the bottom, so there is a page under
 //! every dialog.
 
+use llamatron_session::drawing::geometry::Size;
+
 use crate::page_core::page::{Dialog, Keyed, Layer, Page};
 use crate::prelude::*;
-use crate::widgets::geometry::Size;
 
 pub(crate) struct PageStack {
     main: Box<dyn Page>,

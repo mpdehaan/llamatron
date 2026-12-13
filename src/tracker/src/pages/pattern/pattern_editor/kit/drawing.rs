@@ -6,6 +6,12 @@
 use llamatron_midi::MAX_VELOCITY;
 use llamatron_model::objects::kit_hits::KitHit;
 use llamatron_model::objects::pattern::Pattern;
+use llamatron_session::drawing::geometry::Size;
+use llamatron_session::drawing::map::Map;
+use llamatron_session::drawing::pattern_grid::{
+    LabelKind, PatternGridWidths, RowLines, RuledLine, RuledLineKind, StepSpan,
+};
+use llamatron_session::drawing::text::cell_width;
 use llamatron_session::music::kit_rows::KitRow;
 use llamatron_strings::{messages, shown};
 
@@ -15,13 +21,7 @@ use crate::page_core::page::PageImage;
 use crate::pages::listening::sounding_step;
 use crate::pages::pattern::pattern_editor::PatternEditor;
 use crate::prelude::*;
-use crate::screen::text::cell_width;
-use crate::widgets::geometry::Size;
-use crate::widgets::grids::pattern_grid::{
-    LabelKind, PatternGridWidths, RowLines, RuledLine, RuledLineKind, StepSpan,
-};
 use crate::widgets::grids::step_grid::{StepGrid, StepGridPart};
-use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
 const HIT_CELL_WIDTH: usize = 3;

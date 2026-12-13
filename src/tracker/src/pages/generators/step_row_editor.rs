@@ -9,18 +9,18 @@ use llamatron_model::objects::generators::timing::{
     part_steps, set_part_steps, TimingPart, MAX_STEP_ROW, MIN_STEP_ROW,
 };
 use llamatron_session::document::history::Renames;
+use llamatron_session::drawing::frame::FrameEdge;
+use llamatron_session::drawing::pattern_grid::CELL_WIDTH;
+use llamatron_session::drawing::row_grid::{HeadingStyle, RowGridLine, VisibleRowSteps};
 
 use crate::fields::settings_target::SettingsTarget;
 use crate::keybindings::{Binding, KeyClass, StepRowEditor as Keys};
 use crate::page_core::page::{HasKeyClass, Identity};
 use crate::pages::generators::generator_editor::caption_word;
 use crate::pages::generators::generator_ref::GeneratorRef;
-use crate::pages::one_row_editor::{on_every_step, OneRow, StepKeyEntry, VisibleRowSteps};
+use crate::pages::one_row_editor::{on_every_step, OneRow, StepKeyEntry};
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
-use crate::widgets::grids::pattern_grid::CELL_WIDTH;
-use crate::widgets::grids::row_grid::{HeadingStyle, RowGridLine};
-use crate::widgets::panels::frame::FrameEdge;
 
 const DEFAULT_STEP_COUNT: usize = 4;
 

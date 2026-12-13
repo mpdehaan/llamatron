@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sound dialog's keys.
 
+use llamatron_session::drawing::SPACE;
+
 use crate::dialogs::sound::SoundDialog;
 use crate::dialogs::DialogAnswer;
 use crate::keybindings::{KeyClass, SoundDialog as SoundKeys};
@@ -11,7 +13,6 @@ use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place, ArrowDir
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{HasKeyClass, Keyed};
 use crate::prelude::*;
-use crate::screen::drawing::SPACE;
 use crate::widgets::panels::picker::complete_search;
 
 impl HasKeyClass for SoundDialog {

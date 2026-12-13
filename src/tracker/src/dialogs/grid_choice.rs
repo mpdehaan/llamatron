@@ -3,12 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A dialog that picks one choice from a grid, which can have several pages.
 
+use llamatron_session::drawing::{fit, Styles, SPACE};
+
 use super::{OnChoice, TITLE_GAP};
 use crate::keybindings::{GridChoiceDialog as GridKeys, KeyClass};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
-use crate::screen::drawing::{fit, Styles, SPACE};
 use crate::widgets::panels::dialog::{DialogFrame, Heading, DIALOG_WIDTH};
 use crate::widgets::panels::grid_picker::{GridPickerCell, GridPickerChoices};
 use crate::widgets::{PressOutcome, Widget};

@@ -3,13 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A picker that shows its choices in a grid, on one or more pages.
 
+use llamatron_session::drawing::map::Map;
+use llamatron_session::drawing::text::cell_width;
+use llamatron_session::drawing::{fit, Styles, SPACE};
+
 use crate::keybindings::GridPicker as GridKeys;
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_direction, StepWay};
 use crate::prelude::*;
-use crate::screen::drawing::{fit, Styles, SPACE};
-use crate::screen::text::cell_width;
-use crate::widgets::map::Map;
 use crate::widgets::{PressOutcome, Widget};
 
 #[derive(Clone, Debug, PartialEq)]

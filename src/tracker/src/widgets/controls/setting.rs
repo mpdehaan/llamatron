@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws a setting's label and value on a settings page or in a dialog.
 
+use llamatron_session::drawing::map::Map;
+use llamatron_session::drawing::theme::{style_of, TextRole};
+use llamatron_session::drawing::{cursor_text, padded, text};
+
 use crate::prelude::*;
-use crate::screen::drawing::{cursor_text, padded};
-use crate::screen::text;
-use crate::widgets::map::Map;
-use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
 
 pub(crate) const LABEL_GAP: usize = 2;
@@ -54,9 +54,10 @@ impl Widget for SettingLine {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_session::drawing::cursor_mark;
+    use llamatron_session::drawing::text::cell_width;
+
     use super::*;
-    use crate::screen::drawing::cursor_mark;
-    use crate::screen::text::cell_width;
 
     #[test]
     fn a_setting_is_its_mark_its_label_in_its_column_and_its_value_spaced() {

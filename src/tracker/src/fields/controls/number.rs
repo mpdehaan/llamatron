@@ -4,6 +4,7 @@
 //! A field with a whole number.
 
 use llamatron_core::editing::control::Strides;
+use llamatron_session::drawing::map::Map;
 use llamatron_strings::legends;
 
 use crate::constants::pages;
@@ -14,7 +15,6 @@ use crate::keybindings::FieldPage as Keys;
 use crate::keys::shown::KeyItem;
 use crate::prelude::*;
 use crate::widgets::controls::label::Label;
-use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
 /// How many steps a held key takes at a time, over a range at least this long.

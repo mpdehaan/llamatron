@@ -12,6 +12,7 @@ use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::schema::tables::generator_registry::{listed_generator, GENERATOR_REGISTRY};
 use llamatron_session::document::addresses::GeneratorOwner;
 use llamatron_session::document::history::Renames;
+use llamatron_session::drawing::Align;
 use llamatron_strings::{errors, messages};
 
 use crate::dialogs::{MessageDialog, PickerDialog, PickerOption};
@@ -23,7 +24,6 @@ use crate::pages::arrange::arrange_tabs::{chain_names, suits};
 use crate::pages::generators::generators_page::label_of;
 use crate::pages::list_page::{on_item, ListKeyEntry, ListPageContent, ListRow, RowSource};
 use crate::prelude::*;
-use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
 

@@ -3,18 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The widgets that pages and dialogs are built from.
 
-pub mod boxes;
 pub(crate) mod controls;
-pub mod geometry;
 pub(crate) mod grids;
-pub(crate) mod map;
 pub(crate) mod panels;
-pub(crate) mod theme;
 pub(crate) mod viewport;
+
+use llamatron_session::drawing::map::Map;
 
 use crate::keys::shown::KeyItem;
 use crate::prelude::*;
-use crate::widgets::map::Map;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PressOutcome {

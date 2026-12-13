@@ -7,6 +7,12 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::constants::units::{HALVES, PAIR};
 use llamatron_math::Rational;
 use llamatron_model::objects::pattern::{Pattern, TIME_SIGNATURE};
+use llamatron_session::drawing::geometry::Size;
+use llamatron_session::drawing::map::Map;
+use llamatron_session::drawing::pattern_grid::{
+    self as grid, CellEdge, CellKind, LabelKind, RollCell, RollRow, RuledLine, RuledLineKind,
+    CELL_WIDTH,
+};
 use llamatron_session::music::patterns::{note_span, partial_cell};
 
 use super::cursor::PitchSpan;
@@ -21,13 +27,7 @@ use crate::pages::pattern::rows_view::sections::RowSection;
 use crate::pages::pattern::rows_view::RowsGridView;
 use crate::prelude::*;
 use crate::widgets::controls::setting::LABEL_GAP;
-use crate::widgets::geometry::Size;
-use crate::widgets::grids::pattern_grid::{
-    self as grid, CellEdge, CellKind, LabelKind, RollCell, RollRow, RuledLine, RuledLineKind,
-    CELL_WIDTH,
-};
 use crate::widgets::grids::roll_grid::{RollGrid, RollPart};
-use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
 #[derive(Clone, Copy)]

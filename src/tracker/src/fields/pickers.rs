@@ -5,10 +5,10 @@
 
 use llamatron_engine::groove::FACTORY_GROOVES;
 use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_session::drawing::text::{cell_width, padded};
 
 use crate::fields::question::Question;
 use crate::prelude::*;
-use crate::screen::text::{cell_width, padded};
 
 /// The answer for a picker's first row, which removes the setting.
 pub(crate) const FROM_ABOVE: &str = "";

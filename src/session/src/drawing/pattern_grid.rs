@@ -3,48 +3,50 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the lines, step numbers and cells that the pattern editor's grids are made of.
 
+use llamatron_strings::{labels, marks};
+
+use crate::drawing::boxes::{arms_of, junction, Arms, Weight};
+use crate::drawing::frame::Frame;
+use crate::drawing::text::{cell_width, Text};
+use crate::drawing::theme::{style_of, TextRole};
+use crate::drawing::{fit, fit_aligned, Align, Styles, FULL_BLOCK, SPACE};
 use crate::prelude::*;
-use crate::screen::drawing::{fit, fit_aligned, Align, Styles, FULL_BLOCK, SPACE};
-use crate::screen::text::cell_width;
-use crate::widgets::boxes::{arms_of, junction, Arms, Weight};
-use crate::widgets::panels::frame::Frame;
-use crate::widgets::theme::{style_of, TextRole};
 
 const LIGHT_SHADE: char = '░';
 const DARK_SHADE: char = '▓';
 const MEDIUM_SHADE: char = '▒';
 
-pub(crate) const CELL_WIDTH: usize = 5;
-pub(crate) const MARK_COLUMN: usize = CELL_WIDTH / 2;
-pub(crate) const EDGE_WIDTH: usize = 1;
+pub const CELL_WIDTH: usize = 5;
+pub const MARK_COLUMN: usize = CELL_WIDTH / 2;
+pub const EDGE_WIDTH: usize = 1;
 
 /// How wide a grid draws its column of labels and each step's cell.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct PatternGridWidths {
-    pub(crate) label: usize,
-    pub(crate) cell: usize,
+pub struct PatternGridWidths {
+    pub label: usize,
+    pub cell: usize,
 }
 
 impl PatternGridWidths {
-    pub(crate) fn with_label(label: usize) -> PatternGridWidths {
+    pub fn with_label(label: usize) -> PatternGridWidths {
         PatternGridWidths { label, cell: CELL_WIDTH }
     }
 
     /// Where a step's cell starts, in a grid whose first step on screen is `first`.
-    pub(crate) fn cell_column(self, first: usize, step: usize) -> Option<usize> {
+    pub fn cell_column(self, first: usize, step: usize) -> Option<usize> {
         let steps_before = step.checked_sub(first)?;
         Some(EDGE_WIDTH + self.label + steps_before * (self.cell + EDGE_WIDTH) + EDGE_WIDTH)
     }
 
     /// How many steps fit across a width, at least one.
-    pub(crate) fn steps_across(self, width: usize) -> usize {
+    pub fn steps_across(self, width: usize) -> usize {
         let edges_and_label = EDGE_WIDTH + self.label + EDGE_WIDTH;
         (width.saturating_sub(edges_and_label) / (self.cell + EDGE_WIDTH)).max(1)
     }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum RuledLineKind {
+pub enum RuledLineKind {
     Top,
     Inner,
     Bottom,
@@ -55,7 +57,7 @@ pub(crate) enum RuledLineKind {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum LabelKind {
+pub enum LabelKind {
     Plain,
     Bold,
     Reversed,
@@ -92,13 +94,13 @@ impl LabelKind {
 
 /// `boxed` is the step with the cursor, whose box this line closes. Without `joints`, the line is
 /// unbroken.
-pub(crate) struct RuledLine {
-    pub(crate) kind: RuledLineKind,
-    pub(crate) first: usize,
-    pub(crate) last: usize,
-    pub(crate) beats: Vec<usize>,
-    pub(crate) boxed: Option<usize>,
-    pub(crate) joints: bool,
+pub struct RuledLine {
+    pub kind: RuledLineKind,
+    pub first: usize,
+    pub last: usize,
+    pub beats: Vec<usize>,
+    pub boxed: Option<usize>,
+    pub joints: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -144,7 +146,7 @@ fn horizontal_arms(left: Weight, right: Weight) -> Arms {
     Arms { left, right, ..Arms::default() }
 }
 
-pub(crate) fn rule_line(rule: &RuledLine, widths: PatternGridWidths) -> Text {
+pub fn rule_line(rule: &RuledLine, widths: PatternGridWidths) -> Text {
     let shape = rule.kind.shape();
     let weight = shape.weight;
     let run = junction(Arms::horizontal(weight));
@@ -195,13 +197,13 @@ fn append_edge(line: &mut Text, step: usize, beats: &[usize]) {
 }
 
 #[derive(Clone, Copy)]
-pub(crate) struct StepSpan<'a> {
-    pub(crate) first: usize,
-    pub(crate) last: usize,
-    pub(crate) beats: &'a [usize],
+pub struct StepSpan<'a> {
+    pub first: usize,
+    pub last: usize,
+    pub beats: &'a [usize],
 }
 
-pub(crate) fn step_numbers_line(
+pub fn step_numbers_line(
     span: StepSpan<'_>,
     sounding: Option<usize>,
     widths: PatternGridWidths,
@@ -225,19 +227,19 @@ pub(crate) fn step_numbers_line(
     line
 }
 
-pub(crate) struct RowLines {
-    pub(crate) labels: Vec<String>,
-    pub(crate) label_kinds: Vec<LabelKind>,
-    pub(crate) heading: bool,
-    pub(crate) cells: Vec<Vec<String>>,
-    pub(crate) first: usize,
-    pub(crate) last: usize,
-    pub(crate) beats: Vec<usize>,
-    pub(crate) selected: Option<(usize, usize)>,
-    pub(crate) blocked: Vec<usize>,
+pub struct RowLines {
+    pub labels: Vec<String>,
+    pub label_kinds: Vec<LabelKind>,
+    pub heading: bool,
+    pub cells: Vec<Vec<String>>,
+    pub first: usize,
+    pub last: usize,
+    pub beats: Vec<usize>,
+    pub selected: Option<(usize, usize)>,
+    pub blocked: Vec<usize>,
 }
 
-pub(crate) fn row_lines(row: &RowLines, widths: PatternGridWidths) -> Vec<Text> {
+pub fn row_lines(row: &RowLines, widths: PatternGridWidths) -> Vec<Text> {
     let mut lines = Vec::new();
     for (line_index, label) in row.labels.iter().enumerate() {
         let mut line = Text::default();
@@ -269,7 +271,7 @@ pub(crate) fn row_lines(row: &RowLines, widths: PatternGridWidths) -> Vec<Text> 
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum CellEdge {
+pub enum CellEdge {
     Divider,
     Note,
     Hollow,
@@ -278,7 +280,7 @@ pub(crate) enum CellEdge {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum CellKind {
+pub enum CellKind {
     Note,
     Ghost,
     Empty,
@@ -286,29 +288,29 @@ pub(crate) enum CellKind {
 }
 
 #[derive(Clone, PartialEq, Eq, Debug)]
-pub(crate) struct RollCell {
-    pub(crate) kind: CellKind,
-    pub(crate) mark: Option<String>,
-    pub(crate) hollow: bool,
-    pub(crate) columns: usize,
-    pub(crate) selected: bool,
+pub struct RollCell {
+    pub kind: CellKind,
+    pub mark: Option<String>,
+    pub hollow: bool,
+    pub columns: usize,
+    pub selected: bool,
 }
 
 impl RollCell {
-    pub(crate) fn of(kind: CellKind, selected: bool) -> RollCell {
+    pub fn of(kind: CellKind, selected: bool) -> RollCell {
         RollCell { kind, mark: None, hollow: false, columns: CELL_WIDTH, selected }
     }
 }
 
-pub(crate) struct RollRow {
-    pub(crate) label: String,
-    pub(crate) label_kind: LabelKind,
-    pub(crate) steps: Vec<(usize, CellEdge, RollCell)>,
-    pub(crate) beats: Vec<usize>,
-    pub(crate) last_edge: CellEdge,
+pub struct RollRow {
+    pub label: String,
+    pub label_kind: LabelKind,
+    pub steps: Vec<(usize, CellEdge, RollCell)>,
+    pub beats: Vec<usize>,
+    pub last_edge: CellEdge,
 }
 
-pub(crate) fn roll_row_line(row: &RollRow, label_width: usize) -> Text {
+pub fn roll_row_line(row: &RollRow, label_width: usize) -> Text {
     let mut line = Text::default();
     line.append(Frame::new(Weight::Light).bar(), Styles::DIM);
     row.label_kind.append_label(&mut line, &row.label, label_width);
@@ -347,7 +349,7 @@ pub(crate) fn roll_row_line(row: &RollRow, label_width: usize) -> Text {
     line
 }
 
-pub(crate) fn roll_cell(cell: &RollCell) -> Text {
+pub fn roll_cell(cell: &RollCell) -> Text {
     match cell.kind {
         CellKind::Note => {
             let bar = solid_note_cell(cell);
@@ -410,7 +412,7 @@ fn marked_at(line: &Text, column: usize, mark: &str, style: &str) -> Text {
     changed
 }
 
-pub(crate) fn with_keyswitch_lights(line: &Text, columns: &[usize]) -> Text {
+pub fn with_keyswitch_lights(line: &Text, columns: &[usize]) -> Text {
     let mark = |line: Text, column: &usize| {
         marked_at(&line, *column, marks::MSG_KEYSWITCH_LIGHT, Styles::KEYSWITCH_LIGHT)
     };
@@ -418,7 +420,7 @@ pub(crate) fn with_keyswitch_lights(line: &Text, columns: &[usize]) -> Text {
 }
 
 /// A row with the read head's bar at a column, but over a note's cell.
-pub(crate) fn with_read_head(line: Text, column: usize) -> Text {
+pub fn with_read_head(line: Text, column: usize) -> Text {
     match line.char_at(column) {
         Some(character) if !"█▓░▒".contains(character) => {
             marked_at(&line, column, marks::MSG_READ_HEAD, Styles::READ_HEAD)
@@ -429,7 +431,7 @@ pub(crate) fn with_read_head(line: Text, column: usize) -> Text {
 
 /// A rule the read head's bar crosses at a column, its box character joined to the bar's arms, up to the row above or
 /// down to the row below.
-pub(crate) fn with_read_head_across(line: Text, column: usize, bar: Arms) -> Text {
+pub fn with_read_head_across(line: Text, column: usize, bar: Arms) -> Text {
     let arms = line.char_at(column).and_then(|character| arms_of(&character.to_string()));
     match arms {
         Some(arms) => marked_at(&line, column, junction(arms.with(bar)), Styles::READ_HEAD),

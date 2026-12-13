@@ -6,6 +6,8 @@
 
 use llamatron_session::document::history::Renames;
 use llamatron_session::document::{Document, HistoryStep};
+use llamatron_session::drawing::geometry::Size;
+use llamatron_session::drawing::Styles;
 use llamatron_strings::messages;
 
 use crate::dialogs::about::AboutDialog;
@@ -21,8 +23,6 @@ use crate::page_core::page::{page_drawn, Dialog, Keyed, ListenOwner, Page, PageI
 use crate::pages::listening::{is_previewing, stop_every_preview};
 use crate::pages::main_page::MainPage;
 use crate::prelude::*;
-use crate::screen::drawing::Styles;
-use crate::widgets::geometry::Size;
 use crate::widgets::panels::dialog::{box_area, fit_to_height, overlay_dialog};
 
 #[derive(Clone, Copy)]

@@ -122,3 +122,8 @@ impl ActionTitle {
     pub const POWER: &'static str = "Power";
     pub const OPEN_OR_CLOSE_SECTION: &'static str = "open/close";
 }
+
+/// The caption of a groove's own page.
+pub const MSG_WINDOW_GROOVE_CAPTION: &str = "Editing Groove: {name}";
+/// The caption of a scale's own page.
+pub const MSG_WINDOW_SCALE_CAPTION: &str = "Editing Scale: {name}";

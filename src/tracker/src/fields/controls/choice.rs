@@ -3,12 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A field with a fixed list of choices.
 
+use llamatron_session::drawing::map::Map;
+
 use crate::fields::controls::FieldControl;
 use crate::fields::field::{stepped, Edit, EnterAction, Field};
 use crate::fields::question::{KeyOutcome, Question};
 use crate::prelude::*;
 use crate::widgets::controls::label::Label;
-use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
 /// `leaves_out` is the choice that removes the setting. `names` is the text shown in the picker.

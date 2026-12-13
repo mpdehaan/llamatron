@@ -4,7 +4,11 @@
 //! The walk of the program: every key every page offers pressed at each kind of place, and each screen it reaches
 //! composed as every line's pieces of text with the style each is drawn in, which the screenshots also draw from.
 
+use llamatron_session::constants::styles;
 use llamatron_session::document::Document;
+use llamatron_session::drawing::geometry::{Size, WidgetArea};
+use llamatron_session::drawing::style::Style;
+use llamatron_session::drawing::text::Text;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_tracker::keybindings::ListCursor as SearchKeys;
@@ -12,10 +16,6 @@ use llamatron_tracker::keys::constants::keys;
 use llamatron_tracker::keys::shown::KeyItem;
 use llamatron_tracker::main::tracker::Tracker;
 use llamatron_tracker::page_core::page::{body_room, header_lines, page_lines};
-use llamatron_tracker::screen::constants::styles;
-use llamatron_tracker::screen::style::Style;
-use llamatron_tracker::screen::text::Text;
-use llamatron_tracker::widgets::geometry::{Size, WidgetArea};
 
 /// The screen as Textual composes a page's lines, at the size the tracker was given: each piece over the screen's own
 /// style, the room after a line's text in the background alone.

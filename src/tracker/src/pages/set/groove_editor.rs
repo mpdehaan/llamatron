@@ -8,7 +8,6 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::kind::ValueKind as _;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::value_error::ValueError;
-use llamatron_engine::groove::FACTORY_GROOVES;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::set_section::SetSection;
@@ -16,34 +15,22 @@ use llamatron_model::objects::named::{
     CELLS, CELL_LENGTH, MAX_GROOVE_AMOUNT, MAX_GROOVE_CELLS, MIN_GROOVE_CELLS,
 };
 use llamatron_session::document::history::Renames;
-use llamatron_session::document::named::is_factory_groove;
+use llamatron_session::document::named::{groove_cells, is_factory_groove};
+use llamatron_session::drawing::groove_cells::groove_lines;
+use llamatron_session::drawing::pattern_grid::CELL_WIDTH;
+use llamatron_session::drawing::row_grid::{HeadingStyle, RowGridLine, VisibleRowSteps};
 use llamatron_strings::messages;
 
 use crate::dialogs::rename::NameQuestion;
 use crate::fields::settings_target::change_set;
 use crate::keybindings::{Binding, GrooveEditor as Keys, KeyClass};
 use crate::page_core::page::{editing_caption, item_crumb, named_exists, HasKeyClass, Identity};
-use crate::pages::one_row_editor::{on_every_step, OneRow, StepKeyEntry, VisibleRowSteps};
+use crate::pages::one_row_editor::{on_every_step, OneRow, StepKeyEntry};
 use crate::prelude::*;
-use crate::screen::drawing::Styles;
 use crate::screen::themes::{self, Color};
-use crate::widgets::grids::pattern_grid::CELL_WIDTH;
-use crate::widgets::grids::row_grid::{HeadingStyle, RowGridLine};
-use crate::widgets::panels::frame::FrameEdge;
 
 pub(crate) fn groove_of(app: &App, name: &str) -> (Vec<Option<i64>>, String) {
-    if let Some((_, cells, (numerator, denominator))) =
-        FACTORY_GROOVES.iter().find(|(found, _, _)| *found == name)
-    {
-        return (
-            cells.iter().map(|cell| Some(*cell)).collect(),
-            format!("{numerator}/{denominator}"),
-        );
-    }
-    let Some(groove) = app.session.document.setlist().groove(name) else {
-        return (Vec::new(), CELL_LENGTH.default_value().to_string());
-    };
-    (groove.get(&CELLS).into_iter().map(Some).collect(), groove.get(&CELL_LENGTH).to_string())
+    groove_cells(app.session.document.setlist(), name)
 }
 
 pub(crate) struct GrooveEditor {
@@ -187,49 +174,7 @@ impl OneRow for GrooveEditor {
         heading: &dyn Fn(String, HeadingStyle) -> RowGridLine,
         window: VisibleRowSteps,
     ) -> Vec<RowGridLine> {
-        let VisibleRowSteps { first, last, step, .. } = window;
-        let (cells, length) = groove_of(app, &self.name);
-        let title = named(
-            marks::MSG_GROOVE_NAME_SHOWN,
-            &[
-                (fill::LABEL, labels::MSG_NAME_LABEL.into()),
-                (fill::NAME, self.name.as_str().into()),
-            ],
-        );
-        let mut lines = vec![
-            heading(title, HeadingStyle::Bold),
-            RowGridLine::Drawn(Text::styled(
-                &named(messages::MSG_GROOVE_NOTE, &[(fill::LENGTH, length.as_str().into())]),
-                Styles::DIM,
-            )),
-            RowGridLine::Drawn(Text::styled(messages::MSG_GROOVE_REPEATS_NOTE, Styles::DIM)),
-        ];
-        if is_factory_groove(&self.name) {
-            lines.push(RowGridLine::Drawn(Text::styled(
-                messages::MSG_FACTORY_GROOVE_NOTE,
-                Styles::DIM,
-            )));
-        }
-        let count = last - first;
-        lines.push(RowGridLine::Drawn(Text::default()));
-        lines.push(RowGridLine::Rule { edge: FrameEdge::Top, count });
-        lines.push(RowGridLine::Row {
-            label: labels::MSG_CELL_ROW_LABEL.to_string(),
-            cells: (first..last).map(|place| (place, (place + 1).to_string())).collect(),
-            selected: None,
-            bold: true,
-        });
-        let amounts = (first..last)
-            .map(|place| (place, cells[place].map_or("None".to_string(), |cell| cell.to_string())))
-            .collect();
-        lines.push(RowGridLine::Row {
-            label: labels::MSG_AMOUNT_ROW_LABEL.to_string(),
-            cells: amounts,
-            selected: Some(step),
-            bold: false,
-        });
-        lines.push(RowGridLine::Rule { edge: FrameEdge::Bottom, count });
-        lines
+        groove_lines(app.session.document.setlist(), &self.name, heading, window)
     }
 
     fn key_entries(&self) -> &'static [StepKeyEntry<Self>] {

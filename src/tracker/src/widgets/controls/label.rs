@@ -3,9 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A line of text, styled by its role.
 
+use llamatron_session::drawing::map::Map;
+use llamatron_session::drawing::theme::{style_of, TextRole};
+
 use crate::prelude::*;
-use crate::widgets::map::Map;
-use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -32,8 +33,9 @@ impl Widget for Label {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_session::drawing::text::cell_width;
+
     use super::*;
-    use crate::screen::text::cell_width;
 
     #[test]
     fn a_label_is_one_line_as_wide_as_its_text_in_its_role() {

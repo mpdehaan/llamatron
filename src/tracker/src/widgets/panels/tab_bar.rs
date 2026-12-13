@@ -3,11 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws a row of tabs on top of a box.
 
+use llamatron_session::drawing::boxes::{ArmLine, Arms, Weight};
+use llamatron_session::drawing::frame::{Frame, FrameEdge, BOX_SIDES};
+use llamatron_session::drawing::text::cell_width;
+use llamatron_session::drawing::{padded, Styles, SPACE};
+
 use crate::prelude::*;
-use crate::screen::drawing::{padded, Styles, SPACE};
-use crate::screen::text::cell_width;
-use crate::widgets::boxes::{ArmLine, Arms, Weight};
-use crate::widgets::panels::frame::{Frame, FrameEdge, BOX_SIDES};
 
 pub(crate) const NAME_LINE: usize = 1;
 
@@ -211,8 +212,9 @@ fn visible_tabs(names: &[TabName], chosen: usize, width: usize) -> (Vec<TabName>
 
 #[cfg(test)]
 mod tests {
+    use llamatron_session::drawing::BoxCharacters;
+
     use super::*;
-    use crate::screen::drawing::BoxCharacters;
 
     /// A tab that starts a group stands one cell after the group before: the tabs' top and names break there, each
     /// group closed by its own corners and sides, and the box's top edge runs on under the gap with no arm up.

@@ -3,16 +3,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the slots of a draw on the Draws page.
 
+use llamatron_session::drawing::boxes::Weight;
+use llamatron_session::drawing::frame::{Frame, FrameEdge};
+use llamatron_session::drawing::text::cell_width;
+use llamatron_session::drawing::{cursor_mark, cursor_text, padded, Styles};
+
 use crate::fields::controls::{
     cell_under_cursor, cells_keys, pad_right, DrawOptions, FieldControl, RowDrawing,
 };
 use crate::fields::field::{Field, KeyContext};
 use crate::keys::shown::KeyItem;
 use crate::prelude::*;
-use crate::screen::drawing::{cursor_mark, cursor_text, padded, Styles};
-use crate::screen::text::cell_width;
-use crate::widgets::boxes::Weight;
-use crate::widgets::panels::frame::{Frame, FrameEdge};
 use crate::widgets::viewport::center_item;
 
 const STRIP_EDGES: usize = 2;

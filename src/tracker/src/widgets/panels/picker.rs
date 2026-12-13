@@ -3,14 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A list of choices to pick from, with a search.
 
+use llamatron_session::drawing::map::Map;
+use llamatron_session::drawing::text::cell_width;
+use llamatron_session::drawing::{fit, marked_row, Styles, SPACE};
+
 use crate::keybindings::Picker as PickerKeys;
 use crate::keys::constants::keys;
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::prelude::*;
-use crate::screen::drawing::{fit, marked_row, Styles, SPACE};
-use crate::screen::text::cell_width;
-use crate::widgets::map::Map;
 use crate::widgets::viewport::center_item;
 use crate::widgets::{PressOutcome, Widget};
 
@@ -202,10 +203,11 @@ pub(crate) fn search_line(typed: &str, width: usize) -> Option<Text> {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_session::drawing::text::cell_width;
+    use llamatron_session::drawing::SELECTED_MARK;
+
     use super::*;
     use crate::keybindings::Dialog;
-    use crate::screen::drawing::SELECTED_MARK;
-    use crate::screen::text::cell_width;
 
     #[test]
     fn a_picker_shows_its_room_of_rows_around_the_cursor_fitted_to_its_width() {

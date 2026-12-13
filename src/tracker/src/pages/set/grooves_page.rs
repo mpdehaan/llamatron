@@ -10,6 +10,7 @@ use llamatron_model::objects::naming::new_name;
 use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::objects::setlist::Item;
 use llamatron_session::document::named::is_factory_groove;
+use llamatron_session::drawing::Align;
 use llamatron_strings::{legends, messages, names};
 
 use crate::fields::pickers::groove_names;
@@ -19,7 +20,6 @@ use crate::pages::list_page::{ItemWords, ListKeyEntry, ListPageContent, ListRow}
 use crate::pages::one_row_editor::OneRowEditor;
 use crate::pages::set::groove_editor::{groove_of, GrooveEditor};
 use crate::prelude::*;
-use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
 

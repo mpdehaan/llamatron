@@ -18,6 +18,7 @@ use llamatron_model::values::tables::note::ROOT_NAMES;
 use llamatron_music_theory::constants::characters;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_session::document::settings::shown_octave;
+use llamatron_session::drawing::text::cell_width;
 use llamatron_session::music::chord_tones::chord_tones;
 use llamatron_session::music::patterns::{
     self, covering_notes, pattern_octave_range, pattern_scale, scale_half_steps, scale_root, value,
@@ -26,7 +27,6 @@ use llamatron_session::music::scene_notes::chord_scale;
 
 use super::DIATONIC_NOTES;
 use crate::prelude::*;
-use crate::screen::text::cell_width;
 
 pub(super) struct Roll<'a> {
     pub(super) setlist: &'a Setlist,

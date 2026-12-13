@@ -22,6 +22,8 @@ use llamatron_screen_reader::reader::{
     go_down_to, go_down_to_button, go_down_to_line, go_right_to, go_right_to_button, go_to,
     go_up_to, press, press_until_visible, turn_to_tab, Screen,
 };
+use llamatron_session::drawing::text::cell_width;
+use llamatron_session::drawing::BoxCharacters as Boxes;
 use llamatron_song_writing::energy::Arc;
 use llamatron_song_writing::genres::SUBGENRES;
 use llamatron_song_writing::grid::RhythmGrid;
@@ -39,8 +41,6 @@ use crate::keybindings::{
 use crate::keys::constants::keys;
 use crate::main::tracker::Tracker;
 use crate::prelude::*;
-use crate::screen::drawing::BoxCharacters as Boxes;
-use crate::screen::text::cell_width;
 use crate::testing::scenarios::Scenario;
 use crate::widgets::controls::from_above::InheritedLabel;
 

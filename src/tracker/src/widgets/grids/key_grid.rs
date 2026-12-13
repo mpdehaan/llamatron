@@ -3,15 +3,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the main screen's grid of buttons and the bar of keys under it.
 
+use llamatron_session::drawing::boxes::Weight;
+use llamatron_session::drawing::frame::{Frame, FrameEdge};
+use llamatron_session::drawing::geometry::{Size, WidgetArea};
+use llamatron_session::drawing::map::Map;
+use llamatron_session::drawing::style::Style as RichStyle;
+use llamatron_session::drawing::text::cell_width;
+use llamatron_session::drawing::theme::{style_of, TextRole};
+use llamatron_session::drawing::{padded, Canvas, Styles};
+
 use crate::prelude::*;
-use crate::screen::drawing::{padded, Canvas, Styles};
-use crate::screen::style::Style as RichStyle;
-use crate::screen::text::cell_width;
-use crate::widgets::boxes::Weight;
-use crate::widgets::geometry::{Size, WidgetArea};
-use crate::widgets::map::Map;
-use crate::widgets::panels::frame::{Frame, FrameEdge};
-use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
 
 pub(crate) const COLUMNS: usize = 3;

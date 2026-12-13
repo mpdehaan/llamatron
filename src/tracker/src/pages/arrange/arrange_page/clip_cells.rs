@@ -6,6 +6,8 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_session::arrange::clip_marks;
+use llamatron_session::drawing::fit;
+use llamatron_session::drawing::text::cell_width;
 
 use super::{
     ArrangeGridDrawing, ArrangePage, BAR_LINE, CELL_WIDTH, DETAIL_INDENT, FIRST_DETAIL_LINE,
@@ -14,8 +16,6 @@ use super::{
 use crate::pages::arrange::arrange_page::drawing::DetailsImage;
 use crate::pages::arrange::details::{detailed_clip_text, CellPlace};
 use crate::prelude::*;
-use crate::screen::drawing::fit;
-use crate::screen::text::cell_width;
 use crate::widgets::grids::arrange_grid::{LengthBar, Piece, TextKind};
 
 #[derive(Clone, Copy)]

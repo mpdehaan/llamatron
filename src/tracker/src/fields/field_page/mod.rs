@@ -12,6 +12,8 @@ mod visible_fields;
 
 use std::rc::Rc;
 
+use llamatron_session::drawing::map::Map;
+
 pub(crate) use self::form::{FieldPageContent, FormKeyEntry, FormKeyPress, PageSides};
 pub(crate) use self::nodes::Node;
 use self::visible_fields::{ButtonArrangement, FieldPlace, VisibleFields};
@@ -23,7 +25,6 @@ use crate::keybindings::KeyClass;
 use crate::keys::shown::KeyItem;
 use crate::page_core::page::{HasKeyClass, Identity, LegendCount, Page, PageImage};
 use crate::prelude::*;
-use crate::widgets::map::Map;
 
 const BOX_WIDTH: usize = 80;
 

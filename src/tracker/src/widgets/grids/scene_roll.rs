@@ -3,11 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the notes in Scene View.
 
+use llamatron_session::drawing::geometry::{Size, WidgetArea};
+use llamatron_session::drawing::map::Map;
+use llamatron_session::drawing::style::Style;
+use llamatron_session::drawing::theme::{style_of, TextRole};
+
 use crate::prelude::*;
-use crate::screen::style::Style;
-use crate::widgets::geometry::{Size, WidgetArea};
-use crate::widgets::map::Map;
-use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
 
 const CELLS_AFTER_MIDDLE_WITH_GAP: usize = 2;

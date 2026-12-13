@@ -12,6 +12,8 @@ use llamatron_model::objects::named_keyswitch::{NamedKeyswitch, NAME, NOTE};
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_session::document::settings::shown_octave;
+use llamatron_session::drawing::keyboard::{one_octave_rows, KeyboardView};
+use llamatron_session::drawing::{Align, Styles};
 use llamatron_session::music::keyswitches::{note_text, KEYSWITCH_NOTE_WIDTH};
 use llamatron_strings::messages;
 
@@ -22,14 +24,10 @@ use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place, ArrowDir
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
-use crate::screen::drawing::{Align, Styles};
 use crate::widgets::controls::button::ButtonRow;
-use crate::widgets::grids::keyboard::{one_octave_rows, KeyboardView};
-use crate::widgets::map::Map;
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind, FLYOUT_SHIFT};
 use crate::widgets::panels::legend::Legend;
 use crate::widgets::panels::table::{Table, TableCell, TableColumn, TableCursor, TableRow};
-use crate::widgets::Widget;
 
 const SLOT_COUNT: usize = 10;
 const BUTTONS_ROW: usize = SLOT_COUNT;
@@ -203,7 +201,7 @@ impl KeyswitchMapDialog {
         let mut lines = vec![Text::styled(&title, Styles::BOLD), Text::default()];
         let keyboard =
             KeyboardView { rows: one_octave_rows(picker_note.rem_euclid(HALF_STEPS_PER_OCTAVE)) };
-        lines.extend(keyboard.draw(width, &mut Map::default()));
+        lines.extend(keyboard.lines());
         lines.push(Text::default());
         lines.push(Text::plain(&named(
             messages::MSG_KEYSWITCH_PICKED_NOTE,

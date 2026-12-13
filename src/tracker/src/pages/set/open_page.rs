@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use llamatron_importers::import::MidiImport;
 use llamatron_session::constants::environment;
 use llamatron_session::document::Document;
+use llamatron_session::drawing::{Align, Styles, INDENT};
 use llamatron_session::playback::realtime::backend::device_port_names;
 use llamatron_session::playback::silent_instruments::{silent_instrument_lines, Outputs};
 use llamatron_strings::{errors, messages};
@@ -22,7 +23,6 @@ use crate::pages::list_page::{
     on_item, ListKeyEntry, ListPage, ListPageContent, ListRow, RowSource,
 };
 use crate::prelude::*;
-use crate::screen::drawing::{Align, Styles, INDENT};
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
 

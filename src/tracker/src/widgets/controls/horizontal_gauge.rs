@@ -4,11 +4,11 @@
 //! Draws a value as a horizontal bar followed by its text.
 
 use llamatron_core::editing::control::Growth;
+use llamatron_session::drawing::map::Map;
 use llamatron_strings::synths;
 
 use crate::prelude::*;
 use crate::widgets::controls::label::Label;
-use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
 pub(crate) const GAUGE_CELLS: usize = 12;
@@ -138,8 +138,9 @@ impl Widget for HorizontalGauge<'_> {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_session::drawing::text::cell_width;
+
     use super::*;
-    use crate::screen::text::cell_width;
 
     fn full_cells(shown: &str) -> usize {
         shown.matches(synths::MSG_SOUND_GAUGE_FULL).count()

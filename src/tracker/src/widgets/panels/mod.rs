@@ -4,7 +4,6 @@
 //! Widgets that hold or arrange other things, such as lists, tables and dialogs.
 
 pub(crate) mod dialog;
-pub(crate) mod frame;
 pub(crate) mod grid_picker;
 pub(crate) mod header;
 pub(crate) mod inset_window;

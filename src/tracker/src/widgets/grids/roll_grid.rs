@@ -3,15 +3,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the pattern editor's piano roll.
 
-use crate::prelude::*;
-use crate::widgets::boxes::{Arms, Weight};
-use crate::widgets::geometry::{Size, WidgetArea};
-use crate::widgets::grids::pattern_grid::{
+use llamatron_session::drawing::boxes::{Arms, Weight};
+use llamatron_session::drawing::geometry::{Size, WidgetArea};
+use llamatron_session::drawing::map::Map;
+use llamatron_session::drawing::pattern_grid::{
     roll_row_line, rule_line, step_numbers_line, with_keyswitch_lights, with_read_head,
     with_read_head_across, PatternGridWidths, RollRow, RuledLine, StepSpan, CELL_WIDTH,
     MARK_COLUMN,
 };
-use crate::widgets::map::Map;
+
+use crate::prelude::*;
 use crate::widgets::Widget;
 
 pub(crate) enum RollPart {
@@ -130,11 +131,12 @@ impl Widget for RollGrid {
 #[cfg(test)]
 mod tests {
 
-    use super::*;
-    use crate::widgets::boxes::arms_of;
-    use crate::widgets::grids::pattern_grid::{
+    use llamatron_session::drawing::boxes::arms_of;
+    use llamatron_session::drawing::pattern_grid::{
         CellEdge, CellKind, LabelKind, RollCell, RuledLineKind,
     };
+
+    use super::*;
 
     fn roll_with_cursor() -> RollGrid {
         let (first, last) = (0, 4);

@@ -4,12 +4,12 @@
 //! Tests the Draws page.
 
 use llamatron_screen_reader::reader::Screen;
+use llamatron_session::drawing::SELECTED_MARK;
 
 use super::*;
 use crate::keybindings::FieldPage as FieldKeys;
 use crate::keys::shown::first_key;
 use crate::main::tracker::Tracker;
-use crate::screen::drawing::SELECTED_MARK;
 use crate::testing::scenarios::Scenario;
 
 #[test]

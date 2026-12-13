@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Picks the keyswitches of a step.
 
+use llamatron_session::drawing::{fit, Align, Styles};
 use llamatron_session::music::keyswitches::KEYSWITCH_NOTE_WIDTH;
 
 use crate::fields::controls::toggle::ToggleControl;
@@ -12,7 +13,6 @@ use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
-use crate::screen::drawing::{fit, Align, Styles};
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 use crate::widgets::panels::table::{Table, TableCell, TableColumn, TableCursor, TableRow};

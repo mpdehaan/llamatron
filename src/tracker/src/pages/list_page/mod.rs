@@ -13,6 +13,9 @@ use llamatron_core::editing::listing::ListActionKind;
 use llamatron_model::constants::problem_keys;
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_session::drawing::geometry::Size;
+use llamatron_session::drawing::map::Map;
+use llamatron_session::drawing::Styles;
 use llamatron_strings::messages;
 
 pub(crate) use self::tabs::{choose_tab, chosen_tab, TabbedListPage, TabbedListing};
@@ -25,10 +28,7 @@ use crate::page_core::page::{
     legend_lines, HasKeyClass, Identity, Keyed, LegendCount, Page, PageImage,
 };
 use crate::prelude::*;
-use crate::screen::drawing::Styles;
 use crate::widgets::controls::list_cursor::{ListCursor, ListRows};
-use crate::widgets::geometry::Size;
-use crate::widgets::map::Map;
 use crate::widgets::panels::table::TableColumn;
 use crate::widgets::PressOutcome;
 

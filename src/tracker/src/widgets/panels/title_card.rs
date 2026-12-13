@@ -5,13 +5,13 @@
 
 use std::f64::consts::{PI, TAU};
 
+use llamatron_session::constants::styles;
+use llamatron_session::drawing::map::Map;
+use llamatron_session::drawing::style::Style;
+use llamatron_session::drawing::text::{cell_width, centered_start};
 use llamatron_strings::text::about;
 
 use crate::prelude::*;
-use crate::screen::constants::styles;
-use crate::screen::style::Style;
-use crate::screen::text::{cell_width, centered_start};
-use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
 const TWO: f64 = 2.0;

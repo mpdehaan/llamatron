@@ -19,9 +19,9 @@ use llamatron_model::objects::pattern::{DIRECTION, GROUP};
 use llamatron_model::objects::setlist::generator_sections;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_session::constants::styles;
 use llamatron_strings::text::fill;
 use llamatron_tracker::keys::constants::keys;
-use llamatron_tracker::screen::constants::styles;
 
 use super::{ADDED_STEPS, EDITED_DEGREE, EDITED_VELOCITY};
 use crate::constants::{commands, edits};

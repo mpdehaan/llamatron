@@ -5,6 +5,8 @@
 
 use std::rc::Rc;
 
+use llamatron_session::drawing::geometry::Size;
+
 use super::form::{FieldPageContent, FormKeyPress};
 use super::visible_fields::{ButtonArrangement, FieldPlace, VisibleFields};
 use super::{toggle_section, Cursor, FieldKeyPress, FieldPage, FIRST_FIELD};
@@ -17,7 +19,6 @@ use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_step, stepped_place, StepWay};
 use crate::page_core::page::{body_room, legend_lines, Keyed, LegendCount};
 use crate::prelude::*;
-use crate::widgets::geometry::Size;
 
 impl<F: FieldPageContent> FieldPage<F> {
     pub(super) fn press_on_field(

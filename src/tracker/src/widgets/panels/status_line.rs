@@ -3,10 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the status line.
 
+use llamatron_session::drawing::map::Map;
+use llamatron_session::drawing::theme::{style_of, TextRole};
+use llamatron_session::drawing::{fit, SPACE};
+
 use crate::prelude::*;
-use crate::screen::drawing::{fit, SPACE};
-use crate::widgets::map::Map;
-use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
 
 pub(crate) struct StatusLine<'a> {

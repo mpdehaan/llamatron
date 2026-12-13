@@ -27,7 +27,6 @@ llamatron-music-theory = { path = "../music_theory" }
 llamatron-screen-reader = { path = "../screen_reader" }
 llamatron-exporters = { path = "../exporters" }
 llamatron-session = { path = "../session" }
-unicode-width = "0.2"
 crossterm = "0.28"
 
 [dev-dependencies]

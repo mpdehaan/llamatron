@@ -3,14 +3,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the Arrange grid and the bars that show how long scenes and clips are.
 
+use llamatron_session::drawing::boxes::{junction, Arms, Weight};
+use llamatron_session::drawing::frame::{Frame, FrameEdge};
+use llamatron_session::drawing::geometry::{Size, WidgetArea};
+use llamatron_session::drawing::map::Map;
+use llamatron_session::drawing::text::cell_width;
+use llamatron_session::drawing::theme::{style_of, TextRole};
+use llamatron_session::drawing::{fit, BoxCharacters as Box, Canvas, FULL_BLOCK};
+
 use crate::prelude::*;
-use crate::screen::drawing::{fit, BoxCharacters as Box, Canvas, FULL_BLOCK};
-use crate::screen::text::cell_width;
-use crate::widgets::boxes::{junction, Arms, Weight};
-use crate::widgets::geometry::{Size, WidgetArea};
-use crate::widgets::map::Map;
-use crate::widgets::panels::frame::{Frame, FrameEdge};
-use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]

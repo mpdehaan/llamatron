@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A row in a column of names, one of which is chosen: its settings are in the columns beside it.
 
+use llamatron_session::drawing::theme::{style_of, TextRole};
 use llamatron_strings::legends;
 
 use crate::fields::controls::{label_style, DrawOptions, FieldControl, RowDrawing};
@@ -10,7 +11,6 @@ use crate::fields::field::{EnterAction, Field};
 use crate::fields::question::{KeyOutcome, Question};
 use crate::prelude::*;
 use crate::widgets::controls::tree_node::{chosen_mark, Focus};
-use crate::widgets::theme::{style_of, TextRole};
 
 #[derive(Clone, Debug)]
 pub(crate) struct ListItemControl {
@@ -50,8 +50,9 @@ impl FieldControl for ListItemControl {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_session::drawing::{PICKED_MARK, SELECTED_MARK};
+
     use super::*;
-    use crate::screen::drawing::{PICKED_MARK, SELECTED_MARK};
 
     fn drawn(is_chosen: bool, is_selected: bool) -> String {
         let name = "Open hat";

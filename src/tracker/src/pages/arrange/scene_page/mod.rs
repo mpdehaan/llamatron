@@ -7,6 +7,7 @@ use llamatron_core::editing::setting::SettingId;
 use llamatron_model::objects::scene::{self, Scene};
 use llamatron_session::document::addresses::{GeneratorOwner, SceneRef};
 use llamatron_session::document::history::Renames;
+use llamatron_session::drawing::Styles;
 use llamatron_session::music::lengths::Lengths;
 use llamatron_session::playback::clock::clock;
 use llamatron_strings::messages;
@@ -16,7 +17,6 @@ use crate::fields::{NameLayout, PageLayout, SettingsPage, TabLayout};
 use crate::keybindings::{KeyClass, ScenePage as Keys};
 use crate::page_core::page::{editing_caption, HasKeyClass, Identity, ReportedTime};
 use crate::prelude::*;
-use crate::screen::drawing::Styles;
 use crate::screen::themes::{self, Color};
 
 pub(crate) struct ScenePage {

@@ -3,9 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the headings and rows of a list page.
 
+use llamatron_session::drawing::text::cell_width;
+use llamatron_session::drawing::{cursor_text, fit_aligned, Styles, SELECTED_MARK};
+
 use crate::prelude::*;
-use crate::screen::drawing::{cursor_text, fit_aligned, Styles, SELECTED_MARK};
-use crate::screen::text::cell_width;
 use crate::widgets::panels::table::TableColumn;
 
 const MARK_AND_GAPS: usize = 3;
@@ -80,8 +81,9 @@ fn close_after_name(shown: &str, width: usize) -> String {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_session::drawing::Align;
+
     use super::*;
-    use crate::screen::drawing::Align;
 
     const COLUMNS: [TableColumn<'static>; 2] = [
         TableColumn { heading: "NAME", width: None, align: Align::Left, picks: false },

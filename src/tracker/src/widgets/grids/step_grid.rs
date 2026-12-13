@@ -3,13 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the pattern editor's rows view.
 
-use crate::prelude::*;
-use crate::widgets::geometry::{Size, WidgetArea};
-use crate::widgets::grids::pattern_grid::{
+use llamatron_session::drawing::geometry::{Size, WidgetArea};
+use llamatron_session::drawing::map::Map;
+use llamatron_session::drawing::pattern_grid::{
     row_lines, rule_line, step_numbers_line, LabelKind, PatternGridWidths, RowLines, RuledLine,
     StepSpan,
 };
-use crate::widgets::map::Map;
+
+use crate::prelude::*;
 use crate::widgets::Widget;
 
 pub(crate) enum StepGridPart {
@@ -81,8 +82,9 @@ impl Widget for StepGrid {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_session::drawing::pattern_grid::{LabelKind, RuledLineKind};
+
     use super::*;
-    use crate::widgets::grids::pattern_grid::{LabelKind, RuledLineKind};
 
     fn grid_with_cursor() -> StepGrid {
         let (first, last, steps) = (0, 4, 4);

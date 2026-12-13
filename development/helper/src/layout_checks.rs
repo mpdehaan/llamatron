@@ -4,14 +4,14 @@
 //! The layout checks every screen passes (CLAUDE.md, "Layout without baselines"): no line wider than the
 //! screen, and every box character's arms met by its neighbors', so that no line of a box is broken.
 
+use llamatron_session::constants::styles;
+use llamatron_session::drawing::boxes::{arms_of, Arms, Weight};
+use llamatron_session::drawing::geometry::WidgetArea;
+use llamatron_session::drawing::style::Style;
+use llamatron_session::drawing::text::cell_width;
+use llamatron_session::drawing::{SELECTED_MARK, SPACE};
 use llamatron_strings::text::fill;
 use llamatron_strings::{marks, named};
-use llamatron_tracker::screen::constants::styles;
-use llamatron_tracker::screen::drawing::{SELECTED_MARK, SPACE};
-use llamatron_tracker::screen::style::Style;
-use llamatron_tracker::screen::text::cell_width;
-use llamatron_tracker::widgets::boxes::{arms_of, Arms, Weight};
-use llamatron_tracker::widgets::geometry::WidgetArea;
 
 /// What is wrong at a place of a screen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -284,8 +284,8 @@ pub(super) fn broken_joints(lines: &[String], width: usize) -> Vec<LocatedProble
 
 #[cfg(test)]
 mod tests {
-    use llamatron_tracker::screen::drawing::BoxCharacters as Box;
-    use llamatron_tracker::widgets::geometry::Size;
+    use llamatron_session::drawing::geometry::Size;
+    use llamatron_session::drawing::BoxCharacters as Box;
 
     use super::*;
 

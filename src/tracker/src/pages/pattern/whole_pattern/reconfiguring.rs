@@ -16,6 +16,7 @@ use llamatron_model::objects::pattern::{
 use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_session::document::settings::sorted_names;
+use llamatron_session::drawing::text::{cell_width, padded};
 use llamatron_session::music::patterns::{scales_of_pattern, shown_pattern_name};
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{errors, legends, messages};
@@ -24,7 +25,6 @@ use super::{ask_text, change_pattern, confirm, PatternTarget};
 use crate::constants::pages;
 use crate::dialogs::{typed_length, PickerDialog, PickerOption};
 use crate::prelude::*;
-use crate::screen::text::{cell_width, padded};
 
 #[derive(Clone, Copy)]
 enum Reconfiguration {

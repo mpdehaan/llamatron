@@ -7,6 +7,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::song;
 use llamatron_session::document::settings::exact_text;
+use llamatron_session::drawing::Align;
 use llamatron_strings::{legends, messages, names};
 
 use crate::fields::field_page::FieldPage;
@@ -15,7 +16,6 @@ use crate::page_core::page::{HasKeyClass, Identity};
 use crate::pages::list_page::{on_item, ItemWords, ListKeyEntry, ListPageContent, ListRow};
 use crate::pages::set::song_page::SongPage;
 use crate::prelude::*;
-use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
 

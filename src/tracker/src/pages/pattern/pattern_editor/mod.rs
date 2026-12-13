@@ -22,6 +22,7 @@ use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_model::objects::{instrument_previews, song};
 use llamatron_session::document::history::Renames;
+use llamatron_session::drawing::geometry::Size;
 use llamatron_session::music::chord_text::ChordInWords;
 use llamatron_session::music::keyswitches::{
     instrument_keyswitches, keyswitch_instrument, slot_name, slot_rows,
@@ -47,7 +48,6 @@ use crate::page_core::page::{
 use crate::pages::pattern::rows_view::RowsViewInputs;
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
-use crate::widgets::geometry::Size;
 
 const DIATONIC_NOTES: usize = 7;
 

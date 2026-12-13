@@ -10,14 +10,14 @@
 use llamatron_math::constants::characters;
 use llamatron_math::number::shortest_float_text;
 use llamatron_model::file::constants::file_format::ChordSymbol;
+use llamatron_session::constants::styles;
+use llamatron_session::drawing::style::{hex_channel, HEX_PLACES};
+use llamatron_session::drawing::text::cell_width;
 use llamatron_synthesis::constants::file_format;
 
 use crate::constants::characters::HEX_COLOR_MARK;
 use crate::constants::svg;
 use crate::prelude::*;
-use crate::screen::constants::styles;
-use crate::screen::style::{hex_channel, HEX_PLACES};
-use crate::screen::text::cell_width;
 
 const AMPERSAND: char = '&';
 const LESS_THAN: char = '<';

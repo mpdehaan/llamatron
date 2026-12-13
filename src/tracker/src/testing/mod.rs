@@ -5,6 +5,8 @@
 
 pub(crate) mod scenarios;
 use llamatron_screen_reader::reader::press;
+use llamatron_session::drawing::geometry::WidgetArea;
+use llamatron_session::drawing::map::Map;
 pub(crate) use llamatron_session::testing::{sets, test_names};
 
 use crate::keybindings::PromptDialog as PromptKeys;
@@ -12,8 +14,6 @@ use crate::keys::bindings::{Binding, Keys};
 use crate::keys::shown::first_key;
 use crate::keys::stepping::StepWay;
 use crate::main::tracker::Tracker;
-use crate::widgets::geometry::WidgetArea;
-use crate::widgets::map::Map;
 
 /// The larger of the two screens every page is held to fit, beside the smallest (`SMALL_WIDTH`, `SMALL_HEIGHT`).
 pub(crate) const LARGE_WIDTH: usize = 160;

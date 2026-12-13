@@ -4,8 +4,7 @@
 //! The color of each kind of page, and the colors worked out from it.
 
 use llamatron_math::constants::units::HALVES;
-
-use crate::screen::style::Style;
+use llamatron_session::drawing::style::Style;
 
 pub(crate) type Color = (u8, u8, u8);
 

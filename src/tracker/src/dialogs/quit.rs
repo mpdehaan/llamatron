@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Asks whether to save before quitting.
 
+use llamatron_session::drawing::wrapped;
 use llamatron_strings::messages;
 
 use crate::keybindings::{KeyClass, QuitDialog as QuitKeys};
@@ -11,7 +12,6 @@ use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
-use crate::screen::drawing::wrapped;
 use crate::widgets::controls::button::{Button, ButtonRow};
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 

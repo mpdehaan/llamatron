@@ -3,15 +3,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws a window over a page, with a colored border, a title, and the key that closes it.
 
+use llamatron_session::constants::styles;
+use llamatron_session::drawing::boxes::Weight;
+use llamatron_session::drawing::frame::{Frame, FrameEdge, BOX_SIDES};
+use llamatron_session::drawing::geometry::Size;
+use llamatron_session::drawing::style::Style;
+use llamatron_session::drawing::text::cell_width;
+use llamatron_session::drawing::{fit, Styles, SPACE};
+
 use crate::prelude::*;
-use crate::screen::constants::styles;
-use crate::screen::drawing::{fit, Styles, SPACE};
-use crate::screen::style::Style;
-use crate::screen::text::cell_width;
-use crate::widgets::boxes::Weight;
 use crate::widgets::controls::setting::LABEL_GAP;
-use crate::widgets::geometry::Size;
-use crate::widgets::panels::frame::{Frame, FrameEdge, BOX_SIDES};
 
 const INSET: usize = 4;
 const BORDER: usize = 1;

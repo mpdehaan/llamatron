@@ -7,6 +7,8 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::scene::settings::DEFAULT_REPEAT;
 use llamatron_session::document::addresses::SceneRef;
+use llamatron_session::drawing::fit;
+use llamatron_session::drawing::text::cell_width;
 use llamatron_session::music::lengths::Lengths;
 use llamatron_session::playback::clock::clock;
 use llamatron_strings::shown;
@@ -21,8 +23,6 @@ use super::{
 use crate::pages::arrange::arrange_page::drawing::DetailsImage;
 use crate::pages::arrange::details::{CellPlace, DETAIL_WIDTH};
 use crate::prelude::*;
-use crate::screen::drawing::fit;
-use crate::screen::text::cell_width;
 use crate::widgets::grids::arrange_grid::{AboveRule, LengthBar, Piece, TextKind};
 
 #[derive(Clone, Copy)]

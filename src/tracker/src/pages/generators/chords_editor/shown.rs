@@ -8,6 +8,7 @@ use llamatron_engine::units::{AUGMENTED_FIFTH, DIMINISHED_FIFTH, MINOR_THIRD};
 use llamatron_model::objects::choices::accidental_sign::accidental_mark;
 use llamatron_model::objects::song;
 use llamatron_music_theory::numeral::ROMAN_NUMERALS;
+use llamatron_session::drawing::text::cell_width;
 use llamatron_session::music::chord_text::{
     borrowed, in_title_case, own_half_steps, ChordInWords, ChordScale,
 };
@@ -16,7 +17,6 @@ use llamatron_strings::spoken::as_words;
 
 use super::{ChordsEditor, ProgressionRows, FIGURE_DEGREE, MAX_CELL_TEXT};
 use crate::prelude::*;
-use crate::screen::text::cell_width;
 
 pub(super) fn tensions_text(tensions: &[String]) -> String {
     if tensions.is_empty() {

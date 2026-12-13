@@ -6,6 +6,8 @@
 mod drawing;
 mod layout;
 
+use llamatron_session::drawing::text::cell_width;
+
 pub(crate) use self::drawing::{
     box_rows, draw_tab_box, field_positions, BoxView, VisibleRows, TAB_ROW_LINES,
 };
@@ -13,7 +15,6 @@ pub(crate) use self::layout::{BoxMove, TabCursorMap};
 use crate::fields::field::Field;
 use crate::keys::shown::KeyItem;
 use crate::prelude::*;
-use crate::screen::text::cell_width;
 use crate::widgets::panels::tab_bar::TabName;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

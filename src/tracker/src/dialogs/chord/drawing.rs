@@ -6,6 +6,10 @@
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format::TENSIONS;
 use llamatron_model::objects::choices::note_doubling::NoteDoubling;
+use llamatron_session::drawing::text::cell_width;
+use llamatron_session::drawing::{
+    cursor_mark, cursor_text, fit, marked_row, Styles, PICKED_MARK, SELECTED_MARK,
+};
 use llamatron_session::music::chord_text::in_title_case;
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{messages, shown};
@@ -18,10 +22,6 @@ use crate::dialogs::chord::{
 };
 use crate::page_core::page::Keyed;
 use crate::prelude::*;
-use crate::screen::drawing::{
-    cursor_mark, cursor_text, fit, marked_row, Styles, PICKED_MARK, SELECTED_MARK,
-};
-use crate::screen::text::cell_width;
 use crate::tables::choices::scales::SCALE_CATEGORIES;
 use crate::widgets::panels::dialog::DIALOG_MARGIN;
 use crate::widgets::panels::legend::Legend;

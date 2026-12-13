@@ -5,11 +5,14 @@
 //! indent under the node that holds it, its open or closed mark, its name, and the figures it sums up, such as a
 //! section's bars and Energy, always in the tree's one width.
 
+use llamatron_session::drawing::map::Map;
+use llamatron_session::drawing::text::{cell_width, padded};
+use llamatron_session::drawing::theme::{style_of, TextRole};
+use llamatron_session::drawing::{
+    fit, fit_aligned, Align, INDENT, PICKED_MARK, SELECTED_MARK, SPACE,
+};
+
 use crate::prelude::*;
-use crate::screen::drawing::{fit, fit_aligned, Align, INDENT, PICKED_MARK, SELECTED_MARK, SPACE};
-use crate::screen::text::{cell_width, padded};
-use crate::widgets::map::Map;
-use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
 
 /// The cells every node of a tree takes, its cursor's mark included.
@@ -184,7 +187,6 @@ impl Widget for TreeNode {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::constants::characters;
 
     /// A node that holds nodes, and a short name of a section.
     const HOLDER: &str = "a holder";
@@ -276,7 +278,7 @@ mod tests {
         let long = section("pre-chorus-12", count, level).line().text();
         let bar = energy_bar(level);
         assert_eq!(column_of(&short, &bar), column_of(&long, &bar));
-        assert!(long.contains(characters::ELLIPSIS));
+        assert!(long.contains(llamatron_session::drawing::ELLIPSIS));
     }
 
     #[test]

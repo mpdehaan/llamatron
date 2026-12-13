@@ -3,27 +3,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A page that edits one row of steps, such as a groove's cells or an arpeggiator's offsets.
 
+use llamatron_session::drawing::geometry::Size;
+use llamatron_session::drawing::map::Map;
+use llamatron_session::drawing::row_grid::{
+    HeadingStyle, RowGrid, RowGridLine, VisibleRowSteps, LABEL_WIDTH,
+};
+
 use crate::keybindings::{Binding, KeyClass, OneRowEditor as Keys};
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_step, stepped_place, ArrowDirection, StepWay};
 use crate::page_core::page::{HasKeyClass, Identity, Keyed, Page, PageImage};
 use crate::page_core::typed_digits::{Digit, TypedDigits};
 use crate::prelude::*;
-use crate::widgets::geometry::Size;
-use crate::widgets::grids::row_grid::{HeadingStyle, RowGrid, RowGridLine, LABEL_WIDTH};
-use crate::widgets::map::Map;
 use crate::widgets::viewport::ScrollingList;
-use crate::widgets::Widget;
 
 const GRID_MARGIN: usize = 4;
-
-#[derive(Clone, Copy)]
-pub(crate) struct VisibleRowSteps {
-    pub(crate) first: usize,
-    pub(crate) last: usize,
-    pub(crate) height: usize,
-    pub(crate) step: usize,
-}
 
 pub(crate) struct RowPress<'a> {
     pub(crate) key: &'a str,

@@ -16,6 +16,8 @@ use crossterm::terminal::{
 };
 use crossterm::{cursor, queue};
 use llamatron_model::file::constants::file_format;
+use llamatron_session::constants::styles;
+use llamatron_session::drawing::style::{hex_channel, Style, HEX_PLACES};
 use llamatron_strings::errors;
 use llamatron_synthesis::constants::file_format::VactrolLight;
 
@@ -28,8 +30,6 @@ use crate::main::launch::{LaunchAction, LaunchProgress, StartupOptions};
 use crate::main::startup::{start, ARRANGE_PAGE};
 use crate::main::tracker::Tracker;
 use crate::prelude::*;
-use crate::screen::constants::styles;
-use crate::screen::style::{hex_channel, Style, HEX_PLACES};
 use crate::widgets::panels::title_card::{start_lines, title_lines};
 
 const TICK: std::time::Duration = std::time::Duration::from_millis(30);

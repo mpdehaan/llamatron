@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the heading of a section that can be opened and closed.
 
+use llamatron_session::drawing::map::Map;
+use llamatron_session::drawing::theme::{style_of, TextRole};
+use llamatron_session::drawing::{cursor_text, padded, text};
+
 use crate::prelude::*;
-use crate::screen::drawing::{cursor_text, padded};
-use crate::screen::text;
 use crate::widgets::controls::label::Label;
-use crate::widgets::map::Map;
-use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

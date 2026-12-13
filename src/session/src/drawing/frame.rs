@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the edges and lines of boxes.
 
-use crate::widgets::boxes::{junction, Arms, Weight};
+use crate::drawing::boxes::{junction, Arms, Weight};
 
-pub(crate) const BOX_SIDES: usize = 2;
+pub const BOX_SIDES: usize = 2;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum FrameEdge {
+pub enum FrameEdge {
     Top,
     Between,
     Bottom,
@@ -26,31 +26,31 @@ impl FrameEdge {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct Frame {
-    pub(crate) weight: Weight,
+pub struct Frame {
+    pub weight: Weight,
 }
 
 impl Frame {
-    pub(crate) fn new(weight: Weight) -> Frame {
+    pub fn new(weight: Weight) -> Frame {
         Frame { weight }
     }
 
-    pub(crate) fn edge(&self, edge: FrameEdge, inner_width: usize) -> String {
+    pub fn edge(&self, edge: FrameEdge, inner_width: usize) -> String {
         self.rule(edge, &[inner_width])
     }
 
-    pub(crate) fn rule(&self, edge: FrameEdge, cells: &[usize]) -> String {
+    pub fn rule(&self, edge: FrameEdge, cells: &[usize]) -> String {
         let (left, right) = self.corners(edge);
         let joint = junction(edge.vertical_arms(self.weight).with(Arms::horizontal(self.weight)));
         let runs: Vec<String> = cells.iter().map(|width| self.run(*width)).collect();
         format!("{left}{}{right}", runs.join(joint))
     }
 
-    pub(crate) fn run(&self, cells: usize) -> String {
+    pub fn run(&self, cells: usize) -> String {
         junction(Arms::horizontal(self.weight)).repeat(cells)
     }
 
-    pub(crate) fn corners_and_runs(&self, edge: FrameEdge) -> (String, String) {
+    pub fn corners_and_runs(&self, edge: FrameEdge) -> (String, String) {
         let (left, right) = self.corners(edge);
         let run = self.run(1);
         (format!("{left}{run}"), format!("{run}{right}"))
@@ -63,7 +63,7 @@ impl Frame {
         (left, right)
     }
 
-    pub(crate) fn bar(&self) -> &'static str {
+    pub fn bar(&self) -> &'static str {
         junction(Arms::vertical(self.weight))
     }
 }
@@ -71,8 +71,8 @@ impl Frame {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::screen::drawing::BoxCharacters as Box;
-    use crate::screen::text::cell_width;
+    use crate::drawing::text::cell_width;
+    use crate::drawing::BoxCharacters as Box;
 
     #[test]
     fn a_frame_of_any_width_and_weight_has_its_corners_and_its_width() {

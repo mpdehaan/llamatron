@@ -11,6 +11,7 @@ use llamatron_importers::import::{ImportResult, MidiImport};
 use llamatron_importers::import_choices::{ImportChoices, LONGEST_PATTERN, SONG_NAME};
 use llamatron_importers::writing::default_scale_name;
 use llamatron_model::objects::naming::{copy_name, MAX_NAME_LENGTH};
+use llamatron_session::drawing::{wrapped, Styles};
 use llamatron_strings::text::importing;
 
 use crate::dialogs::imported::ImportedDialog;
@@ -24,7 +25,6 @@ use crate::keys::stepping::{arrow_step, stepped_place, StepWay};
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
-use crate::screen::drawing::{wrapped, Styles};
 use crate::widgets::controls::button::ButtonRow;
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 

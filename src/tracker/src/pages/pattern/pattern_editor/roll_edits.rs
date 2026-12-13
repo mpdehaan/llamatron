@@ -85,9 +85,7 @@ fn step_keyboard(
     words: &ChordInWords,
     choice: &ChordChoice,
 ) -> Option<Vec<Text>> {
-    use crate::widgets::grids::keyboard::{chord_keys, Keyboard, KeyboardView};
-    use crate::widgets::map::Map;
-    use crate::widgets::Widget;
+    use llamatron_session::drawing::keyboard::{chord_keys, Keyboard, KeyboardView};
     let setlist = app.session.document.setlist();
     if setlist.pattern(name).is_none_or(Pattern::is_drum)
         || scales_of_pattern(setlist, app.session.document.song(), name).len() != 1
@@ -107,8 +105,7 @@ fn step_keyboard(
         chord: chord_keys(&names, inversion, choice.doubling.as_deref()),
     };
     let view = KeyboardView { rows: keyboard.rows() };
-    let any_width = 0;
-    Some(view.draw(any_width, &mut Map::default()))
+    Some(view.lines())
 }
 
 fn write_chord(app: &mut App, name: &str, step: usize, choice: &ChordChoice) {

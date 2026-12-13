@@ -3,6 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A row of a table of settings.
 
+use llamatron_session::drawing::text::{cell_width, padded};
+use llamatron_session::drawing::{cursor_text, Styles, SPACE};
+
 use crate::fields::controls::{
     cell_style, cell_under_cursor, cells_keys, label_style, DrawOptions, FieldControl, RowDrawing,
     TABLE_CELL_GAP,
@@ -10,8 +13,6 @@ use crate::fields::controls::{
 use crate::fields::field::{Field, KeyContext};
 use crate::keys::shown::KeyItem;
 use crate::prelude::*;
-use crate::screen::drawing::{cursor_text, Styles, SPACE};
-use crate::screen::text::{cell_width, padded};
 use crate::widgets::panels::table::picker_suffix;
 
 #[derive(Clone, Debug)]

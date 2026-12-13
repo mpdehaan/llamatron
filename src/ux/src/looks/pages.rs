@@ -12,6 +12,7 @@ use llamatron_strings::text::window::{MSG_WINDOW_SCENE_CAPTION, MSG_WINDOW_SONG_
 use llamatron_strings::{fill, named};
 
 use crate::description::details::{UiDetailsDescription, UiPageColor, UiPageStripe};
+use crate::looks::bespoke::describe_bespoke;
 use crate::looks::details::{describe_layout_page, UiLayoutPage};
 use crate::window::page_address::UiPageAddress;
 
@@ -49,6 +50,7 @@ pub fn describe_live_page(
             };
             Some(describe_layout_page(&chosen(page, tab), document))
         }
+        UiPageAddress::Item { .. } => describe_bespoke(document, address),
         _ => None,
     }
 }

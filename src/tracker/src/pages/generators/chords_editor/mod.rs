@@ -19,6 +19,8 @@ use llamatron_model::objects::generators::chords::{
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_session::document::history::Renames;
+use llamatron_session::drawing::frame::FrameEdge;
+use llamatron_session::drawing::row_grid::{HeadingStyle, RowGridLine, VisibleRowSteps};
 use llamatron_strings::messages;
 
 use self::keys::KEY_ENTRIES;
@@ -28,12 +30,10 @@ use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::page_core::page::{editing_caption, item_crumb, named_exists, HasKeyClass, Identity};
 use crate::pages::generators::generator_editor::caption_word;
 use crate::pages::generators::generator_ref::GeneratorRef;
-use crate::pages::one_row_editor::{OneRow, StepKeyEntry, VisibleRowSteps};
+use crate::pages::one_row_editor::{OneRow, StepKeyEntry};
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::widgets::controls::vertical_gauge::{gauge_cell, Resolution};
-use crate::widgets::grids::row_grid::{HeadingStyle, RowGridLine};
-use crate::widgets::panels::frame::FrameEdge;
 
 const CELL_WIDTH: usize = 7;
 const CHORD_ROW: usize = 0;

@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Decides the style for each kind of thing that widgets draw.
 
-use crate::screen::drawing::Styles;
+use crate::drawing::Styles;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum TextRole {
+pub enum TextRole {
     Plain,
     Label,
     Chosen,
@@ -29,7 +29,7 @@ pub(crate) enum TextRole {
     GridLine,
 }
 
-pub(crate) fn style_of(role: TextRole) -> &'static str {
+pub fn style_of(role: TextRole) -> &'static str {
     match role {
         TextRole::Plain | TextRole::Label | TextRole::Value | TextRole::Edge => Styles::PLAIN,
         TextRole::Chosen | TextRole::Heading => Styles::BOLD,

@@ -2226,6 +2226,7 @@ dependencies = [
  "llamatron-song-writing",
  "llamatron-strings",
  "llamatron-synthesis",
+ "unicode-width",
 ]
 
 [[package]]
@@ -2299,7 +2300,6 @@ dependencies = [
  "llamatron-song-writing",
  "llamatron-strings",
  "llamatron-synthesis",
- "unicode-width",
 ]
 
 [[package]]

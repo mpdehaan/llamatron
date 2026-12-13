@@ -3,14 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the legend, the list of keys at the bottom of a page or dialog.
 
+use llamatron_session::drawing::map::Map;
+use llamatron_session::drawing::text::cell_width;
+use llamatron_session::drawing::theme::{style_of, TextRole};
+use llamatron_session::drawing::SPACE;
 use llamatron_strings::legends;
 
 use crate::keys::shown::KeyItem;
 use crate::prelude::*;
-use crate::screen::drawing::SPACE;
-use crate::screen::text::cell_width;
-use crate::widgets::map::Map;
-use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;
 
 pub(crate) struct Legend<'a> {

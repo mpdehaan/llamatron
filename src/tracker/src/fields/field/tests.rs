@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests of a button that has two names.
 
+use llamatron_session::drawing::text::cell_width;
 use llamatron_strings::legends;
 
 use super::*;
-use crate::screen::text::cell_width;
 
 const SHORT: ButtonFace = ButtonFace {
     name: labels::MSG_STOP_LISTENING_LABEL,

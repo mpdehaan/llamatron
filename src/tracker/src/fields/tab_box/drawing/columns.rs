@@ -3,18 +3,19 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the columns of a tab.
 
+use llamatron_session::drawing::boxes::Weight;
+use llamatron_session::drawing::frame::{Frame, FrameEdge, BOX_SIDES};
+use llamatron_session::drawing::text::cell_width;
+use llamatron_session::drawing::theme::{style_of, TextRole};
+use llamatron_session::drawing::{cursor_text, padded, wrapped, Styles, INDENT, SPACE};
+
 use crate::fields::controls::{DrawOptions, TABLE_CELL_GAP};
 use crate::fields::field::Field;
 use crate::fields::field_column::FieldColumn;
 use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::page_core::app::SMALL_WIDTH;
 use crate::prelude::*;
-use crate::screen::drawing::{cursor_text, padded, wrapped, Styles, INDENT, SPACE};
-use crate::screen::text::cell_width;
-use crate::widgets::boxes::Weight;
-use crate::widgets::panels::frame::{Frame, FrameEdge, BOX_SIDES};
 use crate::widgets::panels::tab_bar::{inner_width, INSET};
-use crate::widgets::theme::{style_of, TextRole};
 
 #[derive(Clone, Copy, Default)]
 pub(super) struct HiddenColumns {
@@ -420,7 +421,10 @@ fn beside_lines(
         let label_style = if has_cursor { Styles::BOLD } else { Styles::PLAIN };
         match &beside.field {
             Some(field) => {
-                line.append(&crate::screen::text::padded(&beside.label, beside_label), label_style);
+                line.append(
+                    &llamatron_session::drawing::text::padded(&beside.label, beside_label),
+                    label_style,
+                );
                 line.append(&padded(field.value()), Styles::PLAIN);
                 if has_cursor {
                     cursor_line = Some(starts[beside.of]);
@@ -428,7 +432,10 @@ fn beside_lines(
                 field_index += 1;
             }
             None => {
-                line.append(&crate::screen::text::padded(&beside.label, beside_label), Styles::DIM);
+                line.append(
+                    &llamatron_session::drawing::text::padded(&beside.label, beside_label),
+                    Styles::DIM,
+                );
                 line.append(&format!("{:^value_width$}", marks::MSG_NOTHING_BESIDE), Styles::DIM);
             }
         }

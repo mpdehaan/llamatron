@@ -3,9 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws a table of cells with headings and a cursor.
 
+use llamatron_session::drawing::text::cell_width;
+use llamatron_session::drawing::{
+    cursor_mark, cursor_text, fit, fit_aligned, Align, Styles, SPACE,
+};
+
 use crate::prelude::*;
-use crate::screen::drawing::{cursor_mark, cursor_text, fit, fit_aligned, Align, Styles, SPACE};
-use crate::screen::text::cell_width;
 
 /// With no width, the column takes what the others leave. If `picks` is true, ENTER opens a picker
 /// there, and each value is followed by a mark.

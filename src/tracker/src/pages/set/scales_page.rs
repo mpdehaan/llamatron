@@ -9,6 +9,7 @@ use llamatron_model::objects::named::{KIND, ROOT};
 use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::song;
+use llamatron_session::drawing::Align;
 use llamatron_strings::{legends, messages, names, shown};
 
 use crate::fields::field_page::FieldPage;
@@ -17,7 +18,6 @@ use crate::page_core::page::{HasKeyClass, Identity};
 use crate::pages::list_page::{on_item, ItemWords, ListKeyEntry, ListPageContent, ListRow};
 use crate::pages::set::scale_page::{scale_kind_name, ScalePage};
 use crate::prelude::*;
-use crate::screen::drawing::Align;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
 

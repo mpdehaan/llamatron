@@ -6,6 +6,9 @@
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::generators::constants::generators;
+use llamatron_session::drawing::map::Map;
+use llamatron_session::drawing::style::Style as RichStyle;
+use llamatron_session::drawing::Styles;
 
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{Binding, KeyClass, MainPage as Keys, Page as PageKeys};
@@ -28,11 +31,8 @@ use crate::pages::set::scales_page::ScalesPage;
 use crate::pages::set::songs_page::SongsPage;
 use crate::pages::wizard::open_wizard;
 use crate::prelude::*;
-use crate::screen::drawing::Styles;
-use crate::screen::style::Style as RichStyle;
 use crate::screen::themes::{self, Color};
 use crate::widgets::grids::key_grid::{BarKey, KeyButton, KeyGrid, COLUMNS};
-use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
 const GRID_ROWS: usize = 6;

@@ -7,6 +7,7 @@ use llamatron_core::editing::described::HasLayout as _;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_session::document::addresses::SetRef;
 use llamatron_session::document::Document;
+use llamatron_session::drawing::Styles;
 use llamatron_strings::{legends, messages};
 
 use crate::constants::pages;
@@ -16,7 +17,6 @@ use crate::keybindings::{FilePage as Keys, KeyClass};
 use crate::page_core::everywhere::{save, save_as, shown_path};
 use crate::page_core::page::{HasKeyClass, Identity};
 use crate::prelude::*;
-use crate::screen::drawing::Styles;
 use crate::screen::themes::{self, Color};
 
 pub(crate) struct FilePage;

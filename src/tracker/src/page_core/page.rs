@@ -5,18 +5,18 @@
 
 use llamatron_session::document::history::Renames;
 use llamatron_session::document::named::is_factory_groove;
+use llamatron_session::drawing::boxes::Weight;
+use llamatron_session::drawing::frame::Frame;
+use llamatron_session::drawing::geometry::{Size, WidgetArea};
+use llamatron_session::drawing::map::{Map, PageRegions};
+use llamatron_session::drawing::Styles;
 use llamatron_session::playback::clock::clock;
 
 use crate::dialogs::DialogAnswer;
 use crate::keybindings::KeyClass;
 use crate::keys::shown::{arrows_joined, in_order, KeyItem};
 use crate::prelude::*;
-use crate::screen::drawing::Styles;
 use crate::screen::themes::Color;
-use crate::widgets::boxes::Weight;
-use crate::widgets::geometry::{Size, WidgetArea};
-use crate::widgets::map::{Map, PageRegions};
-use crate::widgets::panels::frame::Frame;
 use crate::widgets::panels::header::{Header, Stripe};
 use crate::widgets::panels::legend::Legend;
 use crate::widgets::panels::status_line::StatusLine;

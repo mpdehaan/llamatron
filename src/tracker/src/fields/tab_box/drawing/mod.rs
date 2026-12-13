@@ -5,6 +5,12 @@
 
 mod columns;
 
+use llamatron_session::drawing::boxes::{arms_of, junction, Arms, Weight};
+use llamatron_session::drawing::frame::{Frame, FrameEdge};
+use llamatron_session::drawing::text::cell_width;
+use llamatron_session::drawing::theme::{style_of, TextRole};
+use llamatron_session::drawing::{Styles, SPACE};
+
 use self::columns::{
     bands, column_bands, column_width, draw_columns, footer_columns, HiddenColumns, COLUMN_GAP,
 };
@@ -13,13 +19,8 @@ use super::{BoxCursor, FieldTab, TabBox, TabColumn};
 use crate::fields::controls::{field_lines, DrawOptions, RowDrawing};
 use crate::fields::field_column::FieldColumn;
 use crate::prelude::*;
-use crate::screen::drawing::{Styles, SPACE};
-use crate::screen::text::cell_width;
-use crate::widgets::boxes::{arms_of, junction, Arms, Weight};
-use crate::widgets::panels::frame::{Frame, FrameEdge};
 use crate::widgets::panels::legend::Legend;
 use crate::widgets::panels::tab_bar::{boxed_tabs, inner_width, TabBar, TabName, NAME_LINE};
-use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::viewport::ScrollingList;
 
 const MAX_REMARKS: usize = 3;

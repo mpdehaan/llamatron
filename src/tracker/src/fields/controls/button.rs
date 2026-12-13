@@ -3,12 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A row with a button: boxed, or on one line in brackets where a panel has no room for boxes.
 
+use llamatron_session::drawing::map::Map;
+use llamatron_session::drawing::INDENT;
+
 use crate::fields::controls::{DrawOptions, FieldControl, RowDrawing};
 use crate::fields::field::{Edit, EnterAction, Field};
 use crate::prelude::*;
-use crate::screen::drawing::INDENT;
 use crate::widgets::controls::button::{Button, ButtonRow};
-use crate::widgets::map::Map;
 
 /// The line of a boxed button that holds its name, between the box's edges.
 const NAME_LINE: usize = 1;

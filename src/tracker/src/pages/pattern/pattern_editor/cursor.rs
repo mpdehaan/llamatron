@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Moves the pattern editor's cursors, and scrolls each view to show its cursor.
 
+use llamatron_session::drawing::pattern_grid::CELL_WIDTH;
 use llamatron_session::music::patterns::{self};
 
 use super::roll::Roll;
@@ -13,7 +14,6 @@ use crate::page_core::typed_digits::TypedDigits;
 use crate::pages::pattern::rows_view::{RowName, RowsViewInputs};
 use crate::prelude::*;
 use crate::widgets::controls::setting::LABEL_GAP;
-use crate::widgets::grids::pattern_grid::CELL_WIDTH;
 use crate::widgets::panels::tree_view::heading_from;
 use crate::widgets::viewport::{ScrollingList, VariableSizeList};
 

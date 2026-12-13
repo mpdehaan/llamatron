@@ -3,10 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the help dialog's keys in columns.
 
+use llamatron_session::drawing::theme::{style_of, TextRole};
+use llamatron_session::drawing::SPACE;
+
 use crate::keys::shown::KeyItem;
 use crate::prelude::*;
-use crate::screen::drawing::SPACE;
-use crate::widgets::theme::{style_of, TextRole};
 
 pub(crate) struct KeyColumns<'a> {
     pub(crate) keys: &'a [KeyItem],
@@ -43,9 +44,10 @@ fn key_cell(item: &KeyItem, width: usize) -> Text {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_session::drawing::text::cell_width;
+
     use super::*;
     use crate::keybindings::HelpDialog as HelpKeys;
-    use crate::screen::text::cell_width;
 
     #[test]
     fn keys_fill_down_each_column_within_its_share_of_the_width() {

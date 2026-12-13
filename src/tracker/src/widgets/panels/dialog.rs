@@ -3,13 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws a dialog in a box over its page, with an optional flyout over the dialog.
 
+use llamatron_session::drawing::boxes::Weight;
+use llamatron_session::drawing::frame::{Frame, FrameEdge, BOX_SIDES};
+use llamatron_session::drawing::geometry::{Size, WidgetArea};
+use llamatron_session::drawing::text::{cell_width, centered_start};
+use llamatron_session::drawing::{wrapped, Styles, SPACE};
+
 use crate::keys::shown::KeyItem;
 use crate::prelude::*;
-use crate::screen::drawing::{wrapped, Styles, SPACE};
-use crate::screen::text::{cell_width, centered_start};
-use crate::widgets::boxes::Weight;
-use crate::widgets::geometry::{Size, WidgetArea};
-use crate::widgets::panels::frame::{Frame, FrameEdge, BOX_SIDES};
 use crate::widgets::panels::legend::Legend;
 
 pub(crate) const DIALOG_WIDTH: usize = 70;
@@ -188,10 +189,11 @@ pub(crate) fn overlay_dialog(lines: &mut [Text], boxed: &[Text], width: usize, s
 
 #[cfg(test)]
 mod tests {
+    use llamatron_session::drawing::geometry::Size;
+    use llamatron_session::drawing::BoxCharacters as Box;
+
     use super::*;
     use crate::page_core::app::{SMALL_HEIGHT, SMALL_WIDTH};
-    use crate::screen::drawing::BoxCharacters as Box;
-    use crate::widgets::geometry::Size;
 
     #[test]
     fn a_dialog_taller_than_the_screen_keeps_both_its_edges() {
