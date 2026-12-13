@@ -96,7 +96,7 @@ impl ListPageContent for GroovesPage {
     }
 
     fn rows(&self, app: &App) -> Vec<ListRow> {
-        let setlist = app.document.setlist();
+        let setlist = app.session.document.setlist();
         let mut rows = Vec::new();
         for name in groove_names(app) {
             let (cells, length) = groove_of(app, &name);
@@ -135,7 +135,7 @@ fn add_groove(app: &mut App) -> Option<String> {
     let name = new_name(names::MSG_NEW_GROOVE_WORD, &groove_names(app));
     let groove = Groove::straight(NEW_GROOVE_CELL_COUNT).map_err(ValueError::into_message);
     let added = groove.and_then(|groove| {
-        app.document.add_item(SetSectionWords::GROOVES, &name, Item::Groove(groove))
+        app.session.document.add_item(SetSectionWords::GROOVES, &name, Item::Groove(groove))
     });
     if let Err(problem) = added {
         app.refuse(&problem);
@@ -195,13 +195,19 @@ mod tests {
         let mut tracker = Scenario::ONE_CLIP.on_grooves();
         press(&mut tracker, &Keys::ADD);
         tracker.app.go_back();
-        let grooves = tracker.app.document.setlist().items(SetSectionWords::GROOVES);
+        let grooves = tracker.app.session.document.setlist().items(SetSectionWords::GROOVES);
         let own = grooves.first().map(|(name, _)| name.clone()).expect("the groove added");
         go_to(&mut tracker, &[own.as_str()]);
         press(&mut tracker, &Keys::RENAME);
         type_name(&mut tracker, &own, BUILT_IN);
         let refused = named(errors::ERR_NAME_IN_USE, &[(fill::NAME, BUILT_IN.into())]);
         assert_eq!(Screen::of(&tracker).status(), refused);
-        assert!(tracker.app.document.setlist().item(SetSectionWords::GROOVES, &own).is_some());
+        assert!(tracker
+            .app
+            .session
+            .document
+            .setlist()
+            .item(SetSectionWords::GROOVES, &own)
+            .is_some());
     }
 }

@@ -82,7 +82,7 @@ impl<F: FieldPageContent> FieldPage<F> {
             return;
         };
         let place = stepped_place(visible.chosen, tab_box.tabs.len(), step);
-        app.session
+        app.view
             .chosen_tabs
             .insert(self.form.name().to_string(), tab_box.tabs[place].label.clone());
     }

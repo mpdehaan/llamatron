@@ -100,7 +100,7 @@ impl InstrumentEditor {
         let Some(target) = self.sound_ref(app) else {
             return Vec::new();
         };
-        let Some(sound) = target.sound(app.document.setlist()) else {
+        let Some(sound) = target.sound(app.session.document.setlist()) else {
             return Vec::new();
         };
         let context = TargetContext { app, target: &target };

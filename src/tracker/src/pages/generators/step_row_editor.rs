@@ -53,7 +53,7 @@ fn row_texts(part: TimingPart) -> (&'static str, &'static str) {
 
 impl StepRowEditor {
     fn steps(&self, app: &App) -> Vec<bool> {
-        let settings = self.generator_ref.settings(&app.document);
+        let settings = self.generator_ref.settings(&app.session.document);
         let written = settings.and_then(|settings| part_steps(&settings, self.part));
         written.unwrap_or_else(|| vec![false; DEFAULT_STEP_COUNT])
     }
@@ -80,7 +80,7 @@ impl Identity for StepRowEditor {
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        self.generator_ref.exists(&app.document)
+        self.generator_ref.exists(&app.session.document)
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {

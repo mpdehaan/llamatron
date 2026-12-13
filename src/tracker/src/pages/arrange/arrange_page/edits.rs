@@ -58,8 +58,8 @@ pub(super) fn confirm_delete(
 const NEW_PATTERN_STEPS: i64 = 16;
 
 pub(crate) fn new_pattern_steps(app: &App) -> i64 {
-    let bar = app.document.song().get(&song::TIME_SIGNATURE).bar_length()
-        / app.document.setlist().get(&setlist::STEP_SIZE);
+    let bar = app.session.document.song().get(&song::TIME_SIGNATURE).bar_length()
+        / app.session.document.setlist().get(&setlist::STEP_SIZE);
     if bar.denominator() == 1 {
         bar.numerator() as i64
     } else {
@@ -74,7 +74,7 @@ pub(super) fn ask_fracture(app: &mut App) {
         DefaultAnswer::Yes,
         TitleKind::Confirm,
     )
-    .then(|app: &mut App| match app.document.fracture() {
+    .then(|app: &mut App| match app.session.document.fracture() {
         Ok(copies) if copies.is_empty() => app.say(messages::MSG_NOTHING_TO_FRACTURE),
         Ok(copies) => {
             app.say(&named(messages::MSG_FRACTURED, &[(fill::COUNT, copies.len().into())]));
@@ -93,8 +93,8 @@ pub(super) enum AfterNewPattern {
 
 /// Puts a clip of a new blank pattern in a scene's cell, and gives back the pattern's name.
 fn put_blank_pattern(app: &mut App, row: usize, track: &str) -> Option<String> {
-    let name = app.document.new_name(SetSectionWords::PATTERNS, track);
-    let song = app.document.song();
+    let name = app.session.document.new_name(SetSectionWords::PATTERNS, track);
+    let song = app.session.document.song();
     let kind = song.track_type(track);
     let steps = new_pattern_steps(app);
     let blank = BlankPattern { name: &name, steps, group: Some(track), kind, scale_length: None };
@@ -108,13 +108,13 @@ fn put_blank_pattern(app: &mut App, row: usize, track: &str) -> Option<String> {
         return None;
     }
     if !kind.is_drum() {
-        let setlist = app.document.setlist();
-        let length = pattern_scale(setlist, app.document.song(), &name)
+        let setlist = app.session.document.setlist();
+        let length = pattern_scale(setlist, app.session.document.song(), &name)
             .map(|scale| scale_half_steps(setlist, &scale).len() as i64)
             .filter(|size| (MIN_SCALE_LENGTH..=MAX_SCALE_LENGTH).contains(size));
         if let Some(length) = length {
             let pattern = name.clone();
-            app.document.change_set(|setlist| {
+            app.session.document.change_set(|setlist| {
                 if let Some(held) = setlist.pattern_mut(&pattern) {
                     // The program's own value, the length of the pattern's scale, so a refusal is not guarded against.
                     let _ = held.set(&SCALE_LENGTH, Some(length));
@@ -149,7 +149,7 @@ impl ArrangePage {
         app: &mut App,
         edit: impl FnOnce(&mut Document) -> Result<(), String>,
     ) -> bool {
-        match edit(&mut app.document) {
+        match edit(&mut app.session.document) {
             Ok(()) => true,
             Err(problem) => {
                 app.refuse(&problem);
@@ -164,9 +164,9 @@ impl ArrangePage {
         let Some(track) = self.cursor_track(app) else {
             return;
         };
-        let kind = app.document.song().track_type(&track);
+        let kind = app.session.document.song().track_type(&track);
         let patterns = sorted_names(
-            &app.document
+            &app.session.document
                 .setlist()
                 .items(SetSectionWords::PATTERNS)
                 .iter()
@@ -211,8 +211,8 @@ impl ArrangePage {
 
     /// Whether a clip's patterns are of a track's kind.
     pub(super) fn suits_track(app: &App, clip: &ClipSlot, track: &str) -> bool {
-        let pattern = app.document.setlist().pattern(&clip.first_pattern_name());
-        let kind = app.document.song().track_type(track);
+        let pattern = app.session.document.setlist().pattern(&clip.first_pattern_name());
+        let kind = app.session.document.song().track_type(track);
         pattern.is_none_or(|pattern| pattern.get(&TRACK_TYPE) == kind)
     }
 

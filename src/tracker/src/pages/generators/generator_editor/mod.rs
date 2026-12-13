@@ -150,7 +150,7 @@ impl GeneratorEditor {
     /// holds no such generator.
     fn rows(&self, app: &App) -> Option<Vec<Field>> {
         let generator_ref = self.generator_ref();
-        if !generator_ref.exists(&app.document) {
+        if !generator_ref.exists(&app.session.document) {
             return None;
         }
         let mut fields = vec![Field::name(&self.name)];
@@ -161,7 +161,7 @@ impl GeneratorEditor {
     /// The kind's tab of a page that shows it whole; None for a page of rows, or where the set holds no such generator.
     fn tabbed(&self, app: &App) -> Option<FieldTab> {
         let generator_ref = self.generator_ref();
-        let is_shown = self.is_tabbed() && generator_ref.exists(&app.document);
+        let is_shown = self.is_tabbed() && generator_ref.exists(&app.session.document);
         is_shown.then(|| generator_ref.declared_tab(app)).flatten()
     }
 

@@ -37,7 +37,7 @@ pub(crate) struct NotesPage {
 }
 
 fn stored_text(app: &App) -> String {
-    app.document.setlist().own(&setlist::NOTES).unwrap_or_default()
+    app.session.document.setlist().own(&setlist::NOTES).unwrap_or_default()
 }
 
 fn ask_clear(app: &mut App) {
@@ -48,7 +48,7 @@ fn ask_clear(app: &mut App) {
         TitleKind::Delete,
     )
     .then(|app: &mut App| {
-        app.document.change_set(|setlist| setlist.unset(&setlist::NOTES));
+        app.session.document.change_set(|setlist| setlist.unset(&setlist::NOTES));
     });
     app.show_dialog(Box::new(dialog));
 }
@@ -66,7 +66,7 @@ fn stored_lines(app: &App) -> Vec<String> {
 }
 
 fn is_protected(app: &App) -> bool {
-    app.document.setlist().get(&setlist::PROTECTED)
+    app.session.document.setlist().get(&setlist::PROTECTED)
 }
 
 fn chars(line: &str) -> usize {

@@ -214,12 +214,12 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
     let none = map(&[]);
     let lanes = Data::List(vec![none, lane]);
     let app = app_of(spec::BASIC, &[(spec::MATRIX, lanes)]);
-    let mut tracker = Tracker::new(app.document);
+    let mut tracker = Tracker::new(app.session.document);
     tracker.resize(LARGE_WIDTH, LARGE_HEIGHT);
     let editor = InstrumentEditor { name: fish_key() };
     let page = FieldPage::new(editor);
     let page_name = HasKeyClass::name(&page).to_string();
-    tracker.app.session.chosen_tabs.insert(page_name, synths::MSG_MATRIX_TAB.to_string());
+    tracker.app.view.chosen_tabs.insert(page_name, synths::MSG_MATRIX_TAB.to_string());
     tracker.app.show_page(Box::new(page));
     tracker.process_requests();
     let source = named_in(source_names(), source_word(Source::Lfo(0)));

@@ -86,7 +86,7 @@ fn mark(tracker: &Tracker, track: &str) -> String {
 }
 
 fn file_order(tracker: &Tracker) -> Vec<String> {
-    tracker.app.document.song().tracks().iter().map(|(name, _)| name.clone()).collect()
+    tracker.app.session.document.song().tracks().iter().map(|(name, _)| name.clone()).collect()
 }
 
 fn columns(tracker: &Tracker, texts: &[&str]) -> Vec<usize> {
@@ -151,7 +151,7 @@ fn a_track_is_inserted_after_the_cursor_and_on_a_plus_as_its_groups_last() {
     at(&mut tracker, verse, verse);
     press(&mut tracker, &Keys::INSERT_SCENE);
     let scenes_after = 3;
-    let song = tracker.app.document.song();
+    let song = tracker.app.session.document.song();
     assert_eq!(song.scenes().len(), scenes_after);
     let (made, moved) = (1, 2);
     let made_name = song.scenes()[made].own(&scene::NAME).expect("the new scene's name");
@@ -163,7 +163,7 @@ fn a_track_is_inserted_after_the_cursor_and_on_a_plus_as_its_groups_last() {
 }
 
 fn instrument_of(tracker: &Tracker, track: &str) -> Data {
-    let song = tracker.app.document.song();
+    let song = tracker.app.session.document.song();
     let held = song.track(track).map(Track::own_instrument);
     held.expect("an instrument of its own").to_data()
 }
@@ -175,7 +175,7 @@ fn a_new_tracks_instrument_starts_with_an_empty_mod_matrix() {
     at(&mut tracker, bass, bass);
     press(&mut tracker, &Keys::INSERT_TRACK);
     let melodic = boxed(&tracker);
-    let song = tracker.app.document.song();
+    let song = tracker.app.session.document.song();
     let instrument = song.track(&melodic).map(Track::own_instrument);
     let sound = Sound::of(instrument.expect("an instrument of its own"));
     let routes = sound.synth().items(spec::MATRIX);
@@ -234,7 +234,7 @@ fn a_copied_track_plays_a_copy_of_its_instrument() {
     at(&mut tracker, bass, bass);
     press(&mut tracker, &Keys::INSERT_TRACK);
     let original = boxed(&tracker);
-    let document = &mut tracker.app.document;
+    let document = &mut tracker.app.session.document;
     let copy =
         document.copy_named(file_format::SetSectionWords::TRACKS, &original).expect("the copy");
     let held = instrument_of(&tracker, &original);
@@ -253,7 +253,7 @@ fn every_track_can_be_deleted_and_each_group_added_to_again() {
     assert!(file_order(&tracker).is_empty());
     at(&mut tracker, PLUS, PLUS);
     press(&mut tracker, &Keys::ADD_TRACK);
-    assert_eq!(tracker.app.document.song().melodic_count(), 1);
+    assert_eq!(tracker.app.session.document.song().melodic_count(), 1);
     at_drum_plus(&mut tracker);
     press(&mut tracker, &Keys::ADD_TRACK);
     press(&mut tracker, &ChoiceDialog::CHOOSE);
@@ -266,11 +266,11 @@ fn a_new_set_and_a_new_song_have_one_main_track_and_no_drums() {
     let mut tracker = Tracker::new(Document::new_set().expect("a new set"));
     let second = "second";
     let one_main_track = |tracker: &Tracker| {
-        let song = tracker.app.document.song();
+        let song = tracker.app.session.document.song();
         song.melodic_count() == 1 && song.tracks().len() == 1
     };
     assert!(one_main_track(&tracker));
-    tracker.app.document.add_song(second).expect("the song");
+    tracker.app.session.document.add_song(second).expect("the song");
     assert!(one_main_track(&tracker));
 }
 
@@ -438,6 +438,7 @@ fn one_track_is_soloed_at_a_time() {
 fn scene_names(tracker: &Tracker) -> Vec<String> {
     tracker
         .app
+        .session
         .document
         .song()
         .scenes()
@@ -490,7 +491,7 @@ fn add_chain_in_the_details_view_adds_a_generator_to_the_clip() {
         screen.lines()
     );
     press(&mut tracker, &ChoiceDialog::CHOOSE);
-    let clip = tracker.app.document.song().scenes()[0]
+    let clip = tracker.app.session.document.song().scenes()[0]
         .clip_slot(test_names::LEAD)
         .expect("the clip")
         .clone();

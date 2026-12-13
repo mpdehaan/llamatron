@@ -64,7 +64,7 @@ pub(crate) static SETTINGS: &[SettingSpec<ClipRef>] = &[
 ];
 
 fn pattern_names(app: &App, clip: &ClipRef) -> Vec<String> {
-    let slot = clip.clip_in(app.document.song());
+    let slot = clip.clip_in(app.session.document.song());
     slot.map(|slot| slot.get(&clip::PATTERNS)).unwrap_or_default()
 }
 
@@ -73,7 +73,7 @@ fn first_pattern(app: &App, clip: &ClipRef) -> String {
 }
 
 pub(crate) fn patterns_of_same_kind(app: &App, clip: &ClipRef) -> Vec<String> {
-    let setlist = app.document.setlist();
+    let setlist = app.session.document.setlist();
     let first = setlist.pattern(&first_pattern(app, clip));
     let kind = first.map_or(TrackType::Normal, |pattern| pattern.get(&TRACK_TYPE));
     let mut names = Vec::new();
@@ -114,7 +114,7 @@ fn refuse_circle(app: &mut App, chosen: &str, circle: &[String]) {
 
 fn store_grab_track(app: &mut App, clip: &ClipRef, chosen: Option<Data>) {
     let name = chosen.as_ref().and_then(Data::as_text);
-    let document = &app.document;
+    let document = &app.session.document;
     let circle =
         name.as_deref().and_then(|name| document.grab_circle(clip.scene, &clip.track, name));
     match (name, circle) {

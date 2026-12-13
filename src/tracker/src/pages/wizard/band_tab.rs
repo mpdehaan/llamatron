@@ -44,7 +44,7 @@ fn band_nodes(app: &App, chart: &Chart) -> Vec<(NodeEntry, BandNode)> {
     }
     let drums = NodeEntry::holder(labels::MSG_WIZARD_DRUMS_NODE);
     nodes.push((drums, BandNode::Drums));
-    if !app.session.open_field_sections.is_open(labels::MSG_WIZARD_DRUMS_NODE) {
+    if !app.view.open_field_sections.is_open(labels::MSG_WIZARD_DRUMS_NODE) {
         return nodes;
     }
     for track in tracks_needed(&chart.subgenre.drums) {

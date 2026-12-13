@@ -39,7 +39,7 @@ pub(crate) struct GeneratorListPage {
 
 impl GeneratorListPage {
     fn names(&self, app: &App) -> Vec<String> {
-        let chains = self.holder.chains(&app.document);
+        let chains = self.holder.chains(&app.session.document);
         chain_names(chains.as_ref())
     }
 
@@ -56,8 +56,8 @@ impl GeneratorListPage {
 
 pub(crate) fn ask_to_add(app: &mut App, holder: GeneratorOwner, moves_cursor: bool) {
     {
-        let setlist = app.document.setlist();
-        let offered = generators_to_add(setlist, holder.track_kind(app.document.song()));
+        let setlist = app.session.document.setlist();
+        let offered = generators_to_add(setlist, holder.track_kind(app.session.document.song()));
         if offered.is_empty() {
             let lines = vec![errors::ERR_MAKE_A_GENERATOR_FIRST.to_string()];
             app.show_dialog(Box::new(MessageDialog::new(errors::ERR_NOTHING_TO_ADD_TITLE, lines)));
@@ -138,7 +138,7 @@ impl ListPageContent for GeneratorListPage {
     }
 
     fn rows(&self, app: &App) -> Vec<ListRow> {
-        let setlist = app.document.setlist();
+        let setlist = app.session.document.setlist();
         self.names(app)
             .iter()
             .enumerate()

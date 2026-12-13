@@ -84,7 +84,8 @@ fn direction_cell(pattern: &Pattern) -> String {
 
 fn time_signature_cell(app: &App, pattern: &Pattern) -> String {
     let own = pattern.own(&TIME_SIGNATURE);
-    let signature = own.unwrap_or_else(|| app.document.song().get(&TIME_SIGNATURE)).to_text();
+    let signature =
+        own.unwrap_or_else(|| app.session.document.song().get(&TIME_SIGNATURE)).to_text();
     let words =
         [(fill::SIGNATURE, signature.as_str().into()), (fill::WHOSE, whose(own.as_ref()).into())];
     named(marks::MSG_TIME_SIGNATURE_SHOWN, &words)
@@ -107,7 +108,7 @@ impl PatternEditor {
         pattern: &Pattern,
         (places, width): (&[String], usize),
     ) -> Text {
-        let step_size = app.document.setlist().pattern_step_size(pattern);
+        let step_size = app.session.document.setlist().pattern_step_size(pattern);
         let cells = vec![
             steps_cell(pattern),
             step_size_cell(pattern, step_size),
@@ -143,7 +144,7 @@ impl PatternEditor {
         let Some(length) = roll.pattern.own(&SCALE_LENGTH) else {
             return scale_text;
         };
-        let scales = scales_of_pattern(roll.setlist, app.document.song(), &self.name);
+        let scales = scales_of_pattern(roll.setlist, app.session.document.song(), &self.name);
         let unsuited =
             scales.iter().any(|scale| scale_half_steps(roll.setlist, scale).len() as i64 != length);
         if !unsuited {
@@ -159,7 +160,7 @@ impl PatternEditor {
         if roll.pattern.is_drum() {
             return shown::scale_heading(labels::MSG_NO_SCALE_NEEDED);
         }
-        let scales = scales_of_pattern(roll.setlist, app.document.song(), &self.name);
+        let scales = scales_of_pattern(roll.setlist, app.session.document.song(), &self.name);
         match scales.as_slice() {
             [] => shown::scale_heading(messages::MSG_NO_SCALE),
             [scale] => one_scale_heading(roll, scale),
@@ -189,7 +190,7 @@ impl PatternEditor {
         let pattern = roll.pattern;
         let pattern_entry = pattern.own(&ENTRY_SIZE);
         let entry_size = pattern_entry
-            .or_else(|| app.document.song().own(&ENTRY_SIZE))
+            .or_else(|| app.session.document.song().own(&ENTRY_SIZE))
             .unwrap_or(roll.step_size);
         let entry_whose = if pattern_entry.is_some() { "" } else { marks::MSG_FROM_SONG_SHOWN };
         vec![

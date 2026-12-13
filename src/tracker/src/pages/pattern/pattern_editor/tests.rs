@@ -47,7 +47,7 @@ fn space_and_enter_on_an_empty_drum_note_write_c_as_its_letter_does() {
         let mut tracker = Scenario::DRUMS_FIRST.on_clip_pattern(verse, kick);
         assert!(Screen::of(&tracker).has_key(&DegreeRow::PLACE));
         tracker.press(key);
-        let beat = tracker.app.document.setlist().pattern(BEAT);
+        let beat = tracker.app.session.document.setlist().pattern(BEAT);
         let notes = beat.and_then(|beat| beat.row(PatternRowWords::DEGREE));
         let first = notes.and_then(|notes| notes.first().cloned());
         assert_eq!(first, Some(Data::text(&keys::C.to_uppercase())), "{key}");
@@ -82,7 +82,7 @@ fn n_renames_the_pattern_from_either_view() {
 }
 
 fn first_velocity(tracker: &Tracker) -> Option<i64> {
-    let pattern = tracker.app.document.setlist().pattern(test_names::TUNE)?;
+    let pattern = tracker.app.session.document.setlist().pattern(test_names::TUNE)?;
     pattern.row(PatternRowWords::VELOCITY)?.first()?.as_i64()
 }
 

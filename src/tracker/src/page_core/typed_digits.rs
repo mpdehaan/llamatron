@@ -29,11 +29,11 @@ impl TypedDigits {
     /// Joins the number's undo step only if there is one. Otherwise the change would join an
     /// earlier edit.
     pub(crate) fn record_digit(&mut self, app: &mut App, text: String, digit: Digit) {
-        let step_count = app.document.undo_step_count();
+        let step_count = app.session.document.undo_step_count();
         if digit == Digit::Begins {
             self.steps_at_start = step_count;
         } else if step_count > self.steps_at_start {
-            app.document.continue_edit();
+            app.session.document.continue_edit();
         }
         self.text = text;
     }

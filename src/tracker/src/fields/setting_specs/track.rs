@@ -33,7 +33,7 @@ pub(crate) static SETTINGS: &[SettingSpec<TrackRef>] = &[
 /// Mute or unmute a track. Unmuting is refused when FluidSynth has no channel for the track.
 pub(crate) fn store_mute(app: &mut App, track: &TrackRef, value: Option<Data>) {
     let is_muted = value.as_ref().is_some_and(Data::is_true);
-    let song = app.document.song();
+    let song = app.session.document.song();
     if !is_muted && !song.can_unmute(&track.name) {
         app.refuse(&fluidsynth_full(errors::ERR_FLUIDSYNTH_TRACKS_FULL));
         return;
@@ -47,7 +47,7 @@ pub(crate) fn fluidsynth_full(template: &str) -> String {
 }
 
 fn kind_field(app: &App, track: &TrackRef) -> Field {
-    let kind = app.document.song().track_type(&track.name);
+    let kind = app.session.document.song().track_type(&track.name);
     Field::fixed(labels::MSG_KIND_LABEL, kind_name(kind))
 }
 
@@ -78,7 +78,7 @@ fn groove_text(song: &Song, track: &Track) -> String {
 }
 
 fn track_groove_question(app: &App, track: &TrackRef) -> Question {
-    let value = track.stored_value(&app.document, track::GROOVE.id());
+    let value = track.stored_value(&app.session.document, track::GROOVE.id());
     let current = value.filter(|value| !value.is_null());
     groove_question(
         app,
@@ -95,7 +95,7 @@ fn change_groove(app: &mut App, track: &TrackRef, change: &Edit) {
 }
 
 fn groove_field(app: &App, track: &TrackRef) -> Field {
-    let song = app.document.song();
+    let song = app.session.document.song();
     let held = track.track_in(song);
     let shown = held.map(|held| groove_text(song, held));
     let asking = track.clone();

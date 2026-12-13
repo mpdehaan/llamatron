@@ -76,13 +76,13 @@ fn summary(view: &ApplyTabInputs<'_>) -> Vec<Field> {
 fn apply(app: &mut App, state: &SharedState) {
     let (name, choices) = {
         let state = state.borrow();
-        (state.song_name(app.document.setlist()), state.choices().clone())
+        (state.song_name(app.session.document.setlist()), state.choices().clone())
     };
-    let made = make_song(app.document.setlist(), &choices, &name);
+    let made = make_song(app.session.document.setlist(), &choices, &name);
     match made {
         Ok(setlist) => {
-            app.document.change_set(|held| *held = setlist);
-            app.document.select_song(&name);
+            app.session.document.change_set(|held| *held = setlist);
+            app.session.document.select_song(&name);
             app.replace_page(Box::new(ArrangePage::new()));
             app.say(&named(messages::MSG_WIZARD_SONG_ADDED, &[(fill::NAME, name.as_str().into())]));
         }

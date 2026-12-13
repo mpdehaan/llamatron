@@ -19,7 +19,7 @@ use crate::prelude::*;
 
 /// Switch off the instrument of a track just copied, and say so, if FluidSynth has no channel for it.
 fn silence_past_fluidsynth(app: &mut App, track: &str) {
-    if app.document.silence_past_fluidsynth(track) {
+    if app.session.document.silence_past_fluidsynth(track) {
         app.refuse(&fluidsynth_full(errors::ERR_NO_FLUIDSYNTH_CHANNEL));
     }
 }
@@ -36,6 +36,7 @@ impl ArrangePage {
             (Some(drum), _) => (drum, None),
             (None, Some(track)) => {
                 let after = app
+                    .session
                     .document
                     .song()
                     .tracks()
@@ -69,7 +70,7 @@ impl ArrangePage {
     fn insert_track_of_kind(app: &mut App, kind: TrackType, place: Option<usize>) {
         let name = Self::new_track_name(app, kind.is_drum());
         let track = NewTrack { name: &name, place, kind };
-        if let Err(problem) = app.document.add_track(&track) {
+        if let Err(problem) = app.session.document.add_track(&track) {
             app.refuse(&problem);
             return;
         }
@@ -91,13 +92,14 @@ impl ArrangePage {
             app,
             &title,
             Box::new(move |app: &mut App, own: bool| {
-                let copy = match app.document.copy_named(SetSectionWords::TRACKS, &name) {
+                let copy = match app.session.document.copy_named(SetSectionWords::TRACKS, &name) {
                     Ok(copy) => copy,
                     Err(problem) => return app.refuse(&problem),
                 };
                 silence_past_fluidsynth(app, &copy);
                 if own {
                     let clips: Vec<(usize, String)> = app
+                        .session
                         .document
                         .song()
                         .scenes()
@@ -117,9 +119,9 @@ impl ArrangePage {
         let Some(name) = self.cursor_track(app) else {
             return;
         };
-        let song = app.document.song();
+        let song = app.session.document.song();
         let clips = song.scenes().iter().filter(|scene| scene.clip_slot(&name).is_some()).count();
-        if clips > 0 && app.transport.is_playing() {
+        if clips > 0 && app.session.transport.is_playing() {
             let lines = vec![errors::ERR_TRACK_PLAYING_SHOWN.to_string()];
             app.show_dialog(Box::new(MessageDialog::new(errors::ERR_CANT_DELETE_TITLE, lines)));
             return;

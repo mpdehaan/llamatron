@@ -32,7 +32,7 @@ pub(crate) fn listed_names<T: SettingsTarget>(
     target: &T,
     setting: T::SettingId,
 ) -> Vec<String> {
-    let value = target.stored_value(&app.document, setting);
+    let value = target.stored_value(&app.session.document, setting);
     let names = value.as_ref().and_then(Data::as_list).unwrap_or(&[]);
     names.iter().map(Data::as_written).collect()
 }

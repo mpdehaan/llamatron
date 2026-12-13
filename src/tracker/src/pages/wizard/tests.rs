@@ -65,7 +65,7 @@ fn shown(tracker: &Tracker, label: &str) -> String {
 }
 
 fn song_names(tracker: &Tracker) -> Vec<String> {
-    let setlist = tracker.app.document.setlist();
+    let setlist = tracker.app.session.document.setlist();
     setlist.song_names().into_iter().map(str::to_string).collect()
 }
 
@@ -122,7 +122,7 @@ fn applied(tracker: &mut Tracker) -> Song {
     go_to(tracker, &[labels::MSG_WIZARD_APPLY_BUTTON]);
     press(tracker, &Keys::ENTER);
     tracker.process_requests();
-    tracker.app.document.song().clone()
+    tracker.app.session.document.song().clone()
 }
 
 #[test]
@@ -150,7 +150,7 @@ fn w_on_the_main_screen_opens_the_wizard_on_its_genre_tab_with_two_columns_and_n
 #[test]
 fn stepping_the_tempo_makes_it_the_songs_own_and_bksp_gives_it_back_to_the_subgenre() {
     let mut tracker = Scenario::TWO_TRACKS.on_wizard();
-    let set_before = tracker.app.document.setlist().to_data();
+    let set_before = tracker.app.session.document.setlist().to_data();
     let mark = mark_of(InheritedFrom::Subgenre);
     go_to(&mut tracker, &[labels::MSG_GENRE_LABEL]);
     go_right_to(&mut tracker, labels::MSG_TEMPO_LABEL);
@@ -168,7 +168,7 @@ fn stepping_the_tempo_makes_it_the_songs_own_and_bksp_gives_it_back_to_the_subge
     assert_eq!(shown(&tracker, labels::MSG_TEMPO_LABEL), one_faster.to_string());
     press(&mut tracker, &Keys::CLEAR);
     assert_eq!(shown(&tracker, labels::MSG_TEMPO_LABEL), drawn);
-    assert_eq!(tracker.app.document.setlist().to_data(), set_before);
+    assert_eq!(tracker.app.session.document.setlist().to_data(), set_before);
 }
 
 #[test]
@@ -269,7 +269,7 @@ fn a_sections_bars_change_its_scene_length_in_the_made_song() {
     assert_eq!(shown(&tracker, labels::MSG_WIZARD_BARS_LABEL), longer.to_string());
     assert!(tree_row(&tracker, SectionKindWords::INTRO).contains(&longer.to_string()));
     applied(&mut tracker);
-    let grid = tracker.app.document.rendered(Some(TEST_SEED)).expect("the song plays");
+    let grid = tracker.app.session.document.rendered(Some(TEST_SEED)).expect("the song plays");
     let first = grid.rows[0].length().expect("a length");
     assert_eq!(first, llamatron_math::Rational::whole(i128::from(longer)));
 }
@@ -419,7 +419,7 @@ fn apply_adds_one_song_as_one_undo_step_and_shows_it_on_arrange() {
     let mut songs_after = songs_before.clone();
     songs_after.push(name.to_string());
     assert_eq!(song_names(&tracker), songs_after);
-    assert_eq!(tracker.app.document.current_song_name(), name);
+    assert_eq!(tracker.app.session.document.current_song_name(), name);
     let screen = Screen::of(&tracker);
     assert!(screen.has_key(&ArrangeKeys::SCENE_SETTINGS));
     assert!(screen.shows(MSG_WIZARD_CHORDS_TRACK));
@@ -606,7 +606,7 @@ fn a_grid_chosen_on_the_drums_panel_steps_the_made_songs_drums_until_bksp_gives_
     }
     let song = applied(&mut tracker);
     let kick = llamatron_strings::song_wizard::MSG_WIZARD_KICK_TRACK;
-    let setlist = tracker.app.document.setlist();
+    let setlist = tracker.app.session.document.setlist();
     let step = song
         .scenes()
         .iter()
@@ -656,7 +656,7 @@ fn drums_picked_out_then_building_leave_the_first_verses_first_half_without_a_ki
     assert_eq!(shown(&tracker, label), target);
     let song = applied(&mut tracker);
     let kick = llamatron_strings::song_wizard::MSG_WIZARD_KICK_TRACK;
-    let setlist = tracker.app.document.setlist();
+    let setlist = tracker.app.session.document.setlist();
     let scene_name = named(
         llamatron_strings::song_wizard::MSG_WIZARD_SCENE,
         &[(fill::PART, SectionKindWords::VERSE.into()), (fill::NUMBER, 1.into())],
@@ -685,7 +685,7 @@ fn last_chorus_lead(tracker: &Tracker, song: &Song) -> Option<Pattern> {
     let lead = llamatron_strings::song_wizard::MSG_WIZARD_LEAD_TRACK;
     let last = song.scenes().iter().rfind(is_a_chorus)?;
     let clip = last.clip_slot(lead)?;
-    let setlist = tracker.app.document.setlist();
+    let setlist = tracker.app.session.document.setlist();
     setlist.pattern(&clip.first_pattern_name()).cloned()
 }
 
@@ -728,7 +728,7 @@ fn second_verse_tune(tracker: &Tracker, song: &Song) -> Option<Pattern> {
         .iter()
         .find(|scene| scene.own(&scene::NAME).as_deref() == Some(scene_name.as_str()))?;
     let clip = verse.clip_slot(tune)?;
-    let setlist = tracker.app.document.setlist();
+    let setlist = tracker.app.session.document.setlist();
     setlist.pattern(&clip.first_pattern_name()).cloned()
 }
 
@@ -802,7 +802,7 @@ fn a_chorus_entered_on_a_stop_leaves_the_kick_alone_on_the_last_bars_first_beat_
     let before = &song.scenes()[chorus - 1];
     let kick = llamatron_strings::song_wizard::MSG_WIZARD_KICK_TRACK;
     let clip = before.clip_slot(kick).expect("the kick plays before the first chorus");
-    let setlist = tracker.app.document.setlist();
+    let setlist = tracker.app.session.document.setlist();
     let pattern = setlist.pattern(&clip.first_pattern_name()).expect("the kick's pattern");
     assert_eq!(struck_in_last_bar(pattern), vec![0]);
 }

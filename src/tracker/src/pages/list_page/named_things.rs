@@ -36,13 +36,14 @@ fn uses_lines(heading: String, uses: &[String]) -> Vec<String> {
 /// it; where the set takes a used item out of its uses, the question lists them.
 fn delete_after_checks(app: &mut App, words: &ItemWords, name: &str) {
     let section = words.section;
-    let refusal = app.document.setlist().refusal(section, ListActionKind::Delete, Some(name));
+    let refusal =
+        app.session.document.setlist().refusal(section, ListActionKind::Delete, Some(name));
     if let Some(refusal) = refusal {
         app.refuse(&refusal.into_message());
         return;
     }
     let what = named(&words.what, &[(fill::NAME, name.into())]);
-    let uses = uses_of(app.document.setlist(), section, name);
+    let uses = uses_of(app.session.document.setlist(), section, name);
     let deletion = Setlist::deletion_of_used(section);
     if !uses.is_empty() && deletion == UsedItemDeletion::Refused {
         let heading = named(errors::ERR_STILL_USED, &[(fill::WHAT, what.as_str().into())]);
@@ -59,7 +60,7 @@ fn delete_after_checks(app: &mut App, words: &ItemWords, name: &str) {
     let question = named(messages::MSG_DELETE_QUESTION, &[(fill::WHAT, what.as_str().into())]);
     let confirm = ConfirmDialog::new(&question, lines, DefaultAnswer::Yes, TitleKind::Delete).then(
         move |app: &mut App| {
-            if let Err(problem) = app.document.delete_named(section, &name) {
+            if let Err(problem) = app.session.document.delete_named(section, &name) {
                 app.refuse(&problem);
             }
         },
@@ -115,7 +116,7 @@ impl<L: ListPageContent> ListPage<L> {
     }
 
     fn copy(&mut self, app: &mut App, words: &ItemWords, name: &str) {
-        match app.document.copy_named(words.section, name) {
+        match app.session.document.copy_named(words.section, name) {
             Ok(new) => {
                 app.say(&named(messages::MSG_COPIED_TO, &[(fill::NAME, new.as_str().into())]));
                 self.put_cursor_on(app, &new);
@@ -125,7 +126,7 @@ impl<L: ListPageContent> ListPage<L> {
     }
 
     fn sort(&mut self, app: &mut App, words: &ItemWords, name: &str) {
-        match app.document.sort_named(words.section) {
+        match app.session.document.sort_named(words.section) {
             Ok(()) => self.put_cursor_on(app, name),
             Err(problem) => app.refuse(&problem),
         }
@@ -177,10 +178,10 @@ fn carry_named<L: ListPageContent>(
     let Some(words) = listing.words_of(app, name) else {
         return false;
     };
-    let names = app.document.setlist().listed_names(words.section);
+    let names = app.session.document.setlist().listed_names(words.section);
     let place_of = |wanted: &str| names.iter().position(|each| each == wanted);
     let (Some(own), Some(target)) = (place_of(name), place_of(neighbour)) else {
         return false;
     };
-    app.document.move_named(words.section, own, target as i64 - own as i64)
+    app.session.document.move_named(words.section, own, target as i64 - own as i64)
 }

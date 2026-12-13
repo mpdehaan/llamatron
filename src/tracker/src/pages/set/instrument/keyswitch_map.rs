@@ -23,7 +23,7 @@ fn keyswitches_of(slots: Vec<NamedKeyswitch>) -> Option<Vec<Option<NamedKeyswitc
 
 impl InstrumentEditor {
     pub(super) fn open_keyswitch_map(&self, app: &mut App) {
-        let keyswitches = instrument_keyswitches(&app.document, Some(&self.name));
+        let keyswitches = instrument_keyswitches(&app.session.document, Some(&self.name));
         let title =
             named(messages::MSG_KEYSWITCH_MAP_TITLE, &[(fill::INSTRUMENT, self.label().into())]);
         let target = self.target();

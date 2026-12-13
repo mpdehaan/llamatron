@@ -291,12 +291,12 @@ impl SceneView {
             return found.clone();
         }
         let request = SceneNotesRequest {
-            song_name: app.document.current_song_name(),
+            song_name: app.session.document.current_song_name(),
             index: self.index,
             written: self.written,
             seed: None,
         };
-        let found = scene_notes(app.document.setlist(), request).map(std::rc::Rc::new);
+        let found = scene_notes(app.session.document.setlist(), request).map(std::rc::Rc::new);
         self.cached.borrow_mut()[place] = Some(found.clone());
         found
     }

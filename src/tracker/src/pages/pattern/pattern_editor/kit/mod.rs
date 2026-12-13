@@ -62,7 +62,7 @@ fn voice_line(voice: usize, count: usize) -> usize {
 
 impl PatternEditor {
     fn kit_rows(&self, app: &App) -> Vec<KitRow> {
-        kit_rows(&app.document, &self.name, self.opened_track.as_deref())
+        kit_rows(&app.session.document, &self.name, self.opened_track.as_deref())
     }
 
     pub(super) fn voice_count(&self, app: &App) -> usize {
@@ -78,7 +78,7 @@ impl PatternEditor {
 
     /// The hit of the voice and the step under the cursor.
     fn hit(&self, app: &App) -> Option<KitHit> {
-        let pattern = app.document.setlist().pattern(&self.name)?;
+        let pattern = app.session.document.setlist().pattern(&self.name)?;
         let sound = self.kit_row(app).sound;
         pattern.hits().at(sound, self.cursor_step(app))
     }

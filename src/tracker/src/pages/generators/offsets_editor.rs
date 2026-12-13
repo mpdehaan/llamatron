@@ -36,7 +36,7 @@ impl OffsetsEditor {
     }
 
     fn offsets(&self, app: &App) -> Vec<Option<i64>> {
-        let settings = self.generator_ref.settings(&app.document);
+        let settings = self.generator_ref.settings(&app.session.document);
         let offsets = settings.and_then(|settings| settings.own(&OFFSETS));
         offsets.unwrap_or_default()
     }
@@ -88,7 +88,7 @@ impl Identity for OffsetsEditor {
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        self.generator_ref.exists(&app.document)
+        self.generator_ref.exists(&app.session.document)
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {

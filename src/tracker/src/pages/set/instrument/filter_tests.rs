@@ -25,11 +25,11 @@ fn ladder_filter(cutoff: i64) -> Data {
 
 /// The fish's instrument page, opened on its Filter tab.
 fn on_the_filter_tab(sound: Data) -> Tracker {
-    let mut tracker = Tracker::new(engine_app(built_in_fish(sound)).document);
+    let mut tracker = Tracker::new(engine_app(built_in_fish(sound)).session.document);
     tracker.resize(LARGE_WIDTH, LARGE_HEIGHT);
     let page = FieldPage::new(InstrumentEditor { name: fish_key() });
     let page_name = HasKeyClass::name(&page).to_string();
-    tracker.app.session.chosen_tabs.insert(page_name, synths::MSG_FILTER_TAB.to_string());
+    tracker.app.view.chosen_tabs.insert(page_name, synths::MSG_FILTER_TAB.to_string());
     tracker.app.show_page(Box::new(page));
     tracker.process_requests();
     tracker
@@ -66,41 +66,41 @@ fn choosing_a_low_pass_gate_switches_its_connections_off_in_one_undo_step() {
     let on = true;
     let mut app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])));
     // Each edit is a step, as a key leaves one.
-    app.document.record_edit();
+    app.session.document.record_edit();
     let (to_amp, to_filter) = (synths::MSG_TO_AMP_LABEL, synths::MSG_TO_FILTER_LABEL);
     assert!(is_connection_visible(&app, to_amp) && is_connection_visible(&app, to_filter));
     let amp_type = type_of(spec::AMP);
     let gate = low_pass_gate::IN_AMP.name.to_string();
     edit_labeled(&mut app, to_amp, Edit::Toggle(!on));
     edit_labeled(&mut app, to_amp, Edit::Toggle(on));
-    app.document.record_edit();
+    app.session.document.record_edit();
     edit_labeled(&mut app, &amp_type, Edit::Choice(gate.clone()));
-    app.document.record_edit();
+    app.session.document.record_edit();
     assert!(
         !is_connection_visible(&app, to_amp),
         "choosing the low-pass gate hides To Amp, even when a person had switched it On"
     );
     assert!(!is_connection_visible(&app, to_filter));
-    app.document.undo();
+    app.session.document.undo();
     assert!(
         is_connection_visible(&app, to_amp) && is_connection_visible(&app, to_filter),
         "one undo step"
     );
     edit_labeled(&mut app, &amp_type, Edit::Choice(gate));
-    app.document.record_edit();
+    app.session.document.record_edit();
     edit_labeled(&mut app, &amp_type, Edit::Choice(amp::clean::CLEAN.name.to_string()));
-    app.document.record_edit();
+    app.session.document.record_edit();
     assert!(
         is_connection_visible(&app, to_amp) && is_connection_visible(&app, to_filter),
         "back on"
     );
     edit_labeled(&mut app, to_amp, Edit::Toggle(false));
-    app.document.record_edit();
+    app.session.document.record_edit();
     let gate = low_pass_gate::IN_AMP.name.to_string();
     edit_labeled(&mut app, &amp_type, Edit::Choice(gate));
-    app.document.record_edit();
+    app.session.document.record_edit();
     edit_labeled(&mut app, &amp_type, Edit::Choice(amp::clean::CLEAN.name.to_string()));
-    app.document.record_edit();
+    app.session.document.record_edit();
     assert!(!is_connection_visible(&app, to_amp), "switched off by hand, it stays off");
 }
 

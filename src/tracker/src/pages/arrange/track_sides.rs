@@ -21,7 +21,7 @@ pub(crate) enum SideCursor {
 
 /// The row of two with a side open, or None for a track that is gone.
 pub(crate) fn track_sides(app: &App, track: &str, open: TrackSide) -> Option<PageSides> {
-    app.document.song().track(track)?;
+    app.session.document.song().track(track)?;
     let open = match open {
         TrackSide::Track => 0,
         TrackSide::Instrument => 1,
@@ -37,7 +37,7 @@ pub(crate) fn track_page(
     cursor: SideCursor,
 ) -> Box<dyn Page> {
     if side == TrackSide::Instrument {
-        let held = InstrumentOwner { song: app.document.current_song_name(), track };
+        let held = InstrumentOwner { song: app.session.document.current_song_name(), track };
         return on_side(InstrumentEditor { name: held.key() }, cursor);
     }
     on_side(TrackEditor { name: track.to_string() }, cursor)
@@ -52,7 +52,7 @@ fn on_side<F: FieldPageContent>(form: F, cursor: SideCursor) -> Box<dyn Page> {
 
 /// Open a side of a track's page in place of the other, and remember it for the next track opened.
 pub(crate) fn open_side(app: &mut App, track: &str, side: TrackSide, cursor: SideCursor) {
-    app.session.track_side = side;
+    app.view.track_side = side;
     let page = track_page(app, track, side, cursor);
     app.replace_page(page);
 }

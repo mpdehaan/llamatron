@@ -43,8 +43,8 @@ pub(super) struct Roll<'a> {
 
 impl<'a> Roll<'a> {
     pub(super) fn of(app: &'a App, name: &str) -> Roll<'a> {
-        let setlist = app.document.setlist();
-        let song = app.document.song();
+        let setlist = app.session.document.setlist();
+        let song = app.session.document.song();
         #[expect(
             clippy::expect_used,
             reason = "the tracker closes the editor when its pattern is gone, and follows its renames"

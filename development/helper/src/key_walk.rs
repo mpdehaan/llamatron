@@ -337,7 +337,7 @@ fn reach(text: &str, copy: &std::path::Path, path: &[String], size: Size) -> Rea
             std::fs::write(copy, text).map_err(|problem| problem.to_string())?;
             let document = Document::open(copy)?;
             let mut tracker = Tracker::new(document);
-            tracker.app.fluidsynth_installed = true;
+            tracker.app.session.fluidsynth_installed = true;
             tracker.resize(width, height);
             for key in path {
                 tracker.press(key);

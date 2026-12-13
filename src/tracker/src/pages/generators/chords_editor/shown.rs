@@ -39,7 +39,7 @@ pub(super) fn scale_text(kind: Option<&str>) -> String {
 
 impl ChordsEditor {
     pub(super) fn scale(app: &App) -> Option<ChordScale> {
-        chord_scale(app.document.setlist(), &app.document.song().own(&song::SCALE)?)
+        chord_scale(app.session.document.setlist(), &app.session.document.song().own(&song::SCALE)?)
     }
 
     pub(super) fn in_words(app: &App, rows: &ProgressionRows, index: usize) -> ChordInWords {

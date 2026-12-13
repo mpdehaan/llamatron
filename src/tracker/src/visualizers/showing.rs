@@ -62,7 +62,8 @@ impl RunningVisualizer {
 
     /// The lines of the frame for an area, from what the song playing has sounded since the last frame.
     pub(crate) fn frame(&mut self, app: &App, width: usize, height: usize) -> Vec<Text> {
-        let (heard_at, heard) = app.transport.heard(&app.document, self.heard_since);
+        let (heard_at, heard) =
+            app.session.transport.heard(&app.session.document, self.heard_since);
         self.heard_since = heard_at;
         let now = self.began.elapsed().as_secs_f64();
         self.mode.frame(Size { width, height }, now, &heard)

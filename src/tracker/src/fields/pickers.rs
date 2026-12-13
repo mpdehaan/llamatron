@@ -23,7 +23,7 @@ pub(crate) fn groove_names(app: &App) -> Vec<String> {
     for (name, _, _) in FACTORY_GROOVES {
         names.push(name.to_string());
     }
-    for (name, _) in app.document.setlist().items(SetSectionWords::GROOVES) {
+    for (name, _) in app.session.document.setlist().items(SetSectionWords::GROOVES) {
         names.push(name.clone());
     }
     names

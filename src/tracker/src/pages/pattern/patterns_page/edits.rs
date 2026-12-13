@@ -51,16 +51,18 @@ impl PatternsPage {
         let group = self.chosen_group(app);
         let made_here = self.new_groups.clone();
         let then = Box::new(move |app: &mut App, kind: TrackType, scale_length: Option<i64>| {
-            let taken = app.document.names_of(SetSectionWords::PATTERNS);
-            let value =
-                app.document.new_name(SetSectionWords::PATTERNS, names::MSG_NEW_PATTERN_WORD);
+            let taken = app.session.document.names_of(SetSectionWords::PATTERNS);
+            let value = app
+                .session
+                .document
+                .new_name(SetSectionWords::PATTERNS, names::MSG_NEW_PATTERN_WORD);
             let (group, made_here) = (group.clone(), made_here.clone());
             let title = messages::MSG_NEW_PATTERN_PROMPT;
             let question = NameQuestion::naming(title, &value, taken, move |app, text| {
                 let steps = new_pattern_steps(app);
                 let blank =
                     BlankPattern { name: text, steps, group: group.as_deref(), kind, scale_length };
-                if let Err(problem) = app.document.add_blank_pattern(&blank) {
+                if let Err(problem) = app.session.document.add_blank_pattern(&blank) {
                     app.refuse(&problem);
                     return;
                 }
@@ -143,7 +145,7 @@ impl PatternsPage {
             for made in made_here.borrow_mut().iter_mut().filter(|made| **made == old) {
                 *made = text.to_string();
             }
-            app.document.rename_pattern_group(&old, text);
+            app.session.document.rename_pattern_group(&old, text);
             choose_tab(app, Keys::CLASS.name, text);
         });
         question.ask(app);
@@ -158,7 +160,7 @@ impl PatternsPage {
         let dialog = ConfirmDialog::new(&title, lines, DefaultAnswer::Yes, TitleKind::Confirm)
             .then(move |app: &mut App| {
                 made_here.borrow_mut().retain(|made| *made != group);
-                app.document.ungroup_patterns(&group);
+                app.session.document.ungroup_patterns(&group);
                 choose_tab(app, Keys::CLASS.name, labels::MSG_UNGROUPED);
             });
         app.show_dialog(Box::new(dialog));
@@ -172,7 +174,7 @@ impl PatternsPage {
         let value = copy_name(&group, &groups);
         let made_here = self.new_groups.clone();
         let question = NameQuestion::naming(&title, &value, groups, move |app, text| {
-            let copies = match app.document.copy_pattern_group(&group, text) {
+            let copies = match app.session.document.copy_pattern_group(&group, text) {
                 Ok(copies) => copies,
                 Err(problem) => return app.refuse(&problem),
             };

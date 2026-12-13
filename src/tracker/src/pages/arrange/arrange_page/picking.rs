@@ -23,7 +23,7 @@ use crate::prelude::*;
 
 impl ArrangePage {
     pub(crate) fn grab_circles(app: &App, index: usize, track: &str, other: &str) -> bool {
-        let circle = app.document.grab_circle(index, track, other);
+        let circle = app.session.document.grab_circle(index, track, other);
         circle.is_some()
     }
 
@@ -79,7 +79,7 @@ impl ArrangePage {
 
     /// Takes a chain out of a track's chains, by its place, through the track's own setter.
     fn remove_track_chain(&self, app: &mut App, track: &str, place: usize) {
-        let held = app.document.song().track(track).map(|held| held.get(&track::CHAINS));
+        let held = app.session.document.song().track(track).map(|held| held.get(&track::CHAINS));
         let mut names = held.unwrap_or_default();
         if place >= names.len() {
             return;
@@ -92,7 +92,7 @@ impl ArrangePage {
     /// Takes a chain out of a scene's chains, by its place, through the scene's own setter.
     fn remove_scene_chain(&self, app: &mut App, index: usize, place: usize) {
         let Some(mut names) =
-            app.document.song().scenes().get(index).map(|scene| scene.get(&scene::CHAINS))
+            app.session.document.song().scenes().get(index).map(|scene| scene.get(&scene::CHAINS))
         else {
             return;
         };

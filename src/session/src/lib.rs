@@ -9,6 +9,7 @@ pub mod document;
 pub mod music;
 pub mod playback;
 pub(crate) mod prelude;
+pub mod set_session;
 #[cfg(any(test, feature = "testing"))]
 #[expect(clippy::expect_used, reason = "a test set that cannot be read fails the test reading it")]
 pub mod testing;

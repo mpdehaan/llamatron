@@ -163,7 +163,7 @@ impl ArrangePage {
         let Some(name) = self.cursor_track(app) else {
             return;
         };
-        let side = app.session.track_side;
+        let side = app.view.track_side;
         let page = track_page(app, &name, side, SideCursor::InSide);
         app.show_page(page);
     }
@@ -203,7 +203,7 @@ impl ArrangePage {
     }
 
     fn toggle_details(&mut self, app: &mut App) {
-        app.session.shows_arrange_details = !app.session.shows_arrange_details;
+        app.view.shows_arrange_details = !app.view.shows_arrange_details;
         self.stop_picking();
         self.top = 0;
         self.left = 0;
@@ -238,12 +238,12 @@ impl ArrangePage {
     }
 
     fn real_time_on(app: &App) -> bool {
-        app.document.song().plays_in_real_time()
+        app.session.document.song().plays_in_real_time()
     }
 
     fn change_song(app: &mut App, change: impl FnOnce(&mut Song)) {
-        let name = app.document.current_song_name().to_string();
-        app.document.change_set(|setlist| {
+        let name = app.session.document.current_song_name().to_string();
+        app.session.document.change_set(|setlist| {
             if let Some(song) = setlist.song_mut(&name) {
                 change(song);
             }
@@ -251,7 +251,7 @@ impl ArrangePage {
     }
 
     fn shows_details(app: &App) -> bool {
-        app.session.shows_arrange_details
+        app.view.shows_arrange_details
     }
 
     fn shows_any_details(&self, app: &App) -> bool {
@@ -334,11 +334,12 @@ impl Identity for ArrangePage {
     }
 
     fn duration(&self, app: &App) -> ReportedTime {
-        if let Some(playing) = app.transport.playing_clock() {
+        if let Some(playing) = app.session.transport.playing_clock() {
             return ReportedTime::Clock(playing);
         }
         ReportedTime::Seconds(
-            Lengths::estimate(app.document.setlist(), app.document.song()).song_seconds(),
+            Lengths::estimate(app.session.document.setlist(), app.session.document.song())
+                .song_seconds(),
         )
     }
 }
@@ -378,7 +379,10 @@ impl Page for ArrangePage {
         let index = inset.index();
         let title = named(
             marks::MSG_SCENE_VIEW_TITLE,
-            &[(fill::SCENE, SceneRef { index }.name_in(app.document.song()).as_str().into())],
+            &[(
+                fill::SCENE,
+                SceneRef { index }.name_in(app.session.document.song()).as_str().into(),
+            )],
         );
         let closing = named(
             marks::MSG_SCENE_VIEW_CLOSING,

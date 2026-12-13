@@ -70,7 +70,7 @@ pub(super) fn listen_button(app: &App, state: &SharedState, listened: ListenRequ
         name: labels::MSG_STOP_LISTENING_LABEL,
         enter_what: legends::MSG_STOP_LISTENING_WHAT,
     };
-    let playing = app.preview.playing_copy() == Some(listened.heard().as_str());
+    let playing = app.session.preview.playing_copy() == Some(listened.heard().as_str());
     let shown = if playing { stop } else { face };
     let field = Field::button(shown.name, "", shown.enter_what);
     let pressed = state.clone();
@@ -88,19 +88,19 @@ pub(super) fn listen_buttons(app: &App, state: &SharedState, part: SectionKind) 
 /// Stops what plays where it is this listen; otherwise plays it.
 fn listen(app: &mut App, state: &SharedState, listened: ListenRequest) {
     let heard = listened.heard();
-    if app.preview.playing_copy() == Some(heard.as_str()) {
-        app.preview.stop();
+    if app.session.preview.playing_copy() == Some(heard.as_str()) {
+        app.session.preview.stop();
         app.say(messages::MSG_STOPPED);
         return;
     }
     let (name, choices, chart) = {
         let mut state = state.borrow_mut();
-        let name = state.song_name(app.document.setlist());
+        let name = state.song_name(app.session.document.setlist());
         (name, state.choices().clone(), state.chart(ChartPurpose::Chosen))
     };
     let scene =
         chart.sections.iter().position(|section| section.part == listened.part).unwrap_or(0);
-    let started = make_song(app.document.setlist(), &choices, &name)
+    let started = make_song(app.session.document.setlist(), &choices, &name)
         .and_then(|setlist| launch_from(app, &SongCopy { setlist, name: &name, scene }, listened));
     match started {
         Ok(()) => app.say(&heard),
@@ -128,5 +128,5 @@ fn launch_from(app: &mut App, copy: &SongCopy<'_>, listened: ListenRequest) -> R
     };
     let launch =
         ClipLaunch { scene: copy.scene, tracks, forever: listened.hearing == ListenMode::Alone };
-    app.preview.play_copy(&document, launch, &listened.heard())
+    app.session.preview.play_copy(&document, launch, &listened.heard())
 }

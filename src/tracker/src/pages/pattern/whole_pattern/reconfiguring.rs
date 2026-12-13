@@ -69,6 +69,7 @@ fn apply_reconfiguration(app: &mut App, target: &PatternTarget, action: Reconfig
 
 pub(super) fn other_pattern_names(app: &App, name: &str) -> Vec<String> {
     let names: Vec<String> = app
+        .session
         .document
         .setlist()
         .items(SetSectionWords::PATTERNS)
@@ -80,13 +81,13 @@ pub(super) fn other_pattern_names(app: &App, name: &str) -> Vec<String> {
 }
 
 fn has_notes(app: &App, name: &str) -> bool {
-    app.document.setlist().pattern(name).is_some_and(Pattern::has_note_steps)
+    app.session.document.setlist().pattern(name).is_some_and(Pattern::has_note_steps)
 }
 
 /// Asks which pattern of the same kind to load over a pattern.
 pub(crate) fn load_over(app: &mut App, target: &PatternTarget) {
     let mut others = other_pattern_names(app, &target.name);
-    let setlist = app.document.setlist();
+    let setlist = app.session.document.setlist();
     let is_of_kind = |name: &str| {
         let other = setlist.pattern(name);
         other.is_some_and(|other| other.get(&TRACK_TYPE) == target.kind)
@@ -124,11 +125,11 @@ fn confirm_load_over(app: &mut App, name: &str, other: &str) {
 }
 
 fn load_pattern_over(app: &mut App, name: &str, other: &str) {
-    let setlist = app.document.setlist();
-    let scales = scales_of_pattern(setlist, app.document.song(), other);
+    let setlist = app.session.document.setlist();
+    let scales = scales_of_pattern(setlist, app.session.document.song(), other);
     let is_drum = setlist.pattern(other).is_some_and(Pattern::is_drum);
     let scale = scales.first().filter(|_| !is_drum);
-    let loaded = app.document.load_over(name, other, scale.map(String::as_str));
+    let loaded = app.session.document.load_over(name, other, scale.map(String::as_str));
     if let Err(problem) = loaded {
         app.refuse(&problem);
     }
@@ -160,7 +161,7 @@ fn ask_length(
 }
 
 fn ask_step_size(app: &mut App, name: &str) {
-    let pattern = app.document.setlist().pattern(name);
+    let pattern = app.session.document.setlist().pattern(name);
     let current = pattern.and_then(|pattern| pattern.own(&STEP_SIZE));
     let current = current.map(|size| size.to_string()).unwrap_or_default();
     let name = name.to_string();
@@ -177,7 +178,7 @@ fn ask_step_size(app: &mut App, name: &str) {
 }
 
 fn ask_time_signature(app: &mut App, name: &str) {
-    let pattern = app.document.setlist().pattern(name);
+    let pattern = app.session.document.setlist().pattern(name);
     let current = pattern.and_then(|pattern| pattern.own(&TIME_SIGNATURE));
     let current = current.map(|signature| signature.to_text()).unwrap_or_default();
     let name = name.to_string();
@@ -228,7 +229,7 @@ fn direction_choices() -> Vec<String> {
 }
 
 fn pick_direction(app: &mut App, name: &str) {
-    let pattern = app.document.setlist().pattern(name);
+    let pattern = app.session.document.setlist().pattern(name);
     let current = pattern.map_or(DIRECTION.default_value(), |pattern| pattern.get(&DIRECTION));
     let index = current.index();
     let name = name.to_string();
@@ -253,7 +254,7 @@ fn pick_direction(app: &mut App, name: &str) {
 
 fn pick_scale_length(app: &mut App, name: &str) {
     let lengths: Vec<i64> = (MIN_SCALE_LENGTH..=MAX_SCALE_LENGTH).collect();
-    let pattern = app.document.setlist().pattern(name);
+    let pattern = app.session.document.setlist().pattern(name);
     let current = pattern.and_then(|pattern| pattern.own(&SCALE_LENGTH));
     let index = current
         .and_then(|current| lengths.iter().position(|length| *length == current))

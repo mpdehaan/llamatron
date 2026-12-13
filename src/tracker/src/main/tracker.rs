@@ -136,7 +136,7 @@ impl Tracker {
 
     /// Whether anything plays: the song, or a preview such as Listen or a kit's voice heard.
     pub fn is_playing(&self) -> bool {
-        self.app.transport.is_playing() || self.app.preview.is_playing()
+        self.app.session.transport.is_playing() || self.app.session.preview.is_playing()
     }
 
     pub fn available_keys(&self) -> Vec<KeyItem> {
@@ -222,7 +222,7 @@ impl Tracker {
         {
             return;
         }
-        self.app.document.record_edit();
+        self.app.session.document.record_edit();
         self.process_requests();
     }
 
@@ -255,7 +255,7 @@ impl Tracker {
     }
 
     fn silence(&mut self) {
-        let said = self.app.transport.silence_everything(&self.app.document);
+        let said = self.app.session.transport.silence_everything(&self.app.session.document);
         self.app.say(&said);
     }
 
@@ -320,8 +320,8 @@ impl Tracker {
     fn step_history(&mut self, direction: HistoryDirection) {
         let said = direction.said();
         let step = match direction {
-            HistoryDirection::Undo => self.app.document.undo(),
-            HistoryDirection::Redo => self.app.document.redo(),
+            HistoryDirection::Undo => self.app.session.document.undo(),
+            HistoryDirection::Redo => self.app.session.document.redo(),
         };
         match step {
             None => self.app.say(said.nothing),

@@ -166,7 +166,7 @@ pub(crate) fn munge(app: &mut App, target: &PatternTarget) {
         });
     }
     let target = target.clone();
-    let opened = app.session.open_munge_groups.clone();
+    let opened = app.view.open_munge_groups.clone();
     app.show_dialog(Box::new(GroupedPickerDialog::new(
         messages::MSG_MUNGE_TITLE,
         groups,
@@ -237,6 +237,7 @@ fn apply_munge(app: &mut App, target: &PatternTarget, choice: usize) {
         VOICE_LEADING | VOICE_LEADING_OCTAVES => lead_voices(app, target, choice),
         DIVIDE_NOTES => {
             let covering = app
+                .session
                 .document
                 .setlist()
                 .pattern(name)
@@ -334,7 +335,7 @@ fn pick_other_pattern(app: &mut App, target: &PatternTarget, choice: usize) {
     let picks = PickerOption::names(&others);
     let dialog =
         PickerDialog::running(title, picks, first, move |app: &mut App, other: &String| {
-            let Some(other) = app.document.setlist().pattern(other).cloned() else {
+            let Some(other) = app.session.document.setlist().pattern(other).cloned() else {
                 return;
             };
             let added =
@@ -386,7 +387,7 @@ fn ask_split(app: &mut App, target: &PatternTarget) {
             let Some(steps) = range.typed(app, text) else {
                 return;
             };
-            let made = match app.document.split_pattern(&name, steps as usize) {
+            let made = match app.session.document.split_pattern(&name, steps as usize) {
                 Ok(made) => made,
                 Err(problem) => return app.refuse(&problem),
             };
@@ -412,7 +413,7 @@ fn ask_split(app: &mut App, target: &PatternTarget) {
 }
 
 fn invert_melody(app: &mut App, target: &PatternTarget) {
-    let pattern = app.document.setlist().pattern(&target.name);
+    let pattern = app.session.document.setlist().pattern(&target.name);
     let written = pattern.and_then(|pattern| pattern.own(&SCALE_LENGTH));
     let Some(size) = target.scale_size.or(written) else {
         app.refuse(errors::ERR_MUNGE_NO_SCALE);
@@ -427,7 +428,7 @@ fn lead_voices(app: &mut App, target: &PatternTarget, choice: usize) {
         app.refuse(errors::ERR_MUNGE_NO_SCALE);
         return;
     }
-    let chords = app.document.setlist().pattern(&target.name).map_or(0, |pattern| {
+    let chords = app.session.document.setlist().pattern(&target.name).map_or(0, |pattern| {
         (0..target.steps)
             .filter(|step| {
                 llamatron_session::music::patterns::value(
@@ -449,8 +450,8 @@ fn lead_voices(app: &mut App, target: &PatternTarget, choice: usize) {
         app.refuse(errors::ERR_VOICE_LEADING_NEEDS_CHORDS);
         return;
     }
-    let setlist = app.document.setlist();
-    let Some(scale) = scales_of_pattern(setlist, app.document.song(), &target.name)
+    let setlist = app.session.document.setlist();
+    let Some(scale) = scales_of_pattern(setlist, app.session.document.song(), &target.name)
         .first()
         .and_then(|name| chord_scale(setlist, name))
     else {

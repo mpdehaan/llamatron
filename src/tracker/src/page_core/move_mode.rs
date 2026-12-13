@@ -28,7 +28,7 @@ impl MoveMode {
     /// the row starts no step, so that the next one does not join an earlier edit.
     pub(crate) fn carry(&mut self, app: &mut App, change: impl FnOnce(&mut App) -> bool) -> bool {
         if self.has_moved {
-            app.document.continue_edit();
+            app.session.document.continue_edit();
         }
         let has_moved = change(app);
         self.has_moved = self.has_moved || has_moved;

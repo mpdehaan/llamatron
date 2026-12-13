@@ -331,8 +331,8 @@ pub(crate) struct CellPadding {
 }
 
 pub(crate) fn details_layout(app: &App, padding: &CellPadding) -> DetailsLayout {
-    let setlist = app.document.setlist();
-    let song = app.document.song();
+    let setlist = app.session.document.setlist();
+    let song = app.session.document.song();
     let names: Vec<String> = song.shown_tracks().iter().map(|(name, _)| name.clone()).collect();
     let in_tracks: Vec<Vec<DetailLine>> =
         song.shown_tracks().iter().map(|(_, track)| or_stock(track_lines(track))).collect();

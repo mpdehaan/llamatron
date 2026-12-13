@@ -97,7 +97,7 @@ impl SoundDialog {
             sound: Some(value as i64),
             key: value,
         };
-        if let Err(problem) = app.preview.play_sound(&app.document, &trial) {
+        if let Err(problem) = app.session.preview.play_sound(&app.session.document, &trial) {
             self.refusal = problem;
         }
     }

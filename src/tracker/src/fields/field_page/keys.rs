@@ -188,7 +188,7 @@ impl<F: FieldPageContent> Keyed for FieldPage<F> {
         self.rebuild(app);
         let count = LegendCount {
             width: screen.width,
-            revision: app.document.revision(),
+            revision: app.session.document.revision(),
             places: self.visible.places().len(),
         };
         if self.state.legend_counted != Some(count) {
@@ -271,7 +271,7 @@ impl<F: FieldPageContent> Keyed for FieldPage<F> {
 impl<F: FieldPageContent> FieldPage<F> {
     /// The label of the tab the page has open, where a tab was chosen.
     fn open_tab(&self, app: &App) -> Option<String> {
-        app.session.chosen_tabs.get(self.form.name()).cloned()
+        app.view.chosen_tabs.get(self.form.name()).cloned()
     }
 
     /// Tell the field that the cursor came to.

@@ -31,8 +31,8 @@ pub(super) fn cut_text(text: &str, width: usize) -> String {
 
 impl SceneView {
     pub(super) fn sidebar_lines(&self, app: &App) -> Vec<Text> {
-        let song = app.document.song();
-        let setlist = app.document.setlist();
+        let song = app.session.document.song();
+        let setlist = app.session.document.setlist();
         let scene = &song.scenes()[self.index];
         let mut lines = Vec::new();
         for (place, (name, track)) in song.tracks().iter().enumerate() {
@@ -108,7 +108,8 @@ impl SceneView {
     }
 
     pub(super) fn note_name(&self, app: &App, pitch: i64) -> String {
-        let octave = shown_octave(app.document.setlist(), pitch.div_euclid(HALF_STEPS_PER_OCTAVE));
+        let octave =
+            shown_octave(app.session.document.setlist(), pitch.div_euclid(HALF_STEPS_PER_OCTAVE));
         format!("{}{octave}", SHARP_NAMES[pitch.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize])
     }
 }

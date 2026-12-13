@@ -102,7 +102,8 @@ pub(crate) fn run_keys(
     let mut last_drawn = std::time::Instant::now();
     let mut last_key = LastKey::default();
     loop {
-        let playing = tracker.app.transport.is_playing() || tracker.app.preview.is_playing();
+        let playing =
+            tracker.app.session.transport.is_playing() || tracker.app.session.preview.is_playing();
         let on_arrange = tracker.top().name() == ARRANGE_PAGE;
         let showing_title = match progress.tick(playing, on_arrange) {
             LaunchAction::Quit => return Ok(()),
@@ -139,14 +140,14 @@ pub(crate) fn run_keys(
             }
         }
         // If the sender ended by itself, that is a bug. Playing again starts it again.
-        if tracker.app.transport.take_ended() {
+        if tracker.app.session.transport.take_ended() {
             let lines = vec![errors::ERR_PLAYBACK_ENDED.to_string()];
             let dialog = MessageDialog::new(errors::ERR_PLAYBACK_ENDED_TITLE, lines);
             tracker.app.show_dialog(Box::new(dialog));
             changed = true;
         }
-        let song_message = tracker.app.transport.tick(&tracker.app.document);
-        let preview_message = tracker.app.preview.tick(&tracker.app.document);
+        let song_message = tracker.app.session.transport.tick(&tracker.app.session.document);
+        let preview_message = tracker.app.session.preview.tick(&tracker.app.session.document);
         if let Some(message) = song_message.or(preview_message) {
             tracker.app.say(&message);
             changed = true;

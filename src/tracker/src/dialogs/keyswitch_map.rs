@@ -145,7 +145,7 @@ impl KeyswitchMapDialog {
 
     fn note_text(app: &App, note: Option<i64>) -> String {
         note.map_or(marks::MSG_NONE_SHOWN.to_string(), |note| {
-            note_text(app.document.setlist(), note)
+            note_text(app.session.document.setlist(), note)
         })
     }
 
@@ -196,8 +196,10 @@ impl KeyswitchMapDialog {
                 &[(fill::SLOT, self.cursor.into()), (fill::NAME, name.as_str().into())],
             ),
         };
-        let octave =
-            shown_octave(app.document.setlist(), picker_note.div_euclid(HALF_STEPS_PER_OCTAVE));
+        let octave = shown_octave(
+            app.session.document.setlist(),
+            picker_note.div_euclid(HALF_STEPS_PER_OCTAVE),
+        );
         let mut lines = vec![Text::styled(&title, Styles::BOLD), Text::default()];
         let keyboard =
             KeyboardView { rows: one_octave_rows(picker_note.rem_euclid(HALF_STEPS_PER_OCTAVE)) };

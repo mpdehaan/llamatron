@@ -82,7 +82,8 @@ fn sort_puts_every_generator_and_chain_in_name_order_for_good() {
     press(&mut tracker, &Keys::SORT);
     let sorted = [test_names::ALPHA, BOUNCE, test_names::CLIMB, test_names::ZIP];
     assert_eq!(listed(&tracker), sorted);
-    let saved = Setlist::read_text(&tracker.app.document.file_text()).expect("the saved set reads");
+    let saved =
+        Setlist::read_text(&tracker.app.session.document.file_text()).expect("the saved set reads");
     let order: Vec<String> =
         saved.generators_in_order().into_iter().map(|(name, _)| name).collect();
     assert_eq!(order, sorted, "the saved set keeps the order");
@@ -111,7 +112,7 @@ fn a_renamed_generator_keeps_its_row_and_the_cursor() {
 #[test]
 fn deleting_a_generator_in_use_asks_lists_its_uses_and_takes_it_out_of_them() {
     let mut tracker = mixed_kinds_page();
-    tracker.app.document.change_set(|setlist| {
+    tracker.app.session.document.change_set(|setlist| {
         let chain = setlist.chain_mut(test_names::ALPHA).expect("the scenario's chain");
         chain.add_step(generators::ARP, test_names::ZIP);
     });
@@ -122,7 +123,8 @@ fn deleting_a_generator_in_use_asks_lists_its_uses_and_takes_it_out_of_them() {
     assert!(screen.dialog_shows(test_names::ALPHA), "the chain that uses it is listed");
     press(&mut tracker, &ConfirmKeys::ANSWER);
     assert!(!listed(&tracker).contains(&test_names::ZIP), "YES deletes it");
-    let chain = tracker.app.document.setlist().chain(test_names::ALPHA).expect("the chain stays");
+    let chain =
+        tracker.app.session.document.setlist().chain(test_names::ALPHA).expect("the chain stays");
     assert!(chain.steps().is_empty(), "and takes it out of the chain");
 }
 
@@ -130,11 +132,11 @@ fn deleting_a_generator_in_use_asks_lists_its_uses_and_takes_it_out_of_them() {
 fn the_cursor_is_on_a_generator_made_here_after_coming_back() {
     let mut tracker = mixed_kinds_page();
     let (_, section, _) = listed_kinds()[0];
-    let names_before = tracker.app.document.names_of(section);
+    let names_before = tracker.app.session.document.names_of(section);
     press(&mut tracker, &Keys::ADD);
     press(&mut tracker, &ChoiceKeys::CHOOSE);
     press(&mut tracker, &Keys::BACK);
-    let names_after = tracker.app.document.names_of(section);
+    let names_after = tracker.app.session.document.names_of(section);
     let made = names_after
         .iter()
         .find(|name| !names_before.contains(name))

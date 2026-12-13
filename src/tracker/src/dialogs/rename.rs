@@ -58,10 +58,11 @@ impl NameQuestion {
         old: &str,
         prompt: &str,
     ) -> NameQuestion {
-        let taken = app.document.names_taken(section).into_iter().filter(|each| each != old);
+        let taken =
+            app.session.document.names_taken(section).into_iter().filter(|each| each != old);
         let renamed = old.to_string();
         NameQuestion::renaming(prompt, old, taken.collect(), move |app, new| {
-            match app.document.rename_named(section, &renamed, new) {
+            match app.session.document.rename_named(section, &renamed, new) {
                 Ok(()) => app.renamed(section, &renamed, new),
                 Err(problem) => app.refuse(&problem),
             }

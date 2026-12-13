@@ -68,7 +68,7 @@ impl ChainEditor {
     }
 
     fn pick_generator(&self, app: &mut App, title: &str, then: std::rc::Rc<OnGeneratorChosen>) {
-        let setlist = app.document.setlist();
+        let setlist = app.session.document.setlist();
         let mut generators: Vec<(String, String)> = Vec::new();
         for entry in GENERATOR_REGISTRY.iter() {
             for (name, _) in setlist.items(entry.section) {
@@ -98,7 +98,7 @@ impl ChainEditor {
 }
 
 fn change_chain(app: &mut App, name: &str, change: impl FnOnce(&mut Chain)) {
-    app.document.change_set(|setlist| {
+    app.session.document.change_set(|setlist| {
         if let Some(chain) = setlist.chain_mut(name) {
             change(chain);
         }
@@ -171,7 +171,7 @@ impl ListPageContent for ChainEditor {
     }
 
     fn rows(&self, app: &App) -> Vec<ListRow> {
-        let Some(chain) = app.document.setlist().chain(&self.name) else {
+        let Some(chain) = app.session.document.setlist().chain(&self.name) else {
             return Vec::new();
         };
         step_texts(chain.steps())
@@ -187,7 +187,7 @@ impl ListPageContent for ChainEditor {
 
     fn carry_row(&mut self, app: &mut App, place: usize, step: StepWay) -> bool {
         let name = &self.name;
-        app.document.change_set_where(|setlist| {
+        app.session.document.change_set_where(|setlist| {
             setlist.chain_mut(name).is_some_and(|chain| chain.move_step(place, step.offset()))
         })
     }
@@ -207,7 +207,8 @@ impl ChainEditor {
         let chain = self.name.clone();
         let added = std::rc::Rc::new(move |app: &mut App, kind: &str, name: &str| {
             change_chain(app, &chain, |chain| chain.add_step(kind, name));
-            let steps = app.document.setlist().chain(&chain).map_or(0, |chain| chain.steps().len());
+            let steps =
+                app.session.document.setlist().chain(&chain).map_or(0, |chain| chain.steps().len());
             app.cursor_to(&steps.saturating_sub(1).to_string());
         });
         self.pick_generator(app, messages::MSG_ADD_TO_CHAIN_TITLE, added);

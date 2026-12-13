@@ -45,7 +45,7 @@ pub(crate) trait SettingsPage: Identity + Sized + 'static {
 impl<P: SettingsPage> FieldPageContent for P {
     fn form(&self, app: &App) -> Vec<Node> {
         let target = self.target();
-        if !target.exists(&app.document) {
+        if !target.exists(&app.session.document) {
             return Vec::new();
         }
         let context = TargetContext { app, target: &target };

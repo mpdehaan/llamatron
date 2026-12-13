@@ -911,7 +911,7 @@ pub(super) fn screenshots(folder: Option<&str>) -> ExitCode {
             }
         };
         let mut tracker = llamatron_tracker::main::tracker::Tracker::new(document);
-        tracker.app.fluidsynth_installed = true;
+        tracker.app.session.fluidsynth_installed = true;
         tracker.resize(SHOT_COLUMNS, SHOT_ROWS);
         crate::key_walk::composed(&tracker);
         for key in &shot.keys {

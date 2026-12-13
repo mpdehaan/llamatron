@@ -39,10 +39,10 @@ fn roman_numeral(shape: &[i64], degree: i64, accidental: Option<&str>) -> String
 }
 
 fn degrees_shape(app: &App) -> Vec<i64> {
-    let Some(scale) = app.document.song().own(&song::SCALE) else {
+    let Some(scale) = app.session.document.song().own(&song::SCALE) else {
         return MAJOR_SHAPE.to_vec();
     };
-    let shape = scale_half_steps(app.document.setlist(), &scale);
+    let shape = scale_half_steps(app.session.document.setlist(), &scale);
     if shape.is_empty() {
         return MAJOR_SHAPE.to_vec();
     }
@@ -52,7 +52,7 @@ fn degrees_shape(app: &App) -> Vec<i64> {
 /// A Chords' progression shown as its Roman numerals, ENTER opening its editor on a generator of the set.
 pub(crate) fn progression_field(app: &App, generator_ref: &GeneratorRef) -> Field {
     let shape = degrees_shape(app);
-    let settings = generator_ref.settings(&app.document);
+    let settings = generator_ref.settings(&app.session.document);
     let degrees = settings.as_ref().map_or_else(Vec::new, chords::progression_chords);
     let accidentals =
         settings.map_or_else(Vec::new, |settings| chords::accidentals(&settings, degrees.len()));

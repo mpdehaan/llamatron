@@ -89,10 +89,10 @@ impl<T: SettingsTarget> SettingWriter<T> {
         if text.is_empty() {
             return self.write(app, None);
         }
-        let Some(facts) = self.target.row_facts(&app.document, self.spec.setting) else {
+        let Some(facts) = self.target.row_facts(&app.session.document, self.spec.setting) else {
             return;
         };
-        let held = held_text(&self.format, text, app.document.setlist());
+        let held = held_text(&self.format, text, app.session.document.setlist());
         if let Some(value) = app.taken(facts.typed(&held)) {
             self.write(app, value.into_data().and_then(|value| self.unless_default(value)));
         }
@@ -101,7 +101,7 @@ impl<T: SettingsTarget> SettingWriter<T> {
     fn change(&self, app: &mut App, change: &Edit) {
         match change {
             Edit::Number(number) => {
-                let held = held_number(&self.format, *number, app.document.setlist());
+                let held = held_number(&self.format, *number, app.session.document.setlist());
                 self.write(app, self.unless_default(Data::whole(held)));
             }
             Edit::Choice(chosen) if chosen == FROM_ABOVE => self.write(app, None),
@@ -136,7 +136,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         context: &'a TargetContext<'a, T>,
     ) -> BoundSetting<'a, T> {
         let spec = context.target.setting_spec(field.setting);
-        let document = &context.app.document;
+        let document = &context.app.session.document;
         let facts = context.target.row_facts(document, field.setting);
         let default = facts.as_ref().and_then(|facts| facts.default.clone()?.into_data());
         let format = facts.as_ref().map_or(Format::plain(), |facts| facts.format);
@@ -293,7 +293,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
 
     fn number_field(&self, lowest: Option<i64>, highest: Option<i64>) -> field::Field {
         let format = self.writer.format;
-        let setlist = self.context.app.document.setlist();
+        let setlist = self.context.app.session.document.setlist();
         let numbered = |held: i64| numbered(&format, held, setlist);
         let above = self.value_from_above();
         let own = self.own_value();
@@ -350,7 +350,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let from_above = above.as_ref().and_then(|(_, value)| whole_part(value));
         let number = from_above.or(in_effect).unwrap_or(lowest);
         let measured = facts.and_then(|facts| facts.measured);
-        let setlist = self.context.app.document.setlist();
+        let setlist = self.context.app.session.document.setlist();
         let value =
             shown_measured(&self.writer.format, ReadoutNumber { held: number, measured }, setlist);
         let value = match above {

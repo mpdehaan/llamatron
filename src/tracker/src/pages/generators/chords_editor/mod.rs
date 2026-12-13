@@ -85,7 +85,7 @@ impl ChordsEditor {
     }
 
     fn rows(&self, app: &App) -> ProgressionRows {
-        let held = self.generator_ref().settings(&app.document);
+        let held = self.generator_ref().settings(&app.session.document);
         let settings = held.or_else(|| GeneratorSettings::of_kind(generators::CHORDS));
         let Some(settings) = settings else {
             return ProgressionRows::default();

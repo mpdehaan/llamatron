@@ -46,7 +46,7 @@ impl<O: LocalObject> DialogFields<O> {
     /// The settings that show for the object as it is, a row each.
     fn shown_settings(&self, app: &App) -> Vec<SettingId> {
         let is_shown = |setting: &SettingId| {
-            let facts = self.target.row_facts(&app.document, *setting);
+            let facts = self.target.row_facts(&app.session.document, *setting);
             facts.is_none_or(|facts| facts.is_visible)
         };
         Self::settings().into_iter().filter(is_shown).collect()

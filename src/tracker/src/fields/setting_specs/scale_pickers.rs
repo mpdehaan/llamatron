@@ -18,7 +18,7 @@ use crate::prelude::*;
 use crate::widgets::panels::grid_picker::{GridPickerCell, GridPickerPage};
 
 pub(crate) fn root_and_kind(app: &App, scale: &str) -> (String, String) {
-    match app.document.setlist().named_scale(scale) {
+    match app.session.document.setlist().named_scale(scale) {
         Some(found) => (found.get(&ROOT), found.get(&KIND)),
         None => (String::new(), String::new()),
     }

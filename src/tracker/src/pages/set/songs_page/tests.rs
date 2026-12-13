@@ -13,7 +13,7 @@ use crate::main::tracker::Tracker;
 use crate::testing::scenarios::Scenario;
 
 fn song_names(tracker: &Tracker) -> Vec<String> {
-    tracker.app.document.setlist().song_names().into_iter().map(str::to_string).collect()
+    tracker.app.session.document.setlist().song_names().into_iter().map(str::to_string).collect()
 }
 
 /// Renames the song under the cursor to what is typed, erasing its name first.
@@ -58,7 +58,7 @@ fn n_refuses_an_empty_name_or_one_in_use_and_changes_nothing_when_left_as_it_was
     press(&mut tracker, &Keys::RENAME);
     press(&mut tracker, &PromptKeys::DONE);
     assert_eq!(song_names(&tracker), [first, second]);
-    assert!(!tracker.app.document.is_dirty());
+    assert!(!tracker.app.session.document.is_dirty());
 }
 
 #[test]
@@ -70,7 +70,7 @@ fn space_is_offered_on_every_song_but_the_current_one() {
     go_to(&mut tracker, &[second]);
     assert!(Screen::of(&tracker).has_key(&Keys::CURRENT));
     press(&mut tracker, &Keys::CURRENT);
-    assert_eq!(tracker.app.document.current_song_name(), second);
+    assert_eq!(tracker.app.session.document.current_song_name(), second);
     assert!(!Screen::of(&tracker).has_key(&Keys::CURRENT));
 }
 

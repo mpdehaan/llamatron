@@ -33,8 +33,8 @@ struct TrackHeading<'a> {
 
 impl ArrangePage {
     fn scene_label(&self, app: &App, lengths: &Lengths, index: usize) -> String {
-        let scene = &app.document.song().scenes()[index];
-        let mut name = SceneRef { index }.name_in(app.document.song());
+        let scene = &app.session.document.song().scenes()[index];
+        let mut name = SceneRef { index }.name_in(app.session.document.song());
         if scene.get(&scene::REPEAT) > DEFAULT_REPEAT {
             name.push(' ');
             name.push_str(&shown::repeat_mark(scene.get(&scene::REPEAT)));
@@ -84,7 +84,7 @@ impl ArrangePage {
             text: fit(&format!(" {shown}"), room),
             kind: if Self::is_silenced(app, name) { TextKind::Faint } else { TextKind::Name },
         });
-        if Self::real_time_on(app) && app.transport.is_track_sounding(name) {
+        if Self::real_time_on(app) && app.session.transport.is_track_sounding(name) {
             lines[1].push(Piece::Text {
                 column: column + width - 1,
                 text: marks::MSG_SOUNDING_MARK.to_string(),
@@ -117,7 +117,7 @@ impl ArrangePage {
             line.push(dividers.clone());
         }
         if Self::real_time_on(app) {
-            let playing = app.transport.is_playing();
+            let playing = app.session.transport.is_playing();
             let mark = if playing { marks::MSG_STOP_MARK } else { marks::MSG_PLAY_MARK };
             let button = named(marks::MSG_SONG_BUTTON, &[(fill::MARK, mark.into())]);
             lines[1].push(Piece::Text {
@@ -176,14 +176,18 @@ impl ArrangePage {
             text: scene_bar.draw_played(
                 lengths.scene_seconds(index),
                 lengths.longest_scene_seconds(),
-                if Self::real_time_on(app) { app.transport.scene_elapsed(index) } else { None },
+                if Self::real_time_on(app) {
+                    app.session.transport.scene_elapsed(index)
+                } else {
+                    None
+                },
             ),
             kind: TextKind::Plain,
         });
         if Self::real_time_on(app) {
             lines[BAR_LINE].push(Piece::PlayButton {
                 column: SCENE_LABEL_COLUMN,
-                playing: app.transport.playing_scenes().contains(&index),
+                playing: app.session.transport.playing_scenes().contains(&index),
             });
         }
     }

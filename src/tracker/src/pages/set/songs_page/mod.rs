@@ -86,8 +86,8 @@ impl ListPageContent for SongsPage {
     }
 
     fn rows(&self, app: &App) -> Vec<ListRow> {
-        let setlist = app.document.setlist();
-        let current = app.document.current_song_name();
+        let setlist = app.session.document.setlist();
+        let current = app.session.document.current_song_name();
         let mut rows = Vec::new();
         for name in setlist.song_names() {
             let Some(song) = setlist.song(name) else {
@@ -109,7 +109,7 @@ impl ListPageContent for SongsPage {
     }
 
     fn is_current(&self, app: &App, row: &str) -> bool {
-        app.document.current_song_name() == row
+        app.session.document.current_song_name() == row
     }
 
     fn named(&self) -> Option<ItemWords> {
@@ -126,9 +126,11 @@ impl ListPageContent for SongsPage {
 
     /// Makes a song at once under a free name, which `N` renames.
     fn add_new(&mut self, app: &mut App) -> Option<String> {
-        let name =
-            app.document.new_name(file_format::SetSectionWords::SONGS, names::MSG_NEW_SONG_WORD);
-        if let Err(problem) = app.document.add_song(&name) {
+        let name = app
+            .session
+            .document
+            .new_name(file_format::SetSectionWords::SONGS, names::MSG_NEW_SONG_WORD);
+        if let Err(problem) = app.session.document.add_song(&name) {
             app.refuse(&problem);
             return None;
         }
@@ -151,12 +153,12 @@ impl SongsPage {
     }
 
     fn make_current(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
-        app.document.select_song(row?);
+        app.session.document.select_song(row?);
         None
     }
 
     fn open_settings(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
-        app.document.select_song(row?);
+        app.session.document.select_song(row?);
         app.show_page(Box::new(FieldPage::new(SongPage)));
         None
     }

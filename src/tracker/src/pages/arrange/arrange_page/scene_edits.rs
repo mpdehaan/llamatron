@@ -18,6 +18,7 @@ use crate::prelude::*;
 impl ArrangePage {
     fn new_scene_name(app: &App) -> String {
         let taken: Vec<String> = app
+            .session
             .document
             .song()
             .scenes()
@@ -37,7 +38,7 @@ impl ArrangePage {
 
     pub(super) fn copy_scene(&self, app: &mut App) {
         let row = self.scene_index();
-        let name = SceneRef { index: row }.name_in(app.document.song());
+        let name = SceneRef { index: row }.name_in(app.session.document.song());
         let title = named(messages::MSG_COPY_SCENE_TITLE, &[(fill::NAME, name.as_str().into())]);
         let copy_at =
             ArrangeGridCursor { row: GridRow::Scene(row + 1), column: self.cursor.column };
@@ -49,7 +50,8 @@ impl ArrangePage {
                     return;
                 }
                 if own {
-                    let tracks: Vec<(usize, String)> = app.document.song().scenes()[row + 1]
+                    let tracks: Vec<(usize, String)> = app.session.document.song().scenes()
+                        [row + 1]
                         .clip_slots()
                         .iter()
                         .map(|(track, _)| (row + 1, track.clone()))
@@ -68,16 +70,19 @@ impl ArrangePage {
             return;
         }
         let row = self.scene_index();
-        let scene = &app.document.song().scenes()[row];
+        let scene = &app.session.document.song().scenes()[row];
         let count = scene.clip_slots().len();
-        if count > 0 && app.transport.is_playing() {
+        if count > 0 && app.session.transport.is_playing() {
             let lines = vec![errors::ERR_SCENE_PLAYING_SHOWN.to_string()];
             app.show_dialog(Box::new(MessageDialog::new(errors::ERR_CANT_DELETE_TITLE, lines)));
             return;
         }
         let question = named(
             messages::MSG_DELETE_SCENE_QUESTION,
-            &[(fill::NAME, SceneRef { index: row }.name_in(app.document.song()).as_str().into())],
+            &[(
+                fill::NAME,
+                SceneRef { index: row }.name_in(app.session.document.song()).as_str().into(),
+            )],
         );
         let mut lines = Vec::new();
         if count > 0 {

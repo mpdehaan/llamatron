@@ -22,7 +22,7 @@ const ROWS_ABOVE_STEP_SIZE: usize = 5;
 /// The dialog importing the MIDI file of a set's own song, with the cursor on its Step size.
 fn on_step_size() -> Tracker {
     let mut tracker = Scenario::GROUPED_PATTERNS.on_patterns();
-    let document = &tracker.app.document;
+    let document = &tracker.app.session.document;
     let song = document.current_song_name().to_string();
     let realizer = SongRealizer::new(document.setlist(), document.song(), Some(TEST_SEED));
     let grid = realizer.render().expect("the song renders");

@@ -36,8 +36,10 @@ impl Keyed for SoundDialog {
             act(self, app, &KeyPress { item, key });
         }
         let closing = item.is(&SoundKeys::CANCEL) || item.is(&SoundKeys::CHOOSE);
-        if app.preview.playing_sound().is_some() && (closing || self.under_cursor() != before) {
-            app.preview.stop();
+        if app.session.preview.playing_sound().is_some()
+            && (closing || self.under_cursor() != before)
+        {
+            app.session.preview.stop();
         }
     }
 
@@ -85,7 +87,7 @@ static BROWSING: KeyTable<SoundDialog> = KeyTable {
         KeyEntry {
             binding: &SoundKeys::STOP_LISTENING,
             when: SoundDialog::is_listening,
-            action: |_, app, _| app.preview.stop(),
+            action: |_, app, _| app.session.preview.stop(),
         },
     ],
 };
@@ -116,7 +118,7 @@ static FLYOUT: KeyTable<SoundDialog> = KeyTable {
         KeyEntry {
             binding: &SoundKeys::STOP_LISTENING,
             when: SoundDialog::is_listening,
-            action: |_, app, _| app.preview.stop(),
+            action: |_, app, _| app.session.preview.stop(),
         },
     ],
 };
@@ -251,14 +253,14 @@ impl SoundDialog {
 
     fn can_listen(&self, app: &App) -> bool {
         let value = self.under_cursor();
-        app.fluidsynth_installed
+        app.session.fluidsynth_installed
             && Self::can_try(value)
-            && !(value.is_some() && app.preview.playing_sound() == value)
+            && !(value.is_some() && app.session.preview.playing_sound() == value)
     }
 
     fn is_listening(&self, app: &App) -> bool {
         let value = self.under_cursor();
-        Self::can_try(value) && value.is_some() && app.preview.playing_sound() == value
+        Self::can_try(value) && value.is_some() && app.session.preview.playing_sound() == value
     }
 
     fn move_cursor(&mut self, key: &str) {

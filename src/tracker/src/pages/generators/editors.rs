@@ -166,7 +166,7 @@ fn offsets_text(offsets: &[Option<i64>]) -> String {
 
 /// An Arp's offsets, ENTER opening their editor.
 fn offsets_field(app: &App, generator_ref: &GeneratorRef) -> Field {
-    let settings = generator_ref.settings(&app.document);
+    let settings = generator_ref.settings(&app.session.document);
     let offsets = settings.and_then(|settings| settings.own(&arp::OFFSETS));
     let shown = offsets.map_or(marks::MSG_NONE_SHOWN.to_string(), |offsets| offsets_text(&offsets));
     let opened = generator_ref.clone();
@@ -177,7 +177,7 @@ fn offsets_field(app: &App, generator_ref: &GeneratorRef) -> Field {
 
 /// Opens an Arp's offsets editor, an Arp with no offsets given a row of steps left where they are to open on.
 fn open_offsets(app: &mut App, generator_ref: &GeneratorRef) {
-    let settings = generator_ref.settings(&app.document);
+    let settings = generator_ref.settings(&app.session.document);
     if !settings.is_some_and(|settings| settings.own(&arp::OFFSETS).is_some()) {
         let row = vec![Some(0); NEW_OFFSET_STEPS];
         generator_ref.change(app, |settings| settings.set(&arp::OFFSETS, Some(row)));
@@ -192,7 +192,7 @@ fn track_setting_field(
     generator_ref: &GeneratorRef,
     setting: &'static Setting<TypedTextKind>,
 ) -> Field {
-    let settings = generator_ref.settings(&app.document);
+    let settings = generator_ref.settings(&app.session.document);
     let track = settings.and_then(|settings| settings.own(setting));
     track_field(app, setting.label(), track)
 }
@@ -202,7 +202,7 @@ fn track_setting_field(
 pub(crate) fn track_field(app: &App, label: &str, track: Option<String>) -> Field {
     let none = marks::MSG_NONE_SHOWN;
     let mut tracks: Vec<String> =
-        app.document.song().track_names().iter().map(|track| track.to_string()).collect();
+        app.session.document.song().track_names().iter().map(|track| track.to_string()).collect();
     let current = track.unwrap_or_else(|| none.to_string());
     if current != none && !tracks.contains(&current) {
         tracks.push(current.clone());
@@ -257,10 +257,10 @@ pub(crate) fn own_editor_field(
 
 /// The generators a track, a scene or a clip lists, each by its kind and name, else none.
 fn listed_chains(app: &App, owner: &GeneratorOwner) -> String {
-    let chains = owner.chains(&app.document);
+    let chains = owner.chains(&app.session.document);
     let listed: Vec<String> = chain_names(chains.as_ref())
         .iter()
-        .map(|name| listed_generator(app.document.setlist(), name))
+        .map(|name| listed_generator(app.session.document.setlist(), name))
         .collect();
     if listed.is_empty() {
         return marks::MSG_NONE_SHOWN.to_string();

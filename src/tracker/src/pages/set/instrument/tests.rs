@@ -221,7 +221,7 @@ fn no_field_shows_an_unfilled_placeholder() {
 #[test]
 fn a_listen_in_the_preview_pattern_belongs_to_the_instruments_page() {
     let app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])));
-    let mut tracker = Tracker::new(app.document);
+    let mut tracker = Tracker::new(app.session.document);
     let editor = InstrumentEditor { name: fish_key() };
     tracker.app.show_page(Box::new(FieldPage::new(editor)));
     tracker.process_requests();
@@ -287,13 +287,13 @@ fn an_instrument_a_track_holds_is_edited_inside_the_track() {
     assert!(screen.shows(LEAD));
     let sound = editor.sound_ref(&tracker.app).expect("the lead's sound");
     sound.write(&mut tracker.app, GLIDES.id(), Some(Data::Bool(true)));
-    let _setlist = tracker.app.document.setlist();
-    let song = tracker.app.document.song();
+    let _setlist = tracker.app.session.document.setlist();
+    let song = tracker.app.session.document.song();
     for (track, glides) in [(LEAD, true), ("echo track", true), ("other track", false)] {
         let held = song.track_instrument(track).expect("a synth");
         assert_eq!(Sound::of(held).synth().get(&GLIDES), glides, "{track}");
     }
     press(&mut tracker, &Keys::PREVIEW_PATTERN);
-    let held = tracker.app.document.setlist().instrument(&lead.key());
+    let held = tracker.app.session.document.setlist().instrument(&lead.key());
     assert!(held.and_then(Instrument::preview).is_some());
 }

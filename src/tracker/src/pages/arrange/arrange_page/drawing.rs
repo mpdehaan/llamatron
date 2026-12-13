@@ -188,7 +188,8 @@ impl ArrangePage {
     }
 
     pub(super) fn body_lines(&self, app: &App, width: usize, height: usize) -> Vec<Text> {
-        let lengths = Lengths::estimate(app.document.setlist(), app.document.song());
+        let lengths =
+            Lengths::estimate(app.session.document.setlist(), app.session.document.song());
         let held = self.layout(app);
         let layout = held.as_ref();
         let window = self.visible_tracks(app, layout, width);

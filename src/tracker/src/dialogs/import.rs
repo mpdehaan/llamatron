@@ -52,7 +52,7 @@ pub(crate) struct ImportDialog {
 
 impl ImportDialog {
     pub(crate) fn new(app: &App, import: MidiImport, song_name: &str) -> ImportDialog {
-        let taken: Vec<&str> = app.document.setlist().song_names();
+        let taken: Vec<&str> = app.session.document.setlist().song_names();
         let name = if taken.contains(&song_name) {
             copy_name(song_name, &taken)
         } else {
@@ -72,7 +72,7 @@ impl ImportDialog {
         if let Some((_, imported)) = self.cache.borrow().iter().find(|(held, _)| *held == choices) {
             return imported.clone();
         }
-        let imported = Rc::new(self.import.imported(app.document.setlist(), &choices));
+        let imported = Rc::new(self.import.imported(app.session.document.setlist(), &choices));
         self.cache.borrow_mut().push((choices, imported.clone()));
         imported
     }
@@ -161,7 +161,7 @@ impl ImportDialog {
     fn import_now(&self, app: &mut App) {
         let imported = self.imported(app);
         app.go_back();
-        if let Err(problem) = app.document.import_song(&imported.song) {
+        if let Err(problem) = app.session.document.import_song(&imported.song) {
             app.refuse(&problem);
             return;
         }

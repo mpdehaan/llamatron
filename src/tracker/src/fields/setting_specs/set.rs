@@ -39,7 +39,7 @@ fn open_notes(app: &mut App) {
 }
 
 fn notes_field(app: &App, _set: &SetRef) -> Field {
-    let notes = app.document.setlist().own(&setlist::NOTES).unwrap_or_default();
+    let notes = app.session.document.setlist().own(&setlist::NOTES).unwrap_or_default();
     let first = notes.split(characters::NEWLINE).next().unwrap_or("").trim();
     let shown = if first.is_empty() { marks::MSG_NONE_SHOWN } else { first };
     Field::opener(setlist::NOTES.label(), shown).on_open(open_notes)
@@ -58,7 +58,7 @@ fn clear_visualizer(app: &mut App) {
 }
 
 fn visualizer_field(app: &App, _set: &SetRef) -> Field {
-    let current = app.document.setlist().own(&setlist::VISUALIZER).map(ClosedSet::word);
+    let current = app.session.document.setlist().own(&setlist::VISUALIZER).map(ClosedSet::word);
     let first = marks::MSG_NONE_SHOWN;
     let mut choices = vec![first.to_string()];
     let mut names = vec![first.to_string()];
@@ -112,11 +112,11 @@ fn hidden_visualizers_field(app: &App, _set: &SetRef) -> Field {
 
 /// The visualizers the set leaves out, by their words.
 fn hidden_visualizers(app: &App) -> Vec<String> {
-    app.document.setlist().own(&setlist::HIDDEN_VISUALIZERS).unwrap_or_default()
+    app.session.document.setlist().own(&setlist::HIDDEN_VISUALIZERS).unwrap_or_default()
 }
 
 /// The values a setting of the set is chosen from, in its row's order.
 fn choice_values(app: &App, setting: SettingId) -> Vec<String> {
-    let facts = SetRef.row_facts(&app.document, setting);
+    let facts = SetRef.row_facts(&app.session.document, setting);
     facts.as_ref().and_then(ResolvedRow::choice_values).unwrap_or_default()
 }

@@ -34,7 +34,7 @@ pub(crate) struct TrackEditor {
 
 impl TrackEditor {
     fn track<'a>(&self, app: &'a App) -> Option<&'a Track> {
-        app.document.song().track(&self.name)
+        app.session.document.song().track(&self.name)
     }
 
     fn built_in_tab(&self, app: &App, kind: &'static str) -> Option<FieldTab> {
@@ -45,7 +45,7 @@ impl TrackEditor {
         };
         let mut tab = generator_ref.declared_tab(app)?;
         let word = tab_label_of(kind).to_lowercase();
-        let song = app.document.song();
+        let song = app.session.document.song();
         let mut overriding = Vec::new();
         for (index, scene) in song.scenes().iter().enumerate() {
             let Some(clip) = scene.clip_slot(&self.name) else {

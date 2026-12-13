@@ -54,7 +54,7 @@ fn open_density() -> Tracker {
 fn settings_of(tracker: &Tracker, generator: &str, kind: &'static str) -> GeneratorSettings {
     let editor = GeneratorEditor { kind, name: generator.to_string() };
     let generator_ref = editor.generator_ref();
-    generator_ref.settings(&tracker.app.document).expect("the generator")
+    generator_ref.settings(&tracker.app.session.document).expect("the generator")
 }
 
 fn cursor_row_shows(tracker: &Tracker, text: &str) -> bool {
@@ -342,7 +342,7 @@ fn first_label_shown_in(mode: AccompanimentMode) -> &'static str {
 
 /// The one Accompaniment the set holds, by its name.
 fn made_accompaniment(tracker: &Tracker) -> String {
-    let names = tracker.app.document.names_of(generators::ACCOMPANIMENTS);
+    let names = tracker.app.session.document.names_of(generators::ACCOMPANIMENTS);
     names.first().cloned().expect("the Accompaniment made")
 }
 

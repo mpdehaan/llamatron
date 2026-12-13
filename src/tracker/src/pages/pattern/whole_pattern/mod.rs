@@ -47,7 +47,7 @@ pub(crate) fn change_pattern(
     change: impl FnOnce(&mut Pattern) -> Result<(), String>,
 ) {
     let mut refusal = None;
-    app.document.change_set(|setlist| {
+    app.session.document.change_set(|setlist| {
         if let Some(pattern) = setlist.pattern_mut(name) {
             if let Err(problem) = change(pattern) {
                 refusal = Some(problem);
@@ -77,6 +77,7 @@ pub(crate) fn ask_steps(app: &mut App, target: &PatternTarget) {
             return;
         };
         let lost = app
+            .session
             .document
             .setlist()
             .pattern(&name)

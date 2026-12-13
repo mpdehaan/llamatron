@@ -71,9 +71,11 @@ impl ArrangePage {
         let width = self.track_width(app, layout, place);
         let cell = CellPlace::Clip(index, track.clone());
         let open = layout.is_some() && self.is_cell_open(app, &cell);
-        let playing = real_time && app.transport.is_clip_playing(index, track);
-        let repeats_left = if playing { app.transport.repeats_left(index, track) } else { None };
-        let clip_played = if playing { app.transport.clip_elapsed(index, track) } else { None };
+        let playing = real_time && app.session.transport.is_clip_playing(index, track);
+        let repeats_left =
+            if playing { app.session.transport.repeats_left(index, track) } else { None };
+        let clip_played =
+            if playing { app.session.transport.clip_elapsed(index, track) } else { None };
         let shown = if open { detailed_clip_text(clip) } else { clip_text(clip, repeats_left) };
         let ink = if Self::is_silenced(app, track) { TextKind::Faint } else { TextKind::Plain };
         lines[1].push(Piece::Text { column, text: fit(&format!(" {shown}"), width), kind: ink });

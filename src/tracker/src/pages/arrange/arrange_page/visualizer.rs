@@ -21,7 +21,8 @@ use crate::widgets::Widget;
 
 impl ArrangePage {
     pub(super) fn visible_modes(app: &App) -> Vec<&'static str> {
-        let hidden = app.document.setlist().own(&setlist::HIDDEN_VISUALIZERS).unwrap_or_default();
+        let hidden =
+            app.session.document.setlist().own(&setlist::HIDDEN_VISUALIZERS).unwrap_or_default();
         visualizers::ported_modes()
             .into_iter()
             .filter(|mode| !hidden.iter().any(|each| each == mode))
@@ -29,8 +30,8 @@ impl ArrangePage {
     }
 
     pub(super) fn first_mode(app: &App, shown: &[&'static str]) -> Option<&'static str> {
-        let song = app.document.song();
-        let set = app.document.setlist();
+        let song = app.session.document.song();
+        let set = app.session.document.setlist();
         let chosen = song
             .own(&song::VISUALIZER)
             .or_else(|| set.own(&setlist::VISUALIZER))
@@ -40,7 +41,8 @@ impl ArrangePage {
     }
 
     pub(crate) fn show_visualizer(&self, app: &App, mode: &str) {
-        let hidden = app.document.setlist().own(&setlist::HIDDEN_VISUALIZERS).unwrap_or_default();
+        let hidden =
+            app.session.document.setlist().own(&setlist::HIDDEN_VISUALIZERS).unwrap_or_default();
         *self.visualizer.borrow_mut() = RunningVisualizer::of(mode, &hidden);
     }
 
@@ -88,7 +90,7 @@ impl ArrangePage {
         mut lines: Vec<Text>,
         page: PageSize,
     ) -> Vec<Text> {
-        if !self.shows_visualizer() || app.session.visualizer_fills_screen {
+        if !self.shows_visualizer() || app.view.visualizer_fills_screen {
             return lines;
         }
         while lines.len() < page.height {
@@ -114,7 +116,7 @@ impl ArrangePage {
     pub(super) fn take_frame(&self, app: &App, size: Size) -> Option<Vec<Text>> {
         let has_screen =
             self.visualizer.borrow().as_ref().is_some_and(RunningVisualizer::has_screen);
-        if !(app.session.visualizer_fills_screen && has_screen) {
+        if !(app.view.visualizer_fills_screen && has_screen) {
             return None;
         }
         let area = VisualizerArea { app, showing: &self.visualizer, height: size.height };

@@ -7,8 +7,7 @@ use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_session::document::history::Renames;
 use llamatron_session::document::Document;
-use llamatron_session::playback::realtime::preview::PatternPreview;
-use llamatron_session::playback::realtime::transport::Transport;
+use llamatron_session::set_session::SetSession;
 
 use crate::constants::pages;
 use crate::dialogs::DialogAnswer;
@@ -109,57 +108,26 @@ pub(crate) enum PageRequest {
 }
 
 pub struct App {
-    pub(crate) document: Document,
+    pub session: SetSession,
     pub(crate) status: StatusMessage,
-    pub(crate) session: RememberedView,
-    pub fluidsynth_installed: bool,
+    pub(crate) view: RememberedView,
     pub screen: Size,
     pub(crate) is_key_held: bool,
     requests: Vec<PageRequest>,
     pub quitting: bool,
-    pub(crate) transport: Transport,
-    pub(crate) preview: PatternPreview,
-    /// The set being edited, kept behind a draft that every page edits and plays meanwhile, as the pattern editor does
-    /// on a tune the song wizard has made and not yet put in a song.
-    behind_draft: Option<Document>,
 }
 
 impl App {
     pub(crate) fn new(document: Document) -> App {
         App {
-            document,
+            session: SetSession::new(document),
             status: StatusMessage::default(),
-            session: RememberedView::default(),
-            fluidsynth_installed: false,
+            view: RememberedView::default(),
             screen: Size { width: SMALL_WIDTH, height: SMALL_HEIGHT },
             is_key_held: false,
             requests: Vec::new(),
             quitting: false,
-            transport: Transport::default(),
-            preview: PatternPreview::default(),
-            behind_draft: None,
         }
-    }
-
-    /// Hold a draft of a set over the set being edited: every page opened meanwhile edits and plays the draft, and the
-    /// set cannot be saved, opened over or exported until the draft is closed. Nothing of either set plays on.
-    pub(crate) fn open_draft(&mut self, draft: Document) {
-        self.preview.stop();
-        self.transport.stop_all();
-        self.behind_draft = Some(std::mem::replace(&mut self.document, draft));
-    }
-
-    /// Put the set being edited back, and hand back the draft that was held over it; None where none was.
-    pub(crate) fn close_draft(&mut self) -> Option<Document> {
-        let behind = self.behind_draft.take()?;
-        self.preview.stop();
-        self.transport.stop_all();
-        Some(std::mem::replace(&mut self.document, behind))
-    }
-
-    /// Whether a draft is held over the set being edited.
-    pub(crate) fn is_drafting(&self) -> bool {
-        self.behind_draft.is_some()
     }
 
     pub(crate) fn show_page(&mut self, page: Box<dyn Page>) {

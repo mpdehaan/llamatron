@@ -40,7 +40,7 @@ fn mixer_tab(number: usize) -> String {
 
 /// A setting of a submixer, counted from 0, as the song stores it.
 fn stored_setting(tracker: &Tracker, index: usize, setting: &str) -> Option<Data> {
-    let song = tracker.app.document.song();
+    let song = tracker.app.session.document.song();
     let mixers = song.own(&song::MIXERS)?;
     mixers.get(index)?.as_ref()?.to_data().get(setting).cloned()
 }
@@ -76,7 +76,7 @@ fn a_muted_submixer_is_kept_by_the_song_and_sent_silent_whatever_its_volume() {
     press(&mut tracker, &FieldKeys::TOGGLE);
     let muted = stored_setting(&tracker, third_index, spec::MUTE);
     assert!(muted.is_some_and(|muted| muted.is_true()));
-    let sent = mixers_spec(tracker.app.document.song(), &FluidChannels::default());
+    let sent = mixers_spec(tracker.app.session.document.song(), &FluidChannels::default());
     let sent = SongMixers::from_data(&sent.expect("the mixers are sent"));
     let level = |index: usize| sent.mixer(MixerPlace::Submixer(index)).level();
     assert_eq!(level(third_index), 0.0);

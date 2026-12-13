@@ -143,7 +143,7 @@ fn who_plays_fields(app: &App, view: &FormTabInputs<'_>, section: &SectionPlace)
     };
     let is_set = played.plays.iter().any(Option::is_some);
     let heading = Field::heading(labels::MSG_WIZARD_WHO_PLAYS_LABEL, is_set);
-    let is_open = app.session.open_field_sections.is_open(&heading.label);
+    let is_open = app.view.open_field_sections.is_open(&heading.label);
     let mut fields = vec![heading];
     if !is_open {
         return fields;

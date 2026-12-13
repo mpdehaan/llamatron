@@ -302,10 +302,10 @@ impl PartHeights {
 }
 
 fn save_mark(app: &App) -> &'static str {
-    if app.session.recording {
+    if app.view.recording {
         return "";
     }
-    let document = &app.document;
+    let document = &app.session.document;
     if document.path().is_none() {
         return marks::MSG_UNSAVED_MARK;
     }
@@ -326,8 +326,9 @@ fn time_text(page: &dyn Page, app: &App) -> String {
 
 pub(crate) fn header(page: &dyn Page, app: &App, width: usize, height: usize) -> Vec<Text> {
     let length = time_text(page, app);
-    let file = app.document.file_name().unwrap_or_else(|| labels::MSG_NO_FILE_CRUMB.to_string());
-    let song = app.document.current_song_name();
+    let file =
+        app.session.document.file_name().unwrap_or_else(|| labels::MSG_NO_FILE_CRUMB.to_string());
+    let song = app.session.document.current_song_name();
     let song = if song.is_empty() { marks::MSG_NONE_SHOWN } else { song };
     let set = named(labels::MSG_SET_CRUMB, &[(fill::FILE, file.as_str().into())]);
     let song = named(labels::MSG_SONG_CRUMB, &[(fill::SONG, song.into())]);
@@ -363,10 +364,10 @@ pub(crate) fn follow_name(name: &mut String, section: &str, renames: &Renames) {
 pub(crate) fn named_exists(app: &App, section: &str, name: &str) -> bool {
     use file_format::SetSectionWords;
     if section == SetSectionWords::TRACKS {
-        return app.document.song().track(name).is_some();
+        return app.session.document.song().track(name).is_some();
     }
     if section == SetSectionWords::GROOVES && is_factory_groove(name) {
         return true;
     }
-    app.document.setlist().item(section, name).is_some()
+    app.session.document.setlist().item(section, name).is_some()
 }

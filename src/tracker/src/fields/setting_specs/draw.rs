@@ -16,7 +16,7 @@ pub(crate) static SETTINGS: &[SettingSpec<DrawRef>] =
 
 /// The count of the draw's slots, which adds empty slots at the end or takes the last away.
 fn slot_count_field(app: &App, draw: &DrawRef) -> Field {
-    let count = app.document.song().draw(&draw.name).slots().len();
+    let count = app.session.document.song().draw(&draw.name).slots().len();
     let changed = draw.clone();
     Field::number(NumberField {
         label: SLOTS.label(),

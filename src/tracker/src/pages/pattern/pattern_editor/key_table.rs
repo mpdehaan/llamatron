@@ -299,7 +299,7 @@ impl PatternEditorMode {
 }
 
 fn switch_view(app: &mut App) {
-    app.session.on_roll = !app.session.on_roll;
+    app.view.on_roll = !app.view.on_roll;
 }
 
 impl PatternEditor {

@@ -127,7 +127,7 @@ fn an_engine_used_from_another_track_names_it_and_hides_the_other_tabs() {
     let engine = engine_name(SoundEngine::OtherTrack);
     assert!(shown.starts_with(engine), "{shown}");
     assert!(!screen.shows(synths::MSG_OSCILLATORS_TAB));
-    let song = tracker.app.document.song();
+    let song = tracker.app.session.document.song();
     assert_eq!(song.instrument_owner(OWN_SYNTH_TRACK).as_deref(), Some(LEAD));
     press(&mut tracker, &FieldKeys::LESS);
     assert!(Screen::of(&tracker).shows(synths::MSG_OSCILLATORS_TAB));
@@ -188,7 +188,7 @@ fn a_cc_lane_typed_sends_that_number_and_bksp_leaves_it_sending_none() {
     tracker.press(&number.to_string());
     tracker.press(keys::ENTER);
     let lanes = |tracker: &Tracker| {
-        tracker.app.document.song().track(LEAD).map(|held| held.get(&track::CC))
+        tracker.app.session.document.song().track(LEAD).map(|held| held.get(&track::CC))
     };
     let mut sent = vec![None; CC_LANES];
     sent[lane] = Some(number);
@@ -282,7 +282,7 @@ fn groove_steps_through_from_above_off_and_the_grooves() {
 }
 
 fn bass_arp_offsets(tracker: &Tracker) -> Option<Vec<Option<i64>>> {
-    let song = tracker.app.document.song();
+    let song = tracker.app.session.document.song();
     let track = song.track(file_format::PatternRowWords::BASS)?;
     track.built_in(generators::ARP)?.own(&OFFSETS)
 }
@@ -359,7 +359,7 @@ fn octave_ends_step_and_stop_at_the_octaves_and_each_other() {
 }
 
 fn track_names(tracker: &Tracker) -> Vec<String> {
-    tracker.app.document.song().tracks().iter().map(|(name, _)| name.clone()).collect()
+    tracker.app.session.document.song().tracks().iter().map(|(name, _)| name.clone()).collect()
 }
 
 #[test]
@@ -396,7 +396,7 @@ fn default_velocity_shows_the_instruments_until_the_track_sets_its_own() {
     go_right_to(&mut tracker, labels::MSG_LOWEST_OCTAVE_LABEL);
     go_down_to(&mut tracker, label);
     let bass = file_format::PatternRowWords::BASS;
-    let song = tracker.app.document.song();
+    let song = tracker.app.session.document.song();
     let instruments =
         song.track(bass).map(|track| song.default_velocity_of(track)).unwrap_or_default();
     let from_instrument =
@@ -435,8 +435,8 @@ fn accent_shows_and_steps_the_tracks_own_accent_whatever_its_instrument_adds() {
     let kit_track = "drums";
     let mut tracker = Scenario::KITS.on_track(kit_track);
     let instruments_accent = 5;
-    let song_name = tracker.app.document.current_song_name().to_string();
-    tracker.app.document.change_set(|set| {
+    let song_name = tracker.app.session.document.current_song_name().to_string();
+    tracker.app.session.document.change_set(|set| {
         let song = set.song_mut(&song_name).expect("the song");
         let accented = song.change_instrument(kit_track, |instrument| {
             instrument.set(&ACCENT, Some(instruments_accent))
@@ -460,5 +460,5 @@ fn accent_shows_and_steps_the_tracks_own_accent_whatever_its_instrument_adds() {
 }
 
 fn track_written(app: &App, track: &str, setting: SettingId) -> Option<Data> {
-    TrackRef::named(track).stored_value(&app.document, setting)
+    TrackRef::named(track).stored_value(&app.session.document, setting)
 }

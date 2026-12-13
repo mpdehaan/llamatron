@@ -19,13 +19,13 @@ const INSIDE_ABOVE: usize = 1;
 const INSIDE_BELOW: usize = 1;
 
 pub(crate) fn chosen_tab(app: &App, page: &str, tabs: &[String]) -> String {
-    let held = app.session.chosen_tabs.get(page);
+    let held = app.view.chosen_tabs.get(page);
     let chosen = tabs.iter().find(|tab| Some(*tab) == held);
     chosen.or(tabs.first()).cloned().unwrap_or_default()
 }
 
 pub(crate) fn choose_tab(app: &mut App, page: &str, label: &str) {
-    app.session.chosen_tabs.insert(page.to_string(), label.to_string());
+    app.view.chosen_tabs.insert(page.to_string(), label.to_string());
 }
 
 pub(crate) trait TabbedListing: ListPageContent {

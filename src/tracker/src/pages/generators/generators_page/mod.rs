@@ -112,8 +112,8 @@ pub(crate) fn new_generator(
         0,
         move |app: &mut App, listed: &(&'static str, &'static str, &'static str)| {
             let (kind, section, label) = *listed;
-            let name = app.document.new_name(section, &suggested_word(label));
-            match app.document.add_generator(section, &name) {
+            let name = app.session.document.new_name(section, &suggested_word(label));
+            match app.session.document.add_generator(section, &name) {
                 Ok(()) => then(app, kind, &name),
                 Err(problem) => app.refuse(&problem),
             }
@@ -125,7 +125,7 @@ pub(crate) fn new_generator(
 pub(crate) struct GeneratorsPage;
 
 fn find_generator<'n>(app: &App, name: &'n str) -> Option<ListedGenerator<'n>> {
-    let setlist = app.document.setlist();
+    let setlist = app.session.document.setlist();
     for (kind, section, label) in listed_kinds() {
         if setlist.items(section).iter().any(|(found, _)| found == name) {
             return Some(ListedGenerator { kind, name, section, label });
@@ -182,7 +182,7 @@ impl ListPageContent for GeneratorsPage {
     }
 
     fn rows(&self, app: &App) -> Vec<ListRow> {
-        let setlist = app.document.setlist();
+        let setlist = app.session.document.setlist();
         let kinds = listed_kinds();
         let label_of_section = |section: &str| {
             kinds.iter().find(|(_, each, _)| *each == section).map_or("", |(_, _, label)| label)

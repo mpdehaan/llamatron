@@ -195,7 +195,7 @@ impl GeneratorRef {
     /// a column left with none left out, its Enabled at its top, standing in for the tab's mark, above the settings drawn
     /// there; None for no kind.
     pub(crate) fn declared_tab(&self, app: &App) -> Option<FieldTab> {
-        let (top, placed) = self.shown_tab(&self.settings(&app.document)?)?;
+        let (top, placed) = self.shown_tab(&self.settings(&app.session.document)?)?;
         let context = TargetContext { app, target: self };
         let placed_ids: Vec<Vec<SettingId>> =
             placed.columns.iter().map(|(_, ids)| ids.clone()).collect();
@@ -207,7 +207,7 @@ impl GeneratorRef {
         tab.columns.retain(|column| !column.fields.is_empty());
         tab.top = vec![setting_field(ENABLED.id(), &context)];
         tab.top.extend(top.into_iter().map(|id| setting_field(id, &context)));
-        tab.on = Some(self.is_enabled(&app.document));
+        tab.on = Some(self.is_enabled(&app.session.document));
         Some(tab)
     }
 
@@ -228,7 +228,7 @@ impl GeneratorRef {
     /// unheaded column between headings going on under the heading before it, and an unheaded column before the first
     /// heading or after the last above them all, always shown; None for no kind.
     pub(crate) fn declared_rows(&self, app: &App) -> Option<Vec<Field>> {
-        let settings = self.settings(&app.document)?;
+        let settings = self.settings(&app.session.document)?;
         let layout = settings.layout()?;
         let tab = self.declared_tab(app)?;
         let mut rows = tab.top;
@@ -310,7 +310,7 @@ struct OwnerLabel {
 }
 
 fn holder_display(app: &App, holder: &GeneratorOwner) -> OwnerLabel {
-    let song = app.document.song();
+    let song = app.session.document.song();
     match holder {
         GeneratorOwner::Track(TrackRef { name }) => OwnerLabel {
             word: SetSection::Tracks.shown_name().to_string(),

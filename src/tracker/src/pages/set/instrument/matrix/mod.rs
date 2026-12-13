@@ -41,7 +41,7 @@ type RouteCells<'a> = TargetContext<'a, SoundItemRef<MatrixRoute>>;
 
 impl InstrumentEditor {
     pub(super) fn matrix_tab(&self, app: &App, sound: &Sound, wiring: &mut Wiring) -> FieldTab {
-        let setlist = app.document.setlist();
+        let setlist = app.session.document.setlist();
         let widths = MatrixColumn::widths(setlist);
         let columns = matrix_columns();
         let mut rows = Vec::new();
@@ -81,7 +81,7 @@ impl InstrumentEditor {
 /// Source or its Via, the Source's cell left blank where only the Via reads one.
 fn control_cells(lane: &RouteCells<'_>, cell: impl Fn(SettingId) -> Field) -> Option<Vec<Field>> {
     let shown = |setting: SettingId| {
-        let facts = lane.target.row_facts(&lane.app.document, setting)?;
+        let facts = lane.target.row_facts(&lane.app.session.document, setting)?;
         Some(facts).filter(|facts| facts.is_visible).map(|_| cell(setting))
     };
     let (source, via) = (SOURCE.id().again(), VIA.id().again());
@@ -90,7 +90,7 @@ fn control_cells(lane: &RouteCells<'_>, cell: impl Fn(SettingId) -> Field) -> Op
         return None;
     }
     let blank = || {
-        let facts = lane.target.row_facts(&lane.app.document, source);
+        let facts = lane.target.row_facts(&lane.app.session.document, source);
         let labels = facts.and_then(|facts| lane.target.field_labels(&facts));
         Field::fixed(&labels.map(|labels| labels.full).unwrap_or_default(), "")
     };

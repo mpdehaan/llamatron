@@ -12,11 +12,17 @@ use crate::prelude::*;
 
 impl ArrangePage {
     pub(super) fn tracks(app: &App) -> Vec<String> {
-        app.document.song().shown_tracks().into_iter().map(|(name, _)| name.clone()).collect()
+        app.session
+            .document
+            .song()
+            .shown_tracks()
+            .into_iter()
+            .map(|(name, _)| name.clone())
+            .collect()
     }
 
     pub(super) fn places(app: &App) -> Vec<ArrangeColumn> {
-        let melodic = app.document.song().melodic_count();
+        let melodic = app.session.document.song().melodic_count();
         let names = Self::tracks(app);
         let (main, drums) = names.split_at(melodic);
         let mut places = Vec::new();
@@ -44,7 +50,7 @@ impl ArrangePage {
 
     /// The place after the main tracks and their +.
     pub(super) fn drum_start(app: &App) -> usize {
-        app.document.song().melodic_count() + 1
+        app.session.document.song().melodic_count() + 1
     }
 
     pub(super) fn plus_under_cursor(&self, app: &App) -> Option<bool> {
@@ -60,7 +66,7 @@ impl ArrangePage {
     }
 
     pub(super) fn scene_count(app: &App) -> usize {
-        app.document.song().scenes().len()
+        app.session.document.song().scenes().len()
     }
 
     pub(super) fn on_header(&self) -> bool {
@@ -111,6 +117,6 @@ impl ArrangePage {
     }
 
     pub(super) fn clip<'a>(app: &'a App, index: usize, track: &str) -> Option<&'a ClipSlot> {
-        app.document.song().scenes().get(index)?.clip_slot(track)
+        app.session.document.song().scenes().get(index)?.clip_slot(track)
     }
 }

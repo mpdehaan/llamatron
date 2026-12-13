@@ -35,7 +35,7 @@ fn name_field(
     let is_chosen = if number == chosen { ChosenName::Yes } else { ChosenName::No };
     let field = Field::list_item(&voice.name, &title, is_chosen)
         .with_clear(Clearing::Reset)
-        .on_focus(move |app| app.session.kit_voice = number - 1);
+        .on_focus(move |app| app.view.kit_voice = number - 1);
     wiring.voice_name(number, field)
 }
 
@@ -70,7 +70,7 @@ impl InstrumentEditor {
             return Vec::new();
         }
         let voices = kit_of(sound).voices();
-        let chosen = (app.session.kit_voice + 1).min(voices.items.len());
+        let chosen = (app.view.kit_voice + 1).min(voices.items.len());
         let mut names = Vec::new();
         for (slot, voice) in voices.items.iter().enumerate() {
             names.push(name_field(voice, slot + 1, chosen, wiring));

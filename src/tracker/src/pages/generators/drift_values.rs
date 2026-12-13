@@ -44,7 +44,7 @@ impl DriftCell {
     }
 
     fn stored(&self, app: &App) -> Option<Data> {
-        self.generator_ref.stored_value(&app.document, self.version)
+        self.generator_ref.stored_value(&app.session.document, self.version)
     }
 
     fn name(&self, app: &App) -> String {
@@ -57,7 +57,7 @@ impl DriftCell {
 
     /// The lowest and highest number the version takes.
     fn limits(&self, app: &App) -> (i64, i64) {
-        let facts = self.generator_ref.row_facts(&app.document, self.version);
+        let facts = self.generator_ref.row_facts(&app.session.document, self.version);
         facts.and_then(|facts| facts.range).unwrap_or((i64::MIN, i64::MAX))
     }
 
@@ -68,7 +68,7 @@ impl DriftCell {
             return names;
         }
         let mut scales = Vec::new();
-        for (name, _) in app.document.setlist().items(SetSectionWords::SCALES) {
+        for (name, _) in app.session.document.setlist().items(SetSectionWords::SCALES) {
             scales.push(name.clone());
         }
         names.extend(sorted_names(&scales));

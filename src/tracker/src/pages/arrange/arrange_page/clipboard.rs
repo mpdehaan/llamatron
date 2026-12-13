@@ -22,7 +22,7 @@ impl ArrangePage {
                 messages::MSG_CUT_SCENE,
                 &[(
                     fill::NAME,
-                    SceneRef { index: row }.name_in(app.document.song()).as_str().into(),
+                    SceneRef { index: row }.name_in(app.session.document.song()).as_str().into(),
                 )],
             ),
             CutTarget::Track => {

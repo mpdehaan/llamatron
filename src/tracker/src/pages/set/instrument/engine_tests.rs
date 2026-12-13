@@ -43,7 +43,7 @@ fn track_type(word: &str) -> [(&str, Data); 1] {
 
 /// The fish's instrument as the set holds it.
 fn instrument_of(app: &App) -> Instrument {
-    app.document.setlist().instrument(&fish_key()).expect("the fish").clone()
+    app.session.document.setlist().instrument(&fish_key()).expect("the fish").clone()
 }
 
 #[test]

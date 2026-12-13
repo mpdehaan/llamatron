@@ -47,7 +47,8 @@ pub fn run(path: Option<&Path>, launch: &StartupOptions) -> Result<(), String> {
     }
     reroute_take(&mut document, launch)?;
     let mut tracker = Tracker::new(document);
-    tracker.app.fluidsynth_installed = llamatron_session::playback::wav::fluidsynth_installed();
+    tracker.app.session.fluidsynth_installed =
+        llamatron_session::playback::wav::fluidsynth_installed();
     if let Some(note) = note {
         tracker.app.say(&note);
     }
@@ -56,11 +57,11 @@ pub fn run(path: Option<&Path>, launch: &StartupOptions) -> Result<(), String> {
         warn_of_silent_instruments(&mut tracker.app);
     }
     terminal::start_terminal()?;
-    tracker.app.session.recording = launch.for_recording;
-    tracker.app.session.visualizer_fills_screen = launch.fills_screen();
+    tracker.app.view.recording = launch.for_recording;
+    tracker.app.view.visualizer_fills_screen = launch.fills_screen();
     if !launch.for_recording && !launch.plays() && !terminal::show_start_screen()? {
-        tracker.app.transport.close();
-        tracker.app.preview.close();
+        tracker.app.session.transport.close();
+        tracker.app.session.preview.close();
         terminal::end_terminal();
         return Ok(());
     }
@@ -69,8 +70,8 @@ pub fn run(path: Option<&Path>, launch: &StartupOptions) -> Result<(), String> {
     }
     let mut progress = LaunchProgress::new(launch.clone());
     let finished = terminal::run_keys(&mut tracker, &mut progress, launch);
-    tracker.app.transport.close();
-    tracker.app.preview.close();
+    tracker.app.session.transport.close();
+    tracker.app.session.preview.close();
     terminal::end_terminal();
     finished
 }
@@ -97,7 +98,7 @@ pub(crate) fn start(tracker: &mut Tracker, launch: &StartupOptions) {
         return;
     }
     if tracker.top().name() != ARRANGE_PAGE {
-        tracker.app.session.shows_arrange_details = launch.details;
+        tracker.app.view.shows_arrange_details = launch.details;
         tracker.press(first_key(&MainPage::ARRANGE));
         if let Some(mode) = &launch.visualizer {
             if let Some(page) = tracker.top_page().and_then(|page| page.animated()) {
@@ -105,12 +106,12 @@ pub(crate) fn start(tracker: &mut Tracker, launch: &StartupOptions) {
             }
         }
     }
-    if launch.plays() && !tracker.app.transport.is_playing() {
+    if launch.plays() && !tracker.app.session.transport.is_playing() {
         let first = 1;
         let scene = shown::scene_by_number(first);
         let message = named(messages::MSG_PLAYING_FROM, &[(fill::SCENE, scene.as_str().into())]);
         play_through(&mut tracker.app, &scene, &message, |app| {
-            app.transport.play_scene(&app.document, 0)
+            app.session.transport.play_scene(&app.session.document, 0)
         });
         tracker.process_requests();
     }

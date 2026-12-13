@@ -80,7 +80,7 @@ pub(crate) struct GuitarBarEditor {
 
 impl GuitarBarEditor {
     fn bar(&self, app: &App) -> GuitarBar {
-        let settings = self.generator_ref.settings(&app.document);
+        let settings = self.generator_ref.settings(&app.session.document);
         settings.map_or_else(
             || GuitarBar::ready(&DEFAULT_READY_BAR),
             |settings| GuitarBar::of(&settings),
@@ -132,7 +132,7 @@ impl Identity for GuitarBarEditor {
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        self.generator_ref.exists(&app.document)
+        self.generator_ref.exists(&app.session.document)
     }
 
     fn crumbs(&self, _app: &App) -> Vec<String> {

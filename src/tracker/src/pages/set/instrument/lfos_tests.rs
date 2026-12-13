@@ -19,7 +19,8 @@ fn an_lfo_rate_shows_its_hertz_and_key_shows_only_at_audio_rate() {
             engine_app(built_in_fish(sound_of(spec::BASIC, &[(LFOS, Data::List(vec![map(lfo)]))])));
         let editor = InstrumentEditor { name: fish_key() };
         let mut wiring = Wiring::of(&editor);
-        let instrument = app.document.setlist().instrument(&fish_key()).expect("the instrument");
+        let instrument =
+            app.session.document.setlist().instrument(&fish_key()).expect("the instrument");
         let tab = editor.lfos_tab(&app, &Sound::of(instrument), &mut wiring);
         tab.columns[0].fields.clone()
     };

@@ -94,13 +94,14 @@ impl PatternEditor {
 
     pub(in crate::pages::pattern::pattern_editor) fn hear_voice(&self, app: &mut App) {
         let listened = self.listened();
-        if let Some(refusal) = PatternPreview::refusal(&app.document, &listened) {
+        if let Some(refusal) = PatternPreview::refusal(&app.session.document, &listened) {
             app.refuse(&refusal);
             return;
         }
         let sound = self.kit_row(app).sound;
         let velocity = self.hit(app).map_or(self.kit.velocity, |hit| hit.velocity);
-        let started = app.preview.play_voice(&app.document, &listened, (sound, velocity));
+        let started =
+            app.session.preview.play_voice(&app.session.document, &listened, (sound, velocity));
         if let Err(problem) = started {
             app.show_dialog(Box::new(MessageDialog::new(
                 errors::ERR_CANT_PLAY_TITLE,
@@ -112,7 +113,8 @@ impl PatternEditor {
     /// The track whose instrument plays the pattern, if the current song has one.
     fn kit_track(&self, app: &App) -> Option<String> {
         let opened = self.opened_track.as_deref();
-        let ListenInstrument::Held(key) = app.document.listened_instrument(&self.name, opened)
+        let ListenInstrument::Held(key) =
+            app.session.document.listened_instrument(&self.name, opened)
         else {
             return None;
         };
@@ -128,8 +130,8 @@ impl PatternEditor {
         let Some(track) = self.kit_track(app) else {
             return;
         };
-        app.session.kit_voice = self.kit.voice;
-        let tabs = &mut app.session.chosen_tabs;
+        app.view.kit_voice = self.kit.voice;
+        let tabs = &mut app.view.chosen_tabs;
         let tab = synths::MSG_OSCILLATORS_TAB.to_string();
         tabs.insert(InstrumentEditorKeys::CLASS.name.to_string(), tab);
         let page = track_page(app, &track, TrackSide::Instrument, SideCursor::InSide);

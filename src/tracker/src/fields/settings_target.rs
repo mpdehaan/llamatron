@@ -101,9 +101,9 @@ pub(crate) fn change_set(
     app: &mut App,
     change: impl FnOnce(&mut EditScope<'_>) -> Result<(), String>,
 ) {
-    let song = app.document.current_song_name().to_string();
+    let song = app.session.document.current_song_name().to_string();
     let mut refused = None;
-    app.document.change_set_where(|setlist| {
+    app.session.document.change_set_where(|setlist| {
         let mut edited = EditScope { setlist, song: &song };
         refused = change(&mut edited).err();
         refused.is_none()
@@ -368,7 +368,7 @@ impl LayoutObjectTarget for DrawRef {
 
 impl InstrumentRef {
     pub(crate) fn instrument<'a>(&self, app: &'a App) -> Option<&'a Instrument> {
-        app.document.setlist().instrument(&self.name)
+        app.session.document.setlist().instrument(&self.name)
     }
 
     /// Stores the instrument's built-in sound whole, as the sound's fields change it.
@@ -690,11 +690,11 @@ impl GeneratorOwner {
                 named(labels::MSG_TRACK_CRUMB, &[(fill::NAME, track.name.as_str().into())])
             }
             GeneratorOwner::Scene(scene) => {
-                let name = scene.name_in(app.document.song());
+                let name = scene.name_in(app.session.document.song());
                 named(labels::MSG_SCENE_CRUMB, &[(fill::NAME, name.as_str().into())])
             }
             GeneratorOwner::Clip(clip) => {
-                let scene = clip.scene_ref().name_in(app.document.song());
+                let scene = clip.scene_ref().name_in(app.session.document.song());
                 let words = [
                     (fill::SCENE, scene.as_str().into()),
                     (fill::TRACK, clip.track.as_str().into()),

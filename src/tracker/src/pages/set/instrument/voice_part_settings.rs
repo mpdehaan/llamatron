@@ -401,7 +401,7 @@ impl InstrumentEditor {
     ) -> Vec<TabColumn> {
         let context = TargetContext { app, target };
         let mut columns = Vec::new();
-        for column in target.columns(&app.document) {
+        for column in target.columns(&app.session.document) {
             let fields = Self::edited_fields(&column, &context, wiring);
             columns.push(TabColumn::new(column.heading.as_deref(), fields));
         }
@@ -413,10 +413,10 @@ impl InstrumentEditor {
     pub(in crate::pages::set) fn held_open_fields(app: &App, mixer: MixerPlace) -> Vec<Field> {
         let target =
             VoicePartRef { owner: SoundOwner::Mixer(mixer), place: VoicePlace::Part(spec::AMP) };
-        let kind = app.document.song().mixer(mixer).sound().part_type(spec::AMP);
+        let kind = app.session.document.song().mixer(mixer).sound().part_type(spec::AMP);
         let held_open = amp::held_open(&kind);
         let context = TargetContext { app, target: &target };
-        let rows = target.columns(&app.document).into_iter().flat_map(|column| column.rows);
+        let rows = target.columns(&app.session.document).into_iter().flat_map(|column| column.rows);
         let is_held_open = |name: &str| held_open.iter().any(|setting| setting.name() == name);
         let acting = rows.filter(|row| row.facts.setting.is_some_and(is_held_open));
         acting.map(|row| setting_field(row.key, &context)).collect()
@@ -433,7 +433,7 @@ impl InstrumentEditor {
         let target = self.part_ref(place);
         let context = TargetContext { app, target: &target };
         let mut fields = Vec::new();
-        for column in target.columns(&app.document) {
+        for column in target.columns(&app.session.document) {
             fields.extend(Self::edited_fields(&column, &context, wiring));
         }
         fields

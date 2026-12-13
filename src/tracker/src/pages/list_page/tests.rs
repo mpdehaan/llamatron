@@ -22,7 +22,7 @@ use crate::testing::scenarios::Scenario;
 use crate::testing::test_names;
 
 fn scale_names(tracker: &Tracker) -> Vec<String> {
-    let scales = tracker.app.document.setlist().items(SetSectionWords::SCALES);
+    let scales = tracker.app.session.document.setlist().items(SetSectionWords::SCALES);
     scales.iter().map(|(name, _)| name.clone()).collect()
 }
 
@@ -53,7 +53,7 @@ fn a_move_whose_first_carry_is_refused_is_an_undo_step_of_its_own() {
 }
 
 fn chain_steps(tracker: &Tracker) -> Vec<String> {
-    let chain = tracker.app.document.setlist().chain(test_names::ALPHA);
+    let chain = tracker.app.session.document.setlist().chain(test_names::ALPHA);
     chain.map_or(Vec::new(), |chain| chain.steps().iter().map(|(_, name)| name.clone()).collect())
 }
 
@@ -73,7 +73,7 @@ fn check_carry_by_place(tracker: &mut Tracker, listed: fn(&Tracker) -> Vec<Strin
 #[test]
 fn a_chains_step_carried_down_passes_the_step_below_and_stops_at_the_end() {
     let mut tracker = Scenario::MIXED_KINDS.on_generators();
-    tracker.app.document.change_set(|setlist| {
+    tracker.app.session.document.change_set(|setlist| {
         if let Some(chain) = setlist.chain_mut(test_names::ALPHA) {
             chain.add_step(generators::ARP, test_names::ZIP);
             chain.add_step(generators::DRIFT, test_names::CLIMB);
@@ -85,7 +85,7 @@ fn a_chains_step_carried_down_passes_the_step_below_and_stops_at_the_end() {
 }
 
 fn scene_generators(tracker: &Tracker) -> Vec<String> {
-    let chains = GeneratorOwner::Scene(SceneRef { index: 0 }).chains(&tracker.app.document);
+    let chains = GeneratorOwner::Scene(SceneRef { index: 0 }).chains(&tracker.app.session.document);
     chain_names(chains.as_ref())
 }
 

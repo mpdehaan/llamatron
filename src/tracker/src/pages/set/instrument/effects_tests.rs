@@ -41,7 +41,7 @@ fn a_fluidsynth_instruments_effects_are_stored_as_a_built_in_synths_are() {
     let tilt = tilt_eq::constants::NAME;
     let first_block = named(MSG_EFFECT_BLOCK_LABEL, &[(fill::NUMBER, 1.into())]);
     edit_on_effects_tab(&mut app, &first_block, Edit::Choice(tilt.to_string()));
-    let instrument = match app.document.setlist().instrument(&fish_key()) {
+    let instrument = match app.session.document.setlist().instrument(&fish_key()) {
         Some(instrument) => instrument.clone(),
         _ => panic!("the instrument"),
     };
@@ -49,7 +49,7 @@ fn a_fluidsynth_instruments_effects_are_stored_as_a_built_in_synths_are() {
     let effects = fluid_channel_effects(&instrument);
     let first = effects.as_list().and_then(|blocks| blocks.first());
     assert_eq!(first.and_then(|block| block.get(EFFECT)), Some(&Data::text(tilt)));
-    let written = dump_file_layout(&as_file_layout(&app.document.setlist().to_data()));
+    let written = dump_file_layout(&as_file_layout(&app.session.document.setlist().to_data()));
     let read = Setlist::read_text(&written).expect("a saved set reads");
     let saved = read.instrument(&fish_key()).expect("the saved instrument");
     assert_eq!(first_effect(&Sound::of(saved)), tilt, "a saved set keeps it");
@@ -213,7 +213,7 @@ impl WrittenEffectSetting {
             self.context()
         );
         assert_eq!(after, as_stored, "{}", self.context());
-        let drums_from = drums_from(app.document.setlist());
+        let drums_from = drums_from(app.session.document.setlist());
         let sent = synth_spec(editor.instrument(&app).expect(test_names::FISH), drums_from)
             .expect("the set's drum tuning is a MIDI note");
         let sent_blocks = sent.get(EFFECTS).and_then(Data::as_list);
@@ -249,7 +249,7 @@ fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
     let mode = named(MSG_EFFECT_MODE_LABEL, &[(fill::NUMBER, 1.into())]);
     edit_on_effects_tab(&mut app, &mode, Edit::Choice(spec::ANALOG.to_string()));
     let editor = InstrumentEditor { name: fish_key() };
-    let instrument = match app.document.setlist().instrument(&fish_key()) {
+    let instrument = match app.session.document.setlist().instrument(&fish_key()) {
         Some(instrument) => instrument.clone(),
         _ => panic!("the instrument"),
     };

@@ -23,16 +23,16 @@ pub(crate) const SET_SUFFIXES: [&str; 2] = [".yml", ".yaml"];
 pub(crate) type OnSaved = Box<dyn FnOnce(&mut App)>;
 
 pub(crate) fn save(app: &mut App, then: Option<OnSaved>) {
-    if app.is_drafting() {
+    if app.session.is_drafting() {
         app.refuse(messages::MSG_DRAFT_HELD);
         return;
     }
-    let Some(path) = app.document.path().map(Path::to_path_buf) else {
+    let Some(path) = app.session.document.path().map(Path::to_path_buf) else {
         save_as(app, then);
         return;
     };
     let path_text = path.display().to_string();
-    if app.document.file_is_protected(None) {
+    if app.session.document.file_is_protected(None) {
         let lines = vec![
             named(messages::MSG_PROTECTED_EXPLAINED, &[(fill::PATH, path_text.as_str().into())]),
             messages::MSG_PROTECTED_SAVE_COPY_QUESTION.to_string(),
@@ -45,12 +45,12 @@ pub(crate) fn save(app: &mut App, then: Option<OnSaved>) {
         );
         return;
     }
-    if app.document.mark_saved_if_file_matches() {
+    if app.session.document.mark_saved_if_file_matches() {
         app.say(&named(messages::MSG_FILE_UNCHANGED, &[(fill::PATH, path_text.as_str().into())]));
         if let Some(then) = then {
             then(app);
         }
-    } else if app.document.file_changed_elsewhere() {
+    } else if app.session.document.file_changed_elsewhere() {
         let lines = vec![named(
             messages::MSG_FILE_CHANGED_ELSEWHERE_QUESTION,
             &[(fill::PATH, path_text.as_str().into())],
@@ -68,7 +68,7 @@ pub(crate) fn save(app: &mut App, then: Option<OnSaved>) {
 
 pub(crate) fn save_as(app: &mut App, then: Option<OnSaved>) {
     let default =
-        app.document.path().map(Path::to_path_buf).unwrap_or_else(|| {
+        app.session.document.path().map(Path::to_path_buf).unwrap_or_else(|| {
             Path::new(file_format::SetSectionWords::SONGS).join(DEFAULT_SAVE_NAME)
         });
     let mut then = Some(then);
@@ -93,13 +93,13 @@ fn save_to_typed_path(app: &mut App, typed: &str, then: Option<OnSaved>) {
     }
     let path = PathBuf::from(path);
     let path_text = path.display().to_string();
-    if app.document.file_is_protected(Some(&path)) {
+    if app.session.document.file_is_protected(Some(&path)) {
         let lines = vec![
             named(messages::MSG_PROTECTED_EXPLAINED, &[(fill::PATH, path_text.as_str().into())]),
             messages::MSG_PROTECTED_CHOOSE_ANOTHER_NAME.to_string(),
         ];
         app.show_dialog(Box::new(MessageDialog::new(messages::MSG_PROTECTED_TITLE, lines)));
-    } else if Some(path.as_path()) != app.document.path() && path.exists() {
+    } else if Some(path.as_path()) != app.session.document.path() && path.exists() {
         let lines = vec![named(
             messages::MSG_REPLACE_FILE_QUESTION,
             &[(fill::PATH, path_text.as_str().into())],
@@ -124,8 +124,8 @@ enum SaveMode {
 
 fn write(app: &mut App, path: &Path, then: Option<OnSaved>, writing: SaveMode) {
     let result = match writing {
-        SaveMode::AsCopy => app.document.save_as(path),
-        SaveMode::InPlace => app.document.save(path),
+        SaveMode::AsCopy => app.session.document.save_as(path),
+        SaveMode::InPlace => app.session.document.save(path),
     };
     let path_text = path.display().to_string();
     if let Err(error) = result {
@@ -144,8 +144,8 @@ fn write(app: &mut App, path: &Path, then: Option<OnSaved>, writing: SaveMode) {
 
 pub(crate) fn quit_program(app: &mut App) {
     // A draft is the song wizard's, never saved: quitting asks about the set being edited behind it.
-    app.close_draft();
-    if !app.document.is_dirty() {
+    app.session.close_draft();
+    if !app.session.document.is_dirty() {
         app.quitting = true;
         return;
     }

@@ -65,8 +65,8 @@ impl PatternEditor {
     pub(super) fn beats(&self, app: &App, pattern: &Pattern) -> Vec<usize> {
         let signature = pattern
             .own(&TIME_SIGNATURE)
-            .unwrap_or_else(|| app.document.song().get(&TIME_SIGNATURE));
-        let step_size = app.document.setlist().pattern_step_size(pattern);
+            .unwrap_or_else(|| app.session.document.song().get(&TIME_SIGNATURE));
+        let step_size = app.session.document.setlist().pattern_step_size(pattern);
         (0..pattern.step_count() as usize)
             .filter(|step| signature.starts_a_beat(step_size * Rational::whole(*step as i128)))
             .collect()

@@ -48,14 +48,14 @@ pub(super) fn on_a_synth() -> Tracker {
 
 /// The sound of the track's instrument.
 pub(super) fn sound(tracker: &Tracker) -> Sound {
-    let song = tracker.app.document.song();
+    let song = tracker.app.session.document.song();
     let track = song.track(LEAD).expect("the track");
     Sound::of(track.own_instrument())
 }
 
 /// The track's instrument with another sound.
 fn changed(tracker: &Tracker, sound: &Data) -> Sound {
-    let song = tracker.app.document.song();
+    let song = tracker.app.session.document.song();
     let track = song.track(LEAD).expect("the track");
     let mut instrument = track.own_instrument().clone();
     instrument.set(&SOUND, Some(SynthSound::from_data(sound))).expect("a sound");

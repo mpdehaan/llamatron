@@ -12,7 +12,7 @@ use crate::prelude::*;
 use crate::widgets::panels::dialog::TitleKind;
 
 pub(super) fn open_set(app: &mut App) {
-    if app.is_drafting() {
+    if app.session.is_drafting() {
         app.refuse(messages::MSG_DRAFT_HELD);
         return;
     }
@@ -23,13 +23,13 @@ pub(super) fn open_set(app: &mut App) {
 }
 
 pub(super) fn new_set(app: &mut App) {
-    if app.is_drafting() {
+    if app.session.is_drafting() {
         app.refuse(messages::MSG_DRAFT_HELD);
         return;
     }
     confirm_if_unsaved(app, |app: &mut App| match Document::new_set() {
         Ok(document) => {
-            app.document = document;
+            app.session.document = document;
             app.say(messages::MSG_STARTED_NEW);
         }
         Err(problem) => app.refuse(&problem),
@@ -37,7 +37,7 @@ pub(super) fn new_set(app: &mut App) {
 }
 
 fn confirm_if_unsaved(app: &mut App, then: impl Fn(&mut App) + 'static) {
-    if !app.document.is_dirty() {
+    if !app.session.document.is_dirty() {
         then(app);
         return;
     }

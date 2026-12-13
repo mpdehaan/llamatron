@@ -32,7 +32,7 @@ fn beat() -> Tracker {
 }
 
 fn hit(tracker: &Tracker, sound: i64, step: usize) -> Option<KitHit> {
-    let pattern = tracker.app.document.setlist().pattern(BEAT)?;
+    let pattern = tracker.app.session.document.setlist().pattern(BEAT)?;
     pattern.hits().at(sound, step)
 }
 

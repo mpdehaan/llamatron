@@ -21,7 +21,7 @@ use crate::widgets::controls::from_above::InheritedLabel;
 pub(crate) static SETTINGS: &[SettingSpec<SceneRef>] = &[
     SettingSpec {
         title: Some(messages::MSG_RENAME_SCENE_PROMPT),
-        prompt_initial: Some(|app, scene| scene.name_in(app.document.song())),
+        prompt_initial: Some(|app, scene| scene.name_in(app.session.document.song())),
         ..SettingSpec::hints(scene::NAME.id())
     },
     SettingSpec {
@@ -51,7 +51,7 @@ fn groove_text(song: &Song, scene: &Scene) -> String {
 }
 
 fn scene_groove_question(app: &App, scene: &SceneRef) -> Question {
-    let current = scene.stored_value(&app.document, scene::GROOVE.id());
+    let current = scene.stored_value(&app.session.document, scene::GROOVE.id());
     groove_question(
         app,
         messages::MSG_SCENE_GROOVE_TITLE,
@@ -67,7 +67,7 @@ fn change_groove(app: &mut App, scene: &SceneRef, change: &Edit) {
 }
 
 fn groove_field(app: &App, scene: &SceneRef) -> Field {
-    let song = app.document.song();
+    let song = app.session.document.song();
     let held = scene.scene_in(song);
     let shown = held.map(|held| groove_text(song, held));
     let scene = *scene;

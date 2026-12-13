@@ -44,7 +44,7 @@ pub(crate) struct OpenPage {
 
 impl OpenPage {
     pub(crate) fn new(app: &App) -> ListPage<OpenPage> {
-        let folder = match &app.session.last_set_folder {
+        let folder = match &app.view.last_set_folder {
             Some(folder) if folder.is_dir() => folder.clone(),
             _ if Path::new(pages::EXAMPLES).is_dir() => PathBuf::from(pages::EXAMPLES),
             _ => PathBuf::from(pages::THIS_FOLDER),
@@ -53,7 +53,7 @@ impl OpenPage {
     }
 
     pub(crate) fn for_midi(app: &App) -> ListPage<OpenPage> {
-        let folder = match &app.session.last_midi_folder {
+        let folder = match &app.view.last_midi_folder {
             Some(folder) if folder.is_dir() => folder.clone(),
             _ => std::env::var_os(environment::HOME)
                 .map_or_else(|| PathBuf::from(pages::THIS_FOLDER), PathBuf::from),
@@ -71,9 +71,9 @@ impl OpenPage {
 
     fn remember_folder(&self, app: &mut App) {
         if self.midi {
-            app.session.last_midi_folder = Some(self.folder.clone());
+            app.view.last_midi_folder = Some(self.folder.clone());
         } else {
-            app.session.last_set_folder = Some(self.folder.clone());
+            app.view.last_set_folder = Some(self.folder.clone());
         }
     }
 
@@ -139,7 +139,7 @@ impl OpenPage {
 
 pub(crate) fn take_up(app: &mut App, document: Document, note: Option<String>) {
     let path = document.path().map(|path| path.display().to_string()).unwrap_or_default();
-    app.document = document;
+    app.session.document = document;
     app.say(
         &note.unwrap_or_else(|| named(messages::MSG_OPENED, &[(fill::PATH, path.as_str().into())])),
     );
@@ -148,9 +148,11 @@ pub(crate) fn take_up(app: &mut App, document: Document, note: Option<String>) {
 
 /// Tell in a dialog which of the open set's instruments will not sound here, if any.
 pub(crate) fn warn_of_silent_instruments(app: &mut App) {
-    let outputs =
-        Outputs { fluidsynth_installed: app.fluidsynth_installed, connected: device_port_names() };
-    let lines = silent_instrument_lines(app.document.setlist(), &outputs);
+    let outputs = Outputs {
+        fluidsynth_installed: app.session.fluidsynth_installed,
+        connected: device_port_names(),
+    };
+    let lines = silent_instrument_lines(app.session.document.setlist(), &outputs);
     if !lines.is_empty() {
         app.show_dialog(Box::new(MessageDialog::new(errors::ERR_SILENT_INSTRUMENTS_TITLE, lines)));
     }
@@ -269,9 +271,9 @@ mod opening_tests {
         let path = set_path("opening/velocity_too_loud.yml");
         let mut tracker = Scenario::MIXED_KINDS.open();
         OpenPage::open_file(&mut tracker.app, &path);
-        assert_eq!(tracker.app.document.path(), Some(path.as_path()));
-        assert!(!tracker.app.document.is_dirty());
-        let tune = tracker.app.document.setlist().pattern(TUNE).expect("the pattern opens");
+        assert_eq!(tracker.app.session.document.path(), Some(path.as_path()));
+        assert!(!tracker.app.session.document.is_dirty());
+        let tune = tracker.app.session.document.setlist().pattern(TUNE).expect("the pattern opens");
         let first =
             tune.row(PatternRowWords::VELOCITY).and_then(|row| row.first()).and_then(Data::as_i64);
         assert_eq!(first, Some(MAX_VELOCITY));

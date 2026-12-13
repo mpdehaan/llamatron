@@ -26,7 +26,15 @@ use crate::testing::sets::read_set;
 use crate::testing::{test_names, type_name, LARGE_HEIGHT, LARGE_WIDTH};
 
 fn scene_names(tracker: &Tracker) -> Vec<Option<String>> {
-    tracker.app.document.song().scenes().iter().map(|scene| scene.own(&scene::NAME)).collect()
+    tracker
+        .app
+        .session
+        .document
+        .song()
+        .scenes()
+        .iter()
+        .map(|scene| scene.own(&scene::NAME))
+        .collect()
 }
 
 #[test]
@@ -46,7 +54,7 @@ fn a_fraction_typed_into_the_tempo_percent_is_taken_as_typed() {
     let (top, bottom) = (175, 2);
     let fraction = Rational::new(top, bottom);
     type_name(&mut tracker, &UNCHANGED_PERCENT.to_string(), &fraction.to_string());
-    let tempo = tracker.app.document.song().scenes()[0].own(&scene::TEMPO);
+    let tempo = tracker.app.session.document.song().scenes()[0].own(&scene::TEMPO);
     assert_eq!(tempo, Some(fraction));
 }
 
@@ -121,7 +129,7 @@ fn bksp_on_generators_takes_them_off_the_scene() {
     turn_to_tab(&mut tracker, crate::keys::constants::keys::RIGHT, labels::MSG_USER_TAB);
     go_down_to(&mut tracker, labels::MSG_GENERATORS_FIELD_LABEL);
     press(&mut tracker, &FieldKeys::CLEAR);
-    assert_eq!(holder.chains(&tracker.app.document), None);
+    assert_eq!(holder.chains(&tracker.app.session.document), None);
 }
 
 #[test]
@@ -148,7 +156,7 @@ fn the_velocity_tab_stores_its_level_in_the_scene() {
     press(&mut tracker, &ValueKeys::MORE);
     let stepped = UNCHANGED_PERCENT + 1;
     let scene_velocity =
-        |tracker: &Tracker| tracker.app.document.song().scenes()[0].own(&scene::VELOCITY);
+        |tracker: &Tracker| tracker.app.session.document.song().scenes()[0].own(&scene::VELOCITY);
     assert_eq!(scene_velocity(&tracker), Some(stepped));
     press(&mut tracker, &ValueKeys::CLEAR);
     assert_eq!(scene_velocity(&tracker), None);
@@ -165,8 +173,9 @@ fn a_draws_switch_on_the_reset_draws_tab_stores_its_name_and_a_draw_without_valu
     assert!(Screen::of(&tracker).row_with(&label("BD")).is_none(), "BD holds no values");
     go_down_to(&mut tracker, &label("AD"));
     press(&mut tracker, &ValueKeys::TOGGLE);
-    let reset =
-        |tracker: &Tracker| tracker.app.document.song().scenes()[0].own(&scene::RESET_DRAWS);
+    let reset = |tracker: &Tracker| {
+        tracker.app.session.document.song().scenes()[0].own(&scene::RESET_DRAWS)
+    };
     assert_eq!(reset(&tracker), Some(vec!["AD".to_string()]));
     press(&mut tracker, &ValueKeys::TOGGLE);
     assert_eq!(reset(&tracker), None);
@@ -179,7 +188,8 @@ fn bksp_on_repeat_brings_back_the_default_and_its_legend_says_which() {
     tracker.process_requests();
     go_to(&mut tracker, &[labels::MSG_REPEAT_LABEL]);
     press(&mut tracker, &ValueKeys::MORE);
-    let repeat = |tracker: &Tracker| tracker.app.document.song().scenes()[0].own(&scene::REPEAT);
+    let repeat =
+        |tracker: &Tracker| tracker.app.session.document.song().scenes()[0].own(&scene::REPEAT);
     assert_eq!(repeat(&tracker), Some(DEFAULT_REPEAT + 1));
     let default = DEFAULT_REPEAT.to_string();
     assert!(Screen::of(&tracker).has_key_labeled(&ValueKeys::CLEAR, legends::LegendWord::RESET));

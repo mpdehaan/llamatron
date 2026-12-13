@@ -55,7 +55,7 @@ fn mixer_tab(app: &App, mixer: MixerPlace) -> FieldTab {
         }
         MixerPlace::Master => synths::MSG_MASTER_TAB.to_string(),
     };
-    let sound = Sound::of_synth(app.document.song().mixer(mixer).sound());
+    let sound = Sound::of_synth(app.session.document.song().mixer(mixer).sound());
     let columns =
         InstrumentEditor::mixer_effect_columns(app, mixer, &sound, &mut Wiring::of_mixer());
     let mut tab = FieldTab::new(&label, columns);
@@ -66,7 +66,7 @@ fn mixer_tab(app: &App, mixer: MixerPlace) -> FieldTab {
 /// What plays into a submixer, counted from 1: its instruments by their tracks' names, the first few named and the
 /// rest counted.
 fn plays_field(app: &App, submixer: usize) -> Field {
-    let tracks = app.document.song().tracks_in_submixer(submixer as i64);
+    let tracks = app.session.document.song().tracks_in_submixer(submixer as i64);
     let named_tracks = tracks[..tracks.len().min(PLAYS_NAMED)].join(synths::MSG_PLAYS_SEPARATOR);
     let shown = match tracks.len() {
         0 => marks::MSG_NONE_SHOWN.to_string(),

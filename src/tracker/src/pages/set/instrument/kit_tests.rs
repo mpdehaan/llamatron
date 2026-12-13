@@ -46,7 +46,7 @@ fn kit() -> Tracker {
 
 /// A setting of the snare as the set has it, or None for a setting it does not have.
 fn snare_setting(tracker: &Tracker, key: &str) -> Option<Data> {
-    let song = tracker.app.document.song();
+    let song = tracker.app.session.document.song();
     let data = song.track(DRUMS)?.own_instrument().to_data();
     let oscillators = data.get(InstrumentWords::SOUND)?.get(spec::OSCILLATORS)?.clone();
     let voice = oscillators.get(spec::KIT_VOICES)?.as_list()?.get(SNARE_VOICE)?;
@@ -56,12 +56,12 @@ fn snare_setting(tracker: &Tracker, key: &str) -> Option<Data> {
 #[test]
 fn moving_along_the_voices_shows_each_ones_settings_and_changes_nothing() {
     let mut tracker = kit();
-    let before = tracker.app.document.setlist().to_data();
+    let before = tracker.app.session.document.setlist().to_data();
     let heading = SNARE.to_uppercase();
     assert!(!Screen::of(&tracker).shows(&heading));
     go_down_to(&mut tracker, SNARE);
     assert!(Screen::of(&tracker).shows(&heading));
-    assert_eq!(tracker.app.document.setlist().to_data(), before);
+    assert_eq!(tracker.app.session.document.setlist().to_data(), before);
 }
 
 #[test]
@@ -90,7 +90,7 @@ fn a_voices_level_steps_by_one_and_its_note_shows_its_name_with_its_number() {
     let stepped = snare_setting(&tracker, spec::LEVEL).and_then(|level| level.as_i64());
     assert_eq!(stepped, level.map(|level| level + 1));
     let note = snare_setting(&tracker, KitVoiceWords::NOTE).and_then(|note| note.as_i64());
-    let shown = note.map(|note| note_text(tracker.app.document.setlist(), note));
+    let shown = note.map(|note| note_text(tracker.app.session.document.setlist(), note));
     assert_eq!(Screen::of(&tracker).value_beside(MSG_NOTE), shown);
 }
 
@@ -130,7 +130,7 @@ fn reset_puts_back_the_voice_under_the_cursor() {
 
 /// The hits of the kit's preview pattern.
 fn preview_hits(tracker: &Tracker) -> KitHits {
-    let song = tracker.app.document.song();
+    let song = tracker.app.session.document.song();
     let track = song.track(DRUMS).expect("the track");
     let preview = track.own_instrument().preview();
     preview.expect("the preview pattern").hits().clone()
@@ -147,10 +147,10 @@ fn a_kit_pattern_is_loaded_over_the_preview_pattern() {
     go_to(&mut tracker, &[BEAT]);
     press(&mut tracker, &ChoiceDialog::CHOOSE);
     press(&mut tracker, &ConfirmDialog::ANSWER);
-    let beat = tracker.app.document.setlist().pattern(BEAT);
+    let beat = tracker.app.session.document.setlist().pattern(BEAT);
     let beat = beat.expect("the beat").hits().clone();
     assert_eq!(preview_hits(&tracker), beat);
-    let saved = tracker.app.document.setlist().to_data();
+    let saved = tracker.app.session.document.setlist().to_data();
     assert!(Setlist::from_data(&saved).is_ok());
 }
 

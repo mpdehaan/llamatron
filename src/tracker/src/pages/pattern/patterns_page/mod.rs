@@ -95,6 +95,7 @@ fn group_of(item: &Item) -> Option<String> {
 impl PatternsPage {
     fn groups(&self, app: &App) -> Vec<String> {
         let mut groups: Vec<String> = app
+            .session
             .document
             .setlist()
             .items(SetSectionWords::PATTERNS)
@@ -112,7 +113,8 @@ impl PatternsPage {
     }
 
     fn patterns_in(&self, app: &App, group: Option<&str>) -> Vec<String> {
-        app.document
+        app.session
+            .document
             .setlist()
             .items(SetSectionWords::PATTERNS)
             .iter()
@@ -148,8 +150,8 @@ impl PatternsPage {
     }
 
     fn pattern_rows(&self, app: &App, group: Option<&str>) -> Vec<ListRow> {
-        let setlist = app.document.setlist();
-        let song = app.document.song();
+        let setlist = app.session.document.setlist();
+        let song = app.session.document.song();
         let tempo = song.get(&song::TEMPO);
         let mut rows = Vec::new();
         for name in self.patterns_in(app, group) {
@@ -182,7 +184,7 @@ impl PatternsPage {
     }
 
     fn group_of_pattern(app: &App, name: &str) -> Option<String> {
-        app.document.setlist().pattern(name).and_then(|pattern| pattern.own(&GROUP))
+        app.session.document.setlist().pattern(name).and_then(|pattern| pattern.own(&GROUP))
     }
 
     fn on_a_pattern(&self, _app: &App, row: Option<&str>) -> bool {

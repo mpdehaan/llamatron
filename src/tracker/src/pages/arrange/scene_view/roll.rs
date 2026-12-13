@@ -83,7 +83,7 @@ impl SceneView {
 
     /// A track keeps its color from scene to scene, unless the song has more tracks than there are colors.
     pub(super) fn track_color(&self, app: &App, place: usize) -> (u8, u8, u8) {
-        let song = app.document.song();
+        let song = app.session.document.song();
         let tracks = song.tracks();
         let every = COOL_COLORS.len() + WARM_COLORS.len();
         let mut places: Vec<usize> = (0..tracks.len()).collect();
@@ -128,7 +128,7 @@ impl SceneView {
                 return lines;
             }
         };
-        let song = app.document.song();
+        let song = app.session.document.song();
         let Some(effective) = effective_values(song, self.index) else {
             return lines;
         };
@@ -154,8 +154,10 @@ impl SceneView {
         lines.push(cut_line(&legend, width, LineEnd::Ragged));
         let body_width = body_width(width);
         let room = self.roll_size(Size { width, height });
-        let scale =
-            effective.scale.as_deref().and_then(|name| chord_scale(app.document.setlist(), name));
+        let scale = effective
+            .scale
+            .as_deref()
+            .and_then(|name| chord_scale(app.session.document.setlist(), name));
         let mut body = self.chord_lines(&notes, scale.as_ref(), room.columns);
         body.extend(self.roll_lines(app, &notes, room));
         let sidebar = self.sidebar(app, body.len());
@@ -330,7 +332,8 @@ impl SceneView {
         };
         let mut cells: Vec<(char, Option<Style>)> = vec![(' ', None); LABEL_COLUMNS];
         if pitch % HALF_STEPS_PER_OCTAVE == 0 {
-            let octave = shown_octave(app.document.setlist(), pitch / HALF_STEPS_PER_OCTAVE);
+            let octave =
+                shown_octave(app.session.document.setlist(), pitch / HALF_STEPS_PER_OCTAVE);
             let shown =
                 named(visualizers::MSG_PIANO_ROLL_OCTAVE_LABEL, &[(fill::OCTAVE, octave.into())]);
             for (place, character) in shown.chars().take(NOTE_LABEL_COLUMN).enumerate() {

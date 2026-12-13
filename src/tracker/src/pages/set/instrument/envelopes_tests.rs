@@ -33,11 +33,11 @@ fn shows_milliseconds(tracker: &Tracker, milliseconds: i64) -> bool {
 fn a_decay_set_to_its_envelopes_own_default_over_a_part_config_that_starts_it_elsewhere_shows_and_plays_as_set(
 ) {
     let (part_configs_decay, envelopes_own) = (250, 300);
-    let mut tracker = Tracker::new(engine_app(built_in_fish(map(&[]))).document);
+    let mut tracker = Tracker::new(engine_app(built_in_fish(map(&[]))).session.document);
     tracker.resize(LARGE_WIDTH, LARGE_HEIGHT);
     let page = FieldPage::new(InstrumentEditor { name: fish_key() });
     let page_name = HasKeyClass::name(&page).to_string();
-    tracker.app.session.chosen_tabs.insert(page_name, synths::MSG_ENVELOPES_TAB.to_string());
+    tracker.app.view.chosen_tabs.insert(page_name, synths::MSG_ENVELOPES_TAB.to_string());
     tracker.app.show_page(Box::new(page));
     tracker.process_requests();
     assert!(
@@ -51,7 +51,8 @@ fn a_decay_set_to_its_envelopes_own_default_over_a_part_config_that_starts_it_el
         !shows_milliseconds(&tracker, part_configs_decay),
         "set to the envelope's own default, it shows as set"
     );
-    let instrument = tracker.app.document.setlist().instrument(&fish_key()).expect("the fish");
+    let instrument =
+        tracker.app.session.document.setlist().instrument(&fish_key()).expect("the fish");
     let played = Sound::of(instrument).synth().played();
     let envelopes = played.get(spec::ENVELOPES).and_then(Data::as_list).expect("the envelopes");
     let decay = envelopes[1].get(spec::DECAY);

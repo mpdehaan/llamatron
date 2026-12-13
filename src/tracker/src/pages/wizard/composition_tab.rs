@@ -66,7 +66,7 @@ fn with_lines(
     line: fn(usize) -> CompositionNode,
 ) -> Vec<(NodeEntry, CompositionNode)> {
     let mut nodes = vec![(NodeEntry::holder(name), holder)];
-    if !app.session.open_field_sections.is_open(name) {
+    if !app.view.open_field_sections.is_open(name) {
         return nodes;
     }
     for place in 0..LINES {

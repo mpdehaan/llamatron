@@ -65,16 +65,16 @@ pub(super) fn edit_notes_button(state: &SharedState, node: TuneNode, part: Secti
 /// Opens the pattern editor on the tune of the first section of a part, in a draft of the set with the song the wizard
 /// would make.
 fn edit_notes(app: &mut App, state: &SharedState, node: TuneNode, part: SectionKind) {
-    if app.is_drafting() {
+    if app.session.is_drafting() {
         app.refuse(messages::MSG_DRAFT_HELD);
         return;
     }
     let (name, choices, chart) = {
         let mut state = state.borrow_mut();
-        let name = state.song_name(app.document.setlist());
+        let name = state.song_name(app.session.document.setlist());
         (name, state.choices().clone(), state.chart(ChartPurpose::Chosen))
     };
-    let draft = make_song(app.document.setlist(), &choices, &name)
+    let draft = make_song(app.session.document.setlist(), &choices, &name)
         .and_then(|setlist| tune_in_draft(setlist, &name, scene_of(&chart, part)));
     let (document, pattern, before) = match draft {
         Ok(found) => found,
@@ -85,7 +85,7 @@ fn edit_notes(app: &mut App, state: &SharedState, node: TuneNode, part: SectionK
         }
     };
     state.borrow_mut().set_editing(Some(TuneEdit { node, pattern: pattern.clone(), before }));
-    app.open_draft(document);
+    app.session.open_draft(document);
     app.show_page(open_pattern(&pattern));
 }
 
@@ -120,7 +120,7 @@ pub(super) fn returned_from_editing(app: &mut App, state: &SharedState) {
     let Some(editing) = state.borrow_mut().take_editing() else {
         return;
     };
-    let Some(draft) = app.close_draft() else {
+    let Some(draft) = app.session.close_draft() else {
         return;
     };
     let read = draft.setlist().pattern(&editing.pattern).map(tune_of_pattern).unwrap_or_default();

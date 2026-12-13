@@ -297,7 +297,7 @@ pub(super) static VISUALIZER: KeyTable<ArrangePage> = KeyTable {
 };
 
 fn stop_playing(app: &mut App) {
-    app.transport.stop_all();
+    app.session.transport.stop_all();
     app.say(messages::MSG_STOPPED);
 }
 
@@ -334,12 +334,12 @@ impl ArrangePage {
     }
 
     fn can_start_song(&self, app: &App) -> bool {
-        self.on_corner() && (!app.transport.is_playing() || Self::is_looping(app))
+        self.on_corner() && (!app.session.transport.is_playing() || Self::is_looping(app))
     }
 
     /// Whether a clip or a scene loops on its own, which Space ends by playing as usual.
     fn is_looping(app: &App) -> bool {
-        app.transport.is_previewing()
+        app.session.transport.is_previewing()
     }
 
     fn can_loop_song(&self, app: &App) -> bool {
@@ -355,7 +355,7 @@ impl ArrangePage {
     }
 
     fn is_scene_playing(&self, app: &App) -> bool {
-        app.transport.playing_scenes().contains(&self.scene_index())
+        app.session.transport.playing_scenes().contains(&self.scene_index())
     }
 
     fn can_start_scene(&self, app: &App) -> bool {
@@ -364,7 +364,7 @@ impl ArrangePage {
     }
 
     fn can_stop_playing(&self, app: &App) -> bool {
-        let on_playing_corner = self.on_corner() && app.transport.is_playing();
+        let on_playing_corner = self.on_corner() && app.session.transport.is_playing();
         let on_playing_scene =
             self.on_scene_name() && Self::real_time_on(app) && self.is_scene_playing(app);
         (on_playing_corner || on_playing_scene) && !Self::is_looping(app)
@@ -375,7 +375,7 @@ impl ArrangePage {
             return None;
         }
         let track = self.cursor_track(app)?;
-        Some(app.transport.is_clip_playing(self.scene_index(), &track))
+        Some(app.session.transport.is_clip_playing(self.scene_index(), &track))
     }
 
     fn can_start_clip(&self, app: &App) -> bool {
@@ -454,7 +454,7 @@ impl ArrangePage {
 
     fn close_details(&mut self, app: &mut App) {
         self.stop_picking();
-        app.session.shows_arrange_details = false;
+        app.view.shows_arrange_details = false;
     }
 
     fn pick_detail(&mut self, app: &App, key: &str) {

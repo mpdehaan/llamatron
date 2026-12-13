@@ -43,7 +43,7 @@ impl PatternEditor {
                 &[(fill::STEP, number.into())],
             );
         }
-        let song = app.document.song();
+        let song = app.session.document.song();
         let scale_name = roll.scale.clone().or_else(|| song.own(&song::SCALE));
         let where_ = if roll.pattern.is_drum() {
             String::new()
@@ -119,7 +119,7 @@ impl PatternEditor {
         let octave = value(roll.pattern, PatternRowWords::OCTAVE, step)
             .and_then(Data::as_i64)
             .unwrap_or(roll.default_octave);
-        let setlist = app.document.setlist();
+        let setlist = app.session.document.setlist();
         let offset = setlist.get(&setlist::OCTAVE_LABELS).octave_offset();
         if roll.pattern.is_drum() {
             return Some(format!("{}{accidental}{}", data_text(degree), octave - offset));

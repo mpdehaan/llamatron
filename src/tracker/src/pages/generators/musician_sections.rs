@@ -23,7 +23,7 @@ use crate::widgets::panels::table::{widths, TableColumn};
 
 fn used_kinds(app: &App) -> Vec<String> {
     let mut kinds = Vec::new();
-    for scene in app.document.song().scenes() {
+    for scene in app.session.document.song().scenes() {
         kinds.extend(scene.own(&scene::SECTION).map(|kind| kind.word().to_string()));
     }
     kinds
@@ -104,7 +104,7 @@ fn cells(settings: &GeneratorSettings, row: SectionSettings) -> Vec<Field> {
 
 /// The rows of a Musician's sections table, the first under the table's caption and its columns' headings.
 pub(crate) fn section_rows(app: &App, generator_ref: &GeneratorRef) -> Vec<Field> {
-    let Some(settings) = generator_ref.settings(&app.document) else {
+    let Some(settings) = generator_ref.settings(&app.session.document) else {
         return Vec::new();
     };
     let widths = column_widths();

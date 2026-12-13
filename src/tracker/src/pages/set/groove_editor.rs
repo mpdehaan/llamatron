@@ -42,7 +42,7 @@ pub(crate) fn groove_of(app: &App, name: &str) -> (Vec<Option<i64>>, String) {
             format!("{numerator}/{denominator}"),
         );
     }
-    let Some(groove) = app.document.setlist().groove(name) else {
+    let Some(groove) = app.session.document.setlist().groove(name) else {
         return (Vec::new(), CELL_LENGTH.default_value().to_string());
     };
     (groove.get(&CELLS).into_iter().map(Some).collect(), groove.get(&CELL_LENGTH).to_string())

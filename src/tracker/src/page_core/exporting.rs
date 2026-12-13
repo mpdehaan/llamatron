@@ -21,16 +21,16 @@ use crate::widgets::panels::dialog::TitleKind;
 
 /// Ask which kind of export to write for the current song, and write it; a set with no file is saved first.
 pub(crate) fn export(app: &mut App) {
-    if app.is_drafting() {
+    if app.session.is_drafting() {
         app.refuse(messages::MSG_DRAFT_HELD);
         return;
     }
-    let lines = loop_error_lines(&app.document);
+    let lines = loop_error_lines(&app.session.document);
     if !lines.is_empty() {
         app.show_dialog(Box::new(MessageDialog::new(errors::ERR_LOOP_SCENES_TITLE, lines)));
         return;
     }
-    if app.document.path().is_none() {
+    if app.session.document.path().is_none() {
         let lines = vec![messages::MSG_SAVE_BEFORE_EXPORT.to_string()];
         let mut asked = Some(());
         let question = ConfirmDialog::new(
@@ -52,8 +52,10 @@ pub(crate) fn export(app: &mut App) {
 
 /// Ask which kind of export to write, and write it.
 fn choose_export(app: &mut App) {
-    let title =
-        named(messages::MSG_EXPORT_TITLE, &[(fill::NAME, app.document.current_song_name().into())]);
+    let title = named(
+        messages::MSG_EXPORT_TITLE,
+        &[(fill::NAME, app.session.document.current_song_name().into())],
+    );
     let dialog = ExportDialog::new(&title, Box::new(export_chosen));
     app.show_dialog(Box::new(dialog));
 }
@@ -66,7 +68,7 @@ fn export_chosen(app: &mut App, kind: &'static str) {
     }
     // Tracks through FluidSynth with no FluidSynth to play them are silent in the export, which the question says.
     let mut lines = vec![messages::MSG_WAV_EXPORT_NOTE.to_string()];
-    let silent = fluidsynth_tracks(&app.document);
+    let silent = fluidsynth_tracks(&app.session.document);
     if !silent.is_empty() && !fluidsynth_installed() {
         lines.push(named(
             messages::MSG_WAV_WITHOUT_FLUIDSYNTH,
@@ -86,14 +88,13 @@ fn export_chosen(app: &mut App, kind: &'static str) {
 /// Write a kind of export, asking first the first time this session a Live set would be written over, since work done in
 /// Live may be in it.
 fn export_as(app: &mut App, kind: &'static str) {
-    let Some(directory) = app.document.export_directory() else {
+    let Some(directory) = app.session.document.export_directory() else {
         return;
     };
-    let name = app.document.export_name();
+    let name = app.session.document.export_name();
     let path = shown_path(kind, &directory, &name);
     let earlier = !earlier_files(kind, &directory, &name).is_empty();
-    if kind == export_kinds::ABLETON && earlier && !app.session.confirmed_overwrites.contains(&path)
-    {
+    if kind == export_kinds::ABLETON && earlier && !app.view.confirmed_overwrites.contains(&path) {
         let shown = path.display().to_string();
         let lines = vec![
             named(messages::MSG_REPLACE_EXPORT_QUESTION, &[(fill::PATH, shown.as_str().into())]),
@@ -106,7 +107,7 @@ fn export_as(app: &mut App, kind: &'static str) {
             TitleKind::Confirm,
         )
         .then(move |app: &mut App| {
-            app.session.confirmed_overwrites.push(path.clone());
+            app.view.confirmed_overwrites.push(path.clone());
             write_export(app, kind);
         });
         app.show_dialog(Box::new(question));
@@ -135,8 +136,9 @@ fn write_export(app: &mut App, kind: &'static str) {
 /// Export the current song beside the set's file, replacing an earlier export of its kind, and return where it went.
 fn exported(app: &App, kind: &str) -> Result<PathBuf, String> {
     let directory = app
+        .session
         .document
         .export_directory()
         .ok_or_else(|| errors::ERR_SAVE_BEFORE_EXPORT.to_string())?;
-    export_song(&app.document, kind, &directory, None)
+    export_song(&app.session.document, kind, &directory, None)
 }

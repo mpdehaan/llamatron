@@ -100,12 +100,15 @@ impl DrawsPage {
         let context = TargetContext { app, target: &target };
         let mut fields: Vec<Field> =
             shown_settings().into_iter().map(|setting| setting_field(setting, &context)).collect();
-        let draw = app.document.song().draw(name);
+        let draw = app.session.document.song().draw(name);
         let strip =
             DrawFields { draw: name, lowest: draw.get(&LOWEST), highest: draw.get(&HIGHEST) };
         let cells = slot_cells(&strip, &draw.slots());
-        let lit =
-            app.transport.draw_places().and_then(|places| places.get(place).copied().flatten());
+        let lit = app
+            .session
+            .transport
+            .draw_places()
+            .and_then(|places| places.get(place).copied().flatten());
         let strip = StripControl { cells, lit };
         fields.push(Field::row_of_cells(labels::MSG_DRAW_STRIP_LABEL, strip));
         fields
@@ -136,7 +139,7 @@ impl FieldPageContent for DrawsPage {
     fn form(&self, app: &App) -> Vec<Node> {
         let mut nodes = Vec::new();
         for (place, name) in DRAW_NAMES.iter().enumerate() {
-            let is_set = !app.document.song().draw(name).is_empty();
+            let is_set = !app.session.document.song().draw(name).is_empty();
             let heading = Field::heading_apart(name, is_set);
             nodes.push(Node::Field(Box::new(heading)));
             nodes.extend(

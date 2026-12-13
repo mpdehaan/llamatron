@@ -286,7 +286,7 @@ impl MainPage {
     }
 
     fn count(&self, app: &App, binding: &'static Binding) -> Option<String> {
-        let setlist = app.document.setlist();
+        let setlist = app.session.document.setlist();
         if is_same_button(binding, &Keys::GENERATORS) {
             return Some(
                 GENERATOR_SECTIONS
@@ -409,10 +409,10 @@ impl Identity for MainPage {
     }
 
     fn duration(&self, app: &App) -> ReportedTime {
-        if let Some(playing) = app.transport.playing_clock() {
+        if let Some(playing) = app.session.transport.playing_clock() {
             return ReportedTime::Clock(playing);
         }
-        let document = &app.document;
+        let document = &app.session.document;
         ReportedTime::Seconds(
             SongRealizer::new(document.setlist(), document.song(), None).song_seconds(),
         )

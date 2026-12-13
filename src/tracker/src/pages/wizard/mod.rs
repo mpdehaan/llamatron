@@ -62,17 +62,17 @@ pub(crate) struct SongWizard {
 
 impl SongWizard {
     fn starting_in(app: &App) -> SongWizard {
-        let state = WizardState::starting_in(app.document.setlist());
+        let state = WizardState::starting_in(app.session.document.setlist());
         SongWizard { state: Rc::new(RefCell::new(state)) }
     }
 
     fn song_name(&self, app: &App) -> String {
-        self.state.borrow().song_name(app.document.setlist())
+        self.state.borrow().song_name(app.session.document.setlist())
     }
 
     /// The tab the page has open, by its label.
     fn chosen_tab<'a>(&self, app: &'a App) -> Option<&'a str> {
-        app.session.chosen_tabs.get(self.name()).map(String::as_str)
+        app.view.chosen_tabs.get(self.name()).map(String::as_str)
     }
 }
 
@@ -150,7 +150,7 @@ impl FieldPageContent for SongWizard {
             composition_tab(app, &composition),
             apply_tab(&apply),
         ];
-        let chosen_tab = app.session.chosen_tabs.get(self.name()).cloned();
+        let chosen_tab = app.view.chosen_tabs.get(self.name()).cloned();
         let heard = match chosen_tab.as_deref() {
             Some(labels::MSG_WIZARD_FORM_TAB) => form_heard(&form),
             Some(labels::MSG_WIZARD_COMPOSITION_TAB) => composition_heard(app, &composition),
@@ -168,7 +168,8 @@ impl FieldPageContent for SongWizard {
     /// Asks for the song's name, which the page keeps until Apply.
     fn rename(&self, app: &mut App) -> Option<()> {
         let name = self.song_name(app);
-        let taken = app.document.setlist().song_names().into_iter().map(str::to_string).collect();
+        let taken =
+            app.session.document.setlist().song_names().into_iter().map(str::to_string).collect();
         let state = self.state.clone();
         let store = move |_: &mut App, new: &str| state.borrow_mut().set_name(new);
         NameQuestion::renaming(messages::MSG_RENAME_SONG_PROMPT, &name, taken, store).ask(app);

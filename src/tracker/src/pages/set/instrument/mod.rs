@@ -151,7 +151,7 @@ impl InstrumentEditor {
 
     /// The type of the instrument's track.
     fn track_type(&self, app: &App) -> TrackType {
-        let around = app.document.setlist().instrument_context(&self.name);
+        let around = app.session.document.setlist().instrument_context(&self.name);
         around.map_or(TrackType::Normal, |around| around.song.track_type(around.track))
     }
 

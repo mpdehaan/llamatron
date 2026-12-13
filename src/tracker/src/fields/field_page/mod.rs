@@ -86,7 +86,7 @@ struct FieldKeyPress<'a> {
 }
 
 fn toggle_section(app: &mut App, label: &str) {
-    app.session.open_field_sections.toggle(label);
+    app.view.open_field_sections.toggle(label);
 }
 
 impl<F: FieldPageContent> FieldPage<F> {
@@ -151,11 +151,11 @@ impl<F: FieldPageContent> FieldPage<F> {
     }
 
     fn is_open(app: &App, field: &Field) -> bool {
-        app.session.open_field_sections.is_open(&field.label) != field.is_open_by_default()
+        app.view.open_field_sections.is_open(&field.label) != field.is_open_by_default()
     }
 
     fn chosen_tab(&self, app: &App, tab_box: &TabBox) -> usize {
-        tab_box.tab_named(app.session.chosen_tabs.get(self.form.name()).map(String::as_str))
+        tab_box.tab_named(app.view.chosen_tabs.get(self.form.name()).map(String::as_str))
     }
 
     fn visible(&self) -> Rc<VisibleFields> {

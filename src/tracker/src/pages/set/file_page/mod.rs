@@ -88,7 +88,7 @@ impl SettingsPage for FilePage {
     }
 
     fn remarks(&self, app: &App, _width: usize) -> Vec<Text> {
-        let document = &app.document;
+        let document = &app.session.document;
         let path = document.path().map_or(marks::MSG_NOT_SAVED_YET.to_string(), |path| {
             shown_path(&path.to_string_lossy())
         });

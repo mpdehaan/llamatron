@@ -39,7 +39,7 @@ fn up_from_the_first_pattern_reaches_the_tabs_and_down_enters_the_next_group() {
 }
 
 fn pattern_names(tracker: &Tracker) -> Vec<String> {
-    let patterns = tracker.app.document.setlist().items(SetSectionWords::PATTERNS);
+    let patterns = tracker.app.session.document.setlist().items(SetSectionWords::PATTERNS);
     patterns.iter().map(|(name, _)| name.clone()).collect()
 }
 

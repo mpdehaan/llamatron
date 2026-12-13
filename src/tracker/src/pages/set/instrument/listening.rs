@@ -22,7 +22,7 @@ impl InstrumentEditor {
     }
 
     pub(super) fn is_listening(&self, app: &App) -> bool {
-        app.preview.playing_instrument() == Some(self.name.as_str())
+        app.session.preview.playing_instrument() == Some(self.name.as_str())
     }
 
     pub(super) fn listen_or_stop(&self, app: &mut App) {

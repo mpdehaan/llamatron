@@ -182,7 +182,7 @@ impl ChordDialog {
             return;
         }
         if let Some(on_change) = &self.options.on_change {
-            app.document.continue_edit();
+            app.session.document.continue_edit();
             on_change(app, &self.options.current);
         }
     }
@@ -190,7 +190,7 @@ impl ChordDialog {
     fn choose(&mut self, app: &mut App) {
         app.go_back();
         if self.has_shown_change {
-            app.document.continue_edit();
+            app.session.document.continue_edit();
         }
         let choice = self.choice();
         (self.options.on_choose)(app, &choice);
@@ -234,7 +234,7 @@ impl ChordDialog {
         }
         if let Some(on_change) = &self.options.on_change {
             if self.has_shown_change {
-                app.document.continue_edit();
+                app.session.document.continue_edit();
             }
             on_change(app, &now);
             self.has_shown_change = true;

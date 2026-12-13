@@ -31,12 +31,12 @@ impl HasKeyClass for SongPage {
 
 impl Identity for SongPage {
     fn crumbs(&self, app: &App) -> Vec<String> {
-        vec![labels::Crumb::SONGS.to_string(), app.document.current_song_name().to_string()]
+        vec![labels::Crumb::SONGS.to_string(), app.session.document.current_song_name().to_string()]
     }
 
     fn caption(&self, app: &App) -> Option<String> {
         let what = SetSection::Songs.shown_name().to_uppercase();
-        Some(editing_caption(&what, app.document.current_song_name()))
+        Some(editing_caption(&what, app.session.document.current_song_name()))
     }
 
     fn theme(&self) -> Option<Color> {
@@ -44,7 +44,7 @@ impl Identity for SongPage {
     }
 
     fn duration(&self, app: &App) -> ReportedTime {
-        let document = &app.document;
+        let document = &app.session.document;
         ReportedTime::Seconds(Lengths::estimate(document.setlist(), document.song()).song_seconds())
     }
 }
@@ -59,7 +59,7 @@ impl SettingsPage for SongPage {
     fn layout(&self, app: &App) -> PageLayout<SongRef> {
         let name = NameLayout::Listed {
             section: SetSectionWords::SONGS,
-            name: app.document.current_song_name().to_string(),
+            name: app.session.document.current_song_name().to_string(),
             prompt: messages::MSG_RENAME_SONG_PROMPT,
         };
         let export_button = ButtonLayout {

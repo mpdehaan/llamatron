@@ -76,7 +76,7 @@ pub(crate) trait ListPageContent: Identity + 'static {
         match self.row_source() {
             RowSource::SetItems => self
                 .words_of(app, row)
-                .map_or(Vec::new(), |words| app.document.actions_on(words.section, row)),
+                .map_or(Vec::new(), |words| app.session.document.actions_on(words.section, row)),
             RowSource::Places => vec![ListActionKind::Move],
             RowSource::Files => Vec::new(),
         }
@@ -232,7 +232,7 @@ impl<L: ListPageContent> ListPage<L> {
     fn clamp_cursor(&mut self, app: &App, width: usize) -> LegendCount {
         let rows = self.rows_with_plus(app).len();
         self.list.clamp_to_count(rows);
-        LegendCount { width, revision: app.document.revision(), places: rows }
+        LegendCount { width, revision: app.session.document.revision(), places: rows }
     }
 
     fn named_rows(&self, app: &App) -> (Vec<String>, usize) {

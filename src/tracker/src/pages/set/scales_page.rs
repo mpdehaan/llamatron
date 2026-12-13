@@ -76,8 +76,8 @@ impl ListPageContent for ScalesPage {
     }
 
     fn rows(&self, app: &App) -> Vec<ListRow> {
-        let setlist = app.document.setlist();
-        let song_scale = app.document.song().own(&song::SCALE);
+        let setlist = app.session.document.setlist();
+        let song_scale = app.session.document.song().own(&song::SCALE);
         let mut rows = Vec::new();
         for (name, item) in setlist.items(SetSectionWords::SCALES) {
             let Item::Scale(scale) = item else { continue };
@@ -117,8 +117,8 @@ impl ListPageContent for ScalesPage {
 
 fn add_scale(app: &mut App) -> Option<String> {
     let word = names::MSG_NEW_SCALE_WORD;
-    let name = app.document.new_name(SetSectionWords::SCALES, word);
-    if let Err(problem) = app.document.add_scale(&name) {
+    let name = app.session.document.new_name(SetSectionWords::SCALES, word);
+    if let Err(problem) = app.session.document.add_scale(&name) {
         app.refuse(&problem);
         return None;
     }

@@ -74,7 +74,7 @@ impl SettingsPage for ClipPage {
 
     fn layout(&self, app: &App) -> PageLayout<ClipRef> {
         let target = self.target();
-        let song = app.document.song();
+        let song = app.session.document.song();
         let Some(clip) = target.clip_in(song) else {
             return PageLayout::default();
         };
@@ -100,10 +100,11 @@ impl SettingsPage for ClipPage {
     }
 
     fn remarks(&self, app: &App, width: usize) -> Vec<Text> {
-        let Some(clip) = self.target().clip_in(app.document.song()) else {
+        let Some(clip) = self.target().clip_in(app.session.document.song()) else {
             return Vec::new();
         };
-        let lengths = Lengths::estimate(app.document.setlist(), app.document.song());
+        let lengths =
+            Lengths::estimate(app.session.document.setlist(), app.session.document.song());
         let length = clock(lengths.clip_seconds(self.index, &self.track));
         let scene_length = clock(lengths.scene_seconds(self.index));
         let length_note = named(
@@ -202,7 +203,7 @@ impl ClipPage {
             opener_crumbs: self.crumbs(app),
         };
         let mut tab = generator_ref.declared_tab(app)?;
-        let song = app.document.song();
+        let song = app.session.document.song();
         let own = self.target().clip_in(song).and_then(|clip| clip.built_in(kind));
         let track = self.target().track_ref();
         let tracks = track.track_in(song).and_then(|track| track.built_in(kind));
@@ -231,7 +232,7 @@ fn grabs_without_grab_steps(app: &App, clip: &ClipSlot) -> bool {
     if clip.own(&clip::GRAB_TRACK).is_none() {
         return false;
     }
-    let setlist = app.document.setlist();
+    let setlist = app.session.document.setlist();
     let grabbing = |name: &String| setlist.pattern(name).is_some_and(has_grab_steps);
     !clip.get(&clip::PATTERNS).iter().any(grabbing)
 }
@@ -253,7 +254,7 @@ impl Identity for ClipPage {
     }
 
     fn still_exists(&self, app: &App) -> bool {
-        self.target().exists(&app.document)
+        self.target().exists(&app.session.document)
     }
 
     fn crumbs(&self, app: &App) -> Vec<String> {
@@ -261,7 +262,7 @@ impl Identity for ClipPage {
     }
 
     fn caption(&self, app: &App) -> Option<String> {
-        let scene = self.target().scene_ref().name_in(app.document.song());
+        let scene = self.target().scene_ref().name_in(app.session.document.song());
         let name = named(
             labels::MSG_CLIP_CAPTION_NAME,
             &[(fill::SCENE, scene.as_str().into()), (fill::TRACK, self.track.as_str().into())],
@@ -275,7 +276,8 @@ impl Identity for ClipPage {
     }
 
     fn duration(&self, app: &App) -> ReportedTime {
-        let lengths = Lengths::estimate(app.document.setlist(), app.document.song());
+        let lengths =
+            Lengths::estimate(app.session.document.setlist(), app.session.document.song());
         ReportedTime::Seconds(lengths.clip_seconds(self.index, &self.track))
     }
 }
@@ -285,7 +287,7 @@ fn listen_or_stop(app: &mut App, clip: &ClipRef) {
         stop_listening(app);
         return;
     }
-    let slot = clip.clip_in(app.document.song());
+    let slot = clip.clip_in(app.session.document.song());
     let name = slot.map(ClipSlot::display_name).unwrap_or_default();
     listen(app, clip.scene, &clip.track, &name);
 }
@@ -344,8 +346,8 @@ fn ask_existing(app: &mut App, clip: &ClipRef) {
 }
 
 fn ask_new_name(app: &mut App, clip: &ClipRef) {
-    let suggested = app.document.new_name(SetSectionWords::PATTERNS, &clip.track);
-    let taken = app.document.names_taken(SetSectionWords::PATTERNS);
+    let suggested = app.session.document.new_name(SetSectionWords::PATTERNS, &clip.track);
+    let taken = app.session.document.names_taken(SetSectionWords::PATTERNS);
     let clip = clip.clone();
     let title = messages::MSG_NEW_PATTERN_PROMPT;
     NameQuestion::naming(title, &suggested, taken, move |app, name| add_new(app, &clip, name))
@@ -353,20 +355,20 @@ fn ask_new_name(app: &mut App, clip: &ClipRef) {
 }
 
 fn add_named(app: &mut App, clip: &ClipRef, name: &str) {
-    if let Err(refusal) = app.document.add_clip_pattern(clip.scene, &clip.track, name) {
+    if let Err(refusal) = app.session.document.add_clip_pattern(clip.scene, &clip.track, name) {
         app.refuse(&refusal);
     }
 }
 
 fn remove_pattern(app: &mut App, clip: &ClipRef, place: usize) {
-    if let Err(refusal) = app.document.remove_clip_pattern(clip.scene, &clip.track, place) {
+    if let Err(refusal) = app.session.document.remove_clip_pattern(clip.scene, &clip.track, place) {
         app.refuse(&refusal);
     }
 }
 
 fn add_new(app: &mut App, clip: &ClipRef, name: &str) {
     let new = NewClipPattern { name, steps: new_pattern_steps(app) };
-    let added = app.document.add_new_clip_pattern(clip.scene, &clip.track, &new);
+    let added = app.session.document.add_new_clip_pattern(clip.scene, &clip.track, &new);
     if let Err(problem) = added {
         app.refuse(&problem);
     }

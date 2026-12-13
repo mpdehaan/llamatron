@@ -243,7 +243,7 @@ impl GroupedPickerDialog {
     fn toggle_heading(&mut self, app: &mut App) {
         let heading = self.heading_with_cursor().to_string();
         self.opened.toggle(&heading);
-        app.session.open_munge_groups = self.opened.clone();
+        app.view.open_munge_groups = self.opened.clone();
     }
 
     fn choose(&mut self, app: &mut App) {

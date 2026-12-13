@@ -31,7 +31,7 @@ use crate::testing::{test_names, type_name};
 use crate::widgets::controls::from_above::InheritedLabel;
 
 fn clip_name(tracker: &Tracker) -> Option<String> {
-    let song = tracker.app.document.song();
+    let song = tracker.app.session.document.song();
     let clip = song.scenes()[0].clip_slot(test_names::LEAD)?;
     clip.own(&clip::NAME)
 }
@@ -104,7 +104,7 @@ fn a_grab_into_a_circle_is_refused_in_a_dialog_naming_it() {
     let title = screen.dialog_title().unwrap_or_default();
     assert!(title.contains(errors::ERR_CIRCULAR_GRAB_TITLE), "{title}");
     assert!(screen.shows(&circle), "the circle shown: {:#?}", screen.lines());
-    let song = tracker.app.document.song();
+    let song = tracker.app.session.document.song();
     let lead = song.scenes()[0].clip_slot(test_names::LEAD).expect("the lead's clip");
     assert_eq!(lead.own(&clip::GRAB_TRACK), None);
 }
@@ -114,7 +114,7 @@ fn clip_of_two_patterns() -> Tracker {
 }
 
 fn clip_patterns(tracker: &Tracker) -> Vec<String> {
-    tracker.app.document.song().scenes()[0]
+    tracker.app.session.document.song().scenes()[0]
         .clip_slot(test_names::LEAD)
         .expect("the clip")
         .get(&clip::PATTERNS)
@@ -172,7 +172,7 @@ fn a_clip_takes_an_existing_pattern_of_its_kind_or_a_new_one() {
     press(&mut tracker, &PromptKeys::DONE);
     let added = clip_patterns(&tracker).last().cloned().expect("a pattern");
     assert!(added.starts_with(test_names::LEAD), "{added}");
-    assert!(tracker.app.document.setlist().pattern(&added).is_some());
+    assert!(tracker.app.session.document.setlist().pattern(&added).is_some());
 }
 
 /// Asks a new pattern for the clip, erases the name offered and types `typed`.
@@ -219,7 +219,7 @@ fn a_new_pattern_added_is_an_undo_step_of_its_own() {
     assert!(added.starts_with(test_names::LEAD), "{added}");
     press(&mut tracker, &Page::UNDO);
     assert_eq!(clip_patterns(&tracker), with_the_bridge);
-    let setlist = tracker.app.document.setlist();
+    let setlist = tracker.app.session.document.setlist();
     assert!(setlist.pattern(&added).is_none());
 }
 
@@ -250,7 +250,7 @@ fn esc_on_adding_a_pattern_leaves_the_next_edit_its_own() {
     go_to(&mut tracker, &[labels::MSG_PATTERN_ORDER_LABEL]);
     press(&mut tracker, &FieldKeys::MORE);
     let order = |tracker: &Tracker| {
-        let clip = tracker.app.document.song().scenes()[0].clip_slot(test_names::LEAD)?;
+        let clip = tracker.app.session.document.song().scenes()[0].clip_slot(test_names::LEAD)?;
         clip.own(&clip::PATTERN_ORDER)
     };
     assert_eq!(order(&tracker), Some(PatternOrder::ALL[1]));
@@ -261,7 +261,7 @@ fn esc_on_adding_a_pattern_leaves_the_next_edit_its_own() {
 fn direction_steps_round_its_short_cycle() {
     let mut tracker = clip_of_two_patterns();
     let direction = |tracker: &Tracker| {
-        let clip = tracker.app.document.song().scenes()[0].clip_slot(test_names::LEAD)?;
+        let clip = tracker.app.session.document.song().scenes()[0].clip_slot(test_names::LEAD)?;
         clip.own(&clip::DIRECTION)
     };
     let last = StepDirection::ALL.last().copied();
@@ -345,7 +345,7 @@ fn a_clip_given_a_morph_is_a_set_that_reads_back() {
     let mut tracker = repeating_clip();
     choose_the_other_pattern_to_morph_to(&mut tracker);
     let reads_back = |tracker: &Tracker| {
-        let written = tracker.app.document.setlist().to_data();
+        let written = tracker.app.session.document.setlist().to_data();
         Setlist::from_data(&written).map(|_| ())
     };
     assert_eq!(reads_back(&tracker), Ok(()));
@@ -356,8 +356,9 @@ fn a_clip_given_a_morph_is_a_set_that_reads_back() {
 
 /// Whether the page shows the clip's morph in the style, and the saved set reads it back in that style.
 fn morphs_in(tracker: &Tracker, style: &str) -> bool {
-    let saved =
-        Setlist::from_data(&tracker.app.document.setlist().to_data()).ok().and_then(|setlist| {
+    let saved = Setlist::from_data(&tracker.app.session.document.setlist().to_data())
+        .ok()
+        .and_then(|setlist| {
             let song = setlist.song(setlist.song_names()[0])?;
             let clip = song.scenes()[0].clip_slot(test_names::LEAD)?;
             Some(clip.get(&clip::MORPH_STYLE).word())
@@ -421,7 +422,7 @@ fn enter_on_a_built_in_arps_offsets_edits_the_clips_own_arpeggiator() {
     let title = title.expect("the editor's title shows");
     assert!(title.contains(&labels::MSG_CLIP_CAPTION_WORD.to_uppercase()), "{title}");
     let first = |tracker: &Tracker| {
-        let clip = tracker.app.document.song().scenes()[0].clip_slot(test_names::LEAD)?;
+        let clip = tracker.app.session.document.song().scenes()[0].clip_slot(test_names::LEAD)?;
         let offsets = clip.built_in(generators::ARP)?.own(&OFFSETS)?;
         offsets.first().copied().flatten()
     };
@@ -493,8 +494,8 @@ fn pgdn_turns_past_an_empty_tab() {
 fn a_ramps_start_the_clip_leaves_out_shows_its_scenes_and_steps_from_it() {
     const SCENE_START: i64 = 50;
     let mut tracker = Scenario::ONE_CLIP.on_clip(test_names::ONE, test_names::LEAD);
-    let song = tracker.app.document.current_song_name().to_string();
-    tracker.app.document.change_set(|setlist| {
+    let song = tracker.app.session.document.current_song_name().to_string();
+    tracker.app.session.document.change_set(|setlist| {
         let scene = setlist.song_mut(&song).and_then(|song| song.scene_mut(0));
         let started = scene.map(|scene| scene.set(&scene::VELOCITY_IN.start, Some(SCENE_START)));
         assert!(started.is_some_and(|started| started.is_ok()));
@@ -508,7 +509,7 @@ fn a_ramps_start_the_clip_leaves_out_shows_its_scenes_and_steps_from_it() {
     let shown = Screen::of(&tracker).value_at_cursor(labels::MSG_START_RAMP_PART);
     assert_eq!(shown, Some(from_scene));
     press(&mut tracker, &ValueKeys::MORE);
-    let song = tracker.app.document.song();
+    let song = tracker.app.session.document.song();
     let clip = song.scenes()[0].clip_slot(test_names::LEAD).expect("the lead's clip");
     assert_eq!(clip.own(&clip::VELOCITY_IN.start), Some(SCENE_START + 1));
 }

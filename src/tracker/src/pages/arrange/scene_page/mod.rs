@@ -24,11 +24,11 @@ pub(crate) struct ScenePage {
 
 impl ScenePage {
     fn scene<'a>(&self, app: &'a App) -> Option<&'a Scene> {
-        app.document.song().scenes().get(self.index)
+        app.session.document.song().scenes().get(self.index)
     }
 
     fn scene_name(&self, app: &App) -> String {
-        self.target().name_in(app.document.song())
+        self.target().name_in(app.session.document.song())
     }
 }
 
@@ -62,7 +62,7 @@ impl Identity for ScenePage {
 
     fn duration(&self, app: &App) -> ReportedTime {
         ReportedTime::Seconds(
-            Lengths::estimate(app.document.setlist(), app.document.song())
+            Lengths::estimate(app.session.document.setlist(), app.session.document.song())
                 .scene_seconds(self.index),
         )
     }
@@ -90,7 +90,8 @@ impl SettingsPage for ScenePage {
     }
 
     fn remarks(&self, app: &App, width: usize) -> Vec<Text> {
-        let lengths = Lengths::estimate(app.document.setlist(), app.document.song());
+        let lengths =
+            Lengths::estimate(app.session.document.setlist(), app.session.document.song());
         let length = clock(lengths.scene_seconds(self.index));
         let words = [(fill::LENGTH, length.as_str().into())];
         let length_note = named(messages::MSG_SCENE_LENGTH_NOTE, &words);

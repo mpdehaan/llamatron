@@ -14,17 +14,17 @@ use crate::prelude::*;
 
 impl ArrangePage {
     pub(super) fn is_drum_track(app: &App, track: &str) -> bool {
-        app.document.song().track_type(track).is_drum()
+        app.session.document.song().track_type(track).is_drum()
     }
 
     /// Whether a track is muted, by its name.
     pub(super) fn is_muted(app: &App, track: &str) -> bool {
-        app.document.song().track(track).is_some_and(|held| held.get(&track::MUTE))
+        app.session.document.song().track(track).is_some_and(|held| held.get(&track::MUTE))
     }
 
     /// Whether a track is soloed, by its name.
     pub(super) fn is_soloed(app: &App, track: &str) -> bool {
-        app.document.song().track(track).is_some_and(|held| held.get(&track::SOLO))
+        app.session.document.song().track(track).is_some_and(|held| held.get(&track::SOLO))
     }
 
     pub(super) fn is_silenced(app: &App, track: &str) -> bool {

@@ -46,7 +46,7 @@ impl UiScreenReader {
     /// The tracker on the set, its screen of a size, after the keys; none where the set does not open.
     pub fn tracker(&self, keys: &[&str], size: UiScreenSize) -> Option<Tracker> {
         let mut tracker = Tracker::new(Document::open(&self.set).ok()?);
-        tracker.app.fluidsynth_installed = true;
+        tracker.app.session.fluidsynth_installed = true;
         tracker.resize(size.width, size.height);
         for key in keys {
             tracker.press(key);

@@ -29,7 +29,7 @@ fn new_set() -> App {
 
 #[test]
 fn default_octave_steps_to_the_highest_octave_and_stops() {
-    let mut tracker = Tracker::new(new_set().document);
+    let mut tracker = Tracker::new(new_set().session.document);
     tracker.app.show_page(Box::new(FieldPage::new(FilePage)));
     tracker.process_requests();
     let label = labels::MSG_DEFAULT_OCTAVE_LABEL;
@@ -39,13 +39,13 @@ fn default_octave_steps_to_the_highest_octave_and_stops() {
     for _ in MIN_OCTAVE..=MAX_OCTAVE {
         press(&mut tracker, &FieldKeys::MORE);
     }
-    let setlist = tracker.app.document.setlist();
+    let setlist = tracker.app.session.document.setlist();
     assert_eq!(setlist.own(&setlist::DEFAULT_OCTAVE), Some(MAX_OCTAVE));
 }
 
 #[test]
 fn step_size_shows_its_default_and_steps_to_the_next_size() {
-    let mut tracker = Tracker::new(new_set().document);
+    let mut tracker = Tracker::new(new_set().session.document);
     tracker.app.show_page(Box::new(FieldPage::new(FilePage)));
     tracker.process_requests();
     let label = labels::MSG_STEP_SIZE_LABEL;
@@ -57,13 +57,13 @@ fn step_size_shows_its_default_and_steps_to_the_next_size() {
     let place =
         STEP_SIZE_CHOICES.iter().position(|size| *size == DEFAULT_STEP_SIZE).unwrap_or_default();
     let next = STEP_SIZE_CHOICES[place + 1].to_string();
-    let own = tracker.app.document.setlist().own(&setlist::STEP_SIZE);
+    let own = tracker.app.session.document.setlist().own(&setlist::STEP_SIZE);
     assert_eq!(own.map(|size| size.to_string()), Some(next));
 }
 
 #[test]
 fn hide_visualizers_picks_modes_together_and_none_leaves_the_setting_out() {
-    let mut tracker = Tracker::new(new_set().document);
+    let mut tracker = Tracker::new(new_set().session.document);
     tracker.app.show_page(Box::new(FieldPage::new(FilePage)));
     tracker.process_requests();
     let label = labels::MSG_HIDE_VISUALIZERS_LABEL;
@@ -78,13 +78,13 @@ fn hide_visualizers_picks_modes_together_and_none_leaves_the_setting_out() {
         press(tracker, &PickKeys::DONE);
     };
     flip_the_mode(&mut tracker);
-    let hidden = tracker.app.document.setlist().own(&setlist::HIDDEN_VISUALIZERS);
+    let hidden = tracker.app.session.document.setlist().own(&setlist::HIDDEN_VISUALIZERS);
     assert_eq!(hidden, Some(vec![hidden_mode.to_string()]));
     assert!(Screen::of(&tracker)
         .value_at_cursor(label)
         .is_some_and(|shown| shown.starts_with(&shown_mode)));
     flip_the_mode(&mut tracker);
-    let setlist = tracker.app.document.setlist();
+    let setlist = tracker.app.session.document.setlist();
     assert!(setlist.own(&setlist::HIDDEN_VISUALIZERS).is_none());
 }
 
@@ -103,11 +103,11 @@ fn new_asks_about_unsaved_changes_then_starts_a_new_set() {
     let title = Screen::of(&tracker).dialog_title().unwrap_or_default();
     assert!(title.contains(messages::MSG_UNSAVED_TITLE), "{title}");
     assert_eq!(
-        tracker.app.document.path(),
+        tracker.app.session.document.path(),
         Some(path.as_path()),
         "nothing changes before the answer"
     );
     press(&mut tracker, &ConfirmKeys::ANSWER);
-    assert_eq!(tracker.app.document.path(), None);
+    assert_eq!(tracker.app.session.document.path(), None);
     assert_eq!(Screen::of(&tracker).status(), messages::MSG_STARTED_NEW);
 }

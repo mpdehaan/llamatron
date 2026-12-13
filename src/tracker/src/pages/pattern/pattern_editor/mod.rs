@@ -113,34 +113,35 @@ impl PatternEditor {
     }
 
     fn view(&self, app: &App) -> PatternEditorMode {
-        let pattern = app.document.setlist().pattern(&self.name);
+        let pattern = app.session.document.setlist().pattern(&self.name);
         match pattern.map(|pattern| pattern.get(&TRACK_TYPE)) {
             Some(TrackType::Kit) => PatternEditorMode::Kit,
-            Some(TrackType::Normal) if app.session.on_roll => PatternEditorMode::Roll,
+            Some(TrackType::Normal) if app.view.on_roll => PatternEditorMode::Roll,
             _ => PatternEditorMode::Rows,
         }
     }
 
     fn step_count(&self, app: &App) -> usize {
-        app.document
+        app.session
+            .document
             .setlist()
             .pattern(&self.name)
             .map_or(1, |pattern| pattern.step_count() as usize)
     }
 
     pub(super) fn rows<'a>(&self, app: &'a App) -> RowsViewInputs<'a> {
-        let setlist = app.document.setlist();
-        let song = app.document.song();
+        let setlist = app.session.document.setlist();
+        let song = app.session.document.song();
         #[expect(
             clippy::expect_used,
             reason = "the tracker closes the editor when its pattern is gone, and follows its renames"
         )]
         let pattern = setlist.pattern(&self.name).expect("the editor's pattern is in the set");
         let (keyswitch_slots, keyswitch_hint) =
-            slot_rows(&app.document, &self.name, self.opened_track.as_deref());
+            slot_rows(&app.session.document, &self.name, self.opened_track.as_deref());
         let (instrument, _) =
-            keyswitch_instrument(&app.document, &self.name, self.opened_track.as_deref());
-        let keyswitches = instrument_keyswitches(&app.document, instrument.as_deref());
+            keyswitch_instrument(&app.session.document, &self.name, self.opened_track.as_deref());
+        let keyswitches = instrument_keyswitches(&app.session.document, instrument.as_deref());
         let slot_names = (0..keyswitches.len()).map(|slot| slot_name(&keyswitches, slot)).collect();
         RowsViewInputs {
             setlist,
@@ -148,7 +149,7 @@ impl PatternEditor {
             pattern,
             name: self.name.clone(),
             scale: pattern_scale(setlist, song, &self.name),
-            open: &app.session.open_sections,
+            open: &app.view.open_sections,
             gauge_rows: self.rows.gauge_rows,
             default_octave: setlist.pattern_default_octave(pattern),
             keyswitch_slots,
@@ -164,7 +165,7 @@ impl PatternEditor {
     ) {
         let name = self.name.clone();
         let mut refusal = None;
-        app.document.change_set(|setlist| {
+        app.session.document.change_set(|setlist| {
             if let Some(pattern) = setlist.pattern_mut(&name) {
                 if let Err(problem) = change(pattern) {
                     refusal = Some(problem);
@@ -178,7 +179,7 @@ impl PatternEditor {
 
     fn whole_pattern_target(&self, app: &App) -> super::whole_pattern::PatternTarget {
         let step = self.cursor_step(app);
-        let setlist = app.document.setlist();
+        let setlist = app.session.document.setlist();
         #[expect(
             clippy::expect_used,
             reason = "the tracker closes the editor when its pattern is gone, and follows its renames"
@@ -186,7 +187,9 @@ impl PatternEditor {
         let pattern = setlist.pattern(&self.name).expect("the editor's pattern is in the set");
         let kind = pattern.get(&TRACK_TYPE);
         let scale_size = (!kind.is_drum())
-            .then(|| scales_of_pattern(setlist, app.document.song(), &self.name).first().cloned())
+            .then(|| {
+                scales_of_pattern(setlist, app.session.document.song(), &self.name).first().cloned()
+            })
             .flatten()
             .map(|scale| scale_half_steps(setlist, &scale).len() as i64);
         super::whole_pattern::PatternTarget {
@@ -244,7 +247,7 @@ impl Identity for PatternEditor {
 
     fn still_exists(&self, app: &App) -> bool {
         if instrument_previews::is_preview(&self.name) {
-            return app.document.setlist().pattern(&self.name).is_some();
+            return app.session.document.setlist().pattern(&self.name).is_some();
         }
         named_exists(app, SetSectionWords::PATTERNS, &self.name)
     }
@@ -284,8 +287,8 @@ impl Identity for PatternEditor {
     }
 
     fn duration(&self, app: &App) -> ReportedTime {
-        let setlist = app.document.setlist();
-        let song = app.document.song();
+        let setlist = app.session.document.setlist();
+        let song = app.session.document.song();
         let Some(pattern) = setlist.pattern(&self.name) else {
             return ReportedTime::Nothing;
         };
@@ -327,7 +330,7 @@ impl Page for PatternEditor {
             PatternEditorMode::Roll => self.roll_body(app, width, height),
             PatternEditorMode::Kit => {
                 let size = Size { width, height };
-                let pattern = app.document.setlist().pattern(&self.name);
+                let pattern = app.session.document.setlist().pattern(&self.name);
                 pattern.map_or(PageImage::unmapped(Vec::new()), |pattern| {
                     self.kit_body(app, pattern, size)
                 })
@@ -348,7 +351,7 @@ impl PatternEditor {
     /// What the status line says of the chord under the cursor, or nothing.
     fn chord_at_cursor(&self, app: &App) -> String {
         let step = self.cursor_step(app);
-        let setlist = app.document.setlist();
+        let setlist = app.session.document.setlist();
         let Some(pattern) = setlist.pattern(&self.name) else {
             return String::new();
         };
@@ -366,7 +369,7 @@ impl PatternEditor {
         if pattern.is_drum() {
             return String::new();
         }
-        let song = app.document.song();
+        let song = app.session.document.song();
         let scale = scales_of_pattern(setlist, song, &self.name)
             .first()
             .and_then(|name| chord_scale(setlist, name));

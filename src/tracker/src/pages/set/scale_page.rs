@@ -42,7 +42,7 @@ impl ScalePage {
     }
 
     fn uses_line(&self, app: &App) -> String {
-        let setlist = app.document.setlist();
+        let setlist = app.session.document.setlist();
         let counts = [
             (
                 songs_naming(setlist, SetSectionWords::SCALES, &self.name).len(),
