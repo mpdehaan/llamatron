@@ -16,6 +16,7 @@ use llamatron_core::editing::kinds::optional_list::OptionalListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::picker::ResetChoice;
 use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_math::constants::units::UNCHANGED_PERCENT;
@@ -55,10 +56,10 @@ fn type_lock(track: &Track, _around: &TrackContext<'_>) -> Option<&'static str> 
 }
 
 /// Why a track cannot be unmuted: FluidSynth has no channel left for it.
-fn unmute_refusal(track: &Track, around: &TrackContext<'_>, muted: &PlainValue) -> Option<String> {
+fn unmute_refusal(track: &Track, around: &TrackContext<'_>, muted: &PlainValue) -> Option<Refused> {
     let is_unmuted = *muted != PlainValue::Flag(true);
     (is_unmuted && !around.song.can_unmute(track))
-        .then(|| fluidsynth_full(errors::ERR_FLUIDSYNTH_TRACKS_FULL))
+        .then(|| Refused::said(fluidsynth_full(errors::ERR_FLUIDSYNTH_TRACKS_FULL)))
 }
 
 pub static MUTE: Setting<FlagKind> =

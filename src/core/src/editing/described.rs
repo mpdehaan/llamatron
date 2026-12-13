@@ -18,6 +18,7 @@ use crate::editing::kind::{TakesEveryValue, ValueKind};
 use crate::editing::kinds::whole_list::NumberList;
 use crate::editing::picker::{EmptyPicker, EndBehavior, PickerPage, PickerText, ResetChoice};
 use crate::editing::plain::PlainValue;
+use crate::editing::refused::Refused;
 use crate::editing::row::{CellLine, Readout};
 use crate::editing::setting::{Setting, SettingId};
 use crate::editing::settings::Settings;
@@ -101,7 +102,7 @@ type OfferedValues = Box<dyn Fn() -> KindValues>;
 type WriteSetting = Box<dyn Fn(&Settings) -> Option<Data>>;
 type CheckData = Box<dyn Fn(&Data) -> Result<(), NearestValueError>>;
 /// Why a value cannot be stored where the object stands; None where it can.
-type Refusal<O, C> = fn(&O, &C, &PlainValue) -> Option<String>;
+type Refusal<O, C> = fn(&O, &C, &PlainValue) -> Option<Refused>;
 /// A column of entries, headed or not.
 pub(crate) type ObjectSettingColumn<O, C> = (Option<&'static str>, Vec<ObjectSetting<O, C>>);
 
@@ -295,15 +296,12 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
     }
 
     /// The entry, refusing a value that cannot be stored where the object stands, saying why.
-    pub fn refusing(
-        self,
-        refusal: fn(&O, &C, &PlainValue) -> Option<String>,
-    ) -> ObjectSetting<O, C> {
+    pub fn refusing(self, refusal: Refusal<O, C>) -> ObjectSetting<O, C> {
         ObjectSetting { refusal: Some(refusal), ..self }
     }
 
     /// Why a value cannot be stored where the object stands; None where it can.
-    pub fn refusal(&self, object: &O, context: &C, value: &PlainValue) -> Option<String> {
+    pub fn refusal(&self, object: &O, context: &C, value: &PlainValue) -> Option<Refused> {
         self.refusal.and_then(|refusal| refusal(object, context, value))
     }
 

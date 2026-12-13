@@ -6,6 +6,7 @@
 //! clips by track.
 
 pub mod draw_settings;
+mod grabs;
 pub mod settings;
 #[cfg(test)]
 mod tests;

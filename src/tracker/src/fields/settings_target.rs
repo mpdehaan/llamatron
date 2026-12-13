@@ -11,6 +11,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings as _, ObjectSetting};
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::file::constants::file_format::SetSectionWords;
@@ -28,6 +29,7 @@ use llamatron_session::document::Document;
 use llamatron_synthesis::mixers::{MixerChannel, MixerPlace};
 use llamatron_synthesis::synth::sound::SynthSound;
 
+use crate::dialogs::MessageDialog;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::setting_specs;
 use crate::page_core::page::follow_name;
@@ -190,7 +192,10 @@ impl<T: LayoutObjectTarget> SettingsTarget for T {
             layout_row::<T>(setting)?.refusal(&object, &around, &plain)
         });
         match refusal {
-            Some(refusal) => app.refuse(&refusal),
+            Some(Refused { title: Some(title), lines }) => {
+                app.show_dialog(Box::new(MessageDialog::new(title, lines)));
+            }
+            Some(Refused { title: None, lines }) => app.refuse(&lines.concat()),
             None => self.change(app, stored_through::<T>(setting, value)),
         }
     }
@@ -486,7 +491,7 @@ impl LayoutObjectTarget for ClipRef {
     type Context<'a> = ClipContext<'a>;
 
     fn setting_specs(&self) -> &'static [SettingSpec<ClipRef>] {
-        setting_specs::clip::SETTINGS
+        &[]
     }
 
     fn object<'a>(

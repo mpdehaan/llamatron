@@ -100,11 +100,6 @@ impl Data {
         }
     }
 
-    /// The value as written, or None for nothing.
-    pub fn as_text(&self) -> Option<String> {
-        (!self.is_null()).then(|| self.as_written())
-    }
-
     /// A whole number as a stored value.
     pub fn whole(value: i64) -> Data {
         Data::Whole(i128::from(value))

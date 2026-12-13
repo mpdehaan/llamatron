@@ -16,12 +16,13 @@ use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::picker::{EmptyPicker, ResetChoice};
 use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::text::fill;
-use llamatron_strings::{errors, labels, legends, marks, messages, TemplateValue};
+use llamatron_strings::{errors, labels, legends, marks, messages, named, TemplateValue};
 
 use super::ClipSlot;
 use crate::file::constants::file_format::{ClipSlotWords, FileLayout, SetSectionWords};
@@ -194,6 +195,7 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
                 .when_empty(NO_OTHER_PATTERNS),
             ObjectSetting::through(&MORPH_STYLE, ClipSlot::set_morph_style),
             ObjectSetting::of(&GRAB_TRACK)
+                .refusing(circle_refusal)
                 .offering(other_tracks)
                 .resetting(TO_NONE)
                 .when_empty(NO_OTHER_TRACKS),
@@ -376,4 +378,20 @@ fn check_scale(value: &Data, names: Option<&dyn KnownNames>) -> Result<(), Neare
         fill: fill::SCALE,
     };
     lookup.check(value, names)
+}
+
+/// Why a clip cannot grab a track's notes: the grab would close a circle of grabs, each track waiting on the next.
+fn circle_refusal(
+    _clip: &ClipSlot,
+    around: &ClipContext<'_>,
+    chosen: &PlainValue,
+) -> Option<Refused> {
+    let other = chosen.choice_text()?;
+    let circle = around.song.grab_circle(around.scene, around.track, &other)?;
+    let shown = circle.join(marks::MSG_CIRCLE_ARROW);
+    let lines = vec![
+        named(errors::ERR_GRAB_CIRCLE, &[(fill::CIRCLE, shown.as_str().into())]),
+        errors::ERR_REMOVE_OTHER_GRAB.to_string(),
+    ];
+    Some(Refused::shown(errors::ERR_CIRCULAR_GRAB_TITLE, lines))
 }

@@ -10,7 +10,7 @@ use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::scene;
-use llamatron_model::objects::track_type::TrackType;
+use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_session::document::clips::NewClipPattern;
 use llamatron_session::document::history::Renames;
 use llamatron_session::document::settings::sorted_names;
@@ -24,7 +24,6 @@ use crate::fields::field_page::FormKeyEntry;
 use crate::fields::name_list::{
     carry, is_moving, list_index, listed_names, not_moving, on_listed_name, pick_up, put_down,
 };
-use crate::fields::setting_specs::clip::patterns_of_same_kind;
 use crate::fields::settings_target::{ClipRef, GeneratorOwner};
 use crate::fields::{
     tab_box, ButtonLayout, ColumnLayout, FieldLayout, MoveModeState, NameLayout, NameList,
@@ -376,3 +375,27 @@ fn add_new(app: &mut App, clip: &ClipRef, name: &str) {
 
 #[cfg(test)]
 mod tests;
+
+fn pattern_names(app: &App, clip: &ClipRef) -> Vec<String> {
+    let slot = clip.clip_in(app.session.document.song());
+    slot.map(|slot| slot.get(&clip::PATTERNS)).unwrap_or_default()
+}
+
+fn first_pattern(app: &App, clip: &ClipRef) -> String {
+    pattern_names(app, clip).into_iter().next().unwrap_or_default()
+}
+
+/// The patterns of the same kind as the clip's first, which its patterns may be picked from.
+fn patterns_of_same_kind(app: &App, clip: &ClipRef) -> Vec<String> {
+    let setlist = app.session.document.setlist();
+    let first = setlist.pattern(&first_pattern(app, clip));
+    let kind = first.map_or(TrackType::Normal, |pattern| pattern.get(&TRACK_TYPE));
+    let mut names = Vec::new();
+    for (name, _) in setlist.items(SetSectionWords::PATTERNS) {
+        let pattern = setlist.pattern(name);
+        if pattern.is_some_and(|pattern| pattern.get(&TRACK_TYPE) == kind) {
+            names.push(name.clone());
+        }
+    }
+    names
+}
