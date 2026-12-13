@@ -43,6 +43,8 @@ pub(crate) struct NumberField<'a> {
 #[derive(Clone, Debug, Default)]
 pub(crate) struct ChoiceField<'a> {
     pub(crate) label: &'a str,
+    /// The title of its picker; None for its label.
+    pub(crate) title: Option<&'a str>,
     pub(crate) choices: Vec<String>,
     pub(crate) unavailable: Vec<String>,
     pub(crate) names: Option<Vec<String>>,
@@ -159,7 +161,8 @@ impl Field {
     }
 
     pub(crate) fn choice(parts: ChoiceField<'_>) -> Field {
-        let ChoiceField { label, choices, unavailable, names, current, shown, leaves_out } = parts;
+        let ChoiceField { label, title, choices, unavailable, names, current, shown, leaves_out } =
+            parts;
         let value = shown.unwrap_or_else(|| current.to_string());
         let choice = ChoiceControl {
             choices,
@@ -168,6 +171,7 @@ impl Field {
             leaves_out: leaves_out.map(str::to_string),
             names,
             picked: None,
+            title: title.map(str::to_string),
         };
         Field::of_control(label, &value, choice)
     }

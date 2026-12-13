@@ -90,6 +90,7 @@ fn cells(settings: &GeneratorSettings, row: SectionSettings) -> Vec<Field> {
     }
     let how_much = Field::choice(ChoiceField {
         label: musician::MSG_PLAYED_LABEL,
+        title: None,
         choices: SectionForm::WORDS.iter().map(|form| form.to_string()).collect(),
         current: section.get(&PLAYED).word(),
         ..ChoiceField::default()

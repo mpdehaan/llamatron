@@ -22,6 +22,8 @@ pub(crate) struct ChoiceControl {
     pub(crate) leaves_out: Option<String>,
     pub(crate) names: Option<Vec<String>>,
     pub(crate) picked: Option<String>,
+    /// The title of its picker; None for its row's label.
+    pub(crate) title: Option<String>,
 }
 
 impl ChoiceControl {
@@ -63,7 +65,10 @@ impl FieldControl for ChoiceControl {
     }
 
     fn enter_outcome(&self, row: &Field) -> KeyOutcome {
-        KeyOutcome::OpenDialog(ChoiceControl::question(self, &row.label))
+        KeyOutcome::OpenDialog(ChoiceControl::question(
+            self,
+            self.title.as_deref().unwrap_or(&row.label),
+        ))
     }
 
     #[cfg(test)]
@@ -92,6 +97,7 @@ mod tests {
             leaves_out: None,
             names: None,
             picked: None,
+            title: None,
         }
     }
 

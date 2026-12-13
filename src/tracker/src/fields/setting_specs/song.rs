@@ -28,7 +28,6 @@ pub(crate) static SETTINGS: &[SettingSpec<SongRef>] = &[
     },
     SettingSpec { build_with: Some(entry_size_field), ..SettingSpec::hints(song::ENTRY_SIZE.id()) },
     SettingSpec { build_with: Some(scale_field), ..SettingSpec::hints(song::SCALE.id()) },
-    SettingSpec { build_with: Some(groove_field), ..SettingSpec::hints(song::GROOVE.id()) },
     SettingSpec { build_with: Some(genre_field), ..SettingSpec::hints(song::GENRE.id()) },
     SettingSpec { build_with: Some(subgenre_field), ..SettingSpec::hints(song::SUBGENRE.id()) },
     SettingSpec {
@@ -147,18 +146,6 @@ fn scale_field(app: &App, _song: &SongRef) -> Field {
         .with_question_unless(scale_question)
 }
 
-fn groove_question(app: &App) -> Question {
-    let names = sorted_names(&choice_values(app, song::GROOVE.id()));
-    let current = app.session.document.song().get(&song::GROOVE);
-    let title = messages::MSG_SONG_GROOVE_TITLE;
-    Question::choice_starting_at(title, names.clone(), names, &current)
-}
-
-fn groove_field(app: &App, _song: &SongRef) -> Field {
-    let shown = app.session.document.song().get(&song::GROOVE);
-    Field::stepped_picker(song::GROOVE.label(), &shown).with_stepped_question(groove_question)
-}
-
 /// The song's genre or its subgenre, which the song stores with the other.
 type Style = &'static Setting<TypedTextKind>;
 
@@ -180,6 +167,7 @@ fn style_field(app: &App, style: Style) -> Field {
     let current = value.unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string());
     let made = ChoiceField {
         label: style.label(),
+        title: None,
         choices: offered,
         current: &current,
         leaves_out: Some(marks::MSG_NONE_SHOWN),
@@ -213,6 +201,7 @@ fn response_field(app: &App, _song: &SongRef) -> Field {
     let names = choices.iter().map(|choice| shown_name(facts.as_ref(), choice)).collect();
     let made = ChoiceField {
         label: song::LIVE_RESPONSIVENESS.label(),
+        title: None,
         choices,
         names: Some(names),
         current: response,
@@ -265,6 +254,7 @@ fn visualizer_field(app: &App, _song: &SongRef) -> Field {
     }
     let made = ChoiceField {
         label: song::VISUALIZER.label(),
+        title: None,
         choices,
         names: Some(names),
         current: visualizer.unwrap_or(first),

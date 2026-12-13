@@ -19,7 +19,7 @@ use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_math::rational::Rational;
 use llamatron_strings::text::fill;
-use llamatron_strings::{errors, labels, marks};
+use llamatron_strings::{errors, labels, marks, messages};
 pub use llamatron_synthesis::song_mixers::{MASTER, MIXERS};
 
 use super::Song;
@@ -29,6 +29,7 @@ use crate::file::constants::file_format::{
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::live_responsiveness::{LiveResponsiveness, LIVE_RESPONSIVENESS_NAMES};
 use crate::objects::choices::visualizer::{Visualizer, VISUALIZER_NAMES};
+use crate::objects::naming::name_order;
 pub use crate::objects::pattern_settings::{ENTRY_SIZE, TIME_SIGNATURE};
 use crate::objects::row_choices::{groove_choices, plain_choices, scale_choices};
 use crate::objects::setlist::Setlist;
@@ -134,7 +135,10 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
             ObjectSetting::of(&TIME_SIGNATURE).offering(time_signatures),
             ObjectSetting::of(&ENTRY_SIZE).offering(entry_sizes),
             ObjectSetting::of(&SCALE).offering(scales),
-            ObjectSetting::of(&GROOVE).offering(grooves),
+            ObjectSetting::of(&GROOVE)
+                .offering(grooves)
+                .titled(messages::MSG_SONG_GROOVE_TITLE.to_string())
+                .not_cleared(),
             ObjectSetting::through(&GENRE, |song: &mut Song, genre: Option<String>| {
                 song.set_genre(genre.as_deref());
                 Ok(())
@@ -173,8 +177,11 @@ fn scales(_song: &Song, around: &SongContext<'_>) -> Vec<LabeledChoice> {
     scale_choices(around.set)
 }
 
+/// Every groove, in name order.
 fn grooves(_song: &Song, around: &SongContext<'_>) -> Vec<LabeledChoice> {
-    groove_choices(around.set)
+    let mut grooves = groove_choices(around.set);
+    grooves.sort_by_key(|choice| name_order(&choice.label));
+    grooves
 }
 
 fn genres(_song: &Song, _around: &SongContext<'_>) -> Vec<LabeledChoice> {

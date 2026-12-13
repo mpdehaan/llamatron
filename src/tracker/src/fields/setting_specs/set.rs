@@ -68,6 +68,7 @@ fn visualizer_field(app: &App, _set: &SetRef) -> Field {
     }
     let made = ChoiceField {
         label: setlist::VISUALIZER.label(),
+        title: None,
         choices,
         names: Some(names),
         current: current.unwrap_or(first),

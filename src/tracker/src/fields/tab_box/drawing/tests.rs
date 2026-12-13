@@ -164,6 +164,7 @@ fn choice_beside_a_field(current: &str, names: &[&str]) -> TabBox {
     let names: Vec<String> = names.iter().map(|name| name.to_string()).collect();
     let choice = Field::choice(ChoiceField {
         label: "Restart",
+        title: None,
         choices: names.clone(),
         unavailable: Vec::new(),
         names: Some(names),

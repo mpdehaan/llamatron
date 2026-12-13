@@ -115,6 +115,7 @@ fn chord_cell(bar: &ChordBar, texts: &ChordTexts, chord: Numeral, is_own: bool) 
     let cleared = bar.clone();
     let field = Field::choice(ChoiceField {
         label: &label,
+        title: None,
         choices: texts.numerals.clone(),
         names: Some(texts.names.clone()),
         current: texts.numeral_of(chord),

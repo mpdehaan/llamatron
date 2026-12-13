@@ -470,8 +470,10 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             entries.insert(0, (none.to_string(), FROM_ABOVE.to_string()));
         }
         let (names, choices) = entries.into_iter().unzip();
+        let title = self.facts.as_ref().and_then(|facts| facts.title.clone());
         let mut field = field::Field::choice(ChoiceField {
             label: &self.label(),
+            title: title.as_deref(),
             choices,
             names: Some(names),
             current: &current,

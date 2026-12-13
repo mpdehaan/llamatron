@@ -196,6 +196,7 @@ pub(crate) fn track_field(app: &App, label: &str, track: Option<String>) -> Fiel
     choices.extend(sorted_names(&tracks));
     let field = Field::choice(ChoiceField {
         label,
+        title: None,
         choices,
         current: &current,
         leaves_out: Some(none),
