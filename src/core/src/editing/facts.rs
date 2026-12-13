@@ -9,6 +9,7 @@ use crate::editing::control::ControlKind;
 use crate::editing::described::ObjectSetting;
 use crate::editing::format::Format;
 use crate::editing::inherited::InheritedFrom;
+use crate::editing::picker::PickerText;
 use crate::editing::plain::PlainValue;
 use crate::editing::row::CellLine;
 use crate::editing::value::{TypedReading, ValueAccess};
@@ -54,8 +55,9 @@ pub struct ResolvedRow {
     pub can_clear: bool,
     /// The measure the format's second field shows, where the row has one.
     pub measured: Option<f64>,
-    /// The title of the prompt a prompted row opens.
-    pub prompt: Option<String>,
+    /// The title of the prompt or picker the row opens.
+    pub title: Option<String>,
+    pub picker: PickerText,
     reading: TypedReading,
 }
 
@@ -102,7 +104,8 @@ impl ResolvedRow {
             unavailable: row.unavailable.map_or_else(Vec::new, |choices| choices(object, context)),
             can_clear: row.can_clear,
             measured: row.measured.as_ref().map(|measured| measured(object, context)),
-            prompt: row.prompt.clone(),
+            title: row.title.clone(),
+            picker: row.picker,
             reading: value.reading(),
         }
     }

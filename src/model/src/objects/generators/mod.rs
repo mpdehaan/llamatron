@@ -25,7 +25,7 @@ use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_strings::text::fill;
-use llamatron_strings::{errors, labels, named};
+use llamatron_strings::{errors, labels, marks, named};
 
 use crate::file::constants::file_format::{
     GeneratorRestart, TimeLengthWords, GENERATOR_ENABLED, GENERATOR_RESTART,
@@ -77,14 +77,16 @@ pub(crate) fn enabled_entry() -> ObjectSetting<GeneratorSettings, GeneratorSetti
 
 /// Its Every's entry, offering the plain lengths but the bar it takes where left out, and the length it holds.
 pub(crate) fn every_entry() -> ObjectSetting<GeneratorSettings, GeneratorSettingsContext> {
-    ObjectSetting::of(&EVERY).offering(|generator, _| {
-        let held = generator.own(&EVERY);
-        let mut choices = time_choices(held.as_ref().map(WrittenLength::as_written));
-        choices.retain(|choice| {
-            choice.value.choice_text().as_deref() != Some(TimeLengthWords::ONE_BAR)
-        });
-        choices
-    })
+    ObjectSetting::of(&EVERY)
+        .offering(|generator: &GeneratorSettings, _: &GeneratorSettingsContext| {
+            let held = generator.own(&EVERY);
+            let mut choices = time_choices(held.as_ref().map(WrittenLength::as_written));
+            choices.retain(|choice| {
+                choice.value.choice_text().as_deref() != Some(TimeLengthWords::ONE_BAR)
+            });
+            choices
+        })
+        .none_labeled(marks::MSG_ONE_BAR_SHOWN)
 }
 
 /// A generator's settings, held in its store by its kind's declarations.

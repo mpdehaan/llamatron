@@ -14,8 +14,7 @@ use llamatron_strings::legends;
 
 pub(crate) use self::keys::{KeyContext, SlotKeys};
 pub(crate) use self::kinds::{ButtonFace, ChoiceField, ChosenName, NumberField};
-pub(crate) use self::steps::{stepped, ChoiceStepper, EndBehavior};
-use crate::dialogs::MessageDialog;
+pub(crate) use self::steps::{stepped, ChoiceStepper};
 use crate::fields::controls::FieldControl;
 use crate::fields::handlers::Handlers;
 use crate::fields::question::KeyOutcome;
@@ -45,19 +44,6 @@ impl Edit {
             Edit::Text(text) => app.taken(kind.typed(text)),
             _ => None,
         }
-    }
-}
-
-#[derive(Clone, Copy)]
-pub(crate) struct Explanation {
-    pub(crate) title: &'static str,
-    pub(crate) line: &'static str,
-}
-
-impl Explanation {
-    pub(crate) fn show(&self, app: &mut App) {
-        let lines = vec![self.line.to_string()];
-        app.show_dialog(Box::new(MessageDialog::new(self.title, lines)));
     }
 }
 

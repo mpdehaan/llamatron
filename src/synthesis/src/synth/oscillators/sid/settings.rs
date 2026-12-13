@@ -55,7 +55,7 @@ impl HasLayout for SidOscillators {
             ObjectSetting::of(&RING_ON),
             ObjectSetting::of(&SYNC_ON),
             ObjectSetting::of(&INTERVAL),
-            ObjectSetting::of(&ARPEGGIO).prompted(prompt),
+            ObjectSetting::of(&ARPEGGIO).titled(prompt),
         ];
         entries.extend(detuning::entries());
         oscillators_layout(entries)

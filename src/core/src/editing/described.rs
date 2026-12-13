@@ -16,6 +16,7 @@ use crate::editing::format::Format;
 use crate::editing::inherited::{InheritedFrom, InheritedValue};
 use crate::editing::kind::{TakesEveryValue, ValueKind};
 use crate::editing::kinds::whole_list::NumberList;
+use crate::editing::picker::{EmptyPicker, EndBehavior, PickerText, ResetChoice};
 use crate::editing::plain::PlainValue;
 use crate::editing::row::{CellLine, Readout};
 use crate::editing::setting::{Setting, SettingId};
@@ -124,8 +125,9 @@ pub struct ObjectSetting<O, C = ()> {
     /// The measure the format's second field shows, worked out from the object where it stands, such as the hertz of an
     /// LFO's Rate.
     pub(crate) measured: Option<Readout<O, C>>,
-    /// The title of the prompt a prompted row opens.
-    pub(crate) prompt: Option<String>,
+    /// The title of the prompt or picker the row opens; None where it opens under its label.
+    pub(crate) title: Option<String>,
+    pub(crate) picker: PickerText,
     offering: Option<fn(&O, &C) -> Vec<LabeledChoice>>,
     range: Option<fn(&O, &C) -> RangeInclusive<i64>>,
     /// Where the row stands fixed showing a text in place of its value; None for a row always free.
@@ -177,7 +179,8 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             visibility: Visibility::Always,
             line: None,
             measured: None,
-            prompt: None,
+            title: None,
+            picker: PickerText::default(),
             offering: None,
             range: None,
             locked: None,
@@ -258,9 +261,40 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
         ObjectSetting { measured: Some(measure), ..self }
     }
 
-    /// The entry, typed in a prompt under a title of its own, such as an arpeggio's steps.
-    pub fn prompted(self, title: String) -> ObjectSetting<O, C> {
-        ObjectSetting { prompt: Some(title), ..self }
+    /// The entry, its prompt or picker under a title of its own, such as an arpeggio's steps or a scene's Scale.
+    pub fn titled(self, title: String) -> ObjectSetting<O, C> {
+        ObjectSetting { title: Some(title), ..self }
+    }
+
+    /// The entry, its picker's first choice giving the setting back to where it comes from when left out.
+    pub fn resetting(self, reset: ResetChoice) -> ObjectSetting<O, C> {
+        ObjectSetting { picker: PickerText { reset: Some(reset), ..self.picker }, ..self }
+    }
+
+    /// The entry, each choice of its picker explained by a text beside it.
+    pub fn described_by(
+        self,
+        descriptions: fn(&str) -> Option<&'static str>,
+    ) -> ObjectSetting<O, C> {
+        ObjectSetting {
+            picker: PickerText { descriptions: Some(descriptions), ..self.picker },
+            ..self
+        }
+    }
+
+    /// The entry, its choice of no value showing by a word of its own, such as a shape's whole span.
+    pub fn none_labeled(self, label: &'static str) -> ObjectSetting<O, C> {
+        ObjectSetting { picker: PickerText { none_label: Some(label), ..self.picker }, ..self }
+    }
+
+    /// The entry, its picker saying what is wrong where there is nothing to pick.
+    pub fn when_empty(self, empty: EmptyPicker) -> ObjectSetting<O, C> {
+        ObjectSetting { picker: PickerText { empty: Some(empty), ..self.picker }, ..self }
+    }
+
+    /// The entry, stepping past either end of its values coming round to the other.
+    pub fn wrapping(self) -> ObjectSetting<O, C> {
+        ObjectSetting { picker: PickerText { ends: EndBehavior::Wrap, ..self.picker }, ..self }
     }
 
     /// The entry, offering choices that depend on where the object stands, such as the scales of its set.
@@ -793,9 +827,9 @@ mod tests {
     #[test]
     fn a_prompted_rows_prompt_carries_its_title_and_a_row_not_prompted_has_none() {
         let level = ObjectSetting::<LevelAndDepthPanel>::of(&LEVEL);
-        assert_eq!(level.prompt, None);
-        let prompted = level.prompted(PANEL_LABEL.to_string());
-        assert_eq!(prompted.prompt.as_deref(), Some(PANEL_LABEL));
+        assert_eq!(level.title, None);
+        let prompted = level.titled(PANEL_LABEL.to_string());
+        assert_eq!(prompted.title.as_deref(), Some(PANEL_LABEL));
     }
 
     #[test]

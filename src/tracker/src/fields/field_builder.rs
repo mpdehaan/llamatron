@@ -11,10 +11,12 @@ use llamatron_core::editing::control::{ControlKind, Gauge};
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::inherited::InheritedFrom;
+use llamatron_core::editing::picker::{PickerText, ResetChoice};
 use llamatron_core::editing::plain;
 use llamatron_session::document::settings::sorted_names;
 
 use crate::dialogs::rename::NameQuestion;
+use crate::dialogs::MessageDialog;
 use crate::fields::controls::number::TypedWith;
 use crate::fields::field::{self, ChoiceField, ChoiceStepper, Clearing, Edit, NumberField};
 use crate::fields::field_page::Node;
@@ -30,7 +32,7 @@ use crate::fields::pickers::{
     align_descriptions, name_or_above_question, name_question, FROM_ABOVE,
 };
 use crate::fields::question::Question;
-use crate::fields::setting_spec::{ResetOption, SettingSpec};
+use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::{FieldLabels, SettingsTarget};
 use crate::fields::tab_box::{self, TabBox, TabColumn};
 use crate::pages::generators::editors::own_editor_field;
@@ -171,9 +173,15 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         }
     }
 
-    /// The title of the setting's picker or prompt: its spec's, else its label.
+    /// What the setting's picker says beside its values, as its row declares it.
+    fn picker(&self) -> PickerText {
+        self.facts.as_ref().map(|facts| facts.picker).unwrap_or_default()
+    }
+
+    /// The title of the setting's picker or prompt: its row's, else its label.
     fn title(&self) -> String {
-        self.writer.spec.title.map_or_else(|| self.label(), str::to_string)
+        let title = self.facts.as_ref().and_then(|facts| facts.title.clone());
+        title.unwrap_or_else(|| self.label())
     }
 
     /// The name a value of the setting shows by: its row's choice's, else as it is stored.
@@ -220,7 +228,6 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     }
 
     fn unset_text(&self) -> String {
-        let spec = self.spec();
         if let Some(text) = self.facts.as_ref().and_then(|facts| facts.unset_text.clone()) {
             return text;
         }
@@ -228,14 +235,14 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             let from_above = InheritedLabel { value: &self.shown_name(&value), above };
             return from_above.shown();
         }
-        match spec.reset {
-            Some(reset) => reset.option.to_string(),
+        match self.picker().reset {
+            Some(reset) => reset.label.to_string(),
             None => self.shown_name(&self.default_text()),
         }
     }
 
     fn attach_reset(&self, field: &mut field::Field) {
-        if self.spec().reset.is_none() {
+        if self.picker().reset.is_none() {
             return;
         }
         field.clear = Some(Clearing::Reset);
@@ -247,12 +254,13 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     /// word, else the plain word.
     fn attach_default_clear(&self, field: &mut field::Field) {
         let has_default = self.default_value().is_some() || self.writer.omitted_default.is_some();
-        let offers_left_out = self.spec().none_label.is_some();
+        let offers_left_out = self.picker().none_label.is_some();
         let has_left_out_text = self.facts.as_ref().is_some_and(|facts| facts.unset_text.is_some());
         let returns =
             has_default || offers_left_out || has_left_out_text || self.above_value().is_some();
         let can_clear = self.can_clear();
-        if self.spec().reset.is_some() || field.handlers.clear.is_some() || !returns || !can_clear {
+        if self.picker().reset.is_some() || field.handlers.clear.is_some() || !returns || !can_clear
+        {
             return;
         }
         field.clear = Some(Clearing::Reset);
@@ -326,7 +334,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             ..NumberField::default()
         });
         field.handlers.change = Some(self.writer.on_change());
-        if self.spec().reset.is_none() && self.can_clear() {
+        if self.picker().reset.is_none() && self.can_clear() {
             // A number that plays something when left out returns to it; one that plays nothing is cleared.
             field.clear = Some(if left_out.is_some() { Clearing::Reset } else { Clearing::Clear });
             field.handlers.clear = Some(self.writer.on_event(None));
@@ -393,7 +401,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let typed = facts.effective.choice_text().unwrap_or_default();
         let shown = if typed.is_empty() { marks::MSG_NONE_SHOWN } else { typed.as_str() };
         let mut field = field::Field::opener(&self.label(), shown).with_clear(Clearing::Clear);
-        let title = facts.prompt.clone().unwrap_or_default();
+        let title = facts.title.clone().unwrap_or_default();
         Self::attach_question(&mut field, Question::Text { title, value: typed });
         field.handlers.change = Some(self.writer.on_change());
         field.handlers.clear = Some(self.writer.on_event(None));
@@ -426,7 +434,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
 
     /// The title of the prompt a number is typed in, where its row names one; else its label titles it.
     fn number_prompt(&self) -> Option<String> {
-        self.facts.as_ref()?.prompt.clone()
+        self.facts.as_ref()?.title.clone()
     }
 
     /// The key that types the number: none for a row only stepped.
@@ -438,7 +446,6 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     }
 
     fn choice_field(&self, choices: Vec<String>) -> field::Field {
-        let spec = self.spec();
         let own = self.current_text().filter(|text| !text.is_empty());
         let shown = match &own {
             Some(own) => self.cell_name(own),
@@ -448,7 +455,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let mut entries: Vec<(String, String)> =
             choices.into_iter().map(|choice| (self.shown_name(&choice), choice)).collect();
         // Left out with nothing above, a field offering the choice that leaves it out steps from that choice.
-        let left_out = spec.none_label.map(|_| FROM_ABOVE.to_string());
+        let left_out = self.picker().none_label.map(|_| FROM_ABOVE.to_string());
         let current = match self.inherited_value() {
             // The value from above stands first, marked with its source, and is not listed again unless held as the
             // object's own.
@@ -459,7 +466,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             }
             None => own.or(left_out).unwrap_or_else(|| self.default_text()),
         };
-        if let Some(none) = spec.none_label {
+        if let Some(none) = self.picker().none_label {
             entries.insert(0, (none.to_string(), FROM_ABOVE.to_string()));
         }
         let (names, choices) = entries.into_iter().unzip();
@@ -483,8 +490,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         if let Some(text) = self.facts.as_ref().and_then(|facts| facts.unset_text.clone()) {
             return text;
         }
-        let spec = self.spec();
-        match spec.none_label {
+        match self.picker().none_label {
             Some(none) => none.to_string(),
             None => self.cell_name(&self.default_text()),
         }
@@ -505,8 +511,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         default.unwrap_or_default()
     }
 
-    fn picker_field(&self, choices: &[String], reset: ResetOption) -> field::Field {
-        let spec = self.spec();
+    fn picker_field(&self, choices: &[String], reset: ResetChoice) -> field::Field {
         let shown = match self.current_text() {
             Some(own) => self.shown_name(&own),
             None => self.unset_text(),
@@ -514,7 +519,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let question = self.choices_question(choices, reset);
         let mut field = field::Field::stepped_picker(&self.label(), &shown);
         if let Some(mut steps) = ChoiceStepper::from_question(question.clone()) {
-            steps.ends = spec.at_ends;
+            steps.ends = self.picker().ends;
             field.handlers.step = Some(Rc::new(move |_, offset| steps.stepped(offset)));
         }
         Self::attach_question(&mut field, question);
@@ -523,11 +528,10 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         field
     }
 
-    fn choices_question(&self, choices: &[String], reset: ResetOption) -> Question {
-        let spec = self.spec();
-        let mut options = vec![reset.option.to_string()];
+    fn choices_question(&self, choices: &[String], reset: ResetChoice) -> Question {
+        let mut options = vec![reset.label.to_string()];
         options.extend(choices.iter().map(|each| self.shown_name(each)));
-        if let Some(descriptions) = spec.descriptions {
+        if let Some(descriptions) = self.picker().descriptions {
             let mut text = vec![reset.description.to_string()];
             text.extend(choices.iter().map(|each| descriptions(each).unwrap_or(each).to_string()));
             let rows: Vec<(String, String)> = options.into_iter().zip(text).collect();
@@ -540,20 +544,22 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     }
 
     fn named_field(&self, names: &[String]) -> field::Field {
-        let spec = self.spec();
         let own = self.current_text();
         let shown = own.clone().unwrap_or_else(|| self.unset_text());
         let mut field = field::Field::picker(&self.label(), &shown);
         let names = sorted_names(names);
-        match spec.no_choices_explanation {
-            Some(explanation) if names.is_empty() => {
-                field.handlers.open = Some(Rc::new(move |app| explanation.show(app)));
+        match self.picker().empty {
+            Some(empty) if names.is_empty() => {
+                let lines = vec![empty.line.to_string()];
+                field.handlers.open = Some(Rc::new(move |app| {
+                    app.show_dialog(Box::new(MessageDialog::new(empty.title, lines.clone())));
+                }));
             }
             _ => {
                 let title = self.title();
-                let question = match spec.reset {
+                let question = match self.picker().reset {
                     Some(reset) => {
-                        name_or_above_question(&title, reset.option, names, own.as_deref())
+                        name_or_above_question(&title, reset.label, names, own.as_deref())
                     }
                     None => name_question(&title, names, own.as_deref()),
                 };
@@ -683,7 +689,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             return self.named_field(&names);
         }
         if let Some(choices) = facts.and_then(ResolvedRow::choice_values) {
-            return match spec.reset {
+            return match self.picker().reset {
                 Some(reset) => self.picker_field(&choices, reset),
                 None => self.choice_field(choices),
             };

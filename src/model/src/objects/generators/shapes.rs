@@ -66,10 +66,12 @@ pub(crate) fn shape_entries<O: HasSettings, C, const SHAPE: usize>() -> Vec<Obje
     vec![
         ObjectSetting::of(&shape.start).unset_label(none),
         ObjectSetting::of(&shape.end).unset_label(none),
-        ObjectSetting::of(&shape.over).offering(|object, _| {
-            let held = object.own(&SHAPE_SETTINGS[SHAPE].over);
-            time_choices(held.as_ref().map(WrittenLength::as_written))
-        }),
+        ObjectSetting::of(&shape.over)
+            .offering(|object: &O, _: &C| {
+                let held = object.own(&SHAPE_SETTINGS[SHAPE].over);
+                time_choices(held.as_ref().map(WrittenLength::as_written))
+            })
+            .none_labeled(labels::MSG_WHOLE_SPAN),
         ObjectSetting::of(&shape.then),
     ]
 }

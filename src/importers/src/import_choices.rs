@@ -96,8 +96,10 @@ impl HasLayout for ImportChoices {
     }
 
     fn layout() -> ObjectLayout<ImportChoices> {
-        let step_size =
-            ObjectSetting::of(&STEP_SIZE).offering(step_sizes).unset_label(found_step_text);
+        let step_size = ObjectSetting::of(&STEP_SIZE)
+            .offering(step_sizes)
+            .unset_label(found_step_text)
+            .none_labeled(importing::MSG_IMPORT_AUTO);
         ObjectLayout::column(
             importing::MSG_IMPORT_TITLE,
             vec![

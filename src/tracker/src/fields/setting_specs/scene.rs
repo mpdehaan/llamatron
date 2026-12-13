@@ -13,29 +13,17 @@ use llamatron_strings::messages;
 use crate::fields::field::{Clearing, Edit, Field};
 use crate::fields::pickers::{groove_answer, groove_question};
 use crate::fields::question::Question;
-use crate::fields::setting_spec::{ResetOption, SettingSpec};
+use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::{SceneRef, SettingsTarget};
 use crate::prelude::*;
 use crate::widgets::controls::from_above::InheritedLabel;
 
 pub(crate) static SETTINGS: &[SettingSpec<SceneRef>] = &[
     SettingSpec {
-        title: Some(messages::MSG_RENAME_SCENE_PROMPT),
         prompt_initial: Some(|app, scene| scene.name_in(app.session.document.song())),
         ..SettingSpec::hints(scene::NAME.id())
     },
-    SettingSpec {
-        none_label: Some(marks::MSG_NONE_SHOWN),
-        ..SettingSpec::hints(scene::SECTION.id())
-    },
-    SettingSpec {
-        title: Some(messages::MSG_SCENE_SCALE_TITLE),
-        reset: Some(ResetOption { option: labels::MSG_SONG_OPTION, description: "" }),
-        ..SettingSpec::hints(scene::SCALE.id())
-    },
     SettingSpec { build_with: Some(groove_field), ..SettingSpec::hints(scene::GROOVE.id()) },
-    SettingSpec::whole_span(scene::DENSITY.over.id()),
-    SettingSpec::whole_span(scene::ARTICULATE.over.id()),
 ];
 
 fn groove_text(song: &Song, scene: &Scene) -> String {

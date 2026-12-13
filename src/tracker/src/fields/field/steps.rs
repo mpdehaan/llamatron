@@ -3,14 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The choices that `[` and `]` step through.
 
+use llamatron_core::editing::picker::EndBehavior;
+
 use crate::fields::question::Question;
 use crate::keys::stepping::offset_place;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum EndBehavior {
-    Stop,
-    Wrap,
-}
 
 pub(crate) struct ChoiceStepper {
     pub(crate) choices: Vec<String>,

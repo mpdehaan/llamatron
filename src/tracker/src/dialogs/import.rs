@@ -33,14 +33,9 @@ const MAX_NAMED_KEYS: usize = 2;
 
 impl LocalObject for ImportChoices {
     fn setting_specs() -> &'static [SettingSpec<LocalObjectTarget<ImportChoices>>] {
-        &SETTINGS
+        &[]
     }
 }
-
-static SETTINGS: [SettingSpec<LocalObjectTarget<ImportChoices>>; 1] = [SettingSpec {
-    none_label: Some(importing::MSG_IMPORT_AUTO),
-    ..SettingSpec::hints(llamatron_model::objects::pattern::STEP_SIZE.id())
-}];
 
 pub(crate) struct ImportDialog {
     import: Rc<MidiImport>,

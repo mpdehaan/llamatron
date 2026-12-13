@@ -18,6 +18,7 @@ use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::picker::ResetChoice;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
@@ -357,14 +358,18 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
     /// The scene's settings in the file's order, and its page's Settings tab.
     fn layout() -> ObjectLayout<Scene, SceneContext<'a>> {
         let mut entries = vec![
-            ObjectSetting::of(&NAME).named_apart_from(other_scene_names),
-            ObjectSetting::of(&SECTION),
+            ObjectSetting::of(&NAME)
+                .named_apart_from(other_scene_names)
+                .titled(messages::MSG_RENAME_SCENE_PROMPT.to_string()),
+            ObjectSetting::of(&SECTION).none_labeled(marks::MSG_NONE_SHOWN),
             ObjectSetting::of(&REPEAT),
         ];
         entries.push(
             ObjectSetting::of(&SCALE)
                 .offering(scales)
-                .inherited_from(InheritedFrom::Song, song_scale),
+                .inherited_from(InheritedFrom::Song, song_scale)
+                .titled(messages::MSG_SCENE_SCALE_TITLE.to_string())
+                .resetting(ResetChoice::labeled(labels::MSG_SONG_OPTION)),
         );
         entries.push(
             ObjectSetting::of(&TEMPO)

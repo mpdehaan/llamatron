@@ -84,7 +84,7 @@ fn control_entry(
         .labeled(label)
         .ranged(|_, _| 0..=i64::from(HIGHEST_CONTROL))
         .formatted_as(Format::filled(MSG_CC_SHOWN, fill::NUMBER))
-        .prompted(messages::MSG_MIDI_CC_TITLE.to_string())
+        .titled(messages::MSG_MIDI_CC_TITLE.to_string())
 }
 
 impl SoundListItem for MatrixRoute {

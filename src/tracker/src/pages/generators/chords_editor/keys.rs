@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The keys of the page that edits a progression.
 
+use llamatron_core::editing::picker::EndBehavior;
 use llamatron_model::file::constants::file_format::{PROGRESSION_CHORDS, TENSIONS};
 use llamatron_model::objects::generators::chords::{
     MAX_PROGRESSION_DEGREE, MAX_PROGRESSION_INVERSION, MIN_PROGRESSION_DEGREE,
@@ -21,24 +22,18 @@ fn choices_to_step(choices: &[&str]) -> Vec<String> {
     choices.iter().filter(|choice| !choice.is_empty()).map(|choice| choice.to_string()).collect()
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum ProgressionEndBehavior {
-    Stop,
-    Wrap,
-}
-
 /// None is the first choice.
 fn step_choice(
     choices: &[String],
     current: Option<&str>,
     offset: i64,
-    ends: ProgressionEndBehavior,
+    ends: EndBehavior,
 ) -> Option<String> {
     let length = choices.len() as i64 + 1;
     let position = current
         .and_then(|current| choices.iter().position(|choice| choice == current))
         .map_or(0, |index| index as i64 + 1);
-    let index = if ends == ProgressionEndBehavior::Stop {
+    let index = if ends == EndBehavior::Stop {
         (position + offset).clamp(0, length - 1)
     } else {
         (position + offset).rem_euclid(length)
@@ -102,7 +97,7 @@ impl ChordsEditor {
                     &choices_to_step(&ACCIDENTAL_CYCLE),
                     rows.accidentals[step].as_deref(),
                     offset,
-                    ProgressionEndBehavior::Wrap,
+                    EndBehavior::Wrap,
                 );
             }
             QUALITY_ROW => {
@@ -110,7 +105,7 @@ impl ChordsEditor {
                     &choices_to_step(PROGRESSION_CHORDS),
                     rows.qualities[step].as_deref(),
                     offset,
-                    ProgressionEndBehavior::Stop,
+                    EndBehavior::Stop,
                 );
             }
             SCALE_ROW => {
@@ -118,7 +113,7 @@ impl ChordsEditor {
                     &choices_to_step(SCALE_TYPES_IN_ORDER),
                     rows.scales[step].as_deref(),
                     offset,
-                    ProgressionEndBehavior::Stop,
+                    EndBehavior::Stop,
                 );
             }
             TENSION_ROW => {
@@ -127,7 +122,7 @@ impl ChordsEditor {
                 let current =
                     (rows.tensions[step].len() == 1).then(|| rows.tensions[step][0].clone());
                 rows.tensions[step] =
-                    step_choice(&cycle, current.as_deref(), offset, ProgressionEndBehavior::Stop)
+                    step_choice(&cycle, current.as_deref(), offset, EndBehavior::Stop)
                         .into_iter()
                         .collect();
             }
@@ -137,7 +132,7 @@ impl ChordsEditor {
                     .collect();
                 let current = rows.inversions[step].map(|inversion| inversion.to_string());
                 rows.inversions[step] =
-                    step_choice(&cycle, current.as_deref(), offset, ProgressionEndBehavior::Wrap)
+                    step_choice(&cycle, current.as_deref(), offset, EndBehavior::Wrap)
                         .and_then(|inversion| inversion.parse().ok());
             }
         }

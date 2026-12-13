@@ -12,7 +12,7 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_math::Rational;
-use llamatron_strings::errors;
+use llamatron_strings::{errors, marks};
 
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::time_lengths::time_choices;
@@ -244,28 +244,32 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
             MSG_RUSH_HEADING,
             ObjectSetting::of(&RUSH_STEPS),
             ObjectSetting::of(&RUSH_STEP)
-                .offering(|timing, _| step_choices(timing, TimingPart::Rush)),
+                .offering(|timing, _| step_choices(timing, TimingPart::Rush))
+                .none_labeled(marks::MSG_PATTERN_STEP_SHOWN),
             ObjectSetting::of(&RUSH_AMOUNT),
         ),
         (
             MSG_DRAG_HEADING,
             ObjectSetting::of(&DRAG_STEPS),
             ObjectSetting::of(&DRAG_STEP)
-                .offering(|timing, _| step_choices(timing, TimingPart::Drag)),
+                .offering(|timing, _| step_choices(timing, TimingPart::Drag))
+                .none_labeled(marks::MSG_PATTERN_STEP_SHOWN),
             ObjectSetting::of(&DRAG_AMOUNT),
         ),
         (
             MSG_SHORTEN_HEADING,
             ObjectSetting::of(&SHORTEN_STEPS),
             ObjectSetting::of(&SHORTEN_STEP)
-                .offering(|timing, _| step_choices(timing, TimingPart::Shorten)),
+                .offering(|timing, _| step_choices(timing, TimingPart::Shorten))
+                .none_labeled(marks::MSG_PATTERN_STEP_SHOWN),
             ObjectSetting::of(&SHORTEN_AMOUNT),
         ),
         (
             MSG_GLIDE_HEADING,
             ObjectSetting::of(&GLIDE_STEPS),
             ObjectSetting::of(&GLIDE_STEP)
-                .offering(|timing, _| step_choices(timing, TimingPart::Glide)),
+                .offering(|timing, _| step_choices(timing, TimingPart::Glide))
+                .none_labeled(marks::MSG_PATTERN_STEP_SHOWN),
             ObjectSetting::of(&GLIDE_AMOUNT).offering(glide_choices),
         ),
     ];

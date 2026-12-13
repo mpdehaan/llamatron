@@ -14,13 +14,14 @@ use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::picker::{EmptyPicker, ResetChoice};
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::text::fill;
-use llamatron_strings::{errors, labels, marks, messages, TemplateValue};
+use llamatron_strings::{errors, labels, legends, marks, messages, TemplateValue};
 
 use super::ClipSlot;
 use crate::file::constants::file_format::{ClipSlotWords, FileLayout, SetSectionWords};
@@ -147,6 +148,22 @@ impl HasSettings for ClipSlot {
     }
 }
 
+/// The first choice of a clip's Name, which gives the clip back its pattern's name: no word of its own.
+const PATTERNS_NAME: &str = "";
+/// The first choice of a clip's Direction, which gives the clip back its pattern's direction.
+const PATTERNS_DIRECTION: ResetChoice = ResetChoice {
+    label: labels::MSG_PATTERN_DIRECTION_OPTION,
+    description: legends::MSG_PATTERN_DIRECTION_WHAT,
+};
+/// The first choice of a clip's Morph and Grab track, which takes the clip's away.
+const TO_NONE: ResetChoice = ResetChoice::labeled(marks::MSG_NONE_SHOWN);
+const NO_OTHER_PATTERNS: EmptyPicker = EmptyPicker {
+    title: errors::ERR_NO_OTHER_PATTERNS_TITLE,
+    line: errors::ERR_ADD_ANOTHER_PATTERN,
+};
+const NO_OTHER_TRACKS: EmptyPicker =
+    EmptyPicker { title: errors::ERR_NO_OTHER_TRACKS_TITLE, line: errors::ERR_ADD_ANOTHER_TRACK };
+
 impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
     fn of(settings: Settings) -> ClipSlot {
         ClipSlot { settings }
@@ -155,7 +172,10 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
     /// The clip's settings in the file's order; its page places them itself.
     fn layout() -> ObjectLayout<ClipSlot, ClipContext<'a>> {
         let mut entries = vec![
-            ObjectSetting::of(&NAME).inherited_from(InheritedFrom::Pattern, first_pattern),
+            ObjectSetting::of(&NAME)
+                .inherited_from(InheritedFrom::Pattern, first_pattern)
+                .titled(messages::MSG_RENAME_CLIP_PROMPT.to_string())
+                .resetting(ResetChoice::labeled(PATTERNS_NAME)),
             ObjectSetting::through(&PATTERNS, ClipSlot::set_patterns),
             ObjectSetting::of(&CHAINS),
             ObjectSetting::of(&LOOP),
@@ -163,12 +183,24 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
             ObjectSetting::through(&REPEAT, ClipSlot::set_repeat),
             ObjectSetting::of(&DIRECTION)
                 .inherited_from(InheritedFrom::Pattern, pattern_direction)
-                .unset_label(several_directions),
-            ObjectSetting::through(&MORPH_TO, ClipSlot::set_morph_to).offering(morph_targets),
+                .unset_label(several_directions)
+                .titled(messages::MSG_PLAY_DIRECTION_TITLE.to_string())
+                .described_by(StepDirection::description_of)
+                .resetting(PATTERNS_DIRECTION)
+                .wrapping(),
+            ObjectSetting::through(&MORPH_TO, ClipSlot::set_morph_to)
+                .offering(morph_targets)
+                .resetting(TO_NONE)
+                .when_empty(NO_OTHER_PATTERNS),
             ObjectSetting::through(&MORPH_STYLE, ClipSlot::set_morph_style),
-            ObjectSetting::of(&GRAB_TRACK).offering(other_tracks),
+            ObjectSetting::of(&GRAB_TRACK)
+                .offering(other_tracks)
+                .resetting(TO_NONE)
+                .when_empty(NO_OTHER_TRACKS),
             ObjectSetting::of(&FOLLOW_ACTION).inherited_from(InheritedFrom::Set, set_follow_action),
             ObjectSetting::of(&SCALE)
+                .titled(messages::MSG_CLIP_SCALE_TITLE.to_string())
+                .resetting(ResetChoice::labeled(labels::MSG_SCENE_OPTION))
                 .offering(scales)
                 .inherited_from(InheritedFrom::Scene, scale_above),
             ObjectSetting::of(&VELOCITY),

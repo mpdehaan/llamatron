@@ -12,12 +12,11 @@ use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_model::objects::choices::drifted_value::DriftedValue;
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::generators::shapes::SWELL;
 use llamatron_model::objects::generators::timing::TimingPart;
 use llamatron_model::objects::generators::{
-    accompaniment, arp, chords, drift, hocket, musician, timing, CHORDS_FROM, EVERY,
+    accompaniment, arp, chords, drift, hocket, musician, timing, CHORDS_FROM,
 };
-use llamatron_model::objects::scene::{self, ARTICULATE, DENSITY};
+use llamatron_model::objects::scene;
 use llamatron_session::document::settings::sorted_names;
 use llamatron_strings::messages;
 
@@ -59,11 +58,6 @@ struct KindDrawing {
     specs: &'static [SettingSpec<GeneratorRef>],
     top: &'static [SettingId],
     tables: &'static [(SettingId, TableRows)],
-}
-
-/// A length of time whose first choice plays the pattern's step, the setting left out.
-const fn pattern_step(setting: SettingId) -> SettingSpec<GeneratorRef> {
-    SettingSpec { none_label: Some(marks::MSG_PATTERN_STEP_SHOWN), ..SettingSpec::hints(setting) }
 }
 
 /// A setting drawn by a field of its own.
@@ -120,22 +114,16 @@ pub(crate) fn table_of(kind: Option<&str>, setting: SettingId) -> Option<TableRo
 }
 
 pub(crate) static SETTINGS: &[SettingSpec<GeneratorRef>] = &[
-    pattern_step(arp::STEP.id()),
     built(arp::OFFSETS.id(), offsets_field),
     built(hocket::SOURCE.id(), |app, generator| {
         track_setting_field(app, generator, &hocket::SOURCE)
     }),
     built(CHORDS_FROM.id(), |app, generator| track_setting_field(app, generator, &CHORDS_FROM)),
     built(chords::PROGRESSION.id(), progression_field),
-    pattern_step(timing::RUSH_STEP.id()),
-    pattern_step(timing::DRAG_STEP.id()),
-    pattern_step(timing::SHORTEN_STEP.id()),
-    pattern_step(timing::GLIDE_STEP.id()),
     built(timing::RUSH_STEPS.id(), |app, timing| steps_field(app, timing, TimingPart::Rush)),
     built(timing::DRAG_STEPS.id(), |app, timing| steps_field(app, timing, TimingPart::Drag)),
     built(timing::SHORTEN_STEPS.id(), |app, timing| steps_field(app, timing, TimingPart::Shorten)),
     built(timing::GLIDE_STEPS.id(), |app, timing| steps_field(app, timing, TimingPart::Glide)),
-    SettingSpec { none_label: Some(marks::MSG_ONE_BAR_SHOWN), ..SettingSpec::hints(EVERY.id()) },
     built(drift::VELOCITY.a.id(), |app, drift| drift_row(app, drift, DriftedValue::Velocity)),
     built(drift::PROBABILITY.a.id(), |app, drift| drift_row(app, drift, DriftedValue::Probability)),
     built(drift::DEGREE.a.id(), |app, drift| drift_row(app, drift, DriftedValue::Degree)),
@@ -150,9 +138,6 @@ pub(crate) static SETTINGS: &[SettingSpec<GeneratorRef>] = &[
     built(drift::ROOT_PROBABILITY.a.id(), |app, drift| {
         drift_row(app, drift, DriftedValue::RootProbability)
     }),
-    SettingSpec::whole_span(DENSITY.over.id()),
-    SettingSpec::whole_span(SWELL.over.id()),
-    SettingSpec::whole_span(ARTICULATE.over.id()),
 ];
 
 fn offsets_text(offsets: &[Option<i64>]) -> String {

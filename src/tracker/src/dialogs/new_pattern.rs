@@ -66,8 +66,10 @@ impl HasLayout for NewPattern {
     }
 
     fn layout() -> ObjectLayout<NewPattern> {
-        let scale_length =
-            ObjectSetting::of(&SCALE_LENGTH).offering(scale_lengths).locked(drums_lock);
+        let scale_length = ObjectSetting::of(&SCALE_LENGTH)
+            .offering(scale_lengths)
+            .locked(drums_lock)
+            .none_labeled(marks::MSG_ANY_SCALE_LENGTH);
         let kind = ObjectSetting::of(&TRACK_TYPE);
         ObjectLayout::column(messages::MSG_NEW_PATTERN_TITLE, vec![scale_length, kind])
     }
@@ -75,14 +77,9 @@ impl HasLayout for NewPattern {
 
 impl LocalObject for NewPattern {
     fn setting_specs() -> &'static [SettingSpec<LocalObjectTarget<NewPattern>>] {
-        &SETTINGS
+        &[]
     }
 }
-
-static SETTINGS: [SettingSpec<LocalObjectTarget<NewPattern>>; 1] = [SettingSpec {
-    none_label: Some(marks::MSG_ANY_SCALE_LENGTH),
-    ..SettingSpec::hints(SCALE_LENGTH.id())
-}];
 
 fn scale_lengths(_pattern: &NewPattern, _around: &()) -> Vec<LabeledChoice> {
     let length = |length: i64| LabeledChoice::of(PlainValue::Whole(length), length.to_string());

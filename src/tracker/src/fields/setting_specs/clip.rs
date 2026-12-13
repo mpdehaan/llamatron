@@ -6,61 +6,19 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::clip;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
-use llamatron_strings::{errors, legends, messages};
+use llamatron_strings::errors;
 
 use crate::dialogs::MessageDialog;
-use crate::fields::field::{EndBehavior, Explanation};
-use crate::fields::setting_spec::{ResetOption, SettingSpec};
+use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::{ClipRef, LayoutObjectTarget as _, SettingsTarget};
 use crate::prelude::*;
 
-const TO_NONE: ResetOption = ResetOption { option: marks::MSG_NONE_SHOWN, description: "" };
-
 pub(crate) static SETTINGS: &[SettingSpec<ClipRef>] = &[
-    SettingSpec {
-        title: Some(messages::MSG_RENAME_CLIP_PROMPT),
-        reset: Some(ResetOption { option: "", description: "" }),
-        ..SettingSpec::hints(clip::NAME.id())
-    },
-    SettingSpec {
-        title: Some(messages::MSG_PLAY_DIRECTION_TITLE),
-        descriptions: Some(StepDirection::description_of),
-        reset: Some(ResetOption {
-            option: labels::MSG_PATTERN_DIRECTION_OPTION,
-            description: legends::MSG_PATTERN_DIRECTION_WHAT,
-        }),
-        at_ends: EndBehavior::Wrap,
-        ..SettingSpec::hints(clip::DIRECTION.id())
-    },
     SettingSpec { store_with: Some(store_repeat), ..SettingSpec::hints(clip::REPEAT.id()) },
-    SettingSpec {
-        reset: Some(TO_NONE),
-        no_choices_explanation: Some(Explanation {
-            title: errors::ERR_NO_OTHER_PATTERNS_TITLE,
-            line: errors::ERR_ADD_ANOTHER_PATTERN,
-        }),
-        store_with: Some(store_morph),
-        ..SettingSpec::hints(clip::MORPH_TO.id())
-    },
-    SettingSpec {
-        title: Some(messages::MSG_CLIP_SCALE_TITLE),
-        reset: Some(ResetOption { option: labels::MSG_SCENE_OPTION, description: "" }),
-        ..SettingSpec::hints(clip::SCALE.id())
-    },
-    SettingSpec {
-        reset: Some(TO_NONE),
-        no_choices_explanation: Some(Explanation {
-            title: errors::ERR_NO_OTHER_TRACKS_TITLE,
-            line: errors::ERR_ADD_ANOTHER_TRACK,
-        }),
-        store_with: Some(store_grab_track),
-        ..SettingSpec::hints(clip::GRAB_TRACK.id())
-    },
-    SettingSpec::whole_span(clip::DENSITY.over.id()),
-    SettingSpec::whole_span(clip::ARTICULATE.over.id()),
+    SettingSpec { store_with: Some(store_morph), ..SettingSpec::hints(clip::MORPH_TO.id()) },
+    SettingSpec { store_with: Some(store_grab_track), ..SettingSpec::hints(clip::GRAB_TRACK.id()) },
 ];
 
 fn pattern_names(app: &App, clip: &ClipRef) -> Vec<String> {

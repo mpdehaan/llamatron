@@ -12,7 +12,7 @@ use llamatron_core::editing::kinds::optional_list::OptionalListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_strings::errors;
+use llamatron_strings::{errors, marks};
 
 use crate::file::constants::file_format::{StepDirectionWords, StrumDirectionWords};
 use crate::kinds::checked::CheckedKind;
@@ -122,7 +122,7 @@ fn step_choices(arp: &GeneratorSettings, _: &GeneratorSettingsContext) -> Vec<La
 /// An Arp's settings in its file's order, its page showing all but Enabled under its notes' heading.
 pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
     let notes = vec![
-        ObjectSetting::of(&STEP).offering(step_choices),
+        ObjectSetting::of(&STEP).offering(step_choices).none_labeled(marks::MSG_PATTERN_STEP_SHOWN),
         ObjectSetting::of(&ORDER),
         ObjectSetting::of(&OCTAVE_RANGE),
         ObjectSetting::of(&OCTAVE_JUMP),
