@@ -11,6 +11,7 @@ use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
+use llamatron_session::document::addresses::ClipRef;
 use llamatron_session::document::clips::NewClipPattern;
 use llamatron_session::document::history::Renames;
 use llamatron_session::document::settings::sorted_names;
@@ -24,7 +25,7 @@ use crate::fields::field_page::FormKeyEntry;
 use crate::fields::name_list::{
     carry, is_moving, list_index, listed_names, not_moving, on_listed_name, pick_up, put_down,
 };
-use crate::fields::settings_target::{ClipRef, GeneratorOwner};
+use crate::fields::settings_target::GeneratorOwner;
 use crate::fields::{
     tab_box, ButtonLayout, ColumnLayout, FieldLayout, MoveModeState, NameLayout, NameList,
     PageLayout, SettingsPage, SettingsTarget, TabLayout,

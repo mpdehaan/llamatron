@@ -11,10 +11,10 @@ use llamatron_model::objects::setlist::uses::{
     clip_slots_naming, counted, join_in_sentence, scenes_naming, songs_naming,
 };
 use llamatron_model::values::scale::{scale_notes, ScaleType};
+use llamatron_session::document::addresses::ScaleRef;
 use llamatron_session::document::history::Renames;
 use llamatron_strings::messages;
 
-use crate::fields::settings_target::ScaleRef;
 use crate::fields::{layout, NameLayout, PageLayout, SettingsPage};
 use crate::keybindings::{KeyClass, ScalePage as Keys};
 use crate::page_core::page::{

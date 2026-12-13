@@ -5,12 +5,13 @@
 
 use llamatron_core::editing::setting::SettingId;
 use llamatron_model::objects::scene::{self, Scene};
+use llamatron_session::document::addresses::SceneRef;
 use llamatron_session::document::history::Renames;
 use llamatron_session::music::lengths::Lengths;
 use llamatron_session::playback::clock::clock;
 use llamatron_strings::messages;
 
-use crate::fields::settings_target::{GeneratorOwner, SceneRef};
+use crate::fields::settings_target::GeneratorOwner;
 use crate::fields::{NameLayout, PageLayout, SettingsPage, TabLayout};
 use crate::keybindings::{KeyClass, ScenePage as Keys};
 use crate::page_core::page::{editing_caption, HasKeyClass, Identity, ReportedTime};

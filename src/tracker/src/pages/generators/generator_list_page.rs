@@ -50,11 +50,19 @@ impl GeneratorListPage {
     }
 
     fn add(&self, app: &mut App) {
-        ask_to_add(app, self.holder.clone(), true);
+        ask_to_add(app, self.holder.clone(), AfterAdding::CursorToNew);
     }
 }
 
-pub(crate) fn ask_to_add(app: &mut App, holder: GeneratorOwner, moves_cursor: bool) {
+/// Where the cursor goes once a chain is added: onto it, on the holder's list of chains, or where it was, on a page that
+/// lists the chains among other things.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum AfterAdding {
+    CursorToNew,
+    CursorStays,
+}
+
+pub(crate) fn ask_to_add(app: &mut App, holder: GeneratorOwner, after: AfterAdding) {
     {
         let setlist = app.session.document.setlist();
         let offered = generators_to_add(setlist, holder.track_kind(app.session.document.song()));
@@ -78,7 +86,7 @@ pub(crate) fn ask_to_add(app: &mut App, holder: GeneratorOwner, moves_cursor: bo
                 names.push(generator.clone());
                 let added = (names.len() - 1).to_string();
                 page.store(app, names);
-                if moves_cursor {
+                if after == AfterAdding::CursorToNew {
                     app.cursor_to(&added);
                 }
             },

@@ -7,9 +7,10 @@ use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_screen_reader::reader::{go_to, press, Screen};
+use llamatron_session::document::addresses::SceneRef;
 
 use super::ListPage;
-use crate::fields::settings_target::{GeneratorOwner, SceneRef};
+use crate::fields::settings_target::GeneratorOwner;
 use crate::keybindings::{
     GeneratorsPage as GeneratorsKeys, ListPage as ListKeys, MainPage as MainKeys, Page as PageKeys,
 };

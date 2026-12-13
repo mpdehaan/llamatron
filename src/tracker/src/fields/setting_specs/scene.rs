@@ -4,9 +4,9 @@
 //! Specs for the settings of a scene.
 
 use llamatron_model::objects::scene;
+use llamatron_session::document::addresses::SceneRef;
 
 use crate::fields::setting_spec::SettingSpec;
-use crate::fields::settings_target::SceneRef;
 
 pub(crate) static SETTINGS: &[SettingSpec<SceneRef>] = &[SettingSpec {
     prompt_initial: Some(|app, scene| scene.name_in(app.session.document.song())),

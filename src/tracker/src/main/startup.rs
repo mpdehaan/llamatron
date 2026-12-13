@@ -6,11 +6,11 @@
 use std::path::Path;
 
 use llamatron_backend::protocol::live::SoundOutput;
+use llamatron_session::document::addresses::SceneRef;
 use llamatron_session::document::Document;
 use llamatron_session::playback::realtime::backend::send_sound_to;
 use llamatron_strings::{errors, messages, shown};
 
-use crate::fields::settings_target::SceneRef;
 use crate::keybindings::MainPage;
 use crate::keys::shown::first_key;
 use crate::main::launch::{LaunchProgress, StartupOptions};

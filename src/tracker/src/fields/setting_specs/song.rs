@@ -10,12 +10,13 @@ use llamatron_core::editing::setting::SettingId;
 use llamatron_model::objects::song;
 use llamatron_model::values::tables::time_signature::{MAX_BEATS, MIN_BEATS, UNITS_LISTED};
 use llamatron_model::values::time_signature::TimeSignature;
+use llamatron_session::document::addresses::SongRef;
 use llamatron_strings::{errors, messages};
 
 use crate::fields::field::{ChoiceStepper, Edit, Field};
 use crate::fields::question::Question;
 use crate::fields::setting_spec::SettingSpec;
-use crate::fields::settings_target::{SettingsTarget, SongRef};
+use crate::fields::settings_target::SettingsTarget;
 use crate::prelude::*;
 
 pub(crate) static SETTINGS: &[SettingSpec<SongRef>] = &[SettingSpec {

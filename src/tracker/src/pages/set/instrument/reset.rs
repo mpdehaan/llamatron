@@ -115,7 +115,7 @@ impl InstrumentEditor {
             return;
         };
         if let Some(changed) = target.reset(&Sound::of(instrument)) {
-            self.target().write_sound(app, &changed);
+            self.write_sound(app, &changed);
         }
     }
 }

@@ -5,10 +5,11 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::{clip, scene, track};
+use llamatron_session::document::addresses::{ClipRef, SceneRef, TrackRef};
 
 use super::{ArrangePage, CELL_PADDING};
 use crate::fields::field_page::FieldPage;
-use crate::fields::settings_target::{ClipRef, LayoutObjectTarget as _, SceneRef, TrackRef};
+use crate::fields::settings_target::LayoutObjectTarget as _;
 use crate::page_core::app::TrackSide;
 use crate::pages::arrange::details::{
     details_layout, CellPlace, DetailLine, DetailsLayout, Target,
@@ -63,8 +64,8 @@ impl ArrangePage {
     }
 
     pub(super) fn add_cell_chain(&self, app: &mut App) {
-        use crate::fields::settings_target::{GeneratorOwner, SceneRef, TrackRef};
-        use crate::pages::generators::generator_list_page::ask_to_add;
+        use crate::fields::settings_target::GeneratorOwner;
+        use crate::pages::generators::generator_list_page::{ask_to_add, AfterAdding};
         let Some(cell) = self.cursor_cell(app) else {
             return;
         };
@@ -73,8 +74,7 @@ impl ArrangePage {
             CellPlace::Scene(index) => GeneratorOwner::Scene(SceneRef { index }),
             CellPlace::Clip(scene, track) => GeneratorOwner::Clip(ClipRef { scene, track }),
         };
-        let moves_cursor = false;
-        ask_to_add(app, holder, moves_cursor);
+        ask_to_add(app, holder, AfterAdding::CursorStays);
     }
 
     /// Takes a chain out of a track's chains, by its place, through the track's own setter.

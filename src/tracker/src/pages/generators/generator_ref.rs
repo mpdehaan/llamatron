@@ -12,6 +12,8 @@ use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::generators::{GeneratorSettings, GeneratorSettingsContext, ENABLED};
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
+use llamatron_session::document::addressed::EditScope;
+use llamatron_session::document::addresses::TrackRef;
 use llamatron_session::document::history::Renames;
 use llamatron_session::document::Document;
 
@@ -19,9 +21,7 @@ use crate::fields::field::Field;
 use crate::fields::field_builder::{build_tab, setting_field, TargetContext};
 use crate::fields::layout::TabLayout;
 use crate::fields::setting_spec::SettingSpec;
-use crate::fields::settings_target::{
-    change_set, EditScope, GeneratorOwner, SettingsTarget, TrackRef,
-};
+use crate::fields::settings_target::{change_set, GeneratorOwner, SettingsTarget};
 use crate::fields::tab_box::FieldTab;
 use crate::page_core::page::{editing_caption, follow_name, item_crumb};
 use crate::pages::generators::editors::{self, is_drawn_on_top, table_of, PAGES_OF_SECTIONS};

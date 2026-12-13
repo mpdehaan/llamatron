@@ -4,6 +4,8 @@
 //! The set being edited, with its file, its current song and its history.
 
 mod adding;
+pub mod addressed;
+pub mod addresses;
 mod arrangement;
 pub mod clips;
 pub mod history;

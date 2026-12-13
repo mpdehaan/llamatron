@@ -5,11 +5,11 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::setlist;
+use llamatron_session::document::addresses::SetRef;
 use llamatron_strings::{characters, messages};
 
 use crate::fields::field::Field;
 use crate::fields::setting_spec::SettingSpec;
-use crate::fields::settings_target::SetRef;
 use crate::pages::set::notes_page::NotesPage;
 use crate::prelude::*;
 

@@ -6,12 +6,12 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::naming::new_name;
 use llamatron_model::objects::scene;
+use llamatron_session::document::addresses::SceneRef;
 use llamatron_strings::{errors, messages, names};
 
 use super::grid_cursor::{ArrangeGridCursor, GridRow};
 use super::ArrangePage;
 use crate::dialogs::MessageDialog;
-use crate::fields::settings_target::SceneRef;
 use crate::pages::arrange::arrange_page::edits::{ask_how_patterns_copy, confirm_delete};
 use crate::prelude::*;
 

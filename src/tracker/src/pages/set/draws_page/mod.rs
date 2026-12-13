@@ -13,6 +13,7 @@ use llamatron_model::objects::song::draw_settings::{
     CONDITIONS_REDRAW, DIRECTION, HIGHEST, LOWEST, SLOTS,
 };
 use llamatron_model::objects::song::Draw;
+use llamatron_session::document::addresses::DrawRef;
 use llamatron_strings::messages;
 
 use crate::fields::controls::number::TypedWith;
@@ -20,7 +21,7 @@ use crate::fields::controls::strip::StripControl;
 use crate::fields::field::{Clearing, Field, NumberField};
 use crate::fields::field_builder::{setting_field, TargetContext};
 use crate::fields::field_page::{FieldPageContent, FormKeyEntry, Node};
-use crate::fields::settings_target::{DrawRef, LayoutObjectTarget as _};
+use crate::fields::settings_target::LayoutObjectTarget as _;
 use crate::keybindings::{Binding, DrawsPage as Keys, KeyClass};
 use crate::page_core::page::{HasKeyClass, Identity};
 use crate::prelude::*;

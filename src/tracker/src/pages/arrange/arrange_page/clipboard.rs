@@ -5,11 +5,11 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::clip::{self, ClipSlot};
+use llamatron_session::document::addresses::SceneRef;
 use llamatron_strings::messages;
 
 use super::grid_cursor::{GridColumn, GridRow};
 use super::{move_scene_to, ArrangeColumn, ArrangePage, CutClipboard, CutTarget};
-use crate::fields::settings_target::SceneRef;
 use crate::prelude::*;
 
 impl ArrangePage {

@@ -6,9 +6,10 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::track;
+use llamatron_session::document::addresses::TrackRef;
 
 use super::ArrangePage;
-use crate::fields::settings_target::{SettingsTarget as _, TrackRef};
+use crate::fields::settings_target::SettingsTarget as _;
 use crate::prelude::*;
 
 impl ArrangePage {

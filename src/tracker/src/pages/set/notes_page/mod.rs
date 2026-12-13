@@ -5,10 +5,11 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::setlist;
+use llamatron_session::document::addresses::SetRef;
 use llamatron_strings::{characters, messages};
 
 use crate::dialogs::{ConfirmDialog, DefaultAnswer};
-use crate::fields::settings_target::{LayoutObjectTarget as _, SetRef};
+use crate::fields::settings_target::LayoutObjectTarget as _;
 use crate::keybindings::{KeyClass, NotesPage as Keys};
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place, ArrowDirection, StepWay};

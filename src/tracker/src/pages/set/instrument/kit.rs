@@ -55,7 +55,7 @@ impl InstrumentEditor {
         let mut kit = kit_of(&sound);
         kit.rename_voice(number, name);
         let changed = sound.with_part_value(OSCILLATORS, KIT_VOICES, kit.voices_data());
-        self.target().write_sound(app, &changed);
+        self.write_sound(app, &changed);
     }
 
     /// The columns of a sound whose oscillators are a kit: its voices' names, then the chosen voice's settings, the first

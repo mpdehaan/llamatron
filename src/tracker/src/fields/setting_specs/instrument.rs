@@ -5,6 +5,7 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::instrument::{Instrument, DEVICE};
+use llamatron_session::document::addresses::InstrumentRef;
 use llamatron_session::document::settings::sorted_names;
 use llamatron_session::playback::realtime::backend::device_port_names;
 use llamatron_strings::{messages, synths};
@@ -13,7 +14,6 @@ use crate::fields::field::{Clearing, Field};
 use crate::fields::pickers::name_or_above_question;
 use crate::fields::question::Question;
 use crate::fields::setting_spec::SettingSpec;
-use crate::fields::settings_target::InstrumentRef;
 use crate::prelude::*;
 
 pub(crate) static SETTINGS: &[SettingSpec<InstrumentRef>] =
@@ -21,12 +21,13 @@ pub(crate) static SETTINGS: &[SettingSpec<InstrumentRef>] =
 
 /// The MIDI device it plays through, picked from this computer's ports.
 fn device_field(app: &App, target: &InstrumentRef) -> Field {
-    let device = target.instrument(app).and_then(|instrument| instrument.own(&DEVICE));
+    let device =
+        target.instrument(&app.session.document).and_then(|instrument| instrument.own(&DEVICE));
     let shown = device.as_deref().unwrap_or(marks::MSG_NONE_SHOWN);
     let asker = target.clone();
     Field::picker(synths::MSG_DEVICE_LABEL, shown)
         .with_clear(Clearing::Clear)
-        .with_question(move |app| device_question(asker.instrument(app)))
+        .with_question(move |app| device_question(asker.instrument(&app.session.document)))
 }
 
 fn device_question(instrument: Option<&Instrument>) -> Question {

@@ -8,26 +8,23 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasLayout, HasSettings as _, ObjectSetting};
+use llamatron_core::editing::described::HasLayout;
 use llamatron_core::editing::facts::ResolvedRow;
-use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::clip::{self, ClipContext, ClipSlot};
 use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::objects::instrument::{Instrument, InstrumentContext, SOUND};
-use llamatron_model::objects::named::NamedScale;
-use llamatron_model::objects::scene::{self, Scene, SceneContext};
-use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::{Draw, Song, SongContext};
-use llamatron_model::objects::track::{self, Track, TrackContext};
+use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track_type::TrackType;
+use llamatron_model::objects::{clip, scene, track};
+use llamatron_session::document::addressed::{changed, stored_through, AddressedObject, EditScope};
+use llamatron_session::document::addresses::{
+    ClipRef, DrawRef, InstrumentRef, ScaleRef, SceneRef, SetRef, SongRef, TrackRef,
+};
 use llamatron_session::document::history::Renames;
 use llamatron_session::document::Document;
-use llamatron_synthesis::mixers::{MixerChannel, MixerPlace};
-use llamatron_synthesis::synth::sound::SynthSound;
+use llamatron_synthesis::mixers::MixerPlace;
 
 use crate::dialogs::MessageDialog;
 use crate::fields::setting_spec::SettingSpec;
@@ -40,17 +37,6 @@ use crate::widgets::controls::horizontal_gauge::GaugeLayout;
 pub(crate) struct FieldLabels {
     pub(crate) full: String,
     pub(crate) shown: String,
-}
-
-pub(crate) struct EditScope<'a> {
-    pub(crate) setlist: &'a mut Setlist,
-    pub(crate) song: &'a str,
-}
-
-impl EditScope<'_> {
-    pub(crate) fn song(&mut self) -> Option<&mut Song> {
-        self.setlist.song_mut(self.song)
-    }
 }
 
 pub(crate) trait SettingsTarget: Clone + 'static {
@@ -102,43 +88,18 @@ pub(crate) fn change_set(
     app: &mut App,
     change: impl FnOnce(&mut EditScope<'_>) -> Result<(), String>,
 ) {
-    let song = app.session.document.current_song_name().to_string();
-    let mut refused = None;
-    app.session.document.change_set_where(|setlist| {
-        let mut edited = EditScope { setlist, song: &song };
-        refused = change(&mut edited).err();
-        refused.is_none()
-    });
-    if let Some(refusal) = refused {
+    if let Err(refusal) = app.session.document.change_set_in(change) {
         app.refuse(&refusal);
     }
 }
 
-/// A target whose object lists its settings in its layout, so that its settings are read, written and described through
-/// the object's rows, written once below for every such target.
-pub(crate) trait LayoutObjectTarget: Clone + 'static {
-    type Object: for<'a> HasLayout<Self::Context<'a>>;
-    /// Where the object stands, which its rows read.
-    type Context<'a>;
-
+/// An addressed object as the tracker's pages draw and change it: how a page draws those of its settings it draws its own
+/// way, the generator owner it is, and its change, said on the status line where refused.
+pub(crate) trait LayoutObjectTarget: AddressedObject + Clone + 'static {
     /// How the target's page draws those of its settings it draws its own way.
     fn setting_specs(&self) -> &'static [SettingSpec<Self>]
     where
         Self: SettingsTarget;
-
-    /// The object, and where it stands; None where the document holds no such object.
-    fn object<'a>(
-        &'a self,
-        document: &'a Document,
-    ) -> Option<(Cow<'a, Self::Object>, Self::Context<'a>)>;
-
-    /// Changes the object in the set being edited through its own setters, or says why it refused the change; nothing
-    /// where the set holds no such object.
-    fn change_in(
-        &self,
-        edited: &mut EditScope<'_>,
-        change: impl FnOnce(&mut Self::Object) -> Result<(), ValueError>,
-    ) -> Result<(), String>;
 
     /// The track, scene or clip the target is; None for any other object.
     fn generator_owner(&self) -> Option<GeneratorOwner> {
@@ -156,24 +117,6 @@ pub(crate) trait LayoutObjectTarget: Clone + 'static {
     }
 }
 
-/// The object's row of a setting, its context standing wherever the caller's does.
-fn layout_row<'a, T: LayoutObjectTarget>(
-    setting: SettingId,
-) -> Option<ObjectSetting<T::Object, T::Context<'a>>> {
-    <T::Object as HasLayout<T::Context<'a>>>::layout().into_setting(setting)
-}
-
-/// A change to an object storing a value through its row of a setting.
-fn stored_through<T: LayoutObjectTarget>(
-    setting: SettingId,
-    value: Option<Data>,
-) -> impl FnOnce(&mut T::Object) -> Result<(), ValueError> {
-    move |object| match layout_row::<T>(setting) {
-        Some(row) => row.value().store(object, &PlainValue::of(value.as_ref())),
-        None => Ok(()),
-    }
-}
-
 impl<T: LayoutObjectTarget> SettingsTarget for T {
     type SettingId = SettingId;
 
@@ -182,16 +125,11 @@ impl<T: LayoutObjectTarget> SettingsTarget for T {
     }
 
     fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
-        let (object, _) = self.object(document)?;
-        layout_row::<T>(setting)?.value().own(&object).into_data()
+        AddressedObject::stored_value(self, document, setting)
     }
 
     fn write(&self, app: &mut App, setting: SettingId, value: Option<Data>) {
-        let plain = PlainValue::of(value.as_ref());
-        let refusal = self.object(&app.session.document).and_then(|(object, around)| {
-            layout_row::<T>(setting)?.refusal(&object, &around, &plain)
-        });
-        match refusal {
+        match self.refusal(&app.session.document, setting, value.as_ref()) {
             Some(Refused { title: Some(title), lines }) => {
                 app.show_dialog(Box::new(MessageDialog::new(title, lines)));
             }
@@ -201,257 +139,51 @@ impl<T: LayoutObjectTarget> SettingsTarget for T {
     }
 
     fn exists(&self, document: &Document) -> bool {
-        self.object(document).is_some()
+        AddressedObject::exists(self, document)
     }
 
     fn generator_owner(&self) -> Option<GeneratorOwner> {
         LayoutObjectTarget::generator_owner(self)
     }
 
-    /// The row's facts, the object's default worked out on an object of its settings alone.
     fn row_facts(&self, document: &Document, setting: SettingId) -> Option<ResolvedRow> {
-        let (object, context) = self.object(document)?;
-        let row = layout_row::<T>(setting)?;
-        let settings_only = <T::Object as HasLayout<T::Context<'_>>>::of(object.settings().clone());
-        Some(ResolvedRow::of(&row, &object, &context, &settings_only))
-    }
-}
-
-/// A change in place to an object the set holds, its refusal as text.
-fn changed<O>(
-    object: Option<&mut O>,
-    change: impl FnOnce(&mut O) -> Result<(), ValueError>,
-) -> Result<(), String> {
-    object.map_or(Ok(()), |object| change(object).map_err(ValueError::into_message))
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct SetRef;
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct ScaleRef {
-    pub(crate) name: String,
-}
-
-/// One of the current song's draws, AD to HD, by its name.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct DrawRef {
-    pub(crate) name: String,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct InstrumentRef {
-    pub(crate) name: String,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct SongRef;
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct TrackRef {
-    pub(crate) name: String,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct SceneRef {
-    pub(crate) index: usize,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct ClipRef {
-    pub(crate) scene: usize,
-    pub(crate) track: String,
-}
-
-impl TrackRef {
-    /// Stores the settings of the track's built-in generator of a kind, or takes it out with None.
-    pub(crate) fn write_built_in_in(
-        &self,
-        edited: &mut EditScope<'_>,
-        kind: &str,
-        settings: Option<&GeneratorSettings>,
-    ) -> Result<(), String> {
-        let track = edited.song().and_then(|song| song.track_mut(&self.name));
-        changed(track, |track| track.set_built_in(kind, settings))
-    }
-
-    pub(crate) fn named(name: &str) -> TrackRef {
-        TrackRef { name: name.to_string() }
-    }
-
-    pub(crate) fn track_in<'a>(&self, song: &'a Song) -> Option<&'a Track> {
-        song.track(&self.name)
-    }
-}
-
-impl SceneRef {
-    pub(crate) fn scene_in<'a>(&self, song: &'a Song) -> Option<&'a Scene> {
-        song.scenes().get(self.index)
-    }
-
-    /// The scene's name, or Scene and its number where it is left unnamed.
-    pub(crate) fn name_in(&self, song: &Song) -> String {
-        song.scene_name(self.index)
-    }
-}
-
-impl ClipRef {
-    pub(crate) fn scene_ref(&self) -> SceneRef {
-        SceneRef { index: self.scene }
-    }
-
-    pub(crate) fn track_ref(&self) -> TrackRef {
-        TrackRef::named(&self.track)
-    }
-
-    pub(crate) fn clip_in<'a>(&self, song: &'a Song) -> Option<&'a ClipSlot> {
-        self.scene_ref().scene_in(song)?.clip_slot(&self.track)
+        AddressedObject::row_facts(self, document, setting)
     }
 }
 
 impl LayoutObjectTarget for SetRef {
-    type Object = Setlist;
-    type Context<'a> = ();
-
     fn setting_specs(&self) -> &'static [SettingSpec<SetRef>] {
         setting_specs::set::SETTINGS
-    }
-
-    fn object<'a>(&'a self, document: &'a Document) -> Option<(Cow<'a, Setlist>, ())> {
-        Some((Cow::Borrowed(document.setlist()), ()))
-    }
-
-    fn change_in(
-        &self,
-        edited: &mut EditScope<'_>,
-        change: impl FnOnce(&mut Setlist) -> Result<(), ValueError>,
-    ) -> Result<(), String> {
-        changed(Some(&mut *edited.setlist), change)
     }
 }
 
 impl LayoutObjectTarget for ScaleRef {
-    type Object = NamedScale;
-    type Context<'a> = ();
-
     fn setting_specs(&self) -> &'static [SettingSpec<ScaleRef>] {
         &[]
-    }
-
-    fn object<'a>(&'a self, document: &'a Document) -> Option<(Cow<'a, NamedScale>, ())> {
-        Some((Cow::Borrowed(document.setlist().named_scale(&self.name)?), ()))
-    }
-
-    fn change_in(
-        &self,
-        edited: &mut EditScope<'_>,
-        change: impl FnOnce(&mut NamedScale) -> Result<(), ValueError>,
-    ) -> Result<(), String> {
-        changed(edited.setlist.named_scale_mut(&self.name), change)
     }
 }
 
 impl LayoutObjectTarget for DrawRef {
-    type Object = Draw;
-    type Context<'a> = ();
-
     fn setting_specs(&self) -> &'static [SettingSpec<DrawRef>] {
         &[]
-    }
-
-    fn object<'a>(&'a self, document: &'a Document) -> Option<(Cow<'a, Draw>, ())> {
-        Some((Cow::Owned(document.song().draw(&self.name)), ()))
-    }
-
-    /// The draw changes through its song: its slots are then held within its values, and values left out of order are
-    /// refused.
-    fn change_in(
-        &self,
-        edited: &mut EditScope<'_>,
-        change: impl FnOnce(&mut Draw) -> Result<(), ValueError>,
-    ) -> Result<(), String> {
-        edited.song().map_or(Ok(()), |song| song.change_draw(&self.name, change))
-    }
-}
-
-impl InstrumentRef {
-    pub(crate) fn instrument<'a>(&self, app: &'a App) -> Option<&'a Instrument> {
-        app.session.document.setlist().instrument(&self.name)
-    }
-
-    /// Stores the instrument's built-in sound whole, as the sound's fields change it.
-    pub(crate) fn write_sound(&self, app: &mut App, sound: &Data) {
-        self.change(app, |instrument| instrument.set(&SOUND, Some(SynthSound::from_data(sound))));
     }
 }
 
 impl LayoutObjectTarget for InstrumentRef {
-    type Object = Instrument;
-    type Context<'a> = InstrumentContext<'a>;
-
     fn setting_specs(&self) -> &'static [SettingSpec<InstrumentRef>] {
         setting_specs::instrument::SETTINGS
-    }
-
-    fn object<'a>(
-        &'a self,
-        document: &'a Document,
-    ) -> Option<(Cow<'a, Instrument>, InstrumentContext<'a>)> {
-        let setlist = document.setlist();
-        let instrument = setlist.instrument(&self.name)?;
-        Some((Cow::Borrowed(instrument), setlist.instrument_context(&self.name)?))
-    }
-
-    /// The instrument changes through its song's checks.
-    fn change_in(
-        &self,
-        edited: &mut EditScope<'_>,
-        change: impl FnOnce(&mut Instrument) -> Result<(), ValueError>,
-    ) -> Result<(), String> {
-        edited.setlist.change_instrument(&self.name, change)
     }
 }
 
 impl LayoutObjectTarget for SongRef {
-    type Object = Song;
-    type Context<'a> = SongContext<'a>;
-
     fn setting_specs(&self) -> &'static [SettingSpec<SongRef>] {
         setting_specs::song::SETTINGS
-    }
-
-    fn object<'a>(&'a self, document: &'a Document) -> Option<(Cow<'a, Song>, SongContext<'a>)> {
-        Some((Cow::Borrowed(document.song()), SongContext { set: document.setlist() }))
-    }
-
-    fn change_in(
-        &self,
-        edited: &mut EditScope<'_>,
-        change: impl FnOnce(&mut Song) -> Result<(), ValueError>,
-    ) -> Result<(), String> {
-        changed(edited.song(), change)
     }
 }
 
 impl LayoutObjectTarget for TrackRef {
-    type Object = Track;
-    type Context<'a> = TrackContext<'a>;
-
     fn setting_specs(&self) -> &'static [SettingSpec<TrackRef>] {
         &[]
-    }
-
-    fn object<'a>(&'a self, document: &'a Document) -> Option<(Cow<'a, Track>, TrackContext<'a>)> {
-        let (set, song) = (document.setlist(), document.song());
-        Some((Cow::Borrowed(self.track_in(song)?), TrackContext { set, song }))
-    }
-
-    fn change_in(
-        &self,
-        edited: &mut EditScope<'_>,
-        change: impl FnOnce(&mut Track) -> Result<(), ValueError>,
-    ) -> Result<(), String> {
-        changed(edited.song().and_then(|song| song.track_mut(&self.name)), change)
     }
 
     fn generator_owner(&self) -> Option<GeneratorOwner> {
@@ -460,25 +192,8 @@ impl LayoutObjectTarget for TrackRef {
 }
 
 impl LayoutObjectTarget for SceneRef {
-    type Object = Scene;
-    type Context<'a> = SceneContext<'a>;
-
     fn setting_specs(&self) -> &'static [SettingSpec<SceneRef>] {
         setting_specs::scene::SETTINGS
-    }
-
-    fn object<'a>(&'a self, document: &'a Document) -> Option<(Cow<'a, Scene>, SceneContext<'a>)> {
-        let song = document.song();
-        let around = SceneContext { set: document.setlist(), song };
-        Some((Cow::Borrowed(self.scene_in(song)?), around))
-    }
-
-    fn change_in(
-        &self,
-        edited: &mut EditScope<'_>,
-        change: impl FnOnce(&mut Scene) -> Result<(), ValueError>,
-    ) -> Result<(), String> {
-        changed(edited.song().and_then(|song| song.scene_mut(self.index)), change)
     }
 
     fn generator_owner(&self) -> Option<GeneratorOwner> {
@@ -487,33 +202,8 @@ impl LayoutObjectTarget for SceneRef {
 }
 
 impl LayoutObjectTarget for ClipRef {
-    type Object = ClipSlot;
-    type Context<'a> = ClipContext<'a>;
-
     fn setting_specs(&self) -> &'static [SettingSpec<ClipRef>] {
         &[]
-    }
-
-    fn object<'a>(
-        &'a self,
-        document: &'a Document,
-    ) -> Option<(Cow<'a, ClipSlot>, ClipContext<'a>)> {
-        let song = document.song();
-        let around =
-            ClipContext { set: document.setlist(), song, scene: self.scene, track: &self.track };
-        Some((Cow::Borrowed(self.clip_in(song)?), around))
-    }
-
-    fn change_in(
-        &self,
-        edited: &mut EditScope<'_>,
-        change: impl FnOnce(&mut ClipSlot) -> Result<(), ValueError>,
-    ) -> Result<(), String> {
-        let clip = edited
-            .song()
-            .and_then(|song| song.scene_mut(self.scene))
-            .and_then(|scene| scene.clip_slot_mut(&self.track));
-        changed(clip, change)
     }
 
     fn generator_owner(&self) -> Option<GeneratorOwner> {
@@ -521,32 +211,9 @@ impl LayoutObjectTarget for ClipRef {
     }
 }
 
-/// One of the current song's mixers as the mixers page edits it: its Volume, Mute and Character drawn from its rows,
-/// each stored through the mixer's object back into the song.
 impl LayoutObjectTarget for MixerPlace {
-    type Object = MixerChannel;
-    type Context<'a> = ();
-
     fn setting_specs(&self) -> &'static [SettingSpec<MixerPlace>] {
         &[]
-    }
-
-    fn object<'a>(&'a self, document: &'a Document) -> Option<(Cow<'a, MixerChannel>, ())> {
-        Some((Cow::Owned(document.song().mixer(*self)), ()))
-    }
-
-    fn change_in(
-        &self,
-        edited: &mut EditScope<'_>,
-        change: impl FnOnce(&mut MixerChannel) -> Result<(), ValueError>,
-    ) -> Result<(), String> {
-        let Some(song) = edited.song() else {
-            return Ok(());
-        };
-        let mut mixer = song.mixer(*self);
-        change(&mut mixer).map_err(ValueError::into_message)?;
-        song.set_mixer(*self, &mixer);
-        Ok(())
     }
 }
 
@@ -579,13 +246,9 @@ impl<O: LocalObject> LocalObjectTarget<O> {
     }
 }
 
-impl<O: LocalObject> LayoutObjectTarget for LocalObjectTarget<O> {
+impl<O: LocalObject> AddressedObject for LocalObjectTarget<O> {
     type Object = O;
     type Context<'a> = ();
-
-    fn setting_specs(&self) -> &'static [SettingSpec<LocalObjectTarget<O>>] {
-        O::setting_specs()
-    }
 
     fn object<'a>(&'a self, _document: &'a Document) -> Option<(Cow<'a, O>, ())> {
         Some((Cow::Owned(self.object()), ()))
@@ -598,28 +261,18 @@ impl<O: LocalObject> LayoutObjectTarget for LocalObjectTarget<O> {
     ) -> Result<(), String> {
         changed(Some(&mut *self.object.borrow_mut()), change)
     }
+}
+
+impl<O: LocalObject> LayoutObjectTarget for LocalObjectTarget<O> {
+    fn setting_specs(&self) -> &'static [SettingSpec<LocalObjectTarget<O>>] {
+        O::setting_specs()
+    }
 
     /// Changes the object alone, the set and its undo untouched; a refusal is said on the status line.
     fn change(&self, app: &mut App, change: impl FnOnce(&mut O) -> Result<(), ValueError>) {
         if let Err(refusal) = changed(Some(&mut *self.object.borrow_mut()), change) {
             app.refuse(&refusal);
         }
-    }
-}
-
-impl ClipRef {
-    /// Stores the settings of the clip's built-in generator of a kind, or takes it out with None.
-    pub(crate) fn write_built_in_in(
-        &self,
-        edited: &mut EditScope<'_>,
-        kind: &str,
-        settings: Option<&GeneratorSettings>,
-    ) -> Result<(), String> {
-        let clip = edited
-            .song()
-            .and_then(|song| song.scene_mut(self.scene))
-            .and_then(|scene| scene.clip_slot_mut(&self.track));
-        changed(clip, |clip| clip.set_built_in(kind, settings))
     }
 }
 
@@ -634,17 +287,29 @@ impl GeneratorOwner {
     /// The chains the holder lists, as the settings library holds them.
     pub(crate) fn chains(&self, document: &Document) -> Option<Data> {
         match self {
-            GeneratorOwner::Track(held) => held.stored_value(document, track::CHAINS.id()),
-            GeneratorOwner::Scene(scene) => scene.stored_value(document, scene::CHAINS.id()),
-            GeneratorOwner::Clip(held) => held.stored_value(document, clip::CHAINS.id()),
+            GeneratorOwner::Track(held) => {
+                AddressedObject::stored_value(held, document, track::CHAINS.id())
+            }
+            GeneratorOwner::Scene(scene) => {
+                AddressedObject::stored_value(scene, document, scene::CHAINS.id())
+            }
+            GeneratorOwner::Clip(held) => {
+                AddressedObject::stored_value(held, document, clip::CHAINS.id())
+            }
         }
     }
 
     pub(crate) fn set_chains(&self, app: &mut App, chains: Option<Data>) {
         match self {
-            GeneratorOwner::Track(held) => held.write(app, track::CHAINS.id(), chains),
-            GeneratorOwner::Scene(scene) => scene.write(app, scene::CHAINS.id(), chains),
-            GeneratorOwner::Clip(held) => held.write(app, clip::CHAINS.id(), chains),
+            GeneratorOwner::Track(held) => {
+                SettingsTarget::write(held, app, track::CHAINS.id(), chains);
+            }
+            GeneratorOwner::Scene(scene) => {
+                SettingsTarget::write(scene, app, scene::CHAINS.id(), chains);
+            }
+            GeneratorOwner::Clip(held) => {
+                SettingsTarget::write(held, app, clip::CHAINS.id(), chains);
+            }
         }
     }
 

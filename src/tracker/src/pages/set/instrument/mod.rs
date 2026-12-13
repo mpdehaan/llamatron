@@ -40,17 +40,20 @@ mod values;
 mod voice_part_settings;
 pub(in crate::pages::set) mod wiring;
 
+use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
-use llamatron_model::objects::instrument::{Instrument, SOUND_ENGINE};
+use llamatron_model::objects::instrument::{Instrument, SOUND, SOUND_ENGINE};
 use llamatron_model::objects::instrument_owner::{instrument_label, InstrumentOwner};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_session::constants::spec;
+use llamatron_session::document::addresses::InstrumentRef;
 use llamatron_session::document::history::Renames;
 use llamatron_session::playback::instrument_sound::Sound;
 use llamatron_strings::{messages, synths};
+use llamatron_synthesis::synth::sound::SynthSound;
 
 use self::voice_part_settings::plays_a_kit;
 use self::wiring::Wiring;
@@ -58,7 +61,7 @@ use crate::dialogs::rename::NameQuestion;
 use crate::fields::field::Field;
 use crate::fields::field_builder::{setting_field, TargetContext};
 use crate::fields::field_page::{FieldPageContent, FormKeyEntry, Node, PageSides};
-use crate::fields::settings_target::InstrumentRef;
+use crate::fields::settings_target::LayoutObjectTarget as _;
 use crate::fields::tab_box::TabBox;
 use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
 use crate::page_core::app::TrackSide;
@@ -145,7 +148,13 @@ impl InstrumentEditor {
     }
 
     fn instrument<'a>(&self, app: &'a App) -> Option<&'a Instrument> {
-        self.target().instrument(app)
+        self.target().instrument(&app.session.document)
+    }
+
+    /// Stores the instrument's built-in sound whole, as the sound's fields change it.
+    fn write_sound(&self, app: &mut App, sound: &Data) {
+        let sound = SynthSound::from_data(sound);
+        self.target().change(app, |instrument| instrument.set(&SOUND, Some(sound)));
     }
 
     /// The type of the instrument's track.
