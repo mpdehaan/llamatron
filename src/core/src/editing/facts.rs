@@ -138,11 +138,6 @@ impl ResolvedRow {
         choices.iter().find(|choice| choice.value.choice_key().as_deref() == Some(key))
     }
 
-    /// The value of the choice that has a key; None where no choice has it.
-    pub fn chosen(&self, key: &str) -> Option<PlainValue> {
-        Some(self.choice(key)?.value.clone())
-    }
-
     /// The keys of the choices, in their order.
     pub fn choice_values(&self) -> Option<Vec<String>> {
         let choices = self.choices.as_ref()?;

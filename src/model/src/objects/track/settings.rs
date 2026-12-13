@@ -14,20 +14,24 @@ use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::optional_list::OptionalListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
+use llamatron_core::editing::picker::ResetChoice;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_math::constants::units::UNCHANGED_PERCENT;
 use llamatron_midi::{MAX_CC_NUMBER, MAX_VELOCITY, MIN_CC_NUMBER, MIN_VELOCITY};
 use llamatron_strings::text::fill;
-use llamatron_strings::{errors, labels, marks};
+use llamatron_strings::{errors, labels, marks, messages};
 
 use super::Track;
 use crate::file::constants::file_format::TrackWords;
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::groove_choice::GrooveChoice;
 use crate::objects::instrument::Instrument;
-use crate::objects::song::Song;
+use crate::objects::row_choices::groove_or_off_choices;
+use crate::objects::scene;
+use crate::objects::setlist::Setlist;
+use crate::objects::song::{self, Song};
 use crate::objects::track_type::TRACK_TYPE;
 use crate::schema::validation::{check_chain_names, check_groove_choice, check_settings_map};
 use crate::values::note::{MAX_OCTAVE, MAX_VELOCITY_PERCENT, MIN_OCTAVE, MIN_VELOCITY_PERCENT};
@@ -37,8 +41,10 @@ const MAX_TRANSPOSE: i64 = 24;
 /// How many controller lanes a track has.
 pub const CC_LANES: usize = 4;
 
-/// Where a track stands: its song, which holds the instrument it may play through from another track.
+/// Where a track stands: its set, whose grooves it may choose, and its song, which holds the instrument it may play
+/// through from another track and the grooves its scenes choose.
 pub struct TrackContext<'a> {
+    pub set: &'a Setlist,
     pub song: &'a Song,
 }
 
@@ -177,7 +183,12 @@ impl<'a> HasLayout<TrackContext<'a>> for Track {
         ];
         entries.extend(lanes);
         entries.extend([
-            ObjectSetting::of(&GROOVE),
+            ObjectSetting::of(&GROOVE)
+                .offering(|_, around: &TrackContext<'_>| groove_or_off_choices(around.set))
+                .inherited_from(InheritedFrom::Song, song_groove)
+                .unset_label(scene_or_song_groove)
+                .titled(messages::MSG_TRACK_GROOVE_TITLE.to_string())
+                .resetting(ResetChoice::labeled(marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN)),
             ObjectSetting::of(&DEFAULT_VELOCITY)
                 .inherited_from(InheritedFrom::Instrument, instrument_velocity),
             ObjectSetting::of(&ACCENT),
@@ -206,6 +217,19 @@ fn cc_lane<'a>(lane: usize) -> ObjectSetting<Track, TrackContext<'a>> {
 }
 
 /// What a CC lane that sends no number shows.
+/// The song's groove, which a track plays where neither it nor its scene chooses one.
+fn song_groove(_track: &Track, around: &TrackContext<'_>) -> PlainValue {
+    PlainValue::Text(around.song.get(&song::GROOVE))
+}
+
+/// What a track's Groove shows while it chooses none and some scene of its song chooses one: that the scene's or the
+/// song's plays.
+fn scene_or_song_groove(_track: &Track, around: &TrackContext<'_>) -> Option<String> {
+    let scenes_choose =
+        around.song.scenes().iter().any(|scene| scene.own(&scene::GROOVE).is_some());
+    scenes_choose.then(|| marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN.to_string())
+}
+
 fn no_cc_number(_track: &Track, _around: &TrackContext<'_>) -> Option<String> {
     Some(marks::MSG_NONE_SHOWN.to_string())
 }

@@ -13,9 +13,10 @@ use llamatron_model::objects::choices::sound_engine::{SoundEngine, SOUND_ENGINE_
 use llamatron_model::objects::generators::arp;
 use llamatron_model::objects::generators::arp::OFFSETS;
 use llamatron_model::objects::generators::constants::generators;
+use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::instrument::ACCENT;
-use llamatron_model::objects::track;
-use llamatron_model::objects::track::settings::CC_LANES;
+use llamatron_model::objects::scene;
+use llamatron_model::objects::track::{self, settings::CC_LANES};
 use llamatron_model::values::note::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_screen_reader::reader::{
     go_down_to, go_right_to, go_to, press, press_until_visible, Screen,
@@ -279,6 +280,22 @@ fn groove_steps_through_from_above_off_and_the_grooves() {
     press(&mut tracker, &FieldKeys::LESS);
     press(&mut tracker, &FieldKeys::LESS);
     assert_eq!(groove(&tracker), None);
+}
+
+/// A track that chooses no groove, in a song where some scene chooses one, shows that the scene's or the song's plays.
+#[test]
+fn a_tracks_groove_says_the_scenes_or_the_songs_plays_where_a_scene_chooses_one() {
+    let mut tracker = on_the_bass_track();
+    let first_groove = sorted_names(&groove_names(&tracker.app))[0].clone();
+    let song = tracker.app.session.document.current_song_name().to_string();
+    tracker.app.session.document.change_set(|setlist| {
+        let scene = setlist.song_mut(&song).and_then(|song| song.scene_mut(0)).expect("a scene");
+        scene.set(&scene::GROOVE, Some(GrooveChoice::Named(first_groove))).expect("a groove");
+    });
+    let label = labels::MSG_GROOVE_LABEL;
+    go_to(&mut tracker, &[label]);
+    let shown = Screen::of(&tracker).value_at_cursor(label).unwrap_or_default();
+    assert!(shown.starts_with(marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN), "{shown}");
 }
 
 fn bass_arp_offsets(tracker: &Tracker) -> Option<Vec<Option<i64>>> {

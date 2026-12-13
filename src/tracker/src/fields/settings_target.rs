@@ -430,8 +430,8 @@ impl LayoutObjectTarget for TrackRef {
     }
 
     fn object<'a>(&'a self, document: &'a Document) -> Option<(Cow<'a, Track>, TrackContext<'a>)> {
-        let song = document.song();
-        Some((Cow::Borrowed(self.track_in(song)?), TrackContext { song }))
+        let (set, song) = (document.setlist(), document.song());
+        Some((Cow::Borrowed(self.track_in(song)?), TrackContext { set, song }))
     }
 
     fn change_in(

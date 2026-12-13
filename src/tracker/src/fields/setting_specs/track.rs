@@ -4,30 +4,21 @@
 //! Specs for the settings of a track.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
-use llamatron_model::objects::groove_choice::GrooveChoice;
-use llamatron_model::objects::scene;
-use llamatron_model::objects::song::{self, Song};
-use llamatron_model::objects::track::{self, Track};
+use llamatron_model::objects::track;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE, TRACK_TYPE_NAMES};
+use llamatron_strings::errors;
 use llamatron_strings::utils::pairs::lookup;
-use llamatron_strings::{errors, messages};
 
-use crate::fields::field::{Clearing, Edit, Field};
-use crate::fields::pickers::{groove_answer, groove_question};
-use crate::fields::question::Question;
+use crate::fields::field::Field;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::{SettingsTarget, TrackRef};
 use crate::prelude::*;
-use crate::widgets::controls::from_above::InheritedLabel;
 
 pub(crate) static SETTINGS: &[SettingSpec<TrackRef>] = &[
     SettingSpec { build_with: Some(kind_field), ..SettingSpec::hints(TRACK_TYPE.id()) },
     SettingSpec { store_with: Some(store_mute), ..SettingSpec::hints(track::MUTE.id()) },
-    SettingSpec { build_with: Some(groove_field), ..SettingSpec::hints(track::GROOVE.id()) },
 ];
 
 /// Mute or unmute a track. Unmuting is refused when FluidSynth has no channel for the track.
@@ -54,54 +45,4 @@ fn kind_field(app: &App, track: &TrackRef) -> Field {
 /// What a person sees a kind of track or pattern called.
 pub(crate) fn kind_name(kind: TrackType) -> &'static str {
     lookup(TRACK_TYPE_NAMES, &kind.word()).copied().unwrap_or_default()
-}
-
-fn scenes_choose_grooves(song: &Song) -> bool {
-    let mut any = false;
-    for scene in song.scenes() {
-        any = any || scene.own(&scene::GROOVE).is_some();
-    }
-    any
-}
-
-fn groove_text(song: &Song, track: &Track) -> String {
-    match track.own(&track::GROOVE) {
-        None if scenes_choose_grooves(song) => marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN.to_string(),
-        None => {
-            let song_groove = song.get(&song::GROOVE);
-            let from_song = InheritedLabel { value: &song_groove, above: InheritedFrom::Song };
-            from_song.shown()
-        }
-        Some(GrooveChoice::Without) => marks::MSG_GROOVE_OFF_SHOWN.to_string(),
-        Some(GrooveChoice::Named(name)) => name,
-    }
-}
-
-fn track_groove_question(app: &App, track: &TrackRef) -> Question {
-    let value = track.stored_value(&app.session.document, track::GROOVE.id());
-    let current = value.filter(|value| !value.is_null());
-    groove_question(
-        app,
-        messages::MSG_TRACK_GROOVE_TITLE,
-        marks::MSG_SCENE_OR_SONG_GROOVE_SHOWN,
-        current.as_ref(),
-    )
-}
-
-fn change_groove(app: &mut App, track: &TrackRef, change: &Edit) {
-    if let Edit::Choice(chosen) = change {
-        track.write(app, track::GROOVE.id(), groove_answer(chosen));
-    }
-}
-
-fn groove_field(app: &App, track: &TrackRef) -> Field {
-    let song = app.session.document.song();
-    let held = track.track_in(song);
-    let shown = held.map(|held| groove_text(song, held));
-    let asking = track.clone();
-    let changing = track.clone();
-    Field::stepped_picker(labels::MSG_GROOVE_LABEL, &shown.unwrap_or_default())
-        .with_clear(Clearing::Reset)
-        .with_stepped_question(move |app| track_groove_question(app, &asking))
-        .on_change(move |app, change| change_groove(app, &changing, change))
 }
