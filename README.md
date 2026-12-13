@@ -29,8 +29,8 @@ engines, slightly favoring classic synths, classic effects, and a weird mix of
 digital glitch/IDM/noise type instruments, all described in the web
 documentation.
 
-Llamatron can also record visualized demos of any song, with any synthesizer
-setup or FluidSynth, with minimal configuration, for sharing on YouTube.
+Llamatron can also record video demos of any song, with any synthesizer setup
+or FluidSynth, with minimal configuration, for sharing on YouTube.
 
 ## More Info
 
@@ -38,11 +38,6 @@ setup or FluidSynth, with minimal configuration, for sharing on YouTube.
 [mpdehaan.github.io/llamatron](https://mpdehaan.github.io/llamatron/)**
 
 ![The main screen of the tracker](docs/screenshots/main.svg)
-
-Watch the visualizers play a song on YouTube:
-
-[![llamatron's visualizers, on
-YouTube](https://img.youtube.com/vi/yt9NffJ1HF4/hqdefault.jpg)](https://www.youtube.com/watch?v=yt9NffJ1HF4)
 
 [![The Density demo, edm_density.yml, on
 YouTube](https://img.youtube.com/vi/68vSj5sSW3c/hqdefault.jpg)](https://www.youtube.com/watch?v=68vSj5sSW3c)

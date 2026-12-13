@@ -4,13 +4,11 @@
 //! The questions that fields ask in dialogs, and what the answers do.
 
 use crate::dialogs::{
-    DialogAnswer, GridPickerDialog, MultiPickerDialog, OnChoice, PickerDialog, PickerOption,
-    PromptDialog, SoundDialog,
+    DialogAnswer, GridPickerDialog, OnChoice, PickerDialog, PickerOption, PromptDialog, SoundDialog,
 };
 use crate::fields::field::Edit;
 use crate::prelude::*;
 use crate::widgets::panels::grid_picker::{GridPickerChoices, GridPickerPage};
-use crate::widgets::panels::pick_many::MultiPickerList;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Question {
@@ -22,10 +20,7 @@ pub(crate) enum Question {
         unavailable: Vec<usize>,
     },
     /// A text typed in a prompt, such as a name or a number, which the field reads as its setting takes it.
-    Text {
-        title: String,
-        value: String,
-    },
+    Text { title: String, value: String },
     Grid {
         title: String,
         options: Vec<String>,
@@ -42,12 +37,6 @@ pub(crate) enum Question {
         groups: Vec<(String, Vec<(String, usize)>)>,
         current: usize,
     },
-    Many {
-        title: String,
-        options: Vec<String>,
-        names: Vec<String>,
-        picked: Vec<String>,
-    },
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -63,7 +52,6 @@ pub(crate) enum KeyOutcome {
 pub(crate) enum PendingAnswer {
     Choice,
     Typed,
-    Many,
 }
 
 impl Question {
@@ -118,11 +106,6 @@ impl Question {
                 app.show_dialog(Box::new(PromptDialog::new(&title, &value)));
                 PendingAnswer::Typed
             }
-            Question::Many { title, options, names, picked } => {
-                let list = MultiPickerList { options, names, picked, cursor: 0 };
-                app.show_dialog(Box::new(MultiPickerDialog::new(&title, list)));
-                PendingAnswer::Many
-            }
         }
     }
 }
@@ -132,7 +115,6 @@ impl PendingAnswer {
         match (self, answer) {
             (PendingAnswer::Choice, DialogAnswer::Chosen(chosen)) => Some(Edit::Choice(chosen)),
             (PendingAnswer::Typed, DialogAnswer::Typed(text)) => Some(Edit::Text(text)),
-            (PendingAnswer::Many, DialogAnswer::Picked(picked)) => Some(Edit::Picked(picked)),
             _ => None,
         }
     }

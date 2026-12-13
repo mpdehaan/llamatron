@@ -11,12 +11,13 @@ use crate::prelude::*;
 use crate::screen::constants::styles;
 use crate::screen::style::Style;
 use crate::screen::text::{cell_width, centered_start};
-use crate::visualizers::picture::CHANNELS;
 use crate::widgets::map::Map;
 use crate::widgets::Widget;
 
 const TWO: f64 = 2.0;
 const SQUARE: i32 = 2;
+/// A color's channels: red, green and blue.
+const CHANNELS: usize = 3;
 
 type Rgb = [f64; CHANNELS];
 

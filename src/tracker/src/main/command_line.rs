@@ -13,7 +13,6 @@ use llamatron_strings::cli;
 
 use crate::main::launch::StartupOptions;
 use crate::prelude::*;
-use crate::visualizers::ported_modes;
 
 /// What every option starts with, which a value never does.
 const OPTION_START: &str = "--";
@@ -26,7 +25,6 @@ const TEMPLATE: &str = "--template";
 /// The launch options.
 const AUTOPLAY: &str = "--autoplay";
 const QUIT_WHEN_FINISHED: &str = "--autoplay-quit-when-finished";
-const VISUALIZER: &str = "--visualizer";
 const DETAILS: &str = "--details";
 const MAX_SECONDS: &str = "--max-seconds";
 const FOR_RECORDING: &str = "--launch-for-recording";
@@ -37,13 +35,11 @@ const SOUND_OUTPUT: &str = "--sound-output";
 const LIST_ROUTES: &str = "--list-routes";
 /// The listings that print and quit.
 const LIST_MIDI_PORTS: &str = "--list-midi-ports";
-const LIST_VISUALIZERS: &str = "--list-visualizers";
 const LIST_AUDIO_OUTPUTS: &str = "--list-audio-outputs";
 
-const LAUNCH_OPTIONS: [&str; 11] = [
+const LAUNCH_OPTIONS: [&str; 10] = [
     AUTOPLAY,
     QUIT_WHEN_FINISHED,
-    VISUALIZER,
     DETAILS,
     MAX_SECONDS,
     FOR_RECORDING,
@@ -56,12 +52,11 @@ const LAUNCH_OPTIONS: [&str; 11] = [
 const EXPORT_OPTIONS: [&str; 4] = [SONG, OUT, REPLACE, TEMPLATE];
 const OPTION_SEPARATOR: &str = ", ";
 
-/// What llamatron prints and quits on instead of opening: the MIDI output ports, the visualizers, the routes of a
-/// recording's take, or the sound outputs it can play to.
+/// What llamatron prints and quits on instead of opening: the MIDI output ports, the routes of a recording's take, or
+/// the sound outputs it can play to.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum PrintRequest {
     MidiPorts,
-    Visualizers,
     Routes,
     AudioOutputs,
 }
@@ -117,14 +112,12 @@ impl CommandLine {
                 self.launch.for_recording = true;
                 self.launch.interactive = true;
             }
-            VISUALIZER => self.launch.visualizer = Some(read_visualizer(value_after(words))?),
             MAX_SECONDS => self.launch.max_seconds = Some(read_seconds(value_after(words))?),
             MIDI_PORT => self.launch.midi_port = value_after(words),
             TRACK_ASSIGN => self.launch.track_assign = value_after(words),
             SOUND_OUTPUT => self.launch.sound_output = value_after(words),
             LIST_ROUTES => self.listing = Some(PrintRequest::Routes),
             LIST_MIDI_PORTS => self.listing = Some(PrintRequest::MidiPorts),
-            LIST_VISUALIZERS => self.listing = Some(PrintRequest::Visualizers),
             LIST_AUDIO_OUTPUTS => self.listing = Some(PrintRequest::AudioOutputs),
             _ => return Err(named(cli::ERR_CLI_UNKNOWN_OPTION, &[(fill::OPTION, option.into())])),
         }
@@ -171,20 +164,6 @@ fn given_among(options: &[&str], given: &[String]) -> String {
     let found: Vec<&str> =
         options.iter().copied().filter(|option| given.iter().any(|word| word == option)).collect();
     found.join(OPTION_SEPARATOR)
-}
-
-/// The visualizer mode a value names; refused, listing the modes, for one the program has no mode for.
-fn read_visualizer(value: Option<String>) -> Result<String, String> {
-    let modes = ported_modes();
-    let value = value.unwrap_or_default();
-    if modes.contains(&value.as_str()) {
-        return Ok(value);
-    }
-    let words = [
-        (fill::MODE, value.as_str().into()),
-        (fill::MODES, modes.join(OPTION_SEPARATOR).as_str().into()),
-    ];
-    Err(named(cli::ERR_CLI_UNKNOWN_VISUALIZER, &words))
 }
 
 /// The seconds a value names, a number at or above zero; refused for anything else.

@@ -18,7 +18,6 @@ use llamatron_core::editing::described::{HasLayout, HasSettings};
 use llamatron_core::editing::listing::move_in_list;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
-use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_math::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
@@ -27,15 +26,14 @@ use self::generator_order::order_step;
 pub use self::list_actions::UsedItemDeletion;
 pub use self::settings::{
     AUTHOR, DEFAULT_DRUM_OCTAVE, DEFAULT_FOLLOW_ACTION, DEFAULT_OCTAVE, DEFAULT_STEP_SIZE,
-    DESCRIPTION, GENERATOR_ORDER, HIDDEN_VISUALIZERS, NOTES, OCTAVE_LABELS, PROTECTED, REAL_TIME,
-    STEP_SIZE, TITLE, VERSION, VISUALIZER,
+    DESCRIPTION, GENERATOR_ORDER, NOTES, OCTAVE_LABELS, PROTECTED, REAL_TIME, STEP_SIZE, TITLE,
+    VERSION,
 };
 use crate::constants::problem_keys;
 use crate::file::constants::file_format::{FileLayout, SetSectionWords};
 use crate::file::layout::as_object_layout;
 use crate::file::migrations::migrated;
 use crate::file::unknown_kinds::without_unknown_kinds;
-use crate::objects::choices::visualizer::Visualizer;
 use crate::objects::fracturing::PatternCopies;
 use crate::objects::generators::GeneratorSettings;
 use crate::objects::instrument::{Instrument, InstrumentContext};
@@ -135,13 +133,11 @@ fn kind_of_section(section: &str) -> Option<&'static str> {
     GENERATOR_REGISTRY.iter().find(|entry| entry.section == section).map(|entry| entry.name)
 }
 
-/// The set's settings read from a file's data, its hidden visualizers put in the visualizers' order and its Generators
-/// page's order keeping only the steps it can name.
+/// The set's settings read from a file's data, its Generators page's order keeping only the steps it can name.
 fn settings_read(data: &Data) -> Result<Settings, ValueError> {
     let mut set = Setlist::of(Setlist::layout().settings_of(data));
     let order = sensible_generator_order(set.own(&GENERATOR_ORDER).as_ref());
     set.set(&GENERATOR_ORDER, order)?;
-    set.set_hidden_visualizers(set.own(&HIDDEN_VISUALIZERS))?;
     Ok(set.settings)
 }
 
@@ -708,20 +704,5 @@ impl Setlist {
     /// How long one pass through a pattern lasts: its steps times its step size, whatever the steps hold.
     pub fn pattern_length(&self, pattern: &Pattern) -> Rational {
         Rational::whole(pattern.step_count()) * self.pattern_step_size(pattern)
-    }
-
-    /// Stores the visualizers to leave out, each a visualizer's word, in the visualizers' own order; the setting left
-    /// out where they name none.
-    pub(crate) fn set_hidden_visualizers(
-        &mut self,
-        names: Option<Vec<String>>,
-    ) -> Result<(), ValueError> {
-        let names = names.unwrap_or_default();
-        let kept: Vec<String> = Visualizer::ALL
-            .iter()
-            .map(|visualizer| visualizer.word().to_string())
-            .filter(|word| names.contains(word))
-            .collect();
-        self.set(&HIDDEN_VISUALIZERS, Some(kept).filter(|kept| !kept.is_empty()))
     }
 }

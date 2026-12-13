@@ -25,8 +25,7 @@ pub(crate) use arrange::{ArrangePage, ClipPage, ScenePage, TrackEditor};
 pub(crate) use dialogs::{
     AboutDialog, ChoiceDialog, ChordDialog, ConfirmDialog, ExportDialog, GridChoiceDialog,
     GroupedChoiceDialog, HelpDialog, ImportDialog, ImportedDialog, KeyswitchDialog,
-    KeyswitchMapDialog, MessageDialog, NewPatternDialog, PickManyDialog, PromptDialog, QuitDialog,
-    SoundDialog,
+    KeyswitchMapDialog, MessageDialog, NewPatternDialog, PromptDialog, QuitDialog, SoundDialog,
 };
 pub(crate) use frameworks::{FieldPage, ListPage, OneRowEditor, WizardPage};
 pub(crate) use generators::{
@@ -202,12 +201,10 @@ pub(crate) mod Picker {
 }
 
 pub(crate) mod PickMany {
-    use super::{keys, Binding, KeyClass, KeyName, LegendWord};
+    use super::{keys, Binding, KeyName, LegendWord};
     pub(crate) static DONE: Binding = Binding::one(keys::ENTER, KeyName::ENTER, LegendWord::DONE);
     pub(crate) static FLIP: Binding = Binding::one(keys::SPACE, KeyName::SPACE, LegendWord::TOGGLE);
     pub(crate) use super::Picker::MOVE;
-    pub(crate) static CLASS: KeyClass =
-        KeyClass { name: "PickMany", keys: &[&MOVE, &FLIP, &DONE], help_only: &[] };
 }
 
 pub(crate) mod GridPicker {

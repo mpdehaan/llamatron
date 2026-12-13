@@ -4,8 +4,8 @@ Record a video of llamatron playing a set, with its sound, for sharing. One
 command plays the song on Arrange and records the terminal window. Recording
 works on a Mac only.
 
-Batch recording, staged visualizer videos, scrolling words and scene
-announcements are coming back in a later version.
+Batch recording, scrolling words and scene announcements are coming back in a
+later version.
 
 ## Requirements
 
@@ -26,10 +26,8 @@ From the project folder:
 make record SET=examples/learning/01_hello_world.yml OPTIONS="--sound own"
 ```
 
-Choose the clips or a visualizer when asked. A visualizer fills the whole
-window. Cycle alternates 15 seconds of Arrange with 15 seconds of each
-visualizer in turn. `01_hello_world.yml` lasts three seconds, so try it first.
-Leave the window alone until llamatron quits.
+`01_hello_world.yml` lasts three seconds, so try it first. Leave the window
+alone until llamatron quits.
 
 The video is `output/recordings/<set>.mov`, which YouTube accepts. Recording
 the same set again replaces it. Recording does not change the set's file.
@@ -86,8 +84,7 @@ way.
 | `--audio-device TEXT` | Records from the audio input whose name contains the text. The default is `BlackHole`. |
 | `--max-seconds N` | Stops after this many seconds. The default is fifteen minutes. |
 | `--window-id N` | Records that window, for terminals other than Terminal and iTerm2 |
-| `--visualizer NAME` | Records a visualizer ([Visualizers](VISUALIZERS.md)) |
-| `--clips` | Records the clips without asking |
+| `--clips` | Records the clips. This is the default. |
 | `--detail` | Records the clips with [Details View](ARRANGE.md#details-view) open |
 
 ## Tracker Launch Options
@@ -102,7 +99,6 @@ way.
 | `--interactive` | With `--launch-for-recording`, waits for the song to be started by hand |
 | `--max-seconds N` | Quits after this many seconds |
 | `--details` | Opens Arrange with Details View |
-| `--visualizer NAME` | Opens Arrange with a visualizer, playing |
 | `--midi-port TEXT` | Plays every track out of the MIDI port whose name contains the text, the first track on channel 1, the second on 2 and so on |
 | `--track-assign 1,1,2` | With `--midi-port`, chooses a channel for each track, in order |
 | `--list-routes` | With `--midi-port`, prints what each track plays through, and quits |

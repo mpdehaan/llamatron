@@ -28,7 +28,6 @@ use crate::file::constants::file_format::{
 };
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::live_responsiveness::{LiveResponsiveness, LIVE_RESPONSIVENESS_NAMES};
-use crate::objects::choices::visualizer::{Visualizer, VISUALIZER_NAMES};
 use crate::objects::naming::name_order;
 pub use crate::objects::pattern_settings::{ENTRY_SIZE, TIME_SIGNATURE};
 use crate::objects::row_choices::{groove_choices, plain_choices, scale_choices};
@@ -81,12 +80,6 @@ pub static LIVE_RESPONSIVENESS: Setting<ChoiceKind<LiveResponsiveness>> = Settin
 )
 .defaulting_to(LiveResponsiveness::NextBar)
 .error_text(errors::ERR_BAD_LIVE_RESPONSIVENESS);
-/// The visualizer Arrange shows for it; the set's where it is left out.
-pub static VISUALIZER: Setting<ChoiceKind<Visualizer>> = Setting::optional(
-    SongWords::VISUALIZER,
-    labels::MSG_VISUALIZER_LABEL,
-    ChoiceKind::named(VISUALIZER_NAMES),
-);
 /// The track whose instrument plays the notes a page previews; the page chooses where it is left out.
 pub static PREVIEW_INSTRUMENT: Setting<CheckedKind<String>> = Setting::optional(
     SongWords::PREVIEW_INSTRUMENT,
@@ -128,7 +121,6 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
             GROOVE.id(),
             LIVE_RESPONSIVENESS.id(),
             PREVIEW_INSTRUMENT.id(),
-            VISUALIZER.id(),
         ];
         ObjectLayout::filed(vec![
             ObjectSetting::of(&TEMPO).ranged(tempos),
@@ -157,7 +149,6 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
             .offering(subgenres)
             .none_labeled(marks::MSG_NONE_SHOWN),
             ObjectSetting::of(&LIVE_RESPONSIVENESS),
-            ObjectSetting::of(&VISUALIZER).none_labeled(labels::MSG_SETS_VISUALIZER_CHOICE),
             ObjectSetting::of(&PREVIEW_INSTRUMENT)
                 .offering(tracks)
                 .titled(messages::MSG_PREVIEW_INSTRUMENT_TITLE.to_string())

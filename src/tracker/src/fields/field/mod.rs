@@ -32,7 +32,6 @@ pub(crate) enum Edit {
     Clear,
     Adjust(i64),
     Enter,
-    Picked(Vec<String>),
 }
 
 impl Edit {

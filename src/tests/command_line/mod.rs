@@ -8,7 +8,6 @@ use std::process::Command;
 
 use llamatron_exporters::constants::export_kinds;
 use llamatron_midi::midi_file;
-use llamatron_model::objects::choices::constants::visualizers;
 use llamatron_strings::{cli, errors};
 use llamatron_tests::{from_top, set_path, test_names};
 
@@ -58,13 +57,11 @@ fn ran(arguments: &[&str]) -> (bool, String) {
     (run.status.success(), String::from_utf8_lossy(&run.stderr).to_string())
 }
 
-/// A visualizer the program has no mode for is refused, naming the modes it has; a launch option with --to is refused.
+/// A launch option with --to is refused.
 #[test]
 fn launch_options_are_checked_before_anything_opens() {
     let set = scale_set();
     let set = set.to_str().expect("a path of text");
-    let (worked, said) = ran(&[set, "--visualizer", test_names::NO_SUCH_MODE]);
-    assert!(!worked && said.contains(visualizers::LAVA_LAMP), "{said}");
     let (worked, said) = ran(&[set, "--to", export_kinds::MIDI, "--autoplay"]);
     assert!(!worked && said.contains("--autoplay"), "{said}");
 }

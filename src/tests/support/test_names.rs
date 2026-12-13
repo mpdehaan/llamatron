@@ -18,7 +18,6 @@ pub const KEYS: &str = "keys";
 pub const LEAD: &str = "lead";
 pub const MID: &str = "mid";
 pub const NOT_MADE_YET: &str = "not_made_yet";
-pub const NO_SUCH_MODE: &str = "no_such_mode";
 pub const ONE: &str = "one";
 pub const OUT_AND_SONG: &str = "out_and_song";
 pub const PANNED_GM: &str = "panned_gm";

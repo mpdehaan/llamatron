@@ -6,7 +6,6 @@
 pub mod clock;
 pub(crate) mod constants;
 pub mod exporting;
-pub mod heard;
 pub mod instrument_sound;
 pub mod realtime;
 pub mod silent_instruments;

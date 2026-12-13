@@ -147,12 +147,6 @@ impl Layer {
     }
 }
 
-pub trait Animated {
-    fn frame_interval(&self) -> Option<std::time::Duration>;
-
-    fn launch_visualizer(&self, app: &App, mode: &str);
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ListenOwner {
     ThisPage,
@@ -180,10 +174,6 @@ pub trait Page: Keyed {
 
     fn resting_status(&self, _app: &App) -> String {
         String::new()
-    }
-
-    fn animated(&self) -> Option<&dyn Animated> {
-        None
     }
 
     /// The lines the page keeps for its legend however few the keys where the cursor stands take, so that nothing

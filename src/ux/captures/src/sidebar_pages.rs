@@ -7,15 +7,11 @@
 
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
-use llamatron_strings::text::labels::{MSG_HIDE_VISUALIZERS_LABEL, MSG_VISUALIZER_LABEL};
 use llamatron_strings::text::window::{
     ERR_WINDOW_STEPS_SECTIONS, MSG_WINDOW_ACTION_HINT, MSG_WINDOW_ALL_PATTERNS,
     MSG_WINDOW_FILE_SETTINGS_CAPTION, MSG_WINDOW_PIANO_ROLL, MSG_WINDOW_STEPS,
     MSG_WINDOW_UNGROUPED_PATTERNS,
 };
-
-/// The set's own page's settings the window leaves out: the tracker's visualizers, which the window does not draw.
-const LEFT_OUT_OF_SET_FILE: [&str; 2] = [MSG_VISUALIZER_LABEL, MSG_HIDE_VISUALIZERS_LABEL];
 use llamatron_ux::captured_pages::page_capture::UiPageView;
 use llamatron_ux::captured_pages::sidebar_capture::{UiModeList, UiRowGroup, UiSidebarCapture};
 use llamatron_ux::description::details::{UiDetailsDescription, UiPageColor, UiPageSection};
@@ -283,12 +279,11 @@ fn draw_section(line: &str) -> Option<String> {
 }
 
 /// The set's songs by name, each song's settings page written with its tabs, and the set's own File/Global page,
-/// captioned as the settings of every song of the set, its visualizers left out.
+/// captioned as the settings of every song of the set.
 fn songs(maker: &mut UiCaptureMaker) -> Result<Vec<String>, String> {
     let mut captures = maker.tabs(&[SET_FILE], UiPageColor::SetFile)?;
     for capture in &mut captures {
         capture.stripe.caption = MSG_WINDOW_FILE_SETTINGS_CAPTION.to_string();
-        capture.leave_out_fields(&LEFT_OUT_OF_SET_FILE);
     }
     maker.write_page(&[SET_FILE_NAME], UiPageAddress::SetFile, UiCaptures::Tabs(captures))?;
     let names = list_names(&maker.screen(&[SONGS]), Some(SONGS_HEADING), NEW_ROW);

@@ -31,8 +31,6 @@ pub mod song_wizard;
 #[rustfmt::skip]
 pub mod synths;
 #[rustfmt::skip]
-pub mod visualizers;
-#[rustfmt::skip]
 pub mod window;
 pub mod fill;
 pub(crate) mod label_keys;

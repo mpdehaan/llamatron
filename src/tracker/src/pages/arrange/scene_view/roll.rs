@@ -14,7 +14,6 @@ use llamatron_session::music::heard_chords::{beat_chords, SoundingNote};
 use llamatron_session::music::scene_notes::{
     chord_scale, effective_values, SceneInEffect, SceneNote, SceneNotes,
 };
-use llamatron_strings::text::visualizers;
 
 use super::sidebar::{cut_text, track_label};
 use super::{
@@ -322,7 +321,7 @@ impl SceneView {
         let label = color_style(LABEL_COLOR, None);
         let pitch = match key {
             SceneRollRow::Lane(lane) => {
-                let name: String = visualizers::MSG_PIANO_ROLL_DRUM_LANES[lane]
+                let name: String = marks::MSG_SCENE_VIEW_DRUM_LANES[lane]
                     .chars()
                     .take(LABEL_COLUMNS - 1)
                     .collect();
@@ -334,8 +333,7 @@ impl SceneView {
         if pitch % HALF_STEPS_PER_OCTAVE == 0 {
             let octave =
                 shown_octave(app.session.document.setlist(), pitch / HALF_STEPS_PER_OCTAVE);
-            let shown =
-                named(visualizers::MSG_PIANO_ROLL_OCTAVE_LABEL, &[(fill::OCTAVE, octave.into())]);
+            let shown = named(marks::MSG_SCENE_VIEW_OCTAVE_LABEL, &[(fill::OCTAVE, octave.into())]);
             for (place, character) in shown.chars().take(NOTE_LABEL_COLUMN).enumerate() {
                 cells[place] = (character, Some(label.clone()));
             }

@@ -5,7 +5,7 @@
 
 
 pub const MSG_CLI_WROTE: &str = "wrote {target} output for song ({song}) to {path}";
-pub const MSG_CLI_USAGE: &str = "usage: llamatron [SET] [--to ableton|midi|stems|cliptree|gm|wav] [--song NAME] [--out DIRECTORY] [--replace] [--template LIVE_SET]\n       llamatron SET [--autoplay] [--autoplay-quit-when-finished] [--visualizer MODE] [--details] [--max-seconds SECONDS] [--launch-for-recording] [--interactive] [--midi-port TEXT [--track-assign CHANNELS] [--list-routes]] [--sound-output NAME]\n       llamatron --list-midi-ports | --list-audio-outputs | --list-visualizers";
+pub const MSG_CLI_USAGE: &str = "usage: llamatron [SET] [--to ableton|midi|stems|cliptree|gm|wav] [--song NAME] [--out DIRECTORY] [--replace] [--template LIVE_SET]\n       llamatron SET [--autoplay] [--autoplay-quit-when-finished] [--details] [--max-seconds SECONDS] [--launch-for-recording] [--interactive] [--midi-port TEXT [--track-assign CHANNELS] [--list-routes]] [--sound-output NAME]\n       llamatron --list-midi-ports | --list-audio-outputs";
 pub const ERR_CLI_NO_SONG: &str = "no song called ({name}) in {path}";
 pub const ERR_CLI_UNKNOWN_KIND: &str = "unknown export ({kind}), expected one of: {kinds}";
 pub const ERR_CLI_NEEDS_A_SET: &str = "--to needs a set file to read";
@@ -13,10 +13,8 @@ pub const ERR_CLI_UNKNOWN_OPTION: &str = "unknown option ({option})";
 pub const ERR_CLI_NOT_WITH_TO: &str = "{options} does not work with --to, which exports instead of opening the tracker";
 pub const ERR_CLI_ONLY_WITH_TO: &str = "{options} only works with --to";
 pub const ERR_CLI_LAUNCH_NEEDS_SET: &str = "the launch options need a set file to play";
-pub const ERR_CLI_UNKNOWN_VISUALIZER: &str = "unknown visualizer ({mode}), expected one of: {modes}";
 pub const ERR_CLI_NEEDS_SECONDS: &str = "--max-seconds needs a number of seconds, got {value}";
 pub const MSG_CLI_PROBLEM: &str = "llamatron: {problem}";
-pub const MSG_CLI_VISUALIZER_LINE: &str = "{mode}\t{name}";
 pub const MSG_CLI_PORT_FOUND: &str = "MIDI goes out of ({device})";
 pub const MSG_CLI_TRACK_ROUTED: &str = "  track ({track}) plays through (RECORDER {number}) on channel {number}";
 pub const MSG_WAV_EXPORT_USAGE: &str = "usage: wav_export SET OUT.wav";

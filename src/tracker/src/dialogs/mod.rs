@@ -21,7 +21,6 @@ mod message;
 pub mod new_pattern;
 #[cfg(test)]
 mod new_pattern_tests;
-mod pick_many;
 mod prompt;
 mod quit;
 pub(crate) mod rename;
@@ -33,7 +32,6 @@ pub(crate) use export::ExportDialog;
 pub(crate) use grid_choice::{grouped_grid, GridPickerDialog};
 pub(crate) use help::HelpDialog;
 pub(crate) use message::MessageDialog;
-pub(crate) use pick_many::MultiPickerDialog;
 pub(crate) use prompt::{typed_length, IntegerRange, PromptDialog};
 pub(crate) use quit::{QuitAnswer, QuitDialog};
 pub(crate) use sound::SoundDialog;
@@ -48,7 +46,6 @@ const TITLE_GAP: usize = 2;
 pub enum DialogAnswer {
     Chosen(String),
     Typed(String),
-    Picked(Vec<String>),
 }
 
 #[derive(Clone, Debug, PartialEq)]

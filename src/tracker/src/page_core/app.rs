@@ -53,8 +53,6 @@ pub(crate) const OPEN_AT_START: [&str; 2] = [pages::BASICS, generators::TIMING];
 
 pub(crate) struct RememberedView {
     pub(crate) recording: bool,
-    /// A take's visualizer fills the whole window, so Arrange's clip area keeps its clips (take_screen).
-    pub(crate) visualizer_fills_screen: bool,
     pub(crate) open_field_sections: OpenHeadings,
     pub(crate) chosen_tabs: std::collections::HashMap<String, String>,
     pub(crate) on_roll: bool,
@@ -86,7 +84,6 @@ impl Default for RememberedView {
             open_sections: OpenHeadings::of(&OPEN_AT_START),
             shows_arrange_details: false,
             recording: false,
-            visualizer_fills_screen: false,
             last_set_folder: None,
             last_midi_folder: None,
             open_munge_groups: OpenHeadings::default(),

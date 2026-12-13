@@ -17,7 +17,7 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::NearestValueError;
-use llamatron_strings::{errors, labels, marks};
+use llamatron_strings::{errors, labels};
 
 use super::Setlist;
 use crate::constants::characters::VERSION_SEPARATOR;
@@ -26,7 +26,6 @@ use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::kinds::step_length::StepLengthKind;
 use crate::objects::choices::follow_action::{FollowAction, FOLLOW_ACTION_NAMES};
 use crate::objects::choices::octave_labels::{OctaveLabels, OCTAVE_LABELS_NAMES};
-use crate::objects::choices::visualizer::{Visualizer, VISUALIZER_NAMES};
 use crate::objects::pattern::MAX_STEP_SIZE;
 use crate::objects::row_choices::plain_choices;
 use crate::schema::validation::{accept_anything, as_value_of, refused_unless, KnownNames};
@@ -90,19 +89,6 @@ pub static DEFAULT_FOLLOW_ACTION: Setting<ChoiceKind<FollowAction>> = Setting::n
 pub static REAL_TIME: Setting<FlagKind> =
     Setting::new(SetlistWords::REAL_TIME, labels::MSG_REAL_TIME_LABEL, FlagKind)
         .error_text(errors::ERR_REAL_TIME_NOT_TRUE_OR_FALSE);
-/// The visualizer Arrange shows where a song chooses none; none where it is left out.
-pub static VISUALIZER: Setting<ChoiceKind<Visualizer>> = Setting::optional(
-    SetlistWords::VISUALIZER,
-    labels::MSG_VISUALIZER_LABEL,
-    ChoiceKind::named(VISUALIZER_NAMES),
-);
-/// The visualizers Arrange leaves out, by their words, in the visualizers' own order.
-pub static HIDDEN_VISUALIZERS: Setting<CheckedKind<Vec<String>>> = Setting::optional(
-    SetlistWords::HIDDEN_VISUALIZERS,
-    labels::MSG_HIDE_VISUALIZERS_LABEL,
-    CheckedKind::by(accept_anything),
-)
-.drawn(ControlKind::Chosen);
 /// The Generators page's order, each step a generator's kind and its name, kept as its data.
 pub static GENERATOR_ORDER: Setting<CheckedDataKind> = Setting::optional(
     SetlistWords::GENERATOR_ORDER,
@@ -149,8 +135,6 @@ impl HasLayout for Setlist {
             NOTES.id(),
             PROTECTED.id(),
             OCTAVE_LABELS.id(),
-            VISUALIZER.id(),
-            HIDDEN_VISUALIZERS.id(),
         ];
         let starting = vec![
             DEFAULT_FOLLOW_ACTION.id(),
@@ -170,9 +154,6 @@ impl HasLayout for Setlist {
             ObjectSetting::of(&OCTAVE_LABELS),
             ObjectSetting::of(&DEFAULT_FOLLOW_ACTION),
             ObjectSetting::of(&REAL_TIME),
-            ObjectSetting::of(&VISUALIZER).none_labeled(marks::MSG_NONE_SHOWN),
-            ObjectSetting::through(&HIDDEN_VISUALIZERS, Setlist::set_hidden_visualizers)
-                .offering(visualizers),
             ObjectSetting::of(&GENERATOR_ORDER),
             ObjectSetting::of(&PROTECTED),
         ])
@@ -188,12 +169,6 @@ impl HasLayout for Setlist {
 
 fn step_sizes(_set: &Setlist, _around: &()) -> Vec<LabeledChoice> {
     plain_choices(STEP_SIZE_CHOICES)
-}
-
-/// Every visualizer, each shown by its name.
-fn visualizers(_set: &Setlist, _around: &()) -> Vec<LabeledChoice> {
-    let choice = |(word, name): &(&str, &str)| LabeledChoice::word(word, name.to_string());
-    VISUALIZER_NAMES.iter().map(choice).collect()
 }
 
 /// A version's parts, its three whole numbers.

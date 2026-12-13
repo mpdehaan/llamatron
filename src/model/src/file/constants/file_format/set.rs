@@ -30,8 +30,6 @@ impl SetlistWords {
     pub const OCTAVE_LABELS: &'static str = "octave_labels";
     pub const DEFAULT_FOLLOW_ACTION: &'static str = "default_follow_action";
     pub const REAL_TIME: &'static str = "real_time";
-    pub const VISUALIZER: &'static str = "visualizer";
-    pub const HIDDEN_VISUALIZERS: &'static str = "hidden_visualizers";
     pub const GENERATOR_ORDER: &'static str = "generator_order";
     pub const PROTECTED: &'static str = "protected";
 }

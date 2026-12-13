@@ -214,7 +214,6 @@ llamatron's built-in synthesizers.
 | --- | --- |
 | [MIDI Setup](MIDI_SETUP.md) | Playing a synthesizer or Ableton Live from a Mac, and what to do when nothing sounds. |
 | [Playing Live](PLAYING_LIVE.md) | Launching scenes and clips, and editing as a song plays. |
-| [Visualizers](VISUALIZERS.md) | Moving pictures that follow the music. |
 
 ## Advanced
 
@@ -223,9 +222,6 @@ llamatron's built-in synthesizers.
 | [User Scripts](USER_SCRIPTS.md) | The `make` commands for installing, exporting every demo, recording and the website, and their options. |
 | [Recording](RECORDING.md) | Making videos of a set playing. |
 | [Architecture](../development/developer_docs/ARCHITECTURE.md) | How the code is organized, how the sound engine works, and how to change it. |
-
-[![llamatron's visualizers, on
-YouTube](https://img.youtube.com/vi/yt9NffJ1HF4/hqdefault.jpg)](https://www.youtube.com/watch?v=yt9NffJ1HF4)
 
 ## Trademarks
 

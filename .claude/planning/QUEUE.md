@@ -96,7 +96,7 @@ When a question waits on the user, do synth work that needs no mockup.
 - DEM-18 The concept examples on the built-in generators; DEM-19 The homages rewritten.
 - OTHER_IDEAS' section The Documents and the Tools.
 - UX-14 Listening to a drum-track pattern.
-- UX-16 Drawing only what changed; UX-17 Smoother gauges; UX-18 Cheaper visualizers.
+- UX-16 Drawing only what changed; UX-17 Smoother gauges.
 - UX-60 J for Jump, everywhere.
 - UX-61 FluidSynth chosen as a person expects.
 - UX-62 Drum pages saying so.

@@ -13,7 +13,6 @@ use llamatron_midi::{MAX_MIDI_NUMBER, MIDDLE_C};
 use llamatron_session::music::scene_notes::{
     scene_notes, SceneNote, SceneNotes, SceneNotesRequest,
 };
-use llamatron_strings::text::visualizers;
 
 use self::roll::body_width;
 use crate::keybindings::ArrangePage as ArrangeKeys;
@@ -328,7 +327,7 @@ impl SceneView {
         if !drums {
             return Vec::new();
         }
-        (0..visualizers::MSG_PIANO_ROLL_DRUM_LANES.len()).rev().map(SceneRollRow::Lane).collect()
+        (0..marks::MSG_SCENE_VIEW_DRUM_LANES.len()).rev().map(SceneRollRow::Lane).collect()
     }
 
     fn columns(&self, app: &App) -> i64 {

@@ -340,7 +340,7 @@ fn sounding_notes(position: &Playable) -> Vec<(i64, NoteSound)> {
 /// Each moves with the note it belongs to, by the clip's groove and its rushes and drags, keeps its length, starts earlier
 /// by the clip's keyswitch lead where the instrument has one, never before the clip, and is cut at the clip's end, or where
 /// the same keyswitch starts again. Its velocity is always the same. They are kept apart from timed_events, so that nothing
-/// that reads a clip's music, a grab, a Hocket, Scene View or a visualizer, ever meets one.
+/// that reads a clip's music, a grab, a Hocket or Scene View, ever meets one.
 pub fn keyswitch_events(clip: &FinishedClip, clip_length: Rational) -> Vec<NoteEvent> {
     let mut events = Vec::new();
     for note in &clip.keyswitches {

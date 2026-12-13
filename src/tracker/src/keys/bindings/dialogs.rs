@@ -204,14 +204,6 @@ pub(crate) mod SoundDialog {
     };
 }
 
-pub(crate) mod PickManyDialog {
-    pub(crate) use crate::keys::bindings::Dialog::CANCEL;
-    use crate::keys::bindings::KeyClass;
-    pub(crate) use crate::keys::bindings::PickMany::{DONE, FLIP, MOVE};
-    pub(crate) static CLASS: KeyClass =
-        KeyClass { name: "PickManyDialog", keys: &[&CANCEL, &MOVE, &FLIP, &DONE], help_only: &[] };
-}
-
 pub(crate) mod KeyswitchMapDialog {
     pub(crate) use crate::keys::bindings::ButtonRow::SELECT as ALONG_BUTTONS;
     pub(crate) use crate::keys::bindings::Dialog::CANCEL;
@@ -261,7 +253,7 @@ pub(crate) mod KeyswitchMapDialog {
 
 pub(crate) mod KeyswitchDialog {
     pub(crate) use crate::keys::bindings::Dialog::CANCEL;
-    pub(crate) use crate::keys::bindings::PickManyDialog::{DONE, FLIP, MOVE};
+    pub(crate) use crate::keys::bindings::PickMany::{DONE, FLIP, MOVE};
     use crate::keys::bindings::{keys, Binding, KeyClass, KeyName, LegendWord};
     pub(crate) static TOGGLE_SLOT: Binding = Binding::many(
         &[

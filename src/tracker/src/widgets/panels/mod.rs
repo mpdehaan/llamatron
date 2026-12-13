@@ -11,7 +11,6 @@ pub(crate) mod inset_window;
 pub(crate) mod key_columns;
 pub(crate) mod legend;
 pub(crate) mod list;
-pub(crate) mod pick_many;
 pub(crate) mod picker;
 pub(crate) mod status_line;
 pub(crate) mod tab_bar;

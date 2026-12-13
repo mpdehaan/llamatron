@@ -6,7 +6,6 @@
 use std::process::ExitCode;
 
 use llamatron_backend::audio::player::output_names;
-use llamatron_session::document::settings::mode_name;
 use llamatron_session::document::Document;
 use llamatron_session::playback::exporting::{export_song, has_earlier_export, EXPORT_KINDS};
 use llamatron_session::playback::realtime::backend::device_port_names;
@@ -15,7 +14,6 @@ use llamatron_strings::{cli, errors, messages, named};
 use llamatron_tracker::main::command_line::{read_command_line, CommandLine, PrintRequest};
 use llamatron_tracker::main::startup;
 use llamatron_tracker::main::take_routes::route_lines;
-use llamatron_tracker::visualizers::ported_modes;
 
 fn main() -> ExitCode {
     let command_line = match read_command_line(std::env::args().skip(1).collect()) {
@@ -39,13 +37,11 @@ fn main() -> ExitCode {
     ExitCode::FAILURE
 }
 
-/// Print a listing, a line each: the MIDI output ports, the sound outputs, the visualizers by mode and name, or a
-/// take's routes.
+/// Print a listing, a line each: the MIDI output ports, the sound outputs, or a take's routes.
 fn print_listing(listing: PrintRequest, command_line: &CommandLine) -> Result<(), String> {
     let lines = match listing {
         PrintRequest::MidiPorts => device_port_names(),
         PrintRequest::AudioOutputs => output_names(),
-        PrintRequest::Visualizers => ported_modes().into_iter().map(visualizer_line).collect(),
         PrintRequest::Routes => {
             let set = command_line.set.as_deref().ok_or(cli::ERR_CLI_LAUNCH_NEEDS_SET)?;
             route_lines(set, &command_line.launch)?
@@ -55,12 +51,6 @@ fn print_listing(listing: PrintRequest, command_line: &CommandLine) -> Result<()
         println!("{line}");
     }
     Ok(())
-}
-
-/// A visualizer's line of the listing: its mode, then its shown name.
-fn visualizer_line(mode: &str) -> String {
-    let words = [(fill::MODE, mode.into()), (fill::NAME, mode_name(mode).into())];
-    named(cli::MSG_CLI_VISUALIZER_LINE, &words)
 }
 
 fn export(command_line: &CommandLine, kind: &str) -> Result<(), String> {

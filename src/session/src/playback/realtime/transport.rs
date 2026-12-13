@@ -39,9 +39,7 @@ use crate::constants::ports::{BUILT_IN_PORT_PREFIX, FLUIDSYNTH_PORT_PREFIX};
 use crate::document::Document;
 use crate::playback::clock::clock;
 use crate::playback::exporting::loop_error_lines;
-use crate::playback::heard::{FrameInput, FrameNote, REFERENCE_SECONDS_PER_BEAT};
 use crate::playback::realtime::backend::{output_port_names, BackendSender, RouteSound};
-use crate::playback::realtime::clip_notes::HeardClipNote;
 use crate::playback::realtime::player::{ClipLaunch, PlayableSongUpdate, Player, Sender};
 use crate::playback::realtime::score::PlayableSong;
 use crate::playback::realtime::timeline::{ClipTag, TimelineEvent, TrackOutput, PROGRAM_CHANGE};
@@ -507,48 +505,6 @@ impl Transport {
             ));
         }
         Some(named(marks::MSG_SYNTH_LOAD, &[(fill::CLOCK, clock), (fill::PERCENT, percent.into())]))
-    }
-
-    /// The clock's time now and what the visualizer hears since an earlier time: each note that started since then or
-    /// still sounds, by its track's place in the song, and the beat, at the playing scene's tempo; silence, and no time,
-    /// while nothing plays.
-    pub fn heard(&self, document: &Document, since: Option<f64>) -> (Option<f64>, FrameInput) {
-        let (Some(sender), Some(player)) = (self.sender.as_ref(), self.player.as_ref()) else {
-            return (None, FrameInput::silence());
-        };
-        let now = sender.now();
-        if !player.is_playing(now) {
-            return (Some(now), FrameInput::silence());
-        }
-        let song = document.song();
-        let names: Vec<String> = song.track_names().into_iter().map(str::to_string).collect();
-        let mut notes = Vec::new();
-        for (track, started, held) in player.heard(now, since.unwrap_or(now)) {
-            let Some(place) = names.iter().position(|name| *name == track) else {
-                continue;
-            };
-            let drum = song.track(&track).is_some_and(|found| found.is_drum());
-            let heard = |note: &HeardClipNote, started: bool| FrameNote {
-                track: place,
-                pitch: note.number,
-                velocity: note.velocity,
-                started,
-                drum,
-            };
-            let (started_now, held_on) = (true, false);
-            notes.extend(started.iter().map(|note| heard(note, started_now)));
-            notes.extend(held.iter().map(|note| heard(note, held_on)));
-        }
-        let seconds_per_minute = 60.0;
-        let seconds_per_beat = player
-            .playing_scenes(now)
-            .first()
-            .and_then(|scene| song.scenes().get(*scene))
-            .map(|scene| seconds_per_minute / tempo_in(scene, song).to_float())
-            .filter(|seconds| seconds.is_finite() && *seconds > 0.0)
-            .unwrap_or(REFERENCE_SECONDS_PER_BEAT);
-        let beats = player.song_position(now).unwrap_or(0.0) / seconds_per_beat;
-        (Some(now), FrameInput { notes, seconds_per_beat, beats, names })
     }
 
     /// How long the song playing lasts, in seconds.

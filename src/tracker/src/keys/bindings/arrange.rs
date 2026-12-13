@@ -190,17 +190,10 @@ pub(crate) mod ArrangePage {
         Binding::one(keys::W, KeyName::W, legends::MSG_SCENE_VIEW_WHAT);
     pub(crate) static SHOW_DETAILS: Binding =
         Binding::one(keys::D, KeyName::D, legends::MSG_SHOW_DETAILS_WHAT);
-    pub(crate) static STEP_VISUALIZER: Binding = Binding {
-        keys: Keys::Steps { back: &[keys::LEFT_BRACKET], forward: &[keys::RIGHT_BRACKET] },
-        name: KeyName::BRACKETS,
-        what: legends::MSG_STEP_VISUALIZER_WHAT,
-    };
     pub(crate) static STOP_CLIP: Binding =
         Binding::one(keys::SPACE, KeyName::SPACE, legends::MSG_STOP_CLIP_WHAT);
     pub(crate) static STOP_PLAYING: Binding =
         Binding::one(keys::SPACE, KeyName::SPACE, legends::MSG_STOP_WHAT);
-    pub(crate) static TO_CLIPS: Binding =
-        Binding::many(&[keys::ESCAPE], KeyName::ESCAPE, legends::MSG_TO_CLIPS_WHAT);
     pub(crate) static TO_PLAYED: Binding =
         Binding::one(keys::W, KeyName::W, legends::MSG_TO_PLAYED_WHAT);
     pub(crate) static TO_WRITTEN: Binding =
@@ -209,13 +202,10 @@ pub(crate) mod ArrangePage {
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_SONG_SETTINGS_WHAT);
     pub(crate) static TRACK_SETTINGS: Binding =
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_TRACK_SETTINGS_WHAT);
-    pub(crate) static VISUALIZER: Binding =
-        Binding::one(keys::Z, KeyName::Z, legends::MSG_VISUALIZER_WHAT);
     pub(crate) static CLASS: KeyClass = KeyClass {
         name: "ArrangePage",
         keys: &[
             &BACK,
-            &TO_CLIPS,
             &ESCAPE_CELL,
             &ESCAPE_INSET,
             &INSET_MOVE,
@@ -224,7 +214,6 @@ pub(crate) mod ArrangePage {
             &TO_WRITTEN,
             &INSET_ZOOM,
             &INSET_SCROLL,
-            &STEP_VISUALIZER,
             &OUT_OF_DETAILS,
             &MOVE,
             &PICK_DETAIL,
@@ -269,7 +258,6 @@ pub(crate) mod ArrangePage {
             &SHOW_DETAILS,
             &HIDE_DETAILS,
             &INTO_DETAILS,
-            &VISUALIZER,
             &FRACTURE,
         ],
         help_only: &[],

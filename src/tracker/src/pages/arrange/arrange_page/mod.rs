@@ -17,7 +17,6 @@ mod picking;
 mod playing;
 mod scene_edits;
 mod track_edits;
-mod visualizer;
 
 pub(crate) use edits::new_pattern_steps;
 use llamatron_core::editing::described::HasSettings as _;
@@ -38,7 +37,7 @@ use crate::keybindings::{ArrangePage as Keys, KeyClass};
 use crate::keys::shown::KeyItem;
 use crate::page_core::key_table::KeyPress;
 use crate::page_core::page::{
-    body_room, Animated, HasKeyClass, Identity, Keyed, Page, PageImage, ReportedTime,
+    body_room, HasKeyClass, Identity, Keyed, Page, PageImage, ReportedTime,
 };
 use crate::pages::arrange::clip_page::ClipPage;
 use crate::pages::arrange::details::{details_layout, CellPadding, CellPlace, DetailsLayout};
@@ -47,8 +46,6 @@ use crate::pages::arrange::track_sides::{track_page, SideCursor};
 use crate::pages::pattern::open_clip_pattern;
 use crate::prelude::*;
 use crate::screen::themes::Color;
-use crate::visualizers;
-use crate::visualizers::showing::RunningVisualizer;
 use crate::widgets::geometry::Size;
 use crate::widgets::map::Map;
 
@@ -128,10 +125,7 @@ pub(crate) struct ArrangePage {
     cursor: ArrangeGridCursor,
     top: usize,
     left: usize,
-    visualizer: std::cell::RefCell<Option<RunningVisualizer>>,
 }
-
-const CLIP_AREA_LEFT: usize = SCENE_WIDTH + 1;
 
 impl Default for ArrangePage {
     fn default() -> Self {
@@ -233,7 +227,6 @@ impl ArrangePage {
             cursor: ArrangeGridCursor::on_name_of_scene(0),
             top: 0,
             left: 0,
-            visualizer: std::cell::RefCell::new(None),
         }
     }
 
@@ -344,16 +337,6 @@ impl Identity for ArrangePage {
     }
 }
 
-impl Animated for ArrangePage {
-    fn frame_interval(&self) -> Option<std::time::Duration> {
-        self.shows_visualizer().then_some(visualizers::showing::FRAME_INTERVAL)
-    }
-
-    fn launch_visualizer(&self, app: &App, mode: &str) {
-        self.show_visualizer(app, mode);
-    }
-}
-
 impl Page for ArrangePage {
     fn go_to_row(&mut self, _app: &App, row: &str) {
         self.put_cursor_at(row);
@@ -365,14 +348,7 @@ impl Page for ArrangePage {
         PageImage { lines: self.body_lines(app, width, height), map }
     }
 
-    fn animated(&self) -> Option<&dyn Animated> {
-        Some(self)
-    }
-
     fn over_screen(&self, app: &App, screen: Vec<Text>, size: Size) -> Vec<Text> {
-        if let Some(frame) = self.take_frame(app, size) {
-            return frame;
-        }
         let Some(inset) = &self.inset else {
             return screen;
         };

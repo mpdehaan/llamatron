@@ -56,13 +56,11 @@ make -f Makefile.dev measure-window  # the window's speed: 200 presses, llamatro
 ./llamatron.sh SET --to ableton|midi|stems|cliptree|gm|wav [--song NAME] [--out DIRECTORY] [--replace]   # export, no tracker
 ./llamatron.sh SET --autoplay                    # open on Arrange and play the song from the top
 ./llamatron.sh SET --autoplay-quit-when-finished # the same, quitting two seconds after the song stops
-./llamatron.sh SET --visualizer MODE             # play with that visualizer mode over the clips
 ./llamatron.sh SET --details                     # open on Arrange with the details view
 ./llamatron.sh SET --max-seconds N               # quit after N seconds whatever plays
 ./llamatron.sh SET --launch-for-recording        # a take: the title, Arrange, the song, the title again, no save mark
 ./llamatron.sh SET --interactive                 # a performed take: nothing plays until you start it
 ./llamatron.sh --list-midi-ports                 # this computer's MIDI output ports, a line each, for the recorder
-./llamatron.sh --list-visualizers                # the visualizer modes built, name and shown name, for the recorder
 ```
 
 `src/tracker/src/bin/llamatron.rs` reads them, `src/tracker/src/main/launch.rs` runs a launch, and `src/strings/src/text/cli.rs`
@@ -88,7 +86,7 @@ sh user_scripts/record.sh SET [options]          # a video of llamatron playing 
                                                  #   user_scripts/audio_inputs.swift finding the audio input's id, user_scripts/screen_recording.exp
                                                  #   running screencapture in a terminal of its own and stopping it (docs/RECORDING.md):
                                                  #   --sound own|daw (needed), --use-driver TEXT, --audio-device TEXT, --sound-output NAME,
-                                                 #   --track-assign 1,1,2, --visualizer MODE, --clips, --detail, --interactive, --go,
+                                                 #   --track-assign 1,1,2, --clips, --detail, --interactive, --go,
                                                  #   --max-seconds N, --window-id N
 ```
 

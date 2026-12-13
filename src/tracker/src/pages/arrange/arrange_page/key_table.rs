@@ -222,11 +222,6 @@ pub(super) static GRID: KeyTable<ArrangePage> = KeyTable {
             action: |page, app, _| page.toggle_details(app),
         },
         KeyEntry {
-            binding: &Keys::VISUALIZER,
-            when: |_, app| ArrangePage::real_time_on(app),
-            action: |page, app, _| page.next_visualizer(app),
-        },
-        KeyEntry {
             binding: &Keys::FRACTURE,
             when: always,
             action: |_, app, _| super::edits::ask_fracture(app),
@@ -275,27 +270,6 @@ pub(super) static PICKING: KeyTable<ArrangePage> = KeyTable {
     ],
 };
 
-pub(super) static VISUALIZER: KeyTable<ArrangePage> = KeyTable {
-    class: &Keys::CLASS,
-    table: &[
-        KeyEntry {
-            binding: &Keys::TO_CLIPS,
-            when: always,
-            action: |page, _, _| page.hide_visualizer(),
-        },
-        KeyEntry {
-            binding: &Keys::STEP_VISUALIZER,
-            when: always,
-            action: |page, app, press| page.step_visualizer(app, press.item.step_of(press.key)),
-        },
-        KeyEntry {
-            binding: &Keys::VISUALIZER,
-            when: always,
-            action: |page, app, _| page.next_visualizer(app),
-        },
-    ],
-};
-
 fn stop_playing(app: &mut App) {
     app.session.transport.stop_all();
     app.say(messages::MSG_STOPPED);
@@ -303,9 +277,7 @@ fn stop_playing(app: &mut App) {
 
 impl ArrangePage {
     pub(super) fn key_table(&self, app: &App) -> &'static KeyTable<ArrangePage> {
-        if self.shows_visualizer() {
-            &VISUALIZER
-        } else if self.is_picking(app) {
+        if self.is_picking(app) {
             &PICKING
         } else {
             &GRID
@@ -473,9 +445,5 @@ impl ArrangePage {
         if let Some(Target { place: Some(place), .. }) = self.picked_target(app) {
             self.remove_cell_chain(app, place);
         }
-    }
-
-    fn hide_visualizer(&self) {
-        *self.visualizer.borrow_mut() = None;
     }
 }

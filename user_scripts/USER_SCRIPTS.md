@@ -119,7 +119,7 @@ the take.
 
 ```
 sh user_scripts/record.sh examples/learning/01_hello_world.yml --sound fluidsynth
-sh user_scripts/record.sh examples/learning/01_hello_world.yml --sound fluidsynth --visualizer plasma --go
+sh user_scripts/record.sh examples/learning/01_hello_world.yml --sound fluidsynth --go
 sh user_scripts/record.sh examples/learning/01_hello_world.yml --sound fluidsynth --interactive
 sh user_scripts/record.sh examples/learning/01_hello_world.yml --sound fluidsynth --announce   # each scene named as it starts
 sh user_scripts/record.sh examples/learning/01_hello_world.yml --sound fluidsynth --detail     # the clips with Arrange's details view open
@@ -128,8 +128,8 @@ sh user_scripts/record.sh my_set.yml --sound daw --use-driver "My Synth" --track
 
 ### `record_all.sh`
 
-Records a video of every demo through FluidSynth, shortest first, each with
-its visualizer mode, leaving out any already recorded.
+Records a video of every demo through FluidSynth, shortest first, leaving out
+any already recorded.
 
 ```
 sh user_scripts/record_all.sh

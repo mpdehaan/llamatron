@@ -136,12 +136,7 @@ impl ArrangePage {
         if last < places.len() {
             lines[1].push(Piece::More { column: self.cell_column(app, layout, last) });
         }
-        let above = if self.shows_visualizer() {
-            AboveRule::HeadingsOverVisualizer
-        } else {
-            AboveRule::Headings
-        };
-        lines[count - 1].push(self.grid_rule(grid, above));
+        lines[count - 1].push(self.grid_rule(grid, AboveRule::Headings));
     }
 
     pub(super) fn draw_scene_heading(

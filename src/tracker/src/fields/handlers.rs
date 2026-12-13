@@ -106,11 +106,9 @@ impl Handlers {
                 None => event(&self.open),
             },
             Edit::Clear => event(&self.clear),
-            Edit::Adjust(_)
-            | Edit::Number(_)
-            | Edit::Text(_)
-            | Edit::Choice(_)
-            | Edit::Picked(_) => self.changed(edit.clone()),
+            Edit::Adjust(_) | Edit::Number(_) | Edit::Text(_) | Edit::Choice(_) => {
+                self.changed(edit.clone())
+            }
         }
     }
 

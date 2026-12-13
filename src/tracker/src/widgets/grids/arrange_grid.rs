@@ -46,7 +46,6 @@ impl TextKind {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum AboveRule {
     Headings,
-    HeadingsOverVisualizer,
     Scene,
 }
 
@@ -191,7 +190,7 @@ fn draw_rule(canvas: &mut Canvas, piece: &Piece) {
     };
     let frame_style = style_of(TextRole::GridFrame);
     let style = match above {
-        AboveRule::Headings | AboveRule::HeadingsOverVisualizer => frame_style,
+        AboveRule::Headings => frame_style,
         AboveRule::Scene => style_of(TextRole::GridLine),
     };
     let divider = |column: usize| {
@@ -207,22 +206,16 @@ fn draw_rule(canvas: &mut Canvas, piece: &Piece) {
     canvas.write(*scene_divider as i64, scene_joint, frame_style);
     for column in track_dividers {
         let (weight, style) = divider(*column);
-        canvas.write(*column as i64, junction(above.joint(weight)), style);
+        canvas.write(*column as i64, junction(divider_joint(weight)), style);
     }
     let (weight, style) = divider(*end);
-    let last_joint = Arms { right: Weight::None, ..above.joint(weight) };
+    let last_joint = Arms { right: Weight::None, ..divider_joint(weight) };
     canvas.write(*end as i64, junction(last_joint), style);
 }
 
-impl AboveRule {
-    /// The arms where a track's divider meets the rule.
-    fn joint(self, divider: Weight) -> Arms {
-        let arms = Arms::horizontal(Weight::Light).with(Arms::vertical(divider));
-        match self {
-            AboveRule::Headings | AboveRule::Scene => arms,
-            AboveRule::HeadingsOverVisualizer => Arms { down: Weight::None, ..arms },
-        }
-    }
+/// The arms where a track's divider meets a rule.
+fn divider_joint(divider: Weight) -> Arms {
+    Arms::horizontal(Weight::Light).with(Arms::vertical(divider))
 }
 
 fn draw_frame(canvases: &mut [Canvas], frame: &CellFrame) {
@@ -338,17 +331,15 @@ mod tests {
     const END: usize = 16;
 
     #[test]
-    fn a_rules_joints_reach_down_only_where_the_dividers_run_on() {
-        let up = Arms { up: Weight::Light, ..Arms::default() };
+    fn a_rules_joints_cross_the_track_dividers() {
         let light = Arms::horizontal(Weight::Light);
         let joint = |arms: Arms| junction(arms).chars().next();
         let over_scenes = rule_drawn(AboveRule::Headings);
-        let over_visualizer = rule_drawn(AboveRule::HeadingsOverVisualizer);
         let crossing = light.with(Arms::vertical(Weight::Light));
         assert_eq!(over_scenes.get(TRACK).copied(), joint(crossing));
-        assert_eq!(over_visualizer.get(TRACK).copied(), joint(light.with(up)));
-        let drums = Arms { up: Weight::Double, ..Arms::default() };
-        assert_eq!(over_visualizer.get(DRUMS).copied(), joint(light.with(drums)));
-        assert_eq!(over_visualizer.get(SCENE), over_scenes.get(SCENE));
+        assert_eq!(
+            over_scenes.get(DRUMS).copied(),
+            joint(light.with(Arms::vertical(Weight::Double)))
+        );
     }
 }

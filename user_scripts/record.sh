@@ -34,7 +34,6 @@ max_seconds=900
 window_id=
 go=no
 interactive=no
-visualizer=
 view=
 set_path=
 
@@ -44,7 +43,7 @@ fail() {
 }
 
 usage() {
-    echo "usage: sh user_scripts/record.sh SET --sound own|daw [--use-driver TEXT] [--track-assign 1,1,2 | --track-assign-auto] [--audio-device TEXT] [--sound-output NAME] [--max-seconds N] [--window-id N] [--go] [--interactive] [--visualizer MODE | --clips | --detail]" >&2
+    echo "usage: sh user_scripts/record.sh SET --sound own|daw [--use-driver TEXT] [--track-assign 1,1,2 | --track-assign-auto] [--audio-device TEXT] [--sound-output NAME] [--max-seconds N] [--window-id N] [--go] [--interactive] [--clips | --detail]" >&2
     exit 2
 }
 
@@ -60,7 +59,6 @@ while [ $# -gt 0 ]; do
         --window-id) window_id=$2; shift 2 ;;
         --go) go=yes; shift ;;
         --interactive) interactive=yes; shift ;;
-        --visualizer) visualizer=$2; shift 2 ;;
         --clips) view=clips; shift ;;
         --detail) view=detail; shift ;;
         --no-scroll) shift ;;
@@ -104,22 +102,9 @@ case "$window_id" in
     ''|*[!0-9]*) fail "the terminal window cannot be found: run this from Terminal or iTerm2, or pass --window-id with the window's id" ;;
 esac
 
-# What the take shows: the clips, the clips with the details view, or a visualizer, asked where no option says.
-if [ -z "$visualizer" ] && [ -z "$view" ]; then
-    echo "   1  the clips on Arrange"
-    "$llamatron" --list-visualizers | awk -F '\t' '{ printf "  %2d  %s\n", NR + 1, $2 }'
-    echo "What should the take show? Type its number:"
-    read -r chosen
-    if [ "$chosen" != 1 ]; then
-        visualizer=$("$llamatron" --list-visualizers | awk -F '\t' -v chosen="$chosen" 'NR + 1 == chosen { print $1 }')
-        [ -n "$visualizer" ] || fail "that is not one of the numbers"
-    fi
-fi
-
 # llamatron's own arguments for the take, gathered in the positional parameters.
 set -- "$set_path" --launch-for-recording --max-seconds "$max_seconds"
 [ "$interactive" = no ] || set -- "$@" --interactive
-[ -z "$visualizer" ] || set -- "$@" --visualizer "$visualizer"
 [ "$view" != detail ] || set -- "$@" --details
 
 echo "sound is recorded from ($device_name)"

@@ -125,14 +125,9 @@ pub(crate) fn run_keys(
             changed = true;
         } else {
             // Draws after each key. While something plays it draws for the lights, which is less
-            // often than the ticks that keep the player ahead. An animated page sets its own rate.
+            // often than the ticks that keep the player ahead.
             let lights_due = playing && last_drawn.elapsed() >= LIGHTS_INTERVAL;
-            let frame_due = tracker
-                .top_page()
-                .and_then(|page| page.animated())
-                .and_then(|page| page.frame_interval())
-                .is_some_and(|interval| last_drawn.elapsed() >= interval);
-            if changed || lights_due || frame_due {
+            if changed || lights_due {
                 tracker.resize(width as usize, height as usize);
                 draw(&mut out, tracker).map_err(|error| error.to_string())?;
                 changed = false;

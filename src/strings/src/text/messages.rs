@@ -204,7 +204,6 @@ pub const MSG_LISTENING: &str = "listening to ({name}) through track ({track})";
 pub const MSG_LISTENING_IN_SCALE: &str = "listening to ({name}) in {scale}";
 pub const MSG_LISTENING_TO_PATTERN: &str = "listening to ({name})";
 pub const MSG_STARTS_AT_NEXT_BAR: &str = "{what} starts at the next bar";
-pub const MSG_EVERY_VISUALIZER_HIDDEN: &str = "every visualizer is hidden on the File/Global page";
 pub const MSG_STOPPED: &str = "stopped";
 pub const MSG_LIVE_EDIT_NOT_HEARD: &str = "the edit cannot be heard while playing: {problem}";
 pub const MSG_LIVE_EDIT_NEEDS_A_DEVICE: &str = "the edit plays through a MIDI device not open yet, so it is heard from the next launch";

@@ -1,13 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Runs the command line's launch options: playing the song, showing a visualizer, and quitting on
-//! its own. A recording starts this way, so that it needs no keys.
+//! Runs the command line's launch options: playing the song and quitting on its own. A recording starts this way, so that it needs no keys.
 
 use std::time::{Duration, Instant};
-
-#[cfg(test)]
-use llamatron_model::objects::choices::constants::visualizers;
 
 pub(crate) const SPLASH_SECONDS: f64 = 6.0;
 const LEAD_IN: Duration = Duration::from_secs(1);
@@ -20,7 +16,6 @@ pub struct StartupOptions {
     pub(crate) autoplay: bool,
     pub(crate) quit_when_finished: bool,
     pub(crate) max_seconds: Option<f64>,
-    pub(crate) visualizer: Option<String>,
     pub(crate) details: bool,
     pub(crate) for_recording: bool,
     pub(crate) interactive: bool,
@@ -34,21 +29,11 @@ pub struct StartupOptions {
 
 impl StartupOptions {
     pub(crate) fn plays(&self) -> bool {
-        (self.autoplay
-            || self.quit_when_finished
-            || self.visualizer.is_some()
-            || self.for_recording)
-            && !self.interactive
+        (self.autoplay || self.quit_when_finished || self.for_recording) && !self.interactive
     }
 
     pub(crate) fn opens_arrange(&self) -> bool {
         self.plays() || self.details || self.for_recording
-    }
-
-    /// Whether the visualizer fills the whole window: in a take that plays by itself, never a performed one, which
-    /// needs Arrange to be played from.
-    pub(crate) fn fills_screen(&self) -> bool {
-        self.for_recording && !self.interactive && self.visualizer.is_some()
     }
 
     fn quits_when_done(&self) -> bool {
@@ -190,40 +175,15 @@ mod tests {
         ));
         let interactive =
             StartupOptions { for_recording: true, interactive: true, ..StartupOptions::default() };
-        let visual = StartupOptions {
-            visualizer: Some(visualizers::LAVA_LAMP.to_string()),
-            ..StartupOptions::default()
-        };
         let details = StartupOptions { details: true, ..StartupOptions::default() };
-        for (launch, plays, opens_arrange) in [
-            (recording, true, true),
-            (interactive, false, true),
-            (visual, true, true),
-            (details, false, true),
-        ] {
+        for (launch, plays, opens_arrange) in
+            [(recording, true, true), (interactive, false, true), (details, false, true)]
+        {
             assert_eq!(
                 (launch.plays(), launch.opens_arrange()),
                 (plays, opens_arrange),
                 "{launch:?}"
             );
-        }
-    }
-
-    /// A take's visualizer fills the window when the take plays by itself, never when it is performed or shows clips.
-    #[test]
-    fn a_takes_visualizer_fills_the_window_only_when_the_take_plays_by_itself() {
-        let visualizer = Some(visualizers::LAVA_LAMP.to_string());
-        let take = StartupOptions {
-            for_recording: true,
-            visualizer: visualizer.clone(),
-            ..StartupOptions::default()
-        };
-        let performed = StartupOptions { interactive: true, ..take.clone() };
-        let clips = StartupOptions { for_recording: true, ..StartupOptions::default() };
-        let tracker = StartupOptions { visualizer, ..StartupOptions::default() };
-        assert!(take.fills_screen());
-        for launch in [performed, clips, tracker] {
-            assert!(!launch.fills_screen(), "{launch:?}");
         }
     }
 }

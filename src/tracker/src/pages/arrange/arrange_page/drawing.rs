@@ -6,7 +6,6 @@
 use llamatron_session::music::lengths::Lengths;
 use llamatron_strings::legends;
 
-use super::visualizer::PageSize;
 use super::{
     ArrangeColumn, ArrangeGridDrawing, ArrangePage, BAR_LINE, FRAME_MARGIN, LINES_UNDER_A_SCENE,
     LINES_UNDER_THE_NAMES, SCENE_FRAME_RIGHT, SCENE_WIDTH,
@@ -206,14 +205,8 @@ impl ArrangePage {
             self.draw_scene(grid_drawing, &mut lines[start..start + rows], index);
             start += rows;
         }
-        let frames: Vec<CellFrame> = if self.shows_visualizer() {
-            Vec::new()
-        } else {
-            self.frame(grid_drawing, &shown).into_iter().collect()
-        };
+        let frames: Vec<CellFrame> = self.frame(grid_drawing, &shown).into_iter().collect();
         let grid = ArrangeGrid { lines: &lines, frames: &frames };
-        let drawn = grid.draw(width, &mut Map::default());
-        let page = PageSize { header, width, height };
-        self.draw_visualizer(app, drawn, page)
+        grid.draw(width, &mut Map::default())
     }
 }

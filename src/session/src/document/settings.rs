@@ -5,7 +5,6 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::rational::Rational;
-use llamatron_model::objects::choices::visualizer::VISUALIZER_NAMES;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::setlist::{self, Setlist};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
@@ -14,10 +13,6 @@ use llamatron_strings::utils::pairs::lookup;
 
 pub fn shown_octave(setlist: &Setlist, octave: i64) -> i64 {
     octave - setlist.get(&setlist::OCTAVE_LABELS).octave_offset()
-}
-
-pub fn mode_name(name: &str) -> String {
-    named_in(VISUALIZER_NAMES, name)
 }
 
 pub fn named_in(names: &[(&str, &str)], value: &str) -> String {

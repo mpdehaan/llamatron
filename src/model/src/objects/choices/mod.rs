@@ -27,5 +27,4 @@ pub mod sound_engine;
 pub mod step_direction;
 pub mod step_dot;
 pub mod time_lengths;
-pub mod visualizer;
 pub mod written_chord;

@@ -5,7 +5,6 @@
 //! the built-in synths' in synths.rs.
 
 
-/// Each visualizer mode by its name in a file, with its name on screen.
 pub const MSG_WITH_SCENE_ACTION: &str = "With Scene";
 pub const MSG_NEXT_ACTION: &str = "Next";
 pub const MSG_OFF_ACTION: &str = "Off";
@@ -37,19 +36,6 @@ pub const MSG_BROWNIAN_DIRECTION: &str = "brownian";
 pub const MSG_BROWNIAN_DIRECTION_SAID: &str = "on 50%, back 25%, stay 25%";
 pub const MSG_EITHERWAY_DIRECTION: &str = "eitherway";
 pub const MSG_EITHERWAY_DIRECTION_SAID: &str = "on or back, 50% each";
-pub const MSG_LAVA_LAMP_VISUALIZER: &str = "Lava lamp";
-pub const MSG_PIANO_ROLL_VISUALIZER: &str = "Piano roll";
-pub const MSG_SPECTRUM_VISUALIZER: &str = "Spectrum";
-pub const MSG_LLAMAS_VISUALIZER: &str = "Llamas";
-pub const MSG_HYPERCUBE_VISUALIZER: &str = "Hypercube";
-pub const MSG_PIPES_VISUALIZER: &str = "Pipes";
-pub const MSG_PLASMA_VISUALIZER: &str = "Plasma";
-pub const MSG_MAZE_VISUALIZER: &str = "Maze";
-pub const MSG_MYSTIFY_VISUALIZER: &str = "Mystify";
-pub const MSG_LASER_LLAMA_VISUALIZER: &str = "Laser Llama";
-pub const MSG_MANDELBROT_VISUALIZER: &str = "Mandelbrot";
-pub const MSG_DIGITAL_RAIN_VISUALIZER: &str = "Digital rain";
-pub const MSG_CYCLE_VISUALIZER: &str = "Cycle";
 pub static MSG_QUIT_BUTTONS: &[&str] = &["Quit without saving", "Save, then Quit", "CANCEL"];
 pub const MSG_OK_BUTTON: &str = "OK";
 pub static MSG_OK_CANCEL_BUTTONS: &[&str] = &["OK", "CANCEL"];
@@ -196,8 +182,6 @@ pub const MSG_STEP_SIZE_LABEL: &str = "Step size";
 pub const MSG_DEFAULT_OCTAVE_LABEL: &str = "Octave";
 pub const MSG_DEFAULT_DRUM_OCTAVE_LABEL: &str = "Drum octave";
 pub const MSG_OCTAVE_LABELS_LABEL: &str = "Octave labels";
-pub const MSG_VISUALIZER_LABEL: &str = "Visualizer";
-pub const MSG_SETS_VISUALIZER_CHOICE: &str = "from set";
 pub const MSG_NEW_SET_BUTTON: &str = "New";
 pub const MSG_SAVE_AS_BUTTON: &str = "Save As";
 pub const MSG_FILE_TAB: &str = "File";
@@ -438,7 +422,6 @@ pub const MSG_WIZARD_BACK: &str = "< Back";
 pub const MSG_WIZARD_NEXT: &str = "Next >";
 pub const MSG_GENERAL_HEADING: &str = "General";
 pub const MSG_DEFAULTS_HEADING: &str = "Defaults";
-pub const MSG_HIDE_VISUALIZERS_LABEL: &str = "Hide Visualizers";
 pub const MSG_PROTECTED_LABEL: &str = "Protected";
 pub const MSG_DESCRIPTION_LABEL: &str = "Description";
 pub const MSG_NOTES_LABEL: &str = "Notes";

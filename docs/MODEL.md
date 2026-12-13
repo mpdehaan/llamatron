@@ -18,8 +18,6 @@ Press `F` on the main screen for the set's title, notes and defaults.
 | Description, Notes | A one-line description, and longer notes. See [Description and Notes](#description-and-notes). |
 | Protected | Prevents the file from being saved over. The demos are protected. Saving one offers an unprotected copy instead. It is off by default for a new set. |
 | Octave labels | How octaves are numbered on screen. See [Octave Numbering](#octave-numbering). |
-| Visualizer | The visualizer that Arrange shows first. A song can choose its own. |
-| Hide Visualizers | Visualizers that Arrange skips. `ENTER` opens a list, `Space` picks each one, and `ENTER` accepts. |
 
 **Defaults**
 
@@ -93,7 +91,6 @@ which describe it, in the right.
 | Groove | The groove every clip plays with, unless its scene or track sets another. The default, `none`, plays straight. |
 | Genre, Subgenre | What kind of music the song is. [About Demos](DEMOS.md) groups the demos by genre. |
 | Live response | When an edit is heard during playback. "next bar" is the default, "clip restart" waits for each clip to start again, and "ASAP" is immediate. |
-| Visualizer | The visualizer that Arrange shows first for this song. |
 | Default Preview Instrument | The track whose sound Listen uses for a pattern that no track plays. By default it is `(Basic)`, which uses the Basic oscillators, a MechaDrum kick or a MechaDrum kit, by the pattern's kind. A pattern needs a track of its kind here. |
 | Export | Exports this song, as `Ctrl+X` does. |
 

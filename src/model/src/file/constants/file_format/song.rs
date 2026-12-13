@@ -14,7 +14,6 @@ impl SongWords {
     pub const GENRE: &'static str = "genre";
     pub const SUBGENRE: &'static str = "subgenre";
     pub const LIVE_RESPONSIVENESS: &'static str = "live_responsiveness";
-    pub const VISUALIZER: &'static str = "visualizer";
     pub const PREVIEW_INSTRUMENT: &'static str = "preview_instrument";
     pub const WIZARD: &'static str = "wizard";
     /// The song's four submixers, a list of each one's settings, and the master mixer's settings.

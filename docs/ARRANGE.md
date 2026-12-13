@@ -85,7 +85,6 @@ scene's own settings.
 | A clip | `Bksp` | Deletes the clip |
 | Anywhere | `D` | Shows or hides [details](#details-view) |
 | A track's name, a scene's name or a clip | `Tab` | Picks a line of its [details](#details-view) |
-| Anywhere | `Z` | Shows the next visualizer while the song can play ([Visualizers](VISUALIZERS.md)) |
 | Anywhere | `F` | Gives every clip its own pattern ([Fracture](#fracture)) |
 
 Copying a track or a scene asks whether the copy plays the same patterns or

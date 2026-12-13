@@ -21,7 +21,6 @@ pub mod screen;
 pub(crate) mod tables;
 #[cfg(test)]
 pub(crate) mod testing;
-pub mod visualizers;
 pub mod widgets;
 
 pub use keys::bindings as keybindings;

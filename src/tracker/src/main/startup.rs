@@ -58,7 +58,6 @@ pub fn run(path: Option<&Path>, launch: &StartupOptions) -> Result<(), String> {
     }
     terminal::start_terminal()?;
     tracker.app.view.recording = launch.for_recording;
-    tracker.app.view.visualizer_fills_screen = launch.fills_screen();
     if !launch.for_recording && !launch.plays() && !terminal::show_start_screen()? {
         tracker.app.session.transport.close();
         tracker.app.session.preview.close();
@@ -100,11 +99,6 @@ pub(crate) fn start(tracker: &mut Tracker, launch: &StartupOptions) {
     if tracker.top().name() != ARRANGE_PAGE {
         tracker.app.view.shows_arrange_details = launch.details;
         tracker.press(first_key(&MainPage::ARRANGE));
-        if let Some(mode) = &launch.visualizer {
-            if let Some(page) = tracker.top_page().and_then(|page| page.animated()) {
-                page.launch_visualizer(&tracker.app, mode);
-            }
-        }
     }
     if launch.plays() && !tracker.app.session.transport.is_playing() {
         let first = 1;

@@ -573,27 +573,6 @@ impl Player {
         Some(self.score.scene_start(scene) + self.scene_elapsed(now, scene)?)
     }
 
-    /// The notes heard on each track with a clip running, those started after since and those still sounding, for the
-    /// visualizer.
-    pub(crate) fn heard(
-        &self,
-        now: f64,
-        since: f64,
-    ) -> Vec<(String, Vec<clip_notes::HeardClipNote>, Vec<clip_notes::HeardClipNote>)> {
-        let mut heard = Vec::new();
-        for play in self.plays.iter().filter(|play| play.is_running(now)) {
-            let (started, held) = clip_notes::heard(
-                self.score.clip_events(play.scene, &play.track),
-                since - play.start,
-                now - play.start,
-            );
-            if !started.is_empty() || !held.is_empty() {
-                heard.push((play.track.clone(), started, held));
-            }
-        }
-        heard
-    }
-
     /// When an edit is heard on a play: at once, at the next bar of what plays, or at the play's next pass by the old
     /// score, never before LIVE_LATENCY_SECONDS from now.
     fn switch_time(play: &ClipRun, hearing: &EditHandover<'_>) -> f64 {

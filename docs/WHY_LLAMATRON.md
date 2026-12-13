@@ -165,9 +165,8 @@ when: at the next bar, at each clip's next pass, or at once. A set can be
 performed this way: loop a scene, make a new scale, assign it, and hear the
 music change.
 
-While a song plays, Arrange can show a visualizer over its clips, and a take
-can be recorded as a video. None of this changes an export, which always plays
-the song as written, once through.
+A take of a song playing can be recorded as a video. None of this changes an
+export, which always plays the song as written, once through.
 
 ## Timing and Performance
 

@@ -24,7 +24,7 @@ use llamatron_synthesis::song_mixers;
 
 pub use self::settings::{
     SongContext, ENTRY_SIZE, GENRE, GROOVE, LIVE_RESPONSIVENESS, MASTER, MIXERS,
-    PREVIEW_INSTRUMENT, SCALE, SUBGENRE, TEMPO, TIME_SIGNATURE, VISUALIZER, WIZARD,
+    PREVIEW_INSTRUMENT, SCALE, SUBGENRE, TEMPO, TIME_SIGNATURE, WIZARD,
 };
 use crate::constants::problem_keys;
 use crate::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
