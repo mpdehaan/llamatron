@@ -10,12 +10,14 @@ use std::cell::RefCell;
 
 use llamatron_math::Rational;
 use llamatron_midi::{MAX_MIDI_NUMBER, MIDDLE_C};
+use llamatron_session::music::scene_notes::{
+    scene_notes, SceneNote, SceneNotes, SceneNotesRequest,
+};
 use llamatron_strings::text::visualizers;
 
 use self::roll::body_width;
 use crate::keybindings::ArrangePage as ArrangeKeys;
 use crate::keys::stepping::{stepped_place, ArrowDirection, StepWay};
-use crate::music::scene_notes::{scene_notes, SceneNote, SceneNotes, SceneNotesRequest};
 use crate::page_core::key_table::{always, KeyEntry, KeyTable};
 use crate::prelude::*;
 use crate::widgets::geometry::Size;

@@ -7,6 +7,7 @@
 #[cfg(test)]
 mod tests;
 
+use llamatron_session::playback::instrument_sound::Sound;
 use llamatron_strings::synths;
 use llamatron_synthesis::mixers::{MixerPlace, CHARACTER, MUTE, SUBMIXERS, VOLUME};
 
@@ -18,7 +19,6 @@ use crate::keybindings::{KeyClass, MixersPage as Keys};
 use crate::page_core::page::{HasKeyClass, Identity};
 use crate::pages::set::instrument::wiring::Wiring;
 use crate::pages::set::instrument::InstrumentEditor;
-use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 

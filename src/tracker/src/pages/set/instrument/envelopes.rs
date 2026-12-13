@@ -4,6 +4,8 @@
 //! The Envelopes tab.
 
 use llamatron_core::editing::setting::SettingId;
+use llamatron_session::document::settings::named_in;
+use llamatron_session::playback::instrument_sound::Sound;
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::sound::settings::{DISCONNECT_AMP, DISCONNECT_FILTER};
@@ -13,9 +15,7 @@ use llamatron_synthesis::synth::text::MSG_PART_HEADINGS;
 use super::voice_part_settings::VoicePlace;
 use super::wiring::Wiring;
 use super::InstrumentEditor;
-use crate::document::settings::named_in;
 use crate::fields::tab_box::{FieldTab, TabColumn};
-use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 
 /// The fixed connection an envelope's column shows with its switch: Env 1's to the Amp, and Env 2's to the filter.

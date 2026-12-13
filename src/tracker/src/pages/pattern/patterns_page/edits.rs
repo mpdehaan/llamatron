@@ -9,13 +9,13 @@ use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::naming::{copy_name, new_name};
 use llamatron_model::objects::pattern::GROUP;
 use llamatron_model::objects::track_type::TrackType;
+use llamatron_session::document::patterns::BlankPattern;
 use llamatron_strings::{messages, names};
 
 use super::{PatternTab, PatternsPage, BUTTON_ROW};
 use crate::dialogs::new_pattern::NewPatternDialog;
 use crate::dialogs::rename::NameQuestion;
 use crate::dialogs::{ConfirmDialog, DefaultAnswer, PickerDialog, PickerOption};
-use crate::document::patterns::BlankPattern;
 use crate::fields::settings_target::change_set;
 use crate::keybindings::PatternsPage as Keys;
 use crate::pages::arrange::arrange_page::new_pattern_steps;

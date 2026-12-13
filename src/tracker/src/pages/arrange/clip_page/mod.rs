@@ -11,13 +11,15 @@ use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::track_type::TrackType;
+use llamatron_session::document::clips::NewClipPattern;
+use llamatron_session::document::history::Renames;
+use llamatron_session::document::settings::sorted_names;
+use llamatron_session::music::lengths::Lengths;
+use llamatron_session::playback::clock::clock;
 use llamatron_strings::messages;
 
 use crate::dialogs::rename::NameQuestion;
 use crate::dialogs::{PickerDialog, PickerOption};
-use crate::document::clips::NewClipPattern;
-use crate::document::history::Renames;
-use crate::document::settings::sorted_names;
 use crate::fields::field_page::FormKeyEntry;
 use crate::fields::name_list::{
     carry, is_moving, list_index, listed_names, not_moving, on_listed_name, pick_up, put_down,
@@ -29,10 +31,7 @@ use crate::fields::{
     PageLayout, SettingsPage, SettingsTarget, TabLayout,
 };
 use crate::keybindings::{ClipPage as Keys, KeyClass};
-use crate::music::lengths::{problem_line, Lengths};
-use crate::page_core::page::{
-    clock, editing_caption, follow_name, HasKeyClass, Identity, ReportedTime,
-};
+use crate::page_core::page::{editing_caption, follow_name, HasKeyClass, Identity, ReportedTime};
 use crate::pages::arrange::arrange_page::new_pattern_steps;
 use crate::pages::arrange::arrange_tabs::{built_in_kinds, is_built_in_on, tab_label_of};
 use crate::pages::generators::generator_ref::GeneratorRef;
@@ -120,7 +119,7 @@ impl SettingsPage for ClipPage {
         if grabs_without_grab_steps(app, clip) {
             lines.push(Text::styled(messages::MSG_GRAB_HINT_NOTE, Styles::DIM));
         }
-        lines.extend(problem_line(&lengths, self.index, width));
+        lines.extend(super::problem_line(&lengths, self.index, width));
         lines
     }
 

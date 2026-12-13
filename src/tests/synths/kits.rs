@@ -14,12 +14,12 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::edited::{RowIndex, SavedObject as _, SavedObjectAccess, VisibleRow};
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_midi::drums::GmDrum;
+use llamatron_session::playback::instrument_sound::Sound;
 use llamatron_synthesis::constants::file_format::{KitVoiceWords, SoundWords};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{ENVELOPES, KIT_VOICES, OSCILLATORS};
 use llamatron_synthesis::synth::oscillators::kit::{Kit, KitVoiceSettings};
 use llamatron_tests::sounds::{built_in, moved, sent_spec, settings, shown_rows};
-use llamatron_tracker::playback::instrument_sound::Sound;
 
 const RATE: f64 = 48000.0;
 const FRAMES: usize = 4096;

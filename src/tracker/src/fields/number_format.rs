@@ -8,11 +8,11 @@ use llamatron_core::editing::format::{Format, Numbering, ReadoutField, ReadoutKi
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_math::rational::Rational;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_session::document::settings::{exact_text, shown_octave};
+use llamatron_session::music::keyswitches::note_name;
 use llamatron_strings::{shown, TemplateValue};
 
-use crate::document::settings::{exact_text, shown_octave};
 use crate::fields::gauges::hertz_text;
-use crate::music::keyswitches::note_name;
 use crate::prelude::*;
 
 /// A number as the field shows it, from the number the object holds.

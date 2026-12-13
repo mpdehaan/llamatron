@@ -22,6 +22,8 @@ use llamatron_model::objects::song::Song;
 use llamatron_model::schema::tables::pattern_rows::{
     Plain, RowDescription, MIN_DEGREE, ROW_DESCRIPTIONS,
 };
+use llamatron_session::music::keyswitches::{slot_of_row, SLOT_ROWS};
+use llamatron_session::music::patterns::{self, value};
 use llamatron_strings::reprs;
 use llamatron_synthesis::constants::file_format::LfoWords;
 
@@ -31,8 +33,6 @@ pub(crate) use self::keys::RowKeyPress;
 use self::sections::RowSection;
 pub(crate) use self::statements::StatementQuestion;
 use crate::constants::pages;
-use crate::music::keyswitches::{slot_of_row, SLOT_ROWS};
-use crate::music::patterns::{self, value};
 use crate::widgets::panels::tree_view::OpenHeadings;
 
 const GAUGE_ROWS_WITHOUT_SCALE: usize = 7;

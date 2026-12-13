@@ -5,14 +5,14 @@
 
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::objects::generators::constants::generators;
+use llamatron_session::document::history::Renames;
+use llamatron_session::document::Document;
+use llamatron_session::playback::realtime::preview::PatternPreview;
+use llamatron_session::playback::realtime::transport::Transport;
 
 use crate::constants::pages;
 use crate::dialogs::DialogAnswer;
-use crate::document::history::Renames;
-use crate::document::Document;
 use crate::page_core::page::{Dialog, Layer, Page};
-use crate::playback::realtime::preview::PatternPreview;
-use crate::playback::realtime::transport::Transport;
 use crate::widgets::geometry::Size;
 use crate::widgets::panels::tree_view::OpenHeadings;
 

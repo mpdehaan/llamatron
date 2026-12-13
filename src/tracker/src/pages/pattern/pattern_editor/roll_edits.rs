@@ -11,6 +11,14 @@ use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::choices::written_chord::chord_said;
 use llamatron_model::objects::named_keyswitch::{NAME, NOTE};
 use llamatron_model::objects::pattern::{Pattern, ENTRY_SIZE};
+use llamatron_session::music::chord_text::{ChordInWords, ChordScale};
+use llamatron_session::music::keyswitches::{
+    instrument_keyswitches, keyswitch_instrument, note_text,
+};
+use llamatron_session::music::patterns::{
+    self, scale_half_steps, scale_root, scales_of_pattern, value, NoteSpan, StepNote,
+};
+use llamatron_session::music::scene_notes::chord_scale;
 use llamatron_strings::{errors, messages};
 
 use super::roll::Roll;
@@ -19,12 +27,6 @@ use crate::dialogs::chord::{ChordChoice, QUALITY_LIST};
 use crate::dialogs::keyswitch::{KeyswitchChoice, KeyswitchDialog};
 use crate::dialogs::{PickerDialog, PickerOption};
 use crate::fields::settings_target::change_set;
-use crate::music::chord_text::{ChordInWords, ChordScale};
-use crate::music::keyswitches::{instrument_keyswitches, keyswitch_instrument, note_text};
-use crate::music::patterns::{
-    self, scale_half_steps, scale_root, scales_of_pattern, value, NoteSpan, StepNote,
-};
-use crate::music::scene_notes::chord_scale;
 use crate::pages::pattern::whole_pattern;
 use crate::prelude::*;
 
@@ -342,8 +344,8 @@ impl PatternEditor {
 
     fn pick_keyswitches(&self, app: &mut App, step: usize) {
         let (instrument, said) =
-            keyswitch_instrument(app, &self.name, self.opened_track.as_deref());
-        let keyswitches = instrument_keyswitches(app, instrument.as_deref());
+            keyswitch_instrument(&app.document, &self.name, self.opened_track.as_deref());
+        let keyswitches = instrument_keyswitches(&app.document, instrument.as_deref());
         let names = keyswitches
             .iter()
             .map(|keyswitch| {

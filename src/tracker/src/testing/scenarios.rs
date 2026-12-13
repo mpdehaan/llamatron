@@ -4,8 +4,8 @@
 //! The sets that page tests start from, and ways to open a page by pressing keys.
 
 use llamatron_screen_reader::reader::{go_to_cell, press};
+use llamatron_session::document::Document;
 
-use crate::document::Document;
 use crate::keybindings::{
     ArrangePage as ArrangeKeys, Binding, MainPage as MainKeys, SongsPage as SongsKeys,
 };

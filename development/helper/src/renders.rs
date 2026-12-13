@@ -23,7 +23,7 @@ pub(super) fn timelines(
             llamatron_engine::realizer::SongRealizer::new(setlist, song, Some(COMPARISON_SEED))
                 .render()?;
         let routes = made_up_routes(&song.track_names());
-        for event in llamatron_tracker::playback::realtime::timeline::song_timeline(&grid, &routes)?
+        for event in llamatron_session::playback::realtime::timeline::song_timeline(&grid, &routes)?
             .into_iter()
             .filter(|event| !is_tempo_message(event))
         {

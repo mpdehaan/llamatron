@@ -17,6 +17,7 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::constants::genres::{
     ARENA_ROCK, FUNK_GENRE, HARD_ROCK, PUNK, ROCK, SIXTIES_SOUL,
 };
+use llamatron_session::document::Document;
 use llamatron_song_writing::chart::Chart;
 use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::genres::{presets_of, SUBGENRES};
@@ -26,7 +27,6 @@ use llamatron_song_writing::writing::drummer::tracks_needed;
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_CHORDS_TRACK, MSG_WIZARD_KICK_TRACK, MSG_WIZARD_SNARE_TRACK,
 };
-use llamatron_tracker::document::Document;
 
 const SONG: &str = "made by the wizard";
 /// The seeds the songs are made from: two, so that a test holds a property that is not one seed's luck.

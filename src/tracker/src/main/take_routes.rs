@@ -10,11 +10,11 @@ use llamatron_core::editing::value_error::ValueError;
 use llamatron_midi::{MAX_CHANNEL, MIN_CHANNEL};
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::song::Song;
+use llamatron_session::document::Document;
+use llamatron_session::playback::realtime::backend::device_port_names;
 use llamatron_strings::{cli, errors};
 
-use crate::document::Document;
 use crate::main::launch::StartupOptions;
-use crate::playback::realtime::backend::device_port_names;
 use crate::prelude::*;
 
 /// What `--track-assign` writes between two tracks' channels.

@@ -5,14 +5,14 @@
 
 use llamatron_model::objects::instrument_owner::instrument_label;
 use llamatron_model::objects::instrument_previews::preview_instrument;
+use llamatron_session::document::listened_instrument::instrument_key;
+use llamatron_session::playback::realtime::player::ClipLaunch;
+use llamatron_session::playback::realtime::preview::{PatternPreview, PatternToHear};
 use llamatron_strings::{errors, legends, messages};
 
 use crate::dialogs::MessageDialog;
-use crate::document::listened_instrument::instrument_key;
 use crate::fields::field::{ButtonFace, Field};
 use crate::pages::arrange::arrange_page::play_through;
-use crate::playback::realtime::player::ClipLaunch;
-use crate::playback::realtime::preview::{PatternPreview, PatternToHear};
 use crate::prelude::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

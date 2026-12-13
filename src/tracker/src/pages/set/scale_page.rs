@@ -10,14 +10,14 @@ use llamatron_model::objects::setlist::uses::{
     clip_slots_naming, counted, join_in_sentence, scenes_naming, songs_naming,
 };
 use llamatron_model::values::scale::ScaleType;
+use llamatron_session::document::history::Renames;
+use llamatron_session::music::scales::scale_notes;
 use llamatron_strings::messages;
 
-use crate::document::history::Renames;
 use crate::fields::setting_specs::scale_pickers::root_and_kind;
 use crate::fields::settings_target::ScaleRef;
 use crate::fields::{layout, NameLayout, PageLayout, SettingsPage};
 use crate::keybindings::{KeyClass, ScalePage as Keys};
-use crate::music::scales::scale_notes;
 use crate::page_core::page::{
     editing_caption, follow_name, item_crumb, named_exists, HasKeyClass, Identity,
 };

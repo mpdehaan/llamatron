@@ -11,11 +11,11 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::scene::settings::DEFAULT_REPEAT;
 use llamatron_screen_reader::reader::{go_down_to, go_to, press, turn_to_tab, Screen};
+use llamatron_session::document::Document;
 use llamatron_strings::legends;
 use llamatron_strings::shown::percent;
 
 use super::*;
-use crate::document::Document;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{
     ArrangePage as ArrangeKeys, FieldPage as FieldKeys, Page as PageKeys, ValueField as ValueKeys,

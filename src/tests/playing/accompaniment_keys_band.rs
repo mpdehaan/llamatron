@@ -11,8 +11,8 @@ use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_session::constants::spec;
 use llamatron_tests::accompaniments::{keys_band_over_c_then_f, ClipContent, PLAYER_TRACK};
-use llamatron_tracker::constants::spec;
 /// The octave a bass part is written in, and the octave a keyboard's chords are written in.
 const BASS_OCTAVE: i64 = 3;
 const MIDDLE_OCTAVE: i64 = 4;

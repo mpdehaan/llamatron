@@ -25,8 +25,8 @@ use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_model::values::tables::note::NoteName;
+use llamatron_session::constants::spec;
 use llamatron_tests::test_names;
-use llamatron_tracker::constants::spec;
 
 /// What the small set names its things.
 const SCALE: &str = "C Major";

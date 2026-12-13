@@ -9,11 +9,11 @@ use llamatron_model::objects::choices::accidental_sign::AccidentalSign;
 use llamatron_model::objects::choices::written_chord::chord_said;
 use llamatron_model::objects::generators::chords::MAX_PROGRESSION_INVERSION;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_music_theory::numeral::ROMAN_NUMERALS;
+use llamatron_session::music::chord_text::scale_shape;
 use llamatron_strings::messages;
 
 use super::{ChordsEditor, ProgressionRows, MAJOR_SHAPE, SCALE_ROW, SHARP, TENSION_ROW};
-use crate::music::chord_text::scale_shape;
-use crate::pages::generators::progression_field::ROMAN_NUMERALS;
 use crate::prelude::*;
 use crate::widgets::panels::grid_picker::{GridPickerChoices, GridPickerPage};
 

@@ -9,9 +9,9 @@ use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_type::TRACK_TYPE;
+use llamatron_session::document::history::Renames;
 use llamatron_strings::{messages, names};
 
-use crate::document::history::Renames;
 use crate::fields::field_page::{FormKeyEntry, PageSides};
 use crate::fields::settings_target::{GeneratorOwner, TrackRef};
 use crate::fields::tab_box::FieldTab;

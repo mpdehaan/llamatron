@@ -9,9 +9,9 @@ use llamatron_model::objects::named::Groove;
 use llamatron_model::objects::naming::new_name;
 use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::objects::setlist::Item;
+use llamatron_session::document::named::is_factory_groove;
 use llamatron_strings::{legends, messages, names};
 
-use crate::document::named::is_factory_groove;
 use crate::fields::pickers::groove_names;
 use crate::keybindings::{GroovesPage as Keys, KeyClass};
 use crate::page_core::page::{HasKeyClass, Identity};

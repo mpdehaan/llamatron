@@ -8,8 +8,8 @@ use llamatron_model::objects::generators::timing;
 use llamatron_model::objects::generators::timing::{
     part_steps, set_part_steps, TimingPart, MAX_STEP_ROW, MIN_STEP_ROW,
 };
+use llamatron_session::document::history::Renames;
 
-use crate::document::history::Renames;
 use crate::fields::settings_target::SettingsTarget;
 use crate::keybindings::{Binding, KeyClass, StepRowEditor as Keys};
 use crate::page_core::page::{HasKeyClass, Identity};

@@ -21,27 +21,30 @@ use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_model::objects::{instrument_previews, song};
+use llamatron_session::document::history::Renames;
+use llamatron_session::music::chord_text::ChordInWords;
+use llamatron_session::music::keyswitches::{
+    instrument_keyswitches, keyswitch_instrument, slot_name, slot_rows,
+};
+use llamatron_session::music::patterns::{
+    self, pattern_scale, scale_half_steps, scales_of_pattern, value,
+};
+use llamatron_session::music::scene_notes::chord_scale;
+use llamatron_session::playback::clock::clock_from_rational;
+use llamatron_session::playback::realtime::preview::PatternToHear;
 use llamatron_strings::messages;
 
 use self::cursor::{RollCursor, RowsCursor};
 use self::kit::KitCursor;
 use crate::constants::pages;
-use crate::document::history::Renames;
 use crate::keybindings::{KeyClass, PatternEditor as Keys};
 use crate::keys::shown::KeyItem;
-use crate::music::chord_text::ChordInWords;
-use crate::music::keyswitches::{
-    instrument_keyswitches, keyswitch_instrument, slot_name, slot_rows,
-};
-use crate::music::patterns::{self, pattern_scale, scale_half_steps, scales_of_pattern, value};
-use crate::music::scene_notes::chord_scale;
 use crate::page_core::key_table::KeyPress;
 use crate::page_core::page::{
-    body_room, clock_from_rational, follow_name, item_crumb, named_exists, HasKeyClass, Identity,
-    Keyed, ListenOwner, Page, PageImage, ReportedTime,
+    body_room, follow_name, item_crumb, named_exists, HasKeyClass, Identity, Keyed, ListenOwner,
+    Page, PageImage, ReportedTime,
 };
 use crate::pages::pattern::rows_view::RowsViewInputs;
-use crate::playback::realtime::preview::PatternToHear;
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::widgets::geometry::Size;
@@ -134,9 +137,10 @@ impl PatternEditor {
         )]
         let pattern = setlist.pattern(&self.name).expect("the editor's pattern is in the set");
         let (keyswitch_slots, keyswitch_hint) =
-            slot_rows(app, &self.name, self.opened_track.as_deref());
-        let (instrument, _) = keyswitch_instrument(app, &self.name, self.opened_track.as_deref());
-        let keyswitches = instrument_keyswitches(app, instrument.as_deref());
+            slot_rows(&app.document, &self.name, self.opened_track.as_deref());
+        let (instrument, _) =
+            keyswitch_instrument(&app.document, &self.name, self.opened_track.as_deref());
+        let keyswitches = instrument_keyswitches(&app.document, instrument.as_deref());
         let slot_names = (0..keyswitches.len()).map(|slot| slot_name(&keyswitches, slot)).collect();
         RowsViewInputs {
             setlist,

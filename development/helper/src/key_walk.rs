@@ -4,9 +4,9 @@
 //! The walk of the program: every key every page offers pressed at each kind of place, and each screen it reaches
 //! composed as every line's pieces of text with the style each is drawn in, which the screenshots also draw from.
 
+use llamatron_session::document::Document;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
-use llamatron_tracker::document::Document;
 use llamatron_tracker::keybindings::ListCursor as SearchKeys;
 use llamatron_tracker::keys::constants::keys;
 use llamatron_tracker::keys::shown::KeyItem;

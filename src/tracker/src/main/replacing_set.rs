@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Opens another set or starts a new one, asking first if there are unsaved changes.
 
+use llamatron_session::document::Document;
 use llamatron_strings::messages;
 
 use crate::dialogs::{ConfirmDialog, DefaultAnswer};
-use crate::document::Document;
 use crate::pages::set::open_page::OpenPage;
 use crate::prelude::*;
 use crate::widgets::panels::dialog::TitleKind;

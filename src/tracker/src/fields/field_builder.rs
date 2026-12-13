@@ -12,9 +12,9 @@ use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::plain;
+use llamatron_session::document::settings::sorted_names;
 
 use crate::dialogs::rename::NameQuestion;
-use crate::document::settings::sorted_names;
 use crate::fields::controls::number::TypedWith;
 use crate::fields::field::{self, ChoiceField, ChoiceStepper, Clearing, Edit, NumberField};
 use crate::fields::field_page::Node;

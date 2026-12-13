@@ -13,8 +13,8 @@ use llamatron_midi::drums::GmDrum;
 use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_session::constants::spec;
 use llamatron_tests::read_set;
-use llamatron_tracker::constants::spec;
 
 const A_KIT_PATTERN: &str = "playing/a_kit_pattern.yml";
 /// The step of the snare's hit, counted from 0, and the velocity its accent makes of it.

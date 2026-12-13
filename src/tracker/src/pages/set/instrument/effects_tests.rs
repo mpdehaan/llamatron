@@ -11,6 +11,8 @@ use llamatron_model::file::constants::file_format::{InstrumentWords, SoundEngine
 use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_session::document::settings::drums_from;
+use llamatron_session::playback::sound_spec::{fluid_channel_effects, synth_spec};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{BYPASS, EFFECT, EFFECTS};
 use llamatron_synthesis::effects::multitap::constants::{NAME, TAP2_ON};
@@ -26,9 +28,7 @@ use llamatron_synthesis::synth::sound::{block, editor};
 
 use super::tests::{built_in_fish, engine_app, fish, fish_key, labels_of, map, sound_of};
 use super::*;
-use crate::document::settings::drums_from;
 use crate::fields::field::Edit;
-use crate::playback::sound_spec::{fluid_channel_effects, synth_spec};
 use crate::prelude::*;
 use crate::testing::test_names;
 

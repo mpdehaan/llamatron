@@ -4,6 +4,7 @@
 //! The columns of a kit: its voices' names, and the settings of the voice that is chosen, drawn from the voice's object.
 
 use llamatron_core::editing::listing::NamedObject;
+use llamatron_session::playback::instrument_sound::Sound;
 use llamatron_strings::messages;
 use llamatron_synthesis::constants::spec::{KIT_VOICES, OSCILLATORS};
 use llamatron_synthesis::synth::oscillators::kit::KitVoiceSettings;
@@ -13,7 +14,6 @@ use super::wiring::Wiring;
 use super::InstrumentEditor;
 use crate::fields::field::{ChosenName, Clearing, Edit, Field};
 use crate::fields::tab_box::TabColumn;
-use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 
 /// What a kit's voice is called, by its number from 1: its own name, else its slot's; none where the sound plays no kit.

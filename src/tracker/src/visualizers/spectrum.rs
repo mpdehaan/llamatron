@@ -12,9 +12,10 @@
 
 use llamatron_math::constants::units::PAIR;
 use llamatron_model::objects::choices::constants::visualizers;
+use llamatron_session::playback::heard::FrameInput;
 
 use super::picture::{color_style, filled_style, Color, CHANNELS};
-use super::{FrameClock, FrameInput, VisualizerDrawing, MAX_VELOCITY};
+use super::{FrameClock, VisualizerDrawing, MAX_VELOCITY};
 use crate::prelude::*;
 use crate::screen::drawing::SPACE;
 use crate::widgets::geometry::Size;

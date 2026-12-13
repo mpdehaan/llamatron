@@ -6,6 +6,7 @@
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format::TENSIONS;
 use llamatron_model::objects::choices::note_doubling::NoteDoubling;
+use llamatron_session::music::chord_text::in_title_case;
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{messages, shown};
 
@@ -15,7 +16,6 @@ use crate::dialogs::chord::{
     NOT_BORROWED_ROW, QUALITY_LIST, SCALE_LIST, SENTENCE_LINES, TENSION_LIST, TITLE_LINES,
     UNLIMITED_WIDTH, VISIBLE_ROWS,
 };
-use crate::music::chord_text::in_title_case;
 use crate::page_core::page::Keyed;
 use crate::prelude::*;
 use crate::screen::drawing::{

@@ -6,19 +6,21 @@
 use std::path::{Path, PathBuf};
 
 use llamatron_importers::import::MidiImport;
+use llamatron_session::constants::environment;
+use llamatron_session::document::Document;
+use llamatron_session::playback::realtime::backend::device_port_names;
+use llamatron_session::playback::silent_instruments::{silent_instrument_lines, Outputs};
 use llamatron_strings::{errors, messages};
 
-use crate::constants::{environment, pages};
+use crate::constants::pages;
 use crate::dialogs::import::ImportDialog;
 use crate::dialogs::MessageDialog;
-use crate::document::Document;
 use crate::keybindings::{KeyClass, OpenPage as Keys};
 use crate::page_core::everywhere::SET_SUFFIXES;
 use crate::page_core::page::{HasKeyClass, Identity, ReportedTime};
 use crate::pages::list_page::{
     on_item, ListKeyEntry, ListPage, ListPageContent, ListRow, RowSource,
 };
-use crate::playback::silent_instruments::warn_of_silent_instruments;
 use crate::prelude::*;
 use crate::screen::drawing::{Align, Styles, INDENT};
 use crate::screen::themes::{self, Color};
@@ -142,6 +144,16 @@ pub(crate) fn take_up(app: &mut App, document: Document, note: Option<String>) {
         &note.unwrap_or_else(|| named(messages::MSG_OPENED, &[(fill::PATH, path.as_str().into())])),
     );
     warn_of_silent_instruments(app);
+}
+
+/// Tell in a dialog which of the open set's instruments will not sound here, if any.
+pub(crate) fn warn_of_silent_instruments(app: &mut App) {
+    let outputs =
+        Outputs { fluidsynth_installed: app.fluidsynth_installed, connected: device_port_names() };
+    let lines = silent_instrument_lines(app.document.setlist(), &outputs);
+    if !lines.is_empty() {
+        app.show_dialog(Box::new(MessageDialog::new(errors::ERR_SILENT_INSTRUMENTS_TITLE, lines)));
+    }
 }
 
 impl HasKeyClass for OpenPage {

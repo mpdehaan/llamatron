@@ -4,9 +4,9 @@
 //! Tests the rows view.
 
 use llamatron_model::file::constants::file_format;
+use llamatron_session::constants::spec;
 
 use super::*;
-use crate::constants::spec;
 use crate::keybindings::StatementRow;
 use crate::keys::shown::KeyItem;
 use crate::prelude::*;

@@ -9,11 +9,11 @@ use llamatron_model::objects::named::{KIND, ROOT};
 use llamatron_model::values::scale::ScaleType;
 use llamatron_model::values::tables::note::{FLAT_NAMES, ROOT_NAMES, SHARP_NAMES};
 use llamatron_music_theory::constants::scales;
+use llamatron_session::music::scales::scale_notes;
 use llamatron_strings::messages;
 
 use crate::dialogs::grouped_grid;
 use crate::fields::question::Question;
-use crate::music::scales::scale_notes;
 use crate::prelude::*;
 use crate::widgets::panels::grid_picker::{GridPickerCell, GridPickerPage};
 

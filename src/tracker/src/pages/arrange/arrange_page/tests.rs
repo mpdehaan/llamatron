@@ -11,15 +11,15 @@ use llamatron_model::objects::{clip, scene};
 use llamatron_screen_reader::reader::{
     go_down_until_available, go_to, go_to_cell, go_to_line_end, go_until_available, press, Screen,
 };
+use llamatron_session::document::Document;
+use llamatron_session::playback::instrument_sound::Sound;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::sound::SynthSound;
 
 use super::*;
-use crate::document::Document;
 use crate::keybindings::{ChoiceDialog, ConfirmDialog, Page};
 use crate::keys::stepping::StepWay;
 use crate::main::tracker::Tracker;
-use crate::playback::instrument_sound::Sound;
 use crate::testing::scenarios::Scenario;
 use crate::testing::{step_key, test_names};
 

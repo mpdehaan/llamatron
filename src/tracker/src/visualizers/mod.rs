@@ -24,10 +24,11 @@ pub(crate) mod warp;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_math::constants::units;
 use llamatron_model::objects::choices::visualizer::Visualizer;
+use llamatron_session::document::settings::mode_name;
+use llamatron_session::playback::heard::FrameInput;
 #[cfg(test)]
 use llamatron_synthesis::constants::spec;
 
-use crate::document::settings::mode_name;
 use crate::prelude::*;
 use crate::widgets::geometry::Size;
 
@@ -41,50 +42,10 @@ pub(crate) fn squared(value: f64) -> f64 {
 pub(crate) const HALVES: f64 = units::HALVES as f64;
 pub(crate) const HALF: f64 = 1.0 / HALVES;
 
-/// A song plays at 120 quarter notes a minute when nothing says otherwise, which is what motion is scaled against.
-pub(crate) const REFERENCE_SECONDS_PER_BEAT: f64 = 0.5;
 /// The longest a frame is taken to have lasted, in seconds, however late it comes, so that nothing jumps after a pause.
 const LONGEST_FRAME_SECONDS: f64 = 0.2;
 /// A note at full velocity.
 pub(crate) const MAX_VELOCITY: f64 = llamatron_midi::MAX_VELOCITY as f64;
-
-/// A note heard this frame: its track's place in the song's order, its MIDI number, its velocity, whether it started this
-/// frame, and whether its track is a drum's.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct FrameNote {
-    pub(crate) track: usize,
-    pub(crate) pitch: i64,
-    pub(crate) velocity: i64,
-    pub(crate) started: bool,
-    pub(crate) drum: bool,
-}
-
-/// What a frame hears: its notes, the seconds a beat lasts now, how many beats the song has played, and the song's track
-/// names by the places the notes give.
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct FrameInput {
-    pub(crate) notes: Vec<FrameNote>,
-    pub(crate) seconds_per_beat: f64,
-    pub(crate) beats: f64,
-    pub(crate) names: Vec<String>,
-}
-
-impl FrameInput {
-    /// What a frame hears when nothing plays: no notes, at the reference tempo, on no beat.
-    pub(crate) fn silence() -> FrameInput {
-        FrameInput {
-            notes: Vec::new(),
-            seconds_per_beat: REFERENCE_SECONDS_PER_BEAT,
-            beats: 0.0,
-            names: Vec::new(),
-        }
-    }
-
-    /// How much faster than 120 quarter notes a minute the song goes, which scales a mode's motion.
-    pub(crate) fn tempo_factor(&self) -> f64 {
-        REFERENCE_SECONDS_PER_BEAT / self.seconds_per_beat
-    }
-}
 
 /// The seconds from one frame to the next, as a mode's motion counts them.
 #[derive(Default)]
@@ -146,9 +107,10 @@ pub(crate) fn made(option: &str, hidden: &[String]) -> Option<Box<dyn Visualizer
 mod tests {
     use llamatron_model::file::constants::file_format;
     use llamatron_screen_reader::reader::Screen;
+    use llamatron_session::document::Document;
+    use llamatron_session::playback::heard::{FrameNote, REFERENCE_SECONDS_PER_BEAT};
 
     use super::*;
-    use crate::document::Document;
     use crate::keybindings::{ArrangePage as ArrangeKeys, MainPage as MainKeys};
     use crate::keys::shown::first_key;
     use crate::main::tracker::Tracker;

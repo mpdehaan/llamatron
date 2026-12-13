@@ -141,8 +141,8 @@ pub(super) fn answer_of(command: &str, path: &str, text: &str) -> Result<String,
 /// whose sound is the same on every computer; a song with a FluidSynth track, or none on the built-in synths, is not
 /// one for the step.
 pub(super) fn built_in_wav(path: &str) -> Result<String, StepError> {
-    use llamatron_tracker::playback::wav;
-    let document = llamatron_tracker::document::Document::open(std::path::Path::new(path))?;
+    use llamatron_session::playback::wav;
+    let document = llamatron_session::document::Document::open(std::path::Path::new(path))?;
     if !wav::fluidsynth_tracks(&document).is_empty() || wav::built_in_tracks(&document).is_empty() {
         return Err(StepError::DoesNotApply);
     }

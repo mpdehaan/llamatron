@@ -5,6 +5,7 @@
 
 use llamatron_model::objects::instrument_previews::{preview_key, PreviewKind};
 use llamatron_model::objects::track_type::TrackType;
+use llamatron_session::playback::instrument_sound::Sound;
 
 use super::InstrumentEditor;
 use crate::fields::field::Field;
@@ -12,7 +13,6 @@ use crate::fields::settings_target::LayoutObjectTarget as _;
 use crate::page_core::page::Identity;
 use crate::pages::listening::{listen_to_instrument, stop_listening_to_pattern, ListenKey};
 use crate::pages::pattern::open_preview_pattern;
-use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 
 impl InstrumentEditor {

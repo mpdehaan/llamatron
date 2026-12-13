@@ -11,14 +11,14 @@ use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_model::objects::named_keyswitch::{NamedKeyswitch, NAME, NOTE};
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_session::document::settings::shown_octave;
+use llamatron_session::music::keyswitches::{note_text, KEYSWITCH_NOTE_WIDTH};
 use llamatron_strings::messages;
 
 use crate::dialogs::PromptDialog;
-use crate::document::settings::shown_octave;
 use crate::keybindings::{KeyClass, KeyswitchMapDialog as Keys};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place, ArrowDirection};
-use crate::music::keyswitches::{note_text, KEYSWITCH_NOTE_WIDTH};
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;

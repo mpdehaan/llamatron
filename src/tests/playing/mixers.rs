@@ -11,14 +11,14 @@ use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song;
+use llamatron_session::constants::spec::SONG;
+use llamatron_session::document::Document;
+use llamatron_session::playback::realtime::transport::{fluid_channels, routes};
+use llamatron_session::playback::sound_spec::{mixers_spec, FluidChannels};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::mixers::{MixerPlace, FIRST_SUBMIXER, SUBMIXERS};
 use llamatron_synthesis::song_mixers::SongMixers;
 use llamatron_tests::{read_set, test_names};
-use llamatron_tracker::constants::spec::SONG;
-use llamatron_tracker::document::Document;
-use llamatron_tracker::playback::realtime::transport::{fluid_channels, routes};
-use llamatron_tracker::playback::sound_spec::{mixers_spec, FluidChannels};
 
 /// The scenario's set: one instrument in the second submixer, which has a Character and a reverb, under a quieter
 /// master.

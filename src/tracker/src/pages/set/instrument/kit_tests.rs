@@ -8,6 +8,7 @@ use llamatron_model::file::constants::file_format::{InstrumentWords, SectionKind
 use llamatron_model::objects::kit_hits::KitHits;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_screen_reader::reader::{go_down_to, go_right_to, go_to, go_up_to, press, Screen};
+use llamatron_session::music::keyswitches::note_text;
 use llamatron_synthesis::constants::file_format::KitVoiceWords;
 use llamatron_synthesis::constants::spec::{self, DRUMS};
 use llamatron_synthesis::synth::oscillators::kit::text::{MSG_LEVEL, MSG_NOTE};
@@ -17,7 +18,6 @@ use crate::keybindings::{
 };
 use crate::keys::constants::keys;
 use crate::main::tracker::Tracker;
-use crate::music::keyswitches::note_text;
 use crate::page_core::app::TrackSide;
 use crate::pages::arrange::track_sides::{track_page, SideCursor};
 use crate::testing::scenarios::Scenario;

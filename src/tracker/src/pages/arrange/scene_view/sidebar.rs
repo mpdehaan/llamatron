@@ -6,11 +6,11 @@
 use llamatron_math::Rational;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_session::document::settings::shown_octave;
+use llamatron_session::music::scene_notes::SceneNotes;
 
 use super::roll::color_style;
 use super::{row_of, sixteenth, SceneView, COLUMNS_PER_WHOLE, SIDEBAR_COLUMNS};
-use crate::document::settings::shown_octave;
-use crate::music::scene_notes::SceneNotes;
 use crate::pages::arrange::details::{clip_lines, or_stock, track_lines, ADD_CHAIN};
 use crate::prelude::*;
 use crate::screen::constants::styles;

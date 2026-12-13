@@ -18,11 +18,11 @@ use llamatron_model::objects::generators::chords::{
 };
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::GeneratorSettings;
+use llamatron_session::document::history::Renames;
 use llamatron_strings::messages;
 
 use self::keys::KEY_ENTRIES;
 use self::shown::{scale_text, tensions_text};
-use crate::document::history::Renames;
 use crate::keybindings::{Binding, ChordsEditor as Keys, KeyClass};
 use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::page_core::page::{

@@ -14,11 +14,11 @@ use llamatron_screen_reader::reader::{
     can_go_down_to, can_go_down_to_button, can_go_right_to, can_go_to_cell, can_go_to_name,
     can_press_to_label, can_press_to_line, can_turn_to_tab, Screen,
 };
+use llamatron_session::constants::spec::SONG;
 use llamatron_strings::text::{labels, messages, synths};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::effects;
 use llamatron_synthesis::synth::{amp, envelopes, filters, modulators, oscillators};
-use llamatron_tracker::constants::spec::SONG;
 use llamatron_tracker::constants::svg::SCREENSHOT_TITLE;
 use llamatron_tracker::keys::constants::keys;
 
@@ -903,7 +903,7 @@ pub(super) fn screenshots(folder: Option<&str>) -> ExitCode {
         // The set is opened by its whole path, as a person opens one, which the File page shows.
         let path =
             std::fs::canonicalize(shot.set).unwrap_or_else(|_| std::path::PathBuf::from(shot.set));
-        let document = match llamatron_tracker::document::Document::open(&path) {
+        let document = match llamatron_session::document::Document::open(&path) {
             Ok(document) => document,
             Err(problem) => {
                 eprintln!("{}: {problem}", shot.set);
@@ -932,7 +932,7 @@ pub(super) fn screenshots(folder: Option<&str>) -> ExitCode {
             &unique_id,
         )
         .replace(
-            llamatron_tracker::version::PROGRAM_VERSION,
+            llamatron_session::version::PROGRAM_VERSION,
             VERSION_PLACEHOLDER,
         );
         let path = folder.join(format!("{}.svg", shot.name));

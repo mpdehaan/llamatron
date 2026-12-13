@@ -10,6 +10,8 @@ use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
+use llamatron_session::document::Document;
+use llamatron_session::playback::instrument_sound::Sound;
 use llamatron_synthesis::synth::sound::{part_type_setting, SoundContext, SynthSound, VOICE_PARTS};
 
 use super::reset::ResetTarget;
@@ -17,12 +19,10 @@ use super::values::part_label;
 use super::voice_part_settings::SoundOwner;
 use super::wiring::Wiring;
 use super::InstrumentEditor;
-use crate::document::Document;
 use crate::fields::field::Field;
 use crate::fields::field_builder::{setting_field, TargetContext};
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::{FieldLabels, SettingsTarget};
-use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 
 /// The built-in sound of an instrument, by its name, on a kind of track.

@@ -18,9 +18,9 @@ use llamatron_model::objects::generators::{
     accompaniment, arp, chords, drift, hocket, musician, timing, CHORDS_FROM, EVERY,
 };
 use llamatron_model::objects::scene::{self, ARTICULATE, DENSITY};
+use llamatron_session::document::settings::sorted_names;
 use llamatron_strings::messages;
 
-use crate::document::settings::sorted_names;
 use crate::fields::field::{ChoiceField, Clearing, Field};
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::GeneratorOwner;

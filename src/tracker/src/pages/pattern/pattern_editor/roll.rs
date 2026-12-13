@@ -16,15 +16,15 @@ use llamatron_model::values::note::{Expression, Note, Spelling, MAX_OCTAVE, MIN_
 use llamatron_model::values::tables::note::ROOT_NAMES;
 use llamatron_music_theory::constants::characters;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
-
-use super::DIATONIC_NOTES;
-use crate::document::settings::shown_octave;
-use crate::music::chord_tones::chord_tones;
-use crate::music::patterns::{
+use llamatron_session::document::settings::shown_octave;
+use llamatron_session::music::chord_tones::chord_tones;
+use llamatron_session::music::patterns::{
     self, covering_notes, pattern_octave_range, pattern_scale, scale_half_steps, scale_root, value,
 };
-use crate::music::scales::SPELLING_OCTAVE;
-use crate::music::scene_notes::chord_scale;
+use llamatron_session::music::scales::SPELLING_OCTAVE;
+use llamatron_session::music::scene_notes::chord_scale;
+
+use super::DIATONIC_NOTES;
 use crate::prelude::*;
 use crate::screen::text::cell_width;
 

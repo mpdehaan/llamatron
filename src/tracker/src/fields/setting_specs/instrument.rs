@@ -10,9 +10,10 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::instrument::{Instrument, DEVICE, GM_SOUND};
 use llamatron_model::objects::instrument_settings::MAX_GM_SOUND;
+use llamatron_session::document::settings::sorted_names;
+use llamatron_session::playback::realtime::backend::device_port_names;
 use llamatron_strings::{messages, synths};
 
-use crate::document::settings::sorted_names;
 use crate::fields::field::{Clearing, Edit, Field};
 use crate::fields::handlers::with_edit_handlers;
 use crate::fields::pickers::name_or_above_question;
@@ -20,7 +21,6 @@ use crate::fields::question::Question;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::{InstrumentRef, SettingsTarget};
 use crate::pages::set::instrument::gm_sounds::{gm_sound_text, sound_families};
-use crate::playback::realtime::backend::device_port_names;
 use crate::prelude::*;
 
 pub(crate) static SETTINGS: &[SettingSpec<InstrumentRef>] = &[

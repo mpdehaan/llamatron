@@ -6,7 +6,7 @@
 
 use std::path::{Path, PathBuf};
 
-use llamatron_tracker::document::Document;
+use llamatron_session::document::Document;
 use llamatron_tracker::main::tracker::Tracker;
 use llamatron_tracker::screen::constants::styles::REVERSE;
 use llamatron_tracker::screen::text::Text;

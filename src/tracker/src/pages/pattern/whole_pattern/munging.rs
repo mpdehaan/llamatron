@@ -13,6 +13,9 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::instrument_previews::is_preview;
 use llamatron_model::objects::pattern::{Pattern, MAX_STEPS, MIN_STEPS, SCALE_LENGTH};
 use llamatron_model::objects::track_type::TRACK_TYPE;
+use llamatron_session::music::patterns::{covering_notes, scales_of_pattern};
+use llamatron_session::music::scene_notes::chord_scale;
+use llamatron_session::music::voice_leading::apply_voice_leading;
 use llamatron_strings::shown::listed;
 use llamatron_strings::{errors, messages};
 
@@ -23,9 +26,6 @@ use super::{
 };
 use crate::dialogs::grouped_choice::{Group, GroupedPickerDialog};
 use crate::dialogs::{IntegerRange, MessageDialog, PickerDialog, PickerOption};
-use crate::music::patterns::{covering_notes, scales_of_pattern};
-use crate::music::scene_notes::chord_scale;
-use crate::music::voice_leading::apply_voice_leading;
 use crate::prelude::*;
 
 thread_local! {
@@ -430,9 +430,13 @@ fn lead_voices(app: &mut App, target: &PatternTarget, choice: usize) {
     let chords = app.document.setlist().pattern(&target.name).map_or(0, |pattern| {
         (0..target.steps)
             .filter(|step| {
-                crate::music::patterns::value(pattern, file_format::PatternRowWords::DEGREE, *step)
-                    .is_some()
-                    && crate::music::patterns::value(
+                llamatron_session::music::patterns::value(
+                    pattern,
+                    file_format::PatternRowWords::DEGREE,
+                    *step,
+                )
+                .is_some()
+                    && llamatron_session::music::patterns::value(
                         pattern,
                         file_format::PatternRowWords::CHORD,
                         *step,

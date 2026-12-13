@@ -11,14 +11,14 @@ use llamatron_model::file::constants::file_format::{
 };
 use llamatron_model::schema::tables::pattern_rows::{plain_data, row_label, MAX_GATE, MIN_DEGREE};
 use llamatron_model::values::note::MAX_OCTAVE;
+use llamatron_session::document::settings::shown_octave;
+use llamatron_session::music::keyswitches::slot_of_row;
+use llamatron_session::music::patterns::value;
 use llamatron_strings::{errors, messages};
 
 use super::keys::{RowCell, RowKeyPress};
 use super::statements::StatementQuestion;
 use super::{data_text, described, RowsViewInputs, DRUM_GRAB_NOTE};
-use crate::document::settings::shown_octave;
-use crate::music::keyswitches::slot_of_row;
-use crate::music::patterns::value;
 use crate::prelude::*;
 use crate::tables::choices::scales::SCALE_TYPES_IN_ORDER;
 

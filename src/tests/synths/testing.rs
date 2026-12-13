@@ -9,11 +9,11 @@ use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::instrument::{Instrument, SOUND};
+use llamatron_session::playback::instrument_sound::Sound;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::sound::SynthSound;
 use llamatron_tests::sounds::{built_in, sent_spec, settings};
-use llamatron_tracker::playback::instrument_sound::Sound;
 
 /// The sample rate the notes are played at, the note, its velocity, how long it is held and how long it rings after.
 pub(crate) const RATE: f64 = 48000.0;

@@ -21,4 +21,3 @@ pub(crate) const STOP_WHEN: &str = "stop_when";
 pub(crate) const TABS: &str = "tabs";
 pub(crate) const THIS_FOLDER: &str = ".";
 pub(crate) const TOP: &str = "top";
-pub(crate) const UNTITLED: &str = "untitled";

@@ -10,9 +10,9 @@ use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::instrument::GM_SOUND;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song;
+use llamatron_session::constants::spec;
 use llamatron_tests::set_text;
 use llamatron_tests::test_names::LEAD;
-use llamatron_tracker::constants::spec;
 
 /// The sound the lead holds, which the echo and the answer play through.
 const LEADS_SOUND: i128 = 12;

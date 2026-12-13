@@ -12,6 +12,7 @@ use llamatron_model::file::constants::file_format::{
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::instrument::{Instrument, CHANNEL, DEVICE, GM_SOUND, SOUND_ENGINE};
 use llamatron_model::objects::instrument_settings::STARTING_GM_SOUND;
+use llamatron_session::playback::instrument_sound::Sound;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::instrument_spec::CENTER_PAN;
 use llamatron_synthesis::synth::oscillators::drum_voice;
@@ -22,7 +23,6 @@ use super::tests::{
 };
 use super::*;
 use crate::fields::field::Edit;
-use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 
 /// The fields of a FluidSynth instrument's Voice tab.

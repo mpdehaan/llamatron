@@ -13,6 +13,8 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_music_theory::constants::scales::ScaleTypeWords;
 use llamatron_screen_reader::reader::{press, Screen};
+use llamatron_session::constants::spec::SONG;
+use llamatron_session::document::Document;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
 use llamatron_synthesis::effects::{self, REGISTRY};
@@ -22,8 +24,6 @@ use llamatron_synthesis::synth::sound::settings::GLIDES;
 use llamatron_synthesis::synth::sound::{offered_types, sorted_by_name, NOT_A_NAME, VOICE_PARTS};
 
 use super::*;
-use crate::constants::spec::SONG;
-use crate::document::Document;
 use crate::fields::field::Edit;
 use crate::fields::field_page::FieldPage;
 use crate::fields::tab_box::FieldTab;

@@ -11,10 +11,10 @@ use llamatron_math::Rational;
 use llamatron_model::objects::generators::constants::generators::ACCOMPANIMENT;
 use llamatron_model::objects::generators::{GeneratorSettings, CHORDS_FROM};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_session::constants::spec;
 use llamatron_tests::accompaniments::{
     accompanied_c_then_f, AccompanimentStep, ClipContent, CHORDS_TRACK, PLAYER_TRACK,
 };
-use llamatron_tracker::constants::spec;
 /// The octave the held note is written in.
 const MIDDLE_OCTAVE: i64 = 4;
 /// The pitch classes of the chords' roots and of the note F's chord has that C's has not, its third, A.

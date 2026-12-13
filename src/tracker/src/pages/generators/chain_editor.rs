@@ -8,11 +8,11 @@ use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::named::Chain;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
+use llamatron_session::document::history::Renames;
 use llamatron_strings::messages;
 
 use crate::dialogs::rename::NameQuestion;
 use crate::dialogs::{PickerDialog, PickerOption};
-use crate::document::history::Renames;
 use crate::keybindings::{ChainEditor as Keys, KeyClass};
 use crate::keys::stepping::StepWay;
 use crate::page_core::page::{

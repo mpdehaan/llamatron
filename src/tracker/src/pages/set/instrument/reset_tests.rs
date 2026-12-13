@@ -7,6 +7,9 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::instrument::SOUND;
 use llamatron_screen_reader::reader::{go_to, press, press_until_visible, Screen};
+use llamatron_session::document::settings::named_in;
+use llamatron_session::document::Document;
+use llamatron_session::playback::instrument_sound::Sound;
 use llamatron_strings::legends::LegendWord;
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::file_format::SoundWords;
@@ -19,14 +22,11 @@ use llamatron_synthesis::synth::sound::{block, editor, offered_types, SynthSound
 use llamatron_synthesis::synth::text::MSG_PART_HEADINGS;
 
 use super::tests::with_part_type;
-use crate::document::settings::named_in;
-use crate::document::Document;
 use crate::keybindings::{ConfirmDialog, FieldPage, InstrumentEditor as Keys, Page, ValueField};
 use crate::keys::constants::keys;
 use crate::main::tracker::Tracker;
 use crate::page_core::app::TrackSide;
 use crate::pages::arrange::track_sides::{track_page, SideCursor};
-use crate::playback::instrument_sound::Sound;
 use crate::testing::sets::read_set;
 use crate::testing::test_names::LEAD;
 

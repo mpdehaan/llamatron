@@ -6,8 +6,8 @@
 
 use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_engine::sound::Playable;
+use llamatron_session::constants::spec;
 use llamatron_tests::{read_set, test_names};
-use llamatron_tracker::constants::spec;
 
 /// The scenario: a pattern of the degrees one to eight, a step each, played in C Major.
 const SCENARIO: &str = "playing/a_pattern_in_two_scenes.yml";

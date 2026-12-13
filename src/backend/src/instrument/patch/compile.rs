@@ -165,7 +165,7 @@ fn right_channel(
 }
 
 impl Patch {
-    /// The instrument a spec describes, as the tracker writes it (src/tracker/src/playback/sound_spec.rs): the sound as
+    /// The instrument a spec describes, as the tracker writes it (src/session/src/playback/sound_spec.rs): the sound as
     /// it plays, read by its declared settings, with the instrument's submixer, its pan from 0 to 100 and the note a
     /// drum is tuned from beside it.
     pub fn compiled(spec: &Data, rate: f64) -> Patch {

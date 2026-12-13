@@ -22,6 +22,7 @@ use llamatron_model::file::constants::file_format::{
 };
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::instrument::Instrument;
+use llamatron_session::playback::instrument_sound::Sound;
 use llamatron_synthesis::constants::file_format::{LfoWords, SoundWords};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, LFOS, OSCILLATORS};
@@ -32,7 +33,6 @@ use llamatron_synthesis::synth::matrix::{Source, MATRIX_SLOTS};
 use llamatron_synthesis::synth::modulators::LFO_COUNT;
 use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::sound::settings::{MAX_VOICES, VOICES};
-use llamatron_tracker::playback::instrument_sound::Sound;
 
 use crate::screen_names::{EFFECTS_TABLE, OSCILLATORS_TABLE};
 
@@ -258,7 +258,7 @@ fn instrument_of(sound: &Data) -> Result<Instrument, String> {
 /// The compiled patch of a sound, as the tracker sends it to the backend, or why the sound is no instrument.
 fn patch_of(sound: &Data, rate: f64) -> Result<Patch, String> {
     let spec =
-        llamatron_tracker::playback::sound_spec::synth_spec(&instrument_of(sound)?, DRUMS_FROM)
+        llamatron_session::playback::sound_spec::synth_spec(&instrument_of(sound)?, DRUMS_FROM)
             .map_err(ValueError::into_message)?;
     Ok(Patch::compiled(&spec, rate))
 }

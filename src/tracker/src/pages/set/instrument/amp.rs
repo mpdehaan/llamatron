@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Amp tab.
 
+use llamatron_session::playback::instrument_sound::Sound;
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::spec::AMP;
 use llamatron_synthesis::synth::sound::settings::VOLUME;
@@ -11,7 +12,6 @@ use super::voice_part_settings::VoicePlace;
 use super::wiring::Wiring;
 use super::InstrumentEditor;
 use crate::fields::tab_box::{FieldTab, TabColumn};
-use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 
 impl InstrumentEditor {

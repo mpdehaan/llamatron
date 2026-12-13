@@ -5,10 +5,10 @@
 
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
+use llamatron_session::document::history::Renames;
 use llamatron_strings::messages;
 
 use crate::dialogs::rename::NameQuestion;
-use crate::document::history::Renames;
 use crate::fields::field::Field;
 use crate::fields::field_page::{FieldPageContent, Node};
 use crate::fields::settings_target::SettingsTarget;

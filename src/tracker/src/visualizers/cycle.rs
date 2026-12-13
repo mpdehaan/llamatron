@@ -11,9 +11,10 @@ use std::sync::OnceLock;
 
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_model::objects::choices::constants::visualizers;
+use llamatron_session::document::settings::mode_name;
+use llamatron_session::playback::heard::FrameInput;
 
-use super::{made, FrameInput, VisualizerDrawing};
-use crate::document::settings::mode_name;
+use super::{made, VisualizerDrawing};
 use crate::prelude::*;
 use crate::widgets::geometry::Size;
 

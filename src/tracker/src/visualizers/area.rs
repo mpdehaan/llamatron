@@ -47,8 +47,9 @@ impl Widget for VisualizerArea<'_> {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_session::document::Document;
+
     use super::*;
-    use crate::document::Document;
     use crate::main::tracker::Tracker;
     use crate::visualizers::{made, ported_modes};
 

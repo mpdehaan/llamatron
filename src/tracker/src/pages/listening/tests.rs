@@ -5,10 +5,10 @@
 
 use llamatron_model::file::constants::file_format::SectionKindWords;
 use llamatron_screen_reader::reader::{press, Screen};
+use llamatron_session::document::Document;
 use llamatron_synthesis::constants::spec::DRUMS;
 
 use super::*;
-use crate::document::Document;
 use crate::keybindings::PatternEditor as EditorKeys;
 use crate::testing::scenarios::Scenario;
 use crate::testing::sets::read_set;

@@ -2150,6 +2150,7 @@ dependencies = [
  "llamatron-model",
  "llamatron-music-theory",
  "llamatron-screen-reader",
+ "llamatron-session",
  "llamatron-strings",
  "llamatron-synthesis",
  "llamatron-tracker",
@@ -2210,6 +2211,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "llamatron-session"
+version = "0.1.0"
+dependencies = [
+ "llamatron-backend",
+ "llamatron-core",
+ "llamatron-engine",
+ "llamatron-exporters",
+ "llamatron-importers",
+ "llamatron-math",
+ "llamatron-midi",
+ "llamatron-model",
+ "llamatron-music-theory",
+ "llamatron-strings",
+ "llamatron-synthesis",
+]
+
+[[package]]
 name = "llamatron-song-writing"
 version = "0.1.0"
 dependencies = [
@@ -2254,6 +2272,7 @@ dependencies = [
  "llamatron-midi",
  "llamatron-model",
  "llamatron-music-theory",
+ "llamatron-session",
  "llamatron-song-writing",
  "llamatron-strings",
  "llamatron-synthesis",
@@ -2275,6 +2294,7 @@ dependencies = [
  "llamatron-model",
  "llamatron-music-theory",
  "llamatron-screen-reader",
+ "llamatron-session",
  "llamatron-song-writing",
  "llamatron-strings",
  "llamatron-synthesis",
@@ -2296,6 +2316,7 @@ name = "llamatron-ux-samples"
 version = "0.1.0"
 dependencies = [
  "llamatron-core",
+ "llamatron-session",
  "llamatron-strings",
  "llamatron-tracker",
  "llamatron-ux",

@@ -6,12 +6,12 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::instrument::KEYSWITCHES;
 use llamatron_model::objects::named_keyswitch::NamedKeyswitch;
+use llamatron_session::music::keyswitches::instrument_keyswitches;
 use llamatron_strings::messages;
 
 use super::InstrumentEditor;
 use crate::dialogs::keyswitch_map::KeyswitchMapDialog;
 use crate::fields::settings_target::LayoutObjectTarget as _;
-use crate::music::keyswitches::instrument_keyswitches;
 use crate::prelude::*;
 
 /// The map's slots as the instrument's keyswitches; none where no slot holds a name or a note.
@@ -23,7 +23,7 @@ fn keyswitches_of(slots: Vec<NamedKeyswitch>) -> Option<Vec<Option<NamedKeyswitc
 
 impl InstrumentEditor {
     pub(super) fn open_keyswitch_map(&self, app: &mut App) {
-        let keyswitches = instrument_keyswitches(app, Some(&self.name));
+        let keyswitches = instrument_keyswitches(&app.document, Some(&self.name));
         let title =
             named(messages::MSG_KEYSWITCH_MAP_TITLE, &[(fill::INSTRUMENT, self.label().into())]);
         let target = self.target();

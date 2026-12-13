@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Oscillators tab: the type, Voices and Glide over the oscillators' settings, which their type's object describes,
 //! or, for a kit, its voices.
+use llamatron_session::playback::instrument_sound::Sound;
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::sound::settings::{GLIDE, GLIDES, GLIDE_SHAPE, VOICES};
@@ -11,7 +12,6 @@ use super::voice_part_settings::VoicePlace;
 use super::wiring::Wiring;
 use super::InstrumentEditor;
 use crate::fields::tab_box::FieldTab;
-use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 
 impl InstrumentEditor {

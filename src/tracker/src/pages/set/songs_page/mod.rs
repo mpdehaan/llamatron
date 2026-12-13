@@ -6,9 +6,9 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::song;
+use llamatron_session::document::settings::exact_text;
 use llamatron_strings::{legends, messages, names};
 
-use crate::document::settings::exact_text;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{KeyClass, SongsPage as Keys};
 use crate::page_core::page::{HasKeyClass, Identity};

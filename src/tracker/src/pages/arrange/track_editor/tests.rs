@@ -20,12 +20,12 @@ use llamatron_model::values::note::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_screen_reader::reader::{
     go_down_to, go_right_to, go_to, press, press_until_visible, Screen,
 };
+use llamatron_session::document::settings::sorted_names;
+use llamatron_session::document::Document;
 use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, legends, synths};
 
 use super::*;
-use crate::document::settings::sorted_names;
-use crate::document::Document;
 use crate::fields::pickers::groove_names;
 use crate::fields::setting_specs::track::fluidsynth_full;
 use crate::fields::settings_target::SettingsTarget;

@@ -8,11 +8,11 @@ use llamatron_model::file::constants::file_format::SectionKindWords;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_screen_reader::interface::LegendKey;
 use llamatron_screen_reader::reader::{go_down_to, go_to, press, turn_to_tab, Screen};
+use llamatron_session::document::Document;
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::spec::DRUMS;
 use llamatron_synthesis::synth::oscillators::kit::text::MSG_KIT_VOICE_NAMES;
 
-use crate::document::Document;
 use crate::keybindings::{
     ChoiceDialog, FieldPage, GeneratorsPage, InstrumentEditor, KitGrid, MainPage, TrackEditor,
     TreeView, ValueField,

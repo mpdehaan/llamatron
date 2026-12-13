@@ -15,6 +15,7 @@ use llamatron_model::file::constants::file_format::{
 use llamatron_model::file::constants::yaml_words;
 use llamatron_model::file::data::loading::load;
 use llamatron_model::objects::instrument::{Instrument, MIXER, PAN};
+use llamatron_session::playback::instrument_sound::Sound;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{
     BYPASS, DRIFT, EFFECT, EFFECTS, ENVELOPES, GLIDES, GLIDE_SHAPE, LFOS, OSCILLATORS, VOLUME,
@@ -31,7 +32,6 @@ use llamatron_tests::sounds::{
     list, modded_only, moved, sent_spec, settings, shown_rows, source_word,
 };
 use llamatron_tests::{set_text, test_names};
-use llamatron_tracker::playback::instrument_sound::Sound;
 
 use crate::synths::testing::{
     differs, energy_of, envelope_heard, first_note, instrument, played, played_notes, route,

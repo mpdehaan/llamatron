@@ -8,15 +8,15 @@ use llamatron_model::file::constants::file_format::{
     PatternRowWords, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS,
 };
 use llamatron_model::schema::tables::pattern_rows::MIN_DEGREE;
+use llamatron_session::document::settings::shown_octave;
+use llamatron_session::music::keyswitches::slot_of_row;
 use llamatron_strings::legends;
 
 use super::edits::{chord_prompt, type_number, RowEdit};
 use super::{RowName, RowsViewInputs, DIGIT_KEYS};
-use crate::document::settings::shown_octave;
 use crate::keybindings::{self as bindings, KeyClass};
 use crate::keys::constants::keys;
 use crate::keys::shown::{in_order, keys_of, KeyItem};
-use crate::music::keyswitches::slot_of_row;
 use crate::prelude::*;
 
 #[derive(Clone, Copy)]

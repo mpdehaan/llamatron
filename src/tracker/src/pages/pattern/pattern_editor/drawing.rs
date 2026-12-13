@@ -7,13 +7,13 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::constants::units::{HALVES, PAIR};
 use llamatron_math::Rational;
 use llamatron_model::objects::pattern::{Pattern, TIME_SIGNATURE};
+use llamatron_session::music::patterns::{note_span, partial_cell};
 
 use super::cursor::PitchSpan;
 use super::roll::Roll;
 use super::roll_edits::switches_keys;
 use super::{PatternEditor, LINES_AROUND_ROWS};
 use crate::constants::pages;
-use crate::music::patterns::{note_span, partial_cell};
 use crate::page_core::page::PageImage;
 use crate::pages::listening::sounding_step;
 use crate::pages::pattern::pattern_editor::header::PatternEditorHeader;

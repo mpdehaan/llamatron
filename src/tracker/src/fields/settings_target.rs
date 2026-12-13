@@ -23,12 +23,12 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{Draw, Song, SongContext};
 use llamatron_model::objects::track::{self, Track, TrackContext};
 use llamatron_model::objects::track_type::TrackType;
+use llamatron_session::document::history::Renames;
+use llamatron_session::document::Document;
 use llamatron_strings::names;
 use llamatron_synthesis::mixers::{MixerChannel, MixerPlace};
 use llamatron_synthesis::synth::sound::SynthSound;
 
-use crate::document::history::Renames;
-use crate::document::Document;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::setting_specs;
 use crate::page_core::page::follow_name;

@@ -6,11 +6,11 @@
 use llamatron_midi::MAX_VELOCITY;
 use llamatron_model::objects::kit_hits::KitHit;
 use llamatron_model::objects::pattern::Pattern;
+use llamatron_session::music::kit_rows::KitRow;
 use llamatron_strings::{messages, shown};
 
 use super::lane::{KitLane, LANES};
 use super::{voice_line, KitFocus};
-use crate::music::kit_rows::KitRow;
 use crate::page_core::page::PageImage;
 use crate::pages::listening::sounding_step;
 use crate::pages::pattern::pattern_editor::PatternEditor;

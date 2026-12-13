@@ -12,10 +12,10 @@ use llamatron_model::objects::choices::guitar_stroke::GuitarStroke;
 use llamatron_model::objects::generators::accompaniment::{self, ACCENTS, BAR, CELL, CELL_LENGTHS};
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::GeneratorSettings;
+use llamatron_session::document::history::Renames;
 use llamatron_strings::messages;
 
 use crate::dialogs::{PickerDialog, PickerOption};
-use crate::document::history::Renames;
 use crate::fields::field::{stepped, Field};
 use crate::fields::settings_target::SettingsTarget;
 use crate::keybindings::{Binding, GuitarBarEditor as Keys, KeyClass};

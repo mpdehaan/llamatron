@@ -48,13 +48,14 @@ use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::instrument::{Instrument, SOUND_ENGINE};
 use llamatron_model::objects::instrument_owner::{instrument_label, InstrumentOwner};
 use llamatron_model::objects::track_type::TrackType;
+use llamatron_session::constants::spec;
+use llamatron_session::document::history::Renames;
+use llamatron_session::playback::instrument_sound::Sound;
 use llamatron_strings::{messages, synths};
 
 use self::voice_part_settings::plays_a_kit;
 use self::wiring::Wiring;
-use crate::constants::spec;
 use crate::dialogs::rename::NameQuestion;
-use crate::document::history::Renames;
 use crate::fields::field::Field;
 use crate::fields::field_builder::{setting_field, TargetContext};
 use crate::fields::field_page::{FieldPageContent, FormKeyEntry, Node, PageSides};
@@ -64,7 +65,6 @@ use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
 use crate::page_core::app::TrackSide;
 use crate::page_core::page::{follow_name, HasKeyClass, Identity};
 use crate::pages::arrange::track_sides::{open_side, track_sides, SideCursor};
-use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 

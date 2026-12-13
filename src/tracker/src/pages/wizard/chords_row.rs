@@ -10,14 +10,14 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_music_theory::constants::scales::ScaleTypeWords;
 use llamatron_music_theory::numeral::Numeral;
+use llamatron_session::music::chord_text::{ChordInWords, ChordScale};
+use llamatron_session::music::numerals::wizard_numeral;
 use llamatron_song_writing::chart::{Chart, SectionKind};
 use llamatron_song_writing::own_chords::{BarChord, CHORDS};
 use llamatron_strings::legends;
 
 use super::SharedState;
 use crate::fields::field::{ChoiceField, Clearing, Edit, Field};
-use crate::music::chord_text::{ChordInWords, ChordScale};
-use crate::music::numerals::wizard_numeral;
 use crate::prelude::*;
 
 /// One bar of a kind of section's chords, and the page's state its cell changes.

@@ -14,11 +14,12 @@ use llamatron_midi::MAX_MIDI_NUMBER;
 use llamatron_model::file::constants::file_format::LIVE_OCTAVE_OFFSET;
 use llamatron_model::objects::choices::constants::visualizers::PIANO_ROLL;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_session::playback::heard::{FrameInput, REFERENCE_SECONDS_PER_BEAT};
 use llamatron_strings::text::visualizers;
 use llamatron_strings::utils::pairs::lookup;
 
 use super::picture::{Color, CHANNEL_TOP};
-use super::{FrameClock, FrameInput, VisualizerDrawing, REFERENCE_SECONDS_PER_BEAT};
+use super::{FrameClock, VisualizerDrawing};
 use crate::prelude::*;
 use crate::screen::constants::styles;
 use crate::screen::drawing::LINE_CHARACTER;

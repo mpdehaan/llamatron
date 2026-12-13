@@ -3,11 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Picks the keyswitches of a step.
 
+use llamatron_session::music::keyswitches::KEYSWITCH_NOTE_WIDTH;
+
 use crate::fields::controls::toggle::ToggleControl;
 use crate::keybindings::{KeyClass, KeyswitchDialog as Keys};
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_step, stepped_place};
-use crate::music::keyswitches::KEYSWITCH_NOTE_WIDTH;
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;

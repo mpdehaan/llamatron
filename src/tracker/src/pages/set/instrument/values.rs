@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The label of a part's setting.
 
+use llamatron_session::document::settings::named_in;
 use llamatron_strings::synths;
 use llamatron_synthesis::synth::text::MSG_PART_NAMES;
 
-use crate::document::settings::named_in;
 use crate::prelude::*;
 
 pub(super) fn part_label(part: &str, setting: &str) -> String {

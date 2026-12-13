@@ -20,6 +20,7 @@ path = "src/main.rs"
 llamatron-core = { path = "../../core" }
 llamatron-strings = { path = "../../strings" }
 llamatron-tracker = { path = "../../tracker" }
+llamatron-session = { path = "../../session" }
 llamatron-ux = { path = ".." }
 serde = "1"
 serde_json = "1"

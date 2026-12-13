@@ -6,6 +6,7 @@
 
 pub(crate) mod app;
 pub(crate) mod everywhere;
+pub(crate) mod exporting;
 pub(crate) mod key_table;
 pub(crate) mod move_mode;
 pub mod page;

@@ -5,6 +5,8 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::setting::SettingId;
+use llamatron_session::document::settings::named_in;
+use llamatron_session::playback::instrument_sound::Sound;
 use llamatron_strings::{messages, synths};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, KIT_VOICES, LFOS, OSCILLATORS};
@@ -16,8 +18,6 @@ use super::kit::voice_name;
 use super::voice_part_settings::kit_of;
 use super::InstrumentEditor;
 use crate::dialogs::{ConfirmDialog, DefaultAnswer};
-use crate::document::settings::named_in;
-use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 use crate::widgets::panels::dialog::TitleKind;
 

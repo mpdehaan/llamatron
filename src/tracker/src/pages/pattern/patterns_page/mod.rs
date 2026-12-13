@@ -18,11 +18,13 @@ use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::song;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
+use llamatron_session::playback::clock::clock_from_rational;
+use llamatron_session::playback::realtime::preview::PatternToHear;
 use llamatron_strings::{legends, messages};
 
 use crate::constants::pages;
 use crate::keybindings::{KeyClass, PatternsPage as Keys};
-use crate::page_core::page::{clock_from_rational, HasKeyClass, Identity};
+use crate::page_core::page::{HasKeyClass, Identity};
 use crate::pages::list_page::{
     chosen_tab, ItemWords, ListKeyEntry, ListPageContent, ListRow, TabbedListing,
 };
@@ -30,7 +32,6 @@ use crate::pages::listening::{
     listen_to_pattern, pattern_listen_key, stop_listening_to_pattern, ListenKey,
 };
 use crate::pages::pattern::open_pattern;
-use crate::playback::realtime::preview::PatternToHear;
 use crate::prelude::*;
 use crate::screen::drawing::{Align, Styles};
 use crate::screen::themes::{self, Color};

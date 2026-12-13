@@ -23,10 +23,10 @@ use llamatron_model::objects::setlist::{self, Setlist};
 use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::track::{self, Track};
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
+use llamatron_session::document::settings::exact_text;
 use llamatron_strings::shown;
 use llamatron_strings::utils::pairs::lookup;
 
-use crate::document::settings::exact_text;
 use crate::prelude::*;
 use crate::screen::drawing::fit;
 use crate::screen::text::{cell_width, cut_name};

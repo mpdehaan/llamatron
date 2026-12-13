@@ -12,9 +12,9 @@ use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_model::objects::song;
 use llamatron_model::values::tables::time_signature::{MAX_BEATS, MIN_BEATS, UNITS_LISTED};
 use llamatron_model::values::time_signature::TimeSignature;
+use llamatron_session::document::settings::{mode_name, sorted_names};
 use llamatron_strings::{errors, messages};
 
-use crate::document::settings::{mode_name, sorted_names};
 use crate::fields::field::{ChoiceField, ChoiceStepper, Clearing, Edit, Field};
 use crate::fields::question::Question;
 use crate::fields::setting_spec::SettingSpec;

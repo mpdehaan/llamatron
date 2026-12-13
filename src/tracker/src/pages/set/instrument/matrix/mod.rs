@@ -10,6 +10,8 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_session::document::settings::named_in;
+use llamatron_session::playback::instrument_sound::Sound;
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::file_format::BIPOLAR_SOURCES;
 use llamatron_synthesis::constants::spec::MATRIX;
@@ -22,7 +24,6 @@ use llamatron_synthesis::synth::matrix::{
 use llamatron_synthesis::synth::sound::list_item::SoundListItem as _;
 
 use self::table::{matrix_columns, MatrixColumn};
-use crate::document::settings::named_in;
 use crate::fields::controls::table_row::TableRowControl;
 use crate::fields::field::Field;
 use crate::fields::field_builder::{setting_field, TargetContext};
@@ -33,7 +34,6 @@ use crate::pages::set::instrument::reset::ResetTarget;
 use crate::pages::set::instrument::voice_part_settings::{SoundItemRef, SoundOwner};
 use crate::pages::set::instrument::wiring::Wiring;
 use crate::pages::set::instrument::InstrumentEditor;
-use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 
 /// A lane's route as its cells edit it, on the page drawing it.

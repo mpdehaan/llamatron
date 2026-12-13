@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Modulators tab.
 
+use llamatron_session::playback::instrument_sound::Sound;
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::spec::LFOS;
 use llamatron_synthesis::synth::modulators::LFO_COUNT;
@@ -14,7 +15,6 @@ use super::wiring::Wiring;
 use super::InstrumentEditor;
 use crate::fields::field_builder::{setting_field, TargetContext};
 use crate::fields::tab_box::{FieldTab, TabColumn};
-use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 
 impl InstrumentEditor {

@@ -11,11 +11,11 @@ use llamatron_model::file::constants::file_format::{
     FileLayout, InstrumentWords, SoundEngineWords,
 };
 use llamatron_model::objects::instrument::Instrument;
+use llamatron_session::playback::sound_spec::synth_spec;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::constants::part_values;
 use llamatron_synthesis::synth::matrix::offered::offered;
 use llamatron_synthesis::synth::matrix::{Destination, Source};
-use llamatron_tracker::playback::sound_spec::synth_spec;
 
 /// Where the drums sound from, which a spec needs and these tests do not.
 pub const DRUMS_FROM: i64 = 36;

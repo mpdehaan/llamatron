@@ -14,10 +14,11 @@ use std::collections::BTreeMap;
 use std::f64::consts::TAU;
 
 use llamatron_model::objects::choices::constants::visualizers;
+use llamatron_session::playback::heard::FrameInput;
 
 use super::color::{note_color, Brightness, Limiter, NoteGlow, TRACK_COLORS};
 use super::picture::{Color, Painter, Picture, CHANNELS};
-use super::{squared, FrameInput, HALF, MAX_VELOCITY};
+use super::{squared, HALF, MAX_VELOCITY};
 /// The fewest colors a palette blends between.
 const FEWEST_COLORS: usize = 2;
 /// Where green's and blue's sextants start on the hue wheel, red's at nothing; and the sextants of the wheel by what each

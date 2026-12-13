@@ -25,6 +25,7 @@ use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::song::Song;
+use llamatron_session::music::lengths::Lengths;
 use llamatron_strings::messages;
 pub(crate) use playing::play_through;
 
@@ -35,7 +36,6 @@ use crate::fields::field_page::FieldPage;
 use crate::fields::settings_target::SceneRef;
 use crate::keybindings::{ArrangePage as Keys, KeyClass};
 use crate::keys::shown::KeyItem;
-use crate::music::lengths::Lengths;
 use crate::page_core::key_table::KeyPress;
 use crate::page_core::page::{
     body_room, Animated, HasKeyClass, Identity, Keyed, Page, PageImage, ReportedTime,

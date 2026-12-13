@@ -5,6 +5,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings;
 use llamatron_screen_reader::reader::{go_to, Screen};
+use llamatron_session::document::settings::named_in;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::LFOS;
 use llamatron_synthesis::effects::tilt_eq;
@@ -19,7 +20,6 @@ use llamatron_synthesis::synth::matrix::{
 
 use super::tests::{built_in_fish, engine_app, fish_key, map, sound_of, tab_named};
 use super::*;
-use crate::document::settings::named_in;
 use crate::fields::field::Edit;
 use crate::fields::field_page::FieldPage;
 use crate::fields::handlers::EditOutcome;

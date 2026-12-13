@@ -13,9 +13,9 @@ use llamatron_engine::units::QUARTERS_A_WHOLE_NOTE;
 use llamatron_exporters::midi::{song_file, SongFileKind};
 use llamatron_importers::reading::read_midi;
 use llamatron_math::rational::Rational;
+use llamatron_session::constants::spec;
+use llamatron_session::playback::realtime::timeline::{song_timeline, TrackOutput};
 use llamatron_tests::{read_set, test_names};
-use llamatron_tracker::constants::spec;
-use llamatron_tracker::playback::realtime::timeline::{song_timeline, TrackOutput};
 
 /// The slots' notes in the scenario's Keyswitch Map: sustain and staccato; legato has none.
 const SUSTAIN_NOTE: i64 = 24;

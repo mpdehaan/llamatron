@@ -22,12 +22,13 @@ use std::collections::BTreeMap;
 use std::f64::consts::TAU;
 
 use llamatron_model::objects::choices::constants::visualizers;
+use llamatron_session::playback::heard::FrameInput;
 
 use super::color::{note_color, Brightness, Limiter};
 use super::fields::{add_color_disc, add_disc, blurred, ripple_step, Disc, NumberGrid};
 use super::picture::{Color, Painter, Picture, CHANNELS};
 use super::warp::rotozoomed;
-use super::{FrameInput, HALF, MAX_VELOCITY};
+use super::{HALF, MAX_VELOCITY};
 
 /// The Visualizer setting's choice that shows this visualizer.
 pub(crate) const OPTION: &str = visualizers::LAVA_LAMP;

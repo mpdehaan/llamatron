@@ -76,6 +76,8 @@ impl Numeral {
 
 /// The degrees of a scale, and the half steps above the root of each degree of the major and the minor scale.
 pub const DEGREES_IN_A_SCALE: i64 = 7;
+/// The upper-case Roman numerals of the scale's degrees, the first degree's first.
+pub const ROMAN_NUMERALS: [&str; 7] = ["I", "II", "III", "IV", "V", "VI", "VII"];
 const MAJOR_HALF_STEPS: [i64; 7] = [0, 2, 4, 5, 7, 9, 11];
 const MINOR_HALF_STEPS: [i64; 7] = [0, 2, 3, 5, 7, 8, 10];
 /// The degrees above a chord's root that its third and fifth stand on, stacked in thirds.

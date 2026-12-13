@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Plays a clip, or the song from a scene, from Arrange.
 
+use llamatron_session::playback::realtime::player::ClipLaunch;
 use llamatron_strings::{errors, messages, shown};
 
 use super::ArrangePage;
 use crate::dialogs::MessageDialog;
 use crate::pages::listening::stop_every_preview;
-use crate::playback::realtime::player::ClipLaunch;
 use crate::prelude::*;
 
 pub(super) fn play_from_scene(app: &mut App, index: usize) {
@@ -24,7 +24,7 @@ pub(crate) fn play_through(
     message: &str,
     play: impl FnOnce(&mut App) -> Result<bool, String>,
 ) {
-    if let Some(refusal) = app.transport.refusal(app) {
+    if let Some(refusal) = app.transport.refusal(&app.document) {
         app.show_dialog(Box::new(MessageDialog::new(&refusal.title, refusal.lines)));
         return;
     }

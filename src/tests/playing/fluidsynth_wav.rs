@@ -7,10 +7,10 @@
 use std::path::PathBuf;
 
 use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
+use llamatron_session::constants::spec;
+use llamatron_session::document::Document;
+use llamatron_session::playback::wav::{export, fluidsynth_installed, read_wave};
 use llamatron_tests::read_set;
-use llamatron_tracker::constants::spec;
-use llamatron_tracker::document::Document;
-use llamatron_tracker::playback::wav::{export, fluidsynth_installed, read_wave};
 /// The scenario's sets: a FluidSynth flute playing a tune into a plain submixer, the same into a submixer that darkens
 /// it, and the same with a darkening effect on its own FX tab.
 const PLAIN: &str = "playing/fluidsynth_wav_plain.yml";

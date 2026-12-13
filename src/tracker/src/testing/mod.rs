@@ -4,10 +4,8 @@
 //! Helpers that the tracker's tests share.
 
 pub(crate) mod scenarios;
-pub(crate) mod sets;
-pub(crate) mod test_names;
-
 use llamatron_screen_reader::reader::press;
+pub(crate) use llamatron_session::testing::{sets, test_names};
 
 use crate::keybindings::PromptDialog as PromptKeys;
 use crate::keys::bindings::{Binding, Keys};

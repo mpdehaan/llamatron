@@ -7,12 +7,12 @@ use llamatron_math::constants::units;
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_session::music::doubled_notes::{doubled_notes, DoubleChoice};
 use llamatron_strings::utils::pairs::lookup;
 
 use crate::prelude::*;
 use crate::screen::drawing::{fit_aligned, Align};
 use crate::screen::text::cell_width;
-use crate::tables::choices::doubled_notes::{doubled_notes, DoubleChoice};
 use crate::widgets::map::Map;
 use crate::widgets::theme::{style_of, TextRole};
 use crate::widgets::Widget;

@@ -10,10 +10,10 @@ use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
+use llamatron_session::document::history::Renames;
 use llamatron_strings::{errors, messages};
 
 use crate::dialogs::{MessageDialog, PickerDialog, PickerOption};
-use crate::document::history::Renames;
 use crate::fields::settings_target::GeneratorOwner;
 use crate::keybindings::{GeneratorListPage as Keys, KeyClass};
 use crate::keys::stepping::StepWay;

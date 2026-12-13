@@ -15,6 +15,7 @@ use llamatron_model::objects::generators::musician::LOOSENESS;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_model::values::scale::ScaleType;
+use llamatron_session::document::Document;
 use llamatron_song_writing::chart::{Chart, SectionKind};
 use llamatron_song_writing::choices::section::ChosenSection;
 use llamatron_song_writing::choices::{member, WizardChoices, ARC, CONTRAST, SCALE};
@@ -23,7 +24,6 @@ use llamatron_song_writing::form::section;
 use llamatron_song_writing::genres::{presets_of, SUBGENRES};
 use llamatron_song_writing::make_song;
 use llamatron_song_writing::subgenre::Subgenre;
-use llamatron_tracker::document::Document;
 
 const SONG: &str = "chosen song";
 const SEEDS: [i64; 2] = [1, 17];

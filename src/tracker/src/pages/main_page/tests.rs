@@ -4,9 +4,9 @@
 //! Tests the main screen.
 
 use llamatron_screen_reader::reader::{go_to_cell, Screen};
+use llamatron_session::document::Document;
 
 use super::*;
-use crate::document::Document;
 use crate::keys::constants::keys;
 use crate::main::tracker::Tracker;
 use crate::page_core::app::{SMALL_HEIGHT, SMALL_WIDTH};

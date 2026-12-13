@@ -3,9 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The traits that pages and dialogs implement, and how a page is drawn on the screen.
 
+use llamatron_session::document::history::Renames;
+use llamatron_session::document::named::is_factory_groove;
+use llamatron_session::playback::clock::clock;
+
 use crate::dialogs::DialogAnswer;
-use crate::document::history::Renames;
-use crate::document::named::is_factory_groove;
 use crate::keybindings::KeyClass;
 use crate::keys::shown::{arrows_joined, in_order, KeyItem};
 use crate::prelude::*;
@@ -195,34 +197,6 @@ pub trait Page: Keyed {
     }
 }
 
-pub(crate) fn clock(seconds: Option<f64>) -> String {
-    match seconds {
-        None => marks::MSG_NO_TIME.to_string(),
-        Some(seconds) => {
-            let total = seconds.round_ties_even() as i64;
-            named(
-                marks::MSG_CLOCK,
-                &[
-                    (fill::MINUTES, (total / SECONDS_A_MINUTE).into()),
-                    (fill::SECONDS, (total % SECONDS_A_MINUTE).into()),
-                ],
-            )
-        }
-    }
-}
-
-/// Rounds half to even.
-pub(crate) fn clock_from_rational(seconds: Rational) -> String {
-    let total = seconds.round();
-    named(
-        marks::MSG_CLOCK,
-        &[
-            (fill::MINUTES, ((total / SECONDS_A_MINUTE as i128) as i64).into()),
-            (fill::SECONDS, ((total % SECONDS_A_MINUTE as i128) as i64).into()),
-        ],
-    )
-}
-
 /// The lines a page's legend takes with the cursor where it stands.
 pub(crate) fn legend_lines(page: &dyn Page, app: &App, width: usize) -> usize {
     Legend { keys: &arrows_joined(page.shown_keys(app)) }.lines(width).len()
@@ -369,8 +343,6 @@ pub fn header_lines(page: &dyn Page, height: usize) -> usize {
     Header::height(page.identity().theme().is_some(), height)
 }
 
-use llamatron_math::constants::units::SECONDS_A_MINUTE;
-use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
 
 pub(crate) fn editing_caption(what: &str, name: &str) -> String {

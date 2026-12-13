@@ -9,9 +9,9 @@ use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::objects::setlist;
+use llamatron_session::document::settings::mode_name;
 use llamatron_strings::{characters, messages};
 
-use crate::document::settings::mode_name;
 use crate::fields::field::{ChoiceField, Edit, Field};
 use crate::fields::question::Question;
 use crate::fields::setting_spec::SettingSpec;

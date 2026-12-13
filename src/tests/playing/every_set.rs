@@ -9,8 +9,8 @@
 use std::path::{Path, PathBuf};
 
 use llamatron_engine::realizer::TEST_SEED;
+use llamatron_session::document::Document;
 use llamatron_tests::{from_top, test_names};
-use llamatron_tracker::document::Document;
 
 /// The folders of sets the tests and the comparisons start from, from the repository's top folder.
 const SET_FOLDERS: [&str; 5] = [

@@ -11,15 +11,15 @@ use llamatron_model::objects::pattern::{MAX_SCALE_LENGTH, MIN_SCALE_LENGTH, SCAL
 use llamatron_model::objects::setlist::{self, Item};
 use llamatron_model::objects::song;
 use llamatron_model::objects::track_type::TRACK_TYPE;
+use llamatron_session::document::patterns::BlankPattern;
+use llamatron_session::document::settings::sorted_names;
+use llamatron_session::document::Document;
+use llamatron_session::music::patterns::{pattern_scale, scale_half_steps};
 use llamatron_strings::messages;
 
 use super::grid_cursor::ArrangeGridCursor;
 use super::ArrangePage;
 use crate::dialogs::{ConfirmDialog, DefaultAnswer, PickerDialog, PickerOption};
-use crate::document::patterns::BlankPattern;
-use crate::document::settings::sorted_names;
-use crate::document::Document;
-use crate::music::patterns::{pattern_scale, scale_half_steps};
 use crate::page_core::page::Identity;
 use crate::pages::pattern::open_clip_pattern;
 use crate::prelude::*;

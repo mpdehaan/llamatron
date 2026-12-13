@@ -11,10 +11,10 @@ use llamatron_model::objects::setlist;
 use llamatron_model::objects::setlist::DEFAULT_STEP_SIZE;
 use llamatron_model::values::note::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_screen_reader::reader::{go_right_to, go_to, press, Screen};
+use llamatron_session::document::settings::mode_name;
+use llamatron_session::document::Document;
 
 use super::*;
-use crate::document::settings::mode_name;
-use crate::document::Document;
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{
     ConfirmDialog as ConfirmKeys, FieldPage as FieldKeys, PickManyDialog as PickKeys,

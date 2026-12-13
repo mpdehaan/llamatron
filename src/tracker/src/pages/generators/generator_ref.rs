@@ -12,9 +12,9 @@ use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::generators::{GeneratorSettings, GeneratorSettingsContext, ENABLED};
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
+use llamatron_session::document::history::Renames;
+use llamatron_session::document::Document;
 
-use crate::document::history::Renames;
-use crate::document::Document;
 use crate::fields::field::Field;
 use crate::fields::field_builder::{build_tab, setting_field, TargetContext};
 use crate::fields::layout::TabLayout;

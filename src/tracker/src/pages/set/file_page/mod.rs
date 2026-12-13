@@ -5,10 +5,10 @@
 
 use llamatron_core::editing::described::HasLayout as _;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_session::document::Document;
 use llamatron_strings::{legends, messages};
 
 use crate::constants::pages;
-use crate::document::Document;
 use crate::fields::field::Field;
 use crate::fields::settings_target::SetRef;
 use crate::fields::{ButtonLayout, PageLayout, SettingsPage, TabLayout};

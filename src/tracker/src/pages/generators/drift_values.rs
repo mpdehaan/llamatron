@@ -10,9 +10,9 @@ use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::drifted_value::DriftedValue;
 use llamatron_model::objects::generators::drift::versions_of;
 use llamatron_model::values::tables::note::ROOT_NAMES;
+use llamatron_session::document::settings::sorted_names;
 use llamatron_strings::messages;
 
-use crate::document::settings::sorted_names;
 use crate::fields::field::{ChoiceStepper, Clearing, Edit, Field};
 use crate::fields::question::Question;
 use crate::fields::settings_target::SettingsTarget;

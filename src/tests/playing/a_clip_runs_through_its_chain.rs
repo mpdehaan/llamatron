@@ -5,8 +5,8 @@
 //! chain out once and reads what it kept each time the clip asks again, a chain for each scene and track.
 
 use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
+use llamatron_session::constants::spec;
 use llamatron_tests::{read_set, test_names};
-use llamatron_tracker::constants::spec;
 
 /// The scenario: a chord held for a bar, played plain in the first scene and through an Arp in eighth notes in the
 /// second and the third.

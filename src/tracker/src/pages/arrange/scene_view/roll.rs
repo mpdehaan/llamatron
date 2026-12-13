@@ -8,6 +8,12 @@ use llamatron_math::constants::characters::DECIMAL_RADIX;
 use llamatron_math::constants::units::PAIR;
 use llamatron_model::objects::song;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_session::document::settings::shown_octave;
+use llamatron_session::music::chord_text::ChordScale;
+use llamatron_session::music::heard_chords::{beat_chords, SoundingNote};
+use llamatron_session::music::scene_notes::{
+    chord_scale, effective_values, SceneInEffect, SceneNote, SceneNotes,
+};
 use llamatron_strings::text::visualizers;
 
 use super::sidebar::{cut_text, track_label};
@@ -16,12 +22,6 @@ use super::{
     COOL_COLORS, COUNT_COLOR, CURSOR_STYLE, LABEL_COLOR, LABEL_COLUMNS, LINE_COLOR,
     MANY_TRACKS_MARK, NOTE_CHARACTER, NOTE_LABEL_COLOR, NOTE_LABEL_COLUMN, OVERLAP_CHARACTER,
     PLAYED_COLOR, READING_CHARACTER, SIDEBAR_COLUMNS, WARM_COLORS, WRITTEN_COLOR,
-};
-use crate::document::settings::shown_octave;
-use crate::music::chord_text::ChordScale;
-use crate::music::heard_chords::{beat_chords, SoundingNote};
-use crate::music::scene_notes::{
-    chord_scale, effective_values, SceneInEffect, SceneNote, SceneNotes,
 };
 use crate::prelude::*;
 use crate::screen::constants::styles;

@@ -8,11 +8,11 @@ mod edits;
 mod lane;
 
 use llamatron_model::objects::kit_hits::KitHit;
+use llamatron_session::music::kit_rows::{kit_rows, KitRow};
 
 use self::lane::{KitLane, LANES};
 use super::PatternEditor;
 use crate::keys::stepping::{stepped_place, ArrowDirection};
-use crate::music::kit_rows::{kit_rows, KitRow};
 use crate::prelude::*;
 use crate::widgets::viewport::ScrollingList;
 

@@ -83,7 +83,7 @@ const CONSTANTS_FOLDER: &str = "/constants/";
 const CONSTANTS_FILE: &str = "/constants.rs";
 const DEFINING_PLACES: [&str; 12] = [
     "src/midi/",
-    "src/tracker/src/testing/test_names.rs",
+    "src/session/src/testing/test_names.rs",
     "src/tests/support/test_names.rs",
     "development/checks/src/rust_names.rs",
     "development/helper/src/screen_names.rs",

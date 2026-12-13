@@ -5,14 +5,15 @@
 
 use llamatron_core::editing::setting::SettingId;
 use llamatron_model::objects::scene::{self, Scene};
+use llamatron_session::document::history::Renames;
+use llamatron_session::music::lengths::Lengths;
+use llamatron_session::playback::clock::clock;
 use llamatron_strings::messages;
 
-use crate::document::history::Renames;
 use crate::fields::settings_target::{GeneratorOwner, SceneRef};
 use crate::fields::{NameLayout, PageLayout, SettingsPage, TabLayout};
 use crate::keybindings::{KeyClass, ScenePage as Keys};
-use crate::music::lengths::{problem_line, Lengths};
-use crate::page_core::page::{clock, editing_caption, HasKeyClass, Identity, ReportedTime};
+use crate::page_core::page::{editing_caption, HasKeyClass, Identity, ReportedTime};
 use crate::prelude::*;
 use crate::screen::drawing::Styles;
 use crate::screen::themes::{self, Color};
@@ -94,7 +95,7 @@ impl SettingsPage for ScenePage {
         let words = [(fill::LENGTH, length.as_str().into())];
         let length_note = named(messages::MSG_SCENE_LENGTH_NOTE, &words);
         let mut lines = vec![Text::styled(&length_note, Styles::DIM)];
-        lines.extend(problem_line(&lengths, self.index, width));
+        lines.extend(super::problem_line(&lengths, self.index, width));
         lines
     }
 }

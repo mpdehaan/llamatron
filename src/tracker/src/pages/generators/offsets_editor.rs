@@ -6,9 +6,9 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::generators::arp;
 use llamatron_model::objects::generators::arp::{MOST_OFFSET, MOST_OFFSET_STEPS, OFFSETS};
+use llamatron_session::document::history::Renames;
 use llamatron_strings::messages;
 
-use crate::document::history::Renames;
 use crate::fields::settings_target::SettingsTarget;
 use crate::keybindings::{Binding, KeyClass, OffsetsEditor as Keys};
 use crate::page_core::page::{HasKeyClass, Identity};

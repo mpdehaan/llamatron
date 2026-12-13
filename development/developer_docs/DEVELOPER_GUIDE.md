@@ -20,8 +20,10 @@ since a crate can reach only what its manifest names:
 - `exporters` and `importers`: MIDI files and Live sets out, MIDI files in.
 - `backend`: the sound and the timing of real-time playback: the built-in
   synths, FluidSynth and the MIDI sender, on threads of their own.
-- `tracker`: the text UI, its pages, dialogs and keys, the document the pages
-  edit, and real-time playback's transport and player.
+- `session`: what every front end shares: the document a person edits, with
+  its undo history, real-time playback's transport and player, the pattern
+  preview, the exports, and the music worked out from the set for a page.
+- `tracker`: the text UI, its pages, dialogs and keys, over the session.
 - `helper`: the development tool `llamatron-helper`, a subcommand for each
   check, comparison, generated file and measurement of the work; it holds
   llamatron to the program it replaced, walks llamatron's pages, takes the
@@ -62,7 +64,7 @@ project.
 | A page or a dialog | `src/tracker/src/pages/`, in folders by what the page edits |
 | A key | `src/tracker/src/keys/bindings/` |
 | A word the program shows | `src/strings/src/text/` |
-| Real-time playback | `src/tracker/src/playback/realtime/` and `src/backend/` |
+| Real-time playback | `src/session/src/playback/realtime/` and `src/backend/` |
 
 ## How a Page Works
 

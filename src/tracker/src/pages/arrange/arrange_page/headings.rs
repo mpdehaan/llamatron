@@ -6,6 +6,8 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::scene::settings::DEFAULT_REPEAT;
+use llamatron_session::music::lengths::Lengths;
+use llamatron_session::playback::clock::clock;
 use llamatron_strings::shown;
 
 use super::grid_cursor::ArrangeGridCursor;
@@ -16,8 +18,6 @@ use super::{
     SCENE_WIDTH, SOUNDING_MARK_WIDTH, TRACK_DETAIL_INDENT,
 };
 use crate::fields::settings_target::SceneRef;
-use crate::music::lengths::Lengths;
-use crate::page_core::page::clock;
 use crate::pages::arrange::arrange_page::drawing::DetailsImage;
 use crate::pages::arrange::details::{CellPlace, DETAIL_WIDTH};
 use crate::prelude::*;

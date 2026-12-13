@@ -5,6 +5,7 @@
 
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_model::file::constants::file_format;
+use llamatron_session::version::{BUILD_DATE, BUILD_TIME, PROGRAM_VERSION};
 use llamatron_strings::text::about;
 
 use crate::constants::characters;
@@ -14,7 +15,6 @@ use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
 use crate::screen::drawing::wrapped;
 use crate::screen::text::cell_width;
-use crate::version::{BUILD_DATE, BUILD_TIME, PROGRAM_VERSION};
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 
 const SHORT_QUOTE_LINES: usize = 2;

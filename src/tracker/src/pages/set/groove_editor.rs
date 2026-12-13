@@ -15,11 +15,11 @@ use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::named::{
     CELLS, CELL_LENGTH, MAX_GROOVE_AMOUNT, MAX_GROOVE_CELLS, MIN_GROOVE_CELLS,
 };
+use llamatron_session::document::history::Renames;
+use llamatron_session::document::named::is_factory_groove;
 use llamatron_strings::messages;
 
 use crate::dialogs::rename::NameQuestion;
-use crate::document::history::Renames;
-use crate::document::named::is_factory_groove;
 use crate::fields::settings_target::change_set;
 use crate::keybindings::{Binding, GrooveEditor as Keys, KeyClass};
 use crate::page_core::page::{

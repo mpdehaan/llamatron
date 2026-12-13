@@ -9,7 +9,7 @@ use llamatron_exporters::midi;
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::data::json::json_written;
-use llamatron_tracker::constants::spec;
+use llamatron_session::constants::spec;
 
 use super::renders::NEW_SET;
 use super::{LONGEST_LONGEST_PATTERN, QUARTER, SHORTEST_LONGEST_PATTERN, SIXTEENTH};

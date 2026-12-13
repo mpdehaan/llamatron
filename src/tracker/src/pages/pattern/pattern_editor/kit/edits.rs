@@ -6,17 +6,17 @@
 use llamatron_model::objects::instrument_owner::InstrumentOwner;
 use llamatron_model::objects::instrument_previews::is_preview;
 use llamatron_model::objects::kit_hits::KitHit;
+use llamatron_session::document::listened_instrument::ListenInstrument;
+use llamatron_session::playback::realtime::preview::PatternPreview;
 use llamatron_strings::{errors, synths};
 
 use crate::dialogs::{IntegerRange, MessageDialog, PromptDialog};
-use crate::document::listened_instrument::ListenInstrument;
 use crate::keybindings::InstrumentEditor as InstrumentEditorKeys;
 use crate::keys::stepping::StepWay;
 use crate::page_core::app::TrackSide;
 use crate::pages::arrange::track_sides::{track_page, SideCursor};
 use crate::pages::pattern::pattern_editor::PatternEditor;
 use crate::pages::pattern::whole_pattern::change_pattern;
-use crate::playback::realtime::preview::PatternPreview;
 use crate::prelude::*;
 
 impl PatternEditor {

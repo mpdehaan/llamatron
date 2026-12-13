@@ -3,10 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Moves the pattern editor's cursors, and scrolls each view to show its cursor.
 
+use llamatron_session::music::patterns::{self};
+
 use super::roll::Roll;
 use super::{PatternEditor, PatternEditorMode, LEGEND_LINES, LINES_AROUND_ROWS};
 use crate::keys::stepping::{stepped_place, ArrowDirection, StepWay};
-use crate::music::patterns::{self};
 use crate::page_core::page::header_lines;
 use crate::page_core::typed_digits::TypedDigits;
 use crate::pages::pattern::rows_view::{RowName, RowsViewInputs};

@@ -6,9 +6,10 @@
 use std::path::{Path, PathBuf};
 
 use llamatron_model::file::constants::file_format;
+use llamatron_session::constants::environment;
 use llamatron_strings::{errors, messages};
 
-use crate::constants::{characters, environment};
+use crate::constants::characters;
 use crate::dialogs::{
     ConfirmDialog, DefaultAnswer, MessageDialog, PromptDialog, QuitAnswer, QuitDialog,
 };

@@ -6,9 +6,10 @@
 use std::path::Path;
 
 use llamatron_backend::protocol::live::SoundOutput;
+use llamatron_session::document::Document;
+use llamatron_session::playback::realtime::backend::send_sound_to;
 use llamatron_strings::{errors, messages, shown};
 
-use crate::document::Document;
 use crate::fields::settings_target::SceneRef;
 use crate::keybindings::MainPage;
 use crate::keys::shown::first_key;
@@ -17,8 +18,7 @@ use crate::main::take_routes::reroute_take;
 use crate::main::terminal;
 use crate::main::tracker::Tracker;
 use crate::pages::arrange::arrange_page::play_through;
-use crate::playback::realtime::backend::send_sound_to;
-use crate::playback::silent_instruments::warn_of_silent_instruments;
+use crate::pages::set::open_page::warn_of_silent_instruments;
 use crate::prelude::*;
 
 pub(crate) const ARRANGE_PAGE: &str = "ArrangePage";
@@ -47,7 +47,7 @@ pub fn run(path: Option<&Path>, launch: &StartupOptions) -> Result<(), String> {
     }
     reroute_take(&mut document, launch)?;
     let mut tracker = Tracker::new(document);
-    tracker.app.fluidsynth_installed = crate::playback::wav::fluidsynth_installed();
+    tracker.app.fluidsynth_installed = llamatron_session::playback::wav::fluidsynth_installed();
     if let Some(note) = note {
         tracker.app.say(&note);
     }

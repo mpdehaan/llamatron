@@ -10,10 +10,10 @@ use llamatron_engine::timing::{timed_events, NoteEvent};
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_session::constants::spec;
 use llamatron_tests::accompaniments::{
     accompanied_c_then_f, keys_band, strum, AccompanimentStep, ClipContent, PLAYER_TRACK,
 };
-use llamatron_tracker::constants::spec;
 const MIDDLE_OCTAVE: i64 = 4;
 const QUARTERS_IN_A_WHOLE_NOTE: i128 = 4;
 /// The names the set holds the Accompaniments by: a block-chords figure, and two that strum.

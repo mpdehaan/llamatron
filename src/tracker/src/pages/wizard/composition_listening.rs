@@ -8,6 +8,8 @@
 
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_session::document::Document;
+use llamatron_session::playback::realtime::player::ClipLaunch;
 use llamatron_song_writing::chart::SectionKind;
 use llamatron_song_writing::make_song;
 use llamatron_strings::song_wizard::MSG_WIZARD_TUNE_TRACK;
@@ -16,9 +18,7 @@ use llamatron_strings::{errors, legends, messages};
 use super::state::ChartPurpose;
 use super::SharedState;
 use crate::dialogs::MessageDialog;
-use crate::document::Document;
 use crate::fields::field::{ButtonFace, Field};
-use crate::playback::realtime::player::ClipLaunch;
 use crate::prelude::*;
 
 /// How a section is heard: its tune alone, again and again, or with the whole band, once.

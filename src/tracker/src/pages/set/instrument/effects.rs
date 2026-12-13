@@ -6,6 +6,7 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::setting::SettingId;
+use llamatron_session::playback::instrument_sound::Sound;
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::spec::EFFECTS;
 use llamatron_synthesis::effects;
@@ -19,7 +20,6 @@ use super::wiring::Wiring;
 use super::InstrumentEditor;
 use crate::fields::field_builder::{setting_field, TargetContext};
 use crate::fields::tab_box::{FieldTab, TabColumn};
-use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 
 /// The effect blocks of a sound to draw: the sound, whose they are, and how many blocks it has.

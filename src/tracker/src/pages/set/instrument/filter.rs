@@ -4,6 +4,7 @@
 //! The Filter tab: the filter's type over its settings, which a filter type's object describes, or, for the low-pass
 //! gate, its description.
 
+use llamatron_session::playback::instrument_sound::Sound;
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::file_format::SoundWords;
 
@@ -11,7 +12,6 @@ use super::voice_part_settings::VoicePlace;
 use super::wiring::Wiring;
 use super::InstrumentEditor;
 use crate::fields::tab_box::{FieldTab, TabColumn};
-use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 
 impl InstrumentEditor {

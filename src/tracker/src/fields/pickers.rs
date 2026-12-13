@@ -6,8 +6,8 @@
 use llamatron_core::data::Data;
 use llamatron_engine::groove::FACTORY_GROOVES;
 use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_session::document::settings::sorted_names;
 
-use crate::document::settings::sorted_names;
 use crate::fields::question::Question;
 use crate::prelude::*;
 use crate::screen::text::{cell_width, padded};
