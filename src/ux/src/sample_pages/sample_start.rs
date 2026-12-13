@@ -9,9 +9,9 @@ use llamatron_strings::named;
 use llamatron_strings::text::cli::ERR_CLI_UNKNOWN_OPTION;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::{
-    ERR_WINDOW_UNKNOWN_SAMPLE, MSG_WINDOW_SAMPLE_ARRANGE, MSG_WINDOW_SAMPLE_LIGHTS,
-    MSG_WINDOW_SAMPLE_LINE, MSG_WINDOW_SAMPLE_PAGE, MSG_WINDOW_SAMPLE_REFUSAL,
-    MSG_WINDOW_SAMPLE_SIDEBAR, MSG_WINDOW_SAMPLE_STRESS_TABLE, MSG_WINDOW_SAMPLE_TOP_BAR,
+    ERR_WINDOW_UNKNOWN_SAMPLE, MSG_WINDOW_SAMPLE_LIGHTS, MSG_WINDOW_SAMPLE_LINE,
+    MSG_WINDOW_SAMPLE_PAGE, MSG_WINDOW_SAMPLE_REFUSAL, MSG_WINDOW_SAMPLE_SIDEBAR,
+    MSG_WINDOW_SAMPLE_STRESS_TABLE, MSG_WINDOW_SAMPLE_TOP_BAR,
 };
 
 use crate::sample_pages::constants::{LIST_SAMPLES_OPTION, SAMPLE_OPTION, STRESS_TABLE};
@@ -88,7 +88,6 @@ impl UiSampleStart {
         let text = match self {
             UiSampleStart::File(UiSampleFile::TopBar) => MSG_WINDOW_SAMPLE_TOP_BAR,
             UiSampleStart::File(UiSampleFile::InfoBarRefusal) => MSG_WINDOW_SAMPLE_REFUSAL,
-            UiSampleStart::File(UiSampleFile::Arrange) => MSG_WINDOW_SAMPLE_ARRANGE,
             UiSampleStart::File(UiSampleFile::Sidebar) => MSG_WINDOW_SAMPLE_SIDEBAR,
             UiSampleStart::File(UiSampleFile::Lights) => MSG_WINDOW_SAMPLE_LIGHTS,
             UiSampleStart::StressTable => MSG_WINDOW_SAMPLE_STRESS_TABLE,

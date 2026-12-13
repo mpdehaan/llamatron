@@ -25,7 +25,6 @@ use llamatron_model::objects::track::{self, Track, TrackContext};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_session::document::history::Renames;
 use llamatron_session::document::Document;
-use llamatron_strings::names;
 use llamatron_synthesis::mixers::{MixerChannel, MixerPlace};
 use llamatron_synthesis::synth::sound::SynthSound;
 
@@ -280,10 +279,7 @@ impl SceneRef {
 
     /// The scene's name, or Scene and its number where it is left unnamed.
     pub(crate) fn name_in(&self, song: &Song) -> String {
-        let own = self.scene_in(song).and_then(|scene| scene.own(&scene::NAME));
-        own.unwrap_or_else(|| {
-            named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, (self.index + 1).into())])
-        })
+        song.scene_name(self.index)
     }
 }
 

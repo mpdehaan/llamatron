@@ -7,7 +7,7 @@
 use serde::de::DeserializeOwned;
 
 use crate::sample_pages::constants::{
-    ARRANGE, FIXTURES, FIXTURE_EXTENSION, INFO_BAR_REFUSAL, LIGHTS, MADE, SIDEBAR, TOP_BAR,
+    FIXTURES, FIXTURE_EXTENSION, INFO_BAR_REFUSAL, LIGHTS, MADE, SIDEBAR, TOP_BAR,
 };
 
 /// One sample file, which knows its file's name.
@@ -15,17 +15,15 @@ use crate::sample_pages::constants::{
 pub enum UiSampleFile {
     TopBar,
     InfoBarRefusal,
-    Arrange,
     Sidebar,
     Lights,
 }
 
 impl UiSampleFile {
     /// Every sample file.
-    pub const ALL: [UiSampleFile; 5] = [
+    pub const ALL: [UiSampleFile; 4] = [
         UiSampleFile::TopBar,
         UiSampleFile::InfoBarRefusal,
-        UiSampleFile::Arrange,
         UiSampleFile::Sidebar,
         UiSampleFile::Lights,
     ];
@@ -35,7 +33,6 @@ impl UiSampleFile {
         match self {
             UiSampleFile::TopBar => TOP_BAR,
             UiSampleFile::InfoBarRefusal => INFO_BAR_REFUSAL,
-            UiSampleFile::Arrange => ARRANGE,
             UiSampleFile::Sidebar => SIDEBAR,
             UiSampleFile::Lights => LIGHTS,
         }

@@ -8,12 +8,14 @@ pub const FIXTURES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures");
 /// The folder the samples made from the tracker's own screens are written into, which git leaves out
 /// (`llamatron-window-samples`, run when the window is built and before its tests), and its folder of the objects'
 /// pages, a file an object.
+/// The set the samples are made from, which the window opens until the samples go.
+pub const SAMPLE_SET: &str =
+    concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/by_genre/video_game/duck_blur.yml");
 pub const MADE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../scratch/window_samples");
 pub const PAGES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../scratch/window_samples/pages");
 
 pub const TOP_BAR: &str = "top_bar.json";
 pub const INFO_BAR_REFUSAL: &str = "info_bar_refusal.json";
-pub const ARRANGE: &str = "arrange.json";
 pub const SIDEBAR: &str = "sidebar.json";
 pub const LIGHTS: &str = "lights.json";
 /// The tracker's About dialog's lines, which Help's About tab shows.

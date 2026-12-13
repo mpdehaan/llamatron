@@ -10,7 +10,7 @@ use llamatron_model::objects::scene;
 use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_session::document::history::Renames;
-use llamatron_strings::{messages, names};
+use llamatron_strings::messages;
 
 use crate::fields::field_page::{FormKeyEntry, PageSides};
 use crate::fields::settings_target::{GeneratorOwner, TrackRef};
@@ -52,9 +52,7 @@ impl TrackEditor {
                 continue;
             };
             if is_built_in_on(clip.built_in(kind)) {
-                let name = scene.own(&scene::NAME).unwrap_or_else(|| {
-                    named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, (index + 1).into())])
-                });
+                let name = song.scene_name(index);
                 overriding.push(named(
                     messages::MSG_BUILT_IN_OVERRIDING_CLIP,
                     &[

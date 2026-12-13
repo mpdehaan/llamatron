@@ -11,8 +11,6 @@ use crate::screens::UiScreenSize;
 
 /// The set, from this crate's folder, and the screen it is drawn on: wide enough that no tab box hides a column, tall
 /// enough that none hides a row.
-pub const SET: &str =
-    concat!(env!("CARGO_MANIFEST_DIR"), "/../../../examples/by_genre/video_game/duck_blur.yml");
 pub const SCREEN: UiScreenSize = UiScreenSize { width: 240, height: 90 };
 /// A pattern's screen: as many cells as its drawing has room for on the window's glass at 1280 by 800, so that its
 /// piano roll and steps fit the glass, the tracker keeping the cursor in view in them as on its own screen.

@@ -9,6 +9,7 @@ pub mod actions;
 pub mod description;
 pub mod keys;
 pub mod lights;
+pub mod looks;
 pub mod sample_pages;
 pub mod subwindows;
 pub mod testing;

@@ -6,7 +6,6 @@
 //! the right end of the headers opens the song's settings, by a click and by ENTER; every name carries its whole for the mouse-over,
 //! and one too long for its cell ends in "…".
 
-use llamatron_ux::description::arrange::UiArrangeDescription;
 use llamatron_ux::sample_pages::sample_file::UiSampleFile;
 use llamatron_ux::sample_pages::sidebar_sample::UiSidebarSample;
 use serde::Deserialize;
@@ -135,7 +134,7 @@ pub(crate) fn the_corners_gear_opens_the_current_songs_page(tour: &mut UiTour) {
     let opened = tour.walk_page(&format!("song {song}")).shown.text;
     tour.expect(opened.contains(&song), format!("the song's page does not name {song}: {opened}"));
     // The gear's page is reached by keys too: ENTER on the gear, in the upper-left corner left of the first track.
-    let arrange: UiArrangeDescription = UiSampleFile::Arrange.read();
+    let arrange = crate::sample_arrange();
     let first_track = arrange.tracks().next().expect("the samples hold a track");
     tour.click(&first_track.name);
     tour.press(&["ArrowLeft", "Enter"]);

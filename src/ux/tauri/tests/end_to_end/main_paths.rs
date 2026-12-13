@@ -17,7 +17,6 @@ use std::mem::discriminant;
 use llamatron_ux::actions::bars::TOP_BAR_ORDER;
 use llamatron_ux::actions::menus::exports;
 use llamatron_ux::actions::{find, standing, UiActionId, UiActionStanding};
-use llamatron_ux::description::arrange::UiArrangeDescription;
 use llamatron_ux::sample_pages::page_sample::UiPageFile;
 use llamatron_ux::sample_pages::sample_file::UiSampleFile;
 use llamatron_ux::sample_pages::sidebar_sample::UiSidebarSample;
@@ -166,14 +165,14 @@ fn kind_of(caption: &str) -> String {
 }
 
 fn first_track() -> String {
-    let arrange: UiArrangeDescription = UiSampleFile::Arrange.read();
+    let arrange = crate::sample_arrange();
     let first = arrange.tracks().next().map(|track| track.name.clone());
     first.unwrap_or_default()
 }
 
 /// Arrange's first track, first scene and first clip of the first scene, by their names.
 fn arrange_things() -> Vec<String> {
-    let arrange: UiArrangeDescription = UiSampleFile::Arrange.read();
+    let arrange = crate::sample_arrange();
     let track = first_track();
     let scene = arrange.scenes.first().map(|scene| scene.header.name.clone()).unwrap_or_default();
     let clip =

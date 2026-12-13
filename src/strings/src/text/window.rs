@@ -8,7 +8,6 @@ pub const MSG_WINDOW_SAMPLE_LINE: &str = "{name}\t{text}";
 pub const ERR_WINDOW_UNKNOWN_SAMPLE: &str = "unknown sample ({name}); the samples are:\n{names}";
 pub const MSG_WINDOW_SAMPLE_TOP_BAR: &str = "Arrange under the top bar: the set's file name, the set's buttons, the song's button, the clock";
 pub const MSG_WINDOW_SAMPLE_REFUSAL: &str = "Arrange with a refusal lit in the info bar until the first key";
-pub const MSG_WINDOW_SAMPLE_ARRANGE: &str = "Arrange: the grid of scenes and tracks, with the sidebar beside it";
 pub const MSG_WINDOW_SAMPLE_PAGE: &str = "the page of {name}, every tab from the tracker's own screens";
 pub const MSG_WINDOW_SAMPLE_SIDEBAR: &str = "Arrange with the keys in the sidebar's list, each mode's list from the tracker's own";
 pub const MSG_WINDOW_SAMPLE_LIGHTS: &str = "Arrange with its lights in each of their six states";

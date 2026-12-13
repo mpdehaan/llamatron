@@ -11,10 +11,8 @@
 
 use std::collections::BTreeMap;
 
-use llamatron_ux::description::arrange::UiArrangeDescription;
 use llamatron_ux::keys::constants::J;
 use llamatron_ux::sample_pages::page_sample::UiPageFile;
-use llamatron_ux::sample_pages::sample_file::UiSampleFile;
 use llamatron_ux::testing::constants::{DRAWS_PAGE, SAMPLE_TRACK_PAGE};
 use llamatron_ux::window::page_address::UiPageAddress;
 use serde::Deserialize;
@@ -268,7 +266,7 @@ fn every_tab_of_both_sides_of_a_tracks_page_shows_its_own_rows_when_clicked(
 }
 
 pub(crate) fn every_track_and_scene_of_arrange_opens_its_own_page_naming_it(tour: &mut UiTour) {
-    let arrange: UiArrangeDescription = UiSampleFile::Arrange.read();
+    let arrange = crate::sample_arrange();
     let tracks = arrange.tracks().map(|track| track.name.clone());
     let scenes = arrange.scenes.iter().map(|scene| scene.header.name.clone());
     for name in tracks.chain(scenes) {
@@ -282,7 +280,7 @@ pub(crate) fn every_track_and_scene_of_arrange_opens_its_own_page_naming_it(tour
 pub(crate) fn every_clip_of_arrange_opens_its_own_page_naming_its_track_and_scene(
     tour: &mut UiTour,
 ) {
-    let arrange: UiArrangeDescription = UiSampleFile::Arrange.read();
+    let arrange = crate::sample_arrange();
     let _: UiShown = tour.ask(&UiDoorStep::Open { text: arrange.scenes[0].header.name.clone() });
     tour.press(&["Escape"]);
     let mut is_first_clip = true;

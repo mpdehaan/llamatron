@@ -18,7 +18,7 @@ use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_math::rational::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::lookup;
-use llamatron_strings::{errors, messages, named};
+use llamatron_strings::{errors, messages, named, names};
 use llamatron_synthesis::mixers::{MixerChannel, MixerPlace};
 use llamatron_synthesis::song_mixers;
 
@@ -476,6 +476,14 @@ impl Song {
 
     pub fn scenes(&self) -> &[Scene] {
         self.scenes.as_deref().unwrap_or(&[])
+    }
+
+    /// A scene's name, by its index: its own, else the name a new scene there takes, such as scene-3.
+    pub fn scene_name(&self, index: usize) -> String {
+        let own = self.scenes().get(index).and_then(|scene| scene.own(&scene::NAME));
+        own.unwrap_or_else(|| {
+            named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, (index + 1).into())])
+        })
     }
 
     /// The settings the file writes, in the file's order, then its draws, tracks and scenes, each where it has any.

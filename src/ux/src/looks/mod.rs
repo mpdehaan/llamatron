@@ -1,0 +1,6 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The looks a page is drawn in, each worked out from the open set every time the page is described.
+
+pub mod arrange;

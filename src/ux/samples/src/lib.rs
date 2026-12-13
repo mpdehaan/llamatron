@@ -20,14 +20,14 @@ pub mod targets;
 
 use std::path::Path;
 
+use llamatron_session::document::Document;
 use llamatron_strings::text::about::MSG_ABOUT_TITLE;
-use llamatron_ux::description::arrange::UiArrangeDescription;
 use llamatron_ux::keys::constants::F3;
-use llamatron_ux::sample_pages::constants::{ABOUT, SPLASH};
-use llamatron_ux::sample_pages::sample_file::UiSampleFile;
+use llamatron_ux::looks::arrange::describe_arrange;
+use llamatron_ux::sample_pages::constants::{ABOUT, SAMPLE_SET, SPLASH};
 
 use crate::arrange_pages::write_arrange_pages;
-use crate::constants::{COPY_FOLDER, PAGES, SET, SIDEBAR};
+use crate::constants::{COPY_FOLDER, PAGES, SIDEBAR};
 use crate::maker::UiSampleMaker;
 use crate::screen_pages::dialog_lines;
 use crate::screens::UiScreenReader;
@@ -38,9 +38,10 @@ use crate::splash::splash_frames;
 /// before that this run did not write; how many files were written. No page is ever missing while they are made, so
 /// that a window or a test reading them meanwhile opens every page.
 pub fn write_samples(folder: &Path) -> Result<usize, String> {
-    let reader = UiScreenReader::of(Path::new(SET), &folder.join(COPY_FOLDER))?;
+    let set = Path::new(SAMPLE_SET);
+    let reader = UiScreenReader::of(set, &folder.join(COPY_FOLDER))?;
     let mut maker = UiSampleMaker::of(reader, folder);
-    let arrange: UiArrangeDescription = UiSampleFile::Arrange.read();
+    let arrange = describe_arrange(&Document::open(set)?);
     write_arrange_pages(&mut maker, &arrange)?;
     let sidebar = sidebar_sample(&mut maker)?;
     let path = maker.folder().join(SIDEBAR);

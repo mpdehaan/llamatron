@@ -1,0 +1,205 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Arrange, worked out from the open set's song each time it is described: the tracks in Arrange's order, the melodic
+//! group then the drums, each group ending in the place that adds a track of its kind; a row a scene, with its number,
+//! name and length; a cell a track, with its clip's name and marks where it has one; and the place that adds a scene.
+//! Every place is numbered in that order, from the corner on, as is every light.
+
+use llamatron_model::objects::song::Song;
+use llamatron_session::arrange::clip_marks;
+use llamatron_session::document::Document;
+use llamatron_session::music::lengths::Lengths;
+use llamatron_session::playback::clock::clock;
+
+use crate::description::arrange::{
+    UiArrangeCell, UiArrangeCorner, UiArrangeDescription, UiClipSummary, UiSceneHeader, UiSceneRow,
+    UiTrackGroup, UiTrackHeader,
+};
+use crate::lights::UiLightId;
+use crate::window::targets::UiTargetId;
+
+/// The next number of each kind Arrange gives out: its places' and its lights'.
+#[derive(Default)]
+struct UiArrangeNumbers {
+    target: u32,
+    light: u32,
+}
+
+impl UiArrangeNumbers {
+    fn target(&mut self) -> UiTargetId {
+        self.target += 1;
+        UiTargetId(self.target)
+    }
+
+    fn light(&mut self) -> UiLightId {
+        self.light += 1;
+        UiLightId(self.light)
+    }
+}
+
+/// Arrange as the open set's current song shows it, the cursor on the first scene.
+pub fn describe_arrange(document: &Document) -> UiArrangeDescription {
+    let song = document.song();
+    let mut numbers = UiArrangeNumbers::default();
+    let corner = UiArrangeCorner { target: numbers.target() };
+    let track_groups = track_groups(song, &mut numbers);
+    let tracks: Vec<String> = track_groups
+        .iter()
+        .flat_map(|group| &group.tracks)
+        .map(|track| track.name.clone())
+        .collect();
+    let arranged =
+        UiArrangedSong { song, lengths: Lengths::estimate(document.setlist(), song), tracks };
+    let scenes: Vec<UiSceneRow> =
+        (0..song.scenes().len()).map(|index| arranged.scene_row(index, &mut numbers)).collect();
+    let cursor = scenes.first().map(|row| row.header.target);
+    UiArrangeDescription {
+        title: None,
+        play_hint: None,
+        corner,
+        track_groups,
+        scenes,
+        add_scene: numbers.target(),
+        cursor,
+        song_settings: None,
+    }
+}
+
+/// The melodic tracks, then the drum tracks, each group in the file's order.
+fn track_groups(song: &Song, numbers: &mut UiArrangeNumbers) -> Vec<UiTrackGroup> {
+    let shown = song.shown_tracks();
+    [false, true]
+        .into_iter()
+        .map(|is_drums| {
+            let tracks = shown
+                .iter()
+                .filter(|(_, track)| track.is_drum() == is_drums)
+                .map(|(name, _)| UiTrackHeader {
+                    target: numbers.target(),
+                    name: name.clone(),
+                    light: numbers.light(),
+                })
+                .collect();
+            UiTrackGroup { tracks, is_drums, add_track: numbers.target() }
+        })
+        .collect()
+}
+
+/// The song as Arrange lays it out: its scenes' lengths and its tracks in Arrange's order.
+struct UiArrangedSong<'a> {
+    song: &'a Song,
+    lengths: Lengths,
+    tracks: Vec<String>,
+}
+
+impl UiArrangedSong<'_> {
+    /// A scene's row: its header, then a cell for each track in Arrange's order.
+    fn scene_row(&self, index: usize, numbers: &mut UiArrangeNumbers) -> UiSceneRow {
+        let header = UiSceneHeader {
+            target: numbers.target(),
+            play: numbers.target(),
+            number: u32::try_from(index + 1).unwrap_or(u32::MAX),
+            name: self.song.scene_name(index),
+            length_text: clock(self.lengths.scene_seconds(index)),
+            light: numbers.light(),
+        };
+        let scene = &self.song.scenes()[index];
+        let cells = self
+            .tracks
+            .iter()
+            .map(|track| {
+                let target = numbers.target();
+                let clip = scene.clip_slot(track).map(|clip| UiClipSummary {
+                    name: clip.display_name(),
+                    marks: clip_marks(clip, None),
+                    play: numbers.target(),
+                    light: numbers.light(),
+                });
+                UiArrangeCell { target, clip }
+            })
+            .collect();
+        UiSceneRow { header, cells }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::HashSet;
+    use std::path::Path;
+
+    use llamatron_core::editing::described::HasSettings as _;
+    use llamatron_model::objects::clip;
+    use llamatron_strings::marks::MSG_LOOP_MARK;
+
+    use super::*;
+    use crate::sample_pages::constants::SAMPLE_SET;
+
+    fn sample_set() -> Document {
+        Document::open(Path::new(SAMPLE_SET)).expect("the samples' set opens")
+    }
+
+    /// Arrange shows the song as the set holds it: every scene in order, numbered from 1 and named, every track in
+    /// Arrange's order, and in each cell the clip the scene holds for the track, by its name, a looping clip marked.
+    #[test]
+    fn arrange_shows_every_scene_track_and_clip_the_song_holds() {
+        let document = sample_set();
+        let song = document.song();
+        let arrange = describe_arrange(&document);
+        let shown: Vec<&String> = arrange.tracks().map(|track| &track.name).collect();
+        let held: Vec<&String> = song.shown_tracks().into_iter().map(|(name, _)| name).collect();
+        assert_eq!(shown, held);
+        assert_eq!(arrange.scenes.len(), song.scenes().len());
+        for (index, row) in arrange.scenes.iter().enumerate() {
+            assert_eq!(row.header.number as usize, index + 1);
+            assert_eq!(row.header.name, song.scene_name(index));
+            let held = shown.iter().map(|track| song.scenes()[index].clip_slot(track));
+            for (cell, held) in row.cells.iter().zip(held) {
+                let summary = cell
+                    .clip
+                    .as_ref()
+                    .map(|clip| (clip.name.clone(), clip.marks.contains(MSG_LOOP_MARK)));
+                let expected = held.map(|clip| (clip.display_name(), clip.get(&clip::LOOP)));
+                assert_eq!(summary, expected);
+            }
+        }
+    }
+
+    /// Every place on Arrange and every light has a number of its own, the cursor starting on the first scene.
+    #[test]
+    fn every_place_and_light_on_arrange_is_numbered_apart() {
+        let arrange = describe_arrange(&sample_set());
+        let places: Vec<UiTargetId> =
+            arrange.places().into_iter().map(|(target, _)| target).collect();
+        assert_eq!(places.iter().collect::<HashSet<_>>().len(), places.len());
+        let mut lights: Vec<UiLightId> = arrange.tracks().map(|track| track.light).collect();
+        for row in &arrange.scenes {
+            lights.push(row.header.light);
+            lights.extend(
+                row.cells.iter().filter_map(|cell| cell.clip.as_ref()).map(|clip| clip.light),
+            );
+        }
+        assert_eq!(lights.iter().map(|light| light.0).collect::<HashSet<_>>().len(), lights.len());
+        assert_eq!(arrange.cursor, arrange.scenes.first().map(|row| row.header.target));
+    }
+
+    /// A new set's song of no tracks still offers a place to add a track of each kind and one to add a scene.
+    #[test]
+    fn a_song_of_no_tracks_offers_to_add_a_track_of_each_kind() {
+        let mut document = Document::new_set().expect("a new set");
+        let song = document.current_song_name().to_string();
+        let tracks: Vec<String> =
+            document.song().track_names().into_iter().map(str::to_string).collect();
+        document.change_set(|setlist| {
+            let held = setlist.song_mut(&song).expect("the current song");
+            for track in &tracks {
+                held.remove_track(track);
+            }
+        });
+        let arrange = describe_arrange(&document);
+        assert_eq!(arrange.tracks().count(), 0);
+        let kinds: Vec<bool> = arrange.track_groups.iter().map(|group| group.is_drums).collect();
+        assert_eq!(kinds, [false, true]);
+        assert!(arrange.scenes.iter().all(|row| row.cells.is_empty()));
+    }
+}

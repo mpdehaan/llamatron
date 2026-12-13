@@ -2305,6 +2305,9 @@ dependencies = [
 name = "llamatron-ux"
 version = "0.1.0"
 dependencies = [
+ "llamatron-core",
+ "llamatron-model",
+ "llamatron-session",
  "llamatron-strings",
  "serde",
  "serde_json",

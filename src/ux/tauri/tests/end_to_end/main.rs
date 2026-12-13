@@ -34,6 +34,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
 use llamatron_ux::actions::menus::UiSystemItem;
+use llamatron_ux::description::arrange::UiArrangeDescription;
+use llamatron_ux::description::page::UiPageDescription;
 use llamatron_ux::sample_pages::constants::SAMPLE_OPTION;
 use llamatron_ux::sample_pages::sample_start::UiSampleStart;
 use llamatron_ux::window::UiWindow;
@@ -50,6 +52,14 @@ use crate::constants::{BROWSERS, BROWSERS_VARIABLE, BUILT_PAGE, HEADLESS_PAGE, N
 const ANSWER_MARK: &str = "ANSWER ";
 const CALL_MARK: &str = "CALL ";
 const RESULT_MARK: &str = "RESULT ";
+
+/// Arrange as the window first shows it, on the samples' set.
+pub fn sample_arrange() -> UiArrangeDescription {
+    match UiWindow::default().description().page {
+        Some(UiPageDescription::Arrange(arrange)) => arrange,
+        _ => panic!("the window starts on Arrange"),
+    }
+}
 
 /// A path from this crate's folder.
 #[cfg(test)]

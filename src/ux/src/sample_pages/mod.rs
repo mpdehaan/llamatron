@@ -35,6 +35,7 @@ use crate::sample_pages::top_bar_sample::UiTopBarSample;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::UiClickCount;
 use crate::window::page_address::UiPageAddress;
+use crate::window::page_trail::UiPageVisit;
 use crate::window::sidebar_state::UiSidebarState;
 use crate::window::targets::UiTargetTable;
 use crate::window::UiPageInput;
@@ -43,7 +44,6 @@ use crate::window::UiPageInput;
 pub struct UiSamplePages {
     top_bar: UiTopBarSample,
     refusal: UiInfoBarDescription,
-    arrange: UiArrangeDescription,
     pages: Vec<UiPageSample>,
     sidebar: UiSidebarSample,
     lights: UiLightReport,
@@ -64,7 +64,6 @@ impl UiSamplePages {
         UiSamplePages {
             top_bar: UiSampleFile::TopBar.read(),
             refusal: UiSampleFile::InfoBarRefusal.read(),
-            arrange: UiSampleFile::Arrange.read(),
             pages: Vec::new(),
             sidebar: UiSampleFile::Sidebar.read(),
             lights: UiSampleFile::Lights.read(),
@@ -156,6 +155,7 @@ impl UiSamplePages {
     /// with no sample.
     pub fn describe(
         &self,
+        arrange: &UiArrangeDescription,
         address: &UiPageAddress,
         cursor: Option<&UiCursorPlace>,
     ) -> UiPageDescription {
@@ -163,7 +163,7 @@ impl UiSamplePages {
         let mut page = match (address, details) {
             (UiPageAddress::StressTable, _) => UiPageDescription::List(self.stress.describe()),
             (_, Some(details)) => UiPageDescription::Details(details),
-            (_, None) => UiPageDescription::Arrange(self.arrange.clone()),
+            (_, None) => UiPageDescription::Arrange(arrange.clone()),
         };
         if let Some(place) = cursor {
             page.set_cursor(UiTargetTable::of(page.places()).target(place));
@@ -202,11 +202,12 @@ impl UiSamplePages {
     /// What an input does on a page's sample.
     pub fn perform(
         &mut self,
-        address: &UiPageAddress,
-        cursor: Option<&UiCursorPlace>,
+        arrange: &UiArrangeDescription,
+        visit: &UiPageVisit,
         input: &UiPageInput,
     ) -> UiSampleMove {
-        let page = self.describe(address, cursor);
+        let address = &visit.address;
+        let page = self.describe(arrange, address, visit.cursor.as_ref());
         let current = page.cursor_place();
         match page {
             UiPageDescription::Arrange(arrange) => {

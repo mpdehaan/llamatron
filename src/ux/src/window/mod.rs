@@ -16,6 +16,8 @@ pub mod targets;
 #[cfg(test)]
 mod tests;
 
+use llamatron_session::document::Document;
+use llamatron_session::set_session::SetSession;
 use llamatron_strings::named;
 use llamatron_strings::text::errors::ERR_LAST_SONG_SHOWN;
 use llamatron_strings::text::fill;
@@ -44,7 +46,8 @@ use crate::keys::chords::UiKeyChord;
 use crate::keys::constants::{DOWN, ENTER, LEFT, RIGHT, UP};
 use crate::keys::key_names::tracker_key;
 use crate::lights::UiLightReport;
-use crate::sample_pages::constants::SPLASH;
+use crate::looks::arrange::describe_arrange;
+use crate::sample_pages::constants::{SAMPLE_SET, SPLASH};
 use crate::sample_pages::moves::{sidebar_step, UiSampleMove};
 use crate::sample_pages::page_sample::UiPageFile;
 use crate::sample_pages::sample_file::read_made;
@@ -82,6 +85,7 @@ pub enum UiPageInput {
 /// the page and, while it is a picker, the picker; what the info bar tells until the next input, what was last
 /// described of each region, the boot, until it is described, and whether the box's look is switched off.
 pub struct UiWindow {
+    session: SetSession,
     samples: UiSamplePages,
     trail: UiPageTrail,
     sidebar: UiSidebarState,
@@ -109,10 +113,25 @@ struct UiDescribedRegions {
     legend: Option<UiKeyLegend>,
 }
 
-/// The window as it starts: in the spike, Arrange's sample with the sidebar's beside it.
+/// The window as it starts until the samples go: on the samples' own set, at Arrange with the sidebar's sample beside
+/// it.
 impl Default for UiWindow {
+    #[expect(
+        clippy::expect_used,
+        reason = "the samples' set is part of the repository, and the samples and this start go in stage 1"
+    )]
     fn default() -> UiWindow {
+        let document =
+            Document::open(std::path::Path::new(SAMPLE_SET)).expect("the samples' set opens");
+        UiWindow::new(SetSession::new(document))
+    }
+}
+
+impl UiWindow {
+    /// The window on an open set, at Arrange.
+    pub fn new(session: SetSession) -> UiWindow {
         UiWindow {
+            session,
             samples: UiSamplePages::read(),
             trail: UiPageTrail::at_arrange(),
             sidebar: UiSidebarState::default(),
@@ -306,7 +325,8 @@ impl UiWindow {
     /// The page shown, as its look describes it: the one place a page's description comes from.
     pub(crate) fn describe_page(&self) -> UiPageDescription {
         let visit = self.trail.top();
-        self.samples.describe(&visit.address, visit.cursor.as_ref())
+        let arrange = describe_arrange(&self.session.document);
+        self.samples.describe(&arrange, &visit.address, visit.cursor.as_ref())
     }
 
     /// The page shown, by what it shows.
@@ -903,7 +923,8 @@ impl UiWindow {
     /// The one place an input reaches a page; whether it did anything there.
     fn perform_on_page(&mut self, input: &UiPageInput) -> bool {
         let visit = self.trail.top_mut();
-        let done = self.samples.perform(&visit.address, visit.cursor.as_ref(), input);
+        let arrange = describe_arrange(&self.session.document);
+        let done = self.samples.perform(&arrange, visit, input);
         let is_done = !matches!(done, UiSampleMove::Nothing);
         match done {
             UiSampleMove::Cursor(place) => visit.cursor = Some(place),

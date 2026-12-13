@@ -4,9 +4,8 @@
 //! Draws a clip's cell on Arrange.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_model::objects::clip::settings::DEFAULT_REPEAT;
 use llamatron_model::objects::clip::{self, ClipSlot};
-use llamatron_strings::shown;
+use llamatron_session::arrange::clip_marks;
 
 use super::{
     ArrangeGridDrawing, ArrangePage, BAR_LINE, CELL_WIDTH, DETAIL_INDENT, FIRST_DETAIL_LINE,
@@ -29,23 +28,7 @@ pub(super) struct ClipCell<'a> {
 
 fn clip_text(clip: &ClipSlot, repeats_left: Option<i64>) -> String {
     let name = clip.display_name();
-    let mut shown = String::new();
-    if clip.own(&clip::DIRECTION).is_some() {
-        shown.push_str(marks::MSG_DIRECTION_MARK);
-    }
-    if clip.own(&clip::GRAB_TRACK).is_some() {
-        shown.push_str(marks::MSG_GRAB_MARK);
-    }
-    if clip.own(&clip::MORPH_TO).is_some() {
-        shown.push_str(marks::MSG_MORPH_MARK);
-    }
-    if clip.get(&clip::LOOP) {
-        shown.push_str(marks::MSG_LOOP_MARK);
-    }
-    if clip.get(&clip::REPEAT) > DEFAULT_REPEAT {
-        let repeat = repeats_left.unwrap_or_else(|| clip.get(&clip::REPEAT));
-        shown.push_str(&shown::repeat_mark(repeat));
-    }
+    let shown = clip_marks(clip, repeats_left);
     if shown.is_empty() {
         return name;
     }

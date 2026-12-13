@@ -4,6 +4,7 @@
 //! llamatron's session, shared by every front end: the set being edited with its undo history, its playing and
 //! previewing, its exports, and the music worked out from it for a page to show.
 
+pub mod arrange;
 pub mod constants;
 pub mod document;
 pub mod music;

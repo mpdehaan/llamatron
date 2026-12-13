@@ -14,7 +14,6 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::actions::{action_for, UiActionId};
-use crate::description::arrange::UiArrangeDescription;
 use crate::description::details::{
     UiColumnDescription, UiColumnGroupDescription, UiDetailsDescription, UiFieldChoices,
     UiFieldControl,
@@ -81,7 +80,6 @@ fn every_sample_file_reads_into_its_type_and_writes_back_the_same() {
         let (text, again) = match file {
             UiSampleFile::TopBar => read_and_written::<UiTopBarSample>(name, &text),
             UiSampleFile::InfoBarRefusal => read_and_written::<UiInfoBarDescription>(name, &text),
-            UiSampleFile::Arrange => read_and_written::<UiArrangeDescription>(name, &text),
             UiSampleFile::Sidebar => read_and_written::<UiSidebarSample>(name, &text),
             UiSampleFile::Lights => read_and_written::<UiLightReport>(name, &text),
         };
