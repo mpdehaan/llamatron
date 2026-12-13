@@ -21,11 +21,10 @@ use llamatron_model::objects::generators::{
 use llamatron_model::objects::scene::DENSITY;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_screen_reader::reader::{go_to, press, press_until_visible, Screen};
-use llamatron_session::document::addresses::TrackRef;
+use llamatron_session::document::addresses::{GeneratorOwner, TrackRef};
 use llamatron_strings::{shown, synths};
 
 use super::*;
-use crate::fields::settings_target::GeneratorOwner;
 use crate::keybindings::{
     ChoiceDialog as ChoiceKeys, GeneratorsPage as ListKeys, TreeView as TreeKeys,
 };

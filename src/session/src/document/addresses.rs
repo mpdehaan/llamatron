@@ -6,18 +6,22 @@
 
 use std::borrow::Cow;
 
+use llamatron_core::data::Data;
 use llamatron_core::editing::value_error::ValueError;
-use llamatron_model::objects::clip::{ClipContext, ClipSlot};
+use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::objects::clip::{self, ClipContext, ClipSlot};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::{Instrument, InstrumentContext};
 use llamatron_model::objects::named::NamedScale;
-use llamatron_model::objects::scene::{Scene, SceneContext};
+use llamatron_model::objects::scene::{self, Scene, SceneContext};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{Draw, Song, SongContext};
-use llamatron_model::objects::track::{Track, TrackContext};
+use llamatron_model::objects::track::{self, Track, TrackContext};
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_synthesis::mixers::{MixerChannel, MixerPlace};
 
 use crate::document::addressed::{changed, AddressedObject, EditScope};
+use crate::document::history::Renames;
 use crate::document::Document;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -312,5 +316,76 @@ impl AddressedObject for MixerPlace {
         change(&mut mixer).map_err(ValueError::into_message)?;
         song.set_mixer(*self, &mixer);
         Ok(())
+    }
+}
+
+/// The track, scene or clip whose generators a page lists and builds in.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum GeneratorOwner {
+    Track(TrackRef),
+    Scene(SceneRef),
+    Clip(ClipRef),
+}
+
+impl GeneratorOwner {
+    /// The chains the holder lists, as the settings library holds them.
+    pub fn chains(&self, document: &Document) -> Option<Data> {
+        match self {
+            GeneratorOwner::Track(held) => held.stored_value(document, track::CHAINS.id()),
+            GeneratorOwner::Scene(scene) => scene.stored_value(document, scene::CHAINS.id()),
+            GeneratorOwner::Clip(held) => held.stored_value(document, clip::CHAINS.id()),
+        }
+    }
+
+    /// The settings of the holder's built-in generator of a kind; None where it builds in none, as a scene never does.
+    pub fn built_in(&self, song: &Song, kind: &str) -> Option<GeneratorSettings> {
+        match self {
+            GeneratorOwner::Track(track) => track.track_in(song)?.built_in(kind),
+            GeneratorOwner::Scene(_) => None,
+            GeneratorOwner::Clip(clip) => clip.clip_in(song)?.built_in(kind),
+        }
+    }
+
+    pub fn write_built_in_in(
+        &self,
+        edited: &mut EditScope<'_>,
+        kind: &str,
+        settings: Option<&GeneratorSettings>,
+    ) -> Result<(), String> {
+        match self {
+            GeneratorOwner::Track(track) => track.write_built_in_in(edited, kind, settings),
+            GeneratorOwner::Scene(_) => Ok(()),
+            GeneratorOwner::Clip(clip) => clip.write_built_in_in(edited, kind, settings),
+        }
+    }
+
+    pub fn exists(&self, song: &Song) -> bool {
+        match self {
+            GeneratorOwner::Track(track) => track.track_in(song).is_some(),
+            GeneratorOwner::Scene(scene) => scene.scene_in(song).is_some(),
+            GeneratorOwner::Clip(clip) => clip.clip_in(song).is_some(),
+        }
+    }
+
+    pub fn follow_renames(&mut self, renames: &Renames) {
+        match self {
+            GeneratorOwner::Track(track) => {
+                renames.follow(&mut track.name, SetSectionWords::TRACKS);
+            }
+            GeneratorOwner::Scene(scene) => scene.index = renames.scene_index(scene.index),
+            GeneratorOwner::Clip(clip) => {
+                clip.scene = renames.scene_index(clip.scene);
+                renames.follow(&mut clip.track, SetSectionWords::TRACKS);
+            }
+        }
+    }
+
+    /// The kind of the track it is on, or Normal for a scene, which is on every track.
+    pub fn track_kind(&self, song: &Song) -> TrackType {
+        match self {
+            GeneratorOwner::Track(track) => song.track_type(&track.name),
+            GeneratorOwner::Clip(clip) => song.track_type(&clip.track),
+            GeneratorOwner::Scene(_) => TrackType::Normal,
+        }
     }
 }

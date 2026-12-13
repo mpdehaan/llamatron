@@ -41,8 +41,8 @@ use crate::keybindings::{KeyClass, PatternEditor as Keys};
 use crate::keys::shown::KeyItem;
 use crate::page_core::key_table::KeyPress;
 use crate::page_core::page::{
-    body_room, follow_name, item_crumb, named_exists, HasKeyClass, Identity, Keyed, ListenOwner,
-    Page, PageImage, ReportedTime,
+    body_room, item_crumb, named_exists, HasKeyClass, Identity, Keyed, ListenOwner, Page,
+    PageImage, ReportedTime,
 };
 use crate::pages::pattern::rows_view::RowsViewInputs;
 use crate::prelude::*;
@@ -242,7 +242,7 @@ impl Keyed for PatternEditor {
 impl Identity for PatternEditor {
     fn follow_renames(&mut self, renames: &Renames) {
         let section = SetSectionWords::PATTERNS;
-        follow_name(&mut self.name, section, renames);
+        renames.follow(&mut self.name, section);
     }
 
     fn still_exists(&self, app: &App) -> bool {

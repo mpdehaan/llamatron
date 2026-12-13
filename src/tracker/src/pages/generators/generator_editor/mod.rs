@@ -14,9 +14,7 @@ use crate::fields::field_page::{FieldPageContent, Node};
 use crate::fields::settings_target::SettingsTarget;
 use crate::fields::tab_box::{FieldTab, TabBox};
 use crate::keybindings::{Binding, GeneratorEditor as Keys, KeyClass};
-use crate::page_core::page::{
-    editing_caption, follow_name, item_crumb, named_exists, HasKeyClass, Identity,
-};
+use crate::page_core::page::{editing_caption, item_crumb, named_exists, HasKeyClass, Identity};
 use crate::pages::generators::editors::TABBED_PAGES;
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::generators::generators_page::listed_kinds;
@@ -72,7 +70,7 @@ impl HasKeyClass for GeneratorEditor {
 impl Identity for GeneratorEditor {
     fn follow_renames(&mut self, renames: &Renames) {
         let section = self.section();
-        follow_name(&mut self.name, section, renames);
+        renames.follow(&mut self.name, section);
     }
 
     fn still_exists(&self, app: &App) -> bool {

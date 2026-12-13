@@ -17,11 +17,11 @@ use llamatron_model::objects::generators::{
     accompaniment, arp, chords, drift, hocket, musician, timing, CHORDS_FROM,
 };
 use llamatron_model::objects::scene;
+use llamatron_session::document::addresses::GeneratorOwner;
 use llamatron_session::document::settings::sorted_names;
 
 use crate::fields::field::{ChoiceField, Clearing, Field};
 use crate::fields::setting_spec::SettingSpec;
-use crate::fields::settings_target::GeneratorOwner;
 use crate::pages::generators::drift_values::drift_row;
 use crate::pages::generators::generator_list_page::GeneratorListPage;
 use crate::pages::generators::generator_ref::GeneratorRef;

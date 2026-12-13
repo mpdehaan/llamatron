@@ -10,11 +10,12 @@ use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::schema::tables::generator_registry::{listed_generator, GENERATOR_REGISTRY};
+use llamatron_session::document::addresses::GeneratorOwner;
 use llamatron_session::document::history::Renames;
 use llamatron_strings::{errors, messages};
 
 use crate::dialogs::{MessageDialog, PickerDialog, PickerOption};
-use crate::fields::settings_target::GeneratorOwner;
+use crate::fields::settings_target::{owner_crumbs, set_chains};
 use crate::keybindings::{GeneratorListPage as Keys, KeyClass};
 use crate::keys::stepping::StepWay;
 use crate::page_core::page::{HasKeyClass, Identity};
@@ -46,7 +47,7 @@ impl GeneratorListPage {
     fn store(&self, app: &mut App, names: Vec<String>) {
         let value =
             (!names.is_empty()).then(|| Data::List(names.into_iter().map(Data::Text).collect()));
-        self.holder.set_chains(app, value);
+        set_chains(&self.holder, app, value);
     }
 
     fn add(&self, app: &mut App) {
@@ -130,7 +131,7 @@ impl Identity for GeneratorListPage {
     }
 
     fn crumbs(&self, app: &App) -> Vec<String> {
-        let mut crumbs = self.holder.crumbs(app);
+        let mut crumbs = owner_crumbs(&self.holder, app);
         crumbs.push(labels::Crumb::GENERATORS.to_string());
         crumbs
     }

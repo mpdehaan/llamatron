@@ -9,17 +9,17 @@ use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_type::TRACK_TYPE;
-use llamatron_session::document::addresses::TrackRef;
+use llamatron_session::document::addresses::{GeneratorOwner, TrackRef};
 use llamatron_session::document::history::Renames;
 use llamatron_strings::messages;
 
 use crate::fields::field_page::{FormKeyEntry, PageSides};
-use crate::fields::settings_target::GeneratorOwner;
+use crate::fields::settings_target::owner_crumbs;
 use crate::fields::tab_box::FieldTab;
 use crate::fields::{layout, NameLayout, PageLayout, SettingsPage};
 use crate::keybindings::{KeyClass, TrackEditor as Keys};
 use crate::page_core::app::TrackSide;
-use crate::page_core::page::{editing_caption, follow_name, named_exists, HasKeyClass, Identity};
+use crate::page_core::page::{editing_caption, named_exists, HasKeyClass, Identity};
 use crate::pages::arrange::arrange_tabs::{built_in_kinds, is_built_in_on, tab_label_of};
 use crate::pages::arrange::track_sides::{open_side, track_sides, SideCursor};
 use crate::pages::generators::generator_ref::GeneratorRef;
@@ -101,7 +101,7 @@ impl HasKeyClass for TrackEditor {
 impl Identity for TrackEditor {
     fn follow_renames(&mut self, renames: &Renames) {
         let section = SetSectionWords::TRACKS;
-        follow_name(&mut self.name, section, renames);
+        renames.follow(&mut self.name, section);
     }
 
     fn still_exists(&self, app: &App) -> bool {
@@ -109,7 +109,7 @@ impl Identity for TrackEditor {
     }
 
     fn crumbs(&self, app: &App) -> Vec<String> {
-        GeneratorOwner::Track(self.target()).crumbs(app)
+        owner_crumbs(&GeneratorOwner::Track(self.target()), app)
     }
 
     fn caption(&self, _app: &App) -> Option<String> {

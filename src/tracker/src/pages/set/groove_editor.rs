@@ -22,9 +22,7 @@ use llamatron_strings::messages;
 use crate::dialogs::rename::NameQuestion;
 use crate::fields::settings_target::change_set;
 use crate::keybindings::{Binding, GrooveEditor as Keys, KeyClass};
-use crate::page_core::page::{
-    editing_caption, follow_name, item_crumb, named_exists, HasKeyClass, Identity,
-};
+use crate::page_core::page::{editing_caption, item_crumb, named_exists, HasKeyClass, Identity};
 use crate::pages::one_row_editor::{on_every_step, OneRow, StepKeyEntry, VisibleRowSteps};
 use crate::prelude::*;
 use crate::screen::drawing::Styles;
@@ -99,7 +97,7 @@ impl HasKeyClass for GrooveEditor {
 impl Identity for GrooveEditor {
     fn follow_renames(&mut self, renames: &Renames) {
         let section = SetSectionWords::GROOVES;
-        follow_name(&mut self.name, section, renames);
+        renames.follow(&mut self.name, section);
     }
 
     fn still_exists(&self, app: &App) -> bool {

@@ -10,10 +10,9 @@ use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::objects::choices::set_section::SetSection;
-use llamatron_model::objects::generators::{GeneratorSettings, GeneratorSettingsContext, ENABLED};
-use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use llamatron_session::document::addressed::EditScope;
-use llamatron_session::document::addresses::TrackRef;
+use llamatron_model::objects::generators::{GeneratorSettings, ENABLED};
+use llamatron_session::document::addresses::{GeneratorOwner, TrackRef};
+use llamatron_session::document::generator_address::GeneratorAddress;
 use llamatron_session::document::history::Renames;
 use llamatron_session::document::Document;
 
@@ -21,9 +20,9 @@ use crate::fields::field::Field;
 use crate::fields::field_builder::{build_tab, setting_field, TargetContext};
 use crate::fields::layout::TabLayout;
 use crate::fields::setting_spec::SettingSpec;
-use crate::fields::settings_target::{change_set, GeneratorOwner, SettingsTarget};
+use crate::fields::settings_target::{change_set, SettingsTarget};
 use crate::fields::tab_box::FieldTab;
-use crate::page_core::page::{editing_caption, follow_name, item_crumb};
+use crate::page_core::page::{editing_caption, item_crumb};
 use crate::pages::generators::editors::{self, is_drawn_on_top, table_of, PAGES_OF_SECTIONS};
 use crate::prelude::*;
 use crate::widgets::controls::horizontal_gauge::GaugeLayout;
@@ -35,21 +34,21 @@ pub(crate) enum GeneratorRef {
 }
 
 impl GeneratorRef {
-    pub(crate) fn is_built_in(&self) -> bool {
-        matches!(self, GeneratorRef::BuiltIn { .. })
-    }
-
-    /// The generator's settings; None where the set holds no such named generator. A holder's built-in generator
-    /// that is not there yet reads as its kind's settings with nothing written.
-    pub(crate) fn settings(&self, document: &Document) -> Option<GeneratorSettings> {
+    /// Where the generator is, as the session finds it.
+    pub(crate) fn address(&self) -> GeneratorAddress {
         match self {
             GeneratorRef::Named { section, name } => {
-                document.setlist().generator(section, name).cloned()
+                GeneratorAddress::Named { section, name: name.clone() }
             }
             GeneratorRef::BuiltIn { holder, kind, .. } => {
-                holder.built_in(document.song(), kind).or_else(|| GeneratorSettings::of_kind(kind))
+                GeneratorAddress::BuiltIn { holder: holder.clone(), kind }
             }
         }
+    }
+
+    /// The generator's settings; None where the set holds no such named generator.
+    pub(crate) fn settings(&self, document: &Document) -> Option<GeneratorSettings> {
+        self.address().settings(document)
     }
 
     /// Changes the generator's settings through their own setters, as one step of the set's history; a refusal is said
@@ -59,20 +58,17 @@ impl GeneratorRef {
         app: &mut App,
         change: impl FnOnce(&mut GeneratorSettings) -> Result<(), ValueError>,
     ) {
-        change_set(app, |edited| self.change_in(edited, change));
+        change_set(app, |edited| self.address().change_in(edited, change));
     }
 
     fn kind(&self) -> Option<&'static str> {
-        match self {
-            GeneratorRef::Named { section, .. } => kind_of_section(section),
-            GeneratorRef::BuiltIn { kind, .. } => Some(kind),
-        }
+        self.address().kind()
     }
 
     pub(crate) fn follow_renames(&mut self, renames: &Renames) {
         match self {
             GeneratorRef::Named { section, name } => {
-                follow_name(name, section, renames);
+                renames.follow(name, section);
             }
             GeneratorRef::BuiltIn { holder, .. } => holder.follow_renames(renames),
         }
@@ -122,8 +118,7 @@ impl SettingsTarget for GeneratorRef {
     }
 
     fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
-        let settings = self.settings(document)?;
-        settings.layout()?.into_setting(setting)?.value().own(&settings).into_data()
+        self.address().stored_value(document, setting)
     }
 
     fn write(&self, app: &mut App, setting: SettingId, value: Option<Data>) {
@@ -132,13 +127,11 @@ impl SettingsTarget for GeneratorRef {
     }
 
     fn exists(&self, document: &Document) -> bool {
-        self.exists_in(document)
+        self.address().exists(document)
     }
 
     fn row_facts(&self, document: &Document, setting: SettingId) -> Option<ResolvedRow> {
-        let settings = self.settings(document)?;
-        let row = settings.layout()?.into_setting(setting)?;
-        Some(ResolvedRow::of(&row, &settings, &self.context(), &settings))
+        self.address().row_facts(document, setting)
     }
 
     /// A generator's gauges are small, drawn bare, a cell for each step.
@@ -149,21 +142,6 @@ impl SettingsTarget for GeneratorRef {
 }
 
 impl GeneratorRef {
-    /// Where the generator stands.
-    fn context(&self) -> GeneratorSettingsContext {
-        GeneratorSettingsContext { is_built_in: self.is_built_in() }
-    }
-
-    /// Whether the generator plays: as it is written, else as its Enabled plays where it stands.
-    fn is_enabled(&self, document: &Document) -> bool {
-        let Some(facts) = self.row_facts(document, ENABLED.id()) else { return false };
-        let in_effect = match facts.own {
-            PlainValue::Nothing => facts.default,
-            own => Some(own),
-        };
-        in_effect == Some(PlainValue::Flag(true))
-    }
-
     /// The settings a generator's tab shows as the generator stands: those drawn at the tab's top, and the tab with its
     /// columns of the others, a column left out where it shows none of its own, only settings another column holds too,
     /// so that a setting two modes' columns hold shows in the column of the mode in force; None for no kind.
@@ -171,7 +149,7 @@ impl GeneratorRef {
         let layout = settings.layout()?;
         let mut placed = layout.tab_placements().into_iter().next()?;
         let kind = self.kind();
-        let context = self.context();
+        let context = self.address().context();
         let is_shown = |id: &SettingId| {
             layout.setting(*id).is_some_and(|row| row.is_visible(settings, &context))
         };
@@ -207,7 +185,7 @@ impl GeneratorRef {
         tab.columns.retain(|column| !column.fields.is_empty());
         tab.top = vec![setting_field(ENABLED.id(), &context)];
         tab.top.extend(top.into_iter().map(|id| setting_field(id, &context)));
-        tab.on = Some(self.is_enabled(&app.session.document));
+        tab.on = Some(self.address().is_enabled(&app.session.document));
         Some(tab)
     }
 
@@ -257,51 +235,6 @@ impl GeneratorRef {
         rows.extend(sections);
         Some(rows)
     }
-
-    /// Changes the generator's settings in the set being edited, or says why they refused the change, leaving them as
-    /// they were.
-    fn change_in(
-        &self,
-        edited: &mut EditScope<'_>,
-        change: impl FnOnce(&mut GeneratorSettings) -> Result<(), ValueError>,
-    ) -> Result<(), String> {
-        match self {
-            GeneratorRef::Named { section, name } => {
-                let Some(settings) = edited.setlist.generator_mut(section, name) else {
-                    return Ok(());
-                };
-                let mut changed = settings.clone();
-                change(&mut changed).map_err(ValueError::into_message)?;
-                *settings = changed;
-                Ok(())
-            }
-            GeneratorRef::BuiltIn { holder, kind, .. } => {
-                let Some(song) = edited.song() else {
-                    return Ok(());
-                };
-                let held = holder.built_in(song, kind);
-                let Some(mut changed) = held.or_else(|| GeneratorSettings::of_kind(kind)) else {
-                    return Ok(());
-                };
-                change(&mut changed).map_err(ValueError::into_message)?;
-                holder.write_built_in_in(edited, kind, Some(&changed))
-            }
-        }
-    }
-
-    fn exists_in(&self, document: &Document) -> bool {
-        match self {
-            GeneratorRef::Named { section, name } => {
-                document.setlist().generator(section, name).is_some()
-            }
-            GeneratorRef::BuiltIn { holder, .. } => holder.exists(document.song()),
-        }
-    }
-}
-
-fn kind_of_section(section: &str) -> Option<&'static str> {
-    let entry = GENERATOR_REGISTRY.iter().find(|entry| entry.section == section)?;
-    Some(entry.name)
 }
 
 struct OwnerLabel {

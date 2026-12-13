@@ -219,6 +219,13 @@ pub struct Renames {
 }
 
 impl Renames {
+    /// Follow a name through a rename of its section's item, where one was made.
+    pub fn follow(&self, name: &mut String, section: &str) {
+        if let Some(new) = self.new_name(section, name) {
+            *name = new.to_string();
+        }
+    }
+
     pub fn new_name(&self, section: &str, old: &str) -> Option<&str> {
         self.named
             .iter()

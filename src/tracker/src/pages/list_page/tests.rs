@@ -7,10 +7,10 @@ use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_screen_reader::reader::{go_to, press, Screen};
-use llamatron_session::document::addresses::SceneRef;
+use llamatron_session::document::addresses::{GeneratorOwner, SceneRef};
 
 use super::ListPage;
-use crate::fields::settings_target::GeneratorOwner;
+use crate::fields::settings_target::set_chains;
 use crate::keybindings::{
     GeneratorsPage as GeneratorsKeys, ListPage as ListKeys, MainPage as MainKeys, Page as PageKeys,
 };
@@ -95,7 +95,7 @@ fn a_scenes_generator_carried_down_passes_the_one_below_and_stops_at_the_end() {
     let mut tracker = Scenario::MIXED_KINDS.open();
     let holder = GeneratorOwner::Scene(SceneRef { index: 0 });
     let names = [test_names::ZIP, test_names::CLIMB].map(Data::text).to_vec();
-    holder.set_chains(&mut tracker.app, Some(Data::List(names)));
+    set_chains(&holder, &mut tracker.app, Some(Data::List(names)));
     let page = GeneratorListPage { holder };
     tracker.app.show_page(Box::new(ListPage::new(page)));
     tracker.process_requests();

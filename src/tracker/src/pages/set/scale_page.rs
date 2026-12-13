@@ -17,9 +17,7 @@ use llamatron_strings::messages;
 
 use crate::fields::{layout, NameLayout, PageLayout, SettingsPage};
 use crate::keybindings::{KeyClass, ScalePage as Keys};
-use crate::page_core::page::{
-    editing_caption, follow_name, item_crumb, named_exists, HasKeyClass, Identity,
-};
+use crate::page_core::page::{editing_caption, item_crumb, named_exists, HasKeyClass, Identity};
 use crate::prelude::*;
 use crate::screen::drawing::{Styles, INDENT};
 use crate::screen::themes::{self, Color};
@@ -87,7 +85,7 @@ impl HasKeyClass for ScalePage {
 impl Identity for ScalePage {
     fn follow_renames(&mut self, renames: &Renames) {
         let section = SetSectionWords::SCALES;
-        follow_name(&mut self.name, section, renames);
+        renames.follow(&mut self.name, section);
     }
 
     fn still_exists(&self, app: &App) -> bool {

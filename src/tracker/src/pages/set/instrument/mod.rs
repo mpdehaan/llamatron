@@ -65,7 +65,7 @@ use crate::fields::settings_target::LayoutObjectTarget as _;
 use crate::fields::tab_box::TabBox;
 use crate::keybindings::{InstrumentEditor as Keys, KeyClass};
 use crate::page_core::app::TrackSide;
-use crate::page_core::page::{follow_name, HasKeyClass, Identity};
+use crate::page_core::page::{HasKeyClass, Identity};
 use crate::pages::arrange::track_sides::{open_side, track_sides, SideCursor};
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
@@ -186,8 +186,8 @@ impl Identity for InstrumentEditor {
         };
         let mut song = song.to_string();
         let mut track = track.to_string();
-        follow_name(&mut song, SetSectionWords::SONGS, renames);
-        follow_name(&mut track, SetSectionWords::TRACKS, renames);
+        renames.follow(&mut song, SetSectionWords::SONGS);
+        renames.follow(&mut track, SetSectionWords::TRACKS);
         let followed = InstrumentOwner { song: &song, track: &track };
         self.name = followed.key();
     }

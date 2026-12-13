@@ -345,12 +345,6 @@ pub(crate) fn item_crumb(name: &str) -> String {
     named(labels::MSG_ITEM_CRUMB, &[(fill::NAME, name.into())])
 }
 
-pub(crate) fn follow_name(name: &mut String, section: &str, renames: &Renames) {
-    if let Some(new) = renames.new_name(section, name) {
-        *name = new.to_string();
-    }
-}
-
 pub(crate) fn named_exists(app: &App, section: &str, name: &str) -> bool {
     use file_format::SetSectionWords;
     if section == SetSectionWords::TRACKS {

@@ -64,7 +64,8 @@ impl ArrangePage {
     }
 
     pub(super) fn add_cell_chain(&self, app: &mut App) {
-        use crate::fields::settings_target::GeneratorOwner;
+        use llamatron_session::document::addresses::GeneratorOwner;
+
         use crate::pages::generators::generator_list_page::{ask_to_add, AfterAdding};
         let Some(cell) = self.cursor_cell(app) else {
             return;

@@ -13,23 +13,17 @@ use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::value_error::ValueError;
-use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::objects::song::Song;
-use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::objects::{clip, scene, track};
 use llamatron_session::document::addressed::{changed, stored_through, AddressedObject, EditScope};
 use llamatron_session::document::addresses::{
-    ClipRef, DrawRef, InstrumentRef, ScaleRef, SceneRef, SetRef, SongRef, TrackRef,
+    ClipRef, DrawRef, GeneratorOwner, InstrumentRef, ScaleRef, SceneRef, SetRef, SongRef, TrackRef,
 };
-use llamatron_session::document::history::Renames;
 use llamatron_session::document::Document;
 use llamatron_synthesis::mixers::MixerPlace;
 
 use crate::dialogs::MessageDialog;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::setting_specs;
-use crate::page_core::page::follow_name;
 use crate::prelude::*;
 use crate::widgets::controls::horizontal_gauge::GaugeLayout;
 
@@ -276,114 +270,37 @@ impl<O: LocalObject> LayoutObjectTarget for LocalObjectTarget<O> {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum GeneratorOwner {
-    Track(TrackRef),
-    Scene(SceneRef),
-    Clip(ClipRef),
+/// The crumbs of a generator owner's own page: the arrangement's, then the track, the scene or the clip by its name.
+pub(crate) fn owner_crumbs(owner: &GeneratorOwner, app: &App) -> Vec<String> {
+    let crumb = match owner {
+        GeneratorOwner::Track(track) => {
+            named(labels::MSG_TRACK_CRUMB, &[(fill::NAME, track.name.as_str().into())])
+        }
+        GeneratorOwner::Scene(scene) => {
+            let name = scene.name_in(app.session.document.song());
+            named(labels::MSG_SCENE_CRUMB, &[(fill::NAME, name.as_str().into())])
+        }
+        GeneratorOwner::Clip(clip) => {
+            let scene = clip.scene_ref().name_in(app.session.document.song());
+            let words =
+                [(fill::SCENE, scene.as_str().into()), (fill::TRACK, clip.track.as_str().into())];
+            named(labels::MSG_CLIP_CRUMB, &words)
+        }
+    };
+    vec![labels::Crumb::ARRANGE.to_string(), crumb]
 }
 
-impl GeneratorOwner {
-    /// The chains the holder lists, as the settings library holds them.
-    pub(crate) fn chains(&self, document: &Document) -> Option<Data> {
-        match self {
-            GeneratorOwner::Track(held) => {
-                AddressedObject::stored_value(held, document, track::CHAINS.id())
-            }
-            GeneratorOwner::Scene(scene) => {
-                AddressedObject::stored_value(scene, document, scene::CHAINS.id())
-            }
-            GeneratorOwner::Clip(held) => {
-                AddressedObject::stored_value(held, document, clip::CHAINS.id())
-            }
+/// Stores the chains a generator owner lists, or takes them out with None.
+pub(crate) fn set_chains(owner: &GeneratorOwner, app: &mut App, chains: Option<Data>) {
+    match owner {
+        GeneratorOwner::Track(held) => {
+            SettingsTarget::write(held, app, track::CHAINS.id(), chains);
         }
-    }
-
-    pub(crate) fn set_chains(&self, app: &mut App, chains: Option<Data>) {
-        match self {
-            GeneratorOwner::Track(held) => {
-                SettingsTarget::write(held, app, track::CHAINS.id(), chains);
-            }
-            GeneratorOwner::Scene(scene) => {
-                SettingsTarget::write(scene, app, scene::CHAINS.id(), chains);
-            }
-            GeneratorOwner::Clip(held) => {
-                SettingsTarget::write(held, app, clip::CHAINS.id(), chains);
-            }
+        GeneratorOwner::Scene(scene) => {
+            SettingsTarget::write(scene, app, scene::CHAINS.id(), chains);
         }
-    }
-
-    /// The settings of the holder's built-in generator of a kind; None where it builds in none, as a scene never does.
-    pub(crate) fn built_in(&self, song: &Song, kind: &str) -> Option<GeneratorSettings> {
-        match self {
-            GeneratorOwner::Track(track) => track.track_in(song)?.built_in(kind),
-            GeneratorOwner::Scene(_) => None,
-            GeneratorOwner::Clip(clip) => clip.clip_in(song)?.built_in(kind),
-        }
-    }
-
-    pub(crate) fn write_built_in_in(
-        &self,
-        edited: &mut EditScope<'_>,
-        kind: &str,
-        settings: Option<&GeneratorSettings>,
-    ) -> Result<(), String> {
-        match self {
-            GeneratorOwner::Track(track) => track.write_built_in_in(edited, kind, settings),
-            GeneratorOwner::Scene(_) => Ok(()),
-            GeneratorOwner::Clip(clip) => clip.write_built_in_in(edited, kind, settings),
-        }
-    }
-
-    pub(crate) fn exists(&self, song: &Song) -> bool {
-        match self {
-            GeneratorOwner::Track(track) => track.track_in(song).is_some(),
-            GeneratorOwner::Scene(scene) => scene.scene_in(song).is_some(),
-            GeneratorOwner::Clip(clip) => clip.clip_in(song).is_some(),
-        }
-    }
-
-    pub(crate) fn follow_renames(&mut self, renames: &Renames) {
-        match self {
-            GeneratorOwner::Track(track) => {
-                follow_name(&mut track.name, SetSectionWords::TRACKS, renames);
-            }
-            GeneratorOwner::Scene(scene) => scene.index = renames.scene_index(scene.index),
-            GeneratorOwner::Clip(clip) => {
-                clip.scene = renames.scene_index(clip.scene);
-                follow_name(&mut clip.track, SetSectionWords::TRACKS, renames);
-            }
-        }
-    }
-
-    /// The crumbs of the holder's own page: the arrangement's, then the track, the scene or the clip by its name.
-    pub(crate) fn crumbs(&self, app: &App) -> Vec<String> {
-        let crumb = match self {
-            GeneratorOwner::Track(track) => {
-                named(labels::MSG_TRACK_CRUMB, &[(fill::NAME, track.name.as_str().into())])
-            }
-            GeneratorOwner::Scene(scene) => {
-                let name = scene.name_in(app.session.document.song());
-                named(labels::MSG_SCENE_CRUMB, &[(fill::NAME, name.as_str().into())])
-            }
-            GeneratorOwner::Clip(clip) => {
-                let scene = clip.scene_ref().name_in(app.session.document.song());
-                let words = [
-                    (fill::SCENE, scene.as_str().into()),
-                    (fill::TRACK, clip.track.as_str().into()),
-                ];
-                named(labels::MSG_CLIP_CRUMB, &words)
-            }
-        };
-        vec![labels::Crumb::ARRANGE.to_string(), crumb]
-    }
-
-    /// The kind of the track it is on, or Normal for a scene, which is on every track.
-    pub(crate) fn track_kind(&self, song: &Song) -> TrackType {
-        match self {
-            GeneratorOwner::Track(track) => song.track_type(&track.name),
-            GeneratorOwner::Clip(clip) => song.track_type(&clip.track),
-            GeneratorOwner::Scene(_) => TrackType::Normal,
+        GeneratorOwner::Clip(held) => {
+            SettingsTarget::write(held, app, clip::CHAINS.id(), chains);
         }
     }
 }

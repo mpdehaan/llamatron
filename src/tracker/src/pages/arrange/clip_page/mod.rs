@@ -11,7 +11,7 @@ use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
-use llamatron_session::document::addresses::ClipRef;
+use llamatron_session::document::addresses::{ClipRef, GeneratorOwner};
 use llamatron_session::document::clips::NewClipPattern;
 use llamatron_session::document::history::Renames;
 use llamatron_session::document::settings::sorted_names;
@@ -25,13 +25,13 @@ use crate::fields::field_page::FormKeyEntry;
 use crate::fields::name_list::{
     carry, is_moving, list_index, listed_names, not_moving, on_listed_name, pick_up, put_down,
 };
-use crate::fields::settings_target::GeneratorOwner;
+use crate::fields::settings_target::owner_crumbs;
 use crate::fields::{
     tab_box, ButtonLayout, ColumnLayout, FieldLayout, MoveModeState, NameLayout, NameList,
     PageLayout, SettingsPage, SettingsTarget, TabLayout,
 };
 use crate::keybindings::{ClipPage as Keys, KeyClass};
-use crate::page_core::page::{editing_caption, follow_name, HasKeyClass, Identity, ReportedTime};
+use crate::page_core::page::{editing_caption, HasKeyClass, Identity, ReportedTime};
 use crate::pages::arrange::arrange_page::new_pattern_steps;
 use crate::pages::arrange::arrange_tabs::{built_in_kinds, is_built_in_on, tab_label_of};
 use crate::pages::generators::generator_ref::GeneratorRef;
@@ -250,7 +250,7 @@ impl HasKeyClass for ClipPage {
 impl Identity for ClipPage {
     fn follow_renames(&mut self, renames: &Renames) {
         self.index = renames.scene_index(self.index);
-        follow_name(&mut self.track, SetSectionWords::TRACKS, renames);
+        renames.follow(&mut self.track, SetSectionWords::TRACKS);
     }
 
     fn still_exists(&self, app: &App) -> bool {
@@ -258,7 +258,7 @@ impl Identity for ClipPage {
     }
 
     fn crumbs(&self, app: &App) -> Vec<String> {
-        GeneratorOwner::Clip(self.target()).crumbs(app)
+        owner_crumbs(&GeneratorOwner::Clip(self.target()), app)
     }
 
     fn caption(&self, app: &App) -> Option<String> {
@@ -297,7 +297,7 @@ fn open_pattern(app: &mut App, clip: &ClipRef, place: usize) {
     let Some(name) = names.get(place) else {
         return;
     };
-    let crumbs = GeneratorOwner::Clip(clip.clone()).crumbs(app);
+    let crumbs = owner_crumbs(&GeneratorOwner::Clip(clip.clone()), app);
     app.show_page(open_clip_pattern(name, crumbs, &clip.track));
 }
 

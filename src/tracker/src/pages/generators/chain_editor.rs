@@ -15,9 +15,7 @@ use crate::dialogs::rename::NameQuestion;
 use crate::dialogs::{PickerDialog, PickerOption};
 use crate::keybindings::{ChainEditor as Keys, KeyClass};
 use crate::keys::stepping::StepWay;
-use crate::page_core::page::{
-    editing_caption, follow_name, item_crumb, named_exists, HasKeyClass, Identity,
-};
+use crate::page_core::page::{editing_caption, item_crumb, named_exists, HasKeyClass, Identity};
 use crate::pages::generators::generators_page::{
     editor_of, label_of, listed_kinds, new_generator, OnGeneratorChosen,
 };
@@ -144,7 +142,7 @@ impl HasKeyClass for ChainEditor {
 impl Identity for ChainEditor {
     fn follow_renames(&mut self, renames: &Renames) {
         let section = SetSectionWords::CHAINS;
-        follow_name(&mut self.name, section, renames);
+        renames.follow(&mut self.name, section);
     }
 
     fn still_exists(&self, app: &App) -> bool {
