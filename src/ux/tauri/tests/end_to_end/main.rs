@@ -34,10 +34,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
 use llamatron_ux::actions::menus::UiSystemItem;
+use llamatron_ux::captured_pages::capture_start::UiCaptureStart;
+use llamatron_ux::captured_pages::constants::CAPTURE_OPTION;
 use llamatron_ux::description::arrange::UiArrangeDescription;
 use llamatron_ux::description::page::UiPageDescription;
-use llamatron_ux::sample_pages::constants::SAMPLE_OPTION;
-use llamatron_ux::sample_pages::sample_start::UiSampleStart;
 use llamatron_ux::window::UiWindow;
 use llamatron_ux_tauri::session_thread::UiSessionThread;
 use serde::de::DeserializeOwned;
@@ -53,8 +53,8 @@ const ANSWER_MARK: &str = "ANSWER ";
 const CALL_MARK: &str = "CALL ";
 const RESULT_MARK: &str = "RESULT ";
 
-/// Arrange as the window first shows it, on the samples' set.
-pub fn sample_arrange() -> UiArrangeDescription {
+/// Arrange as the window first shows it, on the captures' set.
+pub fn capture_arrange() -> UiArrangeDescription {
     match UiWindow::default().description().page {
         Some(UiPageDescription::Arrange(arrange)) => arrange,
         _ => panic!("the window starts on Arrange"),
@@ -224,7 +224,7 @@ impl UiPageDoor {
         let mut command = Command::new(NODE);
         command.arg(from_crate(HEADLESS_PAGE)).arg(from_crate(BUILT_PAGE));
         command.env(BROWSERS_VARIABLE, from_crate(BROWSERS));
-        UiPageDoor::start(command, Some(common::program(UiWindow::on_sample(None))))
+        UiPageDoor::start(command, Some(common::program(UiWindow::on_capture(None))))
     }
 
     /// What `read` reads of the window the headless page's calls reach, as it stands now.
@@ -244,10 +244,10 @@ impl UiPageDoor {
         UiPageDoor::start(Command::new(env!("CARGO_BIN_EXE_llamatron-window")), None)
     }
 
-    /// The program started on a sample, as its command line opens it, its window open.
-    pub fn in_window_on(sample: &UiSampleStart) -> UiPageDoor {
+    /// The program started on a capture, as its command line opens it, its window open.
+    pub fn in_window_on(capture: &UiCaptureStart) -> UiPageDoor {
         let mut command = Command::new(env!("CARGO_BIN_EXE_llamatron-window"));
-        command.args([SAMPLE_OPTION, sample.name()]);
+        command.args([CAPTURE_OPTION, capture.name()]);
         UiPageDoor::start(command, None)
     }
 

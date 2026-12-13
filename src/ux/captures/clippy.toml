@@ -1,4 +1,4 @@
-# The window's sample tool's shape limits (CLAUDE.md, "Lints"): each at the rule's own number, and only ever lowered
+# The window's capture tool's shape limits (CLAUDE.md, "Lints"): each at the rule's own number, and only ever lowered
 # (check-lint-limits).
 too-many-lines-threshold = 49
 excessive-nesting-threshold = 4

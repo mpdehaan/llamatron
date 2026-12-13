@@ -16,55 +16,56 @@ use crate::constants::{
     ARRANGE, BLANK_TEXT, BODY_LINE, BOX_TOP, CAPTION_LINE, CLIP_BOX_ROWS, CLIP_FILE,
     CLIP_PATTERNS_TAB, CURSOR, NEW_ROW, PATTERNS_TITLE, SCENE_FILE, TO_INSTRUMENT, TRACK_FILE,
 };
-use crate::maker::{same_box, UiSampleMaker, UiSamples};
+use crate::maker::{same_box, UiCaptureMaker, UiCaptures};
 
 /// Write every track's, scene's and clip's page of Arrange.
 pub fn write_arrange_pages(
-    maker: &mut UiSampleMaker,
+    maker: &mut UiCaptureMaker,
     arrange: &UiArrangeDescription,
 ) -> Result<(), String> {
     let tracks = tracks_by_place(arrange);
-    let track_jobs =
-        tracks.iter().map(|(_, rights)| move |own: &mut UiSampleMaker| track_samples(own, *rights));
+    let track_jobs = tracks
+        .iter()
+        .map(|(_, rights)| move |own: &mut UiCaptureMaker| track_captures(own, *rights));
     let track_pages = maker.on_threads(track_jobs.collect())?;
-    for ((track, _), samples) in tracks.iter().zip(track_pages) {
+    for ((track, _), captures) in tracks.iter().zip(track_pages) {
         let address = UiPageAddress::Track { track: track.clone() };
-        maker.write_page(&[TRACK_FILE, track], address, UiSamples::Tabs(samples))?;
+        maker.write_page(&[TRACK_FILE, track], address, UiCaptures::Tabs(captures))?;
     }
     let scene_jobs = arrange.scenes.iter().enumerate().map(|(row, scene)| {
         let tracks = &tracks;
-        move |own: &mut UiSampleMaker| scene_pages(own, (row, scene), tracks)
+        move |own: &mut UiCaptureMaker| scene_pages(own, (row, scene), tracks)
     });
     for pages in maker.on_threads(scene_jobs.collect())? {
-        for (names, address, samples) in pages {
+        for (names, address, captures) in pages {
             let names: Vec<&str> = names.iter().map(String::as_str).collect();
-            maker.write_page(&names, address, UiSamples::Tabs(samples))?;
+            maker.write_page(&names, address, UiCaptures::Tabs(captures))?;
         }
     }
     Ok(())
 }
 
-/// A page's file names, its address and its tabs' samples, written once every page is worked out.
+/// A page's file names, its address and its tabs' captures, written once every page is worked out.
 type UiWorkedPage = (Vec<String>, UiPageAddress, Vec<UiDetailsDescription>);
 
 /// A track's page, its track side's tabs and then its instrument side's, the track this many places right of the
 /// corner.
-fn track_samples(
-    maker: &mut UiSampleMaker,
+fn track_captures(
+    maker: &mut UiCaptureMaker,
     rights: usize,
 ) -> Result<Vec<UiDetailsDescription>, String> {
     let mut keys = vec![ARRANGE, UP];
     keys.extend(vec![RIGHT; rights]);
     keys.push(ENTER);
-    let mut samples = maker.tabs(&keys, UiPageColor::Arrange)?;
+    let mut captures = maker.tabs(&keys, UiPageColor::Arrange)?;
     keys.extend(TO_INSTRUMENT);
-    samples.extend(maker.tabs(&keys, UiPageColor::Instruments)?);
-    Ok(same_box(samples))
+    captures.extend(maker.tabs(&keys, UiPageColor::Instruments)?);
+    Ok(same_box(captures))
 }
 
 /// A scene's page, then the page of each clip it holds, in its tracks' order.
 fn scene_pages(
-    maker: &mut UiSampleMaker,
+    maker: &mut UiCaptureMaker,
     (row, scene): (usize, &UiSceneRow),
     tracks: &[(String, usize)],
 ) -> Result<Vec<UiWorkedPage>, String> {
@@ -72,8 +73,8 @@ fn scene_pages(
     let mut keys = vec![ARRANGE];
     keys.extend(vec![DOWN; row]);
     let address = UiPageAddress::Scene { scene: scene_name.clone() };
-    let samples = maker.tabs(&[keys.as_slice(), &[ENTER]].concat(), UiPageColor::Arrange)?;
-    let mut pages = vec![(vec![SCENE_FILE.to_string(), scene_name.clone()], address, samples)];
+    let captures = maker.tabs(&[keys.as_slice(), &[ENTER]].concat(), UiPageColor::Arrange)?;
+    let mut pages = vec![(vec![SCENE_FILE.to_string(), scene_name.clone()], address, captures)];
     for ((track, rights), cell) in tracks.iter().zip(&scene.cells) {
         if cell.clip.is_some() {
             let clip_keys = [keys.as_slice(), &vec![RIGHT; *rights], &[ENTER]].concat();
@@ -100,7 +101,7 @@ fn tracks_by_place(arrange: &UiArrangeDescription) -> Vec<(String, usize)> {
 
 /// Write a clip's page: its tabs, led by a tab of its patterns, where the keys reach that clip's page.
 fn clip_page(
-    maker: &mut UiSampleMaker,
+    maker: &mut UiCaptureMaker,
     keys: &[&str],
     (track, scene): (&str, &str),
 ) -> Result<UiWorkedPage, String> {
@@ -111,10 +112,10 @@ fn clip_page(
         return Err(format!("{keys:?}"));
     }
     let tabs = maker.tabs(&[keys, &[TAB]].concat(), UiPageColor::Arrange)?;
-    let samples = with_patterns_tab(tabs, &clip_patterns(&lines));
+    let captures = with_patterns_tab(tabs, &clip_patterns(&lines));
     let address = UiPageAddress::Clip { track: track.to_string(), scene: scene.to_string() };
     let names = vec![CLIP_FILE.to_string(), scene.to_string(), track.to_string()];
-    Ok((names, address, same_box(samples)))
+    Ok((names, address, same_box(captures)))
 }
 
 /// The names in a clip's list of patterns, above its tabs, the row that adds one last.

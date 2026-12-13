@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The top bar's sample: what the window cannot know until it holds a set.
+//! The top bar's capture: what the window cannot know until it holds a set.
 
 use serde::{Deserialize, Serialize};
 
@@ -11,7 +11,7 @@ use crate::description::sidebar::UiButtonDescription;
 /// song, have changes not saved; and the clock.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct UiTopBarSample {
+pub struct UiTopBarCapture {
     pub home: UiButtonDescription,
     pub set_name: String,
     pub is_set_unsaved: bool,

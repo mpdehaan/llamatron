@@ -32,6 +32,12 @@ use crate::actions::menus::{exports, system_items_taken};
 use crate::actions::{
     action_for, find, standing, UiActionId, UiActionScope, UiActionStanding, UiUserAction,
 };
+use crate::captured_pages::capture_file::read_made;
+use crate::captured_pages::capture_start::{UiCaptureOpening, UiCaptureStart};
+use crate::captured_pages::constants::{CAPTURE_SET, SPLASH};
+use crate::captured_pages::moves::{sidebar_step, UiCaptureMove};
+use crate::captured_pages::page_capture::UiPageFile;
+use crate::captured_pages::UiCapturedPages;
 use crate::description::boot::{UiBootDescription, BOOT_TIMES, SHUTDOWN_TIMES};
 use crate::description::button_bar::{action_button, bar_buttons, UiBarButton};
 use crate::description::details::{UiTabId, UiViewSwitch};
@@ -47,12 +53,6 @@ use crate::keys::constants::{DOWN, ENTER, LEFT, RIGHT, UP};
 use crate::keys::key_names::tracker_key;
 use crate::lights::UiLightReport;
 use crate::looks::arrange::describe_arrange;
-use crate::sample_pages::constants::{SAMPLE_SET, SPLASH};
-use crate::sample_pages::moves::{sidebar_step, UiSampleMove};
-use crate::sample_pages::page_sample::UiPageFile;
-use crate::sample_pages::sample_file::read_made;
-use crate::sample_pages::sample_start::{UiSampleOpening, UiSampleStart};
-use crate::sample_pages::UiSamplePages;
 use crate::subwindows::confirmation::{UiAnswer, UiConfirmation};
 use crate::subwindows::help::UiHelpDialog;
 use crate::subwindows::unreadable_pages::unreadable_pages;
@@ -86,7 +86,7 @@ pub enum UiPageInput {
 /// described of each region, the boot, until it is described, and whether the box's look is switched off.
 pub struct UiWindow {
     session: SetSession,
-    samples: UiSamplePages,
+    captures: UiCapturedPages,
     trail: UiPageTrail,
     sidebar: UiSidebarState,
     key_region: UiKeyRegion,
@@ -113,16 +113,16 @@ struct UiDescribedRegions {
     legend: Option<UiKeyLegend>,
 }
 
-/// The window as it starts until the samples go: on the samples' own set, at Arrange with the sidebar's sample beside
+/// The window as it starts until the captures go: on the captures' own set, at Arrange with the sidebar's capture beside
 /// it.
 impl Default for UiWindow {
     #[expect(
         clippy::expect_used,
-        reason = "the samples' set is part of the repository, and the samples and this start go in stage 1"
+        reason = "the captures' set is part of the repository, and the captures and this start go in stage 1"
     )]
     fn default() -> UiWindow {
         let document =
-            Document::open(std::path::Path::new(SAMPLE_SET)).expect("the samples' set opens");
+            Document::open(std::path::Path::new(CAPTURE_SET)).expect("the captures' set opens");
         UiWindow::new(SetSession::new(document))
     }
 }
@@ -132,7 +132,7 @@ impl UiWindow {
     pub fn new(session: SetSession) -> UiWindow {
         UiWindow {
             session,
-            samples: UiSamplePages::read(),
+            captures: UiCapturedPages::read(),
             trail: UiPageTrail::at_arrange(),
             sidebar: UiSidebarState::default(),
             key_region: UiKeyRegion::Page,
@@ -157,20 +157,20 @@ impl UiWindow {
 }
 
 impl UiWindow {
-    /// The window opened on a sample, where a person reaches it from Arrange; on Arrange where none is named. Fixture
-    /// only: it goes in stage 1 with the samples.
-    pub fn on_sample(sample: Option<UiSampleStart>) -> UiWindow {
+    /// The window opened on a capture, where a person reaches it from Arrange; on Arrange where none is named. Fixture
+    /// only: it goes in stage 1 with the captures.
+    pub fn on_capture(capture: Option<UiCaptureStart>) -> UiWindow {
         let mut window = UiWindow::default();
-        let Some(sample) = sample else {
+        let Some(capture) = capture else {
             return window;
         };
-        match window.samples.open(&sample) {
-            UiSampleOpening::Arrange => {}
-            UiSampleOpening::Page(address) => {
+        match window.captures.open(&capture) {
+            UiCaptureOpening::Arrange => {}
+            UiCaptureOpening::Page(address) => {
                 window.open(address);
             }
-            UiSampleOpening::Sidebar => window.give_keys(UiKeyRegion::List),
-            UiSampleOpening::ValueError => window.notice = window.samples.refusal().clone(),
+            UiCaptureOpening::Sidebar => window.give_keys(UiKeyRegion::List),
+            UiCaptureOpening::ValueError => window.notice = window.captures.refusal().clone(),
         }
         window
     }
@@ -243,7 +243,7 @@ impl UiWindow {
 
     /// The name of the view the page shown is in; none on a page with one view.
     pub(crate) fn view_name(&self) -> Option<&str> {
-        self.samples.view_name(self.page_address())
+        self.captures.view_name(self.page_address())
     }
 
     /// The button that switches the page shown between its views, with the name of the view shown; none on a page
@@ -254,28 +254,28 @@ impl UiWindow {
         Some(Box::new(UiViewSwitch { view, button }))
     }
 
-    /// The top bar as it shows now, its sample's words with the buttons where the person is, the keys' cursor on one
+    /// The top bar as it shows now, its capture's words with the buttons where the person is, the keys' cursor on one
     /// of them while the keys are on the bar.
     fn top_bar(&self) -> UiTopBarDescription {
-        let sample = self.samples.top_bar();
+        let capture = self.captures.top_bar();
         let song_parts = bar_buttons(self, &[TOP_BAR_SONG]);
         let song = UiSongButton {
-            name: self.samples.sidebar_sample().current_song().unwrap_or_default().to_string(),
-            is_unsaved: sample.is_song_unsaved,
+            name: self.captures.sidebar_capture().current_song().unwrap_or_default().to_string(),
+            is_unsaved: capture.is_song_unsaved,
             settings: song_parts.first().cloned(),
             songs: song_parts.last().cloned(),
         };
         UiTopBarDescription {
-            home: sample.home.clone(),
+            home: capture.home.clone(),
             power: action_button(self, UiActionId::Power),
             is_off: self.is_off,
             is_over_arrange: *self.page_address() != UiPageAddress::Arrange,
-            set_name: sample.set_name.clone(),
-            is_set_unsaved: sample.is_set_unsaved,
+            set_name: capture.set_name.clone(),
+            is_set_unsaved: capture.is_set_unsaved,
             set_buttons: bar_buttons(self, &[TOP_BAR_SET]),
             song,
             buttons: bar_buttons(self, &[TOP_BAR]),
-            clock_text: sample.clock_text.clone(),
+            clock_text: capture.clock_text.clone(),
             cursor: (self.key_region == UiKeyRegion::TopBar)
                 .then(|| self.top_bar_action())
                 .flatten(),
@@ -314,7 +314,7 @@ impl UiWindow {
 
     /// What moves at the screen's rate: each light's state and the clock.
     pub fn lights(&self) -> UiLightReport {
-        self.samples.lights().clone()
+        self.captures.lights().clone()
     }
 
     /// Show what went wrong where the window failed, lit in the info bar as a refusal is, until the next input.
@@ -326,7 +326,7 @@ impl UiWindow {
     pub(crate) fn describe_page(&self) -> UiPageDescription {
         let visit = self.trail.top();
         let arrange = describe_arrange(&self.session.document);
-        self.samples.describe(&arrange, &visit.address, visit.cursor.as_ref())
+        self.captures.describe(&arrange, &visit.address, visit.cursor.as_ref())
     }
 
     /// The page shown, by what it shows.
@@ -336,21 +336,21 @@ impl UiWindow {
 
     /// The sidebar as it shows now, filtered, its cursor on its row; its foot's buttons are the description's.
     pub(crate) fn sidebar(&self) -> UiSidebarDescription {
-        self.samples.sidebar(&self.sidebar)
+        self.captures.sidebar(&self.sidebar)
     }
 
     /// Show the page's next view, such as a pattern's steps after its piano roll, the cursor where the view opens; false
     /// where it has none.
     pub(crate) fn show_next_view(&mut self) -> bool {
         let address = self.trail.top().address.clone();
-        let is_shown = self.samples.show_next_view(&address);
+        let is_shown = self.captures.show_next_view(&address);
         if is_shown {
             self.trail.top_mut().cursor = self.opening_place();
         }
         is_shown
     }
 
-    /// Where the cursor stands as the page shown opens: on its tab or its first field; else where its sample puts it,
+    /// Where the cursor stands as the page shown opens: on its tab or its first field; else where its capture puts it,
     /// such as on the draw section a row opens; else on its first section that opens and closes.
     fn opening_place(&self) -> Option<UiCursorPlace> {
         let page = self.describe_page();
@@ -365,7 +365,7 @@ impl UiWindow {
             return false;
         };
         let address = self.trail.top().address.clone();
-        self.samples.open_or_close(&address, &title)
+        self.captures.open_or_close(&address, &title)
     }
 
     /// Where the keys go now: to the subwindow open, where only the window's own actions take them; else to the region
@@ -424,17 +424,17 @@ impl UiWindow {
     }
 
     pub(crate) fn is_playing(&self) -> bool {
-        self.samples.is_playing()
+        self.captures.is_playing()
     }
 
     /// Play: until the window plays, only the lights of Play and Listen change.
     pub(crate) fn play(&mut self) {
-        self.samples.play();
+        self.captures.play();
     }
 
     /// Stop everything playing.
     pub(crate) fn stop(&mut self) {
-        self.samples.stop();
+        self.captures.stop();
     }
 
     pub(crate) fn has_subwindow(&self) -> bool {
@@ -480,7 +480,7 @@ impl UiWindow {
             UiActionScope::Modes => self.press_above_list(key),
             UiActionScope::Sidebar if key == ENTER => self.open_sidebar_row(),
             UiActionScope::Sidebar => match sidebar_step(&self.sidebar().list, key) {
-                UiSampleMove::Cursor(place) => self.sidebar.cursor = Some(place),
+                UiCaptureMove::Cursor(place) => self.sidebar.cursor = Some(place),
                 _ if key == UP => self.step_sidebar_region(UPWARD),
                 _ => {}
             },
@@ -546,18 +546,18 @@ impl UiWindow {
             }
             return Vec::new();
         }
-        let sample = self.samples.sidebar_sample();
+        let capture = self.captures.sidebar_capture();
         if let Some(picker) = &self.picker {
             match picker.row_of(press.target) {
                 Some(row) => return self.choose_in_picker(row),
                 None => self.go_back(),
             }
-        } else if press.target == self.samples.top_bar().home.target {
+        } else if press.target == self.captures.top_bar().home.target {
             self.show_arrange();
-        } else if let Some(mode) = sample.mode_of(press.target) {
+        } else if let Some(mode) = capture.mode_of(press.target) {
             self.give_keys(UiKeyRegion::Modes);
             self.show_mode(mode);
-        } else if press.target == sample.group_target() {
+        } else if press.target == capture.group_target() {
             self.give_keys(UiKeyRegion::Group);
             self.open_group_picker();
         } else if let Some(place) = self.sidebar_place(press.target) {
@@ -600,7 +600,7 @@ impl UiWindow {
 
     /// The set's file name, as the top bar shows it.
     pub(crate) fn set_name(&self) -> &str {
-        &self.samples.top_bar().set_name
+        &self.captures.top_bar().set_name
     }
 
     pub(crate) fn has_confirmation(&self) -> bool {
@@ -616,13 +616,13 @@ impl UiWindow {
     /// Ask before deleting the song shown, by its name; the last song of the set is refused instead, as the tracker
     /// refuses it, in the info bar.
     pub(crate) fn confirm_delete_song(&mut self) {
-        let sample = self.samples.sidebar_sample();
-        if sample.songs.len() <= 1 {
+        let capture = self.captures.sidebar_capture();
+        if capture.songs.len() <= 1 {
             let text = ERR_LAST_SONG_SHOWN.to_string();
             self.notice = UiInfoBarDescription { text, is_refusal: true };
             return;
         }
-        let name = sample.current_song().unwrap_or_default().to_string();
+        let name = capture.current_song().unwrap_or_default().to_string();
         self.confirm(UiConfirmation::delete_song(&name, ActionTitle::DELETE));
     }
 
@@ -655,13 +655,13 @@ impl UiWindow {
     }
 
     /// The page J opens from what the cursor is on where the keys are: the sidebar's row's, or what the page's
-    /// samples say; none where the cursor is on nothing with a page.
+    /// captures say; none where the cursor is on nothing with a page.
     pub(crate) fn jump_target(&self) -> Option<UiPageAddress> {
         match self.key_scope() {
             UiActionScope::Sidebar => self.sidebar_row(),
             UiActionScope::Page => {
                 let cursor = self.describe_page().cursor_place();
-                self.samples.jump_target(self.page_address(), cursor.as_ref())
+                self.captures.jump_target(self.page_address(), cursor.as_ref())
             }
             UiActionScope::Window | UiActionScope::Modes | UiActionScope::TopBar => None,
         }
@@ -676,7 +676,7 @@ impl UiWindow {
 
     /// Open the current song's page over the page shown.
     pub(crate) fn open_song_settings(&mut self) {
-        if let Some(song) = self.samples.current_song() {
+        if let Some(song) = self.captures.current_song() {
             self.open_with_keys(song);
         }
     }
@@ -693,9 +693,9 @@ impl UiWindow {
     /// Open the picker of the set's songs under the song's button, by name in the order of the alphabet whatever
     /// their letters' case, the current one current, and last the row that adds a song.
     pub(crate) fn open_songs_picker(&mut self) {
-        let sample = self.samples.sidebar_sample();
-        let songs = sample.songs_by_name();
-        let current = songs.iter().position(|name| Some(name.as_str()) == sample.current_song());
+        let capture = self.captures.sidebar_capture();
+        let songs = capture.songs_by_name();
+        let current = songs.iter().position(|name| Some(name.as_str()) == capture.current_song());
         let rows = [songs, vec![MSG_WINDOW_ADD_SONG_ROW.to_string()]].concat();
         let anchor = UiDropdownAnchor::TopBarButton(UiActionId::SongSettings);
         self.open_picker(UiPicker::of_names(
@@ -728,7 +728,7 @@ impl UiWindow {
             self.go_back();
             return;
         }
-        let help = UiHelpDialog::of(self, self.samples.about(), tab);
+        let help = UiHelpDialog::of(self, self.captures.about(), tab);
         self.subwindow = help.subwindow();
         self.help = Some(help);
     }
@@ -744,7 +744,7 @@ impl UiWindow {
         self.choose_in_picker(row)
     }
 
-    /// Open a page, where it has a sample, the keys going to it.
+    /// Open a page, where it has a capture, the keys going to it.
     fn open_with_keys(&mut self, address: UiPageAddress) {
         if self.open(address) {
             self.give_keys(UiKeyRegion::Page);
@@ -840,7 +840,7 @@ impl UiWindow {
 
     /// Open the picker of the groups of the sidebar's list, its cursor on the group shown.
     fn open_group_picker(&mut self) {
-        self.open_picker(self.samples.sidebar_sample().group_picker(&self.sidebar));
+        self.open_picker(self.captures.sidebar_capture().group_picker(&self.sidebar));
     }
 
     /// Open a picker over the page, the only subwindow.
@@ -863,7 +863,7 @@ impl UiWindow {
                 self.sidebar.show_group(row);
             }
             UiPickerSubject::Field(name) => self.say_not_built(&name.label),
-            UiPickerSubject::Songs if row < self.samples.sidebar_sample().songs.len() => {
+            UiPickerSubject::Songs if row < self.captures.sidebar_capture().songs.len() => {
                 self.show_arrange();
             }
             UiPickerSubject::Songs => {
@@ -907,33 +907,33 @@ impl UiWindow {
         Vec::new()
     }
 
-    /// Open a page over the others, on its first tab, the cursor on its first place, where it has a sample; whether it
+    /// Open a page over the others, on its first tab, the cursor on its first place, where it has a capture; whether it
     /// has one. Where it has none and a page file did not read, the dialog naming those files opens instead.
     fn open(&mut self, address: UiPageAddress) -> bool {
-        let has_sample = self.samples.open_page(&address);
-        if has_sample {
+        let has_capture = self.captures.open_page(&address);
+        if has_capture {
             self.trail.open(address);
             self.trail.top_mut().cursor = self.opening_place();
         } else if let Some(dialog) = unreadable_pages(UiPageFile::unreadable()) {
             self.open_subwindow(dialog);
         }
-        has_sample
+        has_capture
     }
 
     /// The one place an input reaches a page; whether it did anything there.
     fn perform_on_page(&mut self, input: &UiPageInput) -> bool {
         let visit = self.trail.top_mut();
         let arrange = describe_arrange(&self.session.document);
-        let done = self.samples.perform(&arrange, visit, input);
-        let is_done = !matches!(done, UiSampleMove::Nothing);
+        let done = self.captures.perform(&arrange, visit, input);
+        let is_done = !matches!(done, UiCaptureMove::Nothing);
         match done {
-            UiSampleMove::Cursor(place) => visit.cursor = Some(place),
-            UiSampleMove::TabShown => visit.cursor = None,
-            UiSampleMove::Open(address) => {
+            UiCaptureMove::Cursor(place) => visit.cursor = Some(place),
+            UiCaptureMove::TabShown => visit.cursor = None,
+            UiCaptureMove::Open(address) => {
                 self.open(address);
             }
-            UiSampleMove::Refused => self.notice = self.samples.refusal().clone(),
-            UiSampleMove::Pick(name, choices) => {
+            UiCaptureMove::Refused => self.notice = self.captures.refusal().clone(),
+            UiCaptureMove::Pick(name, choices) => {
                 let place = UiCursorPlace::Field(name.clone());
                 visit.cursor = Some(place.clone());
                 let table = UiTargetTable::of(self.describe_page().places());
@@ -941,11 +941,11 @@ impl UiWindow {
                     self.open_picker(UiPicker::of_field(name, anchor, &choices));
                 }
             }
-            UiSampleMove::NotBuilt(place, title) => {
+            UiCaptureMove::NotBuilt(place, title) => {
                 visit.cursor = Some(place);
                 self.say_not_built(title);
             }
-            UiSampleMove::Nothing => {}
+            UiCaptureMove::Nothing => {}
         }
         is_done
     }

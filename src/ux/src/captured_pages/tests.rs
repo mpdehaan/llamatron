@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sample pages' own tests, which go with the fixtures.
+//! The captured pages' own tests, which go with the fixtures.
 
 use llamatron_strings::characters::TAB;
 use llamatron_strings::named;
@@ -14,6 +14,12 @@ use serde::Serialize;
 use serde_json::Value;
 
 use crate::actions::{action_for, UiActionId};
+use crate::captured_pages::capture_file::UiCaptureFile;
+use crate::captured_pages::capture_start::{UiCaptureRequest, UiCaptureStart};
+use crate::captured_pages::constants::{CAPTURE_OPTION, LIST_CAPTURES_OPTION, STRESS_TABLE};
+use crate::captured_pages::page_capture::UiPageFile;
+use crate::captured_pages::sidebar_capture::UiSidebarCapture;
+use crate::captured_pages::top_bar_capture::UiTopBarCapture;
 use crate::description::details::{
     UiColumnDescription, UiColumnGroupDescription, UiDetailsDescription, UiFieldChoices,
     UiFieldControl,
@@ -27,13 +33,9 @@ use crate::keys::constants::{
     DOWN, ENTER, ESCAPE, LEFT, LEFT_BRACKET, PAGEDOWN, PAGEUP, RIGHT, RIGHT_BRACKET, SPACE, UP,
 };
 use crate::lights::UiLightReport;
-use crate::sample_pages::constants::{LIST_SAMPLES_OPTION, SAMPLE_OPTION, STRESS_TABLE};
-use crate::sample_pages::page_sample::UiPageFile;
-use crate::sample_pages::sample_file::UiSampleFile;
-use crate::sample_pages::sample_start::{UiSampleRequest, UiSampleStart};
-use crate::sample_pages::sidebar_sample::UiSidebarSample;
-use crate::sample_pages::top_bar_sample::UiTopBarSample;
-use crate::testing::constants::{DRAWS_PAGE, SAMPLE_LISTS, SAMPLE_SCENE, SAMPLE_TRACK, SET_PAGE};
+use crate::testing::constants::{
+    CAPTURE_LISTS, CAPTURE_SCENE, CAPTURE_TRACK, DRAWS_PAGE, SET_PAGE,
+};
 use crate::testing::{field_place, UiDescriptionReader};
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::UiClickCount;
@@ -73,15 +75,15 @@ fn page_texts() -> Vec<(String, String)> {
 }
 
 #[test]
-fn every_sample_file_reads_into_its_type_and_writes_back_the_same() {
-    for file in UiSampleFile::ALL {
-        let text = file.text().expect("the sample file is in the fixtures folder");
+fn every_capture_file_reads_into_its_type_and_writes_back_the_same() {
+    for file in UiCaptureFile::ALL {
+        let text = file.text().expect("the capture file is in the fixtures folder");
         let name = file.file_name();
         let (text, again) = match file {
-            UiSampleFile::TopBar => read_and_written::<UiTopBarSample>(name, &text),
-            UiSampleFile::InfoBarRefusal => read_and_written::<UiInfoBarDescription>(name, &text),
-            UiSampleFile::Sidebar => read_and_written::<UiSidebarSample>(name, &text),
-            UiSampleFile::Lights => read_and_written::<UiLightReport>(name, &text),
+            UiCaptureFile::TopBar => read_and_written::<UiTopBarCapture>(name, &text),
+            UiCaptureFile::InfoBarRefusal => read_and_written::<UiInfoBarDescription>(name, &text),
+            UiCaptureFile::Sidebar => read_and_written::<UiSidebarCapture>(name, &text),
+            UiCaptureFile::Lights => read_and_written::<UiLightReport>(name, &text),
         };
         assert_eq!(text, again, "{name}");
     }
@@ -97,16 +99,16 @@ fn every_sample_file_reads_into_its_type_and_writes_back_the_same() {
 fn no_two_targets_of_one_description_share_a_number() {
     // The keys of a description that name a target of its own; the cursor names one of them.
     let target_keys = ["target", "play", "add_track", "add_scene", "filter"];
-    let files = UiSampleFile::ALL.map(|file| {
+    let files = UiCaptureFile::ALL.map(|file| {
         (
             file.file_name().to_string(),
-            file.text().expect("the sample file is in the fixtures folder"),
+            file.text().expect("the capture file is in the fixtures folder"),
         )
     });
     let pages = page_texts().into_iter().flat_map(|(name, text)| {
         let file: Value = serde_json::from_str(&text).expect("the file is JSON");
-        let samples = SAMPLE_LISTS.map(|key| file[key].as_array().cloned().unwrap_or_default());
-        samples.into_iter().flatten().map(move |sample| (name.clone(), sample.to_string()))
+        let captures = CAPTURE_LISTS.map(|key| file[key].as_array().cloned().unwrap_or_default());
+        captures.into_iter().flatten().map(move |capture| (name.clone(), capture.to_string()))
     });
     for (name, text) in files.into_iter().chain(pages) {
         let mut found = Vec::new();
@@ -256,7 +258,7 @@ fn page_problems(reader: &UiDescriptionReader, address: &UiPageAddress) -> Vec<S
 fn a_tracks_page_opens_on_its_first_tab_whose_right_arrow_shows_the_next_and_down_reaches_its_first_field(
 ) {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click(SAMPLE_TRACK, UiClickCount::Double));
+    assert!(reader.click(CAPTURE_TRACK, UiClickCount::Double));
     let tabs = |reader: &UiDescriptionReader| {
         reader.details().map(|details| details.tabs.clone()).unwrap_or_default()
     };
@@ -328,7 +330,7 @@ fn every_row_of_every_sidebar_mode_opens_its_page_on_enter_on_its_first_field() 
 #[test]
 fn space_and_enter_open_and_close_the_draw_section_under_the_cursor_and_space_plays_nothing_there()
 {
-    let mut reader = UiDescriptionReader::opened_on(Some(UiSampleStart::Page(DRAWS_PAGE.into())));
+    let mut reader = UiDescriptionReader::opened_on(Some(UiCaptureStart::Page(DRAWS_PAGE.into())));
     let is_open = |reader: &UiDescriptionReader| {
         let details = reader.details().expect("the Draws page shows");
         let Some(UiCursorPlace::Section(title)) = reader.cursor() else {
@@ -339,7 +341,7 @@ fn space_and_enter_open_and_close_the_draw_section_under_the_cursor_and_space_pl
     assert!(is_open(&reader), "the row's section opens with the page");
     reader.press(SPACE);
     assert!(!is_open(&reader), "Space closes it");
-    let window = UiWindow::on_sample(Some(UiSampleStart::Page(DRAWS_PAGE.into())));
+    let window = UiWindow::on_capture(Some(UiCaptureStart::Page(DRAWS_PAGE.into())));
     let spaced = action_for(&window, SPACE).map(|action| action.id);
     assert_eq!(spaced, Some(UiActionId::OpenOrCloseSection), "Space is the page's there, not Play");
     reader.press(DOWN);
@@ -422,7 +424,7 @@ fn page_down_and_a_click_on_a_tab_show_that_tab() {
 #[test]
 fn the_arrows_move_along_the_tabs_choosing_each_while_the_tabs_have_the_cursor() {
     let mut reader = UiDescriptionReader::new();
-    reader.click(SAMPLE_TRACK, UiClickCount::Double);
+    reader.click(CAPTURE_TRACK, UiClickCount::Double);
     reader.press(RIGHT);
     assert_eq!(reader.chosen_tab(), Some("MIDI CCs"));
     assert_eq!(reader.cursor(), Some(UiCursorPlace::Tab("MIDI CCs".to_string())));
@@ -438,7 +440,7 @@ fn the_arrows_move_along_the_tabs_choosing_each_while_the_tabs_have_the_cursor()
 #[test]
 fn up_from_the_top_of_a_column_goes_to_the_field_standing_above_it_across_bands() {
     let mut reader = UiDescriptionReader::new();
-    reader.click(SAMPLE_TRACK, UiClickCount::Double);
+    reader.click(CAPTURE_TRACK, UiClickCount::Double);
     let up_from = |reader: &mut UiDescriptionReader, heading: &str, label: &str| {
         reader.click_place(&field_place(Some(heading), label), UiClickCount::Single);
         reader.press(UP);
@@ -532,7 +534,7 @@ fn the_arrows_move_from_every_field_of_every_tab_along_its_column_and_to_the_col
     let mut problems = Vec::new();
     for name in UiPageFile::names() {
         let file = UiPageFile::read(&name).expect("every page file reads");
-        let mut reader = UiDescriptionReader::opened_on(Some(UiSampleStart::Page(name.clone())));
+        let mut reader = UiDescriptionReader::opened_on(Some(UiCaptureStart::Page(name.clone())));
         for tab in &file.tabs {
             problems.extend(column_move_problems(&mut reader, &name, tab));
         }
@@ -629,7 +631,7 @@ fn every_choice_field_opens_its_picker_of_the_trackers_choices_on_the_current_on
     let mut problems = Vec::new();
     for name in UiPageFile::names() {
         let file = UiPageFile::read(&name).expect("every page file reads");
-        let mut reader = UiDescriptionReader::opened_on(Some(UiSampleStart::Page(name.clone())));
+        let mut reader = UiDescriptionReader::opened_on(Some(UiCaptureStart::Page(name.clone())));
         for tab in &file.tabs {
             problems.extend(picker_problems(&mut reader, &name, tab));
         }
@@ -640,7 +642,7 @@ fn every_choice_field_opens_its_picker_of_the_trackers_choices_on_the_current_on
 #[test]
 fn a_clips_patterns_are_a_tab_of_their_own_beside_settings_and_open_on_enter() {
     let mut reader = UiDescriptionReader::new();
-    reader.click_cell(SAMPLE_TRACK, SAMPLE_SCENE, UiClickCount::Double);
+    reader.click_cell(CAPTURE_TRACK, CAPTURE_SCENE, UiClickCount::Double);
     let tabs: Vec<String> = reader
         .details()
         .map(|details| details.tabs.iter().map(|tab| tab.title.clone()).collect())
@@ -729,7 +731,7 @@ fn a_click_and_the_arrows_move_the_sidebars_cursor() {
 
 #[test]
 fn any_key_on_the_stress_table_changes_every_cell() {
-    let mut reader = UiDescriptionReader::opened_on(Some(UiSampleStart::StressTable));
+    let mut reader = UiDescriptionReader::opened_on(Some(UiCaptureStart::StressTable));
     let cells = |reader: &UiDescriptionReader| -> Vec<String> {
         let Some(UiPageDescription::List(UiListDescription { rows, .. })) = reader.page() else {
             return Vec::new();
@@ -745,42 +747,43 @@ fn any_key_on_the_stress_table_changes_every_cell() {
 }
 
 #[test]
-fn the_window_opens_on_every_sample_by_its_name_where_a_person_reaches_it() {
+fn the_window_opens_on_every_capture_by_its_name_where_a_person_reaches_it() {
     let mut problems = Vec::new();
-    for sample in UiSampleStart::all() {
-        let found = UiSampleStart::named(sample.name()).expect("every sample is found by its name");
+    for capture in UiCaptureStart::all() {
+        let found =
+            UiCaptureStart::named(capture.name()).expect("every capture is found by its name");
         let reader = UiDescriptionReader::opened_on(Some(found));
         let is_refusal = reader.info_bar().is_some_and(|bar| bar.is_refusal);
-        match (&sample, sample.address(), reader.page()) {
-            (UiSampleStart::File(UiSampleFile::InfoBarRefusal), ..) if is_refusal => {}
-            (UiSampleStart::File(_), _, Some(UiPageDescription::Arrange(_))) => {}
-            (UiSampleStart::StressTable, _, Some(UiPageDescription::List(_))) => {}
-            (UiSampleStart::Page(_), Some(address), Some(UiPageDescription::Details(_))) => {
+        match (&capture, capture.address(), reader.page()) {
+            (UiCaptureStart::File(UiCaptureFile::InfoBarRefusal), ..) if is_refusal => {}
+            (UiCaptureStart::File(_), _, Some(UiPageDescription::Arrange(_))) => {}
+            (UiCaptureStart::StressTable, _, Some(UiPageDescription::List(_))) => {}
+            (UiCaptureStart::Page(_), Some(address), Some(UiPageDescription::Details(_))) => {
                 problems.extend(page_problems(&reader, &address));
             }
-            _ => problems.push(format!("{} opens no page of its own", sample.name())),
+            _ => problems.push(format!("{} opens no page of its own", capture.name())),
         }
     }
     assert!(problems.is_empty(), "{problems:#?}");
 }
 
 #[test]
-fn the_listing_has_a_line_for_each_sample_and_a_wrong_name_or_option_is_refused_with_it() {
-    let listing = UiSampleStart::listing();
+fn the_listing_has_a_line_for_each_capture_and_a_wrong_name_or_option_is_refused_with_it() {
+    let listing = UiCaptureStart::listing();
     let names: Vec<&str> = listing.lines().filter_map(|line| line.split(TAB).next()).collect();
-    let all: Vec<UiSampleStart> = UiSampleStart::all().collect();
-    assert_eq!(names, all.iter().map(UiSampleStart::name).collect::<Vec<_>>());
+    let all: Vec<UiCaptureStart> = UiCaptureStart::all().collect();
+    assert_eq!(names, all.iter().map(UiCaptureStart::name).collect::<Vec<_>>());
     assert!(listing.contains("the page of track_chords"), "{listing}");
     let words = |words: &[&str]| words.iter().map(|word| (*word).to_string()).collect::<Vec<_>>();
-    let wrong = "no such sample";
-    let refused = UiSampleRequest::read(&words(&[SAMPLE_OPTION, wrong]));
+    let wrong = "no such capture";
+    let refused = UiCaptureRequest::read(&words(&[CAPTURE_OPTION, wrong]));
     assert!(refused.is_err_and(|text| text.contains(wrong) && text.contains(&listing)));
-    assert!(UiSampleRequest::read(&words(&[SAMPLE_OPTION])).is_err());
+    assert!(UiCaptureRequest::read(&words(&[CAPTURE_OPTION])).is_err());
     let unknown = "--no-such-option";
-    let refused = UiSampleRequest::read(&words(&[unknown]));
+    let refused = UiCaptureRequest::read(&words(&[unknown]));
     assert!(refused.is_err_and(|text| text.contains(unknown)));
-    assert_eq!(UiSampleRequest::read(&words(&[LIST_SAMPLES_OPTION])), Ok(UiSampleRequest::List));
-    assert_eq!(UiSampleRequest::read(&[]), Ok(UiSampleRequest::Open(None)));
-    let stress = UiSampleRequest::read(&words(&[SAMPLE_OPTION, STRESS_TABLE]));
-    assert_eq!(stress, Ok(UiSampleRequest::Open(Some(UiSampleStart::StressTable))));
+    assert_eq!(UiCaptureRequest::read(&words(&[LIST_CAPTURES_OPTION])), Ok(UiCaptureRequest::List));
+    assert_eq!(UiCaptureRequest::read(&[]), Ok(UiCaptureRequest::Open(None)));
+    let stress = UiCaptureRequest::read(&words(&[CAPTURE_OPTION, STRESS_TABLE]));
+    assert_eq!(stress, Ok(UiCaptureRequest::Open(Some(UiCaptureStart::StressTable))));
 }

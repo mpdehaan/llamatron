@@ -6,8 +6,8 @@
 //! the right end of the headers opens the song's settings, by a click and by ENTER; every name carries its whole for the mouse-over,
 //! and one too long for its cell ends in "…".
 
-use llamatron_ux::sample_pages::sample_file::UiSampleFile;
-use llamatron_ux::sample_pages::sidebar_sample::UiSidebarSample;
+use llamatron_ux::captured_pages::capture_file::UiCaptureFile;
+use llamatron_ux::captured_pages::sidebar_capture::UiSidebarCapture;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -124,8 +124,8 @@ pub(crate) fn every_name_carries_its_whole_and_one_too_long_ends_in_a_cut(tour: 
 }
 
 pub(crate) fn the_corners_gear_opens_the_current_songs_page(tour: &mut UiTour) {
-    let sample: UiSidebarSample = UiSampleFile::Sidebar.read();
-    let song = sample.current_song().expect("the samples hold a song").to_string();
+    let capture: UiSidebarCapture = UiCaptureFile::Sidebar.read();
+    let song = capture.current_song().expect("the captures hold a song").to_string();
     let pressed: UiPressedButton = tour.ask(&UiDoorStep::Button { hint: SONG_SETTINGS.into() });
     tour.expect(
         pressed.error.is_none(),
@@ -134,8 +134,8 @@ pub(crate) fn the_corners_gear_opens_the_current_songs_page(tour: &mut UiTour) {
     let opened = tour.walk_page(&format!("song {song}")).shown.text;
     tour.expect(opened.contains(&song), format!("the song's page does not name {song}: {opened}"));
     // The gear's page is reached by keys too: ENTER on the gear, in the upper-left corner left of the first track.
-    let arrange = crate::sample_arrange();
-    let first_track = arrange.tracks().next().expect("the samples hold a track");
+    let arrange = crate::capture_arrange();
+    let first_track = arrange.tracks().next().expect("the captures hold a track");
     tour.click(&first_track.name);
     tour.press(&["ArrowLeft", "Enter"]);
     let by_keys = tour.stop().shown.text;

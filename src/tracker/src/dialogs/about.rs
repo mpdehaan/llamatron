@@ -1,10 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The About dialog, with a random quote.
+//! The About dialog: the program's version, where to read more of it, and its license.
 
-use llamatron_math::mersenne_twister::MersenneTwister;
-use llamatron_model::file::constants::file_format;
 use llamatron_session::version::{BUILD_DATE, BUILD_TIME, PROGRAM_VERSION};
 use llamatron_strings::text::about;
 
@@ -13,88 +11,32 @@ use crate::keybindings::{AboutDialog as Keys, KeyClass};
 use crate::keys::shown::KeyItem;
 use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
-use crate::screen::drawing::wrapped;
-use crate::screen::text::cell_width;
 use crate::widgets::panels::dialog::{DialogFrame, TitleKind};
 
-const SHORT_QUOTE_LINES: usize = 2;
-
-const BUBBLE_TOP_CHARACTER: &str = "_";
-const BUBBLE_BOTTOM_CHARACTER: &str = "-";
-const BUBBLE_MARGIN: usize = 2;
-const EIGHT_BALL_CHANCE: f64 = 1.0 / 3.0;
-const QUOTE_LINES: usize = 4;
-
-fn cow_saying(text: &str) -> Vec<String> {
-    let rule_width = cell_width(text) + BUBBLE_MARGIN;
-    let mut lines = vec![
-        named(
-            about::MSG_COW_BUBBLE_TOP,
-            &[(fill::RULE, BUBBLE_TOP_CHARACTER.repeat(rule_width).as_str().into())],
-        ),
-        named(about::MSG_COW_BUBBLE_TEXT, &[(fill::TEXT, text.into())]),
-        named(
-            about::MSG_COW_BUBBLE_BOTTOM,
-            &[(fill::RULE, BUBBLE_BOTTOM_CHARACTER.repeat(rule_width).as_str().into())],
-        ),
-    ];
-    lines.extend(about::MSG_COW.iter().map(|line| line.to_string()));
-    lines
-}
-
-fn random_quote() -> String {
-    let mut random = MersenneTwister::unseeded();
-    if random.random() < EIGHT_BALL_CHANCE {
-        let answer = random.choice(about::MSG_EIGHT_BALL_ANSWERS);
-        return named(about::MSG_EIGHT_BALL, &[(fill::ANSWER, (*answer).into())]);
-    }
-    random.choice(about::MSG_ABOUT_QUOTES).to_string()
-}
-
-pub(crate) struct AboutDialog {
-    quote: String,
-}
+pub(crate) struct AboutDialog;
 
 impl AboutDialog {
-    pub(crate) fn new() -> AboutDialog {
-        AboutDialog { quote: random_quote() }
-    }
-
-    /// where it is short, and the license.
-    fn lines(&self, width: usize) -> Vec<Text> {
-        let quote: Vec<String> =
-            wrapped(&self.quote, width).iter().take(QUOTE_LINES).map(Text::text).collect();
-        let mut words = cow_saying(file_format::OctaveLabelsWords::LLAMATRON);
-        words.push(about::MSG_ABOUT_POWERED.to_string());
-        words.push(named(
+    /// The version and when it was built, the program's addresses on the web, and its license and copyright.
+    fn lines() -> Vec<Text> {
+        let version = named(
             about::MSG_ABOUT_VERSION,
             &[
                 (fill::VERSION, PROGRAM_VERSION.into()),
                 (fill::DATE, BUILD_DATE.into()),
                 (fill::TIME, BUILD_TIME.into()),
             ],
-        ));
-        words.push(about::MSG_ABOUT_WEB.to_string());
-        words.push(about::MSG_ABOUT_BLOG.to_string());
-        words.push(named(about::MSG_ABOUT_MORE, &[(fill::SITE, about::MSG_SITE.into())]));
-        if quote.len() <= SHORT_QUOTE_LINES {
-            words.push(String::new());
-        }
-        let short = quote.len() == 1;
-        words.extend(quote);
-        if short {
-            words.push(String::new());
-        }
-        words.push(about::MSG_ABOUT_LICENSE.to_string());
+        );
         let year = BUILD_DATE.split(characters::DATE_SEPARATOR).next().unwrap_or_default();
-        words.push(named(about::MSG_ABOUT_COPYRIGHT, &[(fill::YEAR, year.into())]));
+        let words = [
+            version,
+            about::MSG_ABOUT_WEB.to_string(),
+            about::MSG_ABOUT_BLOG.to_string(),
+            named(about::MSG_ABOUT_MORE, &[(fill::SITE, about::MSG_SITE.into())]),
+            String::new(),
+            about::MSG_ABOUT_LICENSE.to_string(),
+            named(about::MSG_ABOUT_COPYRIGHT, &[(fill::YEAR, year.into())]),
+        ];
         words.iter().map(|line| Text::plain(line)).collect()
-    }
-}
-
-impl Default for AboutDialog {
-    fn default() -> Self {
-        AboutDialog::new()
     }
 }
 
@@ -126,7 +68,7 @@ impl Dialog for AboutDialog {
         DialogFrame::titled(
             about::MSG_ABOUT_TITLE,
             TitleKind::Confirm,
-            &|inner| self.lines(inner),
+            &|_| AboutDialog::lines(),
             &keys,
         )
         .drawn(width)

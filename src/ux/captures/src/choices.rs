@@ -20,7 +20,7 @@ use crate::columns::cells;
 use crate::constants::{
     BLANK, CURSOR, DIALOG_EDGE, LIST_COLUMN_GAP, MARK_CELLS, MOST_WALK_PRESSES, SCREEN,
 };
-use crate::screen_pages::tab_sample;
+use crate::screen_pages::tab_capture;
 use crate::screens::{cursor_lines, text_lines};
 
 /// The arrows the walk moves the tracker's cursor by, each opposite the one two places on. Pressed only from a field:
@@ -41,7 +41,7 @@ pub struct UiChoiceReader {
 /// The tracker on one tab, walked over its fields.
 struct UiFieldWalk<'a> {
     tracker: Tracker,
-    sample: &'a UiDetailsDescription,
+    capture: &'a UiDetailsDescription,
     color: UiPageColor,
 }
 
@@ -65,14 +65,14 @@ impl UiPickerWindow {
 }
 
 impl UiChoiceReader {
-    /// Give every choice field of a tab's sample its choices, read from the tracker on that tab.
+    /// Give every choice field of a tab's capture its choices, read from the tracker on that tab.
     pub fn read(
         &mut self,
         tracker: Tracker,
-        sample: &mut UiDetailsDescription,
+        capture: &mut UiDetailsDescription,
         color: UiPageColor,
     ) {
-        let pickers: Vec<UiTargetId> = sample
+        let pickers: Vec<UiTargetId> = capture
             .fields()
             .filter(|field| matches!(field.control, UiFieldControl::Choice { .. }))
             .map(|field| field.target)
@@ -80,8 +80,8 @@ impl UiChoiceReader {
         if pickers.is_empty() {
             return;
         }
-        let mut walk = UiFieldWalk { tracker, sample, color };
-        let arrows = self.tabs.entry(layout(sample)).or_default();
+        let mut walk = UiFieldWalk { tracker, capture, color };
+        let arrows = self.tabs.entry(layout(capture)).or_default();
         let mut read: HashMap<UiTargetId, Option<UiFieldChoices>> = HashMap::new();
         let mut at = walk.field_entered();
         for _ in 0..MOST_WALK_PRESSES {
@@ -97,7 +97,7 @@ impl UiChoiceReader {
                 arrows.insert((here, arrow), reached);
             }
         }
-        let fields = sample.groups.iter_mut().flat_map(|group| &mut group.columns);
+        let fields = capture.groups.iter_mut().flat_map(|group| &mut group.columns);
         for field in fields.flat_map(|column| &mut column.fields) {
             if let UiFieldControl::Choice { choices } = &mut field.control {
                 *choices = read.remove(&field.target).flatten();
@@ -126,12 +126,12 @@ impl UiFieldWalk<'_> {
         })
     }
 
-    /// The field of the sample the cursor is on, while the sample's tab is shown.
+    /// The field of the capture the cursor is on, while the capture's tab is shown.
     fn field(&self) -> Option<UiTargetId> {
-        let page = tab_sample(&cursor_lines(&self.tracker.screen_drawn().lines), self.color)?;
+        let page = tab_capture(&cursor_lines(&self.tracker.screen_drawn().lines), self.color)?;
         let title = |page: &UiDetailsDescription| page.chosen_tab().map(|tab| tab.title.clone());
-        let cursor = page.cursor.filter(|_| title(&page) == title(self.sample))?;
-        self.sample.fields().any(|field| field.target == cursor).then_some(cursor)
+        let cursor = page.cursor.filter(|_| title(&page) == title(self.capture))?;
+        self.capture.fields().any(|field| field.target == cursor).then_some(cursor)
     }
 
     /// The choices of the picker ENTER opens on the field the cursor is on, and the one it holds; none where no picker
@@ -229,9 +229,9 @@ fn top_address(tracker: &Tracker) -> *const () {
 
 /// A tab's title and its fields' targets, headings and labels, which name its layout: tabs of one layout move the
 /// same.
-fn layout(sample: &UiDetailsDescription) -> Vec<String> {
-    let title = sample.chosen_tab().map(|tab| tab.title.clone()).unwrap_or_default();
-    let columns = sample.groups.iter().flat_map(|group| &group.columns);
+fn layout(capture: &UiDetailsDescription) -> Vec<String> {
+    let title = capture.chosen_tab().map(|tab| tab.title.clone()).unwrap_or_default();
+    let columns = capture.groups.iter().flat_map(|group| &group.columns);
     let names = columns.flat_map(|column| {
         let named = |field: &UiFieldDescription| {
             format!("{:?}{:?}{}", field.target, column.heading, field.label)

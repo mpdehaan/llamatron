@@ -8,9 +8,9 @@
 //! and Right first to the nearest field on the field's own line, and only where none stands there, to the row nearest
 //! it in the column beside it in its band, so that a column shorter than its neighbour is still reached.
 
+use crate::captured_pages::constants::CELLS_UNIT;
 use crate::description::details::{UiColumnDescription, UiDetailsDescription};
 use crate::keys::constants::{DOWN, LEFT, RIGHT, UP};
-use crate::sample_pages::constants::CELLS_UNIT;
 use crate::window::cursor_place::UiFieldName;
 
 /// The glass's style sheet of measures, where a column's widths on the glass are defined.

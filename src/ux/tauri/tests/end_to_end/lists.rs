@@ -5,9 +5,9 @@
 //! group opens its page on ENTER, which names it; the filter box stands still from mode to mode, the pattern group beside it in the Patterns mode
 //! alone; the pattern group's name opens a picker of the groups; the list keeps its cursor in view as it moves down.
 
+use llamatron_ux::captured_pages::capture_file::UiCaptureFile;
+use llamatron_ux::captured_pages::sidebar_capture::UiSidebarCapture;
 use llamatron_ux::description::sidebar::UiModeId;
-use llamatron_ux::sample_pages::sample_file::UiSampleFile;
-use llamatron_ux::sample_pages::sidebar_sample::UiSidebarSample;
 use serde::Deserialize;
 
 use crate::details::JUMP;
@@ -49,14 +49,14 @@ const NEXT_REGION: &str = "Shift+Tab";
 
 /// The sidebar's modes with what each says under the pointer.
 fn modes() -> Vec<(String, String)> {
-    let sample: UiSidebarSample = UiSampleFile::Sidebar.read();
-    sample.modes.into_iter().map(|mode| (mode.hint, mode.title)).collect()
+    let capture: UiSidebarCapture = UiCaptureFile::Sidebar.read();
+    capture.modes.into_iter().map(|mode| (mode.hint, mode.title)).collect()
 }
 
 /// The names of the Patterns mode's groups.
 fn pattern_groups() -> Vec<String> {
-    let sample: UiSidebarSample = UiSampleFile::Sidebar.read();
-    let patterns = sample.lists.into_iter().find(|list| list.mode == UiModeId::Patterns);
+    let capture: UiSidebarCapture = UiCaptureFile::Sidebar.read();
+    let patterns = capture.lists.into_iter().find(|list| list.mode == UiModeId::Patterns);
     patterns
         .map(|list| list.groups.into_iter().filter_map(|group| group.group).collect())
         .unwrap_or_default()
@@ -156,8 +156,8 @@ fn the_filter_box_stands_still_filling_its_row_but_where_the_pattern_group_stand
 pub(crate) fn the_pattern_groups_name_opens_a_picker_whose_click_shows_that_groups_patterns_and_closes_it(
     tour: &mut UiTour,
 ) {
-    let sample: UiSidebarSample = UiSampleFile::Sidebar.read();
-    let patterns = sample.lists.iter().find(|list| list.mode == UiModeId::Patterns);
+    let capture: UiSidebarCapture = UiCaptureFile::Sidebar.read();
+    let patterns = capture.lists.iter().find(|list| list.mode == UiModeId::Patterns);
     let groups = patterns.map(|list| list.groups.clone()).unwrap_or_default();
     let second = groups.get(1).expect("the set has two pattern groups");
     let (Some(first_name), Some(second_name)) = (&groups[0].group, &second.group) else {

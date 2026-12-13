@@ -9,6 +9,7 @@ pub mod constants;
 #[cfg(test)]
 mod tests;
 
+use crate::captured_pages::capture_start::UiCaptureStart;
 use crate::description::arrange::UiClipSummary;
 use crate::description::details::{UiDetailsDescription, UiFieldDescription};
 use crate::description::info_bar::UiInfoBarDescription;
@@ -20,7 +21,6 @@ use crate::description::top_bar::UiTopBarDescription;
 use crate::keys::constants::{
     CONTROL_LETTERS, DOWN, ESCAPE, NAMED_KEYS, RIGHT, SPACE, SPACE_BAR, UP,
 };
-use crate::sample_pages::sample_start::UiSampleStart;
 use crate::window::cursor_place::{UiCursorPlace, UiFieldName};
 use crate::window::engine_request::UiEngineRequest;
 use crate::window::input::{
@@ -49,9 +49,9 @@ impl UiDescriptionReader {
         UiDescriptionReader::opened_on(None)
     }
 
-    /// The window opened on a sample, as its command line opens it.
-    pub fn opened_on(sample: Option<UiSampleStart>) -> UiDescriptionReader {
-        let window = UiWindow::on_sample(sample);
+    /// The window opened on a capture, as its command line opens it.
+    pub fn opened_on(capture: Option<UiCaptureStart>) -> UiDescriptionReader {
+        let window = UiWindow::on_capture(capture);
         let mut reader = UiDescriptionReader {
             window,
             top_bar: None,

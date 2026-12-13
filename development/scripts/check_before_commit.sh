@@ -112,10 +112,10 @@ if [ -n "$changed" ]; then
     # the window's crates' tests read them, so those run once the pages are made, after the rest.
     window_crates='-p llamatron-ux -p llamatron-ux-tauri'
     pages_due=''
-    if printf '%s\n' "$changed" | grep -q '^src/' || [ ! -f scratch/window_samples/sidebar.json ]; then
+    if printf '%s\n' "$changed" | grep -q '^src/' || [ ! -f scratch/window_captures/sidebar.json ]; then
         pages_due=window_pages
-        beside window_pages cargo run --quiet --manifest-path src/Cargo.toml -p llamatron-ux-samples \
-            --profile commit-check -- scratch/window_samples
+        beside window_pages cargo run --quiet --manifest-path src/Cargo.toml -p llamatron-ux-captures \
+            --profile commit-check -- scratch/window_captures
     fi
     # The tests and the build share the commit-check profile's folder, so each reuses what the other compiled (cargo
     # takes turns at the folder); clippy, which only checks, keeps to its own and runs beside them.

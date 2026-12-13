@@ -6,10 +6,10 @@
 
 use llamatron_strings::text::window::ERR_WINDOW_UNREADABLE_PAGES;
 
+use crate::captured_pages::page_capture::UiUnreadablePage;
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::sample_pages::page_sample::UiUnreadablePage;
 
 /// The first of the dialog's targets, past the keys list's.
 const FIRST_TARGET: u32 = 8000;

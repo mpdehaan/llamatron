@@ -133,17 +133,17 @@ mod tests {
     use llamatron_strings::marks::MSG_LOOP_MARK;
 
     use super::*;
-    use crate::sample_pages::constants::SAMPLE_SET;
+    use crate::captured_pages::constants::CAPTURE_SET;
 
-    fn sample_set() -> Document {
-        Document::open(Path::new(SAMPLE_SET)).expect("the samples' set opens")
+    fn capture_set() -> Document {
+        Document::open(Path::new(CAPTURE_SET)).expect("the captures' set opens")
     }
 
     /// Arrange shows the song as the set holds it: every scene in order, numbered from 1 and named, every track in
     /// Arrange's order, and in each cell the clip the scene holds for the track, by its name, a looping clip marked.
     #[test]
     fn arrange_shows_every_scene_track_and_clip_the_song_holds() {
-        let document = sample_set();
+        let document = capture_set();
         let song = document.song();
         let arrange = describe_arrange(&document);
         let shown: Vec<&String> = arrange.tracks().map(|track| &track.name).collect();
@@ -168,7 +168,7 @@ mod tests {
     /// Every place on Arrange and every light has a number of its own, the cursor starting on the first scene.
     #[test]
     fn every_place_and_light_on_arrange_is_numbered_apart() {
-        let arrange = describe_arrange(&sample_set());
+        let arrange = describe_arrange(&capture_set());
         let places: Vec<UiTargetId> =
             arrange.places().into_iter().map(|(target, _)| target).collect();
         assert_eq!(places.iter().collect::<HashSet<_>>().len(), places.len());

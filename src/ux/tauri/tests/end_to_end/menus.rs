@@ -8,8 +8,8 @@
 
 use llamatron_ux::actions::menus::{exports, UiSystemItem};
 use llamatron_ux::actions::{find, UiActionId};
-use llamatron_ux::sample_pages::sample_file::UiSampleFile;
-use llamatron_ux::sample_pages::sidebar_sample::UiSidebarSample;
+use llamatron_ux::captured_pages::capture_file::UiCaptureFile;
+use llamatron_ux::captured_pages::sidebar_capture::UiSidebarCapture;
 use llamatron_ux::testing::constants::SET_PAGE;
 use serde::Deserialize;
 use serde_json::Value;
@@ -177,8 +177,8 @@ fn hint_of(id: UiActionId) -> String {
 /// songs, the current one, then "+ Add", under the song's button; Export opens a dialog of every export; Save stands
 /// greyed.
 pub(crate) fn the_top_bars_buttons_answer_a_click_and_the_keys_from_the_page(tour: &mut UiTour) {
-    let song = UiSampleFile::Sidebar
-        .read::<UiSidebarSample>()
+    let song = UiCaptureFile::Sidebar
+        .read::<UiSidebarCapture>()
         .current_song()
         .unwrap_or_default()
         .to_string();

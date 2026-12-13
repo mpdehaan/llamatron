@@ -9,7 +9,7 @@
 //! mode, opened the same three ways; every button of the top bar but those that sound or ask the system for a file;
 //! the power button, the box switched off and woken by a click on a cell and by a key, the window then as before;
 //! the keys list opened and closed. Each page is left by ESC or by the back arrow, in turn, back to Arrange; Arrange
-//! must open a track again after each button and dialog. Every kind of page the samples hold must have been opened.
+//! must open a track again after each button and dialog. Every kind of page the captures hold must have been opened.
 
 use std::collections::BTreeSet;
 use std::mem::discriminant;
@@ -17,10 +17,10 @@ use std::mem::discriminant;
 use llamatron_ux::actions::bars::TOP_BAR_ORDER;
 use llamatron_ux::actions::menus::exports;
 use llamatron_ux::actions::{find, standing, UiActionId, UiActionStanding};
-use llamatron_ux::sample_pages::page_sample::UiPageFile;
-use llamatron_ux::sample_pages::sample_file::UiSampleFile;
-use llamatron_ux::sample_pages::sidebar_sample::UiSidebarSample;
-use llamatron_ux::testing::constants::SAMPLE_TRACK_PAGE;
+use llamatron_ux::captured_pages::capture_file::UiCaptureFile;
+use llamatron_ux::captured_pages::page_capture::UiPageFile;
+use llamatron_ux::captured_pages::sidebar_capture::UiSidebarCapture;
+use llamatron_ux::testing::constants::CAPTURE_TRACK_PAGE;
 use llamatron_ux::window::page_address::UiPageAddress;
 use serde::Deserialize;
 use serde_json::Value;
@@ -165,14 +165,14 @@ fn kind_of(caption: &str) -> String {
 }
 
 fn first_track() -> String {
-    let arrange = crate::sample_arrange();
+    let arrange = crate::capture_arrange();
     let first = arrange.tracks().next().map(|track| track.name.clone());
     first.unwrap_or_default()
 }
 
 /// Arrange's first track, first scene and first clip of the first scene, by their names.
 fn arrange_things() -> Vec<String> {
-    let arrange = crate::sample_arrange();
+    let arrange = crate::capture_arrange();
     let track = first_track();
     let scene = arrange.scenes.first().map(|scene| scene.header.name.clone()).unwrap_or_default();
     let clip =
@@ -183,12 +183,12 @@ fn arrange_things() -> Vec<String> {
 
 /// Each sidebar mode's hint under the pointer, and its first row, where it has one.
 fn sidebar_rows() -> Vec<(String, Option<String>)> {
-    let sample: UiSidebarSample = UiSampleFile::Sidebar.read();
+    let capture: UiSidebarCapture = UiCaptureFile::Sidebar.read();
     let first_row = |mode| {
-        let list = sample.lists.iter().find(|list| list.mode == mode)?;
+        let list = capture.lists.iter().find(|list| list.mode == mode)?;
         list.groups.first()?.names.first().cloned()
     };
-    sample.modes.iter().map(|mode| (mode.hint.clone(), first_row(mode.id))).collect()
+    capture.modes.iter().map(|mode| (mode.hint.clone(), first_row(mode.id))).collect()
 }
 
 /// Every main path walked on a tour just started on Arrange (the test is the tour's, beside its others).
@@ -218,7 +218,7 @@ pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
     );
     walk.arrange_still_opens(&format!("{:?}", UiActionId::Power));
     the_keys_list_opens_and_closes_and_arrange_still_opens(&mut walk);
-    every_kind_of_page_the_samples_hold_was_opened(&mut walk);
+    every_kind_of_page_the_captures_hold_was_opened(&mut walk);
 }
 
 /// Every page file reads, and the window opens with no dialog over it (one naming a file that does not read would).
@@ -241,7 +241,7 @@ fn sidebar_heading(walk: &mut UiMainPaths<'_>) -> String {
     sidebar.heading
 }
 
-/// A digit pressed on Arrange's glass, the cursor on a clip, chooses the mode of its icon; pressed on the sample
+/// A digit pressed on Arrange's glass, the cursor on a clip, chooses the mode of its icon; pressed on the capture
 /// track's page with the cursor on a field a digit types into, it chooses none, and the page stays.
 fn a_digit_chooses_a_mode_from_the_glass_and_types_on_a_number_field(walk: &mut UiMainPaths<'_>) {
     let modes = sidebar_rows();
@@ -254,12 +254,12 @@ fn a_digit_chooses_a_mode_from_the_glass_and_types_on_a_number_field(walk: &mut 
     walk.tour.press(&[SECOND_MODE]);
     let heading = sidebar_heading(walk);
     walk.tour.expect(heading == second_heading, format!("2 on a clip shows {heading:?}"));
-    let file = UiPageFile::read(SAMPLE_TRACK_PAGE);
+    let file = UiPageFile::read(CAPTURE_TRACK_PAGE);
     let first_tab = file.as_ref().ok().and_then(|file| file.tabs.first());
     let typed = first_tab.and_then(|tab| tab.fields().find(|field| field.control.is_typed_into()));
     let label = typed.map(|field| field.label.clone()).unwrap_or_default();
     walk.tour
-        .expect(!label.is_empty(), "the sample track's first tab has no field a digit types into");
+        .expect(!label.is_empty(), "the capture track's first tab has no field a digit types into");
     let track = match file.map(|file| file.address) {
         Ok(UiPageAddress::Track { track }) => track,
         _ => first_track(),
@@ -372,8 +372,8 @@ fn the_keys_list_opens_and_closes_and_arrange_still_opens(walk: &mut UiMainPaths
     }
 }
 
-/// As many kinds of page were opened as the samples hold kinds of page.
-fn every_kind_of_page_the_samples_hold_was_opened(walk: &mut UiMainPaths<'_>) {
+/// As many kinds of page were opened as the captures hold kinds of page.
+fn every_kind_of_page_the_captures_hold_was_opened(walk: &mut UiMainPaths<'_>) {
     let mut held_kinds = Vec::new();
     for kind in UiPageFile::all().iter().map(|file| discriminant(&file.address)) {
         if !held_kinds.contains(&kind) {
@@ -384,7 +384,7 @@ fn every_kind_of_page_the_samples_hold_was_opened(walk: &mut UiMainPaths<'_>) {
     walk.tour.expect(
         opened >= held_kinds.len(),
         format!(
-            "{opened} kinds of page opened ({:?}) of {} the samples hold",
+            "{opened} kinds of page opened ({:?}) of {} the captures hold",
             walk.kinds,
             held_kinds.len()
         ),

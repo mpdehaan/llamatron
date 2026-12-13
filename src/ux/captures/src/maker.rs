@@ -1,14 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The maker of the samples: it reads the tracker's screens after keys, walks a page's tabs, and writes each page's
+//! The maker of the captures: it reads the tracker's screens after keys, walks a page's tabs, and writes each page's
 //! file and the sidebar's.
 
 use std::path::{Path, PathBuf};
 
+use llamatron_ux::captured_pages::page_capture::{UiPageFile, UiPageView};
 use llamatron_ux::description::details::{UiDetailsDescription, UiPageColor};
 use llamatron_ux::keys::constants::PAGEDOWN;
-use llamatron_ux::sample_pages::page_sample::{UiPageFile, UiPageView};
 use llamatron_ux::window::page_address::UiPageAddress;
 use serde::Serialize;
 
@@ -17,22 +17,22 @@ use crate::constants::{
     JSON_EXTENSION, MOST_TABS, NAME_JOIN, NAME_MARK, PAGES, PATTERN_SCREEN, SCREEN, STEPS_SCREEN,
     THREAD_STOPPED, TITLES_JOINED, WRITING_EXTENSION,
 };
-use crate::screen_pages::{rows_of, tab_row, tab_sample, tab_titles};
+use crate::screen_pages::{rows_of, tab_capture, tab_row, tab_titles};
 use crate::screens::{cursor_lines, UiScreenReader};
 
-/// The screens' reader, the reader of the choice fields' pickers, the folder the samples are written into, and the
+/// The screens' reader, the reader of the choice fields' pickers, the folder the captures are written into, and the
 /// files written.
-pub struct UiSampleMaker {
+pub struct UiCaptureMaker {
     reader: UiScreenReader,
     choices: UiChoiceReader,
     folder: PathBuf,
     pub written: Vec<PathBuf>,
 }
 
-impl UiSampleMaker {
-    pub fn of(reader: UiScreenReader, folder: &Path) -> UiSampleMaker {
+impl UiCaptureMaker {
+    pub fn of(reader: UiScreenReader, folder: &Path) -> UiCaptureMaker {
         let choices = UiChoiceReader::default();
-        UiSampleMaker { reader, choices, folder: folder.to_path_buf(), written: Vec::new() }
+        UiCaptureMaker { reader, choices, folder: folder.to_path_buf(), written: Vec::new() }
     }
 
     /// The screen after keys; no lines where the set does not open.
@@ -52,14 +52,14 @@ impl UiSampleMaker {
     }
 
     /// Every tab of a page the keys reach, PgDn by PgDn, until a tab comes round again or the page has none; each
-    /// sample with the rows of the page's tallest tab and its choice fields' choices. Refused where a tab or side is of
+    /// capture with the rows of the page's tallest tab and its choice fields' choices. Refused where a tab or side is of
     /// no kind known.
     pub fn tabs(
         &mut self,
         keys: &[&str],
         color: UiPageColor,
     ) -> Result<Vec<UiDetailsDescription>, String> {
-        let mut samples: Vec<UiDetailsDescription> = Vec::new();
+        let mut captures: Vec<UiDetailsDescription> = Vec::new();
         let mut pressed = keys.to_vec();
         for _ in 0..MOST_TABS {
             let Some(tracker) = self.reader.tracker(&pressed, SCREEN) else {
@@ -70,35 +70,35 @@ impl UiSampleMaker {
                 break;
             }
             let unknown = || tab_titles(&lines).join(TITLES_JOINED);
-            let mut sample = tab_sample(&lines, color).ok_or_else(unknown)?;
-            let title = sample.chosen_tab().map(|tab| tab.title.clone());
-            if samples.iter().any(|seen| seen.chosen_tab().map(|tab| tab.title.clone()) == title) {
+            let mut capture = tab_capture(&lines, color).ok_or_else(unknown)?;
+            let title = capture.chosen_tab().map(|tab| tab.title.clone());
+            if captures.iter().any(|seen| seen.chosen_tab().map(|tab| tab.title.clone()) == title) {
                 break;
             }
-            self.choices.read(tracker, &mut sample, color);
-            samples.push(sample);
+            self.choices.read(tracker, &mut capture, color);
+            captures.push(capture);
             pressed.push(PAGEDOWN);
         }
-        Ok(same_box(samples))
+        Ok(same_box(captures))
     }
 
-    /// Write a page's file, its tabs' or its views' samples, named by its kind and its object's names.
+    /// Write a page's file, its tabs' or its views' captures, named by its kind and its object's names.
     pub fn write_page(
         &mut self,
         names: &[&str],
         address: UiPageAddress,
-        samples: UiSamples,
+        captures: UiCaptures,
     ) -> Result<(), String> {
-        let (tabs, views) = match samples {
-            UiSamples::Tabs(tabs) => (tabs, Vec::new()),
-            UiSamples::Views(views) => (Vec::new(), views),
+        let (tabs, views) = match captures {
+            UiCaptures::Tabs(tabs) => (tabs, Vec::new()),
+            UiCaptures::Views(views) => (Vec::new(), views),
         };
         let path = self.folder.join(PAGES).join(file_name(names)).with_extension(JSON_EXTENSION);
         self.write(&path, &UiPageFile { address, tabs, views })
     }
 
     /// Write a value as JSON at a path, its folder made where it is missing: written beside it first and then put in
-    /// its place whole, so that a window reading the samples while they are made never reads a file half written.
+    /// its place whole, so that a window reading the captures while they are made never reads a file half written.
     pub fn write(&mut self, path: &Path, value: &impl Serialize) -> Result<(), String> {
         let text = serde_json::to_string(value).map_err(|problem| problem.to_string())?;
         if let Some(folder) = path.parent() {
@@ -116,15 +116,15 @@ impl UiSampleMaker {
     }
 
     /// A maker of the same set and folder for one thread, with no choices read and nothing written yet.
-    pub fn apart(&self) -> UiSampleMaker {
-        UiSampleMaker::of(self.reader.clone(), &self.folder)
+    pub fn apart(&self) -> UiCaptureMaker {
+        UiCaptureMaker::of(self.reader.clone(), &self.folder)
     }
 
     /// Each job's result, every job worked out on a thread of its own with a maker of its own, in the jobs' order;
     /// the first job refused, or a thread that stopped, refuses them all.
     pub fn on_threads<T: Send>(
         &self,
-        jobs: Vec<impl FnOnce(&mut UiSampleMaker) -> Result<T, String> + Send>,
+        jobs: Vec<impl FnOnce(&mut UiCaptureMaker) -> Result<T, String> + Send>,
     ) -> Result<Vec<T>, String> {
         std::thread::scope(|scope| {
             let running: Vec<_> = jobs
@@ -142,19 +142,19 @@ impl UiSampleMaker {
     }
 }
 
-/// A page's samples: a tab each, or a view each.
-pub enum UiSamples {
+/// A page's captures: a tab each, or a view each.
+pub enum UiCaptures {
     Tabs(Vec<UiDetailsDescription>),
     Views(Vec<UiPageView>),
 }
 
-/// The samples of one page, each with the rows of its tallest tab, so that the tab box keeps its size.
-pub fn same_box(mut samples: Vec<UiDetailsDescription>) -> Vec<UiDetailsDescription> {
-    let tallest = samples.iter().map(rows_of).max().unwrap_or_default();
-    for sample in &mut samples {
-        sample.tab_box.rows = tallest;
+/// The captures of one page, each with the rows of its tallest tab, so that the tab box keeps its size.
+pub fn same_box(mut captures: Vec<UiDetailsDescription>) -> Vec<UiDetailsDescription> {
+    let tallest = captures.iter().map(rows_of).max().unwrap_or_default();
+    for capture in &mut captures {
+        capture.tab_box.rows = tallest;
     }
-    samples
+    captures
 }
 
 /// A page file's name: its kind's and its object's names, each a run of lowercase letters and digits.

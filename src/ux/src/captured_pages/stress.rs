@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The stress table, the speed harness's largest page: 1,300 cells, every one of which changes on any key.
 
-use crate::description::list::{UiListCell, UiListDescription, UiListHeading, UiListRow};
-use crate::sample_pages::constants::{
+use crate::captured_pages::constants::{
     STRESS_CELL_CELLS, STRESS_COLUMNS, STRESS_FIRST_COLUMN, STRESS_FIRST_TARGET, STRESS_ROWS,
     STRESS_VALUES,
 };
+use crate::description::list::{UiListCell, UiListDescription, UiListHeading, UiListRow};
 use crate::window::targets::UiTargetId;
 
 /// How many keys have been pressed on the stress table, which every cell counts on from.

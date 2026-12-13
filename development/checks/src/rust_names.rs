@@ -42,7 +42,7 @@ pub(crate) const MAIN_PATHS_STEPS: [&str; 8] = [
     "a_clips_pattern_opens_by_j_from_the_clips_page",
     "every_top_bar_button_answers_and_arrange_still_opens",
     "the_keys_list_opens_and_closes_and_arrange_still_opens",
-    "every_kind_of_page_the_samples_hold_was_opened",
+    "every_kind_of_page_the_captures_hold_was_opened",
     "sidebar_rows",
 ];
 pub(crate) const GIT: &str = "git";

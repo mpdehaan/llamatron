@@ -11,9 +11,9 @@
 
 use std::collections::BTreeMap;
 
+use llamatron_ux::captured_pages::page_capture::UiPageFile;
 use llamatron_ux::keys::constants::J;
-use llamatron_ux::sample_pages::page_sample::UiPageFile;
-use llamatron_ux::testing::constants::{DRAWS_PAGE, SAMPLE_TRACK_PAGE};
+use llamatron_ux::testing::constants::{CAPTURE_TRACK_PAGE, DRAWS_PAGE};
 use llamatron_ux::window::page_address::UiPageAddress;
 use serde::Deserialize;
 
@@ -109,12 +109,12 @@ struct UiArrowScroll {
 const OPEN_SECTION: &str = "- ";
 const CLOSED_SECTION: &str = "+ ";
 
-/// The sample track's page opened from Arrange by a double-click on its name and held to what a track's page does,
+/// The capture track's page opened from Arrange by a double-click on its name and held to what a track's page does,
 /// then closed by ESC under the keys list.
 pub(crate) fn a_tracks_page(tour: &mut UiTour) {
-    let file = UiPageFile::read(SAMPLE_TRACK_PAGE).expect("the track's page has its file");
+    let file = UiPageFile::read(CAPTURE_TRACK_PAGE).expect("the track's page has its file");
     let UiPageAddress::Track { track } = &file.address else {
-        panic!("{SAMPLE_TRACK_PAGE} is a track's page");
+        panic!("{CAPTURE_TRACK_PAGE} is a track's page");
     };
     let _: UiShown = tour.ask(&UiDoorStep::Open { text: track.clone() });
     tour.stop();
@@ -248,17 +248,17 @@ fn every_tab_of_both_sides_of_a_tracks_page_shows_its_own_rows_when_clicked(
     tour: &mut UiTour,
     file: &UiPageFile,
 ) {
-    for sample in &file.tabs {
-        let side = sample.sides.iter().find(|side| side.is_chosen).map(|side| side.title.clone());
-        let tab = sample.chosen_tab().map(|tab| tab.title.clone()).unwrap_or_default();
+    for capture in &file.tabs {
+        let side = capture.sides.iter().find(|side| side.is_chosen).map(|side| side.title.clone());
+        let tab = capture.chosen_tab().map(|tab| tab.title.clone()).unwrap_or_default();
         if let Some(side) = side {
             tour.click(&side);
         }
         tour.click(&tab);
         let shown = tour.stop().shown;
-        let first_row = sample.fields().next().map(|field| field.label.clone());
+        let first_row = capture.fields().next().map(|field| field.label.clone());
         let first_line =
-            sample.grid.iter().flat_map(|grid| &grid.lines).find(|line| !line.trim().is_empty());
+            capture.grid.iter().flat_map(|grid| &grid.lines).find(|line| !line.trim().is_empty());
         let expected = first_row.or_else(|| first_line.map(|line| line.trim().to_string()));
         let shows_rows = expected.is_some_and(|words| shown.text.contains(&words));
         tour.expect(shows_rows, format!("{tab} does not show its own rows: {shown:?}"));
@@ -266,7 +266,7 @@ fn every_tab_of_both_sides_of_a_tracks_page_shows_its_own_rows_when_clicked(
 }
 
 pub(crate) fn every_track_and_scene_of_arrange_opens_its_own_page_naming_it(tour: &mut UiTour) {
-    let arrange = crate::sample_arrange();
+    let arrange = crate::capture_arrange();
     let tracks = arrange.tracks().map(|track| track.name.clone());
     let scenes = arrange.scenes.iter().map(|scene| scene.header.name.clone());
     for name in tracks.chain(scenes) {
@@ -280,7 +280,7 @@ pub(crate) fn every_track_and_scene_of_arrange_opens_its_own_page_naming_it(tour
 pub(crate) fn every_clip_of_arrange_opens_its_own_page_naming_its_track_and_scene(
     tour: &mut UiTour,
 ) {
-    let arrange = crate::sample_arrange();
+    let arrange = crate::capture_arrange();
     let _: UiShown = tour.ask(&UiDoorStep::Open { text: arrange.scenes[0].header.name.clone() });
     tour.press(&["Escape"]);
     let mut is_first_clip = true;

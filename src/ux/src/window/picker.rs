@@ -5,13 +5,13 @@
 //! dropdown under the thing it opened from, or a dialog over the glass with OK and Cancel under its list; it chooses
 //! the sidebar's pattern group shown, a choice field's value, a song of the set or what to export.
 
+use crate::captured_pages::constants::PICKER_FIRST_ROW;
 use crate::description::button_bar::UiBarButton;
 use crate::description::details::UiFieldChoices;
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
 use crate::keys::constants::{DOWN, UP};
-use crate::sample_pages::constants::PICKER_FIRST_ROW;
 use crate::window::cursor_place::UiFieldName;
 use crate::window::targets::UiTargetId;
 

@@ -1,31 +1,31 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The samples' few moves, and nothing beyond them: the cursor over Arrange's headers and cells, stopping at every
+//! The captures' few moves, and nothing beyond them: the cursor over Arrange's headers and cells, stopping at every
 //! edge, and opening a track's, a scene's or a clip's page; the cursor up and down a page's rows; a gauge stepped or
 //! dragged; a toggle flipped.
 
 use llamatron_strings::text::window::ActionTitle;
 
+use crate::captured_pages::constants::{GAUGE_STEPS, PERCENT};
 use crate::description::arrange::UiArrangeDescription;
 use crate::description::details::{
     UiDetailsDescription, UiFieldChoices, UiFieldControl, UiFieldDescription,
 };
 use crate::description::list::UiListDescription;
 use crate::keys::constants::{DOWN, LEFT, RIGHT, UP};
-use crate::sample_pages::constants::{GAUGE_STEPS, PERCENT};
 use crate::window::cursor_place::{UiCursorPlace, UiFieldName};
 use crate::window::page_address::UiPageAddress;
 
-/// What a sample's move asks of the window.
+/// What a capture's move asks of the window.
 #[derive(Clone, Debug, PartialEq)]
-pub enum UiSampleMove {
+pub enum UiCaptureMove {
     Nothing,
     /// The cursor goes to a place.
     Cursor(UiCursorPlace),
     /// A page opens over the others.
     Open(UiPageAddress),
-    /// Another tab is shown, the cursor where its sample puts it.
+    /// Another tab is shown, the cursor where its capture puts it.
     TabShown,
     /// The input is refused; the value stays as it was.
     Refused,
@@ -42,7 +42,7 @@ pub fn arrange_step(
     arrange: &UiArrangeDescription,
     current: &UiCursorPlace,
     key: &str,
-) -> UiSampleMove {
+) -> UiCaptureMove {
     let grid = arrange.grid();
     let found = grid.iter().enumerate().find_map(|(row, places)| {
         let column =
@@ -50,7 +50,7 @@ pub fn arrange_step(
         column.map(|column| (row, column))
     });
     let Some((row, column)) = found else {
-        return UiSampleMove::Nothing;
+        return UiCaptureMove::Nothing;
     };
     let place_at = |row: usize, column: usize| {
         grid.get(row)?.get(column)?.as_ref().map(|(_, place)| place.clone())
@@ -70,7 +70,7 @@ pub fn arrange_step(
             .map(|(_, place)| place.clone()),
         _ => None,
     };
-    reached.map_or(UiSampleMove::Nothing, UiSampleMove::Cursor)
+    reached.map_or(UiCaptureMove::Nothing, UiCaptureMove::Cursor)
 }
 
 /// Whether a place of Arrange's grid is a button, acting on one click: the corner's gear, a `+` cell.
@@ -80,13 +80,13 @@ pub fn is_button_cell(place: &UiCursorPlace) -> bool {
 
 /// The cursor on a `+` cell, which says in the info bar that adding a track or a scene is not built yet; none on any
 /// other place.
-pub fn adding(place: &UiCursorPlace) -> Option<UiSampleMove> {
+pub fn adding(place: &UiCursorPlace) -> Option<UiCaptureMove> {
     let title = match place {
         UiCursorPlace::AddTrack { .. } => ActionTitle::INSERT_TRACK,
         UiCursorPlace::AddScene => ActionTitle::INSERT_SCENE,
         _ => return None,
     };
-    Some(UiSampleMove::NotBuilt(place.clone(), title))
+    Some(UiCaptureMove::NotBuilt(place.clone(), title))
 }
 
 /// The page the corner (the song's, as the tracker's ENTER on its corner opens the song's settings), a track's header,
@@ -96,19 +96,19 @@ pub fn opened(
     arrange: &UiArrangeDescription,
     place: &UiCursorPlace,
     song: Option<UiPageAddress>,
-) -> UiSampleMove {
+) -> UiCaptureMove {
     match place {
-        UiCursorPlace::Corner => song.map_or(UiSampleMove::Nothing, UiSampleMove::Open),
+        UiCursorPlace::Corner => song.map_or(UiCaptureMove::Nothing, UiCaptureMove::Open),
         UiCursorPlace::TrackHeader(track) => {
-            UiSampleMove::Open(UiPageAddress::Track { track: track.clone() })
+            UiCaptureMove::Open(UiPageAddress::Track { track: track.clone() })
         }
         UiCursorPlace::SceneHeader(scene) => {
-            UiSampleMove::Open(UiPageAddress::Scene { scene: scene.clone() })
+            UiCaptureMove::Open(UiPageAddress::Scene { scene: scene.clone() })
         }
         UiCursorPlace::Clip { track, scene } if arrange.clip_at(track, scene).is_some() => {
-            UiSampleMove::Open(UiPageAddress::Clip { track: track.clone(), scene: scene.clone() })
+            UiCaptureMove::Open(UiPageAddress::Clip { track: track.clone(), scene: scene.clone() })
         }
-        _ => adding(place).unwrap_or(UiSampleMove::Nothing),
+        _ => adding(place).unwrap_or(UiCaptureMove::Nothing),
     }
 }
 
@@ -117,7 +117,7 @@ pub fn step_along(
     places: &[UiCursorPlace],
     current: Option<&UiCursorPlace>,
     key: &str,
-) -> UiSampleMove {
+) -> UiCaptureMove {
     let at = current.and_then(|current| places.iter().position(|place| place == current));
     let moved = match (key, at) {
         (UP, Some(at)) => at.checked_sub(1),
@@ -125,16 +125,16 @@ pub fn step_along(
         _ => None,
     };
     let reached = moved.and_then(|at| places.get(at)).cloned();
-    reached.map_or(UiSampleMove::Nothing, UiSampleMove::Cursor)
+    reached.map_or(UiCaptureMove::Nothing, UiCaptureMove::Cursor)
 }
 
 /// Where Up or Down moves the cursor in the sidebar's list.
-pub fn sidebar_step(list: &UiListDescription, key: &str) -> UiSampleMove {
+pub fn sidebar_step(list: &UiListDescription, key: &str) -> UiCaptureMove {
     let rows: Vec<UiCursorPlace> = list.places().into_iter().map(|(_, place)| place).collect();
     step_along(&rows, list.cursor_place().as_ref(), key)
 }
 
-/// A details sample's places Up and Down move over: the side shown, as the tracker's row of sides is one place above
+/// A details capture's places Up and Down move over: the side shown, as the tracker's row of sides is one place above
 /// its tabs; the tab shown; then its list's rows or its fields.
 pub fn details_stops(details: &UiDetailsDescription) -> Vec<UiCursorPlace> {
     let labels = details.sides.iter().chain(&details.tabs);
@@ -149,32 +149,32 @@ pub fn details_stops(details: &UiDetailsDescription) -> Vec<UiCursorPlace> {
 }
 
 /// The cursor on the tab shown, where Up from a field with nothing above it goes.
-pub fn tab_shown(details: &UiDetailsDescription) -> UiSampleMove {
+pub fn tab_shown(details: &UiDetailsDescription) -> UiCaptureMove {
     let mut tabs =
         details_stops(details).into_iter().filter(|place| matches!(place, UiCursorPlace::Tab(_)));
-    tabs.next_back().map_or(UiSampleMove::Nothing, UiSampleMove::Cursor)
+    tabs.next_back().map_or(UiCaptureMove::Nothing, UiCaptureMove::Cursor)
 }
 
 /// The picker a named choice field opens, on its choices; none for a field of another kind or whose choices are not
 /// known.
-pub fn picked(details: &UiDetailsDescription, name: &UiFieldName) -> Option<UiSampleMove> {
+pub fn picked(details: &UiDetailsDescription, name: &UiFieldName) -> Option<UiCaptureMove> {
     let UiFieldControl::Choice { choices: Some(choices) } = &details.field(name)?.control else {
         return None;
     };
-    Some(UiSampleMove::Pick(name.clone(), choices.clone()))
+    Some(UiCaptureMove::Pick(name.clone(), choices.clone()))
 }
 
 /// Move a gauge by a number of twentieths of its track; refused past either end, the value staying as it was.
-pub fn step_gauge(field: &mut UiFieldDescription, twentieths: f64) -> UiSampleMove {
+pub fn step_gauge(field: &mut UiFieldDescription, twentieths: f64) -> UiCaptureMove {
     let UiFieldControl::Gauge { fraction, .. } = field.control else {
-        return UiSampleMove::Nothing;
+        return UiCaptureMove::Nothing;
     };
     let moved = ((fraction * GAUGE_STEPS).round() + twentieths) / GAUGE_STEPS;
     if !(0.0..=1.0).contains(&moved) {
-        return UiSampleMove::Refused;
+        return UiCaptureMove::Refused;
     }
     set_gauge(field, moved);
-    UiSampleMove::Nothing
+    UiCaptureMove::Nothing
 }
 
 /// Put a gauge at a place along its track, its value shown as the whole percent.

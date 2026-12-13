@@ -1,37 +1,37 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The spike's sample pages, read from the files of `fixtures/` into the description types, with their few moves. The
-//! objects' pages and the sidebar's lists are made from the tracker's own screens on duck_blur; a sample stands in for
+//! The spike's captured pages, read from the files of `fixtures/` into the description types, with their few moves. The
+//! objects' pages and the sidebar's lists are made from the tracker's own screens on duck_blur; a capture stands in for
 //! its page until the page is described from the model; then its file and this module go.
 
+pub mod capture_file;
+pub mod capture_start;
 pub mod constants;
 pub mod field_arrows;
 pub mod moves;
-pub mod page_sample;
-pub mod sample_file;
-pub mod sample_start;
-pub mod sidebar_sample;
+pub mod page_capture;
+pub mod sidebar_capture;
 pub mod stress;
-pub mod top_bar_sample;
+pub mod top_bar_capture;
 
 #[cfg(test)]
 mod tests;
 
+use crate::captured_pages::capture_file::UiCaptureFile;
+use crate::captured_pages::capture_start::{UiCaptureOpening, UiCaptureStart};
+use crate::captured_pages::constants::{ABOUT, MADE};
+use crate::captured_pages::moves::{arrange_step, is_button_cell, opened, UiCaptureMove};
+use crate::captured_pages::page_capture::{UiPageCapture, UiPageFile};
+use crate::captured_pages::sidebar_capture::UiSidebarCapture;
+use crate::captured_pages::stress::UiStressTable;
+use crate::captured_pages::top_bar_capture::UiTopBarCapture;
 use crate::description::arrange::UiArrangeDescription;
 use crate::description::info_bar::UiInfoBarDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::UiSidebarDescription;
 use crate::keys::constants::ENTER;
 use crate::lights::UiLightReport;
-use crate::sample_pages::constants::{ABOUT, MADE};
-use crate::sample_pages::moves::{arrange_step, is_button_cell, opened, UiSampleMove};
-use crate::sample_pages::page_sample::{UiPageFile, UiPageSample};
-use crate::sample_pages::sample_file::UiSampleFile;
-use crate::sample_pages::sample_start::{UiSampleOpening, UiSampleStart};
-use crate::sample_pages::sidebar_sample::UiSidebarSample;
-use crate::sample_pages::stress::UiStressTable;
-use crate::sample_pages::top_bar_sample::UiTopBarSample;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::UiClickCount;
 use crate::window::page_address::UiPageAddress;
@@ -40,33 +40,33 @@ use crate::window::sidebar_state::UiSidebarState;
 use crate::window::targets::UiTargetTable;
 use crate::window::UiPageInput;
 
-/// Every sample, as read from its file and changed by the samples' moves.
-pub struct UiSamplePages {
-    top_bar: UiTopBarSample,
+/// Every capture, as read from its file and changed by the captures' moves.
+pub struct UiCapturedPages {
+    top_bar: UiTopBarCapture,
     refusal: UiInfoBarDescription,
-    pages: Vec<UiPageSample>,
-    sidebar: UiSidebarSample,
+    pages: Vec<UiPageCapture>,
+    sidebar: UiSidebarCapture,
     lights: UiLightReport,
     about: Vec<String>,
     stress: UiStressTable,
     is_playing: bool,
 }
 
-/// The tracker's About dialog's lines, from the samples made from its screens; none where they are not made yet.
+/// The tracker's About dialog's lines, from the captures made from its screens; none where they are not made yet.
 fn about_lines() -> Vec<String> {
     let text = std::fs::read_to_string(std::path::Path::new(MADE).join(ABOUT));
     text.ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()
 }
 
-impl UiSamplePages {
-    /// Every sample of the window as a whole read from its file; an object's page is read as it is opened.
-    pub fn read() -> UiSamplePages {
-        UiSamplePages {
-            top_bar: UiSampleFile::TopBar.read(),
-            refusal: UiSampleFile::InfoBarRefusal.read(),
+impl UiCapturedPages {
+    /// Every capture of the window as a whole read from its file; an object's page is read as it is opened.
+    pub fn read() -> UiCapturedPages {
+        UiCapturedPages {
+            top_bar: UiCaptureFile::TopBar.read(),
+            refusal: UiCaptureFile::InfoBarRefusal.read(),
             pages: Vec::new(),
-            sidebar: UiSampleFile::Sidebar.read(),
-            lights: UiSampleFile::Lights.read(),
+            sidebar: UiCaptureFile::Sidebar.read(),
+            lights: UiCaptureFile::Lights.read(),
             about: about_lines(),
             stress: UiStressTable::default(),
             is_playing: false,
@@ -78,7 +78,7 @@ impl UiSamplePages {
         &self.about
     }
 
-    pub fn top_bar(&self) -> &UiTopBarSample {
+    pub fn top_bar(&self) -> &UiTopBarCapture {
         &self.top_bar
     }
 
@@ -109,8 +109,8 @@ impl UiSamplePages {
         &self.lights
     }
 
-    /// The sidebar's sample, whose modes and lists the sidebar shows.
-    pub fn sidebar_sample(&self) -> &UiSidebarSample {
+    /// The sidebar's capture, whose modes and lists the sidebar shows.
+    pub fn sidebar_capture(&self) -> &UiSidebarCapture {
         &self.sidebar
     }
 
@@ -119,7 +119,7 @@ impl UiSamplePages {
         self.sidebar.describe(state)
     }
 
-    /// Make ready a page to open on its first tab, its sample read from its file the first time; false where it has
+    /// Make ready a page to open on its first tab, its capture read from its file the first time; false where it has
     /// none.
     pub fn open_page(&mut self, address: &UiPageAddress) -> bool {
         if *address == UiPageAddress::StressTable {
@@ -132,7 +132,7 @@ impl UiSamplePages {
         let Some(file) = UiPageFile::of(address) else {
             return false;
         };
-        self.pages.push(UiPageSample::of(file.clone()));
+        self.pages.push(UiPageCapture::of(file.clone()));
         true
     }
 
@@ -143,7 +143,7 @@ impl UiSamplePages {
 
     /// Show a page's next view; false where it has none.
     pub fn show_next_view(&mut self, address: &UiPageAddress) -> bool {
-        self.page_mut(address).is_some_and(UiPageSample::show_next_view)
+        self.page_mut(address).is_some_and(UiPageCapture::show_next_view)
     }
 
     /// Open or close a section of a page, by its title; false where the page has none by that title.
@@ -151,15 +151,15 @@ impl UiSamplePages {
         self.page_mut(address).is_some_and(|page| page.open_or_close(title))
     }
 
-    /// A page's sample, its cursor on a place where one is given, else where its sample puts it; Arrange for a page
-    /// with no sample.
+    /// A page's capture, its cursor on a place where one is given, else where its capture puts it; Arrange for a page
+    /// with no capture.
     pub fn describe(
         &self,
         arrange: &UiArrangeDescription,
         address: &UiPageAddress,
         cursor: Option<&UiCursorPlace>,
     ) -> UiPageDescription {
-        let details = self.page(address).and_then(UiPageSample::describe);
+        let details = self.page(address).and_then(UiPageCapture::describe);
         let mut page = match (address, details) {
             (UiPageAddress::StressTable, _) => UiPageDescription::List(self.stress.describe()),
             (_, Some(details)) => UiPageDescription::Details(details),
@@ -199,13 +199,13 @@ impl UiSamplePages {
         }
     }
 
-    /// What an input does on a page's sample.
+    /// What an input does on a page's capture.
     pub fn perform(
         &mut self,
         arrange: &UiArrangeDescription,
         visit: &UiPageVisit,
         input: &UiPageInput,
-    ) -> UiSampleMove {
+    ) -> UiCaptureMove {
         let address = &visit.address;
         let page = self.describe(arrange, address, visit.cursor.as_ref());
         let current = page.cursor_place();
@@ -215,41 +215,41 @@ impl UiSamplePages {
                 perform_on_arrange(&arrange, current.as_ref(), input, song)
             }
             UiPageDescription::Details(details) => {
-                let sample = self.page_mut(address);
-                sample.map_or(UiSampleMove::Nothing, |sample| {
-                    sample.perform(&details, current.as_ref(), input)
+                let capture = self.page_mut(address);
+                capture.map_or(UiCaptureMove::Nothing, |capture| {
+                    capture.perform(&details, current.as_ref(), input)
                 })
             }
             UiPageDescription::List(_) => {
                 self.stress.press();
-                UiSampleMove::Nothing
+                UiCaptureMove::Nothing
             }
         }
     }
 
-    /// Where a window opened on a sample stands.
-    pub fn open(&self, sample: &UiSampleStart) -> UiSampleOpening {
-        match sample {
-            UiSampleStart::File(UiSampleFile::InfoBarRefusal) => UiSampleOpening::ValueError,
-            UiSampleStart::File(UiSampleFile::Sidebar) => UiSampleOpening::Sidebar,
-            UiSampleStart::File(_) => UiSampleOpening::Arrange,
-            UiSampleStart::Page(_) => {
-                sample.address().map_or(UiSampleOpening::Arrange, UiSampleOpening::Page)
+    /// Where a window opened on a capture stands.
+    pub fn open(&self, capture: &UiCaptureStart) -> UiCaptureOpening {
+        match capture {
+            UiCaptureStart::File(UiCaptureFile::InfoBarRefusal) => UiCaptureOpening::ValueError,
+            UiCaptureStart::File(UiCaptureFile::Sidebar) => UiCaptureOpening::Sidebar,
+            UiCaptureStart::File(_) => UiCaptureOpening::Arrange,
+            UiCaptureStart::Page(_) => {
+                capture.address().map_or(UiCaptureOpening::Arrange, UiCaptureOpening::Page)
             }
-            UiSampleStart::StressTable => UiSampleOpening::Page(UiPageAddress::StressTable),
+            UiCaptureStart::StressTable => UiCaptureOpening::Page(UiPageAddress::StressTable),
         }
     }
 
-    fn page(&self, address: &UiPageAddress) -> Option<&UiPageSample> {
+    fn page(&self, address: &UiPageAddress) -> Option<&UiPageCapture> {
         self.pages.iter().find(|page| page.address() == address)
     }
 
-    fn page_mut(&mut self, address: &UiPageAddress) -> Option<&mut UiPageSample> {
+    fn page_mut(&mut self, address: &UiPageAddress) -> Option<&mut UiPageCapture> {
         self.pages.iter_mut().find(|page| page.address() == address)
     }
 }
 
-/// What an input does on Arrange's sample: the arrows move the cursor, ENTER or a double-click opens the song's (from
+/// What an input does on Arrange's capture: the arrows move the cursor, ENTER or a double-click opens the song's (from
 /// the corner), a track's, a scene's or a clip's page, a click puts the cursor on what was clicked, and one click on
 /// the corner's gear or a `+` cell does what ENTER does there.
 fn perform_on_arrange(
@@ -257,13 +257,15 @@ fn perform_on_arrange(
     current: Option<&UiCursorPlace>,
     input: &UiPageInput,
     song: Option<UiPageAddress>,
-) -> UiSampleMove {
+) -> UiCaptureMove {
     match (input, current) {
         (UiPageInput::Key(key), Some(current)) if key == ENTER => opened(arrange, current, song),
         (UiPageInput::Key(key), Some(current)) => arrange_step(arrange, current, key),
         (UiPageInput::Click(place, _), _) if is_button_cell(place) => opened(arrange, place, song),
         (UiPageInput::Click(place, UiClickCount::Double), _) => opened(arrange, place, song),
-        (UiPageInput::Click(place, UiClickCount::Single), _) => UiSampleMove::Cursor(place.clone()),
-        _ => UiSampleMove::Nothing,
+        (UiPageInput::Click(place, UiClickCount::Single), _) => {
+            UiCaptureMove::Cursor(place.clone())
+        }
+        _ => UiCaptureMove::Nothing,
     }
 }

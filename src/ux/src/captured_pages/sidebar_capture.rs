@@ -1,27 +1,27 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The sidebar's sample, made from the tracker's own list pages: its modes, the box its list is filtered by, and each
+//! The sidebar's capture, made from the tracker's own list pages: its modes, the box its list is filtered by, and each
 //! mode's list, in groups where the mode has them (the Patterns mode's pattern groups, chosen in a picker); and the
 //! set's songs, from the tracker's list of songs, which the top bar's song button drops down.
 
 use llamatron_strings::text::window::MSG_WINDOW_PATTERN_GROUP;
 use serde::{Deserialize, Serialize};
 
+use crate::captured_pages::constants::SIDEBAR_FIRST_ROW;
 use crate::description::list::UiListDescription;
 use crate::description::sidebar::{
     UiButtonDescription, UiModeId, UiSidebarDescription, UiSidebarMode,
 };
 use crate::description::subwindow::UiDropdownAnchor;
-use crate::sample_pages::constants::SIDEBAR_FIRST_ROW;
 use crate::window::picker::{UiPicker, UiPickerFrame, UiPickerSubject};
 use crate::window::sidebar_state::UiSidebarState;
 use crate::window::targets::{UiTargetId, UiTargetTable};
 
-/// The sidebar's sample, as its file holds it.
+/// The sidebar's capture, as its file holds it.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
-pub struct UiSidebarSample {
+pub struct UiSidebarCapture {
     pub modes: Vec<UiSidebarMode>,
     pub filter: UiTargetId,
     pub lists: Vec<UiModeList>,
@@ -44,8 +44,8 @@ pub struct UiRowGroup {
     pub names: Vec<String>,
 }
 
-impl UiSidebarSample {
-    /// The mode shown where none is chosen: the one the sample shows.
+impl UiSidebarCapture {
+    /// The mode shown where none is chosen: the one the capture shows.
     pub fn first_mode(&self) -> Option<UiModeId> {
         self.modes.iter().find(|mode| mode.is_chosen).map(|mode| mode.id)
     }
@@ -95,7 +95,7 @@ impl UiSidebarSample {
         self.modes.iter().find(|mode| mode.target == target).map(|mode| mode.id)
     }
 
-    /// The current song's name: the set's first song, the samples holding one song, the current one.
+    /// The current song's name: the set's first song, the captures holding one song, the current one.
     pub fn current_song(&self) -> Option<&str> {
         self.songs.first().map(String::as_str)
     }
@@ -126,7 +126,7 @@ impl UiSidebarSample {
         groups.get(state.group % groups.len().max(1))
     }
 
-    /// The groups of rows of the mode shown; none for a mode the sample has no list for.
+    /// The groups of rows of the mode shown; none for a mode the capture has no list for.
     fn groups(&self, state: &UiSidebarState) -> &[UiRowGroup] {
         let mode = state.mode.or_else(|| self.first_mode());
         self.lists

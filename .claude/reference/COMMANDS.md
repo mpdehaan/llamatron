@@ -36,16 +36,16 @@ sh build.sh                    # llamatron, its backend within it, built into sr
                                #   with llamatron-helper, the development tool, whose subcommands that run the program refuse to when it is older than the code;
                                #   it checks what building needs first (Apple's command line tools, ALSA's headers, Rust), offering to install it
 ./llamatron.sh [SET]           # the tracker on a set, or a new set; never builds
-./new_llamatron.sh             # llamatron's window on its sample pages; never builds
-./new_llamatron.sh --sample NAME  # the window opened on one sample, as a person reaches it from Arrange; a wrong name is refused with the list
-./new_llamatron.sh --list-samples # every sample's name, with what the window opened on it shows; both options go with the samples in stage 1
+./new_llamatron.sh             # llamatron's window on its captured pages; never builds
+./new_llamatron.sh --capture NAME  # the window opened on one capture, as a person reaches it from Arrange; a wrong name is refused with the list
+./new_llamatron.sh --list-captures # every capture's name, with what the window opened on it shows; both options go with the captures in stage 1
 make newux-build               # development/scripts/build_window.sh (the page's type check and build, then the window's program,
                                #   src/target/release/llamatron-window), then the window opened; both names go when the window replaces the tracker
 make build-app                 # development/scripts/build_window.sh --app: the window packaged as a Mac app by Tauri's command-line tool,
                                #   copied to scratch/llamatron.app (never committed), apart from make newux-build's program
-make run-app [OPTIONS=...]     # opens scratch/llamatron.app, passing OPTIONS (--sample NAME, --list-samples) and printing its words in the terminal
+make run-app [OPTIONS=...]     # opens scratch/llamatron.app, passing OPTIONS (--capture NAME, --list-captures) and printing its words in the terminal
 make -f Makefile.dev test-page       # the page's tests, the built page run headless in Playwright's WebKit (fetched once into
-                                     #   scratch/playwright-browsers), opening no window; a picture of each sample in scratch/pictures/
+                                     #   scratch/playwright-browsers), opening no window; a picture of each capture in scratch/pictures/
 make -f Makefile.dev test-window     # the tests that need the real window, each opening it; run only by a person, never part of the check
 make -f Makefile.dev measure-window  # the window's speed: 200 presses, llamatron's own work and key to frame painted; run only when asked
 ```

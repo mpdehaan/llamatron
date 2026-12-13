@@ -101,7 +101,7 @@ static EVERYWHERE_KEYS: &[EverywhereKey] = &[
     },
     EverywhereKey {
         binding: &PageKeys::ABOUT,
-        action: |tracker| tracker.app.show_dialog(Box::new(AboutDialog::new())),
+        action: |tracker| tracker.app.show_dialog(Box::new(AboutDialog)),
         undo_recording: UndoRecording::Edit,
     },
     EverywhereKey {

@@ -160,8 +160,8 @@ fn grid(lines: Vec<String>) -> UiCharacterGrid {
     }
 }
 
-/// A page as one tab's sample, read from a screen with a tab box; none where a tab or side is of no kind known.
-pub fn tab_sample(lines: &[String], color: UiPageColor) -> Option<UiDetailsDescription> {
+/// A page as one tab's capture, read from a screen with a tab box; none where a tab or side is of no kind known.
+pub fn tab_capture(lines: &[String], color: UiPageColor) -> Option<UiDetailsDescription> {
     let mut targets = UiTargets::default();
     let sides = sides(lines, &mut targets, color)?;
     let row = tab_row(lines)?;
@@ -242,7 +242,7 @@ pub fn list_names(lines: &[String], heading: Option<&str>, new_row: &str) -> Vec
     names
 }
 
-/// The rows of a sample: its drawing's lines, its list's rows and heading, or its groups' tallest columns.
+/// The rows of a capture: its drawing's lines, its list's rows and heading, or its groups' tallest columns.
 pub fn rows_of(page: &UiDetailsDescription) -> u32 {
     if let Some(grid) = &page.grid {
         return cells(grid.lines.len());

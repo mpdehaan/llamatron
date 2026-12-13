@@ -98,7 +98,6 @@ pub const PROGRESSION: &str = "progression";
 pub(crate) const REPEAT: &str = "repeat";
 pub const ROOT: &str = "root";
 pub const ROW: &str = "row";
-pub const RULE: &str = "rule";
 pub const SCALE: &str = "scale";
 pub const SCALE_SOURCE: &str = "scale_source";
 pub const SCENE: &str = "scene";

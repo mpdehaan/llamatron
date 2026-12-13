@@ -7,7 +7,7 @@ use llamatron_strings::text::window::ActionTitle;
 use super::*;
 use crate::keys::constants::O;
 use crate::lights::{UiLightId, UiLightState};
-use crate::testing::constants::SAMPLE_TRACK;
+use crate::testing::constants::CAPTURE_TRACK;
 use crate::window::engine_request::UiFileChoice;
 use crate::window::input::{UiChosenAction, UiKeyStroke, UiModifiers};
 
@@ -93,7 +93,7 @@ fn escape_closes_one_page_and_a_click_on_the_back_arrow_every_page_over_arrange(
     window.trail.open(UiPageAddress::Scene { scene: scene.to_string() });
     window.perform(key("Escape"));
     assert_eq!(window.trail.top().address, clip);
-    let home = window.samples.top_bar().home.target;
+    let home = window.captures.top_bar().home.target;
     window.perform(UiUserInput::Pointer(UiPointerPress {
         target: home,
         button: UiPointerButton::Main,
@@ -159,7 +159,7 @@ fn the_top_bar_shows_the_sets_file_name_its_buttons_and_the_songs_button_in_orde
         UiActionId::SongWizard,
     ];
     assert_eq!(set, expected);
-    assert_eq!(Some(bar.song.name.as_str()), window.samples.sidebar_sample().current_song());
+    assert_eq!(Some(bar.song.name.as_str()), window.captures.sidebar_capture().current_song());
     let song_parts =
         [&bar.song.settings, &bar.song.songs].map(|part| part.as_ref().map(|b| b.action));
     assert_eq!(song_parts, [Some(UiActionId::SongSettings), Some(UiActionId::Songs)]);
@@ -234,7 +234,7 @@ fn the_songs_button_drops_down_the_songs_by_name_then_add_under_the_songs_name()
     let mut window = UiWindow::default();
     window.perform(choose(UiActionId::Songs));
     let anchor = UiDropdownAnchor::TopBarButton(UiActionId::SongSettings);
-    let songs = window.samples.sidebar_sample().songs_by_name();
+    let songs = window.captures.sidebar_capture().songs_by_name();
     let rows = [songs, vec![MSG_WINDOW_ADD_SONG_ROW.to_string()]].concat();
     assert_eq!(dropdown(&window), Some((rows, anchor)));
     window.perform(key("ArrowDown"));
@@ -306,7 +306,7 @@ fn the_back_arrow_stands_over_every_page_but_arrange_and_play_listens_on_a_clips
 #[test]
 fn f1_opens_the_keys_list_and_escape_closes_it_before_the_page_under_it() {
     let mut window = UiWindow::default();
-    window.trail.open(UiPageAddress::Track { track: SAMPLE_TRACK.to_string() });
+    window.trail.open(UiPageAddress::Track { track: CAPTURE_TRACK.to_string() });
     window.perform(key("F1"));
     assert!(window.has_subwindow());
     window.perform(key("Escape"));
@@ -334,7 +334,7 @@ fn the_keys_list_closes_every_way_from_every_area() {
         let openers = [key("F1"), keys_button()].into_iter().cycle();
         for (opener, closer) in openers.zip(closers.clone()) {
             let mut window = UiWindow::default();
-            window.trail.open(UiPageAddress::Track { track: SAMPLE_TRACK.to_string() });
+            window.trail.open(UiPageAddress::Track { track: CAPTURE_TRACK.to_string() });
             window.perform(UiUserInput::Region(UiRegionClick { region }));
             window.perform(opener);
             assert!(window.has_subwindow(), "{region:?}");
@@ -470,9 +470,9 @@ fn the_song_pages_save_save_as_and_delete_each_ask_first_and_yes_alone_does_the_
     };
     let shown: Vec<UiActionId> = described.buttons.iter().map(|button| button.action).collect();
     assert_eq!(shown, [UiActionId::SaveSong, UiActionId::SaveSongAs, UiActionId::DeleteSong]);
-    let song = window.samples.sidebar_sample().current_song().unwrap_or_default().to_string();
+    let song = window.captures.sidebar_capture().current_song().unwrap_or_default().to_string();
     window.perform(choose(UiActionId::DeleteSong));
-    assert_eq!(window.samples.sidebar_sample().songs.len(), 1, "the sample set holds one song");
+    assert_eq!(window.captures.sidebar_capture().songs.len(), 1, "the capture set holds one song");
     assert!(window.notice.is_refusal && !window.has_subwindow(), "the last song is refused");
     window.confirm(UiConfirmation::delete_song(&song, ActionTitle::DELETE));
     let (title, text, cursor) = confirmation(&window).expect("Delete asks first");
@@ -490,8 +490,11 @@ fn the_song_pages_save_save_as_and_delete_each_ask_first_and_yes_alone_does_the_
         panic!("Save As asks the file's name in a box");
     };
     let target = text_box.target;
-    window.perform(UiUserInput::Text(UiTextEntry { target, text: SAMPLE_TRACK.to_string() }));
-    assert_eq!(confirmation(&window).and_then(|(_, text, _)| text), Some(SAMPLE_TRACK.to_string()));
+    window.perform(UiUserInput::Text(UiTextEntry { target, text: CAPTURE_TRACK.to_string() }));
+    assert_eq!(
+        confirmation(&window).and_then(|(_, text, _)| text),
+        Some(CAPTURE_TRACK.to_string())
+    );
     window.perform(key("Escape"));
     assert!(!window.has_subwindow() && window.notice.text.is_empty(), "ESC refuses");
     window.perform(choose(UiActionId::SaveSong));

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The numbers a sample's targets take, one after another, so that no two of one description share one.
+//! The numbers a capture's targets take, one after another, so that no two of one description share one.
 
 use llamatron_ux::window::targets::UiTargetId;
 

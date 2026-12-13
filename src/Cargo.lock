@@ -2316,7 +2316,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "llamatron-ux-samples"
+name = "llamatron-ux-captures"
 version = "0.1.0"
 dependencies = [
  "llamatron-core",
