@@ -1,0 +1,186 @@
+/* llamatron: a music program */
+/* Copyright (C) 2026  Michael DeHaan */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The box turning on and off (src/shell/Boot.tsx): a layer over the window, the circuit board seen deep under clear
+   glass through every pane, each pane's glass over it with its tint, its reflections and the shadow its bezel casts
+   down onto the board, its backlight rising and fading, the main glass's dots, and the program's name glowing while
+   the box is off or turning on. The layer's numbers come from its clock: --board-lit, --phosphor, --glow,
+   --lights-on and --cover, each 0 to 1 but the lights lit, a count. */
+
+.boot {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  opacity: var(--cover);
+}
+
+.boot-board {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--board-depth);
+}
+
+/* The board, further down than the glass: softened by its depth, a little smaller, moving a little against the
+   pointer; its colors and contrast as they are. */
+.board {
+  position: absolute;
+  inset: 0;
+  opacity: var(--board-lit);
+  filter: blur(var(--board-blur)) brightness(var(--board-brightness)) saturate(var(--board-saturation));
+  transform: translate(calc(var(--tilt-x) * var(--board-parallax)), calc(var(--tilt-y) * var(--board-parallax)))
+    scale(var(--board-scale));
+}
+
+/* The board's picture and, over it, what the page lights and the printed words, each filling the board as the other
+   does, cut to the window at its middle. */
+.board-picture,
+.board-live {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.board-picture {
+  object-fit: cover;
+}
+
+.board-live svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.board .marking {
+  font-family: var(--font-labels);
+  font-weight: var(--label-weight);
+  letter-spacing: var(--label-spacing);
+}
+
+.board .silkscreen {
+  font-family: var(--font-labels);
+  font-weight: var(--board-silk-weight);
+  letter-spacing: var(--label-spacing);
+}
+
+/* A light is lit while fewer lights than its place are out; the power light is the first. */
+.board .light .lit {
+  opacity: clamp(0, calc(var(--lights-on) - var(--light)), 1);
+}
+
+/* A lit segment of the red display: its light through the red window, blooming round it. */
+.board .segment.lit {
+  fill: var(--display-lit);
+}
+
+.boot[data-stage='self-test'] .status-light .lit {
+  animation: light-blinks calc(var(--boot-blink) * 2) steps(1) infinite;
+  animation-delay: calc(var(--light) * var(--boot-blink) / 2);
+}
+
+.boot[data-stage='flicker'] .flickers .lit {
+  animation: light-blinks var(--flicker-time) steps(1) infinite;
+  animation-delay: calc(var(--light) * var(--flicker-time) / 3);
+}
+
+@keyframes light-blinks {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* A pane's glass: clear, faintly tinted; its backlight rising to cover the board, its glow peaking and settling. */
+.boot-pane {
+  position: fixed;
+  box-sizing: border-box;
+  border-radius: var(--glass-corner);
+  background: var(--glass-clear);
+  box-shadow: var(--glass-bezel), 0 0 calc(var(--glow) * var(--glow-spread)) var(--glass-backlight);
+  overflow: hidden;
+}
+
+.boot-pane::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--glass-backlight);
+  opacity: var(--phosphor);
+  filter: brightness(calc(1 + var(--glow) * var(--glow-peak)));
+}
+
+/* The well the board lies in, a few inches below the glass: its top wall, lit, darkening as it goes down, and its
+   right wall in shade, each as deep as the pane's depth, leaning with the pointer as the board does, so that the eye
+   sees down past the glass. */
+.boot-pane {
+  --well-depth: min(var(--well-depth-most), calc(var(--pane-height) * var(--well-share)));
+  --well-top: max(0px, calc(var(--well-depth) * (1 + var(--tilt-y) * var(--well-lean))));
+  --well-right: max(0px, calc(var(--well-depth) * (1 - var(--tilt-x) * var(--well-lean))));
+}
+
+.well-top,
+.well-right {
+  position: absolute;
+  inset: 0;
+}
+
+.well-top {
+  background: linear-gradient(to bottom, var(--well-lit) 0, var(--well-shade) var(--well-top));
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--well-right)) var(--well-top), 0 var(--well-top));
+}
+
+.well-right {
+  background: linear-gradient(to left, var(--well-side) 0, var(--well-shade) var(--well-right));
+  clip-path: polygon(100% 0, 100% 100%, calc(100% - var(--well-right)) 100%,
+    calc(100% - var(--well-right)) var(--well-top));
+}
+
+/* The glass when the box is off: a glossy sheen across it and a bright line along its top edge, sliding a little with
+   the pointer as a reflection does, so that it reads as glass over the board. */
+.boot-sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity var(--sheen-time);
+  box-shadow: var(--sheen-edge);
+  background: var(--sheen);
+  background-size: 200% 100%;
+  background-position: calc(50% - var(--tilt-x) * var(--sheen-slide)) 0;
+}
+
+.boot[data-stage='off'] .boot-sheen,
+.boot[data-stage='glow'] .boot-sheen {
+  opacity: 1;
+}
+
+/* The glass's own surface over all: the bezel's shadow falling onto the board below its edges, a bright rim at the
+   glass's top edge, and the room's light reflected in it, a broad sheen and a narrow band. */
+.boot-pane::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  box-shadow: var(--glass-depth-shadow);
+  background: var(--glass-reflection);
+}
+
+/* The main glass's dots, drawn in the screen's device pixels. */
+.boot-dots {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+}
+
+.top-bar .home {
+  transition: color var(--power-glow-time), text-shadow var(--power-glow-time);
+}
+
+:root[data-power] .top-bar .home {
+  color: var(--power-ink);
+  text-shadow: var(--power-glow);
+}

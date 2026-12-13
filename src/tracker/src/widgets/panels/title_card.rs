@@ -132,7 +132,15 @@ fn shaded_style(color: Rgb, level: f64) -> String {
     Style::words_of(&[&Style::rgb_parts(red, green, blue), ON_BLACK])
 }
 
-type TitleCell = Option<(char, String)>;
+/// A lit cell of the title: its character, its color and how bright it is, 0 to 1.
+#[derive(Clone, Copy)]
+struct LitCell {
+    character: char,
+    color: Rgb,
+    level: f64,
+}
+
+type TitleCell = Option<LitCell>;
 
 fn line_from_cells(cells: &[TitleCell]) -> Text {
     let black = Style::words_of(&[styles::DEFAULT, ON_BLACK]);
@@ -141,7 +149,7 @@ fn line_from_cells(cells: &[TitleCell]) -> Text {
     let mut style: Option<String> = None;
     for cell in cells {
         let (character, cell_style) = match cell {
-            Some((character, style)) => (*character, style.clone()),
+            Some(lit) => (lit.character, shaded_style(lit.color, lit.level)),
             None => (' ', black.clone()),
         };
         if style.as_ref() != Some(&cell_style) && !run.is_empty() {
@@ -161,9 +169,8 @@ fn centered_text(text: &str, width: usize, color: Rgb, level: f64) -> Text {
     let mut cells: Vec<TitleCell> = vec![None; width];
     if level > 0.0 {
         let left = centered_start(width, cell_width(text));
-        let style = shaded_style(color, level);
         for (offset, character) in text.chars().enumerate().take(width.saturating_sub(left)) {
-            cells[left + offset] = Some((character, style.clone()));
+            cells[left + offset] = Some(LitCell { character, color, level });
         }
     }
     line_from_cells(&cells)
@@ -177,6 +184,17 @@ pub(crate) fn title_lines(
 ) -> Vec<Text> {
     let card = TitleCard { height, elapsed, duration, prompt: PromptVisibility::Hidden };
     card.draw(width, &mut Map::default())
+}
+
+/// How bright each cell of the title's letters and of the scanner under them is, 0 to 1, at a time into the title in
+/// seconds: the title for a front end that draws it in its own way.
+pub fn title_levels(width: usize, height: usize, elapsed: f64) -> Vec<Vec<f64>> {
+    let card = TitleCard { height, elapsed, duration: None, prompt: PromptVisibility::Hidden };
+    let level = |cell: &TitleCell| cell.map_or(0.0, |lit| lit.level);
+    card.cells(&card.layout(width), width)
+        .iter()
+        .map(|row| row.iter().map(level).collect())
+        .collect()
 }
 
 pub(crate) fn start_lines(width: usize, height: usize, elapsed: f64) -> Vec<Text> {
@@ -210,7 +228,7 @@ struct LetterRow<'a> {
     line: i64,
     column: usize,
     text: &'a str,
-    style: &'a str,
+    level: f64,
 }
 
 impl TitleCard {
@@ -235,11 +253,17 @@ impl TitleCard {
         last + 1
     }
 
+    /// The title's letters and the scanner under them, cell by cell.
+    fn cells(&self, layout: &TitleLayout, width: usize) -> Vec<Vec<TitleCell>> {
+        let mut cells: Vec<Vec<TitleCell>> = vec![vec![None; width]; self.height];
+        self.draw_letters(layout, &mut cells);
+        self.draw_scanner(layout, &mut cells);
+        cells
+    }
+
     fn lines(&self, width: usize) -> Vec<Text> {
         let layout = self.layout(width);
-        let mut cells: Vec<Vec<TitleCell>> = vec![vec![None; width]; self.height];
-        self.draw_letters(&layout, &mut cells);
-        self.draw_scanner(&layout, &mut cells);
+        let cells = self.cells(&layout, width);
         let mut lines: Vec<Text> = cells.iter().map(|row| line_from_cells(row)).collect();
         self.draw_address(&layout, width, &mut lines);
         self.draw_prompt(&layout, width, &mut lines);
@@ -248,19 +272,15 @@ impl TitleCard {
 
     fn draw_letters(&self, layout: &TitleLayout, cells: &mut [Vec<TitleCell>]) {
         let word = about::MSG_SPLASH_WORD;
-        let style = shaded_style(TITLE_BLUE, ease(self.elapsed / FADE_IN_SECONDS) * layout.fade);
+        let level = ease(self.elapsed / FADE_IN_SECONDS) * layout.fade;
         let count = cell_width(word);
         let mut column = layout.left;
         for (index, letter) in word.chars().enumerate() {
             let rows = scaled_letter(letter, layout.scale);
             let wave = wave_offset(self.elapsed, index, count);
             for (row, text) in rows.iter().enumerate() {
-                let letter_row = LetterRow {
-                    line: layout.top as i64 + row as i64 - wave,
-                    column,
-                    text,
-                    style: &style,
-                };
+                let letter_row =
+                    LetterRow { line: layout.top as i64 + row as i64 - wave, column, text, level };
                 draw_row(cells, &letter_row);
             }
             column += rows.first().map_or(0, |row| cell_width(row)) + LETTER_GAP * layout.scale;
@@ -271,12 +291,12 @@ impl TitleCard {
         let Some(line) = cells.get_mut(layout.top + SCANNER_ROW) else {
             return;
         };
-        let block = about::MSG_BLOCK.chars().next().unwrap_or(' ');
+        let character = about::MSG_BLOCK.chars().next().unwrap_or(' ');
         for offset in 0..layout.letters_width {
-            let level = scanner_level(offset, layout.letters_width, self.elapsed);
+            let level = scanner_level(offset, layout.letters_width, self.elapsed) * layout.fade;
             let cell_column = layout.left + offset;
             if level > 0.0 && cell_column < line.len() {
-                line[cell_column] = Some((block, shaded_style(SCANNER_BLUE, level * layout.fade)));
+                line[cell_column] = Some(LitCell { character, color: SCANNER_BLUE, level });
             }
         }
     }
@@ -315,7 +335,8 @@ fn draw_row(cells: &mut [Vec<TitleCell>], row: &LetterRow<'_>) {
     for (offset, character) in row.text.chars().enumerate() {
         let cell_column = row.column + offset;
         if character != ' ' && cell_column < cells_line.len() {
-            cells_line[cell_column] = Some((character, row.style.to_string()));
+            cells_line[cell_column] =
+                Some(LitCell { character, color: TITLE_BLUE, level: row.level });
         }
     }
 }

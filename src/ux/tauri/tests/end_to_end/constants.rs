@@ -21,9 +21,14 @@ pub(crate) const DROPDOWN_PICTURE: &str = "dropdown";
 /// The top bar's clock's name, as the door reports it, by its mark on the page
 /// (`src/ux/tauri/web/src/shell/TopBar.tsx`).
 pub(crate) const CLOCK: &str = "clock";
-/// The top bar's program name, at its left; and the set's file name after it, which is cut at its right where the bar
-/// is crowded.
-pub(crate) const HOME: &str = "home";
+/// What the box's boot does, by the page's names (`src/ux/tauri/web/src/shell/Boot.tsx`), which name its pictures
+/// too: turning on, turning off, and off.
+pub(crate) const BOOTING: &str = "boot";
+pub(crate) const SHUTTING_DOWN: &str = "shutdown";
+pub(crate) const OFF: &str = "off";
+/// The boot's pictures in each of its stages, at a third and two thirds of the way through.
+pub(crate) const PICTURES_A_STAGE: [u32; 2] = [1, 2];
+/// The set's file name, after the program's name, which is cut at its right where the bar is crowded.
 pub(crate) const NAMES: &str = "set-name";
 /// The mark of a button lit on the page (`src/ux/tauri/web/src/widgets/ButtonBar.tsx`).
 pub(crate) const LIT: &str = "lit";

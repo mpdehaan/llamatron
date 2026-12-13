@@ -23,13 +23,14 @@ use llamatron_strings::text::labels::{Crumb, PageName};
 use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_ADD_SONG_ROW, MSG_WINDOW_NOT_BUILT};
 
 use crate::actions::bars::{
-    DIALOG_BUTTONS, SIDEBAR_FOOT, SONG_PAGE_BUTTONS, TOP_BAR, TOP_BAR_ORDER, TOP_BAR_SET,
-    TOP_BAR_SONG, VIEW_SWITCH,
+    DIALOG_BUTTONS, SIDEBAR_FOOT, SONG_PAGE_BUTTONS, TOP_BAR, TOP_BAR_ORDER, TOP_BAR_POWER,
+    TOP_BAR_SET, TOP_BAR_SONG, VIEW_SWITCH,
 };
 use crate::actions::menus::{exports, system_items_taken};
 use crate::actions::{
     action_for, find, standing, UiActionId, UiActionScope, UiActionStanding, UiUserAction,
 };
+use crate::description::boot::{UiBootDescription, BOOT_TIMES, SHUTDOWN_TIMES};
 use crate::description::button_bar::{action_button, bar_buttons, UiBarButton};
 use crate::description::details::{UiTabId, UiViewSwitch};
 use crate::description::info_bar::UiInfoBarDescription;
@@ -43,8 +44,10 @@ use crate::keys::chords::UiKeyChord;
 use crate::keys::constants::{DOWN, ENTER, LEFT, RIGHT, UP};
 use crate::keys::key_names::tracker_key;
 use crate::lights::UiLightReport;
+use crate::sample_pages::constants::SPLASH;
 use crate::sample_pages::moves::{sidebar_step, UiSampleMove};
 use crate::sample_pages::page_sample::UiPageFile;
+use crate::sample_pages::sample_file::read_made;
 use crate::sample_pages::sample_start::{UiSampleOpening, UiSampleStart};
 use crate::sample_pages::UiSamplePages;
 use crate::subwindows::confirmation::{UiAnswer, UiConfirmation};
@@ -76,8 +79,8 @@ pub enum UiPageInput {
 
 /// One window: the pages open with where each one's cursor is, where the person is in the sidebar, the region the keys
 /// go to, which of the top bar's buttons the keys' cursor is on there (counted from its left), the subwindow open over
-/// the page and, while it is a picker, the picker; what the info bar tells until the next input, and what was last
-/// described of each region.
+/// the page and, while it is a picker, the picker; what the info bar tells until the next input, what was last
+/// described of each region, the boot, until it is described, and whether the box's look is switched off.
 pub struct UiWindow {
     samples: UiSamplePages,
     trail: UiPageTrail,
@@ -91,6 +94,8 @@ pub struct UiWindow {
     notice: UiInfoBarDescription,
     described: UiDescribedRegions,
     revision: u64,
+    boot: Option<UiBootDescription>,
+    is_off: bool,
 }
 
 /// What the window last described of each region, so that a region the same as then is left out.
@@ -112,7 +117,8 @@ impl Default for UiWindow {
             trail: UiPageTrail::at_arrange(),
             sidebar: UiSidebarState::default(),
             key_region: UiKeyRegion::Page,
-            top_bar_cursor: 0,
+            // The keys reach the top bar past the power button, which only Left reaches.
+            top_bar_cursor: TOP_BAR_POWER.len(),
             subwindow: unreadable_pages(UiPageFile::unreadable())
                 .unwrap_or(UiSubwindowDescription::Closed),
             picker: None,
@@ -121,6 +127,12 @@ impl Default for UiWindow {
             notice: UiInfoBarDescription::default(),
             described: UiDescribedRegions::default(),
             revision: 0,
+            boot: Some(UiBootDescription {
+                times: BOOT_TIMES,
+                shutdown: SHUTDOWN_TIMES,
+                splash: read_made(SPLASH),
+            }),
+            is_off: false,
         }
     }
 }
@@ -145,8 +157,15 @@ impl UiWindow {
     }
 
     /// What an input does: the window changes, and the engine is asked for what only it can do. A refusal, or a file
-    /// chosen or dropped, shows until the next input.
+    /// chosen or dropped, shows until the next input. While the box is switched off, a key or a click only switches it
+    /// back on.
     pub fn perform(&mut self, input: UiUserInput) -> Vec<UiEngineRequest> {
+        if self.is_off {
+            if is_power_on(&input) {
+                self.switch_power();
+            }
+            return Vec::new();
+        }
         self.notice = UiInfoBarDescription::default();
         match input {
             UiUserInput::Key(stroke) => {
@@ -165,7 +184,8 @@ impl UiWindow {
         Vec::new()
     }
 
-    /// What the window shows now, region by region; a region the same as when last described is left out.
+    /// What the window shows now, region by region; a region the same as when last described is left out, and the
+    /// boot is described once, in the first.
     pub fn description(&mut self) -> UiWindowDescription {
         self.revision += 1;
         let mut page = self.describe_page();
@@ -198,6 +218,7 @@ impl UiWindow {
             info_bar: changed(&mut described.info_bar, info_bar),
             legend: changed(&mut described.legend, legend),
             system_items_taken: taken,
+            boot: self.boot.take(),
         }
     }
 
@@ -227,6 +248,8 @@ impl UiWindow {
         };
         UiTopBarDescription {
             home: sample.home.clone(),
+            power: action_button(self, UiActionId::Power),
+            is_off: self.is_off,
             is_over_arrange: *self.page_address() != UiPageAddress::Arrange,
             set_name: sample.set_name.clone(),
             is_set_unsaved: sample.is_set_unsaved,
@@ -373,6 +396,11 @@ impl UiWindow {
         if let Some(region) = stepped.copied() {
             self.give_keys(region);
         }
+    }
+
+    /// The box's look switched off, or back on, the page playing its boot again; nothing else changes.
+    pub(crate) fn switch_power(&mut self) {
+        self.is_off = !self.is_off;
     }
 
     pub(crate) fn is_playing(&self) -> bool {
@@ -910,6 +938,18 @@ impl UiWindow {
     fn sidebar_place(&self, target: UiTargetId) -> Option<UiCursorPlace> {
         UiTargetTable::of(self.sidebar().list.places()).place(target).cloned()
     }
+}
+
+/// Whether an input switches a box that is off back on: any key, any click, or a button or menu item chosen, so that
+/// no one is left before a dark window.
+fn is_power_on(input: &UiUserInput) -> bool {
+    matches!(
+        input,
+        UiUserInput::Key(_)
+            | UiUserInput::Action(_)
+            | UiUserInput::Pointer(_)
+            | UiUserInput::Region(_)
+    )
 }
 
 /// A region's description where it differs from the one last described, which it then becomes.

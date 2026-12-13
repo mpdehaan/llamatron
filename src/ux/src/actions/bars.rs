@@ -11,6 +11,9 @@ use crate::actions::UiActionId;
 /// A bar's buttons in order, group by group.
 pub type UiBarGroups = &'static [&'static [UiActionId]];
 
+/// The top bar's first button, the program's name at its left: the box's power button.
+pub static TOP_BAR_POWER: UiBarGroups = &[&[UiActionId::Power]];
+
 /// The top bar's set's buttons, after the song's button, on every page: the set's File/Global page, Open, Save, Export
 /// and the Song wizard.
 pub static TOP_BAR_SET: UiBarGroups = &[&[
@@ -37,9 +40,9 @@ pub static TOP_BAR: UiBarGroups = &[
     &[UiActionId::KeysList],
 ];
 
-/// The top bar's buttons from its left, after the set's file name: the song's button's two parts right beside the
-/// name, the set's buttons, then those filling from its right.
-pub const TOP_BAR_ORDER: [UiBarGroups; 3] = [TOP_BAR_SONG, TOP_BAR_SET, TOP_BAR];
+/// The top bar's buttons from its left: the power button, the program's name; then, after the set's file name, the
+/// song's button's two parts right beside the name, the set's buttons, then those filling from its right.
+pub const TOP_BAR_ORDER: [UiBarGroups; 4] = [TOP_BAR_POWER, TOP_BAR_SONG, TOP_BAR_SET, TOP_BAR];
 
 /// The button over a pattern page's glass, at its top right, beside the name of the view shown (1158); a page's other
 /// actions are keys alone.
@@ -61,7 +64,8 @@ pub static SONG_PAGE_BUTTONS: UiBarGroups =
 pub static CONFIRM_BUTTONS: UiBarGroups = &[&[UiActionId::Yes, UiActionId::No]];
 
 /// Every bar of buttons.
-pub const ALL_BARS: [UiBarGroups; 8] = [
+pub const ALL_BARS: [UiBarGroups; 9] = [
+    TOP_BAR_POWER,
     TOP_BAR_SET,
     TOP_BAR_SONG,
     TOP_BAR,

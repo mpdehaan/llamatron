@@ -4,6 +4,7 @@
 //! llamatron-helper: llamatron's development tool, a subcommand for each check, comparison, generated file,
 //! measurement and chore of the work, listed when it is run with no arguments; each answers --help.
 
+mod circuit_board;
 mod comparing;
 mod constants;
 mod digests;
@@ -23,6 +24,7 @@ mod stale_build;
 mod steps;
 mod subcommands;
 mod text;
+mod title_screen;
 mod workspace;
 
 use std::process::ExitCode;

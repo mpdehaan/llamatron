@@ -11,12 +11,12 @@
 //! edits first on the glass, and Arrange stands whole in place. Measured only when asked, in the real window: a key's
 //! answer is painted inside the budget.
 
-use llamatron_ux::actions::bars::{TOP_BAR, TOP_BAR_ORDER};
+use llamatron_ux::actions::bars::{UiBarGroups, TOP_BAR, TOP_BAR_ORDER};
 use llamatron_ux::actions::UiActionStanding;
 use llamatron_ux::sample_pages::sample_start::UiSampleStart;
 use serde::Deserialize;
 
-use crate::constants::{CLOCK, HOME, NAMES};
+use crate::constants::{CLOCK, NAMES};
 use crate::{UiDoorStep, UiPageBox, UiPageDoor, UiPressTimes};
 
 /// The presses a measurement walks, and the share of them whose change must show on the first frame after the key.
@@ -213,8 +213,9 @@ fn legend_problems(shown: &UiShownLegend, facts: &UiWindowFacts) -> Vec<String> 
     problems
 }
 
-/// What is wrong with a top bar beside Arrange's: from its left, not the program's name, the set's file name, the
-/// song's button's two parts and the set's buttons in the order the top bar lists them; Preview pattern shown where it
+/// What is wrong with a top bar beside Arrange's: from its left, not the program's name (the power button), the set's
+/// file name, the song's button's two parts and the set's buttons in the order the top bar lists them; Preview pattern
+/// shown where it
 /// cannot apply or missing where it can; the clock not farthest right; and anything else moved (the set's file name by
 /// its left edge, as it is cut at its right where the bar is crowded).
 fn top_bar_problems(
@@ -223,13 +224,14 @@ fn top_bar_problems(
     preview: UiActionStanding,
 ) -> Vec<String> {
     let mut problems = Vec::new();
-    let leading_bars = TOP_BAR_ORDER.iter().take_while(|bar| **bar != TOP_BAR);
-    let actions = leading_bars.flat_map(|bar| bar.iter()).flat_map(|group| group.iter());
-    let leading: Vec<String> = [HOME, NAMES]
-        .map(String::from)
-        .into_iter()
-        .chain(actions.map(|id| format!("{id:?}")))
-        .collect();
+    // The power button, the program's name, stands left of the set's file name; the rest of the order follows it.
+    let mut leading_bars = TOP_BAR_ORDER.iter().take_while(|bar| **bar != TOP_BAR);
+    let named = |bar: &UiBarGroups| -> Vec<String> {
+        bar.iter().flat_map(|group| group.iter()).map(|id| format!("{id:?}")).collect()
+    };
+    let power = leading_bars.next().map(named).unwrap_or_default();
+    let leading: Vec<String> =
+        [power, vec![NAMES.to_string()], leading_bars.flat_map(named).collect()].concat();
     let shown: Vec<String> =
         things.iter().take(leading.len()).map(|thing| thing.name.clone()).collect();
     if shown != leading {

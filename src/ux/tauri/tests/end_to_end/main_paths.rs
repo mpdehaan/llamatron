@@ -7,6 +7,7 @@
 //! paths come from what the window offers: Arrange's first track, scene and clip, each opened by a double-click, by
 //! ENTER and by J where J applies there, a clip's pattern by J from the clip's page; the first row of every sidebar
 //! mode, opened the same three ways; every button of the top bar but those that sound or ask the system for a file;
+//! the power button, the box switched off and woken by a click on a cell and by a key, the window then as before;
 //! the keys list opened and closed. Each page is left by ESC or by the back arrow, in turn, back to Arrange; Arrange
 //! must open a track again after each button and dialog. Every kind of page the samples hold must have been opened.
 
@@ -28,7 +29,7 @@ use serde_json::Value;
 use crate::details::JUMP;
 use crate::tour::UiTour;
 use crate::window::UiStopReport;
-use crate::UiDoorStep;
+use crate::{boot, UiDoorStep};
 
 /// The keys a person opens and leaves with, as the web engine names them.
 const ENTER: &str = "Enter";
@@ -39,10 +40,16 @@ const RIGHT: &str = "ArrowRight";
 /// The digits that choose the second and third of the sidebar's modes.
 const SECOND_MODE: &str = "2";
 const THIRD_MODE: &str = "3";
-/// The top bar's buttons this walk never presses: those that sound (no test plays through the speakers) and Open,
-/// which shows the system's chooser of files, a window of its own.
-const NEVER_PRESSED: [UiActionId; 4] =
-    [UiActionId::PreviewPattern, UiActionId::Play, UiActionId::Listen, UiActionId::Open];
+/// The top bar's buttons this walk never presses: those that sound (no test plays through the speakers); Open, which
+/// shows the system's chooser of files, a window of its own; and Power, which switches the box off and has a walk of its
+/// own (boot.rs).
+const NEVER_PRESSED: [UiActionId; 5] = [
+    UiActionId::PreviewPattern,
+    UiActionId::Play,
+    UiActionId::Listen,
+    UiActionId::Open,
+    UiActionId::Power,
+];
 
 /// The ways a person opens what they point at.
 #[derive(Clone, Copy, Debug)]
@@ -206,6 +213,11 @@ pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
     every_top_bar_button_answers_and_arrange_still_opens(&mut walk);
     the_export_dialog_lists_every_export_and_cancel_closes_it(&mut walk);
     the_song_list_closes_when_the_pointer_leaves_it(&mut walk);
+    boot::the_power_button_switches_the_box_off_and_a_click_or_a_key_wakes_it(
+        walk.tour,
+        &first_track(),
+    );
+    walk.arrange_still_opens(&format!("{:?}", UiActionId::Power));
     the_keys_list_opens_and_closes_and_arrange_still_opens(&mut walk);
     every_kind_of_page_the_samples_hold_was_opened(&mut walk);
 }

@@ -33,6 +33,7 @@ pub(crate) const COMPARE_RENDER: &str = "compare-render";
 pub(crate) const COMPARE_SAVE: &str = "compare-save";
 pub(crate) const COMPARE_TIMELINE: &str = "compare-timeline";
 pub(crate) const COMPARE_WAV: &str = "compare-wav";
+pub(crate) const GENERATE_BOOT_ART: &str = "generate-boot-art";
 pub(crate) const GENERATE_KEYMAP: &str = "generate-keymap";
 pub(crate) const GENERATE_SCREENSHOTS: &str = "generate-screenshots";
 pub(crate) const SHOW_HEADROOM: &str = "show-headroom";

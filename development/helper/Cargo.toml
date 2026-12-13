@@ -30,6 +30,9 @@ llamatron-backend = { path = "../../src/backend" }
 llamatron-music-theory = { path = "../../src/music_theory" }
 llamatron-checks = { path = "../checks" }
 sha2 = "0.10"
+png = "0.18"
+resvg = { version = "0.51.0", default-features = false }
+jpeg-encoder = "0.7.1"
 
 [lints]
 workspace = true

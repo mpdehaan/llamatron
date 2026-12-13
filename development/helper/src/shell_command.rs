@@ -335,8 +335,11 @@ mod tests {
     const PIPED_BUILD: &str = "cargo build -q 2>&1 | grep error";
     const REDIRECT_INTO_REPOSITORY: &str = "echo text > src/written.rs";
     const SED_ON_A_REPOSITORY_FILE: &str = "sed -i '' 's/old/new/' README.md";
-    const SED_ON_A_WORKTREES_FILE: &str =
-        "sed -i '' 's/old/new/' scratch/worktrees/run/src/core/src/lib.rs";
+    /// A worktree standing in the scratch folder and a file of it, made by the test, since an edit in place is judged
+    /// only of a file that is there; and the start of an edit of it in place.
+    const TEST_WORKTREE: &str = "shell-command-test";
+    const WORKTREE_FILE: &str = "lib.rs";
+    const SED_IN_PLACE: &str = "sed -i '' 's/old/new/'";
     const WRITE_INTO_A_WORKTREES_SCRATCH: &str =
         "echo text > scratch/worktrees/run/scratch/notes.txt";
     const INLINE_WRITER: &str = "python3 -c \"open('notes.txt', 'w').write('x')\"";
@@ -358,18 +361,26 @@ mod tests {
     fn a_followed_build_a_piped_check_a_write_into_the_repository_and_an_inline_writer_are_refused()
     {
         let top = repository();
-        for command in [
+        let worktree = top.join(SCRATCH).join(WORKTREES).join(TEST_WORKTREE);
+        let worktree_file = worktree.join(WORKTREE_FILE);
+        std::fs::create_dir_all(&worktree).expect("the worktree's folder is made");
+        std::fs::write(&worktree_file, "").expect("the worktree's file is made");
+        let sed_on_a_worktrees_file = format!("{SED_IN_PLACE} {}", worktree_file.display());
+        let passed: Vec<&str> = [
             FOLLOWED_BUILD,
             FOLLOWED_CLIPPY_ON_A_PATH,
             FOLLOWED_CHECK_SCRIPT,
             PIPED_CHECK,
             REDIRECT_INTO_REPOSITORY,
             SED_ON_A_REPOSITORY_FILE,
-            SED_ON_A_WORKTREES_FILE,
+            &sed_on_a_worktrees_file,
             INLINE_WRITER,
-        ] {
-            assert!(refusal(command, &top).is_some(), "{command}");
-        }
+        ]
+        .into_iter()
+        .filter(|command| refusal(command, &top).is_none())
+        .collect();
+        std::fs::remove_dir_all(&worktree).expect("the worktree's folder is removed");
+        assert!(passed.is_empty(), "passed: {passed:?}");
     }
 
     #[test]

@@ -14,6 +14,7 @@ allow = [
     "Unicode-3.0",
     "GPL-3.0-or-later",
     "MPL-2.0",
+    "IJG",
 ]
 confidence-threshold = 0.9
 

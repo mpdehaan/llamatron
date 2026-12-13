@@ -259,7 +259,7 @@ impl Random {
     }
 
     /// A uniform number from 0 up to 1.
-    pub(crate) fn uniform(&mut self) -> f64 {
+    pub fn uniform(&mut self) -> f64 {
         (self.next_u64() >> SHARE_SHIFT) as f64 / (1u64 << SHARE_BITS) as f64
     }
 

@@ -20,6 +20,9 @@ pub const PATTERN_SCREEN: UiScreenSize = UiScreenSize { width: 100, height: 30 }
 /// A pattern's steps: as wide as its screen, tall enough that the tracker draws every row of every section open, so
 /// that none is cut off; the glass scrolls them.
 pub const STEPS_SCREEN: UiScreenSize = UiScreenSize { width: PATTERN_SCREEN.width, height: 200 };
+/// The splash's screen: narrower than the title card's letters drawn twice as wide, so that it draws each block of a
+/// letter once, a dot of the glass to a block, and tall enough for their wave.
+pub const SPLASH_SCREEN: UiScreenSize = UiScreenSize { width: 60, height: 15 };
 /// The folder the set is copied into before it is opened, so that the example is never written, under the output.
 pub const COPY_FOLDER: &str = "set";
 /// The output's folder of pages and its file of the sidebar's lists, beside the extension of a written file.

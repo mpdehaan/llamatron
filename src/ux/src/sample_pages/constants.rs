@@ -18,6 +18,8 @@ pub const SIDEBAR: &str = "sidebar.json";
 pub const LIGHTS: &str = "lights.json";
 /// The tracker's About dialog's lines, which Help's About tab shows.
 pub const ABOUT: &str = "about.json";
+/// The tracker's splash, frame by frame, made beside the sidebar's lists.
+pub const SPLASH: &str = "splash.json";
 /// What ends every sample file's name; a sample is named on the command line without it.
 pub const FIXTURE_EXTENSION: &str = ".json";
 /// The stress table's name on the command line, beside the sample files'.

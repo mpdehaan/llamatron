@@ -181,19 +181,24 @@ fn up_from_the_pages_top_gives_the_keys_to_the_top_bar_where_the_arrows_move_alo
     window.perform(key("ArrowRight"));
     window.perform(key("ArrowRight"));
     assert_eq!(top_bar(&mut window).cursor, Some(UiActionId::SetSettings));
-    for _ in [UiActionId::Songs, UiActionId::SongSettings, UiActionId::SongSettings] {
+    // Left past the song's button reaches the power button, the program's name, where it stops.
+    let reached =
+        [UiActionId::Songs, UiActionId::SongSettings, UiActionId::Power, UiActionId::Power];
+    for action in reached {
         window.perform(key("ArrowLeft"));
+        assert_eq!(top_bar(&mut window).cursor, Some(action));
     }
-    assert_eq!(
-        top_bar(&mut window).cursor,
-        Some(UiActionId::SongSettings),
-        "Left stops at the first"
-    );
     window.perform(key("ArrowDown"));
     assert_eq!(top_bar(&mut window).cursor, None, "Down gives the keys back to the page");
     window.perform(key("ArrowUp"));
-    window.perform(key("ArrowRight"));
-    window.perform(key("ArrowRight"));
+    assert_eq!(
+        top_bar(&mut window).cursor,
+        Some(UiActionId::Power),
+        "Up returns to where the keys left"
+    );
+    for _ in [UiActionId::SongSettings, UiActionId::Songs, UiActionId::SetSettings] {
+        window.perform(key("ArrowRight"));
+    }
     window.perform(key("Enter"));
     assert_eq!(*window.page_address(), UiPageAddress::SetFile);
     assert_eq!(window.key_scope(), UiActionScope::Page, "the page opened takes the keys");
@@ -203,6 +208,25 @@ fn up_from_the_pages_top_gives_the_keys_to_the_top_bar_where_the_arrows_move_alo
         UiPageAddress::Arrange,
         "the gear pressed again closes the page"
     );
+}
+
+#[test]
+fn the_power_button_switches_the_box_off_and_any_key_or_click_back_on_changing_nothing_else() {
+    let mut window = UiWindow::default();
+    window.perform(key("ArrowDown"));
+    let before = window.description();
+    let place = window.describe_page();
+    window.perform(choose(UiActionId::Power));
+    assert!(top_bar(&mut window).is_off);
+    window.perform(key("ArrowDown"));
+    assert_eq!(window.describe_page(), place, "a key only switches the box on");
+    assert!(!top_bar(&mut window).is_off);
+    window.perform(choose(UiActionId::Power));
+    window.perform(choose(UiActionId::KeysList));
+    assert!(!top_bar(&mut window).is_off, "a click on any button switches the box on");
+    assert!(!window.has_subwindow(), "and does nothing else");
+    let after = window.description();
+    assert_eq!((after.page, after.sidebar), (None, None), "{before:?}");
 }
 
 #[test]

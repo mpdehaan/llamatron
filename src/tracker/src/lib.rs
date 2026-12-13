@@ -29,3 +29,4 @@ pub mod visualizers;
 pub mod widgets;
 
 pub use keys::bindings as keybindings;
+pub use widgets::panels::title_card::title_levels;

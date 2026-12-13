@@ -23,7 +23,7 @@ use serde_json::Value;
 
 use crate::constants::{PICTURES, PICTURE_EXTENSION};
 use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport, UiWindowFacts};
-use crate::{arrange, details, from_crate, lists, main_paths, menus, UiDoorStep, UiPageDoor};
+use crate::{arrange, boot, details, from_crate, lists, main_paths, menus, UiDoorStep, UiPageDoor};
 
 /// The variable whose words, while iterating, limit the pages walked whole to those whose names hold them.
 const ONLY_PAGES: &str = "TOUR_PAGES";
@@ -76,9 +76,10 @@ fn kind_of(opened: &UiStopReport) -> String {
 }
 
 impl UiTour {
-    /// The headless page started on Arrange, its first stop the baseline, its picture saved.
+    /// The headless page started on Arrange, its boot skipped, its first stop the baseline, its picture saved.
     fn start() -> UiTour {
         let mut door = UiPageDoor::headless();
+        boot::skip_the_boot(&mut door);
         let first: UiStopReport = door.ask(&UiDoorStep::Stop);
         let (baseline, problems) = UiBaseline::of(&first);
         let place = ARRANGE.to_string();
@@ -331,6 +332,8 @@ fn every_main_path_opens_moves_between_and_leaves_pages() {
 fn a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop() {
     let mut tour = UiTour::start();
     tour.save_picture(ARRANGE);
+    boot::the_boot_and_the_shutdown_play_to_their_ends(&mut tour);
+    boot::the_boot_left_alone_plays_smoothly_into_the_window(&mut tour);
     tour.reach();
     arrange::every_name_carries_its_whole_and_one_too_long_ends_in_a_cut(&mut tour);
     arrange::each_plus_stands_in_the_middle_of_its_cell(&mut tour);

@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The sample files of the window as a whole, each one description in the text the bridge carries; the pages' own
-//! samples are in `page_file`.
+//! samples are in `page_file`; and the made files that are no sample to start on.
 
 use serde::de::DeserializeOwned;
 
@@ -62,4 +62,15 @@ impl UiSampleFile {
         let text = self.text().expect("every sample file is in the fixtures folder");
         serde_json::from_str(&text).expect("every sample file reads into its description's type")
     }
+}
+
+/// A file of the samples made from the tracker that is no sample to start on (the splash's frames), read into its type.
+#[expect(
+    clippy::expect_used,
+    reason = "the spike's start-up check: the samples' maker writes the file before the window is built or tested"
+)]
+pub fn read_made<T: DeserializeOwned>(file_name: &str) -> T {
+    let text = std::fs::read_to_string(std::path::Path::new(MADE).join(file_name))
+        .expect("the samples' maker has written the file");
+    serde_json::from_str(&text).expect("the made file reads into its description's type")
 }

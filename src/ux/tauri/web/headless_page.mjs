@@ -15,6 +15,8 @@ import { webkit } from 'playwright';
 
 /** The smallest window the page must look right in (answer 979), in the page's pixels. */
 const VIEWPORT = { width: 1280, height: 800 };
+/** Device pixels to the page's pixel, as a high-density display draws it, so that the pictures show what it shows. */
+const PIXEL_RATIO = 2;
 /** Where the page is served from; nothing is fetched there, every file comes from the built page's folder. */
 const ORIGIN = 'http://llamatron.page';
 const CALL_MARK = 'CALL ';
@@ -34,7 +36,7 @@ const SLIDE_TIME = '1ms';
 
 const [dist] = process.argv.slice(2);
 const browser = await webkit.launch({ headless: true });
-const page = await browser.newPage({ viewport: VIEWPORT });
+const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: PIXEL_RATIO });
 page.on('pageerror', (error) => console.error(`the page failed: ${error.message}`));
 
 /** The page's calls waiting for Rust's answer, oldest first. */

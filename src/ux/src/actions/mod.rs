@@ -38,6 +38,7 @@ use crate::window::UiWindow;
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UiActionId {
     About,
+    Power,
     Quit,
     Open,
     Save,

@@ -12,6 +12,8 @@ mod common;
 // The tour and its parts are test code, whose checks may panic as a test's do.
 #[cfg(test)]
 mod arrange;
+#[cfg(test)]
+mod boot;
 mod constants;
 #[cfg(test)]
 mod details;
@@ -67,7 +69,8 @@ pub fn from_crate(path: &str) -> PathBuf {
 /// less than nothing) and say which columns show whole; double-click a named thing and say what the glass shows; say
 /// the sidebar's heading and rows; click where nothing is to be clicked, on the sidebar's heading or the glass's
 /// caption, and say what the cursor is on; walk the arrows over every control on the glass and say which were not
-/// reached or not led back from; on the headless page alone, save a picture of the page at a path, and make
+/// reached or not led back from; say what the box's boot is doing, stop its clock at a time into what it plays, or let
+/// it run to its end; on the headless page alone, save a picture of the page at a path, and make
 /// the page as tall as given in pixels; and, in the real window alone, a step the door does itself: choose a system's
 /// Edit item, its action sent to the web view.
 #[cfg(test)]
@@ -106,6 +109,9 @@ pub enum UiDoorStep {
     Sections,
     ClickBlank { in_sidebar: bool },
     Reach,
+    Boot,
+    BootAt { time: u32 },
+    BootEnd,
 }
 
 /// What the subwindow shows: its title (a dropdown's, the words of what it opened from), its shown rows' words,

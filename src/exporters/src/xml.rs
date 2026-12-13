@@ -45,11 +45,11 @@ pub struct Element {
     pub(crate) attributes: Vec<(String, String)>,
     pub text: Option<String>,
     pub(crate) tail: Option<String>,
-    pub(crate) children: Vec<Element>,
+    pub children: Vec<Element>,
 }
 
 impl Element {
-    pub(crate) fn new(tag: &str, attributes: &[(&str, &str)]) -> Element {
+    pub fn new(tag: &str, attributes: &[(&str, &str)]) -> Element {
         Element {
             tag: tag.to_string(),
             attributes: attributes
@@ -67,7 +67,7 @@ impl Element {
     }
 
     /// Set an attribute, in its place where the element has it, else after the others.
-    pub(crate) fn set(&mut self, name: &str, value: &str) {
+    pub fn set(&mut self, name: &str, value: &str) {
         match self.attributes.iter_mut().find(|(found, _)| found == name) {
             Some(attribute) => attribute.1 = value.to_string(),
             None => self.attributes.push((name.to_string(), value.to_string())),
@@ -92,7 +92,7 @@ impl Element {
     }
 
     /// A new child at the end, with no text, which is returned.
-    pub(crate) fn add(&mut self, tag: &str, attributes: &[(&str, &str)]) -> &mut Element {
+    pub fn add(&mut self, tag: &str, attributes: &[(&str, &str)]) -> &mut Element {
         let place = self.children.len();
         self.children.push(Element::new(tag, attributes));
         &mut self.children[place]
@@ -115,7 +115,7 @@ impl Element {
     }
 
     /// The element as ElementTree writes it, with its tail.
-    pub(crate) fn write(&self, out: &mut String) {
+    pub fn write(&self, out: &mut String) {
         out.push(TAG_OPENING);
         out.push_str(&self.tag);
         for (name, value) in &self.attributes {

@@ -12,6 +12,20 @@ pub const MSG_WINDOW_SAMPLE_ARRANGE: &str = "Arrange: the grid of scenes and tra
 pub const MSG_WINDOW_SAMPLE_PAGE: &str = "the page of {name}, every tab from the tracker's own screens";
 pub const MSG_WINDOW_SAMPLE_SIDEBAR: &str = "Arrange with the keys in the sidebar's list, each mode's list from the tracker's own";
 pub const MSG_WINDOW_SAMPLE_LIGHTS: &str = "Arrange with its lights in each of their six states";
+/// The markings of the chips on the circuit board under the window's glass: llamatron's own, no maker's.
+pub static MSG_BOARD_MARKINGS: &[&str] =
+    &["INTERLOCKS", "LLAMA DSP", "MPD-919", "DYNOTHERMS", "SYRINX 2112", "ACMELABS 5150", "INFRACELLS", "TRIMAX DS"];
+/// The circuit board's silkscreen: its name and revision, and the letters its references start with.
+pub const MSG_BOARD_TITLE: &str = "LLAMATRON";
+pub const MSG_BOARD_REVISION: &str = "MAIN BOARD  REV C";
+pub const MSG_BOARD_CHIP: &str = "U";
+pub const MSG_BOARD_CAPACITOR: &str = "C";
+pub const MSG_BOARD_CRYSTAL: &str = "Y";
+pub const MSG_BOARD_INDUCTOR: &str = "L";
+pub const MSG_BOARD_HEADER: &str = "J";
+pub const MSG_BOARD_LIGHT: &str = "D";
+pub const MSG_BOARD_TEST_POINT: &str = "TP";
+pub const MSG_BOARD_DISPLAY: &str = "DS";
 pub const MSG_WINDOW_SAMPLES_USAGE: &str = "usage: llamatron-window-samples FOLDER";
 pub const MSG_WINDOW_SAMPLES_WRITTEN: &str = "the window's samples: {count} files written in {text} seconds";
 pub const ERR_WINDOW_SAMPLES: &str = "the window's samples could not be made: {text}";
@@ -103,5 +117,6 @@ impl ActionTitle {
     pub const HELP: &'static str = "Help";
     pub const OK: &'static str = "OK";
     pub const CANCEL: &'static str = "Cancel";
+    pub const POWER: &'static str = "Power";
     pub const OPEN_OR_CLOSE_SECTION: &'static str = "open/close";
 }

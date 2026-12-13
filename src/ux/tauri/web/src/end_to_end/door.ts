@@ -6,6 +6,7 @@
 // rules.
 import { onDoorStep } from '../bridge';
 import { lastAnswer } from '../input';
+import { bootReport, letBootEnd, stopBootAt } from '../shell/Boot';
 import { UNSEEN_TAB, anchorOf } from '../shell/Subwindow';
 import { COLUMN_ROW, SCROLL_AREA, TAB_FRAME } from '../widgets/scrolling';
 import { CUT, brokenRules, fieldBoxes, isInside, shownGlass } from './layout_rules';
@@ -40,7 +41,13 @@ type DoorStep =
   | { step: 'Open'; text: string }
   | { step: 'Sidebar' }
   | { step: 'ClickBlank'; in_sidebar: boolean }
-  | { step: 'Reach' };
+  | { step: 'Reach' }
+  | { step: 'Boot' }
+  | { step: 'BootAt'; time: number }
+  | { step: 'BootEnd' };
+
+/** The steps that read the boot as it plays, never waiting for it, as the slides are waited for. */
+const BOOT_STEPS = ['Boot', 'BootAt', 'BootEnd', 'Press', 'Keys'];
 
 /** Where on a gauge a drag starts, as a share of its width. */
 const DRAG_START = 0.1;
@@ -830,7 +837,7 @@ function stop(): object {
 
 async function run(text: string): Promise<string> {
   const step = JSON.parse(text) as DoorStep;
-  if (step.step !== 'Press' && step.step !== 'Keys') await settled();
+  if (!BOOT_STEPS.includes(step.step)) await settled();
   switch (step.step) {
     case 'Ready':
       return 'ready';
@@ -894,6 +901,12 @@ async function run(text: string): Promise<string> {
       return JSON.stringify(await clickBlank(step.in_sidebar));
     case 'Reach':
       return JSON.stringify(await reach());
+    case 'Boot':
+      return JSON.stringify(await bootReport());
+    case 'BootAt':
+      return JSON.stringify(await stopBootAt(step.time));
+    case 'BootEnd':
+      return JSON.stringify(await letBootEnd());
   }
 }
 

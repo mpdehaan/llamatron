@@ -64,6 +64,8 @@ The window's page is built with these tools, none of which is part of the progra
 | [Tauri's command-line tool](https://github.com/tauri-apps/tauri) | the Tauri Programme within The Commons Conservancy | MIT or Apache-2.0 | Packaging the window as a Mac app (`make build-app`) |
 | [Playwright](https://github.com/microsoft/playwright) | the Playwright authors | Apache-2.0 | Running the built page headless for its tests (`make -f Makefile.dev test-page`) |
 | [WebKit](https://github.com/WebKit/WebKit), as Playwright builds it | the WebKit authors | BSD-2-Clause and LGPL-2.1 | The web engine the page's tests run in, fetched by Playwright into the scratch folder |
+| [resvg](https://github.com/linebender/resvg), with usvg and tiny-skia | Yevhenii Reizner and the Linebender contributors | MIT or Apache-2.0 (tiny-skia BSD-3-Clause) | Drawing the circuit board of the window's boot into its picture (`development/helper/src/circuit_board/`) |
+| [jpeg-encoder](https://github.com/vstroebel/jpeg-encoder) | Volker Ströbel, and in part the Independent JPEG Group | MIT or Apache-2.0, and IJG | Saving the circuit board's picture as a JPEG; this software is based in part on the work of the Independent JPEG Group |
 | [caniuse-lite](https://github.com/browserslist/caniuse-lite) | Ben Briggs, from the data of caniuse.com by Alexis Deveria | CC-BY-4.0 | Which web engines the built page must work in, for Vite's tools |
 
 JetBrains Mono is a trademark of JetBrains s.r.o. Font Awesome is a trademark

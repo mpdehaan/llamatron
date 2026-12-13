@@ -1,7 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The window's own actions, on every page: the program's (About, F3, opening Help on its About tab, and Quit); the
+//! The window's own actions, on every page: the program's (About, F3, opening Help on its About tab; Quit; and Power,
+//! which turns the box's look off and on); the
 //! set's (Open…, Save, and each kind of file the tracker's export offers, in its order and words; the gear opening and
 //! closing the set's File/Global page, Export's dialog of those kinds,
 //! the Song wizard, the current song's settings page and the dropdown of the set's songs); the song page's Save, Save
@@ -46,9 +47,13 @@ const fn exported(id: UiActionId, title: &'static str) -> UiUserAction {
         .doing(|_, _| vec![UiEngineRequest::ChooseFile(UiFileChoice::ExportFolder)])
 }
 
-pub static ACTIONS: [UiUserAction; 38] = [
+pub static ACTIONS: [UiUserAction; 39] = [
     UiUserAction::new(UiActionId::About, MSG_ABOUT_TITLE, &[UiKeyChord::F3]).doing(|window, _| {
         window.open_or_close_help(UiTabId::About);
+        Vec::new()
+    }),
+    UiUserAction::new(UiActionId::Power, ActionTitle::POWER, &[]).doing(|window, _| {
+        window.switch_power();
         Vec::new()
     }),
     UiUserAction::new(UiActionId::Quit, PageName::QUIT, &[])

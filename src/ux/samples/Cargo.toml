@@ -17,6 +17,7 @@ name = "llamatron-window-samples"
 path = "src/main.rs"
 
 [dependencies]
+llamatron-core = { path = "../../core" }
 llamatron-strings = { path = "../../strings" }
 llamatron-tracker = { path = "../../tracker" }
 llamatron-ux = { path = ".." }

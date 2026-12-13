@@ -3,8 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The constants this folder's code shares, each group in a file of its own.
 
+pub(crate) mod board;
 pub(crate) mod commands;
 pub(crate) mod edits;
 pub(crate) mod name_templates;
 pub(crate) mod shell_command;
 pub(crate) mod subcommands;
+pub(crate) mod title_screen;

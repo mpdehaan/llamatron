@@ -1,7 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The bar across the top, from its left: the program's name above the sidebar; the set's file name, red while the set
+// The bar across the top, from its left: the program's name above the sidebar, the box's power button (Boot.tsx); the
+// set's file name, red while the set
 // has changes not saved, in a box of its own width cut at its right, so that nothing after it moves; right beside it
 // the song's button, split in two at a width of its own: its main part the song's name, red while the song has changes
 // not saved, cut at its right, opening the song's settings, and its ▾ dropping down the set's songs; the set's buttons
@@ -54,7 +55,13 @@ export function TopBar({ bar }: { bar: UiTopBarDescription | null }) {
     <header class="top-bar">
       {bar && (
         <>
-          <span class="home">{bar.home.title}</span>
+          <span
+            class={marked('home', false, bar.power?.action === bar.cursor)}
+            data-action={bar.power?.action}
+            title={bar.power?.hint}
+          >
+            {bar.home.title}
+          </span>
           <span class={marked('set-name', bar.is_set_unsaved, false)}>{bar.set_name}</span>
           <Song song={bar.song} cursor={bar.cursor} />
           <ButtonBar buttons={bar.set_buttons} cursor={bar.cursor} />
