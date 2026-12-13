@@ -255,14 +255,25 @@ fn gauge_of(row: &ResolvedRow) -> UiFieldControl {
     }
 }
 
-/// A column of fields under its heading, measured by its longest label and its widest value.
+/// A column of fields under its heading, measured by its longest label and the widest value any of its fields can show.
 fn column_of(heading: Option<&str>, fields: Vec<UiFieldDescription>) -> UiColumnDescription {
     let cells = |text: &str| u32::try_from(text.chars().count()).unwrap_or(u32::MAX);
     let widest =
         |each: &dyn Fn(&UiFieldDescription) -> u32| fields.iter().map(each).max().unwrap_or(0);
+    // A value takes the room of the widest it can show: its value with its source, or any of its picker's choices.
+    let widest_value = |field: &UiFieldDescription| {
+        let shown = cells(&field.value_text) + field.source_text.as_deref().map_or(0, cells);
+        let choices = match &field.control {
+            UiFieldControl::Choice { choices: Some(choices) } => {
+                choices.choices.iter().map(|choice| cells(&choice.name)).max().unwrap_or(0)
+            }
+            _ => 0,
+        };
+        shown.max(choices)
+    };
     let measure = UiColumnMeasure {
         label_cells: widest(&|field| cells(&field.label)),
-        value_cells: widest(&|field| cells(&field.value_text)),
+        value_cells: widest(&widest_value),
     };
     UiColumnDescription {
         heading: heading.map(str::to_string),

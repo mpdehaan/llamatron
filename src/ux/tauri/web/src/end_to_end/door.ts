@@ -757,10 +757,10 @@ async function tabEnds(chevrons: number): Promise<object> {
 const SHIFT = 'Shift+';
 
 /** A key pressed on the page as a person presses it, by its web name, Shift held where the name says so. */
-function pressKey(name: string): void {
+function pressKey(name: string, repeat = false): void {
   const shiftKey = name.startsWith(SHIFT);
   const key = shiftKey ? name.slice(SHIFT.length) : name;
-  document.body.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, shiftKey, bubbles: true, cancelable: true }));
+  document.body.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, shiftKey, repeat, bubbles: true, cancelable: true }));
 }
 
 /** The action of the top bar's button under the keys' cursor; none while the keys are elsewhere. */
@@ -768,10 +768,10 @@ function topBarCursor(): string | null {
   return document.querySelector<HTMLElement>('.top-bar .cursor')?.dataset.action ?? null;
 }
 
-/** An arrow pressed on the page and answered, the cursor staying at the page's edge: Up past the page's top gives
- * the keys to the top bar, and Down brings them back. */
+/** An arrow pressed on the page as one held down and answered, the cursor staying at the page's edge: held, it never
+ * crosses to the sidebar (1454 A); Up past the page's top gives the keys to the top bar, and Down brings them back. */
 async function stepOnPage(key: string): Promise<void> {
-  pressKey(key);
+  pressKey(key, true);
   await lastAnswer;
   if (topBarCursor() === null) return;
   pressKey(DOWN);
