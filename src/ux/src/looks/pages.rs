@@ -21,16 +21,17 @@ use crate::looks::clip_page::describe_clip_page;
 use crate::looks::details::{describe_layout_page, UiLayoutPage};
 use crate::looks::track_page::describe_track_page;
 use crate::window::page_address::UiPageAddress;
+use crate::window::page_trail::UiPageVisit;
 
-/// The page at an address as the open set shows it, on the tab of a title, else its first; None for a page still drawn
-/// from its capture.
+/// The page a visit shows as the open set shows it, on the tab of its title, else its first; None for a page still
+/// drawn from its capture.
 pub fn describe_live_page(
     document: &Document,
-    address: &UiPageAddress,
-    tab: Option<&str>,
+    visit: &UiPageVisit,
 ) -> Option<UiDetailsDescription> {
     let song = document.song();
-    match address {
+    let tab = visit.tab.as_deref();
+    match &visit.address {
         UiPageAddress::Song { name } if name == document.current_song_name() => {
             let caption = named(MSG_WINDOW_SONG_CAPTION, &[(fill::NAME, name.as_str().into())]);
             let page = UiLayoutPage {
@@ -56,7 +57,7 @@ pub fn describe_live_page(
             };
             Some(describe_layout_page(&chosen(page, tab), document))
         }
-        UiPageAddress::Item { .. } => describe_bespoke(document, address),
+        UiPageAddress::Item { .. } => describe_bespoke(document, visit),
         UiPageAddress::Track { track } => describe_track_page(document, track, tab),
         UiPageAddress::Clip { track, scene } => describe_clip_page(document, scene, track, tab),
         UiPageAddress::SetFile => {
@@ -123,7 +124,9 @@ mod tests {
             if is_side_not_live(captured) || is_drawn {
                 continue;
             }
-            let Some(live) = describe_live_page(&document, address, tab) else {
+            let visit =
+                UiPageVisit { tab: tab.map(str::to_string), ..UiPageVisit::of(address.clone()) };
+            let Some(live) = describe_live_page(&document, &visit) else {
                 continue;
             };
             let live_fields = readable(live.fields(), tab);

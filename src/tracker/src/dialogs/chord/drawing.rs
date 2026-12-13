@@ -7,6 +7,7 @@ use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format::TENSIONS;
 use llamatron_model::objects::choices::note_doubling::NoteDoubling;
 use llamatron_session::drawing::text::cell_width;
+use llamatron_session::drawing::viewport::center_item;
 use llamatron_session::drawing::{
     cursor_mark, cursor_text, fit, marked_row, Styles, PICKED_MARK, SELECTED_MARK,
 };
@@ -25,7 +26,6 @@ use crate::prelude::*;
 use crate::tables::choices::scales::SCALE_CATEGORIES;
 use crate::widgets::panels::dialog::DIALOG_MARGIN;
 use crate::widgets::panels::legend::Legend;
-use crate::widgets::viewport::center_item;
 
 fn scale_type_name(kind: &str) -> String {
     in_title_case(&as_words(kind))

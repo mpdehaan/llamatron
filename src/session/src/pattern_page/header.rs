@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Writes the two lines of settings above the pattern editor's grid.
+//! Writes the lines of settings above a pattern's grid.
 
 use std::collections::BTreeMap;
 
@@ -14,21 +14,22 @@ use llamatron_model::objects::naming::same_name;
 use llamatron_model::objects::pattern::{
     Pattern, DIRECTION, ENTRY_SIZE, SCALE_LENGTH, STEP_SIZE, TIME_SIGNATURE,
 };
-use llamatron_session::drawing::fit;
-use llamatron_session::drawing::text::cell_width;
-use llamatron_session::music::patterns::{self, scale_half_steps, scale_root, scales_of_pattern};
+use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::spoken::{as_title, as_words};
-use llamatron_strings::{messages, names, shown};
+use llamatron_strings::{labels, marks, messages, names, shown};
 
-use super::roll::Roll;
-use super::PatternEditor;
+use crate::drawing::fit;
+use crate::drawing::text::{cell_width, Text};
+use crate::music::patterns::{self, scale_half_steps, scale_root, scales_of_pattern};
+use crate::pattern_page::roll::Roll;
+use crate::pattern_page::PatternPage;
 use crate::prelude::*;
 
-pub(super) struct PatternEditorHeader<'a> {
-    pub(super) roll: &'a Roll<'a>,
-    pub(super) width: usize,
-    pub(super) steps: (usize, usize),
-    pub(super) extra: Vec<String>,
+pub struct PatternHeader<'a> {
+    pub roll: &'a Roll<'a>,
+    pub width: usize,
+    pub steps: (usize, usize),
+    pub extra: Vec<String>,
 }
 
 fn header_cells(lines: &[Vec<String>]) -> Vec<String> {
@@ -82,10 +83,9 @@ fn direction_cell(pattern: &Pattern) -> String {
     named(marks::MSG_DIRECTION_HEADER, &words)
 }
 
-fn time_signature_cell(app: &App, pattern: &Pattern) -> String {
+fn time_signature_cell(song_signature: TimeSignature, pattern: &Pattern) -> String {
     let own = pattern.own(&TIME_SIGNATURE);
-    let signature =
-        own.unwrap_or_else(|| app.session.document.song().get(&TIME_SIGNATURE)).to_text();
+    let signature = own.unwrap_or(song_signature).to_text();
     let words =
         [(fill::SIGNATURE, signature.as_str().into()), (fill::WHOSE, whose(own.as_ref()).into())];
     named(marks::MSG_TIME_SIGNATURE_SHOWN, &words)
@@ -100,19 +100,14 @@ fn with_places(line: &str, places: &str, width: usize) -> String {
     format!("{} {places}", fit(line, room))
 }
 
-impl PatternEditor {
+impl PatternPage<'_> {
     /// The line of settings above a kit's grid, ending in the steps and the voices on screen if some are hidden.
-    pub(super) fn kit_header(
-        &self,
-        app: &App,
-        pattern: &Pattern,
-        (places, width): (&[String], usize),
-    ) -> Text {
-        let step_size = app.session.document.setlist().pattern_step_size(pattern);
+    pub fn kit_header(&self, pattern: &Pattern, (places, width): (&[String], usize)) -> Text {
+        let step_size = self.document.setlist().pattern_step_size(pattern);
         let cells = vec![
             steps_cell(pattern),
             step_size_cell(pattern, step_size),
-            time_signature_cell(app, pattern),
+            time_signature_cell(self.song_signature(), pattern),
             direction_cell(pattern),
         ];
         let line = header_cells(&[cells]).remove(0);
@@ -122,7 +117,7 @@ impl PatternEditor {
         Text::plain(&with_places(&line, &places, width))
     }
 
-    pub(super) fn steps_shown_text(&self, count: usize, first: usize, last: usize) -> String {
+    pub fn steps_shown_text(&self, count: usize, first: usize, last: usize) -> String {
         if last - first >= count {
             return String::new();
         }
@@ -139,12 +134,12 @@ impl PatternEditor {
         )
     }
 
-    pub(super) fn scale_text(&self, app: &App, roll: &Roll<'_>) -> String {
-        let scale_text = self.scale_named(app, roll);
+    pub fn scale_text(&self, roll: &Roll<'_>) -> String {
+        let scale_text = self.scale_named(roll);
         let Some(length) = roll.pattern.own(&SCALE_LENGTH) else {
             return scale_text;
         };
-        let scales = scales_of_pattern(roll.setlist, app.session.document.song(), &self.name);
+        let scales = scales_of_pattern(roll.setlist, self.document.song(), self.name);
         let unsuited =
             scales.iter().any(|scale| scale_half_steps(roll.setlist, scale).len() as i64 != length);
         if !unsuited {
@@ -156,11 +151,11 @@ impl PatternEditor {
         )
     }
 
-    fn scale_named(&self, app: &App, roll: &Roll<'_>) -> String {
+    fn scale_named(&self, roll: &Roll<'_>) -> String {
         if roll.pattern.is_drum() {
             return shown::scale_heading(labels::MSG_NO_SCALE_NEEDED);
         }
-        let scales = scales_of_pattern(roll.setlist, app.session.document.song(), &self.name);
+        let scales = scales_of_pattern(roll.setlist, self.document.song(), self.name);
         match scales.as_slice() {
             [] => shown::scale_heading(messages::MSG_NO_SCALE),
             [scale] => one_scale_heading(roll, scale),
@@ -168,8 +163,13 @@ impl PatternEditor {
         }
     }
 
-    pub(super) fn header_lines(&self, app: &App, header: PatternEditorHeader<'_>) -> Vec<Text> {
-        let PatternEditorHeader { roll, width, steps: (first, last), extra } = header;
+    /// The song's time signature, which a pattern without its own plays in.
+    fn song_signature(&self) -> TimeSignature {
+        self.document.song().get(&TIME_SIGNATURE)
+    }
+
+    pub fn header_lines(&self, header: PatternHeader<'_>) -> Vec<Text> {
+        let PatternHeader { roll, width, steps: (first, last), extra } = header;
         let pattern = roll.pattern;
         let drum = if pattern.is_drum() { marks::MSG_DRUM_ON } else { marks::MSG_DRUM_OFF };
         let first_cells = vec![
@@ -178,7 +178,7 @@ impl PatternEditor {
             named(marks::MSG_DRUM_HEADER, &[(fill::DRUM, drum.into())]),
             direction_cell(pattern),
         ];
-        let mut second_cells = vec![time_signature_cell(app, pattern)];
+        let mut second_cells = vec![time_signature_cell(self.song_signature(), pattern)];
         second_cells.extend(extra);
         let lines = header_cells(&[first_cells, second_cells]);
         let places = self.steps_shown_text(pattern.step_count() as usize, first, last);
@@ -186,15 +186,15 @@ impl PatternEditor {
         vec![Text::plain(&lines[0]), Text::plain(&second)]
     }
 
-    pub(super) fn roll_extra(&self, app: &App, roll: &Roll<'_>) -> Vec<String> {
+    pub fn roll_extra(&self, roll: &Roll<'_>) -> Vec<String> {
         let pattern = roll.pattern;
         let pattern_entry = pattern.own(&ENTRY_SIZE);
         let entry_size = pattern_entry
-            .or_else(|| app.session.document.song().own(&ENTRY_SIZE))
+            .or_else(|| self.document.song().own(&ENTRY_SIZE))
             .unwrap_or(roll.step_size);
         let entry_whose = if pattern_entry.is_some() { "" } else { marks::MSG_FROM_SONG_SHOWN };
         vec![
-            self.scale_text(app, roll),
+            self.scale_text(roll),
             named(
                 marks::MSG_ENTRY_SIZE_SHOWN,
                 &[

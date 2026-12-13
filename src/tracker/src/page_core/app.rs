@@ -4,16 +4,15 @@
 //! The state that every page shares.
 
 use llamatron_core::editing::value_error::ValueError;
-use llamatron_model::objects::generators::constants::generators;
 use llamatron_session::document::history::Renames;
 use llamatron_session::document::Document;
 use llamatron_session::drawing::geometry::Size;
+use llamatron_session::drawing::open_headings::OpenHeadings;
+use llamatron_session::pattern_page::PatternView;
 use llamatron_session::set_session::SetSession;
 
-use crate::constants::pages;
 use crate::dialogs::DialogAnswer;
 use crate::page_core::page::{Dialog, Layer, Page};
-use crate::widgets::panels::tree_view::OpenHeadings;
 
 pub(crate) const SMALL_WIDTH: usize = 80;
 pub(crate) const SMALL_HEIGHT: usize = 24;
@@ -49,15 +48,14 @@ impl StatusMessage {
     }
 }
 
-pub(crate) const OPEN_AT_START: [&str; 2] = [pages::BASICS, generators::TIMING];
-
+#[derive(Default)]
 pub(crate) struct RememberedView {
     pub(crate) recording: bool,
     pub(crate) open_field_sections: OpenHeadings,
     pub(crate) chosen_tabs: std::collections::HashMap<String, String>,
-    pub(crate) on_roll: bool,
+    /// The view the last pattern's page had, which the next opens with.
+    pub(crate) pattern: PatternView,
     pub(crate) open_munge_groups: OpenHeadings,
-    pub(crate) open_sections: OpenHeadings,
     pub(crate) shows_arrange_details: bool,
     pub(crate) last_set_folder: Option<std::path::PathBuf>,
     pub(crate) last_midi_folder: Option<std::path::PathBuf>,
@@ -73,25 +71,6 @@ pub(crate) enum TrackSide {
     #[default]
     Track,
     Instrument,
-}
-
-impl Default for RememberedView {
-    fn default() -> RememberedView {
-        RememberedView {
-            open_field_sections: Default::default(),
-            chosen_tabs: Default::default(),
-            on_roll: true,
-            open_sections: OpenHeadings::of(&OPEN_AT_START),
-            shows_arrange_details: false,
-            recording: false,
-            last_set_folder: None,
-            last_midi_folder: None,
-            open_munge_groups: OpenHeadings::default(),
-            confirmed_overwrites: Vec::new(),
-            track_side: TrackSide::default(),
-            kit_voice: 0,
-        }
-    }
 }
 
 pub(crate) enum PageRequest {

@@ -21,8 +21,8 @@ use crate::prelude::*;
 
 impl PatternEditor {
     fn store_hit(&self, app: &mut App, hit: Option<KitHit>) {
-        let sound = self.kit_row(app).sound;
-        let step = self.cursor_step(app);
+        let sound = self.page(app).kit_row().sound;
+        let step = self.page(app).cursor_step();
         change_pattern(app, &self.name, |pattern| {
             let stored = pattern.set_hit(sound, step, hit);
             stored.map_err(|problem| problem.error.into_message())
@@ -30,9 +30,9 @@ impl PatternEditor {
     }
 
     pub(in crate::pages::pattern::pattern_editor) fn toggle_hit(&mut self, app: &mut App) {
-        let hit = match self.hit(app) {
+        let hit = match self.page(app).hit() {
             Some(_) => None,
-            None => Some(KitHit { velocity: self.kit.velocity, accent: false, chance: None }),
+            None => Some(KitHit { velocity: self.view.kit.velocity, accent: false, chance: None }),
         };
         self.store_hit(app, hit);
     }
@@ -46,34 +46,34 @@ impl PatternEditor {
         app: &mut App,
         step: StepWay,
     ) {
-        let Some(hit) = self.hit(app) else { return };
-        let lane = self.stepped_lane();
+        let Some(hit) = self.page(app).hit() else { return };
+        let lane = self.view.kit.stepped_lane();
         let (lowest, highest) = lane.range();
         let number = lane.number(hit) + step.offset() * lane.stride();
         let number = number.clamp(lowest, highest);
         let changed = lane.with_number(hit, number);
-        self.kit.velocity = changed.velocity;
+        self.view.kit.velocity = changed.velocity;
         self.store_hit(app, Some(changed));
     }
 
     pub(in crate::pages::pattern::pattern_editor) fn toggle_hit_accent(&self, app: &mut App) {
-        let Some(hit) = self.hit(app) else { return };
+        let Some(hit) = self.page(app).hit() else { return };
         let accent = !hit.accent;
         self.store_hit(app, Some(KitHit { accent, ..hit }));
     }
 
     pub(in crate::pages::pattern::pattern_editor) fn clear_hit_chance(&self, app: &mut App) {
-        let Some(hit) = self.hit(app) else { return };
+        let Some(hit) = self.page(app).hit() else { return };
         let chance = None;
         self.store_hit(app, Some(KitHit { chance, ..hit }));
     }
 
     pub(in crate::pages::pattern::pattern_editor) fn ask_lane_number(&self, app: &mut App) {
-        let Some(hit) = self.hit(app) else { return };
-        let lane = self.kit.lane;
+        let Some(hit) = self.page(app).hit() else { return };
+        let lane = self.view.kit.lane;
         let name = self.name.clone();
-        let sound = self.kit_row(app).sound;
-        let step = self.cursor_step(app);
+        let sound = self.page(app).kit_row().sound;
+        let step = self.page(app).cursor_step();
         let then = move |app: &mut App, text: &str| {
             let (lowest, highest) = lane.range();
             let Some(number) =
@@ -98,8 +98,8 @@ impl PatternEditor {
             app.refuse(&refusal);
             return;
         }
-        let sound = self.kit_row(app).sound;
-        let velocity = self.hit(app).map_or(self.kit.velocity, |hit| hit.velocity);
+        let sound = self.page(app).kit_row().sound;
+        let velocity = self.page(app).hit().map_or(self.view.kit.velocity, |hit| hit.velocity);
         let started =
             app.session.preview.play_voice(&app.session.document, &listened, (sound, velocity));
         if let Err(problem) = started {
@@ -130,7 +130,7 @@ impl PatternEditor {
         let Some(track) = self.kit_track(app) else {
             return;
         };
-        app.view.kit_voice = self.kit.voice;
+        app.view.kit_voice = self.view.kit.voice;
         let tabs = &mut app.view.chosen_tabs;
         let tab = synths::MSG_OSCILLATORS_TAB.to_string();
         tabs.insert(InstrumentEditorKeys::CLASS.name.to_string(), tab);

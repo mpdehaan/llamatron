@@ -4,18 +4,18 @@
 //! A page that edits one row of steps, such as a groove's cells or an arpeggiator's offsets.
 
 use llamatron_session::drawing::geometry::Size;
-use llamatron_session::drawing::map::Map;
+use llamatron_session::drawing::map::{Map, PageImage};
 use llamatron_session::drawing::row_grid::{
     HeadingStyle, RowGrid, RowGridLine, VisibleRowSteps, LABEL_WIDTH,
 };
+use llamatron_session::drawing::viewport::ScrollingList;
 
 use crate::keybindings::{Binding, KeyClass, OneRowEditor as Keys};
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_step, stepped_place, ArrowDirection, StepWay};
-use crate::page_core::page::{HasKeyClass, Identity, Keyed, Page, PageImage};
+use crate::page_core::page::{HasKeyClass, Identity, Keyed, Page};
 use crate::page_core::typed_digits::{Digit, TypedDigits};
 use crate::prelude::*;
-use crate::widgets::viewport::ScrollingList;
 
 const GRID_MARGIN: usize = 4;
 

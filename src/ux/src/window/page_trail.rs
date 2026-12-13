@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The pages open, one over another, Arrange always first.
 
+use llamatron_session::pattern_page::PatternView;
+
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::page_address::UiPageAddress;
 
@@ -12,18 +14,19 @@ pub struct UiPageTrail {
     over: Vec<UiPageVisit>,
 }
 
-/// One page open, the cursor's place on it, none until the page first puts it somewhere, and the title of the tab it
-/// shows, none for its first.
+/// One page open, the cursor's place on it, none until the page first puts it somewhere, the title of the tab it
+/// shows, none for its first, and on a pattern's page the view it shows with its cursors and sections open.
 pub struct UiPageVisit {
     pub address: UiPageAddress,
     pub cursor: Option<UiCursorPlace>,
     pub tab: Option<String>,
+    pub pattern: PatternView,
 }
 
 impl UiPageVisit {
     /// A page as it opens: on its first tab, its cursor not yet placed.
     pub fn of(address: UiPageAddress) -> UiPageVisit {
-        UiPageVisit { address, cursor: None, tab: None }
+        UiPageVisit { address, cursor: None, tab: None, pattern: PatternView::default() }
     }
 }
 

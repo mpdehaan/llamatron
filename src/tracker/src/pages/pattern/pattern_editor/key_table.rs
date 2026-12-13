@@ -5,10 +5,12 @@
 
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::instrument_previews;
+use llamatron_session::pattern_page::rows::RowName;
+use llamatron_session::pattern_page::PatternShown;
 use llamatron_strings::errors;
 
 use super::roll_edits::RollEditTarget;
-use super::{PatternEditor, PatternEditorMode};
+use super::PatternEditor;
 use crate::keybindings::{
     KitGrid as KitKeys, PatternEditor as Keys, PatternRows as RowsKeys, PianoRoll as RollKeys,
 };
@@ -17,7 +19,6 @@ use crate::page_core::key_table::{always, KeyEntry, KeyTable, KeyTableGroup};
 use crate::pages::listening::{
     listen_to_pattern, pattern_listen_key, stop_listening_to_pattern, ListenKey,
 };
-use crate::pages::pattern::rows_view::RowName;
 use crate::pages::pattern::whole_pattern;
 use crate::prelude::*;
 
@@ -41,12 +42,12 @@ static VIEW_SWITCH: KeyTable<PatternEditor> = KeyTable {
         KeyEntry {
             binding: &Keys::TO_ROLL,
             when: |page, app| !page.on_roll(app) && page.is_melodic(app),
-            action: |_, app, _| switch_view(app),
+            action: |page, app, _| page.show_next_view(app),
         },
         KeyEntry {
             binding: &Keys::TO_EDITOR,
             when: |page, app| page.on_roll(app),
-            action: |_, app, _| switch_view(app),
+            action: |page, app, _| page.show_next_view(app),
         },
     ],
 };
@@ -56,7 +57,7 @@ static WHOLE_PATTERN: KeyTable<PatternEditor> = KeyTable {
     table: &[
         KeyEntry {
             binding: &Keys::RESIZE,
-            when: |page, app| page.view(app) != PatternEditorMode::Kit,
+            when: |page, app| page.page(app).shown() != PatternShown::KitGrid,
             action: |page, app, _| page.ask_size(app),
         },
         KeyEntry {
@@ -71,7 +72,7 @@ static WHOLE_PATTERN: KeyTable<PatternEditor> = KeyTable {
         },
         KeyEntry {
             binding: &Keys::LOAD_OVER,
-            when: |page, app| page.view(app) != PatternEditorMode::Kit,
+            when: |page, app| page.page(app).shown() != PatternShown::KitGrid,
             action: |page, app, _| page.ask_load_over(app),
         },
         KeyEntry {
@@ -217,12 +218,12 @@ static KIT_MOVING: KeyTable<PatternEditor> = KeyTable {
         KeyEntry {
             binding: &KitKeys::TO_LANES,
             when: PatternEditor::on_voices,
-            action: |page, _, _| page.switch_part(),
+            action: |page, app, _| page.show_next_view(app),
         },
         KeyEntry {
             binding: &KitKeys::TO_VOICES,
             when: PatternEditor::on_lanes,
-            action: |page, _, _| page.switch_part(),
+            action: |page, app, _| page.show_next_view(app),
         },
     ],
 };
@@ -288,31 +289,26 @@ static KIT_EDITS: KeyTable<PatternEditor> = KeyTable {
     ],
 };
 
-impl PatternEditorMode {
-    pub(super) fn keys(self) -> &'static KeyTableGroup<PatternEditor> {
-        match self {
-            PatternEditorMode::Rows => &ROWS,
-            PatternEditorMode::Roll => &ROLL,
-            PatternEditorMode::Kit => &KIT,
-        }
+/// The keys of the view a pattern's page shows.
+pub(super) fn view_keys(shown: PatternShown) -> &'static KeyTableGroup<PatternEditor> {
+    match shown {
+        PatternShown::Steps => &ROWS,
+        PatternShown::PianoRoll => &ROLL,
+        PatternShown::KitGrid => &KIT,
     }
-}
-
-fn switch_view(app: &mut App) {
-    app.view.on_roll = !app.view.on_roll;
 }
 
 impl PatternEditor {
     fn is_melodic(&self, app: &App) -> bool {
-        !self.rows(app).pattern.is_drum()
+        !self.page(app).pattern().is_drum()
     }
 
     fn can_remove_step(&self, app: &App) -> bool {
-        let rows = self.rows(app);
-        let (_, cursor) = self.row_cursor(&rows);
+        let rows = self.page(app).rows();
+        let (_, cursor) = self.view.row_cursor(&rows);
         let takes_letters =
             rows.pattern.is_drum() && cursor == RowName::Row(PatternRowWords::DEGREE);
-        self.step_count(app) > 1 && !takes_letters
+        self.page(app).step_count() > 1 && !takes_letters
     }
 
     fn ask_size(&self, app: &mut App) {
@@ -344,19 +340,19 @@ impl PatternEditor {
     }
 
     fn move_in_rows(&mut self, app: &App, key: &str) {
-        self.rows.typed.clear();
+        self.typed.clear();
         self.move_rows(app, key);
     }
 
     fn insert_step_at_cursor(&self, app: &mut App) {
-        let step = self.cursor_step(app);
+        let step = self.page(app).cursor_step();
         self.change_pattern(app, |pattern| {
             pattern.insert_step(step).map_err(|problem| problem.error.into_message())
         });
     }
 
     fn remove_step_at_cursor(&self, app: &mut App) {
-        let step = self.cursor_step(app);
+        let step = self.page(app).cursor_step();
         self.change_pattern(app, |pattern| {
             pattern.remove_step(step).map_err(|problem| problem.error.into_message())
         });

@@ -7,6 +7,14 @@ use std::path::Path;
 use super::*;
 use crate::captured_pages::constants::CAPTURE_SET;
 use crate::captured_pages::page_capture::UiPageFile;
+use crate::description::grid::UiCharacterGrid;
+
+/// The cursor's mark, which a capture of a page's first view leaves out and of its others keeps; the window draws its
+/// own cursor.
+const CURSOR_MARK: char = '❯';
+/// The text UI's status line, under a page's drawing in its capture, which says what a kit's cursor is on; the window's
+/// info bar is its place.
+const STATUS_LINES: usize = 1;
 
 /// The lines a captured page draws: its drawing, or, on the Draws page, the lines of the section open on its draw.
 fn captured_lines(captured: &UiDetailsDescription) -> &[String] {
@@ -30,18 +38,74 @@ fn field_not_standing(page: &UiDetailsDescription, lines: &[String]) -> Option<S
     None
 }
 
+/// A drawing as the walk compares it: the cursor's mark a blank and the blank lines at either end left out, since a
+/// capture of a pattern's second view is read from a screen taller than its drawing, with a blank line above it.
+fn compared(grid: &UiCharacterGrid) -> Vec<String> {
+    let lines: Vec<String> = grid
+        .lines
+        .iter()
+        .map(|line| line.replace(CURSOR_MARK, " ").trim_end().to_string())
+        .collect();
+    let first = lines.iter().position(|line| !line.is_empty()).unwrap_or(lines.len());
+    let last = lines.iter().rposition(|line| !line.is_empty()).map_or(first, |last| last + 1);
+    lines[first..last].to_vec()
+}
+
+/// A page's drawing as the walk compares it, and each of its sections: its title, whether it is open, and its lines.
+#[derive(Debug, PartialEq)]
+struct UiComparedDrawing {
+    grid: Vec<String>,
+    sections: Vec<(String, bool, Vec<String>)>,
+}
+
+fn drawing(page: &UiDetailsDescription) -> UiComparedDrawing {
+    let grid = page.grid.as_ref().map(compared).unwrap_or_default();
+    let sections = page
+        .sections
+        .iter()
+        .map(|section| (section.title.clone(), section.is_open, compared(&section.grid)))
+        .collect();
+    UiComparedDrawing { grid, sections }
+}
+
+/// A page of several views draws, character by character, what the text UI's page draws in each, with the same stripe:
+/// a pattern's first as it opens and its second after Tab, its piano roll and its steps with every section, or a kit's
+/// grid with the cursor on its voices and on its lanes.
+fn assert_each_view_drawn(document: &Document, file: &UiPageFile, name: &str) {
+    let mut visit = UiPageVisit::of(file.address.clone());
+    for view in &file.views {
+        let at = format!("{:?} in {:?}", file.address, view.name);
+        let live =
+            describe_bespoke(document, &visit).unwrap_or_else(|| panic!("{at} is not drawn"));
+        let mut captured = drawing(&view.page);
+        let live_drawing = drawing(&live);
+        let status = captured.grid.split_off(live_drawing.grid.len().min(captured.grid.len()));
+        let status_lines = status.iter().filter(|line| !line.trim().is_empty()).count();
+        assert!(status_lines <= STATUS_LINES, "{at} draws less than the text UI: {status:?}");
+        assert_eq!(live_drawing, captured, "{at}");
+        assert_eq!(live.stripe, view.page.stripe, "{at}");
+        visit.pattern.show_next(document, name);
+    }
+}
+
 /// Every bespoke page of every row the text UI's page was captured for draws, character by character, what the text
 /// UI's page draws under its settings, with the same stripe, a draw's page its color; and above the drawing, each of its
-/// fields stands on a line of the text UI's page, in order, its label and its value.
+/// fields stands on a line of the text UI's page, in order, its label and its value. A page of several views, a
+/// pattern's, draws each.
 #[test]
 fn every_bespoke_page_draws_what_the_text_uis_page_draws() {
     let document = Document::open(Path::new(CAPTURE_SET)).expect("the captures' set opens");
     let mut walked = Vec::new();
     for file in UiPageFile::all() {
-        let UiPageAddress::Item { mode, .. } = &file.address else {
+        let UiPageAddress::Item { mode, name } = &file.address else {
             continue;
         };
-        let Some(live) = describe_bespoke(&document, &file.address) else {
+        if !file.views.is_empty() {
+            assert_each_view_drawn(&document, file, name);
+            walked.push(*mode);
+            continue;
+        }
+        let Some(live) = describe_bespoke(&document, &UiPageVisit::of(file.address.clone())) else {
             continue;
         };
         let captured = file.tabs.first().expect("a drawn page has one capture");

@@ -4,6 +4,20 @@
 //! Records where things were drawn on the screen.
 
 use crate::drawing::geometry::WidgetArea;
+use crate::drawing::text::Text;
+
+/// What a page draws: its lines, and where things are on them.
+#[derive(Default)]
+pub struct PageImage {
+    pub lines: Vec<Text>,
+    pub map: Map,
+}
+
+impl PageImage {
+    pub fn unmapped(lines: Vec<Text>) -> PageImage {
+        PageImage { lines, map: Map::default() }
+    }
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Spot {

@@ -51,6 +51,6 @@ impl InstrumentEditor {
         }
         let key = preview_key(&self.name);
         let crumbs = Identity::crumbs(self, app);
-        app.show_page(open_preview_pattern(&key, crumbs));
+        app.show_page(open_preview_pattern(app, &key, crumbs));
     }
 }

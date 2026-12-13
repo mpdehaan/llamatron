@@ -287,6 +287,29 @@ fn a_patterns_page_shows_the_switch_between_its_two_views_and_no_other_page_does
     assert_ne!(reader.details_text(), roll);
 }
 
+/// A pattern's steps open with the sections the text UI opens at the start; ENTER on a closed one's heading opens it and
+/// again closes it, the page keeping what is open while it stays open.
+#[test]
+fn enter_on_a_section_of_a_patterns_steps_opens_and_closes_it() {
+    let mut reader = UiDescriptionReader::new();
+    assert!(reader.click_cell(CAPTURE_TRACK, CAPTURE_SCENE, UiClickCount::Double));
+    reader.press(DOWN);
+    reader.press(ENTER);
+    reader.send(UiUserInput::Action(UiChosenAction { action: UiActionId::StepsOrPianoRoll }));
+    let is_open = |reader: &UiDescriptionReader, title: &str| {
+        let sections = reader.details().map(|page| page.sections.clone()).unwrap_or_default();
+        sections.iter().find(|section| section.title == title).map(|section| section.is_open)
+    };
+    let (opened, closed) = ("Basics", "Chord");
+    assert_eq!(is_open(&reader, opened), Some(true));
+    assert_eq!(is_open(&reader, closed), Some(false));
+    assert!(reader.click(closed, UiClickCount::Single));
+    reader.press(ENTER);
+    assert_eq!(is_open(&reader, closed), Some(true));
+    reader.press(ENTER);
+    assert_eq!(is_open(&reader, closed), Some(false));
+}
+
 #[test]
 fn a_click_on_a_sidebar_mode_shows_its_heading_and_its_own_list() {
     let mut reader = UiDescriptionReader::new();

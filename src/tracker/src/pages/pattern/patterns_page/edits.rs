@@ -68,7 +68,7 @@ impl PatternsPage {
                 }
                 made_here.borrow_mut().retain(|made| Some(made) != group.as_ref());
                 cursor_on_pattern(app, text);
-                app.show_page(open_pattern(text));
+                app.show_page(open_pattern(app, text));
             });
             question.ask(app);
         });

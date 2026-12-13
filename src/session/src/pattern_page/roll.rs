@@ -17,37 +17,39 @@ use llamatron_model::values::scale::SPELLING_OCTAVE;
 use llamatron_model::values::tables::note::ROOT_NAMES;
 use llamatron_music_theory::constants::characters;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_session::document::settings::shown_octave;
-use llamatron_session::drawing::text::cell_width;
-use llamatron_session::music::chord_tones::chord_tones;
-use llamatron_session::music::patterns::{
+use llamatron_strings::{labels, marks};
+
+use crate::document::settings::shown_octave;
+use crate::document::Document;
+use crate::drawing::text::cell_width;
+use crate::music::chord_tones::chord_tones;
+use crate::music::patterns::{
     self, covering_notes, pattern_octave_range, pattern_scale, scale_half_steps, scale_root, value,
 };
-use llamatron_session::music::scene_notes::chord_scale;
-
-use super::DIATONIC_NOTES;
+use crate::music::scene_notes::chord_scale;
+use crate::pattern_page::constants::DIATONIC_NOTES;
 use crate::prelude::*;
 
-pub(super) struct Roll<'a> {
-    pub(super) setlist: &'a Setlist,
-    pub(super) pattern: &'a Pattern,
-    pub(super) scale: Option<String>,
+pub struct Roll<'a> {
+    pub setlist: &'a Setlist,
+    pub pattern: &'a Pattern,
+    pub scale: Option<String>,
     size: i64,
-    pub(super) per_octave: i64,
+    pub per_octave: i64,
     scale_steps: Vec<i64>,
-    pub(super) step_size: Rational,
-    pub(super) covering: BTreeMap<usize, usize>,
-    pub(super) default_octave: i64,
+    pub step_size: Rational,
+    pub covering: BTreeMap<usize, usize>,
+    pub default_octave: i64,
     octaves: Option<(i64, i64)>,
 }
 
 impl<'a> Roll<'a> {
-    pub(super) fn of(app: &'a App, name: &str) -> Roll<'a> {
-        let setlist = app.session.document.setlist();
-        let song = app.session.document.song();
+    pub fn of(document: &'a Document, name: &str) -> Roll<'a> {
+        let setlist = document.setlist();
+        let song = document.song();
         #[expect(
             clippy::expect_used,
-            reason = "the tracker closes the editor when its pattern is gone, and follows its renames"
+            reason = "a front end closes a pattern's page when its pattern is gone, and follows its renames"
         )]
         let pattern = setlist.pattern(name).expect("the editor's pattern is in the set");
         let scale = pattern_scale(setlist, song, name);
@@ -76,7 +78,7 @@ impl<'a> Roll<'a> {
     }
 
     /// The other notes of a step's chord.
-    pub(super) fn ghost_pitches(&self, start: usize) -> BTreeSet<i64> {
+    pub fn ghost_pitches(&self, start: usize) -> BTreeSet<i64> {
         let mut ghosts = BTreeSet::new();
         if self.grabs(start) {
             return ghosts;
@@ -105,7 +107,7 @@ impl<'a> Roll<'a> {
         ghosts
     }
 
-    pub(super) fn is_root_moved_or_omitted(&self, start: usize) -> bool {
+    pub fn is_root_moved_or_omitted(&self, start: usize) -> bool {
         if value(self.pattern, PatternRowWords::CHORD, start).is_none() {
             return false;
         }
@@ -125,11 +127,11 @@ impl<'a> Roll<'a> {
         (MAX_OCTAVE + 1) * self.per_octave - 1
     }
 
-    pub(super) fn clamp_pitch(&self, pitch: i64) -> i64 {
+    pub fn clamp_pitch(&self, pitch: i64) -> i64 {
         pitch.clamp(0, self.highest_pitch())
     }
 
-    pub(super) fn accidental_symbol(&self, step: usize) -> Option<&'a str> {
+    pub fn accidental_symbol(&self, step: usize) -> Option<&'a str> {
         value(self.pattern, PatternRowWords::ACCIDENTAL, step)
             .and_then(Data::as_str)
             .filter(|symbol| *symbol == "#" || *symbol == file_format::Accidental::FLAT)
@@ -141,11 +143,11 @@ impl<'a> Roll<'a> {
             .map_or(self.default_octave, |whole| whole as i64)
     }
 
-    pub(super) fn grabs(&self, step: usize) -> bool {
+    pub fn grabs(&self, step: usize) -> bool {
         value(self.pattern, PatternRowWords::GRAB, step).is_some_and(Data::is_true)
     }
 
-    pub(super) fn pitch_of(&self, step: usize) -> Option<i64> {
+    pub fn pitch_of(&self, step: usize) -> Option<i64> {
         let degree =
             match value(self.pattern, PatternRowWords::DEGREE, step).and_then(Data::as_whole) {
                 Some(degree) => degree as i64,
@@ -168,11 +170,11 @@ impl<'a> Roll<'a> {
         Some(self.clamp_pitch(pitch))
     }
 
-    pub(super) fn is_degree(&self, pitch: i64) -> bool {
+    pub fn is_degree(&self, pitch: i64) -> bool {
         self.scale_steps.contains(&pitch.rem_euclid(self.per_octave))
     }
 
-    pub(super) fn note_at(&self, pitch: i64) -> (i64, i64, Option<&'static str>) {
+    pub fn note_at(&self, pitch: i64) -> (i64, i64, Option<&'static str>) {
         let (octave, within) =
             (pitch.div_euclid(self.per_octave), pitch.rem_euclid(self.per_octave));
         if let Some(place) = self.scale_steps.iter().position(|step| *step == within) {
@@ -196,7 +198,7 @@ impl<'a> Roll<'a> {
     }
 
     /// Every note of the scale in every octave, and the pitches between them that the pattern has. Highest first.
-    pub(super) fn rows(&self) -> Vec<i64> {
+    pub fn rows(&self) -> Vec<i64> {
         let mut pitches: BTreeSet<i64> = BTreeSet::new();
         for octave in 0..=MAX_OCTAVE {
             for step in &self.scale_steps {
@@ -212,7 +214,7 @@ impl<'a> Roll<'a> {
         pitches.into_iter().rev().collect()
     }
 
-    pub(super) fn snap_to_row(&self, pitch: i64, rows: &[i64]) -> i64 {
+    pub fn snap_to_row(&self, pitch: i64, rows: &[i64]) -> i64 {
         rows.iter()
             .find(|row| **row <= pitch)
             .copied()
@@ -220,7 +222,7 @@ impl<'a> Roll<'a> {
             .unwrap_or(pitch)
     }
 
-    pub(super) fn row_label(&self, pitch: i64) -> String {
+    pub fn row_label(&self, pitch: i64) -> String {
         let (degree, octave, accidental) = self.note_at(pitch);
         let shown = |octave: i64| shown_octave(self.setlist, octave).to_string();
         let label = |note: String, degree: String| {
@@ -262,7 +264,7 @@ impl<'a> Roll<'a> {
         label(format!("{name}{}", shown(sounding)), degree.to_string())
     }
 
-    pub(super) fn widest_row_label(&self) -> usize {
+    pub fn widest_row_label(&self) -> usize {
         let octave = [MIN_OCTAVE, MAX_OCTAVE]
             .iter()
             .map(|number| shown_octave(self.setlist, *number).to_string())
@@ -287,16 +289,23 @@ impl<'a> Roll<'a> {
             .unwrap_or(0)
     }
 
-    pub(super) fn starts_an_octave(&self, pitch: i64) -> bool {
+    pub fn starts_an_octave(&self, pitch: i64) -> bool {
         pitch.rem_euclid(self.per_octave) == 0
     }
 
-    pub(super) fn in_range(&self, pitch: i64) -> bool {
+    pub fn in_range(&self, pitch: i64) -> bool {
         match self.octaves {
             None => true,
             Some((lowest, highest)) => {
                 (lowest..=highest).contains(&pitch.div_euclid(self.per_octave))
             }
         }
+    }
+
+    /// Whether a step sounds and switches its instrument's keys.
+    pub fn switches_keys(&self, step: usize) -> bool {
+        let holds_slot = value(self.pattern, PatternRowWords::KEYSWITCH, step)
+            .is_some_and(|slots| !matches!(slots, Data::List(items) if items.is_empty()));
+        holds_slot && patterns::has_sound(self.pattern, step)
     }
 }

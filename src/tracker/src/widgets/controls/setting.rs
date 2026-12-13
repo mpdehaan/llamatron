@@ -10,8 +10,6 @@ use llamatron_session::drawing::{cursor_text, padded, text};
 use crate::prelude::*;
 use crate::widgets::Widget;
 
-pub(crate) const LABEL_GAP: usize = 2;
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Settable {
     Yes,

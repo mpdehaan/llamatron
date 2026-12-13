@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! One object's page as captures, made from the tracker's own screens: a capture a tab, each with its own tab chosen,
-//! or a capture a view, such as a pattern's piano roll and steps; and the tab or view shown. A tab or a side is chosen by
-//! its title, the tab beside it by its place in its row; a tab with no capture of its own is shown chosen and empty.
+//! or a capture a view, such as a pattern's piano roll and steps, which the window's own drawing is held to; and the
+//! tab shown. A tab or a side is chosen by its title, the tab beside it by its place in its row; a tab with no capture of its own is shown chosen and empty.
 
 use std::sync::OnceLock;
 
@@ -119,17 +119,16 @@ impl UiPageFile {
     }
 }
 
-/// A page's captures and the tab or view shown.
+/// A page's captures and the tab shown.
 pub struct UiPageCapture {
     file: UiPageFile,
     shown_tab: String,
-    shown_view: usize,
 }
 
 impl UiPageCapture {
-    /// The page from its file, on its first tab or view.
+    /// The page from its file, on its first tab.
     pub fn of(file: UiPageFile) -> UiPageCapture {
-        let mut page = UiPageCapture { file, shown_tab: String::new(), shown_view: 0 };
+        let mut page = UiPageCapture { file, shown_tab: String::new() };
         page.show_first_tab();
         page
     }
@@ -144,12 +143,9 @@ impl UiPageCapture {
         &self.file.address
     }
 
-    /// The page as shown: its view, or its tab's capture, or else the first capture's tabs with the tab shown chosen and
-    /// nothing on it, the cursor on the tab.
+    /// The page as shown: its tab's capture, or else the first capture's tabs with the tab shown chosen and nothing on
+    /// it, the cursor on the tab.
     pub fn describe(&self) -> Option<UiDetailsDescription> {
-        if let Some(view) = self.file.views.get(self.shown_view) {
-            return Some(view.page.clone());
-        }
         if let Some(capture) = self.file.tabs.iter().find(|tab| self.is_shown(tab)) {
             return Some(capture.clone());
         }
@@ -169,24 +165,9 @@ impl UiPageCapture {
         &self.shown_tab
     }
 
-    /// The name of the view shown, where the page has views.
-    pub fn view_name(&self) -> Option<&str> {
-        self.file.views.get(self.shown_view).map(|view| view.name.as_str())
-    }
-
-    /// Show the next view, the first after the last; false where the page has no views.
-    pub fn show_next_view(&mut self) -> bool {
-        let count = self.file.views.len();
-        self.shown_view = (self.shown_view + 1) % count.max(1);
-        count > 0
-    }
-
     /// The capture shown, to change a value of; none for a tab with no capture.
     fn shown_mut(&mut self) -> Option<&mut UiDetailsDescription> {
-        let (view, shown_tab) = (self.shown_view, self.shown_tab.clone());
-        if !self.file.views.is_empty() {
-            return self.file.views.get_mut(view).map(|view| &mut view.page);
-        }
+        let shown_tab = self.shown_tab.clone();
         self.file.tabs.iter_mut().find(|tab| is_tab_shown(tab, &shown_tab))
     }
 

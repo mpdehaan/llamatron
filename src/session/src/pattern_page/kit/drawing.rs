@@ -6,23 +6,20 @@
 use llamatron_midi::MAX_VELOCITY;
 use llamatron_model::objects::kit_hits::KitHit;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_session::drawing::geometry::Size;
-use llamatron_session::drawing::map::Map;
-use llamatron_session::drawing::pattern_grid::{
-    LabelKind, PatternGridWidths, RowLines, RuledLine, RuledLineKind, StepSpan,
-};
-use llamatron_session::drawing::text::cell_width;
-use llamatron_session::music::kit_rows::KitRow;
-use llamatron_strings::{messages, shown};
+use llamatron_strings::{marks, messages, shown};
 
 use super::lane::{KitLane, LANES};
 use super::{voice_line, KitFocus};
-use crate::page_core::page::PageImage;
-use crate::pages::listening::sounding_step;
-use crate::pages::pattern::pattern_editor::PatternEditor;
+use crate::drawing::geometry::Size;
+use crate::drawing::map::{Map, PageImage};
+use crate::drawing::pattern_grid::{
+    LabelKind, PatternGridWidths, RowLines, RuledLine, RuledLineKind, StepSpan,
+};
+use crate::drawing::step_grid::{StepGrid, StepGridPart};
+use crate::drawing::text::cell_width;
+use crate::music::kit_rows::KitRow;
+use crate::pattern_page::PatternPage;
 use crate::prelude::*;
-use crate::widgets::grids::step_grid::{StepGrid, StepGridPart};
-use crate::widgets::Widget;
 
 const HIT_CELL_WIDTH: usize = 3;
 /// The widest column of names that leaves sixteen steps on a screen of 80 columns.
@@ -79,10 +76,10 @@ fn voice_row(voice: &KitRow, pattern: &Pattern, steps: StepSpan<'_>) -> RowLines
     row(&voice.name, LabelKind::Plain, steps, cells)
 }
 
-impl PatternEditor {
-    pub(super) fn kit_widths(&self, app: &App) -> PatternGridWidths {
+impl PatternPage<'_> {
+    pub fn kit_widths(&self) -> PatternGridWidths {
         let mut widest = 0;
-        for row in self.kit_rows(app) {
+        for row in self.kit_rows() {
             widest = widest.max(cell_width(&row.name));
         }
         PatternGridWidths {
@@ -94,21 +91,21 @@ impl PatternEditor {
     /// The row of the voice under the cursor, whose cell there says its hit's velocity in place of a block.
     fn chosen_voice_row(&self, voice: &KitRow, pattern: &Pattern, steps: StepSpan<'_>) -> RowLines {
         let mut drawn = voice_row(voice, pattern, steps);
-        if self.kit.part == KitFocus::Lanes {
+        if self.view.kit.part == KitFocus::Lanes {
             drawn.label_kinds = vec![LabelKind::Chosen];
             return drawn;
         }
         drawn.label_kinds = vec![LabelKind::Cursor];
         let line = 0;
-        drawn.selected = Some((self.step, line));
-        if let Some(hit) = pattern.hits().at(voice.sound, self.step) {
-            drawn.cells[self.step - steps.first] = vec![hit.velocity.to_string()];
+        drawn.selected = Some((self.view.step, line));
+        if let Some(hit) = pattern.hits().at(voice.sound, self.view.step) {
+            drawn.cells[self.view.step - steps.first] = vec![hit.velocity.to_string()];
         }
         drawn
     }
 
     fn lane_row(&self, lane: KitLane, hits: &[Option<KitHit>], steps: StepSpan<'_>) -> RowLines {
-        let has_cursor = self.kit.part == KitFocus::Lanes && self.kit.lane == lane;
+        let has_cursor = self.view.kit.part == KitFocus::Lanes && self.view.kit.lane == lane;
         let kind = if has_cursor { LabelKind::Cursor } else { LabelKind::Plain };
         let mut cells = Vec::new();
         let mut blocked = Vec::new();
@@ -123,22 +120,22 @@ impl PatternEditor {
         let mut drawn = row(&lane.label(), kind, steps, cells);
         drawn.blocked = blocked;
         let line = 0;
-        drawn.selected = has_cursor.then_some((self.step, line));
+        drawn.selected = has_cursor.then_some((self.view.step, line));
         drawn
     }
 
-    fn kit_grid_parts(&self, app: &App, pattern: &Pattern, view: KitView<'_>) -> Vec<StepGridPart> {
+    fn kit_grid_parts(&self, pattern: &Pattern, view: KitView<'_>) -> Vec<StepGridPart> {
         let KitView { steps, height } = view;
-        let voices = self.kit_rows(app);
+        let voices = self.kit_rows();
         let mut parts = vec![
             rule(RuledLineKind::Top, steps),
             StepGridPart::StepNumbers,
             rule(RuledLineKind::Heading, steps),
         ];
-        for line in self.voices_window(app, height).visible_items() {
+        for line in self.voices_window(height).visible_items() {
             let place = voice_line(line, voices.len());
             let voice = &voices[place];
-            let drawn = if place == self.kit.voice {
+            let drawn = if place == self.view.kit.voice {
                 self.chosen_voice_row(voice, pattern, steps)
             } else {
                 voice_row(voice, pattern, steps)
@@ -146,7 +143,7 @@ impl PatternEditor {
             parts.push(StepGridPart::Row(drawn));
         }
         parts.push(rule(RuledLineKind::Inner, steps));
-        let sound = self.kit_row(app).sound;
+        let sound = self.kit_row().sound;
         let mut hits = Vec::new();
         for step in 0..pattern.step_count() as usize {
             hits.push(pattern.hits().at(sound, step));
@@ -158,8 +155,8 @@ impl PatternEditor {
         parts
     }
 
-    fn voices_shown_text(&self, app: &App, height: usize) -> String {
-        let window = self.voices_window(app, height);
+    fn voices_shown_text(&self, height: usize) -> String {
+        let window = self.voices_window(height);
         let visible = window.visible_items();
         if visible.len() == window.item_count {
             return String::new();
@@ -178,13 +175,11 @@ impl PatternEditor {
     }
 
     /// What the step of the voice under the cursor plays.
-    pub(in crate::pages::pattern::pattern_editor) fn describe_hit(&self, app: &App) -> String {
-        let voice = self.kit_row(app).name;
-        let place = [
-            (fill::VOICE, voice.as_str().into()),
-            (fill::STEP, (self.cursor_step(app) + 1).into()),
-        ];
-        let Some(hit) = self.hit(app) else {
+    pub fn describe_hit(&self) -> String {
+        let voice = self.kit_row().name;
+        let place =
+            [(fill::VOICE, voice.as_str().into()), (fill::STEP, (self.cursor_step() + 1).into())];
+        let Some(hit) = self.hit() else {
             return named(messages::MSG_DESCRIBE_NO_HIT, &place);
         };
         let accent = if hit.accent { messages::MSG_DESCRIBE_HIT_ACCENT } else { "" };
@@ -204,32 +199,26 @@ impl PatternEditor {
         named(messages::MSG_DESCRIBE_HIT, &words)
     }
 
-    pub(in crate::pages::pattern::pattern_editor) fn kit_body(
-        &self,
-        app: &App,
-        pattern: &Pattern,
-        size: Size,
-    ) -> PageImage {
-        let widths = self.kit_widths(app);
+    pub fn kit_body(&self, pattern: &Pattern, size: Size, sounding: Option<usize>) -> PageImage {
+        let widths = self.kit_widths();
         let count = pattern.step_count() as usize;
-        let (first, last) = self.window_of_steps(count, widths.steps_across(size.width));
-        let beats = self.beats(app, pattern);
+        let (first, last) = self.view.window_of_steps(count, widths.steps_across(size.width));
+        let beats = self.beats(pattern);
         let steps = StepSpan { first, last, beats: &beats };
         let height = size.height;
         let grid = StepGrid {
-            parts: self.kit_grid_parts(app, pattern, KitView { steps, height }),
+            parts: self.kit_grid_parts(pattern, KitView { steps, height }),
             first,
             last,
             beats: beats.clone(),
-            sounding: sounding_step(app, &self.name),
+            sounding,
             widths,
         };
-        let places =
-            [self.steps_shown_text(count, first, last), self.voices_shown_text(app, height)];
-        let mut lines = vec![self.kit_header(app, pattern, (&places, size.width))];
+        let places = [self.steps_shown_text(count, first, last), self.voices_shown_text(height)];
+        let mut lines = vec![self.kit_header(pattern, (&places, size.width))];
         let above = lines.len();
         let mut map = Map::default();
-        lines.extend(grid.draw(size.width, &mut map));
+        lines.extend(grid.draw(&mut map));
         PageImage { lines, map: map.below(above) }
     }
 }

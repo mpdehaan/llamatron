@@ -9,10 +9,9 @@ use llamatron_session::drawing::frame::{Frame, FrameEdge, BOX_SIDES};
 use llamatron_session::drawing::geometry::Size;
 use llamatron_session::drawing::style::Style;
 use llamatron_session::drawing::text::cell_width;
-use llamatron_session::drawing::{fit, Styles, SPACE};
+use llamatron_session::drawing::{fit, Styles, LABEL_GAP, SPACE};
 
 use crate::prelude::*;
-use crate::widgets::controls::setting::LABEL_GAP;
 
 const INSET: usize = 4;
 const BORDER: usize = 1;

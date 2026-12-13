@@ -8,6 +8,7 @@ use llamatron_core::editing::described::SettingsTab;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_session::drawing::text::cell_width;
+use llamatron_session::drawing::LABEL_GAP;
 
 use crate::fields::field::{Clearing, Edit, Field};
 use crate::fields::field_builder::{setting_field, TargetContext};
@@ -17,7 +18,7 @@ use crate::fields::settings_target::{
 };
 use crate::keys::stepping::StepWay;
 use crate::prelude::*;
-use crate::widgets::controls::setting::{Settable, SettingLine, LABEL_GAP};
+use crate::widgets::controls::setting::{Settable, SettingLine};
 
 pub(crate) struct DialogFields<O> {
     target: LocalObjectTarget<O>,

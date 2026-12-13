@@ -4,12 +4,12 @@
 //! Draws a list page's table.
 
 use llamatron_session::drawing::geometry::Size;
+use llamatron_session::drawing::viewport::center_item;
 use llamatron_session::drawing::Styles;
 
 use super::{CursorMark, ListPage, ListPageContent, HEADING_LINES};
 use crate::prelude::*;
 use crate::widgets::panels::list::ListTable;
-use crate::widgets::viewport::center_item;
 
 impl<L: ListPageContent> ListPage<L> {
     fn table(&self, width: usize) -> ListTable<'_> {

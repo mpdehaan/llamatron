@@ -15,29 +15,30 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track;
 use llamatron_model::schema::tables::pattern_rows::{row_label, MIN_DEGREE};
 use llamatron_model::values::scale::scale_notes;
-use llamatron_session::document::settings::shown_octave;
-use llamatron_session::drawing::pattern_grid::{
-    LabelKind, PatternGridWidths, RowLines, RuledLine, RuledLineKind, StepSpan,
-};
-use llamatron_session::drawing::text::cell_width;
-use llamatron_session::music::keyswitches::slot_of_row;
-use llamatron_session::music::patterns::{self, value};
 use llamatron_strings::spoken::{as_title, as_words};
+use llamatron_strings::{labels, marks};
 
 use super::sections::RowSection;
 use super::text::MSG_CELL_MARKS;
 use super::{data_text, described, plain_text, RowName, RowsViewInputs, CELL_TEXT_WIDTH};
+use crate::document::settings::shown_octave;
+use crate::drawing::pattern_grid::{
+    LabelKind, PatternGridWidths, RowLines, RuledLine, RuledLineKind, StepSpan,
+};
+use crate::drawing::step_grid::{StepGrid, StepGridPart};
+use crate::drawing::text::cell_width;
+use crate::drawing::vertical_gauge::VerticalGauge;
+use crate::drawing::LABEL_GAP;
+use crate::music::keyswitches::slot_of_row;
+use crate::music::patterns::{self, value};
 use crate::prelude::*;
-use crate::widgets::controls::setting::LABEL_GAP;
-use crate::widgets::controls::vertical_gauge::VerticalGauge;
-use crate::widgets::grids::step_grid::{StepGrid, StepGridPart};
 
 #[derive(Clone, Copy)]
-pub(crate) struct RowsGridView<'a> {
-    pub(crate) span: StepSpan<'a>,
-    pub(crate) step: usize,
-    pub(crate) label_width: usize,
-    pub(crate) sounding: Option<usize>,
+pub struct RowsGridView<'a> {
+    pub span: StepSpan<'a>,
+    pub step: usize,
+    pub label_width: usize,
+    pub sounding: Option<usize>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -108,7 +109,7 @@ fn value_text(name: &str, held: Option<&Data>) -> String {
 }
 
 impl<'a> RowsViewInputs<'a> {
-    pub(crate) fn labels(&self, row: &RowName) -> Vec<String> {
+    pub fn labels(&self, row: &RowName) -> Vec<String> {
         match row {
             RowName::Section(section) => {
                 let mark = if self.is_open(section) {
@@ -197,7 +198,7 @@ impl<'a> RowsViewInputs<'a> {
         )
     }
 
-    pub(crate) fn cell_lines(&self, row: &RowName, step: usize) -> Vec<String> {
+    pub fn cell_lines(&self, row: &RowName, step: usize) -> Vec<String> {
         let RowName::Row(name) = row else {
             return vec![String::new()];
         };
@@ -215,7 +216,7 @@ impl<'a> RowsViewInputs<'a> {
         vec![self.cell_text(name, step)]
     }
 
-    pub(super) fn cell_text(&self, name: &str, step: usize) -> String {
+    pub fn cell_text(&self, name: &str, step: usize) -> String {
         if let Some(slot) = slot_of_row(name) {
             if !self.is_note(step) && !self.applies_to_rests(name) {
                 return String::new();
@@ -304,7 +305,7 @@ impl<'a> RowsViewInputs<'a> {
         format!("{degree}{over}")
     }
 
-    pub(crate) fn widest_label(&self) -> usize {
+    pub fn widest_label(&self) -> usize {
         self.every_row()
             .iter()
             .flat_map(|row| self.labels(row))
@@ -388,12 +389,7 @@ impl<'a> RowsViewInputs<'a> {
         }
     }
 
-    pub(crate) fn grid(
-        &self,
-        rows: &[RowName],
-        cursor: &RowName,
-        view: &RowsGridView<'_>,
-    ) -> StepGrid {
+    pub fn grid(&self, rows: &[RowName], cursor: &RowName, view: &RowsGridView<'_>) -> StepGrid {
         StepGrid {
             parts: self.grid_parts(rows, cursor, view),
             first: view.span.first,

@@ -6,10 +6,10 @@
 use llamatron_model::file::constants::file_format::PatternRowWords;
 
 use super::{RowName, RowsViewInputs, LINES_AROUND_GRID, PINNED_ROWS, STATUS_AND_RULE};
-use crate::widgets::viewport::VariableSizeList;
+use crate::drawing::viewport::VariableSizeList;
 
 impl<'a> RowsViewInputs<'a> {
-    pub(super) fn row_blocks(&self, rows: &[RowName]) -> Vec<(RowName, bool)> {
+    pub fn row_blocks(&self, rows: &[RowName]) -> Vec<(RowName, bool)> {
         let mut blocks = Vec::new();
         let mut after_rule = false;
         for row in rows {
@@ -43,12 +43,8 @@ impl<'a> RowsViewInputs<'a> {
         LINES_AROUND_GRID + pinned - gauge
     }
 
-    pub(crate) fn fit_gauge(
-        &mut self,
-        screen_height: usize,
-        header_lines: usize,
-        legend_lines: usize,
-    ) {
+    /// Fit the Degree gauge to the lines of the screen besides its header and its legend.
+    pub fn fit_gauge(&mut self, room: usize) {
         let reachable_rows = self.reachable_rows();
         let scrolled = &reachable_rows[PINNED_ROWS..];
         let tallest = scrolled
@@ -57,12 +53,8 @@ impl<'a> RowsViewInputs<'a> {
             .max()
             .unwrap_or(1);
         self.gauge_rows = self.full_rows();
-        let room = screen_height as i64
-            - header_lines as i64
-            - STATUS_AND_RULE as i64
-            - legend_lines as i64
-            - self.fixed_lines() as i64
-            - tallest as i64;
+        let room =
+            room as i64 - STATUS_AND_RULE as i64 - self.fixed_lines() as i64 - tallest as i64;
         self.gauge_rows = room.clamp(0, self.full_rows() as i64) as usize;
     }
 
@@ -71,7 +63,7 @@ impl<'a> RowsViewInputs<'a> {
         (height as i64 - self.fixed_lines() as i64 - gauge as i64).max(1) as usize
     }
 
-    pub(crate) fn scroll_to_row(&self, height: usize, cursor: usize, first: usize) -> usize {
+    pub fn scroll_to_row(&self, height: usize, cursor: usize, first: usize) -> usize {
         let reachable_rows = self.reachable_rows();
         let rows = &reachable_rows[PINNED_ROWS..];
         let window = VariableSizeList {
@@ -82,7 +74,7 @@ impl<'a> RowsViewInputs<'a> {
         window.scroll_to_cursor(first, cursor.checked_sub(PINNED_ROWS))
     }
 
-    pub(crate) fn visible_rows_from(&self, height: usize, first: usize) -> Vec<RowName> {
+    pub fn visible_rows_from(&self, height: usize, first: usize) -> Vec<RowName> {
         let reachable_rows = self.reachable_rows();
         let rows = &reachable_rows[PINNED_ROWS..];
         let window = VariableSizeList {

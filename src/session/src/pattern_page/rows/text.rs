@@ -5,7 +5,7 @@
 
 use llamatron_model::file::constants::file_format;
 
-pub(crate) static MSG_CELL_MARKS: &[(&str, &[(&str, &str)])] = &[(
+pub(super) static MSG_CELL_MARKS: &[(&str, &[(&str, &str)])] = &[(
     file_format::PatternRowWords::DOUBLE,
     &[
         (file_format::DoublingWords::LOW_UP, "L+8"),

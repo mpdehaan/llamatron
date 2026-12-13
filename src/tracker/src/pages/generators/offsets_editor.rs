@@ -9,6 +9,7 @@ use llamatron_model::objects::generators::arp::{MOST_OFFSET, MOST_OFFSET_STEPS, 
 use llamatron_session::document::history::Renames;
 use llamatron_session::drawing::frame::FrameEdge;
 use llamatron_session::drawing::row_grid::{HeadingStyle, RowGridLine, VisibleRowSteps};
+use llamatron_session::drawing::vertical_gauge::{self, Resolution};
 use llamatron_strings::messages;
 
 use crate::fields::settings_target::SettingsTarget;
@@ -18,7 +19,6 @@ use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::one_row_editor::{OneRow, StepKeyEntry};
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
-use crate::widgets::controls::vertical_gauge::{self, Resolution};
 
 const CELL_WIDTH: usize = 6;
 const LINES_AROUND_GAUGE: usize = 7;

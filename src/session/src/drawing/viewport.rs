@@ -6,7 +6,7 @@
 use std::ops::Range;
 
 /// The visible items, with one item in the middle unless it is near an end of the list.
-pub(crate) fn center_item(item_count: usize, item: usize, visible_count: usize) -> Range<usize> {
+pub fn center_item(item_count: usize, item: usize, visible_count: usize) -> Range<usize> {
     let last_first = item_count.saturating_sub(visible_count);
     let first = item.saturating_sub(visible_count / 2).min(last_first);
     first..(first + visible_count).min(item_count)
@@ -14,15 +14,15 @@ pub(crate) fn center_item(item_count: usize, item: usize, visible_count: usize) 
 
 /// A list that scrolls only to keep the cursor visible.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct ScrollingList {
-    pub(crate) item_count: usize,
-    pub(crate) visible_count: usize,
-    pub(crate) previous_first: usize,
-    pub(crate) cursor: usize,
+pub struct ScrollingList {
+    pub item_count: usize,
+    pub visible_count: usize,
+    pub previous_first: usize,
+    pub cursor: usize,
 }
 
 impl ScrollingList {
-    pub(crate) fn visible_items(&self) -> Range<usize> {
+    pub fn visible_items(&self) -> Range<usize> {
         let first = self.first_visible();
         first..(first + self.visible_count).min(self.item_count)
     }
@@ -42,16 +42,16 @@ impl ScrollingList {
 }
 
 /// A scrolling list whose items have different sizes.
-pub(crate) struct VariableSizeList<'a> {
-    pub(crate) item_count: usize,
-    pub(crate) visible_size: usize,
+pub struct VariableSizeList<'a> {
+    pub item_count: usize,
+    pub visible_size: usize,
     /// Measures a range, not one item, because a list can draw lines between its items.
-    pub(crate) size_of: &'a dyn Fn(Range<usize>) -> usize,
+    pub size_of: &'a dyn Fn(Range<usize>) -> usize,
 }
 
 impl VariableSizeList<'_> {
     /// Returns the first visible item.
-    pub(crate) fn scroll_to_cursor(&self, previous_first: usize, cursor: Option<usize>) -> usize {
+    pub fn scroll_to_cursor(&self, previous_first: usize, cursor: Option<usize>) -> usize {
         let last = self.item_count.saturating_sub(1);
         let Some(cursor) = cursor.map(|cursor| cursor.min(last)) else {
             return previous_first.min(last);
@@ -64,7 +64,7 @@ impl VariableSizeList<'_> {
     }
 
     /// Scrolls back while there is enough empty space after the last item to show one more.
-    pub(crate) fn fill_empty_space(&self, first: usize) -> usize {
+    pub fn fill_empty_space(&self, first: usize) -> usize {
         let mut first = first;
         while first > 0 && self.fits(first - 1..self.item_count) {
             first -= 1;
@@ -73,7 +73,7 @@ impl VariableSizeList<'_> {
     }
 
     /// Includes the item at `first` even if it doesn't fit.
-    pub(crate) fn visible_items(&self, first: usize) -> Range<usize> {
+    pub fn visible_items(&self, first: usize) -> Range<usize> {
         let mut end = first + 1;
         while end < self.item_count && self.fits(first..end + 1) {
             end += 1;

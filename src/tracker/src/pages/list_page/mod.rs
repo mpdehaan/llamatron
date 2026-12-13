@@ -15,7 +15,7 @@ use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_session::document::lists::ListedRow;
 use llamatron_session::drawing::geometry::Size;
-use llamatron_session::drawing::map::Map;
+use llamatron_session::drawing::map::{Map, PageImage};
 use llamatron_session::drawing::Styles;
 use llamatron_strings::messages;
 
@@ -25,9 +25,7 @@ use crate::keybindings::{Binding, KeyClass, ListPage as Keys};
 use crate::keys::shown::{in_order, KeyItem};
 use crate::keys::stepping::StepWay;
 use crate::page_core::move_mode::MoveMode;
-use crate::page_core::page::{
-    legend_lines, HasKeyClass, Identity, Keyed, LegendCount, Page, PageImage,
-};
+use crate::page_core::page::{legend_lines, HasKeyClass, Identity, Keyed, LegendCount, Page};
 use crate::prelude::*;
 use crate::widgets::controls::list_cursor::{ListCursor, ListRows};
 use crate::widgets::panels::table::TableColumn;

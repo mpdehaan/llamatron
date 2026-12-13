@@ -6,7 +6,7 @@
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_session::drawing::map::Map;
+use llamatron_session::drawing::map::{Map, PageImage};
 use llamatron_session::drawing::style::Style as RichStyle;
 use llamatron_session::drawing::Styles;
 
@@ -17,7 +17,7 @@ use crate::keys::stepping::{arrow_direction, ArrowDirection};
 use crate::page_core::everywhere::quit_program;
 use crate::page_core::exporting::export;
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
-use crate::page_core::page::{HasKeyClass, Identity, Keyed, Page, PageImage, ReportedTime};
+use crate::page_core::page::{HasKeyClass, Identity, Keyed, Page, ReportedTime};
 use crate::pages::arrange::arrange_page::ArrangePage;
 use crate::pages::generators::generators_page::GeneratorsPage;
 use crate::pages::list_page::{ListPage, TabbedListPage};

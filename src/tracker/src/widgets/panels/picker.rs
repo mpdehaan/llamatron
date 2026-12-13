@@ -5,6 +5,7 @@
 
 use llamatron_session::drawing::map::Map;
 use llamatron_session::drawing::text::cell_width;
+use llamatron_session::drawing::viewport::center_item;
 use llamatron_session::drawing::{fit, marked_row, Styles, SPACE};
 
 use crate::keybindings::Picker as PickerKeys;
@@ -12,7 +13,6 @@ use crate::keys::constants::keys;
 use crate::keys::shown::KeyItem;
 use crate::keys::stepping::{arrow_step, stepped_place};
 use crate::prelude::*;
-use crate::widgets::viewport::center_item;
 use crate::widgets::{PressOutcome, Widget};
 
 pub(crate) struct PickerRow {

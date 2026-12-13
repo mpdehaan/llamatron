@@ -6,6 +6,7 @@
 use llamatron_math::constants::units::PAIR;
 use llamatron_midi::drums::GmDrum;
 use llamatron_model::file::constants::file_format::SectionKindWords;
+use llamatron_model::objects::kit_hits::KitHit;
 use llamatron_screen_reader::reader::{go_to, press, Screen};
 use llamatron_strings::legends;
 use llamatron_synthesis::constants::spec::DRUMS;

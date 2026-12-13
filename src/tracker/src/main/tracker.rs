@@ -7,6 +7,7 @@
 use llamatron_session::document::history::Renames;
 use llamatron_session::document::{Document, HistoryStep};
 use llamatron_session::drawing::geometry::Size;
+use llamatron_session::drawing::map::PageImage;
 use llamatron_session::drawing::Styles;
 use llamatron_strings::messages;
 
@@ -19,7 +20,7 @@ use crate::main::replacing_set::{new_set, open_set};
 use crate::page_core::app::PageRequest;
 use crate::page_core::everywhere::save;
 use crate::page_core::exporting::export;
-use crate::page_core::page::{page_drawn, Dialog, Keyed, ListenOwner, Page, PageImage};
+use crate::page_core::page::{page_drawn, Dialog, Keyed, ListenOwner, Page};
 use crate::pages::listening::is_previewing;
 use crate::pages::main_page::MainPage;
 use crate::prelude::*;

@@ -5,12 +5,13 @@
 
 use std::ops::Range;
 
+use llamatron_session::drawing::viewport::VariableSizeList;
+
 use super::{
     ArrangePage, ADD_WIDTH, CELL_WIDTH, COLUMN_EXTRA, HEADER_LINES, SCENE_LINES, SCENE_WIDTH,
 };
 use crate::pages::arrange::details::{CellPlace, DetailsLayout};
 use crate::prelude::*;
-use crate::widgets::viewport::VariableSizeList;
 
 fn tracks_width(width: usize) -> usize {
     width.saturating_sub(SCENE_WIDTH + 1)

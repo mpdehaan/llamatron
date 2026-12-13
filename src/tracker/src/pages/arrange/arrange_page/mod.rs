@@ -26,7 +26,7 @@ use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::song::Song;
 use llamatron_session::document::addresses::SceneRef;
 use llamatron_session::drawing::geometry::Size;
-use llamatron_session::drawing::map::Map;
+use llamatron_session::drawing::map::{Map, PageImage};
 use llamatron_session::music::lengths::Lengths;
 use llamatron_strings::messages;
 pub(crate) use playing::tell;
@@ -38,9 +38,7 @@ use crate::fields::field_page::FieldPage;
 use crate::keybindings::{ArrangePage as Keys, KeyClass};
 use crate::keys::shown::KeyItem;
 use crate::page_core::key_table::KeyPress;
-use crate::page_core::page::{
-    body_room, HasKeyClass, Identity, Keyed, Page, PageImage, ReportedTime,
-};
+use crate::page_core::page::{body_room, HasKeyClass, Identity, Keyed, Page, ReportedTime};
 use crate::pages::arrange::clip_page::ClipPage;
 use crate::pages::arrange::details::{details_layout, CellPadding, CellPlace, DetailsLayout};
 use crate::pages::arrange::scene_view::{self, InsetFrame, SceneView};
@@ -181,7 +179,7 @@ impl ArrangePage {
         }
         let crumbs = self.crumbs(app);
         if let [name] = &names[..] {
-            app.show_page(open_clip_pattern(name, crumbs, &track));
+            app.show_page(open_clip_pattern(app, name, crumbs, &track));
             return;
         }
         let first = 0;
@@ -190,7 +188,7 @@ impl ArrangePage {
             PickerOption::names(&names),
             first,
             move |app: &mut App, name: &String| {
-                app.show_page(open_clip_pattern(name, crumbs.clone(), &track));
+                app.show_page(open_clip_pattern(app, name, crumbs.clone(), &track));
             },
         );
         app.show_dialog(Box::new(dialog));

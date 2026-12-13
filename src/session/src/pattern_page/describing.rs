@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Writes the line that describes the cursor's step, under the pattern editor's grid.
+//! Writes the line that describes the cursor's step, under a pattern's grid.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
@@ -15,13 +15,15 @@ use llamatron_model::schema::tables::pattern_rows::{MAX_GATE, MIN_DEGREE};
 use llamatron_model::schema::validation::written_length;
 use llamatron_model::values::note::{Expression, Note, Spelling};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_session::drawing::geometry::Size;
-use llamatron_session::drawing::{fit, Styles, SPACE};
-use llamatron_session::music::patterns::{self, scale_half_steps, scale_root, value};
 use llamatron_strings::messages;
 
-use super::roll::Roll;
-use super::{PatternEditor, LINES_AFTER_GRID, REFERENCE_OCTAVE};
+use crate::drawing::geometry::Size;
+use crate::drawing::text::Text;
+use crate::drawing::{fit, Styles, SPACE};
+use crate::music::patterns::{self, scale_half_steps, scale_root, value};
+use crate::pattern_page::constants::{LINES_AFTER_GRID, REFERENCE_OCTAVE};
+use crate::pattern_page::roll::Roll;
+use crate::pattern_page::PatternPage;
 use crate::prelude::*;
 
 fn data_text(value: &Data) -> String {
@@ -32,9 +34,9 @@ fn data_text(value: &Data) -> String {
     }
 }
 
-impl PatternEditor {
-    pub(super) fn describe(&self, app: &App, roll: &Roll<'_>) -> String {
-        let step = self.step;
+impl PatternPage<'_> {
+    pub fn describe(&self, roll: &Roll<'_>) -> String {
+        let step = self.view.step;
         let number = step + 1;
         if !patterns::has_sound(roll.pattern, step) {
             let tied = value(roll.pattern, PatternRowWords::TIE, step).is_some_and(Data::is_true);
@@ -43,7 +45,7 @@ impl PatternEditor {
                 &[(fill::STEP, number.into())],
             );
         }
-        let song = app.session.document.song();
+        let song = self.document.song();
         let scale_name = roll.scale.clone().or_else(|| song.own(&song::SCALE));
         let where_ = if roll.pattern.is_drum() {
             String::new()
@@ -63,7 +65,7 @@ impl PatternEditor {
         let sound = if value(roll.pattern, PatternRowWords::GRAB, step).is_some_and(Data::is_true) {
             messages::MSG_GRABBED_SOUND.to_string()
         } else {
-            match Self::note_name(app, roll, scale_name.as_deref(), step) {
+            match self.note_name(roll, scale_name.as_deref(), step) {
                 Some(played) => format!("{played}{where_}"),
                 None => named(
                     messages::MSG_DEGREE_WITHOUT_SCALE,
@@ -111,7 +113,7 @@ impl PatternEditor {
         )
     }
 
-    fn note_name(app: &App, roll: &Roll<'_>, scale: Option<&str>, step: usize) -> Option<String> {
+    fn note_name(&self, roll: &Roll<'_>, scale: Option<&str>, step: usize) -> Option<String> {
         let degree = value(roll.pattern, PatternRowWords::DEGREE, step)?;
         let accidental = value(roll.pattern, PatternRowWords::ACCIDENTAL, step)
             .and_then(Data::as_str)
@@ -119,7 +121,7 @@ impl PatternEditor {
         let octave = value(roll.pattern, PatternRowWords::OCTAVE, step)
             .and_then(Data::as_i64)
             .unwrap_or(roll.default_octave);
-        let setlist = app.session.document.setlist();
+        let setlist = self.document.setlist();
         let offset = setlist.get(&setlist::OCTAVE_LABELS).octave_offset();
         if roll.pattern.is_drum() {
             return Some(format!("{}{accidental}{}", data_text(degree), octave - offset));
@@ -149,14 +151,15 @@ impl PatternEditor {
             note.octave_number() - REFERENCE_OCTAVE + octave - offset
         ))
     }
+}
 
-    pub(super) fn append_description(mut lines: Vec<Text>, said: &str, room: Size) -> Vec<Text> {
-        let fitted = fit(said, room.width.saturating_sub(1));
-        let description = Text::styled(&format!("{SPACE}{fitted}"), Styles::BOLD);
-        if lines.len() + LINES_AFTER_GRID <= room.height {
-            lines.push(Text::default());
-        }
-        lines.push(description);
-        lines
+/// Lines with the line that describes the cursor's step under them, a blank line between where there is room.
+pub(super) fn append_description(mut lines: Vec<Text>, said: &str, room: Size) -> Vec<Text> {
+    let fitted = fit(said, room.width.saturating_sub(1));
+    let description = Text::styled(&format!("{SPACE}{fitted}"), Styles::BOLD);
+    if lines.len() + LINES_AFTER_GRID <= room.height {
+        lines.push(Text::default());
     }
+    lines.push(description);
+    lines
 }

@@ -3,33 +3,31 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the pattern editor's piano roll.
 
-use llamatron_session::drawing::boxes::{Arms, Weight};
-use llamatron_session::drawing::geometry::{Size, WidgetArea};
-use llamatron_session::drawing::map::Map;
-use llamatron_session::drawing::pattern_grid::{
+use crate::drawing::boxes::{Arms, Weight};
+use crate::drawing::geometry::{Size, WidgetArea};
+use crate::drawing::map::Map;
+use crate::drawing::pattern_grid::{
     roll_row_line, rule_line, step_numbers_line, with_keyswitch_lights, with_read_head,
     with_read_head_across, PatternGridWidths, RollRow, RuledLine, StepSpan, CELL_WIDTH,
     MARK_COLUMN,
 };
+use crate::drawing::text::Text;
 
-use crate::prelude::*;
-use crate::widgets::Widget;
-
-pub(crate) enum RollPart {
+pub enum RollPart {
     Rule(RuledLine),
     StepNumbers,
     Pitch(RollRow),
 }
 
 /// `first` to `last` are the steps on screen.
-pub(crate) struct RollGrid {
-    pub(crate) parts: Vec<RollPart>,
-    pub(crate) first: usize,
-    pub(crate) last: usize,
-    pub(crate) beats: Vec<usize>,
-    pub(crate) sounding: Option<usize>,
-    pub(crate) keyswitched: Vec<usize>,
-    pub(crate) label_width: usize,
+pub struct RollGrid {
+    pub parts: Vec<RollPart>,
+    pub first: usize,
+    pub last: usize,
+    pub beats: Vec<usize>,
+    pub sounding: Option<usize>,
+    pub keyswitched: Vec<usize>,
+    pub label_width: usize,
 }
 
 impl RollGrid {
@@ -104,8 +102,8 @@ impl RollGrid {
     }
 }
 
-impl Widget for RollGrid {
-    fn draw(&self, _width: usize, map: &mut Map) -> Vec<Text> {
+impl RollGrid {
+    pub fn draw(&self, map: &mut Map) -> Vec<Text> {
         let mut lines = Vec::new();
         let mut lights_drawn = self.keyswitched.is_empty();
         for (place, part) in self.parts.iter().enumerate() {
@@ -131,12 +129,11 @@ impl Widget for RollGrid {
 #[cfg(test)]
 mod tests {
 
-    use llamatron_session::drawing::boxes::arms_of;
-    use llamatron_session::drawing::pattern_grid::{
-        CellEdge, CellKind, LabelKind, RollCell, RuledLineKind,
-    };
+    use llamatron_strings::marks;
 
     use super::*;
+    use crate::drawing::boxes::arms_of;
+    use crate::drawing::pattern_grid::{CellEdge, CellKind, LabelKind, RollCell, RuledLineKind};
 
     fn roll_with_cursor() -> RollGrid {
         let (first, last) = (0, 4);
@@ -189,8 +186,7 @@ mod tests {
         let mut grid = roll_with_cursor();
         let sounding = 2;
         grid.sounding = Some(sounding);
-        let width = 80;
-        let lines = grid.draw(width, &mut Map::default());
+        let lines = grid.draw(&mut Map::default());
         let column = grid.mark_column(sounding).expect("the sounding step on screen");
         let arms_at = |line: usize| {
             let character = lines[line].char_at(column).map(String::from).unwrap_or_default();
@@ -205,9 +201,8 @@ mod tests {
     #[test]
     fn the_roll_lights_keyswitches_and_reports_the_cursors_cell() {
         let grid = roll_with_cursor();
-        let width = 80;
         let mut map = Map::default();
-        let lines = grid.draw(width, &mut map);
+        let lines = grid.draw(&mut map);
         let pitch_line = 3;
         let light = marks::MSG_KEYSWITCH_LIGHT.chars().next();
         let lit_column = grid.mark_column(grid.first);

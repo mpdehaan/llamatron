@@ -3,21 +3,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws a value as a vertical bar that goes up from zero, or down if it is negative.
 
-use llamatron_session::drawing::map::Map;
-
-use crate::prelude::*;
-use crate::widgets::controls::label::Label;
-use crate::widgets::Widget;
+use llamatron_strings::marks;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Resolution {
+pub enum Resolution {
     Whole,
     Halves,
 }
 
 const LEVELS_PER_LINE: i64 = 2;
 
-pub(crate) fn gauge_cell(value: i64, line: i64, resolution: Resolution) -> &'static str {
+pub fn gauge_cell(value: i64, line: i64, resolution: Resolution) -> &'static str {
     let (upper, lower) = match resolution {
         Resolution::Whole => (line, line),
         Resolution::Halves => {
@@ -35,14 +31,14 @@ pub(crate) fn gauge_cell(value: i64, line: i64, resolution: Resolution) -> &'sta
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) struct VerticalGauge {
-    pub(crate) value: i64,
-    pub(crate) lines: Vec<i64>,
-    pub(crate) resolution: Resolution,
+pub struct VerticalGauge {
+    pub value: i64,
+    pub lines: Vec<i64>,
+    pub resolution: Resolution,
 }
 
 impl VerticalGauge {
-    pub(crate) fn from_rows(value: i64, rows: usize) -> VerticalGauge {
+    pub fn from_rows(value: i64, rows: usize) -> VerticalGauge {
         VerticalGauge {
             value,
             lines: (1..=rows as i64).rev().collect(),
@@ -50,17 +46,11 @@ impl VerticalGauge {
         }
     }
 
-    pub(crate) fn cells(&self) -> Vec<String> {
+    pub fn cells(&self) -> Vec<String> {
         self.lines
             .iter()
             .map(|line| gauge_cell(self.value, *line, self.resolution).to_string())
             .collect()
-    }
-}
-
-impl Widget for VerticalGauge {
-    fn draw(&self, width: usize, map: &mut Map) -> Vec<Text> {
-        self.cells().iter().flat_map(|line| Label::value(line).draw(width, map)).collect()
     }
 }
 

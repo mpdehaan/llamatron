@@ -9,11 +9,12 @@ use llamatron_model::file::constants::file_format::{
     DIVIDING_OPERATORS, DRAW_NAMES, OPERATORS, RESULT_COMPARISONS, VALUE_NAMES,
 };
 use llamatron_model::schema::tables::pattern_rows::{row_label, MAX_STATEMENT_NUMBER};
+use llamatron_session::pattern_page::rows::{data_text, RowsViewInputs};
 use llamatron_strings::{errors, messages};
 
 use super::edits::{RowEdit, RowQuestion};
 use super::keys::RowCell;
-use super::{data_text, RowsViewInputs};
+use super::RowKeys;
 use crate::pages::pattern::statements::{new_statement, with_operator, with_part};
 use crate::prelude::*;
 
@@ -109,9 +110,9 @@ const STATEMENT_PART_NAMES: [&str; 5] = [
     file_format::StatementPart::AGAINST,
 ];
 
-impl<'a> RowsViewInputs<'a> {
+impl<'a> RowKeys<'a> {
     pub(super) fn nudge_statement(&self, row: &str, step: usize, offset: i64) -> RowEdit {
-        let Some((kind, place)) = Self::statement_place(row) else {
+        let Some((kind, place)) = RowsViewInputs::statement_place(row) else {
             return RowEdit::default();
         };
         let statement = self.whole_statement(kind, step);
@@ -139,7 +140,7 @@ impl<'a> RowsViewInputs<'a> {
     }
 
     fn whole_statement(&self, kind: &str, step: usize) -> Option<Data> {
-        let parts = self.statement(kind, step)?;
+        let parts = self.rows.statement(kind, step)?;
         let pairs = parts
             .iter()
             .zip(STATEMENT_PART_NAMES)
@@ -149,7 +150,7 @@ impl<'a> RowsViewInputs<'a> {
     }
 
     pub(super) fn statement_part(&self, row: &str, step: usize, chosen: Option<Data>) -> RowEdit {
-        let Some((kind, place)) = Self::statement_place(row) else {
+        let Some((kind, place)) = RowsViewInputs::statement_place(row) else {
             return RowEdit::default();
         };
         let change = StatementChange {
@@ -161,7 +162,7 @@ impl<'a> RowsViewInputs<'a> {
     }
 
     pub(super) fn statement_prompt(&self, place: RowCell<'_>) -> RowEdit {
-        let Some((kind, spot)) = Self::statement_place(place.row) else {
+        let Some((kind, spot)) = RowsViewInputs::statement_place(place.row) else {
             return RowEdit::default();
         };
         let part = STATEMENT_PART_NAMES[spot];

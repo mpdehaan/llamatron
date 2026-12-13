@@ -6,13 +6,16 @@
 
 use llamatron_model::file::constants::file_format::TrackWords;
 use llamatron_model::objects::generators::constants::generators;
+use llamatron_strings::labels;
 
-use crate::constants::pages;
-use crate::prelude::*;
+use crate::pattern_page::constants::{
+    ADVANCED, BASICS, CHORD_SECTION, DRAW_APPLY, KEYSWITCH_SECTION, MUTE_WHEN, RESTART_WHEN,
+    STOP_WHEN,
+};
 
 /// A section of the rows view, in the order the view lists them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum RowSection {
+pub enum RowSection {
     Basics,
     Chord,
     Timing,
@@ -27,7 +30,7 @@ pub(crate) enum RowSection {
 
 impl RowSection {
     /// Every section, in the order the view lists them.
-    pub(crate) const ALL: [RowSection; 10] = [
+    pub const ALL: [RowSection; 10] = [
         RowSection::Basics,
         RowSection::Chord,
         RowSection::Timing,
@@ -41,23 +44,23 @@ impl RowSection {
     ];
 
     /// The word the view knows the section by, which the open headings remember it by.
-    pub(crate) fn word(self) -> &'static str {
+    pub fn word(self) -> &'static str {
         match self {
-            RowSection::Basics => pages::BASICS,
-            RowSection::Chord => pages::CHORD_SECTION,
+            RowSection::Basics => BASICS,
+            RowSection::Chord => CHORD_SECTION,
             RowSection::Timing => generators::TIMING,
-            RowSection::Keyswitch => pages::KEYSWITCH_SECTION,
-            RowSection::Advanced => pages::ADVANCED,
+            RowSection::Keyswitch => KEYSWITCH_SECTION,
+            RowSection::Advanced => ADVANCED,
             RowSection::Ccs => TrackWords::CC,
-            RowSection::UseDraws => pages::DRAW_APPLY,
-            RowSection::StopWhen => pages::STOP_WHEN,
-            RowSection::RestartWhen => pages::RESTART_WHEN,
-            RowSection::MuteWhen => pages::MUTE_WHEN,
+            RowSection::UseDraws => DRAW_APPLY,
+            RowSection::StopWhen => STOP_WHEN,
+            RowSection::RestartWhen => RESTART_WHEN,
+            RowSection::MuteWhen => MUTE_WHEN,
         }
     }
 
     /// The section's heading.
-    pub(crate) fn shown_name(self) -> &'static str {
+    pub fn shown_name(self) -> &'static str {
         match self {
             RowSection::Basics => labels::MSG_BASICS_SECTION_NAME,
             RowSection::Chord => labels::MSG_CHORD_SECTION_NAME,
@@ -73,7 +76,7 @@ impl RowSection {
     }
 
     /// What the section's rows do, shown while the cursor is in it; None for a section that needs no hint.
-    pub(crate) fn hint(self) -> Option<&'static str> {
+    pub fn hint(self) -> Option<&'static str> {
         match self {
             RowSection::Advanced => Some(labels::MSG_ADVANCED_SECTION_HINT),
             RowSection::Ccs => Some(labels::MSG_CCS_SECTION_HINT),
@@ -86,7 +89,7 @@ impl RowSection {
     }
 
     /// The section a word names; None for a word no section has.
-    pub(crate) fn named(word: &str) -> Option<RowSection> {
+    pub fn named(word: &str) -> Option<RowSection> {
         RowSection::ALL.into_iter().find(|section| section.word() == word)
     }
 }

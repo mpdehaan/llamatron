@@ -31,8 +31,8 @@ branch of the wizard → a wizard panel · the support folder → `development/s
 | a wizard panel | one part of the song wizard's tree, such as Genre, Band, a player, Composition, Chords, a section or Apply, with the fields shown at its right. Always "wizard panel" when speaking to the user, never "branch", which reads as a git branch | nothing in the Rust yet |
 | the main screen, the main menu | the grid of cells the tracker opens on | `MainPage` |
 | the pattern editor | the page that edits one pattern, in either view | `PatternEditor` |
-| the roll, the piano roll | the pattern editor's piano roll view | `PianoRoll`, `RollRow`, `RollCell`, `editor::roll` |
-| the rows, the editor, the grid | the pattern editor's rows view, which Tab's legend calls `to editor` | `PatternRows`, `Rows`, `editor::rows_view` |
+| the roll, the piano roll | the pattern editor's piano roll view | `PianoRoll`, `RollRow`, `RollCell`, `pattern_page::roll` |
+| the rows, the editor, the grid | the pattern editor's rows view, which Tab's legend calls `to editor` | `PatternRows`, `PatternShown::Steps`, `pattern_page::rows` (its keys `rows_view`) |
 | sections, the accordion | the headings `+ Basics` to `+ Mute When` in the rows view | `SectionRow`, `SECTIONS` |
 | the pinned rows | Degree and Octave, which stay at the top of the rows view | `PINNED_ROWS` |
 | the Degree gauge | the vertical Degree gauge in the rows view, a bar on each step rising to the step's degree | `DegreeRow` |

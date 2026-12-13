@@ -8,7 +8,7 @@ use llamatron_session::document::named::is_factory_groove;
 use llamatron_session::drawing::boxes::Weight;
 use llamatron_session::drawing::frame::Frame;
 use llamatron_session::drawing::geometry::{Size, WidgetArea};
-use llamatron_session::drawing::map::{Map, PageRegions};
+use llamatron_session::drawing::map::{PageImage, PageRegions};
 use llamatron_session::drawing::Styles;
 use llamatron_session::playback::clock::clock;
 
@@ -54,18 +54,6 @@ pub trait Identity: HasKeyClass {
     fn follow_renames(&mut self, _renames: &Renames) {}
     fn still_exists(&self, _app: &App) -> bool {
         true
-    }
-}
-
-#[derive(Default)]
-pub struct PageImage {
-    pub lines: Vec<Text>,
-    pub map: Map,
-}
-
-impl PageImage {
-    pub(crate) fn unmapped(lines: Vec<Text>) -> PageImage {
-        PageImage { lines, map: Map::default() }
     }
 }
 

@@ -137,3 +137,6 @@ pub const MSG_WINDOW_ROW_COLUMN: &str = "{label} {value}";
 pub const MSG_WINDOW_REFUSAL: &str = "{title}: {text}";
 /// The caption of a draw's own page.
 pub const MSG_WINDOW_DRAW_CAPTION: &str = "Editing Draw: {name}";
+/// The caption of a pattern's own page, and of a kit pattern's with its count of voices.
+pub const MSG_WINDOW_PATTERN_CAPTION: &str = "Editing Pattern: {name}";
+pub const MSG_WINDOW_KIT_PATTERN_CAPTION: &str = "Editing Kit Pattern: {name}   {count} voices";

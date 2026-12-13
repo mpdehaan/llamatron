@@ -3,8 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Tests the rows view.
 
+use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format;
+use llamatron_model::file::constants::file_format::{PatternRowWords, DRAW_NAMES, DRAW_NOTE_ROWS};
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_session::constants::spec;
+use llamatron_session::drawing::open_headings::OpenHeadings;
 
 use super::*;
 use crate::keybindings::StatementRow;
@@ -71,7 +75,7 @@ fn asked_on(setlist: &Setlist, row: &str) -> StatementQuestion {
     let item = KeyItem::of(&StatementRow::CLASS, &StatementRow::CHOOSE);
     let pressed = RowKeyPress { item: &item, key: crate::keys::constants::keys::ENTER, typed: "" };
     let first_step = 0;
-    let edit = rows.edit(row, first_step, &pressed);
+    let edit = RowKeys { rows }.edit(row, first_step, &pressed);
     let Some(RowQuestion::Statement(question)) = edit.question else {
         panic!("ENTER on {row} asks nothing");
     };

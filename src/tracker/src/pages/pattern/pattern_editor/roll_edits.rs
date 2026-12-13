@@ -19,9 +19,9 @@ use llamatron_session::music::patterns::{
     self, scale_half_steps, scale_root, scales_of_pattern, value, NoteSpan, StepNote,
 };
 use llamatron_session::music::scene_notes::chord_scale;
+use llamatron_session::pattern_page::roll::Roll;
 use llamatron_strings::{errors, messages};
 
-use super::roll::Roll;
 use super::PatternEditor;
 use crate::dialogs::chord::{ChordChoice, QUALITY_LIST};
 use crate::dialogs::keyswitch::{KeyswitchChoice, KeyswitchDialog};
@@ -29,12 +29,6 @@ use crate::dialogs::{PickerDialog, PickerOption};
 use crate::fields::settings_target::change_set;
 use crate::pages::pattern::whole_pattern;
 use crate::prelude::*;
-
-pub(super) fn switches_keys(roll: &Roll<'_>, step: usize) -> bool {
-    let holds_slot = value(roll.pattern, PatternRowWords::KEYSWITCH, step)
-        .is_some_and(|slots| !matches!(slots, Data::List(items) if items.is_empty()));
-    holds_slot && patterns::has_sound(roll.pattern, step)
-}
 
 pub(super) struct RollEditTarget {
     step: usize,
@@ -136,10 +130,10 @@ fn write_chord(app: &mut App, name: &str, step: usize, choice: &ChordChoice) {
 
 impl PatternEditor {
     pub(super) fn roll_target(&self, app: &App) -> RollEditTarget {
-        let step = self.cursor_step(app);
-        let roll = Roll::of(app, &self.name);
+        let step = self.page(app).cursor_step();
+        let roll = Roll::of(&app.session.document, &self.name);
         let rows = roll.rows();
-        let pitch = self.cursor_pitch(&roll, &rows);
+        let pitch = self.view.cursor_pitch(&roll, &rows);
         let covering = roll.covering.get(&step).copied();
         let note_under_cursor = covering.filter(|start| roll.pitch_of(*start) == Some(pitch));
         let (degree, octave, accidental) = roll.note_at(pitch);
@@ -225,9 +219,9 @@ impl PatternEditor {
             return;
         };
         self.change_pattern(app, |pattern| patterns::cycle_accidental(pattern, start));
-        let roll = Roll::of(app, &self.name);
+        let roll = Roll::of(&app.session.document, &self.name);
         if let Some(pitch) = roll.pitch_of(start) {
-            self.roll.pitch = Some(pitch);
+            self.view.roll.pitch = Some(pitch);
         }
     }
 
@@ -247,7 +241,7 @@ impl PatternEditor {
         if target.covering.is_none() {
             self.draw_note_at_cursor(app, target);
         }
-        let roll = Roll::of(app, &self.name);
+        let roll = Roll::of(&app.session.document, &self.name);
         if let Some(start) = roll.covering.get(&target.step).copied() {
             self.pick_chord(app, start, QUALITY_LIST);
         }

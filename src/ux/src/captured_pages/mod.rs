@@ -94,16 +94,6 @@ impl UiCapturedPages {
         true
     }
 
-    /// The name of the view a page is in, where it has views.
-    pub fn view_name(&self, address: &UiPageAddress) -> Option<&str> {
-        self.page(address)?.view_name()
-    }
-
-    /// Show a page's next view; false where it has none.
-    pub fn show_next_view(&mut self, address: &UiPageAddress) -> bool {
-        self.page_mut(address).is_some_and(UiPageCapture::show_next_view)
-    }
-
     /// Open or close a section of a page, by its title; false where the page has none by that title.
     pub fn open_or_close(&mut self, address: &UiPageAddress, title: &str) -> bool {
         self.page_mut(address).is_some_and(|page| page.open_or_close(title))

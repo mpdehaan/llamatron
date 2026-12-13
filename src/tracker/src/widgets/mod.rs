@@ -6,7 +6,6 @@
 pub(crate) mod controls;
 pub(crate) mod grids;
 pub(crate) mod panels;
-pub(crate) mod viewport;
 
 use llamatron_session::drawing::map::Map;
 

@@ -1,15 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The page that edits a pattern, in a rows view or a piano roll.
+//! The page that edits a pattern, in its steps, its piano roll or a kit's grid; the session holds its view and draws
+//! it, and this page takes its keys.
 
 mod cursor;
-mod describing;
-mod drawing;
-mod header;
 mod key_table;
 mod kit;
-mod roll;
 mod roll_edits;
 mod row_edits;
 
@@ -19,76 +16,56 @@ use llamatron_engine::units::seconds_at;
 use llamatron_model::file::constants::file_format::{PatternRowWords, SetSectionWords};
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
+use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_model::objects::{instrument_previews, song};
 use llamatron_session::document::history::Renames;
 use llamatron_session::drawing::geometry::Size;
+use llamatron_session::drawing::map::PageImage;
 use llamatron_session::music::chord_text::ChordInWords;
-use llamatron_session::music::keyswitches::{
-    instrument_keyswitches, keyswitch_instrument, slot_name, slot_rows,
-};
-use llamatron_session::music::patterns::{
-    self, pattern_scale, scale_half_steps, scales_of_pattern, value,
-};
+use llamatron_session::music::patterns::{self, scale_half_steps, scales_of_pattern, value};
 use llamatron_session::music::scene_notes::chord_scale;
+use llamatron_session::pattern_page::{PatternPage, PatternShown, PatternView};
 use llamatron_session::playback::clock::clock_from_rational;
 use llamatron_session::playback::realtime::preview::PatternToHear;
 use llamatron_strings::messages;
 
-use self::cursor::{RollCursor, RowsCursor};
-use self::kit::KitCursor;
 use crate::constants::pages;
 use crate::keybindings::{KeyClass, PatternEditor as Keys};
 use crate::keys::shown::KeyItem;
 use crate::page_core::key_table::KeyPress;
 use crate::page_core::page::{
-    body_room, item_crumb, named_exists, HasKeyClass, Identity, Keyed, ListenOwner, Page,
-    PageImage, ReportedTime,
+    body_room, header_lines, item_crumb, named_exists, HasKeyClass, Identity, Keyed, ListenOwner,
+    Page, ReportedTime,
 };
-use crate::pages::pattern::rows_view::RowsViewInputs;
+use crate::page_core::typed_digits::TypedDigits;
+use crate::pages::listening::sounding_step;
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 
-const DIATONIC_NOTES: usize = 7;
-
-const LINES_AROUND_ROWS: usize = 7;
-const LINES_AFTER_GRID: usize = 2;
 const LEGEND_LINES: usize = 4;
-const REFERENCE_OCTAVE: i64 = 5;
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum PatternEditorMode {
-    Rows,
-    Roll,
-    Kit,
-}
 
 pub(crate) struct PatternEditor {
     pub(crate) name: String,
-    step: usize,
-    first_step: usize,
-    rows: RowsCursor,
-    roll: RollCursor,
-    kit: KitCursor,
+    view: PatternView,
+    typed: TypedDigits,
     opener_crumbs: Option<Vec<String>>,
     opened_track: Option<String>,
 }
 
 impl PatternEditor {
-    pub(crate) fn new(name: &str) -> PatternEditor {
+    /// A pattern's page as it opens, in the view and with the sections open that the last pattern's page had.
+    pub(crate) fn new(app: &App, name: &str) -> PatternEditor {
         PatternEditor {
             name: name.to_string(),
-            step: 0,
-            first_step: 0,
-            rows: RowsCursor { gauge_rows: DIATONIC_NOTES, ..RowsCursor::default() },
-            roll: RollCursor::default(),
-            kit: KitCursor::default(),
+            view: app.view.pattern.reopened(),
+            typed: TypedDigits::default(),
             opener_crumbs: None,
             opened_track: None,
         }
     }
 
     pub(crate) fn opened_from(
+        app: &App,
         name: &str,
         opener_crumbs: Vec<String>,
         track: &str,
@@ -96,7 +73,7 @@ impl PatternEditor {
         PatternEditor {
             opener_crumbs: Some(opener_crumbs),
             opened_track: Some(track.to_string()),
-            ..PatternEditor::new(name)
+            ..PatternEditor::new(app, name)
         }
     }
 
@@ -104,58 +81,32 @@ impl PatternEditor {
         PatternToHear { pattern: self.name.clone(), opened_track: self.opened_track.clone() }
     }
 
-    pub(crate) fn opened_for_preview(key: &str, opener_crumbs: Vec<String>) -> PatternEditor {
-        PatternEditor { opener_crumbs: Some(opener_crumbs), ..PatternEditor::new(key) }
+    pub(crate) fn opened_for_preview(
+        app: &App,
+        key: &str,
+        opener_crumbs: Vec<String>,
+    ) -> PatternEditor {
+        PatternEditor { opener_crumbs: Some(opener_crumbs), ..PatternEditor::new(app, key) }
+    }
+
+    /// The page as the session reads and draws it.
+    fn page<'a>(&'a self, app: &'a App) -> PatternPage<'a> {
+        PatternPage {
+            document: &app.session.document,
+            name: &self.name,
+            opened_track: self.opened_track.as_deref(),
+            view: &self.view,
+        }
     }
 
     fn on_roll(&self, app: &App) -> bool {
-        self.view(app) == PatternEditorMode::Roll
+        self.page(app).shown() == PatternShown::PianoRoll
     }
 
-    fn view(&self, app: &App) -> PatternEditorMode {
-        let pattern = app.session.document.setlist().pattern(&self.name);
-        match pattern.map(|pattern| pattern.get(&TRACK_TYPE)) {
-            Some(TrackType::Kit) => PatternEditorMode::Kit,
-            Some(TrackType::Normal) if app.view.on_roll => PatternEditorMode::Roll,
-            _ => PatternEditorMode::Rows,
-        }
-    }
-
-    fn step_count(&self, app: &App) -> usize {
-        app.session
-            .document
-            .setlist()
-            .pattern(&self.name)
-            .map_or(1, |pattern| pattern.step_count() as usize)
-    }
-
-    pub(super) fn rows<'a>(&self, app: &'a App) -> RowsViewInputs<'a> {
-        let setlist = app.session.document.setlist();
-        let song = app.session.document.song();
-        #[expect(
-            clippy::expect_used,
-            reason = "the tracker closes the editor when its pattern is gone, and follows its renames"
-        )]
-        let pattern = setlist.pattern(&self.name).expect("the editor's pattern is in the set");
-        let (keyswitch_slots, keyswitch_hint) =
-            slot_rows(&app.session.document, &self.name, self.opened_track.as_deref());
-        let (instrument, _) =
-            keyswitch_instrument(&app.session.document, &self.name, self.opened_track.as_deref());
-        let keyswitches = instrument_keyswitches(&app.session.document, instrument.as_deref());
-        let slot_names = (0..keyswitches.len()).map(|slot| slot_name(&keyswitches, slot)).collect();
-        RowsViewInputs {
-            setlist,
-            song,
-            pattern,
-            name: self.name.clone(),
-            scale: pattern_scale(setlist, song, &self.name),
-            open: &app.view.open_sections,
-            gauge_rows: self.rows.gauge_rows,
-            default_octave: setlist.pattern_default_octave(pattern),
-            keyswitch_slots,
-            slot_names,
-            keyswitch_hint,
-        }
+    /// What Tab does, which the next pattern's page opens with too.
+    fn show_next_view(&mut self, app: &mut App) {
+        self.view.show_next(&app.session.document, &self.name);
+        app.view.pattern = self.view.clone();
     }
 
     fn change_pattern(
@@ -178,13 +129,10 @@ impl PatternEditor {
     }
 
     fn whole_pattern_target(&self, app: &App) -> super::whole_pattern::PatternTarget {
-        let step = self.cursor_step(app);
+        let page = self.page(app);
+        let step = page.cursor_step();
         let setlist = app.session.document.setlist();
-        #[expect(
-            clippy::expect_used,
-            reason = "the tracker closes the editor when its pattern is gone, and follows its renames"
-        )]
-        let pattern = setlist.pattern(&self.name).expect("the editor's pattern is in the set");
+        let pattern = page.pattern();
         let kind = pattern.get(&TRACK_TYPE);
         let scale_size = (!kind.is_drum())
             .then(|| {
@@ -217,23 +165,27 @@ impl HasKeyClass for PatternEditor {
 impl Keyed for PatternEditor {
     fn lay_out(&mut self, app: &App, screen: Size) {
         let room = body_room(&*self, app, screen.width, screen.height);
-        self.clamp_cursor_and_scroll(app, screen.width, room);
+        let screen_height = app.screen.height;
+        let gauge_room =
+            screen_height.saturating_sub(header_lines(&*self, screen_height) + LEGEND_LINES);
+        let body = Size { width: screen.width, height: room };
+        self.view = self.page(app).laid_out(body, gauge_room);
     }
 
     fn keys(&self, app: &App) -> Vec<KeyItem> {
-        let view = self.view(app);
-        let mut keys = view.keys().keys(self, app);
-        if view == PatternEditorMode::Rows {
+        let shown = self.page(app).shown();
+        let mut keys = key_table::view_keys(shown).keys(self, app);
+        if shown == PatternShown::Steps {
             keys.extend(self.cursor_row_keys(app));
         }
         keys
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        let view = self.view(app);
-        if let Some(act) = view.keys().action_for(item) {
+        let shown = self.page(app).shown();
+        if let Some(act) = key_table::view_keys(shown).action_for(item) {
             act(self, app, &KeyPress { item, key });
-        } else if view == PatternEditorMode::Rows {
+        } else if shown == PatternShown::Steps {
             self.press_cursor_row(app, item, key);
         }
     }
@@ -266,10 +218,10 @@ impl Identity for PatternEditor {
     }
 
     fn caption(&self, app: &App) -> Option<String> {
-        if self.view(app) == PatternEditorMode::Kit {
+        if self.page(app).shown() == PatternShown::KitGrid {
             let name = patterns::shown_pattern_name(&self.name);
-            let words =
-                [(fill::NAME, name.as_str().into()), (fill::COUNT, self.voice_count(app).into())];
+            let count = self.page(app).voice_count();
+            let words = [(fill::NAME, name.as_str().into()), (fill::COUNT, count.into())];
             return Some(named(labels::MSG_KIT_PATTERN_CAPTION, &words));
         }
         let what = SetSection::Patterns.shown_name().to_uppercase();
@@ -310,32 +262,23 @@ impl Page for PatternEditor {
 
     fn go_to_row(&mut self, _app: &App, row: &str) {
         if row == pages::TOP {
-            self.rows.row = 0;
-            self.rows.first_row = 0;
+            self.view.rows.row = 0;
+            self.view.rows.first_row = 0;
         } else if let Ok(step) = row.parse() {
-            self.step = step;
+            self.view.step = step;
         }
     }
 
     fn resting_status(&self, app: &App) -> String {
-        match self.view(app) {
-            PatternEditorMode::Rows | PatternEditorMode::Roll => self.chord_at_cursor(app),
-            PatternEditorMode::Kit => self.describe_hit(app),
+        match self.page(app).shown() {
+            PatternShown::Steps | PatternShown::PianoRoll => self.chord_at_cursor(app),
+            PatternShown::KitGrid => self.page(app).describe_hit(),
         }
     }
 
     fn drawn(&self, app: &App, width: usize, height: usize) -> PageImage {
-        match self.view(app) {
-            PatternEditorMode::Rows => self.rows_body(app, width, height),
-            PatternEditorMode::Roll => self.roll_body(app, width, height),
-            PatternEditorMode::Kit => {
-                let size = Size { width, height };
-                let pattern = app.session.document.setlist().pattern(&self.name);
-                pattern.map_or(PageImage::unmapped(Vec::new()), |pattern| {
-                    self.kit_body(app, pattern, size)
-                })
-            }
-        }
+        let sounding = sounding_step(app, &self.name);
+        self.page(app).drawn(Size { width, height }, sounding)
     }
 
     fn identity(&self) -> &dyn Identity {
@@ -350,7 +293,7 @@ impl Page for PatternEditor {
 impl PatternEditor {
     /// What the status line says of the chord under the cursor, or nothing.
     fn chord_at_cursor(&self, app: &App) -> String {
-        let step = self.cursor_step(app);
+        let step = self.page(app).cursor_step();
         let setlist = app.session.document.setlist();
         let Some(pattern) = setlist.pattern(&self.name) else {
             return String::new();

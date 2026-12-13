@@ -10,10 +10,11 @@ use llamatron_model::file::constants::file_format::{
 use llamatron_model::schema::tables::pattern_rows::MIN_DEGREE;
 use llamatron_session::document::settings::shown_octave;
 use llamatron_session::music::keyswitches::slot_of_row;
+use llamatron_session::pattern_page::rows::{RowName, RowsViewInputs};
 use llamatron_strings::legends;
 
 use super::edits::{chord_prompt, type_number, RowEdit};
-use super::{RowName, RowsViewInputs, DIGIT_KEYS};
+use super::{RowKeys, DIGIT_KEYS};
 use crate::keybindings::{self as bindings, KeyClass};
 use crate::keys::constants::keys;
 use crate::keys::shown::{in_order, keys_of, KeyItem};
@@ -40,16 +41,16 @@ pub(super) struct RowCell<'a> {
 
 pub(super) struct RowsViewKeyEntry {
     pub(super) binding: &'static bindings::Binding,
-    when: fn(&RowsViewInputs<'_>, RowCell<'_>) -> bool,
-    pub(super) action: fn(&RowsViewInputs<'_>, RowCell<'_>, &RowKeyPress<'_>) -> RowEdit,
-    shown: fn(&RowsViewInputs<'_>, KeyItem) -> KeyItem,
+    when: fn(&RowKeys<'_>, RowCell<'_>) -> bool,
+    pub(super) action: fn(&RowKeys<'_>, RowCell<'_>, &RowKeyPress<'_>) -> RowEdit,
+    shown: fn(&RowKeys<'_>, KeyItem) -> KeyItem,
 }
 
-fn anywhere(_: &RowsViewInputs<'_>, _: RowCell<'_>) -> bool {
+fn anywhere(_: &RowKeys<'_>, _: RowCell<'_>) -> bool {
     true
 }
 
-fn as_bound(_: &RowsViewInputs<'_>, item: KeyItem) -> KeyItem {
+fn as_bound(_: &RowKeys<'_>, item: KeyItem) -> KeyItem {
     item
 }
 
@@ -88,33 +89,33 @@ const fn clear_value(binding: &'static bindings::Binding) -> RowsViewKeyEntry {
 static DEGREE_KEYS: [RowsViewKeyEntry; 7] = [
     RowsViewKeyEntry {
         binding: &bindings::DegreeRow::NOTE,
-        when: |rows, _| rows.is_drum(),
+        when: |rows, _| rows.rows.is_drum(),
         action: |rows, place, pressed| rows.drum_note(place.step, pressed.key),
         shown: as_bound,
     },
     RowsViewKeyEntry {
         binding: &bindings::DegreeRow::PLACE,
-        when: |rows, place| rows.is_drum() && !rows.is_note(place.step),
+        when: |rows, place| rows.rows.is_drum() && !rows.rows.is_note(place.step),
         action: |rows, place, _| rows.drum_note(place.step, keys::C),
         shown: as_bound,
     },
     RowsViewKeyEntry {
         binding: &bindings::DegreeRow::DEGREE,
-        when: |rows, _| !rows.is_drum(),
+        when: |rows, _| !rows.rows.is_drum(),
         action: |rows, place, pressed| rows.type_degree(place.step, pressed),
         shown: |rows, item| rows.degree_digits(item),
     },
-    RowsViewKeyEntry { when: |rows, _| !rows.is_drum(), ..LESS },
-    RowsViewKeyEntry { when: |rows, _| !rows.is_drum(), ..MORE },
+    RowsViewKeyEntry { when: |rows, _| !rows.rows.is_drum(), ..LESS },
+    RowsViewKeyEntry { when: |rows, _| !rows.rows.is_drum(), ..MORE },
     RowsViewKeyEntry {
         binding: &bindings::DegreeRow::TOGGLE_NOTE,
-        when: |rows, _| !rows.is_drum(),
+        when: |rows, _| !rows.rows.is_drum(),
         action: |rows, place, _| rows.toggle_note(place.step),
         shown: as_bound,
     },
     RowsViewKeyEntry {
         binding: &bindings::DegreeRow::CLEAR,
-        when: |rows, place| rows.is_note(place.step),
+        when: |rows, place| rows.rows.is_note(place.step),
         action: |_, _, _| RowEdit::clear_step_sound(),
         shown: as_bound,
     },
@@ -310,7 +311,7 @@ pub(crate) struct RowKeyPress<'a> {
     pub(crate) typed: &'a str,
 }
 
-impl<'a> RowsViewInputs<'a> {
+impl<'a> RowKeys<'a> {
     pub(super) fn kind_of(name: &str) -> RowKind {
         let draw_register =
             DRAW_NOTE_ROWS.iter().chain(DRAW_VELOCITY_ROWS).any(|(_, row)| *row == name);
@@ -341,7 +342,7 @@ impl<'a> RowsViewInputs<'a> {
             _ if DRAW_RESET_ROWS.iter().any(|(_, row)| *row == name) => RowKind::Toggle,
             _ if chords.contains(&name) => RowKind::Chord,
             _ if name == PatternRowWords::GATE => RowKind::Gate,
-            _ if Self::statement_place(name).is_some() => RowKind::Statement,
+            _ if RowsViewInputs::statement_place(name).is_some() => RowKind::Statement,
             _ => RowKind::Number,
         }
     }
@@ -351,7 +352,7 @@ impl<'a> RowsViewInputs<'a> {
             let RowName::Section(section) = row else { unreachable!() };
             return vec![self.section_key(section)];
         };
-        if self.blocked(row, step) {
+        if self.rows.blocked(row, step) {
             return Vec::new();
         }
         let kind = Self::kind_of(name);
@@ -368,13 +369,13 @@ impl<'a> RowsViewInputs<'a> {
 
     fn section_key(&self, section: &str) -> KeyItem {
         use bindings::SectionRow;
-        let opens = if self.is_open(section) { &SectionRow::CLOSE } else { &SectionRow::OPEN };
+        let opens = if self.rows.is_open(section) { &SectionRow::CLOSE } else { &SectionRow::OPEN };
         KeyItem::of(&SectionRow::CLASS, opens)
     }
 
     fn degree_digits(&self, item: KeyItem) -> KeyItem {
         use bindings::DegreeRow;
-        let limit = self.degree_limit();
+        let limit = self.rows.degree_limit();
         let digits: Vec<&'static str> = if limit > DIGIT_KEYS.len() {
             keys_of(&DegreeRow::DEGREE.keys)
         } else {
@@ -391,7 +392,10 @@ impl<'a> RowsViewInputs<'a> {
         let (_, highest) = Self::octave_range();
         let label = named(
             legends::MSG_DIGITS_RANGE_LABEL,
-            &[(fill::LOW, "0".into()), (fill::HIGH, shown_octave(self.setlist, highest).into())],
+            &[
+                (fill::LOW, "0".into()),
+                (fill::HIGH, shown_octave(self.rows.setlist, highest).into()),
+            ],
         );
         item.named(&label)
     }

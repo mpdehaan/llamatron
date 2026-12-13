@@ -16,13 +16,14 @@ use llamatron_strings::{fill, named};
 use crate::description::details::{UiDetailsDescription, UiPageColor, UiPageStripe};
 use crate::description::sidebar::UiModeId;
 use crate::looks::bespoke::{character_grid, drawn_page, UiBespokePage};
+use crate::window::page_trail::UiPageVisit;
 
 pub(super) const PAGE: UiBespokePage = UiBespokePage { mode: UiModeId::Grooves, describe };
 
 /// The width the grid is drawn at: any, since every cell is shown and its heading names no steps out of sight.
 const ANY_WIDTH: usize = 0;
 
-fn describe(document: &Document, name: &str) -> Option<UiDetailsDescription> {
+fn describe(document: &Document, name: &str, _: &UiPageVisit) -> Option<UiDetailsDescription> {
     let is_groove = document.names_of(SetSectionWords::GROOVES).iter().any(|found| found == name);
     if !is_groove {
         return None;

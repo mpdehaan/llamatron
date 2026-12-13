@@ -127,7 +127,7 @@ fn put_blank_pattern(app: &mut App, row: usize, track: &str) -> Option<String> {
 
 fn edit_blank_pattern(app: &mut App, row: usize, track: &str, crumbs: Vec<String>) {
     if let Some(name) = put_blank_pattern(app, row, track) {
-        app.show_page(open_clip_pattern(&name, crumbs, track));
+        app.show_page(open_clip_pattern(app, &name, crumbs, track));
     }
 }
 

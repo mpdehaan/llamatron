@@ -7,7 +7,8 @@ use std::rc::Rc;
 
 use llamatron_session::drawing::map::Map;
 use llamatron_session::drawing::text::cell_width;
-use llamatron_session::drawing::{cursor_text, INDENT};
+use llamatron_session::drawing::viewport::ScrollingList;
+use llamatron_session::drawing::{cursor_text, INDENT, LABEL_GAP};
 
 use super::visible_fields::{BoxLayoutKey, ButtonArrangement, FieldPlace, VisibleFields};
 use super::{FieldPage, FieldPageContent, LayoutMetrics, MIN_BOX_ROWS};
@@ -18,8 +19,6 @@ use crate::fields::tab_box::{
 };
 use crate::prelude::*;
 use crate::widgets::controls::button::ButtonRow;
-use crate::widgets::controls::setting::LABEL_GAP;
-use crate::widgets::viewport::ScrollingList;
 
 /// The line of the row of sides that holds their names, between the edges of its boxes.
 const SIDE_NAME_LINE: usize = 1;

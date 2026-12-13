@@ -10,13 +10,18 @@ pub mod geometry;
 pub mod groove_cells;
 pub mod keyboard;
 pub mod map;
+pub mod open_headings;
 pub mod pattern_grid;
+pub mod roll_grid;
 pub mod row_grid;
 pub mod scale_keyboard;
 pub mod slot_strip;
+pub mod step_grid;
 pub mod style;
 pub mod text;
 pub mod theme;
+pub mod vertical_gauge;
+pub mod viewport;
 
 use crate::constants::styles;
 use crate::drawing::style::Style as RichStyle;
@@ -31,6 +36,8 @@ pub const LINE_CHARACTER: char = '─';
 pub const DASHED_BAR: char = '┊';
 pub const SELECTED_MARK: &str = "❯ ";
 pub const PICKED_MARK: &str = "• ";
+/// The blank cells between a label and what it labels.
+pub const LABEL_GAP: usize = 2;
 
 pub fn cursor_mark(selected: bool) -> &'static str {
     if selected {

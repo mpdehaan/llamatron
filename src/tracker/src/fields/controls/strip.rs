@@ -4,6 +4,7 @@
 //! The slots of a draw on the Draws page, as a field of cells, drawn as the session draws a strip of slots.
 
 use llamatron_session::drawing::slot_strip::{slots_fitting, SlotStrip};
+use llamatron_session::drawing::viewport::center_item;
 
 use crate::fields::controls::{
     cell_under_cursor, cells_keys, DrawOptions, FieldControl, RowDrawing,
@@ -11,7 +12,6 @@ use crate::fields::controls::{
 use crate::fields::field::{Field, KeyContext};
 use crate::keys::shown::KeyItem;
 use crate::prelude::*;
-use crate::widgets::viewport::center_item;
 
 /// The line of the strip's drawing its values stand on.
 const VALUES_LINE: usize = 4;

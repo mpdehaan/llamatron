@@ -261,7 +261,7 @@ fn open_pattern(app: &mut App, clip: &ClipRef, place: usize) {
         return;
     };
     let crumbs = owner_crumbs(&GeneratorOwner::Clip(clip.clone()), app);
-    app.show_page(open_clip_pattern(name, crumbs, &clip.track));
+    app.show_page(open_clip_pattern(app, name, crumbs, &clip.track));
 }
 
 fn open_pattern_under(app: &mut App, clip: &ClipRef, place: Option<usize>) {

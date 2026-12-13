@@ -3,33 +3,58 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the pattern editor's rows view.
 
-use llamatron_session::drawing::geometry::{Size, WidgetArea};
-use llamatron_session::drawing::map::Map;
-use llamatron_session::drawing::pattern_grid::{
+use crate::drawing::geometry::{Size, WidgetArea};
+use crate::drawing::map::Map;
+use crate::drawing::pattern_grid::{
     row_lines, rule_line, step_numbers_line, LabelKind, PatternGridWidths, RowLines, RuledLine,
     StepSpan,
 };
+use crate::drawing::text::Text;
 
-use crate::prelude::*;
-use crate::widgets::Widget;
-
-pub(crate) enum StepGridPart {
+pub enum StepGridPart {
     Rule(RuledLine),
     StepNumbers,
     Row(RowLines),
 }
 
+impl StepGridPart {
+    /// The lines the part is drawn on.
+    fn height(&self) -> usize {
+        match self {
+            StepGridPart::Rule(_) | StepGridPart::StepNumbers => 1,
+            StepGridPart::Row(row) => row.labels.len(),
+        }
+    }
+
+    fn is_heading(&self) -> bool {
+        matches!(self, StepGridPart::Row(row) if row.heading)
+    }
+}
+
 /// `first` to `last` are the steps on screen.
-pub(crate) struct StepGrid {
-    pub(crate) parts: Vec<StepGridPart>,
-    pub(crate) first: usize,
-    pub(crate) last: usize,
-    pub(crate) beats: Vec<usize>,
-    pub(crate) sounding: Option<usize>,
-    pub(crate) widths: PatternGridWidths,
+pub struct StepGrid {
+    pub parts: Vec<StepGridPart>,
+    pub first: usize,
+    pub last: usize,
+    pub beats: Vec<usize>,
+    pub sounding: Option<usize>,
+    pub widths: PatternGridWidths,
 }
 
 impl StepGrid {
+    /// The lines the grid draws its section headings on, from its top.
+    pub fn heading_lines(&self) -> Vec<usize> {
+        let mut found = Vec::new();
+        let mut line = 0;
+        for part in &self.parts {
+            if part.is_heading() {
+                found.push(line);
+            }
+            line += part.height();
+        }
+        found
+    }
+
     fn part_lines(&self, part: &StepGridPart) -> Vec<Text> {
         match part {
             StepGridPart::Rule(rule) => vec![rule_line(rule, self.widths)],
@@ -65,8 +90,8 @@ impl StepGrid {
     }
 }
 
-impl Widget for StepGrid {
-    fn draw(&self, _width: usize, map: &mut Map) -> Vec<Text> {
+impl StepGrid {
+    pub fn draw(&self, map: &mut Map) -> Vec<Text> {
         let mut lines = Vec::new();
         for part in &self.parts {
             if let StepGridPart::Row(row) = part {
@@ -82,9 +107,8 @@ impl Widget for StepGrid {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_session::drawing::pattern_grid::{LabelKind, RuledLineKind};
-
     use super::*;
+    use crate::drawing::pattern_grid::{LabelKind, RuledLineKind};
 
     fn grid_with_cursor() -> StepGrid {
         let (first, last, steps) = (0, 4, 4);
@@ -133,9 +157,8 @@ mod tests {
     #[test]
     fn the_grid_reports_where_the_cursors_cell_is_drawn() {
         let grid = grid_with_cursor();
-        let width = 80;
         let mut map = Map::default();
-        let lines = grid.draw(width, &mut map);
+        let lines = grid.draw(&mut map);
         let cell = map.cursor().expect("the cursor's cell is reported");
         let line = lines[cell.top].text();
         let drawn: String = line.chars().skip(cell.left).take(cell.size.width).collect();
@@ -166,9 +189,8 @@ mod tests {
             sounding: None,
             widths: PatternGridWidths::with_label(label_width),
         };
-        let width = 80;
         let mut map = Map::default();
-        let lines = grid.draw(width, &mut map);
+        let lines = grid.draw(&mut map);
         let place = map.cursor().expect("the heading under the cursor is reported");
         assert!(lines[place.top].text().contains(heading), "{}", lines[place.top].text());
     }

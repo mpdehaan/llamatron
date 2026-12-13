@@ -5,13 +5,14 @@
 
 use llamatron_core::data::Data;
 use llamatron_model::schema::tables::pattern_rows::{row_label, MAX_STATEMENT_NUMBER};
+use llamatron_session::pattern_page::rows::RowName;
 
 use super::PatternEditor;
 use crate::dialogs::{typed_length, IntegerRange, PickerDialog, PickerOption, PromptDialog};
 use crate::keybindings::SectionRow;
 use crate::keys::shown::KeyItem;
 use crate::page_core::typed_digits::Digit;
-use crate::pages::pattern::rows_view::{RowEdit, RowKeyPress, RowName, StatementQuestion};
+use crate::pages::pattern::rows_view::{RowEdit, RowKeyPress, RowKeys, StatementQuestion};
 use crate::prelude::*;
 
 fn write_statement(app: &mut App, name: &str, step: usize, edit: RowEdit) {
@@ -57,9 +58,9 @@ fn write_value(app: &mut App, at: &StepValue<'_>, value: Option<Data>) {
 
 impl PatternEditor {
     pub(super) fn cursor_row_keys(&self, app: &App) -> Vec<KeyItem> {
-        let rows = self.rows(app);
-        let (_, cursor) = self.row_cursor(&rows);
-        rows.keys(&cursor, self.cursor_step(app))
+        let rows = self.page(app).rows();
+        let (_, cursor) = self.view.row_cursor(&rows);
+        RowKeys { rows }.keys(&cursor, self.page(app).cursor_step())
     }
 
     pub(super) fn press_cursor_row(&mut self, app: &mut App, item: &KeyItem, key: &str) {
@@ -69,24 +70,25 @@ impl PatternEditor {
             self.press_row(app, item, key);
             return;
         }
-        let rows = self.rows(app);
-        if let (_, RowName::Section(section)) = self.row_cursor(&rows) {
-            app.view.open_sections.toggle(section);
+        let rows = self.page(app).rows();
+        if let (_, RowName::Section(section)) = self.view.row_cursor(&rows) {
+            self.view.open.toggle(section);
+            app.view.pattern = self.view.clone();
         }
     }
 
     fn press_row(&mut self, app: &mut App, item: &KeyItem, key: &str) {
-        let step = self.cursor_step(app);
+        let step = self.page(app).cursor_step();
         let edit = {
-            let rows = self.rows(app);
-            let (_, row) = self.row_cursor(&rows);
+            let rows = RowKeys { rows: self.page(app).rows() };
+            let (_, row) = self.view.row_cursor(&rows.rows);
             let RowName::Row(name) = row else {
                 return;
             };
             if !rows.keys(&RowName::Row(name), step).iter().any(|own| own.binding == item.binding) {
                 return;
             }
-            let typed = self.rows.typed.text().to_string();
+            let typed = self.typed.text().to_string();
             rows.edit(name, step, &RowKeyPress { item, key, typed: &typed })
         };
         self.apply_row_edit(app, step, edit);
@@ -95,7 +97,7 @@ impl PatternEditor {
     fn apply_row_edit(&mut self, app: &mut App, step: usize, edit: RowEdit) {
         if let Some(typed) = edit.typed.clone() {
             let digit = if edit.continues { Digit::Extends } else { Digit::Begins };
-            self.rows.typed.record_digit(app, typed, digit);
+            self.typed.record_digit(app, typed, digit);
         }
         if let Some(question) = edit.question {
             self.ask_row(app, step, question);

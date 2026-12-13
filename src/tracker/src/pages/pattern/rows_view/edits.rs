@@ -14,11 +14,12 @@ use llamatron_model::values::note::MAX_OCTAVE;
 use llamatron_session::document::settings::shown_octave;
 use llamatron_session::music::keyswitches::slot_of_row;
 use llamatron_session::music::patterns::value;
+use llamatron_session::pattern_page::rows::{data_text, described, RowsViewInputs};
 use llamatron_strings::{errors, messages};
 
 use super::keys::{RowCell, RowKeyPress};
 use super::statements::StatementQuestion;
-use super::{data_text, described, RowsViewInputs, DRUM_GRAB_NOTE};
+use super::{RowKeys, DRUM_GRAB_NOTE};
 use crate::prelude::*;
 use crate::tables::choices::scales::SCALE_TYPES_IN_ORDER;
 
@@ -130,9 +131,9 @@ fn typed_number(typed: &str, digit: &str, lowest: i64, highest: i64) -> TypedNum
     TypedNumber { number: None, text: String::new(), continues: false }
 }
 
-impl<'a> RowsViewInputs<'a> {
+impl<'a> RowKeys<'a> {
     fn set_slot(&self, slot: usize, step: usize, on: bool) -> RowEdit {
-        let mut slots: Vec<i128> = value(self.pattern, PatternRowWords::KEYSWITCH, step)
+        let mut slots: Vec<i128> = value(self.rows.pattern, PatternRowWords::KEYSWITCH, step)
             .and_then(Data::as_list)
             .map_or(Vec::new(), |held| held.iter().filter_map(Data::as_whole).collect());
         slots.retain(|each| *each != slot as i128);
@@ -160,7 +161,7 @@ impl<'a> RowsViewInputs<'a> {
     }
 
     pub(super) fn type_degree(&self, step: usize, pressed: &RowKeyPress<'_>) -> RowEdit {
-        let limit = self.degree_limit() as i64;
+        let limit = self.rows.degree_limit() as i64;
         let digits = typed_number(pressed.typed, pressed.key, MIN_DEGREE, limit);
         write_typed(digits, |number| {
             self.with_note(step, RowEdit::write(PatternRowWords::DEGREE, Some(Data::whole(number))))
@@ -168,7 +169,7 @@ impl<'a> RowsViewInputs<'a> {
     }
 
     pub(super) fn toggle_note(&self, step: usize) -> RowEdit {
-        if self.is_note(step) {
+        if self.rows.is_note(step) {
             return RowEdit::clear_step_sound();
         }
         let first = RowEdit::write(PatternRowWords::DEGREE, Some(Data::whole(MIN_DEGREE)));
@@ -182,7 +183,7 @@ impl<'a> RowsViewInputs<'a> {
 
     pub(super) fn type_octave(&self, pressed: &RowKeyPress<'_>) -> RowEdit {
         let (lowest, highest) = Self::octave_range();
-        let shown = |octave| shown_octave(self.setlist, octave);
+        let shown = |octave| shown_octave(self.rows.setlist, octave);
         let digits = typed_number(pressed.typed, pressed.key, shown(lowest), shown(highest));
         write_typed(digits, |number| {
             let stored = number - shown(0);
@@ -194,7 +195,7 @@ impl<'a> RowsViewInputs<'a> {
         let Some(slot) = slot_of_row(place.row) else {
             return RowEdit::default();
         };
-        self.set_slot(slot, place.step, !self.slot_is_on(slot, place.step))
+        self.set_slot(slot, place.step, !self.rows.slot_is_on(slot, place.step))
     }
 
     pub(super) fn turn_slot_off(&self, place: RowCell<'_>) -> RowEdit {
@@ -209,7 +210,7 @@ impl<'a> RowsViewInputs<'a> {
         let most = described(place.row)
             .most
             .map_or(Rational::whole(i128::from(MAX_GATE)), |most| Rational::whole(most as i128));
-        let shown = value(self.pattern, place.row, place.step)
+        let shown = value(self.rows.pattern, place.row, place.step)
             .and_then(Data::as_str)
             .unwrap_or_default()
             .to_string();
@@ -233,7 +234,7 @@ impl<'a> RowsViewInputs<'a> {
                 (fill::HIGH, highest.into()),
             ],
         );
-        let now = value(self.pattern, row, place.step)
+        let now = value(self.rows.pattern, row, place.step)
             .and_then(Data::as_whole)
             .map_or(number_default(row), |whole| whole as i64);
         RowEdit::question(RowQuestion::Number {
@@ -247,24 +248,27 @@ impl<'a> RowsViewInputs<'a> {
 
     /// Adds the default octave, and removes a tie, because a step with a note cannot be tied.
     fn with_note(&self, step: usize, mut edit: RowEdit) -> RowEdit {
-        if value(self.pattern, PatternRowWords::TIE, step).is_some_and(|tie| tie.is_true()) {
+        if value(self.rows.pattern, PatternRowWords::TIE, step).is_some_and(|tie| tie.is_true()) {
             edit.writes.push((PatternRowWords::TIE.to_string(), Some(Data::Bool(false))));
         }
-        if value(self.pattern, PatternRowWords::OCTAVE, step).is_none() {
+        if value(self.rows.pattern, PatternRowWords::OCTAVE, step).is_none() {
             edit.writes.push((
                 PatternRowWords::OCTAVE.to_string(),
-                Some(Data::whole(self.default_octave)),
+                Some(Data::whole(self.rows.default_octave)),
             ));
         }
         edit
     }
 
     pub(super) fn toggle(&self, row: &str, step: usize) -> RowEdit {
-        let on = value(self.pattern, row, step).is_some_and(|value| value.is_true());
+        let on = value(self.rows.pattern, row, step).is_some_and(|value| value.is_true());
         let mut edit = RowEdit::default();
-        if row == PatternRowWords::GRAB && !on && !self.is_note(step) {
-            let note =
-                if self.is_drum() { Data::text(DRUM_GRAB_NOTE) } else { Data::whole(MIN_DEGREE) };
+        if row == PatternRowWords::GRAB && !on && !self.rows.is_note(step) {
+            let note = if self.rows.is_drum() {
+                Data::text(DRUM_GRAB_NOTE)
+            } else {
+                Data::whole(MIN_DEGREE)
+            };
             edit = self.with_note(step, RowEdit::write(PatternRowWords::DEGREE, Some(note)));
         }
         edit.writes.push((row.to_string(), Some(Data::Bool(!on))));
@@ -272,7 +276,7 @@ impl<'a> RowsViewInputs<'a> {
     }
 
     pub(super) fn nudge(&self, row: &str, step: usize, offset: i64) -> RowEdit {
-        let held = value(self.pattern, row, step).cloned();
+        let held = value(self.rows.pattern, row, step).cloned();
         if row == PatternRowWords::DEGREE {
             return self.nudge_degree(step, offset);
         }
@@ -281,7 +285,7 @@ impl<'a> RowsViewInputs<'a> {
             let now = held
                 .as_ref()
                 .and_then(Data::as_whole)
-                .map_or(self.default_octave, |whole| whole as i64);
+                .map_or(self.rows.default_octave, |whole| whole as i64);
             let moved = (now + offset)
                 .clamp(described.lowest.unwrap_or(0), described.highest.unwrap_or(MAX_OCTAVE));
             return RowEdit::write(row, Some(Data::whole(moved)));
@@ -289,7 +293,7 @@ impl<'a> RowsViewInputs<'a> {
         if row == PatternRowWords::GATE {
             return RowEdit::write(row, Some(Data::text(&self.next_gate(held.as_ref(), offset))));
         }
-        if Self::statement_place(row).is_some() {
+        if RowsViewInputs::statement_place(row).is_some() {
             return self.nudge_statement(row, step, offset);
         }
         if row == PatternRowWords::CHORD
@@ -326,11 +330,11 @@ impl<'a> RowsViewInputs<'a> {
     }
 
     fn nudge_degree(&self, step: usize, offset: i64) -> RowEdit {
-        let Some(size) = self.scale_size() else {
-            let now = value(self.pattern, PatternRowWords::DEGREE, step)
+        let Some(size) = self.rows.scale_size() else {
+            let now = value(self.rows.pattern, PatternRowWords::DEGREE, step)
                 .and_then(Data::as_i64)
                 .unwrap_or(0);
-            let moved = (now + offset).clamp(MIN_DEGREE, self.degree_limit() as i64);
+            let moved = (now + offset).clamp(MIN_DEGREE, self.rows.degree_limit() as i64);
             return self.with_note(
                 step,
                 RowEdit::write(PatternRowWords::DEGREE, Some(Data::whole(moved))),
@@ -338,11 +342,11 @@ impl<'a> RowsViewInputs<'a> {
         };
         let size = size as i64;
         let mut edit = RowEdit::default();
-        let degree = match self.shown_degree(step) {
+        let degree = match self.rows.shown_degree(step) {
             None => MIN_DEGREE,
             Some(current) => {
                 let degree = current + offset;
-                let scale = self.scale.clone().unwrap_or_default();
+                let scale = self.rows.scale.clone().unwrap_or_default();
                 if degree > size {
                     edit.refusal = Some(named(
                         errors::ERR_TOP_OF_SCALE,
@@ -360,11 +364,11 @@ impl<'a> RowsViewInputs<'a> {
                 }
             }
         };
-        let shift = self.octave_shift(step);
+        let shift = self.rows.octave_shift(step);
         if shift != 0 {
-            let now = value(self.pattern, PatternRowWords::OCTAVE, step)
+            let now = value(self.rows.pattern, PatternRowWords::OCTAVE, step)
                 .and_then(Data::as_whole)
-                .map_or(self.default_octave, |whole| whole as i64);
+                .map_or(self.rows.default_octave, |whole| whole as i64);
             edit.writes.push((PatternRowWords::OCTAVE.to_string(), Some(Data::whole(now + shift))));
         }
         edit.writes.push((PatternRowWords::DEGREE.to_string(), Some(Data::whole(degree))));
@@ -376,7 +380,7 @@ impl<'a> RowsViewInputs<'a> {
     }
 
     fn next_gate(&self, held: Option<&Data>, offset: i64) -> String {
-        let step = self.setlist.pattern_step_size(self.pattern);
+        let step = self.rows.setlist.pattern_step_size(self.rows.pattern);
         let now =
             held.and_then(Data::as_str).and_then(|text| Rational::parse(text).ok()).unwrap_or(step);
         let lengths: Vec<Rational> =

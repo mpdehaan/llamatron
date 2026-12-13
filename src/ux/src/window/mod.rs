@@ -58,6 +58,7 @@ use crate::keys::constants::{DOWN, ENTER, LEFT, RIGHT, UP};
 use crate::keys::key_names::tracker_key;
 use crate::lights::UiLightReport;
 use crate::looks::arrange::describe_arrange;
+use crate::looks::bespoke::pattern;
 use crate::looks::lists::{
     describe_sidebar, group_picker, group_target, mode_of, row_columns, songs_by_name,
 };
@@ -74,7 +75,7 @@ use crate::window::input::{
 use crate::window::live_page::perform_on_live;
 use crate::window::page_address::UiPageAddress;
 use crate::window::page_moves::{sidebar_step, UiPageMove};
-use crate::window::page_trail::UiPageTrail;
+use crate::window::page_trail::{UiPageTrail, UiPageVisit};
 use crate::window::picker::{UiPicker, UiPickerFrame, UiPickerSubject};
 use crate::window::sidebar_state::UiSidebarState;
 use crate::window::targets::{UiTargetId, UiTargetTable};
@@ -256,7 +257,7 @@ impl UiWindow {
 
     /// The name of the view the page shown is in; none on a page with one view.
     pub(crate) fn view_name(&self) -> Option<&str> {
-        self.captures.view_name(self.page_address())
+        pattern::view_name(&self.session.document, self.trail.top())
     }
 
     /// The button that switches the page shown between its views, with the name of the view shown; none on a page
@@ -349,8 +350,7 @@ impl UiWindow {
     /// it; None for a page still drawn from its capture.
     fn live_page(&self) -> Option<UiDetailsDescription> {
         let visit = self.trail.top();
-        let mut live =
-            describe_live_page(&self.session.document, &visit.address, visit.tab.as_deref())?;
+        let mut live = describe_live_page(&self.session.document, visit)?;
         if let Some(place) = visit.cursor.as_ref() {
             live.cursor = UiTargetTable::of(live.places()).target(place);
         }
@@ -370,8 +370,7 @@ impl UiWindow {
     /// Show the page's next view, such as a pattern's steps after its piano roll, the cursor where the view opens; false
     /// where it has none.
     pub(crate) fn show_next_view(&mut self) -> bool {
-        let address = self.trail.top().address.clone();
-        let is_shown = self.captures.show_next_view(&address);
+        let is_shown = pattern::show_next_view(&self.session.document, self.trail.top_mut());
         if is_shown {
             self.trail.top_mut().cursor = self.opening_place();
         }
@@ -393,7 +392,8 @@ impl UiWindow {
             return false;
         };
         let address = self.trail.top().address.clone();
-        self.captures.open_or_close(&address, &title)
+        pattern::open_or_close_section(self.trail.top_mut(), &title)
+            || self.captures.open_or_close(&address, &title)
     }
 
     /// Where the keys go now: to the subwindow open, where only the window's own actions take them; else to the region
@@ -936,7 +936,8 @@ impl UiWindow {
     /// Open a page over the others, on its first tab, the cursor on its first place, where it has a capture; whether it
     /// has one. Where it has none and a page file did not read, the dialog naming those files opens instead.
     fn open(&mut self, address: UiPageAddress) -> bool {
-        let is_live = describe_live_page(&self.session.document, &address, None).is_some();
+        let visit = UiPageVisit::of(address.clone());
+        let is_live = describe_live_page(&self.session.document, &visit).is_some();
         let has_capture = is_live || self.captures.open_page(&address);
         if has_capture {
             self.trail.open(address);

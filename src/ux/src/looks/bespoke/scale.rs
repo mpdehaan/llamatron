@@ -16,13 +16,14 @@ use crate::description::details::{UiDetailsDescription, UiPageColor, UiPageStrip
 use crate::description::sidebar::UiModeId;
 use crate::looks::bespoke::{character_grid, UiBespokePage};
 use crate::looks::details::{describe_layout_page, UiLayoutPage};
+use crate::window::page_trail::UiPageVisit;
 
 pub(super) const PAGE: UiBespokePage = UiBespokePage { mode: UiModeId::Scales, describe };
 
 /// The label of the one tab a scale's page places its settings on, which shows no row of tabs.
 const NO_TAB: &str = "";
 
-fn describe(document: &Document, name: &str) -> Option<UiDetailsDescription> {
+fn describe(document: &Document, name: &str, _: &UiPageVisit) -> Option<UiDetailsDescription> {
     let setlist = document.setlist();
     setlist.named_scale(name)?;
     let caption = named(MSG_WINDOW_SCALE_CAPTION, &[(fill::NAME, name.into())]);

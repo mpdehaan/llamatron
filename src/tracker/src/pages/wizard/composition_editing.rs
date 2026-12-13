@@ -86,7 +86,7 @@ fn edit_notes(app: &mut App, state: &SharedState, node: TuneNode, part: SectionK
     };
     state.borrow_mut().set_editing(Some(TuneEdit { node, pattern: pattern.clone(), before }));
     app.session.open_draft(document);
-    app.show_page(open_pattern(&pattern));
+    app.show_page(open_pattern(app, &pattern));
 }
 
 /// The scene of the first section of a part, the made song holding a scene a section.

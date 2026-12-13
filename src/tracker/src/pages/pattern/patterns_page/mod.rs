@@ -150,7 +150,7 @@ impl PatternsPage {
     }
 
     fn edit(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
-        app.show_page(open_pattern(row?));
+        app.show_page(open_pattern(app, row?));
         None
     }
 
