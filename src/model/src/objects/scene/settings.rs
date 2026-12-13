@@ -42,7 +42,7 @@ use crate::objects::choices::scene_section::SceneSection;
 use crate::objects::choices::shape::{Shape, ShapeSettings};
 use crate::objects::generators::shapes::{shape_entries, shape_settings};
 use crate::objects::groove_choice::GrooveChoice;
-use crate::objects::row_choices::{groove_choices, scale_choices};
+use crate::objects::row_choices::{groove_or_off_choices, scale_choices};
 use crate::objects::setlist::Setlist;
 use crate::objects::song::{self, Song};
 use crate::schema::validation::{
@@ -383,7 +383,13 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
                 .unavailable(|_, around: &SceneContext<'_>| draws_without_values(around.song))
                 .unset_label(|_, around: &SceneContext<'_>| no_draws(around.song)),
         );
-        entries.push(ObjectSetting::of(&GROOVE).offering(grooves));
+        entries.push(
+            ObjectSetting::of(&GROOVE)
+                .offering(grooves)
+                .inherited_from(InheritedFrom::Song, song_groove)
+                .titled(messages::MSG_SCENE_GROOVE_TITLE.to_string())
+                .resetting(ResetChoice::labeled(labels::MSG_SONG_OPTION)),
+        );
         entries.push(ObjectSetting::of(&LAUNCH_TOGETHER));
         entries.push(ObjectSetting::of(&CHAINS));
         entries.push(ObjectSetting::of(&VELOCITY));
@@ -417,7 +423,12 @@ fn scales(_scene: &Scene, around: &SceneContext<'_>) -> Vec<LabeledChoice> {
 }
 
 fn grooves(_scene: &Scene, around: &SceneContext<'_>) -> Vec<LabeledChoice> {
-    groove_choices(around.set)
+    groove_or_off_choices(around.set)
+}
+
+/// The song's groove, which a scene plays where it chooses none.
+fn song_groove(_scene: &Scene, around: &SceneContext<'_>) -> PlainValue {
+    PlainValue::Text(around.song.get(&song::GROOVE))
 }
 
 /// The song's scale, else no scale.

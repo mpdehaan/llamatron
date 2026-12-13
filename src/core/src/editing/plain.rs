@@ -22,6 +22,9 @@ pub enum PlainValue {
     Nothing,
 }
 
+/// The keys a choice of no and of yes are told apart by among a picker's choices, which no word or number takes.
+const FLAG_KEYS: [&str; 2] = ["\u{0}no", "\u{0}yes"];
+
 impl PlainValue {
     /// The plain value some of a set's data holds; nothing for no data, or data that is no one value.
     pub fn of(value: Option<&Data>) -> PlainValue {
@@ -52,6 +55,15 @@ impl PlainValue {
             PlainValue::Names(names) => {
                 Some(Data::List(names.iter().map(|name| Data::text(name)).collect()))
             }
+        }
+    }
+
+    /// The key a choice of the value is told apart by among its picker's choices, never shown: its word or digits, or
+    /// a key of its own for yes and for no; None for any other value.
+    pub fn choice_key(&self) -> Option<String> {
+        match self {
+            PlainValue::Flag(flag) => Some(FLAG_KEYS[usize::from(*flag)].to_string()),
+            _ => self.choice_text(),
         }
     }
 

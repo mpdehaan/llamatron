@@ -7,6 +7,7 @@
 use std::rc::Rc;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::control::{ControlKind, Gauge};
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::format::Format;
@@ -65,8 +66,8 @@ struct SettingWriter<T: SettingsTarget> {
     spec: SettingSpec<T>,
     omitted_default: Option<Data>,
     format: Format,
-    /// Whether the setting is one of a list of numbers, so that a choice is stored as its number.
-    chooses_numbers: bool,
+    /// The setting's choices, each stored as its own value.
+    choices: Vec<LabeledChoice>,
 }
 
 impl<T: SettingsTarget> SettingWriter<T> {
@@ -78,10 +79,14 @@ impl<T: SettingsTarget> SettingWriter<T> {
         (Some(&value) != self.omitted_default.as_ref()).then_some(value)
     }
 
-    /// A choice as the setting stores it: a number where it is one of a list of numbers, else its word.
+    /// A choice as the setting stores it: the value of the choice with its key, else the word picked, such as a name
+    /// picked from the set's items.
     fn chosen_value(&self, chosen: &str) -> Data {
-        let number = chosen.parse::<i64>().ok().filter(|_| self.chooses_numbers);
-        number.map_or_else(|| Data::text(chosen), Data::whole)
+        let choice =
+            self.choices.iter().find(|choice| choice.value.choice_key().as_deref() == Some(chosen));
+        choice
+            .and_then(|choice| choice.value.clone().into_data())
+            .unwrap_or_else(|| Data::text(chosen))
     }
 
     /// Stores a typed text as the setting's row reads it, a number typed in the numbering the field shows; an empty
@@ -149,7 +154,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             omitted_default: default
                 .filter(|_| facts.as_ref().is_none_or(|facts| facts.inherited.is_none())),
             format,
-            chooses_numbers: facts.as_ref().is_some_and(ResolvedRow::chooses_numbers),
+            choices: facts.as_ref().and_then(|facts| facts.choices.clone()).unwrap_or_default(),
         };
         BoundSetting {
             context,
@@ -213,14 +218,9 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         Self::choice_word(self.current.as_ref()?)
     }
 
-    /// A value as the field's choices name it: a word as it is, and a number in its digits, such as one of a list of
-    /// numbers or a length of whole bars.
+    /// A value by the key its choice is told apart by: a word as it is, a number in its digits, a yes or no by its key.
     fn choice_word(value: &Data) -> Option<String> {
-        match value {
-            Data::Text(text) => Some(text.clone()),
-            Data::Whole(whole) => Some(whole.to_string()),
-            _ => None,
-        }
+        plain::PlainValue::of(Some(value)).choice_key()
     }
 
     fn inherited_value(&self) -> Option<String> {
@@ -513,7 +513,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
 
     fn picker_field(&self, choices: &[String], reset: ResetChoice) -> field::Field {
         let shown = match self.current_text() {
-            Some(own) => self.shown_name(&own),
+            Some(own) => self.cell_name(&own),
             None => self.unset_text(),
         };
         let question = self.choices_question(choices, reset);

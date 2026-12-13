@@ -5,9 +5,13 @@
 //! name.
 
 use llamatron_core::editing::allowed::LabeledChoice;
+use llamatron_core::editing::plain::AsPlain as _;
 use llamatron_strings::spoken::as_words;
+use llamatron_strings::{labels, marks};
 
 use crate::file::constants::file_format::SetSectionWords;
+use crate::objects::groove_choice::GrooveChoice;
+use crate::objects::naming::name_order;
 use crate::objects::setlist::Setlist;
 use crate::values::tables::lists::FACTORY_GROOVE_NAMES;
 
@@ -47,4 +51,16 @@ pub(crate) fn scale_choices(set: &Setlist) -> Vec<LabeledChoice> {
 pub(crate) fn groove_choices(set: &Setlist) -> Vec<LabeledChoice> {
     let own = set.items(SetSectionWords::GROOVES).iter().map(|(name, _)| name.as_str());
     plain_choices(&FACTORY_GROOVE_NAMES.iter().copied().chain(own).collect::<Vec<_>>())
+}
+
+/// The choices of a Groove that may be off: no groove here, whatever else chooses one, then every groove in name order.
+pub(crate) fn groove_or_off_choices(set: &Setlist) -> Vec<LabeledChoice> {
+    let off = LabeledChoice::of(
+        GrooveChoice::Without.to_plain(),
+        labels::MSG_GROOVE_OFF_OPTION.to_string(),
+    )
+    .with_short(marks::MSG_GROOVE_OFF_SHOWN.to_string());
+    let mut grooves = groove_choices(set);
+    grooves.sort_by_key(|choice| name_order(&choice.label));
+    std::iter::once(off).chain(grooves).collect()
 }
