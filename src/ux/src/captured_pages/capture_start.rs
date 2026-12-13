@@ -12,9 +12,9 @@ use llamatron_strings::named;
 use llamatron_strings::text::cli::ERR_CLI_UNKNOWN_OPTION;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::{
-    ERR_WINDOW_UNKNOWN_CAPTURE, MSG_WINDOW_CAPTURE_LIGHTS, MSG_WINDOW_CAPTURE_LINE,
-    MSG_WINDOW_CAPTURE_PAGE, MSG_WINDOW_CAPTURE_REFUSAL, MSG_WINDOW_CAPTURE_SIDEBAR,
-    MSG_WINDOW_CAPTURE_STRESS_TABLE, MSG_WINDOW_CAPTURE_TOP_BAR,
+    ERR_WINDOW_UNKNOWN_CAPTURE, MSG_WINDOW_CAPTURE_LINE, MSG_WINDOW_CAPTURE_PAGE,
+    MSG_WINDOW_CAPTURE_REFUSAL, MSG_WINDOW_CAPTURE_SIDEBAR, MSG_WINDOW_CAPTURE_STRESS_TABLE,
+    MSG_WINDOW_CAPTURE_TOP_BAR,
 };
 
 use crate::captured_pages::capture_file::UiCaptureFile;
@@ -96,7 +96,6 @@ impl UiCaptureStart {
             UiCaptureStart::File(UiCaptureFile::TopBar) => MSG_WINDOW_CAPTURE_TOP_BAR,
             UiCaptureStart::File(UiCaptureFile::InfoBarRefusal) => MSG_WINDOW_CAPTURE_REFUSAL,
             UiCaptureStart::File(UiCaptureFile::Sidebar) => MSG_WINDOW_CAPTURE_SIDEBAR,
-            UiCaptureStart::File(UiCaptureFile::Lights) => MSG_WINDOW_CAPTURE_LIGHTS,
             UiCaptureStart::StressTable => MSG_WINDOW_CAPTURE_STRESS_TABLE,
             UiCaptureStart::Page(name) => {
                 return named(MSG_WINDOW_CAPTURE_PAGE, &[(fill::NAME, name.as_str().into())]);

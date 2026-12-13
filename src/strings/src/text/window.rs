@@ -10,7 +10,6 @@ pub const MSG_WINDOW_CAPTURE_TOP_BAR: &str = "Arrange under the top bar: the set
 pub const MSG_WINDOW_CAPTURE_REFUSAL: &str = "Arrange with a refusal lit in the info bar until the first key";
 pub const MSG_WINDOW_CAPTURE_PAGE: &str = "the page of {name}, every tab from the tracker's own screens";
 pub const MSG_WINDOW_CAPTURE_SIDEBAR: &str = "Arrange with the keys in the sidebar's list, each mode's list from the tracker's own";
-pub const MSG_WINDOW_CAPTURE_LIGHTS: &str = "Arrange with its lights in each of their six states";
 /// The markings of the chips on the circuit board under the window's glass: llamatron's own, no maker's.
 pub static MSG_BOARD_MARKINGS: &[&str] =
     &["INTERLOCKS", "LLAMA DSP", "MPD-919", "DYNOTHERMS", "SYRINX 2112", "ACMELABS 5150", "INFRACELLS", "TRIMAX DS"];
@@ -130,3 +129,5 @@ pub const MSG_WINDOW_SCALE_CAPTION: &str = "Editing Scale: {name}";
 /// A column of the sidebar's row under its cursor, as the info bar shows it: its heading in the text UI's list, then
 /// its value; the columns are joined as a list is.
 pub const MSG_WINDOW_ROW_COLUMN: &str = "{label} {value}";
+/// Why nothing plays, in the info bar: the tracker's dialog's title, then its lines.
+pub const MSG_WINDOW_REFUSAL: &str = "{title}: {text}";

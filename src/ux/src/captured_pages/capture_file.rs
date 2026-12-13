@@ -7,7 +7,7 @@
 use serde::de::DeserializeOwned;
 
 use crate::captured_pages::constants::{
-    FIXTURES, FIXTURE_EXTENSION, INFO_BAR_REFUSAL, LIGHTS, MADE, SIDEBAR, TOP_BAR,
+    FIXTURES, FIXTURE_EXTENSION, INFO_BAR_REFUSAL, MADE, SIDEBAR, TOP_BAR,
 };
 
 /// One capture file, which knows its file's name.
@@ -16,17 +16,12 @@ pub enum UiCaptureFile {
     TopBar,
     InfoBarRefusal,
     Sidebar,
-    Lights,
 }
 
 impl UiCaptureFile {
     /// Every capture file.
-    pub const ALL: [UiCaptureFile; 4] = [
-        UiCaptureFile::TopBar,
-        UiCaptureFile::InfoBarRefusal,
-        UiCaptureFile::Sidebar,
-        UiCaptureFile::Lights,
-    ];
+    pub const ALL: [UiCaptureFile; 3] =
+        [UiCaptureFile::TopBar, UiCaptureFile::InfoBarRefusal, UiCaptureFile::Sidebar];
 
     /// The file's name in the fixtures folder.
     pub fn file_name(self) -> &'static str {
@@ -34,7 +29,6 @@ impl UiCaptureFile {
             UiCaptureFile::TopBar => TOP_BAR,
             UiCaptureFile::InfoBarRefusal => INFO_BAR_REFUSAL,
             UiCaptureFile::Sidebar => SIDEBAR,
-            UiCaptureFile::Lights => LIGHTS,
         }
     }
 

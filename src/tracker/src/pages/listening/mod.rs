@@ -5,14 +5,12 @@
 
 use llamatron_model::objects::instrument_owner::instrument_label;
 use llamatron_model::objects::instrument_previews::preview_instrument;
-use llamatron_session::document::listened_instrument::instrument_key;
-use llamatron_session::playback::realtime::player::ClipLaunch;
 use llamatron_session::playback::realtime::preview::{PatternPreview, PatternToHear};
 use llamatron_strings::{errors, legends, messages};
 
 use crate::dialogs::MessageDialog;
 use crate::fields::field::{ButtonFace, Field};
-use crate::pages::arrange::arrange_page::play_through;
+use crate::pages::arrange::arrange_page::tell;
 use crate::prelude::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -103,45 +101,17 @@ pub(crate) fn is_listening(app: &App, index: usize, track: &str) -> bool {
     app.session.transport.is_clip_playing(index, track)
 }
 
-/// Why a track's clips cannot be listened to, or None when they can.
-fn clip_refusal(app: &App, track: &str) -> Option<String> {
-    let document = &app.session.document;
-    let key = instrument_key(document.setlist(), document.current_song_name(), track)?;
-    PatternPreview::instrument_refusal(document, &key)
-}
-
-pub(crate) fn listen(app: &mut App, index: usize, track: &str, name: &str) {
-    if let Some(refusal) = clip_refusal(app, track) {
+pub(crate) fn listen(app: &mut App, index: usize, track: &str) {
+    if let Some(refusal) = app.session.clip_refusal(track) {
         app.refuse(&refusal);
         return;
     }
-    let message =
-        named(messages::MSG_LISTENING, &[(fill::NAME, name.into()), (fill::TRACK, track.into())]);
-    let what = named(
-        messages::MSG_CLIP_ON_TRACK,
-        &[(fill::NAME, name.into()), (fill::TRACK, track.into())],
-    );
-    play_through(app, &what, &message, |app| {
-        app.session.transport.play_clips(&app.session.document, looping_launch(index, track))
-    });
-}
-
-fn looping_launch(index: usize, track: &str) -> ClipLaunch {
-    ClipLaunch { scene: index, tracks: vec![track.to_string()], forever: true }
+    let started = app.session.listen_to_clip(index, track);
+    tell(app, started);
 }
 
 pub(crate) fn is_previewing(app: &App) -> bool {
     app.session.preview.playing().is_some() || app.session.transport.is_previewing()
-}
-
-/// Does not stop a song that plays from Arrange.
-pub(crate) fn stop_every_preview(app: &mut App) {
-    if app.session.preview.playing().is_some() {
-        app.session.preview.stop();
-    }
-    if app.session.transport.is_previewing() {
-        app.session.transport.stop_all();
-    }
 }
 
 pub(crate) fn stop_listening(app: &mut App) {

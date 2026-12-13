@@ -102,6 +102,23 @@ pub struct ClipLaunch {
     pub forever: bool,
 }
 
+/// What a light stands for: a scene's clip on a track, or the whole scene where there is no track.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PlayPlace {
+    pub scene: usize,
+    pub track: Option<String>,
+}
+
+impl PlayPlace {
+    pub fn scene(scene: usize) -> PlayPlace {
+        PlayPlace { scene, track: None }
+    }
+
+    pub fn clip(scene: usize, track: &str) -> PlayPlace {
+        PlayPlace { scene, track: Some(track.to_string()) }
+    }
+}
+
 /// A score rendered afresh after an edit, how soon the song's Live response says the edit is heard, and each old
 /// scene's place and track's name in the new score, None for one that has gone.
 pub struct PlayableSongUpdate<'u> {
@@ -516,6 +533,58 @@ impl Player {
         scenes
     }
 
+    /// What is queued to start: each launch still to come, a scene's whole or clips on their own, and each play that
+    /// starts after now, with its scene where the scene launched together.
+    pub(crate) fn queued_to_start(&self, now: f64) -> Vec<PlayPlace> {
+        let mut places = Vec::new();
+        for moment in &self.moments {
+            match moment.kind {
+                MomentKind::SceneByHand | MomentKind::LaunchScene => {
+                    places.push(PlayPlace::scene(moment.scene));
+                }
+                MomentKind::ClipByHand | MomentKind::LaunchClips => places
+                    .extend(moment.tracks.iter().map(|track| PlayPlace::clip(moment.scene, track))),
+                MomentKind::ClipDone | MomentKind::SceneDone => {}
+            }
+        }
+        for play in self.plays.iter().filter(|play| play.start > now) {
+            places.push(PlayPlace::clip(play.scene, &play.track));
+            if !play.alone {
+                places.push(PlayPlace::scene(play.scene));
+            }
+        }
+        places
+    }
+
+    /// What is queued to stop: each play running now that is cut at a moment to come, or that a scene or a clip on its
+    /// track launched by hand will cut; and each scene playing whose every running play is.
+    pub(crate) fn queued_to_stop(&self, now: f64) -> Vec<PlayPlace> {
+        let is_scene_coming =
+            self.moments.iter().any(|moment| moment.kind == MomentKind::SceneByHand);
+        let clips_coming: Vec<&String> = self
+            .moments
+            .iter()
+            .filter(|moment| moment.kind == MomentKind::ClipByHand)
+            .flat_map(|moment| &moment.tracks)
+            .collect();
+        let is_stopping =
+            |play: &ClipRun| play.cut || is_scene_coming || clips_coming.contains(&&play.track);
+        let running: Vec<&ClipRun> =
+            self.plays.iter().filter(|play| play.is_running(now)).collect();
+        let mut places: Vec<PlayPlace> = running
+            .iter()
+            .filter(|play| is_stopping(play))
+            .map(|play| PlayPlace::clip(play.scene, &play.track))
+            .collect();
+        for scene in self.playing_scenes(now) {
+            let mut plays = running.iter().filter(|play| play.scene == scene);
+            if plays.all(|play| is_stopping(play)) {
+                places.push(PlayPlace::scene(scene));
+            }
+        }
+        places
+    }
+
     /// Whether a scene's clip on a track plays now.
     pub(crate) fn is_clip_playing(&self, now: f64, scene: usize, track: &str) -> bool {
         self.running_on(now, track).is_some_and(|place| self.plays[place].scene == scene)
@@ -895,5 +964,63 @@ impl Player {
         let play = &mut self.plays[place];
         play.end = play.end.min(at);
         play.cut = true;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use llamatron_engine::realizer::TEST_SEED;
+
+    use super::*;
+    use crate::playback::realtime::transport::routes;
+    use crate::testing::fixtures::{arena_rock, wizard_song};
+
+    /// How far ahead of now a launch from silence starts; a moment after a launch's start.
+    const LEAD: f64 = 0.1;
+    const SOON_AFTER: f64 = 0.05;
+    const WIZARD_SEED: i64 = 1;
+    const FIRST: usize = 0;
+    const SECOND: usize = 1;
+
+    /// A sender that takes everything and keeps nothing.
+    struct NoSender;
+
+    impl Sender for NoSender {
+        fn add(&mut self, _events: Vec<TimelineEvent>) {}
+
+        fn forget(&mut self, _tag: &ClipTag, _after: f64) {}
+
+        fn stop_tag(&mut self, _tag: &ClipTag) {}
+
+        fn stop_all(&mut self) {}
+    }
+
+    /// A scene launched is queued to start until its start, then plays; a scene launched over it queues it to stop and
+    /// itself to start until the next bar, when it plays and the first scene has stopped. The clock is stepped by hand.
+    #[test]
+    fn a_scene_is_queued_to_start_plays_and_is_queued_to_stop_by_the_next_launched() {
+        let document = wizard_song(arena_rock(), WIZARD_SEED);
+        let routes = routes(&document);
+        let score =
+            PlayableSong::new(document.setlist(), document.song(), &routes, Some(TEST_SEED));
+        let mut player = Player::new(score.expect("the song renders"), LEAD);
+        let sender = &mut NoSender;
+        let (first, second) = (PlayPlace::scene(FIRST), PlayPlace::scene(SECOND));
+        let start = player.play_scene(sender, 0.0, FIRST);
+        assert!(player.queued_to_start(0.0).contains(&first));
+        let now = start + SOON_AFTER;
+        player.tick(sender, now);
+        assert!(player.playing_scenes(now).contains(&FIRST));
+        assert!(!player.queued_to_start(now).contains(&first));
+        assert!(player.queued_to_stop(now).is_empty());
+        let bar = player.play_scene(sender, now, SECOND);
+        assert!(bar > now, "the second scene waits for the next bar");
+        assert!(player.queued_to_start(now).contains(&second));
+        assert!(player.queued_to_stop(now).contains(&first));
+        let later = bar + SOON_AFTER;
+        player.tick(sender, later);
+        assert_eq!(player.playing_scenes(later), [SECOND]);
+        assert!(player.queued_to_stop(later).is_empty());
+        assert!(player.queued_to_start(later).is_empty());
     }
 }

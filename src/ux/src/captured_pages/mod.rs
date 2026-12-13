@@ -28,7 +28,6 @@ use crate::description::arrange::UiArrangeDescription;
 use crate::description::info_bar::UiInfoBarDescription;
 use crate::description::page::UiPageDescription;
 use crate::keys::constants::ENTER;
-use crate::lights::UiLightReport;
 use crate::looks::arrange::describe_arrange;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::UiClickCount;
@@ -43,10 +42,8 @@ pub struct UiCapturedPages {
     top_bar: UiTopBarCapture,
     refusal: UiInfoBarDescription,
     pages: Vec<UiPageCapture>,
-    lights: UiLightReport,
     about: Vec<String>,
     stress: UiStressTable,
-    is_playing: bool,
 }
 
 /// The tracker's About dialog's lines, from the captures made from its screens; none where they are not made yet.
@@ -62,10 +59,8 @@ impl UiCapturedPages {
             top_bar: UiCaptureFile::TopBar.read(),
             refusal: UiCaptureFile::InfoBarRefusal.read(),
             pages: Vec::new(),
-            lights: UiCaptureFile::Lights.read(),
             about: about_lines(),
             stress: UiStressTable::default(),
-            is_playing: false,
         }
     }
 
@@ -78,25 +73,8 @@ impl UiCapturedPages {
         &self.top_bar
     }
 
-    pub fn is_playing(&self) -> bool {
-        self.is_playing
-    }
-
-    /// Play pressed: until the window plays, only the lights of Play and Listen change.
-    pub fn play(&mut self) {
-        self.is_playing = true;
-    }
-
-    pub fn stop(&mut self) {
-        self.is_playing = false;
-    }
-
     pub fn refusal(&self) -> &UiInfoBarDescription {
         &self.refusal
-    }
-
-    pub fn lights(&self) -> &UiLightReport {
-        &self.lights
     }
 
     /// Make ready a page to open on its first tab, its capture read from its file the first time; false where it has

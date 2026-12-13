@@ -170,7 +170,8 @@ pub static ACTIONS: [UiUserAction; 38] = [
     UiUserAction::new(UiActionId::Stop, ActionTitle::STOP, &[UiKeyChord::SPACE, UiKeyChord::L])
         .when(|window| applies_if(window.is_playing()))
         .doing(stop),
-    UiUserAction::new(UiActionId::Silence, ActionTitle::SILENCE, &[UiKeyChord::CTRL_T]).doing(stop),
+    UiUserAction::new(UiActionId::Silence, ActionTitle::SILENCE, &[UiKeyChord::CTRL_T])
+        .doing(silence),
     UiUserAction::new(UiActionId::ChooseMode, ActionTitle::MODE, &UiKeyChord::ICON_DIGITS)
         .when(|window| present_if(window.can_choose_mode_by_digit()))
         .doing(|window, key| {
@@ -199,5 +200,10 @@ fn play(window: &mut UiWindow, _: Option<&UiKeyChord>) -> Vec<UiEngineRequest> {
 
 fn stop(window: &mut UiWindow, _: Option<&UiKeyChord>) -> Vec<UiEngineRequest> {
     window.stop();
+    Vec::new()
+}
+
+fn silence(window: &mut UiWindow, _: Option<&UiKeyChord>) -> Vec<UiEngineRequest> {
+    window.silence();
     Vec::new()
 }

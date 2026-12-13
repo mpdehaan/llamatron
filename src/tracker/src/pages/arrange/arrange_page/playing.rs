@@ -4,47 +4,46 @@
 //! Plays a clip, or the song from a scene, from Arrange.
 
 use llamatron_session::playback::realtime::player::ClipLaunch;
-use llamatron_strings::{errors, messages, shown};
+use llamatron_session::playback::realtime::transport::PlayRefusal;
+use llamatron_session::set_session::SetSession;
+use llamatron_strings::{messages, shown};
 
 use super::ArrangePage;
 use crate::dialogs::MessageDialog;
-use crate::pages::listening::stop_every_preview;
 use crate::prelude::*;
 
 pub(super) fn play_from_scene(app: &mut App, index: usize) {
-    let scene = shown::scene_by_number(index + 1);
-    let message = named(messages::MSG_PLAYING_FROM, &[(fill::SCENE, scene.as_str().into())]);
-    play_through(app, &scene, &message, |app| {
-        app.session.transport.play_scene(&app.session.document, index)
-    });
+    let started = app.session.play_from_scene(index);
+    tell(app, started);
+}
+
+/// What a start says: on the status line, or in a dialog where it is refused.
+pub(crate) fn tell(app: &mut App, started: Result<String, PlayRefusal>) {
+    match started {
+        Ok(said) => app.say(&said),
+        Err(refusal) => {
+            app.show_dialog(Box::new(MessageDialog::new(&refusal.title, refusal.lines)));
+        }
+    }
 }
 
 /// `play` returns whether the playback waits for the next bar.
-pub(crate) fn play_through(
+fn play_through(
     app: &mut App,
     what: &str,
     message: &str,
-    play: impl FnOnce(&mut App) -> Result<bool, String>,
+    play: impl FnOnce(&mut SetSession) -> Result<bool, String>,
 ) {
-    if let Some(refusal) = app.session.transport.refusal(&app.session.document) {
-        app.show_dialog(Box::new(MessageDialog::new(&refusal.title, refusal.lines)));
-        return;
-    }
-    stop_every_preview(app);
-    match play(app) {
-        Ok(true) => app.say(&named(messages::MSG_STARTS_AT_NEXT_BAR, &[(fill::WHAT, what.into())])),
-        Ok(false) => app.say(message),
-        Err(problem) => app
-            .show_dialog(Box::new(MessageDialog::new(errors::ERR_CANT_PLAY_TITLE, vec![problem]))),
-    }
+    let started = app.session.play_through(what, message, play);
+    tell(app, started);
 }
 
 /// Loops the song: it plays from its first scene, and again each time it ends, until Space plays as usual.
 pub(super) fn loop_song(app: &mut App) {
     let message =
         named(messages::MSG_LOOPING, &[(fill::WHAT, messages::MSG_SONG_LOOP_WHAT.into())]);
-    play_through(app, messages::MSG_SONG_LOOP_WHAT, &message, |app| {
-        app.session.transport.loop_song(&app.session.document)
+    play_through(app, messages::MSG_SONG_LOOP_WHAT, &message, |session| {
+        session.transport.loop_song(&session.document)
     });
 }
 
@@ -55,8 +54,8 @@ fn loop_clips(app: &mut App, launch: ClipLaunch, what: &str) {
     if app.session.transport.is_playing() {
         app.session.transport.stop_all();
     }
-    play_through(app, what, &message, |app| {
-        app.session.transport.play_clips(&app.session.document, launch)
+    play_through(app, what, &message, |session| {
+        session.transport.play_clips(&session.document, launch)
     });
 }
 
@@ -64,13 +63,7 @@ impl ArrangePage {
     /// The clip under the cursor as a message names it, with its track.
     fn clip_under_cursor(&self, app: &App) -> Option<(String, String)> {
         let track = self.cursor_track(app)?;
-        let name = Self::clip(app, self.scene_index(), &track)
-            .map(|clip| clip.display_name())
-            .unwrap_or_default();
-        let clip = named(
-            messages::MSG_CLIP_ON_TRACK,
-            &[(fill::NAME, name.as_str().into()), (fill::TRACK, track.as_str().into())],
-        );
+        let clip = app.session.clip_on_track(self.scene_index(), &track);
         Some((track, clip))
     }
 
@@ -100,16 +93,11 @@ impl ArrangePage {
     }
 
     pub(super) fn play_clip(&self, app: &mut App) {
-        let index = self.scene_index();
-        let Some((track, clip)) = self.clip_under_cursor(app) else {
+        let Some(track) = self.cursor_track(app) else {
             return;
         };
-        let message = named(messages::MSG_PLAYING_CLIP, &[(fill::CLIP, clip.as_str().into())]);
-        let forever = false;
-        play_through(app, &clip, &message, |app| {
-            let launch = ClipLaunch { scene: index, tracks: vec![track.clone()], forever };
-            app.session.transport.play_clips(&app.session.document, launch)
-        });
+        let started = app.session.play_clip(self.scene_index(), &track);
+        tell(app, started);
     }
 
     pub(super) fn stop_clip(&self, app: &mut App) {

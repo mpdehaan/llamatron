@@ -29,7 +29,7 @@ use llamatron_session::drawing::geometry::Size;
 use llamatron_session::drawing::map::Map;
 use llamatron_session::music::lengths::Lengths;
 use llamatron_strings::messages;
-pub(crate) use playing::play_through;
+pub(crate) use playing::tell;
 
 use self::grid_cursor::ArrangeGridCursor;
 use crate::constants::pages;

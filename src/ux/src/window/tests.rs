@@ -2,10 +2,13 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::objects::track;
 use llamatron_session::testing::fixtures;
 use llamatron_strings::text::window::ActionTitle;
 
 use super::*;
+use crate::description::arrange::{UiArrangeDescription, UiSceneRow};
 use crate::keys::constants::O;
 use crate::lights::{UiLightId, UiLightState};
 use crate::testing::constants::{CAPTURE_TRACK, WINDOW_TESTS_FOLDER, WIZARD_SEED, WIZARD_SET};
@@ -103,19 +106,6 @@ fn escape_closes_one_page_and_a_click_on_the_back_arrow_every_page_over_arrange(
         modifiers: UiModifiers::default(),
     }));
     assert_eq!(window.trail.top().address, UiPageAddress::Arrange);
-}
-
-#[test]
-fn the_lights_report_gives_each_light_named_on_arrange_its_state() {
-    let mut window = UiWindow::default();
-    let Some(UiPageDescription::Arrange(arrange)) = window.description().page else {
-        panic!("the window starts on Arrange");
-    };
-    let named: Vec<UiLightId> = arrange.scenes.iter().map(|scene| scene.header.light).collect();
-    let report = window.lights();
-    assert!(!report.lights.is_empty());
-    let first_scene = report.lights.iter().find(|reading| reading.light == named[0]);
-    assert_eq!(first_scene.map(|reading| reading.state), Some(UiLightState::Playing));
 }
 
 /// The top bar the window describes now.
@@ -547,4 +537,144 @@ fn the_window_opens_on_the_set_named_and_else_on_a_new_set() {
     let missing = std::path::Path::new(WIZARD_SET);
     let opened = UiWindow::on_set(Some(missing));
     assert!(opened.is_err_and(|refusal| refusal.contains(WIZARD_SET)));
+}
+
+/// The window on the wizard's song, which every test of playing plays silently, and Arrange as it shows it.
+fn wizard_window() -> (UiWindow, UiArrangeDescription) {
+    let document = fixtures::wizard_song(fixtures::arena_rock(), WIZARD_SEED);
+    let mut window = UiWindow::new(SetSession::new(document));
+    let Some(UiPageDescription::Arrange(arrange)) = window.description().page else {
+        panic!("the window opens on Arrange");
+    };
+    (window, arrange)
+}
+
+/// A light's state in the window's report now.
+fn light_state(window: &UiWindow, light: UiLightId) -> Option<UiLightState> {
+    let report = window.lights();
+    report.lights.iter().find(|reading| reading.light == light).map(|reading| reading.state)
+}
+
+/// How long a test of playing waits for a light, step by step: a second in all.
+const WAIT_STEP_MILLISECONDS: u64 = 10;
+const WAIT_STEPS: usize = 100;
+
+/// Tick the window, as its thread does between inputs, until a light comes to a state; whether it came within a
+/// second, the player's clock being the sender's own.
+fn wait_for_light(window: &mut UiWindow, light: UiLightId, state: UiLightState) -> bool {
+    let step = std::time::Duration::from_millis(WAIT_STEP_MILLISECONDS);
+    for _ in 0..WAIT_STEPS {
+        if light_state(window, light) == Some(state) {
+            return true;
+        }
+        window.tick();
+        std::thread::sleep(step);
+    }
+    false
+}
+
+/// The lights of a row of Arrange: its scene's, then each clip's.
+fn row_lights(row: &UiSceneRow) -> Vec<UiLightId> {
+    let clips = row.cells.iter().filter_map(|cell| cell.clip.as_ref()).map(|clip| clip.light);
+    std::iter::once(row.header.light).chain(clips).collect()
+}
+
+/// Space on a scene plays the song from it: its light is queued to start or plays at once, then plays with its clips,
+/// and the clock moves from the song's length to where the song is; Space again stops it, every light put out and
+/// the info bar saying so.
+#[test]
+fn space_on_a_scene_plays_the_song_from_it_lights_it_and_space_again_stops_it() {
+    let (mut window, arrange) = wizard_window();
+    let row = &arrange.scenes[1];
+    let stopped = window.lights();
+    let lit = row_lights(row);
+    assert!(lit.iter().all(|light| light_state(&window, *light) == Some(UiLightState::Stopped)));
+    window.trail.top_mut().cursor = Some(UiCursorPlace::SceneHeader(row.header.name.clone()));
+    window.perform(key(" "));
+    assert!(!window.notice.is_refusal, "{}", window.notice.text);
+    assert!(window.is_playing());
+    let starting = [UiLightState::QueuedToStart, UiLightState::Playing].map(Some);
+    assert!(starting.contains(&light_state(&window, row.header.light)));
+    assert!(wait_for_light(&mut window, row.header.light, UiLightState::Playing));
+    let playing =
+        lit.iter().filter(|light| light_state(&window, **light) == Some(UiLightState::Playing));
+    assert!(playing.count() > 1, "the scene's clips play with it");
+    let first = arrange.scenes[0].header.light;
+    assert_eq!(light_state(&window, first), Some(UiLightState::Stopped));
+    assert_ne!(window.lights().clock_text, stopped.clock_text);
+    window.perform(key(" "));
+    assert!(!window.is_playing());
+    assert!(lit.iter().all(|light| light_state(&window, *light) == Some(UiLightState::Stopped)));
+    assert_eq!(window.notice.text, llamatron_strings::text::messages::MSG_STOPPED);
+    assert_eq!(window.lights().clock_text, stopped.clock_text);
+}
+
+/// Play on a clip plays it alone: its light plays while the other clips of its scene stay out, its scene's light
+/// playing with it; Silence stops it.
+#[test]
+fn play_on_a_clip_plays_it_alone_and_silence_stops_it() {
+    let (mut window, arrange) = wizard_window();
+    let row = &arrange.scenes[0];
+    let (header, clip) = arrange
+        .tracks()
+        .zip(&row.cells)
+        .find_map(|(header, cell)| Some((header, cell.clip.as_ref()?)))
+        .expect("the first scene holds a clip");
+    let place = UiCursorPlace::Clip { track: header.name.clone(), scene: row.header.name.clone() };
+    window.trail.top_mut().cursor = Some(place);
+    window.perform(choose(UiActionId::Play));
+    assert!(!window.notice.is_refusal, "{}", window.notice.text);
+    assert!(wait_for_light(&mut window, clip.light, UiLightState::Playing));
+    let mut others = row_lights(row).into_iter().skip(1).filter(|light| *light != clip.light);
+    assert!(others.all(|light| light_state(&window, light) == Some(UiLightState::Stopped)));
+    window.perform(choose(UiActionId::Silence));
+    assert!(!window.is_playing());
+    assert!(!window.notice.text.is_empty(), "Silence says what it silenced");
+}
+
+/// A muted track's light is muted and a soloed one's soloed, whether or not anything plays.
+#[test]
+fn a_muted_track_and_a_soloed_track_light_so() {
+    let mut document = fixtures::wizard_song(fixtures::arena_rock(), WIZARD_SEED);
+    let song = document.current_song_name().to_string();
+    let tracks: Vec<String> =
+        document.song().track_names().into_iter().map(str::to_string).collect();
+    let (muted, soloed) = (&tracks[0], &tracks[1]);
+    document.change_set(|setlist| {
+        let held = setlist.song_mut(&song).expect("the current song");
+        for (track, setting) in [(muted, &track::MUTE), (soloed, &track::SOLO)] {
+            let changed = held.track_mut(track).map(|track| track.set(setting, Some(true)));
+            assert!(changed.is_some_and(|changed| changed.is_ok()));
+        }
+    });
+    let mut window = UiWindow::new(SetSession::new(document));
+    let Some(UiPageDescription::Arrange(arrange)) = window.description().page else {
+        panic!("the window opens on Arrange");
+    };
+    let light =
+        |name: &str| arrange.tracks().find(|track| track.name == name).map(|track| track.light);
+    let state = |name: &str| light(name).and_then(|light| light_state(&window, light));
+    assert_eq!(state(muted), Some(UiLightState::Muted));
+    assert_eq!(state(soloed), Some(UiLightState::Soloed));
+}
+
+/// Where nothing can play, Play is refused in the info bar, lit, with the tracker's reason, and nothing plays.
+#[test]
+fn play_where_nothing_can_play_is_refused_in_the_info_bar() {
+    let mut document = fixtures::empty_set();
+    let song = document.current_song_name().to_string();
+    let tracks: Vec<String> =
+        document.song().track_names().into_iter().map(str::to_string).collect();
+    document.change_set(|setlist| {
+        let held = setlist.song_mut(&song).expect("the current song");
+        for track in &tracks {
+            held.remove_track(track);
+        }
+    });
+    let mut window = UiWindow::new(SetSession::new(document));
+    window.perform(choose(UiActionId::Play));
+    assert!(window.notice.is_refusal);
+    let reason = llamatron_strings::text::errors::ERR_ADD_INSTRUMENT_FIRST;
+    assert!(window.notice.text.contains(reason), "{}", window.notice.text);
+    assert!(!window.is_playing());
 }

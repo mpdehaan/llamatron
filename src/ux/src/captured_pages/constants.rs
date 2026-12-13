@@ -17,7 +17,6 @@ pub const PAGES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../scratch/wind
 pub const TOP_BAR: &str = "top_bar.json";
 pub const INFO_BAR_REFUSAL: &str = "info_bar_refusal.json";
 pub const SIDEBAR: &str = "sidebar.json";
-pub const LIGHTS: &str = "lights.json";
 /// The tracker's About dialog's lines, which Help's About tab shows.
 pub const ABOUT: &str = "about.json";
 /// The tracker's splash, frame by frame, made beside the sidebar's lists.

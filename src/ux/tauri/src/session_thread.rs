@@ -2,8 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The thread that owns the one window. Work arrives on a channel and is answered; between arrivals the thread ticks
-//! at the tracker's own rate, so that the music never waits for the page nor for a timer of the web engine, which
-//! slows its timers in a window nobody sees. A panic inside the work is caught here and shown in the info bar.
+//! the window's playing at the tracker's own rate, so that the music never waits for the page nor for a timer of the
+//! web engine, which slows its timers in a window nobody sees. A panic inside the work is caught here and shown in the
+//! info bar.
 
 use std::any::Any;
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -52,13 +53,19 @@ impl UiSessionThread {
     }
 }
 
-/// The thread's loop: each job as it arrives, a tick between, until the program ends.
+/// The thread's loop: each job as it arrives, and a tick between that keeps what plays ahead, until the program ends.
+/// A panic inside a tick is shown in the info bar, as one inside a job is.
 fn serve(mut window: UiWindow, arriving: &Receiver<UiJob>) {
     let mut next_tick = Instant::now() + TICK;
     loop {
         match arriving.recv_timeout(next_tick.saturating_duration_since(Instant::now())) {
             Ok(job) => job(&mut window),
-            Err(RecvTimeoutError::Timeout) => next_tick += TICK,
+            Err(RecvTimeoutError::Timeout) => {
+                next_tick += TICK;
+                if let Err(panic) = catch_unwind(AssertUnwindSafe(|| window.tick())) {
+                    window.show_failure(panic_text(panic.as_ref()));
+                }
+            }
             Err(RecvTimeoutError::Disconnected) => return,
         }
     }

@@ -32,7 +32,6 @@ use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
 use crate::keys::constants::{
     DOWN, ENTER, ESCAPE, LEFT, LEFT_BRACKET, PAGEDOWN, PAGEUP, RIGHT, RIGHT_BRACKET, SPACE, UP,
 };
-use crate::lights::UiLightReport;
 use crate::testing::constants::{
     CAPTURE_LISTS, CAPTURE_SCENE, CAPTURE_TRACK, DRAWS_PAGE, SET_PAGE,
 };
@@ -83,7 +82,6 @@ fn every_capture_file_reads_into_its_type_and_writes_back_the_same() {
             UiCaptureFile::TopBar => read_and_written::<UiTopBarCapture>(name, &text),
             UiCaptureFile::InfoBarRefusal => read_and_written::<UiInfoBarDescription>(name, &text),
             UiCaptureFile::Sidebar => read_and_written::<UiSidebarCapture>(name, &text),
-            UiCaptureFile::Lights => read_and_written::<UiLightReport>(name, &text),
         };
         assert_eq!(text, again, "{name}");
     }

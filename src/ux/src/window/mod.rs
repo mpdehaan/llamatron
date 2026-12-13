@@ -14,6 +14,7 @@ pub mod page_address;
 pub mod page_moves;
 pub mod page_trail;
 pub mod picker;
+pub mod playing;
 pub mod sidebar_state;
 pub mod targets;
 
@@ -324,9 +325,9 @@ impl UiWindow {
         Vec::new()
     }
 
-    /// What moves at the screen's rate: each light's state and the clock.
+    /// What moves at the screen's rate: each light of Arrange as the session plays, and the clock.
     pub fn lights(&self) -> UiLightReport {
-        self.captures.lights().clone()
+        UiLightReport::of(&self.session, &describe_arrange(&self.session.document))
     }
 
     /// Show what went wrong where the window failed, lit in the info bar as a refusal is, until the next input.
@@ -440,20 +441,6 @@ impl UiWindow {
     /// The box's look switched off, or back on, the page playing its boot again; nothing else changes.
     pub(crate) fn switch_power(&mut self) {
         self.is_off = !self.is_off;
-    }
-
-    pub(crate) fn is_playing(&self) -> bool {
-        self.captures.is_playing()
-    }
-
-    /// Play: until the window plays, only the lights of Play and Listen change.
-    pub(crate) fn play(&mut self) {
-        self.captures.play();
-    }
-
-    /// Stop everything playing.
-    pub(crate) fn stop(&mut self) {
-        self.captures.stop();
     }
 
     pub(crate) fn has_subwindow(&self) -> bool {

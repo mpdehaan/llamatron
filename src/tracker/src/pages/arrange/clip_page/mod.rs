@@ -287,9 +287,7 @@ fn listen_or_stop(app: &mut App, clip: &ClipRef) {
         stop_listening(app);
         return;
     }
-    let slot = clip.clip_in(app.session.document.song());
-    let name = slot.map(ClipSlot::display_name).unwrap_or_default();
-    listen(app, clip.scene, &clip.track, &name);
+    listen(app, clip.scene, &clip.track);
 }
 
 fn open_pattern(app: &mut App, clip: &ClipRef, place: usize) {

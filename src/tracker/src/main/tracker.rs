@@ -20,7 +20,7 @@ use crate::page_core::app::PageRequest;
 use crate::page_core::everywhere::save;
 use crate::page_core::exporting::export;
 use crate::page_core::page::{page_drawn, Dialog, Keyed, ListenOwner, Page, PageImage};
-use crate::pages::listening::{is_previewing, stop_every_preview};
+use crate::pages::listening::is_previewing;
 use crate::pages::main_page::MainPage;
 use crate::prelude::*;
 use crate::widgets::panels::dialog::{box_area, fit_to_height, overlay_dialog};
@@ -197,7 +197,7 @@ impl Tracker {
         } else if !was_previewing {
             self.preview_depth = Some(depth);
         } else if self.preview_depth.is_some_and(|from| self.pages.count() < from) {
-            stop_every_preview(&mut self.app);
+            self.app.session.stop_every_preview();
             self.preview_depth = None;
         }
     }

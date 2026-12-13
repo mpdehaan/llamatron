@@ -8,7 +8,7 @@ use std::path::Path;
 use llamatron_session::document::addresses::SceneRef;
 use llamatron_session::document::{Document, LoadedDocument};
 use llamatron_session::program_start::open_at_start;
-use llamatron_strings::{errors, messages, shown};
+use llamatron_strings::{errors, messages};
 
 use crate::keybindings::MainPage;
 use crate::keys::shown::first_key;
@@ -16,7 +16,7 @@ use crate::main::launch::{LaunchProgress, StartupOptions};
 use crate::main::take_routes::reroute_take;
 use crate::main::terminal;
 use crate::main::tracker::Tracker;
-use crate::pages::arrange::arrange_page::play_through;
+use crate::pages::arrange::arrange_page::tell;
 use crate::pages::set::open_page::warn_of_silent_instruments;
 use crate::prelude::*;
 
@@ -82,12 +82,8 @@ pub(crate) fn start(tracker: &mut Tracker, launch: &StartupOptions) {
         tracker.press(first_key(&MainPage::ARRANGE));
     }
     if launch.plays() && !tracker.app.session.transport.is_playing() {
-        let first = 1;
-        let scene = shown::scene_by_number(first);
-        let message = named(messages::MSG_PLAYING_FROM, &[(fill::SCENE, scene.as_str().into())]);
-        play_through(&mut tracker.app, &scene, &message, |app| {
-            app.session.transport.play_scene(&app.session.document, 0)
-        });
+        let started = tracker.app.session.play_from_scene(0);
+        tell(&mut tracker.app, started);
         tracker.process_requests();
     }
 }

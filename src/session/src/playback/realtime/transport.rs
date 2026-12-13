@@ -40,7 +40,9 @@ use crate::document::Document;
 use crate::playback::clock::clock;
 use crate::playback::exporting::loop_error_lines;
 use crate::playback::realtime::backend::{output_port_names, BackendSender, RouteSound};
-use crate::playback::realtime::player::{ClipLaunch, PlayableSongUpdate, Player, Sender};
+use crate::playback::realtime::player::{
+    ClipLaunch, PlayPlace, PlayableSongUpdate, Player, Sender,
+};
 use crate::playback::realtime::score::PlayableSong;
 use crate::playback::realtime::timeline::{ClipTag, TimelineEvent, TrackOutput, PROGRAM_CHANGE};
 use crate::playback::sound_spec::{fluid_channel_effects, mixers_spec, synth_spec, FluidChannels};
@@ -412,6 +414,16 @@ impl Transport {
 
     pub fn playing_scenes(&self) -> Vec<usize> {
         self.asking(|player, now| player.playing_scenes(now)).unwrap_or_default()
+    }
+
+    /// The scenes and clips queued to start, for their lights.
+    pub fn queued_to_start(&self) -> Vec<PlayPlace> {
+        self.asking(|player, now| player.queued_to_start(now)).unwrap_or_default()
+    }
+
+    /// The scenes and clips queued to stop, for their lights.
+    pub fn queued_to_stop(&self) -> Vec<PlayPlace> {
+        self.asking(|player, now| player.queued_to_stop(now)).unwrap_or_default()
     }
 
     pub fn is_clip_playing(&self, index: usize, track: &str) -> bool {

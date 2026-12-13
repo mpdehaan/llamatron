@@ -141,9 +141,7 @@ pub(crate) fn run_keys(
             tracker.app.show_dialog(Box::new(dialog));
             changed = true;
         }
-        let song_message = tracker.app.session.transport.tick(&tracker.app.session.document);
-        let preview_message = tracker.app.session.preview.tick(&tracker.app.session.document);
-        if let Some(message) = song_message.or(preview_message) {
+        if let Some(message) = tracker.app.session.tick() {
             tracker.app.say(&message);
             changed = true;
         }
