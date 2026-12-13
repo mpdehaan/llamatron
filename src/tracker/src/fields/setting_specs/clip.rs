@@ -12,14 +12,13 @@ use llamatron_strings::errors;
 
 use crate::dialogs::MessageDialog;
 use crate::fields::setting_spec::SettingSpec;
-use crate::fields::settings_target::{ClipRef, LayoutObjectTarget as _, SettingsTarget};
+use crate::fields::settings_target::{ClipRef, SettingsTarget};
 use crate::prelude::*;
 
-pub(crate) static SETTINGS: &[SettingSpec<ClipRef>] = &[
-    SettingSpec { store_with: Some(store_repeat), ..SettingSpec::hints(clip::REPEAT.id()) },
-    SettingSpec { store_with: Some(store_morph), ..SettingSpec::hints(clip::MORPH_TO.id()) },
-    SettingSpec { store_with: Some(store_grab_track), ..SettingSpec::hints(clip::GRAB_TRACK.id()) },
-];
+pub(crate) static SETTINGS: &[SettingSpec<ClipRef>] = &[SettingSpec {
+    store_with: Some(store_grab_track),
+    ..SettingSpec::hints(clip::GRAB_TRACK.id())
+}];
 
 fn pattern_names(app: &App, clip: &ClipRef) -> Vec<String> {
     let slot = clip.clip_in(app.session.document.song());
@@ -42,19 +41,6 @@ pub(crate) fn patterns_of_same_kind(app: &App, clip: &ClipRef) -> Vec<String> {
         }
     }
     names
-}
-
-/// None means that the clip plays once; the clip takes its morph out with its repeat, since a clip that does not repeat
-/// cannot morph.
-fn store_repeat(app: &mut App, clip: &ClipRef, repeat: Option<Data>) {
-    let repeat = repeat.and_then(|repeat| repeat.as_i64());
-    clip.change(app, |held| held.set_repeat(repeat));
-}
-
-/// The clip keeps its morph's target and direction together, the direction its own or the default.
-fn store_morph(app: &mut App, clip: &ClipRef, pattern: Option<Data>) {
-    let pattern = pattern.and_then(|pattern| pattern.as_text());
-    clip.change(app, |held| held.set_morph_to(pattern));
 }
 
 fn refuse_circle(app: &mut App, chosen: &str, circle: &[String]) {

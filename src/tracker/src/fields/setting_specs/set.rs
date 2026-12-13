@@ -7,12 +7,11 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::setting::SettingId;
-use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::objects::setlist;
 use llamatron_session::document::settings::mode_name;
 use llamatron_strings::{characters, messages};
 
-use crate::fields::field::{ChoiceField, Edit, Field};
+use crate::fields::field::{Edit, Field};
 use crate::fields::question::Question;
 use crate::fields::setting_spec::SettingSpec;
 use crate::fields::settings_target::{SetRef, SettingsTarget};
@@ -21,10 +20,6 @@ use crate::prelude::*;
 
 pub(crate) static SETTINGS: &[SettingSpec<SetRef>] = &[
     SettingSpec { build_with: Some(notes_field), ..SettingSpec::hints(setlist::NOTES.id()) },
-    SettingSpec {
-        build_with: Some(visualizer_field),
-        ..SettingSpec::hints(setlist::VISUALIZER.id())
-    },
     SettingSpec {
         build_with: Some(hidden_visualizers_field),
         ..SettingSpec::hints(setlist::HIDDEN_VISUALIZERS.id())
@@ -43,40 +38,6 @@ fn notes_field(app: &App, _set: &SetRef) -> Field {
     let first = notes.split(characters::NEWLINE).next().unwrap_or("").trim();
     let shown = if first.is_empty() { marks::MSG_NONE_SHOWN } else { first };
     Field::opener(setlist::NOTES.label(), shown).on_open(open_notes)
-}
-
-fn change_visualizer(app: &mut App, change: &Edit) {
-    let Edit::Choice(chosen) = change else {
-        return;
-    };
-    let value = Some(Data::text(chosen));
-    SetRef.write(app, setlist::VISUALIZER.id(), value);
-}
-
-fn clear_visualizer(app: &mut App) {
-    SetRef.write(app, setlist::VISUALIZER.id(), None);
-}
-
-fn visualizer_field(app: &App, _set: &SetRef) -> Field {
-    let current = app.session.document.setlist().own(&setlist::VISUALIZER).map(ClosedSet::word);
-    let first = marks::MSG_NONE_SHOWN;
-    let mut choices = vec![first.to_string()];
-    let mut names = vec![first.to_string()];
-    for name in choice_values(app, setlist::VISUALIZER.id()) {
-        names.push(mode_name(&name));
-        choices.push(name);
-    }
-    let made = ChoiceField {
-        label: setlist::VISUALIZER.label(),
-        title: None,
-        choices,
-        names: Some(names),
-        current: current.unwrap_or(first),
-        shown: Some(current.map_or(first.to_string(), mode_name)),
-        leaves_out: Some(first),
-        ..ChoiceField::default()
-    };
-    Field::choice(made).on_change(change_visualizer).on_clear(clear_visualizer)
 }
 
 fn hidden_visualizers_question(app: &App) -> Question {

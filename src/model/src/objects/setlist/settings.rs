@@ -17,7 +17,7 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::NearestValueError;
-use llamatron_strings::{errors, labels};
+use llamatron_strings::{errors, labels, marks};
 
 use super::Setlist;
 use crate::constants::characters::VERSION_SEPARATOR;
@@ -170,7 +170,7 @@ impl HasLayout for Setlist {
             ObjectSetting::of(&OCTAVE_LABELS),
             ObjectSetting::of(&DEFAULT_FOLLOW_ACTION),
             ObjectSetting::of(&REAL_TIME),
-            ObjectSetting::of(&VISUALIZER),
+            ObjectSetting::of(&VISUALIZER).none_labeled(marks::MSG_NONE_SHOWN),
             ObjectSetting::through(&HIDDEN_VISUALIZERS, Setlist::set_hidden_visualizers)
                 .offering(visualizers),
             ObjectSetting::of(&GENERATOR_ORDER),
