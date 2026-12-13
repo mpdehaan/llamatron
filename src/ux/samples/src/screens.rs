@@ -21,6 +21,7 @@ pub struct UiScreenSize {
 }
 
 /// The set's copy the tracker opens, never the example itself.
+#[derive(Clone)]
 pub struct UiScreenReader {
     set: PathBuf,
 }

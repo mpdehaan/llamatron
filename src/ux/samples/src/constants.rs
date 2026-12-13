@@ -11,6 +11,8 @@ use crate::screens::UiScreenSize;
 
 /// The set, from this crate's folder, and the screen it is drawn on: wide enough that no tab box hides a column, tall
 /// enough that none hides a row.
+/// What a page's samples say where the thread working them out stopped.
+pub const THREAD_STOPPED: &str = "a thread working out a page's samples stopped";
 pub const SCREEN: UiScreenSize = UiScreenSize { width: 240, height: 90 };
 /// A pattern's screen: as many cells as its drawing has room for on the window's glass at 1280 by 800, so that its
 /// piano roll and steps fit the glass, the tracker keeping the cursor in view in them as on its own screen.

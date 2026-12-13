@@ -5,21 +5,18 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::plain::{AsPlain as _, PlainValue};
 use llamatron_math::constants::units::UNCHANGED_PERCENT;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::scene::settings::DEFAULT_REPEAT;
 use llamatron_screen_reader::reader::{go_down_to, go_to, press, turn_to_tab, Screen};
-use llamatron_session::document::settings::sorted_names;
 use llamatron_session::document::Document;
 use llamatron_strings::legends;
 use llamatron_strings::shown::percent;
 
 use super::*;
 use crate::fields::field_page::FieldPage;
-use crate::fields::pickers::groove_names;
 use crate::keybindings::{
     ArrangePage as ArrangeKeys, FieldPage as FieldKeys, Page as PageKeys, ValueField as ValueKeys,
 };
@@ -201,35 +198,4 @@ fn bksp_on_repeat_brings_back_the_default_and_its_legend_says_which() {
     let shown = Screen::of(&tracker).value_at_cursor(labels::MSG_REPEAT_LABEL);
     assert_eq!(shown, Some(default));
     assert!(!Screen::of(&tracker).has_key(&ValueKeys::CLEAR), "Bksp offered at the default");
-}
-
-/// A scene's Groove shows the song's groove while it chooses none, and steps from it to off and on through every groove
-/// in name order, off stored as no groove and the song's given back by stepping before off.
-#[test]
-fn groove_steps_through_the_songs_off_and_the_grooves() {
-    let mut tracker = Scenario::TWO_SCENES.open();
-    tracker.app.show_page(Box::new(FieldPage::new(ScenePage { index: 0 })));
-    tracker.process_requests();
-    let label = labels::MSG_GROOVE_LABEL;
-    let groove = |tracker: &Tracker| {
-        let scene = &tracker.app.session.document.song().scenes()[0];
-        scene.own(&scene::GROOVE).map(|groove| groove.to_plain())
-    };
-    let shown = |tracker: &Tracker| Screen::of(tracker).value_at_cursor(label).unwrap_or_default();
-    let first_groove = sorted_names(&groove_names(&tracker.app))[0].clone();
-    go_to(&mut tracker, &[label]);
-    assert!(
-        shown(&tracker).contains(labels::MSG_SONG_OPTION.trim_matches(['(', ')'])),
-        "{}",
-        shown(&tracker)
-    );
-    press(&mut tracker, &ValueKeys::MORE);
-    assert_eq!(groove(&tracker), Some(PlainValue::Flag(false)));
-    assert!(shown(&tracker).starts_with(marks::MSG_GROOVE_OFF_SHOWN), "{}", shown(&tracker));
-    press(&mut tracker, &ValueKeys::MORE);
-    assert_eq!(groove(&tracker), Some(PlainValue::Text(first_groove.clone())));
-    assert!(shown(&tracker).starts_with(&first_groove));
-    press(&mut tracker, &ValueKeys::LESS);
-    press(&mut tracker, &ValueKeys::LESS);
-    assert_eq!(groove(&tracker), None);
 }

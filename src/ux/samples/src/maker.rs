@@ -15,7 +15,7 @@ use serde::Serialize;
 use crate::choices::UiChoiceReader;
 use crate::constants::{
     JSON_EXTENSION, MOST_TABS, NAME_JOIN, NAME_MARK, PAGES, PATTERN_SCREEN, SCREEN, STEPS_SCREEN,
-    TITLES_JOINED, WRITING_EXTENSION,
+    THREAD_STOPPED, TITLES_JOINED, WRITING_EXTENSION,
 };
 use crate::screen_pages::{rows_of, tab_row, tab_sample, tab_titles};
 use crate::screens::{cursor_lines, UiScreenReader};
@@ -113,6 +113,32 @@ impl UiSampleMaker {
 
     pub fn folder(&self) -> &Path {
         &self.folder
+    }
+
+    /// A maker of the same set and folder for one thread, with no choices read and nothing written yet.
+    pub fn apart(&self) -> UiSampleMaker {
+        UiSampleMaker::of(self.reader.clone(), &self.folder)
+    }
+
+    /// Each job's result, every job worked out on a thread of its own with a maker of its own, in the jobs' order;
+    /// the first job refused, or a thread that stopped, refuses them all.
+    pub fn on_threads<T: Send>(
+        &self,
+        jobs: Vec<impl FnOnce(&mut UiSampleMaker) -> Result<T, String> + Send>,
+    ) -> Result<Vec<T>, String> {
+        std::thread::scope(|scope| {
+            let running: Vec<_> = jobs
+                .into_iter()
+                .map(|job| {
+                    let mut own = self.apart();
+                    scope.spawn(move || job(&mut own))
+                })
+                .collect();
+            let joined = running
+                .into_iter()
+                .map(|thread| thread.join().map_err(|_| THREAD_STOPPED.to_string()));
+            joined.map(|result| result.and_then(|done| done)).collect()
+        })
     }
 }
 
