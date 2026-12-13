@@ -123,7 +123,7 @@ pub(crate) struct MultiTap {
 
 /// The tap the echoes feed back from, by its place from 0: the one its setting names, written as its number.
 fn feedback_tap(effect: &MultiTapEffect) -> usize {
-    effect.get(&FEEDBACK_FROM).place()
+    effect.get(&FEEDBACK_FROM).index()
 }
 
 /// A tap's time, level and whether it is on, from its settings; a synced tap's time is a division of the beat, any

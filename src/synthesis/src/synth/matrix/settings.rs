@@ -6,7 +6,7 @@
 //! row under its lane.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::allowed::ShownChoice;
+use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::setting::{Setting, SettingId};
@@ -57,9 +57,9 @@ impl MatrixRoute {
 }
 
 /// The polarities, each by its name, its cell showing its mark.
-fn polarities(_route: &MatrixRoute, _around: &RouteContext) -> Vec<ShownChoice> {
+fn polarities(_route: &MatrixRoute, _around: &RouteContext) -> Vec<LabeledChoice> {
     let polarity = |((word, name), mark): (&(&str, &str), &str)| {
-        ShownChoice::word(word, name.to_string()).with_short(mark.to_string())
+        LabeledChoice::word(word, name.to_string()).with_short(mark.to_string())
     };
     MSG_POLARITY_NAMES.iter().zip(MSG_POLARITY_MARKS).map(polarity).collect()
 }
@@ -83,7 +83,7 @@ fn control_entry(
         .again()
         .labeled(label)
         .ranged(|_, _| 0..=i64::from(HIGHEST_CONTROL))
-        .shown_as(Format::filled(MSG_CC_SHOWN, fill::NUMBER))
+        .formatted_as(Format::filled(MSG_CC_SHOWN, fill::NUMBER))
         .prompted(messages::MSG_MIDI_CC_TITLE.to_string())
 }
 

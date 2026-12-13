@@ -9,7 +9,7 @@
 //! except on an on or off row.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::refusal::RefusalWithNearest;
+use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_math::Rational;
 use llamatron_strings::shown::listed;
 use llamatron_strings::text::fill;
@@ -143,11 +143,11 @@ fn is_a_choice(row: &str, value: &Data) -> bool {
 
 /// Refuse a value a step of a row cannot hold, saying which row and what the value has to be; a blank step is refused
 /// only on an on or off row, which a file never leaves blank.
-pub(crate) fn check_step(row: &str, value: &Data, drum: bool) -> Result<(), RefusalWithNearest> {
+pub(crate) fn check_step(row: &str, value: &Data, drum: bool) -> Result<(), NearestValueError> {
     let check = check_of(row);
     if value.is_null() {
         if matches!(check, StepCheck::Toggle) {
-            return Err(RefusalWithNearest::new(named(
+            return Err(NearestValueError::new(named(
                 errors::ERR_TOGGLE_IS_NULL,
                 &[(fill::ROW, row.into())],
             )));
@@ -161,7 +161,7 @@ pub(crate) fn check_step(row: &str, value: &Data, drum: bool) -> Result<(), Refu
         return octave(value, row_bounds(row));
     }
     match problem_of(check, row, value, drum) {
-        Some(problem) => Err(RefusalWithNearest::new(named(
+        Some(problem) => Err(NearestValueError::new(named(
             errors::ERR_BAD_STEP_VALUE,
             &[
                 (problem_keys::ROW, row.into()),
@@ -174,7 +174,7 @@ pub(crate) fn check_step(row: &str, value: &Data, drum: bool) -> Result<(), Refu
 }
 
 /// An octave within the bounds its row has.
-fn octave(value: &Data, (lowest, highest): (i64, i64)) -> Result<(), RefusalWithNearest> {
+fn octave(value: &Data, (lowest, highest): (i64, i64)) -> Result<(), NearestValueError> {
     let fits =
         value.as_whole().is_some_and(|octave| (lowest as i128..=highest as i128).contains(&octave));
     if fits {
@@ -188,7 +188,7 @@ fn octave(value: &Data, (lowest, highest): (i64, i64)) -> Result<(), RefusalWith
             (file_format::StatementPart::VALUE, value.into()),
         ],
     );
-    Err(RefusalWithNearest::new(message))
+    Err(NearestValueError::new(message))
 }
 
 /// A row's lowest and highest number, as its description gives them.

@@ -9,8 +9,8 @@ use llamatron_core::editing::allowed::KindValues;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::plain::{AsPlain, PlainValue};
-use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::setting::Wording;
+use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_math::rational::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named, TemplateValue};
@@ -43,7 +43,7 @@ impl ValueKind for ExactKind {
 
     /// A number within the limits; a number past them is refused with the limit it passed nearest, anything that is no
     /// number in the number's own words.
-    fn taken(&self, wording: &Wording, data: &Data) -> Result<Rational, RefusalWithNearest> {
+    fn taken(&self, wording: &Wording, data: &Data) -> Result<Rational, NearestValueError> {
         let found = number(data)?;
         let (lowest, highest) =
             (Rational::whole(self.lowest.into()), Rational::whole(self.highest.into()));
@@ -56,9 +56,9 @@ impl ValueKind for ExactKind {
             (fill::HIGHEST, self.highest.into()),
             (fill::VALUE, TemplateValue::from(data)),
         ];
-        let refusal = Refusal::new(named(wording.text_or(errors::ERR_BAD_NUMBER), &words));
-        Err(RefusalWithNearest {
-            refusal,
+        let refusal = ValueError::new(named(wording.text_or(errors::ERR_BAD_NUMBER), &words));
+        Err(NearestValueError {
+            error: refusal,
             nearest: Some(fraction_data(found.clamp(lowest, highest))),
         })
     }
@@ -79,7 +79,7 @@ impl ValueKind for ExactKind {
         KindValues::Between(self.lowest, self.highest)
     }
 
-    fn typed(&self, text: &str) -> Result<Rational, Refusal> {
+    fn typed(&self, text: &str) -> Result<Rational, ValueError> {
         let (lowest, highest) =
             (Rational::whole(self.lowest.into()), Rational::whole(self.highest.into()));
         Ok(Rational::typed(text)?.clamp(lowest, highest))

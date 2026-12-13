@@ -88,7 +88,7 @@ enum Message {
     Tempo(i64),
     TimeSignature(i64, i64),
     Key(String),
-    LeftOut,
+    Unset,
     Program(i64, i64),
     Control(i64, i64, i64),
     NoteOn(i64, i64, i64),
@@ -224,7 +224,7 @@ fn track_messages(data: &[u8]) -> Result<Vec<(u64, Message)>, MidiFileError> {
                     }
                     POLY_PRESSURE => {
                         bytes.take(TWO_DATA_BYTES)?;
-                        Message::LeftOut
+                        Message::Unset
                     }
                     CONTROL_CHANGE => {
                         let number = clip(bytes.byte()?);
@@ -234,11 +234,11 @@ fn track_messages(data: &[u8]) -> Result<Vec<(u64, Message)>, MidiFileError> {
                     PROGRAM_CHANGE => Message::Program(channel, clip(bytes.byte()?)),
                     CHANNEL_PRESSURE => {
                         bytes.take(1)?;
-                        Message::LeftOut
+                        Message::Unset
                     }
                     PITCH_BEND => {
                         bytes.take(TWO_DATA_BYTES)?;
-                        Message::LeftOut
+                        Message::Unset
                     }
                     _ => {
                         running = None;
@@ -393,7 +393,7 @@ fn read_track(
                 contents.time_signatures.push(TimedFileChange { time, value: (beats, unit) });
             }
             Message::Key(key) => contents.keys.push(TimedFileChange { time, value: key }),
-            Message::LeftOut => contents.left_out += 1,
+            Message::Unset => contents.left_out += 1,
             Message::Program(channel, program) => {
                 put_first(&mut programs, channel, program);
                 put_first(programs_in_file, channel, program);

@@ -11,8 +11,8 @@ mod tests;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, SettingsTab};
-use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
@@ -47,12 +47,12 @@ fn layout<'a>() -> ObjectLayout<ClipSlot, ClipContext<'a>> {
 }
 
 /// A clip's data with one pattern, as a file may name it, read as a list of one; refused where it names both.
-fn patterns_listed(data: &Data) -> Result<Data, RefusalWithNearest> {
+fn patterns_listed(data: &Data) -> Result<Data, NearestValueError> {
     let Some(pattern) = data.get(ClipSlotWords::PATTERN) else {
         return Ok(data.clone());
     };
     if data.get(ClipSlotWords::PATTERNS).is_some() {
-        return Err(RefusalWithNearest::new(errors::ERR_PATTERN_AND_PATTERNS.to_string()));
+        return Err(NearestValueError::new(errors::ERR_PATTERN_AND_PATTERNS.to_string()));
     }
     let listed = |(key, value): &(Data, Data)| match key.as_str() {
         Some(ClipSlotWords::PATTERN) => {
@@ -71,9 +71,9 @@ impl ClipSlot {
         data: &Data,
         names: &dyn KnownNames,
         track: &str,
-    ) -> Result<ClipSlot, RefusalWithNearest> {
+    ) -> Result<ClipSlot, NearestValueError> {
         if !matches!(data, Data::Map(_)) {
-            return Err(RefusalWithNearest::new(named(
+            return Err(NearestValueError::new(named(
                 errors::ERR_CLIP_SLOT_EXPECTED_SETTINGS,
                 &[(fill::DATA, data.into())],
             )));
@@ -88,7 +88,7 @@ impl ClipSlot {
         let mut clip = ClipSlot { settings };
         clip.forget_grab(track);
         if clip.own(&PATTERNS).is_none() {
-            return Err(RefusalWithNearest::new(errors::ERR_NEEDS_PATTERN.to_string()));
+            return Err(NearestValueError::new(errors::ERR_NEEDS_PATTERN.to_string()));
         }
         clip.leave_out_unplayable_morph();
         Ok(clip)
@@ -111,11 +111,11 @@ impl ClipSlot {
 
     /// The tabs the clip's page places its keys on, after the Settings tab it places itself.
     pub fn placed() -> Vec<SettingsTab> {
-        layout().placed()
+        layout().tab_placements()
     }
 
     /// A new clip playing one pattern once.
-    pub fn playing(pattern: &str) -> Result<ClipSlot, Refusal> {
+    pub fn playing(pattern: &str) -> Result<ClipSlot, ValueError> {
         let mut clip = ClipSlot { settings: Settings::default() };
         clip.set_patterns(Some(vec![pattern.to_string()]))?;
         Ok(clip)
@@ -125,7 +125,7 @@ impl ClipSlot {
     pub fn play_renamed_patterns(
         &mut self,
         renamed: &dyn Fn(&str) -> String,
-    ) -> Result<(), Refusal> {
+    ) -> Result<(), ValueError> {
         self.change(&PATTERNS, |names| names.iter().map(|name| renamed(name)).collect())
     }
 
@@ -173,16 +173,16 @@ impl ClipSlot {
     }
 
     /// Refuses to leave the clip with no pattern, as the file reader does.
-    pub fn set_patterns(&mut self, patterns: Option<Vec<String>>) -> Result<(), Refusal> {
+    pub fn set_patterns(&mut self, patterns: Option<Vec<String>>) -> Result<(), ValueError> {
         if patterns.as_ref().is_none_or(Vec::is_empty) {
-            return Err(Refusal::new(errors::ERR_NEEDS_PATTERN.to_string()));
+            return Err(ValueError::new(errors::ERR_NEEDS_PATTERN.to_string()));
         }
         self.set(&PATTERNS, patterns)
     }
 
     /// A clip that no longer repeats cannot morph, so taking its repeat out takes its morph out too; refused where a
     /// morph would be left with too few repeats.
-    pub fn set_repeat(&mut self, repeat: Option<i64>) -> Result<(), Refusal> {
+    pub fn set_repeat(&mut self, repeat: Option<i64>) -> Result<(), ValueError> {
         self.change_morph(|clip| {
             if repeat.is_none() {
                 clip.set(&MORPH_TO, None)?;
@@ -194,7 +194,7 @@ impl ClipSlot {
 
     /// The morph's target, its style going with it: taking the target out takes the style out too; refused where the
     /// clip repeats too few times.
-    pub fn set_morph_to(&mut self, pattern: Option<String>) -> Result<(), Refusal> {
+    pub fn set_morph_to(&mut self, pattern: Option<String>) -> Result<(), ValueError> {
         self.change_morph(|clip| {
             if pattern.is_none() {
                 clip.set(&MORPH_STYLE, None)?;
@@ -204,15 +204,15 @@ impl ClipSlot {
     }
 
     /// A morph's style, its default left out; refused where it would leave a style without a target.
-    pub(crate) fn set_morph_style(&mut self, style: Option<MorphStyle>) -> Result<(), Refusal> {
+    pub(crate) fn set_morph_style(&mut self, style: Option<MorphStyle>) -> Result<(), ValueError> {
         self.change_morph(|clip| clip.set(&MORPH_STYLE, style))
     }
 
     /// A change to the clip's settings, given back where the clip's morph would no longer play.
     fn change_morph(
         &mut self,
-        change: impl FnOnce(&mut ClipSlot) -> Result<(), Refusal>,
-    ) -> Result<(), Refusal> {
+        change: impl FnOnce(&mut ClipSlot) -> Result<(), ValueError>,
+    ) -> Result<(), ValueError> {
         let before = self.settings.clone();
         let changed = change(self).and_then(|()| self.checked_morph());
         if changed.is_err() {
@@ -222,13 +222,13 @@ impl ClipSlot {
     }
 
     /// Refuses a morph without both its settings, or without enough repeats to go from the pattern to its target.
-    fn checked_morph(&self) -> Result<(), Refusal> {
+    fn checked_morph(&self) -> Result<(), ValueError> {
         if self.has_half_a_morph() {
-            return Err(Refusal::new(errors::ERR_MORPH_NEEDS_BOTH.to_string()));
+            return Err(ValueError::new(errors::ERR_MORPH_NEEDS_BOTH.to_string()));
         }
         if self.morphs_too_soon() {
             let lowest = [(fill::LOWEST, MIN_MORPH_REPEAT.into())];
-            return Err(Refusal::new(named(errors::ERR_MORPH_TOO_FEW_REPEATS, &lowest)));
+            return Err(ValueError::new(named(errors::ERR_MORPH_TOO_FEW_REPEATS, &lowest)));
         }
         Ok(())
     }
@@ -249,29 +249,29 @@ impl ClipSlot {
         let is_half = self.has_half_a_morph();
         let is_too_soon = !is_half && self.morphs_too_soon();
         if is_half || is_too_soon {
-            self.leave_out(&MORPH_TO);
-            self.leave_out(&MORPH_STYLE);
+            self.unset(&MORPH_TO);
+            self.unset(&MORPH_STYLE);
         }
         if is_too_soon {
-            self.leave_out(&REPEAT);
+            self.unset(&REPEAT);
         }
     }
 
     /// Takes a generator or a chain out of the clip's chains.
-    pub(crate) fn forget_generator(&mut self, name: &str) -> Result<(), Refusal> {
+    pub(crate) fn forget_generator(&mut self, name: &str) -> Result<(), ValueError> {
         leave_out_listed(&mut self.settings, &CHAINS, name)
     }
 
     /// Stops grabbing from a track that goes.
     pub(crate) fn forget_grab(&mut self, track: &str) {
         if self.own(&GRAB_TRACK).as_deref() == Some(track) {
-            self.leave_out(&GRAB_TRACK);
+            self.unset(&GRAB_TRACK);
         }
     }
 
     /// Follows a rename through the clip: its patterns and the one it morphs into, the track it grabs, its scale, its
     /// chains, and, for a track renamed, its built-in generators.
-    pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) -> Result<(), Refusal> {
+    pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) -> Result<(), ValueError> {
         if rename.is_in(SetSectionWords::PATTERNS) {
             rename.follow_in(self, &PATTERNS)?;
             rename.follow_in(self, &MORPH_TO)?;
@@ -305,7 +305,7 @@ impl ClipSlot {
         &mut self,
         kind: &str,
         settings: Option<&GeneratorSettings>,
-    ) -> Result<(), Refusal> {
+    ) -> Result<(), ValueError> {
         let changed = with_built_in(self.own(&BUILT_IN).as_ref(), kind, settings);
         self.set(&BUILT_IN, changed)
     }

@@ -11,10 +11,10 @@ use crate::data::Data;
 use crate::editing::allowed::KindValues;
 use crate::editing::control::ControlKind;
 use crate::editing::kind::ValueKind;
-use crate::editing::kinds::refused;
+use crate::editing::kinds::kind_error;
 use crate::editing::plain::PlainValue;
-use crate::editing::refusal::RefusalWithNearest;
 use crate::editing::setting::Wording;
+use crate::editing::value_error::NearestValueError;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WholeListKind {
@@ -45,14 +45,19 @@ impl WholeListKind {
     }
 
     /// The refusal of a value, filled with the kind's counts and limits, and the value nearest it the kind takes.
-    fn refused(&self, wording: &Wording, data: &Data, nearest: Option<Data>) -> RefusalWithNearest {
+    fn list_error(
+        &self,
+        wording: &Wording,
+        data: &Data,
+        nearest: Option<Data>,
+    ) -> NearestValueError {
         let bounds = [
             (fill::LOWEST, self.lowest.into()),
             (fill::HIGHEST, self.highest.into()),
             (fill::FEWEST, self.fewest.into()),
             (fill::MOST, self.most.into()),
         ];
-        RefusalWithNearest { nearest, ..refused(wording, errors::ERR_BAD_VALUE, data, &bounds) }
+        NearestValueError { nearest, ..kind_error(wording, errors::ERR_BAD_VALUE, data, &bounds) }
     }
 }
 
@@ -70,9 +75,9 @@ impl ValueKind for WholeListKind {
 
     /// The numbers, where the data lists as many as the kind holds and each is within its limits; a list with one past
     /// them is refused for that one, its nearest the list with each held to its limits.
-    fn taken(&self, wording: &Wording, data: &Data) -> Result<Vec<i64>, RefusalWithNearest> {
+    fn taken(&self, wording: &Wording, data: &Data) -> Result<Vec<i64>, NearestValueError> {
         let Some(numbers) = self.numbers(data) else {
-            return Err(self.refused(wording, data, None));
+            return Err(self.list_error(wording, data, None));
         };
         let Some(past) =
             numbers.iter().find(|number| !(self.lowest..=self.highest).contains(number))
@@ -81,7 +86,7 @@ impl ValueKind for WholeListKind {
         };
         let held =
             numbers.iter().map(|number| Data::whole((*number).clamp(self.lowest, self.highest)));
-        Err(self.refused(wording, &Data::whole(*past), Some(Data::List(held.collect()))))
+        Err(self.list_error(wording, &Data::whole(*past), Some(Data::List(held.collect()))))
     }
 
     fn written(&self, value: &Vec<i64>) -> Data {
@@ -156,8 +161,8 @@ mod tests {
 
     #[test]
     fn a_list_with_a_number_past_its_limits_is_refused_with_each_held_to_them_as_its_nearest() {
-        let refused = KIND.taken(&WORDING, &listed(&[LOWEST, HIGHEST + 1, LOWEST - 1])).err();
-        let nearest = refused.and_then(|refused| refused.nearest);
+        let error = KIND.taken(&WORDING, &listed(&[LOWEST, HIGHEST + 1, LOWEST - 1])).err();
+        let nearest = error.and_then(|error| error.nearest);
         assert_eq!(nearest, Some(listed(&[LOWEST, HIGHEST, LOWEST])));
     }
 }

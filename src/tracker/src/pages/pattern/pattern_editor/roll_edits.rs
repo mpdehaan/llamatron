@@ -5,7 +5,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::choices::written_chord::chord_said;
@@ -129,9 +129,7 @@ fn write_chord(app: &mut App, name: &str, step: usize, choice: &ChordChoice) {
             (PatternRowWords::CHORD_SCALE, kind),
             (PatternRowWords::DOUBLE, doubling),
         ] {
-            pattern
-                .set_value(row, step, value)
-                .map_err(|problem| problem.refusal.into_message())?;
+            pattern.set_value(row, step, value).map_err(|problem| problem.error.into_message())?;
         }
         Ok(())
     });
@@ -187,7 +185,7 @@ impl PatternEditor {
 
     fn clear_note(&self, app: &mut App, start: usize) {
         self.change_pattern(app, |pattern| {
-            pattern.clear_sound(start).map_err(|problem| problem.refusal.into_message())
+            pattern.clear_sound(start).map_err(|problem| problem.error.into_message())
         });
     }
 
@@ -242,7 +240,7 @@ impl PatternEditor {
         self.change_pattern(app, |pattern| {
             pattern
                 .set_value(PatternRowWords::GRAB, start, Some(Data::Bool(!grabs)))
-                .map_err(|problem| problem.refusal.into_message())
+                .map_err(|problem| problem.error.into_message())
         });
     }
 
@@ -377,7 +375,7 @@ impl PatternEditor {
             whole_pattern::change_pattern(app, &name, |pattern| {
                 pattern
                     .set_value(PatternRowWords::KEYSWITCH, step, written)
-                    .map_err(|problem| problem.refusal.into_message())
+                    .map_err(|problem| problem.error.into_message())
             });
         });
         let choice = KeyswitchChoice { title, instrument_text: said, names, notes, picked };
@@ -439,7 +437,7 @@ impl PatternEditor {
                 change_set(app, |edited| {
                     let pattern = edited.setlist.pattern_mut(&name);
                     let stored = pattern.map_or(Ok(()), |pattern| pattern.set(&ENTRY_SIZE, chosen));
-                    stored.map_err(Refusal::into_message)
+                    stored.map_err(ValueError::into_message)
                 });
             },
         );

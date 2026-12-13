@@ -54,7 +54,7 @@ fn a_draw_starts_with_blank_slots_and_its_count_adds_blanks_or_takes_the_last_aw
     let count_row = |draw: &Draw| {
         let row = draw_layout().into_setting(SLOTS.id()).expect("the slots' row");
         let facts = ResolvedRow::of(&row, draw, &(), draw);
-        (facts.own, facts.played, facts.range)
+        (facts.own, facts.effective, facts.range)
     };
     let starting = STARTING_SLOTS as i64;
     let range = Some((MIN_DRAW_SLOTS, MAX_DRAW_SLOTS));

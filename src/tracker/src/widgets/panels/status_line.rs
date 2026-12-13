@@ -16,7 +16,7 @@ pub(crate) struct StatusLine<'a> {
 
 impl StatusLine<'_> {
     pub(crate) fn line(&self, width: usize) -> Text {
-        let role = if self.is_refusal { TextRole::Refusal } else { TextRole::Remark };
+        let role = if self.is_refusal { TextRole::ValueError } else { TextRole::Remark };
         let fitted = fit(self.message, width.saturating_sub(SPACE.len()));
         Text::styled(&format!("{SPACE}{fitted}"), style_of(role))
     }

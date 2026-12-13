@@ -13,8 +13,8 @@ mod tests;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, SettingsTab};
 use llamatron_core::editing::listing::move_in_list;
-use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_math::rational::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::lookup;
@@ -108,19 +108,19 @@ pub struct Draw {
 impl Draw {
     /// A draw read from its data: its lowest and highest values both left out where they cross, then each slot past
     /// them taking the nearer; refused where its data holds no settings.
-    pub(crate) fn from_data(data: &Data) -> Result<Draw, RefusalWithNearest> {
+    pub(crate) fn from_data(data: &Data) -> Result<Draw, NearestValueError> {
         if !data.is_null() && !matches!(data, Data::Map(_)) {
-            return Err(RefusalWithNearest::new(named(
+            return Err(NearestValueError::new(named(
                 errors::ERR_DRAW_EXPECTED_SETTINGS,
                 &[(fill::DATA, data.into())],
             )));
         }
         let mut draw = Draw { settings: draw_layout().settings_of(data) };
         if draw.get(&LOWEST) > draw.get(&HIGHEST) {
-            draw.leave_out(&LOWEST);
-            draw.leave_out(&HIGHEST);
+            draw.unset(&LOWEST);
+            draw.unset(&HIGHEST);
         }
-        draw.hold_slots_within_values().map_err(RefusalWithNearest::without_nearest)?;
+        draw.hold_slots_within_values().map_err(NearestValueError::without_nearest)?;
         Ok(draw)
     }
 
@@ -135,7 +135,7 @@ impl Draw {
 
     /// Gives the draw as many slots as the count, adding blank slots at the end or taking the last away; None takes its
     /// slots out.
-    pub fn set_slot_count(&mut self, count: Option<i64>) -> Result<(), Refusal> {
+    pub fn set_slot_count(&mut self, count: Option<i64>) -> Result<(), ValueError> {
         // A count past the limits stops one past them, so that the slots' own declaration refuses it.
         let counted = |count: i64| count.clamp(MIN_DRAW_SLOTS - 1, MAX_DRAW_SLOTS + 1) as usize;
         let resized = count.map(|count| {
@@ -157,10 +157,10 @@ impl Draw {
     }
 
     /// Holds every slot's value within the draw's values, or refuses values out of order.
-    fn hold_slots_within_values(&mut self) -> Result<(), Refusal> {
+    fn hold_slots_within_values(&mut self) -> Result<(), ValueError> {
         let (lowest, highest) = (self.get(&LOWEST), self.get(&HIGHEST));
         if lowest > highest {
-            return Err(Refusal::new(named(
+            return Err(ValueError::new(named(
                 errors::ERR_DRAW_VALUES_OUT_OF_ORDER,
                 &[(fill::LOWEST, lowest.into()), (fill::HIGHEST, highest.into())],
             )));
@@ -248,11 +248,11 @@ impl Song {
     pub fn change_draw(
         &mut self,
         name: &str,
-        change: impl FnOnce(&mut Draw) -> Result<(), Refusal>,
+        change: impl FnOnce(&mut Draw) -> Result<(), ValueError>,
     ) -> Result<(), String> {
         let mut draw = self.draw(name);
-        change(&mut draw).map_err(Refusal::into_message)?;
-        draw.hold_slots_within_values().map_err(Refusal::into_message)?;
+        change(&mut draw).map_err(ValueError::into_message)?;
+        draw.hold_slots_within_values().map_err(ValueError::into_message)?;
         let draws = self.draws.get_or_insert_with(Vec::new);
         draws.retain(|(found, _)| found != name);
         if !draw.is_empty() {
@@ -284,7 +284,7 @@ impl Song {
     }
 
     /// A new song of no tracks and no scenes, at a tempo; refused for a tempo a song does not take.
-    pub(crate) fn at_tempo(tempo: i64) -> Result<Song, Refusal> {
+    pub(crate) fn at_tempo(tempo: i64) -> Result<Song, ValueError> {
         let mut song = Song::empty();
         song.set(&TEMPO, Some(Rational::whole(tempo.into())))?;
         Ok(song)
@@ -377,10 +377,10 @@ impl Song {
     /// A song read from its part of a set file, an empty one where the file gives nothing, refusing what is no song:
     /// every setting taken by its declaration, a scale, groove or preview instrument the set and the song lack left out,
     /// and its genre and subgenre made sensible; then its draws, tracks and scenes.
-    pub(crate) fn from_data(data: &Data, set: &dyn KnownNames) -> Result<Song, RefusalWithNearest> {
+    pub(crate) fn from_data(data: &Data, set: &dyn KnownNames) -> Result<Song, NearestValueError> {
         let data = if data.is_null() { Data::Map(Vec::new()) } else { data.clone() };
         if !matches!(data, Data::Map(_)) {
-            return Err(RefusalWithNearest::new(named(
+            return Err(NearestValueError::new(named(
                 errors::ERR_NOT_A_SONG,
                 &[(fill::VALUE, (&data).into())],
             )));
@@ -416,7 +416,7 @@ impl Song {
 
     /// The tabs the song's page places its settings on.
     pub fn placed() -> Vec<SettingsTab> {
-        layout().placed()
+        layout().tab_placements()
     }
 
     pub fn tracks(&self) -> &[(String, Track)] {
@@ -511,13 +511,13 @@ impl Song {
 }
 
 /// A song's draws, each by its name, refusing a draw whose name is none of the draws'.
-fn draws_from_data(draws: &Data) -> Result<Vec<(String, Draw)>, RefusalWithNearest> {
+fn draws_from_data(draws: &Data) -> Result<Vec<(String, Draw)>, NearestValueError> {
     let mut read = Vec::new();
     for (name, draw) in draws.as_map().unwrap_or(&[]) {
         let is_a_draw = name.as_str().is_some_and(|name| DRAW_NAMES.contains(&name));
         if !is_a_draw {
             let names = DRAW_NAMES.join(messages::MSG_LIST_JOIN);
-            return Err(RefusalWithNearest::new(named(
+            return Err(NearestValueError::new(named(
                 errors::ERR_DRAWS_NOT_NAMED,
                 &[(problem_keys::NAMES, names.into())],
             )));
@@ -537,7 +537,7 @@ fn track_names_in(song: &Data) -> Vec<String> {
 fn tracks_from_data(
     tracks: &Data,
     names: &SongKnownNames<'_>,
-) -> Result<Vec<(String, Track)>, RefusalWithNearest> {
+) -> Result<Vec<(String, Track)>, NearestValueError> {
     let pairs = tracks.as_map().unwrap_or(&[]);
     let mut read = Vec::new();
     for (name, track) in pairs {
@@ -564,7 +564,7 @@ fn plays_an_instrument(track: &Track, tracks: &[(String, Track)]) -> bool {
 
 impl Song {
     /// Follows a rename through the song: its preview instrument, its scale and its groove, then its tracks and its scenes.
-    pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) -> Result<(), Refusal> {
+    pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) -> Result<(), ValueError> {
         if rename.is_in(SetSectionWords::TRACKS) {
             rename.follow_in(self, &PREVIEW_INSTRUMENT)?;
         }
@@ -584,7 +584,7 @@ impl Song {
     }
 
     /// Takes a generator or a chain out of every list of generators of the song: its tracks', its scenes' and its clips'.
-    pub(crate) fn forget_generator(&mut self, name: &str) -> Result<(), Refusal> {
+    pub(crate) fn forget_generator(&mut self, name: &str) -> Result<(), ValueError> {
         for (_, track) in self.tracks.iter_mut().flatten() {
             track.forget_generator(name)?;
         }
@@ -595,7 +595,10 @@ impl Song {
     }
 
     /// Gives each clip patterns of its own, reading the scenes from the top and each scene's tracks in the file's order.
-    pub(crate) fn fracture_clips(&mut self, fracturing: &mut PatternCopies) -> Result<(), Refusal> {
+    pub(crate) fn fracture_clips(
+        &mut self,
+        fracturing: &mut PatternCopies,
+    ) -> Result<(), ValueError> {
         let tracks: Vec<String> = self.tracks().iter().map(|(name, _)| name.clone()).collect();
         for scene in self.scenes.iter_mut().flatten() {
             for track in &tracks {
@@ -629,7 +632,7 @@ impl Song {
             tracks.retain(|(each, _)| each != name);
         }
         if self.own(&PREVIEW_INSTRUMENT).as_deref() == Some(name) {
-            self.leave_out(&PREVIEW_INSTRUMENT);
+            self.unset(&PREVIEW_INSTRUMENT);
         }
         for scene in self.scenes.iter_mut().flatten() {
             scene.forget_track(name);
@@ -661,7 +664,7 @@ impl Song {
 
     /// Renames a track, keeping its place: its clips in every scene keep their places under the new name, and every
     /// setting of the song that names it follows.
-    pub(crate) fn rename_track(&mut self, old: &str, new: &str) -> Result<(), Refusal> {
+    pub(crate) fn rename_track(&mut self, old: &str, new: &str) -> Result<(), ValueError> {
         if let Some(tracks) = self.tracks.as_mut() {
             rename_named(tracks, old, new);
         }
@@ -788,18 +791,18 @@ impl Song {
     pub fn change_instrument(
         &mut self,
         track: &str,
-        change: impl FnOnce(&mut Instrument) -> Result<(), Refusal>,
+        change: impl FnOnce(&mut Instrument) -> Result<(), ValueError>,
     ) -> Result<(), String> {
         let Some(held) = self.track(track) else {
             return Ok(());
         };
         let before = held.own_instrument().get(&SOUND_ENGINE);
         let mut instrument = held.own_instrument().clone();
-        change(&mut instrument).map_err(Refusal::into_message)?;
+        change(&mut instrument).map_err(ValueError::into_message)?;
         let engine = instrument.get(&SOUND_ENGINE);
         if engine != before {
             self.refuse_engine(track, engine)?;
-            instrument.start_engine(held.get(&TRACK_TYPE)).map_err(Refusal::into_message)?;
+            instrument.start_engine(held.get(&TRACK_TYPE)).map_err(ValueError::into_message)?;
         }
         if engine != before && engine == SoundEngine::OtherTrack {
             let usable = self.tracks_to_use(track);

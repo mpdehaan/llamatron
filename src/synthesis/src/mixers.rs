@@ -6,7 +6,7 @@
 //! its rows, and compiled from what it plays.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::allowed::ShownChoice;
+use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::flag::FlagKind;
@@ -115,9 +115,9 @@ fn character_type() -> ValueAccess<MixerChannel> {
 }
 
 /// The Amp types a mixer's Character offers, by name.
-fn characters_offered(_mixer: &MixerChannel, _around: &()) -> Vec<ShownChoice> {
+fn characters_offered(_mixer: &MixerChannel, _around: &()) -> Vec<LabeledChoice> {
     let types = sorted_by_name(amp::character_types());
-    types.into_iter().map(|(kind, shown)| ShownChoice::word(kind, shown)).collect()
+    types.into_iter().map(|(kind, shown)| LabeledChoice::word(kind, shown)).collect()
 }
 
 impl HasSettings for MixerChannel {

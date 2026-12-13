@@ -5,7 +5,7 @@
 //! Modulators slots and envelopes hold, which its pickers name; and so the sources and destinations a route offers, each
 //! by name, a slot's or an envelope's after its type on the picker.
 
-use llamatron_core::editing::allowed::ShownChoice;
+use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{fill, named, synths};
@@ -105,23 +105,23 @@ impl RouteContext {
 
     /// The sources a route offers where it holds one, but those it may not read there, and a MIDI CC (the one it
     /// reads, else the CC it starts on), by name.
-    fn sources(&self, current: &str, unread: &[&str]) -> Vec<ShownChoice> {
+    fn sources(&self, current: &str, unread: &[&str]) -> Vec<LabeledChoice> {
         let offered =
             |(word, _): &&(&str, &str)| self.offers(word, current) && !unread.contains(word);
         let listed = source_names().iter().filter(offered);
-        let mut choices: Vec<ShownChoice> =
+        let mut choices: Vec<LabeledChoice> =
             listed.map(|(word, name)| self.choice(word, name)).collect();
         let control = match control_named(current) {
             Some(_) => current.to_string(),
             None => control_word(DEFAULT_CONTROL),
         };
-        choices.push(ShownChoice::word(&control, synths::MSG_MIDI_CC_CHOICE.to_string()));
+        choices.push(LabeledChoice::word(&control, synths::MSG_MIDI_CC_CHOICE.to_string()));
         by_name(choices)
     }
 
     /// A choice by its name, its picker naming the type of the slot or envelope it reads.
-    fn choice(&self, word: &str, name: &str) -> ShownChoice {
-        ShownChoice::word(word, self.picker_name(word, name)).with_short(name.to_string())
+    fn choice(&self, word: &str, name: &str) -> LabeledChoice {
+        LabeledChoice::word(word, self.picker_name(word, name)).with_short(name.to_string())
     }
 
     /// The slot or envelope a matrix name reads, and its type's name, where it reads one that holds a type.
@@ -150,17 +150,17 @@ impl RouteContext {
 }
 
 /// The sources a route's Source offers.
-pub(super) fn sources(route: &MatrixRoute, around: &RouteContext) -> Vec<ShownChoice> {
+pub(super) fn sources(route: &MatrixRoute, around: &RouteContext) -> Vec<LabeledChoice> {
     around.sources(&route.get(&SOURCE), &[])
 }
 
 /// The sources a route's Via offers: every source but those only a Source reads.
-pub(super) fn vias(route: &MatrixRoute, around: &RouteContext) -> Vec<ShownChoice> {
+pub(super) fn vias(route: &MatrixRoute, around: &RouteContext) -> Vec<LabeledChoice> {
     around.sources(&route.get(&VIA), &SOURCES_ONLY)
 }
 
 /// The destinations a route offers, by name.
-pub(super) fn destinations(route: &MatrixRoute, around: &RouteContext) -> Vec<ShownChoice> {
+pub(super) fn destinations(route: &MatrixRoute, around: &RouteContext) -> Vec<LabeledChoice> {
     let current = route.get(&DESTINATION);
     let offered = |(word, _): &&(&str, &str)| around.offers(word, current);
     let listed = destination_names().iter().filter(offered);
@@ -168,8 +168,8 @@ pub(super) fn destinations(route: &MatrixRoute, around: &RouteContext) -> Vec<Sh
 }
 
 /// Choices in the order of the names a picker shows.
-fn by_name(mut choices: Vec<ShownChoice>) -> Vec<ShownChoice> {
-    choices.sort_by_key(|choice| order_by_name(&choice.shown));
+fn by_name(mut choices: Vec<LabeledChoice>) -> Vec<LabeledChoice> {
+    choices.sort_by_key(|choice| order_by_name(&choice.label));
     choices
 }
 

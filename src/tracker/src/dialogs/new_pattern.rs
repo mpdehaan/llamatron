@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Asks for a new pattern's kind, and the scale length of a normal one.
 
-use llamatron_core::editing::allowed::ShownChoice;
+use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::settings::Settings;
@@ -84,8 +84,8 @@ static SETTINGS: [SettingSpec<LocalObjectTarget<NewPattern>>; 1] = [SettingSpec 
     ..SettingSpec::hints(SCALE_LENGTH.id())
 }];
 
-fn scale_lengths(_pattern: &NewPattern, _around: &()) -> Vec<ShownChoice> {
-    let length = |length: i64| ShownChoice::of(PlainValue::Whole(length), length.to_string());
+fn scale_lengths(_pattern: &NewPattern, _around: &()) -> Vec<LabeledChoice> {
+    let length = |length: i64| LabeledChoice::of(PlainValue::Whole(length), length.to_string());
     (MIN_SCALE_LENGTH..=MAX_SCALE_LENGTH).map(length).collect()
 }
 

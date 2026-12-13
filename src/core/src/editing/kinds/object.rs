@@ -13,10 +13,10 @@ use crate::editing::allowed::KindValues;
 use crate::editing::control::ControlKind;
 use crate::editing::edited::SavedObject;
 use crate::editing::kind::{TakesEveryValue, ValueKind};
-use crate::editing::kinds::refused;
+use crate::editing::kinds::kind_error;
 use crate::editing::plain::PlainValue;
-use crate::editing::refusal::RefusalWithNearest;
 use crate::editing::setting::Wording;
+use crate::editing::value_error::NearestValueError;
 
 pub struct ObjectKind<O> {
     object: PhantomData<fn() -> O>,
@@ -58,10 +58,10 @@ impl<O: SavedObject + PartialEq> ValueKind for ObjectKind<O> {
     }
 
     /// A mapping read as the object; anything else refused.
-    fn taken(&self, wording: &Wording, data: &Data) -> Result<O, RefusalWithNearest> {
+    fn taken(&self, wording: &Wording, data: &Data) -> Result<O, NearestValueError> {
         match data {
             Data::Map(_) => Ok(O::from_data(data)),
-            _ => Err(refused(wording, errors::ERR_NOT_SETTINGS, data, &[])),
+            _ => Err(kind_error(wording, errors::ERR_NOT_SETTINGS, data, &[])),
         }
     }
 

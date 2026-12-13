@@ -10,8 +10,8 @@ use llamatron_core::editing::described::{ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_core::editing::setting::Setting;
+use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_strings::{errors, labels, messages};
 
 use crate::file::constants::file_format::PatternWords;
@@ -54,7 +54,7 @@ pub static DIRECTION: Setting<ChoiceKind<StepDirection>> = Setting::new(
     labels::MSG_DIRECTION_LABEL,
     ChoiceKind::named(STEP_DIRECTION_NAMES),
 )
-.refused_with(errors::ERR_BAD_DIRECTION);
+.error_text(errors::ERR_BAD_DIRECTION);
 /// The group the Patterns page lists the pattern under; none where it is left out.
 pub static GROUP: Setting<TypedTextKind> =
     Setting::optional(PatternWords::GROUP, messages::MSG_GROUP_TITLE, TypedTextKind);
@@ -82,6 +82,6 @@ pub(crate) fn pattern_layout() -> ObjectLayout<Pattern> {
 fn check_time_signature(
     value: &Data,
     _names: Option<&dyn KnownNames>,
-) -> Result<(), RefusalWithNearest> {
+) -> Result<(), NearestValueError> {
     time_signature(value).map(drop)
 }

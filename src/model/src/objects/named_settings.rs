@@ -5,14 +5,14 @@
 //! root among the note names and its type among the scale types, a groove's cells and how long each is.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::allowed::ShownChoice;
+use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::listed_rational::ListedRationalKind;
 use llamatron_core::editing::kinds::listed_word::ListedWordKind;
 use llamatron_core::editing::kinds::whole_list::WholeListKind;
-use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_core::editing::setting::Setting;
+use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_math::Rational;
 use llamatron_strings::{errors, labels, legends, TemplateValue};
 
@@ -58,7 +58,7 @@ pub static CELLS: Setting<WholeListKind> = Setting::optional(
         MAX_GROOVE_AMOUNT,
     ),
 )
-.refused_with(errors::ERR_BAD_GROOVE_CELLS);
+.error_text(errors::ERR_BAD_GROOVE_CELLS);
 /// How long a groove's cell is, in whole notes.
 pub static CELL_LENGTH: Setting<ListedRationalKind> = Setting::new(
     GrooveWords::CELL_LENGTH,
@@ -83,20 +83,20 @@ pub(crate) fn groove_layout() -> ObjectLayout<Groove> {
 }
 
 /// The notes a scale may start on, spelled with sharps, then those spelled with flats.
-fn root_names(_scale: &NamedScale, _around: &()) -> Vec<ShownChoice> {
+fn root_names(_scale: &NamedScale, _around: &()) -> Vec<LabeledChoice> {
     let flats = FLAT_NAMES.iter().filter(|name| !SHARP_NAMES.contains(name));
     let names = SHARP_NAMES.iter().chain(flats);
     names.map(|name| choice_of(name, ChoiceNaming::AsWritten)).collect()
 }
 
 /// The scale types, by their names in the file, each shown in words.
-fn scale_types(_scale: &NamedScale, _around: &()) -> Vec<ShownChoice> {
+fn scale_types(_scale: &NamedScale, _around: &()) -> Vec<LabeledChoice> {
     let kinds = ScaleType::file_names();
     kinds.iter().map(|kind| choice_of(kind, ChoiceNaming::Words)).collect()
 }
 
 /// A scale's root: a note's name.
-fn check_root(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
+fn check_root(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), NearestValueError> {
     refused_unless(
         value.as_str().is_some_and(|root| semitones_above_c(root).is_some()),
         errors::ERR_EXPECTED_ROOT_NOTE,

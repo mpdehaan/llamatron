@@ -5,8 +5,8 @@
 //! beside the panel of the node under the cursor. The song's panel holds its arc, Contrast and contrasts and sums it
 //! up; a section's holds its choices, its chords and who plays in it.
 
-use llamatron_core::editing::above::InheritedFrom;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_math::Rational;
 use llamatron_song_writing::chart::{Chart, SectionKind};
 use llamatron_song_writing::choices::section::WHO_PLAYS;

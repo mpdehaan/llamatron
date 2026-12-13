@@ -70,7 +70,7 @@ impl ClosedSet for DrawDirection {
 /// The order the draw takes its slots in, forward where it is left out.
 pub static DIRECTION: Setting<ChoiceKind<DrawDirection>> =
     Setting::new(DrawWords::DIRECTION, labels::MSG_DRAW_DIRECTION_LABEL, ChoiceKind::as_written())
-        .refused_with(errors::ERR_BAD_DRAW_DIRECTION);
+        .error_text(errors::ERR_BAD_DRAW_DIRECTION);
 /// The draw's slots, each a value or blank. A draw that leaves them out holds none.
 pub static SLOTS: Setting<OptionalListKind<WholeKind>> = Setting::optional(
     DrawWords::SLOTS,
@@ -80,7 +80,7 @@ pub static SLOTS: Setting<OptionalListKind<WholeKind>> = Setting::optional(
         (MIN_DRAW_SLOTS as usize, MAX_DRAW_SLOTS as usize),
     ),
 )
-.refused_with(errors::ERR_BAD_DRAW_SLOTS);
+.error_text(errors::ERR_BAD_DRAW_SLOTS);
 /// The lowest value a slot may hold.
 pub static LOWEST: Setting<WholeKind> = Setting::new(
     DrawWords::VALUE_MIN,
@@ -98,7 +98,7 @@ pub static HIGHEST: Setting<WholeKind> = Setting::new(
 /// Whether a step's condition draws again.
 pub static CONDITIONS_REDRAW: Setting<FlagKind> =
     Setting::new(DrawWords::CONDITIONS_REDRAW, labels::MSG_DRAW_CONDITIONS_REDRAW_LABEL, FlagKind)
-        .refused_with(errors::ERR_DRAW_CONDITIONS_REDRAW_NOT_TRUE_OR_FALSE);
+        .error_text(errors::ERR_DRAW_CONDITIONS_REDRAW_NOT_TRUE_OR_FALSE);
 
 /// How many blank slots a draw that holds none starts with.
 pub(crate) const STARTING_SLOTS: usize = 8;

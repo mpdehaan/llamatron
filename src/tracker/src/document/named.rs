@@ -5,7 +5,7 @@
 //! of thing it is, and the current song's tracks count as one.
 
 use llamatron_core::editing::listing::{ListActionKind, ListActionRequest};
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_engine::groove::FACTORY_GROOVES;
 use llamatron_math::rational::Rational;
 use llamatron_model::file::constants::file_format::SetSectionWords;
@@ -61,7 +61,7 @@ impl Document {
         let song = self.current_song_name().to_string();
         if section == SetSectionWords::TRACKS {
             let mut changed = self.setlist().clone();
-            changed.rename_track(&song, old, new).map_err(Refusal::into_message)?;
+            changed.rename_track(&song, old, new).map_err(ValueError::into_message)?;
             self.change_set(|setlist| *setlist = changed);
             let groups = self.setlist().pattern_groups();
             if groups.iter().any(|group| group == old) && !groups.iter().any(|group| group == new) {
@@ -89,7 +89,7 @@ impl Document {
             (section, FACTORY_GROOVES.iter().find(|(each, ..)| *each == name))
         {
             let cell_length = Rational::new(length.0, length.1);
-            let groove = Groove::of_cells(cells, cell_length).map_err(Refusal::into_message)?;
+            let groove = Groove::of_cells(cells, cell_length).map_err(ValueError::into_message)?;
             self.add_item(SetSectionWords::GROOVES, &new, Item::Groove(groove))?;
         } else {
             self.perform(section, ListActionRequest::Copy { name, new: &new })?;
@@ -166,7 +166,7 @@ impl Document {
             outcome = setlist.perform(section, request);
             outcome == Ok(true)
         });
-        outcome.map_err(Refusal::into_message)
+        outcome.map_err(ValueError::into_message)
     }
 }
 

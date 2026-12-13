@@ -10,13 +10,13 @@ use std::rc::Rc;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::edited::{
-    RowIndex, SavedObject as _, SavedObjectAccess, ShownColumn, ShownRow,
+    RowIndex, SavedObject as _, SavedObjectAccess, VisibleColumn, VisibleRow,
 };
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::row::CellLine;
 use llamatron_core::editing::setting::SettingId;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::objects::instrument::SOUND;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_synthesis::constants::spec::{self, EFFECTS, KIT_VOICES, LFOS, OSCILLATORS};
@@ -188,7 +188,7 @@ impl SoundOwner {
     pub(super) fn change(
         &self,
         app: &mut App,
-        change: impl FnOnce(Sound) -> Option<Result<Data, Refusal>>,
+        change: impl FnOnce(Sound) -> Option<Result<Data, ValueError>>,
     ) {
         change_set(app, |edited| {
             let Some(sound) = self.sound(edited.setlist, edited.song) else { return Ok(()) };
@@ -299,7 +299,7 @@ impl VoicePartRef {
     }
 
     /// The columns the part's rows show in, as the part stands.
-    pub(super) fn columns(&self, document: &Document) -> Vec<ShownColumn> {
+    pub(super) fn columns(&self, document: &Document) -> Vec<VisibleColumn> {
         let edited = self.edited(self.owner.sound_in(document));
         edited.map_or_else(Vec::new, |edited| (edited.editor.columns)(&edited.part, &edited.starts))
     }
@@ -324,7 +324,7 @@ impl VoicePartRef {
         sound: Sound,
         key: RowIndex,
         value: Option<&Data>,
-    ) -> Option<Result<Data, Refusal>> {
+    ) -> Option<Result<Data, ValueError>> {
         let EditedVoicePart { sound, editor, part, starts } = self.edited(Some(sound))?;
         let stored = (editor.store)(&part, &starts, key, &PlainValue::of(value));
         Some(stored.map(|part| self.place.with(&sound, part)))
@@ -441,7 +441,7 @@ impl InstrumentEditor {
 
     /// A column's fields, each putting the part back as its type starts with the reset key.
     fn edited_fields(
-        column: &ShownColumn,
+        column: &VisibleColumn,
         context: &TargetContext<'_, VoicePartRef>,
         wiring: &mut Wiring,
     ) -> Vec<Field> {
@@ -456,7 +456,7 @@ impl InstrumentEditor {
             };
             let mut cells = vec![field.pad_value(line.width)];
             let in_line =
-                |next: &&ShownRow| next.facts.line.is_some_and(|next| next.place == line.place);
+                |next: &&VisibleRow| next.facts.line.is_some_and(|next| next.place == line.place);
             while let Some(next) = rows.next_if(in_line) {
                 let width = next.facts.line.map_or(0, |next| next.width);
                 cells.push(

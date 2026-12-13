@@ -64,7 +64,7 @@ fn first_effect(sound: &Sound) -> String {
 /// the plain value it then plays: both ends of a range, another choice, or the other side of a switch.
 fn other_values(facts: &ResolvedRow) -> Vec<(Edit, PlainValue)> {
     if let Some(choices) = &facts.choices {
-        let other = choices.iter().find(|choice| choice.value != facts.played);
+        let other = choices.iter().find(|choice| choice.value != facts.effective);
         let edit = other.and_then(|choice| match &choice.value {
             PlainValue::Text(word) => Some(Edit::Choice(word.clone())),
             PlainValue::Whole(number) => Some(Edit::Number(*number)),
@@ -74,10 +74,10 @@ fn other_values(facts: &ResolvedRow) -> Vec<(Edit, PlainValue)> {
     }
     if let Some((lowest, highest)) = facts.range {
         let ends =
-            [lowest, highest].into_iter().filter(|end| facts.played != PlainValue::Whole(*end));
+            [lowest, highest].into_iter().filter(|end| facts.effective != PlainValue::Whole(*end));
         return ends.map(|end| (Edit::Number(end), PlainValue::Whole(end))).collect();
     }
-    match facts.played {
+    match facts.effective {
         PlainValue::Flag(on) => vec![(Edit::Toggle(!on), PlainValue::Flag(!on))],
         _ => Vec::new(),
     }
@@ -111,7 +111,7 @@ fn played_settings(
 ) -> Vec<(&'static str, PlainValue)> {
     let rows =
         (effect_editor.columns)(block, &Data::Null).into_iter().flat_map(|column| column.rows);
-    rows.filter_map(|row| Some((row.facts.setting?, row.facts.played))).collect()
+    rows.filter_map(|row| Some((row.facts.setting?, row.facts.effective))).collect()
 }
 
 /// Every setting of every effect, written on the Effects tab at another value, plays what was written in the block and

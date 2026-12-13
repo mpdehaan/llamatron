@@ -282,5 +282,5 @@ fn choice_values(app: &App, setting: SettingId) -> Vec<String> {
 
 /// The name a value shows by among a row's choices, the value itself where no choice has it.
 fn shown_name(facts: Option<&ResolvedRow>, value: &str) -> String {
-    facts.and_then(|facts| facts.shown_name(value)).unwrap_or_else(|| value.to_string())
+    facts.and_then(|facts| facts.value_label(value)).unwrap_or_else(|| value.to_string())
 }

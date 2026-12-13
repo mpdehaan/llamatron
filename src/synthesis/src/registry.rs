@@ -193,7 +193,7 @@ mod tests {
                     .choices
                     .unwrap_or_default()
                     .into_iter()
-                    .map(|choice| choice.shown)
+                    .map(|choice| choice.label)
                     .collect();
                 let mut by_name = names.clone();
                 by_name.sort_by_key(|name| name.to_lowercase());

@@ -4,7 +4,7 @@
 //! A set adds its songs and items by name: a name its section already holds, in any spelling, is refused, and the set
 //! offers the next free one.
 
-use llamatron_core::editing::refusal::RefusalWithNearest;
+use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::pattern::Pattern;
@@ -19,7 +19,7 @@ const SECOND_RIFF: &str = "main riff-2";
 const EIGHTHS_IN_A_BAR: i128 = 8;
 
 /// A riff of a bar of eighths, or why a pattern refuses it.
-fn riff() -> Result<Pattern, RefusalWithNearest> {
+fn riff() -> Result<Pattern, NearestValueError> {
     let eighth = Rational::new(1, EIGHTHS_IN_A_BAR);
     let steps = EIGHTHS_IN_A_BAR as i64;
     Pattern::blank(steps, None, TrackType::Normal, eighth)

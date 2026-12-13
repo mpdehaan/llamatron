@@ -4,7 +4,7 @@
 //! Adds generators, songs, scales and grooves to the set.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_importers::writing::{add_imported, ImportedSong};
 use llamatron_model::file::constants::file_format::{ChordQualityWords, SetSectionWords};
 use llamatron_model::objects::generators::arp::{self, ArpOrder};
@@ -64,7 +64,7 @@ impl Document {
     ) -> Result<(), String> {
         let mut changed = self.setlist().clone();
         for (name, item) in items {
-            changed.add_item(section, &name, item).map_err(Refusal::into_message)?;
+            changed.add_item(section, &name, item).map_err(ValueError::into_message)?;
         }
         self.change_set(|setlist| *setlist = changed);
         Ok(())
@@ -77,7 +77,7 @@ impl Document {
         let instrument = Instrument::starting(TrackType::Normal);
         let scene = named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, FIRST_NUMBER.into())]);
         let mut song = Song::blank(&scene);
-        song.set(&song::SCALE, scale).map_err(Refusal::into_message)?;
+        song.set(&song::SCALE, scale).map_err(ValueError::into_message)?;
         let main = numbered_name(names::MSG_NEW_MAIN_TRACK_WORD);
         let track = NewTrack { name: &main, place: None, kind: TrackType::Normal };
         song.add_track(&track, instrument);
@@ -95,7 +95,7 @@ impl Document {
 
     pub(crate) fn add_scale(&mut self, name: &str) -> Result<(), String> {
         let scale = NamedScale::of(NEW_SCALE_ROOT, ChordQualityWords::MAJOR)
-            .map_err(|problem| problem.refusal.into_message())?;
+            .map_err(|problem| problem.error.into_message())?;
         self.add_item(SetSectionWords::SCALES, name, Item::Scale(scale))
     }
 }

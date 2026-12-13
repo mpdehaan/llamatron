@@ -51,7 +51,7 @@ const fn model(
 /// The group whose drums choke it, none shown by its word.
 pub static CHOKE: Setting<WholeKind> =
     declared::bounded(spec::CHOKE, text::MSG_CHOKE, (0, MOST_CHOKE), synths::MSG_NUMBER_SHOWN)
-        .shown_as(
+        .formatted_as(
             Format::filled(synths::MSG_NUMBER_SHOWN, fill::NUMBER).with_zero(Some(spec::NONE)),
         );
 pub static OVERLAP: Setting<FlagKind> = Setting::new(spec::OVERLAP, text::MSG_OVERLAP, FlagKind);
@@ -90,7 +90,7 @@ pub(crate) fn entries<O: HasSettings>() -> Vec<ObjectSetting<O>> {
         ObjectSetting::of(&CHOKE),
         ObjectSetting::of(&OVERLAP),
     ];
-    let knob = |(place, label)| ObjectSetting::place(&KNOBS, place).labeled(label);
+    let knob = |(place, label)| ObjectSetting::index(&KNOBS, place).labeled(label);
     entries.extend(text::MSG_KNOB_LABELS.into_iter().enumerate().map(knob));
     entries
 }

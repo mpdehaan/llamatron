@@ -15,8 +15,8 @@ use llamatron_core::editing::kinds::choice::{ChoiceKind, NamedWords};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::{AsPlain, PlainValue};
-use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_core::editing::setting::Setting;
+use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::errors;
 use llamatron_strings::text::fill;
@@ -258,7 +258,7 @@ pub static BAR: Setting<CheckedDataKind> =
     Setting::optional(AccompanimentWords::BAR, MSG_BAR_LABEL, CheckedDataKind::by(check_bar));
 
 /// A bar: at least one stroke, each a stroke known by name.
-fn check_bar(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
+fn check_bar(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), NearestValueError> {
     let is_stroke =
         |stroke: &Data| stroke.as_str().is_some_and(|name| file_format::STROKES.contains(&name));
     let fits =
@@ -275,7 +275,7 @@ pub static ACCENTS: Setting<CheckedDataKind> = Setting::optional(
 );
 
 /// A bar's accents: each on or off.
-fn check_accents(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
+fn check_accents(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), NearestValueError> {
     let fits = value
         .as_list()
         .is_some_and(|accents| accents.iter().all(|accent| matches!(accent, Data::Bool(_))));
@@ -292,7 +292,7 @@ pub static TUNING: Setting<ChoiceKind<GuitarTuning>> =
 /// Whether its guitar lets its strokes ring; not where left out.
 pub static LET_RING: Setting<FlagKind> =
     Setting::new(AccompanimentWords::LET_RING, MSG_LET_RING_LABEL, FlagKind)
-        .refused_with(errors::ERR_LET_RING_NOT_TRUE_OR_FALSE);
+        .error_text(errors::ERR_LET_RING_NOT_TRUE_OR_FALSE);
 /// What its guitar plays for a single note written alone; the note left as it is where left out.
 pub static SINGLE_NOTES: Setting<ChoiceKind<SingleNotes>> = Setting::new(
     AccompanimentWords::SINGLE_NOTES,
@@ -302,11 +302,11 @@ pub static SINGLE_NOTES: Setting<ChoiceKind<SingleNotes>> = Setting::new(
 /// The fret its guitar's hand stands at; open where left out.
 pub static POSITION: Setting<WholeKind> =
     whole(AccompanimentWords::POSITION, MSG_POSITION_LABEL, (0, MAX_FRET), 0)
-        .shown_as(fret(MSG_OPEN_SHOWN));
+        .formatted_as(fret(MSG_OPEN_SHOWN));
 /// The fret its guitar's capo stands at; none where left out.
 pub static CAPO: Setting<WholeKind> =
     whole(AccompanimentWords::CAPO, MSG_CAPO_LABEL, (0, MAX_FRET), 0)
-        .shown_as(fret(MSG_NONE_SHOWN));
+        .formatted_as(fret(MSG_NONE_SHOWN));
 /// How many strings its guitar plays; all six where left out.
 pub static STRINGS: Setting<WholeKind> = whole(
     AccompanimentWords::STRINGS,
@@ -318,7 +318,7 @@ pub static STRINGS: Setting<WholeKind> = whole(
 pub static SHAPE: Setting<FlagKind> =
     Setting::new(AccompanimentWords::SHAPE, MSG_SHAPE_CHORDS_LABEL, FlagKind)
         .defaulting_to(true)
-        .refused_with(errors::ERR_SHAPE_NOT_TRUE_OR_FALSE);
+        .error_text(errors::ERR_SHAPE_NOT_TRUE_OR_FALSE);
 /// The color its guitar gives each chord; as written where left out.
 pub static COLOR: Setting<ChoiceKind<ChordColor>> =
     Setting::new(AccompanimentWords::COLOR, MSG_COLOR_LABEL, ChoiceKind::named(COLOR_NAMES));
@@ -326,11 +326,11 @@ pub static COLOR: Setting<ChoiceKind<ChordColor>> =
 pub static STROKES: Setting<FlagKind> =
     Setting::new(AccompanimentWords::STROKES, MSG_PLAY_STROKES_LABEL, FlagKind)
         .defaulting_to(true)
-        .refused_with(errors::ERR_STROKES_NOT_TRUE_OR_FALSE);
+        .error_text(errors::ERR_STROKES_NOT_TRUE_OR_FALSE);
 /// How many milliseconds a strum or a stroke spreads over; 8 where left out.
 pub static SPREAD: Setting<WholeKind> =
     whole(AccompanimentWords::SPREAD, MSG_SPREAD_LABEL, (0, MAX_STRUM_SPREAD), 8)
-        .shown_as(Format::filled(MSG_NUMBER_MS_SHOWN, fill::NUMBER));
+        .formatted_as(Format::filled(MSG_NUMBER_MS_SHOWN, fill::NUMBER));
 /// The share each later string of a strum or a stroke fades by; 20 where left out.
 pub static FADE: Setting<WholeKind> =
     whole(AccompanimentWords::FADE, MSG_FADE_LABEL, (0, MAX_STRUM_FADE), 20);
@@ -340,7 +340,7 @@ pub static LOOSE_TIMING: Setting<WholeKind> =
 /// How many top strings an upstroke catches, every string at nothing; 4 where left out.
 pub static UPSTROKE: Setting<WholeKind> =
     whole(AccompanimentWords::UPSTROKE, MSG_UPSTROKE_STRINGS_LABEL, (0, MAX_GUITAR_STRINGS), 4)
-        .shown_as(Format::plain().with_zero(Some(MSG_EVERY_STRING_SHOWN)));
+        .formatted_as(Format::plain().with_zero(Some(MSG_EVERY_STRING_SHOWN)));
 /// How its guitar approaches each chord; not at all where left out.
 pub static APPROACH: Setting<ChoiceKind<Approach>> = Setting::new(
     AccompanimentWords::APPROACH,
@@ -407,7 +407,7 @@ pub fn accents(accompaniment: &GeneratorSettings) -> Vec<bool> {
 }
 
 /// How long each stroke of its bar lasts, or why it cannot be read.
-pub fn cell(accompaniment: &GeneratorSettings) -> Result<BarsOrLength, RefusalWithNearest> {
+pub fn cell(accompaniment: &GeneratorSettings) -> Result<BarsOrLength, NearestValueError> {
     let cell = accompaniment.get(&CELL).to_plain().into_data().unwrap_or(Data::Null);
     time_length(&cell)
 }

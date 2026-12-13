@@ -79,8 +79,10 @@ impl Playable {
             return Ok(NoteSound { length, midi, velocity, glide, name: spelled(name) });
         }
         let expression = Expression { velocity, glide, ..Expression::default() };
-        let refusal =
-            Note::new(spelling, expression).err().map(|problem| problem.0).unwrap_or_default();
+        let refusal = Note::new(spelling, expression)
+            .err()
+            .map(|problem| problem.into_message())
+            .unwrap_or_default();
         Err(NoteRangeError(refusal))
     }
 

@@ -15,7 +15,7 @@ use llamatron_backend::engine::{AudioEngine, EngineEvent};
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_engine::units;
 use llamatron_model::file::constants::file_format::{
     FileLayout, InstrumentWords, SoundEngineWords,
@@ -252,14 +252,14 @@ fn instrument_of(sound: &Data) -> Result<Instrument, String> {
         ),
         (InstrumentWords::SOUND, sound.clone()),
     ]);
-    Instrument::from_data(&instrument).map_err(|problem| problem.refusal.into_message())
+    Instrument::from_data(&instrument).map_err(|problem| problem.error.into_message())
 }
 
 /// The compiled patch of a sound, as the tracker sends it to the backend, or why the sound is no instrument.
 fn patch_of(sound: &Data, rate: f64) -> Result<Patch, String> {
     let spec =
         llamatron_tracker::playback::sound_spec::synth_spec(&instrument_of(sound)?, DRUMS_FROM)
-            .map_err(Refusal::into_message)?;
+            .map_err(ValueError::into_message)?;
     Ok(Patch::compiled(&spec, rate))
 }
 

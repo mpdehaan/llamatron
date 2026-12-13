@@ -9,8 +9,8 @@ use llamatron_core::editing::allowed::KindValues;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::kind::{TakesEveryValue, ValueKind};
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::setting::Wording;
+use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
@@ -35,7 +35,7 @@ impl ValueKind for SoundPartKind {
         Data::Null
     }
 
-    fn taken(&self, _wording: &Wording, data: &Data) -> Result<Data, RefusalWithNearest> {
+    fn taken(&self, _wording: &Wording, data: &Data) -> Result<Data, NearestValueError> {
         Ok(data.clone())
     }
 
@@ -80,10 +80,10 @@ impl ValueKind for SynthSoundKind {
         SynthSound::from_data(&Data::Null)
     }
 
-    fn taken(&self, _wording: &Wording, data: &Data) -> Result<SynthSound, RefusalWithNearest> {
+    fn taken(&self, _wording: &Wording, data: &Data) -> Result<SynthSound, NearestValueError> {
         if !matches!(data, Data::Map(_)) {
             let message = named(errors::ERR_NOT_SETTINGS, &[(fill::VALUE, data.into())]);
-            return Err(RefusalWithNearest::new(message));
+            return Err(NearestValueError::new(message));
         }
         let sound = SynthSound::from_data(data);
         let Some(listed) = SynthSound::short_kit(data) else {
@@ -94,7 +94,7 @@ impl ValueKind for SynthSoundKind {
             errors::ERR_KIT_VOICES_SHORT,
             &[(fill::COUNT, slots.into()), (fill::VALUE, listed.into())],
         );
-        Err(RefusalWithNearest { nearest: Some(sound.to_data()), refusal: Refusal::new(message) })
+        Err(NearestValueError { nearest: Some(sound.to_data()), error: ValueError::new(message) })
     }
 
     fn written(&self, value: &SynthSound) -> Data {

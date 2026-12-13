@@ -5,8 +5,8 @@
 //! arrows, each panel's fields by their drawn labels, and what a choice on a panel does to the tree, to the Apply
 //! tab's summary and to the song Apply makes.
 
-use llamatron_core::editing::above::InheritedFrom;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_engine::realizer::TEST_SEED;
 use llamatron_model::file::constants::file_format::{PatternRowWords, SectionKindWords};

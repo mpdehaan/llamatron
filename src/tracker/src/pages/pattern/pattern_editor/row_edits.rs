@@ -26,7 +26,7 @@ fn write_statement(app: &mut App, name: &str, step: usize, edit: RowEdit) {
     app.document.change_set(|setlist| {
         if let Some(pattern) = setlist.pattern_mut(name) {
             if let Err(problem) = pattern.set_statement(kind, step, statement.as_ref()) {
-                refusal = Some(problem.refusal.into_message());
+                refusal = Some(problem.error.into_message());
             }
         }
     });
@@ -46,7 +46,7 @@ fn write_value(app: &mut App, at: &StepValue<'_>, value: Option<Data>) {
     app.document.change_set(|setlist| {
         if let Some(pattern) = setlist.pattern_mut(at.pattern) {
             if let Err(problem) = pattern.set_value(at.row, at.step, value) {
-                refusal = Some(problem.refusal.into_message());
+                refusal = Some(problem.error.into_message());
             }
         }
     });
@@ -105,17 +105,17 @@ impl PatternEditor {
             let (writes, clear, statement) = (edit.writes, edit.clear_sound, edit.statement);
             self.change_pattern(app, |pattern| {
                 if clear {
-                    pattern.clear_sound(step).map_err(|problem| problem.refusal.into_message())?;
+                    pattern.clear_sound(step).map_err(|problem| problem.error.into_message())?;
                 }
                 for (row, value) in writes {
                     pattern
                         .set_value(&row, step, value)
-                        .map_err(|problem| problem.refusal.into_message())?;
+                        .map_err(|problem| problem.error.into_message())?;
                 }
                 if let Some((kind, statement)) = statement {
                     pattern
                         .set_statement(kind, step, statement.as_ref())
-                        .map_err(|problem| problem.refusal.into_message())?;
+                        .map_err(|problem| problem.error.into_message())?;
                 }
                 Ok(())
             });

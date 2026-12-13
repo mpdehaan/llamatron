@@ -168,8 +168,8 @@ pub(crate) fn compiled(settings: &GlitchComputerOscillators, rate: f64) -> Compi
     CompiledOscillators::GlitchComputer(Box::new(GlitchComputer {
         bank: ToneBank::shared(),
         choice: ToneChoice {
-            tone: settings.get(&TONE).place(),
-            driver: settings.get(&DRIVEN_BY).place(),
+            tone: settings.get(&TONE).index(),
+            driver: settings.get(&DRIVEN_BY).index(),
         },
         grain: grain::choice_of(settings.get(&GRAIN)),
         rate,

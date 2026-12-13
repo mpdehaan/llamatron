@@ -11,9 +11,9 @@ use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::kinds::object::ObjectKind;
 use llamatron_core::editing::kinds::optional_list::OptionalListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_strings::{errors, labels, synths};
 
 use crate::constants::spec;
@@ -29,7 +29,7 @@ pub static MIXERS: Setting<OptionalListKind<MixerKind>> = Setting::optional(
     labels::MSG_MIXERS_LABEL,
     OptionalListKind::of(MixerKind::new()),
 )
-.refused_with(errors::ERR_MIXERS_NOT_LIST);
+.error_text(errors::ERR_MIXERS_NOT_LIST);
 /// The master mixer, which the submixers feed.
 pub static MASTER: Setting<MixerKind> =
     Setting::optional(spec::MASTER, labels::MSG_MASTER_LABEL, MixerKind::new());
@@ -80,7 +80,7 @@ impl SongMixers {
         song: &O,
         channel_submixers: &[i64],
         channel_effects: &[Data],
-    ) -> Result<SongMixers, Refusal> {
+    ) -> Result<SongMixers, ValueError> {
         let mut mixers = SongMixers::from_data(&Data::Null);
         mixers.put(&MIXERS, song.own(&MIXERS));
         mixers.put(&MASTER, song.own(&MASTER));

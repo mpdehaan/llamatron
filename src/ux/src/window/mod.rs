@@ -151,7 +151,7 @@ impl UiWindow {
                 window.open(address);
             }
             UiSampleOpening::Sidebar => window.give_keys(UiKeyRegion::List),
-            UiSampleOpening::Refusal => window.notice = window.samples.refusal().clone(),
+            UiSampleOpening::ValueError => window.notice = window.samples.refusal().clone(),
         }
         window
     }

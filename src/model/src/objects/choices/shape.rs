@@ -111,6 +111,6 @@ const fn shape_percent(
     percent: WholeKind,
 ) -> Setting<WholeKind> {
     Setting::optional(name, label, percent)
-        .resting(UNCHANGED_PERCENT)
-        .shown_as(Format::filled(marks::MSG_PERCENT_SHOWN, fill::PERCENT))
+        .with_unset_value(UNCHANGED_PERCENT)
+        .formatted_as(Format::filled(marks::MSG_PERCENT_SHOWN, fill::PERCENT))
 }

@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Specs for the settings of a scene.
 
-use llamatron_core::editing::above::InheritedFrom;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_model::objects::groove_choice::GrooveChoice;
 use llamatron_model::objects::scene::{self, Scene};
 use llamatron_model::objects::song::{self, Song};

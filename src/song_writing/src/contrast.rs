@@ -79,17 +79,17 @@ const MOSTLY: usize = 2;
 impl ContrastStrengths {
     /// The verse's ceiling under the chorus's highest note, in scale steps.
     pub fn verse_under_the_chorus(&self) -> i64 {
-        VERSE_UNDER_THE_CHORUS[self.height.place()]
+        VERSE_UNDER_THE_CHORUS[self.height.index()]
     }
 
     /// How many times the chorus's notes a bar the verse has at the least.
     pub(crate) fn verse_busier_by(&self) -> f64 {
-        VERSE_BUSIER_BY[self.busyness.place()].max(LEAST_BUSIER_BY)
+        VERSE_BUSIER_BY[self.busyness.index()].max(LEAST_BUSIER_BY)
     }
 
     /// The song's Energy contrast, which moves the players between their states, unless a person chose one.
     pub(crate) fn energy_contrast(&self) -> i64 {
-        ENERGY_CONTRAST[self.band.place()]
+        ENERGY_CONTRAST[self.band.index()]
     }
 }
 

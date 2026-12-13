@@ -11,8 +11,8 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, SettingsTab};
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::setting::SettingId;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_song_writing::choices::composition::{Composition, TuneNode};
 use llamatron_song_writing::choices::drummer::DrummerChoices;
 use llamatron_song_writing::choices::member::{MemberChoices, SOUND};
@@ -70,7 +70,7 @@ fn sound_field(_: &App, player: &WizardRef) -> Field {
         _ => None,
     };
     let chosen = facts.as_ref().and_then(|facts| whole(&facts.own));
-    let above = facts.as_ref().and_then(|facts| facts.above.clone());
+    let above = facts.as_ref().and_then(|facts| facts.inherited.clone());
     let given = above.as_ref().map_or_else(String::new, |(source, value)| {
         let sound = gm_sound_text(whole(value).unwrap_or_default());
         InheritedLabel { value: &sound, above: *source }.shown()
@@ -130,7 +130,7 @@ fn stored<O: WizardObject>(
     object: &mut O,
     setting: SettingId,
     value: &PlainValue,
-) -> Result<(), Refusal> {
+) -> Result<(), ValueError> {
     match <O as HasLayout<WizardChoicesContext<'_>>>::layout().into_setting(setting) {
         Some(row) => row.value().store(object, value),
         None => Ok(()),
@@ -229,7 +229,7 @@ impl WizardRef {
 }
 
 fn placed_tabs<O: WizardObject>() -> Vec<SettingsTab> {
-    <O as HasLayout<WizardChoicesContext<'_>>>::layout().placed()
+    <O as HasLayout<WizardChoicesContext<'_>>>::layout().tab_placements()
 }
 
 impl SettingsTarget for WizardRef {

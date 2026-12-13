@@ -8,8 +8,8 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
 use llamatron_core::editing::edited::SavedObject;
-use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_midi::MAX_CC_VALUE;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
@@ -45,9 +45,9 @@ pub struct Instrument {
 }
 
 impl Instrument {
-    pub fn from_data(data: &Data) -> Result<Instrument, RefusalWithNearest> {
+    pub fn from_data(data: &Data) -> Result<Instrument, NearestValueError> {
         if !matches!(data, Data::Map(_)) {
-            return Err(RefusalWithNearest::new(named(
+            return Err(NearestValueError::new(named(
                 errors::ERR_INSTRUMENT_EXPECTED_SETTINGS,
                 &[(fill::DATA, data.into())],
             )));
@@ -86,7 +86,7 @@ impl Instrument {
 
     /// Brings what choosing its engine brings, on a track of a type: FluidSynth starts a normal track's instrument with no
     /// General MIDI sound on the first, the piano, and the built-in synth fits its sound to the track.
-    pub(crate) fn start_engine(&mut self, track: TrackType) -> Result<(), Refusal> {
+    pub(crate) fn start_engine(&mut self, track: TrackType) -> Result<(), ValueError> {
         let lacks_gm_sound = track == TrackType::Normal && self.own(&GM_SOUND).is_none();
         if self.get(&SOUND_ENGINE) == SoundEngine::Fluidsynth && lacks_gm_sound {
             self.set(&GM_SOUND, Some(STARTING_GM_SOUND))?;
@@ -112,7 +112,7 @@ impl Instrument {
 
     /// An instrument that plays a General MIDI sound through FluidSynth, or the drum kit where the sound is None;
     /// refused for a sound General MIDI does not have.
-    pub fn general_midi(sound: Option<i64>) -> Result<Instrument, Refusal> {
+    pub fn general_midi(sound: Option<i64>) -> Result<Instrument, ValueError> {
         let mut instrument = Instrument::playing_on(SoundEngine::Fluidsynth);
         instrument.set(&GM_SOUND, sound)?;
         Ok(instrument)
@@ -124,7 +124,7 @@ impl Instrument {
         sound: i64,
         effect: &str,
         settings: &[(&str, Data)],
-    ) -> Result<Instrument, Refusal> {
+    ) -> Result<Instrument, ValueError> {
         let mut entries = vec![(Data::text(spec::EFFECT), Data::text(effect))];
         entries.extend(settings.iter().map(|(name, value)| (Data::text(name), value.clone())));
         let block = Data::Map(entries);
@@ -136,7 +136,7 @@ impl Instrument {
 
     /// An instrument that plays out of a MIDI output port on a channel, as a recording's tracks play into a DAW; refused
     /// for a channel MIDI does not have.
-    pub fn through_port(port: &str, channel: i64) -> Result<Instrument, Refusal> {
+    pub fn through_port(port: &str, channel: i64) -> Result<Instrument, ValueError> {
         let mut instrument = Instrument::playing_on(SoundEngine::Midi);
         instrument.set(&DEVICE, Some(port.to_string()))?;
         instrument.set(&CHANNEL, Some(channel))?;
@@ -191,7 +191,7 @@ impl Instrument {
     }
 
     /// Follows a rename of a track through the track it plays through.
-    pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) -> Result<(), Refusal> {
+    pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) -> Result<(), ValueError> {
         if rename.is_in(SetSectionWords::TRACKS) {
             rename.follow_in(self, &TRACK)?;
         }

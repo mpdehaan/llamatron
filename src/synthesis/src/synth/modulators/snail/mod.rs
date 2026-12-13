@@ -45,7 +45,7 @@ pub(crate) static SLOWER_SPEED: Setting<WholeKind> = declared::bounded(
     SLOWER_TENTH_MINUTES,
     text::MSG_TENTH_MINUTES,
 )
-.shown_as(Format::filled(text::MSG_TENTH_MINUTES, fill::NUMBER).divided_by(TENTHS))
+.formatted_as(Format::filled(text::MSG_TENTH_MINUTES, fill::NUMBER).divided_by(TENTHS))
 .defaulting_to(STARTING_SLOWER_TENTH_MINUTES)
 .short(text::MSG_SHORT_SLOWER_SPEED);
 pub(crate) static SLOWEST_SPEED: Setting<WholeKind> = declared::bounded(

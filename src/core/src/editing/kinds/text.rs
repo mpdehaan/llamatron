@@ -9,8 +9,8 @@ use crate::editing::control::ControlKind;
 use crate::editing::kind::{TakesEveryValue, ValueKind};
 use crate::editing::kinds::not_text;
 use crate::editing::plain::{AsPlain, PlainValue};
-use crate::editing::refusal::{Refusal, RefusalWithNearest};
 use crate::editing::setting::Wording;
+use crate::editing::value_error::{NearestValueError, ValueError};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TypedTextKind;
@@ -29,7 +29,7 @@ impl ValueKind for TypedTextKind {
         String::new()
     }
 
-    fn taken(&self, wording: &Wording, data: &Data) -> Result<String, RefusalWithNearest> {
+    fn taken(&self, wording: &Wording, data: &Data) -> Result<String, NearestValueError> {
         data.as_str().map(str::to_string).ok_or_else(|| not_text(wording, data))
     }
 
@@ -53,7 +53,7 @@ impl ValueKind for TypedTextKind {
         ControlKind::Typed
     }
 
-    fn typed(&self, text: &str) -> Result<String, Refusal> {
+    fn typed(&self, text: &str) -> Result<String, ValueError> {
         String::typed(text)
     }
 }

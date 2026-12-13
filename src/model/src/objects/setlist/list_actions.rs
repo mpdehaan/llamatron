@@ -5,7 +5,7 @@
 //! is done through.
 
 use llamatron_core::editing::listing::{ListAction, ListActionKind, ListActionRequest};
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_strings::errors;
 
 use super::Setlist;
@@ -51,9 +51,9 @@ static PATTERN_ACTIONS: [ListAction<Setlist>; 5] = [
     ListAction::allowed(ListActionKind::Sort),
 ];
 
-fn last_song(set: &Setlist, _song: Option<&str>) -> Option<Refusal> {
+fn last_song(set: &Setlist, _song: Option<&str>) -> Option<ValueError> {
     let is_last = set.song_names().len() <= 1;
-    is_last.then(|| Refusal::new(errors::ERR_LAST_SONG_SHOWN.to_string()))
+    is_last.then(|| ValueError::new(errors::ERR_LAST_SONG_SHOWN.to_string()))
 }
 
 impl Setlist {
@@ -86,7 +86,7 @@ impl Setlist {
         section: &str,
         kind: ListActionKind,
         name: Option<&str>,
-    ) -> Option<Refusal> {
+    ) -> Option<ValueError> {
         let action = Setlist::actions(section).iter().find(|action| action.kind == kind)?;
         (action.refused)(self, name)
     }
@@ -96,7 +96,7 @@ impl Setlist {
         &mut self,
         section: &str,
         request: ListActionRequest<'_>,
-    ) -> Result<bool, Refusal> {
+    ) -> Result<bool, ValueError> {
         if let Some(refusal) = self.refusal(section, request.kind(), request.name()) {
             return Err(refusal);
         }

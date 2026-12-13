@@ -142,7 +142,7 @@ impl<'a> PatternPlayer<'a> {
         &self,
         asked: &ScaleAsked<'_>,
         effects: &StepEffects,
-    ) -> Rendered<Result<Scale, llamatron_model::ValueError>> {
+    ) -> Rendered<Result<Scale, llamatron_core::editing::value_error::ValueError>> {
         let ScaleAsked { name, octave, kind } = *asked;
         let scale_name = effects.scale.as_deref().unwrap_or(name);
         if let Some(root) = &effects.root {
@@ -220,8 +220,9 @@ impl<'a> PatternPlayer<'a> {
             _ => return Ok(sound),
         };
         let asked = ScaleAsked { name: scale_name, octave, kind: values.chord_scale.as_ref() };
-        let scale =
-            self.scale_at(&asked, effects)?.map_err(|problem| RenderError::Refused(problem.0))?;
+        let scale = self
+            .scale_at(&asked, effects)?
+            .map_err(|problem| RenderError::Refused(problem.into_message()))?;
         let first = notes[0];
         let degree = values.degree.as_ref().and_then(Data::as_i64).unwrap_or(0);
         let bass = ScaleNote::new(degree + steps, shift, half_steps, first.length)
@@ -258,7 +259,7 @@ impl<'a> PatternPlayer<'a> {
         let scale = self
             .named_scale(name)?
             .scale_at(MIN_OCTAVE)
-            .map_err(|problem| RenderError::Refused(problem.0))?;
+            .map_err(|problem| RenderError::Refused(problem.into_message()))?;
         let size = scale.scale_type().shape().len() as i64;
         self.scale_size.set(Some(size));
         Ok(size)
@@ -271,7 +272,7 @@ impl<'a> PatternPlayer<'a> {
         &self,
         name: &str,
         octave: i64,
-    ) -> Rendered<Result<Scale, llamatron_model::ValueError>> {
+    ) -> Rendered<Result<Scale, llamatron_core::editing::value_error::ValueError>> {
         let cache = self.rooted.borrow();
         let found = cache.iter().find(|rooted| rooted.octave == octave && rooted.name == name);
         if let Some(rooted) = found {

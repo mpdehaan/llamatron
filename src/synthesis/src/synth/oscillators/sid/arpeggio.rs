@@ -9,8 +9,8 @@ use llamatron_core::editing::allowed::KindValues;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::plain::{AsPlain, PlainValue};
-use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::setting::Wording;
+use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named, synths, TemplateValue};
 
@@ -34,15 +34,15 @@ fn typed(steps: &[i64]) -> String {
 }
 
 /// The refusal of an arpeggio, as it was typed or written, its nearest the steps it may take.
-fn refusal(value: TemplateValue, nearest: Option<Vec<i64>>) -> RefusalWithNearest {
+fn refusal(value: TemplateValue, nearest: Option<Vec<i64>>) -> NearestValueError {
     let words = [
         (fill::MOST, MOST_STEPS.into()),
         (fill::HIGHEST, MOST_INTERVAL.into()),
         (fill::VALUE, value),
     ];
-    let refusal = Refusal::new(named(errors::ERR_BAD_ARPEGGIO, &words));
+    let refusal = ValueError::new(named(errors::ERR_BAD_ARPEGGIO, &words));
     let nearest = nearest.map(|steps| ArpeggioKind.written(&typed(&steps)));
-    RefusalWithNearest { refusal, nearest }
+    NearestValueError { error: refusal, nearest }
 }
 
 impl ValueKind for ArpeggioKind {
@@ -59,7 +59,7 @@ impl ValueKind for ArpeggioKind {
 
     /// Up to the most steps, each moving within the most half steps; a list with more, or one moving further, is refused,
     /// its nearest its first steps held to the most.
-    fn taken(&self, _wording: &Wording, data: &Data) -> Result<String, RefusalWithNearest> {
+    fn taken(&self, _wording: &Wording, data: &Data) -> Result<String, NearestValueError> {
         let numbers = data.as_list().and_then(|items| items.iter().map(Data::as_i64).collect());
         let Some(numbers): Option<Vec<i64>> = numbers else {
             // Text is written only for steps typed with a word that is no number, refused as it was typed.
@@ -130,7 +130,7 @@ mod tests {
         assert!(ArpeggioKind.taken(&WORDING, &too_many).is_err());
         let typed = "0 up";
         let refused = ArpeggioKind.taken(&WORDING, &ArpeggioKind.written(&typed.to_string()));
-        let message = refused.err().map(|refused| refused.refusal.into_message());
+        let message = refused.err().map(|refused| refused.error.into_message());
         assert!(message.is_some_and(|message| message.contains(typed)));
     }
 }

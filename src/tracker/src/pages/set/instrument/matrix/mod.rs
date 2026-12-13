@@ -82,7 +82,7 @@ impl InstrumentEditor {
 fn control_cells(lane: &RouteCells<'_>, cell: impl Fn(SettingId) -> Field) -> Option<Vec<Field>> {
     let shown = |setting: SettingId| {
         let facts = lane.target.row_facts(&lane.app.document, setting)?;
-        Some(facts).filter(|facts| facts.is_shown).map(|_| cell(setting))
+        Some(facts).filter(|facts| facts.is_visible).map(|_| cell(setting))
     };
     let (source, via) = (SOURCE.id().again(), VIA.id().again());
     let (source_cell, via_cell) = (shown(source), shown(via));

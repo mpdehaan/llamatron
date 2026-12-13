@@ -25,7 +25,7 @@ impl PatternEditor {
         let step = self.cursor_step(app);
         change_pattern(app, &self.name, |pattern| {
             let stored = pattern.set_hit(sound, step, hit);
-            stored.map_err(|problem| problem.refusal.into_message())
+            stored.map_err(|problem| problem.error.into_message())
         });
     }
 
@@ -84,7 +84,7 @@ impl PatternEditor {
             change_pattern(app, &name, |pattern| {
                 let changed = lane.with_number(hit, number);
                 let stored = pattern.set_hit(sound, step, Some(changed));
-                stored.map_err(|problem| problem.refusal.into_message())
+                stored.map_err(|problem| problem.error.into_message())
             });
         };
         let number = lane.number(hit).to_string();

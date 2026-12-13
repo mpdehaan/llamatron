@@ -14,19 +14,19 @@ pub mod section;
 #[cfg(test)]
 mod tests;
 
-use llamatron_core::editing::above::InheritedFrom;
-use llamatron_core::editing::allowed::ShownChoice;
+use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::kind::ValueKind as _;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value::ValueAccess;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::kinds::checked::CheckedKind;
 use llamatron_model::objects::choices::root_name::RootName;
@@ -181,7 +181,8 @@ impl<'a> HasLayout<WizardChoicesContext<'a>> for WizardChoices {
         let mut song = song_entries();
         song.extend(contrast_entries());
         let song_ids = song.iter().map(ObjectSetting::id).collect();
-        entries.push(ObjectSetting::of(&TEMPO).from_above(InheritedFrom::Subgenre, drawn_tempo));
+        entries
+            .push(ObjectSetting::of(&TEMPO).inherited_from(InheritedFrom::Subgenre, drawn_tempo));
         entries.extend(song);
         ObjectLayout::filed(entries)
             .tab(
@@ -202,26 +203,26 @@ fn style_entries<'a>() -> Vec<ObjectSetting<WizardChoices, WizardChoicesContext<
         ObjectSetting::with_access(&SUBGENRE, subgenre_access).offering(subgenres),
         ObjectSetting::of(&SCALE)
             .offering(seven_note_scales)
-            .from_above(InheritedFrom::Subgenre, drawn_scale),
-        ObjectSetting::of(&KEY).from_above(InheritedFrom::Subgenre, drawn_key),
+            .inherited_from(InheritedFrom::Subgenre, drawn_scale),
+        ObjectSetting::of(&KEY).inherited_from(InheritedFrom::Subgenre, drawn_key),
     ]
 }
 
 /// The choices of the song as a whole: its arc and Contrast, its kind and its key change.
 fn song_entries<'a>() -> Vec<ObjectSetting<WizardChoices, WizardChoicesContext<'a>>> {
     vec![
-        ObjectSetting::of(&ARC).from_above(InheritedFrom::Subgenre, |choices, _| {
+        ObjectSetting::of(&ARC).inherited_from(InheritedFrom::Subgenre, |choices, _| {
             ARC.kind().to_plain(&choices.subgenre.usual_arc())
         }),
-        ObjectSetting::of(&CONTRAST).from_above(InheritedFrom::Subgenre, |choices, _| {
+        ObjectSetting::of(&CONTRAST).inherited_from(InheritedFrom::Subgenre, |choices, _| {
             PlainValue::Whole(choices.subgenre.contrast.energy_contrast())
         }),
         ObjectSetting::of(&KIND)
             .offering(subgenre_kinds)
-            .from_above(InheritedFrom::Subgenre, |_, at| {
+            .inherited_from(InheritedFrom::Subgenre, |_, at| {
                 KIND.kind().to_plain(&at.chart.subgenre_draws.kind)
             }),
-        ObjectSetting::of(&KEY_CHANGE).from_above(InheritedFrom::Subgenre, |_, at| {
+        ObjectSetting::of(&KEY_CHANGE).inherited_from(InheritedFrom::Subgenre, |_, at| {
             KEY_CHANGE.kind().to_plain(&at.chart.subgenre_draws.key_change)
         }),
     ]
@@ -230,16 +231,16 @@ fn song_entries<'a>() -> Vec<ObjectSetting<WizardChoices, WizardChoicesContext<'
 /// The four strengths of contrast between verse and chorus.
 fn contrast_entries<'a>() -> Vec<ObjectSetting<WizardChoices, WizardChoicesContext<'a>>> {
     vec![
-        ObjectSetting::of(&HEIGHT).from_above(InheritedFrom::Subgenre, |choices, _| {
+        ObjectSetting::of(&HEIGHT).inherited_from(InheritedFrom::Subgenre, |choices, _| {
             HEIGHT.kind().to_plain(&choices.subgenre.contrast.height)
         }),
-        ObjectSetting::of(&BUSYNESS).from_above(InheritedFrom::Subgenre, |choices, _| {
+        ObjectSetting::of(&BUSYNESS).inherited_from(InheritedFrom::Subgenre, |choices, _| {
             BUSYNESS.kind().to_plain(&choices.subgenre.contrast.busyness)
         }),
-        ObjectSetting::of(&LONG_NOTES).from_above(InheritedFrom::Subgenre, |choices, _| {
+        ObjectSetting::of(&LONG_NOTES).inherited_from(InheritedFrom::Subgenre, |choices, _| {
             LONG_NOTES.kind().to_plain(&choices.subgenre.contrast.long_notes)
         }),
-        ObjectSetting::of(&BAND).from_above(InheritedFrom::Subgenre, |choices, _| {
+        ObjectSetting::of(&BAND).inherited_from(InheritedFrom::Subgenre, |choices, _| {
             BAND.kind().to_plain(&choices.subgenre.contrast.band)
         }),
     ]
@@ -266,35 +267,35 @@ fn subgenre_access() -> ValueAccess<WizardChoices> {
 }
 
 /// Every genre the wizard writes, in the order its subgenres are registered.
-fn genres(_: &WizardChoices, _: &WizardChoicesContext<'_>) -> Vec<ShownChoice> {
+fn genres(_: &WizardChoices, _: &WizardChoicesContext<'_>) -> Vec<LabeledChoice> {
     let mut genres: Vec<&str> = Vec::new();
     for subgenre in SUBGENRES {
         if !genres.contains(&subgenre.genre) {
             genres.push(subgenre.genre);
         }
     }
-    genres.into_iter().map(|genre| ShownChoice::word(genre, genre.to_string())).collect()
+    genres.into_iter().map(|genre| LabeledChoice::word(genre, genre.to_string())).collect()
 }
 
 /// The subgenres of the song's genre, in their registered order.
-fn subgenres(choices: &WizardChoices, _: &WizardChoicesContext<'_>) -> Vec<ShownChoice> {
+fn subgenres(choices: &WizardChoices, _: &WizardChoicesContext<'_>) -> Vec<LabeledChoice> {
     let of_genre = SUBGENRES.iter().filter(|subgenre| subgenre.genre == choices.subgenre.genre);
-    of_genre.map(|subgenre| ShownChoice::word(subgenre.name, subgenre.name.to_string())).collect()
+    of_genre.map(|subgenre| LabeledChoice::word(subgenre.name, subgenre.name.to_string())).collect()
 }
 
 /// Every scale of seven notes, whatever the subgenre's (SW20).
-fn seven_note_scales(_: &WizardChoices, _: &WizardChoicesContext<'_>) -> Vec<ShownChoice> {
+fn seven_note_scales(_: &WizardChoices, _: &WizardChoicesContext<'_>) -> Vec<LabeledChoice> {
     let scale = |scale: ScaleType| {
         let name = scale.file_name();
-        ShownChoice::word(&name, ScaleType::shown_name_of(&name))
+        LabeledChoice::word(&name, ScaleType::shown_name_of(&name))
     };
     ScaleType::seven_note_types().into_iter().map(scale).collect()
 }
 
 /// The kinds of song the subgenre writes.
-fn subgenre_kinds(choices: &WizardChoices, _: &WizardChoicesContext<'_>) -> Vec<ShownChoice> {
+fn subgenre_kinds(choices: &WizardChoices, _: &WizardChoicesContext<'_>) -> Vec<LabeledChoice> {
     let kinds = choices.subgenre.kinds.entries().iter().map(|share| share.value);
-    kinds.map(|kind| ShownChoice::word(kind.word(), kind.word().to_string())).collect()
+    kinds.map(|kind| LabeledChoice::word(kind.word(), kind.word().to_string())).collect()
 }
 
 /// A closed set's value as a row takes it, by its word; nothing for none.
@@ -339,24 +340,24 @@ impl WizardChoices {
 
     /// Starts every choice again from the first subgenre of a genre, the first genre's for None; nothing changes where
     /// the genre is the song's already.
-    fn set_genre(&mut self, genre: Option<&str>) -> Result<(), Refusal> {
+    fn set_genre(&mut self, genre: Option<&str>) -> Result<(), ValueError> {
         let genre = genre.unwrap_or(SUBGENRES[0].genre);
         if genre == self.subgenre.genre {
             return Ok(());
         }
         let first = SUBGENRES.iter().find(|subgenre| subgenre.genre == genre);
-        self.start_again(first.copied().ok_or_else(Refusal::wrong_kind)?);
+        self.start_again(first.copied().ok_or_else(ValueError::wrong_kind)?);
         Ok(())
     }
 
     /// Starts every choice again from a subgenre of the song's genre, by its name, its first for None.
-    fn set_subgenre(&mut self, name: Option<String>) -> Result<(), Refusal> {
+    fn set_subgenre(&mut self, name: Option<String>) -> Result<(), ValueError> {
         let genre = self.subgenre.genre;
         let subgenre = match name {
             Some(name) => presets_of(genre, &name),
             None => SUBGENRES.iter().copied().find(|subgenre| subgenre.genre == genre),
         };
-        self.start_again(subgenre.ok_or_else(Refusal::wrong_kind)?);
+        self.start_again(subgenre.ok_or_else(ValueError::wrong_kind)?);
         Ok(())
     }
 
@@ -430,7 +431,7 @@ impl WizardChoices {
         part: SectionKind,
         bar: usize,
         chord: Option<BarChord>,
-    ) -> Result<(), Refusal> {
+    ) -> Result<(), ValueError> {
         self.chords.set(part, bar, chord)
     }
 }

@@ -7,8 +7,8 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::kind::ValueKind;
-use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::setting::Setting;
+use llamatron_core::editing::value_error::ValueError;
 
 use crate::file::constants::file_format::{FileLayout, SetSectionWords};
 use crate::kinds::checked::CheckedDataKind;
@@ -52,7 +52,7 @@ impl Rename<'_> {
         &self,
         object: &mut O,
         setting: &Setting<K>,
-    ) -> Result<(), Refusal>
+    ) -> Result<(), ValueError>
     where
         K::Value: NamesItems,
     {
@@ -106,7 +106,7 @@ impl Rename<'_> {
         &self,
         object: &mut O,
         built_ins: &Setting<CheckedDataKind>,
-    ) -> Result<(), Refusal> {
+    ) -> Result<(), ValueError> {
         object.change(built_ins, |built_ins| self.built_ins_renamed(built_ins))
     }
 

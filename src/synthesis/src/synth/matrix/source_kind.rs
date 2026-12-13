@@ -10,8 +10,8 @@ use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::kinds::listed_word::ListedWordKind;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_core::editing::setting::Wording;
+use llamatron_core::editing::value_error::NearestValueError;
 
 use super::control_named;
 use super::offered::source_names;
@@ -35,7 +35,7 @@ impl ValueKind for RouteSourceKind {
         LISTED.kind_default().to_string()
     }
 
-    fn taken(&self, wording: &Wording, data: &Data) -> Result<String, RefusalWithNearest> {
+    fn taken(&self, wording: &Wording, data: &Data) -> Result<String, NearestValueError> {
         match data.as_str().filter(|name| control_named(name).is_some()) {
             Some(control) => Ok(control.to_string()),
             None => LISTED.taken(wording, data).map(str::to_string),

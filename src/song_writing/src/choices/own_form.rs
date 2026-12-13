@@ -5,7 +5,7 @@
 //! and the one door each action is done through.
 
 use llamatron_core::editing::listing::{move_in_list, ListAction, ListActionKind};
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_strings::errors;
 
 use crate::chart::Chart;
@@ -41,11 +41,11 @@ static FORM_ACTIONS: [ListAction<[ChosenSection]>; 4] = [
     ListAction::allowed(ListActionKind::Move),
 ];
 
-fn only_section(form: &[ChosenSection], _section: Option<&str>) -> Option<Refusal> {
-    (form.len() <= 1).then(|| Refusal::new(errors::ERR_WIZARD_LAST_SECTION.to_string()))
+fn only_section(form: &[ChosenSection], _section: Option<&str>) -> Option<ValueError> {
+    (form.len() <= 1).then(|| ValueError::new(errors::ERR_WIZARD_LAST_SECTION.to_string()))
 }
 
-fn refusal_of(form: &[ChosenSection], kind: ListActionKind) -> Option<Refusal> {
+fn refusal_of(form: &[ChosenSection], kind: ListActionKind) -> Option<ValueError> {
     let action = FORM_ACTIONS.iter().find(|action| action.kind == kind)?;
     (action.refused)(form, None)
 }
@@ -78,7 +78,7 @@ impl WizardChoices {
     }
 
     /// Why the form, as a chart shows it, refuses an action; none where it takes it.
-    pub fn form_refusal(&self, chart: &Chart, kind: ListActionKind) -> Option<Refusal> {
+    pub fn form_refusal(&self, chart: &Chart, kind: ListActionKind) -> Option<ValueError> {
         refusal_of(&self.own_form(chart), kind)
     }
 
@@ -88,7 +88,7 @@ impl WizardChoices {
         &mut self,
         chart: &Chart,
         request: SectionRequest,
-    ) -> Result<Option<usize>, Refusal> {
+    ) -> Result<Option<usize>, ValueError> {
         let mut form = self.own_form(chart);
         if let Some(refusal) = refusal_of(&form, request.kind) {
             return Err(refusal);

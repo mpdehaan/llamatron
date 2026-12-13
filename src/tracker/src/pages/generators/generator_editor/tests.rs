@@ -90,7 +90,7 @@ fn a_shape_over_its_whole_span_writes_no_length() {
 fn first_heading(kind: &str) -> &'static str {
     let settings = GeneratorSettings::of_kind(kind).expect("a kind of generator");
     let layout = settings.layout().expect("the kind's layout");
-    let tab = layout.placed().into_iter().next().expect("the kind's tab");
+    let tab = layout.tab_placements().into_iter().next().expect("the kind's tab");
     tab.columns.iter().find_map(|(heading, _)| *heading).expect("a page of sections has a heading")
 }
 
@@ -248,7 +248,7 @@ fn lines_naming_a_mode(screen: &Screen) -> usize {
 /// The label of the first setting of the Accompaniment's column under a heading.
 fn first_label_under(heading: &str) -> &'static str {
     let layout = accompaniment::layout();
-    let tab = layout.placed().into_iter().next().expect("the Accompaniment's tab");
+    let tab = layout.tab_placements().into_iter().next().expect("the Accompaniment's tab");
     let (_, ids) =
         tab.columns.into_iter().find(|(each, _)| *each == Some(heading)).expect("the column");
     layout.setting(ids[0]).expect("its first setting").label()
@@ -320,7 +320,7 @@ fn labels_shown_in(mode: AccompanimentMode) -> Vec<&'static str> {
     let rows = accompaniment.layout().expect("the layout").into_settings();
     rows.into_iter()
         .filter(|row| {
-            row.is_shown(&accompaniment, &GeneratorSettingsContext { is_built_in: false })
+            row.is_visible(&accompaniment, &GeneratorSettingsContext { is_built_in: false })
         })
         .map(|row| row.label())
         .collect()

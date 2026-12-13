@@ -12,15 +12,15 @@ use crate::data::Data;
 use crate::editing::allowed::KindValues;
 use crate::editing::control::ControlKind;
 use crate::editing::kind::{TakesEveryValue, ValueKind};
-use crate::editing::kinds::refused;
+use crate::editing::kinds::kind_error;
 use crate::editing::kinds::whole::WholeKind;
 use crate::editing::kinds::whole_list::NumberList;
 use crate::editing::plain::PlainValue;
-use crate::editing::refusal::RefusalWithNearest;
 use crate::editing::setting::Wording;
+use crate::editing::value_error::NearestValueError;
 
 /// A place of a list as read: its value, or blank; or, where its kind refuses it, the nearest value it takes, or blank.
-type PlaceRead<V> = Result<Option<V>, Option<V>>;
+type IndexRead<V> = Result<Option<V>, Option<V>>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct OptionalListKind<K> {
@@ -41,7 +41,7 @@ impl<K: ValueKind> OptionalListKind<K> {
     }
 
     /// A place's value as a page shows it among the list's: its text, blank as nothing.
-    fn place_text(&self, value: &Option<K::Value>) -> String {
+    fn index_text(&self, value: &Option<K::Value>) -> String {
         match value.as_ref().map(|value| self.place.to_plain(value)) {
             None => String::new(),
             Some(PlainValue::Flag(flag)) => flag.to_string(),
@@ -52,7 +52,7 @@ impl<K: ValueKind> OptionalListKind<K> {
 
     /// The value a place's text stands for, as the place's kind reads it, as text, a whole number or a flag; blank for
     /// no text, None where the place's kind takes no such value.
-    fn place_value(&self, text: &str) -> Option<Option<K::Value>> {
+    fn index_value(&self, text: &str) -> Option<Option<K::Value>> {
         if text.is_empty() {
             return Some(None);
         }
@@ -64,23 +64,28 @@ impl<K: ValueKind> OptionalListKind<K> {
     }
 
     /// A place's value, blank where the data is null; where its kind refuses it, the nearest value it takes, or blank.
-    fn place_read(&self, wording: &Wording, place: &Data) -> PlaceRead<K::Value> {
+    fn index_read(&self, wording: &Wording, place: &Data) -> IndexRead<K::Value> {
         if place.is_null() {
             return Ok(None);
         }
-        self.place.taken(wording, place).map(Some).map_err(|refused| {
-            refused.nearest.and_then(|nearest| self.place.taken(wording, &nearest).ok())
+        self.place.taken(wording, place).map(Some).map_err(|error| {
+            error.nearest.and_then(|nearest| self.place.taken(wording, &nearest).ok())
         })
     }
 
     /// The refusal of a list, filled with its counts and its places' limits, and the list nearest it the kind takes.
-    fn refused(&self, wording: &Wording, data: &Data, nearest: Option<Data>) -> RefusalWithNearest {
+    fn list_error(
+        &self,
+        wording: &Wording,
+        data: &Data,
+        nearest: Option<Data>,
+    ) -> NearestValueError {
         let mut bounds = vec![(fill::FEWEST, self.fewest.into()), (fill::MOST, self.most.into())];
         if let KindValues::Between(lowest, highest) = self.place.offered() {
             bounds.extend([(fill::LOWEST, lowest.into()), (fill::HIGHEST, highest.into())]);
         }
-        let refusal = refused(wording, errors::ERR_NOT_A_LIST_OF_PLACES, data, &bounds);
-        RefusalWithNearest { nearest, ..refusal }
+        let error = kind_error(wording, errors::ERR_NOT_A_LIST_OF_PLACES, data, &bounds);
+        NearestValueError { nearest, ..error }
     }
 }
 
@@ -104,20 +109,20 @@ impl<K: ValueKind> ValueKind for OptionalListKind<K> {
         &self,
         wording: &Wording,
         data: &Data,
-    ) -> Result<Vec<Option<K::Value>>, RefusalWithNearest> {
+    ) -> Result<Vec<Option<K::Value>>, NearestValueError> {
         let counted =
             data.as_list().filter(|places| (self.fewest..=self.most).contains(&places.len()));
         let Some(places) = counted else {
-            return Err(self.refused(wording, data, None));
+            return Err(self.list_error(wording, data, None));
         };
-        let read: Vec<PlaceRead<K::Value>> =
-            places.iter().map(|place| self.place_read(wording, place)).collect();
+        let read: Vec<IndexRead<K::Value>> =
+            places.iter().map(|place| self.index_read(wording, place)).collect();
         let is_refused = read.iter().any(Result::is_err);
         let held: Vec<Option<K::Value>> =
             read.into_iter().map(|place| place.unwrap_or_else(|nearest| nearest)).collect();
         match is_refused {
             false => Ok(held),
-            true => Err(self.refused(wording, data, Some(self.written(&held)))),
+            true => Err(self.list_error(wording, data, Some(self.written(&held)))),
         }
     }
 
@@ -129,12 +134,12 @@ impl<K: ValueKind> ValueKind for OptionalListKind<K> {
     }
 
     fn to_plain(&self, value: &Vec<Option<K::Value>>) -> PlainValue {
-        PlainValue::Names(value.iter().map(|place| self.place_text(place)).collect())
+        PlainValue::Names(value.iter().map(|place| self.index_text(place)).collect())
     }
 
     fn value_of(&self, plain: &PlainValue) -> Option<Vec<Option<K::Value>>> {
         let PlainValue::Names(places) = plain else { return None };
-        places.iter().map(|text| self.place_value(text)).collect()
+        places.iter().map(|text| self.index_value(text)).collect()
     }
 
     /// What each of its places offers.
@@ -203,7 +208,7 @@ mod tests {
         assert_eq!(slots.taken(&WORDING, &slots.written(&within)).ok(), Some(within));
         assert!(slots.taken(&WORDING, &Data::List(Vec::new())).is_err(), "too few places");
         let given = Data::List(vec![Data::whole(highest + 1), Data::text(PLACES)]);
-        let nearest = slots.taken(&WORDING, &given).err().and_then(|refused| refused.nearest);
+        let nearest = slots.taken(&WORDING, &given).err().and_then(|error| error.nearest);
         assert_eq!(nearest, Some(slots.written(&vec![Some(highest), None])));
         assert_eq!(slots.kind_default(), vec![None], "a new list holds the fewest places, blank");
     }

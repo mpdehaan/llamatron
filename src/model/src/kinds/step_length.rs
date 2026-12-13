@@ -9,8 +9,8 @@ use llamatron_core::editing::allowed::KindValues;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::plain::{AsPlain, PlainValue};
-use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_core::editing::setting::Wording;
+use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_math::rational::Rational;
 
 use crate::schema::validation::length_up_to;
@@ -42,7 +42,7 @@ impl ValueKind for StepLengthKind {
 
     /// A length written as a whole number or a fraction, up to the longest; one too long has the longest nearest it,
     /// anything else that is no length none.
-    fn taken(&self, _wording: &Wording, data: &Data) -> Result<Rational, RefusalWithNearest> {
+    fn taken(&self, _wording: &Wording, data: &Data) -> Result<Rational, NearestValueError> {
         length_up_to(data, Rational::whole(self.longest.into()))
     }
 

@@ -12,26 +12,26 @@ use crate::editing::plain::PlainValue;
 /// One choice of a setting: the value stored, the text a person sees for it, and the shorter text a narrow cell shows
 /// for it, where it has one.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ShownChoice {
+pub struct LabeledChoice {
     pub value: PlainValue,
-    pub shown: String,
+    pub label: String,
     pub(crate) short: Option<String>,
 }
 
-impl ShownChoice {
+impl LabeledChoice {
     /// A value, shown by its name.
-    pub fn of(value: PlainValue, shown: String) -> ShownChoice {
-        ShownChoice { value, shown, short: None }
+    pub fn of(value: PlainValue, label: String) -> LabeledChoice {
+        LabeledChoice { value, label, short: None }
     }
 
     /// A word, shown by its name.
-    pub fn word(word: &str, shown: String) -> ShownChoice {
-        ShownChoice::of(PlainValue::Text(word.to_string()), shown)
+    pub fn word(word: &str, label: String) -> LabeledChoice {
+        LabeledChoice::of(PlainValue::Text(word.to_string()), label)
     }
 
     /// The choice, shown by a shorter name in a narrow cell, such as a mark.
-    pub fn with_short(self, short: String) -> ShownChoice {
-        ShownChoice { short: Some(short), ..self }
+    pub fn with_short(self, short: String) -> LabeledChoice {
+        LabeledChoice { short: Some(short), ..self }
     }
 }
 
@@ -42,9 +42,9 @@ pub enum AllowedValues<O, C> {
     Range(fn(&O, &C) -> RangeInclusive<i64>),
     /// The whole numbers from one bound to another, the same wherever the object stands.
     Between(i64, i64),
-    OneOf(fn(&O, &C) -> Vec<ShownChoice>),
+    OneOf(fn(&O, &C) -> Vec<LabeledChoice>),
     /// One of a list of choices that is the same whatever the object holds, such as a part's waves.
-    Listed(Vec<ShownChoice>),
+    Listed(Vec<LabeledChoice>),
 }
 
 /// What a kind of setting offers, the same wherever its object stands: any text, yes or no, the whole numbers between
@@ -54,7 +54,7 @@ pub enum KindValues {
     Text,
     YesOrNo,
     Between(i64, i64),
-    Listed(Vec<ShownChoice>),
+    Listed(Vec<LabeledChoice>),
 }
 
 impl<O, C> From<KindValues> for AllowedValues<O, C> {
@@ -84,7 +84,7 @@ impl<O, C> AllowedValues<O, C> {
     }
 
     /// The choices offered, in their order, where the setting is one of a list.
-    pub fn choices(&self, object: &O, context: &C) -> Vec<ShownChoice> {
+    pub fn choices(&self, object: &O, context: &C) -> Vec<LabeledChoice> {
         match self {
             AllowedValues::OneOf(choices) => choices(object, context),
             AllowedValues::Listed(choices) => choices.clone(),

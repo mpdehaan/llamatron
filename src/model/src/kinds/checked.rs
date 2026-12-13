@@ -12,9 +12,9 @@ use llamatron_core::editing::allowed::KindValues;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::plain::{AsPlain, PlainValue};
-use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::setting::{Setting, Wording};
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 
 use crate::schema::validation::{Check, KnownNames};
 
@@ -57,10 +57,10 @@ impl<V: AsPlain + Clone + PartialEq + Default + 'static> ValueKind for CheckedKi
         V::default()
     }
 
-    fn taken(&self, _wording: &Wording, data: &Data) -> Result<V, RefusalWithNearest> {
+    fn taken(&self, _wording: &Wording, data: &Data) -> Result<V, NearestValueError> {
         (self.check)(data, None)?;
         let value = V::from_plain(&PlainValue::of(Some(data)));
-        value.ok_or_else(|| RefusalWithNearest::without_nearest(Refusal::wrong_kind()))
+        value.ok_or_else(|| NearestValueError::without_nearest(ValueError::wrong_kind()))
     }
 
     fn written(&self, value: &V) -> Data {
@@ -87,7 +87,7 @@ impl<V: AsPlain + Clone + PartialEq + Default + 'static> ValueKind for CheckedKi
         self.longest
     }
 
-    fn typed(&self, text: &str) -> Result<V, Refusal> {
+    fn typed(&self, text: &str) -> Result<V, ValueError> {
         V::typed(text)
     }
 }
@@ -118,7 +118,7 @@ impl ValueKind for CheckedDataKind {
     }
 
     /// The data, where the check takes it; otherwise the check's refusal, with the nearest value the check names.
-    fn taken(&self, _wording: &Wording, data: &Data) -> Result<Data, RefusalWithNearest> {
+    fn taken(&self, _wording: &Wording, data: &Data) -> Result<Data, NearestValueError> {
         (self.check)(data, None)?;
         Ok(data.clone())
     }
@@ -155,7 +155,7 @@ pub(crate) fn leave_out_unnamed<V>(
 {
     let value = key.kind().written(&settings.get(key));
     if (key.kind().check)(&value, Some(set)).is_err() {
-        settings.leave_out(key);
+        settings.unset(key);
     }
 }
 
@@ -165,7 +165,7 @@ pub(crate) fn leave_out_listed(
     settings: &mut Settings,
     key: &Setting<CheckedKind<Vec<String>>>,
     name: &str,
-) -> Result<(), Refusal> {
+) -> Result<(), ValueError> {
     let mut names = settings.get(key);
     names.retain(|each| each != name);
     settings.set(key, Some(names).filter(|names| !names.is_empty()))

@@ -5,13 +5,13 @@
 //! registry holds, by name, the oscillators only those its track takes.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::allowed::ShownChoice;
+use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::described::ObjectSetting;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::value::ValueAccess;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_strings::synths;
 
 use super::{SoundContext, SynthSound, VOICE_PARTS};
@@ -84,7 +84,7 @@ pub(crate) fn order_by_name(name: &str) -> (bool, String) {
 fn types_offered<const PLACE: usize>(
     sound: &SynthSound,
     around: &SoundContext,
-) -> Vec<ShownChoice> {
+) -> Vec<LabeledChoice> {
     let part = VOICE_PARTS.get(PLACE).copied().unwrap_or_default();
     let current = sound.part_type(part);
     let mut types = offered_in(sound, part);
@@ -95,8 +95,8 @@ fn types_offered<const PLACE: usize>(
 }
 
 /// Types offered as choices, each by its word, shown by its name.
-pub(super) fn named_choices(types: Vec<(&'static str, String)>) -> Vec<ShownChoice> {
-    types.into_iter().map(|(kind, shown)| ShownChoice::word(kind, shown)).collect()
+pub(super) fn named_choices(types: Vec<(&'static str, String)>) -> Vec<LabeledChoice> {
+    types.into_iter().map(|(kind, shown)| LabeledChoice::word(kind, shown)).collect()
 }
 
 /// Whether a part's picker offers a type, such as a synth's Env 1 every envelope but off.
@@ -120,7 +120,7 @@ fn type_access(part: &'static str) -> ValueAccess<SynthSound> {
         match plain {
             PlainValue::Text(kind) => sound.set_part_type(part, kind),
             PlainValue::Nothing => sound.start_part_again(part),
-            _ => return Err(Refusal::wrong_kind()),
+            _ => return Err(ValueError::wrong_kind()),
         }
         Ok(())
     };
@@ -147,7 +147,7 @@ pub fn part_type_setting(part: &str) -> Option<SettingId> {
 
 /// The row of each part's type, in the order of the voice's parts, each numbered from 1 by its place.
 pub(super) fn part_type_entries() -> Vec<ObjectSetting<SynthSound, SoundContext>> {
-    let offered: [fn(&SynthSound, &SoundContext) -> Vec<ShownChoice>; VOICE_PARTS.len()] = [
+    let offered: [fn(&SynthSound, &SoundContext) -> Vec<LabeledChoice>; VOICE_PARTS.len()] = [
         types_offered::<0>,
         types_offered::<1>,
         types_offered::<2>,

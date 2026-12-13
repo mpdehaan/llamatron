@@ -6,7 +6,7 @@
 //! and a number past its limits is refused. Each object the model describes adds a test here that walks its rows.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::allowed::{AllowedValues, ShownChoice};
+use llamatron_core::editing::allowed::{AllowedValues, LabeledChoice};
 use llamatron_core::editing::described::{HasLayout, ObjectSetting};
 use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::plain::PlainValue;
@@ -70,7 +70,7 @@ fn other_value<O: Clone + 'static, C>(
     around: Option<&C>,
     played: &PlainValue,
 ) -> Option<PlainValue> {
-    let last = |choices: &[ShownChoice]| {
+    let last = |choices: &[LabeledChoice]| {
         let other = choices.iter().rev().find(|choice| choice.value != *played);
         other.map(|choice| choice.value.clone())
     };
@@ -107,7 +107,7 @@ fn walk_every_setting<O: Clone + 'static, C>(
 ) {
     for row in rows {
         let name = row.file_key();
-        let played = row.value().played(new);
+        let played = row.value().effective(new);
         let Some(value) = other_value(row, new, around, &played) else { continue };
         let mut object = new.clone();
         assert!(row.value().store(&mut object, &value).is_ok(), "{name} takes {value:?}");

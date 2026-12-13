@@ -5,13 +5,13 @@
 //! word into what it carries.
 
 use crate::data::Data;
-use crate::editing::allowed::{KindValues, ShownChoice};
+use crate::editing::allowed::{KindValues, LabeledChoice};
 use crate::editing::control::ControlKind;
 use crate::editing::kind::ValueKind;
 use crate::editing::kinds::not_a_choice;
 use crate::editing::plain::PlainValue;
-use crate::editing::refusal::RefusalWithNearest;
 use crate::editing::setting::Wording;
+use crate::editing::value_error::NearestValueError;
 
 /// The words offered, in their order: each shown by the name beside it, in a table written out or one its owner builds
 /// once, or each shown as written.
@@ -75,7 +75,7 @@ impl ValueKind for ListedWordKind {
         self.words().first().copied().unwrap_or_default()
     }
 
-    fn taken(&self, wording: &Wording, data: &Data) -> Result<&'static str, RefusalWithNearest> {
+    fn taken(&self, wording: &Wording, data: &Data) -> Result<&'static str, NearestValueError> {
         let found = data.as_str().and_then(|word| self.offered_word(word));
         found.ok_or_else(|| not_a_choice(wording, &self.words(), data))
     }
@@ -96,8 +96,10 @@ impl ValueKind for ListedWordKind {
     }
 
     fn offered(&self) -> KindValues {
-        let choices =
-            self.shown().into_iter().map(|(word, name)| ShownChoice::word(word, name.to_string()));
+        let choices = self
+            .shown()
+            .into_iter()
+            .map(|(word, name)| LabeledChoice::word(word, name.to_string()));
         KindValues::Listed(choices.collect())
     }
 

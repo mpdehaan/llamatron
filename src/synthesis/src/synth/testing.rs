@@ -35,7 +35,7 @@ pub(crate) fn settings_nudged(editor: &SavedObjectAccess, data: &Data) -> Vec<Nu
     let rows = (editor.columns)(data, &Data::Null).into_iter().flat_map(|column| column.rows);
     let nudged = rows.filter_map(|row| {
         let facts = row.facts;
-        let value = match (&facts.choices, facts.range, &facts.played) {
+        let value = match (&facts.choices, facts.range, &facts.effective) {
             (Some(choices), _, played) => {
                 let place = choices.iter().position(|choice| choice.value == *played).unwrap_or(0);
                 choices[(place + 1) % choices.len()].value.clone()
@@ -83,13 +83,13 @@ pub(crate) fn settings_keep_what_is_set_leave_their_start_out_and_refuse_past_th
         assert!(written == expected.as_ref() || in_its_list, "{part} {name}");
         let rows =
             (editor.columns)(&stored, &Data::Null).into_iter().flat_map(|column| column.rows);
-        let read = rows.into_iter().find(|row| row.key == key).map(|row| row.facts.played);
+        let read = rows.into_iter().find(|row| row.key == key).map(|row| row.facts.effective);
         assert_eq!(read, Some(value), "{part} {name} comes back");
     }
     let rows = (editor.columns)(&new, &Data::Null).into_iter().flat_map(|column| column.rows);
     for row in rows {
         let name = row.facts.setting.unwrap_or_default();
-        let at_start = (editor.store)(&new, &Data::Null, row.key, &row.facts.played)
+        let at_start = (editor.store)(&new, &Data::Null, row.key, &row.facts.effective)
             .expect("its start is taken");
         assert_eq!(written_in(&at_start, name), None, "{part} {name} at its start is left out");
         if let Some((_, highest)) = row.facts.range {

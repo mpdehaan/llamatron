@@ -7,10 +7,10 @@
 
 use std::ops::RangeInclusive;
 
-use llamatron_core::editing::above::InheritedFrom;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::format::Format;
+use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::optional_list::OptionalListKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -45,11 +45,11 @@ pub struct TrackContext<'a> {
 pub static MUTE: Setting<FlagKind> =
     Setting::new(TrackWords::MUTE, labels::MSG_MUTE_LABEL, FlagKind)
         .defaulting_to(false)
-        .refused_with(errors::ERR_TRACK_NOT_TRUE_OR_FALSE);
+        .error_text(errors::ERR_TRACK_NOT_TRUE_OR_FALSE);
 pub static SOLO: Setting<FlagKind> =
     Setting::new(TrackWords::SOLO, labels::MSG_SOLO_LABEL, FlagKind)
         .defaulting_to(false)
-        .refused_with(errors::ERR_TRACK_NOT_TRUE_OR_FALSE);
+        .error_text(errors::ERR_TRACK_NOT_TRUE_OR_FALSE);
 const DEFAULT_TRANSPOSE: i64 = 0;
 /// How many notes of the scale its notes move; a drum track's never move.
 pub static TRANSPOSE: Setting<WholeKind> = Setting::new(
@@ -58,8 +58,8 @@ pub static TRANSPOSE: Setting<WholeKind> = Setting::new(
     WholeKind::between(-MAX_TRANSPOSE, MAX_TRANSPOSE),
 )
 .defaulting_to(DEFAULT_TRANSPOSE)
-.refused_with(errors::ERR_BAD_TRANSPOSE)
-.shown_as(Format::signed());
+.error_text(errors::ERR_BAD_TRANSPOSE)
+.formatted_as(Format::signed());
 /// The lowest octave its notes may reach.
 pub static LOWEST_OCTAVE: Setting<WholeKind> =
     octave(TrackWords::LOWEST_OCTAVE, labels::MSG_LOWEST_OCTAVE_LABEL, MIN_OCTAVE);
@@ -76,7 +76,7 @@ pub static CC: Setting<OptionalListKind<WholeKind>> = Setting::new(
         (CC_LANES, CC_LANES),
     ),
 )
-.refused_with(errors::ERR_BAD_VALUE);
+.error_text(errors::ERR_BAD_VALUE);
 /// The groove it plays with; its scene's or its song's where it is left out.
 pub static GROOVE: Setting<CheckedKind<GrooveChoice>> = Setting::optional(
     TrackWords::GROOVE,
@@ -90,14 +90,14 @@ pub static DEFAULT_VELOCITY: Setting<WholeKind> = Setting::optional(
     labels::MSG_DEFAULT_VELOCITY_LABEL,
     WholeKind::between(MIN_VELOCITY, MAX_VELOCITY),
 )
-.refused_with(errors::ERR_BAD_DEFAULT_VELOCITY);
+.error_text(errors::ERR_BAD_DEFAULT_VELOCITY);
 const DEFAULT_TRACK_ACCENT: i64 = 15;
 /// What an accented step adds, on top of its instrument's.
 pub static ACCENT: Setting<WholeKind> =
     Setting::new(TrackWords::ACCENT, labels::MSG_ACCENT_LABEL, WholeKind::between(0, MAX_VELOCITY))
         .defaulting_to(DEFAULT_TRACK_ACCENT)
-        .refused_with(errors::ERR_BAD_ACCENT)
-        .shown_as(Format::filled(marks::MSG_ACCENT_SHOWN, fill::ACCENT));
+        .error_text(errors::ERR_BAD_ACCENT)
+        .formatted_as(Format::filled(marks::MSG_ACCENT_SHOWN, fill::ACCENT));
 /// How loud it plays, a percentage of its clips' loudness.
 pub static VELOCITY: Setting<WholeKind> = Setting::new(
     TrackWords::VELOCITY,
@@ -105,7 +105,7 @@ pub static VELOCITY: Setting<WholeKind> = Setting::new(
     WholeKind::between(MIN_VELOCITY_PERCENT, MAX_VELOCITY_PERCENT),
 )
 .defaulting_to(UNCHANGED_PERCENT)
-.shown_as(Format::filled(marks::MSG_PERCENT_SHOWN, fill::PERCENT));
+.formatted_as(Format::filled(marks::MSG_PERCENT_SHOWN, fill::PERCENT));
 /// The chains and generators it runs, by their names.
 pub static CHAINS: Setting<CheckedKind<Vec<String>>> = Setting::optional(
     TrackWords::CHAINS,
@@ -129,7 +129,7 @@ pub(crate) const fn octave(
 ) -> Setting<WholeKind> {
     Setting::new(name, label, WholeKind::between(MIN_OCTAVE, MAX_OCTAVE))
         .defaulting_to(left_out)
-        .shown_as(Format::octave())
+        .formatted_as(Format::octave())
 }
 
 impl HasSettings for Track {
@@ -179,7 +179,7 @@ impl<'a> HasLayout<TrackContext<'a>> for Track {
         entries.extend([
             ObjectSetting::of(&GROOVE),
             ObjectSetting::of(&DEFAULT_VELOCITY)
-                .from_above(InheritedFrom::Instrument, instrument_velocity),
+                .inherited_from(InheritedFrom::Instrument, instrument_velocity),
             ObjectSetting::of(&ACCENT),
             ObjectSetting::of(&VELOCITY),
             ObjectSetting::of(&CHAINS),
@@ -199,10 +199,10 @@ impl<'a> HasLayout<TrackContext<'a>> for Track {
 
 /// One of the track's CC lanes, counted from 0: the CC number it sends, or none.
 fn cc_lane<'a>(lane: usize) -> ObjectSetting<Track, TrackContext<'a>> {
-    ObjectSetting::place(&CC, lane)
+    ObjectSetting::index(&CC, lane)
         .labeled(labels::MSG_CC_LABEL)
         .numbered(lane + 1)
-        .left_out_shown_as(no_cc_number)
+        .unset_label(no_cc_number)
 }
 
 /// What a CC lane that sends no number shows.

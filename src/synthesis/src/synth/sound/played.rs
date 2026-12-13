@@ -45,7 +45,8 @@ impl SynthSound {
     fn played_part(&self, part: &str) -> Data {
         let kind = self.part_type(part);
         let editor = super::editor(part, &kind);
-        let played = editor.map(|editor| editor.played(&self.part(part), &self.part_starts(part)));
+        let played =
+            editor.map(|editor| editor.effective(&self.part(part), &self.part_starts(part)));
         typed_settings(&kind, played.unwrap_or_default())
     }
 
@@ -59,7 +60,7 @@ impl SynthSound {
             let held = self.item(spec::LFOS, number);
             let kind = modulators::MODULATOR_TYPE.value_in(&held);
             let editor = super::editor(spec::LFOS, &kind)?;
-            let slot = typed_settings(&kind, editor.played(&held, &Data::Null));
+            let slot = typed_settings(&kind, editor.effective(&held, &Data::Null));
             (read.contains(&number) && modulators::is_on(&slot)).then_some(slot)
         };
         Data::List((1..=LFO_COUNT).map(|number| slot(number).unwrap_or(Data::Null)).collect())

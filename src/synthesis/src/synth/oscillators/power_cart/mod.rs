@@ -40,7 +40,7 @@ pub(crate) static PACE: Setting<WholeKind> = declared::bounded(
     (0, SLOWEST_PACE),
     marks::MSG_PACE_SHOWN,
 )
-.shown_as(Format::filled(marks::MSG_PACE_SHOWN, fill::NUMBER).with_zero(Some(spec::HELD)));
+.formatted_as(Format::filled(marks::MSG_PACE_SHOWN, fill::NUMBER).with_zero(Some(spec::HELD)));
 pub(crate) static DIRECTION: Setting<ChoiceKind<SweepDirection>> = Setting::new(
     spec::SWEEP_DIRECTION,
     text::MSG_DIRECTION,

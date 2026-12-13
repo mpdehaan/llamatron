@@ -10,8 +10,8 @@ use crate::editing::column::Column;
 use crate::editing::described::HasLayout;
 use crate::editing::facts::ResolvedRow;
 use crate::editing::plain::PlainValue;
-use crate::editing::refusal::Refusal;
 use crate::editing::tab::Tab;
+use crate::editing::value_error::ValueError;
 
 /// An object kept as data: read from it, written back to it, and described as tabs of rows standing in a context.
 pub trait SavedObject<C = ()>: Clone + 'static {
@@ -50,12 +50,12 @@ impl<O: HasLayout<C>, C> SavedObject<C> for O {
 pub struct RowIndex(usize);
 
 /// A column of rows the object shows as it stands: its heading, and each row shown, by its setting, with its facts.
-pub struct ShownColumn {
+pub struct VisibleColumn {
     pub heading: Option<String>,
-    pub rows: Vec<ShownRow>,
+    pub rows: Vec<VisibleRow>,
 }
 
-pub struct ShownRow {
+pub struct VisibleRow {
     pub key: RowIndex,
     pub facts: ResolvedRow,
 }
@@ -65,20 +65,20 @@ pub struct ShownRow {
 /// object refused it, and the words of its settings in its file's order.
 #[derive(Clone, Copy)]
 pub struct SavedObjectAccess {
-    pub columns: fn(&Data, &Data) -> Vec<ShownColumn>,
-    pub store: fn(&Data, &Data, RowIndex, &PlainValue) -> Result<Data, Refusal>,
+    pub columns: fn(&Data, &Data) -> Vec<VisibleColumn>,
+    pub store: fn(&Data, &Data, RowIndex, &PlainValue) -> Result<Data, ValueError>,
     pub names: fn() -> Vec<&'static str>,
 }
 
 impl SavedObjectAccess {
     /// The editor of the objects of a type.
     pub const fn of<O: HasLayout>() -> SavedObjectAccess {
-        SavedObjectAccess { columns: shown_columns::<O>, store: stored::<O>, names: O::names }
+        SavedObjectAccess { columns: visible_columns::<O>, store: stored::<O>, names: O::names }
     }
 
     /// The settings of the object some data holds over its starts as it plays, in its file's order: each its own value,
     /// else the one it stands on, those both leave out left for the object to play at their defaults.
-    pub fn played(&self, data: &Data, starts: &Data) -> Vec<(&'static str, Data)> {
+    pub fn effective(&self, data: &Data, starts: &Data) -> Vec<(&'static str, Data)> {
         let value =
             |name: &'static str| Some((name, data.get(name).or_else(|| starts.get(name))?.clone()));
         let valued = (self.names)().into_iter().filter_map(value);
@@ -87,26 +87,31 @@ impl SavedObjectAccess {
 }
 
 /// The columns of the object some data holds over its starts, each with the rows it shows as the object stands.
-fn shown_columns<O: SavedObject>(data: &Data, starts: &Data) -> Vec<ShownColumn> {
+fn visible_columns<O: SavedObject>(data: &Data, starts: &Data) -> Vec<VisibleColumn> {
     let object = O::from_data_over(data, starts);
     let mut first = 0;
     let mut columns = Vec::new();
     let every_column =
-        object.tabs().into_iter().flat_map(|tab| tab.bands).flat_map(|band| band.columns);
+        object.tabs().into_iter().flat_map(|tab| tab.column_groups).flat_map(|band| band.columns);
     for column in every_column {
-        let rows = shown_rows(&column, &object, first);
+        let rows = visible_rows(&column, &object, first);
         first += column.settings().count();
-        columns.push(ShownColumn { heading: column.heading, rows });
+        columns.push(VisibleColumn { heading: column.heading, rows });
     }
     columns
 }
 
 /// The rows of a column the object shows as it stands, keyed by their places, the column's first at a place.
-fn shown_rows<O: SavedObject>(column: &Column<O, ()>, object: &O, first: usize) -> Vec<ShownRow> {
-    let placed = column.settings().enumerate().map(|(offset, row)| (RowIndex(first + offset), row));
-    let shown = placed.filter(|(_, row)| row.shown.is_shown(object, &()));
+fn visible_rows<O: SavedObject>(
+    column: &Column<O, ()>,
+    object: &O,
+    first: usize,
+) -> Vec<VisibleRow> {
+    let tab_placements =
+        column.settings().enumerate().map(|(offset, row)| (RowIndex(first + offset), row));
+    let shown = tab_placements.filter(|(_, row)| row.visibility.is_visible(object, &()));
     shown
-        .map(|(key, row)| ShownRow { key, facts: ResolvedRow::of(row, object, &(), object) })
+        .map(|(key, row)| VisibleRow { key, facts: ResolvedRow::of(row, object, &(), object) })
         .collect()
 }
 
@@ -117,10 +122,10 @@ fn stored<O: SavedObject>(
     starts: &Data,
     key: RowIndex,
     plain: &PlainValue,
-) -> Result<Data, Refusal> {
+) -> Result<Data, ValueError> {
     let mut object = O::from_data_over(data, starts);
     let tabs = object.tabs();
-    let row = tabs.iter().flat_map(Tab::settings).nth(key.0).ok_or_else(Refusal::wrong_kind)?;
+    let row = tabs.iter().flat_map(Tab::settings).nth(key.0).ok_or_else(ValueError::wrong_kind)?;
     row.value().store(&mut object, plain)?;
     Ok(object.to_data())
 }

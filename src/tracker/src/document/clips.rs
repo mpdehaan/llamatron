@@ -4,7 +4,7 @@
 //! Changes a clip's settings through the clip's own setters, which keep together the ones that depend on each other.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::pattern::SCALE_LENGTH;
 use llamatron_model::objects::track_type::TRACK_TYPE;
@@ -24,8 +24,8 @@ impl Document {
         &mut self,
         index: usize,
         track: &str,
-        change: impl FnOnce(&mut ClipSlot) -> Result<(), Refusal>,
-    ) -> Result<(), Refusal> {
+        change: impl FnOnce(&mut ClipSlot) -> Result<(), ValueError>,
+    ) -> Result<(), ValueError> {
         let song = self.current_song_name().to_string();
         let mut changed = Ok(());
         self.change_set(|setlist| {
@@ -53,7 +53,7 @@ impl Document {
         names: Vec<String>,
     ) -> Result<(), String> {
         self.change_clip(index, track, |clip| clip.set_patterns(Some(names)))
-            .map_err(Refusal::into_message)
+            .map_err(ValueError::into_message)
     }
 
     pub(crate) fn add_clip_pattern(

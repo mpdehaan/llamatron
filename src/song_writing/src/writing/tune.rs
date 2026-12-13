@@ -8,7 +8,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::refusal::RefusalWithNearest;
+use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::{Pattern, STEP_SIZE};
@@ -45,9 +45,9 @@ pub fn tune_pattern(section: &Section) -> Result<Pattern, String> {
     let step_size = Rational::new(ticks as i128, TICKS_IN_A_WHOLE_NOTE as i128);
     let group = Some(MSG_WIZARD_TUNE_TRACK);
     let mut pattern = Pattern::blank(steps, group, TrackType::Normal, step_size)
-        .map_err(|problem| problem.refusal.into_message())?;
+        .map_err(|problem| problem.error.into_message())?;
     for note in &section.tune {
-        write_note(&mut pattern, note, ticks).map_err(|problem| problem.refusal.into_message())?;
+        write_note(&mut pattern, note, ticks).map_err(|problem| problem.error.into_message())?;
     }
     Ok(pattern)
 }
@@ -102,7 +102,7 @@ fn write_note(
     pattern: &mut Pattern,
     note: &TuneNote,
     ticks: usize,
-) -> Result<(), RefusalWithNearest> {
+) -> Result<(), NearestValueError> {
     let velocity = if note.length >= LONG_FROM { LONG_NOTE } else { SHORT_NOTE };
     let first = note.start / ticks;
     pattern.set_value(PatternRowWords::DEGREE, first, Some(Data::whole(note.degree())))?;

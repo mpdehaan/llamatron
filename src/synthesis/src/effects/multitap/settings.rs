@@ -10,10 +10,10 @@ use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, O
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::listed_rational::ListedRationalKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::row::CellLine;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
 use llamatron_strings::synths;
@@ -121,7 +121,7 @@ impl MultiTapEffect {
 
     /// Sets the Mode, and where it becomes Analog, where an analog delay starts: a warm dotted echo, the second tap
     /// off, fed back from the third, darker and thinner than the digital delay.
-    fn set_mode(&mut self, mode: Option<DelayMode>) -> Result<(), Refusal> {
+    fn set_mode(&mut self, mode: Option<DelayMode>) -> Result<(), ValueError> {
         self.set(&MODE, mode)?;
         if mode != Some(DelayMode::Analog) {
             return Ok(());

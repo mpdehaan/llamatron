@@ -229,7 +229,7 @@ impl UiSamplePages {
     /// Where a window opened on a sample stands.
     pub fn open(&self, sample: &UiSampleStart) -> UiSampleOpening {
         match sample {
-            UiSampleStart::File(UiSampleFile::InfoBarRefusal) => UiSampleOpening::Refusal,
+            UiSampleStart::File(UiSampleFile::InfoBarRefusal) => UiSampleOpening::ValueError,
             UiSampleStart::File(UiSampleFile::Sidebar) => UiSampleOpening::Sidebar,
             UiSampleStart::File(_) => UiSampleOpening::Arrange,
             UiSampleStart::Page(_) => {

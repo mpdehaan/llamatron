@@ -11,7 +11,7 @@ use llamatron_backend::daemon::{DrumHitRequest, HitStore};
 use llamatron_backend::engine::{AudioEngine, EngineEvent};
 use llamatron_backend::instrument::patch::Patch;
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::{RowIndex, SavedObject as _, SavedObjectAccess, ShownRow};
+use llamatron_core::editing::edited::{RowIndex, SavedObject as _, SavedObjectAccess, VisibleRow};
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_midi::drums::GmDrum;
 use llamatron_synthesis::constants::file_format::{KitVoiceWords, SoundWords};
@@ -79,7 +79,7 @@ fn with_row(sound: &Data, voice: usize, key: RowIndex, value: &PlainValue) -> Op
 }
 
 /// The rows a voice of a kit's sound shows, as it stands.
-fn voice_rows(sound: &Data, voice: usize) -> Vec<ShownRow> {
+fn voice_rows(sound: &Data, voice: usize) -> Vec<VisibleRow> {
     let held = Sound::of(&built_in(sound.clone()));
     let data = Kit::of(&held.part(OSCILLATORS)).voice(voice).map(|voice| voice.to_data());
     shown_rows(&VOICE, &data.unwrap_or(Data::Null))

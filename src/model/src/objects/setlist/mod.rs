@@ -16,8 +16,8 @@ pub mod uses;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings};
 use llamatron_core::editing::listing::move_in_list;
-use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_math::Rational;
 use llamatron_strings::text::fill;
@@ -107,8 +107,8 @@ pub struct SongFileError {
 
 impl SongFileError {
     /// A value refused at a place in the file.
-    pub(crate) fn at(place: &str, problem: RefusalWithNearest) -> SongFileError {
-        let problem = problem.refusal.into_message();
+    pub(crate) fn at(place: &str, problem: NearestValueError) -> SongFileError {
+        let problem = problem.error.into_message();
         let fields = [(problem_keys::WHERE, place.into()), (problem_keys::PROBLEM, problem.into())];
         SongFileError { message: named(errors::ERR_AT, &fields) }
     }
@@ -137,7 +137,7 @@ fn kind_of_section(section: &str) -> Option<&'static str> {
 
 /// The set's settings read from a file's data, its hidden visualizers put in the visualizers' order and its Generators
 /// page's order keeping only the steps it can name.
-fn settings_read(data: &Data) -> Result<Settings, Refusal> {
+fn settings_read(data: &Data) -> Result<Settings, ValueError> {
     let mut set = Setlist::of(Setlist::layout().settings_of(data));
     let order = sensible_generator_order(set.own(&GENERATOR_ORDER).as_ref());
     set.set(&GENERATOR_ORDER, order)?;
@@ -234,7 +234,7 @@ impl Setlist {
         format!("{section} ({name})")
     }
 
-    fn read_item(&self, section: &str, data: &Data) -> Result<Item, RefusalWithNearest> {
+    fn read_item(&self, section: &str, data: &Data) -> Result<Item, NearestValueError> {
         Ok(match section {
             SetSectionWords::SCALES => Item::Scale(NamedScale::from_data(data)?),
             SetSectionWords::PATTERNS => Item::Pattern(Pattern::from_data(data)?),
@@ -311,7 +311,7 @@ impl Setlist {
     pub fn change_instrument(
         &mut self,
         key: &str,
-        change: impl FnOnce(&mut Instrument) -> Result<(), Refusal>,
+        change: impl FnOnce(&mut Instrument) -> Result<(), ValueError>,
     ) -> Result<(), String> {
         let Some(held) = InstrumentOwner::of_key(key) else {
             return Ok(());
@@ -361,10 +361,10 @@ impl Setlist {
 
     /// Add an item at the end of its section, which the set then holds even where its file left the section out;
     /// refused where an item of the section has the name.
-    pub fn add_item(&mut self, section: &str, name: &str, item: Item) -> Result<(), Refusal> {
+    pub fn add_item(&mut self, section: &str, name: &str, item: Item) -> Result<(), ValueError> {
         if is_taken(name, &self.names_in(section)) {
             let words = [(fill::NAME, name.into())];
-            return Err(Refusal::new(named(errors::ERR_NAMED_TWICE, &words)));
+            return Err(ValueError::new(named(errors::ERR_NAMED_TWICE, &words)));
         }
         if let Some(held) = self.sections.iter_mut().find(|held| held.section == section) {
             held.items.get_or_insert_with(Vec::new).push((name.to_string(), item));
@@ -383,7 +383,7 @@ impl Setlist {
     }
 
     /// Adds a new song of no tracks and no scenes after the others, at a tempo; refused where a song has the name.
-    pub fn add_song(&mut self, name: &str, tempo: i64) -> Result<(), Refusal> {
+    pub fn add_song(&mut self, name: &str, tempo: i64) -> Result<(), ValueError> {
         let song = Song::at_tempo(tempo)?;
         self.add_item(SetSectionWords::SONGS, name, Item::Song(Box::new(song)))
     }
@@ -398,7 +398,7 @@ impl Setlist {
     /// reading the scenes from the top and each scene's tracks in the file's order, keeps it, and every later clip that
     /// plays it plays a copy, named as a duplicate is and kept in the pattern's group. A pattern a clip names twice in its
     /// own list stays one pattern there.
-    pub fn fracture(&mut self, song: &str) -> Result<Vec<String>, Refusal> {
+    pub fn fracture(&mut self, song: &str) -> Result<Vec<String>, ValueError> {
         let taken =
             self.items(SetSectionWords::PATTERNS).iter().map(|(name, _)| name.clone()).collect();
         let mut fracturing = PatternCopies::of(taken);
@@ -414,7 +414,7 @@ impl Setlist {
 
     /// Renames an item of one of the set's sections, keeping its place, and everything that names it follows: the
     /// Generators page's order and every chain for a generator or a chain, and every song.
-    pub fn rename_item(&mut self, section: &str, old: &str, new: &str) -> Result<(), Refusal> {
+    pub fn rename_item(&mut self, section: &str, old: &str, new: &str) -> Result<(), ValueError> {
         if let Some(items) = self.section_items_mut(section) {
             rename_named(items, old, new);
         }
@@ -432,7 +432,7 @@ impl Setlist {
 
     /// Adds a copy of an item of a section at its end under a new name; a generator's copy comes straight after what it
     /// copies in the Generators page's order, where the set keeps one.
-    pub fn copy_item(&mut self, section: &str, name: &str, new: &str) -> Result<(), Refusal> {
+    pub fn copy_item(&mut self, section: &str, name: &str, new: &str) -> Result<(), ValueError> {
         if let Some(items) = self.section_items_mut(section) {
             copy_named(items, name, new);
         }
@@ -450,7 +450,7 @@ impl Setlist {
 
     /// Takes an item out of a section; a generator or a chain goes out of the Generators page's order, every chain's
     /// steps and every song's lists of generators as well.
-    pub fn remove_item(&mut self, section: &str, name: &str) -> Result<(), Refusal> {
+    pub fn remove_item(&mut self, section: &str, name: &str) -> Result<(), ValueError> {
         if let Some(items) = self.section_items_mut(section) {
             items.retain(|(each, _)| each != name);
         }
@@ -472,7 +472,7 @@ impl Setlist {
     }
 
     /// Renames a track of a song, and every generator of the set that names it follows.
-    pub fn rename_track(&mut self, song: &str, old: &str, new: &str) -> Result<(), Refusal> {
+    pub fn rename_track(&mut self, song: &str, old: &str, new: &str) -> Result<(), ValueError> {
         if let Some(held) = self.song_mut(song) {
             held.rename_track(old, new)?;
         }
@@ -512,7 +512,7 @@ impl Setlist {
     /// Follows the rename of a generator or a chain, named by a kind, through the Generators page's order and every
     /// chain's steps.
     /// Changes the steps of the Generators page's order, where the set keeps one.
-    fn change_order(&mut self, change: impl FnOnce(&mut Vec<Data>)) -> Result<(), Refusal> {
+    fn change_order(&mut self, change: impl FnOnce(&mut Vec<Data>)) -> Result<(), ValueError> {
         self.change(&GENERATOR_ORDER, |mut order| {
             if let Data::List(steps) = &mut order {
                 change(steps);
@@ -521,7 +521,7 @@ impl Setlist {
         })
     }
 
-    fn follow_in_steps(&mut self, kind: &str, rename: &Rename<'_>) -> Result<(), Refusal> {
+    fn follow_in_steps(&mut self, kind: &str, rename: &Rename<'_>) -> Result<(), ValueError> {
         self.change_order(|order| {
             for step in order.iter_mut() {
                 rename.follow_in_step(step, kind);
@@ -584,7 +584,7 @@ impl Setlist {
 }
 
 /// Refuse a groove of the set's own named as a factory groove is, before any groove is read, with the name refused.
-fn checked_groove_names(grooves: &Data) -> Result<(), (String, RefusalWithNearest)> {
+fn checked_groove_names(grooves: &Data) -> Result<(), (String, NearestValueError)> {
     for (name, _) in grooves.as_map().unwrap_or(&[]) {
         let name = name.as_written();
         if FACTORY_GROOVE_NAMES.contains(&name.as_str()) {
@@ -593,7 +593,7 @@ fn checked_groove_names(grooves: &Data) -> Result<(), (String, RefusalWithNeares
                 errors::ERR_FACTORY_GROOVE_NAME,
                 &[(fill::NAME, name.as_str().into()), (fill::NAMES, names.into())],
             );
-            return Err((name, RefusalWithNearest::new(problem)));
+            return Err((name, NearestValueError::new(problem)));
         }
     }
     Ok(())
@@ -715,7 +715,7 @@ impl Setlist {
     pub(crate) fn set_hidden_visualizers(
         &mut self,
         names: Option<Vec<String>>,
-    ) -> Result<(), Refusal> {
+    ) -> Result<(), ValueError> {
         let names = names.unwrap_or_default();
         let kept: Vec<String> = Visualizer::ALL
             .iter()

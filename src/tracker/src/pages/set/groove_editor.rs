@@ -7,7 +7,7 @@ use llamatron_core::editing::allowed::KindValues;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::kind::ValueKind as _;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_engine::groove::FACTORY_GROOVES;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::SetSectionWords;
@@ -60,7 +60,7 @@ impl GrooveEditor {
             let groove = edited.setlist.groove_mut(&name);
             groove
                 .map_or(Ok(()), |groove| groove.set(&CELLS, Some(cells)))
-                .map_err(Refusal::into_message)
+                .map_err(ValueError::into_message)
         });
     }
 
@@ -71,7 +71,7 @@ impl GrooveEditor {
             let groove = edited.setlist.groove_mut(&name);
             groove
                 .map_or(Ok(()), |groove| groove.set(&CELL_LENGTH, length))
-                .map_err(Refusal::into_message)
+                .map_err(ValueError::into_message)
         });
     }
 

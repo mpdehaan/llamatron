@@ -4,13 +4,13 @@
 //! One of a list of whole numbers, each shown by a text of its own, such as a sample rate.
 
 use crate::data::Data;
-use crate::editing::allowed::{KindValues, ShownChoice};
+use crate::editing::allowed::{KindValues, LabeledChoice};
 use crate::editing::control::ControlKind;
 use crate::editing::kind::ValueKind;
 use crate::editing::kinds::not_a_choice;
 use crate::editing::plain::{AsPlain, PlainValue};
-use crate::editing::refusal::RefusalWithNearest;
 use crate::editing::setting::Wording;
+use crate::editing::value_error::NearestValueError;
 
 #[derive(Clone, Copy, Debug)]
 pub struct ListedNumberKind {
@@ -36,7 +36,7 @@ impl ValueKind for ListedNumberKind {
         self.values.first().copied().unwrap_or_default()
     }
 
-    fn taken(&self, wording: &Wording, data: &Data) -> Result<i64, RefusalWithNearest> {
+    fn taken(&self, wording: &Wording, data: &Data) -> Result<i64, NearestValueError> {
         let found = data.as_i64().filter(|value| self.values.contains(value));
         let written = || self.values.iter().map(i64::to_string).collect::<Vec<_>>();
         found.ok_or_else(|| not_a_choice(wording, &written(), data))
@@ -58,7 +58,7 @@ impl ValueKind for ListedNumberKind {
         let offered = self
             .values
             .iter()
-            .map(|number| ShownChoice::of(number.to_plain(), (self.shown)(*number)));
+            .map(|number| LabeledChoice::of(number.to_plain(), (self.shown)(*number)));
         KindValues::Listed(offered.collect())
     }
 
@@ -89,7 +89,7 @@ mod tests {
         let KindValues::Listed(offered) = listed.offered() else {
             panic!("a listed number offers a list");
         };
-        let shown: Vec<String> = offered.into_iter().map(|choice| choice.shown).collect();
+        let shown: Vec<String> = offered.into_iter().map(|choice| choice.label).collect();
         assert_eq!(shown, [OFF_SHOWN.to_string(), RATES[1].to_string()]);
         let wording = Wording { name: OFF_SHOWN, text: None };
         assert!(listed.taken(&wording, &Data::whole(RATES[1])).is_ok());

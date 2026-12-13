@@ -44,11 +44,11 @@ pub const MATRIX_SLOTS: i64 = 6;
 pub static SOURCE: Setting<RouteSourceKind> =
     Setting::new(spec::SOURCE, text::MSG_SOURCE, RouteSourceKind)
         .short(text::MSG_SHORT_SOURCE)
-        .refused_with(errors::ERR_NOT_READ_BY_MATRIX);
+        .error_text(errors::ERR_NOT_READ_BY_MATRIX);
 /// What scales what the route reads, from the same sources.
 pub static VIA: Setting<RouteSourceKind> = Setting::new(spec::VIA, text::MSG_VIA, RouteSourceKind)
     .short(text::MSG_SHORT_VIA)
-    .refused_with(errors::ERR_NOT_READ_BY_MATRIX);
+    .error_text(errors::ERR_NOT_READ_BY_MATRIX);
 /// What the route moves: none, or what any part offers the matrix.
 pub static DESTINATION: Setting<ListedWordKind> = Setting::new(
     spec::DESTINATION,
@@ -56,7 +56,7 @@ pub static DESTINATION: Setting<ListedWordKind> = Setting::new(
     ListedWordKind::built(offered::destination_names),
 )
 .short(text::MSG_SHORT_DESTINATION)
-.refused_with(errors::ERR_NOT_READ_BY_MATRIX);
+.error_text(errors::ERR_NOT_READ_BY_MATRIX);
 /// Whether a source that swings both ways moves its destination both ways, or one way alone.
 pub static POLARITY: Setting<ChoiceKind<Polarity>> =
     Setting::new(spec::POLARITY, text::MSG_POLARITY, ChoiceKind::named(text::MSG_POLARITY_NAMES))
@@ -70,7 +70,7 @@ static AMOUNT_ZONES: [Zone; 3] = [
 /// How far the route moves its destination, either way, in percent; the tab shows the range it moves it over.
 pub static AMOUNT: Setting<WholeKind> =
     Setting::new(spec::AMOUNT, text::MSG_AMOUNT, WholeKind::between(-MOST_AMOUNT, MOST_AMOUNT))
-        .shown_as(Format::zoned(&AMOUNT_ZONES, fill::NUMBER))
+        .formatted_as(Format::zoned(&AMOUNT_ZONES, fill::NUMBER))
         .short(text::MSG_SHORT_AMOUNT);
 
 /// The CC a route reads where a MIDI CC is first chosen: the one most often moving a filter's brightness.

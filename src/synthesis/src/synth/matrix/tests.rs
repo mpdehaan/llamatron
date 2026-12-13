@@ -50,7 +50,7 @@ fn every_route_setting_keeps_what_is_set_leaves_its_start_out_and_refuses_past_i
         let chosen = offered.get(1).expect("a choice past the first").value.clone();
         assert_eq!(row.value().store(&mut route, &chosen), Ok(()), "{}", setting.name());
         assert_eq!(route.item_data().get(setting.name()), chosen.clone().into_data().as_ref());
-        assert_eq!(row.value().played(&route), chosen, "{} comes back", setting.name());
+        assert_eq!(row.value().effective(&route), chosen, "{} comes back", setting.name());
         assert_eq!(row.value().store(&mut route, &PlainValue::Nothing), Ok(()));
         assert_eq!(route.item_data().get(setting.name()), None, "{} left out", setting.name());
     }
@@ -120,7 +120,7 @@ fn a_sources_cc_number_is_stored_as_the_source_that_reads_it() {
     let mut route =
         MatrixRoute::of_item(&Data::map_of(vec![(spec::SOURCE, Data::text(&control_word(first)))]));
     let number = MatrixRoute::row(SOURCE.id().again()).expect("the CC number's row");
-    assert_eq!(number.value().played(&route), PlainValue::Whole(first));
+    assert_eq!(number.value().effective(&route), PlainValue::Whole(first));
     assert_eq!(number.value().store(&mut route, &PlainValue::Whole(typed)), Ok(()));
     assert_eq!(route.get(&SOURCE), control_word(typed));
     assert_eq!(number.value().store(&mut route, &PlainValue::Nothing), Ok(()));

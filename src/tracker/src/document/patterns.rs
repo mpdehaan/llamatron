@@ -4,7 +4,7 @@
 //! Adds, copies, groups, replaces and splits patterns.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::clip;
 use llamatron_model::objects::instrument_previews::preview_instrument;
@@ -31,11 +31,11 @@ impl Document {
     pub(crate) fn add_blank_pattern(&mut self, blank: &BlankPattern<'_>) -> Result<(), String> {
         let BlankPattern { name, steps, group, kind, scale_length } = *blank;
         let pattern = Pattern::blank_for_scale(steps, group, kind, scale_length)
-            .map_err(|problem| problem.refusal.into_message())?;
+            .map_err(|problem| problem.error.into_message())?;
         let mut changed = self.setlist().clone();
         changed
             .add_item(SetSectionWords::PATTERNS, name, Item::Pattern(pattern))
-            .map_err(Refusal::into_message)?;
+            .map_err(ValueError::into_message)?;
         changed.check_references()?;
         self.change_set(|setlist| *setlist = changed);
         Ok(())
@@ -64,7 +64,7 @@ impl Document {
                     .find(|(old, _)| old == name)
                     .map_or(name.to_string(), |(_, new)| new.clone())
             };
-            clip.play_renamed_patterns(&renamed).map_err(Refusal::into_message)?;
+            clip.play_renamed_patterns(&renamed).map_err(ValueError::into_message)?;
             self.put_clip(*index, track, clip)?;
         }
         Ok(())
@@ -161,7 +161,7 @@ impl Document {
         if let Some(instrument) = preview_instrument(name) {
             let scale = scale.and_then(|scale| self.setlist().named_scale(scale).cloned());
             // A preview pattern is in no group.
-            copy.leave_out(&GROUP);
+            copy.unset(&GROUP);
             self.change_set(|setlist| {
                 // A preview pattern is no setting the instrument refuses.
                 let _ = setlist.change_instrument(instrument, |held| {
@@ -216,7 +216,7 @@ impl Document {
         for (part, start) in part_names.iter().zip(&starts) {
             let mut copy = pattern.clone();
             let order: Vec<usize> = (*start..(*start + steps).min(count)).collect();
-            copy.take_steps(&order).map_err(|problem| problem.refusal.into_message())?;
+            copy.take_steps(&order).map_err(|problem| problem.error.into_message())?;
             parts.push((part.clone(), Item::Pattern(copy)));
         }
         self.add_items(SetSectionWords::PATTERNS, parts)?;

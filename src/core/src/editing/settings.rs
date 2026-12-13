@@ -8,8 +8,8 @@
 
 use crate::data::Data;
 use crate::editing::kind::{TakesEveryValue, ValueKind};
-use crate::editing::refusal::Refusal;
 use crate::editing::setting::Setting;
+use crate::editing::value_error::ValueError;
 
 /// The values an object is set to, each under its setting's word in the file, as the set's data writes it, in the order
 /// they were read and set; and the values it stands on, which play where it leaves a setting out.
@@ -63,11 +63,11 @@ impl Settings {
 
     /// What plays: the value the object is set to, else its start.
     pub fn get<K: ValueKind>(&self, setting: &Setting<K>) -> K::Value {
-        self.own(setting).unwrap_or_else(|| self.start(setting))
+        self.own(setting).unwrap_or_else(|| self.default_value(setting))
     }
 
     /// What plays where the setting is left out: the value the store stands on, else the setting's default.
-    pub(crate) fn start<K: ValueKind>(&self, setting: &Setting<K>) -> K::Value {
+    pub(crate) fn default_value<K: ValueKind>(&self, setting: &Setting<K>) -> K::Value {
         let given = self.starts.iter().find(|(name, _)| *name == setting.name());
         let taken = given.and_then(|(_, data)| setting.taken(data).ok());
         taken.unwrap_or_else(|| setting.default_value())
@@ -79,7 +79,7 @@ impl Settings {
         &mut self,
         setting: &Setting<K>,
         value: Option<K::Value>,
-    ) -> Result<(), Refusal> {
+    ) -> Result<(), ValueError> {
         let checked = value.map(|value| setting.checked(&value)).transpose()?;
         self.store_taken(setting, checked);
         Ok(())
@@ -93,7 +93,7 @@ impl Settings {
     /// Stores a value the setting takes, None taking it out.
     fn store_taken<K: ValueKind>(&mut self, setting: &Setting<K>, value: Option<K::Value>) {
         let Some(value) = value else {
-            return self.leave_out(setting);
+            return self.unset(setting);
         };
         let written = setting.kind().written(&value);
         match self.values.iter().position(|(name, _)| *name == setting.name()) {
@@ -103,7 +103,7 @@ impl Settings {
     }
 
     /// Takes the setting out, which is never refused.
-    pub fn leave_out<K: ValueKind>(&mut self, setting: &Setting<K>) {
+    pub fn unset<K: ValueKind>(&mut self, setting: &Setting<K>) {
         self.values.retain(|(name, _)| *name != setting.name());
     }
 
@@ -156,7 +156,7 @@ mod tests {
         assert_eq!(settings.get(&LEVEL), LEVEL_IN_PART_CONFIG);
         assert_eq!(settings.set(&LEVEL, Some(LEVEL_DEFAULT)), Ok(()));
         assert_eq!(settings.own(&LEVEL), Some(LEVEL_DEFAULT));
-        assert_eq!(settings.start(&LEVEL), LEVEL_IN_PART_CONFIG);
+        assert_eq!(settings.default_value(&LEVEL), LEVEL_IN_PART_CONFIG);
     }
 
     /// A store keeps the order its data wrote its values in, and a value set again stays in its place.

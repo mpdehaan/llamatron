@@ -73,7 +73,7 @@ impl ChordTexts {
     }
 
     fn numeral_of(&self, chord: Numeral) -> &str {
-        let place = BarChord::of(chord).map(BarChord::place);
+        let place = BarChord::of(chord).map(BarChord::index);
         place.and_then(|place| self.numerals.get(place)).map_or("", String::as_str)
     }
 }

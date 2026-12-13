@@ -5,7 +5,7 @@
 //! plays it plays a copy, named as a duplicate is. The set makes the copies once every clip has its names.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::value_error::ValueError;
 
 use crate::objects::clip::{ClipSlot, PATTERNS};
 use crate::objects::naming::copy_name;
@@ -26,7 +26,7 @@ impl PatternCopies {
 
     /// Gives a clip patterns of its own: each it names that an earlier clip played becomes a copy, a pattern named twice
     /// in its own list staying one.
-    pub(crate) fn give_own_patterns(&mut self, clip: &mut ClipSlot) -> Result<(), Refusal> {
+    pub(crate) fn give_own_patterns(&mut self, clip: &mut ClipSlot) -> Result<(), ValueError> {
         let mut own: Vec<(String, String)> = Vec::new();
         for name in clip.get(&PATTERNS) {
             if own.iter().any(|(old, _)| *old == name) {

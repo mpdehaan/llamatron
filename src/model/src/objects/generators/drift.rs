@@ -10,8 +10,8 @@ use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSettin
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_core::editing::setting::{Setting, SettingId};
+use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::units::PERCENT;
 use llamatron_midi::MAX_VELOCITY;
@@ -131,7 +131,7 @@ pub static SCALE: DriftVersions<CheckedKind<String>> = DriftVersions::of(
 );
 
 /// A scale drifted to: a scale type's name, not blank.
-fn check_scale(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
+fn check_scale(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), NearestValueError> {
     let fits = value.as_str().is_some_and(|name| !name.is_empty());
     refused_unless(fits, errors::ERR_DRIFT_BAD_SCALE, || as_value_of(value))
 }
@@ -147,7 +147,7 @@ pub static ROOT: DriftVersions<CheckedKind<String>> = DriftVersions::of(
 );
 
 /// A root drifted to: a note's name.
-fn check_root(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
+fn check_root(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), NearestValueError> {
     let fits = value.as_str().is_some_and(|name| ROOT_NAMES.contains(&name));
     refused_unless(fits, errors::ERR_DRIFT_BAD_ROOT, || {
         vec![

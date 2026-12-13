@@ -5,8 +5,8 @@
 //! only stepping, Space on a switch and `Bksp` reach a field.
 
 use llamatron_core::editing::described::SettingsTab;
-use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::setting::SettingId;
+use llamatron_core::editing::value_error::ValueError;
 
 use crate::fields::field::{Clearing, Edit, Field};
 use crate::fields::field_builder::{setting_field, TargetContext};
@@ -35,7 +35,7 @@ impl<O: LocalObject> DialogFields<O> {
 
     /// The settings its layout places, in their order on its tabs.
     fn settings() -> Vec<SettingId> {
-        let tabs = O::layout().placed();
+        let tabs = O::layout().tab_placements();
         let placed = |tab: SettingsTab| {
             let columns = tab.columns.into_iter().flat_map(|(_, settings)| settings);
             tab.top.into_iter().chain(columns).collect::<Vec<_>>()
@@ -47,7 +47,7 @@ impl<O: LocalObject> DialogFields<O> {
     fn shown_settings(&self, app: &App) -> Vec<SettingId> {
         let is_shown = |setting: &SettingId| {
             let facts = self.target.row_facts(&app.document, *setting);
-            facts.is_none_or(|facts| facts.is_shown)
+            facts.is_none_or(|facts| facts.is_visible)
         };
         Self::settings().into_iter().filter(is_shown).collect()
     }
@@ -112,7 +112,11 @@ impl<O: LocalObject> DialogFields<O> {
     }
 
     /// Changes the object as the dialog asks, such as to a name typed in its prompt; a refusal is said.
-    pub(crate) fn change(&self, app: &mut App, change: impl FnOnce(&mut O) -> Result<(), Refusal>) {
+    pub(crate) fn change(
+        &self,
+        app: &mut App,
+        change: impl FnOnce(&mut O) -> Result<(), ValueError>,
+    ) {
         self.target.change(app, change);
     }
 

@@ -98,7 +98,7 @@ pub(super) fn answer_of(command: &str, path: &str, text: &str) -> Result<String,
                     format!(
                         "{}: {}",
                         problem.section,
-                        problem.problem.refusal.into_message()
+                        problem.problem.error.into_message()
                     )
                 })?;
             Ok(dump_file_layout(

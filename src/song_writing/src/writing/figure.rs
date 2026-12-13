@@ -6,7 +6,7 @@
 //! pattern's own setters. A stroke may be held over the steps after it, or muted short.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::refusal::RefusalWithNearest;
+use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{Accidental, Omission, PatternRowWords};
 use llamatron_model::objects::pattern::Pattern;
@@ -92,10 +92,10 @@ impl StepFigure {
     pub(crate) fn to_pattern(&self, group: &str, kind: TrackType) -> Result<Pattern, String> {
         let count = self.steps.len() as i64;
         let mut pattern = Pattern::blank(count, Some(group), kind, self.step_size)
-            .map_err(|problem| problem.refusal.into_message())?;
+            .map_err(|problem| problem.error.into_message())?;
         for (place, stroke) in self.strokes() {
             write_stroke(&mut pattern, place, stroke)
-                .map_err(|problem| problem.refusal.into_message())?;
+                .map_err(|problem| problem.error.into_message())?;
         }
         Ok(pattern)
     }
@@ -115,7 +115,7 @@ fn write_stroke(
     pattern: &mut Pattern,
     place: usize,
     stroke: &Stroke,
-) -> Result<(), RefusalWithNearest> {
+) -> Result<(), NearestValueError> {
     let mut rows: Vec<(&str, Data)> =
         vec![(PatternRowWords::VELOCITY, Data::whole(stroke.velocity))];
     rows.extend(sound_rows(stroke.sound));

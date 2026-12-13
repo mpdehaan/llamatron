@@ -5,7 +5,7 @@
 //! each note lasts, the order it plays a chord's notes in, how many octaves it climbs and when, and the offsets that
 //! move each note along the scale; and its layout, in its file's order.
 
-use llamatron_core::editing::allowed::ShownChoice;
+use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::optional_list::OptionalListKind;
@@ -112,10 +112,10 @@ pub static OFFSETS: Setting<OptionalListKind<WholeKind>> = Setting::optional(
         (1, MOST_OFFSET_STEPS),
     ),
 )
-.refused_with(errors::ERR_BAD_VALUE);
+.error_text(errors::ERR_BAD_VALUE);
 
 /// The lengths a step is chosen from, the one the Arp holds among them.
-fn step_choices(arp: &GeneratorSettings, _: &GeneratorSettingsContext) -> Vec<ShownChoice> {
+fn step_choices(arp: &GeneratorSettings, _: &GeneratorSettingsContext) -> Vec<LabeledChoice> {
     time_choices(arp.own(&STEP).as_deref())
 }
 
