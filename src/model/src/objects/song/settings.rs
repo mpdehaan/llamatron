@@ -133,8 +133,13 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
         ObjectLayout::filed(vec![
             ObjectSetting::of(&TEMPO).ranged(tempos),
             ObjectSetting::of(&TIME_SIGNATURE).offering(time_signatures),
-            ObjectSetting::of(&ENTRY_SIZE).offering(entry_sizes),
-            ObjectSetting::of(&SCALE).offering(scales),
+            ObjectSetting::of(&ENTRY_SIZE)
+                .offering(entry_sizes)
+                .none_labeled(marks::MSG_ONE_STEP_SHOWN),
+            ObjectSetting::of(&SCALE)
+                .offering(scales)
+                .titled(messages::MSG_SONG_SCALE_TITLE.to_string())
+                .none_labeled(marks::MSG_NONE_SHOWN),
             ObjectSetting::of(&GROOVE)
                 .offering(grooves)
                 .titled(messages::MSG_SONG_GROOVE_TITLE.to_string())
@@ -143,15 +148,20 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
                 song.set_genre(genre.as_deref());
                 Ok(())
             })
-            .offering(genres),
+            .offering(genres)
+            .none_labeled(marks::MSG_NONE_SHOWN),
             ObjectSetting::through(&SUBGENRE, |song: &mut Song, subgenre: Option<String>| {
                 song.set_subgenre(subgenre.as_deref());
                 Ok(())
             })
-            .offering(subgenres),
+            .offering(subgenres)
+            .none_labeled(marks::MSG_NONE_SHOWN),
             ObjectSetting::of(&LIVE_RESPONSIVENESS),
-            ObjectSetting::of(&VISUALIZER),
-            ObjectSetting::of(&PREVIEW_INSTRUMENT).offering(tracks),
+            ObjectSetting::of(&VISUALIZER).none_labeled(labels::MSG_SETS_VISUALIZER_CHOICE),
+            ObjectSetting::of(&PREVIEW_INSTRUMENT)
+                .offering(tracks)
+                .titled(messages::MSG_PREVIEW_INSTRUMENT_TITLE.to_string())
+                .none_labeled(labels::MSG_PREVIEW_INSTRUMENT_UNSET),
             ObjectSetting::of(&WIZARD),
             ObjectSetting::of(&MIXERS),
             ObjectSetting::of(&MASTER),
@@ -173,15 +183,20 @@ fn entry_sizes(_song: &Song, _around: &SongContext<'_>) -> Vec<LabeledChoice> {
     plain_choices(STEP_SIZE_CHOICES)
 }
 
+/// The set's scales, in name order.
 fn scales(_song: &Song, around: &SongContext<'_>) -> Vec<LabeledChoice> {
-    scale_choices(around.set)
+    in_name_order(scale_choices(around.set))
 }
 
 /// Every groove, in name order.
 fn grooves(_song: &Song, around: &SongContext<'_>) -> Vec<LabeledChoice> {
-    let mut grooves = groove_choices(around.set);
-    grooves.sort_by_key(|choice| name_order(&choice.label));
-    grooves
+    in_name_order(groove_choices(around.set))
+}
+
+/// Choices sorted by their names, as a picker lists them.
+fn in_name_order(mut choices: Vec<LabeledChoice>) -> Vec<LabeledChoice> {
+    choices.sort_by_key(|choice| name_order(&choice.label));
+    choices
 }
 
 fn genres(_song: &Song, _around: &SongContext<'_>) -> Vec<LabeledChoice> {
@@ -195,9 +210,9 @@ fn subgenres(song: &Song, _around: &SongContext<'_>) -> Vec<LabeledChoice> {
     plain_choices(found.map_or(&[], |(_, subgenres)| subgenres))
 }
 
-/// The song's tracks, in the file's order.
+/// The song's tracks, in name order.
 fn tracks(song: &Song, _around: &SongContext<'_>) -> Vec<LabeledChoice> {
-    plain_choices(&song.track_names())
+    in_name_order(plain_choices(&song.track_names()))
 }
 
 /// A song's scale: blank, or a scale the set has.

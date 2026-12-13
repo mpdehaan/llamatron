@@ -134,6 +134,7 @@ if [ -n "$changed" ]; then
             development/checks/*) [ "$test_scope" = '--workspace' ] || test_scope="$test_scope -p llamatron-checks" ;;
         esac
     done
+    window_build=
     if [ -n "$test_scope" ]; then
         # While the pages are made, every crate's tests but the window's, which read them and run after.
         first_scope=$test_scope
@@ -142,6 +143,12 @@ if [ -n "$changed" ]; then
         fi
         # shellcheck disable=SC2086 # the scope is a list of cargo's own arguments
         beside tests cargo nextest run --manifest-path src/Cargo.toml $first_scope --cargo-profile commit-check --cargo-quiet --status-level fail --final-status-level fail
+        # The window's tests are compiled meanwhile, so that once the pages are made they only run.
+        if [ "$first_scope" != "$test_scope" ]; then
+            window_build=window_tests_built
+            # shellcheck disable=SC2086 # the window's crates, a list of cargo's own arguments
+            beside window_tests_built cargo nextest run --manifest-path src/Cargo.toml $window_crates --cargo-profile commit-check --cargo-quiet --no-run
+        fi
     else
         echo 0 > "$results/tests.code"
         : > "$results/tests"
@@ -149,7 +156,7 @@ if [ -n "$changed" ]; then
     # The tests' own crate is left out of the build: it holds no part of the program but llamatron under another name.
     beside build cargo build --manifest-path src/Cargo.toml --workspace --exclude llamatron-tests --profile commit-check --quiet
     settle check_named_values check_import_groups check_page_drawing check_retired_names check_lint_limits check_touched_functions check_shared_keys check_unused_items check_object_privacy check_main_paths check_setting_keys check_type_names check_sound_outputs \
-        rustfmt licenses unused_dependencies clippy tests build $pages_due
+        rustfmt licenses unused_dependencies clippy tests build $pages_due $window_build
     if [ -n "$pages_due" ] && [ "$test_scope" = '--workspace' ]; then
         # shellcheck disable=SC2086 # the window's crates, a list of cargo's own arguments
         beside window_tests cargo nextest run --manifest-path src/Cargo.toml $window_crates --cargo-profile commit-check --cargo-quiet --status-level fail --final-status-level fail

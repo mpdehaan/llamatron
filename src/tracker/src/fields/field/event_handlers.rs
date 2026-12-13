@@ -62,30 +62,9 @@ impl Field {
         self
     }
 
-    pub(crate) fn with_stepped_question(
-        self,
-        question: impl Fn(&App) -> Question + 'static,
-    ) -> Field {
-        let question = Rc::new(question);
-        let question_for_steps = question.clone();
-        let mut field = self.with_question(move |app| question(app));
-        field.handlers.step = Some(Rc::new(move |app, offset| {
-            ChoiceStepper::from_question(question_for_steps(app))?.stepped(offset)
-        }));
-        field
-    }
-
     /// The steps are worked out each time, because the set may have changed.
     pub(crate) fn with_steps(mut self, steps: impl Fn(&App) -> ChoiceStepper + 'static) -> Field {
         self.handlers.step = Some(Rc::new(move |app, offset| steps(app).stepped(offset)));
-        self
-    }
-
-    pub(crate) fn with_question_unless(
-        mut self,
-        question: impl Fn(&App) -> Result<Question, &'static str> + 'static,
-    ) -> Field {
-        self.handlers.question = Some(Rc::new(question));
         self
     }
 

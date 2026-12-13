@@ -211,7 +211,6 @@ pub const ERR_GROUP_COPY_NAME_TOO_LONG: &str = "the copy ({name}) would be longe
 pub const ERR_TYPED_NOT_AN_INTEGER: &str = "({text}) is not an integer";
 pub const ERR_TYPED_NOT_A_TIME_SIGNATURE: &str = "({text}) is not a time signature such as 6/8, with {lowest} to {highest} beats over one of: {units}";
 pub const ERR_CANNOT_DIVIDE_BY_ZERO: &str = "cannot divide by 0";
-pub const ERR_ADD_A_SCALE_FIRST: &str = "add a scale first, on the Scales page";
 pub const ERR_CANT_SAVE_TITLE: &str = "Cannot save";
 pub const ERR_CANT_SAVE: &str = "{path}: {error}";
 pub const ERR_CANT_EXPORT_TITLE: &str = "Cannot export";
