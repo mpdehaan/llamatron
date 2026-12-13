@@ -4,6 +4,8 @@
 //! What a row says of a setting where its object stands, worked out once, so that a front end draws it with no object
 //! of its own: its labels, what the object holds, its choices, its default, its range and its value from above.
 
+use llamatron_strings::{fill, named};
+
 use crate::editing::allowed::LabeledChoice;
 use crate::editing::control::ControlKind;
 use crate::editing::described::ObjectSetting;
@@ -135,6 +137,14 @@ impl ResolvedRow {
     /// The name a value shows by among the choices; None where no choice has the value.
     pub fn value_label(&self, value: &str) -> Option<String> {
         Some(self.choice(value)?.label.clone())
+    }
+
+    /// A label of the row filled with its item's number where the row is one item's of several, such as a track's CC 2.
+    pub fn label_with_number(&self, label: &str) -> String {
+        match self.number {
+            Some(number) => named(label, &[(fill::NUMBER, number.into())]),
+            None => label.to_string(),
+        }
     }
 
     /// The name a value shows by in a narrow cell: its choice's shorter name, else its name; None where no choice has

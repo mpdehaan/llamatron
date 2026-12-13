@@ -110,6 +110,19 @@ pub trait AddressedObject {
     }
 }
 
+/// Whatever a page's tab shows the rows of, an object found by its address or a generator by where it is: each row's
+/// facts.
+pub trait SettingRows {
+    /// The row's facts; None where there is no such object or row.
+    fn row(&self, document: &Document, setting: SettingId) -> Option<ResolvedRow>;
+}
+
+impl<T: AddressedObject> SettingRows for T {
+    fn row(&self, document: &Document, setting: SettingId) -> Option<ResolvedRow> {
+        self.row_facts(document, setting)
+    }
+}
+
 /// The object's row of a setting, its context standing wherever the caller's does.
 pub fn layout_row<'a, T: AddressedObject>(
     setting: SettingId,

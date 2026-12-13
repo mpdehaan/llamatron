@@ -21,7 +21,7 @@ use crate::fields::settings_target::{owner_crumbs, set_chains};
 use crate::keybindings::{GeneratorListPage as Keys, KeyClass};
 use crate::keys::stepping::StepWay;
 use crate::page_core::page::{HasKeyClass, Identity};
-use crate::pages::arrange::arrange_tabs::{chain_names, suits};
+use crate::pages::arrange::arrange_tabs::chain_names;
 use crate::pages::generators::generators_page::label_of;
 use crate::pages::list_page::{on_item, ListKeyEntry, ListPageContent, RowSource};
 use crate::prelude::*;
@@ -102,7 +102,7 @@ const FIRST_CHOICE: usize = 0;
 fn generators_to_add(setlist: &Setlist, track: TrackType) -> Vec<String> {
     let mut found: Vec<(&str, String)> = Vec::new();
     for entry in GENERATOR_REGISTRY.iter() {
-        if !suits(entry.name, track) {
+        if !track.suits(entry.name) {
             continue;
         }
         for (name, _) in setlist.items(entry.section) {

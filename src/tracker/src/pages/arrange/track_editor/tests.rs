@@ -236,7 +236,6 @@ fn a_drum_tracks_page_offers_no_chords_accompaniment_or_phrasing() {
     use llamatron_model::objects::generators::{accompaniment, chords, phrasing};
     use llamatron_model::objects::track_type::TrackType;
 
-    use crate::pages::arrange::arrange_tabs::suits;
     let kit_track = "drums";
     let tracker = Scenario::KITS.on_track(kit_track);
     let shown = Screen::of(&tracker).lines().join("\n");
@@ -245,12 +244,12 @@ fn a_drum_tracks_page_offers_no_chords_accompaniment_or_phrasing() {
     }
     let melodic = [generators::CHORDS, generators::ACCOMPANIMENT, generators::PHRASING];
     for generator in melodic {
-        assert!(suits(generator, TrackType::Normal), "{generator}");
-        assert!(!suits(generator, TrackType::Drum), "{generator}");
-        assert!(!suits(generator, TrackType::Kit), "{generator}");
+        assert!(TrackType::Normal.suits(generator), "{generator}");
+        assert!(!TrackType::Drum.suits(generator), "{generator}");
+        assert!(!TrackType::Kit.suits(generator), "{generator}");
     }
-    assert!(suits(generators::ARP, TrackType::Drum));
-    assert!(!suits(generators::ARP, TrackType::Kit));
+    assert!(TrackType::Drum.suits(generators::ARP));
+    assert!(!TrackType::Kit.suits(generators::ARP));
 }
 
 #[test]

@@ -9,7 +9,7 @@
 //! long each stroke lasts.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting, SettingsTab};
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::choice::{ChoiceKind, NamedWords};
 use llamatron_core::editing::kinds::flag::FlagKind;
@@ -470,14 +470,14 @@ pub fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
         ObjectSetting::of(&APPROACH).when(plays_a_guitar),
         ObjectSetting::of(&RESTART).when(plays_strings),
     ])
-    .tab(
-        MSG_TAB_LABEL,
-        vec![
-            (None, vec![MODE.id()]),
+    .with_tab(SettingsTab {
+        label: MSG_TAB_LABEL,
+        top: vec![MODE.id()],
+        columns: vec![
             (None, keys_band),
             (Some(MSG_STRUM_HEADING), strum),
             (Some(MSG_FINGERING_HEADING), fingering),
             (Some(MSG_STROKES_HEADING), strokes),
         ],
-    )
+    })
 }

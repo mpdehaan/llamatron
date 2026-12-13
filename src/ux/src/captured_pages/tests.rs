@@ -33,8 +33,9 @@ use crate::keys::constants::{
     DOWN, ENTER, ESCAPE, LEFT, LEFT_BRACKET, PAGEDOWN, PAGEUP, RIGHT, RIGHT_BRACKET, SPACE, UP,
 };
 use crate::testing::constants::{
-    CAPTURE_LISTS, CAPTURE_SCENE, CAPTURE_TRACK, DRAWS_PAGE, SET_PAGE,
+    AMOUNT, CAPTURE_LISTS, CAPTURE_SCENE, CAPTURE_TRACK, DRAWS_PAGE, MIXER_PAGE, SET_PAGE,
 };
+use crate::testing::live_gaps::is_field_not_live;
 use crate::testing::{field_place, UiDescriptionReader};
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::UiClickCount;
@@ -520,7 +521,10 @@ fn column_move_problems(
         }
         reader.press(key);
         let landed = reader.cursor();
-        if !is_shown || !landed.as_ref().is_some_and(|landed| to.contains(landed)) {
+        // A field a live page shows where the text UI draws something of its own is listed apart, and the arrows reach it.
+        let shown = tab.chosen_tab().map(|label| label.title.as_str());
+        let is_listed = matches!(&landed, Some(UiCursorPlace::Field(name)) if is_field_not_live(shown, &name.label));
+        if !is_shown || !(is_listed || landed.as_ref().is_some_and(|landed| to.contains(landed))) {
             problems.push(format!("{page}: {key} from {from:?} lands on {landed:?}, not {to:?}"));
         }
     }
@@ -570,8 +574,12 @@ fn picker_problems(
         tab.groups.iter().flat_map(|group| &group.columns).flat_map(|column| {
             column.fields.iter().map(|field| (column.heading.as_deref(), field))
         });
+    let shown = tab.chosen_tab().map(|label| label.title.as_str());
     let problems = fields.filter_map(|(heading, field)| {
         let UiFieldControl::Choice { choices } = &field.control else { return None };
+        if is_field_not_live(shown, &field.label) {
+            return None;
+        }
         let Some(choices) = choices else {
             return Some(format!("{page}: {}'s choices were not read", field.label));
         };
@@ -659,13 +667,10 @@ fn a_clips_patterns_are_a_tab_of_their_own_beside_settings_and_open_on_enter() {
     );
 }
 
-/// The reader on the track's Musician tab, its cursor on a gauge that starts at none.
-fn on_looseness() -> UiDescriptionReader {
-    let mut reader = UiDescriptionReader::new();
-    let track = "chords";
-    reader.click(track, UiClickCount::Double);
-    reader.click("Musician", UiClickCount::Single);
-    assert!(reader.click("Looseness", UiClickCount::Single));
+/// The reader on a submixer's page, still drawn from its capture, its cursor on a gauge that starts at none.
+fn on_amount() -> UiDescriptionReader {
+    let mut reader = UiDescriptionReader::opened_on(Some(UiCaptureStart::Page(MIXER_PAGE.into())));
+    assert!(reader.click(AMOUNT, UiClickCount::Single));
     reader
 }
 
@@ -678,34 +683,32 @@ fn gauge_fraction(reader: &UiDescriptionReader, label: &str) -> Option<f64> {
 
 #[test]
 fn the_brackets_step_a_gauge_by_a_twentieth_and_a_step_past_its_end_is_refused() {
-    let mut reader = on_looseness();
+    let mut reader = on_amount();
     let (none, a_twentieth) = (0.0, 0.05);
     reader.press(LEFT_BRACKET);
-    assert_eq!(gauge_fraction(&reader, "Looseness"), Some(none));
+    assert_eq!(gauge_fraction(&reader, AMOUNT), Some(none));
     let refusal = reader.info_bar().expect("the info bar is described");
     assert!(refusal.is_refusal);
     assert_eq!(refusal.text, "the name (lead) is already in use");
     reader.press(RIGHT_BRACKET);
-    assert_eq!(gauge_fraction(&reader, "Looseness"), Some(a_twentieth));
-    assert_eq!(reader.value("Looseness"), Some("5%"));
+    assert_eq!(gauge_fraction(&reader, AMOUNT), Some(a_twentieth));
+    assert_eq!(reader.value(AMOUNT), Some("5%"));
     assert!(!reader.info_bar().expect("the info bar is described").is_refusal);
 }
 
 #[test]
 fn a_drag_sets_a_gauge_to_the_place_dragged_to() {
-    let mut reader = on_looseness();
+    let mut reader = on_amount();
     let place = 0.42;
-    assert!(reader.drag("Loudness", place));
-    assert_eq!(gauge_fraction(&reader, "Loudness"), Some(place));
-    assert_eq!(reader.value("Loudness"), Some("42%"));
-    assert_eq!(reader.cursor(), Some(field_place(Some("Touch"), "Loudness")));
+    assert!(reader.drag(AMOUNT, place));
+    assert_eq!(gauge_fraction(&reader, AMOUNT), Some(place));
+    assert_eq!(reader.value(AMOUNT), Some("42%"));
+    assert_eq!(reader.cursor(), Some(field_place(None, AMOUNT)));
 }
 
 #[test]
 fn enter_flips_a_toggle() {
-    let mut reader = UiDescriptionReader::new();
-    let track = "chords";
-    reader.click(track, UiClickCount::Double);
+    let mut reader = UiDescriptionReader::opened_on(Some(UiCaptureStart::Page(MIXER_PAGE.into())));
     assert!(reader.move_to("Mute"));
     reader.press(ENTER);
     assert_eq!(

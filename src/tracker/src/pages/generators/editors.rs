@@ -49,12 +49,10 @@ pub(crate) const TABBED_PAGES: &[&str] = &[generators::ACCOMPANIMENT];
 pub(crate) type TableRows = fn(&App, &GeneratorRef) -> Vec<Field>;
 
 /// How a generator's tab draws one kind's settings its rows cannot say alone: those drawn by fields of their own, found
-/// before the settings every kind shares; those drawn at the tab's top, under its Enabled, as a Mode; and those drawn as
-/// a table of rows of their own, as a Musician's sections.
+/// before the settings every kind shares, and those drawn as a table of rows of their own, as a Musician's sections.
 struct KindDrawing {
     kind: &'static str,
     specs: &'static [SettingSpec<GeneratorRef>],
-    top: &'static [SettingId],
     tables: &'static [(SettingId, TableRows)],
 }
 
@@ -74,17 +72,14 @@ static MUSICIAN_SETTINGS: &[SettingSpec<GeneratorRef>] =
 
 /// How each kind of generator draws its settings its own way, by the kind.
 static KIND_DRAWINGS: &[KindDrawing] = &[
-    KindDrawing { kind: generators::CHORDS, specs: &[], top: &[chords::MODE.id()], tables: &[] },
     KindDrawing {
         kind: generators::ACCOMPANIMENT,
         specs: &[built(accompaniment::BAR.id(), guitar_bar_field)],
-        top: &[accompaniment::MODE.id()],
         tables: &[],
     },
     KindDrawing {
         kind: generators::MUSICIAN,
         specs: MUSICIAN_SETTINGS,
-        top: &[],
         tables: &[(musician::BY_SECTION.id(), section_rows)],
     },
 ];
@@ -98,11 +93,6 @@ fn drawing_of(kind: Option<&str>) -> Option<&'static KindDrawing> {
 pub(crate) fn spec_of(kind: Option<&str>, setting: SettingId) -> Option<SettingSpec<GeneratorRef>> {
     let own = drawing_of(kind).map_or(&[][..], |drawing| drawing.specs);
     own.iter().chain(SETTINGS).copied().find(|spec| spec.setting == setting)
-}
-
-/// Whether a kind of generator draws a setting at its tab's top, under its Enabled.
-pub(crate) fn is_drawn_on_top(kind: Option<&str>, setting: SettingId) -> bool {
-    drawing_of(kind).is_some_and(|drawing| drawing.top.contains(&setting))
 }
 
 /// The rows a kind of generator draws a setting as, where it draws it as a table of its own.

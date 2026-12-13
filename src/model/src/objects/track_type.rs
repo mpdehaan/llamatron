@@ -12,6 +12,8 @@ use llamatron_strings::{errors, labels};
 use llamatron_synthesis::synth::oscillators::Suitability;
 
 use crate::file::constants::file_format::{TrackTypeWords, TrackWords};
+use crate::objects::generators::constants::generators;
+use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
 /// Notes, one drum that a pattern's notes tune, or a kit of drums.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -60,6 +62,30 @@ impl TrackType {
             TrackType::Normal => Suitability::Any,
             TrackType::Drum => Suitability::Drum,
             TrackType::Kit => Suitability::Kit,
+        }
+    }
+
+    /// The generators built into a track of the kind and its clips, in the order of their tabs.
+    pub fn built_in_kinds(self) -> Vec<&'static str> {
+        let mut kinds: Vec<(i64, &'static str)> = GENERATOR_REGISTRY
+            .iter()
+            .filter(|entry| self.suits(entry.name))
+            .filter_map(|entry| entry.built_in_place.map(|place| (place, entry.name)))
+            .collect();
+        kinds.sort();
+        kinds.into_iter().map(|(_, name)| name).collect()
+    }
+
+    /// Whether a kind of generator is offered on a track of the kind: a drum track, a kit or a single drum, has no
+    /// chords, strumming or melodic phrasing for Chords, Accompaniment and Phrasing to work on, and a kit no pitches for
+    /// an arp.
+    pub fn suits(self, generator: &str) -> bool {
+        let melodic = [generators::CHORDS, generators::ACCOMPANIMENT, generators::PHRASING];
+        let pitched = [generators::ARP];
+        match self {
+            TrackType::Normal => true,
+            TrackType::Drum => !melodic.contains(&generator),
+            TrackType::Kit => !melodic.contains(&generator) && !pitched.contains(&generator),
         }
     }
 }

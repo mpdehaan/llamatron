@@ -9,3 +9,4 @@ pub mod details;
 pub mod lists;
 pub mod pages;
 pub mod tab_ids;
+pub mod track_page;

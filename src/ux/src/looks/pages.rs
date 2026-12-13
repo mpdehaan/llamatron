@@ -14,6 +14,7 @@ use llamatron_strings::{fill, named};
 use crate::description::details::{UiDetailsDescription, UiPageColor, UiPageStripe};
 use crate::looks::bespoke::describe_bespoke;
 use crate::looks::details::{describe_layout_page, UiLayoutPage};
+use crate::looks::track_page::describe_track_page;
 use crate::window::page_address::UiPageAddress;
 
 /// The page at an address as the open set shows it, on the tab of a title, else its first; None for a page still drawn
@@ -51,6 +52,7 @@ pub fn describe_live_page(
             Some(describe_layout_page(&chosen(page, tab), document))
         }
         UiPageAddress::Item { .. } => describe_bespoke(document, address),
+        UiPageAddress::Track { track } => describe_track_page(document, track, tab),
         _ => None,
     }
 }
@@ -69,10 +71,20 @@ mod tests {
     use crate::captured_pages::constants::CAPTURE_SET;
     use crate::captured_pages::page_capture::UiPageFile;
     use crate::description::details::UiFieldDescription;
+    use crate::testing::live_gaps::{is_field_not_live, is_side_not_live};
 
     /// A field as a person reads it: its label, its value, and where the value comes from.
     fn read(field: &UiFieldDescription) -> (String, String, Option<String>) {
         (field.label.clone(), field.value_text.clone(), field.source_text.clone())
+    }
+
+    /// The fields of a tab as a person reads them, those listed as not live yet left out.
+    fn readable<'a>(
+        fields: impl Iterator<Item = &'a UiFieldDescription>,
+        tab: Option<&str>,
+    ) -> Vec<(String, String, Option<String>)> {
+        let fields = fields.filter(|field| !is_field_not_live(tab, &field.label));
+        fields.map(read).collect()
     }
 
     /// Every page drawn from the set, on each of its tabs, shows what the text UI's page shows there: every field in its
@@ -89,11 +101,14 @@ mod tests {
         let mut walked = 0;
         for (address, captured) in tabs {
             let tab = captured.chosen_tab().map(|tab| tab.title.as_str());
+            if is_side_not_live(captured) {
+                continue;
+            }
             let Some(live) = describe_live_page(&document, address, tab) else {
                 continue;
             };
-            let live_fields: Vec<_> = live.fields().map(read).collect();
-            let captured_fields: Vec<_> = captured.fields().map(read).collect();
+            let live_fields = readable(live.fields(), tab);
+            let captured_fields = readable(captured.fields(), tab);
             assert_eq!(live_fields, captured_fields, "{address:?} on {tab:?}");
             assert_eq!(live.stripe, captured.stripe, "{address:?}");
             assert_eq!(titles(&live), titles(captured), "{address:?}");

@@ -10,7 +10,7 @@
 use std::ops::RangeInclusive;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting, SettingsTab};
 use llamatron_core::editing::kinds::choice::{ChoiceKind, NamedWords};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -499,14 +499,14 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
         ObjectSetting::of(&ROOT_IN_BASS),
         ObjectSetting::of(&RESTART),
     ])
-    .tab(
-        MSG_TAB_LABEL,
-        vec![
-            (None, vec![MODE.id()]),
+    .with_tab(SettingsTab {
+        label: MSG_TAB_LABEL,
+        top: vec![MODE.id()],
+        columns: vec![
             (Some(MSG_PROGRESSION_HEADING), vec![EVERY.id(), PROGRESSION.id()]),
             (Some(MSG_FOLLOW_HEADING), vec![CHORDS_FROM.id()]),
             (Some(MSG_AUTOCHORD_HEADING), vec![AUTO_CHORD.id(), NOTE_ON_TOP.id()]),
             (Some(MSG_VOICING_HEADING), voicing),
         ],
-    )
+    })
 }

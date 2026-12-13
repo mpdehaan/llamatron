@@ -11,7 +11,7 @@ use llamatron_core::editing::described::SettingsTab;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
-use llamatron_session::document::addressed::AddressedObject;
+use llamatron_session::document::addressed::SettingRows;
 use llamatron_session::document::shown_numbers::whole_part;
 use llamatron_session::document::shown_rows::{shown_row, ShownValue};
 use llamatron_session::document::Document;
@@ -19,7 +19,7 @@ use llamatron_strings::{fill, labels, named};
 
 use crate::description::details::{
     UiColumnDescription, UiColumnGroupDescription, UiColumnMeasure, UiDetailsDescription,
-    UiFieldChoice, UiFieldChoices, UiFieldControl, UiFieldDescription, UiPageStripe,
+    UiFieldChoice, UiFieldChoices, UiFieldControl, UiFieldDescription, UiPageColor, UiPageStripe,
     UiTabBoxMeasure, UiTabLabel,
 };
 use crate::looks::tab_ids::tab_id;
@@ -27,7 +27,7 @@ use crate::window::targets::UiTargetId;
 
 /// A page of an addressed object, as its look draws it: the object, its stripe, its tabs as its layout places them, the
 /// tab shown, and the name it is called by where the page renames it, which its first tab shows.
-pub struct UiLayoutPage<'a, T> {
+pub struct UiLayoutPage<'a, T: ?Sized> {
     pub address: &'a T,
     pub stripe: UiPageStripe,
     pub tabs: Vec<SettingsTab>,
@@ -49,11 +49,71 @@ impl UiDetailsNumbers {
 }
 
 /// The page as the open set shows it, the cursor on the tab shown.
-pub fn describe_layout_page<T: AddressedObject>(
+pub fn describe_layout_page<T: SettingRows + ?Sized>(
     page: &UiLayoutPage<'_, T>,
     document: &Document,
 ) -> UiDetailsDescription {
+    describe_on_side(page, None, document)
+}
+
+/// A page's row of sides, such as a track's Track and Instrument, each by its title, and the side shown.
+pub struct UiSides {
+    pub titles: &'static [&'static str],
+    pub chosen: usize,
+}
+
+/// A tab of a page whose tabs show the rows of different things, such as a track's own tabs and its generators': how
+/// it places its settings, whose rows it shows, its mark where it has one, and whether it starts a group of tabs.
+pub struct UiSourcedTab<'a> {
+    pub placed: SettingsTab,
+    pub rows: Box<dyn SettingRows + 'a>,
+    pub is_on: Option<bool>,
+    pub is_group_start: bool,
+}
+
+/// A page of such tabs: its stripe, its sides where it has them, its tabs, and the name its first tab shows.
+pub struct UiSourcedPage<'a> {
+    pub stripe: UiPageStripe,
+    pub sides: Option<UiSides>,
+    pub tabs: Vec<UiSourcedTab<'a>>,
+    pub name: Option<String>,
+}
+
+/// The page as the open set shows it on the tab of a title, else on its first, the cursor on the tab shown; None for a
+/// page of no tabs.
+pub fn describe_sourced_page(
+    page: UiSourcedPage<'_>,
+    title: Option<&str>,
+    document: &Document,
+) -> Option<UiDetailsDescription> {
+    let chosen = page.tabs.iter().position(|tab| Some(tab.placed.label) == title).unwrap_or(0);
+    let marks: Vec<_> = page.tabs.iter().map(|tab| (tab.is_on, tab.is_group_start)).collect();
+    let tabs = page.tabs;
+    let shown = tabs.get(chosen)?;
+    let placed = tabs.iter().map(|tab| tab.placed.clone()).collect();
+    let layout = UiLayoutPage {
+        address: shown.rows.as_ref(),
+        stripe: page.stripe,
+        tabs: placed,
+        chosen,
+        name: page.name,
+    };
+    let mut described = describe_on_side(&layout, page.sides.as_ref(), document);
+    for (label, (is_on, is_group_start)) in described.tabs.iter_mut().zip(marks) {
+        label.is_on = is_on;
+        label.is_group_start = is_group_start;
+    }
+    Some(described)
+}
+
+/// The page on a side where it has sides, the sides numbered first.
+fn describe_on_side<T: SettingRows + ?Sized>(
+    page: &UiLayoutPage<'_, T>,
+    sides: Option<&UiSides>,
+    document: &Document,
+) -> UiDetailsDescription {
     let mut numbers = UiDetailsNumbers::default();
+    let sides = sides.map(|sides| side_labels(sides, page.stripe.color, &mut numbers));
     let tabs = tab_labels(page, &mut numbers);
     let mut groups = Vec::new();
     if let Some(name) = page.name.as_ref().filter(|_| page.chosen == 0) {
@@ -69,7 +129,7 @@ pub fn describe_layout_page<T: AddressedObject>(
         list: None,
         grid: None,
         sections: Vec::new(),
-        sides: Vec::new(),
+        sides: sides.unwrap_or_default(),
         tabs,
         tab_box: UiTabBoxMeasure { rows },
         groups,
@@ -79,8 +139,30 @@ pub fn describe_layout_page<T: AddressedObject>(
     }
 }
 
+/// A page's sides, the one shown chosen.
+fn side_labels(
+    sides: &UiSides,
+    color: UiPageColor,
+    numbers: &mut UiDetailsNumbers,
+) -> Vec<UiTabLabel> {
+    let label = |(place, title): (usize, &&'static str)| {
+        Some(UiTabLabel {
+            target: numbers.target(),
+            id: tab_id(title, color)?,
+            title: title.to_string(),
+            is_chosen: place == sides.chosen,
+            is_group_start: place == 0,
+            is_on: None,
+        })
+    };
+    sides.titles.iter().enumerate().filter_map(label).collect()
+}
+
 /// The page's tabs in its layout's order, each of a kind the window draws, the chosen one marked.
-fn tab_labels<T>(page: &UiLayoutPage<'_, T>, numbers: &mut UiDetailsNumbers) -> Vec<UiTabLabel> {
+fn tab_labels<T: ?Sized>(
+    page: &UiLayoutPage<'_, T>,
+    numbers: &mut UiDetailsNumbers,
+) -> Vec<UiTabLabel> {
     let label = |(place, tab): (usize, &SettingsTab)| {
         Some(UiTabLabel {
             target: numbers.target(),
@@ -109,14 +191,14 @@ fn name_group(name: &str, numbers: &mut UiDetailsNumbers) -> UiColumnGroupDescri
 
 /// A tab's column groups: the settings it shows above its columns, where it has any, then its columns side by side,
 /// each of the rows that show for the object as it is.
-fn tab_groups<T: AddressedObject>(
+fn tab_groups<T: SettingRows + ?Sized>(
     address: &T,
     tab: &SettingsTab,
     document: &Document,
     numbers: &mut UiDetailsNumbers,
 ) -> Vec<UiColumnGroupDescription> {
     let mut fields = |ids: &[SettingId]| {
-        let rows = ids.iter().filter_map(|id| address.row_facts(document, *id));
+        let rows = ids.iter().filter_map(|id| address.row(document, *id));
         let mut fields = Vec::new();
         for row in rows.filter(|row| row.is_visible) {
             match row.control {
@@ -166,7 +248,7 @@ fn field_of(row: &ResolvedRow, document: &Document, target: UiTargetId) -> UiFie
     let ShownValue { text, source } = shown_row(row, document.setlist());
     UiFieldDescription {
         target,
-        label: row.short_label.unwrap_or(row.label).to_string(),
+        label: row.label_with_number(row.short_label.unwrap_or(row.label)),
         value_text: text,
         control: control_of(row),
         source_text: source.map(|source| source.source_text()),

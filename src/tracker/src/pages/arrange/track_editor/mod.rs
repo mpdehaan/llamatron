@@ -21,7 +21,7 @@ use crate::fields::{layout, NameLayout, PageLayout, SettingsPage};
 use crate::keybindings::{KeyClass, TrackEditor as Keys};
 use crate::page_core::app::TrackSide;
 use crate::page_core::page::{editing_caption, named_exists, HasKeyClass, Identity};
-use crate::pages::arrange::arrange_tabs::{built_in_kinds, is_built_in_on, tab_label_of};
+use crate::pages::arrange::arrange_tabs::{is_built_in_on, tab_label_of};
 use crate::pages::arrange::track_sides::{open_side, track_sides, SideCursor};
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::prelude::*;
@@ -135,7 +135,9 @@ impl SettingsPage for TrackEditor {
         };
         let mut tabs: Vec<_> = Track::placed().into_iter().map(layout::TabLayout::placed).collect();
         // The generators after a gap from the track's own settings.
-        let generator_tabs = built_in_kinds(track.get(&TRACK_TYPE))
+        let generator_tabs = track
+            .get(&TRACK_TYPE)
+            .built_in_kinds()
             .into_iter()
             .filter_map(|kind| self.built_in_tab(app, kind));
         for (place, tab) in generator_tabs.enumerate() {

@@ -5,6 +5,7 @@
 //! its rows described, and the settings changed through their own setters.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::described::SettingsTab;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
@@ -12,7 +13,7 @@ use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::objects::generators::{GeneratorSettings, GeneratorSettingsContext, ENABLED};
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
-use crate::document::addressed::EditScope;
+use crate::document::addressed::{EditScope, SettingRows};
 use crate::document::addresses::GeneratorOwner;
 use crate::document::history::Renames;
 use crate::document::Document;
@@ -78,6 +79,34 @@ impl GeneratorAddress {
         Some(ResolvedRow::of(&row, &settings, &self.context(), &settings))
     }
 
+    /// The generator's tab as it stands: its Enabled at its top, standing in for the tab's mark, above the settings its
+    /// layout draws there that show, then its columns of the others that show, a column left out where it shows none of
+    /// its own, only settings another column holds too, so that a setting two modes' columns hold shows in the column of
+    /// the mode in force; None for no kind.
+    pub fn shown_tab(&self, document: &Document) -> Option<SettingsTab> {
+        let settings = self.settings(document)?;
+        let layout = settings.layout()?;
+        let mut placed = layout.tab_placements().into_iter().next()?;
+        let context = self.context();
+        let is_shown = |id: &SettingId| {
+            layout.setting(*id).is_some_and(|row| row.is_visible(&settings, &context))
+        };
+        let columns_holding =
+            |id: &SettingId| placed.columns.iter().filter(|(_, ids)| ids.contains(id)).count();
+        let shows_its_own =
+            |ids: &[SettingId]| ids.iter().any(|id| is_shown(id) && columns_holding(id) == 1);
+        let columns = placed
+            .columns
+            .iter()
+            .filter(|(_, ids)| shows_its_own(ids))
+            .map(|(heading, ids)| (*heading, ids.iter().copied().filter(is_shown).collect()))
+            .collect();
+        placed.columns = columns;
+        let on_top = placed.top.iter().copied().filter(is_shown);
+        placed.top = std::iter::once(ENABLED.id()).chain(on_top).collect();
+        Some(placed)
+    }
+
     /// Whether the generator plays: as it is written, else as its Enabled plays where it stands.
     pub fn is_enabled(&self, document: &Document) -> bool {
         let Some(facts) = self.row_facts(document, ENABLED.id()) else { return false };
@@ -126,5 +155,11 @@ impl GeneratorAddress {
                 holder.write_built_in_in(edited, kind, Some(&changed))
             }
         }
+    }
+}
+
+impl SettingRows for GeneratorAddress {
+    fn row(&self, document: &Document, setting: SettingId) -> Option<ResolvedRow> {
+        self.row_facts(document, setting)
     }
 }

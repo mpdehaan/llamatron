@@ -57,6 +57,8 @@ pub const MSG_WINDOW_FILE_SETTINGS_CAPTION: &str = "File Settings (All Songs In 
 pub const ERR_WINDOW_UNREADABLE_PAGES: &str = "These pages could not be read";
 /// What parts an action's keys where it has more than one, as the tracker shows them.
 pub const MSG_WINDOW_KEYS_JOINED: &str = "/";
+/// The caption of a track's own page, on its Track side.
+pub const MSG_WINDOW_TRACK_CAPTION: &str = "Editing Track: {name}";
 
 /// The menus' titles.
 pub const MSG_WINDOW_MENU_APP: &str = "llamatron";

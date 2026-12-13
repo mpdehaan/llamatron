@@ -34,7 +34,7 @@ use crate::fields::{
 use crate::keybindings::{ClipPage as Keys, KeyClass};
 use crate::page_core::page::{editing_caption, HasKeyClass, Identity, ReportedTime};
 use crate::pages::arrange::arrange_page::new_pattern_steps;
-use crate::pages::arrange::arrange_tabs::{built_in_kinds, is_built_in_on, tab_label_of};
+use crate::pages::arrange::arrange_tabs::{is_built_in_on, tab_label_of};
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::listening::{self, is_listening, listen, stop_listening, ListenKey};
 use crate::pages::pattern::open_clip_pattern;
@@ -86,7 +86,7 @@ impl SettingsPage for ClipPage {
             TabLayout::Columns { label: labels::MSG_SETTINGS_TAB, top: Vec::new(), columns };
         let mut tabs = vec![settings];
         tabs.extend(ClipSlot::placed().into_iter().map(TabLayout::placed));
-        for kind in built_in_kinds(kind) {
+        for kind in kind.built_in_kinds() {
             tabs.extend(self.built_in_tab(app, kind).map(TabLayout::Custom));
         }
         tabs.push(TabLayout::placed(scene::chains_tab()));

@@ -173,10 +173,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     /// such as a track's CC 2.
     fn label(&self) -> String {
         let Some(facts) = self.facts.as_ref() else { return String::new() };
-        match facts.number {
-            Some(number) => named(facts.label, &[(fill::NUMBER, number.into())]),
-            None => facts.label.to_string(),
-        }
+        facts.label_with_number(facts.label)
     }
 
     /// What the setting's picker says beside its values, as its row declares it.

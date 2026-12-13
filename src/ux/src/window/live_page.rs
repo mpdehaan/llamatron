@@ -72,24 +72,29 @@ fn press(
     }
 }
 
-/// Show a tab by its title; false where the page has none by that title.
+/// Show a tab or a side by its title, a side on its first tab, the visit remembering it; false where the page has none
+/// by that title.
 fn show(details: &UiDetailsDescription, visit: &mut UiPageVisit, title: &str) -> bool {
-    let is_tab = details.tabs.iter().any(|tab| tab.title == title);
-    if is_tab {
+    let is_shown = details.sides.iter().chain(&details.tabs).any(|tab| tab.title == title);
+    if is_shown {
         visit.tab = Some(title.to_string());
     }
-    is_tab
+    is_shown
 }
 
-/// Show the tab a number of places before or after a tab in its row, and say its title; none past either end.
+/// Show the tab or side a number of places before or after a tab or side in its row, and say its title; none past
+/// either end.
 fn beside(
     details: &UiDetailsDescription,
     visit: &mut UiPageVisit,
     title: &str,
     by: isize,
 ) -> Option<String> {
-    let at = details.tabs.iter().position(|tab| tab.title == title)?;
-    let next = details.tabs.get(at.checked_add_signed(by)?)?.title.clone();
+    let row = [&details.sides, &details.tabs]
+        .into_iter()
+        .find(|row| row.iter().any(|tab| tab.title == title))?;
+    let at = row.iter().position(|tab| tab.title == title)?;
+    let next = row.get(at.checked_add_signed(by)?)?.title.clone();
     show(details, visit, &next).then_some(next)
 }
 
