@@ -13,8 +13,8 @@ use crate::editing::kind::ValueKind;
 use crate::editing::kinds::listed_word::ListedWordKind;
 use crate::editing::kinds::not_a_choice;
 use crate::editing::plain::PlainValue;
-use crate::editing::refusal::RefusalWithNearest;
 use crate::editing::setting::Wording;
+use crate::editing::value_error::NearestValueError;
 
 /// The list's words, and what each word is as a rational, in the list's notation.
 #[derive(Clone, Copy, Debug)]
@@ -58,7 +58,7 @@ impl ValueKind for ListedRationalKind {
         self.read(self.words.kind_default()).unwrap_or(Rational::ZERO)
     }
 
-    fn taken(&self, wording: &Wording, data: &Data) -> Result<Rational, RefusalWithNearest> {
+    fn taken(&self, wording: &Wording, data: &Data) -> Result<Rational, NearestValueError> {
         let word = self.words.taken(wording, data)?;
         self.read(word).ok_or_else(|| not_a_choice(wording, &[word], data))
     }

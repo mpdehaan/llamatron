@@ -6,9 +6,9 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::edited::{RowIndex, SavedObject, SavedObjectAccess, ShownColumn};
+use llamatron_core::editing::edited::{RowIndex, SavedObject, SavedObjectAccess, VisibleColumn};
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 
@@ -85,7 +85,7 @@ fn listed(oscillators: &[BasicOscillator]) -> Data {
 
 /// The page's columns of a part's data: the shown oscillator's, headed by its number. No engine's part config lists Basic's
 /// oscillators, so the part stands on nothing its part config gives.
-fn shown_columns(part: &Data, _starts: &Data) -> Vec<ShownColumn> {
+fn shown_columns(part: &Data, _starts: &Data) -> Vec<VisibleColumn> {
     let shown = BasicOscillators::from_data(part).shown_mut().to_data();
     let heading = named(text::MSG_OSCILLATOR_HEADING, &[(fill::NUMBER, SHOWN_NUMBER.into())]);
     let mut columns = (OSCILLATOR_EDITOR.columns)(&shown, &Data::Null);
@@ -96,7 +96,12 @@ fn shown_columns(part: &Data, _starts: &Data) -> Vec<ShownColumn> {
 }
 
 /// A part's data with a value stored through a row of the shown oscillator; refused where that oscillator refuses it.
-fn stored(part: &Data, _starts: &Data, key: RowIndex, plain: &PlainValue) -> Result<Data, Refusal> {
+fn stored(
+    part: &Data,
+    _starts: &Data,
+    key: RowIndex,
+    plain: &PlainValue,
+) -> Result<Data, ValueError> {
     let mut oscillators = BasicOscillators::from_data(part);
     let shown = oscillators.shown_mut();
     *shown = BasicOscillator::from_data(&(OSCILLATOR_EDITOR.store)(
@@ -179,7 +184,7 @@ mod tests {
         assert_eq!(played_waves(&part_of(spec::BASIC, &[])), PLAYED);
         let shown = (EDITOR.columns)(&part_of(spec::BASIC, &[]), &Data::Null);
         let wave = shown.into_iter().flat_map(|column| column.rows).next();
-        let played = wave.map(|row| row.facts.played);
+        let played = wave.map(|row| row.facts.effective);
         assert_eq!(played, Some(PlainValue::Text(spec::SAW.to_string())));
     }
 }

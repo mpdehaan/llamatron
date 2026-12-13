@@ -23,7 +23,7 @@ pub mod tune;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format::SetSectionWords as SetSection;
 use llamatron_model::objects::choices::musician::BandPlayer;
@@ -149,7 +149,7 @@ impl<'c> SongWriter<'c> {
     /// where a song has the name.
     fn start(set: &Setlist, chart: &'c Chart, name: &str) -> Result<SongWriter<'c>, String> {
         let mut written = set.clone();
-        written.add_song(name, chart.frame.tempo).map_err(Refusal::into_message)?;
+        written.add_song(name, chart.frame.tempo).map_err(ValueError::into_message)?;
         Ok(SongWriter {
             set: written,
             song: name.to_string(),
@@ -181,7 +181,7 @@ impl SongWriter<'_> {
 
     /// Adds an item to the set; refused where an item of its section has the name.
     fn add_item(&mut self, section: &str, name: &str, item: Item) -> Result<(), String> {
-        self.set.add_item(section, name, item).map_err(Refusal::into_message)
+        self.set.add_item(section, name, item).map_err(ValueError::into_message)
     }
 
     /// Adds a track after the song's others, playing an instrument.
@@ -201,7 +201,7 @@ impl SongWriter<'_> {
         let Some(scene) = song.scene_mut(index) else {
             return Ok(index);
         };
-        scene.set(&scene::SECTION, Some(kind.scene_section())).map_err(Refusal::into_message)?;
+        scene.set(&scene::SECTION, Some(kind.scene_section())).map_err(ValueError::into_message)?;
         Ok(index)
     }
 
@@ -222,8 +222,8 @@ impl SongWriter<'_> {
         let Some(track) = self.track_mut(track) else {
             return Ok(());
         };
-        let on = switched_on(settings).map_err(Refusal::into_message)?;
-        track.set_built_in(kind, Some(&on)).map_err(Refusal::into_message)
+        let on = switched_on(settings).map_err(ValueError::into_message)?;
+        track.set_built_in(kind, Some(&on)).map_err(ValueError::into_message)
     }
 
     /// The song's key as a scale of the set in the song's scale, and the song's scale set to it; and the key the last
@@ -232,7 +232,7 @@ impl SongWriter<'_> {
         let frame = self.chart.frame;
         let scale_name = self.add_key_scale(frame.key)?;
         if let Some(song) = self.song_mut() {
-            song.set(&song::SCALE, Some(scale_name)).map_err(Refusal::into_message)?;
+            song.set(&song::SCALE, Some(scale_name)).map_err(ValueError::into_message)?;
         }
         if let Some(raised) = frame.raised_key {
             self.raised_scale = Some(self.add_key_scale(raised)?);
@@ -257,7 +257,7 @@ impl SongWriter<'_> {
     /// the set made for it.
     fn add_swing(&mut self) -> Result<(), String> {
         let swing = self.chart.frame.drummer.swing;
-        let Some(groove) = swing.groove().map_err(Refusal::into_message)? else {
+        let Some(groove) = swing.groove().map_err(ValueError::into_message)? else {
             return Ok(());
         };
         let mut name = swing.word().to_string();
@@ -266,7 +266,7 @@ impl SongWriter<'_> {
             self.add_item(SetSection::GROOVES, &name, Item::Groove(groove))?;
         }
         if let Some(song) = self.song_mut() {
-            song.set(&song::GROOVE, Some(name)).map_err(Refusal::into_message)?;
+            song.set(&song::GROOVE, Some(name)).map_err(ValueError::into_message)?;
         }
         Ok(())
     }
@@ -274,7 +274,7 @@ impl SongWriter<'_> {
     /// A key as a scale of the set in the song's scale; the scale's name.
     fn add_key_scale(&mut self, key: &str) -> Result<String, String> {
         let kind = self.chart.frame.scale_kind();
-        let scale = NamedScale::of(key, &kind).map_err(|problem| problem.refusal.into_message())?;
+        let scale = NamedScale::of(key, &kind).map_err(|problem| problem.error.into_message())?;
         let fills = [(fill::ROOT, key.into()), (fill::KIND, kind.as_str().into())];
         let scale_name = self.set.free_name(SetSection::SCALES, &named(MSG_WIZARD_SCALE, &fills));
         self.add_item(SetSection::SCALES, &scale_name, Item::Scale(scale))?;
@@ -292,7 +292,7 @@ impl SongWriter<'_> {
         let Some(scene) = self.scene_mut(index) else {
             return Ok(());
         };
-        scene.set(&scene::SCALE, Some(raised)).map_err(Refusal::into_message)
+        scene.set(&scene::SCALE, Some(raised)).map_err(ValueError::into_message)
     }
 
     /// A fading section's scene: its loudness ramped from quiet to full over its bars, or from full to quiet.
@@ -303,8 +303,8 @@ impl SongWriter<'_> {
         };
         match section.fade {
             Fade::Not => Ok(()),
-            Fade::In => fade_in(scene, bars).map_err(Refusal::into_message),
-            Fade::Out => fade_out(scene, bars).map_err(Refusal::into_message),
+            Fade::In => fade_in(scene, bars).map_err(ValueError::into_message),
+            Fade::Out => fade_out(scene, bars).map_err(ValueError::into_message),
         }
     }
 
@@ -312,24 +312,24 @@ impl SongWriter<'_> {
     fn add_tracks(&mut self) -> Result<(), String> {
         self.add_pitched_track(MSG_WIZARD_CHORDS_TRACK, GUIDE_SOUND)?;
         if let Some(guide) = self.track_mut(MSG_WIZARD_CHORDS_TRACK) {
-            guide.set(&track::MUTE, Some(true)).map_err(Refusal::into_message)?;
+            guide.set(&track::MUTE, Some(true)).map_err(ValueError::into_message)?;
         }
         self.add_pitched_track(MSG_WIZARD_TUNE_TRACK, self.chart.subgenre.tune_sound)?;
         for member in &self.chart.band {
-            let instrument = instrument_of(member).map_err(Refusal::into_message)?;
+            let instrument = instrument_of(member).map_err(ValueError::into_message)?;
             self.add_normal_track(member.style.track, &instrument)?;
         }
         for track in self.drum_tracks.clone() {
             let new_track =
                 NewTrack { name: track.track_name(), place: None, kind: TrackType::Drum };
-            self.add_track(&new_track, &track.instrument().map_err(Refusal::into_message)?);
+            self.add_track(&new_track, &track.instrument().map_err(ValueError::into_message)?);
         }
         Ok(())
     }
 
     /// A track of pitched notes, playing a General MIDI sound.
     fn add_pitched_track(&mut self, name: &str, sound: i64) -> Result<(), String> {
-        let instrument = Instrument::general_midi(Some(sound)).map_err(Refusal::into_message)?;
+        let instrument = Instrument::general_midi(Some(sound)).map_err(ValueError::into_message)?;
         self.add_normal_track(name, &instrument)
     }
 
@@ -405,9 +405,9 @@ impl SongWriter<'_> {
         let Some(mut drummer) = GeneratorSettings::of_kind(MUSICIAN) else {
             return Ok(());
         };
-        drummer.set(&PLAYER, Some(BandPlayer::Drummer)).map_err(Refusal::into_message)?;
+        drummer.set(&PLAYER, Some(BandPlayer::Drummer)).map_err(ValueError::into_message)?;
         drummer.put(&TUNE_FROM, Some(MSG_WIZARD_TUNE_TRACK.to_string()));
-        drummer.set(&LOOSENESS, Some(DRUMMER_LOOSENESS)).map_err(Refusal::into_message)?;
+        drummer.set(&LOOSENESS, Some(DRUMMER_LOOSENESS)).map_err(ValueError::into_message)?;
         for track in self.drum_tracks.clone() {
             self.set_track_built_in(track.track_name(), MUSICIAN, &drummer)?;
             self.add_drum_feel(track)?;
@@ -458,7 +458,7 @@ impl SongWriter<'_> {
             return Ok(());
         }
         let name = self.add_own_pattern(spot, MSG_WIZARD_TUNE_TRACK, tune_pattern(section)?)?;
-        let clip = clip_playing(&name, 1, &[]).map_err(Refusal::into_message)?;
+        let clip = clip_playing(&name, 1, &[]).map_err(ValueError::into_message)?;
         self.put_clip(spot.index, MSG_WIZARD_TUNE_TRACK, clip);
         Ok(())
     }
@@ -532,7 +532,8 @@ impl SongWriter<'_> {
         built_ins: &[(&str, &GeneratorSettings)],
     ) -> Result<(), String> {
         let pattern = self.shared_pattern(plan)?;
-        let clip = clip_playing(&pattern, plan.repeat, built_ins).map_err(Refusal::into_message)?;
+        let clip =
+            clip_playing(&pattern, plan.repeat, built_ins).map_err(ValueError::into_message)?;
         self.put_clip(spot.index, plan.track, clip);
         Ok(())
     }
@@ -629,7 +630,7 @@ impl SongWriter<'_> {
         own: SectionClip<'_>,
     ) -> Result<(), String> {
         let name = self.add_own_pattern(spot, own.track, own.pattern)?;
-        let clip = clip_playing(&name, 1, &[]).map_err(Refusal::into_message)?;
+        let clip = clip_playing(&name, 1, &[]).map_err(ValueError::into_message)?;
         self.put_clip(spot.index, own.track, clip);
         Ok(())
     }
@@ -856,7 +857,7 @@ impl<'a> SectionLine<'a> {
 
 /// A member's instrument: its General MIDI sound, an organ's played through the rotating speaker cabinet and an
 /// electric guitar's through a mild drive.
-fn instrument_of(member: &BandMember) -> Result<Instrument, Refusal> {
+fn instrument_of(member: &BandMember) -> Result<Instrument, ValueError> {
     let sound = member.sound;
     if member.style.musician.plays_organ() {
         return Instrument::general_midi_through(sound, ROTARY, &[]);
@@ -928,14 +929,14 @@ const FULL_LOUDNESS: i64 = 100;
 const FADED_LOUDNESS: i64 = 15;
 
 /// A scene's fade-in, from quiet to full over its bars.
-fn fade_in(scene: &mut Scene, bars: Option<i64>) -> Result<(), Refusal> {
+fn fade_in(scene: &mut Scene, bars: Option<i64>) -> Result<(), ValueError> {
     scene.set(&scene::VELOCITY_IN.start, Some(FADED_LOUDNESS))?;
     scene.set(&scene::VELOCITY_IN.end, Some(FULL_LOUDNESS))?;
     scene.set(&scene::VELOCITY_IN.over, bars)
 }
 
 /// A scene's fade-out, from full to quiet over its bars.
-fn fade_out(scene: &mut Scene, bars: Option<i64>) -> Result<(), Refusal> {
+fn fade_out(scene: &mut Scene, bars: Option<i64>) -> Result<(), ValueError> {
     scene.set(&scene::VELOCITY_OUT.start, Some(FULL_LOUDNESS))?;
     scene.set(&scene::VELOCITY_OUT.end, Some(FADED_LOUDNESS))?;
     scene.set(&scene::VELOCITY_OUT.over, bars)
@@ -1022,7 +1023,7 @@ fn clip_playing(
     pattern: &str,
     repeat: i64,
     built_ins: &[(&str, &GeneratorSettings)],
-) -> Result<ClipSlot, Refusal> {
+) -> Result<ClipSlot, ValueError> {
     let mut clip = ClipSlot::playing(pattern)?;
     clip.set_repeat(Some(repeat))?;
     for (kind, settings) in built_ins {
@@ -1032,7 +1033,7 @@ fn clip_playing(
 }
 
 /// A built-in generator's settings as a track or a clip holds them, switched on.
-fn switched_on(settings: &GeneratorSettings) -> Result<GeneratorSettings, Refusal> {
+fn switched_on(settings: &GeneratorSettings) -> Result<GeneratorSettings, ValueError> {
     let mut on = settings.clone();
     on.set(&ENABLED, Some(true))?;
     Ok(on)

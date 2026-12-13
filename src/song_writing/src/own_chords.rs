@@ -10,9 +10,9 @@ use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, O
 use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::optional_list::OptionalListKind;
-use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_music_theory::numeral::{
     Numeral, FLAT_III, FLAT_VI, FLAT_VII, I, II, III, IV, MINOR_IV, V, VI, VII,
@@ -120,7 +120,7 @@ impl ChosenChords {
         part: SectionKind,
         bar: usize,
         chord: Option<BarChord>,
-    ) -> Result<(), Refusal> {
+    ) -> Result<(), ValueError> {
         let mut kind_chords = self.of(part);
         let mut chords = kind_chords.get(&CHORDS);
         if chords.len() <= bar {

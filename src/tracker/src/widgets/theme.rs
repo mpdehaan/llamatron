@@ -17,7 +17,7 @@ pub(crate) enum TextRole {
     Edge,
     DimEdge,
     ChosenEdge,
-    Refusal,
+    ValueError,
     Cursor,
     ChordKey,
     ScaleKey,
@@ -43,7 +43,7 @@ pub(crate) fn style_of(role: TextRole) -> &'static str {
         TextRole::ScaleKey => Styles::SCALE_KEY,
         TextRole::Key => Styles::REVERSE,
         TextRole::ChosenEdge => Styles::SELECTED_EDGE,
-        TextRole::Refusal => Styles::REFUSAL,
+        TextRole::ValueError => Styles::REFUSAL,
         TextRole::Cursor => Styles::CURSOR,
     }
 }

@@ -6,24 +6,24 @@
 //! gap between groups. A row is its label, its value (the object's own getter and setter), the values it allows, the
 //! control that suits it, and when it shows. Nothing here is a terminal's: no widths, characters, colors or keys.
 
-pub mod above;
 pub mod allowed;
-pub(crate) mod band;
 pub(crate) mod column;
+pub(crate) mod column_group;
 pub mod control;
 pub mod described;
 pub mod edited;
 pub mod facts;
 pub mod format;
+pub mod inherited;
 pub mod kind;
 pub mod kinds;
 pub mod listing;
 pub mod plain;
-pub mod refusal;
 pub mod row;
 pub mod setting;
 pub mod settings;
-pub mod shown;
 pub(crate) mod tab;
 pub mod value;
+pub mod value_error;
+pub mod visibility;
 pub mod word;

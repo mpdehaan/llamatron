@@ -37,7 +37,7 @@ impl TextKind {
             TextKind::Faint => TextRole::Remark,
             TextKind::Playing => TextRole::Playing,
             TextKind::Sounding | TextKind::Soloed => TextRole::Sounding,
-            TextKind::Muted => TextRole::Refusal,
+            TextKind::Muted => TextRole::ValueError,
             TextKind::Stock => TextRole::Stock,
         }
     }

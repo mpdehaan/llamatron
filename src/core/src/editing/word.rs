@@ -10,12 +10,12 @@ pub trait ClosedSet: Copy + PartialEq + 'static {
     const WORDS: &'static [&'static str];
 
     /// The value's place in the table, counted from 0.
-    fn place(self) -> usize {
+    fn index(self) -> usize {
         Self::ALL.iter().position(|each| *each == self).unwrap_or_default()
     }
 
     fn word(self) -> &'static str {
-        Self::WORDS.get(self.place()).copied().unwrap_or_default()
+        Self::WORDS.get(self.index()).copied().unwrap_or_default()
     }
 
     /// The value a word stands for; None for a word that is none of them.

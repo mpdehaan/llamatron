@@ -9,7 +9,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
 use crate::data::Data;
-use crate::editing::refusal::Refusal;
+use crate::editing::value_error::ValueError;
 
 /// A setting's value as a front end shows and edits it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -85,8 +85,8 @@ pub trait AsPlain: Sized {
     fn from_plain(plain: &PlainValue) -> Option<Self>;
 
     /// The value a person's typed text stands for; refused where the text is none, or the value is never typed.
-    fn typed(_text: &str) -> Result<Self, Refusal> {
-        Err(Refusal::wrong_kind())
+    fn typed(_text: &str) -> Result<Self, ValueError> {
+        Err(ValueError::wrong_kind())
     }
 }
 
@@ -102,9 +102,10 @@ impl AsPlain for i64 {
         }
     }
 
-    fn typed(text: &str) -> Result<i64, Refusal> {
-        let refused =
-            || Refusal::new(named(errors::ERR_TYPED_NOT_AN_INTEGER, &[(fill::TEXT, text.into())]));
+    fn typed(text: &str) -> Result<i64, ValueError> {
+        let refused = || {
+            ValueError::new(named(errors::ERR_TYPED_NOT_AN_INTEGER, &[(fill::TEXT, text.into())]))
+        };
         text.trim().parse().map_err(|_| refused())
     }
 }
@@ -134,7 +135,7 @@ impl AsPlain for String {
         }
     }
 
-    fn typed(text: &str) -> Result<String, Refusal> {
+    fn typed(text: &str) -> Result<String, ValueError> {
         Ok(text.to_string())
     }
 }
@@ -153,10 +154,10 @@ impl AsPlain for Rational {
     }
 
     /// A whole number, a fraction such as 1/8, or a decimal.
-    fn typed(text: &str) -> Result<Rational, Refusal> {
+    fn typed(text: &str) -> Result<Rational, ValueError> {
         let text = text.trim();
         let refused =
-            || Refusal::new(named(errors::ERR_NOT_A_LENGTH, &[(fill::TEXT, text.into())]));
+            || ValueError::new(named(errors::ERR_NOT_A_LENGTH, &[(fill::TEXT, text.into())]));
         Rational::parse(text).map_err(|_| refused())
     }
 }
@@ -187,7 +188,7 @@ impl<T: AsPlain> AsPlain for Option<T> {
         }
     }
 
-    fn typed(text: &str) -> Result<Option<T>, Refusal> {
+    fn typed(text: &str) -> Result<Option<T>, ValueError> {
         T::typed(text).map(Some)
     }
 }

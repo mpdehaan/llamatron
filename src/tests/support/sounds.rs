@@ -4,7 +4,7 @@
 //! A built-in sound and its instrument built as data, never written as text, and the rows a part's object shows.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::edited::{SavedObjectAccess, ShownRow};
+use llamatron_core::editing::edited::{SavedObjectAccess, VisibleRow};
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_model::file::constants::file_format::{
@@ -46,7 +46,7 @@ pub fn built_in(sound: Data) -> Instrument {
 }
 
 /// The rows an object's page shows for a part's data, as it stands, every column's one after another.
-pub fn shown_rows(editor: &SavedObjectAccess, data: &Data) -> Vec<ShownRow> {
+pub fn shown_rows(editor: &SavedObjectAccess, data: &Data) -> Vec<VisibleRow> {
     (editor.columns)(data, &Data::Null).into_iter().flat_map(|column| column.rows).collect()
 }
 
@@ -58,7 +58,7 @@ pub fn moved(facts: &ResolvedRow) -> Vec<PlainValue> {
     if let Some((lowest, highest)) = facts.range {
         return vec![PlainValue::Whole(lowest), PlainValue::Whole(highest)];
     }
-    match facts.played {
+    match facts.effective {
         PlainValue::Flag(_) => vec![PlainValue::Flag(false), PlainValue::Flag(true)],
         _ => Vec::new(),
     }

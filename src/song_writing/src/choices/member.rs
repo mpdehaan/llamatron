@@ -5,8 +5,8 @@
 //! Musician's touch settings a person sets over what its kind sets and, for the lead, how it doubles the last chorus;
 //! each left out where the subgenre's, or the kind's, stands.
 
-use llamatron_core::editing::above::InheritedFrom;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -74,7 +74,7 @@ impl<'a> HasLayout<WizardChoicesContext<'a>> for MemberChoices {
         entries.push(
             ObjectSetting::of(&DOUBLE)
                 .when_in(has_last_chorus)
-                .from_above(InheritedFrom::Subgenre, |_, at| {
+                .inherited_from(InheritedFrom::Subgenre, |_, at| {
                     word_or_nothing(at.chart.subgenre_double(at.place))
                 }),
         );
@@ -87,11 +87,11 @@ fn player_entries<'a>() -> Vec<ObjectSetting<MemberChoices, WizardChoicesContext
     vec![
         // Every player of the subgenre's band plays, until a person leaves one out.
         ObjectSetting::of(&PLAYS)
-            .from_above(InheritedFrom::Subgenre, |_, _| PlainValue::Flag(true)),
-        ObjectSetting::of(&TYPE).from_above(InheritedFrom::Subgenre, |_, at| {
+            .inherited_from(InheritedFrom::Subgenre, |_, _| PlainValue::Flag(true)),
+        ObjectSetting::of(&TYPE).inherited_from(InheritedFrom::Subgenre, |_, at| {
             word_or_nothing(at.member().map(|member| member.style.player_type))
         }),
-        ObjectSetting::of(&SOUND).from_above(InheritedFrom::Subgenre, |_, at| {
+        ObjectSetting::of(&SOUND).inherited_from(InheritedFrom::Subgenre, |_, at| {
             at.member().map_or(PlainValue::Nothing, |member| PlainValue::Whole(member.style.sound))
         }),
     ]
@@ -102,23 +102,24 @@ fn player_entries<'a>() -> Vec<ObjectSetting<MemberChoices, WizardChoicesContext
 fn touch_entries<'a>() -> Vec<ObjectSetting<MemberChoices, WizardChoicesContext<'a>>> {
     vec![
         ObjectSetting::of(&ACTIVITY)
-            .from_above(InheritedFrom::Type, |_, at| at.typed(ACTIVITY.id())),
+            .inherited_from(InheritedFrom::Type, |_, at| at.typed(ACTIVITY.id())),
         ObjectSetting::of(&LOUDNESS)
-            .from_above(InheritedFrom::Type, |_, at| at.typed(LOUDNESS.id())),
+            .inherited_from(InheritedFrom::Type, |_, at| at.typed(LOUDNESS.id())),
         ObjectSetting::of(&LOOSENESS)
-            .from_above(InheritedFrom::Type, |_, at| at.typed(LOOSENESS.id())),
+            .inherited_from(InheritedFrom::Type, |_, at| at.typed(LOOSENESS.id())),
         ObjectSetting::of(&GIVES_WAY)
-            .from_above(InheritedFrom::Type, |_, at: &WizardChoicesContext<'_>| {
+            .inherited_from(InheritedFrom::Type, |_, at: &WizardChoicesContext<'_>| {
                 at.typed(GIVES_WAY.id())
             })
-            .left_out_shown_as(|_, at| at.instruments(GIVES_WAY.id())),
-        ObjectSetting::of(&ACCENTS).from_above(InheritedFrom::Type, |_, at| at.typed(ACCENTS.id())),
+            .unset_label(|_, at| at.instruments(GIVES_WAY.id())),
+        ObjectSetting::of(&ACCENTS)
+            .inherited_from(InheritedFrom::Type, |_, at| at.typed(ACCENTS.id())),
         ObjectSetting::of(&NOTES)
-            .from_above(InheritedFrom::Type, |_, at: &WizardChoicesContext<'_>| {
+            .inherited_from(InheritedFrom::Type, |_, at: &WizardChoicesContext<'_>| {
                 at.typed(NOTES.id())
             })
-            .left_out_shown_as(|_, at| at.instruments(NOTES.id())),
-        ObjectSetting::of(&RANGE).from_above(InheritedFrom::Type, |_, at| at.typed(RANGE.id())),
+            .unset_label(|_, at| at.instruments(NOTES.id())),
+        ObjectSetting::of(&RANGE).inherited_from(InheritedFrom::Type, |_, at| at.typed(RANGE.id())),
     ]
 }
 

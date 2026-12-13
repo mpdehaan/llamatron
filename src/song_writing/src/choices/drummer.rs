@@ -4,8 +4,8 @@
 //! A person's choices about the drummer: the grid the band and drums play on, the swing, the drummer's feel and how the
 //! drummer fills, each left out where the subgenre's stands.
 
-use llamatron_core::editing::above::InheritedFrom;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::kind::ValueKind as _;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::setting::Setting;
@@ -57,16 +57,16 @@ impl<'a> HasLayout<WizardChoicesContext<'a>> for DrummerChoices {
         ObjectLayout::column(
             labels::MSG_WIZARD_BAND_TAB,
             vec![
-                ObjectSetting::of(&GRID).from_above(InheritedFrom::Subgenre, |_, at| {
+                ObjectSetting::of(&GRID).inherited_from(InheritedFrom::Subgenre, |_, at| {
                     GRID.kind().to_plain(&at.chart.subgenre.grid)
                 }),
-                ObjectSetting::of(&SWING).from_above(InheritedFrom::Subgenre, |_, at| {
+                ObjectSetting::of(&SWING).inherited_from(InheritedFrom::Subgenre, |_, at| {
                     SWING.kind().to_plain(&at.chart.subgenre.swing)
                 }),
-                ObjectSetting::of(&FEEL).from_above(InheritedFrom::Subgenre, |_, at| {
+                ObjectSetting::of(&FEEL).inherited_from(InheritedFrom::Subgenre, |_, at| {
                     FEEL.kind().to_plain(&at.chart.subgenre.drums.feel)
                 }),
-                ObjectSetting::of(&FILLS).from_above(InheritedFrom::Subgenre, |_, at| {
+                ObjectSetting::of(&FILLS).inherited_from(InheritedFrom::Subgenre, |_, at| {
                     FILLS.kind().to_plain(&at.chart.subgenre.drums.fills)
                 }),
             ],

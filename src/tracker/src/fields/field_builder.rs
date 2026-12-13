@@ -7,10 +7,10 @@
 use std::rc::Rc;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::above::InheritedFrom;
 use llamatron_core::editing::control::{ControlKind, Gauge};
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::format::Format;
+use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::plain;
 
 use crate::dialogs::rename::NameQuestion;
@@ -145,7 +145,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             spec,
             // A value is left out at the default only where leaving it out plays the default, not a value from above.
             omitted_default: default
-                .filter(|_| facts.as_ref().is_none_or(|facts| facts.above.is_none())),
+                .filter(|_| facts.as_ref().is_none_or(|facts| facts.inherited.is_none())),
             format,
             chooses_numbers: facts.as_ref().is_some_and(ResolvedRow::chooses_numbers),
         };
@@ -178,7 +178,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
 
     /// The name a value of the setting shows by: its row's choice's, else as it is stored.
     fn shown_name(&self, value: &str) -> String {
-        let named = self.facts.as_ref().and_then(|facts| facts.shown_name(value));
+        let named = self.facts.as_ref().and_then(|facts| facts.value_label(value));
         named.unwrap_or_else(|| value.to_string())
     }
 
@@ -190,7 +190,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
 
     /// Where the setting's value comes from when the object leaves it out, and the value there, as text.
     fn above_value(&self) -> Option<(InheritedFrom, String)> {
-        let (above, value) = self.facts.as_ref()?.above.clone()?;
+        let (above, value) = self.facts.as_ref()?.inherited.clone()?;
         Some((above, value.choice_text().unwrap_or_default()))
     }
 
@@ -221,7 +221,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
 
     fn unset_text(&self) -> String {
         let spec = self.spec();
-        if let Some(text) = self.facts.as_ref().and_then(|facts| facts.left_out_text.clone()) {
+        if let Some(text) = self.facts.as_ref().and_then(|facts| facts.unset_text.clone()) {
             return text;
         }
         if let Some((above, value)) = self.above_value() {
@@ -248,8 +248,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     fn attach_default_clear(&self, field: &mut field::Field) {
         let has_default = self.default_value().is_some() || self.writer.omitted_default.is_some();
         let offers_left_out = self.spec().none_label.is_some();
-        let has_left_out_text =
-            self.facts.as_ref().is_some_and(|facts| facts.left_out_text.is_some());
+        let has_left_out_text = self.facts.as_ref().is_some_and(|facts| facts.unset_text.is_some());
         let returns =
             has_default || offers_left_out || has_left_out_text || self.above_value().is_some();
         let can_clear = self.can_clear();
@@ -298,13 +297,13 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let numbered = |held: i64| numbered(&format, held, setlist);
         let above = self.value_from_above();
         let own = self.own_value();
-        let resting = self.facts.as_ref().and_then(|facts| facts.resting.clone());
+        let resting = self.facts.as_ref().and_then(|facts| facts.unset_value.clone());
         let left_out = above.clone().map(|(_, value)| value).or(self.default_value()).or(resting);
         let held = own.clone().or(left_out.clone());
         let measured = self.facts.as_ref().and_then(|facts| facts.measured);
         let shown_as_row =
             |value: &plain::PlainValue| shown_value(&format, value, measured, setlist);
-        let row_left_out = self.facts.as_ref().and_then(|facts| facts.left_out_text.clone());
+        let row_left_out = self.facts.as_ref().and_then(|facts| facts.unset_text.clone());
         let shown = match (&own, &above, row_left_out) {
             (None, Some((source, value)), _) => {
                 let value = shown_as_row(value).unwrap_or_default();
@@ -337,7 +336,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
 
     /// What a number shows while the object leaves it out and it plays nothing: its row's text, else none.
     fn left_out_text(&self) -> String {
-        let text = self.facts.as_ref().and_then(|facts| facts.left_out_text.clone());
+        let text = self.facts.as_ref().and_then(|facts| facts.unset_text.clone());
         text.unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string())
     }
 
@@ -347,7 +346,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
         let GaugeLimits { lowest, highest } = range;
         let facts = self.facts.as_ref();
         let above = self.value_from_above().filter(|_| self.own_value().is_none());
-        let in_effect = facts.and_then(|facts| whole_part(&facts.played));
+        let in_effect = facts.and_then(|facts| whole_part(&facts.effective));
         let from_above = above.as_ref().and_then(|(_, value)| whole_part(value));
         let number = from_above.or(in_effect).unwrap_or(lowest);
         let measured = facts.and_then(|facts| facts.measured);
@@ -391,7 +390,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
 
     /// Text typed in a prompt that ENTER opens, titled as its row says, `(none)` shown where it is empty.
     fn prompted_field(&self, facts: &ResolvedRow) -> field::Field {
-        let typed = facts.played.choice_text().unwrap_or_default();
+        let typed = facts.effective.choice_text().unwrap_or_default();
         let shown = if typed.is_empty() { marks::MSG_NONE_SHOWN } else { typed.as_str() };
         let mut field = field::Field::opener(&self.label(), shown).with_clear(Clearing::Clear);
         let title = facts.prompt.clone().unwrap_or_default();
@@ -422,7 +421,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     /// Where a value the object leaves out comes from, and the value there; None where it plays its default or where
     /// nothing above holds one.
     fn value_from_above(&self) -> Option<(InheritedFrom, plain::PlainValue)> {
-        self.facts.as_ref()?.above.clone()
+        self.facts.as_ref()?.inherited.clone()
     }
 
     /// The title of the prompt a number is typed in, where its row names one; else its label titles it.
@@ -481,7 +480,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
     }
 
     fn unset_choice_label(&self) -> String {
-        if let Some(text) = self.facts.as_ref().and_then(|facts| facts.left_out_text.clone()) {
+        if let Some(text) = self.facts.as_ref().and_then(|facts| facts.unset_text.clone()) {
             return text;
         }
         let spec = self.spec();
@@ -618,7 +617,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             let after: Vec<Data> =
                 names.iter().filter(is_on_after).map(|each| Data::text(each)).collect();
             let stored = (!after.is_empty()).then_some(Data::List(after));
-            let mut switch = field::Field::toggle(&choice.shown, on);
+            let mut switch = field::Field::toggle(&choice.label, on);
             switch.handlers.press = Some(self.writer.on_event(stored));
             switches.push(switch);
         }
@@ -759,7 +758,7 @@ fn shown_fields<T: SettingsTarget>(
     let mut shown = Vec::new();
     for field in fields {
         let bound = BoundSetting::of(field, context);
-        if bound.facts.as_ref().is_none_or(|facts| facts.is_shown) {
+        if bound.facts.as_ref().is_none_or(|facts| facts.is_visible) {
             shown.extend(bound.fields());
         }
     }
@@ -774,7 +773,7 @@ fn multi_picker_remarks<T: SettingsTarget>(
 ) -> Vec<String> {
     let remark = |field: &&FieldLayout<T::SettingId>| {
         let facts = BoundSetting::of(field, context).facts?;
-        facts.left_out_text.filter(|_| facts.control == ControlKind::MultiPicker)
+        facts.unset_text.filter(|_| facts.control == ControlKind::MultiPicker)
     };
     fields.iter().filter_map(remark).collect()
 }

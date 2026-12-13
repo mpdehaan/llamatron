@@ -4,7 +4,7 @@
 //! The choices an object's rows offer, made from the file's words or from names the set holds, each choice shown by its
 //! name.
 
-use llamatron_core::editing::allowed::ShownChoice;
+use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_strings::spoken::as_words;
 
 use crate::file::constants::file_format::SetSectionWords;
@@ -28,23 +28,23 @@ impl ChoiceNaming {
 }
 
 /// One choice of a word, shown by its name.
-pub(crate) fn choice_of(word: &str, names: ChoiceNaming) -> ShownChoice {
-    ShownChoice::word(word, names.shown(word))
+pub(crate) fn choice_of(word: &str, names: ChoiceNaming) -> LabeledChoice {
+    LabeledChoice::word(word, names.shown(word))
 }
 
 /// Choices of names shown as they are written.
-pub(crate) fn plain_choices<N: AsRef<str>>(names: &[N]) -> Vec<ShownChoice> {
+pub(crate) fn plain_choices<N: AsRef<str>>(names: &[N]) -> Vec<LabeledChoice> {
     names.iter().map(|name| choice_of(name.as_ref(), ChoiceNaming::AsWritten)).collect()
 }
 
 /// The set's scales, by name, in the set's order.
-pub(crate) fn scale_choices(set: &Setlist) -> Vec<ShownChoice> {
+pub(crate) fn scale_choices(set: &Setlist) -> Vec<LabeledChoice> {
     let scales = set.items(SetSectionWords::SCALES);
     plain_choices(&scales.iter().map(|(name, _)| name.as_str()).collect::<Vec<_>>())
 }
 
 /// The factory grooves, then the set's own.
-pub(crate) fn groove_choices(set: &Setlist) -> Vec<ShownChoice> {
+pub(crate) fn groove_choices(set: &Setlist) -> Vec<LabeledChoice> {
     let own = set.items(SetSectionWords::GROOVES).iter().map(|(name, _)| name.as_str());
     plain_choices(&FACTORY_GROOVE_NAMES.iter().copied().chain(own).collect::<Vec<_>>())
 }

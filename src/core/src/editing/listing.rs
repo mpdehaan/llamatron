@@ -4,7 +4,7 @@
 //! The objects an object holds, in the file's order, each by the name a page shows it by, such as a kit's voices; and
 //! what a holder lets a list of its items do.
 
-use crate::editing::refusal::Refusal;
+use crate::editing::value_error::ValueError;
 
 /// What a list can do to its items.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -20,7 +20,7 @@ pub enum ListActionKind {
 /// One thing a holder lets a list of its items do, and why the holder refuses it, given the item it is done to.
 pub struct ListAction<H: ?Sized> {
     pub kind: ListActionKind,
-    pub refused: fn(&H, Option<&str>) -> Option<Refusal>,
+    pub refused: fn(&H, Option<&str>) -> Option<ValueError>,
 }
 
 impl<H: ?Sized> ListAction<H> {

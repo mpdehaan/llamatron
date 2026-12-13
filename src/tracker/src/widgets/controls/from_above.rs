@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Shows a value that a field takes from somewhere else, such as A Minor (from scene).
 
-use llamatron_core::editing::above::InheritedFrom;
+use llamatron_core::editing::inherited::InheritedFrom;
 
 use crate::prelude::*;
 

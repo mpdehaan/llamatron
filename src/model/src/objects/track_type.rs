@@ -40,7 +40,7 @@ pub static TRACK_TYPE: Setting<ChoiceKind<TrackType>> = Setting::new(
     ChoiceKind::named(TRACK_TYPE_NAMES),
 )
 .defaulting_to(TrackType::Normal)
-.refused_with(errors::ERR_BAD_TRACK_TYPE);
+.error_text(errors::ERR_BAD_TRACK_TYPE);
 
 impl TrackType {
     pub fn is_drum(self) -> bool {

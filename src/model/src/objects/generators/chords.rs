@@ -15,8 +15,8 @@ use llamatron_core::editing::kinds::choice::{ChoiceKind, NamedWords};
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_core::editing::setting::Setting;
+use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_music_theory::constants::scales::ScaleTypeWords;
 use llamatron_strings::text::fill;
@@ -281,7 +281,7 @@ pub static TENSIONS: Setting<CheckedDataKind> = Setting::optional(
 fn check_progression(
     value: &Data,
     _names: Option<&dyn KnownNames>,
-) -> Result<(), RefusalWithNearest> {
+) -> Result<(), NearestValueError> {
     let counts = MIN_PROGRESSION_CHORDS as usize..=MAX_PROGRESSION_CHORDS as usize;
     let degrees = MIN_PROGRESSION_DEGREE as i128..=MAX_PROGRESSION_DEGREE as i128;
     let is_degree = |degree: &Data| degree.as_whole().is_some_and(|whole| degrees.contains(&whole));
@@ -299,7 +299,7 @@ fn check_progression(
 }
 
 /// A row of the progression: each chord's value blank or one of those the row allows.
-fn check_row(allowed: &[Plain], value: &Data) -> Result<(), RefusalWithNearest> {
+fn check_row(allowed: &[Plain], value: &Data) -> Result<(), NearestValueError> {
     let allowed: Vec<Data> = allowed.iter().map(plain_data).collect();
     let fits = value
         .as_list()
@@ -329,7 +329,7 @@ fn is_tensions(item: &Data) -> bool {
 fn check_tensions_row(
     value: &Data,
     _names: Option<&dyn KnownNames>,
-) -> Result<(), RefusalWithNearest> {
+) -> Result<(), NearestValueError> {
     let fits = value
         .as_list()
         .is_some_and(|values| values.iter().all(|item| item.is_null() || is_tensions(item)));
@@ -342,11 +342,11 @@ pub static AUTO_CHORD: Setting<ChoiceKind<AutoChordKind>> =
 pub static NOTE_ON_TOP: Setting<FlagKind> =
     Setting::new(generators::NOTE_ON_TOP, MSG_NOTE_ON_TOP_LABEL, FlagKind)
         .defaulting_to(false)
-        .refused_with(errors::ERR_NOTE_ON_TOP_NOT_TRUE_OR_FALSE);
+        .error_text(errors::ERR_NOTE_ON_TOP_NOT_TRUE_OR_FALSE);
 /// Whether it voices each chord nearest the one before; left out, in Voicing mode alone.
 pub(crate) static VOICE_LEADING: Setting<FlagKind> =
     Setting::optional(generators::VOICE_LEADING, MSG_VOICE_LEADING_LABEL, FlagKind)
-        .refused_with(errors::ERR_VOICE_LEADING_NOT_TRUE_OR_FALSE);
+        .error_text(errors::ERR_VOICE_LEADING_NOT_TRUE_OR_FALSE);
 /// The lowest and the highest octave a voiced chord reaches.
 pub static LOWEST_OCTAVE: Setting<WholeKind> =
     octave(TrackWords::LOWEST_OCTAVE, labels::MSG_LOWEST_OCTAVE_LABEL, DEFAULT_LOWEST_OCTAVE);
@@ -356,7 +356,7 @@ pub static HIGHEST_OCTAVE: Setting<WholeKind> =
 pub static ROOT_IN_BASS: Setting<FlagKind> =
     Setting::new(generators::ROOT_IN_BASS, MSG_KEEP_THE_ROOT_IN_THE_BASS_LABEL, FlagKind)
         .defaulting_to(false)
-        .refused_with(errors::ERR_ROOT_IN_BASS_NOT_TRUE_OR_FALSE);
+        .error_text(errors::ERR_ROOT_IN_BASS_NOT_TRUE_OR_FALSE);
 
 /// The progression's chords, by degree; the first degree alone where it names none.
 pub fn progression_chords(chords: &GeneratorSettings) -> Vec<i64> {
@@ -437,8 +437,8 @@ fn voices_in_its_mode(chords: &GeneratorSettings) -> bool {
 /// The settings with the lowest and highest octave both left out, to play their defaults, where they cross.
 pub(crate) fn leave_out_crossed_voicing(chords: &mut GeneratorSettings) {
     if chords.get(&LOWEST_OCTAVE) > chords.get(&HIGHEST_OCTAVE) {
-        chords.leave_out(&LOWEST_OCTAVE);
-        chords.leave_out(&HIGHEST_OCTAVE);
+        chords.unset(&LOWEST_OCTAVE);
+        chords.unset(&HIGHEST_OCTAVE);
     }
 }
 

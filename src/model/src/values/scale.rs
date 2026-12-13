@@ -5,7 +5,7 @@
 //! each degree of it plays the note its shape gives, spelled as the root spells its half steps.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::refusal::RefusalWithNearest;
+use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{errors, messages, TemplateValue};
 
@@ -73,7 +73,7 @@ pub const SCALE_TYPE_KIND: CheckedKind<String> = CheckedKind::by(check_scale_typ
 fn check_scale_type(
     value: &Data,
     _names: Option<&dyn KnownNames>,
-) -> Result<(), RefusalWithNearest> {
+) -> Result<(), NearestValueError> {
     let member = value.as_written().trim().to_uppercase().replace(' ', "_");
     refused_unless(ScaleType::named(&member).is_some(), errors::ERR_UNKNOWN_SCALE_TYPE, || {
         vec![

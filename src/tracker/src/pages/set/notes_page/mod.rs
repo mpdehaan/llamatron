@@ -48,7 +48,7 @@ fn ask_clear(app: &mut App) {
         TitleKind::Delete,
     )
     .then(|app: &mut App| {
-        app.document.change_set(|setlist| setlist.leave_out(&setlist::NOTES));
+        app.document.change_set(|setlist| setlist.unset(&setlist::NOTES));
     });
     app.show_dialog(Box::new(dialog));
 }

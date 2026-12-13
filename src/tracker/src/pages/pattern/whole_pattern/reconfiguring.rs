@@ -4,7 +4,7 @@
 //! The Reconfigure dialog and its edits, which change a pattern's settings or load another pattern over it.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::SetSectionWords;
@@ -171,7 +171,7 @@ fn ask_step_size(app: &mut App, name: &str) {
     };
     ask_length(app, prompt, move |app, length| {
         change_pattern(app, &name, |pattern| {
-            pattern.set(&STEP_SIZE, length).map_err(Refusal::into_message)
+            pattern.set(&STEP_SIZE, length).map_err(ValueError::into_message)
         });
     });
 }
@@ -203,7 +203,7 @@ fn ask_time_signature(app: &mut App, name: &str) {
             return;
         };
         change_pattern(app, &name, |pattern| {
-            pattern.set(&TIME_SIGNATURE, value).map_err(Refusal::into_message)
+            pattern.set(&TIME_SIGNATURE, value).map_err(ValueError::into_message)
         });
     });
 }
@@ -230,7 +230,7 @@ fn direction_choices() -> Vec<String> {
 fn pick_direction(app: &mut App, name: &str) {
     let pattern = app.document.setlist().pattern(name);
     let current = pattern.map_or(DIRECTION.default_value(), |pattern| pattern.get(&DIRECTION));
-    let index = current.place();
+    let index = current.index();
     let name = name.to_string();
     let mut picks = Vec::new();
     for (shown, direction) in direction_choices().iter().zip(StepDirection::ALL) {
@@ -244,7 +244,7 @@ fn pick_direction(app: &mut App, name: &str) {
             // The direction a pattern plays when it leaves it out is left out, as a file never writes it.
             let chosen = Some(*direction).filter(|chosen| *chosen != DIRECTION.default_value());
             change_pattern(app, &name, |pattern| {
-                pattern.set(&DIRECTION, chosen).map_err(Refusal::into_message)
+                pattern.set(&DIRECTION, chosen).map_err(ValueError::into_message)
             });
         },
     );
@@ -271,7 +271,7 @@ fn pick_scale_length(app: &mut App, name: &str) {
         move |app: &mut App, length: &Option<i64>| {
             let length = *length;
             change_pattern(app, &name, |pattern| {
-                pattern.set(&SCALE_LENGTH, length).map_err(Refusal::into_message)
+                pattern.set(&SCALE_LENGTH, length).map_err(ValueError::into_message)
             });
         },
     );

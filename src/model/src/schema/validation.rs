@@ -10,7 +10,7 @@
 //! far as the comparisons need.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::refusal::RefusalWithNearest;
+use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_math::constants::characters;
 use llamatron_math::Rational;
 use llamatron_strings::text::fill;
@@ -32,13 +32,13 @@ pub(crate) trait KnownNames {
 
 /// A setting's own check of a value, given the song or the set it is read in where that is known; a check that looks a
 /// name up passes any name where it is not.
-pub(crate) type Check = fn(&Data, Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest>;
+pub(crate) type Check = fn(&Data, Option<&dyn KnownNames>) -> Result<(), NearestValueError>;
 
 pub(crate) fn refused(
     template: &str,
     fields: &[(&str, TemplateValue)],
-) -> Result<(), RefusalWithNearest> {
-    Err(RefusalWithNearest::new(named(template, fields)))
+) -> Result<(), NearestValueError> {
+    Err(NearestValueError::new(named(template, fields)))
 }
 
 /// An exact length as a file holds it: a whole number, or text like 3/16.
@@ -50,15 +50,15 @@ pub(crate) fn fraction_data(value: Rational) -> Data {
 }
 
 /// A number written like 2 or 1/8, as an exact fraction; true and false refused.
-pub(crate) fn number(value: &Data) -> Result<Rational, RefusalWithNearest> {
+pub(crate) fn number(value: &Data) -> Result<Rational, NearestValueError> {
     if matches!(value, Data::Bool(_)) {
-        return Err(RefusalWithNearest::new(named(
+        return Err(NearestValueError::new(named(
             errors::ERR_EXPECTED_NUMBER,
             &[(fill::VALUE, value.into())],
         )));
     }
     Rational::parse(&value.as_written()).map_err(|_| {
-        RefusalWithNearest::new(named(
+        NearestValueError::new(named(
             errors::ERR_EXPECTED_NUMBER_LIKE,
             &[(fill::VALUE, value.into())],
         ))
@@ -66,10 +66,10 @@ pub(crate) fn number(value: &Data) -> Result<Rational, RefusalWithNearest> {
 }
 
 /// A length in whole notes, which has to be more than zero.
-pub(crate) fn positive_length(value: &Data) -> Result<Rational, RefusalWithNearest> {
+pub(crate) fn positive_length(value: &Data) -> Result<Rational, NearestValueError> {
     let length = number(value)?;
     if length <= Rational::ZERO {
-        return Err(RefusalWithNearest::new(named(
+        return Err(NearestValueError::new(named(
             errors::ERR_LENGTH_NOT_POSITIVE,
             &[(fill::VALUE, value.into())],
         )));
@@ -92,16 +92,16 @@ pub(crate) fn is_written_length(value: &Data) -> bool {
 }
 
 /// A length written as a whole number or a fraction, more than nothing and at most most; decimals refused.
-pub fn written_length(value: &Data, most: Rational) -> Result<Rational, RefusalWithNearest> {
+pub fn written_length(value: &Data, most: Rational) -> Result<Rational, NearestValueError> {
     if !is_written_length(value) {
-        return Err(RefusalWithNearest::new(named(
+        return Err(NearestValueError::new(named(
             errors::ERR_BAD_WRITTEN_LENGTH,
             &[(fill::VALUE, value.into())],
         )));
     }
     let length = positive_length(value)?;
     if length > most {
-        return Err(RefusalWithNearest::new(named(
+        return Err(NearestValueError::new(named(
             errors::ERR_LENGTH_TOO_LONG,
             &[
                 (fill::MOST, most.to_string().into()),
@@ -114,20 +114,16 @@ pub fn written_length(value: &Data, most: Rational) -> Result<Rational, RefusalW
 
 /// A length written as a whole number or a fraction, up to a longest; one too long has the longest nearest it, anything
 /// else that is not a length none.
-pub(crate) fn length_up_to(
-    value: &Data,
-    longest: Rational,
-) -> Result<Rational, RefusalWithNearest> {
+pub(crate) fn length_up_to(value: &Data, longest: Rational) -> Result<Rational, NearestValueError> {
     written_length(value, longest).map_err(|refusal| {
         let too_long = positive_length(value).is_ok_and(|length| length > longest);
-        RefusalWithNearest { nearest: too_long.then(|| fraction_data(longest)), ..refusal }
+        NearestValueError { nearest: too_long.then(|| fraction_data(longest)), ..refusal }
     })
 }
 
 /// A time signature written like 6/8.
-pub(crate) fn time_signature(value: &Data) -> Result<TimeSignature, RefusalWithNearest> {
-    TimeSignature::from_text(&value.as_written())
-        .map_err(|problem| RefusalWithNearest::new(problem.0))
+pub(crate) fn time_signature(value: &Data) -> Result<TimeSignature, NearestValueError> {
+    TimeSignature::from_text(&value.as_written()).map_err(NearestValueError::without_nearest)
 }
 
 /// A time setting: a count of bars, written like `2 bars`, or a length.
@@ -154,12 +150,12 @@ pub(crate) fn bars_written(value: &Data) -> Option<i64> {
 }
 
 /// A time setting as bars or a positive length.
-pub fn time_length(value: &Data) -> Result<BarsOrLength, RefusalWithNearest> {
+pub fn time_length(value: &Data) -> Result<BarsOrLength, NearestValueError> {
     if let Some(count) = bars_written(value) {
         return Ok(BarsOrLength::Bars(count));
     }
     let refusal =
-        || RefusalWithNearest::new(named(errors::ERR_BAD_TIME, &[(fill::VALUE, value.into())]));
+        || NearestValueError::new(named(errors::ERR_BAD_TIME, &[(fill::VALUE, value.into())]));
     let length = number(value).map_err(|_| refusal())?;
     if length <= Rational::ZERO {
         return Err(refusal());
@@ -180,7 +176,7 @@ pub(crate) fn refused_unless(
     fits: bool,
     template: &str,
     fields: impl FnOnce() -> Vec<(&'static str, TemplateValue)>,
-) -> Result<(), RefusalWithNearest> {
+) -> Result<(), NearestValueError> {
     if fits {
         return Ok(());
     }
@@ -215,7 +211,7 @@ impl Lookup {
         &self,
         value: &Data,
         names: Option<&dyn KnownNames>,
-    ) -> Result<(), RefusalWithNearest> {
+    ) -> Result<(), NearestValueError> {
         let fits = match value {
             Data::Null => self.blank == Blank::Allowed,
             Data::Text(name) => named_in(names, |song| (self.has)(song, name)),
@@ -229,7 +225,7 @@ impl Lookup {
 pub(crate) fn check_number(
     value: &Data,
     _names: Option<&dyn KnownNames>,
-) -> Result<(), RefusalWithNearest> {
+) -> Result<(), NearestValueError> {
     number(value).map(drop)
 }
 
@@ -237,7 +233,7 @@ pub(crate) fn check_number(
 pub(crate) fn check_time_length(
     value: &Data,
     _names: Option<&dyn KnownNames>,
-) -> Result<(), RefusalWithNearest> {
+) -> Result<(), NearestValueError> {
     time_length(value).map(drop)
 }
 
@@ -245,7 +241,7 @@ pub(crate) fn check_time_length(
 pub(crate) fn check_settings_map(
     value: &Data,
     _names: Option<&dyn KnownNames>,
-) -> Result<(), RefusalWithNearest> {
+) -> Result<(), NearestValueError> {
     refused_unless(matches!(value, Data::Map(_)), errors::ERR_NOT_SETTINGS, || as_value_of(value))
 }
 
@@ -253,7 +249,7 @@ pub(crate) fn check_settings_map(
 pub(crate) fn accept_anything(
     _value: &Data,
     _names: Option<&dyn KnownNames>,
-) -> Result<(), RefusalWithNearest> {
+) -> Result<(), NearestValueError> {
     Ok(())
 }
 
@@ -261,7 +257,7 @@ pub(crate) fn accept_anything(
 pub(crate) fn check_chain_names(
     value: &Data,
     names: Option<&dyn KnownNames>,
-) -> Result<(), RefusalWithNearest> {
+) -> Result<(), NearestValueError> {
     let Some(chain) = names_in(value) else {
         return refused(errors::ERR_NOT_CHAIN_NAMES, &as_value_of(value));
     };
@@ -275,7 +271,7 @@ pub(crate) fn check_chain_names(
 pub(crate) fn check_groove_choice(
     value: &Data,
     names: Option<&dyn KnownNames>,
-) -> Result<(), RefusalWithNearest> {
+) -> Result<(), NearestValueError> {
     match value {
         Data::Null | Data::Bool(false) => Ok(()),
         Data::Text(name) if named_in(names, |song| song.has_groove(name)) => Ok(()),

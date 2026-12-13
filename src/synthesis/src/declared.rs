@@ -20,7 +20,7 @@ use crate::{Unit, FULL_PERCENT};
 pub(crate) const fn lfo_rate(name: &'static str, label: &'static str) -> Setting<WholeKind> {
     Setting::new(name, label, WholeKind::between(0, FULL_PERCENT))
         .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
-        .shown_as(
+        .formatted_as(
             Format::filled(synths::MSG_LFO_RATE_SHOWN, fill::PERCENT)
                 .measured(fill::HERTZ, ReadoutKind::Hertz),
         )
@@ -36,7 +36,7 @@ pub(crate) const fn gauge(
 ) -> Setting<WholeKind> {
     Setting::new(name, label, WholeKind::between(lowest, highest))
         .drawn(ControlKind::Gauge(Gauge { growth: unit.growth(), strides: unit.strides() }))
-        .shown_as(Format::filled(unit.template(), fill::NUMBER).divided_by(unit.divisor()))
+        .formatted_as(Format::filled(unit.template(), fill::NUMBER).divided_by(unit.divisor()))
 }
 
 /// A share from none to all, in whole percent, drawn as a gauge stepping by fives.
@@ -57,7 +57,7 @@ pub(crate) const fn bounded(
 ) -> Setting<WholeKind> {
     Setting::new(name, label, WholeKind::between(lowest, highest))
         .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
-        .shown_as(Format::filled(unit, fill::NUMBER))
+        .formatted_as(Format::filled(unit, fill::NUMBER))
 }
 
 /// A share from full one way to full the other, in whole percent, none in its middle, drawn as a gauge stepping by
@@ -65,7 +65,7 @@ pub(crate) const fn bounded(
 pub(crate) const fn signed_percent(name: &'static str, label: &'static str) -> Setting<WholeKind> {
     Setting::new(name, label, WholeKind::between(-FULL_PERCENT, FULL_PERCENT))
         .drawn(ControlKind::Gauge(Gauge::even(Strides::PERCENT)))
-        .shown_as(Format::filled(synths::MSG_SIGNED_PERCENT_SHOWN, fill::NUMBER))
+        .formatted_as(Format::filled(synths::MSG_SIGNED_PERCENT_SHOWN, fill::NUMBER))
 }
 
 /// A time in milliseconds between its ends, drawn as a gauge stepping coarser as it grows.
@@ -90,7 +90,7 @@ pub(crate) const fn shelf(
     let steps = most * steps_a_decibel;
     Setting::new(name, label, WholeKind::between(-steps, steps))
         .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
-        .shown_as(
+        .formatted_as(
             Format::filled(decibels, fill::NUMBER).divided_by(steps_a_decibel).with_plus_sign(),
         )
 }
@@ -104,7 +104,7 @@ pub(crate) const fn zoned(
 ) -> Setting<WholeKind> {
     Setting::new(name, label, WholeKind::between(0, highest))
         .drawn(ControlKind::Gauge(Gauge::even(Strides::ONES)))
-        .shown_as(Format::zoned(zones, fill::NUMBER))
+        .formatted_as(Format::zoned(zones, fill::NUMBER))
 }
 
 /// One of a list of whole numbers, each shown by its text, such as a filter's slopes.
@@ -126,7 +126,7 @@ pub(crate) const fn rate_step(
 ) -> Setting<WholeKind> {
     Setting::new(name, label, WholeKind::between(0, milliseconds.len() as i64 - 1))
         .drawn(ControlKind::Stepped)
-        .shown_as(
+        .formatted_as(
             Format::filled(synths::MSG_SID_RATE_SHOWN, fill::NUMBER)
                 .measured(fill::MILLISECONDS, ReadoutKind::Listed(milliseconds)),
         )

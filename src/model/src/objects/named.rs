@@ -8,8 +8,8 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
 use llamatron_core::editing::kind::ValueKind as _;
 use llamatron_core::editing::listing::move_in_list;
-use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_math::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
@@ -22,7 +22,6 @@ pub use crate::objects::named_settings::{
 use crate::objects::rename::Rename;
 use crate::values::note::{Expression, Note, Spelling};
 use crate::values::scale::{Scale, ScaleType};
-use crate::ValueError;
 
 /// A scale the set names: a root and a type.
 #[derive(Clone, Debug, PartialEq)]
@@ -36,13 +35,13 @@ const SCALE_KEYS: [&str; 2] = [ScaleWords::ROOT, ScaleWords::TYPE];
 impl NamedScale {
     /// A scale read from its data: its root and its type and nothing else, each refused in its check's words where
     /// the check refuses it, since a scale never stands without either.
-    pub(crate) fn from_data(data: &Data) -> Result<NamedScale, RefusalWithNearest> {
+    pub(crate) fn from_data(data: &Data) -> Result<NamedScale, NearestValueError> {
         let pairs = data.as_map().unwrap_or(&[]);
         let names: Vec<&str> = pairs.iter().filter_map(|(key, _)| key.as_str()).collect();
         let exact =
             names.len() == SCALE_KEYS.len() && SCALE_KEYS.iter().all(|key| names.contains(key));
         if !exact {
-            return Err(RefusalWithNearest::new(named(
+            return Err(NearestValueError::new(named(
                 errors::ERR_EXPECTED_ROOT_AND_TYPE,
                 &[(fill::DATA, data.into())],
             )));
@@ -50,13 +49,13 @@ impl NamedScale {
         let written = |name| data.get(name).unwrap_or(&Data::Null);
         let refused = ROOT.taken(written(ScaleWords::ROOT)).err();
         if let Some(refused) = refused.or_else(|| KIND.taken(written(ScaleWords::TYPE)).err()) {
-            return Err(RefusalWithNearest::without_nearest(refused.refusal));
+            return Err(NearestValueError::without_nearest(refused.error));
         }
         Ok(NamedScale { settings: scale_layout().settings_of(data) })
     }
 
     /// A scale of a root note's name and a scale type's name, as the scale's settings check them.
-    pub fn of(root: &str, kind: &str) -> Result<NamedScale, RefusalWithNearest> {
+    pub fn of(root: &str, kind: &str) -> Result<NamedScale, NearestValueError> {
         NamedScale::from_data(&Data::map_of(vec![
             (ScaleWords::ROOT, Data::text(root)),
             (ScaleWords::TYPE, Data::text(kind)),
@@ -77,7 +76,7 @@ impl NamedScale {
         let spelling = Spelling { name: &written, octave };
         let root = Note::new(spelling, Expression::default())?;
         let kind = self.scale_type().ok_or_else(|| {
-            ValueError(named(
+            ValueError::new(named(
                 errors::ERR_NO_SUCH_SCALE_TYPE,
                 &[(fill::KIND, self.get(&KIND).as_str().into())],
             ))
@@ -114,14 +113,14 @@ pub struct Groove {
 
 impl Groove {
     /// A straight groove of a number of cells, each moving its step by nothing, its cells as long as the default.
-    pub fn straight(cells: usize) -> Result<Groove, Refusal> {
+    pub fn straight(cells: usize) -> Result<Groove, ValueError> {
         Groove::of_cells(&vec![0; cells], CELL_LENGTH.default_value())
     }
 
     /// A groove of cells, each moving its step by a share of the cell in percent, its cells a length long in whole
     /// notes, such as 1/8; a length a cell may not be leaves the cells as long as the default. Refused for more cells
     /// than a groove holds, or a cell past its limits.
-    pub fn of_cells(cells: &[i64], cell_length: Rational) -> Result<Groove, Refusal> {
+    pub fn of_cells(cells: &[i64], cell_length: Rational) -> Result<Groove, ValueError> {
         let mut settings = Settings::default();
         settings.set(&CELLS, Some(cells.to_vec()))?;
         let length = CELL_LENGTH.taken(&CELL_LENGTH.kind().written(&cell_length)).ok();
@@ -132,16 +131,16 @@ impl Groove {
 
     /// A groove read from its data: its settings, a number past a cell's limits taking the limit; refused where its
     /// data holds no settings or no cells a groove may hold.
-    pub(crate) fn from_data(data: &Data) -> Result<Groove, RefusalWithNearest> {
+    pub(crate) fn from_data(data: &Data) -> Result<Groove, NearestValueError> {
         if !matches!(data, Data::Map(_)) {
-            return Err(RefusalWithNearest::new(named(
+            return Err(NearestValueError::new(named(
                 errors::ERR_GROOVE_EXPECTED_SETTINGS,
                 &[(fill::DATA, data.into())],
             )));
         }
         let cells = data.get(GrooveWords::CELLS).unwrap_or(&Data::Null);
-        if let Err(RefusalWithNearest { refusal, nearest: None }) = CELLS.taken(cells) {
-            return Err(RefusalWithNearest::without_nearest(refusal));
+        if let Err(NearestValueError { error: refusal, nearest: None }) = CELLS.taken(cells) {
+            return Err(NearestValueError::without_nearest(refusal));
         }
         Ok(Groove { settings: groove_layout().settings_of(data) })
     }
@@ -178,14 +177,14 @@ pub struct Chain {
 }
 
 impl Chain {
-    pub(crate) fn from_data(data: &Data) -> Result<Chain, RefusalWithNearest> {
+    pub(crate) fn from_data(data: &Data) -> Result<Chain, NearestValueError> {
         // A chain written as a mapping holds its steps under steps; an older file's other settings there are passed over.
         let steps_data = match data {
             Data::Map(_) => data.get(ChainWords::STEPS).unwrap_or(&Data::Null),
             _ => data,
         };
         let Some(listed) = steps_data.as_list() else {
-            return Err(RefusalWithNearest::new(errors::ERR_EXPECTED_LIST.to_string()));
+            return Err(NearestValueError::new(errors::ERR_EXPECTED_LIST.to_string()));
         };
         let mut steps = Vec::new();
         for step in listed {
@@ -194,7 +193,7 @@ impl Chain {
                     steps.push((kind.clone(), name.clone()));
                 }
                 _ => {
-                    return Err(RefusalWithNearest::new(named(
+                    return Err(NearestValueError::new(named(
                         errors::ERR_ONE_GENERATOR_PER_STEP,
                         &[(fill::STEP, step.into())],
                     )))

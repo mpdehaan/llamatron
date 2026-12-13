@@ -7,7 +7,7 @@
 //! named things by name, each kind of generator apart, and the chains apart.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::refusal::RefusalWithNearest;
+use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_strings::{errors, messages, named};
 
 use crate::file::constants::file_format::{FileLayout, SetSectionWords};
@@ -31,7 +31,7 @@ const LISTED_SECTIONS: &[&str] =
 #[derive(Clone, Debug, PartialEq)]
 pub struct LayoutError {
     pub section: String,
-    pub problem: RefusalWithNearest,
+    pub problem: NearestValueError,
 }
 
 fn kind_of_section(section: &str) -> Option<&'static str> {
@@ -226,7 +226,7 @@ fn refusal(
 ) -> LayoutError {
     LayoutError {
         section: section.to_string(),
-        problem: RefusalWithNearest::new(named(template, fields)),
+        problem: NearestValueError::new(named(template, fields)),
     }
 }
 

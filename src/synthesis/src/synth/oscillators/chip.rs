@@ -43,7 +43,7 @@ const DUTY_SHARES: [f64; 4] = [0.125, 0.25, 0.5, 0.75];
 impl Duty {
     /// The share of each cycle the pulse is high.
     pub(crate) fn share(self) -> f64 {
-        DUTY_SHARES[self.place()]
+        DUTY_SHARES[self.index()]
     }
 }
 

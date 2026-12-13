@@ -9,7 +9,7 @@ use crate::data::Data;
 use crate::editing::control::ControlKind;
 use crate::editing::format::Format;
 use crate::editing::kind::ValueKind;
-use crate::editing::refusal::{Refusal, RefusalWithNearest};
+use crate::editing::value_error::{NearestValueError, ValueError};
 
 /// How a setting's refusals name it: its word in the file, and the text it refuses a value with, where it has its own;
 /// otherwise its kind's.
@@ -57,7 +57,7 @@ const SECOND_ENTRY: usize = 1;
 /// Whether a setting plays a start of its own when left out, or nothing of its own, such as a scene's tempo, which
 /// plays its song's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum LeftOut {
+enum Unset {
     PlaysItsDefault,
     PlaysNothing,
 }
@@ -69,9 +69,9 @@ pub struct Setting<K: ValueKind> {
     short_label: Option<&'static str>,
     kind: K,
     default: Option<K::Default>,
-    resting: Option<K::Default>,
-    left_out: LeftOut,
-    refusal: Option<&'static str>,
+    unset_value: Option<K::Default>,
+    unset: Unset,
+    error_text: Option<&'static str>,
     control: Option<ControlKind>,
     format: Format,
 }
@@ -84,9 +84,9 @@ impl<K: ValueKind> Setting<K> {
             short_label: None,
             kind,
             default: None,
-            resting: None,
-            left_out: LeftOut::PlaysItsDefault,
-            refusal: None,
+            unset_value: None,
+            unset: Unset::PlaysItsDefault,
+            error_text: None,
             control: None,
             format: Format::plain(),
         }
@@ -94,7 +94,7 @@ impl<K: ValueKind> Setting<K> {
 
     /// A setting that plays nothing of its own when left out: it is written whenever it is set, whatever it holds.
     pub const fn optional(name: &'static str, label: &'static str, kind: K) -> Setting<K> {
-        Setting { left_out: LeftOut::PlaysNothing, ..Setting::new(name, label, kind) }
+        Setting { unset: Unset::PlaysNothing, ..Setting::new(name, label, kind) }
     }
 
     pub const fn defaulting_to(self, default: K::Default) -> Setting<K> {
@@ -103,8 +103,8 @@ impl<K: ValueKind> Setting<K> {
 
     /// What an optional setting shows and steps from while it is left out, such as a loudness of 100%; it is no
     /// default, so the setting stays written at that value.
-    pub const fn resting(self, resting: K::Default) -> Setting<K> {
-        Setting { resting: Some(resting), ..self }
+    pub const fn with_unset_value(self, unset_value: K::Default) -> Setting<K> {
+        Setting { unset_value: Some(unset_value), ..self }
     }
 
     /// The shorter label a column shows beside the value.
@@ -113,8 +113,8 @@ impl<K: ValueKind> Setting<K> {
     }
 
     /// The text the setting refuses a value with, in place of its kind's.
-    pub const fn refused_with(self, text: &'static str) -> Setting<K> {
-        Setting { refusal: Some(text), ..self }
+    pub const fn error_text(self, text: &'static str) -> Setting<K> {
+        Setting { error_text: Some(text), ..self }
     }
 
     /// A control other than the kind's own, such as a gauge.
@@ -122,7 +122,7 @@ impl<K: ValueKind> Setting<K> {
         Setting { control: Some(control), ..self }
     }
 
-    pub const fn shown_as(self, format: Format) -> Setting<K> {
+    pub const fn formatted_as(self, format: Format) -> Setting<K> {
         Setting { format, ..self }
     }
 
@@ -155,12 +155,12 @@ impl<K: ValueKind> Setting<K> {
     }
 
     pub(crate) fn wording(&self) -> Wording {
-        Wording { name: self.name, text: self.refusal }
+        Wording { name: self.name, text: self.error_text }
     }
 
     /// Whether the setting plays nothing of its own when left out.
     pub(crate) fn is_optional(&self) -> bool {
-        self.left_out == LeftOut::PlaysNothing
+        self.unset == Unset::PlaysNothing
     }
 
     /// The value the setting plays where it is left out; an optional setting's kind's default, which a caller of an
@@ -171,12 +171,12 @@ impl<K: ValueKind> Setting<K> {
     }
 
     /// What the setting shows and steps from while it is left out, where it names a value for that.
-    pub(crate) fn resting_value(&self) -> Option<K::Value> {
-        self.resting.map(|resting| self.kind.default_value(resting))
+    pub(crate) fn unset_value(&self) -> Option<K::Value> {
+        self.unset_value.map(|unset_value| self.kind.default_value(unset_value))
     }
 
     /// The value some data gives, where the setting takes it; otherwise its refusal, with the nearest value it takes.
-    pub fn taken(&self, data: &Data) -> Result<K::Value, RefusalWithNearest> {
+    pub fn taken(&self, data: &Data) -> Result<K::Value, NearestValueError> {
         self.kind.taken(&self.wording(), data)
     }
 
@@ -192,7 +192,7 @@ impl<K: ValueKind> Setting<K> {
     }
 
     /// The value, where the setting takes it; otherwise its refusal.
-    pub(crate) fn checked(&self, value: &K::Value) -> Result<K::Value, Refusal> {
-        self.taken(&self.kind.written(value)).map_err(|refused| refused.refusal)
+    pub(crate) fn checked(&self, value: &K::Value) -> Result<K::Value, ValueError> {
+        self.taken(&self.kind.written(value)).map_err(|error| error.error)
     }
 }

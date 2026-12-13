@@ -10,8 +10,8 @@ mod tests;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings as _, ObjectLayout, SettingsTab};
-use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
@@ -46,9 +46,9 @@ impl Scene {
     pub(crate) fn from_data(
         data: &Data,
         names: &dyn KnownNames,
-    ) -> Result<Scene, RefusalWithNearest> {
+    ) -> Result<Scene, NearestValueError> {
         if !matches!(data, Data::Map(_)) {
-            return Err(RefusalWithNearest::new(errors::ERR_SCENE_EXPECTED_SETTINGS.to_string()));
+            return Err(NearestValueError::new(errors::ERR_SCENE_EXPECTED_SETTINGS.to_string()));
         }
         let mut settings = layout().settings_of(data);
         leave_out_unnamed(&mut settings, &SCALE, names);
@@ -86,7 +86,7 @@ impl Scene {
 
     /// The tabs the scene's page places its keys on.
     pub fn placed() -> Vec<SettingsTab> {
-        layout().placed()
+        layout().tab_placements()
     }
 }
 
@@ -94,13 +94,13 @@ impl Scene {
 fn clips_of(
     tracks: &Data,
     names: &dyn KnownNames,
-) -> Result<Vec<(String, ClipSlot)>, RefusalWithNearest> {
+) -> Result<Vec<(String, ClipSlot)>, NearestValueError> {
     let mut read = Vec::new();
     for (track, clip_slot) in tracks.as_map().unwrap_or(&[]) {
         let track = track.as_written();
         if !names.has_track(&track) {
             let words = [(fill::TRACK, track.as_str().into())];
-            return Err(RefusalWithNearest::new(named(errors::ERR_NO_SUCH_TRACK, &words)));
+            return Err(NearestValueError::new(named(errors::ERR_NO_SUCH_TRACK, &words)));
         }
         read.push((track.clone(), ClipSlot::from_data(clip_slot, names, &track)?));
     }
@@ -158,7 +158,7 @@ impl Scene {
     }
 
     /// Follows a rename through the scene: its scale, its groove, its chains, and its clips.
-    pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) -> Result<(), Refusal> {
+    pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) -> Result<(), ValueError> {
         if rename.is_in(SetSectionWords::SCALES) {
             rename.follow_in(self, &SCALE)?;
         }
@@ -175,7 +175,7 @@ impl Scene {
     }
 
     /// Takes a generator or a chain out of the scene's chains and its clips', the chains left out where none is left.
-    pub(crate) fn forget_generator(&mut self, name: &str) -> Result<(), Refusal> {
+    pub(crate) fn forget_generator(&mut self, name: &str) -> Result<(), ValueError> {
         leave_out_listed(&mut self.settings, &CHAINS, name)?;
         for (_, clip) in self.clip_slots.iter_mut().flatten() {
             clip.forget_generator(name)?;

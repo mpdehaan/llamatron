@@ -53,7 +53,8 @@ impl InstrumentEditor {
 
     /// The instrument's tab of a label, its settings as its layout places them and as the instrument shows them now.
     fn declared_tab(&self, app: &App, label: &str) -> FieldTab {
-        let placed = Instrument::layout().placed().into_iter().find(|tab| tab.label == label);
+        let placed =
+            Instrument::layout().tab_placements().into_iter().find(|tab| tab.label == label);
         let context = TargetContext { app, target: &self.target() };
         placed.map_or_else(
             || FieldTab::new(label, Vec::new()),

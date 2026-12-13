@@ -8,7 +8,7 @@
 use std::collections::BTreeMap;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::refusal::RefusalWithNearest;
+use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_strings::text::fill;
@@ -154,7 +154,7 @@ impl Pattern {
     pub fn randomize_rhythm(
         &mut self,
         random: &mut MersenneTwister,
-    ) -> Result<(), RefusalWithNearest> {
+    ) -> Result<(), NearestValueError> {
         let (mut notes, mut rests) = (Vec::new(), Vec::new());
         let mut step = 0;
         while step < self.steps as usize {
@@ -194,9 +194,9 @@ impl Pattern {
     }
 
     /// Make a rest of every so many steps, counting from the first: with 4, the fourth, the eighth and on.
-    pub fn clear_every(&mut self, every: i64) -> Result<(), RefusalWithNearest> {
+    pub fn clear_every(&mut self, every: i64) -> Result<(), NearestValueError> {
         if !(MIN_STEPS..=self.steps as i64).contains(&every) {
-            return Err(RefusalWithNearest::new(named(
+            return Err(NearestValueError::new(named(
                 errors::ERR_MUNGE_NUMBER_OUT_OF_RANGE,
                 &[(fill::LOW, MIN_STEPS.into()), (fill::HIGH, (self.steps as i64).into())],
             )));
@@ -233,9 +233,9 @@ impl Pattern {
         step: usize,
         scale_size: i64,
         default_octave: i64,
-    ) -> Result<(), RefusalWithNearest> {
+    ) -> Result<(), NearestValueError> {
         if self.is_drum() || self.held(file_format::PatternRowWords::DEGREE, step).is_null() {
-            return Err(RefusalWithNearest::new(errors::ERR_INVERT_NEEDS_A_NOTE.to_string()));
+            return Err(NearestValueError::new(errors::ERR_INVERT_NEEDS_A_NOTE.to_string()));
         }
         let octave_of = |pattern: &Pattern, note: usize| {
             pattern
@@ -254,7 +254,7 @@ impl Pattern {
             let moved = mirror + mirror - place(self, note) - octave_of(self, note) * scale_size;
             let (octaves, degree) = (moved.div_euclid(scale_size), moved.rem_euclid(scale_size));
             if !(MIN_OCTAVE..=MAX_OCTAVE).contains(&(octave_of(self, note) + octaves)) {
-                return Err(RefusalWithNearest::new(errors::ERR_INVERT_OUT_OF_RANGE.to_string()));
+                return Err(NearestValueError::new(errors::ERR_INVERT_OUT_OF_RANGE.to_string()));
             }
             mirrored.push((note, degree + MIN_DEGREE, octaves));
         }
@@ -269,7 +269,7 @@ impl Pattern {
     }
 
     /// Put the steps in a random order.
-    pub fn shuffle(&mut self, random: &mut MersenneTwister) -> Result<(), RefusalWithNearest> {
+    pub fn shuffle(&mut self, random: &mut MersenneTwister) -> Result<(), NearestValueError> {
         let mut order: Vec<usize> = (0..self.steps as usize).collect();
         random.shuffle(&mut order);
         self.rearrange(&order)
@@ -280,7 +280,7 @@ impl Pattern {
         &mut self,
         step: usize,
         random: &mut MersenneTwister,
-    ) -> Result<(), RefusalWithNearest> {
+    ) -> Result<(), NearestValueError> {
         self.check_step(step as i128)?;
         self.shuffle_part(step, self.steps as usize - 1, random)
     }
@@ -290,7 +290,7 @@ impl Pattern {
         &mut self,
         step: usize,
         random: &mut MersenneTwister,
-    ) -> Result<(), RefusalWithNearest> {
+    ) -> Result<(), NearestValueError> {
         self.check_step(step as i128)?;
         self.shuffle_part(0, step, random)
     }
@@ -301,7 +301,7 @@ impl Pattern {
         first: usize,
         last: usize,
         random: &mut MersenneTwister,
-    ) -> Result<(), RefusalWithNearest> {
+    ) -> Result<(), NearestValueError> {
         let mut order: Vec<usize> = (0..self.steps as usize).collect();
         random.shuffle(&mut order[first..=last]);
         self.rearrange(&order)

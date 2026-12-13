@@ -9,8 +9,8 @@ use crate::editing::control::ControlKind;
 use crate::editing::kind::ValueKind;
 use crate::editing::kinds::out_of_range;
 use crate::editing::plain::{AsPlain, PlainValue};
-use crate::editing::refusal::{Refusal, RefusalWithNearest};
 use crate::editing::setting::Wording;
+use crate::editing::value_error::{NearestValueError, ValueError};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct WholeKind {
@@ -36,7 +36,7 @@ impl ValueKind for WholeKind {
         0
     }
 
-    fn taken(&self, wording: &Wording, data: &Data) -> Result<i64, RefusalWithNearest> {
+    fn taken(&self, wording: &Wording, data: &Data) -> Result<i64, NearestValueError> {
         let bounds = (self.lowest, self.highest);
         let fits = data.as_i64().filter(|value| (self.lowest..=self.highest).contains(value));
         fits.ok_or_else(|| out_of_range(wording, data, bounds))
@@ -62,7 +62,7 @@ impl ValueKind for WholeKind {
         ControlKind::Stepped
     }
 
-    fn typed(&self, text: &str) -> Result<i64, Refusal> {
+    fn typed(&self, text: &str) -> Result<i64, ValueError> {
         Ok(i64::typed(text)?.clamp(self.lowest, self.highest))
     }
 }

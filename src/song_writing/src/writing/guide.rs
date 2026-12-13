@@ -6,7 +6,7 @@
 //! (WIZ-40.4, SW10).
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::refusal::RefusalWithNearest;
+use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::Pattern;
@@ -24,19 +24,15 @@ pub(crate) fn guide_pattern(section: &Section) -> Result<Pattern, String> {
     let bars = section.bars() as i64;
     let group = Some(MSG_WIZARD_CHORDS_TRACK);
     let mut pattern = Pattern::blank(bars, group, TrackType::Normal, Rational::whole(1))
-        .map_err(|problem| problem.refusal.into_message())?;
+        .map_err(|problem| problem.error.into_message())?;
     for (bar, chord) in section.chords.iter().enumerate() {
-        write_chord(&mut pattern, bar, *chord).map_err(|problem| problem.refusal.into_message())?;
+        write_chord(&mut pattern, bar, *chord).map_err(|problem| problem.error.into_message())?;
     }
     Ok(pattern)
 }
 
 /// Set a bar's step to a chord.
-fn write_chord(
-    pattern: &mut Pattern,
-    bar: usize,
-    chord: Numeral,
-) -> Result<(), RefusalWithNearest> {
+fn write_chord(pattern: &mut Pattern, bar: usize, chord: Numeral) -> Result<(), NearestValueError> {
     pattern.set_value(PatternRowWords::DEGREE, bar, Some(Data::whole(chord.degree())))?;
     pattern.set_value(PatternRowWords::OCTAVE, bar, Some(Data::whole(GUIDE_OCTAVE)))?;
     pattern.set_value(PatternRowWords::CHORD, bar, Some(Data::whole(TRIAD_NOTES)))?;

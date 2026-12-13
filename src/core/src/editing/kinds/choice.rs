@@ -7,13 +7,13 @@ use std::fmt::Debug;
 use std::marker::PhantomData;
 
 use crate::data::Data;
-use crate::editing::allowed::{KindValues, ShownChoice as Offering};
+use crate::editing::allowed::{KindValues, LabeledChoice as Offering};
 use crate::editing::control::ControlKind;
 use crate::editing::kind::{TakesEveryValue, ValueKind};
 use crate::editing::kinds::not_a_choice;
 use crate::editing::plain::PlainValue;
-use crate::editing::refusal::RefusalWithNearest;
 use crate::editing::setting::Wording;
+use crate::editing::value_error::NearestValueError;
 use crate::editing::word::ClosedSet;
 
 /// One value of a closed set, each shown by the name its table gives its word; the subset it offers and takes, every
@@ -97,7 +97,7 @@ impl<W: ClosedSet, S: OfferedSubset> ValueKind for ChoiceKind<W, S> {
         W::ALL[0]
     }
 
-    fn taken(&self, wording: &Wording, data: &Data) -> Result<W, RefusalWithNearest> {
+    fn taken(&self, wording: &Wording, data: &Data) -> Result<W, NearestValueError> {
         let words = self.words();
         let found = data.as_str().filter(|word| words.contains(word)).and_then(W::from_word);
         found.ok_or_else(|| not_a_choice(wording, &words, data))

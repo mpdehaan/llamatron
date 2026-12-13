@@ -141,6 +141,6 @@ fn the_drum_machines_are_listed_by_name() {
     let KindValues::Listed(choices) = oscillators::drum_voice::MACHINE.kind().offered() else {
         panic!("Machine is a choice");
     };
-    let names: Vec<&str> = choices.iter().map(|choice| choice.shown.as_str()).collect();
+    let names: Vec<&str> = choices.iter().map(|choice| choice.label.as_str()).collect();
     assert!(names.is_sorted(), "{names:?}");
 }

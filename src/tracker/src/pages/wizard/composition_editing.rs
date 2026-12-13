@@ -10,7 +10,7 @@
 use std::convert::Infallible;
 use std::rc::Rc;
 
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_song_writing::chart::{Chart, SectionKind};
@@ -34,7 +34,7 @@ use crate::prelude::*;
 use crate::widgets::panels::dialog::TitleKind;
 
 /// A change of the Composition tab's choices, kept so that a question can make it once answered.
-pub(super) type CompositionChange = Rc<dyn Fn(&mut Composition) -> Result<(), Refusal>>;
+pub(super) type CompositionChange = Rc<dyn Fn(&mut Composition) -> Result<(), ValueError>>;
 
 /// The notes being edited: the node, the kind of section whose tune the pattern editor has open, the pattern's name in
 /// the draft, and its notes as they were opened.
@@ -202,7 +202,7 @@ fn given_up_and_changed(
     composition: &mut Composition,
     node: TuneNode,
     change: &CompositionChange,
-) -> Result<(), Refusal> {
+) -> Result<(), ValueError> {
     composition.set_by_hand(node, None);
     change(composition)
 }

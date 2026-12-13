@@ -19,7 +19,7 @@ impl Clip {
         self.get(&REPEAT)
     }
 
-    pub(crate) fn set_repeat(&mut self, repeat: Option<i64>) -> Result<(), Refusal> { // flagged
+    pub(crate) fn set_repeat(&mut self, repeat: Option<i64>) -> Result<(), ValueError> { // flagged
         self.settings.set(&REPEAT, repeat)
     }
 
@@ -35,7 +35,7 @@ impl Clip {
         self.get(&REPEAT) == 2
     }
 
-    pub fn set_patterns(&mut self, patterns: Option<Vec<String>>) -> Result<(), Refusal> {
+    pub fn set_patterns(&mut self, patterns: Option<Vec<String>>) -> Result<(), ValueError> {
         self.forget_morph();
         self.set(&PATTERNS, patterns)
     }

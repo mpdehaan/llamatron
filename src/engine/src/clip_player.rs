@@ -535,7 +535,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         named
             .scale_at(octave)
             .map(Some)
-            .map_err(|problem| crate::error::RenderError::Refused(problem.0))
+            .map_err(|problem| crate::error::RenderError::Refused(problem.into_message()))
     }
 
     fn seed_for(&self, template: &str) -> Option<String> {

@@ -50,11 +50,11 @@ pub static NOTE: Setting<WholeKind> = Setting::optional(
     text::MSG_NOTE,
     WholeKind::between(MIN_MIDI_NUMBER, MAX_MIDI_NUMBER),
 )
-.shown_as(
+.formatted_as(
     Format::filled(marks::MSG_KEYSWITCH_NOTE, fill::NUMBER)
         .measured(fill::NAME, ReadoutKind::NoteName),
 )
-.resting(GmDrum::KICK);
+.with_unset_value(GmDrum::KICK);
 
 const fn machine(name: &'static str) -> (&'static str, PartConfig) {
     (spec::MACHINE, PartConfig::Text(name))

@@ -6,9 +6,9 @@
 //! for each node of the chain (the main idea, the chorus, the verse, the pre-chorus), counted up by Another Take; and
 //! the notes a person wrote by hand for a node, which the wizard never rewrites.
 
-use llamatron_core::editing::above::InheritedFrom;
-use llamatron_core::editing::allowed::ShownChoice;
+use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::kind::ValueKind as _;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::plain::PlainValue;
@@ -119,21 +119,21 @@ impl<'a> HasLayout<WizardChoicesContext<'a>> for Composition {
             labels::MSG_WIZARD_COMPOSITION_TAB,
             vec![
                 ObjectSetting::of(&THREAD)
-                    .from_above(InheritedFrom::Subgenre, subgenre_thread)
+                    .inherited_from(InheritedFrom::Subgenre, subgenre_thread)
                     .when_in(borrows_from_the_hook),
                 ObjectSetting::of(&WRITER)
-                    .from_above(InheritedFrom::Subgenre, subgenre_writer)
+                    .inherited_from(InheritedFrom::Subgenre, subgenre_writer)
                     .when_in(writes_the_main_tune),
                 ObjectSetting::of(&CHORUS_PLAN)
-                    .from_above(InheritedFrom::Subgenre, drawn_chorus_plan)
+                    .inherited_from(InheritedFrom::Subgenre, drawn_chorus_plan)
                     .offering(|_, _| LINE_PLANS.iter().map(|plan| plan.offered()).collect())
                     .when_in(|_, at| at.node == Some(TuneNode::Chorus)),
                 ObjectSetting::of(&VERSE_PLAN)
-                    .from_above(InheritedFrom::Subgenre, drawn_verse_plan)
+                    .inherited_from(InheritedFrom::Subgenre, drawn_verse_plan)
                     .offering(verse_plans)
                     .when_in(|_, at| at.node == Some(TuneNode::Verse)),
                 ObjectSetting::of(&PRE_CHORUS_PLAN)
-                    .from_above(InheritedFrom::Subgenre, drawn_pre_chorus_plan)
+                    .inherited_from(InheritedFrom::Subgenre, drawn_pre_chorus_plan)
                     .when_in(|_, at| at.node == Some(TuneNode::PreChorus)),
             ],
         )
@@ -161,7 +161,7 @@ fn writes_the_main_tune(_: &Composition, at: &WizardChoicesContext<'_>) -> bool 
 
 /// The plans a verse is offered: a refrain's where the verse carries the main tune, else a verse's written against its
 /// chorus.
-fn verse_plans(_: &Composition, at: &WizardChoicesContext<'_>) -> Vec<ShownChoice> {
+fn verse_plans(_: &Composition, at: &WizardChoicesContext<'_>) -> Vec<LabeledChoice> {
     let plans: &[LinePlan] = match at.chart.main_tune_node() {
         Some(TuneNode::Verse) => &REFRAIN_PLANS,
         _ => &VERSE_PLANS,

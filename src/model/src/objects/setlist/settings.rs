@@ -6,7 +6,7 @@
 //! its own, so its rows need nothing around it.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::allowed::ShownChoice;
+use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::format::Format;
@@ -14,9 +14,9 @@ use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_strings::{errors, labels};
 
 use super::Setlist;
@@ -43,17 +43,17 @@ pub static VERSION: Setting<CheckedKind<String>> = Setting::optional(
 );
 pub static TITLE: Setting<TypedTextKind> =
     Setting::optional(SetlistWords::TITLE, labels::MSG_TITLE_LABEL, TypedTextKind)
-        .refused_with(errors::ERR_NOT_TEXT);
+        .error_text(errors::ERR_NOT_TEXT);
 pub static AUTHOR: Setting<TypedTextKind> =
     Setting::optional(SetlistWords::AUTHOR, labels::MSG_AUTHOR_LABEL, TypedTextKind)
-        .refused_with(errors::ERR_NOT_TEXT);
+        .error_text(errors::ERR_NOT_TEXT);
 pub static DESCRIPTION: Setting<TypedTextKind> =
     Setting::optional(SetlistWords::DESCRIPTION, labels::MSG_DESCRIPTION_LABEL, TypedTextKind)
-        .refused_with(errors::ERR_NOT_TEXT);
+        .error_text(errors::ERR_NOT_TEXT);
 /// The set's notes, as one text of lines.
 pub static NOTES: Setting<TypedTextKind> =
     Setting::optional(SetlistWords::NOTES, labels::MSG_NOTES_LABEL, TypedTextKind)
-        .refused_with(errors::ERR_NOT_TEXT);
+        .error_text(errors::ERR_NOT_TEXT);
 /// How long each step of a pattern is where the pattern leaves its own out.
 pub static STEP_SIZE: Setting<StepLengthKind> = Setting::new(
     SetlistWords::STEP_SIZE,
@@ -78,7 +78,7 @@ pub static OCTAVE_LABELS: Setting<ChoiceKind<OctaveLabels>> = Setting::new(
     ChoiceKind::named(OCTAVE_LABELS_NAMES),
 )
 .defaulting_to(OctaveLabels::Live)
-.refused_with(errors::ERR_SONG_BAD_OCTAVE_LABELS);
+.error_text(errors::ERR_SONG_BAD_OCTAVE_LABELS);
 /// What a clip does when it ends where it says nothing.
 pub static DEFAULT_FOLLOW_ACTION: Setting<ChoiceKind<FollowAction>> = Setting::new(
     SetlistWords::DEFAULT_FOLLOW_ACTION,
@@ -86,10 +86,10 @@ pub static DEFAULT_FOLLOW_ACTION: Setting<ChoiceKind<FollowAction>> = Setting::n
     ChoiceKind::named(FOLLOW_ACTION_NAMES),
 )
 .defaulting_to(FollowAction::WithScene)
-.refused_with(errors::ERR_BAD_DEFAULT_FOLLOW_ACTION);
+.error_text(errors::ERR_BAD_DEFAULT_FOLLOW_ACTION);
 pub static REAL_TIME: Setting<FlagKind> =
     Setting::new(SetlistWords::REAL_TIME, labels::MSG_REAL_TIME_LABEL, FlagKind)
-        .refused_with(errors::ERR_REAL_TIME_NOT_TRUE_OR_FALSE);
+        .error_text(errors::ERR_REAL_TIME_NOT_TRUE_OR_FALSE);
 /// The visualizer Arrange shows where a song chooses none; none where it is left out.
 pub static VISUALIZER: Setting<ChoiceKind<Visualizer>> = Setting::optional(
     SetlistWords::VISUALIZER,
@@ -112,16 +112,16 @@ pub static GENERATOR_ORDER: Setting<CheckedDataKind> = Setting::optional(
 /// Whether a save under another name is kept from the set's own file.
 pub static PROTECTED: Setting<FlagKind> =
     Setting::new(SetlistWords::PROTECTED, labels::MSG_PROTECTED_LABEL, FlagKind)
-        .refused_with(errors::ERR_PROTECTED_NOT_TRUE_OR_FALSE);
+        .error_text(errors::ERR_PROTECTED_NOT_TRUE_OR_FALSE);
 
 /// The octave a note of a kind is entered in, stepped between the octaves a note may have and shown as the set numbers
 /// them.
 const fn octave(name: &'static str, label: &'static str, default: i64) -> Setting<WholeKind> {
     Setting::new(name, label, WholeKind::between(MIN_OCTAVE, MAX_OCTAVE))
         .defaulting_to(default)
-        .refused_with(errors::ERR_NOTE_BAD_OCTAVE)
+        .error_text(errors::ERR_NOTE_BAD_OCTAVE)
         .drawn(ControlKind::StepOnly)
-        .shown_as(Format::octave())
+        .formatted_as(Format::octave())
 }
 
 impl HasSettings for Setlist {
@@ -186,13 +186,13 @@ impl HasLayout for Setlist {
     }
 }
 
-fn step_sizes(_set: &Setlist, _around: &()) -> Vec<ShownChoice> {
+fn step_sizes(_set: &Setlist, _around: &()) -> Vec<LabeledChoice> {
     plain_choices(STEP_SIZE_CHOICES)
 }
 
 /// Every visualizer, each shown by its name.
-fn visualizers(_set: &Setlist, _around: &()) -> Vec<ShownChoice> {
-    let choice = |(word, name): &(&str, &str)| ShownChoice::word(word, name.to_string());
+fn visualizers(_set: &Setlist, _around: &()) -> Vec<LabeledChoice> {
+    let choice = |(word, name): &(&str, &str)| LabeledChoice::word(word, name.to_string());
     VISUALIZER_NAMES.iter().map(choice).collect()
 }
 
@@ -200,7 +200,7 @@ fn visualizers(_set: &Setlist, _around: &()) -> Vec<ShownChoice> {
 const VERSION_PARTS: usize = 3;
 
 /// The version that wrote the file: three whole numbers joined by dots.
-fn check_version(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
+fn check_version(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), NearestValueError> {
     let parts: Option<Vec<&str>> =
         value.as_str().map(|text| text.split(VERSION_SEPARATOR).collect());
     let is_part =

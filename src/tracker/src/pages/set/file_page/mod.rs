@@ -83,7 +83,7 @@ impl SettingsPage for FilePage {
     }
 
     fn layout(&self, _app: &App) -> PageLayout<SetRef> {
-        let tabs = Setlist::layout().placed().into_iter().map(TabLayout::placed).collect();
+        let tabs = Setlist::layout().tab_placements().into_iter().map(TabLayout::placed).collect();
         PageLayout { tabs, buttons: buttons(), ..PageLayout::default() }
     }
 

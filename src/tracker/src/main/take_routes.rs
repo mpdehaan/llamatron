@@ -6,7 +6,7 @@
 
 use std::path::Path;
 
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_midi::{MAX_CHANNEL, MIN_CHANNEL};
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::song::Song;
@@ -68,7 +68,7 @@ impl TakeRoutes {
         let mut routed = Vec::new();
         for (track, channel) in names.into_iter().zip(&self.channels) {
             let instrument =
-                Instrument::through_port(&self.port, *channel).map_err(Refusal::into_message)?;
+                Instrument::through_port(&self.port, *channel).map_err(ValueError::into_message)?;
             song.change_instrument(&track, |own| {
                 *own = instrument;
                 Ok(())

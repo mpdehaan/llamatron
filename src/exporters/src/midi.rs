@@ -332,7 +332,7 @@ fn slid_values(from: &ControlPoint, to: &ControlPoint) -> Vec<(Rational, i64)> {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Keyswitches {
     Written,
-    LeftOut,
+    Unset,
 }
 
 /// A clip's notes, its keyswitch notes where asked, and its CC values as events from a start tick. A file a General MIDI
@@ -346,7 +346,7 @@ fn clip_events(
     let mut events = Vec::new();
     let switches = match keyswitches {
         Keyswitches::Written => keyswitch_events(clip, clip_length),
-        Keyswitches::LeftOut => Vec::new(),
+        Keyswitches::Unset => Vec::new(),
     };
     for note in switches {
         let (note_start, note_end) = (start + ticks(note.start), start + ticks(note.end));
@@ -565,7 +565,7 @@ pub(crate) fn song_file_of(
     let general_midi = kind == SongFileKind::GeneralMidi;
     let keyswitches = match kind {
         SongFileKind::Plain => Keyswitches::Written,
-        SongFileKind::GeneralMidi => Keyswitches::LeftOut,
+        SongFileKind::GeneralMidi => Keyswitches::Unset,
     };
     let starts = file_row_starts(grid)?;
     let end = ticks(starts[starts.len() - 1]);
@@ -673,7 +673,7 @@ pub fn timed_track(grid: &ExportedSong, track: &str) -> Rendered<Option<TimedTra
     let starts = file_row_starts(grid)?;
     let tempo_map = TempoMap::of(&conductor_events(grid, &starts));
     // What a track sounds leaves out its keyswitches, which sound nothing.
-    let mut events = track_events(grid, column, &starts, Keyswitches::LeftOut)?;
+    let mut events = track_events(grid, column, &starts, Keyswitches::Unset)?;
     events.sort();
     let mut timed = TimedTrack {
         notes: Vec::new(),

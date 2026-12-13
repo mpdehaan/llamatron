@@ -8,19 +8,19 @@
 //! joins its notes where the Musician leaves that out, whether it plays pitches, and its settings by kind of section.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::above::InheritedFrom;
 use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::edited::SavedObject;
+use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::listing::{NamedObject, ObjectList};
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::utils::pairs::put;
 
@@ -201,7 +201,7 @@ pub fn set_section(
     musician: &mut GeneratorSettings,
     kind: &str,
     section: &MusicianSection,
-) -> Result<(), Refusal> {
+) -> Result<(), ValueError> {
     let by_section = musician.own(&BY_SECTION);
     let mut sections: Vec<(Data, Data)> = by_section
         .as_ref()
@@ -229,9 +229,9 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
         ObjectSetting::of(&LOOSENESS),
         ObjectSetting::of(&GIVES_WAY)
             .when(names_a_tune)
-            .from_above(InheritedFrom::Instrument, players_giving_way),
+            .inherited_from(InheritedFrom::Instrument, players_giving_way),
         ObjectSetting::of(&ACCENTS),
-        ObjectSetting::of(&NOTES).from_above(InheritedFrom::Instrument, players_notes),
+        ObjectSetting::of(&NOTES).inherited_from(InheritedFrom::Instrument, players_notes),
         ObjectSetting::of(&RANGE).when(plays_pitches),
         ObjectSetting::of(&BY_SECTION),
     ])

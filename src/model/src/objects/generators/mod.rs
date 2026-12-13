@@ -21,9 +21,9 @@ use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, named};
 
@@ -121,10 +121,10 @@ impl GeneratorSettings {
     pub(crate) fn from_data(
         kind: &str,
         data: &Data,
-    ) -> Result<GeneratorSettings, RefusalWithNearest> {
+    ) -> Result<GeneratorSettings, NearestValueError> {
         let data = if data.is_null() { Data::Map(Vec::new()) } else { data.clone() };
         if !matches!(data, Data::Map(_)) {
-            return Err(RefusalWithNearest::new(named(
+            return Err(NearestValueError::new(named(
                 errors::ERR_NOT_SETTINGS,
                 &[(fill::VALUE, (&data).into())],
             )));
@@ -156,9 +156,9 @@ impl GeneratorSettings {
 
     /// Stores a plain value in a setting by the setting's id, nothing taking it out; refused for a setting the kind
     /// lacks and a value the setting does not take.
-    pub fn store(&mut self, setting: SettingId, value: &PlainValue) -> Result<(), Refusal> {
+    pub fn store(&mut self, setting: SettingId, value: &PlainValue) -> Result<(), ValueError> {
         let row = self.layout().and_then(|layout| layout.into_setting(setting));
-        row.ok_or_else(Refusal::wrong_kind)?.value().store(self, value)
+        row.ok_or_else(ValueError::wrong_kind)?.value().store(self, value)
     }
 
     /// Follows a rename of a track through the settings that name a track, by the generator's kind.
@@ -166,7 +166,7 @@ impl GeneratorSettings {
         &mut self,
         kind: &str,
         rename: &Rename<'_>,
-    ) -> Result<(), Refusal> {
+    ) -> Result<(), ValueError> {
         if kind == generators::HOCKET {
             rename.follow_in(self, &hocket::SOURCE)?;
         }

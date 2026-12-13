@@ -11,8 +11,8 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings as _, ObjectSetting};
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::setting::SettingId;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::clip::{self, ClipContext, ClipSlot};
 use llamatron_model::objects::generators::GeneratorSettings;
@@ -136,7 +136,7 @@ pub(crate) trait LayoutObjectTarget: Clone + 'static {
     fn change_in(
         &self,
         edited: &mut EditScope<'_>,
-        change: impl FnOnce(&mut Self::Object) -> Result<(), Refusal>,
+        change: impl FnOnce(&mut Self::Object) -> Result<(), ValueError>,
     ) -> Result<(), String>;
 
     /// The track, scene or clip the target is; None for any other object.
@@ -146,7 +146,11 @@ pub(crate) trait LayoutObjectTarget: Clone + 'static {
 
     /// Changes the object in one step that undo takes back whole; a refusal is said on the status line, and nothing
     /// changes.
-    fn change(&self, app: &mut App, change: impl FnOnce(&mut Self::Object) -> Result<(), Refusal>) {
+    fn change(
+        &self,
+        app: &mut App,
+        change: impl FnOnce(&mut Self::Object) -> Result<(), ValueError>,
+    ) {
         change_set(app, |edited| self.change_in(edited, change));
     }
 }
@@ -162,7 +166,7 @@ fn layout_row<'a, T: LayoutObjectTarget>(
 fn stored_through<T: LayoutObjectTarget>(
     setting: SettingId,
     value: Option<Data>,
-) -> impl FnOnce(&mut T::Object) -> Result<(), Refusal> {
+) -> impl FnOnce(&mut T::Object) -> Result<(), ValueError> {
     move |object| match layout_row::<T>(setting) {
         Some(row) => row.value().store(object, &PlainValue::of(value.as_ref())),
         None => Ok(()),
@@ -205,9 +209,9 @@ impl<T: LayoutObjectTarget> SettingsTarget for T {
 /// A change in place to an object the set holds, its refusal as text.
 fn changed<O>(
     object: Option<&mut O>,
-    change: impl FnOnce(&mut O) -> Result<(), Refusal>,
+    change: impl FnOnce(&mut O) -> Result<(), ValueError>,
 ) -> Result<(), String> {
-    object.map_or(Ok(()), |object| change(object).map_err(Refusal::into_message))
+    object.map_or(Ok(()), |object| change(object).map_err(ValueError::into_message))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -312,7 +316,7 @@ impl LayoutObjectTarget for SetRef {
     fn change_in(
         &self,
         edited: &mut EditScope<'_>,
-        change: impl FnOnce(&mut Setlist) -> Result<(), Refusal>,
+        change: impl FnOnce(&mut Setlist) -> Result<(), ValueError>,
     ) -> Result<(), String> {
         changed(Some(&mut *edited.setlist), change)
     }
@@ -333,7 +337,7 @@ impl LayoutObjectTarget for ScaleRef {
     fn change_in(
         &self,
         edited: &mut EditScope<'_>,
-        change: impl FnOnce(&mut NamedScale) -> Result<(), Refusal>,
+        change: impl FnOnce(&mut NamedScale) -> Result<(), ValueError>,
     ) -> Result<(), String> {
         changed(edited.setlist.named_scale_mut(&self.name), change)
     }
@@ -356,7 +360,7 @@ impl LayoutObjectTarget for DrawRef {
     fn change_in(
         &self,
         edited: &mut EditScope<'_>,
-        change: impl FnOnce(&mut Draw) -> Result<(), Refusal>,
+        change: impl FnOnce(&mut Draw) -> Result<(), ValueError>,
     ) -> Result<(), String> {
         edited.song().map_or(Ok(()), |song| song.change_draw(&self.name, change))
     }
@@ -394,7 +398,7 @@ impl LayoutObjectTarget for InstrumentRef {
     fn change_in(
         &self,
         edited: &mut EditScope<'_>,
-        change: impl FnOnce(&mut Instrument) -> Result<(), Refusal>,
+        change: impl FnOnce(&mut Instrument) -> Result<(), ValueError>,
     ) -> Result<(), String> {
         edited.setlist.change_instrument(&self.name, change)
     }
@@ -415,7 +419,7 @@ impl LayoutObjectTarget for SongRef {
     fn change_in(
         &self,
         edited: &mut EditScope<'_>,
-        change: impl FnOnce(&mut Song) -> Result<(), Refusal>,
+        change: impl FnOnce(&mut Song) -> Result<(), ValueError>,
     ) -> Result<(), String> {
         changed(edited.song(), change)
     }
@@ -437,7 +441,7 @@ impl LayoutObjectTarget for TrackRef {
     fn change_in(
         &self,
         edited: &mut EditScope<'_>,
-        change: impl FnOnce(&mut Track) -> Result<(), Refusal>,
+        change: impl FnOnce(&mut Track) -> Result<(), ValueError>,
     ) -> Result<(), String> {
         changed(edited.song().and_then(|song| song.track_mut(&self.name)), change)
     }
@@ -464,7 +468,7 @@ impl LayoutObjectTarget for SceneRef {
     fn change_in(
         &self,
         edited: &mut EditScope<'_>,
-        change: impl FnOnce(&mut Scene) -> Result<(), Refusal>,
+        change: impl FnOnce(&mut Scene) -> Result<(), ValueError>,
     ) -> Result<(), String> {
         changed(edited.song().and_then(|song| song.scene_mut(self.index)), change)
     }
@@ -495,7 +499,7 @@ impl LayoutObjectTarget for ClipRef {
     fn change_in(
         &self,
         edited: &mut EditScope<'_>,
-        change: impl FnOnce(&mut ClipSlot) -> Result<(), Refusal>,
+        change: impl FnOnce(&mut ClipSlot) -> Result<(), ValueError>,
     ) -> Result<(), String> {
         let clip = edited
             .song()
@@ -526,13 +530,13 @@ impl LayoutObjectTarget for MixerPlace {
     fn change_in(
         &self,
         edited: &mut EditScope<'_>,
-        change: impl FnOnce(&mut MixerChannel) -> Result<(), Refusal>,
+        change: impl FnOnce(&mut MixerChannel) -> Result<(), ValueError>,
     ) -> Result<(), String> {
         let Some(song) = edited.song() else {
             return Ok(());
         };
         let mut mixer = song.mixer(*self);
-        change(&mut mixer).map_err(Refusal::into_message)?;
+        change(&mut mixer).map_err(ValueError::into_message)?;
         song.set_mixer(*self, &mixer);
         Ok(())
     }
@@ -582,13 +586,13 @@ impl<O: LocalObject> LayoutObjectTarget for LocalObjectTarget<O> {
     fn change_in(
         &self,
         _edited: &mut EditScope<'_>,
-        change: impl FnOnce(&mut O) -> Result<(), Refusal>,
+        change: impl FnOnce(&mut O) -> Result<(), ValueError>,
     ) -> Result<(), String> {
         changed(Some(&mut *self.object.borrow_mut()), change)
     }
 
     /// Changes the object alone, the set and its undo untouched; a refusal is said on the status line.
-    fn change(&self, app: &mut App, change: impl FnOnce(&mut O) -> Result<(), Refusal>) {
+    fn change(&self, app: &mut App, change: impl FnOnce(&mut O) -> Result<(), ValueError>) {
         if let Err(refusal) = changed(Some(&mut *self.object.borrow_mut()), change) {
             app.refuse(&refusal);
         }

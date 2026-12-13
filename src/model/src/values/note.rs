@@ -7,6 +7,7 @@
 //! or none, and whether it glides into the next; enharmonic spellings compare equal, as do notes whatever their velocity or
 //! glide, by their MIDI number and length alone.
 
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_math::Number;
 use llamatron_midi::{MAX_MIDI_NUMBER, MAX_VELOCITY, MIN_MIDI_NUMBER, MIN_VELOCITY};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
@@ -17,7 +18,6 @@ use llamatron_strings::{errors, named, reprs, TemplateValue};
 use crate::constants::problem_keys;
 use crate::file::constants::file_format;
 use crate::values::tables::note::{FLAT_NAMES, FLAT_SIGN, SEMITONES_ABOVE_C, SHARP_NAMES};
-use crate::ValueError;
 
 /// The lowest octave a note is written in.
 pub const MIN_OCTAVE: i64 = 0;
@@ -54,7 +54,7 @@ pub(crate) fn checked_length(length: Number) -> Result<Number, ValueError> {
     if length.is_finite() && length > Number::Whole(0) {
         return Ok(length);
     }
-    Err(ValueError(named(errors::ERR_BAD_LENGTH, &[(fill::VALUE, number_value(&length))])))
+    Err(ValueError::new(named(errors::ERR_BAD_LENGTH, &[(fill::VALUE, number_value(&length))])))
 }
 
 /// The half steps a spelling is above C, or None for a name the program does not know.
@@ -87,14 +87,16 @@ impl PartialEq for Note {
 
 fn checked_velocity(velocity: Option<i64>) -> Result<Option<i64>, ValueError> {
     match velocity {
-        Some(value) if !(MIN_VELOCITY..=MAX_VELOCITY).contains(&value) => Err(ValueError(named(
-            errors::ERR_BAD_VELOCITY,
-            &[
-                (file_format::StatementPart::VALUE, value.into()),
-                (fill::LOWEST, MIN_VELOCITY.into()),
-                (fill::HIGHEST, MAX_VELOCITY.into()),
-            ],
-        ))),
+        Some(value) if !(MIN_VELOCITY..=MAX_VELOCITY).contains(&value) => {
+            Err(ValueError::new(named(
+                errors::ERR_BAD_VELOCITY,
+                &[
+                    (file_format::StatementPart::VALUE, value.into()),
+                    (fill::LOWEST, MIN_VELOCITY.into()),
+                    (fill::HIGHEST, MAX_VELOCITY.into()),
+                ],
+            )))
+        }
         _ => Ok(velocity),
     }
 }
@@ -123,13 +125,13 @@ impl Note {
         let length = length.map(checked_length).transpose()?;
         let velocity = checked_velocity(velocity)?;
         let Some(name) = known_name(name) else {
-            return Err(ValueError(named(
+            return Err(ValueError::new(named(
                 errors::ERR_BAD_NOTE_NAME,
                 &[(fill::VALUE, name.into())],
             )));
         };
         if !(MIN_OCTAVE..=MAX_OCTAVE).contains(&octave_number) {
-            return Err(ValueError(named(
+            return Err(ValueError::new(named(
                 errors::ERR_NOTE_BAD_OCTAVE,
                 &[
                     (file_format::StatementPart::VALUE, octave_number.into()),
@@ -141,7 +143,7 @@ impl Note {
         let midi_number =
             octave_number * HALF_STEPS_PER_OCTAVE + semitones_above_c(name).unwrap_or(0);
         if !(MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(&midi_number) {
-            return Err(ValueError(named(
+            return Err(ValueError::new(named(
                 errors::ERR_OUTSIDE_MIDI,
                 &[
                     (file_format::FileLayout::NAME, name.into()),

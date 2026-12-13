@@ -9,8 +9,8 @@ use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, O
 use llamatron_core::editing::edited::{RowIndex, SavedObject, SavedObjectAccess};
 use llamatron_core::editing::listing::{NamedObject, ObjectList};
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_strings::synths;
 
 use super::text::{MSG_KIT_MIX_HEADING, MSG_KIT_VOICES_HEADING, MSG_KIT_VOICE_NAMES};
@@ -63,8 +63,8 @@ pub(crate) const EDITOR: SavedObjectAccess =
     SavedObjectAccess { columns: |_, _| Vec::new(), store: refused, names: Kit::names };
 
 /// A kit's oscillators refuse every value, holding no row of their own.
-fn refused(_: &Data, _: &Data, _: RowIndex, _: &PlainValue) -> Result<Data, Refusal> {
-    Err(Refusal::wrong_kind())
+fn refused(_: &Data, _: &Data, _: RowIndex, _: &PlainValue) -> Result<Data, ValueError> {
+    Err(ValueError::wrong_kind())
 }
 
 /// A kit: its voices in their slots, as its data holds them, each slot's starting voice where the data lists fewer.

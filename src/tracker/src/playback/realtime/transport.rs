@@ -11,7 +11,7 @@ use llamatron_backend::fluid::FLUID_CHANNELS;
 use llamatron_backend::protocol::live::{OpenedPort, PortKind};
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_engine::order::walk_order;
 use llamatron_engine::realizer::tempo::tempo_in;
@@ -610,9 +610,9 @@ impl Transport {
         let score = PlayableSong::new(setlist, song, &routes, self.seed)
             .map_err(|problem| format!("{problem:?}"))?;
         let sender = self.sender.as_mut().ok_or_else(sender_gone)?;
-        sender.set_sounds(&sounds(document, &routes).map_err(Refusal::into_message)?);
+        sender.set_sounds(&sounds(document, &routes).map_err(ValueError::into_message)?);
         let mixers = mixers_spec(song, &fluid_channels(song, &routes));
-        sender.set_mixers(&mixers.map_err(Refusal::into_message)?);
+        sender.set_mixers(&mixers.map_err(ValueError::into_message)?);
         let now = sender.now();
         self.song_name = document.current_song_name().to_string();
         self.following = Some(ScoreInputs {
@@ -815,7 +815,7 @@ pub(crate) fn built_in_route(name: &str, number: usize) -> TrackOutput {
 fn sounds(
     document: &Document,
     routes: &[(String, TrackOutput)],
-) -> Result<Vec<RouteSound>, Refusal> {
+) -> Result<Vec<RouteSound>, ValueError> {
     let drums_from = crate::document::settings::drums_from(document.setlist());
     let mut found = Vec::new();
     for (_, route) in routes {

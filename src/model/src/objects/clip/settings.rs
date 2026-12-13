@@ -7,17 +7,17 @@
 //! same words.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::above::InheritedFrom;
-use llamatron_core::editing::allowed::ShownChoice;
+use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, marks, messages, TemplateValue};
@@ -75,7 +75,7 @@ pub static PATTERNS: Setting<CheckedKind<Vec<String>>> = Setting::optional(
 pub static LOOP: Setting<FlagKind> =
     Setting::new(ClipSlotWords::LOOP, labels::MSG_LOOP_LABEL, FlagKind)
         .defaulting_to(false)
-        .refused_with(errors::ERR_LOOP_NOT_TRUE_OR_FALSE);
+        .error_text(errors::ERR_LOOP_NOT_TRUE_OR_FALSE);
 /// The order it plays its patterns in; forward where it is left out.
 pub static PATTERN_ORDER: Setting<ChoiceKind<PatternOrder>> = Setting::new(
     ClipSlotWords::PATTERN_ORDER,
@@ -83,21 +83,21 @@ pub static PATTERN_ORDER: Setting<ChoiceKind<PatternOrder>> = Setting::new(
     ChoiceKind::named(PATTERN_ORDER_NAMES),
 )
 .defaulting_to(PatternOrder::Forward)
-.refused_with(errors::ERR_BAD_PATTERN_ORDER);
+.error_text(errors::ERR_BAD_PATTERN_ORDER);
 pub static REPEAT: Setting<WholeKind> = Setting::new(
     ClipSlotWords::REPEAT,
     labels::MSG_REPEAT_LABEL,
     WholeKind::between(1, MAX_CLIP_REPEAT),
 )
 .defaulting_to(DEFAULT_REPEAT)
-.refused_with(errors::ERR_BAD_REPEAT);
+.error_text(errors::ERR_BAD_REPEAT);
 /// The order its patterns play their steps in; each pattern's own where it is left out.
 pub static DIRECTION: Setting<ChoiceKind<StepDirection>> = Setting::optional(
     ClipSlotWords::DIRECTION,
     labels::MSG_DIRECTION_LABEL,
     ChoiceKind::named(STEP_DIRECTION_NAMES),
 )
-.refused_with(errors::ERR_BAD_DIRECTION);
+.error_text(errors::ERR_BAD_DIRECTION);
 /// The pattern it morphs into across its repeats; none where it does not morph.
 pub static MORPH_TO: Setting<CheckedKind<String>> = Setting::optional(
     ClipSlotWords::MORPH_TO,
@@ -111,7 +111,7 @@ pub static MORPH_STYLE: Setting<ChoiceKind<MorphStyle>> = Setting::new(
     labels::MSG_MORPH_DIRECTION_LABEL,
     ChoiceKind::as_written(),
 )
-.refused_with(errors::ERR_BAD_MORPH_STYLE);
+.error_text(errors::ERR_BAD_MORPH_STYLE);
 /// The track whose last note its Grab steps play; none of its own.
 pub static GRAB_TRACK: Setting<CheckedKind<String>> = Setting::optional(
     ClipSlotWords::GRAB_TRACK,
@@ -125,7 +125,7 @@ pub static FOLLOW_ACTION: Setting<ChoiceKind<FollowAction>> = Setting::optional(
     labels::MSG_FOLLOW_ACTION_LABEL,
     ChoiceKind::named(FOLLOW_ACTION_NAMES),
 )
-.refused_with(errors::ERR_BAD_FOLLOW_ACTION);
+.error_text(errors::ERR_BAD_FOLLOW_ACTION);
 /// The scale it plays in; its scene's, else its song's, where it is left out.
 pub static SCALE: Setting<CheckedKind<String>> =
     Setting::optional(ClipSlotWords::SCALE, labels::MSG_SCALE_LABEL, CheckedKind::by(check_scale))
@@ -155,22 +155,22 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
     /// The clip's settings in the file's order; its page places them itself.
     fn layout() -> ObjectLayout<ClipSlot, ClipContext<'a>> {
         let mut entries = vec![
-            ObjectSetting::of(&NAME).from_above(InheritedFrom::Pattern, first_pattern),
+            ObjectSetting::of(&NAME).inherited_from(InheritedFrom::Pattern, first_pattern),
             ObjectSetting::through(&PATTERNS, ClipSlot::set_patterns),
             ObjectSetting::of(&CHAINS),
             ObjectSetting::of(&LOOP),
             ObjectSetting::of(&PATTERN_ORDER),
             ObjectSetting::through(&REPEAT, ClipSlot::set_repeat),
             ObjectSetting::of(&DIRECTION)
-                .from_above(InheritedFrom::Pattern, pattern_direction)
-                .left_out_shown_as(several_directions),
+                .inherited_from(InheritedFrom::Pattern, pattern_direction)
+                .unset_label(several_directions),
             ObjectSetting::through(&MORPH_TO, ClipSlot::set_morph_to).offering(morph_targets),
             ObjectSetting::through(&MORPH_STYLE, ClipSlot::set_morph_style),
             ObjectSetting::of(&GRAB_TRACK).offering(other_tracks),
-            ObjectSetting::of(&FOLLOW_ACTION).from_above(InheritedFrom::Set, set_follow_action),
+            ObjectSetting::of(&FOLLOW_ACTION).inherited_from(InheritedFrom::Set, set_follow_action),
             ObjectSetting::of(&SCALE)
                 .offering(scales)
-                .from_above(InheritedFrom::Scene, scale_above),
+                .inherited_from(InheritedFrom::Scene, scale_above),
             ObjectSetting::of(&VELOCITY),
         ];
         entries.extend(ramp_from_scene::<RAMP_IN>());
@@ -182,7 +182,7 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
             ObjectSetting::of(&RESET_DRAWS)
                 .offering(resettable_draws)
                 .unavailable(|_, around: &ClipContext<'_>| draws_without_values(around.song))
-                .left_out_shown_as(|_, around: &ClipContext<'_>| no_draws(around.song)),
+                .unset_label(|_, around: &ClipContext<'_>| no_draws(around.song)),
         );
         ObjectLayout::filed(entries)
             .with_tab(scene::velocity_tab())
@@ -205,9 +205,11 @@ fn ramp_from_scene<'a, const RAMP: usize>() -> Vec<ObjectSetting<ClipSlot, ClipC
     let ramp = VELOCITY_RAMPS[RAMP];
     let from_scene = InheritedFrom::Scene;
     vec![
-        ObjectSetting::of(&ramp.start).from_above(from_scene, scene_ramp_part::<RAMP, START_PART>),
-        ObjectSetting::of(&ramp.end).from_above(from_scene, scene_ramp_part::<RAMP, END_PART>),
-        ObjectSetting::of(&ramp.over).from_above(from_scene, scene_ramp_part::<RAMP, OVER_PART>),
+        ObjectSetting::of(&ramp.start)
+            .inherited_from(from_scene, scene_ramp_part::<RAMP, START_PART>),
+        ObjectSetting::of(&ramp.end).inherited_from(from_scene, scene_ramp_part::<RAMP, END_PART>),
+        ObjectSetting::of(&ramp.over)
+            .inherited_from(from_scene, scene_ramp_part::<RAMP, OVER_PART>),
     ]
 }
 
@@ -224,7 +226,7 @@ fn scene_ramp_part<const RAMP: usize, const PART: usize>(
 
 /// The patterns of the set of the same kind as the clip's first pattern that the clip does not play, in the set's
 /// order.
-fn morph_targets(clip: &ClipSlot, around: &ClipContext<'_>) -> Vec<ShownChoice> {
+fn morph_targets(clip: &ClipSlot, around: &ClipContext<'_>) -> Vec<LabeledChoice> {
     let own = clip.get(&PATTERNS);
     let first = own.first().and_then(|name| around.set.pattern(name));
     let kind = first.map_or(TrackType::Normal, |pattern| pattern.get(&TRACK_TYPE));
@@ -239,12 +241,12 @@ fn morph_targets(clip: &ClipSlot, around: &ClipContext<'_>) -> Vec<ShownChoice> 
     plain_choices(&names)
 }
 
-fn scales(_clip: &ClipSlot, around: &ClipContext<'_>) -> Vec<ShownChoice> {
+fn scales(_clip: &ClipSlot, around: &ClipContext<'_>) -> Vec<LabeledChoice> {
     scale_choices(around.set)
 }
 
 /// The song's tracks but the clip's own, in the song's order.
-fn other_tracks(_clip: &ClipSlot, around: &ClipContext<'_>) -> Vec<ShownChoice> {
+fn other_tracks(_clip: &ClipSlot, around: &ClipContext<'_>) -> Vec<LabeledChoice> {
     let others: Vec<String> = around
         .song
         .track_names()
@@ -286,14 +288,14 @@ fn scale_above(_clip: &ClipSlot, around: &ClipContext<'_>) -> PlainValue {
 }
 
 /// A clip's own name: blank, or text.
-fn check_name(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
+fn check_name(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), NearestValueError> {
     refused_unless(value.is_null() || value.as_str().is_some(), errors::ERR_INVALID_NAME, || {
         vec![(FileLayout::NAME, TemplateValue::from(value))]
     })
 }
 
 /// A clip's patterns: names, at least one, each a pattern the song has, all of one kind.
-fn check_patterns(value: &Data, names: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
+fn check_patterns(value: &Data, names: Option<&dyn KnownNames>) -> Result<(), NearestValueError> {
     let Some(patterns) = names_in(value).filter(|patterns| !patterns.is_empty()) else {
         return refused(errors::ERR_NOT_PATTERN_NAMES, &as_value_of(value));
     };
@@ -312,7 +314,7 @@ fn check_patterns(value: &Data, names: Option<&dyn KnownNames>) -> Result<(), Re
 }
 
 /// The pattern a clip morphs into: a pattern the song has.
-fn check_morph_to(value: &Data, names: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
+fn check_morph_to(value: &Data, names: Option<&dyn KnownNames>) -> Result<(), NearestValueError> {
     let lookup = Lookup {
         blank: Blank::Refused,
         has: |song, name| song.has_pattern(name),
@@ -323,10 +325,7 @@ fn check_morph_to(value: &Data, names: Option<&dyn KnownNames>) -> Result<(), Re
 }
 
 /// A clip's grab track: a track the song has.
-fn check_grab_track(
-    value: &Data,
-    names: Option<&dyn KnownNames>,
-) -> Result<(), RefusalWithNearest> {
+fn check_grab_track(value: &Data, names: Option<&dyn KnownNames>) -> Result<(), NearestValueError> {
     let lookup = Lookup {
         blank: Blank::Refused,
         has: |song, name| song.has_track(name),
@@ -337,7 +336,7 @@ fn check_grab_track(
 }
 
 /// A clip's scale: a scale the song has.
-fn check_scale(value: &Data, names: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
+fn check_scale(value: &Data, names: Option<&dyn KnownNames>) -> Result<(), NearestValueError> {
     let lookup = Lookup {
         blank: Blank::Refused,
         has: |song, name| song.has_scale(name),

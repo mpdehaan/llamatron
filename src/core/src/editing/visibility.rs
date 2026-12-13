@@ -25,11 +25,11 @@ pub(crate) type LockRule<O, C> = fn(&O, &C) -> Option<&'static str>;
 
 /// The text a row shows in place of a value its object, standing where it stands, leaves out, such as the step size an
 /// import works out of its file; None where it shows what it then plays.
-pub type LeftOutText<O, C> = fn(&O, &C) -> Option<String>;
+pub type UnsetText<O, C> = fn(&O, &C) -> Option<String>;
 
 impl<O, C> Visibility<O, C> {
     /// Whether the row shows for the object as it is, where it stands.
-    pub fn is_shown(&self, object: &O, context: &C) -> bool {
+    pub fn is_visible(&self, object: &O, context: &C) -> bool {
         match self {
             Visibility::Always => true,
             Visibility::When(shows) => shows(object),

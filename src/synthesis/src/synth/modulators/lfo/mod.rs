@@ -64,7 +64,7 @@ pub(crate) static KEY: Setting<FlagKind> =
 /// How long its depth takes to rise after a note, in milliseconds, none shown as off.
 pub(crate) static FADE_IN: Setting<WholeKind> =
     declared::milliseconds(spec::FADE_IN, text::MSG_FADE_IN, (0, LONGEST_FADE_IN))
-        .shown_as(
+        .formatted_as(
             Format::filled(Unit::Milliseconds.template(), fill::NUMBER)
                 .with_zero(Some(text::MSG_FADE_IN_OFF)),
         )

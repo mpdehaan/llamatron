@@ -680,7 +680,7 @@ impl<'a> PatternPlayer<'a> {
         let asked = ScaleAsked { name: scale_name, octave, kind: values.chord_scale.as_ref() };
         let scale: Scale = match self.scale_at(&asked, effects)? {
             Ok(scale) => scale,
-            Err(problem) => return Ok(Err(NoteRangeError(problem.0))),
+            Err(problem) => return Ok(Err(NoteRangeError(problem.into_message()))),
         };
         let half_steps = values.accidental_half_steps();
         let degree = values.degree.as_ref().and_then(Data::as_i64).unwrap_or(0);

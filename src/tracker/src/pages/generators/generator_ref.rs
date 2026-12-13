@@ -7,8 +7,8 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::SettingsTab;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::setting::SettingId;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::generators::{GeneratorSettings, GeneratorSettingsContext, ENABLED};
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
@@ -57,7 +57,7 @@ impl GeneratorRef {
     pub(crate) fn change(
         &self,
         app: &mut App,
-        change: impl FnOnce(&mut GeneratorSettings) -> Result<(), Refusal>,
+        change: impl FnOnce(&mut GeneratorSettings) -> Result<(), ValueError>,
     ) {
         change_set(app, |edited| self.change_in(edited, change));
     }
@@ -169,11 +169,11 @@ impl GeneratorRef {
     /// so that a setting two modes' columns hold shows in the column of the mode in force; None for no kind.
     fn shown_tab(&self, settings: &GeneratorSettings) -> Option<(Vec<SettingId>, SettingsTab)> {
         let layout = settings.layout()?;
-        let mut placed = layout.placed().into_iter().next()?;
+        let mut placed = layout.tab_placements().into_iter().next()?;
         let kind = self.kind();
         let context = self.context();
         let is_shown = |id: &SettingId| {
-            layout.setting(*id).is_some_and(|row| row.is_shown(settings, &context))
+            layout.setting(*id).is_some_and(|row| row.is_visible(settings, &context))
         };
         let columns_holding =
             |id: &SettingId| placed.columns.iter().filter(|(_, ids)| ids.contains(id)).count();
@@ -263,7 +263,7 @@ impl GeneratorRef {
     fn change_in(
         &self,
         edited: &mut EditScope<'_>,
-        change: impl FnOnce(&mut GeneratorSettings) -> Result<(), Refusal>,
+        change: impl FnOnce(&mut GeneratorSettings) -> Result<(), ValueError>,
     ) -> Result<(), String> {
         match self {
             GeneratorRef::Named { section, name } => {
@@ -271,7 +271,7 @@ impl GeneratorRef {
                     return Ok(());
                 };
                 let mut changed = settings.clone();
-                change(&mut changed).map_err(Refusal::into_message)?;
+                change(&mut changed).map_err(ValueError::into_message)?;
                 *settings = changed;
                 Ok(())
             }
@@ -283,7 +283,7 @@ impl GeneratorRef {
                 let Some(mut changed) = held.or_else(|| GeneratorSettings::of_kind(kind)) else {
                     return Ok(());
                 };
-                change(&mut changed).map_err(Refusal::into_message)?;
+                change(&mut changed).map_err(ValueError::into_message)?;
                 holder.write_built_in_in(edited, kind, Some(&changed))
             }
         }

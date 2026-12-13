@@ -10,7 +10,7 @@ use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSettin
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::{Setting, SettingId};
-use llamatron_core::editing::shown::LeftOutText;
+use llamatron_core::editing::visibility::UnsetText;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::{labels, marks};
 
@@ -48,7 +48,7 @@ pub static SWELL_ACCENT: Setting<WholeKind> = Setting::new(
     MSG_SWELL_ACCENT_LABEL,
     WholeKind::between(0, MAX_SWELL_ACCENT),
 )
-.shown_as(Format::plain().with_zero(Some(marks::MSG_NONE_SHOWN)));
+.formatted_as(Format::plain().with_zero(Some(marks::MSG_NONE_SHOWN)));
 
 /// Each shape's declarations, in the order of the shapes, the Density and the Articulate the scene's.
 static SHAPE_SETTINGS: [&ShapeSettings; 3] = [&DENSITY, &SWELL, &ARTICULATE];
@@ -62,10 +62,10 @@ pub fn shape_settings(shape: &str) -> Option<&'static ShapeSettings> {
 /// out, and its length chosen among the plain lengths and the one it holds.
 pub(crate) fn shape_entries<O: HasSettings, C, const SHAPE: usize>() -> Vec<ObjectSetting<O, C>> {
     let shape = SHAPE_SETTINGS[SHAPE];
-    let none: LeftOutText<O, C> = |_, _| Some(marks::MSG_NONE_SHOWN.to_string());
+    let none: UnsetText<O, C> = |_, _| Some(marks::MSG_NONE_SHOWN.to_string());
     vec![
-        ObjectSetting::of(&shape.start).left_out_shown_as(none),
-        ObjectSetting::of(&shape.end).left_out_shown_as(none),
+        ObjectSetting::of(&shape.start).unset_label(none),
+        ObjectSetting::of(&shape.end).unset_label(none),
         ObjectSetting::of(&shape.over).offering(|object, _| {
             let held = object.own(&SHAPE_SETTINGS[SHAPE].over);
             time_choices(held.as_ref().map(WrittenLength::as_written))

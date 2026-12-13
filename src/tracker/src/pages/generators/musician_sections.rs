@@ -5,7 +5,7 @@
 //! Musician names, whether it plays there and how much.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::objects::choices::musician::SectionForm;
 use llamatron_model::objects::choices::scene_section::SceneSection;
@@ -41,7 +41,7 @@ impl SectionSettings {
     fn write(
         &self,
         app: &mut App,
-        change: impl FnOnce(&mut MusicianSection) -> Result<(), Refusal>,
+        change: impl FnOnce(&mut MusicianSection) -> Result<(), ValueError>,
     ) {
         let kind = self.kind;
         self.generator_ref.change(app, |settings| {

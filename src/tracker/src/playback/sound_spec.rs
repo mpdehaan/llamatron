@@ -6,7 +6,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::edited::SavedObject as _;
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::song::Song;
 use llamatron_synthesis::constants::spec::{EFFECTS, OSCILLATORS};
@@ -19,7 +19,7 @@ use crate::playback::instrument_sound::Sound;
 
 /// The instrument's sound as the backend compiles it, beside its submixer and pan; a drum plays at its own pitch on
 /// drums_from, the set's drum tuning note, refused where that is no MIDI note.
-pub fn synth_spec(instrument: &Instrument, drums_from: i64) -> Result<Data, Refusal> {
+pub fn synth_spec(instrument: &Instrument, drums_from: i64) -> Result<Data, ValueError> {
     let sound = Sound::of(instrument);
     let is_drum =
         oscillators::range(&sound.part_type(OSCILLATORS)) == oscillators::Suitability::Drum;
@@ -43,6 +43,6 @@ pub(crate) fn fluid_channel_effects(instrument: &Instrument) -> Data {
 
 /// A song's mixers as the backend compiles them, with the submixer and the effect blocks of each FluidSynth channel;
 /// refused where a channel's submixer is none of the song's.
-pub fn mixers_spec(song: &Song, fluid: &FluidChannels) -> Result<Data, Refusal> {
+pub fn mixers_spec(song: &Song, fluid: &FluidChannels) -> Result<Data, ValueError> {
     Ok(SongMixers::of_song(song, &fluid.submixers, &fluid.effects)?.to_data())
 }

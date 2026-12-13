@@ -55,7 +55,7 @@ fn a_value_equal_to_its_default_over_a_part_config_that_differs_stays_written() 
         rows.into_iter().find(|row| row.facts.setting == Some(spec::DECAY)).expect("a Decay")
     };
     let own_default = decay(&Data::Null).facts.default.expect("a default");
-    let part_config_decay = decay(&starts).facts.played;
+    let part_config_decay = decay(&starts).facts.effective;
     assert_ne!(own_default, part_config_decay);
     let stored = (editor.store)(&part, &starts, decay(&starts).key, &own_default)
         .expect("the ADSR takes its own default");

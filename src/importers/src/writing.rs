@@ -8,7 +8,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings;
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_engine::timing::microseconds_a_quarter;
 use llamatron_engine::units::PERCENT;
 use llamatron_math::Rational;
@@ -240,12 +240,12 @@ fn suggested_word(text: &str) -> String {
 }
 
 /// The instrument a voice's track holds: its sound through FluidSynth.
-fn fluidsynth_instrument(voice: &ImportedLine) -> Result<Instrument, Refusal> {
+fn fluidsynth_instrument(voice: &ImportedLine) -> Result<Instrument, ValueError> {
     Instrument::general_midi(voice.sound)
 }
 
 /// The instrument of a voice that FluidSynth has no channel for, which keeps its sound and plays nothing.
-fn silent_instrument(voice: &ImportedLine) -> Result<Instrument, Refusal> {
+fn silent_instrument(voice: &ImportedLine) -> Result<Instrument, ValueError> {
     let mut instrument = Instrument::general_midi(voice.sound)?;
     instrument.put(&SOUND_ENGINE, Some(SoundEngine::Off));
     Ok(instrument)
@@ -376,7 +376,7 @@ impl ImportedSongBuilder<'_> {
     }
 
     /// The instrument of each voice's track, in order; a sound the instrument refuses gives its refusal.
-    fn instruments(&self) -> Vec<Result<Instrument, Refusal>> {
+    fn instruments(&self) -> Vec<Result<Instrument, ValueError>> {
         let mut melodic = 0;
         let mut made = Vec::new();
         for voice in self.voices {

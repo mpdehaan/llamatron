@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Grooves page, which lists the factory grooves and the set's own.
 
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::named::Groove;
 use llamatron_model::objects::naming::new_name;
@@ -133,7 +133,7 @@ impl ListPageContent for GroovesPage {
 
 fn add_groove(app: &mut App) -> Option<String> {
     let name = new_name(names::MSG_NEW_GROOVE_WORD, &groove_names(app));
-    let groove = Groove::straight(NEW_GROOVE_CELL_COUNT).map_err(Refusal::into_message);
+    let groove = Groove::straight(NEW_GROOVE_CELL_COUNT).map_err(ValueError::into_message);
     let added = groove.and_then(|groove| {
         app.document.add_item(SetSectionWords::GROOVES, &name, Item::Groove(groove))
     });

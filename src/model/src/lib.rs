@@ -11,13 +11,3 @@ pub mod kinds;
 pub mod objects;
 pub mod schema;
 pub mod values;
-
-/// A value the model refuses, with the message given for it.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ValueError(pub String);
-
-impl std::fmt::Display for ValueError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str(&self.0)
-    }
-}

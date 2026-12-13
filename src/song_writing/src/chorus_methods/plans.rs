@@ -7,7 +7,7 @@
 //! chorus closes on its last line only. The three-line blues is not among them: its four-bar lines need a frame of
 //! their own.
 
-use llamatron_core::editing::allowed::ShownChoice;
+use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_music_theory::numeral::Numeral;
@@ -299,8 +299,8 @@ impl LinePlan {
     }
 
     /// The plan offered by its word, shown by its name.
-    pub(crate) fn offered(self) -> ShownChoice {
-        ShownChoice::word(self.word(), self.name().to_string())
+    pub(crate) fn offered(self) -> LabeledChoice {
+        LabeledChoice::word(self.word(), self.name().to_string())
     }
 
     /// The plan's four lines.

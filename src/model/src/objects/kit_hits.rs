@@ -5,7 +5,7 @@
 //! number, so that a pattern plays the same drums whatever kit its track has.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::refusal::RefusalWithNearest;
+use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
@@ -44,7 +44,7 @@ fn taken_row(
     voice: &Data,
     row: &str,
     step_count: usize,
-) -> Result<Option<Vec<Data>>, RefusalWithNearest> {
+) -> Result<Option<Vec<Data>>, NearestValueError> {
     let Some(values) = voice.get(row).filter(|values| !values.is_null()) else {
         return Ok(None);
     };
@@ -54,7 +54,7 @@ fn taken_row(
             (fill::STEPS, (step_count as i64).into()),
             (fill::VALUE, values.into()),
         ];
-        return Err(RefusalWithNearest::new(named(errors::ERR_ROW_WRONG_LENGTH, &words)));
+        return Err(NearestValueError::new(named(errors::ERR_ROW_WRONG_LENGTH, &words)));
     };
     Ok(Some((0..step_count).map(|step| taken_step_at(row, steps, step, ON_DRUMS)).collect()))
 }
@@ -63,17 +63,17 @@ fn value_at(row: Option<&[Data]>, step: usize) -> Option<&Data> {
     row?.get(step).filter(|value| !value.is_null())
 }
 
-fn sound_of(voice: &Data) -> Result<i64, RefusalWithNearest> {
+fn sound_of(voice: &Data) -> Result<i64, NearestValueError> {
     let sound = voice.get(KitVoiceWords::SOUND).and_then(Data::as_i64);
     let sound = sound.filter(|sound| (MIN_MIDI_NUMBER..=MAX_MIDI_NUMBER).contains(sound));
     sound.ok_or_else(|| {
         let words = [(fill::DATA, voice.into())];
-        RefusalWithNearest::new(named(errors::ERR_KIT_VOICE_EXPECTED, &words))
+        NearestValueError::new(named(errors::ERR_KIT_VOICE_EXPECTED, &words))
     })
 }
 
 impl SoundHits {
-    fn from_data(voice: &Data, step_count: usize) -> Result<SoundHits, RefusalWithNearest> {
+    fn from_data(voice: &Data, step_count: usize) -> Result<SoundHits, NearestValueError> {
         let sound = sound_of(voice)?;
         let velocities = taken_row(voice, PatternRowWords::VELOCITY, step_count)?;
         let accents = taken_row(voice, PatternRowWords::ACCENT, step_count)?;
@@ -127,7 +127,7 @@ impl KitHits {
     pub(crate) fn from_data(
         voices: Option<&Data>,
         step_count: usize,
-    ) -> Result<KitHits, RefusalWithNearest> {
+    ) -> Result<KitHits, NearestValueError> {
         let listed = voices.and_then(Data::as_list).unwrap_or(&[]);
         let mut sounds = Vec::with_capacity(listed.len());
         for voice in listed {

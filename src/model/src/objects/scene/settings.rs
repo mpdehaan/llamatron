@@ -6,22 +6,22 @@
 //! clip holds the scene's loudness, shapes, chains and draws started again under the same words, through these.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::above::InheritedFrom;
-use llamatron_core::editing::allowed::ShownChoice;
+use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{
     HasLayout, HasSettings, ObjectLayout, ObjectSetting, SettingsTab,
 };
 use llamatron_core::editing::format::{Format, ReadoutKind, Zone};
+use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::refusal::RefusalWithNearest;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::units::{PERCENT, UNCHANGED_PERCENT};
 use llamatron_math::rational::Rational;
@@ -88,30 +88,30 @@ static BARS_ZONES: [Zone; 2] = [
 
 pub static NAME: Setting<TypedTextKind> =
     Setting::optional(SceneWords::NAME, labels::MSG_NAME_LABEL, TypedTextKind)
-        .refused_with(errors::ERR_SCENE_NAME_NOT_TEXT);
+        .error_text(errors::ERR_SCENE_NAME_NOT_TEXT);
 pub static SECTION: Setting<ChoiceKind<SceneSection>> = Setting::optional(
     SceneWords::SECTION,
     labels::MSG_SCENE_SECTION_LABEL,
     ChoiceKind::as_written(),
 )
-.refused_with(errors::ERR_BAD_SECTION);
+.error_text(errors::ERR_BAD_SECTION);
 pub static REPEAT: Setting<WholeKind> = Setting::new(
     SceneWords::REPEAT,
     labels::MSG_REPEAT_LABEL,
     WholeKind::between(MIN_SCENE_REPEAT, MAX_SCENE_REPEAT),
 )
 .defaulting_to(DEFAULT_REPEAT)
-.refused_with(errors::ERR_BAD_REPEAT);
+.error_text(errors::ERR_BAD_REPEAT);
 pub static LAUNCH_TOGETHER: Setting<FlagKind> =
     Setting::new(SceneWords::LAUNCH_TOGETHER, labels::MSG_LAUNCH_TOGETHER_LABEL, FlagKind)
         .defaulting_to(true)
-        .refused_with(errors::ERR_LAUNCH_TOGETHER_NOT_TRUE_OR_FALSE);
+        .error_text(errors::ERR_LAUNCH_TOGETHER_NOT_TRUE_OR_FALSE);
 pub static SCALE: Setting<CheckedKind<String>> =
     Setting::optional(SceneWords::SCALE, labels::MSG_SCALE_LABEL, CheckedKind::by(check_scale))
         .drawn(ControlKind::Picked);
 
 /// A scene's scale: blank, or a scale the song has.
-fn check_scale(value: &Data, names: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
+fn check_scale(value: &Data, names: Option<&dyn KnownNames>) -> Result<(), NearestValueError> {
     let lookup = Lookup {
         blank: Blank::Allowed,
         has: |song, name| song.has_scale(name),
@@ -152,7 +152,7 @@ pub static RESET_DRAWS: Setting<CheckedKind<Vec<String>>> = Setting::optional(
 fn check_reset_draws(
     value: &Data,
     _names: Option<&dyn KnownNames>,
-) -> Result<(), RefusalWithNearest> {
+) -> Result<(), NearestValueError> {
     let fits =
         names_in(value).is_some_and(|names| names.iter().all(|name| DRAW_NAMES.contains(name)));
     refused_unless(fits, errors::ERR_BAD_RESET_DRAWS, || {
@@ -170,8 +170,8 @@ pub static CHAINS: Setting<CheckedKind<Vec<String>>> = Setting::optional(
 .drawn(ControlKind::OwnEditor);
 pub static VELOCITY: Setting<WholeKind> =
     Setting::optional(TrackWords::VELOCITY, labels::MSG_VELOCITY_PERCENT_LABEL, VELOCITY_PERCENT)
-        .resting(UNCHANGED_PERCENT)
-        .shown_as(PERCENT_SHOWN);
+        .with_unset_value(UNCHANGED_PERCENT)
+        .formatted_as(PERCENT_SHOWN);
 pub static VELOCITY_IN: RampSettings<WholeKind> = RampSettings {
     start: velocity(VelocityWords::IN_START, labels::MSG_VELOCITY_IN_START_LABEL)
         .short(labels::MSG_START_RAMP_PART),
@@ -209,24 +209,24 @@ pub static ARTICULATE: ShapeSettings = ShapeSettings::of(
 /// shown with the tempo it comes to.
 const fn tempo(name: &'static str, label: &'static str) -> Setting<ExactKind> {
     Setting::optional(name, label, TEMPO_PERCENT)
-        .refused_with(errors::ERR_BAD_TEMPO_PERCENT)
-        .resting(UNCHANGED_PERCENT)
-        .shown_as(TEMPO_SHOWN)
+        .error_text(errors::ERR_BAD_TEMPO_PERCENT)
+        .with_unset_value(UNCHANGED_PERCENT)
+        .formatted_as(TEMPO_SHOWN)
 }
 
 /// The bars a ramp takes.
 const fn bars(name: &'static str, label: &'static str) -> Setting<WholeKind> {
     Setting::optional(name, label, RAMP_BARS)
-        .refused_with(errors::ERR_BAD_RAMP_BARS)
+        .error_text(errors::ERR_BAD_RAMP_BARS)
         .short(labels::MSG_OVER_RAMP_PART)
-        .shown_as(Format::zoned(&BARS_ZONES, fill::BARS))
+        .formatted_as(Format::zoned(&BARS_ZONES, fill::BARS))
 }
 
 /// A part of a velocity ramp, as a percentage of the scene's loudness, unchanged while it is left out.
 const fn velocity(name: &'static str, label: &'static str) -> Setting<WholeKind> {
     Setting::optional(name, label, VELOCITY_PERCENT)
-        .resting(UNCHANGED_PERCENT)
-        .shown_as(PERCENT_SHOWN)
+        .with_unset_value(UNCHANGED_PERCENT)
+        .formatted_as(PERCENT_SHOWN)
 }
 
 /// The loudness tab a scene and a clip share: the loudness above the ramps in and out.
@@ -254,9 +254,9 @@ pub fn chains_tab() -> SettingsTab {
 }
 
 /// The draws a scene or a clip may start again, each under its switch's label.
-pub(crate) fn resettable_draws<O, C>(_: &O, _: &C) -> Vec<ShownChoice> {
+pub(crate) fn resettable_draws<O, C>(_: &O, _: &C) -> Vec<LabeledChoice> {
     let choice = |name: &&str| {
-        ShownChoice::word(name, named(labels::MSG_RESET_LABEL, &[(fill::NAME, (*name).into())]))
+        LabeledChoice::word(name, named(labels::MSG_RESET_LABEL, &[(fill::NAME, (*name).into())]))
     };
     DRAW_NAMES.iter().map(choice).collect()
 }
@@ -362,7 +362,9 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
             ObjectSetting::of(&REPEAT),
         ];
         entries.push(
-            ObjectSetting::of(&SCALE).offering(scales).from_above(InheritedFrom::Song, song_scale),
+            ObjectSetting::of(&SCALE)
+                .offering(scales)
+                .inherited_from(InheritedFrom::Song, song_scale),
         );
         entries.push(
             ObjectSetting::of(&TEMPO)
@@ -374,7 +376,7 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
             ObjectSetting::of(&RESET_DRAWS)
                 .offering(resettable_draws)
                 .unavailable(|_, around: &SceneContext<'_>| draws_without_values(around.song))
-                .left_out_shown_as(|_, around: &SceneContext<'_>| no_draws(around.song)),
+                .unset_label(|_, around: &SceneContext<'_>| no_draws(around.song)),
         );
         entries.push(ObjectSetting::of(&GROOVE).offering(grooves));
         entries.push(ObjectSetting::of(&LAUNCH_TOGETHER));
@@ -405,11 +407,11 @@ fn other_scene_names(scene: &Scene, around: &SceneContext<'_>) -> Vec<String> {
     names.filter(|name| Some(name) != own.as_ref()).collect()
 }
 
-fn scales(_scene: &Scene, around: &SceneContext<'_>) -> Vec<ShownChoice> {
+fn scales(_scene: &Scene, around: &SceneContext<'_>) -> Vec<LabeledChoice> {
     scale_choices(around.set)
 }
 
-fn grooves(_scene: &Scene, around: &SceneContext<'_>) -> Vec<ShownChoice> {
+fn grooves(_scene: &Scene, around: &SceneContext<'_>) -> Vec<LabeledChoice> {
     groove_choices(around.set)
 }
 

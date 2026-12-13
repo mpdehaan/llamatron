@@ -113,7 +113,7 @@ impl Document {
         if self.setlist.get(&setlist::PROTECTED)
             && self.path.as_deref().is_some_and(|own| own != path)
         {
-            self.setlist.leave_out(&setlist::PROTECTED);
+            self.setlist.unset(&setlist::PROTECTED);
         }
         self.save(path)
     }

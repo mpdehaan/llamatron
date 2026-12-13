@@ -6,11 +6,11 @@
 //! step changes a note; and its layout, in its file's order, its page showing each part under its heading.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::allowed::ShownChoice;
+use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::setting::Setting;
+use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_math::Rational;
 use llamatron_strings::errors;
 
@@ -126,7 +126,7 @@ const fn steps_of(name: &'static str, label: &'static str) -> Setting<CheckedDat
 }
 
 /// A row of steps on or off, of a count within its bounds.
-fn check_step_row(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), RefusalWithNearest> {
+fn check_step_row(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), NearestValueError> {
     let counts = MIN_STEP_ROW as usize..=MAX_STEP_ROW as usize;
     let fits = value.as_list().is_some_and(|steps| {
         counts.contains(&steps.len()) && steps.iter().all(|step| matches!(step, Data::Bool(_)))
@@ -203,7 +203,7 @@ pub fn set_part_steps(
     timing: &mut GeneratorSettings,
     part: TimingPart,
     steps: Option<Vec<bool>>,
-) -> Result<(), Refusal> {
+) -> Result<(), ValueError> {
     let listed = steps.map(|steps| Data::List(steps.into_iter().map(Data::Bool).collect()));
     timing.set(part.steps(), listed)
 }
@@ -226,13 +226,13 @@ pub fn part_share(timing: &GeneratorSettings, part: TimingPart) -> Rational {
 }
 
 /// The lengths a part's step is chosen from, the one its row holds among them.
-fn step_choices(timing: &GeneratorSettings, part: TimingPart) -> Vec<ShownChoice> {
+fn step_choices(timing: &GeneratorSettings, part: TimingPart) -> Vec<LabeledChoice> {
     time_choices(timing.own(part.step()).as_deref())
 }
 
 /// The lengths a Glide is chosen from.
-fn glide_choices(_: &GeneratorSettings, _: &GeneratorSettingsContext) -> Vec<ShownChoice> {
-    let choice = |length: &&str| ShownChoice::word(length, length.to_string());
+fn glide_choices(_: &GeneratorSettings, _: &GeneratorSettingsContext) -> Vec<LabeledChoice> {
+    let choice = |length: &&str| LabeledChoice::word(length, length.to_string());
     GLIDE_AMOUNTS.iter().map(choice).collect()
 }
 

@@ -11,9 +11,9 @@ use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, O
 use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_midi::MAX_MIDI_NUMBER;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, synths};
@@ -31,9 +31,9 @@ const GAUGE: ControlKind = ControlKind::Gauge(Gauge::even(Strides::ONES));
 pub static PAN: Setting<WholeKind> =
     Setting::new(spec::PAN, synths::MSG_PAN_LABEL, WholeKind::between(LEFTMOST_PAN, RIGHTMOST_PAN))
         .defaulting_to(CENTER_PAN)
-        .refused_with(errors::ERR_BAD_PAN)
+        .error_text(errors::ERR_BAD_PAN)
         .drawn(GAUGE)
-        .shown_as(Format::filled(synths::MSG_SOUND_PERCENT_SHOWN, fill::NUMBER));
+        .formatted_as(Format::filled(synths::MSG_SOUND_PERCENT_SHOWN, fill::NUMBER));
 /// The submixer a built-in synth or FluidSynth plays into, counted from 1.
 pub static MIXER: Setting<WholeKind> = Setting::new(
     spec::MIXER,
@@ -41,9 +41,9 @@ pub static MIXER: Setting<WholeKind> = Setting::new(
     WholeKind::between(FIRST_SUBMIXER, SUBMIXERS as i64),
 )
 .defaulting_to(FIRST_SUBMIXER)
-.refused_with(errors::ERR_BAD_MIXER)
+.error_text(errors::ERR_BAD_MIXER)
 .drawn(GAUGE)
-.shown_as(Format::filled(synths::MSG_NUMBER_SHOWN, fill::NUMBER));
+.formatted_as(Format::filled(synths::MSG_NUMBER_SHOWN, fill::NUMBER));
 /// The MIDI note a drum plays at its own pitch, the set's drum tuning; none where the sound plays no drum.
 pub static TUNED_FROM: Setting<WholeKind> = Setting::optional(
     spec::TUNED_FROM,
@@ -64,7 +64,7 @@ impl InstrumentSpec {
         played: Data,
         instrument: &O,
         tuned_from: Option<i64>,
-    ) -> Result<Data, Refusal> {
+    ) -> Result<Data, ValueError> {
         let mut beside = InstrumentSpec::from_data(&instrument.settings().to_data());
         beside.set(&TUNED_FROM, tuned_from)?;
         let mut spec = played;

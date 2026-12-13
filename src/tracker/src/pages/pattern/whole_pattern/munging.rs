@@ -6,7 +6,7 @@
 use std::cell::RefCell;
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::refusal::RefusalWithNearest;
+use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::file::constants::file_format;
@@ -143,10 +143,10 @@ fn munge_groups() -> Vec<(&'static str, Vec<usize>)> {
 fn munge_pattern(
     app: &mut App,
     name: &str,
-    change: impl FnOnce(&mut Pattern) -> Result<(), RefusalWithNearest>,
+    change: impl FnOnce(&mut Pattern) -> Result<(), NearestValueError>,
 ) {
     change_pattern(app, name, |pattern| {
-        change(pattern).map_err(|problem| problem.refusal.into_message())
+        change(pattern).map_err(|problem| problem.error.into_message())
     });
 }
 
@@ -469,7 +469,7 @@ fn ask_number(
     app: &mut App,
     name: &str,
     prompt: NumberPrompt,
-    way: impl Fn(&mut Pattern, i64) -> Result<(), RefusalWithNearest> + 'static,
+    way: impl Fn(&mut Pattern, i64) -> Result<(), NearestValueError> + 'static,
 ) {
     let NumberPrompt { title, low, high } = prompt;
     let name = name.to_string();

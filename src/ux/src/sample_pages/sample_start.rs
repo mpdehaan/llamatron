@@ -35,7 +35,7 @@ pub enum UiSampleOpening {
     Arrange,
     Page(UiPageAddress),
     Sidebar,
-    Refusal,
+    ValueError,
 }
 
 /// What the window's command line asks for: the window, on a sample where one is named, or the list of the samples.

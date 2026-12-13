@@ -43,7 +43,7 @@ use llamatron_tracker::dialogs::new_pattern::NewPattern;
 /// Each setting a layout's tab places that the layout does not list, named with the tab.
 fn unlisted_placings<O: HasSettings, C>(object: &str, layout: ObjectLayout<O, C>) -> Vec<String> {
     let mut unlisted = Vec::new();
-    let tabs = layout.placed();
+    let tabs = layout.tab_placements();
     let listed: Vec<SettingId> = layout.into_settings().iter().map(ObjectSetting::id).collect();
     for tab in tabs {
         let columns = tab.columns.iter().flat_map(|(_, settings)| settings);

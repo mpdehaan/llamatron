@@ -9,8 +9,8 @@ use crate::editing::control::ControlKind;
 use crate::editing::kind::{TakesEveryValue, ValueKind};
 use crate::editing::kinds::not_a_flag;
 use crate::editing::plain::{AsPlain, PlainValue};
-use crate::editing::refusal::RefusalWithNearest;
 use crate::editing::setting::Wording;
+use crate::editing::value_error::NearestValueError;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct FlagKind;
@@ -29,7 +29,7 @@ impl ValueKind for FlagKind {
         false
     }
 
-    fn taken(&self, wording: &Wording, data: &Data) -> Result<bool, RefusalWithNearest> {
+    fn taken(&self, wording: &Wording, data: &Data) -> Result<bool, NearestValueError> {
         data.as_bool().ok_or_else(|| not_a_flag(wording, data))
     }
 

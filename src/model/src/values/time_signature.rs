@@ -5,6 +5,7 @@
 //! counts as a beat.
 
 use llamatron_core::editing::plain::{AsPlain, PlainValue};
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_math::constants::characters;
 use llamatron_math::Rational;
 use llamatron_strings::text::fill;
@@ -15,7 +16,6 @@ use crate::file::constants::file_format;
 use crate::values::tables::time_signature::{
     COMPOUND_GROUP, MAX_BEATS, MIN_BEATS, SMALLEST_COMPOUND, UNITS, UNITS_LISTED,
 };
-use crate::ValueError;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct TimeSignature {
@@ -50,7 +50,7 @@ impl TimeSignature {
 
     pub fn from_text(text: &str) -> Result<TimeSignature, ValueError> {
         let Some((beats, unit)) = parsed(text) else {
-            return Err(ValueError(named(
+            return Err(ValueError::new(named(
                 errors::ERR_BAD_TIME_SIGNATURE,
                 &[
                     (fill::LOWEST, MIN_BEATS.into()),

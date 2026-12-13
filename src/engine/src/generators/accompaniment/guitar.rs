@@ -177,7 +177,7 @@ impl Guitar {
         let GuitarPlace { bar_length, tempo, seed, offset } = *place;
         let bar = bar(settings);
         let cell = match cell(settings)
-            .map_err(|problem| RenderError::Refused(problem.refusal.into_message()))?
+            .map_err(|problem| RenderError::Refused(problem.error.into_message()))?
         {
             BarsOrLength::Bars(count) => bar_length * Rational::whole(count as i128),
             BarsOrLength::Length(length) => length,

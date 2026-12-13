@@ -105,7 +105,7 @@ impl InstrumentEditor {
         };
         let context = TargetContext { app, target: &target };
         let is_shown = |setting: &&SettingId| {
-            SynthSound::row(**setting).is_some_and(|row| row.is_shown(&sound, &target.context()))
+            SynthSound::row(**setting).is_some_and(|row| row.is_visible(&sound, &target.context()))
         };
         let field = |setting: &SettingId| {
             wiring.with_reset(ResetTarget::of_sound(*setting), setting_field(*setting, &context))

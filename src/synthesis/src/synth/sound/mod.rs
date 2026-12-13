@@ -225,13 +225,13 @@ impl SynthSound {
             let as_part_config =
                 ENVELOPE_PARTS.iter().all(|each| self.part(each) == self.part_config_part(each));
             if as_part_config {
-                self.leave_out(&ENVELOPES);
+                self.unset(&ENVELOPES);
             }
         } else if let Some(setting) =
             SynthSound::part_setting(part).filter(|_| part != spec::OSCILLATORS)
         {
             if self.part(part) == self.part_config_part(part) {
-                self.leave_out(setting);
+                self.unset(setting);
             }
         }
     }
@@ -249,11 +249,11 @@ impl SynthSound {
         let offered = self.parts_offered();
         self.set_part(part, self.starting_part(part, kind));
         if part == spec::OSCILLATORS {
-            self.leave_out(&VOICES);
+            self.unset(&VOICES);
         }
         for connection in [&DISCONNECT_FILTER, &DISCONNECT_AMP] {
             if self.own(connection) == Some(false) && self.part_unhooks(part, connection) {
-                self.leave_out(connection);
+                self.unset(connection);
             }
         }
         for other in offered.into_iter().filter(|other| *other != part) {

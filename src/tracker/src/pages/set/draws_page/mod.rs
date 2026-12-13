@@ -6,8 +6,8 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::refusal::Refusal;
 use llamatron_core::editing::setting::SettingId;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::file::constants::file_format::DRAW_NAMES;
 use llamatron_model::objects::song::draw_settings::{
     CONDITIONS_REDRAW, DIRECTION, HIGHEST, LOWEST, SLOTS,
@@ -76,7 +76,7 @@ fn slot_cell(strip: &DrawFields<'_>, slot: usize, value: Option<i64>) -> Field {
     .on_clear(move |app| write_slot(app, &cleared, slot, None))
 }
 
-fn set_slot(draw: &mut Draw, slot: usize, value: Option<i64>) -> Result<(), Refusal> {
+fn set_slot(draw: &mut Draw, slot: usize, value: Option<i64>) -> Result<(), ValueError> {
     let mut slots = draw.slots();
     if let Some(found) = slots.get_mut(slot) {
         *found = value;

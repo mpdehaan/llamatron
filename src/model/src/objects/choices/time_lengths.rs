@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The plain lengths of time a generator's step or span is chosen from, each shown by its name.
 
-use llamatron_core::editing::allowed::ShownChoice;
+use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_strings::labels;
 
 use crate::file::constants::file_format::{TimeLengthWords, TIME_CHOICES};
@@ -21,10 +21,10 @@ pub fn time_name(length: &str) -> Option<&'static str> {
 }
 
 /// The plain lengths, and after them the length held where they lack it, each shown by its name.
-pub(crate) fn time_choices(held: Option<&str>) -> Vec<ShownChoice> {
+pub(crate) fn time_choices(held: Option<&str>) -> Vec<LabeledChoice> {
     let mut lengths: Vec<&str> = TIME_CHOICES.to_vec();
     lengths.extend(held.filter(|held| !TIME_CHOICES.contains(held)));
     let choice =
-        |length: &str| ShownChoice::word(length, time_name(length).unwrap_or(length).to_string());
+        |length: &str| LabeledChoice::word(length, time_name(length).unwrap_or(length).to_string());
     lengths.into_iter().map(choice).collect()
 }

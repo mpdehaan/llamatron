@@ -4,7 +4,7 @@
 //! Adds and pastes clips on Arrange, and asks the questions that several of its edits share.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::pattern::{MAX_SCALE_LENGTH, MIN_SCALE_LENGTH, SCALE_LENGTH};
@@ -102,7 +102,7 @@ fn put_blank_pattern(app: &mut App, row: usize, track: &str) -> Option<String> {
         return None;
     }
     let put = |document: &mut Document| {
-        document.put_clip(row, track, ClipSlot::playing(&name).map_err(Refusal::into_message)?)
+        document.put_clip(row, track, ClipSlot::playing(&name).map_err(ValueError::into_message)?)
     };
     if !ArrangePage::edited(app, put) {
         return None;
@@ -201,7 +201,7 @@ impl ArrangePage {
                     return;
                 };
                 ArrangePage::edited(app, |document| {
-                    let clip = ClipSlot::playing(pattern).map_err(Refusal::into_message)?;
+                    let clip = ClipSlot::playing(pattern).map_err(ValueError::into_message)?;
                     document.put_clip(row, &track, clip)
                 });
             },
@@ -231,7 +231,7 @@ impl ArrangePage {
         let dropped =
             grab.filter(|other| *other == track || Self::grab_circles(app, row, &track, other));
         if dropped.is_some() {
-            clip.leave_out(&clip::GRAB_TRACK);
+            clip.unset(&clip::GRAB_TRACK);
         }
         if Self::edited(app, |document| document.put_clip(row, &track, clip)) {
             if let Some(other) = dropped {

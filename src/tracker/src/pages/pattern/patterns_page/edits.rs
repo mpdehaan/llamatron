@@ -4,7 +4,7 @@
 //! Adds patterns on the Patterns page, and makes, renames, copies and removes its groups.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::naming::{copy_name, new_name};
 use llamatron_model::objects::pattern::GROUP;
@@ -93,7 +93,7 @@ impl PatternsPage {
             change_set(app, |edited| {
                 let held = edited.setlist.pattern_mut(&pattern);
                 let stored = held.map_or(Ok(()), |held| held.set(&GROUP, Some(group.clone())));
-                stored.map_err(Refusal::into_message)
+                stored.map_err(ValueError::into_message)
             });
             made_here.borrow_mut().retain(|made| *made != group);
             cursor_on_pattern(app, &name);

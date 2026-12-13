@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::listing::ListActionKind;
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::file::constants::file_format::SetSectionWords as SetSection;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_song_writing::chart::Chart;
@@ -120,8 +120,8 @@ impl WizardState {
     pub(super) fn change_player(
         &mut self,
         player: usize,
-        change: impl FnOnce(&mut MemberChoices) -> Result<(), Refusal>,
-    ) -> Result<(), Refusal> {
+        change: impl FnOnce(&mut MemberChoices) -> Result<(), ValueError>,
+    ) -> Result<(), ValueError> {
         self.change(|choices| choices.player_mut(player).map_or(Ok(()), change))
     }
 
@@ -172,8 +172,8 @@ impl WizardState {
         let mut choices = self.choices.clone();
         match of {
             ChartPurpose::Chosen => {}
-            ChartPurpose::DrawnKey => choices.leave_out(&KEY),
-            ChartPurpose::DrawnScale => choices.leave_out(&SCALE),
+            ChartPurpose::DrawnKey => choices.unset(&KEY),
+            ChartPurpose::DrawnScale => choices.unset(&SCALE),
             ChartPurpose::DrawnComposition => {
                 choices.composition_mut().leave_choices_to_the_subgenre();
             }
@@ -192,8 +192,8 @@ impl WizardState {
     pub(super) fn change_section(
         &mut self,
         place: usize,
-        change: impl FnOnce(&mut ChosenSection) -> Result<(), Refusal>,
-    ) -> Result<(), Refusal> {
+        change: impl FnOnce(&mut ChosenSection) -> Result<(), ValueError>,
+    ) -> Result<(), ValueError> {
         let mut form = self.own_form();
         form.get_mut(place).map_or(Ok(()), change)?;
         self.set_form(form);
@@ -213,7 +213,7 @@ impl WizardState {
     }
 
     /// Why the form refuses an action on its sections; none where it takes it.
-    pub(super) fn form_refusal(&mut self, kind: ListActionKind) -> Option<Refusal> {
+    pub(super) fn form_refusal(&mut self, kind: ListActionKind) -> Option<ValueError> {
         let chart = self.chart(ChartPurpose::Chosen);
         self.choices.form_refusal(&chart, kind)
     }

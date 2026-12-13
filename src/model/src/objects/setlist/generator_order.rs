@@ -8,7 +8,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::listing::move_in_list;
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::value_error::ValueError;
 
 use super::{generator_sections, Setlist, GENERATOR_ORDER};
 use crate::file::constants::file_format::{FileLayout, SetSectionWords};
@@ -72,7 +72,7 @@ impl Setlist {
         section: &str,
         place: usize,
         offset: i64,
-    ) -> Result<bool, Refusal> {
+    ) -> Result<bool, ValueError> {
         if step_kind(section).is_none() {
             return Ok(self.move_item(section, place, offset));
         }
@@ -85,7 +85,7 @@ impl Setlist {
     }
 
     /// Sorts the list a section's item stands in by name for good.
-    pub(super) fn sort_listed(&mut self, section: &str) -> Result<(), Refusal> {
+    pub(super) fn sort_listed(&mut self, section: &str) -> Result<(), ValueError> {
         if step_kind(section).is_none() {
             self.sort_section(section);
             return Ok(());
@@ -95,7 +95,10 @@ impl Setlist {
         self.write_generator_order(&listed)
     }
 
-    fn write_generator_order(&mut self, listed: &[(String, &'static str)]) -> Result<(), Refusal> {
+    fn write_generator_order(
+        &mut self,
+        listed: &[(String, &'static str)],
+    ) -> Result<(), ValueError> {
         let step = |(name, section): &(String, &str)| Some(order_step(step_kind(section)?, name));
         let steps = listed.iter().filter_map(step).collect();
         self.set(&GENERATOR_ORDER, Some(Data::List(steps)))

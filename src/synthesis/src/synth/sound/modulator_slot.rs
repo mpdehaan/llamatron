@@ -7,7 +7,7 @@
 use std::sync::OnceLock;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::allowed::ShownChoice;
+use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::setting::{Setting, SettingId};
@@ -48,7 +48,7 @@ impl ModulatorSlot {
 }
 
 /// The modulators a slot offers, by name.
-fn modulators_offered(_slot: &ModulatorSlot, _around: &()) -> Vec<ShownChoice> {
+fn modulators_offered(_slot: &ModulatorSlot, _around: &()) -> Vec<LabeledChoice> {
     named_choices(sorted_by_name(modulators::offered()))
 }
 

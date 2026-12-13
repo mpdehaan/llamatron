@@ -11,9 +11,9 @@ mod tests;
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, SettingsTab};
 use llamatron_core::editing::kinds::whole::WholeKind;
-use llamatron_core::editing::refusal::{Refusal, RefusalWithNearest};
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
@@ -50,10 +50,10 @@ impl Track {
     pub(crate) fn from_data(
         data: &Data,
         names: &dyn KnownNames,
-    ) -> Result<Track, RefusalWithNearest> {
+    ) -> Result<Track, NearestValueError> {
         let data = if data.is_null() { Data::Map(Vec::new()) } else { data.clone() };
         if !matches!(data, Data::Map(_)) {
-            return Err(RefusalWithNearest::new(named(
+            return Err(NearestValueError::new(named(
                 errors::ERR_TRACK_EXPECTED_SETTINGS,
                 &[(fill::DATA, (&data).into())],
             )));
@@ -69,7 +69,7 @@ impl Track {
         let mut track = Track { settings, instrument };
         if track.has_crossed_octaves() {
             for end in [&LOWEST_OCTAVE, &HIGHEST_OCTAVE] {
-                track.leave_out(end);
+                track.unset(end);
             }
         }
         track.instrument.fit_sound(track.get(&TRACK_TYPE));
@@ -97,7 +97,7 @@ impl Track {
 
     /// The tabs the track's page places its settings on.
     pub fn placed() -> Vec<SettingsTab> {
-        layout().placed()
+        layout().tab_placements()
     }
 
     /// The track's instrument, which may play through another track's.
@@ -130,7 +130,7 @@ impl Track {
         &mut self,
         end: &Setting<WholeKind>,
         octave: Option<i64>,
-    ) -> Result<(), Refusal> {
+    ) -> Result<(), ValueError> {
         let before = self.settings.clone();
         self.set(end, octave)?;
         let (lowest, highest) = (self.get(&LOWEST_OCTAVE), self.get(&HIGHEST_OCTAVE));
@@ -139,7 +139,7 @@ impl Track {
         }
         self.settings = before;
         let ends = [(fill::LOWEST, lowest.into()), (fill::HIGHEST, highest.into())];
-        Err(Refusal::new(named(errors::ERR_OCTAVE_RANGE_BACKWARDS, &ends)))
+        Err(ValueError::new(named(errors::ERR_OCTAVE_RANGE_BACKWARDS, &ends)))
     }
 
     fn has_crossed_octaves(&self) -> bool {
@@ -156,13 +156,13 @@ impl Track {
         &mut self,
         kind: &str,
         settings: Option<&GeneratorSettings>,
-    ) -> Result<(), Refusal> {
+    ) -> Result<(), ValueError> {
         let changed = with_built_in(self.own(&BUILT_IN).as_ref(), kind, settings);
         self.set(&BUILT_IN, changed)
     }
 
     /// Takes a generator or a chain out of the track's chains.
-    pub(crate) fn forget_generator(&mut self, name: &str) -> Result<(), Refusal> {
+    pub(crate) fn forget_generator(&mut self, name: &str) -> Result<(), ValueError> {
         leave_out_listed(&mut self.settings, &CHAINS, name)
     }
 
@@ -175,7 +175,7 @@ impl Track {
 
     /// Follows a rename through the track: its groove, its chains, and, for a track renamed, its built-in generators and
     /// the track its instrument plays through.
-    pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) -> Result<(), Refusal> {
+    pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) -> Result<(), ValueError> {
         if rename.is_in(SetSectionWords::GROOVES) {
             rename.follow_in(self, &GROOVE)?;
         }

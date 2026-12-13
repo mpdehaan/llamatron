@@ -6,7 +6,7 @@
 //! at 54 in sixteenths, the second line at 58 and early rock and roll at 56 in eighths. A song swings through a groove
 //! of the set, named as the factory grooves are, the factory's own used where one has the name.
 
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
 use llamatron_model::objects::named::Groove;
@@ -57,7 +57,7 @@ const EIGHTHS: i128 = 8;
 
 impl Swing {
     /// The groove that plays the swing: a pair of cells, the second moved late.
-    pub(crate) fn groove(self) -> Result<Option<Groove>, Refusal> {
+    pub(crate) fn groove(self) -> Result<Option<Groove>, ValueError> {
         let (percent, cells_a_whole_note) = match self {
             Swing::Straight => return Ok(None),
             Swing::Sixteenths(percent) => (percent, SIXTEENTHS),

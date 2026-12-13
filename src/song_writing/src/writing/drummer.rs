@@ -5,7 +5,7 @@
 //! lands a section; the tracks a song's drummer needs; and each drum track's name and instrument, the kick's track
 //! holding the kit's sound for the others.
 
-use llamatron_core::editing::refusal::Refusal;
+use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_CLAP_TRACK, MSG_WIZARD_COWBELL_TRACK, MSG_WIZARD_CRASH_TRACK, MSG_WIZARD_HATS_TRACK,
@@ -39,7 +39,7 @@ impl DrumTrack {
     }
 
     /// The track's instrument: the kit for the kick, every other drum track playing through the kick's.
-    pub(crate) fn instrument(self) -> Result<Instrument, Refusal> {
+    pub(crate) fn instrument(self) -> Result<Instrument, ValueError> {
         match self {
             DrumTrack::Kick => Instrument::general_midi(None),
             _ => Ok(Instrument::through_track(DrumTrack::Kick.track_name())),

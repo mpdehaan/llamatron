@@ -5,9 +5,9 @@
 //! enters it, its fade and, for a verse that returns, its changes; with whether each player plays in it, and the changes
 //! the wizard drew for it when the form became a person's.
 
-use llamatron_core::editing::above::InheritedFrom;
-use llamatron_core::editing::allowed::ShownChoice;
+use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
+use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::optional_list::OptionalListKind;
@@ -113,19 +113,19 @@ impl<'a> HasLayout<WizardChoicesContext<'a>> for ChosenSection {
         let mut entries = vec![
             ObjectSetting::of(&KIND),
             ObjectSetting::of(&BARS),
-            ObjectSetting::of(&ENERGY).from_above(InheritedFrom::Arc, arc_energy),
+            ObjectSetting::of(&ENERGY).inherited_from(InheritedFrom::Arc, arc_energy),
             ObjectSetting::of(&ENTERS)
                 .when_in(is_joined)
-                .from_above(InheritedFrom::Energy, joined_entry),
+                .inherited_from(InheritedFrom::Energy, joined_entry),
             ObjectSetting::of(&FADE),
-            ObjectSetting::of(&DRUMS).from_above(InheritedFrom::Subgenre, subgenre_drums),
+            ObjectSetting::of(&DRUMS).inherited_from(InheritedFrom::Subgenre, subgenre_drums),
             ObjectSetting::of(&CHANGE)
                 .when_in(returns_changed)
                 .offering(picked_changes)
-                .from_above(InheritedFrom::Subgenre, drawn_change),
+                .inherited_from(InheritedFrom::Subgenre, drawn_change),
             ObjectSetting::of(&SECOND_CHANGE)
                 .when_in(returns_changed)
-                .from_above(InheritedFrom::Subgenre, drawn_second_change),
+                .inherited_from(InheritedFrom::Subgenre, drawn_second_change),
         ];
         let shown = entries.iter().map(ObjectSetting::id).collect();
         entries.push(ObjectSetting::of(&WHO_PLAYS));
@@ -162,7 +162,7 @@ fn returns_changed(_: &ChosenSection, at: &WizardChoicesContext<'_>) -> bool {
 
 /// The changes a person picks a returning verse's first from: half its length is not offered, since a verse's Bars
 /// makes its length.
-fn picked_changes(_: &ChosenSection, _: &WizardChoicesContext<'_>) -> Vec<ShownChoice> {
+fn picked_changes(_: &ChosenSection, _: &WizardChoicesContext<'_>) -> Vec<LabeledChoice> {
     PICKED_CHANGES.iter().map(|change| shown_word(*change)).collect()
 }
 
@@ -179,8 +179,8 @@ fn drawn_second_change(_: &ChosenSection, at: &WizardChoicesContext<'_>) -> Plai
 }
 
 /// A closed set's value offered by its word, shown by it.
-fn shown_word<W: ClosedSet>(value: W) -> ShownChoice {
-    ShownChoice::word(value.word(), value.word().to_string())
+fn shown_word<W: ClosedSet>(value: W) -> LabeledChoice {
+    LabeledChoice::word(value.word(), value.word().to_string())
 }
 
 impl WizardChoicesContext<'_> {

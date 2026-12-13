@@ -7,35 +7,35 @@
 use std::rc::Rc;
 
 use crate::editing::plain::{AsPlain, PlainValue};
-use crate::editing::refusal::Refusal;
+use crate::editing::value_error::ValueError;
 
 /// How a row reads a value from the object, as a plain value.
 type ValueReader<O> = Box<dyn Fn(&O) -> PlainValue>;
 /// How a row stores a plain value through the object's setter, or why the object refused it.
-type ValueWriter<O> = Box<dyn Fn(&mut O, &PlainValue) -> Result<(), Refusal>>;
+type ValueWriter<O> = Box<dyn Fn(&mut O, &PlainValue) -> Result<(), ValueError>>;
 /// How a row reads a person's typed text as a plain value, or why it refuses the text.
-pub(crate) type TypedReading = Rc<dyn Fn(&str) -> Result<PlainValue, Refusal>>;
+pub(crate) type TypedReading = Rc<dyn Fn(&str) -> Result<PlainValue, ValueError>>;
 
 /// A row's value: what the object itself holds, its setter, and what it plays.
 pub struct ValueAccess<O> {
     own: ValueReader<O>,
-    played: ValueReader<O>,
+    effective: ValueReader<O>,
     store: ValueWriter<O>,
     reading: TypedReading,
 }
 
 impl<O: 'static> ValueAccess<O> {
     /// A setting's value: `own` gives what the object holds (None where the file leaves the setting out), `set` takes
-    /// the same (None taking the setting out), and `played` gives the value in effect, the default or what comes from
+    /// the same (None taking the setting out), and `effective` gives the value in effect, the default or what comes from
     /// above where nothing is held.
     pub fn of<V: AsPlain + 'static>(
         own: impl Fn(&O) -> Option<V> + 'static,
-        set: impl Fn(&mut O, Option<V>) -> Result<(), Refusal> + 'static,
-        played: impl Fn(&O) -> V + 'static,
+        set: impl Fn(&mut O, Option<V>) -> Result<(), ValueError> + 'static,
+        effective: impl Fn(&O) -> V + 'static,
     ) -> ValueAccess<O> {
         ValueAccess {
             own: Box::new(move |object| own(object).to_plain()),
-            played: Box::new(move |object| played(object).to_plain()),
+            effective: Box::new(move |object| effective(object).to_plain()),
             store: Box::new(move |object, plain| stored(object, plain, &set)),
             reading: reading_as::<V>(),
         }
@@ -44,21 +44,21 @@ impl<O: 'static> ValueAccess<O> {
     /// A setting's value read and stored as plain values, for a setting whose kind turns its typed value into one.
     pub fn plain(
         own: impl Fn(&O) -> PlainValue + 'static,
-        set: impl Fn(&mut O, &PlainValue) -> Result<(), Refusal> + 'static,
-        played: impl Fn(&O) -> PlainValue + 'static,
+        set: impl Fn(&mut O, &PlainValue) -> Result<(), ValueError> + 'static,
+        effective: impl Fn(&O) -> PlainValue + 'static,
     ) -> ValueAccess<O> {
         ValueAccess {
             own: Box::new(own),
-            played: Box::new(played),
+            effective: Box::new(effective),
             store: Box::new(set),
-            reading: Rc::new(|_| Err(Refusal::wrong_kind())),
+            reading: Rc::new(|_| Err(ValueError::wrong_kind())),
         }
     }
 
     /// The value, a typed text read as `reading` says, such as by its setting's kind.
     pub(crate) fn read_typed_by(
         self,
-        reading: impl Fn(&str) -> Result<PlainValue, Refusal> + 'static,
+        reading: impl Fn(&str) -> Result<PlainValue, ValueError> + 'static,
     ) -> ValueAccess<O> {
         ValueAccess { reading: Rc::new(reading), ..self }
     }
@@ -69,13 +69,13 @@ impl<O: 'static> ValueAccess<O> {
     }
 
     /// The value in effect.
-    pub fn played(&self, object: &O) -> PlainValue {
-        (self.played)(object)
+    pub fn effective(&self, object: &O) -> PlainValue {
+        (self.effective)(object)
     }
 
     /// Stores a value through the object's setter, nothing taking the setting out; refused where it is of another kind
     /// or the object refuses it.
-    pub fn store(&self, object: &mut O, plain: &PlainValue) -> Result<(), Refusal> {
+    pub fn store(&self, object: &mut O, plain: &PlainValue) -> Result<(), ValueError> {
         (self.store)(object, plain)
     }
 
@@ -94,9 +94,9 @@ fn reading_as<V: AsPlain>() -> TypedReading {
 fn stored<O, V: AsPlain>(
     object: &mut O,
     plain: &PlainValue,
-    set: &impl Fn(&mut O, Option<V>) -> Result<(), Refusal>,
-) -> Result<(), Refusal> {
-    let value = Option::<V>::from_plain(plain).ok_or_else(Refusal::wrong_kind)?;
+    set: &impl Fn(&mut O, Option<V>) -> Result<(), ValueError>,
+) -> Result<(), ValueError> {
+    let value = Option::<V>::from_plain(plain).ok_or_else(ValueError::wrong_kind)?;
     set(object, value)
 }
 
@@ -121,16 +121,16 @@ mod tests {
             self.count.unwrap_or(PLAYED_WHEN_UNSET)
         }
 
-        fn set_count(&mut self, count: Option<i64>) -> Result<(), Refusal> {
+        fn set_count(&mut self, count: Option<i64>) -> Result<(), ValueError> {
             self.count = checked(count)?;
             Ok(())
         }
     }
 
     /// A count refused past the most allowed.
-    fn checked(count: Option<i64>) -> Result<Option<i64>, Refusal> {
+    fn checked(count: Option<i64>) -> Result<Option<i64>, ValueError> {
         match count {
-            Some(count) if count > MOST => Err(Refusal::new(String::from("too many"))),
+            Some(count) if count > MOST => Err(ValueError::new(String::from("too many"))),
             _ => Ok(count),
         }
     }
@@ -144,7 +144,7 @@ mod tests {
         let value = count_value();
         let mut counter = Counter { count: None };
         assert_eq!(value.own(&counter), PlainValue::Nothing);
-        assert_eq!(value.played(&counter), PlainValue::Whole(PLAYED_WHEN_UNSET));
+        assert_eq!(value.effective(&counter), PlainValue::Whole(PLAYED_WHEN_UNSET));
         let three = 3;
         assert_eq!(value.store(&mut counter, &PlainValue::Whole(three)), Ok(()));
         assert_eq!(value.own(&counter), PlainValue::Whole(three));

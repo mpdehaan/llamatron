@@ -5,7 +5,7 @@
 //! whether every pattern gets a name of its own, chords as chords, whether CCs come in, and the step size, worked out of
 //! the file where left out.
 
-use llamatron_core::editing::allowed::ShownChoice;
+use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::flag::FlagKind;
@@ -45,7 +45,10 @@ pub static UNIQUE_NAMES: Setting<FlagKind> =
 pub static CHORDS: Setting<FlagKind> =
     Setting::new(ImportChoiceWords::CHORDS, importing::MSG_IMPORT_CHORDS, FlagKind)
         .defaulting_to(true)
-        .shown_as(Format::worded(importing::MSG_IMPORT_AS_CHORDS, importing::MSG_IMPORT_AS_TRACKS));
+        .formatted_as(Format::worded(
+            importing::MSG_IMPORT_AS_CHORDS,
+            importing::MSG_IMPORT_AS_TRACKS,
+        ));
 /// Whether the file's CCs come in.
 pub static CONTROLS: Setting<FlagKind> =
     Setting::new(ImportChoiceWords::CONTROLS, importing::MSG_IMPORT_CONTROLS, FlagKind)
@@ -94,7 +97,7 @@ impl HasLayout for ImportChoices {
 
     fn layout() -> ObjectLayout<ImportChoices> {
         let step_size =
-            ObjectSetting::of(&STEP_SIZE).offering(step_sizes).left_out_shown_as(found_step_text);
+            ObjectSetting::of(&STEP_SIZE).offering(step_sizes).unset_label(found_step_text);
         ObjectLayout::column(
             importing::MSG_IMPORT_TITLE,
             vec![
@@ -109,10 +112,10 @@ impl HasLayout for ImportChoices {
     }
 }
 
-fn step_sizes(_choices: &ImportChoices, _around: &()) -> Vec<ShownChoice> {
+fn step_sizes(_choices: &ImportChoices, _around: &()) -> Vec<LabeledChoice> {
     let size = |(numerator, denominator): &(i128, i128)| {
         let shown = Rational::new(*numerator, *denominator).to_string();
-        ShownChoice::of(PlainValue::Text(shown.clone()), shown)
+        LabeledChoice::of(PlainValue::Text(shown.clone()), shown)
     };
     STEP_SIZES.iter().map(size).collect()
 }
