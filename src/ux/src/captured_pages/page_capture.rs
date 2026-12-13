@@ -10,17 +10,17 @@ use std::sync::OnceLock;
 use serde::{Deserialize, Serialize};
 
 use crate::captured_pages::constants::{FIXTURE_EXTENSION, PAGES};
-use crate::captured_pages::field_arrows::field_toward;
-use crate::captured_pages::moves::{
-    details_stops, flip_toggle, picked, set_gauge, step_along, step_gauge, tab_shown, UiCaptureMove,
-};
 use crate::description::details::UiDetailsDescription;
 use crate::keys::constants::{
     DOWN, ENTER, LEFT, LEFT_BRACKET, PAGEDOWN, PAGEUP, RIGHT, RIGHT_BRACKET, UP,
 };
 use crate::window::cursor_place::{UiCursorPlace, UiFieldName};
+use crate::window::field_arrows::field_toward;
 use crate::window::input::UiClickCount;
 use crate::window::page_address::UiPageAddress;
+use crate::window::page_moves::{
+    details_stops, flip_toggle, picked, set_gauge, step_along, step_gauge, tab_shown, UiPageMove,
+};
 use crate::window::UiPageInput;
 
 /// A page's file: the page it is, and its captures, a tab each or a view each.
@@ -228,32 +228,32 @@ impl UiPageCapture {
         details: &UiDetailsDescription,
         current: Option<&UiCursorPlace>,
         input: &UiPageInput,
-    ) -> UiCaptureMove {
+    ) -> UiPageMove {
         match input {
             UiPageInput::Key(key) => self.press(details, current, key),
             UiPageInput::Click(place @ UiCursorPlace::Tab(title), _) => {
                 if self.show(title) {
-                    UiCaptureMove::Cursor(place.clone())
+                    UiPageMove::Cursor(place.clone())
                 } else {
-                    UiCaptureMove::Nothing
+                    UiPageMove::Nothing
                 }
             }
             UiPageInput::Click(place @ UiCursorPlace::Section(title), _) => {
                 self.open_or_close(title);
-                UiCaptureMove::Cursor(place.clone())
+                UiPageMove::Cursor(place.clone())
             }
             UiPageInput::Click(place, UiClickCount::Double) => opened_from_list(details, place),
             UiPageInput::Click(place @ UiCursorPlace::Field(name), UiClickCount::Single) => {
-                picked(details, name).unwrap_or_else(|| UiCaptureMove::Cursor(place.clone()))
+                picked(details, name).unwrap_or_else(|| UiPageMove::Cursor(place.clone()))
             }
-            UiPageInput::Click(place, UiClickCount::Single) => UiCaptureMove::Cursor(place.clone()),
+            UiPageInput::Click(place, UiClickCount::Single) => UiPageMove::Cursor(place.clone()),
             UiPageInput::Drag(place @ UiCursorPlace::Field(name), fraction) => {
                 if let Some(field) = self.shown_mut().and_then(|shown| shown.field_mut(name)) {
                     set_gauge(field, *fraction);
                 }
-                UiCaptureMove::Cursor(place.clone())
+                UiPageMove::Cursor(place.clone())
             }
-            UiPageInput::Drag(..) => UiCaptureMove::Nothing,
+            UiPageInput::Drag(..) => UiPageMove::Nothing,
         }
     }
 
@@ -272,48 +272,46 @@ impl UiPageCapture {
         details: &UiDetailsDescription,
         current: Option<&UiCursorPlace>,
         key: &str,
-    ) -> UiCaptureMove {
+    ) -> UiPageMove {
         let by = if matches!(key, LEFT | PAGEUP) { -1 } else { 1 };
         match (key, current) {
             (UP | DOWN | LEFT | RIGHT, Some(UiCursorPlace::Field(name))) => {
                 match field_toward(details, name, key) {
-                    Some(reached) => UiCaptureMove::Cursor(UiCursorPlace::Field(reached)),
+                    Some(reached) => UiPageMove::Cursor(UiCursorPlace::Field(reached)),
                     None if key == UP => tab_shown(details),
-                    None => UiCaptureMove::Nothing,
+                    None => UiPageMove::Nothing,
                 }
             }
             (UP | DOWN, _) => step_along(&details_stops(details), current, key),
-            (LEFT | RIGHT, Some(UiCursorPlace::Tab(title))) => {
-                self.beside(title, by).map_or(UiCaptureMove::Nothing, |title| {
-                    UiCaptureMove::Cursor(UiCursorPlace::Tab(title))
-                })
-            }
+            (LEFT | RIGHT, Some(UiCursorPlace::Tab(title))) => self
+                .beside(title, by)
+                .map_or(UiPageMove::Nothing, |title| UiPageMove::Cursor(UiCursorPlace::Tab(title))),
             (PAGEUP | PAGEDOWN, _) => {
                 let shown = self.shown_tab.clone();
-                self.beside(&shown, by).map_or(UiCaptureMove::Nothing, |_| UiCaptureMove::TabShown)
+                self.beside(&shown, by).map_or(UiPageMove::Nothing, |_| UiPageMove::TabShown)
             }
             (ENTER, Some(place @ UiCursorPlace::Row(_))) => opened_from_list(details, place),
             (ENTER, Some(UiCursorPlace::Field(name))) => {
                 picked(details, name).unwrap_or_else(|| self.change_field(name, key))
             }
             (_, Some(UiCursorPlace::Field(name))) => self.change_field(name, key),
-            _ => UiCaptureMove::Nothing,
+            _ => UiPageMove::Nothing,
         }
     }
 
     /// What `[`, `]` and ENTER do to the named field: step its gauge, or flip its toggle.
-    fn change_field(&mut self, name: &UiFieldName, key: &str) -> UiCaptureMove {
+    fn change_field(&mut self, name: &UiFieldName, key: &str) -> UiPageMove {
         let Some(field) = self.shown_mut().and_then(|shown| shown.field_mut(name)) else {
-            return UiCaptureMove::Nothing;
+            return UiPageMove::Nothing;
         };
         match key {
             LEFT_BRACKET => step_gauge(field, -1.0),
             RIGHT_BRACKET => step_gauge(field, 1.0),
             ENTER => {
                 flip_toggle(field);
-                UiCaptureMove::Nothing
+                UiPageMove::Nothing
             }
-            _ => UiCaptureMove::Nothing,
+            _ => UiPageMove::Nothing,
         }
     }
 
@@ -329,15 +327,15 @@ fn is_tab_shown(tab: &UiDetailsDescription, shown_tab: &str) -> bool {
 
 /// The pattern a row of a page's list opens, as a clip's list of patterns does; nothing for the row that adds one or
 /// for any other place.
-fn opened_from_list(details: &UiDetailsDescription, place: &UiCursorPlace) -> UiCaptureMove {
+fn opened_from_list(details: &UiDetailsDescription, place: &UiCursorPlace) -> UiPageMove {
     let UiCursorPlace::Row(name) = place else {
-        return UiCaptureMove::Nothing;
+        return UiPageMove::Nothing;
     };
     let rows = details.list.iter().flat_map(|list| &list.rows);
     let is_pattern = rows.into_iter().any(|row| row.name() == name && !row.is_new_item);
     if is_pattern {
-        UiCaptureMove::Open(UiPageAddress::pattern(name))
+        UiPageMove::Open(UiPageAddress::pattern(name))
     } else {
-        UiCaptureMove::Nothing
+        UiPageMove::Nothing
     }
 }

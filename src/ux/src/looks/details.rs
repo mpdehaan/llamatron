@@ -15,11 +15,12 @@ use llamatron_session::document::addressed::AddressedObject;
 use llamatron_session::document::shown_numbers::whole_part;
 use llamatron_session::document::shown_rows::{shown_row, ShownValue};
 use llamatron_session::document::Document;
-use llamatron_strings::labels;
+use llamatron_strings::{fill, labels, named};
 
 use crate::description::details::{
     UiColumnDescription, UiColumnGroupDescription, UiColumnMeasure, UiDetailsDescription,
-    UiFieldControl, UiFieldDescription, UiPageStripe, UiTabBoxMeasure, UiTabLabel,
+    UiFieldChoice, UiFieldChoices, UiFieldControl, UiFieldDescription, UiPageStripe,
+    UiTabBoxMeasure, UiTabLabel,
 };
 use crate::looks::tab_ids::tab_id;
 use crate::window::targets::UiTargetId;
@@ -186,10 +187,59 @@ fn control_of(row: &ResolvedRow) -> UiFieldControl {
         ControlKind::OwnEditor => UiFieldControl::OwnEditor,
         ControlKind::MultiPicker => UiFieldControl::MultiPicker,
         ControlKind::Gauge(_) => gauge_of(row),
-        _ if row.choices.is_some() => UiFieldControl::Choice { choices: None },
+        _ if row.choices.is_some() => UiFieldControl::Choice { choices: Some(choices_of(row)) },
         ControlKind::Typed => UiFieldControl::Typed,
         _ => UiFieldControl::Stepped,
     }
+}
+
+/// A choice field's picker as the text UI lists it: a field that gives its setting back to the level above lists that
+/// choice first, then every choice; any other lists its word for none first where it has one, then the value from above
+/// marked with where it comes from, then each choice, the value from above not listed twice unless the object holds it.
+/// Each choice shows by its name with the text beside it; the picker opens on the object's own choice, else on its first,
+/// or on what the object plays where nothing is listed before the choices.
+fn choices_of(row: &ResolvedRow) -> UiFieldChoices {
+    let choice = |name: String, description: Option<String>| UiFieldChoice { name, description };
+    let mut choices = Vec::new();
+    let own = row.own.choice_key();
+    let above =
+        row.inherited.as_ref().and_then(|(source, value)| Some((*source, value.choice_key()?)));
+    match row.picker.reset {
+        Some(reset) => {
+            let described = Some(reset.description).filter(|text| !text.is_empty());
+            choices.push(choice(reset.label.to_string(), described.map(str::to_string)));
+        }
+        None => {
+            if let Some(none) = row.picker.none_label {
+                choices.push(choice(none.to_string(), None));
+            }
+            if let Some((source, key)) = &above {
+                let text = row.value_label(key).unwrap_or_else(|| key.clone());
+                let marked = named(source.template(), &[(fill::VALUE, text.as_str().into())]);
+                choices.push(choice(marked, None));
+            }
+        }
+    }
+    // Left out with nothing above and no choice for none, the picker opens on what the object then plays.
+    let plays = row.default.as_ref().unwrap_or(&row.effective).choice_key();
+    let opens_on = own.clone().or(plays.filter(|_| choices.is_empty()));
+    let mut current = None;
+    for (place, offered) in row.choices.iter().flatten().enumerate() {
+        let key = offered.value.choice_key();
+        let is_above = above.as_ref().is_some_and(|(_, above)| Some(above) == key.as_ref());
+        if row.picker.reset.is_none() && is_above && own != key {
+            continue;
+        }
+        if opens_on.is_some() && opens_on == key {
+            current = Some(choices.len());
+        }
+        let detail = row.choice_details.as_ref().and_then(|details| details.get(place).cloned());
+        let described =
+            key.as_deref().and_then(|key| row.picker.descriptions.and_then(|text| text(key)));
+        choices.push(choice(offered.label.clone(), detail.or(described.map(str::to_string))));
+    }
+    let current = u32::try_from(current.unwrap_or_default()).unwrap_or_default();
+    UiFieldChoices { choices, current }
 }
 
 /// A gauge's share of its track, the level above's value where the object leaves it out, else the one in effect, filled

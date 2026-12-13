@@ -45,10 +45,3 @@ pub const STRESS_CELL_CELLS: u32 = 3;
 pub const SIDEBAR_FIRST_ROW: u32 = 20000;
 /// The first of a picker's rows' targets, past the sidebar's.
 pub const PICKER_FIRST_ROW: u32 = 21000;
-
-/// A gauge on a capture moves by a twentieth of its track a step, and shows its value as a whole percent.
-pub const GAUGE_STEPS: f64 = 20.0;
-pub const PERCENT: f64 = 100.0;
-
-/// The unit of the glass's style sheet's measures in character cells.
-pub const CELLS_UNIT: &str = "ch";

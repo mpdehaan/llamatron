@@ -12,19 +12,25 @@ pub struct UiPageTrail {
     over: Vec<UiPageVisit>,
 }
 
-/// One page open, and the cursor's place on it, none until the page first puts it somewhere.
+/// One page open, the cursor's place on it, none until the page first puts it somewhere, and the title of the tab it
+/// shows, none for its first.
 pub struct UiPageVisit {
     pub address: UiPageAddress,
     pub cursor: Option<UiCursorPlace>,
+    pub tab: Option<String>,
+}
+
+impl UiPageVisit {
+    /// A page as it opens: on its first tab, its cursor not yet placed.
+    pub fn of(address: UiPageAddress) -> UiPageVisit {
+        UiPageVisit { address, cursor: None, tab: None }
+    }
 }
 
 impl UiPageTrail {
     /// Arrange alone.
     pub fn at_arrange() -> UiPageTrail {
-        UiPageTrail {
-            arrange: UiPageVisit { address: UiPageAddress::Arrange, cursor: None },
-            over: Vec::new(),
-        }
+        UiPageTrail { arrange: UiPageVisit::of(UiPageAddress::Arrange), over: Vec::new() }
     }
 
     /// The page on top.
@@ -45,7 +51,7 @@ impl UiPageTrail {
     pub fn open(&mut self, address: UiPageAddress) {
         match self.over.iter().position(|visit| visit.address == address) {
             Some(at) => self.over.truncate(at + 1),
-            None => self.over.push(UiPageVisit { address, cursor: None }),
+            None => self.over.push(UiPageVisit::of(address)),
         }
     }
 

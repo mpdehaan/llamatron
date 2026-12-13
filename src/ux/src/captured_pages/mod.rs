@@ -8,8 +8,6 @@
 pub mod capture_file;
 pub mod capture_start;
 pub mod constants;
-pub mod field_arrows;
-pub mod moves;
 pub mod page_capture;
 pub mod sidebar_capture;
 pub mod stress;
@@ -21,7 +19,6 @@ mod tests;
 use crate::captured_pages::capture_file::UiCaptureFile;
 use crate::captured_pages::capture_start::{UiCaptureOpening, UiCaptureStart};
 use crate::captured_pages::constants::{ABOUT, MADE};
-use crate::captured_pages::moves::{arrange_step, is_button_cell, opened, UiCaptureMove};
 use crate::captured_pages::page_capture::{UiPageCapture, UiPageFile};
 use crate::captured_pages::sidebar_capture::UiSidebarCapture;
 use crate::captured_pages::stress::UiStressTable;
@@ -35,6 +32,7 @@ use crate::lights::UiLightReport;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::UiClickCount;
 use crate::window::page_address::UiPageAddress;
+use crate::window::page_moves::{arrange_step, is_button_cell, opened, UiPageMove};
 use crate::window::page_trail::UiPageVisit;
 use crate::window::sidebar_state::UiSidebarState;
 use crate::window::targets::UiTargetTable;
@@ -205,7 +203,7 @@ impl UiCapturedPages {
         arrange: &UiArrangeDescription,
         visit: &UiPageVisit,
         input: &UiPageInput,
-    ) -> UiCaptureMove {
+    ) -> UiPageMove {
         let address = &visit.address;
         let page = self.describe(arrange, address, visit.cursor.as_ref());
         let current = page.cursor_place();
@@ -216,13 +214,13 @@ impl UiCapturedPages {
             }
             UiPageDescription::Details(details) => {
                 let capture = self.page_mut(address);
-                capture.map_or(UiCaptureMove::Nothing, |capture| {
+                capture.map_or(UiPageMove::Nothing, |capture| {
                     capture.perform(&details, current.as_ref(), input)
                 })
             }
             UiPageDescription::List(_) => {
                 self.stress.press();
-                UiCaptureMove::Nothing
+                UiPageMove::Nothing
             }
         }
     }
@@ -262,15 +260,13 @@ fn perform_on_arrange(
     current: Option<&UiCursorPlace>,
     input: &UiPageInput,
     song: Option<UiPageAddress>,
-) -> UiCaptureMove {
+) -> UiPageMove {
     match (input, current) {
         (UiPageInput::Key(key), Some(current)) if key == ENTER => opened(arrange, current, song),
         (UiPageInput::Key(key), Some(current)) => arrange_step(arrange, current, key),
         (UiPageInput::Click(place, _), _) if is_button_cell(place) => opened(arrange, place, song),
         (UiPageInput::Click(place, UiClickCount::Double), _) => opened(arrange, place, song),
-        (UiPageInput::Click(place, UiClickCount::Single), _) => {
-            UiCaptureMove::Cursor(place.clone())
-        }
-        _ => UiCaptureMove::Nothing,
+        (UiPageInput::Click(place, UiClickCount::Single), _) => UiPageMove::Cursor(place.clone()),
+        _ => UiPageMove::Nothing,
     }
 }

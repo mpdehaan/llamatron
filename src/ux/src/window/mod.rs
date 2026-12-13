@@ -4,10 +4,14 @@
 //! `UiWindow`, the whole of one window, and the three calls a display engine makes of it: what an input does, what
 //! the window shows now, and what moves at the screen's rate.
 
+pub(crate) mod constants;
 pub mod cursor_place;
 pub mod engine_request;
+pub mod field_arrows;
 pub mod input;
+pub mod live_page;
 pub mod page_address;
+pub mod page_moves;
 pub mod page_trail;
 pub mod picker;
 pub mod sidebar_state;
@@ -35,12 +39,11 @@ use crate::actions::{
 use crate::captured_pages::capture_file::read_made;
 use crate::captured_pages::capture_start::{UiCaptureOpening, UiCaptureStart};
 use crate::captured_pages::constants::{CAPTURE_SET, SPLASH};
-use crate::captured_pages::moves::{sidebar_step, UiCaptureMove};
 use crate::captured_pages::page_capture::UiPageFile;
 use crate::captured_pages::UiCapturedPages;
 use crate::description::boot::{UiBootDescription, BOOT_TIMES, SHUTDOWN_TIMES};
 use crate::description::button_bar::{action_button, bar_buttons, UiBarButton};
-use crate::description::details::{UiTabId, UiViewSwitch};
+use crate::description::details::{UiDetailsDescription, UiTabId, UiViewSwitch};
 use crate::description::info_bar::UiInfoBarDescription;
 use crate::description::legend::UiKeyLegend;
 use crate::description::page::UiPageDescription;
@@ -63,7 +66,9 @@ use crate::window::input::{
     UiChosenPath, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile, UiEdgeCrossing,
     UiKeyRegion, UiPointerButton, UiPointerPress, UiRegionClick, UiTextEntry, UiUserInput,
 };
+use crate::window::live_page::perform_on_live;
 use crate::window::page_address::UiPageAddress;
+use crate::window::page_moves::{sidebar_step, UiPageMove};
 use crate::window::page_trail::UiPageTrail;
 use crate::window::picker::{UiPicker, UiPickerFrame, UiPickerSubject};
 use crate::window::sidebar_state::UiSidebarState;
@@ -327,17 +332,24 @@ impl UiWindow {
 
     /// The page shown, as its look describes it: the one place a page's description comes from.
     pub(crate) fn describe_page(&self) -> UiPageDescription {
-        let visit = self.trail.top();
-        let tab = self.captures.shown_tab(&visit.address);
-        if let Some(live) = describe_live_page(&self.session.document, &visit.address, tab) {
-            let mut page = UiPageDescription::Details(live);
-            if let Some(place) = visit.cursor.as_ref() {
-                page.set_cursor(UiTargetTable::of(page.places()).target(place));
-            }
-            return page;
+        if let Some(live) = self.live_page() {
+            return UiPageDescription::Details(live);
         }
+        let visit = self.trail.top();
         let arrange = describe_arrange(&self.session.document);
         self.captures.describe(&arrange, &visit.address, visit.cursor.as_ref())
+    }
+
+    /// The page shown where it is drawn from the open set, on the tab its visit shows, its cursor where the visit puts
+    /// it; None for a page still drawn from its capture.
+    fn live_page(&self) -> Option<UiDetailsDescription> {
+        let visit = self.trail.top();
+        let mut live =
+            describe_live_page(&self.session.document, &visit.address, visit.tab.as_deref())?;
+        if let Some(place) = visit.cursor.as_ref() {
+            live.cursor = UiTargetTable::of(live.places()).target(place);
+        }
+        Some(live)
     }
 
     /// The page shown, by what it shows.
@@ -485,7 +497,7 @@ impl UiWindow {
             UiActionScope::Modes => self.press_above_list(key, crossing),
             UiActionScope::Sidebar if key == ENTER => self.open_sidebar_row(),
             UiActionScope::Sidebar => match sidebar_step(&self.sidebar().list, key) {
-                UiCaptureMove::Cursor(place) => self.sidebar.cursor = Some(place),
+                UiPageMove::Cursor(place) => self.sidebar.cursor = Some(place),
                 _ if key == UP => self.step_sidebar_region(UPWARD),
                 _ if key == RIGHT && crossing == UiEdgeCrossing::Crosses => {
                     self.give_keys(UiKeyRegion::Page);
@@ -936,9 +948,11 @@ impl UiWindow {
     /// Open a page over the others, on its first tab, the cursor on its first place, where it has a capture; whether it
     /// has one. Where it has none and a page file did not read, the dialog naming those files opens instead.
     fn open(&mut self, address: UiPageAddress) -> bool {
-        let has_capture = self.captures.open_page(&address);
+        let is_live = describe_live_page(&self.session.document, &address, None).is_some();
+        let has_capture = is_live || self.captures.open_page(&address);
         if has_capture {
             self.trail.open(address);
+            self.trail.top_mut().tab = None;
             self.trail.top_mut().cursor = self.opening_place();
         } else if let Some(dialog) = unreadable_pages(UiPageFile::unreadable()) {
             self.open_subwindow(dialog);
@@ -948,18 +962,22 @@ impl UiWindow {
 
     /// The one place an input reaches a page; whether it did anything there.
     fn perform_on_page(&mut self, input: &UiPageInput) -> bool {
-        let visit = self.trail.top_mut();
+        let live = self.live_page();
         let arrange = describe_arrange(&self.session.document);
-        let done = self.captures.perform(&arrange, visit, input);
-        let is_done = !matches!(done, UiCaptureMove::Nothing);
+        let visit = self.trail.top_mut();
+        let done = match &live {
+            Some(details) => perform_on_live(details, visit, input),
+            None => self.captures.perform(&arrange, visit, input),
+        };
+        let is_done = !matches!(done, UiPageMove::Nothing);
         match done {
-            UiCaptureMove::Cursor(place) => visit.cursor = Some(place),
-            UiCaptureMove::TabShown => visit.cursor = None,
-            UiCaptureMove::Open(address) => {
+            UiPageMove::Cursor(place) => visit.cursor = Some(place),
+            UiPageMove::TabShown => visit.cursor = None,
+            UiPageMove::Open(address) => {
                 self.open(address);
             }
-            UiCaptureMove::Refused => self.notice = self.captures.refusal().clone(),
-            UiCaptureMove::Pick(name, choices) => {
+            UiPageMove::Refused => self.notice = self.captures.refusal().clone(),
+            UiPageMove::Pick(name, choices) => {
                 let place = UiCursorPlace::Field(name.clone());
                 visit.cursor = Some(place.clone());
                 let table = UiTargetTable::of(self.describe_page().places());
@@ -967,11 +985,11 @@ impl UiWindow {
                     self.open_picker(UiPicker::of_field(name, anchor, &choices));
                 }
             }
-            UiCaptureMove::NotBuilt(place, title) => {
+            UiPageMove::NotBuilt(place, title) => {
                 visit.cursor = Some(place);
                 self.say_not_built(title);
             }
-            UiCaptureMove::Nothing => {}
+            UiPageMove::Nothing => {}
         }
         is_done
     }
