@@ -143,7 +143,7 @@ pub static SCALE_PROBABILITY: DriftVersions<WholeKind> = DriftVersions::of(
 pub static ROOT: DriftVersions<CheckedKind<String>> = DriftVersions::of(
     [generators::A_ROOT, generators::B_ROOT],
     labels::MSG_DRIFT_ROOT_LABEL,
-    CheckedKind::by(check_root),
+    CheckedKind::by(check_root).listing(ROOT_NAMES),
 );
 
 /// A root drifted to: a note's name.

@@ -7,7 +7,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::{SetSectionWords, STEP_SIZE_CHOICES};
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::pattern::{
     Pattern, DIRECTION, ENTRY_SIZE, MAX_SCALE_LENGTH, MAX_STEPS, MAX_STEP_SIZE, MIN_SCALE_LENGTH,
@@ -76,9 +76,9 @@ impl Reconfiguration {
     }
 }
 
-/// The entry sizes a pattern's Entry size offers after the song's: every step size a step may have.
+/// The entry sizes a pattern's Entry size offers after the song's: every length its setting offers.
 pub fn entry_sizes() -> Vec<Rational> {
-    STEP_SIZE_CHOICES.iter().filter_map(|choice| Rational::parse(choice).ok()).collect()
+    ENTRY_SIZE.kind().lengths()
 }
 
 /// The steps a pattern may have, as Size asks for them.

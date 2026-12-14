@@ -6,7 +6,6 @@
 //! its own, so its rows need nothing around it.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::control::{ControlKind, TextArea};
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::format::Format;
@@ -21,13 +20,12 @@ use llamatron_strings::{errors, labels};
 
 use super::Setlist;
 use crate::constants::characters::VERSION_SEPARATOR;
-use crate::file::constants::file_format::{SetlistWords, STEP_SIZE_CHOICES};
+use crate::file::constants::file_format::SetlistWords;
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::kinds::step_length::StepLengthKind;
 use crate::objects::choices::follow_action::{FollowAction, FOLLOW_ACTION_NAMES};
 use crate::objects::choices::octave_labels::{OctaveLabels, OCTAVE_LABELS_NAMES};
 use crate::objects::pattern::MAX_STEP_SIZE;
-use crate::objects::row_choices::plain_choices;
 use crate::schema::validation::{accept_anything, as_value_of, refused_unless, KnownNames};
 use crate::values::note::{self, MAX_OCTAVE, MIN_OCTAVE};
 
@@ -63,8 +61,7 @@ pub static STEP_SIZE: Setting<StepLengthKind> = Setting::new(
     labels::MSG_STEP_SIZE_LABEL,
     StepLengthKind::at_most(MAX_STEP_SIZE),
 )
-.defaulting_to(DEFAULT_STEP_SIZE)
-.drawn(ControlKind::Chosen);
+.defaulting_to(DEFAULT_STEP_SIZE);
 /// The octave a melodic note is entered in.
 pub static DEFAULT_OCTAVE: Setting<WholeKind> =
     octave(SetlistWords::DEFAULT_OCTAVE, labels::MSG_DEFAULT_OCTAVE_LABEL, note::DEFAULT_OCTAVE);
@@ -152,7 +149,7 @@ impl HasLayout for Setlist {
             ObjectSetting::of(&AUTHOR),
             ObjectSetting::of(&DESCRIPTION),
             ObjectSetting::of(&NOTES),
-            ObjectSetting::of(&STEP_SIZE).offering(step_sizes),
+            ObjectSetting::of(&STEP_SIZE),
             ObjectSetting::of(&DEFAULT_OCTAVE),
             ObjectSetting::of(&DEFAULT_DRUM_OCTAVE),
             ObjectSetting::of(&OCTAVE_LABELS),
@@ -169,10 +166,6 @@ impl HasLayout for Setlist {
             ],
         )
     }
-}
-
-fn step_sizes(_set: &Setlist, _around: &()) -> Vec<LabeledChoice> {
-    plain_choices(STEP_SIZE_CHOICES)
 }
 
 /// A version's parts, its three whole numbers.

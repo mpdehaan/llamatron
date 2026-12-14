@@ -7,9 +7,11 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::{AllowedValues, LabeledChoice};
-use llamatron_core::editing::described::{HasLayout, ObjectSetting};
+use llamatron_core::editing::control::ControlKind;
+use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::setting::SettingId;
 
 use crate::file::constants::file_format::ChordQualityWords;
 use crate::objects::choices::morph_style::MorphStyle;
@@ -96,16 +98,44 @@ struct Filing<'f, O> {
     written: &'f dyn Fn(&O) -> Data,
 }
 
+/// Text that names nothing, typed into a setting offered as any text.
+const ANY_TEXT: &str = "walked text";
+
+/// The settings an object's page places on its tabs.
+fn placed_settings<O: HasSettings, C>(layout: &ObjectLayout<O, C>) -> Vec<SettingId> {
+    let tabs = layout.tab_placements();
+    let columns =
+        tabs.iter().flat_map(|tab| tab.columns.iter().flat_map(|(_, ids)| ids).chain(&tab.top));
+    columns.copied().collect()
+}
+
+/// Whether a setting typed as any text, on one line, in an area or in a box, refuses a text.
+fn refuses_any_text<O: Clone + 'static, C>(row: &ObjectSetting<O, C>, new: &O) -> bool {
+    let is_typed = row.control().is_typed() || row.control() == ControlKind::Prompted;
+    let is_any_text = matches!(row.allowed(), AllowedValues::Text);
+    let any_text = PlainValue::Text(ANY_TEXT.to_string());
+    is_typed && is_any_text && row.value().store(&mut new.clone(), &any_text).is_err()
+}
+
 /// Walks a new object's every row, where it stands where one is given: a value stored through the row comes back from
-/// its file, a setting the new object leaves out is left out at its start unless it plays nothing of its own, and a
-/// number past its limits is refused.
-fn walk_every_setting<O: Clone + 'static, C>(
+/// its file, a setting the new object leaves out is left out at its start unless it plays nothing of its own, a
+/// number past its limits is refused, and a setting typed as any text takes any text, so that one whose values are a
+/// closed set, such as a step's length, offers them for a picker to list.
+fn walk_every_setting<O: HasSettings + Clone + 'static, C>(
     new: &O,
     around: Option<&C>,
-    rows: &[ObjectSetting<O, C>],
+    layout: ObjectLayout<O, C>,
     filing: &Filing<'_, O>,
 ) {
-    for row in rows {
+    let placed = placed_settings(&layout);
+    let rows = layout.into_settings();
+    let refusing: Vec<&str> = rows
+        .iter()
+        .filter(|row| placed.contains(&row.id()) && refuses_any_text(row, new))
+        .map(ObjectSetting::file_key)
+        .collect();
+    assert!(refusing.is_empty(), "offered as any text, these refuse a text: {refusing:?}");
+    for row in &rows {
         let name = row.file_key();
         let played = row.value().effective(new);
         let Some(value) = other_value(row, new, around, &played) else { continue };
@@ -143,7 +173,7 @@ fn every_scene_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses
     walk_every_setting(
         &new,
         None,
-        &Scene::layout().into_settings(),
+        Scene::layout(),
         &Filing { read: &read, written: &Scene::to_data },
     );
 }
@@ -152,11 +182,11 @@ fn every_scene_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses
 fn every_scale_setting_comes_back_from_its_file() {
     let read = |data: &Data| NamedScale::from_data(data).expect("a scale it wrote reads");
     let new = NamedScale::of(NoteName::C, ChordQualityWords::MAJOR).expect("C major");
-    let rows = NamedScale::layout().into_settings();
+    let rows = NamedScale::layout();
     walk_every_setting(
         &new,
         Some(&()),
-        &rows,
+        rows,
         &Filing { read: &read, written: &NamedScale::to_data },
     );
 }
@@ -164,11 +194,11 @@ fn every_scale_setting_comes_back_from_its_file() {
 #[test]
 fn every_groove_setting_comes_back_from_its_file_and_leaves_its_start_out() {
     let read = |data: &Data| Groove::from_data(data).expect("a groove it wrote reads");
-    let rows = Groove::layout().into_settings();
+    let rows = Groove::layout();
     walk_every_setting(
         &Groove::straight(1).expect("one cell is a groove"),
         None,
-        &rows,
+        rows,
         &Filing { read: &read, written: &Groove::to_data },
     );
 }
@@ -180,7 +210,7 @@ fn every_draw_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_
     walk_every_setting(
         &new,
         None,
-        &Draw::layout().into_settings(),
+        Draw::layout(),
         &Filing { read: &read, written: &Draw::to_data },
     );
 }
@@ -190,36 +220,36 @@ fn every_pattern_setting_comes_back_from_its_file_leaves_its_start_out_and_refus
 {
     let read = |data: &Data| Pattern::from_data(data).expect("a pattern it wrote reads");
     let new = Pattern::blank_for_scale(1, None, TrackType::Normal, None).expect("one blank step");
-    let rows = Pattern::layout().into_settings();
-    walk_every_setting(&new, None, &rows, &Filing { read: &read, written: &Pattern::to_data });
+    let rows = Pattern::layout();
+    walk_every_setting(&new, None, rows, &Filing { read: &read, written: &Pattern::to_data });
 }
 
 #[test]
 fn every_instrument_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_past_its_limits(
 ) {
     let read = |data: &Data| Instrument::from_data(data).expect("an instrument it wrote reads");
-    let rows = Instrument::layout().into_settings();
+    let rows = Instrument::layout();
     walk_every_setting(
         &Instrument::off(),
         None,
-        &rows,
+        rows,
         &Filing { read: &read, written: &Instrument::to_data },
     );
 }
 
 #[test]
 fn every_keyswitch_setting_comes_back_from_its_file_and_refuses_past_its_limits() {
-    let rows = NamedKeyswitch::layout().into_settings();
+    let rows = NamedKeyswitch::layout();
     let filing = Filing { read: &NamedKeyswitch::from_data, written: &NamedKeyswitch::to_data };
-    walk_every_setting(&NamedKeyswitch::default(), None, &rows, &filing);
+    walk_every_setting(&NamedKeyswitch::default(), None, rows, &filing);
 }
 
 #[test]
 fn every_set_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_past_its_limits() {
     let read = |data: &Data| Setlist::from_data(data).expect("a set it wrote reads");
     let new = Setlist::empty().expect("an empty set");
-    let rows = Setlist::layout().into_settings();
-    walk_every_setting(&new, None, &rows, &Filing { read: &read, written: &Setlist::to_data });
+    let rows = Setlist::layout();
+    walk_every_setting(&new, None, rows, &Filing { read: &read, written: &Setlist::to_data });
 }
 
 #[test]
@@ -229,7 +259,7 @@ fn every_song_setting_comes_back_from_its_file_and_leaves_its_start_out() {
     walk_every_setting(
         &new,
         None,
-        &Song::layout().into_settings(),
+        Song::layout(),
         &Filing { read: &read, written: &Song::to_data },
     );
 }
@@ -241,7 +271,7 @@ fn every_track_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses
     walk_every_setting(
         &new,
         None,
-        &Track::layout().into_settings(),
+        Track::layout(),
         &Filing { read: &read, written: &Track::to_data },
     );
 }
@@ -258,7 +288,7 @@ fn every_clip_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_
     walk_every_setting(
         &new,
         None,
-        &ClipSlot::layout().into_settings(),
+        ClipSlot::layout(),
         &Filing { read: &read, written: &ClipSlot::to_data },
     );
 }
@@ -274,6 +304,6 @@ fn every_declared_generators_setting_comes_back_from_its_file_leaves_its_start_o
         };
         let filing = Filing { read: &read, written: &GeneratorSettings::to_data };
         let of_the_set = GeneratorSettingsContext { is_built_in: false };
-        walk_every_setting(&new, Some(&of_the_set), &layout.into_settings(), &filing);
+        walk_every_setting(&new, Some(&of_the_set), layout, &filing);
     }
 }

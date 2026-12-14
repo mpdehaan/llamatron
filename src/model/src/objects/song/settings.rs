@@ -24,9 +24,7 @@ use llamatron_strings::{errors, labels, marks, messages};
 pub use llamatron_synthesis::song_mixers::{MASTER, MIXERS};
 
 use super::Song;
-use crate::file::constants::file_format::{
-    GrooveWords, SetSectionWords, SongWords, STEP_SIZE_CHOICES, TIME_SIGNATURE_CHOICES,
-};
+use crate::file::constants::file_format::{GrooveWords, SetSectionWords, SongWords};
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::live_responsiveness::{LiveResponsiveness, LIVE_RESPONSIVENESS_NAMES};
 use crate::objects::naming::name_order;
@@ -125,12 +123,8 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
         ];
         ObjectLayout::filed(vec![
             ObjectSetting::of(&TEMPO).ranged(tempos),
-            ObjectSetting::of(&TIME_SIGNATURE)
-                .offering(time_signatures)
-                .defaulting_by(time_signature_played),
-            ObjectSetting::of(&ENTRY_SIZE)
-                .offering(entry_sizes)
-                .none_labeled(marks::MSG_ONE_STEP_SHOWN),
+            ObjectSetting::of(&TIME_SIGNATURE).defaulting_by(time_signature_played),
+            ObjectSetting::of(&ENTRY_SIZE).none_labeled(marks::MSG_ONE_STEP_SHOWN),
             ObjectSetting::of(&SCALE)
                 .offering(scales)
                 .naming(SetSectionWords::SCALES)
@@ -169,14 +163,6 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
 /// The tempos a page steps the song's between.
 fn tempos(_song: &Song, _around: &SongContext<'_>) -> RangeInclusive<i64> {
     MIN_TEMPO..=MAX_TEMPO
-}
-
-fn time_signatures(_song: &Song, _around: &SongContext<'_>) -> Vec<LabeledChoice> {
-    plain_choices(TIME_SIGNATURE_CHOICES)
-}
-
-fn entry_sizes(_song: &Song, _around: &SongContext<'_>) -> Vec<LabeledChoice> {
-    plain_choices(STEP_SIZE_CHOICES)
 }
 
 /// The time signature a song plays where it leaves its own out.

@@ -51,6 +51,6 @@ pub use set::{
 };
 pub use song::{
     LiveResponsivenessWords, SongWords, TimeLengthWords, BARS_WRITTEN, ONE_BAR_WRITTEN,
-    STEP_SIZE_CHOICES, TIME_CHOICES, TIME_SIGNATURE_CHOICES,
+    TIME_CHOICES, TIME_SIGNATURE_CHOICES,
 };
 pub use track::{TrackTypeWords, TrackWords};

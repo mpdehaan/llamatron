@@ -8,7 +8,7 @@
 use std::marker::PhantomData;
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::allowed::KindValues;
+use llamatron_core::editing::allowed::{KindValues, LabeledChoice};
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::plain::{AsPlain, PlainValue};
@@ -22,6 +22,7 @@ use crate::schema::validation::{Check, KnownNames};
 pub struct CheckedKind<V> {
     check: Check,
     longest: Option<usize>,
+    listed: Option<&'static [&'static str]>,
     value: PhantomData<fn() -> V>,
 }
 
@@ -35,12 +36,17 @@ impl<V> Copy for CheckedKind<V> {}
 
 impl<V> CheckedKind<V> {
     pub(crate) const fn by(check: Check) -> CheckedKind<V> {
-        CheckedKind { check, longest: None, value: PhantomData }
+        CheckedKind { check, longest: None, listed: None, value: PhantomData }
     }
 
     /// The kind, a typed text of it taking at most so many characters, such as a clip's name.
     pub(crate) const fn at_most(self, longest: usize) -> CheckedKind<V> {
         CheckedKind { longest: Some(longest), ..self }
+    }
+
+    /// The kind, picked from a list of its values as the file writes them, such as a time signature's.
+    pub(crate) const fn listing(self, words: &'static [&'static str]) -> CheckedKind<V> {
+        CheckedKind { listed: Some(words), ..self }
     }
 }
 
@@ -76,11 +82,19 @@ impl<V: AsPlain + Clone + PartialEq + Default + 'static> ValueKind for CheckedKi
     }
 
     fn offered(&self) -> KindValues {
-        KindValues::Text
+        match self.listed {
+            Some(words) => KindValues::Listed(
+                words.iter().map(|word| LabeledChoice::word(word, (*word).to_string())).collect(),
+            ),
+            None => KindValues::Text,
+        }
     }
 
     fn control(&self) -> ControlKind {
-        ControlKind::Typed
+        match self.listed {
+            Some(_) => ControlKind::Chosen,
+            None => ControlKind::Typed,
+        }
     }
 
     fn longest(&self) -> Option<usize> {
@@ -139,8 +153,9 @@ impl ValueKind for CheckedDataKind {
         KindValues::Text
     }
 
+    /// No page types data kept as it is, which has an editor of its own.
     fn control(&self) -> ControlKind {
-        ControlKind::Typed
+        ControlKind::OwnEditor
     }
 }
 

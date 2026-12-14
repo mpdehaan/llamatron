@@ -29,8 +29,6 @@ impl LiveResponsivenessWords {
     pub const ASAP: &'static str = "asap";
 }
 
-pub static STEP_SIZE_CHOICES: &[&str] = &["1/64", "1/32", "1/16", "1/8", "1/4", "1/2", "1"];
-
 pub const ONE_BAR_WRITTEN: &str = "1 bar";
 
 pub const BARS_WRITTEN: &str = "{count} bars";

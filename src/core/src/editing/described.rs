@@ -427,6 +427,11 @@ impl<O, C> ObjectSetting<O, C> {
         self.name
     }
 
+    /// How a page draws the setting's field.
+    pub fn control(&self) -> ControlKind {
+        self.control
+    }
+
     /// The setting's full label on its page.
     pub fn label(&self) -> &'static str {
         self.label

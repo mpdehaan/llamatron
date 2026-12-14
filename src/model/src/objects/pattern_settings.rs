@@ -14,7 +14,7 @@ use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_strings::{errors, labels, messages};
 
-use crate::file::constants::file_format::PatternWords;
+use crate::file::constants::file_format::{PatternWords, TIME_SIGNATURE_CHOICES};
 use crate::kinds::checked::CheckedKind;
 use crate::kinds::step_length::StepLengthKind;
 use crate::objects::choices::step_direction::{StepDirection, STEP_DIRECTION_NAMES};
@@ -40,7 +40,7 @@ pub static STEP_SIZE: Setting<StepLengthKind> = Setting::optional(
 pub static TIME_SIGNATURE: Setting<CheckedKind<TimeSignature>> = Setting::optional(
     PatternWords::TIME_SIGNATURE,
     labels::MSG_TIME_SIGNATURE_LABEL,
-    CheckedKind::by(check_time_signature),
+    CheckedKind::by(check_time_signature).listing(TIME_SIGNATURE_CHOICES),
 );
 /// How far the cursor moves after a note is entered; the song's plays where it is left out.
 pub static ENTRY_SIZE: Setting<StepLengthKind> = Setting::optional(

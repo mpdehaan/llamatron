@@ -4,7 +4,6 @@
 //! Tests the File/Global page.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_model::file::constants::file_format::STEP_SIZE_CHOICES;
 use llamatron_model::objects::setlist;
 use llamatron_model::objects::setlist::DEFAULT_STEP_SIZE;
 use llamatron_model::values::note::{MAX_OCTAVE, MIN_OCTAVE};
@@ -50,9 +49,9 @@ fn step_size_shows_its_default_and_steps_to_the_next_size() {
     let shown = Screen::of(&tracker).value_at_cursor(label).unwrap_or_default();
     assert!(shown.starts_with(DEFAULT_STEP_SIZE), "{shown}");
     press(&mut tracker, &FieldKeys::MORE);
-    let place =
-        STEP_SIZE_CHOICES.iter().position(|size| *size == DEFAULT_STEP_SIZE).unwrap_or_default();
-    let next = STEP_SIZE_CHOICES[place + 1].to_string();
+    let lengths = setlist::STEP_SIZE.kind().lengths();
+    let place = lengths.iter().position(|size| size.to_string() == DEFAULT_STEP_SIZE);
+    let next = lengths[place.unwrap_or_default() + 1].to_string();
     let own = tracker.app.session.document.setlist().own(&setlist::STEP_SIZE);
     assert_eq!(own.map(|size| size.to_string()), Some(next));
 }
