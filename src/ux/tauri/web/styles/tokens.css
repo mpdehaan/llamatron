@@ -182,7 +182,8 @@
   --top-bar-middle-ink: #ffd84a;
   /* A dropdown from the top bar: a plain gray rectangle. */
   --top-bar-dropdown-ground: #3a3f46;
-  --clock-size: 28px;
+  /* Small enough that its width leaves the top bar's stripe its plain ends at the window's least width (1483 A). */
+  --clock-size: 21px;
   --clock-line: 34px;
   /* The clock as wide as a song's playing time under ten minutes, "▶ 0:00 / 0:00", in its own characters, so that
      nothing round it moves as it changes. */
