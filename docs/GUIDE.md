@@ -190,6 +190,7 @@ llamatron's built-in synthesizers.
 | [Effects](synths/EFFECTS.md) | The FX tab and every effect. |
 | [Drive](synths/effects/DRIVE.md) | Distorts the sound. |
 | [Bitcrush](synths/effects/BITCRUSH.md) | Makes a sound lo-fi. |
+| [Chorus](synths/effects/CHORUS.md) | Thickens a sound with copies whose delays sway. |
 | [Cut Filter](synths/effects/CUT_FILTER.md) | Takes away rumble and treble. |
 | [Tilt EQ](synths/effects/TILT_EQ.md) | Tips the whole sound around a center. |
 | [Shelf EQ](synths/effects/SHELF_EQ.md) | Lifts or cuts the bass and the treble. |

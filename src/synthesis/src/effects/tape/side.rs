@@ -9,13 +9,13 @@ use std::f64::consts::TAU;
 use llamatron_core::editing::described::HasSettings;
 
 use super::bump::Bump;
-use super::hiss::Hiss;
 use super::magnetic::Magnetization;
 use super::settings::{TapeEffect, TapeSpeed};
 use super::wear::Wear;
 use super::{ASPERITY, BUMP, DRIVE, DROPOUTS, HISS, MIX, SPEED, WEAR};
 use crate::dsp::ear::LoudnessMatch;
 use crate::dsp::first_order_shelf::{FirstOrderShelf, ShelfCorners};
+use crate::dsp::hiss::Hiss;
 use crate::dsp::one_pole::OnePoleHighpass;
 use crate::dsp::oversample::Halfband;
 use crate::dsp::{flushed, signed_draw, Biquad, DECIBELS_A_DECADE, DECIBEL_BASE, PERCENT};

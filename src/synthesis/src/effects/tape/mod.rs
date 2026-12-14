@@ -5,7 +5,6 @@
 
 mod bump;
 pub(crate) mod constants;
-mod hiss;
 mod magnetic;
 mod settings;
 mod side;

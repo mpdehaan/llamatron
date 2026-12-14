@@ -10,6 +10,7 @@ pub(crate) mod delay_line;
 pub(crate) mod ear;
 pub(crate) mod first_order_shelf;
 pub(crate) mod four_stages;
+pub(crate) mod hiss;
 pub(crate) mod one_pole;
 pub(crate) mod oversample;
 pub(crate) mod resample;

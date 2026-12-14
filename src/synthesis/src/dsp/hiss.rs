@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The tape's steady noise, heard only while the sound is.
+//! The steady noise of a tape or of a bucket-brigade line, heard only while the sound is.
 
 use crate::dsp::Random;
 
@@ -11,12 +11,12 @@ const FULL_FROM: f64 = 0.02;
 const ATTACK_SECONDS: f64 = 0.01;
 const RELEASE_SECONDS: f64 = 0.7;
 /// How long the hiss is heard after the sound.
-pub(super) const TAIL_SECONDS: f64 = 4.0;
+pub(crate) const TAIL_SECONDS: f64 = 4.0;
 /// How much of the last noise is taken away, which leaves more of the top.
 const BRIGHTNESS: f64 = 0.4;
 const SEED: u64 = 4_159;
 
-pub(super) struct Hiss {
+pub(crate) struct Hiss {
     level: f64,
     followed: f64,
     attack_share: f64,
@@ -26,7 +26,7 @@ pub(super) struct Hiss {
 }
 
 impl Hiss {
-    pub(super) fn new(amount: f64, rate: f64) -> Hiss {
+    pub(crate) fn new(amount: f64, rate: f64) -> Hiss {
         let share = |seconds: f64| 1.0 - (-1.0 / (seconds * rate)).exp();
         Hiss {
             level: LOUDEST * amount * amount,
@@ -38,18 +38,18 @@ impl Hiss {
         }
     }
 
-    pub(super) fn seed(&mut self, number: u64) {
+    pub(crate) fn seed(&mut self, number: u64) {
         self.random = Random::new(SEED + number);
     }
 
-    pub(super) fn reset(&mut self) {
+    pub(crate) fn reset(&mut self) {
         self.followed = 0.0;
         self.last = 0.0;
     }
 
     /// The hiss under a sound.
     #[inline]
-    pub(super) fn process(&mut self, input: f64) -> f64 {
+    pub(crate) fn process(&mut self, input: f64) -> f64 {
         if self.level == 0.0 {
             return 0.0;
         }

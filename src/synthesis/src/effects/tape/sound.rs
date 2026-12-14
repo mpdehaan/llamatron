@@ -5,10 +5,10 @@
 
 use llamatron_core::editing::described::HasSettings;
 
-use super::hiss::TAIL_SECONDS;
 use super::settings::TapeEffect;
 use super::side::{TapeSample, TapeSide};
 use super::{FLUTTER, HISS, STEREO, WOW};
+use crate::dsp::hiss::TAIL_SECONDS;
 use crate::dsp::resample::StereoPair;
 use crate::dsp::tape_transport::{MotionAmounts, Sway, Transports, STUDIO_REEL};
 use crate::dsp::PERCENT;

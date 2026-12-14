@@ -4,6 +4,7 @@
 //! The built-in synths, played as the tracker writes their sounds.
 
 mod asheville;
+mod chorus;
 mod controls;
 mod kits;
 mod low_pass_gate;

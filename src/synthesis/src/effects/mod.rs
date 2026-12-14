@@ -9,6 +9,7 @@
 
 pub(crate) mod bitcrush;
 pub mod chain;
+pub mod chorus;
 pub(crate) mod cut_filter;
 pub(crate) mod drive;
 pub(crate) mod frequency_steps;
@@ -30,6 +31,7 @@ use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
 
 use self::bitcrush::Bitcrush;
+use self::chorus::Chorus;
 use self::cut_filter::CutFilter;
 use self::drive::Drive;
 use self::knobs::{Knob, KnobModulation};
@@ -52,6 +54,7 @@ use crate::{declared, MatrixOffers, Part, FULL_PERCENT};
 /// What an effect is, as its entry builds it.
 pub(crate) enum CompiledEffect {
     Bitcrush(Box<Bitcrush>),
+    Chorus(Box<Chorus>),
     CutFilter(Box<CutFilter>),
     Drive(Box<Drive>),
     MultiTap(Box<MultiTap>),
@@ -131,6 +134,7 @@ impl Registered for EffectEntry {
 /// Every effect, the one list of them.
 pub static REGISTRY: &[EffectEntry] = &[
     bitcrush::ENTRY,
+    chorus::ENTRY,
     cut_filter::ENTRY,
     drive::ENTRY,
     multitap::ENTRY,
@@ -198,6 +202,7 @@ impl Effect {
             CompiledEffect::Reverb1(reverb) => reverb.tail_samples(),
             CompiledEffect::Reverb2(reverb) => reverb.tail_samples(),
             CompiledEffect::Rotary(rotary) => rotary.tail_samples().max(SHORT_TAIL_SAMPLES),
+            CompiledEffect::Chorus(chorus) => chorus.tail_samples().max(SHORT_TAIL_SAMPLES),
             CompiledEffect::Tape(tape) => tape.tail_samples().max(SHORT_TAIL_SAMPLES),
             _ => SHORT_TAIL_SAMPLES,
         }
@@ -252,7 +257,10 @@ impl Effect {
                     *sample = (dry + (wet - dry) * mix) as f32;
                 }
             }
-            CompiledEffect::Reverb1(_) | CompiledEffect::Reverb2(_) | CompiledEffect::Rotary(_) => {
+            CompiledEffect::Reverb1(_)
+            | CompiledEffect::Reverb2(_)
+            | CompiledEffect::Rotary(_)
+            | CompiledEffect::Chorus(_) => {
                 let mut right = [0.0; MONO_PIECE];
                 for piece in buffer.chunks_mut(MONO_PIECE) {
                     let other = &mut right[..piece.len()];
@@ -266,9 +274,10 @@ impl Effect {
     /// Whether its left and right differ.
     pub(crate) fn is_stereo(&self) -> bool {
         match &self.kind {
-            CompiledEffect::Reverb1(_) | CompiledEffect::Reverb2(_) | CompiledEffect::Rotary(_) => {
-                true
-            }
+            CompiledEffect::Reverb1(_)
+            | CompiledEffect::Reverb2(_)
+            | CompiledEffect::Rotary(_)
+            | CompiledEffect::Chorus(_) => true,
             CompiledEffect::WowFlutter(tape) => tape.is_stereo(),
             CompiledEffect::Tape(tape) => tape.is_stereo(),
             _ => false,
@@ -284,6 +293,7 @@ impl Effect {
                 CompiledEffect::Reverb1(reverb) => reverb.process(dry),
                 CompiledEffect::Reverb2(reverb) => reverb.process(dry),
                 CompiledEffect::Rotary(rotary) => rotary.process(dry),
+                CompiledEffect::Chorus(chorus) => chorus.process(dry),
                 CompiledEffect::WowFlutter(tape) => tape.process_sides(dry),
                 CompiledEffect::Tape(tape) => {
                     let played = tape.process_sides(dry);
@@ -316,6 +326,7 @@ impl Effect {
     pub(crate) fn carry(&mut self, from: &mut Effect) {
         match (&mut self.kind, &mut from.kind) {
             (CompiledEffect::Rotary(rotary), CompiledEffect::Rotary(old)) => rotary.carry(old),
+            (CompiledEffect::Chorus(chorus), CompiledEffect::Chorus(old)) => chorus.carry(old),
             (CompiledEffect::ProgramEq(eq), CompiledEffect::ProgramEq(old)) => eq.carry(old),
             (CompiledEffect::ShelfEq(eq), CompiledEffect::ShelfEq(old)) => eq.carry(old),
             (CompiledEffect::TiltEq(eq), CompiledEffect::TiltEq(old)) => eq.carry(old),
@@ -345,6 +356,7 @@ impl Effect {
             CompiledEffect::WowFlutter(tape) => tape.seed(number),
             CompiledEffect::Tape(tape) => tape.seed(number),
             CompiledEffect::Rotary(rotary) => rotary.seed(number),
+            CompiledEffect::Chorus(chorus) => chorus.seed(number),
             _ => {}
         }
     }
@@ -353,6 +365,7 @@ impl Effect {
     pub(crate) fn reset(&mut self) {
         match &mut self.kind {
             CompiledEffect::Bitcrush(crusher) => crusher.reset(),
+            CompiledEffect::Chorus(chorus) => chorus.reset(),
             CompiledEffect::CutFilter(filter) => filter.reset(),
             CompiledEffect::MultiTap(delay) => delay.reset(),
             CompiledEffect::ProgramEq(eq) => eq.reset(),

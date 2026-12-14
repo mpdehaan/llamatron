@@ -20,6 +20,8 @@ pub(crate) fn part_of(kind: &str, settings: &[(&str, Data)]) -> Data {
 
 /// How many moves a test's nudge takes to cross a setting's whole range.
 const NUDGES_ACROSS: i64 = 20;
+/// The fewest choices a setting has where a nudge can move it.
+const FEWEST_CHOICES: usize = 2;
 
 /// A setting of an effect, nudged as a test moves it: the row of its object that stores it, its word in the file, and
 /// the value it is nudged to.
@@ -30,12 +32,14 @@ pub(crate) struct NudgedSetting {
 }
 
 /// Each setting an effect's data shows, nudged from what it plays: the next choice, a twentieth of its range along
-/// (back, where that passes its end), or the other side of a switch.
+/// (back, where that passes its end), or the other side of a switch. A choice of one, such as a Circuit whose later
+/// choices are still to come, has nowhere to be nudged.
 pub(crate) fn settings_nudged(editor: &SavedObjectAccess, data: &Data) -> Vec<NudgedSetting> {
     let rows = (editor.columns)(data, &Data::Null).into_iter().flat_map(|column| column.rows);
     let nudged = rows.filter_map(|row| {
         let facts = row.facts;
         let value = match (&facts.choices, facts.range, &facts.effective) {
+            (Some(choices), _, _) if choices.len() < FEWEST_CHOICES => return None,
             (Some(choices), _, played) => {
                 let place = choices.iter().position(|choice| choice.value == *played).unwrap_or(0);
                 choices[(place + 1) % choices.len()].value.clone()

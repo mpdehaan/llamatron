@@ -25,6 +25,14 @@ Makes a sound lo-fi.
 
 See [Bitcrush](effects/BITCRUSH.md).
 
+## Chorus
+
+![Chorus](../screenshots/effect_chorus.svg)
+
+Thickens a sound with copies whose delays sway.
+
+See [Chorus](effects/CHORUS.md).
+
 ## Cut Filter
 
 ![Cut Filter](../screenshots/effect_cut_filter.svg)
