@@ -41,7 +41,7 @@ A code design estimates its net lines of `src/` outside tests and counts the pla
 
 ## Who decides, asking and telling
 
-The product is the user's: Claude proposes and builds only what the user approves; the order of steps is Claude's. Nothing a person would notice changes without the user's yes, and every name a person sees is the user's to give.
+The product is the user's: Claude proposes and builds only what the user approves, and passes a request to a lane as asked, adding nothing to it; the order of steps is Claude's. Nothing a person would notice changes without the user's yes, and every name a person sees is the user's to give.
 
 Never ask what is settled: search the agreed designs, `WIDGET_MODEL.md`, the ideas files and the code first, and name what settled it. An explanation from the user settles what it speaks to; general approval accepts each recommended option, never a name a person sees; state the reading in one line. Set files are written by the program, so no question is asked about a hand-edited one.
 
