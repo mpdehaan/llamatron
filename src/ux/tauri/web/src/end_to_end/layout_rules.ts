@@ -286,7 +286,7 @@ function stripsLineUp(sidebar: HTMLElement): string[] {
   return edges.filter(([, both]) => !isOneEdge(both)).map(([problem, both]) => `15: ${problem}: ${both.join(', ')}`);
 }
 
-/** What breaks the rules on the glass the person sees (1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14 and 15) and on the sidebar
+/** What breaks the rules on the glass the person sees (1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 and 17) and on the sidebar
  * (3, 6, 7 and 8). */
 /** A text's whole width in its own font, laid out on one line, whatever box holds it: a measure WebKit's scrollWidth
  * does not give of a text it cuts with an ellipsis. */
@@ -335,6 +335,18 @@ function dialogTabsWhole(): string[] {
   });
 }
 
+/** Rule 17: a page's fields stand at the top of its tab box, its drawing below them, at least a line between, as on
+ * every edit panel: a scale's, a draw's. A pattern's steps, whose header is their drawing, stand in sections. */
+function fieldsAboveDrawing(glass: HTMLElement): string[] {
+  const drawing = glass.querySelector('.tab-box > .character-grid');
+  const fields = [...glass.querySelectorAll('.tab-box .field')].map((field) => field.getBoundingClientRect());
+  if (!drawing || fields.length === 0) return [];
+  const line = fields[0].height;
+  const lowest = Math.max(...fields.map((field) => field.bottom));
+  const isAbove = lowest + line <= drawing.getBoundingClientRect().top + SAME_EDGE;
+  return isAbove ? [] : ['17: the fields do not stand above the drawing, a line or more between'];
+}
+
 export function brokenRules(): string[] {
   const glass = shownGlass();
   const sidebar = document.querySelector<HTMLElement>('.sidebar');
@@ -353,7 +365,7 @@ export function brokenRules(): string[] {
   const isKeysOnPage = !sidebar.dataset.keysIn && !document.querySelector('.top-bar .cursor');
   const onGlass = everywhere(glass, glass, isKeysOnPage ? MOST_CURSORS : 0);
   const across = [...firstButtonOverGlass(), ...clockOverGlass(), ...stripsLineUp(sidebar)];
-  return [...rowsAlign(glass), ...columnsMeasure(glass), ...firstRowOnFirstLine(glass), ...onGlass, ...drawn, ...onSidebar, ...across, ...dialogTabsWhole()];
+  return [...rowsAlign(glass), ...columnsMeasure(glass), ...firstRowOnFirstLine(glass), ...fieldsAboveDrawing(glass), ...onGlass, ...drawn, ...onSidebar, ...across, ...dialogTabsWhole()];
 }
 
 /** The tab box's size and each field's place, by its label, for rule 5. */

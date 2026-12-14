@@ -56,7 +56,8 @@ export function Details({ details }: { details: UiDetailsDescription }) {
   const box = useCursorInView(details.cursor);
   const frame = useOverflowMark();
   useGlassRoom(box, details.grid !== null);
-  const isDrawingAlone = details.grid !== null && details.sections.length === 0;
+  const hasSections = details.sections.length > 0;
+  const isDrawingAlone = details.grid !== null && !hasSections;
   const kind = isDrawingAlone ? 'tab-box drawing' : `${SCROLL_AREA} tab-box`;
   return (
     <div class="details">
@@ -65,8 +66,9 @@ export function Details({ details }: { details: UiDetailsDescription }) {
       <div class={`${TAB_FRAME} ${SCROLLED_BY_ARROWS}`} ref={frame}>
         <div class={kind} ref={box}>
           {details.list && <GlassTable list={details.list} cursor={details.cursor} />}
-          {details.grid && <CharacterGrid grid={details.grid} cursor={details.cursor} />}
-          {details.sections.length > 0 && <Sections sections={details.sections} cursor={details.cursor} />}
+          {/* A pattern's steps stand under their header, the drawing; on any other page the fields stand first. */}
+          {details.grid && hasSections && <CharacterGrid grid={details.grid} cursor={details.cursor} />}
+          {hasSections && <Sections sections={details.sections} cursor={details.cursor} />}
           {details.groups.length > 0 && (
             <div class="tab-groups" style={{ '--tab-rows': details.tab_box.rows }}>
               {details.groups.map((group) => (
@@ -87,6 +89,7 @@ export function Details({ details }: { details: UiDetailsDescription }) {
             </div>
           )}
           {details.table && <FieldTable table={details.table} cursor={details.cursor} />}
+          {details.grid && !hasSections && <CharacterGrid grid={details.grid} cursor={details.cursor} />}
         </div>
         <ScrollArrows />
       </div>
