@@ -8,8 +8,9 @@
 //! the Song wizard, the current song's settings page and the dropdown of the set's songs); the song page's Save and Save
 //! As, each asking first in the tracker's words, and the YES and NO that answer; a dialog's OK (ENTER or
 //! Space, choosing the row under its cursor) and Cancel; the edits (Undo, Redo, and Cut and Paste,
-//! which the menu bar shows as the system's own and the page passes on where no text box has the caret; Copy and
-//! Delete are the lists'); the top
+//! which the menu bar shows as the system's own and the page passes on where no text box has the caret, each also
+//! pressed with the tracker's X, C, V and Bksp: Copy and Delete act on the list's row the keys are on, Delete on the
+//! item the page stands for, and all four on what Arrange's cursor is on); the top
 //! bar's (Preview pattern, shown only where a pattern can be previewed; Play, which plays the song and never listens,
 //! Listen standing in its place, by L alone, where the page has something of its own to listen to; Stop; Silence
 //! everything); Help (F1), the keys list among its tabs; Back; Focus area, which moves the keys between the page and the sidebar; and Jump,
@@ -27,11 +28,13 @@ use llamatron_strings::text::window::ActionTitle;
 
 use crate::actions::instrument::is_on_instrument_side;
 use crate::actions::{
-    applies_if, greyed_everywhere, present_if, UiActionId, UiActionStanding, UiUserAction,
+    applies_if, greyed_everywhere, present_if, UiActionId, UiActionScope, UiActionStanding,
+    UiUserAction,
 };
 use crate::description::details::UiTabId;
 use crate::keys::chords::UiKeyChord;
 use crate::subwindows::confirmation::{UiAnswer, UiConfirmation};
+use crate::window::arrange_clipboard::UiEdit;
 use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
 use crate::window::field_edit::UiFieldInput;
 use crate::window::history::UiHistoryDirection;
@@ -53,7 +56,7 @@ const fn exported(id: UiActionId, title: &'static str) -> UiUserAction {
         .doing(|_, _| vec![UiEngineRequest::ChooseFile(UiFileChoice::ExportFolder)])
 }
 
-pub static ACTIONS: [UiUserAction; 36] = [
+pub static ACTIONS: [UiUserAction; 38] = [
     UiUserAction::new(UiActionId::About, MSG_ABOUT_TITLE, &[UiKeyChord::F3]).doing(|window, _| {
         window.open_or_close_help(UiTabId::About);
         Vec::new()
@@ -163,8 +166,43 @@ pub static ACTIONS: [UiUserAction; 36] = [
             Vec::new()
         },
     ),
-    UiUserAction::new(UiActionId::Cut, ActionTitle::CUT, &[]).when(greyed_everywhere),
-    UiUserAction::new(UiActionId::Paste, ActionTitle::PASTE, &[]).when(greyed_everywhere),
+    UiUserAction::new(UiActionId::Cut, ActionTitle::CUT, &[UiKeyChord::X])
+        .when(|window| applies_if(window.can_edit_on_page(UiEdit::Cut)))
+        .doing(|window, _| edit(window, UiEdit::Cut)),
+    UiUserAction::new(UiActionId::Copy, ActionTitle::COPY, &[UiKeyChord::C])
+        .when(|window| applies_if(window.can_copy() || window.can_edit_on_page(UiEdit::Copy)))
+        .doing(|window, _| {
+            if window.can_copy() {
+                window.copy_row();
+            } else {
+                window.edit_on_page(UiEdit::Copy);
+            }
+            Vec::new()
+        }),
+    UiUserAction::new(UiActionId::Paste, ActionTitle::PASTE, &[UiKeyChord::V])
+        .when(|window| applies_if(window.can_edit_on_page(UiEdit::Paste)))
+        .doing(|window, _| edit(window, UiEdit::Paste)),
+    // Delete's key reaches it in a list or on what Arrange's cursor is on; on another page Backspace is the page's,
+    // its Delete, of the item the page stands for, its button's and menu item's alone.
+    UiUserAction {
+        id: UiActionId::Delete,
+        title: ActionTitle::DELETE,
+        keys: &[UiKeyChord::BACKSPACE],
+        applies: |window| {
+            present_if(window.can_delete() || window.can_edit_on_page(UiEdit::Delete))
+        },
+        does: Some(|window, _| {
+            if window.can_edit_on_page(UiEdit::Delete) {
+                window.edit_on_page(UiEdit::Delete);
+            } else {
+                window.delete_row();
+            }
+            Vec::new()
+        }),
+        keyed: |window| {
+            window.key_scope() != UiActionScope::Page || window.can_edit_on_page(UiEdit::Delete)
+        },
+    },
     UiUserAction::new(UiActionId::PreviewPattern, ActionTitle::PREVIEW_PATTERN, &[UiKeyChord::P])
         .when(|window| present_if(is_on_instrument_side(window))),
     // Before Play, which Space presses elsewhere: on a switch, Space flips it as ENTER does.
@@ -211,6 +249,12 @@ fn play_standing(window: &UiWindow, action: UiActionId) -> UiActionStanding {
     } else {
         UiActionStanding::Applies
     }
+}
+
+/// An edit of what the keys' cursor is on.
+fn edit(window: &mut UiWindow, edit: UiEdit) -> Vec<UiEngineRequest> {
+    window.edit_on_page(edit);
+    Vec::new()
 }
 
 fn play(window: &mut UiWindow, _: Option<&UiKeyChord>) -> Vec<UiEngineRequest> {

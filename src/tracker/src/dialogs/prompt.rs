@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A dialog with a line to type on, and the functions that hold a typed integer or length to the pattern grid's limits.
 
-use llamatron_core::editing::plain::AsPlain as _;
 use llamatron_math::Rational;
+use llamatron_session::document::typed::{typed_length as session_typed_length, WholeRange};
 use llamatron_session::drawing::text::cell_width;
 use llamatron_session::drawing::{Styles, SPACE};
 use llamatron_strings::errors;
@@ -116,19 +116,16 @@ impl Dialog for PromptDialog {
     }
 }
 
-/// The integers a prompt takes, and the text refusing another, which names the ends.
+/// The integers a prompt takes, and the row a refusal of another names.
 pub(crate) struct IntegerRange {
-    lowest: i64,
-    highest: i64,
-    refusal: &'static str,
-    /// What is typed, where the refusal names it.
+    range: WholeRange,
     row: String,
 }
 
 impl IntegerRange {
     /// From `lowest` to `highest`, another refused with `refusal`.
     pub(crate) fn refused_as(lowest: i64, highest: i64, refusal: &'static str) -> IntegerRange {
-        IntegerRange { lowest, highest, refusal, row: String::new() }
+        IntegerRange { range: WholeRange { lowest, highest, refusal }, row: String::new() }
     }
 
     /// The integers a row takes, another refused by the row's name.
@@ -142,31 +139,13 @@ impl IntegerRange {
 
     /// Refuses text that is not an integer, or not one of these, on the status line, and returns None.
     pub(crate) fn typed(&self, app: &mut App, text: &str) -> Option<i64> {
-        let number = app.taken(i64::typed(text))?;
-        if (self.lowest..=self.highest).contains(&number) {
-            return Some(number);
-        }
-        let words = [
-            (fill::ROW, self.row.as_str().into()),
-            (fill::LOW, self.lowest.into()),
-            (fill::HIGH, self.highest.into()),
-        ];
-        app.refuse(&named(self.refusal, &words));
-        None
+        self.range.whole(text, &self.row).map_err(|refusal| app.refuse(&refusal)).ok()
     }
 }
 
 /// Refuses text that is not a length, or that is out of range, on the status line, and returns None.
 pub(crate) fn typed_length(app: &mut App, text: &str, longest: Rational) -> Option<Rational> {
-    let length = app.taken(Rational::typed(text))?;
-    if length <= Rational::ZERO || length > longest {
-        app.refuse(&named(
-            errors::ERR_LENGTH_OUT_OF_RANGE,
-            &[(fill::MOST, longest.to_string().as_str().into())],
-        ));
-        return None;
-    }
-    Some(length)
+    session_typed_length(text, longest).map_err(|refusal| app.refuse(&refusal)).ok()
 }
 
 static KEYS: KeyTable<PromptDialog> = KeyTable {

@@ -16,13 +16,13 @@ use llamatron_engine::units::seconds_at;
 use llamatron_model::file::constants::file_format::{PatternRowWords, SetSectionWords};
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_model::objects::{instrument_previews, song};
 use llamatron_session::document::history::Renames;
+use llamatron_session::document::whole_pattern::WholePattern;
 use llamatron_session::drawing::geometry::Size;
 use llamatron_session::drawing::map::PageImage;
 use llamatron_session::music::chord_text::ChordInWords;
-use llamatron_session::music::patterns::{self, scale_half_steps, scales_of_pattern, value};
+use llamatron_session::music::patterns::{self, scales_of_pattern, value};
 use llamatron_session::music::scene_notes::chord_scale;
 use llamatron_session::pattern_page::{PatternPage, PatternShown, PatternView};
 use llamatron_session::playback::clock::clock_from_rational;
@@ -128,27 +128,8 @@ impl PatternEditor {
         }
     }
 
-    fn whole_pattern_target(&self, app: &App) -> super::whole_pattern::PatternTarget {
-        let page = self.page(app);
-        let step = page.cursor_step();
-        let setlist = app.session.document.setlist();
-        let pattern = page.pattern();
-        let kind = pattern.get(&TRACK_TYPE);
-        let scale_size = (!kind.is_drum())
-            .then(|| {
-                scales_of_pattern(setlist, app.session.document.song(), &self.name).first().cloned()
-            })
-            .flatten()
-            .map(|scale| scale_half_steps(setlist, &scale).len() as i64);
-        super::whole_pattern::PatternTarget {
-            name: self.name.clone(),
-            step,
-            steps: pattern.step_count() as usize,
-            kind,
-            default_octave: setlist.pattern_default_octave(pattern),
-            scale_size,
-            step_size: setlist.pattern_step_size(pattern),
-        }
+    fn whole_pattern_target(&self, app: &App) -> Option<WholePattern> {
+        app.session.document.whole_pattern(&self.name, self.page(app).cursor_step())
     }
 }
 

@@ -22,7 +22,6 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::clip::{self, ClipSlot};
-use llamatron_model::objects::song::Song;
 use llamatron_session::document::addresses::SceneRef;
 use llamatron_session::drawing::geometry::Size;
 use llamatron_session::drawing::map::{Map, PageImage};
@@ -231,15 +230,6 @@ impl ArrangePage {
         app.session.document.song().plays_in_real_time()
     }
 
-    fn change_song(app: &mut App, change: impl FnOnce(&mut Song)) {
-        let name = app.session.document.current_song_name().to_string();
-        app.session.document.change_set(|setlist| {
-            if let Some(song) = setlist.song_mut(&name) {
-                change(song);
-            }
-        });
-    }
-
     fn shows_details(app: &App) -> bool {
         app.view.shows_arrange_details
     }
@@ -380,15 +370,6 @@ impl Page for ArrangePage {
 fn press_in_scene_view(view: &mut SceneView, app: &mut App, item: &KeyItem, key: &str) {
     if let Some(act) = scene_view::KEYS.action_for(item) {
         act(view, app, &KeyPress { item, key });
-    }
-}
-
-fn move_scene_to(song: &mut Song, from: usize, to: usize) {
-    let mut at = from;
-    while at != to {
-        let step = if to > at { 1 } else { -1 };
-        song.move_scene(at, step);
-        at = (at as i64 + step) as usize;
     }
 }
 

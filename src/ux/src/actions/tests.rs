@@ -25,10 +25,11 @@ use crate::captured_pages::capture_start::UiCaptureStart;
 use crate::description::legend::UiKeyLegend;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::keys::chords::UiKeyChord;
-use crate::keys::constants::{DOWN, ENTER, F1};
+use crate::keys::constants::{C, DOWN, ENTER, F1};
 use crate::testing::constants::{CAPTURE_SCENE, CAPTURE_TRACK};
 use crate::testing::UiDescriptionReader;
+use crate::window::arrange_clipboard::UiEdit;
+use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::{UiChosenAction, UiClickCount, UiKeyRegion, UiRegionClick, UiUserInput};
 use crate::window::UiWindow;
 
@@ -136,8 +137,10 @@ fn the_legend_shows_the_pages_keys_while_the_keys_are_in_the_sidebar() {
 }
 
 #[test]
-fn the_legend_shows_the_pages_own_keys_never_the_windows_own_nor_an_action_a_button_or_menu_shows()
-{
+fn the_legend_shows_the_pages_own_keys_and_the_edits_that_act_on_it_never_another_of_the_windows_own_nor_a_listed_one(
+) {
+    let edits: Vec<&str> =
+        UiEdit::ALL.iter().filter_map(|edit| Some(find(edit.action())?.1.title)).collect();
     let windows_own: Vec<&str> =
         UiActionOwner::Window.actions().iter().map(|action| action.title).collect();
     let listed: Vec<&str> =
@@ -147,6 +150,14 @@ fn the_legend_shows_the_pages_own_keys_never_the_windows_own_nor_an_action_a_but
         for key in UiKeyLegend::of(&window).keys {
             is_any_shown = true;
             let title = key.title.as_str();
+            let is_edit = UiEdit::ALL.iter().any(|edit| {
+                window.edit_acts_on_page(*edit)
+                    && find(edit.action()).is_some_and(|(_, action)| action.title == title)
+            });
+            if is_edit {
+                continue;
+            }
+            assert!(!edits.contains(&title), "{name}: {title} where it acts on nothing");
             assert!(
                 !windows_own.contains(&title),
                 "{name}: the window's own {title} in the legend"
@@ -155,6 +166,27 @@ fn the_legend_shows_the_pages_own_keys_never_the_windows_own_nor_an_action_a_but
         }
     }
     assert!(is_any_shown, "some page has keys of its own");
+}
+
+/// On Arrange the legend shows Cut, Copy and Delete on a scene's header, and Paste too once something is copied, the
+/// Edit menu's own titles; on its corner, none of them.
+#[test]
+fn arranges_legend_shows_the_edit_menus_cut_copy_paste_and_delete_where_they_act() {
+    let edit_titles = |reader: &UiDescriptionReader| -> Vec<String> {
+        let window_legend = reader.legend().map(|legend| legend.keys.clone()).unwrap_or_default();
+        let titles = [ActionTitle::CUT, ActionTitle::COPY, ActionTitle::PASTE, ActionTitle::DELETE];
+        let shown = window_legend.into_iter().map(|key| key.title);
+        shown.filter(|title| titles.contains(&title.as_str())).collect()
+    };
+    let mut reader = on_arranges(CAPTURE_SCENE);
+    assert_eq!(edit_titles(&reader), [ActionTitle::CUT, ActionTitle::COPY, ActionTitle::DELETE]);
+    reader.press(C);
+    assert_eq!(
+        edit_titles(&reader),
+        [ActionTitle::CUT, ActionTitle::COPY, ActionTitle::PASTE, ActionTitle::DELETE]
+    );
+    assert!(reader.click_place(&UiCursorPlace::Corner, UiClickCount::Single));
+    assert!(edit_titles(&reader).is_empty(), "nothing on the corner to edit");
 }
 
 /// The titles of the keys list's rows, opened with `F1` over what the reader shows; none where it does not open.
@@ -183,11 +215,17 @@ fn the_keys_list_names_exactly_the_actions_with_keys_that_apply_where_the_cursor
     let expected = [
         ActionTitle::INSERT_TRACK,
         ActionTitle::FRACTURE,
+        ActionTitle::MUTE,
+        ActionTitle::SOLO,
+        ActionTitle::RENAME_TRACK,
         MSG_ABOUT_TITLE,
         ActionTitle::OPEN,
         ActionTitle::HELP,
         ActionTitle::UNDO,
         ActionTitle::REDO,
+        ActionTitle::CUT,
+        ActionTitle::COPY,
+        ActionTitle::DELETE,
         ActionTitle::PLAY,
         ActionTitle::SILENCE,
         ActionTitle::MODE,
@@ -264,14 +302,6 @@ fn the_song_wizard_is_a_top_bar_button_in_every_mode_and_choosing_it_leaves_the_
 }
 
 #[test]
-fn an_action_not_built_says_so_in_the_status_when_done() {
-    let mut reader = UiDescriptionReader::new();
-    reader.press(UiKeyChord::F.name);
-    let told = reader.status().map(|bar| bar.text.clone()).unwrap_or_default();
-    assert_eq!(told, named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, ActionTitle::FRACTURE.into())]));
-}
-
-#[test]
 fn a_song_chosen_from_the_top_bars_songs_shows_arrange_on_it_closing_every_page_over_arrange() {
     let song = "duck_blur";
     let mut reader = UiDescriptionReader::new();
@@ -297,8 +327,8 @@ fn a_button_whose_action_is_not_built_says_so_under_the_pointer_and_every_other_
     for action in UiUserAction::all() {
         assert_eq!(not_built(action), action.does.is_none(), "{:?}", action.id);
     }
-    let fracture = find(UiActionId::Fracture).expect("Fracture is in the table").1;
-    assert!(not_built(fracture));
+    let scene_view = find(UiActionId::SceneView).expect("Scene view is in the table").1;
+    assert!(not_built(scene_view));
 }
 
 #[test]
@@ -398,30 +428,32 @@ fn the_menu_bar_holds_only_what_the_user_chose_in_the_trackers_words() {
 }
 
 #[test]
-fn save_and_the_clipboards_edits_are_greyed_and_undo_and_redo_apply() {
+fn save_is_greyed_undo_and_redo_apply_and_the_edits_act_on_what_arranges_cursor_is_on() {
     let window = UiWindow::default();
     assert_eq!(standing(&window, UiActionId::Save), UiActionStanding::Greyed);
     assert_eq!(standing(&window, UiActionId::Open), UiActionStanding::Applies);
-    let [_, _, edit, _, _] = &MENU_BAR;
-    let history = [UiActionId::Undo, UiActionId::Redo];
-    for id in edit.actions().iter().copied() {
-        let standing = standing(&window, id);
-        // The menu bar greys an item whose action does not apply, absent or greyed alike.
-        assert_eq!(standing == UiActionStanding::Applies, history.contains(&id), "{id:?}");
+    let on_scene =
+        [UiActionId::Undo, UiActionId::Redo, UiActionId::Cut, UiActionId::Copy, UiActionId::Delete];
+    for id in on_scene {
+        assert_eq!(standing(&window, id), UiActionStanding::Applies, "{id:?} on a scene");
     }
+    assert_ne!(standing(&window, UiActionId::Paste), UiActionStanding::Applies, "nothing to paste");
 }
 
-/// The lists' Copy and Delete, acting on an item of a list where the keys are on one, are the only system's items taken.
+/// The system's Edit items are taken only where their actions act: Copy and Delete on a list's item where the keys are
+/// on one, and all four on what Arrange's cursor is on.
 #[test]
-fn cut_copy_paste_and_delete_are_the_systems_and_only_copy_and_delete_of_a_listed_item_are_taken() {
+fn cut_copy_paste_and_delete_are_the_systems_taken_only_where_they_act_on_an_item() {
     let [_, _, edit, _, _] = &MENU_BAR;
     let system = [UiSystemItem::Cut, UiSystemItem::Copy, UiSystemItem::Paste, UiSystemItem::Delete];
     assert_eq!(edit.system_items(), system);
     for (name, mut window) in every_window() {
         let taken = window.description().system_items_taken;
         let is_listed = |id: &UiActionId| match id {
-            UiActionId::Copy => window.can_copy(),
-            UiActionId::Delete => window.can_delete(),
+            UiActionId::Copy => window.can_copy() || window.can_edit_on_page(UiEdit::Copy),
+            UiActionId::Delete => window.can_delete() || window.can_edit_on_page(UiEdit::Delete),
+            UiActionId::Cut => window.can_edit_on_page(UiEdit::Cut),
+            UiActionId::Paste => window.can_edit_on_page(UiEdit::Paste),
             _ => false,
         };
         assert!(taken.iter().all(is_listed), "{name}: {taken:?}");

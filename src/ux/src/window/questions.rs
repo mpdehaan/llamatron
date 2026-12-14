@@ -1,0 +1,162 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The questions an edit asks before it is made, in a picker or a confirmation over the glass, and what each answer
+//! goes on to do: the row chosen, or YES with the text typed in the box.
+
+use llamatron_core::editing::word::ClosedSet as _;
+use llamatron_model::objects::choices::step_direction::StepDirection;
+use llamatron_model::objects::track_type::TrackType;
+use llamatron_session::document::arrangement::CopiedPatterns;
+use llamatron_session::document::clip_slots::ArrangeCell;
+use llamatron_session::document::munging::{Munge, MungeAnswer, NumberQuestion};
+use llamatron_session::document::whole_pattern::{scale_lengths, WholePattern};
+use llamatron_strings::text::window::ActionTitle;
+
+use crate::window::arrange_edits::UiAfterPattern;
+use crate::window::UiWindow;
+
+/// A question an edit asks, with what it acts on: how a copy of a scene or a track pasted copies its patterns, whether a track
+/// added among the drums is a drum or a kit (and its place), a new clip's pattern, a deletion, Fracture, and a track's
+/// or a scene's new name.
+#[derive(Clone, Debug, PartialEq)]
+pub enum UiQuestion {
+    PasteSceneCopy(usize),
+    PasteTrackCopy(String),
+    DrumKind(Option<usize>),
+    ClipPattern { scene: usize, track: String, after: UiAfterPattern },
+    DeleteScene(usize),
+    DeleteTrack(String),
+    DeleteClip { scene: usize, track: String },
+    Fracture,
+    RenameTrack(String),
+    RenameScene(usize),
+    Size(String),
+    Shorten { name: String, steps: i64 },
+    Munge(WholePattern),
+    MungeNumber { target: WholePattern, munge: Munge, number: NumberQuestion },
+    MungePattern { target: WholePattern, munge: Munge },
+    Reconfigure(WholePattern),
+    StepSize(String),
+    TimeSignature(String),
+    Direction(String),
+    ScaleLength(String),
+    LoadOver(String),
+    ConfirmLoadOver { name: String, other: String },
+}
+
+impl UiQuestion {
+    /// The title of the action that asks it.
+    pub fn action(&self) -> &'static str {
+        match self {
+            UiQuestion::PasteSceneCopy(_) | UiQuestion::PasteTrackCopy(_) => ActionTitle::PASTE,
+            UiQuestion::DrumKind(_) => ActionTitle::ADD_TRACK,
+            UiQuestion::ClipPattern { .. } => ActionTitle::ADD_CLIP,
+            UiQuestion::DeleteScene(_)
+            | UiQuestion::DeleteTrack(_)
+            | UiQuestion::DeleteClip { .. } => ActionTitle::DELETE,
+            UiQuestion::Fracture => ActionTitle::FRACTURE,
+            UiQuestion::RenameTrack(_) => ActionTitle::RENAME_TRACK,
+            UiQuestion::RenameScene(_) => ActionTitle::RENAME_SCENE,
+            UiQuestion::Size(_) | UiQuestion::Shorten { .. } => ActionTitle::SIZE,
+            UiQuestion::Munge(_)
+            | UiQuestion::MungeNumber { .. }
+            | UiQuestion::MungePattern { .. } => ActionTitle::MUNGE,
+            UiQuestion::Reconfigure(_)
+            | UiQuestion::StepSize(_)
+            | UiQuestion::TimeSignature(_)
+            | UiQuestion::Direction(_)
+            | UiQuestion::ScaleLength(_) => ActionTitle::RECONFIGURE,
+            UiQuestion::LoadOver(_) | UiQuestion::ConfirmLoadOver { .. } => ActionTitle::LOAD_OVER,
+        }
+    }
+}
+
+/// An answer: the row of a picker chosen, or YES with the text of its box, empty where it has none.
+pub enum UiReply<'a> {
+    Row(usize),
+    Yes(&'a str),
+}
+
+impl UiWindow {
+    /// Do what an answer to a question goes on to do; an answer a question does not take does nothing.
+    pub(crate) fn reply(&mut self, question: UiQuestion, reply: &UiReply<'_>) {
+        match (question, reply) {
+            (UiQuestion::PasteSceneCopy(after), UiReply::Row(row)) => {
+                self.paste_scene_copy(after, copies_of(*row));
+            }
+            (UiQuestion::PasteTrackCopy(after), UiReply::Row(row)) => {
+                self.paste_track_copy(&after, copies_of(*row));
+            }
+            (UiQuestion::DrumKind(place), UiReply::Row(row)) => {
+                if let Some(kind) = TrackType::DRUM_KINDS.get(*row) {
+                    self.insert_track_of_kind(*kind, place);
+                }
+            }
+            (UiQuestion::ClipPattern { scene, track, after }, UiReply::Row(row)) => {
+                self.add_clip(ArrangeCell { scene, track: &track }, *row, after);
+            }
+            (UiQuestion::DeleteScene(scene), UiReply::Yes(_)) => self.delete_scene(scene),
+            (UiQuestion::DeleteTrack(track), UiReply::Yes(_)) => self.delete_track(&track),
+            (UiQuestion::DeleteClip { scene, track }, UiReply::Yes(_)) => {
+                self.delete_clip(scene, &track);
+            }
+            (UiQuestion::Fracture, UiReply::Yes(_)) => self.fracture(),
+            (UiQuestion::RenameTrack(old), UiReply::Yes(new)) => {
+                self.rename_track(&old, new.trim());
+            }
+            (UiQuestion::RenameScene(scene), UiReply::Yes(new)) => {
+                self.rename_scene(scene, new.trim());
+            }
+            (question, reply) => self.reply_on_pattern(question, reply),
+        }
+    }
+
+    /// Do what an answer to a pattern's page's question goes on to do.
+    fn reply_on_pattern(&mut self, question: UiQuestion, reply: &UiReply<'_>) {
+        match (question, reply) {
+            (UiQuestion::Size(name), UiReply::Yes(text)) => self.resize(&name, text),
+            (UiQuestion::Shorten { name, steps }, UiReply::Yes(_)) => self.set_steps(&name, steps),
+            (UiQuestion::Munge(target), UiReply::Row(row)) => self.choose_munge(target, *row),
+            (UiQuestion::MungeNumber { target, munge, number }, UiReply::Yes(text)) => {
+                match number.range.whole(text, "") {
+                    Ok(typed) => self.make_munge(&target, munge, &MungeAnswer::Number(typed)),
+                    Err(refusal) => self.refuse(refusal),
+                }
+            }
+            (UiQuestion::MungePattern { target, munge }, UiReply::Row(row)) => {
+                self.munge_with_pattern(&target, munge, *row);
+            }
+            (UiQuestion::Reconfigure(target), UiReply::Row(row)) => self.reconfigure(&target, *row),
+            (UiQuestion::StepSize(name), UiReply::Yes(text)) => {
+                let typed = self.session.document.type_step_size(&name, text);
+                self.finish_pattern_edit(typed);
+            }
+            (UiQuestion::TimeSignature(name), UiReply::Yes(text)) => {
+                let typed = self.session.document.type_time_signature(&name, text);
+                self.finish_pattern_edit(typed);
+            }
+            (UiQuestion::Direction(name), UiReply::Row(row)) => {
+                if let Some(direction) = StepDirection::ALL.get(*row) {
+                    let set = self.session.document.set_pattern_direction(&name, *direction);
+                    self.finish_pattern_edit(set);
+                }
+            }
+            (UiQuestion::ScaleLength(name), UiReply::Row(row)) => {
+                let length = row.checked_sub(1).and_then(|at| scale_lengths().get(at).copied());
+                let set = self.session.document.set_pattern_scale_length(&name, length);
+                self.finish_pattern_edit(set);
+            }
+            (UiQuestion::LoadOver(name), UiReply::Row(row)) => self.choose_load_over(&name, *row),
+            (UiQuestion::ConfirmLoadOver { name, other }, UiReply::Yes(_)) => {
+                self.load_over(&name, &other);
+            }
+            _ => {}
+        }
+    }
+}
+
+/// How a copy copies its patterns, by the row chosen.
+fn copies_of(row: usize) -> CopiedPatterns {
+    CopiedPatterns::ALL.get(row).copied().unwrap_or(CopiedPatterns::Same)
+}

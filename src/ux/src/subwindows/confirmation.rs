@@ -5,8 +5,9 @@
 //! file) and Save As (asking the file's name in a box, the set's file name in it first), and the lists' edits.
 //! Left and Right move the keys' cursor between YES and NO, ENTER answers with the one under it, ESC refuses. YES does
 //! the list's edit it asks before, such as a deletion or a rename by the name in its box; where the dialog types a
-//! field's value in its box, stores it; where it asks before opening a set over unsaved changes, opens it; any other
-//! action is not built yet.
+//! field's value in its box, stores it; where it asks before opening a set over unsaved changes, opens it; where it
+//! asks an edit's question, answers it with the text of its box; any other action is not built yet. A dialog may also
+//! only tell something.
 
 use llamatron_strings::text::labels::{PageName, MSG_SAVE_AS_BUTTON};
 use llamatron_strings::text::messages::{
@@ -24,6 +25,7 @@ use crate::description::subwindow::{UiSubwindowDescription, UiTextBox};
 use crate::keys::constants::{ENTER, LEFT, RIGHT};
 use crate::window::cursor_place::UiFieldName;
 use crate::window::list_edits::UiListEdit;
+use crate::window::questions::UiQuestion;
 use crate::window::targets::UiTargetId;
 use crate::window::UiWindow;
 
@@ -63,6 +65,7 @@ pub struct UiConfirmation {
     field: Option<UiFieldName>,
     pub opens: Option<String>,
     area: Option<UiTextArea>,
+    question: Option<UiQuestion>,
 }
 
 /// The answers' titles under a confirmation that asks for something typed, such as a number or a name: OK and Cancel,
@@ -114,6 +117,7 @@ impl UiConfirmation {
             field: None,
             opens: None,
             area: None,
+            question: None,
         }
     }
 
@@ -138,6 +142,22 @@ impl UiConfirmation {
     /// The text of its box, where it has one.
     pub fn text(&self) -> Option<&str> {
         self.text.as_deref()
+    }
+
+    /// One asking an edit's question, titled and with lines under the title, which YES answers.
+    pub fn of_question(question: UiQuestion, title: &str, lines: Vec<String>) -> UiConfirmation {
+        let asked = UiConfirmation::asking(title, lines, None, question.action());
+        UiConfirmation { question: Some(question), ..asked }
+    }
+
+    /// The confirmation asking a text in a box, which starts with a text in it.
+    pub fn with_text(self, text: String) -> UiConfirmation {
+        UiConfirmation { text: Some(text), ..self }
+    }
+
+    /// The edit's question it asks, where it asks one.
+    pub fn question(&self) -> Option<&UiQuestion> {
+        self.question.as_ref()
     }
 
     /// The dialog: its title over its lines, the box where it has one, and YES and NO, the cursor on one.
@@ -184,6 +204,12 @@ impl UiConfirmation {
         }
         is_box
     }
+}
+
+/// A dialog telling something, as the tracker's message dialog does: its title over its lines, closed with ESC.
+pub fn telling(title: &str, lines: &[&str]) -> UiSubwindowDescription {
+    let lines: Vec<String> = lines.iter().map(|line| line.to_string()).collect();
+    UiSubwindowDescription::dialog(title, lines_look(&lines), Vec::new())
 }
 
 /// A dialog's lines, a row each.

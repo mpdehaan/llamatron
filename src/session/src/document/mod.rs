@@ -6,7 +6,8 @@
 mod adding;
 pub mod addressed;
 pub mod addresses;
-mod arrangement;
+pub mod arrangement;
+pub mod clip_slots;
 pub mod clips;
 pub mod field_edits;
 pub mod generator_address;
@@ -15,6 +16,7 @@ pub mod list_edits;
 pub mod listened_instrument;
 pub mod lists;
 pub mod matrix_columns;
+pub mod munging;
 pub mod named;
 pub(crate) mod new_set;
 pub mod patterns;
@@ -23,6 +25,8 @@ pub mod shown_numbers;
 pub mod shown_rows;
 pub mod sound_addresses;
 pub mod sound_tabs;
+pub mod typed;
+pub mod whole_pattern;
 
 use std::path::{Path, PathBuf};
 

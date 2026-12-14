@@ -5,8 +5,7 @@
 //! edge, and opening a track's, a scene's or a clip's page; the cursor up and down a page's rows; a gauge stepped or
 //! dragged; a toggle flipped.
 
-use llamatron_strings::text::window::ActionTitle;
-
+use crate::actions::UiActionId;
 use crate::description::arrange::UiArrangeDescription;
 use crate::description::details::{
     UiDetailsDescription, UiFieldChoices, UiFieldControl, UiFieldDescription,
@@ -35,10 +34,10 @@ pub enum UiPageMove {
     Refused,
     /// The cursor goes to a choice field, whose picker opens on its choices.
     Pick(UiFieldName, UiFieldChoices),
-    /// The cursor goes to a place whose action, by its title, is not built yet, which the status says.
-    NotBuilt(UiCursorPlace, &'static str),
     /// The cursor goes to a field, which an input changes.
     Edit(UiFieldName, UiFieldInput),
+    /// The cursor goes to a place, and the action of it is done there, such as a `+` cell's adding.
+    Act(UiCursorPlace, UiActionId),
 }
 
 /// The place an arrow key moves the cursor to over Arrange's grid: Left and Right go on past the `+` columns' empty
@@ -84,19 +83,18 @@ pub fn is_button_cell(place: &UiCursorPlace) -> bool {
     *place == UiCursorPlace::Corner || adding(place).is_some()
 }
 
-/// The cursor on a `+` cell, which says in the status that adding a track or a scene is not built yet; none on any
-/// other place.
+/// The cursor on a `+` cell, which adds a track or a scene there; none on any other place.
 pub fn adding(place: &UiCursorPlace) -> Option<UiPageMove> {
-    let title = match place {
-        UiCursorPlace::AddTrack { .. } => ActionTitle::INSERT_TRACK,
-        UiCursorPlace::AddScene => ActionTitle::INSERT_SCENE,
+    let action = match place {
+        UiCursorPlace::AddTrack { .. } => UiActionId::AddTrack,
+        UiCursorPlace::AddScene => UiActionId::AddScene,
         _ => return None,
     };
-    Some(UiPageMove::NotBuilt(place.clone(), title))
+    Some(UiPageMove::Act(place.clone(), action))
 }
 
 /// The page the corner (the song's, as the tracker's ENTER on its corner opens the song's settings), a track's header,
-/// a scene's header or a clip's cell opens; a `+` cell says adding is not built yet; nothing for an empty cell or
+/// a scene's header or a clip's cell opens; a `+` cell adds; nothing for an empty cell or
 /// anything else.
 pub fn opened(
     arrange: &UiArrangeDescription,

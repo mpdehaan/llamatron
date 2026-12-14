@@ -7,8 +7,9 @@
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::actions::{is_page_key, taking_keys_from, UiActionScope, UiUserAction};
+use crate::actions::{find, is_page_key, taking_keys_from, UiActionScope, UiUserAction};
 use crate::keys::chords::UiKeyChord;
+use crate::window::arrange_clipboard::UiEdit;
 use crate::window::UiWindow;
 
 /// The keys that act everywhere, which no legend shows.
@@ -37,13 +38,18 @@ impl UiKeyLegend {
     /// The legend at the glass's foot: the page's own keys that apply on it, wherever the keys are (the user,
     /// 2026-12-13), none of the window's own
     /// (which work everywhere), none whose action a button or a menu shows, and none pressed with Space or ENTER, which
-    /// act everywhere (the user, 2026-12-12).
+    /// act everywhere (the user, 2026-12-12); and after them the Edit menu's Cut, Copy, Paste and Delete where they act
+    /// on what the page's cursor is on (the user, 2026-12-14).
     pub fn of(window: &UiWindow) -> UiKeyLegend {
         let is_shown = |action: &&UiUserAction| {
             is_page_key(action.id) && !action.keys.iter().any(|key| EVERYWHERE_KEYS.contains(key))
         };
-        let keys =
-            taking_keys_from(window, UiActionScope::Page).filter(is_shown).filter_map(|action| {
+        let edits = UiEdit::ALL.into_iter().filter(|edit| window.edit_acts_on_page(*edit));
+        let edits = edits.filter_map(|edit| find(edit.action()).map(|(_, action)| action));
+        let keys = taking_keys_from(window, UiActionScope::Page)
+            .filter(is_shown)
+            .chain(edits)
+            .filter_map(|action| {
                 Some(UiLegendKey { keys: action.shown_keys()?, title: action.title.to_string() })
             });
         let is_pattern = window.page_address().is_pattern();

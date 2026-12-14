@@ -578,7 +578,7 @@ impl UiWindow {
     }
 
     /// One step of the set's history, which undo takes back whole.
-    fn record_edit(&mut self) {
+    pub(in crate::window) fn record_edit(&mut self) {
         self.session.document.record_edit();
     }
 
@@ -589,12 +589,12 @@ impl UiWindow {
     }
 
     /// Say what an edit did in the status.
-    fn tell(&mut self, text: String) {
+    pub(in crate::window) fn tell(&mut self, text: String) {
         self.notice = UiStatus::new(text);
     }
 
     /// Say why an edit was refused in the status, lit.
-    fn refuse(&mut self, text: String) {
+    pub(in crate::window) fn refuse(&mut self, text: String) {
         self.notice = UiStatus::from_refusal(text);
     }
 }

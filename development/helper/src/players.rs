@@ -247,8 +247,7 @@ pub(super) fn live_edit_lines(
         },
     );
     run(&mut player, &mut sender, &mut now, LIVE_EDIT_GAP_SECONDS);
-    // Both programs check the edits as a person makes them; a refusal would show as a difference.
-    let _ = document.add_scene(0, LIVE_EDIT_SCENE);
+    document.add_scene(0, LIVE_EDIT_SCENE);
     sender.lines.push("edit next_bar".to_string());
     player.update_score(
         &mut sender,

@@ -312,6 +312,18 @@ impl Song {
         scenes.insert(index.min(scenes.len()), Scene::named(name));
     }
 
+    /// Puts a scene, its clips with it, at a place among the scenes, as a paste of a scene cut puts it back.
+    pub fn insert_scene(&mut self, index: usize, scene: Scene) {
+        let scenes = self.scenes.get_or_insert_with(Vec::new);
+        scenes.insert(index.min(scenes.len()), scene);
+    }
+
+    /// Puts a track at a place in the file's order, as a paste of a track cut puts it back.
+    pub fn insert_track(&mut self, place: usize, name: &str, track: Track) {
+        let tracks = self.tracks.get_or_insert_with(Vec::new);
+        tracks.insert(place.min(tracks.len()), (name.to_string(), track));
+    }
+
     /// Puts a copy of a scene, its clips with it, right after it under a new name.
     pub fn copy_scene(&mut self, index: usize, name: &str) {
         let Some(scenes) = self.scenes.as_mut() else {

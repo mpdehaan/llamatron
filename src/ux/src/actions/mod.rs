@@ -111,6 +111,14 @@ pub enum UiActionId {
     RenameGroup,
     CopyGroup,
     Toggle,
+    AddClip,
+    AddPattern,
+    AddTrack,
+    AddScene,
+    Mute,
+    Solo,
+    RenameTrack,
+    RenameScene,
 }
 
 /// Whether an action applies where the person is: it does; it is on already, shown lit and taking no key; it is shown
@@ -237,6 +245,8 @@ pub struct UiUserAction {
     pub keys: &'static [UiKeyChord],
     applies: fn(&UiWindow) -> UiActionStanding,
     pub does: Option<UiActionDoing>,
+    /// Whether its keys reach it where it applies; where they do not, it is done only by its button or menu item.
+    keyed: fn(&UiWindow) -> bool,
 }
 
 impl UiUserAction {
@@ -246,7 +256,14 @@ impl UiUserAction {
         title: &'static str,
         keys: &'static [UiKeyChord],
     ) -> UiUserAction {
-        UiUserAction { id, title, keys, applies: applies_everywhere, does: None }
+        UiUserAction {
+            id,
+            title,
+            keys,
+            applies: applies_everywhere,
+            does: None,
+            keyed: keyed_everywhere,
+        }
     }
 
     /// The action, applying where `applies` says.
@@ -349,6 +366,7 @@ pub fn taking_keys_from(
     let owned = reached.flat_map(|owner| owner.actions().iter().map(move |action| (owner, action)));
     let mut applying: Vec<(UiActionOwner, &'static UiUserAction)> =
         owned.filter(|(_, action)| (action.applies)(window) == UiActionStanding::Applies).collect();
+    applying.retain(|(_, action)| (action.keyed)(window));
     applying.sort_by_key(|(owner, _)| *owner == UiActionOwner::Window);
     let pages_keys: Vec<&str> = applying
         .iter()
@@ -371,6 +389,11 @@ pub fn action_for(window: &UiWindow, key: &str) -> Option<&'static UiUserAction>
 /// Where an action applies everywhere its owner is shown.
 pub fn applies_everywhere(_: &UiWindow) -> UiActionStanding {
     UiActionStanding::Applies
+}
+
+/// Where an action's keys reach it wherever it applies.
+pub fn keyed_everywhere(_: &UiWindow) -> bool {
+    true
 }
 
 /// Where an action is greyed everywhere, as long as the window holds no set for it to act on.

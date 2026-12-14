@@ -1,0 +1,469 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! Arrange's edits by keys on the wizard's song, each read back from the set and undone as one step.
+
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::objects::clip;
+use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::song::Song;
+use llamatron_model::objects::track_type::TrackType;
+use llamatron_session::document::arrangement::CopiedPatterns;
+use llamatron_session::testing::fixtures;
+use llamatron_strings::text::errors::{ERR_CANT_DELETE_TITLE, ERR_NAME_IN_USE};
+use llamatron_strings::text::messages::{
+    MSG_NEW_PATTERN_CHOICE, MSG_PASTE_CLIP_AMONG_ITS_KIND, MSG_PASTE_TRACK_AMONG_ITS_KIND,
+};
+use llamatron_strings::{fill, named};
+
+use super::*;
+use crate::keys::chords::UiKeyChord;
+use crate::testing::constants::{RENAMED_SCENE, RENAMED_TRACK, WIZARD_SEED};
+use crate::window::input::{UiKeyStroke, UiModifiers};
+
+/// The scene a cut scene is pasted after.
+const PASTED_AFTER: usize = 2;
+
+/// The window on the wizard's song, at Arrange.
+fn wizard_window() -> UiWindow {
+    UiWindow::new(SetSession::new(fixtures::wizard_song(fixtures::arena_rock(), WIZARD_SEED)))
+}
+
+/// Keys pressed in turn, as the web engine names them.
+fn press(window: &mut UiWindow, keys: &[&str]) {
+    for web in keys {
+        let stroke = UiKeyStroke {
+            key: (*web).to_string(),
+            code: String::new(),
+            modifiers: UiModifiers::default(),
+            is_held: false,
+        };
+        window.perform(UiUserInput::Key(stroke));
+    }
+}
+
+fn song(window: &UiWindow) -> &Song {
+    window.session.document.song()
+}
+
+fn set(window: &UiWindow) -> Setlist {
+    window.session.document.setlist().clone()
+}
+
+/// The cursor put on a place of Arrange.
+fn put(window: &mut UiWindow, place: UiCursorPlace) {
+    window.trail.top_mut().cursor = Some(place);
+}
+
+fn scene_header(window: &UiWindow, index: usize) -> UiCursorPlace {
+    UiCursorPlace::SceneHeader(song(window).scene_name(index))
+}
+
+fn cell(window: &UiWindow, scene: usize, track: &str) -> UiCursorPlace {
+    UiCursorPlace::Clip { track: track.to_string(), scene: song(window).scene_name(scene) }
+}
+
+fn has_clip(window: &UiWindow, scene: usize, track: &str) -> bool {
+    song(window).scenes()[scene].clip_slot(track).is_some()
+}
+
+/// A melodic track holding a clip on a scene and none on another: the track, the clip's scene and the empty one.
+fn clip_and_empty_cell(window: &UiWindow) -> (String, usize, usize) {
+    let scenes = song(window).scenes().len();
+    let tracks = shown_tracks(window);
+    let melodic = tracks.into_iter().filter(|track| !song(window).track_type(track).is_drum());
+    for track in melodic {
+        let with_clip = (0..scenes).find(|scene| has_clip(window, *scene, &track));
+        let empty = (0..scenes).find(|scene| !has_clip(window, *scene, &track));
+        if let (Some(with_clip), Some(empty)) = (with_clip, empty) {
+            return (track, with_clip, empty);
+        }
+    }
+    panic!("the wizard's song has a melodic track with a clip and an empty cell");
+}
+
+/// The tracks Arrange shows, in its order.
+fn shown_tracks(window: &UiWindow) -> Vec<String> {
+    song(window).shown_tracks().into_iter().map(|(name, _)| name.clone()).collect()
+}
+
+/// The first drum track Arrange shows.
+fn drum_track(window: &UiWindow) -> String {
+    shown_tracks(window)
+        .into_iter()
+        .find(|name| song(window).track_type(name).is_drum())
+        .unwrap_or_default()
+}
+
+/// The first melodic track Arrange shows.
+fn melodic_track(window: &UiWindow) -> String {
+    shown_tracks(window)
+        .into_iter()
+        .find(|name| !song(window).track_type(name).is_drum())
+        .unwrap_or_default()
+}
+
+/// Undo the last step, the set then as it was before it.
+fn undo_to(window: &mut UiWindow, before: &Setlist) {
+    assert!(window.session.document.undo().is_some(), "the edit is an undo step");
+    assert_eq!(&set(window), before, "one undo puts the set back");
+}
+
+fn picker_rows(window: &UiWindow) -> Vec<String> {
+    let Some(picker) = window.picker.as_ref() else { return Vec::new() };
+    match picker.subwindow() {
+        UiSubwindowDescription::Open { look, .. } => match *look {
+            UiPageDescription::List(list) => {
+                list.rows.iter().map(|row| row.name().to_string()).collect()
+            }
+            _ => Vec::new(),
+        },
+        _ => Vec::new(),
+    }
+}
+
+fn subwindow_title(window: &UiWindow) -> Option<String> {
+    match &window.subwindow {
+        UiSubwindowDescription::Open { title, .. } => Some(title.clone()),
+        _ => None,
+    }
+}
+
+/// Text typed into the open confirmation's box, then YES.
+fn type_and_answer(window: &mut UiWindow, text: &str) {
+    let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow else {
+        panic!("a box asks for the name");
+    };
+    let target = text_box.target;
+    window.perform(UiUserInput::Text(UiTextEntry { target, text: text.to_string() }));
+    press(window, &["Enter"]);
+}
+
+#[test]
+fn i_on_a_scene_inserts_a_scene_after_it_and_the_rows_plus_adds_one_last() {
+    let mut window = wizard_window();
+    let before = set(&window);
+    let count = song(&window).scenes().len();
+    let place = scene_header(&window, 0);
+    put(&mut window, place);
+    press(&mut window, &[UiKeyChord::I.name]);
+    assert_eq!(song(&window).scenes().len(), count + 1);
+    let inserted = scene_header(&window, 1);
+    assert_eq!(window.arrange_place(), Some(inserted), "the cursor on the new one");
+    undo_to(&mut window, &before);
+    put(&mut window, UiCursorPlace::AddScene);
+    press(&mut window, &["Enter"]);
+    assert_eq!(window.arrange_place(), Some(scene_header(&window, count)));
+    undo_to(&mut window, &before);
+}
+
+#[test]
+fn c_copies_a_scene_and_v_pastes_it_asking_whether_its_clips_play_the_same_patterns_or_copies() {
+    let mut window = wizard_window();
+    let before = set(&window);
+    let patterns = |window: &UiWindow, scene: usize| -> Vec<Vec<String>> {
+        let clips = song(window).scenes()[scene].clip_slots();
+        clips.iter().map(|(_, clip)| clip.get(&clip::PATTERNS)).collect()
+    };
+    let labels: Vec<String> = CopiedPatterns::ALL.map(|copies| copies.label().to_string()).to_vec();
+    let count = song(&window).scenes().len();
+    let place = scene_header(&window, 0);
+    put(&mut window, place);
+    press(&mut window, &[UiKeyChord::C.name]);
+    assert_eq!(set(&window), before, "C changes nothing");
+    assert!(window.picker.is_none(), "C asks nothing");
+    let place = scene_header(&window, PASTED_AFTER);
+    put(&mut window, place);
+    press(&mut window, &[UiKeyChord::V.name]);
+    assert_eq!(picker_rows(&window), labels, "V asks how the patterns copy");
+    press(&mut window, &["Enter"]);
+    let pasted = PASTED_AFTER + 1;
+    assert_eq!(song(&window).scenes().len(), count + 1);
+    assert_eq!(patterns(&window, pasted), patterns(&window, 0), "the same patterns");
+    assert_eq!(window.arrange_place(), Some(scene_header(&window, pasted)));
+    undo_to(&mut window, &before);
+    let place = scene_header(&window, PASTED_AFTER);
+    put(&mut window, place);
+    press(&mut window, &[UiKeyChord::V.name, "ArrowDown", "Enter"]);
+    let (copied, first) = (patterns(&window, pasted), patterns(&window, 0));
+    assert_eq!(copied.len(), first.len());
+    assert!(copied.iter().zip(&first).all(|(copy, own)| copy != own), "patterns of its own");
+    undo_to(&mut window, &before);
+}
+
+#[test]
+fn x_cuts_a_scene_at_once_and_v_pastes_it_after_the_one_under_the_cursor_each_an_undo_step() {
+    let mut window = wizard_window();
+    let before = set(&window);
+    let count = song(&window).scenes().len();
+    let first = song(&window).scene_name(0);
+    let place = scene_header(&window, 0);
+    put(&mut window, place);
+    press(&mut window, &[UiKeyChord::X.name]);
+    assert_eq!(song(&window).scenes().len(), count - 1, "X takes the scene out at once");
+    let cut = set(&window);
+    let place = scene_header(&window, PASTED_AFTER);
+    put(&mut window, place);
+    press(&mut window, &[UiKeyChord::V.name]);
+    assert_eq!(
+        song(&window).scene_name(PASTED_AFTER + 1),
+        first,
+        "after the scene under the cursor"
+    );
+    assert_eq!(window.arrange_place(), Some(UiCursorPlace::SceneHeader(first)));
+    undo_to(&mut window, &cut);
+    undo_to(&mut window, &before);
+}
+
+#[test]
+fn bksp_on_a_scene_asks_then_deletes_it_and_the_last_scene_is_refused_in_a_dialog() {
+    let mut window = wizard_window();
+    let before = set(&window);
+    let count = song(&window).scenes().len();
+    let place = scene_header(&window, 0);
+    put(&mut window, place);
+    press(&mut window, &["Backspace"]);
+    assert!(window.has_confirmation());
+    press(&mut window, &["Enter"]);
+    assert_eq!(song(&window).scenes().len(), count - 1);
+    undo_to(&mut window, &before);
+    let mut alone = UiWindow::new(SetSession::new(fixtures::empty_set()));
+    let before_alone = set(&alone);
+    let place = scene_header(&alone, 0);
+    put(&mut alone, place);
+    press(&mut alone, &["Backspace"]);
+    assert_eq!(subwindow_title(&alone).as_deref(), Some(ERR_CANT_DELETE_TITLE));
+    assert!(!alone.has_confirmation());
+    press(&mut alone, &["Enter", "Escape"]);
+    assert_eq!(set(&alone), before_alone, "nothing is deleted");
+}
+
+#[test]
+fn enter_on_a_plus_adds_a_track_the_drums_plus_asking_drum_or_kit_and_i_inserts_one() {
+    let mut window = wizard_window();
+    let before = set(&window);
+    let count = song(&window).tracks().len();
+    put(&mut window, UiCursorPlace::AddTrack { is_drums: false });
+    press(&mut window, &["Enter"]);
+    let Some(UiCursorPlace::TrackHeader(added)) = window.arrange_place() else {
+        panic!("the cursor goes to the new track's header");
+    };
+    assert_eq!(song(&window).track_type(&added), TrackType::Normal);
+    undo_to(&mut window, &before);
+    put(&mut window, UiCursorPlace::AddTrack { is_drums: true });
+    press(&mut window, &["Enter"]);
+    let kinds: Vec<String> =
+        TrackType::DRUM_KINDS.iter().map(|kind| kind.label().to_string()).collect();
+    assert_eq!(picker_rows(&window), kinds);
+    press(&mut window, &["ArrowDown", "Enter"]);
+    let Some(UiCursorPlace::TrackHeader(kit)) = window.arrange_place() else {
+        panic!("the cursor goes to the new kit's header");
+    };
+    assert_eq!(song(&window).track_type(&kit), TrackType::Kit);
+    undo_to(&mut window, &before);
+    let first = melodic_track(&window);
+    put(&mut window, UiCursorPlace::TrackHeader(first.clone()));
+    press(&mut window, &[UiKeyChord::I.name]);
+    let names = song(&window).track_names();
+    let at = names.iter().position(|name| *name == first).expect("the track stays");
+    assert_eq!(song(&window).tracks().len(), count + 1);
+    assert_eq!(window.arrange_place(), Some(UiCursorPlace::TrackHeader(names[at + 1].to_string())));
+    undo_to(&mut window, &before);
+}
+
+#[test]
+fn c_copies_a_track_v_pastes_it_after_a_track_of_its_kind_and_bksp_deletes_it_after_asking() {
+    let mut window = wizard_window();
+    let before = set(&window);
+    let track = melodic_track(&window);
+    put(&mut window, UiCursorPlace::TrackHeader(track.clone()));
+    press(&mut window, &[UiKeyChord::C.name]);
+    assert_eq!(set(&window), before, "C changes nothing");
+    let last = shown_tracks(&window)
+        .into_iter()
+        .rev()
+        .find(|name| !song(&window).track_type(name).is_drum())
+        .unwrap_or_default();
+    put(&mut window, UiCursorPlace::TrackHeader(last.clone()));
+    press(&mut window, &[UiKeyChord::V.name, "Enter"]);
+    let Some(UiCursorPlace::TrackHeader(copy)) = window.arrange_place() else {
+        panic!("the cursor goes to the copy");
+    };
+    assert_ne!(copy, track);
+    assert_eq!(song(&window).track_type(&copy), song(&window).track_type(&track));
+    let names = song(&window).track_names();
+    let at = |name: &str| names.iter().position(|each| *each == name);
+    assert_eq!(at(&copy), at(&last).map(|at| at + 1), "after the track under the cursor");
+    undo_to(&mut window, &before);
+    put(&mut window, UiCursorPlace::TrackHeader(track.clone()));
+    press(&mut window, &["Backspace", "Enter"]);
+    assert!(song(&window).track(&track).is_none());
+    undo_to(&mut window, &before);
+}
+
+#[test]
+fn x_cuts_a_track_and_v_pastes_it_among_its_kind_refusing_the_other_kind() {
+    let mut window = wizard_window();
+    let before = set(&window);
+    let melodic: Vec<String> = shown_tracks(&window)
+        .into_iter()
+        .filter(|name| !song(&window).track_type(name).is_drum())
+        .collect();
+    let (first, last) = (melodic[0].clone(), melodic[melodic.len() - 1].clone());
+    put(&mut window, UiCursorPlace::TrackHeader(first.clone()));
+    press(&mut window, &[UiKeyChord::X.name]);
+    assert!(song(&window).track(&first).is_none(), "X takes the track out at once");
+    let cut = set(&window);
+    let place = UiCursorPlace::TrackHeader(drum_track(&window));
+    put(&mut window, place);
+    press(&mut window, &[UiKeyChord::V.name]);
+    assert!(window.notice.is_refusal);
+    assert_eq!(window.notice.text, MSG_PASTE_TRACK_AMONG_ITS_KIND);
+    assert_eq!(set(&window), cut, "nothing is pasted");
+    put(&mut window, UiCursorPlace::TrackHeader(last.clone()));
+    press(&mut window, &[UiKeyChord::V.name]);
+    let names = song(&window).track_names();
+    let at = |name: &str| names.iter().position(|each| *each == name);
+    assert_eq!(at(&first), at(&last).map(|at| at + 1), "after the track under the cursor");
+    undo_to(&mut window, &cut);
+    undo_to(&mut window, &before);
+}
+
+#[test]
+fn a_clip_copied_pastes_on_its_kind_of_track_and_one_cut_pastes_into_another_cell() {
+    let mut window = wizard_window();
+    let before = set(&window);
+    let (track, with_clip, empty) = clip_and_empty_cell(&window);
+    let clip = song(&window).scenes()[with_clip].clip_slot(&track).cloned();
+    let place = cell(&window, with_clip, &track);
+    put(&mut window, place);
+    press(&mut window, &[UiKeyChord::C.name]);
+    let place = cell(&window, empty, &track);
+    put(&mut window, place);
+    press(&mut window, &[UiKeyChord::V.name]);
+    assert_eq!(song(&window).scenes()[empty].clip_slot(&track).cloned(), clip);
+    undo_to(&mut window, &before);
+    let drums = drum_track(&window);
+    let place = cell(&window, empty, &drums);
+    put(&mut window, place);
+    press(&mut window, &[UiKeyChord::V.name]);
+    assert!(window.notice.is_refusal);
+    assert_eq!(window.notice.text, MSG_PASTE_CLIP_AMONG_ITS_KIND);
+    assert_eq!(set(&window), before);
+    let place = cell(&window, with_clip, &track);
+    put(&mut window, place);
+    press(&mut window, &[UiKeyChord::X.name]);
+    assert!(!has_clip(&window, with_clip, &track), "X takes the clip out at once");
+    let cut = set(&window);
+    let place = cell(&window, empty, &track);
+    put(&mut window, place);
+    press(&mut window, &[UiKeyChord::V.name]);
+    assert!(has_clip(&window, empty, &track));
+    undo_to(&mut window, &cut);
+    undo_to(&mut window, &before);
+    let place = cell(&window, with_clip, &track);
+    put(&mut window, place);
+    press(&mut window, &["Backspace", "Enter"]);
+    assert!(!has_clip(&window, with_clip, &track));
+    undo_to(&mut window, &before);
+}
+
+#[test]
+fn enter_or_p_on_an_empty_cell_asks_its_pattern_and_b_makes_a_blank_one_and_opens_it() {
+    let mut window = wizard_window();
+    let before = set(&window);
+    let (track, _, empty) = clip_and_empty_cell(&window);
+    let patterns = window.session.document.patterns_for_track(&track);
+    let place = cell(&window, empty, &track);
+    put(&mut window, place);
+    press(&mut window, &["Enter"]);
+    let rows = [vec![MSG_NEW_PATTERN_CHOICE.to_string()], patterns.clone()].concat();
+    assert_eq!(picker_rows(&window), rows);
+    press(&mut window, &["ArrowDown", "Enter"]);
+    let clip = song(&window).scenes()[empty].clip_slot(&track).cloned();
+    assert_eq!(clip.map(|clip| clip.get(&clip::PATTERNS)), Some(vec![patterns[0].clone()]));
+    undo_to(&mut window, &before);
+    let place = cell(&window, empty, &track);
+    put(&mut window, place);
+    press(&mut window, &[UiKeyChord::P.name, "Enter"]);
+    assert!(has_clip(&window, empty, &track));
+    assert_eq!(*window.page_address(), UiPageAddress::Arrange, "P stays on Arrange");
+    undo_to(&mut window, &before);
+    for keys in [&["Enter", "Enter"][..], &[UiKeyChord::B.name]] {
+        let place = cell(&window, empty, &track);
+        put(&mut window, place);
+        press(&mut window, keys);
+        assert!(has_clip(&window, empty, &track));
+        assert!(window.page_address().is_pattern(), "{keys:?} opens the new pattern");
+        window.show_arrange();
+        undo_to(&mut window, &before);
+    }
+}
+
+#[test]
+fn m_mutes_and_s_solos_one_track_at_a_time_each_an_undo_step() {
+    let mut window = wizard_window();
+    let before = set(&window);
+    let tracks = shown_tracks(&window);
+    put(&mut window, UiCursorPlace::TrackHeader(tracks[0].clone()));
+    let was_muted = window.session.document.is_muted(&tracks[0]);
+    press(&mut window, &[UiKeyChord::M.name]);
+    assert_ne!(window.session.document.is_muted(&tracks[0]), was_muted, "M mutes or unmutes");
+    undo_to(&mut window, &before);
+    press(&mut window, &[UiKeyChord::S.name]);
+    let place = cell(&window, 0, &tracks[1]);
+    put(&mut window, place);
+    press(&mut window, &[UiKeyChord::S.name]);
+    let soloed: Vec<&String> =
+        tracks.iter().filter(|track| window.session.document.is_soloed(track)).collect();
+    assert_eq!(soloed, [&tracks[1]]);
+    press(&mut window, &[UiKeyChord::S.name]);
+    assert!(tracks.iter().all(|track| !window.session.document.is_soloed(track)));
+}
+
+#[test]
+fn n_renames_a_track_or_a_scene_and_refuses_a_name_another_has() {
+    let mut window = wizard_window();
+    let before = set(&window);
+    let tracks = shown_tracks(&window);
+    put(&mut window, UiCursorPlace::TrackHeader(tracks[0].clone()));
+    press(&mut window, &[UiKeyChord::N.name]);
+    type_and_answer(&mut window, RENAMED_TRACK);
+    assert!(song(&window).track(RENAMED_TRACK).is_some());
+    assert_eq!(window.arrange_place(), Some(UiCursorPlace::TrackHeader(RENAMED_TRACK.to_string())));
+    undo_to(&mut window, &before);
+    put(&mut window, UiCursorPlace::TrackHeader(tracks[0].clone()));
+    press(&mut window, &[UiKeyChord::N.name]);
+    type_and_answer(&mut window, &tracks[1]);
+    assert_eq!(
+        window.notice.text,
+        named(ERR_NAME_IN_USE, &[(fill::NAME, tracks[1].as_str().into())])
+    );
+    assert_eq!(set(&window), before);
+    let place = scene_header(&window, 0);
+    put(&mut window, place);
+    press(&mut window, &[UiKeyChord::N.name]);
+    type_and_answer(&mut window, RENAMED_SCENE);
+    assert_eq!(song(&window).scene_name(0), RENAMED_SCENE);
+    undo_to(&mut window, &before);
+}
+
+#[test]
+fn f_asks_and_then_gives_every_clip_a_pattern_of_its_own() {
+    let mut window = wizard_window();
+    let before = set(&window);
+    press(&mut window, &[UiKeyChord::F.name]);
+    assert!(window.has_confirmation());
+    press(&mut window, &["Enter"]);
+    let mut played: Vec<String> = song(&window)
+        .scenes()
+        .iter()
+        .flat_map(|scene| scene.clip_slots())
+        .flat_map(|(_, clip)| clip.get(&clip::PATTERNS))
+        .collect();
+    let count = played.len();
+    played.sort();
+    played.dedup();
+    assert_eq!(played.len(), count, "no two clips play one pattern");
+    undo_to(&mut window, &before);
+}

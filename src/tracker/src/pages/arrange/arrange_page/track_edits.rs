@@ -3,13 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Inserts, copies and deletes tracks on Arrange.
 
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::clip;
-use llamatron_model::objects::fluidsynth_tracks::fluidsynth_full;
-use llamatron_model::objects::song::NewTrack;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_strings::{errors, messages, names};
+use llamatron_session::document::arrangement::{CopiedPatterns, DeleteQuestion};
+use llamatron_strings::{errors, messages};
 
 use super::grid_cursor::{ArrangeGridCursor, GridColumn, GridRow};
 use super::ArrangePage;
@@ -17,32 +14,12 @@ use crate::dialogs::{MessageDialog, PickerDialog, PickerOption};
 use crate::pages::arrange::arrange_page::edits::{ask_how_patterns_copy, confirm_delete};
 use crate::prelude::*;
 
-/// Switch off the instrument of a track just copied, and say so, if FluidSynth has no channel for it.
-fn silence_past_fluidsynth(app: &mut App, track: &str) {
-    if app.session.document.silence_past_fluidsynth(track) {
-        app.refuse(&fluidsynth_full(errors::ERR_NO_FLUIDSYNTH_CHANNEL));
-    }
-}
-
 impl ArrangePage {
-    fn new_track_name(app: &App, drum: bool) -> String {
-        let word =
-            if drum { names::MSG_NEW_DRUM_TRACK_WORD } else { names::MSG_NEW_MAIN_TRACK_WORD };
-        llamatron_model::objects::naming::new_track_name(word, &Self::tracks(app))
-    }
-
     pub(super) fn insert_track(&self, app: &mut App) {
         let (drum, place) = match (self.plus_under_cursor(app), self.cursor_track(app)) {
             (Some(drum), _) => (drum, None),
             (None, Some(track)) => {
-                let after = app
-                    .session
-                    .document
-                    .song()
-                    .tracks()
-                    .iter()
-                    .position(|(name, _)| *name == track)
-                    .map(|at| at + 1);
+                let after = app.session.document.place_after_track(&track);
                 (Self::is_drum_track(app, &track), after)
             }
             (None, None) => return,
@@ -55,8 +32,7 @@ impl ArrangePage {
     }
 
     fn ask_drum_kind(app: &mut App, place: Option<usize>) {
-        let kinds = [TrackType::Drum, TrackType::Kit];
-        let picks = kinds.map(|kind| PickerOption::of(kind.label(), kind)).to_vec();
+        let picks = TrackType::DRUM_KINDS.map(|kind| PickerOption::of(kind.label(), kind)).to_vec();
         let first = 0;
         let dialog = PickerDialog::running(
             messages::MSG_NEW_DRUM_TRACK_TITLE,
@@ -68,12 +44,10 @@ impl ArrangePage {
     }
 
     fn insert_track_of_kind(app: &mut App, kind: TrackType, place: Option<usize>) {
-        let name = Self::new_track_name(app, kind.is_drum());
-        let track = NewTrack { name: &name, place, kind };
-        if let Err(problem) = app.session.document.add_track(&track) {
-            app.refuse(&problem);
-            return;
-        }
+        let name = match app.session.document.insert_track(kind, place) {
+            Ok(name) => name,
+            Err(problem) => return app.refuse(&problem),
+        };
         if let Some(place) = Self::place_of(app, &name) {
             let header =
                 ArrangeGridCursor { row: GridRow::Header, column: GridColumn::Place(place) };
@@ -91,24 +65,10 @@ impl ArrangePage {
         ask_how_patterns_copy(
             app,
             &title,
-            Box::new(move |app: &mut App, own: bool| {
-                let copy = match app.session.document.copy_named(SetSectionWords::TRACKS, &name) {
-                    Ok(copy) => copy,
+            Box::new(move |app: &mut App, copies: CopiedPatterns| {
+                match app.session.document.copy_track(&name, copies) {
+                    Ok(copy) => copy.refusal.into_iter().for_each(|refusal| app.refuse(&refusal)),
                     Err(problem) => return app.refuse(&problem),
-                };
-                silence_past_fluidsynth(app, &copy);
-                if own {
-                    let clips: Vec<(usize, String)> = app
-                        .session
-                        .document
-                        .song()
-                        .scenes()
-                        .iter()
-                        .enumerate()
-                        .filter(|(_, scene)| scene.clip_slot(&copy).is_some())
-                        .map(|(index, _)| (index, copy.clone()))
-                        .collect();
-                    ArrangePage::edited(app, |document| document.give_own_patterns(&clips));
                 }
                 app.cursor_to(&copy_at.to_text());
             }),
@@ -119,28 +79,13 @@ impl ArrangePage {
         let Some(name) = self.cursor_track(app) else {
             return;
         };
-        let song = app.session.document.song();
-        let clips = song.scenes().iter().filter(|scene| scene.clip_slot(&name).is_some()).count();
-        if clips > 0 && app.session.transport.is_playing() {
-            let lines = vec![errors::ERR_TRACK_PLAYING_SHOWN.to_string()];
+        let playing = app.session.transport.is_playing();
+        if let Some(refusal) = app.session.document.track_refusal(&name, playing) {
+            let lines = vec![refusal.to_string()];
             app.show_dialog(Box::new(MessageDialog::new(errors::ERR_CANT_DELETE_TITLE, lines)));
             return;
         }
-        let grabbing = song
-            .scenes()
-            .iter()
-            .flat_map(|scene| scene.clip_slots())
-            .filter(|(_, clip)| clip.own(&clip::GRAB_TRACK).as_ref() == Some(&name))
-            .count();
-        let question =
-            named(messages::MSG_DELETE_TRACK_QUESTION, &[(fill::NAME, name.as_str().into())]);
-        let mut lines = Vec::new();
-        if clips > 0 {
-            lines.push(named(messages::MSG_ALSO_DELETES_CLIPS, &[(fill::COUNT, clips.into())]));
-        }
-        if grabbing > 0 {
-            lines.push(named(messages::MSG_GRABBERS_STOP, &[(fill::COUNT, grabbing.into())]));
-        }
+        let DeleteQuestion { question, lines } = app.session.document.track_deletion(&name);
         confirm_delete(
             app,
             &question,

@@ -46,6 +46,9 @@ pub static TRACK_TYPE: Setting<ChoiceKind<TrackType>> = Setting::new(
 .error_text(errors::ERR_BAD_TRACK_TYPE);
 
 impl TrackType {
+    /// The kinds a track added among the drum tracks may be, in the order its question lists them.
+    pub const DRUM_KINDS: [TrackType; 2] = [TrackType::Drum, TrackType::Kit];
+
     /// What a person sees the kind called, such as "drum".
     pub fn label(self) -> &'static str {
         lookup(TRACK_TYPE_NAMES, &self.word()).copied().unwrap_or_default()

@@ -4,6 +4,8 @@
 //! `UiWindow`, the whole of one window, and the three calls a display engine makes of it: what an input does, what
 //! the window shows now, and what moves at the screen's rate.
 
+pub mod arrange_clipboard;
+pub mod arrange_edits;
 pub(crate) mod constants;
 pub mod cursor_place;
 pub mod engine_request;
@@ -17,11 +19,17 @@ mod opening;
 pub mod page_address;
 pub mod page_moves;
 pub mod page_trail;
+pub mod pattern_edits;
 pub mod picker;
 pub mod playing;
+pub mod questions;
 pub mod sidebar_state;
 pub mod targets;
 
+#[cfg(test)]
+mod arrange_edits_tests;
+#[cfg(test)]
+mod pattern_edits_tests;
 #[cfg(test)]
 mod tests;
 
@@ -71,6 +79,7 @@ use crate::looks::pages::describe_live_page;
 use crate::subwindows::confirmation::{UiAnswer, UiConfirmation};
 use crate::subwindows::help::UiHelpDialog;
 use crate::subwindows::unreadable_pages::unreadable_pages;
+use crate::window::arrange_clipboard::UiArrangeClipboard;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::engine_request::UiEngineRequest;
 use crate::window::input::{
@@ -83,6 +92,7 @@ use crate::window::page_address::UiPageAddress;
 use crate::window::page_moves::{sidebar_step, UiPageMove};
 use crate::window::page_trail::{UiPageTrail, UiPageVisit};
 use crate::window::picker::{UiPicker, UiPickerFrame, UiPickerSubject};
+use crate::window::questions::UiReply;
 use crate::window::sidebar_state::UiSidebarState;
 use crate::window::targets::{UiTargetId, UiTargetTable};
 
@@ -118,6 +128,7 @@ pub struct UiWindow {
     boot: Option<UiBootDescription>,
     is_off: bool,
     carried: Option<UiCarriedRow>,
+    clipboard: UiArrangeClipboard,
 }
 
 /// What the window last described of each region, so that a region the same as then is left out.
@@ -171,6 +182,7 @@ impl UiWindow {
             }),
             is_off: false,
             carried: None,
+            clipboard: UiArrangeClipboard::default(),
         }
     }
 }
@@ -717,9 +729,9 @@ impl UiWindow {
         self.confirmation = Some(confirmation);
     }
 
-    /// Answer the confirmation open, which closes: YES does the list's edit it asks before, stores the value typed in a
-    /// field's box, or opens the set file it asks before opening; any other action is not built yet, as the status
-    /// says.
+    /// Answer the confirmation open, which closes: YES answers the edit's question it asks, does the list's edit it asks
+    /// before, stores the value typed in a field's box, or opens the set file it asks before opening; any other action
+    /// is not built yet, as the status says.
     pub(crate) fn answer(&mut self, answer: UiAnswer) {
         let Some(confirmation) = self.confirmation.take() else {
             return;
@@ -727,6 +739,10 @@ impl UiWindow {
         self.go_back();
         if answer == UiAnswer::No {
             return;
+        }
+        if let Some(question) = confirmation.question().cloned() {
+            let text = confirmation.text().unwrap_or_default().to_string();
+            return self.reply(question, &UiReply::Yes(&text));
         }
         let (edit, typed, opens) =
             (confirmation.edit.clone(), confirmation.typed(), confirmation.opens.clone());
@@ -987,6 +1003,7 @@ impl UiWindow {
             }
             UiPickerSubject::GeneratorKind => self.add_generator_of_kind(row),
             UiPickerSubject::PatternGroup(pattern) => self.put_in_group(pattern, row),
+            UiPickerSubject::Question(question) => self.reply(question, &UiReply::Row(row)),
         }
         Vec::new()
     }
@@ -1060,9 +1077,9 @@ impl UiWindow {
                     self.open_picker(UiPicker::of_field(name, anchor, &choices));
                 }
             }
-            UiPageMove::NotBuilt(place, title) => {
+            UiPageMove::Act(place, action) => {
                 visit.cursor = Some(place);
-                self.say_not_built(title);
+                self.act(action);
             }
             UiPageMove::Nothing => {}
             UiPageMove::Edit(name, input) => self.edit_field(name, input),

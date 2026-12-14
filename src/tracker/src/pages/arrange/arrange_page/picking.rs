@@ -23,11 +23,6 @@ use crate::pages::set::scale_page::ScalePage;
 use crate::prelude::*;
 
 impl ArrangePage {
-    pub(crate) fn grab_circles(app: &App, index: usize, track: &str, other: &str) -> bool {
-        let circle = app.session.document.song().grab_circle(index, track, other);
-        circle.is_some()
-    }
-
     pub(super) fn start_picking(&mut self, app: &App) {
         self.locked = true;
         self.picked = (!self.pickable(app).is_empty()).then_some(0);

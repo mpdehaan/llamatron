@@ -16,6 +16,7 @@ use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
 use crate::keys::constants::{DOWN, UP};
 use crate::window::cursor_place::UiFieldName;
+use crate::window::questions::UiQuestion;
 use crate::window::targets::UiTargetId;
 
 /// What a picker chooses.
@@ -27,6 +28,7 @@ pub enum UiPickerSubject {
     Exports,
     GeneratorKind,
     PatternGroup(String),
+    Question(UiQuestion),
 }
 
 /// How a picker stands: a dropdown under the thing it opened from, or a dialog over the glass with its title and the
@@ -34,15 +36,15 @@ pub enum UiPickerSubject {
 #[derive(Clone, Debug, PartialEq)]
 pub enum UiPickerFrame {
     Dropdown(UiDropdownAnchor),
-    Dialog { title: &'static str, buttons: Vec<UiBarButton> },
+    Dialog { title: String, buttons: Vec<UiBarButton> },
 }
 
 impl UiPickerFrame {
     /// A dialog over the glass with its title, OK and Cancel under its list.
-    pub fn dialog(title: &'static str) -> UiPickerFrame {
+    pub fn dialog(title: &str) -> UiPickerFrame {
         let ids = DIALOG_BUTTONS.iter().copied().flatten();
         let buttons = ids.filter_map(|id| UiBarButton::of(*id, UiActionStanding::Applies));
-        UiPickerFrame::Dialog { title, buttons: buttons.collect() }
+        UiPickerFrame::Dialog { title: title.to_string(), buttons: buttons.collect() }
     }
 }
 
@@ -82,6 +84,17 @@ impl UiPicker {
         let current = usize::try_from(choices.current).unwrap_or_default();
         let frame = UiPickerFrame::Dropdown(UiDropdownAnchor::Target(anchor));
         UiPicker::opened(UiPickerSubject::Field(name), frame, rows, Some(current))
+    }
+
+    /// A picker asking an edit's question, as a dialog over the glass titled with it, OK and Cancel under its list, its
+    /// cursor on a row.
+    pub fn asking(
+        subject: UiPickerSubject,
+        title: &str,
+        rows: Vec<Vec<String>>,
+        cursor: usize,
+    ) -> UiPicker {
+        UiPicker { cursor, ..UiPicker::opened(subject, UiPickerFrame::dialog(title), rows, None) }
     }
 
     fn opened(

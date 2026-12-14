@@ -133,6 +133,14 @@ impl ActionTitle {
     pub const RENAME_GROUP: &'static str = "Rename group";
     pub const COPY_GROUP: &'static str = "Copy group";
     pub const TOGGLE: &'static str = "toggle";
+    pub const ADD_CLIP: &'static str = "Add clip";
+    pub const ADD_PATTERN: &'static str = "Add pattern";
+    pub const ADD_TRACK: &'static str = "Add track";
+    pub const ADD_SCENE: &'static str = "Add scene";
+    pub const MUTE: &'static str = "Mute";
+    pub const SOLO: &'static str = "Solo";
+    pub const RENAME_TRACK: &'static str = "Rename track";
+    pub const RENAME_SCENE: &'static str = "Rename scene";
 }
 
 /// The caption of a groove's own page.

@@ -29,3 +29,11 @@ pub const WIZARD_SET: &str = "wizard_song.yml";
 pub const WIZARD_SEED: i64 = 1;
 /// The words after each kind's name that name the generator of it a walk of every page adds.
 pub const ADDED_GENERATOR: &str = "added";
+/// The names Arrange's tests rename a track and a scene to.
+pub const RENAMED_TRACK: &str = "renamed";
+pub const RENAMED_SCENE: &str = "opening";
+/// Where a pattern's page's tests put the cursor, the number they type where a munge asks one, the steps they size a
+/// pattern to.
+pub const MUNGED_STEP: usize = 2;
+pub const MUNGE_NUMBER: i64 = 2;
+pub const SIZED_STEPS: i64 = 3;

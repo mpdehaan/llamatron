@@ -404,13 +404,13 @@ impl ArrangePage {
 
     fn toggle_column_mute(&self, app: &mut App) {
         if let Some(track) = self.column_track(app) {
-            self.toggle_mute(app, &track);
+            app.session.document.switch_mute(&track);
         }
     }
 
     fn toggle_column_solo(&self, app: &mut App) {
         if let Some(track) = self.column_track(app) {
-            self.toggle_solo(app, &track);
+            app.session.document.switch_solo(&track);
         }
     }
 

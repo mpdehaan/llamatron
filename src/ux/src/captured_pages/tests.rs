@@ -3,11 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The captured pages' own tests, which go with the fixtures.
 
+use llamatron_model::objects::track_type::TrackType;
 use llamatron_strings::characters::TAB;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::{
-    ActionTitle, MSG_WINDOW_ALL_PATTERNS, MSG_WINDOW_NOT_BUILT, MSG_WINDOW_UNGROUPED_PATTERNS,
+    MSG_WINDOW_ALL_PATTERNS, MSG_WINDOW_NOT_BUILT, MSG_WINDOW_UNGROUPED_PATTERNS,
 };
 use serde::de::DeserializeOwned;
 use serde::Serialize;
@@ -170,7 +171,7 @@ fn the_arrows_move_over_arranges_headers_and_cells_and_stop_at_every_edge() {
 }
 
 #[test]
-fn the_arrows_stop_on_each_plus_cell_and_enter_or_a_click_there_says_adding_is_not_built_yet() {
+fn the_arrows_stop_on_each_plus_cell_and_enter_or_a_click_there_adds_a_track_or_a_scene() {
     let mut reader = UiDescriptionReader::new();
     press_to_edge(&mut reader, LEFT);
     reader.press(RIGHT);
@@ -190,17 +191,19 @@ fn the_arrows_stop_on_each_plus_cell_and_enter_or_a_click_there_says_adding_is_n
         [UiCursorPlace::AddTrack { is_drums: false }, UiCursorPlace::AddTrack { is_drums: true }];
     assert_eq!(pluses, both_kinds);
     assert_eq!(reader.cursor(), Some(UiCursorPlace::AddTrack { is_drums: true }), "the last place");
-    let said = |reader: &UiDescriptionReader| reader.status().map(|bar| bar.text.clone());
-    let insert_track =
-        named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, ActionTitle::INSERT_TRACK.into())]);
     reader.press(ENTER);
-    assert_eq!(said(&reader), Some(insert_track));
-    assert!(matches!(reader.page(), Some(UiPageDescription::Arrange(_))));
-    let insert_scene =
-        named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, ActionTitle::INSERT_SCENE.into())]);
+    let kinds: Vec<String> =
+        TrackType::DRUM_KINDS.iter().map(|kind| kind.label().to_string()).collect();
+    assert_eq!(reader.subwindow_rows(), kinds, "the drums' + asks a drum or a kit");
+    reader.press(ESCAPE);
+    let scenes = |reader: &UiDescriptionReader| match reader.page() {
+        Some(UiPageDescription::Arrange(arrange)) => arrange.scenes.len(),
+        _ => 0,
+    };
+    let before = scenes(&reader);
     assert!(reader.click_place(&UiCursorPlace::AddScene, UiClickCount::Single));
-    assert_eq!(reader.cursor(), Some(UiCursorPlace::AddScene));
-    assert_eq!(said(&reader), Some(insert_scene));
+    assert_eq!(scenes(&reader), before + 1);
+    assert!(matches!(reader.cursor(), Some(UiCursorPlace::SceneHeader(_))));
 }
 
 #[test]

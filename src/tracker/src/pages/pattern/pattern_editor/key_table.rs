@@ -312,23 +312,27 @@ impl PatternEditor {
     }
 
     fn ask_size(&self, app: &mut App) {
-        let target = self.whole_pattern_target(app);
-        whole_pattern::ask_steps(app, &target);
+        if let Some(target) = self.whole_pattern_target(app) {
+            whole_pattern::ask_steps(app, &target);
+        }
     }
 
     fn ask_munge(&self, app: &mut App) {
-        let target = self.whole_pattern_target(app);
-        whole_pattern::munge(app, &target);
+        if let Some(target) = self.whole_pattern_target(app) {
+            whole_pattern::munge(app, &target);
+        }
     }
 
     fn ask_reconfigure(&self, app: &mut App) {
-        let target = self.whole_pattern_target(app);
-        whole_pattern::reconfigure(app, &target);
+        if let Some(target) = self.whole_pattern_target(app) {
+            whole_pattern::reconfigure(app, &target);
+        }
     }
 
     fn ask_load_over(&self, app: &mut App) {
-        let target = self.whole_pattern_target(app);
-        whole_pattern::load_over(app, &target);
+        if let Some(target) = self.whole_pattern_target(app) {
+            whole_pattern::load_over(app, &target);
+        }
     }
 
     fn ask_rename(&self, app: &mut App) {

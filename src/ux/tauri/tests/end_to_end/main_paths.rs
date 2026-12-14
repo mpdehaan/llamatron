@@ -5,7 +5,8 @@
 //! walked whole on every run: no filter narrows it, and the commit check runs it on every change to the window and
 //! fails where it did not run (`development/scripts/check_before_commit.sh`, the helper's `check-main-paths`). Its
 //! paths come from what the window offers: Arrange's first track, scene and clip, each opened by a double-click, by
-//! ENTER and by J where J applies there, a clip's pattern by J from the clip's page; the first row of every sidebar
+//! ENTER and by J where J applies there, a clip's pattern by J from the clip's page; a scene inserted and deleted, a
+//! clip copied, pasted and deleted, by Arrange's keys; the first row of every sidebar
 //! mode, opened the same three ways; a track's number field stepped, cleared, typed and refused past its end; every
 //! button of the top bar but those that sound or ask the system for a file;
 //! the power button, the box switched off and woken by a click on a cell and by a key, the window then as before; the
@@ -23,9 +24,11 @@ use llamatron_ux::actions::{find, standing, UiActionId, UiActionStanding};
 use llamatron_ux::captured_pages::capture_file::UiCaptureFile;
 use llamatron_ux::captured_pages::page_capture::UiPageFile;
 use llamatron_ux::captured_pages::sidebar_capture::UiSidebarCapture;
+use llamatron_ux::description::arrange::UiSceneRow;
 use llamatron_ux::description::button_bar::bar_buttons;
 use llamatron_ux::description::details::UiFieldControl;
 use llamatron_ux::description::sidebar::UiModeId;
+use llamatron_ux::keys::chords::UiKeyChord;
 use llamatron_ux::testing::constants::CAPTURE_TRACK_PAGE;
 use llamatron_ux::window::page_address::UiPageAddress;
 use serde::Deserialize;
@@ -55,6 +58,8 @@ const PAST_THE_END: [&str; 4] = ["9", "9", "9", "9"];
 /// Undo's key, and the edits the number field's path makes, which it undoes so that the set is left as it was.
 const UNDO: &str = "Control+z";
 const EDITS_MADE: usize = 3;
+/// The edits Arrange's path makes, a scene inserted and deleted and a clip pasted and deleted, which it undoes.
+const ARRANGE_EDITS_MADE: usize = 4;
 /// The digits that choose the second and third of the sidebar's modes.
 const SECOND_MODE: &str = "2";
 const THIRD_MODE: &str = "3";
@@ -227,6 +232,7 @@ pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
         }
     }
     a_clips_pattern_opens_by_j_from_the_clips_page(&mut walk);
+    a_scene_is_added_and_deleted_and_a_clip_copied_pasted_and_deleted(&mut walk);
     for (hint, row) in sidebar_rows() {
         let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint.clone() });
         for way in WAYS_IN.into_iter().filter(|_| row.is_some()) {
@@ -517,6 +523,74 @@ fn the_sidebars_foot_is_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) 
         walk.tour.press(&[ESC]);
     }
     walk.arrange_still_opens("the arrows' walk");
+}
+
+/// A name Arrange shows, by its words alone.
+#[derive(Deserialize)]
+struct UiNameText {
+    text: String,
+}
+
+/// The words of every name Arrange shows.
+fn arrange_names(walk: &mut UiMainPaths<'_>) -> Vec<String> {
+    let names: Vec<UiNameText> = walk.tour.ask(&UiDoorStep::Names);
+    names.into_iter().map(|name| name.text).collect()
+}
+
+/// A clip and an empty cell in its column, the first such: the clip's row, its column among the tracks, and the empty
+/// cell's row.
+fn clip_and_empty_cell() -> Option<(usize, usize, usize)> {
+    let arrange = crate::capture_arrange();
+    let columns = arrange.tracks().count();
+    (0..columns).find_map(|column| {
+        let held = |row: &&UiSceneRow| row.cells[column].clip.is_some();
+        let clip = arrange.scenes.iter().position(|row| held(&row))?;
+        let empty = arrange.scenes.iter().position(|row| !held(&row))?;
+        Some((clip, column, empty))
+    })
+}
+
+/// Arrange's cursor put on a cell by the keys: on the first scene's header by a click, down its rows, then right
+/// along them.
+fn go_to_cell(walk: &mut UiMainPaths<'_>, scene: &str, (row, column): (usize, usize)) {
+    walk.tour.click(scene);
+    walk.tour.press(&vec![DOWN; row]);
+    walk.tour.press(&vec![RIGHT; column + 1]);
+}
+
+/// I on the first scene's header inserts a scene, one more name on Arrange, which Bksp and ENTER delete again; C on a
+/// clip copies it, and V on an empty cell of its column pastes it, one more of its name, which Bksp and ENTER delete
+/// again: Arrange then shows the names it showed before, and undoing the four edits leaves the set as it was.
+fn a_scene_is_added_and_deleted_and_a_clip_copied_pasted_and_deleted(walk: &mut UiMainPaths<'_>) {
+    let scene = arrange_things().into_iter().nth(1).unwrap_or_default();
+    let before = arrange_names(walk);
+    walk.tour.click(&scene);
+    walk.tour.press(&[UiKeyChord::I.name]);
+    let added = arrange_names(walk).len();
+    walk.tour.expect(added == before.len() + 1, format!("I on {scene} adds no scene"));
+    walk.tour.press(&[DELETE, ENTER]);
+    let left = arrange_names(walk);
+    walk.tour.expect(left == before, format!("Bksp and ENTER leave {left:?}"));
+    let Some((held, column, empty)) = clip_and_empty_cell() else {
+        return walk.tour.fault("no track has a clip and an empty cell");
+    };
+    let clip = crate::capture_arrange().scenes[held].cells[column]
+        .clip
+        .as_ref()
+        .map(|clip| clip.name.clone())
+        .unwrap_or_default();
+    let count = |names: &[String]| names.iter().filter(|name| **name == clip).count();
+    go_to_cell(walk, &scene, (held, column));
+    walk.tour.press(&[UiKeyChord::C.name]);
+    go_to_cell(walk, &scene, (empty, column));
+    walk.tour.press(&[UiKeyChord::V.name]);
+    let pasted = arrange_names(walk);
+    walk.tour.expect(count(&pasted) == count(&before) + 1, format!("V pastes no {clip}"));
+    walk.tour.press(&[DELETE, ENTER]);
+    let left = arrange_names(walk);
+    walk.tour.expect(left == before, format!("Bksp and ENTER on the pasted {clip} leave {left:?}"));
+    walk.tour.press(&[UNDO; ARRANGE_EDITS_MADE]);
+    walk.arrange_still_opens("Arrange's edits");
 }
 
 /// Every button of the top bar pressed, but those that sound or ask the system for a file: whatever it opens is

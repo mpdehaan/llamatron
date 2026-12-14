@@ -3,17 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Adds and pastes clips on Arrange, and asks the questions that several of its edits share.
 
-use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::value_error::ValueError;
-use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::clip::{self, ClipSlot};
-use llamatron_model::objects::pattern::{MAX_SCALE_LENGTH, MIN_SCALE_LENGTH, SCALE_LENGTH};
-use llamatron_model::objects::setlist::Item;
-use llamatron_model::objects::track_type::TRACK_TYPE;
-use llamatron_session::document::patterns::BlankPattern;
-use llamatron_session::document::settings::sorted_names;
+use llamatron_session::document::arrangement::CopiedPatterns;
+use llamatron_session::document::clip_slots::ArrangeCell;
 use llamatron_session::document::Document;
-use llamatron_session::music::patterns::{pattern_scale, scale_half_steps};
 use llamatron_strings::messages;
 
 use super::grid_cursor::ArrangeGridCursor;
@@ -24,18 +16,14 @@ use crate::pages::pattern::open_clip_pattern;
 use crate::prelude::*;
 use crate::widgets::panels::dialog::TitleKind;
 
-const COPY_PATTERNS_CHOICE: usize = 1;
-
-type OnPatternsChosen = dyn Fn(&mut App, bool);
+type OnPatternsChosen = dyn Fn(&mut App, CopiedPatterns);
 
 pub(super) fn ask_how_patterns_copy(app: &mut App, title: &str, then: Box<OnPatternsChosen>) {
-    let mut picks = Vec::new();
-    for (place, choice) in labels::MSG_COPY_PATTERNS_CHOICES.iter().enumerate() {
-        picks.push(PickerOption::of(choice, place == COPY_PATTERNS_CHOICE));
-    }
-    let dialog = PickerDialog::running(title, picks, 0, move |app: &mut App, copies: &bool| {
-        then(app, *copies);
-    });
+    let picks = CopiedPatterns::ALL.map(|copies| PickerOption::of(copies.label(), copies)).to_vec();
+    let dialog =
+        PickerDialog::running(title, picks, 0, move |app: &mut App, copies: &CopiedPatterns| {
+            then(app, *copies);
+        });
     app.show_dialog(Box::new(dialog));
 }
 
@@ -79,36 +67,8 @@ pub(super) enum AfterNewPattern {
 
 /// Puts a clip of a new blank pattern in a scene's cell, and gives back the pattern's name.
 fn put_blank_pattern(app: &mut App, row: usize, track: &str) -> Option<String> {
-    let name = app.session.document.new_name(SetSectionWords::PATTERNS, track);
-    let song = app.session.document.song();
-    let kind = song.track_type(track);
-    let steps = app.session.document.new_pattern_steps();
-    let blank = BlankPattern { name: &name, steps, group: Some(track), kind, scale_length: None };
-    if !ArrangePage::edited(app, |document| document.add_blank_pattern(&blank)) {
-        return None;
-    }
-    let put = |document: &mut Document| {
-        document.put_clip(row, track, ClipSlot::playing(&name).map_err(ValueError::into_message)?)
-    };
-    if !ArrangePage::edited(app, put) {
-        return None;
-    }
-    if !kind.is_drum() {
-        let setlist = app.session.document.setlist();
-        let length = pattern_scale(setlist, app.session.document.song(), &name)
-            .map(|scale| scale_half_steps(setlist, &scale).len() as i64)
-            .filter(|size| (MIN_SCALE_LENGTH..=MAX_SCALE_LENGTH).contains(size));
-        if let Some(length) = length {
-            let pattern = name.clone();
-            app.session.document.change_set(|setlist| {
-                if let Some(held) = setlist.pattern_mut(&pattern) {
-                    // The program's own value, the length of the pattern's scale, so a refusal is not guarded against.
-                    let _ = held.set(&SCALE_LENGTH, Some(length));
-                }
-            });
-        }
-    }
-    Some(name)
+    let made = app.session.document.add_blank_clip(ArrangeCell { scene: row, track });
+    made.map_err(|problem| app.refuse(&problem)).ok()
 }
 
 fn edit_blank_pattern(app: &mut App, row: usize, track: &str, crumbs: Vec<String>) {
@@ -150,18 +110,7 @@ impl ArrangePage {
         let Some(track) = self.cursor_track(app) else {
             return;
         };
-        let kind = app.session.document.song().track_type(&track);
-        let patterns = sorted_names(
-            &app.session.document
-                .setlist()
-                .items(SetSectionWords::PATTERNS)
-                .iter()
-                .filter(
-                    |(_, item)| matches!(item, Item::Pattern(pattern) if pattern.get(&TRACK_TYPE) == kind),
-                )
-                .map(|(name, _)| name.clone())
-                .collect::<Vec<_>>(),
-        );
+        let patterns = app.session.document.patterns_for_track(&track);
         let new_pattern_choice: Option<String> = None;
         let mut picks =
             vec![PickerOption::of(messages::MSG_NEW_PATTERN_CHOICE, new_pattern_choice)];
@@ -186,20 +135,11 @@ impl ArrangePage {
                     }
                     return;
                 };
-                ArrangePage::edited(app, |document| {
-                    let clip = ClipSlot::playing(pattern).map_err(ValueError::into_message)?;
-                    document.put_clip(row, &track, clip)
-                });
+                let cell = ArrangeCell { scene: row, track: &track };
+                ArrangePage::edited(app, |document| document.add_clip(cell, pattern));
             },
         );
         app.show_dialog(Box::new(dialog));
-    }
-
-    /// Whether a clip's patterns are of a track's kind.
-    pub(super) fn suits_track(app: &App, clip: &ClipSlot, track: &str) -> bool {
-        let pattern = app.session.document.setlist().pattern(&clip.first_pattern_name());
-        let kind = app.session.document.song().track_type(track);
-        pattern.is_none_or(|pattern| pattern.get(&TRACK_TYPE) == kind)
     }
 
     pub(super) fn paste_clip(&self, app: &mut App) {
@@ -208,24 +148,10 @@ impl ArrangePage {
         let Some(track) = self.cursor_track(app) else {
             return;
         };
-        if !Self::suits_track(app, copied, &track) {
-            app.refuse(messages::MSG_PASTE_CLIP_AMONG_ITS_KIND);
-            return;
-        }
-        let mut clip = copied.clone();
-        let grab = clip.own(&clip::GRAB_TRACK);
-        let dropped =
-            grab.filter(|other| *other == track || Self::grab_circles(app, row, &track, other));
-        if dropped.is_some() {
-            clip.unset(&clip::GRAB_TRACK);
-        }
-        if Self::edited(app, |document| document.put_clip(row, &track, clip)) {
-            if let Some(other) = dropped {
-                app.say(&named(
-                    messages::MSG_PASTED_WITHOUT_GRAB,
-                    &[(fill::TRACK, other.as_str().into())],
-                ));
-            }
+        let cell = ArrangeCell { scene: row, track: &track };
+        match app.session.document.paste_clip(cell, copied) {
+            Ok(said) => said.into_iter().for_each(|said| app.say(&said)),
+            Err(problem) => app.refuse(&problem),
         }
     }
 
@@ -241,7 +167,8 @@ impl ArrangePage {
             &question,
             Vec::new(),
             Box::new(move |app: &mut App| {
-                ArrangePage::edited(app, |document| document.remove_clip(row, &track))
+                app.session.document.remove_clip(row, &track);
+                true
             }),
         );
     }

@@ -3,13 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Cuts a scene, a track or a clip on Arrange, and pastes it.
 
-use llamatron_core::editing::described::HasSettings as _;
-use llamatron_model::objects::clip::{self, ClipSlot};
+use llamatron_model::objects::clip::ClipSlot;
 use llamatron_session::document::addresses::SceneRef;
+use llamatron_session::document::clip_slots::ArrangeCell;
 use llamatron_strings::messages;
 
 use super::grid_cursor::{GridColumn, GridRow};
-use super::{move_scene_to, ArrangeColumn, ArrangePage, CutClipboard, CutTarget};
+use super::{ArrangeColumn, ArrangePage, CutClipboard, CutTarget};
 use crate::prelude::*;
 
 impl ArrangePage {
@@ -41,89 +41,39 @@ impl ArrangePage {
     pub(super) fn paste_cut(&mut self, app: &mut App) {
         let Some(cut) = self.cut.take() else { return };
         let to_row = self.scene_index();
-        match cut.what {
+        let moved = match cut.what {
             CutTarget::Scene => {
-                let to = if to_row >= cut.row { to_row } else { to_row + 1 };
-                Self::change_song(app, |song| move_scene_to(song, cut.row, to));
+                let to = app.session.document.move_scene_after(cut.row, to_row);
                 self.cursor.row = GridRow::Scene(to);
+                Ok(None)
             }
             CutTarget::Track => {
-                let drum = Self::is_drum_track(app, &cut.track);
                 let after = match Self::places(app).into_iter().nth(self.track_place()) {
-                    Some(ArrangeColumn::Track(name)) if Self::is_drum_track(app, &name) == drum => {
-                        Some(name)
-                    }
+                    Some(ArrangeColumn::Track(name)) => Some(name),
                     _ => None,
                 };
-                let Some(after) = after else {
-                    self.cut = Some(cut);
-                    app.refuse(messages::MSG_PASTE_TRACK_AMONG_ITS_KIND);
-                    return;
-                };
-                let name = cut.track.clone();
-                Self::change_song(app, |song| {
-                    if after == name {
-                        return;
-                    }
-                    let tracks = song.tracks();
-                    let next = tracks
-                        .iter()
-                        .position(|(held, _)| *held == after)
-                        .and_then(|at| tracks.get(at + 1))
-                        .map(|(held, _)| held.clone());
-                    if next.as_deref() != Some(name.as_str()) {
-                        song.move_track_before(&name, next.as_deref());
-                    }
-                });
-                if let Some(place) = Self::place_of(app, &name) {
+                let after = after.ok_or(messages::MSG_PASTE_TRACK_AMONG_ITS_KIND.to_string());
+                let moved = after
+                    .and_then(|after| app.session.document.move_track_after(&cut.track, &after));
+                if let (Ok(()), Some(place)) = (&moved, Self::place_of(app, &cut.track)) {
                     self.cursor.column = GridColumn::Place(place);
                 }
+                moved.map(|()| None)
             }
-            CutTarget::Clip => {
-                let Some(to_track) = self.cursor_track(app) else {
-                    self.cut = Some(cut);
-                    app.refuse(messages::MSG_PASTE_NEEDS_AN_EMPTY_CELL);
-                    return;
-                };
-                if Self::clip(app, to_row, &to_track).is_some() {
-                    self.cut = Some(cut);
-                    app.refuse(messages::MSG_PASTE_NEEDS_AN_EMPTY_CELL);
-                    return;
-                }
-                let moved = Self::clip(app, cut.row, &cut.track);
-                if moved.is_some_and(|clip| !Self::suits_track(app, clip, &to_track)) {
-                    self.cut = Some(cut);
-                    app.refuse(messages::MSG_PASTE_CLIP_AMONG_ITS_KIND);
-                    return;
-                }
-                self.move_clip(app, (cut.row, &cut.track), (to_row, &to_track));
+            CutTarget::Clip => match self.cursor_track(app) {
+                Some(to_track) => app.session.document.move_clip(
+                    ArrangeCell { scene: cut.row, track: &cut.track },
+                    ArrangeCell { scene: to_row, track: &to_track },
+                ),
+                None => Err(messages::MSG_PASTE_NEEDS_AN_EMPTY_CELL.to_string()),
+            },
+        };
+        match moved {
+            Ok(said) => said.into_iter().for_each(|said| app.say(&said)),
+            Err(problem) => {
+                self.cut = Some(cut);
+                app.refuse(&problem);
             }
-        }
-    }
-
-    /// Removes the clip's Grab track if the grab would be circular.
-    pub(super) fn move_clip(&mut self, app: &mut App, from: (usize, &str), to: (usize, &str)) {
-        let ((from_row, from_track), (to_row, to_track)) = (from, to);
-        let circles =
-            |grab: &str| grab == to_track || Self::grab_circles(app, to_row, to_track, grab);
-        let grab =
-            Self::clip(app, from_row, from_track).and_then(|clip| clip.own(&clip::GRAB_TRACK));
-        let dropped = grab.filter(|grab| circles(grab));
-        let clears = dropped.is_some();
-        let (from_track, to_track) = (from_track.to_string(), to_track.to_string());
-        Self::change_song(app, |song| {
-            if let Some(mut clip) = song.take_clip(from_row, &from_track) {
-                if clears {
-                    clip.unset(&clip::GRAB_TRACK);
-                }
-                song.put_clip(to_row, &to_track, clip);
-            }
-        });
-        if let Some(track) = dropped {
-            app.say(&named(
-                messages::MSG_PASTED_WITHOUT_GRAB,
-                &[(fill::TRACK, track.as_str().into())],
-            ));
         }
     }
 
