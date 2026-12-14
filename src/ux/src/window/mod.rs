@@ -87,7 +87,6 @@ use crate::window::input::{
     UiChosenPath, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile, UiEdgeCrossing,
     UiKeyRegion, UiPointerButton, UiPointerPress, UiRegionClick, UiTextEntry, UiUserInput,
 };
-use crate::window::list_edits::UiCarriedRow;
 use crate::window::live_page::perform_on_live;
 use crate::window::page_address::UiPageAddress;
 use crate::window::page_moves::{perform_on_arrange, sidebar_step, UiPageMove};
@@ -132,7 +131,6 @@ pub struct UiWindow {
     revision: u64,
     boot: Option<UiBootDescription>,
     is_off: bool,
-    carried: Option<UiCarriedRow>,
     clipboard: UiArrangeClipboard,
     choosing: Option<UiFileChoice>,
     asked: Vec<UiEngineRequest>,
@@ -173,7 +171,6 @@ impl UiWindow {
                 splash: UiSplashFrames::default(),
             }),
             is_off: false,
-            carried: None,
             clipboard: UiArrangeClipboard::default(),
             choosing: None,
             asked: Vec::new(),

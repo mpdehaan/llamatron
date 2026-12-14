@@ -7,20 +7,19 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::listing::ListActionKind;
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::naming::MAX_NAME_LENGTH;
+use llamatron_model::objects::naming::{name_order, MAX_NAME_LENGTH};
 use llamatron_model::objects::pattern::GROUP;
 use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_session::document::list_edits::{Deletion, ItemWords};
 use llamatron_session::document::named::is_factory_groove;
-use llamatron_session::document::Document;
 use llamatron_session::testing::fixtures;
 use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;
 use llamatron_strings::text::labels::{MSG_GROOVE_LABEL, MSG_NO_GROOVE_LABEL};
-use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
+use llamatron_strings::text::window::{MSG_WINDOW_ADD_ROW, MSG_WINDOW_NO_GROUP};
 
 use crate::actions::{action_for, standing, UiActionStanding};
-use crate::keys::constants::{A, BACKSPACE, C, G, M, N, S};
+use crate::keys::constants::{A, BACKSPACE, C, G, M, N};
 use crate::looks::lists::{pattern_group_place, row_section, shown_mode};
 use crate::testing::constants::WIZARD_SEED;
 use crate::window::input::{UiChosenAction, UiKeyStroke, UiModifiers, UiTextEntry};
@@ -97,11 +96,12 @@ fn section_of(window: &UiWindow, name: &str) -> Option<&'static str> {
 }
 
 /// Every sidebar mode on the wizard's song: where the set's list edits its items, Add makes one, which is renamed
-/// (refused a name too long or taken), copied, carried by Move, sorted and deleted, each one step of the history, and
+/// (refused a name too long or taken), copied and deleted, each one step of the history, the list in name order all
+/// along, and
 /// an item something uses is refused deletion with its uses listed; where it edits none, as the draws and the mixers,
 /// the list has no row that adds and no key of the lists changes the set.
 #[test]
-fn every_modes_list_adds_renames_copies_moves_sorts_and_deletes_each_as_one_undo_step() {
+fn every_modes_list_adds_renames_copies_and_deletes_each_as_one_undo_step_in_name_order() {
     let mut window = wizard_window();
     let modes: Vec<UiModeId> = window.sidebar().modes.iter().map(|mode| mode.id).collect();
     let mut refused = Vec::new();
@@ -110,7 +110,7 @@ fn every_modes_list_adds_renames_copies_moves_sorts_and_deletes_each_as_one_undo
         if !mode.adds() {
             let before = setlist(&window);
             assert!(window.sidebar().list.rows.iter().all(|row| !row.is_new_item), "{mode:?}");
-            for key in [A, N, C, M, S, "Backspace", "Enter"] {
+            for key in [A, N, C, M, "Backspace", "Enter"] {
                 press(&mut window, key);
                 window.go_back();
             }
@@ -139,8 +139,7 @@ fn walk_one_mode(window: &mut UiWindow, at: usize, mode: UiModeId) -> bool {
     let copy = copy.unwrap_or_else(|| panic!("C copies in {mode:?}"));
     assert_eq!(window.sidebar().list.cursor_place(), Some(UiCursorPlace::Row(copy.clone())));
     assert_one_step(window, &before, &format!("copying in {mode:?}"));
-    carry_up_twice(window, &copy, mode);
-    sort(window, section, mode);
+    assert_in_name_order(window, mode);
     for name in [copy.as_str(), RENAMED] {
         click_row(window, name);
         let before = setlist(window);
@@ -189,30 +188,14 @@ fn rename(window: &mut UiWindow, name: &str, taken: &str, mode: UiModeId) {
     assert_one_step(window, &before, &format!("renaming in {mode:?}"));
 }
 
-/// M picks a row up, Up carries it twice, ENTER drops it: one step of the history.
-fn carry_up_twice(window: &mut UiWindow, name: &str, mode: UiModeId) {
-    let before = setlist(window);
-    let place = |window: &UiWindow| shown_names(window).iter().position(|each| each == name);
-    let from = place(window);
-    press(window, M);
-    press(window, "ArrowUp");
-    press(window, "ArrowUp");
-    press(window, "Enter");
-    assert!(!window.is_carrying(), "ENTER drops the row in {mode:?}");
-    assert!(place(window) < from, "the arrows carry the row up in {mode:?}");
-    assert_one_step(window, &before, &format!("two moves in {mode:?}"));
-}
-
-/// S sorts the section as the set's list sorts it, for good.
-fn sort(window: &mut UiWindow, section: &str, mode: UiModeId) {
-    let before = setlist(window);
-    press(window, S);
-    let mut sorted = Document::new(before.clone(), None);
-    sorted.sort_named(section).expect("the section sorts");
-    assert_eq!(&setlist(window), sorted.setlist(), "S sorts as the set's list sorts in {mode:?}");
-    if &before != sorted.setlist() {
-        assert_one_step(window, &before, &format!("sorting {mode:?}"));
-    }
+/// The list's rows stand in the order of the names it shows, whatever their letters' case, the row that adds last.
+fn assert_in_name_order(window: &UiWindow, mode: UiModeId) {
+    let names = shown_names(window);
+    let mut sorted = names.clone();
+    sorted.sort_by_key(|name| name_order(mode.label(name)));
+    assert_eq!(names, sorted, "the list stands in name order in {mode:?}");
+    let last = window.sidebar().list.rows.last().map(|row| row.is_new_item);
+    assert_eq!(last, Some(true), "the row that adds is last in {mode:?}");
 }
 
 /// An item something uses, where the mode lists one and its set refuses deleting it, is refused in a dialog listing
@@ -255,10 +238,9 @@ fn group_of(window: &UiWindow, pattern: &str) -> Option<String> {
 }
 
 /// In the Patterns mode, G puts the pattern under the cursor in a new group by the name asked, which the list then
-/// shows; on the group's name N renames it and C copies it with its patterns; Ungroup takes every pattern out of it;
-/// each one step of the history.
+/// shows; on the group's name N renames it and C copies it with its patterns; each one step of the history.
 #[test]
-fn a_pattern_is_grouped_and_its_group_renamed_copied_and_ungrouped() {
+fn a_pattern_is_grouped_and_its_group_renamed_and_copied() {
     let mut window = wizard_window();
     let at = window.modes().iter().position(|mode| *mode == UiModeId::Patterns).expect("Patterns");
     window.choose_icon(at);
@@ -298,14 +280,39 @@ fn a_pattern_is_grouped_and_its_group_renamed_copied_and_ungrouped() {
         "the copy's group is shown, with its copies"
     );
     assert_one_step(&mut window, &before, "copying a group");
+}
 
-    let at = pattern_group_place_of(&window, RENAMED_GROUP);
-    window.sidebar.show_group(at);
+/// In a group of patterns, G's first row, (no group), takes the pattern under the cursor out of its group: one step of
+/// the history.
+#[test]
+fn group_s_first_row_takes_a_pattern_out_of_its_group() {
+    let mut window = wizard_window();
+    let at = window.modes().iter().position(|mode| *mode == UiModeId::Patterns).expect("Patterns");
+    window.choose_icon(at);
+    let group = window.session.document.pattern_groups().first().cloned().expect("a group");
+    let pattern = window
+        .session
+        .document
+        .patterns_in(Some(&group))
+        .first()
+        .cloned()
+        .expect("a pattern in it");
+    window.sidebar.show_group(pattern_group_place_of(&window, &group));
+    click_row(&mut window, &pattern);
     let before = setlist(&window);
-    window.perform(UiUserInput::Action(UiChosenAction { action: UiActionId::Ungroup }));
+    press(&mut window, G);
+    let UiSubwindowDescription::Open { look, .. } = &window.subwindow else {
+        panic!("G opens the groups' dialog");
+    };
+    let UiPageDescription::List(list) = look.as_ref() else { panic!("a list of groups") };
+    let first = list.rows.first().map(|row| row.name().to_string());
+    assert_eq!(first.as_deref(), Some(MSG_WINDOW_NO_GROUP), "(no group) is first");
+    while window.picker.as_ref().is_some_and(|picker| picker.cursor > 0) {
+        press(&mut window, "ArrowUp");
+    }
     press(&mut window, "Enter");
-    assert_eq!(group_of(&window, &pattern), None, "Ungroup takes the pattern out of the group");
-    assert_one_step(&mut window, &before, "taking a group apart");
+    assert_eq!(group_of(&window, &pattern), None, "(no group) takes the pattern out of its group");
+    assert_one_step(&mut window, &before, "taking a pattern out of its group");
 }
 
 fn pattern_group_place_of(window: &UiWindow, group: &str) -> usize {

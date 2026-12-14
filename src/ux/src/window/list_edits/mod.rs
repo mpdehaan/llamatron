@@ -22,22 +22,20 @@ use llamatron_session::document::Document;
 use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;
 use llamatron_strings::text::labels::MSG_NEW_GROUP_BUTTON;
 use llamatron_strings::text::messages::{
-    MSG_COPIED_TO, MSG_COPY_GROUP_TITLE, MSG_GROUP_COPIED, MSG_GROUP_TITLE, MSG_MOVING,
-    MSG_MOVING_ROW, MSG_NEW_GENERATOR_KIND_TITLE, MSG_NEW_GROUP_PROMPT, MSG_NEW_PATTERN_PROMPT,
-    MSG_NEW_SONG_PROMPT, MSG_RENAME_GROUP_PROMPT, MSG_UNGROUP_QUESTION, MSG_UNGROUP_TITLE,
+    MSG_COPIED_TO, MSG_COPY_GROUP_TITLE, MSG_GROUP_COPIED, MSG_GROUP_TITLE,
+    MSG_NEW_GENERATOR_KIND_TITLE, MSG_NEW_GROUP_PROMPT, MSG_NEW_PATTERN_PROMPT,
+    MSG_NEW_SONG_PROMPT, MSG_RENAME_GROUP_PROMPT,
 };
 use llamatron_strings::text::names::{
     MSG_NEW_GROOVE_WORD, MSG_NEW_GROUP_WORD, MSG_NEW_PATTERN_WORD, MSG_NEW_SCALE_WORD,
     MSG_NEW_SONG_WORD,
 };
-use llamatron_strings::text::window::ActionTitle;
+use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_NO_GROUP};
 use llamatron_strings::{fill, named};
 
 use crate::actions::UiActionScope;
 use crate::description::sidebar::UiModeId;
 use crate::description::status::UiStatus;
-use crate::keys::chords::UiKeyChord;
-use crate::keys::constants::UP;
 use crate::looks::lists::{
     pattern_group_place, row_section, shown_mode, shown_pattern_group, songs_by_name,
     UNGROUPED_PLACE,
@@ -61,7 +59,6 @@ pub enum UiListEdit {
     NewGroup { pattern: String },
     RenameGroup { group: String },
     CopyGroup { group: String },
-    Ungroup { group: String },
 }
 
 impl UiListEdit {
@@ -74,7 +71,6 @@ impl UiListEdit {
             UiListEdit::NewGroup { .. } => ActionTitle::GROUP,
             UiListEdit::RenameGroup { .. } => ActionTitle::RENAME_GROUP,
             UiListEdit::CopyGroup { .. } => ActionTitle::COPY_GROUP,
-            UiListEdit::Ungroup { .. } => ActionTitle::UNGROUP,
         }
     }
 }
@@ -83,11 +79,6 @@ impl UiListEdit {
 struct UiListedItem {
     section: &'static str,
     name: String,
-}
-
-/// A row picked up by Move, and whether it has moved yet, so that all its moves are one step of the history.
-pub struct UiCarriedRow {
-    has_moved: bool,
 }
 
 /// Why a name typed for a thing cannot be taken, none where it can.
@@ -117,16 +108,13 @@ impl UiWindow {
         Some(UiListedItem { section, name })
     }
 
-    /// Whether the list's edit of a kind is offered on the item under the cursor, as the set's list offers it there;
-    /// none while a row is carried.
+    /// Whether the list's edit of a kind is offered on the item under the cursor, as the set's list offers it there.
     pub(crate) fn offers(&self, kind: ListActionKind) -> bool {
         self.offers_on(self.listed_item(), kind)
     }
 
-    /// Whether the list's edit of a kind is offered on an item, as the set's list offers it; none while a row is
-    /// carried.
+    /// Whether the list's edit of a kind is offered on an item, as the set's list offers it.
     fn offers_on(&self, item: Option<UiListedItem>, kind: ListActionKind) -> bool {
-        let item = item.filter(|_| !self.is_carrying());
         let offered = item.map(|item| self.session.document.actions_on(item.section, &item.name));
         offered.is_some_and(|offered| offered.contains(&kind))
     }
@@ -184,7 +172,7 @@ impl UiWindow {
 
     /// Whether the sidebar's cursor is on a pattern's row of the Patterns mode.
     pub(crate) fn is_on_pattern_row(&self) -> bool {
-        let item = if self.is_carrying() { None } else { self.listed_item() };
+        let item = self.listed_item();
         item.is_some_and(|item| item.section == SetSectionWords::PATTERNS)
     }
 
@@ -203,10 +191,6 @@ impl UiWindow {
     /// The sidebar's mode shown.
     pub(crate) fn shown_mode(&self) -> UiModeId {
         shown_mode(&self.sidebar)
-    }
-
-    pub(crate) fn is_carrying(&self) -> bool {
-        self.carried.is_some()
     }
 
     /// Add an item to the sidebar's list, as its Add and its last row do: a scale or a groove at once, named as new;
@@ -347,64 +331,8 @@ impl UiWindow {
         }
     }
 
-    /// Sort the section of the item under the cursor for good, by name.
-    pub(crate) fn sort_list(&mut self) {
-        let Some(item) = self.listed_item() else {
-            return;
-        };
-        match self.session.document.sort_named(item.section) {
-            Ok(()) => self.record_edit(),
-            Err(problem) => self.refuse(problem),
-        }
-    }
-
-    /// Pick up the row under the cursor, which the arrows then carry.
-    pub(crate) fn pick_up_row(&mut self) {
-        let Some(item) = self.listed_item() else {
-            return;
-        };
-        self.carried = Some(UiCarriedRow { has_moved: false });
-        self.tell_moving(&item.name);
-    }
-
-    /// Carry the row picked up past the row above it, by Up, or below it, by Down; every move after the first joins the
-    /// first's step of the history.
-    pub(crate) fn carry_row(&mut self, key: Option<&UiKeyChord>) {
-        let Some(item) = self.listed_item() else {
-            return;
-        };
-        let is_up = key.is_some_and(|key| key.name == UP);
-        let has_moved = self.carried.as_ref().is_some_and(|carried| carried.has_moved);
-        let neighbour = self.neighbour(&item.name, is_up);
-        let document = &mut self.session.document;
-        let is_moved = neighbour
-            .is_some_and(|neighbour| document.move_past(item.section, &item.name, &neighbour));
-        if is_moved {
-            if has_moved {
-                document.continue_edit();
-            }
-            self.record_edit();
-            self.carried = Some(UiCarriedRow { has_moved: true });
-        }
-        self.tell_moving(&item.name);
-    }
-
-    /// The name of the sidebar's row above a row, or below it, where it has one.
-    fn neighbour(&self, name: &str, is_up: bool) -> Option<String> {
-        let rows = self.sidebar().list.rows;
-        let names: Vec<&str> =
-            rows.iter().filter(|row| !row.is_new_item).map(|row| row.name()).collect();
-        let at = names.iter().position(|each| *each == name)?;
-        let next = if is_up { at.checked_sub(1) } else { Some(at + 1) };
-        next.and_then(|next| names.get(next)).map(|each| (*each).to_string())
-    }
-
-    /// Drop the row carried where it is.
-    pub(crate) fn drop_row(&mut self) {
-        self.carried = None;
-    }
-
-    /// Open the dialog choosing the group of the pattern under the cursor: each group, then a new one.
+    /// Open the dialog choosing the group of the pattern under the cursor: no group first, then each group, then a new
+    /// one.
     pub(crate) fn group_row(&mut self) {
         let Some(item) = self.listed_item() else {
             return;
@@ -412,15 +340,22 @@ impl UiWindow {
         let groups = self.session.document.pattern_groups();
         let pattern = self.session.document.setlist().pattern(&item.name);
         let group = pattern.and_then(|pattern| pattern.own(&GROUP));
-        let current = groups.iter().position(|each| Some(each) == group.as_ref());
-        let rows = [groups, vec![MSG_NEW_GROUP_BUTTON.to_string()]].concat();
+        let current =
+            groups.iter().position(|each| Some(each) == group.as_ref()).map_or(0, |at| at + 1);
+        let rows =
+            [vec![MSG_WINDOW_NO_GROUP.to_string()], groups, vec![MSG_NEW_GROUP_BUTTON.to_string()]]
+                .concat();
         let frame = UiPickerFrame::dialog(MSG_GROUP_TITLE);
         let subject = UiPickerSubject::PatternGroup(item.name);
-        self.open_picker(UiPicker::of_names(subject, frame, rows, current));
+        self.open_picker(UiPicker::of_names(subject, frame, rows, Some(current)));
     }
 
-    /// Put a pattern in the group chosen by its place among the groups, or, past them, in a new group by the name asked.
-    pub(crate) fn put_in_group(&mut self, pattern: String, at: usize) {
+    /// Take a pattern out of its group, as the dialog's first row does, or put it in the group chosen by its place among
+    /// the groups after it, or, past them, in a new group by the name asked.
+    pub(crate) fn put_in_group(&mut self, pattern: String, row: usize) {
+        let Some(at) = row.checked_sub(1) else {
+            return self.ungroup_pattern(&pattern);
+        };
         let groups = self.session.document.pattern_groups();
         match groups.get(at) {
             Some(group) => self.group_pattern(&pattern, group),
@@ -437,22 +372,20 @@ impl UiWindow {
         }
     }
 
+    /// Take a pattern out of its group, the list showing the patterns in no group with the cursor on it.
+    fn ungroup_pattern(&mut self, pattern: &str) {
+        self.session.document.ungroup_pattern(pattern);
+        self.record_edit();
+        self.sidebar.show_group(UNGROUPED_PLACE);
+        self.sidebar.cursor = Some(UiCursorPlace::Row(pattern.to_string()));
+    }
+
     /// Put a pattern in a group, the list showing the group with the cursor on the pattern.
     fn group_pattern(&mut self, pattern: &str, group: &str) {
         self.session.document.group_pattern(pattern, group);
         self.record_edit();
         self.show_pattern_group(group);
         self.sidebar.cursor = Some(UiCursorPlace::Row(pattern.to_string()));
-    }
-
-    /// Ask whether to take every pattern out of the group shown.
-    pub(crate) fn ungroup_shown(&mut self) {
-        let Some(group) = self.shown_pattern_group() else {
-            return;
-        };
-        let title = named(MSG_UNGROUP_TITLE, &[(fill::NAME, group.as_str().into())]);
-        let lines = vec![MSG_UNGROUP_QUESTION.to_string()];
-        self.ask(UiConfirmation::of_edit(&title, lines, None, UiListEdit::Ungroup { group }));
     }
 
     /// Ask the group shown's new name, its own in the box first.
@@ -509,7 +442,7 @@ impl UiWindow {
             UiListEdit::NewGroup { .. } | UiListEdit::CopyGroup { .. } => {
                 refusal_of_name(&typed, &groups)
             }
-            UiListEdit::Delete { .. } | UiListEdit::Ungroup { .. } => None,
+            UiListEdit::Delete { .. } => None,
         };
         if let Some(refusal) = refusal {
             return self.refuse(refusal);
@@ -562,11 +495,6 @@ impl UiWindow {
                 self.tell(named(MSG_GROUP_COPIED, &[(fill::NAME, typed.into())]));
                 self.show_pattern_group(typed);
             }
-            UiListEdit::Ungroup { group } => {
-                document.ungroup_patterns(&group);
-                self.record_edit();
-                self.sidebar.show_group(UNGROUPED_PLACE);
-            }
         }
         Ok(())
     }
@@ -594,12 +522,6 @@ impl UiWindow {
     /// One step of the set's history, which undo takes back whole.
     pub(in crate::window) fn record_edit(&mut self) {
         self.session.document.record_edit();
-    }
-
-    /// Say in the status that a row is being carried.
-    fn tell_moving(&mut self, name: &str) {
-        let row = named(MSG_MOVING_ROW, &[(fill::NAME, name.into())]);
-        self.tell(named(MSG_MOVING, &[(fill::WHAT, row.as_str().into())]));
     }
 
     /// Say what an edit did in the status.

@@ -6,7 +6,6 @@
 // named here are built into the page. An icon is drawn in the color of the text around it, and one icon means one
 // thing wherever it stands.
 import {
-  faArrowDownAZ,
   faArrowLeft,
   faArrowRotateLeft,
   faArrowTrendUp,
@@ -29,7 +28,6 @@ import {
   faFileExport,
   faFileImport,
   faFloppyDisk,
-  faFolderMinus,
   faFolderOpen,
   faFolderPlus,
   faGaugeHigh,
@@ -181,8 +179,6 @@ export const ACTION_ICONS: Readonly<Partial<Record<UiActionId, Drawing>>> = {
   EntrySize: faRulerHorizontal,
   Add: faPlus,
   Group: faFolderPlus,
-  Ungroup: faFolderMinus,
-  Sort: faArrowDownAZ,
   SongWizard: faWandMagicSparkles,
 };
 

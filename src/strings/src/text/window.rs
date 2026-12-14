@@ -155,3 +155,5 @@ pub const MSG_WINDOW_NEW_SONG_ROW: &str = "+ New Song";
 pub const MSG_WINDOW_KIT_TAB: &str = "Kit";
 pub const MSG_WINDOW_ROLL_TAB: &str = "Roll";
 pub const MSG_WINDOW_GRID_TAB: &str = "Grid";
+/// The first row of Group's dialog, which takes a pattern out of its group.
+pub const MSG_WINDOW_NO_GROUP: &str = "(no group)";

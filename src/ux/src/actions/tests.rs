@@ -251,11 +251,11 @@ fn b_on_an_empty_cell_is_a_key_the_keys_list_names() {
 #[test]
 fn each_sidebar_mode_shows_its_own_buttons_at_its_foot_add_first() {
     let expected = [
-        ("Scales", vec![UiActionId::Add, UiActionId::Sort]),
-        ("Patterns", vec![UiActionId::Add, UiActionId::Group, UiActionId::Sort]),
-        ("Grooves", vec![UiActionId::Add, UiActionId::Sort]),
+        ("Scales", vec![UiActionId::Add]),
+        ("Patterns", vec![UiActionId::Add, UiActionId::Group]),
+        ("Grooves", vec![UiActionId::Add]),
         ("Mixers", vec![]),
-        ("Generators", vec![UiActionId::Add, UiActionId::Sort]),
+        ("Generators", vec![UiActionId::Add]),
         ("Draws", vec![]),
     ];
     let mut reader = UiDescriptionReader::new();
@@ -267,10 +267,9 @@ fn each_sidebar_mode_shows_its_own_buttons_at_its_foot_add_first() {
     }
 }
 
-/// The Patterns mode's foot holds one button for Group and Ungroup: Group on the list of every pattern, Ungroup where
-/// the list shows one group, so that the keys, Help and the button agree.
+/// The Patterns mode's foot's button reads Group wherever the list shows patterns, a group of them or every one.
 #[test]
-fn the_foots_group_button_is_ungroup_where_a_group_is_shown_and_group_elsewhere() {
+fn the_foots_group_button_is_group_on_every_list_of_patterns() {
     let mut reader = UiDescriptionReader::new();
     let foot = |reader: &UiDescriptionReader| -> Vec<UiActionId> {
         let buttons = reader.sidebar().map(|sidebar| sidebar.buttons.clone()).unwrap_or_default();
@@ -278,10 +277,10 @@ fn the_foots_group_button_is_ungroup_where_a_group_is_shown_and_group_elsewhere(
     };
     let group = "chords";
     assert!(reader.click_mode("Patterns"));
-    assert_eq!(foot(&reader), [UiActionId::Add, UiActionId::Group, UiActionId::Sort]);
+    assert_eq!(foot(&reader), [UiActionId::Add, UiActionId::Group]);
     assert!(reader.click_group());
     assert!(reader.click_subwindow_row(group));
-    assert_eq!(foot(&reader), [UiActionId::Add, UiActionId::Ungroup, UiActionId::Sort]);
+    assert_eq!(foot(&reader), [UiActionId::Add, UiActionId::Group]);
 }
 
 #[test]

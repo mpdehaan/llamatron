@@ -106,6 +106,11 @@ impl Document {
         self.set_groups(&[name.to_string()], Some(group));
     }
 
+    /// Takes a pattern out of its group.
+    pub fn ungroup_pattern(&mut self, name: &str) {
+        self.set_groups(&[name.to_string()], None);
+    }
+
     /// The steps a new pattern has: a bar's worth at the set's step size, else, where a bar is not a whole number of
     /// steps, a fixed count.
     pub fn new_pattern_steps(&self) -> i64 {

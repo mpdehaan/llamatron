@@ -257,7 +257,7 @@ fn the_pattern_group_starts_on_all_and_its_picker_lists_all_and_ungrouped_then_t
     let group = |reader: &UiDescriptionReader| {
         reader.sidebar().and_then(|sidebar| sidebar.group.clone()).map(|group| group.title)
     };
-    let (chords, first_of_chords) = ("chords", "stabs");
+    let (chords, first_of_chords) = ("chords", "pushes");
     assert_eq!(group(&reader).as_deref(), Some(MSG_WINDOW_ALL_PATTERNS), "every pattern first");
     assert!(reader.click_group());
     let picked = reader.subwindow_rows();
@@ -584,7 +584,7 @@ fn a_clips_patterns_are_a_tab_of_their_own_beside_settings_and_open_on_enter() {
 #[test]
 fn a_click_and_the_arrows_move_the_sidebars_cursor() {
     let mut reader = UiDescriptionReader::new();
-    let (first, second) = ("bounce", "drive");
+    let (first, second) = ("bounce", "bridge tune");
     assert_eq!(reader.sidebar_cursor(), None, "no row is chosen before a click or an arrow");
     assert!(reader.click(second, UiClickCount::Single));
     assert_eq!(reader.sidebar_cursor(), Some(UiCursorPlace::Row(second.to_string())));

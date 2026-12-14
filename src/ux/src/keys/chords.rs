@@ -6,9 +6,9 @@
 use llamatron_strings::text::legends::KeyName;
 
 use crate::keys::constants::{
-    A, B, BACKSPACE, C, CTRL_O, CTRL_S, CTRL_T, CTRL_Y, CTRL_Z, D, DOWN, E, ENTER, ESCAPE, F, F1,
-    F3, G, H, I, ICON_DIGITS, J, K, L, LEFT_BRACKET, M, N, O, P, PERIOD, R, RIGHT_BRACKET, S,
-    SPACE, TAB, UP, V, W, X,
+    A, B, BACKSPACE, C, CTRL_O, CTRL_S, CTRL_T, CTRL_Y, CTRL_Z, D, E, ENTER, ESCAPE, F, F1, F3, G,
+    H, I, ICON_DIGITS, J, K, L, LEFT_BRACKET, M, N, O, P, PERIOD, R, RIGHT_BRACKET, S, SPACE, TAB,
+    V, W, X,
 };
 
 /// A key an action is pressed with: its name in the tracker's key tables, and the name a person reads.
@@ -58,13 +58,6 @@ impl UiKeyChord {
     pub const N: UiKeyChord = chord(N, KeyName::N);
     pub const C: UiKeyChord = chord(C, KeyName::C);
     pub const BACKSPACE: UiKeyChord = chord(BACKSPACE, KeyName::BACKSPACE);
-    /// Up and Down, shown together once, as a row carried in a list is.
-    pub const UP: UiKeyChord = chord(UP, KeyName::UP_DOWN);
-    pub const DOWN: UiKeyChord = chord(DOWN, KeyName::UP_DOWN);
-    /// ENTER, ESC and M, which each drop a row carried in a list, shown together once.
-    pub const DROP_ENTER: UiKeyChord = chord(ENTER, KeyName::ENTER_ESC_M);
-    pub const DROP_ESCAPE: UiKeyChord = chord(ESCAPE, KeyName::ENTER_ESC_M);
-    pub const DROP_M: UiKeyChord = chord(M, KeyName::ENTER_ESC_M);
     pub const V: UiKeyChord = chord(V, KeyName::V);
     /// The digits choosing the sidebar's mode icons, shown together once.
     pub const ICON_DIGITS: [UiKeyChord; 6] = [

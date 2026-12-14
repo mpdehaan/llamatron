@@ -8,6 +8,7 @@
 
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::groove_choice::groove_label;
+use llamatron_model::objects::naming::name_order;
 use llamatron_session::document::lists::{
     draw_rows, mixer_rows, ListedRow, GENERATOR_HEADINGS, GROOVE_HEADINGS, PATTERN_HEADINGS,
     SCALE_HEADINGS,
@@ -97,8 +98,20 @@ impl UiModeId {
 }
 
 /// A mode's groups of rows from the open set: the Patterns mode's every pattern, those in no group, then each group of
-/// patterns; one group of every row in any other mode.
+/// patterns; one group of every row in any other mode. The rows of a mode a person adds to stand in the order of the
+/// names it shows, whatever their letters' case, the file's order left as it is.
 pub fn mode_groups(document: &Document, mode: UiModeId) -> Vec<UiListGroup> {
+    let mut groups = mode_groups_in_file_order(document, mode);
+    if mode.adds() {
+        for group in &mut groups {
+            group.rows.sort_by_key(|row| name_order(mode.label(&row.name)));
+        }
+    }
+    groups
+}
+
+/// A mode's groups of rows in the file's order.
+fn mode_groups_in_file_order(document: &Document, mode: UiModeId) -> Vec<UiListGroup> {
     let one = |rows| vec![UiListGroup { group: None, rows }];
     match mode {
         UiModeId::Scales => one(document.scale_rows()),
