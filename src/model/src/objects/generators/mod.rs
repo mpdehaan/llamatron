@@ -17,6 +17,7 @@ pub mod shapes;
 pub mod timing;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
@@ -33,7 +34,7 @@ use crate::file::constants::file_format::{
 };
 use crate::kinds::checked::CheckedKind;
 use crate::objects::choices::restart::GENERATOR_RESTART_NAMES;
-use crate::objects::choices::time_lengths::time_choices;
+use crate::objects::choices::time_lengths::bar_choices;
 use crate::objects::generators::constants::generators;
 use crate::objects::rename::Rename;
 use crate::schema::tables::generator_registry::{GeneratorEntry, GENERATOR_REGISTRY};
@@ -56,7 +57,8 @@ pub static EVERY: Setting<CheckedKind<WrittenLength>> = Setting::optional(
     generators::EVERY,
     labels::MSG_EVERY_LABEL,
     CheckedKind::by(check_time_length),
-);
+)
+.drawn(ControlKind::Chosen);
 /// The track whose chords the generator follows; left out, none.
 pub static CHORDS_FROM: Setting<TypedTextKind> =
     Setting::optional(generators::CHORDS_FROM, chords::MSG_CHORDS_FROM_LABEL, TypedTextKind);
@@ -76,12 +78,12 @@ pub(crate) fn enabled_entry() -> ObjectSetting<GeneratorSettings, GeneratorSetti
     ObjectSetting::of(&ENABLED).defaulting_by(|_, context| PlainValue::Flag(!context.is_built_in))
 }
 
-/// Its Every's entry, offering the plain lengths but the bar it takes where left out, and the length it holds.
+/// Its Every's entry, offering the lengths in bars but the bar it takes where left out, and the length it holds.
 pub(crate) fn every_entry() -> ObjectSetting<GeneratorSettings, GeneratorSettingsContext> {
     ObjectSetting::of(&EVERY)
         .offering(|generator: &GeneratorSettings, _: &GeneratorSettingsContext| {
             let held = generator.own(&EVERY);
-            let mut choices = time_choices(held.as_ref().map(WrittenLength::as_written));
+            let mut choices = bar_choices(held.as_ref().map(WrittenLength::as_written));
             choices.retain(|choice| {
                 choice.value.choice_text().as_deref() != Some(TimeLengthWords::ONE_BAR)
             });

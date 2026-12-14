@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The shapes a Shapes generator draws, the parts each is set by, and a shape's keys.
 
+use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
@@ -93,7 +94,8 @@ impl ShapeSettings {
             start: shape_percent(start, percent).short(labels::MSG_START_SHAPE_PART),
             end: shape_percent(end, percent).short(labels::MSG_END_SHAPE_PART),
             over: Setting::optional(over.0, over.1, CheckedKind::by(check_time_length))
-                .short(labels::MSG_OVER_SHAPE_PART),
+                .short(labels::MSG_OVER_SHAPE_PART)
+                .drawn(ControlKind::Chosen),
             then: Setting::new(then.0, then.1, ChoiceKind::as_written())
                 .short(labels::MSG_THEN_SHAPE_PART),
         }

@@ -4,9 +4,12 @@
 //! How a person moves over and opens the pages of the tests' set: Arrange's cursor and what it opens, each page's
 //! tabs, columns and pickers, the sidebar's cursor and groups, and the stress table.
 
+use llamatron_model::objects::choices::time_lengths::LONGEST_BARS;
 use llamatron_model::objects::generators::{accompaniment, musician, timing};
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_strings::labels::{MSG_NO_DRAWS_CONFIGURED, MSG_RESET_DRAWS_TAB};
+use llamatron_strings::labels::{
+    MSG_NO_DRAWS_CONFIGURED, MSG_OVER_SHAPE_PART, MSG_RESET_DRAWS_TAB, MSG_SHAPES_TAB,
+};
 use llamatron_strings::marks::MSG_CONFIGURE_STEPS;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
@@ -572,6 +575,35 @@ fn every_choice_field_opens_its_picker_on_the_current_choice_on_a_click_and_on_e
         }
     }
     assert!(problems.is_empty(), "{problems:#?}");
+}
+
+/// A shape's Over, on a scene's Shapes tab, offers the pattern's gate lengths up to 4 bars, then each whole bar after
+/// them up to 64 bars, under the row that leaves it out (1503 B).
+#[test]
+fn a_shapes_over_offers_the_gate_lengths_then_each_bar_up_to_64_bars() {
+    let mut reader = UiDescriptionReader::new();
+    assert!(reader.click(TEST_SCENE, UiClickCount::Double));
+    assert!(
+        reader.click_place(&UiCursorPlace::Tab(MSG_SHAPES_TAB.to_string()), UiClickCount::Single)
+    );
+    let columns = reader.details().map(|page| page.groups.clone()).unwrap_or_default();
+    let over = columns.iter().flat_map(|group| &group.columns).find_map(|column| {
+        let field = column.fields.iter().find(|field| field.label == MSG_OVER_SHAPE_PART)?;
+        Some(field_place(column.heading.as_deref(), &field.label))
+    });
+    assert!(reader.click_place(&over.expect("a shape's Over"), UiClickCount::Single));
+    // The first row leaves the length out, the shape then spanning the whole.
+    let rows: Vec<String> = reader.subwindow_rows().into_iter().skip(1).collect();
+    let gates = ["1/64", "1/32", "1/16", "1/8", "1/4", "1/2", "1 bar", "2 bars", "4 bars"];
+    assert_eq!(rows.get(..gates.len()), Some(gates.map(str::to_string).as_slice()), "{rows:?}");
+    // From the last gate length, 4 bars, on.
+    let counts: Vec<i64> = rows[gates.len() - 1..]
+        .iter()
+        .map_while(|row| row.strip_suffix(" bars")?.parse().ok())
+        .collect();
+    let steps = counts.iter().zip(counts.iter().skip(1)).all(|(count, next)| *next == count + 1);
+    assert!(steps, "each bar after 4 bars, one at a time: {counts:?}");
+    assert_eq!(counts.last(), Some(&LONGEST_BARS), "{counts:?}");
 }
 
 #[test]
