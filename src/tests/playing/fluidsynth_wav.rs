@@ -18,9 +18,14 @@ const DARK_MIXER: &str = "playing/fluidsynth_wav_dark_mixer.yml";
 const OWN_EFFECT: &str = "playing/fluidsynth_wav_own_effect.yml";
 /// How much less bright a tilt of 6 dB down at least leaves the flute, as a share of the plain flute's brightness.
 const DARKER_BY: f64 = 0.9;
+/// A set where FluidSynth's piano plays a tune and then a new built-in synth plays it; each scene's seconds; and how
+/// far apart in loudness the two may be, in decibels.
+const LEVEL_MATCH: &str = "playing/level_match.yml";
+const SCENE_SECONDS: f64 = 4.0;
+const MOST_APART_DECIBELS: f64 = 3.0;
 
-/// A set's song exported to a WAV file and read back, its samples from -1 to 1, two to a frame.
-fn exported(set: &str) -> Vec<f64> {
+/// A set's song exported to a WAV file and read back: its rate, and its samples from -1 to 1, two to a frame.
+fn exported(set: &str) -> (u32, Vec<f64>) {
     let setlist = read_set(set);
     let song = setlist.song(spec::SONG).expect("the song");
     let grid =
@@ -29,9 +34,9 @@ fn exported(set: &str) -> Vec<f64> {
     let file_name = set.replace('/', "_").replace(".yml", ".wav");
     let path: PathBuf = std::env::temp_dir().join(format!("{}_{file_name}", std::process::id()));
     export(&document, &grid, &path).expect("the WAV export");
-    let (_, samples) = read_wave(&path).expect("the WAV file reads back");
+    let read = read_wave(&path).expect("the WAV file reads back");
     let _ = std::fs::remove_file(&path);
-    samples
+    read
 }
 
 /// How bright a sound is: the power of its changes from one sample to the next, as a share of its own power.
@@ -49,14 +54,37 @@ fn a_fluidsynth_track_plays_through_its_submixer_and_its_own_effects_in_the_wav_
         eprintln!("FluidSynth is not installed here, so its WAV export cannot be heard");
         return;
     }
-    let plain = exported(PLAIN);
+    let (_, plain) = exported(PLAIN);
     assert!(plain.iter().any(|sample| *sample != 0.0), "the flute is heard");
     let plain_brightness = brightness(&plain);
     for (set, through) in [(DARK_MIXER, "its submixer"), (OWN_EFFECT, "its own effect")] {
-        let darkened = brightness(&exported(set));
+        let darkened = brightness(&exported(set).1);
         assert!(
             darkened < plain_brightness * DARKER_BY,
             "darkened by {through}: {darkened} against {plain_brightness}"
         );
     }
+}
+
+/// A new built-in synth plays at about the loudness of FluidSynth's General MIDI piano: the same tune, one after the
+/// other in one export, within 3 dB by the root of their mean squares. Before the level match the synth was 18 dB louder.
+#[test]
+fn a_new_built_in_synth_plays_about_as_loud_as_the_general_midi_piano() {
+    if !fluidsynth_installed() {
+        eprintln!("FluidSynth is not installed here, so its loudness cannot be heard");
+        return;
+    }
+    let (rate, samples) = exported(LEVEL_MATCH);
+    let stereo = 2;
+    let scene = (SCENE_SECONDS * f64::from(rate)) as usize * stereo;
+    let loudness = |part: &[f64]| {
+        let power = part.iter().map(|sample| sample * sample).sum::<f64>() / part.len() as f64;
+        let decibels_a_power_decade = 10.0;
+        decibels_a_power_decade * power.log10()
+    };
+    let (piano, synth) = (loudness(&samples[..scene]), loudness(&samples[scene..scene * stereo]));
+    assert!(
+        (synth - piano).abs() < MOST_APART_DECIBELS,
+        "the synth {synth:.1} dB, the piano {piano:.1} dB"
+    );
 }

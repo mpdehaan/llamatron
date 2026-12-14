@@ -51,7 +51,9 @@ const SYSTEM_LIBRARY_FOLDERS: [&str; 6] = [
     "/usr/lib64",
     "/usr/lib",
 ];
-pub const FLUIDSYNTH_GAIN: f64 = 0.55;
+/// FluidSynth's gain, under its full level of 1, where a busy General MIDI song stays clear of clipping (the user's
+/// level match, 2026-12-14: raised from 0.55).
+pub const FLUIDSYNTH_GAIN: f64 = 0.8;
 
 /// The computer's MIDI output ports by their shown names; none while the sound is silent, so that no test's screen
 /// depends on the computer.

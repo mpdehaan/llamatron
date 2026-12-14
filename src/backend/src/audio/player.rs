@@ -52,9 +52,6 @@ const PIECE: usize = 1024;
 /// A silent stream's rate, and its latency in seconds: its chunk is heard by no one, so as soon as it is filled.
 const SILENT_RATE: f64 = 48_000.0;
 const SILENT_LATENCY: f64 = 0.0;
-/// The level the live stream plays at, a share of full scale: eight tenths, short of the loudest the sound card plays
-/// (the user, 2026-12-13). An export is made apart from the stream and keeps its own level.
-const LIVE_LEVEL: f32 = 0.8;
 
 /// What the reader thread asks of the callback.
 pub enum Command {
@@ -466,8 +463,8 @@ struct Callback {
 }
 
 impl Callback {
-    /// Write the piece just rendered into the device's frames at the live level, one sample a channel: left and right
-    /// go to the first two channels, a mono device takes the left, and any further channel stays silent.
+    /// Write the piece just rendered into the device's frames, one sample a channel: left and right go to the first
+    /// two channels, a mono device takes the left, and any further channel stays silent.
     #[inline]
     fn interleave<T: Copy>(&self, frames: &mut [T], convert: &impl Fn(f32) -> T) {
         for (place, frame) in frames.chunks_exact_mut(self.channels.max(1)).enumerate() {
@@ -477,7 +474,7 @@ impl Callback {
                     1 => self.right[place],
                     _ => 0.0,
                 };
-                *slot = convert(sample * LIVE_LEVEL);
+                *slot = convert(sample);
             }
         }
     }
@@ -652,29 +649,5 @@ mod tests {
         let stopped = stream.statistics.chunks.load(Ordering::Relaxed);
         std::thread::sleep(pace * chunks_after);
         assert_eq!(stream.statistics.chunks.load(Ordering::Relaxed), stopped);
-    }
-
-    /// What the engine renders reaches the sound card at the live level, eight tenths of it, on both channels; an
-    /// export, made apart from the stream, keeps the engine's own level.
-    #[test]
-    fn the_live_stream_plays_at_eight_tenths_of_what_the_engine_renders() {
-        let (frames, full_scale) = (4, 1.0);
-        let (_, inbox) = rtrb::RingBuffer::new(COMMANDS);
-        let (_, order_inbox) = rtrb::RingBuffer::new(ORDERS);
-        let callback = Callback {
-            engine: AudioEngine::new(SILENT_RATE, None),
-            inbox,
-            order_inbox,
-            statistics: Arc::new(Statistics::new()),
-            played: 0,
-            delay: SILENT_LATENCY,
-            left: vec![full_scale; frames],
-            right: vec![-full_scale; frames],
-            channels: STEREO,
-        };
-        let mut out = vec![0.0_f32; frames * STEREO];
-        callback.interleave(&mut out, &|sample| sample);
-        let heard = [LIVE_LEVEL * full_scale, -LIVE_LEVEL * full_scale];
-        assert!(out.as_chunks::<STEREO>().0.iter().all(|frame| *frame == heard), "{out:?}");
     }
 }

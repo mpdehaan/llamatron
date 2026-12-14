@@ -561,8 +561,9 @@ fn loudest_and_rises(engine: &mut AudioEngine, first_chunk: usize, chunks: usize
     (loudest, rises)
 }
 
-/// How far either side of zero a sample must reach to count in a rise.
-const RISE_HAIR: f32 = 1e-3;
+/// How far either side of zero a sample must reach to count in a rise, against a built-in instrument's level into its
+/// submixer.
+const RISE_HAIR: f32 = 2e-4;
 
 /// Every oscillator type that plays one voice where its Voices is one, by its defaults, or at settings whose every cycle
 /// is alike: not a type that plays every key held.
