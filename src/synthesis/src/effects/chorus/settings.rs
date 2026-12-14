@@ -18,12 +18,12 @@ use crate::FULL_PERCENT;
 /// The circuit whose lines, sweeps and mixing the chorus follows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ChorusCircuit {
-    StringEnsemble,
+    Ensemble1,
 }
 
 impl ClosedSet for ChorusCircuit {
-    const ALL: &'static [ChorusCircuit] = &[ChorusCircuit::StringEnsemble];
-    const WORDS: &'static [&'static str] = &[constants::STRING_ENSEMBLE];
+    const ALL: &'static [ChorusCircuit] = &[ChorusCircuit::Ensemble1];
+    const WORDS: &'static [&'static str] = &[constants::ENSEMBLE_1];
 }
 
 /// How far Speed moves the circuit's rates either way from its middle, in octaves: from half to double.

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Chorus, played as the tracker writes its sound: the String Ensemble wavers a held note's pitch about its own.
+//! The Chorus, played as the tracker writes its sound: Ensemble 1 wavers a held note's pitch about its own.
 
 use llamatron_core::data::Data;
 use llamatron_synthesis::constants::spec;
@@ -11,7 +11,7 @@ use llamatron_tests::sounds::list;
 
 use crate::synths::testing::{differs, instrument, played, sound, text, HELD_SECONDS, RATE};
 
-/// Basic's one sine, alone or through the String Ensemble at full Mix.
+/// Basic's one sine, alone or through Ensemble 1 at full Mix.
 fn sine_through(effects: Vec<Data>) -> Vec<f32> {
     let sine = sound(&[(spec::WAVEFORM, text(spec::SINE))]);
     let oscillators = sound(&[(spec::TYPE, text(spec::BASIC)), (OSCILLATORS, list(vec![sine]))]);
@@ -29,10 +29,10 @@ fn crossings_while_held(playing: &[f32]) -> usize {
     playing[settled..held].windows(pair).filter(|pair| pair[0] < 0.0 && pair[1] >= 0.0).count()
 }
 
-/// A held sine through the String Ensemble changes its sound but not its pitch: it crosses zero as often as the dry sine
+/// A held sine through Ensemble 1 changes its sound but not its pitch: it crosses zero as often as the dry sine
 /// does, the lines bending it up as much as down.
 #[test]
-fn the_string_ensemble_wavers_a_note_about_its_own_pitch() {
+fn ensemble_1_wavers_a_note_about_its_own_pitch() {
     let dry = sine_through(Vec::new());
     let ensemble = sound(&[(EFFECT, text(constants::NAME))]);
     let wet = sine_through(vec![ensemble]);

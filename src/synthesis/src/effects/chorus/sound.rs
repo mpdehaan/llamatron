@@ -4,7 +4,7 @@
 //! The sound of the Chorus: one input stage and one short delay memory, read by each of the circuit's lines at a delay
 //! its sweeps move, each line darkened and hissing as a bucket-brigade line does, and the lines mixed to the two sides.
 //!
-//! The String Ensemble follows the three-line ensembles of the 1970s divide-down string machines: three lines a third
+//! Ensemble 1 follows the three-line ensembles of the 1970s divide-down string machines: three lines a third
 //! of a cycle apart, each swept by a slow drift near 0.6 Hz and a shimmer near 6 Hz. Each sweep is a capacitor's
 //! charging curve (a quick rise that flattens, then a drop), rounded by the large capacitor before the line's clock, so
 //! that a line's detune is lopsided over its cycle; the phases are only roughly thirds and the sizes differ a little,
@@ -22,7 +22,7 @@ use crate::dsp::saturation::{AntialiasedCurve, SOFT_LIMIT};
 use crate::dsp::smoother::Smoother;
 use crate::dsp::{Biquad, Random};
 
-/// How many lines the String Ensemble has.
+/// How many lines Ensemble 1 has.
 const LINES: usize = 3;
 /// The middle of each line's delay, in seconds, and how far its slow and its fast sweep move it either way at the
 /// circuit's own depth.
@@ -58,9 +58,12 @@ const CONTROL_SAMPLES: usize = 16;
 /// How loud each line hisses, as a share of the tape's loudest hiss.
 const HISS_AMOUNT: f64 = 0.12;
 /// How each side mixes the lines: its own outer line and the middle line, shared, somewhat softer, so that the sides
-/// are about half alike; and what keeps their sum as loud as one line.
+/// are about half alike; and what keeps each side as loud as what comes in, the lines' sum brought to one line's level
+/// and made up by the 1.8 dB a held saw chord at full Mix measured lost, as the lines sweep apart and their filters
+/// darken them.
 const MIDDLE_SHARE: f64 = 0.7;
-const SIDE_LEVEL: f64 = 1.0 / (1.0 + MIDDLE_SHARE);
+const MAKE_UP: f64 = 1.226;
+const SIDE_LEVEL: f64 = MAKE_UP / (1.0 + MIDDLE_SHARE);
 /// How long Depth takes to glide to where it is set, in seconds, so that a change while sounding never jumps the
 /// lines' delays.
 const DEPTH_GLIDE_SECONDS: f64 = 0.2;
@@ -134,7 +137,7 @@ pub(crate) struct Chorus {
 impl Chorus {
     /// A chorus from its object, at a sample rate.
     pub(crate) fn compiled(effect: &ChorusEffect, rate: f64) -> Chorus {
-        let ChorusCircuit::StringEnsemble = effect.get(&CIRCUIT);
+        let ChorusCircuit::Ensemble1 = effect.get(&CIRCUIT);
         let control_rate = rate / CONTROL_SAMPLES as f64;
         let speed = effect.speed_factor();
         let lines = std::array::from_fn(|place| {
@@ -258,7 +261,7 @@ mod tests {
     use llamatron_core::editing::edited::SavedObject;
 
     use super::*;
-    use crate::dsp::testing::{rms, sine, RATE, SECOND, TENTH_SECOND, TWO_SECONDS};
+    use crate::dsp::testing::{decibels, rms, saw, sine, RATE, SECOND, TENTH_SECOND, TWO_SECONDS};
     use crate::effects::chorus::constants;
 
     const TONE_HERTZ: f64 = 1_000.0;
@@ -364,9 +367,8 @@ mod tests {
             let mut effect =
                 crate::effects::compiled_effect(&[(crate::constants::spec::EFFECT, name.into())]);
             effect.seed(1);
-            let mut left: Vec<f32> = (0..SECOND)
-                .map(|place| crate::dsp::testing::saw(saw_hertz, 1.0, place) as f32)
-                .collect();
+            let mut left: Vec<f32> =
+                (0..SECOND).map(|place| saw(saw_hertz, 1.0, place) as f32).collect();
             let mut right = left.clone();
             effect.apply_stereo(&mut left, &mut right);
             left.into_iter().map(f64::from).collect::<Vec<f64>>()
@@ -386,5 +388,34 @@ mod tests {
         let mut chorus = ensemble(FULL_DEPTH);
         let silent = (0..SECOND).map(|_| chorus.process(StereoPair::default()));
         assert!(silent.into_iter().all(|pair| pair.left == 0.0 && pair.right == 0.0));
+    }
+
+    /// The ensemble keeps the level of what comes in: a held C major chord of saws at the circuit's own settings and
+    /// full Mix leaves each side within 1 dB of its loudness in, by the root of the mean square. Before its lines were
+    /// made up, the left side lost 2.1 dB.
+    #[test]
+    fn the_ensemble_keeps_the_level() {
+        let (c4, e4, g4, level) = (261.6, 329.6, 392.0, 0.3);
+        let chord: Vec<f64> = (0..TWO_SECONDS)
+            .map(|place| saw(c4, level, place) + saw(e4, level, place) + saw(g4, level, place))
+            .collect();
+        let mut chorus = Chorus::compiled(&ChorusEffect::from_data(&Data::Map(Vec::new())), RATE);
+        chorus.seed(1);
+        let sides: Vec<StereoPair> = chord
+            .iter()
+            .map(|tone| chorus.process(StereoPair { left: *tone, right: *tone }))
+            .collect();
+        let loudness = |samples: Vec<f64>| {
+            decibels(rms(&samples.iter().map(|sample| *sample as f32).collect::<Vec<f32>>()))
+        };
+        let coming_in = loudness(chord[SECOND..].to_vec());
+        let most_apart = 1.0;
+        for side in [|pair: &StereoPair| pair.left, |pair: &StereoPair| pair.right] {
+            let going_out = loudness(sides[SECOND..].iter().map(side).collect());
+            assert!(
+                (going_out - coming_in).abs() < most_apart,
+                "{going_out:.2} against {coming_in:.2}"
+            );
+        }
     }
 }

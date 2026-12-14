@@ -10,4 +10,4 @@ pub const CIRCUIT: &str = "chorus_circuit";
 pub(crate) const SPEED: &str = "chorus_speed";
 pub(crate) const DEPTH: &str = "chorus_depth";
 /// The circuits.
-pub const STRING_ENSEMBLE: &str = "string_ensemble";
+pub const ENSEMBLE_1: &str = "ensemble_1";

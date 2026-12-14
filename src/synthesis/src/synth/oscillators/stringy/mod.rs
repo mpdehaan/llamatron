@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Stringy: the 1970s divide-down string ensemble. Every key plays from one shared tone source, a master clock divided
 //! into the top octave and halved down, each key gated through a contour of its own, its sections' staircase saws and
-//! squares through fixed formants. A new instrument made with it starts with the Chorus in String Ensemble.
+//! squares through fixed formants. A new instrument made with it starts with the Chorus in Ensemble 1.
 
 pub mod constants;
 pub(crate) mod settings;

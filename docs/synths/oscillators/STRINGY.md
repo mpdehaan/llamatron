@@ -28,7 +28,7 @@ little quieter.
 Each key swells and fades by its own Crescendo and Sustain, in place of the
 Amp's envelope, by default. To Amp on the Envelopes tab switches Env 1 back
 on. A new Stringy instrument starts with no filter and the
-[Chorus](../effects/CHORUS.md) in String Ensemble on its first effect, which
+[Chorus](../effects/CHORUS.md) in Ensemble 1 on its first effect, which
 is the string machine's own sound. Turning the Chorus off leaves the plain,
 organ-like tone.
 
