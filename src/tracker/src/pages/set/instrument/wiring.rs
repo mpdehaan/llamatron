@@ -6,9 +6,8 @@
 
 use std::rc::Rc;
 
-use llamatron_synthesis::constants::spec;
+use llamatron_session::document::sound_resets::ResetTarget;
 
-use super::reset::ResetTarget;
 use super::InstrumentEditor;
 use crate::fields::field::{Edit, Field};
 use crate::fields::handlers::with_edit_handlers;
@@ -36,8 +35,7 @@ impl Wiring {
         let Some(editor) = &self.editor else {
             return field;
         };
-        let kit_oscillators = self.is_kit.then_some(ResetTarget::Part(spec::OSCILLATORS));
-        let Some(target) = target.filter(|target| Some(*target) != kit_oscillators) else {
+        let Some(target) = target.filter(|target| target.is_offered(self.is_kit)) else {
             return field;
         };
         let editor = editor.clone();

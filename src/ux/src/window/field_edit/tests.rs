@@ -90,7 +90,8 @@ fn walked_fields(window: &UiWindow) -> Vec<UiWalkedField> {
             UiFieldEdit::Switch { .. }
             | UiFieldEdit::Name
             | UiFieldEdit::CurrentSong
-            | UiFieldEdit::Size => None,
+            | UiFieldEdit::Size
+            | UiFieldEdit::KitVoice { .. } => None,
         });
     walked.collect()
 }

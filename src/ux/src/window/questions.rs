@@ -10,6 +10,7 @@ use llamatron_model::objects::track_type::TrackType;
 use llamatron_session::document::arrangement::CopiedPatterns;
 use llamatron_session::document::clip_slots::ArrangeCell;
 use llamatron_session::document::munging::{Munge, MungeAnswer, NumberQuestion};
+use llamatron_session::document::sound_resets::SoundReset;
 use llamatron_session::document::whole_pattern::{scale_lengths, WholePattern};
 use llamatron_strings::text::labels::{PageName, MSG_NEW_SET_BUTTON};
 use llamatron_strings::text::window::ActionTitle;
@@ -21,7 +22,7 @@ use crate::window::UiWindow;
 /// A question an edit asks, with what it acts on: how a copy of a scene or a track pasted copies its patterns, whether a track
 /// added among the drums is a drum or a kit (and its place), a new clip's pattern, a deletion, Fracture, a track's
 /// or a scene's new name, a pattern's whole's edits, a new song's name, and Save's questions before a copy and before
-/// writing over a file changed elsewhere.
+/// writing over a file changed elsewhere, and Reset part's before it puts a part of a sound back.
 #[derive(Clone, Debug, PartialEq)]
 pub enum UiQuestion {
     PasteSceneCopy(usize),
@@ -51,6 +52,7 @@ pub enum UiQuestion {
     Overwrite,
     Quit,
     NewSet,
+    ResetPart(SoundReset),
 }
 
 impl UiQuestion {
@@ -80,6 +82,7 @@ impl UiQuestion {
             UiQuestion::SaveCopy | UiQuestion::Overwrite => PageName::SAVE,
             UiQuestion::Quit => PageName::QUIT,
             UiQuestion::NewSet => MSG_NEW_SET_BUTTON,
+            UiQuestion::ResetPart(_) => ActionTitle::RESET_PART,
         }
     }
 }
@@ -125,6 +128,7 @@ impl UiWindow {
             (UiQuestion::Overwrite, UiReply::Yes(_)) => self.write_in_place(),
             (UiQuestion::Quit, UiReply::Row(row)) => self.answer_quit(*row),
             (UiQuestion::NewSet, UiReply::Yes(_)) => self.start_new_set(),
+            (UiQuestion::ResetPart(reset), UiReply::Yes(_)) => self.reset_part(&reset),
             (question, reply) => self.reply_on_pattern(question, reply),
         }
     }

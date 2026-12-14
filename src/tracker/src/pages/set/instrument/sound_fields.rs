@@ -13,6 +13,7 @@ use llamatron_session::document::addresses::InstrumentRef;
 use llamatron_session::document::sound_addresses::{
     kit_of, FieldLabels, SoundItemRef, SoundOwner, SoundRef, VoicePartRef, VoicePlace,
 };
+use llamatron_session::document::sound_resets::ResetTarget;
 use llamatron_session::document::sound_tabs::{
     SoundColumn, SoundField, SoundPage, SoundRow, SoundTab, SoundTabKind,
 };
@@ -23,7 +24,6 @@ use llamatron_synthesis::synth::sound::list_item::SoundListItem;
 use llamatron_synthesis::synth::sound::modulator_slot::ModulatorSlot;
 
 use super::kit::name_field;
-use super::reset::ResetTarget;
 use super::wiring::Wiring;
 use super::InstrumentEditor;
 use crate::fields::field::Field;
@@ -226,7 +226,7 @@ fn sound_field(app: &App, page: &SoundPage, row: SoundRow, wiring: &Wiring) -> F
         }
         (SoundRow::KitVoice(number), _) => {
             let voices = kit_of(page.sound()).voices();
-            let chosen = (app.view.kit_voice + 1).min(voices.items.len());
+            let chosen = page.chosen_voice(app.view.kit_voice + 1);
             let Some(voice) = voices.item(number) else { return Field::fixed("", "") };
             return name_field(voice, number, chosen, wiring);
         }

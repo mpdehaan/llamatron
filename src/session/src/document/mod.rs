@@ -24,6 +24,7 @@ pub mod settings;
 pub mod shown_numbers;
 pub mod shown_rows;
 pub mod sound_addresses;
+pub mod sound_resets;
 pub mod sound_tabs;
 pub mod typed;
 pub mod whole_pattern;

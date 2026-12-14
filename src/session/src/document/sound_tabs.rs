@@ -33,7 +33,7 @@ use crate::document::addresses::InstrumentRef;
 use crate::document::matrix_columns::matrix_columns;
 use crate::document::settings::named_in;
 use crate::document::sound_addresses::{
-    item_labels, kit_of, plays_a_kit, voice_name, FieldLabels, SoundItemRef, SoundOwner, SoundRef,
+    item_labels, kit_of, plays_a_kit, FieldLabels, SoundItemRef, SoundOwner, SoundRef,
     VoicePartRef, VoicePlace,
 };
 use crate::document::Document;
@@ -171,6 +171,12 @@ impl SoundPage {
     /// Whether the sound plays a kit in place of its oscillators.
     pub fn is_kit(&self) -> bool {
         plays_a_kit(&self.sound)
+    }
+
+    /// The kit's voice whose settings the page shows, by its number from 1, for a voice asked for that the kit may not
+    /// have: the nearest it has.
+    pub fn chosen_voice(&self, kit_voice: usize) -> usize {
+        kit_voice.max(1).min(kit_of(&self.sound).voices().items.len())
     }
 
     fn instrument<'a>(&self, document: &'a Document) -> Option<&'a Instrument> {
@@ -311,11 +317,9 @@ impl SoundPage {
         }
     }
 
-    /// The label and the text of a row of no setting: a kit's voice's name, alone, or what plays into a submixer; None
-    /// for a row of a setting.
+    /// The label and the text of what plays into a submixer; None for any other row.
     pub fn fixed_row(&self, document: &Document, row: SoundRow) -> Option<(String, String)> {
         match row {
-            SoundRow::KitVoice(number) => Some((voice_name(&self.sound, number)?, String::new())),
             SoundRow::Plays(submixer) => {
                 Some((synths::MSG_PLAYS_LABEL.to_string(), plays_text(document, submixer)))
             }
@@ -411,7 +415,7 @@ impl SoundPage {
             return Vec::new();
         }
         let voices = kit_of(&self.sound).voices();
-        let chosen = kit_voice.max(1).min(voices.items.len());
+        let chosen = self.chosen_voice(kit_voice);
         let names = (1..=voices.items.len()).map(|number| field(SoundRow::KitVoice(number)));
         let mut columns = vec![column(voices.heading.map(str::to_string), names.collect())];
         let mut settings = self.edited_columns(document, VoicePlace::KitVoice { number: chosen });

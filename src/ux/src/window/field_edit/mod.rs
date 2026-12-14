@@ -25,7 +25,7 @@ use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::messages::{
     MSG_RENAME_PATTERN_PROMPT, MSG_RENAME_SCALE_PROMPT, MSG_RENAME_SCENE_PROMPT,
-    MSG_RENAME_SONG_PROMPT, MSG_RENAME_TRACK_PROMPT,
+    MSG_RENAME_SONG_PROMPT, MSG_RENAME_TRACK_PROMPT, MSG_RENAME_VOICE_PROMPT,
 };
 use llamatron_strings::text::window::MSG_WINDOW_REFUSAL;
 
@@ -137,13 +137,19 @@ impl UiWindow {
         if self.key_scope() != UiActionScope::Page {
             return None;
         }
+        let (name, field) = self.field_under_cursor()?;
+        matches!(field.control, UiFieldControl::Toggle { .. }).then_some(name)
+    }
+
+    /// The field the page's cursor is on, by its name; none where the cursor is on no field of the page shown.
+    pub(crate) fn field_under_cursor(&self) -> Option<(UiFieldName, UiFieldDescription)> {
         let page = self.live_page()?;
         let table = UiTargetTable::of(page.places());
         let Some(UiCursorPlace::Field(name)) = table.place(page.cursor?).cloned() else {
             return None;
         };
-        let field = page.field(&name)?;
-        matches!(field.control, UiFieldControl::Toggle { .. }).then_some(name)
+        let field = page.field(&name)?.clone();
+        Some((name, field))
     }
 
     /// What a field of the page shown changes.
@@ -157,7 +163,10 @@ impl UiWindow {
             UiFieldEdit::Setting { rows, setting } | UiFieldEdit::Switch { rows, setting, .. } => {
                 rows.row(&self.session.document, *setting)
             }
-            UiFieldEdit::Name | UiFieldEdit::CurrentSong | UiFieldEdit::Size => None,
+            UiFieldEdit::Name
+            | UiFieldEdit::CurrentSong
+            | UiFieldEdit::Size
+            | UiFieldEdit::KitVoice { .. } => None,
         }
     }
 
@@ -172,11 +181,16 @@ impl UiWindow {
                 rows.edit(&mut self.session.document, *setting, FieldEdit::Switch(name))
             }
             (UiFieldEdit::Name, FieldEdit::Type(text)) => self.rename(text.trim()),
+            (UiFieldEdit::KitVoice { number }, FieldEdit::Type(text)) => {
+                self.rename_voice(*number, text)
+            }
+            (UiFieldEdit::KitVoice { number }, FieldEdit::Clear) => self.rename_voice(*number, ""),
             (
                 UiFieldEdit::Switch { .. }
                 | UiFieldEdit::Name
                 | UiFieldEdit::CurrentSong
-                | UiFieldEdit::Size,
+                | UiFieldEdit::Size
+                | UiFieldEdit::KitVoice { .. },
                 _,
             ) => Ok(()),
         };
@@ -286,6 +300,10 @@ impl UiWindow {
                 };
                 let old = field.value_text.clone();
                 (named(prompt, &[(fill::NAME, old.as_str().into())]), old)
+            }
+            UiFieldEdit::KitVoice { .. } => {
+                let old = field.label.clone();
+                (named(MSG_RENAME_VOICE_PROMPT, &[(fill::NAME, old.as_str().into())]), old)
             }
             UiFieldEdit::Setting { .. } => {
                 let Some(row) = self.field_row(edit) else {

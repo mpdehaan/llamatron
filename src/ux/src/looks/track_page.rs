@@ -19,17 +19,19 @@ use crate::looks::details::{
     describe_sourced_page, UiHeadFields, UiSides, UiSourcedPage, UiSourcedTab,
 };
 use crate::looks::sound_page::describe_instrument_side;
+use crate::window::page_trail::UiPageVisit;
 
 /// The sides of a track's page, the Track side first.
 pub const TRACK_SIDES: &[&str] = &[labels::MSG_TRACK_SIDE, labels::MSG_INSTRUMENT_SIDE];
 
-/// A track's page on the tab or side of a title, else on its Track side's first tab; None where the song has no such
-/// track.
+/// A track's page on the tab or side of its visit's title, else on its Track side's first tab; None where the song has
+/// no such track.
 pub fn describe_track_page(
     document: &Document,
     track: &str,
-    title: Option<&str>,
+    visit: &UiPageVisit,
 ) -> Option<UiDetailsDescription> {
+    let title = visit.tab.as_deref();
     let held = TrackRef::named(track);
     let kind = held.track_in(document.song())?.get(&TRACK_TYPE);
     let mut tabs: Vec<UiSourcedTab<'_>> = Track::placed()
@@ -75,6 +77,6 @@ pub fn describe_track_page(
     if is_on_track_side {
         describe_sourced_page(page, title, document)
     } else {
-        describe_instrument_side(document, track, title)
+        describe_instrument_side(document, track, title, visit.kit_voice)
     }
 }

@@ -7,7 +7,8 @@
 //! before or after; ENTER and a click on a choice field open its picker where its choices are known; ENTER and a double
 //! click on a row of a clip's patterns open that pattern. On a field, `[` and `]` step it, `Bksp` clears it, digits
 //! type a number, ENTER, Space or a click flips a switch, ENTER opens the box a value is typed in, and a drag moves a
-//! gauge; `N` opens the box that renames what the page shows (`field_edit`).
+//! gauge; `N` opens the box that renames what the page shows (`field_edit`). The cursor on a kit's voice's name chooses
+//! that voice.
 
 use crate::description::details::{UiDetailsDescription, UiFieldControl, UiFieldEdit};
 use crate::keys::constants::{
@@ -24,8 +25,25 @@ use crate::window::page_trail::UiPageVisit;
 use crate::window::targets::UiTargetTable;
 use crate::window::UiPageInput;
 
-/// What an input does on a live page as it is described, its cursor where the description puts it.
+/// What an input does on a live page as it is described, its cursor where the description puts it; a kit's voice the
+/// cursor goes to is chosen, its settings shown beside.
 pub fn perform_on_live(
+    details: &UiDetailsDescription,
+    visit: &mut UiPageVisit,
+    input: &UiPageInput,
+) -> UiPageMove {
+    let done = move_of(details, visit, input);
+    if let UiPageMove::Cursor(UiCursorPlace::Field(name)) = &done {
+        let edit = details.field(name).and_then(|field| field.edit.as_ref());
+        if let Some(UiFieldEdit::KitVoice { number }) = edit {
+            visit.kit_voice = *number;
+        }
+    }
+    done
+}
+
+/// What an input does on a live page, before what the cursor's going chooses.
+fn move_of(
     details: &UiDetailsDescription,
     visit: &mut UiPageVisit,
     input: &UiPageInput,

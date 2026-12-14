@@ -474,10 +474,12 @@ struct UiRowsSetting {
 }
 
 /// A field a page shows: a row's, by its facts under the label its column shows and what it changes where it can be
-/// changed yet, or one of no row, such as a kit's voice's name, by its label and its text.
+/// changed yet; one of no row, such as what plays into a submixer, by its label and its text; or a name typed in a box,
+/// such as a kit's voice's, by the name as its label, its text and what it renames.
 pub enum UiShownRow {
     Row { facts: Box<ResolvedRow>, label: String, edit: Option<UiFieldEdit> },
     Fixed { label: String, text: String },
+    Named { label: String, text: String, edit: UiFieldEdit },
 }
 
 /// A column of fields under its heading, some above it where the page stands them there, and blank lines above it so
@@ -585,6 +587,15 @@ fn shown_fields(
             source_text: None,
             is_locked: false,
             edit: None,
+        },
+        UiShownRow::Named { label, text, edit } => UiFieldDescription {
+            target: numbers.target(),
+            label: label.clone(),
+            value_text: text.clone(),
+            control: UiFieldControl::Typed,
+            source_text: None,
+            is_locked: false,
+            edit: Some(edit.clone()),
         },
     };
     rows.iter().map(&mut field).collect()

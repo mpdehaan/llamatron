@@ -315,7 +315,8 @@ pub struct UiFieldChoice {
 }
 
 /// What a field of a page drawn from the open set changes: a setting through the rows of the object or generator its
-/// tab shows, one name's switch of a row of names, the name the page calls its object by, or a pattern's count of steps.
+/// tab shows, one name's switch of a row of names, the name the page calls its object by, the current song, a pattern's
+/// count of steps, or the name of a kit's voice by its number from 1, whose settings the cursor on it shows.
 #[derive(Clone, Debug)]
 pub enum UiFieldEdit {
     Setting {
@@ -331,6 +332,9 @@ pub enum UiFieldEdit {
     CurrentSong,
     /// A pattern's count of steps, which Size changes.
     Size,
+    KitVoice {
+        number: usize,
+    },
 }
 
 /// Two fields change the same where they change the same setting, or the same name of it, whatever they reach it
@@ -348,6 +352,9 @@ impl PartialEq for UiFieldEdit {
             (UiFieldEdit::Name, UiFieldEdit::Name)
             | (UiFieldEdit::CurrentSong, UiFieldEdit::CurrentSong)
             | (UiFieldEdit::Size, UiFieldEdit::Size) => true,
+            (UiFieldEdit::KitVoice { number }, UiFieldEdit::KitVoice { number: other }) => {
+                number == other
+            }
             _ => false,
         }
     }

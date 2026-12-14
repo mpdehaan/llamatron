@@ -420,6 +420,16 @@ fn show_side_and_tab(reader: &mut UiDescriptionReader, tab: &UiDetailsDescriptio
     }
 }
 
+/// The first move of the arrows the page as shown offers that is not made yet: a field and the arrow pressed there.
+fn next_move(
+    reader: &UiDescriptionReader,
+    made: &[(UiCursorPlace, &'static str)],
+) -> Option<(UiCursorPlace, &'static str)> {
+    let shown = reader.details().map(|page| page.groups.clone()).unwrap_or_default();
+    let mut moves = shown.iter().flat_map(column_moves).map(|(from, key, _)| (from, key));
+    moves.find(|(from, key)| !made.iter().any(|(at, by)| at == from && by == key))
+}
+
 /// What goes wrong on one tab of a page: a place standing for more than one target, and each move of the arrows that
 /// lands anywhere but the field it must.
 fn column_move_problems(
@@ -433,7 +443,11 @@ fn column_move_problems(
         .iter()
         .map(|place| format!("{page}: {place:?} stands for more than one target"))
         .collect();
-    for (from, key, to) in tab.groups.iter().flat_map(column_moves) {
+    // The moves are read from the page as it shows when each is made, since the cursor on a kit's voice's name shows
+    // that voice's settings beside; a move is made once from each field the page shows.
+    let mut made = Vec::new();
+    while let Some((from, key)) = next_move(reader, &made) {
+        made.push((from.clone(), key));
         let is_shown = reader.click_place(&from, UiClickCount::Single);
         // A click on a choice field opens its picker too, which ESC closes, the cursor staying on the field; a click on a
         // switch flips it, which a second click flips back.
@@ -443,6 +457,9 @@ fn column_move_problems(
         if matches!(&from, UiCursorPlace::Field(name) if is_toggle(tab, name)) {
             reader.click_place(&from, UiClickCount::Single);
         }
+        let shown = reader.details().map(|page| page.groups.clone()).unwrap_or_default();
+        let to = shown.iter().flat_map(column_moves).find(|(at, by, _)| *at == from && *by == key);
+        let to = to.map(|(_, _, to)| to).unwrap_or_default();
         // Held, an arrow stays at the page's edge, where pressed fresh it gives the keys to the sidebar.
         reader.step(key);
         let landed = reader.cursor();

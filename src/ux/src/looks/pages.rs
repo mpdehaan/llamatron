@@ -42,7 +42,7 @@ pub fn describe_live_page(
             Some(describe_layout_page(&chosen(page, tab), document))
         }
         UiPageAddress::Item { .. } => describe_bespoke(document, visit),
-        UiPageAddress::Track { track } => describe_track_page(document, track, tab),
+        UiPageAddress::Track { track } => describe_track_page(document, track, visit),
         UiPageAddress::Clip { track, scene } => describe_clip_page(document, scene, track, tab),
         UiPageAddress::SetFile => describe_set_page(document, tab),
         _ => None,

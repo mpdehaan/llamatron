@@ -34,3 +34,8 @@ pub const NEW_SONG: &str = "b side";
 pub const NAME_LETTER: &str = "x";
 /// The file a new set is saved to, named without its suffix, which Save adds.
 pub const NEW_SET_FILE: &str = "saved_new_set";
+/// The tests' set's track that plays a kit, the voice of it the tests choose, by its number from 1, and the name they
+/// rename it to.
+pub const KIT_TRACK: &str = "drums";
+pub const CHOSEN_VOICE: usize = 3;
+pub const RENAMED_VOICE: &str = "deep snare";

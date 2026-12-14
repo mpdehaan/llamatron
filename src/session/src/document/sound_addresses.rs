@@ -36,6 +36,7 @@ use llamatron_synthesis::synth::text::MSG_PART_NAMES;
 
 use crate::document::addressed::{EditScope, SettingRows, SharedRows};
 use crate::document::settings::named_in;
+use crate::document::sound_resets::{ResetTarget, SoundReset};
 use crate::document::Document;
 use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
@@ -211,6 +212,22 @@ impl SoundOwner {
             None => Ok(()),
         }
     }
+
+    /// Renames the owner's kit's voice, by its number from 1, as typed, or gives it back its slot's name where nothing
+    /// is typed.
+    pub fn rename_voice_in(
+        &self,
+        edited: &mut EditScope<'_>,
+        number: usize,
+        typed: &str,
+    ) -> Result<(), String> {
+        let name = Some(typed.trim()).filter(|name| !name.is_empty()).map(str::to_string);
+        self.change_in(edited, |sound| {
+            let mut kit = kit_of(&sound);
+            kit.rename_voice(number, name);
+            Some(Ok(sound.with_part_value(OSCILLATORS, KIT_VOICES, kit.voices_data())))
+        })
+    }
 }
 
 /// An instrument's built-in sound, by the instrument's key, on a kind of track: the sound's own settings, such as each
@@ -307,6 +324,11 @@ impl SettingRows for SoundRef {
     fn shared(&self) -> SharedRows {
         Arc::new(self.clone())
     }
+
+    fn sound_reset(&self, setting: SettingId) -> Option<SoundReset> {
+        let target = ResetTarget::of_sound(setting)?;
+        Some(SoundReset { owner: self.owner(), target })
+    }
 }
 
 /// An item of one of an instrument's or a mixer's sound's lists, such as an effect block or a Mod Matrix route, by its
@@ -398,6 +420,11 @@ where
 
     fn shared(&self) -> SharedRows {
         Arc::new(self.clone())
+    }
+
+    fn sound_reset(&self, _setting: SettingId) -> Option<SoundReset> {
+        let target = ResetTarget::Slot(I::LIST, self.number);
+        Some(SoundReset { owner: self.owner.clone(), target })
     }
 }
 
@@ -519,5 +546,9 @@ impl SettingRows for VoicePartRef {
 
     fn shared(&self) -> SharedRows {
         Arc::new(self.clone())
+    }
+    fn sound_reset(&self, _setting: SettingId) -> Option<SoundReset> {
+        let target = ResetTarget::of_place(self.place);
+        Some(SoundReset { owner: self.owner.clone(), target })
     }
 }

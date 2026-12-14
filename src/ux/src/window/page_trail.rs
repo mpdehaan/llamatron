@@ -9,6 +9,9 @@ use crate::window::cursor_place::UiCursorPlace;
 use crate::window::field_edit::{UiDragStart, UiTypedDigits};
 use crate::window::page_address::UiPageAddress;
 
+/// The kit's voice a page shows the settings of as it opens.
+const FIRST_VOICE: usize = 1;
+
 /// Arrange, and the pages open over it, each with where its cursor is. `ESC` closes the topmost, never Arrange.
 pub struct UiPageTrail {
     arrange: UiPageVisit,
@@ -16,13 +19,15 @@ pub struct UiPageTrail {
 }
 
 /// One page open, the cursor's place on it, none until the page first puts it somewhere, the title of the tab it
-/// shows, none for its first, on a pattern's page the view it shows with its cursors and sections open, and the digits
-/// being typed into a field or the drag along a gauge going on, where one is.
+/// shows, none for its first, on a pattern's page the view it shows with its cursors and sections open, on a kit's
+/// Instrument side the voice whose settings it shows, by its number from 1, and the digits being typed into a field or
+/// the drag along a gauge going on, where one is.
 pub struct UiPageVisit {
     pub address: UiPageAddress,
     pub cursor: Option<UiCursorPlace>,
     pub tab: Option<String>,
     pub pattern: PatternView,
+    pub kit_voice: usize,
     pub typed: Option<UiTypedDigits>,
     pub drag: Option<UiDragStart>,
 }
@@ -35,6 +40,7 @@ impl UiPageVisit {
             cursor: None,
             tab: None,
             pattern: PatternView::default(),
+            kit_voice: FIRST_VOICE,
             typed: None,
             drag: None,
         }

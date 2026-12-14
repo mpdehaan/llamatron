@@ -13,6 +13,7 @@ pub mod field_arrows;
 pub mod field_edit;
 pub mod history;
 pub mod input;
+pub mod instrument_side;
 pub mod list_edits;
 pub mod live_page;
 mod opening;

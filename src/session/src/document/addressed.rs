@@ -18,6 +18,7 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 
 use crate::document::field_edits::{edited, Edited, FieldEdit};
+use crate::document::sound_resets::SoundReset;
 use crate::document::Document;
 
 /// The set as a change edits it, and the song it is on.
@@ -128,6 +129,12 @@ pub trait SettingRows: std::fmt::Debug {
 
     /// The address held apart from whatever it was reached through, so that a page's field can change it later.
     fn shared(&self) -> SharedRows;
+
+    /// What Reset part puts back from a row's field: the part of a sound the row is of; none for a row of anything
+    /// else.
+    fn sound_reset(&self, _setting: SettingId) -> Option<SoundReset> {
+        None
+    }
 
     /// A person's edit of a row's field, stored through the row: refused, nothing changed, where the edit or the row
     /// refuses it; nothing where the edit leaves the value as it is or there is no such row.
