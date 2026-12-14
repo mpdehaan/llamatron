@@ -6,6 +6,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::actions::UiActionId;
 use crate::description::button_bar::UiBarButton;
 use crate::description::details::UiPageColor;
 use crate::description::list::UiListDescription;
@@ -14,7 +15,8 @@ use crate::window::targets::UiTargetId;
 
 /// The sidebar: the part of it the keys are in, none while they are elsewhere; its modes, with the icon the icons'
 /// cursor is on; the box its list is filtered by and what that box shows while it is empty, the list, and at its foot
-/// the group its list shows where the mode has groups and the mode's buttons.
+/// the group its list shows where the mode has groups and the mode's buttons, the one the keys' cursor is on while the
+/// keys are there.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiSidebarDescription {
@@ -26,6 +28,7 @@ pub struct UiSidebarDescription {
     pub list: UiListDescription,
     pub group: Option<UiButtonDescription>,
     pub buttons: Vec<UiBarButton>,
+    pub foot_cursor: Option<UiActionId>,
 }
 
 /// How many mode icons stand in a row, as the page lays them out (one row of the six modes; the page's

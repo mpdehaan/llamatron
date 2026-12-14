@@ -9,7 +9,7 @@
 // width but where the group's dropdown stands beside it, in a mode with groups, the group filtering the list as the
 // text does; the list on a pane of glass, scrolling inside it, its text arrows standing only where it holds more than
 // it shows; and at its foot the mode's buttons, large,
-// two a row, each its icon and its word.
+// two a row, each its icon and its word, the one under the keys' cursor in the cursor's color while the keys are there.
 // A mode's icon is found by its name and its words under the pointer come from Rust.
 import type { RefObject } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
@@ -82,7 +82,7 @@ export function Sidebar({ sidebar }: { sidebar: UiSidebarDescription | null }) {
             <ScrollArrows />
           </div>
           <div class="sidebar-foot">
-            <ButtonBar buttons={sidebar.buttons} />
+            <ButtonBar buttons={sidebar.buttons} cursor={sidebar.foot_cursor} />
           </div>
         </>
       )}

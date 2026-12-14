@@ -92,7 +92,7 @@ pub struct UiRegionClick {
 }
 
 /// The regions that take the keys, the sidebar's from its top: its mode icons, the name of the group its list shows,
-/// its filter box and its list; then the page; and the top bar's buttons.
+/// its filter box, its list and the buttons at its foot; then the page; and the top bar's buttons.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UiKeyRegion {
     Modes,
@@ -101,6 +101,7 @@ pub enum UiKeyRegion {
     List,
     Page,
     TopBar,
+    Foot,
 }
 
 impl UiKeyRegion {

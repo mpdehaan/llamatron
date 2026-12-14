@@ -219,6 +219,7 @@ pub fn describe_sidebar(document: &Document, state: &UiSidebarState) -> UiSideba
         list,
         group: group_button,
         buttons: Vec::new(),
+        foot_cursor: None,
     }
 }
 

@@ -124,14 +124,14 @@ pub enum UiActionStanding {
 }
 
 /// Where the keys go: to the window as a whole, to the page, to the sidebar's list, or to the sidebar above its list
-/// (its mode icons, its group's name, its filter box), or to the top bar's buttons.
+/// (its mode icons, its group's name, its filter box), or to a bar of buttons: the top bar's or the sidebar's foot.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UiActionScope {
     Window,
     Page,
     Sidebar,
     Modes,
-    TopBar,
+    Bar,
 }
 
 /// The part of the window whose actions a file of the table holds: the window's own, Arrange's, a track's Instrument

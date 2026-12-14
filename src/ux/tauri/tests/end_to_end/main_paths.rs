@@ -15,12 +15,13 @@
 use std::collections::BTreeSet;
 use std::mem::discriminant;
 
-use llamatron_ux::actions::bars::TOP_BAR_ORDER;
+use llamatron_ux::actions::bars::{SIDEBAR_FOOT, TOP_BAR_ORDER};
 use llamatron_ux::actions::menus::exports;
 use llamatron_ux::actions::{find, standing, UiActionId, UiActionStanding};
 use llamatron_ux::captured_pages::capture_file::UiCaptureFile;
 use llamatron_ux::captured_pages::page_capture::UiPageFile;
 use llamatron_ux::captured_pages::sidebar_capture::UiSidebarCapture;
+use llamatron_ux::description::button_bar::bar_buttons;
 use llamatron_ux::description::details::UiFieldControl;
 use llamatron_ux::description::sidebar::UiModeId;
 use llamatron_ux::testing::constants::CAPTURE_TRACK_PAGE;
@@ -43,6 +44,8 @@ const DELETE: &str = "Backspace";
 /// The name a scale added by the walk is renamed to.
 const RENAMED: &str = "walked scale";
 const RIGHT: &str = "ArrowRight";
+const LEFT: &str = "ArrowLeft";
+const UP: &str = "ArrowUp";
 /// The keys that step a value up and clear it, and digits that type a number past any number field's end.
 const STEP_UP: &str = "]";
 const CLEAR: &str = "Backspace";
@@ -226,6 +229,7 @@ pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
         walk.arrange_still_opens(&hint);
     }
     every_top_bar_button_answers_and_arrange_still_opens(&mut walk);
+    the_whole_window_is_reached_by_the_arrows_alone(&mut walk);
     the_export_dialog_lists_every_export_and_cancel_closes_it(&mut walk);
     the_song_list_closes_when_the_pointer_leaves_it(&mut walk);
     boot::the_power_button_switches_the_box_off_and_a_click_or_a_key_wakes_it(
@@ -351,6 +355,120 @@ fn a_clips_pattern_opens_by_j_from_the_clips_page(walk: &mut UiMainPaths<'_>) {
     let back = walk.caption();
     walk.tour.expect(back == on_clip, format!("ESC from {pattern} shows {back:?}, not {on_clip}"));
     walk.leave();
+}
+
+/// Where the keys' cursor stands outside the glass: on a top-bar button or a sidebar foot's button, by its action.
+#[derive(Deserialize, Debug)]
+struct UiKeysCursor {
+    top_bar: Option<String>,
+    foot: Option<String>,
+}
+
+/// The most presses it takes to cross the window's widest bar or longest list to its end.
+const PRESSES_TO_AN_EDGE: usize = 60;
+/// The rows the sidebar's mode icons stand in, which Up climbs before it reaches the top bar.
+const MODE_ROWS: usize = 2;
+
+impl UiMainPaths<'_> {
+    fn keys_cursor(&mut self) -> UiKeysCursor {
+        self.tour.ask(&UiDoorStep::Cursor)
+    }
+
+    /// A key pressed so many times, untimed.
+    fn press_times(&mut self, key: &str, count: usize) {
+        let keys = vec![key; count];
+        self.tour.press(&keys);
+    }
+
+    /// The buttons of a bar the keys' cursor stands on, from its first to its last by Right: the top bar's or a foot's.
+    fn walk_along(&mut self, read: fn(&UiKeysCursor) -> Option<String>) -> Vec<String> {
+        self.press_times(LEFT, PRESSES_TO_AN_EDGE);
+        let mut walked: Vec<String> = Vec::new();
+        while let Some(on) = read(&self.keys_cursor()) {
+            if walked.last() == Some(&on) || walked.len() > PRESSES_TO_AN_EDGE {
+                break;
+            }
+            walked.push(on);
+            self.tour.press(&[RIGHT]);
+        }
+        walked
+    }
+}
+
+/// The top bar's buttons where the person is, by their actions' names, from its left.
+fn top_bar_actions(walk: &mut UiMainPaths<'_>) -> Vec<String> {
+    let shown = walk.tour.door_window(|window| bar_buttons(window, &TOP_BAR_ORDER));
+    shown.into_iter().map(|button| format!("{:?}", button.action)).collect()
+}
+
+/// The whole window by the arrows alone, from Arrange: Up past the glass's top reaches the top bar, whose every button
+/// Left and Right reach and whose every button but those that sound, ask the system for a file or switch the box off
+/// ENTER presses, whatever it opens closed by ESC; Down from the power button reaches the sidebar's mode icons and Up
+/// comes back to it; then the sidebar's foot.
+fn the_whole_window_is_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) {
+    let buttons = top_bar_actions(walk);
+    walk.press_times(UP, PRESSES_TO_AN_EDGE);
+    let walked = walk.walk_along(|cursor| cursor.top_bar.clone());
+    walk.tour.expect(walked == buttons, format!("the arrows reach {walked:?} of {buttons:?}"));
+    for (at, name) in buttons.iter().enumerate() {
+        if NEVER_PRESSED.iter().any(|id| format!("{id:?}") == *name) {
+            continue;
+        }
+        walk.press_times(UP, PRESSES_TO_AN_EDGE);
+        walk.press_times(LEFT, PRESSES_TO_AN_EDGE);
+        walk.press_times(RIGHT, at);
+        let on = walk.keys_cursor().top_bar;
+        walk.tour
+            .expect(on.as_deref() == Some(name), format!("the arrows stop on {on:?}, not {name}"));
+        walk.tour.press(&[ENTER]);
+        while walk.can_go_back() {
+            walk.tour.press(&[ESC]);
+        }
+        walk.arrange_still_opens(&format!("ENTER on {name}"));
+    }
+    walk.press_times(UP, PRESSES_TO_AN_EDGE);
+    walk.press_times(LEFT, PRESSES_TO_AN_EDGE);
+    walk.tour.press(&[DOWN]);
+    let on_icons = walk.keys_cursor();
+    walk.tour.expect(on_icons.top_bar.is_none(), "Down from the power button leaves the top bar");
+    walk.press_times(UP, MODE_ROWS);
+    let back = walk.keys_cursor().top_bar;
+    walk.tour
+        .expect(back.as_deref() == Some("Power"), format!("Up from the icons reaches {back:?}"));
+    walk.tour.press(&[DOWN]);
+    the_sidebars_foot_is_reached_by_the_arrows_alone(walk);
+}
+
+/// In the Patterns mode, Down off its list's end reaches the foot's buttons, every one of which Left and Right reach,
+/// Right from the last going to the glass and Left from the glass's edge coming back.
+fn the_sidebars_foot_is_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) {
+    let modes = crate::first_sidebar().modes;
+    let patterns = modes.iter().position(|mode| mode.id == UiModeId::Patterns);
+    let (hint, row) =
+        patterns.and_then(|at| sidebar_rows().into_iter().nth(at)).unwrap_or_default();
+    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint });
+    walk.tour.click_row(row.as_deref().unwrap_or_default());
+    walk.press_times(DOWN, PRESSES_TO_AN_EDGE);
+    let foot = walk.walk_along(|cursor| cursor.foot.clone());
+    let offered = walk.tour.door_window(|window| bar_buttons(window, &[SIDEBAR_FOOT]));
+    let offered: Vec<String> =
+        offered.iter().map(|button| format!("{:?}", button.action)).collect();
+    walk.tour.expect(
+        !foot.is_empty() && foot == offered,
+        format!("the foot reached {foot:?} of {offered:?}"),
+    );
+    let on_glass = walk.keys_cursor();
+    walk.tour
+        .expect(on_glass.foot.is_none(), format!("Right from the foot's last stays {on_glass:?}"));
+    walk.tour.press(&[LEFT]);
+    let again = walk.keys_cursor().foot;
+    walk.tour.expect(again.is_some(), "Left from the glass's edge comes back to the foot");
+    walk.tour.press(&[UP]);
+    // Moving along the list showed each row's page over Arrange, which ESC closes.
+    while walk.can_go_back() {
+        walk.tour.press(&[ESC]);
+    }
+    walk.arrange_still_opens("the arrows' walk");
 }
 
 /// Every button of the top bar pressed, but those that sound or ask the system for a file: whatever it opens is

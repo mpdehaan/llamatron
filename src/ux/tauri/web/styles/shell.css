@@ -333,9 +333,11 @@ body {
   box-shadow: var(--key-sunk), var(--key-on-outline);
 }
 
-/* The icon under the icons' cursor, or the group's name, while the keys are on it, in the cursor's color. */
+/* The icon under the icons' cursor, the group's name, or the foot's button under the keys' cursor, while the keys are
+   on it, in the cursor's color. */
 .mode.cursor,
-.group.cursor {
+.group.cursor,
+.sidebar-foot .bar-button.cursor {
   border-color: var(--amber-border);
   color: var(--amber-light);
 }

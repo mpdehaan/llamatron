@@ -764,3 +764,119 @@ fn up_and_down_on_the_sidebars_list_show_each_rows_page_in_place_of_the_last() {
     window.perform(key("Escape"));
     assert_eq!(window.trail.top().address, UiPageAddress::Arrange, "browsing leaves one page open");
 }
+
+/// The most presses any walk below takes to reach an edge.
+const PRESSES_TO_AN_EDGE: usize = 60;
+
+/// Press a key until the keys reach a region, at most to an edge's presses; whether they did.
+fn press_until(window: &mut UiWindow, web: &str, region: UiKeyRegion) -> bool {
+    for _ in 0..PRESSES_TO_AN_EDGE {
+        if window.key_region == region {
+            return true;
+        }
+        window.perform(key(web));
+    }
+    window.key_region == region
+}
+
+/// The bar's buttons the cursor stands on, pressing Left to the bar's first and then Right to its last.
+fn walked_along(window: &mut UiWindow, region: UiKeyRegion) -> Vec<UiActionId> {
+    for _ in 0..PRESSES_TO_AN_EDGE {
+        window.perform(key("ArrowLeft"));
+    }
+    let mut walked = Vec::new();
+    for _ in 0..window.bar_actions(region).len() {
+        walked.extend(window.bar_action(region));
+        if walked.len() < window.bar_actions(region).len() {
+            window.perform(key("ArrowRight"));
+        }
+    }
+    walked
+}
+
+/// The whole window by the arrows alone: Up from the glass's top reaches the top bar past the power button, and Up
+/// from the sidebar's mode icons reaches the power button standing over them; Left and Right reach every top-bar
+/// button; Down goes back to what stands under the button, the mode icons under the power button, else the glass.
+/// Down off the end of a sidebar list reaches its foot's buttons, Left and Right reach each, Right from the last goes
+/// to the glass, Left from the glass's edge comes back to the foot, and Up from the foot goes back to the list.
+#[test]
+fn the_arrows_reach_every_top_bar_button_every_foot_button_and_both_panels() {
+    let mut window = UiWindow::default();
+    assert!(press_until(&mut window, "ArrowUp", UiKeyRegion::TopBar), "Up from the glass");
+    assert_ne!(window.top_bar_action(), Some(UiActionId::Power), "the glass stands under no power");
+    let along = walked_along(&mut window, UiKeyRegion::TopBar);
+    assert_eq!(along, window.top_bar_actions(), "Left and Right reach every top-bar button");
+    window.perform(key("ArrowDown"));
+    assert_eq!(window.key_region, UiKeyRegion::Page, "Down from the bar's right goes to the glass");
+    assert!(press_until(&mut window, "ArrowUp", UiKeyRegion::TopBar));
+    walked_along(&mut window, UiKeyRegion::TopBar);
+    for _ in 0..PRESSES_TO_AN_EDGE {
+        window.perform(key("ArrowLeft"));
+    }
+    assert_eq!(window.top_bar_action(), Some(UiActionId::Power));
+    window.perform(key("ArrowDown"));
+    assert_eq!(
+        window.key_region,
+        UiKeyRegion::Modes,
+        "under the power button stand the mode icons"
+    );
+    window.perform(key("ArrowUp"));
+    assert_eq!(window.key_region, UiKeyRegion::TopBar, "Up from the mode icons");
+    assert_eq!(window.top_bar_action(), Some(UiActionId::Power));
+
+    let patterns = window.modes().iter().position(|mode| *mode == UiModeId::Patterns);
+    window.choose_icon(patterns.expect("a Patterns mode"));
+    assert!(press_until(&mut window, "ArrowDown", UiKeyRegion::Foot), "Down off the list's end");
+    let foot = walked_along(&mut window, UiKeyRegion::Foot);
+    assert_eq!(
+        foot,
+        window.bar_actions(UiKeyRegion::Foot),
+        "Left and Right reach every foot button"
+    );
+    let described = window.description().sidebar.and_then(|sidebar| sidebar.foot_cursor);
+    assert_eq!(described, foot.last().copied(), "the foot's cursor is described");
+    window.perform(key("ArrowRight"));
+    assert_eq!(window.key_region, UiKeyRegion::Page, "Right from the foot's last button");
+    assert!(press_until(&mut window, "ArrowLeft", UiKeyRegion::Foot), "Left from the glass's edge");
+    window.perform(key("ArrowUp"));
+    assert_eq!(window.key_region, UiKeyRegion::List, "Up from the foot");
+}
+
+/// The top bar's buttons that sound, or ask the system for a file or switch the box off, which have walks of their own.
+const NOT_PRESSED_BY_ENTER: [UiActionId; 5] = [
+    UiActionId::PreviewPattern,
+    UiActionId::Play,
+    UiActionId::Listen,
+    UiActionId::Open,
+    UiActionId::Power,
+];
+
+/// What a subwindow is, by its title: a dialog's, or a dropdown's anchor; none where none is open. Help's keys list
+/// lists the keys where the keys are, the top bar's by keys and the page's by a click, so only its title is compared.
+fn subwindow_kind(subwindow: &UiSubwindowDescription) -> Option<String> {
+    match subwindow {
+        UiSubwindowDescription::Open { title, .. } => Some(title.clone()),
+        UiSubwindowDescription::Dropdown { anchor, .. } => Some(format!("{anchor:?}")),
+        UiSubwindowDescription::Closed => None,
+    }
+}
+
+/// ENTER on each top-bar button reached by the arrows does what a click on it does: the same page, the same kind of
+/// subwindow and the same words in the info bar.
+#[test]
+fn enter_on_every_top_bar_button_does_what_a_click_does() {
+    let actions = UiWindow::default().top_bar_actions();
+    for (at, id) in actions.iter().enumerate().filter(|(_, id)| !NOT_PRESSED_BY_ENTER.contains(id))
+    {
+        let mut by_keys = UiWindow::default();
+        assert!(press_until(&mut by_keys, "ArrowUp", UiKeyRegion::TopBar));
+        by_keys.top_bar_cursor = at;
+        by_keys.perform(key("Enter"));
+        let mut clicked = UiWindow::default();
+        clicked.perform(choose(*id));
+        assert_eq!(by_keys.page_address(), clicked.page_address(), "{id:?}");
+        let kinds = (subwindow_kind(&by_keys.subwindow), subwindow_kind(&clicked.subwindow));
+        assert_eq!(kinds.0, kinds.1, "{id:?}");
+        assert_eq!(by_keys.notice, clicked.notice, "{id:?}");
+    }
+}

@@ -9,14 +9,16 @@ use crate::window::input::UiKeyRegion;
 
 /// The sidebar's mode, none until one is chosen; which of its groups the list shows; the row its cursor is on, none
 /// until it is put on one; the text its list is filtered by; and which of its mode icons (the modes, then the buttons
-/// among them) the cursor of the icons is on, where it stays while the keys are elsewhere; and the part of the sidebar
-/// the keys were last in, where Left from the page's left edge brings them back to.
+/// among them) the cursor of the icons is on, where it stays while the keys are elsewhere; which of its foot's buttons
+/// the keys' cursor is on there, counted from the first; and the part of the sidebar the keys were last in, where Left
+/// from the page's left edge brings them back to.
 pub struct UiSidebarState {
     pub mode: Option<UiModeId>,
     pub group: usize,
     pub cursor: Option<UiCursorPlace>,
     pub filter: String,
     pub mode_cursor: usize,
+    pub foot_cursor: usize,
     pub region: UiKeyRegion,
 }
 
@@ -29,6 +31,7 @@ impl Default for UiSidebarState {
             cursor: None,
             filter: String::new(),
             mode_cursor: 0,
+            foot_cursor: 0,
             region: UiKeyRegion::List,
         }
     }

@@ -214,6 +214,7 @@ function cursor(): object {
     is_on_group: document.querySelector('.group.cursor') !== null,
     is_in_box: document.activeElement?.classList.contains('filter') ?? false,
     top_bar: topBarCursor(),
+    foot: document.querySelector<HTMLElement>('.sidebar-foot .cursor')?.dataset.action ?? null,
   };
 }
 
