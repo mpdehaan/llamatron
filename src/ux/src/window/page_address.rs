@@ -4,6 +4,8 @@
 //! Which page is open, on which object.
 
 use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::objects::song::Song;
+use llamatron_session::document::addresses::{ClipRef, GeneratorOwner, SceneRef, TrackRef};
 use llamatron_session::document::history::Renames;
 use serde::{Deserialize, Serialize};
 
@@ -29,6 +31,24 @@ impl UiPageAddress {
     /// The page of a pattern, as the sidebar's Patterns mode and a clip's list of patterns open it.
     pub fn pattern(name: &str) -> UiPageAddress {
         UiPageAddress::Item { mode: UiModeId::Patterns, name: name.to_string() }
+    }
+
+    /// What a track's, a scene's or a clip's page lists generators for; none for any other page, or where the song has
+    /// no such scene.
+    pub fn generator_owner(&self, song: &Song) -> Option<GeneratorOwner> {
+        let scene_index =
+            |scene: &str| (0..song.scenes().len()).find(|index| song.scene_name(*index) == scene);
+        match self {
+            UiPageAddress::Track { track } => Some(GeneratorOwner::Track(TrackRef::named(track))),
+            UiPageAddress::Scene { scene } => {
+                Some(GeneratorOwner::Scene(SceneRef { index: scene_index(scene)? }))
+            }
+            UiPageAddress::Clip { track, scene } => Some(GeneratorOwner::Clip(ClipRef {
+                scene: scene_index(scene)?,
+                track: track.clone(),
+            })),
+            _ => None,
+        }
     }
 
     /// Whether the page has something of its own to listen to, so that Play listens to it, as the tracker's Listen:

@@ -375,7 +375,7 @@ fn renamed_item(address: &UiPageAddress, document: &Document) -> Option<(&'stati
 }
 
 /// A refusal as the status says it: its title and its lines, else its lines.
-fn refusal_text(refusal: &Refused) -> String {
+pub(in crate::window) fn refusal_text(refusal: &Refused) -> String {
     let lines = refusal.lines.concat();
     match refusal.title {
         Some(title) => named(

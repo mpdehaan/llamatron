@@ -4,8 +4,8 @@
 // A list drawn as one table on the glass, as an LCD shows a table: a heading row where the columns have titles,
 // aligned columns each as wide as its measure in character cells and no wider, the one gap between columns, rows that
 // touch, the cursor's row inverted with its mark, the chosen row's dot where the cursor is elsewhere, each row's light,
-// and the row that adds an item. Where the list
-// shows a fixed number of rows, they stand in a box that scrolls.
+// and the row that adds an item. Where the list shows a fixed number of rows, they stand in a box that scrolls, a blank
+// line at its top inside, under its title, which stands flush with the box's left edge with a blank line under it.
 import type { UiListDescription, UiListRow, UiTargetId } from '../generated/descriptions';
 import { Light } from './Light';
 import { ScrollBox } from './ScrollBox';
@@ -38,9 +38,17 @@ function columns(list: UiListDescription): string {
 export function GlassTable({ list, cursor }: { list: UiListDescription; cursor: UiTargetId | null }) {
   const hasHeadings = list.headings.some((heading) => heading.title !== '');
   const rows = list.rows.map((row) => <Row row={row} cursor={cursor} chosen={list.chosen} />);
+  const isBoxed = list.shown_rows !== null;
   return (
     <div class="table" style={{ '--table-columns': columns(list) }}>
-      {hasHeadings && (
+      {hasHeadings && isBoxed && (
+        <div class="box-title">
+          {list.headings.map((heading) => (
+            <span>{heading.title}</span>
+          ))}
+        </div>
+      )}
+      {hasHeadings && !isBoxed && (
         <div class="table-row heading">
           <span class="cursor-mark" />
           {list.headings.map((heading) => (

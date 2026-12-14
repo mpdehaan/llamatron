@@ -13,6 +13,7 @@ use crate::description::details::{UiDetailsDescription, UiPageColor, UiPageStrip
 use crate::looks::bespoke::describe_bespoke;
 use crate::looks::clip_page::describe_clip_page;
 use crate::looks::details::{describe_layout_page, UiHeadFields, UiLayoutPage};
+use crate::looks::listed_generators::list_generators;
 use crate::looks::set_page::describe_set_page;
 use crate::looks::track_page::describe_track_page;
 use crate::window::page_address::UiPageAddress;
@@ -26,7 +27,7 @@ pub fn describe_live_page(
 ) -> Option<UiDetailsDescription> {
     let song = document.song();
     let tab = visit.tab.as_deref();
-    match &visit.address {
+    let mut described = match &visit.address {
         UiPageAddress::Scene { scene } => {
             let index = (0..song.scenes().len()).find(|index| song.scene_name(*index) == *scene)?;
             let caption = named(MSG_WINDOW_SCENE_CAPTION, &[(fill::NAME, scene.as_str().into())]);
@@ -46,7 +47,11 @@ pub fn describe_live_page(
         UiPageAddress::Clip { track, scene } => describe_clip_page(document, scene, track, tab),
         UiPageAddress::SetFile => describe_set_page(document, tab),
         _ => None,
+    }?;
+    if let Some(holder) = visit.address.generator_owner(song) {
+        list_generators(&mut described, document, &holder);
     }
+    Some(described)
 }
 
 /// The page on the tab of a title, else on its first.

@@ -5,14 +5,9 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::listing::move_in_list;
-use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::naming::name_order;
-use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::track_type::TrackType;
-use llamatron_model::schema::tables::generator_registry::{listed_generator, GENERATOR_REGISTRY};
+use llamatron_model::schema::tables::generator_registry::listed_generator;
 use llamatron_session::document::addresses::GeneratorOwner;
 use llamatron_session::document::history::Renames;
-use llamatron_session::document::list_edits::generator_label;
 use llamatron_session::document::lists::ListedRow;
 use llamatron_session::drawing::Align;
 use llamatron_strings::{errors, messages};
@@ -22,7 +17,6 @@ use crate::fields::settings_target::{owner_crumbs, set_chains};
 use crate::keybindings::{GeneratorListPage as Keys, KeyClass};
 use crate::keys::stepping::StepWay;
 use crate::page_core::page::{HasKeyClass, Identity};
-use crate::pages::arrange::arrange_tabs::chain_names;
 use crate::pages::list_page::{on_item, ListKeyEntry, ListPageContent, RowSource};
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
@@ -41,8 +35,7 @@ pub(crate) struct GeneratorListPage {
 
 impl GeneratorListPage {
     fn names(&self, app: &App) -> Vec<String> {
-        let chains = self.holder.chains(&app.session.document);
-        chain_names(chains.as_ref())
+        self.holder.listed(&app.session.document)
     }
 
     fn store(&self, app: &mut App, names: Vec<String>) {
@@ -66,8 +59,8 @@ pub(crate) enum AfterAdding {
 
 pub(crate) fn ask_to_add(app: &mut App, holder: GeneratorOwner, after: AfterAdding) {
     {
+        let offered = holder.offered(&app.session.document);
         let setlist = app.session.document.setlist();
-        let offered = generators_to_add(setlist, holder.track_kind(app.session.document.song()));
         if offered.is_empty() {
             let lines = vec![errors::ERR_MAKE_A_GENERATOR_FIRST.to_string()];
             app.show_dialog(Box::new(MessageDialog::new(errors::ERR_NOTHING_TO_ADD_TITLE, lines)));
@@ -98,23 +91,6 @@ pub(crate) fn ask_to_add(app: &mut App, holder: GeneratorOwner, after: AfterAddi
 }
 
 const FIRST_CHOICE: usize = 0;
-
-fn generators_to_add(setlist: &Setlist, track: TrackType) -> Vec<String> {
-    let mut found: Vec<(&str, String)> = Vec::new();
-    for entry in GENERATOR_REGISTRY.iter() {
-        if !track.suits(entry.name) {
-            continue;
-        }
-        for (name, _) in setlist.items(entry.section) {
-            found.push((generator_label(entry.name), name.clone()));
-        }
-    }
-    for (name, _) in setlist.items(SetSectionWords::CHAINS) {
-        found.push((labels::MSG_CHAIN_LABEL, name.clone()));
-    }
-    found.sort_by_key(|(label, name)| (name_order(label), name_order(name)));
-    found.into_iter().map(|(_, name)| name).collect()
-}
 
 impl HasKeyClass for GeneratorListPage {
     fn name(&self) -> &'static str {

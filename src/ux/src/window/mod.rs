@@ -1036,6 +1036,11 @@ impl UiWindow {
             UiPickerSubject::GeneratorKind => self.add_generator_of_kind(row),
             UiPickerSubject::PatternGroup(pattern) => self.put_in_group(pattern, row),
             UiPickerSubject::Question(question) => self.reply(question, &UiReply::Row(row)),
+            UiPickerSubject::ListedGenerator(holder, names) => {
+                if let Some(name) = names.get(row) {
+                    self.list_generator(&holder, name);
+                }
+            }
         }
         Vec::new()
     }
@@ -1120,6 +1125,10 @@ impl UiWindow {
             }
             UiPageMove::Nothing => {}
             UiPageMove::Edit(name, input) => self.edit_field(name, input),
+            UiPageMove::AddRow(place) => {
+                visit.cursor = Some(place);
+                self.add_on_page();
+            }
         }
         is_done
     }

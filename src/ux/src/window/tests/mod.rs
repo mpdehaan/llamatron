@@ -9,6 +9,7 @@ mod set_page;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::track;
+use llamatron_session::document::Document;
 use llamatron_session::testing::fixtures;
 use llamatron_strings::text::labels;
 use llamatron_strings::text::window::ActionTitle;
@@ -17,7 +18,9 @@ use super::*;
 use crate::description::arrange::{UiArrangeDescription, UiSceneRow};
 use crate::keys::constants::{O, SPACE};
 use crate::lights::{UiLightId, UiLightState};
-use crate::testing::constants::{TEST_TRACK, WINDOW_TESTS_FOLDER, WIZARD_SEED, WIZARD_SET};
+use crate::testing::constants::{
+    TEST_SCENE, TEST_SET, TEST_TRACK, WINDOW_TESTS_FOLDER, WIZARD_SEED, WIZARD_SET,
+};
 use crate::testing::live_pages::{every_tab, live_addresses, with_every_generator};
 use crate::testing::test_window;
 use crate::window::engine_request::UiFileChoice;
@@ -1199,4 +1202,95 @@ fn the_sidebars_rows_open_only_after_a_click_or_enter() {
     assert!(press_until(&mut window, "ArrowLeft", UiKeyRegion::List));
     window.perform(key("ArrowUp"));
     assert_eq!(*window.page_address(), pattern_page(fourth), "back from the glass, no browsing");
+}
+
+/// The names of the rows of the page's list, the row that adds one last; none on a page of no list.
+fn page_rows(window: &mut UiWindow) -> Vec<(String, bool)> {
+    let list = shown_details(window).and_then(|page| page.list);
+    let rows = list.map(|list| list.rows).unwrap_or_default();
+    rows.iter().map(|row| (row.name().to_string(), row.is_new_item)).collect()
+}
+
+/// Open a page on its More Generators tab, the keys' cursor on the row that adds, and press ENTER there; the rows of
+/// its list before.
+fn enter_on_the_more_generators_add_row(
+    window: &mut UiWindow,
+    address: &UiPageAddress,
+) -> Vec<(String, bool)> {
+    window.show_arrange();
+    assert!(window.open(address.clone()), "{address:?} opens");
+    window.trail.top_mut().tab = Some(labels::MSG_USER_TAB.to_string());
+    window.give_keys(UiKeyRegion::Page);
+    let before = page_rows(window);
+    let Some((add, true)) = before.last().cloned() else {
+        panic!("{address:?}: the list ends in the row that adds: {before:?}");
+    };
+    window.trail.top_mut().cursor = Some(UiCursorPlace::Row(add));
+    window.perform(key("Enter"));
+    before
+}
+
+/// A track's, a scene's and a clip's More Generators tab lists the generators each lists, the row that adds one last:
+/// ENTER there opens the picker of the set's generators and chains, choosing one lists it, one undo step, the cursor
+/// on its row, and undo takes it out again. On a set of no generators, ENTER there is refused in the status.
+#[test]
+fn a_more_generators_tab_lists_a_generator_chosen_from_its_last_row() {
+    let track = UiPageAddress::Track { track: TEST_TRACK.to_string() };
+    let scene = UiPageAddress::Scene { scene: TEST_SCENE.to_string() };
+    let clip = UiPageAddress::Clip { track: TEST_TRACK.to_string(), scene: TEST_SCENE.to_string() };
+    let mut window = test_window();
+    enter_on_the_more_generators_add_row(&mut window, &track);
+    assert!(!window.has_picker_dialog() && window.notice.is_refusal, "no generators: refused");
+    let path = std::path::Path::new(TEST_SET);
+    let document = Document::open(path).expect("the tests' set opens");
+    let mut window = UiWindow::new(SetSession::new(with_every_generator(document)));
+    for address in [track, scene, clip] {
+        let before = enter_on_the_more_generators_add_row(&mut window, &address);
+        assert!(
+            window.has_picker_dialog(),
+            "{address:?}: ENTER opens the picker: {:?}",
+            window.notice
+        );
+        window.perform(key("Enter"));
+        let after = page_rows(&mut window);
+        assert_eq!(after.len(), before.len() + 1, "{address:?}: {after:?}");
+        let listed = after.get(before.len() - 1).map(|(name, _)| UiCursorPlace::Row(name.clone()));
+        assert_eq!(window.trail.top().cursor, listed, "{address:?}: the cursor on the new row");
+        window.perform(choose(UiActionId::Undo));
+        assert_eq!(page_rows(&mut window), before, "{address:?}: undo takes it out");
+    }
+}
+
+/// A clip's patterns stand in a box at least 40 characters wide, room for a long pattern's name, showing eight rows at
+/// once (the user, 2026-12-14).
+#[test]
+fn a_clips_patterns_stand_in_a_box_wide_enough_for_a_long_name() {
+    let mut window = test_window();
+    let clip = UiPageAddress::Clip { track: TEST_TRACK.to_string(), scene: TEST_SCENE.to_string() };
+    assert!(window.open(clip));
+    window.trail.top_mut().tab = Some(labels::MSG_PATTERNS_LABEL.to_string());
+    let list = shown_details(&mut window).and_then(|page| page.list).expect("the clip's patterns");
+    let widest = list.headings.first().map(|heading| heading.cells).unwrap_or_default();
+    let long_name = "a pattern named at forty characters long";
+    assert!(widest >= u32::try_from(long_name.len()).unwrap_or(u32::MAX), "{widest} cells");
+    let eight_rows = 8;
+    assert_eq!(list.shown_rows, Some(eight_rows));
+}
+
+/// The Mod Matrix's column of each route's polarity is headed by the setting's own word, Polarity, which the glass
+/// shows in capitals, where it was a sign (the user, 2026-12-14).
+#[test]
+fn the_mod_matrixs_polarity_column_is_headed_polarity() {
+    let mut window = test_window();
+    assert!(window.open(UiPageAddress::Track { track: TEST_TRACK.to_string() }));
+    window.trail.top_mut().tab = Some(llamatron_strings::synths::MSG_MATRIX_TAB.to_string());
+    let page = shown_details(&mut window).expect("the Instrument side");
+    let headings: Vec<String> = page
+        .groups
+        .iter()
+        .flat_map(|group| &group.columns)
+        .filter_map(|column| column.heading.clone())
+        .collect();
+    let polarity = "Polarity";
+    assert!(headings.iter().any(|heading| heading == polarity), "{headings:?}");
 }

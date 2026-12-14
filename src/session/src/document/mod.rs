@@ -13,6 +13,7 @@ pub mod field_edits;
 pub mod generator_address;
 pub mod history;
 pub mod list_edits;
+pub mod listed_generators;
 pub mod listened_instrument;
 pub mod lists;
 pub mod matrix_columns;

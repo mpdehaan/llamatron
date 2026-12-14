@@ -205,7 +205,7 @@ fn the_matrix_names_its_oscillators_and_keeps_per_note_sh_a_source() {
 
 #[test]
 fn the_mod_matrix_draws_its_lanes_as_a_table() {
-    use llamatron_synthesis::synth::matrix::{text, AMOUNT, DESTINATION, VIA};
+    use llamatron_synthesis::synth::matrix::{text, AMOUNT, DESTINATION, POLARITY, VIA};
     let amount = 30;
     let lane = map(&[
         (spec::SOURCE, Data::text(source_word(Source::Lfo(0)))),
@@ -234,7 +234,7 @@ fn the_mod_matrix_draws_its_lanes_as_a_table() {
         SOURCE.short_label().unwrap_or(SOURCE.label()),
         VIA.short_label().unwrap_or(VIA.label()),
         DESTINATION.short_label().unwrap_or(DESTINATION.label()),
-        text::MSG_POLARITY_HEADING,
+        POLARITY.short_label().unwrap_or(POLARITY.label()),
         AMOUNT.short_label().unwrap_or(AMOUNT.label()),
     ];
     assert!(

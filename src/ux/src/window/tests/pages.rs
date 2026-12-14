@@ -482,15 +482,18 @@ fn the_arrows_move_from_every_field_of_every_tab_along_its_column_and_to_the_col
     assert!(problems.is_empty(), "{problems:#?}");
 }
 
+/// Every tab of a track's page is fields, or a list such as its More Generators, that the cursor moves through.
 #[test]
-fn every_tab_of_a_tracks_page_is_fields_the_cursor_moves_through_never_characters() {
+fn every_tab_of_a_tracks_page_is_fields_or_a_list_the_cursor_moves_through_never_characters() {
     let mut drawn = Vec::new();
     for (name, window) in every_page_window() {
         if !name.starts_with("Track") {
             continue;
         }
         let (_, tabs) = every_tab_shown(window);
-        let characters = tabs.iter().filter(|tab| tab.grid.is_some() || tab.groups.is_empty());
+        let characters = tabs
+            .iter()
+            .filter(|tab| tab.grid.is_some() || (tab.groups.is_empty() && tab.list.is_none()));
         drawn.extend(characters.map(|tab| format!("{name}: {:?}", tab.chosen_tab())));
     }
     assert!(drawn.is_empty(), "{drawn:#?}");

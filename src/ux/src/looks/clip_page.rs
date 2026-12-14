@@ -10,17 +10,19 @@ use llamatron_model::objects::scene::chains_tab;
 use llamatron_session::document::addresses::{ClipRef, GeneratorOwner};
 use llamatron_session::document::generator_address::GeneratorAddress;
 use llamatron_session::document::Document;
-use llamatron_strings::text::window::{MSG_WINDOW_ADD_ROW, MSG_WINDOW_CLIP_CAPTION};
+use llamatron_strings::text::window::MSG_WINDOW_CLIP_CAPTION;
 use llamatron_strings::{fill, labels, named};
 
 use crate::description::details::{UiDetailsDescription, UiPageColor, UiPageStripe};
-use crate::description::list::{UiListDescription, UiListHeading};
+use crate::description::list::UiListDescription;
 use crate::looks::details::{describe_sourced_page, UiSourcedPage, UiSourcedTab};
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::page_address::UiPageAddress;
 
-/// The rows a clip's list of patterns shows at once.
-const SHOWN_PATTERNS: u32 = 4;
+/// The rows a clip's list of patterns shows at once, and the cells its box is wide at least, room for a long pattern's
+/// name (the user, 2026-12-14).
+const SHOWN_PATTERNS: u32 = 8;
+const PATTERN_LIST_CELLS: u32 = 40;
 
 /// A clip's page on the tab of a title, else on its Patterns tab; None where the song has no such clip.
 pub fn describe_clip_page(
@@ -106,18 +108,12 @@ pub fn jump_target(
     }
 }
 
-/// The list of the patterns a clip plays, under its heading, the row that adds one last, its rows' targets numbered from a
-/// first.
+/// The list of the patterns a clip plays, under its heading, the row that adds one last, in a box at least as wide as a
+/// long pattern's name, its rows' targets numbered from a first.
 fn patterns_list(names: Vec<String>, first: u32) -> UiListDescription {
-    let mut rows: Vec<Vec<String>> = names.into_iter().map(|name| vec![name]).collect();
-    rows.push(vec![MSG_WINDOW_ADD_ROW.to_string()]);
-    let mut list = UiListDescription::of_rows(rows, first);
-    let title = labels::MSG_PATTERNS_LABEL;
-    let widest = list.headings.first().map_or(0, |heading| heading.cells);
-    let cells = widest.max(u32::try_from(title.chars().count()).unwrap_or(u32::MAX));
-    list.headings = vec![UiListHeading { title: title.to_string(), cells }];
-    if let Some(new_row) = list.rows.last_mut() {
-        new_row.is_new_item = true;
+    let mut list = UiListDescription::adding(labels::MSG_PATTERNS_LABEL, names, first);
+    if let Some(heading) = list.headings.first_mut() {
+        heading.cells = heading.cells.max(PATTERN_LIST_CELLS);
     }
     list.shown_rows = Some(SHOWN_PATTERNS);
     list

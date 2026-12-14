@@ -45,7 +45,7 @@ pub fn matrix_columns() -> Vec<MatrixColumn> {
             setting: DESTINATION.id(),
         },
         MatrixColumn {
-            heading: matrix::text::MSG_POLARITY_HEADING,
+            heading: shown_name(&POLARITY),
             values: every_polarity_label,
             is_picker: true,
             setting: POLARITY.id(),

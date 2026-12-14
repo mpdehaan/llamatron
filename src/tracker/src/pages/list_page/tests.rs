@@ -16,7 +16,6 @@ use crate::keybindings::{
 };
 use crate::keys::constants::keys;
 use crate::main::tracker::Tracker;
-use crate::pages::arrange::arrange_tabs::chain_names;
 use crate::pages::generators::generator_list_page::GeneratorListPage;
 use crate::prelude::*;
 use crate::testing::scenarios::Scenario;
@@ -86,8 +85,7 @@ fn a_chains_step_carried_down_passes_the_step_below_and_stops_at_the_end() {
 }
 
 fn scene_generators(tracker: &Tracker) -> Vec<String> {
-    let chains = GeneratorOwner::Scene(SceneRef { index: 0 }).chains(&tracker.app.session.document);
-    chain_names(chains.as_ref())
+    GeneratorOwner::Scene(SceneRef { index: 0 }).listed(&tracker.app.session.document)
 }
 
 #[test]

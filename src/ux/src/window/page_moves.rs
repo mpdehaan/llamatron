@@ -4,6 +4,8 @@
 //! The moves of a page's cursor: over Arrange's headers and cells, stopping at every edge, and opening a track's, a
 //! scene's or a clip's page; up and down a page's rows and the sidebar's list.
 
+use llamatron_strings::text::labels::MSG_PATTERNS_LABEL;
+
 use crate::actions::UiActionId;
 use crate::description::arrange::UiArrangeDescription;
 use crate::description::details::{UiDetailsDescription, UiFieldChoices, UiFieldControl};
@@ -33,6 +35,8 @@ pub enum UiPageMove {
     Edit(UiFieldName, UiFieldInput),
     /// The cursor goes to a place, and the action of it is done there, such as a `+` cell's adding.
     Act(UiCursorPlace, UiActionId),
+    /// The cursor goes to the row that adds to the page's list, which adds there, as a More Generators tab's does.
+    AddRow(UiCursorPlace),
 }
 
 /// The place an arrow key moves the cursor to over Arrange's grid: Left and Right go on past the `+` columns' empty
@@ -178,17 +182,17 @@ pub fn picked(details: &UiDetailsDescription, name: &UiFieldName) -> Option<UiPa
     Some(UiPageMove::Pick(name.clone(), choices.clone()))
 }
 
-/// The pattern a row of a page's list opens, as a clip's list of patterns does; nothing for the row that adds one or
-/// for any other place.
+/// What a row of a page's list does when pressed: the row that adds one adds there, and a row of a clip's list of
+/// patterns opens its pattern; nothing for any other row or place.
 pub fn opened_from_list(details: &UiDetailsDescription, place: &UiCursorPlace) -> UiPageMove {
     let UiCursorPlace::Row(name) = place else {
         return UiPageMove::Nothing;
     };
-    let rows = details.list.iter().flat_map(|list| &list.rows);
-    let is_pattern = rows.into_iter().any(|row| row.name() == name && !row.is_new_item);
-    if is_pattern {
-        UiPageMove::Open(UiPageAddress::pattern(name))
-    } else {
-        UiPageMove::Nothing
+    let mut rows = details.list.iter().flat_map(|list| &list.rows);
+    let is_patterns = details.chosen_tab().is_some_and(|tab| tab.title == MSG_PATTERNS_LABEL);
+    match rows.find(|row| row.name() == name) {
+        Some(row) if row.is_new_item => UiPageMove::AddRow(place.clone()),
+        Some(_) if is_patterns => UiPageMove::Open(UiPageAddress::pattern(name)),
+        _ => UiPageMove::Nothing,
     }
 }

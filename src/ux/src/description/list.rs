@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The list look: rows of cells in aligned columns, used by the sidebar, a list page and a picker alike.
 
+use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -49,6 +50,21 @@ impl UiListDescription {
             })
             .collect();
         UiListDescription { headings, rows, shown_rows: None, cursor: None, chosen: None }
+    }
+
+    /// A list a page adds to, such as a clip's patterns: each name a row under its title, as wide as the widest of
+    /// them and the title, and the row that adds one last, its rows' targets numbered from a first.
+    pub fn adding(title: &str, names: Vec<String>, first: u32) -> UiListDescription {
+        let mut rows: Vec<Vec<String>> = names.into_iter().map(|name| vec![name]).collect();
+        rows.push(vec![MSG_WINDOW_ADD_ROW.to_string()]);
+        let mut list = UiListDescription::of_rows(rows, first);
+        let widest = list.headings.first().map_or(0, |heading| heading.cells);
+        let cells = widest.max(u32::try_from(title.chars().count()).unwrap_or(u32::MAX));
+        list.headings = vec![UiListHeading { title: title.to_string(), cells }];
+        if let Some(new_row) = list.rows.last_mut() {
+            new_row.is_new_item = true;
+        }
+        list
     }
 
     /// The target of the row at a place in the list.

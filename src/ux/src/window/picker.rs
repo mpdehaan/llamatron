@@ -6,6 +6,8 @@
 //! the sidebar's pattern group shown, a choice field's value, a song of the set, what to export, the kind of a new
 //! generator, or a pattern's group.
 
+use llamatron_session::document::addresses::GeneratorOwner;
+
 use crate::actions::bars::DIALOG_BUTTONS;
 use crate::actions::UiActionStanding;
 use crate::description::button_bar::UiBarButton;
@@ -31,6 +33,8 @@ pub enum UiPickerSubject {
     GeneratorKind,
     PatternGroup(String),
     Question(UiQuestion),
+    /// A generator or a chain for a track, a scene or a clip to list, by its name in the picker's order.
+    ListedGenerator(GeneratorOwner, Vec<String>),
 }
 
 /// How a picker stands: a dropdown under the thing it opened from, or a dialog over the glass with its title and the

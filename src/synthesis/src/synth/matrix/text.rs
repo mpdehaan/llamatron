@@ -16,10 +16,8 @@ pub(crate) const MSG_POLARITY: &str = "Slot {number} polarity";
 pub(crate) const MSG_SHORT_POLARITY: &str = "Polarity";
 pub(crate) static MSG_POLARITY_NAMES: &[(&str, &str)] =
     &[(spec::BIPOLAR, "Bipolar"), (spec::UNIPOLAR, "Unipolar")];
-/// Each polarity as its one-mark cell in the Mod Matrix's table shows it, in the order of their names, and the heading
-/// of that column.
+/// Each polarity as its one-mark cell in the Mod Matrix's table shows it, in the order of their names.
 pub const MSG_POLARITY_MARKS: [&str; 2] = ["±", "+"];
-pub const MSG_POLARITY_HEADING: &str = "±";
 /// A lane's row heading in the table, its number.
 pub const MSG_LANE_LABEL: &str = "{number}";
 /// A Source or Via that reads a MIDI CC, as its cell shows it.

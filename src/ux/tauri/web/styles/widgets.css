@@ -349,6 +349,19 @@
   border: var(--hairline) solid var(--glass-ink);
 }
 
+/* A boxed table's title, flush with its box's left edge with a blank line under it, and a blank line inside the box
+   over its first row (the user, 2026-12-14). */
+.box-title {
+  display: flex;
+  gap: var(--table-gap);
+  margin-bottom: var(--glass-line);
+  text-transform: uppercase;
+}
+
+.table > .scroll-box {
+  padding-top: var(--glass-line);
+}
+
 .scroll-area {
   overflow: auto;
   scrollbar-width: none;
