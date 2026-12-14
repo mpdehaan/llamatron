@@ -29,7 +29,7 @@ use crate::keys::chords::UiKeyChord;
 use crate::keys::constants::{DOWN, ENTER, F1};
 use crate::testing::constants::{CAPTURE_SCENE, CAPTURE_TRACK};
 use crate::testing::UiDescriptionReader;
-use crate::window::input::{UiChosenAction, UiClickCount, UiUserInput};
+use crate::window::input::{UiChosenAction, UiClickCount, UiKeyRegion, UiRegionClick, UiUserInput};
 use crate::window::UiWindow;
 
 /// The tracker's export categories the File menu's Export lists by their own words, by their place in its list.
@@ -114,6 +114,20 @@ fn a_bar_never_shows_the_actions_of_two_pages() {
         owners.retain(|owner| *owner != UiActionOwner::Window);
         assert!(owners.len() <= 1, "{owners:?}");
     }
+}
+
+/// The legend shows the page's own keys wherever the keys are: in the sidebar's list it is the page's as on the page.
+#[test]
+fn the_legend_shows_the_pages_keys_while_the_keys_are_in_the_sidebar() {
+    let mut window = UiWindow::default();
+    let on_page = UiKeyLegend::of(&window).keys;
+    assert!(!on_page.is_empty(), "Arrange has keys of its own");
+    window.perform(UiUserInput::Region(UiRegionClick { region: UiKeyRegion::List }));
+    assert_eq!(
+        UiKeyLegend::of(&window).keys,
+        on_page,
+        "the sidebar's keys leave the page's legend as it is"
+    );
 }
 
 #[test]

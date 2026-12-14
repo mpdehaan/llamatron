@@ -7,7 +7,7 @@
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::actions::{is_page_key, taking_keys, UiUserAction};
+use crate::actions::{is_page_key, taking_keys_from, UiActionScope, UiUserAction};
 use crate::keys::chords::UiKeyChord;
 use crate::window::UiWindow;
 
@@ -34,16 +34,18 @@ pub struct UiLegendKey {
 }
 
 impl UiKeyLegend {
-    /// The legend at the glass's foot: the page's own keys that apply where the person is, none of the window's own
+    /// The legend at the glass's foot: the page's own keys that apply on it, wherever the keys are (the user,
+    /// 2026-12-13), none of the window's own
     /// (which work everywhere), none whose action a button or a menu shows, and none pressed with Space or ENTER, which
     /// act everywhere (the user, 2026-12-12).
     pub fn of(window: &UiWindow) -> UiKeyLegend {
         let is_shown = |action: &&UiUserAction| {
             is_page_key(action.id) && !action.keys.iter().any(|key| EVERYWHERE_KEYS.contains(key))
         };
-        let keys = taking_keys(window).filter(is_shown).filter_map(|action| {
-            Some(UiLegendKey { keys: action.shown_keys()?, title: action.title.to_string() })
-        });
+        let keys =
+            taking_keys_from(window, UiActionScope::Page).filter(is_shown).filter_map(|action| {
+                Some(UiLegendKey { keys: action.shown_keys()?, title: action.title.to_string() })
+            });
         let is_pattern = window.page_address().is_pattern();
         let lines = if is_pattern { PATTERN_LEGEND_LINES } else { LEGEND_LINES };
         UiKeyLegend { keys: keys.collect(), lines }

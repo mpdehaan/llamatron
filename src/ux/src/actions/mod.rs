@@ -335,7 +335,14 @@ pub fn standing(window: &UiWindow, id: UiActionId) -> UiActionStanding {
 /// the page, its tab, view or area first, the window's last; a page's own action takes its keys over the window's, as
 /// the Draws page's Space does over Play, the window's action then taking none.
 pub fn taking_keys(window: &UiWindow) -> impl Iterator<Item = &'static UiUserAction> {
-    let scope = window.key_scope();
+    taking_keys_from(window, window.key_scope())
+}
+
+/// The actions the keys would reach from a scope and that apply, as `taking_keys` orders them.
+pub fn taking_keys_from(
+    window: &UiWindow,
+    scope: UiActionScope,
+) -> impl Iterator<Item = &'static UiUserAction> {
     let reached = UiActionOwner::ALL
         .into_iter()
         .filter(move |owner| owner.is_reached_from(scope) && owner.is_shown(window));

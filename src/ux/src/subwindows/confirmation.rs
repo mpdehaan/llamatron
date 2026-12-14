@@ -63,6 +63,10 @@ pub struct UiConfirmation {
     pub opens: Option<String>,
 }
 
+/// The answers' titles under a confirmation that asks for something typed, such as a number or a name: OK and Cancel,
+/// in place of YES and NO (the user, 2026-12-13).
+const TYPING_ANSWERS: [&str; 2] = [ActionTitle::OK, ActionTitle::CANCEL];
+
 impl UiConfirmation {
     /// A field's value typed in a box, as the text UI's prompt types it: titled as the field's prompt, its value first.
     pub fn typing(title: &str, text: String, field: UiFieldName) -> UiConfirmation {
@@ -132,8 +136,13 @@ impl UiConfirmation {
     pub fn subwindow(&self) -> UiSubwindowDescription {
         let look = lines_look(&self.lines);
         let ids = CONFIRM_BUTTONS.iter().copied().flatten();
-        let buttons =
+        let mut buttons: Vec<UiBarButton> =
             ids.filter_map(|id| UiBarButton::of(*id, UiActionStanding::Applies)).collect();
+        if self.text.is_some() {
+            for (button, title) in buttons.iter_mut().zip(TYPING_ANSWERS) {
+                button.title = title.to_string();
+            }
+        }
         let text_box =
             self.text.clone().map(|text| UiTextBox { target: UiTargetId(BOX_TARGET), text });
         UiSubwindowDescription::dialog(&self.title, look, buttons)
@@ -170,4 +179,31 @@ impl UiConfirmation {
 fn lines_look(lines: &[String]) -> UiPageDescription {
     let rows = lines.iter().map(|line| vec![line.clone()]).collect();
     UiPageDescription::List(UiListDescription::of_rows(rows, FIRST_LINE_TARGET))
+}
+
+#[cfg(test)]
+mod tests {
+    use llamatron_strings::text::window::ActionTitle;
+
+    use super::{UiConfirmation, TYPING_ANSWERS};
+    use crate::description::subwindow::UiSubwindowDescription;
+    use crate::window::cursor_place::UiFieldName;
+
+    /// The titles of a confirmation's answers, as its dialog shows them.
+    fn answers(confirmation: &UiConfirmation) -> Vec<String> {
+        let UiSubwindowDescription::Open { buttons, .. } = confirmation.subwindow() else {
+            panic!("a confirmation opens a dialog");
+        };
+        buttons.into_iter().map(|button| button.title).collect()
+    }
+
+    /// A dialog that asks for a value typed answers OK and Cancel; one that only asks answers YES and NO.
+    #[test]
+    fn a_typed_value_is_answered_ok_or_cancel_and_a_question_yes_or_no() {
+        let field = UiFieldName { heading: None, label: String::from("Tempo") };
+        let typing = UiConfirmation::typing("Tempo", String::from("120"), field);
+        assert_eq!(answers(&typing), TYPING_ANSWERS);
+        let asking = UiConfirmation::asking("Delete?", Vec::new(), None, ActionTitle::OK);
+        assert_ne!(answers(&asking), TYPING_ANSWERS);
+    }
 }
