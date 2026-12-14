@@ -29,11 +29,9 @@
 }
 
 :root {
-  /* The case, flat black, and the panels set into it, flat against each other with no line between them: depth by
-     shading, never borders. */
-  --case: #0a0b0c;
-  --panel-top: #22262b;
-  --panel-bottom: #1b1e22;
+  /* The case, pure black, the top bar, the sidebar, the page and the info bar set into it in the same black, with no
+     line between them. */
+  --case: #000000;
   /* Every button's outline in the window, brighter than a panel, so that a button reads as one. */
   --button-outline: #6a727d;
   --panel-shadow: 0 6px 18px rgb(0 0 0 / 35%);
@@ -107,8 +105,16 @@
     var(--glass-scanline) calc(var(--glass-scanline-pitch) - var(--hairline)),
     var(--glass-scanline) var(--glass-scanline-pitch)
   );
+  /* The same lines over what the glass fills dark, the backlight showing between its rows of dots. */
+  --ink-scanline: rgb(255 255 255 / 9%);
+  --ink-scanlines: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(var(--glass-scanline-pitch) - var(--hairline)),
+    var(--ink-scanline) calc(var(--glass-scanline-pitch) - var(--hairline)),
+    var(--ink-scanline) var(--glass-scanline-pitch)
+  );
   --glass-corner: 6px;
-  --glass-margin: 36px;
   --glass-padding: 24px;
   --glass-line: 24px;
   /* One character cell of the glass's pixel type, the unit every measure from Rust counts in. */
@@ -157,6 +163,10 @@
   /* The shell's regions: the top bar with its clock on glass beside Play and Stop, the info bar's glass, the sidebar
      and the stripe. */
   --gap: 8px;
+  /* The one margin of the window: from its edge to every glass, and between any two glasses side by side or one
+     above the other. The window's padding and the page glass's margins are that margin less the panels' own gap. */
+  --case-margin: 25px;
+  --page-glass-near: calc(var(--case-margin) - var(--gap));
   --top-bar-height: 52px;
   /* The set's file name's box and the song's button, each its own width, so that nothing after them moves; and the
      ink of a name whose set or song has changes not saved. */
@@ -214,19 +224,17 @@
   /* A dropdown, touching the thing it opened from: its padding, and the most lines it shows before it scrolls. */
   --dropdown-padding: var(--gap);
   --dropdown-most-height: calc(var(--glass-line) * 12);
-  /* The circuit board under the glass, seen while the box turns on and off: sharp, its colors and contrast kept, a little smaller than the window as further away, moving a little against the
-     pointer; what shows round it; the silkscreen's weight; a lit segment of its red display. The unlit glass: its
+  /* The circuit board under the glass, seen while the box turns on and off: sharp, its colors and contrast kept, a little smaller than the window as further away, fixed in its case; what shows round it; the silkscreen's weight; a lit segment of its red display. The unlit glass: its
      faint cool tint, the shadow its bezel casts onto the board below its edges with the bright rim of its top edge,
-     and the room's light reflected in it. How bright the backlight's glow peaks and how far it spreads. The main
+     and the room's light reflected in it. The main
      glass's dots: unlit, then the title screen's darkest and lightest shades, the others between, and the faint
-     shadow a lit dot casts on the backlight. The well the board lies in: how deep its walls show at the largest, how
-     far they lean with the pointer, and their colors, the top wall lit and darkening into shade, the right wall in
+     shadow a lit dot casts on the backlight. The well the board lies in: how deep its walls show at the largest, and
+     their colors, the top wall lit and darkening into shade, the right wall in
      shade, never deeper than a share of its pane's height. The glass's sheen while the box is off: its band, its bright top edge, how far it slides with the pointer
      and how fast it comes and goes. The program's name's glow while the box is off or turning on; and how fast a
      status light flickers as the box turns off. */
   --well-depth-most: 22px;
   --well-share: 0.25;
-  --well-lean: 0.4;
   --well-lit: #4b5448;
   --well-shade: #161a15;
   --well-side: #2a3028;
@@ -238,7 +246,6 @@
   --board-brightness: 0.95;
   --board-saturation: 1.05;
   --board-scale: 0.97;
-  --board-parallax: 10px;
   --board-depth: #06140c;
   --board-silk-weight: 600;
   --display-lit: #ff3a1e;
@@ -250,8 +257,6 @@
     linear-gradient(108deg, rgb(255 255 255 / 0%) 55%, rgb(255 255 255 / 6%) 58%, rgb(255 255 255 / 2%) 66%,
       rgb(255 255 255 / 0%) 67%),
     linear-gradient(180deg, rgb(255 255 255 / 7%), rgb(255 255 255 / 0%) 12%);
-  --glow-peak: 0.35;
-  --glow-spread: 28px;
   --dot-unlit: rgb(27 40 16 / 7%);
   --dot-dark: #1b2810;
   --dot-lightest: #d4e29a;

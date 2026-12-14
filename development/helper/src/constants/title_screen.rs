@@ -50,8 +50,9 @@ pub(crate) const STAR_SHARE: f64 = 0.008;
 pub(crate) const STAR: f64 = 1.0;
 pub(crate) const STAR_SEED: u64 = 0x5_7a25;
 /// The icon's own stars hidden on the title screen, by the icon's row and column: the one beside the second L of
-/// the splash's letters, where it reads as part of the letter.
-pub(crate) const HIDDEN_STARS: &[(usize, usize)] = &[(18, 29)];
+/// the splash's letters, where it reads as part of the letter, and the bright one under the first L, in the
+/// scanner's sweep, where it makes the sweep look off center.
+pub(crate) const HIDDEN_STARS: &[(usize, usize)] = &[(18, 29), (23, 23)];
 /// The shades a pixel is written in, the darkest first, and the curve lightness is raised by to reach them, lifting
 /// the dark sky's fade off the darkest shade.
 pub(crate) const SHADES: &[u8; 16] = b"0123456789abcdef";

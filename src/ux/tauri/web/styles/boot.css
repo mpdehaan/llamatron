@@ -4,7 +4,7 @@
 /* The box turning on and off (src/shell/Boot.tsx): a layer over the window, the circuit board seen deep under clear
    glass through every pane, each pane's glass over it with its tint, its reflections and the shadow its bezel casts
    down onto the board, its backlight rising and fading, the main glass's dots, and the program's name glowing while
-   the box is off or turning on. The layer's numbers come from its clock: --board-lit, --phosphor, --glow,
+   the box is off or turning on. The layer's numbers come from its clock: --board-lit, --phosphor,
    --lights-on and --cover, each 0 to 1 but the lights lit, a count. */
 
 .boot {
@@ -21,15 +21,14 @@
   background: var(--board-depth);
 }
 
-/* The board, further down than the glass: sharp, a little smaller, moving a little against the pointer; its colors
-   and contrast as they are. */
+/* The board, further down than the glass and fixed in its case: sharp, a little smaller; its colors and contrast as
+   they are. */
 .board {
   position: absolute;
   inset: 0;
   opacity: var(--board-lit);
   filter: brightness(var(--board-brightness)) saturate(var(--board-saturation));
-  transform: translate(calc(var(--tilt-x) * var(--board-parallax)), calc(var(--tilt-y) * var(--board-parallax)))
-    scale(var(--board-scale));
+  transform: scale(var(--board-scale));
 }
 
 /* The board's picture and, over it, what the page lights and the printed words, each filling the board as the other
@@ -92,13 +91,13 @@
   }
 }
 
-/* A pane's glass: clear, faintly tinted; its backlight rising to cover the board, its glow peaking and settling. */
+/* A pane's glass: clear, faintly tinted; its backlight rising to cover the board, straight to its own green. */
 .boot-pane {
   position: fixed;
   box-sizing: border-box;
   border-radius: var(--glass-corner);
   background: var(--glass-clear);
-  box-shadow: var(--glass-bezel), 0 0 calc(var(--glow) * var(--glow-spread)) var(--glass-backlight);
+  box-shadow: var(--glass-bezel);
   overflow: hidden;
 }
 
@@ -109,16 +108,14 @@
   z-index: 1;
   background: var(--glass-backlight);
   opacity: var(--phosphor);
-  filter: brightness(calc(1 + var(--glow) * var(--glow-peak)));
 }
 
 /* The well the board lies in, a few inches below the glass: its top wall, lit, darkening as it goes down, and its
-   right wall in shade, each as deep as the pane's depth, leaning with the pointer as the board does, so that the eye
-   sees down past the glass. */
+   right wall in shade, each as deep as the pane's depth, so that the eye sees down past the glass. */
 .boot-pane {
   --well-depth: min(var(--well-depth-most), calc(var(--pane-height) * var(--well-share)));
-  --well-top: max(0px, calc(var(--well-depth) * (1 + var(--tilt-y) * var(--well-lean))));
-  --well-right: max(0px, calc(var(--well-depth) * (1 - var(--tilt-x) * var(--well-lean))));
+  --well-top: var(--well-depth);
+  --well-right: var(--well-depth);
 }
 
 .well-top,

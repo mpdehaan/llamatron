@@ -214,7 +214,23 @@ function drumsPartedOnce(glass: HTMLElement): string[] {
   return count === 1 ? [] : [`10: ${count} columns carry the line before the drums`];
 }
 
-/** What breaks the rules on the glass the person sees (1, 2, 3, 6, 7, 8, 9 and 10) and on the sidebar (3, 6, 7 and 8). */
+/** Rule 11: the sidebar's foot, its buttons or else its glass, ends on the line the page's glass ends on. */
+function bottomsMeet(sidebar: HTMLElement): string[] {
+  const foot = sidebar.lastElementChild?.getBoundingClientRect();
+  const page = document.querySelector('.glass-stack')?.getBoundingClientRect();
+  if (!foot || !page) return [];
+  return isOneEdge([foot.bottom, page.bottom]) ? [] : [`11: the sidebar ends at ${foot.bottom}, the page's glass at ${page.bottom}`];
+}
+
+/** Rule 12: the status bar's glass ends on the right where the page's glass does. */
+function rightsMeet(): string[] {
+  const status = document.querySelector('.info-lcd')?.getBoundingClientRect();
+  const page = document.querySelector('.glass-stack')?.getBoundingClientRect();
+  if (!status || !page) return [];
+  return isOneEdge([status.right, page.right]) ? [] : [`12: the status bar ends at ${status.right}, the page's glass at ${page.right}`];
+}
+
+/** What breaks the rules on the glass the person sees (1, 2, 3, 6, 7, 8, 9, 10, 11 and 12) and on the sidebar (3, 6, 7 and 8). */
 export function brokenRules(): string[] {
   const glass = shownGlass();
   const sidebar = document.querySelector<HTMLElement>('.sidebar');
@@ -228,7 +244,7 @@ export function brokenRules(): string[] {
     ...oneCursor(cursorRegion, fewestCursors),
   ];
   const onSidebar = everywhere(sidebar, list, LIST_FEWEST_CURSORS).map((problem) => `sidebar: ${problem}`);
-  const drawn = [...drawingsSitInOneGrid(glass), ...drumsPartedOnce(glass)];
+  const drawn = [...drawingsSitInOneGrid(glass), ...drumsPartedOnce(glass), ...bottomsMeet(sidebar), ...rightsMeet()];
   const onGlass = everywhere(glass, glass, GLASS_FEWEST_CURSORS);
   return [...rowsAlign(glass), ...columnsMeasure(glass), ...onGlass, ...drawn, ...onSidebar];
 }

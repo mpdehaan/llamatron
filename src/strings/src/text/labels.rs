@@ -80,7 +80,7 @@ pub const MSG_FOLLOW_ACTION_LABEL: &str = "Follow action";
 pub const MSG_DEFAULT_FOLLOW_ACTION_LABEL: &str = "Follow action";
 pub const MSG_LAUNCH_TOGETHER_LABEL: &str = "Launch together";
 pub const MSG_SCENE_SECTION_LABEL: &str = "Section";
-pub const MSG_NO_FILE_CRUMB: &str = "(unsaved)";
+pub const MSG_NO_FILE_CRUMB: &str = "(unsaved set)";
 pub const MSG_EDITING_CAPTION: &str = "EDITING {what}: {name}";
 /// A generator built into a track or a clip, which has no name: what holds it, its name, and the generator's kind.
 pub const MSG_EDITING_BUILT_IN_CAPTION: &str = "EDITING {kind} {name} {what}";

@@ -16,19 +16,13 @@ body {
   cursor: default;
 }
 
+/* The case shows round the panels, the same margin on every side. */
 #window {
   display: flex;
   flex-direction: column;
   height: 100%;
+  padding: var(--page-glass-near);
   box-sizing: border-box;
-}
-
-/* The regions stand flat against each other, square, panels set into one dark case, with no line between them. */
-.top-bar,
-.sidebar,
-.page-frame,
-.info-bar {
-  background: linear-gradient(to bottom, var(--panel-top), var(--panel-bottom));
 }
 
 /* Every button off the glass, raised as a calculator's key, sunk while pressed; one on the glass is drawn as the
@@ -268,12 +262,14 @@ body {
   min-height: 0;
 }
 
+/* The sidebar's foot, its buttons or else its glass, ends on the line the page's glass ends on. */
 .sidebar {
   display: flex;
   flex-direction: column;
   gap: var(--gap);
   width: var(--sidebar-width);
   padding: var(--gap);
+  padding-bottom: var(--page-glass-near);
   box-sizing: border-box;
   flex-shrink: 0;
 }
@@ -493,9 +489,11 @@ body {
 
 /* A dialog's tabs' looks stacked in one place, those not shown unseen, so that the dialog takes its largest tab's
    size and keeps it whichever tab is shown. */
+/* A dialog's text starts at its tabs' left edge, as one column. */
 .subwindow .tab-looks {
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  padding-inline: 0;
 }
 
 .subwindow .tab-look {
@@ -574,7 +572,7 @@ body {
 
 /* The stripe spans the glass under it edge to edge, so that every page, Arrange's included, is the same width. */
 .stripe {
-  margin: 0 var(--glass-margin);
+  margin: 0 var(--gap) 0 var(--page-glass-near);
   height: var(--stripe-height);
   line-height: var(--stripe-height);
   padding: 0 calc(var(--gap) * 2);

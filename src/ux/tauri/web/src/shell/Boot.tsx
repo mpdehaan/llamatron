@@ -58,7 +58,7 @@ let longestFrameAt = 0;
 /** The lights the board has: the power light, then the status lights. */
 const lightCount = (liveArt.match(/class="light /g) ?? []).length;
 
-/** How long the boot plays, every stage to the end of its glow's settling, in ms. */
+/** How long the boot plays, every stage to the end of its settling into the window, in ms. */
 function bootLength({ times }: UiBootDescription): number {
   return times.dark + times.power + times.self_test + times.splash_delay + times.splash + times.settle;
 }
@@ -68,7 +68,7 @@ function share(time: number, start: number, length: number): number {
   return Math.min(1, Math.max(0, (time - start) / Math.max(length, 1)));
 }
 
-/** The look at a time into the boot: how lit the board is, how far the backlight has risen and how far its glow, how
+/** The look at a time into the boot: how lit the board is, how far the backlight has risen, how
  * many lights are lit, which of the boot's stages it is, how lit the title screen's and the splash's dots are, which splash
  * frame shows, what the red display shows, and how much of the window the layer still covers. */
 function bootLook(time: number, boot: UiBootDescription) {
@@ -91,7 +91,6 @@ function bootLook(time: number, boot: UiBootDescription) {
   return {
     board: share(time, power, times.power),
     phosphor: rise,
-    glow: time < settle ? rise : 1 - settling,
     lights: time < power ? 0 : time < selfTest ? 1 : lightCount,
     stage: stages.find(([start]) => time >= start)?.[1] ?? 'dark',
     scene: share(time, phosphor + times.logo_delay, times.logo_fade),
@@ -125,7 +124,6 @@ function shutdownLook(time: number, { shutdown }: UiBootDescription): Look {
 const OFF_LOOK: Look = {
   board: 1,
   phosphor: 0,
-  glow: 0,
   lights: 0,
   stage: 'off',
   scene: 0,
@@ -163,7 +161,6 @@ function Layer({ look, boot }: { look: Look; boot: UiBootDescription }) {
   const style = {
     '--board-lit': look.board,
     '--phosphor': look.phosphor,
-    '--glow': look.glow,
     '--lights-on': look.lights,
     '--cover': look.cover,
     '--tilt-x': tilt.x,

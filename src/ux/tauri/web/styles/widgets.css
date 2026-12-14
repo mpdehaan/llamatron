@@ -560,3 +560,29 @@
 .drums-start {
   border-left: var(--arrange-divider-width) solid var(--arrange-divider);
 }
+
+/* Nothing on the glass is smooth: whatever it fills shows the lines of its dots, dark over the backlight and light
+   over the ink, fixed to the window so that they run on unbroken from one fill to the next. Last of the sheets, so that
+   no fill's shorthand clears them. */
+.corner,
+.track-header,
+.scene-header,
+.subwindow {
+  background-image: var(--glass-scanlines);
+  background-attachment: fixed;
+}
+
+.chevron,
+.tab.chosen,
+.tab.cursor,
+.field.cursor,
+.table-row.cursor,
+.arrange-grid .cursor,
+.legend-keys,
+.subwindow .bar-button.cursor,
+.info-bar.refusal .info-lcd,
+.toggle.on,
+.gauge .segment.lit {
+  background-image: var(--ink-scanlines);
+  background-attachment: fixed;
+}
