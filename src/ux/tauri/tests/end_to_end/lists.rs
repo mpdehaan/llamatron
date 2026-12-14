@@ -305,14 +305,15 @@ pub(crate) fn a_click_gives_the_keys_to_where_it_lands_the_arrows_moving_on_from
         );
         tour.press(&["Escape"]);
     }
+    // The keys still in the list, the glass shows no cursor until a click on Arrange's first track gives it the keys.
     let on_glass: UiCursorWords = tour.ask(&UiDoorStep::Cursor);
-    let Some(clicked) = on_glass.text.clone() else {
-        return tour.fault("the glass shows no cursor");
-    };
+    tour.expect(on_glass.text.is_none(), format!("the glass shows {:?} too", on_glass.text));
+    let clicked = crate::capture_arrange().tracks().next().map(|track| track.name.clone());
+    let clicked = clicked.unwrap_or_default();
     tour.click(&clicked);
     let moved = cursor_after(tour, &["ArrowRight"]);
     tour.expect(
-        moved.text.is_some() && moved.text != on_glass.text,
+        moved.text.is_some() && moved.text.as_ref() != Some(&clicked),
         format!("Right after a click on {clicked} is on {:?}", moved.text),
     );
     tour.stop();

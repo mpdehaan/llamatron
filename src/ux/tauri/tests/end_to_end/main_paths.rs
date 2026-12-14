@@ -8,7 +8,9 @@
 //! ENTER and by J where J applies there, a clip's pattern by J from the clip's page; the first row of every sidebar
 //! mode, opened the same three ways; a track's number field stepped, cleared, typed and refused past its end; every
 //! button of the top bar but those that sound or ask the system for a file;
-//! the power button, the box switched off and woken by a click on a cell and by a key, the window then as before;
+//! the power button, the box switched off and woken by a click on a cell and by a key, the window then as before; the
+//! keys from a scene's header to the power button, and at every step one thing at most under the keys' cursor and no
+//! button holding the web engine's focus;
 //! the keys list opened and closed; a scale added from the sidebar, renamed and deleted. Each page is left by ESC or by the back arrow, in turn, back to Arrange; Arrange
 //! must open a track again after each button and dialog. Every kind of page the captures hold must have been opened.
 
@@ -86,9 +88,13 @@ struct UiMainPaths<'a> {
 }
 
 impl UiMainPaths<'_> {
-    /// The caption of the page shown, empty on Arrange: read alone, the window's other rules being the tour's.
+    /// The caption of the page shown, empty on Arrange, read with where the keys are shown (one thing at most under the
+    /// keys' cursor, the web engine's focus on no button), the window's other rules being the tour's.
     fn caption(&mut self) -> String {
         let report: UiStopReport = self.tour.ask(&UiDoorStep::Stop);
+        for problem in report.focus_problems() {
+            self.tour.fault(problem);
+        }
         report.covering.caption
     }
 
@@ -230,6 +236,7 @@ pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
     }
     every_top_bar_button_answers_and_arrange_still_opens(&mut walk);
     the_whole_window_is_reached_by_the_arrows_alone(&mut walk);
+    the_keys_leave_a_scene_for_the_power_button_one_thing_under_the_cursor_at_each_step(&mut walk);
     the_export_dialog_lists_every_export_and_cancel_closes_it(&mut walk);
     the_song_list_closes_when_the_pointer_leaves_it(&mut walk);
     boot::the_power_button_switches_the_box_off_and_a_click_or_a_key_wakes_it(
@@ -437,6 +444,30 @@ fn the_whole_window_is_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) {
         .expect(back.as_deref() == Some("Power"), format!("Up from the icons reaches {back:?}"));
     walk.tour.press(&[DOWN]);
     the_sidebars_foot_is_reached_by_the_arrows_alone(walk);
+}
+
+/// From a scene's header the keys cross Left to the sidebar and climb Up to the power button, and at each step one
+/// thing at most shows the keys' cursor, so that ENTER never presses what the person cannot see is chosen (the scene's
+/// header stayed lit while the power button took ENTER).
+fn the_keys_leave_a_scene_for_the_power_button_one_thing_under_the_cursor_at_each_step(
+    walk: &mut UiMainPaths<'_>,
+) {
+    let scene = arrange_things().get(1).cloned().unwrap_or_default();
+    walk.tour.click(&scene);
+    walk.tour.press(&[LEFT]);
+    walk.caption();
+    for _ in 0..PRESSES_TO_AN_EDGE {
+        walk.tour.press(&[UP]);
+        walk.caption();
+    }
+    let on = walk.keys_cursor().top_bar;
+    walk.tour.expect(on.as_deref() == Some("Power"), format!("Up from the sidebar reaches {on:?}"));
+    walk.tour.press(&[DOWN]);
+    // Climbing the sidebar's list showed each row's page over Arrange, which ESC closes.
+    while walk.can_go_back() {
+        walk.tour.press(&[ESC]);
+    }
+    walk.arrange_still_opens("the keys' climb from a scene to the power button");
 }
 
 /// In the Patterns mode, Down off its list's end reaches the foot's buttons, every one of which Left and Right reach,

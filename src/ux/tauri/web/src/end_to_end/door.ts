@@ -868,11 +868,32 @@ function tabTitles(kind: 'sides' | 'tabs'): string[] {
   return [...titles].map((title) => title.textContent ?? '');
 }
 
+/** Every thing the window shows under the keys' cursor where the keys are: in the subwindow open, which alone takes
+ * them, what it opened from still showing its own; else anywhere a person sees it (on the glass shown, not one covered by it,
+ * and off the glass), by its words or its classes. */
+function cursors(): string[] {
+  const glass = shownGlass();
+  const isSeen = (element: Element) => [null, glass].includes(element.closest<HTMLElement>('.glass'));
+  const keys = document.querySelector('.subwindow, .dropdown') ?? document;
+  return [...keys.querySelectorAll('.cursor')].filter(isSeen).map((element) => words(element) ?? element.className);
+}
+
+/** The thing holding the web engine's focus, by its classes, where it is anything but the page itself or a text box,
+ * which alone may hold it; none where nothing else does. */
+function focused(): string | null {
+  const element = document.activeElement;
+  if (!element || element === document.body || element instanceof HTMLInputElement) return null;
+  return element.className || element.tagName;
+}
+
 /** Everything one stop of a walk through the window reads at once: the regions' boxes, the layout rules broken, the
  * key legend, the top bar, the tabs drawn without an icon, the buttons silent under the pointer, how the page area is
- * covered, what the glass shows, and the titles of its sides and tabs. */
+ * covered, what the glass shows, the titles of its sides and tabs, what shows the keys' cursor, and what holds the web
+ * engine's focus. */
 function stop(): object {
   return {
+    cursors: cursors(),
+    focused: focused(),
     regions: regions(),
     layout: brokenRules(),
     legend: legend(),

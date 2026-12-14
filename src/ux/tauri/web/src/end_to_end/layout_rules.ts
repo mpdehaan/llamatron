@@ -23,7 +23,6 @@ const SHARED_BORDER = 1;
 /** The most cursors a region shows; the fewest the glass shows, and the sidebar's list, which shows none until its
  * row's page is shown. */
 const MOST_CURSORS = 1;
-const GLASS_FEWEST_CURSORS = MOST_CURSORS;
 const LIST_FEWEST_CURSORS = 0;
 
 /** The glass the person sees: the one on top, never one sliding away. */
@@ -169,9 +168,9 @@ function cutNamesCarryTheirWhole(region: HTMLElement): string[] {
     .map((element) => `7: "${element.textContent}" is cut without "…" and its whole name`);
 }
 
-/** Rule 8: one cursor shows in the region that has it, at most one in the sidebar's list, which shows none until its
- * row's page is the one shown; a region with nothing a cursor stands on, such as a drawing as the terminal draws it,
- * has none. */
+/** Rule 8: one cursor shows in the region that has the keys and none in any other, at most one in the sidebar's list,
+ * which shows none until its row's page is the one shown; a region with nothing a cursor stands on, such as a drawing
+ * as the terminal draws it, has none. */
 function oneCursor(region: HTMLElement, fewest: number): string[] {
   if (region.querySelector('[data-target]') === null) return [];
   const count = region.querySelectorAll('.cursor').length;
@@ -262,7 +261,9 @@ export function brokenRules(): string[] {
   ];
   const onSidebar = everywhere(sidebar, list, LIST_FEWEST_CURSORS).map((problem) => `sidebar: ${problem}`);
   const drawn = [...drawingsSitInOneGrid(glass), ...drumsPartedOnce(glass), ...bottomsMeet(sidebar), ...rightsMeet()];
-  const onGlass = everywhere(glass, glass, GLASS_FEWEST_CURSORS);
+  // The glass shows the keys' cursor only while the keys are on the page: neither in the sidebar nor on the top bar.
+  const isKeysOnPage = !sidebar.dataset.keysIn && !document.querySelector('.top-bar .cursor');
+  const onGlass = everywhere(glass, glass, isKeysOnPage ? MOST_CURSORS : 0);
   const across = [...setNameOverGlass(), ...clockOverGlass()];
   return [...rowsAlign(glass), ...columnsMeasure(glass), ...onGlass, ...drawn, ...onSidebar, ...across];
 }

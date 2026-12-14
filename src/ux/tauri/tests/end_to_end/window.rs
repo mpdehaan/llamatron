@@ -6,7 +6,8 @@
 //! gives it;
 //! the top bar reads in its order from its left, its clock stands farthest right, Preview pattern shows only where it
 //! applies and nothing else in the bar moves;
-//! the layout rules hold; every tab shows its icon; every button and icon outside the glass says what it does under the
+//! the layout rules hold; one thing at most shows the keys' cursor, and nothing but a text box holds the web engine's
+//! focus; every tab shows its icon; every button and icon outside the glass says what it does under the
 //! pointer; a details page covers the page area whole with its stripe, its back arrow and the caption naming what it
 //! edits first on the glass, and Arrange stands whole in place. Measured only when asked, in the real window: a key's
 //! answer is painted inside the budget.
@@ -33,9 +34,12 @@ const MOVABLE: [&str; 3] = ["PreviewPattern", "Play", "Listen"];
 
 /// Everything one stop of the tour reads at once: the regions' boxes, the layout rules broken, the key legend, the top
 /// bar, the tabs drawn without an icon, the buttons silent under the pointer, how the page area is covered, what the
-/// glass shows, and the titles of its sides and tabs.
+/// glass shows, the titles of its sides and tabs, everything that shows the keys' cursor, and what holds the web
+/// engine's focus other than the page or a text box.
 #[derive(Deserialize, Debug)]
 pub(crate) struct UiStopReport {
+    cursors: Vec<String>,
+    focused: Option<String>,
     regions: UiRegionBoxes,
     layout: Vec<String>,
     legend: UiShownLegend,
@@ -184,7 +188,24 @@ pub(crate) fn stop_problems(
     problems
         .extend(report.untitled.iter().map(|thing| format!("{thing} is silent under the pointer")));
     problems.extend(covering_problems(&report.covering));
+    problems.extend(report.focus_problems());
     problems
+}
+
+impl UiStopReport {
+    /// What is wrong with where the keys are shown: more than one thing under the keys' cursor, or anything but a text
+    /// box holding the web engine's focus, which would take a key from llamatron.
+    pub(crate) fn focus_problems(&self) -> Vec<String> {
+        let mut problems = Vec::new();
+        if self.cursors.len() > 1 {
+            problems
+                .push(format!("more than one thing shows the keys' cursor: {:?}", self.cursors));
+        }
+        if let Some(element) = &self.focused {
+            problems.push(format!("{element} holds the web engine's focus"));
+        }
+        problems
+    }
 }
 
 /// What is wrong with the legend: a key cut, keys other than the page's own first ones, more lines than the window

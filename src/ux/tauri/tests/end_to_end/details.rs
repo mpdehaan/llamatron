@@ -236,7 +236,8 @@ fn a_click_where_nothing_is_to_be_clicked_gives_the_keys_to_the_page_or_the_side
     tour.press(&["ArrowDown"]);
     let in_sidebar: UiDetailsCursorWords = tour.ask(&UiDoorStep::Cursor);
     tour.expect(in_sidebar.sidebar.is_some(), "the keys went to the page, not the sidebar clicked");
-    tour.press(&["Escape"]);
+    // The page's cursor shows again once Right gives the page back the keys.
+    tour.press(&["Escape", "ArrowRight"]);
     let back: UiDetailsCursorWords = tour.ask(&UiDoorStep::Cursor);
     tour.expect(back.text == opened.text, "ESC from the row's page leaves the page under it moved");
     let _: UiDetailsCursorWords = tour.ask(&UiDoorStep::ClickBlank { in_sidebar: false });

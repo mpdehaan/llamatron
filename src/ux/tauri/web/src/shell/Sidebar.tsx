@@ -10,7 +10,8 @@
 // text does; the list on a pane of glass, scrolling inside it, its text arrows standing only where it holds more than
 // it shows; and at its foot the mode's buttons, large,
 // two a row, each its icon and its word, the one under the keys' cursor in the cursor's color while the keys are there.
-// A mode's icon is found by its name and its words under the pointer come from Rust.
+// A mode's icon is found by its name and its words under the pointer come from Rust; the sidebar is marked with the
+// region of it the keys are in.
 import type { RefObject } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import type { UiSidebarDescription } from '../generated/descriptions';
@@ -42,7 +43,7 @@ export function Sidebar({ sidebar }: { sidebar: UiSidebarDescription | null }) {
   useCaretWhileKeysIn(box, keysIn === 'Filter');
   const iconCursor = keysIn === 'Modes' ? (sidebar?.mode_cursor ?? null) : null;
   return (
-    <aside class="sidebar" data-keys="List">
+    <aside class="sidebar" data-keys="List" data-keys-in={keysIn ?? undefined}>
       {sidebar && (
         <>
           <nav class="modes" data-keys="Modes">

@@ -250,7 +250,15 @@ impl UiWindow {
         sidebar.foot_cursor = (self.key_region == UiKeyRegion::Foot)
             .then(|| self.bar_action(UiKeyRegion::Foot))
             .flatten();
-        sidebar.list.cursor = sidebar.list.cursor.filter(|_| self.is_sidebar_row_shown());
+        // One cursor in the whole window, where the keys are: the page's and the sidebar list's show only while the
+        // keys are in their region, and under a subwindow what it opened from still shows its cursor; the list's row
+        // whose page is shown has its dot.
+        if self.key_region != UiKeyRegion::Page {
+            page.set_cursor(None);
+        }
+        let shown_row = sidebar.list.cursor.filter(|_| self.is_sidebar_row_shown());
+        sidebar.list.chosen = shown_row;
+        sidebar.list.cursor = shown_row.filter(|_| self.key_region == UiKeyRegion::List);
         let top_bar = self.top_bar();
         let info_bar = self.info_bar();
         let legend = UiKeyLegend::of(self);

@@ -935,3 +935,33 @@ fn listen_and_stop_stand_under_every_page_listened_to_and_listen_and_stop() {
     let buttons = page_buttons(&mut window);
     assert!(!buttons.contains(&UiActionId::Listen), "the song's page has nothing to listen to");
 }
+
+/// What shows the keys' cursor in the window's whole description: the page, the sidebar's list, the top bar.
+fn shown_cursors(window: &mut UiWindow) -> (bool, bool, Option<UiActionId>) {
+    window.described = UiDescribedRegions::default();
+    let shown = window.description();
+    let page = shown.page.and_then(|page| page.cursor()).is_some();
+    let list = shown.sidebar.and_then(|sidebar| sidebar.list.cursor).is_some();
+    (page, list, shown.top_bar.and_then(|bar| bar.cursor))
+}
+
+/// One thing at a time shows the keys' cursor, where the keys are: from a scene's header, Left gives the keys to the
+/// sidebar and the header goes dark; Up to the power button lights it alone, so ENTER presses only what shows the
+/// cursor; Down and Right back to the page light the header again.
+#[test]
+fn only_where_the_keys_are_does_the_window_show_their_cursor() {
+    let mut window = UiWindow::default();
+    let Some(UiPageDescription::Arrange(arrange)) = window.description().page else {
+        panic!("the window opens on Arrange");
+    };
+    click(&mut window, arrange.scenes[0].header.target);
+    assert_eq!(shown_cursors(&mut window), (true, false, None), "on the scene's header");
+    window.perform(key("ArrowLeft"));
+    let (page, _, top) = shown_cursors(&mut window);
+    assert!(!page && top.is_none(), "the keys in the sidebar leave the header dark");
+    assert!(press_until(&mut window, "ArrowUp", UiKeyRegion::TopBar));
+    assert_eq!(shown_cursors(&mut window), (false, false, Some(UiActionId::Power)));
+    window.perform(key("ArrowDown"));
+    assert!(press_until(&mut window, "ArrowRight", UiKeyRegion::Page));
+    assert_eq!(shown_cursors(&mut window), (true, false, None), "back on the page");
+}

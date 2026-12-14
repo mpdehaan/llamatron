@@ -501,7 +501,8 @@ fn column_move_problems(
         if !reader.subwindow_rows().is_empty() {
             reader.press(ESCAPE);
         }
-        reader.press(key);
+        // Held, an arrow stays at the page's edge, where pressed fresh it gives the keys to the sidebar.
+        reader.step(key);
         let landed = reader.cursor();
         // A field a live page shows where the text UI draws something of its own is listed apart, and the arrows reach it.
         let shown = tab.chosen_tab().map(|label| label.title.as_str());
