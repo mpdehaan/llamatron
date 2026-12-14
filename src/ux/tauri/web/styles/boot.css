@@ -175,11 +175,11 @@
   height: 100%;
 }
 
-.top-bar .home {
+.top-bar [data-action='Power'] {
   transition: color var(--power-glow-time), text-shadow var(--power-glow-time);
 }
 
-:root[data-power] .top-bar .home {
+:root[data-power] .top-bar [data-action='Power'] {
   color: var(--power-ink);
   text-shadow: var(--power-glow);
 }

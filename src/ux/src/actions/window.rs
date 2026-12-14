@@ -16,7 +16,7 @@
 //! which opens the page of what the cursor is on, as the tracker's J does, wherever there is one; and a digit, which
 //! chooses the sidebar's mode icon of its place (1 top left), as a click does, wherever it types nothing; and Space on a
 //! page's switch, which flips it as ENTER does. Undo and Redo step the set's history; until the window holds a set, Save
-//! and Cut, Copy, Paste and Delete are greyed and an export asks only for its folder, which the info bar then names.
+//! and Cut, Copy, Paste and Delete are greyed and an export asks only for its folder, which the status then names.
 
 use llamatron_strings::text::about::MSG_ABOUT_TITLE;
 use llamatron_strings::text::labels::{

@@ -255,7 +255,7 @@ fn the_song_wizard_is_a_top_bar_button_in_every_mode_and_choosing_it_leaves_the_
         assert!(reader.click_mode(&title));
         let sidebar = reader.sidebar().cloned().expect("the sidebar shows");
         reader.send(UiUserInput::Action(UiChosenAction { action: UiActionId::SongWizard }));
-        let told = reader.info_bar().map(|bar| bar.text.clone()).unwrap_or_default();
+        let told = reader.status().map(|bar| bar.text.clone()).unwrap_or_default();
         let not_built =
             named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, ActionTitle::SONG_WIZARD.into())]);
         assert_eq!(told, not_built, "{title}");
@@ -264,10 +264,10 @@ fn the_song_wizard_is_a_top_bar_button_in_every_mode_and_choosing_it_leaves_the_
 }
 
 #[test]
-fn an_action_not_built_says_so_in_the_info_bar_when_done() {
+fn an_action_not_built_says_so_in_the_status_when_done() {
     let mut reader = UiDescriptionReader::new();
     reader.press(UiKeyChord::F.name);
-    let told = reader.info_bar().map(|bar| bar.text.clone()).unwrap_or_default();
+    let told = reader.status().map(|bar| bar.text.clone()).unwrap_or_default();
     assert_eq!(told, named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, ActionTitle::FRACTURE.into())]));
 }
 
@@ -286,7 +286,7 @@ fn a_song_chosen_from_the_top_bars_songs_shows_arrange_on_it_closing_every_page_
     reader.send(songs);
     reader.press(ENTER);
     assert!(is_on_arrange(&reader), "ENTER loads too");
-    assert!(reader.info_bar().is_none_or(|bar| !bar.is_refusal));
+    assert!(reader.status().is_none_or(|bar| !bar.is_refusal));
 }
 
 #[test]

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The list look: the sidebar's modes and each mode's list, worked out from the open set every time it is described,
 //! as the text UI's list pages list it (the session's lists): the scales, the patterns by group, the draws, the mixers,
-//! the generators and chains, and the grooves; the columns of the row under the cursor, which the info bar shows; and
+//! the generators and chains, and the grooves; the columns of the row under the cursor, which the status shows; and
 //! the set's songs, which the top bar's song button drops down.
 
 use llamatron_model::file::constants::file_format::SetSectionWords;
@@ -223,7 +223,7 @@ pub fn describe_sidebar(document: &Document, state: &UiSidebarState) -> UiSideba
     }
 }
 
-/// The columns of the row under the sidebar's cursor past its name, each by its heading, as the info bar shows them;
+/// The columns of the row under the sidebar's cursor past its name, each by its heading, as the status shows them;
 /// none on a row of a name alone.
 pub fn row_columns(document: &Document, state: &UiSidebarState) -> Option<String> {
     let mode = shown_mode(state);
@@ -346,7 +346,7 @@ mod tests {
         }
     }
 
-    /// The info bar's columns of the row under the sidebar's cursor: each by its heading, past the name; none on a row
+    /// The status's columns of the row under the sidebar's cursor: each by its heading, past the name; none on a row
     /// of a name alone.
     #[test]
     fn the_row_under_the_cursor_shows_its_columns_by_their_headings() {

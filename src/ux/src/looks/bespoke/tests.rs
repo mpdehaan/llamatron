@@ -19,7 +19,7 @@ use crate::window::input::UiClickCount;
 /// own cursor.
 const CURSOR_MARK: char = '❯';
 /// The text UI's status line, under a page's drawing in its capture, which says what a kit's cursor is on; the window's
-/// info bar is its place.
+/// status is its place.
 const STATUS_LINES: usize = 1;
 
 /// The lines a captured page draws: its drawing, or, on the Draws page, the lines of the section open on its draw.

@@ -100,7 +100,6 @@ export const ICONS = {
   before: faChevronLeft,
   after: faChevronRight,
   back: faArrowLeft,
-  power: faPowerOff,
 } as const;
 
 /** Each tab's icon, by the tab's name; a side has none. */
@@ -166,6 +165,7 @@ export const ACTION_ICONS: Readonly<Partial<Record<UiActionId, Drawing>>> = {
   Save: faFloppyDisk,
   Export: faFileExport,
   KeysList: faCircleQuestion,
+  Power: faPowerOff,
   KeyswitchMap: faKey,
   ResetPart: faArrowRotateLeft,
   StepsOrPianoRoll: PIANO_KEYBOARD,

@@ -16,10 +16,10 @@ mod tests;
 use crate::captured_pages::capture_start::UiCaptureStart;
 use crate::description::arrange::UiClipSummary;
 use crate::description::details::{UiDetailsDescription, UiFieldDescription};
-use crate::description::info_bar::UiInfoBarDescription;
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::UiSidebarDescription;
+use crate::description::status::UiStatus;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::description::top_bar::UiTopBarDescription;
 use crate::keys::constants::{
@@ -44,7 +44,7 @@ pub struct UiDescriptionReader {
     sidebar: Option<UiSidebarDescription>,
     page: Option<UiPageDescription>,
     subwindow: Option<UiSubwindowDescription>,
-    info_bar: Option<UiInfoBarDescription>,
+    status: Option<UiStatus>,
 }
 
 impl UiDescriptionReader {
@@ -62,7 +62,7 @@ impl UiDescriptionReader {
             sidebar: None,
             page: None,
             subwindow: None,
-            info_bar: None,
+            status: None,
         };
         reader.read();
         reader
@@ -75,7 +75,7 @@ impl UiDescriptionReader {
         self.sidebar = described.sidebar.or(self.sidebar.take());
         self.page = described.page.or(self.page.take());
         self.subwindow = described.subwindow.or(self.subwindow.take());
-        self.info_bar = described.info_bar.or(self.info_bar.take());
+        self.status = described.status.or(self.status.take());
     }
 
     /// Send an input and read what the window then shows; what the engine is asked for.
@@ -284,9 +284,9 @@ impl UiDescriptionReader {
         self.subwindow.as_ref()
     }
 
-    /// The info bar's text, whether it is a refusal, and the page's buttons.
-    pub fn info_bar(&self) -> Option<&UiInfoBarDescription> {
-        self.info_bar.as_ref()
+    /// The status's text, whether it is a refusal, and the page's buttons.
+    pub fn status(&self) -> Option<&UiStatus> {
+        self.status.as_ref()
     }
 
     /// Move the page's cursor down, or else up, until it is on a named row; else, from each place Down passes from the

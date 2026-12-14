@@ -1,15 +1,16 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The bar across the top, from its left: the program's name, the box's power button (Boot.tsx), a key as wide as the
-// name and the power icon after it; the set's file name, red while the set has changes not saved, in a box of its own
-// width cut at its right, so that nothing after it moves; right after it the set's buttons (Open, Save, its
+// The bar across the top, from its left: the sidebar's six mode keys, directly above the sidebar and within its width;
+// the set's file name, red while the set has changes not saved, in a box of its own width cut at its right, the whole
+// name under the pointer, so that nothing after it moves; right after it the set's buttons (Open, Save, its
 // File/Global page, Export); the song's button, split in two at a width of its own: its main part the song's name, red
 // while the song has changes not saved, cut at its right, opening the song's settings, and its ▾ dropping down the
-// set's songs; the Song wizard, these middle controls in yellow; the stripe, in the color of the page shown, taking
-// the room between them and the buttons that play, which fill from the bar's right (Preview pattern, where a pattern
-// can be previewed, Play or Listen, Stop and Silence), and Keys; and last, farthest right, the clock on a pane of
-// glass, which the lights' loop moves. Each button is its icon alone, its words under the pointer
+// set's songs; the Song wizard, these middle controls in yellow; the stripe, in the color of the page shown, holding
+// the status (what the last input told, a refusal lit), taking the room between them and the buttons that play, which
+// fill from the bar's right (Preview pattern, where a pattern can be previewed, Play or Listen, Stop and Silence), then
+// Keys and the box's small power key (Boot.tsx); and last, farthest right, the clock on a pane of glass, which the
+// lights' loop moves. Each button is its icon alone, its words under the pointer
 // (the style sheet's). A button that is not shown moves nothing at its right. While
 // the keys are on the bar, the button under their cursor is ringed in the cursor's color.
 import type { ComponentChildren } from 'preact';
@@ -17,11 +18,14 @@ import type {
   UiActionId,
   UiBarButton,
   UiPageColor,
+  UiSidebarDescription,
   UiSongButton,
+  UiStatus,
   UiTopBarDescription,
 } from '../generated/descriptions';
 import { ICONS, Icon } from '../icons';
 import { ButtonBar } from '../widgets/ButtonBar';
+import { SidebarModes } from './Sidebar';
 
 /** A thing's classes: its own, red while what it names has changes not saved, ringed while under the keys' cursor. */
 function marked(own: string, isUnsaved: boolean, isCursor: boolean): string {
@@ -57,24 +61,39 @@ function Song({ song, cursor }: { song: UiSongButton; cursor: UiActionId | null 
   );
 }
 
-export function TopBar({ bar, color }: { bar: UiTopBarDescription | null; color: UiPageColor }) {
+/** The status on the stripe, in the glass's type: what the last input told, a refusal lit with its mark. */
+function Status({ status }: { status: UiStatus | null }) {
+  const isRefusal = status?.is_refusal ?? false;
+  return (
+    <span class={isRefusal ? 'status refusal' : 'status'}>
+      {isRefusal && <Icon icon={ICONS.refusal} />}
+      {status?.text}
+    </span>
+  );
+}
+
+type Bar = {
+  bar: UiTopBarDescription | null;
+  color: UiPageColor;
+  sidebar: UiSidebarDescription | null;
+  status: UiStatus | null;
+};
+
+export function TopBar({ bar, color, sidebar, status }: Bar) {
   return (
     <header class="top-bar">
+      <SidebarModes sidebar={sidebar} />
       {bar && (
         <>
-          <span
-            class={marked('home', false, bar.power?.action === bar.cursor)}
-            data-action={bar.power?.action}
-            title={bar.power?.hint}
-          >
-            {bar.home.title}
-            <Icon icon={ICONS.power} />
+          <span class={marked('set-name', bar.is_set_unsaved, false)} title={bar.set_name}>
+            {bar.set_name}
           </span>
-          <span class={marked('set-name', bar.is_set_unsaved, false)}>{bar.set_name}</span>
           <ButtonBar buttons={bar.set_buttons} cursor={bar.cursor} />
           <Song song={bar.song} cursor={bar.cursor} />
           <ButtonBar buttons={bar.wizard_buttons} cursor={bar.cursor} />
-          <span class="stripe" data-page-color={color} />
+          <span class="stripe" data-page-color={color}>
+            <Status status={status} />
+          </span>
           <ButtonBar buttons={bar.buttons} cursor={bar.cursor} />
           <span class="clock">{bar.clock_text}</span>
         </>

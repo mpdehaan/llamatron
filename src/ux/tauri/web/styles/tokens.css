@@ -163,9 +163,9 @@
   --arrange-divider: var(--glass-ink);
   --arrange-divider-width: 2px;
 
-  /* The shell's regions: the top bar with its clock on glass beside Play and Stop, the info bar's glass, the sidebar;
-     and the stripe in the top bar, as tall as its buttons, with a little plain bar at each end (its margin and the
-     bar's gap), all of them fitting at the window's least width. */
+  /* The shell's regions: the top bar with its clock on glass beside Play and Stop, the sidebar; and the stripe in the
+     top bar, as tall as its buttons, with a little plain bar at each end (its margin and the bar's gap), the status
+     on it, all of them fitting at the window's least width. */
   --gap: 8px;
   /* The one margin of the window: from its edge to every glass, and between any two glasses side by side or one
      above the other. The window's padding and the page glass's margins are that margin less the panels' own gap. */
@@ -174,7 +174,12 @@
   --top-bar-height: 52px;
   /* The set's file name's box and the song's button, each its own width, so that nothing after them moves; and the
      ink of a name whose set or song has changes not saved. */
-  --set-name-width: 18ch;
+  --set-name-width: min(var(--set-name-most), calc(var(--set-name-least) + 100vw - var(--window-least-width)));
+  /* The set's file name's box takes the room the stripe gives up, up to its most, and at the window's least width
+     leaves the bar room for every button it may show, the clock ending where the glass does. */
+  --set-name-most: 25ch;
+  --set-name-least: 11ch;
+  --window-least-width: 1280px;
   --song-button-width: 20ch;
   --top-bar-icon-size: 14px;
   --unsaved-ink: #ff3b3b;
@@ -189,9 +194,7 @@
      nothing round it moves as it changes. */
   --clock-width: 13ch;
   --clock-padding: 12px;
-  --info-size: 22px;
-  --info-line: 28px;
-  --info-bar-height: calc(var(--info-line) + 2 * var(--gap) + 2 * var(--hairline));
+  --status-size: 16px;
   --sidebar-width: 260px;
   --stripe-margin: var(--gap);
   --stripe-inset: calc((var(--top-bar-height) - var(--bar-button-height)) / 2);

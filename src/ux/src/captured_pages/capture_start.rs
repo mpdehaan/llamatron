@@ -34,7 +34,7 @@ pub enum UiCaptureStart {
 }
 
 /// Where a window opened on a capture stands: on Arrange, on a page over it, with the keys in the sidebar, or with the
-/// capture refusal lit in the info bar.
+/// capture refusal lit in the status.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum UiCaptureOpening {
     Arrange,

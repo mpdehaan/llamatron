@@ -177,7 +177,7 @@ impl UiFieldEditWalk {
         self.undo_since(steps);
     }
 
-    /// The highest number typed in its box, then `]` past it is refused, lit in the info bar, and the number kept.
+    /// The highest number typed in its box, then `]` past it is refused, lit in the status, and the number kept.
     fn refuse_past_limit(&mut self, field: &UiWalkedField, row: &ResolvedRow, at: &str) {
         let Some((_, highest)) = row.range else { return };
         let steps = self.steps();
@@ -328,7 +328,7 @@ fn field_named(window: &UiWindow, label: &str) -> UiFieldName {
     found.expect("the page shows the field")
 }
 
-/// A switch flipped is undone and redone by the keys, the info bar saying what each did, and by the Edit menu.
+/// A switch flipped is undone and redone by the keys, the status saying what each did, and by the Edit menu.
 #[test]
 fn undo_and_redo_take_an_edit_back_and_again() {
     let (mut window, name) = on_track_page();

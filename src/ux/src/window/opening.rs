@@ -4,14 +4,14 @@
 //! A set file opened in the window, chosen through Open or dropped on it: asked first where the set open has unsaved
 //! changes, as the text UI asks; then whatever plays stopped, the set opened as the program opens one at its start, and
 //! the window back on Arrange of its first song, its sidebar and its songs read from it. A file that does not open is
-//! refused in the info bar, the set open kept.
+//! refused in the status, the set open kept.
 
 use std::path::Path;
 
 use llamatron_session::document::LoadedDocument;
 use llamatron_session::program_start::open_at_start;
 
-use crate::description::info_bar::UiInfoBarDescription;
+use crate::description::status::UiStatus;
 use crate::subwindows::confirmation::UiConfirmation;
 use crate::window::input::UiKeyRegion;
 use crate::window::page_trail::UiPageTrail;
@@ -28,7 +28,7 @@ impl UiWindow {
         }
     }
 
-    /// Open a set file now, the window back on Arrange of its first song; refused in the info bar where it does not
+    /// Open a set file now, the window back on Arrange of its first song; refused in the status where it does not
     /// open.
     pub(crate) fn open_set_now(&mut self, path: &str) {
         match open_at_start(Some(Path::new(path))) {
@@ -39,12 +39,10 @@ impl UiWindow {
                 self.trail = UiPageTrail::at_arrange();
                 self.sidebar = UiSidebarState::default();
                 self.give_keys(UiKeyRegion::Page);
-                self.notice = note.map_or_else(UiInfoBarDescription::default, |text| {
-                    UiInfoBarDescription::new(text)
-                });
+                self.notice = note.map_or_else(UiStatus::default, UiStatus::new);
             }
             Err(problem) => {
-                self.notice = UiInfoBarDescription::from_refusal(problem);
+                self.notice = UiStatus::from_refusal(problem);
             }
         }
     }
@@ -106,7 +104,7 @@ mod tests {
     }
 
     /// Opening over a set with unsaved changes asks first: NO keeps the set open, YES opens the file; a file dropped
-    /// that does not open is refused in the info bar, the set open kept.
+    /// that does not open is refused in the status, the set open kept.
     #[test]
     fn opening_over_unsaved_changes_asks_first_and_a_missing_file_is_refused() {
         let mut window = UiWindow::on_set(None).expect("a new set opens");
@@ -121,7 +119,7 @@ mod tests {
         assert_ne!(scene_names(&mut window), before, "YES opens the file");
         let opened = scene_names(&mut window);
         window.perform(UiUserInput::Dropped(UiDroppedFile { path: NO_SUCH_SET.to_string() }));
-        assert!(window.notice.is_refusal, "a missing file dropped is refused in the info bar");
+        assert!(window.notice.is_refusal, "a missing file dropped is refused in the status");
         assert_eq!(scene_names(&mut window), opened, "the set open is kept");
     }
 }

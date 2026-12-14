@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Playing from the window, through the session's transport and pattern preview as the tracker plays: Play and Listen
-//! by where the person is, Stop, Silence, and the ticks between inputs that keep what plays ahead; what the info bar
+//! by where the person is, Stop, Silence, and the ticks between inputs that keep what plays ahead; what the status
 //! then says, a refusal lit.
 
 use llamatron_session::document::listened_instrument::instrument_key;
@@ -16,8 +16,8 @@ use llamatron_strings::text::messages::{MSG_LIST_JOIN, MSG_STOPPED};
 use llamatron_strings::text::window::MSG_WINDOW_REFUSAL;
 
 use crate::actions::instrument::is_on_instrument_side;
-use crate::description::info_bar::UiInfoBarDescription;
 use crate::description::sidebar::UiModeId;
+use crate::description::status::UiStatus;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::page_address::UiPageAddress;
 use crate::window::UiWindow;
@@ -99,7 +99,7 @@ impl UiWindow {
     }
 
     /// The emergency stop: everything stopped, even where no channel needs silencing, and every channel the
-    /// instruments use silenced, as the info bar says.
+    /// instruments use silenced, as the status says.
     pub(crate) fn silence(&mut self) {
         self.session.preview.stop();
         self.session.transport.stop_all();
@@ -108,7 +108,7 @@ impl UiWindow {
     }
 
     /// Keep what plays ahead between inputs, hearing the edits made meanwhile; what the session says of them, and
-    /// playback that ended by itself, which only a bug does, go to the info bar.
+    /// playback that ended by itself, which only a bug does, go to the status.
     pub fn tick(&mut self) {
         if self.session.transport.take_ended() {
             self.show_failure(ERR_PLAYBACK_ENDED.to_string());
@@ -118,9 +118,9 @@ impl UiWindow {
         }
     }
 
-    /// Say something in the info bar until the next input.
+    /// Say something in the status until the next input.
     fn say(&mut self, text: String) {
-        self.notice = UiInfoBarDescription::new(text);
+        self.notice = UiStatus::new(text);
     }
 
     /// The song from a scene of the current song, by its name; nothing where it has no scene of that name.
@@ -139,7 +139,7 @@ impl UiWindow {
         Some(self.session.listen_to_clip(index, track))
     }
 
-    /// A Listen of a pattern or an instrument as Play answers it: refused before it began, lit in the info bar at once;
+    /// A Listen of a pattern or an instrument as Play answers it: refused before it began, lit in the status at once;
     /// failing to play, as a refusal to play.
     fn listened(
         &mut self,
@@ -172,7 +172,7 @@ impl UiWindow {
     }
 }
 
-/// Why nothing plays, as the info bar says it: the refusal's title, then its lines.
+/// Why nothing plays, as the status says it: the refusal's title, then its lines.
 fn refusal_text(refusal: &PlayRefusal) -> String {
     let lines = refusal.lines.join(MSG_LIST_JOIN);
     let words = [(fill::TITLE, refusal.title.as_str().into()), (fill::TEXT, lines.as_str().into())];

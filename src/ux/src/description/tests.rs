@@ -18,13 +18,13 @@ use crate::description::details::{
 };
 use crate::description::envelope::{UiDrawnPoint, UiDrawnStage, UiEnvelopeDrawing, UiNotePart};
 use crate::description::grid::UiCharacterGrid;
-use crate::description::info_bar::UiInfoBarDescription;
 use crate::description::legend::{UiKeyLegend, UiLegendKey};
 use crate::description::list::{UiListCell, UiListDescription, UiListHeading, UiListRow};
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::{
     UiButtonDescription, UiModeId, UiSidebarDescription, UiSidebarMode,
 };
+use crate::description::status::UiStatus;
 use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription, UiTextBox};
 use crate::description::top_bar::{UiSongButton, UiTopBarDescription};
 use crate::description::window::UiWindowDescription;
@@ -60,7 +60,7 @@ const DECLARATIONS: [fn(&Config) -> String; 73] = [
     UiSidebarMode::decl,
     UiModeId::decl,
     UiButtonDescription::decl,
-    UiInfoBarDescription::decl,
+    UiStatus::decl,
     UiKeyLegend::decl,
     UiLegendKey::decl,
     UiPageDescription::decl,

@@ -628,7 +628,7 @@
 .arrange-grid .cursor,
 .legend-keys,
 .subwindow .bar-button.cursor,
-.info-bar.refusal .info-lcd,
+.status.refusal,
 .toggle.on,
 .gauge .segment.lit {
   background-image: var(--ink-scanlines);

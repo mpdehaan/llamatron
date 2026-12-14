@@ -1,10 +1,11 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The sidebar, always beside the page, laid out alike in every mode (answer 1121): its six modes as icons in two rows
-// of three, each in the color of the pages it lists and named with its key under the pointer, the chosen one inverted,
-// the one under the icons' cursor ringed in the cursor's color while the keys are on them; the chosen mode's name as its heading; the box its list is filtered by, which
-// has the caret while the keys are on it,
+// The sidebar, always beside the page, laid out alike in every mode (answer 1121): its six modes as keys in one row,
+// standing in the top bar directly above it (SidebarModes), each in the color of the pages it lists and named with its
+// key under the pointer, the chosen one held down, the one under the icons' cursor ringed in the cursor's color while
+// the keys are on them; then, its glass starting on the line the page's glass starts on, the chosen mode's name as its
+// heading; the box its list is filtered by, which has the caret while the keys are on it,
 // always there with the same left edge, height and row, whose text is the page's until it is sent, taking its row's
 // width but where the group's dropdown stands beside it, in a mode with groups, the group filtering the list as the
 // text does; the list on a pane of glass, scrolling inside it, its text arrows standing only where it holds more than
@@ -27,6 +28,25 @@ function iconClass(at: number, cursor: number | null, isChosen: boolean): string
   return ['mode', isChosen && 'chosen', at === cursor && 'cursor'].filter(Boolean).join(' ');
 }
 
+/** The sidebar's mode keys, in the top bar above the sidebar, the first keys the top bar's arrows reach. */
+export function SidebarModes({ sidebar }: { sidebar: UiSidebarDescription | null }) {
+  const iconCursor = sidebar?.keys_in === 'Modes' ? sidebar.mode_cursor : null;
+  return (
+    <nav class="modes" data-keys="Modes">
+      {sidebar?.modes.map((mode, at) => (
+        <span
+          class={iconClass(at, iconCursor, mode.is_chosen)}
+          data-target={mode.target}
+          data-page-color={mode.color}
+          title={mode.hint}
+        >
+          <Icon icon={MODE_ICONS[mode.id]} />
+        </span>
+      ))}
+    </nav>
+  );
+}
+
 /** The filter box has the caret exactly while Rust has the keys on it. */
 function useCaretWhileKeysIn(box: RefObject<HTMLInputElement | null>, isIn: boolean): void {
   useEffect(() => {
@@ -41,23 +61,10 @@ export function Sidebar({ sidebar }: { sidebar: UiSidebarDescription | null }) {
   const box = useRef<HTMLInputElement>(null);
   const keysIn = sidebar?.keys_in ?? null;
   useCaretWhileKeysIn(box, keysIn === 'Filter');
-  const iconCursor = keysIn === 'Modes' ? (sidebar?.mode_cursor ?? null) : null;
   return (
     <aside class="sidebar" data-keys="List" data-keys-in={keysIn ?? undefined}>
       {sidebar && (
         <>
-          <nav class="modes" data-keys="Modes">
-            {sidebar.modes.map((mode, at) => (
-              <span
-                class={iconClass(at, iconCursor, mode.is_chosen)}
-                data-target={mode.target}
-                data-page-color={mode.color}
-                title={mode.hint}
-              >
-                <Icon icon={MODE_ICONS[mode.id]} />
-              </span>
-            ))}
-          </nav>
           <div class="sidebar-heading">{sidebar.modes.find((mode) => mode.is_chosen)?.title}</div>
           <div class="filter-row">
             <input

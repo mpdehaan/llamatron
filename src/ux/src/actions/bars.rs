@@ -11,9 +11,6 @@ use crate::actions::UiActionId;
 /// A bar's buttons in order, group by group.
 pub type UiBarGroups = &'static [&'static [UiActionId]];
 
-/// The top bar's first button, the program's name at its left: the box's power button.
-pub static TOP_BAR_POWER: UiBarGroups = &[&[UiActionId::Power]];
-
 /// The top bar's set's buttons, right after the set's file name, on every page: Open, Save, the set's File/Global
 /// page and Export.
 pub static TOP_BAR_SET: UiBarGroups =
@@ -26,7 +23,8 @@ pub static TOP_BAR_SONG: UiBarGroups = &[&[UiActionId::SongSettings, UiActionId:
 /// The Song wizard's button, after the song's button, on every page.
 pub static TOP_BAR_WIZARD: UiBarGroups = &[&[UiActionId::SongWizard]];
 
-/// The top bar's buttons filling from its right, before the clock, on every page.
+/// The top bar's buttons filling from its right, before the clock, on every page: those that play, then the keys list
+/// and the box's power key, the bar's last.
 pub static TOP_BAR: UiBarGroups = &[
     &[
         UiActionId::PreviewPattern,
@@ -35,13 +33,12 @@ pub static TOP_BAR: UiBarGroups = &[
         UiActionId::Stop,
         UiActionId::Silence,
     ],
-    &[UiActionId::KeysList],
+    &[UiActionId::KeysList, UiActionId::Power],
 ];
 
-/// The top bar's buttons from its left: the power button, the program's name; then, after the set's file name, the
-/// set's buttons, the song's button's two parts, the Song wizard, then those filling from its right.
-pub const TOP_BAR_ORDER: [UiBarGroups; 5] =
-    [TOP_BAR_POWER, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD, TOP_BAR];
+/// The top bar's buttons from its left, after the sidebar's mode keys and the set's file name: the set's buttons, the
+/// song's button's two parts, the Song wizard, then those filling from its right.
+pub const TOP_BAR_ORDER: [UiBarGroups; 4] = [TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD, TOP_BAR];
 
 /// The button over a pattern page's glass, at its top right, beside the name of the view shown (1158); a page's other
 /// actions are keys alone.
@@ -68,8 +65,7 @@ pub static SONG_PAGE_BUTTONS: UiBarGroups = &[&[UiActionId::SaveSong, UiActionId
 pub static CONFIRM_BUTTONS: UiBarGroups = &[&[UiActionId::Yes, UiActionId::No]];
 
 /// Every bar of buttons.
-pub const ALL_BARS: [UiBarGroups; 11] = [
-    TOP_BAR_POWER,
+pub const ALL_BARS: [UiBarGroups; 10] = [
     TOP_BAR_SET,
     TOP_BAR_SONG,
     TOP_BAR_WIZARD,

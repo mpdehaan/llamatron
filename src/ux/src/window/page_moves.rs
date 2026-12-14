@@ -35,7 +35,7 @@ pub enum UiPageMove {
     Refused,
     /// The cursor goes to a choice field, whose picker opens on its choices.
     Pick(UiFieldName, UiFieldChoices),
-    /// The cursor goes to a place whose action, by its title, is not built yet, which the info bar says.
+    /// The cursor goes to a place whose action, by its title, is not built yet, which the status says.
     NotBuilt(UiCursorPlace, &'static str),
     /// The cursor goes to a field, which an input changes.
     Edit(UiFieldName, UiFieldInput),
@@ -84,7 +84,7 @@ pub fn is_button_cell(place: &UiCursorPlace) -> bool {
     *place == UiCursorPlace::Corner || adding(place).is_some()
 }
 
-/// The cursor on a `+` cell, which says in the info bar that adding a track or a scene is not built yet; none on any
+/// The cursor on a `+` cell, which says in the status that adding a track or a scene is not built yet; none on any
 /// other place.
 pub fn adding(place: &UiCursorPlace) -> Option<UiPageMove> {
     let title = match place {

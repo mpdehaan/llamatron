@@ -4,7 +4,7 @@
 //! The thread that owns the one window. Work arrives on a channel and is answered; between arrivals the thread ticks
 //! the window's playing at the tracker's own rate, so that the music never waits for the page nor for a timer of the
 //! web engine, which slows its timers in a window nobody sees. A panic inside the work is caught here and shown in the
-//! info bar.
+//! status.
 
 use std::any::Any;
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -34,7 +34,7 @@ impl UiSessionThread {
     }
 
     /// Runs `work` on the window and waits for its answer. A panic inside comes back as its message, which the window
-    /// then shows in its info bar.
+    /// then shows in its status.
     pub fn run<T: Send + 'static>(
         &self,
         work: impl FnOnce(&mut UiWindow) -> T + Send + 'static,
@@ -54,7 +54,7 @@ impl UiSessionThread {
 }
 
 /// The thread's loop: each job as it arrives, and a tick between that keeps what plays ahead, until the program ends.
-/// A panic inside a tick is shown in the info bar, as one inside a job is.
+/// A panic inside a tick is shown in the status, as one inside a job is.
 fn serve(mut window: UiWindow, arriving: &Receiver<UiJob>) {
     let mut next_tick = Instant::now() + TICK;
     loop {

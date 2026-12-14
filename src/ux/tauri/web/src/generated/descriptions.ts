@@ -7,12 +7,12 @@ export type UiWindowDescription = {
 /**
  * A number in the page's JSON, which `ts-rs` would otherwise type as a `bigint`.
  */
-revision: number, top_bar: UiTopBarDescription | null, sidebar: UiSidebarDescription | null, page: UiPageDescription | null, subwindow: UiSubwindowDescription | null, info_bar: UiInfoBarDescription | null, legend: UiKeyLegend | null, system_items_taken: Array<UiActionId>, boot: UiBootDescription | null, };
+revision: number, top_bar: UiTopBarDescription | null, sidebar: UiSidebarDescription | null, page: UiPageDescription | null, subwindow: UiSubwindowDescription | null, status: UiStatus | null, legend: UiKeyLegend | null, system_items_taken: Array<UiActionId>, boot: UiBootDescription | null, };
 export type UiBootDescription = { times: UiBootTimes, shutdown: UiShutdownTimes, splash: UiSplashFrames, };
 export type UiBootTimes = { dark: number, power: number, self_test: number, phosphor: number, logo_delay: number, logo_fade: number, splash_delay: number, splash_fade: number, splash: number, settle: number, blink: number, digits: number, };
 export type UiShutdownTimes = { flicker: number, light_out: number, glow: number, };
 export type UiSplashFrames = { columns: number, frame_time: number, levels: number, frames: Array<Array<Array<number>>>, };
-export type UiTopBarDescription = { home: UiButtonDescription, power: UiBarButton | null, is_off: boolean, is_over_arrange: boolean, set_name: string, is_set_unsaved: boolean, set_buttons: Array<UiBarButton>, song: UiSongButton, wizard_buttons: Array<UiBarButton>, buttons: Array<UiBarButton>, clock_text: string, cursor: UiActionId | null, };
+export type UiTopBarDescription = { home: UiButtonDescription, is_off: boolean, is_over_arrange: boolean, set_name: string, is_set_unsaved: boolean, set_buttons: Array<UiBarButton>, song: UiSongButton, wizard_buttons: Array<UiBarButton>, buttons: Array<UiBarButton>, clock_text: string, cursor: UiActionId | null, };
 export type UiSongButton = { name: string, is_unsaved: boolean, settings: UiBarButton | null, songs: UiBarButton | null, };
 export type UiBarButton = { action: UiActionId, title: string, hint: string, standing: UiActionStanding, starts_group: boolean, };
 export type UiActionId = "About" | "Power" | "Quit" | "Open" | "Save" | "ExportLiveSet" | "ExportStems" | "ExportMultitrack" | "ExportClips" | "ExportGeneralMidi" | "ExportWav" | "KeysList" | "ChooseInDialog" | "Cancel" | "Back" | "Jump" | "Undo" | "Redo" | "Cut" | "Copy" | "Paste" | "Delete" | "PreviewPattern" | "Play" | "Listen" | "Stop" | "Silence" | "InsertScene" | "InsertTrack" | "BlankPattern" | "Fracture" | "SceneView" | "SongSettings" | "KeyswitchMap" | "ResetPart" | "StepsOrPianoRoll" | "InsertStep" | "RemoveStep" | "Size" | "Munge" | "Reconfigure" | "LoadOver" | "Chord" | "Keyswitch" | "Grab" | "Split" | "SharpOrFlat" | "EntrySize" | "Adjust" | "SongWizard" | "SetSettings" | "Export" | "Songs" | "SaveSong" | "SaveSongAs" | "Yes" | "No" | "Add" | "Group" | "Ungroup" | "Sort" | "OpenOrCloseSection" | "ChooseIcon" | "ChooseMode" | "PreviousMode" | "NextMode" | "RenameRow" | "MoveRow" | "CarryRow" | "DropRow" | "RenameGroup" | "CopyGroup" | "Toggle";
@@ -21,7 +21,7 @@ export type UiSidebarDescription = { keys_in: UiKeyRegion | null, modes: Array<U
 export type UiSidebarMode = { target: UiTargetId, id: UiModeId, title: string, hint: string, is_chosen: boolean, color: UiPageColor, };
 export type UiModeId = "Scales" | "Patterns" | "Grooves" | "Mixers" | "Generators" | "Draws";
 export type UiButtonDescription = { target: UiTargetId, title: string, hint: string, };
-export type UiInfoBarDescription = { text: string, is_refusal: boolean, };
+export type UiStatus = { text: string, is_refusal: boolean, };
 export type UiKeyLegend = { keys: Array<UiLegendKey>, lines: number, };
 export type UiLegendKey = { keys: string, title: string, };
 export type UiPageDescription = { "look": "Details" } & UiDetailsDescription | { "look": "List" } & UiListDescription | { "look": "Arrange" } & UiArrangeDescription;

@@ -34,8 +34,8 @@ use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::{fill, named};
 
 use crate::actions::UiActionScope;
-use crate::description::info_bar::UiInfoBarDescription;
 use crate::description::sidebar::UiModeId;
+use crate::description::status::UiStatus;
 use crate::keys::chords::UiKeyChord;
 use crate::keys::constants::UP;
 use crate::looks::lists::{
@@ -314,7 +314,7 @@ impl UiWindow {
         }
     }
 
-    /// Delete the item Delete acts on once asked; where the set refuses it, the info bar says why, and where things still
+    /// Delete the item Delete acts on once asked; where the set refuses it, the status says why, and where things still
     /// use it, a dialog lists them.
     pub(crate) fn delete_row(&mut self) {
         let Some(item) = self.deleted_item() else {
@@ -472,7 +472,7 @@ impl UiWindow {
     }
 
     /// Do a list's edit answered YES, with the name typed in its dialog's box; a name that cannot be taken is refused
-    /// in the info bar, and nothing changes.
+    /// in the status, and nothing changes.
     pub(crate) fn make_list_edit(&mut self, edit: UiListEdit, text: Option<&str>) {
         let typed = text.unwrap_or_default().trim().to_string();
         let document = &self.session.document;
@@ -582,19 +582,19 @@ impl UiWindow {
         self.session.document.record_edit();
     }
 
-    /// Say in the info bar that a row is being carried.
+    /// Say in the status that a row is being carried.
     fn tell_moving(&mut self, name: &str) {
         let row = named(MSG_MOVING_ROW, &[(fill::NAME, name.into())]);
         self.tell(named(MSG_MOVING, &[(fill::WHAT, row.as_str().into())]));
     }
 
-    /// Say what an edit did in the info bar.
+    /// Say what an edit did in the status.
     fn tell(&mut self, text: String) {
-        self.notice = UiInfoBarDescription::new(text);
+        self.notice = UiStatus::new(text);
     }
 
-    /// Say why an edit was refused in the info bar, lit.
+    /// Say why an edit was refused in the status, lit.
     fn refuse(&mut self, text: String) {
-        self.notice = UiInfoBarDescription::from_refusal(text);
+        self.notice = UiStatus::from_refusal(text);
     }
 }

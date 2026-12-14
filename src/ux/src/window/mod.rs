@@ -37,7 +37,7 @@ use llamatron_strings::text::window::{
 
 use crate::actions::bars::{
     UiBarGroups, LISTEN_BUTTONS, SIDEBAR_FOOT, SONG_PAGE_BUTTONS, TOP_BAR, TOP_BAR_ORDER,
-    TOP_BAR_POWER, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD, VIEW_SWITCH,
+    TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD, VIEW_SWITCH,
 };
 use crate::actions::menus::{exports, system_items_taken};
 use crate::actions::{
@@ -51,10 +51,10 @@ use crate::captured_pages::UiCapturedPages;
 use crate::description::boot::{UiBootDescription, BOOT_TIMES, SHUTDOWN_TIMES};
 use crate::description::button_bar::{action_button, bar_buttons};
 use crate::description::details::{UiDetailsDescription, UiTabId, UiViewSwitch};
-use crate::description::info_bar::UiInfoBarDescription;
 use crate::description::legend::UiKeyLegend;
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::{UiModeId, UiSidebarDescription, MODES_A_ROW};
+use crate::description::status::UiStatus;
 use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
 use crate::description::top_bar::{UiSongButton, UiTopBarDescription};
 use crate::description::window::UiWindowDescription;
@@ -99,7 +99,7 @@ pub enum UiPageInput {
 
 /// One window: the pages open with where each one's cursor is, where the person is in the sidebar, the region the keys
 /// go to, which of the top bar's buttons the keys' cursor is on there (counted from its left), the subwindow open over
-/// the page and, while it is a picker, the picker; what the info bar tells until the next input, what was last
+/// the page and, while it is a picker, the picker; what the status tells until the next input, what was last
 /// described of each region, the boot, until it is described, and whether the box's look is switched off.
 pub struct UiWindow {
     session: SetSession,
@@ -112,7 +112,7 @@ pub struct UiWindow {
     picker: Option<UiPicker>,
     help: Option<UiHelpDialog>,
     confirmation: Option<UiConfirmation>,
-    notice: UiInfoBarDescription,
+    notice: UiStatus,
     described: UiDescribedRegions,
     revision: u64,
     boot: Option<UiBootDescription>,
@@ -127,7 +127,7 @@ struct UiDescribedRegions {
     sidebar: Option<UiSidebarDescription>,
     page: Option<UiPageDescription>,
     subwindow: Option<UiSubwindowDescription>,
-    info_bar: Option<UiInfoBarDescription>,
+    status: Option<UiStatus>,
     legend: Option<UiKeyLegend>,
 }
 
@@ -155,13 +155,13 @@ impl UiWindow {
             sidebar: UiSidebarState::default(),
             key_region: UiKeyRegion::Page,
             // The keys reach the top bar past the power button, which only Left reaches.
-            top_bar_cursor: TOP_BAR_POWER.len(),
+            top_bar_cursor: 0,
             subwindow: unreadable_pages(UiPageFile::unreadable())
                 .unwrap_or(UiSubwindowDescription::Closed),
             picker: None,
             help: None,
             confirmation: None,
-            notice: UiInfoBarDescription::default(),
+            notice: UiStatus::default(),
             described: UiDescribedRegions::default(),
             revision: 0,
             boot: Some(UiBootDescription {
@@ -204,7 +204,7 @@ impl UiWindow {
             }
             return Vec::new();
         }
-        self.notice = UiInfoBarDescription::default();
+        self.notice = UiStatus::default();
         match input {
             UiUserInput::Key(stroke) => {
                 return tracker_key(&stroke)
@@ -260,7 +260,7 @@ impl UiWindow {
         sidebar.list.chosen = shown_row;
         sidebar.list.cursor = shown_row.filter(|_| self.key_region == UiKeyRegion::List);
         let top_bar = self.top_bar();
-        let info_bar = self.info_bar();
+        let status = self.status();
         let legend = UiKeyLegend::of(self);
         let taken = system_items_taken(self);
         let described = &mut self.described;
@@ -270,7 +270,7 @@ impl UiWindow {
             sidebar: changed(&mut described.sidebar, sidebar),
             page: changed(&mut described.page, page),
             subwindow: changed(&mut described.subwindow, self.subwindow.clone()),
-            info_bar: changed(&mut described.info_bar, info_bar),
+            status: changed(&mut described.status, status),
             legend: changed(&mut described.legend, legend),
             system_items_taken: taken,
             boot: self.boot.take(),
@@ -303,7 +303,6 @@ impl UiWindow {
         };
         UiTopBarDescription {
             home: capture.home.clone(),
-            power: action_button(self, UiActionId::Power),
             is_off: self.is_off,
             is_over_arrange: *self.page_address() != UiPageAddress::Arrange,
             set_name: self.set_name(),
@@ -361,33 +360,24 @@ impl UiWindow {
         actions.get(cursor.min(actions.len().saturating_sub(1))).copied()
     }
 
-    /// Give the keys to the top bar from a region below it: from the sidebar's mode icons onto the button standing over
-    /// the sidebar, the power button; from the page onto the one it was left on, or past the power button.
-    fn enter_top_bar(&mut self, from: UiKeyRegion) {
-        let over_sidebar = TOP_BAR_POWER.len();
-        if from.is_in_sidebar() {
-            self.top_bar_cursor = 0;
-        } else if self.top_bar_cursor < over_sidebar {
-            self.top_bar_cursor = over_sidebar;
-        }
-        self.give_keys(UiKeyRegion::TopBar);
-    }
-
     /// A key on a bar of buttons, the top bar or the sidebar's foot: Left and Right move the cursor along its buttons,
-    /// stopping at either end, but Right from the foot's last going on to the page; Down from the top bar gives the
-    /// keys to what stands under the button: the sidebar's mode icons under the power button, else the page; Up from
-    /// the foot gives them back to the sidebar's list; ENTER presses the button under the cursor, as a click does.
+    /// stopping at either end, but Left from the top bar's first going on to the sidebar's mode keys before it, at
+    /// their last, and Right from the foot's last on to the page; Down from the top bar gives the keys to the page under
+    /// it, Up from the foot back to the sidebar's list; ENTER presses the button under the cursor, as a click does.
     fn press_on_bar(&mut self, key: &str) -> Vec<UiEngineRequest> {
         let region = self.key_region;
         let last = self.bar_actions(region).len().saturating_sub(1);
         let at = (*self.bar_cursor(region)).min(last);
         let is_foot = region == UiKeyRegion::Foot;
         match key {
+            LEFT if at == 0 && !is_foot => {
+                self.sidebar.mode_cursor = self.modes().len().saturating_sub(1);
+                self.give_keys(UiKeyRegion::Modes);
+            }
             LEFT => *self.bar_cursor(region) = at.saturating_sub(1),
             RIGHT if at < last => *self.bar_cursor(region) = at + 1,
             RIGHT if is_foot => self.give_keys(UiKeyRegion::Page),
             UP if is_foot => self.give_keys(UiKeyRegion::List),
-            DOWN if !is_foot && at < TOP_BAR_POWER.len() => self.give_keys(UiKeyRegion::Modes),
             DOWN if !is_foot => self.give_keys(UiKeyRegion::Page),
             ENTER => {
                 return self.bar_action(region).map(|action| self.act(action)).unwrap_or_default()
@@ -402,9 +392,9 @@ impl UiWindow {
         UiLightReport::of(&self.session, &describe_arrange(&self.session.document))
     }
 
-    /// Show what went wrong where the window failed, lit in the info bar as a refusal is, until the next input.
+    /// Show what went wrong where the window failed, lit in the status as a refusal is, until the next input.
     pub fn show_failure(&mut self, text: String) {
-        self.notice = UiInfoBarDescription::from_refusal(text);
+        self.notice = UiStatus::from_refusal(text);
     }
 
     /// The page shown, as its look describes it: the one place a page's description comes from.
@@ -573,7 +563,7 @@ impl UiWindow {
             UiActionScope::Page => {
                 let is_moved = self.perform_on_page(&UiPageInput::Key(key.to_string()));
                 match key {
-                    UP if !is_moved => self.enter_top_bar(UiKeyRegion::Page),
+                    UP if !is_moved => self.give_keys(UiKeyRegion::TopBar),
                     LEFT if !is_moved && crossing == UiEdgeCrossing::Crosses => {
                         self.give_keys(self.sidebar.region);
                     }
@@ -584,17 +574,17 @@ impl UiWindow {
         Vec::new()
     }
 
-    /// A key in the sidebar above its list: the arrows on the mode icons move their cursor, Down from their last row
-    /// going on to the region below and Right from the end of their row, pressed fresh, to the page; Up and Down on the
+    /// A key on the sidebar's mode keys, at the top bar's left, or in the sidebar above its list: the arrows on the mode
+    /// keys move their cursor, Down going on to the sidebar's list and Right from the last on to the top bar's first
+    /// button; Up and Down on the
     /// group's name and the filter box go to the region above or below, and Right on the group's name, pressed fresh,
     /// to the page; ENTER on the group's name opens its picker.
     fn press_above_list(&mut self, key: &str, crossing: UiEdgeCrossing) {
         let crosses = crossing == UiEdgeCrossing::Crosses;
         match (self.key_region, key) {
             (UiKeyRegion::Modes, RIGHT) if self.is_at_row_end() => {
-                if crosses {
-                    self.give_keys(UiKeyRegion::Page);
-                }
+                self.top_bar_cursor = 0;
+                self.give_keys(UiKeyRegion::TopBar);
             }
             (UiKeyRegion::Group, RIGHT) if crosses => self.give_keys(UiKeyRegion::Page),
             (UiKeyRegion::Modes, _) => self.move_mode_cursor(key),
@@ -614,7 +604,7 @@ impl UiWindow {
         applying.map(|(_, action)| self.perform_action(action, None)).unwrap_or_default()
     }
 
-    /// Do an action, pressed with a key or chosen without one; where it is not built yet, the info bar says so.
+    /// Do an action, pressed with a key or chosen without one; where it is not built yet, the status says so.
     fn perform_action(
         &mut self,
         action: &UiUserAction,
@@ -626,10 +616,10 @@ impl UiWindow {
         action.perform(self, key)
     }
 
-    /// Say in the info bar that what a title names is not built yet.
+    /// Say in the status that what a title names is not built yet.
     fn say_not_built(&mut self, title: &str) {
         let text = named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, title.into())]);
-        self.notice = UiInfoBarDescription::new(text);
+        self.notice = UiStatus::new(text);
     }
 
     /// A click with the main button: while a picker is open, on one of its rows it chooses that row, anywhere else it
@@ -716,7 +706,7 @@ impl UiWindow {
     }
 
     /// Answer the confirmation open, which closes: YES does the list's edit it asks before, stores the value typed in a
-    /// field's box, or opens the set file it asks before opening; any other action is not built yet, as the info bar
+    /// field's box, or opens the set file it asks before opening; any other action is not built yet, as the status
     /// says.
     pub(crate) fn answer(&mut self, answer: UiAnswer) {
         let Some(confirmation) = self.confirmation.take() else {
@@ -922,14 +912,14 @@ impl UiWindow {
         }
     }
 
-    /// An arrow on the sidebar's mode icons: Left and Right move their cursor along them, Up and Down a row of them,
-    /// stopping at either end.
     /// Whether the mode icons' cursor is on the last icon of its row, with nothing to its right.
     fn is_at_row_end(&self) -> bool {
         let (at, a_row) = (self.sidebar.mode_cursor, MODES_A_ROW.unsigned_abs());
         (at + 1) % a_row == 0 || at + 1 == self.modes().len()
     }
 
+    /// An arrow on the sidebar's mode keys: Left and Right move their cursor along them, stopping at either end, and
+    /// Down goes on to the sidebar's list.
     fn move_mode_cursor(&mut self, key: &str) {
         let count = self.modes().len();
         let at = self.sidebar.mode_cursor;
@@ -942,8 +932,10 @@ impl UiWindow {
         };
         match at.checked_add_signed(by).filter(|moved| *moved < count) {
             Some(moved) => self.sidebar.mode_cursor = moved,
-            None if key == DOWN => self.step_sidebar_region(DOWNWARD),
-            None if key == UP => self.enter_top_bar(UiKeyRegion::Modes),
+            None if key == DOWN => {
+                self.give_keys(UiKeyRegion::List);
+                self.enter_sidebar_list();
+            }
             None => {}
         }
     }
@@ -962,7 +954,7 @@ impl UiWindow {
     /// Choose a picker's row, the picker closed: a group of the sidebar's list is shown; a song is loaded, Arrange shown
     /// on it, and the last row adds a song and turns to it; an export is done; a new generator of the kind chosen is
     /// added; a pattern is put in the group chosen, or a new one; choosing a field's value is not built yet, which the
-    /// info bar says.
+    /// status says.
     fn choose_in_picker(&mut self, row: usize) -> Vec<UiEngineRequest> {
         let Some(picker) = self.picker.take() else {
             return Vec::new();
@@ -1094,7 +1086,7 @@ impl UiWindow {
         session.find_fluidsynth();
         let mut window = UiWindow::new(session);
         if let Some(text) = note {
-            window.notice = UiInfoBarDescription::new(text);
+            window.notice = UiStatus::new(text);
         }
         Ok(window)
     }
@@ -1135,13 +1127,13 @@ impl UiWindow {
         self.show_arrange();
     }
 
-    /// What the info bar tells: what the last input told, else, while the keys are on the sidebar's list, the columns
-    /// of the row under its cursor (1035).
-    fn info_bar(&self) -> UiInfoBarDescription {
+    /// What the top bar's stripe tells: what the last input told, else, while the keys are on the sidebar's list, the
+    /// columns of the row under its cursor (1035).
+    fn status(&self) -> UiStatus {
         let columns = (self.notice.text.is_empty() && self.key_region == UiKeyRegion::List)
             .then(|| row_columns(&self.session.document, &self.sidebar))
             .flatten();
-        columns.map_or_else(|| self.notice.clone(), UiInfoBarDescription::new)
+        columns.map_or_else(|| self.notice.clone(), UiStatus::new)
     }
 
     /// Put the sidebar's cursor on a row and show the row's page on the glass at once, in place of a sidebar's page

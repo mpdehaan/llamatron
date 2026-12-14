@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Undo and Redo, by the keys and the Edit menu, a step of the set's history at a time, as the text UI steps it: the
-//! info bar says what was undone or restored, or that there is nothing to; every page open follows what the step
+//! status says what was undone or restored, or that there is nothing to; every page open follows what the step
 //! renamed, and a page drawn from the set whose object the step took away closes, with every page over it.
 
 use llamatron_session::document::HistoryStep;
@@ -12,7 +12,7 @@ use llamatron_strings::text::messages::{
     MSG_NOTHING_TO_REDO, MSG_NOTHING_TO_UNDO, MSG_RESTORED, MSG_UNDONE,
 };
 
-use crate::description::info_bar::UiInfoBarDescription;
+use crate::description::status::UiStatus;
 use crate::looks::pages::describe_live_page;
 use crate::window::UiWindow;
 
@@ -36,7 +36,7 @@ impl UiWindow {
             }
         };
         let Some(HistoryStep { what, renames }) = step else {
-            self.notice = UiInfoBarDescription::new(nothing.to_string());
+            self.notice = UiStatus::new(nothing.to_string());
             return;
         };
         self.trail.pages_mut().for_each(|visit| visit.address.follow_renames(&renames));
@@ -46,7 +46,7 @@ impl UiWindow {
             self.trail.close_from(at);
         }
         let text = named(done, &[(fill::WHAT, what.as_str().into())]);
-        self.notice = UiInfoBarDescription::new(text);
+        self.notice = UiStatus::new(text);
     }
 
     /// Whether each page open over Arrange, from the bottom, is drawn from the set as it now stands.

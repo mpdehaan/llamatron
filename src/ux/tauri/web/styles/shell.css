@@ -1,8 +1,8 @@
 /* llamatron: a music program */
 /* Copyright (C) 2026  Michael DeHaan */
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* The shell: the top bar, the sidebar beside the page region, and the info bar, each a panel set into the black case,
-   in the same place and of the same size on every page. */
+/* The shell: the top bar and the sidebar beside the page region, each a panel set into the black case, in the same
+   place and of the same size on every page. */
 
 html,
 body {
@@ -30,8 +30,7 @@ body {
 .bar-button:not(.glass-stack *),
 .song-button,
 .mode,
-.group,
-.home {
+.group {
   border-radius: var(--key-corner);
   background-color: var(--key-gray);
   background-image: var(--key-dish);
@@ -42,8 +41,7 @@ body {
 .song-name:active,
 .song-list:active,
 .mode:active,
-.group:active,
-.home:active {
+.group:active {
   box-shadow: var(--key-sunk);
 }
 
@@ -60,24 +58,12 @@ body {
   flex-shrink: 0;
 }
 
-/* The program's name, the box's power button: a rectangular key as wide as the name and the power icon at its right
-   end, its left edge in line with the sidebar's buttons under it, standing apart from the bar's other controls. */
-.home {
+/* The sidebar's mode keys at the bar's left, directly above the sidebar and within its width, standing apart from
+   the bar's other controls. */
+.top-bar .modes {
   position: absolute;
   left: var(--gap);
-  display: flex;
-  align-items: center;
-  gap: var(--gap);
-  height: var(--bar-button-height);
-  padding: 0 var(--clock-padding);
-  border: var(--hairline) solid var(--button-outline);
-  box-sizing: border-box;
-  flex-shrink: 0;
-  cursor: pointer;
-  font-size: var(--heading-size);
-  font-weight: var(--heading-weight);
-  letter-spacing: var(--heading-spacing);
-  color: var(--heading-ink);
+  width: calc(var(--sidebar-width) - 2 * var(--gap));
 }
 
 .back-row {
@@ -203,10 +189,34 @@ body {
    margin of plain bar at each end, so that those buttons fill from the bar's right, before the clock, and a button not
    shown moves nothing at its right. */
 .top-bar .stripe {
+  display: flex;
   flex: 1;
   align-self: stretch;
+  align-items: center;
+  min-width: 0;
   margin: var(--stripe-inset) var(--stripe-margin);
+  padding: 0 var(--gap);
+  overflow: hidden;
   background: var(--page-color);
+}
+
+/* The status on the stripe: what the last input told, in the glass's type and in the case's black, which reads on
+   every page's color; a refusal inverted, with its mark, until the next input. */
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--glass-cell);
+  padding: 0 var(--gap);
+  font-family: var(--font-glass);
+  font-size: var(--status-size);
+  color: var(--case);
+  white-space: pre;
+  overflow: hidden;
+}
+
+.status.refusal {
+  background: var(--glass-ink);
+  color: var(--amber-light);
 }
 
 /* The top bar's button under the keys' cursor, while the keys are on the bar, in the cursor's color. */
@@ -358,7 +368,12 @@ body {
   color: var(--amber-light);
 }
 
+/* The heading takes the room the page's back arrow's row takes beside it, so that the sidebar's glass starts on the
+   line the page's glass starts on. */
 .sidebar-heading {
+  display: flex;
+  align-items: center;
+  height: calc(var(--back-row-height) - 2 * var(--gap));
   font-size: var(--heading-size);
   font-weight: var(--heading-weight);
   letter-spacing: var(--heading-spacing);
@@ -635,34 +650,6 @@ body {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-}
-
-/* The info bar: a pane of glass across the foot, in the same place and of the same height on every page. */
-.info-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--gap);
-  height: var(--info-bar-height);
-  padding: var(--gap);
-  box-sizing: border-box;
-  flex-shrink: 0;
-}
-
-.info-lcd {
-  display: flex;
-  flex: 1;
-  align-self: stretch;
-  align-items: center;
-  gap: var(--glass-cell);
-  padding: 0 calc(var(--gap) * 2);
-  font-size: var(--info-size);
-  line-height: var(--info-line);
-  white-space: pre;
-}
-
-.info-bar.refusal .info-lcd {
-  background: var(--glass-ink);
-  color: var(--amber-light);
 }
 
 /* An icon stands as tall as the capitals of the text beside it, wherever it is. */

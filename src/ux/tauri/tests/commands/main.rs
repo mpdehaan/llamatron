@@ -7,7 +7,7 @@
 mod common;
 mod constants;
 
-use llamatron_ux::description::info_bar::UiInfoBarDescription;
+use llamatron_ux::description::status::UiStatus;
 use llamatron_ux::lights::UiLightReport;
 use llamatron_ux::window::UiWindow;
 use llamatron_ux_tauri::session_thread::UiSessionThread;
@@ -19,7 +19,7 @@ use tauri::{App, Manager, WebviewWindow};
 
 use crate::constants::{DESCRIBE, LIGHTS, PERFORM};
 
-/// The window's description as the page reads it: which regions it gives, and the info bar's.
+/// The window's description as the page reads it: which regions it gives, and the status's.
 #[cfg(test)]
 #[derive(Deserialize)]
 struct UiWindowAnswer {
@@ -28,7 +28,7 @@ struct UiWindowAnswer {
     sidebar: Option<IgnoredAny>,
     page: Option<IgnoredAny>,
     subwindow: Option<IgnoredAny>,
-    info_bar: Option<UiInfoBarDescription>,
+    status: Option<UiStatus>,
 }
 
 #[cfg(test)]
@@ -39,7 +39,7 @@ impl UiWindowAnswer {
             && self.top_bar.is_none()
             && self.sidebar.is_none()
             && self.subwindow.is_none()
-            && self.info_bar.is_none()
+            && self.status.is_none()
     }
 }
 
@@ -68,7 +68,7 @@ fn the_first_description_gives_every_region() {
     let (_app, window) = program();
     let described: UiWindowAnswer = call(&window, DESCRIBE, json!({}));
     assert!(described.top_bar.is_some() && described.sidebar.is_some() && described.page.is_some());
-    assert!(described.subwindow.is_some() && described.info_bar.is_some());
+    assert!(described.subwindow.is_some() && described.status.is_some());
 }
 
 #[test]
@@ -87,7 +87,7 @@ fn a_file_chosen_in_the_systems_chooser_arrives_as_an_input_and_is_opened() {
     let path = "/Users/someone/sets/duck_blur.yml";
     let chosen = json!({"input": {"kind": "Chosen", "path": path}});
     let answered: UiWindowAnswer = call(&window, PERFORM, chosen);
-    let bar = answered.info_bar.expect("the info bar answers the file chosen");
+    let bar = answered.status.expect("the status answers the file chosen");
     assert!(
         bar.is_refusal && bar.text.starts_with(path),
         "a file that is nowhere is refused by its path"
@@ -112,15 +112,15 @@ fn the_lights_give_the_clock_and_each_light() {
 }
 
 #[test]
-fn a_panic_inside_the_window_shows_in_the_info_bar_and_the_next_input_is_answered() {
+fn a_panic_inside_the_window_shows_in_the_status_and_the_next_input_is_answered() {
     let (app, window) = program();
     let _: UiWindowAnswer = call(&window, DESCRIBE, json!({}));
     let failed = app.state::<UiSessionThread>().run(|_| panic!("a failure in the window"));
     assert_eq!(failed.err().as_deref(), Some("a failure in the window"));
     let shown: UiWindowAnswer = call(&window, DESCRIBE, json!({}));
-    let info_bar = shown.info_bar.expect("the info bar changed");
-    assert_eq!(info_bar.text, "a failure in the window");
+    let status = shown.status.expect("the status changed");
+    assert_eq!(status.text, "a failure in the window");
     let answered: UiWindowAnswer = call(&window, PERFORM, key("ArrowRight"));
     assert!(answered.page.is_some(), "the next input still moves the cursor");
-    assert_eq!(answered.info_bar.map(|bar| bar.text).as_deref(), Some(""));
+    assert_eq!(answered.status.map(|bar| bar.text).as_deref(), Some(""));
 }

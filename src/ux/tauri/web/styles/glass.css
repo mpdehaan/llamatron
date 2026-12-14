@@ -21,8 +21,7 @@
 .dropdown,
 .sidebar-list,
 .filter,
-.clock,
-.info-lcd {
+.clock {
   box-sizing: border-box;
   border-radius: var(--glass-corner);
   background-color: var(--glass-backlight);

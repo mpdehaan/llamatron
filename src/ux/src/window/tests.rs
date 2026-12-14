@@ -44,10 +44,10 @@ fn the_first_description_holds_every_region_and_an_unchanged_one_is_left_out_of_
     let mut window = UiWindow::default();
     let first = window.description();
     assert!(first.top_bar.is_some() && first.sidebar.is_some() && first.page.is_some());
-    assert!(first.subwindow.is_some() && first.info_bar.is_some());
+    assert!(first.subwindow.is_some() && first.status.is_some());
     let again = window.description();
     assert!(again.top_bar.is_none() && again.sidebar.is_none() && again.page.is_none());
-    assert!(again.subwindow.is_none() && again.info_bar.is_none());
+    assert!(again.subwindow.is_none() && again.status.is_none());
 }
 
 #[test]
@@ -167,23 +167,20 @@ fn up_from_the_pages_top_gives_the_keys_to_the_top_bar_where_the_arrows_move_alo
     window.perform(key("ArrowRight"));
     window.perform(key("ArrowRight"));
     assert_eq!(top_bar(&mut window).cursor, Some(UiActionId::SetSettings));
-    // Left past the set's first button reaches the power button, the program's name, where it stops.
-    let reached = [UiActionId::Save, UiActionId::Open, UiActionId::Power, UiActionId::Power];
-    for action in reached {
+    for action in [UiActionId::Save, UiActionId::Open] {
         window.perform(key("ArrowLeft"));
         assert_eq!(top_bar(&mut window).cursor, Some(action));
     }
+    window.perform(key("ArrowRight"));
     window.perform(key("ArrowDown"));
     assert_eq!(top_bar(&mut window).cursor, None, "Down gives the keys back to the page");
     window.perform(key("ArrowUp"));
     assert_eq!(
         top_bar(&mut window).cursor,
-        Some(UiActionId::Power),
+        Some(UiActionId::Save),
         "Up returns to where the keys left"
     );
-    for _ in [UiActionId::Open, UiActionId::Save, UiActionId::SetSettings] {
-        window.perform(key("ArrowRight"));
-    }
+    window.perform(key("ArrowRight"));
     window.perform(key("Enter"));
     assert_eq!(*window.page_address(), UiPageAddress::SetFile);
     assert_eq!(window.key_scope(), UiActionScope::Page, "the page opened takes the keys");
@@ -400,12 +397,13 @@ fn the_arrows_cross_between_the_glass_and_the_sidebar_where_a_held_one_stops_at_
     assert!(window.is_on_mode_icons(), "Right moves along the icons' row");
     window.perform(key("ArrowRight"));
     assert_eq!(
-        window.key_scope(),
-        UiActionScope::Page,
-        "Right past the row's end goes to the glass"
+        window.key_region,
+        UiKeyRegion::TopBar,
+        "Right past the row's end goes to the top bar"
     );
+    assert_eq!(window.top_bar_action(), window.top_bar_actions().first().copied());
     window.perform(key("ArrowLeft"));
-    assert!(window.is_on_mode_icons(), "Left past the glass comes back to the icons");
+    assert!(window.is_on_mode_icons(), "Left from the top bar's first comes back to the icons");
     for _ in 1..MODES_A_ROW {
         window.perform(key("ArrowLeft"));
     }
@@ -458,7 +456,7 @@ fn confirmation(window: &UiWindow) -> Option<(String, Option<String>, Option<UiA
 }
 
 /// The song page's Delete is the sidebar's foot's: it stands for the song the page shows, refuses the set's last song
-/// in the info bar, and asks first, NO doing nothing.
+/// in the status, and asks first, NO doing nothing.
 #[test]
 fn the_foots_delete_on_a_songs_page_asks_first_and_refuses_the_last_song() {
     let mut window = UiWindow::default();
@@ -473,7 +471,7 @@ fn the_foots_delete_on_a_songs_page_asks_first_and_refuses_the_last_song() {
     window.perform(choose(UiActionId::Delete));
     assert_eq!(window.session.document.setlist().song_names().len(), 1, "the set holds one song");
     let is_refused = window.notice.is_refusal && !window.has_subwindow();
-    assert!(is_refused, "the last song is refused in the info bar");
+    assert!(is_refused, "the last song is refused in the status");
     window.add_song();
     window.perform(choose(UiActionId::SongSettings));
     let song = window.session.document.current_song_name().to_string();
@@ -586,7 +584,7 @@ fn row_lights(row: &UiSceneRow) -> Vec<UiLightId> {
 
 /// Space on a scene plays the song from it: its light is queued to start or plays at once, then plays with its clips,
 /// and the clock moves from the song's length to where the song is; Space again stops it, every light put out and
-/// the info bar saying so.
+/// the status saying so.
 #[test]
 fn space_on_a_scene_plays_the_song_from_it_lights_it_and_space_again_stops_it() {
     let (mut window, arrange) = wizard_window();
@@ -663,9 +661,9 @@ fn a_muted_track_and_a_soloed_track_light_so() {
     assert_eq!(state(soloed), Some(UiLightState::Soloed));
 }
 
-/// Where nothing can play, Play is refused in the info bar, lit, with the tracker's reason, and nothing plays.
+/// Where nothing can play, Play is refused in the status, lit, with the tracker's reason, and nothing plays.
 #[test]
-fn play_where_nothing_can_play_is_refused_in_the_info_bar() {
+fn play_where_nothing_can_play_is_refused_in_the_status() {
     let mut document = fixtures::empty_set();
     let song = document.current_song_name().to_string();
     let tracks: Vec<String> =
@@ -781,11 +779,13 @@ fn press_until(window: &mut UiWindow, web: &str, region: UiKeyRegion) -> bool {
     window.key_region == region
 }
 
-/// The bar's buttons the cursor stands on, pressing Left to the bar's first and then Right to its last.
+/// The bar's buttons the cursor stands on, pressing Left to the bar's first, Right back onto it where Left went on
+/// past it to the mode keys, and then Right to its last.
 fn walked_along(window: &mut UiWindow, region: UiKeyRegion) -> Vec<UiActionId> {
     for _ in 0..PRESSES_TO_AN_EDGE {
         window.perform(key("ArrowLeft"));
     }
+    press_until(window, "ArrowRight", region);
     let mut walked = Vec::new();
     for _ in 0..window.bar_actions(region).len() {
         walked.extend(window.bar_action(region));
@@ -796,35 +796,26 @@ fn walked_along(window: &mut UiWindow, region: UiKeyRegion) -> Vec<UiActionId> {
     walked
 }
 
-/// The whole window by the arrows alone: Up from the glass's top reaches the top bar past the power button, and Up
-/// from the sidebar's mode icons reaches the power button standing over them; Left and Right reach every top-bar
-/// button; Down goes back to what stands under the button, the mode icons under the power button, else the glass.
-/// Down off the end of a sidebar list reaches its foot's buttons, Left and Right reach each, Right from the last goes
-/// to the glass, Left from the glass's edge comes back to the foot, and Up from the foot goes back to the list.
+/// The whole window by the arrows alone: Up from the glass's top reaches the top bar; Left and Right reach every
+/// top-bar button, the power key last, and Left from the first goes on to the sidebar's mode keys at the bar's left;
+/// Down from the bar goes to the glass, Down from the mode keys to the sidebar's list, and Up from the list's top back
+/// to the mode keys. Down off the end of a sidebar list reaches its foot's buttons, Left and Right reach each, Right
+/// from the last goes to the glass, Left from the glass's edge comes back to the foot, and Up from the foot goes back
+/// to the list.
 #[test]
 fn the_arrows_reach_every_top_bar_button_every_foot_button_and_both_panels() {
     let mut window = UiWindow::default();
     assert!(press_until(&mut window, "ArrowUp", UiKeyRegion::TopBar), "Up from the glass");
-    assert_ne!(window.top_bar_action(), Some(UiActionId::Power), "the glass stands under no power");
     let along = walked_along(&mut window, UiKeyRegion::TopBar);
     assert_eq!(along, window.top_bar_actions(), "Left and Right reach every top-bar button");
+    assert_eq!(window.top_bar_action(), Some(UiActionId::Power), "the power key is the bar's last");
     window.perform(key("ArrowDown"));
-    assert_eq!(window.key_region, UiKeyRegion::Page, "Down from the bar's right goes to the glass");
+    assert_eq!(window.key_region, UiKeyRegion::Page, "Down from the bar goes to the glass");
     assert!(press_until(&mut window, "ArrowUp", UiKeyRegion::TopBar));
-    walked_along(&mut window, UiKeyRegion::TopBar);
-    for _ in 0..PRESSES_TO_AN_EDGE {
-        window.perform(key("ArrowLeft"));
-    }
-    assert_eq!(window.top_bar_action(), Some(UiActionId::Power));
+    assert!(press_until(&mut window, "ArrowLeft", UiKeyRegion::Modes), "Left past the bar's first");
     window.perform(key("ArrowDown"));
-    assert_eq!(
-        window.key_region,
-        UiKeyRegion::Modes,
-        "under the power button stand the mode icons"
-    );
-    window.perform(key("ArrowUp"));
-    assert_eq!(window.key_region, UiKeyRegion::TopBar, "Up from the mode icons");
-    assert_eq!(window.top_bar_action(), Some(UiActionId::Power));
+    assert_eq!(window.key_region, UiKeyRegion::List, "Down from the mode keys goes to the list");
+    assert!(press_until(&mut window, "ArrowUp", UiKeyRegion::Modes), "Up from the list's top");
 
     let patterns = window.modes().iter().position(|mode| *mode == UiModeId::Patterns);
     window.choose_icon(patterns.expect("a Patterns mode"));
@@ -864,7 +855,7 @@ fn subwindow_kind(subwindow: &UiSubwindowDescription) -> Option<String> {
 }
 
 /// ENTER on each top-bar button reached by the arrows does what a click on it does: the same page, the same kind of
-/// subwindow and the same words in the info bar.
+/// subwindow and the same words in the status.
 #[test]
 fn enter_on_every_top_bar_button_does_what_a_click_does() {
     let actions = UiWindow::default().top_bar_actions();
@@ -964,10 +955,19 @@ fn only_where_the_keys_are_does_the_window_show_their_cursor() {
     window.perform(key("ArrowLeft"));
     let (page, _, top) = shown_cursors(&mut window);
     assert!(!page && top.is_none(), "the keys in the sidebar leave the header dark");
+    assert!(press_until(&mut window, "ArrowRight", UiKeyRegion::Page));
     assert!(press_until(&mut window, "ArrowUp", UiKeyRegion::TopBar));
+    while shown_cursors(&mut window).2 != Some(UiActionId::Power) {
+        let before = shown_cursors(&mut window).2;
+        window.perform(key("ArrowRight"));
+        assert_ne!(
+            shown_cursors(&mut window).2,
+            before,
+            "Right reaches the power key, the top bar's last"
+        );
+    }
     assert_eq!(shown_cursors(&mut window), (false, false, Some(UiActionId::Power)));
     window.perform(key("ArrowDown"));
-    assert!(press_until(&mut window, "ArrowRight", UiKeyRegion::Page));
     assert_eq!(shown_cursors(&mut window), (true, false, None), "back on the page");
 }
 

@@ -5,7 +5,7 @@
 //! step a number by its strides or a choice in its picker's order, `Bksp` gives the setting back to what it plays when
 //! left out, digits type a number (all of a number's digits one undo step), a gauge is dragged (one drag one undo step,
 //! Shift moving it a tenth as far), a switch flips, a choice is picked, and a text is typed in a box, the page's name
-//! renaming what the page shows. Each action is one step of the set's history; a refusal is lit in the info bar and the
+//! renaming what the page shows. Each action is one step of the set's history; a refusal is lit in the status and the
 //! value kept.
 
 use llamatron_core::data::Data;
@@ -147,7 +147,7 @@ impl UiWindow {
         }
     }
 
-    /// Change what a field changes, as one step of the set's history; a refusal is lit in the info bar and nothing
+    /// Change what a field changes, as one step of the set's history; a refusal is lit in the status and nothing
     /// changes. A row of names' switch only flips, and the page's name is only typed.
     fn change_field(&mut self, edit: &UiFieldEdit, change: FieldEdit<'_>) {
         let done = match (edit, change) {
@@ -305,7 +305,7 @@ fn renamed_item(address: &UiPageAddress) -> Option<(&'static str, String)> {
     }
 }
 
-/// A refusal as the info bar says it: its title and its lines, else its lines.
+/// A refusal as the status says it: its title and its lines, else its lines.
 fn refusal_text(refusal: &Refused) -> String {
     let lines = refusal.lines.concat();
     match refusal.title {

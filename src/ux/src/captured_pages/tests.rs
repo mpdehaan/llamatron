@@ -23,10 +23,10 @@ use crate::description::details::{
     UiColumnDescription, UiColumnGroupDescription, UiDetailsDescription, UiFieldChoices,
     UiFieldControl,
 };
-use crate::description::info_bar::UiInfoBarDescription;
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::UiModeId;
+use crate::description::status::UiStatus;
 use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
 use crate::keys::constants::{
     CTRL_Z, DOWN, ENTER, ESCAPE, LEFT, LEFT_BRACKET, PAGEDOWN, PAGEUP, RIGHT, RIGHT_BRACKET, UP,
@@ -80,7 +80,7 @@ fn every_capture_file_reads_into_its_type_and_writes_back_the_same() {
         let name = file.file_name();
         let (text, again) = match file {
             UiCaptureFile::TopBar => read_and_written::<UiTopBarCapture>(name, &text),
-            UiCaptureFile::InfoBarRefusal => read_and_written::<UiInfoBarDescription>(name, &text),
+            UiCaptureFile::InfoBarRefusal => read_and_written::<UiStatus>(name, &text),
             UiCaptureFile::Sidebar => read_and_written::<UiSidebarCapture>(name, &text),
         };
         assert_eq!(text, again, "{name}");
@@ -190,7 +190,7 @@ fn the_arrows_stop_on_each_plus_cell_and_enter_or_a_click_there_says_adding_is_n
         [UiCursorPlace::AddTrack { is_drums: false }, UiCursorPlace::AddTrack { is_drums: true }];
     assert_eq!(pluses, both_kinds);
     assert_eq!(reader.cursor(), Some(UiCursorPlace::AddTrack { is_drums: true }), "the last place");
-    let said = |reader: &UiDescriptionReader| reader.info_bar().map(|bar| bar.text.clone());
+    let said = |reader: &UiDescriptionReader| reader.status().map(|bar| bar.text.clone());
     let insert_track =
         named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, ActionTitle::INSERT_TRACK.into())]);
     reader.press(ENTER);
@@ -611,7 +611,7 @@ fn field_picker_problem(
     let moved = reader.subwindow_marks().0;
     reader.press(ENTER);
     let not_built = named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, label.into())]);
-    let said = reader.info_bar().map(|bar| bar.text.clone());
+    let said = reader.status().map(|bar| bar.text.clone());
     let is_closed = reader.subwindow_rows().is_empty();
     // The choice is stored, which undo takes back for the next field's picker.
     reader.press(CTRL_Z);
@@ -678,13 +678,13 @@ fn the_brackets_step_a_gauge_by_a_twentieth_and_a_step_past_its_end_is_refused()
     let (none, a_twentieth) = (0.0, 0.05);
     reader.press(LEFT_BRACKET);
     assert_eq!(gauge_fraction(&reader, AMOUNT), Some(none));
-    let refusal = reader.info_bar().expect("the info bar is described");
+    let refusal = reader.status().expect("the status is described");
     assert!(refusal.is_refusal);
     assert_eq!(refusal.text, "the name (lead) is already in use");
     reader.press(RIGHT_BRACKET);
     assert_eq!(gauge_fraction(&reader, AMOUNT), Some(a_twentieth));
     assert_eq!(reader.value(AMOUNT), Some("5%"));
-    assert!(!reader.info_bar().expect("the info bar is described").is_refusal);
+    assert!(!reader.status().expect("the status is described").is_refusal);
 }
 
 #[test]
@@ -744,7 +744,7 @@ fn the_window_opens_on_every_capture_by_its_name_where_a_person_reaches_it() {
         let found =
             UiCaptureStart::named(capture.name()).expect("every capture is found by its name");
         let reader = UiDescriptionReader::opened_on(Some(found));
-        let is_refusal = reader.info_bar().is_some_and(|bar| bar.is_refusal);
+        let is_refusal = reader.status().is_some_and(|bar| bar.is_refusal);
         match (&capture, capture.address(), reader.page()) {
             (UiCaptureStart::File(UiCaptureFile::InfoBarRefusal), ..) if is_refusal => {}
             (UiCaptureStart::File(_), _, Some(UiPageDescription::Arrange(_))) => {}

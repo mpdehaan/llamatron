@@ -60,7 +60,6 @@ struct UiRegionBoxes {
     page: Option<UiPageBox>,
     stripe: Option<UiPageBox>,
     glass_stack: Option<UiPageBox>,
-    info_bar: Option<UiPageBox>,
     legend: Option<UiPageBox>,
     glass: Option<UiPageBox>,
 }
@@ -154,7 +153,6 @@ impl UiBaseline {
             regions.sidebar,
             regions.page,
             regions.stripe,
-            regions.info_bar,
             regions.legend,
             regions.glass,
         ];
@@ -232,8 +230,9 @@ fn legend_problems(shown: &UiShownLegend, facts: &UiWindowFacts) -> Vec<String> 
     problems
 }
 
-/// What is wrong with a top bar beside Arrange's: from its left, not the program's name (the power button), the set's
-/// file name, the song's button's two parts and the set's buttons in the order the top bar lists them; Preview pattern
+/// What is wrong with a top bar beside Arrange's: from its left, after the sidebar's mode keys, not the set's file name,
+/// the set's buttons, the song's button's two parts and the Song wizard in the order the top bar lists them; Preview
+/// pattern
 /// shown where it
 /// cannot apply or missing where it can; the clock not farthest right; and anything else moved (the set's file name by
 /// its left edge, as it is cut at its right where the bar is crowded).
@@ -243,14 +242,13 @@ fn top_bar_problems(
     preview: UiActionStanding,
 ) -> Vec<String> {
     let mut problems = Vec::new();
-    // The power button, the program's name, stands left of the set's file name; the rest of the order follows it.
-    let mut leading_bars = TOP_BAR_ORDER.iter().take_while(|bar| **bar != TOP_BAR);
+    // The set's file name stands first after the sidebar's mode keys; the rest of the order follows it.
+    let leading_bars = TOP_BAR_ORDER.iter().take_while(|bar| **bar != TOP_BAR);
     let named = |bar: &UiBarGroups| -> Vec<String> {
         bar.iter().flat_map(|group| group.iter()).map(|id| format!("{id:?}")).collect()
     };
-    let power = leading_bars.next().map(named).unwrap_or_default();
     let leading: Vec<String> =
-        [power, vec![NAMES.to_string()], leading_bars.flat_map(named).collect()].concat();
+        [vec![NAMES.to_string()], leading_bars.flat_map(named).collect()].concat();
     let shown: Vec<String> =
         things.iter().take(leading.len()).map(|thing| thing.name.clone()).collect();
     if shown != leading {

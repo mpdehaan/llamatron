@@ -9,10 +9,10 @@ use ts_rs::TS;
 
 use crate::actions::UiActionId;
 use crate::description::boot::UiBootDescription;
-use crate::description::info_bar::UiInfoBarDescription;
 use crate::description::legend::UiKeyLegend;
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::UiSidebarDescription;
+use crate::description::status::UiStatus;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::description::top_bar::UiTopBarDescription;
 
@@ -30,7 +30,7 @@ pub struct UiWindowDescription {
     pub sidebar: Option<UiSidebarDescription>,
     pub page: Option<UiPageDescription>,
     pub subwindow: Option<UiSubwindowDescription>,
-    pub info_bar: Option<UiInfoBarDescription>,
+    pub status: Option<UiStatus>,
     pub legend: Option<UiKeyLegend>,
     pub system_items_taken: Vec<UiActionId>,
     pub boot: Option<UiBootDescription>,

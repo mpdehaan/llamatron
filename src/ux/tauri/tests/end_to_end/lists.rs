@@ -42,6 +42,7 @@ struct UiCursorWords {
     mode: Option<String>,
     is_on_group: bool,
     is_in_box: bool,
+    top_bar: Option<String>,
 }
 
 /// The sidebar's modes with what each says under the pointer.
@@ -190,10 +191,10 @@ fn cursor_after(tour: &mut UiTour, keys: &[&str]) -> UiCursorWords {
     tour.ask(&UiDoorStep::Cursor)
 }
 
-/// A click on a mode's icon gives the icons the keys, whose arrows move among them; Right past the icons' row and Left
-/// past the glass's left edge move the keys between the sidebar and the glass, each keeping its cursor, the icons'
-/// included (1454 A); in the sidebar Down goes from the icons' last row to the group's name, whose ENTER opens its
-/// picker, to the filter box, which has the caret, and to the list, Up leading back the same way.
+/// A click on a mode's icon, at the top bar's left, gives the icons the keys, whose arrows move among them; Right past
+/// the icons' row goes on to the top bar, Down from it to the glass, and Left past the glass's left edge comes back to
+/// the icons, each keeping its cursor (1454 A); Down from the icons goes to the sidebar's list, and Up from the list's
+/// top to the filter box, which has the caret, to the group's name, whose ENTER opens its picker, and to the icons.
 pub(crate) fn the_arrows_move_the_keys_between_the_glass_and_the_sidebar_whose_arrows_reach_its_icons_group_and_filter_box(
     tour: &mut UiTour,
 ) {
@@ -215,7 +216,7 @@ pub(crate) fn the_arrows_move_the_keys_between_the_glass_and_the_sidebar_whose_a
         row_end = on_glass;
         on_glass = cursor_after(tour, &["ArrowRight"]);
     }
-    tour.expect(on_glass.mode.is_none(), "Right past the icons' row reaches the glass");
+    tour.expect(on_glass.top_bar.is_some(), "Right past the icons' row reaches the top bar");
     let on_glass = cursor_after(tour, &["ArrowDown"]);
     let back = cursor_after(tour, &["ArrowLeft"]);
     tour.expect(
@@ -226,20 +227,20 @@ pub(crate) fn the_arrows_move_the_keys_between_the_glass_and_the_sidebar_whose_a
     tour.expect(glass_again.text == on_glass.text, "the glass's cursor moved while away");
     tour.press(&["ArrowLeft"]);
     choose_mode(tour, PATTERNS);
-    let on_group = cursor_after(tour, &["ArrowDown"]);
-    tour.expect(on_group.is_on_group, format!("Down from the icons' last row: {on_group:?}"));
+    let in_list = cursor_after(tour, &["ArrowDown"]);
+    tour.expect(
+        in_list.mode.is_none() && in_list.sidebar.is_some(),
+        format!("Down from the icons: {in_list:?}"),
+    );
+    let in_box = cursor_after(tour, &["ArrowUp"]);
+    tour.expect(in_box.is_in_box, format!("Up from the list's top: {in_box:?}"));
+    let on_group = cursor_after(tour, &["ArrowUp"]);
+    tour.expect(on_group.is_on_group, format!("Up from the filter box: {on_group:?}"));
     tour.press(&["Enter"]);
     let picker: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
     tour.expect(picker.is_some(), "ENTER on the group's name opens no picker");
-    let in_box = cursor_after(tour, &["Escape", "ArrowDown"]);
-    tour.expect(in_box.is_in_box, format!("Down from the group's name: {in_box:?}"));
-    let in_list = cursor_after(tour, &["ArrowDown"]);
-    tour.expect(
-        !in_list.is_in_box && in_list.sidebar.is_some(),
-        format!("Down from the filter box: {in_list:?}"),
-    );
-    let up = cursor_after(tour, &["ArrowUp", "ArrowUp", "ArrowUp"]);
-    tour.expect(up.mode.is_some(), format!("Up from the list's top to the icons: {up:?}"));
+    let up = cursor_after(tour, &["Escape", "ArrowUp"]);
+    tour.expect(up.mode.is_some(), format!("Up from the group's name to the icons: {up:?}"));
     tour.stop();
 }
 

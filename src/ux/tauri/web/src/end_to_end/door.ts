@@ -61,7 +61,6 @@ const REGIONS = {
   page: '.page-frame',
   stripe: '.stripe',
   glass_stack: '.glass-stack',
-  info_bar: '.info-bar',
   legend: '.legend',
 };
 /** How far apart, in the page's pixels, two edges may stand and be one edge: below a device pixel's rounding. */
@@ -197,7 +196,7 @@ function field(label: string): object {
   const row = rows.find((each) => each.querySelector('.label')?.textContent === label);
   return {
     value: row?.querySelector('.value')?.textContent ?? null,
-    is_refused: document.querySelector('.info-bar.refusal') !== null,
+    is_refused: document.querySelector('.status.refusal') !== null,
   };
 }
 
@@ -332,7 +331,7 @@ async function columns(chevrons: number): Promise<object> {
 /** Every button and icon outside the glass that does something when clicked, by its words or its classes, that says
  * nothing under the pointer, a text box not one; then every bar's button that shows no word beside its icon. */
 function untitled(): string[] {
-  const glassy = '.glass, .sidebar-list, .info-lcd, .clock';
+  const glassy = '.glass, .sidebar-list, .clock';
   const clickable = [...document.querySelectorAll<HTMLElement>('[data-action], [data-target]')];
   const silent = clickable
     .filter((element) => !element.closest(glassy) && !(element instanceof HTMLInputElement) && !element.title)
@@ -516,11 +515,12 @@ function legend(): object {
   return { titles: shown.map(title), lines, cut };
 }
 
-/** The top bar's things from left to right, each by its name (the program's name, the set's file name, a button's or
- * a part of the song's button's action, the clock) with its box. */
+/** The top bar's things from left to right after the sidebar's mode keys, each by its name (the set's file name, a
+ * button's or a part of the song's button's action, the clock) with its box. */
 function topBar(): object {
-  const things = [...document.querySelectorAll<HTMLElement>('.top-bar :is(.home, .set-name, [data-action], .clock)')];
-  const name = (thing: HTMLElement) => thing.dataset.action ?? thing.className;
+  const things = [...document.querySelectorAll<HTMLElement>('.top-bar :is(.set-name, [data-action], .clock)')];
+  // A thing without an action by its own class alone, not a mark such as unsaved that it carries for a while.
+  const name = (thing: HTMLElement) => thing.dataset.action ?? thing.classList[0];
   return things.map((thing) => ({ name: name(thing), box: boxOf(thing) }));
 }
 

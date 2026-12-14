@@ -25,8 +25,8 @@ use crate::captured_pages::page_capture::{UiPageCapture, UiPageFile};
 use crate::captured_pages::stress::UiStressTable;
 use crate::captured_pages::top_bar_capture::UiTopBarCapture;
 use crate::description::arrange::UiArrangeDescription;
-use crate::description::info_bar::UiInfoBarDescription;
 use crate::description::page::UiPageDescription;
+use crate::description::status::UiStatus;
 use crate::keys::constants::ENTER;
 use crate::looks::arrange::describe_arrange;
 use crate::window::cursor_place::UiCursorPlace;
@@ -40,7 +40,7 @@ use crate::window::UiPageInput;
 /// Every capture, as read from its file and changed by the captures' moves.
 pub struct UiCapturedPages {
     top_bar: UiTopBarCapture,
-    refusal: UiInfoBarDescription,
+    refusal: UiStatus,
     pages: Vec<UiPageCapture>,
     about: Vec<String>,
     stress: UiStressTable,
@@ -73,7 +73,7 @@ impl UiCapturedPages {
         &self.top_bar
     }
 
-    pub fn refusal(&self) -> &UiInfoBarDescription {
+    pub fn refusal(&self) -> &UiStatus {
         &self.refusal
     }
 

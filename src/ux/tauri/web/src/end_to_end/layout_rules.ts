@@ -221,12 +221,12 @@ function bottomsMeet(sidebar: HTMLElement): string[] {
   return isOneEdge([foot.bottom, page.bottom]) ? [] : [`11: the sidebar ends at ${foot.bottom}, the page's glass at ${page.bottom}`];
 }
 
-/** Rule 12: the status bar's glass ends on the right where the page's glass does. */
-function rightsMeet(): string[] {
-  const status = document.querySelector('.info-lcd')?.getBoundingClientRect();
+/** Rule 12: the sidebar's first glass, its filter box, starts on the line the page's glass starts on. */
+function topsMeet(sidebar: HTMLElement): string[] {
+  const first = sidebar.querySelector('.filter')?.getBoundingClientRect();
   const page = document.querySelector('.glass-stack')?.getBoundingClientRect();
-  if (!status || !page) return [];
-  return isOneEdge([status.right, page.right]) ? [] : [`12: the status bar ends at ${status.right}, the page's glass at ${page.right}`];
+  if (!first || !page) return [];
+  return isOneEdge([first.top, page.top]) ? [] : [`12: the sidebar's glass starts at ${first.top}, the page's glass at ${page.top}`];
 }
 
 /** Rule 13: the top bar's set's file name stands in line with the page's glass, its left edge the glass's. */
@@ -260,7 +260,7 @@ export function brokenRules(): string[] {
     ...oneCursor(cursorRegion, fewestCursors),
   ];
   const onSidebar = everywhere(sidebar, list, LIST_FEWEST_CURSORS).map((problem) => `sidebar: ${problem}`);
-  const drawn = [...drawingsSitInOneGrid(glass), ...drumsPartedOnce(glass), ...bottomsMeet(sidebar), ...rightsMeet()];
+  const drawn = [...drawingsSitInOneGrid(glass), ...drumsPartedOnce(glass), ...bottomsMeet(sidebar), ...topsMeet(sidebar)];
   // The glass shows the keys' cursor only while the keys are on the page: neither in the sidebar nor on the top bar.
   const isKeysOnPage = !sidebar.dataset.keysIn && !document.querySelector('.top-bar .cursor');
   const onGlass = everywhere(glass, glass, isKeysOnPage ? MOST_CURSORS : 0);

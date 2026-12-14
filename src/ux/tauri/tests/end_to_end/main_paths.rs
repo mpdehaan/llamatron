@@ -306,7 +306,7 @@ fn a_digit_chooses_a_mode_from_the_glass_and_types_on_a_number_field(walk: &mut 
     walk.leave();
 }
 
-/// A field on the glass as the door reads it: the value it shows, and whether the info bar shows a refusal.
+/// A field on the glass as the door reads it: the value it shows, and whether the status shows a refusal.
 #[derive(Deserialize, Debug, PartialEq)]
 struct UiFieldShown {
     value: Option<String>,
@@ -315,7 +315,7 @@ struct UiFieldShown {
 
 /// On the capture track's page, its first tab's first number field is stepped by `]`, given back to what it plays left
 /// out by `Bksp`, typed past its end by digits, which stop at the end, and refused past it by `]`, which keeps the value
-/// and lights the info bar.
+/// and lights the status.
 fn a_number_field_is_stepped_cleared_typed_and_refused(walk: &mut UiMainPaths<'_>) {
     let file = UiPageFile::read(CAPTURE_TRACK_PAGE);
     let first_tab = file.as_ref().ok().and_then(|file| file.tabs.first());
@@ -364,17 +364,17 @@ fn a_clips_pattern_opens_by_j_from_the_clips_page(walk: &mut UiMainPaths<'_>) {
     walk.leave();
 }
 
-/// Where the keys' cursor stands outside the glass: on a top-bar button or a sidebar foot's button, by its action.
+/// Where the keys' cursor stands outside the glass: on a top-bar button or a sidebar foot's button, by its action, or
+/// on a sidebar's mode key, by its words under the pointer.
 #[derive(Deserialize, Debug)]
 struct UiKeysCursor {
     top_bar: Option<String>,
     foot: Option<String>,
+    mode: Option<String>,
 }
 
 /// The most presses it takes to cross the window's widest bar or longest list to its end.
 const PRESSES_TO_AN_EDGE: usize = 60;
-/// The rows the sidebar's mode icons stand in, which Up climbs before it reaches the top bar.
-const MODE_ROWS: usize = 2;
 
 impl UiMainPaths<'_> {
     fn keys_cursor(&mut self) -> UiKeysCursor {
@@ -390,6 +390,13 @@ impl UiMainPaths<'_> {
     /// The buttons of a bar the keys' cursor stands on, from its first to its last by Right: the top bar's or a foot's.
     fn walk_along(&mut self, read: fn(&UiKeysCursor) -> Option<String>) -> Vec<String> {
         self.press_times(LEFT, PRESSES_TO_AN_EDGE);
+        // Left from the top bar's first goes on to the sidebar's mode keys, from whose last Right comes back.
+        for _ in 0..PRESSES_TO_AN_EDGE {
+            if read(&self.keys_cursor()).is_some() {
+                break;
+            }
+            self.tour.press(&[RIGHT]);
+        }
         let mut walked: Vec<String> = Vec::new();
         while let Some(on) = read(&self.keys_cursor()) {
             if walked.last() == Some(&on) || walked.len() > PRESSES_TO_AN_EDGE {
@@ -410,10 +417,11 @@ fn top_bar_actions(walk: &mut UiMainPaths<'_>) -> Vec<String> {
 
 /// The whole window by the arrows alone, from Arrange: Up past the glass's top reaches the top bar, whose every button
 /// Left and Right reach and whose every button but those that sound, ask the system for a file or switch the box off
-/// ENTER presses, whatever it opens closed by ESC; Down from the power button reaches the sidebar's mode icons and Up
-/// comes back to it; then the sidebar's foot.
+/// ENTER presses, whatever it opens closed by ESC; Left past its first reaches the sidebar's mode keys at its left,
+/// Down from them the sidebar's list, and Up from the list's top the mode keys again; then the sidebar's foot.
 fn the_whole_window_is_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) {
     let buttons = top_bar_actions(walk);
+    let modes = crate::first_sidebar().modes.len();
     walk.press_times(UP, PRESSES_TO_AN_EDGE);
     let walked = walk.walk_along(|cursor| cursor.top_bar.clone());
     walk.tour.expect(walked == buttons, format!("the arrows reach {walked:?} of {buttons:?}"));
@@ -423,7 +431,7 @@ fn the_whole_window_is_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) {
         }
         walk.press_times(UP, PRESSES_TO_AN_EDGE);
         walk.press_times(LEFT, PRESSES_TO_AN_EDGE);
-        walk.press_times(RIGHT, at);
+        walk.press_times(RIGHT, modes + at);
         let on = walk.keys_cursor().top_bar;
         walk.tour
             .expect(on.as_deref() == Some(name), format!("the arrows stop on {on:?}, not {name}"));
@@ -435,20 +443,24 @@ fn the_whole_window_is_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) {
     }
     walk.press_times(UP, PRESSES_TO_AN_EDGE);
     walk.press_times(LEFT, PRESSES_TO_AN_EDGE);
+    let on_modes = walk.keys_cursor();
+    walk.tour.expect(
+        on_modes.top_bar.is_none() && on_modes.mode.is_some(),
+        format!("Left past the top bar's first reaches the mode keys, not {on_modes:?}"),
+    );
     walk.tour.press(&[DOWN]);
-    let on_icons = walk.keys_cursor();
-    walk.tour.expect(on_icons.top_bar.is_none(), "Down from the power button leaves the top bar");
-    walk.press_times(UP, MODE_ROWS);
-    let back = walk.keys_cursor().top_bar;
-    walk.tour
-        .expect(back.as_deref() == Some("Power"), format!("Up from the icons reaches {back:?}"));
+    let on_list = walk.keys_cursor();
+    walk.tour.expect(on_list.mode.is_none(), "Down from the mode keys leaves them");
+    walk.press_times(UP, PRESSES_TO_AN_EDGE);
+    let back = walk.keys_cursor().mode;
+    walk.tour.expect(back.is_some(), "Up from the sidebar's list reaches the mode keys");
     walk.tour.press(&[DOWN]);
     the_sidebars_foot_is_reached_by_the_arrows_alone(walk);
 }
 
-/// From a scene's header the keys cross Left to the sidebar and climb Up to the power button, and at each step one
-/// thing at most shows the keys' cursor, so that ENTER never presses what the person cannot see is chosen (the scene's
-/// header stayed lit while the power button took ENTER).
+/// From a scene's header the keys cross Left to the sidebar and back, climb Up to the top bar and run Right to the
+/// power button, its last key, and at each step one thing at most shows the keys' cursor, so that ENTER never presses
+/// what the person cannot see is chosen (the scene's header stayed lit while the power button took ENTER).
 fn the_keys_leave_a_scene_for_the_power_button_one_thing_under_the_cursor_at_each_step(
     walk: &mut UiMainPaths<'_>,
 ) {
@@ -456,12 +468,16 @@ fn the_keys_leave_a_scene_for_the_power_button_one_thing_under_the_cursor_at_eac
     walk.tour.click(&scene);
     walk.tour.press(&[LEFT]);
     walk.caption();
-    for _ in 0..PRESSES_TO_AN_EDGE {
-        walk.tour.press(&[UP]);
-        walk.caption();
+    walk.tour.press(&[RIGHT]);
+    walk.caption();
+    for key in [UP, RIGHT] {
+        for _ in 0..PRESSES_TO_AN_EDGE {
+            walk.tour.press(&[key]);
+            walk.caption();
+        }
     }
     let on = walk.keys_cursor().top_bar;
-    walk.tour.expect(on.as_deref() == Some("Power"), format!("Up from the sidebar reaches {on:?}"));
+    walk.tour.expect(on.as_deref() == Some("Power"), format!("the top bar's last key is {on:?}"));
     walk.tour.press(&[DOWN]);
     // Climbing the sidebar's list showed each row's page over Arrange, which ESC closes.
     while walk.can_go_back() {

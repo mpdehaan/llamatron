@@ -6,7 +6,7 @@
 //! up, which the arrows then carry and ENTER, ESC or `M` drop, nothing else working meanwhile; on the songs' dropdown,
 //! `N`, `C` and `Bksp` act on the song under its cursor; and on the name of the group of patterns the sidebar shows,
 //! `N` renames the group and `C` copies it, as on the tracker's tab of the group. Copy and Delete are the Edit menu's
-//! too, one action each wherever the keys are: Copy greyed on the glass, and Delete, the info bar's button, deleting
+//! too, one action each wherever the keys are: Copy greyed on the glass, and Delete, the status's button, deleting
 //! the item the page stands for there, such as a scale on its page, which no key reaches.
 
 use llamatron_core::editing::listing::ListActionKind;

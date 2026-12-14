@@ -7,16 +7,15 @@
 import { render } from 'preact';
 import type { UiPageColor, UiWindowDescription } from './generated/descriptions';
 import { takeSystemItems } from './input';
-import { InfoBar } from './shell/InfoBar';
 import { power } from './shell/Boot';
 import { PageFrame } from './shell/PageFrame';
 import { Sidebar } from './shell/Sidebar';
 import { Dropdown } from './shell/Subwindow';
 import { TopBar } from './shell/TopBar';
 
-type Regions = Pick<UiWindowDescription, 'top_bar' | 'sidebar' | 'page' | 'subwindow' | 'info_bar' | 'legend'>;
+type Regions = Pick<UiWindowDescription, 'top_bar' | 'sidebar' | 'page' | 'subwindow' | 'status' | 'legend'>;
 
-const shown: Regions = { top_bar: null, sidebar: null, page: null, subwindow: null, info_bar: null, legend: null };
+const shown: Regions = { top_bar: null, sidebar: null, page: null, subwindow: null, status: null, legend: null };
 
 /** The stripe's color on Arrange's own grid, under every page. */
 const HOME: UiPageColor = 'Home';
@@ -24,7 +23,12 @@ const HOME: UiPageColor = 'Home';
 function Window({ regions }: { regions: Regions }) {
   return (
     <>
-      <TopBar bar={regions.top_bar} color={regions.page?.look === 'Details' ? regions.page.stripe.color : HOME} />
+      <TopBar
+        bar={regions.top_bar}
+        color={regions.page?.look === 'Details' ? regions.page.stripe.color : HOME}
+        sidebar={regions.sidebar}
+        status={regions.status}
+      />
       <div class="middle">
         <Sidebar sidebar={regions.sidebar} />
         <PageFrame
@@ -35,7 +39,6 @@ function Window({ regions }: { regions: Regions }) {
           legend={regions.legend}
         />
       </div>
-      <InfoBar bar={regions.info_bar} />
       <Dropdown subwindow={regions.subwindow} />
     </>
   );
@@ -46,7 +49,7 @@ export function apply(description: UiWindowDescription): void {
   shown.sidebar = description.sidebar ?? shown.sidebar;
   shown.page = description.page ?? shown.page;
   shown.subwindow = description.subwindow ?? shown.subwindow;
-  shown.info_bar = description.info_bar ?? shown.info_bar;
+  shown.status = description.status ?? shown.status;
   shown.legend = description.legend ?? shown.legend;
   takeSystemItems(description.system_items_taken);
   render(<Window regions={{ ...shown }} />, document.getElementById('window')!);
