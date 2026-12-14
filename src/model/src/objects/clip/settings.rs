@@ -209,6 +209,7 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
                 .titled(messages::MSG_CLIP_SCALE_TITLE.to_string())
                 .resetting(ResetChoice::labeled(labels::MSG_SCENE_OPTION))
                 .offering(scales)
+                .naming(SetSectionWords::SCALES)
                 .inherited_from(InheritedFrom::Scene, scale_above),
             ObjectSetting::of(&VELOCITY),
         ];

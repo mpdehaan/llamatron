@@ -25,7 +25,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, labels, marks, messages};
 
 use super::Track;
-use crate::file::constants::file_format::TrackWords;
+use crate::file::constants::file_format::{SetSectionWords, TrackWords};
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::fluidsynth_tracks::fluidsynth_full;
 use crate::objects::groove_choice::GrooveChoice;
@@ -200,6 +200,7 @@ impl<'a> HasLayout<TrackContext<'a>> for Track {
         entries.extend([
             ObjectSetting::of(&GROOVE)
                 .offering(|_, around: &TrackContext<'_>| groove_or_off_choices(around.set))
+                .naming(SetSectionWords::GROOVES)
                 .inherited_from(InheritedFrom::Song, song_groove)
                 .unset_label(scene_or_song_groove)
                 .titled(messages::MSG_TRACK_GROOVE_TITLE.to_string())

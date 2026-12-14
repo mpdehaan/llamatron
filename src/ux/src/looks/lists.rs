@@ -63,7 +63,7 @@ pub struct UiListGroup {
 impl UiModeId {
     /// The section of the set a mode lists, where it lists one section's items; none for the generators, whose rows
     /// stand for several, and for the draws and the mixers, which no list edits.
-    fn section(self) -> Option<&'static str> {
+    pub fn section(self) -> Option<&'static str> {
         match self {
             UiModeId::Scales => Some(SetSectionWords::SCALES),
             UiModeId::Patterns => Some(SetSectionWords::PATTERNS),

@@ -23,7 +23,7 @@ use crate::testing::constants::{
     TEST_SCENE, TEST_SET, TEST_TRACK, WINDOW_TESTS_FOLDER, WIZARD_SEED, WIZARD_SET,
 };
 use crate::testing::live_pages::{every_tab, live_addresses, with_every_generator};
-use crate::testing::test_window;
+use crate::testing::{click_on, test_window};
 use crate::window::engine_request::UiFileChoice;
 use crate::window::input::{UiChosenAction, UiKeyStroke, UiModifiers};
 
@@ -693,12 +693,7 @@ fn click_mode(window: &mut UiWindow, mode: UiModeId) {
 
 /// A single click with the main button on a target.
 fn click(window: &mut UiWindow, target: UiTargetId) {
-    window.perform(UiUserInput::Pointer(UiPointerPress {
-        target,
-        button: UiPointerButton::Main,
-        clicks: UiClickCount::Single,
-        modifiers: UiModifiers::default(),
-    }));
+    click_on(window, target, UiClickCount::Single);
 }
 
 /// The names of the Patterns mode's rows, the row that adds one left out.

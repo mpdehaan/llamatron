@@ -25,7 +25,7 @@ pub use llamatron_synthesis::song_mixers::{MASTER, MIXERS};
 
 use super::Song;
 use crate::file::constants::file_format::{
-    GrooveWords, SongWords, STEP_SIZE_CHOICES, TIME_SIGNATURE_CHOICES,
+    GrooveWords, SetSectionWords, SongWords, STEP_SIZE_CHOICES, TIME_SIGNATURE_CHOICES,
 };
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::live_responsiveness::{LiveResponsiveness, LIVE_RESPONSIVENESS_NAMES};
@@ -133,10 +133,12 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
                 .none_labeled(marks::MSG_ONE_STEP_SHOWN),
             ObjectSetting::of(&SCALE)
                 .offering(scales)
+                .naming(SetSectionWords::SCALES)
                 .titled(messages::MSG_SONG_SCALE_TITLE.to_string())
                 .none_labeled(marks::MSG_NONE_SHOWN),
             ObjectSetting::of(&GROOVE)
                 .offering(grooves)
+                .naming(SetSectionWords::GROOVES)
                 .titled(messages::MSG_SONG_GROOVE_TITLE.to_string())
                 .not_cleared(),
             ObjectSetting::through(&GENRE, |song: &mut Song, genre: Option<String>| {

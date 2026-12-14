@@ -196,6 +196,7 @@ pub enum UiDoorStep {
     Click { text: String },
     ClickRow { text: String },
     Drag { label: String, to: f64, moves: u32 },
+    DragOnto { from: String, onto: String },
     Boxes,
     Cursor,
     ScrollGrid,

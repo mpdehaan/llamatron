@@ -15,11 +15,8 @@ use crate::description::details::UiDetailsDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::UiModeId;
 use crate::testing::constants::{ADDED_GENERATOR, TEST_SET};
-use crate::testing::test_window;
-use crate::window::input::{
-    UiClickCount, UiKeyRegion, UiModifiers, UiPointerButton, UiPointerPress, UiRegionClick,
-    UiUserInput,
-};
+use crate::testing::{click_on, test_window};
+use crate::window::input::{UiClickCount, UiKeyRegion, UiRegionClick, UiUserInput};
 use crate::window::page_address::UiPageAddress;
 use crate::window::UiWindow;
 
@@ -97,12 +94,7 @@ pub fn click_tab(window: &mut UiWindow, title: &str) {
     let page = details(window).unwrap_or_else(|| panic!("{address:?} is drawn from the set"));
     let mut labels = page.sides.iter().chain(&page.tabs);
     let label = labels.find(|label| label.title == title).expect("the side or tab is shown");
-    window.perform(UiUserInput::Pointer(UiPointerPress {
-        target: label.target,
-        button: UiPointerButton::Main,
-        clicks: UiClickCount::Single,
-        modifiers: UiModifiers::default(),
-    }));
+    click_on(window, label.target, UiClickCount::Single);
     let shown = details(window).unwrap_or_else(|| panic!("{address:?} on {title} is not drawn"));
     let mut labels = shown.sides.iter().chain(&shown.tabs);
     let is_chosen = labels.any(|label| label.title == title && label.is_chosen);

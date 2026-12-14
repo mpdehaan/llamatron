@@ -304,6 +304,7 @@ fn a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop() {
     boot::the_boot_and_the_shutdown_play_to_their_ends(&mut tour);
     boot::the_boot_left_alone_plays_smoothly_into_the_window(&mut tour);
     tour.reach();
+    arrange::a_scene_dragged_onto_another_takes_its_place(&mut tour);
     arrange::every_name_carries_its_whole_and_one_too_long_ends_in_a_cut(&mut tour);
     arrange::each_plus_stands_in_the_middle_of_its_cell(&mut tour);
     arrange::the_grid_scrolls_under_its_headers_beside_its_scenes_and_draws_every_row_whole(

@@ -63,6 +63,7 @@ pub fn describe_arrange(document: &Document) -> UiArrangeDescription {
         add_scene: numbers.target(),
         cursor,
         song_settings: None,
+        is_carrying: false,
     }
 }
 

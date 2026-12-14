@@ -24,9 +24,9 @@ use crate::description::details::UiColumnDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::keys::constants::{N, Y, Z};
 use crate::testing::live_pages::{every_tab, live_addresses, with_every_generator};
+use crate::testing::{click_on, press_on};
 use crate::window::input::{
-    UiChosenAction, UiClickCount, UiKeyStroke, UiModifiers, UiPointerButton, UiPointerPress,
-    UiTextEntry, UiUserInput,
+    UiChosenAction, UiClickCount, UiKeyStroke, UiModifiers, UiTextEntry, UiUserInput,
 };
 use crate::window::targets::UiTargetId;
 
@@ -542,18 +542,13 @@ impl UiFieldEditWalk {
     /// A field clicked with the main button, once or twice.
     fn click(&mut self, name: &UiFieldName, clicks: UiClickCount) {
         let target = self.target(name);
-        let button = UiPointerButton::Main;
-        let modifiers = UiModifiers::default();
-        self.window.perform(UiUserInput::Pointer(UiPointerPress {
-            target,
-            button,
-            clicks,
-            modifiers,
-        }));
+        click_on(&mut self.window, target, clicks);
     }
 
     /// A drag along a gauge through its places, one a step: started, moved and let go.
     fn drag(&mut self, field: &UiWalkedField, places: &[f64], modifiers: UiModifiers) {
+        let target = self.target(&field.name);
+        self.window.perform(press_on(target, UiClickCount::Single));
         let phases = [UiDragPhase::Start, UiDragPhase::Move, UiDragPhase::Move, UiDragPhase::End];
         for (phase, place) in phases.into_iter().zip(places) {
             let target = self.target(&field.name);

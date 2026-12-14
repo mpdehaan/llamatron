@@ -33,7 +33,8 @@ use llamatron_strings::{errors, labels, marks, messages, named, TemplateValue};
 use super::Scene;
 use crate::constants::problem_keys;
 use crate::file::constants::file_format::{
-    SceneWords, StatementPart, TrackWords, VelocityWords, DRAW_NAMES, PLACED_SHAPES,
+    SceneWords, SetSectionWords, StatementPart, TrackWords, VelocityWords, DRAW_NAMES,
+    PLACED_SHAPES,
 };
 use crate::kinds::checked::CheckedKind;
 use crate::kinds::exact::ExactKind;
@@ -368,6 +369,7 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
         entries.push(
             ObjectSetting::of(&SCALE)
                 .offering(scales)
+                .naming(SetSectionWords::SCALES)
                 .inherited_from(InheritedFrom::Song, song_scale)
                 .titled(messages::MSG_SCENE_SCALE_TITLE.to_string())
                 .resetting(ResetChoice::labeled(labels::MSG_SONG_OPTION)),
@@ -387,6 +389,7 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
         entries.push(
             ObjectSetting::of(&GROOVE)
                 .offering(grooves)
+                .naming(SetSectionWords::GROOVES)
                 .inherited_from(InheritedFrom::Song, song_groove)
                 .titled(messages::MSG_SCENE_GROOVE_TITLE.to_string())
                 .resetting(ResetChoice::labeled(labels::MSG_SONG_OPTION)),

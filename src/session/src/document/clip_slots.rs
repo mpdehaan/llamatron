@@ -141,6 +141,19 @@ impl Document {
         Ok(said)
     }
 
+    /// Puts a pattern dragged onto a cell: a clip playing it where the cell is empty, else the cell's clip plays it
+    /// alone; refused onto a track of the other kind.
+    pub fn drop_pattern(&mut self, cell: ArrangeCell<'_>, pattern: &str) -> Result<(), String> {
+        let clip = ClipSlot::playing(pattern).map_err(ValueError::into_message)?;
+        if !self.suits_track(&clip, cell.track) {
+            return Err(messages::MSG_PASTE_CLIP_AMONG_ITS_KIND.to_string());
+        }
+        match self.clip(cell.scene, cell.track) {
+            Some(_) => self.write_clip_patterns(cell.scene, cell.track, vec![pattern.to_string()]),
+            None => self.put_clip(cell.scene, cell.track, clip),
+        }
+    }
+
     /// Moves a clip cut from its cell into an empty one; refused onto a filled cell or a track of the other kind. What
     /// is said of a grab dropped.
     pub fn move_clip(

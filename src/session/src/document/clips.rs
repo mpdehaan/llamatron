@@ -46,7 +46,7 @@ impl Document {
         clip.map(|clip| clip.get(&clip::PATTERNS)).unwrap_or_default()
     }
 
-    fn write_clip_patterns(
+    pub(super) fn write_clip_patterns(
         &mut self,
         index: usize,
         track: &str,

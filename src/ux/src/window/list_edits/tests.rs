@@ -21,6 +21,7 @@ use llamatron_strings::text::window::{MSG_WINDOW_ADD_ROW, MSG_WINDOW_NO_GROUP};
 use crate::actions::{action_for, standing, UiActionStanding};
 use crate::keys::constants::{A, BACKSPACE, C, G, M, N};
 use crate::looks::lists::{pattern_group_place, row_section, shown_mode};
+use crate::testing::click_on;
 use crate::testing::constants::WIZARD_SEED;
 use crate::window::input::{UiChosenAction, UiKeyStroke, UiModifiers, UiTextEntry};
 use crate::window::*;
@@ -61,13 +62,7 @@ fn click_row(window: &mut UiWindow, name: &str) {
     let list = window.sidebar().list;
     let row = list.rows.iter().find(|row| row.name() == name);
     let target = row.unwrap_or_else(|| panic!("the list shows no {name}")).target;
-    let press = UiPointerPress {
-        target,
-        button: UiPointerButton::Main,
-        clicks: UiClickCount::Single,
-        modifiers: UiModifiers::default(),
-    };
-    window.perform(UiUserInput::Pointer(press));
+    click_on(window, target, UiClickCount::Single);
 }
 
 /// The names the sidebar's list shows, the row that adds an item left out.

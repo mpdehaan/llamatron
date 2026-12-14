@@ -70,13 +70,9 @@ impl UiPageAddress {
                 renames.follow(track, SetSectionWords::TRACKS);
             }
             UiPageAddress::Item { mode, name } => {
-                let section = match mode {
-                    UiModeId::Scales => SetSectionWords::SCALES,
-                    UiModeId::Patterns => SetSectionWords::PATTERNS,
-                    UiModeId::Grooves => SetSectionWords::GROOVES,
-                    UiModeId::Mixers | UiModeId::Generators | UiModeId::Draws => return,
-                };
-                renames.follow(name, section);
+                if let Some(section) = mode.section() {
+                    renames.follow(name, section);
+                }
             }
             UiPageAddress::Arrange
             | UiPageAddress::Scene { .. }

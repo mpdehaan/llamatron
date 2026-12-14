@@ -260,6 +260,13 @@ impl Document {
     /// Moves a scene cut from one place to just after the scene at another; the place it lands.
     pub fn move_scene_after(&mut self, from: usize, after: usize) -> usize {
         let to = if after >= from { after } else { after + 1 };
+        self.move_scene_to(from, to);
+        to
+    }
+
+    /// Moves a scene from one place to another, the scenes between closing up behind it, as a scene dragged onto
+    /// another's header takes its place.
+    pub fn move_scene_to(&mut self, from: usize, to: usize) {
         self.change_song(|song| {
             let mut at = from;
             while at != to {
@@ -268,7 +275,6 @@ impl Document {
                 at = at.saturating_add_signed(step as isize);
             }
         });
-        to
     }
 
     pub fn add_track(&mut self, track: &NewTrack<'_>) -> Result<(), String> {
@@ -394,14 +400,11 @@ impl Document {
     /// Moves a track cut to just after another of its kind in the file's order; refused, nothing moved, for a track of
     /// the other kind.
     pub fn move_track_after(&mut self, name: &str, after: &str) -> Result<(), String> {
-        let song = self.song();
-        if song.track_type(name).is_drum() != song.track_type(after).is_drum() {
-            return Err(messages::MSG_PASTE_TRACK_AMONG_ITS_KIND.to_string());
-        }
+        self.refuse_other_kind(name, after)?;
         if name == after {
             return Ok(());
         }
-        let tracks = song.tracks();
+        let tracks = self.song().tracks();
         let next = tracks
             .iter()
             .position(|(each, _)| each == after)
@@ -414,6 +417,32 @@ impl Document {
             });
         }
         Ok(())
+    }
+
+    /// Moves a track to the place of another of its kind in the file's order, as a track dragged onto another's header
+    /// takes its place; refused, nothing moved, for a track of the other kind.
+    pub fn move_track_onto(&mut self, name: &str, onto: &str) -> Result<(), String> {
+        let tracks = self.song().tracks();
+        let place = |wanted: &str| tracks.iter().position(|(each, _)| each == wanted);
+        if place(name) <= place(onto) {
+            return self.move_track_after(name, onto);
+        }
+        self.refuse_other_kind(name, onto)?;
+        let (name, onto) = (name.to_string(), onto.to_string());
+        self.change_song(|song| {
+            song.move_track_before(&name, Some(&onto));
+        });
+        Ok(())
+    }
+
+    /// Refuses a track moved among tracks of the other kind.
+    fn refuse_other_kind(&self, name: &str, other: &str) -> Result<(), String> {
+        let song = self.song();
+        if song.track_type(name).is_drum() == song.track_type(other).is_drum() {
+            Ok(())
+        } else {
+            Err(messages::MSG_PASTE_TRACK_AMONG_ITS_KIND.to_string())
+        }
     }
 
     pub fn is_muted(&self, name: &str) -> bool {

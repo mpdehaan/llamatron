@@ -19,6 +19,7 @@ type DoorStep =
   | { step: 'Click'; text: string }
   | { step: 'ClickRow'; text: string }
   | { step: 'Drag'; label: string; to: number; moves: number }
+  | { step: 'DragOnto'; from: string; onto: string }
   | { step: 'Boxes' }
   | { step: 'Cursor' }
   | { step: 'ScrollGrid' }
@@ -211,6 +212,28 @@ async function drag(label: string, to: number, moves: number): Promise<object> {
   await lastAnswer;
   await painted();
   return field(label);
+}
+
+/** The named thing pressed, moved over another named thing and let go there, as a person drags it: whether Arrange
+ * drew its cursor as a move while the pointer was over it, and the scenes' names after. */
+async function dragOnto(from: string, onto: string): Promise<object> {
+  const [start, end] = [named(from), named(onto)];
+  if (!start || !end) return { error: `nothing on the glass is named ${from} or ${onto}` };
+  const middle = (element: Element): [number, number] => {
+    const box = element.getBoundingClientRect();
+    return [box.left + box.width / 2, box.top + box.height / 2];
+  };
+  pointer('pointerdown', start, ...middle(start));
+  pointer('pointermove', start, ...middle(end));
+  await painted();
+  await lastAnswer;
+  await painted();
+  const isCarrying = document.querySelector('.arrange-grid.carrying .cursor') !== null;
+  pointer('pointerup', start, ...middle(end));
+  await lastAnswer;
+  await painted();
+  const scenes = [...document.querySelectorAll('.scene-header .name')].map((name) => name.textContent ?? '');
+  return { is_carrying: isCarrying, scenes };
 }
 
 /** Once every slide on the page has ended, so that what is pointed at or measured stands where it stays; a light's
@@ -951,6 +974,8 @@ async function run(text: string): Promise<string> {
       return JSON.stringify(await click(step.text, 'sidebar'));
     case 'Drag':
       return JSON.stringify(await drag(step.label, step.to, step.moves));
+    case 'DragOnto':
+      return JSON.stringify(await dragOnto(step.from, step.onto));
     case 'Boxes':
       return JSON.stringify(fieldBoxes());
     case 'Cursor':

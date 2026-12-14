@@ -127,18 +127,36 @@ impl UiDescriptionReader {
         self.click_target(target, clicks)
     }
 
-    /// Click a target with the main button; false where there is none.
+    /// Click a target with the main button; false where there is none. One click is let go where it was pressed, as
+    /// the page sends it; the second of two is pressed alone, as the page starts no drag from it.
     fn click_target(&mut self, target: Option<UiTargetId>, clicks: UiClickCount) -> bool {
         let Some(target) = target else {
             return false;
         };
-        let modifiers = UiModifiers::default();
-        self.send(UiUserInput::Pointer(UiPointerPress {
-            target,
-            button: UiPointerButton::Main,
-            clicks,
-            modifiers,
-        }));
+        click_on(&mut self.window, target, clicks);
+        self.read();
+        true
+    }
+
+    /// Press a thing by its name, on the page first, then in the sidebar's list, and move it over a place of the page,
+    /// as a person drags it, not yet letting go; the step that lets go there, none where either is not shown.
+    pub fn carry(&mut self, name: &str, onto: &UiCursorPlace) -> Option<UiUserInput> {
+        let from = self.target(name)?;
+        let places = self.page().map(UiPageDescription::places).unwrap_or_default();
+        let over = UiTargetTable::of(places).target(onto)?;
+        self.send(press_on(from, UiClickCount::Single));
+        self.send(drag_step(from, UiDragPhase::Start, from));
+        self.send(drag_step(from, UiDragPhase::Move, over));
+        Some(drag_step(from, UiDragPhase::End, over))
+    }
+
+    /// Drag a thing by its name, on the page first, then in the sidebar's list, onto a place of the page and let go
+    /// there; false where either is not shown.
+    pub fn drag_onto(&mut self, name: &str, onto: &UiCursorPlace) -> bool {
+        let Some(letting_go) = self.carry(name, onto) else {
+            return false;
+        };
+        self.send(letting_go);
         true
     }
 
@@ -147,6 +165,7 @@ impl UiDescriptionReader {
         let Some(target) = self.field(label).map(|field| field.target) else {
             return false;
         };
+        self.send(press_on(target, UiClickCount::Single));
         for phase in [UiDragPhase::Start, UiDragPhase::Move, UiDragPhase::End] {
             let modifiers = UiModifiers::default();
             self.send(UiUserInput::Drag(UiDragStep {
@@ -408,6 +427,39 @@ fn place_name(place: &UiCursorPlace) -> &str {
         | UiCursorPlace::AddTrack { .. }
         | UiCursorPlace::AddScene => "",
     }
+}
+
+/// A press of the main button on a target, once or twice.
+pub fn press_on(target: UiTargetId, clicks: UiClickCount) -> UiUserInput {
+    let modifiers = UiModifiers::default();
+    UiUserInput::Pointer(UiPointerPress {
+        target,
+        button: UiPointerButton::Main,
+        clicks,
+        modifiers,
+    })
+}
+
+/// A target clicked with the main button, once or twice, as the page sends it: one click let go where it was pressed;
+/// the second of two pressed alone, as the page starts no drag from it.
+pub fn click_on(window: &mut UiWindow, target: UiTargetId, clicks: UiClickCount) {
+    window.perform(press_on(target, clicks));
+    if clicks == UiClickCount::Single {
+        window.perform(drag_step(target, UiDragPhase::End, target));
+    }
+}
+
+/// A step of a drag begun on a target, the pointer over another.
+fn drag_step(target: UiTargetId, phase: UiDragPhase, over: UiTargetId) -> UiUserInput {
+    let modifiers = UiModifiers::default();
+    UiUserInput::Drag(UiDragStep {
+        target,
+        phase,
+        fraction: 0.0,
+        rows: 0,
+        over: Some(over),
+        modifiers,
+    })
 }
 
 /// The key the web engine sends for a key the tracker names.

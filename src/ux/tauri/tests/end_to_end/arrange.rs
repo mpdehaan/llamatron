@@ -4,7 +4,7 @@
 //! Arrange on the tour: its grid scrolls under the tracks' headers and beside the Scenes column, which stay in place;
 //! every row, the row that adds a scene among them, is drawn whole; each "+" stands in its cell's middle; the gear at
 //! the right end of the headers opens the song's settings, by a click and by ENTER; every name carries its whole for the mouse-over,
-//! and one too long for its cell ends in "…".
+//! and one too long for its cell ends in "…"; a scene's header dragged onto another scene takes its place.
 
 use serde::Deserialize;
 use serde_json::Value;
@@ -66,6 +66,19 @@ struct UiPlus {
     across: f64,
     down: f64,
 }
+
+/// A scene dragged by the pointer: whether the glass drew the drop place as a move while over it, and the scenes'
+/// names after it was let go.
+#[derive(Deserialize, Debug)]
+struct UiDraggedScenes {
+    is_carrying: bool,
+    scenes: Vec<String>,
+}
+
+/// The scene the tour drags the first onto, by its place from 0: the third.
+const DROPPED_ON: usize = 2;
+/// Undo's key, which puts the set back as the tour found it.
+const UNDO: &str = "Control+z";
 
 fn is_same(one: f64, other: f64) -> bool {
     (one - other).abs() < SAME_PLACE
@@ -141,4 +154,22 @@ pub(crate) fn the_corners_gear_opens_the_current_songs_page(tour: &mut UiTour) {
         format!("ENTER on the corner does not open the song's page: {by_keys}"),
     );
     let _: Value = tour.ask(&UiDoorStep::Back);
+}
+
+/// A real drag of the first scene's header onto the third's: drawn as a move on the way, the first scene then third,
+/// and Undo puts it back.
+pub(crate) fn a_scene_dragged_onto_another_takes_its_place(tour: &mut UiTour) {
+    let before: Vec<String> =
+        crate::test_arrange().scenes.iter().map(|row| row.header.name.clone()).collect();
+    let (from, onto) = (before[0].clone(), before[DROPPED_ON].clone());
+    let dragged: UiDraggedScenes = tour.ask(&UiDoorStep::DragOnto { from: from.clone(), onto });
+    tour.expect(
+        dragged.is_carrying,
+        "the drop place is drawn as a move while the scene is dragged",
+    );
+    tour.expect(
+        dragged.scenes.get(DROPPED_ON) == Some(&from),
+        format!("{from} dragged onto the third scene: {:?}", dragged.scenes),
+    );
+    tour.press(&[UNDO]);
 }

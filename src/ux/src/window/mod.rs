@@ -8,6 +8,7 @@ pub mod arrange_clipboard;
 pub mod arrange_edits;
 pub mod constants;
 pub mod cursor_place;
+pub mod dragging;
 pub mod engine_request;
 pub mod field_arrows;
 pub mod field_edit;
@@ -33,6 +34,8 @@ pub mod targets;
 
 #[cfg(test)]
 mod arrange_edits_tests;
+#[cfg(test)]
+mod dragging_tests;
 #[cfg(test)]
 mod pattern_edits_tests;
 #[cfg(test)]
@@ -83,11 +86,12 @@ use crate::subwindows::confirmation::{UiAnswer, UiConfirmation};
 use crate::subwindows::help::UiHelpDialog;
 use crate::window::arrange_clipboard::UiArrangeClipboard;
 use crate::window::cursor_place::UiCursorPlace;
+use crate::window::dragging::{sidebar_origin, UiPress, UiPressOrigin};
 use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
 use crate::window::glass::UiGlassColor;
 use crate::window::input::{
-    UiChosenPath, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile, UiEdgeCrossing,
-    UiKeyRegion, UiPointerButton, UiPointerPress, UiRegionClick, UiTextEntry, UiUserInput,
+    UiChosenPath, UiClickCount, UiDragStep, UiDroppedFile, UiEdgeCrossing, UiKeyRegion,
+    UiPointerButton, UiPointerPress, UiRegionClick, UiTextEntry, UiUserInput,
 };
 use crate::window::live_page::perform_on_live;
 use crate::window::page_address::UiPageAddress;
@@ -138,6 +142,7 @@ pub struct UiWindow {
     is_quitting: bool,
     glass_color: UiGlassColor,
     page_cache: UiPageCache,
+    press: Option<UiPress>,
 }
 
 /// What the window last described of each region, so that a region the same as then is left out.
@@ -180,6 +185,7 @@ impl UiWindow {
             is_quitting: false,
             glass_color: UiGlassColor::default(),
             page_cache: UiPageCache::default(),
+            press: None,
         }
     }
 
@@ -240,6 +246,7 @@ impl UiWindow {
                 arrange.song_settings = action_button(self, UiActionId::SongSettings);
                 arrange.title = Some(MSG_WINDOW_SONG_CORNER.to_string());
                 arrange.play_hint = Some(ActionTitle::PLAY.to_string());
+                arrange.is_carrying = self.is_carrying();
             }
             UiPageDescription::List(_) => {}
         }
@@ -251,8 +258,8 @@ impl UiWindow {
             .flatten();
         // One cursor in the whole window, where the keys are: the page's and the sidebar list's show only while the
         // keys are in their region, and under a subwindow what it opened from still shows its cursor; the list's row
-        // whose page is shown has its dot.
-        if self.key_region != UiKeyRegion::Page {
+        // whose page is shown has its dot; a drag from the sidebar shows where it would land on the page.
+        if self.key_region != UiKeyRegion::Page && !self.is_carrying() {
             page.set_cursor(None);
         }
         sidebar.list.chosen = sidebar.list.cursor.filter(|_| self.is_sidebar_row_shown());
@@ -700,27 +707,34 @@ impl UiWindow {
             self.click_sidebar(UiKeyRegion::Group);
             self.open_group_picker();
         } else if let Some(place) = self.sidebar_place(press.target) {
-            self.click_sidebar(UiKeyRegion::List);
-            self.browse_sidebar(place);
-            if press.clicks == UiClickCount::Double {
-                self.open_sidebar_row();
-            }
+            self.press_sidebar_row(place, press.clicks);
         } else if let Some(place) = self.play_button_place(press.target) {
             self.give_keys(UiKeyRegion::Page);
             self.press_play_button(place);
         } else if let Some(place) = self.page_place(press.target) {
             self.give_keys(UiKeyRegion::Page);
+            if press.clicks == UiClickCount::Single {
+                self.begin_press(UiPressOrigin::Page(place.clone()));
+            }
             self.perform_on_page(&UiPageInput::Click(place, press.clicks));
         }
         Vec::new()
     }
 
-    /// A step of a drag on the page; a drag called off does nothing.
-    fn drag(&mut self, step: &UiDragStep) {
-        let place = self.page_place(step.target);
-        if let (Some(place), false) = (place, step.phase == UiDragPhase::Cancel) {
-            self.give_keys(UiKeyRegion::Page);
-            self.perform_on_page(&UiPageInput::Drag(place, *step));
+    /// A press on a row of the sidebar's list: its cursor goes there, and the row's page shows once the press is let
+    /// go unmoved, so that a drag from the row leaves the page as it is; two clicks open the row's page, and on the row
+    /// that adds an item, add one.
+    fn press_sidebar_row(&mut self, place: UiCursorPlace, clicks: UiClickCount) {
+        self.click_sidebar(UiKeyRegion::List);
+        self.sidebar.cursor = Some(place.clone());
+        let origin = sidebar_origin(place.clone(), self.sidebar_row());
+        match (clicks, origin) {
+            (UiClickCount::Single, Some(origin)) => self.begin_press(origin),
+            (UiClickCount::Single, None) => self.browse_sidebar(place),
+            (UiClickCount::Double, _) => {
+                self.browse_sidebar(place);
+                self.open_sidebar_row();
+            }
         }
     }
 

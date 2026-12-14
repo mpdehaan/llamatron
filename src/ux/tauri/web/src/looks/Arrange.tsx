@@ -8,7 +8,8 @@
 // its cell's left edge, showing its state with no light beside it, and its words inset beside it; a track's light
 // stands there before its name, so that the names line up. A name too long for its cell is cut with "…" and carries
 // the whole name for the mouse-over. The upper-left corner holds the gear that opens the song's settings and the word
-// SONG after it, one place for the cursor, inverted whole; the top bar's Play plays the song.
+// SONG after it, one place for the cursor, inverted whole; the top bar's Play plays the song. While a drag carries
+// something over the grid, the cursor stands where it would land, its words green, as the tracker draws a move.
 import type { UiArrangeCell, UiArrangeDescription, UiLightId, UiTargetId, UiTrackGroup } from '../generated/descriptions';
 import { ACTION_ICONS, ICONS, Icon } from '../icons';
 import { Light } from '../widgets/Light';
@@ -164,7 +165,7 @@ function Scenes({ arrange }: { arrange: UiArrangeDescription }) {
 export function Arrange({ arrange }: { arrange: UiArrangeDescription }) {
   const area = useCursorInView(arrange.cursor);
   return (
-    <div class={`${SCROLL_AREA} arrange-grid`} ref={area} style={{ '--arrange-columns': columns(arrange) }}>
+    <div class={`${SCROLL_AREA} arrange-grid${arrange.is_carrying ? ' carrying' : ''}`} ref={area} style={{ '--arrange-columns': columns(arrange) }}>
       <Headers arrange={arrange} />
       <Scenes arrange={arrange} />
     </div>

@@ -136,6 +136,12 @@ pub trait SettingRows: std::fmt::Debug {
         None
     }
 
+    /// The setting that names an item of a section of the set, by the section's file word, showing where the object
+    /// stands, which an item of the section dragged onto it sets; none where it has no such setting.
+    fn setting_naming(&self, _document: &Document, _section: &str) -> Option<SettingId> {
+        None
+    }
+
     /// A person's edit of a row's field, stored through the row: refused, nothing changed, where the edit or the row
     /// refuses it; nothing where the edit leaves the value as it is or there is no such row.
     fn edit(
@@ -181,6 +187,12 @@ impl<T: AddressedObject + Clone + std::fmt::Debug + Send + Sync + 'static> Setti
 
     fn shared(&self) -> SharedRows {
         Arc::new(self.clone())
+    }
+
+    fn setting_naming(&self, document: &Document, section: &str) -> Option<SettingId> {
+        let settings = <T::Object as HasLayout<T::Context<'_>>>::layout().into_settings();
+        let naming = settings.into_iter().find(|setting| setting.is_naming(section))?.id();
+        self.row(document, naming).filter(|row| row.is_visible).map(|_| naming)
     }
 }
 

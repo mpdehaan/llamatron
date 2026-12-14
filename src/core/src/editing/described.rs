@@ -167,6 +167,9 @@ pub struct ObjectSetting<O, C = ()> {
     pub(crate) default_by: Option<fn(&O, &C) -> PlainValue>,
     /// What an optional setting shows and steps from while the object leaves it out; None where it names nothing.
     pub(crate) unset_value: Option<PlainValue>,
+    /// The section of the set, by its file word, whose items the setting names, so that an item dragged onto the
+    /// object sets it, such as a scene's scale; None for a setting that names no item.
+    items: Option<&'static str>,
 }
 
 impl<O: HasSettings, C> ObjectSetting<O, C> {
@@ -213,6 +216,7 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             unset_value: setting
                 .unset_value()
                 .map(|unset_value| setting.kind().to_plain(&unset_value)),
+            items: None,
         }
     }
 
@@ -374,6 +378,12 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
         ObjectSetting { unavailable: Some(choices), ..self }
     }
 
+    /// The entry, naming an item of a section of the set, by the section's file word, so that an item of it dragged onto
+    /// the object sets it.
+    pub fn naming(self, section: &'static str) -> ObjectSetting<O, C> {
+        ObjectSetting { items: Some(section), ..self }
+    }
+
     /// The entry, refusing Bksp though it has a default, for a setting whose every value is a choice of its own.
     pub fn not_cleared(self) -> ObjectSetting<O, C> {
         ObjectSetting { can_clear: false, ..self }
@@ -420,6 +430,11 @@ impl<O, C> ObjectSetting<O, C> {
     /// The setting's full label on its page.
     pub fn label(&self) -> &'static str {
         self.label
+    }
+
+    /// Whether the setting names an item of a section of the set, by the section's file word.
+    pub fn is_naming(&self, section: &str) -> bool {
+        self.items == Some(section)
     }
 
     /// The setting's value, read and stored through the object.

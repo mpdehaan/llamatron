@@ -151,8 +151,9 @@ function dragStep(phase: UiDragPhase, event: PointerEvent): UiUserInput {
     kind: 'Drag',
     target: targetId(element),
     phase,
-    fraction: (event.clientX - box.left) / box.width,
-    rows: Math.round((event.clientY - startY) / box.height),
+    // A target drawn with no width or height, such as one scrolled out of its area, has no track to measure along.
+    fraction: box.width > 0 ? (event.clientX - box.left) / box.width : 0,
+    rows: box.height > 0 ? Math.round((event.clientY - startY) / box.height) : 0,
     over: over ? targetId(over) : null,
     modifiers: modifiers(event),
   };
@@ -264,10 +265,10 @@ function onPointerMove(event: PointerEvent): void {
   askFrame();
 }
 
+/** A press let go: sent whether it moved or not, so that Rust tells a click let go where it began, such as a slow
+ * second click, from a drag dropped. */
 function onPointerEnd(event: PointerEvent): void {
-  if (drag && (drag.isMoving || drag.waiting)) {
-    send(dragStep(event.type === 'pointercancel' ? 'Cancel' : 'End', event));
-  }
+  if (drag) send(dragStep(event.type === 'pointercancel' ? 'Cancel' : 'End', event));
   drag = null;
 }
 

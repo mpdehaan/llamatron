@@ -242,6 +242,11 @@
   color: var(--amber-light);
 }
 
+/* Where a drag would land on Arrange: the cursor's inversion, its words green, as the tracker draws a move. */
+.arrange-grid.carrying .cursor {
+  color: var(--green-lit);
+}
+
 .field .value,
 .field .marks {
   display: flex;
