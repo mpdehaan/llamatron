@@ -18,6 +18,8 @@ mod constants;
 #[cfg(test)]
 mod details;
 #[cfg(test)]
+mod keyboard;
+#[cfg(test)]
 mod lists;
 #[cfg(test)]
 mod main_paths;

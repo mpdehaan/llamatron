@@ -22,7 +22,9 @@ use serde_json::Value;
 
 use crate::constants::{PICTURES, PICTURE_EXTENSION};
 use crate::window::{stop_problems, UiBaseline, UiCovering, UiStopReport, UiWindowFacts};
-use crate::{arrange, boot, details, from_crate, lists, main_paths, menus, UiDoorStep, UiPageDoor};
+use crate::{
+    arrange, boot, details, from_crate, keyboard, lists, main_paths, menus, UiDoorStep, UiPageDoor,
+};
 
 /// The variable whose words, while iterating, limit the pages walked whole to those whose names hold them.
 const ONLY_PAGES: &str = "TOUR_PAGES";
@@ -367,5 +369,12 @@ fn a_tour_of_the_sidebar_and_its_pages_keeps_every_rule_of_the_window_at_every_s
     menus::letters_typed_into_the_filter_box_stay_in_the_box_and_filter_the_sidebars_list(
         &mut tour,
     );
+    tour.finish();
+}
+
+#[test]
+fn a_tour_of_the_keys_finds_each_arrow_landing_where_the_layout_says_after_every_mouse_action() {
+    let mut tour = UiTour::start();
+    keyboard::after_every_kind_of_mouse_action_the_arrows_land_where_the_layout_says(&mut tour);
     tour.finish();
 }

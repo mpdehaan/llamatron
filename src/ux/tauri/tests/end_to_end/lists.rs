@@ -14,11 +14,11 @@ use crate::{UiDoorStep, UiPageBox, UiSubwindowShown};
 
 /// The sidebar's heading, its rows' words, and the boxes of its filter box and of the pattern group's dropdown.
 #[derive(Deserialize, Debug)]
-struct UiSidebarShown {
+pub(crate) struct UiSidebarShown {
     heading: String,
-    rows: Vec<String>,
+    pub(crate) rows: Vec<String>,
     filter: Option<UiPageBox>,
-    group: Option<UiPageBox>,
+    pub(crate) group: Option<UiPageBox>,
 }
 
 /// What the pattern group says under the pointer, and the title of the picker it opens.
@@ -31,20 +31,22 @@ pub(crate) const DRAWS: &str = "Draws";
 const SAME_PLACE: f64 = 0.5;
 
 /// The words of the glass's cursor and of the sidebar's, whether the sidebar's row is in view inside the list's area,
-/// and what the mode icon under the icons' cursor says under the pointer, where the keys are on the icons.
+/// what the mode icon under the icons' cursor says under the pointer, where the keys are on the icons, whether they
+/// are on the group's name or in the filter box, and the action of the top bar's or the foot's button they are on.
 #[derive(Deserialize, Debug, PartialEq, Clone)]
-struct UiCursorWords {
-    text: Option<String>,
-    sidebar: Option<String>,
+pub(crate) struct UiCursorWords {
+    pub(crate) text: Option<String>,
+    pub(crate) sidebar: Option<String>,
     is_sidebar_in_view: bool,
-    mode: Option<String>,
-    is_on_group: bool,
-    is_in_box: bool,
-    top_bar: Option<String>,
+    pub(crate) mode: Option<String>,
+    pub(crate) is_on_group: bool,
+    pub(crate) is_in_box: bool,
+    pub(crate) top_bar: Option<String>,
+    pub(crate) foot: Option<String>,
 }
 
 /// The sidebar's modes with what each says under the pointer.
-fn modes() -> Vec<(String, String)> {
+pub(crate) fn modes() -> Vec<(String, String)> {
     crate::first_sidebar().modes.into_iter().map(|mode| (mode.hint, mode.title)).collect()
 }
 
@@ -178,7 +180,7 @@ pub(crate) fn the_pattern_groups_name_opens_a_picker_whose_click_shows_that_grou
 }
 
 /// Where the cursor stands after keys pressed in turn.
-fn cursor_after(tour: &mut UiTour, keys: &[&str]) -> UiCursorWords {
+pub(crate) fn cursor_after(tour: &mut UiTour, keys: &[&str]) -> UiCursorWords {
     tour.press(keys);
     tour.ask(&UiDoorStep::Cursor)
 }
