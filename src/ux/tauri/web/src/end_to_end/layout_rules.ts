@@ -268,6 +268,20 @@ function stripsLineUp(sidebar: HTMLElement): string[] {
 
 /** What breaks the rules on the glass the person sees (1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14 and 15) and on the sidebar
  * (3, 6, 7 and 8). */
+/** Rule 16: no text of any of a dialog's tabs, the one shown or those drawn unseen under it, is cut: each line of it
+ * fits inside the tab's look, so that the dialog, sized by its widest tab, holds every tab whole. */
+function dialogTabsWhole(): string[] {
+  return [...document.querySelectorAll<HTMLElement>('.subwindow .tab-look')].flatMap((look) => {
+    const box = look.getBoundingClientRect();
+    const texts = [...look.querySelectorAll<HTMLElement>('*')].filter(
+      (element) => element.childElementCount === 0 && (element.textContent ?? '').trim() !== '',
+    );
+    const isCut = (element: HTMLElement) =>
+      element.scrollWidth > element.clientWidth + SAME_EDGE || element.getBoundingClientRect().right > box.right + SAME_EDGE;
+    return texts.filter(isCut).map((element) => `16: a dialog's tab cuts "${element.textContent}"`);
+  });
+}
+
 export function brokenRules(): string[] {
   const glass = shownGlass();
   const sidebar = document.querySelector<HTMLElement>('.sidebar');
@@ -286,7 +300,7 @@ export function brokenRules(): string[] {
   const isKeysOnPage = !sidebar.dataset.keysIn && !document.querySelector('.top-bar .cursor');
   const onGlass = everywhere(glass, glass, isKeysOnPage ? MOST_CURSORS : 0);
   const across = [...firstButtonOverGlass(), ...clockOverGlass(), ...stripsLineUp(sidebar)];
-  return [...rowsAlign(glass), ...columnsMeasure(glass), ...onGlass, ...drawn, ...onSidebar, ...across];
+  return [...rowsAlign(glass), ...columnsMeasure(glass), ...onGlass, ...drawn, ...onSidebar, ...across, ...dialogTabsWhole()];
 }
 
 /** The tab box's size and each field's place, by its label, for rule 5. */

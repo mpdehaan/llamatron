@@ -568,11 +568,11 @@ body {
 }
 
 /* A dialog's tabs' looks stacked in one place, those not shown unseen, so that the dialog takes its largest tab's
-   size and keeps it whichever tab is shown. */
+   size, as wide as its widest text, and keeps it whichever tab is shown. */
 /* A dialog's text starts at its tabs' left edge, as one column. */
 .subwindow .tab-looks {
   display: grid;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  grid-template: minmax(0, 1fr) / max-content;
   padding-inline: 0;
 }
 

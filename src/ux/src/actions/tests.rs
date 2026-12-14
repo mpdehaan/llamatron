@@ -24,10 +24,12 @@ use crate::actions::{
     action_for, find, standing, taking_keys, UiActionId, UiActionOwner, UiActionStanding,
     UiUserAction,
 };
+use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
+use crate::keys::chords::UiKeyChord;
 use crate::keys::constants::{C, ENTER, F1};
-use crate::subwindows::keys_list::keys_list;
+use crate::subwindows::keys_list::{keys_list, CELLS_A_KEY, KEY_COLUMNS};
 use crate::testing::constants::{TEST_SCENE, TEST_TRACK};
 use crate::testing::live_pages::every_page_window;
 use crate::testing::{test_window, UiDescriptionReader};
@@ -134,33 +136,35 @@ fn a_bar_never_shows_the_actions_of_two_pages() {
     }
 }
 
-/// F1's keys list lists every key that acts where the person is, each once: on every page, with something playing and
-/// with the keys list itself open, what the keys reach there, the window's own among them.
+/// F1's keys list lists every key that acts where the person is, each once and in its column, on every page, with
+/// something playing and with the keys list itself open: the window's own under GLOBAL, the page's under THIS SCREEN
+/// with ESC, Space and ENTER for what they do there, THIS SCREEN's keys split evenly between its two columns.
 #[test]
-fn the_keys_list_lists_every_key_that_acts_where_the_person_is_once() {
-    let mut is_any_listed = false;
+fn the_keys_list_lists_every_key_once_in_its_column() {
+    let mut is_esc_listed = false;
     for (name, window) in every_window() {
-        let titles: Vec<String> = keys_list(&window)
-            .rows
-            .iter()
-            .filter_map(|row| row.cells.last())
-            .map(|cell| cell.text.clone())
-            .collect();
-        let reached = taking_keys(&window).filter(|action| action.shown_keys().is_some());
-        for action in reached {
-            assert!(
-                titles.contains(&action.title.to_string()),
-                "{name}: {} is not in the keys list",
-                action.title
-            );
+        let [global, first, second] = listed_titles(&keys_list(&window));
+        let screen: Vec<&String> = first.iter().chain(&second).collect();
+        for action in taking_keys(&window).filter(|action| action.shown_keys().is_some()) {
+            let title = action.title.to_string();
+            let is_windows = UiActionOwner::Window.actions().iter().any(|own| own.id == action.id);
+            let is_screens_key = action.keys.iter().any(|key| {
+                [UiKeyChord::ESCAPE, UiKeyChord::SPACE, UiKeyChord::ENTER].contains(key)
+            });
+            let column = if is_windows && !is_screens_key { &global } else { &first };
+            let is_listed =
+                column.contains(&title) || (column == &first && second.contains(&title));
+            assert!(is_listed, "{name}: {title} is not in its column of the keys list");
+            is_esc_listed |= action.keys.contains(&UiKeyChord::ESCAPE) && screen.contains(&&title);
         }
-        let mut once = titles.clone();
-        once.sort();
-        once.dedup();
-        assert_eq!(once.len(), titles.len(), "{name}: a key is in the keys list twice");
-        is_any_listed |= !titles.is_empty();
+        let mut titles: Vec<&String> = global.iter().chain(screen.iter().copied()).collect();
+        let count = titles.len();
+        titles.sort();
+        titles.dedup();
+        assert_eq!(titles.len(), count, "{name}: a key is in the keys list twice");
+        assert!(first.len() - second.len() <= 1, "{name}: THIS SCREEN's columns are uneven");
     }
-    assert!(is_any_listed, "some page has keys");
+    assert!(is_esc_listed, "ESC is listed for what it does on a screen");
 }
 
 /// The top bar's paint roller lights every glass in the next color: green, electric blue, red, white, then green.
@@ -201,6 +205,15 @@ fn arranges_keys_list_lists_the_edit_menus_cut_copy_paste_and_delete_where_they_
     assert!(edit_titles(&mut reader).is_empty(), "nothing on the corner to edit");
 }
 
+/// The titles of the keys list's columns, GLOBAL's and THIS SCREEN's two, each a key's title its last cell.
+fn listed_titles(list: &UiListDescription) -> [Vec<String>; KEY_COLUMNS] {
+    std::array::from_fn(|column| {
+        let last = (column + 1) * CELLS_A_KEY - 1;
+        let cells = list.rows.iter().filter_map(|row| row.cells.get(last));
+        cells.map(|cell| cell.text.clone()).filter(|text| !text.is_empty()).collect()
+    })
+}
+
 /// The titles of the keys list's rows, opened with `F1` over what the reader shows; none where it does not open.
 fn keys_listed(reader: &mut UiDescriptionReader) -> Vec<String> {
     reader.press(F1);
@@ -210,7 +223,7 @@ fn keys_listed(reader: &mut UiDescriptionReader) -> Vec<String> {
     let UiPageDescription::List(list) = look.as_ref() else {
         return Vec::new();
     };
-    list.rows.iter().filter_map(|row| row.cells.last()).map(|cell| cell.text.clone()).collect()
+    listed_titles(list).concat()
 }
 
 /// Arrange, the cursor put on a named header by a click.
@@ -223,7 +236,6 @@ fn on_arranges(header: &str) -> UiDescriptionReader {
 #[test]
 fn the_keys_list_names_exactly_the_actions_with_keys_that_apply_where_the_cursor_is() {
     let on_track = keys_listed(&mut on_arranges(TEST_TRACK));
-    // The page's own keys first, then those that act everywhere.
     let expected = [
         ActionTitle::INSERT_TRACK,
         ActionTitle::FRACTURE,
@@ -243,6 +255,9 @@ fn the_keys_list_names_exactly_the_actions_with_keys_that_apply_where_the_cursor
         ActionTitle::SILENCE,
         ActionTitle::MODE,
     ];
+    let (mut on_track, mut expected) = (on_track, expected.map(str::to_string).to_vec());
+    on_track.sort();
+    expected.sort();
     assert_eq!(on_track, expected);
     let on_scene = keys_listed(&mut on_arranges(TEST_SCENE));
     assert!(on_scene.contains(&ActionTitle::INSERT_SCENE.to_string()));

@@ -157,3 +157,6 @@ pub const MSG_WINDOW_ROLL_TAB: &str = "Roll";
 pub const MSG_WINDOW_GRID_TAB: &str = "Grid";
 /// The first row of Group's dialog, which takes a pattern out of its group.
 pub const MSG_WINDOW_NO_GROUP: &str = "(no group)";
+/// The headings of F1's keys list: the window's own keys, which work everywhere, and the keys of the page shown.
+pub const MSG_WINDOW_KEYS_GLOBAL: &str = "GLOBAL";
+pub const MSG_WINDOW_KEYS_THIS_SCREEN: &str = "THIS SCREEN";
