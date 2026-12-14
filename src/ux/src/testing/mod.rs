@@ -9,6 +9,8 @@ pub mod constants;
 #[cfg(test)]
 pub mod live_gaps;
 #[cfg(test)]
+pub mod live_pages;
+#[cfg(test)]
 mod tests;
 
 use crate::captured_pages::capture_start::UiCaptureStart;

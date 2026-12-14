@@ -10,7 +10,8 @@
 //! Space, choosing the row under its cursor) and Cancel; the edits (Undo, Redo, and Cut and Paste,
 //! which the menu bar shows as the system's own and the page passes on where no text box has the caret; Copy and
 //! Delete are the lists'); the top
-//! bar's (Preview pattern, shown only where a pattern can be previewed; Play, which is Listen where the page has something of its own to listen to; Stop; Silence
+//! bar's (Preview pattern, shown only where a pattern can be previewed; Play, which plays the song and never listens,
+//! Listen standing in its place, by L alone, where the page has something of its own to listen to; Stop; Silence
 //! everything); Help (F1), the keys list among its tabs; Back; Focus area, which moves the keys between the page and the sidebar; and Jump,
 //! which opens the page of what the cursor is on, as the tracker's J does, wherever there is one; and a digit, which
 //! chooses the sidebar's mode icon of its place (1 top left), as a click does, wherever it types nothing; and Space on a
@@ -179,7 +180,7 @@ pub static ACTIONS: [UiUserAction; 36] = [
         .doing(play),
     UiUserAction::new(UiActionId::Listen, ActionTitle::LISTEN, &[UiKeyChord::L])
         .when(|window| play_standing(window, UiActionId::Listen))
-        .doing(play),
+        .doing(listen),
     UiUserAction::new(UiActionId::Stop, ActionTitle::STOP, &[UiKeyChord::SPACE, UiKeyChord::L])
         .when(|window| applies_if(window.is_playing()))
         .doing(stop),
@@ -208,6 +209,11 @@ fn play_standing(window: &UiWindow, action: UiActionId) -> UiActionStanding {
 
 fn play(window: &mut UiWindow, _: Option<&UiKeyChord>) -> Vec<UiEngineRequest> {
     window.play();
+    Vec::new()
+}
+
+fn listen(window: &mut UiWindow, _: Option<&UiKeyChord>) -> Vec<UiEngineRequest> {
+    window.listen();
     Vec::new()
 }
 

@@ -31,18 +31,15 @@ impl UiWindow {
         self.session.transport.is_playing() || self.session.preview.is_playing()
     }
 
-    /// Whether the page shown has something of its own to listen to, so that Play listens to it and Listen and Stop
-    /// stand under it: a clip's, a pattern's, a scale's, or a track's on its Instrument side.
+    /// Whether the page shown has something of its own to listen to, so that Listen stands in Play's place and Listen
+    /// and Stop stand under it: a clip's, a pattern's, a scale's, or a track's on its Instrument side.
     pub(crate) fn is_listened_to(&self) -> bool {
         self.page_address().is_listened_to() || is_on_instrument_side(self)
     }
 
-    /// Play by where the person is, as the tracker's Space and Listen do. On Arrange: the song from the scene the
-    /// cursor is on; the clip the cursor is on, once on its own, and nothing on an empty cell; anywhere else the song
-    /// from its first scene. On a scene's page, the song from that scene; on a clip's page, the clip looped on its own
-    /// to listen to it; on a pattern's page, the pattern looped on its own; on a scale's page, the scale once on the way
-    /// up; on a track's Instrument side, its instrument through its preview pattern; on any other page, the song from
-    /// its first scene.
+    /// Play the song by where the person is, as the tracker's Space does, never listening: on Arrange, from the scene
+    /// the cursor is on; the clip the cursor is on, once on its own, and nothing on an empty cell; anywhere else on
+    /// Arrange, from its first scene. On a scene's page, from that scene; on any other page, from its first scene.
     pub(crate) fn play(&mut self) {
         let started = match self.page_address().clone() {
             UiPageAddress::Arrange => match self.trail.top().cursor.clone() {
@@ -53,6 +50,16 @@ impl UiWindow {
                 _ => Some(self.session.play_from_scene(FIRST_SCENE)),
             },
             UiPageAddress::Scene { scene } => self.play_from_scene_named(&scene),
+            _ => Some(self.session.play_from_scene(FIRST_SCENE)),
+        };
+        self.say_started(started);
+    }
+
+    /// Listen to what the page shows, as the tracker's L does: on a clip's page, the clip looped on its own; on a
+    /// pattern's page, the pattern looped on its own; on a scale's page, the scale once on the way up; on a track's
+    /// Instrument side, its instrument through its preview pattern; nothing on any other page.
+    pub(crate) fn listen(&mut self) {
+        let started = match self.page_address().clone() {
             UiPageAddress::Clip { track, scene } => self.listen_to_clip(&scene, &track),
             UiPageAddress::Item { mode: UiModeId::Patterns, name } => {
                 let listened = PatternToHear { pattern: name, opened_track: None };
@@ -70,8 +77,13 @@ impl UiWindow {
                 let started = instrument.map(|key| self.session.listen_to_instrument(&key));
                 started.and_then(|started| self.listened(started))
             }
-            _ => Some(self.session.play_from_scene(FIRST_SCENE)),
+            _ => None,
         };
+        self.say_started(started);
+    }
+
+    /// What starting to play says in the info bar, a refusal lit.
+    fn say_started(&mut self, started: Option<Result<String, PlayRefusal>>) {
         match started {
             Some(Ok(said)) => self.say(said),
             Some(Err(refusal)) => self.show_failure(refusal_text(&refusal)),
