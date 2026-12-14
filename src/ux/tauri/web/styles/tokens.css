@@ -205,8 +205,7 @@
   --dropdown-gap: calc(var(--gap) / 2);
   --dropdown-padding: var(--gap);
   --dropdown-most-height: calc(var(--glass-line) * 12);
-  /* The circuit board under the glass, seen while the box turns on and off: softened by its depth and no more, its
-     colors and contrast kept, a little smaller than the window as further away, moving a little against the
+  /* The circuit board under the glass, seen while the box turns on and off: sharp, its colors and contrast kept, a little smaller than the window as further away, moving a little against the
      pointer; what shows round it; the silkscreen's weight; a lit segment of its red display. The unlit glass: its
      faint cool tint, the shadow its bezel casts onto the board below its edges with the bright rim of its top edge,
      and the room's light reflected in it. How bright the backlight's glow peaks and how far it spreads. The main
@@ -216,7 +215,6 @@
      shade, never deeper than a share of its pane's height. The glass's sheen while the box is off: its band, its bright top edge, how far it slides with the pointer
      and how fast it comes and goes. The program's name's glow while the box is off or turning on; and how fast a
      status light flickers as the box turns off. */
-  --board-blur: 2px;
   --well-depth-most: 22px;
   --well-share: 0.25;
   --well-lean: 0.4;

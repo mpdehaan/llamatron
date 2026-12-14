@@ -88,7 +88,8 @@ pub fn describe_sourced_page(
     document: &Document,
 ) -> Option<UiDetailsDescription> {
     let chosen = page.tabs.iter().position(|tab| Some(tab.placed.label) == title).unwrap_or(0);
-    let marks: Vec<_> = page.tabs.iter().map(|tab| (tab.is_on, tab.is_group_start)).collect();
+    let marks: Vec<_> =
+        page.tabs.iter().map(|tab| (tab.placed.label, tab.is_on, tab.is_group_start)).collect();
     let tabs = page.tabs;
     let shown = tabs.get(chosen)?;
     let placed = tabs.iter().map(|tab| tab.placed.clone()).collect();
@@ -100,9 +101,13 @@ pub fn describe_sourced_page(
         name: page.name,
     };
     let mut described = describe_on_side(&layout, page.sides.as_ref(), document);
-    for (label, (is_on, is_group_start)) in described.tabs.iter_mut().zip(marks) {
-        label.is_on = is_on;
-        label.is_group_start = is_group_start;
+    // Each tab's marks go to the tab of its title, since a tab the window draws no kind of is left out of the row.
+    for label in &mut described.tabs {
+        let found = marks.iter().find(|(title, ..)| *title == label.title);
+        if let Some((_, is_on, is_group_start)) = found {
+            label.is_on = *is_on;
+            label.is_group_start = *is_group_start;
+        }
     }
     Some(described)
 }

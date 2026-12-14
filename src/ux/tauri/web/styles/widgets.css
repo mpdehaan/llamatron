@@ -268,8 +268,10 @@
   border-right: calc(var(--mark-size) / 2) solid transparent;
 }
 
+/* A toggle keeps its square in a row that runs short of room, as a tab's does among many tabs. */
 .toggle {
   display: inline-block;
+  flex-shrink: 0;
   width: var(--toggle-size);
   height: var(--toggle-size);
   box-sizing: border-box;

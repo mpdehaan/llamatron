@@ -21,13 +21,13 @@
   background: var(--board-depth);
 }
 
-/* The board, further down than the glass: softened by its depth, a little smaller, moving a little against the
-   pointer; its colors and contrast as they are. */
+/* The board, further down than the glass: sharp, a little smaller, moving a little against the pointer; its colors
+   and contrast as they are. */
 .board {
   position: absolute;
   inset: 0;
   opacity: var(--board-lit);
-  filter: blur(var(--board-blur)) brightness(var(--board-brightness)) saturate(var(--board-saturation));
+  filter: brightness(var(--board-brightness)) saturate(var(--board-saturation));
   transform: translate(calc(var(--tilt-x) * var(--board-parallax)), calc(var(--tilt-y) * var(--board-parallax)))
     scale(var(--board-scale));
 }
@@ -74,9 +74,11 @@
   fill: var(--display-lit);
 }
 
+/* The self-test's status lights blink each at a rate and a start of its own, worked out from its place, so that
+   together they blink in no order the eye can follow. */
 .boot[data-stage='self-test'] .status-light .lit {
-  animation: light-blinks calc(var(--boot-blink) * 2) steps(1) infinite;
-  animation-delay: calc(var(--light) * var(--boot-blink) / 2);
+  animation: light-blinks calc(var(--boot-blink) * (1.3 + mod(var(--light) * 7, 5) * 0.45)) steps(1) infinite;
+  animation-delay: calc(var(--boot-blink) * mod(var(--light) * 3, 4) * -0.6);
 }
 
 .boot[data-stage='flicker'] .flickers .lit {

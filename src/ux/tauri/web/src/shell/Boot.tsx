@@ -8,9 +8,9 @@
 // over the window, clipped to the cells' panes, so that the frame between them stays solid. As the box turns on, it is
 // dark; the power light lights and the red display lights every segment; the board shows through every pane while
 // the status lights blink a self-test and the display counts up; the backlight rises like phosphor and the main
-// glass's dots light the title screen, the icon's llama in its scene (BootDots.ts); the tracker's splash waves its
-// letters in in the open sky above the llama, they settle and its scanner sweeps under them; the glow settles and the
-// window shows through. As the power button turns it off, some lights
+// glass's dots light the title screen, the icon's llama in its scene (BootDots.ts), the tracker's splash's letters
+// standing still in the open sky above the llama as they fade in with it, then its scanner sweeping once under them;
+// the glow settles and the window shows through. As the power button turns it off, some lights
 // flicker, the lights go out one by one as the backlight fades, and the board stays under the glass until any key or
 // click turns the box on again. Any key or click skips the boot or the shutdown to its end; with the system's reduced
 // motion, neither plays. Each stage's time is Rust's (UiBootTimes, UiShutdownTimes); the clock that runs them can be

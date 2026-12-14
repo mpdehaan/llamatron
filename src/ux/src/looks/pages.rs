@@ -106,12 +106,15 @@ mod tests {
     }
 
     /// Every page drawn from the set, on each of its tabs, shows what the text UI's page shows there: every field in its
-    /// order with the same value and source, the same stripe and the same tabs.
+    /// order with the same value and source, the same stripe, the same tabs and each tab's switch on, off or none, and its list's rows.
     #[test]
     fn every_live_page_shows_on_each_tab_what_the_text_ui_shows() {
         let document = Document::open(Path::new(CAPTURE_SET)).expect("the captures' set opens");
         let titles = |page: &UiDetailsDescription| {
             page.tabs.iter().map(|tab| tab.title.clone()).collect::<Vec<_>>()
+        };
+        let switches = |page: &UiDetailsDescription| {
+            page.tabs.iter().map(|tab| (tab.title.clone(), tab.is_on)).collect::<Vec<_>>()
         };
         let tabs = UiPageFile::all()
             .iter()
@@ -134,6 +137,12 @@ mod tests {
             assert_eq!(live_fields, captured_fields, "{address:?} on {tab:?}");
             assert_eq!(live.stripe, captured.stripe, "{address:?}");
             assert_eq!(titles(&live), titles(captured), "{address:?}");
+            assert_eq!(switches(&live), switches(captured), "{address:?}: the tabs' switches");
+            let rows = |page: &UiDetailsDescription| {
+                let listed = page.list.iter().flat_map(|list| &list.rows);
+                listed.map(|row| row.name().to_string()).collect::<Vec<_>>()
+            };
+            assert_eq!(rows(&live), rows(captured), "{address:?} on {tab:?}: its list's rows");
             walked += 1;
         }
         assert!(walked > 1, "the walk met no live page");
