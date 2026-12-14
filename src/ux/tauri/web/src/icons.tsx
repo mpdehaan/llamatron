@@ -7,6 +7,8 @@
 // thing wherever it stands.
 import {
   faArrowLeft,
+  faPaintRoller,
+  faScroll,
   faArrowRotateLeft,
   faArrowTrendUp,
   faArrowTurnDown,
@@ -186,6 +188,8 @@ export const ACTION_ICONS: Readonly<Partial<Record<UiActionId, Drawing>>> = {
   Add: faPlus,
   Group: faFolderPlus,
   SongWizard: faWandMagicSparkles,
+  GlassColor: faPaintRoller,
+  ShowOrHideLegend: faScroll,
 };
 
 export function Icon({ icon }: { icon: Drawing }) {

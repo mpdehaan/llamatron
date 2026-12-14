@@ -26,8 +26,8 @@ pub static TOP_BAR_SONG: UiBarGroups = &[&[UiActionId::SongSettings, UiActionId:
 /// The Song wizard's button, after the song's button, on every page.
 pub static TOP_BAR_WIZARD: UiBarGroups = &[&[UiActionId::SongWizard]];
 
-/// The top bar's buttons filling from its right, before the clock, on every page: those that play, then the keys list
-/// and the box's power key, the bar's last.
+/// The top bar's buttons filling from its right, before the clock, on every page: those that play, then the glass's
+/// paint roller, the keys list and the box's power key, the bar's last.
 pub static TOP_BAR: UiBarGroups = &[
     &[
         UiActionId::PreviewPattern,
@@ -36,7 +36,7 @@ pub static TOP_BAR: UiBarGroups = &[
         UiActionId::Stop,
         UiActionId::Silence,
     ],
-    &[UiActionId::KeysList, UiActionId::Power],
+    &[UiActionId::GlassColor, UiActionId::KeysList, UiActionId::Power],
 ];
 
 /// The top bar's buttons from its left, after the sidebar's mode keys: Back to Arrange, then after the set's file name
@@ -45,8 +45,10 @@ pub const TOP_BAR_ORDER: [UiBarGroups; 5] =
     [TOP_BAR_ARRANGE, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD, TOP_BAR];
 
 /// The sidebar's foot's, each shown in the modes it belongs to: Add first, the Patterns mode's Group, and Delete,
-/// acting on what the keys are on, where it can be deleted.
-pub static SIDEBAR_FOOT: UiBarGroups = &[&[UiActionId::Add, UiActionId::Group, UiActionId::Delete]];
+/// acting on what the keys are on, where it can be deleted; and in every mode, at the foot's right end, the button that
+/// shows and hides the legend.
+pub static SIDEBAR_FOOT: UiBarGroups =
+    &[&[UiActionId::Add, UiActionId::Group, UiActionId::Delete, UiActionId::ShowOrHideLegend]];
 
 /// The buttons under a dialog's list that chooses, such as Export's: OK, then Cancel.
 pub static DIALOG_BUTTONS: UiBarGroups = &[&[UiActionId::ChooseInDialog, UiActionId::Cancel]];

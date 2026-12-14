@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Puts a description on the page: each region it gives replaces the one shown, a region it leaves out stays, and the
-// toolkit changes only what differs; the system's Edit items Rust takes go to the page's listener; and the box turns on
-// or off as the description says.
+// toolkit changes only what differs; the system's Edit items Rust takes go to the page's listener; every glass is lit
+// in the color the top bar says; and the box turns on or off as the description says.
 import { render } from 'preact';
 import type { UiPageColor, UiWindowDescription } from './generated/descriptions';
 import { takeSystemItems } from './input';
@@ -49,6 +49,7 @@ export function apply(description: UiWindowDescription): void {
   shown.subwindow = description.subwindow ?? shown.subwindow;
   shown.status = description.status ?? shown.status;
   shown.legend = description.legend ?? shown.legend;
+  document.documentElement.dataset.glass = shown.top_bar?.glass_color ?? 'Green';
   takeSystemItems(description.system_items_taken);
   render(<Window regions={{ ...shown }} />, document.getElementById('window')!);
   power(description.boot, shown.top_bar?.is_off ?? false);

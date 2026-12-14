@@ -8,6 +8,7 @@ use ts_rs::TS;
 
 use crate::actions::UiActionId;
 use crate::description::button_bar::UiBarButton;
+use crate::window::glass::UiGlassColor;
 
 /// Whether the box's look is switched off by its power key, the bar's last; from the bar's left, after the sidebar's
 /// mode keys, Back to Arrange; the set's file name and whether the set has changes not saved; the set's buttons; the song's
@@ -26,6 +27,7 @@ pub struct UiTopBarDescription {
     pub buttons: Vec<UiBarButton>,
     pub clock_text: String,
     pub cursor: Option<UiActionId>,
+    pub glass_color: UiGlassColor,
 }
 
 /// The current song's button, split in two: its main part shows the song's name and opens the song's settings page;

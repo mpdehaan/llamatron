@@ -28,7 +28,7 @@ type Mode = 'boot' | 'shutdown' | 'off';
 
 /** The glass cells the board shows through: the main glass, where the dots light, and the others. */
 const MAIN_PANE = '.glass-stack';
-const OTHER_PANES = '.sidebar-list, .filter, .clock, .info-lcd';
+const OTHER_PANES = '.sidebar-list, .filter, .clock, .info-lcd, .sidebar-heading, .page-caption';
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 /** Each digit's lit segments, as a seven-segment display lights them: a top, b top right, c bottom right, d bottom,
  * e bottom left, f top left, g middle; and every segment with the point, as the display tests itself. */

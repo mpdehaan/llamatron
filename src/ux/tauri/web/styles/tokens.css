@@ -287,6 +287,36 @@
   --glass-scale: var(--page-glass-scale, 1);
 }
 
+/* The glass's other backlights, which the top bar's paint roller steps through after the green: an electric blue, a
+   red and a white, each lit from behind with its ink and scanlines in its own dark (the user, 2026-12-14); the page's glass, which
+   sets its own scale's tokens, takes them too. */
+:root[data-glass='Blue'],
+:root[data-glass='Blue'] .glass-stack {
+  --glass-backlight: #6fd0ff;
+  --glass-ink: #06253a;
+  --glass-unlit: rgb(6 37 58 / 16%);
+  --glass-scanline: rgb(6 37 58 / 6%);
+  --arrange-rule: rgb(6 37 58 / 25%);
+}
+
+:root[data-glass='Red'],
+:root[data-glass='Red'] .glass-stack {
+  --glass-backlight: #f0806a;
+  --glass-ink: #2e0a06;
+  --glass-unlit: rgb(46 10 6 / 16%);
+  --glass-scanline: rgb(46 10 6 / 6%);
+  --arrange-rule: rgb(46 10 6 / 25%);
+}
+
+:root[data-glass='White'],
+:root[data-glass='White'] .glass-stack {
+  --glass-backlight: #e8ebe4;
+  --glass-ink: #1d2024;
+  --glass-unlit: rgb(29 32 36 / 16%);
+  --glass-scanline: rgb(29 32 36 / 6%);
+  --arrange-rule: rgb(29 32 36 / 25%);
+}
+
 /* Each page's color, from the tracker's own (src/tracker/src/screen/themes.rs). The color shows only in the stripe in
    the top bar. */
 /* Arrange's own grid, the page under every other: light gray, the window's own (1341). */
@@ -294,7 +324,8 @@
 [data-page-color='Arrange'] { --page-color: rgb(0 200 230); }
 [data-page-color='Songs'] { --page-color: rgb(0 90 255); }
 [data-page-color='Patterns'] { --page-color: rgb(220 0 0); }
-[data-page-color='Generators'] { --page-color: rgb(220 0 220); }
+/* The generators' cyan, the window's own (the user, 2026-12-14), apart from the tracker's magenta. */
+[data-page-color='Generators'] { --page-color: rgb(0 220 255); }
 [data-page-color='Scales'] { --page-color: rgb(0 170 170); }
 [data-page-color='Grooves'] { --page-color: rgb(255 128 0); }
 [data-page-color='Mixers'] { --page-color: rgb(230 60 110); }

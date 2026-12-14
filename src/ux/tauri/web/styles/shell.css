@@ -137,10 +137,10 @@ body {
   color: var(--top-bar-middle-ink);
 }
 
-/* The top bar's buttons are their icons alone, their words under the pointer, so that the bar holds every one of
-   them beside the song's button. */
+/* The top bar's buttons are their icons alone, their words under the pointer, a little room at each side, so that
+   the bar holds every one of them beside the song's button and the clock still ends where the glass does. */
 .top-bar .bar-button {
-  padding: 0 var(--gap);
+  padding: 0 calc(var(--gap) * 0.7);
 }
 
 .top-bar .bar-button .icon {
@@ -435,8 +435,10 @@ body {
   grid-template-columns: repeat(var(--foot-buttons-a-row), 1fr);
 }
 
-/* The sidebar's foot's buttons: keys of a light face, unlit, in the glass's type and ink, outlined in that ink. */
+/* The sidebar's foot's buttons: keys of a light face, unlit, in the glass's type and ink, outlined in that ink, their
+   words centered (the user, 2026-12-14). */
 .sidebar-foot .bar-button {
+  justify-content: center;
   height: var(--foot-button-height);
   padding: 0 calc(var(--gap) / 2);
   border-color: var(--glass-ink);
@@ -453,6 +455,21 @@ body {
 
 .sidebar-foot .bar-button.greyed {
   color: var(--glass-unlit);
+}
+
+/* The legend's button stands alone at the foot's right end in every mode, its icon alone, its words under the
+   pointer. */
+.sidebar-foot .bar-button[data-action='ShowOrHideLegend'] {
+  grid-column: -2;
+}
+
+.sidebar-foot .bar-button[data-action='ShowOrHideLegend'] .button-word {
+  display: none;
+}
+
+/* The paint roller is drawn in the color the glass is lit in. */
+.top-bar .bar-button[data-action='GlassColor'] .icon {
+  color: var(--glass-backlight);
 }
 
 .sidebar-foot .bar-button .icon {

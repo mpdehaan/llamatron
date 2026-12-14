@@ -11,6 +11,7 @@ pub mod cursor_place;
 pub mod engine_request;
 pub mod field_arrows;
 pub mod field_edit;
+pub mod glass;
 pub mod history;
 pub mod input;
 pub mod instrument_side;
@@ -81,6 +82,7 @@ use crate::subwindows::help::UiHelpDialog;
 use crate::window::arrange_clipboard::UiArrangeClipboard;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
+use crate::window::glass::UiGlassColor;
 use crate::window::input::{
     UiChosenPath, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile, UiEdgeCrossing,
     UiKeyRegion, UiPointerButton, UiPointerPress, UiRegionClick, UiTextEntry, UiUserInput,
@@ -131,6 +133,8 @@ pub struct UiWindow {
     choosing: Option<UiFileChoice>,
     asked: Vec<UiEngineRequest>,
     is_quitting: bool,
+    glass_color: UiGlassColor,
+    is_legend_shown: bool,
 }
 
 /// What the window last described of each region, so that a region the same as then is left out.
@@ -172,6 +176,8 @@ impl UiWindow {
             choosing: None,
             asked: Vec::new(),
             is_quitting: false,
+            glass_color: UiGlassColor::default(),
+            is_legend_shown: true,
         }
     }
 
@@ -294,6 +300,7 @@ impl UiWindow {
             cursor: (self.key_region == UiKeyRegion::TopBar)
                 .then(|| self.top_bar_action())
                 .flatten(),
+            glass_color: self.glass_color,
         }
     }
 

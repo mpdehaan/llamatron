@@ -56,7 +56,7 @@ const fn exported(id: UiActionId, title: &'static str) -> UiUserAction {
         .doing(|_, _| vec![UiEngineRequest::ChooseFile(UiFileChoice::ExportFolder)])
 }
 
-pub static ACTIONS: [UiUserAction; 39] = [
+pub static ACTIONS: [UiUserAction; 41] = [
     UiUserAction::new(UiActionId::About, MSG_ABOUT_TITLE, &[UiKeyChord::F3]).doing(|window, _| {
         window.open_or_close_help(UiTabId::About);
         Vec::new()
@@ -142,6 +142,14 @@ pub static ACTIONS: [UiUserAction; 39] = [
             window.go_back();
             Vec::new()
         }),
+    UiUserAction::new(UiActionId::GlassColor, ActionTitle::GLASS_COLOR, &[]).doing(|window, _| {
+        window.step_glass_color();
+        Vec::new()
+    }),
+    UiUserAction::new(UiActionId::ShowOrHideLegend, ActionTitle::LEGEND, &[]).doing(|window, _| {
+        window.show_or_hide_legend();
+        Vec::new()
+    }),
     UiUserAction::new(UiActionId::KeysList, ActionTitle::HELP, &[UiKeyChord::F1]).doing(
         |window, _| {
             window.open_or_close_help(UiTabId::KeyboardNavigation);

@@ -7,7 +7,8 @@
    in over it and away again, in the one rectangle, and holds what it draws: nothing of the glass under it shows
    through, and it cannot be scrolled. */
 
-/* The legend's room, from its lines, which the page sets from the legend's description (--legend-lines). */
+/* The legend's room, from its lines, which the page sets from the legend's description (--legend-lines); none while
+   it is hidden. */
 .glass-stack {
   --legend-height: calc(var(--legend-lines) * var(--legend-line) + var(--legend-rule-gap) + var(--hairline));
   position: relative;
@@ -15,6 +16,10 @@
   margin: 0 var(--gap) var(--page-glass-near) var(--page-glass-near);
   border-radius: var(--glass-corner);
   overflow: clip;
+}
+
+.glass-stack[data-legend='Hidden'] {
+  --legend-height: 0px;
 }
 
 .glass,

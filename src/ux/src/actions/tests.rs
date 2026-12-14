@@ -21,10 +21,10 @@ use crate::actions::bars::{
 };
 use crate::actions::menus::{exports, UiMenu, UiMenuEntry, UiSystemItem, MENU_BAR};
 use crate::actions::{
-    action_for, find, standing, taking_keys, UiActionId, UiActionOwner, UiActionStanding,
-    UiUserAction,
+    action_for, find, standing, taking_keys, taking_keys_from, UiActionId, UiActionOwner,
+    UiActionScope, UiActionStanding, UiUserAction,
 };
-use crate::description::legend::UiKeyLegend;
+use crate::description::legend::{UiKeyLegend, LEGEND_LINES};
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::keys::constants::{C, ENTER, F1};
@@ -33,6 +33,7 @@ use crate::testing::live_pages::every_page_window;
 use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::arrange_clipboard::UiEdit;
 use crate::window::cursor_place::UiCursorPlace;
+use crate::window::glass::UiGlassColor;
 use crate::window::input::{UiChosenAction, UiClickCount, UiKeyRegion, UiRegionClick, UiUserInput};
 use crate::window::UiWindow;
 
@@ -119,55 +120,83 @@ fn a_bar_never_shows_the_actions_of_two_pages() {
             .map(|(owner, _)| owner)
             .collect();
         owners.dedup();
-        owners.retain(|owner| owner.is_page());
+        let is_page = |owner: &UiActionOwner| {
+            !matches!(
+                owner,
+                UiActionOwner::Window
+                    | UiActionOwner::Sidebar
+                    | UiActionOwner::Modes
+                    | UiActionOwner::Lists
+            )
+        };
+        owners.retain(is_page);
         assert!(owners.len() <= 1, "{owners:?}");
     }
 }
 
-/// The legend shows the page's own keys wherever the keys are: in the sidebar's list it is the page's as on the page.
+/// The legend shows the page's own keys wherever the keys are: in the sidebar's list it still shows each of Arrange's.
 #[test]
 fn the_legend_shows_the_pages_keys_while_the_keys_are_in_the_sidebar() {
     let mut window = test_window();
-    let on_page = UiKeyLegend::of(&window).keys;
+    let arranges: Vec<String> =
+        UiActionOwner::Arrange.actions().iter().map(|action| action.title.to_string()).collect();
+    let titles = |window: &UiWindow| -> Vec<String> {
+        let keys = UiKeyLegend::of(window).keys.into_iter().map(|key| key.title);
+        keys.filter(|title| arranges.contains(title)).collect()
+    };
+    let on_page = titles(&window);
     assert!(!on_page.is_empty(), "Arrange has keys of its own");
     window.perform(UiUserInput::Region(UiRegionClick { region: UiKeyRegion::List }));
-    assert_eq!(
-        UiKeyLegend::of(&window).keys,
-        on_page,
-        "the sidebar's keys leave the page's legend as it is"
-    );
+    assert_eq!(titles(&window), on_page, "the sidebar's keys leave the page's own in the legend");
 }
 
+/// The legend shows every key that acts where the page's cursor is, each once: what the keys reach from the page, the
+/// window's own among them, and the Edit menu's where they act on the page; the legend's button hides them all and
+/// shows them again, the page taking the legend's room while it is hidden.
 #[test]
-fn the_legend_shows_the_pages_own_keys_and_the_edits_that_act_on_it_never_another_of_the_windows_own_nor_a_listed_one(
-) {
-    let edits: Vec<&str> =
-        UiEdit::ALL.iter().filter_map(|edit| Some(find(edit.action())?.1.title)).collect();
-    let windows_own: Vec<&str> =
-        UiActionOwner::Window.actions().iter().map(|action| action.title).collect();
-    let listed: Vec<&str> =
-        listed().into_iter().filter_map(find).map(|(_, action)| action.title).collect();
+fn the_legend_shows_every_key_that_acts_on_the_page_once_and_its_button_hides_and_shows_them() {
     let mut is_any_shown = false;
     for (name, window) in every_window() {
-        for key in UiKeyLegend::of(&window).keys {
-            is_any_shown = true;
-            let title = key.title.as_str();
-            let is_edit = UiEdit::ALL.iter().any(|edit| {
-                window.edit_acts_on_page(*edit)
-                    && find(edit.action()).is_some_and(|(_, action)| action.title == title)
-            });
-            if is_edit {
-                continue;
-            }
-            assert!(!edits.contains(&title), "{name}: {title} where it acts on nothing");
+        let titles: Vec<String> =
+            UiKeyLegend::of(&window).keys.into_iter().map(|key| key.title).collect();
+        let reached = taking_keys_from(&window, UiActionScope::Page)
+            .filter(|action| action.shown_keys().is_some());
+        for action in reached {
             assert!(
-                !windows_own.contains(&title),
-                "{name}: the window's own {title} in the legend"
+                titles.contains(&action.title.to_string()),
+                "{name}: {} is not in the legend",
+                action.title
             );
-            assert!(!listed.contains(&title), "{name}: {title} has a button or menu item");
         }
+        let mut once = titles.clone();
+        once.dedup();
+        assert_eq!(once.len(), titles.len(), "{name}: a key is in the legend twice");
+        is_any_shown |= !titles.is_empty();
     }
-    assert!(is_any_shown, "some page has keys of its own");
+    assert!(is_any_shown, "some page has keys");
+    let mut window = test_window();
+    window.perform(UiUserInput::Action(UiChosenAction { action: UiActionId::ShowOrHideLegend }));
+    let hidden = UiKeyLegend::of(&window);
+    assert!(hidden.keys.is_empty(), "the legend's button hides its keys");
+    assert_eq!(hidden.lines, 0, "and gives its room to the page");
+    window.perform(UiUserInput::Action(UiChosenAction { action: UiActionId::ShowOrHideLegend }));
+    let shown = UiKeyLegend::of(&window);
+    assert!(!shown.keys.is_empty(), "and shows them again");
+    assert_eq!(shown.lines, LEGEND_LINES, "in their room");
+}
+
+/// The top bar's paint roller lights every glass in the next color: green, electric blue, red, white, then green.
+#[test]
+fn the_paint_roller_steps_the_glass_through_green_blue_red_and_white() {
+    let mut window = test_window();
+    let color = |window: &mut UiWindow| window.description().top_bar.map(|bar| bar.glass_color);
+    assert_eq!(color(&mut window), Some(UiGlassColor::Green));
+    for expected in
+        [UiGlassColor::Blue, UiGlassColor::Red, UiGlassColor::White, UiGlassColor::Green]
+    {
+        window.perform(UiUserInput::Action(UiChosenAction { action: UiActionId::GlassColor }));
+        assert_eq!(color(&mut window), Some(expected));
+    }
 }
 
 /// On Arrange the legend shows Cut, Copy and Delete on a scene's header, and Paste too once something is copied, the
@@ -249,14 +278,15 @@ fn b_on_an_empty_cell_is_a_key_the_keys_list_names() {
 }
 
 #[test]
-fn each_sidebar_mode_shows_its_own_buttons_at_its_foot_add_first() {
+fn each_sidebar_mode_shows_its_own_buttons_at_its_foot_add_first_the_legends_last() {
+    const LEGEND: UiActionId = UiActionId::ShowOrHideLegend;
     let expected = [
-        ("Scales", vec![UiActionId::Add]),
-        ("Patterns", vec![UiActionId::Add, UiActionId::Group]),
-        ("Grooves", vec![UiActionId::Add]),
-        ("Mixers", vec![]),
-        ("Generators", vec![UiActionId::Add]),
-        ("Draws", vec![]),
+        ("Scales", vec![UiActionId::Add, LEGEND]),
+        ("Patterns", vec![UiActionId::Add, UiActionId::Group, LEGEND]),
+        ("Grooves", vec![UiActionId::Add, LEGEND]),
+        ("Mixers", vec![LEGEND]),
+        ("Generators", vec![UiActionId::Add, LEGEND]),
+        ("Draws", vec![LEGEND]),
     ];
     let mut reader = UiDescriptionReader::new();
     for (mode, buttons) in expected {
@@ -267,7 +297,7 @@ fn each_sidebar_mode_shows_its_own_buttons_at_its_foot_add_first() {
     }
 }
 
-/// The Patterns mode's foot's button reads Group wherever the list shows patterns, a group of them or every one.
+/// The Patterns mode's foot's button reads Group, the legend's button after it, wherever the list shows patterns, a group of them or every one.
 #[test]
 fn the_foots_group_button_is_group_on_every_list_of_patterns() {
     let mut reader = UiDescriptionReader::new();
@@ -277,10 +307,10 @@ fn the_foots_group_button_is_group_on_every_list_of_patterns() {
     };
     let group = "chords";
     assert!(reader.click_mode("Patterns"));
-    assert_eq!(foot(&reader), [UiActionId::Add, UiActionId::Group]);
+    assert_eq!(foot(&reader), [UiActionId::Add, UiActionId::Group, UiActionId::ShowOrHideLegend]);
     assert!(reader.click_group());
     assert!(reader.click_subwindow_row(group));
-    assert_eq!(foot(&reader), [UiActionId::Add, UiActionId::Group]);
+    assert_eq!(foot(&reader), [UiActionId::Add, UiActionId::Group, UiActionId::ShowOrHideLegend]);
 }
 
 #[test]

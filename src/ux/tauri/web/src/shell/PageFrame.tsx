@@ -44,7 +44,11 @@ export function PageFrame({ page, subwindow, legend }: Frame) {
   return (
     <main class="page-frame" data-keys="Page">
       <div class="page-caption">{details?.stripe.caption}</div>
-      <div class="glass-stack" style={{ '--legend-lines': legend?.lines }}>
+      <div
+        class="glass-stack"
+        data-legend={legend?.lines === 0 ? 'Hidden' : 'Shown'}
+        style={{ '--legend-lines': legend?.lines }}
+      >
         <div class="glass">{under.current && <Look page={under.current} />}</div>
         {details && (
           <div class="glass arriving" key="details">

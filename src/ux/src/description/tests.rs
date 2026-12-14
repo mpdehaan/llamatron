@@ -30,6 +30,7 @@ use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription, Ui
 use crate::description::top_bar::{UiSongButton, UiTopBarDescription};
 use crate::description::window::UiWindowDescription;
 use crate::lights::{UiLightId, UiLightReading, UiLightReport, UiLightState};
+use crate::window::glass::UiGlassColor;
 use crate::window::input::{
     UiChosenAction, UiChosenPath, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile,
     UiKeyRegion, UiKeyStroke, UiModifiers, UiPointerButton, UiPointerPress, UiRegionClick,
@@ -46,7 +47,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 75] = [
+const DECLARATIONS: [fn(&Config) -> String; 76] = [
     UiWindowDescription::decl,
     UiBootDescription::decl,
     UiBootTimes::decl,
@@ -54,6 +55,7 @@ const DECLARATIONS: [fn(&Config) -> String; 75] = [
     UiSplashFrames::decl,
     UiTopBarDescription::decl,
     UiSongButton::decl,
+    UiGlassColor::decl,
     UiBarButton::decl,
     UiActionId::decl,
     UiActionStanding::decl,

@@ -115,6 +115,8 @@ pub enum UiActionId {
     RenameTrack,
     RenameScene,
     BackToArrange,
+    GlassColor,
+    ShowOrHideLegend,
 }
 
 /// Whether an action applies where the person is: it does; it is on already, shown lit and taking no key; it is shown
@@ -155,17 +157,6 @@ pub enum UiActionOwner {
 }
 
 impl UiActionOwner {
-    /// Whether its actions belong to the page on the glass, not to the window as a whole or to the sidebar.
-    pub fn is_page(self) -> bool {
-        !matches!(
-            self,
-            UiActionOwner::Window
-                | UiActionOwner::Sidebar
-                | UiActionOwner::Modes
-                | UiActionOwner::Lists
-        )
-    }
-
     /// The owners, in the order a key is matched: the window's own first.
     pub const ALL: [UiActionOwner; 8] = [
         UiActionOwner::Window,
@@ -322,16 +313,6 @@ pub fn find(id: UiActionId) -> Option<(UiActionOwner, &'static UiUserAction)> {
         .into_iter()
         .flat_map(|owner| owner.actions().iter().map(move |action| (owner, action)));
     owned.into_iter().find(|(_, action)| action.id == id)
-}
-
-/// Whether an action is the page's own key alone: no part of the window's own, which work everywhere, nor the
-/// sidebar's, which the glass's legend never shows (the user, 2026-12-13), and listed by no bar and no menu.
-pub fn is_page_key(id: UiActionId) -> bool {
-    let is_listed = bars::bar_actions()
-        .chain(menus::MENU_BAR.iter().flat_map(menus::UiMenu::actions))
-        .any(|listed| listed == id);
-    let is_page_owned = find(id).is_some_and(|(owner, _)| owner.is_page());
-    !is_listed && is_page_owned
 }
 
 /// An action's standing where the person is: absent where its owner is not shown, else what it says of itself.
