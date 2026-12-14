@@ -113,7 +113,8 @@ if [ -n "$changed" ]; then
     beside rustfmt cargo fmt --manifest-path src/Cargo.toml --all --check
     beside licenses cargo deny --manifest-path src/Cargo.toml --log-level error check licenses bans sources
     beside unused_dependencies cargo machete src development
-    beside clippy cargo clippy --manifest-path src/Cargo.toml --workspace --release --all-targets --quiet -- -D warnings
+    # The lints read the check's own build, so that they and the tests share one compile (1500 A).
+    beside clippy cargo clippy --manifest-path src/Cargo.toml --workspace --profile commit-check --all-targets --quiet -- -D warnings
     # The tests a change can affect, by the folders it changed: every crate's for a change under src/, whose crates
     # the tests' own crate uses all together; the tests' crate for the examples, which it plays; a development tool's
     # own alone; none for scripts and documents. The push runs every test whatever changed.
