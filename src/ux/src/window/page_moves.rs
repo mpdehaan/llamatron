@@ -14,6 +14,7 @@ use crate::description::details::{
 use crate::description::list::UiListDescription;
 use crate::keys::constants::{DOWN, LEFT, RIGHT, UP};
 use crate::window::cursor_place::{UiCursorPlace, UiFieldName};
+use crate::window::field_edit::UiFieldInput;
 use crate::window::page_address::UiPageAddress;
 
 /// A gauge on a capture moves by a twentieth of its track a step, and shows its value as a whole percent.
@@ -36,6 +37,8 @@ pub enum UiPageMove {
     Pick(UiFieldName, UiFieldChoices),
     /// The cursor goes to a place whose action, by its title, is not built yet, which the info bar says.
     NotBuilt(UiCursorPlace, &'static str),
+    /// The cursor goes to a field, which an input changes.
+    Edit(UiFieldName, UiFieldInput),
 }
 
 /// The place an arrow key moves the cursor to over Arrange's grid: Left and Right go on past the `+` columns' empty

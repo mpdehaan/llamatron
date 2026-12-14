@@ -437,9 +437,8 @@ impl UiWindow {
             {
                 return
             }
-            UiListEdit::Rename { section, name } => {
-                refusal_of_name(&typed, &others(document.names_taken(section), name))
-            }
+            // A rename's name is refused by the set's own rename.
+            UiListEdit::Rename { .. } => None,
             UiListEdit::AddPattern { .. } => {
                 refusal_of_name(&typed, &document.names_taken(SetSectionWords::PATTERNS))
             }

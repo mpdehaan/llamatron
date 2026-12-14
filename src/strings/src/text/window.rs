@@ -132,6 +132,7 @@ impl ActionTitle {
     pub const DELETE_ITEM: &'static str = "Delete item";
     pub const RENAME_GROUP: &'static str = "Rename group";
     pub const COPY_GROUP: &'static str = "Copy group";
+    pub const TOGGLE: &'static str = "toggle";
 }
 
 /// The caption of a groove's own page.

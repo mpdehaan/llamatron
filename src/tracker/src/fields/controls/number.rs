@@ -21,28 +21,6 @@ use crate::widgets::Widget;
 const HELD_PACE: i64 = 2;
 const LONG_RANGE: i64 = 50;
 
-fn stride(strides: Strides, number: i64) -> i64 {
-    let Strides { bounds, longest } = strides;
-    if bounds.is_empty() {
-        return longest;
-    }
-    bounds.iter().find(|(below, _)| number < *below).map_or(longest, |(_, stride)| *stride)
-}
-
-/// A number moved some steps of a stride, landing on the stride's multiples: one between them goes to the next
-/// multiple in the direction moved, such as 37 to 40 up or to 35 down by fives, and a multiple moves by whole strides.
-fn stepped_on_grid(from: i64, offset: i64, stride: i64) -> i64 {
-    let below = from.div_euclid(stride) * stride;
-    if from == below || offset == 0 {
-        return from + offset * stride;
-    }
-    if offset > 0 {
-        below + offset * stride
-    } else {
-        below + (offset + 1) * stride
-    }
-}
-
 pub(crate) fn clamp_number(number: i64, lowest: Option<i64>, highest: Option<i64>) -> i64 {
     let number = lowest.map_or(number, |low| number.max(low));
     highest.map_or(number, |high| number.min(high))
@@ -73,9 +51,12 @@ impl NumberControl {
     }
 
     pub(crate) fn step(&self, offset: i64) -> Edit {
-        let step = self.number.map_or(1, |number| stride(self.strides, number));
-        let from = self.number.unwrap_or(self.start);
-        Edit::Number(clamp_number(stepped_on_grid(from, offset, step), self.lowest, self.highest))
+        // A number left out steps by ones from where it starts.
+        let stepped = match self.number {
+            Some(number) => self.strides.stepped(number, offset),
+            None => self.start + offset,
+        };
+        Edit::Number(clamp_number(stepped, self.lowest, self.highest))
     }
 
     pub(crate) fn held_step(&self, offset: i64) -> Edit {

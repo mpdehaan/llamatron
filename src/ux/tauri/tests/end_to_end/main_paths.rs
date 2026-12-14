@@ -6,7 +6,8 @@
 //! fails where it did not run (`development/scripts/check_before_commit.sh`, the helper's `check-main-paths`). Its
 //! paths come from what the window offers: Arrange's first track, scene and clip, each opened by a double-click, by
 //! ENTER and by J where J applies there, a clip's pattern by J from the clip's page; the first row of every sidebar
-//! mode, opened the same three ways; every button of the top bar but those that sound or ask the system for a file;
+//! mode, opened the same three ways; a track's number field stepped, cleared, typed and refused past its end; every
+//! button of the top bar but those that sound or ask the system for a file;
 //! the power button, the box switched off and woken by a click on a cell and by a key, the window then as before;
 //! the keys list opened and closed; a scale added from the sidebar, renamed and deleted. Each page is left by ESC or by the back arrow, in turn, back to Arrange; Arrange
 //! must open a track again after each button and dialog. Every kind of page the captures hold must have been opened.
@@ -20,6 +21,7 @@ use llamatron_ux::actions::{find, standing, UiActionId, UiActionStanding};
 use llamatron_ux::captured_pages::capture_file::UiCaptureFile;
 use llamatron_ux::captured_pages::page_capture::UiPageFile;
 use llamatron_ux::captured_pages::sidebar_capture::UiSidebarCapture;
+use llamatron_ux::description::details::UiFieldControl;
 use llamatron_ux::description::sidebar::UiModeId;
 use llamatron_ux::testing::constants::CAPTURE_TRACK_PAGE;
 use llamatron_ux::window::page_address::UiPageAddress;
@@ -41,6 +43,13 @@ const DELETE: &str = "Backspace";
 /// The name a scale added by the walk is renamed to.
 const RENAMED: &str = "walked scale";
 const RIGHT: &str = "ArrowRight";
+/// The keys that step a value up and clear it, and digits that type a number past any number field's end.
+const STEP_UP: &str = "]";
+const CLEAR: &str = "Backspace";
+const PAST_THE_END: [&str; 4] = ["9", "9", "9", "9"];
+/// Undo's key, and the edits the number field's path makes, which it undoes so that the set is left as it was.
+const UNDO: &str = "Control+z";
+const EDITS_MADE: usize = 3;
 /// The digits that choose the second and third of the sidebar's modes.
 const SECOND_MODE: &str = "2";
 const THIRD_MODE: &str = "3";
@@ -202,6 +211,7 @@ pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
     let mut walk = UiMainPaths { tour, kinds: BTreeSet::new(), is_left_by_escape: true };
     every_page_file_reads_and_the_window_opens_on_no_dialog(&mut walk);
     a_digit_chooses_a_mode_from_the_glass_and_types_on_a_number_field(&mut walk);
+    a_number_field_is_stepped_cleared_typed_and_refused(&mut walk);
     for name in arrange_things() {
         for way in WAYS_IN {
             walk.open(&name, way, UiPlace::Glass);
@@ -280,6 +290,47 @@ fn a_digit_chooses_a_mode_from_the_glass_and_types_on_a_number_field(walk: &mut 
         after == heading && still == caption,
         format!("3 on {label} shows the mode {after:?} and the page {still:?}"),
     );
+    // The digit typed into the field is undone, so that the set is left as it was.
+    walk.tour.press(&[UNDO]);
+    walk.leave();
+}
+
+/// A field on the glass as the door reads it: the value it shows, and whether the info bar shows a refusal.
+#[derive(Deserialize, Debug, PartialEq)]
+struct UiFieldShown {
+    value: Option<String>,
+    is_refused: bool,
+}
+
+/// On the capture track's page, its first tab's first number field is stepped by `]`, given back to what it plays left
+/// out by `Bksp`, typed past its end by digits, which stop at the end, and refused past it by `]`, which keeps the value
+/// and lights the info bar.
+fn a_number_field_is_stepped_cleared_typed_and_refused(walk: &mut UiMainPaths<'_>) {
+    let file = UiPageFile::read(CAPTURE_TRACK_PAGE);
+    let first_tab = file.as_ref().ok().and_then(|file| file.tabs.first());
+    let number = first_tab
+        .and_then(|tab| tab.fields().find(|field| field.control == UiFieldControl::Stepped));
+    let label = number.map(|field| field.label.clone()).unwrap_or_default();
+    walk.tour.expect(!label.is_empty(), "the capture track's first tab has no number field");
+    let _: Value = walk.tour.ask(&UiDoorStep::Open { text: first_track() });
+    walk.tour.click(&label);
+    let shown = |walk: &mut UiMainPaths<'_>, keys: &[&str]| {
+        walk.tour.press(keys);
+        let field: UiFieldShown = walk.tour.ask(&UiDoorStep::Field { label: label.clone() });
+        field
+    };
+    let before = shown(walk, &[]);
+    let stepped = shown(walk, &[STEP_UP]);
+    walk.tour.expect(stepped.value != before.value, format!("] on {label} shows {stepped:?}"));
+    let cleared = shown(walk, &[CLEAR]);
+    walk.tour.expect(cleared.value != stepped.value, format!("Bksp on {label} shows {cleared:?}"));
+    let typed = shown(walk, &PAST_THE_END);
+    walk.tour.expect(typed.value != cleared.value, format!("digits on {label} show {typed:?}"));
+    let refused = shown(walk, &[STEP_UP]);
+    let is_kept = refused.is_refused && refused.value == typed.value;
+    walk.tour.expect(is_kept, format!("] past the end of {label} shows {refused:?}"));
+    let undone = shown(walk, &[UNDO; EDITS_MADE]);
+    walk.tour.expect(undone.value == before.value, format!("undo on {label} shows {undone:?}"));
     walk.leave();
 }
 

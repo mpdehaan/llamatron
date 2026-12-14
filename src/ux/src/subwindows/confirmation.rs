@@ -4,8 +4,9 @@
 //! A dialog asking before an action, in the tracker's words, on the glass: the song page's Save (naming the set's
 //! file), Save As (asking the file's name in a box, the set's file name in it first) and Delete (naming the song).
 //! Left and Right move the keys' cursor between YES and NO, ENTER answers with the one under it, ESC refuses. YES does
-//! the list's edit it asks before, such as a deletion or a rename by the name in its box; any other action is not
-//! built yet.
+//! the list's edit it asks before, such as a deletion or a rename by the name in its box; where the dialog types a
+//! field's value in its box, stores it; where it asks before opening a set over unsaved changes, opens it; any other
+//! action is not built yet.
 
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
@@ -14,6 +15,7 @@ use llamatron_strings::text::legends::MSG_SONG_WHAT;
 use llamatron_strings::text::messages::{
     MSG_DELETE_QUESTION, MSG_SAVE_AS_PROMPT, MSG_UNSAVED_CONTINUE, MSG_UNSAVED_TITLE,
 };
+use llamatron_strings::text::window::ActionTitle;
 
 use crate::actions::bars::CONFIRM_BUTTONS;
 use crate::actions::{UiActionId, UiActionStanding};
@@ -22,6 +24,7 @@ use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiSubwindowDescription, UiTextBox};
 use crate::keys::constants::{ENTER, LEFT, RIGHT};
+use crate::window::cursor_place::UiFieldName;
 use crate::window::list_edits::UiListEdit;
 use crate::window::targets::UiTargetId;
 use crate::window::UiWindow;
@@ -48,8 +51,9 @@ impl UiAnswer {
 }
 
 /// A confirmation open: its title, its lines, the text of its box where it asks for one, the title of the action it
-/// asks before, the answer the keys' cursor is on, the list's edit YES does where it asks before one, and the set file
-/// YES opens where it asks before opening one over unsaved changes.
+/// asks before, the answer the keys' cursor is on, the list's edit YES does where it asks before one, the field its box
+/// types a value into, where YES stores it, and the set file YES opens where it asks before opening one over unsaved
+/// changes.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UiConfirmation {
     title: String,
@@ -58,10 +62,22 @@ pub struct UiConfirmation {
     pub action: &'static str,
     cursor: UiAnswer,
     pub edit: Option<UiListEdit>,
+    field: Option<UiFieldName>,
     pub opens: Option<String>,
 }
 
 impl UiConfirmation {
+    /// A field's value typed in a box, as the text UI's prompt types it: titled as the field's prompt, its value first.
+    pub fn typing(title: &str, text: String, field: UiFieldName) -> UiConfirmation {
+        let asked = UiConfirmation::asking(title, Vec::new(), Some(text), ActionTitle::OK);
+        UiConfirmation { field: Some(field), ..asked }
+    }
+
+    /// The field the box types into and the text typed, where the confirmation types a field's value.
+    pub fn typed(&self) -> Option<(UiFieldName, String)> {
+        Some((self.field.clone()?, self.text.clone()?))
+    }
+
     /// Save's: titled Save, naming the set's file.
     pub fn save(window: &UiWindow) -> UiConfirmation {
         let lines = vec![window.set_name()];
@@ -94,6 +110,7 @@ impl UiConfirmation {
             action,
             cursor: UiAnswer::Yes,
             edit: None,
+            field: None,
             opens: None,
         }
     }

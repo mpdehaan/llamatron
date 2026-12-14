@@ -45,7 +45,8 @@ type DoorStep =
   | { step: 'Boot' }
   | { step: 'BootAt'; time: number }
   | { step: 'BootEnd' }
-  | { step: 'TypeBox'; text: string };
+  | { step: 'TypeBox'; text: string }
+  | { step: 'Field'; label: string };
 
 /** The steps that read the boot as it plays, never waiting for it, as the slides are waited for. */
 const BOOT_STEPS = ['Boot', 'BootAt', 'BootEnd', 'Press', 'Keys'];
@@ -190,6 +191,16 @@ async function settled(): Promise<void> {
 /** The words of whatever the cursor is on, on the glass and in the sidebar, whether the sidebar's is in view inside
  * the area its list scrolls in, and what the mode icon under the icons' cursor says under the pointer, where the keys
  * are on the icons; whether the keys are on the group's name, and whether the filter box has the caret. */
+/** A field on the glass by its label: the value it shows, and whether the info bar shows a refusal. */
+function field(label: string): object {
+  const rows = [...(shownGlass()?.querySelectorAll('.field') ?? [])];
+  const row = rows.find((each) => each.querySelector('.label')?.textContent === label);
+  return {
+    value: row?.querySelector('.value')?.textContent ?? null,
+    is_refused: document.querySelector('.info-bar.refusal') !== null,
+  };
+}
+
 function cursor(): object {
   const row = document.querySelector('.sidebar-list .cursor');
   const area = row?.closest(`.${SCROLL_AREA}`);
@@ -789,14 +800,17 @@ async function tabEnds(chevrons: number): Promise<object> {
   };
 }
 
-/** Before a key's web name, the word that says Shift is held with it ("Shift+Tab"). */
+/** Before a key's web name, the words that say Shift or Control is held with it ("Shift+Tab", "Control+z"). */
 const SHIFT = 'Shift+';
+const CONTROL = 'Control+';
 
-/** A key pressed on the page as a person presses it, by its web name, Shift held where the name says so. */
+/** A key pressed on the page as a person presses it, by its web name, Shift or Control held where the name says so. */
 function pressKey(name: string, repeat = false): void {
   const shiftKey = name.startsWith(SHIFT);
-  const key = shiftKey ? name.slice(SHIFT.length) : name;
-  document.body.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, shiftKey, repeat, bubbles: true, cancelable: true }));
+  const ctrlKey = name.startsWith(CONTROL);
+  const key = shiftKey ? name.slice(SHIFT.length) : ctrlKey ? name.slice(CONTROL.length) : name;
+  const init = { key, code: key, shiftKey, ctrlKey, repeat, bubbles: true, cancelable: true };
+  document.body.dispatchEvent(new KeyboardEvent('keydown', init));
 }
 
 /** The action of the top bar's button under the keys' cursor; none while the keys are elsewhere. */
@@ -893,6 +907,8 @@ async function run(text: string): Promise<string> {
       return JSON.stringify(fieldBoxes());
     case 'Cursor':
       return JSON.stringify(cursor());
+    case 'Field':
+      return JSON.stringify(field(step.label));
     case 'ScrollGrid':
       return JSON.stringify(await scrollGrid());
     case 'ScrollArrow':

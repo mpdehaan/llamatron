@@ -8,6 +8,8 @@ pub(crate) mod constants;
 pub mod cursor_place;
 pub mod engine_request;
 pub mod field_arrows;
+pub mod field_edit;
+pub mod history;
 pub mod input;
 pub mod list_edits;
 pub mod live_page;
@@ -89,12 +91,11 @@ use crate::window::targets::{UiTargetId, UiTargetTable};
 const UPWARD: isize = -1;
 const DOWNWARD: isize = 1;
 
-/// What reaches a page: a key by the tracker's name for it, a click on a place, or a drag on a place to a point along
-/// its track (0 to 1).
+/// What reaches a page: a key by the tracker's name for it, a click on a place, or a step of a drag on a place.
 pub enum UiPageInput {
     Key(String),
     Click(UiCursorPlace, UiClickCount),
-    Drag(UiCursorPlace, f64),
+    Drag(UiCursorPlace, UiDragStep),
 }
 
 /// One window: the pages open with where each one's cursor is, where the person is in the sidebar, the region the keys
@@ -611,7 +612,7 @@ impl UiWindow {
         let place = self.page_place(step.target);
         if let (Some(place), false) = (place, step.phase == UiDragPhase::Cancel) {
             self.give_keys(UiKeyRegion::Page);
-            self.perform_on_page(&UiPageInput::Drag(place, step.fraction));
+            self.perform_on_page(&UiPageInput::Drag(place, *step));
         }
     }
 
@@ -661,18 +662,24 @@ impl UiWindow {
         self.confirm(UiConfirmation::delete_song(&name, ActionTitle::DELETE));
     }
 
-    /// Answer the confirmation open, which closes: YES does the list's edit it asks before; any other action is not
-    /// built yet, as the info bar says.
+    /// Answer the confirmation open, which closes: YES does the list's edit it asks before, stores the value typed in a
+    /// field's box, or opens the set file it asks before opening; any other action is not built yet, as the info bar
+    /// says.
     pub(crate) fn answer(&mut self, answer: UiAnswer) {
         let Some(confirmation) = self.confirmation.take() else {
             return;
         };
         self.go_back();
-        match (answer, confirmation.edit.clone(), confirmation.opens.clone()) {
-            (UiAnswer::Yes, Some(edit), _) => self.make_list_edit(edit, confirmation.text()),
-            (UiAnswer::Yes, None, Some(path)) => self.open_set_now(&path),
-            (UiAnswer::Yes, None, None) => self.say_not_built(confirmation.action),
-            (UiAnswer::No, ..) => {}
+        if answer == UiAnswer::No {
+            return;
+        }
+        let (edit, typed, opens) =
+            (confirmation.edit.clone(), confirmation.typed(), confirmation.opens.clone());
+        match (edit, typed, opens) {
+            (Some(edit), ..) => self.make_list_edit(edit, confirmation.text()),
+            (None, Some((field, text)), _) => self.type_into_field(&field, &text),
+            (None, None, Some(path)) => self.open_set_now(&path),
+            (None, None, None) => self.say_not_built(confirmation.action),
         }
     }
 
@@ -910,7 +917,7 @@ impl UiWindow {
                 self.give_keys(UiKeyRegion::List);
                 self.sidebar.show_group(row);
             }
-            UiPickerSubject::Field(name) => self.say_not_built(&name.label),
+            UiPickerSubject::Field(name) => self.choose_for_field(&name, row),
             UiPickerSubject::Songs if row < songs_by_name(&self.session.document).len() => {
                 self.load_song(row);
             }
@@ -998,6 +1005,7 @@ impl UiWindow {
                 self.say_not_built(title);
             }
             UiPageMove::Nothing => {}
+            UiPageMove::Edit(name, input) => self.edit_field(name, input),
         }
         is_done
     }

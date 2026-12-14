@@ -103,7 +103,7 @@ impl UiWindow {
     }
 
     /// The place of a scene of the current song, by its name.
-    fn scene_index(&self, scene: &str) -> Option<usize> {
+    pub(super) fn scene_index(&self, scene: &str) -> Option<usize> {
         let song = self.session.document.song();
         (0..song.scenes().len()).find(|index| song.scene_name(*index) == scene)
     }

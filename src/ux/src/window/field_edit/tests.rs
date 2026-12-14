@@ -1,0 +1,479 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+use std::collections::BTreeSet;
+use std::mem::discriminant;
+
+use llamatron_core::editing::control::ControlKind;
+use llamatron_core::editing::facts::ResolvedRow;
+use llamatron_core::editing::setting::SettingId;
+use llamatron_model::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
+use llamatron_model::objects::track;
+use llamatron_session::document::addressed::SharedRows;
+use llamatron_session::document::addresses::TrackRef;
+use llamatron_session::document::Document;
+use llamatron_session::set_session::SetSession;
+use llamatron_session::testing::fixtures::{self, FIXTURES};
+use llamatron_strings::text::messages::{MSG_NOTHING_TO_UNDO, MSG_UNDONE};
+
+use super::*;
+use crate::actions::UiActionId;
+use crate::description::details::UiColumnDescription;
+use crate::description::subwindow::UiSubwindowDescription;
+use crate::keys::constants::{N, Y, Z};
+use crate::window::input::{UiChosenAction, UiKeyStroke, UiModifiers, UiTextEntry, UiUserInput};
+
+/// The keys a walk presses, as the web engine names them.
+const STEP_UP: &str = "]";
+const ENTER: &str = "Enter";
+const BACKSPACE: &str = "Backspace";
+const DOWN: &str = "ArrowDown";
+const SPACE: &str = " ";
+/// A name nothing in a fixture has, and a text typed into a text field.
+const NEW_NAME: &str = "Walked";
+/// The fewest settings the walk of every live field must meet.
+const FEWEST_WALKED: usize = 100;
+
+/// A key as the web engine sends it.
+fn key(web: &str) -> UiUserInput {
+    UiUserInput::Key(UiKeyStroke {
+        key: web.to_string(),
+        code: String::new(),
+        modifiers: UiModifiers::default(),
+        is_held: false,
+    })
+}
+
+/// A letter pressed with Control held, as Undo's and Redo's keys are.
+fn control(letter: &str) -> UiUserInput {
+    let modifiers = UiModifiers { control: true, ..UiModifiers::default() };
+    UiUserInput::Key(UiKeyStroke {
+        key: letter.to_string(),
+        code: String::new(),
+        modifiers,
+        is_held: false,
+    })
+}
+
+fn press(window: &mut UiWindow, web: &str) {
+    window.perform(key(web));
+}
+
+/// Every page drawn from the set a fixture holds: its File page, its song's, each scene's, track's and clip's, each
+/// scale's and each draw's.
+fn live_addresses(document: &Document) -> Vec<UiPageAddress> {
+    let song = document.song();
+    let scenes: Vec<String> =
+        (0..song.scenes().len()).map(|index| song.scene_name(index)).collect();
+    let tracks: Vec<String> = song.track_names().into_iter().map(str::to_string).collect();
+    let mut addresses = vec![
+        UiPageAddress::SetFile,
+        UiPageAddress::Song { name: document.current_song_name().to_string() },
+    ];
+    addresses.extend(scenes.iter().map(|scene| UiPageAddress::Scene { scene: scene.clone() }));
+    addresses.extend(tracks.iter().map(|track| UiPageAddress::Track { track: track.clone() }));
+    for (index, scene) in scenes.iter().enumerate() {
+        let held = |track: &&String| song.scenes()[index].clip_slot(track).is_some();
+        let clips = tracks.iter().filter(held);
+        addresses.extend(
+            clips.map(|track| UiPageAddress::Clip { track: track.clone(), scene: scene.clone() }),
+        );
+    }
+    let scales = document.names_of(SetSectionWords::SCALES);
+    addresses.extend(
+        scales.into_iter().map(|name| UiPageAddress::Item { mode: UiModeId::Scales, name }),
+    );
+    let draws = DRAW_NAMES
+        .iter()
+        .map(|name| UiPageAddress::Item { mode: UiModeId::Draws, name: name.to_string() });
+    addresses.extend(draws);
+    addresses
+}
+
+/// A field the walk changes: where it is, what it changes and how.
+struct UiWalkedField {
+    name: UiFieldName,
+    rows: SharedRows,
+    setting: SettingId,
+    control: UiFieldControl,
+}
+
+/// The fields of the page shown that change a setting.
+fn walked_fields(window: &UiWindow) -> Vec<UiWalkedField> {
+    let Some(page) = window.live_page() else { return Vec::new() };
+    let columns = page.groups.iter().flat_map(|group| &group.columns);
+    let fields = columns.flat_map(|column| column.fields.iter().map(move |field| (column, field)));
+    // A field is reached by its column's heading and its label, so the first of two alike is the one reached.
+    let is_reached = |(column, field): &(&UiColumnDescription, &UiFieldDescription)| {
+        page.field(&column.name_of(field)).is_some_and(|reached| reached.target == field.target)
+    };
+    let walked =
+        fields.filter(is_reached).filter_map(|(column, field)| match field.edit.clone()? {
+            UiFieldEdit::Setting { rows, setting } => Some(UiWalkedField {
+                name: column.name_of(field),
+                rows,
+                setting,
+                control: field.control.clone(),
+            }),
+            UiFieldEdit::Switch { .. } | UiFieldEdit::Name => None,
+        });
+    walked.collect()
+}
+
+/// The walk's window on a fixture, and what it reads through the session.
+struct UiFieldEditWalk {
+    window: UiWindow,
+}
+
+impl UiFieldEditWalk {
+    fn row(&self, field: &UiWalkedField) -> Option<ResolvedRow> {
+        field.rows.row(&self.window.session.document, field.setting)
+    }
+
+    fn steps(&self) -> u64 {
+        self.window.session.document.undo_step_count()
+    }
+
+    fn is_refused(&self) -> bool {
+        self.window.notice.is_refusal
+    }
+
+    /// The cursor put on a field, as a click on its label would, nothing open over the page.
+    fn put_cursor(&mut self, field: &UiWalkedField) {
+        self.window.go_back_to_page();
+        self.window.trail.top_mut().cursor = Some(UiCursorPlace::Field(field.name.clone()));
+    }
+
+    /// Undo every step made since a count, each through the Edit menu's key.
+    fn undo_since(&mut self, steps: u64) {
+        let made = self.steps() - steps;
+        for _ in 0..made {
+            self.window.perform(control(Z));
+        }
+    }
+
+    /// Type a text into the box ENTER opens on a field, and answer YES; false where no box opened.
+    fn type_in_box(&mut self, field: &UiWalkedField, text: &str) -> bool {
+        self.put_cursor(field);
+        press(&mut self.window, ENTER);
+        let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &self.window.subwindow
+        else {
+            self.window.go_back_to_page();
+            return false;
+        };
+        let target = text_box.target;
+        self.window.perform(UiUserInput::Text(UiTextEntry { target, text: text.to_string() }));
+        press(&mut self.window, ENTER);
+        true
+    }
+
+    /// A field stepped, cleared, typed into and refused past its limit, each undone, the set back as it was after each,
+    /// as the session reads it.
+    fn walk(&mut self, field: &UiWalkedField, page: &str) {
+        let Some(row) = self.row(field) else { return };
+        let before = self.window.session.document.setlist().clone();
+        let at = format!("{page}: {}", field.name.label);
+        let is_number = row.range.is_some() && row.choices.is_none();
+        match &field.control {
+            UiFieldControl::Gauge { .. } | UiFieldControl::Stepped if is_number => {
+                self.step_number(field, &row, &at);
+                self.refuse_past_limit(field, &row, &at);
+                self.clear(field, &at);
+            }
+            UiFieldControl::Choice { .. } => self.choose(field, &at),
+            UiFieldControl::Toggle { .. } => self.flip(field, &at),
+            UiFieldControl::Typed if row.control == ControlKind::Typed => {
+                let steps = self.steps();
+                assert!(self.type_in_box(field, NEW_NAME), "{at}: ENTER opens a box");
+                let is_stored = self.row(field).is_some_and(|after| after.own != row.own);
+                assert!(self.is_refused() || is_stored, "{at}: a typed text is stored or refused");
+                self.undo_since(steps);
+            }
+            _ => {}
+        }
+        assert!(self.window.session.document.setlist() == &before, "{at}: undo gives the set back");
+    }
+
+    /// `]` moves a number one stride, or is refused at its end; undo takes the step back.
+    fn step_number(&mut self, field: &UiWalkedField, row: &ResolvedRow, at: &str) {
+        let steps = self.steps();
+        self.put_cursor(field);
+        press(&mut self.window, STEP_UP);
+        let after = self.row(field).map(|after| after.own);
+        let is_stepped = self.steps() == steps + 1 && after.as_ref() != Some(&row.own);
+        assert!(self.is_refused() != is_stepped, "{at}: `]` steps or is refused");
+        self.undo_since(steps);
+    }
+
+    /// The highest number typed in its box, then `]` past it is refused, lit in the info bar, and the number kept.
+    fn refuse_past_limit(&mut self, field: &UiWalkedField, row: &ResolvedRow, at: &str) {
+        let Some((_, highest)) = row.range else { return };
+        let steps = self.steps();
+        let setlist = self.window.session.document.setlist();
+        let typed = numbered(&row.format, highest, setlist).to_string();
+        assert!(self.type_in_box(field, &typed), "{at}: ENTER opens a box");
+        let at_limit = self.row(field).map(|after| after.own);
+        self.put_cursor(field);
+        press(&mut self.window, STEP_UP);
+        assert!(self.is_refused(), "{at}: `]` past {typed} is refused");
+        assert_eq!(self.row(field).map(|after| after.own), at_limit, "{at}: the number is kept");
+        self.undo_since(steps);
+    }
+
+    /// A number given a value of its own, then `Bksp` leaves it out where its row takes `Bksp`.
+    fn clear(&mut self, field: &UiWalkedField, at: &str) {
+        let steps = self.steps();
+        self.put_cursor(field);
+        press(&mut self.window, "1");
+        let Some(held) = self.row(field).filter(|held| held.own != PlainValue::Nothing) else {
+            self.undo_since(steps);
+            return;
+        };
+        self.put_cursor(field);
+        press(&mut self.window, BACKSPACE);
+        let after = self.row(field).map(|after| after.own);
+        if held.can_clear {
+            assert_eq!(after, Some(PlainValue::Nothing), "{at}: `Bksp` leaves it out");
+        }
+        self.undo_since(steps);
+    }
+
+    /// `]` moves a choice to the next in its picker's order; the picker opened by ENTER stores the row chosen.
+    fn choose(&mut self, field: &UiWalkedField, at: &str) {
+        let steps = self.steps();
+        self.put_cursor(field);
+        press(&mut self.window, STEP_UP);
+        assert!(self.steps() <= steps + 1, "{at}: a step is one undo step");
+        self.undo_since(steps);
+        let steps = self.steps();
+        self.put_cursor(field);
+        press(&mut self.window, ENTER);
+        let Some(picker) = self.window.picker.as_ref() else {
+            panic!("{at}: ENTER opens the picker");
+        };
+        let keys = self.row(field).map(|row| picker_of(&row).keys).unwrap_or_default();
+        let chosen = (picker.cursor + 1).min(keys.len().saturating_sub(1));
+        let key = keys.get(chosen).cloned().flatten();
+        press(&mut self.window, DOWN);
+        press(&mut self.window, ENTER);
+        let Some(row) = self.row(field) else { return };
+        let is_chosen = row.own == PlainValue::Nothing || row.own.choice_key() == key;
+        assert!(
+            is_chosen || self.is_refused(),
+            "{at}: the picker stores {key:?}, not {:?}",
+            row.own
+        );
+        self.undo_since(steps);
+    }
+
+    /// ENTER flips a switch, as one undo step.
+    fn flip(&mut self, field: &UiWalkedField, at: &str) {
+        let steps = self.steps();
+        self.put_cursor(field);
+        press(&mut self.window, ENTER);
+        assert!(self.steps() == steps + 1 || self.is_refused(), "{at}: ENTER flips the switch");
+        self.undo_since(steps);
+    }
+}
+
+impl UiWindow {
+    /// Close any subwindow, back to the page.
+    fn go_back_to_page(&mut self) {
+        if self.has_subwindow() {
+            self.go_back();
+        }
+    }
+}
+
+/// Every field of every kind of page drawn from the set, on every tab, on every fixture, is stepped, typed into,
+/// cleared, refused past its limit, picked or flipped as its kind takes, and each change is undone, the set as it was
+/// after each. A setting met again on another page of the same kind, such as a second track's Mute, is walked once.
+#[test]
+fn every_live_field_steps_types_clears_and_refuses_and_undo_gives_the_set_back() {
+    let mut walked = BTreeSet::new();
+    for fixture in &FIXTURES {
+        let mut walk =
+            UiFieldEditWalk { window: UiWindow::new(SetSession::new((fixture.build)())) };
+        for address in live_addresses(&walk.window.session.document) {
+            walk.window.show_arrange();
+            assert!(walk.window.open(address.clone()), "{address:?} opens");
+            let tabs = walk.window.live_page().map(|page| page.tabs).unwrap_or_default();
+            let titles: Vec<Option<String>> = match tabs.is_empty() {
+                true => vec![None],
+                false => tabs.into_iter().map(|tab| Some(tab.title)).collect(),
+            };
+            for title in titles {
+                let page = format!("{} {address:?} {title:?}", fixture.name);
+                let kind = format!("{} {:?} {title:?}", fixture.name, discriminant(&address));
+                walk.window.trail.top_mut().tab = title;
+                walk.walk_tab(&page, &kind, &mut walked);
+            }
+        }
+    }
+    assert!(walked.len() > FEWEST_WALKED, "the walk met {} settings", walked.len());
+}
+
+impl UiFieldEditWalk {
+    /// Every field of the tab shown whose setting the walk has not met on a page of the same kind.
+    fn walk_tab(&mut self, page: &str, kind: &str, walked: &mut BTreeSet<String>) {
+        for field in walked_fields(&self.window) {
+            if walked.insert(format!("{kind} {:?}", field.setting)) {
+                self.walk(&field, page);
+            }
+        }
+    }
+}
+
+/// A track's page on the wizard's song, its Track side's first tab.
+fn on_track_page() -> (UiWindow, String) {
+    let document =
+        fixtures::wizard_song(fixtures::arena_rock(), crate::testing::constants::WIZARD_SEED);
+    let track = document.song().track_names()[0].to_string();
+    let mut window = UiWindow::new(SetSession::new(document));
+    assert!(window.open(UiPageAddress::Track { track: track.clone() }));
+    (window, track)
+}
+
+/// The field of a label on the page shown.
+fn field_named(window: &UiWindow, label: &str) -> UiFieldName {
+    let page = window.live_page().expect("a live page");
+    let columns = page.groups.iter().flat_map(|group| &group.columns);
+    let found = columns.into_iter().find_map(|column| {
+        column.fields.iter().find(|field| field.label == label).map(|field| column.name_of(field))
+    });
+    found.expect("the page shows the field")
+}
+
+/// A switch flipped is undone and redone by the keys, the info bar saying what each did, and by the Edit menu.
+#[test]
+fn undo_and_redo_take_an_edit_back_and_again() {
+    let (mut window, name) = on_track_page();
+    let held = TrackRef::named(&name);
+    let mute = |window: &UiWindow| held.stored_value(&window.session.document, track::MUTE.id());
+    let field = field_named(&window, track::MUTE.label());
+    window.trail.top_mut().cursor = Some(UiCursorPlace::Field(field));
+    let before = mute(&window);
+    window.perform(key(SPACE));
+    let flipped = mute(&window);
+    assert_ne!(flipped, before, "Space flips the switch");
+    window.perform(control(Z));
+    assert_eq!(mute(&window), before);
+    let undone = MSG_UNDONE.split('{').next().unwrap_or_default();
+    assert!(window.notice.text.starts_with(undone), "{}", window.notice.text);
+    window.perform(control(Y));
+    assert_eq!(mute(&window), flipped);
+    window.perform(UiUserInput::Action(UiChosenAction { action: UiActionId::Undo }));
+    assert_eq!(mute(&window), before);
+    window.perform(control(Z));
+    assert_eq!(window.notice.text, MSG_NOTHING_TO_UNDO);
+}
+
+/// `N` renames the track a page shows: the box holds its name, YES renames it in the song, the page follows it, a name
+/// another track has is refused, and undo gives the old name back, the page following.
+#[test]
+fn n_renames_what_the_page_shows_and_undo_gives_the_name_back() {
+    let (mut window, old) = on_track_page();
+    let other = window.session.document.song().track_names()[1].to_string();
+    let rename = |window: &mut UiWindow, name: &str| {
+        press(window, N);
+        let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow
+        else {
+            panic!("N opens a box");
+        };
+        assert_eq!(text_box.text, old, "the box holds the name");
+        let target = text_box.target;
+        window.perform(UiUserInput::Text(UiTextEntry { target, text: name.to_string() }));
+        press(window, ENTER);
+    };
+    rename(&mut window, &other);
+    assert!(window.notice.is_refusal, "another track's name is refused");
+    rename(&mut window, NEW_NAME);
+    assert!(window.session.document.song().track_names().contains(&NEW_NAME));
+    assert_eq!(window.page_address(), &UiPageAddress::Track { track: NEW_NAME.to_string() });
+    window.perform(control(Z));
+    assert!(window.session.document.song().track_names().contains(&old.as_str()));
+    assert_eq!(window.page_address(), &UiPageAddress::Track { track: old.clone() });
+}
+
+/// A drag along a gauge is one undo step however many moves it makes, and with Shift held it moves a tenth as far as
+/// the pointer.
+#[test]
+fn a_drag_along_a_gauge_is_one_undo_step_and_shift_makes_it_fine() {
+    let (mut window, _) = on_track_page();
+    let gauge = find_gauge(&mut window);
+    let target = |window: &UiWindow| {
+        let page = window.live_page().expect("a live page");
+        UiTargetTable::of(page.places())
+            .target(&UiCursorPlace::Field(gauge.clone()))
+            .expect("the gauge")
+    };
+    let fraction =
+        |window: &UiWindow| match window.live_page().and_then(|page| page.field(&gauge).cloned()) {
+            Some(UiFieldDescription {
+                control: UiFieldControl::Gauge { fraction, .. }, ..
+            }) => fraction,
+            _ => panic!("the gauge shows"),
+        };
+    let drag = |window: &mut UiWindow, places: &[f64], modifiers: UiModifiers| {
+        let phases = [UiDragPhase::Start, UiDragPhase::Move, UiDragPhase::Move, UiDragPhase::End];
+        for (phase, place) in phases.into_iter().zip(places) {
+            let step = UiDragStep {
+                target: target(window),
+                phase,
+                fraction: *place,
+                rows: 0,
+                over: None,
+                modifiers,
+            };
+            window.perform(UiUserInput::Drag(step));
+        }
+    };
+    let steps = window.session.document.undo_step_count();
+    drag(&mut window, &TO_THE_MIDDLE, UiModifiers::default());
+    assert_eq!(window.session.document.undo_step_count(), steps + 1, "one drag, one undo step");
+    let dragged = fraction(&window);
+    assert!(
+        (dragged - MIDDLE).abs() < f64::EPSILON,
+        "the gauge stands where the pointer let go: {dragged}"
+    );
+    // The pointer goes the gauge's whole width; without Shift the gauge would go to its end.
+    drag(&mut window, &ACROSS, UiModifiers { shift: true, ..UiModifiers::default() });
+    let fine = fraction(&window);
+    let is_fine = fine > dragged && fine <= dragged + FINE_MOST;
+    assert!(is_fine, "Shift moves it a tenth as far, to the nearest step: {dragged} to {fine}");
+}
+
+/// The span a fine drag needs, so that a tenth of the pointer crossing the gauge still reaches a step, and the most
+/// that drag moves the gauge: a step of that span.
+const FINE_SPAN: i64 = 6;
+const FINE_MOST: f64 = 1.0 / FINE_SPAN as f64;
+/// A drag's places along the gauge, a place a step: one from its start to its middle, and one across its whole width.
+const MIDDLE: f64 = 0.5;
+const TO_THE_MIDDLE: [f64; 4] = [0.0, 0.2, 0.4, MIDDLE];
+const ACROSS: [f64; 4] = [0.0, MIDDLE, 1.0, 1.0];
+
+/// The first gauge of a long range on any page drawn from the set, on any of its tabs, that page and tab shown.
+fn find_gauge(window: &mut UiWindow) -> UiFieldName {
+    for address in live_addresses(&window.session.document) {
+        window.show_arrange();
+        window.open(address);
+        let tabs = window.live_page().map(|page| page.tabs).unwrap_or_default();
+        for tab in tabs {
+            window.trail.top_mut().tab = Some(tab.title);
+            let document = &window.session.document;
+            let is_long = |field: &UiWalkedField| {
+                let range = field.rows.row(document, field.setting).and_then(|row| row.range);
+                range.is_some_and(|(lowest, highest)| highest - lowest >= FINE_SPAN)
+            };
+            let is_gauge =
+                |field: &UiWalkedField| matches!(field.control, UiFieldControl::Gauge { .. });
+            let found =
+                walked_fields(window).into_iter().find(|field| is_gauge(field) && is_long(field));
+            if let Some(field) = found {
+                return field.name;
+            }
+        }
+    }
+    panic!("a page of the set has a gauge of a long range");
+}

@@ -4,16 +4,19 @@
 //! Where a generator's settings are: one the set names, or one built into a track or a clip; how its settings are read,
 //! its rows described, and the settings changed through their own setters.
 
+use std::sync::Arc;
+
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::SettingsTab;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::objects::generators::{GeneratorSettings, GeneratorSettingsContext, ENABLED};
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
-use crate::document::addressed::{EditScope, SettingRows};
+use crate::document::addressed::{EditScope, SettingRows, SharedRows};
 use crate::document::addresses::GeneratorOwner;
 use crate::document::history::Renames;
 use crate::document::Document;
@@ -161,5 +164,20 @@ impl GeneratorAddress {
 impl SettingRows for GeneratorAddress {
     fn row(&self, document: &Document, setting: SettingId) -> Option<ResolvedRow> {
         self.row_facts(document, setting)
+    }
+
+    fn write(
+        &self,
+        document: &mut Document,
+        setting: SettingId,
+        value: Option<Data>,
+    ) -> Result<(), Refused> {
+        let plain = PlainValue::of(value.as_ref());
+        let change = |settings: &mut GeneratorSettings| settings.store(setting, &plain);
+        document.change_set_in(|edited| self.change_in(edited, change)).map_err(Refused::said)
+    }
+
+    fn shared(&self) -> SharedRows {
+        Arc::new(self.clone())
     }
 }

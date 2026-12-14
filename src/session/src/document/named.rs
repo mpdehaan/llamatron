@@ -11,7 +11,7 @@ use llamatron_engine::groove::FACTORY_GROOVES;
 use llamatron_math::rational::Rational;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::named::{Groove, CELLS, CELL_LENGTH};
-use llamatron_model::objects::naming::{copy_name, new_name};
+use llamatron_model::objects::naming::{copy_name, name_refusal, new_name, MAX_NAME_LENGTH};
 use llamatron_model::objects::setlist::{generator_sections, Item, Setlist};
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
@@ -70,7 +70,14 @@ impl Document {
         new_name(word, &self.names_taken(section))
     }
 
+    /// Renames an item of a section, refused where the new name is empty or another item's.
     pub fn rename_named(&mut self, section: &str, old: &str, new: &str) -> Result<(), String> {
+        let mut taken = self.names_taken(section);
+        taken.retain(|each| each != old);
+        let most = usize::try_from(MAX_NAME_LENGTH).unwrap_or_default();
+        if let Some(refusal) = name_refusal(new, most, &taken) {
+            return Err(refusal);
+        }
         let song = self.current_song_name().to_string();
         if section == SetSectionWords::TRACKS {
             let mut changed = self.setlist().clone();

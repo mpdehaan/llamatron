@@ -339,6 +339,7 @@ fn field(label: String, value: &str, targets: &mut UiTargets) -> UiFieldDescript
         control,
         source_text,
         is_locked: false,
+        edit: None,
     }
 }
 

@@ -167,6 +167,8 @@ fn the_keys_list_names_exactly_the_actions_with_keys_that_apply_where_the_cursor
         MSG_ABOUT_TITLE,
         ActionTitle::OPEN,
         ActionTitle::HELP,
+        ActionTitle::UNDO,
+        ActionTitle::REDO,
         ActionTitle::PLAY,
         ActionTitle::SILENCE,
         ActionTitle::MODE,
@@ -363,12 +365,20 @@ fn the_menu_bar_holds_only_what_the_user_chose_in_the_trackers_words() {
 }
 
 #[test]
-fn save_and_every_edit_item_are_greyed_while_the_window_holds_no_set() {
+fn save_and_the_clipboards_edits_are_greyed_and_undo_and_redo_apply() {
     let window = UiWindow::default();
     assert_eq!(standing(&window, UiActionId::Save), UiActionStanding::Greyed);
     assert_eq!(standing(&window, UiActionId::Open), UiActionStanding::Applies);
     let [_, _, edit, _, _] = &MENU_BAR;
-    assert!(edit.actions().iter().all(|id| standing(&window, *id) == UiActionStanding::Greyed));
+    let history = [UiActionId::Undo, UiActionId::Redo];
+    for id in edit.actions().iter().copied() {
+        let expected = if history.contains(&id) {
+            UiActionStanding::Applies
+        } else {
+            UiActionStanding::Greyed
+        };
+        assert_eq!(standing(&window, id), expected, "{id:?}");
+    }
 }
 
 #[test]

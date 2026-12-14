@@ -229,9 +229,9 @@ impl UiPageCapture {
                 picked(details, name).unwrap_or_else(|| UiPageMove::Cursor(place.clone()))
             }
             UiPageInput::Click(place, UiClickCount::Single) => UiPageMove::Cursor(place.clone()),
-            UiPageInput::Drag(place @ UiCursorPlace::Field(name), fraction) => {
+            UiPageInput::Drag(place @ UiCursorPlace::Field(name), step) => {
                 if let Some(field) = self.shown_mut().and_then(|shown| shown.field_mut(name)) {
-                    set_gauge(field, *fraction);
+                    set_gauge(field, step.fraction);
                 }
                 UiPageMove::Cursor(place.clone())
             }

@@ -12,8 +12,9 @@
 //! bar's (Preview pattern, shown only where a pattern can be previewed; Play, which is Listen where the page has something of its own to listen to; Stop; Silence
 //! everything); Help (F1), the keys list among its tabs; Back; Focus area, which moves the keys between the page and the sidebar; and Jump,
 //! which opens the page of what the cursor is on, as the tracker's J does, wherever there is one; and a digit, which
-//! chooses the sidebar's mode icon of its place (1 top left), as a click does, wherever it types nothing. Until the window holds a set, Save and the edits are greyed and an export
-//! asks only for its folder, which the info bar then names.
+//! chooses the sidebar's mode icon of its place (1 top left), as a click does, wherever it types nothing; and Space on a
+//! page's switch, which flips it as ENTER does. Undo and Redo step the set's history; until the window holds a set, Save
+//! and Cut, Copy, Paste and Delete are greyed and an export asks only for its folder, which the info bar then names.
 
 use llamatron_strings::text::about::MSG_ABOUT_TITLE;
 use llamatron_strings::text::labels::{
@@ -30,6 +31,8 @@ use crate::description::details::UiTabId;
 use crate::keys::chords::UiKeyChord;
 use crate::subwindows::confirmation::{UiAnswer, UiConfirmation};
 use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
+use crate::window::field_edit::UiFieldInput;
+use crate::window::history::UiHistoryDirection;
 use crate::window::UiWindow;
 
 /// The tracker's export categories and its MIDI choices, by their place in its lists (`MSG_EXPORT_CATEGORIES`,
@@ -47,7 +50,7 @@ const fn exported(id: UiActionId, title: &'static str) -> UiUserAction {
         .doing(|_, _| vec![UiEngineRequest::ChooseFile(UiFileChoice::ExportFolder)])
 }
 
-pub static ACTIONS: [UiUserAction; 38] = [
+pub static ACTIONS: [UiUserAction; 39] = [
     UiUserAction::new(UiActionId::About, MSG_ABOUT_TITLE, &[UiKeyChord::F3]).doing(|window, _| {
         window.open_or_close_help(UiTabId::About);
         Vec::new()
@@ -151,16 +154,33 @@ pub static ACTIONS: [UiUserAction; 38] = [
             window.jump();
             Vec::new()
         }),
-    UiUserAction::new(UiActionId::Undo, ActionTitle::UNDO, &[UiKeyChord::CTRL_Z])
-        .when(greyed_everywhere),
-    UiUserAction::new(UiActionId::Redo, ActionTitle::REDO, &[UiKeyChord::CTRL_Y])
-        .when(greyed_everywhere),
+    UiUserAction::new(UiActionId::Undo, ActionTitle::UNDO, &[UiKeyChord::CTRL_Z]).doing(
+        |window, _| {
+            window.step_history(UiHistoryDirection::Undo);
+            Vec::new()
+        },
+    ),
+    UiUserAction::new(UiActionId::Redo, ActionTitle::REDO, &[UiKeyChord::CTRL_Y]).doing(
+        |window, _| {
+            window.step_history(UiHistoryDirection::Redo);
+            Vec::new()
+        },
+    ),
     UiUserAction::new(UiActionId::Cut, ActionTitle::CUT, &[]).when(greyed_everywhere),
     UiUserAction::new(UiActionId::Copy, ActionTitle::COPY, &[]).when(greyed_everywhere),
     UiUserAction::new(UiActionId::Paste, ActionTitle::PASTE, &[]).when(greyed_everywhere),
     UiUserAction::new(UiActionId::Delete, ActionTitle::DELETE, &[]).when(greyed_everywhere),
     UiUserAction::new(UiActionId::PreviewPattern, ActionTitle::PREVIEW_PATTERN, &[UiKeyChord::P])
         .when(|window| present_if(is_on_instrument_side(window))),
+    // Before Play, which Space presses elsewhere: on a switch, Space flips it as ENTER does.
+    UiUserAction::new(UiActionId::Toggle, ActionTitle::TOGGLE, &[UiKeyChord::SPACE])
+        .when(|window| present_if(window.toggle_under_cursor().is_some()))
+        .doing(|window, _| {
+            if let Some(name) = window.toggle_under_cursor() {
+                window.edit_field(name, UiFieldInput::Flip);
+            }
+            Vec::new()
+        }),
     UiUserAction::new(UiActionId::Play, ActionTitle::PLAY, &[UiKeyChord::SPACE])
         .when(|window| play_standing(window, UiActionId::Play))
         .doing(play),

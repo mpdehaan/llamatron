@@ -8,6 +8,7 @@ pub mod addressed;
 pub mod addresses;
 mod arrangement;
 pub mod clips;
+pub mod field_edits;
 pub mod generator_address;
 pub mod history;
 pub mod list_edits;

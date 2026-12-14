@@ -5,6 +5,7 @@
 //! refusals, and a change to it, which the front end records as one undo step with the rest of the action.
 
 use std::borrow::Cow;
+use std::sync::Arc;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings as _, ObjectSetting, SettingsTab};
@@ -16,6 +17,7 @@ use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 
+use crate::document::field_edits::{edited, Edited, FieldEdit};
 use crate::document::Document;
 
 /// The set as a change edits it, and the song it is on.
@@ -111,10 +113,39 @@ pub trait AddressedObject {
 }
 
 /// Whatever a page's tab shows the rows of, an object found by its address or a generator by where it is: each row's
-/// facts.
-pub trait SettingRows {
+/// facts, and a value stored through its row.
+pub trait SettingRows: std::fmt::Debug {
     /// The row's facts; None where there is no such object or row.
     fn row(&self, document: &Document, setting: SettingId) -> Option<ResolvedRow>;
+
+    /// Stores a value through the row and checks; a refusal, and nothing changed, where it is refused.
+    fn write(
+        &self,
+        document: &mut Document,
+        setting: SettingId,
+        value: Option<Data>,
+    ) -> Result<(), Refused>;
+
+    /// The address held apart from whatever it was reached through, so that a page's field can change it later.
+    fn shared(&self) -> SharedRows;
+
+    /// A person's edit of a row's field, stored through the row: refused, nothing changed, where the edit or the row
+    /// refuses it; nothing where the edit leaves the value as it is or there is no such row.
+    fn edit(
+        &self,
+        document: &mut Document,
+        setting: SettingId,
+        edit: FieldEdit<'_>,
+    ) -> Result<(), Refused> {
+        let Some(row) = self.row(document, setting) else {
+            return Ok(());
+        };
+        match edited(&row, edit, document.setlist()) {
+            Edited::Stores(value) => self.write(document, setting, value),
+            Edited::Keeps => Ok(()),
+            Edited::Refused(line) => Err(Refused::said(line)),
+        }
+    }
 
     /// A tab as it stands for the object: each column of the settings that show, a column that shows none left out.
     fn shown(&self, document: &Document, mut tab: SettingsTab) -> SettingsTab {
@@ -127,11 +158,27 @@ pub trait SettingRows {
     }
 }
 
-impl<T: AddressedObject> SettingRows for T {
+impl<T: AddressedObject + Clone + std::fmt::Debug + Send + Sync + 'static> SettingRows for T {
     fn row(&self, document: &Document, setting: SettingId) -> Option<ResolvedRow> {
         self.row_facts(document, setting)
     }
+
+    fn write(
+        &self,
+        document: &mut Document,
+        setting: SettingId,
+        value: Option<Data>,
+    ) -> Result<(), Refused> {
+        AddressedObject::write(self, document, setting, value)
+    }
+
+    fn shared(&self) -> SharedRows {
+        Arc::new(self.clone())
+    }
 }
+
+/// Rows held apart from whatever they were reached through, such as by a page's field, on any thread.
+pub type SharedRows = Arc<dyn SettingRows + Send + Sync>;
 
 /// The object's row of a setting, its context standing wherever the caller's does.
 pub fn layout_row<'a, T: AddressedObject>(

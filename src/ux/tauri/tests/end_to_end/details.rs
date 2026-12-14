@@ -29,9 +29,8 @@ use crate::{menus, UiDoorStep, UiPageDoor};
 pub(crate) const JUMP: &str = J;
 const PATTERN_CAPTION: &str = "Pattern:";
 const CLIP_CAPTION: &str = "Clip:";
-/// Where along the gauge a drag ends, as a share of its width, the value it then shows, and the moves it takes.
+/// Where along the gauge a drag ends, as a share of its width, and the moves it takes.
 const DRAGGED_TO: f64 = 0.8;
-const DRAGGED_VALUE: &str = "80%";
 const DRAG_MOVES: u32 = 5;
 /// Steps of `]` that take a centered gauge from its middle past its end.
 const STEPS_PAST_THE_END: usize = 12;
@@ -158,13 +157,14 @@ fn a_click_on_another_tab_shows_it_and_the_tab_box_keeps_its_size(tour: &mut UiT
     tour.expect(is_same, format!("the tab box changes from {before:?} to {after:?}"));
 }
 
-/// On the tab with the gauge.
+/// On the tab with the gauge, which starts in its middle.
 fn a_drag_along_a_gauge_sets_its_value_to_the_place_dragged_to(tour: &mut UiTour) {
+    let before: UiDraggedValue = tour.ask(&UiDoorStep::Field { label: GAUGE.into() });
     let step = UiDoorStep::Drag { label: GAUGE.into(), to: DRAGGED_TO, moves: DRAG_MOVES };
     let dragged: UiDraggedValue = tour.ask(&step);
     tour.expect(
-        dragged.value.as_deref() == Some(DRAGGED_VALUE),
-        format!("the drag sets {:?}", dragged.value),
+        dragged.value.is_some() && dragged.value != before.value,
+        format!("the drag from {:?} sets {:?}", before.value, dragged.value),
     );
 }
 

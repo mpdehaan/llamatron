@@ -5,12 +5,17 @@
 //! arrows move by where the fields stand, Up from one with nothing above it going to the tab shown; elsewhere Up and Down
 //! move along the page's places, and Left and Right along its row of tabs, showing each; PgUp and PgDn show the tab
 //! before or after; ENTER and a click on a choice field open its picker where its choices are known; ENTER and a double
-//! click on a row of a clip's patterns open that pattern. Changing a value is the fields' own step (10).
+//! click on a row of a clip's patterns open that pattern. On a field, `[` and `]` step it, `Bksp` clears it, digits
+//! type a number, ENTER, Space or a click flips a switch, ENTER opens the box a value is typed in, and a drag moves a
+//! gauge; `N` opens the box that renames what the page shows (`field_edit`).
 
-use crate::description::details::UiDetailsDescription;
-use crate::keys::constants::{DOWN, ENTER, LEFT, PAGEDOWN, PAGEUP, RIGHT, UP};
-use crate::window::cursor_place::UiCursorPlace;
+use crate::description::details::{UiDetailsDescription, UiFieldControl, UiFieldEdit};
+use crate::keys::constants::{
+    BACKSPACE, DOWN, ENTER, LEFT, LEFT_BRACKET, N, PAGEDOWN, PAGEUP, RIGHT, RIGHT_BRACKET, UP,
+};
+use crate::window::cursor_place::{UiCursorPlace, UiFieldName};
 use crate::window::field_arrows::field_toward;
+use crate::window::field_edit::UiFieldInput;
 use crate::window::input::UiClickCount;
 use crate::window::page_moves::{
     details_stops, opened_from_list, picked, step_along, tab_shown, UiPageMove,
@@ -27,6 +32,10 @@ pub fn perform_on_live(
 ) -> UiPageMove {
     let table = UiTargetTable::of(details.places());
     let current = details.cursor.and_then(|target| table.place(target).cloned());
+    // Any input but a digit ends the number being typed.
+    if !matches!(input, UiPageInput::Key(key) if digit_of(key).is_some()) {
+        visit.typed = None;
+    }
     match input {
         UiPageInput::Key(key) => press(details, visit, current.as_ref(), key),
         UiPageInput::Click(place @ UiCursorPlace::Tab(title), _) => {
@@ -37,14 +46,77 @@ pub fn perform_on_live(
             }
         }
         UiPageInput::Click(place @ UiCursorPlace::Field(name), UiClickCount::Single) => {
-            picked(details, name).unwrap_or_else(|| UiPageMove::Cursor(place.clone()))
+            let flipped = is_toggle(details, name).then(|| edit(name, UiFieldInput::Flip));
+            let chosen = picked(details, name).or(flipped);
+            chosen.unwrap_or_else(|| UiPageMove::Cursor(place.clone()))
         }
         UiPageInput::Click(place @ UiCursorPlace::Row(_), UiClickCount::Double) => {
             opened_from_list(details, place)
         }
         UiPageInput::Click(place, _) => UiPageMove::Cursor(place.clone()),
+        UiPageInput::Drag(UiCursorPlace::Field(name), step) => {
+            edit(name, UiFieldInput::Drag(*step))
+        }
         UiPageInput::Drag(..) => UiPageMove::Nothing,
     }
+}
+
+/// A field changed by an input, the cursor going to it.
+fn edit(name: &UiFieldName, input: UiFieldInput) -> UiPageMove {
+    UiPageMove::Edit(name.clone(), input)
+}
+
+/// What a key does to the field under the cursor: `[` and `]` step it, `Bksp` clears it, a digit types into a number,
+/// and ENTER opens its picker, flips its switch or opens the box its value is typed in; nothing for any other key.
+fn field_key(details: &UiDetailsDescription, name: &UiFieldName, key: &str) -> UiPageMove {
+    let Some(field) = details.field(name) else {
+        return UiPageMove::Nothing;
+    };
+    let input = match (key, &field.control) {
+        (LEFT_BRACKET, _) => UiFieldInput::Step(-1),
+        (RIGHT_BRACKET, _) => UiFieldInput::Step(1),
+        (BACKSPACE, _) => UiFieldInput::Clear,
+        (ENTER, UiFieldControl::Choice { .. }) => {
+            return picked(details, name).unwrap_or(UiPageMove::Nothing)
+        }
+        (ENTER, UiFieldControl::Toggle { .. }) => UiFieldInput::Flip,
+        (
+            ENTER,
+            UiFieldControl::Gauge { .. }
+            | UiFieldControl::Stepped
+            | UiFieldControl::Typed
+            | UiFieldControl::Prompted,
+        ) => UiFieldInput::Prompt,
+        (_, UiFieldControl::Gauge { .. } | UiFieldControl::Stepped) => match digit_of(key) {
+            Some(digit) => UiFieldInput::Digit(digit),
+            None => return UiPageMove::Nothing,
+        },
+        _ => return UiPageMove::Nothing,
+    };
+    edit(name, input)
+}
+
+/// The digit a key types; none for any other key.
+fn digit_of(key: &str) -> Option<char> {
+    let mut characters = key.chars();
+    let digit = characters.next().filter(char::is_ascii_digit)?;
+    characters.next().is_none().then_some(digit)
+}
+
+/// Whether a named field is a switch.
+fn is_toggle(details: &UiDetailsDescription, name: &UiFieldName) -> bool {
+    details.field(name).is_some_and(|field| matches!(field.control, UiFieldControl::Toggle { .. }))
+}
+
+/// The box that renames what the page shows, opened from its name field wherever the cursor is; nothing on a page
+/// that names nothing.
+fn renamed(details: &UiDetailsDescription) -> UiPageMove {
+    let mut columns = details.groups.iter().flat_map(|group| &group.columns);
+    let name = columns.find_map(|column| {
+        let field = column.fields.iter().find(|field| field.edit == Some(UiFieldEdit::Name))?;
+        Some(column.name_of(field))
+    });
+    name.map_or(UiPageMove::Nothing, |name| edit(&name, UiFieldInput::Prompt))
 }
 
 /// What a key does where the cursor is.
@@ -70,10 +142,9 @@ fn press(
             let shown = details.chosen_tab().map(|tab| tab.title.clone()).unwrap_or_default();
             beside(details, visit, &shown, by).map_or(UiPageMove::Nothing, |_| UiPageMove::TabShown)
         }
-        (ENTER, Some(UiCursorPlace::Field(name))) => {
-            picked(details, name).unwrap_or(UiPageMove::Nothing)
-        }
         (ENTER, Some(place @ UiCursorPlace::Row(_))) => opened_from_list(details, place),
+        (N, _) => renamed(details),
+        (_, Some(UiCursorPlace::Field(name))) => field_key(details, name, key),
         _ => UiPageMove::Nothing,
     }
 }

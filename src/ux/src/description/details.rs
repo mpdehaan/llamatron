@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The details look: any object's tabs of column groups of columns of fields.
 
+use llamatron_core::editing::setting::SettingId;
+use llamatron_session::document::addressed::SharedRows;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -243,8 +245,8 @@ pub struct UiColumnMeasure {
     pub value_cells: u32,
 }
 
-/// One field: its label, its value as text, how it is changed, where a value from above comes from, and whether it is
-/// locked.
+/// One field: its label, its value as text, how it is changed, where a value from above comes from, whether it is
+/// locked, and, on a page drawn from the open set, what it changes, which the window keeps and the glass never reads.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiFieldDescription {
@@ -254,6 +256,8 @@ pub struct UiFieldDescription {
     pub control: UiFieldControl,
     pub source_text: Option<String>,
     pub is_locked: bool,
+    #[serde(skip)]
+    pub edit: Option<UiFieldEdit>,
 }
 
 /// How a field is changed, one variant a kind of control.
@@ -305,4 +309,31 @@ pub struct UiFieldChoices {
 pub struct UiFieldChoice {
     pub name: String,
     pub description: Option<String>,
+}
+
+/// What a field of a page drawn from the open set changes: a setting through the rows of the object or generator its
+/// tab shows, one name's switch of a row of names, or the name the page calls its object by.
+#[derive(Clone, Debug)]
+pub enum UiFieldEdit {
+    Setting { rows: SharedRows, setting: SettingId },
+    Switch { rows: SharedRows, setting: SettingId, name: String },
+    Name,
+}
+
+/// Two fields change the same where they change the same setting, or the same name of it, whatever they reach it
+/// through.
+impl PartialEq for UiFieldEdit {
+    fn eq(&self, other: &UiFieldEdit) -> bool {
+        match (self, other) {
+            (UiFieldEdit::Setting { setting, .. }, UiFieldEdit::Setting { setting: other, .. }) => {
+                setting == other
+            }
+            (
+                UiFieldEdit::Switch { setting, name, .. },
+                UiFieldEdit::Switch { setting: other, name: other_name, .. },
+            ) => setting == other && name == other_name,
+            (UiFieldEdit::Name, UiFieldEdit::Name) => true,
+            _ => false,
+        }
+    }
 }

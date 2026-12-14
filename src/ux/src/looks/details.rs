@@ -12,7 +12,7 @@ use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_model::objects::naming::name_order;
-use llamatron_session::document::addressed::SettingRows;
+use llamatron_session::document::addressed::{SettingRows, SharedRows};
 use llamatron_session::document::shown_numbers::whole_part;
 use llamatron_session::document::shown_rows::{shown_row, ShownValue};
 use llamatron_session::document::Document;
@@ -20,8 +20,8 @@ use llamatron_strings::{fill, labels, named};
 
 use crate::description::details::{
     UiColumnDescription, UiColumnGroupDescription, UiColumnMeasure, UiDetailsDescription,
-    UiFieldChoice, UiFieldChoices, UiFieldControl, UiFieldDescription, UiPageColor, UiPageStripe,
-    UiTabBoxMeasure, UiTabLabel,
+    UiFieldChoice, UiFieldChoices, UiFieldControl, UiFieldDescription, UiFieldEdit, UiPageColor,
+    UiPageStripe, UiTabBoxMeasure, UiTabLabel,
 };
 use crate::looks::tab_ids::tab_id;
 use crate::window::targets::UiTargetId;
@@ -191,6 +191,7 @@ fn name_group(name: &str, numbers: &mut UiDetailsNumbers) -> UiColumnGroupDescri
         control: UiFieldControl::Typed,
         source_text: None,
         is_locked: false,
+        edit: Some(UiFieldEdit::Name),
     };
     UiColumnGroupDescription { columns: vec![column_of(None, vec![field])] }
 }
@@ -203,13 +204,20 @@ fn tab_groups<T: SettingRows + ?Sized>(
     document: &Document,
     numbers: &mut UiDetailsNumbers,
 ) -> Vec<UiColumnGroupDescription> {
+    let rows = address.shared();
     let mut fields = |ids: &[SettingId]| {
-        let rows = ids.iter().filter_map(|id| address.row(document, *id));
+        let shown = ids.iter().filter_map(|id| Some((*id, address.row(document, *id)?)));
         let mut fields = Vec::new();
-        for row in rows.filter(|row| row.is_visible) {
+        for (setting, row) in shown.filter(|(_, row)| row.is_visible) {
+            let rows = rows.clone();
             match row.control {
-                ControlKind::MultiPicker => fields.extend(switches_of(&row, numbers)),
-                _ => fields.push(field_of(&row, document, numbers.target())),
+                ControlKind::MultiPicker => {
+                    fields.extend(switches_of(&row, UiRowsSetting { rows, setting }, numbers));
+                }
+                _ => {
+                    let edit = UiFieldEdit::Setting { rows, setting };
+                    fields.push(field_of(&row, document, numbers.target(), edit));
+                }
             }
         }
         fields
@@ -227,7 +235,12 @@ fn tab_groups<T: SettingRows + ?Sized>(
 
 /// A row of several names a switch each: a switch under each name it offers that can be taken, on where the object
 /// holds the name, as the draws a scene starts again.
-fn switches_of(row: &ResolvedRow, numbers: &mut UiDetailsNumbers) -> Vec<UiFieldDescription> {
+fn switches_of(
+    row: &ResolvedRow,
+    held: UiRowsSetting,
+    numbers: &mut UiDetailsNumbers,
+) -> Vec<UiFieldDescription> {
+    let UiRowsSetting { rows, setting } = held;
     let held = match &row.own {
         PlainValue::Names(names) => names.clone(),
         _ => Vec::new(),
@@ -235,22 +248,28 @@ fn switches_of(row: &ResolvedRow, numbers: &mut UiDetailsNumbers) -> Vec<UiField
     let offered =
         row.choices.iter().flatten().filter(|choice| !row.unavailable.contains(&choice.value));
     let switch = |choice: &LabeledChoice| {
-        let is_on = choice.value.choice_text().is_some_and(|name| held.contains(&name));
+        let name = choice.value.choice_text().unwrap_or_default();
         UiFieldDescription {
             target: numbers.target(),
             label: choice.label.clone(),
             value_text: String::new(),
-            control: UiFieldControl::Toggle { is_on },
+            control: UiFieldControl::Toggle { is_on: held.contains(&name) },
             source_text: None,
             is_locked: false,
+            edit: Some(UiFieldEdit::Switch { rows: rows.clone(), setting, name }),
         }
     };
     offered.map(switch).collect()
 }
 
 /// A row as its field shows it: its label, the shorter one its column shows where it has one, its value as the session shows it with its source apart, and how it is
-/// changed.
-fn field_of(row: &ResolvedRow, document: &Document, target: UiTargetId) -> UiFieldDescription {
+/// changed, and what it changes.
+fn field_of(
+    row: &ResolvedRow,
+    document: &Document,
+    target: UiTargetId,
+    edit: UiFieldEdit,
+) -> UiFieldDescription {
     let ShownValue { text, source } = shown_row(row, document.setlist());
     UiFieldDescription {
         target,
@@ -259,6 +278,7 @@ fn field_of(row: &ResolvedRow, document: &Document, target: UiTargetId) -> UiFie
         control: control_of(row),
         source_text: source.map(|source| source.source_text()),
         is_locked: row.locked.is_some(),
+        edit: Some(edit),
     }
 }
 
@@ -275,7 +295,9 @@ fn control_of(row: &ResolvedRow) -> UiFieldControl {
         ControlKind::OwnEditor => UiFieldControl::OwnEditor,
         ControlKind::MultiPicker => UiFieldControl::MultiPicker,
         ControlKind::Gauge(_) => gauge_of(row),
-        _ if row.choices.is_some() => UiFieldControl::Choice { choices: Some(choices_of(row)) },
+        _ if row.choices.is_some() => {
+            UiFieldControl::Choice { choices: Some(picker_of(row).shown) }
+        }
         ControlKind::Typed => UiFieldControl::Typed,
         _ => UiFieldControl::Stepped,
     }
@@ -285,8 +307,9 @@ fn control_of(row: &ResolvedRow) -> UiFieldControl {
 /// choice first, then every choice; any other lists its word for none first where it has one, then the value from above
 /// marked with where it comes from, then each choice, the value from above not listed twice unless the object holds it.
 /// Each choice shows by its name with the text beside it; the picker opens on the object's own choice, else on its first,
-/// or on what the object plays where nothing is listed before the choices.
-fn choices_of(row: &ResolvedRow) -> UiFieldChoices {
+/// or on what the object plays where nothing is listed before the choices. Each choice keeps the key it stores, none for
+/// those that leave the setting out.
+pub fn picker_of(row: &ResolvedRow) -> UiPickerChoices {
     let choice = |name: String, description: Option<String>| UiFieldChoice { name, description };
     let mut choices = Vec::new();
     let own = row.own.choice_key();
@@ -312,6 +335,7 @@ fn choices_of(row: &ResolvedRow) -> UiFieldChoices {
     let plays = row.default.as_ref().unwrap_or(&row.effective).choice_key();
     let opens_on = own.clone().or(plays.filter(|_| choices.is_empty()));
     let mut current = None;
+    let mut listed_keys = Vec::new();
     // A row of names lists them in name order, as every picker of names does.
     let mut listed: Vec<_> = row.choices.iter().flatten().enumerate().collect();
     if row.control == ControlKind::Picked {
@@ -330,9 +354,13 @@ fn choices_of(row: &ResolvedRow) -> UiFieldChoices {
         let described =
             key.as_deref().and_then(|key| row.picker.descriptions.and_then(|text| text(key)));
         choices.push(choice(offered.label.clone(), detail.or(described.map(str::to_string))));
+        listed_keys.push(key);
     }
     let current = u32::try_from(current.unwrap_or_default()).unwrap_or_default();
-    UiFieldChoices { choices, current }
+    // Every choice listed before the row's own stands for the setting left out.
+    let mut keys = vec![None; choices.len() - listed_keys.len()];
+    keys.extend(listed_keys);
+    UiPickerChoices { shown: UiFieldChoices { choices, current }, keys }
 }
 
 /// A gauge's share of its track, the level above's value where the object leaves it out, else the one in effect, filled
@@ -381,4 +409,16 @@ fn column_of(heading: Option<&str>, fields: Vec<UiFieldDescription>) -> UiColumn
 /// The lines a group of columns takes: its tallest column's.
 fn group_lines(group: &UiColumnGroupDescription) -> u32 {
     group.columns.iter().map(UiColumnDescription::lines).max().unwrap_or(0)
+}
+
+/// A choice field's picker: its choices as shown, and the key each stores, none for one that leaves the setting out.
+pub struct UiPickerChoices {
+    pub shown: UiFieldChoices,
+    pub keys: Vec<Option<String>>,
+}
+
+/// A setting of the rows a tab shows.
+struct UiRowsSetting {
+    rows: SharedRows,
+    setting: SettingId,
 }

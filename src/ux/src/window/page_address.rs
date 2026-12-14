@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Which page is open, on which object.
 
+use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_session::document::history::Renames;
 use serde::{Deserialize, Serialize};
 
 use crate::description::sidebar::UiModeId;
@@ -39,5 +41,28 @@ impl UiPageAddress {
     /// Whether the page is a pattern's.
     pub fn is_pattern(&self) -> bool {
         matches!(self, UiPageAddress::Item { mode: UiModeId::Patterns, .. })
+    }
+
+    /// The page on what it showed under its new name, where an edit or an undo renamed it.
+    pub fn follow_renames(&mut self, renames: &Renames) {
+        match self {
+            UiPageAddress::Track { track } | UiPageAddress::Clip { track, .. } => {
+                renames.follow(track, SetSectionWords::TRACKS);
+            }
+            UiPageAddress::Song { name } => renames.follow(name, SetSectionWords::SONGS),
+            UiPageAddress::Item { mode, name } => {
+                let section = match mode {
+                    UiModeId::Scales => SetSectionWords::SCALES,
+                    UiModeId::Patterns => SetSectionWords::PATTERNS,
+                    UiModeId::Grooves => SetSectionWords::GROOVES,
+                    UiModeId::Mixers | UiModeId::Generators | UiModeId::Draws => return,
+                };
+                renames.follow(name, section);
+            }
+            UiPageAddress::Arrange
+            | UiPageAddress::Scene { .. }
+            | UiPageAddress::SetFile
+            | UiPageAddress::StressTable => {}
+        }
     }
 }

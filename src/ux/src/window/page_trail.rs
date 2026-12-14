@@ -6,6 +6,7 @@
 use llamatron_session::pattern_page::PatternView;
 
 use crate::window::cursor_place::UiCursorPlace;
+use crate::window::field_edit::{UiDragStart, UiTypedDigits};
 use crate::window::page_address::UiPageAddress;
 
 /// Arrange, and the pages open over it, each with where its cursor is. `ESC` closes the topmost, never Arrange.
@@ -15,18 +16,28 @@ pub struct UiPageTrail {
 }
 
 /// One page open, the cursor's place on it, none until the page first puts it somewhere, the title of the tab it
-/// shows, none for its first, and on a pattern's page the view it shows with its cursors and sections open.
+/// shows, none for its first, on a pattern's page the view it shows with its cursors and sections open, and the digits
+/// being typed into a field or the drag along a gauge going on, where one is.
 pub struct UiPageVisit {
     pub address: UiPageAddress,
     pub cursor: Option<UiCursorPlace>,
     pub tab: Option<String>,
     pub pattern: PatternView,
+    pub typed: Option<UiTypedDigits>,
+    pub drag: Option<UiDragStart>,
 }
 
 impl UiPageVisit {
     /// A page as it opens: on its first tab, its cursor not yet placed.
     pub fn of(address: UiPageAddress) -> UiPageVisit {
-        UiPageVisit { address, cursor: None, tab: None, pattern: PatternView::default() }
+        UiPageVisit {
+            address,
+            cursor: None,
+            tab: None,
+            pattern: PatternView::default(),
+            typed: None,
+            drag: None,
+        }
     }
 }
 
@@ -66,5 +77,15 @@ impl UiPageTrail {
     /// Close every page over Arrange.
     pub fn close_all(&mut self) {
         self.over.clear();
+    }
+
+    /// Every page open over Arrange, from the bottom.
+    pub fn pages_mut(&mut self) -> impl Iterator<Item = &mut UiPageVisit> {
+        self.over.iter_mut()
+    }
+
+    /// Close a page over Arrange by its place from the bottom, with every page over it.
+    pub fn close_from(&mut self, at: usize) {
+        self.over.truncate(at);
     }
 }

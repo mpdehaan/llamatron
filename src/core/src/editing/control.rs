@@ -69,4 +69,25 @@ impl Strides {
         bounds: &[(100, 5), (500, 10), (1000, 25), (2000, 50), (5000, 100), (10000, 250)],
         longest: 500,
     };
+
+    /// The stride a number moves by: the stride beside the first bound it is under, else the longest.
+    pub fn stride_at(self, number: i64) -> i64 {
+        let found = self.bounds.iter().find(|(below, _)| number < *below);
+        found.map_or(self.longest, |(_, stride)| *stride)
+    }
+
+    /// A number moved some steps of its stride, landing on the stride's multiples: one between them goes to the next
+    /// multiple in the direction moved, such as 37 to 40 up or to 35 down by fives, and a multiple moves by whole strides.
+    pub fn stepped(self, from: i64, offset: i64) -> i64 {
+        let stride = self.stride_at(from);
+        let below = from.div_euclid(stride) * stride;
+        if from == below || offset == 0 {
+            return from + offset * stride;
+        }
+        if offset > 0 {
+            below + offset * stride
+        } else {
+            below + (offset + 1) * stride
+        }
+    }
 }

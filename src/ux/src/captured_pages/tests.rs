@@ -29,7 +29,7 @@ use crate::description::page::UiPageDescription;
 use crate::description::sidebar::UiModeId;
 use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
 use crate::keys::constants::{
-    DOWN, ENTER, ESCAPE, LEFT, LEFT_BRACKET, PAGEDOWN, PAGEUP, RIGHT, RIGHT_BRACKET, UP,
+    CTRL_Z, DOWN, ENTER, ESCAPE, LEFT, LEFT_BRACKET, PAGEDOWN, PAGEUP, RIGHT, RIGHT_BRACKET, UP,
 };
 use crate::testing::constants::{
     AMOUNT, CAPTURE_LISTS, CAPTURE_SCENE, CAPTURE_TRACK, MIXER_PAGE, SET_PAGE,
@@ -540,7 +540,7 @@ fn every_tab_of_a_tracks_page_is_fields_the_cursor_moves_through_never_character
 
 /// What goes wrong with the pickers of a tab's choice fields: each opens on a click and on ENTER, titled by the
 /// field's label and listing the choices the tracker's own picker lists, its cursor and its mark on the field's
-/// current choice; Down moves its cursor; ESC closes it; ENTER closes it and says choosing is not built yet.
+/// current choice; Down moves its cursor; ESC closes it; ENTER closes it, never saying choosing is not built.
 fn picker_problems(
     reader: &mut UiDescriptionReader,
     page: &str,
@@ -605,8 +605,10 @@ fn field_picker_problem(
     let not_built = named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, label.into())]);
     let said = reader.info_bar().map(|bar| bar.text.clone());
     let is_closed = reader.subwindow_rows().is_empty();
+    // The choice is stored, which undo takes back for the next field's picker.
+    reader.press(CTRL_Z);
     let is_right = on_click == expected && on_enter == expected;
-    (!is_right || moved != below || !is_closed || said != Some(not_built)).then(|| {
+    (!is_right || moved != below || !is_closed || said == Some(not_built)).then(|| {
         format!("on a click {on_click:?}, on ENTER {on_enter:?}; Down to {moved:?}, then {said:?}")
     })
 }
