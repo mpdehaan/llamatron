@@ -2320,6 +2320,7 @@ name = "llamatron-ux-captures"
 version = "0.1.0"
 dependencies = [
  "llamatron-core",
+ "llamatron-math",
  "llamatron-session",
  "llamatron-strings",
  "llamatron-tracker",

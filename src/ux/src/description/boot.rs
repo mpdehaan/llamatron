@@ -4,8 +4,8 @@
 //! The window's boot, as it turns on: dark; its power light lit, its red display testing every segment; the circuit
 //! board seen through every unlit glass while its status lights blink a self-test and its display counts; the glass's
 //! backlight rising like phosphor, the title screen lit in the main glass's dots (the icon's llama in its scene,
-//! widened to the glass); the splash's letters waving in the open sky above the llama, settling, and its scanner
-//! sweeping under them; the glow settling into the window. Each stage's time is named once, in `BOOT_TIMES`.
+//! widened to the glass), the splash's letters already standing in the open sky above the llama; its scanner sweeping
+//! under them once, side to side; the glow settling into the window. Each stage's time is named once, in `BOOT_TIMES`.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -33,19 +33,20 @@ pub struct UiBootTimes {
     pub digits: u32,
 }
 
-/// The boot's times, the one place each is set: twelve and seven tenths seconds in all, of which the board's self-test
-/// is 3 and a tenth, the title screen alone before the splash 3, and the splash, as long as the tracker's title card
-/// waves, settles and sweeps its scanner under the letters, 5.
+/// The boot's times, the one place each is set: seven and seven tenths seconds in all, of which the board's self-test
+/// is 2 and about a half; the title screen and the splash's settled letters fade in together, slowly, in nearly a
+/// second; and the splash holds its letters still while they fade in, then sweeps its scanner under them once, 3 and a
+/// half in all.
 pub const BOOT_TIMES: UiBootTimes = UiBootTimes {
     dark: 250,
     power: 450,
-    self_test: 3100,
+    self_test: 2480,
     phosphor: 700,
     logo_delay: 150,
-    logo_fade: 450,
-    splash_delay: 3000,
-    splash_fade: 150,
-    splash: 5000,
+    logo_fade: 950,
+    splash_delay: 150,
+    splash_fade: 950,
+    splash: 3550,
     settle: 900,
     blink: 160,
     digits: 45,

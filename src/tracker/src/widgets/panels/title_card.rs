@@ -189,6 +189,11 @@ pub(crate) fn title_lines(
 
 /// How bright each cell of the title's letters and of the scanner under them is, 0 to 1, at a time into the title in
 /// seconds: the title for a front end that draws it in its own way.
+/// When the title's letters have settled and when its scanner's sweep under them ends, in seconds into the card.
+pub fn title_sweep_span() -> (f64, f64) {
+    (settle_end(), scan_end())
+}
+
 pub fn title_levels(width: usize, height: usize, elapsed: f64) -> Vec<Vec<f64>> {
     let card = TitleCard { height, elapsed, duration: None, prompt: PromptVisibility::Hidden };
     let level = |cell: &TitleCell| cell.map_or(0.0, |lit| lit.level);

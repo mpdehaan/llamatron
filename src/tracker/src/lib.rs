@@ -24,4 +24,4 @@ pub(crate) mod testing;
 pub mod widgets;
 
 pub use keys::bindings as keybindings;
-pub use widgets::panels::title_card::title_levels;
+pub use widgets::panels::title_card::{title_levels, title_sweep_span};
