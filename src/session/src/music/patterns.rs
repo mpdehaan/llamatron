@@ -21,7 +21,9 @@ use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::{instrument_previews, scene, track};
 use llamatron_model::schema::tables::pattern_rows::MAX_GATE;
 use llamatron_model::schema::validation::written_length;
+use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::scale::ScaleType;
+use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::prelude::*;
 
@@ -181,6 +183,22 @@ pub fn scale_half_steps(setlist: &Setlist, name: &str) -> Vec<i64> {
         }
         _ => Vec::new(),
     }
+}
+
+/// A scale's notes as MIDI numbers, each once on the way up from its root in the octave a melody's preview plays in to
+/// the root an octave above, as its Listen plays them (1485 B); none for a scale the set does not hold.
+pub fn scale_run(setlist: &Setlist, name: &str) -> Vec<i64> {
+    let Some(root) = semitones_above_c(&scale_root(setlist, name)) else {
+        return Vec::new();
+    };
+    let octave = i64::try_from(instrument_previews::PREVIEW_OCTAVE).unwrap_or_default();
+    let start = octave * HALF_STEPS_PER_OCTAVE + root;
+    let steps = scale_half_steps(setlist, name);
+    let mut run: Vec<i64> = steps.iter().map(|step| start + step).collect();
+    if !run.is_empty() {
+        run.push(start + HALF_STEPS_PER_OCTAVE);
+    }
+    run
 }
 
 pub fn scale_root(setlist: &Setlist, name: &str) -> String {

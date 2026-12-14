@@ -33,7 +33,8 @@ const PREVIEW_SCALE_MARK: char = '\u{2}';
 pub const PREVIEW_SCALE_KEY: &str = "\u{1}chromatic on C";
 const PREVIEW_STEPS: usize = 16;
 const PREVIEW_STEP_SIZE: &str = "1/16";
-const PREVIEW_OCTAVE: i128 = 5;
+/// The octave a melody's preview plays in, middle C's, which a scale listened to starts from too.
+pub const PREVIEW_OCTAVE: i128 = 5;
 /// A run up and down C major, as degrees of the chromatic scale counted from 1.
 const MAJOR_STEPS: [i128; 16] = [1, 3, 5, 6, 8, 10, 12, 13, 13, 12, 10, 8, 6, 5, 3, 1];
 const STEPS_IN_AN_OCTAVE: i128 = HALF_STEPS_PER_OCTAVE as i128;

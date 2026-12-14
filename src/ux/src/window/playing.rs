@@ -32,7 +32,7 @@ impl UiWindow {
     }
 
     /// Whether the page shown has something of its own to listen to, so that Play listens to it and Listen and Stop
-    /// stand under it: a clip's, a pattern's, or a track's on its Instrument side.
+    /// stand under it: a clip's, a pattern's, a scale's, or a track's on its Instrument side.
     pub(crate) fn is_listened_to(&self) -> bool {
         self.page_address().is_listened_to() || is_on_instrument_side(self)
     }
@@ -40,8 +40,9 @@ impl UiWindow {
     /// Play by where the person is, as the tracker's Space and Listen do. On Arrange: the song from the scene the
     /// cursor is on; the clip the cursor is on, once on its own, and nothing on an empty cell; anywhere else the song
     /// from its first scene. On a scene's page, the song from that scene; on a clip's page, the clip looped on its own
-    /// to listen to it; on a pattern's page, the pattern looped on its own; on a track's Instrument side, its
-    /// instrument through its preview pattern; on any other page, the song from its first scene.
+    /// to listen to it; on a pattern's page, the pattern looped on its own; on a scale's page, the scale once on the way
+    /// up; on a track's Instrument side, its instrument through its preview pattern; on any other page, the song from
+    /// its first scene.
     pub(crate) fn play(&mut self) {
         let started = match self.page_address().clone() {
             UiPageAddress::Arrange => match self.trail.top().cursor.clone() {
@@ -56,6 +57,10 @@ impl UiWindow {
             UiPageAddress::Item { mode: UiModeId::Patterns, name } => {
                 let listened = PatternToHear { pattern: name, opened_track: None };
                 let started = self.session.listen_to_pattern(&listened);
+                self.listened(started)
+            }
+            UiPageAddress::Item { mode: UiModeId::Scales, name } => {
+                let started = self.session.listen_to_scale(&name);
                 self.listened(started)
             }
             UiPageAddress::Track { track } if is_on_instrument_side(self) => {

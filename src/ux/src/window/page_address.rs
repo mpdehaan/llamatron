@@ -33,9 +33,10 @@ impl UiPageAddress {
     }
 
     /// Whether the page has something of its own to listen to, so that Play listens to it, as the tracker's Listen:
-    /// a clip's and a pattern's.
+    /// a clip's, a pattern's and a scale's.
     pub fn is_listened_to(&self) -> bool {
-        matches!(self, UiPageAddress::Clip { .. }) || self.is_pattern()
+        let is_scale = matches!(self, UiPageAddress::Item { mode: UiModeId::Scales, .. });
+        matches!(self, UiPageAddress::Clip { .. }) || self.is_pattern() || is_scale
     }
 
     /// Whether the page is a pattern's.

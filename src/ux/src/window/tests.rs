@@ -894,7 +894,8 @@ fn page_buttons(window: &mut UiWindow) -> Vec<UiActionId> {
 }
 
 /// Every page listened to stands Listen and Stop under it, which listen to it and stop it, as L does: each clip's page,
-/// each pattern's and each track's Instrument side on the captures' set; a page of nothing to listen to has neither.
+/// each pattern's, each scale's and each track's Instrument side on the captures' set; a page of nothing to listen to
+/// has neither.
 #[test]
 fn listen_and_stop_stand_under_every_page_listened_to_and_listen_and_stop() {
     let mut window = UiWindow::default();
@@ -910,9 +911,12 @@ fn listen_and_stop_stand_under_every_page_listened_to_and_listen_and_stop() {
     let patterns = window.session.document.names_of(SetSectionWords::PATTERNS);
     let patterns =
         patterns.into_iter().map(|name| UiPageAddress::Item { mode: UiModeId::Patterns, name });
+    let scales = window.session.document.names_of(SetSectionWords::SCALES);
+    let scales =
+        scales.into_iter().map(|name| UiPageAddress::Item { mode: UiModeId::Scales, name });
     let sides = tracks.iter().map(|track| UiPageAddress::Track { track: track.clone() });
     let mut walked = 0;
-    for address in clips.into_iter().chain(patterns).chain(sides) {
+    for address in clips.into_iter().chain(patterns).chain(scales).chain(sides) {
         window.show_arrange();
         assert!(window.open(address.clone()), "{address:?} opens");
         if matches!(address, UiPageAddress::Track { .. }) {

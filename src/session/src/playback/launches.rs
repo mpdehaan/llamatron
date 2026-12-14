@@ -9,7 +9,7 @@ use llamatron_model::objects::instrument_owner::instrument_label;
 use llamatron_model::objects::instrument_previews::preview_instrument;
 use llamatron_strings::{errors, messages, shown};
 
-use crate::document::listened_instrument::instrument_key;
+use crate::document::listened_instrument::{instrument_key, ListenInstrument};
 use crate::playback::realtime::player::ClipLaunch;
 use crate::playback::realtime::preview::{PatternPreview, PatternToHear};
 use crate::playback::realtime::transport::PlayRefusal;
@@ -117,6 +117,20 @@ impl SetSession {
                 &[(fill::NAME, pattern.into()), (fill::SCALE, scale.into())],
             ),
         })
+    }
+
+    /// Listen to a scale once, a note a beat on the way up from its root to the octave above, through the Default
+    /// Preview Instrument (1485 B); answered with what to say, in the words a pattern's Listen says.
+    pub fn listen_to_scale(&mut self, scale: &str) -> Result<String, ListenRefusal> {
+        let instrument = self.document.scale_instrument();
+        if let ListenInstrument::Held(key) = &instrument {
+            if let Some(refusal) = PatternPreview::instrument_refusal(&self.document, key) {
+                return Err(ListenRefusal::Refused(refusal));
+            }
+        }
+        let played = self.preview.play_scale(&self.document, scale, &instrument);
+        played.map_err(ListenRefusal::CannotPlay)?;
+        Ok(named(messages::MSG_LISTENING_TO_PATTERN, &[(fill::NAME, scale.into())]))
     }
 
     /// Listen to an instrument through its preview pattern, again and again; answered with what to say.

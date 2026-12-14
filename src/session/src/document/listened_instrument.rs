@@ -44,6 +44,15 @@ impl Document {
         names.find(|name| plays(name)).map(String::as_str)
     }
 
+    /// The instrument a scale is listened to on: the Default Preview Instrument's track's, else a new melodic track's.
+    pub fn scale_instrument(&self) -> ListenInstrument {
+        let song = self.song();
+        let track = song.own(&song::PREVIEW_INSTRUMENT);
+        let song_name = self.current_song_name();
+        let key = track.and_then(|track| instrument_key(self.setlist(), song_name, &track));
+        key.map_or(ListenInstrument::New(TrackType::Normal), ListenInstrument::Held)
+    }
+
     /// The track of the Default Preview Instrument field, if it is of a pattern's kind.
     fn default_preview_track(&self, pattern: &str) -> Option<&str> {
         let song = self.song();

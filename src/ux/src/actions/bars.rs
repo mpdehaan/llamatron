@@ -82,7 +82,8 @@ pub const ALL_BARS: [UiBarGroups; 11] = [
     LISTEN_BUTTONS,
 ];
 
-/// The buttons under a page that has something of its own to listen to, a clip's, a pattern's or an instrument's: Listen
+/// The buttons under a page that has something of its own to listen to, a clip's, a pattern's, a scale's or an
+/// instrument's: Listen
 /// and Stop, the top bar's own, repeated on the glass so that a person finds them there (the user, 2026-12-13).
 pub static LISTEN_BUTTONS: UiBarGroups = &[&[UiActionId::Listen, UiActionId::Stop]];
 
