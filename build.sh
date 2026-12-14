@@ -76,5 +76,7 @@ mkdir -p src/target/release
 touch src/target/release/build_started
 cargo build --release --manifest-path src/Cargo.toml -p llamatron-tracker -p llamatron-helper -p llamatron-checks
 # The time that the last whole build started, which llamatron-helper check-stale-build compares with the code.
+# The window, the product, is built with it, so that what a person opens is never older than the code.
+sh development/scripts/build_window.sh
 mv src/target/release/build_started src/target/release/built_at
-echo 'llamatron is built: ./llamatron.sh opens it.'
+echo 'llamatron is built: ./new_llamatron.sh opens the window, ./llamatron.sh the text UI.'

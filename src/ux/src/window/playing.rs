@@ -7,6 +7,7 @@
 
 use llamatron_session::document::listened_instrument::instrument_key;
 use llamatron_session::playback::launches::ListenRefusal;
+use llamatron_session::playback::realtime::player::PlayPlace;
 use llamatron_session::playback::realtime::preview::PatternToHear;
 use llamatron_session::playback::realtime::transport::PlayRefusal;
 use llamatron_strings::named;
@@ -16,10 +17,12 @@ use llamatron_strings::text::messages::{MSG_LIST_JOIN, MSG_STOPPED};
 use llamatron_strings::text::window::MSG_WINDOW_REFUSAL;
 
 use crate::actions::instrument::is_on_instrument_side;
+use crate::description::page::UiPageDescription;
 use crate::description::sidebar::UiModeId;
 use crate::description::status::UiStatus;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::page_address::UiPageAddress;
+use crate::window::targets::UiTargetId;
 use crate::window::UiWindow;
 
 /// The first scene, which the song plays from.
@@ -165,6 +168,55 @@ impl UiWindow {
     }
 
     /// The place of a scene, by its name, where it holds a clip on a track.
+    /// A click on one of Arrange's play buttons: where its scene or clip plays or waits to start, the button is its
+    /// stop, and it stops;
+    /// else the cursor goes to its scene or clip, which plays as Space plays it there.
+    pub(crate) fn press_play_button(&mut self, place: UiCursorPlace) {
+        let transport = &self.session.transport;
+        let starting = transport.queued_to_start();
+        let is_playing = match &place {
+            UiCursorPlace::SceneHeader(scene) => self.scene_index(scene).is_some_and(|index| {
+                transport.playing_scenes().contains(&index)
+                    || starting.contains(&PlayPlace::scene(index))
+            }),
+            UiCursorPlace::Clip { track, scene } => {
+                self.clip_scene(scene, track).is_some_and(|index| {
+                    transport.is_clip_playing(index, track)
+                        || starting.contains(&PlayPlace::clip(index, track))
+                })
+            }
+            _ => false,
+        };
+        if is_playing {
+            self.stop();
+        } else {
+            self.trail.top_mut().cursor = Some(place);
+            self.play();
+        }
+    }
+
+    /// The scene or clip whose play button a target is, on Arrange.
+    pub(crate) fn play_button_place(&self, target: UiTargetId) -> Option<UiCursorPlace> {
+        let UiPageDescription::Arrange(arrange) = self.describe_page() else {
+            return None;
+        };
+        let tracks: Vec<String> = arrange.tracks().map(|track| track.name.clone()).collect();
+        arrange.scenes.iter().find_map(|row| {
+            let scene = row.header.name.clone();
+            if row.header.play == target {
+                return Some(UiCursorPlace::SceneHeader(scene));
+            }
+            let clip = tracks
+                .iter()
+                .zip(&row.cells)
+                .find(|(_, cell)| cell.clip.as_ref().is_some_and(|clip| clip.play == target));
+            clip.map(|(track, _)| UiCursorPlace::Clip {
+                track: track.clone(),
+                scene: scene.clone(),
+            })
+        })
+    }
+
     fn clip_scene(&self, scene: &str, track: &str) -> Option<usize> {
         let index = self.scene_index(scene)?;
         let held = self.session.document.song().scenes().get(index)?.clip_slot(track);

@@ -38,14 +38,14 @@
   /* Every button off the glass is a key of plain molded plastic, as a pocket calculator's: corners barely rounded; a
      flat gray face (the sidebar's foot's keys a light one), dished a little behind its icon or word; lit from the upper
      right, so that its thicker, darker edge falls at its bottom and left, with no light along its top or corners; sunk
-     into the panel while pressed, and a mode's key while it is the mode shown, which alone carries a faint outline. */
+     into the panel while pressed, and a mode's key while it is the mode shown, which alone carries a white outline. */
   --key-corner: 2px;
   --key-gray: #3a3f46;
   --key-light-face: #c4c7c0;
   --key-dish: radial-gradient(ellipse 75% 65% at 50% 50%, rgb(0 0 0 / 7%), rgb(0 0 0 / 0%) 72%);
   --key-raised: inset 1px -1px 0 rgb(0 0 0 / 22%), -2px 2px 0 rgb(0 0 0 / 70%);
   --key-sunk: inset -1px 1px 3px rgb(0 0 0 / 55%);
-  --key-on-outline: 0 0 0 1px rgb(255 255 255 / 22%), 0 0 4px rgb(255 255 255 / 14%);
+  --key-on-outline: 0 0 0 2px #ffffff;
   --hairline: 1px;
 
   /* Type: labels and headings, numbers, and the glass's pixel type. */

@@ -1037,3 +1037,41 @@ fn space_never_listens_on_any_page() {
         }
     }
 }
+
+/// A click on a scene's play button on Arrange plays the song from that scene, and a click on it again, its stop while
+/// it plays, stops it; a clip's button plays the clip and stops it the same way.
+#[test]
+fn a_click_on_arranges_play_button_plays_and_a_click_on_its_stop_stops() {
+    let mut window = UiWindow::default();
+    let Some(UiPageDescription::Arrange(arrange)) = window.description().page else {
+        panic!("the window opens on Arrange");
+    };
+    let row = &arrange.scenes[0];
+    let clip =
+        row.cells.iter().find_map(|cell| cell.clip.as_ref()).expect("the first scene has a clip");
+    for target in [row.header.play, clip.play] {
+        click(&mut window, target);
+        assert!(window.is_playing(), "a click on the play button plays");
+        click(&mut window, target);
+        assert!(!window.is_playing(), "a click on its stop stops");
+    }
+}
+
+/// Left from the glass's left edge always lands in the sidebar itself, even just after a mode key was chosen at the
+/// top bar's left: the mode keys are reached only by Up (the user, 2026-12-14).
+#[test]
+fn left_from_the_glass_lands_in_the_sidebar_never_on_the_mode_keys() {
+    let mut window = UiWindow::default();
+    for mode in window.sidebar().modes.iter().map(|mode| mode.id).collect::<Vec<_>>() {
+        click_mode(&mut window, mode);
+        window.show_arrange();
+        window.perform(UiUserInput::Region(UiRegionClick { region: UiKeyRegion::Page }));
+        for _ in 0..PRESSES_TO_AN_EDGE {
+            if window.key_region.is_in_sidebar() {
+                break;
+            }
+            window.perform(key("ArrowLeft"));
+        }
+        assert_eq!(window.key_region, UiKeyRegion::List, "{mode:?}: Left from the glass");
+    }
+}

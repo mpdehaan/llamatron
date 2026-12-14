@@ -480,6 +480,15 @@ impl UiWindow {
         self.key_region = region;
     }
 
+    /// Where Left from the page's left edge takes the keys: the sidebar's region they last left it from, but never the
+    /// mode keys, which stand in the top bar and are reached only by Up (the user, 2026-12-14); there, its list.
+    fn sidebar_return(&self) -> UiKeyRegion {
+        match self.sidebar.region {
+            UiKeyRegion::Modes => UiKeyRegion::List,
+            region => region,
+        }
+    }
+
     /// The sidebar's regions from its top: its mode icons, its group's name where its mode has groups, its filter box
     /// and its list.
     fn sidebar_regions(&self) -> Vec<UiKeyRegion> {
@@ -565,7 +574,7 @@ impl UiWindow {
                 match key {
                     UP if !is_moved => self.give_keys(UiKeyRegion::TopBar),
                     LEFT if !is_moved && crossing == UiEdgeCrossing::Crosses => {
-                        self.give_keys(self.sidebar.region);
+                        self.give_keys(self.sidebar_return());
                     }
                     _ => {}
                 }
@@ -656,6 +665,9 @@ impl UiWindow {
             if press.clicks == UiClickCount::Double {
                 self.open_sidebar_row();
             }
+        } else if let Some(place) = self.play_button_place(press.target) {
+            self.give_keys(UiKeyRegion::Page);
+            self.press_play_button(place);
         } else if let Some(place) = self.page_place(press.target) {
             self.give_keys(UiKeyRegion::Page);
             self.perform_on_page(&UiPageInput::Click(place, press.clicks));

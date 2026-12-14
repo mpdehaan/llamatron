@@ -34,7 +34,8 @@ make                           # the Makefile's targets, those of playing llamat
 make -f Makefile.dev           # every target, Makefile.dev's development targets with the Makefile's
 sh build.sh                    # llamatron, its backend within it, built into src/target/release/llamatron, the full optimized build,
                                #   with llamatron-helper, the development tool, whose subcommands that run the program refuse to when it is older than the code;
-                               #   it checks what building needs first (Apple's command line tools, ALSA's headers, Rust), offering to install it
+                               #   it checks what building needs first (Apple's command line tools, ALSA's headers, Rust), offering to install it;
+                               #   it builds the window too (development/scripts/build_window.sh), which ./new_llamatron.sh opens
 ./llamatron.sh [SET]           # the tracker on a set, or a new set; never builds
 ./new_llamatron.sh [SET]       # llamatron's window on a set, or a new set, playing to the computer's default output; never builds
 ./new_llamatron.sh --capture NAME  # the window opened on one capture, as a person reaches it from Arrange; a wrong name is refused with the list
