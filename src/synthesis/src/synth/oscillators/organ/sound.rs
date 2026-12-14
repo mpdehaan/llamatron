@@ -6,9 +6,11 @@
 //! A wheel's turn is a function of the motor's time alone, from where the instrument's seed set it as the song began,
 //! so that every key reading a wheel reads the same wheel, as every key's contacts on the real instrument close on the
 //! same busbar. Each key closes its nine contacts at moments a little apart, as Key Click spreads them, each contact
-//! bouncing a moment as it closes and chopping its footage, with a short burst of noise; the bouncing contacts are
-//! after setBfree's key click (`src/tonegen.c`, GPL-2.0-or-later). Each drawbar steps through its nine stops about
-//! 3 dB apart, moved by the Mod Matrix and smoothed. Each footage also hears faintly (Leakage) the next wheel, which
+//! making and breaking a few times as it closes, switching its footage's wheel on wherever the wheel is in its turn, so
+//! that the click is made of the key's own wheels; the bouncing contacts are after setBfree's key click
+//! (`src/tonegen.c`, GPL-2.0-or-later). Over them sounds a short burst of the key's sixth harmonic, its 1⅓' wheel,
+//! after the key click of Pekonen, Pihlajamäki and Välimäki's paper on tonewheel organ synthesis (DAFx-11). Each
+//! drawbar steps through its nine stops about 3 dB apart, moved by the Mod Matrix and smoothed. Each footage also hears faintly (Leakage) the next wheel, which
 //! its pickup hears, and the footages either side of it on the key's wiring. The percussion is a decaying copy of the key's
 //! second or third harmonic, struck only when every other key was up. The vibrato scanner sweeps a short delay at
 //! about 7 Hz, its sweep a function of the song's time, the instrument's one scanner, read exactly from the wheels;
@@ -24,7 +26,7 @@ use super::wheels::{ScannerSpan, WheelUse, Wheels, SILENT_WHEEL, WHEEL_COUNT};
 use super::{
     DECAY, DRAWBARS, HARMONIC, KEY_CLICK, LEAKAGE, PERCUSSION, VIBRATO, VOLUME, WHEEL_AGE,
 };
-use crate::dsp::{signed_draw, DECIBELS_A_DECADE, DECIBEL_BASE, HALF};
+use crate::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE, HALF};
 use crate::synth::oscillators::source::SourceSpan;
 use crate::synth::oscillators::{
     free_phase, type_move, OscillatorSample, OscillatorState, SampledNote,
@@ -50,13 +52,19 @@ const LEVEL: f64 = 0.18;
 /// footages either side of it on the key's wiring into its busbar.
 const MOST_LEAKAGE: f64 = 0.03;
 /// The longest a key's contacts take to close one after another at full Key Click, in seconds; the shortest and the
-/// longest a contact bounces once it closes, at full Key Click; and its noise's level and how fast it dies.
+/// longest a contact bounces once it closes, Key Click setting how far it opens; how many times it breaks and makes
+/// again meanwhile; and how long each make or break takes, a few samples' ramp rather than a jump, so that the switching
+/// stays band-limited.
 const MOST_CONTACT_SPREAD: f64 = 0.004;
 const BOUNCE_SECONDS: (f64, f64) = (0.0004, 0.002);
-const CLICK_LEVEL: f64 = 0.6;
-const CLICK_SECONDS: f64 = 0.0025;
-const CLICK_LENGTH_SECONDS: f64 = 0.01;
-const CLICK_SEED: u64 = 0xC11C_4B5E;
+const BOUNCES: f64 = 3.0;
+const SWITCH_SECONDS: f64 = 0.00005;
+/// The click's burst of the key's sixth harmonic: the footage it reads, the 1⅓', its level at full Key Click against a drawbar,
+/// how fast it dies from its contact closing, in seconds, and how long it is heard.
+const BURST_FOOTAGE: usize = 7;
+const BURST_LEVEL: f64 = 0.4;
+const BURST_SECONDS: f64 = 0.01;
+const BURST_LENGTH_SECONDS: f64 = 0.07;
 /// The percussion: its harmonics in semitones above the key, its times to fall 60 dB, and its levels, Normal and Soft.
 const SECOND_HARMONIC: i64 = 12;
 const THIRD_HARMONIC: i64 = 19;
@@ -97,15 +105,14 @@ pub enum KeysDown {
     OthersHeld,
 }
 
-/// What one key remembers: each drawbar's smoothed level; when each contact closes and stops bouncing; its percussion's
-/// level; and its click's noise.
+/// What one key remembers: each drawbar's smoothed level; when each contact closes and stops bouncing; and its
+/// percussion's level.
 #[derive(Clone, Copy, Default)]
 pub(crate) struct OrganState {
     drawbars: [f64; DRAWBAR_COUNT],
     contacts: [f64; DRAWBAR_COUNT],
     bounces: [f64; DRAWBAR_COUNT],
     percussion: f64,
-    noise: u64,
 }
 
 pub struct Organ {
@@ -134,6 +141,26 @@ fn stop_level(stop: f64) -> f64 {
         return stop * first_stop_level;
     }
     DECIBEL_BASE.powf((stop - LAST_STOP) * DECIBELS_A_STOP / DECIBELS_A_DECADE)
+}
+
+/// How far a contact is closed at a time from the key going down, 0 to 1: open until it closes, then making and breaking
+/// `BOUNCES` times until it settles, closed a larger share of each bounce as it settles, each make and break a ramp.
+#[inline]
+fn contact_closed(closes: f64, settles: f64, seconds: f64) -> f64 {
+    if seconds >= settles {
+        return 1.0;
+    }
+    if seconds < closes {
+        return 0.0;
+    }
+    let settled = (seconds - closes) / (settles - closes);
+    let bounce = settled * BOUNCES;
+    let into = bounce.fract();
+    let bounce_seconds = (settles - closes) / BOUNCES;
+    let closed_share = HALF + HALF * settled;
+    let making = into * bounce_seconds / SWITCH_SECONDS;
+    let breaking = (closed_share - into) * bounce_seconds / SWITCH_SECONDS;
+    making.min(breaking).clamp(0.0, 1.0)
 }
 
 /// A triangle from -1 to 1 at a place in its cycle, starting at its middle.
@@ -215,9 +242,8 @@ impl Organ {
         key.bounces = std::array::from_fn(|place| {
             let bounce =
                 shortest + (longest - shortest) * free_phase(random, DRAWBAR_COUNT + place);
-            key.contacts[place] + self.key_click * bounce
+            key.contacts[place] + bounce
         });
-        key.noise = random.to_bits() ^ CLICK_SEED;
     }
 
     /// Strike the percussion where every other key was up as this one went down; else leave it silent.
@@ -292,23 +318,27 @@ impl Organ {
             if *level == 0.0 || note.seconds < voice.contacts[place] {
                 continue;
             }
-            // A contact bouncing as it closes chops its footage, the click's own sound. After setBfree's key click
-            // (src/tonegen.c), GPL-2.0-or-later.
-            let bounce = if note.seconds < voice.bounces[place] {
-                1.0 - self.key_click * (HALF + HALF * signed_draw(&mut voice.noise, CLICK_SEED))
-            } else {
-                1.0
-            };
-            sum += *level * bounce * self.footage(wheels, place, note.at);
+            // A contact bouncing as it closes switches its footage's wheel on and off, the click's own sound, deeper
+            // with Key Click. After setBfree's key click (src/tonegen.c), GPL-2.0-or-later.
+            let open =
+                1.0 - contact_closed(voice.contacts[place], voice.bounces[place], note.seconds);
+            let closed = 1.0 - self.key_click * open;
+            sum += *level * closed * self.footage(wheels, place, note.at);
+        }
+        // The click's burst of the key's sixth harmonic, through its contact. After the key click of Pekonen,
+        // Pihlajamäki and Välimäki's paper on efficient tonewheel organ synthesis (DAFx-11, Paris, 2011).
+        let burst_from = voice.contacts[BURST_FOOTAGE];
+        if self.key_click > 0.0 && note.seconds >= burst_from && note.seconds < BURST_LENGTH_SECONDS
+        {
+            let closed = contact_closed(burst_from, voice.bounces[BURST_FOOTAGE], note.seconds);
+            let dying = (-(note.seconds - burst_from) / BURST_SECONDS).exp();
+            let wheel = self.wheels.at(wheels[BURST_FOOTAGE + 1], note.at);
+            sum += self.key_click * BURST_LEVEL * closed * dying * wheel;
         }
         if let Some(percussion) = self.percussion.filter(|_| voice.percussion > 0.0) {
             let wheel = Wheels::of(key as i64, percussion.semitones);
             sum += voice.percussion * percussion.level * self.wheels.at(wheel, note.at);
             voice.percussion = crate::dsp::flushed(voice.percussion * percussion.keeps);
-        }
-        if note.seconds < CLICK_LENGTH_SECONDS && self.key_click > 0.0 {
-            let noise = signed_draw(&mut voice.noise, CLICK_SEED);
-            sum += self.key_click * CLICK_LEVEL * noise * (-note.seconds / CLICK_SECONDS).exp();
         }
         OscillatorSample::mono(sum * LEVEL)
     }
@@ -325,9 +355,10 @@ mod tests {
     use crate::dsp::spectrum::harmonic_decibels;
     use crate::dsp::testing::{RATE, SECOND, TENTH_SECOND};
     use crate::dsp::DECIBELS_A_POWER_DECADE;
-    use crate::synth::oscillators::organ::constants;
+    use crate::synth::oscillators::organ::{constants, STARTING_KEY_CLICK};
     use crate::synth::oscillators::source::SOURCE_SPAN;
     use crate::synth::oscillators::OscillatorModulation;
+    use crate::FULL_PERCENT;
 
     /// A2, whose 16' is 55 Hz, and the harmonics of 55 Hz each drawbar sounds.
     const A2: f64 = 45.0;
@@ -577,48 +608,51 @@ mod tests {
         assert!(v1 > still && v3 > v1, "{v1} {v3}");
     }
 
-    /// How a setting changes a held A3 with the starting drawbars out, against the setting at none, the other two of
-    /// Key Click, Leakage and Wheel Age at none: Key Click by the note's brightness, its energy above 4 kHz over half a
-    /// second from the key going down, against the whole; the others by the energy of the difference against the
-    /// sound at none, over a second.
-    fn change_decibels(setting: &str, percent: i64) -> f64 {
+    /// A held A3 with the starting drawbars out and the setting given, the other two of Key Click, Leakage and Wheel Age
+    /// at none, a number of samples of it.
+    fn a3_with(setting: &str, percent: i64, samples: usize) -> Vec<f64> {
         let a3 = 57.0;
-        let heard = |percent: i64| {
-            let mut pairs: Vec<(&str, Data)> = (0..EIGHT_FOOT + 1)
-                .map(|place| (constants::DRAWBARS[place], Data::whole(LAST_STOP as i64)))
-                .collect();
-            pairs.push((setting, Data::whole(percent)));
-            held(&mut organ(&pairs), &[a3], KeysDown::OthersHeld, SECOND)
-        };
-        let energy = |samples: &[f64]| samples.iter().map(|sample| sample * sample).sum::<f64>();
-        if setting != constants::KEY_CLICK {
-            let (moved, none) = (heard(percent), heard(0));
-            let apart: Vec<f64> = moved.iter().zip(&none).map(|(one, two)| one - two).collect();
-            return DECIBELS_A_POWER_DECADE * (energy(&apart) / energy(&none)).log10();
-        }
-        // The key goes down at the middle of a second, where the window reading it is open all the way.
-        let brightness = |samples: Vec<f64>| {
-            let mut second = vec![0.0; SECOND / 2];
-            second.extend(&samples[..SECOND / 2]);
-            let lowest_band = 18;
-            let bands = crate::dsp::spectrum::band_decibels(&second, SECOND);
-            let high: f64 = bands[lowest_band..]
-                .iter()
-                .map(|band| DECIBEL_BASE.powf(band / DECIBELS_A_POWER_DECADE))
-                .sum();
-            DECIBELS_A_POWER_DECADE * high.log10()
-        };
-        brightness(heard(percent)) - brightness(heard(0))
+        let mut pairs: Vec<(&str, Data)> = (0..EIGHT_FOOT + 1)
+            .map(|place| (constants::DRAWBARS[place], Data::whole(LAST_STOP as i64)))
+            .collect();
+        pairs.push((setting, Data::whole(percent)));
+        held(&mut organ(&pairs), &[a3], KeysDown::OthersHeld, samples)
+    }
+
+    /// The difference a setting makes to the held A3, against the setting at none.
+    fn difference(setting: &str, percent: i64, samples: usize) -> Vec<f64> {
+        let (moved, none) = (a3_with(setting, percent, samples), a3_with(setting, 0, samples));
+        moved.iter().zip(&none).map(|(one, two)| one - two).collect()
+    }
+
+    fn energy(samples: &[f64]) -> f64 {
+        samples.iter().map(|sample| sample * sample).sum()
+    }
+
+    /// The window the key click is measured over from the key going down, 50 ms; A3's 16', in hertz; and the samples
+    /// of a millisecond.
+    const CLICK_WINDOW: usize = SECOND / 20;
+    const A3_SUB_HERTZ: usize = 110;
+    const MILLISECOND: usize = SECOND / 1000;
+
+    /// How a setting changes the held A3, as the energy of the difference against the sound at none: Key Click's over
+    /// the first 50 ms from the key going down, the others' over a second.
+    fn change_decibels(setting: &str, percent: i64) -> f64 {
+        let samples = if setting == constants::KEY_CLICK { CLICK_WINDOW } else { SECOND };
+        let apart = difference(setting, percent, samples);
+        let none = a3_with(setting, 0, samples);
+        DECIBELS_A_POWER_DECADE * (energy(&apart) / energy(&none)).log10()
     }
 
     /// Key Click, Leakage and Wheel Age each change the sound more at every step of their range, by a measured amount:
-    /// at a quarter and at full, Key Click brightens A3 by 3.8 and 14.5 dB (6 at its start, 40%), Leakage sounds a
-    /// difference 37 and 25 dB under the note, and Wheel Age one 21 and 8 dB under.
+    /// at a quarter and at full, Key Click sounds a click 25.7 and 16.2 dB under the note's first 50 ms (25.4 at its
+    /// start, 40%, where the click of bounces chopping each footage with noise, and a burst of noise, was 27.7 under),
+    /// Leakage sounds a difference 37 and 25 dB under the note, and Wheel Age one 21 and 8 dB under.
     #[test]
     fn key_click_leakage_and_wheel_age_change_the_sound_across_their_range() {
         let steps = [25, 50, 75, 100];
         let least = [
-            (constants::KEY_CLICK, 3.0, 13.0),
+            (constants::KEY_CLICK, -27.0, -17.0),
             (constants::LEAKAGE, -38.0, -26.0),
             (constants::WHEEL_AGE, -22.0, -9.5),
         ];
@@ -631,5 +665,46 @@ mod tests {
                 "{setting}: {changes:?}"
             );
         }
+    }
+
+    /// The key click rings at the note's own pitches: once A3's contacts have settled, 6 ms after the key goes down,
+    /// 99% of the click's energy lies within 30 Hz of the harmonics of 110 Hz the nine footages sound, at the starting
+    /// Key Click and at full, where the click of noise it replaced had died away by then.
+    #[test]
+    fn the_key_click_rings_at_the_notes_drawbar_harmonics() {
+        let settled_milliseconds = 6;
+        let settled = settled_milliseconds * MILLISECOND;
+        let least_share = 0.9;
+        for percent in [STARTING_KEY_CLICK, FULL_PERCENT] {
+            let click = difference(constants::KEY_CLICK, percent, TENTH_SECOND);
+            let share = crate::dsp::spectrum::harmonic_share(
+                &click[settled..],
+                SECOND,
+                A3_SUB_HERTZ,
+                &FOOTAGE_HARMONICS,
+            );
+            assert!(share > least_share, "{percent}%: {share}");
+        }
+    }
+
+    /// The key click lasts about ten milliseconds: at the starting Key Click, the A3's click has 90% of its energy
+    /// between 5 and 20 ms after the key goes down, where the click of noise it replaced had it by 1.3 ms, and none
+    /// after its burst ends.
+    #[test]
+    fn the_key_click_lasts_about_ten_milliseconds() {
+        let click = difference(constants::KEY_CLICK, STARTING_KEY_CLICK, TENTH_SECOND);
+        let whole = energy(&click);
+        let mut so_far = 0.0;
+        let most = 0.9;
+        let ninety = click.iter().position(|sample| {
+            so_far += sample * sample;
+            so_far > most * whole
+        });
+        let (earliest_milliseconds, latest_milliseconds) = (5, 20);
+        let (earliest, latest) =
+            (earliest_milliseconds * MILLISECOND, latest_milliseconds * MILLISECOND);
+        assert!(ninety.is_some_and(|place| place > earliest && place < latest), "{ninety:?}");
+        let burst_end = (BURST_LENGTH_SECONDS * RATE) as usize;
+        assert_eq!(energy(&click[burst_end..]), 0.0);
     }
 }

@@ -17,7 +17,7 @@ license.
 | [sst-effects](https://github.com/surge-synthesizer/sst-effects) | the Surge Synth Team | GPL-3.0-or-later | MultiTap's crossfade to a changed tap time: half the delay long, held between 10 and 500 ms, a change during a fade waiting for it to end (`src/synthesis/src/effects/multitap/sound.rs`) |
 | [sst-basic-blocks](https://github.com/surge-synthesizer/sst-basic-blocks) | the Surge Synth Team | GPL-3.0-or-later | Ultrasawrus's places of its saws from left to right, neighbors in tune on opposite sides (`src/synthesis/src/synth/oscillators/ultrasawrus/stack.rs`) |
 | [Mesen2](https://github.com/SourMesen/Mesen2) | Sour | GPL-3.0 | PowerCart's duties, noise periods and sweep, its triangle through the mixer's curve, and the Chip fall envelope (`src/synthesis/src/synth/oscillators/power_cart/sound.rs`) |
-| [setBfree](https://github.com/pantherb/setBfree) | Fredrik Kilander, Robin Gareus and others | GPL-2.0-or-later | Rotary's rotors: their speeds, inertia, sizes and reflections (`src/synthesis/src/effects/rotary/sound.rs`); the Organ's key click, each contact bouncing as it closes and chopping its footage (`src/synthesis/src/synth/oscillators/organ/sound.rs`) |
+| [setBfree](https://github.com/pantherb/setBfree) | Fredrik Kilander, Robin Gareus and others | GPL-2.0-or-later | Rotary's rotors: their speeds, inertia, sizes and reflections (`src/synthesis/src/effects/rotary/sound.rs`); the Organ's key click, each contact making and breaking as it closes and switching its footage's wheel on and off, and over them a short burst of the key's sixth harmonic, after the key click of Jussi Pekonen, Tapani Pihlajamäki and Vesa Välimäki's tonewheel organ model, DAFx-11 (`src/synthesis/src/synth/oscillators/organ/sound.rs`) |
 | [AnalogTapeModel](https://github.com/jatinchowdhury18/AnalogTapeModel) | Jatin Chowdhury, the drift after Michael Hampton's ZetaCarinaeModules | GPL-3.0 | Wow & Flutter's measured capstan wave, and its drift (`src/synthesis/src/effects/wow_flutter/sound.rs`) |
 | [Airwindows](https://github.com/airwindows/airwindows) | Chris Johnson | MIT | Wow & Flutter's uneven turns (`src/synthesis/src/effects/wow_flutter/sound.rs`) |
 | [hiir](http://ldesoras.free.fr/prod.html#src_hiir) | Laurent de Soras | WTFPL | The halfband that oversamples the saturating filters: its polyphase all-pass design's coefficients, after its Upsampler2x and Downsampler2x (`src/synthesis/src/dsp/oversample.rs`) |
@@ -91,6 +91,7 @@ Those whose algorithms are used are in the table above.
 | [sst-waveshapers](https://github.com/surge-synthesizer/sst-waveshapers) | GPL-3.0 | Wavefolders with antiderivative anti-aliasing |
 | [Ladder models](https://github.com/ddiakopoulos/MoogLadders) | each model its own: ISC, LGPL-3.0, Unlicense, BSD | Ladder filter models, among them the improved D'Angelo and Välimäki model |
 | [libsidplayfp](https://github.com/libsidplayfp/libsidplayfp) | GPL-2.0-or-later | The SID chip's waveforms, envelopes and filter |
+| [Calf Studio Gear](https://github.com/calf-studio-gear/calf) | LGPL-2.1-or-later | Its organ's voices, for how it starts a key; it models no key click |
 
 ## Public Domain Music
 

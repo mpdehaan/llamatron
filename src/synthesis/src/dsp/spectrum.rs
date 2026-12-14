@@ -98,3 +98,41 @@ pub(crate) fn band_decibels(samples: &[f64], rate: usize) -> Vec<f64> {
         })
         .collect()
 }
+
+/// The hertz either side of a harmonic counted as a short sound's own, a burst of tens of milliseconds spreading its
+/// lines that wide.
+const NEAR_HARMONIC_HERTZ: usize = 30;
+
+/// The share of a short sound's energy within 30 Hz of the given harmonics of a fundamental: the sound read through a
+/// raised-cosine window and padded to `rate` samples, one bin a hertz.
+pub(crate) fn harmonic_share(
+    samples: &[f64],
+    rate: usize,
+    fundamental: usize,
+    harmonics: &[usize],
+) -> f64 {
+    let length = samples.len() as f64;
+    let mut bins: Vec<Complex<f64>> = samples
+        .iter()
+        .enumerate()
+        .map(|(place, sample)| {
+            let window = HALF - HALF * (std::f64::consts::TAU * place as f64 / length).cos();
+            Complex::new(sample * window, 0.0)
+        })
+        .chain(std::iter::repeat(Complex::new(0.0, 0.0)))
+        .take(rate)
+        .collect();
+    FftPlanner::new().plan_fft_forward(rate).process(&mut bins);
+    let whole: f64 = bins[1..rate / 2].iter().map(|bin| bin.norm_sqr()).sum();
+    let near: f64 = harmonics
+        .iter()
+        .map(|harmonic| fundamental * harmonic)
+        .map(|hertz| {
+            bins[hertz - NEAR_HARMONIC_HERTZ..=hertz + NEAR_HARMONIC_HERTZ]
+                .iter()
+                .map(|bin| bin.norm_sqr())
+                .sum::<f64>()
+        })
+        .sum();
+    near / whole.max(SMALLEST_ENERGY)
+}
