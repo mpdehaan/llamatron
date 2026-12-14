@@ -450,6 +450,8 @@ pub const MSG_ACCENT_ROW_LABEL: &str = "Accent";
 pub const MSG_READY_BARS_TITLE: &str = "Ready-made bar";
 pub const MSG_TABS_LABEL: &str = "Tabs";
 pub const MSG_SETTINGS_TAB: &str = "Settings";
+/// The tab of a pattern's page that holds its name, its size and its settings.
+pub const MSG_DETAILS_TAB: &str = "Details";
 pub const MSG_TRACK_SETTINGS_TAB: &str = "Track Settings";
 pub const MSG_USER_TAB: &str = "More Generators";
 pub const MSG_SHAPES_TAB: &str = "Shapes";

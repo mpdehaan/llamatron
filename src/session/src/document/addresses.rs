@@ -13,6 +13,7 @@ use llamatron_model::objects::clip::{self, ClipContext, ClipSlot};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::{Instrument, InstrumentContext};
 use llamatron_model::objects::named::NamedScale;
+use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::scene::{self, Scene, SceneContext};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{Draw, Song, SongContext};
@@ -29,6 +30,12 @@ pub struct SetRef;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ScaleRef {
+    pub name: String,
+}
+
+/// A pattern of the set, by its name.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PatternRef {
     pub name: String,
 }
 
@@ -161,6 +168,24 @@ impl AddressedObject for ScaleRef {
         change: impl FnOnce(&mut NamedScale) -> Result<(), ValueError>,
     ) -> Result<(), String> {
         changed(edited.setlist.named_scale_mut(&self.name), change)
+    }
+}
+
+impl AddressedObject for PatternRef {
+    type Object = Pattern;
+
+    type Context<'a> = ();
+
+    fn object<'a>(&'a self, document: &'a Document) -> Option<(Cow<'a, Pattern>, ())> {
+        Some((Cow::Borrowed(document.setlist().pattern(&self.name)?), ()))
+    }
+
+    fn change_in(
+        &self,
+        edited: &mut EditScope<'_>,
+        change: impl FnOnce(&mut Pattern) -> Result<(), ValueError>,
+    ) -> Result<(), String> {
+        changed(edited.setlist.pattern_mut(&self.name), change)
     }
 }
 

@@ -361,11 +361,9 @@ async function open(text: string): Promise<object> {
   return shown();
 }
 
-/** What the glass shows: every word on it, the tab chosen, the name of the view the page is in, and whether the view's
- * switch stands clear above the tab box, covering none of it. */
+/** What the glass shows: every word on it, and the tab chosen. */
 function shown(): object {
   const glass = shownGlass();
-  const viewSwitch = glass?.querySelector('.view-switch')?.getBoundingClientRect();
   const tabBox = glass?.querySelector('.tab-frame')?.getBoundingClientRect();
   const cursorRow = glass?.querySelector('.tab-frame .cursor');
   const cursor = cursorRow?.getBoundingClientRect();
@@ -376,8 +374,6 @@ function shown(): object {
     is_cursor_seen: !cursor || !tabBox || (isInside(cursor, tabBox) && isOpenedSeen),
     text: glass?.textContent ?? '',
     chosen: glass?.querySelector('.tabs .tab.chosen .tab-title')?.textContent ?? null,
-    view: glass?.querySelector('.view-name')?.textContent ?? null,
-    is_switch_clear: !viewSwitch || !tabBox || viewSwitch.bottom <= tabBox.top,
   };
 }
 
@@ -397,15 +393,15 @@ const [UP, DOWN, LEFT, RIGHT] = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRigh
 /** The most presses of one arrow before a walk gives up, past any row or line a page holds. */
 const LONGEST_WALK = 400;
 
-/** Where the glass's cursor stands: the side, the tab and the view shown, then the target of what it is on. */
+/** Where the glass's cursor stands: the side and the tab shown, then the target of what it is on. */
 function cursorAt(): string {
   const glass = shownGlass();
   const title = (selector: string) => glass?.querySelector(selector)?.textContent ?? '';
   const target = glass?.querySelector('.cursor')?.closest('[data-target]')?.getAttribute('data-target') ?? '';
-  return [title('.sides .tab.chosen .tab-title'), title('.tabs .tab.chosen .tab-title'), title('.view-name'), target].join('|');
+  return [title('.sides .tab.chosen .tab-title'), title('.tabs .tab.chosen .tab-title'), target].join('|');
 }
 
-/** What the glass shows around its cursor: the side, the tab and the view. */
+/** What the glass shows around its cursor: the side and the tab. */
 const shownAround = (at: string) => at.slice(0, at.lastIndexOf('|'));
 const targetOf = (at: string) => at.slice(at.lastIndexOf('|') + 1);
 

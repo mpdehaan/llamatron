@@ -8,12 +8,15 @@
 use llamatron_model::objects::generators::{
     accompaniment, arp, chords, drift, hocket, musician, phrasing, timing,
 };
+use llamatron_strings::text::window::{
+    MSG_WINDOW_GRID_TAB, MSG_WINDOW_KIT_TAB, MSG_WINDOW_ROLL_TAB,
+};
 use llamatron_strings::{labels, synths};
 
 use crate::description::details::{UiPageColor, UiTabId};
 
 /// The titles of the tabs and sides, each with its kind.
-const TAB_TITLES: [(&str, UiTabId); 30] = [
+const TAB_TITLES: [(&str, UiTabId); 34] = [
     (labels::MSG_TRACK_SIDE, UiTabId::TrackSide),
     (labels::MSG_INSTRUMENT_SIDE, UiTabId::InstrumentSide),
     (labels::MSG_TRACK_SETTINGS_TAB, UiTabId::TrackSettings),
@@ -44,6 +47,10 @@ const TAB_TITLES: [(&str, UiTabId); 30] = [
     (synths::MSG_VOICE_TAB, UiTabId::Voice),
     (labels::MSG_SONG_TAB, UiTabId::Song),
     (labels::MSG_SET_TAB, UiTabId::Set),
+    (labels::MSG_DETAILS_TAB, UiTabId::Details),
+    (MSG_WINDOW_KIT_TAB, UiTabId::Kit),
+    (MSG_WINDOW_ROLL_TAB, UiTabId::Roll),
+    (MSG_WINDOW_GRID_TAB, UiTabId::Grid),
 ];
 
 /// The kind of the tab or side a title stands for on a page of a color; none for a title of no kind known.

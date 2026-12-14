@@ -29,6 +29,7 @@ use llamatron_strings::text::messages::{
 
 use crate::description::sidebar::UiModeId;
 use crate::subwindows::confirmation::{telling, UiConfirmation};
+use crate::window::field_edit::UiFieldInput;
 use crate::window::page_address::UiPageAddress;
 use crate::window::picker::{UiPicker, UiPickerSubject};
 use crate::window::questions::UiQuestion;
@@ -54,10 +55,32 @@ impl UiWindow {
 
     /// Size the pattern to the steps typed, asking first where steps that hold anything would go.
     pub(crate) fn resize(&mut self, name: &str, text: &str) {
-        let steps = match STEPS_RANGE.whole(text, "") {
-            Ok(steps) => steps,
-            Err(refusal) => return self.refuse(refusal),
-        };
+        match STEPS_RANGE.whole(text, "") {
+            Ok(steps) => self.resize_to(name, steps),
+            Err(refusal) => self.refuse(refusal),
+        }
+    }
+
+    /// What a key does to the Size field on a pattern's Details: ENTER asks the steps as Size does, and `[` and `]` take
+    /// a step away or add one, within the steps a pattern may have.
+    pub(crate) fn edit_size(&mut self, input: UiFieldInput) {
+        let Some(target) = self.whole_pattern() else { return };
+        match input {
+            UiFieldInput::Prompt => self.ask_size(),
+            UiFieldInput::Step(by) => {
+                let steps =
+                    (target.steps as i64 + by).clamp(STEPS_RANGE.lowest, STEPS_RANGE.highest);
+                self.resize_to(&target.name, steps);
+            }
+            UiFieldInput::Clear
+            | UiFieldInput::Digit(_)
+            | UiFieldInput::Flip
+            | UiFieldInput::Drag(_) => {}
+        }
+    }
+
+    /// Size the pattern to a count of steps, asking first where steps that hold anything would go.
+    fn resize_to(&mut self, name: &str, steps: i64) {
         match self.session.document.shortening_question(name, steps) {
             Some(title) => {
                 let question = UiQuestion::Shorten { name: name.to_string(), steps };

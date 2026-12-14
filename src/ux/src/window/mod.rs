@@ -48,7 +48,7 @@ use llamatron_strings::text::window::{
 
 use crate::actions::bars::{
     UiBarGroups, LISTEN_BUTTONS, SET_PAGE_BUTTONS, SIDEBAR_FOOT, TOP_BAR, TOP_BAR_ORDER,
-    TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD, VIEW_SWITCH,
+    TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD,
 };
 use crate::actions::menus::{exports, system_items_taken};
 use crate::actions::{
@@ -56,7 +56,7 @@ use crate::actions::{
 };
 use crate::description::boot::{UiBootDescription, UiSplashFrames, BOOT_TIMES, SHUTDOWN_TIMES};
 use crate::description::button_bar::{action_button, bar_buttons};
-use crate::description::details::{UiDetailsDescription, UiTabId, UiViewSwitch};
+use crate::description::details::{UiDetailsDescription, UiTabId};
 use crate::description::legend::UiKeyLegend;
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::{
@@ -71,7 +71,7 @@ use crate::keys::constants::{DOWN, ENTER, LEFT, RIGHT, UP};
 use crate::keys::key_names::tracker_key;
 use crate::lights::{song_length, UiLightReport};
 use crate::looks::arrange::describe_arrange;
-use crate::looks::bespoke::pattern;
+use crate::looks::bespoke::pattern::{self, UiPatternTab};
 use crate::looks::clip_page::jump_target;
 use crate::looks::lists::{
     describe_sidebar, group_picker, group_target, mode_of, row_columns, songs_by_name,
@@ -226,7 +226,6 @@ impl UiWindow {
         let mut page = self.describe_page();
         match &mut page {
             UiPageDescription::Details(details) => {
-                details.view_switch = self.view_switch();
                 let listens = self.is_listened_to().then_some(LISTEN_BUTTONS);
                 let saves = self.is_on_set_tab().then_some(SET_PAGE_BUTTONS);
                 let bars: Vec<UiBarGroups> = saves.into_iter().chain(listens).collect();
@@ -272,17 +271,9 @@ impl UiWindow {
         }
     }
 
-    /// The name of the view the page shown is in; none on a page with one view.
-    pub(crate) fn view_name(&self) -> Option<&str> {
-        pattern::view_name(&self.session.document, self.trail.top())
-    }
-
-    /// The button that switches the page shown between its views, with the name of the view shown; none on a page
-    /// with one view.
-    fn view_switch(&self) -> Option<Box<UiViewSwitch>> {
-        let view = self.view_name()?.to_string();
-        let button = bar_buttons(self, &[VIEW_SWITCH]).into_iter().next()?;
-        Some(Box::new(UiViewSwitch { view, button }))
+    /// The tab of a pattern's page shown; none on any other page.
+    pub(crate) fn pattern_tab(&self) -> Option<UiPatternTab> {
+        pattern::shown_tab(&self.session.document, self.trail.top())
     }
 
     /// The top bar as it shows now, with the buttons where the person is, the keys' cursor on one
@@ -434,10 +425,10 @@ impl UiWindow {
         describe_sidebar(&self.session.document, &self.sidebar)
     }
 
-    /// Show the page's next view, such as a pattern's steps after its piano roll, the cursor where the view opens; false
-    /// where it has none.
-    pub(crate) fn show_next_view(&mut self) -> bool {
-        let is_shown = pattern::show_next_view(&self.session.document, self.trail.top_mut());
+    /// Show a pattern's page's next tab, after its last its first, the cursor where the tab opens; false on any other
+    /// page.
+    pub(crate) fn show_next_tab(&mut self) -> bool {
+        let is_shown = pattern::show_next_tab(&self.session.document, self.trail.top_mut());
         if is_shown {
             self.trail.top_mut().cursor = self.opening_place();
         }
@@ -458,7 +449,7 @@ impl UiWindow {
         let Some(UiCursorPlace::Section(title)) = self.describe_page().cursor_place() else {
             return false;
         };
-        pattern::open_or_close_section(self.trail.top_mut(), &title)
+        pattern::open_or_close_section(&self.session.document, self.trail.top_mut(), &title)
     }
 
     /// Where the keys go now: to the subwindow open, where only the window's own actions take them; else to the region

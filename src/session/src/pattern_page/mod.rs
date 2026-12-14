@@ -140,6 +140,11 @@ impl PatternView {
         }
     }
 
+    /// The view showing a melodic pattern's piano roll or its steps, as a front end with a tab for each chooses.
+    pub fn showing(&self, melodic: MelodicView) -> PatternView {
+        PatternView { melodic, ..self.clone() }
+    }
+
     /// What Tab does on a pattern's page: on a kit's grid, move between its voices and its lanes; else show the other
     /// view.
     pub fn show_next(&mut self, document: &Document, name: &str) {

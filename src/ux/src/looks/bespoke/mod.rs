@@ -63,7 +63,6 @@ pub fn drawn_page(stripe: UiPageStripe, grid: UiCharacterGrid) -> UiDetailsDescr
         tab_box: UiTabBoxMeasure { rows: 0 },
         groups: Vec::new(),
         cursor: None,
-        view_switch: None,
         buttons: Vec::new(),
     }
 }

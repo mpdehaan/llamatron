@@ -19,9 +19,6 @@ pub const MSG_BOARD_LIGHT: &str = "D";
 pub const MSG_BOARD_TEST_POINT: &str = "TP";
 pub const MSG_BOARD_DISPLAY: &str = "DS";
 
-/// The names of a pattern's two views, in the order the tracker shows them: the piano roll, then, on Tab, the steps.
-pub const MSG_WINDOW_PIANO_ROLL: &str = "Piano roll";
-pub const MSG_WINDOW_STEPS: &str = "Steps";
 /// What a button says under the pointer: the action, and the key it is pressed with.
 pub const MSG_WINDOW_ACTION_HINT: &str = "{action} ({key})";
 /// What a button says under the pointer, and the info bar when it is pressed, where its action does nothing yet.
@@ -154,3 +151,7 @@ pub const MSG_WINDOW_GENERATOR_CAPTION: &str = "Editing {kind}: {name}";
 pub const MSG_WINDOW_HOME_HINT: &str = "Back to Arrange";
 /// The last row of the set's page's choice of the current song, which adds a song.
 pub const MSG_WINDOW_NEW_SONG_ROW: &str = "+ New Song";
+/// The tabs of a pattern's page after its Details, each where it applies: a kit's grid, the piano roll and the steps.
+pub const MSG_WINDOW_KIT_TAB: &str = "Kit";
+pub const MSG_WINDOW_ROLL_TAB: &str = "Roll";
+pub const MSG_WINDOW_GRID_TAB: &str = "Grid";

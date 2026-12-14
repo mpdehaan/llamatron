@@ -40,10 +40,6 @@ pub static TOP_BAR: UiBarGroups = &[
 /// song's button's two parts, the Song wizard, then those filling from its right.
 pub const TOP_BAR_ORDER: [UiBarGroups; 4] = [TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD, TOP_BAR];
 
-/// The button over a pattern page's glass, at its top right, beside the name of the view shown (1158); a page's other
-/// actions are keys alone.
-pub static VIEW_SWITCH: UiBarGroups = &[&[UiActionId::StepsOrPianoRoll]];
-
 /// The sidebar's foot's, each shown in the modes it belongs to: Add first, the Patterns mode's Group and Ungroup, Sort
 /// (1159 A), and Delete, acting on what the keys are on, where it can be deleted.
 pub static SIDEBAR_FOOT: UiBarGroups = &[&[
@@ -66,12 +62,11 @@ pub static SET_PAGE_BUTTONS: UiBarGroups =
 pub static CONFIRM_BUTTONS: UiBarGroups = &[&[UiActionId::Yes, UiActionId::No]];
 
 /// Every bar of buttons.
-pub const ALL_BARS: [UiBarGroups; 10] = [
+pub const ALL_BARS: [UiBarGroups; 9] = [
     TOP_BAR_SET,
     TOP_BAR_SONG,
     TOP_BAR_WIZARD,
     TOP_BAR,
-    VIEW_SWITCH,
     SIDEBAR_FOOT,
     DIALOG_BUTTONS,
     SET_PAGE_BUTTONS,

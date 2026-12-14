@@ -24,8 +24,8 @@ use llamatron_session::document::Document;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::messages::{
-    MSG_RENAME_SCALE_PROMPT, MSG_RENAME_SCENE_PROMPT, MSG_RENAME_SONG_PROMPT,
-    MSG_RENAME_TRACK_PROMPT,
+    MSG_RENAME_PATTERN_PROMPT, MSG_RENAME_SCALE_PROMPT, MSG_RENAME_SCENE_PROMPT,
+    MSG_RENAME_SONG_PROMPT, MSG_RENAME_TRACK_PROMPT,
 };
 use llamatron_strings::text::window::MSG_WINDOW_REFUSAL;
 
@@ -93,6 +93,9 @@ impl UiWindow {
             }
             return;
         }
+        if edit == UiFieldEdit::Size {
+            return self.edit_size(input);
+        }
         match input {
             UiFieldInput::Prompt => self.open_prompt(name, &field, &edit),
             UiFieldInput::Step(by) => match self.stepped_choice(&edit, by) {
@@ -154,7 +157,7 @@ impl UiWindow {
             UiFieldEdit::Setting { rows, setting } | UiFieldEdit::Switch { rows, setting, .. } => {
                 rows.row(&self.session.document, *setting)
             }
-            UiFieldEdit::Name | UiFieldEdit::CurrentSong => None,
+            UiFieldEdit::Name | UiFieldEdit::CurrentSong | UiFieldEdit::Size => None,
         }
     }
 
@@ -169,9 +172,13 @@ impl UiWindow {
                 rows.edit(&mut self.session.document, *setting, FieldEdit::Switch(name))
             }
             (UiFieldEdit::Name, FieldEdit::Type(text)) => self.rename(text.trim()),
-            (UiFieldEdit::Switch { .. } | UiFieldEdit::Name | UiFieldEdit::CurrentSong, _) => {
-                Ok(())
-            }
+            (
+                UiFieldEdit::Switch { .. }
+                | UiFieldEdit::Name
+                | UiFieldEdit::CurrentSong
+                | UiFieldEdit::Size,
+                _,
+            ) => Ok(()),
         };
         match done {
             Ok(()) => {
@@ -293,7 +300,7 @@ impl UiWindow {
                 };
                 (title, text)
             }
-            UiFieldEdit::Switch { .. } | UiFieldEdit::CurrentSong => return,
+            UiFieldEdit::Switch { .. } | UiFieldEdit::CurrentSong | UiFieldEdit::Size => return,
         };
         let area = match field.control {
             UiFieldControl::TextArea(area) => Some(area),
@@ -302,7 +309,8 @@ impl UiWindow {
         self.confirm(UiConfirmation::typing(&title, text, name).in_area(area));
     }
 
-    /// Rename what the page shows: a scene by its name setting, a track, a song or a scale as an item of its section,
+    /// Rename what the page shows: a scene by its name setting, a track, a song, a scale or a pattern as an item of its
+    /// section,
     /// every page open following it; refused where the name is empty or another's, nothing for the name it has.
     fn rename(&mut self, new: &str) -> Result<(), Refused> {
         match self.trail.top().address.clone() {
@@ -341,6 +349,9 @@ fn renamed_item(address: &UiPageAddress, document: &Document) -> Option<(&'stati
         UiPageAddress::Item { mode: UiModeId::Scales, name } => {
             Some((SetSectionWords::SCALES, name.clone()))
         }
+        UiPageAddress::Item { mode: UiModeId::Patterns, name } => {
+            Some((SetSectionWords::PATTERNS, name.clone()))
+        }
         _ => None,
     }
 }
@@ -364,6 +375,7 @@ fn rename_prompt(address: &UiPageAddress) -> Option<&'static str> {
         UiPageAddress::Scene { .. } => Some(MSG_RENAME_SCENE_PROMPT),
         UiPageAddress::SetFile => Some(MSG_RENAME_SONG_PROMPT),
         UiPageAddress::Item { mode: UiModeId::Scales, .. } => Some(MSG_RENAME_SCALE_PROMPT),
+        UiPageAddress::Item { mode: UiModeId::Patterns, .. } => Some(MSG_RENAME_PATTERN_PROMPT),
         _ => None,
     }
 }

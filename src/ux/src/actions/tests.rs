@@ -13,8 +13,7 @@ use llamatron_strings::text::labels::{
 };
 use llamatron_strings::text::window::{
     ActionTitle, MSG_WINDOW_MENU_APP, MSG_WINDOW_MENU_EDIT, MSG_WINDOW_MENU_FILE,
-    MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW, MSG_WINDOW_NOT_BUILT, MSG_WINDOW_PIANO_ROLL,
-    MSG_WINDOW_STEPS,
+    MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW, MSG_WINDOW_NOT_BUILT,
 };
 
 use crate::actions::bars::{
@@ -28,7 +27,7 @@ use crate::actions::{
 use crate::description::legend::UiKeyLegend;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::keys::constants::{C, DOWN, ENTER, F1};
+use crate::keys::constants::{C, ENTER, F1};
 use crate::testing::constants::{TEST_SCENE, TEST_TRACK};
 use crate::testing::live_pages::every_page_window;
 use crate::testing::{test_window, UiDescriptionReader};
@@ -333,48 +332,6 @@ fn a_button_whose_action_is_not_built_says_so_under_the_pointer_and_every_other_
     }
     let scene_view = find(UiActionId::SceneView).expect("Scene view is in the table").1;
     assert!(not_built(scene_view));
-}
-
-#[test]
-fn a_patterns_page_shows_the_switch_between_its_two_views_and_no_other_page_does() {
-    let mut reader = UiDescriptionReader::new();
-    let switch =
-        |reader: &UiDescriptionReader| reader.details().and_then(|page| page.view_switch.clone());
-    assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double));
-    assert!(switch(&reader).is_none());
-    reader.press(DOWN);
-    reader.press(ENTER);
-    let view = |reader: &UiDescriptionReader| switch(reader).map(|switch| switch.view);
-    assert_eq!(view(&reader).as_deref(), Some(MSG_WINDOW_PIANO_ROLL));
-    let button = switch(&reader).map(|switch| (switch.button.action, switch.button.standing));
-    assert_eq!(button, Some((UiActionId::StepsOrPianoRoll, UiActionStanding::Applies)));
-    let roll = reader.details_text();
-    reader.send(UiUserInput::Action(UiChosenAction { action: UiActionId::StepsOrPianoRoll }));
-    assert_eq!(view(&reader).as_deref(), Some(MSG_WINDOW_STEPS));
-    assert_ne!(reader.details_text(), roll);
-}
-
-/// A pattern's steps open with the sections the text UI opens at the start; ENTER on a closed one's heading opens it and
-/// again closes it, the page keeping what is open while it stays open.
-#[test]
-fn enter_on_a_section_of_a_patterns_steps_opens_and_closes_it() {
-    let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double));
-    reader.press(DOWN);
-    reader.press(ENTER);
-    reader.send(UiUserInput::Action(UiChosenAction { action: UiActionId::StepsOrPianoRoll }));
-    let is_open = |reader: &UiDescriptionReader, title: &str| {
-        let sections = reader.details().map(|page| page.sections.clone()).unwrap_or_default();
-        sections.iter().find(|section| section.title == title).map(|section| section.is_open)
-    };
-    let (opened, closed) = ("Basics", "Chord");
-    assert_eq!(is_open(&reader, opened), Some(true));
-    assert_eq!(is_open(&reader, closed), Some(false));
-    assert!(reader.click(closed, UiClickCount::Single));
-    reader.press(ENTER);
-    assert_eq!(is_open(&reader, closed), Some(true));
-    reader.press(ENTER);
-    assert_eq!(is_open(&reader, closed), Some(false));
 }
 
 #[test]

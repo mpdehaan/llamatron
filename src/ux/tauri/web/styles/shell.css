@@ -99,15 +99,6 @@ body {
   color: var(--label-ink);
 }
 
-/* The name of the view a page is in, before its buttons. */
-.view-name {
-  font-size: var(--label-size);
-  font-weight: var(--label-weight);
-  letter-spacing: var(--label-spacing);
-  color: var(--label-ink);
-  white-space: pre;
-}
-
 /* The set's file name in a box of its own width, and the song's name in its button, each cut at its right, so that
    nothing after them moves; the box gives way first where the bar is crowded. */
 .set-name,
@@ -566,12 +557,12 @@ body {
   letter-spacing: normal;
 }
 
-:is(.page-buttons, .subwindow, .view-switch) .bar-button:hover:not(.greyed) {
+:is(.page-buttons, .subwindow) .bar-button:hover:not(.greyed) {
   background: var(--glass-unlit);
   color: var(--glass-ink);
 }
 
-:is(.page-buttons, .subwindow, .view-switch) .bar-button.cursor {
+:is(.page-buttons, .subwindow) .bar-button.cursor {
   background: var(--glass-ink);
   color: var(--amber-light);
 }

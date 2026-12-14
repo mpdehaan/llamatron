@@ -1,14 +1,15 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A pattern's page's actions, with the tracker's keys: Steps or piano roll shows the page's other view; Size, Munge,
+//! A pattern's page's actions, with the tracker's keys: Steps or piano roll shows the page's next tab; Size, Munge,
 //! Reconfigure and Load over edit the whole pattern; the others are not built yet. Grab, Sharp or flat and Adjust act on the piano roll alone (Grab as the tracker's G does; the
 //! others the user, 2026-12-12).
 
-use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_PIANO_ROLL};
+use llamatron_strings::text::window::ActionTitle;
 
 use crate::actions::{applies_if, UiActionId, UiActionStanding, UiUserAction};
 use crate::keys::chords::UiKeyChord;
+use crate::looks::bespoke::pattern::UiPatternTab;
 use crate::window::UiWindow;
 
 pub static ACTIONS: [UiUserAction; 14] = [
@@ -18,7 +19,7 @@ pub static ACTIONS: [UiUserAction; 14] = [
         &[UiKeyChord::TAB],
     )
     .doing(|window, _| {
-        window.show_next_view();
+        window.show_next_tab();
         Vec::new()
     }),
     UiUserAction::new(UiActionId::InsertStep, ActionTitle::INSERT_STEP, &[UiKeyChord::I]),
@@ -60,7 +61,7 @@ pub static ACTIONS: [UiUserAction; 14] = [
     .when(on_piano_roll),
 ];
 
-/// Where an action of the piano roll alone applies: on the piano roll, greyed on the steps.
+/// Where an action of the piano roll alone applies: on the Roll tab, greyed on the others.
 fn on_piano_roll(window: &UiWindow) -> UiActionStanding {
-    applies_if(window.view_name() == Some(MSG_WINDOW_PIANO_ROLL))
+    applies_if(window.pattern_tab() == Some(UiPatternTab::Roll))
 }

@@ -155,7 +155,6 @@ fn describe_on_side<T: SettingRows + ?Sized>(
         tab_box: UiTabBoxMeasure { rows },
         groups,
         cursor,
-        view_switch: None,
         buttons: Vec::new(),
     }
 }
@@ -529,7 +528,6 @@ pub fn describe_shown_page(page: UiShownPage, document: &Document) -> UiDetailsD
         tab_box: UiTabBoxMeasure { rows },
         groups,
         cursor,
-        view_switch: None,
         buttons: Vec::new(),
     }
 }

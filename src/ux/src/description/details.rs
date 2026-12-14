@@ -31,17 +31,7 @@ pub struct UiDetailsDescription {
     pub tab_box: UiTabBoxMeasure,
     pub groups: Vec<UiColumnGroupDescription>,
     pub cursor: Option<UiTargetId>,
-    pub view_switch: Option<Box<UiViewSwitch>>,
     pub buttons: Vec<UiBarButton>,
-}
-
-/// The button over the glass's top right corner that switches a page between its views, such as a pattern's piano
-/// roll and steps, beside the name of the view shown.
-#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct UiViewSwitch {
-    pub view: String,
-    pub button: UiBarButton,
 }
 
 /// A section of a page that opens and closes, as each of the draws' does: its title, whether it is open, and its lines
@@ -199,6 +189,10 @@ pub enum UiTabId {
     Mixer,
     KeyboardNavigation,
     About,
+    Details,
+    Kit,
+    Roll,
+    Grid,
 }
 
 /// The rows of the tallest tab, so that the tab box keeps its size from tab to tab.
@@ -318,13 +312,22 @@ pub struct UiFieldChoice {
 }
 
 /// What a field of a page drawn from the open set changes: a setting through the rows of the object or generator its
-/// tab shows, one name's switch of a row of names, or the name the page calls its object by.
+/// tab shows, one name's switch of a row of names, the name the page calls its object by, or a pattern's count of steps.
 #[derive(Clone, Debug)]
 pub enum UiFieldEdit {
-    Setting { rows: SharedRows, setting: SettingId },
-    Switch { rows: SharedRows, setting: SettingId, name: String },
+    Setting {
+        rows: SharedRows,
+        setting: SettingId,
+    },
+    Switch {
+        rows: SharedRows,
+        setting: SettingId,
+        name: String,
+    },
     Name,
     CurrentSong,
+    /// A pattern's count of steps, which Size changes.
+    Size,
 }
 
 /// Two fields change the same where they change the same setting, or the same name of it, whatever they reach it
@@ -340,7 +343,8 @@ impl PartialEq for UiFieldEdit {
                 UiFieldEdit::Switch { setting: other, name: other_name, .. },
             ) => setting == other && name == other_name,
             (UiFieldEdit::Name, UiFieldEdit::Name)
-            | (UiFieldEdit::CurrentSong, UiFieldEdit::CurrentSong) => true,
+            | (UiFieldEdit::CurrentSong, UiFieldEdit::CurrentSong)
+            | (UiFieldEdit::Size, UiFieldEdit::Size) => true,
             _ => false,
         }
     }

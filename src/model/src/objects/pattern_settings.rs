@@ -65,7 +65,8 @@ pub static SCALE_LENGTH: Setting<WholeKind> = Setting::optional(
     WholeKind::between(MIN_SCALE_LENGTH, MAX_SCALE_LENGTH),
 );
 
-/// A pattern's settings in the file's order.
+/// A pattern's settings in the file's order; its page's Details tab shows those a person changes on the pattern, Scale
+/// length only on a melodic pattern.
 pub(crate) fn pattern_layout() -> ObjectLayout<Pattern> {
     ObjectLayout::filed(vec![
         ObjectSetting::of(&STEP_SIZE),
@@ -74,8 +75,21 @@ pub(crate) fn pattern_layout() -> ObjectLayout<Pattern> {
         ObjectSetting::through(&TRACK_TYPE, Pattern::set_track_type),
         ObjectSetting::of(&DIRECTION),
         ObjectSetting::of(&GROUP),
-        ObjectSetting::of(&SCALE_LENGTH),
+        ObjectSetting::of(&SCALE_LENGTH).when(|pattern| !pattern.is_drum()),
     ])
+    .tab(
+        labels::MSG_DETAILS_TAB,
+        vec![(
+            None,
+            vec![
+                STEP_SIZE.id(),
+                TIME_SIGNATURE.id(),
+                ENTRY_SIZE.id(),
+                DIRECTION.id(),
+                SCALE_LENGTH.id(),
+            ],
+        )],
+    )
 }
 
 /// A time signature written like 6/8.
