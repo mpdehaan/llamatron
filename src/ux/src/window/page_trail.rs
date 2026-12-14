@@ -22,6 +22,7 @@ pub struct UiPageTrail {
 /// shows, none for its first, on a pattern's page the view it shows with its cursors and sections open, on a kit's
 /// Instrument side the voice whose settings it shows, by its number from 1, and the digits being typed into a field or
 /// the drag along a gauge going on, where one is.
+#[derive(Clone, PartialEq)]
 pub struct UiPageVisit {
     pub address: UiPageAddress,
     pub cursor: Option<UiCursorPlace>,

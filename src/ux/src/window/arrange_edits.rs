@@ -42,7 +42,7 @@ impl UiWindow {
             return None;
         }
         let page = self.describe_page();
-        matches!(page, UiPageDescription::Arrange(_)).then(|| page.cursor_place()).flatten()
+        matches!(*page, UiPageDescription::Arrange(_)).then(|| page.cursor_place()).flatten()
     }
 
     /// The scene of the row Arrange's cursor is on, by its place: its header's or a cell's.

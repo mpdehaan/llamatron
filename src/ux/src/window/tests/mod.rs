@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 mod instrument_side;
+mod page_cache;
 mod pages;
 mod set_page;
 

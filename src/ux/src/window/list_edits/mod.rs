@@ -271,7 +271,7 @@ impl UiWindow {
         let Some(holder) = self.page_address().generator_owner(document.song()) else {
             return;
         };
-        let UiPageDescription::Details(page) = self.describe_page() else {
+        let UiPageDescription::Details(page) = &*self.describe_page() else {
             return;
         };
         if page.chosen_tab().is_none_or(|tab| tab.title != MSG_USER_TAB) {

@@ -106,7 +106,7 @@ mod tests {
 
     /// Arrange's scenes as the window shows them now, by name.
     fn scene_names(window: &mut UiWindow) -> Vec<String> {
-        match window.describe_page() {
+        match &*window.describe_page() {
             UiPageDescription::Arrange(arrange) => {
                 arrange.scenes.iter().map(|row| row.header.name.clone()).collect()
             }

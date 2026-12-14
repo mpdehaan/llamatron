@@ -64,6 +64,7 @@ pub enum UiFieldInput {
 
 /// The digits typed into a field so far, and the undo steps made before its first, so that the number's digits are
 /// one step.
+#[derive(Clone, PartialEq)]
 pub struct UiTypedDigits {
     field: UiFieldName,
     text: String,
@@ -72,7 +73,7 @@ pub struct UiTypedDigits {
 
 /// A drag along a gauge as it began: where the pointer was along the gauge, the steps of `[` and `]` it has moved the
 /// gauge so far, and the undo steps made before it, so that the drag is one step.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq)]
 pub struct UiDragStart {
     pointer: f64,
     moved: i64,

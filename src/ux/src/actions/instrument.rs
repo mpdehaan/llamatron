@@ -28,7 +28,7 @@ pub fn is_on_instrument_side(window: &UiWindow) -> bool {
     if !matches!(window.page_address(), UiPageAddress::Track { .. }) {
         return false;
     }
-    let UiPageDescription::Details(details) = window.describe_page() else {
+    let UiPageDescription::Details(details) = &*window.describe_page() else {
         return false;
     };
     details.sides.iter().any(|side| side.is_chosen && side.id == UiTabId::InstrumentSide)

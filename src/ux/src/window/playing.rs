@@ -197,7 +197,7 @@ impl UiWindow {
 
     /// The scene or clip whose play button a target is, on Arrange.
     pub(crate) fn play_button_place(&self, target: UiTargetId) -> Option<UiCursorPlace> {
-        let UiPageDescription::Arrange(arrange) = self.describe_page() else {
+        let UiPageDescription::Arrange(arrange) = &*self.describe_page() else {
             return None;
         };
         let tracks: Vec<String> = arrange.tracks().map(|track| track.name.clone()).collect();

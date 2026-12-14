@@ -31,6 +31,7 @@ pub mod typed;
 pub mod whole_pattern;
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
@@ -69,7 +70,15 @@ pub struct Document {
     saved: Option<Data>,
     continues_last_step: bool,
     steps_made: u64,
+    /// What the set is at, told apart from every other set's, so that what was worked out from it is known to stand
+    /// until it changes, even where another set is opened in its place.
     revision: u64,
+}
+
+/// The next revision of any set the program holds, none the same as another's.
+fn next_revision() -> u64 {
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    NEXT.fetch_add(1, Ordering::Relaxed)
 }
 
 impl Document {
@@ -88,7 +97,7 @@ impl Document {
             saved,
             continues_last_step: false,
             steps_made: 0,
-            revision: 0,
+            revision: next_revision(),
         }
     }
 
@@ -206,7 +215,7 @@ impl Document {
     pub fn select_song(&mut self, name: &str) {
         if self.setlist.song(name).is_some() {
             self.current = name.to_string();
-            self.revision += 1;
+            self.revision = next_revision();
         }
     }
 
@@ -232,7 +241,7 @@ impl Document {
     pub fn change_set(&mut self, change: impl FnOnce(&mut Setlist)) {
         change(&mut self.setlist);
         self.dirty = true;
-        self.revision += 1;
+        self.revision = next_revision();
     }
 
     /// Changes the current song for a recording's take alone, handing back what the change gives: the change is never
@@ -245,7 +254,7 @@ impl Document {
         let song =
             self.setlist.song_mut(&self.current).expect("the current song is always in the set");
         let changed = change(song);
-        self.revision += 1;
+        self.revision = next_revision();
         changed
     }
 
@@ -254,7 +263,7 @@ impl Document {
         let made = change(&mut self.setlist);
         if made {
             self.dirty = true;
-            self.revision += 1;
+            self.revision = next_revision();
         }
         made
     }
@@ -302,7 +311,7 @@ impl Document {
         let what = describe_change(leaving, &arriving);
         let renames = renamed_items(leaving, &arriving);
         self.setlist = arriving.set;
-        self.revision += 1;
+        self.revision = next_revision();
         self.current = if self.setlist.song(&arriving.song).is_some() {
             arriving.song
         } else {

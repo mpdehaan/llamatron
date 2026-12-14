@@ -415,13 +415,14 @@ fn the_groove_named_none_shows_as_no_groove_in_the_list_on_its_page_and_as_a_son
     press(&mut window, "Enter");
     let address = UiPageAddress::Item { mode: UiModeId::Grooves, name };
     assert_eq!(*window.page_address(), address, "its row opens the groove's own page");
-    let UiPageDescription::Details(page) = window.describe_page() else {
+    let UiPageDescription::Details(page) = &*window.describe_page() else {
         panic!("a groove's page")
     };
     assert!(page.stripe.caption.ends_with(MSG_NO_GROOVE_LABEL), "{}", page.stripe.caption);
     window.show_arrange();
     window.open_song_settings();
-    let UiPageDescription::Details(song) = window.describe_page() else { panic!("a song's page") };
+    let page = window.describe_page();
+    let UiPageDescription::Details(song) = &*page else { panic!("a song's page") };
     let groove = song.fields().find(|field| field.label == MSG_GROOVE_LABEL).expect("a Groove");
     assert_eq!(groove.value_text, MSG_NO_GROOVE_LABEL, "the song plays straight");
 }

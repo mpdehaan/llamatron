@@ -31,5 +31,5 @@ pub static ACTIONS: [UiUserAction; 1] = [UiUserAction::new(
 /// to tell.
 pub fn has_sections(window: &UiWindow) -> bool {
     window.page_address().is_pattern()
-        && matches!(window.describe_page(), UiPageDescription::Details(details) if !details.sections.is_empty())
+        && matches!(&*window.describe_page(), UiPageDescription::Details(details) if !details.sections.is_empty())
 }

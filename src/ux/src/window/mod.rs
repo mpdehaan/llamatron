@@ -19,6 +19,7 @@ pub mod list_edits;
 pub mod live_page;
 mod opening;
 pub mod page_address;
+pub mod page_cache;
 pub mod page_moves;
 pub mod page_trail;
 pub mod pattern_edits;
@@ -36,6 +37,8 @@ mod arrange_edits_tests;
 mod pattern_edits_tests;
 #[cfg(test)]
 mod tests;
+
+use std::sync::Arc;
 
 use llamatron_session::document::LoadedDocument;
 use llamatron_session::program_start::{choose_sound_output, open_at_start};
@@ -89,6 +92,7 @@ use crate::window::input::{
 };
 use crate::window::live_page::perform_on_live;
 use crate::window::page_address::UiPageAddress;
+use crate::window::page_cache::UiPageCache;
 use crate::window::page_moves::{perform_on_arrange, sidebar_step, UiPageMove};
 use crate::window::page_trail::{UiPageTrail, UiPageVisit};
 use crate::window::picker::{UiPicker, UiPickerFrame, UiPickerSubject};
@@ -135,6 +139,7 @@ pub struct UiWindow {
     is_quitting: bool,
     glass_color: UiGlassColor,
     is_legend_shown: bool,
+    page_cache: UiPageCache,
 }
 
 /// What the window last described of each region, so that a region the same as then is left out.
@@ -178,6 +183,7 @@ impl UiWindow {
             is_quitting: false,
             glass_color: UiGlassColor::default(),
             is_legend_shown: true,
+            page_cache: UiPageCache::default(),
         }
     }
 
@@ -226,7 +232,7 @@ impl UiWindow {
     /// boot is described once, in the first.
     pub fn description(&mut self) -> UiWindowDescription {
         self.revision += 1;
-        let mut page = self.describe_page();
+        let mut page = UiPageDescription::clone(&self.describe_page());
         match &mut page {
             UiPageDescription::Details(details) => {
                 details.buttons = bar_buttons(self, &self.page_bars());
@@ -402,12 +408,25 @@ impl UiWindow {
         self.notice = UiStatus::from_refusal(text);
     }
 
-    /// The page shown, as its look describes it: the one place a page's description comes from.
-    pub(crate) fn describe_page(&self) -> UiPageDescription {
-        if let Some(live) = self.live_page() {
+    /// The page shown, as its look describes it: the one place a page's description comes from, built again only once
+    /// the set or the visit changes; the stress table, which shows the window's revision, every time.
+    pub(crate) fn describe_page(&self) -> Arc<UiPageDescription> {
+        let visit = self.trail.top();
+        if visit.address == UiPageAddress::StressTable {
+            return Arc::new(self.build_page());
+        }
+        self.page_cache.page(self.session.document.revision(), visit, || self.build_page())
+    }
+
+    /// The page shown, described now.
+    fn build_page(&self) -> UiPageDescription {
+        let visit = self.trail.top();
+        if let Some(mut live) = describe_live_page(&self.session.document, visit) {
+            if let Some(place) = visit.cursor.as_ref() {
+                live.cursor = UiTargetTable::of(live.places()).target(place);
+            }
             return UiPageDescription::Details(live);
         }
-        let visit = self.trail.top();
         let mut page = match visit.address {
             UiPageAddress::StressTable => {
                 UiPageDescription::List(describe_stress_table(self.revision))
@@ -423,12 +442,10 @@ impl UiWindow {
     /// The page shown where it is an object's page, on the tab its visit shows, its cursor where the visit puts it;
     /// None on Arrange and the stress table.
     fn live_page(&self) -> Option<UiDetailsDescription> {
-        let visit = self.trail.top();
-        let mut live = describe_live_page(&self.session.document, visit)?;
-        if let Some(place) = visit.cursor.as_ref() {
-            live.cursor = UiTargetTable::of(live.places()).target(place);
+        match &*self.describe_page() {
+            UiPageDescription::Details(live) => Some(live.clone()),
+            UiPageDescription::Arrange(_) | UiPageDescription::List(_) => None,
         }
-        Some(live)
     }
 
     /// The page shown, by what it shows.
@@ -944,7 +961,7 @@ impl UiWindow {
     /// Whether the page's cursor is on a field a digit types into, by its kind of control.
     fn is_on_typed_field(&self) -> bool {
         let page = self.describe_page();
-        match (&page, page.cursor_place()) {
+        match (&*page, page.cursor_place()) {
             (UiPageDescription::Details(details), Some(UiCursorPlace::Field(name))) => {
                 details.field(&name).is_some_and(|field| field.control.is_typed_into())
             }
@@ -1104,7 +1121,7 @@ impl UiWindow {
         let page = self.describe_page();
         let current = page.cursor_place();
         let visit = self.trail.top_mut();
-        let done = match &page {
+        let done = match &*page {
             UiPageDescription::Details(details) => perform_on_live(details, visit, input),
             UiPageDescription::Arrange(arrange) => {
                 perform_on_arrange(arrange, current.as_ref(), input)
