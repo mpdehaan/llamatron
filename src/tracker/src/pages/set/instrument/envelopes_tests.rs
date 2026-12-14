@@ -7,6 +7,8 @@ use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format::TrackWords;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_screen_reader::reader::Screen;
+use llamatron_session::document::sound_addresses::part_label;
+use llamatron_session::playback::instrument_sound::Sound;
 use llamatron_strings::utils::pairs::lookup;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::text::MSG_DECAY;
@@ -15,7 +17,6 @@ use llamatron_synthesis::synth::{envelopes, oscillators};
 use super::tests::{
     built_in_fish, edit_labeled, engine_app, field_labeled, fish_key, map, sound_of, track_app,
 };
-use super::values::part_label;
 use super::*;
 use crate::fields::field::Edit;
 use crate::fields::field_page::FieldPage;

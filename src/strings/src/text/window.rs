@@ -153,3 +153,5 @@ pub const MSG_WINDOW_KIT_PATTERN_CAPTION: &str = "Editing Kit Pattern: {name}   
 pub const MSG_WINDOW_SONG_CORNER: &str = "SONG";
 /// What the sidebar's filter box shows, dim, while it is empty.
 pub const MSG_WINDOW_FILTER_PLACEHOLDER: &str = "search";
+/// The caption of a track's page on its Instrument side.
+pub const MSG_WINDOW_INSTRUMENT_CAPTION: &str = "Editing Instrument: {name}";

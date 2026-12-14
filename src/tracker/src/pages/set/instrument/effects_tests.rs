@@ -12,6 +12,8 @@ use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_session::document::settings::drums_from;
+use llamatron_session::document::sound_tabs::SoundTabKind;
+use llamatron_session::playback::instrument_sound::Sound;
 use llamatron_session::playback::sound_spec::{fluid_channel_effects, synth_spec};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{BYPASS, EFFECT, EFFECTS};
@@ -94,9 +96,8 @@ fn first_block_label(facts: &ResolvedRow) -> String {
 /// Edits the field of a label on the instrument's Effects tab as a person does, a cell of a line of cells included.
 fn edit_on_effects_tab(app: &mut App, label: &str, edit: Edit) {
     let editor = InstrumentEditor { name: fish_key() };
-    let sound = Sound::of(editor.instrument(app).expect(test_names::FISH));
     let mut wiring = Wiring::of(&editor);
-    let tab = editor.effects_tab(app, &sound, &mut wiring);
+    let tab = editor.sound_tab(app, SoundTabKind::Effects, &mut wiring);
     let fields = tab.columns.into_iter().flat_map(|column| column.fields);
     let mut every_field = fields.flat_map(|field| [field.cells().to_vec(), vec![field]].concat());
     let field = every_field.find(|field| field.label == label);
@@ -262,7 +263,8 @@ fn choosing_analog_starts_multitap_on_its_warm_dotted_echo() {
         "the analog echo turns its second tap off"
     );
     let mut wiring = Wiring::of(&editor);
-    let fields = editor.effects_tab(&app, &sound, &mut wiring).columns[0].fields.clone();
+    let fields =
+        editor.sound_tab(&app, SoundTabKind::Effects, &mut wiring).columns[0].fields.clone();
     let numbered = |label: &str| named(label, &[(fill::NUMBER, 1.into())]);
     let shown = labels_of(&fields);
     for label in
@@ -283,9 +285,8 @@ fn multitap_shows_its_taps_as_rows_of_switch_time_and_level() {
             &[(EFFECTS, Data::List(vec![map(&effect)]))],
         )));
         let editor = InstrumentEditor { name: fish_key() };
-        let sound = Sound::of(editor.instrument(&app).expect(test_names::FISH));
         let mut wiring = Wiring::of(&editor);
-        editor.effects_tab(&app, &sound, &mut wiring).columns[0].fields.clone()
+        editor.sound_tab(&app, SoundTabKind::Effects, &mut wiring).columns[0].fields.clone()
     };
     let synced = fields_of(&[]);
     let (first_tap_level, mix_percent) = (70, 35);

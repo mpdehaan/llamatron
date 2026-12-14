@@ -18,6 +18,7 @@ use llamatron_session::document::settings::sorted_names;
 use llamatron_session::document::shown_numbers::{
     held_number, held_text, numbered, shown_measured, shown_value, whole_part, ReadoutNumber,
 };
+use llamatron_session::document::sound_addresses::FieldLabels;
 use llamatron_session::drawing::text::cut_name;
 
 use crate::dialogs::rename::NameQuestion;
@@ -35,7 +36,7 @@ use crate::fields::pickers::{
 };
 use crate::fields::question::Question;
 use crate::fields::setting_spec::SettingSpec;
-use crate::fields::settings_target::{FieldLabels, SettingsTarget};
+use crate::fields::settings_target::SettingsTarget;
 use crate::fields::tab_box::{self, TabBox, TabColumn};
 use crate::pages::generators::editors::own_editor_field;
 use crate::prelude::*;

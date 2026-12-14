@@ -9,5 +9,6 @@ pub mod clip_page;
 pub mod details;
 pub mod lists;
 pub mod pages;
+pub mod sound_page;
 pub mod tab_ids;
 pub mod track_page;

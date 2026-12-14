@@ -3,63 +3,50 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page that edits an instrument.
 
-mod amp;
-mod effects;
 #[cfg(test)]
 mod effects_tests;
-mod engine;
 #[cfg(test)]
 mod engine_tests;
-mod envelopes;
 #[cfg(test)]
 mod envelopes_tests;
-mod filter;
 #[cfg(test)]
 mod filter_tests;
 mod keyswitch_map;
 mod kit;
 #[cfg(test)]
 mod kit_tests;
-mod lfos;
 #[cfg(test)]
 mod lfos_tests;
 mod listening;
 mod matrix;
 #[cfg(test)]
 mod matrix_tests;
-mod oscillators;
 #[cfg(test)]
 mod oscillators_tests;
 mod reset;
 #[cfg(test)]
 mod reset_tests;
-mod sound_ref;
+pub(in crate::pages::set) mod sound_fields;
 #[cfg(test)]
 mod tests;
-mod values;
-mod voice_part_settings;
 pub(in crate::pages::set) mod wiring;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::setting::SettingId;
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::choices::sound_engine::SoundEngine;
-use llamatron_model::objects::instrument::{Instrument, SOUND, SOUND_ENGINE};
+use llamatron_model::objects::instrument::{Instrument, SOUND};
 use llamatron_model::objects::instrument_owner::{instrument_label, InstrumentOwner};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_session::constants::spec;
 use llamatron_session::document::addresses::InstrumentRef;
 use llamatron_session::document::history::Renames;
-use llamatron_session::playback::instrument_sound::Sound;
+use llamatron_session::document::sound_tabs::SoundPage;
 use llamatron_strings::{messages, synths};
 use llamatron_synthesis::synth::sound::SynthSound;
 
-use self::voice_part_settings::plays_a_kit;
 use self::wiring::Wiring;
 use crate::dialogs::rename::NameQuestion;
 use crate::fields::field::Field;
-use crate::fields::field_builder::{setting_field, TargetContext};
 use crate::fields::field_page::{FieldPageContent, FormKeyEntry, Node, PageSides};
 use crate::fields::settings_target::LayoutObjectTarget as _;
 use crate::fields::tab_box::TabBox;
@@ -80,48 +67,24 @@ impl InstrumentEditor {
         InstrumentRef { name: self.name.clone() }
     }
 
-    /// The field of one of the instrument's own settings, drawn from its row.
-    fn declared_field(&self, app: &App, setting: SettingId) -> Field {
-        setting_field(setting, &TargetContext { app, target: &self.target() })
-    }
-
-    fn built(&self, app: &App) -> (Vec<Node>, Wiring) {
-        let Some(instrument) = self.instrument(app) else {
-            return (Vec::new(), Wiring::of(self));
+    fn built(&self, app: &App) -> Vec<Node> {
+        let document = &app.session.document;
+        let (Some(instrument), Some(page)) =
+            (self.instrument(app), SoundPage::of_instrument(document, &self.name))
+        else {
+            return Vec::new();
         };
-        let sound = Sound::of(instrument);
         let mut wiring = Wiring::of(self);
-        wiring.is_kit = plays_a_kit(&sound);
+        wiring.is_kit = page.is_kit();
         let mut nodes = Vec::new();
         let uses_another = instrument.other_track().is_some();
-        let mut tabs = vec![self.settings_tab(app, instrument, &mut wiring)];
-        let engine = instrument.get(&SOUND_ENGINE);
-        if engine == SoundEngine::Synth {
-            // The voice's parts after a gap from the instrument's settings, and its modulation after a gap from them.
-            tabs.push(self.oscillators_tab(app, &sound, &mut wiring).after_gap());
-            // A kit's hits play through one filter and Amp for the whole kit, with no envelopes.
-            if !wiring.is_kit {
-                tabs.push(self.envelopes_tab(app, &sound, &mut wiring));
-            }
-            tabs.extend([
-                self.filter_tab(app, &sound, &mut wiring),
-                self.amp_tab(app, &sound, &mut wiring),
-                self.effects_tab(app, &sound, &mut wiring),
-                self.lfos_tab(app, &sound, &mut wiring).after_gap(),
-                self.matrix_tab(app, &sound, &mut wiring),
-            ]);
-        }
-        // FluidSynth plays its sounds itself, so its instrument has only the sound it plays and its effects beside its
-        // settings.
-        if engine == SoundEngine::Fluidsynth {
-            tabs.push(self.voice_tab(app));
-            tabs.push(self.effects_tab(app, &sound, &mut wiring));
-        }
+        let kinds = page.tab_kinds(document);
+        let tabs = kinds.into_iter().map(|kind| self.sound_tab(app, kind, &mut wiring)).collect();
         nodes.push(Node::TabBox(TabBox { label: labels::MSG_TABS_LABEL.to_string(), tabs }));
         if !uses_another {
             nodes.extend(self.buttons(app).into_iter().map(|field| Node::Field(Box::new(field))));
         }
-        (nodes, wiring)
+        nodes
     }
 
     /// Whether the instrument has settings of its own to preview, map and listen to.
@@ -222,8 +185,7 @@ impl FieldPageContent for InstrumentEditor {
     }
 
     fn form(&self, app: &App) -> Vec<Node> {
-        let (nodes, _) = self.built(app);
-        nodes
+        self.built(app)
     }
 
     fn key_entries(&self) -> &'static [FormKeyEntry<Self>] {

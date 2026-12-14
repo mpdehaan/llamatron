@@ -14,7 +14,9 @@ use llamatron_model::objects::track_type::TrackType;
 use llamatron_music_theory::constants::scales::ScaleTypeWords;
 use llamatron_screen_reader::reader::{press, Screen};
 use llamatron_session::constants::spec::SONG;
+use llamatron_session::document::sound_addresses::SoundRef;
 use llamatron_session::document::Document;
+use llamatron_session::playback::instrument_sound::Sound;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, EFFECTS, OSCILLATORS};
 use llamatron_synthesis::effects::{self, REGISTRY};
@@ -36,7 +38,7 @@ use crate::testing::test_names::LEAD;
 /// The fish's field of a full label, on whichever tab draws it.
 pub(super) fn field_labeled(app: &App, label: &str) -> Option<Field> {
     let editor = InstrumentEditor { name: fish_key() };
-    let (nodes, _) = editor.built(app);
+    let nodes = editor.built(app);
     let tabs = nodes.into_iter().flat_map(|node| match node {
         Node::TabBox(tab_box) => tab_box.tabs,
         Node::Field(_) => Vec::new(),
@@ -139,7 +141,7 @@ pub(super) fn fish(more: &[(&str, Data)]) -> Data {
 
 pub(super) fn engine_tabs(app: &App) -> (Vec<String>, Vec<Field>) {
     let editor = InstrumentEditor { name: fish_key() };
-    let (nodes, _) = editor.built(app);
+    let nodes = editor.built(app);
     let tabs = nodes
         .iter()
         .find_map(|node| match node {
@@ -162,7 +164,7 @@ pub(super) fn labels_of(fields: &[Field]) -> Vec<&str> {
 
 pub(super) fn tab_named(app: &App, label: &str) -> FieldTab {
     let editor = InstrumentEditor { name: fish_key() };
-    let (nodes, _) = editor.built(app);
+    let nodes = editor.built(app);
     nodes
         .iter()
         .find_map(|node| match node {
@@ -197,7 +199,7 @@ fn no_field_shows_an_unfilled_placeholder() {
         let effects = Data::List(vec![map(&[(EFFECT, Data::text(effect))])]);
         let app = engine_app(built_in_fish(sound_of(engine, &[(EFFECTS, effects)])));
         let editor = InstrumentEditor { name: fish_key() };
-        let (nodes, _) = editor.built(&app);
+        let nodes = editor.built(&app);
         let tab_box = nodes
             .iter()
             .find_map(|node| match node {
@@ -285,7 +287,8 @@ fn an_instrument_a_track_holds_is_edited_inside_the_track() {
     tracker.process_requests();
     let screen = Screen::of(&tracker);
     assert!(screen.shows(LEAD));
-    let sound = editor.sound_ref(&tracker.app).expect("the lead's sound");
+    let sound =
+        SoundRef::of(&tracker.app.session.document, &editor.name).expect("the lead's sound");
     sound.write(&mut tracker.app, GLIDES.id(), Some(Data::Bool(true)));
     let _setlist = tracker.app.session.document.setlist();
     let song = tracker.app.session.document.song();

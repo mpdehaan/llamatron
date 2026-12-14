@@ -89,7 +89,7 @@ mod tests {
     use crate::captured_pages::constants::CAPTURE_SET;
     use crate::captured_pages::page_capture::UiPageFile;
     use crate::description::details::UiFieldDescription;
-    use crate::testing::live_gaps::{is_field_not_live, is_side_not_live};
+    use crate::testing::live_gaps::is_field_not_live;
 
     /// A field as a person reads it: its label, its value, and where the value comes from.
     fn read(field: &UiFieldDescription) -> (String, String, Option<String>) {
@@ -124,7 +124,7 @@ mod tests {
             let tab = captured.chosen_tab().map(|tab| tab.title.as_str());
             // A page the text UI draws, rather than shows as fields, is held to its capture by the bespoke pages' walk.
             let is_drawn = captured.grid.is_some() || !captured.sections.is_empty();
-            if is_side_not_live(captured) || is_drawn {
+            if is_drawn {
                 continue;
             }
             let visit =

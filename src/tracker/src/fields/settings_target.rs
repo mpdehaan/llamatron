@@ -18,6 +18,7 @@ use llamatron_session::document::addressed::{changed, stored_through, AddressedO
 use llamatron_session::document::addresses::{
     ClipRef, DrawRef, GeneratorOwner, InstrumentRef, ScaleRef, SceneRef, SetRef, SongRef, TrackRef,
 };
+use llamatron_session::document::sound_addresses::FieldLabels;
 use llamatron_session::document::Document;
 use llamatron_synthesis::mixers::MixerPlace;
 
@@ -26,12 +27,6 @@ use crate::fields::setting_spec::SettingSpec;
 use crate::fields::setting_specs;
 use crate::prelude::*;
 use crate::widgets::controls::horizontal_gauge::GaugeLayout;
-
-/// The labels of a setting's field: its full label, which titles its prompt or picker, and the label its column shows.
-pub(crate) struct FieldLabels {
-    pub(crate) full: String,
-    pub(crate) shown: String,
-}
 
 pub(crate) trait SettingsTarget: Clone + 'static {
     /// How the target's settings are named: a moved object's typed key, else the setting's name in the file.

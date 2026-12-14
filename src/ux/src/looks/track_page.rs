@@ -14,13 +14,12 @@ use llamatron_session::document::Document;
 use llamatron_strings::text::window::MSG_WINDOW_TRACK_CAPTION;
 use llamatron_strings::{fill, labels, named};
 
-use crate::captured_pages::page_capture::UiPageFile;
 use crate::description::details::{UiDetailsDescription, UiPageColor, UiPageStripe};
 use crate::looks::details::{describe_sourced_page, UiSides, UiSourcedPage, UiSourcedTab};
-use crate::window::page_address::UiPageAddress;
+use crate::looks::sound_page::describe_instrument_side;
 
 /// The sides of a track's page, the Track side first.
-const SIDES: &[&str] = &[labels::MSG_TRACK_SIDE, labels::MSG_INSTRUMENT_SIDE];
+pub const TRACK_SIDES: &[&str] = &[labels::MSG_TRACK_SIDE, labels::MSG_INSTRUMENT_SIDE];
 
 /// A track's page on the tab or side of a title, else on its Track side's first tab; None where the song has no such
 /// track.
@@ -64,7 +63,7 @@ pub fn describe_track_page(
     let caption = named(MSG_WINDOW_TRACK_CAPTION, &[(fill::NAME, track.into())]);
     let page = UiSourcedPage {
         stripe: UiPageStripe { color: UiPageColor::Arrange, caption },
-        sides: Some(UiSides { titles: SIDES, chosen: 0 }),
+        sides: Some(UiSides { titles: TRACK_SIDES, chosen: 0 }),
         tabs,
         name: Some(track.to_string()),
     };
@@ -74,19 +73,6 @@ pub fn describe_track_page(
     if is_on_track_side {
         describe_sourced_page(page, title, document)
     } else {
-        captured_instrument_side(track, title)
+        describe_instrument_side(document, track, title)
     }
-}
-
-/// The Instrument side as the text UI's capture shows it, on the tab of a title, else on its first: a stand-in until
-/// the side is drawn from the set.
-fn captured_instrument_side(track: &str, title: Option<&str>) -> Option<UiDetailsDescription> {
-    let file = UiPageFile::of(&UiPageAddress::Track { track: track.to_string() })?;
-    let is_on_side = |tab: &&UiDetailsDescription| {
-        tab.sides.iter().any(|side| side.is_chosen && side.title == labels::MSG_INSTRUMENT_SIDE)
-    };
-    let mut on_side = file.tabs.iter().filter(is_on_side);
-    let first = on_side.clone().next();
-    let titled = on_side.find(|tab| tab.chosen_tab().map(|tab| tab.title.as_str()) == title);
-    titled.or(first).cloned()
 }

@@ -7,23 +7,17 @@
 #[cfg(test)]
 mod tests;
 
-use llamatron_session::playback::instrument_sound::Sound;
-use llamatron_strings::synths;
-use llamatron_synthesis::mixers::{MixerPlace, CHARACTER, MUTE, VOLUME};
+use llamatron_session::document::sound_tabs::SoundPage;
+use llamatron_synthesis::mixers::MixerPlace;
 
-use crate::fields::field::Field;
-use crate::fields::field_builder::{setting_field, TargetContext};
 use crate::fields::field_page::{FieldPageContent, Node};
 use crate::fields::tab_box::{FieldTab, TabBox};
 use crate::keybindings::{KeyClass, MixersPage as Keys};
 use crate::page_core::page::{HasKeyClass, Identity};
+use crate::pages::set::instrument::sound_fields::sound_field_tab;
 use crate::pages::set::instrument::wiring::Wiring;
-use crate::pages::set::instrument::InstrumentEditor;
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
-
-/// How many of a submixer's instruments its Plays names before it counts the rest.
-const PLAYS_NAMED: usize = 3;
 
 #[derive(Clone)]
 pub(crate) struct MixersPage;
@@ -34,44 +28,11 @@ impl MixersPage {
     }
 }
 
-/// A mixer's tab: its Volume, a submixer's Mute, its Character and the Character's settings that act on it, what plays
-/// into it, and its effects' boxes.
+/// A mixer's tab as the session places it.
 fn mixer_tab(app: &App, mixer: MixerPlace) -> FieldTab {
-    let context = TargetContext { app, target: &mixer };
-    let mut top = vec![setting_field(VOLUME.id(), &context)];
-    if let MixerPlace::Submixer(_) = mixer {
-        top.push(setting_field(MUTE.id(), &context));
-    }
-    top.push(setting_field(CHARACTER.id(), &context));
-    top.extend(InstrumentEditor::held_open_fields(app, mixer));
-    if let MixerPlace::Submixer(index) = mixer {
-        top.push(plays_field(app, index + 1));
-    }
-    let sound = Sound::of_synth(app.session.document.song().mixer(mixer).sound());
-    let columns =
-        InstrumentEditor::mixer_effect_columns(app, mixer, &sound, &mut Wiring::of_mixer());
-    let mut tab = FieldTab::new(&mixer.label(), columns);
-    tab.top = top;
-    tab
-}
-
-/// What plays into a submixer, counted from 1: its instruments by their tracks' names, the first few named and the
-/// rest counted.
-fn plays_field(app: &App, submixer: usize) -> Field {
-    let tracks = app.session.document.song().tracks_in_submixer(submixer as i64);
-    let named_tracks = tracks[..tracks.len().min(PLAYS_NAMED)].join(synths::MSG_PLAYS_SEPARATOR);
-    let shown = match tracks.len() {
-        0 => marks::MSG_NONE_SHOWN.to_string(),
-        count if count <= PLAYS_NAMED => named_tracks,
-        count => named(
-            synths::MSG_PLAYS_MORE,
-            &[
-                (fill::NAMES, named_tracks.as_str().into()),
-                (fill::COUNT, (count - PLAYS_NAMED).into()),
-            ],
-        ),
-    };
-    Field::fixed(synths::MSG_PLAYS_LABEL, &shown)
+    let page = SoundPage::of_mixer(&app.session.document, mixer);
+    let tab = page.mixer_tab(&app.session.document);
+    sound_field_tab(app, &page, &tab, &Wiring::of_mixer())
 }
 
 impl HasKeyClass for MixersPage {

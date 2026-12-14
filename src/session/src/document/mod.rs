@@ -14,12 +14,15 @@ pub mod history;
 pub mod list_edits;
 pub mod listened_instrument;
 pub mod lists;
+pub mod matrix_columns;
 pub mod named;
 pub(crate) mod new_set;
 pub mod patterns;
 pub mod settings;
 pub mod shown_numbers;
 pub mod shown_rows;
+pub mod sound_addresses;
+pub mod sound_tabs;
 
 use std::path::{Path, PathBuf};
 

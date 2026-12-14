@@ -4,6 +4,7 @@
 //! Tests the Modulators tab.
 use llamatron_core::data::Data;
 use llamatron_session::document::shown_numbers::hertz_text;
+use llamatron_session::document::sound_tabs::SoundTabKind;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::LFOS;
 use llamatron_synthesis::synth::{modulators, speeds as lfo_speed};
@@ -19,9 +20,7 @@ fn an_lfo_rate_shows_its_hertz_and_key_shows_only_at_audio_rate() {
             engine_app(built_in_fish(sound_of(spec::BASIC, &[(LFOS, Data::List(vec![map(lfo)]))])));
         let editor = InstrumentEditor { name: fish_key() };
         let mut wiring = Wiring::of(&editor);
-        let instrument =
-            app.session.document.setlist().instrument(&fish_key()).expect("the instrument");
-        let tab = editor.lfos_tab(&app, &Sound::of(instrument), &mut wiring);
+        let tab = editor.sound_tab(&app, SoundTabKind::Modulators, &mut wiring);
         tab.columns[0].fields.clone()
     };
     let labeled = |fields: &[Field], label: &str| {

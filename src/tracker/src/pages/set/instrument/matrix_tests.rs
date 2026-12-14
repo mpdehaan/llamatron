@@ -7,6 +7,7 @@ use llamatron_core::editing::described::HasSettings;
 use llamatron_screen_reader::reader::{go_to, Screen};
 use llamatron_session::document::settings::named_in;
 use llamatron_session::drawing::BoxCharacters;
+use llamatron_session::playback::instrument_sound::Sound;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::LFOS;
 use llamatron_synthesis::effects::tilt_eq;

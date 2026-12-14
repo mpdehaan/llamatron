@@ -216,7 +216,7 @@ fn tab_groups<T: SettingRows + ?Sized>(
                 }
                 _ => {
                     let edit = UiFieldEdit::Setting { rows, setting };
-                    fields.push(field_of(&row, document, numbers.target(), edit));
+                    fields.push(field_of(&row, document, numbers.target(), Some(edit)));
                 }
             }
         }
@@ -268,7 +268,7 @@ fn field_of(
     row: &ResolvedRow,
     document: &Document,
     target: UiTargetId,
-    edit: UiFieldEdit,
+    edit: Option<UiFieldEdit>,
 ) -> UiFieldDescription {
     let ShownValue { text, source } = shown_row(row, document.setlist());
     UiFieldDescription {
@@ -278,7 +278,7 @@ fn field_of(
         control: control_of(row),
         source_text: source.map(|source| source.source_text()),
         is_locked: row.locked.is_some(),
-        edit: Some(edit),
+        edit,
     }
 }
 
@@ -426,4 +426,119 @@ pub struct UiPickerChoices {
 struct UiRowsSetting {
     rows: SharedRows,
     setting: SettingId,
+}
+
+/// A field a page shows: a row's, by its facts under the label its column shows and what it changes where it can be
+/// changed yet, or one of no row, such as a kit's voice's name, by its label and its text.
+pub enum UiShownRow {
+    Row { facts: Box<ResolvedRow>, label: String, edit: Option<UiFieldEdit> },
+    Fixed { label: String, text: String },
+}
+
+/// A column of fields under its heading, some above it where the page stands them there, and blank lines above it so
+/// that its heading stands beside one lower in the column before it.
+pub struct UiShownColumn {
+    pub heading: Option<String>,
+    pub rows: Vec<UiShownRow>,
+    pub fields_above_heading: u32,
+    pub blank_lines_above: u32,
+}
+
+/// A tab of such a page, by its title, and whether it starts a group of tabs.
+pub struct UiShownTab {
+    pub title: String,
+    pub is_group_start: bool,
+}
+
+/// A page whose chosen tab's fields are worked out before it is described, such as a sound's: its stripe, its sides
+/// where it has them, its tabs and the one shown, and that tab's fields above its columns and its columns.
+pub struct UiShownPage {
+    pub stripe: UiPageStripe,
+    pub sides: Option<UiSides>,
+    pub tabs: Vec<UiShownTab>,
+    pub chosen: usize,
+    pub top: Vec<UiShownRow>,
+    pub columns: Vec<UiShownColumn>,
+}
+
+/// The page as the open set shows it, the cursor on the tab shown; a column that shows nothing left out.
+pub fn describe_shown_page(page: UiShownPage, document: &Document) -> UiDetailsDescription {
+    let mut numbers = UiDetailsNumbers::default();
+    let color = page.stripe.color;
+    let sides = page.sides.as_ref().map(|sides| side_labels(sides, color, &mut numbers));
+    let label = |(place, tab): (usize, &UiShownTab)| {
+        Some(UiTabLabel {
+            target: numbers.target(),
+            id: tab_id(&tab.title, color)?,
+            title: tab.title.clone(),
+            is_chosen: place == page.chosen,
+            is_group_start: place == 0 || tab.is_group_start,
+            is_on: None,
+        })
+    };
+    let tabs: Vec<UiTabLabel> = page.tabs.iter().enumerate().filter_map(label).collect();
+    let groups = shown_groups(&page, document, &mut numbers);
+    let rows = groups.iter().map(group_lines).sum::<u32>();
+    let cursor = tabs.iter().find(|tab| tab.is_chosen).map(|tab| tab.target);
+    UiDetailsDescription {
+        stripe: page.stripe,
+        list: None,
+        grid: None,
+        sections: Vec::new(),
+        sides: sides.unwrap_or_default(),
+        tabs,
+        tab_box: UiTabBoxMeasure { rows },
+        groups,
+        cursor,
+        view_switch: None,
+        buttons: Vec::new(),
+    }
+}
+
+/// The chosen tab's column groups: its fields above its columns where it has any, then its columns side by side.
+fn shown_groups(
+    page: &UiShownPage,
+    document: &Document,
+    numbers: &mut UiDetailsNumbers,
+) -> Vec<UiColumnGroupDescription> {
+    let mut groups = Vec::new();
+    if !page.top.is_empty() {
+        let top = shown_fields(&page.top, document, numbers);
+        groups.push(UiColumnGroupDescription { columns: vec![column_of(None, top)] });
+    }
+    let mut columns = Vec::new();
+    for shown in page.columns.iter().filter(|column| !column.rows.is_empty()) {
+        let fields = shown_fields(&shown.rows, document, numbers);
+        columns.push(UiColumnDescription {
+            fields_above_heading: shown.fields_above_heading,
+            blank_lines_above: shown.blank_lines_above,
+            ..column_of(shown.heading.as_deref(), fields)
+        });
+    }
+    groups.push(UiColumnGroupDescription { columns });
+    groups
+}
+
+/// The fields of shown rows, each under its label.
+fn shown_fields(
+    rows: &[UiShownRow],
+    document: &Document,
+    numbers: &mut UiDetailsNumbers,
+) -> Vec<UiFieldDescription> {
+    let mut field = |row: &UiShownRow| match row {
+        UiShownRow::Row { facts, label, edit } => UiFieldDescription {
+            label: label.clone(),
+            ..field_of(facts, document, numbers.target(), edit.clone())
+        },
+        UiShownRow::Fixed { label, text } => UiFieldDescription {
+            target: numbers.target(),
+            label: label.clone(),
+            value_text: text.clone(),
+            control: UiFieldControl::Fixed,
+            source_text: None,
+            is_locked: false,
+            edit: None,
+        },
+    };
+    rows.iter().map(&mut field).collect()
 }

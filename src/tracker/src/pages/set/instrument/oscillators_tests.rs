@@ -7,6 +7,7 @@ use llamatron_core::editing::allowed::KindValues;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_model::file::constants::file_format::{TrackTypeWords, TrackWords};
+use llamatron_session::playback::instrument_sound::Sound;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::OSCILLATORS;
@@ -116,7 +117,7 @@ fn a_new_type_of_oscillators_keeps_every_envelope_and_the_filter() {
 fn basics_tab_shows_its_one_oscillator_alone() {
     let app = engine_app(built_in_fish(sound_of(spec::BASIC, &[])));
     let editor = InstrumentEditor { name: fish_key() };
-    let (nodes, _) = editor.built(&app);
+    let nodes = editor.built(&app);
     let tab_box = nodes
         .iter()
         .find_map(|node| match node {

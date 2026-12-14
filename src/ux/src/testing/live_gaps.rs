@@ -5,10 +5,14 @@
 //! live pages to the text UI's captures pass over exactly these and nothing more.
 
 use llamatron_model::objects::generators::{accompaniment, chords, musician, timing};
-use llamatron_strings::labels;
+use llamatron_strings::synths;
 
-use crate::description::details::UiDetailsDescription;
+use crate::testing::constants::KIT_VOICE_MODEL;
 
+const KIT_VOICE: &str =
+    "a kit's voice's choice: the text UI shows the settings of the voice its cursor last passed in the \
+                         list of voices, so its capture reads another voice's choices, where the window shows the \
+                         first voice's (step 19)";
 const TRACK_CHOICE: &str =
     "a generator's setting naming a track: its choices of the song's tracks, and its word for \
                             none, are the text UI's own field (step 20)";
@@ -28,21 +32,10 @@ const FIELDS_NOT_LIVE: &[(&str, &str, &str)] = &[
     (timing::MSG_TAB_LABEL, timing::MSG_DRAG_STEPS_LABEL, OWN_EDITOR),
     (timing::MSG_TAB_LABEL, timing::MSG_SHORTEN_STEPS_LABEL, OWN_EDITOR),
     (timing::MSG_TAB_LABEL, timing::MSG_GLIDE_STEPS_LABEL, OWN_EDITOR),
+    (synths::MSG_OSCILLATORS_TAB, KIT_VOICE_MODEL, KIT_VOICE),
 ];
-
-/// The sides of a page still drawn from the text UI's capture, with why.
-const SIDES_NOT_LIVE: &[(&str, &str)] = &[(
-    labels::MSG_INSTRUMENT_SIDE,
-    "a track's Instrument side: its sound's parts' tabs as the text UI assembles them (the rest of step 3)",
-)];
 
 /// Whether a field of a tab, by its label, is one a live page cannot show yet as the text UI does.
 pub fn is_field_not_live(tab: Option<&str>, label: &str) -> bool {
     FIELDS_NOT_LIVE.iter().any(|(on, listed, _)| tab == Some(*on) && label == *listed)
-}
-
-/// Whether a captured tab stands on a side still drawn from its capture.
-pub fn is_side_not_live(captured: &UiDetailsDescription) -> bool {
-    let side = captured.sides.iter().find(|side| side.is_chosen);
-    side.is_some_and(|side| SIDES_NOT_LIVE.iter().any(|(title, _)| side.title == *title))
 }

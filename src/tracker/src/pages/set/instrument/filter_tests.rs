@@ -4,6 +4,7 @@
 //! Tests the Filter tab.
 use llamatron_core::data::Data;
 use llamatron_screen_reader::reader::Screen;
+use llamatron_session::document::sound_addresses::part_label;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::synth::filters::text::MSG_CUTOFF;
@@ -11,7 +12,6 @@ use llamatron_synthesis::synth::filters::text::MSG_CUTOFF;
 use super::tests::{
     built_in_fish, edit_labeled, engine_app, field_labeled, fish_key, map, sound_of,
 };
-use super::values::part_label;
 use super::*;
 use crate::fields::field::Edit;
 use crate::fields::field_page::FieldPage;

@@ -10,8 +10,9 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_session::document::matrix_columns::{amount_text, control_text, matrix_columns};
 use llamatron_session::document::settings::named_in;
-use llamatron_session::document::shown_numbers::shown_number;
+use llamatron_session::document::sound_addresses::{SoundItemRef, SoundOwner};
 use llamatron_session::playback::instrument_sound::Sound;
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::file_format::BIPOLAR_SOURCES;
@@ -24,14 +25,13 @@ use llamatron_synthesis::synth::matrix::{
 };
 use llamatron_synthesis::synth::sound::list_item::SoundListItem as _;
 
-use self::table::{matrix_columns, MatrixColumn};
+use self::table::{matrix_caption, matrix_widths};
 use crate::fields::controls::table_row::TableRowControl;
 use crate::fields::field::Field;
 use crate::fields::field_builder::{setting_field, TargetContext};
 use crate::fields::settings_target::SettingsTarget as _;
 use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::pages::set::instrument::reset::ResetTarget;
-use crate::pages::set::instrument::voice_part_settings::{SoundItemRef, SoundOwner};
 use crate::pages::set::instrument::wiring::Wiring;
 use crate::pages::set::instrument::InstrumentEditor;
 use crate::prelude::*;
@@ -42,7 +42,7 @@ type RouteCells<'a> = TargetContext<'a, SoundItemRef<MatrixRoute>>;
 impl InstrumentEditor {
     pub(super) fn matrix_tab(&self, app: &App, sound: &Sound, wiring: &mut Wiring) -> FieldTab {
         let setlist = app.session.document.setlist();
-        let widths = MatrixColumn::widths(setlist);
+        let widths = matrix_widths(setlist);
         let columns = matrix_columns();
         let mut rows = Vec::new();
         for number in 1..=MATRIX_SLOTS as usize {
@@ -53,7 +53,7 @@ impl InstrumentEditor {
             let cell = |setting: SettingId| wiring.with_reset(slot, setting_field(setting, &lane));
             let cells = columns.iter().map(|column| cell(column.setting)).collect();
             let remark = lane_remark(&sound.synth().list_item(number), setlist);
-            let caption = (number == 1).then(MatrixColumn::caption);
+            let caption = (number == 1).then(matrix_caption);
             let label = named(matrix::text::MSG_LANE_LABEL, &[(fill::NUMBER, number.into())]);
             let lane_row = TableRowControl {
                 cells,
@@ -97,16 +97,6 @@ fn control_cells(lane: &RouteCells<'_>, cell: impl Fn(SettingId) -> Field) -> Op
     let mut cells = vec![source_cell.unwrap_or_else(blank)];
     cells.extend(via_cell);
     Some(cells)
-}
-
-/// A route's Amount as its cell shows it.
-pub(super) fn amount_text(amount: i64, setlist: &Setlist) -> String {
-    shown_number(&AMOUNT.format(), amount, setlist)
-}
-
-/// A CC a route reads, as the line under the table names it.
-pub(super) fn control_text(number: i64) -> String {
-    named(matrix::text::MSG_CC_SHOWN, &[(fill::NUMBER, number.into())])
 }
 
 /// The range a route moves its destination over: both ways where it reads a source swinging both ways and is not

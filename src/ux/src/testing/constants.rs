@@ -13,6 +13,8 @@ pub const CAPTURE_TRACK_PAGE: &str = "track_chords";
 /// A submixer's page capture, and its gauge that starts at none.
 pub const MIXER_PAGE: &str = "mixer_mixer-1";
 pub const AMOUNT: &str = "Amount";
+/// The choice of a kit's voice's model on a track's Oscillators tab, as the captures' drum kit shows it.
+pub const KIT_VOICE_MODEL: &str = "Model";
 /// The name the set's own page shows: its caption.
 pub const SET_PAGE: &str = MSG_WINDOW_FILE_SETTINGS_CAPTION;
 /// The keys of a page's file that hold its captures, a tab each or a view each.
