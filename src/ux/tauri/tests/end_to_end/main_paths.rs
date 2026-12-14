@@ -12,11 +12,12 @@
 //! the power button, the box switched off and woken by a click on a cell and by a key, the window then as before; the
 //! keys from a scene's header to the power button, and at every step one thing at most under the keys' cursor and no
 //! button holding the web engine's focus;
-//! the keys list opened and closed; a scale added from the sidebar, renamed and deleted. Each page is left by ESC or by Back to Arrange, in turn, back to Arrange; Arrange
+//! the keys list opened and closed, Help's two tabs whole at the least size and a large one; a scale added from the sidebar, renamed and deleted. Each page is left by ESC or by Back to Arrange, in turn, back to Arrange; Arrange
 //! must open a track again after each button and dialog. Every kind of page Arrange and the sidebar lead to must have been
 //! opened.
 
 use std::collections::BTreeSet;
+use std::path::Path;
 
 use llamatron_ux::actions::bars::{SIDEBAR_FOOT, TOP_BAR_ORDER};
 use llamatron_ux::actions::menus::exports;
@@ -57,6 +58,14 @@ const UNDO: &str = "Control+z";
 const EDITS_MADE: usize = 3;
 /// The edits Arrange's path makes, a scene inserted and deleted and a clip pasted and deleted, which it undoes.
 const ARRANGE_EDITS_MADE: usize = 4;
+/// Help's tabs, by their titles, each with the key that shows it from the other.
+const HELP_TABS: [(&str, &str); 2] = [("Keyboard Navigation", LEFT), ("About", RIGHT)];
+/// The sizes Help is held whole at: the window's least, and a large one.
+const HELP_SIZES: [(u32, u32); 2] = [(1280, 800), (1920, 1200)];
+/// Where Help's pictures are saved, in the top folder's scratch folder, for a person to look at.
+const HELP_PICTURES: &str = "../../../scratch/pattern_pictures";
+/// The layout rule that no text of a dialog's tab is cut, by the start of its problems.
+const CUT_RULE: &str = "16:";
 /// The digits that choose the second and third of the sidebar's modes.
 const SECOND_MODE: &str = "2";
 const THIRD_MODE: &str = "3";
@@ -258,6 +267,7 @@ pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
     );
     walk.arrange_still_opens(&format!("{:?}", UiActionId::Power));
     the_keys_list_opens_and_closes_and_arrange_still_opens(&mut walk);
+    helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(&mut walk);
     a_scale_is_added_renamed_and_deleted_from_the_sidebar(&mut walk);
     every_kind_of_page_the_set_leads_to_was_opened(&mut walk);
 }
@@ -368,6 +378,30 @@ fn a_clips_pattern_opens_by_j_from_the_clips_page(walk: &mut UiMainPaths<'_>) {
     let back = walk.caption();
     walk.tour.expect(back == on_clip, format!("ESC from {pattern} shows {back:?}, not {on_clip}"));
     walk.leave();
+}
+
+/// Help, opened by F1, shows every text of its two tabs whole, the keys list and About, at the window's least size and
+/// at a large one, each tab's picture saved for a person to look at; the window comes back to its least size after.
+fn helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(walk: &mut UiMainPaths<'_>) {
+    let pictures = Path::new(env!("CARGO_MANIFEST_DIR")).join(HELP_PICTURES);
+    let _ = std::fs::create_dir_all(&pictures);
+    walk.tour.press(&[KEYS_LIST]);
+    for (width, height) in HELP_SIZES {
+        let _: String = walk.tour.ask(&UiDoorStep::Size { width, height });
+        for (tab, key) in HELP_TABS {
+            walk.tour.press(&[key]);
+            let report: UiStopReport = walk.tour.ask(&UiDoorStep::Stop);
+            let cut: Vec<&String> =
+                report.layout_problems().iter().filter(|each| each.starts_with(CUT_RULE)).collect();
+            walk.tour
+                .expect(cut.is_empty(), format!("Help's {tab} at {width} by {height}: {cut:?}"));
+            let name = format!("help_{}_{width}.png", tab.to_lowercase().replace(' ', "_"));
+            let _: String = walk.tour.ask(&UiDoorStep::Picture { path: pictures.join(name) });
+        }
+    }
+    let (width, height) = HELP_SIZES[0];
+    let _: String = walk.tour.ask(&UiDoorStep::Size { width, height });
+    walk.tour.press(&[ESC]);
 }
 
 /// Where the keys' cursor stands outside the glass: on a top-bar button or a sidebar foot's button, by its action, or

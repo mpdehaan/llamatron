@@ -158,6 +158,11 @@ pub(crate) fn stop_problems(
 }
 
 impl UiStopReport {
+    /// The layout rules broken at the stop.
+    pub(crate) fn layout_problems(&self) -> &[String] {
+        &self.layout
+    }
+
     /// What is wrong with where the keys are shown: more than one thing under the keys' cursor, or anything but a text
     /// box holding the web engine's focus, which would take a key from llamatron.
     pub(crate) fn focus_problems(&self) -> Vec<String> {

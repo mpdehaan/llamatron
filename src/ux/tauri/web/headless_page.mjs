@@ -30,7 +30,7 @@ const DOOR_ANSWER = 'door_answer';
 const DESCRIBE = 'describe';
 const DOOR_EVENT = 'door-step';
 const PICTURE = 'Picture';
-const HEIGHT = 'Height';
+const SIZE = 'Size';
 const PRESS_IN_SIDEBAR = 'PressInSidebar';
 /** How long a person holds the mouse's button down in a click, and how long the page then has to answer. */
 const PRESS_TIME = 80;
@@ -106,14 +106,14 @@ async function pressInSidebar(text) {
 }
 
 /** A step given to the page's door once the page has drawn its first description; a picture taken, or the page's
- * height changed, here. */
+ * size changed, here. */
 async function step(line) {
   await drawn;
-  const { step: name, path, height, text } = JSON.parse(line);
+  const { step: name, path, width, height, text } = JSON.parse(line);
   if (name === PICTURE) await page.screenshot({ path });
   else if (name === PRESS_IN_SIDEBAR) await pressInSidebar(text);
-  else if (name === HEIGHT) {
-    await page.setViewportSize({ width: VIEWPORT.width, height });
+  else if (name === SIZE) {
+    await page.setViewportSize({ width, height });
     // The page measures its new size in the next frame's rendering, before which no step reads it.
     await page.evaluate(() => new Promise((frame) => requestAnimationFrame(() => requestAnimationFrame(frame))));
   }

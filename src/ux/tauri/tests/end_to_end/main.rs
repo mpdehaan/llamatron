@@ -189,7 +189,7 @@ pub enum UiDoorStep {
     Arrows,
     TabEnds { chevrons: u32 },
     Picture { path: PathBuf },
-    Height { height: u32 },
+    Size { width: u32, height: u32 },
     PressInSidebar { text: String },
     Press { keys: Vec<String>, count: u32 },
     Keys { keys: Vec<String> },

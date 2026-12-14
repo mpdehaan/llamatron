@@ -9,6 +9,9 @@ import { SCROLL_AREA } from '../widgets/scrolling';
 
 /** Two edges this close are one edge: the engine places boxes on fractions of a pixel. */
 const SAME_EDGE = 0.5;
+/** How far a text may run past a box that clips it, in pixels: none a person could see, for WebKit cuts a text with an
+ * ellipsis that runs past by the least part of a pixel. */
+const CUT_EDGE = 0.01;
 /** The characters a cell is measured over, so that one character's rounding does not count. */
 const CELLS_MEASURED = 100;
 /** The character a drawing's cell is measured by, and its tallest box and block characters, which reach the lines
@@ -268,16 +271,49 @@ function stripsLineUp(sidebar: HTMLElement): string[] {
 
 /** What breaks the rules on the glass the person sees (1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14 and 15) and on the sidebar
  * (3, 6, 7 and 8). */
-/** Rule 16: no text of any of a dialog's tabs, the one shown or those drawn unseen under it, is cut: each line of it
- * fits inside the tab's look, so that the dialog, sized by its widest tab, holds every tab whole. */
+/** A text's whole width in its own font, laid out on one line, whatever box holds it: a measure WebKit's scrollWidth
+ * does not give of a text it cuts with an ellipsis. */
+function naturalWidth(element: HTMLElement): number {
+  const style = getComputedStyle(element);
+  const measure = document.createElement('span');
+  measure.textContent = element.textContent;
+  Object.assign(measure.style, {
+    position: 'absolute',
+    visibility: 'hidden',
+    whiteSpace: 'pre',
+    font: style.font,
+    letterSpacing: style.letterSpacing,
+    textTransform: style.textTransform,
+    fontFeatureSettings: style.fontFeatureSettings,
+  });
+  document.body.append(measure);
+  const width = measure.getBoundingClientRect().width;
+  measure.remove();
+  return width;
+}
+
+/** Rule 16: every text of each of a dialog's tabs, the one shown and those drawn unseen under it, shows whole, as a
+ * person sees it: its whole width, measured in its own font, runs past neither its own box nor any box round it, up to
+ * the dialog itself, that clips what runs past it; a box that scrolls cuts nothing. */
 function dialogTabsWhole(): string[] {
   return [...document.querySelectorAll<HTMLElement>('.subwindow .tab-look')].flatMap((look) => {
-    const box = look.getBoundingClientRect();
+    const dialog = look.closest<HTMLElement>('.subwindow');
     const texts = [...look.querySelectorAll<HTMLElement>('*')].filter(
       (element) => element.childElementCount === 0 && (element.textContent ?? '').trim() !== '',
     );
-    const isCut = (element: HTMLElement) =>
-      element.scrollWidth > element.clientWidth + SAME_EDGE || element.getBoundingClientRect().right > box.right + SAME_EDGE;
+    const isCut = (element: HTMLElement) => {
+      const box = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      const right = box.left + Number.parseFloat(style.paddingLeft) + naturalWidth(element);
+      const ownRight = box.right - Number.parseFloat(style.paddingRight);
+      if (style.overflowX !== 'visible' && right > ownRight + CUT_EDGE) return true;
+      for (let at = element.parentElement; at && at !== dialog?.parentElement; at = at.parentElement) {
+        const overflow = getComputedStyle(at).overflowX;
+        const isClipping = overflow === 'hidden' || overflow === 'clip';
+        if (isClipping && right > at.getBoundingClientRect().left + at.clientLeft + at.clientWidth + CUT_EDGE) return true;
+      }
+      return false;
+    };
     return texts.filter(isCut).map((element) => `16: a dialog's tab cuts "${element.textContent}"`);
   });
 }

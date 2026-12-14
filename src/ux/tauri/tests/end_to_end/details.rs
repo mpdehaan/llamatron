@@ -42,6 +42,8 @@ const COLUMNS_BEFORE_THE_LAST: usize = 3;
 /// own height (`src/ux/tauri/web/headless_page.mjs`).
 const SHORT_PAGE: u32 = 480;
 const FULL_PAGE: u32 = 800;
+/// The page's width while its height changes: the window's least.
+const PAGE_WIDTH: u32 = 1280;
 /// The tab of a track's page with a gauge, and that gauge's label.
 const GAUGE_TAB: &str = "Musician";
 const GAUGE: &str = "Loudness";
@@ -153,7 +155,7 @@ fn the_tab_boxs_text_arrows_show_only_where_it_is_taller_than_the_glass_and_scro
 ) {
     let fits: UiArrowScroll = tour.ask(&UiDoorStep::ScrollArrow { down: true, count: 1 });
     tour.expect(!fits.overflows && !fits.is_shown, format!("the tab box fits the glass: {fits:?}"));
-    let _: String = tour.ask(&UiDoorStep::Height { height: SHORT_PAGE });
+    let _: String = tour.ask(&UiDoorStep::Size { width: PAGE_WIDTH, height: SHORT_PAGE });
     let scrolled: UiArrowScroll = tour.ask(&UiDoorStep::ScrollArrow { down: true, count: 1 });
     tour.expect(
         scrolled.overflows && scrolled.is_shown,
@@ -164,7 +166,7 @@ fn the_tab_boxs_text_arrows_show_only_where_it_is_taller_than_the_glass_and_scro
         scrolled.glass.abs() < f64::EPSILON,
         format!("the glass itself scrolls: {scrolled:?}"),
     );
-    let _: String = tour.ask(&UiDoorStep::Height { height: FULL_PAGE });
+    let _: String = tour.ask(&UiDoorStep::Size { width: PAGE_WIDTH, height: FULL_PAGE });
 }
 
 fn a_click_on_another_tab_shows_it_and_the_tab_box_keeps_its_size(tour: &mut UiTour) {

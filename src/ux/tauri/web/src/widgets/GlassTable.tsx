@@ -27,10 +27,11 @@ function Row({ row, cursor, chosen }: { row: UiListRow; cursor: UiTargetId | nul
   );
 }
 
-/** The table's columns as its rows' grid: the cursor's mark, each column's measure in cells, and the lights where a
- * row has one. */
+/** The table's columns as its rows' grid: the cursor's mark, each column's measure in cells, rounded up to a whole
+ * pixel, so that a text of as many characters in the numbers' type, whose letters the browser places a hair wider than
+ * the glass's, still fits whole; and the lights where a row has one. */
 function columns(list: UiListDescription): string {
-  const measures = list.headings.map((heading) => `calc(${heading.cells} * var(--glass-cell))`);
+  const measures = list.headings.map((heading) => `round(up, ${heading.cells} * var(--glass-cell), 1px)`);
   const lights = list.rows.some((row) => row.light !== null) ? ['var(--light-size)'] : [];
   return ['var(--cursor-mark-width)', ...measures, ...lights].join(' ');
 }
