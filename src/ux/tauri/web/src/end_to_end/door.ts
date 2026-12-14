@@ -271,7 +271,7 @@ function showsAtItsMiddle(element: Element, area: DOMRect): boolean {
 }
 
 /** How the page area is covered: whether the glass the person sees lies whole inside it, how far the area or that
- * glass is scrolled, how many of Arrange's headers and cells show, the stripe's color, the caption first on the glass,
+ * glass is scrolled, how many of Arrange's headers and cells show, the stripe's color, the caption beside the back arrow,
  * and the back arrow's words under the pointer, empty where no arrow stands. */
 function covering(): object {
   const stack = document.querySelector<HTMLElement>('.glass-stack');
@@ -279,13 +279,12 @@ function covering(): object {
   if (!stack || !glass) return { error: 'the glass is not shown' };
   const area = stack.getBoundingClientRect();
   const arrange = [...document.querySelectorAll('.arrange-grid [data-target]')];
-  const first = glass.querySelector('.details')?.firstElementChild;
   return {
     is_inside: isInside(glass.getBoundingClientRect(), area),
     scrolled: stack.scrollLeft + stack.scrollTop + glass.scrollLeft + glass.scrollTop,
     arrange_shown: arrange.filter((element) => showsAtItsMiddle(element, area)).length,
     stripe: document.querySelector('.stripe')?.getAttribute('data-page-color') ?? '',
-    caption: first?.classList.contains('caption') ? (first.textContent ?? '') : '',
+    caption: document.querySelector('.back-caption')?.textContent ?? '',
     back: document.querySelector<HTMLElement>('.back')?.title ?? '',
   };
 }
@@ -382,10 +381,10 @@ function shown(): object {
   };
 }
 
-/** A click where nothing is to be clicked, on the sidebar's heading or on the glass's caption, answered and painted:
+/** A click where nothing is to be clicked, on the sidebar's heading or on the page's caption, answered and painted:
  * what the cursor is on then. */
 async function clickBlank(inSidebar: boolean): Promise<object> {
-  const words = inSidebar ? document.querySelector('.sidebar-heading') : shownGlass()?.querySelector('.caption');
+  const words = document.querySelector(inSidebar ? '.sidebar-heading' : '.back-caption');
   if (!words) return { error: 'no heading or caption is shown' };
   clickOn(words);
   await lastAnswer;

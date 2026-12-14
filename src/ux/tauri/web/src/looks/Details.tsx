@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The details look on the glass: first, at the top, the caption naming the object edited, and on a page with views,
-// on the caption's line at the glass's top right, the name of the view shown and the button that switches it, clear of
-// all under it (1158); the object's sides and
+// The details look on the glass, its caption standing above the glass beside the back arrow: first, on a page with
+// views, on a line of its own at the glass's top right, the name of the view shown and the button that switches it,
+// clear of all under it (1158); the object's sides and
 // tabs; then the tab box, as tall as what its tab shows where the glass has the room and else scrolling up and
 // down inside it, plain text arrows at its right where it holds more (answer 1126), holding what the chosen tab holds:
 // a list such as a clip's patterns, sections that open and close, its column groups top to bottom from the left, and
@@ -44,7 +44,7 @@ export function Details({ details }: { details: UiDetailsDescription }) {
   const kind = isDrawingAlone ? 'tab-box drawing' : `${SCROLL_AREA} tab-box`;
   return (
     <div class="details">
-      <div class="caption">{details.stripe.caption}</div>
+      {details.view_switch && <div class="caption" />}
       {details.view_switch && (
         <div class="view-switch">
           <span class="view-name">{details.view_switch.view}</span>

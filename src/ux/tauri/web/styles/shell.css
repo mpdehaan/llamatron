@@ -76,6 +76,14 @@ body {
 }
 
 /* The back arrow, which goes home to Arrange. */
+.back-caption {
+  margin-left: 1ch;
+  font-size: var(--label-size);
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--label-spacing);
+  white-space: pre;
+}
+
 .back {
   display: flex;
   align-items: center;
