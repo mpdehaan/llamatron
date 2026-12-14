@@ -379,6 +379,7 @@ fn a_tour_of_the_sidebar_and_its_pages_keeps_every_rule_of_the_window_at_every_s
     lists::a_digit_chooses_its_icons_mode_and_the_brackets_step_a_mode(&mut tour);
     lists::a_click_gives_the_keys_to_where_it_lands_the_arrows_moving_on_from_there(&mut tour);
     lists::j_on_a_sidebar_row_opens_its_page(&mut tour);
+    lists::one_click_on_a_row_just_after_a_mode_changes_shows_its_page(&mut tour);
     details::every_draw_opens_its_own_page_of_its_settings_then_its_slots(&mut tour);
     menus::the_top_bars_play_says_its_key_under_the_pointer_and_lights_when_pressed(&mut tour);
     menus::letters_typed_into_the_filter_box_stay_in_the_box_and_filter_the_sidebars_list(

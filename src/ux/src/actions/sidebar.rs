@@ -4,7 +4,8 @@
 //! The sidebar's foot's actions, each belonging to some of its modes (1121 A, 1159 A and the feedback on S6): Add,
 //! with the tracker's key for adding, wherever a mode's list can be added to (Scales, Patterns, Grooves, Generators);
 //! the Patterns mode's Group, with the tracker's key, on a pattern's row, and Ungroup, which has no key of its own in
-//! the sidebar, where Backspace deletes, where a group of patterns is shown; and Sort, with the tracker's key, where the
+//! the sidebar, where Backspace deletes, where a group of patterns is shown, the two one button of the foot, Ungroup
+//! where it applies and Group everywhere else; and Sort, with the tracker's key, where the
 //! set's list offers it on the row under the cursor.
 
 use llamatron_core::editing::listing::ListActionKind;
@@ -57,18 +58,21 @@ fn sorts(window: &UiWindow) -> UiActionStanding {
     }
 }
 
-/// In the Patterns mode, applying where the sidebar's cursor is on a pattern's row.
+/// In the Patterns mode where Ungroup does not apply, applying where the sidebar's cursor is on a pattern's row.
 fn on_pattern(window: &UiWindow) -> UiActionStanding {
     match window.shown_mode() {
-        UiModeId::Patterns => applies_if(window.is_on_pattern_row()),
+        UiModeId::Patterns if !is_group_shown(window) => applies_if(window.is_on_pattern_row()),
         _ => UiActionStanding::Absent,
     }
 }
 
-/// In the Patterns mode, applying where its list shows a group of patterns.
+/// In the Patterns mode, applying where its list shows a group of patterns, and absent anywhere else, where Group
+/// takes its place.
 fn on_group(window: &UiWindow) -> UiActionStanding {
-    match window.shown_mode() {
-        UiModeId::Patterns => applies_if(window.shown_pattern_group().is_some()),
-        _ => UiActionStanding::Absent,
-    }
+    present_if(window.shown_mode() == UiModeId::Patterns && is_group_shown(window))
+}
+
+/// Whether the sidebar's list shows one group of patterns.
+fn is_group_shown(window: &UiWindow) -> bool {
+    window.shown_pattern_group().is_some()
 }

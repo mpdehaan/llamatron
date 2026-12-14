@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The page region: the back arrow's row, empty on Arrange, so that nothing under it moves from page to page, the arrow
-// standing on every page over Arrange and going straight home to Arrange, saying so under the pointer; the stripe in
-// the page's color, and the glass, whose caption names what is edited, its legend's lines set from the legend's
+// standing on every page over Arrange and going straight home to Arrange, saying so under the pointer; and the glass,
+// right under it, whose caption names what is edited, its legend's lines set from the legend's
 // description. Arrange's glass, or a list's, lies under every details page; a details page's glass slides in over it
 // when it opens and away when it closes; the slide never holds back an input, since every input goes to Rust as it
 // comes and the glass that leaves takes no pointer. The key legend stands at the glass's foot, in room every glass
@@ -14,7 +14,6 @@ import type {
   UiButtonDescription,
   UiDetailsDescription,
   UiKeyLegend,
-  UiPageColor,
   UiPageDescription,
   UiSubwindowDescription,
 } from '../generated/descriptions';
@@ -23,9 +22,6 @@ import { Details } from '../looks/Details';
 import { Look } from '../looks/Look';
 import { Legend } from '../widgets/Legend';
 import { Subwindow } from './Subwindow';
-
-/** The stripe's color on Arrange's own grid, under every page. */
-const HOME: UiPageColor = 'Home';
 
 type Frame = {
   page: UiPageDescription | null;
@@ -58,7 +54,6 @@ export function PageFrame({ page, isOverArrange, home, subwindow, legend }: Fram
           </span>
         )}
       </nav>
-      <div class="stripe" data-page-color={details?.stripe.color ?? HOME} />
       <div class="glass-stack" style={{ '--legend-lines': legend?.lines }}>
         <div class="glass">{under.current && <Look page={under.current} />}</div>
         {details && (

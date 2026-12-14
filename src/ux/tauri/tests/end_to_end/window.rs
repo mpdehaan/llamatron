@@ -63,28 +63,26 @@ struct UiRegionBoxes {
 
 impl UiRegionBoxes {
     /// The regions as they must stand at every stop: the legend by its foot alone, since a pattern's page gives it
-    /// more lines, upward over the glass.
+    /// more lines, upward over the glass; and the stripe left out, since it takes whatever room the top bar's buttons
+    /// leave, which differ from page to page.
     fn standing(&self) -> UiRegionBoxes {
         let foot = |legend: UiPageBox| UiPageBox {
             top: legend.top + legend.height,
             height: 0.0,
             ..legend
         };
-        UiRegionBoxes { legend: self.legend.map(foot), ..self.clone() }
+        UiRegionBoxes { legend: self.legend.map(foot), stripe: None, ..self.clone() }
     }
 
-    /// What is wrong with the stripe over the glass: missing, or its left or right edge not the glass's, so that every
-    /// page, Arrange's included, looks the same width.
-    fn stripe_off_the_glass(&self) -> Option<String> {
-        let (Some(stripe), Some(glass)) = (self.stripe, self.glass_stack) else {
-            return Some(format!("the stripe or the glass is not shown: {self:?}"));
+    /// What is wrong with the stripe in the top bar: missing, empty, or standing out of the bar.
+    fn stripe_off_the_top_bar(&self) -> Option<String> {
+        let (Some(stripe), Some(bar)) = (self.stripe, self.top_bar) else {
+            return Some(format!("the stripe or the top bar is not shown: {self:?}"));
         };
-        let right = |at: UiPageBox| at.left + at.width;
-        let is_off = (stripe.left - glass.left).abs() > EDGE_GRAIN
-            || (right(stripe) - right(glass)).abs() > EDGE_GRAIN;
-        is_off.then(|| {
-            format!("the stripe {stripe:?} does not span the glass {glass:?} edge to edge")
-        })
+        let is_in = stripe.width > 0.0
+            && stripe.top >= bar.top - EDGE_GRAIN
+            && stripe.top + stripe.height <= bar.top + bar.height + EDGE_GRAIN;
+        (!is_in).then(|| format!("the stripe {stripe:?} does not stand in the top bar {bar:?}"))
     }
 }
 
@@ -176,7 +174,7 @@ pub(crate) fn stop_problems(
     if report.regions.standing() != baseline.regions.standing() {
         problems.push(format!("the regions moved: {:?}", report.regions));
     }
-    if let Some(problem) = report.regions.stripe_off_the_glass() {
+    if let Some(problem) = report.regions.stripe_off_the_top_bar() {
         problems.push(problem);
     }
     problems.extend(legend_problems(&report.legend, facts));

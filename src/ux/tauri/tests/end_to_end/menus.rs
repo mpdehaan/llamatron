@@ -167,7 +167,7 @@ fn hint_of(id: UiActionId) -> String {
     find(id).map(|(_, action)| action.hint()).unwrap_or_default()
 }
 
-/// From Arrange: Up from the page's top gives the keys to the top bar, on its first button, the song's name; Right
+/// From Arrange: Up from the page's top gives the keys to the top bar, on its first button, Open; Right
 /// moves along; Down gives them back and Up brings them to the button left; ENTER on the gear opens the set's
 /// File/Global page, as a click on it does; a click on the song's name opens its page; the song's ▾ drops down the
 /// songs, the current one, then "+ Add", under the song's button; Export opens a dialog of every export; Save stands
@@ -176,17 +176,14 @@ pub(crate) fn the_top_bars_buttons_answer_a_click_and_the_keys_from_the_page(tou
     let song = crate::current_song();
     tour.press(&["ArrowUp"; PAST_THE_TOP]);
     let first = on_top_bar(tour);
-    tour.expect(
-        first.as_deref() == Some("SongSettings"),
-        format!("Up past the top reaches {first:?}"),
-    );
+    tour.expect(first.as_deref() == Some("Open"), format!("Up past the top reaches {first:?}"));
     tour.press(&["ArrowRight", "ArrowDown"]);
     let below = on_top_bar(tour);
     tour.expect(below.is_none(), format!("Down from the top bar stays on {below:?}"));
     tour.press(&["ArrowUp"; PAST_THE_TOP]);
     let again = on_top_bar(tour);
     tour.expect(
-        again.as_deref() == Some("Songs"),
+        again.as_deref() == Some("Save"),
         format!("Up comes back to {again:?}, not where it was left"),
     );
     tour.press(&["ArrowRight", "Enter"]);

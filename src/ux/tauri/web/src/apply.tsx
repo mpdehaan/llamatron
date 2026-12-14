@@ -5,7 +5,7 @@
 // toolkit changes only what differs; the system's Edit items Rust takes go to the page's listener; and the box turns on
 // or off as the description says.
 import { render } from 'preact';
-import type { UiWindowDescription } from './generated/descriptions';
+import type { UiPageColor, UiWindowDescription } from './generated/descriptions';
 import { takeSystemItems } from './input';
 import { InfoBar } from './shell/InfoBar';
 import { power } from './shell/Boot';
@@ -18,10 +18,13 @@ type Regions = Pick<UiWindowDescription, 'top_bar' | 'sidebar' | 'page' | 'subwi
 
 const shown: Regions = { top_bar: null, sidebar: null, page: null, subwindow: null, info_bar: null, legend: null };
 
+/** The stripe's color on Arrange's own grid, under every page. */
+const HOME: UiPageColor = 'Home';
+
 function Window({ regions }: { regions: Regions }) {
   return (
     <>
-      <TopBar bar={regions.top_bar} />
+      <TopBar bar={regions.top_bar} color={regions.page?.look === 'Details' ? regions.page.stripe.color : HOME} />
       <div class="middle">
         <Sidebar sidebar={regions.sidebar} />
         <PageFrame

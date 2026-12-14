@@ -14,19 +14,17 @@ pub type UiBarGroups = &'static [&'static [UiActionId]];
 /// The top bar's first button, the program's name at its left: the box's power button.
 pub static TOP_BAR_POWER: UiBarGroups = &[&[UiActionId::Power]];
 
-/// The top bar's set's buttons, after the song's button, on every page: the set's File/Global page, Open, Save, Export
-/// and the Song wizard.
-pub static TOP_BAR_SET: UiBarGroups = &[&[
-    UiActionId::SetSettings,
-    UiActionId::Open,
-    UiActionId::Save,
-    UiActionId::Export,
-    UiActionId::SongWizard,
-]];
+/// The top bar's set's buttons, right after the set's file name, on every page: Open, Save, the set's File/Global
+/// page and Export.
+pub static TOP_BAR_SET: UiBarGroups =
+    &[&[UiActionId::Open, UiActionId::Save, UiActionId::SetSettings, UiActionId::Export]];
 
 /// The two parts of the top bar's song button: its main part, which opens the current song's settings page (the gear
 /// in Arrange's corner too), and its ▾, which drops down the set's songs.
 pub static TOP_BAR_SONG: UiBarGroups = &[&[UiActionId::SongSettings, UiActionId::Songs]];
+
+/// The Song wizard's button, after the song's button, on every page.
+pub static TOP_BAR_WIZARD: UiBarGroups = &[&[UiActionId::SongWizard]];
 
 /// The top bar's buttons filling from its right, before the clock, on every page.
 pub static TOP_BAR: UiBarGroups = &[
@@ -41,8 +39,9 @@ pub static TOP_BAR: UiBarGroups = &[
 ];
 
 /// The top bar's buttons from its left: the power button, the program's name; then, after the set's file name, the
-/// song's button's two parts right beside the name, the set's buttons, then those filling from its right.
-pub const TOP_BAR_ORDER: [UiBarGroups; 4] = [TOP_BAR_POWER, TOP_BAR_SONG, TOP_BAR_SET, TOP_BAR];
+/// set's buttons, the song's button's two parts, the Song wizard, then those filling from its right.
+pub const TOP_BAR_ORDER: [UiBarGroups; 5] =
+    [TOP_BAR_POWER, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD, TOP_BAR];
 
 /// The button over a pattern page's glass, at its top right, beside the name of the view shown (1158); a page's other
 /// actions are keys alone.
@@ -67,10 +66,11 @@ pub static CONFIRM_BUTTONS: UiBarGroups = &[&[UiActionId::Yes, UiActionId::No]];
 pub static INFO_BAR: UiBarGroups = &[&[UiActionId::Delete]];
 
 /// Every bar of buttons.
-pub const ALL_BARS: [UiBarGroups; 10] = [
+pub const ALL_BARS: [UiBarGroups; 11] = [
     TOP_BAR_POWER,
     TOP_BAR_SET,
     TOP_BAR_SONG,
+    TOP_BAR_WIZARD,
     TOP_BAR,
     VIEW_SWITCH,
     SIDEBAR_FOOT,

@@ -28,9 +28,9 @@ pub struct UiSidebarDescription {
     pub buttons: Vec<UiBarButton>,
 }
 
-/// How many mode icons stand in a row, as the page lays them out (two rows of three, the six modes; the page's
+/// How many mode icons stand in a row, as the page lays them out (one row of the six modes; the page's
 /// `--modes-a-row`), so that Up and Down move the icons' cursor a row.
-pub const MODES_A_ROW: isize = 3;
+pub const MODES_A_ROW: isize = 6;
 
 /// One of the sidebar's modes: which it is, its name, what it says under the pointer (its name and the key the
 /// tracker's main screen opens its page with), whether it is the mode shown, and the color of the pages it lists,

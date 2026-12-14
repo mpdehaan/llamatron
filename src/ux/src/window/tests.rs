@@ -139,18 +139,13 @@ fn the_top_bar_shows_the_sets_file_name_its_buttons_and_the_songs_button_in_orde
     let bar = top_bar(&mut window);
     assert_eq!(bar.set_name, "duck_blur.yml");
     let set: Vec<UiActionId> = bar.set_buttons.iter().map(|button| button.action).collect();
-    assert_eq!(
-        bar.set_buttons.first().map(|gear| gear.hint.as_str()),
-        Some(ActionTitle::FILE_SETTINGS)
-    );
-    let expected = [
-        UiActionId::SetSettings,
-        UiActionId::Open,
-        UiActionId::Save,
-        UiActionId::Export,
-        UiActionId::SongWizard,
-    ];
+    let gear = bar.set_buttons.iter().find(|button| button.action == UiActionId::SetSettings);
+    assert_eq!(gear.map(|gear| gear.hint.as_str()), Some(ActionTitle::FILE_SETTINGS));
+    let expected =
+        [UiActionId::Open, UiActionId::Save, UiActionId::SetSettings, UiActionId::Export];
     assert_eq!(set, expected);
+    let wizard: Vec<UiActionId> = bar.wizard_buttons.iter().map(|button| button.action).collect();
+    assert_eq!(wizard, [UiActionId::SongWizard]);
     assert_eq!(bar.song.name, window.session.document.current_song_name());
     let song_parts =
         [&bar.song.settings, &bar.song.songs].map(|part| part.as_ref().map(|b| b.action));
@@ -165,17 +160,12 @@ fn up_from_the_pages_top_gives_the_keys_to_the_top_bar_where_the_arrows_move_alo
     for _ in 0..window.describe_page().places().len() {
         window.perform(key("ArrowUp"));
     }
-    assert_eq!(
-        top_bar(&mut window).cursor,
-        Some(UiActionId::SongSettings),
-        "the song's button first"
-    );
+    assert_eq!(top_bar(&mut window).cursor, Some(UiActionId::Open), "the set's first button first");
     window.perform(key("ArrowRight"));
     window.perform(key("ArrowRight"));
     assert_eq!(top_bar(&mut window).cursor, Some(UiActionId::SetSettings));
-    // Left past the song's button reaches the power button, the program's name, where it stops.
-    let reached =
-        [UiActionId::Songs, UiActionId::SongSettings, UiActionId::Power, UiActionId::Power];
+    // Left past the set's first button reaches the power button, the program's name, where it stops.
+    let reached = [UiActionId::Save, UiActionId::Open, UiActionId::Power, UiActionId::Power];
     for action in reached {
         window.perform(key("ArrowLeft"));
         assert_eq!(top_bar(&mut window).cursor, Some(action));
@@ -188,7 +178,7 @@ fn up_from_the_pages_top_gives_the_keys_to_the_top_bar_where_the_arrows_move_alo
         Some(UiActionId::Power),
         "Up returns to where the keys left"
     );
-    for _ in [UiActionId::SongSettings, UiActionId::Songs, UiActionId::SetSettings] {
+    for _ in [UiActionId::Open, UiActionId::Save, UiActionId::SetSettings] {
         window.perform(key("ArrowRight"));
     }
     window.perform(key("Enter"));
@@ -417,10 +407,10 @@ fn the_arrows_cross_between_the_glass_and_the_sidebar_where_a_held_one_stops_at_
         window.perform(key("ArrowLeft"));
     }
     assert_eq!(window.description().sidebar.map(|sidebar| sidebar.mode_cursor), Some(0));
-    window.perform(key("ArrowDown"));
+    window.perform(key("ArrowRight"));
     window.perform(key("Enter"));
     let chosen = || window.sidebar().modes.iter().position(|mode| mode.is_chosen);
-    assert_eq!(chosen(), usize::try_from(MODES_A_ROW).ok());
+    assert_eq!(chosen(), Some(1), "ENTER shows the mode of the icon under the cursor");
     assert_eq!(window.key_scope(), UiActionScope::Sidebar);
 }
 

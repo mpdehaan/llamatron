@@ -37,7 +37,7 @@ use llamatron_strings::text::window::{
 
 use crate::actions::bars::{
     INFO_BAR, SIDEBAR_FOOT, SONG_PAGE_BUTTONS, TOP_BAR, TOP_BAR_ORDER, TOP_BAR_POWER, TOP_BAR_SET,
-    TOP_BAR_SONG, VIEW_SWITCH,
+    TOP_BAR_SONG, TOP_BAR_WIZARD, VIEW_SWITCH,
 };
 use crate::actions::menus::{exports, system_items_taken};
 use crate::actions::{
@@ -296,6 +296,7 @@ impl UiWindow {
             is_set_unsaved: self.session.document.is_dirty(),
             set_buttons: bar_buttons(self, &[TOP_BAR_SET]),
             song,
+            wizard_buttons: bar_buttons(self, &[TOP_BAR_WIZARD]),
             buttons: bar_buttons(self, &[TOP_BAR]),
             clock_text: capture.clock_text.clone(),
             cursor: (self.key_region == UiKeyRegion::TopBar)

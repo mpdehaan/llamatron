@@ -5,8 +5,10 @@
 // go out on standard output as `CALL` lines and their answers come back on standard input as `RESULT` lines, in
 // order, so the test answers them through the program's own calls; every other line of standard input is a test door
 // step, given to the page's door as the window's door gives it, and the door's answer goes out after `ANSWER`. The
-// steps `Picture` and `Height` are this program's own: the one saves a picture of the page, the other makes the page
-// as tall as given, in pixels. It ends when standard input does.
+// steps `Picture`, `Height` and `PressInSidebar` are this program's own: the first saves a picture of the page, the
+// second makes the page as tall as given, in pixels, and the third presses a thing of the sidebar, a row by its words or an
+// icon by what it says under the pointer, as a person's mouse does, moving onto it, its button held down a moment,
+// then let go. It ends when standard input does.
 //
 //     node src/ux/tauri/web/headless_page.mjs DIST_FOLDER
 import { createInterface } from 'node:readline';
@@ -29,6 +31,10 @@ const DESCRIBE = 'describe';
 const DOOR_EVENT = 'door-step';
 const PICTURE = 'Picture';
 const HEIGHT = 'Height';
+const PRESS_IN_SIDEBAR = 'PressInSidebar';
+/** How long a person holds the mouse's button down in a click, and how long the page then has to answer. */
+const PRESS_TIME = 80;
+const ANSWER_TIME = 200;
 const SAVED = 'saved';
 /** How long a glass slides in or out on the headless page: no step looks at a slide halfway, and each waits for the
  * slides to end, so they end at once; the real window keeps the page's own time. */
@@ -82,12 +88,30 @@ await page.route(`${ORIGIN}/**`, (route) => {
   return route.fulfill({ path: join(dist, path === '/' ? 'index.html' : path) });
 });
 
+/** The sidebar's row with these words, or its icon saying them under the pointer, pressed as a person presses it: the
+ * mouse moved onto its middle, its button down, held a moment, and up; then the page's answer awaited. */
+async function pressInSidebar(text) {
+  const middle = await page.evaluate((words) => {
+    const things = [...document.querySelectorAll('.sidebar .table-row, .sidebar [title]')];
+    const thing = things.find((each) => each.textContent?.trim() === words || each.getAttribute('title') === words);
+    const box = thing?.getBoundingClientRect();
+    return box && { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  }, text);
+  if (!middle) return;
+  await page.mouse.move(middle.x, middle.y);
+  await page.mouse.down();
+  await page.waitForTimeout(PRESS_TIME);
+  await page.mouse.up();
+  await page.waitForTimeout(ANSWER_TIME);
+}
+
 /** A step given to the page's door once the page has drawn its first description; a picture taken, or the page's
  * height changed, here. */
 async function step(line) {
   await drawn;
-  const { step: name, path, height } = JSON.parse(line);
+  const { step: name, path, height, text } = JSON.parse(line);
   if (name === PICTURE) await page.screenshot({ path });
+  else if (name === PRESS_IN_SIDEBAR) await pressInSidebar(text);
   else if (name === HEIGHT) {
     await page.setViewportSize({ width: VIEWPORT.width, height });
     // The page measures its new size in the next frame's rendering, before which no step reads it.

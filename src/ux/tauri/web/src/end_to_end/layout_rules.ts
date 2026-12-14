@@ -230,7 +230,16 @@ function rightsMeet(): string[] {
   return isOneEdge([status.right, page.right]) ? [] : [`12: the status bar ends at ${status.right}, the page's glass at ${page.right}`];
 }
 
-/** What breaks the rules on the glass the person sees (1, 2, 3, 6, 7, 8, 9, 10, 11 and 12) and on the sidebar (3, 6, 7 and 8). */
+/** Rule 13: the top bar's set's file name stands in line with the page's glass, its left edge the glass's. */
+function setNameOverGlass(): string[] {
+  const name = document.querySelector('.set-name')?.getBoundingClientRect();
+  const stack = document.querySelector('.glass-stack')?.getBoundingClientRect();
+  if (!name || !stack || isOneEdge([name.left, stack.left])) return [];
+  return [`13: the set's name starts at ${name.left}, the glass at ${stack.left}`];
+}
+
+/** What breaks the rules on the glass the person sees (1, 2, 3, 6, 7, 8, 9, 10, 11, 12 and 13) and on the sidebar (3, 6,
+ * 7 and 8). */
 export function brokenRules(): string[] {
   const glass = shownGlass();
   const sidebar = document.querySelector<HTMLElement>('.sidebar');
@@ -246,7 +255,8 @@ export function brokenRules(): string[] {
   const onSidebar = everywhere(sidebar, list, LIST_FEWEST_CURSORS).map((problem) => `sidebar: ${problem}`);
   const drawn = [...drawingsSitInOneGrid(glass), ...drumsPartedOnce(glass), ...bottomsMeet(sidebar), ...rightsMeet()];
   const onGlass = everywhere(glass, glass, GLASS_FEWEST_CURSORS);
-  return [...rowsAlign(glass), ...columnsMeasure(glass), ...onGlass, ...drawn, ...onSidebar];
+  const across = setNameOverGlass();
+  return [...rowsAlign(glass), ...columnsMeasure(glass), ...onGlass, ...drawn, ...onSidebar, ...across];
 }
 
 /** The tab box's size and each field's place, by its label, for rule 5. */

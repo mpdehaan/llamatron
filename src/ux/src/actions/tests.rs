@@ -15,7 +15,7 @@ use llamatron_strings::text::window::{
     MSG_WINDOW_STEPS,
 };
 
-use crate::actions::bars::{bar_actions, ALL_BARS, TOP_BAR_SET};
+use crate::actions::bars::{bar_actions, ALL_BARS, TOP_BAR_WIZARD};
 use crate::actions::menus::{exports, UiMenu, UiMenuEntry, UiSystemItem, MENU_BAR};
 use crate::actions::{
     action_for, find, standing, taking_keys, UiActionId, UiActionOwner, UiActionStanding,
@@ -206,10 +206,7 @@ fn b_on_an_empty_cell_is_a_key_the_keys_list_names() {
 fn each_sidebar_mode_shows_its_own_buttons_at_its_foot_add_first() {
     let expected = [
         ("Scales", vec![UiActionId::Add, UiActionId::Sort]),
-        (
-            "Patterns",
-            vec![UiActionId::Add, UiActionId::Group, UiActionId::Ungroup, UiActionId::Sort],
-        ),
+        ("Patterns", vec![UiActionId::Add, UiActionId::Group, UiActionId::Sort]),
         ("Grooves", vec![UiActionId::Add, UiActionId::Sort]),
         ("Mixers", vec![]),
         ("Generators", vec![UiActionId::Add, UiActionId::Sort]),
@@ -224,6 +221,23 @@ fn each_sidebar_mode_shows_its_own_buttons_at_its_foot_add_first() {
     }
 }
 
+/// The Patterns mode's foot holds one button for Group and Ungroup: Group on the list of every pattern, Ungroup where
+/// the list shows one group, so that the keys, Help and the button agree.
+#[test]
+fn the_foots_group_button_is_ungroup_where_a_group_is_shown_and_group_elsewhere() {
+    let mut reader = UiDescriptionReader::new();
+    let foot = |reader: &UiDescriptionReader| -> Vec<UiActionId> {
+        let buttons = reader.sidebar().map(|sidebar| sidebar.buttons.clone()).unwrap_or_default();
+        buttons.iter().map(|button| button.action).collect()
+    };
+    let group = "chords";
+    assert!(reader.click_mode("Patterns"));
+    assert_eq!(foot(&reader), [UiActionId::Add, UiActionId::Group, UiActionId::Sort]);
+    assert!(reader.click_group());
+    assert!(reader.click_subwindow_row(group));
+    assert_eq!(foot(&reader), [UiActionId::Add, UiActionId::Ungroup, UiActionId::Sort]);
+}
+
 #[test]
 fn the_song_wizard_is_a_top_bar_button_in_every_mode_and_choosing_it_leaves_the_list_as_it_is() {
     let mut reader = UiDescriptionReader::new();
@@ -231,7 +245,7 @@ fn the_song_wizard_is_a_top_bar_button_in_every_mode_and_choosing_it_leaves_the_
         .sidebar()
         .map(|sidebar| sidebar.modes.iter().map(|mode| mode.title.clone()).collect())
         .unwrap_or_default();
-    assert!(TOP_BAR_SET.iter().any(|group| group.contains(&UiActionId::SongWizard)));
+    assert!(TOP_BAR_WIZARD.iter().any(|group| group.contains(&UiActionId::SongWizard)));
     for title in titles {
         assert!(reader.click_mode(&title));
         let sidebar = reader.sidebar().cloned().expect("the sidebar shows");

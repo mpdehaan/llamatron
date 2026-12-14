@@ -226,7 +226,7 @@ pub(crate) fn the_arrows_move_the_keys_between_the_glass_and_the_sidebar_whose_a
     tour.expect(glass_again.text == on_glass.text, "the glass's cursor moved while away");
     tour.press(&["ArrowLeft"]);
     choose_mode(tour, PATTERNS);
-    let on_group = cursor_after(tour, &["ArrowDown", "ArrowDown"]);
+    let on_group = cursor_after(tour, &["ArrowDown"]);
     tour.expect(on_group.is_on_group, format!("Down from the icons' last row: {on_group:?}"));
     tour.press(&["Enter"]);
     let picker: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
@@ -243,7 +243,7 @@ pub(crate) fn the_arrows_move_the_keys_between_the_glass_and_the_sidebar_whose_a
     tour.stop();
 }
 
-/// A digit chooses the mode of its icon (1 top left, two rows of three) from the icons and from the list alike, the
+/// A digit chooses the mode of its icon (1 at the left of the row of six) from the icons and from the list alike, the
 /// keys then in the list; `[` and `]` show the mode before and after.
 pub(crate) fn a_digit_chooses_its_icons_mode_and_the_brackets_step_a_mode(tour: &mut UiTour) {
     let titles: Vec<String> = modes().into_iter().map(|(_, title)| title).collect();
@@ -254,6 +254,25 @@ pub(crate) fn a_digit_chooses_its_icons_mode_and_the_brackets_step_a_mode(tour: 
         tour.expect(shown.heading == titles[at], format!("{key} shows {}", shown.heading));
     }
     tour.stop();
+}
+
+/// In every mode, the mode chosen by a click on its icon, then one click on its first row, each pressed as a person's
+/// mouse presses it, shows that row's page at once; ESC goes back.
+pub(crate) fn one_click_on_a_row_just_after_a_mode_changes_shows_its_page(tour: &mut UiTour) {
+    for (hint, mode) in modes() {
+        let _: serde_json::Value = tour.ask(&UiDoorStep::PressInSidebar { text: hint });
+        let shown: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
+        let Some(row) = items(&shown).into_iter().next() else {
+            continue;
+        };
+        let _: serde_json::Value = tour.ask(&UiDoorStep::PressInSidebar { text: row.clone() });
+        let opened = tour.stop().shown.text;
+        tour.expect(
+            opened.contains(row.as_str()),
+            format!("one click on {mode}'s {row} just after the mode changed shows {opened}"),
+        );
+        tour.press(&["Escape"]);
+    }
 }
 
 /// J on a row of the sidebar's list opens the row's page; ESC goes back.

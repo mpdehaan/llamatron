@@ -35,14 +35,17 @@
   /* Every button's outline in the window, brighter than a panel, so that a button reads as one. */
   --button-outline: #6a727d;
   --panel-shadow: 0 6px 18px rgb(0 0 0 / 35%);
-  /* Every button is a key of a pocket graphing calculator: nearly square corners, a face shaded from a lighter top to
-     a darker foot over its own color, raised by a light top edge, a dark bottom edge and a hard shadow under it, and
-     sunk while pressed or chosen. The sidebar's foot's keys have a light face of their own, unlit. */
-  --key-corner: 3px;
-  --key-face: linear-gradient(to bottom, rgb(255 255 255 / 9%), rgb(0 0 0 / 12%));
-  --key-raised: inset 0 1px 0 rgb(255 255 255 / 28%), inset 0 -2px 0 rgb(0 0 0 / 35%), 0 2px 0 rgb(0 0 0 / 55%);
-  --key-sunk: inset 0 2px 3px rgb(0 0 0 / 45%);
-  --key-light-face: #c9cdc5;
+  /* Every button off the glass is a key of plain molded plastic, as a pocket calculator's: corners barely rounded; a
+     flat gray face (the sidebar's foot's keys a light one), dished a little behind its icon or word; lit from the upper
+     right, so that its thicker, darker edge falls at its bottom and left, with no light along its top or corners; sunk
+     into the panel while pressed, and a mode's key while it is the mode shown, which alone carries a faint outline. */
+  --key-corner: 2px;
+  --key-gray: #3a3f46;
+  --key-light-face: #c4c7c0;
+  --key-dish: radial-gradient(ellipse 75% 65% at 50% 50%, rgb(0 0 0 / 7%), rgb(0 0 0 / 0%) 72%);
+  --key-raised: inset 1px -1px 0 rgb(0 0 0 / 22%), -2px 2px 0 rgb(0 0 0 / 70%);
+  --key-sunk: inset -1px 1px 3px rgb(0 0 0 / 55%);
+  --key-on-outline: 0 0 0 1px rgb(255 255 255 / 22%), 0 0 4px rgb(255 255 255 / 14%);
   --hairline: 1px;
 
   /* Type: labels and headings, numbers, and the glass's pixel type. */
@@ -160,8 +163,9 @@
   --arrange-divider: var(--glass-ink);
   --arrange-divider-width: 2px;
 
-  /* The shell's regions: the top bar with its clock on glass beside Play and Stop, the info bar's glass, the sidebar
-     and the stripe. */
+  /* The shell's regions: the top bar with its clock on glass beside Play and Stop, the info bar's glass, the sidebar;
+     and the stripe in the top bar, as tall as its buttons, with plain bar at each end about two buttons wide (its
+     margin and the bar's gap). */
   --gap: 8px;
   /* The one margin of the window: from its edge to every glass, and between any two glasses side by side or one
      above the other. The window's padding and the page glass's margins are that margin less the panels' own gap. */
@@ -170,8 +174,8 @@
   --top-bar-height: 52px;
   /* The set's file name's box and the song's button, each its own width, so that nothing after them moves; and the
      ink of a name whose set or song has changes not saved. */
-  --set-name-width: 24ch;
-  --song-button-width: 30ch;
+  --set-name-width: 18ch;
+  --song-button-width: 22ch;
   --top-bar-icon-size: 14px;
   --unsaved-ink: #ff3b3b;
   /* The top bar's middle controls, the song's button and the set's buttons, in yellow. */
@@ -186,7 +190,8 @@
   --info-line: 28px;
   --info-bar-height: calc(var(--info-line) + 2 * var(--gap) + 2 * var(--hairline));
   --sidebar-width: 260px;
-  --stripe-height: 24px;
+  --stripe-margin: var(--bar-button-height);
+  --stripe-inset: calc((var(--top-bar-height) - var(--bar-button-height)) / 2);
   /* The back arrow's row, with room round the arrow on every side. */
   --back-row-height: 42px;
   /* An icon as tall as the capitals of the text beside it; the back icon, larger, to be found at once. */
@@ -201,17 +206,17 @@
   --greyed-ink: #5a6068;
   /* The sidebar's six modes in rows of three, their icons larger than the text's; the box its list is filtered by, and
      the group's dropdown beside it where the mode has groups. */
-  --modes-a-row: 3;
+  --modes-a-row: 6;
   --mode-height: 32px;
   --mode-icon-size: 18px;
   --filter-height: calc(var(--glass-line) + var(--gap));
   --filter-placeholder-ink: rgb(205 205 205 / 85%);
   --group-width: 45%;
   /* The sidebar's foot's buttons, two a row. */
-  --foot-buttons-a-row: 2;
-  --foot-button-height: 38px;
-  --foot-button-size: 14px;
-  --foot-icon-size: 15px;
+  --foot-buttons-a-row: 3;
+  --foot-button-height: 32px;
+  --foot-button-size: 12px;
+  --foot-icon-size: 13px;
   /* The key legend at the glass's foot: its type, the glass's (the user, 2026-12-12), a line's height, the least
      width of a key's cell, so that the cells line up in columns across the lines, and the gaps between its cells and
      under its rule. Its number of lines comes with its description. */
@@ -268,18 +273,18 @@
   --flicker-time: 70ms;
 }
 
-/* Each page's color, from the tracker's own (src/tracker/src/screen/themes.rs), with the caption's ink the tracker
-   puts on it: black on a light color, white on a dark one. The color shows only in the stripe. */
+/* Each page's color, from the tracker's own (src/tracker/src/screen/themes.rs). The color shows only in the stripe in
+   the top bar. */
 /* Arrange's own grid, the page under every other: light gray, the window's own (1341). */
-[data-page-color='Home'] { --page-color: rgb(200 200 200); --page-caption: #000000; }
-[data-page-color='Arrange'] { --page-color: rgb(0 200 230); --page-caption: #000000; }
-[data-page-color='Songs'] { --page-color: rgb(0 90 255); --page-caption: #ffffff; }
-[data-page-color='Patterns'] { --page-color: rgb(220 0 0); --page-caption: #ffffff; }
-[data-page-color='Generators'] { --page-color: rgb(220 0 220); --page-caption: #ffffff; }
-[data-page-color='Scales'] { --page-color: rgb(0 170 170); --page-caption: #ffffff; }
-[data-page-color='Grooves'] { --page-color: rgb(255 128 0); --page-caption: #000000; }
-[data-page-color='Mixers'] { --page-color: rgb(230 60 110); --page-caption: #ffffff; }
-[data-page-color='Instruments'] { --page-color: rgb(230 200 0); --page-caption: #000000; }
-[data-page-color='Draws'] { --page-color: rgb(190 90 255); --page-caption: #ffffff; }
-[data-page-color='SetFile'] { --page-color: rgb(128 128 128); --page-caption: #ffffff; }
-[data-page-color='Wizard'] { --page-color: rgb(0 255 255); --page-caption: #000000; }
+[data-page-color='Home'] { --page-color: rgb(200 200 200); }
+[data-page-color='Arrange'] { --page-color: rgb(0 200 230); }
+[data-page-color='Songs'] { --page-color: rgb(0 90 255); }
+[data-page-color='Patterns'] { --page-color: rgb(220 0 0); }
+[data-page-color='Generators'] { --page-color: rgb(220 0 220); }
+[data-page-color='Scales'] { --page-color: rgb(0 170 170); }
+[data-page-color='Grooves'] { --page-color: rgb(255 128 0); }
+[data-page-color='Mixers'] { --page-color: rgb(230 60 110); }
+[data-page-color='Instruments'] { --page-color: rgb(230 200 0); }
+[data-page-color='Draws'] { --page-color: rgb(190 90 255); }
+[data-page-color='SetFile'] { --page-color: rgb(128 128 128); }
+[data-page-color='Wizard'] { --page-color: rgb(0 255 255); }
