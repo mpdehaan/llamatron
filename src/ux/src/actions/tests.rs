@@ -12,8 +12,9 @@ use llamatron_strings::text::labels::{
     PageName, MSG_EXPORT_CATEGORIES, MSG_MIDI_EXPORT_CHOICES, MSG_NEW_SET_BUTTON,
 };
 use llamatron_strings::text::window::{
-    ActionTitle, MSG_WINDOW_KEYS_ENTER, MSG_WINDOW_MENU_APP, MSG_WINDOW_MENU_EDIT,
-    MSG_WINDOW_MENU_FILE, MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW, MSG_WINDOW_NOT_BUILT,
+    ActionTitle, MSG_WINDOW_KEYS_EDIT, MSG_WINDOW_KEYS_OPEN, MSG_WINDOW_MENU_APP,
+    MSG_WINDOW_MENU_EDIT, MSG_WINDOW_MENU_FILE, MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW,
+    MSG_WINDOW_NOT_BUILT,
 };
 
 use crate::actions::bars::{
@@ -30,10 +31,11 @@ use crate::description::subwindow::UiSubwindowDescription;
 use crate::keys::chords::UiKeyChord;
 use crate::keys::constants::{ENTER, F1};
 use crate::subwindows::keys_list::{keys_list, CELLS_A_KEY, KEY_COLUMNS};
-use crate::testing::constants::{TEST_SCENE, TEST_TRACK};
+use crate::testing::constants::{MATRIX_TRACK, TEST_SCENE, TEST_TRACK};
 use crate::testing::live_pages::every_page_window;
 use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::arrange_clipboard::UiEdit;
+use crate::window::cursor_place::UiCursorPlace;
 use crate::window::glass::UiGlassColor;
 use crate::window::input::{UiChosenAction, UiClickCount, UiUserInput};
 use crate::window::UiWindow;
@@ -142,11 +144,21 @@ fn a_bar_never_shows_the_actions_of_two_pages() {
 fn the_keys_list_lists_every_key_once_in_its_column() {
     let mut is_esc_listed = false;
     for (name, window) in every_window() {
-        let [global, first, second] = listed_titles(&keys_list(&window));
+        let list = keys_list(&window);
+        let enter = UiKeyChord::ENTER.shown;
+        let enters =
+            list.rows.iter().flat_map(|row| &row.cells).filter(|cell| cell.text == enter).count();
+        assert!(enters <= 1, "{name}: ENTER is listed {enters} times");
+        let [global, first, second] = listed_titles(&list);
         let screen: Vec<&String> = first.iter().chain(&second).collect();
         for action in
             screens_keys(&window).into_iter().filter(|action| action.shown_keys().is_some())
         {
+            let is_acting = taking_keys(&window).any(|acting| acting.id == action.id);
+            if action.keys.contains(&UiKeyChord::ENTER) && !is_acting {
+                // ENTER is listed once, as what it does where the cursor is (1508 A).
+                continue;
+            }
             let title = action.title.to_string();
             let is_windows = UiActionOwner::Window.actions().iter().any(|own| own.id == action.id);
             let is_screens_key = action.keys.iter().any(|key| {
@@ -165,7 +177,7 @@ fn the_keys_list_lists_every_key_once_in_its_column() {
         assert_eq!(titles.len(), count, "{name}: a key is in the keys list twice");
         assert!(first.len() - second.len() <= 1, "{name}: THIS SCREEN's columns are uneven");
         let is_enter_listed = screen.iter().any(|title| {
-            title.as_str() == MSG_WINDOW_KEYS_ENTER
+            [MSG_WINDOW_KEYS_OPEN, MSG_WINDOW_KEYS_EDIT].contains(&title.as_str())
                 || screens_keys(&window).iter().any(|action| {
                     action.keys.contains(&UiKeyChord::ENTER) && action.title == title.as_str()
                 })
@@ -209,7 +221,7 @@ fn arranges_keys_list_lists_every_key_of_arrange_on_a_scene() {
     on_scene.sort();
     assert_eq!(on_scene, edit);
     let listed = keys_listed(&mut reader);
-    for title in [ActionTitle::MUTE, ActionTitle::SOLO, MSG_WINDOW_KEYS_ENTER] {
+    for title in [ActionTitle::MUTE, ActionTitle::SOLO, MSG_WINDOW_KEYS_OPEN] {
         assert!(
             listed.iter().any(|each| each == title),
             "Arrange's scene header lists {title}: {listed:?}"
@@ -246,7 +258,7 @@ fn on_arranges(header: &str) -> UiDescriptionReader {
 }
 
 /// On a track's header the keys list names exactly the keys of Arrange and the window: those that act there, and those
-/// that act elsewhere on Arrange, such as Add clip and Paste, greyed there.
+/// that act elsewhere on Arrange, such as Add pattern and Paste, greyed there; ENTER once, as Open.
 #[test]
 fn the_keys_list_names_exactly_the_keys_of_the_screen() {
     let on_track = keys_listed(&mut on_arranges(TEST_TRACK));
@@ -266,10 +278,9 @@ fn the_keys_list_names_exactly_the_keys_of_the_screen() {
         ActionTitle::COPY,
         ActionTitle::PASTE,
         ActionTitle::DELETE,
-        ActionTitle::ADD_CLIP,
         ActionTitle::ADD_PATTERN,
         ActionTitle::BLANK_PATTERN,
-        MSG_WINDOW_KEYS_ENTER,
+        MSG_WINDOW_KEYS_OPEN,
         ActionTitle::PLAY,
         ActionTitle::SILENCE,
         ActionTitle::MODE,
@@ -463,4 +474,22 @@ fn cut_copy_paste_and_delete_are_the_systems_taken_only_where_they_act_on_an_ite
         };
         assert!(taken.iter().all(is_listed), "{name}: {taken:?}");
     }
+}
+
+/// ENTER is listed once, titled by what it does where the cursor is (1508 A): Open on a track's header, Add clip on an
+/// empty cell, the lead track's in the first scene.
+#[test]
+fn enter_is_listed_once_as_what_it_does_where_the_cursor_is() {
+    let enter_title = |reader: &mut UiDescriptionReader| {
+        let listed = keys_listed(reader);
+        reader.press(F1);
+        let opens = [MSG_WINDOW_KEYS_OPEN, ActionTitle::ADD_CLIP];
+        listed.into_iter().filter(|title| opens.contains(&title.as_str())).collect::<Vec<String>>()
+    };
+    let mut reader = on_arranges(TEST_TRACK);
+    assert_eq!(enter_title(&mut reader), [MSG_WINDOW_KEYS_OPEN]);
+    let empty =
+        UiCursorPlace::Clip { track: MATRIX_TRACK.to_string(), scene: TEST_SCENE.to_string() };
+    assert!(reader.click_place(&empty, UiClickCount::Single), "the tests' set has an empty cell");
+    assert_eq!(enter_title(&mut reader), [ActionTitle::ADD_CLIP]);
 }

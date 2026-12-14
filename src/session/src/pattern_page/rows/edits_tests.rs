@@ -1,18 +1,18 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Tests the rows view.
+//! The steps' rows: what a draw's row shows, and what ENTER on a statement's part asks and writes.
 
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{PatternRowWords, DRAW_NAMES, DRAW_NOTE_ROWS};
-use llamatron_session::document::Document;
-use llamatron_session::pattern_page::{PatternPage, PatternView};
+use llamatron_strings::text::marks;
 
 use super::*;
-use crate::keybindings::StatementRow;
-use crate::keys::shown::KeyItem;
-use crate::prelude::*;
+use crate::document::Document;
+use crate::pattern_page::rows::statements::StatementQuestion;
+use crate::pattern_page::rows::RowName;
+use crate::pattern_page::{PatternPage, PatternView};
 use crate::testing::sets::read_set;
 use crate::testing::test_names;
 
@@ -46,10 +46,9 @@ fn mute_statements() -> Document {
 fn asked_on(document: &Document, row: &str) -> StatementQuestion {
     let view = PatternView::default();
     let rows = tune_page(document, &view).rows();
-    let item = KeyItem::of(&StatementRow::CLASS, &StatementRow::CHOOSE);
-    let pressed = RowKeyPress { item: &item, key: crate::keys::constants::keys::ENTER, typed: "" };
+    let pressed = RowInput { act: RowAct::Choose, key: "", typed: "" };
     let first_step = 0;
-    let edit = RowKeys { rows }.edit(row, first_step, &pressed);
+    let edit = RowKeys { rows }.edit(RowCell { row, step: first_step }, &pressed);
     let Some(RowQuestion::Statement(question)) = edit.question else {
         panic!("ENTER on {row} asks nothing");
     };
@@ -92,4 +91,51 @@ fn enter_on_a_number_part_asks_for_the_number() {
     };
     let value = statement.get(file_format::StatementPart::VALUE).cloned();
     assert_eq!(value, Some(Data::whole(typed)));
+}
+
+/// Every act a key makes on a step's row.
+const EVERY_ACT: [RowAct; 10] = [
+    RowAct::Less,
+    RowAct::More,
+    RowAct::Clear,
+    RowAct::Toggle,
+    RowAct::Note,
+    RowAct::PlaceNote,
+    RowAct::Digit,
+    RowAct::ToggleNote,
+    RowAct::Choose,
+    RowAct::Ask,
+];
+
+/// On every row of every section, on a note's step and a rest's, with a chord and a statement and without, a cell is
+/// drawn blocked exactly where no key acts on it, and a cell drawn unset is one a key can set.
+#[test]
+fn a_cell_is_drawn_blocked_exactly_where_no_key_acts_on_it() {
+    let document = Document::new(read_set("pages/steps_of_every_kind.yml"), None);
+    let view = PatternView::default();
+    let page = tune_page(&document, &view);
+    let rows = page.rows();
+    let keys = RowKeys { rows: page.rows() };
+    let mut checked_kinds = Vec::new();
+    for row in rows.every_row() {
+        let RowName::Row(name) = row else { continue };
+        for step in 0..page.step_count() {
+            let place = RowCell { row: name, step };
+            let is_offered = EVERY_ACT.iter().any(|act| keys.offers(*act, place));
+            let is_blocked = rows.blocked(name, step);
+            assert_eq!(
+                is_blocked, !is_offered,
+                "{name} at step {step}: blocked {is_blocked}, a key acts {is_offered}"
+            );
+            if !is_blocked && rows.cell_text(name, step) == marks::MSG_UNSET_MARK {
+                assert!(is_offered, "{name} at step {step} is drawn unset but no key sets it");
+            }
+            checked_kinds.push((RowKind::of(name), rows.is_note(step)));
+        }
+    }
+    let is_checked = |kind, is_note| checked_kinds.contains(&(kind, is_note));
+    assert!(
+        is_checked(RowKind::Statement, true) && is_checked(RowKind::Octave, false),
+        "the walk reaches every kind"
+    );
 }

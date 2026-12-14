@@ -10,11 +10,14 @@ mod describing;
 mod drawing;
 mod header;
 pub mod kit;
+pub mod moves;
 pub mod roll;
+pub mod roll_edits;
 pub mod rows;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
+use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::{Pattern, TIME_SIGNATURE};
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 
@@ -22,7 +25,7 @@ use self::constants::{DIATONIC_NOTES, OPEN_AT_START};
 use self::cursor::{RollCursor, RowsCursor};
 use self::kit::KitCursor;
 use self::roll::Roll;
-use self::rows::RowsViewInputs;
+use self::rows::{RowName, RowsViewInputs};
 use crate::document::Document;
 use crate::drawing::geometry::Size;
 use crate::drawing::map::PageImage;
@@ -32,6 +35,14 @@ use crate::music::keyswitches::{
     instrument_keyswitches, keyswitch_instrument, slot_name, slot_rows,
 };
 use crate::music::patterns::pattern_scale;
+
+/// A line of a pattern's steps as a window draws them: a line above the first section's heading, counted from the top,
+/// or a line of a section, by its title, counted from the first under its heading.
+#[derive(Clone, Copy)]
+pub enum StepsLine<'a> {
+    Above(usize),
+    Section(&'a str, usize),
+}
 
 /// What a pattern's page holds while it is open: the step under the cursor and the first step on screen, each view's
 /// cursor, the sections of the steps that are open, and which of its views a melodic pattern shows.
@@ -212,6 +223,15 @@ impl<'a> PatternPage<'a> {
             slot_names,
             keyswitch_hint,
         }
+    }
+
+    /// Whether a step can be taken out where the steps' cursor is: never the last step, nor on a drum's notes, whose
+    /// letters take the key.
+    pub fn can_remove_step(&self) -> bool {
+        let rows = self.rows();
+        let (_, cursor) = self.view.row_cursor(&rows);
+        let takes_letters = rows.is_drum() && cursor == RowName::Row(PatternRowWords::DEGREE);
+        self.step_count() > 1 && !takes_letters
     }
 
     pub fn label_width(&self, roll: &Roll<'_>) -> usize {

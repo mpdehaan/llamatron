@@ -412,8 +412,8 @@ pub fn field_place(heading: Option<&str>, label: &str) -> UiCursorPlace {
     UiCursorPlace::Field(UiFieldName { heading, label: label.to_string() })
 }
 
-/// The name a place is found by: a header's, tab's, section's or row's name, a field's label; none for the corner or a
-/// clip or a `+` cell.
+/// The name a place is found by: a header's, tab's, section's or row's name, a field's label; none for the corner, a
+/// clip, a `+` cell or a drawing.
 fn place_name(place: &UiCursorPlace) -> &str {
     match place {
         UiCursorPlace::TrackHeader(name)
@@ -425,7 +425,8 @@ fn place_name(place: &UiCursorPlace) -> &str {
         UiCursorPlace::Corner
         | UiCursorPlace::Clip { .. }
         | UiCursorPlace::AddTrack { .. }
-        | UiCursorPlace::AddScene => "",
+        | UiCursorPlace::AddScene
+        | UiCursorPlace::Drawing => "",
     }
 }
 
@@ -437,6 +438,7 @@ pub fn press_on(target: UiTargetId, clicks: UiClickCount) -> UiUserInput {
         button: UiPointerButton::Main,
         clicks,
         modifiers,
+        cell: None,
     })
 }
 

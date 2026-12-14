@@ -18,6 +18,7 @@
 import { perform } from './bridge';
 import type { UiActionId, UiDragPhase, UiKeyRegion, UiModifiers, UiTargetId, UiUserInput } from './generated/descriptions';
 import { anchorOf } from './shell/Subwindow';
+import { gridCell } from './widgets/room';
 import { scrollByArrow, scrollColumnsByChevron, scrollTabsByChevron } from './widgets/scrolling';
 
 /** When the last input's answer was applied, for the test door's timing. */
@@ -28,7 +29,7 @@ const MAIN_BUTTON = 0;
 const SECONDARY_BUTTON = 2;
 const DOUBLE_CLICK = 2;
 
-function send(input: UiUserInput): void {
+export function send(input: UiUserInput): void {
   lastAnswer = perform(input);
 }
 
@@ -226,7 +227,8 @@ function onPointerDown(event: PointerEvent): void {
   event.preventDefault();
   const button = event.button === SECONDARY_BUTTON ? 'Secondary' : 'Main';
   const clicks = event.detail >= DOUBLE_CLICK ? 'Double' : 'Single';
-  send({ kind: 'Pointer', target: targetId(element), button, clicks, modifiers: modifiers(event) });
+  const cell = gridCell(element, event);
+  send({ kind: 'Pointer', target: targetId(element), button, clicks, modifiers: modifiers(event), cell });
   if (isButtonOnTarget) {
     pressButton(target);
     return;

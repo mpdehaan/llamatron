@@ -5,7 +5,8 @@
 //! walked whole on every run: no filter narrows it, and the commit check runs it on every change to the window and
 //! fails where it did not run (`development/scripts/check_before_commit.sh`, the helper's `check-main-paths`). Its
 //! paths come from what the window offers: Arrange's first track, scene and clip, each opened by a double-click, by
-//! ENTER and by J where J applies there, a clip's pattern by J from the clip's page; a scene inserted and deleted, a
+//! ENTER and by J where J applies there, a clip's pattern by J from the clip's page, a step of its Grid edited by
+//! keys and undone; a scene inserted and deleted, a
 //! clip copied, pasted and deleted, by Arrange's keys; the first row of every sidebar
 //! mode, opened the same three ways; a track's number field stepped, cleared, typed and refused past its end; every
 //! button of the top bar but those that sound or ask the system for a file;
@@ -34,7 +35,7 @@ use serde_json::Value;
 
 use crate::constants::RENAME;
 use crate::details::{UiFieldBoxes, UiPixelPosition, JUMP};
-use crate::tour::UiTour;
+use crate::tour::{UiTour, STEPS_TAB};
 use crate::window::UiStopReport;
 use crate::{boot, UiDoorStep};
 
@@ -64,6 +65,9 @@ const HELP_TABS: [(&str, &str); 2] = [("Keyboard Navigation", LEFT), ("About", R
 const HELP_SIZES: [(u32, u32); 2] = [(1280, 800), (1920, 1200)];
 /// Where Help's pictures are saved, in the top folder's scratch folder, for a person to look at.
 const HELP_PICTURES: &str = "../../../scratch/pattern_pictures";
+/// The pictures of a pattern's Grid tab, and of F1's keys list over it.
+const GRID_PICTURE: &str = "pattern_grid_1280.png";
+const GRID_KEYS_PICTURE: &str = "help_keyboard_navigation_grid_1280.png";
 /// The layout rule that no text of a dialog's tab is cut, by the start of its problems.
 const CUT_RULE: &str = "16:";
 /// The digits that choose the second and third of the sidebar's modes.
@@ -248,6 +252,7 @@ pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
         }
     }
     a_clips_pattern_opens_by_j_from_the_clips_page(&mut walk);
+    a_patterns_step_is_edited_by_keys_on_its_grid(&mut walk);
     a_scene_is_added_and_deleted_and_a_clip_copied_pasted_and_deleted(&mut walk);
     for (hint, row) in sidebar_rows() {
         let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint.clone() });
@@ -378,6 +383,29 @@ fn a_clips_pattern_opens_by_j_from_the_clips_page(walk: &mut UiMainPaths<'_>) {
     walk.tour.press(&[ESC]);
     let back = walk.caption();
     walk.tour.expect(back == on_clip, format!("ESC from {pattern} shows {back:?}, not {on_clip}"));
+    walk.leave();
+}
+
+/// A clip's pattern's steps edited on its Grid tab: Down from the tab puts the cursor on the steps' first row, where ]
+/// steps the cursor's step's note, and undo puts it back; the tab's picture saved, and F1's keys list's over it.
+fn a_patterns_step_is_edited_by_keys_on_its_grid(walk: &mut UiMainPaths<'_>) {
+    let clip = arrange_things().pop().unwrap_or_default();
+    walk.tour.click(&clip);
+    walk.tour.press(&[ENTER, JUMP]);
+    walk.tour.click(STEPS_TAB);
+    let shown = |walk: &mut UiMainPaths<'_>| walk.tour.stop().shown.text;
+    let before = shown(walk);
+    walk.tour.press(&[DOWN, STEP_UP]);
+    let edited = shown(walk);
+    walk.tour.expect(edited != before, "] on a pattern's first row changes nothing shown");
+    walk.tour.press(&[UNDO]);
+    let undone = shown(walk);
+    walk.tour.expect(undone == before, "undo on a pattern's steps leaves them changed");
+    let pictures = Path::new(env!("CARGO_MANIFEST_DIR")).join(HELP_PICTURES);
+    let _: String = walk.tour.ask(&UiDoorStep::Picture { path: pictures.join(GRID_PICTURE) });
+    walk.tour.press(&[KEYS_LIST]);
+    let _: String = walk.tour.ask(&UiDoorStep::Picture { path: pictures.join(GRID_KEYS_PICTURE) });
+    walk.tour.press(&[KEYS_LIST]);
     walk.leave();
 }
 

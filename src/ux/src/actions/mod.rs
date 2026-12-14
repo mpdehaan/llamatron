@@ -73,7 +73,7 @@ pub enum UiActionId {
     SongSettings,
     KeyswitchMap,
     ResetPart,
-    StepsOrPianoRoll,
+    NextTab,
     InsertStep,
     RemoveStep,
     Size,
@@ -116,6 +116,8 @@ pub enum UiActionId {
     RenameScene,
     BackToArrange,
     GlassColor,
+    HearVoice,
+    OpenInstrument,
 }
 
 /// Whether an action applies where the person is: it does; it is on already, shown lit and taking no key; it is shown
@@ -253,6 +255,11 @@ impl UiUserAction {
     /// The action, applying where `applies` says.
     pub const fn when(self, applies: fn(&UiWindow) -> UiActionStanding) -> UiUserAction {
         UiUserAction { applies, ..self }
+    }
+
+    /// The action, its keys reaching it only where `keyed` says, as a tab's own keys on that tab alone.
+    pub const fn keyed_when(self, keyed: fn(&UiWindow) -> bool) -> UiUserAction {
+        UiUserAction { keyed, ..self }
     }
 
     /// The action, doing what `perform` does.

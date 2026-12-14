@@ -13,6 +13,7 @@ import {
   faArrowTurnDown,
   faBezierCurve,
   faBolt,
+  faBorderAll,
   faBurst,
   faChartLine,
   faChevronLeft,
@@ -23,6 +24,7 @@ import {
   faComputer,
   faDice,
   faDrum,
+  faDrumSteelpan,
   faEllipsis,
   faDivide,
   faEye,
@@ -138,6 +140,12 @@ export const TAB_ICONS: Readonly<Partial<Record<UiTabId, Drawing>>> = {
   Set: faFolderOpen,
   Mixer: faSliders,
   TempoRamps: faGaugeSimpleHigh,
+  // A pattern's tabs: its settings, as every Settings tab; its piano roll, as the Tab key's action; its steps; a kit's
+  // grid.
+  Details: faScrewdriverWrench,
+  Roll: PIANO_KEYBOARD,
+  Grid: faBorderAll,
+  Kit: faDrumSteelpan,
 };
 
 /** Each of the sidebar's modes' icon, by the mode's name. */
@@ -173,7 +181,6 @@ export const ACTION_ICONS: Readonly<Partial<Record<UiActionId, Drawing>>> = {
   Power: faPowerOff,
   KeyswitchMap: faKey,
   ResetPart: faArrowRotateLeft,
-  StepsOrPianoRoll: PIANO_KEYBOARD,
   InsertStep: faSquarePlus,
   RemoveStep: faSquareMinus,
   Size: faUpRightAndDownLeftFromCenter,

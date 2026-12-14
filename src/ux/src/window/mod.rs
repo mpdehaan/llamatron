@@ -16,6 +16,7 @@ pub mod glass;
 pub mod history;
 pub mod input;
 pub mod instrument_side;
+pub mod kit_keys;
 pub mod list_edits;
 pub mod live_page;
 mod opening;
@@ -25,9 +26,11 @@ pub mod page_lists;
 pub mod page_moves;
 pub mod page_trail;
 pub mod pattern_edits;
+pub mod pattern_keys;
 pub mod picker;
 pub mod playing;
 pub mod questions;
+pub mod roll_keys;
 mod saving;
 pub mod sidebar_state;
 pub mod start_request;
@@ -38,9 +41,15 @@ mod arrange_edits_tests;
 #[cfg(test)]
 mod dragging_tests;
 #[cfg(test)]
+mod kit_keys_tests;
+#[cfg(test)]
 mod page_lists_tests;
 #[cfg(test)]
 mod pattern_edits_tests;
+#[cfg(test)]
+mod pattern_keys_tests;
+#[cfg(test)]
+mod roll_keys_tests;
 #[cfg(test)]
 mod tests;
 
@@ -76,7 +85,7 @@ use crate::description::window::UiWindowDescription;
 use crate::keys::chords::UiKeyChord;
 use crate::keys::constants::{DOWN, ENTER, LEFT, RIGHT, UP};
 use crate::keys::key_names::tracker_key;
-use crate::lights::{song_length, UiLightReport};
+use crate::lights::{playing_step, song_length, UiLightReport};
 use crate::looks::arrange::describe_arrange;
 use crate::looks::bespoke::pattern::{self, UiPatternTab};
 use crate::looks::clip_page::jump_target;
@@ -228,6 +237,7 @@ impl UiWindow {
             UiUserInput::Text(entry) => self.type_into(entry),
             UiUserInput::Dropped(UiDroppedFile { path }) => self.open_set_file(path),
             UiUserInput::Chosen(UiChosenPath { path }) => self.take_chosen(path),
+            UiUserInput::Room(room) => self.trail.set_room(room),
             UiUserInput::Closing => self.quit(),
         }
         Vec::new()
@@ -237,6 +247,9 @@ impl UiWindow {
     /// boot is described once, in the first.
     pub fn description(&mut self) -> UiWindowDescription {
         self.revision += 1;
+        let pattern = self.page_address().pattern_name();
+        let sounding = pattern.and_then(|pattern| playing_step(&self.session, pattern));
+        self.trail.top_mut().sounding = sounding;
         let mut page = UiPageDescription::clone(&self.describe_page());
         match &mut page {
             UiPageDescription::Details(details) => {
@@ -244,6 +257,7 @@ impl UiWindow {
                 details.button_cursor = (self.key_region == UiKeyRegion::PageButtons)
                     .then(|| self.bar_action(UiKeyRegion::PageButtons))
                     .flatten();
+                details.legend = self.pattern_legend();
             }
             UiPageDescription::Arrange(arrange) => {
                 arrange.song_settings = action_button(self, UiActionId::SongSettings);
@@ -400,10 +414,7 @@ impl UiWindow {
     /// What moves at the screen's rate: each light of Arrange as the session plays, the clock, and the playing step of
     /// the pattern shown.
     pub fn lights(&self) -> UiLightReport {
-        let pattern = match self.page_address() {
-            UiPageAddress::Item { mode: UiModeId::Patterns, name } => Some(name.as_str()),
-            _ => None,
-        };
+        let pattern = self.page_address().pattern_name();
         UiLightReport::of(&self.session, &describe_arrange(&self.session.document), pattern)
     }
 
@@ -429,7 +440,7 @@ impl UiWindow {
             if let Some(place) = visit.cursor.as_ref() {
                 live.cursor = UiTargetTable::of(live.places()).target(place);
             }
-            return UiPageDescription::Details(live);
+            return UiPageDescription::Details(Box::new(live));
         }
         let mut page = match visit.address {
             UiPageAddress::StressTable => {
@@ -447,7 +458,7 @@ impl UiWindow {
     /// None on Arrange and the stress table.
     fn live_page(&self) -> Option<UiDetailsDescription> {
         match &*self.describe_page() {
-            UiPageDescription::Details(live) => Some(live.clone()),
+            UiPageDescription::Details(live) => Some(UiDetailsDescription::clone(live)),
             UiPageDescription::Arrange(_) | UiPageDescription::List(_) => None,
         }
     }
@@ -618,7 +629,8 @@ impl UiWindow {
                 _ => {}
             },
             UiActionScope::Page => {
-                let is_moved = self.perform_on_page(&UiPageInput::Key(key.to_string()));
+                let is_moved = self.press_on_pattern(key)
+                    || self.perform_on_page(&UiPageInput::Key(key.to_string()));
                 match key {
                     UP if !is_moved => self.give_keys(UiKeyRegion::TopBar),
                     DOWN if !is_moved && !self.bar_actions(UiKeyRegion::PageButtons).is_empty() => {
@@ -720,6 +732,8 @@ impl UiWindow {
         } else if let Some(place) = self.play_button_place(press.target) {
             self.give_keys(UiKeyRegion::Page);
             self.press_play_button(place);
+        } else if self.click_on_steps(press) {
+            self.give_keys(UiKeyRegion::Page);
         } else if let Some(place) = self.page_place(press.target) {
             self.give_keys(UiKeyRegion::Page);
             if press.clicks == UiClickCount::Single {
@@ -960,7 +974,7 @@ impl UiWindow {
     }
 
     /// Whether a digit chooses a sidebar mode where the keys are: anywhere but in a dialog or a dropdown, in the
-    /// filter box, or on a field a digit types into, by its kind of control.
+    /// filter box, on a field a digit types into, by its kind of control, or in a drawing, such as a pattern's steps.
     pub(crate) fn can_choose_mode_by_digit(&self) -> bool {
         let is_typing = match self.key_region {
             UiKeyRegion::Filter => true,
@@ -975,13 +989,15 @@ impl UiWindow {
         !self.has_subwindow() && !is_typing
     }
 
-    /// Whether the page's cursor is on a field a digit types into, by its kind of control.
+    /// Whether the page's cursor is on a field a digit types into, by its kind of control, or in a drawing, such as a
+    /// pattern's steps.
     fn is_on_typed_field(&self) -> bool {
         let page = self.describe_page();
         match (&*page, page.cursor_place()) {
             (UiPageDescription::Details(details), Some(UiCursorPlace::Field(name))) => {
                 details.field(&name).is_some_and(|field| field.control.is_typed_into())
             }
+            (_, Some(UiCursorPlace::Drawing)) => true,
             _ => false,
         }
     }

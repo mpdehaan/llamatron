@@ -6,7 +6,7 @@
 /// What the cursor is on: Arrange's corner, a track's header, a scene's header, a clip's cell, the `+` that adds a
 /// track (of the drum tracks' kind or the others') or the `+` that adds a scene; a tab or a side by its title; a
 /// section that opens and closes by its title; a field by its column's heading and its label; a list's row by its
-/// name.
+/// name; a drawing with a cursor of its own, such as a pattern's steps, whose own cursor says where in it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum UiCursorPlace {
     Corner,
@@ -19,6 +19,7 @@ pub enum UiCursorPlace {
     Section(String),
     Field(UiFieldName),
     Row(String),
+    Drawing,
 }
 
 /// A field by the names drawn over and beside it: its column's heading, where the column has one, and its label. A

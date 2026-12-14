@@ -5,40 +5,28 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::value_error::ValueError;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::choices::written_chord::chord_said;
 use llamatron_model::objects::named_keyswitch::{NAME, NOTE};
 use llamatron_model::objects::pattern::{Pattern, ENTRY_SIZE};
+use llamatron_session::document::whole_pattern::entry_sizes;
 use llamatron_session::music::chord_text::{ChordInWords, ChordScale};
 use llamatron_session::music::keyswitches::{
     instrument_keyswitches, keyswitch_instrument, note_text,
 };
-use llamatron_session::music::patterns::{
-    self, scale_half_steps, scale_root, scales_of_pattern, value, NoteSpan, StepNote,
-};
+use llamatron_session::music::patterns::{scale_half_steps, scale_root, scales_of_pattern, value};
 use llamatron_session::music::scene_notes::chord_scale;
 use llamatron_session::pattern_page::roll::Roll;
+use llamatron_session::pattern_page::roll_edits::RollAct;
 use llamatron_strings::{errors, messages};
 
 use super::PatternEditor;
 use crate::dialogs::chord::{ChordChoice, QUALITY_LIST};
 use crate::dialogs::keyswitch::{KeyswitchChoice, KeyswitchDialog};
 use crate::dialogs::{PickerDialog, PickerOption};
-use crate::fields::settings_target::change_set;
 use crate::pages::pattern::whole_pattern;
 use crate::prelude::*;
-
-pub(super) struct RollEditTarget {
-    step: usize,
-    note_under_cursor: Option<usize>,
-    covering: Option<usize>,
-    note: StepNote,
-    step_size: Rational,
-    entry_size: Rational,
-    grabs: bool,
-}
 
 fn chord_in_words(app: &App, name: &str, step: usize, choice: &ChordChoice) -> ChordInWords {
     let setlist = app.session.document.setlist();
@@ -129,117 +117,25 @@ fn write_chord(app: &mut App, name: &str, step: usize, choice: &ChordChoice) {
 }
 
 impl PatternEditor {
-    pub(super) fn roll_target(&self, app: &App) -> RollEditTarget {
-        let step = self.page(app).cursor_step();
-        let roll = Roll::of(&app.session.document, &self.name);
-        let rows = roll.rows();
-        let pitch = self.view.cursor_pitch(&roll, &rows);
-        let covering = roll.covering.get(&step).copied();
-        let note_under_cursor = covering.filter(|start| roll.pitch_of(*start) == Some(pitch));
-        let (degree, octave, accidental) = roll.note_at(pitch);
-        let entry_size = roll
-            .pattern
-            .own(&ENTRY_SIZE)
-            .or_else(|| app.session.document.song().own(&ENTRY_SIZE))
-            .unwrap_or(roll.step_size);
-        let grabs = note_under_cursor.is_some_and(|start| {
-            value(roll.pattern, PatternRowWords::GRAB, start).is_some_and(|grab| grab.is_true())
-        });
-        RollEditTarget {
-            step,
-            note_under_cursor,
-            covering,
-            note: StepNote { degree: Data::whole(degree), octave, accidental },
-            step_size: roll.step_size,
-            entry_size,
-            grabs,
+    /// An act of the piano roll where its cursor is, made through the session; Sharp or flat's cursor follows the note
+    /// to its new pitch.
+    pub(super) fn roll_act(&mut self, app: &mut App, act: RollAct) {
+        let target = self.page(app).roll_target();
+        match app.session.document.make_roll_edit(&self.name, &target, act) {
+            Err(refusal) => app.refuse(&refusal),
+            Ok(()) if act == RollAct::SharpOrFlat => {
+                let roll = Roll::of(&app.session.document, &self.name);
+                let pitch = target.note_under_cursor.and_then(|start| roll.pitch_of(start));
+                self.view.go_to_pitch(pitch);
+            }
+            Ok(()) => {}
         }
     }
 
-    fn find_note_under_cursor(app: &mut App, target: &RollEditTarget) -> Option<usize> {
-        if target.note_under_cursor.is_none() {
-            app.refuse(errors::ERR_NO_NOTE_HERE);
-        }
-        target.note_under_cursor
-    }
-
-    pub(super) fn toggle_note_at_cursor(&self, app: &mut App, target: &RollEditTarget) {
-        match target.note_under_cursor {
-            Some(start) => self.clear_note(app, start),
-            None => self.draw_note_at_cursor(app, target),
-        }
-    }
-
-    pub(super) fn remove_note(&self, app: &mut App, target: &RollEditTarget) {
-        if let Some(start) = Self::find_note_under_cursor(app, target) {
-            self.clear_note(app, start);
-        }
-    }
-
-    fn clear_note(&self, app: &mut App, start: usize) {
-        self.change_pattern(app, |pattern| {
-            pattern.clear_sound(start).map_err(|problem| problem.error.into_message())
-        });
-    }
-
-    pub(super) fn lengthen(&self, app: &mut App, target: &RollEditTarget) {
-        let Some(start) = Self::find_note_under_cursor(app, target) else {
-            return;
-        };
-        let step_size = target.step_size;
-        self.reshape(app, errors::ERR_NO_ROOM_AFTER, |pattern| {
-            patterns::lengthen_note(pattern, start, step_size)
-        });
-    }
-
-    pub(super) fn shorten(&self, app: &mut App, target: &RollEditTarget) {
-        let Some(start) = Self::find_note_under_cursor(app, target) else {
-            return;
-        };
-        let step_size = target.step_size;
-        self.reshape(app, errors::ERR_NOTE_IS_ONE_STEP, |pattern| {
-            patterns::shorten_note(pattern, start, step_size)
-        });
-    }
-
-    pub(super) fn split(&self, app: &mut App, target: &RollEditTarget) {
-        let inside = target.note_under_cursor.is_some_and(|start| start != target.step);
-        if !inside {
-            app.refuse(errors::ERR_NOTHING_TO_SPLIT);
-            return;
-        }
-        let step = target.step;
-        self.reshape(app, errors::ERR_NOTHING_TO_SPLIT, |pattern| {
-            patterns::split_note(pattern, step)
-        });
-    }
-
-    pub(super) fn cycle_accidental(&mut self, app: &mut App, target: &RollEditTarget) {
-        let Some(start) = Self::find_note_under_cursor(app, target) else {
-            return;
-        };
-        self.change_pattern(app, |pattern| patterns::cycle_accidental(pattern, start));
-        let roll = Roll::of(&app.session.document, &self.name);
-        if let Some(pitch) = roll.pitch_of(start) {
-            self.view.go_to_pitch(Some(pitch));
-        }
-    }
-
-    pub(super) fn toggle_grab(&self, app: &mut App, target: &RollEditTarget) {
-        let Some(start) = Self::find_note_under_cursor(app, target) else {
-            return;
-        };
-        let grabs = target.grabs;
-        self.change_pattern(app, |pattern| {
-            pattern
-                .set_value(PatternRowWords::GRAB, start, Some(Data::Bool(!grabs)))
-                .map_err(|problem| problem.error.into_message())
-        });
-    }
-
-    pub(super) fn pick_chord_at_cursor(&self, app: &mut App, target: &RollEditTarget) {
+    pub(super) fn pick_chord_at_cursor(&mut self, app: &mut App) {
+        let target = self.page(app).roll_target();
         if target.covering.is_none() {
-            self.draw_note_at_cursor(app, target);
+            self.roll_act(app, RollAct::Place);
         }
         let roll = Roll::of(&app.session.document, &self.name);
         if let Some(start) = roll.covering.get(&target.step).copied() {
@@ -247,8 +143,8 @@ impl PatternEditor {
         }
     }
 
-    pub(super) fn pick_keyswitches_at_cursor(&self, app: &mut App, target: &RollEditTarget) {
-        let Some(start) = target.covering else {
+    pub(super) fn pick_keyswitches_at_cursor(&self, app: &mut App) {
+        let Some(start) = self.page(app).roll_target().covering else {
             app.refuse(errors::ERR_NO_NOTE_ON_STEP);
             return;
         };
@@ -376,63 +272,24 @@ impl PatternEditor {
         app.show_dialog(Box::new(KeyswitchDialog::new(choice, then)));
     }
 
-    fn draw_note_at_cursor(&self, app: &mut App, target: &RollEditTarget) {
-        let note = target.note.clone();
-        let span =
-            NoteSpan { step: target.step, length: target.entry_size, step_size: target.step_size };
-        self.change_pattern(app, |pattern| patterns::draw_note(pattern, note, &span));
-    }
-
-    /// `change` returns false if the note cannot change, and then `refusal` is shown.
-    fn reshape(
-        &self,
-        app: &mut App,
-        refusal: &str,
-        change: impl FnOnce(&mut Pattern) -> Result<bool, String>,
-    ) {
-        let mut pattern = match app.session.document.setlist().pattern(&self.name) {
-            Some(pattern) => pattern.clone(),
-            None => return,
-        };
-        match change(&mut pattern) {
-            Ok(true) => self.change_pattern(app, |held| {
-                *held = pattern;
-                Ok(())
-            }),
-            Ok(false) => app.refuse(refusal),
-            Err(problem) => app.refuse(&problem),
-        }
-    }
-
     pub(super) fn pick_entry_size(&self, app: &mut App) {
-        use llamatron_model::file::constants::file_format::STEP_SIZE_CHOICES;
         let pattern = app.session.document.setlist().pattern(&self.name);
         let written = pattern.and_then(|pattern| pattern.own(&ENTRY_SIZE));
-        let from_song: Option<&'static str> = None;
-        let mut picks = vec![PickerOption::of(labels::MSG_SONG_ENTRY_SIZE_CHOICE, from_song)];
-        for choice in STEP_SIZE_CHOICES {
-            picks.push(PickerOption::of(choice, Some(*choice)));
-        }
+        let sizes = entry_sizes();
+        let mut picks = vec![PickerOption::of(labels::MSG_SONG_ENTRY_SIZE_CHOICE, None)];
+        picks.extend(sizes.iter().map(|size| PickerOption::of(&size.to_string(), Some(*size))));
         let current = written
-            .and_then(|written| {
-                STEP_SIZE_CHOICES
-                    .iter()
-                    .position(|choice| Rational::parse(choice).ok() == Some(written))
-            })
+            .and_then(|written| sizes.iter().position(|size| *size == written))
             .map_or(0, |index| index + 1);
         let name = self.name.clone();
         let dialog = PickerDialog::running(
             labels::MSG_ENTRY_SIZE_LABEL,
             picks,
             current,
-            move |app: &mut App, size: &Option<&'static str>| {
-                let chosen = size.and_then(|size| Rational::parse(size).ok());
-                let name = name.clone();
-                change_set(app, |edited| {
-                    let pattern = edited.setlist.pattern_mut(&name);
-                    let stored = pattern.map_or(Ok(()), |pattern| pattern.set(&ENTRY_SIZE, chosen));
-                    stored.map_err(ValueError::into_message)
-                });
+            move |app: &mut App, size: &Option<Rational>| {
+                if let Err(refusal) = app.session.document.set_entry_size(&name, *size) {
+                    app.refuse(&refusal);
+                }
             },
         );
         app.show_dialog(Box::new(dialog));

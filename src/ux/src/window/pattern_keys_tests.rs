@@ -1,0 +1,296 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! A pattern's steps edited by keys on its Grid tab, on the wizard's song: the cursor put in the drawing and moved,
+//! every row's kind's key making the session's own edit as one undo step, a number typed digit by digit and asked in a
+//! box, a step put in and taken out, and the step playing lit.
+
+use llamatron_model::file::constants::file_format::PatternRowWords;
+use llamatron_session::document::Document;
+use llamatron_session::pattern_page::rows::edits::{RowAct, RowCell, RowInput, RowKeys, RowKind};
+use llamatron_session::pattern_page::rows::sections::RowSection;
+use llamatron_session::pattern_page::rows::RowName;
+
+use super::pattern_edits_tests::{
+    melodic_pattern, on_pattern, press, set, type_and_answer, wizard_song,
+};
+use super::tests::{choose, WAIT_STEPS, WAIT_STEP_MILLISECONDS};
+use super::*;
+use crate::actions::UiActionId;
+use crate::description::details::UiPageSection;
+use crate::description::grid::UiGridMark;
+use crate::keys::chords::UiKeyChord;
+use crate::looks::bespoke::pattern::{shown_pattern, UiPatternTab};
+use crate::window::history::UiHistoryDirection;
+use crate::window::input::{
+    UiClickCount, UiGridCell, UiModifiers, UiPointerButton, UiPointerPress, UiUserInput,
+};
+use crate::window::targets::UiTargetId;
+
+/// The web engine's names of the keys the tests press.
+const DOWN_KEY: &str = "ArrowDown";
+const UP_KEY: &str = "ArrowUp";
+const RIGHT_KEY: &str = "ArrowRight";
+const ENTER_KEY: &str = "Enter";
+const SPACE_KEY: &str = " ";
+const MORE_KEY: &str = "]";
+/// The most rows of a pattern's steps a walk passes, past every row of every section.
+const MOST_ROWS: usize = 200;
+/// A number typed into a row, digit by digit, and its digits.
+const TYPED: i64 = 12;
+const TYPED_DIGITS: [&str; 2] = ["1", "2"];
+/// A number answered in a row's box.
+const ANSWERED: i64 = 64;
+
+/// The window on a melodic pattern's Grid tab, the cursor put in its steps by Down from the tab.
+fn on_grid() -> (UiWindow, String) {
+    let name = melodic_pattern(&wizard_song());
+    let mut window = on_pattern(&name);
+    let grid = UiPatternTab::Grid.title().to_string();
+    window.trail.top_mut().tab = Some(grid.clone());
+    window.trail.top_mut().cursor = Some(UiCursorPlace::Tab(grid));
+    press(&mut window, &[DOWN_KEY]);
+    (window, name)
+}
+
+/// The steps' row the cursor is on, and its step.
+fn cursor_row(window: &UiWindow) -> (RowName, usize) {
+    let document = &window.session.document;
+    let shown = shown_pattern(document, window.trail.top()).expect("a pattern's page");
+    let page = shown.page(document);
+    (page.view.row_cursor(&page.rows()).1, page.cursor_step())
+}
+
+/// Every section of the steps opened, so that a walk meets every row.
+fn open_every_section(window: &mut UiWindow) {
+    for section in RowSection::ALL {
+        let document = &window.session.document;
+        let shown = shown_pattern(document, window.trail.top()).expect("a page");
+        if !shown.page(document).rows().is_open(section.word()) {
+            window.trail.top_mut().pattern.open_or_close(section.word());
+        }
+    }
+}
+
+/// The key a walk presses on a row of a kind, and the act the tracker's key makes there.
+fn key_of(kind: RowKind) -> (&'static str, RowAct) {
+    match kind {
+        RowKind::Toggle | RowKind::KeyswitchSlot => (SPACE_KEY, RowAct::Toggle),
+        _ => (MORE_KEY, RowAct::More),
+    }
+}
+
+/// The value a step's row holds, as a whole number.
+fn whole_at(window: &UiWindow, name: &str, row: &str, step: usize) -> Option<i64> {
+    let pattern = window.session.document.setlist().pattern(name)?;
+    pattern.row(row)?.get(step)?.as_i64()
+}
+
+#[test]
+fn down_from_the_grid_tab_puts_the_cursor_in_the_steps_and_up_from_their_top_takes_it_back() {
+    let (mut window, _) = on_grid();
+    assert_eq!(window.trail.top().cursor, Some(UiCursorPlace::Drawing));
+    let page = window.live_page().expect("the pattern's page");
+    let grid = page.grid.as_ref().expect("the steps' drawing");
+    assert!(grid.marked(UiGridMark::Cursor).next().is_some(), "the drawing's cursor is drawn");
+    assert_eq!(page.cursor, grid.target, "the page's cursor is in the drawing");
+    let (_, step) = cursor_row(&window);
+    press(&mut window, &[RIGHT_KEY]);
+    assert_eq!(cursor_row(&window).1, step + 1, "Right moves along the steps");
+    press(&mut window, &[UP_KEY]);
+    let grid = UiPatternTab::Grid.title().to_string();
+    assert_eq!(window.trail.top().cursor, Some(UiCursorPlace::Tab(grid)), "Up from the top row");
+}
+
+/// Down through every row of every section: on each row, its kind's key leaves the set as the session's edit of that
+/// row with the tracker's act does, as one undo step; every kind of row a melodic pattern shows is met.
+#[test]
+fn every_row_of_the_steps_takes_its_kinds_key_as_the_session_makes_it() {
+    let (mut window, name) = on_grid();
+    open_every_section(&mut window);
+    let mut kinds = Vec::new();
+    for _ in 0..MOST_ROWS {
+        let (row, step) = cursor_row(&window);
+        if let RowName::Row(row) = row {
+            let kind = RowKind::of(row);
+            let (key, act) = key_of(kind);
+            let before = set(&window);
+            let mut expected = Document::new(before.clone(), None);
+            let document = &window.session.document;
+            let shown = shown_pattern(document, window.trail.top()).expect("a page");
+            let edit = RowKeys { rows: shown.page(document).rows() }
+                .edit(RowCell { row, step }, &RowInput { act, key: "", typed: "" });
+            if edit.changes() {
+                let _ = expected.make_row_edit(&name, step, &edit);
+            }
+            press(&mut window, &[key]);
+            assert_eq!(set(&window), *expected.setlist(), "{key} on {row}");
+            if set(&window) != before {
+                window.step_history(UiHistoryDirection::Undo);
+                assert_eq!(set(&window), before, "{key} on {row} is one undo step");
+            }
+            if !kinds.contains(&kind) {
+                kinds.push(kind);
+            }
+        }
+        let was = cursor_row(&window);
+        press(&mut window, &[DOWN_KEY]);
+        if cursor_row(&window) == was {
+            break;
+        }
+    }
+    for kind in [
+        RowKind::Degree,
+        RowKind::Octave,
+        RowKind::Cycle,
+        RowKind::Toggle,
+        RowKind::Chord,
+        RowKind::Gate,
+        RowKind::Number,
+        RowKind::Statement,
+    ] {
+        assert!(kinds.contains(&kind), "the walk met no {kind:?} row");
+    }
+}
+
+/// On a number's row, digits typed in turn make one number, one undo step; ENTER asks the number in a box, and the
+/// number answered is written.
+#[test]
+fn a_number_is_typed_digit_by_digit_or_answered_in_its_box() {
+    let (mut window, name) = on_grid();
+    open_every_section(&mut window);
+    for _ in 0..MOST_ROWS {
+        if cursor_row(&window).0 == RowName::Row(PatternRowWords::VELOCITY) {
+            break;
+        }
+        press(&mut window, &[DOWN_KEY]);
+    }
+    let (row, step) = cursor_row(&window);
+    assert_eq!(row, RowName::Row(PatternRowWords::VELOCITY), "the walk reaches Velocity");
+    let before = set(&window);
+    press(&mut window, &TYPED_DIGITS);
+    assert_eq!(whole_at(&window, &name, PatternRowWords::VELOCITY, step), Some(TYPED));
+    window.step_history(UiHistoryDirection::Undo);
+    assert_eq!(set(&window), before, "the number's digits are one undo step");
+    press(&mut window, &[ENTER_KEY]);
+    type_and_answer(&mut window, &ANSWERED.to_string());
+    assert_eq!(whole_at(&window, &name, PatternRowWords::VELOCITY, step), Some(ANSWERED));
+}
+
+/// I puts a step in before the cursor's, and D takes the cursor's step out.
+#[test]
+fn insert_step_and_remove_step_change_the_patterns_count_of_steps() {
+    let (mut window, name) = on_grid();
+    let count = |window: &UiWindow| {
+        window.session.document.setlist().pattern(&name).map(|pattern| pattern.step_count())
+    };
+    let steps = count(&window).expect("the pattern");
+    press(&mut window, &[UiKeyChord::I.name]);
+    assert_eq!(count(&window), Some(steps + 1), "Insert step");
+    press(&mut window, &[UiKeyChord::D.name]);
+    assert_eq!(count(&window), Some(steps), "Remove step");
+}
+
+/// While the pattern's Listen plays it, the Grid lights the number of the step playing, and the Roll draws its read
+/// head down the pitch rows.
+#[test]
+fn the_step_playing_is_lit_on_the_grid_and_drawn_on_the_roll() {
+    let (mut window, _) = on_grid();
+    let silent_roll = {
+        window.trail.top_mut().tab = Some(UiPatternTab::Roll.title().to_string());
+        window.live_page().and_then(|page| page.grid)
+    };
+    window.trail.top_mut().tab = Some(UiPatternTab::Grid.title().to_string());
+    window.perform(choose(UiActionId::Listen));
+    let wait = std::time::Duration::from_millis(WAIT_STEP_MILLISECONDS);
+    for _ in 0..WAIT_STEPS {
+        if window.lights().playing_step.is_some() {
+            break;
+        }
+        window.tick();
+        std::thread::sleep(wait);
+    }
+    let _ = window.description();
+    let grid = window.live_page().and_then(|page| page.grid).expect("the steps");
+    assert!(grid.marked(UiGridMark::Lit).next().is_some(), "the step playing is lit");
+    window.trail.top_mut().tab = Some(UiPatternTab::Roll.title().to_string());
+    let _ = window.description();
+    let roll = window.live_page().and_then(|page| page.grid);
+    assert_ne!(roll, silent_roll, "the read head is drawn");
+    window.perform(choose(UiActionId::Stop));
+}
+
+/// A click on a cell of an open section of the steps, on every row of every section, puts the steps' cursor on that
+/// cell, drawn where it was clicked, and the row's kind's key then edits it; every kind of row a melodic pattern shows
+/// is reached by a click.
+#[test]
+fn a_click_on_a_cell_of_every_row_puts_the_cursor_there_to_edit() {
+    let (mut window, _) = on_grid();
+    open_every_section(&mut window);
+    let sections = window.live_page().expect("the pattern's page").sections;
+    let mut kinds = Vec::new();
+    for section in sections.iter().filter(|section| section.is_open) {
+        for (line, text) in (0..).zip(&section.grid.lines) {
+            kinds.extend(click_and_edit(&mut window, section, line, text));
+        }
+    }
+    let shown = [RowKind::Cycle, RowKind::Toggle, RowKind::Gate, RowKind::Number];
+    for kind in shown {
+        assert!(kinds.contains(&kind), "no {kind:?} row was clicked and edited: {kinds:?}");
+    }
+}
+
+/// A click along a line of a section's drawing, character by character, until one puts the steps' cursor on a cell,
+/// which must be drawn where it was clicked; then the row's kind's key, undone: the kind where the key edited the cell.
+fn click_and_edit(
+    window: &mut UiWindow,
+    section: &UiPageSection,
+    line: u32,
+    text: &str,
+) -> Option<RowKind> {
+    let target = section.grid.target?;
+    let clicked = (0..).zip(text.chars()).find_map(|(column, _)| {
+        let before = cursor_row(window);
+        let press = UiPointerPress { cell: Some(UiGridCell { line, column }), ..press_of(target) };
+        window.perform(UiUserInput::Pointer(press));
+        let is_moved =
+            cursor_row(window) != before || is_cursor_at(window, &section.title, line, column);
+        is_moved.then_some(column)
+    })?;
+    let (RowName::Row(row), _) = cursor_row(window) else { return None };
+    assert!(
+        is_cursor_at(window, &section.title, line, clicked),
+        "{row}'s cursor is drawn where clicked"
+    );
+    let before = set(window);
+    let kind = RowKind::of(row);
+    press(window, &[key_of(kind).0]);
+    let is_edited = set(window) != before;
+    if is_edited {
+        window.step_history(UiHistoryDirection::Undo);
+    }
+    is_edited.then_some(kind)
+}
+
+/// A press of the main button on a target, on no character.
+fn press_of(target: UiTargetId) -> UiPointerPress {
+    let modifiers = UiModifiers::default();
+    UiPointerPress {
+        target,
+        button: UiPointerButton::Main,
+        clicks: UiClickCount::Single,
+        modifiers,
+        cell: None,
+    }
+}
+
+/// Whether the steps' cursor is drawn in a section at a line and column.
+fn is_cursor_at(window: &UiWindow, title: &str, line: u32, column: u32) -> bool {
+    let page = window.live_page().expect("the pattern's page");
+    let section = page.sections.iter().find(|section| section.title == title);
+    section.is_some_and(|section| {
+        section.grid.marked(UiGridMark::Cursor).any(|span| {
+            span.line == line && (span.column..span.column + span.width).contains(&column)
+        })
+    })
+}

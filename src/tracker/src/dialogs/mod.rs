@@ -33,7 +33,7 @@ pub(crate) use grid_choice::{grouped_grid, GridPickerDialog};
 pub(crate) use help::HelpDialog;
 use llamatron_session::drawing::wrapped;
 pub(crate) use message::MessageDialog;
-pub(crate) use prompt::{typed_length, IntegerRange, PromptDialog};
+pub(crate) use prompt::PromptDialog;
 pub(crate) use quit::{QuitAnswer, QuitDialog};
 pub(crate) use sound::{Sound, SoundDialog};
 

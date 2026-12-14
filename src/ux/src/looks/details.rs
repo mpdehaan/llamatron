@@ -165,6 +165,7 @@ fn describe_on_side<T: SettingRows + ?Sized>(
         buttons: Vec::new(),
         button_cursor: None,
         table: None,
+        legend: Vec::new(),
     }
 }
 
@@ -587,6 +588,7 @@ pub fn describe_shown_page(page: UiShownPage, document: &Document) -> UiDetailsD
         buttons: Vec::new(),
         button_cursor: None,
         table,
+        legend: Vec::new(),
     }
 }
 

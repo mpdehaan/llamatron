@@ -23,7 +23,7 @@ use crate::window::UiWindow;
 /// The details page shown; none on any other page.
 fn details(window: &UiWindow) -> Option<UiDetailsDescription> {
     match &*window.describe_page() {
-        UiPageDescription::Details(details) => Some(details.clone()),
+        UiPageDescription::Details(details) => Some(UiDetailsDescription::clone(details)),
         _ => None,
     }
 }

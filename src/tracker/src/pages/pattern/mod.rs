@@ -6,7 +6,6 @@
 pub(crate) mod pattern_editor;
 pub(crate) mod patterns_page;
 pub(crate) mod rows_view;
-pub(crate) mod statements;
 pub(crate) mod whole_pattern;
 
 pub(crate) fn open_pattern(

@@ -3,13 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The pattern editor's keys, except those of the rows view's rows.
 
-use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::instrument_previews;
-use llamatron_session::pattern_page::rows::RowName;
+use llamatron_session::pattern_page::roll_edits::RollAct;
 use llamatron_session::pattern_page::PatternShown;
 use llamatron_strings::errors;
 
-use super::roll_edits::RollEditTarget;
 use super::PatternEditor;
 use crate::keybindings::{
     KitGrid as KitKeys, PatternEditor as Keys, PatternRows as RowsKeys, PianoRoll as RollKeys,
@@ -136,7 +134,7 @@ static ROLL_MOVING: KeyTable<PatternEditor> = KeyTable {
         KeyEntry {
             binding: &RollKeys::MOVE,
             when: always,
-            action: |page, app, press| page.move_roll(app, press.key),
+            action: |page, app, press| page.move_by_arrow(app, press.key),
         },
         KeyEntry {
             binding: &RollKeys::ENDS,
@@ -152,47 +150,47 @@ static ROLL_EDITS: KeyTable<PatternEditor> = KeyTable {
         KeyEntry {
             binding: &RollKeys::PLACE,
             when: always,
-            action: |page, app, _| page.edit_roll(app, PatternEditor::toggle_note_at_cursor),
+            action: |page, app, _| page.roll_act(app, RollAct::Place),
         },
         KeyEntry {
             binding: &RollKeys::CHORD,
             when: always,
-            action: |page, app, _| page.edit_roll(app, PatternEditor::pick_chord_at_cursor),
+            action: |page, app, _| page.pick_chord_at_cursor(app),
         },
         KeyEntry {
             binding: &RollKeys::KEYSWITCH,
             when: always,
-            action: |page, app, _| page.edit_roll(app, PatternEditor::pick_keyswitches_at_cursor),
+            action: |page, app, _| page.pick_keyswitches_at_cursor(app),
         },
         KeyEntry {
             binding: &RollKeys::SHORTER,
             when: always,
-            action: |page, app, _| page.edit_roll(app, PatternEditor::shorten),
+            action: |page, app, _| page.roll_act(app, RollAct::Shorter),
         },
         KeyEntry {
             binding: &RollKeys::LONGER,
             when: always,
-            action: |page, app, _| page.edit_roll(app, PatternEditor::lengthen),
+            action: |page, app, _| page.roll_act(app, RollAct::Longer),
         },
         KeyEntry {
             binding: &RollKeys::KNIFE,
             when: always,
-            action: |page, app, _| page.edit_roll(app, PatternEditor::split),
+            action: |page, app, _| page.roll_act(app, RollAct::Split),
         },
         KeyEntry {
             binding: &RollKeys::ACCIDENTAL,
             when: always,
-            action: |page, app, _| page.cycle_accidental_at_cursor(app),
+            action: |page, app, _| page.roll_act(app, RollAct::SharpOrFlat),
         },
         KeyEntry {
             binding: &RollKeys::ERASE,
             when: always,
-            action: |page, app, _| page.edit_roll(app, PatternEditor::remove_note),
+            action: |page, app, _| page.roll_act(app, RollAct::Erase),
         },
         KeyEntry {
             binding: &RollKeys::GRAB,
             when: always,
-            action: |page, app, _| page.edit_roll(app, PatternEditor::toggle_grab),
+            action: |page, app, _| page.roll_act(app, RollAct::Grab),
         },
         KeyEntry {
             binding: &RollKeys::ENTRY_SIZE,
@@ -208,7 +206,7 @@ static KIT_MOVING: KeyTable<PatternEditor> = KeyTable {
         KeyEntry {
             binding: &KitKeys::MOVE,
             when: always,
-            action: |page, app, press| page.move_in_kit(app, press.key),
+            action: |page, app, press| page.move_by_arrow(app, press.key),
         },
         KeyEntry {
             binding: &KitKeys::ENDS,
@@ -304,11 +302,7 @@ impl PatternEditor {
     }
 
     fn can_remove_step(&self, app: &App) -> bool {
-        let rows = self.page(app).rows();
-        let (_, cursor) = self.view.row_cursor(&rows);
-        let takes_letters =
-            rows.pattern().is_drum() && cursor == RowName::Row(PatternRowWords::DEGREE);
-        self.page(app).step_count() > 1 && !takes_letters
+        self.page(app).can_remove_step()
     }
 
     fn ask_size(&self, app: &mut App) {
@@ -345,30 +339,20 @@ impl PatternEditor {
 
     fn move_in_rows(&mut self, app: &App, key: &str) {
         self.typed.clear();
-        self.move_rows(app, key);
+        self.move_by_arrow(app, key);
     }
 
     fn insert_step_at_cursor(&self, app: &mut App) {
         let step = self.page(app).cursor_step();
-        self.change_pattern(app, |pattern| {
-            pattern.insert_step(step).map_err(|problem| problem.error.into_message())
-        });
+        if let Err(refusal) = app.session.document.insert_pattern_step(&self.name, step) {
+            app.refuse(&refusal);
+        }
     }
 
     fn remove_step_at_cursor(&self, app: &mut App) {
         let step = self.page(app).cursor_step();
-        self.change_pattern(app, |pattern| {
-            pattern.remove_step(step).map_err(|problem| problem.error.into_message())
-        });
-    }
-
-    fn cycle_accidental_at_cursor(&mut self, app: &mut App) {
-        let target = self.roll_target(app);
-        self.cycle_accidental(app, &target);
-    }
-
-    fn edit_roll(&self, app: &mut App, act: fn(&PatternEditor, &mut App, &RollEditTarget)) {
-        let target = self.roll_target(app);
-        act(self, app, &target);
+        if let Err(refusal) = app.session.document.remove_pattern_step(&self.name, step) {
+            app.refuse(&refusal);
+        }
     }
 }

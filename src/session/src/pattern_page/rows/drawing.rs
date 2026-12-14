@@ -208,7 +208,7 @@ impl<'a> RowsViewInputs<'a> {
             lines.push(self.cell_text(name, step));
             return lines;
         }
-        if self.blocked(row, step) {
+        if self.blocked(name, step) {
             let mut lines = vec![String::new(); self.height(row) - 1];
             lines.push(marks::MSG_BLOCKED_CELL.to_string());
             return lines;
@@ -352,7 +352,12 @@ impl<'a> RowsViewInputs<'a> {
                 last,
                 beats: beats.to_vec(),
                 selected: on_row.then_some((step, cursor_line)),
-                blocked: (first..last).filter(|each| self.blocked(row, *each)).collect(),
+                blocked: match row {
+                    RowName::Row(name) => {
+                        (first..last).filter(|each| self.blocked(name, *each)).collect()
+                    }
+                    RowName::Section(_) => Vec::new(),
+                },
             }
         };
         StepGridPart::Row(node)

@@ -20,13 +20,13 @@ use crate::keys::chords::UiKeyChord;
 use crate::testing::constants::{MUNGED_STEP, MUNGE_NUMBER, SIZED_STEPS, WIZARD_SEED};
 use crate::window::input::{UiKeyStroke, UiModifiers};
 
-fn wizard_song() -> Document {
+pub(super) fn wizard_song() -> Document {
     fixtures::wizard_song(fixtures::arena_rock(), WIZARD_SEED)
 }
 
 /// A melodic pattern of the wizard's song that has more steps than the step the tests' cursor goes to, and another
 /// of its kind.
-fn melodic_pattern(document: &Document) -> String {
+pub(super) fn melodic_pattern(document: &Document) -> String {
     let setlist = document.setlist();
     let names = document.patterns_for_track(&melodic_track(document));
     let long = names.into_iter().find(|name| {
@@ -44,14 +44,14 @@ fn melodic_track(document: &Document) -> String {
 }
 
 /// The window on the wizard's song, a pattern's page open on it, the cursor on the tests' step.
-fn on_pattern(name: &str) -> UiWindow {
+pub(super) fn on_pattern(name: &str) -> UiWindow {
     let mut window = UiWindow::new(SetSession::new(wizard_song()));
     assert!(window.open(UiPageAddress::pattern(name)));
     window.trail.top_mut().pattern.go_to_step(MUNGED_STEP);
     window
 }
 
-fn press(window: &mut UiWindow, keys: &[&str]) {
+pub(super) fn press(window: &mut UiWindow, keys: &[&str]) {
     for web in keys {
         let stroke = UiKeyStroke {
             key: (*web).to_string(),
@@ -63,12 +63,12 @@ fn press(window: &mut UiWindow, keys: &[&str]) {
     }
 }
 
-fn set(window: &UiWindow) -> Setlist {
+pub(super) fn set(window: &UiWindow) -> Setlist {
     window.session.document.setlist().clone()
 }
 
 /// Down the open picker until its cursor is on the row whose first cell is a text; whether it got there.
-fn pick(window: &mut UiWindow, text: &str) -> bool {
+pub(super) fn pick(window: &mut UiWindow, text: &str) -> bool {
     let rows = |window: &UiWindow| match window.picker.as_ref().map(UiPicker::subwindow) {
         Some(UiSubwindowDescription::Open { look, .. }) => match *look {
             UiPageDescription::List(list) => {
@@ -90,7 +90,7 @@ fn pick(window: &mut UiWindow, text: &str) -> bool {
 }
 
 /// Text typed into the open confirmation's box, then YES.
-fn type_and_answer(window: &mut UiWindow, text: &str) {
+pub(super) fn type_and_answer(window: &mut UiWindow, text: &str) {
     let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow else {
         panic!("a box asks the number");
     };

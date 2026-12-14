@@ -8,6 +8,7 @@ pub(crate) mod drawing;
 pub(crate) mod keys;
 
 use llamatron_model::file::constants::file_format::TENSIONS;
+use llamatron_session::music::scale_types::SCALE_CATEGORIES;
 
 use crate::dialogs::chord::keys::FLYOUT;
 use crate::keybindings::{ChordDialog as Keys, KeyClass};
@@ -16,7 +17,6 @@ use crate::keys::stepping::{stepped_place, ArrowDirection};
 use crate::page_core::key_table::KeyPress;
 use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
-use crate::tables::choices::scales::SCALE_CATEGORIES;
 use crate::widgets::panels::dialog::{DialogFrame, Heading, TitleKind, FLYOUT_SHIFT};
 
 const LISTS: usize = 5;

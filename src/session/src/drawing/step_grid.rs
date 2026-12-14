@@ -55,6 +55,32 @@ impl StepGrid {
         found
     }
 
+    /// The row and step of the cell drawn at a line of the grid, from its top, and a column, from its left: the row
+    /// counted among the grid's rows, from its first; none on a rule, a heading, a label or an edge.
+    pub fn cell_at(&self, line: usize, column: usize) -> Option<(usize, usize)> {
+        let rows = self.parts.iter().scan(0, |top, part| {
+            let at = *top;
+            *top += part.height();
+            Some((at, part))
+        });
+        let mut rows = rows.filter_map(|(top, part)| match part {
+            StepGridPart::Row(row) => Some((top, row)),
+            _ => None,
+        });
+        let (row, (_, lines)) = rows
+            .by_ref()
+            .enumerate()
+            .find(|(_, (top, lines))| (*top..top + lines.labels.len()).contains(&line))?;
+        let step = (self.first..self.last).find(|step| self.is_cell_at(*step, column))?;
+        (!lines.heading).then_some((row, step))
+    }
+
+    /// Whether a step's cell is drawn across a column.
+    fn is_cell_at(&self, step: usize, column: usize) -> bool {
+        let left = self.widths.cell_column(self.first, step);
+        left.is_some_and(|left| (left..left + self.widths.cell).contains(&column))
+    }
+
     fn part_lines(&self, part: &StepGridPart) -> Vec<Text> {
         match part {
             StepGridPart::Rule(rule) => vec![rule_line(rule, self.widths)],

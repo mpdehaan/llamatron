@@ -10,6 +10,7 @@ use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_session::document::addresses::PatternRef;
 use llamatron_session::document::Document;
 use llamatron_session::drawing::geometry::Size;
+use llamatron_session::drawing::text::Text;
 use llamatron_session::music::patterns::shown_pattern_name;
 use llamatron_session::pattern_page::rows::sections::RowSection;
 use llamatron_session::pattern_page::{MelodicView, PatternPage, PatternShown, PatternView};
@@ -24,6 +25,7 @@ use crate::description::details::{
     UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldEdit, UiPageColor,
     UiPageSection, UiPageStripe,
 };
+use crate::description::grid::UiCharacterGrid;
 use crate::description::sidebar::UiModeId;
 use crate::looks::bespoke::{character_grid, UiBespokePage};
 use crate::looks::details::{describe_layout_page, UiHeadFields, UiLayoutPage};
@@ -33,8 +35,17 @@ use crate::window::targets::UiTargetId;
 
 pub(super) const PAGE: UiBespokePage = UiBespokePage { mode: UiModeId::Patterns, describe };
 
-/// The room the glass has for a pattern's drawing at 1280 by 800, in cells.
-const BODY: Size = Size { width: 100, height: 21 };
+/// The room the glass has for a pattern's drawing at 1280 by 800, in cells, the short legend's lines under it, until the
+/// page has measured its own.
+const BODY: Size = Size { width: 100, height: 23 };
+
+/// The room a visit's glass has for a pattern's drawing, in cells: as the page measured it, else at 1280 by 800.
+pub(crate) fn drawing_room(visit: &UiPageVisit) -> Size {
+    visit.room.map_or(BODY, |room| Size {
+        width: usize::from(room.columns),
+        height: usize::from(room.lines),
+    })
+}
 
 /// A tab of a pattern's page.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -46,7 +57,7 @@ pub enum UiPatternTab {
 }
 
 impl UiPatternTab {
-    fn title(self) -> &'static str {
+    pub(crate) fn title(self) -> &'static str {
         match self {
             UiPatternTab::Details => MSG_DETAILS_TAB,
             UiPatternTab::Kit => MSG_WINDOW_KIT_TAB,
@@ -66,7 +77,7 @@ impl UiPatternTab {
     }
 
     /// The view of the pattern the tab draws, its steps' view for Details, which draws none.
-    fn view(self, visit: &UiPageVisit) -> PatternView {
+    pub(crate) fn view(self, visit: &UiPageVisit) -> PatternView {
         let melodic = match self {
             UiPatternTab::Roll => MelodicView::PianoRoll,
             UiPatternTab::Details | UiPatternTab::Kit | UiPatternTab::Grid => MelodicView::Steps,
@@ -92,6 +103,27 @@ fn tabs_of(document: &Document, visit: &UiPageVisit) -> Option<(&'static [UiPatt
     let title = visit.tab.as_deref();
     let chosen = tabs.iter().position(|tab| Some(tab.title()) == title).unwrap_or(0);
     Some((tabs, chosen))
+}
+
+/// A pattern's page as a visit shows it: the pattern's name, the tab shown, and the view of the pattern that tab draws.
+pub(crate) struct UiShownPattern {
+    pub(crate) name: String,
+    pub(crate) tab: UiPatternTab,
+    pub(crate) view: PatternView,
+}
+
+impl UiShownPattern {
+    /// The pattern's page shown, read from the set.
+    pub(crate) fn page<'a>(&'a self, document: &'a Document) -> PatternPage<'a> {
+        PatternPage { document, name: &self.name, opened_track: None, view: &self.view }
+    }
+}
+
+/// The pattern a visit's page shows, the tab shown and the view it draws; none for another page.
+pub(crate) fn shown_pattern(document: &Document, visit: &UiPageVisit) -> Option<UiShownPattern> {
+    let name = pattern_name(document, visit)?.to_string();
+    let tab = shown_tab(document, visit)?;
+    Some(UiShownPattern { name, tab, view: tab.view(visit) })
 }
 
 /// The tab of a pattern's page a visit shows; none for another page.
@@ -133,7 +165,7 @@ fn describe(document: &Document, name: &str, visit: &UiPageVisit) -> Option<UiDe
         add_size(&mut described, &page, next);
     } else {
         described.groups.clear();
-        draw(&mut described, &page, next);
+        draw(&mut described, &page, (next, visit.sounding), drawing_room(visit));
     }
     Some(described)
 }
@@ -154,24 +186,39 @@ fn add_size(described: &mut UiDetailsDescription, page: &PatternPage<'_>, last: 
     }
 }
 
-/// The pattern's drawing in the view the tab shows: the steps with every section under its heading, each numbered after
-/// the last target, or the piano roll or a kit's grid.
-fn draw(described: &mut UiDetailsDescription, page: &PatternPage<'_>, last: UiTargetId) {
+/// The pattern's drawing in the view the tab shows, the step sounding where one is, in the room the glass has for it:
+/// the steps with every section under its heading, or the piano roll or a kit's grid; each heading and each drawing numbered after the last target, a
+/// drawing's number standing for the cursor in it.
+fn draw(
+    described: &mut UiDetailsDescription,
+    page: &PatternPage<'_>,
+    (last, sounding): (UiTargetId, Option<usize>),
+    body: Size,
+) {
+    let mut targets = (last.0 + 1..).map(UiTargetId);
+    let mut drawing =
+        |lines: &[Text]| UiCharacterGrid { target: targets.next(), ..character_grid(lines) };
     if page.shown() != PatternShown::Steps {
-        let laid_out = page.laid_out(BODY, BODY.height);
-        let drawn = PatternPage { view: &laid_out, ..*page }.drawn(BODY, None);
-        described.grid = Some(character_grid(&drawn.lines));
+        let laid_out = page.laid_out(body, body.height);
+        let drawn = PatternPage { view: &laid_out, ..*page }.drawn(body, sounding);
+        described.grid = Some(drawing(&drawn.lines));
         return;
     }
-    let steps = page.steps_sections(BODY.width);
-    described.grid = Some(character_grid(&steps.above));
-    described.sections = (last.0 + 1..)
-        .zip(steps.sections)
-        .map(|(target, section)| UiPageSection {
-            target: UiTargetId(target),
+    let steps = page.steps_sections(body.width, sounding);
+    described.grid = Some(drawing(&steps.above));
+    let grids: Vec<UiCharacterGrid> =
+        steps.sections.iter().map(|section| drawing(&section.lines)).collect();
+    described.sections = steps
+        .sections
+        .into_iter()
+        .zip(grids)
+        .zip(&mut targets)
+        .map(|((section, grid), target)| UiPageSection {
+            target,
             title: section.title.to_string(),
+            line: section.heading.text().trim_end().to_string(),
             is_open: section.is_open,
-            grid: character_grid(&section.lines),
+            grid,
         })
         .collect();
 }

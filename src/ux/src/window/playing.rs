@@ -86,7 +86,7 @@ impl UiWindow {
     }
 
     /// What starting to play says in the info bar, a refusal lit.
-    fn say_started(&mut self, started: Option<Result<String, PlayRefusal>>) {
+    pub(crate) fn say_started(&mut self, started: Option<Result<String, PlayRefusal>>) {
         match started {
             Some(Ok(said)) => self.say(said),
             Some(Err(refusal)) => self.show_failure(refusal_text(&refusal)),
@@ -144,7 +144,7 @@ impl UiWindow {
 
     /// A Listen of a pattern or an instrument as Play answers it: refused before it began, lit in the status at once;
     /// failing to play, as a refusal to play.
-    fn listened(
+    pub(crate) fn listened(
         &mut self,
         started: Result<String, ListenRefusal>,
     ) -> Option<Result<String, PlayRefusal>> {

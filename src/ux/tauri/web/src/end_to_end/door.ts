@@ -1006,7 +1006,7 @@ async function run(text: string): Promise<string> {
       return JSON.stringify(pluses());
     case 'Sections':
       return JSON.stringify(
-        [...(shownGlass()?.querySelectorAll('.sections .table-row .cell') ?? [])].map((row) => row.textContent ?? ''),
+        [...(shownGlass()?.querySelectorAll('.sections .section-heading .cell') ?? [])].map((row) => row.textContent ?? ''),
       );
     case 'Button':
       return JSON.stringify(await button(step.hint));

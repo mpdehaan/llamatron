@@ -8,9 +8,41 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-/// The drawing's lines, each character one cell of the glass.
+use crate::window::targets::UiTargetId;
+
+/// The drawing's lines, each character one cell of the glass; the target that stands for it where the page's cursor
+/// can be in it, such as a pattern's steps; and the cells marked as the tracker marks them.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiCharacterGrid {
     pub lines: Vec<String>,
+    pub target: Option<UiTargetId>,
+    pub marks: Vec<UiGridSpan>,
+}
+
+/// Cells of one line of a drawing, from a column, counted from 0, for a width, and how they are marked.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct UiGridSpan {
+    pub line: u32,
+    pub column: u32,
+    pub width: u32,
+    pub mark: UiGridMark,
+}
+
+/// How cells of a drawing are marked: covered by its own cursor, drawn inverted while the page's cursor is in it; lit,
+/// such as the number of the step playing; or blocked, a cell that can hold no value there, filled in the glass's unlit
+/// ink where the tracker draws its mark (the user, 2026-12-14).
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UiGridMark {
+    Cursor,
+    Lit,
+    Blocked,
+}
+
+impl UiCharacterGrid {
+    /// The cells marked so.
+    pub fn marked(&self, mark: UiGridMark) -> impl Iterator<Item = &UiGridSpan> {
+        self.marks.iter().filter(move |span| span.mark == mark)
+    }
 }

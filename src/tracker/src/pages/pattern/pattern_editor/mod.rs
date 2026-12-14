@@ -15,7 +15,6 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::units::seconds_at;
 use llamatron_model::file::constants::file_format::{PatternRowWords, SetSectionWords};
 use llamatron_model::objects::choices::set_section::SetSection;
-use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::{instrument_previews, song};
 use llamatron_session::document::history::Renames;
 use llamatron_session::document::whole_pattern::WholePattern;
@@ -107,25 +106,6 @@ impl PatternEditor {
     fn show_next_view(&mut self, app: &mut App) {
         self.view.show_next(&app.session.document, &self.name);
         app.view.pattern = self.view.clone();
-    }
-
-    fn change_pattern(
-        &self,
-        app: &mut App,
-        change: impl FnOnce(&mut Pattern) -> Result<(), String>,
-    ) {
-        let name = self.name.clone();
-        let mut refusal = None;
-        app.session.document.change_set(|setlist| {
-            if let Some(pattern) = setlist.pattern_mut(&name) {
-                if let Err(problem) = change(pattern) {
-                    refusal = Some(problem);
-                }
-            }
-        });
-        if let Some(refusal) = refusal {
-            app.refuse(&refusal);
-        }
     }
 
     fn whole_pattern_target(&self, app: &App) -> Option<WholePattern> {

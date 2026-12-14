@@ -11,7 +11,7 @@ use ts_rs::TS;
 use crate::actions::UiActionId;
 use crate::description::button_bar::UiBarButton;
 use crate::description::envelope::UiEnvelopeDrawing;
-use crate::description::grid::UiCharacterGrid;
+use crate::description::grid::{UiCharacterGrid, UiGridMark};
 use crate::description::list::{UiListDescription, UiListHeading};
 use crate::window::cursor_place::{UiCursorPlace, UiFieldName};
 use crate::window::targets::UiTargetId;
@@ -36,22 +36,34 @@ pub struct UiDetailsDescription {
     pub buttons: Vec<UiBarButton>,
     pub button_cursor: Option<UiActionId>,
     pub table: Option<UiFieldTable>,
+    pub legend: Vec<UiLegendKey>,
 }
 
-/// A section of a page that opens and closes, as each of the draws' does: its title, whether it is open, and its lines
-/// as the terminal draws them while it is open.
+/// A key of the short legend at the foot of a pattern's drawing (the user, 2026-12-14): its keys as the tracker shows
+/// them, and its action's title.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct UiLegendKey {
+    pub keys: String,
+    pub title: String,
+}
+
+/// A section of a page that opens and closes, as a pattern's steps' do: its title, its heading's line as the terminal
+/// draws it, the box's sides at either end, whether it is open, and its lines as the terminal draws them while it is
+/// open.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiPageSection {
     pub target: UiTargetId,
     pub title: String,
+    pub line: String,
     pub is_open: bool,
     pub grid: UiCharacterGrid,
 }
 
 impl UiDetailsDescription {
     /// Every target with the place it stands for: the sides and tabs, the list's rows, the sections, then the fields,
-    /// group by group and column by column.
+    /// group by group and column by column, and last the drawing that holds its own cursor.
     pub fn places(&self) -> Vec<(UiTargetId, UiCursorPlace)> {
         let labels = self.sides.iter().chain(&self.tabs);
         let mut places: Vec<(UiTargetId, UiCursorPlace)> =
@@ -71,6 +83,9 @@ impl UiDetailsDescription {
         }));
         let cells = self.table.iter().flat_map(UiFieldTable::named_cells);
         places.extend(cells.map(|(name, field)| (field.target, UiCursorPlace::Field(name))));
+        let grids = self.grid.iter().chain(self.sections.iter().map(|section| &section.grid));
+        let drawn = grids.filter(|grid| grid.marked(UiGridMark::Cursor).next().is_some());
+        places.extend(drawn.filter_map(|grid| Some((grid.target?, UiCursorPlace::Drawing))));
         places
     }
 

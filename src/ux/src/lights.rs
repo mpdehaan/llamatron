@@ -75,17 +75,18 @@ impl UiLightReport {
             lights.extend(clips);
         }
         let clock_text = session.transport.playing_clock();
-        let playing_step = pattern.and_then(|pattern| playing_step(session, pattern));
+        let playing_step = pattern
+            .and_then(|pattern| playing_step(session, pattern))
+            .and_then(|step| u32::try_from(step).ok());
         let clock_text = clock_text.unwrap_or_else(|| song_length(session));
         UiLightReport { clock_text, lights, playing_step }
     }
 }
 
 /// The step of a pattern that plays now: in the pattern's Listen, else in a playing clip that plays it.
-fn playing_step(session: &SetSession, pattern: &str) -> Option<u32> {
+pub(crate) fn playing_step(session: &SetSession, pattern: &str) -> Option<usize> {
     let step = session.preview.playing_step(pattern);
-    let step = step.or_else(|| session.transport.playing_step(&session.document, pattern))?;
-    u32::try_from(step).ok()
+    step.or_else(|| session.transport.playing_step(&session.document, pattern))
 }
 
 /// The current song's length, as the clock shows it while nothing plays.

@@ -24,7 +24,7 @@ use crate::pattern_page::header::PatternHeader;
 use crate::pattern_page::roll::Roll;
 use crate::pattern_page::rows::sections::RowSection;
 use crate::pattern_page::rows::{RowName, RowsGridView, RowsViewInputs, PINNED_ROWS};
-use crate::pattern_page::PatternPage;
+use crate::pattern_page::{PatternPage, PatternView, StepsLine};
 
 #[derive(Clone, Copy)]
 struct RollStep {
@@ -56,9 +56,11 @@ pub struct StepsDrawing {
     pub sections: Vec<DrawnSection>,
 }
 
-/// A section of a pattern's steps: its heading, whether it is open, and its lines.
+/// A section of a pattern's steps: its heading's title and its line as drawn, the box's sides at either end, whether it
+/// is open, and its lines.
 pub struct DrawnSection {
     pub title: &'static str,
+    pub heading: Text,
     pub is_open: bool,
     pub lines: Vec<Text>,
 }
@@ -171,13 +173,14 @@ impl PatternPage<'_> {
         }
     }
 
-    /// The steps with every row of every section, the Degree gauge whole, across a width: the lines above the first
-    /// section's heading, and each section's lines below it.
-    pub fn steps_sections(&self, width: usize) -> StepsDrawing {
+    /// The steps with every row of every section, the Degree gauge whole, across a width, the step sounding where one
+    /// is: the lines above the first section's heading, and each section's lines below it.
+    pub fn steps_sections(&self, width: usize, sounding: Option<usize>) -> StepsDrawing {
         let mut rows = self.rows();
         rows.gauge_rows = rows.full_rows();
         let every_row = rows.every_row();
-        let (header, grid) = self.steps_drawn(&rows, &every_row[PINNED_ROWS..], width);
+        let (header, mut grid) = self.steps_drawn(&rows, &every_row[PINNED_ROWS..], width);
+        grid.sounding = sounding;
         let lines = grid.draw(&mut Map::default());
         let starts = grid.heading_lines();
         let first = starts.first().copied().unwrap_or(lines.len());
@@ -188,10 +191,43 @@ impl PatternPage<'_> {
         let mut sections = Vec::new();
         for ((start, end), word) in starts.iter().zip(ends).zip(rows.shown_sections()) {
             let title = RowSection::named(word).map_or(word, RowSection::shown_name);
+            let heading = lines[*start].clone();
             let lines = lines[start + 1..end].to_vec();
-            sections.push(DrawnSection { title, is_open: rows.is_open(word), lines });
+            sections.push(DrawnSection { title, heading, is_open: rows.is_open(word), lines });
         }
         StepsDrawing { above, sections }
+    }
+
+    /// The view with the steps' cursor on the cell a window draws at a line of the steps, across a width, and a
+    /// column; none where no cell is drawn there, such as a label or a rule.
+    pub fn view_on_cell(
+        &self,
+        width: usize,
+        line: StepsLine<'_>,
+        column: usize,
+    ) -> Option<PatternView> {
+        let mut rows = self.rows();
+        rows.gauge_rows = rows.full_rows();
+        let every_row = rows.every_row();
+        let (header, grid) = self.steps_drawn(&rows, &every_row[PINNED_ROWS..], width);
+        let grid_line = match line {
+            StepsLine::Above(line) => line.checked_sub(header.len())?,
+            StepsLine::Section(title, line) => {
+                let words = rows.shown_sections();
+                let titles = words
+                    .iter()
+                    .map(|word| RowSection::named(word).map_or(*word, RowSection::shown_name));
+                let at = titles.zip(grid.heading_lines()).find(|(shown, _)| *shown == title)?.1;
+                at + 1 + line
+            }
+        };
+        let (row, step) = grid.cell_at(grid_line, column)?;
+        let reachable = self.rows().reachable_rows();
+        let at = reachable.iter().position(|each| Some(each) == every_row.get(row))?;
+        let mut view = self.view.clone();
+        view.go_to_row(at);
+        view.go_to_step(step);
+        Some(view)
     }
 
     /// The header over the steps, and the grid of the rows shown, across a width, no step sounding.

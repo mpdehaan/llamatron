@@ -1,22 +1,83 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Steps, asks for and writes the parts of a step's statements.
+//! A step's statements on a pattern's steps, for every front end: a new statement, a part changed, stepped or asked.
 
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
-    DIVIDING_OPERATORS, DRAW_NAMES, OPERATORS, RESULT_COMPARISONS, VALUE_NAMES,
+    Operator, ARITHMETIC_OPERATORS, DIVIDING_OPERATORS, DRAW_NAMES, OPERATORS, PARITY_OPERATORS,
+    RESULT_COMPARISONS, VALUE_NAMES,
 };
 use llamatron_model::schema::tables::pattern_rows::{row_label, MAX_STATEMENT_NUMBER};
-use llamatron_session::pattern_page::rows::{data_text, RowsViewInputs};
+use llamatron_strings::text::marks;
 use llamatron_strings::{errors, messages};
 
-use super::edits::{RowEdit, RowQuestion};
-use super::keys::RowCell;
-use super::RowKeys;
-use crate::pages::pattern::statements::{new_statement, with_operator, with_part};
+use super::edits::{RowCell, RowEdit, RowKeys, RowQuestion};
+use super::{data_text, RowsViewInputs};
+use crate::document::typed::WholeRange;
 use crate::prelude::*;
+
+fn parts_of(operator: &str) -> &'static [&'static str] {
+    if PARITY_OPERATORS.contains(&operator) {
+        &[]
+    } else if ARITHMETIC_OPERATORS.contains(&operator) {
+        &[
+            file_format::StatementPart::VALUE,
+            file_format::StatementPart::COMPARISON,
+            file_format::StatementPart::AGAINST,
+        ]
+    } else {
+        &[file_format::StatementPart::VALUE]
+    }
+}
+
+const NEW_NUMBER: i128 = 0;
+const NEW_DIVISOR: i128 = 1;
+
+fn new_statement(register: &str) -> Data {
+    Data::Map(vec![
+        (Data::text(file_format::StatementPart::REGISTER), Data::text(register)),
+        (Data::text(file_format::StatementPart::OPERATOR), Data::text(Operator::LESS)),
+        (Data::text(file_format::StatementPart::VALUE), Data::Whole(NEW_NUMBER)),
+    ])
+}
+
+fn with_part(statement: &Data, part: &str, value: Data) -> Data {
+    let mut pairs: Vec<(Data, Data)> =
+        statement.as_map().map(<[(Data, Data)]>::to_vec).unwrap_or_default();
+    match pairs.iter_mut().find(|(key, _)| key.as_str() == Some(part)) {
+        Some(pair) => pair.1 = value,
+        None => pairs.push((Data::text(part), value)),
+    }
+    Data::Map(pairs)
+}
+
+/// Keeps the parts that the new operator takes, and fills in the rest.
+fn with_operator(statement: &Data, operator: &str) -> Data {
+    let divides = DIVIDING_OPERATORS.contains(&operator);
+    let new_value = if divides { NEW_DIVISOR } else { NEW_NUMBER };
+    let mut pairs = vec![
+        (
+            Data::text(file_format::StatementPart::REGISTER),
+            statement.get(file_format::StatementPart::REGISTER).cloned().unwrap_or(Data::Null),
+        ),
+        (Data::text(file_format::StatementPart::OPERATOR), Data::text(operator)),
+    ];
+    for part in parts_of(operator) {
+        let starting = match *part {
+            file_format::StatementPart::VALUE => Data::Whole(new_value),
+            file_format::StatementPart::COMPARISON => Data::text(Operator::SAME),
+            _ => Data::Whole(NEW_NUMBER),
+        };
+        let mut value = statement.get(part).cloned().unwrap_or(starting);
+        if divides && *part == file_format::StatementPart::VALUE && value == Data::Whole(0) {
+            value = Data::Whole(new_value);
+        }
+        pairs.push((Data::text(part), value));
+    }
+    Data::Map(pairs)
+}
 
 fn part_choices(part: &str) -> Option<Vec<Option<Data>>> {
     let texts = |names: &[&str]| -> Vec<Option<Data>> {
@@ -34,22 +95,26 @@ fn part_choices(part: &str) -> Option<Vec<Option<Data>>> {
     }
 }
 
-#[derive(Clone)]
-pub(crate) struct StatementChange {
+/// A part of a step's statement of a kind to change, and the statement as it stands.
+#[derive(Clone, Debug, PartialEq)]
+pub struct StatementChange {
     kind: &'static str,
     part: &'static str,
     statement: Option<Data>,
 }
 
-pub(crate) struct StatementQuestion {
-    pub(crate) title: String,
-    pub(crate) change: StatementChange,
-    pub(crate) choices: Option<Vec<Option<Data>>>,
-    pub(crate) current: Option<Data>,
+/// What a statement's part asks: its title, the change an answer makes, its choices where it has them (else a number
+/// is typed), and its value now.
+#[derive(Clone, Debug, PartialEq)]
+pub struct StatementQuestion {
+    pub title: String,
+    pub change: StatementChange,
+    pub choices: Option<Vec<Option<Data>>>,
+    pub current: Option<Data>,
 }
 
 impl StatementQuestion {
-    pub(crate) fn shown_choices(&self) -> Vec<String> {
+    pub fn shown_choices(&self) -> Vec<String> {
         let choices = self.choices.as_deref().unwrap_or_default();
         choices
             .iter()
@@ -57,18 +122,36 @@ impl StatementQuestion {
             .collect()
     }
 
-    pub(crate) fn current_place(&self) -> usize {
+    pub fn current_place(&self) -> usize {
         let choices = self.choices.as_deref().unwrap_or_default();
         choices.iter().position(|choice| *choice == self.current).unwrap_or(0)
     }
 
-    pub(crate) fn current_text(&self) -> String {
+    /// The edit a number typed in answer makes; refused where it is no whole number or lies past the most a statement
+    /// takes either way.
+    pub fn typed(&self, text: &str) -> Result<RowEdit, String> {
+        let range = WholeRange {
+            lowest: -MAX_STATEMENT_NUMBER,
+            highest: MAX_STATEMENT_NUMBER,
+            refusal: errors::ERR_ROW_OUT_OF_RANGE,
+        };
+        let number = range.whole(text, &self.title)?;
+        Ok(self.change.with_value(Some(Data::whole(number))))
+    }
+
+    /// The edit the choice of a row of its picker makes.
+    pub fn chosen(&self, row: usize) -> RowEdit {
+        let choices = self.choices.as_deref().unwrap_or_default();
+        self.change.with_value(choices.get(row).cloned().flatten())
+    }
+
+    pub fn current_text(&self) -> String {
         self.current.as_ref().map(data_text).unwrap_or_default()
     }
 }
 
 impl StatementChange {
-    pub(crate) fn with_value(&self, chosen: Option<Data>) -> RowEdit {
+    pub fn with_value(&self, chosen: Option<Data>) -> RowEdit {
         let (kind, part) = (self.kind, self.part);
         let stored = match (part, self.statement.clone(), chosen) {
             (file_format::StatementPart::REGISTER, _, None) => None,

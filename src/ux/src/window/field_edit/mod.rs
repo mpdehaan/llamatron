@@ -62,13 +62,25 @@ pub enum UiFieldInput {
     Prompt,
 }
 
-/// The digits typed into a field so far, and the undo steps made before its first, so that the number's digits are
-/// one step.
+/// The digits typed into a field, or on a row of a pattern's steps, so far, and the undo steps made before its first,
+/// so that the number's digits are one step.
 #[derive(Clone, PartialEq)]
 pub struct UiTypedDigits {
-    field: UiFieldName,
+    place: UiCursorPlace,
     text: String,
     steps_before: u64,
+}
+
+impl UiTypedDigits {
+    /// The digits typed on a place so far, a step having been made before them.
+    pub fn on(place: UiCursorPlace, text: String, steps_before: u64) -> UiTypedDigits {
+        UiTypedDigits { place, text, steps_before }
+    }
+
+    /// The digits typed so far on a place; none where they were typed elsewhere.
+    pub fn text_on(&self, place: &UiCursorPlace) -> Option<&str> {
+        (self.place == *place).then_some(self.text.as_str())
+    }
 }
 
 /// A drag along a gauge as it began: where the pointer was along the gauge, the steps of `[` and `]` it has moved the
@@ -256,11 +268,15 @@ impl UiWindow {
         let steps = self.session.document.undo_step_count();
         let visit = self.trail.top_mut();
         let typed = match visit.typed.take() {
-            Some(mut typed) if typed.field == name => {
+            Some(mut typed) if typed.place == UiCursorPlace::Field(name.clone()) => {
                 typed.text.push(digit);
                 typed
             }
-            _ => UiTypedDigits { field: name, text: digit.to_string(), steps_before: steps },
+            _ => UiTypedDigits {
+                place: UiCursorPlace::Field(name),
+                text: digit.to_string(),
+                steps_before: steps,
+            },
         };
         if steps > typed.steps_before {
             self.session.document.continue_edit();

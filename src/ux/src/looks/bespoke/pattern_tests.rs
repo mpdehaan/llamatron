@@ -2,10 +2,12 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A pattern's page on the wizard's song: its tabs by its kind, Details's fields, Tab going round the tabs, and the
-//! steps' sections opened and closed.
+//! steps' sections opened and closed, each heading standing in the box.
 
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_session::document::Document;
+use llamatron_session::drawing::boxes::Weight;
+use llamatron_session::drawing::frame::Frame;
 use llamatron_session::set_session::SetSession;
 use llamatron_session::testing::fixtures;
 use llamatron_strings::text::labels::{
@@ -14,12 +16,16 @@ use llamatron_strings::text::labels::{
 };
 
 use super::*;
+use crate::description::grid::UiGridMark;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::keys::constants::{ENTER, ESCAPE, RIGHT_BRACKET, TAB};
 use crate::testing::constants::WIZARD_SEED;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 use crate::window::UiWindow;
+
+/// The two states a section's heading is checked in: as it opens the page, then flipped by ENTER.
+const SECTION_STATES: [(); 2] = [(); 2];
 
 fn wizard_song() -> Document {
     fixtures::wizard_song(fixtures::arena_rock(), WIZARD_SEED)
@@ -120,4 +126,59 @@ fn enter_on_a_section_of_a_patterns_steps_opens_and_closes_it() {
     assert_eq!(is_open(&reader, closed), Some(true));
     reader.press(ENTER);
     assert_eq!(is_open(&reader, closed), Some(false));
+}
+
+/// Every heading of every pattern's steps stands in the box: its line carries the box's side at its left and at its
+/// right end, closed and open alike (the user, 2026-12-14).
+#[test]
+fn every_section_heading_of_the_steps_carries_the_boxs_sides_closed_and_open() {
+    let document = wizard_song();
+    let side = Frame::new(Weight::Light).bar();
+    let sections = |reader: &UiDescriptionReader| {
+        reader.details().map(|page| page.sections.clone()).unwrap_or_default()
+    };
+    for name in document.names_of(SetSectionWords::PATTERNS) {
+        let mut reader = on_pattern(&name);
+        if !reader.click(MSG_WINDOW_GRID_TAB, UiClickCount::Single) {
+            continue;
+        }
+        for section in sections(&reader) {
+            for _ in SECTION_STATES {
+                let shown = sections(&reader).into_iter().find(|each| each.title == section.title);
+                let shown = shown.expect("the section stays");
+                let at = format!("{name}: {} ({})", shown.title, shown.is_open);
+                assert!(shown.line.starts_with(side), "{at} has no left side: {:?}", shown.line);
+                assert!(shown.line.ends_with(side), "{at} has no right side: {:?}", shown.line);
+                assert!(reader.click(&section.title, UiClickCount::Single));
+                reader.press(ENTER);
+            }
+        }
+    }
+}
+
+/// On every pattern's Grid, a cell that can hold no value there, such as a rest's octave, is filled as blocked with no
+/// mark drawn in it, the tracker's mark left out; and the wizard's songs have such cells.
+#[test]
+fn a_cell_that_holds_no_value_is_filled_with_no_mark() {
+    let document = wizard_song();
+    let mut blocked = 0;
+    for name in document.names_of(SetSectionWords::PATTERNS) {
+        let mut reader = on_pattern(&name);
+        if !reader.click(MSG_WINDOW_GRID_TAB, UiClickCount::Single) {
+            continue;
+        }
+        let page = reader.details().cloned().expect("the pattern's page");
+        let grids = page.grid.iter().chain(page.sections.iter().map(|section| &section.grid));
+        for grid in grids {
+            for span in grid.marked(UiGridMark::Blocked) {
+                let line =
+                    grid.lines.get(span.line as usize).map(String::as_str).unwrap_or_default();
+                let cell: String =
+                    line.chars().skip(span.column as usize).take(span.width as usize).collect();
+                assert!(cell.trim().is_empty(), "{name} draws {cell:?} in a blocked cell");
+            }
+            blocked += grid.marked(UiGridMark::Blocked).count();
+        }
+    }
+    assert!(blocked > 0, "no pattern's Grid has a blocked cell");
 }

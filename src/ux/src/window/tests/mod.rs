@@ -560,8 +560,8 @@ fn light_state(window: &UiWindow, light: UiLightId) -> Option<UiLightState> {
 }
 
 /// How long a test of playing waits for a light, step by step: a second in all.
-const WAIT_STEP_MILLISECONDS: u64 = 10;
-const WAIT_STEPS: usize = 100;
+pub(super) const WAIT_STEP_MILLISECONDS: u64 = 10;
+pub(super) const WAIT_STEPS: usize = 100;
 
 /// Tick the window, as its thread does between inputs, until a light comes to a state; whether it came within a
 /// second, the player's clock being the sender's own.
@@ -1122,7 +1122,7 @@ fn left_from_a_field_lands_on_a_row_of_a_mode_just_chosen_and_the_page_stays() {
 fn shown_details(window: &mut UiWindow) -> Option<UiDetailsDescription> {
     window.described.page = None;
     match window.description().page {
-        Some(UiPageDescription::Details(details)) => Some(details),
+        Some(UiPageDescription::Details(details)) => Some(*details),
         _ => None,
     }
 }

@@ -14,11 +14,11 @@ use crate::description::button_bar::UiBarButton;
 use crate::description::details::{
     UiColumnDescription, UiColumnFrame, UiColumnGroupDescription, UiColumnMeasure,
     UiDetailsDescription, UiFieldChoice, UiFieldChoices, UiFieldControl, UiFieldDescription,
-    UiFieldTable, UiFieldTableRow, UiPageColor, UiPageSection, UiPageStripe, UiTabBoxMeasure,
-    UiTabId, UiTabLabel, UiTextArea,
+    UiFieldTable, UiFieldTableRow, UiLegendKey, UiPageColor, UiPageSection, UiPageStripe,
+    UiTabBoxMeasure, UiTabId, UiTabLabel, UiTextArea,
 };
 use crate::description::envelope::{UiDrawnPoint, UiDrawnStage, UiEnvelopeDrawing, UiNotePart};
-use crate::description::grid::UiCharacterGrid;
+use crate::description::grid::{UiCharacterGrid, UiGridMark, UiGridSpan};
 use crate::description::list::{UiListCell, UiListDescription, UiListHeading, UiListRow};
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::{
@@ -32,8 +32,8 @@ use crate::lights::{UiLightId, UiLightReading, UiLightReport, UiLightState};
 use crate::window::glass::UiGlassColor;
 use crate::window::input::{
     UiChosenAction, UiChosenPath, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile,
-    UiKeyRegion, UiKeyStroke, UiModifiers, UiPointerButton, UiPointerPress, UiRegionClick,
-    UiTextEntry, UiUserInput,
+    UiGlassRoom, UiGridCell, UiKeyRegion, UiKeyStroke, UiModifiers, UiPointerButton,
+    UiPointerPress, UiRegionClick, UiTextEntry, UiUserInput,
 };
 use crate::window::targets::UiTargetId;
 
@@ -46,7 +46,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 74] = [
+const DECLARATIONS: [fn(&Config) -> String; 79] = [
     UiWindowDescription::decl,
     UiBootDescription::decl,
     UiBootTimes::decl,
@@ -70,6 +70,9 @@ const DECLARATIONS: [fn(&Config) -> String; 74] = [
     UiDetailsDescription::decl,
     UiPageStripe::decl,
     UiCharacterGrid::decl,
+    UiGridSpan::decl,
+    UiGridMark::decl,
+    UiLegendKey::decl,
     UiPageSection::decl,
     UiPageColor::decl,
     UiTabLabel::decl,
@@ -111,6 +114,7 @@ const DECLARATIONS: [fn(&Config) -> String; 74] = [
     UiKeyStroke::decl,
     UiModifiers::decl,
     UiPointerPress::decl,
+    UiGridCell::decl,
     UiRegionClick::decl,
     UiKeyRegion::decl,
     UiPointerButton::decl,
@@ -121,6 +125,7 @@ const DECLARATIONS: [fn(&Config) -> String; 74] = [
     UiChosenAction::decl,
     UiDroppedFile::decl,
     UiChosenPath::decl,
+    UiGlassRoom::decl,
 ];
 
 /// Every type the page reads or sends, after the file's header.

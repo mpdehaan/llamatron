@@ -7,6 +7,7 @@ use llamatron_session::pattern_page::PatternView;
 
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::field_edit::{UiDragStart, UiTypedDigits};
+use crate::window::input::UiGlassRoom;
 use crate::window::page_address::UiPageAddress;
 
 /// The kit's voice a page shows the settings of as it opens.
@@ -19,9 +20,9 @@ pub struct UiPageTrail {
 }
 
 /// One page open, the cursor's place on it, none until the page first puts it somewhere, the title of the tab it
-/// shows, none for its first, on a pattern's page the view it shows with its cursors and sections open, on a kit's
-/// Instrument side the voice whose settings it shows, by its number from 1, and the digits being typed into a field or
-/// the drag along a gauge going on, where one is.
+/// shows, none for its first, on a pattern's page the view it shows with its cursors and sections open and the step
+/// that sounded as the window last described it, on a kit's Instrument side the voice whose settings it shows, by its
+/// number from 1, and the digits being typed into a field or the drag along a gauge going on, where one is.
 #[derive(Clone, PartialEq)]
 pub struct UiPageVisit {
     pub address: UiPageAddress,
@@ -29,8 +30,10 @@ pub struct UiPageVisit {
     pub tab: Option<String>,
     pub pattern: PatternView,
     pub kit_voice: usize,
+    pub sounding: Option<usize>,
     pub typed: Option<UiTypedDigits>,
     pub drag: Option<UiDragStart>,
+    pub room: Option<UiGlassRoom>,
 }
 
 impl UiPageVisit {
@@ -42,8 +45,10 @@ impl UiPageVisit {
             tab: None,
             pattern: PatternView::default(),
             kit_voice: FIRST_VOICE,
+            sounding: None,
             typed: None,
             drag: None,
+            room: None,
         }
     }
 }
@@ -72,7 +77,18 @@ impl UiPageTrail {
     pub fn open(&mut self, address: UiPageAddress) {
         match self.over.iter().position(|visit| visit.address == address) {
             Some(at) => self.over.truncate(at + 1),
-            None => self.over.push(UiPageVisit::of(address)),
+            None => {
+                let room = self.top().room;
+                self.over.push(UiPageVisit { room, ..UiPageVisit::of(address) });
+            }
+        }
+    }
+
+    /// The room the page's glass has for a drawing, as the page measured it, on every page open.
+    pub fn set_room(&mut self, room: UiGlassRoom) {
+        self.arrange.room = Some(room);
+        for visit in &mut self.over {
+            visit.room = Some(room);
         }
     }
 

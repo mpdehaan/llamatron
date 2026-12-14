@@ -12,10 +12,13 @@ pub mod pattern;
 mod scale;
 
 use llamatron_session::document::Document;
+use llamatron_session::drawing::style::Style;
 use llamatron_session::drawing::text::Text;
+use llamatron_session::drawing::{Styles, SPACE};
+use llamatron_strings::text::marks::MSG_BLOCKED_CELL;
 
 use crate::description::details::{UiDetailsDescription, UiPageStripe, UiTabBoxMeasure};
-use crate::description::grid::UiCharacterGrid;
+use crate::description::grid::{UiCharacterGrid, UiGridMark, UiGridSpan};
 use crate::description::sidebar::UiModeId;
 use crate::looks::generator_page::GENERATOR_PAGE;
 use crate::looks::mixers_page::MIXERS_PAGE;
@@ -46,9 +49,43 @@ pub fn describe_bespoke(document: &Document, visit: &UiPageVisit) -> Option<UiDe
     (page.describe)(document, name, visit)
 }
 
-/// Drawn lines as the glass shows them, a character a cell, each line's trailing blanks left out.
+/// Drawn lines as the glass shows them, a character a cell, each line's trailing blanks left out but those its cursor
+/// covers or fills; the cells drawn reversed, the drawing's cursor; those drawn in the read head's color, lit; and a
+/// cell the tracker draws blocked, its mark left out, blocked.
 pub fn character_grid(lines: &[Text]) -> UiCharacterGrid {
-    UiCharacterGrid { lines: lines.iter().map(|line| line.text().trim_end().to_string()).collect() }
+    let read_head = Style::parse(Styles::READ_HEAD);
+    let dim = Style::parse(Styles::DIM);
+    let mut grid = UiCharacterGrid { lines: Vec::new(), target: None, marks: Vec::new() };
+    for (line, text) in (0..).zip(lines) {
+        let mut column = 0;
+        let mut shown = String::new();
+        for segment in text.segments() {
+            let width = segment.text.chars().count() as u32;
+            let is_reversed = segment.style.is_on(Styles::REVERSE);
+            let is_blocked =
+                (is_reversed || segment.style == dim) && segment.text.trim() == MSG_BLOCKED_CELL;
+            let mark = if is_reversed {
+                Some(UiGridMark::Cursor)
+            } else if is_blocked {
+                Some(UiGridMark::Blocked)
+            } else {
+                (segment.style == read_head).then_some(UiGridMark::Lit)
+            };
+            grid.marks.extend(mark.map(|mark| UiGridSpan { line, column, width, mark }));
+            let drawn = if is_blocked { SPACE.repeat(width as usize) } else { segment.text };
+            shown.push_str(&drawn);
+            column += width;
+        }
+        let filled = grid.marked(UiGridMark::Cursor).chain(grid.marked(UiGridMark::Blocked));
+        let filled_end = filled
+            .filter(|span| span.line == line)
+            .map(|span| (span.column + span.width) as usize)
+            .max()
+            .unwrap_or(0);
+        let kept = shown.trim_end().chars().count().max(filled_end);
+        grid.lines.push(shown.chars().take(kept).collect());
+    }
+    grid
 }
 
 /// A page of a stripe and a drawing alone.
@@ -66,6 +103,7 @@ pub fn drawn_page(stripe: UiPageStripe, grid: UiCharacterGrid) -> UiDetailsDescr
         buttons: Vec::new(),
         button_cursor: None,
         table: None,
+        legend: Vec::new(),
     }
 }
 

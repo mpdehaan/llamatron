@@ -119,6 +119,19 @@ impl SetSession {
         })
     }
 
+    /// Hear one voice of a kit pattern's instrument at a velocity, as the pattern's Listen would play it; refused where
+    /// the pattern cannot be heard.
+    pub fn hear_voice(
+        &mut self,
+        listened: &PatternToHear,
+        voice: (i64, i64),
+    ) -> Result<(), ListenRefusal> {
+        if let Some(refusal) = PatternPreview::refusal(&self.document, listened) {
+            return Err(ListenRefusal::Refused(refusal));
+        }
+        self.preview.play_voice(&self.document, listened, voice).map_err(ListenRefusal::CannotPlay)
+    }
+
     /// Listen to a scale once, a note a beat on the way up from its root to the octave above, through the Default
     /// Preview Instrument (1485 B); answered with what to say, in the words a pattern's Listen says.
     pub fn listen_to_scale(&mut self, scale: &str) -> Result<String, ListenRefusal> {

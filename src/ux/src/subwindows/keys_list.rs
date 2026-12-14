@@ -7,12 +7,13 @@
 //! ESC and Space or ENTER among them for what they do there (the user, 2026-12-14).
 
 use llamatron_strings::text::window::{
-    MSG_WINDOW_KEYS_ENTER, MSG_WINDOW_KEYS_GLOBAL, MSG_WINDOW_KEYS_THIS_SCREEN,
+    MSG_WINDOW_KEYS_EDIT, MSG_WINDOW_KEYS_GLOBAL, MSG_WINDOW_KEYS_OPEN, MSG_WINDOW_KEYS_THIS_SCREEN,
 };
 
 use crate::actions::{screens_keys, taking_keys, UiActionOwner, UiActionScope, UiUserAction};
 use crate::description::list::UiListDescription;
 use crate::keys::chords::UiKeyChord;
+use crate::window::page_address::UiPageAddress;
 use crate::window::UiWindow;
 
 /// The first of the keys list's targets, past every page's.
@@ -30,9 +31,9 @@ pub const KEY_COLUMNS: usize = 1 + SCREEN_COLUMNS;
 type UiKeyCells = [String; CELLS_A_KEY];
 
 /// The keys list for the screen shown: GLOBAL's keys in its column, THIS SCREEN's split evenly between its two, the first
-/// holding the one more where they are odd, ENTER among them where the page or the sidebar takes it and no action acts
-/// on it there;
-/// each column a key's keys and its title, a column's heading reaching over its titles where it is the wider.
+/// holding the one more where they are odd; a key two actions share listed once, titled by what it does where the
+/// cursor is (1508 A), ENTER by the page's or the sidebar's own act where no action acts on it there; each column a
+/// key's keys and its title, a column's heading reaching over its titles where it is the wider.
 pub fn keys_list(window: &UiWindow) -> UiListDescription {
     let (screen, global): (Vec<&UiUserAction>, Vec<&UiUserAction>) = screens_keys(window)
         .into_iter()
@@ -44,11 +45,13 @@ pub fn keys_list(window: &UiWindow) -> UiListDescription {
         };
         actions.iter().map(cell).collect()
     };
-    let is_enter_taken = taking_keys(window).any(|action| action.keys.contains(&UiKeyChord::ENTER));
+    let enter = enter_title(window);
+    let is_enter = |action: &&&UiUserAction| action.keys.contains(&UiKeyChord::ENTER);
+    let screen: Vec<&UiUserAction> =
+        screen.iter().filter(|action| enter.is_none() || !is_enter(action)).copied().collect();
     let mut screen = cells(&screen);
-    let is_enter_moved = matches!(window.key_scope(), UiActionScope::Page | UiActionScope::Sidebar);
-    if is_enter_moved && !is_enter_taken {
-        screen.push([UiKeyChord::ENTER.shown.to_string(), MSG_WINDOW_KEYS_ENTER.to_string()]);
+    if let Some(title) = enter {
+        screen.push([UiKeyChord::ENTER.shown.to_string(), title.to_string()]);
     }
     let half = screen.len().div_ceil(SCREEN_COLUMNS);
     let columns = [cells(&global), screen[..half].to_vec(), screen[half..].to_vec()];
@@ -69,6 +72,22 @@ pub fn keys_list(window: &UiWindow) -> UiListDescription {
         }
     }
     list
+}
+
+/// What ENTER does where the page or the sidebar takes it, no action acting on it there: opens what the cursor is on,
+/// on Arrange or in the sidebar, or edits the cursor's field on another page; none where an action takes it.
+fn enter_title(window: &UiWindow) -> Option<&'static str> {
+    if taking_keys(window).any(|action| action.keys.contains(&UiKeyChord::ENTER)) {
+        return None;
+    }
+    match window.key_scope() {
+        UiActionScope::Sidebar => Some(MSG_WINDOW_KEYS_OPEN),
+        UiActionScope::Page if *window.page_address() == UiPageAddress::Arrange => {
+            Some(MSG_WINDOW_KEYS_OPEN)
+        }
+        UiActionScope::Page => Some(MSG_WINDOW_KEYS_EDIT),
+        _ => None,
+    }
 }
 
 /// The columns' headings, a key's two cells each: GLOBAL over its keys, THIS SCREEN over its first column's keys, none

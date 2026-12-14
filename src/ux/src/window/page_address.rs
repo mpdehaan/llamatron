@@ -60,7 +60,15 @@ impl UiPageAddress {
 
     /// Whether the page is a pattern's.
     pub fn is_pattern(&self) -> bool {
-        matches!(self, UiPageAddress::Item { mode: UiModeId::Patterns, .. })
+        self.pattern_name().is_some()
+    }
+
+    /// The name of the pattern whose page this is; none for another page.
+    pub fn pattern_name(&self) -> Option<&str> {
+        match self {
+            UiPageAddress::Item { mode: UiModeId::Patterns, name } => Some(name),
+            _ => None,
+        }
     }
 
     /// The page on what it showed under its new name, where an edit or an undo renamed it.

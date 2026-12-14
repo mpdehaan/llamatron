@@ -11,7 +11,7 @@ use crate::window::targets::UiTargetId;
 
 /// One input: a key, a click or a drag on a target, a click on a region where nothing is to be clicked, text typed
 /// into a target, an action chosen from the menu bar or a button, a file dropped on the window, a file chosen in the
-/// system's chooser, or the window's close button.
+/// system's chooser, the room the page's glass has for a drawing, or the window's close button.
 #[derive(Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "kind", deny_unknown_fields)]
 pub enum UiUserInput {
@@ -23,7 +23,17 @@ pub enum UiUserInput {
     Action(UiChosenAction),
     Dropped(UiDroppedFile),
     Chosen(UiChosenPath),
+    Room(UiGlassRoom),
     Closing,
+}
+
+/// The room the page's glass has for a drawing, such as the piano roll, in its cells: the lines and the characters of
+/// a line that show without scrolling, measured by the page whenever they change.
+#[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct UiGlassRoom {
+    pub lines: u16,
+    pub columns: u16,
 }
 
 /// An action chosen from the menu bar or pressed as a button.
@@ -73,7 +83,7 @@ pub struct UiModifiers {
     pub command: bool,
 }
 
-/// A click on a target: which button, one click or two, and the modifiers held.
+/// A click on a target: which button, one click or two, the modifiers held, and on a drawing the character clicked.
 #[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiPointerPress {
@@ -81,6 +91,15 @@ pub struct UiPointerPress {
     pub button: UiPointerButton,
     pub clicks: UiClickCount,
     pub modifiers: UiModifiers,
+    pub cell: Option<UiGridCell>,
+}
+
+/// A character of a drawing, by its line from the drawing's top and its column from its left, both from 0.
+#[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct UiGridCell {
+    pub line: u32,
+    pub column: u32,
 }
 
 /// A click on a region that takes the keys, where nothing is to be clicked, such as a pattern's drawing: the keys go

@@ -16,7 +16,7 @@ use crate::window::targets::{UiTargetId, UiTargetTable};
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "look", deny_unknown_fields)]
 pub enum UiPageDescription {
-    Details(UiDetailsDescription),
+    Details(Box<UiDetailsDescription>),
     List(UiListDescription),
     Arrange(UiArrangeDescription),
 }

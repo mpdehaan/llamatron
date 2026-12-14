@@ -7,11 +7,11 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::file::constants::file_format::{SetSectionWords, STEP_SIZE_CHOICES};
 use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::pattern::{
-    Pattern, DIRECTION, MAX_SCALE_LENGTH, MAX_STEPS, MAX_STEP_SIZE, MIN_SCALE_LENGTH, MIN_STEPS,
-    SCALE_LENGTH, STEP_SIZE, TIME_SIGNATURE,
+    Pattern, DIRECTION, ENTRY_SIZE, MAX_SCALE_LENGTH, MAX_STEPS, MAX_STEP_SIZE, MIN_SCALE_LENGTH,
+    MIN_STEPS, SCALE_LENGTH, STEP_SIZE, TIME_SIGNATURE,
 };
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_model::values::tables::time_signature::{MAX_BEATS, MIN_BEATS, UNITS_LISTED};
@@ -76,6 +76,11 @@ impl Reconfiguration {
     }
 }
 
+/// The entry sizes a pattern's Entry size offers after the song's: every step size a step may have.
+pub fn entry_sizes() -> Vec<Rational> {
+    STEP_SIZE_CHOICES.iter().filter_map(|choice| Rational::parse(choice).ok()).collect()
+}
+
 /// The steps a pattern may have, as Size asks for them.
 pub const STEPS_RANGE: WholeRange =
     WholeRange { lowest: MIN_STEPS, highest: MAX_STEPS, refusal: errors::ERR_STEPS_OUT_OF_RANGE };
@@ -138,6 +143,27 @@ impl Document {
     pub fn set_pattern_steps(&mut self, name: &str, steps: i64) -> Result<(), String> {
         self.change_pattern(name, |pattern| {
             pattern.set_steps(i128::from(steps)).map_err(|problem| problem.error.into_message())
+        })
+    }
+
+    /// Puts a blank step into a pattern before a step, the steps after it moving on one.
+    pub fn insert_pattern_step(&mut self, name: &str, step: usize) -> Result<(), String> {
+        self.change_pattern(name, |pattern| {
+            pattern.insert_step(step).map_err(|problem| problem.error.into_message())
+        })
+    }
+
+    /// Takes a step out of a pattern, the steps after it moving back one.
+    pub fn remove_pattern_step(&mut self, name: &str, step: usize) -> Result<(), String> {
+        self.change_pattern(name, |pattern| {
+            pattern.remove_step(step).map_err(|problem| problem.error.into_message())
+        })
+    }
+
+    /// Sets a pattern's entry size; none gives it back to the song's.
+    pub fn set_entry_size(&mut self, name: &str, size: Option<Rational>) -> Result<(), String> {
+        self.change_pattern(name, |pattern| {
+            pattern.set(&ENTRY_SIZE, size).map_err(ValueError::into_message)
         })
     }
 

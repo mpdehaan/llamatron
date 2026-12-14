@@ -4,8 +4,10 @@
 //! A pattern's steps view: which rows it has, and what they read from the pattern.
 
 mod drawing;
+pub mod edits;
 mod fitting;
 pub mod sections;
+pub mod statements;
 mod text;
 
 use llamatron_core::data::Data;
@@ -353,18 +355,15 @@ impl<'a> RowsViewInputs<'a> {
         Some(parts)
     }
 
-    pub fn blocked(&self, row: &RowName, step: usize) -> bool {
-        let RowName::Row(name) = row else {
-            return false;
-        };
-        if *name == PatternRowWords::TIE {
+    pub fn blocked(&self, name: &str, step: usize) -> bool {
+        if name == PatternRowWords::TIE {
             return self.is_note(step);
         }
-        if *name == PatternRowWords::TENSION
-            || *name == PatternRowWords::INVERSION
-            || *name == PatternRowWords::CHORD_SCALE
+        if name == PatternRowWords::TENSION
+            || name == PatternRowWords::INVERSION
+            || name == PatternRowWords::CHORD_SCALE
         {
-            let chorded = *name == PatternRowWords::CHORD_SCALE
+            let chorded = name == PatternRowWords::CHORD_SCALE
                 || value(self.pattern, PatternRowWords::CHORD, step).is_some();
             return !self.is_note(step) || !chorded;
         }

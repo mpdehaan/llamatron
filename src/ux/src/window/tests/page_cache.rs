@@ -35,7 +35,13 @@ fn click(window: &mut UiWindow, place: &UiCursorPlace) {
     let button = UiPointerButton::Main;
     let modifiers = UiModifiers::default();
     let clicks = UiClickCount::Single;
-    window.perform(UiUserInput::Pointer(UiPointerPress { target, button, clicks, modifiers }));
+    window.perform(UiUserInput::Pointer(UiPointerPress {
+        target,
+        button,
+        clicks,
+        modifiers,
+        cell: None,
+    }));
     if window.has_subwindow() {
         window.perform(key("Escape"));
     }

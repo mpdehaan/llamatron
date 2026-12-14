@@ -29,7 +29,7 @@ const ONLY_PAGES: &str = "TOUR_PAGES";
 /// The place the tour starts at, named as a stop.
 const ARRANGE: &str = "Arrange";
 /// The tab of a pattern's page that shows its steps, and the marks of an open and a closed section before its title.
-const STEPS_TAB: &str = "Grid";
+pub(crate) const STEPS_TAB: &str = "Grid";
 const OPEN_MARK: &str = "-";
 const CLOSED_MARK: &str = "+";
 

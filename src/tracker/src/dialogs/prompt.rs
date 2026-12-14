@@ -3,11 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A dialog with a line to type on, and the functions that hold a typed integer or length to the pattern grid's limits.
 
-use llamatron_math::Rational;
-use llamatron_session::document::typed::{typed_length as session_typed_length, WholeRange};
 use llamatron_session::drawing::text::cell_width;
 use llamatron_session::drawing::{Styles, SPACE};
-use llamatron_strings::errors;
 
 use super::DialogAnswer;
 use crate::keybindings::{KeyClass, PromptDialog as PromptKeys};
@@ -114,38 +111,6 @@ impl Dialog for PromptDialog {
         )
         .drawn(width)
     }
-}
-
-/// The integers a prompt takes, and the row a refusal of another names.
-pub(crate) struct IntegerRange {
-    range: WholeRange,
-    row: String,
-}
-
-impl IntegerRange {
-    /// From `lowest` to `highest`, another refused with `refusal`.
-    pub(crate) fn refused_as(lowest: i64, highest: i64, refusal: &'static str) -> IntegerRange {
-        IntegerRange { range: WholeRange { lowest, highest, refusal }, row: String::new() }
-    }
-
-    /// The integers a row takes, another refused by the row's name.
-    pub(crate) fn of_row(row: &str, lowest: i64, highest: i64) -> IntegerRange {
-        let row = row.to_string();
-        IntegerRange {
-            row,
-            ..IntegerRange::refused_as(lowest, highest, errors::ERR_ROW_OUT_OF_RANGE)
-        }
-    }
-
-    /// Refuses text that is not an integer, or not one of these, on the status line, and returns None.
-    pub(crate) fn typed(&self, app: &mut App, text: &str) -> Option<i64> {
-        self.range.whole(text, &self.row).map_err(|refusal| app.refuse(&refusal)).ok()
-    }
-}
-
-/// Refuses text that is not a length, or that is out of range, on the status line, and returns None.
-pub(crate) fn typed_length(app: &mut App, text: &str, longest: Rational) -> Option<Rational> {
-    session_typed_length(text, longest).map_err(|refusal| app.refuse(&refusal)).ok()
 }
 
 static KEYS: KeyTable<PromptDialog> = KeyTable {

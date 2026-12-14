@@ -8,6 +8,7 @@ use llamatron_model::file::constants::file_format::{PROGRESSION_CHORDS, TENSIONS
 use llamatron_model::objects::generators::chords::{
     MAX_PROGRESSION_DEGREE, MAX_PROGRESSION_INVERSION, MIN_PROGRESSION_DEGREE,
 };
+use llamatron_session::music::scale_types::SCALE_TYPES_IN_ORDER;
 
 use super::{
     ChordsEditor, ACCIDENTAL_CYCLE, ACCIDENTAL_ROW, CHORD_ROW, INVERSION_ROW, QUALITY_ROW,
@@ -16,7 +17,6 @@ use super::{
 use crate::keybindings::ChordsEditor as Keys;
 use crate::pages::one_row_editor::{on_every_step, RowPress, StepKeyEntry};
 use crate::prelude::*;
-use crate::tables::choices::scales::SCALE_TYPES_IN_ORDER;
 
 fn choices_to_step(choices: &[&str]) -> Vec<String> {
     choices.iter().filter(|choice| !choice.is_empty()).map(|choice| choice.to_string()).collect()

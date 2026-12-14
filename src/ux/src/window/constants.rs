@@ -9,3 +9,5 @@ pub(crate) const CELLS_UNIT: &str = "ch";
 pub const STRESS_TABLE_OPTION: &str = "--stress-table";
 /// What every option starts with, which a set's path never does.
 pub(crate) const OPTION_START: &str = "--";
+/// The keys that put a drum's note on a pattern's steps, by its letter.
+pub(crate) const NOTE_LETTERS: &str = "abcdefg";

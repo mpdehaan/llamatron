@@ -7,7 +7,7 @@ use llamatron_math::constants::units::PAIR;
 use llamatron_midi::drums::GmDrum;
 use llamatron_model::file::constants::file_format::SectionKindWords;
 use llamatron_model::objects::kit_hits::KitHit;
-use llamatron_screen_reader::reader::{go_to, press, Screen};
+use llamatron_screen_reader::reader::{go_down_to, go_to, go_up_to, press, Screen};
 use llamatron_strings::legends;
 use llamatron_synthesis::constants::spec::DRUMS;
 use llamatron_synthesis::synth::oscillators::kit::text::MSG_KIT_VOICE_NAMES;
@@ -106,7 +106,9 @@ fn the_lanes_change_the_hits_of_the_voice_under_the_cursor() {
     let mut tracker = on_the_snare();
     press(&mut tracker, &Keys::TO_LANES);
     press(&mut tracker, &Keys::MORE);
-    go_to(&mut tracker, &[labels::MSG_CHANCE_LANE]);
+    // The lanes stand under the voices in one column (1492 A): the walk goes down from the first lane, staying on the
+    // snare.
+    go_down_to(&mut tracker, labels::MSG_CHANCE_LANE);
     assert!(!Screen::of(&tracker).has_key(&Keys::CLEAR));
     press(&mut tracker, &Keys::LESS);
     let changed = hit(&tracker, GmDrum::SNARE, SNARE_STEP).expect("the snare's hit");
@@ -115,7 +117,7 @@ fn the_lanes_change_the_hits_of_the_voice_under_the_cursor() {
     press(&mut tracker, &Keys::CLEAR);
     let changed = hit(&tracker, GmDrum::SNARE, SNARE_STEP).expect("the snare's hit");
     assert_eq!(changed.chance, None);
-    go_to(&mut tracker, &[&KitLane::Accent.label()]);
+    go_up_to(&mut tracker, &KitLane::Accent.label());
     press(&mut tracker, &Keys::TOGGLE);
     let changed = hit(&tracker, GmDrum::SNARE, SNARE_STEP).expect("the snare's hit");
     assert!(changed.accent);

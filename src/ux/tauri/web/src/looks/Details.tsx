@@ -21,6 +21,7 @@ import { GlassTable } from '../widgets/GlassTable';
 import { GlassTabs } from '../widgets/GlassTabs';
 import { ScrollArrows } from '../widgets/ScrollBox';
 import { Sections } from '../widgets/Sections';
+import { useGlassRoom } from '../widgets/room';
 import { SCROLLED_BY_ARROWS, SCROLL_AREA, TAB_FRAME, useCursorInView, useOverflowMark } from '../widgets/scrolling';
 
 function Column({ column, cursor }: { column: UiColumnDescription; cursor: UiTargetId | null }) {
@@ -54,6 +55,7 @@ function boxes(columns: UiColumnDescription[]): UiColumnDescription[][] {
 export function Details({ details }: { details: UiDetailsDescription }) {
   const box = useCursorInView(details.cursor);
   const frame = useOverflowMark();
+  useGlassRoom(box, details.grid !== null);
   const isDrawingAlone = details.grid !== null && details.sections.length === 0;
   const kind = isDrawingAlone ? 'tab-box drawing' : `${SCROLL_AREA} tab-box`;
   return (
@@ -63,6 +65,7 @@ export function Details({ details }: { details: UiDetailsDescription }) {
       <div class={`${TAB_FRAME} ${SCROLLED_BY_ARROWS}`} ref={frame}>
         <div class={kind} ref={box}>
           {details.list && <GlassTable list={details.list} cursor={details.cursor} />}
+          {details.grid && <CharacterGrid grid={details.grid} cursor={details.cursor} />}
           {details.sections.length > 0 && <Sections sections={details.sections} cursor={details.cursor} />}
           {details.groups.length > 0 && (
             <div class="tab-groups" style={{ '--tab-rows': details.tab_box.rows }}>
@@ -84,13 +87,24 @@ export function Details({ details }: { details: UiDetailsDescription }) {
             </div>
           )}
           {details.table && <FieldTable table={details.table} cursor={details.cursor} />}
-          {details.grid && <CharacterGrid grid={details.grid} />}
         </div>
         <ScrollArrows />
       </div>
       {details.buttons.length > 0 && (
         <div class="page-buttons">
           <ButtonBar buttons={details.buttons} cursor={details.button_cursor} />
+        </div>
+      )}
+      {details.legend.length > 0 && (
+        <div class="page-legend">
+          {details.legend.map((key) => (
+            <span class="page-legend-key">
+              <span class="page-legend-keys">{key.keys}</span>
+              <span class="page-legend-title" title={key.title}>
+                {key.title}
+              </span>
+            </span>
+          ))}
         </div>
       )}
     </div>

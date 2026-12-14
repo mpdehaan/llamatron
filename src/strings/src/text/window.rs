@@ -83,9 +83,11 @@ impl ActionTitle {
     pub const SONG_SETTINGS: &'static str = "Song settings";
     pub const KEYSWITCH_MAP: &'static str = "Keyswitch map";
     pub const RESET_PART: &'static str = "Reset part";
-    pub const STEPS_OR_PIANO_ROLL: &'static str = "Steps or piano roll";
+    pub const NEXT_TAB: &'static str = "Next tab";
     pub const INSERT_STEP: &'static str = "Insert step";
     pub const REMOVE_STEP: &'static str = "Remove step";
+    pub const HEAR_VOICE: &'static str = "Hear voice";
+    pub const INSTRUMENT: &'static str = "Instrument";
     pub const SIZE: &'static str = "Size";
     pub const MUNGE: &'static str = "Munge";
     pub const RECONFIGURE: &'static str = "Reconfigure";
@@ -160,8 +162,10 @@ pub const MSG_WINDOW_NO_GROUP: &str = "(no group)";
 /// The headings of F1's keys list: the window's own keys, which work everywhere, and the keys of the page shown.
 pub const MSG_WINDOW_KEYS_GLOBAL: &str = "GLOBAL";
 pub const MSG_WINDOW_KEYS_THIS_SCREEN: &str = "THIS SCREEN";
-/// The keys list's row for ENTER where the page or the sidebar takes it, as on Arrange, where it opens what the cursor is on.
-pub const MSG_WINDOW_KEYS_ENTER: &str = "Open or edit";
+/// The keys list's title for ENTER where Arrange or the sidebar takes it: it opens what the cursor is on.
+pub const MSG_WINDOW_KEYS_OPEN: &str = "Open";
+/// The keys list's title for ENTER where another page takes it: it edits the field the cursor is on.
+pub const MSG_WINDOW_KEYS_EDIT: &str = "Edit";
 /// What the status says where an item of a sidebar's list is dropped on a place that names nothing of its kind, such
 /// as a scale on a drum track's header.
 pub const MSG_WINDOW_TAKES_NO_ITEM: &str = "nothing here takes a {what}";

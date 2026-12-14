@@ -4,6 +4,7 @@
 //! A kit pattern's view: a grid of hits, a row a voice, over the lanes of the voice under the cursor.
 
 mod drawing;
+pub mod edits;
 pub mod lane;
 
 use llamatron_model::objects::kit_hits::KitHit;

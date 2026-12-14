@@ -12,6 +12,7 @@ use llamatron_session::document::clip_slots::ArrangeCell;
 use llamatron_session::document::munging::{Munge, MungeAnswer, NumberQuestion};
 use llamatron_session::document::sound_resets::SoundReset;
 use llamatron_session::document::whole_pattern::{scale_lengths, WholePattern};
+use llamatron_session::pattern_page::rows::edits::RowQuestion;
 use llamatron_strings::text::labels::{PageName, MSG_NEW_SET_BUTTON};
 use llamatron_strings::text::window::ActionTitle;
 
@@ -23,7 +24,8 @@ use crate::window::UiWindow;
 /// A question an edit asks, with what it acts on: how a copy of a scene or a track pasted copies its patterns, whether a track
 /// added among the drums is a drum or a kit (and its place), a new clip's pattern, a deletion, Fracture, a track's
 /// or a scene's new name, a pattern's whole's edits, a new song's name, and Save's questions before a copy and before
-/// writing over a file changed elsewhere, and Reset part's before it puts a part of a sound back.
+/// writing over a file changed elsewhere, Reset part's before it puts a part of a sound back, and a pattern's step's row's
+/// number, length or statement's part, its entry size and a kit's lane's number.
 #[derive(Clone, Debug, PartialEq)]
 pub enum UiQuestion {
     PasteSceneCopy(usize),
@@ -57,6 +59,17 @@ pub enum UiQuestion {
     PatternSource { scene: usize, track: String },
     ExistingPattern { scene: usize, track: String, names: Vec<String> },
     NewClipPattern { scene: usize, track: String },
+    Row { at: UiStepRow, question: Box<RowQuestion> },
+    EntrySize(String),
+    LaneNumber(String),
+}
+
+/// A row of a pattern's step: the pattern by name, the step, counted from 0, and the row by its word.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UiStepRow {
+    pub name: String,
+    pub step: usize,
+    pub row: String,
 }
 
 impl UiQuestion {
@@ -82,6 +95,9 @@ impl UiQuestion {
             | UiQuestion::Direction(_)
             | UiQuestion::ScaleLength(_) => ActionTitle::RECONFIGURE,
             UiQuestion::LoadOver(_) | UiQuestion::ConfirmLoadOver { .. } => ActionTitle::LOAD_OVER,
+            UiQuestion::Row { .. } => ActionTitle::OK,
+            UiQuestion::EntrySize(_) => ActionTitle::ENTRY_SIZE,
+            UiQuestion::LaneNumber(_) => ActionTitle::OK,
             UiQuestion::NewSong => ActionTitle::ADD,
             UiQuestion::SaveCopy | UiQuestion::Overwrite => PageName::SAVE,
             UiQuestion::Quit => PageName::QUIT,
@@ -192,6 +208,9 @@ impl UiWindow {
             (UiQuestion::ConfirmLoadOver { name, other }, UiReply::Yes(_)) => {
                 self.load_over(&name, &other);
             }
+            (UiQuestion::Row { at, question }, reply) => self.answer_row(&at, &question, reply),
+            (UiQuestion::EntrySize(name), UiReply::Row(row)) => self.choose_entry_size(&name, *row),
+            (UiQuestion::LaneNumber(_), UiReply::Yes(text)) => self.type_lane_number(text),
             _ => {}
         }
     }
