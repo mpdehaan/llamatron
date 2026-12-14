@@ -1,25 +1,19 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The captured pages' own tests, which go with the fixtures.
+//! How a person moves over and opens the pages of the tests' set: Arrange's cursor and what it opens, each page's
+//! tabs, columns and pickers, the sidebar's cursor and groups, and the stress table.
 
+use llamatron_model::objects::generators::{accompaniment, musician, timing};
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_strings::characters::TAB;
+use llamatron_strings::labels::{MSG_NO_DRAWS_CONFIGURED, MSG_RESET_DRAWS_TAB};
+use llamatron_strings::marks::MSG_CONFIGURE_STEPS;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::{
     MSG_WINDOW_ALL_PATTERNS, MSG_WINDOW_NOT_BUILT, MSG_WINDOW_UNGROUPED_PATTERNS,
 };
-use serde::de::DeserializeOwned;
-use serde::Serialize;
-use serde_json::Value;
 
-use crate::captured_pages::capture_file::UiCaptureFile;
-use crate::captured_pages::capture_start::{UiCaptureStart, UiStartRequest};
-use crate::captured_pages::constants::{CAPTURE_OPTION, LIST_CAPTURES_OPTION, STRESS_TABLE};
-use crate::captured_pages::page_capture::UiPageFile;
-use crate::captured_pages::sidebar_capture::UiSidebarCapture;
-use crate::captured_pages::top_bar_capture::UiTopBarCapture;
 use crate::description::details::{
     UiColumnDescription, UiColumnGroupDescription, UiDetailsDescription, UiFieldChoices,
     UiFieldControl,
@@ -27,106 +21,17 @@ use crate::description::details::{
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::UiModeId;
-use crate::description::status::UiStatus;
 use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
-use crate::keys::constants::{
-    CTRL_Z, DOWN, ENTER, ESCAPE, LEFT, LEFT_BRACKET, PAGEDOWN, PAGEUP, RIGHT, RIGHT_BRACKET, UP,
-};
-use crate::testing::constants::{
-    AMOUNT, CAPTURE_LISTS, CAPTURE_SCENE, CAPTURE_TRACK, MIXER_PAGE, SET_PAGE,
-};
-use crate::testing::live_gaps::is_field_not_live;
+use crate::keys::constants::{CTRL_Z, DOWN, ENTER, ESCAPE, LEFT, PAGEDOWN, PAGEUP, RIGHT, UP};
+use crate::testing::constants::{SET_PAGE, TEST_SCENE, TEST_TRACK};
+use crate::testing::live_pages::every_page_window;
 use crate::testing::{field_place, UiDescriptionReader};
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::UiClickCount;
 use crate::window::live_page::is_toggle;
 use crate::window::page_address::UiPageAddress;
 use crate::window::targets::UiTargetTable;
-
-/// A text read into a type and written back, beside the text as it stands.
-fn read_and_written<T: DeserializeOwned + Serialize>(name: &str, text: &str) -> (Value, Value) {
-    let read: T = serde_json::from_str(text).unwrap_or_else(|problem| panic!("{name}: {problem}"));
-    let written = serde_json::to_value(read).expect("a description is written");
-    (serde_json::from_str(text).expect("the file is JSON"), written)
-}
-
-/// Every number a description holds under one of the keys that name a target.
-fn targets(value: &Value, keys: &[&str], found: &mut Vec<u64>) {
-    match value {
-        Value::Object(fields) => {
-            for (key, inner) in fields {
-                let is_target = keys.contains(&key.as_str());
-                found.extend(inner.as_u64().filter(|_| is_target));
-                targets(inner, keys, found);
-            }
-        }
-        Value::Array(items) => items.iter().for_each(|item| targets(item, keys, found)),
-        _ => {}
-    }
-}
-
-/// Every page file's text, by its name.
-fn page_texts() -> Vec<(String, String)> {
-    let text = |name: String| {
-        let text = UiPageFile::text(&name).expect("the page file is in its folder");
-        (name, text)
-    };
-    UiPageFile::names().into_iter().map(text).collect()
-}
-
-#[test]
-fn every_capture_file_reads_into_its_type_and_writes_back_the_same() {
-    for file in UiCaptureFile::ALL {
-        let text = file.text().expect("the capture file is in the fixtures folder");
-        let name = file.file_name();
-        let (text, again) = match file {
-            UiCaptureFile::TopBar => read_and_written::<UiTopBarCapture>(name, &text),
-            UiCaptureFile::InfoBarRefusal => read_and_written::<UiStatus>(name, &text),
-            UiCaptureFile::Sidebar => read_and_written::<UiSidebarCapture>(name, &text),
-        };
-        assert_eq!(text, again, "{name}");
-    }
-    let pages = page_texts();
-    assert!(!pages.is_empty());
-    for (name, text) in pages {
-        let (text, again) = read_and_written::<UiPageFile>(&name, &text);
-        assert_eq!(text, again, "{name}");
-    }
-}
-
-#[test]
-fn no_two_targets_of_one_description_share_a_number() {
-    // The keys of a description that name a target of its own; the cursor names one of them.
-    let target_keys = ["target", "play", "add_track", "add_scene", "filter"];
-    let files = UiCaptureFile::ALL.map(|file| {
-        (
-            file.file_name().to_string(),
-            file.text().expect("the capture file is in the fixtures folder"),
-        )
-    });
-    let pages = page_texts().into_iter().flat_map(|(name, text)| {
-        let file: Value = serde_json::from_str(&text).expect("the file is JSON");
-        let captures = CAPTURE_LISTS.map(|key| file[key].as_array().cloned().unwrap_or_default());
-        captures.into_iter().flatten().map(move |capture| (name.clone(), capture.to_string()))
-    });
-    for (name, text) in files.into_iter().chain(pages) {
-        let mut found = Vec::new();
-        targets(&serde_json::from_str(&text).expect("the file is JSON"), &target_keys, &mut found);
-        let count = found.len();
-        found.sort_unstable();
-        found.dedup();
-        assert_eq!(found.len(), count, "{name}");
-    }
-}
-
-#[test]
-fn every_tab_of_a_page_keeps_the_tab_boxs_size() {
-    for name in UiPageFile::names() {
-        let file = UiPageFile::read(&name).expect("every page file reads");
-        let first = file.tabs.first().map(|tab| tab.tab_box);
-        assert!(file.tabs.iter().all(|tab| Some(tab.tab_box) == first), "{name}");
-    }
-}
+use crate::window::UiWindow;
 
 /// Press a key until the cursor stops moving, and say where it stopped.
 fn press_to_edge(reader: &mut UiDescriptionReader, key: &str) -> Option<UiCursorPlace> {
@@ -235,7 +140,8 @@ fn names_of(address: &UiPageAddress) -> Vec<&str> {
     }
 }
 
-/// What is wrong with the page a reader shows for an address: it is not that object's, or it does not name it.
+/// What is wrong with the page a reader shows for an address: it is not that object's, or it does not name it, or its
+/// cursor is not on its tab or its first field.
 fn page_problems(reader: &UiDescriptionReader, address: &UiPageAddress) -> Vec<String> {
     let shown = reader.details_text();
     let missing = names_of(address).into_iter().filter(|name| !shown.contains(name));
@@ -261,7 +167,7 @@ fn page_problems(reader: &UiDescriptionReader, address: &UiPageAddress) -> Vec<S
 fn a_tracks_page_opens_on_its_first_tab_whose_right_arrow_shows_the_next_and_down_reaches_its_first_field(
 ) {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click(CAPTURE_TRACK, UiClickCount::Double));
+    assert!(reader.click(TEST_TRACK, UiClickCount::Double));
     let tabs = |reader: &UiDescriptionReader| {
         reader.details().map(|details| details.tabs.clone()).unwrap_or_default()
     };
@@ -380,8 +286,7 @@ fn the_pattern_group_starts_on_all_and_its_picker_lists_all_and_ungrouped_then_t
 #[test]
 fn up_and_down_move_from_the_row_of_tabs_into_the_fields_and_down_a_column_to_its_end() {
     let mut reader = UiDescriptionReader::new();
-    let track = "chords";
-    reader.click(track, UiClickCount::Double);
+    reader.click(TEST_TRACK, UiClickCount::Double);
     assert_eq!(reader.cursor(), Some(UiCursorPlace::Tab("Track Settings".to_string())));
     reader.press(DOWN);
     assert_eq!(reader.cursor(), Some(field_place(None, "Name")));
@@ -393,8 +298,7 @@ fn up_and_down_move_from_the_row_of_tabs_into_the_fields_and_down_a_column_to_it
 #[test]
 fn page_down_and_a_click_on_a_tab_show_that_tab() {
     let mut reader = UiDescriptionReader::new();
-    let track = "chords";
-    reader.click(track, UiClickCount::Double);
+    reader.click(TEST_TRACK, UiClickCount::Double);
     reader.press(PAGEDOWN);
     assert_eq!(reader.chosen_tab(), Some("MIDI CCs"));
     reader.press(PAGEUP);
@@ -409,7 +313,7 @@ fn page_down_and_a_click_on_a_tab_show_that_tab() {
 #[test]
 fn the_arrows_move_along_the_tabs_choosing_each_while_the_tabs_have_the_cursor() {
     let mut reader = UiDescriptionReader::new();
-    reader.click(CAPTURE_TRACK, UiClickCount::Double);
+    reader.click(TEST_TRACK, UiClickCount::Double);
     reader.press(RIGHT);
     assert_eq!(reader.chosen_tab(), Some("MIDI CCs"));
     assert_eq!(reader.cursor(), Some(UiCursorPlace::Tab("MIDI CCs".to_string())));
@@ -425,7 +329,7 @@ fn the_arrows_move_along_the_tabs_choosing_each_while_the_tabs_have_the_cursor()
 #[test]
 fn up_from_the_top_of_a_column_goes_to_the_field_standing_above_it_across_bands() {
     let mut reader = UiDescriptionReader::new();
-    reader.click(CAPTURE_TRACK, UiClickCount::Double);
+    reader.click(TEST_TRACK, UiClickCount::Double);
     let up_from = |reader: &mut UiDescriptionReader, heading: &str, label: &str| {
         reader.click_place(&field_place(Some(heading), label), UiClickCount::Single);
         reader.press(UP);
@@ -483,17 +387,48 @@ fn repeated_places(tab: &UiDetailsDescription) -> Vec<UiCursorPlace> {
     repeated.map(|(_, place)| place.clone()).collect()
 }
 
-/// What goes wrong on one tab of a page: a place standing for more than one target, and each move of Left or Right
-/// that lands anywhere but the field it must.
+/// Every tab of the page a window shows, on each of its sides, as each side and tab is clicked in turn: the reader on
+/// the window, and the page as each tab shows it.
+fn every_tab_shown(window: UiWindow) -> (UiDescriptionReader, Vec<UiDetailsDescription>) {
+    let mut reader = UiDescriptionReader::of(window);
+    let sides = reader.details().map(|page| page.sides.clone()).unwrap_or_default();
+    let sides: Vec<Option<String>> = match sides.is_empty() {
+        true => vec![None],
+        false => sides.into_iter().map(|side| Some(side.title)).collect(),
+    };
+    let mut shown = Vec::new();
+    for side in sides {
+        if let Some(side) = side {
+            reader.click(&side, UiClickCount::Single);
+        }
+        let tabs = reader.details().map(|page| page.tabs.clone()).unwrap_or_default();
+        if tabs.is_empty() {
+            shown.extend(reader.details().cloned());
+        }
+        for tab in tabs {
+            reader.click_place(&UiCursorPlace::Tab(tab.title), UiClickCount::Single);
+            shown.extend(reader.details().cloned());
+        }
+    }
+    (reader, shown)
+}
+
+/// Show the side and the tab a page shows on a reader, by clicking them.
+fn show_side_and_tab(reader: &mut UiDescriptionReader, tab: &UiDetailsDescription) {
+    let chosen = tab.sides.iter().filter(|side| side.is_chosen).chain(tab.chosen_tab());
+    for label in chosen {
+        reader.click_place(&UiCursorPlace::Tab(label.title.clone()), UiClickCount::Single);
+    }
+}
+
+/// What goes wrong on one tab of a page: a place standing for more than one target, and each move of the arrows that
+/// lands anywhere but the field it must.
 fn column_move_problems(
     reader: &mut UiDescriptionReader,
     page: &str,
     tab: &UiDetailsDescription,
 ) -> Vec<String> {
-    let chosen = tab.sides.iter().filter(|side| side.is_chosen).chain(tab.chosen_tab());
-    for label in chosen {
-        reader.click_place(&UiCursorPlace::Tab(label.title.clone()), UiClickCount::Single);
-    }
+    show_side_and_tab(reader, tab);
     let repeated = repeated_places(tab);
     let mut problems: Vec<String> = repeated
         .iter()
@@ -512,10 +447,7 @@ fn column_move_problems(
         // Held, an arrow stays at the page's edge, where pressed fresh it gives the keys to the sidebar.
         reader.step(key);
         let landed = reader.cursor();
-        // A field a live page shows where the text UI draws something of its own is listed apart, and the arrows reach it.
-        let shown = tab.chosen_tab().map(|label| label.title.as_str());
-        let is_listed = matches!(&landed, Some(UiCursorPlace::Field(name)) if is_field_not_live(shown, &name.label));
-        if !is_shown || !(is_listed || landed.as_ref().is_some_and(|landed| to.contains(landed))) {
+        if !is_shown || !landed.as_ref().is_some_and(|landed| to.contains(landed)) {
             problems.push(format!("{page}: {key} from {from:?} lands on {landed:?}, not {to:?}"));
         }
     }
@@ -525,10 +457,9 @@ fn column_move_problems(
 #[test]
 fn the_arrows_move_from_every_field_of_every_tab_along_its_column_and_to_the_column_beside() {
     let mut problems = Vec::new();
-    for name in UiPageFile::names() {
-        let file = UiPageFile::read(&name).expect("every page file reads");
-        let mut reader = UiDescriptionReader::opened_on(Some(UiCaptureStart::Page(name.clone())));
-        for tab in &file.tabs {
+    for (name, window) in every_page_window() {
+        let (mut reader, tabs) = every_tab_shown(window);
+        for tab in &tabs {
             problems.extend(column_move_problems(&mut reader, &name, tab));
         }
     }
@@ -537,40 +468,33 @@ fn the_arrows_move_from_every_field_of_every_tab_along_its_column_and_to_the_col
 
 #[test]
 fn every_tab_of_a_tracks_page_is_fields_the_cursor_moves_through_never_characters() {
-    let tracks =
-        UiPageFile::all().iter().filter(|file| matches!(file.address, UiPageAddress::Track { .. }));
-    let drawn: Vec<String> = tracks
-        .flat_map(|file| file.tabs.iter().map(move |tab| (file, tab)))
-        .filter(|(_, tab)| tab.grid.is_some() || tab.groups.is_empty())
-        .map(|(file, tab)| {
-            format!("{:?}: {:?}", file.address, tab.tabs.iter().find(|label| label.is_chosen))
-        })
-        .collect();
+    let mut drawn = Vec::new();
+    for (name, window) in every_page_window() {
+        if !name.starts_with("Track") {
+            continue;
+        }
+        let (_, tabs) = every_tab_shown(window);
+        let characters = tabs.iter().filter(|tab| tab.grid.is_some() || tab.groups.is_empty());
+        drawn.extend(characters.map(|tab| format!("{name}: {:?}", tab.chosen_tab())));
+    }
     assert!(drawn.is_empty(), "{drawn:#?}");
 }
 
 /// What goes wrong with the pickers of a tab's choice fields: each opens on a click and on ENTER, titled by the
-/// field's label and listing the choices the tracker's own picker lists, its cursor and its mark on the field's
-/// current choice; Down moves its cursor; ESC closes it; ENTER closes it, never saying choosing is not built.
+/// field's label and listing the field's choices, its cursor and its mark on the field's current choice; Down moves its
+/// cursor; ESC closes it; ENTER closes it, never saying choosing is not built.
 fn picker_problems(
     reader: &mut UiDescriptionReader,
     page: &str,
     tab: &UiDetailsDescription,
 ) -> Vec<String> {
-    let chosen = tab.sides.iter().filter(|side| side.is_chosen).chain(tab.chosen_tab());
-    for label in chosen {
-        reader.click_place(&UiCursorPlace::Tab(label.title.clone()), UiClickCount::Single);
-    }
+    show_side_and_tab(reader, tab);
     let fields =
         tab.groups.iter().flat_map(|group| &group.columns).flat_map(|column| {
             column.fields.iter().map(|field| (column.heading.as_deref(), field))
         });
-    let shown = tab.chosen_tab().map(|label| label.title.as_str());
     let problems = fields.filter_map(|(heading, field)| {
         let UiFieldControl::Choice { choices } = &field.control else { return None };
-        if is_field_not_live(shown, &field.label) {
-            return None;
-        }
         let Some(choices) = choices else {
             return Some(format!("{page}: {}'s choices were not read", field.label));
         };
@@ -625,13 +549,11 @@ fn field_picker_problem(
 }
 
 #[test]
-fn every_choice_field_opens_its_picker_of_the_trackers_choices_on_the_current_one_on_a_click_and_on_enter(
-) {
+fn every_choice_field_opens_its_picker_on_the_current_choice_on_a_click_and_on_enter() {
     let mut problems = Vec::new();
-    for name in UiPageFile::names() {
-        let file = UiPageFile::read(&name).expect("every page file reads");
-        let mut reader = UiDescriptionReader::opened_on(Some(UiCaptureStart::Page(name.clone())));
-        for tab in &file.tabs {
+    for (name, window) in every_page_window() {
+        let (mut reader, tabs) = every_tab_shown(window);
+        for tab in &tabs {
             problems.extend(picker_problems(&mut reader, &name, tab));
         }
     }
@@ -641,7 +563,7 @@ fn every_choice_field_opens_its_picker_of_the_trackers_choices_on_the_current_on
 #[test]
 fn a_clips_patterns_are_a_tab_of_their_own_beside_settings_and_open_on_enter() {
     let mut reader = UiDescriptionReader::new();
-    reader.click_cell(CAPTURE_TRACK, CAPTURE_SCENE, UiClickCount::Double);
+    reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double);
     let tabs: Vec<String> = reader
         .details()
         .map(|details| details.tabs.iter().map(|tab| tab.title.clone()).collect())
@@ -660,58 +582,6 @@ fn a_clips_patterns_are_a_tab_of_their_own_beside_settings_and_open_on_enter() {
     );
 }
 
-/// The reader on a submixer's page, its cursor on a gauge that starts at none.
-fn on_amount() -> UiDescriptionReader {
-    let mut reader = UiDescriptionReader::opened_on(Some(UiCaptureStart::Page(MIXER_PAGE.into())));
-    assert!(reader.click(AMOUNT, UiClickCount::Single));
-    reader
-}
-
-fn gauge_fraction(reader: &UiDescriptionReader, label: &str) -> Option<f64> {
-    match reader.field(label)?.control {
-        UiFieldControl::Gauge { fraction, .. } => Some(fraction),
-        _ => None,
-    }
-}
-
-#[test]
-#[ignore = "a submixer's Amount is a setting of its sound's Character, which a page does not change yet (step 19)"]
-fn the_brackets_step_a_gauge_by_a_twentieth_and_a_step_past_its_end_is_refused() {
-    let mut reader = on_amount();
-    let (none, a_twentieth) = (0.0, 0.05);
-    reader.press(LEFT_BRACKET);
-    assert_eq!(gauge_fraction(&reader, AMOUNT), Some(none));
-    let refusal = reader.status().expect("the status is described");
-    assert!(refusal.is_refusal);
-    assert_eq!(refusal.text, "the name (lead) is already in use");
-    reader.press(RIGHT_BRACKET);
-    assert_eq!(gauge_fraction(&reader, AMOUNT), Some(a_twentieth));
-    assert_eq!(reader.value(AMOUNT), Some("5%"));
-    assert!(!reader.status().expect("the status is described").is_refusal);
-}
-
-#[test]
-#[ignore = "a submixer's Amount is a setting of its sound's Character, which a page does not change yet (step 19)"]
-fn a_drag_sets_a_gauge_to_the_place_dragged_to() {
-    let mut reader = on_amount();
-    let place = 0.42;
-    assert!(reader.drag(AMOUNT, place));
-    assert_eq!(gauge_fraction(&reader, AMOUNT), Some(place));
-    assert_eq!(reader.value(AMOUNT), Some("42%"));
-    assert_eq!(reader.cursor(), Some(field_place(None, AMOUNT)));
-}
-
-#[test]
-fn enter_flips_a_toggle() {
-    let mut reader = UiDescriptionReader::opened_on(Some(UiCaptureStart::Page(MIXER_PAGE.into())));
-    assert!(reader.move_to("Mute"));
-    reader.press(ENTER);
-    assert_eq!(
-        reader.field("Mute").map(|field| field.control.clone()),
-        Some(UiFieldControl::Toggle { is_on: true })
-    );
-}
-
 #[test]
 fn a_click_and_the_arrows_move_the_sidebars_cursor() {
     let mut reader = UiDescriptionReader::new();
@@ -725,7 +595,7 @@ fn a_click_and_the_arrows_move_the_sidebars_cursor() {
 
 #[test]
 fn any_key_on_the_stress_table_changes_every_cell() {
-    let mut reader = UiDescriptionReader::opened_on(Some(UiCaptureStart::StressTable));
+    let mut reader = UiDescriptionReader::of(UiWindow::on_stress_table().expect("a new set opens"));
     let cells = |reader: &UiDescriptionReader| -> Vec<String> {
         let Some(UiPageDescription::List(UiListDescription { rows, .. })) = reader.page() else {
             return Vec::new();
@@ -740,46 +610,33 @@ fn any_key_on_the_stress_table_changes_every_cell() {
     assert!(before.iter().zip(&after).all(|(was, now)| was != now));
 }
 
+/// A track's generator settings edited on a page of their own show what the text UI's fields show: an Accompaniment's
+/// Bar the name of the ready-made bar it plays, a Timing part's steps "[configure]", whose ENTER says their editor is not
+/// built yet, and a Musician's Sections a heading of no value.
 #[test]
-fn the_window_opens_on_every_capture_by_its_name_where_a_person_reaches_it() {
-    let mut problems = Vec::new();
-    for capture in UiCaptureStart::all() {
-        let found =
-            UiCaptureStart::named(capture.name()).expect("every capture is found by its name");
-        let reader = UiDescriptionReader::opened_on(Some(found));
-        let is_refusal = reader.status().is_some_and(|bar| bar.is_refusal);
-        match (&capture, capture.address(), reader.page()) {
-            (UiCaptureStart::File(UiCaptureFile::InfoBarRefusal), ..) if is_refusal => {}
-            (UiCaptureStart::File(_), _, Some(UiPageDescription::Arrange(_))) => {}
-            (UiCaptureStart::StressTable, _, Some(UiPageDescription::List(_))) => {}
-            (UiCaptureStart::Page(_), Some(address), Some(UiPageDescription::Details(_))) => {
-                problems.extend(page_problems(&reader, &address));
-            }
-            _ => problems.push(format!("{} opens no page of its own", capture.name())),
-        }
-    }
-    assert!(problems.is_empty(), "{problems:#?}");
+fn a_generators_settings_edited_on_a_page_of_their_own_show_what_the_text_ui_shows() {
+    let mut reader = UiDescriptionReader::new();
+    let (bass, folk_strum) = ("bass", "folk strum");
+    assert!(reader.click(bass, UiClickCount::Double));
+    assert!(reader.click(accompaniment::MSG_TAB_LABEL, UiClickCount::Single));
+    assert_eq!(reader.value(accompaniment::MSG_BAR_LABEL), Some(folk_strum));
+    assert!(reader.click(timing::MSG_TAB_LABEL, UiClickCount::Single));
+    assert_eq!(reader.value(timing::MSG_RUSH_STEPS_LABEL), Some(MSG_CONFIGURE_STEPS));
+    assert!(reader.move_to(timing::MSG_RUSH_STEPS_LABEL));
+    reader.press(ENTER);
+    let not_built =
+        named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, timing::MSG_RUSH_STEPS_LABEL.into())]);
+    assert_eq!(reader.status().map(|status| status.text.clone()), Some(not_built));
+    assert!(reader.click(musician::MSG_TAB_LABEL, UiClickCount::Single));
+    assert_eq!(reader.value(musician::MSG_SECTIONS_CAPTION), Some(""));
 }
 
+/// A scene's Reset Draws tab says there are no draws to start again where no draw of the song holds values, as the
+/// tests' set's draws hold none.
 #[test]
-fn the_listing_has_a_line_for_each_capture_and_a_wrong_name_or_option_is_refused_with_it() {
-    let listing = UiCaptureStart::listing();
-    let names: Vec<&str> = listing.lines().filter_map(|line| line.split(TAB).next()).collect();
-    let all: Vec<UiCaptureStart> = UiCaptureStart::all().collect();
-    assert_eq!(names, all.iter().map(UiCaptureStart::name).collect::<Vec<_>>());
-    assert!(listing.contains("the page of track_chords"), "{listing}");
-    let words = |words: &[&str]| words.iter().map(|word| (*word).to_string()).collect::<Vec<_>>();
-    let wrong = "no such capture";
-    let refused = UiStartRequest::read(&words(&[CAPTURE_OPTION, wrong]));
-    assert!(refused.is_err_and(|text| text.contains(wrong) && text.contains(&listing)));
-    assert!(UiStartRequest::read(&words(&[CAPTURE_OPTION])).is_err());
-    let unknown = "--no-such-option";
-    let refused = UiStartRequest::read(&words(&[unknown]));
-    assert!(refused.is_err_and(|text| text.contains(unknown)));
-    assert_eq!(UiStartRequest::read(&words(&[LIST_CAPTURES_OPTION])), Ok(UiStartRequest::List));
-    assert_eq!(UiStartRequest::read(&[]), Ok(UiStartRequest::Set(None)));
-    let set = "songs/a set.yml";
-    assert_eq!(UiStartRequest::read(&words(&[set])), Ok(UiStartRequest::Set(Some(set.into()))));
-    let stress = UiStartRequest::read(&words(&[CAPTURE_OPTION, STRESS_TABLE]));
-    assert_eq!(stress, Ok(UiStartRequest::Capture(UiCaptureStart::StressTable)));
+fn a_scenes_reset_draws_tab_says_no_draws_are_configured_where_no_draw_holds_values() {
+    let mut reader = UiDescriptionReader::new();
+    assert!(reader.click(TEST_SCENE, UiClickCount::Double));
+    assert!(reader.click(MSG_RESET_DRAWS_TAB, UiClickCount::Single));
+    assert!(reader.field(MSG_NO_DRAWS_CONFIGURED).is_some(), "{}", reader.details_text());
 }

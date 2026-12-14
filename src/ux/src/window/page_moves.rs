@@ -1,24 +1,19 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The captures' few moves, and nothing beyond them: the cursor over Arrange's headers and cells, stopping at every
-//! edge, and opening a track's, a scene's or a clip's page; the cursor up and down a page's rows; a gauge stepped or
-//! dragged; a toggle flipped.
+//! The moves of a page's cursor: over Arrange's headers and cells, stopping at every edge, and opening a track's, a
+//! scene's or a clip's page; up and down a page's rows and the sidebar's list.
 
 use crate::actions::UiActionId;
 use crate::description::arrange::UiArrangeDescription;
-use crate::description::details::{
-    UiDetailsDescription, UiFieldChoices, UiFieldControl, UiFieldDescription,
-};
+use crate::description::details::{UiDetailsDescription, UiFieldChoices, UiFieldControl};
 use crate::description::list::UiListDescription;
-use crate::keys::constants::{DOWN, LEFT, RIGHT, UP};
+use crate::keys::constants::{DOWN, ENTER, LEFT, RIGHT, UP};
 use crate::window::cursor_place::{UiCursorPlace, UiFieldName};
 use crate::window::field_edit::UiFieldInput;
+use crate::window::input::UiClickCount;
 use crate::window::page_address::UiPageAddress;
-
-/// A gauge on a capture moves by a twentieth of its track a step, and shows its value as a whole percent.
-const GAUGE_STEPS: f64 = 20.0;
-const PERCENT: f64 = 100.0;
+use crate::window::UiPageInput;
 
 /// What a move on a page asks of the window.
 #[derive(Clone, Debug, PartialEq)]
@@ -28,12 +23,12 @@ pub enum UiPageMove {
     Cursor(UiCursorPlace),
     /// A page opens over the others.
     Open(UiPageAddress),
-    /// Another tab is shown, the cursor where its capture puts it.
+    /// Another tab is shown, the cursor where its description puts it.
     TabShown,
-    /// The input is refused; the value stays as it was.
-    Refused,
     /// The cursor goes to a choice field, whose picker opens on its choices.
     Pick(UiFieldName, UiFieldChoices),
+    /// The cursor goes to a place whose action, by its title, is not built yet, which the status says.
+    NotBuilt(UiCursorPlace, String),
     /// The cursor goes to a field, which an input changes.
     Edit(UiFieldName, UiFieldInput),
     /// The cursor goes to a place, and the action of it is done there, such as a `+` cell's adding.
@@ -43,11 +38,7 @@ pub enum UiPageMove {
 /// The place an arrow key moves the cursor to over Arrange's grid: Left and Right go on past the `+` columns' empty
 /// cells to the next place on the row; Up and Down go to the place in the same column; nothing at an edge or where
 /// the column holds no place.
-pub fn arrange_step(
-    arrange: &UiArrangeDescription,
-    current: &UiCursorPlace,
-    key: &str,
-) -> UiPageMove {
+fn arrange_step(arrange: &UiArrangeDescription, current: &UiCursorPlace, key: &str) -> UiPageMove {
     let grid = arrange.grid();
     let found = grid.iter().enumerate().find_map(|(row, places)| {
         let column =
@@ -79,7 +70,7 @@ pub fn arrange_step(
 }
 
 /// Whether a place of Arrange's grid is a button, acting on one click: the corner's gear, a `+` cell.
-pub fn is_button_cell(place: &UiCursorPlace) -> bool {
+fn is_button_cell(place: &UiCursorPlace) -> bool {
     *place == UiCursorPlace::Corner || adding(place).is_some()
 }
 
@@ -96,13 +87,13 @@ pub fn adding(place: &UiCursorPlace) -> Option<UiPageMove> {
 /// The page the corner (the song's, as the tracker's ENTER on its corner opens the song's settings), a track's header,
 /// a scene's header or a clip's cell opens; a `+` cell adds; nothing for an empty cell or
 /// anything else.
-pub fn opened(
+fn opened(
     arrange: &UiArrangeDescription,
     place: &UiCursorPlace,
-    song: Option<UiPageAddress>,
+    song: UiPageAddress,
 ) -> UiPageMove {
     match place {
-        UiCursorPlace::Corner => song.map_or(UiPageMove::Nothing, UiPageMove::Open),
+        UiCursorPlace::Corner => UiPageMove::Open(song),
         UiCursorPlace::TrackHeader(track) => {
             UiPageMove::Open(UiPageAddress::Track { track: track.clone() })
         }
@@ -113,6 +104,25 @@ pub fn opened(
             UiPageMove::Open(UiPageAddress::Clip { track: track.clone(), scene: scene.clone() })
         }
         _ => adding(place).unwrap_or(UiPageMove::Nothing),
+    }
+}
+
+/// What an input does on Arrange, with the cursor on a place: the arrows move the cursor, ENTER or a double-click opens
+/// the song's page (from the corner), a track's, a scene's or a clip's, a click puts the cursor on what was clicked,
+/// and one click on the corner's gear or a `+` cell does what ENTER does there.
+pub fn perform_on_arrange(
+    arrange: &UiArrangeDescription,
+    current: Option<&UiCursorPlace>,
+    input: &UiPageInput,
+    song: UiPageAddress,
+) -> UiPageMove {
+    match (input, current) {
+        (UiPageInput::Key(key), Some(current)) if key == ENTER => opened(arrange, current, song),
+        (UiPageInput::Key(key), Some(current)) => arrange_step(arrange, current, key),
+        (UiPageInput::Click(place, _), _) if is_button_cell(place) => opened(arrange, place, song),
+        (UiPageInput::Click(place, UiClickCount::Double), _) => opened(arrange, place, song),
+        (UiPageInput::Click(place, UiClickCount::Single), _) => UiPageMove::Cursor(place.clone()),
+        _ => UiPageMove::Nothing,
     }
 }
 
@@ -143,7 +153,7 @@ pub fn sidebar_step(list: &UiListDescription, key: &str) -> UiPageMove {
     }
 }
 
-/// A details capture's places Up and Down move over: the side shown, as the tracker's row of sides is one place above
+/// A details page's places Up and Down move over: the side shown, as the tracker's row of sides is one place above
 /// its tabs; the tab shown; then its list's rows or its fields.
 pub fn details_stops(details: &UiDetailsDescription) -> Vec<UiCursorPlace> {
     let labels = details.sides.iter().chain(&details.tabs);
@@ -171,34 +181,6 @@ pub fn picked(details: &UiDetailsDescription, name: &UiFieldName) -> Option<UiPa
         return None;
     };
     Some(UiPageMove::Pick(name.clone(), choices.clone()))
-}
-
-/// Move a gauge by a number of twentieths of its track; refused past either end, the value staying as it was.
-pub fn step_gauge(field: &mut UiFieldDescription, twentieths: f64) -> UiPageMove {
-    let UiFieldControl::Gauge { fraction, .. } = field.control else {
-        return UiPageMove::Nothing;
-    };
-    let moved = ((fraction * GAUGE_STEPS).round() + twentieths) / GAUGE_STEPS;
-    if !(0.0..=1.0).contains(&moved) {
-        return UiPageMove::Refused;
-    }
-    set_gauge(field, moved);
-    UiPageMove::Nothing
-}
-
-/// Put a gauge at a place along its track, its value shown as the whole percent.
-pub fn set_gauge(field: &mut UiFieldDescription, place: f64) {
-    if let UiFieldControl::Gauge { fraction, .. } = &mut field.control {
-        *fraction = place.clamp(0.0, 1.0);
-        field.value_text = format!("{}%", (*fraction * PERCENT).round());
-    }
-}
-
-/// Flip a toggle.
-pub fn flip_toggle(field: &mut UiFieldDescription) {
-    if let UiFieldControl::Toggle { is_on } = &mut field.control {
-        *is_on = !*is_on;
-    }
 }
 
 /// The pattern a row of a page's list opens, as a clip's list of patterns does; nothing for the row that adds one or

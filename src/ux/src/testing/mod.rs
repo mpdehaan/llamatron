@@ -7,13 +7,15 @@
 
 pub mod constants;
 #[cfg(test)]
-pub mod live_gaps;
-#[cfg(test)]
 pub mod live_pages;
 #[cfg(test)]
 mod tests;
 
-use crate::captured_pages::capture_start::UiCaptureStart;
+use std::path::Path;
+
+use llamatron_session::document::Document;
+use llamatron_session::set_session::SetSession;
+
 use crate::description::arrange::UiClipSummary;
 use crate::description::details::{UiDetailsDescription, UiFieldDescription};
 use crate::description::legend::UiKeyLegend;
@@ -26,6 +28,7 @@ use crate::description::top_bar::UiTopBarDescription;
 use crate::keys::constants::{
     CONTROL_LETTERS, DOWN, ESCAPE, NAMED_KEYS, RIGHT, SPACE, SPACE_BAR, UP,
 };
+use crate::testing::constants::TEST_SET;
 use crate::window::cursor_place::{UiCursorPlace, UiFieldName};
 use crate::window::engine_request::UiEngineRequest;
 use crate::window::input::{
@@ -37,6 +40,13 @@ use crate::window::UiWindow;
 
 /// The most rows a move to a named row passes before it gives up.
 const MOST_ROWS: usize = 200;
+
+/// The window as it starts on the tests' set, on Arrange.
+#[expect(clippy::expect_used, reason = "the tests' set is part of the repository")]
+pub fn test_window() -> UiWindow {
+    let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
+    UiWindow::new(SetSession::new(document))
+}
 
 /// A window, and what it shows: the last description of each region.
 pub struct UiDescriptionReader {
@@ -50,14 +60,13 @@ pub struct UiDescriptionReader {
 }
 
 impl UiDescriptionReader {
-    /// The window as it starts, on Arrange.
+    /// The window as it starts on the tests' set, on Arrange.
     pub fn new() -> UiDescriptionReader {
-        UiDescriptionReader::opened_on(None)
+        UiDescriptionReader::of(test_window())
     }
 
-    /// The window opened on a capture, as its command line opens it.
-    pub fn opened_on(capture: Option<UiCaptureStart>) -> UiDescriptionReader {
-        let window = UiWindow::on_capture(capture);
+    /// A reader of a window as it stands.
+    pub fn of(window: UiWindow) -> UiDescriptionReader {
         let mut reader = UiDescriptionReader {
             window,
             top_bar: None,

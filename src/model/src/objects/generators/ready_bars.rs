@@ -3,22 +3,22 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The ready-made bars of strokes an Accompaniment offers, and the bar a new one plays.
 
-use llamatron_model::file::constants::file_format;
+use llamatron_strings::labels;
 use llamatron_synthesis::constants::file_format::ChipDirection;
 
-use crate::prelude::*;
+use crate::file::constants::file_format;
 
 /// A ready-made bar: its name, its cell, its strokes and its accents.
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct ReadyBar {
-    pub(crate) shown: &'static str,
-    pub(crate) cell: &'static str,
-    pub(crate) strokes: &'static [&'static str],
-    pub(crate) accents: &'static [bool],
+pub struct ReadyBar {
+    pub shown: &'static str,
+    pub cell: &'static str,
+    pub strokes: &'static [&'static str],
+    pub accents: &'static [bool],
 }
 
 /// The bar a new Accompaniment plays, and the one a bar left out of its settings takes.
-pub(crate) const DEFAULT_READY_BAR: ReadyBar = ReadyBar {
+pub const DEFAULT_READY_BAR: ReadyBar = ReadyBar {
     shown: labels::MSG_FOLK_STRUM_BAR,
     cell: "1/8",
     strokes: &[
@@ -35,7 +35,7 @@ pub(crate) const DEFAULT_READY_BAR: ReadyBar = ReadyBar {
 };
 
 /// Each ready-made bar of strokes an Accompaniment offers, by its name: its cell, its strokes and its accents.
-pub(crate) static READY_BARS: &[ReadyBar] = &[
+pub static READY_BARS: &[ReadyBar] = &[
     DEFAULT_READY_BAR,
     ReadyBar {
         shown: labels::MSG_BOOM_CHICK_BAR,

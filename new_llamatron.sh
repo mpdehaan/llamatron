@@ -3,9 +3,9 @@
 # Copyright (C) 2026  Michael DeHaan
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# Opens llamatron's window on its captured pages, while the tracker is still the program people play; --capture NAME
-# opens it on one capture, and --list-captures lists every capture's name with what it shows:
-#     ./new_llamatron.sh [--capture NAME | --list-captures]
+# Opens llamatron's window on the set named, else on a new set, while the tracker is still the program people play;
+# --stress-table opens it on the speed harness's table instead:
+#     ./new_llamatron.sh [SET | --stress-table]
 
 set -e
 

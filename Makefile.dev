@@ -34,9 +34,6 @@ test-release:  ## every crate's tests, in the release build the push holds
 # window; and, ignored by the rest, those that open the real window, one at a time, run only when a person asks.
 WINDOW_TESTS := $(CARGO) test $(MANIFEST) -p llamatron-ux-tauri --features end-to-end --profile commit-check \
 	--test end_to_end
-# The window's captured pages, made from the tracker's own screens into scratch/, which the window and its tests read.
-WINDOW_CAPTURES := $(CARGO) run --quiet $(MANIFEST) -p llamatron-ux-captures --profile commit-check -- \
-	scratch/window_captures
 .PHONY: test-page test-main-paths page-browser test-window measure-window
 
 test-page: page-browser  ## the page's tests, headless in Playwright's WebKit (fetched once into scratch/), opening no window
@@ -49,9 +46,8 @@ test-main-paths: page-browser  ## the window's main paths, every way a person op
 	$(WINDOW_TESTS) -- --exact $(MAIN_PATHS) | tee scratch/main_paths.log
 	grep -q "test $(MAIN_PATHS) ... ok" scratch/main_paths.log
 
-# The captures and the page the headless tests read, and the headless WebKit they run in.
+# The page the headless tests read, and the headless WebKit they run in.
 page-browser:
-	$(WINDOW_CAPTURES)
 	npm --prefix src/ux/tauri/web run --silent build
 	PLAYWRIGHT_BROWSERS_PATH=scratch/playwright-browsers src/ux/tauri/web/node_modules/.bin/playwright install webkit
 	# WebKit's app starts as an app of the Dock and only then hides, flickering in the Dock at each start: marked an

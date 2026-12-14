@@ -67,7 +67,8 @@ fn edit(name: &UiFieldName, input: UiFieldInput) -> UiPageMove {
 }
 
 /// What a key does to the field under the cursor: `[` and `]` step it, `Bksp` clears it, a digit types into a number,
-/// and ENTER opens its picker, flips its switch or opens the box its value is typed in; nothing for any other key.
+/// and ENTER opens its picker, flips its switch or opens the box its value is typed in, and on a field edited on a page
+/// of its own says that page is not built yet; nothing for any other key.
 fn field_key(details: &UiDetailsDescription, name: &UiFieldName, key: &str) -> UiPageMove {
     let Some(field) = details.field(name) else {
         return UiPageMove::Nothing;
@@ -80,6 +81,9 @@ fn field_key(details: &UiDetailsDescription, name: &UiFieldName, key: &str) -> U
             return picked(details, name).unwrap_or(UiPageMove::Nothing)
         }
         (ENTER, UiFieldControl::Toggle { .. }) => UiFieldInput::Flip,
+        (ENTER, UiFieldControl::OwnEditor) => {
+            return UiPageMove::NotBuilt(UiCursorPlace::Field(name.clone()), field.label.clone())
+        }
         (
             ENTER,
             UiFieldControl::Gauge { .. }
@@ -179,7 +183,7 @@ fn beside(
 #[cfg(test)]
 mod tests {
     use crate::keys::constants::{PAGEDOWN, PAGEUP};
-    use crate::testing::constants::CAPTURE_SCENE;
+    use crate::testing::constants::TEST_SCENE;
     use crate::testing::UiDescriptionReader;
     use crate::window::input::UiClickCount;
 
@@ -188,7 +192,7 @@ mod tests {
     #[test]
     fn a_live_page_moves_between_its_tabs_by_key_and_by_click() {
         let mut reader = UiDescriptionReader::new();
-        assert!(reader.click(CAPTURE_SCENE, UiClickCount::Double));
+        assert!(reader.click(TEST_SCENE, UiClickCount::Double));
         let first = reader.chosen_tab().map(str::to_string);
         reader.press(PAGEDOWN);
         let second = reader.chosen_tab().map(str::to_string);

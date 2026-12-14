@@ -8,7 +8,6 @@
 
 use crate::actions::bars::DIALOG_BUTTONS;
 use crate::actions::UiActionStanding;
-use crate::captured_pages::constants::PICKER_FIRST_ROW;
 use crate::description::button_bar::UiBarButton;
 use crate::description::details::UiFieldChoices;
 use crate::description::list::UiListDescription;
@@ -18,6 +17,9 @@ use crate::keys::constants::{DOWN, UP};
 use crate::window::cursor_place::UiFieldName;
 use crate::window::questions::UiQuestion;
 use crate::window::targets::UiTargetId;
+
+/// The first of a picker's rows' targets, past the sidebar's.
+const PICKER_FIRST_ROW: u32 = 21000;
 
 /// What a picker chooses.
 #[derive(Clone, Debug, PartialEq)]

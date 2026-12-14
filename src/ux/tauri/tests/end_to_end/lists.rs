@@ -5,9 +5,7 @@
 //! group opens its page on ENTER, which names it; the filter box stands still from mode to mode, the pattern group beside it in the Patterns mode
 //! alone; the pattern group's name opens a picker of the groups; the list keeps its cursor in view as it moves down.
 
-use llamatron_ux::captured_pages::capture_file::UiCaptureFile;
-use llamatron_ux::captured_pages::sidebar_capture::UiSidebarCapture;
-use llamatron_ux::description::sidebar::{UiModeId, MODES_A_ROW};
+use llamatron_ux::description::sidebar::MODES_A_ROW;
 use serde::Deserialize;
 
 use crate::details::JUMP;
@@ -52,11 +50,7 @@ fn modes() -> Vec<(String, String)> {
 
 /// The names of the Patterns mode's groups.
 fn pattern_groups() -> Vec<String> {
-    let capture: UiSidebarCapture = UiCaptureFile::Sidebar.read();
-    let patterns = capture.lists.into_iter().find(|list| list.mode == UiModeId::Patterns);
-    patterns
-        .map(|list| list.groups.into_iter().filter_map(|group| group.group).collect())
-        .unwrap_or_default()
+    crate::pattern_groups(PATTERNS).into_iter().map(|(name, _)| name).collect()
 }
 
 /// The rows of items the sidebar shows, its last row, which adds an item, left out.
@@ -161,12 +155,10 @@ fn the_filter_box_stands_still_filling_its_row_but_where_the_pattern_group_stand
 pub(crate) fn the_pattern_groups_name_opens_a_picker_whose_click_shows_that_groups_patterns_and_closes_it(
     tour: &mut UiTour,
 ) {
-    let capture: UiSidebarCapture = UiCaptureFile::Sidebar.read();
-    let patterns = capture.lists.iter().find(|list| list.mode == UiModeId::Patterns);
-    let groups = patterns.map(|list| list.groups.clone()).unwrap_or_default();
-    let second = groups.get(1).expect("the set has two pattern groups");
-    let (Some(first_name), Some(second_name)) = (&groups[0].group, &second.group) else {
-        panic!("the pattern groups are named");
+    let groups = crate::pattern_groups(PATTERNS);
+    let ((first_name, _), (second_name, second_names)) = match groups.as_slice() {
+        [first, second, ..] => (first, second),
+        _ => panic!("the set has two pattern groups"),
     };
     choose_mode(tour, PATTERNS);
     let glass = tour.stop().shown.text;
@@ -180,7 +172,7 @@ pub(crate) fn the_pattern_groups_name_opens_a_picker_whose_click_shows_that_grou
     let closed: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
     tour.expect(closed.is_none(), "a click on a group leaves its picker open");
     let shown: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
-    tour.expect(items(&shown) == second.names, format!("{second_name} shows {:?}", shown.rows));
+    tour.expect(items(&shown) == *second_names, format!("{second_name} shows {:?}", shown.rows));
     let after = tour.stop().shown.text;
     tour.expect(after == glass, "choosing a pattern group changes the glass");
 }
@@ -309,7 +301,7 @@ pub(crate) fn a_click_gives_the_keys_to_where_it_lands_the_arrows_moving_on_from
     // The keys still in the list, the glass shows no cursor until a click on Arrange's first track gives it the keys.
     let on_glass: UiCursorWords = tour.ask(&UiDoorStep::Cursor);
     tour.expect(on_glass.text.is_none(), format!("the glass shows {:?} too", on_glass.text));
-    let clicked = crate::capture_arrange().tracks().next().map(|track| track.name.clone());
+    let clicked = crate::test_arrange().tracks().next().map(|track| track.name.clone());
     let clicked = clicked.unwrap_or_default();
     tour.click(&clicked);
     let moved = cursor_after(tour, &["ArrowRight"]);

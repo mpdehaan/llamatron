@@ -9,7 +9,7 @@ mod constants;
 
 use llamatron_ux::description::status::UiStatus;
 use llamatron_ux::lights::UiLightReport;
-use llamatron_ux::window::UiWindow;
+use llamatron_ux::testing::test_window;
 use llamatron_ux_tauri::session_thread::UiSessionThread;
 use serde::de::{DeserializeOwned, IgnoredAny};
 use serde::Deserialize;
@@ -46,7 +46,7 @@ impl UiWindowAnswer {
 /// The program on the test runtime, on Arrange.
 #[cfg(test)]
 fn program() -> (App<MockRuntime>, WebviewWindow<MockRuntime>) {
-    common::program(UiWindow::default())
+    common::program(test_window())
 }
 
 /// The answer to one call, as the page reads it.

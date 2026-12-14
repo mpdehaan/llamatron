@@ -137,8 +137,7 @@ body {
   border: var(--hairline) solid var(--button-outline);
 }
 
-.set-name.unsaved,
-.song-name.unsaved {
+.set-name.unsaved {
   color: var(--unsaved-ink);
 }
 

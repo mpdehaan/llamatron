@@ -499,7 +499,7 @@ fn the_sets_description_is_an_area_typed_in_on_several_lines() {
 }
 
 /// Each effect chosen in a mixer's first effect block, empty at the start, by ENTER on its FX choice and its row in the
-/// picker, shows its own settings in the block, on a set other than the captures', each of which steps, types, clears
+/// picker, shows its own settings in the block, on a set other than the tests' own, each of which steps, types, clears
 /// and is refused as every field does, undo giving the set back; undo then takes the choice back.
 #[test]
 fn every_effect_chosen_in_a_mixers_block_shows_its_settings_there_to_edit() {

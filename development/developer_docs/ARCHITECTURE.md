@@ -99,14 +99,8 @@ flowchart TD
     tracker["tracker"]
     helper["helper"]
     ux["ux"]
-    ux_captures["ux-captures"]
     ux_tauri["ux-tauri"]
     ux_tauri --> ux
-    ux_captures --> core
-    ux_captures --> session
-    ux_captures --> strings
-    ux_captures --> tracker
-    ux_captures --> ux
     ux --> model
     ux --> session
     ux --> strings
@@ -216,8 +210,7 @@ flowchart TD
 | session | `src/session/` | llamatron's session, shared by every front end: the set being edited with its undo history, its playing and previewing, its exports, and the music worked out from it for a page to show. | `arrange`, `constants`, `document`, `music`, `playback`, `set_session`, `testing`, `version` |
 | tracker | `src/tracker/` | llamatron's tracker: its pages, dialogs, keys, undo and playback. | `constants`, `dialogs`, `keys`, `main`, `page_core`, `screen`, `widgets` |
 | helper | `development/helper/` | llamatron-helper: llamatron's development tool, a subcommand for each check, comparison, generated file, measurement and chore of the work, listed when it is run with no arguments; each answers --help. | `circuit_board`, `comparing`, `constants`, `digests`, `edits`, `explore`, `fresh`, `headroom`, `import`, `key_walk`, `layout_checks`, `players`, `renders`, `screen_names`, `shell_command`, `shots`, `stale_build`, `steps`, `subcommands`, `text`, `title_screen`, `workspace` |
-| ux | `src/ux/` | The window's behavior and the descriptions of what it draws, with no display engine. | `actions`, `captured_pages`, `description`, `keys`, `lights`, `looks`, `subwindows`, `testing`, `window` |
-| ux-captures | `src/ux/captures/` | The window's captured pages, made from the tracker's own screens on duck_blur and written into a folder the window reads them from (git leaves them out): every track's, scene's and clip's page Arrange opens, every page a row of the sidebar opens, the sidebar's lists, and the tracker's splash for the window's boot. | `arrange_pages`, `choices`, `columns`, `constants`, `maker`, `screen_pages`, `screens`, `sidebar_pages`, `splash`, `tab_ids`, `targets` |
+| ux | `src/ux/` | The window's behavior and the descriptions of what it draws, with no display engine. | `actions`, `description`, `keys`, `lights`, `looks`, `subwindows`, `testing`, `window` |
 | ux-tauri | `src/ux/tauri/` | The program with the window, the only code that names Tauri: the session thread that owns the window, the three calls the page makes, what only the engine does (the menu bar, the system's chooser, a file dropped, the system's About), and, built with the feature `end-to-end`, the test door. | `commands`, `constants`, `end_to_end`, `engine`, `file_chooser`, `menu_bar`, `platform`, `session_thread` |
 <!-- end of the generated diagram -->
 

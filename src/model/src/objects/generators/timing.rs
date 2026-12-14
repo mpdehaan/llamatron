@@ -7,6 +7,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
+use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::setting::Setting;
@@ -123,6 +124,12 @@ impl TimingPart {
 /// A row of steps, each lit or not, held to the step row's check; left out, none lit.
 const fn steps_of(name: &'static str, label: &'static str) -> Setting<CheckedDataKind> {
     Setting::optional(name, label, CheckedDataKind::by(check_step_row))
+        .drawn(ControlKind::OwnEditor)
+}
+
+/// A part's row of steps as its row shows it: the word that its editor opens on ENTER.
+fn steps_shown(_: &GeneratorSettings, _: &GeneratorSettingsContext) -> String {
+    marks::MSG_CONFIGURE_STEPS.to_string()
 }
 
 /// A row of steps on or off, of a count within its bounds.
@@ -242,7 +249,7 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
     let parts = [
         (
             MSG_RUSH_HEADING,
-            ObjectSetting::of(&RUSH_STEPS),
+            ObjectSetting::of(&RUSH_STEPS).shown_by(steps_shown),
             ObjectSetting::of(&RUSH_STEP)
                 .offering(|timing, _| step_choices(timing, TimingPart::Rush))
                 .none_labeled(marks::MSG_PATTERN_STEP_SHOWN),
@@ -250,7 +257,7 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
         ),
         (
             MSG_DRAG_HEADING,
-            ObjectSetting::of(&DRAG_STEPS),
+            ObjectSetting::of(&DRAG_STEPS).shown_by(steps_shown),
             ObjectSetting::of(&DRAG_STEP)
                 .offering(|timing, _| step_choices(timing, TimingPart::Drag))
                 .none_labeled(marks::MSG_PATTERN_STEP_SHOWN),
@@ -258,7 +265,7 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
         ),
         (
             MSG_SHORTEN_HEADING,
-            ObjectSetting::of(&SHORTEN_STEPS),
+            ObjectSetting::of(&SHORTEN_STEPS).shown_by(steps_shown),
             ObjectSetting::of(&SHORTEN_STEP)
                 .offering(|timing, _| step_choices(timing, TimingPart::Shorten))
                 .none_labeled(marks::MSG_PATTERN_STEP_SHOWN),
@@ -266,7 +273,7 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
         ),
         (
             MSG_GLIDE_HEADING,
-            ObjectSetting::of(&GLIDE_STEPS),
+            ObjectSetting::of(&GLIDE_STEPS).shown_by(steps_shown),
             ObjectSetting::of(&GLIDE_STEP)
                 .offering(|timing, _| step_choices(timing, TimingPart::Glide))
                 .none_labeled(marks::MSG_PATTERN_STEP_SHOWN),

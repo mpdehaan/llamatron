@@ -34,11 +34,14 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
 use llamatron_ux::actions::menus::UiSystemItem;
-use llamatron_ux::captured_pages::capture_start::UiCaptureStart;
-use llamatron_ux::captured_pages::constants::CAPTURE_OPTION;
 use llamatron_ux::description::arrange::UiArrangeDescription;
+use llamatron_ux::description::details::UiDetailsDescription;
 use llamatron_ux::description::page::UiPageDescription;
 use llamatron_ux::description::sidebar::UiSidebarDescription;
+use llamatron_ux::keys::constants::ESCAPE;
+use llamatron_ux::testing::{test_window, UiDescriptionReader};
+use llamatron_ux::window::constants::STRESS_TABLE_OPTION;
+use llamatron_ux::window::input::UiClickCount;
 use llamatron_ux::window::UiWindow;
 use llamatron_ux_tauri::session_thread::UiSessionThread;
 use serde::de::DeserializeOwned;
@@ -53,27 +56,94 @@ use crate::constants::{BROWSERS, BROWSERS_VARIABLE, BUILT_PAGE, HEADLESS_PAGE, N
 const ANSWER_MARK: &str = "ANSWER ";
 const CALL_MARK: &str = "CALL ";
 const RESULT_MARK: &str = "RESULT ";
+/// The rows of the pattern group's picker before the groups: every pattern, and those in no group.
+const LISTS_BEFORE_GROUPS: usize = 2;
 
-/// Arrange as the window first shows it, on the captures' set.
-pub fn capture_arrange() -> UiArrangeDescription {
-    match UiWindow::default().description().page {
+/// Arrange as the window first shows it, on the tests' set.
+pub fn test_arrange() -> UiArrangeDescription {
+    match test_window().description().page {
         Some(UiPageDescription::Arrange(arrange)) => arrange,
         _ => panic!("the window starts on Arrange"),
     }
 }
 
-/// The sidebar as the window first shows it, on the captures' set.
+/// The sidebar as the window first shows it, on the tests' set.
 pub fn first_sidebar() -> UiSidebarDescription {
-    UiWindow::default()
-        .description()
-        .sidebar
-        .expect("the window's first description holds the sidebar")
+    test_window().description().sidebar.expect("the window's first description holds the sidebar")
 }
 
-/// The current song of the captures' set, by its name on the top bar.
+/// The current song of the tests' set, by its name on the top bar.
 pub fn current_song() -> String {
-    let top_bar = UiWindow::default().description().top_bar;
+    let top_bar = test_window().description().top_bar;
     top_bar.expect("the window's first description holds the top bar").song.name
+}
+
+/// The first track of the tests' set's Arrange, by its name, and its page on every tab of each of its sides, each
+/// side and tab clicked in turn.
+pub fn first_track_tabs() -> (String, Vec<UiDetailsDescription>) {
+    let track = test_arrange().tracks().next().map(|track| track.name.clone());
+    let track = track.expect("the tests' set has a track");
+    let mut reader = UiDescriptionReader::new();
+    assert!(reader.click(&track, UiClickCount::Double), "the track's name opens its page");
+    let sides: Vec<String> = reader
+        .details()
+        .iter()
+        .flat_map(|page| &page.sides)
+        .map(|side| side.title.clone())
+        .collect();
+    let mut tabs = Vec::new();
+    for side in sides {
+        reader.click(&side, UiClickCount::Single);
+        let titles: Vec<String> = reader
+            .details()
+            .iter()
+            .flat_map(|page| &page.tabs)
+            .map(|tab| tab.title.clone())
+            .collect();
+        for title in titles {
+            reader.click(&title, UiClickCount::Single);
+            tabs.extend(reader.details().cloned());
+        }
+    }
+    (track, tabs)
+}
+
+/// The tests' set's pattern groups as the sidebar's Patterns mode offers them, each by its name with its patterns'
+/// names, the rows that list every pattern and those in no group left out.
+pub fn pattern_groups(patterns: &str) -> Vec<(String, Vec<String>)> {
+    let mut reader = UiDescriptionReader::new();
+    assert!(reader.click_mode(patterns), "the sidebar has a Patterns mode");
+    assert!(reader.click_group(), "the Patterns mode has groups");
+    let offered = reader.subwindow_rows();
+    reader.press(ESCAPE);
+    let mut groups = Vec::new();
+    for name in offered.into_iter().skip(LISTS_BEFORE_GROUPS) {
+        reader.click_group();
+        reader.click_subwindow_row(&name);
+        let rows = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
+        let names =
+            rows.into_iter().filter(|row| !row.is_new_item).map(|row| row.name().to_string());
+        groups.push((name, names.collect()));
+    }
+    groups
+}
+
+/// The patterns a clip of the tests' set plays, as its page lists them.
+pub fn clip_patterns(track: &str, scene: &str) -> Vec<String> {
+    let mut reader = UiDescriptionReader::new();
+    reader.click_cell(track, scene, UiClickCount::Double);
+    let rows = reader.details().and_then(|page| page.list.clone()).map(|list| list.rows);
+    let rows = rows.unwrap_or_default().into_iter().filter(|row| !row.is_new_item);
+    rows.map(|row| row.name().to_string()).collect()
+}
+
+/// The lines a draw's page of the tests' set draws its strip of slots in, by the Draws mode's title and the draw's name.
+pub fn draw_lines(draws: &str, name: &str) -> Vec<String> {
+    let mut reader = UiDescriptionReader::new();
+    reader.click_mode(draws);
+    reader.click(name, UiClickCount::Double);
+    let grid = reader.details().and_then(|page| page.grid.clone());
+    grid.map(|grid| grid.lines).unwrap_or_default()
 }
 
 /// A path from this crate's folder.
@@ -242,7 +312,7 @@ impl UiPageDoor {
         let mut command = Command::new(NODE);
         command.arg(from_crate(HEADLESS_PAGE)).arg(from_crate(BUILT_PAGE));
         command.env(BROWSERS_VARIABLE, from_crate(BROWSERS));
-        UiPageDoor::start(command, Some(common::program(UiWindow::on_capture(None))))
+        UiPageDoor::start(command, Some(common::program(test_window())))
     }
 
     /// What `read` reads of the window the headless page's calls reach, as it stands now.
@@ -262,10 +332,10 @@ impl UiPageDoor {
         UiPageDoor::start(Command::new(env!("CARGO_BIN_EXE_llamatron-window")), None)
     }
 
-    /// The program started on a capture, as its command line opens it, its window open.
-    pub fn in_window_on(capture: &UiCaptureStart) -> UiPageDoor {
+    /// The program started on the stress table, as its command line opens it, its window open.
+    pub fn in_window_on_stress_table() -> UiPageDoor {
         let mut command = Command::new(env!("CARGO_BIN_EXE_llamatron-window"));
-        command.args([CAPTURE_OPTION, capture.name()]);
+        command.arg(STRESS_TABLE_OPTION);
         UiPageDoor::start(command, None)
     }
 

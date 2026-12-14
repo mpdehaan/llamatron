@@ -12,5 +12,6 @@ pub mod lists;
 pub mod mixers_page;
 pub mod pages;
 pub mod sound_page;
+pub mod stress_table;
 pub mod tab_ids;
 pub mod track_page;

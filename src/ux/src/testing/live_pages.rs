@@ -4,6 +4,8 @@
 //! The pages a set holds drawn from it, for the walks of every page: where each is, a set with a named generator of
 //! every kind, and every side and tab of a page clicked as a person clicks it.
 
+use std::path::Path;
+
 use llamatron_model::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_session::document::sound_tabs::mixer_pages;
@@ -12,9 +14,11 @@ use llamatron_session::document::Document;
 use crate::description::details::UiDetailsDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::UiModeId;
-use crate::testing::constants::ADDED_GENERATOR;
+use crate::testing::constants::{ADDED_GENERATOR, TEST_SET};
+use crate::testing::test_window;
 use crate::window::input::{
-    UiClickCount, UiModifiers, UiPointerButton, UiPointerPress, UiUserInput,
+    UiClickCount, UiKeyRegion, UiModifiers, UiPointerButton, UiPointerPress, UiRegionClick,
+    UiUserInput,
 };
 use crate::window::page_address::UiPageAddress;
 use crate::window::UiWindow;
@@ -61,6 +65,24 @@ pub fn live_addresses(document: &Document) -> Vec<UiPageAddress> {
     addresses
 }
 
+/// The window on the tests' set at Arrange, then with the keys in the sidebar's list, then on each page drawn from the
+/// set, each by its name.
+pub fn every_page_window() -> Vec<(String, UiWindow)> {
+    let mut sidebar = test_window();
+    sidebar.perform(UiUserInput::Region(UiRegionClick { region: UiKeyRegion::List }));
+    let mut windows = vec![
+        (format!("{:?}", UiPageAddress::Arrange), test_window()),
+        (format!("{:?}", UiKeyRegion::List), sidebar),
+    ];
+    let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
+    for address in live_addresses(&document) {
+        let mut opened = test_window();
+        assert!(opened.open(address.clone()), "{address:?} opens");
+        windows.push((format!("{address:?}"), opened));
+    }
+    windows
+}
+
 /// A fixture with a named generator of every kind added, as the sidebar's Generators adds one.
 pub fn with_every_generator(mut document: Document) -> Document {
     for entry in GENERATOR_REGISTRY {
@@ -72,7 +94,7 @@ pub fn with_every_generator(mut document: Document) -> Document {
 }
 
 /// A side or a tab of the page shown clicked, as a person's mouse clicks it: the page stays, drawn from the set on that
-/// side or tab, never Arrange in its place (a track's Instrument side once closed its page on any set but the captures').
+/// side or tab, never Arrange in its place (a track's Instrument side once closed its page on any set but the tests' own).
 pub fn click_tab(window: &mut UiWindow, title: &str) {
     let address = window.page_address().clone();
     let page = details(window).unwrap_or_else(|| panic!("{address:?} is drawn from the set"));

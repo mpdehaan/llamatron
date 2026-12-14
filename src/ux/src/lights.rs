@@ -68,13 +68,15 @@ impl UiLightReport {
             });
             lights.extend(clips);
         }
-        let transport = &session.transport;
-        let clock_text = transport.playing_clock().unwrap_or_else(|| {
-            let document = &session.document;
-            clock(Lengths::estimate(document.setlist(), document.song()).song_seconds())
-        });
-        UiLightReport { clock_text, lights }
+        let clock_text = session.transport.playing_clock();
+        UiLightReport { clock_text: clock_text.unwrap_or_else(|| song_length(session)), lights }
     }
+}
+
+/// The current song's length, as the clock shows it while nothing plays.
+pub fn song_length(session: &SetSession) -> String {
+    let document = &session.document;
+    clock(Lengths::estimate(document.setlist(), document.song()).song_seconds())
 }
 
 /// What the session plays now, asked once for every light: the scenes and clips queued to start and to stop, and the

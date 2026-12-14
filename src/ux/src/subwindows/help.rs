@@ -2,9 +2,10 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Help, a dialog on the glass with two tabs: Keyboard Navigation, the keys list of the page it was opened over, and
-//! About, the tracker's About dialog's lines. F1 opens it on the keys, F3 on About; the arrows, PgUp and PgDn or a click
+//! About, the program's version, addresses and license, as the session words them. F1 opens it on the keys, F3 on About; the arrows, PgUp and PgDn or a click
 //! choose a tab, and ESC or the X in its corner closes it.
 
+use llamatron_session::about::about_lines;
 use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_HELP_ABOUT, MSG_WINDOW_HELP_KEYS};
 
 use crate::description::details::{UiTabId, UiTabLabel};
@@ -19,7 +20,7 @@ use crate::window::UiWindow;
 /// Help's tabs in their order, each with its title.
 const TABS: [(UiTabId, &str); 2] =
     [(UiTabId::KeyboardNavigation, MSG_WINDOW_HELP_KEYS), (UiTabId::About, MSG_WINDOW_HELP_ABOUT)];
-/// The first of the tabs' targets, and of the About tab's rows', past the keys list's and the unreadable pages'.
+/// The first of the tabs' targets, and of the About tab's rows', past the keys list's.
 const FIRST_TAB_TARGET: u32 = 7900;
 const FIRST_ABOUT_TARGET: u32 = 8500;
 
@@ -32,9 +33,9 @@ pub struct UiHelpDialog {
 }
 
 impl UiHelpDialog {
-    /// Help over the window as it is, on a tab, About's lines as given.
-    pub fn of(window: &UiWindow, about: &[String], shown: UiTabId) -> UiHelpDialog {
-        let rows = about.iter().map(|line| vec![line.clone()]).collect();
+    /// Help over the window as it is, on a tab.
+    pub fn of(window: &UiWindow, shown: UiTabId) -> UiHelpDialog {
+        let rows = about_lines().into_iter().map(|line| vec![line]).collect();
         let about = UiListDescription::of_rows(rows, FIRST_ABOUT_TARGET);
         UiHelpDialog { keys: keys_list(window), about, shown }
     }

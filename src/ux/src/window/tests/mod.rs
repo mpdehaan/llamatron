@@ -2,6 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+mod pages;
+
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::track;
@@ -13,8 +15,9 @@ use super::*;
 use crate::description::arrange::{UiArrangeDescription, UiSceneRow};
 use crate::keys::constants::{O, SPACE};
 use crate::lights::{UiLightId, UiLightState};
-use crate::testing::constants::{CAPTURE_TRACK, WINDOW_TESTS_FOLDER, WIZARD_SEED, WIZARD_SET};
+use crate::testing::constants::{TEST_TRACK, WINDOW_TESTS_FOLDER, WIZARD_SEED, WIZARD_SET};
 use crate::testing::live_pages::{every_tab, live_addresses, with_every_generator};
+use crate::testing::test_window;
 use crate::window::engine_request::UiFileChoice;
 use crate::window::input::{UiChosenAction, UiKeyStroke, UiModifiers};
 
@@ -30,7 +33,7 @@ fn key(web: &str) -> UiUserInput {
 
 #[test]
 fn arranges_upper_left_cell_holds_the_song_settings_gear_as_its_first_place_and_reads_song() {
-    let mut window = UiWindow::default();
+    let mut window = test_window();
     let Some(UiPageDescription::Arrange(arrange)) = window.description().page else {
         panic!("the window opens on Arrange");
     };
@@ -41,7 +44,7 @@ fn arranges_upper_left_cell_holds_the_song_settings_gear_as_its_first_place_and_
 
 #[test]
 fn the_first_description_holds_every_region_and_an_unchanged_one_is_left_out_of_the_next() {
-    let mut window = UiWindow::default();
+    let mut window = test_window();
     let first = window.description();
     assert!(first.top_bar.is_some() && first.sidebar.is_some() && first.page.is_some());
     assert!(first.subwindow.is_some() && first.status.is_some());
@@ -52,7 +55,7 @@ fn the_first_description_holds_every_region_and_an_unchanged_one_is_left_out_of_
 
 #[test]
 fn a_key_on_the_page_describes_the_page_again_and_never_the_sidebar() {
-    let mut window = UiWindow::default();
+    let mut window = test_window();
     window.description();
     window.perform(key("ArrowDown"));
     let after = window.description();
@@ -62,7 +65,7 @@ fn a_key_on_the_page_describes_the_page_again_and_never_the_sidebar() {
 
 #[test]
 fn each_description_has_a_higher_revision_than_the_last() {
-    let mut window = UiWindow::default();
+    let mut window = test_window();
     let first = window.description().revision;
     window.perform(key("ArrowDown"));
     let second = window.description().revision;
@@ -71,7 +74,7 @@ fn each_description_has_a_higher_revision_than_the_last() {
 
 #[test]
 fn escape_on_arrange_does_nothing_and_asks_the_engine_for_nothing() {
-    let mut window = UiWindow::default();
+    let mut window = test_window();
     window.description();
     let asked = window.perform(key("Escape"));
     assert!(asked.is_empty());
@@ -81,7 +84,7 @@ fn escape_on_arrange_does_nothing_and_asks_the_engine_for_nothing() {
 
 #[test]
 fn enter_on_a_tracks_header_puts_its_page_on_the_trail_and_escape_takes_it_off() {
-    let mut window = UiWindow::default();
+    let mut window = test_window();
     let track = "chords";
     window.trail.top_mut().cursor = Some(UiCursorPlace::TrackHeader(track.to_string()));
     window.perform(key("Enter"));
@@ -92,7 +95,7 @@ fn enter_on_a_tracks_header_puts_its_page_on_the_trail_and_escape_takes_it_off()
 
 #[test]
 fn escape_closes_one_page_and_a_click_on_the_back_arrow_every_page_over_arrange() {
-    let mut window = UiWindow::default();
+    let mut window = test_window();
     let track = "chords";
     let scene = "intro";
     let clip = UiPageAddress::Clip { track: track.to_string(), scene: scene.to_string() };
@@ -101,7 +104,7 @@ fn escape_closes_one_page_and_a_click_on_the_back_arrow_every_page_over_arrange(
     window.trail.open(UiPageAddress::Scene { scene: scene.to_string() });
     window.perform(key("Escape"));
     assert_eq!(window.trail.top().address, clip);
-    let home = window.captures.top_bar().home.target;
+    let home = home_button().target;
     window.perform(UiUserInput::Pointer(UiPointerPress {
         target: home,
         button: UiPointerButton::Main,
@@ -138,7 +141,7 @@ fn dropdown(window: &UiWindow) -> Option<(Vec<String>, UiDropdownAnchor)> {
 
 #[test]
 fn the_top_bar_shows_the_sets_file_name_its_buttons_and_the_songs_button_in_order() {
-    let mut window = UiWindow::default();
+    let mut window = test_window();
     let bar = top_bar(&mut window);
     assert_eq!(bar.set_name, "duck_blur.yml");
     let set: Vec<UiActionId> = bar.set_buttons.iter().map(|button| button.action).collect();
@@ -159,7 +162,7 @@ fn the_top_bar_shows_the_sets_file_name_its_buttons_and_the_songs_button_in_orde
 #[test]
 fn up_from_the_pages_top_gives_the_keys_to_the_top_bar_where_the_arrows_move_along_and_enter_presses(
 ) {
-    let mut window = UiWindow::default();
+    let mut window = test_window();
     for _ in 0..window.describe_page().places().len() {
         window.perform(key("ArrowUp"));
     }
@@ -194,7 +197,7 @@ fn up_from_the_pages_top_gives_the_keys_to_the_top_bar_where_the_arrows_move_alo
 
 #[test]
 fn the_power_button_switches_the_box_off_and_any_key_or_click_back_on_changing_nothing_else() {
-    let mut window = UiWindow::default();
+    let mut window = test_window();
     window.perform(key("ArrowDown"));
     let before = window.description();
     let place = window.describe_page();
@@ -213,7 +216,7 @@ fn the_power_button_switches_the_box_off_and_any_key_or_click_back_on_changing_n
 
 #[test]
 fn the_songs_button_drops_down_the_songs_by_name_then_add_under_the_songs_name() {
-    let mut window = UiWindow::default();
+    let mut window = test_window();
     window.perform(choose(UiActionId::Songs));
     let anchor = UiDropdownAnchor::TopBarButton(UiActionId::SongSettings);
     let songs = songs_by_name(&window.session.document);
@@ -233,7 +236,7 @@ fn the_songs_button_drops_down_the_songs_by_name_then_add_under_the_songs_name()
 
 #[test]
 fn export_opens_a_dialog_of_the_export_menus_choices_whose_ok_space_or_enter_asks_for_its_folder() {
-    let mut window = UiWindow::default();
+    let mut window = test_window();
     window.perform(choose(UiActionId::Export));
     let UiSubwindowDescription::Open { look, buttons, .. } = window.subwindow.clone() else {
         panic!("Export opens a dialog");
@@ -260,7 +263,7 @@ fn export_opens_a_dialog_of_the_export_menus_choices_whose_ok_space_or_enter_ask
 
 #[test]
 fn play_lights_the_top_bars_play_and_stop_puts_it_out() {
-    let mut window = UiWindow::default();
+    let mut window = test_window();
     assert_eq!(top_button(&mut window, UiActionId::Play), Some(UiActionStanding::Applies));
     assert_eq!(top_button(&mut window, UiActionId::Stop), Some(UiActionStanding::Greyed));
     window.perform(choose(UiActionId::Play));
@@ -271,7 +274,7 @@ fn play_lights_the_top_bars_play_and_stop_puts_it_out() {
 
 #[test]
 fn space_plays_on_arrange_and_stops_while_something_plays() {
-    let mut window = UiWindow::default();
+    let mut window = test_window();
     window.perform(key(" "));
     assert!(window.is_playing());
     window.perform(key(" "));
@@ -280,7 +283,7 @@ fn space_plays_on_arrange_and_stops_while_something_plays() {
 
 #[test]
 fn the_back_arrow_stands_over_every_page_but_arrange_and_play_listens_on_a_clips_page() {
-    let mut window = UiWindow::default();
+    let mut window = test_window();
     let (track, scene) = ("chords", "intro");
     assert!(!top_bar(&mut window).is_over_arrange);
     window.trail.open(UiPageAddress::Track { track: track.to_string() });
@@ -293,8 +296,8 @@ fn the_back_arrow_stands_over_every_page_but_arrange_and_play_listens_on_a_clips
 
 #[test]
 fn f1_opens_the_keys_list_and_escape_closes_it_before_the_page_under_it() {
-    let mut window = UiWindow::default();
-    window.trail.open(UiPageAddress::Track { track: CAPTURE_TRACK.to_string() });
+    let mut window = test_window();
+    window.trail.open(UiPageAddress::Track { track: TEST_TRACK.to_string() });
     window.perform(key("F1"));
     assert!(window.has_subwindow());
     window.perform(key("Escape"));
@@ -321,8 +324,8 @@ fn the_keys_list_closes_every_way_from_every_area() {
     for region in regions {
         let openers = [key("F1"), keys_button()].into_iter().cycle();
         for (opener, closer) in openers.zip(closers.clone()) {
-            let mut window = UiWindow::default();
-            window.trail.open(UiPageAddress::Track { track: CAPTURE_TRACK.to_string() });
+            let mut window = test_window();
+            window.trail.open(UiPageAddress::Track { track: TEST_TRACK.to_string() });
             window.perform(UiUserInput::Region(UiRegionClick { region }));
             window.perform(opener);
             assert!(window.has_subwindow(), "{region:?}");
@@ -335,7 +338,7 @@ fn the_keys_list_closes_every_way_from_every_area() {
 
 #[test]
 fn open_and_an_export_ask_the_engine_for_its_chooser() {
-    let mut window = UiWindow::default();
+    let mut window = test_window();
     let control_o = UiUserInput::Key(UiKeyStroke {
         key: O.to_string(),
         code: String::new(),
@@ -375,7 +378,7 @@ fn held(web: &str) -> UiUserInput {
 
 #[test]
 fn the_arrows_cross_between_the_glass_and_the_sidebar_where_a_held_one_stops_at_the_edge() {
-    let mut window = UiWindow::default();
+    let mut window = test_window();
     window.perform(held("ArrowLeft"));
     assert_eq!(window.key_scope(), UiActionScope::Page, "a held Left stops at the glass's edge");
     window.perform(key("ArrowLeft"));
@@ -417,7 +420,7 @@ fn the_arrows_cross_between_the_glass_and_the_sidebar_where_a_held_one_stops_at_
 
 #[test]
 fn a_digit_chooses_the_mode_of_its_icon_and_the_brackets_step_a_mode_stopping_at_the_ends() {
-    let mut window = UiWindow::default();
+    let mut window = test_window();
     let chosen = |window: &UiWindow| window.sidebar().modes.iter().position(|mode| mode.is_chosen);
     let (first, second, third) = (0, 1, 2);
     let digit = |at: usize| key(UiKeyChord::ICON_DIGITS[at].name);
@@ -439,7 +442,7 @@ fn a_digit_chooses_the_mode_of_its_icon_and_the_brackets_step_a_mode_stopping_at
 
 #[test]
 fn a_greyed_action_chosen_does_nothing() {
-    let mut window = UiWindow::default();
+    let mut window = test_window();
     window.perform(choose(UiActionId::Stop));
     window.perform(choose(UiActionId::Play));
     assert!(window.is_playing());
@@ -459,7 +462,7 @@ fn confirmation(window: &UiWindow) -> Option<(String, Option<String>, Option<UiA
 /// in the status, and asks first, NO doing nothing.
 #[test]
 fn the_foots_delete_on_a_songs_page_asks_first_and_refuses_the_last_song() {
-    let mut window = UiWindow::default();
+    let mut window = test_window();
     window.perform(choose(UiActionId::SongSettings));
     let deletes = |window: &mut UiWindow| {
         window.described.sidebar = None;
@@ -489,7 +492,7 @@ fn the_foots_delete_on_a_songs_page_asks_first_and_refuses_the_last_song() {
 
 #[test]
 fn the_song_pages_save_and_save_as_each_ask_first_and_yes_alone_does_the_action() {
-    let mut window = UiWindow::default();
+    let mut window = test_window();
     window.perform(choose(UiActionId::SongSettings));
     let UiPageDescription::Details(page) = window.describe_page() else { panic!("a song's page") };
     assert!(page.buttons.is_empty(), "the window gives the page its buttons");
@@ -505,11 +508,8 @@ fn the_song_pages_save_and_save_as_each_ask_first_and_yes_alone_does_the_action(
         panic!("Save As asks the file's name in a box");
     };
     let target = text_box.target;
-    window.perform(UiUserInput::Text(UiTextEntry { target, text: CAPTURE_TRACK.to_string() }));
-    assert_eq!(
-        confirmation(&window).and_then(|(_, text, _)| text),
-        Some(CAPTURE_TRACK.to_string())
-    );
+    window.perform(UiUserInput::Text(UiTextEntry { target, text: TEST_TRACK.to_string() }));
+    assert_eq!(confirmation(&window).and_then(|(_, text, _)| text), Some(TEST_TRACK.to_string()));
     window.perform(key("Escape"));
     assert!(!window.has_subwindow() && window.notice.text.is_empty(), "ESC refuses");
     window.perform(choose(UiActionId::SaveSong));
@@ -721,7 +721,7 @@ fn pattern_page(name: &str) -> UiPageAddress {
 
 #[test]
 fn a_single_click_on_a_sidebar_row_shows_its_page_drawn_chosen_the_keys_staying_on_the_list() {
-    let mut window = UiWindow::default();
+    let mut window = test_window();
     let rows = pattern_rows(&mut window);
     let second = &rows[1];
     let list = window.sidebar().list;
@@ -734,7 +734,7 @@ fn a_single_click_on_a_sidebar_row_shows_its_page_drawn_chosen_the_keys_staying_
 
 #[test]
 fn after_a_mode_changes_no_row_is_drawn_chosen_until_down_chooses_the_first_and_shows_it() {
-    let mut window = UiWindow::default();
+    let mut window = test_window();
     let rows = pattern_rows(&mut window);
     window.perform(UiUserInput::Region(UiRegionClick { region: UiKeyRegion::List }));
     assert_eq!(drawn_row(&mut window), None, "a mode just chosen draws no row chosen");
@@ -749,7 +749,7 @@ fn after_a_mode_changes_no_row_is_drawn_chosen_until_down_chooses_the_first_and_
 
 #[test]
 fn up_and_down_on_the_sidebars_list_show_each_rows_page_in_place_of_the_last() {
-    let mut window = UiWindow::default();
+    let mut window = test_window();
     let rows = pattern_rows(&mut window);
     window.perform(UiUserInput::Region(UiRegionClick { region: UiKeyRegion::List }));
     let walked = 3;
@@ -804,7 +804,7 @@ fn walked_along(window: &mut UiWindow, region: UiKeyRegion) -> Vec<UiActionId> {
 /// to the list.
 #[test]
 fn the_arrows_reach_every_top_bar_button_every_foot_button_and_both_panels() {
-    let mut window = UiWindow::default();
+    let mut window = test_window();
     assert!(press_until(&mut window, "ArrowUp", UiKeyRegion::TopBar), "Up from the glass");
     let along = walked_along(&mut window, UiKeyRegion::TopBar);
     assert_eq!(along, window.top_bar_actions(), "Left and Right reach every top-bar button");
@@ -858,14 +858,14 @@ fn subwindow_kind(subwindow: &UiSubwindowDescription) -> Option<String> {
 /// subwindow and the same words in the status.
 #[test]
 fn enter_on_every_top_bar_button_does_what_a_click_does() {
-    let actions = UiWindow::default().top_bar_actions();
+    let actions = test_window().top_bar_actions();
     for (at, id) in actions.iter().enumerate().filter(|(_, id)| !NOT_PRESSED_BY_ENTER.contains(id))
     {
-        let mut by_keys = UiWindow::default();
+        let mut by_keys = test_window();
         assert!(press_until(&mut by_keys, "ArrowUp", UiKeyRegion::TopBar));
         by_keys.top_bar_cursor = at;
         by_keys.perform(key("Enter"));
-        let mut clicked = UiWindow::default();
+        let mut clicked = test_window();
         clicked.perform(choose(*id));
         assert_eq!(by_keys.page_address(), clicked.page_address(), "{id:?}");
         let kinds = (subwindow_kind(&by_keys.subwindow), subwindow_kind(&clicked.subwindow));
@@ -886,11 +886,11 @@ fn page_buttons(window: &mut UiWindow) -> Vec<UiActionId> {
 }
 
 /// Every page listened to stands Listen and Stop under it, which listen to it and stop it, as L does: each clip's page,
-/// each pattern's, each scale's and each track's Instrument side on the captures' set; a page of nothing to listen to
+/// each pattern's, each scale's and each track's Instrument side on the tests' set; a page of nothing to listen to
 /// has neither.
 #[test]
 fn listen_and_stop_stand_under_every_page_listened_to_and_listen_and_stop() {
-    let mut window = UiWindow::default();
+    let mut window = test_window();
     let song = window.session.document.song();
     let tracks: Vec<String> = song.track_names().into_iter().map(str::to_string).collect();
     let mut clips = Vec::new();
@@ -946,7 +946,7 @@ fn shown_cursors(window: &mut UiWindow) -> (bool, bool, Option<UiActionId>) {
 /// cursor; Down and Right back to the page light the header again.
 #[test]
 fn only_where_the_keys_are_does_the_window_show_their_cursor() {
-    let mut window = UiWindow::default();
+    let mut window = test_window();
     let Some(UiPageDescription::Arrange(arrange)) = window.description().page else {
         panic!("the window opens on Arrange");
     };
@@ -979,7 +979,7 @@ fn listed(window: &UiWindow) -> Vec<String> {
 
 /// A generator added from the sidebar's Generators list, on a new set and on the wizard's, is a row like any other: a
 /// click on it shows its own page and draws the list's cursor on it, and the arrows reach it again from the row above
-/// (it once had no page on any set but the captures', so the list could neither show nor reach it).
+/// (it once had no page on any set but the tests' own, so the list could neither show nor reach it).
 #[test]
 fn a_generator_added_in_the_sidebar_is_shown_by_a_click_and_reached_by_the_arrows() {
     for fixture in &fixtures::FIXTURES {
@@ -1042,7 +1042,7 @@ fn space_never_listens_on_any_page() {
 /// it plays, stops it; a clip's button plays the clip and stops it the same way.
 #[test]
 fn a_click_on_arranges_play_button_plays_and_a_click_on_its_stop_stops() {
-    let mut window = UiWindow::default();
+    let mut window = test_window();
     let Some(UiPageDescription::Arrange(arrange)) = window.description().page else {
         panic!("the window opens on Arrange");
     };
@@ -1061,7 +1061,7 @@ fn a_click_on_arranges_play_button_plays_and_a_click_on_its_stop_stops() {
 /// top bar's left: the mode keys are reached only by Up (the user, 2026-12-14).
 #[test]
 fn left_from_the_glass_lands_in_the_sidebar_never_on_the_mode_keys() {
-    let mut window = UiWindow::default();
+    let mut window = test_window();
     for mode in window.sidebar().modes.iter().map(|mode| mode.id).collect::<Vec<_>>() {
         click_mode(&mut window, mode);
         window.show_arrange();

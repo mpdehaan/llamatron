@@ -102,7 +102,8 @@ pub static BY_SECTION: Setting<CheckedDataKind> = Setting::optional(
     generators::BY_SECTION,
     MSG_SECTIONS_CAPTION,
     CheckedDataKind::by(check_settings_map),
-);
+)
+.drawn(ControlKind::OwnEditor);
 /// Whether it plays in a kind of section; it plays where left out.
 pub static PLAYS: Setting<FlagKind> =
     Setting::new(generators::PLAYS, MSG_PLAYS_LABEL, FlagKind).defaulting_to(true);
@@ -233,7 +234,7 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
         ObjectSetting::of(&ACCENTS),
         ObjectSetting::of(&NOTES).inherited_from(InheritedFrom::Instrument, players_notes),
         ObjectSetting::of(&RANGE).when(plays_pitches),
-        ObjectSetting::of(&BY_SECTION),
+        ObjectSetting::of(&BY_SECTION).shown_by(|_, _| String::new()),
     ])
     .tab(
         MSG_TAB_LABEL,

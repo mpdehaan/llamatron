@@ -5,3 +5,7 @@
 
 /// The unit of the glass's style sheet's measures in character cells.
 pub(crate) const CELLS_UNIT: &str = "ch";
+/// The option of the window's command line that opens it on the stress table.
+pub const STRESS_TABLE_OPTION: &str = "--stress-table";
+/// What every option starts with, which a set's path never does.
+pub(crate) const OPTION_START: &str = "--";

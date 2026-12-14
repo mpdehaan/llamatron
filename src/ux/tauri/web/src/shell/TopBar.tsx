@@ -33,16 +33,15 @@ function marked(own: string, isUnsaved: boolean, isCursor: boolean): string {
 }
 
 /** One part of the song's button: its action, what it says under the pointer, and what it shows. */
-function SongPart({ part, own, isUnsaved, cursor, children }: {
+function SongPart({ part, own, cursor, children }: {
   part: UiBarButton | null;
   own: string;
-  isUnsaved: boolean;
   cursor: UiActionId | null;
   children: ComponentChildren;
 }) {
   if (!part) return null;
   return (
-    <span class={marked(own, isUnsaved, part.action === cursor)} data-action={part.action} title={part.hint}>
+    <span class={marked(own, false, part.action === cursor)} data-action={part.action} title={part.hint}>
       {children}
     </span>
   );
@@ -51,10 +50,10 @@ function SongPart({ part, own, isUnsaved, cursor, children }: {
 function Song({ song, cursor }: { song: UiSongButton; cursor: UiActionId | null }) {
   return (
     <span class="song-button">
-      <SongPart part={song.settings} own="song-name" isUnsaved={song.is_unsaved} cursor={cursor}>
+      <SongPart part={song.settings} own="song-name" cursor={cursor}>
         {song.name}
       </SongPart>
-      <SongPart part={song.songs} own="song-list" isUnsaved={false} cursor={cursor}>
+      <SongPart part={song.songs} own="song-list" cursor={cursor}>
         <span class="picker-mark" />
       </SongPart>
     </span>

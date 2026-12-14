@@ -234,7 +234,8 @@ fn tab_groups<T: SettingRows + ?Sized>(
 }
 
 /// A row of several names a switch each: a switch under each name it offers that can be taken, on where the object
-/// holds the name, as the draws a scene starts again.
+/// holds the name, as the draws a scene starts again; where it offers none, the row's word for that, as "No draws
+/// configured", standing alone.
 fn switches_of(
     row: &ResolvedRow,
     held: UiRowsSetting,
@@ -259,7 +260,19 @@ fn switches_of(
             edit: Some(UiFieldEdit::Switch { rows: rows.clone(), setting, name }),
         }
     };
-    offered.map(switch).collect()
+    let switches: Vec<UiFieldDescription> = offered.map(switch).collect();
+    match &row.unset_text {
+        Some(text) if switches.is_empty() => vec![UiFieldDescription {
+            target: numbers.target(),
+            label: text.clone(),
+            value_text: String::new(),
+            control: UiFieldControl::Fixed,
+            source_text: None,
+            is_locked: false,
+            edit: None,
+        }],
+        _ => switches,
+    }
 }
 
 /// A row as its field shows it: its label, the shorter one its column shows where it has one, its value as the session shows it with its source apart, and how it is

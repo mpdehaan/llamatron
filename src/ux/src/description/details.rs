@@ -90,13 +90,6 @@ impl UiDetailsDescription {
         headed.find_map(|column| column.fields.iter().find(|field| field.label == name.label))
     }
 
-    /// The field with a name, to change its value.
-    pub fn field_mut(&mut self, name: &UiFieldName) -> Option<&mut UiFieldDescription> {
-        let columns = self.groups.iter_mut().flat_map(|group| &mut group.columns);
-        let mut headed = columns.filter(|column| column.heading == name.heading);
-        headed.find_map(|column| column.fields.iter_mut().find(|field| field.label == name.label))
-    }
-
     /// Open a closed section, or close an open one, by its title; false where the page has no section by that title.
     pub fn open_or_close(&mut self, title: &str) -> bool {
         let section = self.sections.iter_mut().find(|section| section.title == title);

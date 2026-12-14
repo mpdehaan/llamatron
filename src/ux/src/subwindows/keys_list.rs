@@ -8,7 +8,7 @@ use crate::actions::taking_keys;
 use crate::description::list::UiListDescription;
 use crate::window::UiWindow;
 
-/// The first of the keys list's targets, past every capture's.
+/// The first of the keys list's targets, past every page's.
 const FIRST_TARGET: u32 = 7000;
 
 /// The keys list for where the person is: the keys of the page, its tab, view or area first, then the keys that act

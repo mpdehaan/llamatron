@@ -9,8 +9,11 @@ use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format::{StrokeWords, STROKES};
 use llamatron_model::objects::choices::guitar_stroke::GuitarStroke;
-use llamatron_model::objects::generators::accompaniment::{self, ACCENTS, BAR, CELL, CELL_LENGTHS};
+use llamatron_model::objects::generators::accompaniment::{
+    self, bar_name, ACCENTS, BAR, CELL, CELL_LENGTHS,
+};
 use llamatron_model::objects::generators::constants::generators;
+use llamatron_model::objects::generators::ready_bars::{ReadyBar, DEFAULT_READY_BAR, READY_BARS};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_session::document::history::Renames;
 use llamatron_session::drawing::frame::FrameEdge;
@@ -28,7 +31,6 @@ use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::one_row_editor::{on_every_step, OneRow, OneRowEditor, StepKeyEntry};
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
-use crate::tables::choices::guitar_bars::{ReadyBar, DEFAULT_READY_BAR, READY_BARS};
 
 const CELL_WIDTH: usize = 3;
 const MAX_CELLS: usize = 32;
@@ -63,11 +65,6 @@ impl GuitarBar {
             accents: accompaniment::accents(settings),
             cell: settings.get(&CELL).as_written().to_string(),
         }
-    }
-
-    /// The name of the ready-made bar the bar matches, as the picker shows it.
-    pub(crate) fn ready_shown_name(&self) -> Option<&'static str> {
-        READY_BARS.iter().find(|ready| GuitarBar::ready(ready) == *self).map(|ready| ready.shown)
     }
 }
 
@@ -327,8 +324,8 @@ impl GuitarBarEditor {
 /// opening its editor.
 pub(crate) fn guitar_bar_field(app: &App, generator_ref: &GeneratorRef) -> Field {
     let editor = GuitarBarEditor { generator_ref: generator_ref.clone() };
-    let bar = editor.bar(app);
-    let name = bar.ready_shown_name().unwrap_or(labels::MSG_OWN_BAR);
+    let settings = generator_ref.settings(&app.session.document);
+    let name = settings.map_or(DEFAULT_READY_BAR.shown, |settings| bar_name(&settings));
     Field::opener(BAR.label(), name)
         .on_open(move |app| app.show_page(Box::new(OneRowEditor::new(editor.clone()))))
 }

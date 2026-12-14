@@ -31,13 +31,12 @@ pub struct UiTopBarDescription {
     pub cursor: Option<UiActionId>,
 }
 
-/// The current song's button, split in two: its main part shows the song's name and whether the song has changes not
-/// saved, and opens the song's settings page; its ▾ drops down the set's songs.
+/// The current song's button, split in two: its main part shows the song's name and opens the song's settings page;
+/// its ▾ drops down the set's songs.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiSongButton {
     pub name: String,
-    pub is_unsaved: bool,
     pub settings: Option<UiBarButton>,
     pub songs: Option<UiBarButton>,
 }

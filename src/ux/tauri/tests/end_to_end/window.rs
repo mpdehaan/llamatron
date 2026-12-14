@@ -14,7 +14,6 @@
 
 use llamatron_ux::actions::bars::{UiBarGroups, TOP_BAR, TOP_BAR_ORDER};
 use llamatron_ux::actions::UiActionStanding;
-use llamatron_ux::captured_pages::capture_start::UiCaptureStart;
 use serde::Deserialize;
 
 use crate::constants::{CLOCK, NAMES};
@@ -322,7 +321,7 @@ fn a_key_reaches_rust_and_its_answer_is_painted_inside_the_budget() {
 #[test]
 #[ignore = "opens the real window: a measurement, run only when asked by make -f Makefile.dev measure-window"]
 fn one_key_on_the_stress_table_repaints_every_cell_inside_the_budget() {
-    let mut door = UiPageDoor::in_window_on(&UiCaptureStart::StressTable);
+    let mut door = UiPageDoor::in_window_on_stress_table();
     let keys = vec!["ArrowDown".into()];
     assert_inside_the_budget(&door.ask(&UiDoorStep::Press { keys, count: PRESSES }));
 }

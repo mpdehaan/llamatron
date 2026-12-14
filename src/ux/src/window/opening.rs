@@ -54,10 +54,10 @@ mod tests {
 
     use llamatron_session::document::Document;
 
-    use crate::captured_pages::constants::CAPTURE_SET;
     use crate::description::page::UiPageDescription;
     use crate::description::subwindow::UiSubwindowDescription;
     use crate::subwindows::confirmation::UiAnswer;
+    use crate::testing::constants::TEST_SET;
     use crate::window::input::{UiChosenPath, UiDroppedFile, UiUserInput};
     use crate::window::UiWindow;
 
@@ -83,13 +83,13 @@ mod tests {
     /// songs, and the top bar names its file, the set open before it gone.
     #[test]
     fn a_set_chosen_through_open_shows_its_first_song_its_songs_and_its_name() {
-        let opened = Document::open(Path::new(CAPTURE_SET)).expect("the captures' set opens");
+        let opened = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
         let song = opened.song();
         let scenes: Vec<String> =
             (0..song.scenes().len()).map(|index| song.scene_name(index)).collect();
         let mut window = UiWindow::on_set(None).expect("a new set opens");
         assert_ne!(scene_names(&mut window), scenes, "a new set's song is not the one opened");
-        window.perform(chosen(CAPTURE_SET));
+        window.perform(chosen(TEST_SET));
         assert_eq!(scene_names(&mut window), scenes, "Arrange shows the opened set's first song");
         let file = opened.file_name().expect("the set has a file");
         assert_eq!(window.set_name(), file, "the top bar names the opened file");
@@ -110,11 +110,11 @@ mod tests {
         let mut window = UiWindow::on_set(None).expect("a new set opens");
         let before = scene_names(&mut window);
         window.session.document.change_set(|_| {});
-        window.perform(chosen(CAPTURE_SET));
+        window.perform(chosen(TEST_SET));
         assert!(window.has_confirmation(), "unsaved changes are asked about first");
         window.answer(UiAnswer::No);
         assert_eq!(scene_names(&mut window), before, "NO keeps the set open");
-        window.perform(chosen(CAPTURE_SET));
+        window.perform(chosen(TEST_SET));
         window.answer(UiAnswer::Yes);
         assert_ne!(scene_names(&mut window), before, "YES opens the file");
         let opened = scene_names(&mut window);

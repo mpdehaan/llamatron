@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Walks of the table of actions, its bars and its menu tree, over every capture the window opens on.
+//! Walks of the table of actions, its bars and its menu tree, over the window on every page of the tests' set.
 
 use std::collections::HashSet;
 
@@ -21,13 +21,13 @@ use crate::actions::{
     action_for, find, standing, taking_keys, UiActionId, UiActionOwner, UiActionStanding,
     UiUserAction,
 };
-use crate::captured_pages::capture_start::UiCaptureStart;
 use crate::description::legend::UiKeyLegend;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::keys::constants::{C, DOWN, ENTER, F1};
-use crate::testing::constants::{CAPTURE_SCENE, CAPTURE_TRACK};
-use crate::testing::UiDescriptionReader;
+use crate::testing::constants::{TEST_SCENE, TEST_TRACK};
+use crate::testing::live_pages::every_page_window;
+use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::arrange_clipboard::UiEdit;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::{UiChosenAction, UiClickCount, UiKeyRegion, UiRegionClick, UiUserInput};
@@ -37,20 +37,18 @@ use crate::window::UiWindow;
 const LIVE_SET_CATEGORY: usize = 0;
 const WAV_CATEGORY: usize = 2;
 
-/// The window opened on every capture, then again with something playing and with the keys list open over it.
+/// The window on every page of the tests' set, then again with something playing and with the keys list open over it.
 fn every_window() -> impl Iterator<Item = (String, UiWindow)> {
-    UiCaptureStart::all().flat_map(|capture| {
-        let mut playing = UiWindow::on_capture(Some(capture.clone()));
+    let pages = every_page_window().into_iter().zip(every_page_window()).zip(every_page_window());
+    pages.flat_map(|(((name, window), (_, mut playing)), (_, mut listing))| {
         playing.play();
-        let mut listing = UiWindow::on_capture(Some(capture.clone()));
         if let Some(keys_list) = action_for(&listing, F1) {
             keys_list.perform(&mut listing, None);
         }
-        let name = capture.name().to_string();
         [
-            (name.clone(), UiWindow::on_capture(Some(capture))),
             (format!("{name}, playing"), playing),
             (format!("{name}, keys list open"), listing),
+            (name, window),
         ]
     })
 }
@@ -125,7 +123,7 @@ fn a_bar_never_shows_the_actions_of_two_pages() {
 /// The legend shows the page's own keys wherever the keys are: in the sidebar's list it is the page's as on the page.
 #[test]
 fn the_legend_shows_the_pages_keys_while_the_keys_are_in_the_sidebar() {
-    let mut window = UiWindow::default();
+    let mut window = test_window();
     let on_page = UiKeyLegend::of(&window).keys;
     assert!(!on_page.is_empty(), "Arrange has keys of its own");
     window.perform(UiUserInput::Region(UiRegionClick { region: UiKeyRegion::List }));
@@ -178,7 +176,7 @@ fn arranges_legend_shows_the_edit_menus_cut_copy_paste_and_delete_where_they_act
         let shown = window_legend.into_iter().map(|key| key.title);
         shown.filter(|title| titles.contains(&title.as_str())).collect()
     };
-    let mut reader = on_arranges(CAPTURE_SCENE);
+    let mut reader = on_arranges(TEST_SCENE);
     assert_eq!(edit_titles(&reader), [ActionTitle::CUT, ActionTitle::COPY, ActionTitle::DELETE]);
     reader.press(C);
     assert_eq!(
@@ -210,7 +208,7 @@ fn on_arranges(header: &str) -> UiDescriptionReader {
 
 #[test]
 fn the_keys_list_names_exactly_the_actions_with_keys_that_apply_where_the_cursor_is() {
-    let on_track = keys_listed(&mut on_arranges(CAPTURE_TRACK));
+    let on_track = keys_listed(&mut on_arranges(TEST_TRACK));
     // The page's own keys first, then those that act everywhere.
     let expected = [
         ActionTitle::INSERT_TRACK,
@@ -231,7 +229,7 @@ fn the_keys_list_names_exactly_the_actions_with_keys_that_apply_where_the_cursor
         ActionTitle::MODE,
     ];
     assert_eq!(on_track, expected);
-    let on_scene = keys_listed(&mut on_arranges(CAPTURE_SCENE));
+    let on_scene = keys_listed(&mut on_arranges(TEST_SCENE));
     assert!(on_scene.contains(&ActionTitle::INSERT_SCENE.to_string()));
     assert!(!on_scene.contains(&ActionTitle::INSERT_TRACK.to_string()));
 }
@@ -240,7 +238,7 @@ fn the_keys_list_names_exactly_the_actions_with_keys_that_apply_where_the_cursor
 fn b_on_an_empty_cell_is_a_key_the_keys_list_names() {
     let empty_cell = "lead";
     let mut on_empty = UiDescriptionReader::new();
-    assert!(on_empty.click_cell(empty_cell, CAPTURE_SCENE, UiClickCount::Single));
+    assert!(on_empty.click_cell(empty_cell, TEST_SCENE, UiClickCount::Single));
     let titles = keys_listed(&mut on_empty);
     assert!(titles.contains(&ActionTitle::BLANK_PATTERN.to_string()), "{titles:?}");
 }
@@ -308,11 +306,11 @@ fn a_song_chosen_from_the_top_bars_songs_shows_arrange_on_it_closing_every_page_
     let is_on_arrange =
         |reader: &UiDescriptionReader| matches!(reader.page(), Some(UiPageDescription::Arrange(_)));
     let songs = UiUserInput::Action(UiChosenAction { action: UiActionId::Songs });
-    assert!(reader.click(CAPTURE_TRACK, UiClickCount::Double));
+    assert!(reader.click(TEST_TRACK, UiClickCount::Double));
     reader.send(songs.clone());
     assert!(reader.click_subwindow_row(song));
     assert!(is_on_arrange(&reader), "a click loads, never opens");
-    assert!(reader.click(CAPTURE_TRACK, UiClickCount::Double));
+    assert!(reader.click(TEST_TRACK, UiClickCount::Double));
     reader.send(songs);
     reader.press(ENTER);
     assert!(is_on_arrange(&reader), "ENTER loads too");
@@ -336,7 +334,7 @@ fn a_patterns_page_shows_the_switch_between_its_two_views_and_no_other_page_does
     let mut reader = UiDescriptionReader::new();
     let switch =
         |reader: &UiDescriptionReader| reader.details().and_then(|page| page.view_switch.clone());
-    assert!(reader.click_cell(CAPTURE_TRACK, CAPTURE_SCENE, UiClickCount::Double));
+    assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double));
     assert!(switch(&reader).is_none());
     reader.press(DOWN);
     reader.press(ENTER);
@@ -355,7 +353,7 @@ fn a_patterns_page_shows_the_switch_between_its_two_views_and_no_other_page_does
 #[test]
 fn enter_on_a_section_of_a_patterns_steps_opens_and_closes_it() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_cell(CAPTURE_TRACK, CAPTURE_SCENE, UiClickCount::Double));
+    assert!(reader.click_cell(TEST_TRACK, TEST_SCENE, UiClickCount::Double));
     reader.press(DOWN);
     reader.press(ENTER);
     reader.send(UiUserInput::Action(UiChosenAction { action: UiActionId::StepsOrPianoRoll }));
@@ -429,7 +427,7 @@ fn the_menu_bar_holds_only_what_the_user_chose_in_the_trackers_words() {
 
 #[test]
 fn save_is_greyed_undo_and_redo_apply_and_the_edits_act_on_what_arranges_cursor_is_on() {
-    let window = UiWindow::default();
+    let window = test_window();
     assert_eq!(standing(&window, UiActionId::Save), UiActionStanding::Greyed);
     assert_eq!(standing(&window, UiActionId::Open), UiActionStanding::Applies);
     let on_scene =

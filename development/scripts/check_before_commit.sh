@@ -108,15 +108,6 @@ if [ -n "$changed" ]; then
         echo 'check before commit: the check needs its tools: run sh development/scripts/install_check_tools.sh' >&2
         exit 1
     fi
-    # The window's captured pages, made from the tracker's own screens into scratch/, beside every step below: only
-    # the window's crates' tests read them, so those run once the pages are made, after the rest.
-    window_crates='-p llamatron-ux -p llamatron-ux-tauri'
-    pages_due=''
-    if printf '%s\n' "$changed" | grep -q '^src/' || [ ! -f scratch/window_captures/sidebar.json ]; then
-        pages_due=window_pages
-        beside window_pages cargo run --quiet --manifest-path src/Cargo.toml -p llamatron-ux-captures \
-            --profile commit-check -- scratch/window_captures
-    fi
     # The tests and the build share the commit-check profile's folder, so each reuses what the other compiled (cargo
     # takes turns at the folder); clippy, which only checks, keeps to its own and runs beside them.
     beside rustfmt cargo fmt --manifest-path src/Cargo.toml --all --check
@@ -134,21 +125,9 @@ if [ -n "$changed" ]; then
             development/checks/*) [ "$test_scope" = '--workspace' ] || test_scope="$test_scope -p llamatron-checks" ;;
         esac
     done
-    window_build=
     if [ -n "$test_scope" ]; then
-        # While the pages are made, every crate's tests but the window's, which read them and run after.
-        first_scope=$test_scope
-        if [ -n "$pages_due" ] && [ "$test_scope" = '--workspace' ]; then
-            first_scope='--workspace --exclude llamatron-ux --exclude llamatron-ux-tauri'
-        fi
         # shellcheck disable=SC2086 # the scope is a list of cargo's own arguments
-        beside tests cargo nextest run --manifest-path src/Cargo.toml $first_scope --cargo-profile commit-check --cargo-quiet --status-level fail --final-status-level fail
-        # The window's tests are compiled meanwhile, so that once the pages are made they only run.
-        if [ "$first_scope" != "$test_scope" ]; then
-            window_build=window_tests_built
-            # shellcheck disable=SC2086 # the window's crates, a list of cargo's own arguments
-            beside window_tests_built cargo nextest run --manifest-path src/Cargo.toml $window_crates --cargo-profile commit-check --cargo-quiet --no-run
-        fi
+        beside tests cargo nextest run --manifest-path src/Cargo.toml $test_scope --cargo-profile commit-check --cargo-quiet --status-level fail --final-status-level fail
     else
         echo 0 > "$results/tests.code"
         : > "$results/tests"
@@ -156,12 +135,7 @@ if [ -n "$changed" ]; then
     # The tests' own crate is left out of the build: it holds no part of the program but llamatron under another name.
     beside build cargo build --manifest-path src/Cargo.toml --workspace --exclude llamatron-tests --profile commit-check --quiet
     settle check_named_values check_import_groups check_page_drawing check_retired_names check_lint_limits check_touched_functions check_shared_keys check_unused_items check_object_privacy check_main_paths check_setting_keys check_type_names check_sound_outputs \
-        rustfmt licenses unused_dependencies clippy tests build $pages_due $window_build
-    if [ -n "$pages_due" ] && [ "$test_scope" = '--workspace' ]; then
-        # shellcheck disable=SC2086 # the window's crates, a list of cargo's own arguments
-        beside window_tests cargo nextest run --manifest-path src/Cargo.toml $window_crates --cargo-profile commit-check --cargo-quiet --status-level fail --final-status-level fail
-        settle window_tests
-    fi
+        rustfmt licenses unused_dependencies clippy tests build
     # The window's main paths, every way a person opens, moves between and leaves pages, walked headless and whole on
     # every change to the window, never filtered; the target fails where the walk did not run and pass, and the
     # helper's check-main-paths fails where this step or the walk's steps go.

@@ -2316,20 +2316,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "llamatron-ux-captures"
-version = "0.1.0"
-dependencies = [
- "llamatron-core",
- "llamatron-math",
- "llamatron-session",
- "llamatron-strings",
- "llamatron-tracker",
- "llamatron-ux",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "llamatron-ux-tauri"
 version = "0.1.0"
 dependencies = [

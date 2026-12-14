@@ -13,6 +13,7 @@ use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_session::document::list_edits::{Deletion, ItemWords};
 use llamatron_session::document::named::is_factory_groove;
+use llamatron_session::document::Document;
 use llamatron_session::testing::fixtures;
 use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;
 use llamatron_strings::text::labels::{MSG_GROOVE_LABEL, MSG_NO_GROOVE_LABEL};

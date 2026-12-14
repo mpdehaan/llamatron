@@ -1,15 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The texts of llamatron's window. The captured pages' texts go with the captures when the window draws real pages.
+//! The texts of llamatron's window.
 
-
-pub const MSG_WINDOW_CAPTURE_LINE: &str = "{name}\t{text}";
-pub const ERR_WINDOW_UNKNOWN_CAPTURE: &str = "unknown captured page ({name}); the captured pages are:\n{names}";
-pub const MSG_WINDOW_CAPTURE_TOP_BAR: &str = "Arrange under the top bar: the set's file name, the set's buttons, the song's button, the clock";
-pub const MSG_WINDOW_CAPTURE_REFUSAL: &str = "Arrange with a refusal lit in the info bar until the first key";
-pub const MSG_WINDOW_CAPTURE_PAGE: &str = "the page of {name}, every tab from the tracker's own screens";
-pub const MSG_WINDOW_CAPTURE_SIDEBAR: &str = "Arrange with the keys in the sidebar's list, each mode's list from the tracker's own";
 /// The markings of the chips on the circuit board under the window's glass: llamatron's own, no maker's.
 pub static MSG_BOARD_MARKINGS: &[&str] =
     &["INTERLOCKS", "LLAMA DSP", "MPD-919", "DYNOTHERMS", "SYRINX 2112", "ACMELABS 5150", "INFRACELLS", "TRIMAX DS"];
@@ -25,11 +18,6 @@ pub const MSG_BOARD_HEADER: &str = "J";
 pub const MSG_BOARD_LIGHT: &str = "D";
 pub const MSG_BOARD_TEST_POINT: &str = "TP";
 pub const MSG_BOARD_DISPLAY: &str = "DS";
-pub const MSG_WINDOW_CAPTURES_USAGE: &str = "usage: llamatron-window-captures FOLDER";
-pub const MSG_WINDOW_CAPTURES_WRITTEN: &str = "the window's captured pages: {count} files written in {text} seconds";
-pub const ERR_WINDOW_CAPTURES: &str = "the window's captured pages could not be made: {text}";
-pub const ERR_WINDOW_STEPS_SECTIONS: &str = "a pattern's steps' sections do not all open: {names}";
-pub const MSG_WINDOW_CAPTURE_STRESS_TABLE: &str = "the speed test's table of 1,300 cells, every one of which changes on any key";
 
 /// The names of a pattern's two views, in the order the tracker shows them: the piano roll, then, on Tab, the steps.
 pub const MSG_WINDOW_PIANO_ROLL: &str = "Piano roll";
@@ -55,8 +43,6 @@ pub const MSG_WINDOW_SONG_CAPTION: &str = "Editing Song: {name}";
 pub const MSG_WINDOW_SCENE_CAPTION: &str = "Editing Scene: {name}";
 /// The caption of the set's own page, which the top bar's gear opens.
 pub const MSG_WINDOW_FILE_SETTINGS_CAPTION: &str = "File Settings (All Songs In Set)";
-/// The title of the dialog that names each page file the window could not read, beside why.
-pub const ERR_WINDOW_UNREADABLE_PAGES: &str = "These pages could not be read";
 /// What parts an action's keys where it has more than one, as the tracker shows them.
 pub const MSG_WINDOW_KEYS_JOINED: &str = "/";
 /// The caption of a track's own page, on its Track side.
@@ -165,3 +151,5 @@ pub const MSG_WINDOW_FILTER_PLACEHOLDER: &str = "search";
 pub const MSG_WINDOW_INSTRUMENT_CAPTION: &str = "Editing Instrument: {name}";
 /// The caption of a named generator's own page, by its kind's label.
 pub const MSG_WINDOW_GENERATOR_CAPTION: &str = "Editing {kind}: {name}";
+/// What the back arrow says under the pointer, standing on every page over Arrange.
+pub const MSG_WINDOW_HOME_HINT: &str = "Back to Arrange";

@@ -9,6 +9,7 @@
 //! long each stroke lasts.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting, SettingsTab};
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::choice::{ChoiceKind, NamedWords};
@@ -19,17 +20,19 @@ use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::errors;
+use llamatron_strings::labels::MSG_OWN_BAR;
 use llamatron_strings::text::fill;
 
 use crate::file::constants::file_format::{
     self, AccompanimentStyle, AccompanimentStyleWords as Styles, AccompanimentWords, ApproachWords,
-    ChordColorWords, SingleNotesWords, StrokeWords, StrumDirectionWords, TuningWords,
+    ChordColorWords, SingleNotesWords, StrumDirectionWords, TuningWords,
 };
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::guitar::{
     Approach, ChordColor, GuitarTuning, SingleNotes, StrumDirection,
 };
 use crate::objects::generators::constants::generators;
+use crate::objects::generators::ready_bars::{ReadyBar, DEFAULT_READY_BAR, READY_BARS};
 use crate::objects::generators::{
     enabled_entry, GeneratorSettings, GeneratorSettingsContext, CHORDS_FROM, RESTART,
 };
@@ -125,19 +128,6 @@ pub const GUITAR_STRINGS: usize = 6;
 const DEFAULT_CELL: &str = "1/8";
 /// The lengths a bar's cell steps through, in turn, in the bar's editor.
 pub const CELL_LENGTHS: [&str; 5] = ["1/4", DEFAULT_CELL, "1/16", "1/12", "1/32"];
-/// The bar of strokes, and which of them are accented, where the Accompaniment names none.
-const DEFAULT_BAR: &[&str] = &[
-    StrokeWords::DOWN,
-    StrokeWords::NOTHING,
-    StrokeWords::DOWN,
-    StrokeWords::UP,
-    StrokeWords::NOTHING,
-    StrokeWords::UP,
-    StrokeWords::DOWN,
-    StrokeWords::UP,
-];
-const DEFAULT_ACCENTS: &[bool] = &[true, false, false, false, false, false, true, false];
-
 /// How an Accompaniment plays a clip.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum AccompanimentMode {
@@ -255,7 +245,8 @@ pub static DIRECTION: Setting<ChoiceKind<StrumDirection>> = Setting::new(
 );
 /// Its guitar's bar of strokes, by name; written whenever set, the folk strum where left out.
 pub static BAR: Setting<CheckedDataKind> =
-    Setting::optional(AccompanimentWords::BAR, MSG_BAR_LABEL, CheckedDataKind::by(check_bar));
+    Setting::optional(AccompanimentWords::BAR, MSG_BAR_LABEL, CheckedDataKind::by(check_bar))
+        .drawn(ControlKind::OwnEditor);
 
 /// A bar: at least one stroke, each a stroke known by name.
 fn check_bar(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), NearestValueError> {
@@ -388,7 +379,7 @@ fn written_bar(accompaniment: &GeneratorSettings) -> Option<Vec<Data>> {
 pub fn bar(accompaniment: &GeneratorSettings) -> Vec<String> {
     match written_bar(accompaniment) {
         Some(bar) => bar.iter().map(Data::as_written).collect(),
-        None => DEFAULT_BAR.iter().map(|stroke| stroke.to_string()).collect(),
+        None => DEFAULT_READY_BAR.strokes.iter().map(|stroke| stroke.to_string()).collect(),
     }
 }
 
@@ -397,13 +388,25 @@ pub fn bar(accompaniment: &GeneratorSettings) -> Vec<String> {
 pub fn accents(accompaniment: &GeneratorSettings) -> Vec<bool> {
     let accents = accompaniment.own(&ACCENTS);
     if written_bar(accompaniment).is_none() && accents.is_none() {
-        return DEFAULT_ACCENTS.to_vec();
+        return DEFAULT_READY_BAR.accents.to_vec();
     }
     let listed: Vec<bool> =
         accents.as_ref().and_then(Data::as_list).unwrap_or(&[]).iter().map(Data::is_true).collect();
     (0..bar(accompaniment).len())
         .map(|place| listed.get(place).is_some_and(|accented| *accented))
         .collect()
+}
+
+/// Its bar's name: the name of the ready-made bar it plays, else the word for a bar of its own.
+pub fn bar_name(accompaniment: &GeneratorSettings) -> &'static str {
+    let (strokes, accents) = (bar(accompaniment), accents(accompaniment));
+    let cell = accompaniment.get(&CELL).as_written().to_string();
+    let is_played = |ready: &&ReadyBar| {
+        ready.strokes.iter().copied().eq(strokes.iter().map(String::as_str))
+            && ready.accents == accents.as_slice()
+            && ready.cell == cell
+    };
+    READY_BARS.iter().find(is_played).map_or(MSG_OWN_BAR, |ready| ready.shown)
 }
 
 /// How long each stroke of its bar lasts, or why it cannot be read.
@@ -451,7 +454,7 @@ pub fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
         ObjectSetting::of(&STYLE).when(plays_keys_band),
         ObjectSetting::of(&CHORDS_FROM).when(follows_chords),
         ObjectSetting::of(&DIRECTION).when(strums),
-        ObjectSetting::of(&BAR).when(plays_a_guitar),
+        ObjectSetting::of(&BAR).when(plays_a_guitar).shown_by(|bar, _| bar_name(bar).to_string()),
         ObjectSetting::of(&ACCENTS),
         ObjectSetting::of(&CELL),
         ObjectSetting::of(&TUNING).when(plays_a_guitar),

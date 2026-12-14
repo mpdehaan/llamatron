@@ -12,6 +12,7 @@ pub mod drift;
 pub mod hocket;
 pub mod musician;
 pub mod phrasing;
+pub mod ready_bars;
 pub mod shapes;
 pub mod timing;
 

@@ -11,11 +11,8 @@
 
 use std::collections::BTreeMap;
 
-use llamatron_ux::captured_pages::page_capture::UiPageFile;
-use llamatron_ux::description::sidebar::UiModeId;
+use llamatron_ux::description::details::UiDetailsDescription;
 use llamatron_ux::keys::constants::J;
-use llamatron_ux::testing::constants::CAPTURE_TRACK_PAGE;
-use llamatron_ux::window::page_address::UiPageAddress;
 use serde::Deserialize;
 
 use crate::constants::DROPDOWN_PICTURE;
@@ -109,14 +106,11 @@ struct UiArrowScroll {
 /// The line of a draw's strip of slots that numbers them, counted from the strip's last line.
 const SLOT_NUMBERS_FROM_END: usize = 4;
 
-/// The capture track's page opened from Arrange by a double-click on its name and held to what a track's page does,
+/// The first track's page opened from Arrange by a double-click on its name and held to what a track's page does,
 /// then closed by ESC under the keys list.
 pub(crate) fn a_tracks_page(tour: &mut UiTour) {
-    let file = UiPageFile::read(CAPTURE_TRACK_PAGE).expect("the track's page has its file");
-    let UiPageAddress::Track { track } = &file.address else {
-        panic!("{CAPTURE_TRACK_PAGE} is a track's page");
-    };
-    let _: UiShown = tour.ask(&UiDoorStep::Open { text: track.clone() });
+    let (track, tabs) = crate::first_track_tabs();
+    let _: UiShown = tour.ask(&UiDoorStep::Open { text: track });
     tour.stop();
     menus::tabs_that_do_not_fit_scroll_sideways_behind_a_chevron_at_each_end_that_has_more(tour);
     the_tab_boxs_text_arrows_show_only_where_it_is_taller_than_the_glass_and_scroll_it_a_line(tour);
@@ -125,7 +119,7 @@ pub(crate) fn a_tracks_page(tour: &mut UiTour) {
     stepping_a_gauge_through_its_range_moves_no_field(tour);
     a_tabs_columns_move_in_blocks_each_shown_whole_or_hidden_and_the_cursor_reaches_the_last(tour);
     a_click_where_nothing_is_to_be_clicked_gives_the_keys_to_the_page_or_the_sidebar_clicked(tour);
-    every_tab_of_both_sides_of_a_tracks_page_shows_its_own_rows_when_clicked(tour, &file);
+    every_tab_of_both_sides_of_a_tracks_page_shows_its_own_rows_when_clicked(tour, &tabs);
     menus::f1_opens_the_keys_list_over_the_page_and_escape_closes_it_before_the_page_under_it(tour);
 }
 
@@ -248,19 +242,19 @@ fn a_click_where_nothing_is_to_be_clicked_gives_the_keys_to_the_page_or_the_side
 
 fn every_tab_of_both_sides_of_a_tracks_page_shows_its_own_rows_when_clicked(
     tour: &mut UiTour,
-    file: &UiPageFile,
+    tabs: &[UiDetailsDescription],
 ) {
-    for capture in &file.tabs {
-        let side = capture.sides.iter().find(|side| side.is_chosen).map(|side| side.title.clone());
-        let tab = capture.chosen_tab().map(|tab| tab.title.clone()).unwrap_or_default();
+    for page in tabs {
+        let side = page.sides.iter().find(|side| side.is_chosen).map(|side| side.title.clone());
+        let tab = page.chosen_tab().map(|tab| tab.title.clone()).unwrap_or_default();
         if let Some(side) = side {
             tour.click(&side);
         }
         tour.click(&tab);
         let shown = tour.stop().shown;
-        let first_row = capture.fields().next().map(|field| field.label.clone());
+        let first_row = page.fields().next().map(|field| field.label.clone());
         let first_line =
-            capture.grid.iter().flat_map(|grid| &grid.lines).find(|line| !line.trim().is_empty());
+            page.grid.iter().flat_map(|grid| &grid.lines).find(|line| !line.trim().is_empty());
         let expected = first_row.or_else(|| first_line.map(|line| line.trim().to_string()));
         let shows_rows = expected.is_some_and(|words| shown.text.contains(&words));
         tour.expect(shows_rows, format!("{tab} does not show its own rows: {shown:?}"));
@@ -268,7 +262,7 @@ fn every_tab_of_both_sides_of_a_tracks_page_shows_its_own_rows_when_clicked(
 }
 
 pub(crate) fn every_track_and_scene_of_arrange_opens_its_own_page_naming_it(tour: &mut UiTour) {
-    let arrange = crate::capture_arrange();
+    let arrange = crate::test_arrange();
     let tracks = arrange.tracks().map(|track| track.name.clone());
     let scenes = arrange.scenes.iter().map(|scene| scene.header.name.clone());
     for name in tracks.chain(scenes) {
@@ -282,7 +276,7 @@ pub(crate) fn every_track_and_scene_of_arrange_opens_its_own_page_naming_it(tour
 pub(crate) fn every_clip_of_arrange_opens_its_own_page_naming_its_track_and_scene(
     tour: &mut UiTour,
 ) {
-    let arrange = crate::capture_arrange();
+    let arrange = crate::test_arrange();
     let _: UiShown = tour.ask(&UiDoorStep::Open { text: arrange.scenes[0].header.name.clone() });
     tour.press(&["Escape"]);
     let mut is_first_clip = true;
@@ -316,8 +310,7 @@ pub(crate) fn every_clip_of_arrange_opens_its_own_page_naming_its_track_and_scen
 /// From Arrange's cursor on a clip, J opens its one pattern or, where it has several, the clip, as the tracker's J
 /// does; ESC goes back to Arrange, its cursor on the clip.
 fn j_opens_a_clips_one_pattern_or_else_the_clip(tour: &mut UiTour, track: &str, scene: &str) {
-    let clip = UiPageAddress::Clip { track: track.to_string(), scene: scene.to_string() };
-    let patterns = UiPageFile::of(&clip).map(UiPageFile::list_names).unwrap_or_default();
+    let patterns = crate::clip_patterns(track, scene);
     let before: UiDetailsCursorWords = tour.ask(&UiDoorStep::Cursor);
     tour.press(&[JUMP]);
     let caption = tour.stop().covering.caption;
@@ -359,11 +352,7 @@ pub(crate) fn every_draw_opens_its_own_page_of_its_settings_then_its_slots(tour:
         tour.click_row(row);
         tour.press(&["Enter"]);
         let shown = tour.stop().shown;
-        let page =
-            UiPageFile::of(&UiPageAddress::Item { mode: UiModeId::Draws, name: row.clone() });
-        let open = page
-            .and_then(|page| page.tabs.first()?.sections.iter().find(|section| section.is_open));
-        let lines = open.map(|section| section.grid.lines.as_slice()).unwrap_or_default();
+        let lines = crate::draw_lines(DRAWS, row);
         let numbers = lines.len().checked_sub(SLOT_NUMBERS_FROM_END).and_then(|at| lines.get(at));
         let numbers = numbers.map(|line| line.trim()).unwrap_or_default();
         let is_shown = shown.text.contains(row.as_str()) && shown.text.contains(numbers);

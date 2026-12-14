@@ -280,64 +280,13 @@ pub fn songs_by_name(document: &Document) -> Vec<String> {
 mod tests {
     use std::path::Path;
 
-    use llamatron_strings::text::marks::MSG_NAME_CUT;
-
     use super::*;
-    use crate::captured_pages::capture_file::UiCaptureFile;
-    use crate::captured_pages::constants::CAPTURE_SET;
-    use crate::captured_pages::sidebar_capture::{UiRowGroup, UiSidebarCapture};
-
-    /// A row's words with every run of blanks one blank, as the text UI's columns are read from its screen.
-    fn words(line: &str) -> String {
-        line.split_whitespace().collect::<Vec<_>>().join(" ")
-    }
-
-    /// Whether a row's words are the text UI's drawn line, which may cut a column too wide for its width with a mark,
-    /// the rest of the line after it.
-    fn is_drawn_as(live: &str, drawn: &str) -> bool {
-        match drawn.split_once(MSG_NAME_CUT) {
-            Some((before, after)) => live.starts_with(before) && live.ends_with(after),
-            None => live == drawn,
-        }
-    }
-
-    /// A group of a mode's rows holds the text UI's: its rows in order by the name the mode shows, each with its columns
-    /// as drawn.
-    fn assert_group_is_drawn_as(mode: UiModeId, live: &UiListGroup, captured: &UiRowGroup) {
-        let names: Vec<&str> = live.rows.iter().map(|row| mode.label(&row.name)).collect();
-        assert_eq!(names, captured.names, "{:?}", captured.group);
-        assert_eq!(live.rows.len(), captured.lines.len(), "{:?}", captured.group);
-        for (row, line) in live.rows.iter().zip(&captured.lines) {
-            let (live, drawn) = (words(&row.cells.join(" ")), words(line));
-            assert!(is_drawn_as(&live, &drawn), "{live} is drawn {drawn}");
-        }
-    }
-
-    /// Every mode's list, worked out from the set, holds what the text UI's list page holds: each group by its name,
-    /// its rows in order by name, and each row's columns as the text UI draws them; and the songs, by name.
-    #[test]
-    fn every_modes_list_holds_the_text_uis_rows_in_its_order_with_its_columns() {
-        let document = Document::open(Path::new(CAPTURE_SET)).expect("the captures' set opens");
-        let capture: UiSidebarCapture = UiCaptureFile::Sidebar.read();
-        assert_eq!(capture.lists.len(), MODES.len(), "every mode has its capture");
-        for list in &capture.lists {
-            let live = mode_groups(&document, list.mode);
-            let live_groups: Vec<_> = live.iter().map(|group| group.group.clone()).collect();
-            let groups: Vec<_> = list.groups.iter().map(|group| group.group.clone()).collect();
-            assert_eq!(live_groups, groups, "{:?}", list.mode);
-            for (live, captured) in live.iter().zip(&list.groups) {
-                assert_group_is_drawn_as(list.mode, live, captured);
-            }
-        }
-        let mut songs = capture.songs;
-        songs.sort_by_key(|name| name.to_lowercase());
-        assert_eq!(songs_by_name(&document), songs);
-    }
+    use crate::testing::constants::TEST_SET;
 
     /// The filter box says search while it is empty, in every mode, the text it filters by staying empty.
     #[test]
     fn the_filter_box_says_search_while_it_is_empty_in_every_mode() {
-        let document = Document::open(Path::new(CAPTURE_SET)).expect("the captures' set opens");
+        let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
         for (mode, ..) in MODES {
             let state = UiSidebarState { mode: Some(mode), ..UiSidebarState::default() };
             let sidebar = describe_sidebar(&document, &state);
@@ -350,7 +299,7 @@ mod tests {
     /// of a name alone.
     #[test]
     fn the_row_under_the_cursor_shows_its_columns_by_their_headings() {
-        let document = Document::open(Path::new(CAPTURE_SET)).expect("the captures' set opens");
+        let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
         let on_first_row = |mode: UiModeId| {
             let groups = mode_groups(&document, mode);
             let first =

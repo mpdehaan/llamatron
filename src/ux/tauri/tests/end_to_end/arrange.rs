@@ -131,8 +131,8 @@ pub(crate) fn the_corners_gear_opens_the_current_songs_page(tour: &mut UiTour) {
     let opened = tour.walk_page(&format!("song {song}")).shown.text;
     tour.expect(opened.contains(&song), format!("the song's page does not name {song}: {opened}"));
     // The gear's page is reached by keys too: ENTER on the gear, in the upper-left corner left of the first track.
-    let arrange = crate::capture_arrange();
-    let first_track = arrange.tracks().next().expect("the captures hold a track");
+    let arrange = crate::test_arrange();
+    let first_track = arrange.tracks().next().expect("the tests' set holds a track");
     tour.click(&first_track.name);
     tour.press(&["ArrowLeft", "Enter"]);
     let by_keys = tour.stop().shown.text;

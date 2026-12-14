@@ -6,4 +6,3 @@
 pub mod confirmation;
 pub mod help;
 pub mod keys_list;
-pub mod unreadable_pages;
