@@ -242,9 +242,6 @@ generators:
   - { name: chorus, kind: chords, mode: progression, chords: [6, 4, 1, 5] }
   - { name: riff, kind: chords, mode: progression, chords: [4, 3, 6, 6] }
   - { name: near, kind: chords, highest_octave: 5 }
-  - { name: verse keys, kind: chain, generators: [{ name: verse }, { name: near }] }
-  - { name: chorus keys, kind: chain, generators: [{ name: chorus }, { name: near }] }
-  - { name: riff keys, kind: chain, generators: [{ name: riff }, { name: near }] }
 
 songs:
   - name: bless_the_rains
@@ -282,7 +279,7 @@ songs:
           - { track: shaker, pattern: shaker, loop: true }
           - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 3, 6, 6] } } }
           - { track: marimba, pattern: marimba, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 3, 6, 6] } } }
-          - { track: keys, pattern: keys, generators: [{ name: riff keys }], loop: true }
+          - { track: keys, pattern: keys, generators: [{ name: riff }, { name: near }], loop: true }
           - { track: brass, pattern: brass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 3, 6, 6] } } }
       - name: verse
         clips:
@@ -293,7 +290,7 @@ songs:
           - { track: shaker, pattern: shaker, loop: true }
           - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 6, 6, 1, 6], every: 1/2 } } }
           - { track: marimba, pattern: marimba, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 6, 6, 1, 6], every: 1/2 } } }
-          - { track: keys, pattern: keys, generators: [{ name: verse keys }], loop: true }
+          - { track: keys, pattern: keys, generators: [{ name: verse }, { name: near }], loop: true }
           - { track: lead, pattern: verse tune, loop: true }
           - { track: flute, pattern: verse answer, loop: true }
       - name: chorus
@@ -306,9 +303,9 @@ songs:
           - { track: conga, pattern: conga, loop: true }
           - { track: bass, pattern: drive, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 4, 1, 5] } } }
           - { track: marimba, pattern: marimba, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 4, 1, 5] } } }
-          - { track: keys, pattern: keys, generators: [{ name: chorus keys }], loop: true }
+          - { track: keys, pattern: keys, generators: [{ name: chorus }, { name: near }], loop: true }
           - { track: brass, pattern: power, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 4, 1, 5] } } }
-          - { track: strings, pattern: held high, generators: [{ name: chorus keys }], loop: true }
+          - { track: strings, pattern: held high, generators: [{ name: chorus }, { name: near }], loop: true }
           - { track: lead, pattern: chorus tune, loop: true }
           - { track: harmony, pattern: chorus third, loop: true }
           - { track: harmony low, pattern: chorus sixth, loop: true }
@@ -321,7 +318,7 @@ songs:
           - { track: shaker, pattern: shaker, loop: true }
           - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 6, 6, 1, 6], every: 1/2 } } }
           - { track: marimba, pattern: marimba, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 6, 6, 1, 6], every: 1/2 } } }
-          - { track: keys, pattern: keys, generators: [{ name: verse keys }], loop: true }
+          - { track: keys, pattern: keys, generators: [{ name: verse }, { name: near }], loop: true }
           - { track: lead, pattern: verse tune, loop: true }
           - { track: flute, pattern: verse answer, loop: true }
       - name: chorus 2
@@ -334,9 +331,9 @@ songs:
           - { track: conga, pattern: conga, loop: true }
           - { track: bass, pattern: drive, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 4, 1, 5] } } }
           - { track: marimba, pattern: marimba, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 4, 1, 5] } } }
-          - { track: keys, pattern: keys, generators: [{ name: chorus keys }], loop: true }
+          - { track: keys, pattern: keys, generators: [{ name: chorus }, { name: near }], loop: true }
           - { track: brass, pattern: power, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 4, 1, 5] } } }
-          - { track: strings, pattern: held high, generators: [{ name: chorus keys }], loop: true }
+          - { track: strings, pattern: held high, generators: [{ name: chorus }, { name: near }], loop: true }
           - { track: lead, pattern: chorus tune, loop: true }
           - { track: harmony, pattern: chorus third, loop: true }
           - { track: harmony low, pattern: chorus sixth, loop: true }
@@ -349,7 +346,7 @@ songs:
           - { track: shaker, pattern: shaker, loop: true }
           - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 6, 6, 1, 6], every: 1/2 } } }
           - { track: marimba, pattern: marimba, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 6, 6, 1, 6], every: 1/2 } } }
-          - { track: keys, pattern: keys, generators: [{ name: verse keys }], loop: true }
+          - { track: keys, pattern: keys, generators: [{ name: verse }, { name: near }], loop: true }
           - { track: flute, pattern: flute tune, loop: true }
       - name: last chorus
         scale: C Major
@@ -361,9 +358,9 @@ songs:
           - { track: conga, pattern: conga, loop: true }
           - { track: bass, pattern: drive, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 4, 1, 5] } } }
           - { track: marimba, pattern: marimba, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 4, 1, 5] } } }
-          - { track: keys, pattern: keys, generators: [{ name: chorus keys }], loop: true }
+          - { track: keys, pattern: keys, generators: [{ name: chorus }, { name: near }], loop: true }
           - { track: brass, pattern: power, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 4, 1, 5] } } }
-          - { track: strings, pattern: held high, generators: [{ name: chorus keys }], loop: true }
+          - { track: strings, pattern: held high, generators: [{ name: chorus }, { name: near }], loop: true }
           - { track: lead, pattern: chorus tune, loop: true }
           - { track: harmony, pattern: chorus third, loop: true }
           - { track: harmony low, pattern: chorus sixth, loop: true }
@@ -377,5 +374,5 @@ songs:
           - { track: shaker, pattern: shaker, loop: true }
           - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 3, 6, 6] } } }
           - { track: marimba, pattern: marimba, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 3, 6, 6] } } }
-          - { track: keys, pattern: keys, generators: [{ name: riff keys }], loop: true }
+          - { track: keys, pattern: keys, generators: [{ name: riff }, { name: near }], loop: true }
           - { track: brass, pattern: brass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 3, 6, 6] } } }

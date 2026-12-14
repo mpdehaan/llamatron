@@ -97,7 +97,7 @@ pub(super) fn with_folder_shown_as_home(
 
 /// The set most shots show, and the others' sets, from the top folder.
 pub(super) const SHOT_SET: &str = "examples/by_genre/electronic/minimal_techno.yml";
-pub(super) const ARP_SET: &str = "examples/learning/15_complex_gifts_chain.yml";
+pub(super) const ARP_SET: &str = "examples/learning/15_complex_gifts.yml";
 pub(super) const SWELL_SET: &str = "examples/learning/14_bolero_swell.yml";
 pub(super) const PROGRESSION_SET: &str = "examples/learning/06_chord_progression_generator.yml";
 pub(super) const HOCKET_SET: &str = "examples/learning/17_hocket_shanty.yml";

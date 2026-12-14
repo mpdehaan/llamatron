@@ -12,7 +12,7 @@ on several clips, scenes or tracks. Changing the chain changes all of them.
    first, on the Generators page.
 3. Add the chain to the Generators field of a clip, a scene or a track.
 
-Open `examples/learning/15_complex_gifts_chain.yml` to hear chains of
+Open `examples/learning/15_complex_gifts.yml` to hear chains of
 arpeggiators.
 
 ## Order

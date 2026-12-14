@@ -274,8 +274,6 @@ generators:
   - { name: crypt, kind: chords, mode: progression, chords: [1] }
   - { name: fade, kind: shapes, swell_start: 100, swell_end: 40 }
   - { name: grow, kind: shapes, swell_start: 50, swell_end: 110 }
-  - { name: fade swell, kind: chain, generators: [{ name: theme }, { name: fade }] }
-  - { name: grow swell, kind: chain, generators: [{ name: crypt }, { name: grow }] }
 
 songs:
   - name: roll_d20
@@ -301,7 +299,7 @@ songs:
     scenes:
       - name: prologue
         clips:
-          - { track: organ, pattern: fifths, generators: [{ name: grow swell }], repeat: 8 }
+          - { track: organ, pattern: fifths, generators: [{ name: crypt }, { name: grow }], repeat: 8 }
           - { track: bells, pattern: theme bells, loop: true }
       - name: the theme
         clips:
@@ -358,5 +356,5 @@ songs:
       - name: epilogue
         tempo: 83
         clips:
-          - { track: organ, pattern: fifths, generators: [{ name: fade swell }], repeat: 4 }
+          - { track: organ, pattern: fifths, generators: [{ name: theme }, { name: fade }], repeat: 4 }
           - { track: bells, pattern: last bells, loop: true }

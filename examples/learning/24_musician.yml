@@ -107,12 +107,6 @@ generators:
   - { name: lead guitar, kind: musician, instrument: lead guitarist, chords_from: SILENT Chords, tune_from: tune, by_section: { breakdown: { plays: false } } }
   - { name: hats, kind: musician, instrument: drummer, looseness: 1, by_section: { verse: { played: thinned }, breakdown: { plays: false } } }
   - { name: snare, kind: musician, instrument: drummer, by_section: { breakdown: { plays: false } } }
-  - { name: rhythm guitar player, kind: chain, generators: [{ name: rhythm guitar }] }
-  - { name: bass player, kind: chain, generators: [{ name: bass }] }
-  - { name: organ player, kind: chain, generators: [{ name: organ }] }
-  - { name: lead guitar player, kind: chain, generators: [{ name: lead guitar }] }
-  - { name: hats player, kind: chain, generators: [{ name: hats }] }
-  - { name: snare player, kind: chain, generators: [{ name: snare }] }
 
 songs:
   - name: musician
@@ -148,70 +142,70 @@ songs:
         clips:
           - { track: SILENT Chords, pattern: chords written, repeat: 2 }
           - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, generators: [{ name: snare player }], repeat: 8 }
-          - { track: hats, pattern: hats, generators: [{ name: hats player }], repeat: 8 }
-          - { track: bass, pattern: bass, generators: [{ name: bass player }], repeat: 8 }
-          - { track: rhythm guitar, pattern: strum, generators: [{ name: rhythm guitar player }], repeat: 8 }
-          - { track: organ, pattern: organ, generators: [{ name: organ player }], repeat: 8 }
-          - { track: lead guitar, pattern: licks, generators: [{ name: lead guitar player }], repeat: 8 }
+          - { track: snare, pattern: snare, generators: [{ name: snare }], repeat: 8 }
+          - { track: hats, pattern: hats, generators: [{ name: hats }], repeat: 8 }
+          - { track: bass, pattern: bass, generators: [{ name: bass }], repeat: 8 }
+          - { track: rhythm guitar, pattern: strum, generators: [{ name: rhythm guitar }], repeat: 8 }
+          - { track: organ, pattern: organ, generators: [{ name: organ }], repeat: 8 }
+          - { track: lead guitar, pattern: licks, generators: [{ name: lead guitar }], repeat: 8 }
           - { track: tune, pattern: tune, repeat: 2 }
       - name: a chorus
         section: chorus
         clips:
           - { track: SILENT Chords, pattern: chords written, repeat: 2 }
           - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, generators: [{ name: snare player }], repeat: 8 }
-          - { track: hats, pattern: hats, generators: [{ name: hats player }], repeat: 8 }
-          - { track: bass, pattern: bass, generators: [{ name: bass player }], repeat: 8 }
-          - { track: rhythm guitar, pattern: strum, generators: [{ name: rhythm guitar player }], repeat: 8 }
-          - { track: organ, pattern: organ, generators: [{ name: organ player }], repeat: 8 }
-          - { track: lead guitar, pattern: licks, generators: [{ name: lead guitar player }], repeat: 8 }
+          - { track: snare, pattern: snare, generators: [{ name: snare }], repeat: 8 }
+          - { track: hats, pattern: hats, generators: [{ name: hats }], repeat: 8 }
+          - { track: bass, pattern: bass, generators: [{ name: bass }], repeat: 8 }
+          - { track: rhythm guitar, pattern: strum, generators: [{ name: rhythm guitar }], repeat: 8 }
+          - { track: organ, pattern: organ, generators: [{ name: organ }], repeat: 8 }
+          - { track: lead guitar, pattern: licks, generators: [{ name: lead guitar }], repeat: 8 }
           - { track: tune, pattern: tune, repeat: 2 }
       - name: the second verse
         section: verse
         clips:
           - { track: SILENT Chords, pattern: chords written, repeat: 2 }
           - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, generators: [{ name: snare player }], repeat: 8 }
-          - { track: hats, pattern: hats, generators: [{ name: hats player }], repeat: 8 }
-          - { track: bass, pattern: bass, generators: [{ name: bass player }], repeat: 8 }
-          - { track: rhythm guitar, pattern: strum, generators: [{ name: rhythm guitar player }], repeat: 8 }
-          - { track: organ, pattern: organ, generators: [{ name: organ player }], repeat: 8 }
-          - { track: lead guitar, pattern: licks, generators: [{ name: lead guitar player }], repeat: 8 }
+          - { track: snare, pattern: snare, generators: [{ name: snare }], repeat: 8 }
+          - { track: hats, pattern: hats, generators: [{ name: hats }], repeat: 8 }
+          - { track: bass, pattern: bass, generators: [{ name: bass }], repeat: 8 }
+          - { track: rhythm guitar, pattern: strum, generators: [{ name: rhythm guitar }], repeat: 8 }
+          - { track: organ, pattern: organ, generators: [{ name: organ }], repeat: 8 }
+          - { track: lead guitar, pattern: licks, generators: [{ name: lead guitar }], repeat: 8 }
           - { track: tune, pattern: tune, repeat: 2 }
       - name: the second chorus
         section: chorus
         clips:
           - { track: SILENT Chords, pattern: chords written, repeat: 2 }
           - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, generators: [{ name: snare player }], repeat: 8 }
-          - { track: hats, pattern: hats, generators: [{ name: hats player }], repeat: 8 }
-          - { track: bass, pattern: bass, generators: [{ name: bass player }], repeat: 8 }
-          - { track: rhythm guitar, pattern: strum, generators: [{ name: rhythm guitar player }], repeat: 8 }
-          - { track: organ, pattern: organ, generators: [{ name: organ player }], repeat: 8 }
-          - { track: lead guitar, pattern: licks, generators: [{ name: lead guitar player }], repeat: 8 }
+          - { track: snare, pattern: snare, generators: [{ name: snare }], repeat: 8 }
+          - { track: hats, pattern: hats, generators: [{ name: hats }], repeat: 8 }
+          - { track: bass, pattern: bass, generators: [{ name: bass }], repeat: 8 }
+          - { track: rhythm guitar, pattern: strum, generators: [{ name: rhythm guitar }], repeat: 8 }
+          - { track: organ, pattern: organ, generators: [{ name: organ }], repeat: 8 }
+          - { track: lead guitar, pattern: licks, generators: [{ name: lead guitar }], repeat: 8 }
           - { track: tune, pattern: tune, repeat: 2 }
       - name: a breakdown
         section: breakdown
         clips:
           - { track: SILENT Chords, pattern: chords written, repeat: 2 }
           - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, generators: [{ name: snare player }], repeat: 8 }
-          - { track: hats, pattern: hats, generators: [{ name: hats player }], repeat: 8 }
-          - { track: bass, pattern: bass, generators: [{ name: bass player }], repeat: 8 }
-          - { track: rhythm guitar, pattern: strum, generators: [{ name: rhythm guitar player }], repeat: 8 }
-          - { track: organ, pattern: organ, generators: [{ name: organ player }], repeat: 8 }
-          - { track: lead guitar, pattern: licks, generators: [{ name: lead guitar player }], repeat: 8 }
+          - { track: snare, pattern: snare, generators: [{ name: snare }], repeat: 8 }
+          - { track: hats, pattern: hats, generators: [{ name: hats }], repeat: 8 }
+          - { track: bass, pattern: bass, generators: [{ name: bass }], repeat: 8 }
+          - { track: rhythm guitar, pattern: strum, generators: [{ name: rhythm guitar }], repeat: 8 }
+          - { track: organ, pattern: organ, generators: [{ name: organ }], repeat: 8 }
+          - { track: lead guitar, pattern: licks, generators: [{ name: lead guitar }], repeat: 8 }
           - { track: tune, pattern: tune, repeat: 2 }
       - name: the last chorus
         section: chorus
         clips:
           - { track: SILENT Chords, pattern: chords written, repeat: 2 }
           - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, generators: [{ name: snare player }], repeat: 8 }
-          - { track: hats, pattern: hats, generators: [{ name: hats player }], repeat: 8 }
-          - { track: bass, pattern: bass, generators: [{ name: bass player }], repeat: 8 }
-          - { track: rhythm guitar, pattern: strum, generators: [{ name: rhythm guitar player }], repeat: 8 }
-          - { track: organ, pattern: organ, generators: [{ name: organ player }], repeat: 8 }
-          - { track: lead guitar, pattern: licks, generators: [{ name: lead guitar player }], repeat: 8 }
+          - { track: snare, pattern: snare, generators: [{ name: snare }], repeat: 8 }
+          - { track: hats, pattern: hats, generators: [{ name: hats }], repeat: 8 }
+          - { track: bass, pattern: bass, generators: [{ name: bass }], repeat: 8 }
+          - { track: rhythm guitar, pattern: strum, generators: [{ name: rhythm guitar }], repeat: 8 }
+          - { track: organ, pattern: organ, generators: [{ name: organ }], repeat: 8 }
+          - { track: lead guitar, pattern: licks, generators: [{ name: lead guitar }], repeat: 8 }
           - { track: tune, pattern: tune, repeat: 2 }

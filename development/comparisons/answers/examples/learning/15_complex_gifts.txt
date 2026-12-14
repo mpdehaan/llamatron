@@ -1,4 +1,4 @@
-song complex_gifts_chain
+song complex_gifts
 scene 0 tempo None
   gifts length 8
     0 1/8 64 127

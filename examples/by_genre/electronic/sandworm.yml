@@ -144,8 +144,6 @@ patterns:
 generators:
   - { name: loop, kind: chords, mode: progression, chords: [1, 1, 1, 1, 4, 4, 3, 7] }
   - { name: rise, kind: shapes, density_start: 0, density_end: 100 }
-  - { name: rise density, kind: chain, generators: [{ name: rise }] }
-  - { name: riff rise, kind: chain, generators: [{ name: loop }, { name: rise }] }
 
 songs:
   - name: sandworm
@@ -181,8 +179,8 @@ songs:
           - { track: lead, pattern: riff quiet, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 3, 7] } } }
       - name: build
         clips:
-          - { track: lead, pattern: riff, generators: [{ name: riff rise }], repeat: 8 }
-          - { track: roll, pattern: roll, generators: [{ name: rise density }], loop: true }
+          - { track: lead, pattern: riff, generators: [{ name: loop }, { name: rise }], repeat: 8 }
+          - { track: roll, pattern: roll, generators: [{ name: rise }], loop: true }
           - { track: pad, pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 3, 7] } } }
       - name: drop
         clips:
@@ -200,9 +198,9 @@ songs:
           - { track: lead, pattern: riff quiet, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 3, 7] } } }
       - name: build 2
         clips:
-          - { track: lead, pattern: riff, generators: [{ name: riff rise }], repeat: 8 }
-          - { track: lead high, pattern: riff high, generators: [{ name: riff rise }], loop: true }
-          - { track: roll, pattern: roll, generators: [{ name: rise density }], loop: true }
+          - { track: lead, pattern: riff, generators: [{ name: loop }, { name: rise }], repeat: 8 }
+          - { track: lead high, pattern: riff high, generators: [{ name: loop }, { name: rise }], loop: true }
+          - { track: roll, pattern: roll, generators: [{ name: rise }], loop: true }
           - { track: pad, pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 3, 7] } } }
       - name: drop 2
         clips:

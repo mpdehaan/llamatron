@@ -105,7 +105,6 @@ patterns:
 
 generators:
   - { name: hits, kind: shapes, swell_start: 100, swell_end: 100, swell_accent: 30 }
-  - { name: hits swell, kind: chain, generators: [{ name: hits }] }
 
 songs:
   - name: bolero_swell
@@ -196,4 +195,4 @@ songs:
           - { track: strings, pattern: final_chords, loop: true }
           - { track: brass, pattern: final_chords, loop: true }
           - { track: bass, pattern: final_bass, loop: true }
-          - { track: timpani, pattern: timpani, generators: [{ name: hits swell }], loop: true }
+          - { track: timpani, pattern: timpani, generators: [{ name: hits }], loop: true }

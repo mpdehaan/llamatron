@@ -20,9 +20,9 @@ flute solo.
 
 [`examples/by_genre/pop/bless_the_rains.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/pop/bless_the_rains.yml) · C major · 93 BPM · 3:06 · 8 scenes · 17 tracks
 
-| FluidSynth | chords | chains | ties | key changes | progressions |
+| FluidSynth | chords | "More Generators" | ties | key changes | progressions |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
 
 <a id="chord_progression_generator"></a>
 ## Progressions: `06_chord_progression_generator.yml`
@@ -31,9 +31,9 @@ Described in [Tutorial Demos](TUTORIAL.md#chord_progression_generator).
 
 [`examples/learning/06_chord_progression_generator.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/06_chord_progression_generator.yml) · C major · 96 BPM · 3:00 · 6 scenes · 6 tracks
 
-| FluidSynth | chords | chains | ties | key changes | progressions |
+| FluidSynth | chords | "More Generators" | ties | key changes | progressions |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
 
 <a id="follow_chords"></a>
 ## Follow Chords: `22_follow_chords.yml`
@@ -93,6 +93,6 @@ band stops before each chorus, and the voice is low.
 
 [`examples/by_genre/pop/rick_rolling.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/pop/rick_rolling.yml) · Bb major · 114 BPM · 2:59 · 13 scenes · 12 tracks
 
-| FluidSynth | chords | chains | ties | progressions |
+| FluidSynth | chords | "More Generators" | ties | progressions |
 | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |

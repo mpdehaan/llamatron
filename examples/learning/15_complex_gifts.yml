@@ -1,14 +1,14 @@
 version: 1.0.591
-title: Chain demo
+title: Complex gifts
 description: Simple Gifts
 notes: |
-  Chain demo: Simple Gifts on one track, turned from a plain tune into ornaments and arpeggiated triads by chains.
-  Run it with: llamatron examples/learning/15_complex_gifts_chain.yml --to ableton --replace
+  Complex gifts: Simple Gifts on one track, turned from a plain tune into ornaments and arpeggiated triads by generators.
+  Run it with: llamatron examples/learning/15_complex_gifts.yml --to ableton --replace
 
   The tune is the first strain of Simple Gifts, the Shaker song by Joseph Brackett from 1848,
   in A major at 120 BPM as the flutetunes.com transcription has it, with its two-note pickup
   moved to the front so that the pattern loops. Everything plays on a single track, so a
-  scene changes only the pattern and the chain.
+  scene changes only the pattern and its generators.
 
   There are three patterns: the tune, the tune with every note a Ratchet of 2, and the tune in
   triads. The first scenes paint the tune with one generator each, "doubled" playing the
@@ -16,7 +16,7 @@ notes: |
   once more as it is written, so that every change can be heard against it.
 
   When changing this demo:
-  Keep it to one track, with chains doing the work, a plain workout of the feature rather
+  Keep it to one track, with generators doing the work, a plain workout of them rather
   than a song that leaves the tune. Morphing and directions have their own demos, so they
   don't belong here.
 real_time: true
@@ -55,14 +55,9 @@ generators:
   - { name: triad_up, kind: arp, step: 1/16 }
   - { name: triad_wide, kind: arp, step: 1/16, order: up_down, octave_range: 2 }
   - { name: shred_up, kind: arp, step: 1/32, offsets: [0, 2, 4, 7] }
-  - { name: octave_sparkle arp, kind: chain, generators: [{ name: octave_sparkle }] }
-  - { name: trill_in_thirds arp, kind: chain, generators: [{ name: trill_in_thirds }] }
-  - { name: shred, kind: chain, generators: [{ name: shred_up }] }
-  - { name: triad_up arp, kind: chain, generators: [{ name: triad_up }] }
-  - { name: triad_wide arp, kind: chain, generators: [{ name: triad_wide }] }
 
 songs:
-  - name: complex_gifts_chain
+  - name: complex_gifts
     scale: A Major
     genre: Folk
 
@@ -75,25 +70,25 @@ songs:
           - { track: gifts, pattern: tune }
       - name: "Tune: octave sparkle"
         clips:
-          - { track: gifts, pattern: tune, generators: [{ name: octave_sparkle arp }] }
+          - { track: gifts, pattern: tune, generators: [{ name: octave_sparkle }] }
       - name: "Tune: trill in thirds"
         clips:
-          - { track: gifts, pattern: tune, generators: [{ name: trill_in_thirds arp }] }
+          - { track: gifts, pattern: tune, generators: [{ name: trill_in_thirds }] }
       - name: "Tune: doubled"
         clips:
           - { track: gifts, pattern: tune_doubled }
       - name: "Tune: shred up"
         clips:
-          - { track: gifts, pattern: tune, generators: [{ name: shred }] }
+          - { track: gifts, pattern: tune, generators: [{ name: shred_up }] }
       - name: "Triads: tune in triads"
         clips:
           - { track: gifts, pattern: tune_in_triads }
       - name: "Triads: arpeggiated"
         clips:
-          - { track: gifts, pattern: tune_in_triads, generators: [{ name: triad_up arp }] }
+          - { track: gifts, pattern: tune_in_triads, generators: [{ name: triad_up }] }
       - name: "Triads: two octaves"
         clips:
-          - { track: gifts, pattern: tune_in_triads, generators: [{ name: triad_wide arp }] }
+          - { track: gifts, pattern: tune_in_triads, generators: [{ name: triad_wide }] }
       - name: "Tune: reprise"
         clips:
           - { track: gifts, pattern: tune }

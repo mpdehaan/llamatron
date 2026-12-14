@@ -12,7 +12,8 @@ notes: |
   The chords are one pattern, a triad on degree 1 twice a bar, moved by a progression; the bass
   plays the roots, which voice leading leaves alone, since one note has no inversion. The scenes in
   root position and by hand set their progression on each clip's Chords tab. The voice-led scenes
-  run a chain instead, the progression and then a Chords generator with Voice leading on.
+  use two generators in the "More Generators" section instead, the progression and then a Chords generator with
+  Voice leading on.
 
   Scenes 1 to 3: Pop, I-V-vi-IV, in root position, by hand (V and IV inverted), and voice-led.
   Scenes 4 to 6: Pachelbel's eight chords, the same three ways.
@@ -53,9 +54,6 @@ generators:
   - { name: circle, kind: chords, mode: progression, chords: [6, 2, 5, 1] }
   - { name: smooth, kind: chords }
   - { name: over the bass, kind: chords, root_in_bass: true }
-  - { name: pop smooth, kind: chain, generators: [{ name: pop }, { name: smooth }] }
-  - { name: pachelbel smooth, kind: chain, generators: [{ name: pachelbel }, { name: smooth }] }
-  - { name: circle over the bass, kind: chain, generators: [{ name: circle }, { name: over the bass }] }
 
 songs:
   - name: voice_leading
@@ -78,7 +76,7 @@ songs:
           - { track: left hand, pattern: bass, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 4] } } }
       - name: "pop, voice-led"
         clips:
-          - { track: right hand, pattern: chords, generators: [{ name: pop smooth }], repeat: 8 }
+          - { track: right hand, pattern: chords, generators: [{ name: pop }, { name: smooth }], repeat: 8 }
           - { track: left hand, pattern: bass, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 4] } } }
       - name: "pachelbel, root position"
         clips:
@@ -90,7 +88,7 @@ songs:
           - { track: left hand, pattern: bass, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 3, 4, 1, 4, 5] } } }
       - name: "pachelbel, voice-led"
         clips:
-          - { track: right hand, pattern: chords, generators: [{ name: pachelbel smooth }], repeat: 8 }
+          - { track: right hand, pattern: chords, generators: [{ name: pachelbel }, { name: smooth }], repeat: 8 }
           - { track: left hand, pattern: bass, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 3, 4, 1, 4, 5] } } }
       - name: "circle, root position"
         clips:
@@ -102,5 +100,5 @@ songs:
           - { track: left hand, pattern: bass, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1] } } }
       - name: "circle, over the bass"
         clips:
-          - { track: right hand, pattern: chords, generators: [{ name: circle over the bass }], repeat: 8 }
+          - { track: right hand, pattern: chords, generators: [{ name: circle }, { name: over the bass }], repeat: 8 }
           - { track: left hand, pattern: bass, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1] } } }

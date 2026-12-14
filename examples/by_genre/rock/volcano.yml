@@ -151,8 +151,7 @@ patterns:
     tie: [false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true, false, true, true, true, true, true, true, true, true, true, true, true, true, true, true, true]
 
 generators:
-  - { name: climb, kind: drift, every: 1/2, steps_to_b: 12, restart: on_new_scene, a_degree: 0, b_degree: 4, a_degree_random: 1, b_degree_random: 2 }
-  - { name: tremolo ratchet, kind: chain, generators: [{ name: climb }] }
+  - { name: climb, kind: drift, every: 1/2, steps_to_b: 12, a_degree: 0, a_degree_random: 1, b_degree: 4, b_degree_random: 2, restart: on_new_scene }
 
 songs:
   - name: volcano
@@ -188,7 +187,7 @@ songs:
       - name: tremolo
         tempo: 138
         clips:
-          - { track: guitar, pattern: tremolo, generators: [{ name: tremolo ratchet }], repeat: 2 }
+          - { track: guitar, pattern: tremolo, generators: [{ name: climb }], repeat: 2 }
       - name: study
         tempo: 126
         clips:

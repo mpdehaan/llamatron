@@ -166,10 +166,6 @@ generators:
   - { name: chorus, kind: chords, mode: progression, chords: [1, 7, 4, 5], accidentals: [~, b, ~, ~], qualities: [~, M, ~, ~] }
   - { name: bridge, kind: chords, mode: progression, chords: [6, 3, 4, 1, 6, 3, 4, 5] }
   - { name: near, kind: chords, highest_octave: 5 }
-  - { name: bridge chords, kind: chain, generators: [{ name: bridge }] }
-  - { name: verse keys, kind: chain, generators: [{ name: near }] }
-  - { name: chorus keys, kind: chain, generators: [{ name: chorus }, { name: near }] }
-  - { name: bridge keys, kind: chain, generators: [{ name: bridge }, { name: near }] }
 
 songs:
   - name: forgot_your_name
@@ -202,7 +198,7 @@ songs:
           - { track: lead, pattern: verse tune, loop: true }
       - name: chorus
         clips:
-          - { track: piano, pattern: block, generators: [{ name: chorus keys }], repeat: 8 }
+          - { track: piano, pattern: block, generators: [{ name: chorus }, { name: near }], repeat: 8 }
           - { track: left, pattern: roots, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 4, 5], accidentals: [~, b, ~, ~], qualities: [~, M, ~, ~] } } }
           - { track: lead, pattern: chorus tune, loop: true }
           - { track: kick, pattern: kick, loop: true }
@@ -211,8 +207,8 @@ songs:
           - { track: crash, pattern: crash, loop: true }
           - { track: harmony, pattern: chorus third, loop: true }
           - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 4, 5], accidentals: [~, b, ~, ~], qualities: [~, M, ~, ~] } } }
-          - { track: strings, pattern: held, generators: [{ name: chorus keys }], loop: true }
-          - { track: choir, pattern: held low, generators: [{ name: chorus keys }], loop: true }
+          - { track: strings, pattern: held, generators: [{ name: chorus }, { name: near }], loop: true }
+          - { track: choir, pattern: held low, generators: [{ name: chorus }, { name: near }], loop: true }
       - name: piano ending
         clips:
           - { track: piano, pattern: figure, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 1, 5, 1, 5, 6, 5] } } }

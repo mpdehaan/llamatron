@@ -12,7 +12,7 @@ notes: |
 
   The SILENT melody track plays the verse or the chorus, but its Mute is on, so it isn't
   heard: unmute it on its track editor to hear the tune itself. The Hocket called trade names
-  it as its source, and every voice clip runs trade in its chain, over a pattern of rests.
+  it as its source, and every voice clip runs trade in its "More Generators" section, over a pattern of rests.
   The voices playing in a scene take turns at the melody's notes, left to right: with one
   voice it plays every note, with two they alternate, and with four each plays every fourth
   note, starting again with the first voice at each scene. Put a different sound on each
@@ -56,7 +56,6 @@ patterns:
 
 generators:
   - { name: trade, kind: hocket, source: SILENT melody }
-  - { name: trade hocket, kind: chain, generators: [{ name: trade }] }
 
 songs:
   - name: hocket_shanty
@@ -75,39 +74,39 @@ songs:
       - name: "Verse: voice 1 alone plays every note"
         clips:
           - { track: SILENT melody, pattern: melody_verse }
-          - { track: voice 1, pattern: turns_verse, generators: [{ name: trade hocket }] }
+          - { track: voice 1, pattern: turns_verse, generators: [{ name: trade }] }
       - name: "Chorus: voices 1 and 2 trade notes"
         clips:
           - { track: SILENT melody, pattern: melody_chorus }
-          - { track: voice 1, pattern: turns_chorus, generators: [{ name: trade hocket }] }
-          - { track: voice 2, pattern: turns_chorus, generators: [{ name: trade hocket }] }
+          - { track: voice 1, pattern: turns_chorus, generators: [{ name: trade }] }
+          - { track: voice 2, pattern: turns_chorus, generators: [{ name: trade }] }
       - name: "Verse: voices 1 to 3"
         clips:
           - { track: SILENT melody, pattern: melody_verse }
-          - { track: voice 1, pattern: turns_verse, generators: [{ name: trade hocket }] }
-          - { track: voice 2, pattern: turns_verse, generators: [{ name: trade hocket }] }
-          - { track: voice 3, pattern: turns_verse, generators: [{ name: trade hocket }] }
+          - { track: voice 1, pattern: turns_verse, generators: [{ name: trade }] }
+          - { track: voice 2, pattern: turns_verse, generators: [{ name: trade }] }
+          - { track: voice 3, pattern: turns_verse, generators: [{ name: trade }] }
       - name: "Chorus: all four voices"
         clips:
           - { track: SILENT melody, pattern: melody_chorus }
-          - { track: voice 1, pattern: turns_chorus, generators: [{ name: trade hocket }] }
-          - { track: voice 2, pattern: turns_chorus, generators: [{ name: trade hocket }] }
-          - { track: voice 3, pattern: turns_chorus, generators: [{ name: trade hocket }] }
-          - { track: voice 4, pattern: turns_chorus, generators: [{ name: trade hocket }] }
+          - { track: voice 1, pattern: turns_chorus, generators: [{ name: trade }] }
+          - { track: voice 2, pattern: turns_chorus, generators: [{ name: trade }] }
+          - { track: voice 3, pattern: turns_chorus, generators: [{ name: trade }] }
+          - { track: voice 4, pattern: turns_chorus, generators: [{ name: trade }] }
       - name: "Verse: all four voices"
         clips:
           - { track: SILENT melody, pattern: melody_verse }
-          - { track: voice 1, pattern: turns_verse, generators: [{ name: trade hocket }] }
-          - { track: voice 2, pattern: turns_verse, generators: [{ name: trade hocket }] }
-          - { track: voice 3, pattern: turns_verse, generators: [{ name: trade hocket }] }
-          - { track: voice 4, pattern: turns_verse, generators: [{ name: trade hocket }] }
+          - { track: voice 1, pattern: turns_verse, generators: [{ name: trade }] }
+          - { track: voice 2, pattern: turns_verse, generators: [{ name: trade }] }
+          - { track: voice 3, pattern: turns_verse, generators: [{ name: trade }] }
+          - { track: voice 4, pattern: turns_verse, generators: [{ name: trade }] }
       - name: "Chorus: voices 2 and 4"
         clips:
           - { track: SILENT melody, pattern: melody_chorus }
-          - { track: voice 2, pattern: turns_chorus, generators: [{ name: trade hocket }] }
-          - { track: voice 4, pattern: turns_chorus, generators: [{ name: trade hocket }] }
+          - { track: voice 2, pattern: turns_chorus, generators: [{ name: trade }] }
+          - { track: voice 4, pattern: turns_chorus, generators: [{ name: trade }] }
       - name: "Verse: voices 3 and 4"
         clips:
           - { track: SILENT melody, pattern: melody_verse }
-          - { track: voice 3, pattern: turns_verse, generators: [{ name: trade hocket }] }
-          - { track: voice 4, pattern: turns_verse, generators: [{ name: trade hocket }] }
+          - { track: voice 3, pattern: turns_verse, generators: [{ name: trade }] }
+          - { track: voice 4, pattern: turns_verse, generators: [{ name: trade }] }

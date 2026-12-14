@@ -105,7 +105,6 @@ patterns:
 
 generators:
   - { name: move, kind: chords, mode: progression, chords: [4, 4, 1, 1] }
-  - { name: move chords, kind: chain, generators: [{ name: move }] }
 
 songs:
   - name: spy_hunting

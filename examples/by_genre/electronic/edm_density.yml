@@ -11,8 +11,8 @@ notes: |
   start, then its middle, the other beats, the eighths and last the sixteenths. At 100% every
   note plays, at 50% the sixteenths between the eighths drop out, at 25% only the beats are
   left. A scene's Density, on the Scene page, ramps every clip of the scene from its start to its
-  end; a Shapes generator's Density in a clip's chain wins over it for that clip. This set makes four,
-  sparse, half, rise and fall, each with a one-step chain of the same name.
+  end; a Shapes generator's Density in a clip's "More Generators" section wins over it for that clip. This set
+  makes four, sparse, half, rise and fall, each a Shapes generator a clip lists by name.
 
   Scene 1, intro, 16 bars: the scene's Density from 25% to 100%, the drums and bass filling in.
   Scene 2, build, 8 bars: from 15% to 100%, everything climbing to the snare roll.
@@ -103,10 +103,6 @@ generators:
   - { name: half, kind: shapes, density_start: 12, density_end: 12 }
   - { name: rise, kind: shapes, density_start: 0, density_end: 100 }
   - { name: fall, kind: shapes, density_start: 100, density_end: 0 }
-  - { name: sparse density, kind: chain, generators: [{ name: sparse }] }
-  - { name: half density, kind: chain, generators: [{ name: half }] }
-  - { name: rise density, kind: chain, generators: [{ name: rise }] }
-  - { name: fall density, kind: chain, generators: [{ name: fall }] }
 
 songs:
   - name: edm_density
@@ -154,13 +150,13 @@ songs:
           - { track: pad, pattern: pad, loop: true }
       - name: breakdown
         clips:
-          - { track: lead, pattern: lead, generators: [{ name: sparse density }], loop: true }
-          - { track: pad, pattern: pad, generators: [{ name: sparse density }], repeat: 2 }
+          - { track: lead, pattern: lead, generators: [{ name: sparse }], loop: true }
+          - { track: pad, pattern: pad, generators: [{ name: sparse }], repeat: 2 }
       - name: half time
         clips:
-          - { track: kick, pattern: kick, generators: [{ name: half density }], repeat: 8 }
-          - { track: hats, pattern: hats, generators: [{ name: half density }], loop: true }
-          - { track: clap, pattern: clap, generators: [{ name: half density }], loop: true }
+          - { track: kick, pattern: kick, generators: [{ name: half }], repeat: 8 }
+          - { track: hats, pattern: hats, generators: [{ name: half }], loop: true }
+          - { track: clap, pattern: clap, generators: [{ name: half }], loop: true }
           - { track: bass, pattern: bass, loop: true }
           - { track: lead, pattern: lead, loop: true }
       - name: second build
@@ -180,9 +176,9 @@ songs:
           - { track: hats, pattern: hats, loop: true }
           - { track: clap, pattern: clap, loop: true }
           - { track: bass, pattern: bass, loop: true }
-          - { track: lead, pattern: lead, generators: [{ name: fall density }], loop: true }
+          - { track: lead, pattern: lead, generators: [{ name: fall }], loop: true }
           - { track: pad, pattern: pad, loop: true }
-          - { track: arp, pattern: arp, generators: [{ name: rise density }], loop: true }
+          - { track: arp, pattern: arp, generators: [{ name: rise }], loop: true }
       - name: outro
         density_start: 100
         density_end: 25

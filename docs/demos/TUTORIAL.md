@@ -17,7 +17,7 @@ time. Learn them in order. [About Demos](../DEMOS.md) lists the other demos.
 - [Glide and Shorten](#acid_glide): `12_acid_glide.yml`
 - [Articulate](#acid_articulate): `13_acid_articulate.yml`
 - [Swell](#bolero_swell): `14_bolero_swell.yml`
-- [Chains](#complex_gifts_chain): `15_complex_gifts_chain.yml`
+- [More Generators](#complex_gifts): `15_complex_gifts.yml`
 - [Morphing](#techno_morph): `16_techno_morph.yml`
 - [Hocketing](#hocket_shanty): `17_hocket_shanty.yml`
 - [Few Patterns](#arrangement_shanty): `18_arrangement_shanty.yml`
@@ -114,15 +114,15 @@ close as possible to the last. The last scene leaves the root in the bass.
 [`examples/learning/05_voice_leading.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/05_voice_leading.yml)
 · D major · 96 BPM · 3:00 · 9 scenes · 2 tracks
 
-| FluidSynth | chords | chains | ties | progressions |
+| FluidSynth | chords | "More Generators" | ties | progressions |
 | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 **New Features Introduced**
 
-| chains | ties | progressions |
+| "More Generators" | ties | progressions |
 | :---: | :---: | :---: |
-| [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 <a id="chord_progression_generator"></a>
 ## Progressions: `06_chord_progression_generator.yml`
@@ -136,9 +136,9 @@ with Voice leading.
 [`examples/learning/06_chord_progression_generator.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/06_chord_progression_generator.yml)
 · C major · 96 BPM · 3:00 · 6 scenes · 6 tracks
 
-| FluidSynth | chords | chains | ties | key changes | progressions |
+| FluidSynth | chords | "More Generators" | ties | key changes | progressions |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
 
 <a id="blues_chords"></a>
 ## Twelve-Bar Blues: `07_blues_chords.yml`
@@ -256,9 +256,9 @@ that goes back and forth every bar. In the build, the drop and the peak, a CC
 [`examples/learning/13_acid_articulate.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/13_acid_articulate.yml)
 · A minor · 120 BPM · 3:00 · 9 scenes · 6 tracks
 
-| Synth | FluidSynth | chords | chains | ties | CCs | shapes |
+| Synth | FluidSynth | chords | "More Generators" | ties | CCs | shapes |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../PATTERNS.md#ccs) | [✓](../SCENES.md#section-shapes) |
+| [✓](../SYNTHS.md) | [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../PATTERNS.md#ccs) | [✓](../SCENES.md#section-shapes) |
 
 **New Features Introduced**
 
@@ -278,9 +278,9 @@ instruments.
 [`examples/learning/14_bolero_swell.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/14_bolero_swell.yml)
 · C major · 72 BPM · 3:00 · 9 scenes · 7 tracks
 
-| FluidSynth | chords | chains | ties | velocity | shapes |
+| FluidSynth | chords | "More Generators" | ties | velocity | shapes |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/SHAPES.md) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/SHAPES.md) |
 
 **New Features Introduced**
 
@@ -288,18 +288,18 @@ instruments.
 | :---: |
 | [✓](../SCENES.md#scene-settings) |
 
-<a id="complex_gifts_chain"></a>
-## Chains: `15_complex_gifts_chain.yml`
+<a id="complex_gifts"></a>
+## More Generators: `15_complex_gifts.yml`
 
 Simple Gifts on one track, going from the plain tune to triads, synthwave and
-happy metal. Each scene uses a chain, which runs several generators in order.
+happy metal. Each scene lists the generators it runs, in order, in a clip's "More Generators" section.
 
-[`examples/learning/15_complex_gifts_chain.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/15_complex_gifts_chain.yml)
+[`examples/learning/15_complex_gifts.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/15_complex_gifts.yml)
 · A major · 120 BPM · 2:24 · 9 scenes · 1 tracks
 
-| FluidSynth | chords | arps | ratchets | chains |
+| FluidSynth | chords | arps | ratchets | "More Generators" |
 | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#advanced) | [✓](../generators/CHAIN.md) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#advanced) | [✓](../GENERATORS.md) |
 
 <a id="techno_morph"></a>
 ## Morphing: `16_techno_morph.yml`
@@ -324,9 +324,9 @@ two, then a flute, clarinet, oboe and violin.
 [`examples/learning/17_hocket_shanty.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/17_hocket_shanty.yml)
 · A minor · 100 BPM · 2:14 · 7 scenes · 5 tracks
 
-| FluidSynth | chains | hocket |
+| FluidSynth | "More Generators" | hocket |
 | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../generators/CHAIN.md) | [✓](../generators/HOCKET.md) |
+| [✓](../FLUIDSYNTH.md) | [✓](../GENERATORS.md) | [✓](../generators/HOCKET.md) |
 
 **New Features Introduced**
 
@@ -443,9 +443,9 @@ a bar and the rhythm guitar is muted.
 [`examples/learning/24_musician.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/24_musician.yml)
 · G major · 104 BPM · 2:09 · 7 scenes · 9 tracks
 
-| FluidSynth | chords | chains | follow chords | musician | ties |
+| FluidSynth | chords | "More Generators" | follow chords | musician | ties |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../generators/CHORDS.md) | [✓](../generators/MUSICIAN.md) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GENERATORS.md) | [✓](../generators/CHORDS.md) | [✓](../generators/MUSICIAN.md) | [✓](../PATTERNS.md#ties) |
 
 **New Features Introduced**
 

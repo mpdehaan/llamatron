@@ -12,7 +12,7 @@ notes: |
   after it, but a note never runs past where the next one starts, so 200% joins the notes end
   to end, and a synth with glide turned on slides between them. It is set three ways, and this
   demo uses all three: on the Scene page for every clip of the scene, on the clip page for the
-  line alone, and as a Shapes generator's Articulate in a chain, which wins over both.
+  line alone, and as a Shapes generator's Articulate in a clip's "More Generators" section, which wins over both.
 
   The filter: the acid track sends its CC 1 row as CC 74, the usual filter cutoff; map CC 74 to
   the synth's cutoff to hear it. The line holds the filter wide open, 127, until the build, where
@@ -106,7 +106,6 @@ patterns:
 
 generators:
   - { name: squelch, kind: shapes, articulate_start: 20, articulate_end: 180, articulate_over: 1, articulate_then: bounce }
-  - { name: squelch articulation, kind: chain, generators: [{ name: squelch }] }
 
 songs:
   - name: acid_articulate
@@ -146,7 +145,7 @@ songs:
           - { track: kick, pattern: kick, loop: true }
           - { track: hat, pattern: hat, loop: true }
           - { track: clap, pattern: clap, loop: true }
-          - { track: acid, pattern: acid, generators: [{ name: squelch articulation }], repeat: 5 }
+          - { track: acid, pattern: acid, generators: [{ name: squelch }], repeat: 5 }
       - name: breakdown
         clips:
           - { track: acid, pattern: acid, repeat: 5, articulate_start: 50, articulate_end: 200 }
@@ -164,7 +163,7 @@ songs:
           - { track: kick, pattern: kick, loop: true }
           - { track: hat, pattern: hat, loop: true }
           - { track: clap, pattern: clap, loop: true }
-          - { track: acid, pattern: acid filtered, generators: [{ name: squelch articulation }], repeat: 5 }
+          - { track: acid, pattern: acid filtered, generators: [{ name: squelch }], repeat: 5 }
           - { track: stab, pattern: stab, loop: true }
           - { track: pad, pattern: pad, loop: true }
       - name: peak

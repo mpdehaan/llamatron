@@ -38,9 +38,9 @@ the verse.
 
 [`examples/by_genre/rock/annandale.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/rock/annandale.yml) · A major · 118 BPM · 2:59 · 9 scenes · 11 tracks
 
-| FluidSynth | chords | chains | ties | progressions |
+| FluidSynth | chords | "More Generators" | ties | progressions |
 | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 <a id="gain_distance_pedestrian"></a>
 ## Funky Hard Rock: `gain_distance_pedestrian.yml`
@@ -89,9 +89,9 @@ Described in [Tutorial Demos](TUTORIAL.md#musician).
 
 [`examples/learning/24_musician.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/24_musician.yml) · G major · 104 BPM · 2:09 · 7 scenes · 9 tracks
 
-| FluidSynth | chords | chains | follow chords | musician | ties |
+| FluidSynth | chords | "More Generators" | follow chords | musician | ties |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../generators/CHORDS.md) | [✓](../generators/MUSICIAN.md) | [✓](../PATTERNS.md#ties) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GENERATORS.md) | [✓](../generators/CHORDS.md) | [✓](../generators/MUSICIAN.md) | [✓](../PATTERNS.md#ties) |
 
 <a id="not_werewolves"></a>
 ## Outlaw Piano Rock: `not_werewolves.yml`
@@ -103,9 +103,9 @@ on vi.
 
 [`examples/by_genre/rock/not_werewolves.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/rock/not_werewolves.yml) · G major · 106 BPM · 2:52 · 13 scenes · 9 tracks
 
-| FluidSynth | chords | chains | ties | tempo changes | progressions |
+| FluidSynth | chords | "More Generators" | ties | tempo changes | progressions |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
 
 <a id="spot_over_there"></a>
 ## Power-Pop: `spot_over_there.yml`
@@ -144,9 +144,9 @@ arpeggios. The opening run returns at the end.
 
 [`examples/by_genre/rock/volcano.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/rock/volcano.yml) · E minor · 100 BPM · 1:36 · 11 scenes · 5 tracks
 
-| FluidSynth | chords | arps | ratchets | chains | ties | tempo changes | progressions |
+| FluidSynth | chords | arps | ratchets | "More Generators" | ties | tempo changes | progressions |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#advanced) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../PATTERNS.md#advanced) | [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/CHORDS.md) |
 
 <a id="why_say_it_again"></a>
 ## New Wave: `why_say_it_again.yml`

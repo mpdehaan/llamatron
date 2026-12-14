@@ -14,9 +14,9 @@ Described in [Tutorial Demos](TUTORIAL.md#bolero_swell).
 
 [`examples/learning/14_bolero_swell.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/14_bolero_swell.yml) · C major · 72 BPM · 3:00 · 9 scenes · 7 tracks
 
-| FluidSynth | chords | chains | ties | velocity | shapes |
+| FluidSynth | chords | "More Generators" | ties | velocity | shapes |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/SHAPES.md) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../SCENES.md#scene-settings) | [✓](../generators/SHAPES.md) |
 
 <a id="pachelbel"></a>
 ## Patterns Only: `02_pachelbel.yml`
@@ -36,6 +36,6 @@ Described in [Tutorial Demos](TUTORIAL.md#voice_leading).
 
 [`examples/learning/05_voice_leading.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/learning/05_voice_leading.yml) · D major · 96 BPM · 3:00 · 9 scenes · 2 tracks
 
-| FluidSynth | chords | chains | ties | progressions |
+| FluidSynth | chords | "More Generators" | ties | progressions |
 | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |

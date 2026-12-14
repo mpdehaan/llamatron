@@ -202,11 +202,6 @@ generators:
   - { name: ballad, kind: chords, mode: progression, chords: [6, 1, 5, 1, 6, 5, 4, 1] }
   - { name: last, kind: chords, mode: progression, chords: [4, 6] }
   - { name: near, kind: chords, highest_octave: 5 }
-  - { name: verse keys, kind: chain, generators: [{ name: verse }, { name: near }] }
-  - { name: verse end keys, kind: chain, generators: [{ name: verse end }, { name: near }] }
-  - { name: chorus keys, kind: chain, generators: [{ name: chorus }, { name: near }] }
-  - { name: ballad keys, kind: chain, generators: [{ name: ballad }, { name: near }] }
-  - { name: last keys, kind: chain, generators: [{ name: last }, { name: near }] }
 
 songs:
   - name: not_werewolves
@@ -229,17 +224,17 @@ songs:
       - name: saloon
         clips:
           - { track: left hand, pattern: stride low, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [6, 1, 5, 1, 6, 5, 4, 1], every: 1/2 } } }
-          - { track: left chords, pattern: stride chord, generators: [{ name: verse keys }], loop: true }
+          - { track: left chords, pattern: stride chord, generators: [{ name: verse }, { name: near }], loop: true }
           - { track: right hand, pattern: verse tune, loop: true }
       - name: saloon end
         clips:
           - { track: left hand, pattern: stride low, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [4, 5, 1, 1], every: 1/2 } } }
-          - { track: left chords, pattern: stride chord, generators: [{ name: verse end keys }], loop: true }
+          - { track: left chords, pattern: stride chord, generators: [{ name: verse end }, { name: near }], loop: true }
           - { track: right hand, pattern: verse end, loop: true }
       - name: verse
         clips:
           - { track: left hand, pattern: stride low, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [6, 1, 5, 1, 6, 5, 4, 1], every: 1/2 } } }
-          - { track: left chords, pattern: stride chord, generators: [{ name: verse keys }], loop: true }
+          - { track: left chords, pattern: stride chord, generators: [{ name: verse }, { name: near }], loop: true }
           - { track: right hand, pattern: verse tune, loop: true }
           - { track: kick, pattern: kick, loop: true }
           - { track: snare, pattern: snare, loop: true }
@@ -248,7 +243,7 @@ songs:
       - name: verse end
         clips:
           - { track: left hand, pattern: stride low, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [4, 5, 1, 1], every: 1/2 } } }
-          - { track: left chords, pattern: stride chord, generators: [{ name: verse end keys }], loop: true }
+          - { track: left chords, pattern: stride chord, generators: [{ name: verse end }, { name: near }], loop: true }
           - { track: right hand, pattern: verse end, loop: true }
           - { track: kick, pattern: kick, loop: true }
           - { track: snare, pattern: snare, loop: true }
@@ -261,14 +256,14 @@ songs:
           - { track: hat, pattern: hat, loop: true }
           - { track: crash, pattern: crash, loop: true }
           - { track: left hand, pattern: bar low, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 6, 5, 5, 1, 1, 4, 1] } } }
-          - { track: left chords, pattern: bar chord, generators: [{ name: chorus keys }], loop: true }
+          - { track: left chords, pattern: bar chord, generators: [{ name: chorus }, { name: near }], loop: true }
           - { track: bass, pattern: bar bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 6, 5, 5, 1, 1, 4, 1] } } }
           - { track: strings, pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 6, 5, 5, 1, 1, 4, 1] } } }
           - { track: right hand, pattern: chorus tune, loop: true }
       - name: piano solo
         clips:
           - { track: left hand, pattern: stride low, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [6, 1, 5, 1, 6, 5, 4, 1], every: 1/2 } } }
-          - { track: left chords, pattern: stride chord, generators: [{ name: verse keys }], loop: true }
+          - { track: left chords, pattern: stride chord, generators: [{ name: verse }, { name: near }], loop: true }
           - { track: right hand, pattern: verse high, loop: true }
           - { track: kick, pattern: kick, loop: true }
           - { track: snare, pattern: snare, loop: true }
@@ -277,7 +272,7 @@ songs:
       - name: solo end
         clips:
           - { track: left hand, pattern: stride low, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [4, 5, 1, 1], every: 1/2 } } }
-          - { track: left chords, pattern: stride chord, generators: [{ name: verse end keys }], loop: true }
+          - { track: left chords, pattern: stride chord, generators: [{ name: verse end }, { name: near }], loop: true }
           - { track: right hand, pattern: verse end, loop: true }
           - { track: kick, pattern: kick, loop: true }
           - { track: snare, pattern: snare, loop: true }
@@ -286,7 +281,7 @@ songs:
       - name: verse 2
         clips:
           - { track: left hand, pattern: stride low, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [6, 1, 5, 1, 6, 5, 4, 1], every: 1/2 } } }
-          - { track: left chords, pattern: stride chord, generators: [{ name: verse keys }], loop: true }
+          - { track: left chords, pattern: stride chord, generators: [{ name: verse }, { name: near }], loop: true }
           - { track: right hand, pattern: verse tune, loop: true }
           - { track: kick, pattern: kick, loop: true }
           - { track: snare, pattern: snare, loop: true }
@@ -295,7 +290,7 @@ songs:
       - name: verse 2 end
         clips:
           - { track: left hand, pattern: stride low, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [4, 5, 1, 1], every: 1/2 } } }
-          - { track: left chords, pattern: stride chord, generators: [{ name: verse end keys }], loop: true }
+          - { track: left chords, pattern: stride chord, generators: [{ name: verse end }, { name: near }], loop: true }
           - { track: right hand, pattern: verse end, loop: true }
           - { track: kick, pattern: kick, loop: true }
           - { track: snare, pattern: snare, loop: true }
@@ -305,7 +300,7 @@ songs:
         tempo: 79
         clips:
           - { track: left hand, pattern: bar low, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [6, 1, 5, 1, 6, 5, 4, 1] } } }
-          - { track: left chords, pattern: bar chord, generators: [{ name: ballad keys }], loop: true }
+          - { track: left chords, pattern: bar chord, generators: [{ name: ballad }, { name: near }], loop: true }
           - { track: strings, pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 1, 5, 1, 6, 5, 4, 1] } } }
           - { track: right hand, pattern: ballad tune, loop: true }
       - name: chorus 2
@@ -315,7 +310,7 @@ songs:
           - { track: hat, pattern: hat, loop: true }
           - { track: crash, pattern: crash, loop: true }
           - { track: left hand, pattern: bar low, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 6, 5, 5, 1, 1, 4, 1] } } }
-          - { track: left chords, pattern: bar chord, generators: [{ name: chorus keys }], loop: true }
+          - { track: left chords, pattern: bar chord, generators: [{ name: chorus }, { name: near }], loop: true }
           - { track: bass, pattern: bar bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 6, 5, 5, 1, 1, 4, 1] } } }
           - { track: strings, pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 6, 5, 5, 1, 1, 4, 1] } } }
           - { track: right hand, pattern: chorus tune, loop: true }
@@ -326,14 +321,14 @@ songs:
           - { track: hat, pattern: hat, loop: true }
           - { track: crash, pattern: crash, loop: true }
           - { track: left hand, pattern: bar low, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 6, 5, 5, 1, 1, 4, 1] } } }
-          - { track: left chords, pattern: bar chord, generators: [{ name: chorus keys }], loop: true }
+          - { track: left chords, pattern: bar chord, generators: [{ name: chorus }, { name: near }], loop: true }
           - { track: bass, pattern: bar bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 6, 5, 5, 1, 1, 4, 1] } } }
           - { track: strings, pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 6, 5, 5, 1, 1, 4, 1] } } }
           - { track: right hand, pattern: chorus tune, loop: true }
       - name: ending
         clips:
           - { track: left hand, pattern: bar low, repeat: 2, built_in: { chords: { enabled: true, mode: progression, chords: [4, 6] } } }
-          - { track: left chords, pattern: bar chord, generators: [{ name: last keys }], loop: true }
+          - { track: left chords, pattern: bar chord, generators: [{ name: last }, { name: near }], loop: true }
           - { track: bass, pattern: bar bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 6] } } }
           - { track: strings, pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 6] } } }
           - { track: right hand, pattern: last, loop: true }

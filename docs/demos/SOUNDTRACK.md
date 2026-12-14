@@ -72,9 +72,9 @@ iv v.
 
 [`examples/by_genre/soundtrack/strange_woodworking.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/soundtrack/strange_woodworking.yml) · E minor · 84 BPM · 3:03 · 7 scenes · 6 tracks
 
-| FluidSynth | chords | arps | chains | ties | shapes | progressions |
+| FluidSynth | chords | arps | "More Generators" | ties | shapes | progressions |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/SHAPES.md) | [✓](../generators/CHORDS.md) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/ARPEGGIATOR.md) | [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/SHAPES.md) | [✓](../generators/CHORDS.md) |
 
 <a id="tumbleweeds"></a>
 ## Italian Western Theme: `tumbleweeds.yml`

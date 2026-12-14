@@ -84,7 +84,6 @@ patterns:
 generators:
   - { name: pop, kind: chords, mode: progression, chords: [1, 5, 6, 4] }
   - { name: smooth, kind: chords }
-  - { name: pop voice-led, kind: chain, generators: [{ name: pop }, { name: smooth }] }
 
 songs:
   - name: chord_progression_generator
@@ -148,5 +147,5 @@ songs:
           - { track: snare, pattern: snare, loop: true }
           - { track: hats, pattern: hats, loop: true }
           - { track: bass, pattern: bass, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 4] } } }
-          - { track: pad, pattern: pad, generators: [{ name: pop voice-led }], repeat: 8 }
+          - { track: pad, pattern: pad, generators: [{ name: pop }, { name: smooth }], repeat: 8 }
           - { track: arpeggio, pattern: arpeggio, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 4] } } }

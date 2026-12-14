@@ -66,9 +66,9 @@ piano ends alone.
 
 [`examples/by_genre/tv_theme/forgot_your_name.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/forgot_your_name.yml) · Eb major · 92 BPM · 1:03 · 4 scenes · 11 tracks
 
-| FluidSynth | chords | chains | ties | progressions |
+| FluidSynth | chords | "More Generators" | ties | progressions |
 | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 <a id="meeting_the_eye"></a>
 ## Hard-Rock Cartoon Theme: `meeting_the_eye.yml`
@@ -145,9 +145,9 @@ long blue notes and a tenor sax solo.
 
 [`examples/by_genre/tv_theme/spy_hunting.yml`](https://github.com/mpdehaan/llamatron/blob/main/examples/by_genre/tv_theme/spy_hunting.yml) · G minor · 120 BPM · 0:56 · 3 scenes · 8 tracks
 
-| FluidSynth | chords | chains | ties | progressions |
+| FluidSynth | chords | "More Generators" | ties | progressions |
 | :---: | :---: | :---: | :---: | :---: |
-| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../generators/CHAIN.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
+| [✓](../FLUIDSYNTH.md) | [✓](../PATTERNS.md#chords) | [✓](../GENERATORS.md) | [✓](../PATTERNS.md#ties) | [✓](../generators/CHORDS.md) |
 
 <a id="three_hour_tour"></a>
 ## Sea-Shanty Sitcom Theme: `three_hour_tour.yml`
