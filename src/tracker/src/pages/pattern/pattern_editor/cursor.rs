@@ -18,19 +18,19 @@ impl PatternEditor {
         };
         if direction.is_vertical() {
             let count = self.page(app).rows().reachable_rows().len();
-            self.view.rows.row = stepped_place(self.view.rows.row, count, direction.step());
+            self.view.go_to_row(stepped_place(self.view.row(), count, direction.step()));
         } else {
             let count = self.page(app).step_count();
-            self.view.step = stepped_place(self.view.step, count, direction.step());
+            self.view.go_to_step(stepped_place(self.view.step(), count, direction.step()));
         }
     }
 
     pub(super) fn jump_to_end(&mut self, app: &App, step: StepWay) {
         let last = self.page(app).step_count().saturating_sub(1);
-        self.view.step = match step {
+        self.view.go_to_step(match step {
             StepWay::Back => 0,
             StepWay::Forward => last,
-        };
+        });
     }
 
     pub(super) fn jump_section(&mut self, app: &App, step: StepWay) {
@@ -42,8 +42,8 @@ impl PatternEditor {
             .filter(|(_, row)| matches!(row, RowName::Section(_)))
             .map(|(place, _)| place)
             .collect();
-        if let Some(found) = heading_from(&headings, self.view.rows.row, step) {
-            self.view.rows.row = found;
+        if let Some(found) = heading_from(&headings, self.view.row(), step) {
+            self.view.go_to_row(found);
         }
     }
 
@@ -57,10 +57,10 @@ impl PatternEditor {
         if direction.is_vertical() {
             let place = rows.iter().position(|row| *row == pitch).unwrap_or(0);
             let moved = stepped_place(place, rows.len(), direction.step());
-            self.view.roll.pitch = rows.get(moved).copied();
+            self.view.go_to_pitch(rows.get(moved).copied());
         } else {
             let count = self.page(app).step_count();
-            self.view.step = stepped_place(self.view.step, count, direction.step());
+            self.view.go_to_step(stepped_place(self.view.step(), count, direction.step()));
         }
     }
 }

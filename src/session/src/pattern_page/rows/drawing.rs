@@ -109,7 +109,7 @@ fn value_text(name: &str, held: Option<&Data>) -> String {
 }
 
 impl<'a> RowsViewInputs<'a> {
-    pub fn labels(&self, row: &RowName) -> Vec<String> {
+    pub(super) fn labels(&self, row: &RowName) -> Vec<String> {
         match row {
             RowName::Section(section) => {
                 let mark = if self.is_open(section) {
@@ -198,7 +198,7 @@ impl<'a> RowsViewInputs<'a> {
         )
     }
 
-    pub fn cell_lines(&self, row: &RowName, step: usize) -> Vec<String> {
+    fn cell_lines(&self, row: &RowName, step: usize) -> Vec<String> {
         let RowName::Row(name) = row else {
             return vec![String::new()];
         };
@@ -305,7 +305,7 @@ impl<'a> RowsViewInputs<'a> {
         format!("{degree}{over}")
     }
 
-    pub fn widest_label(&self) -> usize {
+    pub(crate) fn widest_label(&self) -> usize {
         self.every_row()
             .iter()
             .flat_map(|row| self.labels(row))
@@ -389,7 +389,12 @@ impl<'a> RowsViewInputs<'a> {
         }
     }
 
-    pub fn grid(&self, rows: &[RowName], cursor: &RowName, view: &RowsGridView<'_>) -> StepGrid {
+    pub(crate) fn grid(
+        &self,
+        rows: &[RowName],
+        cursor: &RowName,
+        view: &RowsGridView<'_>,
+    ) -> StepGrid {
         StepGrid {
             parts: self.grid_parts(rows, cursor, view),
             first: view.span.first,

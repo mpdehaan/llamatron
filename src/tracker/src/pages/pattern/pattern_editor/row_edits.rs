@@ -72,7 +72,7 @@ impl PatternEditor {
         }
         let rows = self.page(app).rows();
         if let (_, RowName::Section(section)) = self.view.row_cursor(&rows) {
-            self.view.open.toggle(section);
+            self.view.open_or_close(section);
             app.view.pattern = self.view.clone();
         }
     }

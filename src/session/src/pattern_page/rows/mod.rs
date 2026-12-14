@@ -45,17 +45,17 @@ pub enum RowName {
 }
 
 pub struct RowsViewInputs<'a> {
-    pub setlist: &'a Setlist,
-    pub song: &'a Song,
-    pub pattern: &'a Pattern,
-    pub name: String,
-    pub scale: Option<String>,
-    pub open: &'a OpenHeadings,
-    pub gauge_rows: usize,
-    pub default_octave: i64,
-    pub keyswitch_slots: Vec<usize>,
-    pub slot_names: Vec<String>,
-    pub keyswitch_hint: String,
+    pub(super) setlist: &'a Setlist,
+    pub(super) song: &'a Song,
+    pub(super) pattern: &'a Pattern,
+    pub(super) name: String,
+    pub(super) scale: Option<String>,
+    pub(super) open: &'a OpenHeadings,
+    pub(super) gauge_rows: usize,
+    pub(super) default_octave: i64,
+    pub(super) keyswitch_slots: Vec<usize>,
+    pub(super) slot_names: Vec<String>,
+    pub(super) keyswitch_hint: String,
 }
 
 #[expect(
@@ -149,6 +149,24 @@ fn section_rows_of(section: &str) -> Vec<&'static str> {
 }
 
 impl<'a> RowsViewInputs<'a> {
+    pub fn setlist(&self) -> &'a Setlist {
+        self.setlist
+    }
+
+    pub fn pattern(&self) -> &'a Pattern {
+        self.pattern
+    }
+
+    /// The scale the pattern plays in where it has one.
+    pub fn scale(&self) -> Option<&str> {
+        self.scale.as_deref()
+    }
+
+    /// The octave a step without its own plays in.
+    pub fn default_octave(&self) -> i64 {
+        self.default_octave
+    }
+
     pub fn is_drum(&self) -> bool {
         self.pattern.is_drum()
     }
@@ -157,7 +175,7 @@ impl<'a> RowsViewInputs<'a> {
         self.scale.as_ref().map(|scale| patterns::scale_half_steps(self.setlist, scale).len())
     }
 
-    pub fn section_rows(&self, section: &str) -> Vec<&'static str> {
+    fn section_rows(&self, section: &str) -> Vec<&'static str> {
         if section == KEYSWITCH_SECTION {
             if self.is_drum() && !described(PatternRowWords::KEYSWITCH).in_drum_patterns {
                 return Vec::new();
@@ -191,7 +209,7 @@ impl<'a> RowsViewInputs<'a> {
         names
     }
 
-    pub fn shown_sections(&self) -> Vec<&'static str> {
+    pub(super) fn shown_sections(&self) -> Vec<&'static str> {
         RowSection::ALL
             .into_iter()
             .map(RowSection::word)
@@ -215,7 +233,7 @@ impl<'a> RowsViewInputs<'a> {
         names
     }
 
-    pub fn every_row(&self) -> Vec<RowName> {
+    pub(super) fn every_row(&self) -> Vec<RowName> {
         let mut names =
             vec![RowName::Row(PatternRowWords::DEGREE), RowName::Row(PatternRowWords::OCTAVE)];
         for section in self.shown_sections() {
@@ -225,7 +243,7 @@ impl<'a> RowsViewInputs<'a> {
         names
     }
 
-    pub fn section_of(&self, row: &RowName) -> Option<&'static str> {
+    pub(super) fn section_of(&self, row: &RowName) -> Option<&'static str> {
         match row {
             RowName::Section(section) => Some(section),
             RowName::Row(name) => RowSection::ALL
@@ -239,7 +257,7 @@ impl<'a> RowsViewInputs<'a> {
         !self.is_drum()
     }
 
-    pub fn full_rows(&self) -> usize {
+    pub(super) fn full_rows(&self) -> usize {
         self.scale_size().unwrap_or(GAUGE_ROWS_WITHOUT_SCALE)
     }
 
@@ -274,15 +292,15 @@ impl<'a> RowsViewInputs<'a> {
             .unwrap_or_else(|| patterns::degree_limit(self.setlist, self.song, &self.name))
     }
 
-    pub fn height(&self, row: &RowName) -> usize {
+    fn height(&self, row: &RowName) -> usize {
         self.labels(row).len()
     }
 
-    pub fn rule_before(&self, row: &RowName) -> bool {
+    fn rule_before(&self, row: &RowName) -> bool {
         matches!(row, RowName::Section(_))
     }
 
-    pub fn rule_after(&self, row: &RowName) -> bool {
+    fn rule_after(&self, row: &RowName) -> bool {
         match row {
             RowName::Section(_) => true,
             RowName::Row(name) => {
@@ -292,7 +310,7 @@ impl<'a> RowsViewInputs<'a> {
         }
     }
 
-    pub fn is_heading(&self, row: &RowName) -> bool {
+    fn is_heading(&self, row: &RowName) -> bool {
         matches!(row, RowName::Section(_))
     }
 

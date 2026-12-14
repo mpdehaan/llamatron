@@ -37,13 +37,13 @@ use crate::music::patterns::pattern_scale;
 /// cursor, the sections of the steps that are open, and which of its views a melodic pattern shows.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PatternView {
-    pub step: usize,
-    pub first_step: usize,
-    pub rows: RowsCursor,
-    pub roll: RollCursor,
-    pub kit: KitCursor,
-    pub open: OpenHeadings,
-    pub melodic: MelodicView,
+    step: usize,
+    first_step: usize,
+    rows: RowsCursor,
+    roll: RollCursor,
+    kit: KitCursor,
+    open: OpenHeadings,
+    melodic: MelodicView,
 }
 
 /// The view a melodic pattern shows: its piano roll, or its steps.
@@ -80,6 +80,52 @@ impl PatternView {
     /// start.
     pub fn reopened(&self) -> PatternView {
         PatternView { open: self.open.clone(), melodic: self.melodic, ..PatternView::default() }
+    }
+
+    /// The step under the cursor, counted from 0.
+    pub fn step(&self) -> usize {
+        self.step
+    }
+
+    /// Put the cursor on a step.
+    pub fn go_to_step(&mut self, step: usize) {
+        self.step = step;
+    }
+
+    /// The row of the steps the cursor is on, counted from the first that can be reached.
+    pub fn row(&self) -> usize {
+        self.rows.row
+    }
+
+    /// Put the steps' cursor on a row.
+    pub fn go_to_row(&mut self, row: usize) {
+        self.rows.row = row;
+    }
+
+    /// Put the steps' cursor on their first row, scrolled to the top.
+    pub fn go_to_top(&mut self) {
+        self.rows.row = 0;
+        self.rows.first_row = 0;
+    }
+
+    /// Put the piano roll's cursor on a pitch; none puts it on the pattern's first note again.
+    pub fn go_to_pitch(&mut self, pitch: Option<i64>) {
+        self.roll.pitch = pitch;
+    }
+
+    /// Open a section of the steps by its word, or close it where it is open.
+    pub fn open_or_close(&mut self, section: &str) {
+        self.open.toggle(section);
+    }
+
+    /// A kit's grid's cursor.
+    pub fn kit(&self) -> &KitCursor {
+        &self.kit
+    }
+
+    /// A kit's grid's cursor, to move.
+    pub fn kit_mut(&mut self) -> &mut KitCursor {
+        &mut self.kit
     }
 
     /// The view a pattern's page shows.

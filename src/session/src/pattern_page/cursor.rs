@@ -17,15 +17,15 @@ use crate::pattern_page::{PatternPage, PatternShown, PatternView};
 /// gauge that fit.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct RowsCursor {
-    pub row: usize,
-    pub first_row: usize,
-    pub gauge_rows: usize,
+    pub(super) row: usize,
+    pub(super) first_row: usize,
+    pub(super) gauge_rows: usize,
 }
 
 /// The piano roll's cursor: the pitch it is on, and the highest pitch on screen; none until the page first places them.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct RollCursor {
-    pub pitch: Option<i64>,
+    pub(super) pitch: Option<i64>,
     top_pitch: Option<i64>,
 }
 

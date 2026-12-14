@@ -133,7 +133,7 @@ fn typed_number(typed: &str, digit: &str, lowest: i64, highest: i64) -> TypedNum
 
 impl<'a> RowKeys<'a> {
     fn set_slot(&self, slot: usize, step: usize, on: bool) -> RowEdit {
-        let mut slots: Vec<i128> = value(self.rows.pattern, PatternRowWords::KEYSWITCH, step)
+        let mut slots: Vec<i128> = value(self.rows.pattern(), PatternRowWords::KEYSWITCH, step)
             .and_then(Data::as_list)
             .map_or(Vec::new(), |held| held.iter().filter_map(Data::as_whole).collect());
         slots.retain(|each| *each != slot as i128);
@@ -183,7 +183,7 @@ impl<'a> RowKeys<'a> {
 
     pub(super) fn type_octave(&self, pressed: &RowKeyPress<'_>) -> RowEdit {
         let (lowest, highest) = Self::octave_range();
-        let shown = |octave| shown_octave(self.rows.setlist, octave);
+        let shown = |octave| shown_octave(self.rows.setlist(), octave);
         let digits = typed_number(pressed.typed, pressed.key, shown(lowest), shown(highest));
         write_typed(digits, |number| {
             let stored = number - shown(0);
@@ -210,7 +210,7 @@ impl<'a> RowKeys<'a> {
         let most = described(place.row)
             .most
             .map_or(Rational::whole(i128::from(MAX_GATE)), |most| Rational::whole(most as i128));
-        let shown = value(self.rows.pattern, place.row, place.step)
+        let shown = value(self.rows.pattern(), place.row, place.step)
             .and_then(Data::as_str)
             .unwrap_or_default()
             .to_string();
@@ -234,7 +234,7 @@ impl<'a> RowKeys<'a> {
                 (fill::HIGH, highest.into()),
             ],
         );
-        let now = value(self.rows.pattern, row, place.step)
+        let now = value(self.rows.pattern(), row, place.step)
             .and_then(Data::as_whole)
             .map_or(number_default(row), |whole| whole as i64);
         RowEdit::question(RowQuestion::Number {
@@ -248,20 +248,20 @@ impl<'a> RowKeys<'a> {
 
     /// Adds the default octave, and removes a tie, because a step with a note cannot be tied.
     fn with_note(&self, step: usize, mut edit: RowEdit) -> RowEdit {
-        if value(self.rows.pattern, PatternRowWords::TIE, step).is_some_and(|tie| tie.is_true()) {
+        if value(self.rows.pattern(), PatternRowWords::TIE, step).is_some_and(|tie| tie.is_true()) {
             edit.writes.push((PatternRowWords::TIE.to_string(), Some(Data::Bool(false))));
         }
-        if value(self.rows.pattern, PatternRowWords::OCTAVE, step).is_none() {
+        if value(self.rows.pattern(), PatternRowWords::OCTAVE, step).is_none() {
             edit.writes.push((
                 PatternRowWords::OCTAVE.to_string(),
-                Some(Data::whole(self.rows.default_octave)),
+                Some(Data::whole(self.rows.default_octave())),
             ));
         }
         edit
     }
 
     pub(super) fn toggle(&self, row: &str, step: usize) -> RowEdit {
-        let on = value(self.rows.pattern, row, step).is_some_and(|value| value.is_true());
+        let on = value(self.rows.pattern(), row, step).is_some_and(|value| value.is_true());
         let mut edit = RowEdit::default();
         if row == PatternRowWords::GRAB && !on && !self.rows.is_note(step) {
             let note = if self.rows.is_drum() {
@@ -276,7 +276,7 @@ impl<'a> RowKeys<'a> {
     }
 
     pub(super) fn nudge(&self, row: &str, step: usize, offset: i64) -> RowEdit {
-        let held = value(self.rows.pattern, row, step).cloned();
+        let held = value(self.rows.pattern(), row, step).cloned();
         if row == PatternRowWords::DEGREE {
             return self.nudge_degree(step, offset);
         }
@@ -285,7 +285,7 @@ impl<'a> RowKeys<'a> {
             let now = held
                 .as_ref()
                 .and_then(Data::as_whole)
-                .map_or(self.rows.default_octave, |whole| whole as i64);
+                .map_or(self.rows.default_octave(), |whole| whole as i64);
             let moved = (now + offset)
                 .clamp(described.lowest.unwrap_or(0), described.highest.unwrap_or(MAX_OCTAVE));
             return RowEdit::write(row, Some(Data::whole(moved)));
@@ -331,7 +331,7 @@ impl<'a> RowKeys<'a> {
 
     fn nudge_degree(&self, step: usize, offset: i64) -> RowEdit {
         let Some(size) = self.rows.scale_size() else {
-            let now = value(self.rows.pattern, PatternRowWords::DEGREE, step)
+            let now = value(self.rows.pattern(), PatternRowWords::DEGREE, step)
                 .and_then(Data::as_i64)
                 .unwrap_or(0);
             let moved = (now + offset).clamp(MIN_DEGREE, self.rows.degree_limit() as i64);
@@ -346,7 +346,7 @@ impl<'a> RowKeys<'a> {
             None => MIN_DEGREE,
             Some(current) => {
                 let degree = current + offset;
-                let scale = self.rows.scale.clone().unwrap_or_default();
+                let scale = self.rows.scale().unwrap_or_default().to_string();
                 if degree > size {
                     edit.refusal = Some(named(
                         errors::ERR_TOP_OF_SCALE,
@@ -366,9 +366,9 @@ impl<'a> RowKeys<'a> {
         };
         let shift = self.rows.octave_shift(step);
         if shift != 0 {
-            let now = value(self.rows.pattern, PatternRowWords::OCTAVE, step)
+            let now = value(self.rows.pattern(), PatternRowWords::OCTAVE, step)
                 .and_then(Data::as_whole)
-                .map_or(self.rows.default_octave, |whole| whole as i64);
+                .map_or(self.rows.default_octave(), |whole| whole as i64);
             edit.writes.push((PatternRowWords::OCTAVE.to_string(), Some(Data::whole(now + shift))));
         }
         edit.writes.push((PatternRowWords::DEGREE.to_string(), Some(Data::whole(degree))));
@@ -380,7 +380,7 @@ impl<'a> RowKeys<'a> {
     }
 
     fn next_gate(&self, held: Option<&Data>, offset: i64) -> String {
-        let step = self.rows.setlist.pattern_step_size(self.rows.pattern);
+        let step = self.rows.setlist().pattern_step_size(self.rows.pattern());
         let now =
             held.and_then(Data::as_str).and_then(|text| Rational::parse(text).ok()).unwrap_or(step);
         let lengths: Vec<Rational> =

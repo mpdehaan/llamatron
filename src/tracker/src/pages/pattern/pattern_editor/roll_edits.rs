@@ -221,7 +221,7 @@ impl PatternEditor {
         self.change_pattern(app, |pattern| patterns::cycle_accidental(pattern, start));
         let roll = Roll::of(&app.session.document, &self.name);
         if let Some(pitch) = roll.pitch_of(start) {
-            self.view.roll.pitch = Some(pitch);
+            self.view.go_to_pitch(Some(pitch));
         }
     }
 

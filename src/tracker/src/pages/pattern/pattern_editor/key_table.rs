@@ -307,7 +307,7 @@ impl PatternEditor {
         let rows = self.page(app).rows();
         let (_, cursor) = self.view.row_cursor(&rows);
         let takes_letters =
-            rows.pattern.is_drum() && cursor == RowName::Row(PatternRowWords::DEGREE);
+            rows.pattern().is_drum() && cursor == RowName::Row(PatternRowWords::DEGREE);
         self.page(app).step_count() > 1 && !takes_letters
     }
 

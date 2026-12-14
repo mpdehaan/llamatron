@@ -394,7 +394,7 @@ impl<'a> RowKeys<'a> {
             legends::MSG_DIGITS_RANGE_LABEL,
             &[
                 (fill::LOW, "0".into()),
-                (fill::HIGH, shown_octave(self.rows.setlist, highest).into()),
+                (fill::HIGH, shown_octave(self.rows.setlist(), highest).into()),
             ],
         );
         item.named(&label)

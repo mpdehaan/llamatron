@@ -262,10 +262,9 @@ impl Page for PatternEditor {
 
     fn go_to_row(&mut self, _app: &App, row: &str) {
         if row == pages::TOP {
-            self.view.rows.row = 0;
-            self.view.rows.first_row = 0;
+            self.view.go_to_top();
         } else if let Ok(step) = row.parse() {
-            self.view.step = step;
+            self.view.go_to_step(step);
         }
     }
 

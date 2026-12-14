@@ -14,7 +14,7 @@ use crate::prelude::*;
 
 impl PatternEditor {
     pub(super) fn on_voices(&self, _app: &App) -> bool {
-        self.view.kit.part == KitFocus::Voices
+        self.view.kit().part() == KitFocus::Voices
     }
 
     pub(super) fn on_hit(&self, app: &App) -> bool {
@@ -27,13 +27,13 @@ impl PatternEditor {
 
     pub(super) fn on_lane_toggle(&self, app: &App) -> bool {
         self.on_lanes(app)
-            && self.view.kit.lane == KitLane::Accent
+            && self.view.kit().lane() == KitLane::Accent
             && self.page(app).hit().is_some()
     }
 
     pub(super) fn on_lane_number(&self, app: &App) -> bool {
         self.on_lanes(app)
-            && self.view.kit.lane != KitLane::Accent
+            && self.view.kit().lane() != KitLane::Accent
             && self.page(app).hit().is_some()
     }
 
@@ -43,7 +43,7 @@ impl PatternEditor {
 
     pub(super) fn on_chance(&self, app: &App) -> bool {
         self.on_lanes(app)
-            && self.view.kit.lane == KitLane::Chance
+            && self.view.kit().lane() == KitLane::Chance
             && self.page(app).hit().is_some_and(|hit| hit.chance.is_some())
     }
 
@@ -54,18 +54,20 @@ impl PatternEditor {
         let step = direction.step();
         if !direction.is_vertical() {
             let count = self.page(app).step_count();
-            self.view.step = stepped_place(self.view.step, count, step);
+            self.view.go_to_step(stepped_place(self.view.step(), count, step));
             return;
         }
-        match self.view.kit.part {
+        match self.view.kit().part() {
             KitFocus::Voices => {
                 let count = self.page(app).voice_count();
-                let line = voice_line(self.view.kit.voice, count);
-                self.view.kit.voice = voice_line(stepped_place(line, count, step), count);
+                let line = voice_line(self.view.kit().voice(), count);
+                self.view
+                    .kit_mut()
+                    .go_to_voice(voice_line(stepped_place(line, count, step), count));
             }
             KitFocus::Lanes => {
-                let lane = self.view.kit.lane.index();
-                self.view.kit.lane = LANES[stepped_place(lane, LANES.len(), step)];
+                let lane = self.view.kit().lane().index();
+                self.view.kit_mut().go_to_lane(LANES[stepped_place(lane, LANES.len(), step)]);
             }
         }
     }

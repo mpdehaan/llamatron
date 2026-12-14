@@ -93,7 +93,7 @@ pub fn open_or_close_section(visit: &mut UiPageVisit, title: &str) -> bool {
     let Some(section) = section.filter(|_| pattern_name(visit).is_some()) else {
         return false;
     };
-    visit.pattern.open.toggle(section.word());
+    visit.pattern.open_or_close(section.word());
     true
 }
 

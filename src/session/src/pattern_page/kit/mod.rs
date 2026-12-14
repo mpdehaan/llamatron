@@ -23,11 +23,11 @@ const LINES_AROUND_VOICES: usize = 9;
 /// The voice under the cursor is counted from the bottom of the grid, and the first line shown from the top.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct KitCursor {
-    pub voice: usize,
-    pub first_line: usize,
-    pub lane: KitLane,
-    pub part: KitFocus,
-    pub velocity: i64,
+    voice: usize,
+    first_line: usize,
+    lane: KitLane,
+    part: KitFocus,
+    velocity: i64,
 }
 
 /// The part of the page that has the cursor.
@@ -50,6 +50,39 @@ impl Default for KitCursor {
 }
 
 impl KitCursor {
+    /// The voice under the cursor, counted from the bottom of the grid.
+    pub fn voice(&self) -> usize {
+        self.voice
+    }
+
+    pub fn lane(&self) -> KitLane {
+        self.lane
+    }
+
+    pub fn part(&self) -> KitFocus {
+        self.part
+    }
+
+    /// The velocity a hit a person puts in starts at: the last one stepped to.
+    pub fn velocity(&self) -> i64 {
+        self.velocity
+    }
+
+    /// Put the cursor on a voice, counted from the bottom of the grid.
+    pub fn go_to_voice(&mut self, voice: usize) {
+        self.voice = voice;
+    }
+
+    /// Put the cursor on a lane.
+    pub fn go_to_lane(&mut self, lane: KitLane) {
+        self.lane = lane;
+    }
+
+    /// Keep a velocity stepped to for the next hit put in.
+    pub fn keep_velocity(&mut self, velocity: i64) {
+        self.velocity = velocity;
+    }
+
     /// The lane whose number `[` and `]` step.
     pub fn stepped_lane(&self) -> KitLane {
         match self.part {

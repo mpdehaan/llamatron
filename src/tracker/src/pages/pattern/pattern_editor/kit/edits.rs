@@ -32,7 +32,9 @@ impl PatternEditor {
     pub(in crate::pages::pattern::pattern_editor) fn toggle_hit(&mut self, app: &mut App) {
         let hit = match self.page(app).hit() {
             Some(_) => None,
-            None => Some(KitHit { velocity: self.view.kit.velocity, accent: false, chance: None }),
+            None => {
+                Some(KitHit { velocity: self.view.kit().velocity(), accent: false, chance: None })
+            }
         };
         self.store_hit(app, hit);
     }
@@ -47,12 +49,12 @@ impl PatternEditor {
         step: StepWay,
     ) {
         let Some(hit) = self.page(app).hit() else { return };
-        let lane = self.view.kit.stepped_lane();
+        let lane = self.view.kit().stepped_lane();
         let (lowest, highest) = lane.range();
         let number = lane.number(hit) + step.offset() * lane.stride();
         let number = number.clamp(lowest, highest);
         let changed = lane.with_number(hit, number);
-        self.view.kit.velocity = changed.velocity;
+        self.view.kit_mut().keep_velocity(changed.velocity);
         self.store_hit(app, Some(changed));
     }
 
@@ -70,7 +72,7 @@ impl PatternEditor {
 
     pub(in crate::pages::pattern::pattern_editor) fn ask_lane_number(&self, app: &mut App) {
         let Some(hit) = self.page(app).hit() else { return };
-        let lane = self.view.kit.lane;
+        let lane = self.view.kit().lane();
         let name = self.name.clone();
         let sound = self.page(app).kit_row().sound;
         let step = self.page(app).cursor_step();
@@ -99,7 +101,7 @@ impl PatternEditor {
             return;
         }
         let sound = self.page(app).kit_row().sound;
-        let velocity = self.page(app).hit().map_or(self.view.kit.velocity, |hit| hit.velocity);
+        let velocity = self.page(app).hit().map_or(self.view.kit().velocity(), |hit| hit.velocity);
         let started =
             app.session.preview.play_voice(&app.session.document, &listened, (sound, velocity));
         if let Err(problem) = started {
@@ -130,7 +132,7 @@ impl PatternEditor {
         let Some(track) = self.kit_track(app) else {
             return;
         };
-        app.view.kit_voice = self.view.kit.voice;
+        app.view.kit_voice = self.view.kit().voice();
         let tabs = &mut app.view.chosen_tabs;
         let tab = synths::MSG_OSCILLATORS_TAB.to_string();
         tabs.insert(InstrumentEditorKeys::CLASS.name.to_string(), tab);
