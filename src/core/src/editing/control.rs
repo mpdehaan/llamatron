@@ -61,6 +61,18 @@ pub enum Growth {
     Logarithmic,
 }
 
+impl Growth {
+    /// How far along its bar a number stands between two bounds, from 0 to 1, times and rates as they are heard.
+    pub fn share(self, number: i64, (lowest, highest): (i64, i64)) -> f64 {
+        let distance = (number - lowest) as f64;
+        let span = ((highest - lowest) as f64).max(1.0);
+        match self {
+            Growth::Even => distance / span,
+            Growth::Logarithmic => distance.ln_1p() / span.ln_1p(),
+        }
+    }
+}
+
 /// How far a step moves a number: by `longest`, except below each bound, where it moves by the stride beside that bound,
 /// the first bound the number is under deciding.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

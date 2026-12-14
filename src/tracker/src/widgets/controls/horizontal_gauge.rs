@@ -106,12 +106,7 @@ pub(crate) struct HorizontalGauge<'a> {
 impl HorizontalGauge<'_> {
     /// How much of the bar the number fills, as a share of it, times and rates as they are heard.
     pub(crate) fn share(&self) -> f64 {
-        let distance = (self.number - self.lowest) as f64;
-        let span = (self.highest - self.lowest) as f64;
-        match self.growth {
-            Growth::Even => distance / span,
-            Growth::Logarithmic => distance.ln_1p() / span.ln_1p(),
-        }
+        self.growth.share(self.number, (self.lowest, self.highest))
     }
 
     fn value(&self) -> String {

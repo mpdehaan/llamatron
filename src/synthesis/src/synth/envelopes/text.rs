@@ -6,4 +6,5 @@
 pub(crate) const MSG_ATTACK_CURVE: &str = "Curve";
 pub(crate) const MSG_SUSTAIN: &str = "Sustain";
 pub const MSG_RELEASE: &str = "Release";
-pub(crate) const MSG_OFF_NAME: &str = "Off";
+/// An envelope that is off, which a picker lists first, apart from the envelopes by name (the user, 2026-12-14).
+pub(crate) const MSG_OFF_NAME: &str = "(off)";

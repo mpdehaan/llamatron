@@ -9,7 +9,7 @@ import { lastAnswer } from '../input';
 import { bootReport, letBootEnd, stopBootAt } from '../shell/Boot';
 import { UNSEEN_TAB, anchorOf } from '../shell/Subwindow';
 import { COLUMN_ROW, SCROLL_AREA, TAB_FRAME } from '../widgets/scrolling';
-import { CUT, brokenRules, fieldBoxes, isInside, shownGlass } from './layout_rules';
+import { CUT, brokenRules, cursorValueReads, fieldBoxes, isInside, shownGlass } from './layout_rules';
 
 type DoorStep =
   | { step: 'Ready' }
@@ -809,6 +809,8 @@ async function arrows(): Promise<string[]> {
       await stepOnPage(key);
       at = cursorAtGlass();
       if (!isRightLanding(from, key, at)) problems.push(`${key} from ${words(from)} lands on ${words(at) ?? at?.textContent}`);
+      const glass = shownGlass();
+      if (glass) problems.push(...cursorValueReads(glass));
       from = at;
     }
   }

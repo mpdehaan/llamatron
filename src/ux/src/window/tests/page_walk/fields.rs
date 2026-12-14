@@ -329,6 +329,39 @@ fn enter_numbers(
     walk.press(RIGHT_BRACKET);
     check_change(walk, field, change, UiExpected::Anything);
     clear(walk, field);
+    light_gauge(walk, field, row, (lowest, highest));
+}
+
+/// A gauge lights no segment at the number it fills from (zero where its range runs either side of zero, else its
+/// lowest), and one at least at the next number (the user, 2026-12-14), typed as a person types them.
+fn light_gauge(
+    walk: &mut UiPageWalk,
+    field: &UiWalkedSetting,
+    row: &ResolvedRow,
+    (lowest, highest): (i64, i64),
+) {
+    if !matches!(walk.control(&field.name), UiFieldControl::Gauge { .. }) {
+        return;
+    }
+    let origin = if lowest < 0 && highest > 0 { 0 } else { lowest };
+    let setlist = walk.window.session.document.setlist();
+    let samples = [(origin, false), (origin + 1, true)]
+        .map(|(held, is_lit)| (numbered(&row.format, held, setlist).to_string(), held, is_lit));
+    for (typed, held, is_lit) in samples.into_iter().filter(|(_, held, _)| *held <= highest) {
+        let change = walk.begin(format!("{typed} typed into a gauge"));
+        if !walk.type_in_box(&field.name, &typed) {
+            walk.take_back(change);
+            return;
+        }
+        let lit = match walk.control(&field.name) {
+            UiFieldControl::Gauge { lit } => lit.iter().filter(|segment| **segment).count(),
+            _ => 0,
+        };
+        if (lit > 0) != is_lit {
+            walk.problem(&format!("{}: at {held} its gauge lights {lit} segments", field.at()));
+        }
+        walk.take_back(change);
+    }
 }
 
 /// Press a bracket until it is refused, as a person steps a number only stepped to its end.

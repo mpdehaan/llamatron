@@ -347,6 +347,56 @@ function fieldsAboveDrawing(glass: HTMLElement): string[] {
   return isAbove ? [] : ['17: the fields do not stand above the drawing, a line or more between'];
 }
 
+/** The least contrast a value's ink must have against what it stands on to be read, as the web's guidelines ask of
+ * large text. */
+const LEAST_CONTRAST = 3;
+
+/** A color the engine computes, its red, green and blue from 0 to 255 and its opacity from 0 to 1. */
+function rgba(color: string): number[] {
+  const parts = color.match(/[\d.]+/g)?.map(Number) ?? [];
+  return [parts[0] ?? 0, parts[1] ?? 0, parts[2] ?? 0, parts[3] ?? 1];
+}
+
+/** A color's relative luminance, painted over another where it lets that through. */
+function luminance(color: number[], under: number[]): number {
+  const channel = (at: number) => {
+    const mixed = (color[at] * color[3] + under[at] * (1 - color[3])) / 255;
+    return mixed <= 0.03928 ? mixed / 12.92 : ((mixed + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(0) + 0.7152 * channel(1) + 0.0722 * channel(2);
+}
+
+function contrast(color: string, background: string): number {
+  const under = rgba(background);
+  const [one, other] = [luminance(rgba(color), under), luminance(under, under)];
+  return (Math.max(one, other) + 0.05) / (Math.min(one, other) + 0.05);
+}
+
+/** 18: the value of the field under the cursor reads against the cursor's inverted row: its number's ink, and each
+ * segment of its gauge, the lit filled and the others outlined, stand out from the row (the user, 2026-12-14). */
+export function cursorValueReads(glass: HTMLElement): string[] {
+  const row = glass.querySelector<HTMLElement>('.field.cursor');
+  const value = row?.querySelector<HTMLElement>('.value');
+  if (!row || !value) return [];
+  const background = getComputedStyle(row).backgroundColor;
+  const label = row.querySelector('.label')?.textContent ?? '';
+  const problems: string[] = [];
+  if (value.textContent?.trim() && contrast(getComputedStyle(value).color, background) < LEAST_CONTRAST) {
+    problems.push(`18: ${label}'s value does not read under the cursor`);
+  }
+  for (const segment of value.querySelectorAll<HTMLElement>('.gauge .segment')) {
+    const style = getComputedStyle(segment);
+    const isLit = segment.classList.contains('lit');
+    const ink = isLit ? style.backgroundColor : style.borderTopColor;
+    const isDrawn = isLit || parseFloat(style.borderTopWidth) > 0;
+    if (!isDrawn || contrast(ink, background) < LEAST_CONTRAST) {
+      problems.push(`18: ${label}'s gauge has a ${isLit ? 'lit' : 'dark'} segment that does not read under the cursor`);
+      break;
+    }
+  }
+  return problems;
+}
+
 export function brokenRules(): string[] {
   const glass = shownGlass();
   const sidebar = document.querySelector<HTMLElement>('.sidebar');
@@ -365,7 +415,7 @@ export function brokenRules(): string[] {
   const isKeysOnPage = !sidebar.dataset.keysIn && !document.querySelector('.top-bar .cursor');
   const onGlass = everywhere(glass, glass, isKeysOnPage ? MOST_CURSORS : 0);
   const across = [...firstButtonOverGlass(), ...clockOverGlass(), ...stripsLineUp(sidebar)];
-  return [...rowsAlign(glass), ...columnsMeasure(glass), ...firstRowOnFirstLine(glass), ...fieldsAboveDrawing(glass), ...onGlass, ...drawn, ...onSidebar, ...across, ...dialogTabsWhole()];
+  return [...rowsAlign(glass), ...columnsMeasure(glass), ...firstRowOnFirstLine(glass), ...fieldsAboveDrawing(glass), ...cursorValueReads(glass), ...onGlass, ...drawn, ...onSidebar, ...across, ...dialogTabsWhole()];
 }
 
 /** The tab box's size and each field's place, by its label, for rule 5. */

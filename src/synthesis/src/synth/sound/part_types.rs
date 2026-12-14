@@ -162,3 +162,36 @@ pub(super) fn part_type_entries() -> Vec<ObjectSetting<SynthSound, SoundContext>
     };
     VOICE_PARTS.into_iter().zip(offered).enumerate().map(entry).collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::effects;
+    use crate::synth::modulators;
+
+    /// Every picker that chooses a part (each part of the voice behind every range of oscillators, a Modulators slot's
+    /// type and an effect block's effect) lists the one that is no part, such as an envelope that is off, first,
+    /// written in parentheses, the others by name after it.
+    #[test]
+    fn every_part_picker_lists_the_part_that_is_none_first_in_parentheses() {
+        let ranges = [
+            Suitability::Any,
+            Suitability::Bass,
+            Suitability::Chords,
+            Suitability::Drum,
+            Suitability::Kit,
+        ];
+        let parts =
+            VOICE_PARTS.iter().flat_map(|part| ranges.map(|range| offered_types(part, range)));
+        let lists = parts.chain([modulators::offered(), effects::offered()]);
+        for types in lists.map(sorted_by_name) {
+            let names: Vec<&str> = types.iter().map(|(_, name)| name.as_str()).collect();
+            for (place, (kind, name)) in types.iter().enumerate() {
+                let is_none = *kind == spec::NONE;
+                let is_apart = name.starts_with(NOT_A_NAME);
+                assert_eq!(is_none, is_apart, "{name} in {names:?}");
+                assert!(!is_none || place == 0, "{name} stands first in {names:?}");
+            }
+        }
+    }
+}

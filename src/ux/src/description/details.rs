@@ -279,10 +279,9 @@ pub struct UiFieldDescription {
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "kind", deny_unknown_fields)]
 pub enum UiFieldControl {
-    /// How far along its track the value is, from 0 to 1, and whether it fills out from its center.
+    /// Its segments in order, each lit or not.
     Gauge {
-        fraction: f64,
-        is_centered: bool,
+        lit: Vec<bool>,
     },
     Stepped,
     /// One of a list, chosen in its picker; its choices none where they could not be read.

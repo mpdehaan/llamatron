@@ -348,6 +348,18 @@
   background: currentColor;
 }
 
+/* A gauge under the cursor: its lit segments solid in the cursor's amber, its others outlined in it, so that what is
+   filled and the number beside it stand out on the inverted row (the user, 2026-12-14). */
+.cursor .gauge .segment {
+  box-sizing: border-box;
+  border: var(--hairline) solid currentColor;
+  background: transparent;
+}
+
+.cursor .gauge .segment.lit {
+  background: currentColor;
+}
+
 /* A table: rows that touch, each a grid of the table's columns with the one gap between them. */
 .table {
   width: max-content;

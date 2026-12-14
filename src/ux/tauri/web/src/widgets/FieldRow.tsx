@@ -15,7 +15,7 @@ export function Value({ field }: { field: UiFieldDescription }) {
     case 'Gauge':
       return (
         <>
-          <Gauge target={field.target} fraction={control.fraction} isCentered={control.is_centered} />
+          <Gauge target={field.target} lit={control.lit} />
           {field.value_text}
         </>
       );

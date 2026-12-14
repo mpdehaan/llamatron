@@ -6,7 +6,7 @@
 //! the page's name field above them where it has one. Every place is numbered in that order, tabs first.
 
 use llamatron_core::editing::allowed::LabeledChoice;
-use llamatron_core::editing::control::ControlKind;
+use llamatron_core::editing::control::{ControlKind, Growth};
 use llamatron_core::editing::described::SettingsTab;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
@@ -442,18 +442,28 @@ pub fn picker_of(row: &ResolvedRow) -> UiPickerChoices {
     UiPickerChoices { shown: UiFieldChoices { choices, current }, keys }
 }
 
-/// A gauge's share of its track, the level above's value where the object leaves it out, else the one in effect, else
-/// what it shows while left out, filled from the middle where its range runs either side of zero.
+/// The segments a gauge is drawn in: few enough for the eye to read.
+pub const GAUGE_SEGMENTS: usize = 10;
+
+/// A gauge's segments, each lit or not: those between where it fills from and its number, the level above's where the
+/// object leaves it out, else the one in effect, else what it shows while left out, as far along as its growth puts it.
+/// It fills from zero where its range runs either side of zero, else from its lowest; a number off that place lights
+/// one segment at least (the user, 2026-12-14).
 fn gauge_of(row: &ResolvedRow) -> UiFieldControl {
     let (lowest, highest) = row.range.unwrap_or_default();
+    let growth = row.gauge().map_or(Growth::Even, |gauge| gauge.growth);
     let value = row.inherited.as_ref().map_or(&row.effective, |(_, value)| value);
     let unset = row.unset_value.as_ref().and_then(whole_part);
-    let number = whole_part(value).or(unset).unwrap_or(lowest);
-    let span = (highest - lowest).max(1) as f64;
-    UiFieldControl::Gauge {
-        fraction: (number - lowest) as f64 / span,
-        is_centered: lowest < 0 && highest > 0,
-    }
+    let number = whole_part(value).or(unset).unwrap_or(lowest).clamp(lowest, highest);
+    let origin = if lowest < 0 && highest > 0 { 0 } else { lowest };
+    let share = |at: i64| growth.share(at, (lowest, highest));
+    let (from, to) = (share(origin.min(number)), share(origin.max(number)));
+    let lit = (0..GAUGE_SEGMENTS).map(|segment| {
+        let (start, end) = (segment as f64, (segment + 1) as f64);
+        let segments = GAUGE_SEGMENTS as f64;
+        from < to && from < end / segments && to > start / segments
+    });
+    UiFieldControl::Gauge { lit: lit.collect() }
 }
 
 /// A column of fields under its heading, measured by its longest label and the widest value any of its fields can show.
