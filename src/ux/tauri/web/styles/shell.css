@@ -345,15 +345,23 @@ body {
   color: var(--amber-light);
 }
 
-/* The sidebar's heading and the page's caption: strips of glass as the filter box is, one line of its text, a name too
-   long cut at its right. */
+/* The sidebar's heading and the page's caption: strips of glass as the filter box is, in the heading's type (the
+   user, 2026-12-14), a name too long cut at its right. The caption's own words come in capitals, a name as typed. */
 .sidebar-heading,
 .page-caption {
   display: flex;
   align-items: center;
   height: var(--filter-height);
   padding: 0 var(--gap);
+  font-family: var(--font-labels);
+  font-size: var(--heading-size);
+  font-weight: var(--heading-weight);
+  letter-spacing: var(--heading-spacing);
   white-space: pre;
+}
+
+.sidebar-heading {
+  text-transform: uppercase;
 }
 
 /* The box the sidebar's list is filtered by and, beside it where the mode has groups, the group's dropdown: the box

@@ -48,7 +48,7 @@ struct UiReached {
     stuck: Vec<String>,
 }
 
-/// Where a page's kind ends in its caption ("Editing Clip: (intro, bass)"), a caption with none being its kind whole.
+/// Where a page's kind ends in its caption ("EDITING CLIP: (intro, bass)"), a caption with none being its kind whole.
 const KIND_END: char = ':';
 /// What parts the words of a kind of page or of a tab in the tour's records of what it walked.
 const KEY_JOIN: &str = "|";

@@ -24,8 +24,8 @@ use crate::{menus, UiDoorStep, UiPageDoor};
 /// The key that opens the page of what the cursor is on, the web engine's name for it the tracker's, and how the
 /// captions of the pages it opens from a clip name what they edit.
 pub(crate) const JUMP: &str = J;
-const PATTERN_CAPTION: &str = "Pattern:";
-const CLIP_CAPTION: &str = "Clip:";
+const PATTERN_CAPTION: &str = "PATTERN:";
+const CLIP_CAPTION: &str = "CLIP:";
 /// Where along the gauge a drag ends, as a share of its width, and the moves it takes.
 const DRAGGED_TO: f64 = 0.8;
 const DRAG_MOVES: u32 = 5;
@@ -339,7 +339,7 @@ fn a_clips_pattern_opens_over_it(tour: &mut UiTour) {
     tour.press(&[JUMP]);
     let opened = tour.walk_page("a clip's pattern").shown;
     tour.expect(
-        opened.text.contains("Editing Pattern"),
+        opened.text.contains("EDITING PATTERN"),
         format!("the clip's pattern opens {opened:?}"),
     );
 }

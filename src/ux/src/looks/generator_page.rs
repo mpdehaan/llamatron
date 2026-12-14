@@ -29,7 +29,7 @@ pub fn describe_generator_page(document: &Document, name: &str) -> Option<UiDeta
     let address = GeneratorAddress::Named { section, name: name.to_string() };
     let placed = address.shown_tab(document)?;
     let is_on = Some(address.is_enabled(document));
-    let words = [(fill::KIND, entry.label.into()), (fill::NAME, name.into())];
+    let words = [(fill::KIND, entry.label.to_uppercase().into()), (fill::NAME, name.into())];
     let caption = named(MSG_WINDOW_GENERATOR_CAPTION, &words);
     let page = UiSourcedPage {
         stripe: UiPageStripe { color: UiPageColor::Generators, caption },

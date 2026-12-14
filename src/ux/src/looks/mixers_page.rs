@@ -37,7 +37,10 @@ pub fn describe_mixers_page(
     let tab_lines = tallest_lines(&tabs);
     let tab = tabs.swap_remove(chosen);
     let shown = UiShownPage {
-        stripe: UiPageStripe { color: UiPageColor::Mixers, caption: PageName::MIXERS.to_string() },
+        stripe: UiPageStripe {
+            color: UiPageColor::Mixers,
+            caption: PageName::MIXERS.to_uppercase(),
+        },
         sides: None,
         tabs: titles,
         chosen,

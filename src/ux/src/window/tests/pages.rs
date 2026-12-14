@@ -120,7 +120,7 @@ fn enter_or_a_double_click_on_a_clip_opens_its_page_and_on_an_empty_cell_nothing
     assert!(reader.click_cell(bass, intro, UiClickCount::Single));
     reader.press(ENTER);
     let caption = reader.details().map(|details| details.stripe.caption.clone());
-    assert_eq!(caption.as_deref(), Some("Editing Clip: (intro, bass)"));
+    assert_eq!(caption.as_deref(), Some("EDITING CLIP: (intro, bass)"));
     reader.press(ESCAPE);
     assert!(reader.click_cell(bass, intro, UiClickCount::Double));
     assert!(reader.details().is_some());
@@ -577,7 +577,7 @@ fn a_clips_patterns_are_a_tab_of_their_own_beside_settings_and_open_on_enter() {
     reader.press(ENTER);
     assert_eq!(
         reader.details().map(|details| details.stripe.caption.as_str()),
-        Some("Editing Pattern: stabs")
+        Some("EDITING PATTERN: stabs")
     );
 }
 
