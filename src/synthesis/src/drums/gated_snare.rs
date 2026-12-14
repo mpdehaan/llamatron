@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The gated snare: two rounded triangles bent by a set number of hertz, and noise that stops as a gate does.
 
-use super::circuit::{brought_down, decibel_gain, faster, rounded_triangle, HeldFall, NOISE_GAIN};
+use super::circuit::{brought_down, faster, rounded_triangle, HeldFall, NOISE_GAIN};
 use super::{length, DrumHitInputs, PhaseAccumulator};
 use crate::dsp::one_pole::OnePoleHighpass;
-use crate::dsp::{Biquad, Random, HALF};
+use crate::dsp::{decibel_gain, Biquad, Random, HALF};
 
 const LOWEST_HERTZ: f64 = 120.0;
 const PITCH_SPAN: f64 = 3.0;

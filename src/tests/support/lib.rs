@@ -11,6 +11,7 @@ use llamatron_model::objects::setlist::Setlist;
 use crate::test_names::SETS_FOLDER;
 
 pub mod accompaniments;
+pub mod loudness;
 pub mod sounds;
 pub mod test_names;
 

@@ -62,6 +62,7 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
     mix: Some(&MIX),
     editor: SavedObjectAccess::of::<RotaryEffect>(),
     compiled,
+    gain_decibels: 3.6,
 };
 
 fn compiled(data: &Data, rate: f64) -> CompiledEffect {

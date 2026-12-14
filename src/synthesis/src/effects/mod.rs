@@ -71,6 +71,8 @@ pub(crate) enum CompiledEffect {
 pub(crate) struct Effect {
     kind: CompiledEffect,
     mix: f64,
+    /// Its make-up gain, as an amplitude, on what it sends out.
+    gain: f64,
     /// The place of its block among the instrument's blocks, which an empty one takes too.
     block: usize,
 }
@@ -84,7 +86,8 @@ pub(crate) fn compiled(blocks: &[Data], rate: f64) -> Vec<Effect> {
             continue;
         };
         let mix = entry.mix.map_or(WHOLE, |mix| share_of(spec, mix));
-        effects.push(Effect { kind: (entry.compiled)(spec, rate), mix, block });
+        let gain = crate::dsp::decibel_gain(entry.gain_decibels);
+        effects.push(Effect { kind: (entry.compiled)(spec, rate), mix, gain, block });
     }
     effects
 }
@@ -102,8 +105,9 @@ pub(crate) const EMPTY: &str = spec::NONE;
 
 /// One effect as the program knows it, declared once in its own folder: its name, its name shown, what it offers the
 /// Mod Matrix, its Mix where one blends it with the sound it takes (None for an effect always heard whole, as an
-/// equalizer is, whose blend with the dry sound would only partly undo it), its object's editor, and the effect a
-/// block's data holds, as the block plays it at a sample rate.
+/// equalizer is, whose blend with the dry sound would only partly undo it), its object's editor, the effect a block's
+/// data holds, as the block plays it at a sample rate, and its make-up gain in decibels, which leaves what comes in as
+/// loud when it goes out with the effect at its defaults (the user's level match, 1495 B).
 pub struct EffectEntry {
     pub name: &'static str,
     pub(crate) shown_name: &'static str,
@@ -111,6 +115,7 @@ pub struct EffectEntry {
     pub(crate) mix: Option<&'static Setting<WholeKind>>,
     pub(crate) editor: SavedObjectAccess,
     pub(crate) compiled: fn(&Data, f64) -> CompiledEffect,
+    pub(crate) gain_decibels: f64,
 }
 
 impl Registered for EffectEntry {
@@ -267,7 +272,12 @@ impl Effect {
                     other.copy_from_slice(piece);
                     self.apply_stereo(piece, other);
                 }
+                return;
             }
+        }
+        let gain = self.gain as f32;
+        for sample in buffer.iter_mut() {
+            *sample *= gain;
         }
     }
 
@@ -302,8 +312,8 @@ impl Effect {
                 }
                 _ => dry,
             };
-            *left = (dry.left + (wet.left - dry.left) * mix) as f32;
-            *right = (dry.right + (wet.right - dry.right) * mix) as f32;
+            *left = ((dry.left + (wet.left - dry.left) * mix) * self.gain) as f32;
+            *right = ((dry.right + (wet.right - dry.right) * mix) * self.gain) as f32;
         }
     }
 

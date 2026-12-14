@@ -172,6 +172,7 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
     mix: Some(&MIX),
     editor: SavedObjectAccess::of::<MultiTapEffect>(),
     compiled,
+    gain_decibels: -1.7,
 };
 
 fn compiled(data: &Data, rate: f64) -> CompiledEffect {

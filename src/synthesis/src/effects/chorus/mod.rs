@@ -45,6 +45,7 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
     mix: Some(&MIX),
     editor: SavedObjectAccess::of::<ChorusEffect>(),
     compiled,
+    gain_decibels: 0.5,
 };
 
 fn compiled(data: &Data, rate: f64) -> CompiledEffect {

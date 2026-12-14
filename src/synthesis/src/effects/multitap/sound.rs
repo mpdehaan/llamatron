@@ -553,8 +553,8 @@ mod tests {
     const ECHO_QUARTERS: f64 = 0.5;
     const EXACT: f64 = 1e-6;
 
-    /// MultiTap keeps the sound whole and adds its echoes by Mix: a click comes through at full level, and its first echo
-    /// at the tap's level times the Mix.
+    /// MultiTap keeps the sound whole and adds its echoes by Mix: a click comes through at the effect's make-up gain, and
+    /// its first echo at the tap's level times the Mix, under that gain.
     #[test]
     fn multitap_adds_its_echoes_under_the_whole_sound() {
         let (mix_percent, level_percent) = (35, 70);
@@ -573,7 +573,8 @@ mod tests {
         buffer[0] = 1.0;
         delay.apply(&mut buffer);
         let echo = (ECHO_QUARTERS * SECONDS_A_MINUTE / FIRST_TEMPO * RATE).round() as usize;
-        assert_eq!(buffer[0], 1.0);
-        assert!((buffer[echo] as f64 - level * mix).abs() < EXACT, "{}", buffer[echo]);
+        let gain = crate::dsp::decibel_gain(crate::effects::multitap::ENTRY.gain_decibels);
+        assert_eq!(buffer[0], gain as f32);
+        assert!((buffer[echo] as f64 - level * mix * gain).abs() < EXACT, "{}", buffer[echo]);
     }
 }

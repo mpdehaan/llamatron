@@ -313,9 +313,10 @@ impl Suitability {
 }
 
 /// One oscillator type: its name, its description, how it is built and tuned, how its page edits it, what it plays,
-/// where it sounds best, whether it offers Glide, and its part config: the whole sound an instrument starts with when it
+/// where it sounds best, whether it offers Glide, its part config: the whole sound an instrument starts with when it
 /// plays the type, for the first type of a family, and for any other what it starts on over its family's, such as its
-/// own Voices.
+/// own Voices; and its gain in decibels, which brings it at its defaults to the loudness of the General MIDI piano
+/// playing the same notes (the user's level match, 1495 B).
 pub struct OscillatorEntry {
     pub name: &'static str,
     pub part: &'static Part,
@@ -326,6 +327,7 @@ pub struct OscillatorEntry {
     pub range: Suitability,
     pub(crate) glide: GlideSupport,
     pub(crate) part_config: Option<&'static PartConfig>,
+    pub(crate) gain_decibels: f64,
 }
 
 /// Whether a type offers Glide, sliding from one note into the next when it plays one note at a time.
@@ -402,6 +404,13 @@ pub(crate) static ONE_VOICE: PartConfig = PartConfig::Map(&[(spec::VOICES, PartC
 /// Whether the oscillators a spec describes offer Glide, their type the one a spec that names none plays.
 pub fn offers_glide_of(spec: &Data) -> bool {
     offers_glide(&OSCILLATORS_TYPE.value_in(spec))
+}
+
+/// The gain the oscillators a spec describes play at, as an amplitude: their type's level match; none for a type no
+/// entry holds.
+pub fn gain_of(spec: &Data) -> f64 {
+    registry::entry(REGISTRY, &OSCILLATORS_TYPE.value_in(spec))
+        .map_or(1.0, |entry| crate::dsp::decibel_gain(entry.gain_decibels))
 }
 
 /// What the oscillators a spec describes play, their type the one a spec that names none plays unless given.

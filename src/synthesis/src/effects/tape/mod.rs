@@ -70,6 +70,7 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
     mix: Some(&MIX),
     editor: SavedObjectAccess::of::<TapeEffect>(),
     compiled,
+    gain_decibels: 0.0,
 };
 
 fn compiled(data: &Data, rate: f64) -> CompiledEffect {

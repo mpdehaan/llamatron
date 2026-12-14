@@ -82,6 +82,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     range: Suitability::Any,
     glide: GlideSupport::Never,
     part_config: Some(&super::ONE_VOICE),
+    gain_decibels: 0.3,
 };
 
 #[cfg(test)]

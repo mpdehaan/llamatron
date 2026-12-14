@@ -31,4 +31,5 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     range: Suitability::Drum,
     glide: GlideSupport::Never,
     part_config: Some(&part_config::PART_CONFIG),
+    gain_decibels: -0.6,
 };

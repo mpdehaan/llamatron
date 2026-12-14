@@ -87,6 +87,7 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
     mix: None,
     editor: SavedObjectAccess::of::<ShelfEqEffect>(),
     compiled,
+    gain_decibels: 0.1,
 };
 
 fn compiled(data: &Data, rate: f64) -> CompiledEffect {

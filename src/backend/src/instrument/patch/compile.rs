@@ -52,7 +52,7 @@ const CENTS_A_SEMITONE: f64 = 100.0;
 
 /// The level every built-in instrument plays into its submixer at, against its own Volume: 14 dB down, so that a new
 /// built-in synth sits at about the loudness of FluidSynth's General MIDI piano playing the same notes (the user's
-/// level match, 2026-12-14).
+/// level match, 2026-12-14), each engine's own gain bringing it the rest of the way (1495 B).
 const BUILT_IN_LEVEL: f64 = 0.2;
 
 /// How far a percussion instrument's notes are moved, so that its middle note plays the oscillator's own pitch.
@@ -221,7 +221,9 @@ impl Patch {
             placing: MixerSend {
                 submixer: (beside.get(&MIXER) - FIRST_SUBMIXER) as usize,
                 pan: beside.get(&PAN) as f64 / PERCENT,
-                volume: synth.get(&VOLUME) as f64 / PERCENT * BUILT_IN_LEVEL,
+                volume: synth.get(&VOLUME) as f64 / PERCENT
+                    * BUILT_IN_LEVEL
+                    * oscillators::gain_of(&oscillators),
             },
             voices,
             glides: synth.get(&GLIDES) && oscillators::offers_glide_of(&oscillators),

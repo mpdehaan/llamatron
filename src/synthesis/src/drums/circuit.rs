@@ -6,7 +6,6 @@
 
 use super::{DrumHitInputs, PhaseAccumulator};
 use crate::dsp::oversample::Halfband;
-use crate::dsp::DECIBEL_BASE;
 
 /// How many halfbands a hit is brought down through, each halving its rate.
 const HALFBANDS: usize = 2;
@@ -18,7 +17,6 @@ pub(super) const NOISE_GAIN: f64 = 2.0;
 
 /// How unlike a rounded triangle's two sides are.
 const LEAN: f64 = 0.08;
-const DECIBELS_A_TENFOLD: f64 = 20.0;
 
 /// The capacitor's level below which the transistor it opens is shut, of where it starts.
 const SHUT: f64 = 0.23;
@@ -67,8 +65,4 @@ impl HeldFall {
 pub(super) fn rounded_triangle(phase: &mut PhaseAccumulator, hertz: f64, push: f64) -> f64 {
     let triangle = std::f64::consts::FRAC_2_PI * phase.next(hertz).sin().asin();
     ((triangle * push + LEAN).tanh() - LEAN.tanh()) / push.tanh()
-}
-
-pub(super) fn decibel_gain(decibels: f64) -> f64 {
-    DECIBEL_BASE.powf(decibels / DECIBELS_A_TENFOLD)
 }

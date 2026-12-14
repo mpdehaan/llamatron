@@ -98,6 +98,7 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
     mix: Some(&MIX),
     editor: SavedObjectAccess::of::<Reverb1Effect>(),
     compiled,
+    gain_decibels: 3.1,
 };
 
 fn compiled(data: &Data, rate: f64) -> CompiledEffect {

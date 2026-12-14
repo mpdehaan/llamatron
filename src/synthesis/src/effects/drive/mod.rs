@@ -42,6 +42,7 @@ pub(crate) const ENTRY: EffectEntry = EffectEntry {
     mix: Some(&MIX),
     editor: SavedObjectAccess::of::<DriveEffect>(),
     compiled,
+    gain_decibels: 3.8,
 };
 
 /// Drive as a block plays it: its Curve, pushed as hard as its Amount says.

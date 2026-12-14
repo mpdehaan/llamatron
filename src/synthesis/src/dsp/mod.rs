@@ -54,6 +54,11 @@ pub const DECIBEL_BASE: f64 = 10.0;
 pub const DECIBELS_A_DECADE: f64 = 20.0;
 #[cfg(test)]
 pub(crate) const DECIBELS_A_POWER_DECADE: f64 = 10.0;
+
+/// Decibels as an amplitude's gain.
+pub(crate) fn decibel_gain(decibels: f64) -> f64 {
+    DECIBEL_BASE.powf(decibels / DECIBELS_A_DECADE)
+}
 /// A nanosecond's share of a second, and a millisecond's, and a millisecond's nanoseconds.
 pub const NANOSECONDS_A_SECOND: f64 = 1e9;
 pub const MILLISECONDS_A_SECOND: f64 = units::MILLISECONDS_A_SECOND as f64;
@@ -117,7 +122,8 @@ pub struct Biquad {
 }
 
 impl Biquad {
-    fn normalized(b: [f64; COEFFICIENTS], a: [f64; COEFFICIENTS]) -> Biquad {
+    /// A section of its feedforward and feedback coefficients, divided through by the first feedback coefficient.
+    pub fn new(b: [f64; COEFFICIENTS], a: [f64; COEFFICIENTS]) -> Biquad {
         Biquad {
             b0: b[0] / a[0],
             b1: b[1] / a[0],
@@ -132,7 +138,7 @@ impl Biquad {
     /// A low pass at a cutoff and Q, by the bilinear transform with its cutoff prewarped; Q of 1/√2 is Butterworth.
     pub fn low_pass(cutoff: f64, quality: f64, rate: f64) -> Biquad {
         let (cosine, alpha) = angle(cutoff, quality, rate);
-        Biquad::normalized(
+        Biquad::new(
             [(1.0 - cosine) / 2.0, 1.0 - cosine, (1.0 - cosine) / 2.0],
             [1.0 + alpha, -2.0 * cosine, 1.0 - alpha],
         )
@@ -141,7 +147,7 @@ impl Biquad {
     /// A high pass at a cutoff and Q.
     pub fn high_pass(cutoff: f64, quality: f64, rate: f64) -> Biquad {
         let (cosine, alpha) = angle(cutoff, quality, rate);
-        Biquad::normalized(
+        Biquad::new(
             [(1.0 + cosine) / 2.0, -(1.0 + cosine), (1.0 + cosine) / 2.0],
             [1.0 + alpha, -2.0 * cosine, 1.0 - alpha],
         )
@@ -152,7 +158,7 @@ impl Biquad {
     pub(crate) fn peaking(center: f64, quality: f64, decibels: f64, rate: f64) -> Biquad {
         let (cosine, alpha) = angle(center, quality, rate);
         let gain = DECIBEL_BASE.powf(decibels / (2.0 * DECIBELS_A_DECADE));
-        Biquad::normalized(
+        Biquad::new(
             [1.0 + alpha * gain, -2.0 * cosine, 1.0 - alpha * gain],
             [1.0 + alpha / gain, -2.0 * cosine, 1.0 - alpha / gain],
         )
@@ -161,7 +167,7 @@ impl Biquad {
     /// A band pass of unit gain at its center, its width the center over its Q.
     pub(crate) fn band_pass(center: f64, quality: f64, rate: f64) -> Biquad {
         let (cosine, alpha) = angle(center, quality, rate);
-        Biquad::normalized([alpha, 0.0, -alpha], [1.0 + alpha, -2.0 * cosine, 1.0 - alpha])
+        Biquad::new([alpha, 0.0, -alpha], [1.0 + alpha, -2.0 * cosine, 1.0 - alpha])
     }
 
     /// One sample through the section.
