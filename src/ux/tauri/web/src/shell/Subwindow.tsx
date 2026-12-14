@@ -1,9 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// A subwindow: a dialog drawn on the page's glass, centered over it, so that the window stays one piece
-// of hardware, its title above its tabs, where it has them (Help's), and one of the looks and its buttons, such as OK and Cancel, under it; or a dropdown, a list on glass of its own
-// standing just below the thing it opened from, or above it where there is more room there, the page under it left
+// A subwindow: a dialog drawn on the page's glass, centered over it, as a text screen draws a box, so that the window
+// stays one piece of hardware: its title above its tabs, where it has them (Help's), and one of the looks and its
+// buttons, such as OK and Cancel, under it, closed by ESC or by those buttons, with no button of its own in a corner;
+// or a dropdown, a box on the glass touching the thing it opened from, just below it, or above it where there is more room there, the page under it left
 // as it was, marked with the action that closes it once the pointer leaves both where Rust says leaving closes it. A
 // dialog's tabs not shown are drawn unseen under the one shown, so that the dialog keeps its largest tab's size. One
 // at a time.
@@ -11,30 +12,20 @@ import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import type { UiDropdownAnchor, UiSubwindowDescription, UiTextBox } from '../generated/descriptions';
 import { Look } from '../looks/Look';
 import { List } from '../looks/List';
-import { ACTION_ICONS, Icon } from '../icons';
 import { ButtonBar } from '../widgets/ButtonBar';
 import { GlassTabs } from '../widgets/GlassTabs';
 
-/** The glass around a dialog, a click on which closes the dialog as its corner's button does. */
+/** The glass around a dialog, a click on which closes the dialog as ESC does. */
 const SHADE = 'subwindow-shade';
 /** A tab's look drawn unseen under the one shown, holding the dialog to its largest tab's size. */
 export const UNSEEN_TAB = 'unseen-tab';
 
 export function Subwindow({ subwindow }: { subwindow: UiSubwindowDescription | null }) {
   if (subwindow?.state !== 'Open') return null;
-  const close = subwindow.close;
-  const closeIcon = close && ACTION_ICONS[close.action];
   return (
-    <div class={SHADE} data-closing-action={close?.action}>
+    <div class={SHADE} data-closing-action={subwindow.close ?? undefined}>
       <div class="subwindow">
-        <div class="subwindow-title">
-          {subwindow.title}
-          {close && (
-            <span class="bar-button subwindow-close" data-action={close.action} title={close.hint}>
-              {closeIcon ? <Icon icon={closeIcon} /> : close.title}
-            </span>
-          )}
-        </div>
+        <div class="subwindow-title">{subwindow.title}</div>
         {subwindow.tabs.length > 0 && <GlassTabs labels={subwindow.tabs} kind="tabs" cursor={null} />}
         <div class="glass tab-looks">
           <div class="tab-look">

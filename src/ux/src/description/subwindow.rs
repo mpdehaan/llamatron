@@ -6,18 +6,18 @@
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::actions::{UiActionId, UiActionStanding};
+use crate::actions::UiActionId;
 use crate::description::button_bar::UiBarButton;
 use crate::description::details::UiTabLabel;
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::window::targets::UiTargetId;
 
-/// Whether a subwindow is open: a dialog with its title, the button in its corner that closes it, its tabs where it
-/// has them, what it holds, in one of the looks, the looks of its other tabs, drawn unseen under it so that the dialog
-/// keeps the size of its largest tab, a box to type into where it asks for a text, such as Save As's file name, and the
-/// buttons under that, such as OK and Cancel, with the one the keys' cursor is on where it has one; or a dropdown, a list
-/// standing just below (or, with no room there, above) the thing it opened from, the page under it as it was, with the
+/// Whether a subwindow is open: a dialog with its title, the action a click on the glass round it closes it by, its
+/// tabs where it has them, what it holds, in one of the looks, the looks of its other tabs, drawn unseen under it so
+/// that the dialog keeps the size of its largest tab, a box to type into where it asks for a text, such as Save As's
+/// file name, and the buttons under that, such as OK and Cancel, with the one the keys' cursor is on where it has one;
+/// or a dropdown, a list touching the thing it opened from, just below it (or, with no room there, above it), the page under it as it was, with the
 /// action that closes it once the pointer leaves it and that thing, where leaving closes it.
 #[derive(Serialize, TS, Clone, Debug, PartialEq)]
 #[serde(tag = "state")]
@@ -25,7 +25,7 @@ pub enum UiSubwindowDescription {
     Closed,
     Open {
         title: String,
-        close: Option<UiBarButton>,
+        close: Option<UiActionId>,
         tabs: Vec<UiTabLabel>,
         look: Box<UiPageDescription>,
         unseen_tabs: Vec<UiPageDescription>,
@@ -41,8 +41,8 @@ pub enum UiSubwindowDescription {
 }
 
 impl UiSubwindowDescription {
-    /// A dialog over the glass with its title, holding a look, Back's button (ESC) in its corner, and buttons under the
-    /// look.
+    /// A dialog over the glass with its title, holding a look, closed by Back (ESC) or a click on the glass round it,
+    /// and buttons under the look.
     pub fn dialog(
         title: &str,
         look: UiPageDescription,
@@ -50,7 +50,7 @@ impl UiSubwindowDescription {
     ) -> UiSubwindowDescription {
         UiSubwindowDescription::Open {
             title: title.to_string(),
-            close: UiBarButton::of(UiActionId::Back, UiActionStanding::Applies),
+            close: Some(UiActionId::Back),
             tabs: Vec::new(),
             look: Box::new(look),
             unseen_tabs: Vec::new(),

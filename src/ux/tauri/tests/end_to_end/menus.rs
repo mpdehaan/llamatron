@@ -91,11 +91,9 @@ pub(crate) fn f1_opens_the_keys_list_over_the_page_and_escape_closes_it_before_t
         })
     };
     let keys_button = UiDoorStep::Button { hint: KEYS_BUTTON.to_string() };
-    let back_hint = find(UiActionId::Back).map(|(_, back)| back.hint()).unwrap_or_default();
     let closers = [
         ("F1 again", UiDoorStep::Keys { keys: vec!["F1".to_string()] }),
         ("the Keys button again", UiDoorStep::Button { hint: KEYS_BUTTON.to_string() }),
-        ("the button in its corner", UiDoorStep::Button { hint: back_hint }),
         ("a click outside it", UiDoorStep::ClickShade),
     ];
     for (way, closer) in closers {

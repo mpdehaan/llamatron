@@ -315,12 +315,12 @@ fn f1_opens_the_keys_list_and_escape_closes_it_before_the_page_under_it() {
 }
 
 /// The keys list opened from any area, by F1 or the Keys button, closes by ESC, by F1 again, by the Keys button again
-/// and by the button in its corner, leaving the page under it.
+/// and by a click on the glass round it, leaving the page under it.
 #[test]
 fn the_keys_list_closes_every_way_from_every_area() {
     let keys_button = || UiUserInput::Action(UiChosenAction { action: UiActionId::KeysList });
-    let corner_button = UiUserInput::Action(UiChosenAction { action: UiActionId::Back });
-    let closers = [key("Escape"), key("F1"), keys_button(), corner_button];
+    let click_round = UiUserInput::Action(UiChosenAction { action: UiActionId::Back });
+    let closers = [key("Escape"), key("F1"), keys_button(), click_round];
     let regions = [
         UiKeyRegion::Page,
         UiKeyRegion::TopBar,

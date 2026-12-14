@@ -1,7 +1,7 @@
 /* llamatron: a music program */
 /* Copyright (C) 2026  Michael DeHaan */
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-/* The shell: the top bar, the sidebar beside the page region, and the info bar, each a panel on the charcoal ground,
+/* The shell: the top bar, the sidebar beside the page region, and the info bar, each a panel set into the black case,
    in the same place and of the same size on every page. */
 
 html,
@@ -9,7 +9,7 @@ body {
   margin: 0;
   height: 100%;
   overflow: hidden;
-  background: radial-gradient(circle at top, var(--ground-light), var(--ground-dark));
+  background: var(--case);
   color: var(--number-ink);
   font-family: var(--font-labels);
   user-select: none;
@@ -23,30 +23,17 @@ body {
   box-sizing: border-box;
 }
 
-/* The regions stand flat against each other, square, with no ground between them, each parted from the next by a
-   hairline. */
+/* The regions stand flat against each other, square, panels set into one dark case, with no line between them. */
 .top-bar,
 .sidebar,
 .page-frame,
 .info-bar {
   background: linear-gradient(to bottom, var(--panel-top), var(--panel-bottom));
-  box-shadow: var(--panel-highlight);
 }
 
-.top-bar {
-  border-bottom: var(--hairline) solid var(--panel-border);
-}
-
-.sidebar {
-  border-right: var(--hairline) solid var(--panel-border);
-}
-
-.info-bar {
-  border-top: var(--hairline) solid var(--panel-border);
-}
-
-/* Every button, raised as a calculator's key, sunk while pressed. */
-.bar-button,
+/* Every button off the glass, raised as a calculator's key, sunk while pressed; one on the glass is drawn as the
+   glass draws a box, flat. */
+.bar-button:not(.glass-stack *),
 .song-button,
 .mode,
 .group,
@@ -56,7 +43,7 @@ body {
   box-shadow: var(--key-raised);
 }
 
-.bar-button:active:not(.greyed),
+.bar-button:active:not(.greyed, .glass-stack *),
 .song-name:active,
 .song-list:active,
 .mode:active,
@@ -335,7 +322,7 @@ body {
 .mode.chosen {
   background-color: var(--label-ink);
   box-shadow: var(--key-sunk);
-  color: var(--ground-dark);
+  color: var(--case);
 }
 
 /* The icon under the icons' cursor, or the group's name, while the keys are on it, in the cursor's color. */
@@ -542,7 +529,7 @@ body {
   z-index: 1;
   left: var(--anchor-left);
   min-width: var(--anchor-width);
-  max-height: min(var(--dropdown-most-height), calc(var(--anchor-room) - 2 * var(--dropdown-gap)));
+  max-height: min(var(--dropdown-most-height), var(--anchor-room));
   padding: var(--dropdown-padding);
   overflow: auto;
   border: var(--hairline) solid var(--glass-ink);
@@ -565,24 +552,16 @@ body {
 }
 
 .dropdown[data-side='below'] {
-  top: calc(var(--anchor-bottom) + var(--dropdown-gap));
+  top: var(--anchor-bottom);
 }
 
 .dropdown[data-side='above'] {
-  bottom: calc(100vh - var(--anchor-top) + var(--dropdown-gap));
+  bottom: calc(100vh - var(--anchor-top));
 }
 
-/* The dialog's title, and in its top right corner the button that closes it. */
+/* The dialog's title. */
 .subwindow-title {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: calc(var(--gap) * 2);
   text-transform: uppercase;
-}
-
-.subwindow-title .bar-button {
-  border: none;
 }
 
 .page-frame {
