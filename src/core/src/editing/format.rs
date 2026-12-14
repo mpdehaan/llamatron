@@ -6,6 +6,8 @@
 //! object works out beside it. A front end draws every number from these alone, so that no page keeps a way of showing
 //! a number of its own.
 
+use llamatron_strings::fill;
+
 /// How a page numbers a whole number it shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Numbering {
@@ -116,6 +118,11 @@ impl Format {
     /// A yes or no shown by a word for each, such as whether a file's chords come in as chords or as tracks.
     pub const fn worded(on: &'static str, off: &'static str) -> Format {
         Format { flag_words: Some(FlagWords { on, off }), ..Format::plain() }
+    }
+
+    /// Whether the number is shown as a percentage, filled into its template's percent.
+    pub fn is_percent(&self) -> bool {
+        self.template.is_some_and(|template| template.field == fill::PERCENT)
     }
 
     /// The word a yes or no is shown by, where the format names one.

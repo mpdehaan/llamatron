@@ -192,10 +192,16 @@
 .column {
   display: grid;
   grid-template-columns:
-    var(--cursor-mark-width) calc(var(--label-cells) * var(--glass-cell))
+    var(--cursor-mark-width) calc(var(--label-cells) * var(--glass-cell) + var(--label-value-gap))
     calc(var(--value-cells) * var(--glass-cell)) var(--marks-width);
   column-gap: var(--glass-cell-gap);
   align-content: start;
+  padding-left: var(--glass-cell-gap);
+  border-left: var(--column-rule);
+}
+
+.field > .label {
+  margin-right: var(--label-value-gap);
 }
 
 .column-heading {
@@ -291,7 +297,7 @@
 }
 
 .toggle.on {
-  padding: calc(var(--toggle-size) / 5);
+  padding: calc(var(--toggle-size) / 6);
   background: currentColor;
   background-clip: content-box;
 }
@@ -579,6 +585,11 @@
 .corner,
 .scene-header {
   border-right: var(--arrange-divider-width) solid var(--arrange-divider);
+}
+
+/* The Scenes column's `+` stands in its cell's middle, its divider on the right matched by room on the left. */
+.scene-header.add {
+  padding-left: calc(var(--glass-cell) + var(--arrange-divider-width));
 }
 
 .drums-start {

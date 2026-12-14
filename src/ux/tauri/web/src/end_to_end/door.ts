@@ -46,7 +46,10 @@ type DoorStep =
   | { step: 'BootAt'; time: number }
   | { step: 'BootEnd' }
   | { step: 'TypeBox'; text: string }
-  | { step: 'Field'; label: string };
+  | { step: 'Field'; label: string }
+  | { step: 'DoubleClick'; text: string }
+  | { step: 'ClickToggle'; label: string }
+  | { step: 'GlassType' };
 
 /** The steps that read the boot as it plays, never waiting for it, as the slides are waited for. */
 const BOOT_STEPS = ['Boot', 'BootAt', 'BootEnd', 'Press', 'Keys'];
@@ -139,9 +142,41 @@ function named(text: string, first: 'glass' | 'sidebar' = 'glass'): HTMLElement 
   return targets.find((element) => words(element) === text);
 }
 
-function pointer(type: string, element: EventTarget, clientX: number, clientY: number): void {
-  const init = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, buttons: 1, detail: 1 };
+function pointer(type: string, element: EventTarget, clientX: number, clientY: number, detail = 1): void {
+  const init = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0, buttons: 1, detail };
   element.dispatchEvent(new PointerEvent(type, { ...init, clientX, clientY }));
+}
+
+/** A double click on the named thing, through the page's one pointer listener: whether a dialog's box then has the
+ * caret. */
+async function doubleClick(text: string): Promise<object> {
+  const element = named(text);
+  if (!element) return { error: `nothing on the glass is named ${text}` };
+  const box = element.getBoundingClientRect();
+  const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+  for (const detail of [1, 2]) {
+    pointer('pointerdown', element, x, y, detail);
+    pointer('pointerup', element, x, y, detail);
+  }
+  await lastAnswer;
+  await painted();
+  return { is_box_focused: document.activeElement?.classList.contains('dialog-box') ?? false };
+}
+
+/** A click on the square of the named switch: the field as it then shows. */
+async function clickToggle(label: string): Promise<object> {
+  const square = named(label)?.querySelector('.toggle');
+  if (!square) return { error: `no switch is named ${label}` };
+  clickOn(square);
+  await lastAnswer;
+  await painted();
+  return field(label);
+}
+
+/** The size of the shown glass's type, in pixels, and the layout rules it breaks. */
+function glassType(): object {
+  const glass = shownGlass();
+  return { size: glass ? Number.parseFloat(getComputedStyle(glass).fontSize) : 0, layout: brokenRules() };
 }
 
 /** A click in the middle of an element, through the page's one pointer listener. */
@@ -176,7 +211,7 @@ async function drag(label: string, to: number, moves: number): Promise<object> {
   pointer('pointerup', gauge, along(to), middle);
   await lastAnswer;
   await painted();
-  return { value: named(label)?.querySelector('.value')?.textContent ?? null };
+  return field(label);
 }
 
 /** Once every slide on the page has ended, so that what is pointed at or measured stands where it stays; a light's
@@ -191,12 +226,14 @@ async function settled(): Promise<void> {
 /** The words of whatever the cursor is on, on the glass and in the sidebar, whether the sidebar's is in view inside
  * the area its list scrolls in, and what the mode icon under the icons' cursor says under the pointer, where the keys
  * are on the icons; whether the keys are on the group's name, and whether the filter box has the caret. */
-/** A field on the glass by its label: the value it shows, and whether the info bar shows a refusal. */
+/** A field on the glass by its label: the value it shows, whether a switch's square is on, and whether the info bar
+ * shows a refusal. */
 function field(label: string): object {
   const rows = [...(shownGlass()?.querySelectorAll('.field') ?? [])];
   const row = rows.find((each) => each.querySelector('.label')?.textContent === label);
   return {
     value: row?.querySelector('.value')?.textContent ?? null,
+    is_on: Boolean(row?.querySelector('.toggle.on')),
     is_refused: document.querySelector('.status.refusal') !== null,
   };
 }
@@ -777,6 +814,17 @@ async function dropdowns(): Promise<string[]> {
     const shown = subwindow();
     if (!shown || shown.rows.length === 0 || !shown.is_in_place) problems.push(`${label} opens ${JSON.stringify(shown)}`);
     if (shownGlass() !== glass || glass?.textContent !== before) problems.push(`${label}'s dropdown changes the page`);
+    // Down past the rows the dropdown shows: its cursor's row stays in view.
+    for (let row = 0; row < (shown?.rows.length ?? 0); row += 1) {
+      pressKey('ArrowDown');
+      await lastAnswer;
+    }
+    await painted();
+    const frame = document.querySelector('.dropdown')?.getBoundingClientRect();
+    const cursorRow = document.querySelector('.dropdown .table-row.cursor')?.getBoundingClientRect();
+    if (frame && cursorRow && (cursorRow.top < frame.top - EDGE_GRAIN || cursorRow.bottom > frame.bottom + EDGE_GRAIN)) {
+      problems.push(`Down past the end of ${label}'s dropdown leaves its cursor out of view`);
+    }
     pressKey('Escape');
     await lastAnswer;
     if (subwindow()) problems.push(`ESC leaves the dropdown of ${label} open`);
@@ -932,6 +980,12 @@ async function run(text: string): Promise<string> {
       return JSON.stringify(cursor());
     case 'Field':
       return JSON.stringify(field(step.label));
+    case 'DoubleClick':
+      return JSON.stringify(await doubleClick(step.text));
+    case 'ClickToggle':
+      return JSON.stringify(await clickToggle(step.label));
+    case 'GlassType':
+      return JSON.stringify(glassType());
     case 'ScrollGrid':
       return JSON.stringify(await scrollGrid());
     case 'ScrollArrow':

@@ -2,9 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a person's edit of a setting's field stores, worked out from the row's facts for every front end: a number
-//! stepped by its strides or put at a place along its gauge, a choice, a switch flipped, a text typed, or the setting
-//! given back to what it plays when left out. A value equal to what the object plays when it leaves the setting out is
-//! left out.
+//! stepped by its strides, a choice, a switch flipped, a text typed, or the setting given back to what it plays when
+//! left out. A value equal to what the object plays when it leaves the setting out is left out.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::control::{ControlKind, Strides};
@@ -17,13 +16,11 @@ use llamatron_strings::text::errors::ERR_STEPPED_PAST_LIMIT;
 use crate::document::shown_numbers::{held_number, held_text, numbered, whole_part};
 use crate::prelude::*;
 
-/// A person's edit of a field: `[` or `]` a number of steps, a gauge put at a place along its track (0 to 1), a choice
-/// by its key (none for the choice that leaves the setting out), a switch flipped, one of a row of names' switches
-/// flipped by its name, a text typed, or `Bksp`.
+/// A person's edit of a field: `[` or `]` a number of steps, a choice by its key (none for the choice that leaves the
+/// setting out), a switch flipped, one of a row of names' switches flipped by its name, a text typed, or `Bksp`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum FieldEdit<'a> {
     Step(i64),
-    Place(f64),
     Choose(Option<&'a str>),
     Flip,
     Switch(&'a str),
@@ -46,7 +43,6 @@ pub fn edited(row: &ResolvedRow, edit: FieldEdit<'_>, setlist: &Setlist) -> Edit
     }
     match edit {
         FieldEdit::Step(offset) => stepped(row, offset, setlist),
-        FieldEdit::Place(place) => placed(row, place),
         FieldEdit::Choose(None) => Edited::Stores(None),
         FieldEdit::Choose(Some(key)) => {
             Edited::Stores(unless_left_out(row, chosen_value(row, key)))
@@ -67,10 +63,7 @@ fn stepped(row: &ResolvedRow, offset: i64, setlist: &Setlist) -> Edited {
     let Some((lowest, highest)) = row.range.filter(|_| row.choices.is_none()) else {
         return Edited::Keeps;
     };
-    let strides = match row.control {
-        ControlKind::Gauge(gauge) => gauge.strides,
-        _ => Strides::ONES,
-    };
+    let strides = row.gauge().map_or(Strides::ONES, |gauge| gauge.strides);
     let shown = |held: i64| numbered(&row.format, held, setlist);
     let from = shown(in_effect(row).unwrap_or(lowest));
     let (lowest, highest) = (shown(lowest), shown(highest));
@@ -87,17 +80,6 @@ fn stepped(row: &ResolvedRow, offset: i64, setlist: &Setlist) -> Edited {
     }
     let held = held_number(&row.format, kept, setlist);
     Edited::Stores(unless_left_out(row, Data::whole(held)))
-}
-
-/// A gauge's number at a place along its track, as the gauge draws it.
-fn placed(row: &ResolvedRow, place: f64) -> Edited {
-    let is_gauge = matches!(row.control, ControlKind::Gauge(_));
-    let Some((lowest, highest)) = row.range.filter(|_| is_gauge) else {
-        return Edited::Keeps;
-    };
-    let span = (highest - lowest) as f64;
-    let number = lowest + (place.clamp(0.0, 1.0) * span).round() as i64;
-    Edited::Stores(unless_left_out(row, Data::whole(number.clamp(lowest, highest))))
 }
 
 /// The number in effect: the object's own, else the value from above, else what it plays left out.

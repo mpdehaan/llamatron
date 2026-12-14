@@ -7,7 +7,7 @@
 use llamatron_strings::{fill, named};
 
 use crate::editing::allowed::LabeledChoice;
-use crate::editing::control::ControlKind;
+use crate::editing::control::{ControlKind, Gauge, Strides};
 use crate::editing::described::ObjectSetting;
 use crate::editing::format::Format;
 use crate::editing::inherited::InheritedFrom;
@@ -166,7 +166,24 @@ impl ResolvedRow {
         let choices = self.choices.as_ref()?;
         Some(choices.iter().filter_map(|choice| choice.value.choice_key()).collect())
     }
+
+    /// The gauge the row's number is drawn as: the one its setting declares, else, for a percentage over a range,
+    /// one that steps a twentieth of its range (the user, 2026-12-14); none for any other row.
+    pub fn gauge(&self) -> Option<Gauge> {
+        match self.control {
+            ControlKind::Gauge(gauge) => Some(gauge),
+            ControlKind::Stepped if self.format.is_percent() => {
+                let (lowest, highest) = self.range?;
+                let longest = ((highest - lowest) / PERCENT_GAUGE_STEPS).max(1);
+                Some(Gauge::even(Strides { bounds: &[], longest }))
+            }
+            _ => None,
+        }
+    }
 }
+
+/// The steps of `[` and `]` across a percentage's range, where its setting declares no gauge of its own.
+const PERCENT_GAUGE_STEPS: i64 = 20;
 
 /// The value an object plays with a setting left out; None where it then plays nothing of its own.
 fn effective_when_unset<O: Clone + 'static>(

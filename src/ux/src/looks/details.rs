@@ -26,6 +26,11 @@ use crate::description::details::{
 use crate::looks::tab_ids::tab_id;
 use crate::window::targets::UiTargetId;
 
+/// The cells a switch's square takes, a character and a half wide on the glass (`--toggle-size`), in whole cells.
+const TOGGLE_CELLS: u32 = 2;
+/// The cells a gauge takes before its value: its ten segments (`--gauge-cells`) and the cell after them.
+const GAUGE_CELLS: u32 = 11;
+
 /// A page of an addressed object, as its look draws it: the object, its stripe, its tabs as its layout places them, the
 /// tab shown, and the name it is called by where the page renames it, which its first tab shows.
 pub struct UiLayoutPage<'a, T: ?Sized> {
@@ -333,7 +338,7 @@ fn control_of(row: &ResolvedRow) -> UiFieldControl {
         ControlKind::Prompted => UiFieldControl::Prompted,
         ControlKind::OwnEditor => UiFieldControl::OwnEditor,
         ControlKind::MultiPicker => UiFieldControl::MultiPicker,
-        ControlKind::Gauge(_) => gauge_of(row),
+        _ if row.gauge().is_some() => gauge_of(row),
         ControlKind::TextArea(area) => {
             UiFieldControl::TextArea(UiTextArea { rows: area.rows, columns: area.columns })
         }
@@ -405,12 +410,13 @@ pub fn picker_of(row: &ResolvedRow) -> UiPickerChoices {
     UiPickerChoices { shown: UiFieldChoices { choices, current }, keys }
 }
 
-/// A gauge's share of its track, the level above's value where the object leaves it out, else the one in effect, filled
-/// from the middle where its range runs either side of zero.
+/// A gauge's share of its track, the level above's value where the object leaves it out, else the one in effect, else
+/// what it shows while left out, filled from the middle where its range runs either side of zero.
 fn gauge_of(row: &ResolvedRow) -> UiFieldControl {
     let (lowest, highest) = row.range.unwrap_or_default();
     let value = row.inherited.as_ref().map_or(&row.effective, |(_, value)| value);
-    let number = whole_part(value).unwrap_or(lowest);
+    let unset = row.unset_value.as_ref().and_then(whole_part);
+    let number = whole_part(value).or(unset).unwrap_or(lowest);
     let span = (highest - lowest).max(1) as f64;
     UiFieldControl::Gauge {
         fraction: (number - lowest) as f64 / span,
@@ -424,7 +430,7 @@ fn column_of(heading: Option<&str>, fields: Vec<UiFieldDescription>) -> UiColumn
     let widest =
         |each: &dyn Fn(&UiFieldDescription) -> u32| fields.iter().map(each).max().unwrap_or(0);
     // A value takes the room of the widest it can show: its value with its source, or any of its picker's choices.
-    // An area of text takes its own columns, whatever its lines hold.
+    // An area of text takes its own columns, whatever its lines hold; a switch its square; a gauge its segments too.
     let widest_value = |field: &UiFieldDescription| {
         let shown = cells(&field.value_text) + field.source_text.as_deref().map_or(0, cells);
         match &field.control {
@@ -433,6 +439,8 @@ fn column_of(heading: Option<&str>, fields: Vec<UiFieldDescription>) -> UiColumn
                 shown.max(widest.unwrap_or(0))
             }
             UiFieldControl::TextArea(area) => area.columns,
+            UiFieldControl::Toggle { .. } => shown.max(TOGGLE_CELLS),
+            UiFieldControl::Gauge { .. } => shown + GAUGE_CELLS,
             _ => shown,
         }
     };

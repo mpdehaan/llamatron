@@ -127,7 +127,8 @@ pub enum UiClickCount {
     Double,
 }
 
-/// One step of a drag along a target: its phase, how far along the target's own track the pointer is (0 to 1), how
+/// One step of a drag along a target: its phase, how far along the target's own track the pointer is (0 to 1 over the
+/// track, beyond either end past it), how
 /// many rows up or down it has moved, the target under the pointer for a drop, and the modifiers held.
 #[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]

@@ -11,6 +11,7 @@ use llamatron_core::editing::setting::SettingId;
 use llamatron_model::objects::track;
 use llamatron_session::document::addressed::SharedRows;
 use llamatron_session::document::addresses::TrackRef;
+use llamatron_session::document::shown_numbers::whole_part;
 use llamatron_session::document::sound_tabs::{mixer_pages, SoundRow};
 use llamatron_session::set_session::SetSession;
 use llamatron_session::testing::fixtures::{self, FIXTURES};
@@ -23,7 +24,11 @@ use crate::description::details::UiColumnDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::keys::constants::{N, Y, Z};
 use crate::testing::live_pages::{every_tab, live_addresses, with_every_generator};
-use crate::window::input::{UiChosenAction, UiKeyStroke, UiModifiers, UiTextEntry, UiUserInput};
+use crate::window::input::{
+    UiChosenAction, UiClickCount, UiKeyStroke, UiModifiers, UiPointerButton, UiPointerPress,
+    UiTextEntry, UiUserInput,
+};
+use crate::window::targets::UiTargetId;
 
 /// The keys a walk presses, as the web engine names them.
 const STEP_UP: &str = "]";
@@ -312,6 +317,67 @@ impl UiFieldEditWalk {
     }
 }
 
+/// Every setting shown as a percentage, on every page drawn from a set with a generator of every kind, a shape's Start
+/// and End among them, is drawn as a gauge, and `]` moves its number a twentieth of its range where its setting
+/// declares no gauge of its own, or is refused at its end.
+#[test]
+fn every_percentage_is_a_gauge_that_steps_a_twentieth_of_its_range() {
+    let document = with_every_generator((FIXTURES[0].build)());
+    let mut walk = UiFieldEditWalk { window: UiWindow::new(SetSession::new(document)) };
+    let mut walked = 0;
+    for address in live_addresses(&walk.window.session.document) {
+        walk.window.show_arrange();
+        assert!(walk.window.open(address.clone()), "{address:?} opens");
+        for title in every_tab(&mut walk.window) {
+            walk.window.trail.top_mut().tab = title.clone();
+            let page = format!("{address:?} {title:?}");
+            walked += walked_fields(&walk.window)
+                .iter()
+                .filter(|field| walk.step_percentage(field, &page))
+                .count();
+        }
+    }
+    assert!(walked > 0, "the walk met a percentage with no gauge of its own");
+}
+
+impl UiFieldEditWalk {
+    /// A percentage's field is a gauge, and `]` moves it a twentieth of its range, or is refused at its end; whether
+    /// the field was a percentage with no gauge of its own, which the step was tried on.
+    fn step_percentage(&mut self, field: &UiWalkedField, page: &str) -> bool {
+        let Some(row) = self.row(field).filter(|row| row.format.is_percent()) else {
+            return false;
+        };
+        let at = format!("{page}: {}", field.name.label);
+        let is_gauge = matches!(field.control, UiFieldControl::Gauge { .. });
+        assert!(is_gauge, "{at}: a percentage is drawn as a gauge");
+        let Some((lowest, highest)) = row.range.filter(|_| row.control == ControlKind::Stepped)
+        else {
+            return false;
+        };
+        let before = self.shown_number(&row);
+        let steps = self.steps();
+        self.put_cursor(field);
+        press(&mut self.window, STEP_UP);
+        let after = self.row(field).and_then(|after| self.shown_number(&after));
+        let stride = ((highest - lowest) / PERCENT_STEPS).max(1);
+        let moved = after.zip(before).map(|(after, before)| after - before);
+        let is_stepped = moved.is_some_and(|moved| (1..=stride).contains(&moved));
+        assert!(is_stepped || self.is_refused(), "{at}: `]` moves {before:?} to {after:?}");
+        self.undo_since(steps);
+        true
+    }
+
+    /// A row's number as its field shows it, or as it shows while the object leaves it out.
+    fn shown_number(&self, row: &ResolvedRow) -> Option<i64> {
+        let unset = row.unset_value.as_ref().and_then(whole_part);
+        let held = whole_part(&row.effective).or(unset)?;
+        Some(numbered(&row.format, held, self.window.session.document.setlist()))
+    }
+}
+
+/// The steps of `]` across a percentage's range.
+const PERCENT_STEPS: i64 = 20;
+
 /// A track's page on the wizard's song, its Track side's first tab.
 fn on_track_page() -> (UiWindow, String) {
     let document =
@@ -383,65 +449,123 @@ fn n_renames_what_the_page_shows_and_undo_gives_the_name_back() {
     assert_eq!(window.page_address(), &UiPageAddress::Track { track: old.clone() });
 }
 
-/// A drag along a gauge is one undo step however many moves it makes, and with Shift held it moves a tenth as far as
-/// the pointer.
+/// A drag along a gauge moves it the steps `[` and `]` take, from the value it had where the drag began, one step for
+/// each share of the gauge's width the pointer goes, wherever on the gauge the drag starts: a drag a fifth of the
+/// width is two `]`, one across the whole width thirteen, never straight to the gauge's end, and with Shift pressed one;
+/// each drag is one undo step.
 #[test]
-fn a_drag_along_a_gauge_is_one_undo_step_and_shift_makes_it_fine() {
-    let (mut window, _) = on_track_page();
-    let gauge = find_gauge(&mut window);
-    let target = |window: &UiWindow| {
-        let page = window.live_page().expect("a live page");
-        UiTargetTable::of(page.places())
-            .target(&UiCursorPlace::Field(gauge.clone()))
-            .expect("the gauge")
-    };
-    let fraction =
-        |window: &UiWindow| match window.live_page().and_then(|page| page.field(&gauge).cloned()) {
-            Some(UiFieldDescription {
-                control: UiFieldControl::Gauge { fraction, .. }, ..
-            }) => fraction,
-            _ => panic!("the gauge shows"),
-        };
-    let drag = |window: &mut UiWindow, places: &[f64], modifiers: UiModifiers| {
-        let phases = [UiDragPhase::Start, UiDragPhase::Move, UiDragPhase::Move, UiDragPhase::End];
-        for (phase, place) in phases.into_iter().zip(places) {
-            let step = UiDragStep {
-                target: target(window),
-                phase,
-                fraction: *place,
-                rows: 0,
-                over: None,
-                modifiers,
-            };
-            window.perform(UiUserInput::Drag(step));
+fn a_drag_along_a_gauge_moves_it_the_steps_of_its_brackets_from_where_it_stood() {
+    let (window, _) = on_track_page();
+    let mut walk = UiFieldEditWalk { window };
+    let gauge = find_gauge(&mut walk.window);
+    let value = |walk: &UiFieldEditWalk| walk.row(&gauge).map(|row| row.effective);
+    // At its lowest, as an envelope's Attack of none, the drag starting near the gauge's far end.
+    let row = walk.row(&gauge).expect("the gauge's row");
+    let (lowest, _) = row.range.expect("the gauge's range");
+    let typed = numbered(&row.format, lowest, walk.window.session.document.setlist());
+    assert!(walk.type_in_box(&gauge, &typed.to_string()), "ENTER opens the gauge's box");
+    let start = value(&walk);
+    walk.drag(&gauge, &STILL, UiModifiers::default());
+    assert_eq!(value(&walk), start, "a drag that starts anywhere leaves the gauge where it stood");
+    let fine = UiModifiers { shift: true, ..UiModifiers::default() };
+    for (places, modifiers, brackets) in [
+        (A_FIFTH, UiModifiers::default(), A_FIFTHS_STEPS),
+        (ACROSS, UiModifiers::default(), ACROSS_STEPS),
+        (ACROSS, fine, FINE_ACROSS_STEPS),
+    ] {
+        let steps = walk.steps();
+        walk.drag(&gauge, &places, modifiers);
+        assert_eq!(walk.steps(), steps + 1, "one drag, one undo step");
+        let dragged = value(&walk);
+        walk.undo_since(steps);
+        let steps = walk.steps();
+        walk.put_cursor(&gauge);
+        for _ in 0..brackets {
+            press(&mut walk.window, STEP_UP);
         }
-    };
-    let steps = window.session.document.undo_step_count();
-    drag(&mut window, &TO_THE_MIDDLE, UiModifiers::default());
-    assert_eq!(window.session.document.undo_step_count(), steps + 1, "one drag, one undo step");
-    let dragged = fraction(&window);
-    assert!(
-        (dragged - MIDDLE).abs() < f64::EPSILON,
-        "the gauge stands where the pointer let go: {dragged}"
-    );
-    // The pointer goes the gauge's whole width; without Shift the gauge would go to its end.
-    drag(&mut window, &ACROSS, UiModifiers { shift: true, ..UiModifiers::default() });
-    let fine = fraction(&window);
-    let is_fine = fine > dragged && fine <= dragged + FINE_MOST;
-    assert!(is_fine, "Shift moves it a tenth as far, to the nearest step: {dragged} to {fine}");
+        assert_eq!(dragged, value(&walk), "{places:?} moves the gauge as {brackets} `]` do");
+        walk.undo_since(steps);
+    }
 }
 
-/// The span a fine drag needs, so that a tenth of the pointer crossing the gauge still reaches a step, and the most
-/// that drag moves the gauge: a step of that span.
-const FINE_SPAN: i64 = 6;
-const FINE_MOST: f64 = 1.0 / FINE_SPAN as f64;
-/// A drag's places along the gauge, a place a step: one from its start to its middle, and one across its whole width.
-const MIDDLE: f64 = 0.5;
-const TO_THE_MIDDLE: [f64; 4] = [0.0, 0.2, 0.4, MIDDLE];
-const ACROSS: [f64; 4] = [0.0, MIDDLE, 1.0, 1.0];
+/// A double click on a gauge opens the box its value is typed in.
+#[test]
+fn a_double_click_on_a_gauge_opens_the_box_its_value_is_typed_in() {
+    let (window, _) = on_track_page();
+    let mut walk = UiFieldEditWalk { window };
+    let gauge = find_gauge(&mut walk.window);
+    walk.click(&gauge.name, UiClickCount::Double);
+    let is_box =
+        matches!(walk.window.subwindow, UiSubwindowDescription::Open { text_box: Some(_), .. });
+    assert!(is_box, "a double click opens the box");
+}
+
+/// A click on a switch's field puts the cursor on it and leaves the switch as it was; a click on its square, which
+/// follows with the page's Toggle, flips it, as Space and ENTER do.
+#[test]
+fn a_click_on_a_switchs_square_flips_it_and_on_its_field_moves_the_cursor_there() {
+    let (window, name) = on_track_page();
+    let mut walk = UiFieldEditWalk { window };
+    let track_ref = TrackRef::named(&name);
+    let mute = |walk: &UiFieldEditWalk| {
+        track_ref.stored_value(&walk.window.session.document, track::MUTE.id())
+    };
+    let field = field_named(&walk.window, track::MUTE.label());
+    let before = mute(&walk);
+    walk.click(&field, UiClickCount::Single);
+    assert_eq!(mute(&walk), before, "a click on the field leaves the switch");
+    assert_eq!(walk.window.trail.top().cursor, Some(UiCursorPlace::Field(field.clone())));
+    walk.window.perform(UiUserInput::Action(UiChosenAction { action: UiActionId::Toggle }));
+    assert_ne!(mute(&walk), before, "the square's Toggle flips the switch");
+}
+
+/// A drag's places along a gauge's width, a place a step of the drag: one that stays where it starts, near the
+/// gauge's end; one a fifth of the width; and one across the whole width.
+const STILL: [f64; 4] = [0.9, 0.9, 0.9, 0.9];
+const A_FIFTH: [f64; 4] = [0.5, 0.6, 0.65, 0.7];
+const ACROSS: [f64; 4] = [0.0, 0.5, 1.0, 1.0];
+/// The steps of `]` each drag moves: a fifth of the width, the whole width, and the whole width with Shift.
+const A_FIFTHS_STEPS: usize = 2;
+const ACROSS_STEPS: usize = 13;
+const FINE_ACROSS_STEPS: usize = 1;
+/// The range a gauge's drag is tried on: more than the steps of the longest drag.
+const LONG_RANGE: i64 = 100;
+
+impl UiFieldEditWalk {
+    /// The target a field of the page shown is clicked or dragged by.
+    fn target(&self, name: &UiFieldName) -> UiTargetId {
+        let page = self.window.live_page().expect("a live page");
+        let place = UiCursorPlace::Field(name.clone());
+        UiTargetTable::of(page.places()).target(&place).expect("the field shows")
+    }
+
+    /// A field clicked with the main button, once or twice.
+    fn click(&mut self, name: &UiFieldName, clicks: UiClickCount) {
+        let target = self.target(name);
+        let button = UiPointerButton::Main;
+        let modifiers = UiModifiers::default();
+        self.window.perform(UiUserInput::Pointer(UiPointerPress {
+            target,
+            button,
+            clicks,
+            modifiers,
+        }));
+    }
+
+    /// A drag along a gauge through its places, one a step: started, moved and let go.
+    fn drag(&mut self, field: &UiWalkedField, places: &[f64], modifiers: UiModifiers) {
+        let phases = [UiDragPhase::Start, UiDragPhase::Move, UiDragPhase::Move, UiDragPhase::End];
+        for (phase, place) in phases.into_iter().zip(places) {
+            let target = self.target(&field.name);
+            let step =
+                UiDragStep { target, phase, fraction: *place, rows: 0, over: None, modifiers };
+            self.window.perform(UiUserInput::Drag(step));
+        }
+    }
+}
 
 /// The first gauge of a long range on any page drawn from the set, on any of its tabs, that page and tab shown.
-fn find_gauge(window: &mut UiWindow) -> UiFieldName {
+fn find_gauge(window: &mut UiWindow) -> UiWalkedField {
     for address in live_addresses(&window.session.document) {
         window.show_arrange();
         window.open(address);
@@ -451,14 +575,14 @@ fn find_gauge(window: &mut UiWindow) -> UiFieldName {
             let document = &window.session.document;
             let is_long = |field: &UiWalkedField| {
                 let range = field.rows.row(document, field.setting).and_then(|row| row.range);
-                range.is_some_and(|(lowest, highest)| highest - lowest >= FINE_SPAN)
+                range.is_some_and(|(lowest, highest)| highest - lowest >= LONG_RANGE)
             };
             let is_gauge =
                 |field: &UiWalkedField| matches!(field.control, UiFieldControl::Gauge { .. });
             let found =
                 walked_fields(window).into_iter().find(|field| is_gauge(field) && is_long(field));
             if let Some(field) = found {
-                return field.name;
+                return field;
             }
         }
     }

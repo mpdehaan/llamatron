@@ -44,7 +44,10 @@ use crate::window::UiWindow;
 #[cfg(test)]
 mod tests;
 
-/// How much finer a drag with Shift held moves a gauge than the pointer moves.
+/// The steps of `[` and `]` a drag across a gauge's whole width moves it: twenty, as a percentage's fives take, at
+/// two-thirds of that pace (the user, 2026-12-14).
+const DRAG_STEPS_ACROSS: f64 = 20.0 * 2.0 / 3.0;
+/// How much slower a drag with Shift pressed steps a gauge.
 const FINE_DRAG: f64 = 10.0;
 
 /// What a person does to a field: steps it, clears it, types a digit into it, flips it, drags along it, or opens the
@@ -67,12 +70,12 @@ pub struct UiTypedDigits {
     steps_before: u64,
 }
 
-/// A drag along a gauge as it began: where the pointer was along the gauge, where the gauge stood, and the undo steps
-/// made before it, so that the drag is one step.
+/// A drag along a gauge as it began: where the pointer was along the gauge, the steps of `[` and `]` it has moved the
+/// gauge so far, and the undo steps made before it, so that the drag is one step.
 #[derive(Clone, Copy)]
 pub struct UiDragStart {
     pointer: f64,
-    place: f64,
+    moved: i64,
     steps_before: u64,
 }
 
@@ -266,28 +269,29 @@ impl UiWindow {
         self.change_field(edit, FieldEdit::Type(&text));
     }
 
-    /// A step of a drag along a gauge: the gauge goes to the place the pointer is at, or, with Shift held, moves a
-    /// tenth as far as the pointer from where it stood; every step after the first joins the drag's one undo step.
+    /// A step of a drag along a gauge: from the value it had where the drag began, the gauge moves the steps `[` and
+    /// `]` take, one for each share of its width the pointer has gone (`DRAG_STEPS_ACROSS`), a tenth as many with
+    /// Shift pressed; every step after the first joins the drag's one undo step.
     fn drag_gauge(&mut self, field: &UiFieldDescription, edit: &UiFieldEdit, step: UiDragStep) {
-        let UiFieldControl::Gauge { fraction, .. } = field.control else {
+        if !matches!(field.control, UiFieldControl::Gauge { .. }) {
             return;
-        };
+        }
         let steps = self.session.document.undo_step_count();
         let visit = self.trail.top_mut();
         let start = match visit.drag.filter(|_| step.phase != UiDragPhase::Start) {
             Some(start) => start,
-            None => UiDragStart { pointer: step.fraction, place: fraction, steps_before: steps },
+            None => UiDragStart { pointer: step.fraction, moved: 0, steps_before: steps },
         };
-        visit.drag = (step.phase != UiDragPhase::End).then_some(start);
-        if steps > start.steps_before {
-            self.session.document.continue_edit();
+        let pace =
+            if step.modifiers.shift { DRAG_STEPS_ACROSS / FINE_DRAG } else { DRAG_STEPS_ACROSS };
+        let moved = ((step.fraction - start.pointer) * pace).trunc() as i64;
+        visit.drag = (step.phase != UiDragPhase::End).then_some(UiDragStart { moved, ..start });
+        for _ in 0..(moved - start.moved).abs() {
+            if self.session.document.undo_step_count() > start.steps_before {
+                self.session.document.continue_edit();
+            }
+            self.change_field(edit, FieldEdit::Step((moved - start.moved).signum()));
         }
-        let place = if step.modifiers.shift {
-            start.place + (step.fraction - start.pointer) / FINE_DRAG
-        } else {
-            step.fraction
-        };
-        self.change_field(edit, FieldEdit::Place(place));
     }
 
     /// Open the box a field's value is typed in, titled as its prompt and holding its value: the object's own value

@@ -45,6 +45,12 @@ const FULL_PAGE: u32 = 800;
 /// The tab of a track's page with a gauge, and that gauge's label.
 const GAUGE_TAB: &str = "Musician";
 const GAUGE: &str = "Loudness";
+/// A switch on a track's page's first tab.
+const SWITCH: &str = "Mute";
+/// The keys that make the glass's type a size larger and smaller, and ESC, by the web engine's names.
+const LARGER_TYPE: &str = "Control+=";
+const SMALLER_TYPE: &str = "Control+-";
+const ESCAPE_KEY: &str = "Escape";
 
 /// A box's size, or a field's place, in the page's pixels.
 #[derive(Deserialize, Debug, PartialEq)]
@@ -72,9 +78,24 @@ struct UiDetailsCursorWords {
     sidebar: Option<String>,
 }
 
+/// A field as the glass shows it: its value's text, and whether a switch's square is on.
 #[derive(Deserialize)]
 struct UiDraggedValue {
     value: Option<String>,
+    is_on: bool,
+}
+
+/// Whether a dialog's box has the caret.
+#[derive(Deserialize)]
+struct UiBoxFocus {
+    is_box_focused: bool,
+}
+
+/// The size of the glass's type in pixels, and the layout rules broken.
+#[derive(Deserialize, Debug)]
+struct UiGlassType {
+    size: f64,
+    layout: Vec<String>,
 }
 
 /// A row of columns: whether columns lie past either end, and each column.
@@ -114,8 +135,11 @@ pub(crate) fn a_tracks_page(tour: &mut UiTour) {
     tour.stop();
     menus::tabs_that_do_not_fit_scroll_sideways_behind_a_chevron_at_each_end_that_has_more(tour);
     the_tab_boxs_text_arrows_show_only_where_it_is_taller_than_the_glass_and_scroll_it_a_line(tour);
+    a_click_on_a_switchs_square_flips_it_and_on_its_label_leaves_it(tour);
+    control_plus_and_minus_make_the_glasss_type_a_size_larger_and_smaller_breaking_no_rule(tour);
     a_click_on_another_tab_shows_it_and_the_tab_box_keeps_its_size(tour);
-    a_drag_along_a_gauge_sets_its_value_to_the_place_dragged_to(tour);
+    a_drag_along_a_gauge_moves_its_value(tour);
+    a_double_click_on_a_gauge_opens_its_box_with_the_caret_in_it(tour);
     stepping_a_gauge_through_its_range_moves_no_field(tour);
     a_tabs_columns_move_in_blocks_each_shown_whole_or_hidden_and_the_cursor_reaches_the_last(tour);
     a_click_where_nothing_is_to_be_clicked_gives_the_keys_to_the_page_or_the_sidebar_clicked(tour);
@@ -151,8 +175,43 @@ fn a_click_on_another_tab_shows_it_and_the_tab_box_keeps_its_size(tour: &mut UiT
     tour.expect(is_same, format!("the tab box changes from {before:?} to {after:?}"));
 }
 
-/// On the tab with the gauge, which starts in its middle.
-fn a_drag_along_a_gauge_sets_its_value_to_the_place_dragged_to(tour: &mut UiTour) {
+/// On a track's page's first tab, which has the switch Mute.
+fn a_click_on_a_switchs_square_flips_it_and_on_its_label_leaves_it(tour: &mut UiTour) {
+    let before: UiDraggedValue = tour.ask(&UiDoorStep::Field { label: SWITCH.into() });
+    tour.click(SWITCH);
+    let clicked: UiDraggedValue = tour.ask(&UiDoorStep::Field { label: SWITCH.into() });
+    tour.expect(clicked.is_on == before.is_on, "a click on the switch's label flips it");
+    let flipped: UiDraggedValue = tour.ask(&UiDoorStep::ClickToggle { label: SWITCH.into() });
+    tour.expect(flipped.is_on != before.is_on, "a click on the switch's square leaves it");
+    let _: UiDraggedValue = tour.ask(&UiDoorStep::ClickToggle { label: SWITCH.into() });
+}
+
+fn control_plus_and_minus_make_the_glasss_type_a_size_larger_and_smaller_breaking_no_rule(
+    tour: &mut UiTour,
+) {
+    let before: UiGlassType = tour.ask(&UiDoorStep::GlassType);
+    tour.press(&[LARGER_TYPE]);
+    let larger: UiGlassType = tour.ask(&UiDoorStep::GlassType);
+    tour.expect(larger.size > before.size, format!("{LARGER_TYPE} makes {before:?} {larger:?}"));
+    tour.expect(larger.layout.is_empty(), format!("the larger type breaks {:?}", larger.layout));
+    tour.press(&[SMALLER_TYPE, SMALLER_TYPE]);
+    let smaller: UiGlassType = tour.ask(&UiDoorStep::GlassType);
+    tour.expect(smaller.size < before.size, format!("{SMALLER_TYPE} makes {before:?} {smaller:?}"));
+    tour.expect(smaller.layout.is_empty(), format!("the smaller type breaks {:?}", smaller.layout));
+    tour.press(&[LARGER_TYPE]);
+}
+
+/// On the tab with the gauge.
+fn a_double_click_on_a_gauge_opens_its_box_with_the_caret_in_it(tour: &mut UiTour) {
+    let focus: UiBoxFocus = tour.ask(&UiDoorStep::DoubleClick { text: GAUGE.into() });
+    tour.expect(focus.is_box_focused, format!("a double click on {GAUGE} gives its box the caret"));
+    tour.press(&[ESCAPE_KEY]);
+}
+
+/// On the tab with the gauge, which starts in its middle: the drag moves its value by steps from there.
+fn a_drag_along_a_gauge_moves_its_value(tour: &mut UiTour) {
+    // A click on the gauge brings its column into the glass, its columns moving in blocks.
+    tour.click(GAUGE);
     let before: UiDraggedValue = tour.ask(&UiDoorStep::Field { label: GAUGE.into() });
     let step = UiDoorStep::Drag { label: GAUGE.into(), to: DRAGGED_TO, moves: DRAG_MOVES };
     let dragged: UiDraggedValue = tour.ask(&step);

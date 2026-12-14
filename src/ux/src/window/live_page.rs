@@ -6,9 +6,9 @@
 //! move along the page's places, and Left and Right along its row of tabs, showing each; PgUp and PgDn show the tab
 //! before or after; ENTER and a click on a choice field open its picker where its choices are known; ENTER and a double
 //! click on a row of a clip's patterns open that pattern. On a field, `[` and `]` step it, `Bksp` clears it, digits
-//! type a number, ENTER, Space or a click flips a switch, ENTER opens the box a value is typed in, and a drag moves a
-//! gauge; `N` opens the box that renames what the page shows (`field_edit`). The cursor on a kit's voice's name chooses
-//! that voice.
+//! type a number, ENTER, Space or a click on its square (the page's Toggle) flips a switch, ENTER and a double click on
+//! a gauge open the box a value is typed in, and a drag moves a gauge; `N` opens the box that renames what the page
+//! shows (`field_edit`). The cursor on a kit's voice's name chooses that voice.
 
 use crate::description::details::{UiDetailsDescription, UiFieldControl, UiFieldEdit};
 use crate::keys::constants::{
@@ -64,9 +64,12 @@ fn move_of(
             }
         }
         UiPageInput::Click(place @ UiCursorPlace::Field(name), UiClickCount::Single) => {
-            let flipped = is_toggle(details, name).then(|| edit(name, UiFieldInput::Flip));
-            let chosen = picked(details, name).or(flipped);
-            chosen.unwrap_or_else(|| UiPageMove::Cursor(place.clone()))
+            picked(details, name).unwrap_or_else(|| UiPageMove::Cursor(place.clone()))
+        }
+        UiPageInput::Click(UiCursorPlace::Field(name), UiClickCount::Double)
+            if is_gauge(details, name) =>
+        {
+            edit(name, UiFieldInput::Prompt)
         }
         UiPageInput::Click(place @ UiCursorPlace::Row(_), UiClickCount::Double) => {
             opened_from_list(details, place)
@@ -126,9 +129,9 @@ fn digit_of(key: &str) -> Option<char> {
     characters.next().is_none().then_some(digit)
 }
 
-/// Whether a named field is a switch.
-pub(crate) fn is_toggle(details: &UiDetailsDescription, name: &UiFieldName) -> bool {
-    details.field(name).is_some_and(|field| matches!(field.control, UiFieldControl::Toggle { .. }))
+/// Whether a named field is a gauge.
+fn is_gauge(details: &UiDetailsDescription, name: &UiFieldName) -> bool {
+    details.field(name).is_some_and(|field| matches!(field.control, UiFieldControl::Gauge { .. }))
 }
 
 /// The box that renames what the page shows, opened from its name field wherever the cursor is; nothing on a page

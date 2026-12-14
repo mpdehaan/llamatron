@@ -3,7 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The page's one listener for keys, one for pointers and one for text typed. Each input goes to Rust as it is,
 // naming the target or the action found on the element; nothing here decides what an input means. A scroll arrow and
-// a chevron of tabs or of columns alone stay on the page, since how far an area is scrolled is the page's. A click
+// a chevron of tabs or of columns alone stay on the page, since how far an area is scrolled is the page's, as do
+// Control or Command with + and -, which make the page's glass's type a size larger or smaller. A button on a target,
+// such as a switch's square, is pressed once the click has put the cursor on its target. A click
 // anywhere in the page or the sidebar gives that region the keys: Rust gives them on a target, and the region is sent
 // first anywhere else (a button, the filter box, a blank place) but on a scroll arrow or chevron (1245). The web
 // engine's own handling of a key is stopped (moving focus, scrolling, going back), except a Command chord's, which the menu bar
@@ -79,7 +81,32 @@ const OPEN_DIALOG = '.subwindow';
  * the dialog's answers, which the arrows and ENTER then choose. */
 const AREA_LEAVING_KEY = 'Tab';
 
+/** The sizes of the page's glass's type, as shares of the size its tokens declare, that Control or Command with + and -
+ * step through; it starts one step above that size. */
+const GLASS_SCALES = [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6];
+let glassScale = GLASS_SCALES.indexOf(1.1);
+const LARGER_KEYS = ['=', '+'];
+const SMALLER_KEYS = ['-', '_'];
+const GLASS_SCALE = '--page-glass-scale';
+
+function showGlassScale(): void {
+  document.documentElement.style.setProperty(GLASS_SCALE, String(GLASS_SCALES[glassScale]));
+}
+
+/** Control or Command with + or -: the page's glass's type a size larger or smaller; false for any other key. */
+function scaleGlass(event: KeyboardEvent): boolean {
+  const by = LARGER_KEYS.includes(event.key) ? 1 : SMALLER_KEYS.includes(event.key) ? -1 : 0;
+  if (by === 0 || !(event.ctrlKey || event.metaKey)) return false;
+  glassScale = Math.min(GLASS_SCALES.length - 1, Math.max(0, glassScale + by));
+  showGlassScale();
+  return true;
+}
+
 function onKey(event: KeyboardEvent): void {
+  if (scaleGlass(event)) {
+    event.preventDefault();
+    return;
+  }
   const isArea = event.target instanceof HTMLTextAreaElement;
   if (isArea && event.key === AREA_LEAVING_KEY) {
     event.preventDefault();
@@ -103,10 +130,12 @@ function targetId(element: HTMLElement): UiTargetId {
   return Number(element.dataset.target);
 }
 
-/** A drag in progress: the target it began on, where it began, whether a step was sent, whether a step's answer or a
- * frame is awaited, and the pointer's latest move not yet sent. */
+/** A drag in progress: the target it began on and its box then, which the steps are measured along even where the
+ * target is drawn again, where it began, whether a step was sent, whether a step's answer or a frame is awaited, and
+ * the pointer's latest move not yet sent. */
 type Drag = {
   element: HTMLElement;
+  box: DOMRect;
   startY: number;
   isMoving: boolean;
   isWaiting: boolean;
@@ -116,14 +145,13 @@ type Drag = {
 let drag: Drag | null = null;
 
 function dragStep(phase: UiDragPhase, event: PointerEvent): UiUserInput {
-  const { element, startY } = drag!;
-  const box = element.getBoundingClientRect();
+  const { element, box, startY } = drag!;
   const over = targetElement(document.elementFromPoint(event.clientX, event.clientY));
   return {
     kind: 'Drag',
     target: targetId(element),
     phase,
-    fraction: Math.min(1, Math.max(0, (event.clientX - box.left) / box.width)),
+    fraction: (event.clientX - box.left) / box.width,
     rows: Math.round((event.clientY - startY) / box.height),
     over: over ? targetId(over) : null,
     modifiers: modifiers(event),
@@ -188,7 +216,8 @@ function onPointerDown(event: PointerEvent): void {
   const element = targetElement(target);
   if (region && (!element || isTextBox(target))) send({ kind: 'Region', region });
   if (isTextBox(target)) return;
-  if (pressButton(target)) {
+  const isButtonOnTarget = event.button === MAIN_BUTTON && (element?.contains(target.closest('[data-action]')) ?? false);
+  if (!isButtonOnTarget && pressButton(target)) {
     event.preventDefault();
     return;
   }
@@ -197,8 +226,14 @@ function onPointerDown(event: PointerEvent): void {
   const button = event.button === SECONDARY_BUTTON ? 'Secondary' : 'Main';
   const clicks = event.detail >= DOUBLE_CLICK ? 'Double' : 'Single';
   send({ kind: 'Pointer', target: targetId(element), button, clicks, modifiers: modifiers(event) });
-  if (event.button !== MAIN_BUTTON) return;
-  drag = { element, startY: event.clientY, isMoving: false, isWaiting: false, isFrameAsked: false, waiting: null };
+  if (isButtonOnTarget) {
+    pressButton(target);
+    return;
+  }
+  // A double click opens what it opens, a gauge's box among them, and starts no drag.
+  if (event.button !== MAIN_BUTTON || clicks === 'Double') return;
+  const box = element.getBoundingClientRect();
+  drag = { element, box, startY: event.clientY, isMoving: false, isWaiting: false, isFrameAsked: false, waiting: null };
   element.setPointerCapture(event.pointerId);
 }
 
@@ -244,6 +279,7 @@ function onTyped(event: Event): void {
 }
 
 export function listenForInputs(): void {
+  showGlassScale();
   window.addEventListener('keydown', onKey, { capture: true });
   window.addEventListener('input', onTyped);
   window.addEventListener('pointerdown', onPointerDown);

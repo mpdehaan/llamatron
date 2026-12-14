@@ -20,15 +20,16 @@ function padding(value: string): number {
   return Number.parseFloat(value) || 0;
 }
 
-/** Scroll an area the least that shows the whole of one element inside it. */
+/** Scroll an area the least that shows the whole of one element inside it, inside its borders, by whole pixels. */
 export function keepInView(area: HTMLElement, element: HTMLElement): void {
   const style = getComputedStyle(area);
   const box = area.getBoundingClientRect();
   const place = element.getBoundingClientRect();
-  const top = box.top + padding(style.scrollPaddingTop);
+  const top = box.top + padding(style.borderTopWidth) + padding(style.scrollPaddingTop);
+  const bottom = box.bottom - padding(style.borderBottomWidth);
   const left = box.left + padding(style.scrollPaddingLeft);
-  if (place.top < top) area.scrollTop -= top - place.top;
-  else if (place.bottom > box.bottom) area.scrollTop += place.bottom - box.bottom;
+  if (place.top < top) area.scrollTop -= Math.ceil(top - place.top);
+  else if (place.bottom > bottom) area.scrollTop += Math.ceil(place.bottom - bottom);
   if (place.left < left) area.scrollLeft -= left - place.left;
   else if (place.right > box.right) area.scrollLeft += place.right - box.right;
 }

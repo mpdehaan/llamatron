@@ -2,7 +2,9 @@
 /* Copyright (C) 2026  Michael DeHaan */
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* The one place a color, a size, a font or a shadow is named; every other style sheet reads these. The fonts are
-   named by their part on the page, each in fonts/ with its license file. */
+   named by their part on the page, each in fonts/ with its license file. Every name is declared again on the page's
+   glass, so that its type and what is measured by it scale there alone by --glass-scale, which Control or Command
+   with + and - step (input.ts). */
 
 @font-face {
   font-family: 'labels';
@@ -28,7 +30,9 @@
   src: url('/glass/glass-400.woff2') format('woff2');
 }
 
-:root {
+:root,
+.glass-stack {
+  --glass-scale: 1;
   /* The case, pure black, the top bar, the sidebar, the page and the info bar set into it in the same black, with no
      line between them. */
   --case: #000000;
@@ -68,16 +72,16 @@
   --number-size: calc(var(--glass-size) * var(--glass-advance) / var(--number-advance));
   --number-weight: 700;
   --number-ink: #e3e7ec;
-  --glass-size: 20px;
+  --glass-size: calc(20px * var(--glass-scale));
   /* Tabs on the glass, a little larger than its text and taller than its lines. */
-  --tab-size: 23px;
-  --tab-line: 32px;
+  --tab-size: calc(23px * var(--glass-scale));
+  --tab-line: calc(32px * var(--glass-scale));
   /* A drawing as the terminal draws it: a type whose every character, box and block characters included, is one
      cell. Its box characters reach 1.52 of its size up and down and its blocks 1.32 (18.5px), so lines no taller than
      the blocks meet with no gap, a whole pixel each. */
   --font-grid: var(--font-numbers);
-  --grid-size: 14px;
-  --grid-line: 18px;
+  --grid-size: calc(14px * var(--glass-scale));
+  --grid-line: calc(18px * var(--glass-scale));
 
   /* Color means something: amber for the cursor and the selection, green for on or playing, red only for hot. */
   --amber-light: #ffd08a;
@@ -119,10 +123,14 @@
   );
   --glass-corner: 6px;
   --glass-padding: 24px;
-  --glass-line: 24px;
+  --glass-line: calc(24px * var(--glass-scale));
   /* One character cell of the glass's pixel type, the unit every measure from Rust counts in. */
   --glass-cell: 1ch;
   --glass-cell-gap: 1ch;
+  /* Between a field's label and its value, more than the cell gap, so that a column's values read apart from its
+     labels; and the line at each column's left edge, which shows where a column starts. */
+  --label-value-gap: 5ch;
+  --column-rule: var(--hairline) solid var(--glass-ink);
   --glass-column-gap: 4ch;
   /* The margin each side of a tab box where a row of columns' chevrons stand. */
   --column-chevron-width: 2ch;
@@ -131,8 +139,8 @@
   --marks-width: 6ch;
   --mark-size: 0.4em;
   --chevron-stroke: 2px;
-  /* A toggle fills one character cell, as the program's own toggle marks do. */
-  --toggle-size: 1ch;
+  /* A toggle's square, a character and a half wide, large enough to click and to see its mark. */
+  --toggle-size: 1.5ch;
   --gauge-cells: 10;
   --gauge-segment-gap: 2px;
   --gauge-height: calc(var(--glass-size) * 0.6);
@@ -223,7 +231,7 @@
      width of a key's cell, so that the cells line up in columns across the lines, and the gaps between its cells and
      under its rule. Its number of lines comes with its description. */
   --legend-size: var(--glass-size);
-  --legend-line: 25px;
+  --legend-line: calc(25px * var(--glass-scale));
   --legend-cell: calc(var(--glass-cell) * 21);
   --legend-gap: calc(var(--glass-cell) * 1.4);
   --legend-rule-gap: calc(var(--gap) / 2);
@@ -273,6 +281,10 @@
   --power-ink: var(--blue-solo);
   --power-glow: 0 0 6px var(--blue-solo), 0 0 14px var(--blue-solo);
   --flicker-time: 70ms;
+}
+
+.glass-stack {
+  --glass-scale: var(--page-glass-scale, 1);
 }
 
 /* Each page's color, from the tracker's own (src/tracker/src/screen/themes.rs). The color shows only in the stripe in

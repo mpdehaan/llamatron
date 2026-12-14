@@ -14,6 +14,7 @@ import { Look } from '../looks/Look';
 import { List } from '../looks/List';
 import { ButtonBar } from '../widgets/ButtonBar';
 import { GlassTabs } from '../widgets/GlassTabs';
+import { keepInView } from '../widgets/scrolling';
 
 /** The glass around a dialog, a click on which closes the dialog as ESC does. */
 const SHADE = 'subwindow-shade';
@@ -94,6 +95,12 @@ export function Dropdown({ subwindow }: { subwindow: UiSubwindowDescription | nu
     const found = anchor === null ? null : anchorOf(anchor);
     if (frame.current && found) place(frame.current, found);
   });
+  // The cursor's row brought into view as the keys move it past the rows shown; the pointer scrolls it freely between.
+  const cursor = subwindow?.state === 'Dropdown' ? subwindow.list.cursor : null;
+  useLayoutEffect(() => {
+    const row = frame.current?.querySelector<HTMLElement>(`[data-target="${cursor}"]`);
+    if (frame.current && row) keepInView(frame.current, row);
+  }, [cursor]);
   if (subwindow?.state !== 'Dropdown' || anchor === null) return null;
   return (
     <div
