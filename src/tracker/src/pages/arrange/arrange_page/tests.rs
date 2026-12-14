@@ -262,16 +262,12 @@ fn every_track_can_be_deleted_and_each_group_added_to_again() {
 }
 
 #[test]
-fn a_new_set_and_a_new_song_have_one_main_track_and_no_drums() {
+fn a_new_song_has_one_main_track_and_no_drums() {
     let mut tracker = Tracker::new(empty_set());
     let second = "second";
-    let one_main_track = |tracker: &Tracker| {
-        let song = tracker.app.session.document.song();
-        song.melodic_count() == 1 && song.tracks().len() == 1
-    };
-    assert!(one_main_track(&tracker));
     tracker.app.session.document.add_song(second).expect("the song");
-    assert!(one_main_track(&tracker));
+    let song = tracker.app.session.document.song();
+    assert!(song.melodic_count() == 1 && song.tracks().len() == 1);
 }
 
 #[test]

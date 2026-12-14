@@ -4,6 +4,7 @@
 //! Builds a new set.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
     ClipSlotWords, FileLayout, PatternRowWords, PatternWords, ScaleWords, SetSectionWords,
@@ -31,23 +32,31 @@ fn first_name(template: &str, word: &str) -> String {
 
 struct NewSongNames<'a> {
     main: &'a str,
+    drum: &'a str,
     scene: &'a str,
     pattern: &'a str,
     scale: &'a str,
 }
 
 fn new_song(song_names: &NewSongNames<'_>) -> Data {
-    let NewSongNames { main, scene, pattern, scale } = *song_names;
+    let NewSongNames { main, drum, scene, pattern, scale } = *song_names;
     Data::map_of(vec![
         (FileLayout::NAME, Data::text(names::MSG_DEFAULT_SONG_NAME)),
         (SongWords::TEMPO, Data::Whole(i128::from(DEFAULT_TEMPO))),
         (SongWords::SCALE, Data::text(scale)),
         (
             SetSectionWords::TRACKS,
-            Data::List(vec![Data::map_of(vec![
-                (FileLayout::NAME, Data::text(main)),
-                (TrackWords::INSTRUMENT, Instrument::starting(TrackType::Normal).to_data()),
-            ])]),
+            Data::List(vec![
+                Data::map_of(vec![
+                    (FileLayout::NAME, Data::text(main)),
+                    (TrackWords::INSTRUMENT, Instrument::starting(TrackType::Normal).to_data()),
+                ]),
+                Data::map_of(vec![
+                    (FileLayout::NAME, Data::text(drum)),
+                    (TrackWords::TRACK_TYPE, Data::text(TrackType::Kit.word())),
+                    (TrackWords::INSTRUMENT, Instrument::starting(TrackType::Kit).to_data()),
+                ]),
+            ]),
         ),
         (
             SetSectionWords::SCENES,
@@ -70,10 +79,12 @@ pub(crate) fn new_set() -> Result<Setlist, String> {
     let pattern = first_name(names::MSG_NUMBERED_NAME, names::MSG_NEW_PATTERN_WORD);
     let scene = first_name(names::MSG_NUMBERED_NAME, names::MSG_NEW_SCENE_WORD);
     let main = first_name(names::MSG_JOINED_NUMBERED_NAME, names::MSG_NEW_MAIN_TRACK_WORD);
+    let drum = first_name(names::MSG_JOINED_NUMBERED_NAME, names::MSG_NEW_DRUM_TRACK_WORD);
     let degrees = (0..STEPS)
         .map(|step| if step % STEPS_PER_BEAT == 0 { Data::Whole(ROOT_DEGREE) } else { Data::Null })
         .collect();
-    let song_names = NewSongNames { main: &main, scene: &scene, pattern: &pattern, scale: &scale };
+    let song_names =
+        NewSongNames { main: &main, drum: &drum, scene: &scene, pattern: &pattern, scale: &scale };
     let song = new_song(&song_names);
     let set = Data::map_of(vec![
         (SetlistWords::STEP_SIZE, Data::text(DEFAULT_STEP_SIZE)),
@@ -100,4 +111,19 @@ pub(crate) fn new_set() -> Result<Setlist, String> {
         (SetSectionWords::SONGS, Data::List(vec![song])),
     ]);
     Setlist::read_data(set).map_err(|error| error.message)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::new_set;
+
+    /// A new set's song starts with a melodic track and a drum track beside it, so that both kinds show.
+    #[test]
+    fn a_new_set_starts_with_a_melodic_track_and_a_drum_track() {
+        let set = new_set().expect("a new set reads");
+        let name = set.song_names()[0].to_string();
+        let song = set.song(&name).expect("its song");
+        let drums: Vec<bool> = song.tracks().iter().map(|(_, track)| track.is_drum()).collect();
+        assert_eq!(drums, [false, true]);
+    }
 }
