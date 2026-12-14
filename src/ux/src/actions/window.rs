@@ -196,7 +196,7 @@ pub static ACTIONS: [UiUserAction; 36] = [
 /// The standing of Play or of Listen: on a page that has something of its own to listen to, Listen stands in Play's
 /// place; lit while something plays.
 fn play_standing(window: &UiWindow, action: UiActionId) -> UiActionStanding {
-    let listens = window.page_address().is_listened_to();
+    let listens = window.is_listened_to();
     if listens != (action == UiActionId::Listen) {
         UiActionStanding::Absent
     } else if window.is_playing() {

@@ -2,17 +2,26 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What a person starts playing, as every front end starts it: the song from a scene, a clip on its own once or looped
-//! to listen to it, each refused where nothing can play and answered with what to say; and the ticks that keep what
-//! plays ahead.
+//! to listen to it, a pattern or an instrument listened to on its own, each refused where nothing can play and answered
+//! with what to say; and the ticks that keep what plays ahead.
 
+use llamatron_model::objects::instrument_owner::instrument_label;
+use llamatron_model::objects::instrument_previews::preview_instrument;
 use llamatron_strings::{errors, messages, shown};
 
 use crate::document::listened_instrument::instrument_key;
 use crate::playback::realtime::player::ClipLaunch;
-use crate::playback::realtime::preview::PatternPreview;
+use crate::playback::realtime::preview::{PatternPreview, PatternToHear};
 use crate::playback::realtime::transport::PlayRefusal;
 use crate::prelude::*;
 use crate::set_session::SetSession;
+
+/// Why a Listen did not start: refused before it began, as a status line tells, or failing to play, as a dialog tells.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ListenRefusal {
+    Refused(String),
+    CannotPlay(String),
+}
 
 impl SetSession {
     /// Start something playing: refused where nothing can play or it does not start; else every preview stopped and
@@ -88,6 +97,37 @@ impl SetSession {
         let scene = self.document.song().scenes().get(index);
         let clip = scene.and_then(|scene| scene.clip_slot(track));
         clip.map(|clip| clip.display_name()).unwrap_or_default()
+    }
+
+    /// Listen to a pattern on its own, again and again, as every front end's Listen does: an instrument's preview pattern
+    /// through its instrument, any other through the instrument it is heard on; answered with what to say.
+    pub fn listen_to_pattern(&mut self, listened: &PatternToHear) -> Result<String, ListenRefusal> {
+        let pattern = listened.pattern.as_str();
+        if let Some(instrument) = preview_instrument(pattern) {
+            return self.listen_to_instrument(instrument);
+        }
+        if let Some(refusal) = PatternPreview::refusal(&self.document, listened) {
+            return Err(ListenRefusal::Refused(refusal));
+        }
+        self.preview.play_pattern(&self.document, listened).map_err(ListenRefusal::CannotPlay)?;
+        Ok(match self.preview.scale() {
+            None => named(messages::MSG_LISTENING_TO_PATTERN, &[(fill::NAME, pattern.into())]),
+            Some(scale) => named(
+                messages::MSG_LISTENING_IN_SCALE,
+                &[(fill::NAME, pattern.into()), (fill::SCALE, scale.into())],
+            ),
+        })
+    }
+
+    /// Listen to an instrument through its preview pattern, again and again; answered with what to say.
+    pub fn listen_to_instrument(&mut self, instrument: &str) -> Result<String, ListenRefusal> {
+        if let Some(refusal) = PatternPreview::instrument_refusal(&self.document, instrument) {
+            return Err(ListenRefusal::Refused(refusal));
+        }
+        let played = self.preview.play_instrument(&self.document, instrument);
+        played.map_err(ListenRefusal::CannotPlay)?;
+        let name = instrument_label(instrument);
+        Ok(named(messages::MSG_LISTENING_TO_INSTRUMENT, &[(fill::NAME, name.into())]))
     }
 
     /// Stop every preview, leaving a song that plays from Arrange alone.

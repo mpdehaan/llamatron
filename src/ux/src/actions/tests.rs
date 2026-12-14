@@ -15,7 +15,7 @@ use llamatron_strings::text::window::{
     MSG_WINDOW_STEPS,
 };
 
-use crate::actions::bars::{bar_actions, ALL_BARS, TOP_BAR_WIZARD};
+use crate::actions::bars::{bar_actions, ALL_BARS, LISTEN_BUTTONS, TOP_BAR_WIZARD};
 use crate::actions::menus::{exports, UiMenu, UiMenuEntry, UiSystemItem, MENU_BAR};
 use crate::actions::{
     action_for, find, standing, taking_keys, UiActionId, UiActionOwner, UiActionStanding,
@@ -61,11 +61,16 @@ fn listed() -> Vec<UiActionId> {
 }
 
 /// Every action a bar or a menu lists is in the table, and listed once among the bars and once among the menus (the
-/// keys list is both the top bar's Keys button and the Help menu's item, the user, 1269).
+/// keys list is both the top bar's Keys button and the Help menu's item, the user, 1269); the Listen and Stop under a
+/// page repeat the top bar's on purpose, so that a person finds them (the user, 2026-12-13).
 #[test]
 fn every_action_a_bar_or_menu_lists_is_in_the_table_once_and_every_other_has_a_key() {
     let listed = listed();
-    let bars: Vec<UiActionId> = bar_actions().collect();
+    let bars: Vec<UiActionId> = ALL_BARS
+        .into_iter()
+        .filter(|bar| *bar != LISTEN_BUTTONS)
+        .flat_map(|bar| bar.iter().copied().flatten().copied())
+        .collect();
     let menus: Vec<UiActionId> = MENU_BAR.iter().flat_map(UiMenu::actions).collect();
     for id in &listed {
         assert!(find(*id).is_some(), "{id:?} is listed but in no owner's table");

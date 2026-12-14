@@ -3,8 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::track;
 use llamatron_session::testing::fixtures;
+use llamatron_strings::text::labels;
 use llamatron_strings::text::window::ActionTitle;
 
 use super::*;
@@ -878,4 +880,58 @@ fn enter_on_every_top_bar_button_does_what_a_click_does() {
         assert_eq!(kinds.0, kinds.1, "{id:?}");
         assert_eq!(by_keys.notice, clicked.notice, "{id:?}");
     }
+}
+
+/// The page buttons a window describes now, by their actions.
+fn page_buttons(window: &mut UiWindow) -> Vec<UiActionId> {
+    window.described.page = None;
+    match window.description().page {
+        Some(UiPageDescription::Details(details)) => {
+            details.buttons.iter().map(|button| button.action).collect()
+        }
+        _ => Vec::new(),
+    }
+}
+
+/// Every page listened to stands Listen and Stop under it, which listen to it and stop it, as L does: each clip's page,
+/// each pattern's and each track's Instrument side on the captures' set; a page of nothing to listen to has neither.
+#[test]
+fn listen_and_stop_stand_under_every_page_listened_to_and_listen_and_stop() {
+    let mut window = UiWindow::default();
+    let song = window.session.document.song();
+    let tracks: Vec<String> = song.track_names().into_iter().map(str::to_string).collect();
+    let mut clips = Vec::new();
+    for (index, held) in song.scenes().iter().enumerate() {
+        let scene = song.scene_name(index);
+        for track in tracks.iter().filter(|track| held.clip_slot(track).is_some()) {
+            clips.push(UiPageAddress::Clip { track: track.clone(), scene: scene.clone() });
+        }
+    }
+    let patterns = window.session.document.names_of(SetSectionWords::PATTERNS);
+    let patterns =
+        patterns.into_iter().map(|name| UiPageAddress::Item { mode: UiModeId::Patterns, name });
+    let sides = tracks.iter().map(|track| UiPageAddress::Track { track: track.clone() });
+    let mut walked = 0;
+    for address in clips.into_iter().chain(patterns).chain(sides) {
+        window.show_arrange();
+        assert!(window.open(address.clone()), "{address:?} opens");
+        if matches!(address, UiPageAddress::Track { .. }) {
+            window.trail.top_mut().tab = Some(labels::MSG_INSTRUMENT_SIDE.to_string());
+        }
+        let buttons = page_buttons(&mut window);
+        assert!(
+            buttons.ends_with(&[UiActionId::Listen, UiActionId::Stop]),
+            "{address:?}: {buttons:?}"
+        );
+        window.perform(choose(UiActionId::Listen));
+        assert!(window.is_playing(), "{address:?}: Listen plays: {}", window.notice.text);
+        window.perform(choose(UiActionId::Stop));
+        assert!(!window.is_playing(), "{address:?}: Stop stops");
+        walked += 1;
+    }
+    assert!(walked > tracks.len(), "the walk met every side and the clips and patterns");
+    window.show_arrange();
+    window.perform(choose(UiActionId::SongSettings));
+    let buttons = page_buttons(&mut window);
+    assert!(!buttons.contains(&UiActionId::Listen), "the song's page has nothing to listen to");
 }

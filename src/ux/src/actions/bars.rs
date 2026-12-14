@@ -68,7 +68,7 @@ pub static SONG_PAGE_BUTTONS: UiBarGroups = &[&[UiActionId::SaveSong, UiActionId
 pub static CONFIRM_BUTTONS: UiBarGroups = &[&[UiActionId::Yes, UiActionId::No]];
 
 /// Every bar of buttons.
-pub const ALL_BARS: [UiBarGroups; 10] = [
+pub const ALL_BARS: [UiBarGroups; 11] = [
     TOP_BAR_POWER,
     TOP_BAR_SET,
     TOP_BAR_SONG,
@@ -79,7 +79,12 @@ pub const ALL_BARS: [UiBarGroups; 10] = [
     DIALOG_BUTTONS,
     SONG_PAGE_BUTTONS,
     CONFIRM_BUTTONS,
+    LISTEN_BUTTONS,
 ];
+
+/// The buttons under a page that has something of its own to listen to, a clip's, a pattern's or an instrument's: Listen
+/// and Stop, the top bar's own, repeated on the glass so that a person finds them there (the user, 2026-12-13).
+pub static LISTEN_BUTTONS: UiBarGroups = &[&[UiActionId::Listen, UiActionId::Stop]];
 
 /// Every action a bar lists, as many times as it lists it.
 pub fn bar_actions() -> impl Iterator<Item = UiActionId> {

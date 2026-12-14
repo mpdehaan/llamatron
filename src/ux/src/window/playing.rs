@@ -5,14 +5,19 @@
 //! by where the person is, Stop, Silence, and the ticks between inputs that keep what plays ahead; what the info bar
 //! then says, a refusal lit.
 
+use llamatron_session::document::listened_instrument::instrument_key;
+use llamatron_session::playback::launches::ListenRefusal;
+use llamatron_session::playback::realtime::preview::PatternToHear;
 use llamatron_session::playback::realtime::transport::PlayRefusal;
 use llamatron_strings::named;
-use llamatron_strings::text::errors::ERR_PLAYBACK_ENDED;
+use llamatron_strings::text::errors::{ERR_CANT_PLAY_TITLE, ERR_PLAYBACK_ENDED};
 use llamatron_strings::text::fill;
 use llamatron_strings::text::messages::{MSG_LIST_JOIN, MSG_STOPPED};
-use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_REFUSAL};
+use llamatron_strings::text::window::MSG_WINDOW_REFUSAL;
 
+use crate::actions::instrument::is_on_instrument_side;
 use crate::description::info_bar::UiInfoBarDescription;
+use crate::description::sidebar::UiModeId;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::page_address::UiPageAddress;
 use crate::window::UiWindow;
@@ -26,10 +31,17 @@ impl UiWindow {
         self.session.transport.is_playing() || self.session.preview.is_playing()
     }
 
+    /// Whether the page shown has something of its own to listen to, so that Play listens to it and Listen and Stop
+    /// stand under it: a clip's, a pattern's, or a track's on its Instrument side.
+    pub(crate) fn is_listened_to(&self) -> bool {
+        self.page_address().is_listened_to() || is_on_instrument_side(self)
+    }
+
     /// Play by where the person is, as the tracker's Space and Listen do. On Arrange: the song from the scene the
     /// cursor is on; the clip the cursor is on, once on its own, and nothing on an empty cell; anywhere else the song
     /// from its first scene. On a scene's page, the song from that scene; on a clip's page, the clip looped on its own
-    /// to listen to it; on a pattern's page, not built yet; on any other page, the song from its first scene.
+    /// to listen to it; on a pattern's page, the pattern looped on its own; on a track's Instrument side, its
+    /// instrument through its preview pattern; on any other page, the song from its first scene.
     pub(crate) fn play(&mut self) {
         let started = match self.page_address().clone() {
             UiPageAddress::Arrange => match self.trail.top().cursor.clone() {
@@ -41,9 +53,17 @@ impl UiWindow {
             },
             UiPageAddress::Scene { scene } => self.play_from_scene_named(&scene),
             UiPageAddress::Clip { track, scene } => self.listen_to_clip(&scene, &track),
-            address if address.is_pattern() => {
-                self.say_not_built(ActionTitle::LISTEN);
-                None
+            UiPageAddress::Item { mode: UiModeId::Patterns, name } => {
+                let listened = PatternToHear { pattern: name, opened_track: None };
+                let started = self.session.listen_to_pattern(&listened);
+                self.listened(started)
+            }
+            UiPageAddress::Track { track } if is_on_instrument_side(self) => {
+                let document = &self.session.document;
+                let song = document.current_song_name();
+                let instrument = instrument_key(document.setlist(), song, &track);
+                let started = instrument.map(|key| self.session.listen_to_instrument(&key));
+                started.and_then(|started| self.listened(started))
             }
             _ => Some(self.session.play_from_scene(FIRST_SCENE)),
         };
@@ -100,6 +120,25 @@ impl UiWindow {
             return None;
         }
         Some(self.session.listen_to_clip(index, track))
+    }
+
+    /// A Listen of a pattern or an instrument as Play answers it: refused before it began, lit in the info bar at once;
+    /// failing to play, as a refusal to play.
+    fn listened(
+        &mut self,
+        started: Result<String, ListenRefusal>,
+    ) -> Option<Result<String, PlayRefusal>> {
+        match started {
+            Ok(said) => Some(Ok(said)),
+            Err(ListenRefusal::Refused(refusal)) => {
+                self.show_failure(refusal);
+                None
+            }
+            Err(ListenRefusal::CannotPlay(problem)) => Some(Err(PlayRefusal {
+                title: ERR_CANT_PLAY_TITLE.to_string(),
+                lines: vec![problem],
+            })),
+        }
     }
 
     /// The place of a scene of the current song, by its name.

@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Plays a pattern, an instrument or a clip on its own, to listen to it.
 
-use llamatron_model::objects::instrument_owner::instrument_label;
 use llamatron_model::objects::instrument_previews::preview_instrument;
-use llamatron_session::playback::realtime::preview::{PatternPreview, PatternToHear};
+use llamatron_session::playback::launches::ListenRefusal;
+use llamatron_session::playback::realtime::preview::PatternToHear;
 use llamatron_strings::{errors, legends, messages};
 
 use crate::dialogs::MessageDialog;
@@ -44,29 +44,18 @@ pub(crate) fn pattern_listen_key(app: &App, pattern: &str) -> ListenKey {
 }
 
 pub(crate) fn listen_to_pattern(app: &mut App, listened: &PatternToHear) {
-    let pattern = listened.pattern.as_str();
-    if let Some(instrument) = preview_instrument(pattern) {
-        let instrument = instrument.to_string();
-        listen_to_instrument(app, &instrument);
-        return;
+    let started = app.session.listen_to_pattern(listened);
+    tell_listening(app, started);
+}
+
+/// What a Listen started says, or why it did not start: refused in the status line, failing in a dialog.
+fn tell_listening(app: &mut App, started: Result<String, ListenRefusal>) {
+    match started {
+        Ok(message) => app.say(&message),
+        Err(ListenRefusal::Refused(refusal)) => app.refuse(&refusal),
+        Err(ListenRefusal::CannotPlay(problem)) => app
+            .show_dialog(Box::new(MessageDialog::new(errors::ERR_CANT_PLAY_TITLE, vec![problem]))),
     }
-    if let Some(refusal) = PatternPreview::refusal(&app.session.document, listened) {
-        app.refuse(&refusal);
-        return;
-    }
-    let started = app.session.preview.play_pattern(&app.session.document, listened);
-    if let Err(problem) = started {
-        app.show_dialog(Box::new(MessageDialog::new(errors::ERR_CANT_PLAY_TITLE, vec![problem])));
-        return;
-    }
-    let message = match app.session.preview.scale() {
-        None => named(messages::MSG_LISTENING_TO_PATTERN, &[(fill::NAME, pattern.into())]),
-        Some(scale) => named(
-            messages::MSG_LISTENING_IN_SCALE,
-            &[(fill::NAME, pattern.into()), (fill::SCALE, scale.into())],
-        ),
-    };
-    app.say(&message);
 }
 
 pub(crate) fn instrument_listen_key(app: &App, instrument: &str) -> ListenKey {
@@ -78,18 +67,8 @@ pub(crate) fn instrument_listen_key(app: &App, instrument: &str) -> ListenKey {
 }
 
 pub(crate) fn listen_to_instrument(app: &mut App, instrument: &str) {
-    if let Some(refusal) = PatternPreview::instrument_refusal(&app.session.document, instrument) {
-        app.refuse(&refusal);
-        return;
-    }
-    if let Err(problem) = app.session.preview.play_instrument(&app.session.document, instrument) {
-        app.show_dialog(Box::new(MessageDialog::new(errors::ERR_CANT_PLAY_TITLE, vec![problem])));
-        return;
-    }
-    app.say(&named(
-        messages::MSG_LISTENING_TO_INSTRUMENT,
-        &[(fill::NAME, instrument_label(instrument).into())],
-    ));
+    let started = app.session.listen_to_instrument(instrument);
+    tell_listening(app, started);
 }
 
 pub(crate) fn stop_listening_to_pattern(app: &mut App) {

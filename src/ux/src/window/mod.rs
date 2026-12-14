@@ -36,8 +36,8 @@ use llamatron_strings::text::window::{
 };
 
 use crate::actions::bars::{
-    SIDEBAR_FOOT, SONG_PAGE_BUTTONS, TOP_BAR, TOP_BAR_ORDER, TOP_BAR_POWER, TOP_BAR_SET,
-    TOP_BAR_SONG, TOP_BAR_WIZARD, VIEW_SWITCH,
+    UiBarGroups, LISTEN_BUTTONS, SIDEBAR_FOOT, SONG_PAGE_BUTTONS, TOP_BAR, TOP_BAR_ORDER,
+    TOP_BAR_POWER, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD, VIEW_SWITCH,
 };
 use crate::actions::menus::{exports, system_items_taken};
 use crate::actions::{
@@ -232,7 +232,10 @@ impl UiWindow {
         match &mut page {
             UiPageDescription::Details(details) => {
                 details.view_switch = self.view_switch();
-                details.buttons = bar_buttons(self, &[SONG_PAGE_BUTTONS]);
+                let listens = self.is_listened_to().then_some(LISTEN_BUTTONS);
+                let bars: Vec<UiBarGroups> =
+                    [SONG_PAGE_BUTTONS].into_iter().chain(listens).collect();
+                details.buttons = bar_buttons(self, &bars);
             }
             UiPageDescription::Arrange(arrange) => {
                 arrange.song_settings = action_button(self, UiActionId::SongSettings);
