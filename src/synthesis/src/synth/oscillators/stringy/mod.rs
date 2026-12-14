@@ -71,10 +71,9 @@ pub(crate) static DETUNE: Setting<WholeKind> =
 pub(crate) static AGE: Setting<WholeKind> =
     declared::percent(constants::AGE, text::MSG_AGE, STARTING_AGE);
 
-/// A new Stringy plays eight voices, its notes opened by their own contours, no filter after its formants, and the
-/// Chorus in String Ensemble, which is the string machine's sound.
+/// A new Stringy has its notes opened by their own contours, no filter after its formants, and the Chorus in String
+/// Ensemble, which is the string machine's sound.
 static PART_CONFIG: PartConfig = PartConfig::Map(&[
-    (spec::VOICES, PartConfig::Whole(8)),
     (SoundWords::FILTER, PartConfig::Map(&[(spec::TYPE, PartConfig::Text(spec::NONE))])),
     (
         spec::EFFECTS,
@@ -98,7 +97,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     build: built::<settings::StringyOscillators>,
     tuning: tuned::<settings::StringyOscillators>,
     editor: SavedObjectAccess::of::<settings::StringyOscillators>(),
-    plays: Polyphony::Voices,
+    plays: Polyphony::Keys,
     range: Suitability::Chords,
     glide: GlideSupport::Never,
     part_config: Some(&PART_CONFIG),

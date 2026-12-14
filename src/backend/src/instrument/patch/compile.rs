@@ -106,6 +106,7 @@ pub(super) fn modular(sound: &SynthSound, tuned_from: Option<f64>, rate: f64) ->
         shared_resonance: vec![0.0; MOST_FRAMES],
         last_octaves: 0.0,
         last_resonance: 0.0,
+        newest_bend: 0.0,
         matrix,
         last_pitch: None,
         newest: u64::MAX,
@@ -189,12 +190,16 @@ impl Patch {
                 Drums::kit(&oscillators),
                 Box::new(drum_voice(&synth, tuned_from, rate, DrumPath::WholeKit)),
             ),
-            oscillators::Polyphony::Voices | oscillators::Polyphony::OneVoice => {
+            oscillators::Polyphony::Voices
+            | oscillators::Polyphony::OneVoice
+            | oscillators::Polyphony::Keys => {
                 CompiledSound::Modular(Box::new(modular(&synth, tuned_from, rate)))
             }
         };
+        // A type that plays every key held plays as many as the instrument has room for.
         let voices = match plays {
             oscillators::Polyphony::OneVoice => 1,
+            oscillators::Polyphony::Keys => MOST_VOICES_AN_INSTRUMENT,
             _ => (synth.get(&VOICES) as usize).max(1),
         };
         // Only the Snail outputs a voice's routes read, besides those the bank's own routes read, are worked out.

@@ -40,6 +40,9 @@ pub(crate) struct PartsVoice {
     pub(super) shared_resonance: Vec<f64>,
     pub(super) last_octaves: f64,
     pub(super) last_resonance: f64,
+    /// How far the newest note's pitch modulation moved it at the end of its last span, in semitones, which bends a
+    /// shared source through the next.
+    pub(super) newest_bend: f64,
     pub(super) matrix: ModMatrix,
     /// Whether Env 2 sweeps the cutoff through the Env amount, as it does unless To Filter is off.
     pub(super) env2_to_filter: bool,

@@ -23,5 +23,9 @@ and Vibrato on C3. Every key plays from one bank of 91 wheels, tuned by their
 gears a little off equal temperament, so the same wheel sounds in every key
 that uses it. Each key opens and closes the Amp itself, in place of Env 1, by
 default. To Amp on the Envelopes tab switches Env 1 back on. A new Organ
-starts with no filter and plays up to eight notes at once. The
-[Rotary](../effects/ROTARY.md) effect is the organ's usual speaker.
+starts with no filter. The [Rotary](../effects/ROTARY.md) effect is the
+organ's usual speaker.
+
+Organ sounds every key held, however many, so it has no Voices setting. A
+pitch route in the Mod Matrix bends every key together, as the motor turning
+every wheel would. The newest key's routes set the bend.

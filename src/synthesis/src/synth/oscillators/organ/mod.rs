@@ -97,11 +97,11 @@ const fn drawbar_offer(place: usize) -> DestinationOffer {
     )
 }
 
-/// A new Organ plays eight voices, its keys opening the Amp themselves, with no filter.
-static PART_CONFIG: PartConfig = PartConfig::Map(&[
-    (spec::VOICES, PartConfig::Whole(8)),
-    (SoundWords::FILTER, PartConfig::Map(&[(spec::TYPE, PartConfig::Text(spec::NONE))])),
-]);
+/// A new Organ has its keys opening the Amp themselves, with no filter.
+static PART_CONFIG: PartConfig = PartConfig::Map(&[(
+    SoundWords::FILTER,
+    PartConfig::Map(&[(spec::TYPE, PartConfig::Text(spec::NONE))]),
+)]);
 
 pub static ORGAN: Part = Part {
     name: constants::NAME,
@@ -130,7 +130,7 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     build: built::<settings::OrganOscillators>,
     tuning: tuned::<settings::OrganOscillators>,
     editor: SavedObjectAccess::of::<settings::OrganOscillators>(),
-    plays: Polyphony::Voices,
+    plays: Polyphony::Keys,
     range: Suitability::Chords,
     glide: GlideSupport::Never,
     part_config: Some(&PART_CONFIG),

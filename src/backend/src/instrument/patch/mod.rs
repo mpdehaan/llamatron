@@ -25,6 +25,8 @@ pub(crate) mod right;
 pub mod voice;
 pub(crate) mod voice_list;
 
+use std::ops::Range;
+
 use llamatron_synthesis::drums::HitSamples;
 use llamatron_synthesis::dsp::{MAX_CC_VALUE, MIDDLE_C, MOST_FRAMES, SEMITONES_AN_OCTAVE};
 use llamatron_synthesis::effects::chain::EffectChain;
@@ -38,6 +40,7 @@ use llamatron_synthesis::synth::low_pass_gate::GateStart;
 use llamatron_synthesis::synth::matrix::{DestinationSums, KnobRoute, SourceValues};
 use llamatron_synthesis::synth::modulators::snail::WEIGHTED_COUNT;
 use llamatron_synthesis::synth::modulators::{self, LfoBank, LFO_COUNT};
+use llamatron_synthesis::synth::oscillators::source::{SourceSpan, SOURCE_SPAN};
 use llamatron_synthesis::synth::oscillators::{
     self, OscillatorModulation, SampledNote, OWN_OSCILLATORS,
 };
@@ -281,14 +284,51 @@ impl Patch {
         self.glide.remaining(distance, place - voice.glide_at as f64)
     }
 
-    /// Add a voice's part of the chunk starting at a sample to the patch's buffer, and return whether it still sounds.
+    /// Add a voice's part of the chunk starting at a sample to the patch's buffer, the voice alone, and return whether
+    /// it still sounds.
     pub fn play(&mut self, voice: &mut Voice, start: i64, frames: usize) -> bool {
+        for within in self.spans(frames) {
+            self.run_source(std::iter::once(voice.pitch), start, &within);
+            if !self.play_within(voice, start, within) {
+                return false;
+            }
+        }
+        true
+    }
+
+    /// The spans of a chunk its voices play through together: the whole chunk, or, where the oscillators' type has a
+    /// shared source, a span of it at a time, the source worked out before each.
+    fn spans(&self, frames: usize) -> impl Iterator<Item = Range<usize>> {
+        let span = if self.sound.modular().oscillator.has_shared_source() {
+            SOURCE_SPAN
+        } else {
+            frames.max(1)
+        };
+        (0..frames.max(1)).step_by(span).map(move |at| at..(at + span).min(frames))
+    }
+
+    /// Work out the oscillators' shared source through a span of the chunk starting at a sample, for the keys of the
+    /// pitches given, bent by the newest note's pitch modulation.
+    fn run_source(&mut self, keys: impl Iterator<Item = f64>, start: i64, within: &Range<usize>) {
+        let modular = self.sound.modular_mut();
+        let span = SourceSpan {
+            at: within.start,
+            first: start + within.start as i64,
+            count: within.len(),
+            bend: modular.newest_bend,
+        };
+        modular.oscillator.run_source(span, keys);
+    }
+
+    /// Add a voice's part of a span of the chunk starting at a sample to the patch's buffer, and return whether it still
+    /// sounds.
+    fn play_within(&mut self, voice: &mut Voice, start: i64, within: Range<usize>) -> bool {
         let offset = voice.start - start;
-        if offset >= frames as i64 {
+        if offset >= within.end as i64 {
             return true;
         }
-        let offset = offset.max(0) as usize;
-        let chunk = BlockSpan { first: start + offset as i64, offset, count: frames - offset };
+        let offset = offset.max(within.start as i64) as usize;
+        let chunk = BlockSpan { first: start + offset as i64, offset, count: within.end - offset };
         self.follow_release(voice, start);
         self.used = true;
         let sounds = match voice.cut_at {
@@ -427,6 +467,7 @@ impl Patch {
         let mut reach: f64 = 0.0;
         let mut last_weights = [[0.0; WEIGHTED_COUNT]; LFO_COUNT];
         let mut last_knobs = UNMOVED;
+        let mut last_bend = 0.0;
         for place in 0..count {
             let sample = first + place as i64;
             let note = NoteTime {
@@ -481,6 +522,7 @@ impl Patch {
                 moved.osc_pitch[place] + moved.osc_cents[place] / CENTS_A_SEMITONE
             });
             reach = reach.max(bend + osc_pitch.iter().fold(0.0, |most: f64, each| most.max(*each)));
+            last_bend = bend;
             let moves = OscillatorModulation {
                 pitch: bend,
                 width: moved.pulse_width,
@@ -508,6 +550,7 @@ impl Patch {
                     released: note.released,
                     moves,
                     rate,
+                    at: offset + place,
                 };
                 let out = modular.oscillator.sample(&mut voice.oscillator, sampled);
                 wave = out.left;
@@ -602,6 +645,9 @@ impl Patch {
         }
         if is_newest && modular.matrix.moves_knobs() {
             modular.noted_knobs = last_knobs;
+        }
+        if is_newest && count > 0 {
+            modular.newest_bend = last_bend;
         }
         if is_newest && !modular.own_filter && count > 0 {
             modular.last_octaves = modular.shared_octaves[offset + count - 1];
@@ -716,20 +762,23 @@ impl Patch {
         }
     }
 
-    /// Play each voice through the block, in the order they began, taking out each that ended.
+    /// Play each voice through the block a span at a time, in the order they began, taking out each that ended.
     fn play_voices(&mut self, start: i64, frames: usize) {
         let mut playing = std::mem::take(&mut self.playing);
-        let mut place = 0;
-        while place < playing.len() {
-            if self.play(&mut playing[place], start, frames) {
-                place += 1;
-                continue;
-            }
-            // Order matters for taking the oldest, so the voices after it move up.
-            let hit = playing.remove(place);
-            // The room for spent hits is as large as the room for voices, so a hit always fits.
-            if let (Some(hit), true) = (hit, self.spent.len() < self.spent.capacity()) {
-                self.spent.push(hit);
+        for within in self.spans(frames) {
+            self.run_source(playing.iter().map(|voice| voice.pitch), start, &within);
+            let mut place = 0;
+            while place < playing.len() {
+                if self.play_within(&mut playing[place], start, within.clone()) {
+                    place += 1;
+                    continue;
+                }
+                // Order matters for taking the oldest, so the voices after it move up.
+                let hit = playing.remove(place);
+                // The room for spent hits is as large as the room for voices, so a hit always fits.
+                if let (Some(hit), true) = (hit, self.spent.len() < self.spent.capacity()) {
+                    self.spent.push(hit);
+                }
             }
         }
         self.playing = playing;

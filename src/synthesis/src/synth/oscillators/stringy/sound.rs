@@ -10,6 +10,10 @@
 //! plays from the one shared source, and an export plays as the instrument does live. A second master a few cents away
 //! (Detune) gives every key a second tone, beating at a rate that doubles with every octave.
 //!
+//! The dividers are worked out once a sample for the whole instrument, a span of samples at a time
+//! (`oscillators/source.rs`), each pitch class's halvings that the keys held read, so that a key adds only its gate and
+//! its sections; a bend moves the masters, and so every key, together.
+//!
 //! A flip-flop's square is band-limited at its edges by the four-sample polyBLEP (`dsp/blep.rs`). The near-saw is the
 //! staircase of a note's square and its upper octaves at halving levels, `sq(f) + sq(2f)/2 + sq(4f)/4 + sq(8f)/8`,
 //! sixteen steps a cycle, each octave above the top octave missing as it is on the instrument. The six sections mix
@@ -26,12 +30,9 @@ use super::settings::{StringyOscillators, SECTIONS};
 use super::{AGE, BRIGHTNESS, CRESCENDO, DETUNE, SUSTAIN};
 use crate::dsp::blep::pulse;
 use crate::dsp::svf::{integrator_gain, Svf, SvfCoefficients};
-use crate::dsp::{
-    signed_draw, Random, MILLISECONDS_A_SECOND, OCTAVE, SEMITONES_AN_OCTAVE, TENTHS_A_CENT,
-};
-use crate::synth::oscillators::{
-    OscillatorSample, OscillatorState, SampledNote, HIGHEST_PITCH, LOWEST_PITCH,
-};
+use crate::dsp::{signed_draw, Random, MILLISECONDS_A_SECOND, OCTAVE, TENTHS_A_CENT};
+use crate::synth::oscillators::source::{SourceClock, SourceSpan, SOURCE_SPAN};
+use crate::synth::oscillators::{OscillatorSample, OscillatorState, SampledNote};
 
 /// How many sections Stringy mixes.
 pub(crate) const SECTION_COUNT: usize = 6;
@@ -41,8 +42,11 @@ const MASTER_HERTZ: f64 = 1_999_360.0;
 const DIVISORS: [f64; KEYS_AN_OCTAVE] =
     [451.0, 426.0, 402.0, 379.0, 358.0, 338.0, 319.0, 301.0, 284.0, 268.0, 253.0, 239.0];
 const KEYS_AN_OCTAVE: usize = 12;
-/// The top octave's lowest key, C sharp, as a MIDI number.
+/// The top octave's lowest key, C sharp, and its highest, C, as MIDI numbers.
 const TOP_LOWEST_KEY: i64 = 109;
+const TOP_HIGHEST_KEY: i64 = TOP_LOWEST_KEY + KEYS_AN_OCTAVE as i64 - 1;
+/// How many halvings a pitch class's dividers count, from its top-octave tone down to the 16' of MIDI's lowest key.
+const HALVINGS: usize = 12;
 /// How many halvings each square stands below the note's own 8' tone, from the 16' down to the last of the 4'
 /// staircase's octaves, and how many octaves a staircase sums.
 const SQUARES: usize = 6;
@@ -157,11 +161,9 @@ impl FormantFilters {
     }
 }
 
-/// What one key remembers: where it stands on the masters' clock, in seconds, which runs at its pitch bend's speed;
-/// its contour; its formant filters; and its click's noise.
+/// What one key remembers: its contour, its formant filters and its click's noise.
 #[derive(Clone, Copy, Default)]
 pub(crate) struct StringyState {
-    clock: f64,
     contour: f64,
     bowed: FormantFilters,
     blown: FormantFilters,
@@ -190,6 +192,25 @@ pub struct Stringy {
     age: f64,
     /// Each top-octave divider's wobble: its rate in hertz and its phase.
     wobbles: [(f64, f64); KEYS_AN_OCTAVE],
+    dividers: Dividers,
+}
+
+/// The dividers through a span: the masters' clock, and each pitch class's band-limited square at each halving, the
+/// masters summed, for the halvings the keys held read.
+struct Dividers {
+    clock: SourceClock,
+    squares: [[[f64; SOURCE_SPAN]; HALVINGS]; KEYS_AN_OCTAVE],
+    /// What each halving scales its pitch class's count by.
+    scales: [f64; HALVINGS],
+}
+
+/// A sample of the span the dividers count down at: its place, the masters' time and step there, in seconds, and each
+/// master's time moved by its drift.
+struct DividerSample {
+    place: usize,
+    time: f64,
+    step: f64,
+    drifted: [f64; MASTERS],
 }
 
 /// A key's place on the divider: the top-octave key it is counted down from, and how many halvings below it it stands.
@@ -211,6 +232,20 @@ impl DividedKey {
     fn hertz(self, ratio: f64) -> f64 {
         MASTER_HERTZ * ratio / DIVISORS[self.top] / OCTAVE.powi(self.halvings)
     }
+
+    /// The halving of its pitch class's dividers that one of the key's squares reads, from its 16' down, or None for
+    /// one above the top octave or below the lowest key's 16'.
+    fn square_halving(self, square: usize) -> Option<usize> {
+        let halving = self.halvings + 1 - square as i32;
+        usize::try_from(halving).ok().filter(|halving| *halving < HALVINGS)
+    }
+}
+
+/// How many cycles a top-octave divider has counted on a master, from where the song began, at the master's drifted
+/// time and with the divider's wobble: the one count every key of its pitch class halves.
+#[inline]
+fn top_cycles(master: &Master, top: usize, drifted: f64, wobble: f64) -> f64 {
+    MASTER_HERTZ * master.ratio / DIVISORS[top] * drifted + master.starts[top] + wobble
 }
 
 impl Stringy {
@@ -265,6 +300,11 @@ impl Stringy {
             fall_share: contour_share(&SUSTAIN, FALL_SPANS),
             age: settings.share_of(&AGE),
             wobbles: [(WOBBLE_HERTZ.0, 0.0); KEYS_AN_OCTAVE],
+            dividers: Dividers {
+                clock: SourceClock::new(rate, TOP_HIGHEST_KEY as f64),
+                squares: [[[0.0; SOURCE_SPAN]; HALVINGS]; KEYS_AN_OCTAVE],
+                scales: std::array::from_fn(|halving| OCTAVE.powi(-(halving as i32))),
+            },
         }
     }
 
@@ -281,11 +321,57 @@ impl Stringy {
         });
     }
 
-    /// Set a key's clock to the song's time as its note begins, after the instrument started, and its click's noise.
-    pub(crate) fn free_run(&self, state: &mut OscillatorState, random: f64, began: f64) {
-        let key = &mut state.stringy;
-        key.clock = began;
-        key.noise = random.to_bits() ^ CLICK_SEED;
+    /// Seed a key's click's noise as its note begins.
+    pub(crate) fn free_run(state: &mut OscillatorState, random: f64) {
+        state.stringy.noise = random.to_bits() ^ CLICK_SEED;
+    }
+
+    /// Work out the dividers through a span, each pitch class's halvings that the keys of the pitches given read.
+    pub(crate) fn run_source(&mut self, span: SourceSpan, keys: impl Iterator<Item = f64>) {
+        let mut wanted = [[false; HALVINGS]; KEYS_AN_OCTAVE];
+        for key in keys {
+            let divided = DividedKey::of(key.round() as i64);
+            for halving in (0..SQUARES).filter_map(|square| divided.square_halving(square)) {
+                wanted[divided.top][halving] = true;
+            }
+        }
+        self.dividers.clock.run(span);
+        let count = span.count.min(SOURCE_SPAN);
+        for (top, halvings) in wanted.iter().enumerate() {
+            for (halving, _) in halvings.iter().enumerate().filter(|(_, wanted)| **wanted) {
+                self.dividers.squares[top][halving][..count].fill(0.0);
+            }
+        }
+        for place in 0..count {
+            let time = self.dividers.clock.times[place];
+            let now = DividerSample {
+                place,
+                time,
+                step: self.dividers.clock.steps[place],
+                drifted: std::array::from_fn(|master| self.drifted(&self.masters[master], time)),
+            };
+            for (top, halvings) in wanted.iter().enumerate() {
+                if halvings.contains(&true) {
+                    self.count_down(top, halvings, &now);
+                }
+            }
+        }
+    }
+
+    /// Add each master's band-limited square at a pitch class's wanted halvings at a sample of the span.
+    #[inline]
+    fn count_down(&mut self, top: usize, halvings: &[bool; HALVINGS], now: &DividerSample) {
+        let wobble = self.wobble(top, now.time);
+        for (master, drifted) in self.masters[..self.master_count].iter().zip(now.drifted) {
+            let cycles = top_cycles(master, top, drifted, wobble);
+            let top_step = DividedKey { top, halvings: 0 }.hertz(master.ratio) * now.step;
+            for halving in (0..HALVINGS).filter(|halving| halvings[*halving]) {
+                let scale = self.dividers.scales[halving];
+                let phase = (cycles * scale).rem_euclid(1.0);
+                self.dividers.squares[top][halving][now.place] +=
+                    master.share * pulse(phase, top_step * scale, FLIP_FLOP_DUTY);
+            }
+        }
     }
 
     /// A master's time at a key's clock, moved by its drift.
@@ -302,35 +388,21 @@ impl Stringy {
         clock + self.age * DRIFT_SHARE * drift
     }
 
-    /// How many cycles a top-octave divider has counted on a master by a key's clock, from where the song began: the
-    /// one count every key of its pitch class halves.
+    /// How far a top-octave divider's count wobbles at the masters' time, in cycles of its tone.
     #[inline]
-    fn top_cycles(&self, master: &Master, top: usize, clock: f64) -> f64 {
+    fn wobble(&self, top: usize, clock: f64) -> f64 {
         let (wobble_hertz, wobble_phase) = self.wobbles[top];
-        let wobble = self.age * WOBBLE_CYCLES * (TAU * wobble_hertz * clock + wobble_phase).sin();
-        let top_hertz = MASTER_HERTZ * master.ratio / DIVISORS[top];
-        top_hertz * self.drifted(master, clock) + master.starts[top] + wobble
+        self.age * WOBBLE_CYCLES * (TAU * wobble_hertz * clock + wobble_phase).sin()
     }
 
-    /// The squares from the key's 16' down, at a key's clock and how far it moves a sample, in seconds, each
-    /// band-limited, an octave above the top octave silent; summed over the masters.
+    /// The squares a key reads at a place in the span, from its 16' down, an octave above the top octave silent.
     #[inline]
-    fn squares(&self, divided: DividedKey, clock: f64, clock_step: f64) -> [f64; SQUARES] {
-        let mut squares = [0.0; SQUARES];
-        for master in &self.masters[..self.master_count] {
-            let cycles = self.top_cycles(master, divided.top, clock);
-            let top_step = DividedKey { halvings: 0, ..divided }.hertz(master.ratio) * clock_step;
-            for (place, square) in squares.iter_mut().enumerate() {
-                let halvings = divided.halvings + 1 - place as i32;
-                if halvings < 0 {
-                    continue;
-                }
-                let scale = OCTAVE.powi(-halvings);
-                let phase = (cycles * scale).rem_euclid(1.0);
-                *square += master.share * pulse(phase, top_step * scale, FLIP_FLOP_DUTY);
-            }
-        }
-        squares
+    fn squares(&self, divided: DividedKey, place: usize) -> [f64; SQUARES] {
+        std::array::from_fn(|square| {
+            divided
+                .square_halving(square)
+                .map_or(0.0, |halving| self.dividers.squares[divided.top][halving][place])
+        })
     }
 
     #[inline]
@@ -339,13 +411,9 @@ impl Stringy {
         state: &mut OscillatorState,
         note: SampledNote,
     ) -> OscillatorSample {
-        let key = note.pitch.round();
-        let bent = (note.pitch + note.moves.pitch).clamp(LOWEST_PITCH, HIGHEST_PITCH) - key;
-        let speed = OCTAVE.powf(bent / SEMITONES_AN_OCTAVE);
+        let divided = DividedKey::of(note.pitch.round() as i64);
+        let squares = self.squares(divided, self.dividers.clock.place(note.at));
         let voice = &mut state.stringy;
-        let clock_step = speed / note.rate;
-        voice.clock += clock_step;
-        let squares = self.squares(DividedKey::of(key as i64), voice.clock, clock_step);
         let stairs: [f64; FOOTAGES] = std::array::from_fn(|footage| {
             (0..STAIR_STEPS).map(|step| squares[footage + step] / OCTAVE.powi(step as i32)).sum()
         });
@@ -375,6 +443,7 @@ mod tests {
 
     use super::*;
     use crate::dsp::testing::{QUARTER_SECOND, RATE, SECOND, TENTH_SECOND};
+    use crate::dsp::SEMITONES_AN_OCTAVE;
     use crate::synth::oscillators::OscillatorModulation;
 
     /// How near two worked-out values must be to count as one, the notes the tests play, and the ratio of an octave.
@@ -393,22 +462,76 @@ mod tests {
         built
     }
 
-    /// A key held from a time in the song, a number of samples of it.
-    fn held(built: &Stringy, pitch: f64, began: f64, samples: usize) -> Vec<f64> {
-        let mut state = OscillatorState::default();
-        built.free_run(&mut state, 0.0, began);
-        (0..samples)
-            .map(|place| {
+    /// A key of a pitch held from a sample of the song and let go some seconds into its note, if it is.
+    #[derive(Clone, Copy)]
+    struct Held {
+        pitch: f64,
+        from: usize,
+        released: Option<f64>,
+    }
+
+    impl Held {
+        /// A key of a pitch held from a sample to the end.
+        fn from(pitch: i64, from: usize) -> Held {
+            Held { pitch: pitch as f64, from, released: None }
+        }
+    }
+
+    /// A key as it plays: what it is, what it remembers, what it gave and the sample it ended on, if it did.
+    struct Playing {
+        key: Held,
+        state: OscillatorState,
+        out: Vec<f64>,
+        ended: Option<usize>,
+    }
+
+    impl Playing {
+        /// Play the key through a span of the song that starts on a sample, until it ends.
+        fn play(&mut self, built: &Stringy, first: usize, count: usize) {
+            let from = first.max(self.key.from);
+            for place in from..first + count {
+                if self.ended.is_some() {
+                    return;
+                }
                 let note = SampledNote {
-                    pitch,
-                    seconds: place as f64 / RATE,
-                    released: None,
+                    pitch: self.key.pitch,
+                    seconds: (place - self.key.from) as f64 / RATE,
+                    released: self.key.released,
                     moves: OscillatorModulation::default(),
                     rate: RATE,
+                    at: place - first,
                 };
-                built.sample(&mut state, note).left
+                let sampled = built.sample(&mut self.state, note);
+                self.out[place] = sampled.left;
+                self.ended = sampled.is_over.then_some(place);
+            }
+        }
+    }
+
+    /// What keys played together through the dividers give, a number of samples of the song: each key's samples alone,
+    /// silent before it begins, and the sample each ended on, if it did.
+    fn played(
+        built: &mut Stringy,
+        keys: &[Held],
+        samples: usize,
+    ) -> Vec<(Vec<f64>, Option<usize>)> {
+        let mut playing: Vec<Playing> = keys
+            .iter()
+            .map(|key| {
+                let mut state = OscillatorState::default();
+                Stringy::free_run(&mut state, 0.0);
+                Playing { key: *key, state, out: vec![0.0; samples], ended: None }
             })
-            .collect()
+            .collect();
+        for first in (0..samples).step_by(SOURCE_SPAN) {
+            let count = SOURCE_SPAN.min(samples - first);
+            let span = SourceSpan { at: 0, first: first as i64, count, bend: 0.0 };
+            built.run_source(span, keys.iter().map(|key| key.pitch));
+            for key in &mut playing {
+                key.play(built, first, count);
+            }
+        }
+        playing.into_iter().map(|key| (key.out, key.ended)).collect()
     }
 
     /// The divider counts each key down from the top octave: middle A is the top octave's A, an exact 7040 Hz, halved
@@ -435,7 +558,9 @@ mod tests {
         let (low, high) = (DividedKey::of(A_BELOW), DividedKey::of(MIDDLE_A));
         let master = &built.masters[0];
         for place in 0..SECOND {
-            let cycles = built.top_cycles(master, low.top, place as f64 / RATE);
+            let time = place as f64 / RATE;
+            let drifted = built.drifted(master, time);
+            let cycles = top_cycles(master, low.top, drifted, built.wobble(low.top, time));
             let phase = |key: DividedKey| (cycles * OCTAVE.powi(-key.halvings)).rem_euclid(1.0);
             let doubled = (OCTAVE * phase(low)).rem_euclid(1.0);
             assert!((doubled - phase(high)).abs() < SAME, "{place}");
@@ -462,14 +587,13 @@ mod tests {
     /// one source, so once both have opened they sound alike to within a hair.
     #[test]
     fn two_keys_of_one_note_play_one_wave() {
-        let built = stringy(&[]);
-        let pitch = MIDDLE_C as f64;
-        let late_samples = QUARTER_SECOND;
-        let early = held(&built, pitch, 0.0, SECOND);
-        let late = held(&built, pitch, late_samples as f64 / RATE, SECOND - late_samples);
+        let mut built = stringy(&[]);
+        let keys = [Held::from(MIDDLE_C, 0), Held::from(MIDDLE_C, QUARTER_SECOND)];
+        let heard = played(&mut built, &keys, SECOND);
+        let (early, late) = (&heard[0].0, &heard[1].0);
         let compared = TENTH_SECOND;
         let tail = |samples: &[f64]| samples[samples.len() - compared..].to_vec();
-        let apart = crate::dsp::testing::difference_decibels(&tail(&early), &tail(&late));
+        let apart = crate::dsp::testing::difference_decibels(&tail(early), &tail(late));
         let most = -40.0;
         assert!(apart < most, "{apart:.1} dB");
     }
@@ -478,15 +602,12 @@ mod tests {
     /// the violas and cellos sound, its edges band-limited.
     #[test]
     fn a_held_note_is_clean() {
-        let built = stringy(&[
+        let mut built = stringy(&[
             (super::super::constants::DETUNE, Data::whole(0)),
             (super::super::constants::AGE, Data::whole(0)),
         ]);
-        let middle_a = 69.0;
-        let samples: Vec<f32> = held(&built, middle_a, 0.0, 2 * SECOND)
-            .into_iter()
-            .map(|sample| sample as f32)
-            .collect();
+        let heard = played(&mut built, &[Held::from(MIDDLE_A, 0)], 2 * SECOND);
+        let samples: Vec<f32> = heard[0].0.iter().map(|sample| *sample as f32).collect();
         let sixteen_foot = 220;
         let stray = crate::dsp::spectrum::stray_decibels(&samples, SECOND, sixteen_foot);
         let most = -60.0;
@@ -496,26 +617,12 @@ mod tests {
     /// A key let go falls silent for good within its Sustain, and says so.
     #[test]
     fn a_released_key_ends_within_its_sustain() {
-        let built = stringy(&[]);
-        let mut state = OscillatorState::default();
-        built.free_run(&mut state, 0.0, 0.0);
+        let mut built = stringy(&[]);
         let released = 0.1;
         let sustain_seconds = 0.8;
-        let mut ended = None;
-        for place in 0..2 * SECOND {
-            let note = SampledNote {
-                pitch: MIDDLE_C as f64,
-                seconds: place as f64 / RATE,
-                released: Some(released),
-                moves: OscillatorModulation::default(),
-                rate: RATE,
-            };
-            if built.sample(&mut state, note).is_over {
-                ended = Some(place as f64 / RATE);
-                break;
-            }
-        }
-        let ended = ended.expect("the key ends");
+        let key = Held { released: Some(released), ..Held::from(MIDDLE_C, 0) };
+        let heard = played(&mut built, &[key], 2 * SECOND);
+        let ended = heard[0].1.expect("the key ends") as f64 / RATE;
         let slack = 1.1;
         assert!(ended > released && ended < released + sustain_seconds * slack, "{ended}");
     }

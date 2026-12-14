@@ -263,7 +263,7 @@ impl SynthSound {
         match oscillators::plays(&self.part_type(spec::OSCILLATORS)) {
             Polyphony::OneVoice => true,
             Polyphony::Voices => self.get(&VOICES) <= 1,
-            Polyphony::Hits | Polyphony::Kit => false,
+            Polyphony::Keys | Polyphony::Hits | Polyphony::Kit => false,
         }
     }
 

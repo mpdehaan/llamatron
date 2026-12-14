@@ -30,4 +30,9 @@ Amp's envelope, by default. To Amp on the Envelopes tab switches Env 1 back
 on. A new Stringy instrument starts with no filter and the
 [Chorus](../effects/CHORUS.md) in String Ensemble on its first effect, which
 is the string machine's own sound. Turning the Chorus off leaves the plain,
-organ-like tone. Stringy plays up to eight notes at once by default.
+organ-like tone.
+
+Stringy sounds every key held, however many, so it has no Voices setting. A
+pitch route in the [Mod Matrix](../MOD_MATRIX.md) bends every key together,
+as the instrument's tones all bend at once. The newest key's routes set the
+bend.

@@ -477,6 +477,12 @@ The parts themselves are the synthesis crate's:
 sample at a time. The filters solve their feedback loop exactly for each
 sample, so a fast cutoff sweep does not step or become unstable.
 
+Stringy and Organ play every key held from one tone source the instrument
+shares (`src/synthesis/src/synth/oscillators/source.rs`). The patch works the
+source out once a sample, 32 samples at a time, before its voices play those
+samples. Each key then only reads the source. The newest key's pitch
+modulation bends the source, so every key bends together.
+
 MechaDrum (`src/synthesis/src/drums/`) renders each hit when its note first arrives, and replays
 it after that.
 

@@ -29,6 +29,7 @@ pub mod organ;
 pub(crate) mod pocket;
 pub(crate) mod power_cart;
 pub(crate) mod sid;
+pub mod source;
 pub mod stringy;
 pub(crate) mod tables;
 #[cfg(test)]
@@ -274,11 +275,14 @@ fn part_column_heading() -> Option<&'static str> {
 }
 
 /// What a type of oscillators plays: voices of its oscillators, as many as its Voices setting says or only ever one, as a
-/// monosynth with no Voices setting does, or in their place one drum's hits or a kit's.
+/// monosynth with no Voices setting does, a voice for every key held, as many as the instrument has room for, each
+/// gated from one source the instrument shares, as a divide-down or tonewheel keyboard plays with no Voices setting,
+/// or in their place one drum's hits or a kit's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Polyphony {
     Voices,
     OneVoice,
+    Keys,
     Hits,
     Kit,
 }
@@ -286,7 +290,7 @@ pub enum Polyphony {
 impl Polyphony {
     /// Whether it plays voices of its oscillators, however many.
     pub fn has_voices(self) -> bool {
-        matches!(self, Polyphony::Voices | Polyphony::OneVoice)
+        matches!(self, Polyphony::Voices | Polyphony::OneVoice | Polyphony::Keys)
     }
 }
 
@@ -592,8 +596,22 @@ impl CompiledOscillators {
             }
             CompiledOscillators::Ultrasawrus(stack) => stack.free_run(state, random),
             CompiledOscillators::PowerCart(cart) => cart.free_run(state, random),
-            CompiledOscillators::Stringy(stringy) => stringy.free_run(state, random, began),
+            CompiledOscillators::Stringy(_) => stringy::Stringy::free_run(state, random),
             CompiledOscillators::Organ(organ) => organ.free_run(state, random, began),
+            _ => {}
+        }
+    }
+
+    /// Whether every key of the type sounds from one source the instrument shares, which is worked out a span at a time.
+    pub fn has_shared_source(&self) -> bool {
+        matches!(self, CompiledOscillators::Stringy(_) | CompiledOscillators::Organ(_))
+    }
+
+    /// Work out the shared source through a span, for the keys of the pitches given, where the type has one.
+    pub fn run_source(&mut self, span: source::SourceSpan, keys: impl Iterator<Item = f64>) {
+        match self {
+            CompiledOscillators::Stringy(stringy) => stringy.run_source(span, keys),
+            CompiledOscillators::Organ(organ) => organ.run_source(span, keys),
             _ => {}
         }
     }
@@ -670,7 +688,7 @@ impl CompiledOscillators {
 }
 
 /// What a sample of an oscillator is worked out from: the note's pitch, how far into it, how far into it it was let go,
-/// if it was, and what moves it.
+/// if it was, what moves it, and the sample's place in its instrument's chunk, where a shared source is read.
 #[derive(Clone, Copy)]
 pub struct SampledNote {
     pub pitch: f64,
@@ -678,6 +696,7 @@ pub struct SampledNote {
     pub released: Option<f64>,
     pub moves: OscillatorModulation,
     pub rate: f64,
+    pub at: usize,
 }
 
 impl SampledNote {
@@ -690,6 +709,7 @@ impl SampledNote {
             released: None,
             moves: OscillatorModulation::default(),
             rate: crate::dsp::testing::RATE,
+            at: 0,
         }
     }
     /// The same note, seconds into it.
@@ -729,7 +749,7 @@ impl OscillatorSample {
 mod tests {
     use super::*;
     use crate::dsp::testing::{RATE, TENTH_SECOND};
-    use crate::synth::oscillators::testing::{crossings, played};
+    use crate::synth::oscillators::testing::{crossings, period, played, played_keys};
     use crate::synth::testing::settings_keep_what_is_set_leave_their_start_out_and_refuse_past_their_limits;
 
     /// The most a wave's crossings may stray from its pitch's frequency.
@@ -854,6 +874,23 @@ mod tests {
             for (other, other_samples) in &heard[place + 1..] {
                 let apart = crate::dsp::testing::difference_decibels(samples, other_samples);
                 assert!(apart > least_apart, "{name} and {other}: {apart:.1} dB");
+            }
+        }
+    }
+
+    /// On every type whose keys sound from one shared source, a bend moves every held key by the same ratio, as the
+    /// hardware's moved masters did: A2 and E4 held together and bent an octave each repeat twice as often.
+    #[test]
+    fn a_bend_moves_every_held_key_by_the_same_ratio() {
+        let (a2, e4, octave) = (45.0, 64.0, SEMITONES_AN_OCTAVE);
+        let near = 0.01;
+        for entry in REGISTRY.iter().filter(|entry| entry.plays == Polyphony::Keys) {
+            let keys =
+                |bend: f64| played_keys(vec![(spec::TYPE, entry.name.into())], &[a2, e4], bend);
+            let (unbent, bent) = (keys(0.0), keys(octave));
+            for (still, moved) in unbent.iter().zip(&bent) {
+                let ratio = period(still) as f64 / period(moved) as f64;
+                assert!((ratio - OCTAVE).abs() < OCTAVE * near, "{}: {ratio}", entry.name);
             }
         }
     }

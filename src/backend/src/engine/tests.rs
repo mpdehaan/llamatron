@@ -564,19 +564,19 @@ fn loudest_and_rises(engine: &mut AudioEngine, first_chunk: usize, chunks: usize
 /// How far either side of zero a sample must reach to count in a rise.
 const RISE_HAIR: f32 = 1e-3;
 
-/// Every oscillator type playing voices, by its defaults, or at settings whose every cycle is alike.
-fn every_voiced_oscillator() -> Vec<(&'static str, Data)> {
-    use llamatron_synthesis::synth::oscillators;
+/// Every oscillator type that plays one voice where its Voices is one, by its defaults, or at settings whose every cycle
+/// is alike: not a type that plays every key held.
+fn every_oscillator_of_one_voice() -> Vec<(&'static str, Data)> {
+    use llamatron_synthesis::synth::oscillators::{self, Polyphony};
     oscillators::REGISTRY
         .iter()
-        .filter(|entry| entry.plays.has_voices())
+        .filter(|entry| entry.plays.has_voices() && entry.plays != Polyphony::Keys)
         .map(|entry| (entry.name, steady_spec(entry.part)))
         .collect()
 }
 
 /// A type's defaults, each of its settings that makes its cycles differ set so that every cycle is alike.
 fn steady_spec(part: &llamatron_synthesis::Part) -> Data {
-    use llamatron_synthesis::synth::oscillators::stringy;
     let mut spec = part_of_defaults(part);
     let editor = llamatron_synthesis::synth::sound::editor(OSCILLATORS, part.name);
     for name in editor.map(|editor| (editor.names)()).unwrap_or_default() {
@@ -586,7 +586,6 @@ fn steady_spec(part: &llamatron_synthesis::Part) -> Data {
             spec::SAWS => spec::SEVEN.into(),
             spec::MODE => spec::NORMAL.into(),
             spec::HOLD | spec::DECAY => Data::whole(STEADY_MILLISECONDS),
-            stringy::constants::DETUNE | stringy::constants::AGE => Data::whole(0),
             _ => continue,
         };
         spec.set(name, steady);
@@ -611,7 +610,7 @@ const RISES_APART: usize = 4;
 /// oscillators change: from every voiced oscillator type to every other.
 #[test]
 fn a_note_carried_into_every_oscillator_type_sounds_in_it() {
-    let types = every_voiced_oscillator();
+    let types = every_oscillator_of_one_voice();
     let glides = false;
     for (from_name, from) in &types {
         for (to_name, to) in &types {
@@ -643,7 +642,7 @@ fn a_note_carried_into_every_oscillator_type_sounds_in_it() {
 /// a note, an octave up.
 #[test]
 fn every_oscillator_type_restruck_or_slid_plays_the_new_note() {
-    for (name, oscillators) in every_voiced_oscillator() {
+    for (name, oscillators) in every_oscillator_of_one_voice() {
         for glides in [false, true] {
             let mut engine = AudioEngine::new(RATE, None);
             engine.set_instrument(0, one_voice_of(&oscillators, glides));
@@ -746,4 +745,34 @@ fn a_key_is_told_whether_the_other_keys_were_up() {
         engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
     }
     assert_eq!(told(&engine, later), Some(KeysDown::AllUp));
+}
+
+/// On every type whose keys sound from one shared source, every key of a chord past an octave held at once sounds, its
+/// Voices setting no limit, as a divide-down or tonewheel keyboard plays every key: none is stolen or dropped.
+#[test]
+fn every_key_held_on_a_shared_source_sounds() {
+    use llamatron_synthesis::synth::oscillators::{self, Polyphony};
+    let keys = 16;
+    let voices = 8;
+    for entry in oscillators::REGISTRY.iter().filter(|entry| entry.plays == Polyphony::Keys) {
+        let spec = Data::Map(vec![
+            (OSCILLATORS.into(), part_of_defaults(entry.part)),
+            (spec::VOICES.into(), voices.into()),
+        ]);
+        let mut engine = AudioEngine::new(RATE, None);
+        engine.set_instrument(0, Box::new(Patch::compiled(&spec, RATE)));
+        for key in 0..keys {
+            engine.schedule(note(0, NOTE_ON, LOW_C + key as f64));
+        }
+        let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
+        let mut energy = 0.0;
+        for chunk in 0..FORTY_CHUNKS {
+            engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
+            energy +=
+                left.iter().map(|sample| f64::from(*sample) * f64::from(*sample)).sum::<f64>();
+        }
+        assert_eq!(engine.sounding().len(), keys, "{}", entry.name);
+        assert_eq!(engine.counts.dropped_notes, 0, "{}", entry.name);
+        assert!(energy > 0.0, "{}", entry.name);
+    }
 }
