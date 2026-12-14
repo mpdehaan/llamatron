@@ -1,12 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The scene's own behavior: the order its file writes, the names it is read against, renames and forgotten chains.
+//! The scene's own behavior: the order its file writes, the names it is read against, renames and forgotten generators.
 
 use llamatron_core::editing::described::HasSettings as _;
 
 use super::*;
 use crate::file::constants::file_format::SceneWords;
+use crate::objects::generators::constants::generators;
 use crate::objects::track_type::TrackType;
 
 /// The made-up set's names.
@@ -63,12 +64,12 @@ fn a_scenes_settings_are_written_in_the_files_order_whatever_order_they_were_set
 }
 
 #[test]
-fn a_scale_groove_or_chain_the_set_lacks_is_left_out_and_one_it_has_kept() {
-    let chains = Data::List(vec![Data::text(MISSING)]);
+fn a_scale_groove_or_generator_the_set_lacks_is_left_out_and_one_it_has_kept() {
+    let generators = Data::List(vec![Data::text(MISSING)]);
     let lacking = [
         (SceneWords::SCALE, Data::text(MISSING)),
         (SceneWords::GROOVE, Data::text(MISSING)),
-        (SceneWords::CHAINS, chains),
+        (SceneWords::CHAINS, generators),
     ];
     for (name, value) in lacking {
         let scene = read(vec![(name, value)]).expect("the scene opens");
@@ -81,25 +82,25 @@ fn a_scale_groove_or_chain_the_set_lacks_is_left_out_and_one_it_has_kept() {
 }
 
 #[test]
-fn a_rename_is_followed_through_the_scenes_scale_and_chains() {
-    let chains = Data::List(vec![Data::text(ARP)]);
+fn a_rename_is_followed_through_the_scenes_scale_and_generators() {
+    let generators = Data::List(vec![Data::text(ARP)]);
     let mut scene =
-        read(vec![(SceneWords::SCALE, Data::text(MINOR)), (SceneWords::CHAINS, chains)])
+        read(vec![(SceneWords::SCALE, Data::text(MINOR)), (SceneWords::CHAINS, generators)])
             .expect("a scene of names the set holds");
     let scales = Rename { section: SetSectionWords::SCALES, old: MINOR, new: RENAMED };
     assert!(scene.follow_rename(&scales).is_ok());
     assert_eq!(scene.own(&SCALE), Some(RENAMED.to_string()));
-    let chains = Rename { section: SetSectionWords::CHAINS, old: ARP, new: RENAMED };
-    assert!(scene.follow_rename(&chains).is_ok());
-    assert_eq!(scene.own(&CHAINS), Some(vec![RENAMED.to_string()]));
+    let arps = Rename { section: generators::ARPS, old: ARP, new: RENAMED };
+    assert!(scene.follow_rename(&arps).is_ok());
+    assert_eq!(scene.own(&GENERATORS), Some(vec![RENAMED.to_string()]));
 }
 
 #[test]
-fn forgetting_the_last_chain_leaves_the_chains_out() {
-    let chains = Data::List(vec![Data::text(ARP)]);
+fn forgetting_the_last_generator_leaves_the_generators_out() {
+    let generators = Data::List(vec![Data::text(ARP)]);
     let mut scene =
-        read(vec![(SceneWords::CHAINS, chains)]).expect("a scene of a generator the set holds");
+        read(vec![(SceneWords::CHAINS, generators)]).expect("a scene of a generator the set holds");
     assert!(scene.forget_generator(ARP).is_ok());
-    assert_eq!(scene.own(&CHAINS), None);
+    assert_eq!(scene.own(&GENERATORS), None);
     assert_eq!(scene.to_data(), Data::map_of(Vec::new()));
 }

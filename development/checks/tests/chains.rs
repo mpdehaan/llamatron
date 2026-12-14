@@ -4,7 +4,8 @@
 //! The reader of chains finds each chain of iterator steps in a file: what it starts from, the question it asks, how
 //! many of its steps do work, and each `let` that holds a half-finished chain. The sample is a file beside the tests.
 
-use llamatron_checks::chains::{chains_of, FileChains, IteratorChain};
+use llamatron_checks::chains::{FileChains, IteratorChain};
+use syn::visit::Visit as _;
 
 /// The sample, by its path in the crate, and what a test says where it cannot be read or parsed.
 const SAMPLE: &str = "tests/data/chains_sample.rs";
@@ -23,7 +24,9 @@ fn sample_chains() -> std::io::Result<FileChains> {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(SAMPLE);
     let text = std::fs::read_to_string(path)?;
     let tree = syn::parse_file(&text).map_err(std::io::Error::other)?;
-    Ok(chains_of(&tree))
+    let mut found = FileChains::default();
+    found.visit_file(&tree);
+    Ok(found)
 }
 
 /// The question asked of a start in some chains.

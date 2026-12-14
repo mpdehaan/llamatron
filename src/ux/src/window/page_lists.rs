@@ -5,7 +5,7 @@
 //! clip's More Generators. Each works as every other list: ENTER or a double click on a row opens what it names, `Bksp`
 //! takes it out of the list, and "+ Add" or A adds one, each change one step of the set's history. A clip adds a
 //! pattern it chooses among those of its track's kind, or a new one it names; More Generators adds one of the
-//! generators and chains the set holds.
+//! generators the set holds.
 
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::naming::name_order;
@@ -68,7 +68,7 @@ impl UiWindow {
     }
 
     /// The row that adds to the page's list, pressed, or A: a clip asks where its new pattern comes from; More
-    /// Generators offers the generators and chains its holder may list, refused in the status where the set has none.
+    /// Generators offers the generators its holder may list, refused in the status where the set has none.
     pub(crate) fn add_on_page(&mut self) {
         match self.page_list(None) {
             Some((UiPageList::Patterns { scene, track }, _)) => {
@@ -125,7 +125,7 @@ impl UiWindow {
         }
     }
 
-    /// List a generator or a chain after those a track, a scene or a clip lists, one step of the history, the cursor
+    /// List a generator after those a track, a scene or a clip lists, one step of the history, the cursor
     /// on its row; refused in the status where the holder refuses it.
     pub(crate) fn list_generator(&mut self, holder: &GeneratorOwner, name: &str) {
         match holder.list_generator(&mut self.session.document, name) {
@@ -137,7 +137,7 @@ impl UiWindow {
         }
     }
 
-    /// ENTER or a double click on a row of More Generators: the generator's or the chain's page opens, the keys on it.
+    /// ENTER or a double click on a row of More Generators: the generator's page opens, the keys on it.
     pub(crate) fn open_listed(&mut self, place: &UiCursorPlace) {
         let Some((UiPageList::Generators(holder), Some(at))) = self.page_list(Some(place)) else {
             return;

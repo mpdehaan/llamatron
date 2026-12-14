@@ -6,7 +6,7 @@
 
 use llamatron_core::editing::described::{HasSettings as _, SettingsTab};
 use llamatron_model::objects::clip::{self, ClipSlot};
-use llamatron_model::objects::scene::chains_tab;
+use llamatron_model::objects::scene::generators_tab;
 use llamatron_session::document::addresses::{ClipRef, GeneratorOwner};
 use llamatron_session::document::generator_address::GeneratorAddress;
 use llamatron_session::document::Document;
@@ -56,7 +56,7 @@ pub fn describe_clip_page(
         let is_on = Some(address.is_enabled(document));
         tabs.push(UiSourcedTab { placed, rows: Box::new(address), is_on, is_group_start: false });
     }
-    tabs.push(own(chains_tab()));
+    tabs.push(own(generators_tab()));
     let caption =
         named(MSG_WINDOW_CLIP_CAPTION, &[(fill::SCENE, scene.into()), (fill::TRACK, track.into())]);
     let page = UiSourcedPage {

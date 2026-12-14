@@ -35,8 +35,8 @@ use crate::objects::scene;
 use crate::objects::setlist::Setlist;
 use crate::objects::song::{self, Song};
 use crate::objects::track_type::TRACK_TYPE;
-use crate::schema::tables::generator_registry::listed_chains;
-use crate::schema::validation::{check_chain_names, check_groove_choice, check_settings_map};
+use crate::schema::tables::generator_registry::listed_generators;
+use crate::schema::validation::{check_generator_names, check_groove_choice, check_settings_map};
 use crate::values::note::{MAX_OCTAVE, MAX_VELOCITY_PERCENT, MIN_OCTAVE, MIN_VELOCITY_PERCENT};
 
 /// The most semitones a track moves its notes, either way.
@@ -127,11 +127,11 @@ pub static VELOCITY: Setting<WholeKind> = Setting::new(
 )
 .defaulting_to(UNCHANGED_PERCENT)
 .formatted_as(Format::filled(marks::MSG_PERCENT_SHOWN, fill::PERCENT));
-/// The chains and generators it runs, by their names.
-pub static CHAINS: Setting<CheckedKind<Vec<String>>> = Setting::optional(
+/// The generators it runs, by their names.
+pub static GENERATORS: Setting<CheckedKind<Vec<String>>> = Setting::optional(
     TrackWords::CHAINS,
     labels::MSG_GENERATORS_FIELD_LABEL,
-    CheckedKind::by(check_chain_names),
+    CheckedKind::by(check_generator_names),
 )
 .drawn(ControlKind::OwnEditor);
 /// The settings of the generators built into it, by kind, kept as their data.
@@ -209,7 +209,7 @@ impl<'a> HasLayout<TrackContext<'a>> for Track {
                 .inherited_from(InheritedFrom::Instrument, instrument_velocity),
             ObjectSetting::of(&ACCENT),
             ObjectSetting::of(&VELOCITY),
-            ObjectSetting::of(&CHAINS).shown_by(chains_shown),
+            ObjectSetting::of(&GENERATORS).shown_by(generators_shown),
             ObjectSetting::of(&BUILT_IN),
         ]);
         ObjectLayout::filed(entries)
@@ -271,6 +271,6 @@ fn instrument_velocity(track: &Track, around: &TrackContext<'_>) -> PlainValue {
 }
 
 /// The generators it lists, each by its kind and name, else none.
-fn chains_shown(track: &Track, around: &TrackContext<'_>) -> String {
-    listed_chains(around.set, &track.get(&CHAINS))
+fn generators_shown(track: &Track, around: &TrackContext<'_>) -> String {
+    listed_generators(around.set, &track.get(&GENERATORS))
 }

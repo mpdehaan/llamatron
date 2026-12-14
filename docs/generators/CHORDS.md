@@ -20,8 +20,8 @@ no Chords tab.
 
 ## Applying the Generator
 
-Turn on the Chords tab of a clip or a track, or add a Chords generator to a
-chain.
+Turn on the Chords tab of a clip or a track, or add a Chords generator to its
+Generators field.
 
 | Demo | What it shows |
 | --- | --- |

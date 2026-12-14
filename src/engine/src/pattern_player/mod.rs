@@ -171,7 +171,7 @@ pub(crate) struct PatternPlayer<'a> {
     pattern_cache: Rc<PatternCache>,
 }
 
-/// The drifts a clip hears: the song's play of them, the ones its chains name, where each one's clock starts, and where the
+/// The drifts a clip hears: the song's play of them, the ones its generators name, where each one's clock starts, and where the
 /// clip's scene starts from the song's top.
 pub(crate) struct ClipDrifts {
     pub(crate) drift: Rc<RefCell<SongDrifts>>,
@@ -308,7 +308,7 @@ impl<'a> PatternPlayer<'a> {
         })
     }
 
-    /// The player hearing the drifts its clip's chains name.
+    /// The player hearing the drifts its clip's generators name.
     pub(crate) fn hearing(self, hearing: Option<ClipDrifts>) -> PatternPlayer<'a> {
         PatternPlayer { hearing, ..self }
     }

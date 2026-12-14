@@ -82,7 +82,7 @@ impl SettingsPage for ScenePage {
         }
         let mut tabs: Vec<TabLayout<SettingId>> =
             Scene::placed().into_iter().map(TabLayout::placed).collect();
-        tabs.push(TabLayout::placed(scene::chains_tab()));
+        tabs.push(TabLayout::placed(scene::generators_tab()));
         PageLayout {
             name: Some(NameLayout::Setting(scene::NAME.id())),
             tabs,

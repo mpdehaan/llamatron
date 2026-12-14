@@ -12,11 +12,10 @@ use crate::fields::field_page::FieldPage;
 use crate::fields::settings_target::LayoutObjectTarget as _;
 use crate::page_core::app::TrackSide;
 use crate::pages::arrange::details::{
-    details_layout, CellPlace, DetailLine, DetailsLayout, Target,
+    details_layout, CellPlace, DetailLine, DetailsLayout, Target, LISTED_GENERATOR,
 };
 use crate::pages::arrange::track_sides::{track_page, SideCursor};
-use crate::pages::generators::chain_editor::ChainEditor;
-use crate::pages::list_page::ListPage;
+use crate::pages::generators::generators_page::editor_of;
 use crate::pages::one_row_editor::OneRowEditor;
 use crate::pages::set::groove_editor::GrooveEditor;
 use crate::pages::set::scale_page::ScalePage;
@@ -40,8 +39,11 @@ impl ArrangePage {
     pub(super) fn open_target(&self, app: &mut App, target: Target) {
         use llamatron_model::file::constants::file_format::{SetSectionWords, TrackWords};
         match target.kind {
-            SetSectionWords::CHAINS => {
-                app.show_page(Box::new(ListPage::new(ChainEditor { name: target.name })));
+            LISTED_GENERATOR => {
+                let kind = app.session.document.generator_kind_of(&target.name);
+                if let Some(editor) = kind.and_then(|kind| editor_of(kind.kind, &target.name)) {
+                    app.show_page(editor);
+                }
             }
             SetSectionWords::SCALES => {
                 app.show_page(Box::new(FieldPage::new(ScalePage { name: target.name })));
@@ -53,7 +55,7 @@ impl ArrangePage {
                 let side = TrackSide::Instrument;
                 app.show_page(track_page(app, &target.name, side, SideCursor::InSide));
             }
-            // Only the line that adds a chain is left, and a different key acts on it.
+            // Only the line that adds a generator is left, and a different key acts on it.
             _ => {}
         }
     }
@@ -73,22 +75,28 @@ impl ArrangePage {
         ask_to_add(app, holder, AfterAdding::CursorStays);
     }
 
-    /// Takes a chain out of a track's chains, by its place, through the track's own setter.
+    /// Takes a generator out of a track's list, by its place, through the track's own setter.
     fn remove_track_chain(&self, app: &mut App, track: &str, place: usize) {
-        let held = app.session.document.song().track(track).map(|held| held.get(&track::CHAINS));
+        let held =
+            app.session.document.song().track(track).map(|held| held.get(&track::GENERATORS));
         let mut names = held.unwrap_or_default();
         if place >= names.len() {
             return;
         }
         names.remove(place);
         let kept = Some(names).filter(|names| !names.is_empty());
-        TrackRef::named(track).change(app, |held| held.set(&track::CHAINS, kept));
+        TrackRef::named(track).change(app, |held| held.set(&track::GENERATORS, kept));
     }
 
-    /// Takes a chain out of a scene's chains, by its place, through the scene's own setter.
+    /// Takes a generator out of a scene's list, by its place, through the scene's own setter.
     fn remove_scene_chain(&self, app: &mut App, index: usize, place: usize) {
-        let Some(mut names) =
-            app.session.document.song().scenes().get(index).map(|scene| scene.get(&scene::CHAINS))
+        let Some(mut names) = app
+            .session
+            .document
+            .song()
+            .scenes()
+            .get(index)
+            .map(|scene| scene.get(&scene::GENERATORS))
         else {
             return;
         };
@@ -96,7 +104,7 @@ impl ArrangePage {
             return;
         }
         names.remove(place);
-        SceneRef { index }.change(app, |scene| scene.set(&scene::CHAINS, Some(names)));
+        SceneRef { index }.change(app, |scene| scene.set(&scene::GENERATORS, Some(names)));
     }
 
     pub(super) fn remove_cell_chain(&self, app: &mut App, place: usize) {
@@ -112,16 +120,16 @@ impl ArrangePage {
         }
     }
 
-    /// Takes a chain out of a clip's chains, by its place, through the clip's own setter.
+    /// Takes a generator out of a clip's list, by its place, through the clip's own setter.
     fn remove_clip_chain(&self, app: &mut App, clip: &ClipRef, place: usize) {
         let held = Self::clip(app, clip.scene, &clip.track);
-        let mut names = held.map(|held| held.get(&clip::CHAINS)).unwrap_or_default();
+        let mut names = held.map(|held| held.get(&clip::GENERATORS)).unwrap_or_default();
         if place >= names.len() {
             return;
         }
         names.remove(place);
         let kept = Some(names).filter(|names| !names.is_empty());
-        clip.change(app, |held| held.set(&clip::CHAINS, kept));
+        clip.change(app, |held| held.set(&clip::GENERATORS, kept));
     }
 
     pub(super) fn details_at_cursor(&self, app: &App, layout: &DetailsLayout) -> Vec<DetailLine> {

@@ -7,7 +7,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_strings::text::fill;
 use llamatron_strings::{messages, named, names};
 
-use super::{Item, Setlist};
+use super::Setlist;
 use crate::file::constants::file_format::SetSectionWords;
 use crate::objects::clip::{self, ClipSlot};
 use crate::objects::groove_choice::GrooveChoice;
@@ -15,9 +15,8 @@ use crate::objects::rename::step_kind;
 use crate::objects::scene::{self, Scene};
 use crate::objects::song::{self, Song};
 use crate::objects::track::{self, Track};
-use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
-/// Whether a section's items are generators or chains, which chains name as their steps.
+/// Whether a section's items are generators.
 fn is_generator_section(section: &str) -> bool {
     step_kind(section).is_some()
 }
@@ -31,8 +30,7 @@ fn song_mentions(song: &Song, section: &str, name: &str) -> bool {
     }
 }
 
-/// Whether a scene names an item of a section: a scale or a groove by its own settings, a chain or a generator in its
-/// chains.
+/// Whether a scene names an item of a section: a scale or a groove by its own settings, or a generator it runs.
 fn scene_mentions(scene: &Scene, section: &str, name: &str) -> bool {
     match section {
         SetSectionWords::SCALES => scene.own(&scene::SCALE).as_deref() == Some(name),
@@ -41,12 +39,12 @@ fn scene_mentions(scene: &Scene, section: &str, name: &str) -> bool {
         }
         _ => {
             is_generator_section(section)
-                && scene.get(&scene::CHAINS).iter().any(|chain| chain == name)
+                && scene.get(&scene::GENERATORS).iter().any(|each| each == name)
         }
     }
 }
 
-/// Whether a track names an item of a section: a groove by its own setting, a chain or a generator in its chains.
+/// Whether a track names an item of a section: a groove by its own setting, or a generator it runs.
 fn track_mentions(track: &Track, section: &str, name: &str) -> bool {
     match section {
         SetSectionWords::GROOVES => {
@@ -54,20 +52,21 @@ fn track_mentions(track: &Track, section: &str, name: &str) -> bool {
         }
         _ => {
             is_generator_section(section)
-                && track.get(&track::CHAINS).iter().any(|chain| chain == name)
+                && track.get(&track::GENERATORS).iter().any(|each| each == name)
         }
     }
 }
 
 /// Whether a clip names an item of a section: a pattern it plays or morphs into, a track it grabs, the scale it plays
-/// in, a chain or a generator in its chains.
+/// in, or a generator it runs.
 fn clip_mentions(clip: &ClipSlot, section: &str, name: &str) -> bool {
     match section {
         SetSectionWords::PATTERNS => clip.plays_pattern(name),
         SetSectionWords::TRACKS => clip.own(&clip::GRAB_TRACK).as_deref() == Some(name),
         SetSectionWords::SCALES => clip.own(&clip::SCALE).as_deref() == Some(name),
         _ => {
-            is_generator_section(section) && clip.get(&clip::CHAINS).iter().any(|each| each == name)
+            is_generator_section(section)
+                && clip.get(&clip::GENERATORS).iter().any(|each| each == name)
         }
     }
 }
@@ -153,21 +152,6 @@ pub fn clip_slots_naming<'a>(
     found
 }
 
-pub(crate) fn chains_naming(setlist: &Setlist, section: &str, name: &str) -> Vec<String> {
-    let Some(entry) = GENERATOR_REGISTRY.iter().find(|entry| entry.section == section) else {
-        return Vec::new();
-    };
-    let mut found = Vec::new();
-    for (chain_name, item) in setlist.items(SetSectionWords::CHAINS) {
-        if let Item::Chain(chain) = item {
-            if chain.steps().iter().any(|(kind, step)| kind == entry.name && step == name) {
-                found.push(chain_name.clone());
-            }
-        }
-    }
-    found
-}
-
 pub fn uses_of(setlist: &Setlist, section: &str, name: &str) -> Vec<String> {
     let mut uses = Vec::new();
     for song in songs_naming(setlist, section, name) {
@@ -198,9 +182,6 @@ pub fn uses_of(setlist: &Setlist, section: &str, name: &str) -> Vec<String> {
                 (fill::TRACK, track.as_str().into()),
             ],
         ));
-    }
-    for chain in chains_naming(setlist, section, name) {
-        uses.push(named(messages::MSG_USE_CHAIN, &[(fill::NAME, chain.as_str().into())]));
     }
     uses
 }

@@ -353,12 +353,12 @@ pub enum GeneratorOwner {
 }
 
 impl GeneratorOwner {
-    /// The chains the holder lists, as the settings library holds them.
-    pub fn chains(&self, document: &Document) -> Option<Data> {
+    /// The generators the holder lists, as the settings library holds them.
+    pub fn stored_generators(&self, document: &Document) -> Option<Data> {
         match self {
-            GeneratorOwner::Track(held) => held.stored_value(document, track::CHAINS.id()),
-            GeneratorOwner::Scene(scene) => scene.stored_value(document, scene::CHAINS.id()),
-            GeneratorOwner::Clip(held) => held.stored_value(document, clip::CHAINS.id()),
+            GeneratorOwner::Track(held) => held.stored_value(document, track::GENERATORS.id()),
+            GeneratorOwner::Scene(scene) => scene.stored_value(document, scene::GENERATORS.id()),
+            GeneratorOwner::Clip(held) => held.stored_value(document, clip::GENERATORS.id()),
         }
     }
 

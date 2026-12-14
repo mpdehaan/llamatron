@@ -31,13 +31,6 @@ the place. The keys that work everywhere are listed once:
 - **empty**: `ESC` back · `←↑↓→` move · `ENTER` add clip · `P` add pattern · `B` blank pattern · `M` mute · `S` solo · `I` insert scene · `D` details · `F` fracture
 
 
-## ChainEditor
-
-- **row**: `ESC` back · `↑↓` move · `A` add · `ENTER` change · `C` copy · `Bksp` remove · `M` move · `N` rename chain · `/` search
-- **plus**: `ESC` back · `ENTER` add · `↑↓` move · `A` add · `N` rename chain · `/` search
-- **searching**: `ESC` CANCEL · `↑↓` move · `A-Z 0-9` search · `Bksp` erase · `Tab` complete · `ENTER` keep
-
-
 ## ChoiceDialog
 
 - **anywhere**: `ESC` CANCEL · `↑↓` move · `ENTER` choose · `A-Z 0-9` search
@@ -111,16 +104,16 @@ the place. The keys that work everywhere are listed once:
 ## FilePage
 
 - **Tabs**: `ESC` back · `↑↓` move · `←→` move · `Tab` into tab
-- **File: Title**: `ESC` back · `↑↓` move · `←→` move · `ENTER` edit · `Bksp` clear · `Tab` to tabs
-- **File: Author**: `ESC` back · `↑↓` move · `←→` move · `ENTER` edit · `Tab` to tabs
-- **File: Follow action**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Tab` to tabs
-- **File: Description**: `ESC` back · `↑↓` move · `←→` move · `ENTER` edit · `Bksp` clear · `Tab` to tabs
-- **File: Drum octave**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `Tab` to tabs
-- **File: Notes**: `ESC` back · `↑↓` move · `←→` move · `ENTER` edit · `Tab` to tabs
-- **File: Octave**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `Tab` to tabs
-- **File: Protected**: `ESC` back · `↑↓` move · `←→` move · `Space/ENTER` toggle · `Tab` to tabs
-- **File: Step size**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Tab` to tabs
-- **File: Octave labels**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Tab` to tabs
+- **Set: Title**: `ESC` back · `↑↓` move · `←→` move · `ENTER` edit · `Bksp` clear · `Tab` to tabs
+- **Set: Author**: `ESC` back · `↑↓` move · `←→` move · `ENTER` edit · `Tab` to tabs
+- **Set: Follow action**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Tab` to tabs
+- **Set: Description**: `ESC` back · `↑↓` move · `←→` move · `ENTER` edit · `Bksp` clear · `Tab` to tabs
+- **Set: Drum octave**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `Tab` to tabs
+- **Set: Notes**: `ESC` back · `↑↓` move · `←→` move · `ENTER` edit · `Tab` to tabs
+- **Set: Octave**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `Tab` to tabs
+- **Set: Protected**: `ESC` back · `↑↓` move · `←→` move · `Space/ENTER` toggle · `Tab` to tabs
+- **Set: Step size**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Tab` to tabs
+- **Set: Octave labels**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `Tab` to tabs
 - **New**: `ESC` back · `↑↓` move · `←→` move · `ENTER` new · `Tab` to tabs
 - **Open**: `ESC` back · `↑↓` move · `←→` move · `ENTER` OPEN · `Tab` to tabs
 - **Save**: `ESC` back · `↑↓` move · `←→` move · `ENTER` SAVE · `Tab` to tabs
@@ -166,7 +159,6 @@ the place. The keys that work everywhere are listed once:
 - **generator arp**: `ESC` back · `↑↓` move · `A` add · `ENTER` edit · `N` rename · `C` copy · `Bksp` delete · `M` move · `S` sort · `/` search
 - **searching**: `ESC` CANCEL · `↑↓` move · `A-Z 0-9` search · `Bksp` erase · `Tab` complete · `ENTER` keep
 - **generator shapes**: `ESC` back · `↑↓` move · `A` add · `ENTER` edit · `N` rename · `C` copy · `Bksp` delete · `M` move · `S` sort · `/` search
-- **generator chain**: `ESC` back · `↑↓` move · `A` add · `ENTER` edit · `N` rename · `C` copy · `Bksp` delete · `M` move · `S` sort · `/` search
 - **plus**: `ESC` back · `ENTER` add · `↑↓` move · `A` add · `/` search
 - **generator chords**: `ESC` back · `↑↓` move · `A` add · `ENTER` edit · `N` rename · `C` copy · `Bksp` delete · `M` move · `S` sort · `/` search
 
@@ -208,7 +200,7 @@ the place. The keys that work everywhere are listed once:
 - **Tabs**: `ESC` back · `↑↓` move · `←→` move · `PgUp/PgDn` next tab · `Tab` into tab · `P` preview · `K` keyswitch map · `L` listen · `I` track
 - **Sides**: `ESC` back · `↑↓` move · `←→` move · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen · `I` track
 - **Instrument Settings: Engine**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen · `I` track
-- **Voice: GM sound**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` clear · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen · `I` track
+- **Voice: GM sound**: `ESC` back · `↑↓` move · `[` dec · `]` inc · `ENTER` choose · `Bksp` reset · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen · `I` track
 - **Instrument Settings: Default velocity**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen · `I` track
 - **Voice: Channel**: `ESC` back · `↑↓` move · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `L` listen · `I` track
 - **FX: FX 1**: `ESC` back · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs · `P` preview · `K` keyswitch map · `R` reset · `L` listen · `I` track
@@ -501,7 +493,7 @@ the place. The keys that work everywhere are listed once:
 - **Form: pre-chorus-2**: `ESC` to tabs · `↑↓` move · `←→` move · `ENTER` open · `PgUp/PgDn` next tab · `Tab` to tabs · `A` add · `C` copy · `Bksp` delete · `M` move
 - **Form: Energy**: `ESC` to list · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` edit · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Band: bass**: `ESC` to tabs · `↑↓` move · `←→` move · `ENTER` open · `PgUp/PgDn` next tab · `Tab` to tabs
-- **Band: Sound**: `ESC` to list · `↑↓` move · `←→` move · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs
+- **Band: Sound**: `ESC` to list · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Composition: Pre-chorus**: `ESC` to tabs · `↑↓` move · `←→` move · `ENTER` open · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Composition: Edit Notes**: `ESC` to list · `↑↓` move · `←→` move · `ENTER` edit notes · `PgUp/PgDn` next tab · `Tab` to tabs
 - **Composition: Line plan**: `ESC` to list · `↑↓` move · `←→` move · `[` dec · `]` inc · `ENTER` choose · `PgUp/PgDn` next tab · `Tab` to tabs
@@ -552,11 +544,6 @@ the place. The keys that work everywhere are listed once:
 - **plus**: `ESC` back · `ENTER` add · `↑↓` move · `A` add · `/` search
 - **row**: `ESC` back · `↑↓` move · `A` add · `Space` make current · `ENTER` settings · `N` rename · `C` copy · `Bksp` delete · `M` move · `S` sort · `/` search
 - **searching**: `ESC` CANCEL · `↑↓` move · `A-Z 0-9` search · `Bksp` erase · `Tab` complete · `ENTER` keep
-
-
-## SoundDialog
-
-- **anywhere**: `ESC` CANCEL · `↑↓` move · `Space/ENTER` open · `/` search
 
 
 ## StepRowEditor

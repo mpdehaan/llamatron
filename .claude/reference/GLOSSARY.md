@@ -49,7 +49,6 @@ branch of the wizard → a wizard panel · the support folder → `development/s
 | munge | Munge, `M` in the pattern editor | `Munge`, `munge_groups`, and `Pattern`'s methods that rearrange, copy, clear and smooth its steps |
 | reconfigure | the dialog `R` opens in the pattern editor | `Reconfigure` |
 | generators, arps | Generators, one list by name with each one's kind | `Arp` |
-| chain | a chain of generators a clip runs | `Chain` |
 | groove, swing | Grooves, with the factory grooves first | `Groove`, `FACTORY_GROOVES` |
 | kind, of a scale | Kind on the Scale page, and scale type in a message | `ScaleType` |
 | export, render | export, always. Render is the code's word for playing a song into clips | `SongRealizer` renders, and each module of `src/exporters/src/` writes its file, such as `live::live_set` |

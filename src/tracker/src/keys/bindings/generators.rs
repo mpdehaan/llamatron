@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The key bindings of the pages for generators and chains.
+//! The key bindings of the pages for generators.
 
 #![expect(
     non_snake_case,
@@ -35,44 +35,6 @@ pub(crate) mod GeneratorsPage {
             &DELETE,
             &MOVE,
             &SORT,
-            &SEARCH,
-        ],
-        help_only: &[&SEARCH],
-    };
-}
-
-pub(crate) mod ChainEditor {
-    pub(crate) use crate::keys::bindings::ListPage::{ADD, ADD_HERE, CARRY};
-    pub(crate) use crate::keys::bindings::Page::BACK;
-    use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, LegendWord};
-    pub(crate) static CHANGE: Binding =
-        Binding::one(keys::ENTER, KeyName::ENTER, LegendWord::CHANGE);
-    pub(crate) use crate::keys::bindings::ListPage::{COPY, DROP, MOVE};
-    pub(crate) use crate::keys::bindings::Shared::REMOVE;
-    pub(crate) static RENAME: Binding =
-        Binding::one(keys::N, KeyName::N, legends::MSG_RENAME_CHAIN_WHAT);
-    pub(crate) use crate::keys::bindings::ListPage::{
-        SEARCH, SEARCH_CANCEL, SEARCH_COMPLETE, SEARCH_ERASE, SEARCH_KEEP, SEARCH_TYPE, SELECT,
-    };
-    pub(crate) static CLASS: KeyClass = KeyClass {
-        name: "ChainEditor",
-        keys: &[
-            &BACK,
-            &DROP,
-            &SEARCH_CANCEL,
-            &ADD_HERE,
-            &SELECT,
-            &CARRY,
-            &SEARCH_TYPE,
-            &SEARCH_ERASE,
-            &SEARCH_COMPLETE,
-            &SEARCH_KEEP,
-            &ADD,
-            &CHANGE,
-            &COPY,
-            &REMOVE,
-            &MOVE,
-            &RENAME,
             &SEARCH,
         ],
         help_only: &[&SEARCH],

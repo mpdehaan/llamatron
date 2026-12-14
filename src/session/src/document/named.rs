@@ -54,7 +54,7 @@ impl Document {
         names
     }
 
-    /// Generators and chains share their names.
+    /// Generators share their names.
     pub fn names_taken(&self, section: &str) -> Vec<String> {
         if !is_generator_section(section) {
             return self.names_of(section);
@@ -191,6 +191,5 @@ impl Document {
 }
 
 fn is_generator_section(section: &str) -> bool {
-    section == SetSectionWords::CHAINS
-        || GENERATOR_REGISTRY.iter().any(|entry| entry.section == section)
+    GENERATOR_REGISTRY.iter().any(|entry| entry.section == section)
 }

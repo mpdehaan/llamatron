@@ -2,12 +2,11 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The small things a set names: a scale and a groove, each reaching its settings through their declarations
-//! (`scale.get(&ROOT)`, `groove.set(&CELL_LENGTH, value)`), and a chain of generators.
+//! (`scale.get(&ROOT)`, `groove.set(&CELL_LENGTH, value)`).
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
 use llamatron_core::editing::kind::ValueKind as _;
-use llamatron_core::editing::listing::move_in_list;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
@@ -15,12 +14,11 @@ use llamatron_math::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
-use crate::file::constants::file_format::{ChainWords, GrooveWords, ScaleWords};
+use crate::file::constants::file_format::{GrooveWords, ScaleWords};
 use crate::objects::named_settings::{groove_layout, scale_layout};
 pub use crate::objects::named_settings::{
     CELLS, CELL_LENGTH, KIND, MAX_GROOVE_AMOUNT, MAX_GROOVE_CELLS, MIN_GROOVE_CELLS, ROOT,
 };
-use crate::objects::rename::Rename;
 use crate::values::note::{Expression, Note, Spelling};
 use crate::values::scale::{Scale, ScaleType};
 
@@ -173,97 +171,5 @@ impl HasLayout for Groove {
 
     fn layout() -> ObjectLayout<Groove> {
         groove_layout()
-    }
-}
-
-/// A chain: its steps, each a generator's kind and name.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct Chain {
-    steps: Vec<(String, String)>,
-}
-
-impl Chain {
-    pub(crate) fn from_data(data: &Data) -> Result<Chain, NearestValueError> {
-        // A chain written as a mapping holds its steps under steps; an older file's other settings there are passed over.
-        let steps_data = match data {
-            Data::Map(_) => data.get(ChainWords::STEPS).unwrap_or(&Data::Null),
-            _ => data,
-        };
-        let Some(listed) = steps_data.as_list() else {
-            return Err(NearestValueError::new(errors::ERR_EXPECTED_LIST.to_string()));
-        };
-        let mut steps = Vec::new();
-        for step in listed {
-            match step.as_map() {
-                Some([(Data::Text(kind), Data::Text(name))]) => {
-                    steps.push((kind.clone(), name.clone()));
-                }
-                _ => {
-                    return Err(NearestValueError::new(named(
-                        errors::ERR_ONE_GENERATOR_PER_STEP,
-                        &[(fill::STEP, step.into())],
-                    )))
-                }
-            }
-        }
-        Ok(Chain { steps })
-    }
-
-    /// Takes a generator or a chain, named by a kind, out of the chain's steps.
-    pub(crate) fn forget_step(&mut self, kind: &str, name: &str) {
-        self.steps.retain(|(each, held)| !(each == kind && held == name));
-    }
-
-    /// Follows a rename of a generator or a chain, named by a kind, through the chain's steps.
-    pub(crate) fn follow_rename(&mut self, kind: &str, rename: &Rename<'_>) {
-        for (each, name) in &mut self.steps {
-            if each == kind && name == rename.old {
-                *name = rename.new.to_string();
-            }
-        }
-    }
-
-    pub fn steps(&self) -> &[(String, String)] {
-        &self.steps
-    }
-
-    /// Add a step at the end: a generator of a kind, by its name.
-    pub fn add_step(&mut self, kind: &str, name: &str) {
-        self.steps.push((kind.to_string(), name.to_string()));
-    }
-
-    /// Make the step at a place another generator, where there is a step there.
-    pub fn set_step(&mut self, place: usize, kind: &str, name: &str) {
-        if let Some(step) = self.steps.get_mut(place) {
-            *step = (kind.to_string(), name.to_string());
-        }
-    }
-
-    /// Put the same generator again right after the step at a place.
-    pub fn copy_step(&mut self, place: usize) {
-        if let Some(step) = self.steps.get(place).cloned() {
-            self.steps.insert(place + 1, step);
-        }
-    }
-
-    /// Take out the step at a place.
-    pub fn remove_step(&mut self, place: usize) {
-        if place < self.steps.len() {
-            self.steps.remove(place);
-        }
-    }
-
-    /// Move the step at a place up or down the chain, and say whether it moved: it stops at either end.
-    pub fn move_step(&mut self, place: usize, offset: i64) -> bool {
-        move_in_list(&mut self.steps, place, offset)
-    }
-
-    pub(crate) fn to_data(&self) -> Data {
-        Data::List(
-            self.steps
-                .iter()
-                .map(|(kind, name)| Data::Map(vec![(Data::text(kind), Data::text(name))]))
-                .collect(),
-        )
     }
 }

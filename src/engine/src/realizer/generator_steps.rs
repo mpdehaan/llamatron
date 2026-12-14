@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A clip's chains: the generators its track, its scene and the clip itself name, in the order they run, with
-//! the state each is left in, cached for the clip that carries it on.
+//! A clip's generators: its built-ins and the generators its track, its scene and the clip itself name, in the order
+//! they run, with the state each is left in, cached for the clip that carries it on.
 
 use std::rc::Rc;
 
@@ -23,7 +23,7 @@ use crate::realizer::{
 use crate::render_cache::GeneratorOfClip;
 
 /// What keeps a generator's end state apart from another's in a clip: its kind, its name, and how many times before it
-/// came up in the clip's chains.
+/// came up in the clip's generators.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(crate) struct GeneratorRunId {
     pub(crate) kind: GeneratorKind,
@@ -34,91 +34,86 @@ pub(crate) struct GeneratorRunId {
 /// The state a generator leaves a clip in, for the next to carry on from: a voicing's last chord, or none.
 pub(crate) type EndState = Option<GeneratorState>;
 
-/// A step of a clip's chains: its generator's kind, the name it goes by, and its settings, a built-in's its own and a
+/// A step of a clip's generators: its generator's kind, the name it goes by, and its settings, a built-in's its own and a
 /// named generator's the set's.
-pub(crate) struct ChainStep {
+pub(crate) struct GeneratorStep {
     pub(crate) kind: GeneratorKind,
     pub(crate) name: String,
     pub(crate) settings: GeneratorSettings,
 }
 
-impl ChainStep {
+impl GeneratorStep {
     /// When the step's generator starts its run over, as its settings say, or None where they say nothing.
     pub(crate) fn restart(&self) -> Option<GeneratorRestart> {
         self.settings.own(&RESTART)
     }
 }
 
-/// A chain step: a generator's kind, by the word a set writes it as, its name and its settings; a word that names no
+/// A step: a generator's kind, by the word a set writes it as, its name and its settings; a word that names no
 /// kind is refused.
-fn chain_step(kind: &str, name: &str, settings: GeneratorSettings) -> Rendered<ChainStep> {
+fn generator_step(kind: &str, name: &str, settings: GeneratorSettings) -> Rendered<GeneratorStep> {
     let Some(kind) = GeneratorKind::named(kind) else {
         return Err(refused(
             errors::ERR_NO_SUCH_GENERATOR_OF_KIND,
             &[(fill::KIND, &kind), (fill::NAME, &name)],
         ));
     };
-    Ok(ChainStep { kind, name: name.to_string(), settings })
+    Ok(GeneratorStep { kind, name: name.to_string(), settings })
 }
 
 impl<'a> SongRealizer<'a> {
     /// What a track's clip in a written-out scene runs its notes through, in order: its built-ins switched on, a clip's
-    /// standing in for its track's of the same kind, then the chains of its own list, its scene's and its track's.
+    /// standing in for its track's of the same kind, then the generators its own list, its scene and its track name.
     ///
     /// Worked out the first time the render asks, and shared after: the set does not change while it is rendered.
-    pub(crate) fn chains_of(
+    pub(crate) fn generator_steps(
         &self,
         scene: &SceneRepeat<'a>,
         track: &str,
-    ) -> Rendered<Rc<Vec<ChainStep>>> {
-        if let Some(kept) = self.clip_cache.chain(scene.number, track) {
+    ) -> Rendered<Rc<Vec<GeneratorStep>>> {
+        if let Some(kept) = self.clip_cache.generator_steps(scene.number, track) {
             return Ok(kept);
         }
-        let chain = Rc::new(self.chain_steps(scene, track)?);
-        self.clip_cache.cache_chain(scene.number, track, Rc::clone(&chain));
-        Ok(chain)
+        let steps = Rc::new(self.read_generator_steps(scene, track)?);
+        self.clip_cache.cache_generator_steps(scene.number, track, Rc::clone(&steps));
+        Ok(steps)
     }
 
-    /// A clip's chain, read from the set.
-    fn chain_steps(&self, scene: &SceneRepeat<'a>, track: &str) -> Rendered<Vec<ChainStep>> {
+    /// A clip's generators, read from the set.
+    fn read_generator_steps(
+        &self,
+        scene: &SceneRepeat<'a>,
+        track: &str,
+    ) -> Rendered<Vec<GeneratorStep>> {
         let Some(clip_slot) = scene.scene.clip_slot(track) else {
             return Ok(Vec::new());
         };
         let on_track = self.track(track)?;
         let mut steps = Vec::new();
         for (kind, settings) in clip_slot.built_ins_played(on_track) {
-            steps.push(chain_step(kind, names::MSG_BUILT_IN_NAME, settings)?);
+            steps.push(generator_step(kind, names::MSG_BUILT_IN_NAME, settings)?);
         }
-        let mut names = clip_slot.get(&clip::CHAINS);
-        names.extend(scene.scene.get(&scene::CHAINS));
-        names.extend(on_track.get(&track::CHAINS));
+        let mut names = clip_slot.get(&clip::GENERATORS);
+        names.extend(scene.scene.get(&scene::GENERATORS));
+        names.extend(on_track.get(&track::GENERATORS));
         for name in names {
-            steps.extend(self.chain_run(&name)?);
+            steps.extend(self.named_step(&name)?);
         }
         Ok(steps)
     }
 
-    /// The steps of a chain the set names, its generators switched off left out; or a generator of another kind, a chain of
-    /// that generator alone.
-    fn chain_run(&self, name: &str) -> Rendered<Vec<ChainStep>> {
-        if let Some(chain) = self.setlist.chain(name) {
-            let mut steps = Vec::new();
-            for (kind, generator) in chain.steps() {
-                if let Some(settings) = self.generator_settings(kind, generator)? {
-                    steps.push(chain_step(kind, generator, settings)?);
-                }
-            }
-            return Ok(steps);
+    /// The step of a generator the set names, or None where it is switched off.
+    fn named_step(&self, name: &str) -> Rendered<Option<GeneratorStep>> {
+        let Some(entry) = GENERATOR_REGISTRY
+            .iter()
+            .find(|entry| self.setlist.item(entry.section, name).is_some())
+        else {
+            return Err(refused(errors::ERR_NO_GENERATOR_CALLED, &[(fill::NAME, &name)]));
+        };
+        match self.generator_settings(entry.name, name)? {
+            Some(settings) => Ok(Some(generator_step(entry.name, name, settings)?)),
+            None => Ok(None),
         }
-        for entry in GENERATOR_REGISTRY {
-            if self.setlist.item(entry.section, name).is_some() {
-                return match self.generator_settings(entry.name, name)? {
-                    Some(settings) => Ok(vec![chain_step(entry.name, name, settings)?]),
-                    None => Ok(Vec::new()),
-                };
-            }
-        }
-        Err(refused(errors::ERR_NO_SUCH_CHAIN_OR_GENERATOR, &[(fill::NAME, &name)]))
     }
 
     /// A named generator's settings, or None where it is switched off.
@@ -179,7 +174,7 @@ impl<'a> SongRealizer<'a> {
         Ok(None)
     }
 
-    /// Cache the state a generator of a clip's chains ended in, for the clip that carries it on.
+    /// Cache the state a generator of a clip's generators ended in, for the clip that carries it on.
     pub(crate) fn cache_end_state(
         &self,
         clip: ClipLocation<'_, '_>,
@@ -190,8 +185,8 @@ impl<'a> SongRealizer<'a> {
         self.clip_cache.cache_end_state(generator, state);
     }
 
-    /// The seed a generator that chooses at random takes at a place in a clip's chains, or None for an unseeded render.
-    pub(crate) fn chain_step_seed(
+    /// The seed a generator that chooses at random takes at a place in a clip's generators, or None for an unseeded render.
+    pub(crate) fn generator_step_seed(
         &self,
         scene: &SceneRepeat<'_>,
         track: &str,

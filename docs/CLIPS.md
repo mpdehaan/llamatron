@@ -46,19 +46,16 @@ sound, it plays through FluidSynth.
 | Shapes | Density and Articulate over the clip. A shape set here replaces the scene's. |
 | Reset Draws | The draws to start again when the clip starts. See [Draws](DRAWS.md#reset-draws-on-a-scene-and-a-clip). |
 | Chords, Arp, Accompaniment, Musician, Timing, Phrasing | Generators built into the clip, off by default. Turn one on with Enabled. A tab shows `▣` when its generator is on. One that is on replaces the track's of the same kind. A drum track's clips have no Chords, Accompaniment or Phrasing tab, and a kit's no Arp. |
-| More Generators | Other generators and chains. See [Clip Chains](#clip-chains). |
+| More Generators | Other generators. See [More Generators](#more-generators). |
 
-## Clip Chains
+## More Generators
 
 The built-in generators run first, in the order of their tabs. The More
 Generators list runs next, then the scene's, then the track's.
 
-Press `ENTER` on the Generators field to edit the list. `A` adds a generator
-or a chain, `M` moves one and `Bksp` removes one. `Bksp` on the field itself
-clears the list. See [Generators](GENERATORS.md) and
-[Chain](generators/CHAIN.md).
-
-![A clip's chains](screenshots/chain_list.svg)
+Press `ENTER` on the Generators field to edit the list. `A` adds a generator,
+`M` moves one and `Bksp` removes one. `Bksp` on the field itself clears the
+list. See [Generators](GENERATORS.md).
 
 ## Pattern Lists
 

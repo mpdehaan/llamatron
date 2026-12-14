@@ -66,7 +66,7 @@ impl Setlist {
         }
     }
 
-    /// What deleting an item of a section that something uses does: a generator or a chain is taken out of the chains
+    /// What deleting an item of a section that something uses does: a generator is taken out of the lists of generators
     /// and songs that use it, and anything else is refused until nothing uses it.
     pub fn deletion_of_used(section: &str) -> UsedItemDeletion {
         match step_kind(section) {

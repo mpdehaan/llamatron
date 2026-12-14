@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! One cell of the grid a song renders into: the sounds it plays in order, the scale its
 //! degrees take, and whether it loops. A clip of no length of its own ends after its last position. A finished clip
-//! is the clip its chains left together with how the Realizer times it.
+//! is the clip its generators left together with how the Realizer times it.
 
 use std::ops::Deref;
 use std::rc::Rc;
@@ -53,7 +53,7 @@ pub struct Clip {
     pub(crate) keyswitches: Vec<SwitchNote>,
 }
 
-/// How a finished clip's notes are timed, which the Realizer works out once the clip's chains are done, so that no
+/// How a finished clip's notes are timed, which the Realizer works out once the clip's generators are done, so that no
 /// generator, grab or length ever sees it.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ClipTiming {
@@ -106,7 +106,7 @@ impl ClipTiming {
     }
 }
 
-/// A clip as the grid holds it: the clip its chains left, shared with every clip that reads it, and how its notes
+/// A clip as the grid holds it: the clip its generators left, shared with every clip that reads it, and how its notes
 /// are timed. Everything a clip answers, a finished clip answers too.
 #[derive(Clone, Debug, PartialEq)]
 pub struct FinishedClip {
@@ -120,7 +120,7 @@ impl FinishedClip {
         FinishedClip { clip, timing }
     }
 
-    /// A clip as its chains left it, its notes where they are written.
+    /// A clip as its generators left it, its notes where they are written.
     pub(crate) fn untimed(clip: Rc<Clip>) -> FinishedClip {
         FinishedClip::timed(clip, ClipTiming::default())
     }

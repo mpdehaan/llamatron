@@ -75,13 +75,6 @@ impl<'ast> Visit<'ast> for FileChains {
     }
 }
 
-/// The chains of a parsed file.
-pub fn chains_of(file: &syn::File) -> FileChains {
-    let mut found = FileChains::default();
-    found.visit_file(file);
-    found
-}
-
 /// The chains of one block, such as a function's body.
 pub(crate) fn block_chains(block: &syn::Block) -> FileChains {
     let mut found = FileChains::default();

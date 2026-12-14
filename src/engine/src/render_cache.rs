@@ -13,7 +13,7 @@ use llamatron_math::{MersenneTwister, Rational};
 
 use crate::clip::Clip;
 use crate::pattern_player::step_values::PatternSteps;
-use crate::realizer::chains::{ChainStep, EndState, GeneratorRunId};
+use crate::realizer::generator_steps::{EndState, GeneratorRunId, GeneratorStep};
 use crate::registers::{DrawPositions, StepDrawEvent, Timeline, Values};
 use crate::timing::NoteEvent;
 
@@ -169,7 +169,7 @@ pub(crate) struct ClipCache {
     end_states: RefCell<HashMap<(i64, String, GeneratorRunId), EndState>>,
     dealt: RefCell<HashMap<SceneTrack, HocketParts>>,
     chord_counts: RefCell<HashMap<SceneTrack, i64>>,
-    chains: RefCell<HashMap<SceneTrack, Rc<Vec<ChainStep>>>>,
+    generator_steps: RefCell<HashMap<SceneTrack, Rc<Vec<GeneratorStep>>>>,
     lengths: RefCell<HashMap<i64, Rational>>,
 }
 
@@ -218,15 +218,24 @@ impl ClipCache {
         self.chord_counts.borrow_mut().insert((scene, track.to_string()), count);
     }
 
-    /// The chain a track's clip runs its notes through in a scene, where worked out.
-    pub(crate) fn chain(&self, scene: i64, track: &str) -> Option<Rc<Vec<ChainStep>>> {
-        let chains = self.chains.borrow();
-        chains.get(&(scene, track.to_string())).cloned()
+    /// The generators a track's clip runs its notes through in a scene, where worked out.
+    pub(crate) fn generator_steps(
+        &self,
+        scene: i64,
+        track: &str,
+    ) -> Option<Rc<Vec<GeneratorStep>>> {
+        let steps = self.generator_steps.borrow();
+        steps.get(&(scene, track.to_string())).cloned()
     }
 
-    pub(crate) fn cache_chain(&self, scene: i64, track: &str, chain: Rc<Vec<ChainStep>>) {
-        let mut chains = self.chains.borrow_mut();
-        chains.insert((scene, track.to_string()), chain);
+    pub(crate) fn cache_generator_steps(
+        &self,
+        scene: i64,
+        track: &str,
+        steps: Rc<Vec<GeneratorStep>>,
+    ) {
+        let mut held = self.generator_steps.borrow_mut();
+        held.insert((scene, track.to_string()), steps);
     }
 
     /// How long a scene lasts, where worked out.

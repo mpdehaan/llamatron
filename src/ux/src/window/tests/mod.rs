@@ -1226,7 +1226,7 @@ fn enter_on_the_more_generators_add_row(
 }
 
 /// A track's, a scene's and a clip's More Generators tab lists the generators each lists, the row that adds one last:
-/// ENTER there opens the picker of the set's generators and chains, choosing one lists it, one undo step, the cursor
+/// ENTER there opens the picker of the set's generators, choosing one lists it, one undo step, the cursor
 /// on its row, and undo takes it out again. On a set of no generators, ENTER there is refused in the status.
 #[test]
 fn a_more_generators_tab_lists_a_generator_chosen_from_its_last_row() {

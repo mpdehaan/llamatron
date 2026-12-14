@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The list look: the sidebar's modes and each mode's list, worked out from the open set every time it is described,
 //! as the text UI's list pages list it (the session's lists): the patterns by group, the scales, the mixers, the draws,
-//! the generators and chains, and the grooves; the columns of the row under the cursor, which the status shows; and
+//! the generators, and the grooves; the columns of the row under the cursor, which the status shows; and
 //! the set's songs, which the top bar's song button drops down.
 
 use llamatron_model::file::constants::file_format::SetSectionWords;

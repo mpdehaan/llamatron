@@ -8,12 +8,11 @@ use llamatron_strings::labels;
 
 use crate::file::constants::file_format::SetSectionWords;
 
-/// A section of a set that holds named items: its songs, patterns, tracks, chains, scales, grooves or draws.
+/// A section of a set that holds named items: its songs, patterns, tracks, scales, grooves or draws.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SetSection {
     Scales,
     Patterns,
-    Chains,
     Grooves,
     Songs,
     Tracks,
@@ -24,7 +23,6 @@ impl ClosedSet for SetSection {
     const ALL: &'static [SetSection] = &[
         SetSection::Scales,
         SetSection::Patterns,
-        SetSection::Chains,
         SetSection::Grooves,
         SetSection::Songs,
         SetSection::Tracks,
@@ -33,7 +31,6 @@ impl ClosedSet for SetSection {
     const WORDS: &'static [&'static str] = &[
         SetSectionWords::SCALES,
         SetSectionWords::PATTERNS,
-        SetSectionWords::CHAINS,
         SetSectionWords::GROOVES,
         SetSectionWords::SONGS,
         SetSectionWords::TRACKS,
@@ -47,7 +44,6 @@ impl SetSection {
         match self {
             SetSection::Scales => labels::MSG_SCALES_ITEM_WORD,
             SetSection::Patterns => labels::MSG_PATTERNS_ITEM_WORD,
-            SetSection::Chains => labels::MSG_CHAINS_ITEM_WORD,
             SetSection::Grooves => labels::MSG_GROOVES_ITEM_WORD,
             SetSection::Songs => labels::MSG_SONGS_ITEM_WORD,
             SetSection::Tracks => labels::MSG_TRACKS_ITEM_WORD,

@@ -5,7 +5,8 @@ lasts.
 
 ## Applying the Generator
 
-Turn on the Arp tab of a clip or a track, or add an arpeggiator to a chain.
+Turn on the Arp tab of a clip or a track, or add an arpeggiator to its
+Generators field.
 See [Generators](../GENERATORS.md#using-a-generator). Kit tracks and their
 clips have no Arp tab.
 

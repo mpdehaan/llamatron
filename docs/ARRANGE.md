@@ -112,32 +112,32 @@ copies. A pattern `bass` used by three clips becomes `bass`, `bass-2` and
 
 ## Details View
 
-Press `D` to show each cell's chains and any settings changed from their
+Press `D` to show each cell's generators and any settings changed from their
 defaults, such as `scale:`, `direction: pendulum` or `density: 25→100`. A cell
 with none says `stock`.
 
 ![Arrange's details view of mainstreet_hoedown, showing each clip's
-chains](screenshots/arrange_details.svg)
+generators](screenshots/arrange_details.svg)
 
-To edit the chains of one cell, press `Tab` on it. The cell's box turns green.
+To edit the generators of one cell, press `Tab` on it. The cell's box turns green.
 
 | Key | What it does |
 | --- | --- |
 | `↑↓` | Chooses a line |
-| `ENTER` | Opens the chain, scale, instrument or groove on that line |
-| `ENTER` on `+` | Adds a chain to this cell |
-| `Bksp` on a `chain:` line | Removes the chain from this cell only |
+| `ENTER` | Opens the generator, scale, instrument or groove on that line |
+| `ENTER` on `+` | Adds a generator to this cell |
+| `Bksp` on a `chain:` line | Removes the generator from this cell only |
 | `Tab` or `ESC` | Leaves the cell |
 | `D` | Closes the details |
 
-![Locked into a clip's details, its chain
+![Locked into a clip's details, a generator
 picked](screenshots/arrange_details_locked.svg)
 
 ## Scene View
 
 Press `W` on a scene's name to see all its notes on one piano roll, with each
 track in its own color. Drums are at the bottom, and the chord on each beat is
-named at the top. The chains and settings of each track are at the right.
+named at the top. The generators and settings of each track are at the right.
 
 Scene View opens with a purple border and shows the patterns as written.
 

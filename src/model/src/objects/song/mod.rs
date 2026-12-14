@@ -611,7 +611,7 @@ impl Song {
         Ok(())
     }
 
-    /// Takes a generator or a chain out of every list of generators of the song: its tracks', its scenes' and its clips'.
+    /// Takes a generator out of every list of generators of the song: its tracks', its scenes' and its clips'.
     pub(crate) fn forget_generator(&mut self, name: &str) -> Result<(), ValueError> {
         for (_, track) in self.tracks.iter_mut().flatten() {
             track.forget_generator(name)?;

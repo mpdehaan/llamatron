@@ -10,7 +10,6 @@ use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value_error::ValueError;
 
-use crate::file::constants::file_format::{FileLayout, SetSectionWords};
 use crate::kinds::checked::CheckedDataKind;
 use crate::objects::generators::constants::generators;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
@@ -36,13 +35,12 @@ impl Rename<'_> {
         self.section == section
     }
 
-    /// Whether the item renamed is a generator or a chain, which lists of generators name.
+    /// Whether the item renamed is a generator, which lists of generators name.
     pub(crate) fn is_of_generators(&self) -> bool {
-        self.section == SetSectionWords::CHAINS
-            || GENERATOR_REGISTRY.iter().any(|entry| entry.section == self.section)
+        GENERATOR_REGISTRY.iter().any(|entry| entry.section == self.section)
     }
 
-    /// The kind a chain's step names the item renamed by: its generator kind's name, or chain.
+    /// The kind the Generators page's order names the item renamed by: its generator kind's name.
     pub(crate) fn step_kind(&self) -> Option<&'static str> {
         step_kind(self.section)
     }
@@ -74,7 +72,7 @@ impl Rename<'_> {
         }
     }
 
-    /// Renames a step of a chain or of the generators' order, a mapping of a kind to a name.
+    /// Renames a step of the generators' order, a mapping of a kind to a name.
     pub(crate) fn follow_in_step(&self, step: &mut Data, kind: &str) {
         let Data::Map(pairs) = step else {
             return;
@@ -146,12 +144,9 @@ impl NamesItems for Vec<String> {
     }
 }
 
-/// The kind a chain's step names an item of a section by: its generator kind's name, or chain; None for a section whose
-/// items no chain names.
+/// The kind the Generators page's order names an item of a section by: its generator kind's name; None for a section
+/// that holds no generators.
 pub(crate) fn step_kind(section: &str) -> Option<&'static str> {
-    if section == SetSectionWords::CHAINS {
-        return Some(FileLayout::CHAIN);
-    }
     GENERATOR_REGISTRY.iter().find(|entry| entry.section == section).map(|entry| entry.name)
 }
 

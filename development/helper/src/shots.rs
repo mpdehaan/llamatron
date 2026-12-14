@@ -486,15 +486,6 @@ const SHOTS: &[ShotEntry] = &[
             ShotMove::Press(keys::ENTER),
         ],
     ),
-    moved_shot(
-        screen_names::CHAIN_EDITOR,
-        ARP_SET,
-        &[Leg::Generator(screen_names::SHRED)],
-        &[
-            ShotMove::Row(screen_names::SHRED),
-            ShotMove::Press(keys::ENTER),
-        ],
-    ),
     shot(
         file_format::SetSectionWords::GROOVES,
         SHOT_SET,
@@ -670,20 +661,6 @@ const SHOTS: &[ShotEntry] = &[
             ShotMove::Press(keys::ENTER),
             ShotMove::Press(keys::TAB),
             ShotMove::NamedTab(timing::MSG_TAB_LABEL, labels::MSG_ENABLED_LABEL),
-        ],
-    ),
-    moved_shot(
-        screen_names::CHAIN_LIST,
-        ARP_SET,
-        ARRANGE_CORNER,
-        &[
-            ShotMove::Cell(
-                screen_names::OCTAVE_SPARKLE_SCENE,
-                screen_names::GIFTS_TRACK,
-            ),
-            ShotMove::Press(keys::ENTER),
-            ShotMove::Press(keys::TAB),
-            ShotMove::NamedTab(labels::MSG_USER_TAB, labels::MSG_GENERATORS_FIELD_LABEL),
         ],
     ),
 ];

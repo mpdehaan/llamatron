@@ -310,7 +310,7 @@ pub(crate) static SUBCOMMANDS: &[Subcommand] = &[
 ];
 
 /// The sets the screens' test and the key map walk, which together hold every kind of page: a walk goes down a list only
-/// while each row is of a kind not seen before, so one set lists a chain straight after a generator of another kind.
+/// while each row is of a kind not seen before, so one set lists each kind of generator.
 const WALKED_SETS: [&str; 6] = [
     "examples/learning/15_complex_gifts.yml",
     "examples/learning/14_bolero_swell.yml",

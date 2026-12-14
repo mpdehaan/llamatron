@@ -217,7 +217,7 @@ impl Document {
             .collect()
     }
 
-    /// The set's generators and chains in its order: each one's kind and how many things use it.
+    /// The set's generators in its order: each one's kind and how many things use it.
     pub fn generator_rows(&self) -> Vec<ListedRow> {
         let setlist = self.setlist();
         setlist

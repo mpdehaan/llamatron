@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Timing generator: four rows of steps, each with
 //! its own step and amount. Its Glide holds a single note starting on a lit step into a next note of another pitch, and its
-//! Shorten plays such a note for a share of its length, both as a step of the chain; its Rush and Drag move the notes on their
-//! lit steps early or late after every chain has run, on top of the groove.
+//! Shorten plays such a note for a share of its length, both as a step of the clip's generators; its Rush and Drag move the notes on their
+//! lit steps early or late after every generator has run, on top of the groove.
 
 use llamatron_math::Rational;
 use llamatron_model::objects::generators::timing::{
@@ -170,7 +170,7 @@ impl MovingRow {
     }
 }
 
-/// A clip's rushes and drags together, the moves of every row its chains name added up.
+/// A clip's rushes and drags together, the moves of every row its generators name added up.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct NudgePlan {
     pub(crate) rows: Vec<MovingRow>,

@@ -2,6 +2,7 @@ songs:
   - name: song
     scenes:
       - name: one
+        generators: [{ name: zip }]
 generators:
   - name: zip
     kind: arp
@@ -10,5 +11,4 @@ generators:
   - name: climb
     kind: drift
   - name: alpha
-    kind: chain
-    generators: []
+    kind: timing

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Songs whose clip plays through Accompaniments, built through the model's own operations as the tracker's pages
 //! build them: in keys/band mode over the chords another track plays or over the chords the clip writes itself, in
-//! any chain of Accompaniments over the clip's own chords, and built into the clip ahead of the track's Musician.
+//! any list of Accompaniments over the clip's own chords, and built into the clip ahead of the track's Musician.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
@@ -12,14 +12,14 @@ use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::{
     ChordQualityWords, PatternRowWords, SetSectionWords,
 };
-use llamatron_model::objects::clip::{ClipSlot, CHAINS};
+use llamatron_model::objects::clip::{ClipSlot, GENERATORS};
 use llamatron_model::objects::generators::accompaniment::{AccompanimentMode, MODE, SPREAD, STYLE};
 use llamatron_model::objects::generators::constants::generators::{
     ACCOMPANIMENT, ACCOMPANIMENTS, MUSICIAN,
 };
 use llamatron_model::objects::generators::{GeneratorSettings, CHORDS_FROM, ENABLED};
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::named::{Chain, NamedScale};
+use llamatron_model::objects::named::NamedScale;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::settings::DEFAULT_TEMPO;
@@ -49,7 +49,7 @@ pub enum ClipContent {
     OwnChords,
 }
 
-/// An Accompaniment in the player's chain: the name the set holds it by, and its settings.
+/// An Accompaniment the player's clip lists: the name the set holds it by, and its settings.
 pub struct AccompanimentStep {
     pub name: &'static str,
     pub settings: GeneratorSettings,
@@ -82,7 +82,7 @@ pub fn keys_band_over_c_then_f(style: &str, written: ClipContent, octave: i64) -
     accompanied_c_then_f(vec![step], written, octave)
 }
 
-/// A song in C major whose player's clip, written in an octave, plays through a chain of Accompaniments in order;
+/// A song in C major whose player's clip, written in an octave, plays through Accompaniments in order;
 /// a chords track plays a bar of C and then a bar of F.
 pub fn accompanied_c_then_f(
     steps: Vec<AccompanimentStep>,
@@ -90,18 +90,17 @@ pub fn accompanied_c_then_f(
     octave: i64,
 ) -> Setlist {
     let mut set = song_of_two_tracks(written, octave);
-    let mut chain = Chain::default();
+    let mut names = Vec::new();
     for step in steps {
         set.add_item(ACCOMPANIMENTS, step.name, Item::Generator(step.settings))
             .expect("the Accompaniment");
-        chain.add_step(ACCOMPANIMENT, step.name);
+        names.push(step.name.to_string());
     }
-    set.add_item(SetSectionWords::CHAINS, PLAYER_TRACK, Item::Chain(chain)).expect("the chain");
     let song = the_song(&mut set);
     song.add_scene(FIRST_SCENE, test_names::ONE);
     song.replace_or_add_clip(FIRST_SCENE, CHORDS_TRACK, played_once(CHORDS_TRACK));
     let mut played = played_once(PLAYER_TRACK);
-    played.set(&CHAINS, Some(vec![PLAYER_TRACK.to_string()])).expect("the player's chain");
+    played.set(&GENERATORS, Some(names)).expect("the player's Accompaniments");
     song.replace_or_add_clip(FIRST_SCENE, PLAYER_TRACK, played);
     set.check_references().expect("the song reads");
     set

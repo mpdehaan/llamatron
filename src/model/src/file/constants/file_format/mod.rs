@@ -39,7 +39,7 @@ pub(crate) use generators::{
 pub use instrument::{
     InstrumentWords, KeyswitchWords, SoundEngineWords, KEYSWITCH_SLOTS, KEYSWITCH_SLOT_COUNT,
 };
-pub use named::{ChainWords, GrooveWords, ScaleWords, CHAIN_KIND};
+pub use named::{GrooveWords, ScaleWords};
 pub use pattern::{
     Accidental, GateModifier, PatternRowWords, PatternWords, StepDirectionWords, ACCIDENTALS,
     CC_ROWS, CHORD_ROWS, FORWARD, GATE_LENGTH_CHOICES, NOTE_LETTERS, PATTERN_ROWS, PITCH_ROWS,

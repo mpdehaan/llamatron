@@ -17,9 +17,9 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
 pub use self::settings::{
-    ClipContext, ARTICULATE, BUILT_IN, CHAINS, DENSITY, DIRECTION, FOLLOW_ACTION, GRAB_TRACK, LOOP,
-    MORPH_STYLE, MORPH_TO, NAME, PATTERNS, PATTERN_ORDER, REPEAT, RESET_DRAWS, SCALE, VELOCITY,
-    VELOCITY_IN, VELOCITY_OUT,
+    ClipContext, ARTICULATE, BUILT_IN, DENSITY, DIRECTION, FOLLOW_ACTION, GENERATORS, GRAB_TRACK,
+    LOOP, MORPH_STYLE, MORPH_TO, NAME, PATTERNS, PATTERN_ORDER, REPEAT, RESET_DRAWS, SCALE,
+    VELOCITY, VELOCITY_IN, VELOCITY_OUT,
 };
 use crate::file::constants::file_format::{ClipSlotWords, SetSectionWords};
 use crate::kinds::checked::{leave_out_listed, leave_out_unnamed};
@@ -81,7 +81,7 @@ impl ClipSlot {
         let data = built_ins_passed_over(&patterns_listed(data)?, ClipSlotWords::BUILT_IN);
         let mut settings = layout().settings_of(&data);
         leave_out_unnamed(&mut settings, &PATTERNS, names);
-        leave_out_unnamed(&mut settings, &CHAINS, names);
+        leave_out_unnamed(&mut settings, &GENERATORS, names);
         for named in [&MORPH_TO, &GRAB_TRACK, &SCALE] {
             leave_out_unnamed(&mut settings, named, names);
         }
@@ -257,9 +257,9 @@ impl ClipSlot {
         }
     }
 
-    /// Takes a generator or a chain out of the clip's chains.
+    /// Takes a generator out of the clip's generators.
     pub(crate) fn forget_generator(&mut self, name: &str) -> Result<(), ValueError> {
-        leave_out_listed(&mut self.settings, &CHAINS, name)
+        leave_out_listed(&mut self.settings, &GENERATORS, name)
     }
 
     /// Stops grabbing from a track that goes.
@@ -270,7 +270,7 @@ impl ClipSlot {
     }
 
     /// Follows a rename through the clip: its patterns and the one it morphs into, the track it grabs, its scale, its
-    /// chains, and, for a track renamed, its built-in generators.
+    /// generators, and, for a track renamed, its built-in generators.
     pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) -> Result<(), ValueError> {
         if rename.is_in(SetSectionWords::PATTERNS) {
             rename.follow_in(self, &PATTERNS)?;
@@ -280,7 +280,7 @@ impl ClipSlot {
             rename.follow_in(self, &SCALE)?;
         }
         if rename.is_of_generators() {
-            rename.follow_in(self, &CHAINS)?;
+            rename.follow_in(self, &GENERATORS)?;
         }
         if rename.is_in(SetSectionWords::TRACKS) {
             rename.follow_in(self, &GRAB_TRACK)?;

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Generators page, which lists the set's generators and chains in the set's order.
+//! The Generators page, which lists the set's generators in the set's order.
 
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_session::document::list_edits::{generator_kinds, ItemWords, ListedGeneratorKind};
@@ -13,9 +13,8 @@ use crate::dialogs::{PickerDialog, PickerOption};
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{GeneratorsPage as Keys, KeyClass};
 use crate::page_core::page::{HasKeyClass, Identity, Page};
-use crate::pages::generators::chain_editor::ChainEditor;
 use crate::pages::generators::generator_editor::GeneratorEditor;
-use crate::pages::list_page::{on_item, ListKeyEntry, ListPage, ListPageContent};
+use crate::pages::list_page::{on_item, ListKeyEntry, ListPageContent};
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
@@ -37,13 +36,10 @@ const COLUMNS: [TableColumn<'static>; 3] = [
     },
 ];
 
-pub(crate) fn editor_of(kind: &str, name: &str) -> Box<dyn Page> {
-    match GENERATOR_REGISTRY.iter().find(|entry| entry.name == kind) {
-        Some(entry) => {
-            Box::new(FieldPage::new(GeneratorEditor { kind: entry.name, name: name.to_string() }))
-        }
-        None => Box::new(ListPage::new(ChainEditor { name: name.to_string() })),
-    }
+/// The page that edits a generator of a kind, by its name; none for a kind there is no generator for.
+pub(crate) fn editor_of(kind: &str, name: &str) -> Option<Box<dyn Page>> {
+    let entry = GENERATOR_REGISTRY.iter().find(|entry| entry.name == kind)?;
+    Some(Box::new(FieldPage::new(GeneratorEditor { kind: entry.name, name: name.to_string() })))
 }
 
 pub(crate) type OnGeneratorChosen = dyn Fn(&mut App, &str, &str);
@@ -79,7 +75,9 @@ impl GeneratorsPage {
             generator_kinds(),
             Box::new(move |app: &mut App, kind: &str, name: &str| {
                 app.cursor_to(name);
-                app.show_page(editor_of(kind, name));
+                if let Some(editor) = editor_of(kind, name) {
+                    app.show_page(editor);
+                }
             }),
         );
     }
@@ -87,7 +85,7 @@ impl GeneratorsPage {
     fn open(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
         let name = row?;
         let generator = app.session.document.generator_kind_of(name)?;
-        app.show_page(editor_of(generator.kind, name));
+        app.show_page(editor_of(generator.kind, name)?);
         None
     }
 }

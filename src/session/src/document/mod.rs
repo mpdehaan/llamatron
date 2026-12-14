@@ -383,9 +383,12 @@ fn conversion_note(conversion: &Conversion) -> Option<String> {
 #[cfg(test)]
 mod conversion_tests {
     use llamatron_engine::realizer::TEST_SEED;
+    use llamatron_model::objects::clip;
 
     use super::*;
+    use crate::constants::spec::SONG;
     use crate::testing::sets::set_path;
+    use crate::testing::test_names::{CLIMB, LEAD};
 
     #[test]
     fn an_older_file_opens_converted_and_unsaved() {
@@ -407,10 +410,10 @@ mod conversion_tests {
         let path = set_path("opening/generator_of_unknown_kind.yml");
         let opened =
             Document::open_with_note(&path).expect("the set opens without the unknown kind");
-        let chain = "both";
-        let chain = opened.document.setlist().chain(chain);
-        let steps = chain.expect("the chain stays").steps();
-        assert_eq!(steps.len(), 1, "the chain's other step stays");
+        let song = opened.document.setlist().song(SONG).expect("the song stays");
+        let clip = song.scenes()[0].clip_slot(LEAD).expect("the clip stays");
+        let known = vec![CLIMB.to_string()];
+        assert_eq!(clip.get(&clip::GENERATORS), known, "the clip's other generator stays");
         assert!(opened.document.rendered(Some(TEST_SEED)).is_ok());
         let text = opened.document.file_text();
         assert!(Setlist::read_text(&text).is_ok());

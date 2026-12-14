@@ -40,7 +40,7 @@ use crate::keyswitch::{switch_notes, SwitchNote, SwitchedSlots};
 use crate::morph::{morph_controls, Blend};
 use crate::order::{ordered_patterns, SeededRandom, StepOrder};
 use crate::pattern_player::{Pass, PassCall, PassUse, PatternPlayer, PatternPlayerContext};
-use crate::realizer::chains::{ChainStep, GeneratorRunId};
+use crate::realizer::generator_steps::{GeneratorRunId, GeneratorStep};
 use crate::realizer::{ClipLocation, SceneRepeat, SongRealizer};
 use crate::registers::{draw_place, DrawAccess};
 use crate::shapes::{
@@ -119,7 +119,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         if !resets.is_empty() && self.scene.first_play {
             self.registers.as_clip_starts(&resets);
         }
-        // A clip played to count its draws grabs nothing, hears no drift, and runs through no chain or shape, none of which
+        // A clip played to count its draws grabs nothing, hears no drift, and runs through no generator or shape, none of which
         // changes what its steps draw or how long it lasts.
         let grab_track = self.clip_slot.own(&clip::GRAB_TRACK).filter(|_| !counting);
         let grab = match grab_track {
@@ -146,7 +146,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let fill = if looping { Some(self.realizer.scene_length(self.scene)?) } else { None };
         let (clip, switched) = self.play_passes(&player, scale, fill)?;
         let controls = clip.controls.clone();
-        let clip = if counting { clip } else { self.shaped(self.through_chain(clip)?)? };
+        let clip = if counting { clip } else { self.shaped(self.through_generators(clip)?)? };
         let sounds = finished_sounds(&clip, looping, fill)?;
         // A looping clip is cut where its scene ends; one that doesn't loop sends all it played.
         let end = match fill {
@@ -207,18 +207,18 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             .collect())
     }
 
-    /// The clip after each generator of its chains, in order; a generator that moves pitches leaves a drum pattern alone,
+    /// The clip after each generator of its generators, in order; a generator that moves pitches leaves a drum pattern alone,
     /// since moving a drum note changes the drum.
-    fn through_chain(&self, clip: Clip) -> Rendered<Clip> {
-        let steps = self.realizer.chains_of(self.scene, self.track_name)?;
+    fn through_generators(&self, clip: Clip) -> Rendered<Clip> {
+        let steps = self.realizer.generator_steps(self.scene, self.track_name)?;
         if steps.is_empty() || clip.total_length()? == Rational::ZERO {
             return Ok(clip);
         }
         let mut clip = clip;
         let mut times: HashMap<(GeneratorKind, String), i64> = HashMap::new();
-        // Each step is counted along all of the clip's chains for its seed, whether or not it runs.
+        // Each step is counted along all of the clip's generators for its seed, whether or not it runs.
         for (index, step) in steps.iter().enumerate() {
-            // A shape works on the finished clip after the chains, and a progression and a Follow Chords leave a drum pattern
+            // A shape works on the finished clip after the generators, and a progression and a Follow Chords leave a drum pattern
             // alone, since moving a drum note changes the drum.
             let runs = match step.kind {
                 // A shape works on the finished clip, and a Hocket deals its notes out as the clip is finished.
@@ -240,11 +240,11 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         Ok(clip)
     }
 
-    /// The generator a step of the clip's chains runs, made from its settings: where it carries on from, its seed along
-    /// the clip's chains, and what it follows.
+    /// The generator a step of the clip's generators runs, made from its settings: where it carries on from, its seed along
+    /// the clip's generators, and what it follows.
     fn generator_of(
         &self,
-        step: &ChainStep,
+        step: &GeneratorStep,
         index: usize,
         key: &GeneratorRunId,
     ) -> Rendered<Generator> {
@@ -282,13 +282,16 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 }
             }
             // A shape works on the finished clip, a Hocket deals its notes out as the clip is finished and a drift is
-            // heard by the clip's steps: none of them changes the clip as a step of its chains.
+            // heard by the clip's steps: none of them changes the clip as a step of its generators.
             GeneratorKind::Shapes | GeneratorKind::Hocket | GeneratorKind::Drift => {
                 Generator::Unchanged
             }
             GeneratorKind::Arp => {
-                let seed =
-                    self.realizer.chain_step_seed(self.scene, self.track_name, index as i128)?;
+                let seed = self.realizer.generator_step_seed(
+                    self.scene,
+                    self.track_name,
+                    index as i128,
+                )?;
                 let continuation = self.continuation_of(step, key)?;
                 let place = GeneratorContext {
                     bar,
@@ -311,7 +314,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     /// Chords from names unless the clip plays drums.
     fn accompaniment_of(
         &self,
-        step: &ChainStep,
+        step: &GeneratorStep,
         index: usize,
         key: &GeneratorRunId,
     ) -> Rendered<Generator> {
@@ -332,15 +335,15 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         Ok(generator)
     }
 
-    /// An Accompaniment step's guitar, with its seed along the clip's chains and where it carries on from, over the
+    /// An Accompaniment step's guitar, with its seed along the clip's generators and where it carries on from, over the
     /// chords the track Chords from names unless the clip plays drums.
     fn guitar_of(
         &self,
-        step: &ChainStep,
+        step: &GeneratorStep,
         index: usize,
         key: &GeneratorRunId,
     ) -> Rendered<Generator> {
-        let seed = self.realizer.chain_step_seed(self.scene, self.track_name, index as i128)?;
+        let seed = self.realizer.generator_step_seed(self.scene, self.track_name, index as i128)?;
         let continuation = self.continuation_of(step, key)?;
         let place = GuitarPlace {
             bar_length: self.realizer.time_signature().bar_length(),
@@ -353,7 +356,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     }
 
     /// The chords of the track a step's Chords from names, or None where it names none or the clip plays drums.
-    fn chords_named_by(&self, step: &ChainStep) -> Rendered<Option<ChordSource>> {
+    fn chords_named_by(&self, step: &GeneratorStep) -> Rendered<Option<ChordSource>> {
         if self.realizer.plays_drums(self.scene, self.track_name) {
             return Ok(None);
         }
@@ -362,8 +365,13 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     }
 
     /// A Musician step's generator: its section, the chords it follows unless it plays drums, the tune it hears, and its
-    /// seed along the clip's chains.
-    fn musician_of(&self, step: &ChainStep, index: usize, bar: Rational) -> Rendered<Generator> {
+    /// seed along the clip's generators.
+    fn musician_of(
+        &self,
+        step: &GeneratorStep,
+        index: usize,
+        bar: Rational,
+    ) -> Rendered<Generator> {
         let chords_from = step.settings.own(&CHORDS_FROM);
         let tune_from = step.settings.own(&TUNE_FROM);
         let chords = match self.realizer.plays_drums(self.scene, self.track_name) {
@@ -379,7 +387,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             chords,
             tune: self.realizer.tune_heard(self.scene, self.track_name, tune_from.as_deref())?,
         };
-        let seed = self.realizer.chain_step_seed(self.scene, self.track_name, index as i128)?;
+        let seed = self.realizer.generator_step_seed(self.scene, self.track_name, index as i128)?;
         let place =
             GeneratorContext { bar, beat: self.realizer.time_signature().beat_length(), seed };
         Ok(Generator::Musician(Box::new(Musician::of(&step.settings, &place, surroundings))))
@@ -390,18 +398,22 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         ClipLocation { scene: self.scene, track: self.track_name }
     }
 
-    /// Where a step of the clip's chains carries on from, as its Restart setting says.
-    fn continuation_of(&self, step: &ChainStep, key: &GeneratorRunId) -> Rendered<Continuation> {
+    /// Where a step of the clip's generators carries on from, as its Restart setting says.
+    fn continuation_of(
+        &self,
+        step: &GeneratorStep,
+        key: &GeneratorRunId,
+    ) -> Rendered<Continuation> {
         self.realizer.continuation(self.clip_at(), key, step.restart())
     }
 
-    /// The clip with its Density, Swell and Articulate laid over it, the last Shapes generator of each its chains name, else
+    /// The clip with its Density, Swell and Articulate laid over it, the last Shapes generator of each its generators name, else
     /// the clip's own Density or Articulate, else its scene's; and with how loud the clip and its scene play.
     fn shaped(&self, clip: Clip) -> Rendered<Clip> {
         let signature = self.realizer.time_signature();
         let bar = signature.bar_length();
         let mut named: HashMap<&str, GeneratorSettings> = HashMap::new();
-        for step in self.realizer.chains_of(self.scene, self.track_name)?.iter() {
+        for step in self.realizer.generator_steps(self.scene, self.track_name)?.iter() {
             if step.kind != GeneratorKind::Shapes {
                 continue;
             }
@@ -548,7 +560,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         )
     }
 
-    /// What the clip plays before any chains: its repeats, or enough passes to fill a length, cut there.
+    /// What the clip plays before any generators: its repeats, or enough passes to fill a length, cut there.
     fn play_passes(
         &self,
         player: &PatternPlayer<'_>,

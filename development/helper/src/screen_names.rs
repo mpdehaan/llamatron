@@ -13,8 +13,6 @@ pub(crate) const ARP_EDITOR: &str = "arp_editor";
 pub(crate) const ARRANGE: &str = "arrange";
 pub(crate) const ARRANGE_DETAILS: &str = "arrange_details";
 pub(crate) const ARRANGE_DETAILS_LOCKED: &str = "arrange_details_locked";
-pub(crate) const CHAIN_EDITOR: &str = "chain_editor";
-pub(crate) const CHAIN_LIST: &str = "chain_list";
 pub(crate) const CHORDS_EDITOR: &str = "chords_editor";
 pub(crate) const CHORDS_GENERATOR: &str = "chords_generator";
 pub(crate) const CHORD_SELECTOR: &str = "chord_selector";
@@ -37,7 +35,6 @@ pub(crate) const SCENE_DENSITY: &str = "scene_density";
 pub(crate) const SCENE_SWELL: &str = "scene_swell";
 pub(crate) const SCENE_VIEW_PLAYED: &str = "scene_view_played";
 pub(crate) const SHAPES_EDITOR: &str = "shapes_editor";
-pub(crate) const SHRED: &str = "shred";
 pub(crate) const SYNTH_EFFECTS: &str = "synth_effects";
 pub(crate) const SYNTH_ENGINE_FIELD: &str = "synth_engine_field";
 pub(crate) const SYNTH_ENVELOPES: &str = "synth_envelopes";
@@ -80,8 +77,6 @@ pub(crate) const RHYTHM_TRACK: &str = "rhythm";
 pub(crate) const PICKING_SCENE: &str = "picking";
 pub(crate) const ACID_TRACK: &str = "acid";
 pub(crate) const FIVE_STEPS_SCENE: &str = "five steps";
-pub(crate) const GIFTS_TRACK: &str = "gifts";
-pub(crate) const OCTAVE_SPARKLE_SCENE: &str = "Tune: octave sparkle";
 /// The synths' set's lead, which uses every part, for the shots of the Instrument page's tabs.
 pub(crate) const LEAD: &str = "lead";
 /// The synths' set's track on the Basic oscillators, where the Engine field's shot is taken and every part but the

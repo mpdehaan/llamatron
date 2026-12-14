@@ -491,7 +491,7 @@ fn add_chain_in_the_details_view_adds_a_generator_to_the_clip() {
         .clip_slot(test_names::LEAD)
         .expect("the clip")
         .clone();
-    let chains = clip.get(&clip::CHAINS);
+    let chains = clip.get(&clip::GENERATORS);
     assert_eq!(chains, [test_names::LIFT]);
 }
 

@@ -6,7 +6,7 @@
 //! carried past the row next to it.
 
 use llamatron_core::editing::listing::ListActionKind;
-use llamatron_model::file::constants::file_format::{SetSectionWords, CHAIN_KIND};
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::objects::setlist::{Setlist, UsedItemDeletion};
 use llamatron_model::schema::tables::generator_registry::{section_label, GENERATOR_REGISTRY};
@@ -26,8 +26,8 @@ pub struct ItemWords {
 }
 
 impl ItemWords {
-    /// The words for an item of a section a list shows: a scale, a pattern, a groove, a song, or a generator or chain
-    /// by its kind's label.
+    /// The words for an item of a section a list shows: a scale, a pattern, a groove, a song, or a generator by its
+    /// kind's label.
     pub fn of(section: &'static str) -> ItemWords {
         let (rename_prompt, what) = match section {
             SetSectionWords::SCALES => {
@@ -61,7 +61,7 @@ impl ItemWords {
     }
 }
 
-/// A kind of generator a list adds, or a chain: its kind's name, the section of the set it goes in, and its label.
+/// A kind of generator a list adds: its kind's name, the section of the set it goes in, and its label.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ListedGeneratorKind {
     pub kind: &'static str,
@@ -69,7 +69,7 @@ pub struct ListedGeneratorKind {
     pub label: &'static str,
 }
 
-/// Every kind of generator and the chain, by their labels in the order of the alphabet.
+/// Every kind of generator, by their labels in the order of the alphabet.
 pub fn generator_kinds() -> Vec<ListedGeneratorKind> {
     let mut kinds: Vec<ListedGeneratorKind> = GENERATOR_REGISTRY
         .iter()
@@ -79,20 +79,14 @@ pub fn generator_kinds() -> Vec<ListedGeneratorKind> {
             label: entry.label,
         })
         .collect();
-    let chain = SetSectionWords::CHAINS;
-    kinds.push(ListedGeneratorKind {
-        kind: CHAIN_KIND,
-        section: chain,
-        label: section_label(chain),
-    });
     kinds.sort_by_key(|kind| kind.label.to_lowercase());
     kinds
 }
 
-/// The label of a kind of generator, or the chain's for any other kind.
+/// The label of a kind of generator; none for any other kind.
 pub fn generator_label(kind: &str) -> &'static str {
     let entry = generator_kinds().into_iter().find(|listed| listed.kind == kind);
-    entry.map_or(section_label(SetSectionWords::CHAINS), |listed| listed.label)
+    entry.map_or("", |listed| listed.label)
 }
 
 /// A new generator's name's word, from its kind's label: lower case, words joined by underscores.
@@ -121,7 +115,7 @@ fn uses_lines(heading: String, uses: &[String]) -> Vec<String> {
 }
 
 impl Document {
-    /// The kind of generator, or the chain, the set holds by a name.
+    /// The kind of generator the set holds by a name.
     pub fn generator_kind_of(&self, name: &str) -> Option<ListedGeneratorKind> {
         let setlist = self.setlist();
         generator_kinds()
@@ -129,7 +123,7 @@ impl Document {
             .find(|kind| setlist.items(kind.section).iter().any(|(found, _)| found == name))
     }
 
-    /// Adds a new generator of a kind, or a new chain, named from its label; its name.
+    /// Adds a new generator of a kind, named from its label; its name.
     pub fn add_listed_generator(&mut self, kind: &ListedGeneratorKind) -> Result<String, String> {
         let name = self.new_name(kind.section, &suggested_word(kind.label));
         self.add_generator(kind.section, &name)?;

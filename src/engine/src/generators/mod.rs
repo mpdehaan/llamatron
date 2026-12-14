@@ -25,7 +25,7 @@ pub(crate) enum GeneratorState {
 }
 use crate::error::Rendered;
 
-/// Where a generator plays: the song's bar and beat, and the seed its place along a clip's chains gives, if the song has
+/// Where a generator plays: the song's bar and beat, and the seed its place along a clip's generators gives, if the song has
 /// one.
 #[derive(Clone, Copy)]
 pub(crate) struct GeneratorContext {
@@ -34,7 +34,7 @@ pub(crate) struct GeneratorContext {
     pub(crate) seed: Option<i128>,
 }
 
-/// A generator made for one step of a clip's chains.
+/// A generator made for one step of a clip's generators.
 pub(crate) enum Generator {
     Chords(chords::ChordsGenerator),
     Arp(Box<arp::Arp>),
@@ -43,7 +43,7 @@ pub(crate) enum Generator {
     Timing(timing::TimingGenerator),
     Phrasing(phrasing::Phrasing),
     Musician(Box<musician::Musician>),
-    /// A generator whose settings change no notes in the chain.
+    /// A generator whose settings change no notes in the clip's generators.
     Unchanged,
 }
 

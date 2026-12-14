@@ -32,7 +32,7 @@ fn the_last_song_is_never_deleted_and_any_other_is() {
 }
 
 #[test]
-fn a_files_generator_order_keeps_only_the_steps_of_generators_and_chains() {
+fn a_files_generator_order_keeps_only_the_steps_of_generators() {
     let step = |kind: &str| Data::Map(vec![(Data::text(kind), Data::text(UP))]);
     let order = Data::List(vec![step(UNKNOWN_KIND), Data::text(UP), step(generators::ARP)]);
     let data = Data::map_of(vec![(GENERATOR_ORDER.name(), order)]);
@@ -86,7 +86,7 @@ fn a_deleted_generator_leaves_the_generators_order() {
 }
 
 #[test]
-fn a_used_generator_or_chain_is_taken_out_of_its_uses_and_anything_else_used_is_refused() {
+fn a_used_generator_is_taken_out_of_its_uses_and_anything_else_used_is_refused() {
     for section in setlist_sections() {
         let is_generators = generator_sections().any(|each| each == section);
         let expected =

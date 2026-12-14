@@ -7,13 +7,12 @@ not affected.
 
 ## Using a Generator
 
-There are three ways to use one:
+There are two ways to use one:
 
 | Where | When to use it |
 | --- | --- |
 | The Chords, Arp, Accompaniment, Musician, Timing and Phrasing tabs of a clip or a track | For one clip or one track |
 | The Generators field of a clip, a scene or a track | To use the same generator in several places. Changing it changes all of them. |
-| A [Chain](generators/CHAIN.md) | To use several generators together in several places |
 
 A clip runs its own generators first, then its scene's, then its track's.
 
@@ -23,7 +22,6 @@ A clip runs its own generators first, then its scene's, then its track's.
 | --- | --- | --- |
 | [Accompaniment](generators/ACCOMPANIMENT.md) | Turns chords into a guitarist's strums and picking, or a keyboard or band figure | `examples/learning/21_guitarify.yml` |
 | [Arpeggiator](generators/ARPEGGIATOR.md) | Plays a chord one note at a time | `examples/learning/11_sailor_arpeggiator.yml` |
-| [Chain](generators/CHAIN.md) | Runs several generators in order | `examples/learning/15_complex_gifts.yml` |
 | [Chords](generators/CHORDS.md) | Moves a figure through a chord progression, follows another track's chords, and voices chords | `examples/learning/06_chord_progression_generator.yml`, `examples/learning/22_follow_chords.yml`, `examples/learning/05_voice_leading.yml` |
 | [Drift](generators/DRIFT.md) | Changes a part slowly over the whole song | `examples/by_genre/electronic/mainstreet_hoedown.yml` |
 | [Hocket](generators/HOCKET.md) | Shares one track's notes among several tracks | `examples/learning/17_hocket_shanty.yml` |

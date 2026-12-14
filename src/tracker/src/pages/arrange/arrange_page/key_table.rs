@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Arrange's keys, with a table for each of its modes.
 
-use llamatron_model::file::constants::file_format;
 use llamatron_strings::messages;
 
 use super::edits::AfterNewPattern;
@@ -13,7 +12,7 @@ use crate::fields::field_page::FieldPage;
 use crate::keybindings::ArrangePage as Keys;
 use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place};
 use crate::page_core::key_table::{always, KeyEntry, KeyTable};
-use crate::pages::arrange::details::{Target, ADD_CHAIN};
+use crate::pages::arrange::details::{Target, ADD_CHAIN, LISTED_GENERATOR};
 use crate::pages::arrange::scene_page::ScenePage;
 use crate::pages::arrange::scene_view::SceneView;
 use crate::pages::set::song_page::SongPage;
@@ -259,7 +258,7 @@ pub(super) static PICKING: KeyTable<ArrangePage> = KeyTable {
         },
         KeyEntry {
             binding: &Keys::REMOVE_CHAIN,
-            when: |page, app| page.picked_kind(app) == Some(file_format::SetSectionWords::CHAINS),
+            when: |page, app| page.picked_kind(app) == Some(LISTED_GENERATOR),
             action: |page, app, _| page.remove_picked_chain(app),
         },
         KeyEntry {

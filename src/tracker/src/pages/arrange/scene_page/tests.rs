@@ -17,7 +17,7 @@ use llamatron_strings::shown::percent;
 
 use super::*;
 use crate::fields::field_page::FieldPage;
-use crate::fields::settings_target::set_chains;
+use crate::fields::settings_target::set_generators;
 use crate::keybindings::{
     ArrangePage as ArrangeKeys, FieldPage as FieldKeys, Page as PageKeys, ValueField as ValueKeys,
 };
@@ -122,7 +122,7 @@ fn bksp_on_generators_takes_them_off_the_scene() {
     let mut tracker = Scenario::TWO_SCENES.open();
     let holder = GeneratorOwner::Scene(SceneRef { index: 0 });
     let listed = Data::List(vec![Data::text(test_names::FILLS)]);
-    set_chains(&holder, &mut tracker.app, Some(listed));
+    set_generators(&holder, &mut tracker.app, Some(listed));
     tracker.app.show_page(Box::new(FieldPage::new(ScenePage { index: 0 })));
     tracker.process_requests();
     go_to(&mut tracker, &[labels::MSG_SCENE_SECTION_LABEL]);
@@ -130,7 +130,7 @@ fn bksp_on_generators_takes_them_off_the_scene() {
     turn_to_tab(&mut tracker, crate::keys::constants::keys::RIGHT, labels::MSG_USER_TAB);
     go_down_to(&mut tracker, labels::MSG_GENERATORS_FIELD_LABEL);
     press(&mut tracker, &FieldKeys::CLEAR);
-    assert_eq!(holder.chains(&tracker.app.session.document), None);
+    assert_eq!(holder.stored_generators(&tracker.app.session.document), None);
 }
 
 #[test]

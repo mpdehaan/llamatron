@@ -15,7 +15,7 @@ Start llamatron from the project folder:
 A new set has one song, called `untitled`, which plays a starter pattern.
 
 A set is one file, and can hold several songs. Its songs share patterns,
-scales, generators, chains and grooves. Each song has its own tempo, scale,
+scales, generators and grooves. Each song has its own tempo, scale,
 groove, tracks, draws and scenes.
 
 [A video of moving around the
@@ -66,7 +66,7 @@ Press a letter to open a page, or move the box with the arrows and press
 | `S` | Songs | Adding songs, and choosing the current one |
 | `P` | Patterns | Writing notes |
 | `Z` | Scales | Defining the scales that songs, scenes and clips use |
-| `G` | Generators | Building generators and chains that change how patterns play |
+| `G` | Generators | Building generators that change how patterns play |
 | `D` | Draws | Editing AD to HD, eight lists of numbers that pattern steps can use |
 | `V` | Grooves | Editing swing and other timing feels |
 | `M` | Mixers | Setting the [mixers](MIXERS.md) the built-in synths play through |

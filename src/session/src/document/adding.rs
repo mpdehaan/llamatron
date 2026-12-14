@@ -11,7 +11,7 @@ use llamatron_model::objects::generators::arp::{self, ArpOrder};
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::named::{Chain, Groove, NamedScale};
+use llamatron_model::objects::named::{Groove, NamedScale};
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::song::{self, NewTrack, Song};
 use llamatron_model::objects::track_type::TrackType;
@@ -36,18 +36,13 @@ fn new_generator(section: &str) -> Option<GeneratorSettings> {
 }
 
 impl Document {
-    /// Adds a new chain, or a new generator of a section's kind at its defaults, a new Arp playing up.
+    /// Adds a new generator of a section's kind at its defaults, a new Arp playing up.
     pub fn add_generator(&mut self, section: &str, name: &str) -> Result<(), String> {
-        let item = if section == SetSectionWords::CHAINS {
-            Item::Chain(Chain::default())
-        } else {
-            let Some(settings) = new_generator(section) else {
-                let words = [(fill::KIND, section.into()), (fill::NAME, name.into())];
-                return Err(named(errors::ERR_NO_SUCH_GENERATOR_OF_KIND, &words));
-            };
-            Item::Generator(settings)
+        let Some(settings) = new_generator(section) else {
+            let words = [(fill::KIND, section.into()), (fill::NAME, name.into())];
+            return Err(named(errors::ERR_NO_SUCH_GENERATOR_OF_KIND, &words));
         };
-        self.add_item(section, name, item)
+        self.add_item(section, name, Item::Generator(settings))
     }
 
     /// Adds an item to a section of the set, as one step of its history; refused where an item of the section has

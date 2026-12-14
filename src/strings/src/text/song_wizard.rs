@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The names the song wizard gives what it makes: its tracks, scenes and patterns, and its players' chains. Each is a
+//! The names the song wizard gives what it makes: its tracks, scenes and patterns. Each is a
 //! placeholder until the user names it.
 
 pub const MSG_WIZARD_CHORDS_TRACK: &str = "CHORDS";

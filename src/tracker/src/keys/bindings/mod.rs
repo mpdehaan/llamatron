@@ -29,7 +29,7 @@ pub(crate) use dialogs::{
 };
 pub(crate) use frameworks::{FieldPage, ListPage, OneRowEditor, WizardPage};
 pub(crate) use generators::{
-    ChainEditor, ChordsEditor, GeneratorEditor, GeneratorListPage, GeneratorsPage, GuitarBarEditor,
+    ChordsEditor, GeneratorEditor, GeneratorListPage, GeneratorsPage, GuitarBarEditor,
     OffsetsEditor, StepRowEditor,
 };
 pub(crate) use main::{MainPage, StartScreen};

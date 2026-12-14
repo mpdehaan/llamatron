@@ -5,7 +5,7 @@
 
 use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::generators::constants::generators;
+use llamatron_model::objects::setlist::generator_sections;
 use llamatron_session::drawing::map::{Map, PageImage};
 use llamatron_session::drawing::style::Style as RichStyle;
 use llamatron_session::drawing::Styles;
@@ -37,19 +37,6 @@ use crate::widgets::Widget;
 
 const GRID_ROWS: usize = 6;
 const FIRST_FILE_BAR_ROW: usize = 4;
-
-const GENERATOR_SECTIONS: [&str; 10] = [
-    generators::ARPS,
-    generators::CHORDS,
-    generators::DRIFTS,
-    generators::ACCOMPANIMENTS,
-    generators::HOCKETS,
-    generators::MUSICIANS,
-    generators::PHRASINGS,
-    generators::SHAPES,
-    generators::TIMINGS,
-    SetSectionWords::CHAINS,
-];
 
 /// A row's buttons from left to right, None where there is no button.
 type MainPageGridRow = [Option<&'static Binding>; COLUMNS];
@@ -289,8 +276,7 @@ impl MainPage {
         let setlist = app.session.document.setlist();
         if is_same_button(binding, &Keys::GENERATORS) {
             return Some(
-                GENERATOR_SECTIONS
-                    .iter()
+                generator_sections()
                     .map(|section| setlist.items(section).len())
                     .sum::<usize>()
                     .to_string(),

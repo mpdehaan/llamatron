@@ -3,24 +3,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The set file's layout beside the objects' data, and back. In the file, everything a
 //! person names is an item of a list with its name first, every generator of every kind is one list, each item saying its
-//! kind, and a chain, a clip, a scene and a track name the generators they run, each `{ name: x }`. The objects keep their
-//! named things by name, each kind of generator apart, and the chains apart.
+//! kind, and a clip, a scene and a track name the generators they run, each `{ name: x }`. The objects keep their
+//! named things by name, each kind of generator apart.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_strings::{errors, messages, named};
 
-use crate::file::constants::file_format::{FileLayout, SetSectionWords};
+use crate::file::constants::file_format::{FileLayout, SceneWords, SetSectionWords};
 use crate::file::constants::{file_format, yaml_words};
-use crate::objects::generators::constants::generators;
 use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
-/// The key under which a set written by objects holds its chains.
-pub(crate) const OBJECT_CHAINS: &str = SetSectionWords::CHAINS;
+/// The key under which a clip, a scene or a track written by objects holds the names of the generators it runs.
+pub(crate) const OBJECT_GENERATORS: &str = SceneWords::CHAINS;
 /// The key under which a scene written by objects holds its tracks' clips.
 pub const OBJECT_SCENE_TRACKS: &str = SetSectionWords::TRACKS;
-/// The key under which a chain written by objects holds its steps.
-pub(crate) const OBJECT_CHAIN_STEPS: &str = file_format::PatternWords::STEPS;
 /// The key under which a file's generators of a kind llamatron has no generator for are set apart as it is read.
 pub(crate) const GENERATORS_OF_UNKNOWN_KIND: &str = "generators of unknown kind";
 
@@ -38,9 +35,9 @@ fn kind_of_section(section: &str) -> Option<&'static str> {
     GENERATOR_REGISTRY.iter().find(|entry| entry.section == section).map(|entry| entry.name)
 }
 
-/// Whether a kind a file writes is a chain's or one there is a generator for.
+/// Whether a kind a file writes is one there is a generator for.
 pub(crate) fn is_known_kind(kind: &str) -> bool {
-    kind == FileLayout::CHAIN || section_of_kind(kind).is_some()
+    section_of_kind(kind).is_some()
 }
 
 fn section_of_kind(name: &str) -> Option<&'static str> {
@@ -102,10 +99,6 @@ pub fn as_file_layout(data: &Data) -> Data {
         let name = key.as_str().unwrap_or("");
         if let Some(kind) = kind_of_section(name) {
             generators.extend(generator_items(kind, value));
-        } else if name == SetSectionWords::CHAINS {
-            for (chain_name, chain) in value.as_map().unwrap_or(&[]) {
-                generators.push(chain_item(chain_name, chain));
-            }
         } else if LISTED_SECTIONS.contains(&name) {
             written.push((key.clone(), as_items(value, FileLayout::NAME)));
         } else if name == SetSectionWords::SONGS {
@@ -134,33 +127,6 @@ fn generator_items(kind: &str, generators: &Data) -> Vec<Data> {
             map(pairs)
         })
         .collect()
-}
-
-fn chain_item(name: &Data, chain: &Data) -> Data {
-    let steps = match chain {
-        Data::Map(_) => chain.get(OBJECT_CHAIN_STEPS).cloned().unwrap_or(Data::List(Vec::new())),
-        other => other.clone(),
-    };
-    // Each step is {kind: name}, and the file names the generator alone.
-    let names: Vec<Data> = steps
-        .as_list()
-        .unwrap_or(&[])
-        .iter()
-        .filter_map(|step| {
-            step.as_map().and_then(|pairs| pairs.first()).map(|(_, name)| name.clone())
-        })
-        .collect();
-    let mut pairs = vec![
-        (Data::text(FileLayout::NAME), name.clone()),
-        (Data::text(FileLayout::KIND), Data::text(FileLayout::CHAIN)),
-        (Data::text(FileLayout::GENERATORS), name_references(&Data::List(names))),
-    ];
-    if let Data::Map(own) = chain {
-        pairs.extend(
-            own.iter().filter(|(key, _)| key.as_str() != Some(OBJECT_CHAIN_STEPS)).cloned(),
-        );
-    }
-    map(pairs)
 }
 
 fn named_items(mapping: &Data, key: &str, laid_out: fn(&Data) -> Data) -> Data {
@@ -208,12 +174,12 @@ fn scene_in_file(scene: &Data) -> Data {
 }
 
 fn references_in_file(settings: &Data) -> Data {
-    match settings.get(OBJECT_CHAINS) {
-        Some(chains) => with_key_replaced(
+    match settings.get(OBJECT_GENERATORS) {
+        Some(names) => with_key_replaced(
             settings,
-            OBJECT_CHAINS,
+            OBJECT_GENERATORS,
             FileLayout::GENERATORS,
-            &name_references(chains),
+            &name_references(names),
         ),
         None => settings.clone(),
     }
@@ -307,40 +273,26 @@ pub(crate) fn keyed(items: &Data, section: &str, key: &str) -> Result<Data, Layo
     Ok(map(by_name))
 }
 
-/// The list of generators as the objects keep them: each kind's under its section, and the chains.
+/// The list of generators as the objects keep them, each kind's under its section.
 fn generators_by_kind(items: &Data) -> Result<Vec<(String, Data)>, LayoutError> {
     let by_name = keyed(items, FileLayout::GENERATORS, FileLayout::NAME)?;
-    let pairs = by_name.as_map().unwrap_or(&[]);
-    let mut kinds: Vec<(Data, Data)> = Vec::new();
-    for (name, settings) in pairs {
-        let kind = settings.get(FileLayout::KIND).cloned().unwrap_or(Data::Null);
-        if kind.as_str().is_none() {
-            let choices: Vec<&str> = GENERATOR_REGISTRY
-                .iter()
-                .map(|entry| entry.name)
-                .chain([FileLayout::CHAIN])
-                .collect();
+    let mut read: Vec<(String, Data)> = Vec::new();
+    for (name, settings) in by_name.as_map().unwrap_or(&[]) {
+        let Some(kind) = settings.get(FileLayout::KIND).and_then(Data::as_str) else {
+            let choices: Vec<&str> = GENERATOR_REGISTRY.iter().map(|entry| entry.name).collect();
             return Err(refusal(
                 FileLayout::GENERATORS,
                 errors::ERR_NO_SUCH_KIND,
                 &[
                     (FileLayout::NAME, name.into()),
                     (yaml_words::KINDS, choices.join(messages::MSG_LIST_JOIN).into()),
-                    (file_format::StatementPart::VALUE, (&kind).into()),
+                    (
+                        file_format::StatementPart::VALUE,
+                        (&settings.get(FileLayout::KIND).cloned().unwrap_or(Data::Null)).into(),
+                    ),
                 ],
             ));
-        }
-        kinds.push((name.clone(), kind));
-    }
-    let mut read: Vec<(String, Data)> = Vec::new();
-    let mut add = |section: &str, name: Data, value: Data| match read
-        .iter_mut()
-        .find(|(found, _)| found == section)
-    {
-        Some((_, Data::Map(items))) => items.push((name, value)),
-        _ => read.push((section.to_string(), map(vec![(name, value)]))),
-    };
-    for ((name, settings), (_, kind)) in pairs.iter().zip(kinds.iter()) {
+        };
         let own: Vec<(Data, Data)> = settings
             .as_map()
             .unwrap_or(&[])
@@ -348,57 +300,17 @@ fn generators_by_kind(items: &Data) -> Result<Vec<(String, Data)>, LayoutError> 
             .filter(|(field, _)| field.as_str() != Some(FileLayout::KIND))
             .cloned()
             .collect();
-        let kind = kind.as_str().unwrap_or("");
-        if kind == FileLayout::CHAIN {
-            add(SetSectionWords::CHAINS, name.clone(), chain_of_file(name, &map(own), &kinds)?);
-        } else if let Some(section) = section_of_kind(kind) {
-            add(section, name.clone(), map(own));
-        } else {
-            // A kind this program has no generator for.
-            add(GENERATORS_OF_UNKNOWN_KIND, name.clone(), Data::text(kind));
+        // A kind this program has no generator for is set apart by its kind alone.
+        let (section, value) = match section_of_kind(kind) {
+            Some(section) => (section, map(own)),
+            None => (GENERATORS_OF_UNKNOWN_KIND, Data::text(kind)),
+        };
+        match read.iter_mut().find(|(found, _)| found == section) {
+            Some((_, Data::Map(items))) => items.push((name.clone(), value)),
+            _ => read.push((section.to_string(), map(vec![(name.clone(), value)]))),
         }
     }
     Ok(read)
-}
-
-fn chain_of_file(
-    name: &Data,
-    settings: &Data,
-    kinds: &[(Data, Data)],
-) -> Result<Data, LayoutError> {
-    let references =
-        settings.get(FileLayout::GENERATORS).cloned().unwrap_or(Data::List(Vec::new()));
-    let mut steps = Vec::new();
-    for step in names_of(&references)? {
-        let Some((_, kind)) = kinds.iter().find(|(found, _)| *found == step) else {
-            return Err(refusal(
-                FileLayout::GENERATORS,
-                errors::ERR_NO_GENERATOR_CALLED,
-                &[(FileLayout::NAME, (&step).into())],
-            ));
-        };
-        if kind.as_str() == Some(FileLayout::CHAIN) {
-            return Err(refusal(
-                FileLayout::GENERATORS,
-                errors::ERR_CHAIN_IN_CHAIN,
-                &[(FileLayout::NAME, name.into()), (generators::STEP, (&step).into())],
-            ));
-        }
-        steps.push(map(vec![(kind.clone(), step)]));
-    }
-    let rest: Vec<(Data, Data)> = settings
-        .as_map()
-        .unwrap_or(&[])
-        .iter()
-        .filter(|(field, _)| field.as_str() != Some(FileLayout::GENERATORS))
-        .cloned()
-        .collect();
-    if rest.is_empty() {
-        return Ok(Data::List(steps));
-    }
-    let mut pairs = vec![(Data::text(OBJECT_CHAIN_STEPS), Data::List(steps))];
-    pairs.extend(rest);
-    Ok(map(pairs))
 }
 
 /// The names a list of `{ name: x }` holds.
@@ -471,5 +383,5 @@ fn references_of_file(settings: &Data) -> Result<Data, LayoutError> {
         return Ok(settings.clone());
     };
     let names = names_of(references)?;
-    Ok(with_key_replaced(settings, FileLayout::GENERATORS, OBJECT_CHAINS, &Data::List(names)))
+    Ok(with_key_replaced(settings, FileLayout::GENERATORS, OBJECT_GENERATORS, &Data::List(names)))
 }

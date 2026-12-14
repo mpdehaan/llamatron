@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The clip's settings, each declared once, and where they stand: in the file's order, with the choices the set and the
 //! song offer, and the name, direction, follow action and scale a clip takes from above where it leaves them out. A
-//! clip's loudness, its shapes, its chains and the draws it starts again are the scene's settings, written under the
+//! clip's loudness, its shapes, its generators and the draws it starts again are the scene's settings, written under the
 //! same words.
 
 use llamatron_core::data::Data;
@@ -38,12 +38,12 @@ use crate::objects::pattern::DIRECTION as PATTERN_DIRECTION;
 use crate::objects::row_choices::{plain_choices, scale_choices};
 use crate::objects::scene::{self, draws_without_values, no_draws, resettable_draws};
 pub use crate::objects::scene::{
-    ARTICULATE, CHAINS, DENSITY, RESET_DRAWS, VELOCITY, VELOCITY_IN, VELOCITY_OUT,
+    ARTICULATE, DENSITY, GENERATORS, RESET_DRAWS, VELOCITY, VELOCITY_IN, VELOCITY_OUT,
 };
 use crate::objects::setlist::{self, Setlist};
 use crate::objects::song::{self, Song};
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
-use crate::schema::tables::generator_registry::listed_chains;
+use crate::schema::tables::generator_registry::listed_generators;
 use crate::schema::validation::{
     as_value_of, check_settings_map, names_in, refused, refused_unless, Blank, KnownNames, Lookup,
 };
@@ -179,7 +179,7 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
                 .titled(messages::MSG_RENAME_CLIP_PROMPT.to_string())
                 .resetting(ResetChoice::labeled(PATTERNS_NAME)),
             ObjectSetting::through(&PATTERNS, ClipSlot::set_patterns),
-            ObjectSetting::of(&CHAINS).shown_by(chains_shown),
+            ObjectSetting::of(&GENERATORS).shown_by(generators_shown),
             ObjectSetting::of(&LOOP),
             ObjectSetting::of(&PATTERN_ORDER),
             ObjectSetting::through(&REPEAT, ClipSlot::set_repeat),
@@ -429,6 +429,6 @@ fn circle_refusal(
 }
 
 /// The generators it lists, each by its kind and name, else none.
-fn chains_shown(clip: &ClipSlot, around: &ClipContext<'_>) -> String {
-    listed_chains(around.set, &clip.get(&CHAINS))
+fn generators_shown(clip: &ClipSlot, around: &ClipContext<'_>) -> String {
+    listed_generators(around.set, &clip.get(&GENERATORS))
 }

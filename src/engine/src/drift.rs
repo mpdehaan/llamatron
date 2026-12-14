@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Drifts as the song plays: one process for each
-//! drift for the whole song, which every clip naming it in its chains hears. A drift's clock runs from the top of the song
+//! drift for the whole song, which every clip naming it in its generators hears. A drift's clock runs from the top of the song
 //! or its run, triggering every so often, a bar unless set; at each trigger it picks new amounts and holds them until the
 //! next. Its position between its versions A and B moves a step a trigger in its direction: numbers are blended between A's
 //! and B's by the position, and a scale or root is B's with a chance equal to the position. What a trigger picks is worked

@@ -1,11 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Tests the Generators page: its generators and chains in the set's order, moved and sorted, and a generator in use
+//! Tests the Generators page: its generators in the set's order, moved and sorted, and a generator in use
 //! deleted after asking.
+use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::generators::constants::generators;
+use llamatron_model::objects::scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_screen_reader::reader::{go_to, press, Screen};
+use llamatron_session::constants::spec;
 use llamatron_session::document::list_edits::generator_label;
 
 use super::*;
@@ -25,7 +28,7 @@ fn mixed_kinds_page() -> Tracker {
     Scenario::MIXED_KINDS.on_generators()
 }
 
-/// The generators and chains the page shows, top to bottom.
+/// The generators the page shows, top to bottom.
 fn listed(tracker: &Tracker) -> Vec<&'static str> {
     let screen = Screen::of(tracker);
     let line_of = |name: &str| screen.place_of(&format!(" {name} ")).map(|(line, _)| line);
@@ -46,7 +49,7 @@ fn the_page_lists_every_generator_in_the_sets_order_with_its_kind() {
         (test_names::ZIP, arpeggiator),
         (BOUNCE, arpeggiator),
         (test_names::CLIMB, generator_label(generators::DRIFT)),
-        (test_names::ALPHA, labels::MSG_CHAIN_LABEL),
+        (test_names::ALPHA, generator_label(generators::TIMING)),
     ];
     let mut line_above = None;
     for (name, kind) in expected {
@@ -77,7 +80,7 @@ fn a_generator_carried_down_passes_the_row_below_of_another_kind_and_one_undo_pu
 }
 
 #[test]
-fn sort_puts_every_generator_and_chain_in_name_order_for_good() {
+fn sort_puts_every_generator_in_name_order_for_good() {
     let mut tracker = mixed_kinds_page();
     assert!(Screen::of(&tracker).has_key(&Keys::SORT), "generators sort");
     press(&mut tracker, &Keys::SORT);
@@ -113,20 +116,15 @@ fn a_renamed_generator_keeps_its_row_and_the_cursor() {
 #[test]
 fn deleting_a_generator_in_use_asks_lists_its_uses_and_takes_it_out_of_them() {
     let mut tracker = mixed_kinds_page();
-    tracker.app.session.document.change_set(|setlist| {
-        let chain = setlist.chain_mut(test_names::ALPHA).expect("the scenario's chain");
-        chain.add_step(generators::ARP, test_names::ZIP);
-    });
     go_to(&mut tracker, &[test_names::ZIP]);
     press(&mut tracker, &Keys::DELETE);
     let screen = Screen::of(&tracker);
     assert!(screen.dialog_shows(messages::MSG_TAKEN_OUT_OF), "the question lists the uses");
-    assert!(screen.dialog_shows(test_names::ALPHA), "the chain that uses it is listed");
+    assert!(screen.dialog_shows(test_names::ONE), "the scene that uses it is listed");
     press(&mut tracker, &ConfirmKeys::ANSWER);
     assert!(!listed(&tracker).contains(&test_names::ZIP), "YES deletes it");
-    let chain =
-        tracker.app.session.document.setlist().chain(test_names::ALPHA).expect("the chain stays");
-    assert!(chain.steps().is_empty(), "and takes it out of the chain");
+    let song = tracker.app.session.document.setlist().song(spec::SONG).expect("the song stays");
+    assert!(song.scenes()[0].get(&scene::GENERATORS).is_empty(), "and takes it out of the scene");
 }
 
 #[test]

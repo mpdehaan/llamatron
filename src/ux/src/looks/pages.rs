@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The pages the window draws from the open set itself, by their addresses.
 
-use llamatron_model::objects::scene::{chains_tab, Scene};
+use llamatron_model::objects::scene::{generators_tab, Scene};
 use llamatron_session::document::addresses::SceneRef;
 use llamatron_session::document::Document;
 use llamatron_strings::text::window::MSG_WINDOW_SCENE_CAPTION;
@@ -32,7 +32,7 @@ pub fn describe_live_page(
             let index = (0..song.scenes().len()).find(|index| song.scene_name(*index) == *scene)?;
             let caption = named(MSG_WINDOW_SCENE_CAPTION, &[(fill::NAME, scene.as_str().into())]);
             let mut tabs = Scene::placed();
-            tabs.push(chains_tab());
+            tabs.push(generators_tab());
             let page = UiLayoutPage {
                 address: &SceneRef { index },
                 stripe: UiPageStripe { color: UiPageColor::Arrange, caption },

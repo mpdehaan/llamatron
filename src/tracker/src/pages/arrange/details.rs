@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Lists the chains and the changed settings of Arrange's tracks, scenes and clips, and the space that the lines need.
+//! Lists the generators and the changed settings of Arrange's tracks, scenes and clips, and the space that the lines need.
 
 use std::collections::HashMap;
 
@@ -35,8 +35,10 @@ use crate::widgets::grids::arrange_grid::TextKind;
 
 pub(crate) const DETAIL_WIDTH: usize = 24;
 pub(crate) const ADD_CHAIN: &str = "add chain";
+/// The kind of a line that names a generator a cell lists.
+pub(crate) const LISTED_GENERATOR: &str = "listed generator";
 
-/// The item that a line of details opens. `place` is a chain's index among the cell's chains.
+/// The item that a line of details opens. `place` is a generator's index among those the cell lists.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Target {
     pub(crate) kind: &'static str,
@@ -54,7 +56,7 @@ pub(crate) struct DetailLine {
 impl DetailLine {
     pub(crate) fn color(&self) -> Option<Color> {
         let kind = self.target.as_ref()?.kind;
-        if kind == SetSectionWords::CHAINS
+        if kind == LISTED_GENERATOR
             || GENERATOR_REGISTRY.iter().any(|entry| entry.section == kind || entry.name == kind)
         {
             return Some(themes::GENERATORS);
@@ -99,8 +101,8 @@ fn plain(text: String) -> DetailLine {
     detail(text, TextKind::Plain, None)
 }
 
-/// A line for each chain named, then the line that adds one.
-fn chain_names_lines(names: Vec<String>) -> Vec<DetailLine> {
+/// A line for each generator named, then the line that adds one.
+fn generator_names_lines(names: Vec<String>) -> Vec<DetailLine> {
     let mut lines: Vec<DetailLine> = names
         .into_iter()
         .enumerate()
@@ -109,7 +111,7 @@ fn chain_names_lines(names: Vec<String>) -> Vec<DetailLine> {
             detail(
                 shown,
                 TextKind::Plain,
-                Some(Target { kind: SetSectionWords::CHAINS, name, place: Some(place) }),
+                Some(Target { kind: LISTED_GENERATOR, name, place: Some(place) }),
             )
         })
         .collect();
@@ -201,7 +203,7 @@ fn scale_lines(song: &Song, name: Option<String>) -> Vec<DetailLine> {
 }
 
 pub(crate) fn clip_lines(setlist: &Setlist, song: &Song, clip: &ClipSlot) -> Vec<DetailLine> {
-    let mut lines = chain_names_lines(clip.get(&clip::CHAINS));
+    let mut lines = generator_names_lines(clip.get(&clip::GENERATORS));
     lines.extend(scale_lines(song, clip.own(&clip::SCALE)));
     if let Some(pattern) = clip.own(&clip::MORPH_TO) {
         lines.push(plain(named(
@@ -233,7 +235,7 @@ pub(crate) fn clip_lines(setlist: &Setlist, song: &Song, clip: &ClipSlot) -> Vec
 }
 
 fn scene_lines(song: &Song, scene: &Scene) -> Vec<DetailLine> {
-    let mut lines = chain_names_lines(scene.get(&scene::CHAINS));
+    let mut lines = generator_names_lines(scene.get(&scene::GENERATORS));
     lines.extend(scale_lines(song, scene.own(&scene::SCALE)));
     let song_tempo = song.get(&song::TEMPO);
     let own = scene.own(&scene::TEMPO);
@@ -270,7 +272,7 @@ fn ramps_tempo_out(scene: &Scene) -> bool {
 }
 
 pub(crate) fn track_lines(track: &Track) -> Vec<DetailLine> {
-    let mut lines = chain_names_lines(track.get(&track::CHAINS));
+    let mut lines = generator_names_lines(track.get(&track::GENERATORS));
     if let Some(other_track) = track.own_instrument().other_track() {
         let shown =
             named(marks::MSG_DETAILS_INSTRUMENT, &[(fill::NAME, other_track.as_str().into())]);
@@ -291,7 +293,7 @@ pub(crate) fn track_lines(track: &Track) -> Vec<DetailLine> {
     lines
 }
 
-/// Adds a line that says "stock" if there is nothing but the line that adds a chain.
+/// Adds a line that says "stock" if there is nothing but the line that adds a generator.
 pub(crate) fn or_stock(lines: Vec<DetailLine>) -> Vec<DetailLine> {
     if lines.iter().all(|line| line.target.as_ref().is_some_and(|target| target.kind == ADD_CHAIN))
     {

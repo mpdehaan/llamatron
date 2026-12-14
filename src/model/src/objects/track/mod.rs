@@ -18,7 +18,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
 pub use self::settings::{
-    TrackContext, ACCENT, BUILT_IN, CC, CHAINS, DEFAULT_VELOCITY, GROOVE, HIGHEST_OCTAVE,
+    TrackContext, ACCENT, BUILT_IN, CC, DEFAULT_VELOCITY, GENERATORS, GROOVE, HIGHEST_OCTAVE,
     LOWEST_OCTAVE, MUTE, SOLO, TRANSPOSE, VELOCITY,
 };
 use crate::file::constants::file_format::{SetSectionWords, TrackWords};
@@ -45,7 +45,7 @@ fn layout<'a>() -> ObjectLayout<Track, TrackContext<'a>> {
 
 impl Track {
     /// A track read from its data in the set its names are looked up in: every setting taken by its declaration, a
-    /// groove or chain the set lacks left out, and both octaves where they cross; then its instrument, its sound
+    /// groove or generator the set lacks left out, and both octaves where they cross; then its instrument, its sound
     /// fitted to the track's type.
     pub(crate) fn from_data(
         data: &Data,
@@ -65,7 +65,7 @@ impl Track {
         let mut settings =
             layout().settings_of(&built_ins_passed_over(&data, TrackWords::BUILT_IN));
         leave_out_unnamed(&mut settings, &GROOVE, names);
-        leave_out_unnamed(&mut settings, &CHAINS, names);
+        leave_out_unnamed(&mut settings, &GENERATORS, names);
         let mut track = Track { settings, instrument };
         if track.has_crossed_octaves() {
             for end in [&LOWEST_OCTAVE, &HIGHEST_OCTAVE] {
@@ -161,9 +161,9 @@ impl Track {
         self.set(&BUILT_IN, changed)
     }
 
-    /// Takes a generator or a chain out of the track's chains.
+    /// Takes a generator out of the track's generators.
     pub(crate) fn forget_generator(&mut self, name: &str) -> Result<(), ValueError> {
-        leave_out_listed(&mut self.settings, &CHAINS, name)
+        leave_out_listed(&mut self.settings, &GENERATORS, name)
     }
 
     /// Gives the track an instrument of its own, as when the track it played through goes, its sound fitted to the
@@ -173,14 +173,14 @@ impl Track {
         self.instrument.fit_sound(self.get(&TRACK_TYPE));
     }
 
-    /// Follows a rename through the track: its groove, its chains, and, for a track renamed, its built-in generators and
+    /// Follows a rename through the track: its groove, its generators, and, for a track renamed, its built-in generators and
     /// the track its instrument plays through.
     pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) -> Result<(), ValueError> {
         if rename.is_in(SetSectionWords::GROOVES) {
             rename.follow_in(self, &GROOVE)?;
         }
         if rename.is_of_generators() {
-            rename.follow_in(self, &CHAINS)?;
+            rename.follow_in(self, &GENERATORS)?;
         }
         if rename.is_in(SetSectionWords::TRACKS) {
             rename.follow_in_built_ins(self, &BUILT_IN)?;

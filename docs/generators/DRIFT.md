@@ -10,7 +10,7 @@ B](../screenshots/drift_editor.svg)
 
 ## Applying the Generator
 
-Add a drift to a chain, and add the chain to clips. Set Restart to "whole
+Add a drift to the Generators field of clips. Set Restart to "whole
 song" for most uses. Every clip with the same drift changes at the same time.
 
 Open `examples/by_genre/electronic/mainstreet_hoedown.yml` to hear a slight

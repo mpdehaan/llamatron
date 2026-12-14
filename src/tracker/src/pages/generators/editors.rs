@@ -211,7 +211,8 @@ struct OwnEditor {
 
 /// The settings of a track, a scene or a clip edited on a page of their own; a track's and a clip's generators share
 /// the scene's word.
-static OWN_EDITORS: &[OwnEditor] = &[OwnEditor { setting: scene::CHAINS.id(), open: open_chains }];
+static OWN_EDITORS: &[OwnEditor] =
+    &[OwnEditor { setting: scene::GENERATORS.id(), open: open_generators }];
 
 /// The field of a setting edited on a page of its own, showing what the setting holds, ENTER opening its page; None
 /// for a setting no page edits.
@@ -227,6 +228,6 @@ pub(crate) fn own_editor_field(
     Some(Field::opener(facts.label, &shown).on_open(move |app| open(app, owner.clone())))
 }
 
-fn open_chains(app: &mut App, holder: GeneratorOwner) {
+fn open_generators(app: &mut App, holder: GeneratorOwner) {
     app.show_page(Box::new(ListPage::new(GeneratorListPage { holder })));
 }

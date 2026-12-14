@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The More Generators tab of a track's, a scene's and a clip's page: the generators and chains it lists, each by its
+//! The More Generators tab of a track's, a scene's and a clip's page: the generators it lists, each by its
 //! kind and name, and the row that adds one last, where the text UI shows a field that opens its list page.
 
 use llamatron_model::schema::tables::generator_registry::listed_generator;

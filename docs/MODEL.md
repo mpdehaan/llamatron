@@ -1,7 +1,7 @@
 # Model
 
 A set is one file that can hold several songs. The songs share patterns,
-scales, generators, chains and grooves. This page covers the settings of the
+scales, generators and grooves. This page covers the settings of the
 set and of each song.
 
 ## File/Global Page

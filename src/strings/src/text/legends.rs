@@ -167,7 +167,6 @@ impl LegendWord {
 
 pub const MSG_HELP_FOOTER_WHAT: &str = "help";
 pub const MSG_ABOUT_FOOTER_WHAT: &str = "about";
-pub const MSG_RENAME_CHAIN_WHAT: &str = "rename chain";
 pub const MSG_SAVE_AS_WHAT: &str = "save as";
 pub const MSG_NEW_WHAT: &str = "new";
 pub const MSG_PRESS_WHAT: &str = "press";

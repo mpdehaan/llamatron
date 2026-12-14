@@ -10,7 +10,7 @@ walking bass line. Any instrument can play the result.
 ## Applying the Generator
 
 Turn on the Accompaniment tab of a clip or a track, or add an Accompaniment to
-a chain. Write the chords in the clip, or put a [Chords](CHORDS.md)
+its Generators field. Write the chords in the clip, or put a [Chords](CHORDS.md)
 progression before it to play a whole song from one written chord.
 
 Open `examples/learning/21_guitarify.yml` to hear twenty guitar styles, listed
@@ -73,8 +73,8 @@ such as stride or oom-pah, can clash with a bass part playing something else.
 | Direction | "by the beat" strums down on beats and up between them, and is the default. "down", "up" and "down up" are the others. |
 | Spread, Fade, Loose timing, Upstroke strings, Restart | The same as for [Strokes](#strokes) |
 
-The last Accompaniment in strum mode on a clip strums it, after everything
-else in the chain has played. Single notes are not strummed.
+The last Accompaniment in strum mode on a clip strums it, after every other
+generator has played. Single notes are not strummed.
 
 ## Fingering
 

@@ -13,7 +13,7 @@ track](../screenshots/hocket_editor.svg)
 2. Make the tracks that will share it, and give each a pattern of rests.
 3. On the Generators page, add a Hocket and choose the melody's track with
    Source track.
-4. Add the hocket to a chain, and add the chain to the clips on the sharing
+4. Add the hocket to the Generators field of the clips on the sharing
    tracks.
 
 Open `examples/learning/17_hocket_shanty.yml` to hear four voices.
@@ -26,7 +26,7 @@ goes to one track.
 
 Notes keep their pitch, timing, length and velocity. The sharing track's
 groove, Rush and Drag move them. Its Transpose, and generators after the
-hocket in its chain, do not change them.
+hocket in its clip's list, do not change them.
 
 A sharing track also plays the notes of its own pattern, so use a pattern of
 rests to hear only the hocket.

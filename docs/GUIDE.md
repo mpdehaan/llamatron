@@ -6,7 +6,7 @@ the built-in synths, MIDI hardware, a DAW, or FluidSynth. Export a finished song
 as an Ableton Live set, MIDI files or WAV audio.
 
 One file can have several songs, called a set. The songs share patterns,
-scales, generators, chains and grooves. Each song has its own tempo, scale,
+scales, generators and grooves. Each song has its own tempo, scale,
 groove, tracks, instruments, draws and scenes.
 
 ## Intro
@@ -107,7 +107,6 @@ A generator changes how a clip plays without changing its pattern.
 | Using generators | [Generators](GENERATORS.md) |
 | Turning chords into a guitar, keyboard or band part | [Accompaniment](generators/ACCOMPANIMENT.md) |
 | Playing a chord one note at a time | [Arpeggiator](generators/ARPEGGIATOR.md) |
-| Using several generators in order | [Chain](generators/CHAIN.md) |
 | Moving a figure through chords, and voicing them | [Chords](generators/CHORDS.md) |
 | One slow change over a whole song | [Drift](generators/DRIFT.md) |
 | Sharing a melody among tracks | [Hocket](generators/HOCKET.md) |

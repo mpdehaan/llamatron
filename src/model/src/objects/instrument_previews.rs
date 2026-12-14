@@ -5,7 +5,7 @@
 //! its sound before any music exists, which the Instrument page's Preview pattern button opens and Listen plays.
 //!
 //! Each instrument holds its own preview, written inside it under `preview`, so that it is renamed, copied and deleted with
-//! the instrument, and it is never one of the set's patterns, so that no list of patterns, picker or chain shows one. The
+//! the instrument, and it is never one of the set's patterns, so that no list of patterns, or picker shows one. The
 //! pattern editor reaches one by a key made from the instrument's name, which only the set's pattern lookups resolve, so
 //! that every edit, munge and undo works on it as on any pattern. A tonal instrument's preview plays under a hidden
 //! chromatic scale on C, reached by a key of its own, so that any note can be written without choosing a key; a drum

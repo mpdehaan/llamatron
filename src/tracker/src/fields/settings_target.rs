@@ -285,17 +285,17 @@ pub(crate) fn owner_crumbs(owner: &GeneratorOwner, app: &App) -> Vec<String> {
     vec![labels::Crumb::ARRANGE.to_string(), crumb]
 }
 
-/// Stores the chains a generator owner lists, or takes them out with None.
-pub(crate) fn set_chains(owner: &GeneratorOwner, app: &mut App, chains: Option<Data>) {
+/// Stores the generators a generator owner lists, or takes them out with None.
+pub(crate) fn set_generators(owner: &GeneratorOwner, app: &mut App, names: Option<Data>) {
     match owner {
         GeneratorOwner::Track(held) => {
-            SettingsTarget::write(held, app, track::CHAINS.id(), chains);
+            SettingsTarget::write(held, app, track::GENERATORS.id(), names);
         }
         GeneratorOwner::Scene(scene) => {
-            SettingsTarget::write(scene, app, scene::CHAINS.id(), chains);
+            SettingsTarget::write(scene, app, scene::GENERATORS.id(), names);
         }
         GeneratorOwner::Clip(held) => {
-            SettingsTarget::write(held, app, clip::CHAINS.id(), chains);
+            SettingsTarget::write(held, app, clip::GENERATORS.id(), names);
         }
     }
 }

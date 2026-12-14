@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A clip's notes run through the chain its scene gives it, and through no other scene's: the render works a clip's
-//! chain out once and reads what it kept each time the clip asks again, a chain for each scene and track.
+//! A clip's notes run through the generators its scene gives it, and through no other scene's: the render works a clip's
+//! generators out once and reads what it stored each time the clip asks again, for each scene and track.
 
 use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_session::constants::spec;
@@ -14,7 +14,7 @@ const SCENARIO: &str = "playing/a_chord_arpeggiated.yml";
 const EIGHTHS_IN_THE_BAR: usize = 8;
 
 #[test]
-fn a_clip_runs_through_its_own_scenes_chain() {
+fn a_clip_runs_through_its_own_scenes_generators() {
     let setlist = read_set(SCENARIO);
     let song = setlist.song(spec::SONG).expect("the scenario's song");
     let realizer = SongRealizer::new(&setlist, song, Some(TEST_SEED));

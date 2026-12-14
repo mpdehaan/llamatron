@@ -9,7 +9,7 @@ how a song is laid out; the Sequentix Cirklon, whose step sequencing shapes
 how patterns are written; and the Elektron Monomachine, whose arpeggiator
 shapes how a few notes become a line. This page says what was taken from
 each, where llamatron differs, and why. Beyond them, llamatron goes its own
-way in its generators and in how chains of generators reshape a song.
+way in its generators and in how generators reshape a song.
 
 ## Composing at the Scale of a Song
 
@@ -23,7 +23,7 @@ note and broad enough to recast whole sections at once. Its notes aren't tied
 to a clip: patterns are shared between clips.
 
 The structure is saved in a YAML file holding a set of songs, as a band plays
-a set: the set shares the patterns, scales, generators, chains and grooves,
+a set: the set shares the patterns, scales, generators and grooves,
 and each song has its own tracks and scenes.
 
 llamatron plays a set in real time and exports a song as a Live set or MIDI
@@ -36,8 +36,7 @@ synths, performed live, recorded as a video, or exported as a WAV file.
 In Live, a clip owns its notes: a riff on three tracks is three copies, each
 edited separately. In llamatron a pattern is written once and clips refer to
 it by name, so a change to the pattern reaches every clip that plays it. The
-same rule holds throughout: clips name patterns, chains and tracks; chains
-name generators; the song, its scenes and its clips name scales; tracks name
+same rule holds throughout: clips name patterns, generators and tracks; the song, its scenes and its clips name scales; tracks name
 instruments. Renaming anything updates everything that refers to it.
 
 ## Degrees and Scales
@@ -60,17 +59,17 @@ The cost is that writing in llamatron means thinking in scales. Drum
 patterns, which use note letters, and fixed chord symbols are the ways around
 it.
 
-## Generators and Chains
+## Generators
 
 A pattern says what a part is; a generator says how it is played. A generator
 changes the notes a clip has made, not the pattern, so other clips that play
 the pattern are untouched, and the generator follows whatever scale, chord or
 tempo the clip is in.
 
-Generators are kept in chains, lists that run one after another, each working
-on what the last made. A clip, a scene and a track can each name chains: a
-clip runs its own, then its scene's, then its track's, so one chain on a track
-shapes every clip the track plays, and one on a scene a whole section. Editing
+Generators run one after another, each working on what the last made. A
+clip, a scene and a track can each list generators: a clip runs its own, then
+its scene's, then its track's, so one generator on a track shapes every clip
+the track plays, and one on a scene a whole section. Editing
 a generator changes every clip that runs it, across every song of the set.
 
 The kinds, listed together on the Generators page:
@@ -139,7 +138,7 @@ parameter slide does.
 
 llamatron offers probability per step, random and brownian play directions,
 random arpeggiator orders, drifts that wander between two versions of a part,
-draws dealt in a random order, and chains that stack these on a clip. Every
+draws dealt in a random order, and lists of generators that stack these on a clip. Every
 play and every export is a new take. While a song plays in real time, one take
 is kept for the whole play, so an edit changes only what was edited.
 

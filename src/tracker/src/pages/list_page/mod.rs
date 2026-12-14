@@ -120,7 +120,7 @@ pub(crate) trait ListPageContent: Identity + 'static {
 pub(crate) enum RowSource {
     /// Items of the set's sections, which the set says what may be done to.
     SetItems,
-    /// Places in a list the page holds in order, as a chain's steps are: it adds at the end and carries a row by place.
+    /// Places in a list the page holds in order, as a scene's generators are: it adds at the end and carries a row by place.
     Places,
     /// Files of a folder, which the list only opens.
     Files,
@@ -141,10 +141,6 @@ pub(crate) struct ListKeyEntry<L: 'static> {
 
 pub(crate) fn on_item<L>(_listing: &L, _app: &App, row: Option<&str>) -> bool {
     row.is_some()
-}
-
-pub(crate) fn anywhere<L>(_listing: &L, _app: &App, _row: Option<&str>) -> bool {
-    true
 }
 
 /// The key that asks a list for an action.

@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! An Accompaniment in strum mode strums a clip's chords after everything else in the chain has played them, even
-//! when it stands first in the chain, and of several that strum, the last one in the chain strums the clip.
+//! An Accompaniment in strum mode strums a clip's chords after every other generator has played them, even
+//! when it stands first in the clip's list, and of several that strum, the last one in the list strums the clip.
 
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
@@ -52,7 +52,7 @@ fn first_chords_starts(notes: &[NoteEvent]) -> Vec<Rational> {
 }
 
 #[test]
-fn a_strum_first_in_the_chain_strums_the_figure_a_later_accompaniment_plays() {
+fn a_strum_first_in_the_list_strums_the_figure_a_later_accompaniment_plays() {
     let figure_alone =
         accompanied_c_then_f(vec![short_beat_chords()], ClipContent::OwnChords, MIDDLE_OCTAVE);
     let together = first_chords_starts(&sent(&figure_alone));
@@ -77,7 +77,7 @@ fn a_strum_first_in_the_chain_strums_the_figure_a_later_accompaniment_plays() {
 }
 
 #[test]
-fn of_two_strums_in_a_chain_the_last_strums_the_clip() {
+fn of_two_strums_in_a_list_the_last_strums_the_clip() {
     let step =
         |name: &'static str, spread: i64| AccompanimentStep { name, settings: strum(spread) };
     let both = vec![step(FIRST_STRUM, NARROW_SPREAD), step(LAST_STRUM, WIDE_SPREAD)];

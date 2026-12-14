@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A value held to its setting's own check, declared beside its object, such as a scale's name, a groove, a list of chains
+//! A value held to its setting's own check, declared beside its object, such as a scale's name, a groove, a list of generators
 //! or a shape's length, refused in the check's own words; a check that looks a name up in the set is asked again with
 //! the set once the object is read.
 
@@ -185,7 +185,7 @@ pub(crate) fn leave_out_unnamed<V>(
 }
 
 /// The settings with a name taken out of a checked list of names, the list left out where none is left, such as a
-/// generator taken out of a scene's chains.
+/// generator taken out of a scene's generators.
 pub(crate) fn leave_out_listed(
     settings: &mut Settings,
     key: &Setting<CheckedKind<Vec<String>>>,

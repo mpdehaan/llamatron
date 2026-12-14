@@ -5,7 +5,7 @@
 //! into it after a gap, then the generators it lists.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_model::objects::scene::chains_tab;
+use llamatron_model::objects::scene::generators_tab;
 use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_session::document::addresses::{GeneratorOwner, TrackRef};
@@ -56,7 +56,7 @@ pub fn describe_track_page(
         });
     }
     tabs.push(UiSourcedTab {
-        placed: chains_tab(),
+        placed: generators_tab(),
         rows: Box::new(held),
         is_on: None,
         is_group_start: false,

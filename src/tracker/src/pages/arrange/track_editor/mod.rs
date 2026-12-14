@@ -144,7 +144,7 @@ impl SettingsPage for TrackEditor {
             let tab = if place == 0 { tab.after_gap() } else { tab };
             tabs.push(layout::TabLayout::Custom(tab));
         }
-        tabs.push(layout::TabLayout::placed(scene::chains_tab()));
+        tabs.push(layout::TabLayout::placed(scene::generators_tab()));
         let name = NameLayout::Listed {
             section: SetSectionWords::TRACKS,
             name: self.name.clone(),

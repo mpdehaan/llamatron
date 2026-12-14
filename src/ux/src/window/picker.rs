@@ -33,7 +33,7 @@ pub enum UiPickerSubject {
     GeneratorKind,
     PatternGroup(String),
     Question(UiQuestion),
-    /// A generator or a chain for a track, a scene or a clip to list, by its name in the picker's order.
+    /// A generator for a track, a scene or a clip to list, by its name in the picker's order.
     ListedGenerator(GeneratorOwner, Vec<String>),
 }
 

@@ -69,7 +69,7 @@ fn remove_from_clips(scene: &mut Data) {
     let clips = clips
         .into_iter()
         .map(|(track, mut clip)| {
-            remove_settings(&mut clip, &[file_format::SetSectionWords::CHAINS]);
+            remove_settings(&mut clip, &[SceneWords::CHAINS]);
             remove_settings(&mut clip, &SHAPES_SETTINGS);
             (track, clip)
         })

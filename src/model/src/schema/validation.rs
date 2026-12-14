@@ -253,15 +253,15 @@ pub(crate) fn accept_anything(
     Ok(())
 }
 
-/// A chain's generators: names, each a generator the set has.
-pub(crate) fn check_chain_names(
+/// The generators a scene, a track or a clip runs: names, each a generator the set has.
+pub(crate) fn check_generator_names(
     value: &Data,
     names: Option<&dyn KnownNames>,
 ) -> Result<(), NearestValueError> {
-    let Some(chain) = names_in(value) else {
-        return refused(errors::ERR_NOT_CHAIN_NAMES, &as_value_of(value));
+    let Some(listed) = names_in(value) else {
+        return refused(errors::ERR_NOT_GENERATOR_NAMES, &as_value_of(value));
     };
-    match chain.into_iter().find(|name| !named_in(names, |set| set.has_generator_named(name))) {
+    match listed.into_iter().find(|name| !named_in(names, |set| set.has_generator_named(name))) {
         Some(missing) => refused(errors::ERR_NO_GENERATOR_CALLED, &[(fill::NAME, missing.into())]),
         None => Ok(()),
     }

@@ -5,15 +5,12 @@
 
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::generators::constants::generators;
 use llamatron_screen_reader::reader::{go_to, press, Screen};
 use llamatron_session::document::addresses::{GeneratorOwner, SceneRef};
 
 use super::ListPage;
-use crate::fields::settings_target::set_chains;
-use crate::keybindings::{
-    GeneratorsPage as GeneratorsKeys, ListPage as ListKeys, MainPage as MainKeys, Page as PageKeys,
-};
+use crate::fields::settings_target::set_generators;
+use crate::keybindings::{ListPage as ListKeys, MainPage as MainKeys, Page as PageKeys};
 use crate::keys::constants::keys;
 use crate::main::tracker::Tracker;
 use crate::pages::generators::generator_list_page::GeneratorListPage;
@@ -52,11 +49,6 @@ fn a_move_whose_first_carry_is_refused_is_an_undo_step_of_its_own() {
     assert_eq!(scale_names(&tracker), after_the_move_before);
 }
 
-fn chain_steps(tracker: &Tracker) -> Vec<String> {
-    let chain = tracker.app.session.document.setlist().chain(test_names::ALPHA);
-    chain.map_or(Vec::new(), |chain| chain.steps().iter().map(|(_, name)| name.clone()).collect())
-}
-
 /// On a list the page holds by place, showing zip then climb: it ends in a row that adds, and zip carried down past
 /// the end passes climb alone, one undo putting it back.
 fn check_carry_by_place(tracker: &mut Tracker, listed: fn(&Tracker) -> Vec<String>) {
@@ -70,20 +62,6 @@ fn check_carry_by_place(tracker: &mut Tracker, listed: fn(&Tracker) -> Vec<Strin
     assert_eq!(listed(tracker), [test_names::ZIP, test_names::CLIMB], "one undo puts it back");
 }
 
-#[test]
-fn a_chains_step_carried_down_passes_the_step_below_and_stops_at_the_end() {
-    let mut tracker = Scenario::MIXED_KINDS.on_generators();
-    tracker.app.session.document.change_set(|setlist| {
-        if let Some(chain) = setlist.chain_mut(test_names::ALPHA) {
-            chain.add_step(generators::ARP, test_names::ZIP);
-            chain.add_step(generators::DRIFT, test_names::CLIMB);
-        }
-    });
-    go_to(&mut tracker, &[test_names::ALPHA]);
-    press(&mut tracker, &GeneratorsKeys::EDIT);
-    check_carry_by_place(&mut tracker, chain_steps);
-}
-
 fn scene_generators(tracker: &Tracker) -> Vec<String> {
     GeneratorOwner::Scene(SceneRef { index: 0 }).listed(&tracker.app.session.document)
 }
@@ -93,7 +71,7 @@ fn a_scenes_generator_carried_down_passes_the_one_below_and_stops_at_the_end() {
     let mut tracker = Scenario::MIXED_KINDS.open();
     let holder = GeneratorOwner::Scene(SceneRef { index: 0 });
     let names = [test_names::ZIP, test_names::CLIMB].map(Data::text).to_vec();
-    set_chains(&holder, &mut tracker.app, Some(Data::List(names)));
+    set_generators(&holder, &mut tracker.app, Some(Data::List(names)));
     let page = GeneratorListPage { holder };
     tracker.app.show_page(Box::new(ListPage::new(page)));
     tracker.process_requests();

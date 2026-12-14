@@ -83,7 +83,7 @@ impl SettingsPage for ClipPage {
         for kind in kind.built_in_kinds() {
             tabs.extend(self.built_in_tab(app, kind).map(TabLayout::Custom));
         }
-        tabs.push(TabLayout::placed(scene::chains_tab()));
+        tabs.push(TabLayout::placed(scene::generators_tab()));
         PageLayout {
             name: Some(NameLayout::Setting(clip::NAME.id())),
             list: Some(PATTERNS),

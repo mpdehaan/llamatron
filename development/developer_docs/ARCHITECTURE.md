@@ -15,7 +15,7 @@ it under `src/`, one Cargo workspace.
 ## Overview
 
 A set is a text file holding songs. It names patterns of notes, scales,
-generators, chains and grooves, which every song shares, and each song names
+generators and grooves, which every song shares, and each song names
 tracks to play patterns on, scenes that put patterns on tracks, and settings
 such as the tempo and scale. The tracker, the text UI, edits that file and
 plays it. Playing reads the file into objects, plays one song's patterns into
@@ -39,7 +39,6 @@ erDiagram
     SET ||--o{ SCALE : "names"
     SET ||--o{ PATTERN : "names"
     SET ||--o{ GENERATOR : "names, each of a kind: arpeggiator, chords, timing and the rest"
-    SET ||--o{ CHAIN : "names"
     SET ||--o{ GROOVE : "names, beside the factory ones"
     SONG ||--o{ TRACK : "has, in Live's order"
     SONG ||--o{ SCENE : "plays, top to bottom"
@@ -53,17 +52,16 @@ erDiagram
     TRACK }o--o| GROOVE : "may use instead, or none"
     CLIP }o--|| PATTERN : "plays, repeating or looping"
     CLIP }o--o| PATTERN : "may morph to"
-    CLIP }o--o| CHAIN : "may run"
+    CLIP }o--o{ GENERATOR : "may run, in order"
     CLIP }o--o| TRACK : "may grab notes from"
-    CHAIN ||--o{ GENERATOR : "runs, in order"
     PATTERN ||--|{ STEP : "has"
     STEP }o--o{ DRAWS : "takes and uses"
 ```
 
 A clip's degrees become notes in its scene's scale or else the song's. A
 pattern belongs to no song, so one riff can play in every song, on any track,
-through any chain. Each generator is named once in the set and usable in any
-chain. Draws are eight short lists of numbers a song's steps take from as it
+through any generator. Each generator is named once in the set and usable on
+any clip. Draws are eight short lists of numbers a song's steps take from as it
 plays, shared by every track. The time signature and step size are set on the
 song and can be overridden on a pattern, and the tempo on a scene. A groove is
 a row of timing amounts that moves notes off the grid: the song chooses one,
@@ -223,7 +221,7 @@ once made (`src/model/src/values/`). Its objects are what the file stores: the
 set (`src/model/src/objects/setlist/mod.rs`), each song with its tracks, scenes
 and clips (`src/model/src/objects/song/mod.rs`), the patterns
 (`src/model/src/objects/pattern.rs`), and the named scales, generators,
-chains, grooves and instruments. The set owns the shared sections and the
+grooves and instruments. The set owns the shared sections and the
 songs, and a song owns its tracks, scenes and draws, so a rename in either
 updates every reference.
 
@@ -246,7 +244,7 @@ read what a tie or a ratchet does.
 
 The generators change a clip's notes after the Realizer has played them, so an
 arpeggiator doesn't care whether its chords came from degrees, grabs or draws.
-Each kind is a module in `src/engine/src/generators/`, and a clip's chain runs
+Each kind is a module in `src/engine/src/generators/`, and a clip runs
 its generators in order. The finished clips are held in a grid, a row per
 scene and a column per track (`src/engine/src/clip.rs`). Timing turns each
 clip into timed notes, each sounded once, with its groove, strum and
@@ -365,7 +363,7 @@ crate holds every word the program shows (`src/strings/src/text/`).
    where the problem is, down to the song.
 2. **The song is played.** The Engine's Realizer plays each scene's clips into
    finished clips of notes, chords and rests, each with an exact length, and
-   each clip's chain of generators changes them.
+   each clip's generators change them.
 3. **The clips are gridded.** The clips go into a grid, a row per scene and a
    column per track.
 4. **The notes are timed.** Timing turns the grid's clips into timed notes,

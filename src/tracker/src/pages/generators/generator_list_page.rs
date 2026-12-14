@@ -13,7 +13,7 @@ use llamatron_session::drawing::Align;
 use llamatron_strings::{errors, messages};
 
 use crate::dialogs::{MessageDialog, PickerDialog, PickerOption};
-use crate::fields::settings_target::{owner_crumbs, set_chains};
+use crate::fields::settings_target::{owner_crumbs, set_generators};
 use crate::keybindings::{GeneratorListPage as Keys, KeyClass};
 use crate::keys::stepping::StepWay;
 use crate::page_core::page::{HasKeyClass, Identity};
@@ -41,7 +41,7 @@ impl GeneratorListPage {
     fn store(&self, app: &mut App, names: Vec<String>) {
         let value =
             (!names.is_empty()).then(|| Data::List(names.into_iter().map(Data::Text).collect()));
-        set_chains(&self.holder, app, value);
+        set_generators(&self.holder, app, value);
     }
 
     fn add(&self, app: &mut App) {
@@ -49,8 +49,8 @@ impl GeneratorListPage {
     }
 }
 
-/// Where the cursor goes once a chain is added: onto it, on the holder's list of chains, or where it was, on a page that
-/// lists the chains among other things.
+/// Where the cursor goes once a generator is added: onto it, on the holder's list of generators, or where it was, on a
+/// page that lists the generators among other things.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum AfterAdding {
     CursorToNew,

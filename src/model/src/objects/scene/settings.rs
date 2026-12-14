@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The scene's settings, each declared once as a key, and where they stand: in the file's order, and on the scene
 //! page's Settings tab, with the choices the set offers and the scale the song gives where the scene leaves it out. A
-//! clip holds the scene's loudness, shapes, chains and draws started again under the same words, through these.
+//! clip holds the scene's loudness, shapes, generators and draws started again under the same words, through these.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
@@ -46,9 +46,9 @@ use crate::objects::groove_choice::GrooveChoice;
 use crate::objects::row_choices::{groove_or_off_choices, scale_choices};
 use crate::objects::setlist::Setlist;
 use crate::objects::song::{self, Song};
-use crate::schema::tables::generator_registry::listed_chains;
+use crate::schema::tables::generator_registry::listed_generators;
 use crate::schema::validation::{
-    check_chain_names, check_groove_choice, names_in, refused_unless, Blank, KnownNames, Lookup,
+    check_generator_names, check_groove_choice, names_in, refused_unless, Blank, KnownNames, Lookup,
 };
 use crate::values::note::{MAX_VELOCITY_PERCENT, MIN_VELOCITY_PERCENT};
 
@@ -165,10 +165,10 @@ fn check_reset_draws(
         ]
     })
 }
-pub static CHAINS: Setting<CheckedKind<Vec<String>>> = Setting::optional(
+pub static GENERATORS: Setting<CheckedKind<Vec<String>>> = Setting::optional(
     SceneWords::CHAINS,
     labels::MSG_GENERATORS_FIELD_LABEL,
-    CheckedKind::by(check_chain_names),
+    CheckedKind::by(check_generator_names),
 )
 .drawn(ControlKind::OwnEditor);
 pub static VELOCITY: Setting<WholeKind> =
@@ -248,11 +248,11 @@ pub fn reset_draws_tab() -> SettingsTab {
 
 /// The tab of the generators a scene, a clip or a track lists beside those built into it; a track's list shares the
 /// scene's word.
-pub fn chains_tab() -> SettingsTab {
+pub fn generators_tab() -> SettingsTab {
     SettingsTab {
         label: labels::MSG_USER_TAB,
         top: Vec::new(),
-        columns: vec![(None, vec![CHAINS.id()])],
+        columns: vec![(None, vec![GENERATORS.id()])],
     }
 }
 
@@ -395,7 +395,7 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
                 .resetting(ResetChoice::labeled(labels::MSG_SONG_OPTION)),
         );
         entries.push(ObjectSetting::of(&LAUNCH_TOGETHER));
-        entries.push(ObjectSetting::of(&CHAINS).shown_by(chains_shown));
+        entries.push(ObjectSetting::of(&GENERATORS).shown_by(generators_shown));
         entries.push(ObjectSetting::of(&VELOCITY));
         entries.extend(VELOCITY_IN.entries());
         entries.extend(VELOCITY_OUT.entries());
@@ -442,6 +442,6 @@ fn song_scale(_scene: &Scene, around: &SceneContext<'_>) -> PlainValue {
 }
 
 /// The generators it lists, each by its kind and name, else none.
-fn chains_shown(scene: &Scene, around: &SceneContext<'_>) -> String {
-    listed_chains(around.set, &scene.get(&CHAINS))
+fn generators_shown(scene: &Scene, around: &SceneContext<'_>) -> String {
+    listed_generators(around.set, &scene.get(&GENERATORS))
 }

@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The pages for generators.
 
-pub(crate) mod chain_editor;
 pub(crate) mod chords_editor;
 mod drift_values;
 pub(crate) mod editors;

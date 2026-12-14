@@ -8,7 +8,8 @@ over a section. Use it for builds, crescendos and breakdowns.
 ## Applying the Generator
 
 Set Density and Articulate for one scene or clip on its Shapes tab. To use the
-same shapes in several places, add a Shapes generator to a chain.
+same shapes in several places, add a Shapes generator to their
+Generators fields.
 
 | Demo | What it shows |
 | --- | --- |

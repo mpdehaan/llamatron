@@ -161,7 +161,7 @@ fn moved(note: &NoteSound, midi: i64) -> Rendered<NoteSound> {
         .ok_or_else(|| RenderError::Refused(errors::ERR_GUITAR_NOTE_LEAVES_MIDI_RANGE.to_string()))
 }
 
-/// Where a guitar plays: its song's bar and tempo, the seed of its place in the clip's chains, and how far into its
+/// Where a guitar plays: its song's bar and tempo, the seed of its place in the clip's generators, and how far into its
 /// run the clip starts.
 #[derive(Clone, Copy)]
 pub(crate) struct GuitarPlace {
