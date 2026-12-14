@@ -39,7 +39,8 @@ or the tracker's player sends it as it plays.
 ```
 make                                          # the everyday tasks, each with what it does
 sh setup.sh                                   # once: make, the tools' environment, then the build
-make build                                    # build llamatron after a change or a git pull
+make build                                    # build llamatron and its window after a change or a git pull
+./new_llamatron.sh [SET]                      # the window on a set, or a new set
 make run SET=examples/learning/08_tie.yml     # the tracker on a set
 ./llamatron.sh SET --to midi                  # export without the tracker
 make -f Makefile.dev test                                     # every crate's tests
@@ -47,9 +48,11 @@ make -f Makefile.dev check                                    # everything a cha
 make docs                                     # the screenshots and the website
 ```
 
-`make build` builds the release program, `src/target/release/llamatron`. For
-quick work, `cargo build` and `cargo test` in `src/` work as in any Rust
-project.
+`make build` (or `sh build.sh`) builds the release program,
+`src/target/release/llamatron`, and the window, `src/target/release/llamatron-window`,
+fully optimized: the quality version a person plays. It rebuilds only what changed
+since the last build. For quick work, `cargo build` and `cargo test` in `src/` work
+as in any Rust project.
 
 ## Where Things Live
 
