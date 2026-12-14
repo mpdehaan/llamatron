@@ -26,6 +26,7 @@ The rules for the sets in `examples/`, each with its ID.
 | EX13 | No names | A demo's description MUST NOT reference another song or an artist. A heading MUST name the style ("Synth-Pop"), and a description MUST name the genre and the style. |
 | EX14 | Length | A new example SHOULD aim at three minutes, and MAY run from two to four. It MAY be shorter where shorter is better, though several named scenes that show different options are usually worth their time. Another length is the user's to ask for. Existing demos MUST keep their length. Claude holds this rule by reading each demo's summary, not by a test. |
 | EX15 | A demo for a feature | Claude MUST ask the user every time whether a new feature gets a demo (`F4`). |
+| EX33 | Built-in generator tabs | A demo MUST put each generator on a track's, a scene's or a clip's built-in generator tab, and MUST use the "More Generators" section only as a last resort, when no built-in tab can do what it needs. |
 
 ## What may be taken from a work
 
