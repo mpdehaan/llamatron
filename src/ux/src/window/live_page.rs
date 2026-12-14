@@ -105,7 +105,7 @@ fn digit_of(key: &str) -> Option<char> {
 }
 
 /// Whether a named field is a switch.
-fn is_toggle(details: &UiDetailsDescription, name: &UiFieldName) -> bool {
+pub(crate) fn is_toggle(details: &UiDetailsDescription, name: &UiFieldName) -> bool {
     details.field(name).is_some_and(|field| matches!(field.control, UiFieldControl::Toggle { .. }))
 }
 

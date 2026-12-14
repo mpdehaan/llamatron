@@ -969,3 +969,39 @@ fn only_where_the_keys_are_does_the_window_show_their_cursor() {
     assert!(press_until(&mut window, "ArrowRight", UiKeyRegion::Page));
     assert_eq!(shown_cursors(&mut window), (true, false, None), "back on the page");
 }
+
+/// The names of the rows the sidebar's list shows, the row that adds one left out.
+fn listed(window: &UiWindow) -> Vec<String> {
+    let rows = window.sidebar().list.rows;
+    rows.iter().filter(|row| !row.is_new_item).map(|row| row.name().to_string()).collect()
+}
+
+/// A generator added from the sidebar's Generators list, on a new set and on the wizard's, is a row like any other: a
+/// click on it shows its own page and draws the list's cursor on it, and the arrows reach it again from the row above
+/// (it once had no page on any set but the captures', so the list could neither show nor reach it).
+#[test]
+fn a_generator_added_in_the_sidebar_is_shown_by_a_click_and_reached_by_the_arrows() {
+    for fixture in &fixtures::FIXTURES {
+        let mut window = UiWindow::new(SetSession::new((fixture.build)()));
+        click_mode(&mut window, UiModeId::Generators);
+        let before = listed(&window);
+        window.perform(choose(UiActionId::Add));
+        while window.has_subwindow() {
+            window.perform(key("Enter"));
+        }
+        let added = listed(&window).into_iter().find(|name| !before.contains(name));
+        let added = added.unwrap_or_else(|| panic!("{}: Add adds no generator", fixture.name));
+        let page = UiPageAddress::Item { mode: UiModeId::Generators, name: added.clone() };
+        window.show_arrange();
+        let rows = window.sidebar().list.rows;
+        let row = rows.iter().find(|row| row.name() == added).expect("the new generator's row");
+        click(&mut window, row.target);
+        assert_eq!(*window.page_address(), page, "{}: a click shows its page", fixture.name);
+        assert!(window.live_page().is_some(), "{}: {added} is drawn from the set", fixture.name);
+        assert_eq!(drawn_row(&mut window).as_deref(), Some(added.as_str()), "{}", fixture.name);
+        window.perform(key("ArrowUp"));
+        window.perform(key("ArrowDown"));
+        assert_eq!(drawn_row(&mut window).as_deref(), Some(added.as_str()), "{}", fixture.name);
+        assert_eq!(*window.page_address(), page, "{}: the arrows show its page", fixture.name);
+    }
+}

@@ -248,14 +248,32 @@ impl SoundPage {
         SoundTab { label: mixer.label(), top, columns }
     }
 
-    /// The rows a row is changed through, the instrument's or the mixer's own, held apart for a page's field; None for
-    /// a row of the sound, which a page does not change yet.
-    pub fn shared_rows(&self, row: SoundRow) -> Option<SharedRows> {
+    /// The rows a row is changed through, held apart for a page's field, and the setting it changes there: the
+    /// instrument's or the mixer's own, the sound's, an item's of one of its lists or a part's of its voice; None for a
+    /// row of no setting, a kit's voice's name or what plays into a submixer.
+    pub fn edit(&self, document: &Document, row: SoundRow) -> Option<(SharedRows, SettingId)> {
+        let owner = self.owner.clone();
+        let sound = &self.sound;
         match (row, &self.owner) {
-            (SoundRow::Instrument(_), SoundOwner::Instrument(name)) => {
-                Some(InstrumentRef { name: name.clone() }.shared())
+            (SoundRow::Instrument(setting), SoundOwner::Instrument(name)) => {
+                Some((InstrumentRef { name: name.clone() }.shared(), setting))
             }
-            (SoundRow::Mixer(_), SoundOwner::Mixer(mixer)) => Some(mixer.shared()),
+            (SoundRow::Mixer(setting), SoundOwner::Mixer(mixer)) => Some((mixer.shared(), setting)),
+            (SoundRow::Sound(setting), _) => Some((self.sound_ref.as_ref()?.shared(), setting)),
+            (SoundRow::Block { number, setting }, _) => {
+                Some((SoundItemRef::<EffectBlock>::new(owner, number, sound).shared(), setting))
+            }
+            (SoundRow::Modulator { number, setting }, _) => {
+                Some((SoundItemRef::<ModulatorSlot>::new(owner, number, sound).shared(), setting))
+            }
+            (SoundRow::Route { number, setting }, _) => {
+                Some((SoundItemRef::<MatrixRoute>::new(owner, number, sound).shared(), setting))
+            }
+            (SoundRow::Part { place, key }, _) => {
+                let part = VoicePartRef { owner, place };
+                let setting = part.setting(document, key)?;
+                Some((part.shared(), setting))
+            }
             _ => None,
         }
     }

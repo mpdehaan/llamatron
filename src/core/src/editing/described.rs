@@ -235,11 +235,6 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
         }
     }
 
-    /// The setting's id where the entry stands, by which a tab places it.
-    pub fn id(&self) -> SettingId {
-        self.id
-    }
-
     /// The entry, under a label of its own in place of its setting's, such as a knob's.
     pub fn labeled(self, label: &'static str) -> ObjectSetting<O, C> {
         ObjectSetting { label, ..self }
@@ -412,6 +407,11 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
 }
 
 impl<O, C> ObjectSetting<O, C> {
+    /// The setting's id where the entry stands, by which a tab places it.
+    pub fn id(&self) -> SettingId {
+        self.id
+    }
+
     /// The setting's file key, by which a write finds it, since rows of several items can share one label.
     pub fn file_key(&self) -> &'static str {
         self.name

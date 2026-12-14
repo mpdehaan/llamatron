@@ -38,6 +38,7 @@ use crate::testing::live_gaps::is_field_not_live;
 use crate::testing::{field_place, UiDescriptionReader};
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::UiClickCount;
+use crate::window::live_page::is_toggle;
 use crate::window::page_address::UiPageAddress;
 use crate::window::targets::UiTargetTable;
 
@@ -497,9 +498,13 @@ fn column_move_problems(
         .collect();
     for (from, key, to) in tab.groups.iter().flat_map(column_moves) {
         let is_shown = reader.click_place(&from, UiClickCount::Single);
-        // A click on a choice field opens its picker too, which ESC closes, the cursor staying on the field.
+        // A click on a choice field opens its picker too, which ESC closes, the cursor staying on the field; a click on a
+        // switch flips it, which a second click flips back.
         if !reader.subwindow_rows().is_empty() {
             reader.press(ESCAPE);
+        }
+        if matches!(&from, UiCursorPlace::Field(name) if is_toggle(tab, name)) {
+            reader.click_place(&from, UiClickCount::Single);
         }
         // Held, an arrow stays at the page's edge, where pressed fresh it gives the keys to the sidebar.
         reader.step(key);

@@ -7,9 +7,7 @@
 //! plain fields.
 
 use llamatron_model::objects::instrument_owner::InstrumentOwner;
-use llamatron_session::document::sound_tabs::{
-    SoundColumn, SoundField, SoundPage, SoundRow, SoundTabKind,
-};
+use llamatron_session::document::sound_tabs::{SoundColumn, SoundField, SoundPage, SoundTabKind};
 use llamatron_session::document::Document;
 use llamatron_strings::text::window::MSG_WINDOW_INSTRUMENT_CAPTION;
 use llamatron_strings::{fill, named};
@@ -65,8 +63,7 @@ pub fn shown_columns(
     columns.iter().map(shown).collect()
 }
 
-/// Rows of a sound's tab as plain fields, each under the label its column shows; the instrument's and a mixer's own
-/// settings changed through their rows, the sound's not yet.
+/// Rows of a sound's tab as plain fields, each under the label its column shows, each changed through its rows.
 pub fn shown_rows(document: &Document, page: &SoundPage, fields: &[SoundField]) -> Vec<UiShownRow> {
     let shown = |field: &SoundField| {
         if let Some((label, text)) = page.fixed_row(document, field.row) {
@@ -74,12 +71,9 @@ pub fn shown_rows(document: &Document, page: &SoundPage, fields: &[SoundField]) 
         }
         let facts = page.row_facts(document, field.row)?;
         let label = page.labels(field.row, &facts).shown;
-        let edit = match field.row {
-            SoundRow::Instrument(setting) | SoundRow::Mixer(setting) => {
-                page.shared_rows(field.row).map(|rows| UiFieldEdit::Setting { rows, setting })
-            }
-            _ => None,
-        };
+        let edit = page
+            .edit(document, field.row)
+            .map(|(rows, setting)| UiFieldEdit::Setting { rows, setting });
         Some(UiShownRow::Row { facts: Box::new(facts), label, edit })
     };
     fields.iter().filter_map(shown).collect()

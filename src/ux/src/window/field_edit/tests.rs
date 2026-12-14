@@ -10,8 +10,10 @@ use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_model::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
 use llamatron_model::objects::track;
+use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_session::document::addressed::SharedRows;
 use llamatron_session::document::addresses::TrackRef;
+use llamatron_session::document::sound_tabs::{mixer_pages, SoundRow};
 use llamatron_session::document::Document;
 use llamatron_session::set_session::SetSession;
 use llamatron_session::testing::fixtures::{self, FIXTURES};
@@ -23,13 +25,17 @@ use crate::actions::UiActionId;
 use crate::description::details::UiColumnDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::keys::constants::{N, Y, Z};
-use crate::window::input::{UiChosenAction, UiKeyStroke, UiModifiers, UiTextEntry, UiUserInput};
+use crate::window::input::{
+    UiChosenAction, UiClickCount, UiKeyStroke, UiModifiers, UiPointerButton, UiPointerPress,
+    UiTextEntry, UiUserInput,
+};
 
 /// The keys a walk presses, as the web engine names them.
 const STEP_UP: &str = "]";
 const ENTER: &str = "Enter";
 const BACKSPACE: &str = "Backspace";
 const DOWN: &str = "ArrowDown";
+const UP: &str = "ArrowUp";
 const SPACE: &str = " ";
 /// A name nothing in a fixture has, and a text typed into a text field.
 const NEW_NAME: &str = "Walked";
@@ -62,7 +68,7 @@ fn press(window: &mut UiWindow, web: &str) {
 }
 
 /// Every page drawn from the set a fixture holds: its File page, its song's, each scene's, track's and clip's, each
-/// scale's and each draw's.
+/// scale's and each draw's, the Mixers page and each named generator's.
 fn live_addresses(document: &Document) -> Vec<UiPageAddress> {
     let song = document.song();
     let scenes: Vec<String> =
@@ -85,11 +91,68 @@ fn live_addresses(document: &Document) -> Vec<UiPageAddress> {
     addresses.extend(
         scales.into_iter().map(|name| UiPageAddress::Item { mode: UiModeId::Scales, name }),
     );
-    let draws = DRAW_NAMES
-        .iter()
-        .map(|name| UiPageAddress::Item { mode: UiModeId::Draws, name: name.to_string() });
-    addresses.extend(draws);
+    let draw = |name: &&str| UiPageAddress::Item { mode: UiModeId::Draws, name: name.to_string() };
+    addresses.extend(DRAW_NAMES.iter().map(draw));
+    // The Mixers page shows every mixer, a tab each, whichever mixer's row opens it.
+    let mixers = mixer_pages(document).first().map(|page| page.mixer_tab(document).label);
+    addresses.extend(mixers.map(|name| UiPageAddress::Item { mode: UiModeId::Mixers, name }));
+    let generator = |(name, _)| UiPageAddress::Item { mode: UiModeId::Generators, name };
+    addresses.extend(document.setlist().generators_in_order().into_iter().map(generator));
     addresses
+}
+
+/// A fixture with a named generator of every kind added, as the sidebar's Generators adds one.
+fn with_every_generator(mut document: Document) -> Document {
+    for entry in GENERATOR_REGISTRY {
+        let name = format!("{} {NEW_NAME}", entry.name);
+        document.add_generator(entry.section, &name).expect("a generator is added");
+        document.record_edit();
+    }
+    document
+}
+
+/// A side or a tab of the page shown clicked, as a person's mouse clicks it: the page stays, drawn from the set on that
+/// side or tab, never Arrange in its place (a track's Instrument side once closed its page on any set but the captures').
+fn click_tab(window: &mut UiWindow, title: &str) {
+    let address = window.page_address().clone();
+    let page = window.live_page().unwrap_or_else(|| panic!("{address:?} is drawn from the set"));
+    let mut labels = page.sides.iter().chain(&page.tabs);
+    let label = labels.find(|label| label.title == title).expect("the side or tab is shown");
+    window.perform(UiUserInput::Pointer(UiPointerPress {
+        target: label.target,
+        button: UiPointerButton::Main,
+        clicks: UiClickCount::Single,
+        modifiers: UiModifiers::default(),
+    }));
+    let shown = window.live_page().unwrap_or_else(|| panic!("{address:?} on {title} is not drawn"));
+    let mut labels = shown.sides.iter().chain(&shown.tabs);
+    let is_chosen = labels.any(|label| label.title == title && label.is_chosen);
+    assert!(*window.page_address() == address && is_chosen, "{address:?}: {title} closes the page");
+}
+
+/// Every tab of the page shown, on each of its sides, each side and tab clicked in turn as a person does, by its
+/// title; one of None for a page of no tabs.
+fn every_tab(window: &mut UiWindow) -> Vec<Option<String>> {
+    let sides = window.live_page().map(|page| page.sides).unwrap_or_default();
+    let sides: Vec<Option<String>> = match sides.is_empty() {
+        true => vec![None],
+        false => sides.into_iter().map(|side| Some(side.title)).collect(),
+    };
+    let mut titles = Vec::new();
+    for side in sides {
+        if let Some(side) = &side {
+            click_tab(window, side);
+        }
+        let tabs = window.live_page().map(|page| page.tabs).unwrap_or_default();
+        for tab in tabs {
+            click_tab(window, &tab.title);
+            titles.push(Some(tab.title));
+        }
+    }
+    if titles.is_empty() {
+        titles.push(None);
+    }
+    titles
 }
 
 /// A field the walk changes: where it is, what it changes and how.
@@ -287,24 +350,21 @@ impl UiWindow {
     }
 }
 
-/// Every field of every kind of page drawn from the set, on every tab, on every fixture, is stepped, typed into,
+/// Every field of every kind of page drawn from the set (a track's both sides, the Mixers page and a named generator's
+/// page of every kind among them), on every tab, on every fixture, is stepped, typed into,
 /// cleared, refused past its limit, picked or flipped as its kind takes, and each change is undone, the set as it was
 /// after each. A setting met again on another page of the same kind, such as a second track's Mute, is walked once.
 #[test]
 fn every_live_field_steps_types_clears_and_refuses_and_undo_gives_the_set_back() {
     let mut walked = BTreeSet::new();
     for fixture in &FIXTURES {
-        let mut walk =
-            UiFieldEditWalk { window: UiWindow::new(SetSession::new((fixture.build)())) };
+        let document = with_every_generator((fixture.build)());
+        let mut walk = UiFieldEditWalk { window: UiWindow::new(SetSession::new(document)) };
         for address in live_addresses(&walk.window.session.document) {
             walk.window.show_arrange();
             assert!(walk.window.open(address.clone()), "{address:?} opens");
-            let tabs = walk.window.live_page().map(|page| page.tabs).unwrap_or_default();
-            let titles: Vec<Option<String>> = match tabs.is_empty() {
-                true => vec![None],
-                false => tabs.into_iter().map(|tab| Some(tab.title)).collect(),
-            };
-            for title in titles {
+            assert!(walk.window.live_page().is_some(), "{address:?} is drawn from the set");
+            for title in every_tab(&mut walk.window) {
                 let page = format!("{} {address:?} {title:?}", fixture.name);
                 let kind = format!("{} {:?} {title:?}", fixture.name, discriminant(&address));
                 walk.window.trail.top_mut().tab = title;
@@ -316,8 +376,23 @@ fn every_live_field_steps_types_clears_and_refuses_and_undo_gives_the_set_back()
 }
 
 impl UiFieldEditWalk {
-    /// Every field of the tab shown whose setting the walk has not met on a page of the same kind.
+    /// Every field of the tab shown whose setting the walk has not met on a page of the same kind; every field but one
+    /// of a fixed text, of a page of its own or of several choices changes something.
     fn walk_tab(&mut self, page: &str, kind: &str, walked: &mut BTreeSet<String>) {
+        let fields = self.window.live_page().map(|shown| shown.fields().cloned().collect());
+        let fixed = |field: &&UiFieldDescription| {
+            matches!(
+                field.control,
+                UiFieldControl::Fixed | UiFieldControl::OwnEditor | UiFieldControl::MultiPicker
+            )
+        };
+        let fields: Vec<UiFieldDescription> = fields.unwrap_or_default();
+        let unchanged: Vec<&String> = fields
+            .iter()
+            .filter(|field| !fixed(field) && field.edit.is_none())
+            .map(|field| &field.label)
+            .collect();
+        assert!(unchanged.is_empty(), "{page}: nothing changes the fields {unchanged:?}");
         for field in walked_fields(&self.window) {
             if walked.insert(format!("{kind} {:?}", field.setting)) {
                 self.walk(&field, page);
@@ -514,4 +589,51 @@ fn the_sets_description_is_an_area_typed_in_on_several_lines() {
     let page = window.live_page().expect("the File page is live");
     let value = page.field(&field).map(|shown| shown.value_text.clone());
     assert_ne!(value.as_deref(), Some(TWO_LINES), "one undo takes the lines back");
+}
+
+/// Each effect chosen in a mixer's first effect block, empty at the start, by ENTER on its FX choice and its row in the
+/// picker, shows its own settings in the block, on a set other than the captures', each of which steps, types, clears
+/// and is refused as every field does, undo giving the set back; undo then takes the choice back.
+#[test]
+fn every_effect_chosen_in_a_mixers_block_shows_its_settings_there_to_edit() {
+    let mut walk =
+        UiFieldEditWalk { window: UiWindow::new(SetSession::new(fixtures::empty_set())) };
+    let document = &walk.window.session.document;
+    let pages = mixer_pages(document);
+    let tab = pages.first().expect("the song has mixers").mixer_tab(document);
+    let block = tab.columns.first().and_then(|column| column.fields.first()).map(|field| field.row);
+    let Some(SoundRow::Block { setting: effect, .. }) = block else {
+        panic!("a mixer's first column is its first effect block, its FX choice first");
+    };
+    assert!(walk.window.open(UiPageAddress::Item { mode: UiModeId::Mixers, name: tab.label }));
+    let fields = walked_fields(&walk.window);
+    let choice = fields.iter().find(|field| field.setting == effect).expect("an FX choice");
+    let shown: BTreeSet<String> = fields.iter().map(|field| format!("{:?}", field.name)).collect();
+    let row = walk.row(choice).expect("the FX choice's row");
+    let (keys, empty) = (picker_of(&row).keys, row.effective.choice_key());
+    let mut chosen = 0;
+    // Every effect but the empty block the mixer starts with.
+    for (at, key) in keys.iter().enumerate().filter(|(_, key)| key.is_some() && **key != empty) {
+        let steps = walk.steps();
+        walk.put_cursor(choice);
+        press(&mut walk.window, ENTER);
+        let from = walk.window.picker.as_ref().map_or(0, |picker| picker.cursor);
+        let arrow = if at < from { UP } else { DOWN };
+        for _ in 0..at.abs_diff(from) {
+            press(&mut walk.window, arrow);
+        }
+        press(&mut walk.window, ENTER);
+        let stored = walk.row(choice).and_then(|row| row.own.choice_key());
+        assert_eq!(stored.as_ref(), key.as_ref(), "the picker stores {key:?}");
+        let is_added = |field: &UiWalkedField| !shown.contains(&format!("{:?}", field.name));
+        let added: Vec<UiWalkedField> =
+            walked_fields(&walk.window).into_iter().filter(is_added).collect();
+        assert!(!added.is_empty(), "{key:?} shows no settings in its block");
+        for field in &added {
+            walk.walk(field, &format!("{key:?}"));
+        }
+        walk.undo_since(steps);
+        chosen += 1;
+    }
+    assert!(chosen > 1, "the FX choice offers {keys:?}");
 }

@@ -7,9 +7,10 @@
 
 use crate::data::Data;
 use crate::editing::column::Column;
-use crate::editing::described::HasLayout;
+use crate::editing::described::{HasLayout, ObjectSetting};
 use crate::editing::facts::ResolvedRow;
 use crate::editing::plain::PlainValue;
+use crate::editing::setting::SettingId;
 use crate::editing::tab::Tab;
 use crate::editing::value_error::ValueError;
 
@@ -57,6 +58,7 @@ pub struct VisibleColumn {
 
 pub struct VisibleRow {
     pub key: RowIndex,
+    pub id: SettingId,
     pub facts: ResolvedRow,
 }
 
@@ -110,9 +112,12 @@ fn visible_rows<O: SavedObject>(
     let tab_placements =
         column.settings().enumerate().map(|(offset, row)| (RowIndex(first + offset), row));
     let shown = tab_placements.filter(|(_, row)| row.visibility.is_visible(object, &()));
-    shown
-        .map(|(key, row)| VisibleRow { key, facts: ResolvedRow::of(row, object, &(), object) })
-        .collect()
+    let visible = |(key, row): (RowIndex, &ObjectSetting<O, ()>)| VisibleRow {
+        key,
+        id: row.id(),
+        facts: ResolvedRow::of(row, object, &(), object),
+    };
+    shown.map(visible).collect()
 }
 
 /// The data of an object some data holds over its starts, with a value stored through the row of a setting; refused where

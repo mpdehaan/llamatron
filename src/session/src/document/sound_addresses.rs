@@ -6,7 +6,8 @@
 //! type's object describes; how each row is read and labeled, and a value stored through it back into its owner's
 //! sound.
 
-use std::rc::Rc;
+use std::fmt;
+use std::sync::Arc;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
@@ -15,6 +16,7 @@ use llamatron_core::editing::edited::{
 };
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::row::CellLine;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::value_error::ValueError;
@@ -32,7 +34,7 @@ use llamatron_synthesis::synth::sound::modulator_slot::{ModulatorSlot, MODULATOR
 use llamatron_synthesis::synth::sound::{self, SoundContext, SynthSound, VOICE_PARTS};
 use llamatron_synthesis::synth::text::MSG_PART_NAMES;
 
-use crate::document::addressed::EditScope;
+use crate::document::addressed::{EditScope, SettingRows, SharedRows};
 use crate::document::settings::named_in;
 use crate::document::Document;
 use crate::playback::instrument_sound::Sound;
@@ -280,18 +282,45 @@ impl SoundRef {
     }
 }
 
+/// A change to the set stored, or the refusal it was given, said as a refusal.
+fn written(
+    document: &mut Document,
+    change: impl FnOnce(&mut EditScope<'_>) -> Result<(), String>,
+) -> Result<(), Refused> {
+    document.change_set_in(change).map_err(Refused::said)
+}
+
+impl SettingRows for SoundRef {
+    fn row(&self, document: &Document, setting: SettingId) -> Option<ResolvedRow> {
+        self.row_facts(document, setting)
+    }
+
+    fn write(
+        &self,
+        document: &mut Document,
+        setting: SettingId,
+        value: Option<Data>,
+    ) -> Result<(), Refused> {
+        written(document, |edited| self.change_in(edited, setting, value.as_ref()))
+    }
+
+    fn shared(&self) -> SharedRows {
+        Arc::new(self.clone())
+    }
+}
+
 /// An item of one of an instrument's or a mixer's sound's lists, such as an effect block or a Mod Matrix route, by its
 /// number from 1, as its object's rows edit it.
 pub struct SoundItemRef<I: SoundListItem> {
     owner: SoundOwner,
     number: usize,
     /// Where the item's rows stand in the sound the page draws, worked out once for all its fields.
-    context: Rc<I::Context>,
+    context: Arc<I::Context>,
 }
 
 impl<I: SoundListItem> Clone for SoundItemRef<I> {
     fn clone(&self) -> SoundItemRef<I> {
-        let context = Rc::clone(&self.context);
+        let context = Arc::clone(&self.context);
         SoundItemRef { owner: self.owner.clone(), number: self.number, context }
     }
 }
@@ -299,7 +328,7 @@ impl<I: SoundListItem> Clone for SoundItemRef<I> {
 impl<I: SoundListItem> SoundItemRef<I> {
     /// An item of a sound its owner holds.
     pub fn new(owner: SoundOwner, number: usize, sound: &Sound) -> SoundItemRef<I> {
-        SoundItemRef { owner, number, context: Rc::new(I::context(sound.synth())) }
+        SoundItemRef { owner, number, context: Arc::new(I::context(sound.synth())) }
     }
 
     pub fn owner(&self) -> &SoundOwner {
@@ -340,6 +369,35 @@ impl<I: SoundListItem> SoundItemRef<I> {
 
     pub fn labels(&self, facts: &ResolvedRow) -> FieldLabels {
         item_labels(self.number, facts)
+    }
+}
+
+impl<I: SoundListItem> fmt::Debug for SoundItemRef<I> {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Debug::fmt(&(I::LIST, self.number, &self.owner), out)
+    }
+}
+
+impl<I> SettingRows for SoundItemRef<I>
+where
+    I: SoundListItem + Clone + Send + Sync + 'static,
+    I::Context: Send + Sync,
+{
+    fn row(&self, document: &Document, setting: SettingId) -> Option<ResolvedRow> {
+        self.row_facts(document, setting)
+    }
+
+    fn write(
+        &self,
+        document: &mut Document,
+        setting: SettingId,
+        value: Option<Data>,
+    ) -> Result<(), Refused> {
+        written(document, |edited| self.change_in(edited, setting, value.as_ref()))
+    }
+
+    fn shared(&self) -> SharedRows {
+        Arc::new(self.clone())
     }
 }
 
@@ -390,6 +448,18 @@ impl VoicePartRef {
         rows.into_iter().find(|row| row.key == key).map(|row| row.facts)
     }
 
+    /// The setting of a row of the part, by its place among the part's rows.
+    pub fn setting(&self, document: &Document, key: RowIndex) -> Option<SettingId> {
+        let rows = self.columns(document).into_iter().flat_map(|column| column.rows);
+        rows.into_iter().find(|row| row.key == key).map(|row| row.id)
+    }
+
+    /// The place among the part's rows of the row of a setting, as the part stands.
+    fn key(&self, document: &Document, setting: SettingId) -> Option<RowIndex> {
+        let rows = self.columns(document).into_iter().flat_map(|column| column.rows);
+        rows.into_iter().find(|row| row.id == setting).map(|row| row.key)
+    }
+
     pub fn stored_value(&self, document: &Document, key: RowIndex) -> Option<Data> {
         self.row_facts(document, key)?.own.into_data()
     }
@@ -429,5 +499,25 @@ impl VoicePartRef {
         let full = self.place.label_in(line.label, Some(line));
         let shown = named(line.short_label, &[(fill::TAP, line.place.into())]);
         FieldLabels { full, shown }
+    }
+}
+
+impl SettingRows for VoicePartRef {
+    fn row(&self, document: &Document, setting: SettingId) -> Option<ResolvedRow> {
+        self.row_facts(document, self.key(document, setting)?)
+    }
+
+    fn write(
+        &self,
+        document: &mut Document,
+        setting: SettingId,
+        value: Option<Data>,
+    ) -> Result<(), Refused> {
+        let Some(key) = self.key(document, setting) else { return Ok(()) };
+        written(document, |edited| self.change_in(edited, key, value.as_ref()))
+    }
+
+    fn shared(&self) -> SharedRows {
+        Arc::new(self.clone())
     }
 }
