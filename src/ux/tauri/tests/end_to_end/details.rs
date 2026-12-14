@@ -325,7 +325,7 @@ fn j_opens_a_clips_one_pattern_or_else_the_clip(tour: &mut UiTour, track: &str, 
 }
 
 /// From Arrange's cursor on a clip: the clip opened, its first pattern opened over it; ESC goes back to the clip,
-/// its cursor on the pattern's row, where J opens the pattern again, walked and closed by the back arrow, which goes
+/// its cursor on the pattern's row, where J opens the pattern again, walked and closed by Back to Arrange, which goes
 /// straight to Arrange.
 fn a_clips_pattern_opens_over_it(tour: &mut UiTour) {
     tour.press(&["Enter", "ArrowDown"]);

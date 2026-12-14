@@ -95,7 +95,7 @@ fn enter_on_a_tracks_header_puts_its_page_on_the_trail_and_escape_takes_it_off()
 }
 
 #[test]
-fn escape_closes_one_page_and_a_click_on_the_back_arrow_every_page_over_arrange() {
+fn escape_closes_one_page_and_back_to_arrange_every_page_over_arrange() {
     let mut window = test_window();
     let track = "chords";
     let scene = "intro";
@@ -105,13 +105,7 @@ fn escape_closes_one_page_and_a_click_on_the_back_arrow_every_page_over_arrange(
     window.trail.open(UiPageAddress::Scene { scene: scene.to_string() });
     window.perform(key("Escape"));
     assert_eq!(window.trail.top().address, clip);
-    let home = home_button().target;
-    window.perform(UiUserInput::Pointer(UiPointerPress {
-        target: home,
-        button: UiPointerButton::Main,
-        clicks: UiClickCount::Single,
-        modifiers: UiModifiers::default(),
-    }));
+    window.perform(choose(UiActionId::BackToArrange));
     assert_eq!(window.trail.top().address, UiPageAddress::Arrange);
 }
 
@@ -124,7 +118,8 @@ fn top_bar(window: &mut UiWindow) -> UiTopBarDescription {
 /// The standing of the top bar's button for an action; none where the bar has no such button.
 fn top_button(window: &mut UiWindow, action: UiActionId) -> Option<UiActionStanding> {
     let bar = top_bar(window);
-    bar.buttons.iter().find(|button| button.action == action).map(|button| button.standing)
+    let mut buttons = bar.arrange_buttons.iter().chain(&bar.buttons);
+    buttons.find(|button| button.action == action).map(|button| button.standing)
 }
 
 /// A button pressed, or a menu item chosen.
@@ -167,9 +162,12 @@ fn up_from_the_pages_top_gives_the_keys_to_the_top_bar_where_the_arrows_move_alo
     for _ in 0..window.describe_page().places().len() {
         window.perform(key("ArrowUp"));
     }
-    assert_eq!(top_bar(&mut window).cursor, Some(UiActionId::Open), "the set's first button first");
-    window.perform(key("ArrowRight"));
-    window.perform(key("ArrowRight"));
+    let first = top_bar(&mut window).cursor;
+    assert_eq!(first, Some(UiActionId::BackToArrange), "the bar's first button first");
+    let gear = window.top_bar_actions().iter().position(|id| *id == UiActionId::SetSettings);
+    for _ in 0..gear.unwrap_or_default() {
+        window.perform(key("ArrowRight"));
+    }
     assert_eq!(top_bar(&mut window).cursor, Some(UiActionId::SetSettings));
     for action in [UiActionId::Save, UiActionId::Open] {
         window.perform(key("ArrowLeft"));
@@ -283,15 +281,18 @@ fn space_plays_on_arrange_and_stops_while_something_plays() {
     assert!(!window.is_playing());
 }
 
+/// Back to Arrange is the top bar's first button on every page, greyed on Arrange.
 #[test]
-fn the_back_arrow_stands_over_every_page_but_arrange_and_play_listens_on_a_clips_page() {
+fn back_to_arrange_is_the_top_bars_first_greyed_on_arrange_and_play_listens_on_a_clips_page() {
     let mut window = test_window();
     let (track, scene) = ("chords", "intro");
-    assert!(!top_bar(&mut window).is_over_arrange);
+    let back = |window: &mut UiWindow| top_button(window, UiActionId::BackToArrange);
+    assert_eq!(back(&mut window), Some(UiActionStanding::Greyed));
+    assert_eq!(window.top_bar_actions().first(), Some(&UiActionId::BackToArrange));
     window.trail.open(UiPageAddress::Track { track: track.to_string() });
-    assert!(top_bar(&mut window).is_over_arrange);
+    assert_eq!(back(&mut window), Some(UiActionStanding::Applies));
     window.trail.open(UiPageAddress::Clip { track: track.to_string(), scene: scene.to_string() });
-    assert!(top_bar(&mut window).is_over_arrange);
+    assert_eq!(back(&mut window), Some(UiActionStanding::Applies));
     assert_eq!(top_button(&mut window, UiActionId::Listen), Some(UiActionStanding::Applies));
     assert_eq!(top_button(&mut window, UiActionId::Play), None);
 }
@@ -418,6 +419,28 @@ fn the_arrows_cross_between_the_glass_and_the_sidebar_where_a_held_one_stops_at_
     let chosen = || window.sidebar().modes.iter().position(|mode| mode.is_chosen);
     assert_eq!(chosen(), Some(1), "ENTER shows the mode of the icon under the cursor");
     assert_eq!(window.key_scope(), UiActionScope::Sidebar);
+}
+
+/// The sidebar's modes stand Patterns first, shown as the window opens, then Scales, Mixers, Draws, Generators and
+/// Grooves last (the user, 2026-12-14), the digits 1 to 6 choosing them in that order.
+#[test]
+fn patterns_stand_first_and_show_as_the_window_opens_and_the_digits_follow_the_modes_order() {
+    let mut window = test_window();
+    let order = [
+        UiModeId::Patterns,
+        UiModeId::Scales,
+        UiModeId::Mixers,
+        UiModeId::Draws,
+        UiModeId::Generators,
+        UiModeId::Grooves,
+    ];
+    assert_eq!(window.modes(), order);
+    assert_eq!(window.shown_mode(), UiModeId::Patterns);
+    assert_eq!(window.mode_cursor(), 0, "the icons' cursor starts on the mode shown");
+    for (digit, mode) in UiKeyChord::ICON_DIGITS.iter().zip(order).rev() {
+        window.perform(key(digit.name));
+        assert_eq!(window.shown_mode(), mode, "{}", digit.name);
+    }
 }
 
 #[test]

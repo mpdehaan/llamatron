@@ -33,8 +33,6 @@ function Window({ regions }: { regions: Regions }) {
         <Sidebar sidebar={regions.sidebar} />
         <PageFrame
           page={regions.page}
-          isOverArrange={regions.top_bar?.is_over_arrange ?? false}
-          home={regions.top_bar?.home ?? null}
           subwindow={regions.subwindow}
           legend={regions.legend}
         />

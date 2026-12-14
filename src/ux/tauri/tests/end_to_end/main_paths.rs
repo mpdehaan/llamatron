@@ -12,7 +12,7 @@
 //! the power button, the box switched off and woken by a click on a cell and by a key, the window then as before; the
 //! keys from a scene's header to the power button, and at every step one thing at most under the keys' cursor and no
 //! button holding the web engine's focus;
-//! the keys list opened and closed; a scale added from the sidebar, renamed and deleted. Each page is left by ESC or by the back arrow, in turn, back to Arrange; Arrange
+//! the keys list opened and closed; a scale added from the sidebar, renamed and deleted. Each page is left by ESC or by Back to Arrange, in turn, back to Arrange; Arrange
 //! must open a track again after each button and dialog. Every kind of page Arrange and the sidebar lead to must have been
 //! opened.
 
@@ -82,7 +82,7 @@ enum UiWayIn {
 const WAYS_IN: [UiWayIn; 3] = [UiWayIn::DoubleClick, UiWayIn::Enter, UiWayIn::Jump];
 
 /// The walk: the tour's door, the kinds of page opened (by their captions' kinds), and whether the next page is left
-/// by ESC or by the back arrow.
+/// by ESC or by Back to Arrange.
 struct UiMainPaths<'a> {
     tour: &'a mut UiTour,
     kinds: BTreeSet<String>,
@@ -145,9 +145,9 @@ impl UiMainPaths<'_> {
         }
     }
 
-    /// Back to Arrange from a page, by ESC (as many times as pages stand over Arrange) or by the back arrow, in turn.
+    /// Back to Arrange from a page, by ESC (as many times as pages stand over Arrange) or by Back to Arrange, in turn.
     fn leave(&mut self) {
-        let by = if self.is_left_by_escape { "ESC" } else { "the back arrow" };
+        let by = if self.is_left_by_escape { "ESC" } else { "Back to Arrange" };
         if self.is_left_by_escape {
             while !self.caption().is_empty() && self.can_go_back() {
                 self.tour.press(&[ESC]);

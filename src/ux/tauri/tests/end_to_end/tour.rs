@@ -167,7 +167,7 @@ impl UiTour {
     }
 
     /// The page just opened walked under its name: its stop; where it is the first page of its kind (pages of a kind
-    /// share their tabs, so every rule of a tab is held there once), the page walked whole; then the back arrow,
+    /// share their tabs, so every rule of a tab is held there once), the page walked whole; then Back to Arrange,
     /// which goes straight to Arrange. The page's first stop is given back.
     pub(crate) fn walk_page(&mut self, name: &str) -> UiStopReport {
         self.page = name.to_string();
@@ -179,7 +179,7 @@ impl UiTour {
         self.page.clear();
         self.expect(
             home.back.is_empty() && home.caption.is_empty(),
-            format!("the back arrow does not go straight to Arrange: {home:?}"),
+            format!("Back to Arrange does not go straight to Arrange: {home:?}"),
         );
         self.stop();
         opened

@@ -198,11 +198,8 @@
   --sidebar-width: 260px;
   --stripe-margin: var(--gap);
   --stripe-inset: calc((var(--top-bar-height) - var(--bar-button-height)) / 2);
-  /* The back arrow's row, with room round the arrow on every side. */
-  --back-row-height: 42px;
-  /* An icon as tall as the capitals of the text beside it; the back icon, larger, to be found at once. */
+  /* An icon as tall as the capitals of the text beside it. */
   --icon-size: 0.7em;
-  --back-icon-size: 18px;
 
   /* The bars of buttons: their height on the top bar and the info bar, the gap between buttons and the wider one
      before a group, and the ink of a button greyed. */

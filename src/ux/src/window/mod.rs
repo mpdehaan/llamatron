@@ -42,13 +42,12 @@ use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::labels::{self, PageName, MSG_NO_FILE_CRUMB};
 use llamatron_strings::text::window::{
-    ActionTitle, MSG_WINDOW_ADD_ROW, MSG_WINDOW_HOME_HINT, MSG_WINDOW_MENU_APP,
-    MSG_WINDOW_NOT_BUILT, MSG_WINDOW_SONG_CORNER,
+    ActionTitle, MSG_WINDOW_ADD_ROW, MSG_WINDOW_NOT_BUILT, MSG_WINDOW_SONG_CORNER,
 };
 
 use crate::actions::bars::{
-    UiBarGroups, LISTEN_BUTTONS, SET_PAGE_BUTTONS, SIDEBAR_FOOT, TOP_BAR, TOP_BAR_ORDER,
-    TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD,
+    UiBarGroups, LISTEN_BUTTONS, SET_PAGE_BUTTONS, SIDEBAR_FOOT, TOP_BAR, TOP_BAR_ARRANGE,
+    TOP_BAR_ORDER, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD,
 };
 use crate::actions::menus::{exports, system_items_taken};
 use crate::actions::{
@@ -59,9 +58,7 @@ use crate::description::button_bar::{action_button, bar_buttons};
 use crate::description::details::{UiDetailsDescription, UiTabId};
 use crate::description::legend::UiKeyLegend;
 use crate::description::page::UiPageDescription;
-use crate::description::sidebar::{
-    UiButtonDescription, UiModeId, UiSidebarDescription, MODES_A_ROW,
-};
+use crate::description::sidebar::{UiModeId, UiSidebarDescription, MODES_A_ROW};
 use crate::description::status::UiStatus;
 use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
 use crate::description::top_bar::{UiSongButton, UiTopBarDescription};
@@ -95,9 +92,6 @@ use crate::window::picker::{UiPicker, UiPickerFrame, UiPickerSubject};
 use crate::window::questions::UiReply;
 use crate::window::sidebar_state::UiSidebarState;
 use crate::window::targets::{UiTargetId, UiTargetTable};
-
-/// The target of the back arrow, which goes home to Arrange from above every page over it.
-const HOME_TARGET: u32 = 950;
 
 /// A step to the sidebar's region above, or below.
 const UPWARD: isize = -1;
@@ -287,9 +281,8 @@ impl UiWindow {
             songs: song_parts.last().cloned(),
         };
         UiTopBarDescription {
-            home: home_button(),
             is_off: self.is_off,
-            is_over_arrange: *self.page_address() != UiPageAddress::Arrange,
+            arrange_buttons: bar_buttons(self, &[TOP_BAR_ARRANGE]),
             set_name: self.set_name(),
             is_set_unsaved: self.session.document.is_dirty(),
             set_buttons: bar_buttons(self, &[TOP_BAR_SET]),
@@ -662,7 +655,7 @@ impl UiWindow {
     }
 
     /// A click with the main button: while a picker is open, on one of its rows it chooses that row, anywhere else it
-    /// closes the picker and does nothing more; on the program's name it goes home to Arrange; on a mode of the sidebar it shows that mode, the keys going to the icons there; on the group's name
+    /// closes the picker and does nothing more; on a mode of the sidebar it shows that mode, the keys going to the icons there; on the group's name
     /// it opens the picker of groups, the keys going there; on the sidebar's list it moves the sidebar's cursor,
     /// showing the row's page as Up and Down there do, a double-click doing what ENTER does, and sends keys there; on the page it reaches the
     /// page, and sends keys there, as the arrows had moved the cursor to what was clicked.
@@ -681,8 +674,6 @@ impl UiWindow {
                 Some(row) => return self.choose_in_picker(row),
                 None => self.go_back(),
             }
-        } else if press.target == home_button().target {
-            self.show_arrange();
         } else if let Some(mode) = mode_of(press.target) {
             self.give_keys(UiKeyRegion::Modes);
             self.show_mode(mode);
@@ -1170,15 +1161,6 @@ impl UiWindow {
             window.notice = UiStatus::new(text);
         }
         Ok(window)
-    }
-}
-
-/// The back arrow, by the program's name, going home to Arrange.
-fn home_button() -> UiButtonDescription {
-    UiButtonDescription {
-        target: UiTargetId(HOME_TARGET),
-        title: MSG_WINDOW_MENU_APP.to_string(),
-        hint: MSG_WINDOW_HOME_HINT.to_string(),
     }
 }
 

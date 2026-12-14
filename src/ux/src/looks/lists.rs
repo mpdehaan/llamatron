@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The list look: the sidebar's modes and each mode's list, worked out from the open set every time it is described,
-//! as the text UI's list pages list it (the session's lists): the scales, the patterns by group, the draws, the mixers,
+//! as the text UI's list pages list it (the session's lists): the patterns by group, the scales, the mixers, the draws,
 //! the generators and chains, and the grooves; the columns of the row under the cursor, which the status shows; and
 //! the set's songs, which the top bar's song button drops down.
 
@@ -33,13 +33,13 @@ use crate::window::picker::{UiPicker, UiPickerFrame, UiPickerSubject};
 use crate::window::sidebar_state::UiSidebarState;
 use crate::window::targets::{UiTargetId, UiTargetTable};
 
-/// The sidebar's modes in the order of their icons: each one's title, and the key the text UI's main screen opens its
-/// page with, which it names under the pointer.
+/// The sidebar's modes in the order of their icons, the patterns, the most used, first (the user, 2026-12-14): each
+/// one's title, and the key the text UI's main screen opens its page with, which it names under the pointer.
 const MODES: [(UiModeId, &str, &str); 6] = [
-    (UiModeId::Scales, PageName::SCALES, "Z"),
     (UiModeId::Patterns, PageName::PATTERNS, "P"),
-    (UiModeId::Draws, PageName::DRAWS, "D"),
+    (UiModeId::Scales, PageName::SCALES, "Z"),
     (UiModeId::Mixers, PageName::MIXERS, "M"),
+    (UiModeId::Draws, PageName::DRAWS, "D"),
     (UiModeId::Generators, PageName::GENERATORS, "G"),
     (UiModeId::Grooves, PageName::GROOVES, "V"),
 ];

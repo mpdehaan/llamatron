@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The details look on the glass, its caption standing above the glass beside the back arrow: first the object's sides
+// The details look on the glass, its caption standing above the glass on a strip of its own: first the object's sides
 // and tabs; then the tab box, as tall as what its tab shows where the glass has the room and else scrolling up and
 // down inside it, plain text arrows at its right where it holds more (answer 1126), holding what the chosen tab holds:
 // a list such as a clip's patterns, sections that open and close, its column groups top to bottom from the left, as

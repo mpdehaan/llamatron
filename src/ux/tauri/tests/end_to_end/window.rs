@@ -8,11 +8,11 @@
 //! applies and nothing else in the bar moves;
 //! the layout rules hold; one thing at most shows the keys' cursor, and nothing but a text box holds the web engine's
 //! focus; every tab shows its icon; every button and icon outside the glass says what it does under the
-//! pointer; a details page covers the page area whole with its stripe, its back arrow and the caption naming what it
-//! edits first on the glass, and Arrange stands whole in place. Measured only when asked, in the real window: a key's
+//! pointer; a details page covers the page area whole with its stripe, Back to Arrange applying and the caption naming
+//! what it edits above the glass, and Arrange stands whole in place. Measured only when asked, in the real window: a key's
 //! answer is painted inside the budget.
 
-use llamatron_ux::actions::bars::{UiBarGroups, TOP_BAR, TOP_BAR_ORDER};
+use llamatron_ux::actions::bars::{UiBarGroups, TOP_BAR, TOP_BAR_ARRANGE, TOP_BAR_ORDER};
 use llamatron_ux::actions::UiActionStanding;
 use serde::Deserialize;
 
@@ -60,6 +60,7 @@ struct UiRegionBoxes {
     stripe: Option<UiPageBox>,
     glass_stack: Option<UiPageBox>,
     legend: Option<UiPageBox>,
+    sidebar_list: Option<UiPageBox>,
     glass: Option<UiPageBox>,
 }
 
@@ -106,7 +107,7 @@ struct UiTopBarThing {
 }
 
 /// How the page area is covered: the glass shown whole inside it, nothing scrolled, how many of Arrange's headers
-/// and cells show, the stripe's color, the caption first on the glass, and the back arrow's words, empty where none
+/// and cells show, the stripe's color, the caption above the glass, and Back to Arrange's words, empty where it is greyed
 /// stands.
 #[derive(Deserialize, Debug)]
 pub(crate) struct UiCovering {
@@ -227,8 +228,8 @@ fn legend_problems(shown: &UiShownLegend, facts: &UiWindowFacts) -> Vec<String> 
     problems
 }
 
-/// What is wrong with a top bar beside Arrange's: from its left, after the sidebar's mode keys, not the set's file name,
-/// the set's buttons, the song's button's two parts and the Song wizard in the order the top bar lists them; Preview
+/// What is wrong with a top bar beside Arrange's: from its left, after the sidebar's mode keys, not Back to Arrange, the
+/// set's file name, the set's buttons, the song's button's two parts and the Song wizard in the order the top bar lists them; Preview
 /// pattern
 /// shown where it
 /// cannot apply or missing where it can; the clock not farthest right; and anything else moved (the set's file name by
@@ -239,13 +240,14 @@ fn top_bar_problems(
     preview: UiActionStanding,
 ) -> Vec<String> {
     let mut problems = Vec::new();
-    // The set's file name stands first after the sidebar's mode keys; the rest of the order follows it.
-    let leading_bars = TOP_BAR_ORDER.iter().take_while(|bar| **bar != TOP_BAR);
+    // Back to Arrange stands first after the sidebar's mode keys, then the set's file name; the rest of the order
+    // follows it.
     let named = |bar: &UiBarGroups| -> Vec<String> {
         bar.iter().flat_map(|group| group.iter()).map(|id| format!("{id:?}")).collect()
     };
-    let leading: Vec<String> =
-        [vec![NAMES.to_string()], leading_bars.flat_map(named).collect()].concat();
+    let after_name: Vec<String> =
+        TOP_BAR_ORDER.iter().skip(1).take_while(|bar| **bar != TOP_BAR).flat_map(named).collect();
+    let leading = [named(&TOP_BAR_ARRANGE), vec![NAMES.to_string()], after_name].concat();
     let shown: Vec<String> =
         things.iter().take(leading.len()).map(|thing| thing.name.clone()).collect();
     if shown != leading {
@@ -280,7 +282,7 @@ fn top_bar_problems(
 }
 
 /// What is wrong with how the page area is covered: a details page not whole inside it, scrolled, showing part of
-/// Arrange or missing its stripe, caption or back arrow; Arrange not whole in place.
+/// Arrange or missing its stripe or caption; Arrange not whole in place.
 fn covering_problems(covering: &UiCovering) -> Vec<String> {
     let is_scrolled = covering.scrolled.abs() > f64::EPSILON;
     let is_page = !covering.back.is_empty();

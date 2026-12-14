@@ -45,8 +45,8 @@ body {
   box-shadow: var(--key-sunk);
 }
 
-/* The bar's controls after the program's name start at the page's glass's left edge and end at its right edge, so that
-   the set's file name and the clock stand in line with the glass under them. */
+/* The bar's controls after the sidebar's mode keys start at the page's glass's left edge and end at its right edge, so
+   that Back to Arrange, the bar's first, and the clock stand in line with the glass under them. */
 .top-bar {
   position: relative;
   display: flex;
@@ -66,37 +66,11 @@ body {
   width: calc(var(--sidebar-width) - 2 * var(--gap));
 }
 
-.back-row {
-  display: flex;
-  align-items: center;
-  height: var(--back-row-height);
-  padding: 0 calc(var(--gap) * 3);
+/* The page's caption, a strip of glass as tall as the sidebar's filter box, as wide as the page's glass under it and
+   on the line of the sidebar's heading beside it, so that the two strips line up and both glasses start on one line. */
+.page-caption {
   flex-shrink: 0;
-  color: var(--heading-ink);
-}
-
-/* The back arrow, which goes home to Arrange. */
-.back-caption {
-  margin-left: 1ch;
-  font-size: var(--label-size);
-  font-weight: var(--heading-weight);
-  letter-spacing: var(--label-spacing);
-  white-space: pre;
-}
-
-.back {
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-}
-
-.back .icon {
-  width: var(--back-icon-size);
-  height: var(--back-icon-size);
-}
-
-.back:hover {
-  color: var(--label-ink);
+  margin: var(--gap) var(--gap) var(--gap) var(--page-glass-near);
 }
 
 /* The set's file name in a box of its own width, and the song's name in its button, each cut at its right, so that
@@ -172,6 +146,11 @@ body {
 .top-bar .bar-button .icon {
   width: var(--top-bar-icon-size);
   height: var(--top-bar-icon-size);
+}
+
+/* Back to Arrange's icon, its arrow with an A beside it, as wide as its drawing at the bar's icons' height. */
+.top-bar .bar-button[data-action='BackToArrange'] .icon {
+  width: auto;
 }
 
 .top-bar .button-word {
@@ -366,17 +345,15 @@ body {
   color: var(--amber-light);
 }
 
-/* The heading takes the room the page's back arrow's row takes beside it, so that the sidebar's glass starts on the
-   line the page's glass starts on. */
-.sidebar-heading {
+/* The sidebar's heading and the page's caption: strips of glass as the filter box is, one line of its text, a name too
+   long cut at its right. */
+.sidebar-heading,
+.page-caption {
   display: flex;
   align-items: center;
-  height: calc(var(--back-row-height) - 2 * var(--gap));
-  font-size: var(--heading-size);
-  font-weight: var(--heading-weight);
-  letter-spacing: var(--heading-spacing);
-  text-transform: uppercase;
-  color: var(--heading-ink);
+  height: var(--filter-height);
+  padding: 0 var(--gap);
+  white-space: pre;
 }
 
 /* The box the sidebar's list is filtered by and, beside it where the mode has groups, the group's dropdown: the box
@@ -434,6 +411,14 @@ body {
 .sidebar-list > .scroll-area {
   flex: 1;
   min-width: 0;
+}
+
+/* The sidebar's foot keeps the room of its row of buttons in every mode, empty where a mode has none, so that the
+   list's glass above it never changes its size. */
+.sidebar-foot {
+  flex-shrink: 0;
+  /* A button's height and its outline above and below. */
+  min-height: calc(var(--foot-button-height) + 2 * var(--hairline));
 }
 
 /* The mode's buttons in one row of four, each the same width whichever word it shows. */

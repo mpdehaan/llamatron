@@ -123,6 +123,7 @@ impl ActionTitle {
     pub const SOLO: &'static str = "Solo";
     pub const RENAME_TRACK: &'static str = "Rename track";
     pub const RENAME_SCENE: &'static str = "Rename scene";
+    pub const BACK_TO_ARRANGE: &'static str = "Back to Arrange";
 }
 
 /// The caption of a groove's own page.
@@ -147,8 +148,6 @@ pub const MSG_WINDOW_FILTER_PLACEHOLDER: &str = "search";
 pub const MSG_WINDOW_INSTRUMENT_CAPTION: &str = "Editing Instrument: {name}";
 /// The caption of a named generator's own page, by its kind's label.
 pub const MSG_WINDOW_GENERATOR_CAPTION: &str = "Editing {kind}: {name}";
-/// What the back arrow says under the pointer, standing on every page over Arrange.
-pub const MSG_WINDOW_HOME_HINT: &str = "Back to Arrange";
 /// The last row of the set's page's choice of the current song, which adds a song.
 pub const MSG_WINDOW_NEW_SONG_ROW: &str = "+ New Song";
 /// The tabs of a pattern's page after its Details, each where it applies: a kit's grid, the piano roll and the steps.

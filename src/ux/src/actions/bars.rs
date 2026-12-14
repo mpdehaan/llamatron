@@ -11,6 +11,9 @@ use crate::actions::UiActionId;
 /// A bar's buttons in order, group by group.
 pub type UiBarGroups = &'static [&'static [UiActionId]];
 
+/// The top bar's first button, before the set's file name, on every page: Back to Arrange, greyed on Arrange.
+pub static TOP_BAR_ARRANGE: UiBarGroups = &[&[UiActionId::BackToArrange]];
+
 /// The top bar's set's buttons, right after the set's file name, on every page: Open, Save, the set's File/Global
 /// page and Export.
 pub static TOP_BAR_SET: UiBarGroups =
@@ -36,9 +39,10 @@ pub static TOP_BAR: UiBarGroups = &[
     &[UiActionId::KeysList, UiActionId::Power],
 ];
 
-/// The top bar's buttons from its left, after the sidebar's mode keys and the set's file name: the set's buttons, the
-/// song's button's two parts, the Song wizard, then those filling from its right.
-pub const TOP_BAR_ORDER: [UiBarGroups; 4] = [TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD, TOP_BAR];
+/// The top bar's buttons from its left, after the sidebar's mode keys: Back to Arrange, then after the set's file name
+/// the set's buttons, the song's button's two parts, the Song wizard, then those filling from its right.
+pub const TOP_BAR_ORDER: [UiBarGroups; 5] =
+    [TOP_BAR_ARRANGE, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD, TOP_BAR];
 
 /// The sidebar's foot's, each shown in the modes it belongs to: Add first, the Patterns mode's Group, and Delete,
 /// acting on what the keys are on, where it can be deleted.
@@ -56,7 +60,8 @@ pub static SET_PAGE_BUTTONS: UiBarGroups =
 pub static CONFIRM_BUTTONS: UiBarGroups = &[&[UiActionId::Yes, UiActionId::No]];
 
 /// Every bar of buttons.
-pub const ALL_BARS: [UiBarGroups; 9] = [
+pub const ALL_BARS: [UiBarGroups; 10] = [
+    TOP_BAR_ARRANGE,
     TOP_BAR_SET,
     TOP_BAR_SONG,
     TOP_BAR_WIZARD,

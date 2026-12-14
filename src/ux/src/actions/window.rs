@@ -13,7 +13,8 @@
 //! item the page stands for, and all four on what Arrange's cursor is on); the top
 //! bar's (Preview pattern, shown only where a pattern can be previewed; Play, which plays the song and never listens,
 //! Listen standing in its place, by L alone, where the page has something of its own to listen to; Stop; Silence
-//! everything); Help (F1), the keys list among its tabs; Back; Focus area, which moves the keys between the page and the sidebar; and Jump,
+//! everything); Help (F1), the keys list among its tabs; Back, closing one layer, and Back to Arrange, the top bar's
+//! first button, closing every page over Arrange at once and greyed on Arrange; Focus area, which moves the keys between the page and the sidebar; and Jump,
 //! which opens the page of what the cursor is on, as the tracker's J does, wherever there is one; and a digit, which
 //! chooses the sidebar's mode icon of its place (1 top left), as a click does, wherever it types nothing; and Space on a
 //! page's switch, which flips it as ENTER does. Undo and Redo step the set's history; until the window holds a set, Save
@@ -55,7 +56,7 @@ const fn exported(id: UiActionId, title: &'static str) -> UiUserAction {
         .doing(|_, _| vec![UiEngineRequest::ChooseFile(UiFileChoice::ExportFolder)])
 }
 
-pub static ACTIONS: [UiUserAction; 38] = [
+pub static ACTIONS: [UiUserAction; 39] = [
     UiUserAction::new(UiActionId::About, MSG_ABOUT_TITLE, &[UiKeyChord::F3]).doing(|window, _| {
         window.open_or_close_help(UiTabId::About);
         Vec::new()
@@ -235,6 +236,12 @@ pub static ACTIONS: [UiUserAction; 38] = [
         .doing(|window, key| {
             let at = UiKeyChord::ICON_DIGITS.iter().position(|digit| Some(digit) == key);
             at.map(|at| window.choose_icon(at)).unwrap_or_default()
+        }),
+    UiUserAction::new(UiActionId::BackToArrange, ActionTitle::BACK_TO_ARRANGE, &[])
+        .when(|window| applies_if(*window.page_address() != UiPageAddress::Arrange))
+        .doing(|window, _| {
+            window.show_arrange();
+            Vec::new()
         }),
 ];
 

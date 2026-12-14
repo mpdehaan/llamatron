@@ -89,6 +89,12 @@ const PIANO_KEYBOARD: Drawing = {
   ],
 };
 
+/** A capital A, as tall as the free set's icons, drawn in their solid style, its counter cut out. */
+const LETTER_A = 'M488 480L640 32H720L872 480H796L762 380H598L564 480Z M618 316H742L680 128Z';
+
+/** Back to Arrange: the free set's left arrow, then an A beside it, on one drawing as wide as both. */
+const BACK_TO_ARRANGE: Drawing = { icon: [872, 512, [], '', [String(faArrowLeft.icon[4]), LETTER_A]] };
+
 export const ICONS = {
   refusal: faTriangleExclamation,
   locked: faLock,
@@ -97,7 +103,6 @@ export const ICONS = {
   stop: faStop,
   before: faChevronLeft,
   after: faChevronRight,
-  back: faArrowLeft,
 } as const;
 
 /** Each tab's icon, by the tab's name; a side has none. */
@@ -153,6 +158,7 @@ export const ACTION_ICONS: Readonly<Partial<Record<UiActionId, Drawing>>> = {
   Stop: faStop,
   Silence: faXmark,
   Back: faXmark,
+  BackToArrange: BACK_TO_ARRANGE,
   InsertScene: faSquarePlus,
   Fracture: faBurst,
   SceneView: faEye,

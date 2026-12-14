@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The bar across the top, from its left: the sidebar's six mode keys, directly above the sidebar and within its width;
-// the set's file name, red while the set has changes not saved, in a box of its own width cut at its right, the whole
+// Back to Arrange, greyed on Arrange; the set's file name, red while the set has changes not saved, in a box of its own width cut at its right, the whole
 // name under the pointer, so that nothing after it moves; right after it the set's buttons (Open, Save, its
 // File/Global page, Export); the song's button, split in two at a width of its own: its main part the song's name, red
 // while the song has changes not saved, cut at its right, opening the song's settings, and its ▾ dropping down the
@@ -84,6 +84,7 @@ export function TopBar({ bar, color, sidebar, status }: Bar) {
       <SidebarModes sidebar={sidebar} />
       {bar && (
         <>
+          <ButtonBar buttons={bar.arrange_buttons} cursor={bar.cursor} />
           <span class={marked('set-name', bar.is_set_unsaved, false)} title={bar.set_name}>
             {bar.set_name}
           </span>

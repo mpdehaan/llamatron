@@ -1,10 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The page region: the back arrow's row, empty on Arrange, so that nothing under it moves from page to page, the arrow
-// standing on every page over Arrange and going straight home to Arrange, saying so under the pointer, and one space
-// after it the caption naming what is edited, so that the glass keeps its top line (the user, 2026-12-14); and the
-// glass, right under it, its legend's lines set from the legend's
+// The page region: the caption naming what is edited on a strip of glass, empty on Arrange, so that nothing under it
+// moves from page to page and the glass keeps its top line (the user, 2026-12-14); and the glass, right under it, its
+// legend's lines set from the legend's
 // description. Arrange's glass, or a list's, lies under every details page; a details page's glass slides in over it
 // when it opens and away when it closes; the slide never holds back an input, since every input goes to Rust as it
 // comes and the glass that leaves takes no pointer. The key legend stands at the glass's foot, in room every glass
@@ -12,13 +11,11 @@
 // on it.
 import { useRef, useState } from 'preact/hooks';
 import type {
-  UiButtonDescription,
   UiDetailsDescription,
   UiKeyLegend,
   UiPageDescription,
   UiSubwindowDescription,
 } from '../generated/descriptions';
-import { ICONS, Icon } from '../icons';
 import { Details } from '../looks/Details';
 import { Look } from '../looks/Look';
 import { Legend } from '../widgets/Legend';
@@ -26,13 +23,11 @@ import { Subwindow } from './Subwindow';
 
 type Frame = {
   page: UiPageDescription | null;
-  isOverArrange: boolean;
-  home: UiButtonDescription | null;
   subwindow: UiSubwindowDescription | null;
   legend: UiKeyLegend | null;
 };
 
-export function PageFrame({ page, isOverArrange, home, subwindow, legend }: Frame) {
+export function PageFrame({ page, subwindow, legend }: Frame) {
   const details = page?.look === 'Details' ? page : null;
   const under = useRef<UiPageDescription | null>(null);
   const before = useRef<UiDetailsDescription | null>(null);
@@ -48,14 +43,7 @@ export function PageFrame({ page, isOverArrange, home, subwindow, legend }: Fram
   };
   return (
     <main class="page-frame" data-keys="Page">
-      <nav class="back-row">
-        {home && isOverArrange && (
-          <span class="back" data-target={home.target} title={home.hint}>
-            <Icon icon={ICONS.back} />
-          </span>
-        )}
-        {details && <span class="back-caption">{details.stripe.caption}</span>}
-      </nav>
+      <div class="page-caption">{details?.stripe.caption}</div>
       <div class="glass-stack" style={{ '--legend-lines': legend?.lines }}>
         <div class="glass">{under.current && <Look page={under.current} />}</div>
         {details && (

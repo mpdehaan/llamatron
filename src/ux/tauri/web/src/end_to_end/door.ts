@@ -62,6 +62,7 @@ const REGIONS = {
   stripe: '.stripe',
   glass_stack: '.glass-stack',
   legend: '.legend',
+  sidebar_list: '.sidebar-list',
 };
 /** How far apart, in the page's pixels, two edges may stand and be one edge: below a device pixel's rounding. */
 const EDGE_GRAIN = 0.5;
@@ -270,9 +271,14 @@ function showsAtItsMiddle(element: Element, area: DOMRect): boolean {
   return onTop !== null && element.contains(onTop);
 }
 
+/** The top bar's Back to Arrange where it applies; none where it is greyed, on Arrange. */
+function backToArrange(): HTMLElement | null {
+  return document.querySelector<HTMLElement>(".top-bar [data-action='BackToArrange']:not(.greyed)");
+}
+
 /** How the page area is covered: whether the glass the person sees lies whole inside it, how far the area or that
- * glass is scrolled, how many of Arrange's headers and cells show, the stripe's color, the caption beside the back arrow,
- * and the back arrow's words under the pointer, empty where no arrow stands. */
+ * glass is scrolled, how many of Arrange's headers and cells show, the stripe's color, the page's caption, and Back to
+ * Arrange's words under the pointer, empty where it is greyed. */
 function covering(): object {
   const stack = document.querySelector<HTMLElement>('.glass-stack');
   const glass = shownGlass();
@@ -284,16 +290,16 @@ function covering(): object {
     scrolled: stack.scrollLeft + stack.scrollTop + glass.scrollLeft + glass.scrollTop,
     arrange_shown: arrange.filter((element) => showsAtItsMiddle(element, area)).length,
     stripe: document.querySelector('.stripe')?.getAttribute('data-page-color') ?? '',
-    caption: document.querySelector('.back-caption')?.textContent ?? '',
-    back: document.querySelector<HTMLElement>('.back')?.title ?? '',
+    caption: document.querySelector('.page-caption')?.textContent ?? '',
+    back: backToArrange()?.title ?? '',
   };
 }
 
-/** The back icon clicked, answered and painted: how the page area is covered then. */
+/** Back to Arrange clicked, answered and painted: how the page area is covered then. */
 async function back(): Promise<object> {
-  const icon = document.querySelector('.back');
-  if (!icon) return { error: 'no back icon is shown' };
-  clickOn(icon);
+  const button = backToArrange();
+  if (!button) return { error: 'Back to Arrange does not apply' };
+  clickOn(button);
   await lastAnswer;
   await painted();
   await settled();
@@ -380,7 +386,7 @@ function shown(): object {
 /** A click where nothing is to be clicked, on the sidebar's heading or on the page's caption, answered and painted:
  * what the cursor is on then. */
 async function clickBlank(inSidebar: boolean): Promise<object> {
-  const words = document.querySelector(inSidebar ? '.sidebar-heading' : '.back-caption');
+  const words = document.querySelector(inSidebar ? '.sidebar-heading' : '.page-caption');
   if (!words) return { error: 'no heading or caption is shown' };
   clickOn(words);
   await lastAnswer;

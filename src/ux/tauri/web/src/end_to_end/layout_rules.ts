@@ -229,12 +229,13 @@ function topsMeet(sidebar: HTMLElement): string[] {
   return isOneEdge([first.top, page.top]) ? [] : [`12: the sidebar's glass starts at ${first.top}, the page's glass at ${page.top}`];
 }
 
-/** Rule 13: the top bar's set's file name stands in line with the page's glass, its left edge the glass's. */
-function setNameOverGlass(): string[] {
-  const name = document.querySelector('.set-name')?.getBoundingClientRect();
+/** Rule 13: the top bar's first button, Back to Arrange, stands in line with the page's glass, its left edge the
+ * glass's. */
+function firstButtonOverGlass(): string[] {
+  const first = document.querySelector(".top-bar [data-action='BackToArrange']")?.getBoundingClientRect();
   const stack = document.querySelector('.glass-stack')?.getBoundingClientRect();
-  if (!name || !stack || isOneEdge([name.left, stack.left])) return [];
-  return [`13: the set's name starts at ${name.left}, the glass at ${stack.left}`];
+  if (!first || !stack || isOneEdge([first.left, stack.left])) return [];
+  return [`13: the top bar's first button starts at ${first.left}, the glass at ${stack.left}`];
 }
 
 /** Rule 14: the top bar's clock ends on the right where the page's glass does. */
@@ -245,7 +246,27 @@ function clockOverGlass(): string[] {
   return [`14: the clock ends at ${clock.right}, the glass at ${stack.right}`];
 }
 
-/** What breaks the rules on the glass the person sees (1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13 and 14) and on the sidebar
+/** Rule 15: the sidebar's heading and the page's caption, strips of glass, stand on one line, of one height, each as
+ * wide as the glass under it: the heading the sidebar's list's, the caption the page's. */
+function stripsLineUp(sidebar: HTMLElement): string[] {
+  const box = (element: Element | null | undefined) => element?.getBoundingClientRect();
+  const heading = box(sidebar.querySelector('.sidebar-heading'));
+  const caption = box(document.querySelector('.page-caption'));
+  const list = box(sidebar.querySelector('.sidebar-list'));
+  const page = box(document.querySelector('.glass-stack'));
+  if (!heading || !caption || !list || !page) return ['15: a strip or the glass under it is not shown'];
+  const edges: [string, number[]][] = [
+    ['the strips start on different lines', [heading.top, caption.top]],
+    ['the strips end on different lines', [heading.bottom, caption.bottom]],
+    ["the heading is not the list's width", [heading.left, list.left]],
+    ["the heading is not the list's width", [heading.right, list.right]],
+    ["the caption is not the page's glass's width", [caption.left, page.left]],
+    ["the caption is not the page's glass's width", [caption.right, page.right]],
+  ];
+  return edges.filter(([, both]) => !isOneEdge(both)).map(([problem, both]) => `15: ${problem}: ${both.join(', ')}`);
+}
+
+/** What breaks the rules on the glass the person sees (1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13, 14 and 15) and on the sidebar
  * (3, 6, 7 and 8). */
 export function brokenRules(): string[] {
   const glass = shownGlass();
@@ -264,7 +285,7 @@ export function brokenRules(): string[] {
   // The glass shows the keys' cursor only while the keys are on the page: neither in the sidebar nor on the top bar.
   const isKeysOnPage = !sidebar.dataset.keysIn && !document.querySelector('.top-bar .cursor');
   const onGlass = everywhere(glass, glass, isKeysOnPage ? MOST_CURSORS : 0);
-  const across = [...setNameOverGlass(), ...clockOverGlass()];
+  const across = [...firstButtonOverGlass(), ...clockOverGlass(), ...stripsLineUp(sidebar)];
   return [...rowsAlign(glass), ...columnsMeasure(glass), ...onGlass, ...drawn, ...onSidebar, ...across];
 }
 
