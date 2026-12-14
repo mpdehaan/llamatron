@@ -42,6 +42,12 @@ pub(crate) fn plain_choices<N: AsRef<str>>(names: &[N]) -> Vec<LabeledChoice> {
 }
 
 /// The set's scales, by name, in the set's order.
+/// Choices sorted by their names, as a picker lists them.
+pub(crate) fn in_name_order(mut choices: Vec<LabeledChoice>) -> Vec<LabeledChoice> {
+    choices.sort_by_key(|choice| name_order(&choice.label));
+    choices
+}
+
 pub(crate) fn scale_choices(set: &Setlist) -> Vec<LabeledChoice> {
     let scales = set.items(SetSectionWords::SCALES);
     plain_choices(&scales.iter().map(|(name, _)| name.as_str()).collect::<Vec<_>>())

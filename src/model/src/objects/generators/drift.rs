@@ -6,6 +6,7 @@
 //! and each drifting value's two versions; and its layout, in its file's order.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
@@ -130,9 +131,10 @@ pub static SCALE: DriftVersions<CheckedKind<String>> = DriftVersions::of(
     CheckedKind::by(check_scale),
 );
 
-/// A scale drifted to: a scale type's name, not blank.
-fn check_scale(value: &Data, _names: Option<&dyn KnownNames>) -> Result<(), NearestValueError> {
-    let fits = value.as_str().is_some_and(|name| !name.is_empty());
+/// A scale drifted to: the name of one of the set's scales, where the set is known, else any name not blank.
+fn check_scale(value: &Data, names: Option<&dyn KnownNames>) -> Result<(), NearestValueError> {
+    let is_scale = |name: &str| names.is_none_or(|names| names.has_scale(name));
+    let fits = value.as_str().is_some_and(|name| !name.is_empty() && is_scale(name));
     refused_unless(fits, errors::ERR_DRIFT_BAD_SCALE, || as_value_of(value))
 }
 pub static SCALE_PROBABILITY: DriftVersions<WholeKind> = DriftVersions::of(
@@ -181,6 +183,14 @@ pub fn drift_at_defaults() -> GeneratorSettings {
     GeneratorSettings::of_checked(generators::DRIFT, &Data::Map(Vec::new()))
 }
 
+/// The set's scales, which a drift's Scale names.
+fn scales_of_the_set(
+    _: &GeneratorSettings,
+    context: &GeneratorSettingsContext,
+) -> Vec<LabeledChoice> {
+    context.scales.clone()
+}
+
 /// A Drift's settings in its file's order, each value's A version and then each one's B; its page showing its Every,
 /// Steps to B, Direction and Restart, then a row of each value's two versions, standing at its A version.
 pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
@@ -189,7 +199,7 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
         PROBABILITY.entries(),
         DEGREE.entries(),
         DEGREE_RANDOM.entries(),
-        SCALE.entries(),
+        SCALE.entries().map(|entry| entry.offering(scales_of_the_set)),
         SCALE_PROBABILITY.entries(),
         ROOT.entries(),
         ROOT_PROBABILITY.entries(),

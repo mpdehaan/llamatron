@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 mod instrument_side;
-mod page_cache;
+mod page_walk;
 mod pages;
 mod set_page;
 
@@ -17,12 +17,12 @@ use llamatron_strings::text::window::ActionTitle;
 
 use super::*;
 use crate::description::arrange::{UiArrangeDescription, UiSceneRow};
-use crate::keys::constants::{O, SPACE};
+use crate::keys::constants::O;
 use crate::lights::{UiLightId, UiLightState};
 use crate::testing::constants::{
     TEST_SCENE, TEST_SET, TEST_TRACK, WINDOW_TESTS_FOLDER, WIZARD_SEED, WIZARD_SET,
 };
-use crate::testing::live_pages::{every_tab, live_addresses, with_every_generator};
+use crate::testing::live_pages::with_every_generator;
 use crate::testing::{click_on, test_window};
 use crate::window::engine_request::UiFileChoice;
 use crate::window::input::{UiChosenAction, UiKeyStroke, UiModifiers};
@@ -1025,37 +1025,6 @@ fn a_generator_added_in_the_sidebar_is_shown_by_a_click_and_reached_by_the_arrow
         window.perform(key("ArrowDown"));
         assert_eq!(drawn_row(&mut window).as_deref(), Some(added.as_str()), "{}", fixture.name);
         assert_eq!(*window.page_address(), page, "{}: the arrows show its page", fixture.name);
-    }
-}
-
-/// Space never listens, on every side and tab of every page of a new set and of the wizard's, a named generator of
-/// every kind among them: Listen is L's alone, and Space plays only from a scene, starting nothing on any other page.
-#[test]
-fn space_never_listens_on_any_page() {
-    for fixture in &fixtures::FIXTURES {
-        let document = with_every_generator((fixture.build)());
-        let mut window = UiWindow::new(SetSession::new(document));
-        for address in live_addresses(&window.session.document) {
-            window.show_arrange();
-            assert!(window.open(address.clone()), "{address:?} opens");
-            for tab in every_tab(&mut window) {
-                let at = format!("{} {address:?} {tab:?}", fixture.name);
-                let space = action_for(&window, SPACE).map(|action| action.id);
-                assert_ne!(space, Some(UiActionId::Listen), "{at}: Space is Listen");
-                window.perform(key(" "));
-                let session = &window.session;
-                let is_listening =
-                    session.transport.is_previewing() || session.preview.is_playing();
-                assert!(!is_listening, "{at}: Space listens: {}", window.notice.text);
-                let is_scenes = matches!(address, UiPageAddress::Scene { .. });
-                assert!(
-                    is_scenes || !window.is_playing(),
-                    "{at}: Space plays: {}",
-                    window.notice.text
-                );
-                window.perform(choose(UiActionId::Silence));
-            }
-        }
     }
 }
 

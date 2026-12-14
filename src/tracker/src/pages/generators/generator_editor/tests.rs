@@ -19,6 +19,7 @@ use llamatron_model::objects::generators::{
     accompaniment, chords, drift, musician, GeneratorSettings, GeneratorSettingsContext, ENABLED,
 };
 use llamatron_model::objects::scene::DENSITY;
+use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_screen_reader::reader::{go_to, press, press_until_visible, Screen};
 use llamatron_session::document::addresses::{GeneratorOwner, TrackRef};
@@ -318,10 +319,10 @@ fn labels_shown_in(mode: AccompanimentMode) -> Vec<&'static str> {
         GeneratorSettings::of_kind(generators::ACCOMPANIMENT).expect("the kind");
     accompaniment.set(&MODE, Some(mode)).expect("the mode");
     let rows = accompaniment.layout().expect("the layout").into_settings();
+    let set = Setlist::empty().expect("an empty set");
+    let of_the_set = GeneratorSettingsContext::new(&set);
     rows.into_iter()
-        .filter(|row| {
-            row.is_visible(&accompaniment, &GeneratorSettingsContext { is_built_in: false })
-        })
+        .filter(|row| row.is_visible(&accompaniment, &of_the_set))
         .map(|row| row.label())
         .collect()
 }

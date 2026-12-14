@@ -148,9 +148,4 @@ impl UiPicker {
         let row = usize::try_from(target.0.checked_sub(PICKER_FIRST_ROW)?).ok()?;
         (row < self.rows.len()).then_some(row)
     }
-
-    /// Whether the picker drops down from a target, such as the field it chooses for.
-    pub fn is_anchored_at(&self, target: UiTargetId) -> bool {
-        self.frame == UiPickerFrame::Dropdown(UiDropdownAnchor::Target(target))
-    }
 }

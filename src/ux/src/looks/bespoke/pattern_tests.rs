@@ -18,7 +18,7 @@ use llamatron_strings::text::labels::{
 use super::*;
 use crate::description::grid::UiGridMark;
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::keys::constants::{ENTER, ESCAPE, RIGHT_BRACKET, TAB};
+use crate::keys::constants::{ENTER, ESCAPE, RIGHT_BRACKET};
 use crate::testing::constants::WIZARD_SEED;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
@@ -39,45 +39,20 @@ fn on_pattern(name: &str) -> UiDescriptionReader {
     reader
 }
 
-fn tab_titles(reader: &UiDescriptionReader) -> Vec<String> {
-    let tabs = reader.details().map(|page| page.tabs.clone()).unwrap_or_default();
-    tabs.into_iter().map(|tab| tab.title).collect()
-}
-
-/// Every pattern's page opens on Details, its name and its size first, then its settings; its tabs are those of its
-/// kind, and Tab shows each in turn, round to Details again, each drawing what it shows.
+/// A pattern's page opens on Details, its name and its size first, then its settings.
 #[test]
-fn every_patterns_page_opens_on_details_and_tab_goes_round_its_kinds_tabs() {
+fn a_patterns_details_show_its_name_and_size_first_then_its_settings() {
     let document = wizard_song();
-    let names = document.names_of(SetSectionWords::PATTERNS);
-    assert!(!names.is_empty());
-    for name in &names {
-        let mut reader = on_pattern(name);
-        let pattern = document.setlist().pattern(name).expect("the set's pattern");
-        let kind = pattern.get(&TRACK_TYPE);
-        let expected: Vec<String> =
-            UiPatternTab::of(kind).iter().map(|tab| tab.title().to_string()).collect();
-        assert_eq!(tab_titles(&reader), expected, "{name}");
-        assert_eq!(reader.chosen_tab(), Some(MSG_DETAILS_TAB), "{name}");
-        let labels: Vec<String> =
-            reader.details().expect("a page").fields().map(|field| field.label.clone()).collect();
-        let first =
-            [MSG_NAME_LABEL, ActionTitle::SIZE, MSG_STEP_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL];
-        assert_eq!(labels[..first.len()], first, "{name}");
-        assert!(labels.iter().any(|label| label == MSG_ENTRY_SIZE_LABEL), "{name}");
-        assert!(labels.iter().any(|label| label == MSG_DIRECTION_LABEL), "{name}");
-        assert_eq!(
-            reader.value(ActionTitle::SIZE),
-            Some(pattern.step_count().to_string().as_str())
-        );
-        for title in expected.iter().skip(1).chain(expected.first()) {
-            reader.press(TAB);
-            assert_eq!(reader.chosen_tab(), Some(title.as_str()), "{name}");
-            let page = reader.details().expect("a page");
-            let is_drawn = page.grid.is_some() || !page.sections.is_empty();
-            assert_eq!(is_drawn, title != MSG_DETAILS_TAB, "{name} on {title}");
-        }
-    }
+    let name = document.names_of(SetSectionWords::PATTERNS).swap_remove(0);
+    let reader = on_pattern(&name);
+    let pattern = document.setlist().pattern(&name).expect("the set's pattern");
+    let labels: Vec<String> =
+        reader.details().expect("a page").fields().map(|field| field.label.clone()).collect();
+    let first = [MSG_NAME_LABEL, ActionTitle::SIZE, MSG_STEP_SIZE_LABEL, MSG_TIME_SIGNATURE_LABEL];
+    assert_eq!(labels[..first.len()], first);
+    assert!(labels.iter().any(|label| label == MSG_ENTRY_SIZE_LABEL));
+    assert!(labels.iter().any(|label| label == MSG_DIRECTION_LABEL));
+    assert_eq!(reader.value(ActionTitle::SIZE), Some(pattern.step_count().to_string().as_str()));
 }
 
 /// A setting on Details changes the pattern as one undo step; Size's `[` adds a step; ENTER on Name renames it.

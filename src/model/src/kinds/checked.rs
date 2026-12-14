@@ -15,6 +15,8 @@ use llamatron_core::editing::plain::{AsPlain, PlainValue};
 use llamatron_core::editing::setting::{Setting, Wording};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
+use llamatron_strings::text::fill;
+use llamatron_strings::{errors, named};
 
 use crate::schema::validation::{Check, KnownNames};
 
@@ -101,8 +103,16 @@ impl<V: AsPlain + Clone + PartialEq + Default + 'static> ValueKind for CheckedKi
         self.longest
     }
 
+    /// The value a typed text stands for; refused where it is longer than the kind takes typed.
     fn typed(&self, text: &str) -> Result<V, ValueError> {
-        V::typed(text)
+        let count = text.chars().count();
+        match self.longest {
+            Some(most) if count > most => Err(ValueError::new(named(
+                errors::ERR_NAME_TOO_LONG,
+                &[(fill::MOST, most.into()), (fill::COUNT, count.into())],
+            ))),
+            _ => V::typed(text),
+        }
     }
 }
 

@@ -24,8 +24,9 @@ use llamatron_strings::text::window::MSG_WINDOW_TAKES_NO_ITEM;
 use crate::description::sidebar::UiModeId;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::field_edit::refusal_text;
-use crate::window::input::{UiDragPhase, UiDragStep};
+use crate::window::input::{UiClickCount, UiDragPhase, UiDragStep, UiPointerPress};
 use crate::window::page_address::UiPageAddress;
+use crate::window::targets::UiTargetId;
 use crate::window::{UiKeyRegion, UiPageInput, UiWindow};
 
 /// A press of the main button not yet let go: what it was pressed on, and whether it has moved.
@@ -56,7 +57,35 @@ impl UiPressOrigin {
     }
 }
 
+/// What a place of the page clicked once showed as it was clicked: its target, the page, whether something stood open
+/// over it, and the place the target stood for.
+#[derive(Clone, PartialEq)]
+pub struct UiClickedPlace {
+    target: UiTargetId,
+    address: UiPageAddress,
+    has_subwindow: bool,
+    place: UiCursorPlace,
+}
+
 impl UiWindow {
+    /// Whether a press is the second of two clicks on a place of the page whose first acted there, opening something
+    /// over the page, showing another page or putting something else in the place, as a `+` of Arrange adds a track
+    /// where the `+` stood: it is let be, so that two clicks do what ENTER does. A first click on a place is noted.
+    pub(crate) fn is_second_click_let_be(&mut self, press: &UiPointerPress) -> bool {
+        let shown = self.page_place(press.target).map(|place| UiClickedPlace {
+            target: press.target,
+            address: self.page_address().clone(),
+            has_subwindow: self.has_subwindow(),
+            place,
+        });
+        let first = std::mem::take(&mut self.first_click);
+        if press.clicks == UiClickCount::Single {
+            self.first_click = shown;
+            return false;
+        }
+        first.is_some_and(|first| first.target == press.target && Some(first) != shown)
+    }
+
     /// A press on a place of the page or a row of the sidebar begins.
     pub(crate) fn begin_press(&mut self, origin: UiPressOrigin) {
         self.press = Some(UiPress { origin, has_moved: false });

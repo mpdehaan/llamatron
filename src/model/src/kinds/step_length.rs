@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A length in whole notes, such as a pattern's step size: a whole number or a fraction, more than nothing and at most
 //! a longest, written as text; a page picks it from the lengths the kind offers, each twice the one before, from a
-//! sixty-fourth up to the longest, and a file may hold any other.
+//! sixty-fourth up to the longest, with the triplet lengths among them (1514 A), and a file may hold any other.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::{KindValues, LabeledChoice};
@@ -20,6 +20,9 @@ use crate::schema::validation::length_up_to;
 const SHORTEST_PART: i128 = 64;
 /// How much longer each length offered is than the one before.
 const LENGTHENED: i128 = 2;
+/// The triplet lengths offered among the others, in whole notes: the denominators of a twelfth, a twenty-fourth and a
+/// forty-eighth.
+const TRIPLET_PARTS: [i128; 3] = [12, 24, 48];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct StepLengthKind {
@@ -32,7 +35,8 @@ impl StepLengthKind {
         StepLengthKind { longest }
     }
 
-    /// The lengths a page offers, shortest first: a sixty-fourth, then each twice the one before, up to the longest.
+    /// The lengths a page offers, shortest first: a sixty-fourth, then each twice the one before, up to the longest,
+    /// with the triplet lengths in order among them.
     pub fn lengths(&self) -> Vec<Rational> {
         let longest = Rational::whole(self.longest.into());
         let mut lengths = vec![Rational::new(1, SHORTEST_PART)];
@@ -42,6 +46,8 @@ impl StepLengthKind {
             }
             lengths.push(next);
         }
+        lengths.extend(TRIPLET_PARTS.map(|part| Rational::new(1, part)));
+        lengths.sort();
         lengths
     }
 }

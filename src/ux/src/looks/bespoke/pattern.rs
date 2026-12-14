@@ -68,7 +68,7 @@ impl UiPatternTab {
 
     /// The tabs of a pattern of a kind: a kit's grid on a kit pattern, the piano roll and the steps on a melodic one, the
     /// steps alone on a drum's.
-    fn of(kind: TrackType) -> &'static [UiPatternTab] {
+    pub(crate) fn of(kind: TrackType) -> &'static [UiPatternTab] {
         match kind {
             TrackType::Kit => &[UiPatternTab::Details, UiPatternTab::Kit],
             TrackType::Normal => &[UiPatternTab::Details, UiPatternTab::Roll, UiPatternTab::Grid],

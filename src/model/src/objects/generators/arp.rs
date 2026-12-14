@@ -6,6 +6,7 @@
 //! move each note along the scale; and its layout, in its file's order.
 
 use llamatron_core::editing::allowed::LabeledChoice;
+use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::optional_list::OptionalListKind;
@@ -112,7 +113,8 @@ pub static OFFSETS: Setting<OptionalListKind<WholeKind>> = Setting::optional(
         (1, MOST_OFFSET_STEPS),
     ),
 )
-.error_text(errors::ERR_BAD_VALUE);
+.error_text(errors::ERR_BAD_VALUE)
+.drawn(ControlKind::OwnEditor);
 
 /// The lengths a step is chosen from, the one the Arp holds among them.
 fn step_choices(arp: &GeneratorSettings, _: &GeneratorSettingsContext) -> Vec<LabeledChoice> {

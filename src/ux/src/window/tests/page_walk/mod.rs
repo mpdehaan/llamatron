@@ -1,0 +1,518 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The walk of every kind of page, on the tests' set and on each fixture, each with a named generator of every kind
+//! (1499 A). Each tab of a kind of page not met before is walked once, as a person uses it: the arrows from every field,
+//! every choice field's picker, every setting entered from its declaration, Space, and a double click on every place
+//! against ENTER there; after every input, the page the window answers keys from is the page built now. A test a kind
+//! of object, which nextest runs side by side.
+
+mod arrows;
+mod fields;
+mod pickers;
+
+use std::collections::BTreeSet;
+use std::path::Path;
+
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::song::Song;
+use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
+use llamatron_session::document::Document;
+use llamatron_session::set_session::SetSession;
+use llamatron_session::testing::fixtures::FIXTURES;
+
+use crate::actions::UiActionId;
+use crate::description::page::UiPageDescription;
+use crate::description::sidebar::UiModeId;
+use crate::keys::constants::{CTRL_Z, ENTER, ESCAPE, SPACE, TAB};
+use crate::looks::bespoke::pattern::UiPatternTab;
+use crate::testing::constants::TEST_SET;
+use crate::testing::live_pages::{live_addresses, with_every_generator};
+use crate::testing::{click_inputs, held_stroke, key_stroke};
+use crate::window::cursor_place::UiCursorPlace;
+use crate::window::input::{UiChosenAction, UiClickCount, UiUserInput};
+use crate::window::page_address::UiPageAddress;
+use crate::window::page_trail::UiPageVisit;
+use crate::window::targets::{UiTargetId, UiTargetTable};
+use crate::window::UiWindow;
+
+/// The kinds of page the walk is split by, a test each: a track's and a clip's by the kind of track.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum UiWalkedKind {
+    Arrange,
+    SetFile,
+    Scene,
+    Track(TrackType),
+    Clip(TrackType),
+    Item(UiModeId),
+}
+
+impl UiWalkedKind {
+    fn of(address: &UiPageAddress, song: &Song) -> Option<UiWalkedKind> {
+        match address {
+            UiPageAddress::Arrange => Some(UiWalkedKind::Arrange),
+            UiPageAddress::SetFile => Some(UiWalkedKind::SetFile),
+            UiPageAddress::Scene { .. } => Some(UiWalkedKind::Scene),
+            UiPageAddress::Track { track } => Some(UiWalkedKind::Track(song.track_type(track))),
+            UiPageAddress::Clip { track, .. } => Some(UiWalkedKind::Clip(song.track_type(track))),
+            UiPageAddress::Item { mode, .. } => Some(UiWalkedKind::Item(*mode)),
+            UiPageAddress::StressTable => None,
+        }
+    }
+}
+
+/// The sets walked, by name: the tests' set, then each fixture, each with a named generator of every kind added.
+fn walked_sets() -> Vec<(&'static str, Document)> {
+    let test_set = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
+    let fixtures = FIXTURES.iter().map(|fixture| (fixture.name, (fixture.build)()));
+    let sets = std::iter::once((TEST_SET, test_set)).chain(fixtures);
+    sets.map(|(name, document)| (name, with_every_generator(document))).collect()
+}
+
+/// The window walked, the inputs it was sent, what went wrong, and the page and tab walked, which each problem names.
+pub(super) struct UiPageWalk {
+    pub(super) window: UiWindow,
+    pub(super) inputs: usize,
+    pub(super) problems: Vec<String>,
+    pub(super) at: String,
+    undone: u64,
+}
+
+impl UiPageWalk {
+    /// Send an input, then check that the page the window answers the next key from is the page built now.
+    pub(super) fn perform(&mut self, input: UiUserInput) {
+        let said = format!("{input:?}");
+        self.window.perform(input);
+        self.inputs += 1;
+        if *self.window.describe_page() != self.window.build_page() {
+            self.problem(&format!("after {said} the stored page is not the page built now"));
+        }
+    }
+
+    /// Press a key named as the tracker's key tables name it.
+    pub(super) fn press(&mut self, key: &str) {
+        self.perform(UiUserInput::Key(key_stroke(key)));
+    }
+
+    /// An arrow pressed as one held down, which stays at the page's edge; Up past the page's top gives the keys to the
+    /// top bar, and Down brings them back.
+    pub(super) fn hold(&mut self, key: &str) {
+        self.perform(UiUserInput::Key(held_stroke(key)));
+        if self.window.key_region == crate::window::input::UiKeyRegion::TopBar {
+            self.press(crate::keys::constants::DOWN);
+        }
+    }
+
+    pub(super) fn choose(&mut self, action: UiActionId) {
+        self.perform(UiUserInput::Action(UiChosenAction { action }));
+    }
+
+    /// Click a target once or twice, as the page sends a click.
+    pub(super) fn click(&mut self, target: UiTargetId, clicks: UiClickCount) {
+        for input in click_inputs(target, clicks) {
+            self.perform(input);
+        }
+    }
+
+    /// Click a place of the page shown; false where the page does not show it.
+    pub(super) fn click_place(&mut self, place: &UiCursorPlace, clicks: UiClickCount) -> bool {
+        let Some(target) = self.target(place) else { return false };
+        self.click(target, clicks);
+        true
+    }
+
+    /// The target a place of the page shown stands at.
+    pub(super) fn target(&self, place: &UiCursorPlace) -> Option<UiTargetId> {
+        UiTargetTable::of(self.window.describe_page().places()).target(place)
+    }
+
+    /// What the page's cursor is on, as the page shows it.
+    pub(super) fn cursor(&self) -> Option<UiCursorPlace> {
+        self.window.describe_page().cursor_place()
+    }
+
+    /// The steps of the set's history made so far, which undo never lowers.
+    pub(super) fn steps(&self) -> u64 {
+        self.window.session.document.undo_step_count()
+    }
+
+    /// A change about to be made, by what it is.
+    pub(super) fn begin(&self, what: String) -> UiChange {
+        let set = self.window.session.document.setlist().clone();
+        UiChange { what, steps: self.steps(), undone: self.undone, set }
+    }
+
+    /// The steps a change made since it began and left standing, changes begun within it taken back.
+    pub(super) fn made(&self, change: &UiChange) -> u64 {
+        (self.steps() - change.steps) - (self.undone - change.undone)
+    }
+
+    /// Undo every step a change made, each by its key; the set must then be as it was before it.
+    pub(super) fn take_back(&mut self, change: UiChange) {
+        for _ in 0..self.made(&change) {
+            self.press(CTRL_Z);
+            self.undone += 1;
+        }
+        let UiChange { what, set, .. } = change;
+        if *self.window.session.document.setlist() != set {
+            self.problem(&format!("undo after {what} does not give the set back"));
+        }
+    }
+
+    /// Close whatever is open over the page by ESC, as a person does.
+    pub(super) fn close_subwindow(&mut self) {
+        for _ in 0..MOST_CLOSES {
+            if !self.window.has_subwindow() {
+                return;
+            }
+            self.press(ESCAPE);
+        }
+        self.problem("ESC does not close what is open over the page");
+    }
+
+    /// Whether the last input was refused with a reason in the status.
+    pub(super) fn is_refused_with_reason(&self) -> bool {
+        self.window.notice.is_refusal && !self.window.notice.text.trim().is_empty()
+    }
+
+    pub(super) fn problem(&mut self, text: &str) {
+        self.problems.push(format!("{}: {text}", self.at));
+    }
+
+    /// Put the window back on a page as a visit shows it (its tab, its kit's voice), nothing open over it, after a
+    /// check that may have left it.
+    fn return_to(&mut self, visit: &UiPageVisit) {
+        self.close_subwindow();
+        if *self.window.page_address() != visit.address {
+            self.press(ESCAPE);
+        }
+        if *self.window.page_address() != visit.address {
+            self.window.show_arrange();
+            self.window.open(visit.address.clone());
+        }
+        *self.window.trail.top_mut() = visit.clone();
+    }
+}
+
+/// The most ESC a walk presses to close what is open over the page.
+const MOST_CLOSES: usize = 4;
+
+/// A change the walk makes: what it is, the steps of the set's history made and taken back before it, and the set as
+/// it stood.
+pub(super) struct UiChange {
+    what: String,
+    steps: u64,
+    undone: u64,
+    set: Setlist,
+}
+
+/// Every page of a kind on every set walked, each tab of a kind of page not met before: what went wrong, the inputs
+/// sent, and the settings entered.
+fn walk_kind(kind: UiWalkedKind) -> (Vec<String>, usize, BTreeSet<String>) {
+    let mut seen = BTreeSet::new();
+    let mut settings = BTreeSet::new();
+    let (mut problems, mut inputs) = (Vec::new(), 0);
+    for (set, document) in walked_sets() {
+        let addresses: Vec<UiPageAddress> = std::iter::once(UiPageAddress::Arrange)
+            .chain(live_addresses(&document))
+            .filter(|address| UiWalkedKind::of(address, document.song()) == Some(kind))
+            .collect();
+        let window = UiWindow::new(SetSession::new(document));
+        let mut walk =
+            UiPageWalk { window, inputs: 0, problems: Vec::new(), at: set.to_string(), undone: 0 };
+        for address in addresses {
+            walk.at = format!("{set} {address:?}");
+            walk_page(&mut walk, &address, &mut seen, &mut settings);
+        }
+        problems.append(&mut walk.problems);
+        inputs += walk.inputs;
+    }
+    (problems, inputs, settings)
+}
+
+/// Every tab of a page of a kind not met before, the page opened as a person opens it.
+fn walk_page(
+    walk: &mut UiPageWalk,
+    address: &UiPageAddress,
+    seen: &mut BTreeSet<String>,
+    settings: &mut BTreeSet<String>,
+) {
+    walk.window.show_arrange();
+    assert!(*address == UiPageAddress::Arrange || walk.window.open(address.clone()));
+    let page = walk.at.clone();
+    let Some(kind) = UiWalkedKind::of(address, walk.window.session.document.song()) else {
+        return;
+    };
+    pattern_tab_problems(walk, address);
+    for tab in tabs_shown(walk) {
+        walk.window.trail.top_mut().tab.clone_from(&tab);
+        if seen.insert(signature(&walk.window, kind)) {
+            walk.at = format!("{page} {tab:?}");
+            walk_tab(walk, address, settings);
+        }
+    }
+}
+
+/// Every tab of the page shown, on each of its sides, each clicked in turn as a person does; one of None for a page of
+/// no tabs.
+fn tabs_shown(walk: &mut UiPageWalk) -> Vec<Option<String>> {
+    let UiPageDescription::Details(page) = &*walk.window.describe_page() else {
+        return vec![None];
+    };
+    let (sides, tabs) = (page.sides.clone(), page.tabs.clone());
+    let mut titles = Vec::new();
+    for side in sides.iter().map(Some).chain(sides.is_empty().then_some(None)) {
+        if let Some(side) = side {
+            walk.click_place(&UiCursorPlace::Tab(side.title.clone()), UiClickCount::Single);
+        }
+        let shown = match &*walk.window.describe_page() {
+            UiPageDescription::Details(page) => page.tabs.clone(),
+            _ => tabs.clone(),
+        };
+        for tab in shown {
+            walk.click_place(&UiCursorPlace::Tab(tab.title.clone()), UiClickCount::Single);
+            titles.push(Some(tab.title));
+        }
+    }
+    if titles.is_empty() {
+        titles.push(None);
+    }
+    titles
+}
+
+/// What a tab of a kind of page is, by what it shows: its sides and tabs, the tab chosen, and its fields' places and
+/// controls, so that two tracks of the same kind are walked once and a generator of each kind apart.
+fn signature(window: &UiWindow, kind: UiWalkedKind) -> String {
+    let page = window.describe_page();
+    let UiPageDescription::Details(page) = &*page else { return format!("{kind:?}") };
+    let labels: Vec<&str> =
+        page.sides.iter().chain(&page.tabs).map(|tab| tab.title.as_str()).collect();
+    let chosen = page.chosen_tab().map(|tab| tab.title.as_str());
+    let columns = page.groups.iter().flat_map(|group| &group.columns);
+    let fields: Vec<String> = columns
+        .flat_map(|column| {
+            column.fields.iter().map(move |field| {
+                format!(
+                    "{:?} {} {:?}",
+                    column.heading,
+                    field.label,
+                    std::mem::discriminant(&field.control)
+                )
+            })
+        })
+        .collect();
+    let drawn =
+        (page.list.is_some(), page.grid.is_some(), page.table.is_some(), page.sections.len());
+    format!("{kind:?} {labels:?} {chosen:?} {fields:?} {drawn:?}")
+}
+
+/// Every check of one tab, each leaving the window on the tab again with nothing open and the set as it was.
+fn walk_tab(walk: &mut UiPageWalk, address: &UiPageAddress, settings: &mut BTreeSet<String>) {
+    let visit = walk.window.trail.top().clone();
+    let before = walk.window.session.document.setlist().clone();
+    tab_shape_problems(walk, address);
+    let checks: &[fn(&mut UiPageWalk, &UiPageAddress)] =
+        &[arrows::walk, pickers::walk, space_problems];
+    for check in checks {
+        check(walk, address);
+        walk.return_to(&visit);
+    }
+    fields::walk(walk, settings);
+    walk.return_to(&visit);
+    if matches!(address, UiPageAddress::Item { mode: UiModeId::Mixers, .. }) {
+        fields::walk_every_effect(walk, settings);
+        walk.return_to(&visit);
+    }
+    double_click_problems(walk, &visit);
+    walk.return_to(&visit);
+    if *walk.window.session.document.setlist() != before {
+        walk.problem("the walk of the tab leaves the set changed");
+    }
+}
+
+/// A track's page's every tab is fields, or a list such as its More Generators, that the cursor moves through, never a
+/// drawing of characters.
+fn tab_shape_problems(walk: &mut UiPageWalk, address: &UiPageAddress) {
+    if !matches!(address, UiPageAddress::Track { .. }) {
+        return;
+    }
+    let UiPageDescription::Details(page) = &*walk.window.describe_page() else { return };
+    let has_fields = !page.groups.is_empty() || page.table.is_some();
+    if page.grid.is_some() || (!has_fields && page.list.is_none()) {
+        walk.problem("a track's tab is drawn in characters");
+    }
+}
+
+/// A pattern's page shows the tabs of its kind, opens on Details, and Tab shows each in turn, round to Details again,
+/// each but Details drawing the pattern.
+fn pattern_tab_problems(walk: &mut UiPageWalk, address: &UiPageAddress) {
+    let UiPageAddress::Item { mode: UiModeId::Patterns, name } = address else { return };
+    let setlist = walk.window.session.document.setlist();
+    let Some(kind) = setlist.pattern(name).map(|pattern| pattern.get(&TRACK_TYPE)) else {
+        return walk.problem("the set has no such pattern");
+    };
+    let expected: Vec<&str> = UiPatternTab::of(kind).iter().map(|tab| tab.title()).collect();
+    let shown = |walk: &UiPageWalk| match &*walk.window.describe_page() {
+        UiPageDescription::Details(page) => {
+            let titles = page.tabs.iter().map(|tab| tab.title.clone()).collect::<Vec<_>>();
+            let chosen = page.chosen_tab().map(|tab| tab.title.clone());
+            let is_drawn = page.grid.is_some() || !page.sections.is_empty();
+            (titles, chosen, is_drawn)
+        }
+        _ => (Vec::new(), None, false),
+    };
+    let (titles, chosen, _) = shown(walk);
+    if titles != expected || chosen.as_deref() != expected.first().copied() {
+        walk.problem(&format!("its tabs are {titles:?} on {chosen:?}, not {expected:?}"));
+    }
+    for title in expected.iter().skip(1).chain(expected.first()) {
+        walk.press(TAB);
+        let (_, chosen, is_drawn) = shown(walk);
+        let is_details = Some(*title) == expected.first().copied();
+        if chosen.as_deref() != Some(*title) || is_drawn == is_details {
+            walk.problem(&format!("Tab shows {chosen:?}, drawn {is_drawn}, not {title}"));
+        }
+    }
+}
+
+/// Space never listens, and plays only from a scene's page; Play and Stop answer from the page built now.
+fn space_problems(walk: &mut UiPageWalk, address: &UiPageAddress) {
+    if *address == UiPageAddress::Arrange {
+        return;
+    }
+    walk.press(SPACE);
+    let session = &walk.window.session;
+    if session.transport.is_previewing() || session.preview.is_playing() {
+        walk.problem(&format!("Space listens: {}", walk.window.notice.text));
+    }
+    if walk.window.is_playing() && !matches!(address, UiPageAddress::Scene { .. }) {
+        walk.problem(&format!("Space plays: {}", walk.window.notice.text));
+    }
+    walk.choose(UiActionId::Silence);
+    walk.choose(UiActionId::Play);
+    walk.choose(UiActionId::Stop);
+    walk.choose(UiActionId::Silence);
+}
+
+/// What a person sees after an input on a place: the page, the tab, what the cursor is on, what is open over the
+/// page, and the steps of the set's history the input made.
+fn seen(walk: &UiPageWalk, change: &UiChange) -> String {
+    let visit = walk.window.trail.top();
+    let (address, tab, cursor) = (&visit.address, &visit.tab, walk.cursor());
+    let subwindow = &walk.window.subwindow;
+    format!("{address:?} {tab:?} {cursor:?} {subwindow:?} {} steps", walk.made(change))
+}
+
+/// A double click on every place of the tab but its tabs does what ENTER does with the cursor there; a click on a
+/// drawing lands on one of its cells, which its own tests hold.
+fn double_click_problems(walk: &mut UiPageWalk, visit: &UiPageVisit) {
+    let places: Vec<UiCursorPlace> =
+        walk.window.describe_page().places().into_iter().map(|(_, place)| place).collect();
+    let is_walked =
+        |place: &UiCursorPlace| !matches!(place, UiCursorPlace::Tab(_) | UiCursorPlace::Drawing);
+    let places = places.into_iter().filter(is_walked);
+    for place in places {
+        let change = walk.begin(format!("ENTER on {place:?}"));
+        walk.window.trail.top_mut().cursor = Some(place.clone());
+        walk.press(ENTER);
+        let on_enter = seen(walk, &change);
+        walk.return_to(visit);
+        walk.take_back(change);
+        let change = walk.begin(format!("a double click on {place:?}"));
+        let on_double = match walk.target(&place) {
+            Some(target) => {
+                walk.click(target, UiClickCount::Single);
+                walk.click(target, UiClickCount::Double);
+                seen(walk, &change)
+            }
+            None => format!("{place:?} is not shown"),
+        };
+        walk.return_to(visit);
+        walk.take_back(change);
+        if on_enter != on_double {
+            walk.problem(&format!(
+                "a double click on {place:?} shows {on_double}, ENTER {on_enter}"
+            ));
+        }
+    }
+}
+
+/// Walk every page of a kind, failing with every problem met.
+fn assert_walked(kind: UiWalkedKind) {
+    let (problems, inputs, entered) = walk_kind(kind);
+    assert!(inputs > 0, "{kind:?}: the walk sent no input");
+    let is_arrange = kind == UiWalkedKind::Arrange;
+    assert!(is_arrange || !entered.is_empty(), "{kind:?}: the walk entered no setting");
+    assert!(problems.is_empty(), "{kind:?}: {problems:#?}");
+}
+
+#[test]
+fn every_kind_of_arrange_is_walked() {
+    assert_walked(UiWalkedKind::Arrange);
+}
+
+#[test]
+fn every_kind_of_set_page_is_walked() {
+    assert_walked(UiWalkedKind::SetFile);
+}
+
+#[test]
+fn every_kind_of_scene_page_is_walked() {
+    assert_walked(UiWalkedKind::Scene);
+}
+
+#[test]
+fn every_kind_of_melodic_tracks_page_is_walked() {
+    assert_walked(UiWalkedKind::Track(TrackType::Normal));
+}
+
+#[test]
+fn every_kind_of_drum_tracks_page_is_walked() {
+    assert_walked(UiWalkedKind::Track(TrackType::Drum));
+}
+
+#[test]
+fn every_kind_of_kit_tracks_page_is_walked() {
+    assert_walked(UiWalkedKind::Track(TrackType::Kit));
+}
+
+#[test]
+fn every_kind_of_melodic_clips_page_is_walked() {
+    assert_walked(UiWalkedKind::Clip(TrackType::Normal));
+}
+
+#[test]
+fn every_kind_of_drum_clips_page_is_walked() {
+    assert_walked(UiWalkedKind::Clip(TrackType::Drum));
+}
+
+#[test]
+fn every_kind_of_kit_clips_page_is_walked() {
+    assert_walked(UiWalkedKind::Clip(TrackType::Kit));
+}
+
+#[test]
+fn every_kind_of_scale_page_is_walked() {
+    assert_walked(UiWalkedKind::Item(UiModeId::Scales));
+}
+
+#[test]
+fn every_kind_of_draw_page_is_walked() {
+    assert_walked(UiWalkedKind::Item(UiModeId::Draws));
+}
+
+#[test]
+fn every_kind_of_mixers_page_is_walked() {
+    assert_walked(UiWalkedKind::Item(UiModeId::Mixers));
+}
+
+#[test]
+fn every_kind_of_generator_page_is_walked() {
+    assert_walked(UiWalkedKind::Item(UiModeId::Generators));
+}
+
+#[test]
+fn every_kind_of_pattern_page_is_walked() {
+    assert_walked(UiWalkedKind::Item(UiModeId::Patterns));
+}

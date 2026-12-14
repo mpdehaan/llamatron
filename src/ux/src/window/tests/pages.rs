@@ -11,24 +11,20 @@ use llamatron_strings::labels::{
     MSG_NO_DRAWS_CONFIGURED, MSG_OVER_SHAPE_PART, MSG_RESET_DRAWS_TAB, MSG_SHAPES_TAB,
 };
 use llamatron_strings::marks::MSG_CONFIGURE_STEPS;
+use llamatron_strings::messages::MSG_PATTERN_FOR_CLIP_TITLE;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::{
     MSG_WINDOW_ALL_PATTERNS, MSG_WINDOW_NOT_BUILT, MSG_WINDOW_UNGROUPED_PATTERNS,
 };
 
-use crate::description::details::{
-    UiColumnDescription, UiColumnGroupDescription, UiDetailsDescription, UiFieldChoices,
-    UiFieldControl,
-};
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::UiModeId;
-use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
-use crate::keys::constants::{CTRL_Z, DOWN, ENTER, ESCAPE, LEFT, PAGEDOWN, PAGEUP, RIGHT, UP};
+use crate::description::subwindow::UiSubwindowDescription;
+use crate::keys::constants::{DOWN, ENTER, ESCAPE, LEFT, PAGEDOWN, PAGEUP, RIGHT, UP};
 use crate::testing::constants::{SET_PAGE, TEST_SCENE, TEST_TRACK};
-use crate::testing::live_pages::every_page_window;
-use crate::testing::{field_place, UiDescriptionReader};
+use crate::testing::{field_place, press_on, UiDescriptionReader};
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::UiClickCount;
 use crate::window::page_address::UiPageAddress;
@@ -113,12 +109,44 @@ fn the_arrows_stop_on_each_plus_cell_and_enter_or_a_click_there_adds_a_track_or_
     assert!(matches!(reader.cursor(), Some(UiCursorPlace::SceneHeader(_))));
 }
 
+/// A double click whose first click acted, as one on a `+` adds a track, is let be at its second, so that it adds one
+/// track as ENTER does; but a double click later on what then stands there, with a key between, opens it.
 #[test]
-fn enter_or_a_double_click_on_a_clip_opens_its_page_and_on_an_empty_cell_nothing() {
+fn a_second_click_is_let_be_only_right_after_a_first_that_acted() {
+    let mut reader = UiDescriptionReader::new();
+    let tracks = |reader: &UiDescriptionReader| match reader.page() {
+        Some(UiPageDescription::Arrange(arrange)) => arrange.tracks().count(),
+        _ => 0,
+    };
+    let before = tracks(&reader);
+    let plus = UiCursorPlace::AddTrack { is_drums: false };
+    let places = reader.page().map(UiPageDescription::places).unwrap_or_default();
+    let target = UiTargetTable::of(places).target(&plus).expect("the + of the tracks");
+    let double =
+        |reader: &mut UiDescriptionReader| reader.send(press_on(target, UiClickCount::Double));
+    assert!(reader.click_place(&plus, UiClickCount::Single));
+    double(&mut reader);
+    assert_eq!(tracks(&reader), before + 1, "two clicks on a + add one track");
+    assert!(matches!(reader.page(), Some(UiPageDescription::Arrange(_))), "the second is let be");
+    let added = reader.cursor();
+    reader.press(DOWN);
+    reader.press(UP);
+    assert_eq!(reader.cursor(), added);
+    double(&mut reader);
+    assert!(reader.details().is_some(), "a later double click opens what stands there");
+}
+
+/// ENTER or a double click on a clip opens its page, and on an empty cell asks the pattern of a clip there (1516 A).
+#[test]
+fn enter_or_a_double_click_on_a_clip_opens_its_page_and_on_an_empty_cell_asks_its_pattern() {
     let (lead, bass, intro) = ("lead", "bass", "intro");
     let mut reader = UiDescriptionReader::new();
+    assert!(reader.click_cell(lead, intro, UiClickCount::Single));
     assert!(reader.click_cell(lead, intro, UiClickCount::Double));
     assert!(matches!(reader.page(), Some(UiPageDescription::Arrange(_))));
+    let asked = matches!(reader.subwindow(), Some(UiSubwindowDescription::Open { title, .. }) if title == MSG_PATTERN_FOR_CLIP_TITLE);
+    assert!(asked, "{:?}", reader.subwindow());
+    reader.press(ESCAPE);
     assert!(reader.click_cell(bass, intro, UiClickCount::Single));
     reader.press(ENTER);
     let caption = reader.details().map(|details| details.stripe.caption.clone());
@@ -342,240 +370,6 @@ fn up_from_the_top_of_a_column_goes_to_the_field_standing_above_it_across_bands(
     reader.press(UP);
     let tab = UiCursorPlace::Tab("Instrument Settings".to_string());
     assert_eq!(reader.cursor(), Some(tab), "Up from the top field reaches the row of tabs");
-}
-
-/// Every move an arrow makes from a field of a column group, with the fields it may land on: Up and Down the next
-/// field of its own column where there is one; Left and Right the nearest field on its own line that way, where a
-/// column that way has one there (an effect's choice standing above its settings' heading reaches the next effect's
-/// choice), else a field of the column beside in its band, or the field itself past the band's first or last column.
-fn column_moves(
-    group: &UiColumnGroupDescription,
-) -> Vec<(UiCursorPlace, &'static str, Vec<UiCursorPlace>)> {
-    let columns = &group.columns;
-    let places = |column: &UiColumnDescription| -> Vec<UiCursorPlace> {
-        column.fields.iter().map(|field| UiCursorPlace::Field(column.name_of(field))).collect()
-    };
-    let on_line = |column: &UiColumnDescription, line: u32| {
-        let rows = 0..column.fields.len();
-        let row = rows.into_iter().find(|row| column.line_of(*row) == line)?;
-        Some(vec![UiCursorPlace::Field(column.name_of(&column.fields[row]))])
-    };
-    let mut moves = Vec::new();
-    for (at, column) in columns.iter().enumerate() {
-        let own = places(column);
-        for (row, from) in own.iter().enumerate() {
-            let line = column.line_of(row);
-            let beside = |by: Option<usize>| {
-                by.and_then(|by| columns.get(by)).map_or_else(|| vec![from.clone()], places)
-            };
-            let left = columns[..at].iter().rev().find_map(|each| on_line(each, line));
-            let right = columns[at + 1..].iter().find_map(|each| on_line(each, line));
-            moves.push((from.clone(), LEFT, left.unwrap_or_else(|| beside(at.checked_sub(1)))));
-            moves.push((from.clone(), RIGHT, right.unwrap_or_else(|| beside(Some(at + 1)))));
-            let below = own.get(row + 1).cloned();
-            moves.extend(below.map(|below| (from.clone(), DOWN, vec![below])));
-            let above = row.checked_sub(1).and_then(|above| own.get(above)).cloned();
-            moves.extend(above.map(|above| (from.clone(), UP, vec![above])));
-        }
-    }
-    moves
-}
-
-/// The places a tab stands for more than once, which no cursor can tell apart.
-fn repeated_places(tab: &UiDetailsDescription) -> Vec<UiCursorPlace> {
-    let places: Vec<UiCursorPlace> = tab.places().into_iter().map(|(_, place)| place).collect();
-    let repeated = places.iter().enumerate().filter(|(at, place)| places[..*at].contains(place));
-    repeated.map(|(_, place)| place.clone()).collect()
-}
-
-/// Every tab of the page a window shows, on each of its sides, as each side and tab is clicked in turn: the reader on
-/// the window, and the page as each tab shows it.
-fn every_tab_shown(window: UiWindow) -> (UiDescriptionReader, Vec<UiDetailsDescription>) {
-    let mut reader = UiDescriptionReader::of(window);
-    let sides = reader.details().map(|page| page.sides.clone()).unwrap_or_default();
-    let sides: Vec<Option<String>> = match sides.is_empty() {
-        true => vec![None],
-        false => sides.into_iter().map(|side| Some(side.title)).collect(),
-    };
-    let mut shown = Vec::new();
-    for side in sides {
-        if let Some(side) = side {
-            reader.click(&side, UiClickCount::Single);
-        }
-        let tabs = reader.details().map(|page| page.tabs.clone()).unwrap_or_default();
-        if tabs.is_empty() {
-            shown.extend(reader.details().cloned());
-        }
-        for tab in tabs {
-            reader.click_place(&UiCursorPlace::Tab(tab.title), UiClickCount::Single);
-            shown.extend(reader.details().cloned());
-        }
-    }
-    (reader, shown)
-}
-
-/// Show the side and the tab a page shows on a reader, by clicking them.
-fn show_side_and_tab(reader: &mut UiDescriptionReader, tab: &UiDetailsDescription) {
-    let chosen = tab.sides.iter().filter(|side| side.is_chosen).chain(tab.chosen_tab());
-    for label in chosen {
-        reader.click_place(&UiCursorPlace::Tab(label.title.clone()), UiClickCount::Single);
-    }
-}
-
-/// The first move of the arrows the page as shown offers that is not made yet: a field and the arrow pressed there.
-fn next_move(
-    reader: &UiDescriptionReader,
-    made: &[(UiCursorPlace, &'static str)],
-) -> Option<(UiCursorPlace, &'static str)> {
-    let shown = reader.details().map(|page| page.groups.clone()).unwrap_or_default();
-    let mut moves = shown.iter().flat_map(column_moves).map(|(from, key, _)| (from, key));
-    moves.find(|(from, key)| !made.iter().any(|(at, by)| at == from && by == key))
-}
-
-/// What goes wrong on one tab of a page: a place standing for more than one target, and each move of the arrows that
-/// lands anywhere but the field it must.
-fn column_move_problems(
-    reader: &mut UiDescriptionReader,
-    page: &str,
-    tab: &UiDetailsDescription,
-) -> Vec<String> {
-    show_side_and_tab(reader, tab);
-    let repeated = repeated_places(tab);
-    let mut problems: Vec<String> = repeated
-        .iter()
-        .map(|place| format!("{page}: {place:?} stands for more than one target"))
-        .collect();
-    // The moves are read from the page as it shows when each is made, since the cursor on a kit's voice's name shows
-    // that voice's settings beside; a move is made once from each field the page shows.
-    let mut made = Vec::new();
-    while let Some((from, key)) = next_move(reader, &made) {
-        made.push((from.clone(), key));
-        let is_shown = reader.click_place(&from, UiClickCount::Single);
-        // A click on a choice field opens its picker too, which ESC closes, the cursor staying on the field.
-        if !reader.subwindow_rows().is_empty() {
-            reader.press(ESCAPE);
-        }
-        let shown = reader.details().map(|page| page.groups.clone()).unwrap_or_default();
-        let to = shown.iter().flat_map(column_moves).find(|(at, by, _)| *at == from && *by == key);
-        let to = to.map(|(_, _, to)| to).unwrap_or_default();
-        // Held, an arrow stays at the page's edge, where pressed fresh it gives the keys to the sidebar.
-        reader.step(key);
-        let landed = reader.cursor();
-        if !is_shown || !landed.as_ref().is_some_and(|landed| to.contains(landed)) {
-            problems.push(format!("{page}: {key} from {from:?} lands on {landed:?}, not {to:?}"));
-        }
-    }
-    problems
-}
-
-#[test]
-fn the_arrows_move_from_every_field_of_every_tab_along_its_column_and_to_the_column_beside() {
-    let mut problems = Vec::new();
-    for (name, window) in every_page_window() {
-        let (mut reader, tabs) = every_tab_shown(window);
-        for tab in &tabs {
-            problems.extend(column_move_problems(&mut reader, &name, tab));
-        }
-    }
-    assert!(problems.is_empty(), "{problems:#?}");
-}
-
-/// Every tab of a track's page is fields, or a list such as its More Generators, that the cursor moves through.
-#[test]
-fn every_tab_of_a_tracks_page_is_fields_or_a_list_the_cursor_moves_through_never_characters() {
-    let mut drawn = Vec::new();
-    for (name, window) in every_page_window() {
-        if !name.starts_with("Track") {
-            continue;
-        }
-        let (_, tabs) = every_tab_shown(window);
-        let characters = tabs.iter().filter(|tab| {
-            let has_fields = !tab.groups.is_empty() || tab.table.is_some();
-            tab.grid.is_some() || (!has_fields && tab.list.is_none())
-        });
-        drawn.extend(characters.map(|tab| format!("{name}: {:?}", tab.chosen_tab())));
-    }
-    assert!(drawn.is_empty(), "{drawn:#?}");
-}
-
-/// What goes wrong with the pickers of a tab's choice fields: each opens on a click and on ENTER, titled by the
-/// field's label and listing the field's choices, its cursor and its mark on the field's current choice; Down moves its
-/// cursor; ESC closes it; ENTER closes it, never saying choosing is not built.
-fn picker_problems(
-    reader: &mut UiDescriptionReader,
-    page: &str,
-    tab: &UiDetailsDescription,
-) -> Vec<String> {
-    show_side_and_tab(reader, tab);
-    let fields =
-        tab.groups.iter().flat_map(|group| &group.columns).flat_map(|column| {
-            column.fields.iter().map(|field| (column.heading.as_deref(), field))
-        });
-    let problems = fields.filter_map(|(heading, field)| {
-        let UiFieldControl::Choice { choices } = &field.control else { return None };
-        let Some(choices) = choices else {
-            return Some(format!("{page}: {}'s choices were not read", field.label));
-        };
-        let place = field_place(heading, &field.label);
-        field_picker_problem(reader, &place, &field.label, choices)
-            .map(|problem| format!("{page}: {}: {problem}", field.label))
-    });
-    problems.collect()
-}
-
-/// What goes wrong with one choice field's picker, as `picker_problems` says.
-fn field_picker_problem(
-    reader: &mut UiDescriptionReader,
-    place: &UiCursorPlace,
-    label: &str,
-    choices: &UiFieldChoices,
-) -> Option<String> {
-    let names: Vec<String> = choices.choices.iter().map(|choice| choice.name.clone()).collect();
-    let at = usize::try_from(choices.current).unwrap_or_default();
-    let current = names.get(at).cloned();
-    let below = names.get((at + 1).min(names.len().saturating_sub(1))).cloned();
-    let opened = |reader: &UiDescriptionReader| {
-        let anchor = match reader.subwindow() {
-            Some(UiSubwindowDescription::Dropdown {
-                anchor: UiDropdownAnchor::Target(anchor),
-                ..
-            }) => Some(*anchor),
-            _ => None,
-        };
-        (anchor, reader.subwindow_rows(), reader.subwindow_marks())
-    };
-    let places = reader.page().map(UiPageDescription::places).unwrap_or_default();
-    let field = UiTargetTable::of(places).target(place);
-    let expected = (field, names, (current.clone(), current));
-    reader.click_place(place, UiClickCount::Single);
-    let on_click = opened(reader);
-    reader.press(ESCAPE);
-    reader.press(ENTER);
-    let on_enter = opened(reader);
-    reader.press(DOWN);
-    let moved = reader.subwindow_marks().0;
-    reader.press(ENTER);
-    let not_built = named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, label.into())]);
-    let said = reader.status().map(|bar| bar.text.clone());
-    let is_closed = reader.subwindow_rows().is_empty();
-    // The choice is stored, which undo takes back for the next field's picker.
-    reader.press(CTRL_Z);
-    let is_right = on_click == expected && on_enter == expected;
-    (!is_right || moved != below || !is_closed || said == Some(not_built)).then(|| {
-        format!("on a click {on_click:?}, on ENTER {on_enter:?}; Down to {moved:?}, then {said:?}")
-    })
-}
-
-#[test]
-fn every_choice_field_opens_its_picker_on_the_current_choice_on_a_click_and_on_enter() {
-    let mut problems = Vec::new();
-    for (name, window) in every_page_window() {
-        let (mut reader, tabs) = every_tab_shown(window);
-        for tab in &tabs {
-            problems.extend(picker_problems(&mut reader, &name, tab));
-        }
-    }
-    assert!(problems.is_empty(), "{problems:#?}");
 }
 
 /// A shape's Over, on a scene's Shapes tab, offers the pattern's gate lengths up to 4 bars, then each whole bar after

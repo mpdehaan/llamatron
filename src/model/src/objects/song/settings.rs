@@ -27,9 +27,8 @@ use super::Song;
 use crate::file::constants::file_format::{GrooveWords, SetSectionWords, SongWords};
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::live_responsiveness::{LiveResponsiveness, LIVE_RESPONSIVENESS_NAMES};
-use crate::objects::naming::name_order;
 pub use crate::objects::pattern_settings::{ENTRY_SIZE, TIME_SIGNATURE};
-use crate::objects::row_choices::{groove_choices, plain_choices, scale_choices};
+use crate::objects::row_choices::{groove_choices, in_name_order, plain_choices, scale_choices};
 use crate::objects::setlist::Setlist;
 use crate::schema::tables::genres::{GENRES, SUBGENRES};
 use crate::schema::validation::{
@@ -178,12 +177,6 @@ fn scales(_song: &Song, around: &SongContext<'_>) -> Vec<LabeledChoice> {
 /// Every groove, in name order.
 fn grooves(_song: &Song, around: &SongContext<'_>) -> Vec<LabeledChoice> {
     in_name_order(groove_choices(around.set))
-}
-
-/// Choices sorted by their names, as a picker lists them.
-fn in_name_order(mut choices: Vec<LabeledChoice>) -> Vec<LabeledChoice> {
-    choices.sort_by_key(|choice| name_order(&choice.label));
-    choices
 }
 
 fn genres(_song: &Song, _around: &SongContext<'_>) -> Vec<LabeledChoice> {

@@ -7,7 +7,7 @@
 /// track (of the drum tracks' kind or the others') or the `+` that adds a scene; a tab or a side by its title; a
 /// section that opens and closes by its title; a field by its column's heading and its label; a list's row by its
 /// name; a drawing with a cursor of its own, such as a pattern's steps, whose own cursor says where in it.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum UiCursorPlace {
     Corner,
     TrackHeader(String),
@@ -24,7 +24,7 @@ pub enum UiCursorPlace {
 
 /// A field by the names drawn over and beside it: its column's heading, where the column has one, and its label. A
 /// label alone can stand in more than one column, as Start does in a ramp's In and Out.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct UiFieldName {
     pub heading: Option<String>,
     pub label: String,

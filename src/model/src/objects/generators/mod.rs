@@ -17,6 +17,7 @@ pub mod shapes;
 pub mod timing;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
@@ -37,6 +38,8 @@ use crate::objects::choices::restart::GENERATOR_RESTART_NAMES;
 use crate::objects::choices::time_lengths::bar_choices;
 use crate::objects::generators::constants::generators;
 use crate::objects::rename::Rename;
+use crate::objects::row_choices::{in_name_order, scale_choices};
+use crate::objects::setlist::Setlist;
 use crate::schema::tables::generator_registry::{GeneratorEntry, GENERATOR_REGISTRY};
 use crate::schema::validation::{check_time_length, BarsOrLength};
 use crate::values::written_length::WrittenLength;
@@ -68,9 +71,18 @@ pub fn every(generator: &GeneratorSettings) -> Option<BarsOrLength> {
     generator.own(&EVERY)?.length()
 }
 
-/// Where a generator stands: the set's own, or built into a track, a scene or a clip.
+/// Where a generator stands: the set's own, or built into a track, a scene or a clip; and the set's scales, in name
+/// order, which a drift's Scale names.
 pub struct GeneratorSettingsContext {
     pub is_built_in: bool,
+    pub scales: Vec<LabeledChoice>,
+}
+
+impl GeneratorSettingsContext {
+    /// A generator of a set, the set's own.
+    pub fn new(set: &Setlist) -> GeneratorSettingsContext {
+        GeneratorSettingsContext { is_built_in: false, scales: in_name_order(scale_choices(set)) }
+    }
 }
 
 /// Its Enabled's entry: on where left out for a generator of the set, off for a built-in one.

@@ -98,12 +98,12 @@ use crate::subwindows::confirmation::{UiAnswer, UiConfirmation};
 use crate::subwindows::help::UiHelpDialog;
 use crate::window::arrange_clipboard::UiArrangeClipboard;
 use crate::window::cursor_place::UiCursorPlace;
-use crate::window::dragging::{sidebar_origin, UiPress, UiPressOrigin};
+use crate::window::dragging::{sidebar_origin, UiClickedPlace, UiPress, UiPressOrigin};
 use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
 use crate::window::glass::UiGlassColor;
 use crate::window::input::{
-    UiChosenPath, UiClickCount, UiDragStep, UiDroppedFile, UiEdgeCrossing, UiKeyRegion,
-    UiPointerButton, UiPointerPress, UiRegionClick, UiTextEntry, UiUserInput,
+    UiChosenPath, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile, UiEdgeCrossing,
+    UiKeyRegion, UiPointerButton, UiPointerPress, UiRegionClick, UiTextEntry, UiUserInput,
 };
 use crate::window::live_page::perform_on_live;
 use crate::window::page_address::UiPageAddress;
@@ -155,6 +155,7 @@ pub struct UiWindow {
     glass_color: UiGlassColor,
     page_cache: UiPageCache,
     press: Option<UiPress>,
+    first_click: Option<UiClickedPlace>,
 }
 
 /// What the window last described of each region, so that a region the same as then is left out.
@@ -198,6 +199,7 @@ impl UiWindow {
             glass_color: UiGlassColor::default(),
             page_cache: UiPageCache::default(),
             press: None,
+            first_click: None,
         }
     }
 
@@ -219,7 +221,16 @@ impl UiWindow {
             }
             return Vec::new();
         }
-        self.notice = UiStatus::default();
+        // A press let go and the glass measured leave the status as the press before set it, so that a refusal of a row
+        // clicked in a picker stays in sight.
+        let is_let_go = matches!(&input, UiUserInput::Drag(step) if step.phase == UiDragPhase::End);
+        if !is_let_go && !matches!(input, UiUserInput::Room(_)) {
+            self.notice = UiStatus::default();
+        }
+        // A second click follows its first's letting go at once; any other input between them makes it a click alone.
+        if !is_let_go && !matches!(input, UiUserInput::Pointer(_)) {
+            self.first_click = None;
+        }
         match input {
             UiUserInput::Key(stroke) => {
                 return tracker_key(&stroke)
@@ -710,7 +721,7 @@ impl UiWindow {
     /// showing the row's page as Up and Down there do, a double-click doing what ENTER does, and sends keys there; on the page it reaches the
     /// page, and sends keys there, as the arrows had moved the cursor to what was clicked.
     fn point(&mut self, press: &UiPointerPress) -> Vec<UiEngineRequest> {
-        if press.button != UiPointerButton::Main {
+        if press.button != UiPointerButton::Main || self.is_second_click_let_be(press) {
             return Vec::new();
         }
         if let Some(help) = self.help.as_mut() {
@@ -722,9 +733,6 @@ impl UiWindow {
         if let Some(picker) = &self.picker {
             match picker.row_of(press.target) {
                 Some(row) => return self.choose_in_picker(row),
-                // The second of two clicks on a field whose picker the first opened leaves it open, as ENTER would.
-                None if press.clicks == UiClickCount::Double
-                    && picker.is_anchored_at(press.target) => {}
                 None => self.go_back(),
             }
         } else if let Some(mode) = mode_of(press.target) {

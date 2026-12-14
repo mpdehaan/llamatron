@@ -58,8 +58,9 @@ impl GeneratorAddress {
     }
 
     /// Where the generator stands.
-    pub fn context(&self) -> GeneratorSettingsContext {
-        GeneratorSettingsContext { is_built_in: self.is_built_in() }
+    pub fn context(&self, document: &Document) -> GeneratorSettingsContext {
+        let of_the_set = GeneratorSettingsContext::new(document.setlist());
+        GeneratorSettingsContext { is_built_in: self.is_built_in(), ..of_the_set }
     }
 
     pub fn follow_renames(&mut self, renames: &Renames) {
@@ -79,7 +80,7 @@ impl GeneratorAddress {
     pub fn row_facts(&self, document: &Document, setting: SettingId) -> Option<ResolvedRow> {
         let settings = self.settings(document)?;
         let row = settings.layout()?.into_setting(setting)?;
-        Some(ResolvedRow::of(&row, &settings, &self.context(), &settings))
+        Some(ResolvedRow::of(&row, &settings, &self.context(document), &settings))
     }
 
     /// The generator's tab as it stands: its Enabled at its top, standing in for the tab's mark, above the settings its
@@ -90,7 +91,7 @@ impl GeneratorAddress {
         let settings = self.settings(document)?;
         let layout = settings.layout()?;
         let mut placed = layout.tab_placements().into_iter().next()?;
-        let context = self.context();
+        let context = self.context(document);
         let is_shown = |id: &SettingId| {
             layout.setting(*id).is_some_and(|row| row.is_visible(&settings, &context))
         };

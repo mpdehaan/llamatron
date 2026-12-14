@@ -96,13 +96,13 @@ impl UiDescriptionReader {
 
     /// Press a key, named as the tracker's key tables name it.
     pub fn press(&mut self, key: &str) -> Vec<UiEngineRequest> {
-        self.send(UiUserInput::Key(stroke(key)))
+        self.send(UiUserInput::Key(key_stroke(key)))
     }
 
     /// An arrow on the page as one held down, the cursor staying at the page's edge: held, it never crosses to the
     /// sidebar; Up past the page's top gives the keys to the top bar, and Down brings them back.
     pub fn step(&mut self, key: &str) {
-        self.send(UiUserInput::Key(UiKeyStroke { is_held: true, ..stroke(key) }));
+        self.send(UiUserInput::Key(held_stroke(key)));
         if self.top_bar.as_ref().is_some_and(|bar| bar.cursor.is_some()) {
             self.press(DOWN);
         }
@@ -199,21 +199,12 @@ impl UiDescriptionReader {
 
     /// The rows of the list the subwindow shows, by their first cell's words; none where no list is open.
     pub fn subwindow_rows(&self) -> Vec<String> {
-        self.subwindow_list()
-            .map(|list| list.rows.iter().map(|row| row.name().to_string()).collect())
-            .unwrap_or_default()
+        self.subwindow.as_ref().map(subwindow_rows).unwrap_or_default()
     }
 
     /// The words of the subwindow's list's cursor row and of its row marked as chosen now, where it has them.
     pub fn subwindow_marks(&self) -> (Option<String>, Option<String>) {
-        let Some(list) = self.subwindow_list() else {
-            return (None, None);
-        };
-        let name = |target: Option<UiTargetId>| {
-            let row = list.rows.iter().find(|row| Some(row.target) == target);
-            row.map(|row| row.name().to_string())
-        };
-        (name(list.cursor), name(list.chosen))
+        self.subwindow.as_ref().map(subwindow_marks).unwrap_or_default()
     }
 
     /// Text typed into the box of the dialog open, as a person types it whole; false where no dialog with a box is open.
@@ -229,21 +220,10 @@ impl UiDescriptionReader {
 
     /// Click a row of the list the subwindow shows, by its words; false where no such row is shown.
     pub fn click_subwindow_row(&mut self, name: &str) -> bool {
-        let rows = self.subwindow_list().map(|list| list.rows.clone()).unwrap_or_default();
+        let rows = self.subwindow.as_ref().and_then(subwindow_list);
+        let rows = rows.map(|list| list.rows.clone()).unwrap_or_default();
         let target = rows.iter().find(|row| row.name() == name).map(|row| row.target);
         self.click_target(target, UiClickCount::Single)
-    }
-
-    /// The list the subwindow shows, where one is open with a list.
-    fn subwindow_list(&self) -> Option<&UiListDescription> {
-        match self.subwindow.as_ref()? {
-            UiSubwindowDescription::Dropdown { list, .. } => Some(list),
-            UiSubwindowDescription::Open { look, .. } => match look.as_ref() {
-                UiPageDescription::List(list) => Some(list),
-                _ => None,
-            },
-            UiSubwindowDescription::Closed => None,
-        }
     }
 
     /// The sidebar as last shown.
@@ -406,6 +386,36 @@ impl Default for UiDescriptionReader {
     }
 }
 
+/// The rows of the list a subwindow shows, by their first cell's words; none where it shows no list.
+pub fn subwindow_rows(subwindow: &UiSubwindowDescription) -> Vec<String> {
+    let rows = subwindow_list(subwindow).map(|list| &list.rows);
+    rows.map(|rows| rows.iter().map(|row| row.name().to_string()).collect()).unwrap_or_default()
+}
+
+/// The words of a subwindow's list's cursor row and of its row marked as chosen now, where it has them.
+pub fn subwindow_marks(subwindow: &UiSubwindowDescription) -> (Option<String>, Option<String>) {
+    let Some(list) = subwindow_list(subwindow) else {
+        return (None, None);
+    };
+    let name = |target: Option<UiTargetId>| {
+        let row = list.rows.iter().find(|row| Some(row.target) == target);
+        row.map(|row| row.name().to_string())
+    };
+    (name(list.cursor), name(list.chosen))
+}
+
+/// The list a subwindow shows, where one is open with a list.
+pub fn subwindow_list(subwindow: &UiSubwindowDescription) -> Option<&UiListDescription> {
+    match subwindow {
+        UiSubwindowDescription::Dropdown { list, .. } => Some(list),
+        UiSubwindowDescription::Open { look, .. } => match look.as_ref() {
+            UiPageDescription::List(list) => Some(list),
+            _ => None,
+        },
+        UiSubwindowDescription::Closed => None,
+    }
+}
+
 /// A field's place by its column's heading, where the column has one, and its label.
 pub fn field_place(heading: Option<&str>, label: &str) -> UiCursorPlace {
     let heading = heading.map(str::to_string);
@@ -445,10 +455,18 @@ pub fn press_on(target: UiTargetId, clicks: UiClickCount) -> UiUserInput {
 /// A target clicked with the main button, once or twice, as the page sends it: one click let go where it was pressed;
 /// the second of two pressed alone, as the page starts no drag from it.
 pub fn click_on(window: &mut UiWindow, target: UiTargetId, clicks: UiClickCount) {
-    window.perform(press_on(target, clicks));
-    if clicks == UiClickCount::Single {
-        window.perform(drag_step(target, UiDragPhase::End, target));
+    for input in click_inputs(target, clicks) {
+        window.perform(input);
     }
+}
+
+/// The inputs the page sends for a click on a target, once or twice.
+pub fn click_inputs(target: UiTargetId, clicks: UiClickCount) -> Vec<UiUserInput> {
+    let mut inputs = vec![press_on(target, clicks)];
+    if clicks == UiClickCount::Single {
+        inputs.push(drag_step(target, UiDragPhase::End, target));
+    }
+    inputs
 }
 
 /// A step of a drag begun on a target, the pointer over another.
@@ -464,8 +482,13 @@ fn drag_step(target: UiTargetId, phase: UiDragPhase, over: UiTargetId) -> UiUser
     })
 }
 
+/// The key the web engine sends for a key the tracker names, held down.
+pub fn held_stroke(name: &str) -> UiKeyStroke {
+    UiKeyStroke { is_held: true, ..key_stroke(name) }
+}
+
 /// The key the web engine sends for a key the tracker names.
-fn stroke(name: &str) -> UiKeyStroke {
+pub fn key_stroke(name: &str) -> UiKeyStroke {
     let mut modifiers = UiModifiers::default();
     let control = CONTROL_LETTERS.iter().find(|(_, tracker)| *tracker == name);
     let named = NAMED_KEYS.iter().find(|(_, plain, shifted)| *plain == name || *shifted == name);

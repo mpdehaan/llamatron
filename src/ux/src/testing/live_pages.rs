@@ -10,6 +10,7 @@ use llamatron_model::file::constants::file_format::{SetSectionWords, DRAW_NAMES}
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_session::document::sound_tabs::mixer_pages;
 use llamatron_session::document::Document;
+use llamatron_session::set_session::SetSession;
 
 use crate::description::details::UiDetailsDescription;
 use crate::description::page::UiPageDescription;
@@ -29,7 +30,7 @@ fn details(window: &UiWindow) -> Option<UiDetailsDescription> {
 }
 
 /// Every page drawn from the set a fixture holds: the set's page, each scene's, track's and clip's, each
-/// scale's and each draw's, the Mixers page and each named generator's.
+/// scale's and each draw's, the Mixers page, each named generator's and each pattern's.
 pub fn live_addresses(document: &Document) -> Vec<UiPageAddress> {
     let song = document.song();
     let scenes: Vec<String> =
@@ -56,11 +57,13 @@ pub fn live_addresses(document: &Document) -> Vec<UiPageAddress> {
     addresses.extend(mixers.map(|name| UiPageAddress::Item { mode: UiModeId::Mixers, name }));
     let generator = |(name, _)| UiPageAddress::Item { mode: UiModeId::Generators, name };
     addresses.extend(document.setlist().generators_in_order().into_iter().map(generator));
+    let patterns = document.names_of(SetSectionWords::PATTERNS);
+    addresses.extend(patterns.iter().map(|name| UiPageAddress::pattern(name)));
     addresses
 }
 
 /// The window on the tests' set at Arrange, then with the keys in the sidebar's list, then on each page drawn from the
-/// set, each by its name.
+/// set, each by its name, the set's file read once.
 pub fn every_page_window() -> Vec<(String, UiWindow)> {
     let mut sidebar = test_window();
     sidebar.perform(UiUserInput::Region(UiRegionClick { region: UiKeyRegion::List }));
@@ -68,9 +71,11 @@ pub fn every_page_window() -> Vec<(String, UiWindow)> {
         (format!("{:?}", UiPageAddress::Arrange), test_window()),
         (format!("{:?}", UiKeyRegion::List), sidebar),
     ];
-    let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
+    let path = Path::new(TEST_SET);
+    let document = Document::open(path).expect("the tests' set opens");
     for address in live_addresses(&document) {
-        let mut opened = test_window();
+        let set = Document::new(document.setlist().clone(), Some(path.to_path_buf()));
+        let mut opened = UiWindow::new(SetSession::new(set));
         assert!(opened.open(address.clone()), "{address:?} opens");
         windows.push((format!("{address:?}"), opened));
     }

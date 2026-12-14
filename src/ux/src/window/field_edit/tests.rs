@@ -2,9 +2,6 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-use std::collections::BTreeSet;
-use std::mem::discriminant;
-
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::setting::SettingId;
@@ -12,7 +9,6 @@ use llamatron_model::objects::track;
 use llamatron_session::document::addressed::SharedRows;
 use llamatron_session::document::addresses::TrackRef;
 use llamatron_session::document::shown_numbers::whole_part;
-use llamatron_session::document::sound_tabs::{mixer_pages, SoundRow};
 use llamatron_session::set_session::SetSession;
 use llamatron_session::testing::fixtures::{self, FIXTURES};
 use llamatron_strings::text::labels::MSG_DESCRIPTION_LABEL;
@@ -33,14 +29,9 @@ use crate::window::targets::UiTargetId;
 /// The keys a walk presses, as the web engine names them.
 const STEP_UP: &str = "]";
 const ENTER: &str = "Enter";
-const BACKSPACE: &str = "Backspace";
-const DOWN: &str = "ArrowDown";
-const UP: &str = "ArrowUp";
 const SPACE: &str = " ";
 /// A name nothing in a fixture has, and a text typed into a text field.
 const NEW_NAME: &str = "Walked";
-/// The fewest settings the walk of every live field must meet.
-const FEWEST_WALKED: usize = 100;
 
 /// A key as the web engine sends it.
 fn key(web: &str) -> UiUserInput {
@@ -147,114 +138,6 @@ impl UiFieldEditWalk {
         press(&mut self.window, ENTER);
         true
     }
-
-    /// A field stepped, cleared, typed into and refused past its limit, each undone, the set back as it was after each,
-    /// as the session reads it.
-    fn walk(&mut self, field: &UiWalkedField, page: &str) {
-        let Some(row) = self.row(field) else { return };
-        let before = self.window.session.document.setlist().clone();
-        let at = format!("{page}: {}", field.name.label);
-        let is_number = row.range.is_some() && row.choices.is_none();
-        match &field.control {
-            UiFieldControl::Gauge { .. } | UiFieldControl::Stepped if is_number => {
-                self.step_number(field, &row, &at);
-                self.refuse_past_limit(field, &row, &at);
-                self.clear(field, &at);
-            }
-            UiFieldControl::Choice { .. } => self.choose(field, &at),
-            UiFieldControl::Toggle { .. } => self.flip(field, &at),
-            UiFieldControl::Typed | UiFieldControl::TextArea(_) if row.control.is_typed() => {
-                let steps = self.steps();
-                assert!(self.type_in_box(field, NEW_NAME), "{at}: ENTER opens a box");
-                let is_stored = self.row(field).is_some_and(|after| after.own != row.own);
-                assert!(self.is_refused() || is_stored, "{at}: a typed text is stored or refused");
-                self.undo_since(steps);
-            }
-            _ => {}
-        }
-        assert!(self.window.session.document.setlist() == &before, "{at}: undo gives the set back");
-    }
-
-    /// `]` moves a number one stride, or is refused at its end; undo takes the step back.
-    fn step_number(&mut self, field: &UiWalkedField, row: &ResolvedRow, at: &str) {
-        let steps = self.steps();
-        self.put_cursor(field);
-        press(&mut self.window, STEP_UP);
-        let after = self.row(field).map(|after| after.own);
-        let is_stepped = self.steps() == steps + 1 && after.as_ref() != Some(&row.own);
-        assert!(self.is_refused() != is_stepped, "{at}: `]` steps or is refused");
-        self.undo_since(steps);
-    }
-
-    /// The highest number typed in its box, then `]` past it is refused, lit in the status, and the number kept.
-    fn refuse_past_limit(&mut self, field: &UiWalkedField, row: &ResolvedRow, at: &str) {
-        let Some((_, highest)) = row.range else { return };
-        let steps = self.steps();
-        let setlist = self.window.session.document.setlist();
-        let typed = numbered(&row.format, highest, setlist).to_string();
-        assert!(self.type_in_box(field, &typed), "{at}: ENTER opens a box");
-        let at_limit = self.row(field).map(|after| after.own);
-        self.put_cursor(field);
-        press(&mut self.window, STEP_UP);
-        assert!(self.is_refused(), "{at}: `]` past {typed} is refused");
-        assert_eq!(self.row(field).map(|after| after.own), at_limit, "{at}: the number is kept");
-        self.undo_since(steps);
-    }
-
-    /// A number given a value of its own, then `Bksp` leaves it out where its row takes `Bksp`.
-    fn clear(&mut self, field: &UiWalkedField, at: &str) {
-        let steps = self.steps();
-        self.put_cursor(field);
-        press(&mut self.window, "1");
-        let Some(held) = self.row(field).filter(|held| held.own != PlainValue::Nothing) else {
-            self.undo_since(steps);
-            return;
-        };
-        self.put_cursor(field);
-        press(&mut self.window, BACKSPACE);
-        let after = self.row(field).map(|after| after.own);
-        if held.can_clear {
-            assert_eq!(after, Some(PlainValue::Nothing), "{at}: `Bksp` leaves it out");
-        }
-        self.undo_since(steps);
-    }
-
-    /// `]` moves a choice to the next in its picker's order; the picker opened by ENTER stores the row chosen.
-    fn choose(&mut self, field: &UiWalkedField, at: &str) {
-        let steps = self.steps();
-        self.put_cursor(field);
-        press(&mut self.window, STEP_UP);
-        assert!(self.steps() <= steps + 1, "{at}: a step is one undo step");
-        self.undo_since(steps);
-        let steps = self.steps();
-        self.put_cursor(field);
-        press(&mut self.window, ENTER);
-        let Some(picker) = self.window.picker.as_ref() else {
-            panic!("{at}: ENTER opens the picker");
-        };
-        let keys = self.row(field).map(|row| picker_of(&row).keys).unwrap_or_default();
-        let chosen = (picker.cursor + 1).min(keys.len().saturating_sub(1));
-        let key = keys.get(chosen).cloned().flatten();
-        press(&mut self.window, DOWN);
-        press(&mut self.window, ENTER);
-        let Some(row) = self.row(field) else { return };
-        let is_chosen = row.own == PlainValue::Nothing || row.own.choice_key() == key;
-        assert!(
-            is_chosen || self.is_refused(),
-            "{at}: the picker stores {key:?}, not {:?}",
-            row.own
-        );
-        self.undo_since(steps);
-    }
-
-    /// ENTER flips a switch, as one undo step.
-    fn flip(&mut self, field: &UiWalkedField, at: &str) {
-        let steps = self.steps();
-        self.put_cursor(field);
-        press(&mut self.window, ENTER);
-        assert!(self.steps() == steps + 1 || self.is_refused(), "{at}: ENTER flips the switch");
-        self.undo_since(steps);
-    }
 }
 
 impl UiWindow {
@@ -262,57 +145,6 @@ impl UiWindow {
     fn go_back_to_page(&mut self) {
         if self.has_subwindow() {
             self.go_back();
-        }
-    }
-}
-
-/// Every field of every kind of page drawn from the set (a track's both sides, the Mixers page and a named generator's
-/// page of every kind among them), on every tab, on every fixture, is stepped, typed into,
-/// cleared, refused past its limit, picked or flipped as its kind takes, and each change is undone, the set as it was
-/// after each. A setting met again on another page of the same kind, such as a second track's Mute, is walked once.
-#[test]
-fn every_live_field_steps_types_clears_and_refuses_and_undo_gives_the_set_back() {
-    let mut walked = BTreeSet::new();
-    for fixture in &FIXTURES {
-        let document = with_every_generator((fixture.build)());
-        let mut walk = UiFieldEditWalk { window: UiWindow::new(SetSession::new(document)) };
-        for address in live_addresses(&walk.window.session.document) {
-            walk.window.show_arrange();
-            assert!(walk.window.open(address.clone()), "{address:?} opens");
-            assert!(walk.window.live_page().is_some(), "{address:?} is drawn from the set");
-            for title in every_tab(&mut walk.window) {
-                let page = format!("{} {address:?} {title:?}", fixture.name);
-                let kind = format!("{} {:?} {title:?}", fixture.name, discriminant(&address));
-                walk.window.trail.top_mut().tab = title;
-                walk.walk_tab(&page, &kind, &mut walked);
-            }
-        }
-    }
-    assert!(walked.len() > FEWEST_WALKED, "the walk met {} settings", walked.len());
-}
-
-impl UiFieldEditWalk {
-    /// Every field of the tab shown whose setting the walk has not met on a page of the same kind; every field but one
-    /// of a fixed text, of a page of its own or of several choices changes something.
-    fn walk_tab(&mut self, page: &str, kind: &str, walked: &mut BTreeSet<String>) {
-        let fields = self.window.live_page().map(|shown| shown.fields().cloned().collect());
-        let fixed = |field: &&UiFieldDescription| {
-            matches!(
-                field.control,
-                UiFieldControl::Fixed | UiFieldControl::OwnEditor | UiFieldControl::MultiPicker
-            )
-        };
-        let fields: Vec<UiFieldDescription> = fields.unwrap_or_default();
-        let unchanged: Vec<&String> = fields
-            .iter()
-            .filter(|field| !fixed(field) && field.edit.is_none())
-            .map(|field| &field.label)
-            .collect();
-        assert!(unchanged.is_empty(), "{page}: nothing changes the fields {unchanged:?}");
-        for field in walked_fields(&self.window) {
-            if walked.insert(format!("{kind} {:?}", field.setting)) {
-                self.walk(&field, page);
-            }
         }
     }
 }
@@ -619,51 +451,4 @@ fn the_sets_description_is_an_area_typed_in_on_several_lines() {
     let page = window.live_page().expect("the File page is live");
     let value = page.field(&field).map(|shown| shown.value_text.clone());
     assert_ne!(value.as_deref(), Some(TWO_LINES), "one undo takes the lines back");
-}
-
-/// Each effect chosen in a mixer's first effect block, empty at the start, by ENTER on its FX choice and its row in the
-/// picker, shows its own settings in the block, on a set other than the tests' own, each of which steps, types, clears
-/// and is refused as every field does, undo giving the set back; undo then takes the choice back.
-#[test]
-fn every_effect_chosen_in_a_mixers_block_shows_its_settings_there_to_edit() {
-    let mut walk =
-        UiFieldEditWalk { window: UiWindow::new(SetSession::new(fixtures::empty_set())) };
-    let document = &walk.window.session.document;
-    let pages = mixer_pages(document);
-    let tab = pages.first().expect("the song has mixers").mixer_tab(document);
-    let block = tab.columns.first().and_then(|column| column.fields.first()).map(|field| field.row);
-    let Some(SoundRow::Block { setting: effect, .. }) = block else {
-        panic!("a mixer's first column is its first effect block, its FX choice first");
-    };
-    assert!(walk.window.open(UiPageAddress::Item { mode: UiModeId::Mixers, name: tab.label }));
-    let fields = walked_fields(&walk.window);
-    let choice = fields.iter().find(|field| field.setting == effect).expect("an FX choice");
-    let shown: BTreeSet<String> = fields.iter().map(|field| format!("{:?}", field.name)).collect();
-    let row = walk.row(choice).expect("the FX choice's row");
-    let (keys, empty) = (picker_of(&row).keys, row.effective.choice_key());
-    let mut chosen = 0;
-    // Every effect but the empty block the mixer starts with.
-    for (at, key) in keys.iter().enumerate().filter(|(_, key)| key.is_some() && **key != empty) {
-        let steps = walk.steps();
-        walk.put_cursor(choice);
-        press(&mut walk.window, ENTER);
-        let from = walk.window.picker.as_ref().map_or(0, |picker| picker.cursor);
-        let arrow = if at < from { UP } else { DOWN };
-        for _ in 0..at.abs_diff(from) {
-            press(&mut walk.window, arrow);
-        }
-        press(&mut walk.window, ENTER);
-        let stored = walk.row(choice).and_then(|row| row.own.choice_key());
-        assert_eq!(stored.as_ref(), key.as_ref(), "the picker stores {key:?}");
-        let is_added = |field: &UiWalkedField| !shown.contains(&format!("{:?}", field.name));
-        let added: Vec<UiWalkedField> =
-            walked_fields(&walk.window).into_iter().filter(is_added).collect();
-        assert!(!added.is_empty(), "{key:?} shows no settings in its block");
-        for field in &added {
-            walk.walk(field, &format!("{key:?}"));
-        }
-        walk.undo_since(steps);
-        chosen += 1;
-    }
-    assert!(chosen > 1, "the FX choice offers {keys:?}");
 }
