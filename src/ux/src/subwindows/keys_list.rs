@@ -6,9 +6,11 @@
 //! the window's own keys, which work everywhere; and THIS SCREEN, two columns of its own, the keys of the page shown,
 //! ESC and Space or ENTER among them for what they do there (the user, 2026-12-14).
 
-use llamatron_strings::text::window::{MSG_WINDOW_KEYS_GLOBAL, MSG_WINDOW_KEYS_THIS_SCREEN};
+use llamatron_strings::text::window::{
+    MSG_WINDOW_KEYS_ENTER, MSG_WINDOW_KEYS_GLOBAL, MSG_WINDOW_KEYS_THIS_SCREEN,
+};
 
-use crate::actions::{taking_keys, UiActionOwner, UiUserAction};
+use crate::actions::{screens_keys, taking_keys, UiActionOwner, UiActionScope, UiUserAction};
 use crate::description::list::UiListDescription;
 use crate::keys::chords::UiKeyChord;
 use crate::window::UiWindow;
@@ -27,28 +29,44 @@ pub const KEY_COLUMNS: usize = 1 + SCREEN_COLUMNS;
 /// A key's row of the list: its keys and its title.
 type UiKeyCells = [String; CELLS_A_KEY];
 
-/// The keys list for where the person is: GLOBAL's keys in its column, THIS SCREEN's split evenly between its two, the
-/// first holding the one more where they are odd; each column a key's keys and its title.
+/// The keys list for the screen shown: GLOBAL's keys in its column, THIS SCREEN's split evenly between its two, the first
+/// holding the one more where they are odd, ENTER among them where the page or the sidebar takes it and no action acts
+/// on it there;
+/// each column a key's keys and its title, a column's heading reaching over its titles where it is the wider.
 pub fn keys_list(window: &UiWindow) -> UiListDescription {
-    let (screen, global): (Vec<&UiUserAction>, Vec<&UiUserAction>) =
-        taking_keys(window).filter(|action| action.shown_keys().is_some()).partition(is_screens);
+    let (screen, global): (Vec<&UiUserAction>, Vec<&UiUserAction>) = screens_keys(window)
+        .into_iter()
+        .filter(|action| action.shown_keys().is_some())
+        .partition(is_screens);
     let cells = |actions: &[&UiUserAction]| -> Vec<UiKeyCells> {
         let cell = |action: &&UiUserAction| {
             [action.shown_keys().unwrap_or_default(), action.title.to_string()]
         };
         actions.iter().map(cell).collect()
     };
+    let is_enter_taken = taking_keys(window).any(|action| action.keys.contains(&UiKeyChord::ENTER));
+    let mut screen = cells(&screen);
+    let is_enter_moved = matches!(window.key_scope(), UiActionScope::Page | UiActionScope::Sidebar);
+    if is_enter_moved && !is_enter_taken {
+        screen.push([UiKeyChord::ENTER.shown.to_string(), MSG_WINDOW_KEYS_ENTER.to_string()]);
+    }
     let half = screen.len().div_ceil(SCREEN_COLUMNS);
-    let columns = [cells(&global), cells(&screen[..half]), cells(&screen[half..])];
+    let columns = [cells(&global), screen[..half].to_vec(), screen[half..].to_vec()];
     let lines = columns.iter().map(Vec::len).max().unwrap_or_default();
     let rows = (0..lines).map(|line| {
         let at = |column: &Vec<UiKeyCells>| column.get(line).cloned().unwrap_or_default();
         columns.iter().flat_map(at).collect()
     });
     let mut list = UiListDescription::of_rows(rows.collect(), FIRST_TARGET);
-    for (heading, title) in list.headings.iter_mut().zip(headings()) {
-        heading.cells = heading.cells.max(u32::try_from(title.chars().count()).unwrap_or(u32::MAX));
-        heading.title = title.to_string();
+    for (at, title) in headings().into_iter().enumerate() {
+        let width = u32::try_from(title.chars().count()).unwrap_or(u32::MAX);
+        let keys = list.headings.get(at).map_or(0, |heading| heading.cells);
+        if let Some(titles) = list.headings.get_mut(at + 1) {
+            titles.cells = titles.cells.max(width.saturating_sub(keys + 1));
+        }
+        if let Some(heading) = list.headings.get_mut(at) {
+            heading.title = title.to_string();
+        }
     }
     list
 }

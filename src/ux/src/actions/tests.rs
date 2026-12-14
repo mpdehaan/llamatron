@@ -12,8 +12,8 @@ use llamatron_strings::text::labels::{
     PageName, MSG_EXPORT_CATEGORIES, MSG_MIDI_EXPORT_CHOICES, MSG_NEW_SET_BUTTON,
 };
 use llamatron_strings::text::window::{
-    ActionTitle, MSG_WINDOW_MENU_APP, MSG_WINDOW_MENU_EDIT, MSG_WINDOW_MENU_FILE,
-    MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW, MSG_WINDOW_NOT_BUILT,
+    ActionTitle, MSG_WINDOW_KEYS_ENTER, MSG_WINDOW_MENU_APP, MSG_WINDOW_MENU_EDIT,
+    MSG_WINDOW_MENU_FILE, MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW, MSG_WINDOW_NOT_BUILT,
 };
 
 use crate::actions::bars::{
@@ -21,20 +21,19 @@ use crate::actions::bars::{
 };
 use crate::actions::menus::{exports, UiMenu, UiMenuEntry, UiSystemItem, MENU_BAR};
 use crate::actions::{
-    action_for, find, standing, taking_keys, UiActionId, UiActionOwner, UiActionStanding,
-    UiUserAction,
+    action_for, find, screens_keys, standing, taking_keys, UiActionId, UiActionOwner,
+    UiActionScope, UiActionStanding, UiUserAction,
 };
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::keys::chords::UiKeyChord;
-use crate::keys::constants::{C, ENTER, F1};
+use crate::keys::constants::{ENTER, F1};
 use crate::subwindows::keys_list::{keys_list, CELLS_A_KEY, KEY_COLUMNS};
 use crate::testing::constants::{TEST_SCENE, TEST_TRACK};
 use crate::testing::live_pages::every_page_window;
 use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::arrange_clipboard::UiEdit;
-use crate::window::cursor_place::UiCursorPlace;
 use crate::window::glass::UiGlassColor;
 use crate::window::input::{UiChosenAction, UiClickCount, UiUserInput};
 use crate::window::UiWindow;
@@ -145,7 +144,9 @@ fn the_keys_list_lists_every_key_once_in_its_column() {
     for (name, window) in every_window() {
         let [global, first, second] = listed_titles(&keys_list(&window));
         let screen: Vec<&String> = first.iter().chain(&second).collect();
-        for action in taking_keys(&window).filter(|action| action.shown_keys().is_some()) {
+        for action in
+            screens_keys(&window).into_iter().filter(|action| action.shown_keys().is_some())
+        {
             let title = action.title.to_string();
             let is_windows = UiActionOwner::Window.actions().iter().any(|own| own.id == action.id);
             let is_screens_key = action.keys.iter().any(|key| {
@@ -163,6 +164,15 @@ fn the_keys_list_lists_every_key_once_in_its_column() {
         titles.dedup();
         assert_eq!(titles.len(), count, "{name}: a key is in the keys list twice");
         assert!(first.len() - second.len() <= 1, "{name}: THIS SCREEN's columns are uneven");
+        let is_enter_listed = screen.iter().any(|title| {
+            title.as_str() == MSG_WINDOW_KEYS_ENTER
+                || screens_keys(&window).iter().any(|action| {
+                    action.keys.contains(&UiKeyChord::ENTER) && action.title == title.as_str()
+                })
+        });
+        if window.key_scope() == UiActionScope::Page {
+            assert!(is_enter_listed, "{name}: ENTER is not listed");
+        }
     }
     assert!(is_esc_listed, "ESC is listed for what it does on a screen");
 }
@@ -181,28 +191,30 @@ fn the_paint_roller_steps_the_glass_through_green_blue_red_and_white() {
     }
 }
 
-/// On Arrange F1's keys list lists Cut, Copy and Delete on a scene's header, and Paste too once something is copied,
-/// the Edit menu's own titles; on its corner, none of them.
+/// On a scene's header F1's keys list lists the Edit menu's Cut, Copy, Paste and Delete, Arrange's own keys though they
+/// act only on a track, such as Mute and Solo, and ENTER, which opens what the cursor is on: every key of the screen
+/// (the user, 2026-12-14).
 #[test]
-fn arranges_keys_list_lists_the_edit_menus_cut_copy_paste_and_delete_where_they_act() {
+fn arranges_keys_list_lists_every_key_of_arrange_on_a_scene() {
     let edit_titles = |reader: &mut UiDescriptionReader| -> Vec<String> {
         let titles = [ActionTitle::CUT, ActionTitle::COPY, ActionTitle::PASTE, ActionTitle::DELETE];
         let listed = keys_listed(reader);
         reader.press(F1);
         listed.into_iter().filter(|title| titles.contains(&title.as_str())).collect()
     };
+    let mut edit = [ActionTitle::CUT, ActionTitle::COPY, ActionTitle::PASTE, ActionTitle::DELETE];
+    edit.sort_unstable();
     let mut reader = on_arranges(TEST_SCENE);
-    assert_eq!(
-        edit_titles(&mut reader),
-        [ActionTitle::CUT, ActionTitle::COPY, ActionTitle::DELETE]
-    );
-    reader.press(C);
-    assert_eq!(
-        edit_titles(&mut reader),
-        [ActionTitle::CUT, ActionTitle::COPY, ActionTitle::PASTE, ActionTitle::DELETE]
-    );
-    assert!(reader.click_place(&UiCursorPlace::Corner, UiClickCount::Single));
-    assert!(edit_titles(&mut reader).is_empty(), "nothing on the corner to edit");
+    let mut on_scene = edit_titles(&mut reader);
+    on_scene.sort();
+    assert_eq!(on_scene, edit);
+    let listed = keys_listed(&mut reader);
+    for title in [ActionTitle::MUTE, ActionTitle::SOLO, MSG_WINDOW_KEYS_ENTER] {
+        assert!(
+            listed.iter().any(|each| each == title),
+            "Arrange's scene header lists {title}: {listed:?}"
+        );
+    }
 }
 
 /// The titles of the keys list's columns, GLOBAL's and THIS SCREEN's two, each a key's title its last cell.
@@ -233,8 +245,10 @@ fn on_arranges(header: &str) -> UiDescriptionReader {
     reader
 }
 
+/// On a track's header the keys list names exactly the keys of Arrange and the window: those that act there, and those
+/// that act elsewhere on Arrange, such as Add clip and Paste, greyed there.
 #[test]
-fn the_keys_list_names_exactly_the_actions_with_keys_that_apply_where_the_cursor_is() {
+fn the_keys_list_names_exactly_the_keys_of_the_screen() {
     let on_track = keys_listed(&mut on_arranges(TEST_TRACK));
     let expected = [
         ActionTitle::INSERT_TRACK,
@@ -250,7 +264,12 @@ fn the_keys_list_names_exactly_the_actions_with_keys_that_apply_where_the_cursor
         ActionTitle::REDO,
         ActionTitle::CUT,
         ActionTitle::COPY,
+        ActionTitle::PASTE,
         ActionTitle::DELETE,
+        ActionTitle::ADD_CLIP,
+        ActionTitle::ADD_PATTERN,
+        ActionTitle::BLANK_PATTERN,
+        MSG_WINDOW_KEYS_ENTER,
         ActionTitle::PLAY,
         ActionTitle::SILENCE,
         ActionTitle::MODE,

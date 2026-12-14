@@ -355,6 +355,33 @@ pub fn taking_keys_from(
     free.map(|(_, action)| action)
 }
 
+/// Every key of the screen shown, each once: those that act where the person is, as `taking_keys` orders them, then the
+/// screen's own built keys that act elsewhere on it, such as Mute on Arrange's corner, and the window's greyed where the
+/// cursor stands, such as Paste with nothing copied.
+pub fn screens_keys(window: &UiWindow) -> Vec<&'static UiUserAction> {
+    let mut listed: Vec<&'static UiUserAction> = taking_keys(window).collect();
+    let scope = window.key_scope();
+    let reached = UiActionOwner::ALL
+        .into_iter()
+        .filter(|owner| owner.is_reached_from(scope) && owner.is_shown(window));
+    let elsewhere =
+        reached.flat_map(|owner| owner.actions().iter().map(move |action| (owner, action)));
+    let elsewhere = elsewhere.filter(|(owner, action)| {
+        let standing = (action.applies)(window);
+        let is_screens = standing == UiActionStanding::Greyed
+            || (standing == UiActionStanding::Absent && *owner != UiActionOwner::Window);
+        action.does.is_some() && is_screens && (action.keyed)(window)
+    });
+    for (_, action) in elsewhere {
+        let is_taken =
+            listed.iter().any(|each| action.keys.iter().any(|key| each.is_pressed_by(key.name)));
+        if !is_taken {
+            listed.push(action);
+        }
+    }
+    listed
+}
+
 /// The action a key, by the tracker's name, does here: the first the keys reach that it presses and that applies.
 pub fn action_for(window: &UiWindow, key: &str) -> Option<&'static UiUserAction> {
     taking_keys(window).find(|action| action.is_pressed_by(key))

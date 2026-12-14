@@ -359,6 +359,12 @@
   text-transform: uppercase;
 }
 
+/* A heading wider than its column reaches over the empty heading beside it, as F1's THIS SCREEN over its first
+   column's keys and titles, Rust leaving the two columns room for it. */
+.table-row.heading .cell {
+  overflow: visible;
+}
+
 /* A table of fields, as the Mod Matrix's lanes: its rows touch, each cell holds a field's value, and the line under it
    says what the cursor's row does. */
 .field-table {

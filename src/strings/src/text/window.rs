@@ -160,6 +160,8 @@ pub const MSG_WINDOW_NO_GROUP: &str = "(no group)";
 /// The headings of F1's keys list: the window's own keys, which work everywhere, and the keys of the page shown.
 pub const MSG_WINDOW_KEYS_GLOBAL: &str = "GLOBAL";
 pub const MSG_WINDOW_KEYS_THIS_SCREEN: &str = "THIS SCREEN";
+/// The keys list's row for ENTER where the page or the sidebar takes it, as on Arrange, where it opens what the cursor is on.
+pub const MSG_WINDOW_KEYS_ENTER: &str = "Open or edit";
 /// What the status says where an item of a sidebar's list is dropped on a place that names nothing of its kind, such
 /// as a scale on a drum track's header.
 pub const MSG_WINDOW_TAKES_NO_ITEM: &str = "nothing here takes a {what}";
