@@ -19,9 +19,7 @@ use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{self, AMP, EFFECTS, LFOS, OSCILLATORS};
 use llamatron_synthesis::effects::{self, EFFECT_BLOCKS};
 use llamatron_synthesis::mixers::{MixerPlace, CHARACTER, MIXER_EFFECT_BLOCKS, MUTE, VOLUME};
-use llamatron_synthesis::synth::amp;
 use llamatron_synthesis::synth::matrix::settings::MatrixRoute;
-use llamatron_synthesis::synth::matrix::{self, MATRIX_SLOTS};
 use llamatron_synthesis::synth::modulators::LFO_COUNT;
 use llamatron_synthesis::synth::sound::block::{EffectBlock, BYPASS, EFFECT};
 use llamatron_synthesis::synth::sound::modulator_slot::{ModulatorSlot, MODULATOR};
@@ -30,10 +28,10 @@ use llamatron_synthesis::synth::sound::settings::{
 };
 use llamatron_synthesis::synth::sound::{part_type_setting, ENVELOPE_PARTS};
 use llamatron_synthesis::synth::text::MSG_PART_HEADINGS;
+use llamatron_synthesis::synth::{amp, matrix};
 
 use crate::document::addressed::{AddressedObject as _, SettingRows as _, SharedRows};
 use crate::document::addresses::InstrumentRef;
-use crate::document::matrix_columns::matrix_columns;
 use crate::document::settings::named_in;
 use crate::document::sound_addresses::{
     item_labels, kit_of, plays_a_kit, FieldLabels, SoundItemRef, SoundOwner, SoundRef,
@@ -241,7 +239,8 @@ impl SoundPage {
                 (Vec::new(), self.effect_columns(document, EFFECT_BLOCKS as usize))
             }
             SoundTabKind::Modulators => (Vec::new(), self.modulator_columns(document)),
-            SoundTabKind::Matrix => (Vec::new(), matrix_route_columns()),
+            // The Mod Matrix is a table of its lanes, `matrix_lanes`.
+            SoundTabKind::Matrix => (Vec::new(), Vec::new()),
         };
         SoundTab { label: kind.label().to_string(), top, columns }
     }
@@ -577,17 +576,6 @@ impl SoundPage {
 /// A voice part's row by its place among the part's rows.
 fn row_of(columns: &[VisibleColumn], key: RowIndex) -> Option<&VisibleRow> {
     columns.iter().flat_map(|column| &column.rows).find(|row| row.key == key)
-}
-
-/// The Mod Matrix's routes as plain columns, a column for each of a route's settings the table shows, a row a lane.
-fn matrix_route_columns() -> Vec<SoundColumn> {
-    let lanes = 1..=MATRIX_SLOTS as usize;
-    let route_column = |each: crate::document::matrix_columns::MatrixColumn| {
-        let rows =
-            lanes.clone().map(|number| field(SoundRow::Route { number, setting: each.setting }));
-        column(Some(each.heading.to_string()), rows.collect())
-    };
-    matrix_columns().into_iter().map(route_column).collect()
 }
 
 /// What plays into a submixer, counted from 1: its instruments by their tracks' names, the first few named and the

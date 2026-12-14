@@ -12,7 +12,7 @@ use crate::actions::UiActionId;
 use crate::description::button_bar::UiBarButton;
 use crate::description::envelope::UiEnvelopeDrawing;
 use crate::description::grid::UiCharacterGrid;
-use crate::description::list::UiListDescription;
+use crate::description::list::{UiListDescription, UiListHeading};
 use crate::window::cursor_place::{UiCursorPlace, UiFieldName};
 use crate::window::targets::UiTargetId;
 
@@ -35,6 +35,7 @@ pub struct UiDetailsDescription {
     pub cursor: Option<UiTargetId>,
     pub buttons: Vec<UiBarButton>,
     pub button_cursor: Option<UiActionId>,
+    pub table: Option<UiFieldTable>,
 }
 
 /// A section of a page that opens and closes, as each of the draws' does: its title, whether it is open, and its lines
@@ -68,19 +69,26 @@ impl UiDetailsDescription {
             };
             column.fields.iter().map(named)
         }));
+        let cells = self.table.iter().flat_map(UiFieldTable::named_cells);
+        places.extend(cells.map(|(name, field)| (field.target, UiCursorPlace::Field(name))));
         places
     }
 
-    /// Every field of the chosen tab, group by group and column by column.
+    /// Every field of the chosen tab, group by group and column by column, then the table's, row by row.
     pub fn fields(&self) -> impl Iterator<Item = &UiFieldDescription> {
-        self.groups.iter().flat_map(|group| &group.columns).flat_map(|column| &column.fields)
+        let columns = self.groups.iter().flat_map(|group| &group.columns);
+        let cells = self.table.iter().flat_map(UiFieldTable::named_cells);
+        columns.flat_map(|column| &column.fields).chain(cells.map(|(_, field)| field))
     }
 
     /// The field with a name.
     pub fn field(&self, name: &UiFieldName) -> Option<&UiFieldDescription> {
         let columns = self.groups.iter().flat_map(|group| &group.columns);
         let mut headed = columns.filter(|column| column.heading == name.heading);
-        headed.find_map(|column| column.fields.iter().find(|field| field.label == name.label))
+        let in_columns =
+            headed.find_map(|column| column.fields.iter().find(|field| field.label == name.label));
+        let mut cells = self.table.iter().flat_map(UiFieldTable::named_cells);
+        in_columns.or_else(|| cells.find(|(each, _)| each == name).map(|(_, field)| field))
     }
 
     /// Open a closed section, or close an open one, by its title; false where the page has no section by that title.
@@ -215,7 +223,8 @@ pub struct UiColumnGroupDescription {
 /// A column of fields under an optional heading, with its measure; as the tracker draws it, some of its fields may
 /// stand above its heading (an effect's choice above the heading of its first column of settings), and blank lines at
 /// its top, so that its heading stands beside a heading lower in the column before it; and, under its fields, the
-/// drawing of the envelope or the light its fields set, where it has one.
+/// drawing of the envelope or the light its fields set, where it has one; and the box it stands in, where it stands in
+/// one.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiColumnDescription {
@@ -225,6 +234,7 @@ pub struct UiColumnDescription {
     pub fields_above_heading: u32,
     pub blank_lines_above: u32,
     pub envelope: Option<UiEnvelopeDrawing>,
+    pub frame: UiColumnFrame,
 }
 
 /// A column's widths in character cells: its longest label, and its widest possible value with its source.
@@ -358,4 +368,52 @@ impl PartialEq for UiFieldEdit {
             _ => false,
         }
     }
+}
+
+/// A table of fields, as the Mod Matrix's lanes: each column's heading over it, as wide in character cells as its widest
+/// value; its labels' width; and its rows.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct UiFieldTable {
+    pub columns: Vec<UiListHeading>,
+    pub label_cells: u32,
+    pub rows: Vec<UiFieldTableRow>,
+}
+
+/// A row of a table of fields: its label, a field under each column it has one in, and what the row does, said under
+/// the table while the cursor is on it.
+#[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct UiFieldTableRow {
+    pub label: String,
+    pub cells: Vec<Option<UiFieldDescription>>,
+    pub remark: Option<String>,
+}
+
+impl UiFieldTable {
+    /// Whether one of its fields has a name.
+    pub fn has(&self, name: &UiFieldName) -> bool {
+        self.named_cells().any(|(each, _)| each == *name)
+    }
+
+    /// Each field of the table, row by row, by its column's heading and its own label.
+    pub fn named_cells(&self) -> impl Iterator<Item = (UiFieldName, &UiFieldDescription)> {
+        self.rows.iter().flat_map(|row| {
+            let cells = self.columns.iter().zip(&row.cells);
+            cells.filter_map(|(column, cell)| {
+                let field = cell.as_ref()?;
+                let heading = Some(column.title.clone());
+                Some((UiFieldName { heading, label: field.label.clone() }, field))
+            })
+        })
+    }
+}
+
+/// The box a column stands in: none; one of its own, as an effect block's or a Modulators slot's; or the box of the
+/// column before it, as one more column of the same effect.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UiColumnFrame {
+    Unboxed,
+    Boxed,
+    Joined,
 }

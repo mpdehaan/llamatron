@@ -39,3 +39,7 @@ pub const NEW_SET_FILE: &str = "saved_new_set";
 pub const KIT_TRACK: &str = "drums";
 pub const CHOSEN_VOICE: usize = 3;
 pub const RENAMED_VOICE: &str = "deep snare";
+/// The tests' set's track whose instrument's Mod Matrix routes a lane, and the lane, by its place from 0, whose Source
+/// the tests step onto a MIDI CC.
+pub const MATRIX_TRACK: &str = "lead";
+pub const MATRIX_LANE: usize = 1;

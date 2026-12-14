@@ -2,19 +2,28 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A track's Instrument side: a kit's voices' names on its Oscillators tab, the voice the cursor goes to chosen with its
-//! settings beside, ENTER renaming it and `Bksp` giving back its slot's name; and Reset part putting back the part under
-//! the cursor after asking.
+//! settings beside, ENTER renaming it and `Bksp` giving back its slot's name; the Mod Matrix's table; effect blocks and
+//! Modulators slots in boxes; and Reset part
+//! putting back the part under the cursor after asking.
 
+use llamatron_session::document::matrix_columns::matrix_columns;
 use llamatron_session::drawing::PICKED_MARK;
 use llamatron_strings::labels::MSG_INSTRUMENT_SIDE;
 use llamatron_strings::messages::MSG_RESET_QUESTION;
-use llamatron_strings::synths::{MSG_FILTER_TAB, MSG_INSTRUMENT_SETTINGS_TAB, MSG_OSCILLATORS_TAB};
+use llamatron_strings::synths::{
+    MSG_FILTER_TAB, MSG_FX_TAB, MSG_INSTRUMENT_SETTINGS_TAB, MSG_LFOS_TAB, MSG_MATRIX_TAB,
+    MSG_MIDI_CC_CHOICE, MSG_OSCILLATORS_TAB,
+};
 use llamatron_strings::{fill, named};
 
-use crate::description::details::{UiFieldControl, UiFieldDescription, UiFieldEdit};
+use crate::description::details::{
+    UiColumnFrame, UiFieldControl, UiFieldDescription, UiFieldEdit, UiFieldTable,
+};
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::keys::constants::{BACKSPACE, CTRL_Z, ENTER, R, RIGHT_BRACKET};
-use crate::testing::constants::{CHOSEN_VOICE, KIT_TRACK, RENAMED_VOICE, TEST_TRACK};
+use crate::keys::constants::{BACKSPACE, CTRL_Z, DOWN, ENTER, ESCAPE, R, RIGHT, RIGHT_BRACKET, UP};
+use crate::testing::constants::{
+    CHOSEN_VOICE, KIT_TRACK, MATRIX_LANE, MATRIX_TRACK, RENAMED_VOICE, TEST_TRACK,
+};
 use crate::testing::UiDescriptionReader;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::UiClickCount;
@@ -166,4 +175,107 @@ fn reset_part_on_a_kits_voice_gives_it_back_as_its_slot_starts() {
     assert_eq!(dialog_title(&reader), Some(asked));
     reader.press(ENTER);
     assert_eq!(chosen_name(&reader), slot_name, "the voice is as its slot starts, its name too");
+}
+
+/// The table the page shows.
+fn table(reader: &UiDescriptionReader) -> UiFieldTable {
+    reader.details().and_then(|page| page.table.clone()).expect("the page shows a table")
+}
+
+/// The label of the field of a table's row under a column, by its place from 0 in each.
+fn cell_label(table: &UiFieldTable, row: usize, column: usize) -> String {
+    let cell = table.rows.get(row).and_then(|row| row.cells.get(column)?.clone());
+    cell.map(|field| field.label).unwrap_or_default()
+}
+
+/// Where the cursor is, by its column's heading and its label.
+fn cursor_name(reader: &UiDescriptionReader) -> Option<(Option<String>, String)> {
+    match reader.cursor()? {
+        UiCursorPlace::Field(name) => Some((name.heading, name.label)),
+        _ => None,
+    }
+}
+
+#[test]
+fn the_mod_matrix_is_a_table_of_lanes_under_their_headings_that_the_arrows_cross() {
+    let mut reader = open_instrument_tab(MATRIX_TRACK, MSG_MATRIX_TAB);
+    let shown = table(&reader);
+    let headings: Vec<String> = shown.columns.iter().map(|column| column.title.clone()).collect();
+    let declared: Vec<String> =
+        matrix_columns().iter().map(|column| column.heading.to_string()).collect();
+    assert_eq!(headings, declared, "a heading over each column");
+    let lanes: Vec<&str> = shown.rows.iter().map(|row| row.label.as_str()).collect();
+    assert!(
+        lanes.iter().enumerate().all(|(at, label)| *label == (at + 1).to_string()),
+        "{lanes:?}"
+    );
+
+    let source = cell_label(&shown, 0, 0);
+    assert!(reader.click(&source, UiClickCount::Single));
+    // A click on a choice opens its picker, which ESC closes, the cursor staying on it.
+    reader.press(ESCAPE);
+    assert!(table(&reader).rows[0].remark.is_some(), "the lane says what it does");
+    reader.press(RIGHT);
+    assert_eq!(cursor_name(&reader), Some((Some(headings[1].clone()), cell_label(&shown, 0, 1))));
+    reader.press(DOWN);
+    assert_eq!(cursor_name(&reader), Some((Some(headings[1].clone()), cell_label(&shown, 1, 1))));
+    reader.press(UP);
+    reader.press(UP);
+    assert!(
+        matches!(reader.cursor(), Some(UiCursorPlace::Tab(_))),
+        "Up from the first lane reaches the tabs"
+    );
+}
+
+#[test]
+fn a_lanes_source_stepped_onto_midi_cc_adds_the_row_holding_its_number() {
+    let mut reader = open_instrument_tab(MATRIX_TRACK, MSG_MATRIX_TAB);
+    let shown = table(&reader);
+    let lane_source = cell_label(&shown, MATRIX_LANE, 0);
+    assert!(reader.click(&lane_source, UiClickCount::Single));
+    reader.press(ESCAPE);
+    let rows = shown.rows.len();
+    let is_midi_cc =
+        |reader: &UiDescriptionReader| reader.value(&lane_source) == Some(MSG_MIDI_CC_CHOICE);
+    for _ in 0..rows * rows {
+        if is_midi_cc(&reader) {
+            break;
+        }
+        reader.press(RIGHT_BRACKET);
+    }
+    assert!(is_midi_cc(&reader), "] steps the Source onto MIDI CC");
+    let grown = table(&reader);
+    assert_eq!(grown.rows.len(), rows + 1, "a row under the lane holds its CC");
+    assert_eq!(grown.rows[MATRIX_LANE + 1].label, "", "the CC's row has no number");
+    reader.press(DOWN);
+    let cc = cell_label(&grown, MATRIX_LANE + 1, 0);
+    assert_eq!(
+        cursor_name(&reader),
+        Some((Some(shown.columns[0].title.clone()), cc)),
+        "Down reaches the CC's number"
+    );
+}
+
+/// The boxes the columns of the page's groups stand in, group by group.
+fn frames(reader: &UiDescriptionReader) -> Vec<Vec<UiColumnFrame>> {
+    let groups = reader.details().map(|page| page.groups.clone()).unwrap_or_default();
+    groups.iter().map(|group| group.columns.iter().map(|column| column.frame).collect()).collect()
+}
+
+#[test]
+fn each_effect_block_and_modulators_slot_stands_in_a_box_of_its_own() {
+    let mut reader = open_instrument_tab(TEST_TRACK, MSG_FX_TAB);
+    let effects: Vec<UiColumnFrame> = frames(&reader).concat();
+    // The first effect block opens a box; any further columns of an effect join it.
+    assert_eq!(effects.first(), Some(&UiColumnFrame::Boxed), "{effects:?}");
+    assert!(!effects.contains(&UiColumnFrame::Unboxed), "{effects:?}");
+    assert!(reader.click(MSG_LFOS_TAB, UiClickCount::Single));
+    let slots: Vec<UiColumnFrame> = frames(&reader).concat();
+    assert!(
+        !slots.is_empty() && slots.iter().all(|frame| *frame == UiColumnFrame::Boxed),
+        "{slots:?}"
+    );
+    assert!(reader.click(MSG_FILTER_TAB, UiClickCount::Single));
+    let filter: Vec<UiColumnFrame> = frames(&reader).concat();
+    assert!(filter.iter().all(|frame| *frame == UiColumnFrame::Unboxed), "{filter:?}");
 }

@@ -10,6 +10,7 @@ pub mod details;
 pub mod generator_page;
 pub mod listed_generators;
 pub mod lists;
+pub mod matrix_table;
 pub mod mixers_page;
 pub mod pages;
 pub mod set_page;

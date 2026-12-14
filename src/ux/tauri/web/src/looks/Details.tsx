@@ -4,7 +4,9 @@
 // The details look on the glass, its caption standing above the glass on a strip of its own: first the object's sides
 // and tabs; then the tab box, as tall as what its tab shows where the glass has the room and else scrolling up and
 // down inside it, plain text arrows at its right where it holds more (answer 1126), holding what the chosen tab holds:
-// a list such as a clip's patterns, sections that open and close, its column groups top to bottom from the left, as
+// a list such as a clip's patterns, sections that open and close, its column groups top to bottom from the left, an
+// effect block's or a Modulators slot's columns in a box of their own, a
+// table of fields such as the Mod Matrix's, as
 // tall as the page's tallest tab's so that nothing under them moves from tab to tab, and two blank lines under them a
 // drawing as the terminal draws it, as a scale's keyboard; two blank lines under the tab box, the page's own buttons,
 // drawn as its tabs are, such as Listen and Stop, the one the keys' cursor is on ringed. A column is a grid whose
@@ -14,6 +16,7 @@ import { ButtonBar } from '../widgets/ButtonBar';
 import { CharacterGrid } from '../widgets/CharacterGrid';
 import { ColumnRow } from '../widgets/ColumnRow';
 import { FieldRow } from '../widgets/FieldRow';
+import { FieldTable } from '../widgets/FieldTable';
 import { GlassTable } from '../widgets/GlassTable';
 import { GlassTabs } from '../widgets/GlassTabs';
 import { ScrollArrows } from '../widgets/ScrollBox';
@@ -36,6 +39,18 @@ function Column({ column, cursor }: { column: UiColumnDescription; cursor: UiTar
   );
 }
 
+/** A group's columns in the runs that stand side by side: each unboxed column alone, and each boxed column with the
+ * columns joined to its box after it, so that a box is shown or hidden whole. */
+function boxes(columns: UiColumnDescription[]): UiColumnDescription[][] {
+  const runs: UiColumnDescription[][] = [];
+  for (const column of columns) {
+    const last = runs[runs.length - 1];
+    if (column.frame === 'Joined' && last) last.push(column);
+    else runs.push([column]);
+  }
+  return runs;
+}
+
 export function Details({ details }: { details: UiDetailsDescription }) {
   const box = useCursorInView(details.cursor);
   const frame = useOverflowMark();
@@ -53,13 +68,22 @@ export function Details({ details }: { details: UiDetailsDescription }) {
             <div class="tab-groups" style={{ '--tab-rows': details.tab_box.rows }}>
               {details.groups.map((group) => (
                 <ColumnRow>
-                  {group.columns.map((column) => (
-                    <Column column={column} cursor={details.cursor} />
-                  ))}
+                  {boxes(group.columns).map((run) =>
+                    run[0].frame === 'Unboxed' ? (
+                      <Column column={run[0]} cursor={details.cursor} />
+                    ) : (
+                      <div class="column-box">
+                        {run.map((column) => (
+                          <Column column={column} cursor={details.cursor} />
+                        ))}
+                      </div>
+                    ),
+                  )}
                 </ColumnRow>
               ))}
             </div>
           )}
+          {details.table && <FieldTable table={details.table} cursor={details.cursor} />}
           {details.grid && <CharacterGrid grid={details.grid} />}
         </div>
         <ScrollArrows />

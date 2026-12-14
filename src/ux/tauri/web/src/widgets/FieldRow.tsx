@@ -9,7 +9,7 @@ import { ICONS, Icon } from '../icons';
 import { Gauge } from './Gauge';
 import { Toggle } from './Toggle';
 
-function Value({ field }: { field: UiFieldDescription }) {
+export function Value({ field }: { field: UiFieldDescription }) {
   const control: UiFieldControl = field.control;
   switch (control.kind) {
     case 'Gauge':

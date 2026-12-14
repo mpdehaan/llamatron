@@ -6,9 +6,11 @@
 //! across to the band above or below: to its nearest field that overlaps the field across, else to its nearest field
 //! (as Up from Transpose reaches the track's Name), never to another column of the field's own band; Left
 //! and Right first to the nearest field on the field's own line, and only where none stands there, to the row nearest
-//! it in the column beside it in its band, so that a column shorter than its neighbour is still reached.
+//! it in the column beside it in its band, so that a column shorter than its neighbour is still reached. In a table of
+//! fields, Left and Right go along the row to the next field, and Up and Down to the nearest row with a field in the same
+//! column.
 
-use crate::description::details::{UiColumnDescription, UiDetailsDescription};
+use crate::description::details::{UiColumnDescription, UiDetailsDescription, UiFieldTable};
 use crate::keys::constants::{DOWN, LEFT, RIGHT, UP};
 use crate::window::constants::CELLS_UNIT;
 use crate::window::cursor_place::UiFieldName;
@@ -90,6 +92,9 @@ pub fn field_toward(
     name: &UiFieldName,
     key: &str,
 ) -> Option<UiFieldName> {
+    if let Some(table) = details.table.as_ref().filter(|table| table.has(name)) {
+        return table_toward(table, name, key);
+    }
     let boxes = field_boxes(details);
     let from = boxes.iter().find(|each| each.name == *name)?;
     let is_down = key == DOWN;
@@ -142,4 +147,25 @@ fn beside_in_band(
     let beside: &UiColumnDescription = columns.get(column?)?;
     let nearest = beside.fields.get(from.row).or_else(|| beside.fields.last())?;
     Some(beside.name_of(nearest))
+}
+
+/// The field of a table an arrow moves the cursor to from a named field of it; none at the table's edge that way.
+fn table_toward(table: &UiFieldTable, name: &UiFieldName, key: &str) -> Option<UiFieldName> {
+    let heading = |column: usize| table.columns.get(column).map(|each| each.title.clone());
+    let named = |row: usize, column: usize| {
+        let field = table.rows.get(row)?.cells.get(column)?.as_ref()?;
+        Some(UiFieldName { heading: heading(column), label: field.label.clone() })
+    };
+    let (row, column) = table.rows.iter().enumerate().find_map(|(row, each)| {
+        let column =
+            (0..each.cells.len()).find(|column| named(row, *column).as_ref() == Some(name))?;
+        Some((row, column))
+    })?;
+    match key {
+        UP => (0..row).rev().find_map(|above| named(above, column)),
+        DOWN => (row + 1..table.rows.len()).find_map(|below| named(below, column)),
+        LEFT => (0..column).rev().find_map(|before| named(row, before)),
+        RIGHT => (column + 1..table.columns.len()).find_map(|after| named(row, after)),
+        _ => None,
+    }
 }

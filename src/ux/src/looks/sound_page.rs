@@ -3,24 +3,27 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A track's Instrument side drawn from the open set: the instrument's tabs and each part of its sound, each tab's rows
 //! as the session places them: a kit's voices' names, the voice the cursor was last on marked and its settings beside,
-//! each renamed by ENTER and given back its slot's name by `Bksp`; the rest as plain fields until the tabs' own widgets
-//! are built (the Mod Matrix's table, effect blocks drawn as boxes, the envelopes' drawings); and the rows of any
-//! built-in sound's tab as plain fields.
+//! each renamed by ENTER and given back its slot's name by `Bksp`; the Mod Matrix as a table (`matrix_table`); the rest
+//! as plain fields, each effect block and Modulators slot in a box of its own, until the envelopes' drawings are built;
+//! and the rows of any built-in sound's tab as plain fields.
 
 use llamatron_model::objects::instrument_owner::InstrumentOwner;
-use llamatron_session::document::sound_addresses::voice_name;
+use llamatron_session::document::sound_addresses::{voice_name, FieldLabels};
 use llamatron_session::document::sound_tabs::{
-    SoundColumn, SoundField, SoundPage, SoundRow, SoundTab,
+    SoundColumn, SoundField, SoundPage, SoundRow, SoundTab, SoundTabKind,
 };
 use llamatron_session::document::Document;
 use llamatron_session::drawing::PICKED_MARK;
 use llamatron_strings::text::window::MSG_WINDOW_INSTRUMENT_CAPTION;
 use llamatron_strings::{fill, named};
 
-use crate::description::details::{UiDetailsDescription, UiFieldEdit, UiPageColor, UiPageStripe};
-use crate::looks::details::{
-    describe_shown_page, UiShownColumn, UiShownPage, UiShownRow, UiShownTab, UiSides,
+use crate::description::details::{
+    UiColumnFrame, UiDetailsDescription, UiFieldEdit, UiPageColor, UiPageStripe,
 };
+use crate::looks::details::{
+    describe_shown_page, UiShownColumn, UiShownPage, UiShownRow, UiShownTab, UiShownTable, UiSides,
+};
+use crate::looks::matrix_table::matrix_table;
 use crate::looks::track_page::TRACK_SIDES;
 
 /// A track's Instrument side on the tab of a title, else on its first, a kit's voice of a number from 1 chosen; None
@@ -38,6 +41,9 @@ pub fn describe_instrument_side(
     let every_tab: Vec<SoundTab> =
         kinds.iter().map(|kind| page.tab(document, *kind, kit_voice)).collect();
     let tab = every_tab.get(chosen)?;
+    let matrix = kinds.contains(&SoundTabKind::Matrix).then(|| matrix_table(document, &page));
+    let matrix_lines = matrix.as_ref().map_or(0, UiShownTable::lines);
+    let table = matrix.filter(|_| kinds.get(chosen) == Some(&SoundTabKind::Matrix));
     let chosen_voice = Some(page.chosen_voice(kit_voice));
     let tabs = kinds.iter().map(|kind| UiShownTab {
         title: kind.label().to_string(),
@@ -51,7 +57,8 @@ pub fn describe_instrument_side(
         chosen,
         top: shown_rows(document, &page, &tab.top, chosen_voice),
         columns: shown_columns(document, &page, &tab.columns, chosen_voice),
-        tab_lines: tallest_lines(&every_tab),
+        table,
+        tab_lines: tallest_lines(&every_tab).max(matrix_lines),
     };
     Some(describe_shown_page(page, document))
 }
@@ -85,6 +92,11 @@ pub fn shown_columns(
         rows: shown_rows(document, page, &column.fields, chosen_voice),
         fields_above_heading: lines(column.fields_above_heading),
         blank_lines_above: lines(column.blank_lines_above),
+        frame: match (column.is_boxed, column.is_joined) {
+            (true, true) => UiColumnFrame::Joined,
+            (true, false) => UiColumnFrame::Boxed,
+            (false, _) => UiColumnFrame::Unboxed,
+        },
     };
     columns.iter().map(shown).collect()
 }
@@ -107,12 +119,22 @@ pub fn shown_rows(
         if let Some((label, text)) = page.fixed_row(document, field.row) {
             return Some(UiShownRow::Fixed { label, text });
         }
-        let facts = page.row_facts(document, field.row)?;
-        let label = page.labels(field.row, &facts).shown;
-        let edit = page
-            .edit(document, field.row)
-            .map(|(rows, setting)| UiFieldEdit::Setting { rows, setting });
-        Some(UiShownRow::Row { facts: Box::new(facts), label, edit })
+        setting_row(document, page, field.row, |labels| labels.shown)
     };
     fields.iter().filter_map(shown).collect()
+}
+
+/// A row of a setting of a sound's tab, under the label one of its labels gives, changed through its rows; none where
+/// the sound has no such row.
+pub fn setting_row(
+    document: &Document,
+    page: &SoundPage,
+    row: SoundRow,
+    label: fn(FieldLabels) -> String,
+) -> Option<UiShownRow> {
+    let facts = page.row_facts(document, row)?;
+    let label = label(page.labels(row, &facts));
+    let edit =
+        page.edit(document, row).map(|(rows, setting)| UiFieldEdit::Setting { rows, setting });
+    Some(UiShownRow::Row { facts: Box::new(facts), label, edit })
 }

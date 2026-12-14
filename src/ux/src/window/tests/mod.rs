@@ -1285,12 +1285,8 @@ fn the_mod_matrixs_polarity_column_is_headed_polarity() {
     assert!(window.open(UiPageAddress::Track { track: TEST_TRACK.to_string() }));
     window.trail.top_mut().tab = Some(llamatron_strings::synths::MSG_MATRIX_TAB.to_string());
     let page = shown_details(&mut window).expect("the Instrument side");
-    let headings: Vec<String> = page
-        .groups
-        .iter()
-        .flat_map(|group| &group.columns)
-        .filter_map(|column| column.heading.clone())
-        .collect();
+    let columns = page.table.iter().flat_map(|table| &table.columns);
+    let headings: Vec<String> = columns.map(|column| column.title.clone()).collect();
     let polarity = "Polarity";
     assert!(headings.iter().any(|heading| heading == polarity), "{headings:?}");
 }

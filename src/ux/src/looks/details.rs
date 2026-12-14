@@ -19,10 +19,12 @@ use llamatron_session::document::Document;
 use llamatron_strings::{fill, labels, named};
 
 use crate::description::details::{
-    UiColumnDescription, UiColumnGroupDescription, UiColumnMeasure, UiDetailsDescription,
-    UiFieldChoice, UiFieldChoices, UiFieldControl, UiFieldDescription, UiFieldEdit, UiPageColor,
-    UiPageStripe, UiTabBoxMeasure, UiTabLabel, UiTextArea,
+    UiColumnDescription, UiColumnFrame, UiColumnGroupDescription, UiColumnMeasure,
+    UiDetailsDescription, UiFieldChoice, UiFieldChoices, UiFieldControl, UiFieldDescription,
+    UiFieldEdit, UiFieldTable, UiFieldTableRow, UiPageColor, UiPageStripe, UiTabBoxMeasure,
+    UiTabLabel, UiTextArea,
 };
+use crate::description::list::UiListHeading;
 use crate::looks::tab_ids::tab_id;
 use crate::window::targets::UiTargetId;
 
@@ -162,6 +164,7 @@ fn describe_on_side<T: SettingRows + ?Sized>(
         cursor,
         buttons: Vec::new(),
         button_cursor: None,
+        table: None,
     }
 }
 
@@ -455,6 +458,7 @@ fn column_of(heading: Option<&str>, fields: Vec<UiFieldDescription>) -> UiColumn
         fields_above_heading: 0,
         blank_lines_above: 0,
         envelope: None,
+        frame: UiColumnFrame::Unboxed,
     }
 }
 
@@ -490,13 +494,14 @@ pub enum UiShownRow {
     Named { label: String, text: String, edit: UiFieldEdit },
 }
 
-/// A column of fields under its heading, some above it where the page stands them there, and blank lines above it so
-/// that its heading stands beside one lower in the column before it.
+/// A column of fields under its heading, some above it where the page stands them there, blank lines above it so that
+/// its heading stands beside one lower in the column before it, and the box it stands in.
 pub struct UiShownColumn {
     pub heading: Option<String>,
     pub rows: Vec<UiShownRow>,
     pub fields_above_heading: u32,
     pub blank_lines_above: u32,
+    pub frame: UiColumnFrame,
 }
 
 /// A tab of such a page, by its title, and whether it starts a group of tabs.
@@ -506,8 +511,9 @@ pub struct UiShownTab {
 }
 
 /// A page whose chosen tab's fields are worked out before it is described, such as a sound's: its stripe, its sides
-/// where it has them, its tabs and the one shown, that tab's fields above its columns and its columns, and the lines
-/// its tallest tab takes, which its tab box keeps on every tab so that the buttons under it never move.
+/// where it has them, its tabs and the one shown, that tab's fields above its columns, its columns and its table where
+/// it is one, and the lines its tallest tab takes, which its tab box keeps on every tab so that the buttons under it never
+/// move.
 pub struct UiShownPage {
     pub stripe: UiPageStripe,
     pub sides: Option<UiSides>,
@@ -515,7 +521,33 @@ pub struct UiShownPage {
     pub chosen: usize,
     pub top: Vec<UiShownRow>,
     pub columns: Vec<UiShownColumn>,
+    pub table: Option<UiShownTable>,
     pub tab_lines: u32,
+}
+
+/// The lines a table of fields takes beyond its rows: its heading over them and the line under them.
+const TABLE_EDGE_LINES: usize = 2;
+
+/// A table of fields worked out before it is described: each column's heading and width, the width of its rows'
+/// labels, and its rows.
+pub struct UiShownTable {
+    pub columns: Vec<UiListHeading>,
+    pub label_cells: u32,
+    pub rows: Vec<UiShownTableRow>,
+}
+
+/// A row of such a table: its label, a field under each column it has one in, and what it does.
+pub struct UiShownTableRow {
+    pub label: String,
+    pub cells: Vec<Option<UiShownRow>>,
+    pub remark: Option<String>,
+}
+
+impl UiShownTable {
+    /// The lines the table takes: its heading, its rows and the line under them that says what the cursor's row does.
+    pub fn lines(&self) -> u32 {
+        u32::try_from(self.rows.len() + TABLE_EDGE_LINES).unwrap_or(u32::MAX)
+    }
 }
 
 /// The page as the open set shows it, the cursor on the tab shown; a column that shows nothing left out.
@@ -535,7 +567,9 @@ pub fn describe_shown_page(page: UiShownPage, document: &Document) -> UiDetailsD
     };
     let tabs: Vec<UiTabLabel> = page.tabs.iter().enumerate().filter_map(label).collect();
     let groups = shown_groups(&page, document, &mut numbers);
-    let rows = groups_lines(&groups).max(page.tab_lines);
+    let table = page.table.as_ref().map(|table| shown_table(table, document, &mut numbers));
+    let table_lines = page.table.as_ref().map_or(0, UiShownTable::lines);
+    let rows = (groups_lines(&groups) + table_lines).max(page.tab_lines);
     let cursor = tabs.iter().find(|tab| tab.is_chosen).map(|tab| tab.target);
     UiDetailsDescription {
         stripe: page.stripe,
@@ -549,6 +583,29 @@ pub fn describe_shown_page(page: UiShownPage, document: &Document) -> UiDetailsD
         cursor,
         buttons: Vec::new(),
         button_cursor: None,
+        table,
+    }
+}
+
+/// A table's fields, row by row.
+fn shown_table(
+    table: &UiShownTable,
+    document: &Document,
+    numbers: &mut UiDetailsNumbers,
+) -> UiFieldTable {
+    let mut row = |shown: &UiShownTableRow| UiFieldTableRow {
+        label: shown.label.clone(),
+        cells: shown
+            .cells
+            .iter()
+            .map(|cell| Some(shown_field(cell.as_ref()?, document, numbers)))
+            .collect(),
+        remark: shown.remark.clone(),
+    };
+    UiFieldTable {
+        columns: table.columns.clone(),
+        label_cells: table.label_cells,
+        rows: table.rows.iter().map(&mut row).collect(),
     }
 }
 
@@ -569,6 +626,7 @@ fn shown_groups(
         columns.push(UiColumnDescription {
             fields_above_heading: shown.fields_above_heading,
             blank_lines_above: shown.blank_lines_above,
+            frame: shown.frame,
             ..column_of(shown.heading.as_deref(), fields)
         });
     }
@@ -582,7 +640,16 @@ fn shown_fields(
     document: &Document,
     numbers: &mut UiDetailsNumbers,
 ) -> Vec<UiFieldDescription> {
-    let mut field = |row: &UiShownRow| match row {
+    rows.iter().map(|row| shown_field(row, document, numbers)).collect()
+}
+
+/// The field of a shown row, under its label.
+fn shown_field(
+    row: &UiShownRow,
+    document: &Document,
+    numbers: &mut UiDetailsNumbers,
+) -> UiFieldDescription {
+    match row {
         UiShownRow::Row { facts, label, edit } => UiFieldDescription {
             label: label.clone(),
             ..field_of(facts, document, numbers.target(), edit.clone())
@@ -605,6 +672,5 @@ fn shown_fields(
             is_locked: false,
             edit: Some(edit.clone()),
         },
-    };
-    rows.iter().map(&mut field).collect()
+    }
 }

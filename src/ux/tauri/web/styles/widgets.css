@@ -185,8 +185,18 @@
   overflow: hidden;
 }
 
-.column[hidden] {
+.column[hidden],
+.column-box[hidden] {
   display: none;
+}
+
+/* An effect block's or a Modulators slot's columns, framed as the text UI boxes them, a cell of room inside each side. */
+.column-box {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--glass-column-gap);
+  padding: 0 var(--glass-cell);
+  border: var(--hairline) solid var(--glass-ink);
 }
 
 .column {
@@ -226,6 +236,7 @@
 /* The cursor's row or cell, wherever it stands on the glass: inverted, its text amber. */
 .field.cursor,
 .table-row.cursor,
+.field-cell.cursor,
 .arrange-grid .cursor {
   background: var(--glass-ink);
   color: var(--amber-light);
@@ -341,6 +352,23 @@
 
 .table-row.heading {
   text-transform: uppercase;
+}
+
+/* A table of fields, as the Mod Matrix's lanes: its rows touch, each cell holds a field's value, and the line under it
+   says what the cursor's row does. */
+.field-table {
+  width: max-content;
+}
+
+.field-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--glass-cell);
+}
+
+.table-remark {
+  height: var(--glass-line);
+  white-space: pre;
 }
 
 .table-row .cell {
