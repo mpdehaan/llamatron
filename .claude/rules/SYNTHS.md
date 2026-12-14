@@ -21,6 +21,8 @@ Where a costlier algorithm sounds better, Claude *should* choose it. No two engi
 
 A change to how something sounds comes with a test that measures it, beside the test that hears it through the tracker (the testing guide). Time its cost per sample per voice before and after, and give both timings in the report.
 
+Every engine at its defaults plays as loud as the General MIDI piano, within about 1 dB by a loudness measure weighted as the ear hears, and every effect at its defaults keeps the level of what comes in, likewise (1495 B); a new or changed engine or effect is matched before it lands, and one test walks every engine and effect over the registry to hold it.
+
 ## Clean sound
 
 Every wave with a jump is band-limited and every bright corner corrected; every curve that shapes the sound is anti-aliased by antiderivatives, oversampling or both. Aliasing *may* stay only where it is the instrument's own sound, and the code says so. Analog character comes from modeling its causes: drift, free-running phase, saturation where the circuit saturates, spread between parts. Every random source is seeded from the instrument and the note, so every export is the same. A setting that moves while a note sounds is smoothed; a delay's read head never jumps; an envelope restarts from where it is. Every loop that saturates is guarded against blowing up and resets itself if it does; denormals are flushed; coefficients *should* be worked out at a control rate wherever every sample's is not needed.

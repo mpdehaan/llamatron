@@ -301,7 +301,7 @@
 
 :root[data-glass='Red'],
 :root[data-glass='Red'] .glass-stack {
-  --glass-backlight: #f0806a;
+  --glass-backlight: #cc0000;
   --glass-ink: #2e0a06;
   --glass-unlit: rgb(46 10 6 / 16%);
   --glass-scanline: rgb(46 10 6 / 6%);
