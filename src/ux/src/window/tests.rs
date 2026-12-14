@@ -344,19 +344,6 @@ fn the_keys_list_closes_every_way_from_every_area() {
 }
 
 #[test]
-fn a_file_chosen_or_dropped_is_named_in_the_info_bar_as_given_until_the_next_input() {
-    let mut window = UiWindow::default();
-    let path = "/Users/someone/sets/duck_blur.yml";
-    assert_eq!(window.perform(key(O)), Vec::new(), "a plain o opens nothing");
-    window.perform(UiUserInput::Chosen(UiChosenPath { path: Some(path.to_string()) }));
-    assert_eq!(window.description().info_bar.map(|bar| bar.text).as_deref(), Some(path));
-    window.perform(key("ArrowDown"));
-    assert_eq!(window.description().info_bar.map(|bar| bar.text).as_deref(), Some(""));
-    window.perform(UiUserInput::Dropped(UiDroppedFile { path: path.to_string() }));
-    assert_eq!(window.description().info_bar.map(|bar| bar.text).as_deref(), Some(path));
-}
-
-#[test]
 fn open_and_an_export_ask_the_engine_for_its_chooser() {
     let mut window = UiWindow::default();
     let control_o = UiUserInput::Key(UiKeyStroke {
@@ -502,7 +489,7 @@ fn the_song_pages_save_save_as_and_delete_each_ask_first_and_yes_alone_does_the_
     let is_refused = !window.has_subwindow() && window.notice.text.is_empty();
     assert!(is_refused, "NO refuses and does nothing");
     window.perform(choose(UiActionId::SaveSongAs));
-    let set_name = window.set_name().to_string();
+    let set_name = window.set_name();
     assert_eq!(confirmation(&window).and_then(|(_, text, _)| text), Some(set_name));
     let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow else {
         panic!("Save As asks the file's name in a box");

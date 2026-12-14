@@ -11,7 +11,9 @@ use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::labels::{PageName, MSG_SAVE_AS_BUTTON};
 use llamatron_strings::text::legends::MSG_SONG_WHAT;
-use llamatron_strings::text::messages::{MSG_DELETE_QUESTION, MSG_SAVE_AS_PROMPT};
+use llamatron_strings::text::messages::{
+    MSG_DELETE_QUESTION, MSG_SAVE_AS_PROMPT, MSG_UNSAVED_CONTINUE, MSG_UNSAVED_TITLE,
+};
 
 use crate::actions::bars::CONFIRM_BUTTONS;
 use crate::actions::{UiActionId, UiActionStanding};
@@ -46,7 +48,8 @@ impl UiAnswer {
 }
 
 /// A confirmation open: its title, its lines, the text of its box where it asks for one, the title of the action it
-/// asks before, the answer the keys' cursor is on, and the list's edit YES does where it asks before one.
+/// asks before, the answer the keys' cursor is on, the list's edit YES does where it asks before one, and the set file
+/// YES opens where it asks before opening one over unsaved changes.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UiConfirmation {
     title: String,
@@ -55,18 +58,19 @@ pub struct UiConfirmation {
     pub action: &'static str,
     cursor: UiAnswer,
     pub edit: Option<UiListEdit>,
+    pub opens: Option<String>,
 }
 
 impl UiConfirmation {
     /// Save's: titled Save, naming the set's file.
     pub fn save(window: &UiWindow) -> UiConfirmation {
-        let lines = vec![window.set_name().to_string()];
+        let lines = vec![window.set_name()];
         UiConfirmation::asking(PageName::SAVE, lines, None, PageName::SAVE)
     }
 
     /// Save As's: the tracker's prompt, its box holding the set's file name first.
     pub fn save_as(window: &UiWindow) -> UiConfirmation {
-        let text = Some(window.set_name().to_string());
+        let text = Some(window.set_name());
         UiConfirmation::asking(MSG_SAVE_AS_PROMPT, Vec::new(), text, MSG_SAVE_AS_BUTTON)
     }
 
@@ -90,6 +94,7 @@ impl UiConfirmation {
             action,
             cursor: UiAnswer::Yes,
             edit: None,
+            opens: None,
         }
     }
 
@@ -102,6 +107,13 @@ impl UiConfirmation {
     ) -> UiConfirmation {
         let asked = UiConfirmation::asking(title, lines, text, edit.title());
         UiConfirmation { edit: Some(edit), ..asked }
+    }
+
+    /// Opening a set file over a set with unsaved changes: the tracker's question, YES opening the file.
+    pub fn discard_for(path: String) -> UiConfirmation {
+        let lines = vec![MSG_UNSAVED_CONTINUE.to_string()];
+        let asked = UiConfirmation::asking(MSG_UNSAVED_TITLE, lines, None, PageName::OPEN);
+        UiConfirmation { opens: Some(path), ..asked }
     }
 
     /// The text of its box, where it has one.

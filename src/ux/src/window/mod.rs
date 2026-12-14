@@ -11,6 +11,7 @@ pub mod field_arrows;
 pub mod input;
 pub mod list_edits;
 pub mod live_page;
+mod opening;
 pub mod page_address;
 pub mod page_moves;
 pub mod page_trail;
@@ -28,7 +29,7 @@ use llamatron_session::set_session::SetSession;
 use llamatron_strings::named;
 use llamatron_strings::text::errors::ERR_LAST_SONG_SHOWN;
 use llamatron_strings::text::fill;
-use llamatron_strings::text::labels::{Crumb, PageName};
+use llamatron_strings::text::labels::{Crumb, PageName, MSG_NO_FILE_CRUMB};
 use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_ADD_SONG_ROW, MSG_WINDOW_NOT_BUILT};
 
 use crate::actions::bars::{
@@ -215,7 +216,7 @@ impl UiWindow {
             UiUserInput::Drag(step) => self.drag(&step),
             UiUserInput::Text(entry) => self.type_into(entry),
             UiUserInput::Dropped(UiDroppedFile { path })
-            | UiUserInput::Chosen(UiChosenPath { path: Some(path) }) => self.notice.text = path,
+            | UiUserInput::Chosen(UiChosenPath { path: Some(path) }) => self.open_set_file(path),
             UiUserInput::Chosen(UiChosenPath { path: None }) | UiUserInput::Closing => {}
         }
         Vec::new()
@@ -288,8 +289,8 @@ impl UiWindow {
             power: action_button(self, UiActionId::Power),
             is_off: self.is_off,
             is_over_arrange: *self.page_address() != UiPageAddress::Arrange,
-            set_name: capture.set_name.clone(),
-            is_set_unsaved: capture.is_set_unsaved,
+            set_name: self.set_name(),
+            is_set_unsaved: self.session.document.is_dirty(),
             set_buttons: bar_buttons(self, &[TOP_BAR_SET]),
             song,
             buttons: bar_buttons(self, &[TOP_BAR]),
@@ -625,8 +626,10 @@ impl UiWindow {
     }
 
     /// The set's file name, as the top bar shows it.
-    pub(crate) fn set_name(&self) -> &str {
-        &self.captures.top_bar().set_name
+    /// The open set's file name, as the text UI shows it; its word for no file where the set has none yet.
+    pub(crate) fn set_name(&self) -> String {
+        let name = self.session.document.file_name();
+        name.unwrap_or_else(|| MSG_NO_FILE_CRUMB.to_string())
     }
 
     pub(crate) fn has_confirmation(&self) -> bool {
@@ -659,10 +662,11 @@ impl UiWindow {
             return;
         };
         self.go_back();
-        match (answer, confirmation.edit.clone()) {
-            (UiAnswer::Yes, Some(edit)) => self.make_list_edit(edit, confirmation.text()),
-            (UiAnswer::Yes, None) => self.say_not_built(confirmation.action),
-            (UiAnswer::No, _) => {}
+        match (answer, confirmation.edit.clone(), confirmation.opens.clone()) {
+            (UiAnswer::Yes, Some(edit), _) => self.make_list_edit(edit, confirmation.text()),
+            (UiAnswer::Yes, None, Some(path)) => self.open_set_now(&path),
+            (UiAnswer::Yes, None, None) => self.say_not_built(confirmation.action),
+            (UiAnswer::No, ..) => {}
         }
     }
 

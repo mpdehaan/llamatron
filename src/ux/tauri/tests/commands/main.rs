@@ -81,13 +81,17 @@ fn a_key_gives_back_only_the_regions_it_changed() {
 }
 
 #[test]
-fn a_file_chosen_in_the_systems_chooser_arrives_as_an_input_and_is_named_in_the_info_bar() {
+fn a_file_chosen_in_the_systems_chooser_arrives_as_an_input_and_is_opened() {
     let (_app, window) = program();
     let _: UiWindowAnswer = call(&window, DESCRIBE, json!({}));
     let path = "/Users/someone/sets/duck_blur.yml";
     let chosen = json!({"input": {"kind": "Chosen", "path": path}});
     let answered: UiWindowAnswer = call(&window, PERFORM, chosen);
-    assert_eq!(answered.info_bar.map(|bar| bar.text).as_deref(), Some(path));
+    let bar = answered.info_bar.expect("the info bar answers the file chosen");
+    assert!(
+        bar.is_refusal && bar.text.starts_with(path),
+        "a file that is nowhere is refused by its path"
+    );
 }
 
 #[test]
