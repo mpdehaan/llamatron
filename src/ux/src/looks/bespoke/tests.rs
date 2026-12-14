@@ -5,14 +5,13 @@
 use std::path::Path;
 
 use llamatron_model::objects::song::Draw;
-use llamatron_strings::labels::{PageName, MSG_SETTINGS_TAB};
-use llamatron_strings::text::window::MSG_WINDOW_DRAW_VALUES_TAB;
+use llamatron_strings::labels::PageName;
 
 use super::*;
 use crate::captured_pages::constants::CAPTURE_SET;
 use crate::captured_pages::page_capture::UiPageFile;
 use crate::description::grid::UiCharacterGrid;
-use crate::keys::constants::{ESCAPE, RIGHT};
+use crate::keys::constants::ESCAPE;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 
@@ -95,10 +94,10 @@ fn assert_each_view_drawn(document: &Document, file: &UiPageFile, name: &str) {
     }
 }
 
-/// Every draw's page, opened from the Draws mode's row, has two tabs: Settings, its first, of the draw's settings as
-/// fields and no drawing; and Values, which Right on the tabs shows, of its slots' strip and no fields.
+/// Every draw's page, opened from the Draws mode's row, is one screen of no tabs: the draw's settings as fields, and its
+/// slots' strip.
 #[test]
-fn every_draws_page_shows_its_settings_and_its_values_on_two_tabs() {
+fn every_draws_page_shows_its_settings_and_its_values_on_one_screen() {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click_mode(PageName::DRAWS));
     let rows = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
@@ -106,15 +105,9 @@ fn every_draws_page_shows_its_settings_and_its_values_on_two_tabs() {
     for row in rows {
         reader.click(row.name(), UiClickCount::Double);
         let details = reader.details().expect("a draw's page").clone();
-        let titles: Vec<&str> = details.tabs.iter().map(|tab| tab.title.as_str()).collect();
-        assert_eq!(titles, [MSG_SETTINGS_TAB, MSG_WINDOW_DRAW_VALUES_TAB], "{}", row.name());
-        assert_eq!(reader.chosen_tab(), Some(MSG_SETTINGS_TAB));
+        assert!(details.tabs.is_empty(), "{} shows tabs", row.name());
         assert_eq!(details.fields().count(), Draw::shown_settings().len(), "{}", row.name());
-        assert!(details.grid.is_none(), "Settings draws nothing beside its fields");
-        reader.press(RIGHT);
-        assert_eq!(reader.chosen_tab(), Some(MSG_WINDOW_DRAW_VALUES_TAB));
-        let values = reader.details().expect("a draw's page");
-        assert!(values.grid.is_some() && values.fields().next().is_none(), "{}", row.name());
+        assert!(details.grid.is_some(), "{} draws its slots", row.name());
         reader.press(ESCAPE);
     }
 }
@@ -140,16 +133,7 @@ fn every_bespoke_page_draws_what_the_text_uis_page_draws() {
             continue;
         };
         let captured = file.tabs.first().expect("a drawn page has one capture");
-        // A draw's page shows its settings on one tab and its slots on another, where the text UI shows both at once.
-        let on_values = UiPageVisit {
-            tab: Some(MSG_WINDOW_DRAW_VALUES_TAB.to_string()),
-            ..UiPageVisit::of(file.address.clone())
-        };
-        let drawn = match mode {
-            UiModeId::Draws => describe_bespoke(&document, &on_values).expect("a draw's Values"),
-            _ => live.clone(),
-        };
-        let live_lines = &drawn.grid.as_ref().expect("a drawing").lines;
+        let live_lines = &live.grid.as_ref().expect("a drawing").lines;
         let captured_lines = captured_lines(captured);
         let above = captured_lines.len().saturating_sub(live_lines.len());
         assert_eq!(&captured_lines[above..], live_lines.as_slice(), "{:?}", file.address);

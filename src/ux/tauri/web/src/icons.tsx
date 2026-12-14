@@ -135,7 +135,6 @@ export const TAB_ICONS: Readonly<Partial<Record<UiTabId, Drawing>>> = {
   File: faFolderOpen,
   Mixer: faSliders,
   TempoRamps: faGaugeSimpleHigh,
-  Values: faDice,
 };
 
 /** Each of the sidebar's modes' icon, by the mode's name. */

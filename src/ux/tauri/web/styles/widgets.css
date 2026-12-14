@@ -166,8 +166,15 @@
   flex: 1;
 }
 
+/* Its fields first, from the left, then two blank lines, then the drawing under them, as a scale's keyboard and a
+   draw's slots stand. */
 .tab-box.drawing {
   display: flex;
+  flex-direction: column;
+}
+
+.tab-box.drawing > .column-row + .character-grid {
+  margin-top: calc(var(--glass-line) * 2);
 }
 
 /* A drawing as the terminal draws it, one fixed cell a character. */

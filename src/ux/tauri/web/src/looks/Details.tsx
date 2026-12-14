@@ -6,8 +6,8 @@
 // all under it (1158); the object's sides and
 // tabs; then the tab box, as tall as what its tab shows where the glass has the room and else scrolling up and
 // down inside it, plain text arrows at its right where it holds more (answer 1126), holding what the chosen tab holds:
-// its column groups top to bottom, a list such as a clip's patterns, a drawing as the terminal draws it, or sections
-// that open and close, as the draws'; two blank lines under the tab box, the page's own buttons, drawn as its tabs
+// a list such as a clip's patterns, sections that open and close, its column groups top to bottom from the left, and
+// two blank lines under them a drawing as the terminal draws it, as a scale's keyboard; two blank lines under the tab box, the page's own buttons, drawn as its tabs
 // are, such as the song page's Save and Save As. A column is a grid whose
 // tracks are its measures in character cells; the page measures nothing.
 import type { UiColumnDescription, UiDetailsDescription, UiTargetId } from '../generated/descriptions';
@@ -56,7 +56,6 @@ export function Details({ details }: { details: UiDetailsDescription }) {
       <div class={`${TAB_FRAME} ${SCROLLED_BY_ARROWS}`} ref={frame}>
         <div class={kind} ref={box}>
           {details.list && <GlassTable list={details.list} cursor={details.cursor} />}
-          {details.grid && <CharacterGrid grid={details.grid} />}
           {details.sections.length > 0 && <Sections sections={details.sections} cursor={details.cursor} />}
           {details.groups.map((group) => (
             <ColumnRow>
@@ -65,6 +64,7 @@ export function Details({ details }: { details: UiDetailsDescription }) {
               ))}
             </ColumnRow>
           ))}
+          {details.grid && <CharacterGrid grid={details.grid} />}
         </div>
         <ScrollArrows />
       </div>

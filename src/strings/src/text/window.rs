@@ -153,5 +153,3 @@ pub const MSG_WINDOW_KIT_PATTERN_CAPTION: &str = "Editing Kit Pattern: {name}   
 pub const MSG_WINDOW_SONG_CORNER: &str = "SONG";
 /// What the sidebar's filter box shows, dim, while it is empty.
 pub const MSG_WINDOW_FILTER_PLACEHOLDER: &str = "search";
-/// The tab of a draw's page that shows its slots' values, after its Settings.
-pub const MSG_WINDOW_DRAW_VALUES_TAB: &str = "Values";
