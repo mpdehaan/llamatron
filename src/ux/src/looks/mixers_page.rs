@@ -12,7 +12,7 @@ use crate::description::details::{UiDetailsDescription, UiPageColor, UiPageStrip
 use crate::description::sidebar::UiModeId;
 use crate::looks::bespoke::UiBespokePage;
 use crate::looks::details::{describe_shown_page, UiShownPage, UiShownTab};
-use crate::looks::sound_page::{shown_columns, shown_rows};
+use crate::looks::sound_page::{shown_columns, shown_rows, tallest_lines};
 
 /// The Mixers page, which each of the sidebar's Mixers rows opens on its mixer's tab.
 pub const MIXERS_PAGE: UiBespokePage = UiBespokePage {
@@ -34,6 +34,7 @@ pub fn describe_mixers_page(
         tabs.iter().map(|tab| UiShownTab { title: tab.label.clone(), is_group_start: false });
     let titles = titles.collect();
     let page = pages.get(chosen)?;
+    let tab_lines = tallest_lines(&tabs);
     let tab = tabs.swap_remove(chosen);
     let shown = UiShownPage {
         stripe: UiPageStripe { color: UiPageColor::Mixers, caption: PageName::MIXERS.to_string() },
@@ -42,6 +43,7 @@ pub fn describe_mixers_page(
         chosen,
         top: shown_rows(document, page, &tab.top),
         columns: shown_columns(document, page, &tab.columns),
+        tab_lines,
     };
     Some(describe_shown_page(shown, document))
 }

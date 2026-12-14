@@ -4,9 +4,10 @@
 // The details look on the glass, its caption standing above the glass beside the back arrow: first the object's sides
 // and tabs; then the tab box, as tall as what its tab shows where the glass has the room and else scrolling up and
 // down inside it, plain text arrows at its right where it holds more (answer 1126), holding what the chosen tab holds:
-// a list such as a clip's patterns, sections that open and close, its column groups top to bottom from the left, and
-// two blank lines under them a drawing as the terminal draws it, as a scale's keyboard; two blank lines under the tab box, the page's own buttons, drawn as its tabs
-// are, such as the song page's Save and Save As. A column is a grid whose
+// a list such as a clip's patterns, sections that open and close, its column groups top to bottom from the left, as
+// tall as the page's tallest tab's so that nothing under them moves from tab to tab, and two blank lines under them a
+// drawing as the terminal draws it, as a scale's keyboard; two blank lines under the tab box, the page's own buttons,
+// drawn as its tabs are, such as Listen and Stop, the one the keys' cursor is on ringed. A column is a grid whose
 // tracks are its measures in character cells; the page measures nothing.
 import type { UiColumnDescription, UiDetailsDescription, UiTargetId } from '../generated/descriptions';
 import { ButtonBar } from '../widgets/ButtonBar';
@@ -48,20 +49,24 @@ export function Details({ details }: { details: UiDetailsDescription }) {
         <div class={kind} ref={box}>
           {details.list && <GlassTable list={details.list} cursor={details.cursor} />}
           {details.sections.length > 0 && <Sections sections={details.sections} cursor={details.cursor} />}
-          {details.groups.map((group) => (
-            <ColumnRow>
-              {group.columns.map((column) => (
-                <Column column={column} cursor={details.cursor} />
+          {details.groups.length > 0 && (
+            <div class="tab-groups" style={{ '--tab-rows': details.tab_box.rows }}>
+              {details.groups.map((group) => (
+                <ColumnRow>
+                  {group.columns.map((column) => (
+                    <Column column={column} cursor={details.cursor} />
+                  ))}
+                </ColumnRow>
               ))}
-            </ColumnRow>
-          ))}
+            </div>
+          )}
           {details.grid && <CharacterGrid grid={details.grid} />}
         </div>
         <ScrollArrows />
       </div>
       {details.buttons.length > 0 && (
         <div class="page-buttons">
-          <ButtonBar buttons={details.buttons} />
+          <ButtonBar buttons={details.buttons} cursor={details.button_cursor} />
         </div>
       )}
     </div>

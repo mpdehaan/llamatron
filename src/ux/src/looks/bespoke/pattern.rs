@@ -22,7 +22,7 @@ use llamatron_strings::{fill, named};
 
 use crate::description::details::{
     UiDetailsDescription, UiFieldControl, UiFieldDescription, UiFieldEdit, UiPageColor,
-    UiPageSection, UiPageStripe, UiTabBoxMeasure,
+    UiPageSection, UiPageStripe,
 };
 use crate::description::sidebar::UiModeId;
 use crate::looks::bespoke::{character_grid, UiBespokePage};
@@ -174,10 +174,6 @@ fn draw(described: &mut UiDetailsDescription, page: &PatternPage<'_>, last: UiTa
             grid: character_grid(&section.lines),
         })
         .collect();
-    let section_lines: usize =
-        described.sections.iter().map(|section| section.grid.lines.len() + 1).sum();
-    let rows = steps.above.len() + section_lines;
-    described.tab_box = UiTabBoxMeasure { rows: u32::try_from(rows).unwrap_or(u32::MAX) };
 }
 
 /// Open or close the section of a pattern's steps by its heading; false for another page or heading.

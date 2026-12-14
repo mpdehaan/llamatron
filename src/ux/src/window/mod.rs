@@ -112,16 +112,17 @@ pub enum UiPageInput {
 
 /// One window: the pages open with where each one's cursor is, where the person is in the sidebar, the region the keys
 /// go to, which of the top bar's buttons the keys' cursor is on there (counted from its left), the subwindow open over
-/// the page and, while it is a picker, the picker; what the status tells until the next input, what was last
-/// described of each region, the boot, until it is described, and whether the box's look is switched off; what the
-/// system's chooser was last asked for, what an input asks of the display engine besides its action's own requests, and
-/// whether it quits once the set is saved.
+/// the page and, while it is a picker, the picker; which of the page's own buttons the keys' cursor is on there; what
+/// the status tells until the next input, what was last described of each region, the boot, until it is described,
+/// and whether the box's look is switched off; what the system's chooser was last asked for, what an input asks of the
+/// display engine besides its action's own requests, and whether it quits once the set is saved.
 pub struct UiWindow {
     session: SetSession,
     trail: UiPageTrail,
     sidebar: UiSidebarState,
     key_region: UiKeyRegion,
     top_bar_cursor: usize,
+    page_button_cursor: usize,
     subwindow: UiSubwindowDescription,
     picker: Option<UiPicker>,
     help: Option<UiHelpDialog>,
@@ -158,6 +159,7 @@ impl UiWindow {
             key_region: UiKeyRegion::Page,
             // The keys reach the top bar past the power button, which only Left reaches.
             top_bar_cursor: 0,
+            page_button_cursor: 0,
             subwindow: UiSubwindowDescription::Closed,
             picker: None,
             help: None,
@@ -206,6 +208,9 @@ impl UiWindow {
             UiUserInput::Action(chosen) => return self.act(chosen.action),
             UiUserInput::Pointer(press) => return self.point(&press),
             UiUserInput::Region(_) if self.picker.is_some() => self.go_back(),
+            UiUserInput::Region(UiRegionClick { region }) if region.is_in_sidebar() => {
+                self.click_sidebar(region);
+            }
             UiUserInput::Region(UiRegionClick { region }) => self.give_keys(region),
             UiUserInput::Drag(step) => self.drag(&step),
             UiUserInput::Text(entry) => self.type_into(entry),
@@ -223,10 +228,10 @@ impl UiWindow {
         let mut page = self.describe_page();
         match &mut page {
             UiPageDescription::Details(details) => {
-                let listens = self.is_listened_to().then_some(LISTEN_BUTTONS);
-                let saves = self.is_on_set_tab().then_some(SET_PAGE_BUTTONS);
-                let bars: Vec<UiBarGroups> = saves.into_iter().chain(listens).collect();
-                details.buttons = bar_buttons(self, &bars);
+                details.buttons = bar_buttons(self, &self.page_bars());
+                details.button_cursor = (self.key_region == UiKeyRegion::PageButtons)
+                    .then(|| self.bar_action(UiKeyRegion::PageButtons))
+                    .flatten();
             }
             UiPageDescription::Arrange(arrange) => {
                 arrange.song_settings = action_button(self, UiActionId::SongSettings);
@@ -247,9 +252,8 @@ impl UiWindow {
         if self.key_region != UiKeyRegion::Page {
             page.set_cursor(None);
         }
-        let shown_row = sidebar.list.cursor.filter(|_| self.is_sidebar_row_shown());
-        sidebar.list.chosen = shown_row;
-        sidebar.list.cursor = shown_row.filter(|_| self.key_region == UiKeyRegion::List);
+        sidebar.list.chosen = sidebar.list.cursor.filter(|_| self.is_sidebar_row_shown());
+        sidebar.list.cursor = sidebar.list.cursor.filter(|_| self.key_region == UiKeyRegion::List);
         let top_bar = self.top_bar();
         let status = self.status();
         let legend = UiKeyLegend::of(self);
@@ -311,12 +315,21 @@ impl UiWindow {
         self.bar_action(UiKeyRegion::TopBar)
     }
 
-    /// Every button of a bar of buttons the keys reach, from its left: the top bar's or the sidebar's foot's; none in
-    /// any other region.
+    /// The bars of the page's own buttons under its tab box: Save and Save As on the set's page's Set tab, then Listen
+    /// and Stop where the page has something of its own to listen to.
+    fn page_bars(&self) -> Vec<UiBarGroups> {
+        let listens = self.is_listened_to().then_some(LISTEN_BUTTONS);
+        let saves = self.is_on_set_tab().then_some(SET_PAGE_BUTTONS);
+        saves.into_iter().chain(listens).collect()
+    }
+
+    /// Every button of a bar of buttons the keys reach, from its left: the top bar's, the sidebar's foot's or the
+    /// page's own; none in any other region.
     fn bar_actions(&self, region: UiKeyRegion) -> Vec<UiActionId> {
         let buttons = match region {
             UiKeyRegion::TopBar => return self.top_bar_actions(),
             UiKeyRegion::Foot => bar_buttons(self, &[SIDEBAR_FOOT]),
+            UiKeyRegion::PageButtons => bar_buttons(self, &self.page_bars()),
             _ => Vec::new(),
         };
         buttons.into_iter().map(|button| button.action).collect()
@@ -326,6 +339,7 @@ impl UiWindow {
     fn bar_cursor(&mut self, region: UiKeyRegion) -> &mut usize {
         match region {
             UiKeyRegion::Foot => &mut self.sidebar.foot_cursor,
+            UiKeyRegion::PageButtons => &mut self.page_button_cursor,
             _ => &mut self.top_bar_cursor,
         }
     }
@@ -336,22 +350,25 @@ impl UiWindow {
         let actions = self.bar_actions(region);
         let cursor = match region {
             UiKeyRegion::Foot => self.sidebar.foot_cursor,
+            UiKeyRegion::PageButtons => self.page_button_cursor,
             _ => self.top_bar_cursor,
         };
         actions.get(cursor.min(actions.len().saturating_sub(1))).copied()
     }
 
-    /// A key on a bar of buttons, the top bar or the sidebar's foot: Left and Right move the cursor along its buttons,
-    /// stopping at either end, but Left from the top bar's first going on to the sidebar's mode keys before it, at
-    /// their last, and Right from the foot's last on to the page; Down from the top bar gives the keys to the page under
-    /// it, Up from the foot back to the sidebar's list; ENTER presses the button under the cursor, as a click does.
+    /// A key on a bar of buttons, the top bar, the sidebar's foot or the page's own: Left and Right move the cursor
+    /// along its buttons, stopping at either end, but Left from the top bar's first going on to the sidebar's mode keys
+    /// before it, at their last, and Right from the foot's last on to the page; Down from the top bar gives the keys to
+    /// the page under it, Up from the foot back to the sidebar's list and Up from the page's buttons back to the page;
+    /// ENTER presses the button under the cursor, as a click does.
     fn press_on_bar(&mut self, key: &str) -> Vec<UiEngineRequest> {
         let region = self.key_region;
         let last = self.bar_actions(region).len().saturating_sub(1);
         let at = (*self.bar_cursor(region)).min(last);
+        let is_top_bar = region == UiKeyRegion::TopBar;
         let is_foot = region == UiKeyRegion::Foot;
         match key {
-            LEFT if at == 0 && !is_foot => {
+            LEFT if at == 0 && is_top_bar => {
                 self.sidebar.mode_cursor = self.modes().len().saturating_sub(1);
                 self.give_keys(UiKeyRegion::Modes);
             }
@@ -359,7 +376,8 @@ impl UiWindow {
             RIGHT if at < last => *self.bar_cursor(region) = at + 1,
             RIGHT if is_foot => self.give_keys(UiKeyRegion::Page),
             UP if is_foot => self.give_keys(UiKeyRegion::List),
-            DOWN if !is_foot => self.give_keys(UiKeyRegion::Page),
+            UP if !is_top_bar => self.give_keys(UiKeyRegion::Page),
+            DOWN if is_top_bar => self.give_keys(UiKeyRegion::Page),
             ENTER => {
                 return self.bar_action(region).map(|action| self.act(action)).unwrap_or_default()
             }
@@ -460,16 +478,28 @@ impl UiWindow {
             UiKeyRegion::Modes | UiKeyRegion::Group | UiKeyRegion::Filter => UiActionScope::Modes,
             UiKeyRegion::List => UiActionScope::Sidebar,
             UiKeyRegion::Page => UiActionScope::Page,
-            UiKeyRegion::TopBar | UiKeyRegion::Foot => UiActionScope::Bar,
+            UiKeyRegion::TopBar | UiKeyRegion::Foot | UiKeyRegion::PageButtons => {
+                UiActionScope::Bar
+            }
         }
     }
 
-    /// Give the keys to a region; a region of the sidebar is where Left from the page's left edge brings them back to.
+    /// Give the keys to a region; a region of the sidebar is where Left from the page's left edge brings them back to,
+    /// and keys leaving the sidebar end its browsing.
     fn give_keys(&mut self, region: UiKeyRegion) {
         if region.is_in_sidebar() {
             self.sidebar.region = region;
+        } else {
+            self.sidebar.is_browsing = false;
         }
         self.key_region = region;
+    }
+
+    /// A click in the sidebar gives it the keys, and the arrows on its list then show each row's page until the keys
+    /// leave the sidebar (the user, 2026-12-14).
+    fn click_sidebar(&mut self, region: UiKeyRegion) {
+        self.give_keys(region);
+        self.sidebar.is_browsing = true;
     }
 
     /// Where Left from the page's left edge takes the keys: the sidebar's region they last left it from, but never the
@@ -528,6 +558,9 @@ impl UiWindow {
             self.confirmation = None;
         } else {
             self.trail.close();
+            if self.key_region == UiKeyRegion::PageButtons {
+                self.give_keys(UiKeyRegion::Page);
+            }
         }
     }
 
@@ -537,8 +570,9 @@ impl UiWindow {
     }
 
     /// A key: the action it does here, where one takes it; else, unless a subwindow is open, the sidebar's, a bar's or
-    /// the page's own move, Up where the page's cursor has nothing above it giving the keys to the top bar, Down off
-    /// the end of the sidebar's list to its foot's buttons;
+    /// the page's own move, Up where the page's cursor has nothing above it giving the keys to the top bar and Down
+    /// where it has nothing below it to the page's own buttons, where it has any, Down off the end of the sidebar's list
+    /// to its foot's buttons;
     /// and, pressed fresh, Left where the page's cursor has nothing to its left giving the keys back to the sidebar
     /// where they were, Right where the sidebar's has nothing to its right giving them to the page (1454 A).
     fn press(&mut self, key: &str, crossing: UiEdgeCrossing) -> Vec<UiEngineRequest> {
@@ -565,6 +599,10 @@ impl UiWindow {
                 let is_moved = self.perform_on_page(&UiPageInput::Key(key.to_string()));
                 match key {
                     UP if !is_moved => self.give_keys(UiKeyRegion::TopBar),
+                    DOWN if !is_moved && !self.bar_actions(UiKeyRegion::PageButtons).is_empty() => {
+                        self.page_button_cursor = 0;
+                        self.give_keys(UiKeyRegion::PageButtons);
+                    }
                     LEFT if !is_moved && crossing == UiEdgeCrossing::Crosses => {
                         self.give_keys(self.sidebar_return());
                     }
@@ -649,10 +687,10 @@ impl UiWindow {
             self.give_keys(UiKeyRegion::Modes);
             self.show_mode(mode);
         } else if press.target == group_target() {
-            self.give_keys(UiKeyRegion::Group);
+            self.click_sidebar(UiKeyRegion::Group);
             self.open_group_picker();
         } else if let Some(place) = self.sidebar_place(press.target) {
-            self.give_keys(UiKeyRegion::List);
+            self.click_sidebar(UiKeyRegion::List);
             self.browse_sidebar(place);
             if press.clicks == UiClickCount::Double {
                 self.open_sidebar_row();
@@ -903,6 +941,7 @@ impl UiWindow {
             UiKeyRegion::Page => is_typed_into,
             UiKeyRegion::TopBar
             | UiKeyRegion::Foot
+            | UiKeyRegion::PageButtons
             | UiKeyRegion::Modes
             | UiKeyRegion::Group
             | UiKeyRegion::List => false,
@@ -1194,11 +1233,15 @@ impl UiWindow {
         columns.map_or_else(|| self.notice.clone(), UiStatus::new)
     }
 
-    /// Put the sidebar's cursor on a row and show the row's page on the glass at once, in place of a sidebar's page
-    /// shown, the keys staying on the list, so that moving along the list browses its items; the row that adds an
-    /// item shows nothing.
+    /// Put the sidebar's cursor on a row, and, while the sidebar browses, show the row's page on the glass at once, in
+    /// place of a sidebar's page shown, the keys staying on the list, so that moving along the list browses its items;
+    /// the row that adds an item shows nothing. Keys that came into the sidebar from the page only move its cursor, so
+    /// that the page worked on stays until a click or ENTER (the user, 2026-12-14).
     fn browse_sidebar(&mut self, place: UiCursorPlace) {
         self.sidebar.cursor = Some(place);
+        if !self.sidebar.is_browsing {
+            return;
+        }
         let Some(row) = self.sidebar_row() else {
             return;
         };
@@ -1212,8 +1255,8 @@ impl UiWindow {
         self.open(row);
     }
 
-    /// The keys come into the sidebar's list from above it, where no row is chosen yet: the first row is chosen and
-    /// shown.
+    /// The keys come into the sidebar's list from above it, where no row is chosen yet: the first row is chosen, and
+    /// shown while the sidebar browses.
     fn enter_sidebar_list(&mut self) {
         let list = self.sidebar().list;
         if self.key_region != UiKeyRegion::List || list.cursor.is_some() {

@@ -1073,3 +1073,106 @@ fn left_from_the_glass_lands_in_the_sidebar_never_on_the_mode_keys() {
         assert_eq!(window.key_region, UiKeyRegion::List, "{mode:?}: Left from the glass");
     }
 }
+
+/// The page's details as the window describes them now; none on a page of no details.
+fn shown_details(window: &mut UiWindow) -> Option<UiDetailsDescription> {
+    window.described.page = None;
+    match window.description().page {
+        Some(UiPageDescription::Details(details)) => Some(details),
+        _ => None,
+    }
+}
+
+/// The action of the page's button the keys' cursor is on, as the window describes it.
+fn button_cursor(window: &mut UiWindow) -> Option<UiActionId> {
+    shown_details(window).and_then(|page| page.button_cursor)
+}
+
+/// Down from a page's last row reaches the buttons under it, the cursor on the first: Right and Left move along them,
+/// stopping at either end, ENTER presses the one under the cursor, and Up gives the keys back to the page. A scale's
+/// page and a track's Instrument side, on the tests' set.
+#[test]
+fn down_from_a_pages_last_row_reaches_its_buttons_and_enter_presses_them() {
+    let mut window = test_window();
+    let scale = window.session.document.names_of(SetSectionWords::SCALES).remove(0);
+    let scale = UiPageAddress::Item { mode: UiModeId::Scales, name: scale };
+    let side = UiPageAddress::Track { track: TEST_TRACK.to_string() };
+    for address in [scale, side] {
+        window.show_arrange();
+        assert!(window.open(address.clone()), "{address:?} opens");
+        if matches!(address, UiPageAddress::Track { .. }) {
+            let side = UiCursorPlace::Tab(labels::MSG_INSTRUMENT_SIDE.to_string());
+            window.perform_on_page(&UiPageInput::Click(side, UiClickCount::Single));
+        }
+        window.give_keys(UiKeyRegion::Page);
+        assert!(press_until(&mut window, "ArrowDown", UiKeyRegion::PageButtons), "{address:?}");
+        assert_eq!(button_cursor(&mut window), Some(UiActionId::Listen), "{address:?}: the first");
+        assert_eq!(shown_details(&mut window).and_then(|page| page.cursor), None, "one cursor");
+        window.perform(key("ArrowLeft"));
+        assert_eq!(button_cursor(&mut window), Some(UiActionId::Listen), "{address:?}: Left stops");
+        window.perform(key("Enter"));
+        assert!(window.is_playing(), "{address:?}: ENTER on Listen listens");
+        window.perform(key("ArrowRight"));
+        window.perform(key("ArrowRight"));
+        assert_eq!(button_cursor(&mut window), Some(UiActionId::Stop), "{address:?}: Right stops");
+        window.perform(key("Enter"));
+        assert!(!window.is_playing(), "{address:?}: ENTER on Stop stops");
+        window.perform(key("ArrowUp"));
+        assert_eq!(window.key_region, UiKeyRegion::Page, "{address:?}: Up goes back to the page");
+        let cursor = shown_details(&mut window).and_then(|page| page.cursor);
+        assert!(cursor.is_some(), "{address:?}: the page shows its cursor again");
+    }
+}
+
+/// A track's Instrument side takes the lines of its tallest tab on every tab, so that the buttons under its tab box
+/// stand still as the tabs change.
+#[test]
+fn every_tab_of_an_instrument_side_takes_the_lines_of_its_tallest() {
+    let mut window = test_window();
+    assert!(window.open(UiPageAddress::Track { track: TEST_TRACK.to_string() }));
+    window.trail.top_mut().tab = Some(labels::MSG_INSTRUMENT_SIDE.to_string());
+    let page = shown_details(&mut window).expect("the Instrument side");
+    let titles: Vec<String> = page.tabs.iter().map(|tab| tab.title.clone()).collect();
+    assert!(titles.len() > 1, "the Instrument side has tabs");
+    let mut lines = Vec::new();
+    for title in &titles {
+        window.trail.top_mut().tab = Some(title.clone());
+        lines.push(shown_details(&mut window).map(|page| page.tab_box.rows));
+    }
+    assert!(lines.iter().all(|rows| *rows == lines[0] && rows.is_some()), "{titles:?}: {lines:?}");
+}
+
+/// Keys that come into the sidebar's list from the glass move its cursor and leave the page worked on shown; ENTER
+/// opens the row's page and gives the keys to it. A click on a row shows its page, and then Up and Down show each row's
+/// page, until the keys go back to the glass (the user, 2026-12-14).
+#[test]
+fn the_sidebars_rows_open_only_after_a_click_or_enter() {
+    let mut window = test_window();
+    let rows = pattern_rows(&mut window);
+    let [first, second, third, fourth, ..] = rows.as_slice() else {
+        panic!("the tests' set has four patterns: {rows:?}");
+    };
+    window.show_arrange();
+    window.perform(UiUserInput::Region(UiRegionClick { region: UiKeyRegion::Page }));
+    assert!(press_until(&mut window, "ArrowLeft", UiKeyRegion::List));
+    window.perform(key("ArrowDown"));
+    assert_eq!(drawn_row(&mut window).as_ref(), Some(first), "Down moves the list's cursor");
+    assert_eq!(*window.page_address(), UiPageAddress::Arrange, "the page worked on stays");
+    window.perform(key("Enter"));
+    assert_eq!(*window.page_address(), pattern_page(first), "ENTER opens the row's page");
+    assert_eq!(window.key_region, UiKeyRegion::Page, "ENTER gives the keys to the page");
+    assert!(press_until(&mut window, "ArrowLeft", UiKeyRegion::List));
+    window.perform(key("ArrowDown"));
+    assert_eq!(drawn_row(&mut window).as_ref(), Some(second));
+    assert_eq!(*window.page_address(), pattern_page(first), "the opened page stays");
+    let list = window.sidebar().list;
+    let target = list.rows.iter().find(|row| row.name() == third).expect("the third row").target;
+    click(&mut window, target);
+    assert_eq!(*window.page_address(), pattern_page(third), "a click shows the row's page");
+    window.perform(key("ArrowDown"));
+    assert_eq!(*window.page_address(), pattern_page(fourth), "after a click, Down browses");
+    assert!(press_until(&mut window, "ArrowRight", UiKeyRegion::Page));
+    assert!(press_until(&mut window, "ArrowLeft", UiKeyRegion::List));
+    window.perform(key("ArrowUp"));
+    assert_eq!(*window.page_address(), pattern_page(fourth), "back from the glass, no browsing");
+}

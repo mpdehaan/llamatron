@@ -124,11 +124,6 @@
   display: none;
 }
 
-/* A tab holding a drawing gives it the rest of the glass, where it scrolls. */
-.tab-frame:has(.drawing) {
-  flex: 1;
-}
-
 /* Its fields first, from the left, then two blank lines, then the drawing under them, as a scale's keyboard and a
    draw's slots stand. */
 .tab-box.drawing {
@@ -136,7 +131,12 @@
   flex-direction: column;
 }
 
-.tab-box.drawing > .column-row + .character-grid {
+/* A tab's column groups take the lines of the page's tallest tab, so that what stands under them keeps its place. */
+.tab-groups {
+  min-height: calc(var(--tab-rows) * var(--glass-line));
+}
+
+.tab-box.drawing > .tab-groups + .character-grid {
   margin-top: calc(var(--glass-line) * 2);
 }
 

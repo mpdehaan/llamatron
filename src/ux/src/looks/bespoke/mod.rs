@@ -64,6 +64,7 @@ pub fn drawn_page(stripe: UiPageStripe, grid: UiCharacterGrid) -> UiDetailsDescr
         groups: Vec::new(),
         cursor: None,
         buttons: Vec::new(),
+        button_cursor: None,
     }
 }
 

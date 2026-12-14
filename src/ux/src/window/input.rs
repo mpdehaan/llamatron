@@ -92,7 +92,8 @@ pub struct UiRegionClick {
 }
 
 /// The regions that take the keys, the sidebar's from its top: its mode icons, the name of the group its list shows,
-/// its filter box, its list and the buttons at its foot; then the page; and the top bar's buttons.
+/// its filter box, its list and the buttons at its foot; then the page; the top bar's buttons; and the page's own
+/// buttons under its tab box, such as Listen and Stop.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UiKeyRegion {
     Modes,
@@ -102,12 +103,13 @@ pub enum UiKeyRegion {
     Page,
     TopBar,
     Foot,
+    PageButtons,
 }
 
 impl UiKeyRegion {
     /// Whether the region is part of the sidebar.
     pub fn is_in_sidebar(self) -> bool {
-        !matches!(self, UiKeyRegion::Page | UiKeyRegion::TopBar)
+        !matches!(self, UiKeyRegion::Page | UiKeyRegion::TopBar | UiKeyRegion::PageButtons)
     }
 }
 

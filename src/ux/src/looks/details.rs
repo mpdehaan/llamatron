@@ -143,7 +143,7 @@ fn describe_on_side<T: SettingRows + ?Sized>(
     if let Some(tab) = page.tabs.get(page.chosen) {
         groups.extend(tab_groups(page.address, tab, document, &mut numbers));
     }
-    let rows = groups.iter().map(group_lines).sum::<u32>();
+    let rows = groups_lines(&groups);
     let cursor = tabs.iter().find(|tab| tab.is_chosen).map(|tab| tab.target);
     UiDetailsDescription {
         stripe: page.stripe.clone(),
@@ -156,6 +156,7 @@ fn describe_on_side<T: SettingRows + ?Sized>(
         groups,
         cursor,
         buttons: Vec::new(),
+        button_cursor: None,
     }
 }
 
@@ -454,6 +455,12 @@ fn group_lines(group: &UiColumnGroupDescription) -> u32 {
     group.columns.iter().map(UiColumnDescription::lines).max().unwrap_or(0)
 }
 
+/// The lines column groups take stacked on the glass, a blank line between each two.
+fn groups_lines(groups: &[UiColumnGroupDescription]) -> u32 {
+    let gaps = u32::try_from(groups.len().saturating_sub(1)).unwrap_or(u32::MAX);
+    groups.iter().map(group_lines).sum::<u32>() + gaps
+}
+
 /// A choice field's picker: its choices as shown, and the key each stores, none for one that leaves the setting out.
 pub struct UiPickerChoices {
     pub shown: UiFieldChoices,
@@ -489,7 +496,8 @@ pub struct UiShownTab {
 }
 
 /// A page whose chosen tab's fields are worked out before it is described, such as a sound's: its stripe, its sides
-/// where it has them, its tabs and the one shown, and that tab's fields above its columns and its columns.
+/// where it has them, its tabs and the one shown, that tab's fields above its columns and its columns, and the lines
+/// its tallest tab takes, which its tab box keeps on every tab so that the buttons under it never move.
 pub struct UiShownPage {
     pub stripe: UiPageStripe,
     pub sides: Option<UiSides>,
@@ -497,6 +505,7 @@ pub struct UiShownPage {
     pub chosen: usize,
     pub top: Vec<UiShownRow>,
     pub columns: Vec<UiShownColumn>,
+    pub tab_lines: u32,
 }
 
 /// The page as the open set shows it, the cursor on the tab shown; a column that shows nothing left out.
@@ -516,7 +525,7 @@ pub fn describe_shown_page(page: UiShownPage, document: &Document) -> UiDetailsD
     };
     let tabs: Vec<UiTabLabel> = page.tabs.iter().enumerate().filter_map(label).collect();
     let groups = shown_groups(&page, document, &mut numbers);
-    let rows = groups.iter().map(group_lines).sum::<u32>();
+    let rows = groups_lines(&groups).max(page.tab_lines);
     let cursor = tabs.iter().find(|tab| tab.is_chosen).map(|tab| tab.target);
     UiDetailsDescription {
         stripe: page.stripe,
@@ -529,6 +538,7 @@ pub fn describe_shown_page(page: UiShownPage, document: &Document) -> UiDetailsD
         groups,
         cursor,
         buttons: Vec::new(),
+        button_cursor: None,
     }
 }
 

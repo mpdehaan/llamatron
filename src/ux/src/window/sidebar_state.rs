@@ -10,8 +10,9 @@ use crate::window::input::UiKeyRegion;
 /// The sidebar's mode, none until one is chosen; which of its groups the list shows; the row its cursor is on, none
 /// until it is put on one; the text its list is filtered by; and which of its mode icons (the modes, then the buttons
 /// among them) the cursor of the icons is on, where it stays while the keys are elsewhere; which of its foot's buttons
-/// the keys' cursor is on there, counted from the first; and the part of the sidebar the keys were last in, where Left
-/// from the page's left edge brings them back to.
+/// the keys' cursor is on there, counted from the first; the part of the sidebar the keys were last in, where Left
+/// from the page's left edge brings them back to; and whether the arrows on its list show each row's page, as they do
+/// after a click in the sidebar until the keys leave it.
 pub struct UiSidebarState {
     pub mode: Option<UiModeId>,
     pub group: usize,
@@ -20,6 +21,7 @@ pub struct UiSidebarState {
     pub mode_cursor: usize,
     pub foot_cursor: usize,
     pub region: UiKeyRegion,
+    pub is_browsing: bool,
 }
 
 /// The sidebar as the window opens: no mode chosen yet, the keys coming back to its list.
@@ -33,6 +35,7 @@ impl Default for UiSidebarState {
             mode_cursor: 0,
             foot_cursor: 0,
             region: UiKeyRegion::List,
+            is_browsing: false,
         }
     }
 }

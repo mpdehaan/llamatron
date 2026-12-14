@@ -8,6 +8,7 @@ use llamatron_session::document::addressed::SharedRows;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::actions::UiActionId;
 use crate::description::button_bar::UiBarButton;
 use crate::description::envelope::UiEnvelopeDrawing;
 use crate::description::grid::UiCharacterGrid;
@@ -18,7 +19,8 @@ use crate::window::targets::UiTargetId;
 /// One object's page: its stripe, with the caption the glass shows first; its sides and tabs; and what the chosen tab
 /// holds: its column groups stacked top to bottom, a list, such as a clip's patterns, a drawing as the terminal draws
 /// it, or sections that open and close, as the draws'; on a page with more than one view, the switch between them; and
-/// the page's own buttons under its tab box, as the tracker draws a page's buttons, such as the song page's Save.
+/// the page's own buttons under its tab box, as the tracker draws a page's buttons, such as the song page's Save, with
+/// the one the keys' cursor is on while the keys are on them.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiDetailsDescription {
@@ -32,6 +34,7 @@ pub struct UiDetailsDescription {
     pub groups: Vec<UiColumnGroupDescription>,
     pub cursor: Option<UiTargetId>,
     pub buttons: Vec<UiBarButton>,
+    pub button_cursor: Option<UiActionId>,
 }
 
 /// A section of a page that opens and closes, as each of the draws' does: its title, whether it is open, and its lines

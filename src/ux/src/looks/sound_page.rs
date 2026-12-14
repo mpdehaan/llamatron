@@ -7,7 +7,7 @@
 //! plain fields.
 
 use llamatron_model::objects::instrument_owner::InstrumentOwner;
-use llamatron_session::document::sound_tabs::{SoundColumn, SoundField, SoundPage, SoundTabKind};
+use llamatron_session::document::sound_tabs::{SoundColumn, SoundField, SoundPage, SoundTab};
 use llamatron_session::document::Document;
 use llamatron_strings::text::window::MSG_WINDOW_INSTRUMENT_CAPTION;
 use llamatron_strings::{fill, named};
@@ -28,9 +28,9 @@ pub fn describe_instrument_side(
     let page = SoundPage::of_instrument(document, &key)?;
     let kinds = page.tab_kinds(document);
     let chosen = kinds.iter().position(|kind| Some(kind.label()) == title).unwrap_or(0);
-    let kind = kinds.get(chosen).copied().unwrap_or(SoundTabKind::Settings);
     // The window chooses no kit's voice yet, so a kit shows its first voice's settings.
-    let tab = page.tab(document, kind, 1);
+    let every_tab: Vec<SoundTab> = kinds.iter().map(|kind| page.tab(document, *kind, 1)).collect();
+    let tab = every_tab.get(chosen)?;
     let tabs = kinds.iter().map(|kind| UiShownTab {
         title: kind.label().to_string(),
         is_group_start: kind.starts_group(),
@@ -43,8 +43,25 @@ pub fn describe_instrument_side(
         chosen,
         top: shown_rows(document, &page, &tab.top),
         columns: shown_columns(document, &page, &tab.columns),
+        tab_lines: tallest_lines(&every_tab),
     };
     Some(describe_shown_page(page, document))
+}
+
+/// The lines the tallest of a sound's tabs takes on the glass, each of its rows counted: its rows above its columns
+/// and a blank line under them, then its tallest column, at least the lines that column keeps.
+pub fn tallest_lines(tabs: &[SoundTab]) -> u32 {
+    let column = |column: &SoundColumn| {
+        let lines =
+            column.blank_lines_above + usize::from(column.heading.is_some()) + column.fields.len();
+        lines.max(column.reserved_lines)
+    };
+    let tab_lines = |tab: &SoundTab| {
+        let top = if tab.top.is_empty() { 0 } else { tab.top.len() + 1 };
+        top + tab.columns.iter().map(column).max().unwrap_or(0)
+    };
+    let tallest = tabs.iter().map(tab_lines).max().unwrap_or(0);
+    u32::try_from(tallest).unwrap_or(u32::MAX)
 }
 
 /// A sound's tab's columns as plain fields.
