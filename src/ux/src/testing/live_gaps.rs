@@ -7,7 +7,11 @@
 use llamatron_model::objects::generators::{accompaniment, chords, musician, timing};
 use llamatron_strings::synths;
 
-use crate::testing::constants::KIT_VOICE_MODEL;
+use crate::testing::constants::{FOURTH_EFFECT, KIT_VOICE_MODEL, MIXER_1_TAB};
+
+const PAST_THE_SCREEN: &str =
+    "an effect block the text UI's 80 columns leave no room for after two blocks of two columns \
+                               each, so that its capture never reads it, where the window has room";
 
 const KIT_VOICE: &str =
     "a kit's voice's choice: the text UI shows the settings of the voice its cursor last passed in the \
@@ -33,6 +37,7 @@ const FIELDS_NOT_LIVE: &[(&str, &str, &str)] = &[
     (timing::MSG_TAB_LABEL, timing::MSG_SHORTEN_STEPS_LABEL, OWN_EDITOR),
     (timing::MSG_TAB_LABEL, timing::MSG_GLIDE_STEPS_LABEL, OWN_EDITOR),
     (synths::MSG_OSCILLATORS_TAB, KIT_VOICE_MODEL, KIT_VOICE),
+    (MIXER_1_TAB, FOURTH_EFFECT, PAST_THE_SCREEN),
 ];
 
 /// Whether a field of a tab, by its label, is one a live page cannot show yet as the text UI does.

@@ -13,6 +13,9 @@ pub const CAPTURE_TRACK_PAGE: &str = "track_chords";
 /// A submixer's page capture, and its gauge that starts at none.
 pub const MIXER_PAGE: &str = "mixer_mixer-1";
 pub const AMOUNT: &str = "Amount";
+/// The captures' first submixer's tab, whose fourth effect block's choice stands past the text UI's 80 columns.
+pub const MIXER_1_TAB: &str = "Mixer 1";
+pub const FOURTH_EFFECT: &str = "FX 4";
 /// The choice of a kit's voice's model on a track's Oscillators tab, as the captures' drum kit shows it.
 pub const KIT_VOICE_MODEL: &str = "Model";
 /// The name the set's own page shows: its caption.

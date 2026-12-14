@@ -155,3 +155,5 @@ pub const MSG_WINDOW_SONG_CORNER: &str = "SONG";
 pub const MSG_WINDOW_FILTER_PLACEHOLDER: &str = "search";
 /// The caption of a track's page on its Instrument side.
 pub const MSG_WINDOW_INSTRUMENT_CAPTION: &str = "Editing Instrument: {name}";
+/// The caption of a named generator's own page, by its kind's label.
+pub const MSG_WINDOW_GENERATOR_CAPTION: &str = "Editing {kind}: {name}";

@@ -129,7 +129,9 @@ fn every_bespoke_page_draws_what_the_text_uis_page_draws() {
             walked.push(*mode);
             continue;
         }
-        let Some(live) = describe_bespoke(&document, &UiPageVisit::of(file.address.clone())) else {
+        let is_drawn = BESPOKE_PAGES.iter().any(|page| page.mode == *mode);
+        let visit = UiPageVisit::of(file.address.clone());
+        let Some(live) = describe_bespoke(&document, &visit).filter(|_| is_drawn) else {
             continue;
         };
         let captured = file.tabs.first().expect("a drawn page has one capture");

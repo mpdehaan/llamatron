@@ -555,3 +555,8 @@ fn plays_text(document: &Document, submixer: usize) -> String {
         ),
     }
 }
+
+/// Every mixer's page of the current song, each submixer's and then the master's.
+pub fn mixer_pages(document: &Document) -> Vec<SoundPage> {
+    MixerPlace::every().into_iter().map(|mixer| SoundPage::of_mixer(document, mixer)).collect()
+}
