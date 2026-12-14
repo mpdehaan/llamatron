@@ -11,7 +11,7 @@ use llamatron_model::objects::generators::arp::{self, ArpOrder};
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::named::{Chain, NamedScale};
+use llamatron_model::objects::named::{Chain, Groove, NamedScale};
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::song::{self, NewTrack, Song};
 use llamatron_model::objects::track_type::TrackType;
@@ -23,6 +23,7 @@ use crate::prelude::*;
 
 const NEW_SCALE_ROOT: &str = "C";
 const FIRST_NUMBER: i64 = 1;
+const NEW_GROOVE_CELL_COUNT: usize = 16;
 
 /// A new generator of a section's kind, at its defaults, a new Arp playing up; None for a section of no generator kind.
 fn new_generator(section: &str) -> Option<GeneratorSettings> {
@@ -97,6 +98,12 @@ impl Document {
         let scale = NamedScale::of(NEW_SCALE_ROOT, ChordQualityWords::MAJOR)
             .map_err(|problem| problem.error.into_message())?;
         self.add_item(SetSectionWords::SCALES, name, Item::Scale(scale))
+    }
+
+    /// Adds a new groove of straight cells.
+    pub fn add_groove(&mut self, name: &str) -> Result<(), String> {
+        let groove = Groove::straight(NEW_GROOVE_CELL_COUNT).map_err(ValueError::into_message)?;
+        self.add_item(SetSectionWords::GROOVES, name, Item::Groove(groove))
     }
 }
 

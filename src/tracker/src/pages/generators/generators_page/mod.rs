@@ -3,11 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Generators page, which lists the set's generators and chains in the set's order.
 
-use llamatron_model::file::constants::file_format::{SetSectionWords, CHAIN_KIND};
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
+use llamatron_session::document::list_edits::{generator_kinds, ItemWords, ListedGeneratorKind};
 use llamatron_session::document::lists::{ListedRow, GENERATOR_HEADINGS};
 use llamatron_session::drawing::Align;
-use llamatron_strings::{legends, messages, names};
+use llamatron_strings::{messages, names};
 
 use crate::dialogs::{PickerDialog, PickerOption};
 use crate::fields::field_page::FieldPage;
@@ -15,7 +15,7 @@ use crate::keybindings::{GeneratorsPage as Keys, KeyClass};
 use crate::page_core::page::{HasKeyClass, Identity, Page};
 use crate::pages::generators::chain_editor::ChainEditor;
 use crate::pages::generators::generator_editor::GeneratorEditor;
-use crate::pages::list_page::{on_item, ItemWords, ListKeyEntry, ListPage, ListPageContent};
+use crate::pages::list_page::{on_item, ListKeyEntry, ListPage, ListPageContent};
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
@@ -37,29 +37,6 @@ const COLUMNS: [TableColumn<'static>; 3] = [
     },
 ];
 
-pub(crate) fn label_of(kind: &str) -> &'static str {
-    let entry = GENERATOR_REGISTRY.iter().find(|entry| entry.name == kind);
-    entry.map_or(labels::MSG_CHAIN_LABEL, |entry| entry.label)
-}
-
-struct ListedGenerator<'g> {
-    kind: &'g str,
-    name: &'g str,
-    section: &'static str,
-    label: &'static str,
-}
-
-/// Returns each kind with its section and its label.
-pub(crate) fn listed_kinds() -> Vec<(&'static str, &'static str, &'static str)> {
-    let mut kinds: Vec<(&str, &str, &str)> = GENERATOR_REGISTRY
-        .iter()
-        .map(|entry| (entry.name, entry.section, label_of(entry.name)))
-        .collect();
-    kinds.push((CHAIN_KIND, SetSectionWords::CHAINS, labels::MSG_CHAIN_LABEL));
-    kinds.sort_by_key(|(_, _, label)| label.to_lowercase());
-    kinds
-}
-
 pub(crate) fn editor_of(kind: &str, name: &str) -> Box<dyn Page> {
     match GENERATOR_REGISTRY.iter().find(|entry| entry.name == kind) {
         Some(entry) => {
@@ -69,33 +46,25 @@ pub(crate) fn editor_of(kind: &str, name: &str) -> Box<dyn Page> {
     }
 }
 
-fn suggested_word(label: &str) -> String {
-    label.trim().to_lowercase().replace(' ', "_")
-}
-
 pub(crate) type OnGeneratorChosen = dyn Fn(&mut App, &str, &str);
 
 pub(crate) fn new_generator(
     app: &mut App,
-    kinds: Vec<(&'static str, &'static str, &'static str)>,
+    kinds: Vec<ListedGeneratorKind>,
     then: Box<OnGeneratorChosen>,
 ) {
-    let mut picks = Vec::new();
-    for listed in kinds {
-        let (_, _, label) = listed;
-        picks.push(PickerOption::of(label, listed));
-    }
+    let picks = kinds.into_iter().map(|kind| PickerOption::of(kind.label, kind)).collect();
     let dialog = PickerDialog::running(
         messages::MSG_NEW_GENERATOR_KIND_TITLE,
         picks,
         0,
-        move |app: &mut App, listed: &(&'static str, &'static str, &'static str)| {
-            let (kind, section, label) = *listed;
-            let name = app.session.document.new_name(section, &suggested_word(label));
-            match app.session.document.add_generator(section, &name) {
-                Ok(()) => then(app, kind, &name),
-                Err(problem) => app.refuse(&problem),
-            }
+        move |app: &mut App, kind: &ListedGeneratorKind| match app
+            .session
+            .document
+            .add_listed_generator(kind)
+        {
+            Ok(name) => then(app, kind.kind, &name),
+            Err(problem) => app.refuse(&problem),
         },
     );
     app.show_dialog(Box::new(dialog));
@@ -103,21 +72,11 @@ pub(crate) fn new_generator(
 
 pub(crate) struct GeneratorsPage;
 
-fn find_generator<'n>(app: &App, name: &'n str) -> Option<ListedGenerator<'n>> {
-    let setlist = app.session.document.setlist();
-    for (kind, section, label) in listed_kinds() {
-        if setlist.items(section).iter().any(|(found, _)| found == name) {
-            return Some(ListedGenerator { kind, name, section, label });
-        }
-    }
-    None
-}
-
 impl GeneratorsPage {
     fn add(&self, app: &mut App) {
         new_generator(
             app,
-            listed_kinds(),
+            generator_kinds(),
             Box::new(move |app: &mut App, kind: &str, name: &str| {
                 app.cursor_to(name);
                 app.show_page(editor_of(kind, name));
@@ -126,8 +85,9 @@ impl GeneratorsPage {
     }
 
     fn open(&mut self, app: &mut App, row: Option<&str>) -> Option<String> {
-        let generator = find_generator(app, row?)?;
-        app.show_page(editor_of(generator.kind, generator.name));
+        let name = row?;
+        let generator = app.session.document.generator_kind_of(name)?;
+        app.show_page(editor_of(generator.kind, name));
         None
     }
 }
@@ -165,13 +125,8 @@ impl ListPageContent for GeneratorsPage {
     }
 
     fn words_of(&self, app: &App, row: &str) -> Option<ItemWords> {
-        let generator = find_generator(app, row)?;
-        let label = [(fill::LABEL, generator.label.into())];
-        Some(ItemWords {
-            section: generator.section,
-            rename_prompt: named(messages::MSG_RENAME_GENERATOR_PROMPT, &label),
-            what: named(legends::MSG_GENERATOR_WHAT, &label),
-        })
+        let generator = app.session.document.generator_kind_of(row)?;
+        Some(ItemWords::of(generator.section))
     }
 
     fn key_entries(&self) -> &'static [ListKeyEntry<Self>] {
@@ -184,7 +139,8 @@ impl ListPageContent for GeneratorsPage {
     }
 
     fn row_kind(&self, app: &App, row: &str) -> String {
-        let kind = find_generator(app, row).map_or("", |generator| generator.kind);
+        let generator = app.session.document.generator_kind_of(row);
+        let kind = generator.map_or("", |generator| generator.kind);
         named(names::MSG_GENERATOR_KIND_ROW, &[(fill::KIND, kind.into())])
     }
 }

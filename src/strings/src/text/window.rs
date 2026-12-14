@@ -124,6 +124,14 @@ impl ActionTitle {
     pub const CANCEL: &'static str = "Cancel";
     pub const POWER: &'static str = "Power";
     pub const OPEN_OR_CLOSE_SECTION: &'static str = "open/close";
+    pub const RENAME: &'static str = "Rename";
+    pub const MOVE: &'static str = "Move";
+    pub const CARRY: &'static str = "Carry";
+    pub const DROP: &'static str = "Drop";
+    pub const COPY_ITEM: &'static str = "Copy item";
+    pub const DELETE_ITEM: &'static str = "Delete item";
+    pub const RENAME_GROUP: &'static str = "Rename group";
+    pub const COPY_GROUP: &'static str = "Copy group";
 }
 
 /// The caption of a groove's own page.

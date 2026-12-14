@@ -9,6 +9,7 @@ use llamatron_model::objects::named::Chain;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_session::document::history::Renames;
+use llamatron_session::document::list_edits::{generator_kinds, generator_label};
 use llamatron_session::document::lists::ListedRow;
 use llamatron_session::drawing::Align;
 use llamatron_strings::messages;
@@ -18,9 +19,7 @@ use crate::dialogs::{PickerDialog, PickerOption};
 use crate::keybindings::{ChainEditor as Keys, KeyClass};
 use crate::keys::stepping::StepWay;
 use crate::page_core::page::{editing_caption, item_crumb, named_exists, HasKeyClass, Identity};
-use crate::pages::generators::generators_page::{
-    editor_of, label_of, listed_kinds, new_generator, OnGeneratorChosen,
-};
+use crate::pages::generators::generators_page::{editor_of, new_generator, OnGeneratorChosen};
 use crate::pages::list_page::{anywhere, on_item, ListKeyEntry, ListPageContent, RowSource};
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
@@ -103,7 +102,7 @@ fn change_chain(app: &mut App, name: &str, change: impl FnOnce(&mut Chain)) {
 }
 
 fn step_text(kind: &str, name: &str, count: Option<usize>) -> String {
-    let label = label_of(kind);
+    let label = generator_label(kind);
     match count {
         Some(count) => named(
             marks::MSG_CHAIN_STEP_AGAIN,
@@ -117,7 +116,7 @@ fn step_text(kind: &str, name: &str, count: Option<usize>) -> String {
 }
 
 fn make_generator(app: &mut App, then: std::rc::Rc<OnGeneratorChosen>) {
-    let kinds = listed_kinds().into_iter().filter(|(kind, _, _)| *kind != CHAIN_KIND).collect();
+    let kinds = generator_kinds().into_iter().filter(|listed| listed.kind != CHAIN_KIND).collect();
     new_generator(
         app,
         kinds,

@@ -3,8 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Asks for a name, and refuses one that is empty or already used.
 
-use llamatron_model::objects::naming::{is_taken, MAX_NAME_LENGTH};
-use llamatron_strings::errors;
+use llamatron_model::objects::naming::{name_refusal, MAX_NAME_LENGTH};
 
 use crate::dialogs::PromptDialog;
 use crate::prelude::*;
@@ -84,20 +83,10 @@ impl NameQuestion {
         if self.is_rename && text == self.initial && !text.is_empty() {
             return;
         }
-        if let Some(refusal) = self.refused(text) {
+        if let Some(refusal) = name_refusal(text, self.most, &self.taken) {
             app.refuse(&refusal);
             return;
         }
         (self.then)(app, text);
-    }
-
-    fn refused(&self, text: &str) -> Option<String> {
-        if text.is_empty() {
-            return Some(errors::ERR_EMPTY_NAME.to_string());
-        }
-        if !is_taken(text, &self.taken) {
-            return None;
-        }
-        Some(named(errors::ERR_NAME_IN_USE, &[(fill::NAME, text.into())]))
     }
 }

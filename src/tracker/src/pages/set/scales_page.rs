@@ -4,14 +4,15 @@
 //! The Scales page, which lists the set's scales.
 
 use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_session::document::list_edits::ItemWords;
 use llamatron_session::document::lists::{ListedRow, SCALE_HEADINGS};
 use llamatron_session::drawing::Align;
-use llamatron_strings::{legends, messages, names};
+use llamatron_strings::names;
 
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{KeyClass, ScalesPage as Keys};
 use crate::page_core::page::{HasKeyClass, Identity};
-use crate::pages::list_page::{on_item, ItemWords, ListKeyEntry, ListPageContent};
+use crate::pages::list_page::{on_item, ListKeyEntry, ListPageContent};
 use crate::pages::set::scale_page::ScalePage;
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
@@ -56,11 +57,7 @@ impl ListPageContent for ScalesPage {
     }
 
     fn named(&self) -> Option<ItemWords> {
-        Some(ItemWords {
-            section: SetSectionWords::SCALES,
-            rename_prompt: messages::MSG_RENAME_SCALE_PROMPT.to_string(),
-            what: legends::MSG_SCALE_WHAT.to_string(),
-        })
+        Some(ItemWords::of(SetSectionWords::SCALES))
     }
 
     fn key_entries(&self) -> &'static [ListKeyEntry<Self>] {

@@ -10,6 +10,7 @@ mod arrangement;
 pub mod clips;
 pub mod generator_address;
 pub mod history;
+pub mod list_edits;
 pub mod listened_instrument;
 pub mod lists;
 pub mod named;

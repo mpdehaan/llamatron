@@ -9,6 +9,7 @@
 pub mod arrange;
 pub mod bars;
 pub mod instrument;
+pub mod lists;
 pub mod menus;
 pub mod modes;
 pub mod pattern;
@@ -104,6 +105,14 @@ pub enum UiActionId {
     ChooseMode,
     PreviousMode,
     NextMode,
+    RenameRow,
+    CopyRow,
+    DeleteRow,
+    MoveRow,
+    CarryRow,
+    DropRow,
+    RenameGroup,
+    CopyGroup,
 }
 
 /// Whether an action applies where the person is: it does; it is on already, shown lit and taking no key; it is shown
@@ -129,7 +138,8 @@ pub enum UiActionScope {
 
 /// The part of the window whose actions a file of the table holds: the window's own, Arrange's, a track's Instrument
 /// side's, a pattern's page's, a page's with sections that open and close, the sidebar's, each of which belongs to
-/// some of its modes, and the sidebar's modes', reached from its mode icons and its list alike.
+/// some of its modes, the sidebar's modes', reached from its mode icons and its list alike, and the lists' edits of
+/// their rows, reached from the sidebar's list and its group's name and from the songs' dropdown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UiActionOwner {
     Window,
@@ -139,11 +149,12 @@ pub enum UiActionOwner {
     Sections,
     Sidebar,
     Modes,
+    Lists,
 }
 
 impl UiActionOwner {
     /// The owners, in the order a key is matched: the window's own first.
-    pub const ALL: [UiActionOwner; 7] = [
+    pub const ALL: [UiActionOwner; 8] = [
         UiActionOwner::Window,
         UiActionOwner::Arrange,
         UiActionOwner::InstrumentSide,
@@ -151,6 +162,7 @@ impl UiActionOwner {
         UiActionOwner::Sections,
         UiActionOwner::Sidebar,
         UiActionOwner::Modes,
+        UiActionOwner::Lists,
     ];
 
     /// Its actions, in the order a key is matched.
@@ -163,13 +175,17 @@ impl UiActionOwner {
             UiActionOwner::Sections => &sections::ACTIONS,
             UiActionOwner::Sidebar => &sidebar::ACTIONS,
             UiActionOwner::Modes => &modes::ACTIONS,
+            UiActionOwner::Lists => &lists::ACTIONS,
         }
     }
 
     /// Whether its page is the one shown; the window and the sidebar always are.
     pub fn is_shown(self, window: &UiWindow) -> bool {
         match self {
-            UiActionOwner::Window | UiActionOwner::Sidebar | UiActionOwner::Modes => true,
+            UiActionOwner::Window
+            | UiActionOwner::Sidebar
+            | UiActionOwner::Modes
+            | UiActionOwner::Lists => true,
             UiActionOwner::Arrange => {
                 matches!(window.describe_page(), UiPageDescription::Arrange(_))
             }
@@ -189,6 +205,12 @@ impl UiActionOwner {
             | UiActionOwner::Sections => scope == UiActionScope::Page,
             UiActionOwner::Sidebar => scope == UiActionScope::Sidebar,
             UiActionOwner::Modes => matches!(scope, UiActionScope::Sidebar | UiActionScope::Modes),
+            UiActionOwner::Lists => {
+                matches!(
+                    scope,
+                    UiActionScope::Sidebar | UiActionScope::Modes | UiActionScope::Window
+                )
+            }
         }
     }
 }

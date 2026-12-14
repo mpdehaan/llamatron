@@ -8,6 +8,7 @@ use llamatron_model::file::constants::file_format::SectionKindWords;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_screen_reader::interface::LegendKey;
 use llamatron_screen_reader::reader::{go_down_to, go_to, press, turn_to_tab, Screen};
+use llamatron_session::document::list_edits::generator_label;
 use llamatron_session::document::Document;
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::spec::DRUMS;
@@ -21,7 +22,6 @@ use crate::keys::constants::keys;
 use crate::main::tracker::Tracker;
 use crate::page_core::app::TrackSide;
 use crate::pages::arrange::track_sides::{track_page, SideCursor};
-use crate::pages::generators::generators_page::label_of;
 use crate::prelude::*;
 use crate::testing::scenarios::Scenario;
 use crate::testing::sets::read_set;
@@ -136,7 +136,7 @@ fn generator_pages() -> Vec<Tracker> {
     let page = |kind: &'static str| {
         let mut tracker = Scenario::CLIP_AND_A_GENERATOR.on_generators();
         press(&mut tracker, &GeneratorsPage::ADD);
-        go_to(&mut tracker, &[label_of(kind)]);
+        go_to(&mut tracker, &[generator_label(kind)]);
         press(&mut tracker, &ChoiceDialog::CHOOSE);
         tracker
     };

@@ -308,7 +308,9 @@ fn every_row_of_every_sidebar_mode_opens_its_page_on_enter_on_its_first_field() 
     let mut problems = Vec::new();
     for (mode, title) in modes {
         assert!(reader.click_mode(&title));
-        let shown = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
+        let rows = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
+        // The last row adds an item, which the lists' edits' walk holds.
+        let shown: Vec<_> = rows.into_iter().filter(|row| !row.is_new_item).collect();
         if shown.is_empty() != (mode == UiModeId::Generators) {
             problems.push(format!("{mode:?} lists {} rows", shown.len()));
         }

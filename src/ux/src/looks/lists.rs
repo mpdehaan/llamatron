@@ -6,12 +6,14 @@
 //! the generators and chains, and the grooves; the columns of the row under the cursor, which the info bar shows; and
 //! the set's songs, which the top bar's song button drops down.
 
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_session::document::lists::{
     draw_rows, mixer_rows, ListedRow, GENERATOR_HEADINGS, GROOVE_HEADINGS, PATTERN_HEADINGS,
     SCALE_HEADINGS,
 };
 use llamatron_session::document::Document;
 use llamatron_strings::text::labels::PageName;
+use llamatron_strings::text::marks::MSG_NEW_ROW;
 use llamatron_strings::text::messages::MSG_LIST_JOIN;
 use llamatron_strings::text::window::{
     MSG_WINDOW_ACTION_HINT, MSG_WINDOW_ALL_PATTERNS, MSG_WINDOW_PATTERN_GROUP,
@@ -44,6 +46,9 @@ const FIRST_SHOWN_MODE: UiModeId = UiModeId::Patterns;
 /// The modes' icons' targets count from the first; the pattern group's is the one past theirs.
 const FIRST_MODE_TARGET: u32 = 900;
 const FILTER_TARGET: u32 = 929;
+/// The place among the Patterns mode's groups of those in no group, after every pattern; the groups of patterns follow.
+pub const UNGROUPED_PLACE: usize = 1;
+const FIRST_NAMED_GROUP: usize = UNGROUPED_PLACE + 1;
 /// The first of the sidebar's rows' targets, past every page's.
 pub const SIDEBAR_FIRST_ROW: u32 = 20000;
 
@@ -54,6 +59,22 @@ pub struct UiListGroup {
 }
 
 impl UiModeId {
+    /// The section of the set a mode lists, where it lists one section's items; none for the generators, whose rows
+    /// stand for several, and for the draws and the mixers, which no list edits.
+    fn section(self) -> Option<&'static str> {
+        match self {
+            UiModeId::Scales => Some(SetSectionWords::SCALES),
+            UiModeId::Patterns => Some(SetSectionWords::PATTERNS),
+            UiModeId::Grooves => Some(SetSectionWords::GROOVES),
+            UiModeId::Generators | UiModeId::Mixers | UiModeId::Draws => None,
+        }
+    }
+
+    /// Whether a mode's list ends in the row that adds an item: every one the set adds to.
+    pub fn adds(self) -> bool {
+        self.section().is_some() || self == UiModeId::Generators
+    }
+
     /// The headings of the columns of the mode's rows; none past the name for a mode whose rows are names alone.
     fn headings(self) -> &'static [&'static str] {
         match self {
@@ -99,8 +120,38 @@ fn pattern_groups(document: &Document) -> Vec<UiListGroup> {
     groups
 }
 
+/// The section of the set of a row of a mode's list, by the row's name: a generator's by its kind; none in a mode no
+/// list edits.
+pub fn row_section(document: &Document, mode: UiModeId, name: &str) -> Option<&'static str> {
+    match mode {
+        UiModeId::Generators => document.generator_kind_of(name).map(|kind| kind.section),
+        _ => mode.section(),
+    }
+}
+
+/// The group of patterns the Patterns mode's list shows, where it shows one group's; none for every pattern, those in
+/// no group, and every other mode.
+pub fn shown_pattern_group(document: &Document, state: &UiSidebarState) -> Option<String> {
+    if shown_mode(state) != UiModeId::Patterns {
+        return None;
+    }
+    let at = state.group % pattern_group_count(document);
+    document.pattern_groups().get(at.checked_sub(FIRST_NAMED_GROUP)?).cloned()
+}
+
+/// How many groups the Patterns mode's list shows in turn: every pattern, those in no group, and each group.
+fn pattern_group_count(document: &Document) -> usize {
+    FIRST_NAMED_GROUP + document.pattern_groups().len()
+}
+
+/// The place among the Patterns mode's groups of a group of patterns, by its name.
+pub fn pattern_group_place(document: &Document, group: &str) -> Option<usize> {
+    let groups = document.pattern_groups();
+    groups.iter().position(|each| each == group).map(|at| at + FIRST_NAMED_GROUP)
+}
+
 /// The mode shown: the one chosen, else the first shown.
-fn shown_mode(state: &UiSidebarState) -> UiModeId {
+pub fn shown_mode(state: &UiSidebarState) -> UiModeId {
     state.mode.unwrap_or(FIRST_SHOWN_MODE)
 }
 
@@ -130,10 +181,14 @@ pub fn describe_sidebar(document: &Document, state: &UiSidebarState) -> UiSideba
     let filter = state.filter.to_lowercase();
     let rows = group.iter().flat_map(|group| &group.rows);
     let shown = rows.filter(|row| row.name.to_lowercase().contains(&filter));
-    let mut list = UiListDescription::of_rows(
-        shown.map(|row| vec![row.name.clone()]).collect(),
-        SIDEBAR_FIRST_ROW,
-    );
+    let mut names: Vec<Vec<String>> = shown.map(|row| vec![row.name.clone()]).collect();
+    if mode.adds() {
+        names.push(vec![MSG_NEW_ROW.to_string()]);
+    }
+    let mut list = UiListDescription::of_rows(names, SIDEBAR_FIRST_ROW);
+    if let Some(new_row) = list.rows.last_mut().filter(|_| mode.adds()) {
+        new_row.is_new_item = true;
+    }
     let cursor =
         state.cursor.as_ref().and_then(|place| UiTargetTable::of(list.places()).target(place));
     list.cursor = cursor.or_else(|| list.rows.first().map(|row| row.target));

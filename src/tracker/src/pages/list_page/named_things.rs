@@ -4,11 +4,10 @@
 //! Renames, copies, deletes, sorts and moves the items of a list page.
 
 use llamatron_core::editing::listing::ListActionKind;
-use llamatron_model::objects::setlist::uses::uses_of;
-use llamatron_model::objects::setlist::{Setlist, UsedItemDeletion};
+use llamatron_session::document::list_edits::{Deletion, ItemWords};
 use llamatron_strings::{errors, messages};
 
-use super::{binding_of, ItemWords, ListPage, ListPageContent, RowSource};
+use super::{binding_of, ListPage, ListPageContent, RowSource};
 use crate::dialogs::rename::NameQuestion;
 use crate::dialogs::{ConfirmDialog, DefaultAnswer, MessageDialog};
 use crate::keybindings::ListPage as Keys;
@@ -18,46 +17,17 @@ use crate::page_core::move_mode::say_carried;
 use crate::prelude::*;
 use crate::widgets::panels::dialog::TitleKind;
 
-/// The most uses a dialog about a deletion lists before saying how many more there are.
-const MAX_LISTED_USES: usize = 5;
-
-/// A line saying what the uses are, then the first of them, then how many more there are.
-fn uses_lines(heading: String, uses: &[String]) -> Vec<String> {
-    let mut lines = vec![heading];
-    lines.extend(uses.iter().take(MAX_LISTED_USES).cloned());
-    if uses.len() > MAX_LISTED_USES {
-        let more = uses.len() - MAX_LISTED_USES;
-        lines.push(named(errors::ERR_AND_MORE, &[(fill::COUNT, more.into())]));
-    }
-    lines
-}
-
-/// Deletes an item once asked, unless the set refuses it or, where the set refuses deleting a used item, something uses
-/// it; where the set takes a used item out of its uses, the question lists them.
+/// Deletes an item once asked, unless the set refuses it or something uses it where that refuses the deletion.
 fn delete_after_checks(app: &mut App, words: &ItemWords, name: &str) {
-    let section = words.section;
-    let refusal =
-        app.session.document.setlist().refusal(section, ListActionKind::Delete, Some(name));
-    if let Some(refusal) = refusal {
-        app.refuse(&refusal.into_message());
-        return;
-    }
-    let what = named(&words.what, &[(fill::NAME, name.into())]);
-    let uses = uses_of(app.session.document.setlist(), section, name);
-    let deletion = Setlist::deletion_of_used(section);
-    if !uses.is_empty() && deletion == UsedItemDeletion::Refused {
-        let heading = named(errors::ERR_STILL_USED, &[(fill::WHAT, what.as_str().into())]);
-        let lines = uses_lines(heading, &uses);
-        app.show_dialog(Box::new(MessageDialog::new(errors::ERR_CANT_DELETE_TITLE, lines)));
-        return;
-    }
-    let lines = if uses.is_empty() {
-        Vec::new()
-    } else {
-        uses_lines(messages::MSG_TAKEN_OUT_OF.to_string(), &uses)
+    let (question, lines) = match app.session.document.deletion(words, name) {
+        Deletion::Refused(refusal) => return app.refuse(&refusal),
+        Deletion::StillUsed(lines) => {
+            let refusal = MessageDialog::new(errors::ERR_CANT_DELETE_TITLE, lines);
+            return app.show_dialog(Box::new(refusal));
+        }
+        Deletion::Asked { question, lines } => (question, lines),
     };
-    let name = name.to_string();
-    let question = named(messages::MSG_DELETE_QUESTION, &[(fill::WHAT, what.as_str().into())]);
+    let (section, name) = (words.section, name.to_string());
     let confirm = ConfirmDialog::new(&question, lines, DefaultAnswer::Yes, TitleKind::Delete).then(
         move |app: &mut App| {
             if let Err(problem) = app.session.document.delete_named(section, &name) {
@@ -168,9 +138,7 @@ impl<L: ListPageContent> ListPage<L> {
     }
 }
 
-/// Carries an item to the place, in the list the set keeps it in, of the row next to it, so that it passes that row alone
-/// where the page shows only some of the list, as a tab of a group does; refused where either row is not an item the set
-/// holds, as a factory groove is not.
+/// Carries an item past the row next to it, in the list the set keeps it in.
 fn carry_named<L: ListPageContent>(
     listing: &L,
     app: &mut App,
@@ -180,10 +148,5 @@ fn carry_named<L: ListPageContent>(
     let Some(words) = listing.words_of(app, name) else {
         return false;
     };
-    let names = app.session.document.setlist().listed_names(words.section);
-    let place_of = |wanted: &str| names.iter().position(|each| each == wanted);
-    let (Some(own), Some(target)) = (place_of(name), place_of(neighbour)) else {
-        return false;
-    };
-    app.session.document.move_named(words.section, own, target as i64 - own as i64)
+    app.session.document.move_past(words.section, name, neighbour)
 }

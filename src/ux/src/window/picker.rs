@@ -3,8 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A picker open over the page, listing what can be chosen, the current choice marked and the cursor on a row: a
 //! dropdown under the thing it opened from, or a dialog over the glass with OK and Cancel under its list; it chooses
-//! the sidebar's pattern group shown, a choice field's value, a song of the set or what to export.
+//! the sidebar's pattern group shown, a choice field's value, a song of the set, what to export, the kind of a new
+//! generator, or a pattern's group.
 
+use crate::actions::bars::DIALOG_BUTTONS;
+use crate::actions::UiActionStanding;
 use crate::captured_pages::constants::PICKER_FIRST_ROW;
 use crate::description::button_bar::UiBarButton;
 use crate::description::details::UiFieldChoices;
@@ -22,6 +25,8 @@ pub enum UiPickerSubject {
     Field(UiFieldName),
     Songs,
     Exports,
+    GeneratorKind,
+    PatternGroup(String),
 }
 
 /// How a picker stands: a dropdown under the thing it opened from, or a dialog over the glass with its title and the
@@ -30,6 +35,15 @@ pub enum UiPickerSubject {
 pub enum UiPickerFrame {
     Dropdown(UiDropdownAnchor),
     Dialog { title: &'static str, buttons: Vec<UiBarButton> },
+}
+
+impl UiPickerFrame {
+    /// A dialog over the glass with its title, OK and Cancel under its list.
+    pub fn dialog(title: &'static str) -> UiPickerFrame {
+        let ids = DIALOG_BUTTONS.iter().copied().flatten();
+        let buttons = ids.filter_map(|id| UiBarButton::of(*id, UiActionStanding::Applies));
+        UiPickerFrame::Dialog { title, buttons: buttons.collect() }
+    }
 }
 
 /// A picker open: what it chooses, how it stands, its choices' rows of cells, the row of the current choice where one

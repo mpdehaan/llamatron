@@ -3,25 +3,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Grooves page, which lists the factory grooves and the set's own.
 
-use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::named::Groove;
-use llamatron_model::objects::setlist::Item;
+use llamatron_session::document::list_edits::ItemWords;
 use llamatron_session::document::lists::{ListedRow, GROOVE_HEADINGS};
 use llamatron_session::document::named::is_factory_groove;
 use llamatron_session::drawing::Align;
-use llamatron_strings::{legends, messages, names};
+use llamatron_strings::names;
 
 use crate::keybindings::{GroovesPage as Keys, KeyClass};
 use crate::page_core::page::{HasKeyClass, Identity};
-use crate::pages::list_page::{ItemWords, ListKeyEntry, ListPageContent};
+use crate::pages::list_page::{ListKeyEntry, ListPageContent};
 use crate::pages::one_row_editor::OneRowEditor;
 use crate::pages::set::groove_editor::GrooveEditor;
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 use crate::widgets::panels::table::TableColumn;
-
-const NEW_GROOVE_CELL_COUNT: usize = 16;
 
 const COLUMNS: [TableColumn<'static>; 5] = [
     TableColumn { heading: GROOVE_HEADINGS[0], width: None, align: Align::Left, picks: false },
@@ -63,11 +59,7 @@ impl ListPageContent for GroovesPage {
     }
 
     fn named(&self) -> Option<ItemWords> {
-        Some(ItemWords {
-            section: SetSectionWords::GROOVES,
-            rename_prompt: messages::MSG_RENAME_GROOVE_PROMPT.to_string(),
-            what: legends::MSG_GROOVE_WHAT.to_string(),
-        })
+        Some(ItemWords::of(SetSectionWords::GROOVES))
     }
 
     fn key_entries(&self) -> &'static [ListKeyEntry<Self>] {
@@ -81,11 +73,7 @@ impl ListPageContent for GroovesPage {
 
 fn add_groove(app: &mut App) -> Option<String> {
     let name = app.session.document.new_name(SetSectionWords::GROOVES, names::MSG_NEW_GROOVE_WORD);
-    let groove = Groove::straight(NEW_GROOVE_CELL_COUNT).map_err(ValueError::into_message);
-    let added = groove.and_then(|groove| {
-        app.session.document.add_item(SetSectionWords::GROOVES, &name, Item::Groove(groove))
-    });
-    if let Err(problem) = added {
+    if let Err(problem) = app.session.document.add_groove(&name) {
         app.refuse(&problem);
         return None;
     }

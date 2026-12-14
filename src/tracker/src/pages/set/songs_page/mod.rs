@@ -4,14 +4,15 @@
 //! The Songs page, which lists the set's songs and chooses the current one.
 
 use llamatron_model::file::constants::file_format;
+use llamatron_session::document::list_edits::ItemWords;
 use llamatron_session::document::lists::{ListedRow, SONG_HEADINGS};
 use llamatron_session::drawing::Align;
-use llamatron_strings::{legends, messages, names};
+use llamatron_strings::names;
 
 use crate::fields::field_page::FieldPage;
 use crate::keybindings::{KeyClass, SongsPage as Keys};
 use crate::page_core::page::{HasKeyClass, Identity};
-use crate::pages::list_page::{on_item, ItemWords, ListKeyEntry, ListPageContent};
+use crate::pages::list_page::{on_item, ListKeyEntry, ListPageContent};
 use crate::pages::set::song_page::SongPage;
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
@@ -62,11 +63,7 @@ impl ListPageContent for SongsPage {
     }
 
     fn named(&self) -> Option<ItemWords> {
-        Some(ItemWords {
-            section: file_format::SetSectionWords::SONGS,
-            rename_prompt: messages::MSG_RENAME_SONG_PROMPT.to_string(),
-            what: legends::MSG_SONG_WHAT.to_string(),
-        })
+        Some(ItemWords::of(file_format::SetSectionWords::SONGS))
     }
 
     fn key_entries(&self) -> &'static [ListKeyEntry<Self>] {

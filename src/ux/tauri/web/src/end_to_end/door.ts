@@ -44,7 +44,8 @@ type DoorStep =
   | { step: 'Reach' }
   | { step: 'Boot' }
   | { step: 'BootAt'; time: number }
-  | { step: 'BootEnd' };
+  | { step: 'BootEnd' }
+  | { step: 'TypeBox'; text: string };
 
 /** The steps that read the boot as it plays, never waiting for it, as the slides are waited for. */
 const BOOT_STEPS = ['Boot', 'BootAt', 'BootEnd', 'Press', 'Keys'];
@@ -596,6 +597,19 @@ async function typeFilter(text: string): Promise<object> {
   return { taken, rows: document.querySelectorAll('.sidebar .table-row').length };
 }
 
+/** A text typed into the box of the dialog open, in place of its text, as a person selects it all and types; the box's
+ * text after. */
+async function typeBox(text: string): Promise<object> {
+  const box = document.querySelector<HTMLInputElement>('.subwindow .dialog-box');
+  if (!box) return { error: 'no dialog with a box is open' };
+  box.focus();
+  box.value = text;
+  box.dispatchEvent(new Event('input', { bubbles: true }));
+  await lastAnswer;
+  await painted();
+  return { text: box.value };
+}
+
 /** The sidebar's filter box's text, all of it selected, the caret in the box. */
 function filterBox(): object {
   const box = document.querySelector<HTMLInputElement>('.sidebar .filter');
@@ -883,6 +897,8 @@ async function run(text: string): Promise<string> {
       return JSON.stringify(await dropdowns());
     case 'Arrows':
       return JSON.stringify(await arrows());
+    case 'TypeBox':
+      return JSON.stringify(await typeBox(step.text));
     case 'FilterBox':
       return JSON.stringify(filterBox());
     case 'SystemItem':

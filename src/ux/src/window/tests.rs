@@ -227,11 +227,17 @@ fn the_songs_button_drops_down_the_songs_by_name_then_add_under_the_songs_name()
     window.perform(choose(UiActionId::Songs));
     let anchor = UiDropdownAnchor::TopBarButton(UiActionId::SongSettings);
     let songs = songs_by_name(&window.session.document);
-    let rows = [songs, vec![MSG_WINDOW_ADD_SONG_ROW.to_string()]].concat();
+    let count = songs.len();
+    let rows = [songs.clone(), vec![MSG_WINDOW_ADD_SONG_ROW.to_string()]].concat();
     assert_eq!(dropdown(&window), Some((rows, anchor)));
-    window.perform(key("ArrowDown"));
+    for _ in 0..=count {
+        window.perform(key("ArrowDown"));
+    }
     window.perform(key("Enter"));
-    assert!(window.notice.text.contains(ActionTitle::ADD), "{}", window.notice.text);
+    let names = songs_by_name(&window.session.document);
+    assert_eq!(names.len(), count + 1, "the last row adds a song");
+    let current = window.session.document.current_song_name().to_string();
+    assert!(!songs.contains(&current), "the song added is current: {current}");
     assert_eq!(dropdown(&window), None);
 }
 

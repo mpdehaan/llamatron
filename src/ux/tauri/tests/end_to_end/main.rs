@@ -137,6 +137,7 @@ pub enum UiDoorStep {
     Boot,
     BootAt { time: u32 },
     BootEnd,
+    TypeBox { text: String },
 }
 
 /// What the subwindow shows: its title (a dropdown's, the words of what it opened from), its shown rows' words,

@@ -4,7 +4,8 @@
 //! A dialog asking before an action, in the tracker's words, on the glass: the song page's Save (naming the set's
 //! file), Save As (asking the file's name in a box, the set's file name in it first) and Delete (naming the song).
 //! Left and Right move the keys' cursor between YES and NO, ENTER answers with the one under it, ESC refuses. YES does
-//! the action, which is not built yet.
+//! the list's edit it asks before, such as a deletion or a rename by the name in its box; any other action is not
+//! built yet.
 
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
@@ -19,6 +20,7 @@ use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiSubwindowDescription, UiTextBox};
 use crate::keys::constants::{ENTER, LEFT, RIGHT};
+use crate::window::list_edits::UiListEdit;
 use crate::window::targets::UiTargetId;
 use crate::window::UiWindow;
 
@@ -44,7 +46,7 @@ impl UiAnswer {
 }
 
 /// A confirmation open: its title, its lines, the text of its box where it asks for one, the title of the action it
-/// asks before, and the answer the keys' cursor is on.
+/// asks before, the answer the keys' cursor is on, and the list's edit YES does where it asks before one.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UiConfirmation {
     title: String,
@@ -52,6 +54,7 @@ pub struct UiConfirmation {
     text: Option<String>,
     pub action: &'static str,
     cursor: UiAnswer,
+    pub edit: Option<UiListEdit>,
 }
 
 impl UiConfirmation {
@@ -80,13 +83,35 @@ impl UiConfirmation {
         text: Option<String>,
         action: &'static str,
     ) -> UiConfirmation {
-        UiConfirmation { title: title.to_string(), lines, text, action, cursor: UiAnswer::Yes }
+        UiConfirmation {
+            title: title.to_string(),
+            lines,
+            text,
+            action,
+            cursor: UiAnswer::Yes,
+            edit: None,
+        }
+    }
+
+    /// A list's edit asked before: its title and lines, and the name in its box where it asks for one.
+    pub fn of_edit(
+        title: &str,
+        lines: Vec<String>,
+        text: Option<String>,
+        edit: UiListEdit,
+    ) -> UiConfirmation {
+        let asked = UiConfirmation::asking(title, lines, text, edit.title());
+        UiConfirmation { edit: Some(edit), ..asked }
+    }
+
+    /// The text of its box, where it has one.
+    pub fn text(&self) -> Option<&str> {
+        self.text.as_deref()
     }
 
     /// The dialog: its title over its lines, the box where it has one, and YES and NO, the cursor on one.
     pub fn subwindow(&self) -> UiSubwindowDescription {
-        let rows = self.lines.iter().map(|line| vec![line.clone()]).collect();
-        let look = UiPageDescription::List(UiListDescription::of_rows(rows, FIRST_LINE_TARGET));
+        let look = lines_look(&self.lines);
         let ids = CONFIRM_BUTTONS.iter().copied().flatten();
         let buttons =
             ids.filter_map(|id| UiBarButton::of(*id, UiActionStanding::Applies)).collect();
@@ -94,6 +119,11 @@ impl UiConfirmation {
             self.text.clone().map(|text| UiTextBox { target: UiTargetId(BOX_TARGET), text });
         UiSubwindowDescription::dialog(&self.title, look, buttons)
             .asking(self.cursor.action(), text_box)
+    }
+
+    /// A refusal, such as of deleting what is still used, titled, with its lines and no answer: ESC closes it.
+    pub fn refusal(title: &str, lines: &[String]) -> UiSubwindowDescription {
+        UiSubwindowDescription::dialog(title, lines_look(lines), Vec::new())
     }
 
     /// A key: Left and Right move the cursor to YES or NO; ENTER answers with the one under it.
@@ -115,4 +145,10 @@ impl UiConfirmation {
         }
         is_box
     }
+}
+
+/// A dialog's lines, a row each.
+fn lines_look(lines: &[String]) -> UiPageDescription {
+    let rows = lines.iter().map(|line| vec![line.clone()]).collect();
+    UiPageDescription::List(UiListDescription::of_rows(rows, FIRST_LINE_TARGET))
 }

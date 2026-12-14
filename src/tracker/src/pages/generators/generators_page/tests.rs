@@ -6,6 +6,7 @@
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_screen_reader::reader::{go_to, press, Screen};
+use llamatron_session::document::list_edits::generator_label;
 
 use super::*;
 use crate::keybindings::{
@@ -40,11 +41,11 @@ fn listed(tracker: &Tracker) -> Vec<&'static str> {
 fn the_page_lists_every_generator_in_the_sets_order_with_its_kind() {
     let tracker = mixed_kinds_page();
     let screen = Screen::of(&tracker);
-    let arpeggiator = label_of(generators::ARP);
+    let arpeggiator = generator_label(generators::ARP);
     let expected = [
         (test_names::ZIP, arpeggiator),
         (BOUNCE, arpeggiator),
-        (test_names::CLIMB, label_of(generators::DRIFT)),
+        (test_names::CLIMB, generator_label(generators::DRIFT)),
         (test_names::ALPHA, labels::MSG_CHAIN_LABEL),
     ];
     let mut line_above = None;
@@ -131,7 +132,7 @@ fn deleting_a_generator_in_use_asks_lists_its_uses_and_takes_it_out_of_them() {
 #[test]
 fn the_cursor_is_on_a_generator_made_here_after_coming_back() {
     let mut tracker = mixed_kinds_page();
-    let (_, section, _) = listed_kinds()[0];
+    let section = generator_kinds()[0].section;
     let names_before = tracker.app.session.document.names_of(section);
     press(&mut tracker, &Keys::ADD);
     press(&mut tracker, &ChoiceKeys::CHOOSE);

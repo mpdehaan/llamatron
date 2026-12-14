@@ -6,18 +6,23 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::clip;
 use llamatron_model::objects::instrument_previews::preview_instrument;
 use llamatron_model::objects::naming::{
     new_name, split_trailing_number, unique_name, MAX_NAME_LENGTH,
 };
 use llamatron_model::objects::pattern::{Pattern, GROUP};
-use llamatron_model::objects::setlist::Item;
+use llamatron_model::objects::setlist::{self, Item};
 use llamatron_model::objects::track_type::TrackType;
+use llamatron_model::objects::{clip, song};
 use llamatron_strings::{errors, names};
 
 use crate::document::Document;
 use crate::prelude::*;
+
+/// The steps a new pattern has where a bar is not a whole number of steps.
+const NEW_PATTERN_STEPS: i64 = 16;
+/// The scale length a new pattern starts with.
+pub const NEW_PATTERN_SCALE_LENGTH: i64 = 7;
 
 pub struct BlankPattern<'a> {
     pub name: &'a str,
@@ -94,6 +99,20 @@ impl Document {
                 }
             }
         });
+    }
+
+    /// Puts a pattern in a group, made by putting it there where no pattern is in it yet.
+    pub fn group_pattern(&mut self, name: &str, group: &str) {
+        self.set_groups(&[name.to_string()], Some(group));
+    }
+
+    /// The steps a new pattern has: a bar's worth at the set's step size, else, where a bar is not a whole number of
+    /// steps, a fixed count.
+    pub fn new_pattern_steps(&self) -> i64 {
+        let bar = self.song().get(&song::TIME_SIGNATURE).bar_length()
+            / self.setlist().get(&setlist::STEP_SIZE);
+        let whole = (bar.denominator() == 1).then(|| i64::try_from(bar.numerator()).ok());
+        whole.flatten().unwrap_or(NEW_PATTERN_STEPS)
     }
 
     pub fn rename_pattern_group(&mut self, old: &str, new: &str) {

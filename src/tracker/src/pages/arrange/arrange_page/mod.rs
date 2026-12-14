@@ -18,7 +18,6 @@ mod playing;
 mod scene_edits;
 mod track_edits;
 
-pub(crate) use edits::new_pattern_steps;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;

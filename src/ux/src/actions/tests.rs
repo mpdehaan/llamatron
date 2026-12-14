@@ -194,7 +194,7 @@ fn each_sidebar_mode_shows_its_own_buttons_at_its_foot_add_first() {
             "Patterns",
             vec![UiActionId::Add, UiActionId::Group, UiActionId::Ungroup, UiActionId::Sort],
         ),
-        ("Grooves", vec![UiActionId::Add]),
+        ("Grooves", vec![UiActionId::Add, UiActionId::Sort]),
         ("Mixers", vec![]),
         ("Generators", vec![UiActionId::Add, UiActionId::Sort]),
         ("Draws", vec![]),
@@ -231,11 +231,9 @@ fn the_song_wizard_is_a_top_bar_button_in_every_mode_and_choosing_it_leaves_the_
 #[test]
 fn an_action_not_built_says_so_in_the_info_bar_when_done() {
     let mut reader = UiDescriptionReader::new();
-    assert!(reader.click_mode("Scales"));
-    reader.press(UiKeyChord::ENTER.name);
-    reader.press(UiKeyChord::S.name);
+    reader.press(UiKeyChord::F.name);
     let told = reader.info_bar().map(|bar| bar.text.clone()).unwrap_or_default();
-    assert_eq!(told, named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, ActionTitle::SORT.into())]));
+    assert_eq!(told, named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, ActionTitle::FRACTURE.into())]));
 }
 
 #[test]

@@ -25,7 +25,7 @@ struct UiSidebarShown {
 
 /// What the pattern group says under the pointer, and the title of the picker it opens.
 const PATTERN_GROUP: &str = "Pattern group";
-/// The mode whose list has groups, the mode with no rows, the mode whose rows open the draws' page, and two places
+/// The mode whose list has groups, the mode with no items, the mode whose rows open the draws' page, and two places
 /// this close are one place.
 const PATTERNS: &str = "Patterns";
 const GENERATORS: &str = "Generators";
@@ -58,6 +58,14 @@ fn pattern_groups() -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// The rows of items the sidebar shows, its last row, which adds an item, left out.
+fn items(shown: &UiSidebarShown) -> Vec<String> {
+    let sidebar = crate::first_sidebar();
+    let new_row =
+        sidebar.list.rows.iter().find(|row| row.is_new_item).map(|row| row.name().to_string());
+    shown.rows.iter().filter(|row| Some(*row) != new_row.as_ref()).cloned().collect()
+}
+
 /// A mode's icon clicked, by what it says under the pointer: the sidebar it then shows.
 fn click_mode(tour: &mut UiTour, hint: &str) -> UiSidebarShown {
     let _: serde_json::Value = tour.ask(&UiDoorStep::Button { hint: hint.to_string() });
@@ -84,7 +92,7 @@ pub(crate) fn a_click_on_each_modes_icon_shows_its_heading_and_its_list_and_each
         let shown = click_mode(tour, &hint);
         tour.stop();
         tour.expect(shown.heading == title, format!("{hint} shows the heading {}", shown.heading));
-        let has_rows = !shown.rows.is_empty();
+        let has_rows = !items(&shown).is_empty();
         tour.expect(
             has_rows != (title == GENERATORS),
             format!("{hint} shows {} rows", shown.rows.len()),
@@ -101,7 +109,7 @@ pub(crate) fn a_click_on_each_modes_icon_shows_its_heading_and_its_list_and_each
                 choose_group(tour, &group);
             }
             let rows: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
-            for row in rows.rows {
+            for row in items(&rows) {
                 every_row_opens_its_page_on_enter(tour, &title, &row);
                 click_mode(tour, &hint);
             }
@@ -171,7 +179,7 @@ pub(crate) fn the_pattern_groups_name_opens_a_picker_whose_click_shows_that_grou
     let closed: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
     tour.expect(closed.is_none(), "a click on a group leaves its picker open");
     let shown: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
-    tour.expect(shown.rows == second.names, format!("{second_name} shows {:?}", shown.rows));
+    tour.expect(items(&shown) == second.names, format!("{second_name} shows {:?}", shown.rows));
     let after = tour.stop().shown.text;
     tour.expect(after == glass, "choosing a pattern group changes the glass");
 }

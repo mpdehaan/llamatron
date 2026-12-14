@@ -5,7 +5,7 @@
 //! order names sort in. Names compare without regard to capitals and are kept as typed.
 
 use llamatron_strings::text::fill;
-use llamatron_strings::{named, names};
+use llamatron_strings::{errors, named, names};
 
 use crate::constants::characters;
 #[cfg(test)]
@@ -57,6 +57,22 @@ pub fn same_name(one: &str, other: &str) -> bool {
 /// Whether a name is one of the names taken.
 pub fn is_taken<S: AsRef<str>>(name: &str, taken: &[S]) -> bool {
     taken.iter().any(|other| same_name(name, other.as_ref()))
+}
+
+/// Why a name typed for a thing cannot be taken: it is empty, longer than the most characters it may have, or one of
+/// the names taken; none where it can.
+pub fn name_refusal<S: AsRef<str>>(name: &str, most: usize, taken: &[S]) -> Option<String> {
+    let count = name.chars().count();
+    if count == 0 {
+        return Some(errors::ERR_EMPTY_NAME.to_string());
+    }
+    if count > most {
+        return Some(named(
+            errors::ERR_NAME_TOO_LONG,
+            &[(fill::MOST, most.into()), (fill::COUNT, count.into())],
+        ));
+    }
+    is_taken(name, taken).then(|| named(errors::ERR_NAME_IN_USE, &[(fill::NAME, name.into())]))
 }
 
 /// A name not in use: the name wanted where it is free, else the duplicate's name counted up from it.

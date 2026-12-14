@@ -9,6 +9,7 @@ pub mod cursor_place;
 pub mod engine_request;
 pub mod field_arrows;
 pub mod input;
+pub mod list_edits;
 pub mod live_page;
 pub mod page_address;
 pub mod page_moves;
@@ -31,8 +32,8 @@ use llamatron_strings::text::labels::{Crumb, PageName};
 use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_ADD_SONG_ROW, MSG_WINDOW_NOT_BUILT};
 
 use crate::actions::bars::{
-    DIALOG_BUTTONS, SIDEBAR_FOOT, SONG_PAGE_BUTTONS, TOP_BAR, TOP_BAR_ORDER, TOP_BAR_POWER,
-    TOP_BAR_SET, TOP_BAR_SONG, VIEW_SWITCH,
+    SIDEBAR_FOOT, SONG_PAGE_BUTTONS, TOP_BAR, TOP_BAR_ORDER, TOP_BAR_POWER, TOP_BAR_SET,
+    TOP_BAR_SONG, VIEW_SWITCH,
 };
 use crate::actions::menus::{exports, system_items_taken};
 use crate::actions::{
@@ -44,7 +45,7 @@ use crate::captured_pages::constants::{CAPTURE_SET, SPLASH};
 use crate::captured_pages::page_capture::UiPageFile;
 use crate::captured_pages::UiCapturedPages;
 use crate::description::boot::{UiBootDescription, BOOT_TIMES, SHUTDOWN_TIMES};
-use crate::description::button_bar::{action_button, bar_buttons, UiBarButton};
+use crate::description::button_bar::{action_button, bar_buttons};
 use crate::description::details::{UiDetailsDescription, UiTabId, UiViewSwitch};
 use crate::description::info_bar::UiInfoBarDescription;
 use crate::description::legend::UiKeyLegend;
@@ -72,6 +73,7 @@ use crate::window::input::{
     UiChosenPath, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile, UiEdgeCrossing,
     UiKeyRegion, UiPointerButton, UiPointerPress, UiRegionClick, UiTextEntry, UiUserInput,
 };
+use crate::window::list_edits::UiCarriedRow;
 use crate::window::live_page::perform_on_live;
 use crate::window::page_address::UiPageAddress;
 use crate::window::page_moves::{sidebar_step, UiPageMove};
@@ -112,6 +114,7 @@ pub struct UiWindow {
     revision: u64,
     boot: Option<UiBootDescription>,
     is_off: bool,
+    carried: Option<UiCarriedRow>,
 }
 
 /// What the window last described of each region, so that a region the same as then is left out.
@@ -164,6 +167,7 @@ impl UiWindow {
                 splash: read_made(SPLASH),
             }),
             is_off: false,
+            carried: None,
         }
     }
 }
@@ -648,26 +652,35 @@ impl UiWindow {
         self.confirm(UiConfirmation::delete_song(&name, ActionTitle::DELETE));
     }
 
-    /// Answer the confirmation open, which closes: YES does its action, not built yet, as the info bar says.
+    /// Answer the confirmation open, which closes: YES does the list's edit it asks before; any other action is not
+    /// built yet, as the info bar says.
     pub(crate) fn answer(&mut self, answer: UiAnswer) {
         let Some(confirmation) = self.confirmation.take() else {
             return;
         };
         self.go_back();
-        if answer == UiAnswer::Yes {
-            self.say_not_built(confirmation.action);
+        match (answer, confirmation.edit.clone()) {
+            (UiAnswer::Yes, Some(edit)) => self.make_list_edit(edit, confirmation.text()),
+            (UiAnswer::Yes, None) => self.say_not_built(confirmation.action),
+            (UiAnswer::No, _) => {}
         }
     }
 
-    /// Open the page of the sidebar's row under its cursor, over the page shown, where the row has one.
+    /// Open the page of the sidebar's row under its cursor, over the page shown, where the row has one; on the last
+    /// row, add an item, as Add does.
     fn open_sidebar_row(&mut self) {
-        if let Some(row) = self.sidebar_row() {
+        if self.is_on_new_row() {
+            self.add_to_list();
+        } else if let Some(row) = self.sidebar_row() {
             self.open_with_keys(row);
         }
     }
 
-    /// The page of the sidebar's row under its cursor.
+    /// The page of the sidebar's row under its cursor; none on the row that adds an item.
     fn sidebar_row(&self) -> Option<UiPageAddress> {
+        if self.is_on_new_row() {
+            return None;
+        }
         let sidebar = self.sidebar();
         let mode = sidebar.modes.iter().find(|mode| mode.is_chosen).map(|mode| mode.id)?;
         let Some(UiCursorPlace::Row(name)) = sidebar.list.cursor_place() else {
@@ -730,9 +743,7 @@ impl UiWindow {
     /// Cancel under its list.
     pub(crate) fn open_export_picker(&mut self) {
         let titles = exports().into_iter().filter_map(|id| Some(find(id)?.1.title.to_string()));
-        let ids = DIALOG_BUTTONS.iter().copied().flatten();
-        let buttons = ids.filter_map(|id| UiBarButton::of(*id, UiActionStanding::Applies));
-        let frame = UiPickerFrame::Dialog { title: PageName::EXPORT, buttons: buttons.collect() };
+        let frame = UiPickerFrame::dialog(PageName::EXPORT);
         self.open_picker(UiPicker::of_names(
             UiPickerSubject::Exports,
             frame,
@@ -876,8 +887,9 @@ impl UiWindow {
     }
 
     /// Choose a picker's row, the picker closed: a group of the sidebar's list is shown; a song is loaded, Arrange shown
-    /// on it, and the last row adds a song, as the sidebar's Add does; an export is done; choosing a field's value is
-    /// not built yet, which the info bar says.
+    /// on it, and the last row adds a song and turns to it; an export is done; a new generator of the kind chosen is
+    /// added; a pattern is put in the group chosen, or a new one; choosing a field's value is not built yet, which the
+    /// info bar says.
     fn choose_in_picker(&mut self, row: usize) -> Vec<UiEngineRequest> {
         let Some(picker) = self.picker.take() else {
             return Vec::new();
@@ -892,14 +904,12 @@ impl UiWindow {
             UiPickerSubject::Songs if row < songs_by_name(&self.session.document).len() => {
                 self.load_song(row);
             }
-            UiPickerSubject::Songs => {
-                return find(UiActionId::Add)
-                    .map(|(_, add)| self.perform_action(add, None))
-                    .unwrap_or_default();
-            }
+            UiPickerSubject::Songs => self.add_song(),
             UiPickerSubject::Exports => {
                 return exports().get(row).map(|export| self.act(*export)).unwrap_or_default();
             }
+            UiPickerSubject::GeneratorKind => self.add_generator_of_kind(row),
+            UiPickerSubject::PatternGroup(pattern) => self.put_in_group(pattern, row),
         }
         Vec::new()
     }

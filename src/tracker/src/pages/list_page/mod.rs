@@ -13,6 +13,7 @@ use llamatron_core::editing::listing::ListActionKind;
 use llamatron_model::constants::problem_keys;
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_session::document::list_edits::ItemWords;
 use llamatron_session::document::lists::ListedRow;
 use llamatron_session::drawing::geometry::Size;
 use llamatron_session::drawing::map::{Map, PageImage};
@@ -123,13 +124,6 @@ pub(crate) enum RowSource {
     Places,
     /// Files of a folder, which the list only opens.
     Files,
-}
-
-/// The section of a list's items, the prompt that renames one and the words for one, each text filling in its name.
-pub(crate) struct ItemWords {
-    pub(crate) section: &'static str,
-    pub(crate) rename_prompt: String,
-    pub(crate) what: String,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -1,0 +1,363 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The lists' edits, walked over every sidebar mode on a set built by code: each edit by its key, its result read from
+//! the set through the session, then undone and redone as one step of the history.
+
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::listing::ListActionKind;
+use llamatron_model::objects::naming::MAX_NAME_LENGTH;
+use llamatron_model::objects::pattern::GROUP;
+use llamatron_model::objects::setlist::uses::uses_of;
+use llamatron_model::objects::setlist::Setlist;
+use llamatron_session::document::list_edits::{Deletion, ItemWords};
+use llamatron_session::testing::fixtures;
+use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;
+use llamatron_strings::text::marks::MSG_NEW_ROW;
+
+use crate::keys::constants::{A, C, G, M, N, S};
+use crate::looks::lists::{pattern_group_place, row_section, shown_mode};
+use crate::testing::constants::WIZARD_SEED;
+use crate::window::input::{UiChosenAction, UiKeyStroke, UiModifiers, UiTextEntry};
+use crate::window::*;
+
+/// A name no fixture has, and one past the longest a name may be.
+const RENAMED: &str = "renamed by the walk";
+const TOO_LONG: &str = "a name longer than thirty letters";
+/// Groups' names short enough that a copy's patterns' names, made from them, are not too long.
+const NEW_GROUP: &str = "group a";
+const RENAMED_GROUP: &str = "group b";
+
+/// The window on the wizard's song, written by code.
+fn wizard_window() -> UiWindow {
+    UiWindow::new(SetSession::new(fixtures::wizard_song(fixtures::arena_rock(), WIZARD_SEED)))
+}
+
+/// Press a key, by the web engine's name for it.
+fn press(window: &mut UiWindow, web: &str) {
+    window.perform(UiUserInput::Key(UiKeyStroke {
+        key: web.to_string(),
+        code: String::new(),
+        modifiers: UiModifiers::default(),
+        is_held: false,
+    }));
+}
+
+/// Type a text into the box of the dialog open, as the page sends it.
+fn type_into_box(window: &mut UiWindow, text: &str) {
+    let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow else {
+        panic!("no dialog with a box is open: {:?}", window.subwindow);
+    };
+    let entry = UiTextEntry { target: text_box.target, text: text.to_string() };
+    window.perform(UiUserInput::Text(entry));
+}
+
+/// Click a row of the sidebar's list by its name, which gives the keys to the list.
+fn click_row(window: &mut UiWindow, name: &str) {
+    let list = window.sidebar().list;
+    let row = list.rows.iter().find(|row| row.name() == name);
+    let target = row.unwrap_or_else(|| panic!("the list shows no {name}")).target;
+    let press = UiPointerPress {
+        target,
+        button: UiPointerButton::Main,
+        clicks: UiClickCount::Single,
+        modifiers: UiModifiers::default(),
+    };
+    window.perform(UiUserInput::Pointer(press));
+}
+
+/// The names the sidebar's list shows, the row that adds an item left out.
+fn shown_names(window: &UiWindow) -> Vec<String> {
+    let list = window.sidebar().list;
+    list.rows.iter().filter(|row| !row.is_new_item).map(|row| row.name().to_string()).collect()
+}
+
+fn setlist(window: &UiWindow) -> Setlist {
+    window.session.document.setlist().clone()
+}
+
+/// The set an edit changed from what it was before is taken back whole by one undo, and made again by one redo.
+fn assert_one_step(window: &mut UiWindow, before: &Setlist, what: &str) {
+    let after = setlist(window);
+    assert_ne!(&after, before, "{what} changes the set");
+    window.session.document.undo().unwrap_or_else(|| panic!("{what} is a step of the history"));
+    assert_eq!(&setlist(window), before, "one undo takes {what} back whole");
+    window.session.document.redo().unwrap_or_else(|| panic!("{what} is redone"));
+    assert_eq!(setlist(window), after, "one redo makes {what} again");
+}
+
+/// The section of a row the list shows in the mode shown.
+fn section_of(window: &UiWindow, name: &str) -> Option<&'static str> {
+    row_section(&window.session.document, shown_mode(&window.sidebar), name)
+}
+
+/// Every sidebar mode on the wizard's song: where the set's list edits its items, Add makes one, which is renamed
+/// (refused a name too long or taken), copied, carried by Move, sorted and deleted, each one step of the history, and
+/// an item something uses is refused deletion with its uses listed; where it edits none, as the draws and the mixers,
+/// the list has no row that adds and no key of the lists changes the set.
+#[test]
+fn every_modes_list_adds_renames_copies_moves_sorts_and_deletes_each_as_one_undo_step() {
+    let mut window = wizard_window();
+    let modes: Vec<UiModeId> = window.sidebar().modes.iter().map(|mode| mode.id).collect();
+    let mut refused = Vec::new();
+    for (at, mode) in modes.into_iter().enumerate() {
+        window.choose_icon(at);
+        if !mode.adds() {
+            let before = setlist(&window);
+            assert!(window.sidebar().list.rows.iter().all(|row| !row.is_new_item), "{mode:?}");
+            for key in [A, N, C, M, S, "Backspace", "Enter"] {
+                press(&mut window, key);
+                window.go_back();
+            }
+            assert_eq!(setlist(&window), before, "no key of the lists changes the set in {mode:?}");
+            continue;
+        }
+        if walk_one_mode(&mut window, at, mode) {
+            refused.push(mode);
+        }
+    }
+    assert!(refused.contains(&UiModeId::Patterns), "a pattern a clip plays is refused deletion");
+}
+
+/// One mode's walk, as the test above says.
+fn walk_one_mode(window: &mut UiWindow, at: usize, mode: UiModeId) -> bool {
+    let shown_before = shown_names(window);
+    let added = add_by_the_last_row(window, at, mode);
+    let section = section_of(window, &added).expect("the item added is the set's");
+    rename(window, &added, shown_before.first().map_or(TOO_LONG, String::as_str), mode);
+    assert!(window.session.document.setlist().item(section, RENAMED).is_some(), "{mode:?}");
+    let before = setlist(window);
+    press(window, C);
+    let copy = shown_names(window)
+        .into_iter()
+        .find(|name| name != RENAMED && !shown_before.contains(name));
+    let copy = copy.unwrap_or_else(|| panic!("C copies in {mode:?}"));
+    assert_eq!(window.sidebar().list.cursor_place(), Some(UiCursorPlace::Row(copy.clone())));
+    assert_one_step(window, &before, &format!("copying in {mode:?}"));
+    carry_up_twice(window, &copy, mode);
+    sort(window, section, mode);
+    for name in [copy.as_str(), RENAMED] {
+        click_row(window, name);
+        let before = setlist(window);
+        press(window, "Backspace");
+        press(window, "Enter");
+        let is_gone = window.session.document.setlist().item(section, name).is_none();
+        assert!(is_gone, "{name} in {mode:?}");
+        assert_one_step(window, &before, &format!("deleting {name} in {mode:?}"));
+    }
+    refuse_deleting_a_used_item(window, mode)
+}
+
+/// ENTER on the list's last row adds an item, a pattern's name asked and a generator's kind chosen, each the first
+/// offered; the item's name.
+fn add_by_the_last_row(window: &mut UiWindow, at: usize, mode: UiModeId) -> String {
+    let shown_before = shown_names(window);
+    let before = setlist(window);
+    click_row(window, MSG_NEW_ROW);
+    press(window, "Enter");
+    if window.has_subwindow() {
+        press(window, "Enter");
+    }
+    window.show_arrange();
+    window.choose_icon(at);
+    let added = shown_names(window).into_iter().find(|name| !shown_before.contains(name));
+    let added = added.unwrap_or_else(|| panic!("ENTER on {MSG_NEW_ROW} adds to {mode:?}"));
+    assert_one_step(window, &before, &format!("adding to {mode:?}"));
+    added
+}
+
+/// N renames an item, refusing a name too long or taken.
+fn rename(window: &mut UiWindow, name: &str, taken: &str, mode: UiModeId) {
+    click_row(window, name);
+    let before = setlist(window);
+    assert!(TOO_LONG.chars().count() > usize::try_from(MAX_NAME_LENGTH).unwrap_or_default());
+    for refused in [TOO_LONG, taken] {
+        press(window, N);
+        type_into_box(window, refused);
+        press(window, "Enter");
+        assert!(window.notice.is_refusal, "{refused} is refused in {mode:?}");
+        assert_eq!(setlist(window), before);
+    }
+    press(window, N);
+    type_into_box(window, RENAMED);
+    press(window, "Enter");
+    assert_one_step(window, &before, &format!("renaming in {mode:?}"));
+}
+
+/// M picks a row up, Up carries it twice, ENTER drops it: one step of the history.
+fn carry_up_twice(window: &mut UiWindow, name: &str, mode: UiModeId) {
+    let before = setlist(window);
+    let place = |window: &UiWindow| shown_names(window).iter().position(|each| each == name);
+    let from = place(window);
+    press(window, M);
+    press(window, "ArrowUp");
+    press(window, "ArrowUp");
+    press(window, "Enter");
+    assert!(!window.is_carrying(), "ENTER drops the row in {mode:?}");
+    assert!(place(window) < from, "the arrows carry the row up in {mode:?}");
+    assert_one_step(window, &before, &format!("two moves in {mode:?}"));
+}
+
+/// S sorts the section as the set's list sorts it, for good.
+fn sort(window: &mut UiWindow, section: &str, mode: UiModeId) {
+    let before = setlist(window);
+    press(window, S);
+    let mut sorted = Document::new(before.clone(), None);
+    sorted.sort_named(section).expect("the section sorts");
+    assert_eq!(&setlist(window), sorted.setlist(), "S sorts as the set's list sorts in {mode:?}");
+    if &before != sorted.setlist() {
+        assert_one_step(window, &before, &format!("sorting {mode:?}"));
+    }
+}
+
+/// An item something uses, where the mode lists one and its set refuses deleting it, is refused in a dialog listing
+/// its uses, and the set stays as it was; whether the mode lists one.
+fn refuse_deleting_a_used_item(window: &mut UiWindow, mode: UiModeId) -> bool {
+    let document = &window.session.document;
+    let used = shown_names(window).into_iter().find(|name| {
+        let section = section_of(window, name);
+        section.is_some_and(|section| {
+            let deletion = document.deletion(&ItemWords::of(section), name);
+            let offered = document.actions_on(section, name);
+            !uses_of(document.setlist(), section, name).is_empty()
+                && matches!(deletion, Deletion::StillUsed(_))
+                && offered.contains(&ListActionKind::Delete)
+        })
+    });
+    let Some(used) = used else {
+        return false;
+    };
+    click_row(window, &used);
+    let before = setlist(window);
+    press(window, "Backspace");
+    let UiSubwindowDescription::Open { title, look, .. } = &window.subwindow else {
+        panic!("deleting {used} in {mode:?} opens no refusal");
+    };
+    assert_eq!(title, ERR_CANT_DELETE_TITLE);
+    let UiPageDescription::List(lines) = look.as_ref() else {
+        panic!("the refusal lists the uses");
+    };
+    assert!(lines.rows.len() > 1, "the refusal of {used} lists its uses");
+    press(window, "Escape");
+    assert!(!window.has_subwindow());
+    assert_eq!(setlist(window), before, "{used} stays in {mode:?}");
+    true
+}
+
+/// The group of a pattern in the set.
+fn group_of(window: &UiWindow, pattern: &str) -> Option<String> {
+    window.session.document.setlist().pattern(pattern).and_then(|pattern| pattern.own(&GROUP))
+}
+
+/// In the Patterns mode, G puts the pattern under the cursor in a new group by the name asked, which the list then
+/// shows; on the group's name N renames it and C copies it with its patterns; Ungroup takes every pattern out of it;
+/// each one step of the history.
+#[test]
+fn a_pattern_is_grouped_and_its_group_renamed_copied_and_ungrouped() {
+    let mut window = wizard_window();
+    let at = window.modes().iter().position(|mode| *mode == UiModeId::Patterns).expect("Patterns");
+    window.choose_icon(at);
+    let pattern = shown_names(&window).first().cloned().expect("the wizard's song has patterns");
+    click_row(&mut window, &pattern);
+    let before = setlist(&window);
+    press(&mut window, G);
+    assert!(window.has_picker_dialog(), "G opens the groups' dialog");
+    for _ in 0..=window.session.document.pattern_groups().len() {
+        press(&mut window, "ArrowDown");
+    }
+    press(&mut window, "Enter");
+    type_into_box(&mut window, NEW_GROUP);
+    press(&mut window, "Enter");
+    assert_eq!(group_of(&window, &pattern).as_deref(), Some(NEW_GROUP));
+    assert_eq!(
+        window.shown_pattern_group().as_deref(),
+        Some(NEW_GROUP),
+        "the list shows the new group"
+    );
+    assert_one_step(&mut window, &before, "grouping a pattern");
+
+    window.give_keys(UiKeyRegion::Group);
+    let before = setlist(&window);
+    press(&mut window, N);
+    type_into_box(&mut window, RENAMED_GROUP);
+    press(&mut window, "Enter");
+    assert_eq!(group_of(&window, &pattern).as_deref(), Some(RENAMED_GROUP));
+    assert_one_step(&mut window, &before, "renaming a group");
+
+    let before = setlist(&window);
+    press(&mut window, C);
+    press(&mut window, "Enter");
+    let copies = window.session.document.patterns_in(window.shown_pattern_group().as_deref());
+    assert!(
+        !copies.is_empty() && !copies.contains(&pattern),
+        "the copy's group is shown, with its copies"
+    );
+    assert_one_step(&mut window, &before, "copying a group");
+
+    let at = pattern_group_place_of(&window, RENAMED_GROUP);
+    window.sidebar.show_group(at);
+    let before = setlist(&window);
+    window.perform(UiUserInput::Action(UiChosenAction { action: UiActionId::Ungroup }));
+    press(&mut window, "Enter");
+    assert_eq!(group_of(&window, &pattern), None, "Ungroup takes the pattern out of the group");
+    assert_one_step(&mut window, &before, "taking a group apart");
+}
+
+fn pattern_group_place_of(window: &UiWindow, group: &str) -> usize {
+    pattern_group_place(&window.session.document, group).expect("the group is the set's")
+}
+
+/// The songs' dropdown: its last row adds a song and turns to it; on a song, C copies it, N renames it and Backspace
+/// deletes it once asked; each one step of the history.
+#[test]
+fn the_songs_dropdown_adds_copies_renames_and_deletes_a_song() {
+    let mut window = wizard_window();
+    let before = setlist(&window);
+    let songs = before.song_names().len();
+    window.open_songs_picker();
+    for _ in 0..=songs {
+        press(&mut window, "ArrowDown");
+    }
+    press(&mut window, "Enter");
+    assert_eq!(window.session.document.setlist().song_names().len(), songs + 1);
+    let added = window.session.document.current_song_name().to_string();
+    assert_one_step(&mut window, &before, "adding a song");
+
+    let at = |window: &UiWindow, name: &str| {
+        songs_by_name(&window.session.document).iter().position(|each| each == name)
+    };
+    let open_on = |window: &mut UiWindow, name: &str| {
+        window.open_songs_picker();
+        let place = at(window, name).expect("the song is listed");
+        if let Some(picker) = window.picker.as_mut() {
+            picker.cursor = place;
+        }
+    };
+    let before = setlist(&window);
+    open_on(&mut window, &added);
+    press(&mut window, C);
+    assert_eq!(
+        window.session.document.setlist().song_names().len(),
+        before.song_names().len() + 1,
+        "C copies the song"
+    );
+    assert_one_step(&mut window, &before, "copying a song");
+
+    let before = setlist(&window);
+    open_on(&mut window, &added);
+    press(&mut window, N);
+    type_into_box(&mut window, RENAMED);
+    press(&mut window, "Enter");
+    assert!(window.session.document.setlist().song(RENAMED).is_some(), "N renames the song");
+    assert_one_step(&mut window, &before, "renaming a song");
+
+    let before = setlist(&window);
+    open_on(&mut window, RENAMED);
+    press(&mut window, "Backspace");
+    press(&mut window, "Enter");
+    assert!(
+        window.session.document.setlist().song(RENAMED).is_none(),
+        "Backspace deletes the song once asked"
+    );
+    assert_one_step(&mut window, &before, "deleting a song");
+}

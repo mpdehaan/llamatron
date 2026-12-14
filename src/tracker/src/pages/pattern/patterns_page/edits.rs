@@ -3,11 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Adds patterns on the Patterns page, and makes, renames, copies and removes its groups.
 
-use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::naming::{copy_name, new_name};
-use llamatron_model::objects::pattern::GROUP;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_session::document::patterns::BlankPattern;
 use llamatron_strings::{messages, names};
@@ -16,9 +13,7 @@ use super::{PatternTab, PatternsPage, BUTTON_ROW};
 use crate::dialogs::new_pattern::NewPatternDialog;
 use crate::dialogs::rename::NameQuestion;
 use crate::dialogs::{ConfirmDialog, DefaultAnswer, PickerDialog, PickerOption};
-use crate::fields::settings_target::change_set;
 use crate::keybindings::PatternsPage as Keys;
-use crate::pages::arrange::arrange_page::new_pattern_steps;
 use crate::pages::list_page::choose_tab;
 use crate::pages::pattern::open_pattern;
 use crate::prelude::*;
@@ -59,7 +54,7 @@ impl PatternsPage {
             let (group, made_here) = (group.clone(), made_here.clone());
             let title = messages::MSG_NEW_PATTERN_PROMPT;
             let question = NameQuestion::naming(title, &value, taken, move |app, text| {
-                let steps = new_pattern_steps(app);
+                let steps = app.session.document.new_pattern_steps();
                 let blank =
                     BlankPattern { name: text, steps, group: group.as_deref(), kind, scale_length };
                 if let Err(problem) = app.session.document.add_blank_pattern(&blank) {
@@ -92,11 +87,7 @@ impl PatternsPage {
         let (name, made_here) = (name.to_string(), self.new_groups.clone());
         let moved = std::rc::Rc::new(move |app: &mut App, group: &str| {
             let (pattern, group) = (name.clone(), group.to_string());
-            change_set(app, |edited| {
-                let held = edited.setlist.pattern_mut(&pattern);
-                let stored = held.map_or(Ok(()), |held| held.set(&GROUP, Some(group.clone())));
-                stored.map_err(ValueError::into_message)
-            });
+            app.session.document.group_pattern(&pattern, &group);
             made_here.borrow_mut().retain(|made| *made != group);
             cursor_on_pattern(app, &name);
         });

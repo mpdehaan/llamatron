@@ -8,7 +8,7 @@
 //! ENTER and by J where J applies there, a clip's pattern by J from the clip's page; the first row of every sidebar
 //! mode, opened the same three ways; every button of the top bar but those that sound or ask the system for a file;
 //! the power button, the box switched off and woken by a click on a cell and by a key, the window then as before;
-//! the keys list opened and closed. Each page is left by ESC or by the back arrow, in turn, back to Arrange; Arrange
+//! the keys list opened and closed; a scale added from the sidebar, renamed and deleted. Each page is left by ESC or by the back arrow, in turn, back to Arrange; Arrange
 //! must open a track again after each button and dialog. Every kind of page the captures hold must have been opened.
 
 use std::collections::BTreeSet;
@@ -20,11 +20,13 @@ use llamatron_ux::actions::{find, standing, UiActionId, UiActionStanding};
 use llamatron_ux::captured_pages::capture_file::UiCaptureFile;
 use llamatron_ux::captured_pages::page_capture::UiPageFile;
 use llamatron_ux::captured_pages::sidebar_capture::UiSidebarCapture;
+use llamatron_ux::description::sidebar::UiModeId;
 use llamatron_ux::testing::constants::CAPTURE_TRACK_PAGE;
 use llamatron_ux::window::page_address::UiPageAddress;
 use serde::Deserialize;
 use serde_json::Value;
 
+use crate::constants::RENAME;
 use crate::details::JUMP;
 use crate::tour::UiTour;
 use crate::window::UiStopReport;
@@ -35,6 +37,9 @@ const ENTER: &str = "Enter";
 const ESC: &str = "Escape";
 const KEYS_LIST: &str = "F1";
 const DOWN: &str = "ArrowDown";
+const DELETE: &str = "Backspace";
+/// The name a scale added by the walk is renamed to.
+const RENAMED: &str = "walked scale";
 const RIGHT: &str = "ArrowRight";
 /// The digits that choose the second and third of the sidebar's modes.
 const SECOND_MODE: &str = "2";
@@ -219,6 +224,7 @@ pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
     );
     walk.arrange_still_opens(&format!("{:?}", UiActionId::Power));
     the_keys_list_opens_and_closes_and_arrange_still_opens(&mut walk);
+    a_scale_is_added_renamed_and_deleted_from_the_sidebar(&mut walk);
     every_kind_of_page_the_captures_hold_was_opened(&mut walk);
 }
 
@@ -371,6 +377,50 @@ fn the_keys_list_opens_and_closes_and_arrange_still_opens(walk: &mut UiMainPaths
         walk.tour.expect(left.is_none(), format!("{closing} leaves the keys list open"));
         walk.arrange_still_opens(&format!("the keys list closed by {closing}"));
     }
+}
+
+/// The sidebar's rows, as the page shows them.
+#[derive(Deserialize)]
+struct UiSidebarRows {
+    rows: Vec<String>,
+}
+
+fn sidebar_rows_shown(walk: &mut UiMainPaths<'_>) -> Vec<String> {
+    let sidebar: UiSidebarRows = walk.tour.ask(&UiDoorStep::Sidebar);
+    sidebar.rows
+}
+
+/// In the Scales mode, ENTER on the list's last row adds a scale and opens its page; back on the list, N asks its new
+/// name, typed into the dialog's box, ENTER renames it; Backspace asks to delete it, ENTER deletes it. Arrange still
+/// opens a track after.
+fn a_scale_is_added_renamed_and_deleted_from_the_sidebar(walk: &mut UiMainPaths<'_>) {
+    let sidebar = crate::first_sidebar();
+    let new_row =
+        sidebar.list.rows.iter().find(|row| row.is_new_item).map(|row| row.name().to_string());
+    let scales = sidebar.modes.into_iter().find(|mode| mode.id == UiModeId::Scales);
+    let hint = scales.map(|mode| mode.hint).unwrap_or_default();
+    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint });
+    let before = sidebar_rows_shown(walk);
+    walk.tour.expect(new_row.is_some(), "the sidebar's list has no row that adds");
+    walk.tour.click_row(&new_row.unwrap_or_default());
+    walk.tour.press(&[ENTER]);
+    let caption = walk.caption();
+    walk.tour.expect(!caption.is_empty(), "ENTER on the Scales list's last row opens no page");
+    walk.leave();
+    let added = sidebar_rows_shown(walk).into_iter().find(|row| !before.contains(row));
+    walk.tour.expect(added.is_some(), "ENTER on the Scales list's last row adds no scale");
+    walk.tour.click_row(&added.unwrap_or_default());
+    walk.tour.press(&[RENAME]);
+    let _: Value = walk.tour.ask(&UiDoorStep::TypeBox { text: RENAMED.to_string() });
+    walk.tour.press(&[ENTER]);
+    let rows = sidebar_rows_shown(walk);
+    walk.tour
+        .expect(rows.iter().any(|row| row == RENAMED), format!("N leaves the scales {rows:?}"));
+    walk.tour.click_row(RENAMED);
+    walk.tour.press(&[DELETE, ENTER]);
+    let rows = sidebar_rows_shown(walk);
+    walk.tour.expect(rows == before, format!("Backspace and ENTER leave the scales {rows:?}"));
+    walk.arrange_still_opens("a scale added, renamed and deleted");
 }
 
 /// As many kinds of page were opened as the captures hold kinds of page.

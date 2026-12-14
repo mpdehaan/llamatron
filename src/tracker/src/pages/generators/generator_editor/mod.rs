@@ -6,6 +6,7 @@
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_session::document::history::Renames;
+use llamatron_session::document::list_edits::generator_label;
 use llamatron_strings::messages;
 
 use crate::dialogs::rename::NameQuestion;
@@ -17,7 +18,6 @@ use crate::keybindings::{Binding, GeneratorEditor as Keys, KeyClass};
 use crate::page_core::page::{editing_caption, item_crumb, named_exists, HasKeyClass, Identity};
 use crate::pages::generators::editors::TABBED_PAGES;
 use crate::pages::generators::generator_ref::GeneratorRef;
-use crate::pages::generators::generators_page::listed_kinds;
 use crate::prelude::*;
 use crate::screen::themes::{self, Color};
 
@@ -133,10 +133,7 @@ impl FieldPageContent for GeneratorEditor {
 impl GeneratorEditor {
     /// The name the Generators page lists the generator's kind by.
     fn kind_label(&self) -> &'static str {
-        listed_kinds()
-            .into_iter()
-            .find(|(kind, ..)| *kind == self.kind)
-            .map_or("", |(_, _, label)| label)
+        generator_label(self.kind)
     }
 
     /// Whether the page shows its kind's tab whole, in a tab box.

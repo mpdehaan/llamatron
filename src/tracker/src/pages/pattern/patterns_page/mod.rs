@@ -13,17 +13,15 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::pattern::GROUP;
+use llamatron_session::document::list_edits::ItemWords;
 use llamatron_session::document::lists::{ListedRow, PATTERN_HEADINGS};
 use llamatron_session::drawing::{Align, Styles};
 use llamatron_session::playback::realtime::preview::PatternToHear;
-use llamatron_strings::{legends, messages};
 
 use crate::constants::pages;
 use crate::keybindings::{KeyClass, PatternsPage as Keys};
 use crate::page_core::page::{HasKeyClass, Identity};
-use crate::pages::list_page::{
-    chosen_tab, ItemWords, ListKeyEntry, ListPageContent, TabbedListing,
-};
+use crate::pages::list_page::{chosen_tab, ListKeyEntry, ListPageContent, TabbedListing};
 use crate::pages::listening::{
     listen_to_pattern, pattern_listen_key, stop_listening_to_pattern, ListenKey,
 };
@@ -289,11 +287,7 @@ impl ListPageContent for PatternsPage {
     }
 
     fn named(&self) -> Option<ItemWords> {
-        Some(ItemWords {
-            section: SetSectionWords::PATTERNS,
-            rename_prompt: messages::MSG_RENAME_PATTERN_PROMPT.to_string(),
-            what: legends::MSG_PATTERN_WHAT.to_string(),
-        })
+        Some(ItemWords::of(SetSectionWords::PATTERNS))
     }
 
     fn row_style(&self, _app: &App, row: &str) -> String {

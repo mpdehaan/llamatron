@@ -38,3 +38,5 @@ pub(crate) const GREYED: &str = "greyed";
 pub(crate) const SYSTEM_ITEM_EVENTS: [&str; 3] = ["cut", "copy", "paste"];
 /// The tabs of a track's page: as many clicks of a chevron as reach the last.
 pub(crate) const TRACK_TABS: u32 = 9;
+/// The key that renames a list's row, as the web engine names it.
+pub(crate) const RENAME: &str = "n";

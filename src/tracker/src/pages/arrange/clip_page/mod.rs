@@ -33,7 +33,6 @@ use crate::fields::{
 };
 use crate::keybindings::{ClipPage as Keys, KeyClass};
 use crate::page_core::page::{editing_caption, HasKeyClass, Identity, ReportedTime};
-use crate::pages::arrange::arrange_page::new_pattern_steps;
 use crate::pages::arrange::arrange_tabs::{is_built_in_on, tab_label_of};
 use crate::pages::generators::generator_ref::GeneratorRef;
 use crate::pages::listening::{self, is_listening, listen, stop_listening, ListenKey};
@@ -330,7 +329,7 @@ fn remove_pattern(app: &mut App, clip: &ClipRef, place: usize) {
 }
 
 fn add_new(app: &mut App, clip: &ClipRef, name: &str) {
-    let new = NewClipPattern { name, steps: new_pattern_steps(app) };
+    let new = NewClipPattern { name, steps: app.session.document.new_pattern_steps() };
     let added = app.session.document.add_new_clip_pattern(clip.scene, &clip.track, &new);
     if let Err(problem) = added {
         app.refuse(&problem);

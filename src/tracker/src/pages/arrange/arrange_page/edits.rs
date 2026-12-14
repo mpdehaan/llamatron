@@ -8,8 +8,7 @@ use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::pattern::{MAX_SCALE_LENGTH, MIN_SCALE_LENGTH, SCALE_LENGTH};
-use llamatron_model::objects::setlist::{self, Item};
-use llamatron_model::objects::song;
+use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_session::document::patterns::BlankPattern;
 use llamatron_session::document::settings::sorted_names;
@@ -54,19 +53,6 @@ pub(super) fn confirm_delete(
     app.show_dialog(Box::new(dialog));
 }
 
-/// The steps a new pattern has where a bar is not a whole number of steps.
-const NEW_PATTERN_STEPS: i64 = 16;
-
-pub(crate) fn new_pattern_steps(app: &App) -> i64 {
-    let bar = app.session.document.song().get(&song::TIME_SIGNATURE).bar_length()
-        / app.session.document.setlist().get(&setlist::STEP_SIZE);
-    if bar.denominator() == 1 {
-        bar.numerator() as i64
-    } else {
-        NEW_PATTERN_STEPS
-    }
-}
-
 pub(super) fn ask_fracture(app: &mut App) {
     let dialog = ConfirmDialog::new(
         messages::MSG_FRACTURE_TITLE,
@@ -96,7 +82,7 @@ fn put_blank_pattern(app: &mut App, row: usize, track: &str) -> Option<String> {
     let name = app.session.document.new_name(SetSectionWords::PATTERNS, track);
     let song = app.session.document.song();
     let kind = song.track_type(track);
-    let steps = new_pattern_steps(app);
+    let steps = app.session.document.new_pattern_steps();
     let blank = BlankPattern { name: &name, steps, group: Some(track), kind, scale_length: None };
     if !ArrangePage::edited(app, |document| document.add_blank_pattern(&blank)) {
         return None;
