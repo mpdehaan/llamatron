@@ -28,3 +28,9 @@ pub const RENAMED_SCENE: &str = "opening";
 pub const MUNGED_STEP: usize = 2;
 pub const MUNGE_NUMBER: i64 = 2;
 pub const SIZED_STEPS: i64 = 3;
+/// A new song's name, which the tests' set has no song of.
+pub const NEW_SONG: &str = "b side";
+/// What a name longer than a name may be is made of.
+pub const NAME_LETTER: &str = "x";
+/// The file a new set is saved to, named without its suffix, which Save adds.
+pub const NEW_SET_FILE: &str = "saved_new_set";

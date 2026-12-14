@@ -33,7 +33,7 @@ use crate::window::cursor_place::{UiCursorPlace, UiFieldName};
 use crate::window::engine_request::UiEngineRequest;
 use crate::window::input::{
     UiClickCount, UiDragPhase, UiDragStep, UiKeyStroke, UiModifiers, UiPointerButton,
-    UiPointerPress, UiUserInput,
+    UiPointerPress, UiTextEntry, UiUserInput,
 };
 use crate::window::targets::{UiTargetId, UiTargetTable};
 use crate::window::UiWindow;
@@ -199,6 +199,17 @@ impl UiDescriptionReader {
             row.map(|row| row.name().to_string())
         };
         (name(list.cursor), name(list.chosen))
+    }
+
+    /// Text typed into the box of the dialog open, as a person types it whole; false where no dialog with a box is open.
+    pub fn type_in_box(&mut self, text: &str) -> bool {
+        let Some(UiSubwindowDescription::Open { text_box: Some(text_box), .. }) = &self.subwindow
+        else {
+            return false;
+        };
+        let target = text_box.target;
+        self.send(UiUserInput::Text(UiTextEntry { target, text: text.to_string() }));
+        true
     }
 
     /// Click a row of the list the subwindow shows, by its words; false where no such row is shown.

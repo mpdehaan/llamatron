@@ -43,7 +43,7 @@ const TAB_TITLES: [(&str, UiTabId); 30] = [
     (synths::MSG_MATRIX_TAB, UiTabId::ModMatrix),
     (synths::MSG_VOICE_TAB, UiTabId::Voice),
     (labels::MSG_SONG_TAB, UiTabId::Song),
-    (labels::MSG_FILE_TAB, UiTabId::File),
+    (labels::MSG_SET_TAB, UiTabId::Set),
 ];
 
 /// The kind of the tab or side a title stands for on a page of a color; none for a title of no kind known.

@@ -28,12 +28,11 @@ use llamatron_strings::text::window::ActionTitle;
 
 use crate::actions::instrument::is_on_instrument_side;
 use crate::actions::{
-    applies_if, greyed_everywhere, present_if, UiActionId, UiActionScope, UiActionStanding,
-    UiUserAction,
+    applies_if, present_if, UiActionId, UiActionScope, UiActionStanding, UiUserAction,
 };
 use crate::description::details::UiTabId;
 use crate::keys::chords::UiKeyChord;
-use crate::subwindows::confirmation::{UiAnswer, UiConfirmation};
+use crate::subwindows::confirmation::UiAnswer;
 use crate::window::arrange_clipboard::UiEdit;
 use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
 use crate::window::field_edit::UiFieldInput;
@@ -56,7 +55,7 @@ const fn exported(id: UiActionId, title: &'static str) -> UiUserAction {
         .doing(|_, _| vec![UiEngineRequest::ChooseFile(UiFileChoice::ExportFolder)])
 }
 
-pub static ACTIONS: [UiUserAction; 38] = [
+pub static ACTIONS: [UiUserAction; 37] = [
     UiUserAction::new(UiActionId::About, MSG_ABOUT_TITLE, &[UiKeyChord::F3]).doing(|window, _| {
         window.open_or_close_help(UiTabId::About);
         Vec::new()
@@ -67,10 +66,22 @@ pub static ACTIONS: [UiUserAction; 38] = [
     }),
     UiUserAction::new(UiActionId::Quit, PageName::QUIT, &[])
         .doing(|_, _| vec![UiEngineRequest::Quit]),
-    UiUserAction::new(UiActionId::Open, ActionTitle::OPEN, &[UiKeyChord::CTRL_O])
-        .doing(|_, _| vec![UiEngineRequest::ChooseFile(UiFileChoice::Open)]),
-    UiUserAction::new(UiActionId::Save, PageName::SAVE, &[UiKeyChord::CTRL_S])
-        .when(greyed_everywhere),
+    UiUserAction::new(UiActionId::Open, ActionTitle::OPEN, &[UiKeyChord::CTRL_O]).doing(
+        |window, _| {
+            window.choose_file(UiFileChoice::Open);
+            Vec::new()
+        },
+    ),
+    UiUserAction::new(UiActionId::Save, PageName::SAVE, &[UiKeyChord::CTRL_S]).doing(
+        |window, _| {
+            window.save();
+            Vec::new()
+        },
+    ),
+    UiUserAction::new(UiActionId::SaveAs, MSG_SAVE_AS_BUTTON, &[]).doing(|window, _| {
+        window.choose_file(UiFileChoice::SaveAs);
+        Vec::new()
+    }),
     exported(UiActionId::ExportLiveSet, MSG_EXPORT_CATEGORIES[LIVE_SET]),
     exported(UiActionId::ExportStems, MSG_MIDI_EXPORT_CHOICES[STEMS]),
     exported(UiActionId::ExportMultitrack, MSG_MIDI_EXPORT_CHOICES[MULTITRACK]),
@@ -98,18 +109,6 @@ pub static ACTIONS: [UiUserAction; 38] = [
         window.open_songs_picker();
         Vec::new()
     }),
-    UiUserAction::new(UiActionId::SaveSong, PageName::SAVE, &[])
-        .when(|window| present_if(window.is_on_song_page()))
-        .doing(|window, _| {
-            window.confirm(UiConfirmation::save(window));
-            Vec::new()
-        }),
-    UiUserAction::new(UiActionId::SaveSongAs, MSG_SAVE_AS_BUTTON, &[])
-        .when(|window| present_if(window.is_on_song_page()))
-        .doing(|window, _| {
-            window.confirm(UiConfirmation::save_as(window));
-            Vec::new()
-        }),
     UiUserAction::new(UiActionId::Yes, MSG_YES_BUTTON, &[])
         .when(|window| present_if(window.has_confirmation()))
         .doing(|window, _| {

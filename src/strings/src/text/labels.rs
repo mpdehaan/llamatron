@@ -184,7 +184,7 @@ pub const MSG_DEFAULT_DRUM_OCTAVE_LABEL: &str = "Drum octave";
 pub const MSG_OCTAVE_LABELS_LABEL: &str = "Octave labels";
 pub const MSG_NEW_SET_BUTTON: &str = "New";
 pub const MSG_SAVE_AS_BUTTON: &str = "Save As";
-pub const MSG_FILE_TAB: &str = "File";
+pub const MSG_SET_TAB: &str = "Set";
 pub const MSG_SONG_TAB: &str = "Song";
 /// The song wizard's page: its tabs, its fields, its buttons and what its summary shows.
 pub const MSG_WIZARD_GENRE_TAB: &str = "Genre";

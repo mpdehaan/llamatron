@@ -134,7 +134,6 @@ fn names_of(address: &UiPageAddress) -> Vec<&str> {
         UiPageAddress::Scene { scene } => vec![scene],
         UiPageAddress::Clip { track, scene } => vec![track, scene],
         UiPageAddress::SetFile => vec![SET_PAGE],
-        UiPageAddress::Song { name } => vec![name],
         UiPageAddress::Item { mode, name } => vec![mode.label(name)],
         UiPageAddress::Arrange | UiPageAddress::StressTable => Vec::new(),
     }

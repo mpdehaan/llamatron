@@ -38,7 +38,6 @@ pub const MSG_WINDOW_ADD_ROW: &str = "+ Add";
 pub const MSG_WINDOW_HELP_KEYS: &str = "Keyboard Navigation";
 pub const MSG_WINDOW_HELP_ABOUT: &str = "About";
 /// The caption of a song's own page.
-pub const MSG_WINDOW_SONG_CAPTION: &str = "Editing Song: {name}";
 /// The caption of a scene's own page.
 pub const MSG_WINDOW_SCENE_CAPTION: &str = "Editing Scene: {name}";
 /// The caption of the set's own page, which the top bar's gear opens.
@@ -153,3 +152,5 @@ pub const MSG_WINDOW_INSTRUMENT_CAPTION: &str = "Editing Instrument: {name}";
 pub const MSG_WINDOW_GENERATOR_CAPTION: &str = "Editing {kind}: {name}";
 /// What the back arrow says under the pointer, standing on every page over Arrange.
 pub const MSG_WINDOW_HOME_HINT: &str = "Back to Arrange";
+/// The last row of the set's page's choice of the current song, which adds a song.
+pub const MSG_WINDOW_NEW_SONG_ROW: &str = "+ New Song";

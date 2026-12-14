@@ -131,7 +131,7 @@ export const TAB_ICONS: Readonly<Partial<Record<UiTabId, Drawing>>> = {
   // A tab that shows one thing a sidebar's mode lists takes that mode's icon, which means the same thing there.
   Patterns: faTableCells,
   Song: faMusic,
-  File: faFolderOpen,
+  Set: faFolderOpen,
   Mixer: faSliders,
   TempoRamps: faGaugeSimpleHigh,
 };

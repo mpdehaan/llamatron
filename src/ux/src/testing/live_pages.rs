@@ -31,17 +31,14 @@ fn details(window: &UiWindow) -> Option<UiDetailsDescription> {
     }
 }
 
-/// Every page drawn from the set a fixture holds: its File page, its song's, each scene's, track's and clip's, each
+/// Every page drawn from the set a fixture holds: the set's page, each scene's, track's and clip's, each
 /// scale's and each draw's, the Mixers page and each named generator's.
 pub fn live_addresses(document: &Document) -> Vec<UiPageAddress> {
     let song = document.song();
     let scenes: Vec<String> =
         (0..song.scenes().len()).map(|index| song.scene_name(index)).collect();
     let tracks: Vec<String> = song.track_names().into_iter().map(str::to_string).collect();
-    let mut addresses = vec![
-        UiPageAddress::SetFile,
-        UiPageAddress::Song { name: document.current_song_name().to_string() },
-    ];
+    let mut addresses = vec![UiPageAddress::SetFile];
     addresses.extend(scenes.iter().map(|scene| UiPageAddress::Scene { scene: scene.clone() }));
     addresses.extend(tracks.iter().map(|track| UiPageAddress::Track { track: track.clone() }));
     for (index, scene) in scenes.iter().enumerate() {

@@ -15,7 +15,7 @@ use llamatron_strings::{fill, named};
 use crate::description::details::{UiDetailsDescription, UiPageColor, UiPageStripe};
 use crate::description::sidebar::UiModeId;
 use crate::looks::bespoke::{character_grid, UiBespokePage};
-use crate::looks::details::{describe_layout_page, UiLayoutPage};
+use crate::looks::details::{describe_layout_page, UiHeadFields, UiLayoutPage};
 use crate::window::page_trail::UiPageVisit;
 
 pub(super) const PAGE: UiBespokePage = UiBespokePage { mode: UiModeId::Scales, describe };
@@ -37,7 +37,7 @@ fn describe(document: &Document, name: &str, _: &UiPageVisit) -> Option<UiDetail
         stripe: UiPageStripe { color: UiPageColor::Scales, caption },
         tabs: vec![settings],
         chosen: 0,
-        name: Some(name.to_string()),
+        head: Some(UiHeadFields::name(name)),
     };
     let mut described = describe_layout_page(&page, document);
     described.grid = Some(character_grid(&scale_remarks(setlist, name)));

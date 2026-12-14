@@ -195,7 +195,7 @@ pub enum UiTabId {
     ModMatrix,
     Voice,
     Song,
-    File,
+    Set,
     Mixer,
     KeyboardNavigation,
     About,
@@ -324,6 +324,7 @@ pub enum UiFieldEdit {
     Setting { rows: SharedRows, setting: SettingId },
     Switch { rows: SharedRows, setting: SettingId, name: String },
     Name,
+    CurrentSong,
 }
 
 /// Two fields change the same where they change the same setting, or the same name of it, whatever they reach it
@@ -338,7 +339,8 @@ impl PartialEq for UiFieldEdit {
                 UiFieldEdit::Switch { setting, name, .. },
                 UiFieldEdit::Switch { setting: other, name: other_name, .. },
             ) => setting == other && name == other_name,
-            (UiFieldEdit::Name, UiFieldEdit::Name) => true,
+            (UiFieldEdit::Name, UiFieldEdit::Name)
+            | (UiFieldEdit::CurrentSong, UiFieldEdit::CurrentSong) => true,
             _ => false,
         }
     }

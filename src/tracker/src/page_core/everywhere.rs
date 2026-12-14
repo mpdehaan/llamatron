@@ -3,11 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Saves the set and quits the program, asking first when needed.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-use llamatron_model::file::constants::file_format;
 use llamatron_session::constants::environment;
-use llamatron_strings::{errors, messages};
+use llamatron_session::saving::{
+    protected_copy, replace_question, save_as_offer, typed_set_path, SaveDialog, SaveStep,
+};
+use llamatron_strings::messages;
 
 use crate::constants::characters;
 use crate::dialogs::{
@@ -16,63 +18,32 @@ use crate::dialogs::{
 use crate::prelude::*;
 use crate::widgets::panels::dialog::TitleKind;
 
-const DEFAULT_SAVE_NAME: &str = "untitled.yml";
-const SET_SUFFIX: &str = ".yml";
-pub(crate) const SET_SUFFIXES: [&str; 2] = [".yml", ".yaml"];
-
 pub(crate) type OnSaved = Box<dyn FnOnce(&mut App)>;
 
 pub(crate) fn save(app: &mut App, then: Option<OnSaved>) {
-    if app.session.is_drafting() {
-        app.refuse(messages::MSG_DRAFT_HELD);
-        return;
-    }
-    let Some(path) = app.session.document.path().map(Path::to_path_buf) else {
-        save_as(app, then);
-        return;
-    };
-    let path_text = path.display().to_string();
-    if app.session.document.file_is_protected(None) {
-        let lines = vec![
-            named(messages::MSG_PROTECTED_EXPLAINED, &[(fill::PATH, path_text.as_str().into())]),
-            messages::MSG_PROTECTED_SAVE_COPY_QUESTION.to_string(),
-        ];
-        confirm(
-            app,
-            messages::MSG_PROTECTED_TITLE,
-            lines,
-            Box::new(move |app: &mut App| save_as(app, then)),
-        );
-        return;
-    }
-    if app.session.document.mark_saved_if_file_matches() {
-        app.say(&named(messages::MSG_FILE_UNCHANGED, &[(fill::PATH, path_text.as_str().into())]));
-        if let Some(then) = then {
-            then(app);
+    match app.session.save_step() {
+        SaveStep::Refused(why) => app.refuse(&why),
+        SaveStep::SaveAs => save_as(app, then),
+        SaveStep::AskCopy(question) => {
+            confirm(app, &question, Box::new(move |app: &mut App| save_as(app, then)));
         }
-    } else if app.session.document.file_changed_elsewhere() {
-        let lines = vec![named(
-            messages::MSG_FILE_CHANGED_ELSEWHERE_QUESTION,
-            &[(fill::PATH, path_text.as_str().into())],
-        )];
-        confirm(
-            app,
-            messages::MSG_FILE_CHANGED_ELSEWHERE_TITLE,
-            lines,
-            Box::new(move |app: &mut App| write(app, &path, then, SaveMode::InPlace)),
-        );
-    } else {
-        write(app, &path, then, SaveMode::InPlace);
+        SaveStep::Unchanged(said) => {
+            app.say(&said);
+            if let Some(then) = then {
+                then(app);
+            }
+        }
+        SaveStep::AskOverwrite(question) => {
+            confirm(app, &question, Box::new(move |app: &mut App| write(app, None, then)));
+        }
+        SaveStep::Write => write(app, None, then),
     }
 }
 
 pub(crate) fn save_as(app: &mut App, then: Option<OnSaved>) {
-    let default =
-        app.session.document.path().map(Path::to_path_buf).unwrap_or_else(|| {
-            Path::new(file_format::SetSectionWords::SONGS).join(DEFAULT_SAVE_NAME)
-        });
+    let offer = save_as_offer(app.session.document.path());
     let mut then = Some(then);
-    let prompt = PromptDialog::new(messages::MSG_SAVE_AS_PROMPT, &default.display().to_string())
+    let prompt = PromptDialog::new(messages::MSG_SAVE_AS_PROMPT, &offer.display().to_string())
         .then(move |app, typed| {
             if let Some(then) = then.take() {
                 save_to_typed_path(app, typed, then);
@@ -82,63 +53,34 @@ pub(crate) fn save_as(app: &mut App, then: Option<OnSaved>) {
 }
 
 fn save_to_typed_path(app: &mut App, typed: &str, then: Option<OnSaved>) {
-    let typed = typed.trim();
-    if typed.is_empty() {
+    let Some(path) = typed_set_path(typed) else {
         return;
-    }
-    let mut path = expand_home(typed);
-    let lowercase = path.to_lowercase();
-    if !SET_SUFFIXES.iter().any(|suffix| lowercase.ends_with(suffix)) {
-        path.push_str(SET_SUFFIX);
-    }
-    let path = PathBuf::from(path);
-    let path_text = path.display().to_string();
-    if app.session.document.file_is_protected(Some(&path)) {
-        let lines = vec![
-            named(messages::MSG_PROTECTED_EXPLAINED, &[(fill::PATH, path_text.as_str().into())]),
-            messages::MSG_PROTECTED_CHOOSE_ANOTHER_NAME.to_string(),
-        ];
-        app.show_dialog(Box::new(MessageDialog::new(messages::MSG_PROTECTED_TITLE, lines)));
-    } else if Some(path.as_path()) != app.session.document.path() && path.exists() {
-        let lines = vec![named(
-            messages::MSG_REPLACE_FILE_QUESTION,
-            &[(fill::PATH, path_text.as_str().into())],
-        )];
-        confirm(
-            app,
-            messages::MSG_REPLACE_FILE_TITLE,
-            lines,
-            Box::new(move |app: &mut App| write(app, &path, then, SaveMode::AsCopy)),
-        );
-    } else {
-        write(app, &path, then, SaveMode::AsCopy);
-    }
-}
-
-/// How a set is written: to its own file, or as a copy under a new name, which is not protected.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum SaveMode {
-    InPlace,
-    AsCopy,
-}
-
-fn write(app: &mut App, path: &Path, then: Option<OnSaved>, writing: SaveMode) {
-    let result = match writing {
-        SaveMode::AsCopy => app.session.document.save_as(path),
-        SaveMode::InPlace => app.session.document.save(path),
     };
-    let path_text = path.display().to_string();
-    if let Err(error) = result {
-        let lines = vec![named(
-            errors::ERR_CANT_SAVE,
-            &[(fill::PATH, path_text.as_str().into()), (fill::ERROR, error.as_str().into())],
-        )];
-        app.show_dialog(Box::new(MessageDialog::new(errors::ERR_CANT_SAVE_TITLE, lines)));
-        return;
+    if let Some(refusal) = protected_copy(&app.session, &path) {
+        app.show_dialog(Box::new(MessageDialog::new(refusal.title, refusal.lines)));
+    } else if let Some(question) = replace_question(&app.session, &path) {
+        confirm(app, &question, Box::new(move |app: &mut App| write(app, Some(&path), then)));
+    } else {
+        write(app, Some(&path), then);
     }
-    app.say(&named(messages::MSG_SAVED, &[(fill::PATH, path_text.as_str().into())]));
-    if let Some(then) = then {
-        then(app);
+}
+
+/// Write the set: to its own file, or as a copy at a path, which is not protected.
+fn write(app: &mut App, copy: Option<&Path>, then: Option<OnSaved>) {
+    let written = match copy {
+        Some(path) => app.session.save_copy(path),
+        None => app.session.save_in_place(),
+    };
+    match written {
+        Ok(said) => {
+            app.say(&said);
+            if let Some(then) = then {
+                then(app);
+            }
+        }
+        Err(failure) => {
+            app.show_dialog(Box::new(MessageDialog::new(failure.title, failure.lines)));
+        }
     }
 }
 
@@ -156,8 +98,9 @@ pub(crate) fn quit_program(app: &mut App) {
     app.show_dialog(Box::new(question));
 }
 
-fn confirm(app: &mut App, title: &str, lines: Vec<String>, then: OnSaved) {
+fn confirm(app: &mut App, question: &SaveDialog, then: OnSaved) {
     let mut then = Some(then);
+    let (title, lines) = (question.title, question.lines.clone());
     let question = ConfirmDialog::new(title, lines, DefaultAnswer::Yes, TitleKind::Confirm).then(
         move |app: &mut App| {
             if let Some(then) = then.take() {
@@ -183,15 +126,6 @@ fn shorten_home(path: &str, home: &str) -> String {
         return path.to_string();
     }
     format!("{}{rest}", characters::HOME_MARK)
-}
-
-fn expand_home(typed: &str) -> String {
-    match (typed.strip_prefix(characters::HOME_MARK), std::env::var(environment::HOME)) {
-        (Some(rest), Ok(home)) if rest.is_empty() || rest.starts_with('/') => {
-            format!("{home}{rest}")
-        }
-        _ => typed.to_string(),
-    }
 }
 
 #[cfg(test)]

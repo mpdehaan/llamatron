@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use crate::description::sidebar::UiModeId;
 
 /// A page, by what it shows: Arrange; a track's page by the track's name, a scene's by its name, a clip's by its
-/// track's and scene's names; a song's settings page by the song's name; the set's File/Global page; the page of a row
+/// track's and scene's names; the set's page; the page of a row
 /// of one of the sidebar's lists, by the list's mode and the row's name; and, for the speed harness alone, the stress
 /// table.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
@@ -20,7 +20,6 @@ pub enum UiPageAddress {
     Track { track: String },
     Scene { scene: String },
     Clip { track: String, scene: String },
-    Song { name: String },
     SetFile,
     Item { mode: UiModeId, name: String },
     StressTable,
@@ -50,7 +49,6 @@ impl UiPageAddress {
             UiPageAddress::Track { track } | UiPageAddress::Clip { track, .. } => {
                 renames.follow(track, SetSectionWords::TRACKS);
             }
-            UiPageAddress::Song { name } => renames.follow(name, SetSectionWords::SONGS),
             UiPageAddress::Item { mode, name } => {
                 let section = match mode {
                     UiModeId::Scales => SetSectionWords::SCALES,

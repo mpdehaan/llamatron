@@ -61,7 +61,7 @@ pub fn describe_clip_page(
         stripe: UiPageStripe { color: UiPageColor::Arrange, caption },
         sides: None,
         tabs,
-        name: None,
+        head: None,
     };
     let mut described = describe_sourced_page(page, title, document)?;
     if described.chosen_tab().is_some_and(|tab| tab.title == labels::MSG_PATTERNS_LABEL) {

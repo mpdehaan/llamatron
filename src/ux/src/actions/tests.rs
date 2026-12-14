@@ -15,7 +15,9 @@ use llamatron_strings::text::window::{
     MSG_WINDOW_STEPS,
 };
 
-use crate::actions::bars::{bar_actions, ALL_BARS, LISTEN_BUTTONS, TOP_BAR_WIZARD};
+use crate::actions::bars::{
+    bar_actions, ALL_BARS, LISTEN_BUTTONS, SET_PAGE_BUTTONS, TOP_BAR_WIZARD,
+};
 use crate::actions::menus::{exports, UiMenu, UiMenuEntry, UiSystemItem, MENU_BAR};
 use crate::actions::{
     action_for, find, standing, taking_keys, UiActionId, UiActionOwner, UiActionStanding,
@@ -61,13 +63,14 @@ fn listed() -> Vec<UiActionId> {
 
 /// Every action a bar or a menu lists is in the table, and listed once among the bars and once among the menus (the
 /// keys list is both the top bar's Keys button and the Help menu's item, the user, 1269); the Listen and Stop under a
-/// page repeat the top bar's on purpose, so that a person finds them (the user, 2026-12-13).
+/// page repeat the top bar's on purpose, so that a person finds them (the user, 2026-12-13), as the Save under the set's
+/// page's Set tab does (the user, 2026-12-14).
 #[test]
 fn every_action_a_bar_or_menu_lists_is_in_the_table_once_and_every_other_has_a_key() {
     let listed = listed();
     let bars: Vec<UiActionId> = ALL_BARS
         .into_iter()
-        .filter(|bar| *bar != LISTEN_BUTTONS)
+        .filter(|bar| *bar != LISTEN_BUTTONS && *bar != SET_PAGE_BUTTONS)
         .flat_map(|bar| bar.iter().copied().flatten().copied())
         .collect();
     let menus: Vec<UiActionId> = MENU_BAR.iter().flat_map(UiMenu::actions).collect();
@@ -218,6 +221,7 @@ fn the_keys_list_names_exactly_the_actions_with_keys_that_apply_where_the_cursor
         ActionTitle::RENAME_TRACK,
         MSG_ABOUT_TITLE,
         ActionTitle::OPEN,
+        PageName::SAVE,
         ActionTitle::HELP,
         ActionTitle::UNDO,
         ActionTitle::REDO,
@@ -426,9 +430,9 @@ fn the_menu_bar_holds_only_what_the_user_chose_in_the_trackers_words() {
 }
 
 #[test]
-fn save_is_greyed_undo_and_redo_apply_and_the_edits_act_on_what_arranges_cursor_is_on() {
+fn save_undo_and_redo_apply_and_the_edits_act_on_what_arranges_cursor_is_on() {
     let window = test_window();
-    assert_eq!(standing(&window, UiActionId::Save), UiActionStanding::Greyed);
+    assert_eq!(standing(&window, UiActionId::Save), UiActionStanding::Applies);
     assert_eq!(standing(&window, UiActionId::Open), UiActionStanding::Applies);
     let on_scene =
         [UiActionId::Undo, UiActionId::Redo, UiActionId::Cut, UiActionId::Copy, UiActionId::Delete];

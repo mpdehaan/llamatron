@@ -84,16 +84,12 @@ pub fn adding(place: &UiCursorPlace) -> Option<UiPageMove> {
     Some(UiPageMove::Act(place.clone(), action))
 }
 
-/// The page the corner (the song's, as the tracker's ENTER on its corner opens the song's settings), a track's header,
+/// The page the corner (the set's page on its Song tab, as the tracker's ENTER on its corner opens the song's settings), a track's header,
 /// a scene's header or a clip's cell opens; a `+` cell adds; nothing for an empty cell or
 /// anything else.
-fn opened(
-    arrange: &UiArrangeDescription,
-    place: &UiCursorPlace,
-    song: UiPageAddress,
-) -> UiPageMove {
+fn opened(arrange: &UiArrangeDescription, place: &UiCursorPlace) -> UiPageMove {
     match place {
-        UiCursorPlace::Corner => UiPageMove::Open(song),
+        UiCursorPlace::Corner => UiPageMove::Act(place.clone(), UiActionId::SongSettings),
         UiCursorPlace::TrackHeader(track) => {
             UiPageMove::Open(UiPageAddress::Track { track: track.clone() })
         }
@@ -108,19 +104,18 @@ fn opened(
 }
 
 /// What an input does on Arrange, with the cursor on a place: the arrows move the cursor, ENTER or a double-click opens
-/// the song's page (from the corner), a track's, a scene's or a clip's, a click puts the cursor on what was clicked,
+/// the set's page on its Song tab (from the corner), a track's, a scene's or a clip's, a click puts the cursor on what was clicked,
 /// and one click on the corner's gear or a `+` cell does what ENTER does there.
 pub fn perform_on_arrange(
     arrange: &UiArrangeDescription,
     current: Option<&UiCursorPlace>,
     input: &UiPageInput,
-    song: UiPageAddress,
 ) -> UiPageMove {
     match (input, current) {
-        (UiPageInput::Key(key), Some(current)) if key == ENTER => opened(arrange, current, song),
+        (UiPageInput::Key(key), Some(current)) if key == ENTER => opened(arrange, current),
         (UiPageInput::Key(key), Some(current)) => arrange_step(arrange, current, key),
-        (UiPageInput::Click(place, _), _) if is_button_cell(place) => opened(arrange, place, song),
-        (UiPageInput::Click(place, UiClickCount::Double), _) => opened(arrange, place, song),
+        (UiPageInput::Click(place, _), _) if is_button_cell(place) => opened(arrange, place),
+        (UiPageInput::Click(place, UiClickCount::Double), _) => opened(arrange, place),
         (UiPageInput::Click(place, UiClickCount::Single), _) => UiPageMove::Cursor(place.clone()),
         _ => UiPageMove::Nothing,
     }

@@ -13,7 +13,7 @@ use llamatron_strings::{fill, named};
 use crate::description::details::{UiDetailsDescription, UiPageColor, UiPageStripe};
 use crate::description::sidebar::UiModeId;
 use crate::looks::bespoke::UiBespokePage;
-use crate::looks::details::{describe_sourced_page, UiSourcedPage, UiSourcedTab};
+use crate::looks::details::{describe_sourced_page, UiHeadFields, UiSourcedPage, UiSourcedTab};
 
 /// A generator's page, which its row of the sidebar's Generators opens.
 pub const GENERATOR_PAGE: UiBespokePage = UiBespokePage {
@@ -35,7 +35,7 @@ pub fn describe_generator_page(document: &Document, name: &str) -> Option<UiDeta
         stripe: UiPageStripe { color: UiPageColor::Generators, caption },
         sides: None,
         tabs: vec![UiSourcedTab { placed, rows: Box::new(address), is_on, is_group_start: true }],
-        name: Some(name.to_string()),
+        head: Some(UiHeadFields::name(name)),
     };
     describe_sourced_page(page, None, document)
 }

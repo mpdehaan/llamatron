@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 mod pages;
+mod set_page;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::SetSectionWords;
@@ -22,7 +23,7 @@ use crate::window::engine_request::UiFileChoice;
 use crate::window::input::{UiChosenAction, UiKeyStroke, UiModifiers};
 
 /// A key as the web engine names it.
-fn key(web: &str) -> UiUserInput {
+pub(super) fn key(web: &str) -> UiUserInput {
     UiUserInput::Key(UiKeyStroke {
         key: web.to_string(),
         code: String::new(),
@@ -127,7 +128,7 @@ fn top_button(window: &mut UiWindow, action: UiActionId) -> Option<UiActionStand
 }
 
 /// A button pressed, or a menu item chosen.
-fn choose(action: UiActionId) -> UiUserInput {
+pub(super) fn choose(action: UiActionId) -> UiUserInput {
     UiUserInput::Action(UiChosenAction { action })
 }
 
@@ -227,8 +228,9 @@ fn the_songs_button_drops_down_the_songs_by_name_then_add_under_the_songs_name()
         window.perform(key("ArrowDown"));
     }
     window.perform(key("Enter"));
+    window.perform(key("Enter"));
     let names = songs_by_name(&window.session.document);
-    assert_eq!(names.len(), count + 1, "the last row adds a song");
+    assert_eq!(names.len(), count + 1, "the last row asks a song's name, OK adding it");
     let current = window.session.document.current_song_name().to_string();
     assert!(!songs.contains(&current), "the song added is current: {current}");
     assert_eq!(dropdown(&window), None);
@@ -446,7 +448,7 @@ fn a_greyed_action_chosen_does_nothing() {
     window.perform(choose(UiActionId::Stop));
     window.perform(choose(UiActionId::Play));
     assert!(window.is_playing());
-    assert_eq!(window.perform(choose(UiActionId::Save)), Vec::new());
+    assert_eq!(window.perform(choose(UiActionId::SceneView)), Vec::new());
 }
 
 /// The confirmation open: its title, its box's text where it has one, and the answer under the keys' cursor.
@@ -458,7 +460,7 @@ fn confirmation(window: &UiWindow) -> Option<(String, Option<String>, Option<UiA
     Some((title.clone(), text_box.as_ref().map(|text_box| text_box.text.clone()), *button_cursor))
 }
 
-/// The song page's Delete is the sidebar's foot's: it stands for the song the page shows, refuses the set's last song
+/// The set's page's Song tab's Delete is the sidebar's foot's: it stands for the current song, refuses the set's last song
 /// in the status, and asks first, NO doing nothing.
 #[test]
 fn the_foots_delete_on_a_songs_page_asks_first_and_refuses_the_last_song() {
@@ -475,7 +477,7 @@ fn the_foots_delete_on_a_songs_page_asks_first_and_refuses_the_last_song() {
     assert_eq!(window.session.document.setlist().song_names().len(), 1, "the set holds one song");
     let is_refused = window.notice.is_refusal && !window.has_subwindow();
     assert!(is_refused, "the last song is refused in the status");
-    window.add_song();
+    window.add_named_song(TEST_TRACK);
     window.perform(choose(UiActionId::SongSettings));
     let song = window.session.document.current_song_name().to_string();
     window.perform(choose(UiActionId::Delete));
@@ -488,35 +490,6 @@ fn the_foots_delete_on_a_songs_page_asks_first_and_refuses_the_last_song() {
     let is_refused = !window.has_subwindow() && window.notice.text.is_empty();
     assert!(is_refused, "NO refuses and does nothing");
     assert!(window.session.document.setlist().song(&song).is_some(), "the song stays");
-}
-
-#[test]
-fn the_song_pages_save_and_save_as_each_ask_first_and_yes_alone_does_the_action() {
-    let mut window = test_window();
-    window.perform(choose(UiActionId::SongSettings));
-    let UiPageDescription::Details(page) = window.describe_page() else { panic!("a song's page") };
-    assert!(page.buttons.is_empty(), "the window gives the page its buttons");
-    let Some(UiPageDescription::Details(described)) = window.description().page else {
-        panic!("the song's page is described");
-    };
-    let shown: Vec<UiActionId> = described.buttons.iter().map(|button| button.action).collect();
-    assert_eq!(shown, [UiActionId::SaveSong, UiActionId::SaveSongAs]);
-    window.perform(choose(UiActionId::SaveSongAs));
-    let set_name = window.set_name();
-    assert_eq!(confirmation(&window).and_then(|(_, text, _)| text), Some(set_name));
-    let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow else {
-        panic!("Save As asks the file's name in a box");
-    };
-    let target = text_box.target;
-    window.perform(UiUserInput::Text(UiTextEntry { target, text: TEST_TRACK.to_string() }));
-    assert_eq!(confirmation(&window).and_then(|(_, text, _)| text), Some(TEST_TRACK.to_string()));
-    window.perform(key("Escape"));
-    assert!(!window.has_subwindow() && window.notice.text.is_empty(), "ESC refuses");
-    window.perform(choose(UiActionId::SaveSong));
-    window.perform(key("ArrowLeft"));
-    window.perform(key("Enter"));
-    let notice = &window.notice.text;
-    assert!(notice.contains(PageName::SAVE), "YES saves, not built yet: {notice}");
 }
 
 /// The program's window opens on the set named, Arrange showing its song's scenes, and on a new set where none is

@@ -90,6 +90,7 @@ pub const MSG_NO_NOTES_NOTE: &str = "  No notes yet. Press E to write some.";
 pub const MSG_NO_NOTES_PROTECTED: &str = "  No notes. The set is protected, so they cannot be written here.";
 pub const MSG_NEW_PATTERN_PROMPT: &str = "New pattern";
 pub const MSG_NEW_GROUP_PROMPT: &str = "New group";
+pub const MSG_NEW_SONG_PROMPT: &str = "New song";
 pub const MSG_RENAME_GROUP_PROMPT: &str = "Rename group ({name})";
 pub const MSG_GROUP_TITLE: &str = "Group";
 pub const MSG_COPY_GROUP_TITLE: &str = "Copy group ({name}) as";

@@ -20,6 +20,7 @@ use llamatron_session::document::addresses::SceneRef;
 use llamatron_session::document::field_edits::FieldEdit;
 use llamatron_session::document::history::Renames;
 use llamatron_session::document::shown_numbers::numbered;
+use llamatron_session::document::Document;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::messages::{
@@ -32,6 +33,7 @@ use crate::actions::UiActionScope;
 use crate::description::details::{UiFieldControl, UiFieldDescription, UiFieldEdit};
 use crate::description::sidebar::UiModeId;
 use crate::looks::details::{picker_of, UiPickerChoices};
+use crate::looks::lists::songs_by_name;
 use crate::subwindows::confirmation::UiConfirmation;
 use crate::window::cursor_place::{UiCursorPlace, UiFieldName};
 use crate::window::input::{UiDragPhase, UiDragStep};
@@ -85,6 +87,12 @@ impl UiWindow {
         let Some(edit) = field.edit.clone() else {
             return;
         };
+        if edit == UiFieldEdit::CurrentSong {
+            if let UiFieldInput::Step(by) = input {
+                self.step_song(by);
+            }
+            return;
+        }
         match input {
             UiFieldInput::Prompt => self.open_prompt(name, &field, &edit),
             UiFieldInput::Step(by) => match self.stepped_choice(&edit, by) {
@@ -103,6 +111,9 @@ impl UiWindow {
         let Some(edit) = self.field_edit(name) else {
             return;
         };
+        if edit == UiFieldEdit::CurrentSong {
+            return self.choose_song(row);
+        }
         let key = self
             .field_row(&edit)
             .and_then(|row_facts| picker_of(&row_facts).keys.get(row).cloned());
@@ -143,7 +154,7 @@ impl UiWindow {
             UiFieldEdit::Setting { rows, setting } | UiFieldEdit::Switch { rows, setting, .. } => {
                 rows.row(&self.session.document, *setting)
             }
-            UiFieldEdit::Name => None,
+            UiFieldEdit::Name | UiFieldEdit::CurrentSong => None,
         }
     }
 
@@ -158,13 +169,38 @@ impl UiWindow {
                 rows.edit(&mut self.session.document, *setting, FieldEdit::Switch(name))
             }
             (UiFieldEdit::Name, FieldEdit::Type(text)) => self.rename(text.trim()),
-            (UiFieldEdit::Switch { .. } | UiFieldEdit::Name, _) => Ok(()),
+            (UiFieldEdit::Switch { .. } | UiFieldEdit::Name | UiFieldEdit::CurrentSong, _) => {
+                Ok(())
+            }
         };
         match done {
             Ok(()) => {
                 self.session.document.record_edit();
             }
             Err(refusal) => self.show_failure(refusal_text(&refusal)),
+        }
+    }
+
+    /// Make the song of a row of the set's songs by name current, or, on the row past them, add a song.
+    fn choose_song(&mut self, row: usize) {
+        if row < songs_by_name(&self.session.document).len() {
+            self.load_song(row);
+        } else {
+            self.add_song();
+        }
+    }
+
+    /// Make the song before or after the current one current, among the set's songs by name, stopping at either end.
+    fn step_song(&mut self, by: i64) {
+        let songs = songs_by_name(&self.session.document);
+        let current = self.session.document.current_song_name();
+        let Some(at) = songs.iter().position(|name| name == current) else {
+            return;
+        };
+        let last = songs.len().saturating_sub(1);
+        let stepped = at.saturating_add_signed(isize::try_from(by).unwrap_or_default()).min(last);
+        if stepped != at {
+            self.load_song(stepped);
         }
     }
 
@@ -257,7 +293,7 @@ impl UiWindow {
                 };
                 (title, text)
             }
-            UiFieldEdit::Switch { .. } => return,
+            UiFieldEdit::Switch { .. } | UiFieldEdit::CurrentSong => return,
         };
         let area = match field.control {
             UiFieldControl::TextArea(area) => Some(area),
@@ -279,7 +315,8 @@ impl UiWindow {
                 Ok(())
             }
             address => {
-                let Some((section, old)) = renamed_item(&address).filter(|(_, old)| old != new)
+                let Some((section, old)) =
+                    renamed_item(&address, &self.session.document).filter(|(_, old)| old != new)
                 else {
                     return Ok(());
                 };
@@ -293,11 +330,14 @@ impl UiWindow {
     }
 }
 
-/// The section of the set a page's object is an item of, and its name; none for a page of no such item.
-fn renamed_item(address: &UiPageAddress) -> Option<(&'static str, String)> {
+/// The section of the set a page's object is an item of, and its name, the set's page's the current song's; none for a
+/// page of no such item.
+fn renamed_item(address: &UiPageAddress, document: &Document) -> Option<(&'static str, String)> {
     match address {
+        UiPageAddress::SetFile => {
+            Some((SetSectionWords::SONGS, document.current_song_name().to_string()))
+        }
         UiPageAddress::Track { track } => Some((SetSectionWords::TRACKS, track.clone())),
-        UiPageAddress::Song { name } => Some((SetSectionWords::SONGS, name.clone())),
         UiPageAddress::Item { mode: UiModeId::Scales, name } => {
             Some((SetSectionWords::SCALES, name.clone()))
         }
@@ -322,7 +362,7 @@ fn rename_prompt(address: &UiPageAddress) -> Option<&'static str> {
     match address {
         UiPageAddress::Track { .. } => Some(MSG_RENAME_TRACK_PROMPT),
         UiPageAddress::Scene { .. } => Some(MSG_RENAME_SCENE_PROMPT),
-        UiPageAddress::Song { .. } => Some(MSG_RENAME_SONG_PROMPT),
+        UiPageAddress::SetFile => Some(MSG_RENAME_SONG_PROMPT),
         UiPageAddress::Item { mode: UiModeId::Scales, .. } => Some(MSG_RENAME_SCALE_PROMPT),
         _ => None,
     }

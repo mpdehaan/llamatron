@@ -312,7 +312,7 @@ fn pattern_group_place_of(window: &UiWindow, group: &str) -> usize {
     pattern_group_place(&window.session.document, group).expect("the group is the set's")
 }
 
-/// The songs' dropdown: its last row adds a song and turns to it; on a song, C copies it, N renames it and Backspace
+/// The songs' dropdown: its last row asks a new song's name, OK adding it and turning to it; on a song, C copies it, N renames it and Backspace
 /// deletes it once asked; each one step of the history.
 #[test]
 fn the_songs_dropdown_adds_copies_renames_and_deletes_a_song() {
@@ -323,6 +323,7 @@ fn the_songs_dropdown_adds_copies_renames_and_deletes_a_song() {
     for _ in 0..=songs {
         press(&mut window, "ArrowDown");
     }
+    press(&mut window, "Enter");
     press(&mut window, "Enter");
     assert_eq!(window.session.document.setlist().song_names().len(), songs + 1);
     let added = window.session.document.current_song_name().to_string();

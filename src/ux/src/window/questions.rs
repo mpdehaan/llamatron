@@ -11,14 +11,17 @@ use llamatron_session::document::arrangement::CopiedPatterns;
 use llamatron_session::document::clip_slots::ArrangeCell;
 use llamatron_session::document::munging::{Munge, MungeAnswer, NumberQuestion};
 use llamatron_session::document::whole_pattern::{scale_lengths, WholePattern};
+use llamatron_strings::text::labels::PageName;
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::window::arrange_edits::UiAfterPattern;
+use crate::window::engine_request::UiFileChoice;
 use crate::window::UiWindow;
 
 /// A question an edit asks, with what it acts on: how a copy of a scene or a track pasted copies its patterns, whether a track
-/// added among the drums is a drum or a kit (and its place), a new clip's pattern, a deletion, Fracture, and a track's
-/// or a scene's new name.
+/// added among the drums is a drum or a kit (and its place), a new clip's pattern, a deletion, Fracture, a track's
+/// or a scene's new name, a pattern's whole's edits, a new song's name, and Save's questions before a copy and before
+/// writing over a file changed elsewhere.
 #[derive(Clone, Debug, PartialEq)]
 pub enum UiQuestion {
     PasteSceneCopy(usize),
@@ -43,6 +46,9 @@ pub enum UiQuestion {
     ScaleLength(String),
     LoadOver(String),
     ConfirmLoadOver { name: String, other: String },
+    NewSong,
+    SaveCopy,
+    Overwrite,
 }
 
 impl UiQuestion {
@@ -68,6 +74,8 @@ impl UiQuestion {
             | UiQuestion::Direction(_)
             | UiQuestion::ScaleLength(_) => ActionTitle::RECONFIGURE,
             UiQuestion::LoadOver(_) | UiQuestion::ConfirmLoadOver { .. } => ActionTitle::LOAD_OVER,
+            UiQuestion::NewSong => ActionTitle::ADD,
+            UiQuestion::SaveCopy | UiQuestion::Overwrite => PageName::SAVE,
         }
     }
 }
@@ -108,6 +116,9 @@ impl UiWindow {
             (UiQuestion::RenameScene(scene), UiReply::Yes(new)) => {
                 self.rename_scene(scene, new.trim());
             }
+            (UiQuestion::NewSong, UiReply::Yes(name)) => self.add_named_song(name.trim()),
+            (UiQuestion::SaveCopy, UiReply::Yes(_)) => self.choose_file(UiFileChoice::SaveAs),
+            (UiQuestion::Overwrite, UiReply::Yes(_)) => self.write_in_place(),
             (question, reply) => self.reply_on_pattern(question, reply),
         }
     }

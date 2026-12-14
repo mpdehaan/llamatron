@@ -130,7 +130,7 @@ impl HasLayout for Setlist {
         Setlist { settings, sections: Vec::new() }
     }
 
-    /// The set's settings in the file's order, and its page's File tab.
+    /// The set's settings in the file's order, and its page's Set tab.
     fn layout() -> ObjectLayout<Setlist> {
         let general = vec![
             TITLE.id(),
@@ -162,7 +162,7 @@ impl HasLayout for Setlist {
             ObjectSetting::of(&PROTECTED),
         ])
         .tab(
-            labels::MSG_FILE_TAB,
+            labels::MSG_SET_TAB,
             vec![
                 (Some(labels::MSG_GENERAL_HEADING), general),
                 (Some(labels::MSG_DEFAULTS_HEADING), starting),

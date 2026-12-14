@@ -33,7 +33,22 @@ pub struct UiLayoutPage<'a, T: ?Sized> {
     pub stripe: UiPageStripe,
     pub tabs: Vec<SettingsTab>,
     pub chosen: usize,
-    pub name: Option<String>,
+    pub head: Option<UiHeadFields>,
+}
+
+/// The fields a page shows above one of its tabs' columns: the name typed in its own field, and before it, on the set's
+/// Song tab, the choice of the current song among the set's.
+pub struct UiHeadFields {
+    pub tab: usize,
+    pub songs: Option<UiFieldChoices>,
+    pub name: String,
+}
+
+impl UiHeadFields {
+    /// A page's name, above its first tab's columns.
+    pub fn name(name: &str) -> UiHeadFields {
+        UiHeadFields { tab: 0, songs: None, name: name.to_string() }
+    }
 }
 
 /// The next place number the page gives out.
@@ -72,12 +87,12 @@ pub struct UiSourcedTab<'a> {
     pub is_group_start: bool,
 }
 
-/// A page of such tabs: its stripe, its sides where it has them, its tabs, and the name its first tab shows.
+/// A page of such tabs: its stripe, its sides where it has them, its tabs, and the fields above a tab's columns.
 pub struct UiSourcedPage<'a> {
     pub stripe: UiPageStripe,
     pub sides: Option<UiSides>,
     pub tabs: Vec<UiSourcedTab<'a>>,
-    pub name: Option<String>,
+    pub head: Option<UiHeadFields>,
 }
 
 /// The page as the open set shows it on the tab of a title, else on its first, the cursor on the tab shown; None for a
@@ -98,7 +113,7 @@ pub fn describe_sourced_page(
         stripe: page.stripe,
         tabs: placed,
         chosen,
-        name: page.name,
+        head: page.head,
     };
     let mut described = describe_on_side(&layout, page.sides.as_ref(), document);
     // Each tab's marks go to the tab of its title, since a tab the window draws no kind of is left out of the row.
@@ -122,8 +137,8 @@ fn describe_on_side<T: SettingRows + ?Sized>(
     let sides = sides.map(|sides| side_labels(sides, page.stripe.color, &mut numbers));
     let tabs = tab_labels(page, &mut numbers);
     let mut groups = Vec::new();
-    if let Some(name) = page.name.as_ref().filter(|_| page.chosen == 0) {
-        groups.push(name_group(name, &mut numbers));
+    if let Some(head) = page.head.as_ref().filter(|head| head.tab == page.chosen) {
+        groups.push(head_group(head, &mut numbers));
     }
     if let Some(tab) = page.tabs.get(page.chosen) {
         groups.extend(tab_groups(page.address, tab, document, &mut numbers));
@@ -182,18 +197,29 @@ fn tab_labels<T: ?Sized>(
     page.tabs.iter().enumerate().filter_map(label).collect()
 }
 
-/// The page's name, typed in a field of its own above its tab's columns.
-fn name_group(name: &str, numbers: &mut UiDetailsNumbers) -> UiColumnGroupDescription {
-    let field = UiFieldDescription {
+/// The fields above a tab's columns: the current song's choice where the page offers it, then the page's name, typed in a
+/// field of its own.
+fn head_group(head: &UiHeadFields, numbers: &mut UiDetailsNumbers) -> UiColumnGroupDescription {
+    let songs = head.songs.as_ref().map(|choices| UiFieldDescription {
+        target: numbers.target(),
+        label: labels::MSG_SONG_TAB.to_string(),
+        value_text: head.name.clone(),
+        control: UiFieldControl::Choice { choices: Some(choices.clone()) },
+        source_text: None,
+        is_locked: false,
+        edit: Some(UiFieldEdit::CurrentSong),
+    });
+    let name = UiFieldDescription {
         target: numbers.target(),
         label: labels::MSG_NAME_LABEL.to_string(),
-        value_text: name.to_string(),
+        value_text: head.name.clone(),
         control: UiFieldControl::Typed,
         source_text: None,
         is_locked: false,
         edit: Some(UiFieldEdit::Name),
     };
-    UiColumnGroupDescription { columns: vec![column_of(None, vec![field])] }
+    let fields = songs.into_iter().chain(std::iter::once(name)).collect();
+    UiColumnGroupDescription { columns: vec![column_of(None, fields)] }
 }
 
 /// A tab's column groups: the settings it shows above its columns, where it has any, then its columns side by side,

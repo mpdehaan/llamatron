@@ -57,9 +57,9 @@ pub static SIDEBAR_FOOT: UiBarGroups = &[&[
 /// The buttons under a dialog's list that chooses, such as Export's: OK, then Cancel.
 pub static DIALOG_BUTTONS: UiBarGroups = &[&[UiActionId::ChooseInDialog, UiActionId::Cancel]];
 
-/// The buttons under the song's settings page, as the tracker draws its pages' buttons: Save and Save As; the
-/// sidebar's foot's Delete deletes the song.
-pub static SONG_PAGE_BUTTONS: UiBarGroups = &[&[UiActionId::SaveSong, UiActionId::SaveSongAs]];
+/// The buttons under the set's page's Set tab, as the tracker draws its pages' buttons: Save, as the top bar's, and Save
+/// As (the user, 2026-12-14).
+pub static SET_PAGE_BUTTONS: UiBarGroups = &[&[UiActionId::Save, UiActionId::SaveAs]];
 
 /// The answers under a dialog that asks to confirm, in the tracker's words: YES, then NO.
 pub static CONFIRM_BUTTONS: UiBarGroups = &[&[UiActionId::Yes, UiActionId::No]];
@@ -73,7 +73,7 @@ pub const ALL_BARS: [UiBarGroups; 10] = [
     VIEW_SWITCH,
     SIDEBAR_FOOT,
     DIALOG_BUTTONS,
-    SONG_PAGE_BUTTONS,
+    SET_PAGE_BUTTONS,
     CONFIRM_BUTTONS,
     LISTEN_BUTTONS,
 ];

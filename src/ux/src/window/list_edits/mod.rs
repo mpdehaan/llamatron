@@ -24,7 +24,7 @@ use llamatron_strings::text::labels::MSG_NEW_GROUP_BUTTON;
 use llamatron_strings::text::messages::{
     MSG_COPIED_TO, MSG_COPY_GROUP_TITLE, MSG_GROUP_COPIED, MSG_GROUP_TITLE, MSG_MOVING,
     MSG_MOVING_ROW, MSG_NEW_GENERATOR_KIND_TITLE, MSG_NEW_GROUP_PROMPT, MSG_NEW_PATTERN_PROMPT,
-    MSG_RENAME_GROUP_PROMPT, MSG_UNGROUP_QUESTION, MSG_UNGROUP_TITLE,
+    MSG_NEW_SONG_PROMPT, MSG_RENAME_GROUP_PROMPT, MSG_UNGROUP_QUESTION, MSG_UNGROUP_TITLE,
 };
 use llamatron_strings::text::names::{
     MSG_NEW_GROOVE_WORD, MSG_NEW_GROUP_WORD, MSG_NEW_PATTERN_WORD, MSG_NEW_SCALE_WORD,
@@ -47,6 +47,7 @@ use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::UiKeyRegion;
 use crate::window::page_address::UiPageAddress;
 use crate::window::picker::{UiPicker, UiPickerFrame, UiPickerSubject};
+use crate::window::questions::UiQuestion;
 use crate::window::UiWindow;
 
 /// An edit of a list a dialog asks before, done when it is answered YES: an item deleted; an item renamed, a pattern
@@ -138,12 +139,14 @@ impl UiWindow {
         self.listed_item().filter(|_| in_list)
     }
 
-    /// The item the page shown stands for: a song's, or an item's a sidebar mode lists, by its name.
+    /// The item the page shown stands for: the current song on the set's page's Song tab, or an item's a sidebar mode
+    /// lists, by its name.
     fn page_item(&self) -> Option<UiListedItem> {
         let document = &self.session.document;
         match self.page_address() {
-            UiPageAddress::Song { name } => {
-                Some(UiListedItem { section: SetSectionWords::SONGS, name: name.clone() })
+            UiPageAddress::SetFile if self.is_on_song_tab() => {
+                let name = document.current_song_name().to_string();
+                Some(UiListedItem { section: SetSectionWords::SONGS, name })
             }
             UiPageAddress::Item { mode, name } => {
                 let section = row_section(document, *mode, name)?;
@@ -238,14 +241,25 @@ impl UiWindow {
         }
     }
 
-    /// Add a song named as new and turn to it, Arrange shown on it, as the songs' dropdown's last row does.
+    /// Ask a new song's name in a box on the glass, a name new to the set first, as the songs' dropdown's last row and
+    /// the set's page's choice of songs do.
     pub(crate) fn add_song(&mut self) {
-        let document = &mut self.session.document;
-        let name = document.new_name(SetSectionWords::SONGS, MSG_NEW_SONG_WORD);
-        match document.add_song(&name) {
+        let name = self.session.document.new_name(SetSectionWords::SONGS, MSG_NEW_SONG_WORD);
+        let asked =
+            UiConfirmation::of_question(UiQuestion::NewSong, MSG_NEW_SONG_PROMPT, Vec::new());
+        self.ask(asked.with_text(name));
+    }
+
+    /// Add a song of a typed name and turn to it; refused where the name is empty, too long or the set's already.
+    pub(crate) fn add_named_song(&mut self, name: &str) {
+        let taken = self.session.document.names_taken(SetSectionWords::SONGS);
+        if let Some(refusal) = refusal_of_name(name, &taken) {
+            return self.refuse(refusal);
+        }
+        match self.session.document.add_song(name) {
             Ok(()) => {
                 self.record_edit();
-                self.show_arrange();
+                self.turn_to_song(name);
             }
             Err(problem) => self.refuse(problem),
         }

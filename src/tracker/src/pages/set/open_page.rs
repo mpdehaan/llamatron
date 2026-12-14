@@ -12,13 +12,13 @@ use llamatron_session::document::Document;
 use llamatron_session::drawing::{Align, Styles, INDENT};
 use llamatron_session::playback::realtime::backend::device_port_names;
 use llamatron_session::playback::silent_instruments::{silent_instrument_lines, Outputs};
+use llamatron_session::saving::SET_SUFFIXES;
 use llamatron_strings::{errors, messages};
 
 use crate::constants::pages;
 use crate::dialogs::import::ImportDialog;
 use crate::dialogs::MessageDialog;
 use crate::keybindings::{KeyClass, OpenPage as Keys};
-use crate::page_core::everywhere::SET_SUFFIXES;
 use crate::page_core::page::{HasKeyClass, Identity, ReportedTime};
 use crate::pages::list_page::{on_item, ListKeyEntry, ListPage, ListPageContent, RowSource};
 use crate::prelude::*;

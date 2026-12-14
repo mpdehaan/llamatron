@@ -87,7 +87,7 @@ fn walked_fields(window: &UiWindow) -> Vec<UiWalkedField> {
                 setting,
                 control: field.control.clone(),
             }),
-            UiFieldEdit::Switch { .. } | UiFieldEdit::Name => None,
+            UiFieldEdit::Switch { .. } | UiFieldEdit::Name | UiFieldEdit::CurrentSong => None,
         });
     walked.collect()
 }

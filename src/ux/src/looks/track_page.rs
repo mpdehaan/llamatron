@@ -15,7 +15,9 @@ use llamatron_strings::text::window::MSG_WINDOW_TRACK_CAPTION;
 use llamatron_strings::{fill, labels, named};
 
 use crate::description::details::{UiDetailsDescription, UiPageColor, UiPageStripe};
-use crate::looks::details::{describe_sourced_page, UiSides, UiSourcedPage, UiSourcedTab};
+use crate::looks::details::{
+    describe_sourced_page, UiHeadFields, UiSides, UiSourcedPage, UiSourcedTab,
+};
 use crate::looks::sound_page::describe_instrument_side;
 
 /// The sides of a track's page, the Track side first.
@@ -65,7 +67,7 @@ pub fn describe_track_page(
         stripe: UiPageStripe { color: UiPageColor::Arrange, caption },
         sides: Some(UiSides { titles: TRACK_SIDES, chosen: 0 }),
         tabs,
-        name: Some(track.to_string()),
+        head: Some(UiHeadFields::name(track)),
     };
     let title = title.filter(|title| *title != labels::MSG_TRACK_SIDE);
     let is_on_track_side =

@@ -23,6 +23,7 @@ pub mod pattern_edits;
 pub mod picker;
 pub mod playing;
 pub mod questions;
+mod saving;
 pub mod sidebar_state;
 pub mod start_request;
 pub mod targets;
@@ -39,14 +40,14 @@ use llamatron_session::program_start::{choose_sound_output, open_at_start};
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
-use llamatron_strings::text::labels::{PageName, MSG_NO_FILE_CRUMB};
+use llamatron_strings::text::labels::{self, PageName, MSG_NO_FILE_CRUMB};
 use llamatron_strings::text::window::{
     ActionTitle, MSG_WINDOW_ADD_ROW, MSG_WINDOW_HOME_HINT, MSG_WINDOW_MENU_APP,
     MSG_WINDOW_NOT_BUILT, MSG_WINDOW_SONG_CORNER,
 };
 
 use crate::actions::bars::{
-    UiBarGroups, LISTEN_BUTTONS, SIDEBAR_FOOT, SONG_PAGE_BUTTONS, TOP_BAR, TOP_BAR_ORDER,
+    UiBarGroups, LISTEN_BUTTONS, SET_PAGE_BUTTONS, SIDEBAR_FOOT, TOP_BAR, TOP_BAR_ORDER,
     TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD, VIEW_SWITCH,
 };
 use crate::actions::menus::{exports, system_items_taken};
@@ -81,7 +82,7 @@ use crate::subwindows::confirmation::{UiAnswer, UiConfirmation};
 use crate::subwindows::help::UiHelpDialog;
 use crate::window::arrange_clipboard::UiArrangeClipboard;
 use crate::window::cursor_place::UiCursorPlace;
-use crate::window::engine_request::UiEngineRequest;
+use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
 use crate::window::input::{
     UiChosenPath, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile, UiEdgeCrossing,
     UiKeyRegion, UiPointerButton, UiPointerPress, UiRegionClick, UiTextEntry, UiUserInput,
@@ -113,7 +114,8 @@ pub enum UiPageInput {
 /// One window: the pages open with where each one's cursor is, where the person is in the sidebar, the region the keys
 /// go to, which of the top bar's buttons the keys' cursor is on there (counted from its left), the subwindow open over
 /// the page and, while it is a picker, the picker; what the status tells until the next input, what was last
-/// described of each region, the boot, until it is described, and whether the box's look is switched off.
+/// described of each region, the boot, until it is described, and whether the box's look is switched off; what the
+/// system's chooser was last asked for, and what an input asks of the display engine besides its action's own requests.
 pub struct UiWindow {
     session: SetSession,
     trail: UiPageTrail,
@@ -131,6 +133,8 @@ pub struct UiWindow {
     is_off: bool,
     carried: Option<UiCarriedRow>,
     clipboard: UiArrangeClipboard,
+    choosing: Option<UiFileChoice>,
+    asked: Vec<UiEngineRequest>,
 }
 
 /// What the window last described of each region, so that a region the same as then is left out.
@@ -169,6 +173,8 @@ impl UiWindow {
             is_off: false,
             carried: None,
             clipboard: UiArrangeClipboard::default(),
+            choosing: None,
+            asked: Vec::new(),
         }
     }
 
@@ -176,6 +182,13 @@ impl UiWindow {
     /// chosen or dropped, shows until the next input. While the box is switched off, a key or a click only switches it
     /// back on.
     pub fn perform(&mut self, input: UiUserInput) -> Vec<UiEngineRequest> {
+        let mut requests = self.perform_input(input);
+        requests.append(&mut self.asked);
+        requests
+    }
+
+    /// What an input does, and the requests its action makes of the engine itself.
+    fn perform_input(&mut self, input: UiUserInput) -> Vec<UiEngineRequest> {
         if self.is_off {
             if is_power_on(&input) {
                 self.switch_power();
@@ -195,9 +208,9 @@ impl UiWindow {
             UiUserInput::Region(UiRegionClick { region }) => self.give_keys(region),
             UiUserInput::Drag(step) => self.drag(&step),
             UiUserInput::Text(entry) => self.type_into(entry),
-            UiUserInput::Dropped(UiDroppedFile { path })
-            | UiUserInput::Chosen(UiChosenPath { path: Some(path) }) => self.open_set_file(path),
-            UiUserInput::Chosen(UiChosenPath { path: None }) | UiUserInput::Closing => {}
+            UiUserInput::Dropped(UiDroppedFile { path }) => self.open_set_file(path),
+            UiUserInput::Chosen(UiChosenPath { path }) => self.take_chosen(path),
+            UiUserInput::Closing => {}
         }
         Vec::new()
     }
@@ -211,8 +224,8 @@ impl UiWindow {
             UiPageDescription::Details(details) => {
                 details.view_switch = self.view_switch();
                 let listens = self.is_listened_to().then_some(LISTEN_BUTTONS);
-                let bars: Vec<UiBarGroups> =
-                    [SONG_PAGE_BUTTONS].into_iter().chain(listens).collect();
+                let saves = self.is_on_set_tab().then_some(SET_PAGE_BUTTONS);
+                let bars: Vec<UiBarGroups> = saves.into_iter().chain(listens).collect();
                 details.buttons = bar_buttons(self, &bars);
             }
             UiPageDescription::Arrange(arrange) => {
@@ -677,9 +690,30 @@ impl UiWindow {
         }
     }
 
-    /// Whether the page shown is the song's settings page.
-    pub(crate) fn is_on_song_page(&self) -> bool {
-        matches!(self.page_address(), UiPageAddress::Song { .. })
+    /// Whether the page shown is the set's page on a tab of a title.
+    fn is_on_set_page_tab(&self, title: &str) -> bool {
+        let visit = self.trail.top();
+        let shown = visit.tab.as_deref().unwrap_or(labels::MSG_SET_TAB);
+        visit.address == UiPageAddress::SetFile && shown == title
+    }
+
+    /// Whether the page shown is the set's page on its Set tab, under which Save and Save As stand.
+    pub(crate) fn is_on_set_tab(&self) -> bool {
+        self.is_on_set_page_tab(labels::MSG_SET_TAB)
+    }
+
+    /// Whether the page shown is the set's page on its Song tab, which shows the current song.
+    pub(crate) fn is_on_song_tab(&self) -> bool {
+        self.is_on_set_page_tab(labels::MSG_SONG_TAB)
+    }
+
+    /// Open the set's page on a tab of a title over the page shown, the keys going to it.
+    fn open_set_page_on(&mut self, title: &str) {
+        if *self.page_address() != UiPageAddress::SetFile {
+            self.open_with_keys(UiPageAddress::SetFile);
+        }
+        self.trail.top_mut().tab = Some(title.to_string());
+        self.trail.top_mut().cursor = self.opening_place();
     }
 
     /// The set's file name, as the top bar shows it.
@@ -767,12 +801,12 @@ impl UiWindow {
         }
     }
 
-    /// Open the current song's page over the page shown.
+    /// Open the set's page on its Song tab over the page shown.
     pub(crate) fn open_song_settings(&mut self) {
-        self.open_with_keys(self.current_song());
+        self.open_set_page_on(labels::MSG_SONG_TAB);
     }
 
-    /// Open the set's File/Global page over the page shown; close it where it is the page shown.
+    /// Open the set's page over the page shown; close it where it is the page shown.
     pub(crate) fn open_or_close_set_settings(&mut self) {
         if *self.page_address() == UiPageAddress::SetFile {
             self.trail.close();
@@ -1024,12 +1058,12 @@ impl UiWindow {
     /// The one place an input reaches a page; whether it did anything there.
     fn perform_on_page(&mut self, input: &UiPageInput) -> bool {
         let page = self.describe_page();
-        let (current, song) = (page.cursor_place(), self.current_song());
+        let current = page.cursor_place();
         let visit = self.trail.top_mut();
         let done = match &page {
             UiPageDescription::Details(details) => perform_on_live(details, visit, input),
             UiPageDescription::Arrange(arrange) => {
-                perform_on_arrange(arrange, current.as_ref(), input, song)
+                perform_on_arrange(arrange, current.as_ref(), input)
             }
             UiPageDescription::List(_) => UiPageMove::Nothing,
         };
@@ -1134,17 +1168,24 @@ fn changed<T: Clone + PartialEq>(last: &mut Option<T>, now: T) -> Option<T> {
 }
 
 impl UiWindow {
-    /// The current song's settings page.
-    fn current_song(&self) -> UiPageAddress {
-        UiPageAddress::Song { name: self.session.document.current_song_name().to_string() }
+    /// Make a song of the set current, by its place among the songs by name: Arrange shows it, and where the set's page
+    /// was shown, it stays, on its Song tab.
+    pub(crate) fn load_song(&mut self, row: usize) {
+        if let Some(name) = songs_by_name(&self.session.document).get(row).cloned() {
+            self.turn_to_song(&name);
+        }
     }
 
-    /// Make a song of the set current, by its place among the songs by name, and show Arrange on it.
-    fn load_song(&mut self, row: usize) {
-        if let Some(name) = songs_by_name(&self.session.document).get(row) {
-            self.session.document.select_song(name);
-        }
+    /// Show a song made current: every page of the song before closes, Arrange showing it, and where the set's page was
+    /// shown, it opens again on its Song tab.
+    pub(crate) fn turn_to_song(&mut self, name: &str) {
+        let was_on_set_page =
+            self.trail.pages_mut().any(|visit| visit.address == UiPageAddress::SetFile);
+        self.session.document.select_song(name);
         self.show_arrange();
+        if was_on_set_page {
+            self.open_song_settings();
+        }
     }
 
     /// What the top bar's stripe tells: what the last input told, else, while the keys are on the sidebar's list, the
