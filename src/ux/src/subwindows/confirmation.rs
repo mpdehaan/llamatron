@@ -17,6 +17,7 @@ use llamatron_strings::text::window::ActionTitle;
 use crate::actions::bars::CONFIRM_BUTTONS;
 use crate::actions::{UiActionId, UiActionStanding};
 use crate::description::button_bar::UiBarButton;
+use crate::description::details::UiTextArea;
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiSubwindowDescription, UiTextBox};
@@ -61,6 +62,7 @@ pub struct UiConfirmation {
     pub edit: Option<UiListEdit>,
     field: Option<UiFieldName>,
     pub opens: Option<String>,
+    area: Option<UiTextArea>,
 }
 
 /// The answers' titles under a confirmation that asks for something typed, such as a number or a name: OK and Cancel,
@@ -72,6 +74,11 @@ impl UiConfirmation {
     pub fn typing(title: &str, text: String, field: UiFieldName) -> UiConfirmation {
         let asked = UiConfirmation::asking(title, Vec::new(), Some(text), ActionTitle::OK);
         UiConfirmation { field: Some(field), ..asked }
+    }
+
+    /// The confirmation, its box an area of several lines of a size, where it has one.
+    pub fn in_area(self, area: Option<UiTextArea>) -> UiConfirmation {
+        UiConfirmation { area, ..self }
     }
 
     /// The field the box types into and the text typed, where the confirmation types a field's value.
@@ -106,6 +113,7 @@ impl UiConfirmation {
             edit: None,
             field: None,
             opens: None,
+            area: None,
         }
     }
 
@@ -143,8 +151,11 @@ impl UiConfirmation {
                 button.title = title.to_string();
             }
         }
-        let text_box =
-            self.text.clone().map(|text| UiTextBox { target: UiTargetId(BOX_TARGET), text });
+        let text_box = self.text.clone().map(|text| UiTextBox {
+            target: UiTargetId(BOX_TARGET),
+            text,
+            area: self.area,
+        });
         UiSubwindowDescription::dialog(&self.title, look, buttons)
             .asking(self.cursor.action(), text_box)
     }

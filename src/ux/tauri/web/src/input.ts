@@ -34,9 +34,10 @@ function modifiers(event: KeyboardEvent | PointerEvent): UiModifiers {
   return { shift: event.shiftKey, control: event.ctrlKey, alt: event.altKey, command: event.metaKey };
 }
 
-/** Whether an element is a text box, which keeps every key typed into it, as a Mac's text box does. */
-function isTextBox(element: EventTarget | null): element is HTMLInputElement {
-  return element instanceof HTMLInputElement;
+/** Whether an element is a text box, of one line or an area of several, which keeps every key typed into it, as a Mac's
+ * text box does. */
+function isTextBox(element: EventTarget | null): element is HTMLInputElement | HTMLTextAreaElement {
+  return element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement;
 }
 
 /** The system's Edit items, by the clipboard event the web engine raises when each is chosen, and the word before it
@@ -74,11 +75,20 @@ const OPEN_SUBWINDOW = '.subwindow, .dropdown';
 const ANSWERING_KEY = 'Enter';
 const OPEN_DIALOG = '.subwindow';
 
+/** Tab, which leaves an area of several lines, where ENTER types a new line and the arrows move along the lines, for
+ * the dialog's answers, which the arrows and ENTER then choose. */
+const AREA_LEAVING_KEY = 'Tab';
+
 function onKey(event: KeyboardEvent): void {
+  const isArea = event.target instanceof HTMLTextAreaElement;
+  if (isArea && event.key === AREA_LEAVING_KEY) {
+    event.preventDefault();
+    event.target.blur();
+    return;
+  }
   const isClosing = event.key === CLOSING_KEY && document.querySelector(OPEN_SUBWINDOW) !== null;
-  const isAnswering = event.key === ANSWERING_KEY && document.querySelector(OPEN_DIALOG) !== null;
-  const isLeavingBox =
-    LEAVING_KEYS.includes(event.key) || isClosing || isAnswering;
+  const isAnswering = !isArea && event.key === ANSWERING_KEY && document.querySelector(OPEN_DIALOG) !== null;
+  const isLeavingBox = (!isArea && LEAVING_KEYS.includes(event.key)) || isClosing || isAnswering;
   if (event.metaKey || (isTextBox(event.target) && !isLeavingBox)) return;
   if (isTextBox(event.target)) event.target.blur();
   event.preventDefault();

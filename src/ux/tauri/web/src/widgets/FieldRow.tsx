@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // One field on the glass, a row of its column's grid: the cursor's mark, the label, the value as its control draws it
 // with where a value from above comes from, and then the marks beside it: a value from above, a locked row, a choice
-// whose picker opens on it.
+// whose picker opens on it. Text of several lines stands whole in a box of the glass's characters of its own size.
 import type { UiFieldControl, UiFieldDescription } from '../generated/descriptions';
 import { ICONS, Icon } from '../icons';
 import { Gauge } from './Gauge';
@@ -21,6 +21,12 @@ function Value({ field }: { field: UiFieldDescription }) {
       );
     case 'Toggle':
       return <Toggle isOn={control.is_on} />;
+    case 'TextArea':
+      return (
+        <span class="text-area" style={{ '--area-rows': control.rows, '--area-columns': control.columns }}>
+          {field.value_text}
+        </span>
+      );
     default:
       return <>{field.value_text}</>;
   }

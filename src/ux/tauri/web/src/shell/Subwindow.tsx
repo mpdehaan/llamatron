@@ -44,11 +44,18 @@ export function Subwindow({ subwindow }: { subwindow: UiSubwindowDescription | n
   );
 }
 
-/** A dialog's box to type into, such as Save As's file name: it has the caret while the dialog is open, its text
- * Rust's, every change sent as the sidebar's filter's is. */
+/** A dialog's box to type into, such as Save As's file name, or an area of several lines of its own size, such as the
+ * set's description: it has the caret while the dialog is open, its text Rust's, every change sent as the sidebar's
+ * filter's is. */
 function DialogBox({ box }: { box: UiTextBox }) {
-  const input = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   useEffect(() => input.current?.focus(), []);
+  if (box.area) {
+    const size = { '--area-rows': box.area.rows, '--area-columns': box.area.columns };
+    return (
+      <textarea class="dialog-box area" spellcheck={false} data-target={box.target} value={box.text} ref={input} style={size} />
+    );
+  }
   return (
     <input class="dialog-box" type="text" spellcheck={false} data-target={box.target} value={box.text} ref={input} />
   );

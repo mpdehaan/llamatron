@@ -85,6 +85,7 @@ fn field_key(details: &UiDetailsDescription, name: &UiFieldName, key: &str) -> U
             UiFieldControl::Gauge { .. }
             | UiFieldControl::Stepped
             | UiFieldControl::Typed
+            | UiFieldControl::TextArea(_)
             | UiFieldControl::Prompted,
         ) => UiFieldInput::Prompt,
         (_, UiFieldControl::Gauge { .. } | UiFieldControl::Stepped) => match digit_of(key) {

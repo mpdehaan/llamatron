@@ -259,7 +259,11 @@ impl UiWindow {
             }
             UiFieldEdit::Switch { .. } => return,
         };
-        self.confirm(UiConfirmation::typing(&title, text, name));
+        let area = match field.control {
+            UiFieldControl::TextArea(area) => Some(area),
+            _ => None,
+        };
+        self.confirm(UiConfirmation::typing(&title, text, name).in_area(area));
     }
 
     /// Rename what the page shows: a scene by its name setting, a track, a song or a scale as an item of its section,

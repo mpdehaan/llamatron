@@ -21,7 +21,7 @@ use llamatron_strings::{fill, labels, named};
 use crate::description::details::{
     UiColumnDescription, UiColumnGroupDescription, UiColumnMeasure, UiDetailsDescription,
     UiFieldChoice, UiFieldChoices, UiFieldControl, UiFieldDescription, UiFieldEdit, UiPageColor,
-    UiPageStripe, UiTabBoxMeasure, UiTabLabel,
+    UiPageStripe, UiTabBoxMeasure, UiTabLabel, UiTextArea,
 };
 use crate::looks::tab_ids::tab_id;
 use crate::window::targets::UiTargetId;
@@ -295,6 +295,9 @@ fn control_of(row: &ResolvedRow) -> UiFieldControl {
         ControlKind::OwnEditor => UiFieldControl::OwnEditor,
         ControlKind::MultiPicker => UiFieldControl::MultiPicker,
         ControlKind::Gauge(_) => gauge_of(row),
+        ControlKind::TextArea(area) => {
+            UiFieldControl::TextArea(UiTextArea { rows: area.rows, columns: area.columns })
+        }
         _ if row.choices.is_some() => {
             UiFieldControl::Choice { choices: Some(picker_of(row).shown) }
         }
@@ -382,15 +385,17 @@ fn column_of(heading: Option<&str>, fields: Vec<UiFieldDescription>) -> UiColumn
     let widest =
         |each: &dyn Fn(&UiFieldDescription) -> u32| fields.iter().map(each).max().unwrap_or(0);
     // A value takes the room of the widest it can show: its value with its source, or any of its picker's choices.
+    // An area of text takes its own columns, whatever its lines hold.
     let widest_value = |field: &UiFieldDescription| {
         let shown = cells(&field.value_text) + field.source_text.as_deref().map_or(0, cells);
-        let choices = match &field.control {
+        match &field.control {
             UiFieldControl::Choice { choices: Some(choices) } => {
-                choices.choices.iter().map(|choice| cells(&choice.name)).max().unwrap_or(0)
+                let widest = choices.choices.iter().map(|choice| cells(&choice.name)).max();
+                shown.max(widest.unwrap_or(0))
             }
-            _ => 0,
-        };
-        shown.max(choices)
+            UiFieldControl::TextArea(area) => area.columns,
+            _ => shown,
+        }
     };
     let measure = UiColumnMeasure {
         label_cells: widest(&|field| cells(&field.label)),

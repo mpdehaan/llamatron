@@ -15,6 +15,7 @@ use llamatron_session::document::addresses::TrackRef;
 use llamatron_session::document::Document;
 use llamatron_session::set_session::SetSession;
 use llamatron_session::testing::fixtures::{self, FIXTURES};
+use llamatron_strings::text::labels::MSG_DESCRIPTION_LABEL;
 use llamatron_strings::text::messages::{MSG_NOTHING_TO_UNDO, MSG_UNDONE};
 
 use super::*;
@@ -183,7 +184,7 @@ impl UiFieldEditWalk {
             }
             UiFieldControl::Choice { .. } => self.choose(field, &at),
             UiFieldControl::Toggle { .. } => self.flip(field, &at),
-            UiFieldControl::Typed if row.control == ControlKind::Typed => {
+            UiFieldControl::Typed | UiFieldControl::TextArea(_) if row.control.is_typed() => {
                 let steps = self.steps();
                 assert!(self.type_in_box(field, NEW_NAME), "{at}: ENTER opens a box");
                 let is_stored = self.row(field).is_some_and(|after| after.own != row.own);
@@ -476,4 +477,41 @@ fn find_gauge(window: &mut UiWindow) -> UiFieldName {
         }
     }
     panic!("a page of the set has a gauge of a long range");
+}
+
+/// Two lines typed into the set's Description.
+const TWO_LINES: &str = "A set for the walk.\nIts second line.";
+
+/// The File page's Description is an area of text of the size its setting declares: ENTER opens a box of that same
+/// area, and the lines typed into it are stored and shown whole on the page, one undo step.
+#[test]
+fn the_sets_description_is_an_area_typed_in_on_several_lines() {
+    let (mut window, _) = on_track_page();
+    assert!(window.open(UiPageAddress::SetFile));
+    let field = field_named(&window, MSG_DESCRIPTION_LABEL);
+    let page = window.live_page().expect("the File page is live");
+    let shown = page.field(&field).expect("the page shows Description");
+    let UiFieldControl::TextArea(area) = shown.control else {
+        panic!("Description is drawn as {:?}", shown.control);
+    };
+    let declared =
+        shown.edit.as_ref().and_then(|edit| window.field_row(edit)).map(|row| row.control);
+    let Some(ControlKind::TextArea(own)) = declared else { panic!("declared as {declared:?}") };
+    assert_eq!((area.rows, area.columns), (own.rows, own.columns), "the size is the setting's");
+    window.trail.top_mut().cursor = Some(UiCursorPlace::Field(field.clone()));
+    press(&mut window, ENTER);
+    let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow else {
+        panic!("ENTER opens no box: {:?}", window.subwindow);
+    };
+    assert_eq!(text_box.area, Some(area), "the box is the field's area");
+    let target = text_box.target;
+    window.perform(UiUserInput::Text(UiTextEntry { target, text: TWO_LINES.to_string() }));
+    press(&mut window, ENTER);
+    let page = window.live_page().expect("the File page is live");
+    let value = page.field(&field).map(|shown| shown.value_text.clone());
+    assert_eq!(value.as_deref(), Some(TWO_LINES), "both lines are stored and shown");
+    window.perform(control(Z));
+    let page = window.live_page().expect("the File page is live");
+    let value = page.field(&field).map(|shown| shown.value_text.clone());
+    assert_ne!(value.as_deref(), Some(TWO_LINES), "one undo takes the lines back");
 }

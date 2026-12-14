@@ -8,7 +8,8 @@
 /// as a gauge, text typed in a prompt that ENTER opens, such as an arpeggio's steps, or several of a list's names, a
 /// switch for each name it offers, such as the draws a scene starts again, its left-out text standing below them, or a
 /// value edited on a page of its own that ENTER opens, such as the generators a scene lists, or a sound picked among
-/// its families, each tried by playing it, such as an instrument's General MIDI sound.
+/// its families, each tried by playing it, such as an instrument's General MIDI sound; or text of several lines typed in
+/// an area of its own size, such as the set's description.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ControlKind {
     Typed,
@@ -22,6 +23,21 @@ pub enum ControlKind {
     MultiPicker,
     OwnEditor,
     SoundPicker,
+    TextArea(TextArea),
+}
+
+impl ControlKind {
+    /// Whether the row's value is text typed in, on one line or in an area.
+    pub fn is_typed(self) -> bool {
+        matches!(self, ControlKind::Typed | ControlKind::TextArea(_))
+    }
+}
+
+/// The size of an area text of several lines is typed in, in characters: its rows and its columns.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TextArea {
+    pub rows: u32,
+    pub columns: u32,
 }
 
 /// A number drawn as a bar beside its value: how the bar grows along the number, and how far a step moves it.

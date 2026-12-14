@@ -8,7 +8,7 @@ use ts_rs::TS;
 
 use crate::actions::UiActionId;
 use crate::description::button_bar::UiBarButton;
-use crate::description::details::UiTabLabel;
+use crate::description::details::{UiTabLabel, UiTextArea};
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::window::targets::UiTargetId;
@@ -98,11 +98,13 @@ impl UiSubwindowDescription {
 
 /// The thing a dropdown opened from and stands under: one of the page's or the sidebar's, by its target; or one of the
 /// top bar's buttons, by its action.
-/// A box in a dialog to type a text into: its target, which the text typed names, and its text now.
+/// A box in a dialog to type a text into: its target, which the text typed names, its text now, and its size where it
+/// is an area of several lines rather than one line.
 #[derive(Serialize, TS, Clone, Debug, PartialEq)]
 pub struct UiTextBox {
     pub target: UiTargetId,
     pub text: String,
+    pub area: Option<UiTextArea>,
 }
 
 #[derive(Serialize, TS, Clone, Copy, Debug, PartialEq, Eq)]

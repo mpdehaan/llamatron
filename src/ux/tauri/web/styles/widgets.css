@@ -262,6 +262,21 @@
   gap: var(--glass-cell);
 }
 
+/* Text of several lines, whole, in a box of the glass's characters as many rows tall and columns wide as its field
+   declares; its label stands at its first line. */
+.field:has(.text-area) {
+  align-items: start;
+}
+
+.text-area {
+  width: calc(var(--area-columns) * var(--glass-cell));
+  height: calc(var(--area-rows) * var(--glass-line));
+  border: var(--hairline) solid var(--glass-ink);
+  line-height: var(--glass-line);
+  white-space: pre-wrap;
+  overflow: hidden;
+}
+
 .field .value,
 .table-row:not(.heading) .cell {
   font-family: var(--font-numbers);

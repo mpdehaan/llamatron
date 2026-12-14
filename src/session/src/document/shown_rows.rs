@@ -36,23 +36,23 @@ pub fn shown_row(row: &ResolvedRow, setlist: &Setlist) -> ShownValue {
             own_text(typed.unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string()))
         }
         ControlKind::Gauge(_) => gauge_text(row, setlist),
+        ControlKind::TextArea(_) => typed_text(row, |text| text),
         _ if row.choices.is_some() => choice_text(row),
         _ if row.range.is_some() => number_text(row, setlist),
-        _ => typed_text(row),
+        _ => typed_text(row, |text| text.lines().next().unwrap_or_default().to_string()),
     }
 }
 
-/// A typed text by its first line: the object's own, else the level above's with where it comes from, else what it
-/// plays, else none.
-fn typed_text(row: &ResolvedRow) -> ShownValue {
-    let first_line = |text: String| text.lines().next().unwrap_or_default().to_string();
+/// A typed text as a row shows it, by its first line on a row of one line or whole in an area: the object's own, else
+/// the level above's with where it comes from, else what it plays, else none.
+fn typed_text(row: &ResolvedRow, shown: fn(String) -> String) -> ShownValue {
     if let Some((source, value)) = from_above(row) {
-        let text = first_line(value.choice_text().unwrap_or_default());
+        let text = shown(value.choice_text().unwrap_or_default());
         return ShownValue { text, source: Some(*source) };
     }
     let held = row.own.choice_text().or_else(|| row.effective.choice_text());
     let held = held.filter(|text| !text.is_empty());
-    own_text(held.map_or_else(|| marks::MSG_NONE_SHOWN.to_string(), first_line))
+    own_text(held.map_or_else(|| marks::MSG_NONE_SHOWN.to_string(), shown))
 }
 
 /// A value of the object's own, from no level above.

@@ -7,7 +7,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
-use llamatron_core::editing::control::ControlKind;
+use llamatron_core::editing::control::{ControlKind, TextArea};
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::format::Format;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
@@ -46,9 +46,13 @@ pub static TITLE: Setting<TypedTextKind> =
 pub static AUTHOR: Setting<TypedTextKind> =
     Setting::optional(SetlistWords::AUTHOR, labels::MSG_AUTHOR_LABEL, TypedTextKind)
         .error_text(errors::ERR_NOT_TEXT);
+/// The set's description, several lines typed in an area of its own.
 pub static DESCRIPTION: Setting<TypedTextKind> =
     Setting::optional(SetlistWords::DESCRIPTION, labels::MSG_DESCRIPTION_LABEL, TypedTextKind)
-        .error_text(errors::ERR_NOT_TEXT);
+        .error_text(errors::ERR_NOT_TEXT)
+        .drawn(ControlKind::TextArea(DESCRIPTION_AREA));
+/// The area the set's description is typed in, in characters.
+const DESCRIPTION_AREA: TextArea = TextArea { rows: 10, columns: 60 };
 /// The set's notes, as one text of lines.
 pub static NOTES: Setting<TypedTextKind> =
     Setting::optional(SetlistWords::NOTES, labels::MSG_NOTES_LABEL, TypedTextKind)

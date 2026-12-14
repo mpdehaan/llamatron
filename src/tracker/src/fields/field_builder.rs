@@ -760,7 +760,7 @@ impl<'a, T: SettingsTarget> BoundSetting<'a, T> {
             }
             return self.number_field(Some(lowest), Some(highest));
         }
-        if facts.is_some_and(|facts| facts.control == ControlKind::Typed) {
+        if facts.is_some_and(|facts| facts.control.is_typed()) {
             return self.text_field();
         }
         field::Field::fixed(&self.label(), &self.unset_text())

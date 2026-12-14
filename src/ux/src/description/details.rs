@@ -284,6 +284,16 @@ pub enum UiFieldControl {
     OwnEditor,
     MultiPicker,
     Fixed,
+    /// Text of several lines, shown whole in an area of the glass's characters of its own size and typed in one.
+    TextArea(UiTextArea),
+}
+
+/// The size of an area text of several lines is shown and typed in, in characters: its rows and its columns.
+#[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct UiTextArea {
+    pub rows: u32,
+    pub columns: u32,
 }
 
 impl UiFieldControl {
@@ -291,7 +301,10 @@ impl UiFieldControl {
     pub fn is_typed_into(&self) -> bool {
         matches!(
             self,
-            UiFieldControl::Gauge { .. } | UiFieldControl::Stepped | UiFieldControl::Typed
+            UiFieldControl::Gauge { .. }
+                | UiFieldControl::Stepped
+                | UiFieldControl::Typed
+                | UiFieldControl::TextArea(_)
         )
     }
 }

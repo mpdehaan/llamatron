@@ -490,6 +490,16 @@ body {
   font-size: var(--glass-size);
 }
 
+/* A dialog's area of several lines, such as the set's description: as many rows and columns as its field declares,
+   its lines wrapping, never resized by the pointer. */
+.dialog-box.area {
+  width: calc(var(--area-columns) * var(--glass-cell));
+  height: calc(var(--area-rows) * var(--glass-line));
+  line-height: var(--glass-line);
+  white-space: pre-wrap;
+  resize: none;
+}
+
 /* A page's own buttons under its tab box, as the tracker draws them: two blank lines below what the page shows, lined
    up with its first column's left edge; on the glass, in its type and ink, each its word in a box drawn in that ink,
    flat, as the glass's other boxes are. */
