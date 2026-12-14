@@ -1008,7 +1008,7 @@ fn a_generator_added_in_the_sidebar_is_shown_by_a_click_and_reached_by_the_arrow
 }
 
 /// Space never listens, on every side and tab of every page of a new set and of the wizard's, a named generator of
-/// every kind among them: Listen is L's alone, and wherever Space plays it plays the song.
+/// every kind among them: Listen is L's alone, and Space plays only from a scene, starting nothing on any other page.
 #[test]
 fn space_never_listens_on_any_page() {
     for fixture in &fixtures::FIXTURES {
@@ -1026,6 +1026,12 @@ fn space_never_listens_on_any_page() {
                 let is_listening =
                     session.transport.is_previewing() || session.preview.is_playing();
                 assert!(!is_listening, "{at}: Space listens: {}", window.notice.text);
+                let is_scenes = matches!(address, UiPageAddress::Scene { .. });
+                assert!(
+                    is_scenes || !window.is_playing(),
+                    "{at}: Space plays: {}",
+                    window.notice.text
+                );
                 window.perform(choose(UiActionId::Silence));
             }
         }

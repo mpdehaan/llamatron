@@ -35,6 +35,7 @@ use crate::subwindows::confirmation::{UiAnswer, UiConfirmation};
 use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
 use crate::window::field_edit::UiFieldInput;
 use crate::window::history::UiHistoryDirection;
+use crate::window::page_address::UiPageAddress;
 use crate::window::UiWindow;
 
 /// The tracker's export categories and its MIDI choices, by their place in its lists (`MSG_EXPORT_CATEGORIES`,
@@ -195,13 +196,18 @@ pub static ACTIONS: [UiUserAction; 36] = [
 ];
 
 /// The standing of Play or of Listen: on a page that has something of its own to listen to, Listen stands in Play's
-/// place; lit while something plays.
+/// place; Play plays only from a scene, on Arrange or a scene's page, and is greyed on every other page, so that Space
+/// starts nothing there (the user, 2026-12-14); lit while something plays.
 fn play_standing(window: &UiWindow, action: UiActionId) -> UiActionStanding {
     let listens = window.is_listened_to();
+    let is_from_a_scene =
+        matches!(window.page_address(), UiPageAddress::Arrange | UiPageAddress::Scene { .. });
     if listens != (action == UiActionId::Listen) {
         UiActionStanding::Absent
     } else if window.is_playing() {
         UiActionStanding::Lit
+    } else if action == UiActionId::Play && !is_from_a_scene {
+        UiActionStanding::Greyed
     } else {
         UiActionStanding::Applies
     }

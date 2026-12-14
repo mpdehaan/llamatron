@@ -39,7 +39,7 @@ impl UiWindow {
 
     /// Play the song by where the person is, as the tracker's Space does, never listening: on Arrange, from the scene
     /// the cursor is on; the clip the cursor is on, once on its own, and nothing on an empty cell; anywhere else on
-    /// Arrange, from its first scene. On a scene's page, from that scene; on any other page, from its first scene.
+    /// Arrange, from its first scene. On a scene's page, from that scene; nothing on any other page.
     pub(crate) fn play(&mut self) {
         let started = match self.page_address().clone() {
             UiPageAddress::Arrange => match self.trail.top().cursor.clone() {
@@ -50,7 +50,7 @@ impl UiWindow {
                 _ => Some(self.session.play_from_scene(FIRST_SCENE)),
             },
             UiPageAddress::Scene { scene } => self.play_from_scene_named(&scene),
-            _ => Some(self.session.play_from_scene(FIRST_SCENE)),
+            _ => None,
         };
         self.say_started(started);
     }
