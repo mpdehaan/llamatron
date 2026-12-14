@@ -449,8 +449,9 @@ fn the_sidebars_foot_is_reached_by_the_arrows_alone(walk: &mut UiMainPaths<'_>) 
     let _: Value = walk.tour.ask(&UiDoorStep::Button { hint });
     walk.tour.click_row(row.as_deref().unwrap_or_default());
     walk.press_times(DOWN, PRESSES_TO_AN_EDGE);
-    let foot = walk.walk_along(|cursor| cursor.foot.clone());
+    // The foot's buttons as they stand while the keys are on it: its Delete acts on the list's row there.
     let offered = walk.tour.door_window(|window| bar_buttons(window, &[SIDEBAR_FOOT]));
+    let foot = walk.walk_along(|cursor| cursor.foot.clone());
     let offered: Vec<String> =
         offered.iter().map(|button| format!("{:?}", button.action)).collect();
     walk.tour.expect(

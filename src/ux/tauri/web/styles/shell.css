@@ -47,15 +47,15 @@ body {
   box-shadow: var(--key-sunk);
 }
 
-/* The bar's controls after the program's name start at the page's glass's left edge, so that the set's file name stands
-   in line with the glass under it. */
+/* The bar's controls after the program's name start at the page's glass's left edge and end at its right edge, so that
+   the set's file name and the clock stand in line with the glass under them. */
 .top-bar {
   position: relative;
   display: flex;
   align-items: center;
   gap: calc(var(--gap) * 2);
   height: var(--top-bar-height);
-  padding: 0 calc(var(--gap) * 2) 0 calc(var(--sidebar-width) + var(--page-glass-near));
+  padding: 0 var(--gap) 0 calc(var(--sidebar-width) + var(--page-glass-near));
   box-sizing: border-box;
   flex-shrink: 0;
 }
@@ -131,8 +131,16 @@ body {
   overflow: hidden;
 }
 
+/* The set's file name in a thin light gray box of its own width, which is no button, so that the name does not float
+   in the bar. */
 .set-name {
-  flex: 0 1 var(--set-name-width);
+  display: flex;
+  flex: 0 0 var(--set-name-width);
+  align-items: center;
+  height: var(--bar-button-height);
+  padding: 0 var(--clock-padding);
+  box-sizing: border-box;
+  border: var(--hairline) solid var(--button-outline);
 }
 
 .set-name.unsaved,
@@ -202,14 +210,22 @@ body {
 }
 
 /* The top bar's button under the keys' cursor, while the keys are on the bar, in the cursor's color. */
-.top-bar .cursor {
+.top-bar .cursor,
+.song-button:has(> .cursor) {
   border-color: var(--amber-border);
   color: var(--amber-light);
 }
 
+/* A part of the song's button under the cursor lights the whole button's outline, never the line between its parts. */
+.song-button > .cursor {
+  border-color: var(--button-outline);
+}
+
 /* The clock on its pane of glass, as an LCD's digits, farthest right on the bar, after Play and Stop. */
 .clock {
-  min-width: var(--clock-width);
+  flex: 0 0 var(--clock-width);
+  box-sizing: content-box;
+  white-space: pre;
   padding: 0 var(--clock-padding);
   font-size: var(--clock-size);
   line-height: var(--clock-line);
@@ -389,9 +405,9 @@ body {
   box-shadow: var(--glass-bezel), 0 0 0 var(--hairline) var(--amber-border);
 }
 
-/* The filter's placeholder while it is empty: dim and light gray, gone once typing starts. */
+/* The filter's placeholder while it is empty, in the glass's ink, gone once typing starts. */
 .filter::placeholder {
-  color: var(--filter-placeholder-ink);
+  color: var(--glass-ink);
   opacity: 1;
 }
 
@@ -407,7 +423,7 @@ body {
   min-width: 0;
 }
 
-/* The mode's buttons in one row of three, each the same width whichever word it shows. */
+/* The mode's buttons in one row of four, each the same width whichever word it shows. */
 .sidebar-foot .button-bar {
   display: grid;
   grid-template-columns: repeat(var(--foot-buttons-a-row), 1fr);
@@ -416,7 +432,7 @@ body {
 /* The sidebar's foot's buttons: keys of a light face, unlit, in the glass's type and ink, outlined in that ink. */
 .sidebar-foot .bar-button {
   height: var(--foot-button-height);
-  padding: 0 var(--gap);
+  padding: 0 calc(var(--gap) / 2);
   border-color: var(--glass-ink);
   background-color: var(--key-light-face);
   color: var(--glass-ink);

@@ -36,7 +36,7 @@ use llamatron_strings::text::window::{
 };
 
 use crate::actions::bars::{
-    INFO_BAR, SIDEBAR_FOOT, SONG_PAGE_BUTTONS, TOP_BAR, TOP_BAR_ORDER, TOP_BAR_POWER, TOP_BAR_SET,
+    SIDEBAR_FOOT, SONG_PAGE_BUTTONS, TOP_BAR, TOP_BAR_ORDER, TOP_BAR_POWER, TOP_BAR_SET,
     TOP_BAR_SONG, TOP_BAR_WIZARD, VIEW_SWITCH,
 };
 use crate::actions::menus::{exports, system_items_taken};
@@ -1125,13 +1125,12 @@ impl UiWindow {
     }
 
     /// What the info bar tells: what the last input told, else, while the keys are on the sidebar's list, the columns
-    /// of the row under its cursor (1035); and its buttons where the person is.
+    /// of the row under its cursor (1035).
     fn info_bar(&self) -> UiInfoBarDescription {
         let columns = (self.notice.text.is_empty() && self.key_region == UiKeyRegion::List)
             .then(|| row_columns(&self.session.document, &self.sidebar))
             .flatten();
-        let told = columns.map_or_else(|| self.notice.clone(), UiInfoBarDescription::new);
-        UiInfoBarDescription { buttons: bar_buttons(self, &[INFO_BAR]), ..told }
+        columns.map_or_else(|| self.notice.clone(), UiInfoBarDescription::new)
     }
 
     /// Put the sidebar's cursor on a row and show the row's page on the glass at once, in place of a sidebar's page

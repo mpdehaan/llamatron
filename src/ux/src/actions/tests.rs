@@ -111,7 +111,7 @@ fn a_bar_never_shows_the_actions_of_two_pages() {
             .map(|(owner, _)| owner)
             .collect();
         owners.dedup();
-        owners.retain(|owner| *owner != UiActionOwner::Window);
+        owners.retain(|owner| owner.is_page());
         assert!(owners.len() <= 1, "{owners:?}");
     }
 }

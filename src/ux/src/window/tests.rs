@@ -454,20 +454,19 @@ fn confirmation(window: &UiWindow) -> Option<(String, Option<String>, Option<UiA
     Some((title.clone(), text_box.as_ref().map(|text_box| text_box.text.clone()), *button_cursor))
 }
 
-/// The song page's Delete is the info bar's: it stands for the song the page shows, refuses the set's last song in
-/// the info bar, and asks first, NO doing nothing.
+/// The song page's Delete is the sidebar's foot's: it stands for the song the page shows, refuses the set's last song
+/// in the info bar, and asks first, NO doing nothing.
 #[test]
-fn the_info_bars_delete_on_a_songs_page_asks_first_and_refuses_the_last_song() {
+fn the_foots_delete_on_a_songs_page_asks_first_and_refuses_the_last_song() {
     let mut window = UiWindow::default();
     window.perform(choose(UiActionId::SongSettings));
     let deletes = |window: &mut UiWindow| {
-        window.described.info_bar = None;
-        window
-            .description()
-            .info_bar
-            .is_some_and(|bar| bar.buttons.iter().any(|button| button.action == UiActionId::Delete))
+        window.described.sidebar = None;
+        window.description().sidebar.is_some_and(|sidebar| {
+            sidebar.buttons.iter().any(|button| button.action == UiActionId::Delete)
+        })
     };
-    assert!(deletes(&mut window), "the info bar's Delete stands for the song the page shows");
+    assert!(deletes(&mut window), "the foot's Delete stands for the song the page shows");
     window.perform(choose(UiActionId::Delete));
     assert_eq!(window.session.document.setlist().song_names().len(), 1, "the set holds one song");
     let is_refused = window.notice.is_refusal && !window.has_subwindow();

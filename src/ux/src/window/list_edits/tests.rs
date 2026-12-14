@@ -417,16 +417,16 @@ fn the_groove_named_none_shows_as_no_groove_in_the_list_on_its_page_and_as_a_son
     assert_eq!(groove.value_text, MSG_NO_GROOVE_LABEL, "the song plays straight");
 }
 
-/// The Info bar's Delete button stands where the keys are on an item that can be deleted: in the sidebar the row's, on
-/// the glass the page's.
-fn info_bar_deletes(window: &mut UiWindow) -> bool {
-    window.described.info_bar = None;
-    let bar = window.description().info_bar.expect("an info bar forgotten is described again");
-    bar.buttons.iter().any(|button| button.action == UiActionId::Delete)
+/// The sidebar's foot's Delete button stands where the keys are on an item that can be deleted: in the sidebar the
+/// row's, on the glass the page's.
+fn foot_deletes(window: &mut UiWindow) -> bool {
+    window.described.sidebar = None;
+    let sidebar = window.description().sidebar.expect("a sidebar forgotten is described again");
+    sidebar.buttons.iter().any(|button| button.action == UiActionId::Delete)
 }
 
 /// One Copy and one Delete: in the sidebar, C and Backspace are the Edit menu's Copy and Delete, acting on the row's
-/// item; on a scale's page the keys go to the page, Copy is greyed, and the info bar's Delete, asking first, deletes
+/// item; on a scale's page the keys go to the page, Copy is greyed, and the foot's Delete, asking first, deletes
 /// the scale the page stands for and closes its page, one step of the history; a pattern something uses is refused
 /// with its uses listed, from the button as from the key.
 #[test]
@@ -442,13 +442,13 @@ fn copy_and_delete_act_on_the_rows_item_in_the_sidebar_and_delete_on_the_pages_i
     let keyed = |window: &UiWindow, key: &str| action_for(window, key).map(|action| action.id);
     assert_eq!(keyed(&window, C), Some(UiActionId::Copy));
     assert_eq!(keyed(&window, BACKSPACE), Some(UiActionId::Delete));
-    assert!(info_bar_deletes(&mut window), "the row's scale can be deleted");
+    assert!(foot_deletes(&mut window), "the row's scale can be deleted");
     press(&mut window, "Enter");
     let page = UiPageAddress::Item { mode: UiModeId::Scales, name: scale.clone() };
     assert_eq!(*window.page_address(), page, "ENTER opens the scale's page");
     assert_ne!(keyed(&window, BACKSPACE), Some(UiActionId::Delete), "Backspace is the page's");
     assert_eq!(standing(&window, UiActionId::Copy), UiActionStanding::Greyed);
-    assert!(info_bar_deletes(&mut window), "the page's scale can be deleted");
+    assert!(foot_deletes(&mut window), "the page's scale can be deleted");
     let before = setlist(&window);
     window.perform(UiUserInput::Action(UiChosenAction { action: UiActionId::Delete }));
     assert!(window.has_confirmation(), "Delete asks first");

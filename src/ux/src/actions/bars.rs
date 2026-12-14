@@ -47,26 +47,28 @@ pub const TOP_BAR_ORDER: [UiBarGroups; 5] =
 /// actions are keys alone.
 pub static VIEW_SWITCH: UiBarGroups = &[&[UiActionId::StepsOrPianoRoll]];
 
-/// The sidebar's foot's, each shown in the modes it belongs to: Add first, the Patterns mode's Group and Ungroup, and
-/// Sort (1159 A).
-pub static SIDEBAR_FOOT: UiBarGroups =
-    &[&[UiActionId::Add, UiActionId::Group, UiActionId::Ungroup, UiActionId::Sort]];
+/// The sidebar's foot's, each shown in the modes it belongs to: Add first, the Patterns mode's Group and Ungroup, Sort
+/// (1159 A), and Delete, acting on what the keys are on, where it can be deleted.
+pub static SIDEBAR_FOOT: UiBarGroups = &[&[
+    UiActionId::Add,
+    UiActionId::Group,
+    UiActionId::Ungroup,
+    UiActionId::Sort,
+    UiActionId::Delete,
+]];
 
 /// The buttons under a dialog's list that chooses, such as Export's: OK, then Cancel.
 pub static DIALOG_BUTTONS: UiBarGroups = &[&[UiActionId::ChooseInDialog, UiActionId::Cancel]];
 
-/// The buttons under the song's settings page, as the tracker draws its pages' buttons: Save and Save As; the info
-/// bar's Delete deletes the song.
+/// The buttons under the song's settings page, as the tracker draws its pages' buttons: Save and Save As; the
+/// sidebar's foot's Delete deletes the song.
 pub static SONG_PAGE_BUTTONS: UiBarGroups = &[&[UiActionId::SaveSong, UiActionId::SaveSongAs]];
 
 /// The answers under a dialog that asks to confirm, in the tracker's words: YES, then NO.
 pub static CONFIRM_BUTTONS: UiBarGroups = &[&[UiActionId::Yes, UiActionId::No]];
 
-/// The info bar's, at the window's foot, acting on what the keys are on: Delete, where it can be deleted.
-pub static INFO_BAR: UiBarGroups = &[&[UiActionId::Delete]];
-
 /// Every bar of buttons.
-pub const ALL_BARS: [UiBarGroups; 11] = [
+pub const ALL_BARS: [UiBarGroups; 10] = [
     TOP_BAR_POWER,
     TOP_BAR_SET,
     TOP_BAR_SONG,
@@ -77,7 +79,6 @@ pub const ALL_BARS: [UiBarGroups; 11] = [
     DIALOG_BUTTONS,
     SONG_PAGE_BUTTONS,
     CONFIRM_BUTTONS,
-    INFO_BAR,
 ];
 
 /// Every action a bar lists, as many times as it lists it.

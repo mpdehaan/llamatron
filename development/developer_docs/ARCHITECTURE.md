@@ -331,6 +331,34 @@ what is added new. Undo and redo keep the set as each key left it
 class for each page, dialog and component
 (`src/tracker/src/keys/bindings/`).
 
+### Window Look
+
+The window (`src/ux/tauri/web/`) is drawn as one piece of hardware: black
+panels set into a flat black case, with no line between them. Every color,
+size and shadow is named once in `styles/tokens.css`. The look has two kinds
+of surface.
+
+Raised keys of plain molded plastic stand outside the glass. They are the top
+bar's buttons, the program's name with its power icon, the song's button, the
+sidebar's mode keys and group dropdown, and the keys at the sidebar's foot.
+Each key has nearly square corners and a flat gray face, or a light face at
+the sidebar's foot, dished a little behind its icon or word. The light falls
+from the upper right, so the thicker, darker edge is at the bottom and left,
+and no light shows along the top or corners. A key sinks into the panel while
+it is pressed. The mode shown stays down with a faint outline. Nothing outside
+the glass glows. The set's file name sits in a thin light gray box, which is
+not a key.
+
+The LCD glass is backlit, with its own ink and faint scanlines. The page's
+glass, the sidebar's list, the filter box, the info bar and the clock are
+glass. Everything on the glass is drawn as characters of one text screen in
+the glass's own colors. Tabs, a page's buttons, a dialog's buttons, a
+dropdown and a dialog are boxes of that screen, drawn flat. A dropdown opens
+touching the field it opened from. A dialog has no button of its own in its
+corner and closes by ESC or by its own buttons. The glass holds no raised
+button, texture, shadow, smooth panel or dimming. Each pane of glass keeps its
+rounded corners.
+
 ### Foundations
 
 The math crate holds exact arithmetic for lengths and times

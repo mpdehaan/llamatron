@@ -164,8 +164,8 @@
   --arrange-divider-width: 2px;
 
   /* The shell's regions: the top bar with its clock on glass beside Play and Stop, the info bar's glass, the sidebar;
-     and the stripe in the top bar, as tall as its buttons, with plain bar at each end about two buttons wide (its
-     margin and the bar's gap). */
+     and the stripe in the top bar, as tall as its buttons, with a little plain bar at each end (its margin and the
+     bar's gap), all of them fitting at the window's least width. */
   --gap: 8px;
   /* The one margin of the window: from its edge to every glass, and between any two glasses side by side or one
      above the other. The window's padding and the page glass's margins are that margin less the panels' own gap. */
@@ -175,7 +175,7 @@
   /* The set's file name's box and the song's button, each its own width, so that nothing after them moves; and the
      ink of a name whose set or song has changes not saved. */
   --set-name-width: 18ch;
-  --song-button-width: 22ch;
+  --song-button-width: 20ch;
   --top-bar-icon-size: 14px;
   --unsaved-ink: #ff3b3b;
   /* The top bar's middle controls, the song's button and the set's buttons, in yellow. */
@@ -184,13 +184,15 @@
   --top-bar-dropdown-ground: #3a3f46;
   --clock-size: 28px;
   --clock-line: 34px;
-  --clock-width: 84px;
+  /* The clock as wide as a song's playing time under ten minutes, "▶ 0:00 / 0:00", in its own characters, so that
+     nothing round it moves as it changes. */
+  --clock-width: 13ch;
   --clock-padding: 12px;
   --info-size: 22px;
   --info-line: 28px;
   --info-bar-height: calc(var(--info-line) + 2 * var(--gap) + 2 * var(--hairline));
   --sidebar-width: 260px;
-  --stripe-margin: var(--bar-button-height);
+  --stripe-margin: var(--gap);
   --stripe-inset: calc((var(--top-bar-height) - var(--bar-button-height)) / 2);
   /* The back arrow's row, with room round the arrow on every side. */
   --back-row-height: 42px;
@@ -210,10 +212,9 @@
   --mode-height: 32px;
   --mode-icon-size: 18px;
   --filter-height: calc(var(--glass-line) + var(--gap));
-  --filter-placeholder-ink: rgb(205 205 205 / 85%);
   --group-width: 45%;
-  /* The sidebar's foot's buttons, two a row. */
-  --foot-buttons-a-row: 3;
+  /* The sidebar's foot's buttons, four a row. */
+  --foot-buttons-a-row: 4;
   --foot-button-height: 32px;
   --foot-button-size: 12px;
   --foot-icon-size: 13px;

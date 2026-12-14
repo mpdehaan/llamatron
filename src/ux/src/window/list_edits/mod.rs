@@ -153,10 +153,12 @@ impl UiWindow {
         }
     }
 
-    /// The item Delete acts on: on the glass, the one the page stands for; else the one the keys are on in a list.
+    /// The item Delete acts on: on the glass, the one the page stands for; on the sidebar's foot, where its Delete
+    /// stands, the list's row's; else the one the keys are on in a list.
     fn deleted_item(&self) -> Option<UiListedItem> {
-        match self.key_scope() {
-            UiActionScope::Page => self.page_item(),
+        match (self.key_scope(), self.key_region) {
+            (UiActionScope::Page, _) => self.page_item(),
+            (_, UiKeyRegion::Foot) => self.listed_item(),
             _ => self.item_in_list(),
         }
     }

@@ -238,8 +238,16 @@ function setNameOverGlass(): string[] {
   return [`13: the set's name starts at ${name.left}, the glass at ${stack.left}`];
 }
 
-/** What breaks the rules on the glass the person sees (1, 2, 3, 6, 7, 8, 9, 10, 11, 12 and 13) and on the sidebar (3, 6,
- * 7 and 8). */
+/** Rule 14: the top bar's clock ends on the right where the page's glass does. */
+function clockOverGlass(): string[] {
+  const clock = document.querySelector('.clock')?.getBoundingClientRect();
+  const stack = document.querySelector('.glass-stack')?.getBoundingClientRect();
+  if (!clock || !stack || isOneEdge([clock.right, stack.right])) return [];
+  return [`14: the clock ends at ${clock.right}, the glass at ${stack.right}`];
+}
+
+/** What breaks the rules on the glass the person sees (1, 2, 3, 6, 7, 8, 9, 10, 11, 12, 13 and 14) and on the sidebar
+ * (3, 6, 7 and 8). */
 export function brokenRules(): string[] {
   const glass = shownGlass();
   const sidebar = document.querySelector<HTMLElement>('.sidebar');
@@ -255,7 +263,7 @@ export function brokenRules(): string[] {
   const onSidebar = everywhere(sidebar, list, LIST_FEWEST_CURSORS).map((problem) => `sidebar: ${problem}`);
   const drawn = [...drawingsSitInOneGrid(glass), ...drumsPartedOnce(glass), ...bottomsMeet(sidebar), ...rightsMeet()];
   const onGlass = everywhere(glass, glass, GLASS_FEWEST_CURSORS);
-  const across = setNameOverGlass();
+  const across = [...setNameOverGlass(), ...clockOverGlass()];
   return [...rowsAlign(glass), ...columnsMeasure(glass), ...onGlass, ...drawn, ...onSidebar, ...across];
 }
 
