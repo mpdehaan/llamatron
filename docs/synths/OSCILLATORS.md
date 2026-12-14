@@ -36,6 +36,12 @@ Up to 64 stacked saws in stereo. See [Ultrasawrus](oscillators/ULTRASAWRUS.md).
 
 The 1970s divide-down string ensemble. See [Stringy](oscillators/STRINGY.md).
 
+## Organ
+
+![The Oscillators tab of Organ](../screenshots/oscillators_organ.svg)
+
+The tonewheel organ and its drawbars. See [Organ](oscillators/ORGAN.md).
+
 ## SID
 
 ![The Oscillators tab of SID](../screenshots/oscillators_sid.svg)

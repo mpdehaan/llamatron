@@ -135,6 +135,7 @@ llamatron's built-in synthesizers.
 | [Asheville](synths/oscillators/ASHEVILLE.md) | Three oscillators and a ladder filter. |
 | [Ultrasawrus](synths/oscillators/ULTRASAWRUS.md) | Up to 64 stacked saws in stereo. |
 | [Stringy](synths/oscillators/STRINGY.md) | The 1970s divide-down string ensemble. |
+| [Organ](synths/oscillators/ORGAN.md) | The tonewheel organ and its drawbars. |
 | [SID](synths/oscillators/SID.md) | An 8-bit sound chip's voice. |
 | [Pocket](synths/oscillators/POCKET.md) | A 4-bit chip's pulse, drawn wave and noise. |
 | [PowerCart](synths/oscillators/POWERCART.md) | An early home console's pulse, triangle and noise. |

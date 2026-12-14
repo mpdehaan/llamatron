@@ -220,6 +220,7 @@ impl Patch {
         }
         modular.oscillator.begin(&mut voice.oscillator, voice.pitch);
         modular.oscillator.free_run(&mut voice.oscillator, voice.random, voice.start as f64 / rate);
+        modular.oscillator.begin_among(&mut voice.oscillator, voice.keys_down);
         modular.newest = voice.id;
     }
 
@@ -249,15 +250,14 @@ impl Patch {
         }
     }
 
-    /// Tune a restruck voice's oscillators to the note it now plays, where its type holds the pitch (Pocket's period), and
-    /// start again the LFOs that each note restarts, since the restrike carried on from the old note's state.
+    /// Tune a restruck voice's oscillators to the note it now plays, where its type holds the pitch (Pocket's period),
+    /// strike them again by whether the other keys were up, and start again the LFOs that each note restarts, since the
+    /// restrike carried on from the old note's state.
     pub(crate) fn retune(&self, voice: &mut Voice) {
         self.lfos.restart_in(&mut voice.lfo_cycles);
-        self.sound.modular().oscillator.retune(
-            &mut voice.oscillator,
-            voice.pitch,
-            oscillators::Sweep::Restarts,
-        );
+        let oscillator = &self.sound.modular().oscillator;
+        oscillator.retune(&mut voice.oscillator, voice.pitch, oscillators::Sweep::Restarts);
+        oscillator.begin_among(&mut voice.oscillator, voice.keys_down);
     }
 
     /// Slide a held note to a new pitch from a sample, legato, its envelopes going on.

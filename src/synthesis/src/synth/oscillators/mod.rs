@@ -25,6 +25,7 @@ pub(crate) mod grain;
 pub mod kit;
 pub(crate) mod offers;
 pub(crate) mod oh3;
+pub mod organ;
 pub(crate) mod pocket;
 pub(crate) mod power_cart;
 pub(crate) mod sid;
@@ -147,6 +148,7 @@ pub struct OscillatorState {
     pub(crate) ultrasawrus: ultrasawrus::UltrasawrusState,
     pub(crate) power_cart: power_cart::PowerCartState,
     pub(crate) stringy: stringy::StringyState,
+    pub(crate) organ: organ::OrganState,
 }
 
 /// One of Basic's oscillators: its waveform, made every sample by voice/blep.rs, its detune in cents and its level.
@@ -196,6 +198,7 @@ pub enum CompiledOscillators {
     Ultrasawrus(Box<ultrasawrus::Ultrasawrus>),
     PowerCart(Box<power_cart::PowerCart>),
     Stringy(Box<stringy::Stringy>),
+    Organ(Box<organ::Organ>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -416,6 +419,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
     ultrasawrus::ENTRY,
     power_cart::ENTRY,
     stringy::ENTRY,
+    organ::ENTRY,
 ];
 
 /// Every oscillator type, each its name and its name on the picker.
@@ -479,6 +483,8 @@ pub(crate) mod type_move {
     pub(crate) const SUB: usize = 5;
     pub(crate) const DRIVE: usize = 6;
     pub(crate) const COUNT: usize = 11;
+    /// The Organ's drawbars, 16' to 1'.
+    pub(crate) const DRAWBARS: [usize; 9] = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 }
 
 /// How many oscillators of Asheville's the Mod Matrix moves one by one.
@@ -501,6 +507,7 @@ impl CompiledOscillators {
             CompiledOscillators::Asheville(asheville) => asheville.seed(seed),
             CompiledOscillators::GlitchComputer(computer) => computer.seed(seed),
             CompiledOscillators::Stringy(stringy) => stringy.seed(seed),
+            CompiledOscillators::Organ(organ) => organ.seed(seed),
             _ => {}
         }
     }
@@ -544,6 +551,14 @@ impl CompiledOscillators {
         }
     }
 
+    /// Tell a voice's oscillators, as its note begins, whether the other keys were all up, which strikes the Organ's
+    /// percussion.
+    pub fn begin_among(&self, state: &mut OscillatorState, keys: organ::KeysDown) {
+        if let CompiledOscillators::Organ(organ) = self {
+            organ.begin_among(state, keys);
+        }
+    }
+
     /// Whether a note rings past its end, by an envelope of the oscillator's own.
     pub fn rings_out(&self) -> bool {
         matches!(self, CompiledOscillators::GlitchDrum(_) | CompiledOscillators::Stringy(_))
@@ -578,6 +593,7 @@ impl CompiledOscillators {
             CompiledOscillators::Ultrasawrus(stack) => stack.free_run(state, random),
             CompiledOscillators::PowerCart(cart) => cart.free_run(state, random),
             CompiledOscillators::Stringy(stringy) => stringy.free_run(state, random, began),
+            CompiledOscillators::Organ(organ) => organ.free_run(state, random, began),
             _ => {}
         }
     }
@@ -647,6 +663,7 @@ impl CompiledOscillators {
                 OscillatorSample::ending(cart.sample(state, note))
             }
             CompiledOscillators::Stringy(stringy) => stringy.sample(state, note),
+            CompiledOscillators::Organ(organ) => organ.sample(state, note),
             CompiledOscillators::Silent => OscillatorSample::mono(0.0),
         }
     }

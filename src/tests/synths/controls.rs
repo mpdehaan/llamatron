@@ -25,6 +25,7 @@ use llamatron_synthesis::drums::{render_hit, DrumNote, REGISTRY};
 use llamatron_synthesis::dsp::MAX_VELOCITY;
 use llamatron_synthesis::synth::constants::part_values;
 use llamatron_synthesis::synth::matrix::Source;
+use llamatron_synthesis::synth::oscillators::organ::constants as organ;
 use llamatron_synthesis::synth::oscillators::{self, offers_glide, plays, Polyphony, Suitability};
 use llamatron_synthesis::synth::sound::settings::GlideShape;
 use llamatron_synthesis::synth::sound::{editor, offered_types, VOICE_PARTS};
@@ -238,7 +239,8 @@ fn a_resonant_ladder() -> Data {
 
 /// The settings a setting only sounds in company of, written first: the second oscillator Interval sets the pitch of,
 /// the voice of the chip a shape or a noise belongs to, a sweep or a level that moves, an attack long enough to curve, a
-/// sustain that holds into the release, a note soft enough not to accent, and the gate's Lowpass mode or its ping.
+/// sustain that holds into the release, a note soft enough not to accent, the gate's Lowpass mode or its ping, and the
+/// Organ's percussion switched on.
 fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static str)] {
     match (part_type, setting) {
         (spec::SID, file_format::PartWords::INTERVAL) => &[(spec::RING_ON, yaml_words::TRUE)],
@@ -279,6 +281,9 @@ fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static 
         (spec::ASHEVILLE, spec::OSC2_RATE) => &[(spec::OSC2_SPEED, spec::MEDIUM)],
         (spec::ASHEVILLE, spec::OSC3_RATE) => &[(spec::OSC3_SPEED, spec::MEDIUM)],
         (spec::ASHEVILLE, spec::FEEDBACK_ON) => &[(spec::FEEDBACK, "80")],
+        (organ::NAME, organ::HARMONIC | organ::DECAY | organ::VOLUME) => {
+            &[(organ::PERCUSSION, organ::ON)]
+        }
         _ => &[],
     }
 }

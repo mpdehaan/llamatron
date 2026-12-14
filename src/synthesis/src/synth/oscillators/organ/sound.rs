@@ -1,0 +1,496 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The sound of the Organ: nine footages of each key read from one bank of 91 wheels, through the drawbars.
+//!
+//! A wheel's turn is a function of the motor's time alone, from where the instrument's seed set it as the song began,
+//! so that every key reading a wheel reads the same wheel, as every key's contacts on the real instrument close on the
+//! same busbar. Each key closes its nine contacts at moments a little apart, as Key Click spreads them, with a short
+//! burst of noise; each drawbar steps through its nine stops about 3 dB apart, moved by the Mod Matrix and smoothed.
+//! Each wheel's pickup also hears the next wheel faintly (Leakage). The percussion is a decaying copy of the key's
+//! second or third harmonic, struck only when every other key was up. The vibrato scanner sweeps a short delay at
+//! about 7 Hz, its sweep a function of the song's time, so that every key's scanner moves together as the instrument's
+//! one scanner does; its chorus settings mix the swept sound with the unmoved.
+
+use llamatron_core::editing::described::HasSettings;
+
+use super::settings::{
+    OrganOscillators, Percussion, PercussionDecay, PercussionHarmonic, PercussionVolume, Scanner,
+};
+use super::wheels::{Wheels, WHEEL_COUNT};
+use super::{
+    DECAY, DRAWBARS, HARMONIC, KEY_CLICK, LEAKAGE, PERCUSSION, VIBRATO, VOLUME, WHEEL_AGE,
+};
+use crate::dsp::{signed_draw, DECIBELS_A_DECADE, DECIBEL_BASE, OCTAVE, SEMITONES_AN_OCTAVE};
+use crate::synth::oscillators::tables::TABLE_SIZE;
+use crate::synth::oscillators::{
+    free_phase, type_move, OscillatorSample, OscillatorState, SampledNote, HIGHEST_PITCH,
+    LOWEST_PITCH,
+};
+
+/// How many drawbars the Organ has.
+pub(crate) const DRAWBAR_COUNT: usize = 9;
+/// Each drawbar's footage, in semitones above the key: 16', 5⅓', 8', 4', 2⅔', 2', 1⅗', 1⅓' and 1'.
+const FOOTAGE_SEMITONES: [i64; DRAWBAR_COUNT] = [-12, 7, 0, 12, 19, 24, 28, 31, 36];
+/// A drawbar's last stop, and the decibels between stops.
+const LAST_STOP: f64 = 8.0;
+const DECIBELS_A_STOP: f64 = 3.0;
+/// How long a drawbar moved takes to settle, in seconds.
+const DRAWBAR_GLIDE_SECONDS: f64 = 0.01;
+/// How loud the drawbars sound together, against full scale.
+const LEVEL: f64 = 0.18;
+/// How loud the next wheel leaks into each pickup at full Leakage: 40 dB under.
+const MOST_LEAKAGE: f64 = 0.01;
+/// The longest a key's contacts take to close one after another at full Key Click, in seconds, and its noise's level
+/// and how fast it dies.
+const MOST_CONTACT_SPREAD: f64 = 0.004;
+const CLICK_LEVEL: f64 = 0.25;
+const CLICK_SECONDS: f64 = 0.0015;
+const CLICK_LENGTH_SECONDS: f64 = 0.01;
+const CLICK_SEED: u64 = 0xC11C_4B5E;
+/// The percussion: its harmonics in semitones above the key, its times to fall 60 dB, and its levels, Normal and Soft.
+const SECOND_HARMONIC: i64 = 12;
+const THIRD_HARMONIC: i64 = 19;
+const FAST_SECONDS: f64 = 0.4;
+const SLOW_SECONDS: f64 = 1.5;
+const NORMAL_LEVEL: f64 = 2.0;
+const SOFT_LEVEL: f64 = 1.0;
+const SIXTY_DECIBELS: f64 = 1e-3;
+/// The scanner: its rate in hertz, the middle of its delay in seconds, and how far each vibrato depth sweeps it either
+/// way.
+const SCANNER_HERTZ: f64 = 6.9;
+const SCANNER_MIDDLE_SECONDS: f64 = 0.0006;
+const SCANNER_SWINGS: (f64, f64, f64) = (0.00018, 0.00033, 0.00055);
+/// The scanner's memory, long enough for its longest delay at the highest rate.
+const SCANNER_LENGTH: usize = 512;
+const SCANNER_MASK: usize = SCANNER_LENGTH - 1;
+/// A triangle's slope and the quarter cycle that starts it at its middle.
+const TRIANGLE_SLOPE: f64 = 4.0;
+const QUARTER: f64 = 0.25;
+const HALF: f64 = 0.5;
+/// A wheel's third harmonic turns three times to its once.
+const THIRD_HARMONIC_RATIO: f64 = 3.0;
+
+/// How the percussion sounds, where it is on.
+#[derive(Clone, Copy)]
+struct PercussionVoicing {
+    semitones: i64,
+    keeps: f64,
+    level: f64,
+}
+
+/// How the scanner sweeps, where it is on: how far, and whether the sound unmoved is mixed in.
+#[derive(Clone, Copy)]
+struct ScannerVoicing {
+    swing_seconds: f64,
+    mixes_unmoved: bool,
+}
+
+/// Whether the other keys were all up as a key went down, which strikes the percussion.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum KeysDown {
+    #[default]
+    AllUp,
+    OthersHeld,
+}
+
+/// The scanner's short memory of a key's sound.
+#[derive(Clone, Copy)]
+struct ScannerLine {
+    samples: [f32; SCANNER_LENGTH],
+    latest: usize,
+}
+
+impl Default for ScannerLine {
+    fn default() -> ScannerLine {
+        ScannerLine { samples: [0.0; SCANNER_LENGTH], latest: 0 }
+    }
+}
+
+impl ScannerLine {
+    #[inline]
+    fn push(&mut self, sample: f64) {
+        self.latest = (self.latest + 1) & SCANNER_MASK;
+        self.samples[self.latest] = sample as f32;
+    }
+
+    /// What was pushed some samples ago, between its two nearest samples.
+    #[inline]
+    fn read(&self, delay: f64) -> f64 {
+        let whole = delay as usize;
+        let share = delay - whole as f64;
+        let near = f64::from(self.samples[(self.latest + SCANNER_LENGTH - whole) & SCANNER_MASK]);
+        let far =
+            f64::from(self.samples[(self.latest + SCANNER_LENGTH - whole - 1) & SCANNER_MASK]);
+        near + (far - near) * share
+    }
+}
+
+/// What one key remembers: where it stands on the motor's clock, in seconds, which runs at its pitch bend's speed;
+/// when its note began in the song; each drawbar's smoothed level; when each contact closes; its percussion's level;
+/// its click's noise; and its scanner's memory.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct OrganState {
+    clock: f64,
+    began: f64,
+    drawbars: [f64; DRAWBAR_COUNT],
+    contacts: [f64; DRAWBAR_COUNT],
+    percussion: f64,
+    noise: u64,
+    scanner: ScannerLine,
+}
+
+pub struct Organ {
+    wheels: Wheels,
+    sine: Vec<f32>,
+    stops: [f64; DRAWBAR_COUNT],
+    percussion: Option<PercussionVoicing>,
+    key_click: f64,
+    leakage: f64,
+    wheel_age: f64,
+    scanner: Option<ScannerVoicing>,
+    drawbar_share: f64,
+    rate: f64,
+}
+
+/// A drawbar's level at a stop, which may lie between stops where the Mod Matrix moves it: none all the way in, full all
+/// the way out, 3 dB a stop between, fading to none under the first stop.
+fn stop_level(stop: f64) -> f64 {
+    let stop = stop.clamp(0.0, LAST_STOP);
+    let first_stop_level =
+        DECIBEL_BASE.powf((1.0 - LAST_STOP) * DECIBELS_A_STOP / DECIBELS_A_DECADE);
+    if stop < 1.0 {
+        return stop * first_stop_level;
+    }
+    DECIBEL_BASE.powf((stop - LAST_STOP) * DECIBELS_A_STOP / DECIBELS_A_DECADE)
+}
+
+/// A triangle from -1 to 1 at a place in its cycle, starting at its middle.
+#[inline]
+fn triangle(place: f64) -> f64 {
+    1.0 - TRIANGLE_SLOPE * ((place + QUARTER).rem_euclid(1.0) - HALF).abs()
+}
+
+impl Organ {
+    pub(crate) fn compiled(settings: &OrganOscillators, rate: f64) -> Organ {
+        let percussion = (settings.get(&PERCUSSION) == Percussion::On).then(|| {
+            let seconds = match settings.get(&DECAY) {
+                PercussionDecay::Fast => FAST_SECONDS,
+                PercussionDecay::Slow => SLOW_SECONDS,
+            };
+            PercussionVoicing {
+                semitones: match settings.get(&HARMONIC) {
+                    PercussionHarmonic::Second => SECOND_HARMONIC,
+                    PercussionHarmonic::Third => THIRD_HARMONIC,
+                },
+                keeps: SIXTY_DECIBELS.powf(1.0 / (seconds * rate)),
+                level: match settings.get(&VOLUME) {
+                    PercussionVolume::Normal => NORMAL_LEVEL,
+                    PercussionVolume::Soft => SOFT_LEVEL,
+                },
+            }
+        });
+        let scanner = match settings.get(&VIBRATO) {
+            Scanner::Off => None,
+            Scanner::V1 | Scanner::C1 => Some(SCANNER_SWINGS.0),
+            Scanner::V2 | Scanner::C2 => Some(SCANNER_SWINGS.1),
+            Scanner::V3 | Scanner::C3 => Some(SCANNER_SWINGS.2),
+        }
+        .map(|swing_seconds| ScannerVoicing {
+            swing_seconds,
+            mixes_unmoved: matches!(
+                settings.get(&VIBRATO),
+                Scanner::C1 | Scanner::C2 | Scanner::C3
+            ),
+        });
+        let wheel_age = settings.share_of(&WHEEL_AGE);
+        let sine = (0..TABLE_SIZE)
+            .map(|place| (std::f64::consts::TAU * place as f64 / TABLE_SIZE as f64).sin() as f32)
+            .collect();
+        Organ {
+            wheels: Wheels::new(wheel_age),
+            sine,
+            stops: std::array::from_fn(|place| settings.get(&DRAWBARS[place]) as f64),
+            percussion,
+            key_click: settings.share_of(&KEY_CLICK),
+            leakage: settings.share_of(&LEAKAGE) * MOST_LEAKAGE,
+            wheel_age,
+            scanner,
+            drawbar_share: 1.0 - (-1.0 / (DRAWBAR_GLIDE_SECONDS * rate)).exp(),
+            rate,
+        }
+    }
+
+    /// Where the instrument's wheels stood as the song began, and their spread by age, drawn from its number.
+    pub(crate) fn seed(&mut self, seed: u64) {
+        self.wheels.seed(seed, self.wheel_age);
+    }
+
+    /// Set a key going as its note begins: its clock at the song's time, its drawbars where they stand, and the moments
+    /// its contacts close, drawn from the note's random number.
+    pub(crate) fn free_run(&self, state: &mut OscillatorState, random: f64, began: f64) {
+        let key = &mut state.organ;
+        key.clock = began;
+        key.began = began;
+        key.drawbars = self.stops.map(stop_level);
+        key.contacts = std::array::from_fn(|place| {
+            self.key_click * MOST_CONTACT_SPREAD * free_phase(random, place)
+        });
+        key.noise = random.to_bits() ^ CLICK_SEED;
+    }
+
+    /// Strike the percussion where every other key was up as this one went down; else leave it silent.
+    pub(crate) fn begin_among(&self, state: &mut OscillatorState, keys: KeysDown) {
+        state.organ.percussion =
+            if keys == KeysDown::AllUp && self.percussion.is_some() { 1.0 } else { 0.0 };
+    }
+
+    /// A wheel's sound at a clock: its sine and its third harmonic, at its level.
+    #[inline]
+    fn wheel(&self, wheel: usize, clock: f64) -> f64 {
+        let turn = (self.wheels.hertz[wheel] * clock + self.wheels.starts[wheel]).rem_euclid(1.0);
+        let place = turn * TABLE_SIZE as f64;
+        let third = (place * THIRD_HARMONIC_RATIO) % TABLE_SIZE as f64;
+        (super::super::read(&self.sine, place)
+            + self.wheels.harmonics[wheel] * super::super::read(&self.sine, third))
+            * self.wheels.levels[wheel]
+    }
+
+    /// A footage's sound: its wheel and, faintly, the wheel above it.
+    #[inline]
+    fn footage(&self, wheel: usize, clock: f64) -> f64 {
+        let own = self.wheel(wheel, clock);
+        if self.leakage == 0.0 || wheel + 1 >= WHEEL_COUNT {
+            return own;
+        }
+        own + self.leakage * self.wheel(wheel + 1, clock)
+    }
+
+    #[inline]
+    pub(crate) fn sample(
+        &self,
+        state: &mut OscillatorState,
+        note: SampledNote,
+    ) -> OscillatorSample {
+        let key = note.pitch.round();
+        let bent = (note.pitch + note.moves.pitch).clamp(LOWEST_PITCH, HIGHEST_PITCH) - key;
+        let speed = OCTAVE.powf(bent / SEMITONES_AN_OCTAVE);
+        let voice = &mut state.organ;
+        voice.clock += speed / note.rate;
+        let mut sum = 0.0;
+        for place in 0..DRAWBAR_COUNT {
+            let moved =
+                self.stops[place] + note.moves.of_type[type_move::DRAWBARS[place]] * LAST_STOP;
+            let level = &mut voice.drawbars[place];
+            *level += (stop_level(moved) - *level) * self.drawbar_share;
+            if *level == 0.0 || note.seconds < voice.contacts[place] {
+                continue;
+            }
+            let wheel = Wheels::of(key as i64, FOOTAGE_SEMITONES[place]);
+            sum += *level * self.footage(wheel, voice.clock);
+        }
+        if let Some(percussion) = self.percussion.filter(|_| voice.percussion > 0.0) {
+            let wheel = Wheels::of(key as i64, percussion.semitones);
+            sum += voice.percussion * percussion.level * self.wheel(wheel, voice.clock);
+            voice.percussion = crate::dsp::flushed(voice.percussion * percussion.keeps);
+        }
+        if note.seconds < CLICK_LENGTH_SECONDS && self.key_click > 0.0 {
+            let noise = signed_draw(&mut voice.noise, CLICK_SEED);
+            sum += self.key_click * CLICK_LEVEL * noise * (-note.seconds / CLICK_SECONDS).exp();
+        }
+        let out = match self.scanner {
+            None => sum,
+            Some(scanner) => {
+                voice.scanner.push(sum);
+                let song_time = voice.began + note.seconds;
+                let swept = SCANNER_MIDDLE_SECONDS
+                    + scanner.swing_seconds * triangle(SCANNER_HERTZ * song_time);
+                let moved = voice.scanner.read(swept * self.rate);
+                if scanner.mixes_unmoved {
+                    (sum + moved) * HALF
+                } else {
+                    moved
+                }
+            }
+        };
+        OscillatorSample::mono(out * LEVEL)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use llamatron_core::data::Data;
+    use llamatron_core::editing::edited::SavedObject;
+
+    use super::*;
+    use crate::dsp::spectrum::harmonic_decibels;
+    use crate::dsp::testing::{RATE, SECOND, TENTH_SECOND};
+    use crate::synth::oscillators::organ::constants;
+    use crate::synth::oscillators::OscillatorModulation;
+
+    /// A2, whose 16' is 55 Hz, and the harmonics of 55 Hz each drawbar sounds.
+    const A2: f64 = 45.0;
+    const SUB_HERTZ: usize = 55;
+    const FOOTAGE_HARMONICS: [usize; DRAWBAR_COUNT] = [1, 3, 2, 4, 6, 8, 10, 12, 16];
+    /// The 8' drawbar's place, and how many glide times a drawbar is given to settle.
+    const EIGHT_FOOT: usize = 2;
+    const SETTLING_GLIDES: usize = 10;
+
+    /// The Organ with every drawbar in but those given, no click, leakage, age or vibrato, and the settings given.
+    fn organ(pairs: &[(&str, Data)]) -> Organ {
+        let mut spec: Vec<(Data, Data)> = constants::DRAWBARS
+            .iter()
+            .map(|drawbar| (Data::from(*drawbar), Data::whole(0)))
+            .chain([
+                (constants::KEY_CLICK.into(), Data::whole(0)),
+                (constants::LEAKAGE.into(), Data::whole(0)),
+                (constants::WHEEL_AGE.into(), Data::whole(0)),
+                (constants::VIBRATO.into(), constants::OFF.into()),
+            ])
+            .collect();
+        for (key, value) in pairs {
+            spec.retain(|(held, _)| held.as_str() != Some(*key));
+            spec.push(((*key).into(), value.clone()));
+        }
+        let mut built = Organ::compiled(&OrganOscillators::from_data(&Data::Map(spec)), RATE);
+        let seed = 1;
+        built.seed(seed);
+        built
+    }
+
+    /// A key held from the song's start, struck with the other keys up or held, a number of samples of it.
+    fn held(built: &Organ, pitch: f64, keys: KeysDown, samples: usize) -> Vec<f64> {
+        let mut state = OscillatorState::default();
+        built.free_run(&mut state, 0.0, 0.0);
+        built.begin_among(&mut state, keys);
+        (0..samples)
+            .map(|place| {
+                let note = SampledNote {
+                    pitch,
+                    seconds: place as f64 / RATE,
+                    released: None,
+                    moves: OscillatorModulation::default(),
+                    rate: RATE,
+                };
+                built.sample(&mut state, note).left
+            })
+            .collect()
+    }
+
+    /// Every wheel is within a cent of equal temperament, by its gears, and not every one is exact.
+    #[test]
+    fn the_wheels_are_tuned_by_their_gears() {
+        let wheels = Wheels::new(0.0);
+        let offs: Vec<f64> = (0..WHEEL_COUNT).map(|wheel| wheels.cents_off(wheel)).collect();
+        let most_cents = 1.0;
+        assert!(offs.iter().all(|cents| cents.abs() < most_cents), "{offs:?}");
+        assert!(offs.iter().any(|cents| *cents != 0.0));
+    }
+
+    /// Each drawbar alone sounds its footage: of the nine footages' harmonics of A2's 16', the loudest is its own.
+    #[test]
+    fn each_drawbar_sounds_its_footage() {
+        for (place, own) in FOOTAGE_HARMONICS.iter().enumerate() {
+            let built = organ(&[(constants::DRAWBARS[place], Data::whole(LAST_STOP as i64))]);
+            let samples: Vec<f32> = held(&built, A2, KeysDown::OthersHeld, SECOND * 2)
+                .iter()
+                .map(|sample| *sample as f32)
+                .collect();
+            let level = |harmonic: usize| harmonic_decibels(&samples, SECOND, SUB_HERTZ, harmonic);
+            let loudest = FOOTAGE_HARMONICS
+                .iter()
+                .copied()
+                .max_by(|first, second| level(*first).total_cmp(&level(*second)));
+            assert_eq!(loudest, Some(*own), "{}", constants::DRAWBARS[place]);
+        }
+    }
+
+    /// A drawbar's stops are about 3 dB apart, all the way in silent.
+    #[test]
+    fn a_drawbars_stops_are_3_db_apart() {
+        let step =
+            DECIBELS_A_DECADE * (stop_level(LAST_STOP) / stop_level(LAST_STOP - 1.0)).log10();
+        let near = 1e-9;
+        assert!((step - DECIBELS_A_STOP).abs() < near);
+        assert_eq!(stop_level(0.0), 0.0);
+    }
+
+    /// The percussion strikes only when every other key was up: struck so, A2 sounds its third harmonic, E4, as well,
+    /// dying away by the time a second has passed; struck with another key held, there is none.
+    #[test]
+    fn the_percussion_strikes_only_from_every_key_up() {
+        let built = organ(&[
+            (constants::DRAWBARS[EIGHT_FOOT], Data::whole(LAST_STOP as i64)),
+            (constants::PERCUSSION, constants::ON.into()),
+        ]);
+        let struck = held(&built, A2, KeysDown::AllUp, SECOND);
+        let unstruck = held(&built, A2, KeysDown::OthersHeld, SECOND);
+        let percussion: Vec<f64> = struck.iter().zip(&unstruck).map(|(on, off)| on - off).collect();
+        let energy = |samples: &[f64]| samples.iter().map(|sample| sample * sample).sum::<f64>();
+        let (first, last) = (&percussion[..TENTH_SECOND], &percussion[SECOND - TENTH_SECOND..]);
+        let died_away = 1e6;
+        assert!(energy(first) > energy(last) * died_away);
+        let pair = 2;
+        let rises = first.windows(pair).filter(|pair| pair[0] < 0.0 && pair[1] >= 0.0).count();
+        let e4_in_a_tenth = 33;
+        assert!(rises.abs_diff(e4_in_a_tenth) <= 1, "{rises}");
+        let none = held(&built, A2, KeysDown::OthersHeld, SECOND);
+        assert_eq!(none, unstruck);
+    }
+
+    /// A drawbar the Mod Matrix pulls all the way out glides there over about its glide time, never in one jump.
+    #[test]
+    fn a_drawbar_moved_by_the_matrix_glides() {
+        let built = organ(&[]);
+        let mut state = OscillatorState::default();
+        built.free_run(&mut state, 0.0, 0.0);
+        let four_foot = 3;
+        let mut moves = OscillatorModulation::default();
+        moves.of_type[type_move::DRAWBARS[four_foot]] = 1.0;
+        let note = SampledNote { pitch: A2, seconds: 0.0, released: None, moves, rate: RATE };
+        built.sample(&mut state, note);
+        let after_one = state.organ.drawbars[four_foot];
+        let most_in_a_sample = 0.01;
+        assert!(after_one > 0.0 && after_one < most_in_a_sample, "{after_one}");
+        let glide_samples = (DRAWBAR_GLIDE_SECONDS * RATE) as usize * SETTLING_GLIDES;
+        for _ in 0..glide_samples {
+            built.sample(&mut state, note);
+        }
+        let near = 1e-3;
+        assert!((state.organ.drawbars[four_foot] - 1.0).abs() < near);
+    }
+
+    /// The scanner bends the pitch, more at each depth: a held A4's cycles stray furthest from 440 Hz at V3, less at V1,
+    /// and not at all with the scanner off.
+    #[test]
+    fn the_scanner_bends_the_pitch_by_its_depth() {
+        let a4 = 69.0;
+        let peak_cents = |scanner: &str| {
+            let built = organ(&[
+                (constants::DRAWBARS[EIGHT_FOOT], Data::whole(LAST_STOP as i64)),
+                (constants::VIBRATO, scanner.into()),
+            ]);
+            let samples = held(&built, a4, KeysDown::OthersHeld, SECOND);
+            let mut times = Vec::new();
+            for place in TENTH_SECOND..samples.len() - 1 {
+                let (here, next) = (samples[place], samples[place + 1]);
+                if here < 0.0 && next >= 0.0 {
+                    times.push(place as f64 + here / (here - next));
+                }
+            }
+            let pair = 2;
+            let wheel = Wheels::new(0.0).hertz[Wheels::of(a4 as i64, 0)];
+            let own = RATE / wheel;
+            let cents_an_octave = 1200.0;
+            times
+                .windows(pair)
+                .map(|pair| (cents_an_octave * (own / (pair[1] - pair[0])).log2()).abs())
+                .fold(0.0, f64::max)
+        };
+        let (off, v1, v3) =
+            (peak_cents(constants::OFF), peak_cents(constants::V1), peak_cents(constants::V3));
+        let still = 0.5;
+        assert!(off < still, "{off}");
+        assert!(v1 > still && v3 > v1, "{v1} {v3}");
+    }
+}

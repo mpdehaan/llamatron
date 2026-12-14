@@ -8,6 +8,7 @@ mod chorus;
 mod controls;
 mod kits;
 mod low_pass_gate;
+mod organ;
 mod rotary;
 mod snail;
 mod stringy;

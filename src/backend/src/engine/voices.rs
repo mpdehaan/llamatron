@@ -6,6 +6,7 @@
 use std::collections::BinaryHeap;
 
 use llamatron_synthesis::dsp::MAX_VELOCITY;
+use llamatron_synthesis::synth::oscillators::organ::KeysDown;
 
 use super::{
     AudioEngine, EngineEvent, Trash, MOST_VOICES, OVERLAP_TOLERANCE_SECONDS, TEMPO_PART,
@@ -158,6 +159,7 @@ impl AudioEngine {
             level: event.velocity / MAX_VELOCITY,
             hit: event.hit.take(),
         });
+        voice.keys_down = keys_down_at(playing, event.sample);
         // A one-voice instrument struck again while its last note still sounds restrikes in place, from where it was.
         if voice.hit.is_none() && patch.voices == 1 {
             let sounding = playing.iter().position(|old| old.cut_at.is_none() && old.hit.is_none());
@@ -331,4 +333,19 @@ pub(super) fn oldest_busy_voice(playing: &VoiceList, most: usize) -> Option<usiz
         return None;
     }
     playing.iter().position(|voice| voice.cut_at.is_none())
+}
+
+/// Whether an instrument's other keys are all up at a sample: none of its voices still held, as the Organ's percussion
+/// asks of a key going down.
+fn keys_down_at(playing: &VoiceList, sample: i64) -> KeysDown {
+    let held = |voice: &Voice| {
+        voice.hit.is_none()
+            && voice.cut_at.is_none()
+            && voice.release_at.is_none_or(|released| released > sample)
+    };
+    if playing.iter().any(held) {
+        KeysDown::OthersHeld
+    } else {
+        KeysDown::AllUp
+    }
 }

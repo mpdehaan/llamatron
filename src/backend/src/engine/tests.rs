@@ -711,3 +711,39 @@ fn a_route_to_an_oscillators_level_moves_it_unrounded() {
         assert!(lesser < less, "{destination} moved by a hundredth: {lesser} against {less}");
     }
 }
+
+/// A key struck while another is held is told the other keys are down, so that the Organ's percussion stays silent;
+/// a key struck once every key was let go is told they are all up, and strikes it.
+#[test]
+fn a_key_is_told_whether_the_other_keys_were_up() {
+    use llamatron_synthesis::synth::oscillators::organ::{self, KeysDown};
+    let organ = part_of_defaults(&organ::ORGAN);
+    let voices = 8;
+    let spec = Data::Map(vec![(OSCILLATORS.into(), organ), (spec::VOICES.into(), voices.into())]);
+    let mut engine = AudioEngine::new(RATE, None);
+    engine.set_instrument(0, Box::new(Patch::compiled(&spec, RATE)));
+    let octave = SEMITONES_AN_OCTAVE;
+    let (low, high, later) = (LOW_NOTE, LOW_NOTE + octave, LOW_NOTE + octave + octave);
+    let (second, let_go, third) = (1, 2, 4);
+    let at = |chunk: usize| (chunk * CHUNK) as i64;
+    let (second_at, let_go_at, third_at) = (at(second), at(let_go), at(third));
+    engine.schedule(note(0, NOTE_ON, low));
+    engine.schedule(note(second_at, NOTE_ON, high));
+    engine.schedule(note(let_go_at, NOTE_OFF, low));
+    engine.schedule(note(let_go_at, NOTE_OFF, high));
+    engine.schedule(note(third_at, NOTE_ON, later));
+    let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
+    let told = |engine: &AudioEngine, pitch: f64| {
+        let voices = engine.voices_in_order();
+        voices.iter().find(|voice| voice.pitch == pitch).map(|voice| voice.keys_down)
+    };
+    let (both_held, all_played) = (2, 5);
+    for chunk in 0..both_held {
+        engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
+    }
+    assert_eq!(told(&engine, high), Some(KeysDown::OthersHeld));
+    for chunk in both_held..all_played {
+        engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
+    }
+    assert_eq!(told(&engine, later), Some(KeysDown::AllUp));
+}

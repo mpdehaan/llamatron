@@ -27,7 +27,7 @@ These play notes, for leads, basses, pads and chords.
 | Basic | [Basic](synths/oscillators/BASIC.md), one plain oscillator |
 | Analog Mono | [Oh3](synths/oscillators/OH3.md), an acid bass, and [Asheville](synths/oscillators/ASHEVILLE.md), three oscillators and a ladder filter |
 | Analog Poly | [Ultrasawrus](synths/oscillators/ULTRASAWRUS.md), stacked saws |
-| Ensemble | [Stringy](synths/oscillators/STRINGY.md), the divide-down string ensemble |
+| Keyboards | [Stringy](synths/oscillators/STRINGY.md), the divide-down string ensemble, and [Organ](synths/oscillators/ORGAN.md), the tonewheel organ |
 | Chip | [SID](synths/oscillators/SID.md), [Pocket](synths/oscillators/POCKET.md) and [PowerCart](synths/oscillators/POWERCART.md) |
 | Noise and Glitch | [Glitch Computer](synths/oscillators/GLITCH_COMPUTER.md) |
 

@@ -17,6 +17,7 @@ songs:
       - { name: power cart, instrument: { sound_engine: built_in, sound: { oscillators: { type: power_cart } } } }
       - { name: ultrasawrus, instrument: { sound_engine: built_in, sound: { oscillators: { type: ultrasawrus } } } }
       - { name: stringy, instrument: { sound_engine: built_in, sound: { oscillators: { type: stringy } } } }
+      - { name: organ, instrument: { sound_engine: built_in, sound: { oscillators: { type: organ } } } }
       - { name: glitch computer, instrument: { sound_engine: built_in, sound: { oscillators: { type: glitch_computer } } } }
       - { name: drum, track_type: drum, instrument: { sound_engine: built_in, sound: { oscillators: { type: drum } } } }
       - { name: glitch drum, track_type: drum, instrument: { sound_engine: built_in, sound: { oscillators: { type: glitch_drum } } } }

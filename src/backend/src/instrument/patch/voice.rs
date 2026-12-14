@@ -10,6 +10,7 @@ use llamatron_synthesis::synth::envelopes::{EnvelopeState, ENVELOPE_COUNT};
 use llamatron_synthesis::synth::filters::FilterState;
 use llamatron_synthesis::synth::low_pass_gate::{GateNote, GateState};
 use llamatron_synthesis::synth::modulators::LFO_COUNT;
+use llamatron_synthesis::synth::oscillators::organ::KeysDown;
 use llamatron_synthesis::synth::oscillators::OscillatorState;
 
 /// The two places a low-pass gate can stand in a voice: the Filter's, which the Amp follows, and the Amp's own.
@@ -64,6 +65,8 @@ pub struct Voice {
     pub(super) random: f64,
     /// Whether the voice's release has been told to its instrument's envelope memories.
     pub(super) release_told: bool,
+    /// Whether the instrument's other keys were all up as this one went down.
+    pub(crate) keys_down: KeysDown,
 }
 
 impl Voice {
@@ -139,6 +142,7 @@ impl Voice {
             glide_at: start,
             random: 0.0,
             release_told: false,
+            keys_down: KeysDown::AllUp,
         }
     }
 }
