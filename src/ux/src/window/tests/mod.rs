@@ -1097,6 +1097,27 @@ fn left_from_the_glass_lands_in_the_sidebar_never_on_the_mode_keys() {
     }
 }
 
+/// With a scale's page open and the Patterns mode just chosen, a click on the scale's first field and Left put the
+/// sidebar's cursor on the first pattern's row, the scale's page staying (the user, 2026-12-14).
+#[test]
+fn left_from_a_field_lands_on_a_row_of_a_mode_just_chosen_and_the_page_stays() {
+    let mut window = test_window();
+    let scale = window.session.document.names_of(SetSectionWords::SCALES).remove(0);
+    let page = UiPageAddress::Item { mode: UiModeId::Scales, name: scale };
+    assert!(window.open(page.clone()));
+    click_mode(&mut window, UiModeId::Patterns);
+    let field = shown_details(&mut window).and_then(|details| details.fields().next().cloned());
+    click(&mut window, field.expect("the scale's page has a field").target);
+    if window.has_subwindow() {
+        window.perform(key("Escape"));
+    }
+    window.perform(key("ArrowLeft"));
+    assert_eq!(window.key_region, UiKeyRegion::List, "Left from the field");
+    let first = window.sidebar().list.places().into_iter().next().map(|(_, place)| place);
+    assert_eq!(window.sidebar().list.cursor_place(), first, "the cursor is on the first row");
+    assert_eq!(*window.page_address(), page, "the scale's page stays");
+}
+
 /// The page's details as the window describes them now; none on a page of no details.
 fn shown_details(window: &mut UiWindow) -> Option<UiDetailsDescription> {
     window.described.page = None;
@@ -1178,8 +1199,7 @@ fn the_sidebars_rows_open_only_after_a_click_or_enter() {
     window.show_arrange();
     window.perform(UiUserInput::Region(UiRegionClick { region: UiKeyRegion::Page }));
     assert!(press_until(&mut window, "ArrowLeft", UiKeyRegion::List));
-    window.perform(key("ArrowDown"));
-    assert_eq!(drawn_row(&mut window).as_ref(), Some(first), "Down moves the list's cursor");
+    assert_eq!(drawn_row(&mut window).as_ref(), Some(first), "Left lands on the first row");
     assert_eq!(*window.page_address(), UiPageAddress::Arrange, "the page worked on stays");
     window.perform(key("Enter"));
     assert_eq!(*window.page_address(), pattern_page(first), "ENTER opens the row's page");

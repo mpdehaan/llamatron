@@ -62,16 +62,16 @@ struct UiPixelSize {
 }
 
 #[derive(Deserialize, Debug, PartialEq)]
-struct UiPixelPosition {
-    left: f64,
-    top: f64,
+pub(crate) struct UiPixelPosition {
+    pub(crate) left: f64,
+    pub(crate) top: f64,
 }
 
 /// The tab box's size and each field's place by its label.
 #[derive(Deserialize, Debug, PartialEq)]
-struct UiFieldBoxes {
+pub(crate) struct UiFieldBoxes {
     tab_box: Option<UiPixelSize>,
-    fields: BTreeMap<String, UiPixelPosition>,
+    pub(crate) fields: BTreeMap<String, UiPixelPosition>,
 }
 
 #[derive(Deserialize)]

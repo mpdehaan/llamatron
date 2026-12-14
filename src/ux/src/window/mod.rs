@@ -626,7 +626,10 @@ impl UiWindow {
                         self.give_keys(UiKeyRegion::PageButtons);
                     }
                     LEFT if !is_moved && crossing == UiEdgeCrossing::Crosses => {
+                        // A list whose mode was just chosen has no row chosen yet: its first is, so that the keys
+                        // land on a row, the page worked on staying.
                         self.give_keys(self.sidebar_return());
+                        self.enter_sidebar_list();
                     }
                     _ => {}
                 }
@@ -1291,8 +1294,8 @@ impl UiWindow {
         self.open(row);
     }
 
-    /// The keys come into the sidebar's list from above it, where no row is chosen yet: the first row is chosen, and
-    /// shown while the sidebar browses.
+    /// The keys come into the sidebar's list from above it or from the page, where no row is chosen yet: the first row
+    /// is chosen, and shown while the sidebar browses.
     fn enter_sidebar_list(&mut self) {
         let list = self.sidebar().list;
         if self.key_region != UiKeyRegion::List || list.cursor.is_some() {

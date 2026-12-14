@@ -50,7 +50,8 @@ type DoorStep =
   | { step: 'Field'; label: string }
   | { step: 'DoubleClick'; text: string }
   | { step: 'ClickToggle'; label: string }
-  | { step: 'GlassType' };
+  | { step: 'GlassType' }
+  | { step: 'Focused' };
 
 /** The steps that read the boot as it plays, never waiting for it, as the slides are waited for. */
 const BOOT_STEPS = ['Boot', 'BootAt', 'BootEnd', 'Press', 'Keys'];
@@ -928,11 +929,16 @@ function cursors(): string[] {
   return [...keys.querySelectorAll('.cursor')].filter(isSeen).map((element) => words(element) ?? element.className);
 }
 
-/** The thing holding the web engine's focus, by its classes, where it is anything but the page itself or a text box,
- * which alone may hold it; none where nothing else does. */
+/** The thing holding the web engine's focus, by its classes, where it is anything but the page itself or a text box
+ * the person is typing into: the sidebar's filter box while Rust has the keys in it, or the box of a dialog open; none
+ * where nothing else does. A box left holding the focus would take the arrows from llamatron. */
 function focused(): string | null {
   const element = document.activeElement;
-  if (!element || element === document.body || element instanceof HTMLInputElement) return null;
+  if (!element || element === document.body) return null;
+  const isFilterTyped =
+    element.classList.contains('filter') && document.querySelector('.sidebar')?.getAttribute('data-keys-in') === 'Filter';
+  const isDialogBox = element.classList.contains('dialog-box') && element.closest('.subwindow') !== null;
+  if (isFilterTyped || isDialogBox) return null;
   return element.className || element.tagName;
 }
 
@@ -988,6 +994,8 @@ async function run(text: string): Promise<string> {
       return JSON.stringify(await clickToggle(step.label));
     case 'GlassType':
       return JSON.stringify(glassType());
+    case 'Focused':
+      return JSON.stringify(focused());
     case 'ScrollGrid':
       return JSON.stringify(await scrollGrid());
     case 'ScrollArrow':

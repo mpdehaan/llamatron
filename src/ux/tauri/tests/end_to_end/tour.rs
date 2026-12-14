@@ -112,10 +112,20 @@ impl UiTour {
         self.door.read_window(read)
     }
 
-    /// Keys pressed in turn, untimed.
+    /// Keys pressed in turn, untimed; nothing but a text box typed into holds the web engine's focus after.
     pub(crate) fn press(&mut self, keys: &[&str]) {
-        let keys = keys.iter().map(|key| (*key).to_string()).collect();
-        let _: Value = self.ask(&UiDoorStep::Keys { keys });
+        let keys: Vec<String> = keys.iter().map(|key| (*key).to_string()).collect();
+        let _: Value = self.ask(&UiDoorStep::Keys { keys: keys.clone() });
+        self.check_focus(&format!("{keys:?}"));
+    }
+
+    /// A fault where anything but a text box the person types into holds the web engine's focus, which would take the
+    /// arrows from llamatron.
+    fn check_focus(&mut self, after: &str) {
+        let element: Option<String> = self.ask(&UiDoorStep::Focused);
+        if let Some(element) = element {
+            self.fault(format!("{element} holds the web engine's focus after {after}"));
+        }
     }
 
     /// The thing on the glass, or else in the sidebar, with these words clicked; a problem where none is.
@@ -128,11 +138,13 @@ impl UiTour {
         self.click_by(&UiDoorStep::ClickRow { text: text.to_string() });
     }
 
+    /// A click by a door's step; nothing but a text box typed into holds the web engine's focus after.
     fn click_by(&mut self, step: &UiDoorStep) {
         let clicked: UiClickResult = self.ask(step);
         if let Some(error) = clicked.error {
             self.fault(error);
         }
+        self.check_focus(&format!("{step:?}"));
     }
 
     /// A problem found where the tour stands, unless what is checked is right.

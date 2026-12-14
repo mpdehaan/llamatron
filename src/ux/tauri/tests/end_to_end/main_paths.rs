@@ -33,7 +33,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::constants::RENAME;
-use crate::details::JUMP;
+use crate::details::{UiFieldBoxes, UiPixelPosition, JUMP};
 use crate::tour::UiTour;
 use crate::window::UiStopReport;
 use crate::{boot, UiDoorStep};
@@ -269,6 +269,7 @@ pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
     the_keys_list_opens_and_closes_and_arrange_still_opens(&mut walk);
     helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(&mut walk);
     a_scale_is_added_renamed_and_deleted_from_the_sidebar(&mut walk);
+    left_from_a_field_reaches_the_rows_of_a_mode_just_chosen(&mut walk);
     every_kind_of_page_the_set_leads_to_was_opened(&mut walk);
 }
 
@@ -713,6 +714,52 @@ struct UiSidebarRows {
 fn sidebar_rows_shown(walk: &mut UiMainPaths<'_>) -> Vec<String> {
     let sidebar: UiSidebarRows = walk.tour.ask(&UiDoorStep::Sidebar);
     sidebar.rows
+}
+
+/// Where the keys' cursor is in the sidebar's list: the words of its row, where it is on one.
+#[derive(Deserialize)]
+struct UiSidebarCursor {
+    sidebar: Option<String>,
+}
+
+/// The label of the glass's first field, the highest and then the leftmost.
+fn first_field(walk: &mut UiMainPaths<'_>) -> String {
+    let places: UiFieldBoxes = walk.tour.ask(&UiDoorStep::Boxes);
+    let mut fields: Vec<(String, UiPixelPosition)> = places.fields.into_iter().collect();
+    fields.sort_by(|(_, one), (_, other)| {
+        one.top.total_cmp(&other.top).then(one.left.total_cmp(&other.left))
+    });
+    fields.into_iter().next().map(|(label, _)| label).unwrap_or_default()
+}
+
+/// With a scale's page open and the Patterns mode then chosen, a click on the scale's first field, its Root, ESC closing the picker it
+/// opens, and Left reach a row of the patterns, nothing but a text box typed into holding the web engine's focus at
+/// each step (the user, 2026-12-14). Arrange still opens a track after.
+fn left_from_a_field_reaches_the_rows_of_a_mode_just_chosen(walk: &mut UiMainPaths<'_>) {
+    let sidebar = crate::first_sidebar();
+    let hint = |id: UiModeId| {
+        let mode = sidebar.modes.iter().find(|mode| mode.id == id);
+        mode.map(|mode| mode.hint.clone()).unwrap_or_default()
+    };
+    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint(UiModeId::Scales) });
+    let scale = sidebar_rows_shown(walk).into_iter().next().unwrap_or_default();
+    walk.tour.click_row(&scale);
+    walk.tour.stop();
+    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint(UiModeId::Patterns) });
+    walk.tour.stop();
+    let first = first_field(walk);
+    walk.tour.click(&first);
+    walk.tour.stop();
+    walk.tour.press(&[ESC]);
+    walk.tour.stop();
+    walk.tour.press(&[LEFT]);
+    let cursor: UiSidebarCursor = walk.tour.ask(&UiDoorStep::Cursor);
+    walk.tour.expect(
+        cursor.sidebar.is_some(),
+        "Left from the scale's first field reaches no row of the patterns",
+    );
+    walk.tour.stop();
+    walk.arrange_still_opens("Left from a field after a mode was chosen");
 }
 
 /// In the Scales mode, ENTER on the list's last row adds a scale and opens its page; back on the list, N asks its new

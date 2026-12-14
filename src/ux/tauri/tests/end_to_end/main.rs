@@ -169,7 +169,7 @@ pub fn from_crate(path: &str) -> PathBuf {
 /// the page as tall as given in pixels; and, in the real window alone, a step the door does itself: choose a system's
 /// Edit item, its action sent to the web view.
 #[cfg(test)]
-#[derive(Serialize)]
+#[derive(Serialize, Debug)]
 #[serde(tag = "step")]
 pub enum UiDoorStep {
     Stop,
@@ -214,6 +214,7 @@ pub enum UiDoorStep {
     DoubleClick { text: String },
     ClickToggle { label: String },
     GlassType,
+    Focused,
 }
 
 /// What the subwindow shows: its title (a dropdown's, the words of what it opened from), its shown rows' words,
