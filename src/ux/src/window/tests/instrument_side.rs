@@ -199,6 +199,8 @@ fn cursor_name(reader: &UiDescriptionReader) -> Option<(Option<String>, String)>
 #[test]
 fn the_mod_matrix_is_a_table_of_lanes_under_their_headings_that_the_arrows_cross() {
     let mut reader = open_instrument_tab(MATRIX_TRACK, MSG_MATRIX_TAB);
+    let groups = reader.details().map(|page| page.groups.len());
+    assert_eq!(groups, Some(0), "nothing stands empty above the table");
     let shown = table(&reader);
     let headings: Vec<String> = shown.columns.iter().map(|column| column.title.clone()).collect();
     let declared: Vec<String> =

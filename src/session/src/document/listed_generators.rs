@@ -45,6 +45,20 @@ impl GeneratorOwner {
     pub fn list_generator(&self, document: &mut Document, name: &str) -> Result<(), Refused> {
         let mut names = self.listed(document);
         names.push(name.to_string());
+        self.write_listed(document, names)
+    }
+
+    /// Take the generator or chain at a place, counted from 0, out of those the holder lists.
+    pub fn unlist_generator(&self, document: &mut Document, place: usize) -> Result<(), Refused> {
+        let mut names = self.listed(document);
+        if place < names.len() {
+            names.remove(place);
+        }
+        self.write_listed(document, names)
+    }
+
+    /// Store the generators and chains the holder lists.
+    fn write_listed(&self, document: &mut Document, names: Vec<String>) -> Result<(), Refused> {
         let value = Some(Data::List(names.into_iter().map(Data::Text).collect()));
         match self {
             GeneratorOwner::Track(held) => held.write(document, track::CHAINS.id(), value),

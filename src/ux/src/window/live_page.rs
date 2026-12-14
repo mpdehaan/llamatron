@@ -12,14 +12,15 @@
 
 use crate::description::details::{UiDetailsDescription, UiFieldControl, UiFieldEdit};
 use crate::keys::constants::{
-    BACKSPACE, DOWN, ENTER, LEFT, LEFT_BRACKET, N, PAGEDOWN, PAGEUP, RIGHT, RIGHT_BRACKET, UP,
+    A, BACKSPACE, DOWN, ENTER, LEFT, LEFT_BRACKET, N, PAGEDOWN, PAGEUP, RIGHT, RIGHT_BRACKET, UP,
 };
 use crate::window::cursor_place::{UiCursorPlace, UiFieldName};
 use crate::window::field_arrows::field_toward;
 use crate::window::field_edit::UiFieldInput;
 use crate::window::input::UiClickCount;
 use crate::window::page_moves::{
-    details_stops, opened_from_list, picked, step_along, tab_shown, UiPageMove,
+    adding_row, details_stops, opened_from_list, picked, removed_from_list, step_along, tab_shown,
+    UiPageMove,
 };
 use crate::window::page_trail::UiPageVisit;
 use crate::window::targets::UiTargetTable;
@@ -66,13 +67,16 @@ fn move_of(
         UiPageInput::Click(place @ UiCursorPlace::Field(name), UiClickCount::Single) => {
             picked(details, name).unwrap_or_else(|| UiPageMove::Cursor(place.clone()))
         }
-        UiPageInput::Click(UiCursorPlace::Field(name), UiClickCount::Double)
-            if is_gauge(details, name) =>
-        {
-            edit(name, UiFieldInput::Prompt)
+        UiPageInput::Click(UiCursorPlace::Field(name), UiClickCount::Double) => {
+            field_key(details, name, ENTER)
         }
-        UiPageInput::Click(place @ UiCursorPlace::Row(_), UiClickCount::Double) => {
-            opened_from_list(details, place)
+        UiPageInput::Click(place @ UiCursorPlace::Row(_), clicks) => {
+            match opened_from_list(details, place) {
+                // One click on the row that adds to the list adds, as a `+` of Arrange does; two open any other row.
+                adding @ UiPageMove::AddRow(_) => adding,
+                opening if *clicks == UiClickCount::Double => opening,
+                _ => UiPageMove::Cursor(place.clone()),
+            }
         }
         UiPageInput::Click(place, _) => UiPageMove::Cursor(place.clone()),
         UiPageInput::Drag(UiCursorPlace::Field(name), step) => {
@@ -129,11 +133,6 @@ fn digit_of(key: &str) -> Option<char> {
     characters.next().is_none().then_some(digit)
 }
 
-/// Whether a named field is a gauge.
-fn is_gauge(details: &UiDetailsDescription, name: &UiFieldName) -> bool {
-    details.field(name).is_some_and(|field| matches!(field.control, UiFieldControl::Gauge { .. }))
-}
-
 /// The box that renames what the page shows, opened from its name field wherever the cursor is; nothing on a page
 /// that names nothing.
 fn renamed(details: &UiDetailsDescription) -> UiPageMove {
@@ -169,6 +168,8 @@ fn press(
             beside(details, visit, &shown, by).map_or(UiPageMove::Nothing, |_| UiPageMove::TabShown)
         }
         (ENTER, Some(place @ UiCursorPlace::Row(_))) => opened_from_list(details, place),
+        (BACKSPACE, Some(place @ UiCursorPlace::Row(_))) => removed_from_list(details, place),
+        (A, _) if details.list.is_some() => adding_row(details),
         (N, _) => renamed(details),
         (_, Some(UiCursorPlace::Field(name))) => field_key(details, name, key),
         _ => UiPageMove::Nothing,

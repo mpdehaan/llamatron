@@ -489,9 +489,10 @@ fn every_tab_of_a_tracks_page_is_fields_or_a_list_the_cursor_moves_through_never
             continue;
         }
         let (_, tabs) = every_tab_shown(window);
-        let characters = tabs
-            .iter()
-            .filter(|tab| tab.grid.is_some() || (tab.groups.is_empty() && tab.list.is_none()));
+        let characters = tabs.iter().filter(|tab| {
+            let has_fields = !tab.groups.is_empty() || tab.table.is_some();
+            tab.grid.is_some() || (!has_fields && tab.list.is_none())
+        });
         drawn.extend(characters.map(|tab| format!("{name}: {:?}", tab.chosen_tab())));
     }
     assert!(drawn.is_empty(), "{drawn:#?}");

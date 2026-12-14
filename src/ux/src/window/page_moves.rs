@@ -37,6 +37,10 @@ pub enum UiPageMove {
     Act(UiCursorPlace, UiActionId),
     /// The cursor goes to the row that adds to the page's list, which adds there, as a More Generators tab's does.
     AddRow(UiCursorPlace),
+    /// The cursor goes to a row of the page's list, which opens what it lists, as a generator on More Generators.
+    OpenRow(UiCursorPlace),
+    /// The cursor stays on a row of the page's list, which is taken out of it.
+    RemoveRow(UiCursorPlace),
 }
 
 /// The place an arrow key moves the cursor to over Arrange's grid: Left and Right go on past the `+` columns' empty
@@ -182,8 +186,8 @@ pub fn picked(details: &UiDetailsDescription, name: &UiFieldName) -> Option<UiPa
     Some(UiPageMove::Pick(name.clone(), choices.clone()))
 }
 
-/// What a row of a page's list does when pressed: the row that adds one adds there, and a row of a clip's list of
-/// patterns opens its pattern; nothing for any other row or place.
+/// What a row of a page's list does when pressed: the row that adds one adds there, a row of a clip's list of
+/// patterns opens its pattern, and any other row opens what it lists; nothing for any other place.
 pub fn opened_from_list(details: &UiDetailsDescription, place: &UiCursorPlace) -> UiPageMove {
     let UiCursorPlace::Row(name) = place else {
         return UiPageMove::Nothing;
@@ -193,6 +197,28 @@ pub fn opened_from_list(details: &UiDetailsDescription, place: &UiCursorPlace) -
     match rows.find(|row| row.name() == name) {
         Some(row) if row.is_new_item => UiPageMove::AddRow(place.clone()),
         Some(_) if is_patterns => UiPageMove::Open(UiPageAddress::pattern(name)),
+        Some(_) => UiPageMove::OpenRow(place.clone()),
+        None => UiPageMove::Nothing,
+    }
+}
+
+/// The row that adds to the page's list, where it has one, which A presses from anywhere on the page.
+pub fn adding_row(details: &UiDetailsDescription) -> UiPageMove {
+    let mut rows = details.list.iter().flat_map(|list| &list.rows);
+    let row =
+        rows.find(|row| row.is_new_item).map(|row| UiCursorPlace::Row(row.name().to_string()));
+    row.map_or(UiPageMove::Nothing, UiPageMove::AddRow)
+}
+
+/// `Bksp` on a row of the page's list that names an item: the item taken out of the list; nothing on the row that adds
+/// one.
+pub fn removed_from_list(details: &UiDetailsDescription, place: &UiCursorPlace) -> UiPageMove {
+    let UiCursorPlace::Row(name) = place else {
+        return UiPageMove::Nothing;
+    };
+    let mut rows = details.list.iter().flat_map(|list| &list.rows);
+    match rows.find(|row| row.name() == name) {
+        Some(row) if !row.is_new_item => UiPageMove::RemoveRow(place.clone()),
         _ => UiPageMove::Nothing,
     }
 }

@@ -16,16 +16,14 @@ use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::naming::{copy_name, name_refusal, new_name, MAX_NAME_LENGTH};
 use llamatron_model::objects::pattern::GROUP;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_model::schema::tables::generator_registry::listed_generator;
-use llamatron_session::document::addresses::GeneratorOwner;
 use llamatron_session::document::list_edits::{generator_kinds, Deletion, ItemWords};
 use llamatron_session::document::patterns::{BlankPattern, NEW_PATTERN_SCALE_LENGTH};
 use llamatron_session::document::Document;
-use llamatron_strings::text::errors::{ERR_CANT_DELETE_TITLE, ERR_MAKE_A_GENERATOR_FIRST};
-use llamatron_strings::text::labels::{MSG_NEW_GROUP_BUTTON, MSG_USER_TAB};
+use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;
+use llamatron_strings::text::labels::MSG_NEW_GROUP_BUTTON;
 use llamatron_strings::text::messages::{
-    MSG_ADD_GENERATOR_TITLE, MSG_COPIED_TO, MSG_COPY_GROUP_TITLE, MSG_GROUP_COPIED,
-    MSG_GROUP_TITLE, MSG_NEW_GENERATOR_KIND_TITLE, MSG_NEW_GROUP_PROMPT, MSG_NEW_PATTERN_PROMPT,
+    MSG_COPIED_TO, MSG_COPY_GROUP_TITLE, MSG_GROUP_COPIED, MSG_GROUP_TITLE,
+    MSG_NEW_GENERATOR_KIND_TITLE, MSG_NEW_GROUP_PROMPT, MSG_NEW_PATTERN_PROMPT,
     MSG_NEW_SONG_PROMPT, MSG_RENAME_GROUP_PROMPT,
 };
 use llamatron_strings::text::names::{
@@ -36,7 +34,6 @@ use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_NO_GROUP};
 use llamatron_strings::{fill, named};
 
 use crate::actions::UiActionScope;
-use crate::description::page::UiPageDescription;
 use crate::description::sidebar::UiModeId;
 use crate::description::status::UiStatus;
 use crate::looks::lists::{
@@ -45,7 +42,6 @@ use crate::looks::lists::{
 };
 use crate::subwindows::confirmation::UiConfirmation;
 use crate::window::cursor_place::UiCursorPlace;
-use crate::window::field_edit::refusal_text;
 use crate::window::input::UiKeyRegion;
 use crate::window::page_address::UiPageAddress;
 use crate::window::picker::{UiPicker, UiPickerFrame, UiPickerSubject};
@@ -261,42 +257,6 @@ impl UiWindow {
         match self.session.document.add_listed_generator(&kind) {
             Ok(name) => self.show_added(&name),
             Err(problem) => self.refuse(problem),
-        }
-    }
-
-    /// The row that adds to the page's list, pressed: on a track's, a scene's or a clip's More Generators tab, the
-    /// picker of the generators and chains it may list, as the text UI's, refused in the status where the set has none.
-    pub(crate) fn add_on_page(&mut self) {
-        let document = &self.session.document;
-        let Some(holder) = self.page_address().generator_owner(document.song()) else {
-            return;
-        };
-        let UiPageDescription::Details(page) = &*self.describe_page() else {
-            return;
-        };
-        if page.chosen_tab().is_none_or(|tab| tab.title != MSG_USER_TAB) {
-            return;
-        }
-        let offered = holder.offered(document);
-        if offered.is_empty() {
-            return self.refuse(ERR_MAKE_A_GENERATOR_FIRST.to_string());
-        }
-        let shown = offered.iter().map(|name| listed_generator(document.setlist(), name)).collect();
-        let subject = UiPickerSubject::ListedGenerator(holder, offered);
-        let frame = UiPickerFrame::dialog(MSG_ADD_GENERATOR_TITLE);
-        self.open_picker(UiPicker::of_names(subject, frame, shown, None));
-    }
-
-    /// List a generator or a chain after those a track, a scene or a clip lists, one step of the history, the cursor
-    /// on its row; refused in the status where the holder refuses it.
-    pub(crate) fn list_generator(&mut self, holder: &GeneratorOwner, name: &str) {
-        match holder.list_generator(&mut self.session.document, name) {
-            Ok(()) => {
-                self.record_edit();
-                let row = listed_generator(self.session.document.setlist(), name);
-                self.trail.top_mut().cursor = Some(UiCursorPlace::Row(row));
-            }
-            Err(refused) => self.refuse(refusal_text(&refused)),
         }
     }
 

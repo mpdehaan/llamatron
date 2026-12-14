@@ -162,6 +162,23 @@ function tablesTouch(region: HTMLElement): string[] {
   });
 }
 
+/** A tab's first row sits on its tab box's first line, as every tab's does, with nothing empty above it: the highest
+ * words in the box stand within half a line of the box's top inside its padding, while the box is scrolled to its top.
+ * A drawing alone in its box is measured by its own lines. */
+function firstRowOnFirstLine(glass: HTMLElement): string[] {
+  const box = glass.querySelector<HTMLElement>('.tab-box');
+  if (!box || box.scrollTop > 0) return [];
+  const worded = all(box, '*').filter((element) =>
+    [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').trim() !== ''),
+  );
+  if (worded.length === 0) return [];
+  const style = getComputedStyle(box);
+  const firstLine = box.getBoundingClientRect().top + parseFloat(style.paddingTop);
+  const highest = Math.min(...worded.map((element) => element.getBoundingClientRect().top));
+  const halfLine = parseFloat(style.lineHeight) / 2 || parseFloat(style.fontSize) / 2;
+  return highest - firstLine > halfLine ? [`the tab's first row stands ${Math.round(highest - firstLine)}px below its box's first line`] : [];
+}
+
 /** Rule 7: a name too long for its cell ends in "…" and carries the whole name for the mouse-over. */
 function cutNamesCarryTheirWhole(region: HTMLElement): string[] {
   return all(region, '*')
@@ -336,7 +353,7 @@ export function brokenRules(): string[] {
   const isKeysOnPage = !sidebar.dataset.keysIn && !document.querySelector('.top-bar .cursor');
   const onGlass = everywhere(glass, glass, isKeysOnPage ? MOST_CURSORS : 0);
   const across = [...firstButtonOverGlass(), ...clockOverGlass(), ...stripsLineUp(sidebar)];
-  return [...rowsAlign(glass), ...columnsMeasure(glass), ...onGlass, ...drawn, ...onSidebar, ...across, ...dialogTabsWhole()];
+  return [...rowsAlign(glass), ...columnsMeasure(glass), ...firstRowOnFirstLine(glass), ...onGlass, ...drawn, ...onSidebar, ...across, ...dialogTabsWhole()];
 }
 
 /** The tab box's size and each field's place, by its label, for rule 5. */

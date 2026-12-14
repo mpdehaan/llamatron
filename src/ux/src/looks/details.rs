@@ -262,8 +262,11 @@ fn tab_groups<T: SettingRows + ?Sized>(
         groups.push(UiColumnGroupDescription { columns: vec![column_of(None, top)] });
     }
     let columns = tab.columns.iter().map(|(heading, ids)| column_of(*heading, fields(ids)));
-    let columns = columns.filter(|column| !column.fields.is_empty()).collect();
-    groups.push(UiColumnGroupDescription { columns });
+    let columns: Vec<_> = columns.filter(|column| !column.fields.is_empty()).collect();
+    // A tab of no columns, such as the Mod Matrix's table, has no group, which would stand empty above what it shows.
+    if !columns.is_empty() {
+        groups.push(UiColumnGroupDescription { columns });
+    }
     groups
 }
 
@@ -630,7 +633,10 @@ fn shown_groups(
             ..column_of(shown.heading.as_deref(), fields)
         });
     }
-    groups.push(UiColumnGroupDescription { columns });
+    // A tab of no columns, such as the Mod Matrix's table, has no group, which would stand empty above what it shows.
+    if !columns.is_empty() {
+        groups.push(UiColumnGroupDescription { columns });
+    }
     groups
 }
 

@@ -17,6 +17,7 @@ use llamatron_strings::text::window::ActionTitle;
 
 use crate::window::arrange_edits::UiAfterPattern;
 use crate::window::engine_request::UiFileChoice;
+use crate::window::page_lists::UiAddedPattern;
 use crate::window::UiWindow;
 
 /// A question an edit asks, with what it acts on: how a copy of a scene or a track pasted copies its patterns, whether a track
@@ -53,6 +54,9 @@ pub enum UiQuestion {
     Quit,
     NewSet,
     ResetPart(SoundReset),
+    PatternSource { scene: usize, track: String },
+    ExistingPattern { scene: usize, track: String, names: Vec<String> },
+    NewClipPattern { scene: usize, track: String },
 }
 
 impl UiQuestion {
@@ -83,6 +87,9 @@ impl UiQuestion {
             UiQuestion::Quit => PageName::QUIT,
             UiQuestion::NewSet => MSG_NEW_SET_BUTTON,
             UiQuestion::ResetPart(_) => ActionTitle::RESET_PART,
+            UiQuestion::PatternSource { .. }
+            | UiQuestion::ExistingPattern { .. }
+            | UiQuestion::NewClipPattern { .. } => ActionTitle::ADD_PATTERN,
         }
     }
 }
@@ -129,6 +136,19 @@ impl UiWindow {
             (UiQuestion::Quit, UiReply::Row(row)) => self.answer_quit(*row),
             (UiQuestion::NewSet, UiReply::Yes(_)) => self.start_new_set(),
             (UiQuestion::ResetPart(reset), UiReply::Yes(_)) => self.reset_part(&reset),
+            (UiQuestion::PatternSource { scene, track }, UiReply::Row(row)) => {
+                self.ask_added_pattern(scene, track, *row);
+            }
+            (UiQuestion::ExistingPattern { scene, track, names }, UiReply::Row(row)) => {
+                if let Some(name) = names.get(*row) {
+                    let cell = ArrangeCell { scene, track: &track };
+                    self.add_clip_pattern(cell, UiAddedPattern::Existing(name));
+                }
+            }
+            (UiQuestion::NewClipPattern { scene, track }, UiReply::Yes(name)) => {
+                let cell = ArrangeCell { scene, track: &track };
+                self.add_clip_pattern(cell, UiAddedPattern::New(name.trim()));
+            }
             (question, reply) => self.reply_on_pattern(question, reply),
         }
     }

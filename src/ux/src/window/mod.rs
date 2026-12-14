@@ -21,6 +21,7 @@ pub mod live_page;
 mod opening;
 pub mod page_address;
 pub mod page_cache;
+pub mod page_lists;
 pub mod page_moves;
 pub mod page_trail;
 pub mod pattern_edits;
@@ -36,6 +37,8 @@ pub mod targets;
 mod arrange_edits_tests;
 #[cfg(test)]
 mod dragging_tests;
+#[cfg(test)]
+mod page_lists_tests;
 #[cfg(test)]
 mod pattern_edits_tests;
 #[cfg(test)]
@@ -698,6 +701,9 @@ impl UiWindow {
         if let Some(picker) = &self.picker {
             match picker.row_of(press.target) {
                 Some(row) => return self.choose_in_picker(row),
+                // The second of two clicks on a field whose picker the first opened leaves it open, as ENTER would.
+                None if press.clicks == UiClickCount::Double
+                    && picker.is_anchored_at(press.target) => {}
                 None => self.go_back(),
             }
         } else if let Some(mode) = mode_of(press.target) {
@@ -1165,6 +1171,8 @@ impl UiWindow {
                 visit.cursor = Some(place);
                 self.add_on_page();
             }
+            UiPageMove::OpenRow(place) => self.open_listed(&place),
+            UiPageMove::RemoveRow(place) => self.remove_listed(&place),
         }
         is_done
     }
