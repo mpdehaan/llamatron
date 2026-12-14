@@ -7,7 +7,8 @@
 //! The motor turns the shafts 20 times a second. A pitch class's gears turn its wheels at a ratio of two whole numbers
 //! of teeth, here the pair of at most 110 teeth nearest the tempered ratio, worked out once; each octave up doubles a
 //! wheel's teeth. A wheel is read as a sine with a little of its third harmonic, more on the low wheels and as they age,
-//! and its level spread a little from wheel to wheel by age; both drawn for the instrument.
+//! its level spread from wheel to wheel by age, and, as it ages, worn a little out of round, so that its level rises and
+//! falls once a turn of the wheel; all drawn for the instrument.
 //!
 //! The motor turns every wheel once a sample for the whole instrument, a span of samples at a time
 //! (`oscillators/source.rs`), each wheel that a key held reads, however many keys read it; a bend moves the motor, and so
@@ -35,24 +36,40 @@ const MIDDLE_A: f64 = 69.0;
 const A_HERTZ: f64 = 440.0;
 /// A wheel's third harmonic, as a share of it: on the lowest wheel new and fully aged, falling to none on the highest.
 const NEW_HARMONIC: f64 = 0.02;
-const AGED_HARMONIC: f64 = 0.08;
-/// How far a wheel's level strays at full age, as a share either way.
-const AGED_LEVEL_SPREAD: f64 = 0.2;
+const AGED_HARMONIC: f64 = 0.15;
+/// How far a wheel's level strays at full age, as a share either way, and the most a worn wheel's level rises and falls
+/// over its turn.
+const AGED_LEVEL_SPREAD: f64 = 0.4;
+const AGED_WOBBLE: f64 = 0.15;
 const SEED: u64 = 91;
 /// A wheel's third harmonic turns three times to its once.
 const THIRD_HARMONIC_RATIO: f64 = 3.0;
 
-/// The generator's wheels: each one's frequency, where it stood in its turn as the song began, its level and its third
-/// harmonic's share; the sine they are read from; the motor's clock; and each wheel's sound through the span, as the
-/// scanner passes it on.
+/// The generator's wheels: each one's frequency, where it stood in its turn as the song began, its level, its third
+/// harmonic's share and how far its wear moves its level over a turn; the sine they are read from; the motor's clock;
+/// and each wheel's sound through the span, as the scanner passes it on.
 pub(super) struct Wheels {
     pub(super) hertz: [f64; WHEEL_COUNT],
     pub(super) starts: [f64; WHEEL_COUNT],
     pub(super) levels: [f64; WHEEL_COUNT],
     pub(super) harmonics: [f64; WHEEL_COUNT],
+    wobbles: [f64; WHEEL_COUNT],
     sine: Vec<f32>,
     clock: SourceClock,
-    sounds: [[f64; SOURCE_SPAN]; WHEEL_COUNT],
+    sounds: [[f64; SOURCE_SPAN]; WHEEL_COUNT + 1],
+}
+
+/// A wheel past the generator's last that is always silent, read where a neighbor is missing, so that a read of one
+/// needs no test.
+pub(super) const SILENT_WHEEL: usize = WHEEL_COUNT;
+
+/// What the keys held want of a wheel through a span: nothing, its leak into the pickup below it, or its own sound.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum WheelUse {
+    #[default]
+    Unused,
+    Leaking,
+    Read,
 }
 
 /// The scanner through a span, where it is on: its delay at each sample, in samples, and whether the sound unmoved is
@@ -105,28 +122,49 @@ impl Wheels {
             starts: [0.0; WHEEL_COUNT],
             levels: [1.0; WHEEL_COUNT],
             harmonics,
+            wobbles: [0.0; WHEEL_COUNT],
             sine,
             clock: SourceClock::new(rate, highest),
-            sounds: [[0.0; SOURCE_SPAN]; WHEEL_COUNT],
+            sounds: [[0.0; SOURCE_SPAN]; WHEEL_COUNT + 1],
         }
     }
 
-    /// Turn the wheels through a span, working out the sound of each wheel wanted, through the scanner where it is on.
+    /// Turn the wheels through a span, working out the sound of each wheel used, through the scanner where it is on, and
+    /// the wear of each a key reads, which a leak is too faint to show.
     pub(super) fn run(
         &mut self,
         span: SourceSpan,
-        wanted: &[bool; WHEEL_COUNT],
+        uses: &[WheelUse; WHEEL_COUNT],
         scanner: Option<&ScannerSpan>,
     ) {
         self.clock.run(span);
         let count = span.count.min(SOURCE_SPAN);
-        for wheel in (0..WHEEL_COUNT).filter(|wheel| wanted[*wheel]) {
+        for wheel in (0..WHEEL_COUNT).filter(|wheel| uses[*wheel] != WheelUse::Unused) {
             for place in 0..count {
                 self.sounds[wheel][place] = match scanner {
                     None => self.sound(wheel, self.clock.times[place]),
                     Some(scanner) => self.scanned(wheel, place, scanner),
                 };
             }
+            if self.wobbles[wheel] != 0.0 && uses[wheel] == WheelUse::Read {
+                self.wear(wheel, count);
+            }
+        }
+    }
+
+    /// Move a worn wheel's level through the span as it turns, once a turn, a tooth a cycle: worked out at the span's
+    /// ends and ramped between, as a turn takes hundreds of samples.
+    fn wear(&mut self, wheel: usize, count: usize) {
+        let teeth = LOWEST_TEETH * OCTAVE.powi((wheel / KEYS_AN_OCTAVE) as i32);
+        let at = |seconds: f64| {
+            let turn = ((self.hertz[wheel] * seconds + self.starts[wheel]) / teeth).rem_euclid(1.0);
+            1.0 + self.wobbles[wheel] * super::super::read(&self.sine, turn * TABLE_SIZE as f64)
+        };
+        let last = count.saturating_sub(1);
+        let (first, end) = (at(self.clock.times[0]), at(self.clock.times[last]));
+        for place in 0..count {
+            let along = if last == 0 { 0.0 } else { place as f64 / last as f64 };
+            self.sounds[wheel][place] *= first + (end - first) * along;
         }
     }
 
@@ -160,13 +198,14 @@ impl Wheels {
         self.sounds[wheel][self.clock.place(at)]
     }
 
-    /// Draw where each wheel stood as the song began, and its level's spread at an age, for an instrument.
+    /// Draw where each wheel stood as the song began, and its level's spread and its wear at an age, for an instrument.
     pub(super) fn seed(&mut self, seed: u64, age: f64) {
         let mut random = Random::new(SEED.wrapping_add(seed));
         for wheel in 0..WHEEL_COUNT {
             self.starts[wheel] = random.uniform();
             self.levels[wheel] = 1.0 + age * AGED_LEVEL_SPREAD * random.between(-1.0, 1.0);
         }
+        self.wobbles = std::array::from_fn(|_| age * AGED_WOBBLE * random.uniform());
     }
 
     /// The wheel a key's footage reads, a number of semitones above the key: beyond either end of the generator it folds

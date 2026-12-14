@@ -7,7 +7,7 @@
 use rustfft::num_complex::Complex;
 use rustfft::FftPlanner;
 
-use super::DECIBELS_A_POWER_DECADE;
+use super::{DECIBELS_A_POWER_DECADE, HALF, OCTAVE};
 
 /// The smallest energy a ratio is taken of, so that silence divides by nothing.
 const SMALLEST_ENERGY: f64 = 1e-30;
@@ -66,4 +66,35 @@ pub(crate) fn harmonic_decibels(
         * (energy_near(fundamental * harmonic).max(SMALLEST_ENERGY)
             / energy_near(fundamental).max(SMALLEST_ENERGY))
         .log10()
+}
+
+/// The lowest third-octave band's center in hertz, and how many bands reach up to the top of hearing.
+const LOWEST_BAND_HERTZ: f64 = 63.0;
+const BANDS: usize = 24;
+const BANDS_AN_OCTAVE: f64 = 3.0;
+
+/// The shape of a second of sound's spectrum: each third octave's energy from 63 Hz up, in decibels against the whole,
+/// the last `rate` samples read through a raised-cosine window, one bin a hertz.
+pub(crate) fn band_decibels(samples: &[f64], rate: usize) -> Vec<f64> {
+    let second = &samples[samples.len() - rate..];
+    let mut bins: Vec<Complex<f64>> = second
+        .iter()
+        .enumerate()
+        .map(|(place, sample)| {
+            let window = HALF - HALF * (std::f64::consts::TAU * place as f64 / rate as f64).cos();
+            Complex::new(sample * window, 0.0)
+        })
+        .collect();
+    FftPlanner::new().plan_fft_forward(rate).process(&mut bins);
+    let whole: f64 = bins[1..rate / 2].iter().map(|bin| bin.norm_sqr()).sum();
+    let edge = OCTAVE.powf(HALF / BANDS_AN_OCTAVE);
+    (0..BANDS)
+        .map(|band| {
+            let center = LOWEST_BAND_HERTZ * OCTAVE.powf(band as f64 / BANDS_AN_OCTAVE);
+            let (low, high) = ((center / edge) as usize, ((center * edge) as usize).min(rate / 2));
+            let energy: f64 = bins[low..high].iter().map(|bin| bin.norm_sqr()).sum();
+            DECIBELS_A_POWER_DECADE
+                * (energy.max(SMALLEST_ENERGY) / whole.max(SMALLEST_ENERGY)).log10()
+        })
+        .collect()
 }

@@ -16,8 +16,8 @@
 //!
 //! A flip-flop's square is band-limited at its edges by the four-sample polyBLEP (`dsp/blep.rs`). The near-saw is the
 //! staircase of a note's square and its upper octaves at halving levels, `sq(f) + sq(2f)/2 + sq(4f)/4 + sq(8f)/8`,
-//! sixteen steps a cycle, each octave above the top octave missing as it is on the instrument. The six sections mix
-//! staircases and squares at 16', 8' and 4' into two formant paths, bowed and blown, a peak and a high cut each, which
+//! sixteen steps a cycle, each octave above the top octave missing as it is on the instrument. Each of the six sections
+//! mixes staircases and squares at 16', 8' and 4' of its own through a formant of its own, a peak and a high cut, which
 //! Brightness opens. Each key gates its tone through a contour of its own, Crescendo rising and Sustain falling after
 //! the key is let go; a key opens wherever its tone stands, with a soft click Age makes louder. Age also lets the
 //! masters drift slowly and the dividers wobble.
@@ -48,25 +48,15 @@ const TOP_HIGHEST_KEY: i64 = TOP_LOWEST_KEY + KEYS_AN_OCTAVE as i64 - 1;
 /// How many halvings a pitch class's dividers count, from its top-octave tone down to the 16' of MIDI's lowest key.
 const HALVINGS: usize = 12;
 /// How many halvings each square stands below the note's own 8' tone, from the 16' down to the last of the 4'
-/// staircase's octaves, and how many octaves a staircase sums.
+/// staircase's octaves, and each octave's level in a staircase, halving.
 const SQUARES: usize = 6;
-const STAIR_STEPS: usize = 4;
+const STAIR_LEVELS: [f64; 4] = [1.0, 0.5, 0.25, 0.125];
 /// A staircase's peak, `1 + 1/2 + 1/4 + 1/8`, which brings it to full scale.
 const STAIR_PEAK: f64 = 1.875;
 /// The footages a section draws on, each a place among the squares: 16', 8' and 4'.
 const FOOTAGES: usize = 3;
 /// How loud the sections sound together, against full scale.
 const LEVEL: f64 = 0.32;
-/// The formant paths: their peaks' centers in hertz, Qs and gains, and their high cuts' corners at no Brightness and
-/// at full.
-const BOWED_PEAK_HERTZ: f64 = 1_400.0;
-const BOWED_PEAK_Q: f64 = 1.0;
-const BOWED_PEAK_GAIN: f64 = 2.0;
-const BOWED_CUT_HERTZ: (f64, f64) = (2_500.0, 12_000.0);
-const BLOWN_PEAK_HERTZ: f64 = 950.0;
-const BLOWN_PEAK_Q: f64 = 1.4;
-const BLOWN_PEAK_GAIN: f64 = 2.5;
-const BLOWN_CUT_HERTZ: (f64, f64) = (1_500.0, 8_000.0);
 const CUT_Q: f64 = std::f64::consts::FRAC_1_SQRT_2;
 /// How far Brightness moves the formants' centers, from this share of themselves to its reciprocal.
 const FORMANT_SWING: f64 = 0.8;
@@ -95,40 +85,100 @@ const MASTERS: usize = 2;
 const FLIP_FLOP_DUTY: f64 = 0.5;
 const SEED: u64 = 1_970;
 
-/// How a section is voiced: its staircases and its squares at 16', 8' and 4', and the formant path it goes through.
+/// A section's formant: its peak's center in hertz, its Q and its gain, and its high cut's corner in hertz at no
+/// Brightness and at full.
+struct FormantShape {
+    peak_hertz: f64,
+    quality: f64,
+    gain: f64,
+    cut_hertz: (f64, f64),
+}
+
+/// How a section is voiced: its staircases and its squares at 16', 8' and 4', and its formant.
 struct SectionVoicing {
     stairs: [f64; FOOTAGES],
     squares: [f64; FOOTAGES],
-    path: FormantPath,
+    formant: FormantShape,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum FormantPath {
-    Bowed,
-    Blown,
-}
-
-/// Violin, Viola, Cello, Bass, Horn and Trumpet: the violins' 8' and 4' staircases, the violas' 8' with a little 16',
-/// the cellos' 16' over 8', the basses' 16' staircase and square through the darker path, the horns' hollow squares and
-/// the trumpets' staircases with a square, both through it too.
+/// Violin, Viola, Cello, Bass, Horn and Trumpet, each through its own formant, as each section of the instrument had its
+/// own filter: the violins' 8' and 4' staircases with a bright peak near 3 kHz; the violas' 8' with a little 16',
+/// peaking near 1.8 kHz; the cellos' 16' over 8', darker, near 550 Hz; the basses' 16' staircase and square, darker
+/// still, its peak near 220 Hz and its top cut low, a tone of its own and not the cello an octave down; the horns'
+/// hollow squares, mellow, near 480 Hz under a low cut; and the trumpets' staircases with a square through a narrow,
+/// strong peak at 1.2 kHz, nasal and brassy.
 const VOICINGS: [SectionVoicing; SECTION_COUNT] = [
-    SectionVoicing { stairs: [0.0, 1.0, 0.6], squares: [0.0; FOOTAGES], path: FormantPath::Bowed },
-    SectionVoicing { stairs: [0.3, 1.0, 0.0], squares: [0.0; FOOTAGES], path: FormantPath::Bowed },
-    SectionVoicing { stairs: [1.0, 0.5, 0.0], squares: [0.0; FOOTAGES], path: FormantPath::Bowed },
-    SectionVoicing { stairs: [0.5, 0.0, 0.0], squares: [0.7, 0.0, 0.0], path: FormantPath::Blown },
-    SectionVoicing { stairs: [0.0; FOOTAGES], squares: [0.0, 1.0, 0.3], path: FormantPath::Blown },
-    SectionVoicing { stairs: [0.0, 1.0, 0.5], squares: [0.0, 0.3, 0.0], path: FormantPath::Blown },
+    SectionVoicing {
+        stairs: [0.0, 1.0, 0.6],
+        squares: [0.0; FOOTAGES],
+        formant: FormantShape {
+            peak_hertz: 3_000.0,
+            quality: 1.4,
+            gain: 2.5,
+            cut_hertz: (5_000.0, 15_000.0),
+        },
+    },
+    SectionVoicing {
+        stairs: [0.45, 1.0, 0.0],
+        squares: [0.0; FOOTAGES],
+        formant: FormantShape {
+            peak_hertz: 1_800.0,
+            quality: 0.9,
+            gain: 2.0,
+            cut_hertz: (2_800.0, 10_000.0),
+        },
+    },
+    SectionVoicing {
+        stairs: [1.0, 0.5, 0.0],
+        squares: [0.0; FOOTAGES],
+        formant: FormantShape {
+            peak_hertz: 550.0,
+            quality: 1.0,
+            gain: 2.4,
+            cut_hertz: (1_800.0, 6_000.0),
+        },
+    },
+    SectionVoicing {
+        stairs: [0.5, 0.0, 0.0],
+        squares: [0.7, 0.0, 0.0],
+        formant: FormantShape {
+            peak_hertz: 220.0,
+            quality: 0.9,
+            gain: 2.0,
+            cut_hertz: (900.0, 3_000.0),
+        },
+    },
+    SectionVoicing {
+        stairs: [0.0; FOOTAGES],
+        squares: [0.0, 1.0, 0.3],
+        formant: FormantShape {
+            peak_hertz: 480.0,
+            quality: 1.3,
+            gain: 2.5,
+            cut_hertz: (1_200.0, 4_000.0),
+        },
+    },
+    SectionVoicing {
+        stairs: [0.0, 1.0, 0.3],
+        squares: [0.0, 0.6, 0.0],
+        formant: FormantShape {
+            peak_hertz: 1_200.0,
+            quality: 4.0,
+            gain: 5.0,
+            cut_hertz: (2_800.0, 8_000.0),
+        },
+    },
 ];
 
-/// How much of each footage's staircase and square one formant path takes, from the sections' levels together.
+/// How much of each footage's staircase and square a section takes, from its level among the sections together.
 #[derive(Clone, Copy, Default)]
-struct PathMix {
+struct FootageMix {
     stairs: [f64; FOOTAGES],
     squares: [f64; FOOTAGES],
 }
 
-impl PathMix {
-    /// What the path takes of a sample's footages.
+impl FootageMix {
+    /// What the section takes of a sample's footages.
     #[inline]
     fn of(&self, stairs: &[f64; FOOTAGES], squares: &[f64; SQUARES]) -> f64 {
         (0..FOOTAGES)
@@ -139,14 +189,24 @@ impl PathMix {
     }
 }
 
-/// A formant path's peak and high cut.
+/// A section as the instrument plays it: its share of the sections together, what it takes of each footage, and its
+/// formant.
+#[derive(Clone, Copy)]
+struct SectionSound {
+    share: f64,
+    mix: FootageMix,
+    formant: Formant,
+}
+
+/// A section's formant as the instrument plays it: its peak, its gain there, and its high cut.
 #[derive(Clone, Copy)]
 struct Formant {
     peak: SvfCoefficients,
+    gain: f64,
     cut: SvfCoefficients,
 }
 
-/// A formant path's own filters in one voice.
+/// A section's formant filters in one voice.
 #[derive(Clone, Copy, Default)]
 struct FormantFilters {
     peak: Svf,
@@ -155,18 +215,17 @@ struct FormantFilters {
 
 impl FormantFilters {
     #[inline]
-    fn process(&mut self, input: f64, formant: &Formant, gain: f64) -> f64 {
+    fn process(&mut self, input: f64, formant: &Formant) -> f64 {
         let band = self.peak.process(input, &formant.peak).band * formant.peak.damping;
-        self.cut.process(input + (gain - 1.0) * band, &formant.cut).low
+        self.cut.process(input + (formant.gain - 1.0) * band, &formant.cut).low
     }
 }
 
-/// What one key remembers: its contour, its formant filters and its click's noise.
+/// What one key remembers: its contour, each section's formant filters and its click's noise.
 #[derive(Clone, Copy, Default)]
 pub(crate) struct StringyState {
     contour: f64,
-    bowed: FormantFilters,
-    blown: FormantFilters,
+    formants: [FormantFilters; SECTION_COUNT],
     noise: u64,
 }
 
@@ -183,10 +242,7 @@ struct Master {
 pub struct Stringy {
     masters: [Master; MASTERS],
     master_count: usize,
-    bowed_mix: PathMix,
-    blown_mix: PathMix,
-    bowed: Formant,
-    blown: Formant,
+    sections: [SectionSound; SECTION_COUNT],
     rise_share: f64,
     fall_share: f64,
     age: f64,
@@ -251,31 +307,30 @@ fn top_cycles(master: &Master, top: usize, drifted: f64, wobble: f64) -> f64 {
 impl Stringy {
     /// Stringy from its settings, at a sample rate, its masters' counters at rest until the instrument seeds them.
     pub(crate) fn compiled(settings: &StringyOscillators, rate: f64) -> Stringy {
-        let shares = SECTIONS.map(|section| settings.share_of(section));
-        let together = shares.iter().sum::<f64>().max(1.0);
-        let mut bowed_mix = PathMix::default();
-        let mut blown_mix = PathMix::default();
-        for (voicing, share) in VOICINGS.iter().zip(shares) {
-            let mix = match voicing.path {
-                FormantPath::Bowed => &mut bowed_mix,
-                FormantPath::Blown => &mut blown_mix,
-            };
-            for footage in 0..FOOTAGES {
-                mix.stairs[footage] += voicing.stairs[footage] * share / together / STAIR_PEAK;
-                mix.squares[footage] += voicing.squares[footage] * share / together;
-            }
-        }
+        let levels = SECTIONS.map(|section| settings.share_of(section));
+        let together = levels.iter().sum::<f64>().max(1.0);
         let brightness = settings.share_of(&BRIGHTNESS);
-        let formant = |center: f64, quality: f64, (dark, bright): (f64, f64)| {
-            let moved = center * FORMANT_SWING.powf(1.0 - 2.0 * brightness);
-            Formant {
-                peak: SvfCoefficients::new(integrator_gain(moved, rate), 1.0 / quality),
-                cut: SvfCoefficients::new(
-                    integrator_gain(dark + (bright - dark) * brightness, rate),
-                    1.0 / CUT_Q,
-                ),
+        let sections = std::array::from_fn(|place| {
+            let (voicing, share) = (&VOICINGS[place], levels[place] / together);
+            let shape = &voicing.formant;
+            let (dark, bright) = shape.cut_hertz;
+            let center = shape.peak_hertz * FORMANT_SWING.powf(1.0 - 2.0 * brightness);
+            SectionSound {
+                share,
+                mix: FootageMix {
+                    stairs: voicing.stairs.map(|level| level * share / STAIR_PEAK),
+                    squares: voicing.squares.map(|level| level * share),
+                },
+                formant: Formant {
+                    peak: SvfCoefficients::new(integrator_gain(center, rate), 1.0 / shape.quality),
+                    gain: shape.gain,
+                    cut: SvfCoefficients::new(
+                        integrator_gain(dark + (bright - dark) * brightness, rate),
+                        1.0 / CUT_Q,
+                    ),
+                },
             }
-        };
+        });
         let detune_cents = settings.get(&DETUNE) as f64 / TENTHS_A_CENT;
         let master_count = if detune_cents > 0.0 { MASTERS } else { 1 };
         let share = 1.0 / master_count as f64;
@@ -292,10 +347,7 @@ impl Stringy {
         Stringy {
             masters: [master(1.0), master(OCTAVE.powf(detune_cents / CENTS_AN_OCTAVE))],
             master_count,
-            bowed_mix,
-            blown_mix,
-            bowed: formant(BOWED_PEAK_HERTZ, BOWED_PEAK_Q, BOWED_CUT_HERTZ),
-            blown: formant(BLOWN_PEAK_HERTZ, BLOWN_PEAK_Q, BLOWN_CUT_HERTZ),
+            sections,
             rise_share: contour_share(&CRESCENDO, RISE_SPANS),
             fall_share: contour_share(&SUSTAIN, FALL_SPANS),
             age: settings.share_of(&AGE),
@@ -415,7 +467,11 @@ impl Stringy {
         let squares = self.squares(divided, self.dividers.clock.place(note.at));
         let voice = &mut state.stringy;
         let stairs: [f64; FOOTAGES] = std::array::from_fn(|footage| {
-            (0..STAIR_STEPS).map(|step| squares[footage + step] / OCTAVE.powi(step as i32)).sum()
+            STAIR_LEVELS
+                .iter()
+                .enumerate()
+                .map(|(step, level)| squares[footage + step] * level)
+                .sum()
         });
         let click = if note.seconds < CLICK_LENGTH_SECONDS && self.age > 0.0 {
             let noise = signed_draw(&mut voice.noise, CLICK_SEED);
@@ -423,10 +479,14 @@ impl Stringy {
         } else {
             0.0
         };
-        let bowed = self.bowed_mix.of(&stairs, &squares) + click;
-        let blown = self.blown_mix.of(&stairs, &squares);
-        let sounded = voice.bowed.process(bowed, &self.bowed, BOWED_PEAK_GAIN)
-            + voice.blown.process(blown, &self.blown, BLOWN_PEAK_GAIN);
+        let mut sounded = 0.0;
+        for (section, filters) in self.sections.iter().zip(&mut voice.formants) {
+            if section.share == 0.0 {
+                continue;
+            }
+            let input = section.mix.of(&stairs, &squares) + click * section.share;
+            sounded += filters.process(input, &section.formant);
+        }
         let released = note.released.is_some_and(|released| note.seconds >= released);
         let (target, share) =
             if released { (0.0, self.fall_share) } else { (1.0, self.rise_share) };
@@ -625,5 +685,54 @@ mod tests {
         let ended = heard[0].1.expect("the key ends") as f64 / RATE;
         let slack = 1.1;
         assert!(ended > released && ended < released + sustain_seconds * slack, "{ended}");
+    }
+
+    /// The shape of a section's spectrum alone at full, the rest at none: a second of the keys given held together,
+    /// by third octaves.
+    fn section_alone(section: usize, pitches: &[i64]) -> Vec<f64> {
+        let pairs: Vec<(&str, Data)> = SECTIONS
+            .iter()
+            .enumerate()
+            .map(|(place, setting)| {
+                let full = 100;
+                (setting.name(), Data::whole(if place == section { full } else { 0 }))
+            })
+            .collect();
+        let keys: Vec<Held> = pitches.iter().map(|pitch| Held::from(*pitch, 0)).collect();
+        let heard = played(&mut stringy(&pairs), &keys, 2 * SECOND);
+        let together: Vec<f64> = (0..2 * SECOND)
+            .map(|place| heard.iter().map(|(samples, _)| samples[place]).sum())
+            .collect();
+        crate::dsp::spectrum::band_decibels(&together, SECOND)
+    }
+
+    /// Every section sounds its own: alone, a held A3 and a C major chord from each differ from every other section's
+    /// by more than 5 dB on average over the third octaves either sounds in (down to 40 dB under the whole), as each
+    /// section's own footages and formant make them. Through two formant paths the sections shared, the horns and the
+    /// trumpets were 2.3 dB apart on the chord, the violins and the trumpets 3.8 on A3.
+    #[test]
+    fn every_section_sounds_its_own() {
+        let (major_third, fifth) = (4, 7);
+        let least_apart = 5.0;
+        let heard_from = -40.0;
+        for pitches in [vec![A_BELOW], vec![MIDDLE_C, MIDDLE_C + major_third, MIDDLE_C + fifth]] {
+            let shapes: Vec<Vec<f64>> =
+                (0..SECTION_COUNT).map(|section| section_alone(section, &pitches)).collect();
+            for (first, shape) in shapes.iter().enumerate() {
+                for (second, other) in shapes.iter().enumerate().skip(first + 1) {
+                    let heard: Vec<f64> = shape
+                        .iter()
+                        .zip(other)
+                        .filter(|(one, two)| one.max(**two) > heard_from)
+                        .map(|(one, two)| one.max(heard_from) - two.max(heard_from))
+                        .collect();
+                    let apart = (heard.iter().map(|gap| gap * gap).sum::<f64>()
+                        / heard.len() as f64)
+                        .sqrt();
+                    let names = (SECTIONS[first].name(), SECTIONS[second].name());
+                    assert!(apart > least_apart, "{names:?} on {pitches:?}: {apart:.1} dB");
+                }
+            }
+        }
     }
 }

@@ -5,9 +5,11 @@
 //!
 //! A wheel's turn is a function of the motor's time alone, from where the instrument's seed set it as the song began,
 //! so that every key reading a wheel reads the same wheel, as every key's contacts on the real instrument close on the
-//! same busbar. Each key closes its nine contacts at moments a little apart, as Key Click spreads them, with a short
-//! burst of noise; each drawbar steps through its nine stops about 3 dB apart, moved by the Mod Matrix and smoothed.
-//! Each wheel's pickup also hears the next wheel faintly (Leakage). The percussion is a decaying copy of the key's
+//! same busbar. Each key closes its nine contacts at moments a little apart, as Key Click spreads them, each contact
+//! bouncing a moment as it closes and chopping its footage, with a short burst of noise; the bouncing contacts are
+//! after setBfree's key click (`src/tonegen.c`, GPL-2.0-or-later). Each drawbar steps through its nine stops about
+//! 3 dB apart, moved by the Mod Matrix and smoothed. Each footage also hears faintly (Leakage) the next wheel, which
+//! its pickup hears, and the footages either side of it on the key's wiring. The percussion is a decaying copy of the key's
 //! second or third harmonic, struck only when every other key was up. The vibrato scanner sweeps a short delay at
 //! about 7 Hz, its sweep a function of the song's time, the instrument's one scanner, read exactly from the wheels;
 //! its chorus settings mix the swept sound with the unmoved. The wheels are turned once a sample for the whole
@@ -18,7 +20,7 @@ use llamatron_core::editing::described::HasSettings;
 use super::settings::{
     OrganOscillators, Percussion, PercussionDecay, PercussionHarmonic, PercussionVolume, Scanner,
 };
-use super::wheels::{ScannerSpan, Wheels, WHEEL_COUNT};
+use super::wheels::{ScannerSpan, WheelUse, Wheels, SILENT_WHEEL, WHEEL_COUNT};
 use super::{
     DECAY, DRAWBARS, HARMONIC, KEY_CLICK, LEAKAGE, PERCUSSION, VIBRATO, VOLUME, WHEEL_AGE,
 };
@@ -28,8 +30,13 @@ use crate::synth::oscillators::{
     free_phase, type_move, OscillatorSample, OscillatorState, SampledNote,
 };
 
-/// How many drawbars the Organ has.
+/// How many drawbars the Organ has, and how many keys MIDI has, each with its footages' wheels.
 pub(crate) const DRAWBAR_COUNT: usize = 9;
+const KEY_COUNT: usize = 128;
+/// A key's wheels: its footages', from 16' to 1', with the silent wheel at either end, so that each footage has a
+/// neighbor on the wiring either side.
+const ENDS: usize = 2;
+const KEY_WHEELS: usize = DRAWBAR_COUNT + ENDS;
 /// Each drawbar's footage, in semitones above the key: 16', 5⅓', 8', 4', 2⅔', 2', 1⅗', 1⅓' and 1'.
 const FOOTAGE_SEMITONES: [i64; DRAWBAR_COUNT] = [-12, 7, 0, 12, 19, 24, 28, 31, 36];
 /// A drawbar's last stop, and the decibels between stops.
@@ -39,13 +46,15 @@ const DECIBELS_A_STOP: f64 = 3.0;
 const DRAWBAR_GLIDE_SECONDS: f64 = 0.01;
 /// How loud the drawbars sound together, against full scale.
 const LEVEL: f64 = 0.18;
-/// How loud the next wheel leaks into each pickup at full Leakage: 40 dB under.
-const MOST_LEAKAGE: f64 = 0.01;
-/// The longest a key's contacts take to close one after another at full Key Click, in seconds, and its noise's level
-/// and how fast it dies.
+/// How loud each neighbor leaks into a footage at full Leakage, 30 dB under: the next wheel into its pickup, and the
+/// footages either side of it on the key's wiring into its busbar.
+const MOST_LEAKAGE: f64 = 0.03;
+/// The longest a key's contacts take to close one after another at full Key Click, in seconds; the shortest and the
+/// longest a contact bounces once it closes, at full Key Click; and its noise's level and how fast it dies.
 const MOST_CONTACT_SPREAD: f64 = 0.004;
-const CLICK_LEVEL: f64 = 0.25;
-const CLICK_SECONDS: f64 = 0.0015;
+const BOUNCE_SECONDS: (f64, f64) = (0.0004, 0.002);
+const CLICK_LEVEL: f64 = 0.6;
+const CLICK_SECONDS: f64 = 0.0025;
 const CLICK_LENGTH_SECONDS: f64 = 0.01;
 const CLICK_SEED: u64 = 0xC11C_4B5E;
 /// The percussion: its harmonics in semitones above the key, its times to fall 60 dB, and its levels, Normal and Soft.
@@ -88,12 +97,13 @@ pub enum KeysDown {
     OthersHeld,
 }
 
-/// What one key remembers: each drawbar's smoothed level; when each contact closes; its percussion's level; and its
-/// click's noise.
+/// What one key remembers: each drawbar's smoothed level; when each contact closes and stops bouncing; its percussion's
+/// level; and its click's noise.
 #[derive(Clone, Copy, Default)]
 pub(crate) struct OrganState {
     drawbars: [f64; DRAWBAR_COUNT],
     contacts: [f64; DRAWBAR_COUNT],
+    bounces: [f64; DRAWBAR_COUNT],
     percussion: f64,
     noise: u64,
 }
@@ -103,6 +113,8 @@ pub struct Organ {
     stops: [f64; DRAWBAR_COUNT],
     /// Each drawbar's level at its stop, worked out once, as nothing but the Mod Matrix moves it while a key sounds.
     levels: [f64; DRAWBAR_COUNT],
+    /// The wheel each key's footages read, worked out once, the silent wheel either side.
+    footages: [[usize; KEY_WHEELS]; KEY_COUNT],
     percussion: Option<PercussionVoicing>,
     key_click: f64,
     leakage: f64,
@@ -168,6 +180,14 @@ impl Organ {
             wheels: Wheels::new(wheel_age, rate),
             stops,
             levels: stops.map(stop_level),
+            footages: std::array::from_fn(|key| {
+                std::array::from_fn(|place| match place.checked_sub(1) {
+                    Some(footage) if footage < DRAWBAR_COUNT => {
+                        Wheels::of(key as i64, FOOTAGE_SEMITONES[footage])
+                    }
+                    _ => SILENT_WHEEL,
+                })
+            }),
             percussion,
             key_click: settings.share_of(&KEY_CLICK),
             leakage: settings.share_of(&LEAKAGE) * MOST_LEAKAGE,
@@ -183,13 +203,19 @@ impl Organ {
         self.wheels.seed(seed, self.wheel_age);
     }
 
-    /// Set a key going as its note begins: its drawbars where they stand, and the moments its contacts close, drawn from
-    /// the note's random number.
+    /// Set a key going as its note begins: its drawbars where they stand, and the moments its contacts close and stop
+    /// bouncing, drawn from the note's random number.
     pub(crate) fn free_run(&self, state: &mut OscillatorState, random: f64) {
         let key = &mut state.organ;
         key.drawbars = self.levels;
         key.contacts = std::array::from_fn(|place| {
             self.key_click * MOST_CONTACT_SPREAD * free_phase(random, place)
+        });
+        let (shortest, longest) = BOUNCE_SECONDS;
+        key.bounces = std::array::from_fn(|place| {
+            let bounce =
+                shortest + (longest - shortest) * free_phase(random, DRAWBAR_COUNT + place);
+            key.contacts[place] + self.key_click * bounce
         });
         key.noise = random.to_bits() ^ CLICK_SEED;
     }
@@ -203,17 +229,18 @@ impl Organ {
     /// Turn the wheels through a span, each wheel a footage or the percussion of the keys of the pitches given reads,
     /// and the next above each footage's where it leaks, through the scanner where it is on.
     pub(crate) fn run_source(&mut self, span: SourceSpan, keys: impl Iterator<Item = f64>) {
-        let mut wanted = [false; WHEEL_COUNT];
+        let mut uses = [WheelUse::Unused; WHEEL_COUNT];
         for key in keys.map(|pitch| pitch.round() as i64) {
             for semitones in FOOTAGE_SEMITONES {
                 let wheel = Wheels::of(key, semitones);
-                wanted[wheel] = true;
-                if self.leakage > 0.0 && wheel + 1 < WHEEL_COUNT {
-                    wanted[wheel + 1] = true;
+                uses[wheel] = WheelUse::Read;
+                if self.leakage > 0.0 {
+                    let next = (wheel + 1).min(WHEEL_COUNT - 1);
+                    uses[next] = uses[next].max(WheelUse::Leaking);
                 }
             }
             if let Some(percussion) = self.percussion {
-                wanted[Wheels::of(key, percussion.semitones)] = true;
+                uses[Wheels::of(key, percussion.semitones)] = WheelUse::Read;
             }
         }
         let scanner = self.scanner.map(|scanner| ScannerSpan {
@@ -225,17 +252,22 @@ impl Organ {
             }),
             mixes_unmoved: scanner.mixes_unmoved,
         });
-        self.wheels.run(span, &wanted, scanner.as_ref());
+        self.wheels.run(span, &uses, scanner.as_ref());
     }
 
-    /// A footage's sound at a sample of the span: its wheel and, faintly, the wheel above it.
+    /// A footage's sound at a sample of the span, from the wheels of its key's footages with the silent wheel either
+    /// side: its own wheel and, faintly where it leaks, the next wheel, which its pickup hears, and the footages either
+    /// side of it on the key's wiring, which its busbar hears whether their drawbars are out or not.
     #[inline]
-    fn footage(&self, wheel: usize, at: usize) -> f64 {
+    fn footage(&self, wheels: &[usize; KEY_WHEELS], place: usize, at: usize) -> f64 {
+        let wheel = wheels[place + 1];
         let own = self.wheels.at(wheel, at);
-        if self.leakage == 0.0 || wheel + 1 >= WHEEL_COUNT {
+        if self.leakage == 0.0 {
             return own;
         }
-        own + self.leakage * self.wheels.at(wheel + 1, at)
+        let pickup = self.wheels.at(wheel + 1, at);
+        let wiring = self.wheels.at(wheels[place], at) + self.wheels.at(wheels[place + ENDS], at);
+        own + self.leakage * (pickup + wiring)
     }
 
     #[inline]
@@ -245,6 +277,7 @@ impl Organ {
         note: SampledNote,
     ) -> OscillatorSample {
         let key = note.pitch.round();
+        let wheels = &self.footages[(key as usize).min(KEY_COUNT - 1)];
         let voice = &mut state.organ;
         let mut sum = 0.0;
         for place in 0..DRAWBAR_COUNT {
@@ -259,8 +292,14 @@ impl Organ {
             if *level == 0.0 || note.seconds < voice.contacts[place] {
                 continue;
             }
-            let wheel = Wheels::of(key as i64, FOOTAGE_SEMITONES[place]);
-            sum += *level * self.footage(wheel, note.at);
+            // A contact bouncing as it closes chops its footage, the click's own sound. After setBfree's key click
+            // (src/tonegen.c), GPL-2.0-or-later.
+            let bounce = if note.seconds < voice.bounces[place] {
+                1.0 - self.key_click * (HALF + HALF * signed_draw(&mut voice.noise, CLICK_SEED))
+            } else {
+                1.0
+            };
+            sum += *level * bounce * self.footage(wheels, place, note.at);
         }
         if let Some(percussion) = self.percussion.filter(|_| voice.percussion > 0.0) {
             let wheel = Wheels::of(key as i64, percussion.semitones);
@@ -536,5 +575,61 @@ mod tests {
         let still = 0.5;
         assert!(off < still, "{off}");
         assert!(v1 > still && v3 > v1, "{v1} {v3}");
+    }
+
+    /// How a setting changes a held A3 with the starting drawbars out, against the setting at none, the other two of
+    /// Key Click, Leakage and Wheel Age at none: Key Click by the note's brightness, its energy above 4 kHz over half a
+    /// second from the key going down, against the whole; the others by the energy of the difference against the
+    /// sound at none, over a second.
+    fn change_decibels(setting: &str, percent: i64) -> f64 {
+        let a3 = 57.0;
+        let heard = |percent: i64| {
+            let mut pairs: Vec<(&str, Data)> = (0..EIGHT_FOOT + 1)
+                .map(|place| (constants::DRAWBARS[place], Data::whole(LAST_STOP as i64)))
+                .collect();
+            pairs.push((setting, Data::whole(percent)));
+            held(&mut organ(&pairs), &[a3], KeysDown::OthersHeld, SECOND)
+        };
+        let energy = |samples: &[f64]| samples.iter().map(|sample| sample * sample).sum::<f64>();
+        if setting != constants::KEY_CLICK {
+            let (moved, none) = (heard(percent), heard(0));
+            let apart: Vec<f64> = moved.iter().zip(&none).map(|(one, two)| one - two).collect();
+            return DECIBELS_A_POWER_DECADE * (energy(&apart) / energy(&none)).log10();
+        }
+        // The key goes down at the middle of a second, where the window reading it is open all the way.
+        let brightness = |samples: Vec<f64>| {
+            let mut second = vec![0.0; SECOND / 2];
+            second.extend(&samples[..SECOND / 2]);
+            let lowest_band = 18;
+            let bands = crate::dsp::spectrum::band_decibels(&second, SECOND);
+            let high: f64 = bands[lowest_band..]
+                .iter()
+                .map(|band| DECIBEL_BASE.powf(band / DECIBELS_A_POWER_DECADE))
+                .sum();
+            DECIBELS_A_POWER_DECADE * high.log10()
+        };
+        brightness(heard(percent)) - brightness(heard(0))
+    }
+
+    /// Key Click, Leakage and Wheel Age each change the sound more at every step of their range, by a measured amount:
+    /// at a quarter and at full, Key Click brightens A3 by 3.8 and 14.5 dB (6 at its start, 40%), Leakage sounds a
+    /// difference 37 and 25 dB under the note, and Wheel Age one 21 and 8 dB under.
+    #[test]
+    fn key_click_leakage_and_wheel_age_change_the_sound_across_their_range() {
+        let steps = [25, 50, 75, 100];
+        let least = [
+            (constants::KEY_CLICK, 3.0, 13.0),
+            (constants::LEAKAGE, -38.0, -26.0),
+            (constants::WHEEL_AGE, -22.0, -9.5),
+        ];
+        for (setting, at_a_quarter, at_full) in least {
+            let changes = steps.map(|percent| change_decibels(setting, percent));
+            let pair = 2;
+            assert!(changes.windows(pair).all(|pair| pair[1] > pair[0]), "{setting}: {changes:?}");
+            assert!(
+                changes[0] > at_a_quarter && changes[steps.len() - 1] > at_full,
+                "{setting}: {changes:?}"
+            );
+        }
     }
 }
