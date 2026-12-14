@@ -1,20 +1,24 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A set file opened in the window, chosen through Open or dropped on it: asked first where the set open has unsaved
+//! A new set started, or a set file opened in the window, chosen through Open or dropped on it: asked first where the set open has unsaved
 //! changes, as the text UI asks; then whatever plays stopped, the set opened as the program opens one at its start, and
 //! the window back on Arrange of its first song, its sidebar and its songs read from it. A file that does not open is
 //! refused in the status, the set open kept.
 
 use std::path::Path;
 
-use llamatron_session::document::LoadedDocument;
+use llamatron_session::document::{Document, LoadedDocument};
 use llamatron_session::program_start::open_at_start;
+use llamatron_strings::text::messages::{
+    MSG_DRAFT_HELD, MSG_STARTED_NEW, MSG_UNSAVED_CONTINUE, MSG_UNSAVED_TITLE,
+};
 
 use crate::description::status::UiStatus;
 use crate::subwindows::confirmation::UiConfirmation;
 use crate::window::input::UiKeyRegion;
 use crate::window::page_trail::UiPageTrail;
+use crate::window::questions::UiQuestion;
 use crate::window::sidebar_state::UiSidebarState;
 use crate::window::UiWindow;
 
@@ -33,18 +37,49 @@ impl UiWindow {
     pub(crate) fn open_set_now(&mut self, path: &str) {
         match open_at_start(Some(Path::new(path))) {
             Ok(LoadedDocument { document, note }) => {
-                self.session.preview.stop();
-                self.session.transport.stop_all();
-                self.session.document = document;
-                self.trail = UiPageTrail::at_arrange();
-                self.sidebar = UiSidebarState::default();
-                self.give_keys(UiKeyRegion::Page);
+                self.take_set(document);
                 self.notice = note.map_or_else(UiStatus::default, UiStatus::new);
             }
             Err(problem) => {
                 self.notice = UiStatus::from_refusal(problem);
             }
         }
+    }
+
+    /// Start a new set, asking first where the set open has unsaved changes, as the text UI does; refused while the song
+    /// wizard's notes are open.
+    pub(crate) fn new_set(&mut self) {
+        if self.session.is_drafting() {
+            return self.refuse(MSG_DRAFT_HELD.to_string());
+        }
+        if self.session.document.is_dirty() {
+            let lines = vec![MSG_UNSAVED_CONTINUE.to_string()];
+            self.confirm(UiConfirmation::of_question(UiQuestion::NewSet, MSG_UNSAVED_TITLE, lines));
+        } else {
+            self.start_new_set();
+        }
+    }
+
+    /// Start a new set now, the window back on Arrange of its song, the status saying so.
+    pub(crate) fn start_new_set(&mut self) {
+        match Document::new_set() {
+            Ok(document) => {
+                self.take_set(document);
+                self.notice = UiStatus::new(MSG_STARTED_NEW.to_string());
+            }
+            Err(problem) => self.refuse(problem),
+        }
+    }
+
+    /// Hold a set in place of the one open, whatever played of it stopped, the window back on Arrange of its first song,
+    /// its sidebar and its songs read from it.
+    fn take_set(&mut self, document: Document) {
+        self.session.preview.stop();
+        self.session.transport.stop_all();
+        self.session.document = document;
+        self.trail = UiPageTrail::at_arrange();
+        self.sidebar = UiSidebarState::default();
+        self.give_keys(UiKeyRegion::Page);
     }
 }
 

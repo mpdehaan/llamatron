@@ -15,7 +15,7 @@ use llamatron_strings::text::window::{
 use serde::{Deserialize, Serialize};
 
 use crate::actions::{standing, UiActionId, UiActionStanding};
-use crate::keys::constants::{O, Q, S, SLASH, Z};
+use crate::keys::constants::{N, O, Q, S, SLASH, Z};
 use crate::window::UiWindow;
 
 /// A menu: its title, whose items it holds, and its entries in order.
@@ -103,6 +103,7 @@ pub static MENU_BAR: [UiMenu; 5] = [
         title: MSG_WINDOW_MENU_FILE,
         kind: UiMenuKind::Own,
         entries: &[
+            UiMenuEntry::Item(UiActionId::NewSet, Some(UiShortcut::Command(N))),
             UiMenuEntry::Item(UiActionId::Open, Some(UiShortcut::Command(O))),
             UiMenuEntry::Item(UiActionId::Save, Some(UiShortcut::Command(S))),
         ],

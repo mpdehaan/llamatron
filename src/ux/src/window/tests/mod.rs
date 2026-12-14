@@ -905,6 +905,31 @@ fn listen_and_stop_stand_under_every_page_listened_to_and_listen_and_stop() {
     assert!(!buttons.contains(&UiActionId::Listen), "the song's page has nothing to listen to");
 }
 
+/// The light report says which step of the pattern shown plays: none before Listen, a step while the pattern's Listen
+/// plays it, none again once Stop stops it.
+#[test]
+fn the_light_report_says_the_step_of_the_pattern_shown_that_plays() {
+    let mut window = test_window();
+    let pattern = window.session.document.names_of(SetSectionWords::PATTERNS);
+    let pattern = pattern.into_iter().next().expect("the tests' set has a pattern");
+    assert!(window.open(UiPageAddress::Item { mode: UiModeId::Patterns, name: pattern }));
+    assert_eq!(window.lights().playing_step, None, "nothing plays");
+    window.perform(choose(UiActionId::Listen));
+    let step = std::time::Duration::from_millis(WAIT_STEP_MILLISECONDS);
+    let mut is_lit = false;
+    for _ in 0..WAIT_STEPS {
+        is_lit = window.lights().playing_step.is_some();
+        if is_lit {
+            break;
+        }
+        window.tick();
+        std::thread::sleep(step);
+    }
+    assert!(is_lit, "a step of the pattern plays");
+    window.perform(choose(UiActionId::Stop));
+    assert_eq!(window.lights().playing_step, None, "Stop stops it");
+}
+
 /// What shows the keys' cursor in the window's whole description: the page, the sidebar's list, the top bar.
 fn shown_cursors(window: &mut UiWindow) -> (bool, bool, Option<UiActionId>) {
     window.described = UiDescribedRegions::default();

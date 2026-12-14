@@ -8,7 +8,9 @@ use std::collections::HashSet;
 use llamatron_strings::named;
 use llamatron_strings::text::about::MSG_ABOUT_TITLE;
 use llamatron_strings::text::fill;
-use llamatron_strings::text::labels::{PageName, MSG_EXPORT_CATEGORIES, MSG_MIDI_EXPORT_CHOICES};
+use llamatron_strings::text::labels::{
+    PageName, MSG_EXPORT_CATEGORIES, MSG_MIDI_EXPORT_CHOICES, MSG_NEW_SET_BUTTON,
+};
 use llamatron_strings::text::window::{
     ActionTitle, MSG_WINDOW_MENU_APP, MSG_WINDOW_MENU_EDIT, MSG_WINDOW_MENU_FILE,
     MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW, MSG_WINDOW_NOT_BUILT, MSG_WINDOW_PIANO_ROLL,
@@ -409,7 +411,8 @@ fn the_menu_bar_holds_only_what_the_user_chose_in_the_trackers_words() {
     assert_eq!(on_bar, expected);
     let [app, file, edit, window, help] = &MENU_BAR;
     assert_eq!(titles(app), [PageName::QUIT], "About is Help's tab");
-    assert_eq!(titles(file), [ActionTitle::OPEN, PageName::SAVE], "Export is the top bar's dialog");
+    let file_items = [MSG_NEW_SET_BUTTON, ActionTitle::OPEN, PageName::SAVE];
+    assert_eq!(titles(file), file_items, "Export is the top bar's dialog");
     let edits = [
         ActionTitle::UNDO,
         ActionTitle::REDO,

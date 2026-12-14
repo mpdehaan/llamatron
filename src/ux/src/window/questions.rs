@@ -11,7 +11,7 @@ use llamatron_session::document::arrangement::CopiedPatterns;
 use llamatron_session::document::clip_slots::ArrangeCell;
 use llamatron_session::document::munging::{Munge, MungeAnswer, NumberQuestion};
 use llamatron_session::document::whole_pattern::{scale_lengths, WholePattern};
-use llamatron_strings::text::labels::PageName;
+use llamatron_strings::text::labels::{PageName, MSG_NEW_SET_BUTTON};
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::window::arrange_edits::UiAfterPattern;
@@ -49,6 +49,8 @@ pub enum UiQuestion {
     NewSong,
     SaveCopy,
     Overwrite,
+    Quit,
+    NewSet,
 }
 
 impl UiQuestion {
@@ -76,6 +78,8 @@ impl UiQuestion {
             UiQuestion::LoadOver(_) | UiQuestion::ConfirmLoadOver { .. } => ActionTitle::LOAD_OVER,
             UiQuestion::NewSong => ActionTitle::ADD,
             UiQuestion::SaveCopy | UiQuestion::Overwrite => PageName::SAVE,
+            UiQuestion::Quit => PageName::QUIT,
+            UiQuestion::NewSet => MSG_NEW_SET_BUTTON,
         }
     }
 }
@@ -119,6 +123,8 @@ impl UiWindow {
             (UiQuestion::NewSong, UiReply::Yes(name)) => self.add_named_song(name.trim()),
             (UiQuestion::SaveCopy, UiReply::Yes(_)) => self.choose_file(UiFileChoice::SaveAs),
             (UiQuestion::Overwrite, UiReply::Yes(_)) => self.write_in_place(),
+            (UiQuestion::Quit, UiReply::Row(row)) => self.answer_quit(*row),
+            (UiQuestion::NewSet, UiReply::Yes(_)) => self.start_new_set(),
             (question, reply) => self.reply_on_pattern(question, reply),
         }
     }

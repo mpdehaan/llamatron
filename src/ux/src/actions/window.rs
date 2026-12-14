@@ -21,8 +21,8 @@
 
 use llamatron_strings::text::about::MSG_ABOUT_TITLE;
 use llamatron_strings::text::labels::{
-    PageName, MSG_EXPORT_CATEGORIES, MSG_MIDI_EXPORT_CHOICES, MSG_NO_BUTTON, MSG_SAVE_AS_BUTTON,
-    MSG_YES_BUTTON,
+    PageName, MSG_EXPORT_CATEGORIES, MSG_MIDI_EXPORT_CHOICES, MSG_NEW_SET_BUTTON, MSG_NO_BUTTON,
+    MSG_SAVE_AS_BUTTON, MSG_YES_BUTTON,
 };
 use llamatron_strings::text::window::ActionTitle;
 
@@ -55,7 +55,7 @@ const fn exported(id: UiActionId, title: &'static str) -> UiUserAction {
         .doing(|_, _| vec![UiEngineRequest::ChooseFile(UiFileChoice::ExportFolder)])
 }
 
-pub static ACTIONS: [UiUserAction; 37] = [
+pub static ACTIONS: [UiUserAction; 38] = [
     UiUserAction::new(UiActionId::About, MSG_ABOUT_TITLE, &[UiKeyChord::F3]).doing(|window, _| {
         window.open_or_close_help(UiTabId::About);
         Vec::new()
@@ -64,8 +64,10 @@ pub static ACTIONS: [UiUserAction; 37] = [
         window.switch_power();
         Vec::new()
     }),
-    UiUserAction::new(UiActionId::Quit, PageName::QUIT, &[])
-        .doing(|_, _| vec![UiEngineRequest::Quit]),
+    UiUserAction::new(UiActionId::Quit, PageName::QUIT, &[]).doing(|window, _| {
+        window.quit();
+        Vec::new()
+    }),
     UiUserAction::new(UiActionId::Open, ActionTitle::OPEN, &[UiKeyChord::CTRL_O]).doing(
         |window, _| {
             window.choose_file(UiFileChoice::Open);
@@ -78,6 +80,10 @@ pub static ACTIONS: [UiUserAction; 37] = [
             Vec::new()
         },
     ),
+    UiUserAction::new(UiActionId::NewSet, MSG_NEW_SET_BUTTON, &[]).doing(|window, _| {
+        window.new_set();
+        Vec::new()
+    }),
     UiUserAction::new(UiActionId::SaveAs, MSG_SAVE_AS_BUTTON, &[]).doing(|window, _| {
         window.choose_file(UiFileChoice::SaveAs);
         Vec::new()

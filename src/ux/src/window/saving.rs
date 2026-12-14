@@ -5,8 +5,11 @@
 //! its file, first asking where it has none, saving a copy where its file is protected, and before writing over a
 //! file changed elsewhere; Save As asks where through the system's chooser, which itself asks before replacing a
 //! file, and saves a copy there. What a save says stands in the status; why one could not, in a dialog on the glass.
+//! Quit, and the window's close button, ask first where the set has unsaved changes.
 
 use llamatron_session::saving::{protected_copy, typed_set_path, SaveDialog, SaveStep};
+use llamatron_strings::text::labels::MSG_QUIT_BUTTONS;
+use llamatron_strings::text::messages::MSG_QUIT_WITHOUT_SAVING_TITLE;
 
 use crate::description::status::UiStatus;
 use crate::subwindows::confirmation::UiConfirmation;
@@ -14,7 +17,47 @@ use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
 use crate::window::questions::UiQuestion;
 use crate::window::UiWindow;
 
+/// Quit's answers, of the text UI's buttons, before its Cancel, which the picker has of its own; the first quits without
+/// saving.
+const QUIT_ANSWERS: usize = 2;
+const QUIT_WITHOUT_SAVING: usize = 0;
+
 impl UiWindow {
+    /// Quit, asking first where the set has unsaved changes, as the text UI asks: quit without saving, or save and then
+    /// quit; the picker's Cancel keeps the window.
+    pub(crate) fn quit(&mut self) {
+        if !self.session.document.is_dirty() {
+            self.asked.push(UiEngineRequest::Quit);
+            return;
+        }
+        let answers = MSG_QUIT_BUTTONS[..QUIT_ANSWERS].iter().map(|answer| answer.to_string());
+        self.ask_choice(UiQuestion::Quit, MSG_QUIT_WITHOUT_SAVING_TITLE, answers.collect());
+    }
+
+    /// Quit as answered: at once without saving, or once the set is saved, which Save then does.
+    pub(crate) fn answer_quit(&mut self, row: usize) {
+        if row == QUIT_WITHOUT_SAVING {
+            self.asked.push(UiEngineRequest::Quit);
+        } else {
+            self.is_quitting = true;
+            self.save();
+        }
+    }
+
+    /// After an input, while the window quits once the set is saved: quit where it is saved; give quitting up where
+    /// saving stopped short, with no question or chooser left open to answer.
+    pub(crate) fn go_on_quitting(&mut self) {
+        if !self.is_quitting {
+            return;
+        }
+        if !self.session.document.is_dirty() {
+            self.is_quitting = false;
+            self.asked.push(UiEngineRequest::Quit);
+        } else if !self.has_subwindow() && self.choosing.is_none() {
+            self.is_quitting = false;
+        }
+    }
+
     /// Save the set as the session's next step for it says.
     pub(crate) fn save(&mut self) {
         match self.session.save_step() {

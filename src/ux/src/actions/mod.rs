@@ -92,6 +92,7 @@ pub enum UiActionId {
     Export,
     Songs,
     SaveAs,
+    NewSet,
     Yes,
     No,
     Add,

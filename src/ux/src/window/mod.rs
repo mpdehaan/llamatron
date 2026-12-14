@@ -115,7 +115,8 @@ pub enum UiPageInput {
 /// go to, which of the top bar's buttons the keys' cursor is on there (counted from its left), the subwindow open over
 /// the page and, while it is a picker, the picker; what the status tells until the next input, what was last
 /// described of each region, the boot, until it is described, and whether the box's look is switched off; what the
-/// system's chooser was last asked for, and what an input asks of the display engine besides its action's own requests.
+/// system's chooser was last asked for, what an input asks of the display engine besides its action's own requests, and
+/// whether it quits once the set is saved.
 pub struct UiWindow {
     session: SetSession,
     trail: UiPageTrail,
@@ -135,6 +136,7 @@ pub struct UiWindow {
     clipboard: UiArrangeClipboard,
     choosing: Option<UiFileChoice>,
     asked: Vec<UiEngineRequest>,
+    is_quitting: bool,
 }
 
 /// What the window last described of each region, so that a region the same as then is left out.
@@ -175,6 +177,7 @@ impl UiWindow {
             clipboard: UiArrangeClipboard::default(),
             choosing: None,
             asked: Vec::new(),
+            is_quitting: false,
         }
     }
 
@@ -183,6 +186,7 @@ impl UiWindow {
     /// back on.
     pub fn perform(&mut self, input: UiUserInput) -> Vec<UiEngineRequest> {
         let mut requests = self.perform_input(input);
+        self.go_on_quitting();
         requests.append(&mut self.asked);
         requests
     }
@@ -210,7 +214,7 @@ impl UiWindow {
             UiUserInput::Text(entry) => self.type_into(entry),
             UiUserInput::Dropped(UiDroppedFile { path }) => self.open_set_file(path),
             UiUserInput::Chosen(UiChosenPath { path }) => self.take_chosen(path),
-            UiUserInput::Closing => {}
+            UiUserInput::Closing => self.quit(),
         }
         Vec::new()
     }
@@ -376,9 +380,14 @@ impl UiWindow {
         Vec::new()
     }
 
-    /// What moves at the screen's rate: each light of Arrange as the session plays, and the clock.
+    /// What moves at the screen's rate: each light of Arrange as the session plays, the clock, and the playing step of
+    /// the pattern shown.
     pub fn lights(&self) -> UiLightReport {
-        UiLightReport::of(&self.session, &describe_arrange(&self.session.document))
+        let pattern = match self.page_address() {
+            UiPageAddress::Item { mode: UiModeId::Patterns, name } => Some(name.as_str()),
+            _ => None,
+        };
+        UiLightReport::of(&self.session, &describe_arrange(&self.session.document), pattern)
     }
 
     /// Show what went wrong where the window failed, lit in the status as a refusal is, until the next input.

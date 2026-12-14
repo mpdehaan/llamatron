@@ -11,7 +11,9 @@ use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_session::document::Document;
 use llamatron_session::saving::typed_set_path;
 use llamatron_strings::labels::{MSG_NAME_LABEL, MSG_SET_TAB, MSG_SONG_TAB};
-use llamatron_strings::messages::{MSG_NEW_SONG_PROMPT, MSG_PROTECTED_TITLE};
+use llamatron_strings::messages::{
+    MSG_NEW_SONG_PROMPT, MSG_PROTECTED_TITLE, MSG_QUIT_WITHOUT_SAVING_TITLE, MSG_STARTED_NEW,
+};
 use llamatron_strings::text::window::MSG_WINDOW_NEW_SONG_ROW;
 
 use crate::actions::UiActionId;
@@ -65,17 +67,18 @@ fn open_song_choice(reader: &mut UiDescriptionReader) {
     );
 }
 
-/// The set's page shows its Set tab, then its Song tab, Save and Save As standing under the Set tab alone.
+/// The set's page shows its Set tab, then its Song tab, New, Open, Save and Save As standing under the Set tab alone.
 #[test]
 fn the_sets_page_shows_its_set_tab_with_save_and_save_as_then_its_song_tab() {
     let mut reader = UiDescriptionReader::new();
     reader.send(choose(UiActionId::SetSettings));
     assert_eq!(tab_titles(&reader), [MSG_SET_TAB, MSG_SONG_TAB]);
     assert_eq!(reader.chosen_tab(), Some(MSG_SET_TAB));
-    assert_eq!(page_buttons(&reader), [UiActionId::Save, UiActionId::SaveAs]);
+    let buttons = [UiActionId::NewSet, UiActionId::Open, UiActionId::Save, UiActionId::SaveAs];
+    assert_eq!(page_buttons(&reader), buttons);
     assert!(reader.click(MSG_SONG_TAB, UiClickCount::Single));
     assert_eq!(reader.chosen_tab(), Some(MSG_SONG_TAB));
-    assert!(page_buttons(&reader).is_empty(), "Save and Save As stand under the Set tab alone");
+    assert!(page_buttons(&reader).is_empty(), "the set's buttons stand under the Set tab alone");
 }
 
 /// Arrange's gear and the top bar's song each open the set's page on its Song tab: the choice of the current song,
@@ -196,4 +199,63 @@ fn save_as_saves_a_copy_and_a_protected_sets_save_asks_to_save_a_copy() {
         "the copy is the set's file now"
     );
     assert_eq!(window.page_address(), &UiPageAddress::Arrange);
+}
+
+/// Quit, and the window's close button, quit at once where the set has no unsaved changes; where it has, they ask
+/// first: Cancel keeps the window, "Quit without saving" quits, and "Save, then Quit" saves, asking where a new set
+/// goes, and quits once it is saved.
+#[test]
+fn quit_asks_first_where_the_set_has_unsaved_changes_and_saves_then_quits_when_asked() {
+    let mut window = UiWindow::on_set(None).expect("a new set opens");
+    assert_eq!(
+        window.perform(UiUserInput::Closing),
+        [UiEngineRequest::Quit],
+        "a set with no changes quits"
+    );
+    window.session.document.record_edit();
+    let song = window.session.document.current_song_name().to_string();
+    let renamed = window.session.document.rename_named(SetSectionWords::SONGS, &song, NEW_SONG);
+    renamed.expect("the song is renamed");
+    window.session.document.record_edit();
+    for input in [choose(UiActionId::Quit), UiUserInput::Closing] {
+        assert_eq!(window.perform(input), Vec::new(), "unsaved changes ask first");
+        let rows = match &window.subwindow {
+            UiSubwindowDescription::Open { title, .. } => Some(title.clone()),
+            _ => None,
+        };
+        assert_eq!(rows.as_deref(), Some(MSG_QUIT_WITHOUT_SAVING_TITLE));
+        window.perform(key("Escape"));
+        assert!(!window.has_subwindow(), "Cancel keeps the window");
+    }
+    window.perform(choose(UiActionId::Quit));
+    assert_eq!(window.perform(key("Enter")), [UiEngineRequest::Quit], "quit without saving");
+    window.perform(choose(UiActionId::Quit));
+    window.perform(key("ArrowDown"));
+    let asked = window.perform(key("Enter"));
+    assert_eq!(asked, [UiEngineRequest::ChooseFile(UiFileChoice::SaveAs)], "Save asks where");
+    let path = saved_path(NEW_SET_FILE).with_file_name(NEW_SONG);
+    let chosen = UiUserInput::Chosen(UiChosenPath { path: Some(path.display().to_string()) });
+    assert_eq!(window.perform(chosen), [UiEngineRequest::Quit], "saved, then quit");
+}
+
+/// New starts a new set at once where the set open has no unsaved changes; where it has, it asks first, NO keeping the
+/// set and YES starting the new one, the status saying so.
+#[test]
+fn new_starts_a_new_set_asking_first_over_unsaved_changes() {
+    let mut window = test_window();
+    window.perform(choose(UiActionId::NewSet));
+    assert_eq!(window.session.document.path(), None, "a set with no changes gives way at once");
+    assert_eq!(window.notice.text, MSG_STARTED_NEW);
+    let song = window.session.document.current_song_name().to_string();
+    let renamed = window.session.document.rename_named(SetSectionWords::SONGS, &song, NEW_SONG);
+    renamed.expect("the song is renamed");
+    window.session.document.record_edit();
+    window.perform(choose(UiActionId::NewSet));
+    window.perform(key("ArrowRight"));
+    window.perform(key("Enter"));
+    assert!(window.session.document.setlist().song(NEW_SONG).is_some(), "NO keeps the set");
+    window.perform(choose(UiActionId::NewSet));
+    window.perform(key("Enter"));
+    assert!(window.session.document.setlist().song(NEW_SONG).is_none(), "YES starts a new set");
+    assert!(!window.session.document.is_dirty());
 }

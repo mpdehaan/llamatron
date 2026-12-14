@@ -38,6 +38,7 @@ pub enum UiLightState {
 pub struct UiLightReport {
     pub clock_text: String,
     pub lights: Vec<UiLightReading>,
+    pub playing_step: Option<u32>,
 }
 
 /// One light's state.
@@ -49,9 +50,14 @@ pub struct UiLightReading {
 }
 
 impl UiLightReport {
-    /// Every light of Arrange as the session plays, and the clock: where the song is and how long it lasts while it
-    /// plays, else the song's length.
-    pub fn of(session: &SetSession, arrange: &UiArrangeDescription) -> UiLightReport {
+    /// Every light of Arrange as the session plays; the clock: where the song is and how long it lasts while it plays,
+    /// else the song's length; and the step of the pattern shown, where one is, that plays now, in its Listen or in a
+    /// playing clip.
+    pub fn of(
+        session: &SetSession,
+        arrange: &UiArrangeDescription,
+        pattern: Option<&str>,
+    ) -> UiLightReport {
         let playing = UiPlayingNow::of(session);
         let tracks = arrange.tracks().map(|header| UiLightReading {
             light: header.light,
@@ -69,8 +75,17 @@ impl UiLightReport {
             lights.extend(clips);
         }
         let clock_text = session.transport.playing_clock();
-        UiLightReport { clock_text: clock_text.unwrap_or_else(|| song_length(session)), lights }
+        let playing_step = pattern.and_then(|pattern| playing_step(session, pattern));
+        let clock_text = clock_text.unwrap_or_else(|| song_length(session));
+        UiLightReport { clock_text, lights, playing_step }
     }
+}
+
+/// The step of a pattern that plays now: in the pattern's Listen, else in a playing clip that plays it.
+fn playing_step(session: &SetSession, pattern: &str) -> Option<u32> {
+    let step = session.preview.playing_step(pattern);
+    let step = step.or_else(|| session.transport.playing_step(&session.document, pattern))?;
+    u32::try_from(step).ok()
 }
 
 /// The current song's length, as the clock shows it while nothing plays.

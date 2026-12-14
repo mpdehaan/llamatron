@@ -38,19 +38,25 @@ pub fn with_commands<R: Runtime>(builder: Builder<R>, session: UiSessionThread) 
 }
 
 /// The window, shown once the program has started, with the menu bar, the system's chooser and the files dropped on
-/// it, the first of which the window is told of; in a build with the test door, off the visible screen with the door
+/// it, the first of which the window is told of, its close button asking the window first; in a build with the test door, off the visible screen with the door
 /// open.
 pub fn with_window<R: Runtime>(builder: Builder<R>) -> Builder<R> {
     builder
         .plugin(tauri_plugin_dialog::init())
         .on_menu_event(|app, event| choose_menu_item(app, &event))
-        .on_window_event(|window, event| {
-            if let WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) = event {
+        .on_window_event(|window, event| match event {
+            WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) => {
                 if let Some(path) = paths.first() {
                     let path = path.display().to_string();
                     push(window.app_handle(), UiUserInput::Dropped(UiDroppedFile { path }));
                 }
             }
+            // The window asks first where the set has unsaved changes, and quits itself.
+            WindowEvent::CloseRequested { api, .. } => {
+                api.prevent_close();
+                push(window.app_handle(), UiUserInput::Closing);
+            }
+            _ => {}
         })
         .setup(|app| {
             install_menu_bar(app.handle())?;
