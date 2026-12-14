@@ -217,14 +217,16 @@ fn enter_or_a_double_click_on_a_clip_opens_its_page_and_on_an_empty_cell_nothing
     assert!(reader.details().is_some());
 }
 
-/// The names a page must show of its object: the set's own page by its caption.
+/// The names a page must show of its object: the set's own page by its caption, an item by the name its mode's list
+/// shows it by.
 fn names_of(address: &UiPageAddress) -> Vec<&str> {
     match address {
         UiPageAddress::Track { track } => vec![track],
         UiPageAddress::Scene { scene } => vec![scene],
         UiPageAddress::Clip { track, scene } => vec![track, scene],
         UiPageAddress::SetFile => vec![SET_PAGE],
-        UiPageAddress::Song { name } | UiPageAddress::Item { name, .. } => vec![name],
+        UiPageAddress::Song { name } => vec![name],
+        UiPageAddress::Item { mode, name } => vec![mode.label(name)],
         UiPageAddress::Arrange | UiPageAddress::StressTable => Vec::new(),
     }
 }

@@ -534,6 +534,8 @@ pub const MSG_CELL_ROW_LABEL: &str = " Cell";
 pub const MSG_AMOUNT_ROW_LABEL: &str = " Amount";
 pub const MSG_GROOVE_LABEL: &str = "Groove";
 pub const MSG_GROOVE_OFF_OPTION: &str = "(off: no groove here, whatever else chooses one)";
+/// The factory groove that plays straight, as a person reads it wherever it is shown; the file names it "none".
+pub const MSG_NO_GROOVE_LABEL: &str = "no groove";
 pub const MSG_SCALE_PAGE_COMMON: &str = "COMMON";
 pub const MSG_SCALE_PAGE_JAZZ_AND_WORLD: &str = "JAZZ & WORLD";
 pub const MSG_SCALE_GROUP_MODES: &str = "MODES";

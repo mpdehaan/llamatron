@@ -206,6 +206,7 @@ pub enum UiTabId {
     Mixer,
     KeyboardNavigation,
     About,
+    Values,
 }
 
 /// The rows of the tallest tab, so that the tab box keeps its size from tab to tab.

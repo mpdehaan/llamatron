@@ -7,6 +7,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::units::seconds_at;
 use llamatron_model::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
+use llamatron_model::objects::groove_choice::groove_label;
 use llamatron_model::objects::named::{KIND, ROOT};
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::pattern::GROUP;
@@ -205,7 +206,7 @@ impl Document {
                 };
                 let uses = uses_of(self.setlist(), SetSectionWords::GROOVES, &name).len();
                 let cells = vec![
-                    name.clone(),
+                    groove_label(&name).to_string(),
                     from.to_string(),
                     numbers_text(&cells),
                     length,

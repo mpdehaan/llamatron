@@ -5,10 +5,11 @@
 //! which turns the box's look off and on); the
 //! set's (Open…, Save, and each kind of file the tracker's export offers, in its order and words; the gear opening and
 //! closing the set's File/Global page, Export's dialog of those kinds,
-//! the Song wizard, the current song's settings page and the dropdown of the set's songs); the song page's Save, Save
-//! As and Delete, each asking first in the tracker's words, and the YES and NO that answer; a dialog's OK (ENTER or
-//! Space, choosing the row under its cursor) and Cancel; the edits (Undo, Redo, and Cut, Copy, Paste and Delete,
-//! which the menu bar shows as the system's own and the page passes on where no text box has the caret); the top
+//! the Song wizard, the current song's settings page and the dropdown of the set's songs); the song page's Save and Save
+//! As, each asking first in the tracker's words, and the YES and NO that answer; a dialog's OK (ENTER or
+//! Space, choosing the row under its cursor) and Cancel; the edits (Undo, Redo, and Cut and Paste,
+//! which the menu bar shows as the system's own and the page passes on where no text box has the caret; Copy and
+//! Delete are the lists'); the top
 //! bar's (Preview pattern, shown only where a pattern can be previewed; Play, which is Listen where the page has something of its own to listen to; Stop; Silence
 //! everything); Help (F1), the keys list among its tabs; Back; Focus area, which moves the keys between the page and the sidebar; and Jump,
 //! which opens the page of what the cursor is on, as the tracker's J does, wherever there is one; and a digit, which
@@ -50,7 +51,7 @@ const fn exported(id: UiActionId, title: &'static str) -> UiUserAction {
         .doing(|_, _| vec![UiEngineRequest::ChooseFile(UiFileChoice::ExportFolder)])
 }
 
-pub static ACTIONS: [UiUserAction; 39] = [
+pub static ACTIONS: [UiUserAction; 36] = [
     UiUserAction::new(UiActionId::About, MSG_ABOUT_TITLE, &[UiKeyChord::F3]).doing(|window, _| {
         window.open_or_close_help(UiTabId::About);
         Vec::new()
@@ -102,12 +103,6 @@ pub static ACTIONS: [UiUserAction; 39] = [
         .when(|window| present_if(window.is_on_song_page()))
         .doing(|window, _| {
             window.confirm(UiConfirmation::save_as(window));
-            Vec::new()
-        }),
-    UiUserAction::new(UiActionId::DeleteSong, ActionTitle::DELETE, &[])
-        .when(|window| present_if(window.is_on_song_page()))
-        .doing(|window, _| {
-            window.confirm_delete_song();
             Vec::new()
         }),
     UiUserAction::new(UiActionId::Yes, MSG_YES_BUTTON, &[])
@@ -167,9 +162,7 @@ pub static ACTIONS: [UiUserAction; 39] = [
         },
     ),
     UiUserAction::new(UiActionId::Cut, ActionTitle::CUT, &[]).when(greyed_everywhere),
-    UiUserAction::new(UiActionId::Copy, ActionTitle::COPY, &[]).when(greyed_everywhere),
     UiUserAction::new(UiActionId::Paste, ActionTitle::PASTE, &[]).when(greyed_everywhere),
-    UiUserAction::new(UiActionId::Delete, ActionTitle::DELETE, &[]).when(greyed_everywhere),
     UiUserAction::new(UiActionId::PreviewPattern, ActionTitle::PREVIEW_PATTERN, &[UiKeyChord::P])
         .when(|window| present_if(is_on_instrument_side(window))),
     // Before Play, which Space presses elsewhere: on a switch, Space flips it as ENTER does.

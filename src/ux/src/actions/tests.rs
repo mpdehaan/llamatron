@@ -372,21 +372,25 @@ fn save_and_the_clipboards_edits_are_greyed_and_undo_and_redo_apply() {
     let [_, _, edit, _, _] = &MENU_BAR;
     let history = [UiActionId::Undo, UiActionId::Redo];
     for id in edit.actions().iter().copied() {
-        let expected = if history.contains(&id) {
-            UiActionStanding::Applies
-        } else {
-            UiActionStanding::Greyed
-        };
-        assert_eq!(standing(&window, id), expected, "{id:?}");
+        let standing = standing(&window, id);
+        // The menu bar greys an item whose action does not apply, absent or greyed alike.
+        assert_eq!(standing == UiActionStanding::Applies, history.contains(&id), "{id:?}");
     }
 }
 
+/// The lists' Copy and Delete, acting on an item of a list where the keys are on one, are the only system's items taken.
 #[test]
-fn cut_copy_paste_and_delete_are_the_systems_and_none_is_taken_while_no_set_is_held() {
+fn cut_copy_paste_and_delete_are_the_systems_and_only_copy_and_delete_of_a_listed_item_are_taken() {
     let [_, _, edit, _, _] = &MENU_BAR;
     let system = [UiSystemItem::Cut, UiSystemItem::Copy, UiSystemItem::Paste, UiSystemItem::Delete];
     assert_eq!(edit.system_items(), system);
     for (name, mut window) in every_window() {
-        assert!(window.description().system_items_taken.is_empty(), "{name}");
+        let taken = window.description().system_items_taken;
+        let is_listed = |id: &UiActionId| match id {
+            UiActionId::Copy => window.can_copy(),
+            UiActionId::Delete => window.can_delete(),
+            _ => false,
+        };
+        assert!(taken.iter().all(is_listed), "{name}: {taken:?}");
     }
 }

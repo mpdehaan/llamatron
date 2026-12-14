@@ -43,6 +43,8 @@ use crate::widgets::controls::from_above::InheritedLabel;
 
 const USING_TRACK: &str = "echo track";
 const OWN_SYNTH_TRACK: &str = "other track";
+/// The larger of the two sizes every page is held to, in columns and rows.
+const WIDE_SCREEN: (usize, usize) = (160, 50);
 
 /// A track's page on its Track side, in a set whose echo track uses the lead's synth.
 fn on_a_track_with_an_instrument(track: &str) -> Tracker {
@@ -420,7 +422,9 @@ fn default_velocity_shows_the_instruments_until_the_track_sets_its_own() {
 #[test]
 fn a_drum_tracks_transpose_shows_that_it_is_a_drum_track() {
     let kit_track = "drums";
-    let tracker = Scenario::KITS.on_track(kit_track);
+    let mut tracker = Scenario::KITS.on_track(kit_track);
+    // A screen wide enough for every column of the track's settings, Transpose standing in the last.
+    tracker.resize(WIDE_SCREEN.0, WIDE_SCREEN.1);
     let label = labels::MSG_TRANSPOSE_LABEL;
     let shown = Screen::of(&tracker).value_beside(label);
     assert_eq!(shown.as_deref(), Some(marks::MSG_DRUM_TRACK_SHOWN));

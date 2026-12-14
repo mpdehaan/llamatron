@@ -40,11 +40,11 @@ impl UiWindow {
                 self.sidebar = UiSidebarState::default();
                 self.give_keys(UiKeyRegion::Page);
                 self.notice = note.map_or_else(UiInfoBarDescription::default, |text| {
-                    UiInfoBarDescription { text, is_refusal: false }
+                    UiInfoBarDescription::new(text)
                 });
             }
             Err(problem) => {
-                self.notice = UiInfoBarDescription { text: problem, is_refusal: true };
+                self.notice = UiInfoBarDescription::from_refusal(problem);
             }
         }
     }

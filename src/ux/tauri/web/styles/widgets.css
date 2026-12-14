@@ -40,6 +40,22 @@
   right: 0;
 }
 
+/* A row of tabs marks more past an end in glass characters on the line under it, the tab box's first, which stands
+   blank: the glass's own ink on its backlight, as the text screen writes it. */
+.tab-row > .chevron {
+  top: 100%;
+  bottom: auto;
+  height: var(--glass-line);
+  padding: 0;
+  background: none;
+  color: var(--glass-ink);
+  font-family: var(--font-glass);
+  font-size: var(--glass-size);
+  line-height: var(--glass-line);
+  white-space: pre;
+  z-index: 1;
+}
+
 .tab-row[data-more-before] .chevron.before,
 .tab-row[data-more-after] .chevron.after,
 .column-row[data-more-before] > .chevron.before,
@@ -116,14 +132,18 @@
 
 .view-switch .bar-button {
   height: var(--glass-line);
+  padding: 0 var(--glass-cell);
   border-color: var(--glass-ink);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
 }
 
-/* The tab box is as tall as the object's tallest tab where the glass has the room, and else as tall as the room,
-   scrolling up and down inside the glass (answer 1126). */
+/* The tab box is as tall as what its tab shows where the glass has the room, so that nothing under it covers a row;
+   else as tall as the room, scrolling up and down inside the glass (answer 1126). */
 .tab-frame {
   display: flex;
-  flex: 0 1 calc(var(--tab-rows) * var(--glass-line) + var(--glass-line));
+  flex: 0 1 auto;
   min-height: 0;
   border-top: var(--hairline) solid var(--glass-ink);
 }
@@ -135,8 +155,9 @@
   padding: var(--glass-line) var(--column-chevron-width) 0;
 }
 
-/* The tab box's arrows show only where it holds more than the glass has room for. */
-.tab-frame:not([data-overflows]) > .scroll-arrows {
+/* Every area's text arrows, the tab box's, a boxed list's and the sidebar list's, show only where it holds more than it
+   has room for, as measured. */
+.scrolled-by-arrows:not([data-overflows]) > .scroll-arrows {
   display: none;
 }
 
@@ -166,6 +187,11 @@
 .column-row {
   position: relative;
   margin-bottom: var(--glass-line);
+}
+
+/* The last group of a tab ends the tab box: the page's buttons keep their own room under it. */
+.column-row:last-child {
+  margin-bottom: 0;
 }
 
 .column-row > .chevron {

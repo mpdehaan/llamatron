@@ -350,12 +350,17 @@ fn a_clips_pattern_opens_over_it(tour: &mut UiTour) {
     );
 }
 
-pub(crate) fn every_draw_opens_its_own_page_of_its_settings_over_its_slots(tour: &mut UiTour) {
+/// Each draw's page opens on its Settings tab, named by the draw, and Right on the tabs shows its Values, the strip of
+/// its slots as the text UI draws it.
+pub(crate) fn every_draw_opens_its_own_page_of_its_settings_then_its_slots(tour: &mut UiTour) {
     let rows = choose_mode(tour, DRAWS);
     tour.expect(!rows.is_empty(), "the Draws mode lists no draws");
     for row in &rows {
         tour.click_row(row);
         tour.press(&["Enter"]);
+        let settings = tour.stop().shown;
+        tour.expect(settings.text.contains(row.as_str()), format!("{row}'s page is not named"));
+        tour.press(&["ArrowRight"]);
         let shown = tour.stop().shown;
         let page =
             UiPageFile::of(&UiPageAddress::Item { mode: UiModeId::Draws, name: row.clone() });

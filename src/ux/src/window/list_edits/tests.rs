@@ -6,16 +6,20 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::listing::ListActionKind;
+use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_model::objects::pattern::GROUP;
 use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_session::document::list_edits::{Deletion, ItemWords};
+use llamatron_session::document::named::is_factory_groove;
 use llamatron_session::testing::fixtures;
 use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;
-use llamatron_strings::text::marks::MSG_NEW_ROW;
+use llamatron_strings::text::labels::{MSG_GROOVE_LABEL, MSG_NO_GROOVE_LABEL};
+use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 
-use crate::keys::constants::{A, C, G, M, N, S};
+use crate::actions::{action_for, standing, UiActionStanding};
+use crate::keys::constants::{A, BACKSPACE, C, G, M, N, S};
 use crate::looks::lists::{pattern_group_place, row_section, shown_mode};
 use crate::testing::constants::WIZARD_SEED;
 use crate::window::input::{UiChosenAction, UiKeyStroke, UiModifiers, UiTextEntry};
@@ -153,7 +157,7 @@ fn walk_one_mode(window: &mut UiWindow, at: usize, mode: UiModeId) -> bool {
 fn add_by_the_last_row(window: &mut UiWindow, at: usize, mode: UiModeId) -> String {
     let shown_before = shown_names(window);
     let before = setlist(window);
-    click_row(window, MSG_NEW_ROW);
+    click_row(window, MSG_WINDOW_ADD_ROW);
     press(window, "Enter");
     if window.has_subwindow() {
         press(window, "Enter");
@@ -161,7 +165,7 @@ fn add_by_the_last_row(window: &mut UiWindow, at: usize, mode: UiModeId) -> Stri
     window.show_arrange();
     window.choose_icon(at);
     let added = shown_names(window).into_iter().find(|name| !shown_before.contains(name));
-    let added = added.unwrap_or_else(|| panic!("ENTER on {MSG_NEW_ROW} adds to {mode:?}"));
+    let added = added.unwrap_or_else(|| panic!("ENTER on {MSG_WINDOW_ADD_ROW} adds to {mode:?}"));
     assert_one_step(window, &before, &format!("adding to {mode:?}"));
     added
 }
@@ -360,4 +364,113 @@ fn the_songs_dropdown_adds_copies_renames_and_deletes_a_song() {
         "Backspace deletes the song once asked"
     );
     assert_one_step(&mut window, &before, "deleting a song");
+}
+
+/// Choose a sidebar mode by its icon, the keys going to its list.
+fn show_mode(window: &mut UiWindow, mode: UiModeId) {
+    let at = window.modes().iter().position(|each| *each == mode).expect("every mode has an icon");
+    window.choose_icon(at);
+}
+
+/// Every mode whose list the sidebar's Add adds to ends its list in one row, + Add, and no other mode's list does.
+#[test]
+fn every_mode_that_adds_ends_its_list_in_add_and_no_other_does() {
+    let mut window = wizard_window();
+    for mode in window.modes() {
+        show_mode(&mut window, mode);
+        let rows = window.sidebar().list.rows;
+        let adding: Vec<&str> =
+            rows.iter().filter(|row| row.is_new_item).map(|row| row.name()).collect();
+        let adds = standing(&window, UiActionId::Add) != UiActionStanding::Absent;
+        let expected: &[&str] = if adds { &[MSG_WINDOW_ADD_ROW] } else { &[] };
+        assert_eq!(adding, expected, "{mode:?}");
+        assert_eq!(rows.last().is_some_and(|row| row.is_new_item), adds, "{mode:?}: the last row");
+    }
+}
+
+/// The factory groove named none in the file shows as no groove in the Grooves mode's list, on its own page, and as
+/// the song's Groove, whose choices name it so; its row still opens the groove none's page.
+#[test]
+fn the_groove_named_none_shows_as_no_groove_in_the_list_on_its_page_and_as_a_songs_groove() {
+    let mut window = wizard_window();
+    show_mode(&mut window, UiModeId::Grooves);
+    let rows = window.sidebar().list.rows;
+    let shown: Vec<&str> =
+        rows.iter().filter_map(|row| Some(row.cells.first()?.text.as_str())).collect();
+    let straight = rows
+        .iter()
+        .find(|row| row.cells.first().is_some_and(|cell| cell.text == MSG_NO_GROOVE_LABEL));
+    let name = straight.and_then(|row| row.item_name.clone()).expect("no groove names its groove");
+    assert!(is_factory_groove(&name) && !shown.contains(&name.as_str()), "{shown:?}");
+    click_row(&mut window, &name);
+    press(&mut window, "Enter");
+    let address = UiPageAddress::Item { mode: UiModeId::Grooves, name };
+    assert_eq!(*window.page_address(), address, "its row opens the groove's own page");
+    let UiPageDescription::Details(page) = window.describe_page() else {
+        panic!("a groove's page")
+    };
+    assert!(page.stripe.caption.ends_with(MSG_NO_GROOVE_LABEL), "{}", page.stripe.caption);
+    window.show_arrange();
+    window.open_song_settings();
+    let UiPageDescription::Details(song) = window.describe_page() else { panic!("a song's page") };
+    let groove = song.fields().find(|field| field.label == MSG_GROOVE_LABEL).expect("a Groove");
+    assert_eq!(groove.value_text, MSG_NO_GROOVE_LABEL, "the song plays straight");
+}
+
+/// The Info bar's Delete button stands where the keys are on an item that can be deleted: in the sidebar the row's, on
+/// the glass the page's.
+fn info_bar_deletes(window: &mut UiWindow) -> bool {
+    window.described.info_bar = None;
+    let bar = window.description().info_bar.expect("an info bar forgotten is described again");
+    bar.buttons.iter().any(|button| button.action == UiActionId::Delete)
+}
+
+/// One Copy and one Delete: in the sidebar, C and Backspace are the Edit menu's Copy and Delete, acting on the row's
+/// item; on a scale's page the keys go to the page, Copy is greyed, and the info bar's Delete, asking first, deletes
+/// the scale the page stands for and closes its page, one step of the history; a pattern something uses is refused
+/// with its uses listed, from the button as from the key.
+#[test]
+fn copy_and_delete_act_on_the_rows_item_in_the_sidebar_and_delete_on_the_pages_item_on_the_glass() {
+    let mut window = wizard_window();
+    show_mode(&mut window, UiModeId::Scales);
+    let shown_before = shown_names(&window);
+    press(&mut window, A);
+    window.show_arrange();
+    let scale = shown_names(&window).into_iter().find(|name| !shown_before.contains(name));
+    let scale = scale.expect("A adds a scale nothing uses");
+    click_row(&mut window, &scale);
+    let keyed = |window: &UiWindow, key: &str| action_for(window, key).map(|action| action.id);
+    assert_eq!(keyed(&window, C), Some(UiActionId::Copy));
+    assert_eq!(keyed(&window, BACKSPACE), Some(UiActionId::Delete));
+    assert!(info_bar_deletes(&mut window), "the row's scale can be deleted");
+    press(&mut window, "Enter");
+    let page = UiPageAddress::Item { mode: UiModeId::Scales, name: scale.clone() };
+    assert_eq!(*window.page_address(), page, "ENTER opens the scale's page");
+    assert_ne!(keyed(&window, BACKSPACE), Some(UiActionId::Delete), "Backspace is the page's");
+    assert_eq!(standing(&window, UiActionId::Copy), UiActionStanding::Greyed);
+    assert!(info_bar_deletes(&mut window), "the page's scale can be deleted");
+    let before = setlist(&window);
+    window.perform(UiUserInput::Action(UiChosenAction { action: UiActionId::Delete }));
+    assert!(window.has_confirmation(), "Delete asks first");
+    press(&mut window, "Enter");
+    assert!(window.session.document.setlist().named_scale(&scale).is_none(), "YES deletes it");
+    assert_eq!(*window.page_address(), UiPageAddress::Arrange, "its page closes");
+    assert_one_step(&mut window, &before, "deleting the page's scale");
+
+    show_mode(&mut window, UiModeId::Patterns);
+    let used = shown_names(&window).into_iter().find(|name| {
+        let document = &window.session.document;
+        matches!(
+            document.deletion(&ItemWords::of(SetSectionWords::PATTERNS), name),
+            Deletion::StillUsed(_)
+        )
+    });
+    let used = used.expect("a clip plays a pattern");
+    click_row(&mut window, &used);
+    press(&mut window, "Enter");
+    window.perform(UiUserInput::Action(UiChosenAction { action: UiActionId::Delete }));
+    let UiSubwindowDescription::Open { title, .. } = &window.subwindow else {
+        panic!("deleting {used} from its page opens no refusal");
+    };
+    assert_eq!(title, ERR_CANT_DELETE_TITLE);
 }

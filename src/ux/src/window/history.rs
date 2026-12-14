@@ -36,7 +36,7 @@ impl UiWindow {
             }
         };
         let Some(HistoryStep { what, renames }) = step else {
-            self.notice = UiInfoBarDescription { text: nothing.to_string(), is_refusal: false };
+            self.notice = UiInfoBarDescription::new(nothing.to_string());
             return;
         };
         self.trail.pages_mut().for_each(|visit| visit.address.follow_renames(&renames));
@@ -46,7 +46,7 @@ impl UiWindow {
             self.trail.close_from(at);
         }
         let text = named(done, &[(fill::WHAT, what.as_str().into())]);
-        self.notice = UiInfoBarDescription { text, is_refusal: false };
+        self.notice = UiInfoBarDescription::new(text);
     }
 
     /// Whether each page open over Arrange, from the bottom, is drawn from the set as it now stands.

@@ -205,6 +205,7 @@
   --mode-height: 32px;
   --mode-icon-size: 18px;
   --filter-height: calc(var(--glass-line) + var(--gap));
+  --filter-placeholder-ink: rgb(205 205 205 / 85%);
   --group-width: 45%;
   /* The sidebar's foot's buttons, two a row. */
   --foot-buttons-a-row: 2;
@@ -219,6 +220,7 @@
   --legend-cell: calc(var(--glass-cell) * 21);
   --legend-gap: calc(var(--glass-cell) * 1.4);
   --legend-rule-gap: calc(var(--gap) / 2);
+  --legend-foot: calc(var(--gap) / 2);
   /* How far a dialog stands in from the page's glass. */
   --subwindow-inset: var(--glass-padding);
   /* A dropdown, touching the thing it opened from: its padding, and the most lines it shows before it scrolls. */

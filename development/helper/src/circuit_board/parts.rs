@@ -10,8 +10,8 @@
 
 use llamatron_exporters::xml::Element;
 use llamatron_strings::text::window::{
-    MSG_BOARD_CAPACITOR, MSG_BOARD_CHIP, MSG_BOARD_CRYSTAL, MSG_BOARD_HEADER, MSG_BOARD_INDUCTOR,
-    MSG_BOARD_LIGHT, MSG_BOARD_MARKINGS, MSG_BOARD_REVISION, MSG_BOARD_TEST_POINT, MSG_BOARD_TITLE,
+    MSG_BOARD_CAPACITOR, MSG_BOARD_CHIP, MSG_BOARD_HEADER, MSG_BOARD_INDUCTOR, MSG_BOARD_LIGHT,
+    MSG_BOARD_MARKINGS, MSG_BOARD_REVISION, MSG_BOARD_SITE, MSG_BOARD_TEST_POINT, MSG_BOARD_TITLE,
 };
 
 use super::copper::{BoardArea, LeadSide};
@@ -61,6 +61,9 @@ const TERMINAL_OUT: f64 = 0.25;
 const INDUCTOR_PAD: Point = (0.25, 0.5);
 const INDUCTOR_KEEP: f64 = 1.25;
 const CRYSTAL_PRINT: f64 = 0.25;
+/// A silkscreen character's width, of its height, wide enough for the label font's widest letters and its spacing,
+/// so that the project's address printed over the crystal fits the crystal's length.
+const SILK_CHARACTER_WIDTH: f64 = 0.7;
 const INDUCTOR_PRINT: f64 = 0.2;
 const DIE_SHARE: f64 = 0.33;
 const BASELINE_DROP: f64 = 0.375;
@@ -405,9 +408,14 @@ impl CircuitBoard {
             class: MARKING_CLASS,
         };
         words(&mut self.lettering, print, frequency);
-        let reference = self.reference(MSG_BOARD_CRYSTAL);
-        let label = (at.0 - length / 2.0, at.1 - height / 2.0 - REFERENCE_GAP);
-        self.silk_words(label, &reference);
+        let characters = MSG_BOARD_SITE.chars().count() as f64;
+        let site = Print {
+            at: (at.0, at.1 - height / 2.0 - REFERENCE_GAP),
+            size: (length / (characters * SILK_CHARACTER_WIDTH)).min(REFERENCE_SIZE),
+            ink: SILK,
+            class: SILK_CLASS,
+        };
+        words(&mut self.lettering, site, MSG_BOARD_SITE);
         let keep_out = BoardArea::around(at, CRYSTAL_SIZE, KEEP_OUT);
         self.copper.keep_out(keep_out);
     }

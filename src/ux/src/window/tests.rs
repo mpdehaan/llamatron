@@ -228,7 +228,7 @@ fn the_songs_button_drops_down_the_songs_by_name_then_add_under_the_songs_name()
     let anchor = UiDropdownAnchor::TopBarButton(UiActionId::SongSettings);
     let songs = songs_by_name(&window.session.document);
     let count = songs.len();
-    let rows = [songs.clone(), vec![MSG_WINDOW_ADD_SONG_ROW.to_string()]].concat();
+    let rows = [songs.clone(), vec![MSG_WINDOW_ADD_ROW.to_string()]].concat();
     assert_eq!(dropdown(&window), Some((rows, anchor)));
     for _ in 0..=count {
         window.perform(key("ArrowDown"));
@@ -464,22 +464,28 @@ fn confirmation(window: &UiWindow) -> Option<(String, Option<String>, Option<UiA
     Some((title.clone(), text_box.as_ref().map(|text_box| text_box.text.clone()), *button_cursor))
 }
 
+/// The song page's Delete is the info bar's: it stands for the song the page shows, refuses the set's last song in
+/// the info bar, and asks first, NO doing nothing.
 #[test]
-fn the_song_pages_save_save_as_and_delete_each_ask_first_and_yes_alone_does_the_action() {
+fn the_info_bars_delete_on_a_songs_page_asks_first_and_refuses_the_last_song() {
     let mut window = UiWindow::default();
     window.perform(choose(UiActionId::SongSettings));
-    let UiPageDescription::Details(page) = window.describe_page() else { panic!("a song's page") };
-    assert!(page.buttons.is_empty(), "the window gives the page its buttons");
-    let Some(UiPageDescription::Details(described)) = window.description().page else {
-        panic!("the song's page is described");
+    let deletes = |window: &mut UiWindow| {
+        window.described.info_bar = None;
+        window
+            .description()
+            .info_bar
+            .is_some_and(|bar| bar.buttons.iter().any(|button| button.action == UiActionId::Delete))
     };
-    let shown: Vec<UiActionId> = described.buttons.iter().map(|button| button.action).collect();
-    assert_eq!(shown, [UiActionId::SaveSong, UiActionId::SaveSongAs, UiActionId::DeleteSong]);
-    let song = window.session.document.current_song_name().to_string();
-    window.perform(choose(UiActionId::DeleteSong));
+    assert!(deletes(&mut window), "the info bar's Delete stands for the song the page shows");
+    window.perform(choose(UiActionId::Delete));
     assert_eq!(window.session.document.setlist().song_names().len(), 1, "the set holds one song");
-    assert!(window.notice.is_refusal && !window.has_subwindow(), "the last song is refused");
-    window.confirm(UiConfirmation::delete_song(&song, ActionTitle::DELETE));
+    let is_refused = window.notice.is_refusal && !window.has_subwindow();
+    assert!(is_refused, "the last song is refused in the info bar");
+    window.add_song();
+    window.perform(choose(UiActionId::SongSettings));
+    let song = window.session.document.current_song_name().to_string();
+    window.perform(choose(UiActionId::Delete));
     let (title, text, cursor) = confirmation(&window).expect("Delete asks first");
     assert!(title.contains(&song), "{title} names the song");
     assert_eq!((text, cursor), (None, Some(UiActionId::Yes)));
@@ -488,6 +494,20 @@ fn the_song_pages_save_save_as_and_delete_each_ask_first_and_yes_alone_does_the_
     window.perform(key("Enter"));
     let is_refused = !window.has_subwindow() && window.notice.text.is_empty();
     assert!(is_refused, "NO refuses and does nothing");
+    assert!(window.session.document.setlist().song(&song).is_some(), "the song stays");
+}
+
+#[test]
+fn the_song_pages_save_and_save_as_each_ask_first_and_yes_alone_does_the_action() {
+    let mut window = UiWindow::default();
+    window.perform(choose(UiActionId::SongSettings));
+    let UiPageDescription::Details(page) = window.describe_page() else { panic!("a song's page") };
+    assert!(page.buttons.is_empty(), "the window gives the page its buttons");
+    let Some(UiPageDescription::Details(described)) = window.description().page else {
+        panic!("the song's page is described");
+    };
+    let shown: Vec<UiActionId> = described.buttons.iter().map(|button| button.action).collect();
+    assert_eq!(shown, [UiActionId::SaveSong, UiActionId::SaveSongAs]);
     window.perform(choose(UiActionId::SaveSongAs));
     let set_name = window.set_name();
     assert_eq!(confirmation(&window).and_then(|(_, text, _)| text), Some(set_name));

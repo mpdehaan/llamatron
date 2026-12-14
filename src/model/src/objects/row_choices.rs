@@ -10,7 +10,7 @@ use llamatron_strings::spoken::as_words;
 use llamatron_strings::{labels, marks};
 
 use crate::file::constants::file_format::SetSectionWords;
-use crate::objects::groove_choice::GrooveChoice;
+use crate::objects::groove_choice::{groove_label, GrooveChoice};
 use crate::objects::naming::name_order;
 use crate::objects::setlist::Setlist;
 use crate::values::tables::lists::FACTORY_GROOVE_NAMES;
@@ -47,10 +47,11 @@ pub(crate) fn scale_choices(set: &Setlist) -> Vec<LabeledChoice> {
     plain_choices(&scales.iter().map(|(name, _)| name.as_str()).collect::<Vec<_>>())
 }
 
-/// The factory grooves, then the set's own.
+/// The factory grooves, then the set's own, each by its label.
 pub(crate) fn groove_choices(set: &Setlist) -> Vec<LabeledChoice> {
     let own = set.items(SetSectionWords::GROOVES).iter().map(|(name, _)| name.as_str());
-    plain_choices(&FACTORY_GROOVE_NAMES.iter().copied().chain(own).collect::<Vec<_>>())
+    let names = FACTORY_GROOVE_NAMES.iter().copied().chain(own);
+    names.map(|name| LabeledChoice::word(name, groove_label(name).to_string())).collect()
 }
 
 /// The choices of a Groove that may be off: no groove here, whatever else chooses one, then every groove in name order.

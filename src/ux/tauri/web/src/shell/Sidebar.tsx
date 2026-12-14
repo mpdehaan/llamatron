@@ -7,7 +7,8 @@
 // has the caret while the keys are on it,
 // always there with the same left edge, height and row, whose text is the page's until it is sent, taking its row's
 // width but where the group's dropdown stands beside it, in a mode with groups, the group filtering the list as the
-// text does; the list on a pane of glass, scrolling inside it; and at its foot the mode's buttons, large,
+// text does; the list on a pane of glass, scrolling inside it, its text arrows standing only where it holds more than
+// it shows; and at its foot the mode's buttons, large,
 // two a row, each its icon and its word.
 // A mode's icon is found by its name and its words under the pointer come from Rust.
 import type { RefObject } from 'preact';
@@ -16,7 +17,8 @@ import type { UiSidebarDescription } from '../generated/descriptions';
 import { Icon, MODE_ICONS } from '../icons';
 import { ButtonBar } from '../widgets/ButtonBar';
 import { GlassTable } from '../widgets/GlassTable';
-import { SCROLL_AREA, useCursorInView } from '../widgets/scrolling';
+import { ScrollArrows } from '../widgets/ScrollBox';
+import { SCROLLED_BY_ARROWS, SCROLL_AREA, useCursorInView, useOverflowMark } from '../widgets/scrolling';
 
 /** A mode icon's classes: chosen where its mode is shown, under the cursor where the keys are on the icons and the
  * cursor on it. */
@@ -34,6 +36,7 @@ function useCaretWhileKeysIn(box: RefObject<HTMLInputElement | null>, isIn: bool
 
 export function Sidebar({ sidebar }: { sidebar: UiSidebarDescription | null }) {
   const area = useCursorInView(sidebar?.list.cursor ?? null);
+  const frame = useOverflowMark();
   const box = useRef<HTMLInputElement>(null);
   const keysIn = sidebar?.keys_in ?? null;
   useCaretWhileKeysIn(box, keysIn === 'Filter');
@@ -56,7 +59,15 @@ export function Sidebar({ sidebar }: { sidebar: UiSidebarDescription | null }) {
           </nav>
           <div class="sidebar-heading">{sidebar.modes.find((mode) => mode.is_chosen)?.title}</div>
           <div class="filter-row">
-            <input class="filter" type="text" spellcheck={false} data-target={sidebar.filter} data-keys="Filter" ref={box} />
+            <input
+              class="filter"
+              type="text"
+              spellcheck={false}
+              placeholder={sidebar.filter_placeholder}
+              data-target={sidebar.filter}
+              data-keys="Filter"
+              ref={box}
+            />
             {sidebar.group && (
               <span class={keysIn === 'Group' ? 'group cursor' : 'group'} data-target={sidebar.group.target} title={sidebar.group.hint}>
                 <span class="group-name">{sidebar.group.title}</span>
@@ -64,8 +75,11 @@ export function Sidebar({ sidebar }: { sidebar: UiSidebarDescription | null }) {
               </span>
             )}
           </div>
-          <div class={`${SCROLL_AREA} sidebar-list`} ref={area}>
-            <GlassTable list={sidebar.list} cursor={sidebar.list.cursor} />
+          <div class={`sidebar-list ${SCROLLED_BY_ARROWS}`} ref={frame}>
+            <div class={SCROLL_AREA} ref={area}>
+              <GlassTable list={sidebar.list} cursor={sidebar.list.cursor} />
+            </div>
+            <ScrollArrows />
           </div>
           <div class="sidebar-foot">
             <ButtonBar buttons={sidebar.buttons} />

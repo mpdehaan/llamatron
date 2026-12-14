@@ -2,18 +2,15 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A dialog asking before an action, in the tracker's words, on the glass: the song page's Save (naming the set's
-//! file), Save As (asking the file's name in a box, the set's file name in it first) and Delete (naming the song).
+//! file) and Save As (asking the file's name in a box, the set's file name in it first), and the lists' edits.
 //! Left and Right move the keys' cursor between YES and NO, ENTER answers with the one under it, ESC refuses. YES does
 //! the list's edit it asks before, such as a deletion or a rename by the name in its box; where the dialog types a
 //! field's value in its box, stores it; where it asks before opening a set over unsaved changes, opens it; any other
 //! action is not built yet.
 
-use llamatron_strings::named;
-use llamatron_strings::text::fill;
 use llamatron_strings::text::labels::{PageName, MSG_SAVE_AS_BUTTON};
-use llamatron_strings::text::legends::MSG_SONG_WHAT;
 use llamatron_strings::text::messages::{
-    MSG_DELETE_QUESTION, MSG_SAVE_AS_PROMPT, MSG_UNSAVED_CONTINUE, MSG_UNSAVED_TITLE,
+    MSG_SAVE_AS_PROMPT, MSG_UNSAVED_CONTINUE, MSG_UNSAVED_TITLE,
 };
 use llamatron_strings::text::window::ActionTitle;
 
@@ -88,13 +85,6 @@ impl UiConfirmation {
     pub fn save_as(window: &UiWindow) -> UiConfirmation {
         let text = Some(window.set_name());
         UiConfirmation::asking(MSG_SAVE_AS_PROMPT, Vec::new(), text, MSG_SAVE_AS_BUTTON)
-    }
-
-    /// Delete's, as the tracker asks before deleting a song: the song by its name.
-    pub fn delete_song(name: &str, action: &'static str) -> UiConfirmation {
-        let what = named(MSG_SONG_WHAT, &[(fill::NAME, name.into())]);
-        let question = named(MSG_DELETE_QUESTION, &[(fill::WHAT, what.as_str().into())]);
-        UiConfirmation::asking(&question, Vec::new(), None, action)
     }
 
     fn asking(

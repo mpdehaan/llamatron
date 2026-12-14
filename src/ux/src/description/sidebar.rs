@@ -13,8 +13,8 @@ use crate::window::input::UiKeyRegion;
 use crate::window::targets::UiTargetId;
 
 /// The sidebar: the part of it the keys are in, none while they are elsewhere; its modes, with the icon the icons'
-/// cursor is on; the box its list is filtered by, the list, and at its foot the group its list shows where the mode
-/// has groups and the mode's buttons.
+/// cursor is on; the box its list is filtered by and what that box shows while it is empty, the list, and at its foot
+/// the group its list shows where the mode has groups and the mode's buttons.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiSidebarDescription {
@@ -22,6 +22,7 @@ pub struct UiSidebarDescription {
     pub modes: Vec<UiSidebarMode>,
     pub mode_cursor: usize,
     pub filter: UiTargetId,
+    pub filter_placeholder: String,
     pub list: UiListDescription,
     pub group: Option<UiButtonDescription>,
     pub buttons: Vec<UiBarButton>,

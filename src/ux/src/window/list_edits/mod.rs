@@ -67,7 +67,7 @@ impl UiListEdit {
     /// The title of the action the edit is.
     pub fn title(&self) -> &'static str {
         match self {
-            UiListEdit::Delete { .. } => ActionTitle::DELETE_ITEM,
+            UiListEdit::Delete { .. } => ActionTitle::DELETE,
             UiListEdit::Rename { .. } => ActionTitle::RENAME,
             UiListEdit::AddPattern { .. } => ActionTitle::ADD,
             UiListEdit::NewGroup { .. } => ActionTitle::GROUP,
@@ -119,9 +119,56 @@ impl UiWindow {
     /// Whether the list's edit of a kind is offered on the item under the cursor, as the set's list offers it there;
     /// none while a row is carried.
     pub(crate) fn offers(&self, kind: ListActionKind) -> bool {
-        let item = if self.is_carrying() { None } else { self.listed_item() };
+        self.offers_on(self.listed_item(), kind)
+    }
+
+    /// Whether the list's edit of a kind is offered on an item, as the set's list offers it; none while a row is
+    /// carried.
+    fn offers_on(&self, item: Option<UiListedItem>, kind: ListActionKind) -> bool {
+        let item = item.filter(|_| !self.is_carrying());
         let offered = item.map(|item| self.session.document.actions_on(item.section, &item.name));
         offered.is_some_and(|offered| offered.contains(&kind))
+    }
+
+    /// The item the keys are on in a list: the song under the songs' dropdown's cursor, or the sidebar's row while the
+    /// keys are on its list; none on the glass or the top bar.
+    fn item_in_list(&self) -> Option<UiListedItem> {
+        let scope = self.key_scope();
+        let in_list = matches!(scope, UiActionScope::Sidebar | UiActionScope::Window);
+        self.listed_item().filter(|_| in_list)
+    }
+
+    /// The item the page shown stands for: a song's, or an item's a sidebar mode lists, by its name.
+    fn page_item(&self) -> Option<UiListedItem> {
+        let document = &self.session.document;
+        match self.page_address() {
+            UiPageAddress::Song { name } => {
+                Some(UiListedItem { section: SetSectionWords::SONGS, name: name.clone() })
+            }
+            UiPageAddress::Item { mode, name } => {
+                let section = row_section(document, *mode, name)?;
+                Some(UiListedItem { section, name: name.clone() })
+            }
+            _ => None,
+        }
+    }
+
+    /// The item Delete acts on: on the glass, the one the page stands for; else the one the keys are on in a list.
+    fn deleted_item(&self) -> Option<UiListedItem> {
+        match self.key_scope() {
+            UiActionScope::Page => self.page_item(),
+            _ => self.item_in_list(),
+        }
+    }
+
+    /// Whether Copy copies here: the item the keys are on in a list, where the set's list copies it.
+    pub(crate) fn can_copy(&self) -> bool {
+        self.offers_on(self.item_in_list(), ListActionKind::Copy)
+    }
+
+    /// Whether Delete deletes here: the item it acts on, where the set's list deletes it.
+    pub(crate) fn can_delete(&self) -> bool {
+        self.offers_on(self.deleted_item(), ListActionKind::Delete)
     }
 
     /// Whether the sidebar's cursor is on its list's last row, the one that adds an item.
@@ -249,9 +296,9 @@ impl UiWindow {
         self.ask(UiConfirmation::of_edit(&title, Vec::new(), text, edit));
     }
 
-    /// Copy the item under a name made from its own, the cursor going to the copy.
+    /// Copy the item the keys are on in a list under a name made from its own, the cursor going to the copy.
     pub(crate) fn copy_row(&mut self) {
-        let Some(item) = self.listed_item() else {
+        let Some(item) = self.item_in_list() else {
             return;
         };
         self.go_back_from_subwindow();
@@ -265,10 +312,10 @@ impl UiWindow {
         }
     }
 
-    /// Delete the item once asked; where the set refuses it, the info bar says why, and where things still use it, a
-    /// dialog lists them.
+    /// Delete the item Delete acts on once asked; where the set refuses it, the info bar says why, and where things still
+    /// use it, a dialog lists them.
     pub(crate) fn delete_row(&mut self) {
-        let Some(item) = self.listed_item() else {
+        let Some(item) = self.deleted_item() else {
             return;
         };
         match self.session.document.deletion(&ItemWords::of(item.section), &item.name) {
@@ -462,8 +509,12 @@ impl UiWindow {
         let document = &mut self.session.document;
         match edit {
             UiListEdit::Delete { section, name } => {
-                document.delete_named(section, &name)?;
+                let page = self.page_item();
+                self.session.document.delete_named(section, &name)?;
                 self.record_edit();
+                if page.is_some_and(|page| page.section == section && page.name == name) {
+                    self.go_back();
+                }
             }
             UiListEdit::Rename { section, name } => {
                 document.rename_named(section, &name, typed)?;
@@ -537,11 +588,11 @@ impl UiWindow {
 
     /// Say what an edit did in the info bar.
     fn tell(&mut self, text: String) {
-        self.notice = UiInfoBarDescription { text, is_refusal: false };
+        self.notice = UiInfoBarDescription::new(text);
     }
 
     /// Say why an edit was refused in the info bar, lit.
     fn refuse(&mut self, text: String) {
-        self.notice = UiInfoBarDescription { text, is_refusal: true };
+        self.notice = UiInfoBarDescription::from_refusal(text);
     }
 }

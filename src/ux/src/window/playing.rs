@@ -83,7 +83,7 @@ impl UiWindow {
 
     /// Say something in the info bar until the next input.
     fn say(&mut self, text: String) {
-        self.notice = UiInfoBarDescription { text, is_refusal: false };
+        self.notice = UiInfoBarDescription::new(text);
     }
 
     /// The song from a scene of the current song, by its name; nothing where it has no scene of that name.

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A groove's page as every front end draws it: its name, what its cells mean, and the row of its cells' amounts.
 
+use llamatron_model::objects::groove_choice::groove_label;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_strings::{labels, marks, messages};
 
@@ -25,7 +26,7 @@ pub fn groove_lines(
     let (cells, length) = groove_cells(setlist, name);
     let title = named(
         marks::MSG_GROOVE_NAME_SHOWN,
-        &[(fill::LABEL, labels::MSG_NAME_LABEL.into()), (fill::NAME, name.into())],
+        &[(fill::LABEL, labels::MSG_NAME_LABEL.into()), (fill::NAME, groove_label(name).into())],
     );
     let note = named(messages::MSG_GROOVE_NOTE, &[(fill::LENGTH, length.as_str().into())]);
     let mut lines = vec![

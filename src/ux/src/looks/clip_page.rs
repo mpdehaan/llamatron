@@ -10,8 +10,8 @@ use llamatron_model::objects::scene::chains_tab;
 use llamatron_session::document::addresses::{ClipRef, GeneratorOwner};
 use llamatron_session::document::generator_address::GeneratorAddress;
 use llamatron_session::document::Document;
-use llamatron_strings::text::window::MSG_WINDOW_CLIP_CAPTION;
-use llamatron_strings::{fill, labels, marks, named};
+use llamatron_strings::text::window::{MSG_WINDOW_ADD_ROW, MSG_WINDOW_CLIP_CAPTION};
+use llamatron_strings::{fill, labels, named};
 
 use crate::description::details::{UiDetailsDescription, UiPageColor, UiPageStripe};
 use crate::description::list::{UiListDescription, UiListHeading};
@@ -73,7 +73,7 @@ pub fn describe_clip_page(
 /// first.
 fn patterns_list(names: Vec<String>, first: u32) -> UiListDescription {
     let mut rows: Vec<Vec<String>> = names.into_iter().map(|name| vec![name]).collect();
-    rows.push(vec![marks::MSG_NEW_ROW.to_string()]);
+    rows.push(vec![MSG_WINDOW_ADD_ROW.to_string()]);
     let mut list = UiListDescription::of_rows(rows, first);
     let title = labels::MSG_PATTERNS_LABEL;
     let widest = list.headings.first().map_or(0, |heading| heading.cells);

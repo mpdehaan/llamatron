@@ -46,15 +46,16 @@
   overflow: clip;
 }
 
-/* A page's glass leaves room at its foot, the same on every page, for the key legend, which stands there over it. */
+/* A page's glass leaves room at its foot, the same on every page, for the key legend, which stands there over it on
+   the glass's last lines, no blank line under it. */
 .glass-stack > .glass {
-  padding-bottom: calc(var(--glass-padding) + var(--legend-height));
+  padding-bottom: calc(var(--legend-foot) + var(--legend-height));
 }
 
 .legend {
   position: absolute;
   right: var(--glass-padding);
-  bottom: var(--glass-padding);
+  bottom: var(--legend-foot);
   left: var(--glass-padding);
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(var(--legend-cell), 1fr));

@@ -18,7 +18,8 @@ pub const MSG_BOARD_TITLE: &str = "LLAMATRON";
 pub const MSG_BOARD_REVISION: &str = "MAIN BOARD  REV C";
 pub const MSG_BOARD_CHIP: &str = "U";
 pub const MSG_BOARD_CAPACITOR: &str = "C";
-pub const MSG_BOARD_CRYSTAL: &str = "Y";
+/// Printed over the crystal, in place of its reference: where the project lives.
+pub const MSG_BOARD_SITE: &str = "github.com/mpdehaan/llamatron";
 pub const MSG_BOARD_INDUCTOR: &str = "L";
 pub const MSG_BOARD_HEADER: &str = "J";
 pub const MSG_BOARD_LIGHT: &str = "D";
@@ -42,8 +43,9 @@ pub const MSG_WINDOW_PATTERN_GROUP: &str = "Pattern group";
 /// The pattern group filter's first choices: every pattern (the default), and the patterns in no group.
 pub const MSG_WINDOW_ALL_PATTERNS: &str = "(all)";
 pub const MSG_WINDOW_UNGROUPED_PATTERNS: &str = "(ungrouped)";
-/// The last row of the top bar's dropdown of songs, which adds a song.
-pub const MSG_WINDOW_ADD_SONG_ROW: &str = "+ Add";
+/// The last row of every list of the window that adds to it, the sidebar's, a clip's patterns' and the top bar's
+/// dropdown of songs: ENTER on it adds as Add does.
+pub const MSG_WINDOW_ADD_ROW: &str = "+ Add";
 /// Help's tabs: the keys list, and the tracker's About.
 pub const MSG_WINDOW_HELP_KEYS: &str = "Keyboard Navigation";
 pub const MSG_WINDOW_HELP_ABOUT: &str = "About";
@@ -128,8 +130,6 @@ impl ActionTitle {
     pub const MOVE: &'static str = "Move";
     pub const CARRY: &'static str = "Carry";
     pub const DROP: &'static str = "Drop";
-    pub const COPY_ITEM: &'static str = "Copy item";
-    pub const DELETE_ITEM: &'static str = "Delete item";
     pub const RENAME_GROUP: &'static str = "Rename group";
     pub const COPY_GROUP: &'static str = "Copy group";
     pub const TOGGLE: &'static str = "toggle";
@@ -151,3 +151,7 @@ pub const MSG_WINDOW_PATTERN_CAPTION: &str = "Editing Pattern: {name}";
 pub const MSG_WINDOW_KIT_PATTERN_CAPTION: &str = "Editing Kit Pattern: {name}   {count} voices";
 /// The word after the gear in Arrange's upper-left cell, which opens the song's settings.
 pub const MSG_WINDOW_SONG_CORNER: &str = "SONG";
+/// What the sidebar's filter box shows, dim, while it is empty.
+pub const MSG_WINDOW_FILTER_PLACEHOLDER: &str = "search";
+/// The tab of a draw's page that shows its slots' values, after its Settings.
+pub const MSG_WINDOW_DRAW_VALUES_TAB: &str = "Values";

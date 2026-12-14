@@ -138,8 +138,10 @@ mod tests {
             assert_eq!(live.stripe, captured.stripe, "{address:?}");
             assert_eq!(titles(&live), titles(captured), "{address:?}");
             assert_eq!(switches(&live), switches(captured), "{address:?}: the tabs' switches");
+            // The row that adds is in the window's own words, + Add, where the text UI's says + (New).
             let rows = |page: &UiDetailsDescription| {
                 let listed = page.list.iter().flat_map(|list| &list.rows);
+                let listed = listed.filter(|row| !row.is_new_item);
                 listed.map(|row| row.name().to_string()).collect::<Vec<_>>()
             };
             assert_eq!(rows(&live), rows(captured), "{address:?} on {tab:?}: its list's rows");

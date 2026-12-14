@@ -4,11 +4,11 @@
 // The details look on the glass: first, at the top, the caption naming the object edited, and on a page with views,
 // on the caption's line at the glass's top right, the name of the view shown and the button that switches it, clear of
 // all under it (1158); the object's sides and
-// tabs; then the tab box, as tall as the object's tallest tab where the glass has the room and else scrolling up and
-// down inside it, plain text arrows at its right (answer 1126), holding what the chosen tab holds: its column groups
-// top to bottom, a list such as a clip's patterns, a drawing as the terminal draws it, or sections that open and
-// close, as the draws'; under the tab box, the page's own buttons, as the tracker draws a page's buttons, such as the
-// song page's Save, Save As and Delete. A column is a grid whose
+// tabs; then the tab box, as tall as what its tab shows where the glass has the room and else scrolling up and
+// down inside it, plain text arrows at its right where it holds more (answer 1126), holding what the chosen tab holds:
+// its column groups top to bottom, a list such as a clip's patterns, a drawing as the terminal draws it, or sections
+// that open and close, as the draws'; two blank lines under the tab box, the page's own buttons, drawn as its tabs
+// are, such as the song page's Save and Save As. A column is a grid whose
 // tracks are its measures in character cells; the page measures nothing.
 import type { UiColumnDescription, UiDetailsDescription, UiTargetId } from '../generated/descriptions';
 import { ButtonBar } from '../widgets/ButtonBar';
@@ -53,7 +53,7 @@ export function Details({ details }: { details: UiDetailsDescription }) {
       )}
       {details.sides.length > 0 && <GlassTabs labels={details.sides} kind="sides" cursor={details.cursor} />}
       {details.tabs.length > 0 && <GlassTabs labels={details.tabs} kind="tabs" cursor={details.cursor} />}
-      <div class={`${TAB_FRAME} ${SCROLLED_BY_ARROWS}`} ref={frame} style={{ '--tab-rows': details.tab_box.rows }}>
+      <div class={`${TAB_FRAME} ${SCROLLED_BY_ARROWS}`} ref={frame}>
         <div class={kind} ref={box}>
           {details.list && <GlassTable list={details.list} cursor={details.cursor} />}
           {details.grid && <CharacterGrid grid={details.grid} />}

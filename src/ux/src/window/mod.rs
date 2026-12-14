@@ -29,15 +29,14 @@ use llamatron_session::document::{Document, LoadedDocument};
 use llamatron_session::program_start::{choose_sound_output, open_at_start};
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::named;
-use llamatron_strings::text::errors::ERR_LAST_SONG_SHOWN;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::labels::{PageName, MSG_NO_FILE_CRUMB};
 use llamatron_strings::text::window::{
-    ActionTitle, MSG_WINDOW_ADD_SONG_ROW, MSG_WINDOW_NOT_BUILT, MSG_WINDOW_SONG_CORNER,
+    ActionTitle, MSG_WINDOW_ADD_ROW, MSG_WINDOW_NOT_BUILT, MSG_WINDOW_SONG_CORNER,
 };
 
 use crate::actions::bars::{
-    SIDEBAR_FOOT, SONG_PAGE_BUTTONS, TOP_BAR, TOP_BAR_ORDER, TOP_BAR_POWER, TOP_BAR_SET,
+    INFO_BAR, SIDEBAR_FOOT, SONG_PAGE_BUTTONS, TOP_BAR, TOP_BAR_ORDER, TOP_BAR_POWER, TOP_BAR_SET,
     TOP_BAR_SONG, VIEW_SWITCH,
 };
 use crate::actions::menus::{exports, system_items_taken};
@@ -342,7 +341,7 @@ impl UiWindow {
 
     /// Show what went wrong where the window failed, lit in the info bar as a refusal is, until the next input.
     pub fn show_failure(&mut self, text: String) {
-        self.notice = UiInfoBarDescription { text, is_refusal: true };
+        self.notice = UiInfoBarDescription::from_refusal(text);
     }
 
     /// The page shown, as its look describes it: the one place a page's description comes from.
@@ -563,7 +562,7 @@ impl UiWindow {
     /// Say in the info bar that what a title names is not built yet.
     fn say_not_built(&mut self, title: &str) {
         let text = named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, title.into())]);
-        self.notice = UiInfoBarDescription { text, ..UiInfoBarDescription::default() };
+        self.notice = UiInfoBarDescription::new(text);
     }
 
     /// A click with the main button: while a picker is open, on one of its rows it chooses that row, anywhere else it
@@ -647,19 +646,6 @@ impl UiWindow {
     pub(crate) fn confirm(&mut self, confirmation: UiConfirmation) {
         self.subwindow = confirmation.subwindow();
         self.confirmation = Some(confirmation);
-    }
-
-    /// Ask before deleting the song shown, by its name; the last song of the set is refused instead, as the tracker
-    /// refuses it, in the info bar.
-    pub(crate) fn confirm_delete_song(&mut self) {
-        let document = &self.session.document;
-        if document.setlist().song_names().len() <= 1 {
-            let text = ERR_LAST_SONG_SHOWN.to_string();
-            self.notice = UiInfoBarDescription { text, is_refusal: true };
-            return;
-        }
-        let name = document.current_song_name().to_string();
-        self.confirm(UiConfirmation::delete_song(&name, ActionTitle::DELETE));
     }
 
     /// Answer the confirmation open, which closes: YES does the list's edit it asks before, stores the value typed in a
@@ -746,7 +732,7 @@ impl UiWindow {
         let songs = songs_by_name(&self.session.document);
         let current = self.session.document.current_song_name();
         let current = songs.iter().position(|name| name == current);
-        let rows = [songs, vec![MSG_WINDOW_ADD_SONG_ROW.to_string()]].concat();
+        let rows = [songs, vec![MSG_WINDOW_ADD_ROW.to_string()]].concat();
         let anchor = UiDropdownAnchor::TopBarButton(UiActionId::SongSettings);
         self.open_picker(UiPicker::of_names(
             UiPickerSubject::Songs,
@@ -1038,7 +1024,7 @@ impl UiWindow {
         session.find_fluidsynth();
         let mut window = UiWindow::new(session);
         if let Some(text) = note {
-            window.notice = UiInfoBarDescription { text, is_refusal: false };
+            window.notice = UiInfoBarDescription::new(text);
         }
         Ok(window)
     }
@@ -1080,15 +1066,13 @@ impl UiWindow {
     }
 
     /// What the info bar tells: what the last input told, else, while the keys are on the sidebar's list, the columns
-    /// of the row under its cursor (1035).
+    /// of the row under its cursor (1035); and its buttons where the person is.
     fn info_bar(&self) -> UiInfoBarDescription {
         let columns = (self.notice.text.is_empty() && self.key_region == UiKeyRegion::List)
             .then(|| row_columns(&self.session.document, &self.sidebar))
             .flatten();
-        columns.map_or_else(
-            || self.notice.clone(),
-            |text| UiInfoBarDescription { text, is_refusal: false },
-        )
+        let told = columns.map_or_else(|| self.notice.clone(), UiInfoBarDescription::new);
+        UiInfoBarDescription { buttons: bar_buttons(self, &[INFO_BAR]), ..told }
     }
 
     /// Put the sidebar's cursor on a row and show the row's page on the glass at once, in place of a sidebar's page

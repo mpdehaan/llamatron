@@ -379,10 +379,22 @@ body {
   box-shadow: var(--glass-bezel), 0 0 0 var(--hairline) var(--amber-border);
 }
 
+/* The filter's placeholder while it is empty: dim and light gray, gone once typing starts. */
+.filter::placeholder {
+  color: var(--filter-placeholder-ink);
+  opacity: 1;
+}
+
 .sidebar-list {
+  display: flex;
   flex: 1;
   min-height: 0;
   padding: var(--gap);
+}
+
+.sidebar-list > .scroll-area {
+  flex: 1;
+  min-width: 0;
 }
 
 /* The mode's buttons, about three times the size they were (the user, 2026-12-11), two a row. */
@@ -457,12 +469,6 @@ body {
   box-shadow: none;
 }
 
-/* A dialog's answer under the keys' cursor, such as YES, inverted on the glass as the cursor's row is. */
-.subwindow .bar-button.cursor {
-  background: var(--glass-ink);
-  color: var(--amber-light);
-}
-
 /* A dialog's box to type into, such as Save As's file name: the glass's type, outlined in its ink. */
 .dialog-box {
   padding: 0 var(--gap);
@@ -474,17 +480,42 @@ body {
   font-size: var(--glass-size);
 }
 
-/* A page's own buttons under its tab box, as the tracker draws them: on the glass, in its type and ink, each in a
-   rectangle outlined in that ink. */
-.page-buttons .bar-button {
-  border-color: var(--glass-ink);
-  color: var(--glass-ink);
-  font-family: var(--font-glass);
-  font-size: var(--glass-size);
+/* A page's own buttons under its tab box, as the tracker draws them: two blank lines below what the page shows, lined
+   up with its first column's left edge; on the glass, in its type and ink, each its word in a box drawn in that ink,
+   flat, as the glass's other boxes are. */
+.page-buttons {
+  flex-shrink: 0;
+  margin-top: calc(var(--glass-line) * 2);
+  padding-left: var(--column-chevron-width);
 }
 
-.page-buttons .bar-button:hover {
+/* Every button on the glass, a page's and a dialog's, drawn exactly as a tab is: its word in a box of the glass's ink,
+   flat, lit faintly under the pointer and inverted under the keys' cursor; a view's switch alike, kept to the caption's
+   line (1158). */
+.page-buttons .bar-button,
+.subwindow .bar-button {
+  height: auto;
+  padding: 0 var(--glass-cell);
+  border: var(--hairline) solid var(--glass-ink);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
   color: var(--glass-ink);
+  font-family: var(--font-glass);
+  font-size: var(--tab-size);
+  font-weight: normal;
+  line-height: var(--tab-line);
+  letter-spacing: normal;
+}
+
+:is(.page-buttons, .subwindow, .view-switch) .bar-button:hover:not(.greyed) {
+  background: var(--glass-unlit);
+  color: var(--glass-ink);
+}
+
+:is(.page-buttons, .subwindow, .view-switch) .bar-button.cursor {
+  background: var(--glass-ink);
+  color: var(--amber-light);
 }
 
 /* A dialog's tabs' looks stacked in one place, those not shown unseen, so that the dialog takes its largest tab's

@@ -45,6 +45,7 @@ impl UiListDescription {
                 cells: cells.into_iter().map(|text| UiListCell { text }).collect(),
                 light: None,
                 is_new_item: false,
+                item_name: None,
             })
             .collect();
         UiListDescription { headings, rows, shown_rows: None, cursor: None, chosen: None }
@@ -76,7 +77,8 @@ pub struct UiListHeading {
     pub cells: u32,
 }
 
-/// A row: its cells, its light, and whether it is the row that adds an item to the list.
+/// A row: its cells, its light, whether it is the row that adds an item to the list, and the name of the item it stands
+/// for where its first cell shows the item by a label of its own, such as the groove named none, shown as no groove.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiListRow {
@@ -84,12 +86,14 @@ pub struct UiListRow {
     pub cells: Vec<UiListCell>,
     pub light: Option<UiLightId>,
     pub is_new_item: bool,
+    pub item_name: Option<String>,
 }
 
 impl UiListRow {
-    /// The row's first cell's text, which names it.
+    /// The name of the item the row stands for: its own where it has one, else its first cell's text.
     pub fn name(&self) -> &str {
-        self.cells.first().map_or("", |cell| cell.text.as_str())
+        let first = self.cells.first().map_or("", |cell| cell.text.as_str());
+        self.item_name.as_deref().unwrap_or(first)
     }
 }
 

@@ -32,6 +32,7 @@ impl UiStressTable {
             cells: (0..STRESS_COLUMNS).map(|column| self.cell(row, column)).collect(),
             light: None,
             is_new_item: false,
+            item_name: None,
         });
         UiListDescription {
             headings: headings.collect(),

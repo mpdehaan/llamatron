@@ -5,8 +5,20 @@
 //! writes as false.
 
 use llamatron_core::editing::plain::{AsPlain, PlainValue};
+use llamatron_strings::labels::MSG_NO_GROOVE_LABEL;
 
+use crate::file::constants::file_format::GrooveWords;
 use crate::objects::rename::{NamesItems, Rename};
+
+/// A groove's name as a person reads it, on every page and in every list and picker: the factory groove that plays
+/// straight as "no groove", any other as it is named.
+pub fn groove_label(name: &str) -> &str {
+    if name == GrooveWords::NO_GROOVE {
+        MSG_NO_GROOVE_LABEL
+    } else {
+        name
+    }
+}
 
 /// A scene's or a track's choice of groove: one of the set's grooves by its name, or no groove at all.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

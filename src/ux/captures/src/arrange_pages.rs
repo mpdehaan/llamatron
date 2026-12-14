@@ -161,6 +161,7 @@ fn with_patterns_tab(
             cells: vec![UiListCell { text: name.clone() }],
             light: None,
             is_new_item: name == NEW_ROW,
+            item_name: None,
         })
         .collect();
     let widest = names
