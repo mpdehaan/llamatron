@@ -92,7 +92,7 @@ function bootLook(time: number, boot: UiBootDescription) {
     board: share(time, power, times.power),
     phosphor: rise,
     glow: time < settle ? rise : 1 - settling,
-    lights: time < power ? 0 : time < phosphor ? 1 : lightCount,
+    lights: time < power ? 0 : time < selfTest ? 1 : lightCount,
     stage: stages.find(([start]) => time >= start)?.[1] ?? 'dark',
     scene: share(time, phosphor + times.logo_delay, times.logo_fade),
     splash: share(time, splash, times.splash_fade),
@@ -344,8 +344,16 @@ function isTitleOnMainGlass(): boolean | null {
   return corners(dots) === corners(main);
 }
 
+/** The board's lights lit now, the power light first, as their place stands against how many are on. */
+function lightsLit(): number {
+  return [...document.querySelectorAll<HTMLElement>('.board .light')].filter((light) => {
+    const style = getComputedStyle(light);
+    return Number(style.getPropertyValue('--light')) < Number(style.getPropertyValue('--lights-on'));
+  }).length;
+}
+
 /** What the boot is doing, for the test door, once a power request of its own is answered: its mode and stage,
- * whether the title screen's dots fill the main glass, when the first description was drawn and when the boot last ended,
+ * how many of the board's lights are lit, whether the title screen's dots fill the main glass, when the first description was drawn and when the boot last ended,
  * and the longest wait between two of its frames since it last began, in the page's milliseconds. */
 export async function bootReport(): Promise<object> {
   await pending;
@@ -353,6 +361,7 @@ export async function bootReport(): Promise<object> {
   return {
     mode,
     stage: document.querySelector<HTMLElement>('.boot')?.dataset.stage ?? null,
+    lights_lit: lightsLit(),
     is_title_on_main_glass: isTitleOnMainGlass(),
     drawn_at: drawnAt,
     ended_at: endedAt,

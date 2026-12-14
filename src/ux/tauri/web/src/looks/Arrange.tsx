@@ -60,10 +60,15 @@ function byGroup(arrange: UiArrangeDescription, cells: UiArrangeCell[]): UiArran
   return groups.map((group, at) => cells.slice(first(at), first(at) + group.tracks.length));
 }
 
-/** The class of a track's column's header or cell: the first of the drum tracks has the line that parts them from the
- * others. */
+/** The class of a column's header or cell by its place in its group, the add column last: the drums' first column
+ * has the line that parts them from the others, their add column where they have no tracks yet. */
 function trackColumn(base: string, group: UiTrackGroup, at: number): string {
   return group.is_drums && at === 0 ? `${base} drums-start` : base;
+}
+
+/** The class of a group's add column's header or cell. */
+function addColumn(base: string, group: UiTrackGroup): string {
+  return trackColumn(`${base} add`, group, group.tracks.length);
 }
 
 /** A clip's cell: its play button at its left edge, showing its state, and its name and marks inset beside it;
@@ -103,7 +108,7 @@ function Headers({ arrange }: { arrange: UiArrangeDescription }) {
               <Name text={track.name} />
             </div>
           ))}
-          <div class={marked('track-header add', group.add_track, cursor)} data-target={group.add_track}>
+          <div class={marked(addColumn('track-header', group), group.add_track, cursor)} data-target={group.add_track}>
             {ADD}
           </div>
         </>
@@ -136,7 +141,7 @@ function Scenes({ arrange }: { arrange: UiArrangeDescription }) {
                   hint={arrange.play_hint}
                 />
               ))}
-              <div class="clip-cell add" />
+              <div class={addColumn('clip-cell', arrange.track_groups[group])} />
             </>
           ))}
         </>
@@ -149,7 +154,7 @@ function Scenes({ arrange }: { arrange: UiArrangeDescription }) {
           {group.tracks.map((_, at) => (
             <div class={trackColumn('clip-cell', group, at)} />
           ))}
-          <div class="clip-cell add" />
+          <div class={addColumn('clip-cell', group)} />
         </>
       ))}
     </>

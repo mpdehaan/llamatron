@@ -200,7 +200,15 @@ function drawingsSitInOneGrid(glass: HTMLElement): string[] {
   });
 }
 
-/** What breaks the rules on the glass the person sees (1, 2, 3, 6, 7, 8 and 9) and on the sidebar (3, 6, 7 and 8). */
+/** Rule 10: Arrange's line parting the drums from the other tracks stands on one column, the drums' add column's
+ * where they have no tracks yet. */
+function drumsPartedOnce(glass: HTMLElement): string[] {
+  if (glass.querySelector('.arrange-grid') === null) return [];
+  const count = all(glass, '.track-header.drums-start').length;
+  return count === 1 ? [] : [`10: ${count} columns carry the line before the drums`];
+}
+
+/** What breaks the rules on the glass the person sees (1, 2, 3, 6, 7, 8, 9 and 10) and on the sidebar (3, 6, 7 and 8). */
 export function brokenRules(): string[] {
   const glass = shownGlass();
   const sidebar = document.querySelector<HTMLElement>('.sidebar');
@@ -214,7 +222,7 @@ export function brokenRules(): string[] {
     ...oneCursor(cursorRegion),
   ];
   const onSidebar = everywhere(sidebar, list).map((problem) => `sidebar: ${problem}`);
-  const drawn = drawingsSitInOneGrid(glass);
+  const drawn = [...drawingsSitInOneGrid(glass), ...drumsPartedOnce(glass)];
   return [...rowsAlign(glass), ...columnsMeasure(glass), ...everywhere(glass, glass), ...drawn, ...onSidebar];
 }
 

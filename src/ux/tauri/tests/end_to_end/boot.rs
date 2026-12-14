@@ -21,11 +21,12 @@ const A_KEY: &str = "ArrowDown";
 /// a busy computer, and far under the seconds a board costly to draw stalls the boot on its first frame.
 const FRAME_BUDGET: f64 = 250.0;
 
-/// What the boot is doing, when the first description was drawn and the boot last ended, and the longest wait between
+/// What the boot is doing, how many of the board's lights are lit, when the first description was drawn and the boot last ended, and the longest wait between
 /// two of its frames since it last began, in the page's milliseconds.
 #[derive(Deserialize, Debug)]
 pub(crate) struct UiBootReport {
     pub mode: Option<String>,
+    pub lights_lit: u32,
     pub is_title_on_main_glass: Option<bool>,
     pub drawn_at: Option<f64>,
     pub ended_at: Option<f64>,
@@ -107,6 +108,11 @@ pub(crate) fn the_boot_and_the_shutdown_play_to_their_ends(tour: &mut UiTour) {
                 !is_wrong,
                 format!("the title screen stands off the main glass at {start} ms"),
             );
+            if length == times.self_test {
+                let problem =
+                    format!("only {} light lit in the self-test at {start} ms", at.lights_lit);
+                tour.expect(at.lights_lit > 1, problem);
+            }
         }
         start += length;
     }
