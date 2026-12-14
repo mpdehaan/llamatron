@@ -27,7 +27,7 @@ Every wave with a jump is band-limited and every bright corner corrected; every 
 
 ## Oscillators and filters
 
-Each oscillator starts a note at a phase drawn on its own, seeded by the note, never all at one phase, because oscillators that start together lock. A sub-oscillator is its oscillator divided down, locked to it, switching only where its oscillator's cycle begins. A test of every engine with several oscillators holds both, hearing two in tune mix; only the user exempts an oscillator type. A filter never self-oscillates or runs into feedback at any setting: full Resonance and full Drive give a peak that rings when excited and always dies away, never a tone of its own. A test holds every filter: its ringing from an impulse decays within a set time, and silence stays silent.
+Each oscillator starts a note at a phase drawn on its own, seeded by the note, never all at one phase, because oscillators that start together lock. A sub-oscillator is its oscillator divided down, locked to it, switching only where its oscillator's cycle begins. A test of every engine with several oscillators holds both, hearing two in tune mix; only the user exempts an oscillator type. Exempt: Stringy and Organ, whose every key sounds from one shared, phase-locked tone source, as their hardware's did (1473 A). A filter never self-oscillates or runs into feedback at any setting: full Resonance and full Drive give a peak that rings when excited and always dies away, never a tone of its own. A test holds every filter: its ringing from an impulse decays within a set time, and silence stays silent.
 
 ## Settings a person sees
 
