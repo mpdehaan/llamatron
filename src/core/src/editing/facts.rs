@@ -18,6 +18,7 @@ use crate::editing::value::{TypedReading, ValueAccess};
 use crate::editing::value_error::ValueError;
 
 /// A row's facts, worked out for one object where it stands.
+#[derive(Clone)]
 pub struct ResolvedRow {
     pub label: &'static str,
     pub short_label: Option<&'static str>,

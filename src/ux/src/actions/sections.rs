@@ -27,7 +27,9 @@ pub static ACTIONS: [UiUserAction; 1] = [UiUserAction::new(
     Vec::new()
 })];
 
-/// Whether the page shown has sections that open and close.
+/// Whether the page shown has sections that open and close, which only a pattern's page has; no other page is described
+/// to tell.
 pub fn has_sections(window: &UiWindow) -> bool {
-    matches!(window.describe_page(), UiPageDescription::Details(details) if !details.sections.is_empty())
+    window.page_address().is_pattern()
+        && matches!(window.describe_page(), UiPageDescription::Details(details) if !details.sections.is_empty())
 }

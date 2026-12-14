@@ -475,12 +475,6 @@ impl VoicePartRef {
         rows.into_iter().find(|row| row.key == key).map(|row| row.facts)
     }
 
-    /// The setting of a row of the part, by its place among the part's rows.
-    pub fn setting(&self, document: &Document, key: RowIndex) -> Option<SettingId> {
-        let rows = self.columns(document).into_iter().flat_map(|column| column.rows);
-        rows.into_iter().find(|row| row.key == key).map(|row| row.id)
-    }
-
     /// The place among the part's rows of the row of a setting, as the part stands.
     fn key(&self, document: &Document, setting: SettingId) -> Option<RowIndex> {
         let rows = self.columns(document).into_iter().flat_map(|column| column.rows);

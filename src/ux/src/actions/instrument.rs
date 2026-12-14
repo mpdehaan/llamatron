@@ -10,6 +10,7 @@ use crate::actions::{applies_if, UiActionId, UiUserAction};
 use crate::description::details::UiTabId;
 use crate::description::page::UiPageDescription;
 use crate::keys::chords::UiKeyChord;
+use crate::window::page_address::UiPageAddress;
 use crate::window::UiWindow;
 
 pub static ACTIONS: [UiUserAction; 2] = [
@@ -22,8 +23,11 @@ pub static ACTIONS: [UiUserAction; 2] = [
         }),
 ];
 
-/// Whether the page shown is a track's, on its Instrument side.
+/// Whether the page shown is a track's, on its Instrument side; no other page is described to tell.
 pub fn is_on_instrument_side(window: &UiWindow) -> bool {
+    if !matches!(window.page_address(), UiPageAddress::Track { .. }) {
+        return false;
+    }
     let UiPageDescription::Details(details) = window.describe_page() else {
         return false;
     };

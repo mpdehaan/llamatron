@@ -30,9 +30,9 @@ use ts_rs::TS;
 
 use crate::actions::instrument::is_on_instrument_side;
 use crate::actions::sections::has_sections;
-use crate::description::page::UiPageDescription;
 use crate::keys::chords::UiKeyChord;
 use crate::window::engine_request::UiEngineRequest;
+use crate::window::page_address::UiPageAddress;
 use crate::window::UiWindow;
 
 /// Every action, by the name the menu bar and the page send it back by.
@@ -199,9 +199,7 @@ impl UiActionOwner {
             | UiActionOwner::Sidebar
             | UiActionOwner::Modes
             | UiActionOwner::Lists => true,
-            UiActionOwner::Arrange => {
-                matches!(window.describe_page(), UiPageDescription::Arrange(_))
-            }
+            UiActionOwner::Arrange => *window.page_address() == UiPageAddress::Arrange,
             UiActionOwner::InstrumentSide => is_on_instrument_side(window),
             UiActionOwner::Pattern => window.page_address().is_pattern(),
             UiActionOwner::Sections => has_sections(window),

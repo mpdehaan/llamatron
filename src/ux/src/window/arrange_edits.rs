@@ -35,8 +35,12 @@ pub enum UiAfterPattern {
 }
 
 impl UiWindow {
-    /// The place Arrange's cursor is on; none on any other page.
+    /// The place Arrange's cursor is on; none on any other page, which it never describes, since the actions' standing
+    /// asks it on every key.
     pub(crate) fn arrange_place(&self) -> Option<UiCursorPlace> {
+        if *self.page_address() != UiPageAddress::Arrange {
+            return None;
+        }
         let page = self.describe_page();
         matches!(page, UiPageDescription::Arrange(_)).then(|| page.cursor_place()).flatten()
     }

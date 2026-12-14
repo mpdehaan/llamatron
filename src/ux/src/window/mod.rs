@@ -921,16 +921,9 @@ impl UiWindow {
     /// Whether a digit chooses a sidebar mode where the keys are: anywhere but in a dialog or a dropdown, in the
     /// filter box, or on a field a digit types into, by its kind of control.
     pub(crate) fn can_choose_mode_by_digit(&self) -> bool {
-        let page = self.describe_page();
-        let is_typed_into = match (&page, page.cursor_place()) {
-            (UiPageDescription::Details(details), Some(UiCursorPlace::Field(name))) => {
-                details.field(&name).is_some_and(|field| field.control.is_typed_into())
-            }
-            _ => false,
-        };
         let is_typing = match self.key_region {
             UiKeyRegion::Filter => true,
-            UiKeyRegion::Page => is_typed_into,
+            UiKeyRegion::Page => self.is_on_typed_field(),
             UiKeyRegion::TopBar
             | UiKeyRegion::Foot
             | UiKeyRegion::PageButtons
@@ -939,6 +932,17 @@ impl UiWindow {
             | UiKeyRegion::List => false,
         };
         !self.has_subwindow() && !is_typing
+    }
+
+    /// Whether the page's cursor is on a field a digit types into, by its kind of control.
+    fn is_on_typed_field(&self) -> bool {
+        let page = self.describe_page();
+        match (&page, page.cursor_place()) {
+            (UiPageDescription::Details(details), Some(UiCursorPlace::Field(name))) => {
+                details.field(&name).is_some_and(|field| field.control.is_typed_into())
+            }
+            _ => false,
+        }
     }
 
     /// Whether the keys are on the sidebar's mode icons.

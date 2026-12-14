@@ -5,8 +5,11 @@
 //! of its sound, and a mixer's tab, its settings and its effect blocks; each tab's rows above its columns, each column's
 //! rows by the object each row is of, and how its columns stand beside each other.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use llamatron_core::editing::described::{HasLayout as _, HasSettings as _};
-use llamatron_core::editing::edited::{RowIndex, VisibleColumn};
+use llamatron_core::editing::edited::{RowIndex, VisibleColumn, VisibleRow};
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
@@ -130,11 +133,14 @@ pub struct SoundTab {
     pub columns: Vec<SoundColumn>,
 }
 
-/// The page of a built-in sound, an instrument's or a mixer's, as the set holds it now.
+/// The page of a built-in sound, an instrument's or a mixer's, as the set holds it now, asked of that set; each voice
+/// part's columns are worked out once, the first time a row of the part is asked for, since a tab asks for each of its
+/// rows.
 pub struct SoundPage {
     owner: SoundOwner,
     sound: Sound,
     sound_ref: Option<SoundRef>,
+    part_columns: RefCell<Vec<(VoicePlace, Rc<Vec<VisibleColumn>>)>>,
 }
 
 fn field(row: SoundRow) -> SoundField {
@@ -151,13 +157,23 @@ impl SoundPage {
         let sound_ref = SoundRef::of(document, instrument)?;
         let owner = sound_ref.owner();
         let sound = owner.sound_in(document)?;
-        Some(SoundPage { owner, sound, sound_ref: Some(sound_ref) })
+        Some(SoundPage {
+            owner,
+            sound,
+            sound_ref: Some(sound_ref),
+            part_columns: RefCell::default(),
+        })
     }
 
     /// The page of one of the current song's mixers.
     pub fn of_mixer(document: &Document, mixer: MixerPlace) -> SoundPage {
         let sound = Sound::of_synth(document.song().mixer(mixer).sound());
-        SoundPage { owner: SoundOwner::Mixer(mixer), sound, sound_ref: None }
+        SoundPage {
+            owner: SoundOwner::Mixer(mixer),
+            sound,
+            sound_ref: None,
+            part_columns: RefCell::default(),
+        }
     }
 
     pub fn owner(&self) -> &SoundOwner {
@@ -244,7 +260,8 @@ impl SoundPage {
         let held_open = amp::held_open(&self.sound.part_type(AMP));
         let is_held_open = |name: &str| held_open.iter().any(|setting| setting.name() == name);
         let place = VoicePlace::Part(AMP);
-        let rows = self.part_columns(document, place).into_iter().flat_map(|column| column.rows);
+        let columns = self.part_columns(document, place);
+        let rows = columns.iter().flat_map(|column| &column.rows);
         let acting = rows.filter(|row| row.facts.setting.is_some_and(is_held_open));
         top.extend(acting.map(|row| field(SoundRow::Part { place, key: row.key })));
         if let MixerPlace::Submixer(index) = mixer {
@@ -276,9 +293,8 @@ impl SoundPage {
                 Some((SoundItemRef::<MatrixRoute>::new(owner, number, sound).shared(), setting))
             }
             (SoundRow::Part { place, key }, _) => {
-                let part = VoicePartRef { owner, place };
-                let setting = part.setting(document, key)?;
-                Some((part.shared(), setting))
+                let setting = row_of(&self.part_columns(document, place), key)?.id;
+                Some((VoicePartRef { owner, place }.shared(), setting))
             }
             _ => None,
         }
@@ -308,7 +324,9 @@ impl SoundPage {
                 SoundItemRef::<MatrixRoute>::new(owner, number, &self.sound)
                     .row_facts(document, setting)
             }
-            SoundRow::Part { place, key } => VoicePartRef { owner, place }.row_facts(document, key),
+            SoundRow::Part { place, key } => {
+                row_of(&self.part_columns(document, place), key).map(|row| row.facts.clone())
+            }
             SoundRow::Mixer(setting) => match self.owner {
                 SoundOwner::Mixer(mixer) => mixer.row_facts(document, setting),
                 SoundOwner::Instrument(_) => None,
@@ -528,8 +546,15 @@ impl SoundPage {
     }
 
     /// The columns of a voice part's rows as its type's object shows them; none where its type is described otherwise.
-    fn part_columns(&self, document: &Document, place: VoicePlace) -> Vec<VisibleColumn> {
-        VoicePartRef { owner: self.owner.clone(), place }.columns(document)
+    fn part_columns(&self, document: &Document, place: VoicePlace) -> Rc<Vec<VisibleColumn>> {
+        let mut known = self.part_columns.borrow_mut();
+        if let Some((_, columns)) = known.iter().find(|(at, _)| *at == place) {
+            return Rc::clone(columns);
+        }
+        let part = VoicePartRef { owner: self.owner.clone(), place };
+        let columns = Rc::new(part.columns(document));
+        known.push((place, Rc::clone(&columns)));
+        columns
     }
 
     /// A voice part's columns as its type's object describes them.
@@ -547,6 +572,11 @@ impl SoundPage {
         let columns = self.edited_columns(document, place);
         columns.into_iter().flat_map(|column| column.fields).collect()
     }
+}
+
+/// A voice part's row by its place among the part's rows.
+fn row_of(columns: &[VisibleColumn], key: RowIndex) -> Option<&VisibleRow> {
+    columns.iter().flat_map(|column| &column.rows).find(|row| row.key == key)
 }
 
 /// The Mod Matrix's routes as plain columns, a column for each of a route's settings the table shows, a row a lane.
