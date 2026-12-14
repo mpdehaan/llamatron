@@ -15,7 +15,6 @@ use std::path::PathBuf;
 use std::{env, fs};
 
 use llamatron_ux::actions::{standing, UiActionId};
-use llamatron_ux::description::legend::UiKeyLegend;
 use llamatron_ux::window::UiWindow;
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
@@ -152,13 +151,8 @@ impl UiTour {
     pub(crate) fn stop(&mut self) -> UiStopReport {
         let report: UiStopReport = self.ask(&UiDoorStep::Stop);
         self.place = self.place_name(&report);
-        let facts = self.door.read_window(|window| {
-            let legend = UiKeyLegend::of(window);
-            UiWindowFacts {
-                legend: legend.keys.into_iter().map(|key| key.title).collect(),
-                legend_lines: legend.lines,
-                preview: standing(window, UiActionId::PreviewPattern),
-            }
+        let facts = self.door.read_window(|window| UiWindowFacts {
+            preview: standing(window, UiActionId::PreviewPattern),
         });
         for problem in stop_problems(&report, &self.baseline, &facts) {
             self.fault(problem);

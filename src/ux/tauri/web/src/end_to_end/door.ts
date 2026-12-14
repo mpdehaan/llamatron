@@ -64,7 +64,6 @@ const REGIONS = {
   page: '.page-frame',
   stripe: '.stripe',
   glass_stack: '.glass-stack',
-  legend: '.legend',
   sidebar_list: '.sidebar-list',
 };
 /** How far apart, in the page's pixels, two edges may stand and be one edge: below a device pixel's rounding. */
@@ -532,27 +531,6 @@ async function reach(): Promise<object> {
   return { missing: [...new Set(missing.map((control) => control.name))], stuck };
 }
 
-/** The key legend at the glass's foot: the titles of the keys shown in it, in order; the left edges of the cells of
- * each line shown; and the titles of those cut, partly in its box or with words past their cell. */
-function legend(): object {
-  const legend = document.querySelector('.legend');
-  if (!legend) return { titles: [], lines: [], cut: ['the legend is not shown'] };
-  const box = legend.getBoundingClientRect();
-  const keys = [...legend.querySelectorAll<HTMLElement>('.legend-key')];
-  const title = (key: Element) => key.querySelector('.legend-title')?.textContent ?? '';
-  const shown = keys.filter((key) => isInside(key.getBoundingClientRect(), box));
-  const isPartly = (key: Element) => {
-    const cell = key.getBoundingClientRect();
-    return !isInside(cell, box) && cell.top < box.bottom;
-  };
-  const cut = keys.filter((key) => isPartly(key) || key.scrollWidth > key.clientWidth).map(title);
-  const tops = [...new Set(shown.map((key) => key.getBoundingClientRect().top))];
-  const lines = tops.map((top) =>
-    shown.filter((key) => key.getBoundingClientRect().top === top).map((key) => key.getBoundingClientRect().left),
-  );
-  return { titles: shown.map(title), lines, cut };
-}
-
 /** The top bar's things from left to right after the sidebar's mode keys, each by its name (the set's file name, a
  * button's or a part of the song's button's action, the clock) with its box. */
 function topBar(): object {
@@ -936,7 +914,7 @@ function focused(): string | null {
 }
 
 /** Everything one stop of a walk through the window reads at once: the regions' boxes, the layout rules broken, the
- * key legend, the top bar, the tabs drawn without an icon, the buttons silent under the pointer, how the page area is
+ * top bar, the tabs drawn without an icon, the buttons silent under the pointer, how the page area is
  * covered, what the glass shows, the titles of its sides and tabs, what shows the keys' cursor, and what holds the web
  * engine's focus. */
 function stop(): object {
@@ -945,7 +923,6 @@ function stop(): object {
     focused: focused(),
     regions: regions(),
     layout: brokenRules(),
-    legend: legend(),
     top_bar: topBar(),
     tabs_without_icon: tabsWithoutIcon(),
     untitled: untitled(),

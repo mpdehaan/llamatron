@@ -61,7 +61,6 @@ use crate::actions::{
 use crate::description::boot::{UiBootDescription, UiSplashFrames, BOOT_TIMES, SHUTDOWN_TIMES};
 use crate::description::button_bar::{action_button, bar_buttons};
 use crate::description::details::{UiDetailsDescription, UiTabId};
-use crate::description::legend::UiKeyLegend;
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::{UiModeId, UiSidebarDescription, MODES_A_ROW};
 use crate::description::status::UiStatus;
@@ -138,7 +137,6 @@ pub struct UiWindow {
     asked: Vec<UiEngineRequest>,
     is_quitting: bool,
     glass_color: UiGlassColor,
-    is_legend_shown: bool,
     page_cache: UiPageCache,
 }
 
@@ -150,7 +148,6 @@ struct UiDescribedRegions {
     page: Option<UiPageDescription>,
     subwindow: Option<UiSubwindowDescription>,
     status: Option<UiStatus>,
-    legend: Option<UiKeyLegend>,
 }
 
 impl UiWindow {
@@ -182,7 +179,6 @@ impl UiWindow {
             asked: Vec::new(),
             is_quitting: false,
             glass_color: UiGlassColor::default(),
-            is_legend_shown: true,
             page_cache: UiPageCache::default(),
         }
     }
@@ -263,7 +259,6 @@ impl UiWindow {
         sidebar.list.cursor = sidebar.list.cursor.filter(|_| self.key_region == UiKeyRegion::List);
         let top_bar = self.top_bar();
         let status = self.status();
-        let legend = UiKeyLegend::of(self);
         let taken = system_items_taken(self);
         let described = &mut self.described;
         UiWindowDescription {
@@ -273,7 +268,6 @@ impl UiWindow {
             page: changed(&mut described.page, page),
             subwindow: changed(&mut described.subwindow, self.subwindow.clone()),
             status: changed(&mut described.status, status),
-            legend: changed(&mut described.legend, legend),
             system_items_taken: taken,
             boot: self.boot.take(),
         }

@@ -116,7 +116,6 @@ pub enum UiActionId {
     RenameScene,
     BackToArrange,
     GlassColor,
-    ShowOrHideLegend,
 }
 
 /// Whether an action applies where the person is: it does; it is on already, shown lit and taking no key; it is shown

@@ -19,7 +19,6 @@ use crate::description::details::{
 };
 use crate::description::envelope::{UiDrawnPoint, UiDrawnStage, UiEnvelopeDrawing, UiNotePart};
 use crate::description::grid::UiCharacterGrid;
-use crate::description::legend::{UiKeyLegend, UiLegendKey};
 use crate::description::list::{UiListCell, UiListDescription, UiListHeading, UiListRow};
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::{
@@ -47,7 +46,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 76] = [
+const DECLARATIONS: [fn(&Config) -> String; 74] = [
     UiWindowDescription::decl,
     UiBootDescription::decl,
     UiBootTimes::decl,
@@ -64,8 +63,6 @@ const DECLARATIONS: [fn(&Config) -> String; 76] = [
     UiModeId::decl,
     UiButtonDescription::decl,
     UiStatus::decl,
-    UiKeyLegend::decl,
-    UiLegendKey::decl,
     UiPageDescription::decl,
     UiSubwindowDescription::decl,
     UiDropdownAnchor::decl,

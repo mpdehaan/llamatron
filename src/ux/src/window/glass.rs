@@ -2,8 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! How the glass looks, which a person changes from the window: the color of its backlight, which the top bar's paint
-//! roller steps through, and whether the legend at the glass's foot shows its keys, which the sidebar's foot's legend
-//! button shows and hides.
+//! roller steps through.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -37,14 +36,5 @@ impl UiWindow {
     /// Light every glass in the next color.
     pub(crate) fn step_glass_color(&mut self) {
         self.glass_color = self.glass_color.next();
-    }
-
-    /// Show the legend's keys where they are hidden, and hide them where they show; the legend keeps its room.
-    pub(crate) fn show_or_hide_legend(&mut self) {
-        self.is_legend_shown = !self.is_legend_shown;
-    }
-
-    pub(crate) fn is_legend_shown(&self) -> bool {
-        self.is_legend_shown
     }
 }

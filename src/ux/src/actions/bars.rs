@@ -45,10 +45,8 @@ pub const TOP_BAR_ORDER: [UiBarGroups; 5] =
     [TOP_BAR_ARRANGE, TOP_BAR_SET, TOP_BAR_SONG, TOP_BAR_WIZARD, TOP_BAR];
 
 /// The sidebar's foot's, each shown in the modes it belongs to: Add first, the Patterns mode's Group, and Delete,
-/// acting on what the keys are on, where it can be deleted; and in every mode, at the foot's right end, the button that
-/// shows and hides the legend.
-pub static SIDEBAR_FOOT: UiBarGroups =
-    &[&[UiActionId::Add, UiActionId::Group, UiActionId::Delete, UiActionId::ShowOrHideLegend]];
+/// acting on what the keys are on, where it can be deleted.
+pub static SIDEBAR_FOOT: UiBarGroups = &[&[UiActionId::Add, UiActionId::Group, UiActionId::Delete]];
 
 /// The buttons under a dialog's list that chooses, such as Export's: OK, then Cancel.
 pub static DIALOG_BUTTONS: UiBarGroups = &[&[UiActionId::ChooseInDialog, UiActionId::Cancel]];

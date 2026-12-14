@@ -18,7 +18,6 @@ use llamatron_session::set_session::SetSession;
 
 use crate::description::arrange::UiClipSummary;
 use crate::description::details::{UiDetailsDescription, UiFieldDescription};
-use crate::description::legend::UiKeyLegend;
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::UiSidebarDescription;
@@ -56,7 +55,6 @@ pub struct UiDescriptionReader {
     page: Option<UiPageDescription>,
     subwindow: Option<UiSubwindowDescription>,
     status: Option<UiStatus>,
-    legend: Option<UiKeyLegend>,
 }
 
 impl UiDescriptionReader {
@@ -74,7 +72,6 @@ impl UiDescriptionReader {
             page: None,
             subwindow: None,
             status: None,
-            legend: None,
         };
         reader.read();
         reader
@@ -88,7 +85,6 @@ impl UiDescriptionReader {
         self.page = described.page.or(self.page.take());
         self.subwindow = described.subwindow.or(self.subwindow.take());
         self.status = described.status.or(self.status.take());
-        self.legend = described.legend.or(self.legend.take());
     }
 
     /// Send an input and read what the window then shows; what the engine is asked for.
@@ -306,11 +302,6 @@ impl UiDescriptionReader {
     /// The subwindow over the page, as last shown.
     pub fn subwindow(&self) -> Option<&UiSubwindowDescription> {
         self.subwindow.as_ref()
-    }
-
-    /// The legend at the glass's foot, as last shown.
-    pub fn legend(&self) -> Option<&UiKeyLegend> {
-        self.legend.as_ref()
     }
 
     /// The status's text, whether it is a refusal, and the page's buttons.

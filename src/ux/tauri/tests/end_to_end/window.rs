@@ -1,9 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The window as a whole, held at every stop of the tour: it shows its regions, the key legend among them, each in the
-//! same place as on Arrange; the legend shows the page's own keys, whole, in columns on no more lines than the window
-//! gives it;
+//! The window as a whole, held at every stop of the tour: it shows its regions, each in the same place as on Arrange;
 //! the top bar reads in its order from its left, its clock stands farthest right, Preview pattern shows only where it
 //! applies and nothing else in the bar moves;
 //! the layout rules hold; one thing at most shows the keys' cursor, and nothing but a text box holds the web engine's
@@ -31,8 +29,7 @@ const OWN_WORK_MOST: f64 = 8.0;
 /// previewed, and Play or Listen, whose word differs; the right edge of Play or Listen stands still.
 const MOVABLE: [&str; 3] = ["PreviewPattern", "Play", "Listen"];
 
-/// Everything one stop of the tour reads at once: the regions' boxes, the layout rules broken, the key legend, the top
-/// bar, the tabs drawn without an icon, the buttons silent under the pointer, how the page area is covered, what the
+/// Everything one stop of the tour reads at once: the regions' boxes, the layout rules broken, the top bar, the tabs drawn without an icon, the buttons silent under the pointer, how the page area is covered, what the
 /// glass shows, the titles of its sides and tabs, everything that shows the keys' cursor, and what holds the web
 /// engine's focus other than the page or a text box.
 #[derive(Deserialize, Debug)]
@@ -41,7 +38,6 @@ pub(crate) struct UiStopReport {
     focused: Option<String>,
     regions: UiRegionBoxes,
     layout: Vec<String>,
-    legend: UiShownLegend,
     top_bar: Vec<UiTopBarThing>,
     tabs_without_icon: Vec<String>,
     untitled: Vec<String>,
@@ -59,22 +55,15 @@ struct UiRegionBoxes {
     page: Option<UiPageBox>,
     stripe: Option<UiPageBox>,
     glass_stack: Option<UiPageBox>,
-    legend: Option<UiPageBox>,
     sidebar_list: Option<UiPageBox>,
     glass: Option<UiPageBox>,
 }
 
 impl UiRegionBoxes {
-    /// The regions as they must stand at every stop: the legend by its foot alone, since a pattern's page gives it
-    /// more lines, upward over the glass; and the stripe left out, since it takes whatever room the top bar's buttons
-    /// leave, which differ from page to page.
+    /// The regions as they must stand at every stop: the stripe left out, since it takes whatever room the top bar's
+    /// buttons leave, which differ from page to page.
     fn standing(&self) -> UiRegionBoxes {
-        let foot = |legend: UiPageBox| UiPageBox {
-            top: legend.top + legend.height,
-            height: 0.0,
-            ..legend
-        };
-        UiRegionBoxes { legend: self.legend.map(foot), stripe: None, ..self.clone() }
+        UiRegionBoxes { stripe: None, ..self.clone() }
     }
 
     /// What is wrong with the stripe in the top bar: missing, empty, or standing out of the bar.
@@ -87,15 +76,6 @@ impl UiRegionBoxes {
             && stripe.top + stripe.height <= bar.top + bar.height + EDGE_GRAIN;
         (!is_in).then(|| format!("the stripe {stripe:?} does not stand in the top bar {bar:?}"))
     }
-}
-
-/// The key legend at the glass's foot: the titles of the keys shown, the left edges of each line's cells, and the
-/// keys cut.
-#[derive(Deserialize, Debug)]
-struct UiShownLegend {
-    titles: Vec<String>,
-    lines: Vec<Vec<f64>>,
-    cut: Vec<String>,
 }
 
 /// One thing of the top bar, by its name (a button's action, or what it is), and its box.
@@ -134,11 +114,8 @@ pub(crate) struct UiBaseline {
     top_bar: Vec<UiTopBarThing>,
 }
 
-/// What the window itself says a stop should show: the titles of the keys of its legend and its lines, and where
-/// Preview pattern stands.
+/// What the window itself says a stop should show: where Preview pattern stands.
 pub(crate) struct UiWindowFacts {
-    pub(crate) legend: Vec<String>,
-    pub(crate) legend_lines: u32,
     pub(crate) preview: UiActionStanding,
 }
 
@@ -146,14 +123,7 @@ impl UiBaseline {
     /// The first stop as the baseline, with what is wrong with it: a region not shown.
     pub(crate) fn of(first: &UiStopReport) -> (UiBaseline, Vec<String>) {
         let regions = &first.regions;
-        let each = [
-            regions.top_bar,
-            regions.sidebar,
-            regions.page,
-            regions.stripe,
-            regions.legend,
-            regions.glass,
-        ];
+        let each = [regions.top_bar, regions.sidebar, regions.page, regions.stripe, regions.glass];
         let is_each_shown = each.iter().all(|region| region.is_some_and(|box_| box_.width > 0.0));
         let problems = if is_each_shown {
             Vec::new()
@@ -177,7 +147,6 @@ pub(crate) fn stop_problems(
     if let Some(problem) = report.regions.stripe_off_the_top_bar() {
         problems.push(problem);
     }
-    problems.extend(legend_problems(&report.legend, facts));
     problems.extend(top_bar_problems(&report.top_bar, &baseline.top_bar, facts.preview));
     problems
         .extend(report.tabs_without_icon.iter().map(|tab| format!("the tab {tab} has no icon")));
@@ -202,30 +171,6 @@ impl UiStopReport {
         }
         problems
     }
-}
-
-/// What is wrong with the legend: a key cut, keys other than the page's own first ones, more lines than the window
-/// gives it, cells out of columns, and the page's own keys past its last line.
-fn legend_problems(shown: &UiShownLegend, facts: &UiWindowFacts) -> Vec<String> {
-    let titles = &facts.legend;
-    let mut problems: Vec<String> =
-        shown.cut.iter().map(|title| format!("{title} is cut")).collect();
-    let is_first_ones = titles.starts_with(&shown.titles);
-    if !is_first_ones || (shown.titles.is_empty() && !titles.is_empty()) {
-        problems.push(format!("the legend shows {:?} of {titles:?}", shown.titles));
-    }
-    if shown.lines.len() > facts.legend_lines as usize {
-        problems.push(format!("the legend shows {} lines", shown.lines.len()));
-    }
-    let first_line = shown.lines.first().cloned().unwrap_or_default();
-    if !shown.lines.iter().all(|line| first_line.starts_with(line)) {
-        problems.push(format!("the legend's cells stand out of columns: {:?}", shown.lines));
-    }
-    let past = titles.get(shown.titles.len()..).unwrap_or_default();
-    if !past.is_empty() {
-        problems.push(format!("the legend cannot show {past:?}"));
-    }
-    problems
 }
 
 /// What is wrong with a top bar beside Arrange's: from its left, after the sidebar's mode keys, not Back to Arrange, the

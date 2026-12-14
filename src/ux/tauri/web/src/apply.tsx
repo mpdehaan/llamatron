@@ -13,9 +13,9 @@ import { Sidebar } from './shell/Sidebar';
 import { Dropdown } from './shell/Subwindow';
 import { TopBar } from './shell/TopBar';
 
-type Regions = Pick<UiWindowDescription, 'top_bar' | 'sidebar' | 'page' | 'subwindow' | 'status' | 'legend'>;
+type Regions = Pick<UiWindowDescription, 'top_bar' | 'sidebar' | 'page' | 'subwindow' | 'status'>;
 
-const shown: Regions = { top_bar: null, sidebar: null, page: null, subwindow: null, status: null, legend: null };
+const shown: Regions = { top_bar: null, sidebar: null, page: null, subwindow: null, status: null };
 
 /** The stripe's color on Arrange's own grid, under every page. */
 const HOME: UiPageColor = 'Home';
@@ -31,11 +31,7 @@ function Window({ regions }: { regions: Regions }) {
       />
       <div class="middle">
         <Sidebar sidebar={regions.sidebar} />
-        <PageFrame
-          page={regions.page}
-          subwindow={regions.subwindow}
-          legend={regions.legend}
-        />
+        <PageFrame page={regions.page} subwindow={regions.subwindow} />
       </div>
       <Dropdown subwindow={regions.subwindow} />
     </>
@@ -48,7 +44,6 @@ export function apply(description: UiWindowDescription): void {
   shown.page = description.page ?? shown.page;
   shown.subwindow = description.subwindow ?? shown.subwindow;
   shown.status = description.status ?? shown.status;
-  shown.legend = description.legend ?? shown.legend;
   document.documentElement.dataset.glass = shown.top_bar?.glass_color ?? 'Green';
   takeSystemItems(description.system_items_taken);
   render(<Window regions={{ ...shown }} />, document.getElementById('window')!);
