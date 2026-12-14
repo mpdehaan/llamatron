@@ -111,22 +111,17 @@ impl SynthSound {
         of(kind).or_else(|| of(oscillators::first_taken(oscillators::range(kind))))
     }
 
-    /// The sound a type of oscillators stands on: the part config of the first type of its family, read as a sound, its
-    /// envelopes, which the part config writes one by one, as the sound's list of them; and the type's own Voices, where
-    /// it has them.
+    /// The sound a type of oscillators stands on: its starting config (the part config of the first type of its family,
+    /// with the type's own over it) read as a sound, its envelopes, which the part config writes one by one, as the
+    /// sound's list of them.
     fn starting(entry: &OscillatorEntry) -> SynthSound {
-        let part_config = oscillators::part_config(oscillators::first_taken(entry.range));
-        let data = part_config.map_or(Data::Null, |part_config| part_config.to_data());
+        let data = oscillators::starting_config(entry);
         let names = <SynthSound as HasLayout<SoundContext>>::names();
         let mut sound = SynthSound { settings: Settings::read(&data, names.into_iter()) };
         let empty = || Data::Map(Vec::new());
         let envelopes =
             ENVELOPE_PARTS.iter().map(|part| data.get(part).cloned().unwrap_or_else(empty));
         sound.put(&ENVELOPES, Some(Data::List(envelopes.collect())));
-        if let Some(voices) = entry.voices {
-            // The program's own value, from a table built once, so a refusal is not guarded against.
-            let _ = sound.set(&VOICES, Some(voices));
-        }
         sound
     }
 

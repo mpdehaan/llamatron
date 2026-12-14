@@ -541,22 +541,28 @@ fn one_voice_of(oscillators: &Data, glides: bool) -> Box<Patch> {
     patch
 }
 
-/// The loudest sample of a few chunks the engine renders from a chunk on, and how many times it rises through zero.
+/// The loudest sample of a few chunks the engine renders from a chunk on, and how many times it rises through zero:
+/// from under a hair below zero to over a hair above, so that a near-silent onset's dither about zero counts as none.
 fn loudest_and_rises(engine: &mut AudioEngine, first_chunk: usize, chunks: usize) -> (f32, usize) {
     let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
-    let (mut loudest, mut rises, mut last) = (0.0_f32, 0, 0.0_f32);
+    let (mut loudest, mut rises, mut was_under) = (0.0_f32, 0, false);
     for chunk in first_chunk..first_chunk + chunks {
         engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
         for sample in &left {
             loudest = loudest.max(sample.abs());
-            if last < 0.0 && *sample >= 0.0 {
+            if *sample < -RISE_HAIR {
+                was_under = true;
+            } else if *sample > RISE_HAIR && was_under {
                 rises += 1;
+                was_under = false;
             }
-            last = *sample;
         }
     }
     (loudest, rises)
 }
+
+/// How far either side of zero a sample must reach to count in a rise.
+const RISE_HAIR: f32 = 1e-3;
 
 /// Every oscillator type playing voices, by its defaults, or at settings whose every cycle is alike.
 fn every_voiced_oscillator() -> Vec<(&'static str, Data)> {
@@ -570,6 +576,7 @@ fn every_voiced_oscillator() -> Vec<(&'static str, Data)> {
 
 /// A type's defaults, each of its settings that makes its cycles differ set so that every cycle is alike.
 fn steady_spec(part: &llamatron_synthesis::Part) -> Data {
+    use llamatron_synthesis::synth::oscillators::stringy;
     let mut spec = part_of_defaults(part);
     let editor = llamatron_synthesis::synth::sound::editor(OSCILLATORS, part.name);
     for name in editor.map(|editor| (editor.names)()).unwrap_or_default() {
@@ -579,6 +586,7 @@ fn steady_spec(part: &llamatron_synthesis::Part) -> Data {
             spec::SAWS => spec::SEVEN.into(),
             spec::MODE => spec::NORMAL.into(),
             spec::HOLD | spec::DECAY => Data::whole(STEADY_MILLISECONDS),
+            stringy::constants::DETUNE | stringy::constants::AGE => Data::whole(0),
             _ => continue,
         };
         spec.set(name, steady);

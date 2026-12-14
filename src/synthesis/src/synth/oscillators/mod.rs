@@ -28,6 +28,7 @@ pub(crate) mod oh3;
 pub(crate) mod pocket;
 pub(crate) mod power_cart;
 pub(crate) mod sid;
+pub mod stringy;
 pub(crate) mod tables;
 #[cfg(test)]
 pub(crate) mod testing;
@@ -145,6 +146,7 @@ pub struct OscillatorState {
     pub(crate) glitch_drum: glitch_drum::GlitchDrumState,
     pub(crate) ultrasawrus: ultrasawrus::UltrasawrusState,
     pub(crate) power_cart: power_cart::PowerCartState,
+    pub(crate) stringy: stringy::StringyState,
 }
 
 /// One of Basic's oscillators: its waveform, made every sample by voice/blep.rs, its detune in cents and its level.
@@ -193,6 +195,7 @@ pub enum CompiledOscillators {
     GlitchDrum(Box<glitch_drum::GlitchDrum>),
     Ultrasawrus(Box<ultrasawrus::Ultrasawrus>),
     PowerCart(Box<power_cart::PowerCart>),
+    Stringy(Box<stringy::Stringy>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -303,8 +306,9 @@ impl Suitability {
 }
 
 /// One oscillator type: its name, its description, how it is built and tuned, how its page edits it, what it plays,
-/// where it sounds best, whether it offers Glide, the whole sound an instrument starts with when it plays the type,
-/// where it has one, and the Voices it starts on, where that is its own and not its part config's.
+/// where it sounds best, whether it offers Glide, and its part config: the whole sound an instrument starts with when it
+/// plays the type, for the first type of a family, and for any other what it starts on over its family's, such as its
+/// own Voices.
 pub struct OscillatorEntry {
     pub name: &'static str,
     pub part: &'static Part,
@@ -315,7 +319,6 @@ pub struct OscillatorEntry {
     pub range: Suitability,
     pub(crate) glide: GlideSupport,
     pub(crate) part_config: Option<&'static PartConfig>,
-    pub(crate) voices: Option<i64>,
 }
 
 /// Whether a type offers Glide, sliding from one note into the next when it plays one note at a time.
@@ -374,11 +377,20 @@ pub fn first_taken(takes: Suitability) -> &'static str {
     first.map_or(basic::BASIC.name, |entry| entry.name)
 }
 
-/// The whole sound an instrument starts with when its oscillators are of the family of the type of a name, where the
-/// type is the first of its family and so has one.
-pub(crate) fn part_config(name: &str) -> Option<&'static PartConfig> {
-    registry::entry(REGISTRY, name).and_then(|entry| entry.part_config)
+/// The whole sound an instrument starts with when its oscillators are of a type: the part config of the first type of
+/// its family, with the type's own over it.
+pub(crate) fn starting_config(entry: &OscillatorEntry) -> Data {
+    let first = first_taken(entry.range);
+    let family = registry::entry(REGISTRY, first).and_then(|first| first.part_config);
+    let mut config = family.map_or(Data::Null, |config| config.to_data());
+    if let Some(own) = entry.part_config.filter(|_| entry.name != first) {
+        config.set_all(&own.to_data());
+    }
+    config
 }
+
+/// What a type of one voice starts on over its family's part config.
+pub(crate) static ONE_VOICE: PartConfig = PartConfig::Map(&[(spec::VOICES, PartConfig::Whole(1))]);
 
 /// Whether the oscillators a spec describes offer Glide, their type the one a spec that names none plays.
 pub fn offers_glide_of(spec: &Data) -> bool {
@@ -403,6 +415,7 @@ pub static REGISTRY: &[OscillatorEntry] = &[
     glitch_drum::ENTRY,
     ultrasawrus::ENTRY,
     power_cart::ENTRY,
+    stringy::ENTRY,
 ];
 
 /// Every oscillator type, each its name and its name on the picker.
@@ -487,6 +500,7 @@ impl CompiledOscillators {
         match self {
             CompiledOscillators::Asheville(asheville) => asheville.seed(seed),
             CompiledOscillators::GlitchComputer(computer) => computer.seed(seed),
+            CompiledOscillators::Stringy(stringy) => stringy.seed(seed),
             _ => {}
         }
     }
@@ -532,7 +546,7 @@ impl CompiledOscillators {
 
     /// Whether a note rings past its end, by an envelope of the oscillator's own.
     pub fn rings_out(&self) -> bool {
-        matches!(self, CompiledOscillators::GlitchDrum(_))
+        matches!(self, CompiledOscillators::GlitchDrum(_) | CompiledOscillators::Stringy(_))
     }
 
     /// The pitch that a percussion instrument's middle note plays, if it is not its own.
@@ -563,6 +577,7 @@ impl CompiledOscillators {
             }
             CompiledOscillators::Ultrasawrus(stack) => stack.free_run(state, random),
             CompiledOscillators::PowerCart(cart) => cart.free_run(state, random),
+            CompiledOscillators::Stringy(stringy) => stringy.free_run(state, random, began),
             _ => {}
         }
     }
@@ -631,16 +646,19 @@ impl CompiledOscillators {
             CompiledOscillators::PowerCart(cart) => {
                 OscillatorSample::ending(cart.sample(state, note))
             }
+            CompiledOscillators::Stringy(stringy) => stringy.sample(state, note),
             CompiledOscillators::Silent => OscillatorSample::mono(0.0),
         }
     }
 }
 
-/// What a sample of an oscillator is worked out from: the note's pitch, how far into it, and what moves it.
+/// What a sample of an oscillator is worked out from: the note's pitch, how far into it, how far into it it was let go,
+/// if it was, and what moves it.
 #[derive(Clone, Copy)]
 pub struct SampledNote {
     pub pitch: f64,
     pub seconds: f64,
+    pub released: Option<f64>,
     pub moves: OscillatorModulation,
     pub rate: f64,
 }
@@ -652,6 +670,7 @@ impl SampledNote {
         SampledNote {
             pitch,
             seconds: 0.0,
+            released: None,
             moves: OscillatorModulation::default(),
             rate: crate::dsp::testing::RATE,
         }
@@ -683,7 +702,7 @@ impl OscillatorSample {
     }
 
     #[inline]
-    fn ending(sampled: (f64, bool)) -> OscillatorSample {
+    pub(crate) fn ending(sampled: (f64, bool)) -> OscillatorSample {
         let (value, is_over) = sampled;
         OscillatorSample { left: value, right: value, is_over }
     }
@@ -793,6 +812,32 @@ mod tests {
                 entry.name,
                 &entry.editor,
             );
+        }
+    }
+
+    /// No two engines that play notes sound alike: a second of A3 from each, brought to one level, differs from every
+    /// other's by more than its own level at some sample.
+    #[test]
+    fn no_two_engines_sound_alike() {
+        let a3 = 57.0;
+        let heard: Vec<(&str, Vec<f64>)> = REGISTRY
+            .iter()
+            .filter(|entry| entry.plays.has_voices())
+            .map(|entry| {
+                let samples = played(vec![(spec::TYPE, entry.name.into())], a3);
+                let level = (samples.iter().map(|sample| sample * sample).sum::<f64>()
+                    / samples.len() as f64)
+                    .sqrt()
+                    .max(f64::MIN_POSITIVE);
+                (entry.name, samples.iter().map(|sample| sample / level).collect())
+            })
+            .collect();
+        let least_apart = 0.0;
+        for (place, (name, samples)) in heard.iter().enumerate() {
+            for (other, other_samples) in &heard[place + 1..] {
+                let apart = crate::dsp::testing::difference_decibels(samples, other_samples);
+                assert!(apart > least_apart, "{name} and {other}: {apart:.1} dB");
+            }
         }
     }
 

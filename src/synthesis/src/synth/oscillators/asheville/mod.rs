@@ -196,6 +196,5 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     plays: Polyphony::OneVoice,
     range: Suitability::Any,
     glide: GlideSupport::Offered,
-    part_config: None,
-    voices: Some(1),
+    part_config: Some(&super::ONE_VOICE),
 };

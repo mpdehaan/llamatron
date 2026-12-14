@@ -502,7 +502,13 @@ impl Patch {
                     None => voice.silent = true,
                 }
             } else if wants_oscillator {
-                let sampled = SampledNote { pitch: voice.pitch, seconds: note.age, moves, rate };
+                let sampled = SampledNote {
+                    pitch: voice.pitch,
+                    seconds: note.age,
+                    released: note.released,
+                    moves,
+                    rate,
+                };
                 let out = modular.oscillator.sample(&mut voice.oscillator, sampled);
                 wave = out.left;
                 right_wave = out.right;

@@ -16,24 +16,22 @@ fn sound_of(oscillators: &str) -> SynthSound {
     SynthSound::from_data(&Data::map_of(vec![(spec::OSCILLATORS, part)]))
 }
 
-/// What the part config of a type holds under a word.
+/// What the starting config of a type holds under a word.
 fn in_part_config(kind: &str, word: &str) -> Data {
-    oscillators::part_config(kind)
-        .map(|part_config| part_config.to_data())
-        .and_then(|part_config| part_config.get(word).cloned())
-        .unwrap_or(Data::Null)
+    let entry = oscillators::REGISTRY.iter().find(|entry| entry.name == kind);
+    let config = entry.map_or(Data::Null, oscillators::starting_config);
+    config.get(word).cloned().unwrap_or(Data::Null)
 }
 
-/// A sound that sets nothing but its oscillators' type plays the part config of the first type of their family, a drum's
-/// MechaDrum's, a kit's the kit's and any other Basic's: its other parts, and its own settings the part config gives; a
-/// setting no part config gives plays its default.
+/// A sound that sets nothing but its oscillators' type plays its type's starting config: the part config of the first type
+/// of their family, a drum's MechaDrum's, a kit's the kit's and any other Basic's, with what the type starts on over it;
+/// its other parts, and its own settings the config gives; a setting no config gives plays its default.
 #[test]
 fn a_sound_of_only_its_oscillators_plays_its_familys_part_config() {
     for entry in oscillators::REGISTRY {
         let sound = sound_of(entry.name);
-        let first = oscillators::first_taken(entry.range);
         for part in VOICE_PARTS.into_iter().filter(|part| *part != spec::OSCILLATORS) {
-            assert_eq!(sound.part(part), in_part_config(first, part), "{} {part}", entry.name);
+            assert_eq!(sound.part(part), in_part_config(entry.name, part), "{} {part}", entry.name);
         }
         assert_eq!(sound.get(&VOLUME), VOLUME.default_value());
         let written = Data::map_of(vec![(spec::TYPE, Data::text(entry.name))]);
@@ -111,11 +109,12 @@ fn oscillators_that_take_env_1_off_its_picker_start_it_again() {
     }
 }
 
-/// Every part config, as the engine is sent it, plays each part of a voice whole: the part config's type, and every value the
-/// part config gives a setting of that type.
+/// Every family's part config, as the engine is sent it, plays each part of a voice whole: the part config's type, and
+/// every value the part config gives a setting of that type.
 #[test]
 fn every_part_config_is_played_with_each_part_whole() {
-    let kinds = oscillators::REGISTRY.iter().filter(|entry| entry.part_config.is_some());
+    let is_first = |entry: &&OscillatorEntry| entry.name == oscillators::first_taken(entry.range);
+    let kinds = oscillators::REGISTRY.iter().filter(is_first);
     for kind in kinds.map(|entry| entry.name) {
         let played = SynthSound::from_data(&sound_of(kind).played());
         for part in VOICE_PARTS {
@@ -155,12 +154,12 @@ fn an_effect_block_keeps_its_effects_settings_and_its_effect_stays_in_place() {
     }
 }
 
-/// A sound of each type of oscillators plays the Voices the type's entry gives, else its family's part config's.
+/// A sound of each type of oscillators plays the Voices its starting config gives: its own, else its family's.
 #[test]
 fn a_sound_of_each_type_of_oscillators_plays_the_voices_its_entry_gives() {
     for entry in oscillators::REGISTRY {
-        let given = in_part_config(oscillators::first_taken(entry.range), spec::VOICES).as_i64();
-        let voices = entry.voices.or(given).unwrap_or_else(|| VOICES.default_value());
+        let given = in_part_config(entry.name, spec::VOICES).as_i64();
+        let voices = given.unwrap_or_else(|| VOICES.default_value());
         assert_eq!(sound_of(entry.name).get(&VOICES), voices, "{}", entry.name);
     }
 }

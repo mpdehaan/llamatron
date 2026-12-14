@@ -23,7 +23,7 @@ use crate::constants::spec;
 use crate::synth::matrix::offered::DestinationOffer;
 use crate::synth::matrix::Destination;
 use crate::synth::text as synth_text;
-use crate::{declared, MatrixOffers, Part};
+use crate::{declared, MatrixOffers, Part, PartConfig};
 
 /// How far the saws are detuned from one another where they start, in percent.
 const STARTING_SPREAD: i64 = 50;
@@ -48,6 +48,9 @@ pub(crate) static DRIVE: Setting<WholeKind> =
 pub(crate) static CHORUS: Setting<ChoiceKind<ChorusAmount>> =
     Setting::new(spec::CHORUS, text::MSG_CHORUS, ChoiceKind::named(text::MSG_CHORUS_NAMES))
         .defaulting_to(ChorusAmount::Off);
+
+/// What Ultrasawrus starts on over its family's part config: eight voices.
+static PART_CONFIG: PartConfig = PartConfig::Map(&[(spec::VOICES, PartConfig::Whole(8))]);
 
 pub(crate) static ULTRASAWRUS: Part = Part {
     name: spec::ULTRASAWRUS,
@@ -91,6 +94,5 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     plays: Polyphony::Voices,
     range: Suitability::Chords,
     glide: GlideSupport::Offered,
-    part_config: None,
-    voices: Some(8),
+    part_config: Some(&PART_CONFIG),
 };

@@ -30,6 +30,12 @@ Three oscillators and a ladder filter. See [Asheville](oscillators/ASHEVILLE.md)
 
 Up to 64 stacked saws in stereo. See [Ultrasawrus](oscillators/ULTRASAWRUS.md).
 
+## Stringy
+
+![The Oscillators tab of Stringy](../screenshots/oscillators_stringy.svg)
+
+The 1970s divide-down string ensemble. See [Stringy](oscillators/STRINGY.md).
+
 ## SID
 
 ![The Oscillators tab of SID](../screenshots/oscillators_sid.svg)

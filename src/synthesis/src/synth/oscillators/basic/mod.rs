@@ -72,5 +72,4 @@ pub(crate) const ENTRY: OscillatorEntry = OscillatorEntry {
     range: Suitability::Any,
     glide: GlideSupport::Offered,
     part_config: Some(&part_config::PART_CONFIG),
-    voices: None,
 };

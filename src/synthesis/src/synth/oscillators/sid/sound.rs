@@ -42,7 +42,7 @@ pub(crate) fn compiled(settings: &SidOscillators, rate: f64) -> CompiledOscillat
 
 impl CompiledOscillators {
     pub(crate) fn sid_sample(&self, state: &mut OscillatorState, note: SampledNote) -> f64 {
-        let SampledNote { pitch, seconds, moves, rate } = note;
+        let SampledNote { pitch, seconds, moves, rate, .. } = note;
         let CompiledOscillators::Sid {
             wave,
             chip_saw,

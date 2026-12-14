@@ -10,4 +10,5 @@ mod kits;
 mod low_pass_gate;
 mod rotary;
 mod snail;
+mod stringy;
 mod testing;
