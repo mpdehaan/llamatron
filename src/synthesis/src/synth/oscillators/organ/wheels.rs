@@ -12,8 +12,12 @@
 //! The motor turns every wheel once a sample for the whole instrument, a span of samples at a time
 //! (`oscillators/source.rs`), each wheel that a key held reads, however many keys read it; a bend moves the motor, and so
 //! every key, together.
+//!
+//! The vibrato scanner is read here too. Its delay line is linear and one for the instrument, and every wheel is a
+//! function of the motor's time, so a wheel heard through the scanner is the wheel read at the motor's time less the
+//! scanner's delay: exact, with none of the hiss a fractional read of a moving delay line adds to the high wheels.
 
-use crate::dsp::{Random, OCTAVE, SEMITONES_AN_OCTAVE};
+use crate::dsp::{Random, HALF, OCTAVE, SEMITONES_AN_OCTAVE};
 use crate::synth::oscillators::source::{SourceClock, SourceSpan, SOURCE_SPAN};
 use crate::synth::oscillators::tables::TABLE_SIZE;
 
@@ -39,7 +43,8 @@ const SEED: u64 = 91;
 const THIRD_HARMONIC_RATIO: f64 = 3.0;
 
 /// The generator's wheels: each one's frequency, where it stood in its turn as the song began, its level and its third
-/// harmonic's share; the sine they are read from; the motor's clock; and each wheel's sound through the span.
+/// harmonic's share; the sine they are read from; the motor's clock; and each wheel's sound through the span, as the
+/// scanner passes it on.
 pub(super) struct Wheels {
     pub(super) hertz: [f64; WHEEL_COUNT],
     pub(super) starts: [f64; WHEEL_COUNT],
@@ -48,6 +53,13 @@ pub(super) struct Wheels {
     sine: Vec<f32>,
     clock: SourceClock,
     sounds: [[f64; SOURCE_SPAN]; WHEEL_COUNT],
+}
+
+/// The scanner through a span, where it is on: its delay at each sample, in samples, and whether the sound unmoved is
+/// mixed half and half with the swept, as its chorus settings do.
+pub(super) struct ScannerSpan {
+    pub(super) delays: [f64; SOURCE_SPAN],
+    pub(super) mixes_unmoved: bool,
 }
 
 /// The gear pair nearest a ratio, as a ratio of two whole numbers of teeth.
@@ -99,14 +111,35 @@ impl Wheels {
         }
     }
 
-    /// Turn the wheels through a span, working out the sound of each wheel wanted.
-    pub(super) fn run(&mut self, span: SourceSpan, wanted: &[bool; WHEEL_COUNT]) {
+    /// Turn the wheels through a span, working out the sound of each wheel wanted, through the scanner where it is on.
+    pub(super) fn run(
+        &mut self,
+        span: SourceSpan,
+        wanted: &[bool; WHEEL_COUNT],
+        scanner: Option<&ScannerSpan>,
+    ) {
         self.clock.run(span);
         let count = span.count.min(SOURCE_SPAN);
         for wheel in (0..WHEEL_COUNT).filter(|wheel| wanted[*wheel]) {
             for place in 0..count {
-                self.sounds[wheel][place] = self.sound(wheel, self.clock.times[place]);
+                self.sounds[wheel][place] = match scanner {
+                    None => self.sound(wheel, self.clock.times[place]),
+                    Some(scanner) => self.scanned(wheel, place, scanner),
+                };
             }
+        }
+    }
+
+    /// A wheel's sound at a sample of the span through the scanner: read at the motor's time less the scanner's delay,
+    /// which a bend speeds up as it does the wheels, and mixed with the sound unmoved where the scanner mixes it.
+    #[inline]
+    fn scanned(&self, wheel: usize, place: usize, scanner: &ScannerSpan) -> f64 {
+        let time = self.clock.times[place];
+        let swept = self.sound(wheel, time - scanner.delays[place] * self.clock.steps[place]);
+        if scanner.mixes_unmoved {
+            (self.sound(wheel, time) + swept) * HALF
+        } else {
+            swept
         }
     }
 

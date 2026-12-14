@@ -597,7 +597,7 @@ impl CompiledOscillators {
             CompiledOscillators::Ultrasawrus(stack) => stack.free_run(state, random),
             CompiledOscillators::PowerCart(cart) => cart.free_run(state, random),
             CompiledOscillators::Stringy(_) => stringy::Stringy::free_run(state, random),
-            CompiledOscillators::Organ(organ) => organ.free_run(state, random, began),
+            CompiledOscillators::Organ(organ) => organ.free_run(state, random),
             _ => {}
         }
     }

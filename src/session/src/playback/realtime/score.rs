@@ -261,6 +261,18 @@ impl PlayableSong {
         self.events.get(&(scene, track.to_string())).map_or(&[], Vec::as_slice)
     }
 
+    /// Whether a scene's clip on a track plays as another score's did: the same events in a scene of the same length,
+    /// as after an edit of a sound alone.
+    pub(crate) fn plays_alike(
+        &self,
+        old: &PlayableSong,
+        (old_scene, old_track): (usize, &str),
+        (scene, track): (usize, &str),
+    ) -> bool {
+        self.scene_seconds(scene) == old.scene_seconds(old_scene)
+            && self.clip_events(scene, track) == old.clip_events(old_scene, old_track)
+    }
+
     /// A clip's events as a replay plays them, leaving out those before its after and the note offs of notes that
     /// started before it, for a clip whose notes change while it plays.
     pub(crate) fn events_from(

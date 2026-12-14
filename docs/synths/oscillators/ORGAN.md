@@ -18,8 +18,8 @@ pulls them out and pushes them in while playing.
 | Wheel Age | How worn the wheels are. Worn low wheels carry more of a harmonic, and the wheels' levels grow a little uneven. |
 | Vibrato | Off, the vibratos V1, V2 and V3, or the choruses C1, C2 and C3, which mix the vibrato with the sound unmoved |
 
-By default the 16', 5⅓' and 8' are out and the rest in, with Percussion off
-and Vibrato on C3. Every key plays from one bank of 91 wheels, tuned by their
+By default the 16', 5⅓' and 8' are out and the rest in, with Percussion off,
+its Harmonic on 3rd, and Vibrato off. Every key plays from one bank of 91 wheels, tuned by their
 gears a little off equal temperament, so the same wheel sounds in every key
 that uses it. Each key opens and closes the Amp itself, in place of Env 1, by
 default. To Amp on the Envelopes tab switches Env 1 back on. A new Organ

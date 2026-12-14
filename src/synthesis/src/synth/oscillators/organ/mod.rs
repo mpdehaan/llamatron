@@ -86,7 +86,7 @@ pub(crate) static WHEEL_AGE: Setting<WholeKind> =
     declared::percent(constants::WHEEL_AGE, text::MSG_WHEEL_AGE, STARTING_WHEEL_AGE);
 pub(crate) static VIBRATO: Setting<ChoiceKind<Scanner>> =
     Setting::new(constants::VIBRATO, text::MSG_VIBRATO, ChoiceKind::named(text::MSG_VIBRATO_NAMES))
-        .defaulting_to(Scanner::C3);
+        .defaulting_to(Scanner::Off);
 
 /// A drawbar of a place as the Mod Matrix offers it to move.
 const fn drawbar_offer(place: usize) -> DestinationOffer {

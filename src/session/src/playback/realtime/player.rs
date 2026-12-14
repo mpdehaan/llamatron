@@ -470,7 +470,10 @@ impl Player {
             let start = if play_start >= at {
                 sender.forget(&self.plays[place].tag, BEFORE_EVERYTHING);
                 play_start
-            } else if at >= self.plays[place].end {
+            } else if at >= self.plays[place].end
+                || self.score.plays_alike(&old, (old_scene, &old_track), (new_scene, &new_track))
+            {
+                // An edit the play's notes do not hear, such as a sound's, leaves its notes sounding.
                 let play = &mut self.plays[place];
                 play.scene = new_scene;
                 play.track = new_track.clone();
@@ -1022,5 +1025,56 @@ mod tests {
         assert_eq!(player.playing_scenes(later), [SECOND]);
         assert!(player.queued_to_stop(later).is_empty());
         assert!(player.queued_to_start(later).is_empty());
+    }
+
+    /// A sender that counts what it is told to end: the forgets and the note offs.
+    #[derive(Default)]
+    struct EndingSender {
+        forgets: usize,
+        note_offs: usize,
+    }
+
+    impl Sender for EndingSender {
+        fn add(&mut self, events: Vec<TimelineEvent>) {
+            self.note_offs += events.iter().filter(|event| event.kind == NOTE_OFF).count();
+        }
+
+        fn forget(&mut self, _tag: &ClipTag, _after: f64) {
+            self.forgets += 1;
+        }
+
+        fn stop_tag(&mut self, _tag: &ClipTag) {}
+
+        fn stop_all(&mut self) {}
+    }
+
+    /// An edit of a sound alone leaves the playing scene's notes sounding: the song's score made again as the edit makes
+    /// it, its notes the same, forgets nothing and ends no note, so that a held chord plays on through the edit. A score
+    /// whose notes differ, here from another seed, is still handed over, its sounding notes ended.
+    #[test]
+    fn an_edit_of_a_sound_alone_leaves_the_notes_sounding() {
+        let document = wizard_song(arena_rock(), WIZARD_SEED);
+        let routes = routes(&document);
+        let score = |seed: i64| {
+            PlayableSong::new(document.setlist(), document.song(), &routes, Some(seed))
+                .expect("the song renders")
+        };
+        let mut player = Player::new(score(TEST_SEED), LEAD);
+        let start = player.play_scene(&mut NoSender, 0.0, FIRST);
+        let into_the_scene = 1.0;
+        let now = start + into_the_scene;
+        player.tick(&mut NoSender, now);
+        let edit = |score: PlayableSong| PlayableSongUpdate {
+            score,
+            responsiveness: LiveResponsivenessWords::ASAP,
+            scene_map: &Some,
+            track_map: &|track: &str| Some(track.to_string()),
+        };
+        let mut sound_edit = EndingSender::default();
+        player.update_score(&mut sound_edit, now, edit(score(TEST_SEED)));
+        assert_eq!((sound_edit.forgets, sound_edit.note_offs), (0, 0));
+        let mut notes_edit = EndingSender::default();
+        player.update_score(&mut notes_edit, now, edit(score(TEST_SEED + 1)));
+        assert!(notes_edit.forgets > 0);
     }
 }
