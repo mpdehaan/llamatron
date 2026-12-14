@@ -26,13 +26,7 @@
   box-sizing: border-box;
   border-radius: var(--glass-corner);
   background-color: var(--glass-backlight);
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0,
-    transparent calc(var(--glass-scanline-pitch) - var(--hairline)),
-    var(--glass-scanline) calc(var(--glass-scanline-pitch) - var(--hairline)),
-    var(--glass-scanline) var(--glass-scanline-pitch)
-  );
+  background-image: var(--glass-scanlines);
   box-shadow: var(--glass-bezel);
   color: var(--glass-ink);
   font-family: var(--font-glass);

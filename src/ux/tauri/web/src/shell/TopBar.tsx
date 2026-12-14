@@ -1,7 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The bar across the top, from its left: the program's name above the sidebar, the box's power button (Boot.tsx); the
+// The bar across the top, from its left: the program's name above the sidebar, the box's power button (Boot.tsx), a
+// key with the power icon after the name; the
 // set's file name, red while the set
 // has changes not saved, in a box of its own width cut at its right, so that nothing after it moves; right beside it
 // the song's button, split in two at a width of its own: its main part the song's name, red while the song has changes
@@ -14,6 +15,7 @@
 // the keys are on the bar, the button under their cursor is ringed in the cursor's color.
 import type { ComponentChildren } from 'preact';
 import type { UiActionId, UiBarButton, UiSongButton, UiTopBarDescription } from '../generated/descriptions';
+import { ICONS, Icon } from '../icons';
 import { ButtonBar } from '../widgets/ButtonBar';
 
 /** A thing's classes: its own, red while what it names has changes not saved, ringed while under the keys' cursor. */
@@ -61,6 +63,7 @@ export function TopBar({ bar }: { bar: UiTopBarDescription | null }) {
             title={bar.power?.hint}
           >
             {bar.home.title}
+            <Icon icon={ICONS.power} />
           </span>
           <span class={marked('set-name', bar.is_set_unsaved, false)}>{bar.set_name}</span>
           <Song song={bar.song} cursor={bar.cursor} />

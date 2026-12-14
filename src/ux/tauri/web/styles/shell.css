@@ -19,20 +19,50 @@ body {
 #window {
   display: flex;
   flex-direction: column;
-  gap: var(--gap);
   height: 100%;
-  padding: var(--gap);
   box-sizing: border-box;
 }
 
+/* The regions stand flat against each other, square, with no ground between them, each parted from the next by a
+   hairline. */
 .top-bar,
 .sidebar,
 .page-frame,
 .info-bar {
   background: linear-gradient(to bottom, var(--panel-top), var(--panel-bottom));
-  border: var(--hairline) solid var(--panel-border);
-  border-radius: var(--panel-corner);
-  box-shadow: var(--panel-highlight), var(--panel-shadow);
+  box-shadow: var(--panel-highlight);
+}
+
+.top-bar {
+  border-bottom: var(--hairline) solid var(--panel-border);
+}
+
+.sidebar {
+  border-right: var(--hairline) solid var(--panel-border);
+}
+
+.info-bar {
+  border-top: var(--hairline) solid var(--panel-border);
+}
+
+/* Every button, raised as a calculator's key, sunk while pressed. */
+.bar-button,
+.song-button,
+.mode,
+.group,
+.home {
+  border-radius: var(--key-corner);
+  background-image: var(--key-face);
+  box-shadow: var(--key-raised);
+}
+
+.bar-button:active:not(.greyed),
+.song-name:active,
+.song-list:active,
+.mode:active,
+.group:active,
+.home:active {
+  box-shadow: var(--key-sunk);
 }
 
 .top-bar {
@@ -44,11 +74,20 @@ body {
   flex-shrink: 0;
 }
 
+/* The program's name, the box's power button: a rectangular key over the sidebar, its edges in line with the sidebar's
+   buttons under it, the power icon a little after the name. */
 .home {
-  width: var(--sidebar-width);
-  padding-left: calc(var(--gap) * 2);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--gap) * 2);
+  width: calc(var(--sidebar-width) - 2 * var(--gap));
+  height: var(--bar-button-height);
+  margin-left: var(--gap);
+  padding: 0 var(--clock-padding);
+  border: var(--hairline) solid var(--button-outline);
   box-sizing: border-box;
   flex-shrink: 0;
+  cursor: pointer;
   font-size: var(--heading-size);
   font-weight: var(--heading-weight);
   letter-spacing: var(--heading-spacing);
@@ -123,7 +162,6 @@ body {
   box-sizing: border-box;
   border: var(--hairline) solid var(--button-outline);
   color: var(--top-bar-middle-ink);
-  border-radius: calc(var(--panel-corner) / 2);
 }
 
 .song-name,
@@ -188,7 +226,8 @@ body {
   text-align: right;
 }
 
-/* A bar of buttons: an icon, or the title where there is none; greyed where it does not apply, lit where it is on. */
+/* A bar of buttons: an icon, or the title where there is none; greyed where it does not apply, lit where it is on, in
+   green, with no glow. */
 .button-bar {
   display: flex;
   align-items: center;
@@ -202,7 +241,6 @@ body {
   height: var(--bar-button-height);
   padding: 0 var(--clock-padding);
   border: var(--hairline) solid var(--button-outline);
-  border-radius: calc(var(--panel-corner) / 2);
   color: var(--label-ink);
   font-size: var(--heading-size);
   font-weight: var(--label-weight);
@@ -226,7 +264,6 @@ body {
 
 .bar-button.lit {
   color: var(--green-lit);
-  box-shadow: var(--light-glow) var(--green-glow);
 }
 
 /* The top bar's Play and Listen in green, its Stop and Silence in red, where they apply. */
@@ -241,7 +278,6 @@ body {
 .middle {
   display: flex;
   flex: 1;
-  gap: var(--gap);
   min-height: 0;
 }
 
@@ -283,7 +319,6 @@ body {
 .group {
   padding: calc(var(--gap) / 2) var(--gap);
   border: var(--hairline) solid var(--button-outline);
-  border-radius: calc(var(--panel-corner) / 3);
   color: var(--label-ink);
   font-size: var(--label-size);
   font-weight: var(--label-weight);
@@ -296,8 +331,10 @@ body {
   color: var(--heading-ink);
 }
 
+/* The chosen mode's key, held down. */
 .mode.chosen {
-  background: var(--label-ink);
+  background-color: var(--label-ink);
+  box-shadow: var(--key-sunk);
   color: var(--ground-dark);
 }
 
@@ -371,13 +408,12 @@ body {
   grid-template-columns: repeat(var(--foot-buttons-a-row), 1fr);
 }
 
-/* The sidebar's foot's buttons on glass: the glass's type and ink, each in a rectangle outlined in that ink. */
+/* The sidebar's foot's buttons: keys of a light face, unlit, in the glass's type and ink, outlined in that ink. */
 .sidebar-foot .bar-button {
   height: var(--foot-button-height);
   padding: 0 var(--gap);
-  border-radius: 0;
   border-color: var(--glass-ink);
-  background-color: var(--glass-backlight);
+  background-color: var(--key-light-face);
   color: var(--glass-ink);
   font-family: var(--font-glass);
   font-size: var(--foot-button-size);
@@ -397,16 +433,16 @@ body {
   height: var(--foot-icon-size);
 }
 
-/* A dialog's shade: the page's glass dimmed behind a dialog boxed inside it. */
+/* The page's glass round a dialog boxed inside it, left as it is, a click on which closes the dialog. */
 .subwindow-shade {
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: var(--subwindow-shade);
 }
 
-/* Every dialog is drawn on the glass itself, centered on it: no frame or raised box, only a thin line round it in the
-   glass's own ink, as the tracker draws its boxes, its title, tabs, list and buttons in the glass's type. */
+/* Every dialog is drawn on the glass itself, centered on it, part of one text screen: the glass's own backlight and
+   scanlines, no shadow, only a thin line round it in the glass's own ink, as the tracker draws its boxes, its title,
+   tabs, list and buttons in the glass's type. */
 .subwindow {
   position: absolute;
   top: 50%;
@@ -420,6 +456,7 @@ body {
   padding: var(--glass-padding);
   box-sizing: border-box;
   background-color: var(--glass-backlight);
+  background-image: var(--glass-scanlines);
   border: var(--hairline) solid var(--glass-ink);
   color: var(--glass-ink);
   font-family: var(--font-glass);
@@ -497,8 +534,9 @@ body {
   font-size: var(--glass-size);
 }
 
-/* A dropdown: glass of its own over everything, at least as wide as the thing it opened from, just below it or just
-   above it, never taller than the room on that side; the anchor's box comes from where it is drawn. */
+/* A dropdown: drawn on the glass as part of one text screen, over everything, with no bezel or shadow, only a thin
+   line round it in the glass's ink, as the tracker draws a box; at least as wide as the thing it opened from, just
+   below it or just above it, never taller than the room on that side; the anchor's box comes from where it is drawn. */
 .dropdown {
   position: fixed;
   z-index: 1;
@@ -507,7 +545,9 @@ body {
   max-height: min(var(--dropdown-most-height), calc(var(--anchor-room) - 2 * var(--dropdown-gap)));
   padding: var(--dropdown-padding);
   overflow: auto;
-  box-shadow: var(--panel-shadow);
+  border: var(--hairline) solid var(--glass-ink);
+  border-radius: 0;
+  box-shadow: none;
 }
 
 /* A dropdown from the top bar, which is no part of the hardware: a plain gray rectangle in the top bar's type, exactly
@@ -515,7 +555,7 @@ body {
 .dropdown.top-bar-dropdown {
   width: var(--anchor-width);
   min-width: 0;
-  border-radius: 0;
+  border: none;
   background: var(--top-bar-dropdown-ground);
   box-shadow: var(--panel-shadow);
   color: var(--label-ink);

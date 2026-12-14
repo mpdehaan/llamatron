@@ -10,8 +10,9 @@
 // acts on only when the page lets it go, and a key typed into a text box, which the box keeps; a click elsewhere
 // leaves the box. The system's Edit items Cut, Copy and Paste reach the page as the web engine's clipboard events: a
 // text box keeps them, and anywhere else each goes to Rust as llamatron's action of the same name, not greyed only
-// where Rust says that action applies. The system's Delete raises no event outside a text box. The pointer leaving a
-// dropdown marked to close so, and the thing it opened from, sends the dropdown's closing action.
+// where Rust says that action applies. The system's Delete raises no event outside a text box. The pointer moving off
+// both a dropdown marked to close so and the thing it opened from, the gap between them counted as on them, sends the
+// dropdown's closing action.
 import { perform } from './bridge';
 import type { UiActionId, UiDragPhase, UiKeyRegion, UiModifiers, UiTargetId, UiUserInput } from './generated/descriptions';
 import { anchorOf } from './shell/Subwindow';
@@ -145,7 +146,7 @@ function askFrame(): void {
 
 /** A button of a bar pressed: its action sent; false where the element is no such button. */
 function pressButton(element: Element): boolean {
-  // A click on a dialog's dimmed glass itself, outside the dialog, does the dialog's closing action.
+  // A click on the glass round a dialog, outside the dialog, does the dialog's closing action.
   const closing = element instanceof HTMLElement ? element.dataset.closingAction : undefined;
   if (closing) {
     send({ kind: 'Action', action: closing as UiActionId });
@@ -191,21 +192,28 @@ function onPointerDown(event: PointerEvent): void {
   element.setPointerCapture(event.pointerId);
 }
 
-/** The pointer leaving a dropdown that closes so, or the thing it opened from, for anywhere but the other: the
- * dropdown's closing action sent, once. */
-function onPointerOut(event: PointerEvent): void {
+/** The pointer moved off a dropdown that closes so and the thing it opened from, once it has been on them: the
+ * dropdown's closing action sent, once. The gap between the two counts as on them, so that the pointer crossing it from
+ * the one to the other leaves the dropdown open. */
+function closeLeftDropdown(event: PointerEvent): void {
   const dropdown = document.querySelector<HTMLElement>('.dropdown[data-leaving-closes]');
   const closing = dropdown?.dataset.leavingCloses;
   if (!dropdown || !closing || dropdown.dataset.left !== undefined) return;
   const anchor = dropdown.dataset.anchor ? anchorOf(dropdown.dataset.anchor) : null;
-  const isOn = (node: EventTarget | null) =>
-    node instanceof Node && (dropdown.contains(node) || !!anchor?.contains(node));
-  if (!isOn(event.target) || isOn(event.relatedTarget)) return;
+  const boxes = [dropdown, anchor].flatMap((element) => (element ? [element.getBoundingClientRect()] : []));
+  const isOn =
+    event.clientX >= Math.min(...boxes.map((box) => box.left)) &&
+    event.clientX <= Math.max(...boxes.map((box) => box.right)) &&
+    event.clientY >= Math.min(...boxes.map((box) => box.top)) &&
+    event.clientY <= Math.max(...boxes.map((box) => box.bottom));
+  if (isOn) dropdown.dataset.entered = '';
+  if (isOn || dropdown.dataset.entered === undefined) return;
   dropdown.dataset.left = '';
   send({ kind: 'Action', action: closing as UiActionId });
 }
 
 function onPointerMove(event: PointerEvent): void {
+  closeLeftDropdown(event);
   if (!drag) return;
   drag.waiting = event;
   askFrame();
@@ -230,7 +238,6 @@ export function listenForInputs(): void {
   window.addEventListener('input', onTyped);
   window.addEventListener('pointerdown', onPointerDown);
   window.addEventListener('pointermove', onPointerMove);
-  window.addEventListener('pointerout', onPointerOut);
   window.addEventListener('pointerup', onPointerEnd);
   window.addEventListener('pointercancel', onPointerEnd);
   window.addEventListener('contextmenu', (event) => event.preventDefault());

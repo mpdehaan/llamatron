@@ -356,7 +356,9 @@ fn the_pattern_group_starts_on_all_and_its_picker_lists_all_and_ungrouped_then_t
     assert!(reader.click_subwindow_row(chords));
     assert!(reader.subwindow_rows().is_empty());
     assert_eq!(group(&reader).as_deref(), Some(chords));
-    assert_eq!(reader.sidebar_cursor(), Some(UiCursorPlace::Row(first_of_chords.to_string())));
+    let first_row =
+        reader.sidebar().and_then(|sidebar| Some(sidebar.list.rows.first()?.name().to_string()));
+    assert_eq!(first_row.as_deref(), Some(first_of_chords));
     assert!(reader.click_group());
     reader.press(DOWN);
     reader.press(ENTER);
@@ -699,13 +701,11 @@ fn enter_flips_a_toggle() {
 fn a_click_and_the_arrows_move_the_sidebars_cursor() {
     let mut reader = UiDescriptionReader::new();
     let (first, second) = ("bounce", "drive");
-    assert_eq!(reader.sidebar_cursor(), Some(UiCursorPlace::Row(first.to_string())));
+    assert_eq!(reader.sidebar_cursor(), None, "no row is chosen before a click or an arrow");
     assert!(reader.click(second, UiClickCount::Single));
     assert_eq!(reader.sidebar_cursor(), Some(UiCursorPlace::Row(second.to_string())));
     reader.press(UP);
     assert_eq!(reader.sidebar_cursor(), Some(UiCursorPlace::Row(first.to_string())));
-    let first_scene = "intro";
-    assert_eq!(reader.cursor(), Some(UiCursorPlace::SceneHeader(first_scene.to_string())));
 }
 
 #[test]

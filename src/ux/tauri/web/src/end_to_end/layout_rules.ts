@@ -20,6 +20,11 @@ export const CUT = 'ellipsis';
 /** What an element that draws all it holds says of its overflow, and the most two boxes may share as one border. */
 const VISIBLE = 'visible';
 const SHARED_BORDER = 1;
+/** The most cursors a region shows; the fewest the glass shows, and the sidebar's list, which shows none until its
+ * row's page is shown. */
+const MOST_CURSORS = 1;
+const GLASS_FEWEST_CURSORS = MOST_CURSORS;
+const LIST_FEWEST_CURSORS = 0;
 
 /** The glass the person sees: the one on top, never one sliding away. */
 export function shownGlass(): HTMLElement | null {
@@ -164,12 +169,13 @@ function cutNamesCarryTheirWhole(region: HTMLElement): string[] {
     .map((element) => `7: "${element.textContent}" is cut without "…" and its whole name`);
 }
 
-/** Rule 8: exactly one cursor shows in the region that has it; a region with nothing a cursor stands on, such as a
- * drawing as the terminal draws it, has none. */
-function oneCursor(region: HTMLElement): string[] {
+/** Rule 8: one cursor shows in the region that has it, at most one in the sidebar's list, which shows none until its
+ * row's page is the one shown; a region with nothing a cursor stands on, such as a drawing as the terminal draws it,
+ * has none. */
+function oneCursor(region: HTMLElement, fewest: number): string[] {
   if (region.querySelector('[data-target]') === null) return [];
   const count = region.querySelectorAll('.cursor').length;
-  return count === 1 ? [] : [`8: ${count} cursors show`];
+  return count >= fewest && count <= MOST_CURSORS ? [] : [`8: ${count} cursors show`];
 }
 
 /** Rule 9: a drawing as the terminal draws it sits in one grid: each line's characters stand a cell apart, a digit's
@@ -215,15 +221,16 @@ export function brokenRules(): string[] {
   if (!glass || !sidebar) return ['the glass or the sidebar is not shown'];
   // The sidebar's cursor stands in its list, which an empty mode leaves with nothing to stand on.
   const list = sidebar.querySelector<HTMLElement>('.sidebar-list') ?? sidebar;
-  const everywhere = (region: HTMLElement, cursorRegion: HTMLElement) => [
+  const everywhere = (region: HTMLElement, cursorRegion: HTMLElement, fewestCursors: number) => [
     ...nothingOverlapsOrRunsPast(region),
     ...tablesTouch(region),
     ...cutNamesCarryTheirWhole(region),
-    ...oneCursor(cursorRegion),
+    ...oneCursor(cursorRegion, fewestCursors),
   ];
-  const onSidebar = everywhere(sidebar, list).map((problem) => `sidebar: ${problem}`);
+  const onSidebar = everywhere(sidebar, list, LIST_FEWEST_CURSORS).map((problem) => `sidebar: ${problem}`);
   const drawn = [...drawingsSitInOneGrid(glass), ...drumsPartedOnce(glass)];
-  return [...rowsAlign(glass), ...columnsMeasure(glass), ...everywhere(glass, glass), ...drawn, ...onSidebar];
+  const onGlass = everywhere(glass, glass, GLASS_FEWEST_CURSORS);
+  return [...rowsAlign(glass), ...columnsMeasure(glass), ...onGlass, ...drawn, ...onSidebar];
 }
 
 /** The tab box's size and each field's place, by its label, for rule 5. */

@@ -271,8 +271,8 @@ pub(crate) fn j_on_a_sidebar_row_opens_its_page(tour: &mut UiTour) {
     tour.expect(caption.is_empty(), format!("ESC from {row}'s page leaves {caption}"));
 }
 
-/// A click on a list's row gives the list the keys, whose Down moves to the next row; a click on the glass gives the
-/// glass the keys, whose arrow moves from what was clicked.
+/// A click on a list's row gives the list the keys, whose Down moves to the next row, showing its page, which ESC
+/// closes; a click on the glass gives the glass the keys, whose arrow moves from what was clicked.
 pub(crate) fn a_click_gives_the_keys_to_where_it_lands_the_arrows_moving_on_from_there(
     tour: &mut UiTour,
 ) {
@@ -284,6 +284,7 @@ pub(crate) fn a_click_gives_the_keys_to_where_it_lands_the_arrows_moving_on_from
             moved.sidebar.as_ref() == Some(second),
             format!("Down after a click on {first} is on {:?}", moved.sidebar),
         );
+        tour.press(&["Escape"]);
     }
     let on_glass: UiCursorWords = tour.ask(&UiDoorStep::Cursor);
     let Some(clicked) = on_glass.text.clone() else {

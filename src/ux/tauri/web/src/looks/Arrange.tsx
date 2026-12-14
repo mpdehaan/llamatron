@@ -7,8 +7,8 @@
 // others. The `+` row is drawn whole, an empty cell under every track. A scene's or a clip's play button stands at
 // its cell's left edge, showing its state with no light beside it, and its words inset beside it; a track's light
 // stands there before its name, so that the names line up. A name too long for its cell is cut with "…" and carries
-// the whole name for the mouse-over. The upper-left corner holds the gear that opens the song's settings, a place for
-// the cursor, then the page's name, a label only; the top bar's Play plays the song.
+// the whole name for the mouse-over. The upper-left corner holds the gear that opens the song's settings and the word
+// SONG after it, one place for the cursor, inverted whole; the top bar's Play plays the song.
 import type { UiArrangeCell, UiArrangeDescription, UiLightId, UiTargetId, UiTrackGroup } from '../generated/descriptions';
 import { ACTION_ICONS, ICONS, Icon } from '../icons';
 import { Light } from '../widgets/Light';
@@ -97,8 +97,8 @@ function Headers({ arrange }: { arrange: UiArrangeDescription }) {
       <div class="corner">
         <span class={marked('gear', corner.target, cursor)} data-target={corner.target} title={arrange.song_settings?.hint}>
           {arrange.song_settings && ACTION_ICONS.SongSettings && <Icon icon={ACTION_ICONS.SongSettings} />}
+          <span class="corner-title">{arrange.title}</span>
         </span>
-        <span class="corner-title">{arrange.title}</span>
       </div>
       {arrange.track_groups.map((group) => (
         <>

@@ -35,14 +35,14 @@ impl Default for UiSidebarState {
 }
 
 impl UiSidebarState {
-    /// Show a mode, its first group's list, the cursor on its first row.
+    /// Show a mode, its first group's list, no row chosen.
     pub fn choose_mode(&mut self, mode: UiModeId) {
         self.mode = Some(mode);
         self.group = 0;
         self.cursor = None;
     }
 
-    /// Show a group's list, the cursor on its first row.
+    /// Show a group's list, no row chosen.
     pub fn show_group(&mut self, group: usize) {
         self.group = group;
         self.cursor = None;

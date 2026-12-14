@@ -566,7 +566,7 @@ async function button(hint: string): Promise<object> {
   return { classes: titled(hint)?.className ?? null };
 }
 
-/** A click on a dialog's dimmed glass just inside its top left corner, outside the dialog, answered and painted. */
+/** A click on the glass round a dialog just inside its top left corner, outside the dialog, answered and painted. */
 async function clickShade(): Promise<object> {
   const shade = document.querySelector('.subwindow-shade');
   if (!shade) return { error: 'no dialog is open' };
@@ -639,8 +639,8 @@ type SubwindowShown = { title: string; rows: string[]; is_in_place: boolean; wid
 
 /** The subwindow over the page, a dialog or a dropdown: its title (a dropdown's is the words of the thing it opened
  * from), its shown rows' words and its size, and whether it stands where it belongs: a dropdown just below or just above the thing it
- * opened from, less than that thing's height away, overlapping it across; a dialog boxed inside the page's glass over
- * the glass dimmed. None where no subwindow is open. */
+ * opened from, less than that thing's height away, overlapping it across; a dialog boxed inside the page's glass.
+ * None where no subwindow is open. */
 function subwindow(): SubwindowShown | null {
   const frame = document.querySelector<HTMLElement>('.subwindow, .dropdown');
   if (!frame) return null;
@@ -666,21 +666,43 @@ function subwindow(): SubwindowShown | null {
   return { title, rows, is_in_place: isOver && isNext && isLinedUp, ...size };
 }
 
-/** The pointer moved from the thing the dropdown open opened from onto the dropdown, then off both onto the page's
- * glass, as a person's pointer leaving it: whether the dropdown stood open after the first move, and what stands open
- * after the second. */
+/** The middle of an element's box. */
+function middle(element: Element): [number, number] {
+  const box = element.getBoundingClientRect();
+  return [box.left + box.width / 2, box.top + box.height / 2];
+}
+
+/** The pointer moved as a person's is, a pixel at a time from one point to another: at each pixel the element it was
+ * over gets a pointerout where the element under it changes, and the element under it a pointermove. */
+function movePointer(from: [number, number], to: [number, number]): void {
+  const steps = Math.ceil(Math.max(Math.abs(to[0] - from[0]), Math.abs(to[1] - from[1])));
+  let over = document.elementFromPoint(...from) ?? document.body;
+  for (let step = 1; step <= steps; step += 1) {
+    const [clientX, clientY] = [0, 1].map((axis) => from[axis] + ((to[axis] - from[axis]) * step) / steps);
+    const under = document.elementFromPoint(clientX, clientY) ?? document.body;
+    if (under !== over) {
+      over.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, relatedTarget: under, clientX, clientY }));
+    }
+    under.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX, clientY }));
+    over = under;
+  }
+}
+
+/** The pointer moved from the thing the dropdown open opened from, across any gap, onto the dropdown's first row, then
+ * off both onto the page's glass, as a person's pointer leaving it: whether the dropdown stood open after the first
+ * move, and what stands open after the second. */
 async function pointerLeaves(): Promise<object> {
   const dropdown = document.querySelector<HTMLElement>('.dropdown');
   const anchor = dropdown?.dataset.anchor ? anchorOf(dropdown.dataset.anchor) : null;
+  const row = dropdown?.querySelector('.table-row');
   const elsewhere = document.querySelector('.glass-stack');
-  if (!dropdown || !anchor || !elsewhere) return { error: 'no dropdown is open from a thing on the page' };
-  const moveOff = (from: Element, to: Element) =>
-    from.dispatchEvent(new PointerEvent('pointerout', { bubbles: true, relatedTarget: to }));
-  moveOff(anchor, dropdown);
+  if (!dropdown || !anchor || !row || !elsewhere) return { error: 'no dropdown is open from a thing on the page' };
+  const onRow = middle(row);
+  movePointer([onRow[0], middle(anchor)[1]], onRow);
   await lastAnswer;
   await painted();
   const staysBetween = subwindow() !== null;
-  moveOff(dropdown, elsewhere);
+  movePointer(onRow, middle(elsewhere));
   await lastAnswer;
   await painted();
   return { stays_between: staysBetween, left: subwindow() };

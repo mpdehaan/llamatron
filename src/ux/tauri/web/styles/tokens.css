@@ -29,7 +29,8 @@
 }
 
 :root {
-  /* The ground and the panels on it: depth by shading, never heavy borders. */
+  /* The ground and the panels on it, flat against each other and parted by a hairline: depth by shading, never heavy
+     borders. */
   --ground-light: #23272c;
   --ground-dark: #121417;
   --panel-top: #22262b;
@@ -37,9 +38,16 @@
   --panel-border: #2c3036;
   /* Every button's outline in the window, brighter than a panel's, so that a button reads as one. */
   --button-outline: #6a727d;
-  --panel-corner: 12px;
   --panel-highlight: inset 0 1px 0 rgb(255 255 255 / 5%);
   --panel-shadow: 0 6px 18px rgb(0 0 0 / 35%);
+  /* Every button is a key of a pocket graphing calculator: nearly square corners, a face shaded from a lighter top to
+     a darker foot over its own color, raised by a light top edge, a dark bottom edge and a hard shadow under it, and
+     sunk while pressed or chosen. The sidebar's foot's keys have a light face of their own, unlit. */
+  --key-corner: 3px;
+  --key-face: linear-gradient(to bottom, rgb(255 255 255 / 9%), rgb(0 0 0 / 12%));
+  --key-raised: inset 0 1px 0 rgb(255 255 255 / 28%), inset 0 -2px 0 rgb(0 0 0 / 35%), 0 2px 0 rgb(0 0 0 / 55%);
+  --key-sunk: inset 0 2px 3px rgb(0 0 0 / 45%);
+  --key-light-face: #c9cdc5;
   --hairline: 1px;
 
   /* Type: labels and headings, numbers, and the glass's pixel type. */
@@ -95,6 +103,13 @@
   --glass-bezel: inset 0 2px 8px rgb(0 0 0 / 55%);
   --glass-scanline: rgb(27 40 16 / 6%);
   --glass-scanline-pitch: 3px;
+  --glass-scanlines: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(var(--glass-scanline-pitch) - var(--hairline)),
+    var(--glass-scanline) calc(var(--glass-scanline-pitch) - var(--hairline)),
+    var(--glass-scanline) var(--glass-scanline-pitch)
+  );
   --glass-corner: 6px;
   --glass-margin: 36px;
   --glass-padding: 24px;
@@ -197,9 +212,8 @@
   --legend-cell: calc(var(--glass-cell) * 21);
   --legend-gap: calc(var(--glass-cell) * 1.4);
   --legend-rule-gap: calc(var(--gap) / 2);
-  /* How far a dialog stands in from the page's glass, and how the glass is dimmed behind it. */
+  /* How far a dialog stands in from the page's glass. */
   --subwindow-inset: var(--glass-padding);
-  --subwindow-shade: rgb(0 0 0 / 45%);
   /* A dropdown: the gap between it and the thing it opened from, its padding, and the most lines it shows before it
      scrolls. */
   --dropdown-gap: calc(var(--gap) / 2);

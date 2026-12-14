@@ -29,8 +29,10 @@ use llamatron_session::set_session::SetSession;
 use llamatron_strings::named;
 use llamatron_strings::text::errors::ERR_LAST_SONG_SHOWN;
 use llamatron_strings::text::fill;
-use llamatron_strings::text::labels::{Crumb, PageName, MSG_NO_FILE_CRUMB};
-use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_ADD_SONG_ROW, MSG_WINDOW_NOT_BUILT};
+use llamatron_strings::text::labels::{PageName, MSG_NO_FILE_CRUMB};
+use llamatron_strings::text::window::{
+    ActionTitle, MSG_WINDOW_ADD_SONG_ROW, MSG_WINDOW_NOT_BUILT, MSG_WINDOW_SONG_CORNER,
+};
 
 use crate::actions::bars::{
     SIDEBAR_FOOT, SONG_PAGE_BUTTONS, TOP_BAR, TOP_BAR_ORDER, TOP_BAR_POWER, TOP_BAR_SET,
@@ -234,7 +236,7 @@ impl UiWindow {
             }
             UiPageDescription::Arrange(arrange) => {
                 arrange.song_settings = action_button(self, UiActionId::SongSettings);
-                arrange.title = Some(Crumb::ARRANGE.to_string());
+                arrange.title = Some(MSG_WINDOW_SONG_CORNER.to_string());
                 arrange.play_hint = Some(ActionTitle::PLAY.to_string());
             }
             UiPageDescription::List(_) => {}
@@ -242,6 +244,7 @@ impl UiWindow {
         let mut sidebar = self.sidebar();
         sidebar.buttons = bar_buttons(self, &[SIDEBAR_FOOT]);
         sidebar.keys_in = self.key_region.is_in_sidebar().then_some(self.key_region);
+        sidebar.list.cursor = sidebar.list.cursor.filter(|_| self.is_sidebar_row_shown());
         let top_bar = self.top_bar();
         let info_bar = self.info_bar();
         let legend = UiKeyLegend::of(self);
@@ -493,7 +496,7 @@ impl UiWindow {
             UiActionScope::Modes => self.press_above_list(key, crossing),
             UiActionScope::Sidebar if key == ENTER => self.open_sidebar_row(),
             UiActionScope::Sidebar => match sidebar_step(&self.sidebar().list, key) {
-                UiPageMove::Cursor(place) => self.sidebar.cursor = Some(place),
+                UiPageMove::Cursor(place) => self.browse_sidebar(place),
                 _ if key == UP => self.step_sidebar_region(UPWARD),
                 _ if key == RIGHT && crossing == UiEdgeCrossing::Crosses => {
                     self.give_keys(UiKeyRegion::Page);
@@ -530,7 +533,10 @@ impl UiWindow {
             (UiKeyRegion::Modes, _) => self.move_mode_cursor(key),
             (UiKeyRegion::Group, ENTER) => self.open_group_picker(),
             (_, UP) => self.step_sidebar_region(UPWARD),
-            (_, DOWN) => self.step_sidebar_region(DOWNWARD),
+            (_, DOWN) => {
+                self.step_sidebar_region(DOWNWARD);
+                self.enter_sidebar_list();
+            }
             _ => {}
         }
     }
@@ -561,8 +567,8 @@ impl UiWindow {
 
     /// A click with the main button: while a picker is open, on one of its rows it chooses that row, anywhere else it
     /// closes the picker and does nothing more; on the program's name it goes home to Arrange; on a mode of the sidebar it shows that mode, the keys going to the icons there; on the group's name
-    /// it opens the picker of groups, the keys going there; on the sidebar's list it moves the sidebar's cursor, a
-    /// double-click loading a song or opening any other row's page, and sends keys there; on the page it reaches the
+    /// it opens the picker of groups, the keys going there; on the sidebar's list it moves the sidebar's cursor,
+    /// showing the row's page as Up and Down there do, a double-click doing what ENTER does, and sends keys there; on the page it reaches the
     /// page, and sends keys there, as the arrows had moved the cursor to what was clicked.
     fn point(&mut self, press: &UiPointerPress) -> Vec<UiEngineRequest> {
         if press.button != UiPointerButton::Main {
@@ -589,7 +595,7 @@ impl UiWindow {
             self.open_group_picker();
         } else if let Some(place) = self.sidebar_place(press.target) {
             self.give_keys(UiKeyRegion::List);
-            self.sidebar.cursor = Some(place);
+            self.browse_sidebar(place);
             if press.clicks == UiClickCount::Double {
                 self.open_sidebar_row();
             }
@@ -1075,5 +1081,42 @@ impl UiWindow {
             || self.notice.clone(),
             |text| UiInfoBarDescription { text, is_refusal: false },
         )
+    }
+
+    /// Put the sidebar's cursor on a row and show the row's page on the glass at once, in place of a sidebar's page
+    /// shown, the keys staying on the list, so that moving along the list browses its items; the row that adds an
+    /// item shows nothing.
+    fn browse_sidebar(&mut self, place: UiCursorPlace) {
+        self.sidebar.cursor = Some(place);
+        let Some(row) = self.sidebar_row() else {
+            return;
+        };
+        let shown = &self.trail.top().address;
+        if *shown == row {
+            return;
+        }
+        if matches!(shown, UiPageAddress::Item { .. }) {
+            self.trail.close();
+        }
+        self.open(row);
+    }
+
+    /// The keys come into the sidebar's list from above it, where no row is chosen yet: the first row is chosen and
+    /// shown.
+    fn enter_sidebar_list(&mut self) {
+        let list = self.sidebar().list;
+        if self.key_region != UiKeyRegion::List || list.cursor.is_some() {
+            return;
+        }
+        if let UiPageMove::Cursor(first) = sidebar_step(&list, DOWN) {
+            self.browse_sidebar(first);
+        }
+    }
+
+    /// Whether the sidebar's list draws its cursor's row chosen: only where that row's page is the one on the glass,
+    /// or the row adds an item, which has no page.
+    fn is_sidebar_row_shown(&self) -> bool {
+        self.is_on_new_row()
+            || self.sidebar_row().is_some_and(|row| row == self.trail.top().address)
     }
 }

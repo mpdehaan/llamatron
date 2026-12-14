@@ -131,10 +131,15 @@ pub fn step_along(
     reached.map_or(UiPageMove::Nothing, UiPageMove::Cursor)
 }
 
-/// Where Up or Down moves the cursor in the sidebar's list.
+/// Where Up or Down moves the cursor in the sidebar's list; Down where no row is chosen yet, to its first row.
 pub fn sidebar_step(list: &UiListDescription, key: &str) -> UiPageMove {
     let rows: Vec<UiCursorPlace> = list.places().into_iter().map(|(_, place)| place).collect();
-    step_along(&rows, list.cursor_place().as_ref(), key)
+    match list.cursor_place() {
+        None if key == DOWN => {
+            rows.into_iter().next().map_or(UiPageMove::Nothing, UiPageMove::Cursor)
+        }
+        current => step_along(&rows, current.as_ref(), key),
+    }
 }
 
 /// A details capture's places Up and Down move over: the side shown, as the tracker's row of sides is one place above

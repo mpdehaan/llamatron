@@ -163,7 +163,7 @@ fn shown_group(document: &Document, state: &UiSidebarState) -> Option<UiListGrou
 }
 
 /// The sidebar as it shows now: the mode chosen, its group's rows whose name holds the filter's text whatever its
-/// letters' case, and its cursor on a row where one is given, else on the first.
+/// letters' case, and its cursor on the row given, none where none is.
 pub fn describe_sidebar(document: &Document, state: &UiSidebarState) -> UiSidebarDescription {
     let mode = shown_mode(state);
     let modes = MODES.iter().zip(FIRST_MODE_TARGET..).map(|((id, title, key), target)| {
@@ -189,9 +189,8 @@ pub fn describe_sidebar(document: &Document, state: &UiSidebarState) -> UiSideba
     if let Some(new_row) = list.rows.last_mut().filter(|_| mode.adds()) {
         new_row.is_new_item = true;
     }
-    let cursor =
+    list.cursor =
         state.cursor.as_ref().and_then(|place| UiTargetTable::of(list.places()).target(place));
-    list.cursor = cursor.or_else(|| list.rows.first().map(|row| row.target));
     let group_button = group.and_then(|group| group.group).map(|title| UiButtonDescription {
         target: group_target(),
         title,
@@ -323,12 +322,21 @@ mod tests {
     #[test]
     fn the_row_under_the_cursor_shows_its_columns_by_their_headings() {
         let document = Document::open(Path::new(CAPTURE_SET)).expect("the captures' set opens");
-        let state = UiSidebarState { mode: Some(UiModeId::Scales), ..UiSidebarState::default() };
-        let row = document.scale_rows().into_iter().next().expect("the set has a scale");
+        let on_first_row = |mode: UiModeId| {
+            let groups = mode_groups(&document, mode);
+            let first =
+                groups.first().and_then(|group| group.rows.first()).expect("the mode lists a row");
+            let cursor = Some(UiCursorPlace::Row(first.name.clone()));
+            (
+                UiSidebarState { mode: Some(mode), cursor, ..UiSidebarState::default() },
+                first.clone(),
+            )
+        };
+        let (state, row) = on_first_row(UiModeId::Scales);
         let shown = row_columns(&document, &state).expect("a scale's row has columns");
         assert!(shown.starts_with(SCALE_HEADINGS[1]), "{shown}");
         assert!(shown.contains(&row.cells[1]), "{shown}");
-        let draws = UiSidebarState { mode: Some(UiModeId::Draws), ..UiSidebarState::default() };
+        let (draws, _) = on_first_row(UiModeId::Draws);
         assert_eq!(row_columns(&document, &draws), None, "a draw's row is its name alone");
     }
 }

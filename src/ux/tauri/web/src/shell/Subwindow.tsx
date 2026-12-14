@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// A subwindow: a dialog drawn on the page's glass, centered over the glass dimmed, so that the window stays one piece
+// A subwindow: a dialog drawn on the page's glass, centered over it, so that the window stays one piece
 // of hardware, its title above its tabs, where it has them (Help's), and one of the looks and its buttons, such as OK and Cancel, under it; or a dropdown, a list on glass of its own
 // standing just below the thing it opened from, or above it where there is more room there, the page under it left
 // as it was, marked with the action that closes it once the pointer leaves both where Rust says leaving closes it. A
@@ -15,7 +15,7 @@ import { ACTION_ICONS, Icon } from '../icons';
 import { ButtonBar } from '../widgets/ButtonBar';
 import { GlassTabs } from '../widgets/GlassTabs';
 
-/** The dimmed glass around a dialog, a click on which closes the dialog as its corner's button does. */
+/** The glass around a dialog, a click on which closes the dialog as its corner's button does. */
 const SHADE = 'subwindow-shade';
 /** A tab's look drawn unseen under the one shown, holding the dialog to its largest tab's size. */
 export const UNSEEN_TAB = 'unseen-tab';

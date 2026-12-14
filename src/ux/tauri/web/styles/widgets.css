@@ -243,8 +243,9 @@
   font-weight: var(--number-weight);
 }
 
-/* The cursor's mark: a chevron pointing right, never a triangle, which reads as Play (the user, 2026-12-12). */
-.cursor > .cursor-mark {
+/* The cursor's mark: a chevron pointing right, never a triangle, which reads as Play (the user, 2026-12-12); none in
+   the sidebar's list, whose chosen row its inversion alone marks. */
+.cursor:not(.sidebar-list *) > .cursor-mark {
   justify-self: center;
   width: var(--mark-size);
   height: var(--mark-size);
@@ -520,8 +521,8 @@
   background: var(--glass-backlight);
 }
 
-/* The upper-left corner stays over both the headers and the Scenes column: the gear that opens the song's settings,
-   a place for the cursor, a space, then the page's name. */
+/* The upper-left corner stays over both the headers and the Scenes column: the gear that opens the song's settings, a
+   space and the word SONG, one place for the cursor, inverted whole. */
 .corner {
   display: flex;
   z-index: 2;
@@ -530,6 +531,7 @@
 .gear {
   display: inline-flex;
   align-items: center;
+  gap: var(--glass-cell);
   cursor: pointer;
 }
 

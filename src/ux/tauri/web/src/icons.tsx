@@ -48,6 +48,7 @@ import {
   faPeopleArrows,
   faPlay,
   faPlus,
+  faPowerOff,
   faRulerHorizontal,
   faScrewdriverWrench,
   faShuffle,
@@ -99,6 +100,7 @@ export const ICONS = {
   before: faChevronLeft,
   after: faChevronRight,
   back: faArrowLeft,
+  power: faPowerOff,
 } as const;
 
 /** Each tab's icon, by the tab's name; a side has none. */

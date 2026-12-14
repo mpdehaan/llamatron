@@ -335,8 +335,8 @@ fn the_export_dialog_lists_every_export_and_cancel_closes_it(walk: &mut UiMainPa
     walk.arrange_still_opens("the Export dialog");
 }
 
-/// The song's list under the top bar's song button stays open while the pointer goes from the button onto it, and
-/// closes once the pointer leaves both; Arrange still opens a track after.
+/// The song's list, opened by a click on the top bar's song button, stays open while the pointer crosses from the
+/// button onto its rows, and closes once the pointer leaves both; Arrange still opens a track after.
 fn the_song_list_closes_when_the_pointer_leaves_it(walk: &mut UiMainPaths<'_>) {
     let hint = find(UiActionId::Songs).map(|(_, action)| action.hint()).unwrap_or_default();
     let _: Value = walk.tour.ask(&UiDoorStep::Button { hint });

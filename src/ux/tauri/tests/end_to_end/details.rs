@@ -73,6 +73,7 @@ struct UiFieldBoxes {
 #[derive(Deserialize)]
 struct UiDetailsCursorWords {
     text: Option<String>,
+    sidebar: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -234,10 +235,10 @@ fn a_click_where_nothing_is_to_be_clicked_gives_the_keys_to_the_page_or_the_side
     let _: UiDetailsCursorWords = tour.ask(&UiDoorStep::ClickBlank { in_sidebar: true });
     tour.press(&["ArrowDown"]);
     let in_sidebar: UiDetailsCursorWords = tour.ask(&UiDoorStep::Cursor);
-    tour.expect(
-        in_sidebar.text == opened.text,
-        "the keys went to the page, not the sidebar clicked",
-    );
+    tour.expect(in_sidebar.sidebar.is_some(), "the keys went to the page, not the sidebar clicked");
+    tour.press(&["Escape"]);
+    let back: UiDetailsCursorWords = tour.ask(&UiDoorStep::Cursor);
+    tour.expect(back.text == opened.text, "ESC from the row's page leaves the page under it moved");
     let _: UiDetailsCursorWords = tour.ask(&UiDoorStep::ClickBlank { in_sidebar: false });
     tour.press(&["ArrowDown"]);
     let on_page: UiDetailsCursorWords = tour.ask(&UiDoorStep::Cursor);

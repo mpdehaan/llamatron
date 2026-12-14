@@ -26,12 +26,12 @@ fn key(web: &str) -> UiUserInput {
 }
 
 #[test]
-fn arranges_upper_left_cell_holds_the_song_settings_gear_as_its_first_place_then_names_the_page() {
+fn arranges_upper_left_cell_holds_the_song_settings_gear_as_its_first_place_and_reads_song() {
     let mut window = UiWindow::default();
     let Some(UiPageDescription::Arrange(arrange)) = window.description().page else {
         panic!("the window opens on Arrange");
     };
-    assert_eq!(arrange.title.as_deref(), Some(Crumb::ARRANGE));
+    assert_eq!(arrange.title.as_deref(), Some("SONG"));
     let first = arrange.places().first().map(|(_, place)| place.clone());
     assert_eq!(first, Some(UiCursorPlace::Corner), "the upper-left cell's gear is the first place");
 }
@@ -670,4 +670,87 @@ fn play_where_nothing_can_play_is_refused_in_the_info_bar() {
     let reason = llamatron_strings::text::errors::ERR_ADD_INSTRUMENT_FIRST;
     assert!(window.notice.text.contains(reason), "{}", window.notice.text);
     assert!(!window.is_playing());
+}
+
+/// The sidebar's mode chosen by a click on its icon.
+fn click_mode(window: &mut UiWindow, mode: UiModeId) {
+    let modes = window.sidebar().modes;
+    let target =
+        modes.iter().find(|shown| shown.id == mode).expect("the sidebar has the mode").target;
+    click(window, target);
+}
+
+/// A single click with the main button on a target.
+fn click(window: &mut UiWindow, target: UiTargetId) {
+    window.perform(UiUserInput::Pointer(UiPointerPress {
+        target,
+        button: UiPointerButton::Main,
+        clicks: UiClickCount::Single,
+        modifiers: UiModifiers::default(),
+    }));
+}
+
+/// The names of the Patterns mode's rows, the row that adds one left out.
+fn pattern_rows(window: &mut UiWindow) -> Vec<String> {
+    click_mode(window, UiModeId::Patterns);
+    let list = window.sidebar().list;
+    list.rows.iter().filter(|row| !row.is_new_item).map(|row| row.name().to_string()).collect()
+}
+
+/// The name of the row the sidebar's list draws chosen, as the page shows it; none where it draws none.
+fn drawn_row(window: &mut UiWindow) -> Option<String> {
+    window.described.sidebar = None;
+    let list = window.description().sidebar?.list;
+    let row = list.rows.iter().find(|row| Some(row.target) == list.cursor)?;
+    Some(row.name().to_string())
+}
+
+fn pattern_page(name: &str) -> UiPageAddress {
+    UiPageAddress::Item { mode: UiModeId::Patterns, name: name.to_string() }
+}
+
+#[test]
+fn a_single_click_on_a_sidebar_row_shows_its_page_drawn_chosen_the_keys_staying_on_the_list() {
+    let mut window = UiWindow::default();
+    let rows = pattern_rows(&mut window);
+    let second = &rows[1];
+    let list = window.sidebar().list;
+    let target = list.rows.iter().find(|row| row.name() == second).expect("the row").target;
+    click(&mut window, target);
+    assert_eq!(window.trail.top().address, pattern_page(second));
+    assert_eq!(drawn_row(&mut window).as_ref(), Some(second));
+    assert_eq!(window.key_scope(), UiActionScope::Sidebar, "the keys stay on the list");
+}
+
+#[test]
+fn after_a_mode_changes_no_row_is_drawn_chosen_until_down_chooses_the_first_and_shows_it() {
+    let mut window = UiWindow::default();
+    let rows = pattern_rows(&mut window);
+    window.perform(UiUserInput::Region(UiRegionClick { region: UiKeyRegion::List }));
+    assert_eq!(drawn_row(&mut window), None, "a mode just chosen draws no row chosen");
+    window.perform(key("ArrowDown"));
+    assert_eq!(window.trail.top().address, pattern_page(&rows[0]));
+    assert_eq!(drawn_row(&mut window).as_ref(), rows.first());
+    click_mode(&mut window, UiModeId::Scales);
+    assert_eq!(drawn_row(&mut window), None, "a new mode draws no row chosen");
+    click_mode(&mut window, UiModeId::Patterns);
+    assert_eq!(drawn_row(&mut window), None, "coming back draws none either");
+}
+
+#[test]
+fn up_and_down_on_the_sidebars_list_show_each_rows_page_in_place_of_the_last() {
+    let mut window = UiWindow::default();
+    let rows = pattern_rows(&mut window);
+    window.perform(UiUserInput::Region(UiRegionClick { region: UiKeyRegion::List }));
+    let walked = 3;
+    for row in &rows[..walked] {
+        window.perform(key("ArrowDown"));
+        assert_eq!(window.trail.top().address, pattern_page(row));
+        assert_eq!(drawn_row(&mut window).as_ref(), Some(row));
+    }
+    window.perform(key("ArrowUp"));
+    assert_eq!(window.trail.top().address, pattern_page(&rows[1]));
+    assert_eq!(window.key_scope(), UiActionScope::Sidebar);
+    window.perform(key("Escape"));
+    assert_eq!(window.trail.top().address, UiPageAddress::Arrange, "browsing leaves one page open");
 }

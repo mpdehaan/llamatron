@@ -7,8 +7,8 @@
 // description. Arrange's glass, or a list's, lies under every details page; a details page's glass slides in over it
 // when it opens and away when it closes; the slide never holds back an input, since every input goes to Rust as it
 // comes and the glass that leaves takes no pointer. The key legend stands at the glass's foot, in room every glass
-// leaves for it, so that nothing moves as its keys change. A dialog stands boxed inside the glass over them all, the
-// glass dimmed behind it.
+// leaves for it, so that nothing moves as its keys change. A dialog stands boxed inside the glass over them all, drawn
+// on it.
 import { useRef, useState } from 'preact/hooks';
 import type {
   UiButtonDescription,
