@@ -116,8 +116,8 @@ pub(crate) fn a_click_on_each_modes_icon_shows_its_heading_and_its_list_and_each
 fn every_row_opens_its_page_on_enter(tour: &mut UiTour, mode: &str, row: &str) {
     tour.click_row(row);
     tour.press(&["Enter"]);
-    let text = tour.walk_page(&format!("{mode} {row}")).shown.text;
-    tour.expect(text.contains(row), format!("the row {row} opens a page that does not name it"));
+    let opened = tour.walk_page(&format!("{mode} {row}"));
+    tour.expect(opened.names(row), format!("the row {row} opens a page that does not name it"));
 }
 
 /// The filter box in the same place in every mode, its row's end too, the pattern group beside it in the Patterns
@@ -184,8 +184,8 @@ fn cursor_after(tour: &mut UiTour, keys: &[&str]) -> UiCursorWords {
 }
 
 /// A click on a mode's icon, at the top bar's left, gives the icons the keys, whose arrows move among them; Right past
-/// the icons' row goes on to the top bar, Down from it to the glass, and Left past the glass's left edge comes back to
-/// the icons, each keeping its cursor (1454 A); Down from the icons goes to the sidebar's list, and Up from the list's
+/// the icons' row goes on to the top bar, Down from it to the glass, and Left past the glass's left edge goes to the
+/// sidebar's list, never the icons, the glass keeping its cursor (1454 A, the user's rule of 2026-12-14); Down from the icons goes to the sidebar's list, and Up from the list's
 /// top to the filter box, which has the caret, to the group's name, whose ENTER opens its picker, and to the icons.
 pub(crate) fn the_arrows_move_the_keys_between_the_glass_and_the_sidebar_whose_arrows_reach_its_icons_group_and_filter_box(
     tour: &mut UiTour,
@@ -199,21 +199,19 @@ pub(crate) fn the_arrows_move_the_keys_between_the_glass_and_the_sidebar_whose_a
     let on_icons = cursor_after(tour, &["ArrowRight"]);
     let is_moved = on_icons.mode.is_some() && on_icons.mode != clicked.mode;
     tour.expect(is_moved, format!("Right on the mode icons moves to {:?}", on_icons.mode));
-    let mut row_end = on_icons;
     let mut on_glass = cursor_after(tour, &["ArrowRight"]);
     for _ in 0..MODES_A_ROW.unsigned_abs() {
         if on_glass.mode.is_none() {
             break;
         }
-        row_end = on_glass;
         on_glass = cursor_after(tour, &["ArrowRight"]);
     }
     tour.expect(on_glass.top_bar.is_some(), "Right past the icons' row reaches the top bar");
     let on_glass = cursor_after(tour, &["ArrowDown"]);
     let back = cursor_after(tour, &["ArrowLeft"]);
     tour.expect(
-        back.mode == row_end.mode,
-        format!("Left past the glass came back to {:?}", back.mode),
+        back.mode.is_none() && back.sidebar.is_some(),
+        format!("Left past the glass goes to the sidebar's list, not the mode keys: {back:?}"),
     );
     let glass_again = cursor_after(tour, &["ArrowRight"]);
     tour.expect(glass_again.text == on_glass.text, "the glass's cursor moved while away");

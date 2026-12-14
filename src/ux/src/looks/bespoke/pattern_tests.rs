@@ -102,10 +102,10 @@ fn details_fields_change_the_pattern_its_size_and_its_name() {
     reader.press(ESCAPE);
 }
 
-/// A pattern's steps open with the sections the text UI opens at the start; ENTER on a closed one's heading opens it and
-/// again closes it, the page keeping what is open while it stays open.
+/// A pattern's steps open with the sections the text UI opens at the start; a click on a closed one's heading opens it,
+/// ENTER closes it and opens it again, and a second click closes it, the page keeping what is open while it stays open.
 #[test]
-fn enter_on_a_section_of_a_patterns_steps_opens_and_closes_it() {
+fn a_click_or_enter_on_a_section_of_a_patterns_steps_opens_and_closes_it() {
     let document = wizard_song();
     let setlist = document.setlist();
     let is_melodic =
@@ -122,10 +122,13 @@ fn enter_on_a_section_of_a_patterns_steps_opens_and_closes_it() {
     assert_eq!(is_open(&reader, opened), Some(true));
     assert_eq!(is_open(&reader, closed), Some(false));
     assert!(reader.click(closed, UiClickCount::Single));
+    assert_eq!(is_open(&reader, closed), Some(true), "a click opens {closed}");
     reader.press(ENTER);
-    assert_eq!(is_open(&reader, closed), Some(true));
+    assert_eq!(is_open(&reader, closed), Some(false), "ENTER closes {closed}");
     reader.press(ENTER);
-    assert_eq!(is_open(&reader, closed), Some(false));
+    assert_eq!(is_open(&reader, closed), Some(true), "ENTER opens {closed}");
+    assert!(reader.click(closed, UiClickCount::Single));
+    assert_eq!(is_open(&reader, closed), Some(false), "a second click closes {closed}");
 }
 
 /// Every heading of every pattern's steps stands in the box: its line carries the box's side at its left and at its

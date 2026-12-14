@@ -9,6 +9,7 @@
 use serde::Deserialize;
 use serde_json::Value;
 
+use crate::constants::UNDO;
 use crate::tour::UiTour;
 use crate::{UiDoorStep, UiPageBox};
 
@@ -77,8 +78,6 @@ struct UiDraggedScenes {
 
 /// The scene the tour drags the first onto, by its place from 0: the third.
 const DROPPED_ON: usize = 2;
-/// Undo's key, which puts the set back as the tour found it.
-const UNDO: &str = "Control+z";
 
 fn is_same(one: f64, other: f64) -> bool {
     (one - other).abs() < SAME_PLACE

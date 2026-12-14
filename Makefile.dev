@@ -39,12 +39,13 @@ WINDOW_TESTS := $(CARGO) test $(MANIFEST) -p llamatron-ux-tauri --features end-t
 test-page: page-browser  ## the page's tests, headless in Playwright's WebKit (fetched once into scratch/), opening no window
 	$(WINDOW_TESTS)
 
-# The window's main paths alone, which the commit check walks on every change to the window; the check fails where
-# its test did not run and pass.
+# The window's main paths and the tours beside them, side by side, which the commit check walks on every change to the
+# window; the check fails where any did not pass, or where the main paths' test did not run.
 MAIN_PATHS := tour::every_main_path_opens_moves_between_and_leaves_pages
-test-main-paths: page-browser  ## the window's main paths, every way a person opens, moves between and leaves pages
-	$(WINDOW_TESTS) -- --exact $(MAIN_PATHS) | tee scratch/main_paths.log
+test-main-paths: page-browser  ## the window's main paths and its tours, every way a person opens, moves between and leaves pages
+	$(WINDOW_TESTS) | tee scratch/main_paths.log
 	grep -q "test $(MAIN_PATHS) ... ok" scratch/main_paths.log
+	grep -q "test result: ok" scratch/main_paths.log
 
 # The page the headless tests read, and the headless WebKit they run in.
 page-browser:

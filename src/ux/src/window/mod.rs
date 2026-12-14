@@ -591,15 +591,21 @@ impl UiWindow {
             self.confirmation = None;
         } else {
             self.trail.close();
-            if self.key_region == UiKeyRegion::PageButtons {
-                self.give_keys(UiKeyRegion::Page);
-            }
+            self.leave_page_buttons();
         }
     }
 
     /// Close every page over Arrange.
     pub(crate) fn show_arrange(&mut self) {
         self.trail.close_all();
+        self.leave_page_buttons();
+    }
+
+    /// The keys given back to the page where they were on the buttons of a page just closed.
+    fn leave_page_buttons(&mut self) {
+        if self.key_region == UiKeyRegion::PageButtons {
+            self.give_keys(UiKeyRegion::Page);
+        }
     }
 
     /// A key: the action it does here, where one takes it; else, unless a subwindow is open, the sidebar's, a bar's or

@@ -313,10 +313,17 @@ fn every_tab_of_both_sides_of_a_tracks_page_shows_its_own_rows_when_clicked(
         }
         tour.click(&tab);
         let shown = tour.stop().shown;
-        let first_row = page.fields().next().map(|field| field.label.clone());
+        let columns = page.groups.iter().flat_map(|group| &group.columns);
+        let first_row = columns.flat_map(|column| &column.fields).next().map(|field| &field.label);
+        let first_heading = page.table.iter().flat_map(|table| &table.columns).next();
+        let first_listed = page.list.iter().flat_map(|list| &list.rows).next();
         let first_line =
             page.grid.iter().flat_map(|grid| &grid.lines).find(|line| !line.trim().is_empty());
-        let expected = first_row.or_else(|| first_line.map(|line| line.trim().to_string()));
+        let expected = first_row
+            .cloned()
+            .or_else(|| first_heading.map(|heading| heading.title.clone()))
+            .or_else(|| first_listed.map(|row| row.name().to_string()))
+            .or_else(|| first_line.map(|line| line.trim().to_string()));
         let shows_rows = expected.is_some_and(|words| shown.text.contains(&words));
         tour.expect(shows_rows, format!("{tab} does not show its own rows: {shown:?}"));
     }
@@ -349,10 +356,10 @@ pub(crate) fn every_clip_of_arrange_opens_its_own_page_naming_its_track_and_scen
             tour.press(&vec!["ArrowRight"; column + 1]);
             tour.press(&["Enter"]);
             let opened =
-                tour.walk_page(&format!("clip {} {}", scene.header.name, track.name)).shown;
+                tour.walk_page(&format!("clip {} {}", scene.header.name, track.name)).covering;
             let is_named = [&track.name, &scene.header.name]
                 .iter()
-                .all(|name| opened.text.contains(name.as_str()));
+                .all(|name| opened.caption.contains(name.as_str()));
             tour.expect(
                 is_named,
                 format!("the clip of {} in {} opens {opened:?}", track.name, scene.header.name),
@@ -398,9 +405,9 @@ fn a_clips_pattern_opens_over_it(tour: &mut UiTour) {
         format!("ESC from a pattern comes back on {:?}", back.text),
     );
     tour.press(&[JUMP]);
-    let opened = tour.walk_page("a clip's pattern").shown;
+    let opened = tour.walk_page("a clip's pattern").covering;
     tour.expect(
-        opened.text.contains("EDITING PATTERN"),
+        opened.caption.contains(PATTERN_CAPTION),
         format!("the clip's pattern opens {opened:?}"),
     );
 }
@@ -412,11 +419,12 @@ pub(crate) fn every_draw_opens_its_own_page_of_its_settings_then_its_slots(tour:
     for row in &rows {
         tour.click_row(row);
         tour.press(&["Enter"]);
-        let shown = tour.stop().shown;
+        let opened = tour.stop();
         let lines = crate::draw_lines(DRAWS, row);
         let numbers = lines.len().checked_sub(SLOT_NUMBERS_FROM_END).and_then(|at| lines.get(at));
         let numbers = numbers.map(|line| line.trim()).unwrap_or_default();
-        let is_shown = shown.text.contains(row.as_str()) && shown.text.contains(numbers);
+        let shown = &opened.shown;
+        let is_shown = opened.names(row) && shown.text.contains(numbers);
         tour.expect(is_shown, format!("{row}'s page does not show its name and {numbers:?}"));
         tour.expect(
             shown.is_cursor_seen,

@@ -33,7 +33,7 @@ use llamatron_ux::window::input::UiClickCount;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::constants::RENAME;
+use crate::constants::{RENAME, UNDO};
 use crate::details::{UiFieldBoxes, UiPixelPosition, JUMP};
 use crate::tour::{UiTour, STEPS_TAB};
 use crate::window::UiStopReport;
@@ -54,8 +54,7 @@ const UP: &str = "ArrowUp";
 const STEP_UP: &str = "]";
 const CLEAR: &str = "Backspace";
 const PAST_THE_END: [&str; 4] = ["9", "9", "9", "9"];
-/// Undo's key, and the edits the number field's path makes, which it undoes so that the set is left as it was.
-const UNDO: &str = "Control+z";
+/// The edits the number field's path makes, which it undoes so that the set is left as it was.
 const EDITS_MADE: usize = 3;
 /// The edits Arrange's path makes, a scene inserted and deleted and a clip pasted and deleted, which it undoes.
 const ARRANGE_EDITS_MADE: usize = 4;

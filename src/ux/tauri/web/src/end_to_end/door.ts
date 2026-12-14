@@ -459,17 +459,30 @@ const [UP, DOWN, LEFT, RIGHT] = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRigh
 /** The most presses of one arrow before a walk gives up, past any row or line a page holds. */
 const LONGEST_WALK = 400;
 
-/** Where the glass's cursor stands: the side and the tab shown, then the target of what it is on. */
+/** Where the glass's cursor stands: the side and the tab shown, then the target of what it is on; in a drawing, which
+ * is one target however its own cursor moves, also where its own cursor stands in what it shows. */
 function cursorAt(): string {
   const glass = shownGlass();
   const title = (selector: string) => glass?.querySelector(selector)?.textContent ?? '';
   const target = glass?.querySelector('.cursor')?.closest('[data-target]')?.getAttribute('data-target') ?? '';
-  return [title('.sides .tab.chosen .tab-title'), title('.tabs .tab.chosen .tab-title'), target].join('|');
+  return [title('.sides .tab.chosen .tab-title'), title('.tabs .tab.chosen .tab-title'), target + drawingCursor()].join('|');
 }
 
-/** What the glass shows around its cursor: the side and the tab. */
-const shownAround = (at: string) => at.slice(0, at.lastIndexOf('|'));
-const targetOf = (at: string) => at.slice(at.lastIndexOf('|') + 1);
+/** Where a drawing's own cursor stands, by the text before it and the text the drawing shows, which changes as it
+ * scrolls; none where the cursor is in no drawing. */
+function drawingCursor(): string {
+  const drawing = shownGlass()?.querySelector('.character-grid.cursor');
+  const cell = drawing?.querySelector('.cursor-cell');
+  if (!drawing || !cell) return '';
+  const before = document.createRange();
+  before.setStart(drawing, 0);
+  before.setEndBefore(cell);
+  return `@${before.toString().length}:${drawing.textContent ?? ''}`;
+}
+
+/** What the glass shows around its cursor: the side and the tab; and the target the cursor is on. */
+const shownAround = (at: string) => at.split('|').slice(0, 2).join('|');
+const targetOf = (at: string) => (at.split('|')[2] ?? '').split('@')[0];
 
 /** Every control on the glass reached by the arrows from where its cursor stands, and from there back: Up to the top
  * and Down to the bottom, then at each place met so, its row walked Right to its end, Down and back Up at each step

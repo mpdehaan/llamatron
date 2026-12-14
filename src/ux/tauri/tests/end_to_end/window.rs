@@ -158,6 +158,11 @@ pub(crate) fn stop_problems(
 }
 
 impl UiStopReport {
+    /// Whether the page shown names a thing: its caption, or else what its glass shows, holds the name.
+    pub(crate) fn names(&self, name: &str) -> bool {
+        self.covering.caption.contains(name) || self.shown.text.contains(name)
+    }
+
     /// The layout rules broken at the stop.
     pub(crate) fn layout_problems(&self) -> &[String] {
         &self.layout

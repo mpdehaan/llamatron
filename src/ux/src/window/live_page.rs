@@ -8,8 +8,9 @@
 //! click on a row of a clip's patterns open that pattern. On a field, `[` and `]` step it, `Bksp` clears it, digits
 //! type a number, ENTER, Space or a click on its square (the page's Toggle) flips a switch, ENTER and a double click on
 //! a gauge open the box a value is typed in, and a drag moves a gauge; `N` opens the box that renames what the page
-//! shows (`field_edit`). The cursor on a kit's voice's name chooses that voice.
+//! shows (`field_edit`). A click on a section's heading opens or closes it. The cursor on a kit's voice's name chooses that voice.
 
+use crate::actions::UiActionId;
 use crate::description::details::{UiDetailsDescription, UiFieldControl, UiFieldEdit};
 use crate::keys::constants::{
     A, BACKSPACE, DOWN, ENTER, LEFT, LEFT_BRACKET, N, PAGEDOWN, PAGEUP, RIGHT, RIGHT_BRACKET, UP,
@@ -77,6 +78,10 @@ fn move_of(
                 opening if *clicks == UiClickCount::Double => opening,
                 _ => UiPageMove::Cursor(place.clone()),
             }
+        }
+        // One click on a section's heading opens or closes it, as ENTER does; the second of a double click is let be.
+        UiPageInput::Click(place @ UiCursorPlace::Section(_), UiClickCount::Single) => {
+            UiPageMove::Act(place.clone(), UiActionId::OpenOrCloseSection)
         }
         UiPageInput::Click(place, _) => UiPageMove::Cursor(place.clone()),
         UiPageInput::Drag(UiCursorPlace::Field(name), step) => {

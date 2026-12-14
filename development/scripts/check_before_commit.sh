@@ -138,8 +138,9 @@ if [ -n "$changed" ]; then
     settle check_named_values check_import_groups check_page_drawing check_retired_names check_lint_limits check_touched_functions check_shared_keys check_unused_items check_object_privacy check_main_paths check_setting_keys check_type_names check_sound_outputs \
         rustfmt licenses unused_dependencies clippy tests build
     # The window's main paths, every way a person opens, moves between and leaves pages, walked headless and whole on
-    # every change to the window, never filtered; the target fails where the walk did not run and pass, and the
-    # helper's check-main-paths fails where this step or the walk's steps go.
+    # every change to the window, never filtered, with the tours of every page beside them; the target fails where any
+    # did not pass or the walk did not run, and the helper's check-main-paths fails where this step or the walk's steps
+    # go.
     if printf '%s\n' "$changed" | grep -q '^src/ux/'; then
         make -f Makefile.dev test-main-paths
     fi

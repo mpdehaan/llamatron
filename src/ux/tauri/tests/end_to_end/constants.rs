@@ -32,10 +32,11 @@ pub(crate) const PICTURES_A_STAGE: [u32; 2] = [1, 2];
 pub(crate) const NAMES: &str = "set-name";
 /// The mark of a button lit on the page (`src/ux/tauri/web/src/widgets/ButtonBar.tsx`).
 pub(crate) const LIT: &str = "lit";
-/// The mark of a button greyed on the page, its action not applying.
-pub(crate) const GREYED: &str = "greyed";
-/// The clipboard events the web engine raises for the system's Cut, Copy and Paste.
-pub(crate) const SYSTEM_ITEM_EVENTS: [&str; 3] = ["cut", "copy", "paste"];
+/// Undo's key, by the web engine's name, which puts the set back as a test found it.
+pub(crate) const UNDO: &str = "Control+z";
+/// The clipboard events the web engine raises for the system's Copy, Cut and Paste, in the order that leaves a clip
+/// where it was.
+pub(crate) const SYSTEM_ITEM_EVENTS: [&str; 3] = ["copy", "cut", "paste"];
 /// The tabs of a track's page: as many clicks of a chevron as reach the last.
 pub(crate) const TRACK_TABS: u32 = 9;
 /// The key that renames a list's row, as the web engine names it.

@@ -6,13 +6,18 @@
 //! system's Cut and Paste acting on a text box's text need the real window; choosing one of llamatron's own menu
 //! items, the system's chooser and a file dropped need a person too.
 
+use llamatron_ux::actions::bars::TOP_BAR_ORDER;
 use llamatron_ux::actions::menus::{exports, UiSystemItem};
 use llamatron_ux::actions::{find, UiActionId};
+use llamatron_ux::description::arrange::UiSceneRow;
+use llamatron_ux::description::button_bar::bar_buttons;
+use llamatron_ux::description::page::UiPageDescription;
 use llamatron_ux::testing::constants::SET_PAGE;
+use llamatron_ux::window::UiWindow;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::constants::{GREYED, KEYS_LIST_PICTURE, LIT, SYSTEM_ITEM_EVENTS, TRACK_TABS};
+use crate::constants::{KEYS_LIST_PICTURE, LIT, SYSTEM_ITEM_EVENTS, TRACK_TABS, UNDO};
 use crate::tour::{picture_path, UiTour};
 use crate::{UiDoorStep, UiPageDoor, UiSubwindowShown};
 
@@ -38,24 +43,52 @@ struct UiFilterText {
     text: String,
 }
 
-/// The system's Cut, Copy and Paste in the filter box, left to the box; on the page while llamatron's actions are
-/// greyed, greyed, and taken by the page for llamatron when chosen.
+/// The system's Cut, Copy and Paste in the filter box, left to the box; on a clip of Arrange, where llamatron's Cut,
+/// Copy and Paste act, taken by the page for llamatron, asked whether greyed and chosen.
 const LEFT_TO_THE_BOX: UiSystemItemRaised =
     UiSystemItemRaised { is_question_taken: false, is_choice_taken: false };
-const GREYED_FOR_LLAMATRON: UiSystemItemRaised =
-    UiSystemItemRaised { is_question_taken: false, is_choice_taken: true };
+const TAKEN_FOR_LLAMATRON: UiSystemItemRaised =
+    UiSystemItemRaised { is_question_taken: true, is_choice_taken: true };
 
+/// In the filter box the system's items are the box's; on Arrange's first clip they are llamatron's: Copy, then Cut,
+/// which takes the clip out, then Paste, which puts it back in its cell, so that Arrange shows what it showed; the two
+/// edits are undone.
 pub(crate) fn the_systems_cut_copy_and_paste_stay_in_a_text_box_and_reach_llamatron_elsewhere(
     tour: &mut UiTour,
 ) {
+    let before = tour.door_window(arrange_clips);
+    let first_clip = crate::test_arrange().scenes.iter().find_map(|row| {
+        let column = row.cells.iter().position(|cell| cell.clip.is_some())?;
+        Some((row.header.name.clone(), column))
+    });
+    let Some((scene, column)) = first_clip else {
+        return tour.fault("the tests' set has no clip");
+    };
     for event in SYSTEM_ITEM_EVENTS {
+        tour.click(&scene);
+        tour.press(&vec!["ArrowRight"; column + 1]);
         let in_box = UiDoorStep::SystemItem { event: event.to_string(), in_box: true };
         let raised: UiSystemItemRaised = tour.ask(&in_box);
         tour.expect(raised == LEFT_TO_THE_BOX, format!("{event} in the box: {raised:?}"));
         let on_page = UiDoorStep::SystemItem { event: event.to_string(), in_box: false };
         let raised: UiSystemItemRaised = tour.ask(&on_page);
-        tour.expect(raised == GREYED_FOR_LLAMATRON, format!("{event} on the page: {raised:?}"));
+        tour.expect(raised == TAKEN_FOR_LLAMATRON, format!("{event} on a clip: {raised:?}"));
     }
+    let after = tour.door_window(arrange_clips);
+    tour.expect(after == before, format!("Copy, Cut and Paste on a clip leave {after:?}"));
+    tour.press(&[UNDO, UNDO]);
+}
+
+/// What each cell of Arrange shows, scene by scene: its clip's name and marks, none where it is empty.
+fn arrange_clips(window: &mut UiWindow) -> Vec<Vec<Option<(String, String)>>> {
+    let Some(UiPageDescription::Arrange(arrange)) = window.description().page else {
+        return Vec::new();
+    };
+    let cells = |row: &UiSceneRow| {
+        let clips = row.cells.iter().map(|cell| cell.clip.as_ref());
+        clips.map(|clip| clip.map(|clip| (clip.name.clone(), clip.marks.clone()))).collect()
+    };
+    arrange.scenes.iter().map(cells).collect()
 }
 
 #[test]
@@ -167,35 +200,42 @@ fn hint_of(id: UiActionId) -> String {
     find(id).map(|(_, action)| action.hint()).unwrap_or_default()
 }
 
-/// From Arrange: Up from the page's top gives the keys to the top bar, on its first button, Open; Right
-/// moves along; Down gives them back and Up brings them to the button left; ENTER on the gear opens the set's
-/// File/Global page, as a click on it does; a click on the song's name opens its page; the song's ▾ drops down the
-/// songs, the current one, then "+ Add", under the song's button; Export opens a dialog of every export; Save stands
-/// greyed.
+/// From Arrange: Up from the page's top gives the keys to the top bar, on its first button, Back to Arrange; Right
+/// moves along; Down gives them back and Up brings them to the button left; ENTER on the gear opens the set's page, as
+/// a click on it does; a click on the song's name opens its page; the song's ▾ drops down the songs, the current one,
+/// then "+ Add", under the song's button; Export opens a dialog of every export.
 pub(crate) fn the_top_bars_buttons_answer_a_click_and_the_keys_from_the_page(tour: &mut UiTour) {
     let song = crate::current_song();
+    let buttons: Vec<String> = tour
+        .door_window(|window| bar_buttons(window, &TOP_BAR_ORDER))
+        .into_iter()
+        .map(|button| format!("{:?}", button.action))
+        .collect();
     tour.press(&["ArrowUp"; PAST_THE_TOP]);
     let first = on_top_bar(tour);
-    tour.expect(first.as_deref() == Some("Open"), format!("Up past the top reaches {first:?}"));
+    tour.expect(first.as_ref() == buttons.first(), format!("Up past the top reaches {first:?}"));
     tour.press(&["ArrowRight", "ArrowDown"]);
     let below = on_top_bar(tour);
     tour.expect(below.is_none(), format!("Down from the top bar stays on {below:?}"));
     tour.press(&["ArrowUp"; PAST_THE_TOP]);
     let again = on_top_bar(tour);
     tour.expect(
-        again.as_deref() == Some("Save"),
+        again.as_ref() == buttons.get(1),
         format!("Up comes back to {again:?}, not where it was left"),
     );
-    tour.press(&["ArrowRight", "Enter"]);
-    let by_keys = tour.stop().shown.text;
-    tour.expect(by_keys.contains(SET_PAGE), format!("ENTER on the gear opens {by_keys}"));
+    let gear = format!("{:?}", UiActionId::SetSettings);
+    let to_gear = buttons.iter().position(|button| *button == gear).unwrap_or_default();
+    tour.press(&vec!["ArrowRight"; to_gear.saturating_sub(1)]);
+    tour.press(&["Enter"]);
+    let by_keys = tour.stop();
+    tour.expect(by_keys.names(SET_PAGE), format!("ENTER on the gear opens {:?}", by_keys.covering));
     let _: Value = tour.ask(&UiDoorStep::Back);
     for (id, name) in
         [(UiActionId::SetSettings, SET_PAGE), (UiActionId::SongSettings, song.as_str())]
     {
         let _: Value = tour.ask(&UiDoorStep::Button { hint: hint_of(id) });
-        let opened = tour.walk_page(name).shown.text;
-        tour.expect(opened.contains(name), format!("{id:?} clicked opens {opened}"));
+        let opened = tour.walk_page(name);
+        tour.expect(opened.names(name), format!("{id:?} clicked opens {:?}", opened.covering));
         let _: Value = tour.ask(&UiDoorStep::Back);
     }
     let _: Value = tour.ask(&UiDoorStep::Button { hint: hint_of(UiActionId::Songs) });
@@ -217,8 +257,6 @@ pub(crate) fn the_top_bars_buttons_answer_a_click_and_the_keys_from_the_page(tou
         "Export opens a dialog of every export inside the glass",
     );
     tour.press(&["Escape"]);
-    let save: UiButtonClasses = tour.ask(&UiDoorStep::Button { hint: hint_of(UiActionId::Save) });
-    tour.expect(save.classes.contains(GREYED), format!("Save is not greyed: {}", save.classes));
     tour.stop();
 }
 

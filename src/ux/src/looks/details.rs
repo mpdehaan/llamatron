@@ -32,6 +32,8 @@ use crate::window::targets::UiTargetId;
 const TOGGLE_CELLS: u32 = 2;
 /// The cells a gauge takes before its value: its ten segments (`--gauge-cells`) and the cell after them.
 const GAUGE_CELLS: u32 = 11;
+/// The cell between a value and where it comes from (`.field .value`'s gap).
+const SOURCE_GAP_CELLS: u32 = 1;
 
 /// A page of an addressed object, as its look draws it: the object, its stripe, its tabs as its layout places them, the
 /// tab shown, and the name it is called by where the page renames it, which its first tab shows.
@@ -76,7 +78,10 @@ pub fn describe_layout_page<T: SettingRows + ?Sized>(
     page: &UiLayoutPage<'_, T>,
     document: &Document,
 ) -> UiDetailsDescription {
-    describe_on_side(page, None, document)
+    let tallest = page.tabs.iter().enumerate().map(|(at, tab)| {
+        tab_lines(page.address, tab, page.head.as_ref().filter(|head| head.tab == at), document)
+    });
+    describe_on_side(page, None, tallest.max().unwrap_or(0), document)
 }
 
 /// A page's row of sides, such as a track's Track and Instrument, each by its title, and the side shown.
@@ -113,6 +118,11 @@ pub fn describe_sourced_page(
     let marks: Vec<_> =
         page.tabs.iter().map(|tab| (tab.placed.label, tab.is_on, tab.is_group_start)).collect();
     let tabs = page.tabs;
+    let tallest = tabs.iter().enumerate().map(|(at, tab)| {
+        let head = page.head.as_ref().filter(|head| head.tab == at);
+        tab_lines(tab.rows.as_ref(), &tab.placed, head, document)
+    });
+    let tallest = tallest.max().unwrap_or(0);
     let shown = tabs.get(chosen)?;
     let placed = tabs.iter().map(|tab| tab.placed.clone()).collect();
     let layout = UiLayoutPage {
@@ -122,7 +132,7 @@ pub fn describe_sourced_page(
         chosen,
         head: page.head,
     };
-    let mut described = describe_on_side(&layout, page.sides.as_ref(), document);
+    let mut described = describe_on_side(&layout, page.sides.as_ref(), tallest, document);
     // Each tab's marks go to the tab of its title, since a tab the window draws no kind of is left out of the row.
     for label in &mut described.tabs {
         let found = marks.iter().find(|(title, ..)| *title == label.title);
@@ -134,10 +144,25 @@ pub fn describe_sourced_page(
     Some(described)
 }
 
-/// The page on a side where it has sides, the sides numbered first.
+/// The lines a tab shows, with the fields of the page's head where they stand above it.
+fn tab_lines<T: SettingRows + ?Sized>(
+    address: &T,
+    tab: &SettingsTab,
+    head: Option<&UiHeadFields>,
+    document: &Document,
+) -> u32 {
+    let mut numbers = UiDetailsNumbers::default();
+    let mut groups: Vec<_> = head.map(|head| head_group(head, &mut numbers)).into_iter().collect();
+    groups.extend(tab_groups(address, tab, document, &mut numbers));
+    groups_lines(&groups)
+}
+
+/// The page on a side where it has sides, the sides numbered first, its tab box as tall as its tallest tab's lines, so
+/// that it keeps its size from tab to tab.
 fn describe_on_side<T: SettingRows + ?Sized>(
     page: &UiLayoutPage<'_, T>,
     sides: Option<&UiSides>,
+    tallest: u32,
     document: &Document,
 ) -> UiDetailsDescription {
     let mut numbers = UiDetailsNumbers::default();
@@ -150,7 +175,7 @@ fn describe_on_side<T: SettingRows + ?Sized>(
     if let Some(tab) = page.tabs.get(page.chosen) {
         groups.extend(tab_groups(page.address, tab, document, &mut numbers));
     }
-    let rows = groups_lines(&groups);
+    let rows = groups_lines(&groups).max(tallest);
     let cursor = tabs.iter().find(|tab| tab.is_chosen).map(|tab| tab.target);
     UiDetailsDescription {
         stripe: page.stripe.clone(),
@@ -439,7 +464,9 @@ fn column_of(heading: Option<&str>, fields: Vec<UiFieldDescription>) -> UiColumn
     // A value takes the room of the widest it can show: its value with its source, or any of its picker's choices.
     // An area of text takes its own columns, whatever its lines hold; a switch its square; a gauge its segments too.
     let widest_value = |field: &UiFieldDescription| {
-        let shown = cells(&field.value_text) + field.source_text.as_deref().map_or(0, cells);
+        let source =
+            field.source_text.as_deref().map_or(0, |source| SOURCE_GAP_CELLS + cells(source));
+        let shown = cells(&field.value_text) + source;
         match &field.control {
             UiFieldControl::Choice { choices: Some(choices) } => {
                 let widest = choices.choices.iter().map(|choice| cells(&choice.name)).max();

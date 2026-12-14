@@ -1165,25 +1165,35 @@ fn down_from_a_pages_last_row_reaches_its_buttons_and_enter_presses_them() {
         assert_eq!(window.key_region, UiKeyRegion::Page, "{address:?}: Up goes back to the page");
         let cursor = shown_details(&mut window).and_then(|page| page.cursor);
         assert!(cursor.is_some(), "{address:?}: the page shows its cursor again");
+        assert!(press_until(&mut window, "ArrowDown", UiKeyRegion::PageButtons), "{address:?}");
+        window.perform(choose(UiActionId::BackToArrange));
+        assert_eq!(
+            window.key_region,
+            UiKeyRegion::Page,
+            "{address:?}: Back to Arrange from a button"
+        );
     }
 }
 
-/// A track's Instrument side takes the lines of its tallest tab on every tab, so that the buttons under its tab box
-/// stand still as the tabs change.
+/// Each side of a track's page takes the lines of its tallest tab on every tab, the track's name above its first tab
+/// counted, so that the tab box and the buttons under it stand still as the tabs change.
 #[test]
-fn every_tab_of_an_instrument_side_takes_the_lines_of_its_tallest() {
+fn every_tab_of_either_side_of_a_tracks_page_takes_the_lines_of_its_tallest() {
     let mut window = test_window();
     assert!(window.open(UiPageAddress::Track { track: TEST_TRACK.to_string() }));
-    window.trail.top_mut().tab = Some(labels::MSG_INSTRUMENT_SIDE.to_string());
-    let page = shown_details(&mut window).expect("the Instrument side");
-    let titles: Vec<String> = page.tabs.iter().map(|tab| tab.title.clone()).collect();
-    assert!(titles.len() > 1, "the Instrument side has tabs");
-    let mut lines = Vec::new();
-    for title in &titles {
-        window.trail.top_mut().tab = Some(title.clone());
-        lines.push(shown_details(&mut window).map(|page| page.tab_box.rows));
+    for side in [labels::MSG_TRACK_SIDE, labels::MSG_INSTRUMENT_SIDE] {
+        window.trail.top_mut().tab = Some(side.to_string());
+        let page = shown_details(&mut window).expect("the side");
+        let titles: Vec<String> = page.tabs.iter().map(|tab| tab.title.clone()).collect();
+        assert!(titles.len() > 1, "the {side} side has tabs");
+        let mut lines = Vec::new();
+        for title in &titles {
+            window.trail.top_mut().tab = Some(title.clone());
+            lines.push(shown_details(&mut window).map(|page| page.tab_box.rows));
+        }
+        let is_same = lines.iter().all(|rows| *rows == lines[0] && rows.is_some());
+        assert!(is_same, "{side}: {titles:?}: {lines:?}");
     }
-    assert!(lines.iter().all(|rows| *rows == lines[0] && rows.is_some()), "{titles:?}: {lines:?}");
 }
 
 /// Keys that come into the sidebar's list from the glass move its cursor and leave the page worked on shown; ENTER
