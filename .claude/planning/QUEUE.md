@@ -114,13 +114,13 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    whatever is the easiest"): the session is UI state and input handling only (navigation state, focus, modal and
    prompt state, the command table and dispatcher, input handlers per widget type, clipboard, status). Today's session
    is a source of parts, not a template. A Fable design of the target crate structure (model, a playback crate, the
-   session, the view; scratch/reviews/architecture_design.md) comes to the user before anything moves; S0 and S1
+   session, the view; now in the designs folder as WINDOW_ARCHITECTURE.md) comes to the user before anything moves; S0 and S1
    continue; S3 to S9 wait and are rewritten from the design. Judged by clear responsibilities and no duplication,
    never by line growth. Coordinator's decisions: 1643 (the navigation state is its own type with its own methods,
    owned by the session); 1644 (the key enum is made in the session, so it moves once; the model's command enum with
    its titles lands before the prompts); 1645 (the first commits converting edits fix how munges, Reconfigure and the
-   list edits are defined, H2 to H4, before their prompts are declared). The design: scratch/reviews/architecture_design.md
-   (steps N0 to N12), waiting on the user. Answered: 1672 (the user: "we must complete the song wizard, but I think it
+   list edits are defined, H2 to H4, before their prompts are declared). The design: ../llamatron_designs/WINDOW_ARCHITECTURE.md
+   (steps N0 to N12; agreed, so it lives in the designs folder, trimmed as its steps land). Answered: 1672 (the user: "we must complete the song wizard, but I think it
    would be nice to avoid extra work with the text UI. You need to basically move it to a legacy directory so you can
    still read the code, but consider it removed already. Note that the app does not 'work' yet until all the other UX
    features are complete, but we are correcting major architectural problems first."); 1674 A (a drawing crate);
