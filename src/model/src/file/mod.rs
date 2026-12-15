@@ -7,5 +7,6 @@ pub mod constants;
 pub mod data;
 pub mod layout;
 pub mod migrations;
+pub mod set_file;
 pub(crate) mod unknown_kinds;
 pub mod writing;

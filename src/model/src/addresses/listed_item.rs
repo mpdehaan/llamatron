@@ -17,7 +17,7 @@ use llamatron_strings::{errors, legends, messages, named};
 use crate::addresses::addressed::SettingRows as _;
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::SceneRef;
-use crate::commands::operation::{Operation, Request, Target};
+use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome, Renamed};
 use crate::commands::prompt::{Answer, Check, Question, TextBox};
 use crate::file::constants::file_format::SetSectionWords;
@@ -171,12 +171,13 @@ impl ListedItem {
 }
 
 /// Rename: the new name asked in a box, the item's own first; the cursor then on the item.
-pub static RENAME: Operation = Operation::types_once(ActionTitle::RENAME, rename_box, apply_rename);
+pub static RENAME: Operation =
+    Operation::types_once(ActionTitle::RENAME, rename_box, Change::Edit(apply_rename));
 
 /// Delete, of an item a list shows or of what Arrange's cursor is on: asked first, saying what else goes, or refused,
 /// saying why; the cursor then on the header now at a track's or a scene's place.
 pub static DELETE: Operation =
-    Operation::asks_yes_no(ActionTitle::DELETE, delete_question, apply_delete);
+    Operation::asks_yes_no(ActionTitle::DELETE, delete_question, Change::Edit(apply_delete));
 
 /// The most uses a question or a refusal about a deletion lists before saying how many more there are.
 const MAX_LISTED_USES: usize = 5;

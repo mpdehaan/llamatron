@@ -1,21 +1,37 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What an operation gives once applied, for a front end to show: where the focus goes after, a line for the status,
-//! and a notice.
+//! What an operation gives once applied, for a front end to show and carry out: where the focus goes after, a line for
+//! the status, a notice, and a request only the program can carry out.
 
 use llamatron_core::editing::refused::Refused;
 
 use crate::objects::ids::{SceneId, TrackId};
 
-/// An operation's outcome: where the focus goes after it, a line for the status, a notice that must not be missed, and
-/// the item of a list it renamed, which every page open on it follows, where it gives them.
+/// An operation's outcome: where the focus goes after it, a line for the status, a notice that must not be missed, the
+/// item of a list it renamed, which every page open on it follows, and what it asks the program to do, where it gives
+/// them.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Outcome {
     pub focus_after: Option<FocusAfter>,
     pub status: Option<Status>,
     pub notice: Option<Notice>,
     pub renamed: Option<Renamed>,
+    pub request: Option<ProgramRequest>,
+}
+
+/// What only the program can do, asked of it by an operation once applied: the system's chooser asking where to save
+/// a copy of the set; the set written to its file; the set marked saved, its file holding it as it stands; quitting, at
+/// once or once the set is saved; a new set started; a set file opened, by its path.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ProgramRequest {
+    ChooseSavePath,
+    Write,
+    MarkSaved,
+    Quit,
+    SaveThenQuit,
+    NewSet,
+    Open(String),
 }
 
 /// Where the focus goes after an operation: a step of the pattern it changed, counted from 0, so that it stays on the
@@ -64,6 +80,11 @@ impl Outcome {
     /// The outcome moving the focus to a step, where it gives one.
     pub fn at_step(step: Option<usize>) -> Outcome {
         Outcome { focus_after: step.map(FocusAfter::Step), ..Outcome::default() }
+    }
+
+    /// The outcome asking the program to do something.
+    pub fn requesting(request: ProgramRequest) -> Outcome {
+        Outcome { request: Some(request), ..Outcome::default() }
     }
 
     /// The outcome giving a notice.

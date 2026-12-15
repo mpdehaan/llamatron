@@ -151,10 +151,13 @@ impl Document {
         Some(without_version(&setlist.to_data()))
     }
 
+    /// Whether the set's file holds the set as it stands.
+    pub fn file_holds_set(&self) -> bool {
+        self.read_file_data().is_some_and(|held| held == without_version(&self.setlist.to_data()))
+    }
+
     pub fn mark_saved_if_file_matches(&mut self) -> bool {
-        let holds = self
-            .read_file_data()
-            .is_some_and(|held| held == without_version(&self.setlist.to_data()));
+        let holds = self.file_holds_set();
         if holds {
             self.dirty = false;
         }

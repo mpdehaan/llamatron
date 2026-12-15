@@ -12,6 +12,7 @@ use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::sound_resets::SoundReset;
 use crate::commands::outcome::Outcome;
 use crate::commands::prompt::{Answer, Choice, Prompt, Question, TextBox};
+use crate::file::set_file::SetFile;
 use crate::objects::ids::TrackId;
 use crate::objects::pattern::whole_pattern::WholePattern;
 use crate::objects::song::clipboard::{ArrangeItem, ArrangePlace, Taking};
@@ -19,7 +20,8 @@ use crate::objects::song::clipboard::{ArrangeItem, ArrangePlace, Taking};
 /// What an operation acts on: the current song; a pattern as its page stands, the cursor on a step; what Arrange's
 /// cursor is on, with whether the song is playing; a place on Arrange to paste what the clipboard holds, with how it
 /// came there; an item a list shows, with whether the song is playing; the place of a new track, after a track or last,
-/// with whether it goes among the drums; or a part of a sound to put back.
+/// with whether it goes among the drums; a part of a sound to put back; the set's file as the program holds it; or a set
+/// file to open over it, by its path.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Target {
     Song,
@@ -29,6 +31,8 @@ pub enum Target {
     Listed { item: ListedItem, is_playing: bool },
     NewTrack { after: Option<TrackId>, is_drums: bool },
     Reset(SoundReset),
+    File(SetFile),
+    Opening { file: SetFile, path: String },
 }
 
 /// An operation asked of a target, with the answers its prompts were given so far.
@@ -44,7 +48,18 @@ type Asking<T> = fn(ReadScope<'_>, &Target) -> Result<Option<T>, Refused>;
 /// The prompt an operation that asks more than once asks next of a request: none once it can be applied.
 type NextPrompt = fn(ReadScope<'_>, &Request) -> Result<Option<Prompt>, Refused>;
 /// The change an operation makes of a request answered, drawing what is random from a generator.
-type Applying = fn(&mut EditScope<'_>, &Request, &mut MersenneTwister) -> Result<Outcome, Refused>;
+pub type Applying =
+    fn(&mut EditScope<'_>, &Request, &mut MersenneTwister) -> Result<Outcome, Refused>;
+/// The outcome of a request answered that changes nothing of the set, asking the program to do what only it can.
+pub type Requesting = fn(&Request) -> Outcome;
+
+/// What an operation does once answered: a change of the set, made whole or not at all and one undo step; or a request
+/// only the program carries out, such as writing the set to its file or quitting, which changes nothing of the set.
+#[derive(Clone, Copy)]
+pub enum Change {
+    Edit(Applying),
+    Request(Requesting),
+}
 
 /// What an operation asks before it is applied: nothing; once, a question answered YES, a choice among rows or a text
 /// typed in a box; or prompts one after another, each depending on the answers before.
@@ -60,7 +75,7 @@ enum Prompting {
 pub struct Operation {
     pub title: &'static str,
     prompting: Prompting,
-    applying: Applying,
+    change: Change,
 }
 
 impl Request {
@@ -80,44 +95,44 @@ impl Request {
 
 impl Operation {
     /// An operation applied at once, asking nothing.
-    pub const fn immediate(title: &'static str, applying: Applying) -> Operation {
-        Operation { title, prompting: Prompting::Nothing, applying }
+    pub const fn immediate(title: &'static str, change: Change) -> Operation {
+        Operation { title, prompting: Prompting::Nothing, change }
     }
 
     /// An operation asking a question once, applied when answered YES.
     pub const fn asks_yes_no(
         title: &'static str,
         question: Asking<Question>,
-        applying: Applying,
+        change: Change,
     ) -> Operation {
-        Operation { title, prompting: Prompting::YesNo(question), applying }
+        Operation { title, prompting: Prompting::YesNo(question), change }
     }
 
     /// An operation asking once for a choice among rows, applied with the row's answer.
     pub const fn chooses_once(
         title: &'static str,
         choice: Asking<Choice>,
-        applying: Applying,
+        change: Change,
     ) -> Operation {
-        Operation { title, prompting: Prompting::Choice(choice), applying }
+        Operation { title, prompting: Prompting::Choice(choice), change }
     }
 
     /// An operation asking once for a text typed in a box, applied with the text checked.
     pub const fn types_once(
         title: &'static str,
         text_box: Asking<TextBox>,
-        applying: Applying,
+        change: Change,
     ) -> Operation {
-        Operation { title, prompting: Prompting::Text(text_box), applying }
+        Operation { title, prompting: Prompting::Text(text_box), change }
     }
 
     /// An operation asking its prompts one after another, each depending on the answers before.
     pub const fn asks_each(
         title: &'static str,
         next_prompt: NextPrompt,
-        applying: Applying,
+        change: Change,
     ) -> Operation {
-        Operation { title, prompting: Prompting::Each(next_prompt), applying }
+        Operation { title, prompting: Prompting::Each(next_prompt), change }
     }
 
     /// The prompt asked next of a request; none once the operation can be applied. An operation asking once asks
@@ -138,13 +153,22 @@ impl Operation {
         }
     }
 
-    /// The change made to the set of a request answered; refused where it cannot be made.
+    /// What the operation does once answered: a change of the set, or a request of the program.
+    pub fn change(&self) -> Change {
+        self.change
+    }
+
+    /// The outcome of a request answered: the change made to the set, refused where it cannot be made; or the request
+    /// of the program, the set left as it is.
     pub fn apply(
         &self,
         scope: &mut EditScope<'_>,
         request: &Request,
         random: &mut MersenneTwister,
     ) -> Result<Outcome, Refused> {
-        (self.applying)(scope, request, random)
+        match self.change {
+            Change::Edit(applying) => applying(scope, request, random),
+            Change::Request(requesting) => Ok(requesting(request)),
+        }
     }
 }

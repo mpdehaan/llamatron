@@ -41,7 +41,7 @@ use llamatron_strings::{errors, legends, messages, named};
 use crate::addresses::addressed::SettingRows as _;
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::PatternRef;
-use crate::commands::operation::{Operation, Request, Target};
+use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome};
 use crate::commands::prompt::{Answer, Check, Choice, ChoiceRow, Prompt, Question, TextBox};
 use crate::constants::problem_keys;
@@ -837,15 +837,19 @@ pub const STEPS_RANGE: WholeRange =
     WholeRange { lowest: MIN_STEPS, highest: MAX_STEPS, refusal: errors::ERR_STEPS_OUT_OF_RANGE };
 
 /// Size: the steps asked, the pattern's own in the box first, then whether to cut steps that hold anything.
-pub static SIZE: Operation = Operation::asks_each(ActionTitle::SIZE, size_prompt, apply_size);
+pub static SIZE: Operation =
+    Operation::asks_each(ActionTitle::SIZE, size_prompt, Change::Edit(apply_size));
 
 /// Load over: the set's other patterns of the pattern's kind listed, then whether to replace the notes it has.
 pub static LOAD_OVER: Operation =
-    Operation::asks_each(ActionTitle::LOAD_OVER, load_over_prompt, apply_load_over);
+    Operation::asks_each(ActionTitle::LOAD_OVER, load_over_prompt, Change::Edit(apply_load_over));
 
 /// Reconfigure: what it changes listed, the one chosen asking its own prompts.
-pub static RECONFIGURE: Operation =
-    Operation::asks_each(ActionTitle::RECONFIGURE, reconfigure_prompt, apply_reconfigure);
+pub static RECONFIGURE: Operation = Operation::asks_each(
+    ActionTitle::RECONFIGURE,
+    reconfigure_prompt,
+    Change::Edit(apply_reconfigure),
+);
 
 /// A choice of Reconfigure's list: its label, the operation it runs, and whether only a melodic pattern offers it.
 pub struct Reconfiguration {
@@ -863,25 +867,31 @@ pub static RECONFIGURATIONS: [Reconfiguration; 5] = [
     Reconfiguration::new(legends::MSG_SCALE_LENGTH_WHAT, &SCALE_LENGTH_ASKED, true),
 ];
 
-static STEP_SIZE_ASKED: Operation =
-    Operation::types_once(ActionTitle::RECONFIGURE, step_size_box, |scope, request, _| {
-        edit_setting(scope, request, STEP_SIZE.id(), typed_edit)
-    });
-static TIME_SIGNATURE_ASKED: Operation =
-    Operation::types_once(ActionTitle::RECONFIGURE, time_signature_box, |scope, request, _| {
-        edit_setting(scope, request, TIME_SIGNATURE.id(), typed_edit)
-    });
-static DIRECTION_ASKED: Operation =
-    Operation::chooses_once(ActionTitle::RECONFIGURE, direction_choice, |scope, request, _| {
+static STEP_SIZE_ASKED: Operation = Operation::types_once(
+    ActionTitle::RECONFIGURE,
+    step_size_box,
+    Change::Edit(|scope, request, _| edit_setting(scope, request, STEP_SIZE.id(), typed_edit)),
+);
+static TIME_SIGNATURE_ASKED: Operation = Operation::types_once(
+    ActionTitle::RECONFIGURE,
+    time_signature_box,
+    Change::Edit(|scope, request, _| edit_setting(scope, request, TIME_SIGNATURE.id(), typed_edit)),
+);
+static DIRECTION_ASKED: Operation = Operation::chooses_once(
+    ActionTitle::RECONFIGURE,
+    direction_choice,
+    Change::Edit(|scope, request, _| {
         edit_setting(scope, request, DIRECTION.id(), |answer| match answer {
             Answer::Word(word) => FieldEdit::Choose(Some(word)),
             _ => FieldEdit::Choose(None),
         })
-    });
-static SCALE_LENGTH_ASKED: Operation =
-    Operation::chooses_once(ActionTitle::RECONFIGURE, scale_length_choice, |scope, request, _| {
-        edit_setting(scope, request, SCALE_LENGTH.id(), typed_edit)
-    });
+    }),
+);
+static SCALE_LENGTH_ASKED: Operation = Operation::chooses_once(
+    ActionTitle::RECONFIGURE,
+    scale_length_choice,
+    Change::Edit(|scope, request, _| edit_setting(scope, request, SCALE_LENGTH.id(), typed_edit)),
+);
 
 impl Reconfiguration {
     const fn new(

@@ -17,7 +17,7 @@ use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::{errors, messages, named, names};
 
 use crate::addresses::scope::{EditScope, ReadScope};
-use crate::commands::operation::{Operation, Request};
+use crate::commands::operation::{Change, Operation, Request};
 use crate::commands::outcome::Outcome;
 use crate::commands::prompt::{Answer, Check, Choice, ChoiceRow, Prompt, TextBox};
 use crate::file::constants::file_format::{PatternRowWords, SetSectionWords};
@@ -98,7 +98,8 @@ pub struct MungeInput<'a> {
 }
 
 /// Munge: the munges listed, each beside its group, the one chosen asking what it takes, then made.
-pub static MUNGE: Operation = Operation::asks_each(ActionTitle::MUNGE, munge_prompt, apply_munge);
+pub static MUNGE: Operation =
+    Operation::asks_each(ActionTitle::MUNGE, munge_prompt, Change::Edit(apply_munge));
 
 /// Every munge, one row each.
 pub static MUNGES: [Munge; 37] = [

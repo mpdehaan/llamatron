@@ -2,12 +2,13 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The window's side of an operation the session runs: the prompt it waits on shown by one builder, a picker for a
-//! choice or a box for a text, and its result applied once, the cursor where the outcome puts it, a notice in a dialog;
+//! choice or a box for a text, and its result applied once, the cursor where the outcome puts it, a notice in a dialog,
+//! what it asks of the program carried out;
 //! and the one way every refusal is shown, in a dialog under its title where it has one, else in the status.
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::commands::operation::{Operation, Request};
-use llamatron_model::commands::outcome::{FocusAfter, Outcome, Status};
+use llamatron_model::commands::outcome::{FocusAfter, Outcome, ProgramRequest, Status};
 use llamatron_model::commands::prompt::{Choice, Prompt, Question, TextBox};
 use llamatron_session::document::history::Renames;
 use llamatron_session::prompts::Reply;
@@ -15,6 +16,7 @@ use llamatron_session::prompts::Reply;
 use crate::description::status::UiStatus;
 use crate::subwindows::confirmation::{telling, UiConfirmation};
 use crate::window::cursor_place::UiCursorPlace;
+use crate::window::engine_request::UiEngineRequest;
 use crate::window::picker::{UiPicker, UiPickerSubject};
 use crate::window::questions::UiQuestion;
 use crate::window::UiWindow;
@@ -87,6 +89,26 @@ impl UiWindow {
         }
         if let Some(notice) = outcome.notice {
             self.tell_in_dialog(notice.title, &notice.lines);
+        }
+        if let Some(request) = outcome.request {
+            self.carry_out(request);
+        }
+    }
+
+    /// Carry out what an operation asks of the program: the system's chooser asked where to save a copy; the set
+    /// written to its file, or marked saved where its file holds it; quitting, at once or once the set is saved; a new
+    /// set started; a set file opened.
+    fn carry_out(&mut self, request: ProgramRequest) {
+        match request {
+            ProgramRequest::ChooseSavePath => self.ask_save_as(),
+            ProgramRequest::Write => self.write_in_place(),
+            ProgramRequest::MarkSaved => {
+                self.session.document.mark_saved_if_file_matches();
+            }
+            ProgramRequest::Quit => self.asked.push(UiEngineRequest::Quit),
+            ProgramRequest::SaveThenQuit => self.save_then_quit(),
+            ProgramRequest::NewSet => self.start_new_set(),
+            ProgramRequest::Open(path) => self.open_set_now(&path),
         }
     }
 

@@ -14,7 +14,7 @@ use llamatron_strings::{errors, messages, named, names};
 
 use crate::addresses::listed_item::{check_deletable, delete_item, ListedItem};
 use crate::addresses::scope::{EditScope, ReadScope};
-use crate::commands::operation::{Operation, Request, Target};
+use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome, Status};
 use crate::commands::prompt::{Answer, Choice};
 use crate::file::constants::file_format::SetSectionWords;
@@ -31,11 +31,11 @@ use crate::objects::track::{self, Track};
 use crate::objects::track_type::TRACK_TYPE;
 
 /// Cut: the scene, track or clip taken out at once, refused for a scene or a track as its deletion is.
-pub static CUT: Operation = Operation::immediate(ActionTitle::CUT, apply_cut);
+pub static CUT: Operation = Operation::immediate(ActionTitle::CUT, Change::Edit(apply_cut));
 
 /// Paste: what the clipboard holds put back at a place, a copy of a scene or a track after asking what its clips play.
 pub static PASTE: Operation =
-    Operation::chooses_once(ActionTitle::PASTE, copied_patterns_choice, apply_paste);
+    Operation::chooses_once(ActionTitle::PASTE, copied_patterns_choice, Change::Edit(apply_paste));
 
 /// What is on Arrange's clipboard: a scene with its clips, a track with its clip in each scene by the scene's place,
 /// or a clip.

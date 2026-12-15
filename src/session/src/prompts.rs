@@ -6,7 +6,7 @@
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::addresses::scope::EditScope;
-use llamatron_model::commands::operation::{Operation, Request};
+use llamatron_model::commands::operation::{Change, Operation, Request};
 use llamatron_model::commands::outcome::Outcome;
 use llamatron_model::commands::prompt::{Answer, Prompt};
 
@@ -98,9 +98,13 @@ impl SetSession {
         }
     }
 
-    /// The operation's change of the set, made whole on a copy of the set or not at all, so that a refusal partway
-    /// through changes nothing; one undo step where it is made.
+    /// What the operation does of the request: its request of the program, which changes nothing of the set; or its
+    /// change of the set, made whole on a copy of the set or not at all, so that a refusal partway through changes
+    /// nothing, and one undo step where it is made.
     fn apply(&mut self, operation: &Operation, request: &Request) -> Result<Outcome, Refused> {
+        if let Change::Request(requesting) = operation.change() {
+            return Ok(requesting(request));
+        }
         let random = &mut self.random;
         let applied = self.document.change_set_in(|scope| {
             let mut changed = scope.setlist.clone();
@@ -120,21 +124,25 @@ impl SetSession {
 #[cfg(test)]
 mod tests {
     use llamatron_core::editing::refused::Refused;
-    use llamatron_model::commands::operation::{Operation, Request, Target};
+    use llamatron_model::commands::operation::{Change, Operation, Request, Target};
+    use llamatron_model::commands::outcome::ProgramRequest;
     use llamatron_model::file::constants::file_format::SetSectionWords;
+    use llamatron_model::file::set_file::{QUIT, SAVE};
     use llamatron_strings::text::window::ActionTitle;
 
     use crate::set_session::SetSession;
     use crate::testing::fixtures::empty_set;
 
     /// An operation that copies each of the set's patterns, then is refused.
-    static COPIES_THEN_REFUSES: Operation =
-        Operation::immediate(ActionTitle::FRACTURE, |scope, _, _| {
+    static COPIES_THEN_REFUSES: Operation = Operation::immediate(
+        ActionTitle::FRACTURE,
+        Change::Edit(|scope, _, _| {
             for name in scope.setlist.names_of(SetSectionWords::PATTERNS) {
                 scope.setlist.copy_listed(SetSectionWords::PATTERNS, &name)?;
             }
             Err(Refused::said(String::new()))
-        });
+        }),
+    );
 
     /// An operation refused partway through its change leaves the set as it was, unsaved changes and history alike.
     #[test]
@@ -145,5 +153,27 @@ mod tests {
         assert!(matches!(result, Some(Err(_))), "the operation is refused");
         assert_eq!(session.document.setlist(), &before, "the set is as it was");
         assert!(!session.document.is_dirty(), "nothing is unsaved");
+    }
+
+    /// Quit on a set with no unsaved changes asks nothing and asks the program to quit, changing nothing of the set.
+    #[test]
+    fn an_operation_asking_the_program_changes_nothing_of_the_set() {
+        let mut session = SetSession::new(empty_set());
+        let before = session.document.setlist().clone();
+        let result = session.run(&QUIT, Request::new(Target::File(session.set_file())));
+        let outcome = result.expect("Quit asks nothing").expect("Quit is not refused");
+        assert_eq!(outcome.request, Some(ProgramRequest::Quit));
+        assert_eq!(session.document.setlist(), &before, "the set is as it was");
+        assert!(!session.document.is_dirty(), "nothing is unsaved");
+    }
+
+    /// Save while the song wizard's notes are open is refused before it asks anything.
+    #[test]
+    fn save_while_a_draft_is_held_is_refused() {
+        let mut session = SetSession::new(empty_set());
+        session.open_draft(empty_set());
+        let result = session.run(&SAVE, Request::new(Target::File(session.set_file())));
+        assert!(matches!(result, Some(Err(_))), "Save is refused");
+        assert!(session.prompt().is_none(), "nothing is asked");
     }
 }

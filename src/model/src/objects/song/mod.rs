@@ -38,7 +38,7 @@ pub use self::settings::{
     PREVIEW_INSTRUMENT, SCALE, SUBGENRE, TEMPO, TIME_SIGNATURE, WIZARD,
 };
 use crate::addresses::scope::{EditScope, ReadScope};
-use crate::commands::operation::{Operation, Request, Target};
+use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome, Status};
 use crate::commands::prompt::{Answer, Choice, Question};
 use crate::constants::problem_keys;
@@ -986,12 +986,12 @@ impl Song {
 /// Add track: a track after a track, or last among the drums or the others, asked among the drums whether it is a drum
 /// or a kit; the cursor then on its header.
 pub static ADD_TRACK: Operation =
-    Operation::chooses_once(ActionTitle::ADD_TRACK, drum_kind_choice, add_track);
+    Operation::chooses_once(ActionTitle::ADD_TRACK, drum_kind_choice, Change::Edit(add_track));
 
 /// Fracture: asked first, then every clip of the song given a pattern of its own, the status saying how many patterns
 /// were copied.
 pub static FRACTURE: Operation =
-    Operation::asks_yes_no(ActionTitle::FRACTURE, fracture_question, fracture);
+    Operation::asks_yes_no(ActionTitle::FRACTURE, fracture_question, Change::Edit(fracture));
 
 /// Asked of a new track among the drums: a drum or a kit.
 fn drum_kind_choice(_: ReadScope<'_>, target: &Target) -> Result<Option<Choice>, Refused> {

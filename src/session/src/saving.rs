@@ -1,14 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Saving the set, for every front end: what Save does next, as the set has a file or none, is protected, matches its
-//! file or was changed elsewhere; the questions it asks first; the file a typed name saves to; and the writing, with
-//! what it then says.
+//! Saving the set, for every front end: the set's file as Save and the other operations on it ask of it, the file a
+//! typed name saves to, and the writing, with what it then says.
 
 use std::path::{Path, PathBuf};
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::file::constants::file_format;
+use llamatron_model::file::set_file::SetFile;
 use llamatron_strings::{errors, messages};
 
 use crate::constants::environment;
@@ -24,57 +24,18 @@ const HOME_MARK: char = '~';
 /// What follows the home mark where it names a folder under it.
 const FOLDER_MARK: char = '/';
 
-/// A question Save asks first: its title and its lines.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct SaveDialog {
-    pub title: &'static str,
-    pub lines: Vec<String>,
-}
-
-/// What Save does next.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum SaveStep {
-    /// Nothing is saved, for a reason said, as while the song wizard's notes are open.
-    Refused(Refused),
-    /// The set has no file yet: Save As asks where.
-    SaveAs,
-    /// The set's file is protected: the question whether to save a copy, YES going on to Save As.
-    AskCopy(SaveDialog),
-    /// The file already holds the set as it is, which is said; nothing is written.
-    Unchanged(String),
-    /// The file was changed since it was opened or saved here: the question whether to write over it.
-    AskOverwrite(SaveDialog),
-    /// The set is written to its file.
-    Write,
-}
-
 impl SetSession {
-    /// What Save does next. A file that already holds the set marks it saved.
-    pub fn save_step(&mut self) -> SaveStep {
-        if self.is_drafting() {
-            return SaveStep::Refused(Refused::said(messages::MSG_DRAFT_HELD.to_string()));
+    /// The set's file as the session holds it, which Save, Open, New and Quit ask of.
+    pub fn set_file(&self) -> SetFile {
+        let document = &self.document;
+        SetFile {
+            path: document.path().map(|path| path.display().to_string()),
+            is_dirty: document.is_dirty(),
+            is_drafting: self.is_drafting(),
+            is_protected: document.file_is_protected(None),
+            holds_set: document.file_holds_set(),
+            is_changed_elsewhere: document.file_changed_elsewhere(),
         }
-        let document = &mut self.document;
-        let Some(path) = document.path().map(Path::to_path_buf) else {
-            return SaveStep::SaveAs;
-        };
-        let words = [(fill::PATH, path.display().to_string().as_str().into())];
-        if document.file_is_protected(None) {
-            let lines = vec![
-                named(messages::MSG_PROTECTED_EXPLAINED, &words),
-                messages::MSG_PROTECTED_SAVE_COPY_QUESTION.to_string(),
-            ];
-            return SaveStep::AskCopy(SaveDialog { title: messages::MSG_PROTECTED_TITLE, lines });
-        }
-        if document.mark_saved_if_file_matches() {
-            return SaveStep::Unchanged(named(messages::MSG_FILE_UNCHANGED, &words));
-        }
-        if document.file_changed_elsewhere() {
-            let lines = vec![named(messages::MSG_FILE_CHANGED_ELSEWHERE_QUESTION, &words)];
-            let title = messages::MSG_FILE_CHANGED_ELSEWHERE_TITLE;
-            return SaveStep::AskOverwrite(SaveDialog { title, lines });
-        }
-        SaveStep::Write
     }
 
     /// Write the set to its own file; what that says, or why it could not.

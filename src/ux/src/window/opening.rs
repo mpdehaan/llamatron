@@ -9,28 +9,23 @@
 use std::path::Path;
 
 use llamatron_core::editing::refused::Refused;
+use llamatron_model::commands::operation::{Request, Target};
+use llamatron_model::file::set_file::{NEW_SET, OPEN};
 use llamatron_session::document::{Document, LoadedDocument};
 use llamatron_session::program_start::open_at_start;
-use llamatron_strings::text::messages::{
-    MSG_DRAFT_HELD, MSG_STARTED_NEW, MSG_UNSAVED_CONTINUE, MSG_UNSAVED_TITLE,
-};
+use llamatron_strings::text::messages::MSG_STARTED_NEW;
 
 use crate::description::status::UiStatus;
-use crate::subwindows::confirmation::UiConfirmation;
 use crate::window::input::UiKeyRegion;
 use crate::window::page_trail::UiPageTrail;
-use crate::window::questions::UiQuestion;
 use crate::window::sidebar_state::UiSidebarState;
 use crate::window::UiWindow;
 
 impl UiWindow {
     /// Open a set file, asking first where the set open has changes not saved.
     pub(crate) fn open_set_file(&mut self, path: String) {
-        if self.session.document.is_dirty() {
-            self.confirm(UiConfirmation::discard_for(path));
-        } else {
-            self.open_set_now(&path);
-        }
+        let file = self.session.set_file();
+        self.run_operation(&OPEN, Request::new(Target::Opening { file, path }));
     }
 
     /// Open a set file now, the window back on Arrange of its first song; refused in the status where it does not
@@ -48,15 +43,7 @@ impl UiWindow {
     /// Start a new set, asking first where the set open has unsaved changes, as the text UI does; refused while the song
     /// wizard's notes are open.
     pub(crate) fn new_set(&mut self) {
-        if self.session.is_drafting() {
-            return self.show_refusal(Refused::said(MSG_DRAFT_HELD.to_string()));
-        }
-        if self.session.document.is_dirty() {
-            let lines = vec![MSG_UNSAVED_CONTINUE.to_string()];
-            self.confirm(UiConfirmation::of_question(UiQuestion::NewSet, MSG_UNSAVED_TITLE, lines));
-        } else {
-            self.start_new_set();
-        }
+        self.run_on_set_file(&NEW_SET);
     }
 
     /// Start a new set now, the window back on Arrange of its song, the status saying so.

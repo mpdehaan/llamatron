@@ -18,7 +18,7 @@ use llamatron_synthesis::synth::text::MSG_PART_HEADINGS;
 
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::sound_addresses::{kit_of, plays_a_kit, voice_name, SoundOwner, VoicePlace};
-use crate::commands::operation::{Operation, Request, Target};
+use crate::commands::operation::{Change, Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome};
 use crate::commands::prompt::Question;
 use crate::objects::instrument::sound::Sound;
@@ -26,7 +26,7 @@ use crate::objects::setlist::shown::named_in;
 
 /// Reset part: asked first, naming the part, then the part put back as its type starts.
 pub static RESET_PART: Operation =
-    Operation::asks_yes_no(ActionTitle::RESET_PART, reset_question, apply_reset);
+    Operation::asks_yes_no(ActionTitle::RESET_PART, reset_question, Change::Edit(apply_reset));
 
 /// What a reset puts back: a part of the voice in a slot of its own, a kit's voice, or an item of one of the sound's
 /// lists. Voices and items are counted from 1.

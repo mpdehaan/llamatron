@@ -1,50 +1,38 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Save and Save As in the window, as the session's saving decides them and the text UI asks: Save writes the set to
-//! its file, first asking where it has none, saving a copy where its file is protected, and before writing over a
-//! file changed elsewhere; Save As asks where through the system's chooser, which itself asks before replacing a
-//! file, and saves a copy there. What a save says stands in the status; why one could not, in a dialog on the glass.
-//! Quit, and the window's close button, ask first where the set has unsaved changes.
+//! Save, Save As and Quit in the window, run as the model's operations on the set's file: Save writes the set to its
+//! file, first asking where it has none, saving a copy where its file is protected, and before writing over a file
+//! changed elsewhere; Save As asks where through the system's chooser, which itself asks before replacing a file, and
+//! saves a copy there. What a save says stands in the status; why one could not, in a dialog on the glass. Quit, and
+//! the window's close button, ask first where the set has unsaved changes.
 
 use llamatron_core::editing::refused::Refused;
-use llamatron_session::saving::{
-    protected_copy, save_as_offer, typed_set_path, SaveDialog, SaveStep,
-};
-use llamatron_strings::text::labels::MSG_QUIT_BUTTONS;
-use llamatron_strings::text::messages::MSG_QUIT_WITHOUT_SAVING_TITLE;
+use llamatron_model::commands::operation::{Operation, Request, Target};
+use llamatron_model::file::set_file::{QUIT, SAVE};
+use llamatron_session::saving::{protected_copy, save_as_offer, typed_set_path};
 
 use crate::description::status::UiStatus;
-use crate::subwindows::confirmation::UiConfirmation;
 use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
-use crate::window::questions::UiQuestion;
 use crate::window::UiWindow;
 
-/// Quit's answers, of the text UI's buttons, before its Cancel, which the picker has of its own; the first quits without
-/// saving.
-const QUIT_ANSWERS: usize = 2;
-const QUIT_WITHOUT_SAVING: usize = 0;
-
 impl UiWindow {
-    /// Quit, asking first where the set has unsaved changes, as the text UI asks: quit without saving, or save and then
-    /// quit; the picker's Cancel keeps the window.
+    /// Quit, asking first where the set has unsaved changes: quit without saving, or save and then quit; the picker's
+    /// Cancel keeps the window.
     pub(crate) fn quit(&mut self) {
-        if !self.session.document.is_dirty() {
-            self.asked.push(UiEngineRequest::Quit);
-            return;
-        }
-        let answers = MSG_QUIT_BUTTONS[..QUIT_ANSWERS].iter().map(|answer| answer.to_string());
-        self.ask_choice(UiQuestion::Quit, MSG_QUIT_WITHOUT_SAVING_TITLE, answers.collect());
+        self.run_on_set_file(&QUIT);
     }
 
-    /// Quit as answered: at once without saving, or once the set is saved, which Save then does.
-    pub(crate) fn answer_quit(&mut self, row: usize) {
-        if row == QUIT_WITHOUT_SAVING {
-            self.asked.push(UiEngineRequest::Quit);
-        } else {
-            self.is_quitting = true;
-            self.save();
-        }
+    /// Quit once the set is saved, which Save then does.
+    pub(crate) fn save_then_quit(&mut self) {
+        self.is_quitting = true;
+        self.save();
+    }
+
+    /// Run an operation on the set's file as the session holds it, such as Save or Quit.
+    pub(crate) fn run_on_set_file(&mut self, operation: &'static Operation) {
+        let file = self.session.set_file();
+        self.run_operation(operation, Request::new(Target::File(file)));
     }
 
     /// After an input, while the window quits once the set is saved: quit where it is saved; give quitting up where
@@ -61,18 +49,9 @@ impl UiWindow {
         }
     }
 
-    /// Save the set as the session's next step for it says.
+    /// Save the set, asking first as its file stands.
     pub(crate) fn save(&mut self) {
-        match self.session.save_step() {
-            SaveStep::Refused(why) => self.show_refusal(why),
-            SaveStep::SaveAs => self.ask_save_as(),
-            SaveStep::AskCopy(question) => self.ask_before_saving(UiQuestion::SaveCopy, question),
-            SaveStep::Unchanged(said) => self.notice = UiStatus::new(said),
-            SaveStep::AskOverwrite(question) => {
-                self.ask_before_saving(UiQuestion::Overwrite, question);
-            }
-            SaveStep::Write => self.write_in_place(),
-        }
+        self.run_on_set_file(&SAVE);
     }
 
     /// Ask the system's chooser for a file, its answer coming back as the file chosen, for what it was asked.
@@ -99,7 +78,7 @@ impl UiWindow {
     }
 
     /// Write the set to its own file.
-    pub(crate) fn write_in_place(&mut self) {
+    pub(in crate::window) fn write_in_place(&mut self) {
         let written = self.session.save_in_place();
         self.tell_saved(written);
     }
@@ -115,11 +94,6 @@ impl UiWindow {
         }
         let written = self.session.save_copy(&path);
         self.tell_saved(written);
-    }
-
-    /// Ask a question before saving, YES going on as the question says.
-    fn ask_before_saving(&mut self, question: UiQuestion, dialog: SaveDialog) {
-        self.confirm(UiConfirmation::of_question(question, dialog.title, dialog.lines));
     }
 
     /// Say what a save said in the status, or why it could not in a dialog.

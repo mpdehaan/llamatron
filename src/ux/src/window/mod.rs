@@ -907,7 +907,7 @@ impl UiWindow {
     }
 
     /// Answer the confirmation open, which closes: YES answers the edit's question it asks, does the list's edit it asks
-    /// before, stores the value typed in a field's box, or opens the set file it asks before opening; any other action
+    /// before, or stores the value typed in a field's box; any other action
     /// is not built yet, as the status says.
     pub(crate) fn answer(&mut self, answer: UiAnswer) {
         if let Some(dialog) = self.step_dialog.take() {
@@ -929,13 +929,10 @@ impl UiWindow {
             let text = confirmation.text().unwrap_or_default().to_string();
             return self.reply(question, &UiReply::Yes(&text));
         }
-        let (edit, typed, opens) =
-            (confirmation.edit.clone(), confirmation.typed(), confirmation.opens.clone());
-        match (edit, typed, opens) {
-            (Some(edit), ..) => self.make_list_edit(edit, confirmation.text()),
-            (None, Some((field, text)), _) => self.type_into_field(&field, &text),
-            (None, None, Some(path)) => self.open_set_now(&path),
-            (None, None, None) => self.say_not_built(confirmation.action),
+        match (confirmation.edit.clone(), confirmation.typed()) {
+            (Some(edit), _) => self.make_list_edit(edit, confirmation.text()),
+            (None, Some((field, text))) => self.type_into_field(&field, &text),
+            (None, None) => self.say_not_built(confirmation.action),
         }
     }
 

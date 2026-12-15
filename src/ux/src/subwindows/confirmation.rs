@@ -5,13 +5,10 @@
 //! file) and Save As (asking the file's name in a box, the set's file name in it first), and the lists' edits.
 //! Left and Right move the keys' cursor between YES and NO, ENTER answers with the one under it, ESC refuses. YES does
 //! the list's edit it asks before, such as a deletion or a rename by the name in its box; where the dialog types a
-//! field's value in its box, stores it; where it asks before opening a set over unsaved changes, opens it; where it
-//! asks an edit's question, answers it with the text of its box; any other action is not built yet. A dialog may also
-//! only tell something.
+//! field's value in its box, stores it; where it asks an edit's question, answers it with the text of its box; any
+//! other action is not built yet. A dialog may also only tell something.
 
 use llamatron_session::input::key::Key;
-use llamatron_strings::text::labels::PageName;
-use llamatron_strings::text::messages::{MSG_UNSAVED_CONTINUE, MSG_UNSAVED_TITLE};
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::actions::bars::CONFIRM_BUTTONS;
@@ -44,9 +41,8 @@ impl UiAnswer {
 }
 
 /// A confirmation open: its title, its lines, the text of its box where it asks for one, the title of the action it
-/// asks before, the answer the keys' cursor is on, the list's edit YES does where it asks before one, the field its box
-/// types a value into, where YES stores it, and the set file YES opens where it asks before opening one over unsaved
-/// changes.
+/// asks before, the answer the keys' cursor is on, the list's edit YES does where it asks before one, and the field its
+/// box types a value into, where YES stores it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UiConfirmation {
     title: String,
@@ -56,7 +52,6 @@ pub struct UiConfirmation {
     cursor: UiAnswer,
     pub edit: Option<UiListEdit>,
     field: Option<UiFieldName>,
-    pub opens: Option<String>,
     area: Option<UiTextArea>,
     question: Option<UiQuestion>,
 }
@@ -96,7 +91,6 @@ impl UiConfirmation {
             cursor: UiAnswer::Yes,
             edit: None,
             field: None,
-            opens: None,
             area: None,
             question: None,
         }
@@ -111,13 +105,6 @@ impl UiConfirmation {
     ) -> UiConfirmation {
         let asked = UiConfirmation::asking(title, lines, text, edit.title());
         UiConfirmation { edit: Some(edit), ..asked }
-    }
-
-    /// Opening a set file over a set with unsaved changes: the tracker's question, YES opening the file.
-    pub fn discard_for(path: String) -> UiConfirmation {
-        let lines = vec![MSG_UNSAVED_CONTINUE.to_string()];
-        let asked = UiConfirmation::asking(MSG_UNSAVED_TITLE, lines, None, PageName::OPEN);
-        UiConfirmation { opens: Some(path), ..asked }
     }
 
     /// The text of its box, where it has one.
