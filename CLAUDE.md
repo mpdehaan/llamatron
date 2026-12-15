@@ -2,7 +2,7 @@
 
 *The prime directive: elegant, simple architecture and clean files, each thing defined once in its most logical place, with no repetition or bloat.*
 
-Every statement is a must unless marked *should* or *may*. Subjects stand in order of importance. The tracker rules, the synth rules and the document rules load when work touches their folders; the testing guide holds the rest of the testing rules.
+Every statement is a must unless marked *should* or *may*. Subjects stand in order of importance. The rule files below load with this one; the tracker rules, the synth rules and the document rules load when work touches their folders.
 
 ## Project
 
@@ -43,9 +43,22 @@ Every reply makes sense on its own, in plain American English addressed to "you"
 
 ## The rule files
 
-Every file in `.claude/rules/` loads with this one: `.claude/rules/WORKFLOW.md` (measuring and the flow of work),
-`.claude/rules/CODE.md` (the code) and `.claude/rules/TESTING.md` (testing) every time; `.claude/rules/SYNTHS.md`,
-`.claude/rules/TRACKER.md` and `.claude/rules/DOCS.md` when the work touches their folders. The user's words:
+Each file below is part of this one, loaded with it every time. The files in `.claude/rules/` (`.claude/rules/SYNTHS.md`,
+`.claude/rules/TRACKER.md`, `.claude/rules/DOCS.md`) load when the work touches the folders each names.
+
+Measuring and the flow of work:
+
+@.claude/core/WORKFLOW.md
+
+The code:
+
+@.claude/core/CODE.md
+
+Testing, and which tests run when:
+
+@.claude/core/TESTING.md
+
+The user's words:
 
 @.claude/reference/GLOSSARY.md
 

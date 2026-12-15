@@ -123,40 +123,7 @@ opens each shot's set, presses the keys that reach its screen, and writes the
 screen as an SVG picture of a terminal, plain text that git keeps well. The
 documents are rebuilt, and the screenshots retaken, only before a push.
 
-## Writing a Test
+## Rules for Tests
 
-- Test a behavior once, at the layer a person meets it, and nothing the
-  compiler already guarantees.
-- A behavior every component of a kind must keep is tested once, by a walk
-  of the kind's registry; a bug found on one component that any other could
-  have is added to that walk.
-- A test of a page reaches its place by what is under the cursor, never by
-  counting key presses, so that it still works when a field is added above.
-- A test of a page reads the screen through the one shared reader, the crate
-  `src/screen_reader/`: what a line shows, the row the cursor is on, the
-  selected button, a dialog's title, the status line and what the legend
-  offers, a name drawn whole or cut short, and moving the cursor until it is
-  on a row, a tab, a cell or a button. The screenshot tool reaches its places
-  through the same reader. A question it cannot answer yet is added to it
-  rather than asked by hand.
-- Name every value a test uses, such as `let seed = 7;`, and take limits from
-  the program's own constants.
-- Check a named thing, the set's data, the status line or a field's value,
-  rather than a whole screen.
-- A bug fixed comes with the test that would have caught it.
-
-## The rest of the testing rules
-
-These hold beside the testing rules of `CLAUDE.md`. Every statement is a must unless marked *may*.
-
-- Page tests that read a page hold screens, with no whole-screen baseline. The key tour keeps its test (every key on every page, no panic) and the key map's walk.
-- Check a rename, moved setting, new default or migration with a scratch test in the scratch folder, meeting every rule a committed test meets. It *may* be copied beside a crate's tests only while it runs; never committed. A general test holds what lasts of it.
-- A shortcut applying only under a condition has tests of both paths.
-- The render plays every setting a page can write; `src/tests/playing/every_setting.rs` holds this by writing each setting of every object's table and exporting the set.
-- A built-in synth's control, engine or effect is tested as a person plays it: the sound the tracker writes, through `sound_spec`, compiled and played by the backend, in `src/tests/synths/`, the walks of every control in `controls.rs` and one component's tests in a file named for it, showing every setting, when moved, changes the sound, and an effect is heard at full Mix. A backend test fed a hand-written spec never stands alone.
-- A test asserts on a named part (the set's data, the status line, a field's shown value), never a whole screen.
-- At every place the key tour reaches, at 80x24 and 160x50, the layout tests show: no line overflows, every box joint meets its neighbors, the focused layer has one cursor, a column's values start in line, a table's widths hold as its values step, the legend and F1 fit 80x24. Each low-level widget has unit tests of its widths, joints, scrolling and search.
-- A test starts from a test scenario. Its shared helper builds the set through the model's own operations, as pages do, never by assembling the file's data, which only a test of reading or writing a file *may* start from.
-- A test of one crate's behavior alone uses the crate's public contract, in its `tests/` folder; a test that reads a set or uses several crates sits in the `src/tests/` crate. An inline unit test *may* reach its own module's private parts, nothing further.
-- Check a written file by reading it back, never by matching its text. A test of a random outcome sets a seed.
-- Every component a page offers has a screenshot of its settings (every type of oscillator, filter, Amp setting, envelope type, modulator and effect, every built-in generator enabled on a track, one for each mode whose settings differ, and the import and export pages), on the component's own documents page and its kind's index page, added in the same change as the component. A test walks the registries and fails for a component with no screenshot.
+The rules every test follows, and which tests run at each level of the work, are in
+`.claude/core/TESTING.md`.

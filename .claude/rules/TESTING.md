@@ -1,5 +1,0 @@
-# Testing
-
-## Testing
-
-A test holds what the program must keep doing for a person (a key on a page, a setting's sound, an export), at the layer where a person meets it, beyond the happy path, named for the behavior. The product is the window: no test is added to the text UI, which is drained and then deleted; a new test goes to the model, the session or the window. Every suite first checks, on every run, the main paths a person takes, done as a person does them; no filter or speed-up drops them. A page test presses keys and reads what the page shows. A test walks registries, never lists components by hand; a behavior every component of a kind keeps is one walk placed with the kind. A test of one component sits with that component. Never change a test just to make it pass: work out what it protected. Every example and test set is held to a recorded answer, byte for byte, changed only through `--record-approved-export-change` in the commit making the change the user asked for. Test data never lives in `examples/`. No test, capture or tool opens a window or shows in the Dock.
