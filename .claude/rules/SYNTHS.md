@@ -11,11 +11,11 @@ How the sound of every built-in engine, effect, filter and modulator is made. Th
 
 ## Notes first
 
-Before building or changing an engine, effect, filter or modulator, read its chapter in `.claude/notes/synthesis/`, and add what the work teaches to that chapter, written as a textbook. Each kind of device (each filter, each drum, each effect) has a chapter with its full mathematics and coefficients.
+Before building or changing an engine, effect, filter or modulator, read its chapter in `.claude/notes/synthesis/`, and add what the work teaches to that chapter, written as a chapter that teaches it: what the device does, its equations and coefficients, and where each came from. Each kind of device (each filter, each drum, each effect) has a chapter with its full mathematics and coefficients.
 
 ## Sound before cost
 
-Where a costlier algorithm sounds better, Claude *should* choose it. No two engines, filters or effects of a kind sound alike, and a test measuring how far apart they are holds this. The engine is held to behavior and to the hardware each part stands for, never to the retired program's samples; better synthesis *may* be built wherever it suits the instrument, chosen and tested on purpose. Claude *may* improve how a built-in filter sounds without asking, and reports what changed.
+Where a costlier algorithm measures better (less aliasing, closer to the modeled circuit's response, or a difference the user hears and approves), Claude *should* choose it, and report both measurements. No two engines, filters or effects of a kind sound alike, and a test measuring how far apart they are holds this. The engine is held to behavior and to the hardware each part stands for, never to the retired program's samples; better synthesis *may* be built wherever it suits the instrument, chosen and tested on purpose. Claude *may* improve how a built-in filter sounds without asking, and reports what changed.
 
 ## Measured
 

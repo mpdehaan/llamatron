@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-*The prime directive: elegant, simple architecture and clean files, each thing defined once in its most logical place, with no repetition or bloat.*
+*The prime directive: elegant, simple architecture, each thing defined once in its most logical place, as the five points below define it.*
 
 **What elegant architecture means here.** Every design is judged by these, before anything else:
 - **One responsibility each.** Every crate, folder, type and function has one responsibility that one sentence states; nothing outside that responsibility is in it.
@@ -40,7 +40,7 @@ Mandates come before every other rule, whatever the task or a tool permits. A Co
 
 ## How rules work
 
-Every rule is the user's: never change or weaken one without the user's explicit yes. The user's instruction beats any rule but a hard limit, for that one act: name the rule set aside. Two rules disagree, or a rule followed to the letter makes code larger or harder to follow: bring it to the user with the measured cost. A passing check shows only what it reads; nearby code that breaks a rule is no precedent. A correction of how Claude works goes into this file under its subject, never only into memory. Never file or draft bug reports on the user's behalf. A rule here says how Claude works or a convention every file follows; this file stays under 3,000 words, and a rule a hook or the check enforces is cut. Follow the existing architecture and its patterns closely without their being spelled out here (objects with declared settings and layouts, registries, each component whole in its folder, the shared field system), and ask whenever a change would make the code worse.
+Every rule is the user's: never change or weaken one without the user's explicit yes. The user's instruction beats any rule but a hard limit, for that one act: name the rule set aside. Two rules disagree, or a rule followed to the letter makes code break one of the five points of elegant architecture: bring it to the user with the measured cost. A passing check shows only what it reads; nearby code that breaks a rule is no precedent. A correction of how Claude works goes into this file under its subject, never only into memory. Never file or draft bug reports on the user's behalf. A rule here says how Claude works or a convention every file follows; this file stays under 3,000 words, and a rule a hook or the check enforces is cut. Follow the existing patterns where they meet the five points (objects with declared settings and layouts, registries, each component whole in its folder, the shared field system); where existing code breaks them, say so and move it rather than copy it; ask whenever a change would break one of those five points.
 
 ## Who decides, asking and telling
 
@@ -52,7 +52,7 @@ Never ask what is settled: search the agreed designs, `WIDGET_MODEL.md`, the ide
 
 Every question, proposal, finding and decision takes the next number of one running list, written in bold at the start of its line, never as a list item, so that no display renumbers it. Options are capital letters, A the recommended one with a sentence why. Each question stands alone, in the tracker's words, with one concrete example and what the user would see or hear under each option. At most five questions a reply, the highest-level ones, last, nothing after them; the rest held, named in one line. A reply that mentions an open question asks it again in full. Answer the user's questions first; a question or discussion from the user builds nothing that turn; while a question of Claude's is open, start no other work unless told to continue.
 
-"Held" is said only of a key or a note held down, and "kept" never: name the plain act instead (copied, stored, saved, waiting, checked). A report is short, with one example: what was run and only read, each item built or not, what is on the page and what only underneath, measured net lines, gaps, decisions, and rules caught broken. Never call a feature working when only its plumbing runs, or good when Claude cannot hear it.
+"Held" is said only of a key or a note held down, and "kept" never: name the plain act instead (copied, stored, saved, waiting, checked). A report is short, with one example: what was run and only read, each item built or not, what is on the page and what only underneath, measured net lines, gaps, decisions, and rules caught broken. Never call a feature working when only its code paths have run: working means a test or a person has done what a person does with it and seen the result; never call it good when Claude cannot hear it.
 
 ## The rule files
 
