@@ -102,7 +102,14 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    designed as general mechanisms over declarations, held to one test: a new edit, kind or action needs only a
    declaration, not code of its own; a step that adds to the session nearly what it removes from the window is moving
    cases, not replacing them, and comes back to the user. Line counts are a warning sign, not the goal (the user: this
-   is about clear, easy to work on, elegant architecture). Waiting: 1630 to 1634.
+   is about clear, easy to work on, elegant architecture). Decided: 1630 A (the plan is carried out in its order, each
+   design brought to the user first); 1631 A (every bar looks exactly as today; each difference between bars becomes a
+   named style of the bar kind, declared once; the list of differences, with pictures, goes to the user before S8);
+   1632 A (a second work lane, in its own worktree, only for the plan's section 6 table: S0's tools during S1; S3c
+   during S3b, S3d, S3e; M7 and 1600 A, E8, E11, E12, E15's measuring, M10 and S8's style sheets during S4 to S6; it
+   closes when they land; the rule of one lane is set aside for this by the user); 1633 A (the glass-size actions are
+   named "Larger Type" and "Smaller Type"); 1634 A (a difference between pages found while folding keys into one rule
+   for a kind stays exactly as today, is declared as a fact of that thing, and is listed for the user to decide later).
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".
