@@ -47,7 +47,7 @@ const ROLL_KEYS: [(&str, RollAct); 7] = [
 
 /// The window on a melodic pattern's Roll tab, the cursor put in the piano roll by Down from the tab, on a step with
 /// no note.
-fn on_roll() -> UiWindow {
+pub(super) fn on_roll() -> UiWindow {
     let name = melodic_pattern(&wizard_song());
     let mut window = on_pattern(&name);
     let roll = UiPatternTab::Roll.title().to_string();

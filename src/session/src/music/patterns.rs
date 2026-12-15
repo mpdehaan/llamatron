@@ -9,7 +9,9 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::tables::gate_modifier;
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::{Accidental, PatternRowWords, SetSectionWords};
+use llamatron_model::file::constants::file_format::{
+    Accidental, PatternRowWords, SetSectionWords, PATTERN_ROWS,
+};
 use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::instrument_owner::instrument_label;
@@ -243,6 +245,9 @@ const SPLIT_ROWS: [&str; 5] = [
     PatternRowWords::CHORD,
     PatternRowWords::VELOCITY,
 ];
+/// The rows a placed note's pitch is written to.
+const PLACED_ROWS: [&str; 3] =
+    [PatternRowWords::DEGREE, PatternRowWords::OCTAVE, PatternRowWords::ACCIDENTAL];
 const ACCIDENTAL_CYCLE: [Option<&str>; 3] = [None, Some(Accidental::SHARP), Some(Accidental::FLAT)];
 
 type EditResult = Result<(), String>;
@@ -413,6 +418,55 @@ pub fn shorten_note(
     let gate = (shorter != step_size).then(|| Data::text(&shorter.to_string()));
     set_step_value(pattern, PatternRowWords::GATE, start, gate)?;
     Ok(true)
+}
+
+/// A note moved: the step it starts on, and the step and pitch it starts on after.
+pub struct NoteMove {
+    pub start: usize,
+    pub to: usize,
+    pub note: StepNote,
+}
+
+/// Move a note, with everything its step holds that a rest does not and its ties, so that it starts on another step at
+/// another pitch, in place of what sounded there; the step it left holds what a rest holds.
+pub fn move_note(pattern: &mut Pattern, moved: &NoteMove, step_size: Rational) -> EditResult {
+    let NoteMove { start, to, .. } = *moved;
+    let held: Vec<(&str, Data)> = PATTERN_ROWS
+        .iter()
+        .filter_map(|row| Some((*row, value(pattern, row, start)?.clone())))
+        .collect();
+    let steps_held = tied_end(pattern, start) - start;
+    pattern.clear_sound(start).map_err(|problem| problem.error.into_message())?;
+    // What clearing the step changed is the note's own; the rest stays on the step.
+    let own: Vec<(&str, Data)> =
+        held.into_iter().filter(|(row, data)| value(pattern, row, start) != Some(data)).collect();
+    cut_gate_before(pattern, to, step_size)?;
+    let placement = StepPlacement { step: to, step_count: steps_held, gate: None };
+    place_note(pattern, moved.note.clone(), placement)?;
+    for (row, data) in own.into_iter().filter(|(row, _)| !PLACED_ROWS.contains(row)) {
+        set_step_value(pattern, row, to, Some(data))?;
+    }
+    Ok(())
+}
+
+/// Lengthen or shorten a note a step at a time until it ends on a step, or as near to it as it can.
+pub fn stretch_note(
+    pattern: &mut Pattern,
+    start: usize,
+    last: usize,
+    step_size: Rational,
+) -> EditResult {
+    loop {
+        let end = start + note_span(pattern, start, step_size) - 1;
+        let changed = match end.cmp(&last.max(start)) {
+            std::cmp::Ordering::Less => lengthen_note(pattern, start, step_size)?,
+            std::cmp::Ordering::Greater => shorten_note(pattern, start, step_size)?,
+            std::cmp::Ordering::Equal => false,
+        };
+        if !changed {
+            return Ok(());
+        }
+    }
 }
 
 pub fn cycle_accidental(pattern: &mut Pattern, start: usize) -> EditResult {

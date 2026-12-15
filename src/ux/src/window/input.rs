@@ -148,7 +148,8 @@ pub enum UiClickCount {
 
 /// One step of a drag along a target: its phase, how far along the target's own track the pointer is (0 to 1 over the
 /// track, beyond either end past it), how
-/// many rows up or down it has moved, the target under the pointer for a drop, and the modifiers held.
+/// many rows up or down it has moved, the target under the pointer for a drop, the modifiers held, and on a drawing
+/// the character under the pointer.
 #[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiDragStep {
@@ -158,6 +159,7 @@ pub struct UiDragStep {
     pub rows: i32,
     pub over: Option<UiTargetId>,
     pub modifiers: UiModifiers,
+    pub cell: Option<UiGridCell>,
 }
 
 /// Where a drag is: begun, moving, let go, or called off.

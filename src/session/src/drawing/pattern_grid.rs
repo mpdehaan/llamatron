@@ -303,6 +303,7 @@ impl RollCell {
 }
 
 pub struct RollRow {
+    pub pitch: i64,
     pub label: String,
     pub label_kind: LabelKind,
     pub steps: Vec<(usize, CellEdge, RollCell)>,

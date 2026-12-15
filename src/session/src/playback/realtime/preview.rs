@@ -71,6 +71,8 @@ pub enum PreviewSource {
     Instrument(String),
     /// A scale played once on the way up, by its name.
     Scale(String),
+    /// One note of a pattern played once, as it was placed, by the pattern's name.
+    Note(String),
     Sound(usize),
     /// Clips of a copy of a set that is not the open one, such as a song the song wizard would make, by what is heard.
     Copy(String),
@@ -188,6 +190,34 @@ impl PatternPreview {
         self.transport.follows_revision(document.revision());
         self.playing = Some(PreviewSource::Scale(scale.to_string()));
         self.scale = Some(scale.to_string());
+        Ok(())
+    }
+
+    /// Play one note of a pattern once, the steps it lasts taken alone, in its scale and through the instrument the
+    /// pattern is listened to on, in place of whatever the preview played.
+    pub fn play_note(
+        &mut self,
+        document: &Document,
+        listened: &PatternToHear,
+        steps: &[usize],
+    ) -> Result<(), String> {
+        self.stop();
+        let instrument = listened.instrument(document);
+        let mut alone = Document::new(document.setlist().clone(), None);
+        alone.select_song(document.current_song_name());
+        alone.change_pattern(&listened.pattern, |pattern| {
+            pattern.take_steps(steps).map_err(|problem| problem.error.into_message())
+        })?;
+        let OneClip { copy, track, .. } = pattern_copy(&alone, &listened.pattern, &instrument)?;
+        let route = pattern_route(&copy, &instrument, &track);
+        self.transport.play_routed(
+            &copy,
+            ClipLaunch { scene: PREVIEW_SCENE, tracks: vec![track.clone()], forever: false },
+            vec![(track, route)],
+        )?;
+        self.transport.follows_revision(document.revision());
+        self.playing = Some(PreviewSource::Note(listened.pattern.clone()));
+        self.scale = None;
         Ok(())
     }
 
@@ -352,7 +382,10 @@ impl PatternPreview {
                 // A sound's trial and a scale play once, as they were asked for, and a copy of a set holds no edits to
                 // follow.
                 Some(
-                    PreviewSource::Sound(_) | PreviewSource::Scale(_) | PreviewSource::Copy(_),
+                    PreviewSource::Sound(_)
+                    | PreviewSource::Scale(_)
+                    | PreviewSource::Note(_)
+                    | PreviewSource::Copy(_),
                 ) => None,
                 None => None,
             };

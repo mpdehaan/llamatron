@@ -30,7 +30,36 @@ pub struct RollGrid {
     pub label_width: usize,
 }
 
+/// Where on a note's cell a character of the roll is: on its body, or on its right edge (its last column or the divider
+/// after it), which a note's length is dragged by.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RollGrip {
+    Body,
+    RightEdge,
+}
+
+/// The cell of the piano roll drawn under a character: its pitch, its step, and where on the cell the character is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RollSpot {
+    pub pitch: i64,
+    pub step: usize,
+    pub grip: RollGrip,
+}
+
 impl RollGrid {
+    /// The cell drawn at a line of the grid, from its top, and a column, from its left; none on a rule, the step
+    /// numbers or a label. The divider after a cell counts as that cell's right edge.
+    pub fn cell_at(&self, line: usize, column: usize) -> Option<RollSpot> {
+        let RollPart::Pitch(row) = self.parts.get(line)? else { return None };
+        let spans = |step: &usize| {
+            self.cell_column(*step).is_some_and(|left| (left..=left + CELL_WIDTH).contains(&column))
+        };
+        let step = (self.first..self.last).find(spans)?;
+        let last_column = self.cell_column(step)? + CELL_WIDTH - 1;
+        let grip = if column >= last_column { RollGrip::RightEdge } else { RollGrip::Body };
+        Some(RollSpot { pitch: row.pitch, step, grip })
+    }
+
     fn cell_column(&self, step: usize) -> Option<usize> {
         if !(self.first..self.last).contains(&step) {
             return None;
@@ -155,6 +184,7 @@ mod tests {
             })
             .collect();
         let pitch = RollRow {
+            pitch: 0,
             label: "C4".to_string(),
             label_kind: LabelKind::Plain,
             steps,

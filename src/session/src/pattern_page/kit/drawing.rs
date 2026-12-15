@@ -16,9 +16,9 @@ use crate::drawing::pattern_grid::{
     LabelKind, PatternGridWidths, RowLines, RuledLine, RuledLineKind, StepSpan,
 };
 use crate::drawing::step_grid::{StepGrid, StepGridPart};
-use crate::drawing::text::cell_width;
+use crate::drawing::text::{cell_width, Text};
 use crate::music::kit_rows::KitRow;
-use crate::pattern_page::PatternPage;
+use crate::pattern_page::{PatternPage, PatternView};
 use crate::prelude::*;
 
 const HIT_CELL_WIDTH: usize = 3;
@@ -200,6 +200,39 @@ impl PatternPage<'_> {
     }
 
     pub fn kit_body(&self, pattern: &Pattern, size: Size, sounding: Option<usize>) -> PageImage {
+        let (mut lines, mut grid) = self.kit_drawn(pattern, size);
+        grid.sounding = sounding;
+        let above = lines.len();
+        let mut map = Map::default();
+        lines.extend(grid.draw(&mut map));
+        PageImage { lines, map: map.below(above) }
+    }
+
+    /// The view with the kit's cursor on the cell a window draws at a line and a column of its drawing, in the room it
+    /// has: on a voice's cell its voice, on a lane's its lane, and the step; none where no cell is drawn there.
+    pub fn kit_view_on_cell(&self, size: Size, line: usize, column: usize) -> Option<PatternView> {
+        let pattern = self.document.setlist().pattern(self.name)?;
+        let (header, grid) = self.kit_drawn(pattern, size);
+        let (row, step) = grid.cell_at(line.checked_sub(header.len())?, column)?;
+        let voices = self.voices_window(size.height).visible_items();
+        let mut view = self.view.clone();
+        view.go_to_step(step);
+        let kit = view.kit_mut();
+        match row.checked_sub(voices.len()) {
+            None => {
+                kit.go_to_voice(voice_line(voices.start + row, self.voice_count()));
+                kit.go_to_part(KitFocus::Voices);
+            }
+            Some(lane) => {
+                kit.go_to_lane(*LANES.get(lane)?);
+                kit.go_to_part(KitFocus::Lanes);
+            }
+        }
+        Some(view)
+    }
+
+    /// The header over a kit's grid, and the grid in the room a window has, no step sounding.
+    fn kit_drawn(&self, pattern: &Pattern, size: Size) -> (Vec<Text>, StepGrid) {
         let widths = self.kit_widths();
         let count = pattern.step_count() as usize;
         let (first, last) = self.view.window_of_steps(count, widths.steps_across(size.width));
@@ -211,14 +244,10 @@ impl PatternPage<'_> {
             first,
             last,
             beats: beats.clone(),
-            sounding,
+            sounding: None,
             widths,
         };
         let places = [self.steps_shown_text(count, first, last), self.voices_shown_text(height)];
-        let mut lines = vec![self.kit_header(pattern, (&places, size.width))];
-        let above = lines.len();
-        let mut map = Map::default();
-        lines.extend(grid.draw(&mut map));
-        PageImage { lines, map: map.below(above) }
+        (vec![self.kit_header(pattern, (&places, size.width))], grid)
     }
 }

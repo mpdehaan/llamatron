@@ -92,6 +92,11 @@ impl KitCursor {
         }
     }
 
+    /// Put the cursor on the voices or on the lanes.
+    pub fn go_to_part(&mut self, part: KitFocus) {
+        self.part = part;
+    }
+
     pub fn switch_part(&mut self) {
         self.part = match self.part {
             KitFocus::Voices => KitFocus::Lanes,

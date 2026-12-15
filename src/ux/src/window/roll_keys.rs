@@ -11,6 +11,7 @@ use llamatron_model::objects::pattern::ENTRY_SIZE;
 use llamatron_session::document::whole_pattern::entry_sizes;
 use llamatron_session::pattern_page::roll::Roll;
 use llamatron_session::pattern_page::roll_edits::RollAct;
+use llamatron_session::playback::realtime::preview::PatternToHear;
 use llamatron_strings::text::labels::{MSG_ENTRY_SIZE_LABEL, MSG_SONG_ENTRY_SIZE_CHOICE};
 
 use crate::keys::constants::{BACKSPACE, ENTER, SPACE};
@@ -43,7 +44,18 @@ impl UiWindow {
             let pitch = target.note_under_cursor.and_then(|start| roll.pitch_of(start));
             self.trail.top_mut().pattern.go_to_pitch(pitch);
         }
+        let is_put = made.is_ok() && act == RollAct::Place && target.note_under_cursor.is_none();
         self.finish_pattern_edit(made);
+        if is_put {
+            self.hear_note(&shown.name, target.step);
+        }
+    }
+
+    /// A note just put on the roll heard once, by the step it starts on (1008 A, 1546 A); one that cannot be heard,
+    /// such as where no sound can play, says nothing, so that putting notes never stops for it.
+    fn hear_note(&mut self, name: &str, start: usize) {
+        let listened = PatternToHear { pattern: name.to_string(), opened_track: None };
+        self.session.hear_note(&listened, start).ok();
     }
 
     /// E: the entry sizes in a picker, the song's first, on the pattern's own.

@@ -37,7 +37,7 @@ const KIT_KEYS: [(&str, KitAct); 3] = [
 
 /// The window on a new set, a blank pattern made by B on its kit track's first cell and opened on its Kit tab, the
 /// cursor put in its grid by Down from the tab.
-fn on_kit() -> UiWindow {
+pub(super) fn on_kit() -> UiWindow {
     let mut window = UiWindow::new(SetSession::new(fixtures::empty_set()));
     let song = window.session.document.song();
     let tracks = song.shown_tracks().into_iter().map(|(name, _)| name.clone());

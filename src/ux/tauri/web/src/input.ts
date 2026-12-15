@@ -157,6 +157,7 @@ function dragStep(phase: UiDragPhase, event: PointerEvent): UiUserInput {
     rows: box.height > 0 ? Math.round((event.clientY - startY) / box.height) : 0,
     over: over ? targetId(over) : null,
     modifiers: modifiers(event),
+    cell: gridCell(element, event),
   };
 }
 

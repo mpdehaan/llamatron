@@ -175,6 +175,7 @@ impl UiDescriptionReader {
                 rows: 0,
                 over: None,
                 modifiers,
+                cell: None,
             }));
         }
         true
@@ -479,6 +480,7 @@ fn drag_step(target: UiTargetId, phase: UiDragPhase, over: UiTargetId) -> UiUser
         rows: 0,
         over: Some(over),
         modifiers,
+        cell: None,
     })
 }
 

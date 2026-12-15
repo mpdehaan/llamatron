@@ -13,7 +13,7 @@ use llamatron_model::objects::pattern::{Pattern, ENTRY_SIZE};
 use llamatron_strings::errors;
 
 use crate::document::Document;
-use crate::music::patterns::{self, value, NoteSpan, StepNote};
+use crate::music::patterns::{self, value, NoteMove, NoteSpan, StepNote};
 use crate::pattern_page::roll::Roll;
 use crate::pattern_page::PatternPage;
 
@@ -86,6 +86,14 @@ impl RollTarget {
     }
 }
 
+/// A note of the piano roll dragged by the pointer, by the step it starts on: by its body, so that it starts on another
+/// step at another pitch, or by its right edge, so that it ends on another step.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RollDrag {
+    Move { start: usize, to: usize, pitch: i64 },
+    Stretch { start: usize, last: usize },
+}
+
 /// A change of a note's shape: refused in words where it cannot change.
 fn reshaped(changed: Result<bool, String>, refusal: &str) -> Result<(), String> {
     match changed {
@@ -101,6 +109,34 @@ fn cleared(pattern: &mut Pattern, start: usize) -> Result<(), String> {
 }
 
 impl Document {
+    /// A note of a pattern dragged, made on the pattern as it stood when the drag began, so that each step of the drag
+    /// takes the place of the one before and a note passed over is left as it was; refused, the pattern as it was,
+    /// where the note cannot go there.
+    pub fn make_roll_drag(
+        &mut self,
+        name: &str,
+        before: &Pattern,
+        drag: RollDrag,
+    ) -> Result<(), String> {
+        let roll = Roll::of(self, name);
+        let step_size = roll.step_size;
+        match drag {
+            RollDrag::Move { start, to, pitch } => {
+                let (degree, octave, accidental) = roll.note_at(pitch);
+                let note = StepNote { degree: Data::whole(degree), octave, accidental };
+                let moved = NoteMove { start, to, note };
+                self.change_pattern(name, |pattern| {
+                    *pattern = before.clone();
+                    patterns::move_note(pattern, &moved, step_size)
+                })
+            }
+            RollDrag::Stretch { start, last } => self.change_pattern(name, |pattern| {
+                *pattern = before.clone();
+                patterns::stretch_note(pattern, start, last, step_size)
+            }),
+        }
+    }
+
     /// An act of the piano roll made on a pattern where its cursor is, as one change; refused, the pattern as it was,
     /// where the act cannot be made there.
     pub fn make_roll_edit(

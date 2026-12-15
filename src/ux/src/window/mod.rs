@@ -27,6 +27,7 @@ pub mod page_moves;
 pub mod page_trail;
 pub mod pattern_edits;
 pub mod pattern_keys;
+pub mod pattern_mouse;
 pub mod picker;
 pub mod playing;
 pub mod questions;
@@ -759,7 +760,10 @@ impl UiWindow {
         } else if let Some(place) = self.play_button_place(press.target) {
             self.give_keys(UiKeyRegion::Page);
             self.press_play_button(place);
-        } else if self.click_on_steps(press) {
+        } else if self.click_on_roll(press)
+            || self.click_on_kit(press)
+            || self.click_on_steps(press)
+        {
             self.give_keys(UiKeyRegion::Page);
         } else if let Some(place) = self.page_place(press.target) {
             self.give_keys(UiKeyRegion::Page);

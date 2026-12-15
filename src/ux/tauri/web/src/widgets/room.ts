@@ -13,7 +13,7 @@ import { send } from '../input';
 let told = { lines: 0, columns: 0 };
 
 /** The size of one character of a drawing, measured by a character drawn inside a box as the drawing draws one. */
-function characterSize(box: HTMLElement): DOMRect {
+export function characterSize(box: HTMLElement): DOMRect {
   const probe = document.createElement('pre');
   probe.className = 'character-grid';
   Object.assign(probe.style, { position: 'absolute', visibility: 'hidden', flex: 'none' });

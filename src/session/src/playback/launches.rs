@@ -10,6 +10,7 @@ use llamatron_model::objects::instrument_previews::preview_instrument;
 use llamatron_strings::{errors, messages, shown};
 
 use crate::document::listened_instrument::{instrument_key, ListenInstrument};
+use crate::music::patterns::note_span;
 use crate::playback::realtime::player::ClipLaunch;
 use crate::playback::realtime::preview::{PatternPreview, PatternToHear};
 use crate::playback::realtime::transport::PlayRefusal;
@@ -130,6 +131,24 @@ impl SetSession {
             return Err(ListenRefusal::Refused(refusal));
         }
         self.preview.play_voice(&self.document, listened, voice).map_err(ListenRefusal::CannotPlay)
+    }
+
+    /// Hear one note of a melodic pattern once, by the step it starts on, as the pattern's Listen would play it; refused
+    /// where the pattern cannot be heard.
+    pub fn hear_note(
+        &mut self,
+        listened: &PatternToHear,
+        start: usize,
+    ) -> Result<(), ListenRefusal> {
+        if let Some(refusal) = PatternPreview::refusal(&self.document, listened) {
+            return Err(ListenRefusal::Refused(refusal));
+        }
+        let setlist = self.document.setlist();
+        let span = setlist
+            .pattern(&listened.pattern)
+            .map_or(1, |pattern| note_span(pattern, start, setlist.pattern_step_size(pattern)));
+        let steps: Vec<usize> = (start..start + span).collect();
+        self.preview.play_note(&self.document, listened, &steps).map_err(ListenRefusal::CannotPlay)
     }
 
     /// Listen to a scale once, a note a beat on the way up from its root to the octave above, through the Default

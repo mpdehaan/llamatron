@@ -282,6 +282,7 @@ pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
     left_from_a_field_reaches_the_rows_of_a_mode_just_chosen(&mut walk);
     the_quit_dialogs_quit_without_saving_quits_by_ok_and_by_enter(&mut walk);
     the_starting_sets_pattern_takes_a_note_on_its_roll_chosen_from_the_glass(&mut walk);
+    crate::roll::the_roll_takes_a_note_dragged_and_stretched_by_the_mouse(&mut walk.tour);
     every_kind_of_page_the_set_leads_to_was_opened(&mut walk);
 }
 

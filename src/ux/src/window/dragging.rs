@@ -26,6 +26,7 @@ use crate::window::cursor_place::UiCursorPlace;
 use crate::window::field_edit::refusal_text;
 use crate::window::input::{UiClickCount, UiDragPhase, UiDragStep, UiPointerPress};
 use crate::window::page_address::UiPageAddress;
+use crate::window::pattern_mouse::UiRollPress;
 use crate::window::targets::UiTargetId;
 use crate::window::{UiKeyRegion, UiPageInput, UiWindow};
 
@@ -35,11 +36,13 @@ pub struct UiPress {
     has_moved: bool,
 }
 
-/// What a press was on: a place of the page, or a row of the sidebar's list by its mode and name.
+/// What a press was on: a place of the page, a row of the sidebar's list by its mode and name, or a note of the piano
+/// roll.
 #[derive(Clone, Debug, PartialEq)]
 pub enum UiPressOrigin {
     Page(UiCursorPlace),
     Sidebar { place: UiCursorPlace, mode: UiModeId, name: String },
+    RollNote(Box<UiRollPress>),
 }
 
 impl UiPressOrigin {
@@ -53,6 +56,7 @@ impl UiPressOrigin {
             UiPressOrigin::Sidebar { mode, .. } => {
                 matches!(mode, UiModeId::Patterns | UiModeId::Grooves | UiModeId::Scales)
             }
+            UiPressOrigin::RollNote(_) => false,
         }
     }
 }
@@ -97,7 +101,8 @@ impl UiWindow {
     }
 
     /// A step of a drag: a press moving carries what it was on, the cursor going where it would land; let go, it drops
-    /// it there, or, unmoved, is a click let go; called off, nothing. A drag of anything else goes to the page. A step
+    /// it there, or, unmoved, is a click let go; called off, nothing. A note of the piano roll moves or stretches with the
+    /// pointer, where it is let go standing. A drag of anything else goes to the page. A step
     /// with no press before it, such as the letting go of a second click, does nothing.
     pub(crate) fn drag(&mut self, step: &UiDragStep) {
         let Some(press) = self.press.as_mut() else {
@@ -108,6 +113,12 @@ impl UiWindow {
         let origin = press.origin.clone();
         if matches!(step.phase, UiDragPhase::End | UiDragPhase::Cancel) {
             self.press = None;
+        }
+        if let UiPressOrigin::RollNote(press) = &origin {
+            if has_moved && step.phase != UiDragPhase::Cancel {
+                self.drag_roll_note(press, step);
+            }
+            return;
         }
         match (step.phase, has_moved, is_carried) {
             (UiDragPhase::Cancel, ..) => {}

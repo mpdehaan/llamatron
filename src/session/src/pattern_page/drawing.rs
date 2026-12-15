@@ -13,7 +13,7 @@ use crate::drawing::pattern_grid::{
     self as grid, CellEdge, CellKind, LabelKind, RollCell, RollRow, RuledLine, RuledLineKind,
     CELL_WIDTH,
 };
-use crate::drawing::roll_grid::{RollGrid, RollPart};
+use crate::drawing::roll_grid::{RollGrid, RollPart, RollSpot};
 use crate::drawing::step_grid::StepGrid;
 use crate::drawing::text::Text;
 use crate::music::patterns::{note_span, partial_cell};
@@ -102,6 +102,7 @@ impl PatternPage<'_> {
             CellEdge::Divider
         };
         RollPart::Pitch(RollRow {
+            pitch,
             label: roll.row_label(pitch),
             label_kind,
             steps,
@@ -111,6 +112,27 @@ impl PatternPage<'_> {
     }
 
     pub fn roll_body(&self, body: Size, sounding: Option<usize>) -> PageImage {
+        let (mut lines, mut grid) = self.roll_drawn(body);
+        grid.sounding = sounding;
+        let above = lines.len();
+        let mut map = Map::default();
+        lines.extend(grid.draw(&mut map));
+        let roll = Roll::of(self.document, self.name);
+        PageImage {
+            lines: append_description(lines, &self.describe(&roll), body),
+            map: map.below(above),
+        }
+    }
+
+    /// The cell of the piano roll a window draws at a line and a column of its drawing, in the room it has; none where
+    /// no cell is drawn there, such as a label or a rule.
+    pub fn roll_spot(&self, body: Size, line: usize, column: usize) -> Option<RollSpot> {
+        let (header, grid) = self.roll_drawn(body);
+        grid.cell_at(line.checked_sub(header.len())?, column)
+    }
+
+    /// The header over the piano roll, and its grid in the room a window has, no step sounding.
+    fn roll_drawn(&self, body: Size) -> (Vec<Text>, RollGrid) {
         let Size { width, height } = body;
         let roll = Roll::of(self.document, self.name);
         let rows = roll.rows();
@@ -131,7 +153,7 @@ impl PatternPage<'_> {
             steps: (first, last),
             extra: self.roll_extra(&roll),
         };
-        let mut lines = self.header_lines(header);
+        let lines = self.header_lines(header);
         let window = VisibleSteps { first, last, beats: beats.clone(), cursor_pitch: pitch };
         let mut parts = vec![
             self.rule(RuledLineKind::Top, &window, None),
@@ -148,14 +170,8 @@ impl PatternPage<'_> {
         let beside_last = boxed_beside(&pitches[pitches.len() - 1..]);
         parts.push(self.rule(RuledLineKind::Bottom, &window, beside_last));
         let keyswitched = (first..last).filter(|step| roll.switches_keys(*step)).collect();
-        let grid = RollGrid { parts, first, last, beats, sounding, keyswitched, label_width };
-        let above = lines.len();
-        let mut map = Map::default();
-        lines.extend(grid.draw(&mut map));
-        PageImage {
-            lines: append_description(lines, &self.describe(&roll), body),
-            map: map.below(above),
-        }
+        let sounding = None;
+        (lines, RollGrid { parts, first, last, beats, sounding, keyswitched, label_width })
     }
 
     pub fn rows_body(&self, body: Size, sounding: Option<usize>) -> PageImage {

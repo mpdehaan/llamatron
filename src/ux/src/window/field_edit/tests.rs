@@ -384,8 +384,15 @@ impl UiFieldEditWalk {
         let phases = [UiDragPhase::Start, UiDragPhase::Move, UiDragPhase::Move, UiDragPhase::End];
         for (phase, place) in phases.into_iter().zip(places) {
             let target = self.target(&field.name);
-            let step =
-                UiDragStep { target, phase, fraction: *place, rows: 0, over: None, modifiers };
+            let step = UiDragStep {
+                target,
+                phase,
+                fraction: *place,
+                rows: 0,
+                over: None,
+                modifiers,
+                cell: None,
+            };
             self.window.perform(UiUserInput::Drag(step));
         }
     }

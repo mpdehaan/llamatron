@@ -8,6 +8,7 @@ import { onDoorStep } from '../bridge';
 import { lastAnswer } from '../input';
 import { bootReport, letBootEnd, stopBootAt } from '../shell/Boot';
 import { UNSEEN_TAB, anchorOf } from '../shell/Subwindow';
+import { characterSize } from '../widgets/room';
 import { COLUMN_ROW, SCROLL_AREA, TAB_FRAME } from '../widgets/scrolling';
 import { CUT, brokenRules, cursorValueReads, fieldBoxes, isInside, shownGlass } from './layout_rules';
 
@@ -20,6 +21,7 @@ type DoorStep =
   | { step: 'ClickRow'; text: string }
   | { step: 'Drag'; label: string; to: number; moves: number }
   | { step: 'DragOnto'; from: string; onto: string }
+  | { step: 'DragDrawing'; from: [number, number]; to: [number, number] }
   | { step: 'Boxes' }
   | { step: 'Cursor' }
   | { step: 'ScrollGrid' }
@@ -235,6 +237,29 @@ async function dragOnto(from: string, onto: string): Promise<object> {
   await painted();
   const scenes = [...document.querySelectorAll('.scene-header .name')].map((name) => name.textContent ?? '');
   return { is_carrying: isCarrying, scenes };
+}
+
+/** The glass's drawing pressed on a character, by its line and column, moved to another and let go there, as a person
+ * clicks or drags on it, a click where the two are one: the drawing's lines after. */
+async function dragDrawing(from: [number, number], to: [number, number]): Promise<object> {
+  const drawing = shownGlass()?.querySelector<HTMLElement>('.character-grid[data-target]');
+  if (!drawing) return { error: 'the glass shows no drawing' };
+  const middle = ([line, column]: [number, number]): [number, number] => {
+    const [box, cell, style] = [drawing.getBoundingClientRect(), characterSize(drawing), getComputedStyle(drawing)];
+    const left = box.left + Number.parseFloat(style.paddingLeft) - drawing.scrollLeft;
+    const top = box.top + Number.parseFloat(style.paddingTop) - drawing.scrollTop;
+    return [left + (column + 0.5) * cell.width, top + (line + 0.5) * cell.height];
+  };
+  pointer('pointerdown', drawing, ...middle(from));
+  if (from[0] !== to[0] || from[1] !== to[1]) {
+    pointer('pointermove', drawing, ...middle(to));
+    await painted();
+    await lastAnswer;
+  }
+  pointer('pointerup', drawing, ...middle(to));
+  await lastAnswer;
+  await painted();
+  return { lines: (drawing.textContent ?? '').split('\n') };
 }
 
 /** Once every slide on the page has ended, so that what is pointed at or measured stands where it stays; a light's
@@ -997,6 +1022,8 @@ async function run(text: string): Promise<string> {
       return JSON.stringify(await drag(step.label, step.to, step.moves));
     case 'DragOnto':
       return JSON.stringify(await dragOnto(step.from, step.onto));
+    case 'DragDrawing':
+      return JSON.stringify(await dragDrawing(step.from, step.to));
     case 'Boxes':
       return JSON.stringify(fieldBoxes());
     case 'Cursor':
