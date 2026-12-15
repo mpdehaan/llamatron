@@ -21,6 +21,7 @@ use llamatron_core::editing::row::CellLine;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::objects::instrument::SOUND;
+use llamatron_model::objects::setlist::shown::named_in;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_strings::synths;
@@ -35,7 +36,6 @@ use llamatron_synthesis::synth::sound::{self, SoundContext, SynthSound, VOICE_PA
 use llamatron_synthesis::synth::text::MSG_PART_NAMES;
 
 use crate::document::addressed::{EditScope, SettingRows, SharedRows};
-use crate::document::settings::named_in;
 use crate::document::sound_resets::{ResetTarget, SoundReset};
 use crate::document::Document;
 use crate::playback::instrument_sound::Sound;

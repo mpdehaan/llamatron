@@ -18,6 +18,7 @@ pub mod rows;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::PatternRowWords;
+use llamatron_model::objects::pattern::notes::pattern_scale;
 use llamatron_model::objects::pattern::{Pattern, TIME_SIGNATURE};
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 
@@ -34,7 +35,6 @@ use crate::drawing::LABEL_GAP;
 use crate::music::keyswitches::{
     instrument_keyswitches, keyswitch_instrument, slot_name, slot_rows,
 };
-use crate::music::patterns::pattern_scale;
 
 /// A line of a pattern's steps as a window draws them: a line above the first section's heading, counted from the top,
 /// or a line of a section, by its title, counted from the first under its heading.

@@ -15,6 +15,7 @@ use llamatron_model::file::constants::file_format::{
     PatternRowWords, StepStatement, TrackWords, CC_ROWS, DRAW_NAMES, DRAW_NOTE_ROWS,
     DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS, STATEMENT_ROWS,
 };
+use llamatron_model::objects::pattern::notes::{self, value};
 use llamatron_model::objects::pattern::rows::{
     Plain, RowDescription, MIN_DEGREE, ROW_DESCRIPTIONS,
 };
@@ -28,7 +29,6 @@ pub use self::drawing::RowsGridView;
 use self::sections::RowSection;
 use crate::drawing::open_headings::OpenHeadings;
 use crate::music::keyswitches::{slot_of_row, SLOT_ROWS};
-use crate::music::patterns::{self, value};
 use crate::pattern_page::constants::{DRAW_APPLY, KEYSWITCH_SECTION};
 
 const GAUGE_ROWS_WITHOUT_SCALE: usize = 7;
@@ -174,7 +174,7 @@ impl<'a> RowsViewInputs<'a> {
     }
 
     pub fn scale_size(&self) -> Option<usize> {
-        self.scale.as_ref().map(|scale| patterns::scale_half_steps(self.setlist, scale).len())
+        self.scale.as_ref().map(|scale| notes::scale_half_steps(self.setlist, scale).len())
     }
 
     fn section_rows(&self, section: &str) -> Vec<&'static str> {
@@ -291,7 +291,7 @@ impl<'a> RowsViewInputs<'a> {
 
     pub fn degree_limit(&self) -> usize {
         self.scale_size()
-            .unwrap_or_else(|| patterns::degree_limit(self.setlist, self.song, &self.name))
+            .unwrap_or_else(|| notes::degree_limit(self.setlist, self.song, &self.name))
     }
 
     fn height(&self, row: &RowName) -> usize {
@@ -337,7 +337,7 @@ impl<'a> RowsViewInputs<'a> {
     }
 
     pub fn is_note(&self, step: usize) -> bool {
-        patterns::has_sound(self.pattern, step)
+        notes::has_sound(self.pattern, step)
     }
 
     pub fn statement_place(name: &str) -> Option<(&'static str, usize)> {

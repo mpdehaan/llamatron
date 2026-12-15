@@ -27,6 +27,7 @@ use llamatron_model::objects::instrument::previews::{
 use llamatron_model::objects::instrument::settings::MIN_GM_SOUND;
 use llamatron_model::objects::instrument::{Instrument, CHANNEL, GM_SOUND};
 use llamatron_model::objects::naming::unique_name;
+use llamatron_model::objects::pattern::notes::{scale_run, scales_of_pattern};
 use llamatron_model::objects::pattern::{Pattern, DIRECTION};
 use llamatron_model::objects::scale::NamedScale;
 use llamatron_model::objects::setlist::Setlist;
@@ -37,7 +38,6 @@ use llamatron_synthesis::constants::file_format::KitVoiceWords;
 
 use crate::document::listened_instrument::ListenInstrument;
 use crate::document::Document;
-use crate::music::patterns::{scale_run, scales_of_pattern};
 use crate::playback::instrument_sound::Sound;
 use crate::playback::realtime::backend::output_port_names;
 use crate::playback::realtime::player::ClipLaunch;

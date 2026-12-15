@@ -18,6 +18,7 @@ testing = []
 
 [dependencies]
 llamatron-core = { path = "../core" }
+llamatron-engine = { path = "../engine" }
 llamatron-model = { path = "../model" }
 llamatron-session = { path = "../session" }
 llamatron-strings = { path = "../strings" }

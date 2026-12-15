@@ -11,6 +11,7 @@ use llamatron_model::file::constants::file_format::{SetSectionWords, KEYSWITCH_S
 use llamatron_model::objects::instrument::named_keyswitch::{NamedKeyswitch, NAME};
 use llamatron_model::objects::instrument::owner::instrument_label;
 use llamatron_model::objects::instrument::KEYSWITCHES;
+use llamatron_model::objects::setlist::shown::shown_octave;
 use llamatron_model::objects::setlist::uses::clip_slots_naming;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::values::tables::note::SHARP_NAMES;
@@ -18,7 +19,6 @@ use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{marks, messages};
 
 use crate::document::listened_instrument::instrument_key;
-use crate::document::settings::shown_octave;
 use crate::document::Document;
 use crate::prelude::*;
 
@@ -111,8 +111,11 @@ fn used_slots(document: &Document, pattern: &str) -> Vec<usize> {
         return used;
     };
     for step in 0..held.step_count().max(0) as usize {
-        let written =
-            crate::music::patterns::value(held, file_format::PatternRowWords::KEYSWITCH, step);
+        let written = llamatron_model::objects::pattern::notes::value(
+            held,
+            file_format::PatternRowWords::KEYSWITCH,
+            step,
+        );
         let slots = written.and_then(Data::as_list).unwrap_or(&[]);
         used.extend(slots.iter().filter_map(Data::as_whole).map(|slot| slot as usize));
     }

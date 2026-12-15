@@ -4,27 +4,24 @@
 //! Recognizes the chord on each beat from the notes that sound during it. Scene View shows the
 //! result.
 
-use llamatron_engine::tables::FIXED_CHORDS;
-use llamatron_engine::units::{
-    AUGMENTED_FIFTH, DIMINISHED_FIFTH, MAJOR_SEVENTH, MAJOR_SIXTH, MINOR_SEVENTH, MINOR_THIRD,
-    PERFECT_FIFTH, TRITONE,
-};
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::{
-    ChordQualityWords, ChordSymbol, INTERVAL_CHORDS,
+use llamatron_music_theory::constants::units::{
+    AUGMENTED_FIFTH, DIMINISHED_FIFTH, HALF_STEPS_PER_OCTAVE, MAJOR_SEVENTH, MAJOR_SIXTH,
+    MINOR_SEVENTH, MINOR_THIRD, PERFECT_FIFTH, TRITONE,
 };
-use llamatron_model::objects::choices::accidental_sign::AccidentalSign;
-use llamatron_model::objects::choices::chord_quality::quality_mark;
-use llamatron_model::values::note::semitones_above_c;
-use llamatron_model::values::scale::scale_notes;
-use llamatron_model::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
-use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_music_theory::numeral::ROMAN_NUMERALS;
-use llamatron_strings::marks;
+use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::{lookup, push_onto};
+use llamatron_strings::{marks, named};
 
-use crate::music::chord_text::ChordScale;
-use crate::prelude::*;
+use crate::file::constants::file_format::{ChordQualityWords, ChordSymbol, INTERVAL_CHORDS};
+use crate::fundamentals::chord_text::ChordScale;
+use crate::fundamentals::fixed_chords::FIXED_CHORDS;
+use crate::objects::choices::accidental_sign::AccidentalSign;
+use crate::objects::choices::chord_quality::quality_mark;
+use crate::values::note::semitones_above_c;
+use crate::values::scale::scale_notes;
+use crate::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
 
 /// Extra notes are allowed so that a melody's passing notes do not hide the chord.
 const MAX_EXTRA_NOTES: usize = 2;

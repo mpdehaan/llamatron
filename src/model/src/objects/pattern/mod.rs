@@ -5,11 +5,15 @@
 //! (`pattern.get(&DIRECTION)`, `pattern.set(&GROUP, value)`), and its rows, each a list of a value a step, kept as
 //! each row's kind keeps them and written back leaving out the rows with nothing in them, so that files stay short.
 
+pub mod chord_tones;
+pub mod gate_dots;
 pub mod kit_hits;
 mod munges;
+pub mod notes;
 pub mod rows;
 pub(crate) mod settings;
 pub(crate) mod step_checks;
+pub mod voice_leading;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};

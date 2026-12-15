@@ -4,11 +4,12 @@
 //! Estimates how many seconds each scene and clip of the current song lasts.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_engine::realizer::estimates::SceneEstimate;
-use llamatron_engine::realizer::SongRealizer;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
+
+use crate::realizer::estimates::SceneEstimate;
+use crate::realizer::SongRealizer;
 
 pub struct Lengths {
     plays: Vec<SceneEstimate>,

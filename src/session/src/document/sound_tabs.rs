@@ -15,6 +15,7 @@ use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::instrument::{Instrument, SOUND_ENGINE};
+use llamatron_model::objects::setlist::shown::named_in;
 use llamatron_strings::{marks, synths};
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{self, AMP, EFFECTS, LFOS, OSCILLATORS};
@@ -34,7 +35,6 @@ use llamatron_synthesis::synth::{amp, matrix};
 
 use crate::document::addressed::{AddressedObject as _, SettingRows as _, SharedRows};
 use crate::document::addresses::InstrumentRef;
-use crate::document::settings::named_in;
 use crate::document::sound_addresses::{
     item_labels, kit_of, plays_a_kit, FieldLabels, SoundItemRef, SoundOwner, SoundRef,
     VoicePartRef, VoicePlace,

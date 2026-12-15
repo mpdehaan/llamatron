@@ -21,7 +21,6 @@ pub mod munging;
 pub mod named;
 pub(crate) mod new_set;
 pub mod patterns;
-pub mod settings;
 pub mod shown_numbers;
 pub mod shown_rows;
 pub mod sound_addresses;

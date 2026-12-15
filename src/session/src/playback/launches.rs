@@ -7,10 +7,10 @@
 
 use llamatron_model::objects::instrument::owner::instrument_label;
 use llamatron_model::objects::instrument::previews::preview_instrument;
+use llamatron_model::objects::pattern::notes::note_span;
 use llamatron_strings::{errors, messages, shown};
 
 use crate::document::listened_instrument::{instrument_key, ListenInstrument};
-use crate::music::patterns::note_span;
 use crate::playback::realtime::player::ClipLaunch;
 use crate::playback::realtime::preview::{PatternPreview, PatternToHear};
 use crate::playback::realtime::transport::PlayRefusal;

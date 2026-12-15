@@ -24,7 +24,6 @@ pub(crate) mod render_cache;
 pub mod shapes;
 pub mod sound;
 pub(crate) mod statements;
-pub mod tables;
 pub mod timing;
 pub(crate) mod tune_source;
 pub mod units;

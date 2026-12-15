@@ -3,6 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Music theory's fundamentals: intervals, the scale and chord shapes, and voice leading.
 
+pub mod chord_text;
+pub mod doubled_notes;
+pub mod fixed_chords;
+pub mod heard_chords;
+pub mod numerals;
+pub mod scale_types;
 pub mod tables;
 pub mod voice_leading;
 

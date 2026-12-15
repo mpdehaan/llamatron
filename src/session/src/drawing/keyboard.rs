@@ -5,6 +5,7 @@
 //! its root to the root an octave above, for a scale's page.
 
 use llamatron_math::constants::units;
+use llamatron_model::fundamentals::doubled_notes::{doubled_notes, DoubleChoice};
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
@@ -14,7 +15,6 @@ use llamatron_strings::utils::pairs::lookup;
 use crate::drawing::text::{cell_width, Text};
 use crate::drawing::theme::{style_of, TextRole};
 use crate::drawing::{fit_aligned, Align};
-use crate::music::doubled_notes::{doubled_notes, DoubleChoice};
 use crate::prelude::*;
 
 const WHITE_KEYS: [i64; 7] = [0, 2, 4, 5, 7, 9, 11];
@@ -305,7 +305,7 @@ fn key_role(kind: Option<KeyKind>) -> TextRole {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_engine::units::{MAJOR_THIRD, PERFECT_FIFTH};
+    use llamatron_music_theory::constants::units::{MAJOR_THIRD, PERFECT_FIFTH};
 
     use super::*;
     use crate::drawing::style::Style;

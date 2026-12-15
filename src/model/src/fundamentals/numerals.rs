@@ -5,14 +5,15 @@
 //! a key, the key's own chord on a degree or one borrowed from the minor key, flattened where its root is not the
 //! key's, in lower case where it is minor or diminished.
 
-use llamatron_engine::units::{
-    AUGMENTED_FIFTH, DIMINISHED_FIFTH, MAJOR_THIRD, MINOR_THIRD, PERFECT_FIFTH,
+use llamatron_music_theory::constants::units::{
+    AUGMENTED_FIFTH, DIMINISHED_FIFTH, HALF_STEPS_PER_OCTAVE, MAJOR_THIRD, MINOR_THIRD,
+    PERFECT_FIFTH,
 };
-use llamatron_model::file::constants::file_format::ChordQualityWords;
-use llamatron_model::objects::choices::accidental_sign::AccidentalSign;
-use llamatron_model::objects::choices::chord_quality::quality_mark;
-use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_music_theory::numeral::{KeyScale, Numeral, ScaleOrigin, ROMAN_NUMERALS};
+
+use crate::file::constants::file_format::ChordQualityWords;
+use crate::objects::choices::accidental_sign::AccidentalSign;
+use crate::objects::choices::chord_quality::quality_mark;
 
 /// The scale steps above a chord's root that its third and fifth stand on.
 pub const THIRD_STEPS: i64 = 2;
@@ -62,10 +63,10 @@ pub fn wizard_numeral(numeral: Numeral, key: &[i64]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_model::objects::choices::chord_quality::ChordQuality;
     use llamatron_music_theory::numeral::{FLAT_III, FLAT_VII, II, III, IV, MINOR_IV, VII};
 
     use super::*;
+    use crate::objects::choices::chord_quality::ChordQuality;
 
     #[test]
     fn the_wizards_chords_are_named_as_numerals_in_a_major_key() {

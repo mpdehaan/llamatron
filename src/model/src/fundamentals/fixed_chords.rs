@@ -1,17 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The file format's tables whose values the generated constants cannot hold, written by hand.
+//! The fixed chord symbols a step's Chord row may hold, each with the half steps its notes stand above the root.
 
-use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format;
-use llamatron_model::fundamentals::tables::chord_shapes;
 use llamatron_strings::utils::pairs::lookup;
 
-/// What a dotted and a triplet gate are multiplied by, as numerator and denominator: half as long again, and two
-/// thirds.
-const DOTTED: (i128, i128) = (3, 2);
-const TRIPLET: (i128, i128) = (2, 3);
+use crate::file::constants::file_format;
+use crate::fundamentals::tables::chord_shapes;
 
 /// Each fixed chord symbol with the half steps its notes stand above the root.
 pub static FIXED_CHORDS: &[(&str, &[i64])] = &[
@@ -51,58 +46,6 @@ pub static FIXED_CHORDS: &[(&str, &[i64])] = &[
     (file_format::ChordSymbol::MINOR_SIXTH, chord_shapes::MINOR_SIXTH),
     (file_format::ChordSymbol::MAJOR_SIXTH, chord_shapes::MAJOR_SIXTH),
 ];
-
-/// What a step's Dot row makes of its gate: dotted or a triplet.
-#[derive(Clone, Copy, Debug)]
-pub(crate) enum GateDot {
-    Dotted,
-    Triplet,
-}
-
-impl GateDot {
-    /// The Dot a Dot row's symbol names, or None for a symbol that is none of a Dot row's.
-    pub(crate) fn named(symbol: &str) -> Option<GateDot> {
-        match symbol {
-            file_format::GateModifier::DOTTED => Some(GateDot::Dotted),
-            file_format::GateModifier::TRIPLET => Some(GateDot::Triplet),
-            _ => None,
-        }
-    }
-
-    /// What the Dot multiplies a step's gate by.
-    pub(crate) fn multiplier(self) -> Rational {
-        match self {
-            GateDot::Dotted => Rational::new(DOTTED.0, DOTTED.1),
-            GateDot::Triplet => Rational::new(TRIPLET.0, TRIPLET.1),
-        }
-    }
-}
-
-/// What a step's gate is multiplied by when its Dot row makes it dotted or a triplet.
-pub fn gate_modifier(symbol: &str) -> Option<Rational> {
-    GateDot::named(symbol).map(GateDot::multiplier)
-}
-
-/// The notes a Double row plays again: a slice of the notes by pitch, from first, counted back from the top where it is
-/// below zero, to last, None for to the end; and the octaves away it plays them.
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct DoubledNotes {
-    pub(crate) first: isize,
-    pub(crate) last: Option<isize>,
-    pub(crate) octaves: i64,
-}
-
-/// The notes a Double row's symbol plays again, or None for a symbol that is none of a Double row's.
-pub(crate) fn doubled_notes(symbol: &str) -> Option<DoubledNotes> {
-    let (first, last, octaves) = match symbol {
-        file_format::DoublingWords::LOW_UP => (0, Some(1), 1),
-        file_format::DoublingWords::ALL_UP => (0, None, 1),
-        file_format::DoublingWords::ALL_DOWN => (0, None, -1),
-        file_format::DoublingWords::TOP_DOWN => (-1, None, -1),
-        _ => return None,
-    };
-    Some(DoubledNotes { first, last, octaves })
-}
 
 pub fn fixed_chord(symbol: &str) -> Option<&'static [i64]> {
     lookup(FIXED_CHORDS, &symbol).copied()

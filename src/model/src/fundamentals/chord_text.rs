@@ -4,23 +4,21 @@
 //! Writes a chord's name and spells its notes.
 
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_engine::tables::FIXED_CHORDS;
-use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{
-    ChordSymbol, ACCIDENTALS, SCALE_CHORDS, TENSIONS,
-};
-use llamatron_model::objects::choices::accidental_sign::accidental_mark;
-use llamatron_model::objects::choices::note_doubling::NoteDoubling;
-use llamatron_model::objects::choices::written_chord::{chord_said, StoredChord};
-use llamatron_model::values::note::semitones_above_c;
-use llamatron_model::values::scale::ScaleType;
-use llamatron_model::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::spoken::as_words;
+use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::lookup;
-use llamatron_strings::{marks, messages};
+use llamatron_strings::{marks, messages, named};
 
-use crate::prelude::*;
+use crate::file::constants::file_format;
+use crate::file::constants::file_format::{ChordSymbol, ACCIDENTALS, SCALE_CHORDS, TENSIONS};
+use crate::fundamentals::fixed_chords::FIXED_CHORDS;
+use crate::objects::choices::accidental_sign::accidental_mark;
+use crate::objects::choices::note_doubling::NoteDoubling;
+use crate::objects::choices::written_chord::{chord_said, StoredChord};
+use crate::values::note::semitones_above_c;
+use crate::values::scale::ScaleType;
+use crate::values::tables::note::{FLAT_NAMES, SHARP_NAMES};
 
 const FALLBACK_LETTER: char = 'C';
 

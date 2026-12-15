@@ -5,11 +5,12 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::rational::Rational;
-use llamatron_model::objects::naming::name_order;
-use llamatron_model::objects::setlist::{self, Setlist};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::template::shortest_float;
 use llamatron_strings::utils::pairs::lookup;
+
+use crate::objects::naming::name_order;
+use crate::objects::setlist::{self, Setlist};
 
 pub fn shown_octave(setlist: &Setlist, octave: i64) -> i64 {
     octave - setlist.get(&setlist::OCTAVE_LABELS).octave_offset()

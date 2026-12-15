@@ -6,11 +6,17 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use llamatron_core::data::Data;
+use llamatron_engine::realizer::scene_notes::chord_scale;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::PatternRowWords;
+use llamatron_model::objects::pattern::chord_tones::chord_tones;
+use llamatron_model::objects::pattern::notes::{
+    self, covering_notes, pattern_octave_range, pattern_scale, scale_half_steps, scale_root, value,
+};
 use llamatron_model::objects::pattern::rows::MIN_DEGREE;
 use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::setlist::shown::shown_octave;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::values::note::{Expression, Note, Spelling, MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_model::values::scale::SPELLING_OCTAVE;
@@ -19,14 +25,8 @@ use llamatron_music_theory::constants::characters;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{labels, marks};
 
-use crate::document::settings::shown_octave;
 use crate::document::Document;
 use crate::drawing::text::cell_width;
-use crate::music::chord_tones::chord_tones;
-use crate::music::patterns::{
-    self, covering_notes, pattern_octave_range, pattern_scale, scale_half_steps, scale_root, value,
-};
-use crate::music::scene_notes::chord_scale;
 use crate::pattern_page::constants::DIATONIC_NOTES;
 use crate::prelude::*;
 
@@ -55,7 +55,7 @@ impl<'a> Roll<'a> {
         let scale = pattern_scale(setlist, song, name);
         let size = match &scale {
             Some(scale) => scale_half_steps(setlist, scale).len() as i64,
-            None => patterns::degree_limit(setlist, song, name).max(DIATONIC_NOTES) as i64,
+            None => notes::degree_limit(setlist, song, name).max(DIATONIC_NOTES) as i64,
         };
         let per_octave = if scale.is_some() { HALF_STEPS_PER_OCTAVE } else { size };
         let scale_steps = match &scale {
@@ -205,7 +205,7 @@ impl<'a> Roll<'a> {
                 pitches.insert(octave * self.per_octave + step);
             }
         }
-        for start in patterns::note_steps(self.pattern) {
+        for start in notes::note_steps(self.pattern) {
             if let Some(pitch) = self.pitch_of(start) {
                 pitches.insert(pitch);
             }
@@ -306,6 +306,6 @@ impl<'a> Roll<'a> {
     pub fn switches_keys(&self, step: usize) -> bool {
         let holds_slot = value(self.pattern, PatternRowWords::KEYSWITCH, step)
             .is_some_and(|slots| !matches!(slots, Data::List(items) if items.is_empty()));
-        holds_slot && patterns::has_sound(self.pattern, step)
+        holds_slot && notes::has_sound(self.pattern, step)
     }
 }

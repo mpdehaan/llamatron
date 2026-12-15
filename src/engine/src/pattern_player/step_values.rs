@@ -10,6 +10,8 @@ use llamatron_model::file::constants::file_format::{
     PatternRowWords, ACCIDENTALS, BASS_NOTES, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
     DRAW_VELOCITY_ROWS, OMITTED_ROLES, STATEMENT_ROWS,
 };
+use llamatron_model::fundamentals::doubled_notes::{doubled_notes, DoubleChoice};
+use llamatron_model::objects::pattern::gate_dots::GateDot;
 use llamatron_model::objects::pattern::kit_hits::KitHit;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track::settings::CC_LANES;
@@ -20,7 +22,6 @@ use llamatron_strings::text::fill;
 
 use crate::error::{refused, Rendered};
 use crate::statements::Statement;
-use crate::tables::{doubled_notes, DoubledNotes, GateDot};
 use crate::units::{DRAW_COUNT, STATEMENT_KINDS};
 
 /// What a step holds on a row of words: nothing, a word that names none of the row's choices, or what its word
@@ -187,7 +188,7 @@ pub(crate) struct StepValues {
     pub(super) tension: Vec<String>,
     pub(super) omit: RowWord<&'static [&'static str]>,
     pub(super) inversion: Option<i64>,
-    pub(super) double: RowWord<DoubledNotes>,
+    pub(super) double: RowWord<DoubleChoice>,
     pub(super) bass: RowWord<BassAbove>,
     pub(super) bass_octave: bool,
     pub(super) keyswitch: Vec<i64>,
@@ -285,7 +286,9 @@ impl StepValues {
             }
             PatternRowWords::OMIT => self.omit = RowWord::of(value, omitted_roles),
             PatternRowWords::INVERSION => self.inversion = value.as_i64(),
-            PatternRowWords::DOUBLE => self.double = RowWord::of(value, doubled_notes),
+            PatternRowWords::DOUBLE => {
+                self.double = RowWord::of(value, |word| doubled_notes(word).copied());
+            }
             PatternRowWords::BASS => self.bass = RowWord::of(value, BassAbove::named),
             PatternRowWords::BASS_OCTAVE => self.bass_octave = value.is_truthy(),
             PatternRowWords::KEYSWITCH => {

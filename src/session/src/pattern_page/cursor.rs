@@ -3,11 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Where each of a pattern page's views has its cursor, and how each view scrolls to show it.
 
+use llamatron_model::objects::pattern::notes;
+
 use crate::drawing::geometry::Size;
 use crate::drawing::pattern_grid::CELL_WIDTH;
 use crate::drawing::viewport::{ScrollingList, VariableSizeList};
 use crate::drawing::LABEL_GAP;
-use crate::music::patterns;
 use crate::pattern_page::constants::LINES_AROUND_ROWS;
 use crate::pattern_page::roll::Roll;
 use crate::pattern_page::rows::{RowName, RowsViewInputs};
@@ -80,7 +81,7 @@ impl PatternView {
     pub fn cursor_pitch(&self, roll: &Roll<'_>, rows: &[i64]) -> i64 {
         let pitch = match self.roll.pitch {
             Some(pitch) => pitch,
-            None => patterns::note_steps(roll.pattern)
+            None => notes::note_steps(roll.pattern)
                 .first()
                 .and_then(|step| roll.pitch_of(*step))
                 .unwrap_or(roll.default_octave * roll.per_octave),

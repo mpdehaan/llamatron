@@ -9,8 +9,10 @@ use llamatron_model::file::constants::file_format::{
     DrawUse, PatternRowWords, SetSectionWords, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
     DRAW_VELOCITY_ROWS,
 };
+use llamatron_model::objects::pattern::notes::{self, value};
 use llamatron_model::objects::pattern::rows::{row_label, MIN_DEGREE};
 use llamatron_model::objects::scale::KIND;
+use llamatron_model::objects::setlist::shown::shown_octave;
 use llamatron_model::objects::setlist::uses::clip_slots_naming;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track;
@@ -21,7 +23,6 @@ use llamatron_strings::{labels, marks};
 use super::sections::RowSection;
 use super::text::MSG_CELL_MARKS;
 use super::{data_text, described, plain_text, RowName, RowsViewInputs, CELL_TEXT_WIDTH};
-use crate::document::settings::shown_octave;
 use crate::drawing::pattern_grid::{
     LabelKind, PatternGridWidths, RowLines, RuledLine, RuledLineKind, StepSpan,
 };
@@ -30,7 +31,6 @@ use crate::drawing::text::cell_width;
 use crate::drawing::vertical_gauge::VerticalGauge;
 use crate::drawing::LABEL_GAP;
 use crate::music::keyswitches::slot_of_row;
-use crate::music::patterns::{self, value};
 use crate::prelude::*;
 
 #[derive(Clone, Copy)]
@@ -136,7 +136,7 @@ impl<'a> RowsViewInputs<'a> {
                         .map(|degree| degree.to_string())
                         .collect(),
                     Some(scale) => {
-                        let root = patterns::scale_root(self.setlist, scale);
+                        let root = notes::scale_root(self.setlist, scale);
                         scale_notes(&root, &scale_kind(self.setlist, scale))
                             .split(' ')
                             .map(str::to_string)

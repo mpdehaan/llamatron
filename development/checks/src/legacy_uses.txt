@@ -31,8 +31,8 @@ src/model/src/objects/instrument/previews.rs preview_key
 src/model/src/objects/setlist/generator_order.rs listed_names
 src/model/src/objects/setlist/mod.rs groove_mut
 src/model/src/objects/song/mod.rs melodic_count
-src/session/src/music/chord_text.rs of_degree
-src/session/src/music/numerals.rs wizard_numeral
+src/model/src/fundamentals/chord_text.rs of_degree
+src/model/src/fundamentals/numerals.rs wizard_numeral
 src/session/src/playback/realtime/preview.rs play_copy
 src/session/src/playback/realtime/preview.rs playing_copy
 src/session/src/set_session.rs close_draft

@@ -9,7 +9,9 @@ pub(crate) mod draws;
 pub mod estimates;
 pub(crate) mod generator_steps;
 pub mod grid;
+pub mod lengths;
 pub(crate) mod runs;
+pub mod scene_notes;
 pub mod tempo;
 
 use std::cell::RefCell;

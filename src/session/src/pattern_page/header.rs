@@ -10,6 +10,9 @@ use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_math::Rational;
 use llamatron_model::objects::instrument::previews::preview_scale_instrument;
 use llamatron_model::objects::naming::same_name;
+use llamatron_model::objects::pattern::notes::{
+    self, scale_half_steps, scale_root, scales_of_pattern,
+};
 use llamatron_model::objects::pattern::{
     Pattern, DIRECTION, ENTRY_SIZE, SCALE_LENGTH, STEP_SIZE, TIME_SIGNATURE,
 };
@@ -20,7 +23,6 @@ use llamatron_strings::{labels, marks, messages, names, shown};
 
 use crate::drawing::fit;
 use crate::drawing::text::{cell_width, Text};
-use crate::music::patterns::{self, scale_half_steps, scale_root, scales_of_pattern};
 use crate::pattern_page::roll::Roll;
 use crate::pattern_page::PatternPage;
 use crate::prelude::*;
@@ -230,7 +232,7 @@ fn one_scale_heading(roll: &Roll<'_>, scale: &str) -> String {
     if preview_scale_instrument(scale).is_some() {
         return shown::scale_heading(&notes);
     }
-    let name = patterns::shown_scale_name(scale);
+    let name = notes::shown_scale_name(scale);
     let with_notes = named(
         marks::MSG_SCALE_SHOWN,
         &[(fill::NAME, name.as_str().into()), (fill::NOTES, notes.as_str().into())],

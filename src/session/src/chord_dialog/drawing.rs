@@ -8,6 +8,8 @@ use std::ops::Range;
 
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format::TENSIONS;
+use llamatron_model::fundamentals::chord_text::in_title_case;
+use llamatron_model::fundamentals::scale_types::SCALE_CATEGORIES;
 use llamatron_model::objects::choices::note_doubling::NoteDoubling;
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{labels, marks, messages, shown};
@@ -20,8 +22,6 @@ use crate::drawing::viewport::center_item;
 use crate::drawing::{
     cursor_mark, cursor_text, fit, marked_row, toggle_mark, Styles, PICKED_MARK, SELECTED_MARK,
 };
-use crate::music::chord_text::in_title_case;
-use crate::music::scale_types::SCALE_CATEGORIES;
 use crate::prelude::*;
 
 /// Each list's width, in the lists' order.

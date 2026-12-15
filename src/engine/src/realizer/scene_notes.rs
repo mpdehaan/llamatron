@@ -5,25 +5,25 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_engine::realizer::tempo::{ramps_tempo, tempo_in};
-use llamatron_engine::realizer::SongRealizer;
-use llamatron_engine::timing::timed_events;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
     SceneWords, SongWords, TrackWords, STATEMENT_OF_ROW,
 };
+use llamatron_model::fundamentals::chord_text::ChordScale;
 use llamatron_model::objects::groove::choice::GrooveChoice;
+use llamatron_model::objects::pattern::notes::scale_root;
 use llamatron_model::objects::scale::KIND;
+use llamatron_model::objects::setlist::shown::exact_text;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::{clip, scene};
-use llamatron_strings::marks;
+use llamatron_strings::text::fill;
+use llamatron_strings::{marks, named};
 
-use crate::document::settings::exact_text;
-use crate::music::chord_text::ChordScale;
-use crate::music::patterns::scale_root;
-use crate::prelude::*;
+use crate::realizer::tempo::{ramps_tempo, tempo_in};
+use crate::realizer::SongRealizer;
+use crate::timing::timed_events;
 
 /// Times are in whole notes from the scene's start. A note is marked if its clip reads the draws.
 #[derive(Clone, Debug)]

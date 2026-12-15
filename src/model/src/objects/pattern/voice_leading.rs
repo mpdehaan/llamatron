@@ -6,51 +6,23 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::value_error::NearestValueError;
-use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::PatternRowWords;
-use llamatron_model::objects::pattern::rows::{INVERSIONS, MIN_DEGREE};
-use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::values::note::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 
-use crate::music::chord_text::ChordScale;
-use crate::music::chord_tones::{chord_tones, SpelledDegreeTuple};
-use crate::music::patterns::value;
+use crate::file::constants::file_format;
+use crate::file::constants::file_format::PatternRowWords;
+use crate::fundamentals::chord_text::ChordScale;
+use crate::fundamentals::voice_leading::{inversion, movement};
+use crate::objects::pattern::chord_tones::{chord_tones, SpelledDegreeTuple};
+use crate::objects::pattern::notes::value;
+use crate::objects::pattern::rows::{INVERSIONS, MIN_DEGREE};
+use crate::objects::pattern::Pattern;
+use crate::values::note::{MAX_OCTAVE, MIN_OCTAVE};
 
 /// Zero is first, so that the written octave wins when two choices move the notes equally.
 const OCTAVE_SHIFTS: [i64; 3] = [0, -1, 1];
 
-fn movement(pitches: &[i64], before: &[i64]) -> i64 {
-    let mut now = pitches.to_vec();
-    now.sort_unstable();
-    if now.len() == before.len() {
-        return now.iter().zip(before).map(|(pitch, other)| (pitch - other).abs()).sum();
-    }
-    now.iter()
-        .map(|pitch| before.iter().map(|other| (pitch - other).abs()).min().unwrap_or(0))
-        .sum()
-}
-
-/// Expects the lowest pitch first. An inversion never raises every note.
-fn invert(pitches: &[i64], inversion: usize) -> Vec<i64> {
-    let moved = inversion.min(pitches.len().saturating_sub(1));
-    pitches
-        .iter()
-        .enumerate()
-        .map(
-            |(position, pitch)| {
-                if position < moved {
-                    pitch + HALF_STEPS_PER_OCTAVE
-                } else {
-                    *pitch
-                }
-            },
-        )
-        .collect()
-}
-
-fn voice_chord(pitches: &[i64], inversion: usize, shift: i64) -> Vec<i64> {
-    invert(pitches, inversion)
+fn voice_chord(pitches: &[i64], number: usize, shift: i64) -> Vec<i64> {
+    inversion(pitches, number)
         .into_iter()
         .map(|pitch| pitch + shift * HALF_STEPS_PER_OCTAVE)
         .collect()
@@ -140,10 +112,10 @@ pub fn apply_voice_leading(
             continue;
         }
         let Some(previous) = &before else {
-            let inversion = value(pattern, PatternRowWords::INVERSION, step)
+            let written = value(pattern, PatternRowWords::INVERSION, step)
                 .and_then(Data::as_whole)
                 .unwrap_or(0) as usize;
-            let mut first = invert(&pitches, inversion);
+            let mut first = inversion(&pitches, written);
             first.sort_unstable();
             before = Some(first);
             continue;

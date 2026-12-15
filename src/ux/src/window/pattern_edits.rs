@@ -10,12 +10,12 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_model::objects::choices::step_direction::StepDirection;
+use llamatron_model::objects::pattern::notes::shown_pattern_name;
 use llamatron_model::objects::pattern::{DIRECTION, SCALE_LENGTH, STEP_SIZE, TIME_SIGNATURE};
 use llamatron_session::document::munging::{AnsweredMunge, Munge, MungeAnswer, MungeQuestion};
 use llamatron_session::document::whole_pattern::{
     scale_lengths, Reconfiguration, WholePattern, STEPS_RANGE,
 };
-use llamatron_session::music::patterns::shown_pattern_name;
 use llamatron_strings::named;
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::text::errors::ERR_NO_OTHER_PATTERNS;

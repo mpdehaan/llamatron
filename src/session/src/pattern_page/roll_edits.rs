@@ -9,11 +9,11 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::PatternRowWords;
+use llamatron_model::objects::pattern::notes::{self, value, NoteMove, NoteSpan, StepNote};
 use llamatron_model::objects::pattern::{Pattern, ENTRY_SIZE};
 use llamatron_strings::errors;
 
 use crate::document::Document;
-use crate::music::patterns::{self, value, NoteMove, NoteSpan, StepNote};
 use crate::pattern_page::roll::Roll;
 use crate::pattern_page::PatternPage;
 
@@ -82,7 +82,7 @@ impl RollTarget {
     /// A note of the entry size put on the cursor's step.
     fn drawn(&self, pattern: &mut Pattern) -> Result<(), String> {
         let span = NoteSpan { step: self.step, length: self.entry_size, step_size: self.step_size };
-        patterns::draw_note(pattern, self.note.clone(), &span)
+        notes::draw_note(pattern, self.note.clone(), &span)
     }
 }
 
@@ -127,12 +127,12 @@ impl Document {
                 let moved = NoteMove { start, to, note };
                 self.change_pattern(name, |pattern| {
                     *pattern = before.clone();
-                    patterns::move_note(pattern, &moved, step_size)
+                    notes::move_note(pattern, &moved, step_size)
                 })
             }
             RollDrag::Stretch { start, last } => self.change_pattern(name, |pattern| {
                 *pattern = before.clone();
-                patterns::stretch_note(pattern, start, last, step_size)
+                notes::stretch_note(pattern, start, last, step_size)
             }),
         }
     }
@@ -153,12 +153,12 @@ impl Document {
             RollAct::Erase => cleared(pattern, at.note_start()?),
             RollAct::Longer => {
                 let start = at.note_start()?;
-                let changed = patterns::lengthen_note(pattern, start, at.step_size);
+                let changed = notes::lengthen_note(pattern, start, at.step_size);
                 reshaped(changed, errors::ERR_NO_ROOM_AFTER)
             }
             RollAct::Shorter => {
                 let start = at.note_start()?;
-                let changed = patterns::shorten_note(pattern, start, at.step_size);
+                let changed = notes::shorten_note(pattern, start, at.step_size);
                 reshaped(changed, errors::ERR_NOTE_IS_ONE_STEP)
             }
             RollAct::Split => {
@@ -166,9 +166,9 @@ impl Document {
                 if !inside {
                     return Err(errors::ERR_NOTHING_TO_SPLIT.to_string());
                 }
-                reshaped(patterns::split_note(pattern, at.step), errors::ERR_NOTHING_TO_SPLIT)
+                reshaped(notes::split_note(pattern, at.step), errors::ERR_NOTHING_TO_SPLIT)
             }
-            RollAct::SharpOrFlat => patterns::cycle_accidental(pattern, at.note_start()?),
+            RollAct::SharpOrFlat => notes::cycle_accidental(pattern, at.note_start()?),
             RollAct::Grab => {
                 let grabbed = Some(Data::Bool(!at.grabs));
                 let stored = pattern.set_value(PatternRowWords::GRAB, at.note_start()?, grabbed);

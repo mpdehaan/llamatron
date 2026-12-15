@@ -8,8 +8,7 @@ pub mod drawing;
 pub mod step;
 
 use llamatron_model::file::constants::file_format::TENSIONS;
-
-use crate::music::scale_types::SCALE_CATEGORIES;
+use llamatron_model::fundamentals::scale_types::SCALE_CATEGORIES;
 
 /// The dialog's lists, in their order from the left.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -25,7 +25,9 @@ use llamatron_model::objects::generators::accompaniment::{
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::schema::validation::BarsOrLength;
 use llamatron_model::values::scale::Scale;
-use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_music_theory::constants::units::{
+    HALF_STEPS_PER_OCTAVE, MAJOR_SECOND, MAJOR_THIRD, MINOR_THIRD, PERFECT_FIFTH, PERFECT_FOURTH,
+};
 use llamatron_strings::errors;
 
 use crate::chord_source::{nearest, ChordSource, HeardChord};
@@ -35,10 +37,7 @@ use crate::generators::accompaniment::Technique;
 use crate::generators::chords::resolve_degree;
 use crate::generators::parts::{lasting, parts_of, ClipEvent};
 use crate::sound::{triad_above, NoteSound, Playable};
-use crate::units::{
-    milliseconds_as_whole_notes, HALVES, MAJOR_SECOND, MAJOR_THIRD, MINOR_THIRD, PERCENT,
-    PERFECT_FIFTH, PERFECT_FOURTH,
-};
+use crate::units::{milliseconds_as_whole_notes, HALVES, PERCENT};
 
 const REACH: i64 = 4;
 const POWER_CHORD: &[i64] = &[0, 7, 12];

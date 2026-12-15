@@ -7,10 +7,10 @@
 use llamatron_core::editing::format::{Format, Numbering, ReadoutField, ReadoutKind, Sign};
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_math::rational::Rational;
+use llamatron_model::objects::setlist::shown::{exact_text, shown_octave};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_strings::{marks, shown, synths, TemplateValue};
 
-use crate::document::settings::{exact_text, shown_octave};
 use crate::music::keyswitches::note_name;
 use crate::prelude::*;
 

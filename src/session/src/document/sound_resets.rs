@@ -6,6 +6,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::setting::SettingId;
+use llamatron_model::objects::setlist::shown::named_in;
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::spec::{self, EFFECT, EFFECTS, KIT_VOICES, LFOS, OSCILLATORS};
 use llamatron_synthesis::effects::text::MSG_EFFECT_BLOCK_LABEL;
@@ -13,7 +14,6 @@ use llamatron_synthesis::synth::sound::{part_type_setting, settings, VOICE_PARTS
 use llamatron_synthesis::synth::text::MSG_PART_HEADINGS;
 
 use crate::document::addressed::EditScope;
-use crate::document::settings::named_in;
 use crate::document::sound_addresses::{kit_of, plays_a_kit, voice_name, SoundOwner, VoicePlace};
 use crate::document::Document;
 use crate::playback::instrument_sound::Sound;

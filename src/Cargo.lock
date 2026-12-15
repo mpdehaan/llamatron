@@ -2234,6 +2234,7 @@ name = "llamatron-ux"
 version = "0.1.0"
 dependencies = [
  "llamatron-core",
+ "llamatron-engine",
  "llamatron-model",
  "llamatron-session",
  "llamatron-strings",

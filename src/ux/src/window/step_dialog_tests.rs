@@ -8,8 +8,8 @@
 
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::{PatternRowWords, CHORD_SYMBOLS};
+use llamatron_model::objects::pattern::notes::value;
 use llamatron_session::input::key::Key;
-use llamatron_session::music::patterns::value;
 use llamatron_strings::text::marks::{MSG_FIELD_TOGGLE_OFF, MSG_TOGGLE_ON};
 
 use super::pattern_edits_tests::press;

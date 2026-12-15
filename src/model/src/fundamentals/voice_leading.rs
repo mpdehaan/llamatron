@@ -27,6 +27,12 @@ pub fn inversions(pitches: &[i64]) -> Vec<Vec<i64>> {
     (0..pitches.len()).map(|moved| lowest_moved_up(pitches, moved)).collect()
 }
 
+/// A chord's pitches, given lowest first, in one inversion: as many of its lowest notes as the inversion counts, an
+/// octave up. An inversion never raises every note.
+pub fn inversion(pitches: &[i64], number: usize) -> Vec<i64> {
+    lowest_moved_up(pitches, number.min(pitches.len().saturating_sub(1)))
+}
+
 fn lowest_moved_up(pitches: &[i64], moved: usize) -> Vec<i64> {
     pitches
         .iter()

@@ -15,12 +15,16 @@ use llamatron_math::Rational;
 use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{GeneratorRestart, ACCIDENTALS, TENSIONS};
+use llamatron_model::fundamentals::fixed_chords::fixed_chord;
 use llamatron_model::fundamentals::voice_leading;
 use llamatron_model::objects::generators::chords::{self, ChordsMode};
 use llamatron_model::objects::generators::{every, GeneratorSettings, CHORDS_FROM, RESTART};
 use llamatron_model::schema::validation::BarsOrLength;
 use llamatron_model::values::scale::{Scale, ScaleType};
-use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_music_theory::constants::units::{
+    HALF_STEPS_PER_OCTAVE, MAJOR_SECOND, MAJOR_SEVENTH, MAJOR_SIXTH, MAJOR_THIRD, MINOR_SEVENTH,
+    MINOR_SIXTH, MINOR_THIRD, PERFECT_FIFTH, PERFECT_FOURTH, TRITONE,
+};
 use llamatron_strings::errors;
 
 use crate::chord_source::{ChordSource, HeardChord};
@@ -28,12 +32,7 @@ use crate::clip::Clip;
 use crate::error::Rendered;
 use crate::generators::auto_chord::AutoChord;
 use crate::sound::{along_scale, scale_place, NoteRangeError, NoteSound, Playable};
-use crate::tables::fixed_chord;
 use crate::timing::degree_note;
-use crate::units::{
-    MAJOR_SECOND, MAJOR_SEVENTH, MAJOR_SIXTH, MAJOR_THIRD, MINOR_SEVENTH, MINOR_SIXTH, MINOR_THIRD,
-    PERFECT_FIFTH, PERFECT_FOURTH, TRITONE,
-};
 
 /// A chord's places above its root, in a scale of seven notes: the 9th, 3rd, 11th, 5th, 13th and 7th.
 const ROOT_PLACE: i64 = 0;

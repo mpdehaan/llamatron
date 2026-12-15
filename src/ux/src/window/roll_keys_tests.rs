@@ -5,11 +5,11 @@
 //! session's own act there does, as one undo step, and E asks the entry size.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_model::objects::pattern::ENTRY_SIZE;
 use llamatron_session::document::whole_pattern::entry_sizes;
 use llamatron_session::document::Document;
 use llamatron_session::input::key::Key;
-use llamatron_session::music::patterns::note_steps;
 use llamatron_session::pattern_page::roll_edits::RollAct;
 use llamatron_strings::text::window::ActionTitle;
 

@@ -8,6 +8,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::TENSIONS;
+use llamatron_model::fundamentals::doubled_notes::DoubleChoice;
 use llamatron_model::fundamentals::role_of;
 use llamatron_model::objects::scale::KIND;
 use llamatron_model::values::note::{Expression, Note, Spelling, MIN_OCTAVE};
@@ -22,7 +23,6 @@ use crate::pattern_player::step_values::{
 };
 use crate::pattern_player::PatternPlayer;
 use crate::sound::{NoteSound, Playable, ScaleNote};
-use crate::tables::DoubledNotes;
 
 /// Where a step's notes sit in its scale: the octave, and the scale notes the step is moved by.
 #[derive(Clone, Copy)]
@@ -103,18 +103,18 @@ fn omitted(sound: Playable, chord_tones: usize, roles: &[&str]) -> Playable {
 
 /// A note or chord with the notes its Double row names played again an octave away; one the chord holds already, or that
 /// would leave the MIDI range, is left out.
-fn doubled(sound: Playable, doubling: DoubledNotes) -> Playable {
+fn doubled(sound: Playable, doubling: DoubleChoice) -> Playable {
     let mut notes = match &sound {
         Playable::Note(note) => vec![*note],
         Playable::Chord { notes, .. } => notes.clone(),
         _ => return sound,
     };
-    let DoubledNotes { first, last, octaves } = doubling;
+    let DoubleChoice { first, last, octaves, .. } = doubling;
     let mut by_pitch = notes.clone();
     by_pitch.sort_by_key(|note| note.midi);
-    let count = by_pitch.len() as isize;
+    let count = by_pitch.len() as i64;
     let place =
-        |index: isize| (if index < 0 { (count + index).max(0) } else { index.min(count) }) as usize;
+        |index: i64| (if index < 0 { (count + index).max(0) } else { index.min(count) }) as usize;
     let end = last.map(place).unwrap_or(by_pitch.len());
     let start = place(first);
     let copied: Vec<NoteSound> =

@@ -5,21 +5,21 @@
 //! leading compares them.
 
 use llamatron_core::data::Data;
-use llamatron_engine::tables::fixed_chord;
-use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{
-    Accidental, PatternRowWords, BASS_NOTES, OMITTED_ROLES, SCALE_CHORDS,
-};
-use llamatron_model::fundamentals::role_of;
-use llamatron_model::fundamentals::tables::chord_shapes;
-use llamatron_model::objects::pattern::rows::MIN_DEGREE;
-use llamatron_model::objects::pattern::Pattern;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::utils::pairs::lookup;
 
-use crate::music::chord_text::{borrowed, own_half_steps, with_tensions, ChordScale};
-use crate::music::doubled_notes::{doubled_notes, DoubleChoice};
-use crate::music::patterns::value;
+use crate::file::constants::file_format;
+use crate::file::constants::file_format::{
+    Accidental, PatternRowWords, BASS_NOTES, OMITTED_ROLES, SCALE_CHORDS,
+};
+use crate::fundamentals::chord_text::{borrowed, own_half_steps, with_tensions, ChordScale};
+use crate::fundamentals::doubled_notes::{doubled_notes, DoubleChoice};
+use crate::fundamentals::fixed_chords::fixed_chord;
+use crate::fundamentals::role_of;
+use crate::fundamentals::tables::chord_shapes;
+use crate::objects::pattern::notes::value;
+use crate::objects::pattern::rows::MIN_DEGREE;
+use crate::objects::pattern::Pattern;
 
 /// Degree, octave and accidental.
 pub(crate) type SpelledDegreeTuple = (i64, i64, Option<String>);

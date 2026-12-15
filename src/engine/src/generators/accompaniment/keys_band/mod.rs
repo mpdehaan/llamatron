@@ -13,7 +13,10 @@ use llamatron_math::Rational;
 use llamatron_model::objects::generators::accompaniment::STYLE;
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::values::scale::Scale;
-use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_music_theory::constants::units::{
+    HALF_STEPS_PER_OCTAVE, MAJOR_SEVENTH, MAJOR_SIXTH, MAJOR_THIRD, MINOR_SEVENTH, MINOR_SIXTH,
+    MINOR_THIRD, PERFECT_FIFTH, TRITONE,
+};
 
 use self::figures::{figure_of, BarFigure, ChordTone, FigureTone, StyleFigure, EIGHTH};
 use crate::chord_source::{nearest, ChordSource, HeardChord};
@@ -24,10 +27,6 @@ use crate::generators::parts::{lasting, parts_of, ClipEvent};
 use crate::generators::GeneratorContext;
 use crate::sound::{NoteSound, Playable};
 use crate::timing::degree_note;
-use crate::units::{
-    MAJOR_SEVENTH, MAJOR_SIXTH, MAJOR_THIRD, MINOR_SEVENTH, MINOR_SIXTH, MINOR_THIRD,
-    PERFECT_FIFTH, TRITONE,
-};
 
 /// The sixteenths of a whole note, the grid a figure's strikes are counted on.
 const SIXTEENTHS_A_WHOLE_NOTE: i128 = 16;

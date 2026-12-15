@@ -9,19 +9,19 @@ use llamatron_core::editing::value_error::ValueError;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::step_direction::StepDirection;
+use llamatron_model::objects::pattern::notes::{scale_half_steps, scales_of_pattern};
 use llamatron_model::objects::pattern::{
     Pattern, DIRECTION, ENTRY_SIZE, MAX_SCALE_LENGTH, MAX_STEPS, MAX_STEP_SIZE, MIN_SCALE_LENGTH,
     MIN_STEPS, SCALE_LENGTH, STEP_SIZE, TIME_SIGNATURE,
 };
+use llamatron_model::objects::setlist::shown::sorted_names;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_model::values::tables::time_signature::{MAX_BEATS, MIN_BEATS, UNITS_LISTED};
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::{errors, legends, messages};
 
-use crate::document::settings::sorted_names;
 use crate::document::typed::{typed_length, WholeRange};
 use crate::document::Document;
-use crate::music::patterns::{scale_half_steps, scales_of_pattern};
 use crate::prelude::*;
 
 /// The pattern a whole-pattern edit acts on, as its page stands: its name, the step under the cursor, its count of
@@ -186,7 +186,7 @@ impl Document {
     /// has none.
     pub fn load_over_question(&self, name: &str, other: &str) -> Option<String> {
         let has_notes = self.setlist().pattern(name).is_some_and(Pattern::has_note_steps);
-        let shown = crate::music::patterns::shown_pattern_name(name);
+        let shown = llamatron_model::objects::pattern::notes::shown_pattern_name(name);
         let words = [(fill::NAME, shown.as_str().into()), (fill::OTHER, other.into())];
         has_notes.then(|| named(messages::MSG_LOAD_OVER_QUESTION, &words))
     }

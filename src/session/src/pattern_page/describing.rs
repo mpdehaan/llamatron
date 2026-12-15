@@ -10,6 +10,7 @@ use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::choices::step_dot::StepDot;
+use llamatron_model::objects::pattern::notes::{self, scale_half_steps, scale_root, value};
 use llamatron_model::objects::pattern::rows::{MAX_GATE, MIN_DEGREE};
 use llamatron_model::objects::{setlist, song};
 use llamatron_model::schema::validation::written_length;
@@ -20,7 +21,6 @@ use llamatron_strings::messages;
 use crate::drawing::geometry::Size;
 use crate::drawing::text::Text;
 use crate::drawing::{fit, Styles, SPACE};
-use crate::music::patterns::{self, scale_half_steps, scale_root, value};
 use crate::pattern_page::constants::{LINES_AFTER_GRID, REFERENCE_OCTAVE};
 use crate::pattern_page::roll::Roll;
 use crate::pattern_page::PatternPage;
@@ -38,7 +38,7 @@ impl PatternPage<'_> {
     pub fn describe(&self, roll: &Roll<'_>) -> String {
         let step = self.view.step;
         let number = step + 1;
-        if !patterns::has_sound(roll.pattern, step) {
+        if !notes::has_sound(roll.pattern, step) {
             let tied = value(roll.pattern, PatternRowWords::TIE, step).is_some_and(Data::is_true);
             return named(
                 if tied { messages::MSG_DESCRIBE_TIED } else { messages::MSG_DESCRIBE_EMPTY },

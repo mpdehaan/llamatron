@@ -23,6 +23,7 @@ use llamatron_math::Rational;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format::SCALE_CHORDS;
+use llamatron_model::fundamentals::fixed_chords::fixed_chord;
 use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::pattern::rows::{
     DEFAULT_PROBABILITY, DEFAULT_RATCHET, MAX_GATE, MAX_PROBABILITY, MIN_PROBABILITY,
@@ -54,7 +55,6 @@ use crate::pattern_player::ties::{cut_short, in_sequence};
 use crate::registers::{DrawAccess, StepDraws};
 use crate::render_cache::PatternCache;
 use crate::sound::{along_scale, NoteRangeError, NoteSound, Playable, ScaleNote};
-use crate::tables::fixed_chord;
 use crate::units::DRAW_COUNT;
 
 /// How many octaves away a moved note may go to find one that fits the MIDI range.

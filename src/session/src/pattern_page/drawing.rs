@@ -5,6 +5,7 @@
 
 use llamatron_math::constants::units::{HALVES, PAIR};
 use llamatron_math::Rational;
+use llamatron_model::objects::pattern::notes::{note_span, partial_cell};
 use llamatron_strings::marks;
 
 use crate::drawing::geometry::Size;
@@ -16,7 +17,6 @@ use crate::drawing::pattern_grid::{
 use crate::drawing::roll_grid::{RollGrid, RollPart, RollSpot};
 use crate::drawing::step_grid::StepGrid;
 use crate::drawing::text::Text;
-use crate::music::patterns::{note_span, partial_cell};
 use crate::pattern_page::constants::{KEYSWITCH_SECTION, LINES_AROUND_ROWS};
 use crate::pattern_page::cursor::{visible_step_count, PitchSpan};
 use crate::pattern_page::describing::append_description;

@@ -218,7 +218,7 @@ fn add_inversions(
 }
 
 fn crate_fixed_chords() -> &'static [(&'static str, &'static [i64])] {
-    llamatron_engine::tables::FIXED_CHORDS
+    llamatron_model::fundamentals::fixed_chords::FIXED_CHORDS
 }
 
 /// The changes a reading of a chord makes to its plain form: a note left out, a tension added, both or neither.

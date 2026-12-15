@@ -6,8 +6,8 @@
 //! cursor, a note dragged by its body moves and by its right edge stretches, as one undo step, leaving a note it passes
 //! over as it was; two clicks on a note open its Chord dialog; a click on a kit's voice puts a hit there as Space does.
 
+use llamatron_model::objects::pattern::notes::note_span;
 use llamatron_session::input::key::Key;
-use llamatron_session::music::patterns::note_span;
 use llamatron_session::pattern_page::roll::Roll;
 use llamatron_session::playback::realtime::preview::PreviewSource;
 

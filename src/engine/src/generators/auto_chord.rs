@@ -103,9 +103,9 @@ fn chord_on(note: &NoteSound, above: &[i64], on_top: bool) -> Playable {
 mod tests {
     use llamatron_model::values::note::{Expression, Note, Spelling};
     use llamatron_model::values::scale::ScaleType;
+    use llamatron_music_theory::constants::units::{MAJOR_THIRD, PERFECT_FIFTH};
 
     use super::*;
-    use crate::units::{MAJOR_THIRD, PERFECT_FIFTH};
 
     /// The octave of middle C, where the tests' notes stand, and a major triad's root and third below its fifth, in half
     /// steps.

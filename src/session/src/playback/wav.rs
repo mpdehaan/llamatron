@@ -117,7 +117,7 @@ pub fn export(document: &Document, grid: &ExportedSong, path: &Path) -> Result<(
         .filter(|track| plays_on_fluidsynth(document, track))
         .map(|track| track.to_string())
         .collect();
-    let drums_from = crate::document::settings::drums_from(setlist);
+    let drums_from = llamatron_model::objects::setlist::shown::drums_from(setlist);
     let mut built_in = Vec::new();
     for track in &sounding {
         let Some(instrument) = instrument_of(track) else {

@@ -10,8 +10,8 @@
 //! picker, and a drum's letters put its note. Each change is one step of the set's history; a refusal is lit in the
 //! status.
 
+use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_session::input::key::Key;
-use llamatron_session::music::patterns::note_steps;
 use llamatron_session::pattern_page::moves::PatternMove;
 use llamatron_session::pattern_page::rows::edits::{
     RowAct, RowCell, RowEdit, RowInput, RowKeys, RowKind, RowQuestion,

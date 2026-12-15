@@ -6,6 +6,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::value_error::NearestValueError;
+use llamatron_music_theory::constants::units::MINOR_THIRD;
 use llamatron_strings::spoken::as_words;
 use llamatron_strings::{errors, marks, messages, TemplateValue};
 
@@ -62,7 +63,7 @@ impl ScaleType {
 
     /// Whether the scale's third degree is a minor third above its root, as the minor modes' is.
     pub fn has_minor_third(&self) -> bool {
-        self.shape.get(THIRD_PLACE) == Some(&MINOR_THIRD_HALF_STEPS)
+        self.shape.get(THIRD_PLACE) == Some(&MINOR_THIRD)
     }
 }
 
@@ -113,7 +114,6 @@ fn entry_named(name: &str) -> Option<&'static ScaleTypeEntry> {
 
 const SEVEN_NOTES: usize = 7;
 const THIRD_PLACE: usize = 2;
-const MINOR_THIRD_HALF_STEPS: i64 = 3;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Scale {

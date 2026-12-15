@@ -11,20 +11,20 @@ use llamatron_model::file::constants::file_format::{
     PatternRowWords, CHORD_SYMBOLS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS,
     GATE_LENGTH_CHOICES,
 };
+use llamatron_model::fundamentals::scale_types::SCALE_TYPES_IN_ORDER;
+use llamatron_model::objects::pattern::notes::value;
 use llamatron_model::objects::pattern::rows::{plain_data, row_label, MAX_GATE, MIN_DEGREE};
+use llamatron_model::objects::setlist::shown::shown_octave;
 use llamatron_model::values::note::MAX_OCTAVE;
 use llamatron_strings::{errors, messages};
 
 use super::statements::StatementQuestion;
 use super::{data_text, described, RowsViewInputs};
 use crate::chord_dialog::ChordList;
-use crate::document::settings::shown_octave;
 use crate::document::typed::{typed_length, WholeRange};
 use crate::document::Document;
 use crate::input::key::Key;
 use crate::music::keyswitches::slot_of_row;
-use crate::music::patterns::value;
-use crate::music::scale_types::SCALE_TYPES_IN_ORDER;
 use crate::prelude::*;
 
 /// The note a grab puts on a drum's step that has none.

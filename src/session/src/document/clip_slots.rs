@@ -8,15 +8,15 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::clip::{self, ClipSlot};
+use llamatron_model::objects::pattern::notes::{pattern_scale, scale_half_steps};
 use llamatron_model::objects::pattern::{MAX_SCALE_LENGTH, MIN_SCALE_LENGTH, SCALE_LENGTH};
+use llamatron_model::objects::setlist::shown::sorted_names;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_strings::messages;
 
 use crate::document::patterns::BlankPattern;
-use crate::document::settings::sorted_names;
 use crate::document::Document;
-use crate::music::patterns::{pattern_scale, scale_half_steps};
 use crate::prelude::*;
 
 /// A cell of Arrange: a scene, by its place, and a track, by its name.

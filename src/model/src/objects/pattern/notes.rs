@@ -7,27 +7,28 @@ use std::collections::BTreeMap;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_engine::tables::gate_modifier;
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::{
+use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
+use llamatron_strings::named;
+use llamatron_strings::text::fill;
+
+use crate::file::constants::file_format::{
     Accidental, PatternRowWords, SetSectionWords, PATTERN_ROWS,
 };
-use llamatron_model::objects::clip::{self, ClipSlot};
-use llamatron_model::objects::instrument::owner::instrument_label;
-use llamatron_model::objects::instrument::{previews, Instrument};
-use llamatron_model::objects::pattern::rows::MAX_GATE;
-use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::scale::{KIND, ROOT};
-use llamatron_model::objects::setlist::uses::clip_slots_naming;
-use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::{self, Song};
-use llamatron_model::objects::{scene, track};
-use llamatron_model::schema::validation::written_length;
-use llamatron_model::values::note::semitones_above_c;
-use llamatron_model::values::scale::ScaleType;
-use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
-
-use crate::prelude::*;
+use crate::objects::clip::{self, ClipSlot};
+use crate::objects::instrument::owner::instrument_label;
+use crate::objects::instrument::{previews, Instrument};
+use crate::objects::pattern::gate_dots::gate_modifier;
+use crate::objects::pattern::rows::MAX_GATE;
+use crate::objects::pattern::Pattern;
+use crate::objects::scale::{KIND, ROOT};
+use crate::objects::setlist::uses::clip_slots_naming;
+use crate::objects::setlist::Setlist;
+use crate::objects::song::{self, Song};
+use crate::objects::{scene, track};
+use crate::schema::validation::written_length;
+use crate::values::note::semitones_above_c;
+use crate::values::scale::ScaleType;
 
 pub fn value<'a>(pattern: &'a Pattern, row: &str, step: usize) -> Option<&'a Data> {
     pattern.row(row).and_then(|values| values.get(step)).filter(|value| !value.is_null())

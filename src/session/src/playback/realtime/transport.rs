@@ -775,7 +775,7 @@ fn sounds(
     document: &Document,
     routes: &[(String, TrackOutput)],
 ) -> Result<Vec<RouteSound>, ValueError> {
-    let drums_from = crate::document::settings::drums_from(document.setlist());
+    let drums_from = llamatron_model::objects::setlist::shown::drums_from(document.setlist());
     let mut found = Vec::new();
     for (_, route) in routes {
         let Some(name) = &route.sound else { continue };

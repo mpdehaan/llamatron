@@ -43,23 +43,6 @@ pub(crate) fn milliseconds_as_whole_notes(
         / Rational::whole(MILLISECONDS_PER_WHOLE_NOTE_AT_ONE_BEAT_A_MINUTE)
 }
 
-/// The intervals above a root, in half steps, by the names a musician gives them.
-pub(crate) const MAJOR_SECOND: i64 = 2;
-pub const MINOR_THIRD: i64 = 3;
-pub const MAJOR_THIRD: i64 = 4;
-pub(crate) const PERFECT_FOURTH: i64 = 5;
-pub const TRITONE: i64 = 6;
-pub const PERFECT_FIFTH: i64 = 7;
-pub(crate) const MINOR_SIXTH: i64 = 8;
-pub const MAJOR_SIXTH: i64 = 9;
-pub const MINOR_SEVENTH: i64 = 10;
-pub const MAJOR_SEVENTH: i64 = 11;
-/// A chord's flattened and raised fifth: the tritone's and the minor sixth's half steps, under the names a chord's
-/// quality gives them.
-pub const DIMINISHED_FIFTH: i64 = TRITONE;
-/// A chord's raised fifth.
-pub const AUGMENTED_FIFTH: i64 = MINOR_SIXTH;
-
 /// The song's draws, AD to HD, and the kinds of statement a step holds.
 pub(crate) const DRAW_COUNT: usize = 8;
 pub(crate) const STATEMENT_KINDS: usize = 3;

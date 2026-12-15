@@ -7,10 +7,13 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::value_error::NearestValueError;
+use llamatron_engine::realizer::scene_notes::chord_scale;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::instrument::previews::is_preview;
+use llamatron_model::objects::pattern::notes::{covering_notes, scales_of_pattern, value};
+use llamatron_model::objects::pattern::voice_leading::apply_voice_leading;
 use llamatron_model::objects::pattern::{Pattern, MAX_STEPS, MIN_STEPS, SCALE_LENGTH};
 use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_strings::labels::{MungeGroup, MSG_MUNGE_CHOICES};
@@ -20,9 +23,6 @@ use llamatron_strings::{errors, messages};
 use crate::document::typed::WholeRange;
 use crate::document::whole_pattern::WholePattern;
 use crate::document::Document;
-use crate::music::patterns::{covering_notes, scales_of_pattern, value};
-use crate::music::scene_notes::chord_scale;
-use crate::music::voice_leading::apply_voice_leading;
 use crate::prelude::*;
 
 /// The fewest steps a roll or a split moves, and the steps a split's parts have unless told.
