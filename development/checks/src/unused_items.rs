@@ -25,8 +25,8 @@ use syn::visit::Visit;
 use syn::{ImplItem, ItemImpl, Visibility};
 
 use crate::{
-    every_rust_file, is_test_file, is_test_only, rust_names, FAILED, REPORTED, RUST_SUFFIX,
-    SAMPLES, UNPARSED, UNREADABLE,
+    every_rust_file, is_shared_test_helper, is_test_file, is_test_only, rust_names, FAILED,
+    REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE,
 };
 
 /// What a report says of an item that nothing names.
@@ -149,17 +149,6 @@ impl NameCounts {
     }
 }
 
-/// The crates the tests share with the development tools, such as the screen reader: the tests' own code, whose items
-/// the tests' use keeps in use (CLAUDE.md, BLD4), although they are not files of tests.
-const SHARED_TEST_HELPERS: [&str; 1] = ["/screen_reader/"];
-
-/// Whether a file belongs to a crate the tests share with the development tools.
-fn is_shared_test_helper(path: &str) -> bool {
-    SHARED_TEST_HELPERS
-        .iter()
-        .any(|folder| path.contains(folder))
-}
-
 /// What one file adds: its public items, and the count of each name it holds.
 fn read_file(path: &str, counts: &mut NameCounts) -> Result<Vec<Definition>, String> {
     let text = std::fs::read_to_string(path).map_err(|_| format!("{path}: {UNREADABLE}"))?;
@@ -178,7 +167,7 @@ fn read_file(path: &str, counts: &mut NameCounts) -> Result<Vec<Definition>, Str
 }
 
 /// Count the names of a program's file, its `#[cfg(test)]` modules left out.
-fn count_program_names(tree: &syn::File, counts: &mut BTreeMap<String, usize>) {
+pub(crate) fn count_program_names(tree: &syn::File, counts: &mut BTreeMap<String, usize>) {
     for item in &tree.items {
         let is_tests = matches!(item, syn::Item::Mod(module) if is_test_only(&module.attrs));
         if !is_tests {

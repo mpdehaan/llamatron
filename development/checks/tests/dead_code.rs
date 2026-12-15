@@ -1,0 +1,120 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The list of dead code reads a code index as rust-analyzer writes it: of its sample, it lists an item nothing uses and
+//! one only a `#[cfg(test)]` module reaches, leaves out one the program uses, and lists a trait's item apart.
+
+use std::path::Path;
+use std::process::ExitCode;
+
+use llamatron_checks::dead_code::run;
+
+/// The sample's folder, beside the tests, and its file within it.
+const SAMPLE_FOLDER: &str = "tests/data/dead_code";
+const SAMPLE_FILE: &str = "sample.rs";
+/// The fields of SCIP's schema the index is written with, and the role of a definition.
+const INDEX_METADATA: u64 = 1;
+const INDEX_DOCUMENT: u64 = 2;
+const PROJECT_ROOT: u64 = 3;
+const DOCUMENT_PATH: u64 = 1;
+const DOCUMENT_OCCURRENCE: u64 = 2;
+const OCCURRENCE_RANGE: u64 = 1;
+const OCCURRENCE_SYMBOL: u64 = 2;
+const OCCURRENCE_ROLES: u64 = 3;
+const DEFINITION: u64 = 1;
+const USE: u64 = 0;
+/// The sample's lines: its items' definitions, and the calls that use two of them.
+const UNUSED_LINE: u64 = 2;
+const TESTS_ONLY_LINE: u64 = 3;
+const USED_LINE: u64 = 4;
+const CALLER_LINE: u64 = 5;
+const CALL_LINE: u64 = 6;
+const TRAIT_LINE: u64 = 8;
+const TRAIT_ITEM_LINE: u64 = 9;
+const TEST_CALL_LINE: u64 = 14;
+const WIRE_BYTES: u64 = 2;
+const KEY_SHIFT: u64 = 3;
+const LOW_BITS: u64 = 0x7f;
+const MORE_BYTES: u8 = 0x80;
+const BITS_A_BYTE: u64 = 7;
+
+/// A number as protocol buffers write it, seven bits a byte, its lowest byte first.
+fn push_number(bytes: &mut Vec<u8>, mut number: u64) {
+    while number > LOW_BITS {
+        bytes.push((number & LOW_BITS).to_le_bytes()[0] | MORE_BYTES);
+        number >>= BITS_A_BYTE;
+    }
+    bytes.push(number.to_le_bytes()[0]);
+}
+
+fn push_field(bytes: &mut Vec<u8>, field: u64, value: &[u8]) {
+    push_number(bytes, field << KEY_SHIFT | WIRE_BYTES);
+    push_number(bytes, value.len() as u64);
+    bytes.extend_from_slice(value);
+}
+
+/// An occurrence of a symbol on a line counted from 1, defining it or using it.
+fn occurrence(name: &str, line: u64, roles: u64) -> Vec<u8> {
+    let mut range = Vec::new();
+    push_number(&mut range, line - 1);
+    let mut bytes = Vec::new();
+    push_field(&mut bytes, OCCURRENCE_RANGE, &range);
+    push_field(
+        &mut bytes,
+        OCCURRENCE_SYMBOL,
+        format!("rust-analyzer cargo sample 0.1.0 {name}").as_bytes(),
+    );
+    push_number(&mut bytes, OCCURRENCE_ROLES << KEY_SHIFT);
+    push_number(&mut bytes, roles);
+    bytes
+}
+
+/// The sample's index: its items' definitions, and the two uses it holds.
+fn sample_index(root: &Path) -> Vec<u8> {
+    let occurrences = [
+        occurrence("unused().", UNUSED_LINE, DEFINITION),
+        occurrence("used_by_tests().", TESTS_ONLY_LINE, DEFINITION),
+        occurrence("used().", USED_LINE, DEFINITION),
+        occurrence("caller().", CALLER_LINE, DEFINITION),
+        occurrence("used().", CALL_LINE, USE),
+        occurrence("Shape#", TRAIT_LINE, DEFINITION),
+        occurrence("Shape#area().", TRAIT_ITEM_LINE, DEFINITION),
+        occurrence("used_by_tests().", TEST_CALL_LINE, USE),
+    ];
+    let mut document = Vec::new();
+    push_field(&mut document, DOCUMENT_PATH, SAMPLE_FILE.as_bytes());
+    for found in &occurrences {
+        push_field(&mut document, DOCUMENT_OCCURRENCE, found);
+    }
+    let mut metadata = Vec::new();
+    push_field(
+        &mut metadata,
+        PROJECT_ROOT,
+        format!("file://{}", root.display()).as_bytes(),
+    );
+    let mut index = Vec::new();
+    push_field(&mut index, INDEX_METADATA, &metadata);
+    push_field(&mut index, INDEX_DOCUMENT, &document);
+    index
+}
+
+#[test]
+fn an_item_nothing_uses_or_only_tests_reach_is_listed_and_a_traits_item_apart() {
+    let root = std::env::current_dir().unwrap().join(SAMPLE_FOLDER);
+    let index = Path::new(env!("CARGO_TARGET_TMPDIR")).join("dead_code_sample.scip");
+    std::fs::write(&index, sample_index(&root)).unwrap();
+    let mut report = Vec::new();
+    let code = run(&[index.display().to_string()], &mut report);
+    assert_eq!(code, ExitCode::SUCCESS);
+    let listed = |line: u64| {
+        let place = format!("{SAMPLE_FOLDER}/{SAMPLE_FILE}:{line}:");
+        report.iter().find(|said| said.starts_with(&place)).cloned()
+    };
+    assert!(listed(UNUSED_LINE).unwrap().contains("nothing uses it"));
+    assert!(listed(TESTS_ONLY_LINE)
+        .unwrap()
+        .contains("only tests reach it"));
+    assert_eq!(listed(USED_LINE), None);
+    assert!(listed(CALLER_LINE).unwrap().ends_with("nothing uses it"));
+    assert!(listed(TRAIT_ITEM_LINE).unwrap().contains("a trait's item"));
+}

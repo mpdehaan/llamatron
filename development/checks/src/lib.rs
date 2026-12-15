@@ -10,6 +10,7 @@ use std::process::{Command, ExitCode};
 use crate::rename_only::is_rename_only;
 
 pub mod chains;
+pub mod dead_code;
 pub mod import_groups;
 pub mod lint_limits;
 pub mod main_paths;
@@ -21,6 +22,7 @@ pub mod preludes;
 pub mod rename_only;
 pub mod retired_names;
 pub(crate) mod rust_names;
+pub(crate) mod scip;
 pub mod setting_keys;
 pub mod shared_keys;
 pub mod sound_outputs;
@@ -196,6 +198,17 @@ pub(crate) fn is_test_file(path: &str) -> bool {
         || TEST_FILE_ENDINGS
             .iter()
             .any(|ending| path.ends_with(ending))
+}
+
+/// The crates the tests share with the development tools, such as the screen reader: the tests' own code, whose items
+/// the tests' use keeps in use (CLAUDE.md, BLD4), although they are not files of tests.
+const SHARED_TEST_HELPERS: [&str; 1] = ["/screen_reader/"];
+
+/// Whether a file belongs to a crate the tests share with the development tools.
+pub(crate) fn is_shared_test_helper(path: &str) -> bool {
+    SHARED_TEST_HELPERS
+        .iter()
+        .any(|folder| path.contains(folder))
 }
 
 /// Whether an item is compiled only for the tests, a `#[cfg(test)]` module above all.

@@ -116,6 +116,9 @@ src/target/release/llamatron-helper check-sound-outputs [FILE ...]              
 src/target/release/llamatron-helper check-shell-command   # before every shell command Claude runs, from .claude/settings.json's hook, the command handed as JSON on standard input: refuses a build, check, format, fix or commit followed by ; or ||, the check piped, a write into the repository from the shell, an edit in place of its files, and an inline script that writes files; runs on any build
 src/target/release/llamatron-helper check-stale-build     # as Claude's turn would end, from .claude/settings.json's Stop hook: keeps the turn going, once, while a file of code changed after the last whole build (src/target/release/built_at); runs on any build
 make -f Makefile.dev keymap                      # .claude/reference/KEYMAP.md written again from llamatron's walk of itself (llamatron-helper generate-keymap), after make -f Makefile.dev helper
+make -f Makefile.dev dead-code                   # development/scripts/dead_code.sh after make -f Makefile.dev helper: rust-analyzer's code
+                                                 #   indexes of src/, development/helper and development/checks written to scratch/dead_code/,
+                                                 #   then read by llamatron-helper check-dead-code
 make -f Makefile.dev loc                         # development/scripts/lines_of_code.sh: the lines of Rust in each crate and in all, counted by
                                                  #   tokei (code, comments, blanks); tokei offered for install where missing, only on a yes
 make -f Makefile.dev shots                       # development/scripts/retake_screenshots.sh after make -f Makefile.dev helper: the screenshots retaken as SVG, each
@@ -128,7 +131,9 @@ make record SET=examples/learning/08_tie.yml     # user_scripts/record.sh: a vid
 development/scripts/publish_docs.sh                   # make -f Makefile.dev publish: output/web_docs/ pushed as the whole of the gh-pages branch; refuses while main is ahead
 make -f Makefile.dev push                        # the one way to push: on main, the version raised where the Rust changed, then sh build.sh, the architecture
                                                  #   diagram committed where it changed, the release tests, every comparison (make -f Makefile.dev compare-all),
-                                                 #   the screens' test (make -f Makefile.dev test-screens), make docs, main pushed, then make -f Makefile.dev publish
+                                                 #   the screens' test (make -f Makefile.dev test-screens), make docs, the list of dead code
+                                                 #   (make -f Makefile.dev dead-code, run only here and when asked, never in the commit check),
+                                                 #   main pushed, then make -f Makefile.dev publish
 development/scripts/clean.sh                     # make clean, which runs make -f Makefile.dev clean-files: the build folder, the tools'
                                                  #   caches and scratch folders, the examples' exports, the compiled files and .DS_Store removed;
                                                  #   output/ kept
@@ -160,7 +165,16 @@ llamatron-helper compare-STEP [--only TEXT] [--record-approved-export-change] [-
                                                  #   the commit making a change the user asked for; the answers are one file of checksums, a
                                                  #   set's steps under its name, with each set's rendered notes whole beside it; --only TEXT
                                                  #   holds only the sets whose path holds TEXT; --print FILE prints the step's answer for one file
+llamatron-helper check-main-paths                # the window's main paths walked on every commit to the window: their test never
+                                                 #   ignored or filtered, every step of the walk present, and the commit check running it
+llamatron-helper check-dead-code INDEX.scip ...  # what make -f Makefile.dev dead-code reads: by crate, the program's items nothing
+                                                 #   uses and those only tests reach, from rust-analyzer's code indexes; those whose use
+                                                 #   the index may miss listed apart (a trait's own item, an entry point, a Tauri command,
+                                                 #   a serde name, a name written elsewhere); a trait implementation's items not listed
 llamatron-helper compare-all [--only TEXT]       # every compare- step in turn, stopping at the first that fails
+llamatron-helper generate-boot-art [FOLDER]      # the window's boot art, from a fixed seed: the circuit board (board.jpg), its lights,
+                                                 #   display and words over it (board_live.svg), and the title screen (title.txt), into
+                                                 #   src/ux/tauri/web/art or the folder named
 llamatron-helper generate-keymap [--out FILE]    # what make -f Makefile.dev keymap writes
 llamatron-helper generate-screenshots [FOLDER]   # what make -f Makefile.dev shots writes
 llamatron-helper show-headroom                   # the built-in synths timed against the audio thread's block, at 44.1 and 48 kHz:

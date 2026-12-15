@@ -16,7 +16,7 @@ HELPER := src/target/release/llamatron-helper
 STEPS := load layout migrate save edits pattern_edits render timeline player midi live import wav
 
 .PHONY: targets check-tools test test-release check compare compare-all helper shots keymap diagrams \
-	diagram-commit test-screens loc clean-files prune-builds on-main bump bump-now push-main publish push
+	diagram-commit test-screens dead-code loc clean-files prune-builds on-main bump bump-now push-main publish push
 
 targets:  ## list the targets of both makefiles
 	@grep -hE '^[a-z-]+:.*## ' Makefile Makefile.dev | sed 's/:.*## /\t/'
@@ -93,6 +93,9 @@ diagram-commit: diagrams  ## rewrite the architecture diagram, committing it whe
 test-screens: helper  ## the screens' test: every key every page offers, at both sizes, on sets holding every kind of page
 	$(HELPER) check-screens
 
+dead-code: helper  ## list, by crate, the items nothing uses and those only tests reach, from rust-analyzer's code index
+	sh development/scripts/dead_code.sh
+
 loc:  ## list the lines of Rust in each crate, counted by tokei (offered for install where missing)
 	sh development/scripts/lines_of_code.sh
 
@@ -118,4 +121,4 @@ publish:  ## publish the built website to the gh-pages branch, once main is push
 prune-builds:  ## remove the builds in src/target/ that a newer build of the same thing replaced, keeping the newest
 	sh development/scripts/prune_builds.sh
 
-push: on-main bump build diagram-commit test-release compare-all test-screens docs push-main publish prune-builds  ## check everything, push main, publish the website
+push: on-main bump build diagram-commit test-release compare-all test-screens docs dead-code push-main publish prune-builds  ## check everything, push main, publish the website

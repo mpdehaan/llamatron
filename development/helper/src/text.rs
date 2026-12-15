@@ -12,6 +12,11 @@ pub(crate) const MSG_NO_SUCH_SUBCOMMAND: &str = "llamatron-helper: no subcommand
 
 pub(crate) const MSG_FILES_ARGUMENTS: &str = "[FILE ...]";
 
+pub(crate) const MSG_CHECK_DEAD_CODE: &str =
+    "By crate, the program's items nothing uses and those only tests reach, read \
+from rust-analyzer's code indexes; those whose use the index may miss listed apart. Run by make -f Makefile.dev \
+dead-code, which writes the indexes.";
+pub(crate) const MSG_CHECK_DEAD_CODE_ARGUMENTS: &str = "INDEX.scip ...";
 pub(crate) const MSG_CHECK_IMPORT_GROUPS: &str =
     "Each file's use lines in their three blocks, a module's names on one \
 line, and no name taken through a parent module; the files named, or else every Rust file.";
