@@ -280,6 +280,11 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    cursor after a rename or delete; Delete and Rename as operations (list_edits.rs with them; the current song
    following its own rename or deletion; a page showing a deleted item closing); the track moves joining the model
    with the list's Move; Refused everywhere; the other 18 question variants; Reconfigure through Prompt::Field.
+   LANDED (run 28, 9d89fde8c): Rename and Delete are operations (addresses/listed_operations.rs), the cursor after
+   them by focus_after, the track and scene moves are the model's Move; net -20 (N3 owes +423). Decisions 1790 to
+   1794; 1791 and 1795 wait on the user. Next (drafted, not built: scratch/worktrees/lane/scratch/messages/run28_b.txt):
+   Delete of a clip folded into the one DELETE; then Refused everywhere (8 refusal_text calls, 50 functions), the
+   other 16 question variants, Reconfigure through Prompt::Field; section_words goes with N5's lists registry.
    Where the scans' items go (coordinator's order): 1714's track rename with H4; 1714's General MIDI channel rule,
    1714's scene_notes and 1708's PlayableSong steps with N4 (playback and exporters); 1704 and 1707 (closed sets as
    one table: chord kinds, GuitarStroke, every ClosedSet, statement operators) and 1714's row kinds with N5; 1708's
