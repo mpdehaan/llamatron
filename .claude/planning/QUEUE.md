@@ -306,6 +306,14 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    operation, an Outcome able to carry a request to the program, the view drawing only the prompt kinds: the Quit
    choice, Save as copy, Overwrite, New set, Open over unsaved changes, the list edits' boxes, Add clip and Add
    pattern, New song, Row, Entry size, Lane number), then Reconfigure through Prompt::Field.
+   LANDED (run 32): b9a047b49 the proof tools are helper subcommands (record-window, compare-records; 1831 A done);
+   68ec3aaee Save, Open, New and Quit are operations, an outcome carrying a request to the program (carry_out), the
+   set's file described by the model's SetFile. N3 owes +545. Decisions 1840 to 1845; gaps 1846 to 1850. 1851 A
+   (coordinator, from the user's "saving, exporting, and everything else"): the Export picker converts too, a choose
+   prompt whose answer asks the program for the folder chooser. Next: the list edits' boxes (the document's
+   pattern-group and blank-pattern edits into the model first), Add clip and Add pattern, New song, Row, Entry size,
+   Lane number, Export; the window describing and the page drawing a dialog only from the prompt kinds; Reconfigure
+   through Prompt::Field.
    1831 A, next after run 30's batch: the proof tools (scratch/scripts/lane/record.sh, record_tool.py,
    compare_records.sh) rewritten in Rust as helper subcommands `record-window` (the record of descriptions and the
    pictures of every tour stop) and `compare-records`, committed in development/ with their lines in COMMANDS.md; the
