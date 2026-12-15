@@ -28,6 +28,12 @@ pub const RENAMED_SCENE: &str = "opening";
 pub const MUNGED_STEP: usize = 2;
 pub const MUNGE_NUMBER: i64 = 2;
 pub const SIZED_STEPS: i64 = 3;
+/// How a record's line of a description and of the engine's requests start, the file of a thread with no name, and
+/// the record's kind of file (`llamatron-helper record-window`).
+pub const DESCRIPTION_ENTRY: &str = "described";
+pub const REQUESTS_ENTRY: &str = "asked";
+pub const UNNAMED: &str = "unnamed";
+pub const RECORD_EXTENSION: &str = "jsonl";
 /// A new song's name, which the tests' set has no song of.
 pub const NEW_SONG: &str = "b side";
 /// What a name longer than a name may be is made of.

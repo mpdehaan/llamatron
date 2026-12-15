@@ -100,6 +100,27 @@ pub(crate) const MSG_COMPARE_ALL: &str =
     "Every compare- step in turn, as the push runs them, stopping at the first \
 that fails.";
 
+pub(crate) const MSG_RECORD_WINDOW_ARGUMENTS: &str = "FOLDER";
+pub(crate) const MSG_RECORD_WINDOW: &str =
+    "The record of the window, made of the code in the folder it runs in, into the \
+folder named, made anew: in descriptions/, each window test's descriptions, lights and engine requests in order, one \
+file a test; in pictures/, the picture of every stop of the tours, one folder a tour; never committed.";
+pub(crate) const MSG_COMPARE_RECORDS_ARGUMENTS: &str = "BEFORE AFTER";
+pub(crate) const MSG_COMPARE_RECORDS: &str =
+    "Two records of record-window held to each other: each test's descriptions and \
+engine requests byte for byte, its lights apart, since they follow playback in real time; each stop's picture byte \
+for byte, listed where it differs, as two records of one commit differ in a few pictures of the Roll. It fails only \
+where descriptions differ.";
+pub(crate) const MSG_RECORD_FAILED: &str = "the tests failed: {file}";
+pub(crate) const MSG_RECORDED: &str = "recorded: {count} tests, {total} pictures";
+pub(crate) const MSG_RECORD_DESCRIPTIONS_DIFFER: &str = "descriptions differ: {name}";
+pub(crate) const MSG_RECORD_LIGHTS_DIFFER: &str = "lights alone differ: {name}";
+pub(crate) const MSG_RECORD_ONLY_BEFORE: &str = "only before: {name}";
+pub(crate) const MSG_RECORD_ONLY_AFTER: &str = "only after: {name}";
+pub(crate) const MSG_RECORD_PICTURE_DIFFERS: &str = "picture differs: {name}";
+pub(crate) const MSG_RECORD_SIZES: &str = "descriptions: {count} tests; pictures: {total}";
+pub(crate) const MSG_RECORD_DESCRIPTIONS_SAME: &str = "descriptions identical";
+
 pub(crate) const MSG_COMPARE_RECORDED: &str =
     "{count} sets had llamatron's answers recorded as approved";
 pub(crate) const MSG_COMPARE_NOT_HELD: &str = "{path}: not held: {text}";

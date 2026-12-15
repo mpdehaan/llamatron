@@ -1,0 +1,37 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The names a record of the window is made under: its folders and logs, the commands that run the tests it records,
+//! and what its comparison leaves aside.
+
+/// A record's folders of descriptions and of pictures, and the logs of its two runs.
+pub(crate) const DESCRIPTIONS: &str = "descriptions";
+pub(crate) const PICTURES: &str = "pictures";
+pub(crate) const TESTS_LOG: &str = "tests.log";
+pub(crate) const TOURS_LOG: &str = "tours.log";
+/// The window's tests, run with the check's build, telling only of a failure.
+pub(crate) const CARGO: &str = "cargo";
+pub(crate) const WINDOW_TESTS: [&str; 13] = [
+    "nextest",
+    "run",
+    "--manifest-path",
+    "src/Cargo.toml",
+    "-p",
+    "llamatron-ux",
+    "--cargo-profile",
+    "commit-check",
+    "--cargo-quiet",
+    "--status-level",
+    "fail",
+    "--final-status-level",
+    "fail",
+];
+/// The tours beside the main paths, as the integration tests run them.
+pub(crate) const MAKE: &str = "make";
+pub(crate) const TOURS: [&str; 4] = ["-f", "Makefile.dev", "test-main-paths", "WINDOW_FILTER="];
+/// The file of the threads with no name, whose entries interleave from run to run.
+pub(crate) const UNNAMED: &str = "unnamed.jsonl";
+/// What a path in a description holds when the code ran in a worktree, up to the worktree's own name, and what the
+/// comparison reads in its place, so that records of two worktrees compare.
+pub(crate) const WORKTREES: &str = "scratch/worktrees/";
+pub(crate) const WORKTREE: &str = "WORKTREE";

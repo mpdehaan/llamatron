@@ -29,6 +29,7 @@ llamatron-session = { path = "../../src/session" }
 llamatron-backend = { path = "../../src/backend" }
 llamatron-music-theory = { path = "../../src/music_theory" }
 llamatron-checks = { path = "../checks" }
+llamatron-ux = { path = "../../src/ux" }
 sha2 = "0.10"
 png = "0.18"
 resvg = { version = "0.51.0", default-features = false }

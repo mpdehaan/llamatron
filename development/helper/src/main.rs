@@ -13,6 +13,7 @@ mod fresh;
 mod headroom;
 mod import;
 mod players;
+mod records;
 mod renders;
 mod shell_command;
 mod stale_build;

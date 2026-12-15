@@ -28,11 +28,13 @@ const MOST_PARAMETERS: usize = 4;
 const MOST_DEPTH: usize = 3;
 /// The methods that store the value they are given rather than choose what they do by it, and the types that hold a
 /// value they are made with, by the start of their names.
-const STORING_METHODS: [&str; 4] = [
+const STORING_METHODS: [&str; 6] = [
     rust_names::STORE,
     rust_names::SWAP,
     rust_names::SET,
     rust_names::PUSH,
+    rust_names::APPEND,
+    rust_names::CREATE,
 ];
 const VALUE_HOLDERS: [&str; 3] = ["Atomic", "Cell", "RefCell"];
 /// What the check prints for each breakage.

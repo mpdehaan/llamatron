@@ -2124,6 +2124,7 @@ dependencies = [
  "llamatron-session",
  "llamatron-strings",
  "llamatron-synthesis",
+ "llamatron-ux",
  "png",
  "resvg",
  "sha2 0.10.9",

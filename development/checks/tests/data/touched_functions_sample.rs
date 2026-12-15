@@ -31,6 +31,10 @@ fn a_value_stored(flag: &AtomicBool, shown: &Cell<bool>) -> AtomicBool {
     AtomicBool::new(false)
 }
 
+fn a_file_opened_to_add_to(options: &mut std::fs::OpenOptions) {
+    options.create(true).append(true);
+}
+
 fn three_deep(rows: &[Vec<i64>]) -> i64 {
     let mut total = 0;
     for row in rows {

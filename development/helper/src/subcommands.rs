@@ -15,6 +15,7 @@ use llamatron_model::objects::generators::constants::generators;
 use crate::circuit_board::generate_boot_art;
 use crate::comparing::compare;
 use crate::constants::{commands, subcommands};
+use crate::records::{compare_records, record_window};
 use crate::text::{
     MSG_CHECK_DEAD_CODE, MSG_CHECK_DEAD_CODE_ARGUMENTS, MSG_CHECK_IMPORT_GROUPS,
     MSG_CHECK_LINT_LIMITS, MSG_CHECK_LINT_LIMITS_ARGUMENTS, MSG_CHECK_MAIN_PATHS,
@@ -22,9 +23,10 @@ use crate::text::{
     MSG_CHECK_RETIRED_NAMES, MSG_CHECK_SETTING_KEYS, MSG_CHECK_SHELL_COMMAND,
     MSG_CHECK_SOUND_OUTPUTS, MSG_CHECK_STALE_BUILD, MSG_CHECK_TOUCHED_FUNCTIONS,
     MSG_CHECK_TYPE_NAMES, MSG_CHECK_UNUSED_ITEMS, MSG_COMPARE_ALL, MSG_COMPARE_ALL_ARGUMENTS,
-    MSG_COMPARE_ARGUMENTS, MSG_COMPARE_STEP, MSG_FILES_ARGUMENTS, MSG_GENERATE_BOOT_ART,
-    MSG_GENERATE_BOOT_ART_ARGUMENTS, MSG_NO_ARGUMENTS, MSG_SHOW_HEADROOM,
-    MSG_SHOW_HEADROOM_ARGUMENTS, MSG_SHOW_STEP, MSG_SHOW_STEP_ARGUMENTS,
+    MSG_COMPARE_ARGUMENTS, MSG_COMPARE_RECORDS, MSG_COMPARE_RECORDS_ARGUMENTS, MSG_COMPARE_STEP,
+    MSG_FILES_ARGUMENTS, MSG_GENERATE_BOOT_ART, MSG_GENERATE_BOOT_ART_ARGUMENTS, MSG_NO_ARGUMENTS,
+    MSG_RECORD_WINDOW, MSG_RECORD_WINDOW_ARGUMENTS, MSG_SHOW_HEADROOM, MSG_SHOW_HEADROOM_ARGUMENTS,
+    MSG_SHOW_STEP, MSG_SHOW_STEP_ARGUMENTS,
 };
 use crate::{headroom, shell_command, show_step, stale_build};
 
@@ -78,9 +80,19 @@ impl Subcommand {
         description: &'static str,
         run: fn(&[String]) -> ExitCode,
     ) -> Subcommand {
+        Subcommand::tool(name, "", description, run)
+    }
+
+    /// A subcommand of the helper's own that runs on any build, since it builds what it runs itself.
+    const fn tool(
+        name: &'static str,
+        arguments: &'static str,
+        description: &'static str,
+        run: fn(&[String]) -> ExitCode,
+    ) -> Subcommand {
         Subcommand {
             name,
-            arguments: "",
+            arguments,
             description,
             action: Action::Function(run),
             build: Build::Any,
@@ -250,11 +262,23 @@ pub(crate) static SUBCOMMANDS: &[Subcommand] = &[
         MSG_COMPARE_ALL,
         compare_all,
     ),
+    Subcommand::tool(
+        subcommands::COMPARE_RECORDS,
+        MSG_COMPARE_RECORDS_ARGUMENTS,
+        MSG_COMPARE_RECORDS,
+        compare_records,
+    ),
     Subcommand::program(
         subcommands::GENERATE_BOOT_ART,
         MSG_GENERATE_BOOT_ART_ARGUMENTS,
         MSG_GENERATE_BOOT_ART,
         generate_boot_art,
+    ),
+    Subcommand::tool(
+        subcommands::RECORD_WINDOW,
+        MSG_RECORD_WINDOW_ARGUMENTS,
+        MSG_RECORD_WINDOW,
+        record_window,
     ),
     Subcommand::program(
         subcommands::SHOW_HEADROOM,

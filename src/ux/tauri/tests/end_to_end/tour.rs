@@ -15,6 +15,7 @@ use std::path::PathBuf;
 use std::{env, fs};
 
 use llamatron_ux::actions::{standing, UiActionId};
+use llamatron_ux::window::constants::PICTURES_VARIABLE;
 use llamatron_ux::window::UiWindow;
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
@@ -56,7 +57,7 @@ const KEY_JOIN: &str = "|";
 
 /// The headless page walked from stop to stop: Arrange's stop, which every other is held against; the name of the
 /// page being walked, none on Arrange; the kinds of page walked whole and the tabs checked; where the tour stands, by
-/// its page and tab; and what was found wrong.
+/// its page and tab; what was found wrong; and the stops made, which number a record's pictures.
 pub(crate) struct UiTour {
     door: UiPageDoor,
     baseline: UiBaseline,
@@ -65,6 +66,7 @@ pub(crate) struct UiTour {
     tabs: BTreeSet<String>,
     place: String,
     problems: Vec<String>,
+    stops: usize,
 }
 
 /// A page's kind, as its caption says it.
@@ -88,7 +90,7 @@ impl UiTour {
         let place = ARRANGE.to_string();
         let (kinds, tabs) = (BTreeSet::new(), BTreeSet::new());
         let page = String::new();
-        let mut tour = UiTour { door, baseline, page, kinds, tabs, place, problems };
+        let mut tour = UiTour { door, baseline, page, kinds, tabs, place, problems, stops: 0 };
         fs::create_dir_all(from_crate(PICTURES)).expect("the pictures' folder is made");
         tour.stop();
         tour
@@ -181,6 +183,7 @@ impl UiTour {
     pub(crate) fn stop(&mut self) -> UiStopReport {
         let report: UiStopReport = self.ask(&UiDoorStep::Stop);
         self.place = self.place_name(&report);
+        self.record_picture();
         let facts = self.door.read_window(|window| UiWindowFacts {
             preview: standing(window, UiActionId::PreviewPattern),
         });
@@ -301,6 +304,23 @@ impl UiTour {
         let shown = &report.shown;
         let parts = [Some(page), shown.chosen.as_deref()];
         parts.into_iter().flatten().collect::<Vec<_>>().join(" / ")
+    }
+
+    /// The stop's picture, numbered and named by its place, saved into the record's folder of pictures, one folder a
+    /// tour, where a record of the window is being made (`llamatron-helper record-window`).
+    fn record_picture(&mut self) {
+        let Ok(folder) = env::var(PICTURES_VARIABLE) else {
+            return;
+        };
+        self.stops += 1;
+        let test = std::thread::current().name().unwrap_or_default().replace("::", ".");
+        let place: String =
+            self.place.chars().map(|c| if c.is_alphanumeric() { c } else { '_' }).collect();
+        let folder = PathBuf::from(folder).join(test);
+        fs::create_dir_all(&folder).expect("the record's folder of pictures is made");
+        let name = format!("{:04}_{place}", self.stops);
+        let path = folder.join(name).with_extension(PICTURE_EXTENSION);
+        let _: String = self.ask(&UiDoorStep::Picture { path });
     }
 
     /// Nothing found wrong on the way.

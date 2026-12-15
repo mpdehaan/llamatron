@@ -128,7 +128,7 @@ cargo test --manifest-path src/Cargo.toml --workspace     # every crate's tests
 `src/target/release/llamatron-helper` is the development tool, built by `make -f Makefile.dev helper` and `sh build.sh`.
 Run with no arguments, it lists every subcommand with its arguments and what it does; each subcommand answers `--help`.
 A subcommand is named for its kind: `check-` checks or tests, `compare-` holds an output to its answers, `generate-`
-writes a file, `show-` measures or reports. It holds only what it does itself; the scripts above are run directly.
+writes a file, `record-` records what the code does for a later comparison, `show-` measures or reports. It holds only what it does itself; the scripts above are run directly.
 
 ```
 llamatron-helper compare-STEP [--only TEXT] [--record-approved-export-change] [--print FILE]
@@ -147,6 +147,14 @@ llamatron-helper check-dead-code INDEX.scip ...  # what make -f Makefile.dev dea
                                                  #   the index may miss listed apart (a trait's own item, an entry point, a Tauri command,
                                                  #   a serde name, a name written elsewhere); a trait implementation's items not listed
 llamatron-helper compare-all [--only TEXT]       # every compare- step in turn, stopping at the first that fails
+llamatron-helper record-window FOLDER            # the record of the window that proves a step changed nothing a person sees, made of
+                                                 #   the code of the folder it runs in into the folder named, made anew: each window
+                                                 #   test's descriptions, lights and engine requests (descriptions/), and the picture
+                                                 #   of every stop of the tours (pictures/); a run records main's worktree and its own
+                                                 #   into scratch/records/, never committed
+llamatron-helper compare-records BEFORE AFTER    # two records held to each other: descriptions and requests byte for byte, the
+                                                 #   lights apart; pictures byte for byte, listed where they differ (a few of the Roll
+                                                 #   differ between two records of one commit); fails only where descriptions differ
 llamatron-helper generate-boot-art [FOLDER]      # the window's boot art, from a fixed seed: the circuit board (board.jpg), its lights,
                                                  #   display and words over it (board_live.svg), and the title screen (title.txt), into
                                                  #   src/ux/tauri/web/art or the folder named

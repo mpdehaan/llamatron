@@ -222,7 +222,10 @@ impl UiWindow {
     pub fn perform(&mut self, input: UiUserInput) -> Vec<UiEngineRequest> {
         self.perform_input(input);
         self.go_on_quitting();
-        std::mem::take(&mut self.asked)
+        let requests = std::mem::take(&mut self.asked);
+        #[cfg(test)]
+        crate::testing::record::record_requests(&requests);
+        requests
     }
 
     /// What an input does.
@@ -290,25 +293,18 @@ impl UiWindow {
             }
             UiPageDescription::List(_) => {}
         }
-        let mut sidebar = self.sidebar();
-        sidebar.buttons = bar_buttons(self, &[SIDEBAR_FOOT]);
-        sidebar.keys_in = self.key_region.is_in_sidebar().then_some(self.key_region);
-        sidebar.foot_cursor = (self.key_region == UiKeyRegion::Foot)
-            .then(|| self.bar_action(UiKeyRegion::Foot))
-            .flatten();
         // One cursor in the whole window, where the keys are: the page's and the sidebar list's show only while the
-        // keys are in their region, and under a subwindow what it opened from still shows its cursor; the list's row
-        // whose page is shown has its dot; a drag from the sidebar shows where it would land on the page.
+        // keys are in their region, and under a subwindow what it opened from still shows its cursor; a drag from the
+        // sidebar shows where it would land on the page.
         if self.key_region != UiKeyRegion::Page && !self.is_carrying() {
             page.set_cursor(None);
         }
-        sidebar.list.chosen = sidebar.list.cursor.filter(|_| self.is_sidebar_row_shown());
-        sidebar.list.cursor = sidebar.list.cursor.filter(|_| self.key_region == UiKeyRegion::List);
+        let sidebar = self.described_sidebar();
         let top_bar = self.top_bar();
         let status = self.status();
         let taken = system_items_taken(self);
         let described = &mut self.described;
-        UiWindowDescription {
+        let description = UiWindowDescription {
             revision: self.revision,
             top_bar: changed(&mut described.top_bar, top_bar),
             sidebar: changed(&mut described.sidebar, sidebar),
@@ -318,7 +314,24 @@ impl UiWindow {
             system_items_taken: taken,
             chord_keys: chord_keys(),
             boot: self.boot.take(),
-        }
+        };
+        #[cfg(test)]
+        crate::testing::record::record_description(&description, &self.lights());
+        description
+    }
+
+    /// The sidebar as described: its foot's buttons, the region of it the keys are in, and its list's cursor only
+    /// while the keys are on the list, the row whose page is shown having its dot.
+    fn described_sidebar(&self) -> UiSidebarDescription {
+        let mut sidebar = self.sidebar();
+        sidebar.buttons = bar_buttons(self, &[SIDEBAR_FOOT]);
+        sidebar.keys_in = self.key_region.is_in_sidebar().then_some(self.key_region);
+        sidebar.foot_cursor = (self.key_region == UiKeyRegion::Foot)
+            .then(|| self.bar_action(UiKeyRegion::Foot))
+            .flatten();
+        sidebar.list.chosen = sidebar.list.cursor.filter(|_| self.is_sidebar_row_shown());
+        sidebar.list.cursor = sidebar.list.cursor.filter(|_| self.key_region == UiKeyRegion::List);
+        sidebar
     }
 
     /// The tab of a pattern's page shown; none on any other page.

@@ -9,6 +9,8 @@ pub mod constants;
 #[cfg(test)]
 pub mod live_pages;
 #[cfg(test)]
+pub(crate) mod record;
+#[cfg(test)]
 mod tests;
 
 use std::path::Path;

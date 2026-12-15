@@ -27,11 +27,13 @@ pub(crate) const COMPARE_MIDI: &str = "compare-midi";
 pub(crate) const COMPARE_MIGRATE: &str = "compare-migrate";
 pub(crate) const COMPARE_PATTERN_EDITS: &str = "compare-pattern-edits";
 pub(crate) const COMPARE_PLAYER: &str = "compare-player";
+pub(crate) const COMPARE_RECORDS: &str = "compare-records";
 pub(crate) const COMPARE_RENDER: &str = "compare-render";
 pub(crate) const COMPARE_SAVE: &str = "compare-save";
 pub(crate) const COMPARE_TIMELINE: &str = "compare-timeline";
 pub(crate) const COMPARE_WAV: &str = "compare-wav";
 pub(crate) const GENERATE_BOOT_ART: &str = "generate-boot-art";
+pub(crate) const RECORD_WINDOW: &str = "record-window";
 pub(crate) const SHOW_HEADROOM: &str = "show-headroom";
 pub(crate) const SHOW_STEP: &str = "show-step";
 
