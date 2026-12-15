@@ -96,7 +96,13 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    window from placement; the cell widths stated once in Rust, not read from tokens.css), 1615 A (a text box's keys:
    one standard rule per kind of box in the session's table, each box saying only its kind), 1616 A (keys that only
    change how things look, such as Control with + for the glass's size, become actions in the one table and the keys
-   list), 1617 A (T built first in the cleanup, as designed). 1618: the export crash is fixed last of all (the queue's last line). The implementation plan for all of R is being written (scratch/reviews/implementation_plan.md).
+   list), 1617 A (T built first in the cleanup, as designed). 1618: the export crash is fixed last of all (the queue's last line). The implementation plan for all of R: scratch/reviews/implementation_plan.md
+   (steps S0 to S9). 1635 A: S0 to S3 go ahead as planned; before the designs of S4 to S7, Fable reviews the session
+   (scratch/reviews/session_review.md) and the model (scratch/reviews/model_review.md); S5, S6 and S7 are then each
+   designed as general mechanisms over declarations, held to one test: a new edit, kind or action needs only a
+   declaration, not code of its own; a step that adds to the session nearly what it removes from the window is moving
+   cases, not replacing them, and comes back to the user. Line counts are a warning sign, not the goal (the user: this
+   is about clear, easy to work on, elegant architecture). Waiting: 1630 to 1634.
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".
