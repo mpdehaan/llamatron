@@ -10,5 +10,4 @@ pub(crate) mod label;
 pub(crate) mod list_cursor;
 pub(crate) mod section_heading;
 pub(crate) mod setting;
-pub(crate) mod toggle_mark;
 pub(crate) mod tree_node;

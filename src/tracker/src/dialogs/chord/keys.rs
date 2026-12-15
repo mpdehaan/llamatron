@@ -3,10 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The Chord dialog's keys.
 
-use crate::dialogs::chord::{ChordDialog, QUALITY_LIST, SCALE_LIST, TENSION_LIST};
+use llamatron_session::chord_dialog::{ChordList, ChordPicker};
+
+use crate::dialogs::chord::ChordDialog;
 use crate::keybindings::ChordDialog as Keys;
 use crate::keys::shown::KeyItem;
-use crate::keys::stepping::{arrow_direction, stepped_place, ArrowDirection};
+use crate::keys::stepping::{arrow_direction, ArrowDirection};
 use crate::page_core::key_table::{always, KeyEntry, KeyTable};
 use crate::prelude::*;
 
@@ -26,17 +28,17 @@ pub(super) static LIST_KEYS: KeyTable<ChordDialog> = KeyTable {
         KeyEntry {
             binding: &Keys::NEXT_LIST,
             when: always,
-            action: |dialog, app, _| dialog.next_list_and_show(app),
+            action: |dialog, app, _| dialog.act_and_show(app, |picker| picker.next_list()),
         },
         KeyEntry {
             binding: &Keys::OPEN,
             when: always,
-            action: |dialog, app, _| dialog.open_and_show(app),
+            action: |dialog, app, _| dialog.act_and_show(app, |picker| picker.open_scale_row()),
         },
         KeyEntry {
             binding: &Keys::FLIP,
             when: always,
-            action: |dialog, app, _| dialog.toggle_and_show(app),
+            action: |dialog, app, _| dialog.act_and_show(app, |picker| picker.toggle_tension()),
         },
         KeyEntry {
             binding: &Keys::CHOOSE,
@@ -52,7 +54,7 @@ pub(super) static FLYOUT: KeyTable<ChordDialog> = KeyTable {
         KeyEntry {
             binding: &Keys::CLOSE_FLYOUT,
             when: always,
-            action: |dialog, app, _| dialog.close_flyout(app),
+            action: |dialog, app, _| dialog.act_and_show(app, |picker| picker.close_flyout()),
         },
         KeyEntry {
             binding: &Keys::MOVE,
@@ -62,90 +64,61 @@ pub(super) static FLYOUT: KeyTable<ChordDialog> = KeyTable {
         KeyEntry {
             binding: &Keys::CHOOSE,
             when: always,
-            action: |dialog, app, _| dialog.choose_in_flyout(app),
+            action: |dialog, app, _| dialog.act_and_show(app, |picker| picker.choose_in_flyout()),
         },
     ],
 };
 
-fn is_available_on_list(item: &KeyItem, list: usize) -> bool {
+fn is_available_on_list(item: &KeyItem, list: ChordList) -> bool {
     if item.is(&Keys::OPEN) {
-        return list == SCALE_LIST;
+        return list == ChordList::Scale;
     }
     if item.is(&Keys::FLIP) {
-        return list == TENSION_LIST;
+        return list == ChordList::Tension;
     }
     if item.is(&Keys::CHOOSE) {
-        return list != SCALE_LIST;
+        return list != ChordList::Scale;
     }
     true
 }
 
 impl ChordDialog {
     pub(super) fn key_table(&self) -> &'static KeyTable<ChordDialog> {
-        if self.flyout.is_some() {
+        if self.picker().has_flyout() {
             &FLYOUT
         } else {
             &LIST_KEYS
         }
     }
 
-    pub(super) fn list_keys(&self, list: usize) -> Vec<KeyItem> {
-        let mut keys = Vec::new();
-        for entry in LIST_KEYS.table {
-            let item = KeyItem::of(LIST_KEYS.class, entry.binding);
-            if is_available_on_list(&item, list) {
-                keys.push(item);
-            }
-        }
-        keys
+    pub(super) fn list_keys(&self, list: ChordList) -> Vec<KeyItem> {
+        let items = LIST_KEYS.table.iter().map(|entry| KeyItem::of(LIST_KEYS.class, entry.binding));
+        items.filter(|item| is_available_on_list(item, list)).collect()
+    }
+
+    /// A change of the dialog, which the page under it follows.
+    pub(super) fn act_and_show(&mut self, app: &mut App, act: impl FnOnce(&mut ChordPicker)) {
+        act(&mut self.options.picker);
+        self.show_if_moved(app);
     }
 
     pub(super) fn move_and_show(&mut self, app: &mut App, key: &str) {
-        self.move_cursor(arrow_direction(key));
-        self.show_if_moved(app);
-    }
-
-    pub(super) fn next_list_and_show(&mut self, app: &mut App) {
-        self.next_list();
-        self.show_if_moved(app);
-    }
-
-    pub(super) fn open_and_show(&mut self, app: &mut App) {
-        self.open_scale_row();
-        self.show_if_moved(app);
-    }
-
-    pub(super) fn toggle_and_show(&mut self, app: &mut App) {
-        self.toggle_tension();
-        self.show_if_moved(app);
-    }
-
-    pub(super) fn close_flyout(&mut self, app: &mut App) {
-        self.flyout = None;
-        self.show_if_moved(app);
+        let direction = arrow_direction(key);
+        let by = direction.step().offset() as isize;
+        if direction.is_vertical() {
+            self.act_and_show(app, |picker| picker.move_row(by));
+        } else {
+            self.act_and_show(app, |picker| picker.move_list(by));
+        }
     }
 
     pub(super) fn move_in_flyout(&mut self, app: &mut App, key: &str) {
-        let Some(row) = self.flyout else {
-            return;
-        };
         let direction = arrow_direction(key);
         if direction == ArrowDirection::Left {
-            self.flyout = None;
+            self.act_and_show(app, |picker| picker.close_flyout());
         } else if direction.is_vertical() {
-            let count = Self::scale_types_in_row(row).len();
-            self.flyout_row = stepped_place(self.flyout_row, count, direction.step());
+            let by = direction.step().offset() as isize;
+            self.act_and_show(app, |picker| picker.move_in_flyout(by));
         }
-        self.show_if_moved(app);
-    }
-
-    pub(super) fn choose_in_flyout(&mut self, app: &mut App) {
-        let Some(row) = self.flyout else {
-            return;
-        };
-        self.kind = Some(Self::scale_types_in_row(row)[self.flyout_row].to_string());
-        self.flyout = None;
-        self.list = QUALITY_LIST;
-        self.show_if_moved(app);
     }
 }

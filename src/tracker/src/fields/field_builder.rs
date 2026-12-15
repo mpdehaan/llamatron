@@ -20,6 +20,7 @@ use llamatron_session::document::shown_numbers::{
 };
 use llamatron_session::document::sound_addresses::FieldLabels;
 use llamatron_session::drawing::text::cut_name;
+use llamatron_session::drawing::toggle_mark;
 
 use crate::dialogs::rename::NameQuestion;
 use crate::dialogs::{grouped_grid, MessageDialog};
@@ -44,7 +45,6 @@ use crate::widgets::controls::from_above::InheritedLabel;
 use crate::widgets::controls::horizontal_gauge::{
     gauge_origin, GaugeLayout, HorizontalGauge, TextGauge,
 };
-use crate::widgets::controls::toggle_mark::toggle_mark;
 use crate::widgets::panels::grid_picker::GridPickerPage;
 
 /// The cells of a gauge standing in a line of cells, narrow enough for the line to fit.

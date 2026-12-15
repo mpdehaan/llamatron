@@ -17,6 +17,7 @@ use llamatron_strings::{errors, messages};
 
 use super::statements::StatementQuestion;
 use super::{data_text, described, RowsViewInputs};
+use crate::chord_dialog::ChordList;
 use crate::document::settings::shown_octave;
 use crate::document::typed::{typed_length, WholeRange};
 use crate::document::Document;
@@ -63,14 +64,6 @@ pub struct RowInput<'a> {
     pub act: RowAct,
     pub key: &'a str,
     pub typed: &'a str,
-}
-
-/// The list of the Chord dialog a step's chord rows open it on.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ChordList {
-    Quality,
-    Scale,
-    Tension,
 }
 
 /// What an act does to the cursor's step: the rows written, whether its sound is cleared, a statement written, the

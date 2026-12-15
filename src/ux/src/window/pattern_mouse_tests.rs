@@ -4,13 +4,14 @@
 //! The piano roll and a kit's grid by the mouse, as the page sends a person's clicks and drags on their characters: a
 //! click on an empty cell of the roll puts a note there as Space does and plays it, a click on a note only moves the
 //! cursor, a note dragged by its body moves and by its right edge stretches, as one undo step, leaving a note it passes
-//! over as it was; a click on a kit's voice puts a hit there as Space does.
+//! over as it was; two clicks on a note open its Chord dialog; a click on a kit's voice puts a hit there as Space does.
 
 use llamatron_session::music::patterns::note_span;
 use llamatron_session::pattern_page::roll::Roll;
 use llamatron_session::playback::realtime::preview::PreviewSource;
 
 use super::*;
+use crate::subwindows::step_dialog::UiStepDialog;
 use crate::window::history::UiHistoryDirection;
 use crate::window::input::{UiDragPhase, UiModifiers, UiPointerButton, UiUserInput};
 use crate::window::kit_keys_tests::on_kit;
@@ -234,4 +235,18 @@ fn a_click_on_a_kits_voice_puts_a_hit_as_space_does() {
     assert_eq!(set(&window), before, "one undo step");
     press(&mut by_key, &[SPACE_KEY]);
     assert_eq!(set(&by_key), clicked, "the click puts the hit Space puts");
+}
+
+#[test]
+fn two_clicks_on_a_note_open_its_chord_dialog() {
+    let mut window = on_empty_roll();
+    let spot = empty_spot(&mut window);
+    let cell = spot_cell(&mut window, spot.pitch, spot.step, RollGrip::Body);
+    click(&mut window, cell);
+    let target = drawing(&mut window);
+    window.perform(pressed(target, cell, UiClickCount::Double));
+    assert!(
+        matches!(window.step_dialog, Some(UiStepDialog::Chord(_))),
+        "two clicks on a note open its Chord dialog"
+    );
 }

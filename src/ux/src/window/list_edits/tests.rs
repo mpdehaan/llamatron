@@ -456,7 +456,7 @@ fn copy_and_delete_act_on_the_rows_item_in_the_sidebar_and_delete_on_the_pages_i
     assert!(foot_deletes(&mut window), "the page's scale can be deleted");
     let before = setlist(&window);
     window.perform(UiUserInput::Action(UiChosenAction { action: UiActionId::Delete }));
-    assert!(window.has_confirmation(), "Delete asks first");
+    assert!(window.has_answer(), "Delete asks first");
     press(&mut window, "Enter");
     assert!(window.session.document.setlist().named_scale(&scale).is_none(), "YES deletes it");
     assert_eq!(*window.page_address(), UiPageAddress::Arrange, "its page closes");

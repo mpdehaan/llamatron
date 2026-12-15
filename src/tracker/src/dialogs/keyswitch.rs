@@ -1,15 +1,15 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Picks the keyswitches of a step.
+//! Picks the keyswitches of a step: the session's dialog (`KeyswitchPicker`) drawn as a table in a box.
 
 use llamatron_session::drawing::{fit, Align, Styles};
+use llamatron_session::keyswitch_dialog::KeyswitchPicker;
 use llamatron_session::music::keyswitches::KEYSWITCH_NOTE_WIDTH;
 
-use crate::fields::controls::toggle::ToggleControl;
 use crate::keybindings::{KeyClass, KeyswitchDialog as Keys};
 use crate::keys::shown::KeyItem;
-use crate::keys::stepping::{arrow_step, stepped_place};
+use crate::keys::stepping::arrow_step;
 use crate::page_core::key_table::{always, KeyEntry, KeyPress, KeyTable};
 use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
@@ -36,66 +36,36 @@ const COLUMNS: [TableColumn<'static>; 2] = [
 pub(crate) type OnSlotsChosen = dyn Fn(&mut App, Vec<usize>);
 
 pub(crate) struct KeyswitchDialog {
-    title: String,
-    instrument_text: String,
-    names: Vec<String>,
-    notes: Vec<String>,
-    picked: Vec<usize>,
-    cursor: usize,
+    picker: KeyswitchPicker,
     then: Box<OnSlotsChosen>,
 }
 
-/// What the keyswitch dialog offers: its title, the line that names the instrument, each slot's name and note, and the
-/// slots picked when it opens.
-pub(crate) struct KeyswitchChoice {
-    pub(crate) title: String,
-    pub(crate) instrument_text: String,
-    pub(crate) names: Vec<String>,
-    pub(crate) notes: Vec<String>,
-    pub(crate) picked: Vec<usize>,
-}
-
 impl KeyswitchDialog {
-    pub(crate) fn new(choice: KeyswitchChoice, then: Box<OnSlotsChosen>) -> KeyswitchDialog {
-        let KeyswitchChoice { title, instrument_text, names, notes, picked } = choice;
-        KeyswitchDialog { title, instrument_text, names, notes, picked, cursor: 0, then }
-    }
-
-    fn toggle_slot(&mut self, slot: usize) {
-        match self.picked.iter().position(|each| *each == slot) {
-            Some(place) => {
-                self.picked.remove(place);
-            }
-            None => self.picked.push(slot),
-        }
+    pub(crate) fn new(picker: KeyswitchPicker, then: Box<OnSlotsChosen>) -> KeyswitchDialog {
+        KeyswitchDialog { picker, then }
     }
 
     fn slot_row(&self, slot: usize) -> TableRow {
-        let picked = self.picked.contains(&slot);
-        let toggle = ToggleControl { on: picked };
-        let lead = named(
-            marks::MSG_KEYSWITCH_SLOT_ROW,
-            &[(fill::SLOT, slot.into()), (fill::TOGGLE, toggle.shown().into())],
-        );
-        let name_style =
-            if self.notes[slot].is_empty() && !picked { Styles::DIM } else { Styles::PLAIN };
+        let picked = self.picker.is_picked(slot);
+        let note = self.picker.note(slot);
+        let name_style = if note.is_empty() && !picked { Styles::DIM } else { Styles::PLAIN };
         TableRow {
-            lead,
+            lead: self.picker.slot_lead(slot),
             lead_style: if picked { Styles::BOLD } else { Styles::PLAIN },
             cells: vec![
-                TableCell { text: self.names[slot].clone(), style: name_style },
-                TableCell { text: self.notes[slot].clone(), style: Styles::DIM },
+                TableCell { text: self.picker.name(slot).to_string(), style: name_style },
+                TableCell { text: note.to_string(), style: Styles::DIM },
             ],
         }
     }
 
     fn lines(&self, width: usize) -> Vec<Text> {
-        let mut lines =
-            vec![Text::styled(&fit(&self.instrument_text, width), Styles::DIM), Text::default()];
+        let instrument = fit(self.picker.instrument_text(), width);
+        let mut lines = vec![Text::styled(&instrument, Styles::DIM), Text::default()];
         let table = Table {
             columns: &COLUMNS,
-            rows: (0..self.names.len()).map(|slot| self.slot_row(slot)).collect(),
-            cursor: TableCursor::Row(Some(self.cursor)),
+            rows: (0..self.picker.slot_count()).map(|slot| self.slot_row(slot)).collect(),
+            cursor: TableCursor::Row(Some(self.picker.cursor())),
         };
         lines.extend(table.lines(width));
         lines.push(Text::default());
@@ -129,8 +99,13 @@ impl Keyed for KeyswitchDialog {
 impl Dialog for KeyswitchDialog {
     fn box_lines(&self, app: &App, width: usize) -> Vec<Text> {
         let keys = self.keys(app);
-        DialogFrame::titled(&self.title, TitleKind::Confirm, &|inner| self.lines(inner), &keys)
-            .drawn(width)
+        DialogFrame::titled(
+            self.picker.title(),
+            TitleKind::Confirm,
+            &|inner| self.lines(inner),
+            &keys,
+        )
+        .drawn(width)
     }
 }
 
@@ -141,38 +116,31 @@ static KEYS: KeyTable<KeyswitchDialog> = KeyTable {
         KeyEntry {
             binding: &Keys::MOVE,
             when: always,
-            action: |dialog, _, press| dialog.move_cursor(press.key),
+            action: |dialog, _, press| {
+                dialog.picker.move_cursor(arrow_step(press.key).offset() as isize);
+            },
         },
         KeyEntry {
             binding: &Keys::FLIP,
             when: always,
-            action: |dialog, _, _| dialog.toggle_slot(dialog.cursor),
+            action: |dialog, _, _| dialog.picker.toggle_slot(dialog.picker.cursor()),
         },
         KeyEntry { binding: &Keys::DONE, when: always, action: |dialog, app, _| dialog.done(app) },
         KeyEntry {
             binding: &Keys::TOGGLE_SLOT,
             when: always,
-            action: |dialog, _, press| dialog.toggle_slot_typed(press.key),
+            action: |dialog, _, press| {
+                if let Ok(slot) = press.key.parse::<usize>() {
+                    dialog.picker.toggle_slot(slot);
+                }
+            },
         },
     ],
 };
 
 impl KeyswitchDialog {
-    fn move_cursor(&mut self, key: &str) {
-        self.cursor = stepped_place(self.cursor, self.names.len(), arrow_step(key));
-    }
-
-    fn toggle_slot_typed(&mut self, key: &str) {
-        if let Ok(slot) = key.parse::<usize>() {
-            self.cursor = slot.min(self.names.len().saturating_sub(1));
-            self.toggle_slot(self.cursor);
-        }
-    }
-
     fn done(&mut self, app: &mut App) {
         app.go_back();
-        let mut picked = self.picked.clone();
-        picked.sort_unstable();
-        (self.then)(app, picked);
+        (self.then)(app, self.picker.picked());
     }
 }

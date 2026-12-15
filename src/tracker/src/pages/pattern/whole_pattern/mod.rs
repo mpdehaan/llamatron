@@ -7,7 +7,6 @@ mod munging;
 mod reconfiguring;
 
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::pattern::Pattern;
 use llamatron_session::document::whole_pattern::{WholePattern, STEPS_RANGE};
 use llamatron_strings::messages;
 
@@ -17,16 +16,6 @@ use crate::dialogs::rename::NameQuestion;
 use crate::dialogs::{ConfirmDialog, DefaultAnswer, PromptDialog};
 use crate::prelude::*;
 use crate::widgets::panels::dialog::TitleKind;
-
-pub(crate) fn change_pattern(
-    app: &mut App,
-    name: &str,
-    change: impl FnOnce(&mut Pattern) -> Result<(), String>,
-) {
-    if let Err(refusal) = app.session.document.change_pattern(name, change) {
-        app.refuse(&refusal);
-    }
-}
 
 /// Says a refusal on the status line, or does what an edit's result goes on to do.
 fn refused_or<T>(app: &mut App, result: Result<T, String>) -> Option<T> {

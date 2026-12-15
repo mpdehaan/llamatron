@@ -146,7 +146,7 @@ mod tests {
         let before = scene_names(&mut window);
         window.session.document.change_set(|_| {});
         window.perform(chosen(TEST_SET));
-        assert!(window.has_confirmation(), "unsaved changes are asked about first");
+        assert!(window.has_answer(), "unsaved changes are asked about first");
         window.answer(UiAnswer::No);
         assert_eq!(scene_names(&mut window), before, "NO keeps the set open");
         window.perform(chosen(TEST_SET));

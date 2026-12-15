@@ -164,7 +164,7 @@ fn s_sizes_a_pattern_asking_before_cutting_steps_that_hold_anything() {
     let before = set(&window);
     press(&mut window, &[UiKeyChord::S.name]);
     type_and_answer(&mut window, &SIZED_STEPS.to_string());
-    if window.has_confirmation() {
+    if window.has_answer() {
         press(&mut window, &["Enter"]);
     }
     let steps =
@@ -203,7 +203,7 @@ fn o_loads_another_pattern_of_its_kind_over_the_pattern() {
     let before = set(&window);
     press(&mut window, &[UiKeyChord::O.name]);
     assert!(pick(&mut window, &other));
-    if window.has_confirmation() {
+    if window.has_answer() {
         press(&mut window, &["Enter"]);
     }
     let setlist = window.session.document.setlist();

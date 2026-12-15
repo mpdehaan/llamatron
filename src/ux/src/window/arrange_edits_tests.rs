@@ -223,7 +223,7 @@ fn bksp_on_a_scene_asks_then_deletes_it_and_the_last_scene_is_refused_in_a_dialo
     let place = scene_header(&window, 0);
     put(&mut window, place);
     press(&mut window, &["Backspace"]);
-    assert!(window.has_confirmation());
+    assert!(window.has_answer());
     press(&mut window, &["Enter"]);
     assert_eq!(song(&window).scenes().len(), count - 1);
     undo_to(&mut window, &before);
@@ -233,7 +233,7 @@ fn bksp_on_a_scene_asks_then_deletes_it_and_the_last_scene_is_refused_in_a_dialo
     put(&mut alone, place);
     press(&mut alone, &["Backspace"]);
     assert_eq!(subwindow_title(&alone).as_deref(), Some(ERR_CANT_DELETE_TITLE));
-    assert!(!alone.has_confirmation());
+    assert!(!alone.has_answer());
     press(&mut alone, &["Enter", "Escape"]);
     assert_eq!(set(&alone), before_alone, "nothing is deleted");
 }
@@ -453,7 +453,7 @@ fn f_asks_and_then_gives_every_clip_a_pattern_of_its_own() {
     let mut window = wizard_window();
     let before = set(&window);
     press(&mut window, &[UiKeyChord::F.name]);
-    assert!(window.has_confirmation());
+    assert!(window.has_answer());
     press(&mut window, &["Enter"]);
     let mut played: Vec<String> = song(&window)
         .scenes()

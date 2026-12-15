@@ -1,66 +1,29 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Chord dialog, which picks a chord's quality, inversion, tensions and borrowed scale, and on a pattern the note
-//! that it doubles.
+//! The Chord dialog in the text UI: the session's dialog (`ChordPicker`) drawn in a box with its key legend, the page
+//! under it following the choice where it follows.
 
 pub(crate) mod drawing;
 pub(crate) mod keys;
 
-use llamatron_model::file::constants::file_format::TENSIONS;
-use llamatron_session::music::scale_types::SCALE_CATEGORIES;
+use llamatron_session::chord_dialog::{ChordChoice, ChordPicker};
 
-use crate::dialogs::chord::keys::FLYOUT;
 use crate::keybindings::{ChordDialog as Keys, KeyClass};
 use crate::keys::shown::KeyItem;
-use crate::keys::stepping::{stepped_place, ArrowDirection};
 use crate::page_core::key_table::KeyPress;
 use crate::page_core::page::{Dialog, HasKeyClass, Keyed};
 use crate::prelude::*;
 use crate::widgets::panels::dialog::{DialogFrame, Heading, TitleKind, FLYOUT_SHIFT};
 
-const LISTS: usize = 5;
-const TITLE_LINES: usize = 2;
-const LINES_AROUND_LISTS: usize = 4;
-
-pub(crate) const QUALITY_LIST: usize = 0;
-pub(crate) const INVERSION_LIST: usize = 1;
-pub(crate) const DOUBLE_LIST: usize = 2;
-pub(crate) const TENSION_LIST: usize = 3;
-pub(crate) const SCALE_LIST: usize = 4;
-const LIST_WIDTHS: [usize; 5] = [23, 8, 8, 8, 21];
-const LIST_GAP: usize = 1;
-/// Fixed, so that the dialog keeps its height as the choice changes.
-const SENTENCE_LINES: usize = 3;
-const KEYBOARD_LINES: usize = 3;
-const KEYBOARD_GAP: usize = 1;
-const DIALOG_BORDERS: usize = 2;
-const UNLIMITED_WIDTH: usize = 1000;
-const MIN_CATEGORY_WIDTH: usize = 4;
-const NOT_BORROWED_ROW: usize = 0;
-const VISIBLE_ROWS: usize = 10;
-
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct ChordChoice {
-    pub(crate) quality: Option<String>,
-    pub(crate) inversion: Option<i64>,
-    pub(crate) tensions: Option<Vec<String>>,
-    pub(crate) kind: Option<String>,
-    pub(crate) doubling: Option<String>,
-}
-
 pub(crate) type DescribeChoice = dyn Fn(&App, &ChordChoice) -> Vec<String>;
 pub(crate) type DrawKeyboard = dyn Fn(&App, &ChordChoice) -> Option<Vec<Text>>;
 pub(crate) type OnChordChoice = dyn Fn(&mut App, &ChordChoice);
 
+/// The dialog, the sentences saying a choice, the keyboard holding it where one is drawn, what follows each change
+/// where the page follows the choice, and what the choice made is written by.
 pub(crate) struct ChordDialogOptions {
-    pub(crate) title: String,
-    pub(crate) qualities: Vec<Option<String>>,
-    pub(crate) quality_names: Vec<String>,
-    pub(crate) inversions: Vec<Option<i64>>,
-    pub(crate) doublings: Option<Vec<Option<String>>>,
-    pub(crate) current: ChordChoice,
-    pub(crate) initial_list: usize,
+    pub(crate) picker: ChordPicker,
     pub(crate) describe: Box<DescribeChoice>,
     pub(crate) keyboard: Option<Box<DrawKeyboard>>,
     pub(crate) on_change: Option<Box<OnChordChoice>>,
@@ -70,176 +33,49 @@ pub(crate) struct ChordDialogOptions {
 /// With `on_change`, the page under the dialog follows the choice, and all the changes are one undo step.
 pub(crate) struct ChordDialog {
     options: ChordDialogOptions,
-    doublings: Vec<Option<String>>,
-    lists: Vec<usize>,
-    picked: Vec<String>,
-    kind: Option<String>,
-    list: usize,
-    chosen_rows: [usize; LISTS],
-    flyout: Option<usize>,
-    flyout_row: usize,
-    shown: ChordChoice,
-    has_shown_change: bool,
-}
-
-fn row_of_scale_type(kind: Option<&str>) -> usize {
-    let Some(kind) = kind else {
-        return NOT_BORROWED_ROW;
-    };
-    SCALE_CATEGORIES
-        .iter()
-        .position(|(_, kinds)| kinds.contains(&kind))
-        .map_or(NOT_BORROWED_ROW, |row| row + 1)
 }
 
 impl ChordDialog {
     pub(crate) fn new(options: ChordDialogOptions) -> ChordDialog {
-        let doublings = options.doublings.clone().unwrap_or_else(|| vec![None]);
-        let mut lists = vec![QUALITY_LIST, INVERSION_LIST];
-        if options.doublings.is_some() {
-            lists.push(DOUBLE_LIST);
-        }
-        lists.extend([TENSION_LIST, SCALE_LIST]);
-        let current = options.current.clone();
-        let index_or_first = |found: Option<usize>| found.unwrap_or(0);
-        let chosen_rows = [
-            index_or_first(
-                options.qualities.iter().position(|quality| *quality == current.quality),
-            ),
-            index_or_first(
-                options.inversions.iter().position(|inversion| *inversion == current.inversion),
-            ),
-            index_or_first(doublings.iter().position(|doubling| *doubling == current.doubling)),
-            0,
-            row_of_scale_type(current.kind.as_deref()),
-        ];
-        let list = options.initial_list;
-        ChordDialog {
-            doublings,
-            lists,
-            picked: current.tensions.clone().unwrap_or_default(),
-            kind: current.kind.clone(),
-            list,
-            chosen_rows,
-            flyout: None,
-            flyout_row: 0,
-            shown: current,
-            has_shown_change: false,
-            options,
-        }
+        ChordDialog { options }
     }
 
-    fn scale_types_in_row(row: usize) -> &'static [&'static str] {
-        SCALE_CATEGORIES[row - 1].1
-    }
-
-    fn current_scale_type(&self) -> Option<String> {
-        match self.flyout {
-            Some(row) => Some(Self::scale_types_in_row(row)[self.flyout_row].to_string()),
-            None => self.kind.clone(),
-        }
-    }
-
-    pub(crate) fn choice(&self) -> ChordChoice {
-        let tensions: Vec<String> = TENSIONS
-            .iter()
-            .map(|(tension, _)| tension.to_string())
-            .filter(|tension| self.picked.contains(tension))
-            .collect();
-        ChordChoice {
-            quality: self.options.qualities[self.chosen_rows[QUALITY_LIST]].clone(),
-            inversion: self.options.inversions[self.chosen_rows[INVERSION_LIST]],
-            tensions: (!tensions.is_empty()).then_some(tensions),
-            kind: self.current_scale_type(),
-            doubling: self.doublings[self.chosen_rows[DOUBLE_LIST]].clone(),
-        }
-    }
-
-    fn count(&self, list: usize) -> usize {
-        match list {
-            QUALITY_LIST => self.options.qualities.len(),
-            INVERSION_LIST => self.options.inversions.len(),
-            DOUBLE_LIST => self.doublings.len(),
-            TENSION_LIST => TENSIONS.len(),
-            _ => SCALE_CATEGORIES.len() + 1,
-        }
-    }
-
-    fn move_cursor(&mut self, direction: ArrowDirection) {
-        if direction.is_vertical() {
-            let count = self.count(self.list);
-            self.chosen_rows[self.list] =
-                stepped_place(self.chosen_rows[self.list], count, direction.step());
-            return;
-        }
-        let index = self.lists.iter().position(|list| *list == self.list).unwrap_or(0);
-        self.list = self.lists[stepped_place(index, self.lists.len(), direction.step())];
+    fn picker(&self) -> &ChordPicker {
+        &self.options.picker
     }
 
     fn cancel(&self, app: &mut App) {
         app.go_back();
-        if !self.has_shown_change {
+        let Some(on_change) = &self.options.on_change else {
             return;
-        }
-        if let Some(on_change) = &self.options.on_change {
+        };
+        if self.picker().has_shown_change() {
             app.session.document.continue_edit();
-            on_change(app, &self.options.current);
+            on_change(app, self.picker().first());
         }
     }
 
     fn choose(&mut self, app: &mut App) {
         app.go_back();
-        if self.has_shown_change {
+        if self.picker().has_shown_change() {
             app.session.document.continue_edit();
         }
-        let choice = self.choice();
+        let choice = self.picker().choice();
         (self.options.on_choose)(app, &choice);
     }
 
-    fn next_list(&mut self) {
-        let index = self.lists.iter().position(|list| *list == self.list).unwrap_or(0);
-        self.list = self.lists[(index + 1) % self.lists.len()];
-    }
-
-    fn toggle_tension(&mut self) {
-        let tension = TENSIONS[self.chosen_rows[TENSION_LIST]].0.to_string();
-        match self.picked.iter().position(|each| *each == tension) {
-            Some(found) => {
-                self.picked.remove(found);
-            }
-            None => self.picked.push(tension),
-        }
-    }
-
-    fn open_scale_row(&mut self) {
-        let row = self.chosen_rows[SCALE_LIST];
-        if row == NOT_BORROWED_ROW {
-            self.kind = None;
-            self.list = QUALITY_LIST;
-            return;
-        }
-        let kinds = Self::scale_types_in_row(row);
-        self.flyout = Some(row);
-        self.flyout_row = self
-            .kind
-            .as_deref()
-            .and_then(|kind| kinds.iter().position(|each| *each == kind))
-            .unwrap_or(0);
-    }
-
+    /// The page under the dialog follows a change of the choice, where it follows.
     fn show_if_moved(&mut self, app: &mut App) {
-        let now = self.choice();
-        if now == self.shown {
+        let Some(on_change) = &self.options.on_change else {
             return;
-        }
-        if let Some(on_change) = &self.options.on_change {
-            if self.has_shown_change {
+        };
+        let continues = self.options.picker.has_shown_change();
+        if let Some(now) = self.options.picker.shown_change() {
+            if continues {
                 app.session.document.continue_edit();
             }
             on_change(app, &now);
-            self.has_shown_change = true;
         }
-        self.shown = now;
     }
 }
 
@@ -255,10 +91,10 @@ impl HasKeyClass for ChordDialog {
 
 impl Keyed for ChordDialog {
     fn keys(&self, app: &App) -> Vec<KeyItem> {
-        if self.flyout.is_some() {
-            return FLYOUT.keys(self, app);
+        if self.picker().has_flyout() {
+            return keys::FLYOUT.keys(self, app);
         }
-        self.list_keys(self.list)
+        self.list_keys(self.picker().list())
     }
 
     fn press(&mut self, app: &mut App, item: &KeyItem, key: &str) {
@@ -277,7 +113,7 @@ impl Dialog for ChordDialog {
             held
         };
         let dialog = DialogFrame {
-            heading: Heading::Title { text: &self.options.title, asks: TitleKind::Confirm },
+            heading: Heading::Title { text: self.picker().title(), asks: TitleKind::Confirm },
             lines: &lines,
             keys: &[],
             preferred_width: self.preferred_width(),
@@ -286,7 +122,7 @@ impl Dialog for ChordDialog {
     }
 
     fn shift(&self) -> usize {
-        if self.flyout.is_some() {
+        if self.picker().has_flyout() {
             FLYOUT_SHIFT
         } else {
             0

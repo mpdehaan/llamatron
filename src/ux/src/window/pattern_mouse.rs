@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A pattern's piano roll and kit's grid by the mouse. On the Roll tab (UX plan 3.11) a click on a cell puts the roll's
-//! cursor there, and on an empty cell puts a note of the entry size, as Space does (1544 A); a note pressed and dragged
+//! cursor there, and on an empty cell puts a note of the entry size, as Space does (1544 A); two clicks on a note open
+//! its Chord dialog, as H does; a note pressed and dragged
 //! by its body moves to the step and pitch under the pointer, and by its right edge (its last cell's last column or the
 //! divider after it) ends on the step under the pointer, a step at a time. A whole drag is one undo step. On the Kit tab a click
 //! on a cell puts the cursor there and does what Space does there, on a voice putting a hit (1545 A).
@@ -103,8 +104,11 @@ impl UiWindow {
         visit.cursor = Some(UiCursorPlace::Drawing);
         visit.typed = None;
         let shown = UiShownPattern { view: UiPatternTab::Roll.view(visit), ..shown };
-        if shown.page(&self.session.document).roll_target().note_under_cursor.is_none() {
-            self.act_on_roll(RollAct::Place);
+        let has_note = shown.page(&self.session.document).roll_target().note_under_cursor.is_some();
+        match (press.clicks, has_note) {
+            (UiClickCount::Double, true) => self.pick_chord_on_roll(),
+            (_, false) => self.act_on_roll(RollAct::Place),
+            (UiClickCount::Single, true) => {}
         }
         if press.clicks == UiClickCount::Single {
             self.begin_roll_press(&shown.name, spot);

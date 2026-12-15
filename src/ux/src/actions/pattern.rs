@@ -6,7 +6,8 @@
 //! take its key; Size, Munge, Reconfigure and Load over edit the whole pattern; the others are not built yet. Chord,
 //! Keyswitch, Grab, Split, Sharp or flat, Entry size and Adjust act on the piano roll alone, as the tracker's keys do
 //! (Sharp or flat and Adjust the user, 2026-12-12): Adjust's `[` shortens the note under the cursor and `]` lengthens
-//! it by a step, and Entry size asks the entry size; Chord and Keyswitch are not built yet.
+//! it by a step, Entry size asks the entry size, Chord opens the Chord dialog on the note under the cursor (putting one
+//! there first where there is none) and Keyswitch the Keyswitch dialog.
 
 use llamatron_session::pattern_page::roll_edits::RollAct;
 use llamatron_strings::text::window::ActionTitle;
@@ -62,10 +63,18 @@ pub static ACTIONS: [UiUserAction; 16] = [
     ),
     UiUserAction::new(UiActionId::Chord, ActionTitle::CHORD, &[UiKeyChord::H])
         .when(on_piano_roll)
-        .keyed_when(is_on_roll),
+        .keyed_when(is_on_roll)
+        .doing(|window, _| {
+            window.pick_chord_on_roll();
+            Vec::new()
+        }),
     UiUserAction::new(UiActionId::Keyswitch, ActionTitle::KEYSWITCH, &[UiKeyChord::K])
         .when(on_piano_roll)
-        .keyed_when(is_on_roll),
+        .keyed_when(is_on_roll)
+        .doing(|window, _| {
+            window.pick_keyswitches_on_roll();
+            Vec::new()
+        }),
     UiUserAction::new(UiActionId::Grab, ActionTitle::GRAB, &[UiKeyChord::G])
         .when(on_piano_roll)
         .keyed_when(is_on_roll)

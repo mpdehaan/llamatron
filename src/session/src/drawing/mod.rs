@@ -48,6 +48,15 @@ pub fn cursor_mark(selected: bool) -> &'static str {
     }
 }
 
+/// The mark for something that is on or off.
+pub fn toggle_mark(on: bool) -> &'static str {
+    if on {
+        llamatron_strings::marks::MSG_TOGGLE_ON
+    } else {
+        llamatron_strings::marks::MSG_FIELD_TOGGLE_OFF
+    }
+}
+
 pub fn cursor_text(selected: bool) -> Text {
     let style = if selected { Styles::CURSOR } else { Styles::PLAIN };
     let mut text = Text::default();

@@ -41,6 +41,13 @@ pub(crate) const SYSTEM_ITEM_EVENTS: [&str; 3] = ["copy", "cut", "paste"];
 pub(crate) const TRACK_TABS: u32 = 9;
 /// The key that renames a list's row, as the web engine names it.
 pub(crate) const RENAME: &str = "n";
+/// The keys that open the Chord dialog and the Keyswitch dialog on a pattern's Roll.
+pub(crate) const CHORD_KEY: &str = "h";
+pub(crate) const KEYSWITCH_KEY: &str = "k";
+/// The pictures of the Chord dialog, its fly-out and the Keyswitch dialog.
+pub(crate) const CHORD_PICTURE: &str = "chord_dialog";
+pub(crate) const FLYOUT_PICTURE: &str = "chord_dialog_flyout";
+pub(crate) const KEYSWITCH_PICTURE: &str = "keyswitch_dialog";
 
 /// The page's call of an input, where its input says its kind, the input that asks the program to close, and the call
 /// that asks what the window shows.

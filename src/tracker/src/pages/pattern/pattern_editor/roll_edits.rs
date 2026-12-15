@@ -3,118 +3,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Edits the notes on the piano roll, and picks a step's chord, keyswitches and entry size.
 
-use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
-use llamatron_model::file::constants::file_format::PatternRowWords;
-use llamatron_model::objects::choices::written_chord::chord_said;
-use llamatron_model::objects::named_keyswitch::{NAME, NOTE};
-use llamatron_model::objects::pattern::{Pattern, ENTRY_SIZE};
+use llamatron_model::objects::pattern::ENTRY_SIZE;
+use llamatron_session::chord_dialog::ChordList;
 use llamatron_session::document::whole_pattern::entry_sizes;
-use llamatron_session::music::chord_text::{ChordInWords, ChordScale};
-use llamatron_session::music::keyswitches::{
-    instrument_keyswitches, keyswitch_instrument, note_text,
-};
-use llamatron_session::music::patterns::{scale_half_steps, scale_root, scales_of_pattern, value};
-use llamatron_session::music::scene_notes::chord_scale;
 use llamatron_session::pattern_page::roll::Roll;
 use llamatron_session::pattern_page::roll_edits::RollAct;
-use llamatron_strings::{errors, messages};
+use llamatron_strings::errors;
 
 use super::PatternEditor;
-use crate::dialogs::chord::{ChordChoice, QUALITY_LIST};
-use crate::dialogs::keyswitch::{KeyswitchChoice, KeyswitchDialog};
+use crate::dialogs::chord::{ChordDialog, ChordDialogOptions};
+use crate::dialogs::keyswitch::KeyswitchDialog;
 use crate::dialogs::{PickerDialog, PickerOption};
-use crate::pages::pattern::whole_pattern;
 use crate::prelude::*;
-
-fn chord_in_words(app: &App, name: &str, step: usize, choice: &ChordChoice) -> ChordInWords {
-    let setlist = app.session.document.setlist();
-    let pattern = setlist.pattern(name);
-    let degree = pattern
-        .and_then(|pattern| value(pattern, PatternRowWords::DEGREE, step))
-        .and_then(Data::as_whole);
-    let accidental = pattern
-        .and_then(|pattern| value(pattern, PatternRowWords::ACCIDENTAL, step))
-        .and_then(Data::as_str)
-        .map(str::to_string);
-    let known = known_scale(app, name).filter(|_| degree.is_some());
-    ChordInWords {
-        scale: known,
-        degree: degree.unwrap_or(1) as i64,
-        accidental,
-        kind: choice.kind.clone(),
-        symbol: choice.quality.clone(),
-        tensions: choice.tensions.clone().unwrap_or_default(),
-        own_degree: None,
-        single_note: true,
-        doubling: choice.doubling.clone(),
-    }
-}
-
-fn known_scale(app: &App, name: &str) -> Option<ChordScale> {
-    let setlist = app.session.document.setlist();
-    if setlist.pattern(name).is_none_or(Pattern::is_drum) {
-        return None;
-    }
-    let scale = scales_of_pattern(setlist, app.session.document.song(), name).first().cloned()?;
-    chord_scale(setlist, &scale)
-}
-
-fn step_keyboard(
-    app: &App,
-    name: &str,
-    words: &ChordInWords,
-    choice: &ChordChoice,
-) -> Option<Vec<Text>> {
-    use llamatron_session::drawing::keyboard::{chord_keys, Keyboard, KeyboardView};
-    let setlist = app.session.document.setlist();
-    if setlist.pattern(name).is_none_or(Pattern::is_drum)
-        || scales_of_pattern(setlist, app.session.document.song(), name).len() != 1
-    {
-        return None;
-    }
-    let names = words.note_names();
-    if names.is_empty() {
-        return None;
-    }
-    let scale = scales_of_pattern(setlist, app.session.document.song(), name)[0].clone();
-    let inversion =
-        choice.quality.as_ref().and(choice.inversion).map(|inversion| inversion as usize);
-    let keyboard = Keyboard {
-        root: scale_root(setlist, &scale),
-        half_steps: scale_half_steps(setlist, &scale),
-        chord: chord_keys(&names, inversion, choice.doubling.as_deref()),
-    };
-    let view = KeyboardView { rows: keyboard.rows() };
-    Some(view.lines())
-}
-
-fn write_chord(app: &mut App, name: &str, step: usize, choice: &ChordChoice) {
-    let symbol = choice
-        .quality
-        .as_ref()
-        .map(|symbol| symbol.parse::<i128>().map_or_else(|_| Data::text(symbol), Data::Whole));
-    let tensions =
-        choice.quality.as_ref().and(choice.tensions.as_ref()).map(|tensions| {
-            Data::List(tensions.iter().map(|tension| Data::text(tension)).collect())
-        });
-    let inversion = choice.quality.as_ref().and(choice.inversion).map(Data::whole);
-    let kind = choice.kind.as_ref().map(|kind| Data::text(kind));
-    let doubling = choice.doubling.as_ref().map(|doubling| Data::text(doubling));
-    whole_pattern::change_pattern(app, name, |pattern| {
-        for (row, value) in [
-            (PatternRowWords::CHORD, symbol),
-            (PatternRowWords::TENSION, tensions),
-            (PatternRowWords::INVERSION, inversion),
-            (PatternRowWords::CHORD_SCALE, kind),
-            (PatternRowWords::DOUBLE, doubling),
-        ] {
-            pattern.set_value(row, step, value).map_err(|problem| problem.error.into_message())?;
-        }
-        Ok(())
-    });
-}
 
 impl PatternEditor {
     /// An act of the piano roll where its cursor is, made through the session; Sharp or flat's cursor follows the note
@@ -139,7 +41,7 @@ impl PatternEditor {
         }
         let roll = Roll::of(&app.session.document, &self.name);
         if let Some(start) = roll.covering.get(&target.step).copied() {
-            self.pick_chord(app, start, QUALITY_LIST);
+            self.pick_chord(app, start, ChordList::Quality);
         }
     }
 
@@ -151,77 +53,29 @@ impl PatternEditor {
         self.pick_keyswitches(app, start);
     }
 
-    pub(super) fn pick_chord(&self, app: &mut App, step: usize, opens_on: usize) {
-        use llamatron_model::file::constants::file_format::{CHORD_SYMBOLS, DOUBLINGS};
-        use llamatron_model::schema::tables::pattern_rows::INVERSIONS;
-
-        use crate::dialogs::chord::{ChordChoice, ChordDialog, ChordDialogOptions};
-        let Some(pattern) = app.session.document.setlist().pattern(&self.name) else {
+    /// The Chord dialog on a step, its cursor on a list; the step follows the choice as it changes.
+    pub(super) fn pick_chord(&self, app: &mut App, step: usize, opens_on: ChordList) {
+        let Some(picker) = app.session.document.step_chord_dialog(&self.name, step, opens_on)
+        else {
             return;
         };
-        let text_of = |row: &str| match value(pattern, row, step) {
-            Some(Data::Text(text)) => Some(text.clone()),
-            Some(Data::Whole(whole)) => Some(whole.to_string()),
-            _ => None,
-        };
-        let current = ChordChoice {
-            quality: text_of(PatternRowWords::CHORD),
-            inversion: value(pattern, PatternRowWords::INVERSION, step).and_then(Data::as_i64),
-            tensions: value(pattern, PatternRowWords::TENSION, step).and_then(Data::as_list).map(
-                |tensions| {
-                    tensions
-                        .iter()
-                        .filter_map(|tension| tension.as_str().map(str::to_string))
-                        .collect()
-                },
-            ),
-            kind: text_of(PatternRowWords::CHORD_SCALE),
-            doubling: text_of(PatternRowWords::DOUBLE),
-        };
-        let mut qualities = vec![None];
-        qualities.extend(CHORD_SYMBOLS.iter().map(|symbol| Some(symbol.to_string())));
-        let mut quality_names = vec![messages::MSG_QUALITY_SINGLE_NOTE.to_string()];
-        quality_names.extend(CHORD_SYMBOLS.iter().map(|symbol| {
-            let said = chord_said(symbol);
-            named(
-                marks::MSG_CHORD_SYMBOL_NAMED,
-                &[(fill::SYMBOL, (*symbol).into()), (fill::NAME, said.into())],
-            )
-        }));
-        let mut inversions = vec![None];
-        inversions.extend(INVERSIONS.iter().map(|inversion| Some(*inversion)));
-        let mut doublings = vec![None];
-        doublings.extend(DOUBLINGS.iter().map(|doubling| Some(doubling.to_string())));
-        let where_ = named(
-            messages::MSG_CHORD_OF_STEP,
-            &[(fill::STEP, (step + 1).into()), (fill::PATTERN, self.name.as_str().into())],
-        );
         let name = self.name.clone();
-        let in_words =
-            move |app: &App, choice: &ChordChoice| chord_in_words(app, &name, step, choice);
-        let describe_words = in_words.clone();
-        let keyboard_words = in_words;
-        let name = self.name.clone();
-        let keyboard = move |app: &App, choice: &ChordChoice| {
-            step_keyboard(app, &name, &keyboard_words(app, choice), choice)
+        let describe = move |app: &App, choice: &_| {
+            app.session.document.step_chord_words(&name, step, choice).sentences()
         };
         let name = self.name.clone();
-        let written =
-            move |app: &mut App, choice: &ChordChoice| write_chord(app, &name, step, choice);
+        let keyboard = move |app: &App, choice: &_| {
+            app.session.document.step_chord_keyboard(&name, step, choice)
+        };
+        let name = self.name.clone();
+        let written = move |app: &mut App, choice: &_| {
+            if let Err(refusal) = app.session.document.write_step_chord(&name, step, choice) {
+                app.refuse(&refusal);
+            }
+        };
         let options = ChordDialogOptions {
-            title: named(
-                messages::MSG_CHORD_DIALOG_TITLE,
-                &[(fill::WHERE, where_.as_str().into())],
-            ),
-            qualities,
-            quality_names,
-            inversions,
-            doublings: Some(doublings),
-            current,
-            initial_list: opens_on,
-            describe: Box::new(move |app: &App, choice: &ChordChoice| {
-                describe_words(app, choice).sentences()
-            }),
+            picker,
+            describe: Box::new(describe),
             keyboard: Some(Box::new(keyboard)),
             on_change: Some(Box::new(written.clone())),
             on_choose: Box::new(written),
@@ -230,46 +84,15 @@ impl PatternEditor {
     }
 
     fn pick_keyswitches(&self, app: &mut App, step: usize) {
-        let (instrument, said) =
-            keyswitch_instrument(&app.session.document, &self.name, self.opened_track.as_deref());
-        let keyswitches = instrument_keyswitches(&app.session.document, instrument.as_deref());
-        let names = keyswitches
-            .iter()
-            .map(|keyswitch| {
-                keyswitch.own(&NAME).unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string())
-            })
-            .collect();
-        let notes = keyswitches
-            .iter()
-            .map(|keyswitch| {
-                let note = keyswitch.own(&NOTE);
-                note.map_or(String::new(), |note| note_text(app.session.document.setlist(), note))
-            })
-            .collect();
-        let picked = app
-            .session
-            .document
-            .setlist()
-            .pattern(&self.name)
-            .and_then(|pattern| value(pattern, PatternRowWords::KEYSWITCH, step))
-            .and_then(Data::as_list)
-            .map_or(Vec::new(), |slots| {
-                slots.iter().filter_map(|slot| slot.as_whole().map(|slot| slot as usize)).collect()
-            });
-        let title = named(messages::MSG_KEYSWITCH_DIALOG_TITLE, &[(fill::STEP, (step + 1).into())]);
+        let opened_track = self.opened_track.as_deref();
+        let picker = app.session.document.step_keyswitch_dialog(&self.name, opened_track, step);
         let name = self.name.clone();
         let then = Box::new(move |app: &mut App, slots: Vec<usize>| {
-            let written = (!slots.is_empty()).then(|| {
-                Data::List(slots.into_iter().map(|slot| Data::Whole(slot as i128)).collect())
-            });
-            whole_pattern::change_pattern(app, &name, |pattern| {
-                pattern
-                    .set_value(PatternRowWords::KEYSWITCH, step, written)
-                    .map_err(|problem| problem.error.into_message())
-            });
+            if let Err(refusal) = app.session.document.write_step_keyswitches(&name, step, slots) {
+                app.refuse(&refusal);
+            }
         });
-        let choice = KeyswitchChoice { title, instrument_text: said, names, notes, picked };
-        app.show_dialog(Box::new(KeyswitchDialog::new(choice, then)));
+        app.show_dialog(Box::new(KeyswitchDialog::new(picker, then)));
     }
 
     pub(super) fn pick_entry_size(&self, app: &mut App) {

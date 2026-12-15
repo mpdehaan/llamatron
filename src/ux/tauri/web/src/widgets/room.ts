@@ -49,11 +49,12 @@ function room(box: HTMLElement): { lines: number; columns: number } {
   return { lines: Math.floor(height / cell.height), columns: Math.floor(width / cell.width) };
 }
 
-/** Tells Rust the room the tab box holds for a drawing whenever it changes; nothing while the page shows no drawing. */
+/** Tells Rust the room the tab box holds for a drawing whenever it changes; nothing while the page shows no drawing, nor
+ * for a dialog's drawing, which takes the room it needs over the page. */
 export function useGlassRoom(tabBox: RefObject<HTMLElement | null>, hasDrawing: boolean): void {
   useLayoutEffect(() => {
     const box = tabBox.current;
-    if (!box || !hasDrawing) return;
+    if (!box || !hasDrawing || box.closest('.subwindow')) return;
     const tell = () => {
       const now = room(box);
       if (now.lines === told.lines && now.columns === told.columns) return;

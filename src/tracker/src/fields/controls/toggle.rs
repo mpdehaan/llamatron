@@ -4,6 +4,7 @@
 //! A field that is on or off.
 
 use llamatron_session::drawing::map::Map;
+use llamatron_session::drawing::toggle_mark;
 use llamatron_strings::legends;
 
 use crate::fields::controls::FieldControl;
@@ -13,7 +14,6 @@ use crate::keybindings::FieldPage as Keys;
 use crate::keys::shown::KeyItem;
 use crate::prelude::*;
 use crate::widgets::controls::label::Label;
-use crate::widgets::controls::toggle_mark::toggle_mark;
 use crate::widgets::Widget;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

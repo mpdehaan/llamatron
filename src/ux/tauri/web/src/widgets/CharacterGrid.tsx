@@ -43,6 +43,8 @@ export function CharacterGrid({ grid, cursor }: { grid: Grid; cursor: UiTargetId
           <Line text={text} spans={spans(line)} />
         </>
       ))}
+      {/* A last line left blank still takes its line, which a box of preformatted text would drop. */}
+      {grid.lines.length > 1 && grid.lines[grid.lines.length - 1] === '' && '\n'}
     </pre>
   );
 }

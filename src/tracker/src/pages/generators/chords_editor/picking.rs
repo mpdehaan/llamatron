@@ -66,9 +66,9 @@ fn shown_numerals(numerals: &str) -> String {
 
 impl ChordsEditor {
     pub(super) fn pick_chord(&self, app: &mut App, index: usize) {
-        use crate::dialogs::chord::{
-            ChordChoice, ChordDialog, ChordDialogOptions, QUALITY_LIST, SCALE_LIST, TENSION_LIST,
-        };
+        use llamatron_session::chord_dialog::{ChordChoice, ChordList, ChordOffer, ChordPicker};
+
+        use crate::dialogs::chord::{ChordDialog, ChordDialogOptions};
         let rows = self.rows(app);
         let current = ChordChoice {
             quality: rows.qualities[index].clone(),
@@ -90,9 +90,9 @@ impl ChordsEditor {
         let mut inversions = vec![None];
         inversions.extend((1..=MAX_PROGRESSION_INVERSION).map(Some));
         let opens_on = match self.edited_row {
-            TENSION_ROW => TENSION_LIST,
-            SCALE_ROW => SCALE_LIST,
-            _ => QUALITY_LIST,
+            TENSION_ROW => ChordList::Tension,
+            SCALE_ROW => ChordList::Scale,
+            _ => ChordList::Quality,
         };
         let where_ = named(
             messages::MSG_CHORD_OF_PROGRESSION,
@@ -108,7 +108,7 @@ impl ChordsEditor {
             name: self.name.clone(),
             edited_row: self.edited_row,
         };
-        let options = ChordDialogOptions {
+        let offer = ChordOffer {
             title: named(
                 messages::MSG_CHORD_DIALOG_TITLE,
                 &[(fill::WHERE, where_.as_str().into())],
@@ -117,8 +117,9 @@ impl ChordsEditor {
             quality_names,
             inversions,
             doublings: None,
-            current,
-            initial_list: opens_on,
+        };
+        let options = ChordDialogOptions {
+            picker: ChordPicker::new(offer, current, opens_on),
             describe: Box::new(move |app: &App, choice: &ChordChoice| {
                 let mut rows = describing_editor.rows(app);
                 rows.qualities[index] = choice.quality.clone();

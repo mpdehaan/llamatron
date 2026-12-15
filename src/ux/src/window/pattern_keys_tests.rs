@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A pattern's steps edited by keys on its Grid tab, on the wizard's song: the cursor put in the drawing and moved,
 //! every row's kind's key making the session's own edit as one undo step, a number typed digit by digit and asked in a
-//! box, a step put in and taken out, and the step playing lit.
+//! box, a step put in and taken out, the step playing lit, and ENTER on the Chord row opening the Chord dialog.
 
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_session::document::Document;
@@ -21,6 +21,7 @@ use crate::description::details::UiPageSection;
 use crate::description::grid::UiGridMark;
 use crate::keys::chords::UiKeyChord;
 use crate::looks::bespoke::pattern::{shown_pattern, UiPatternTab};
+use crate::subwindows::step_dialog::UiStepDialog;
 use crate::window::history::UiHistoryDirection;
 use crate::window::input::{
     UiClickCount, UiGridCell, UiModifiers, UiPointerButton, UiPointerPress, UiUserInput,
@@ -293,4 +294,21 @@ fn is_cursor_at(window: &UiWindow, title: &str, line: u32, column: u32) -> bool 
             span.line == line && (span.column..span.column + span.width).contains(&column)
         })
     })
+}
+
+#[test]
+fn enter_on_the_chord_row_opens_the_chord_dialog() {
+    let (mut window, _) = on_grid();
+    open_every_section(&mut window);
+    for _ in 0..MOST_ROWS {
+        if cursor_row(&window).0 == RowName::Row(PatternRowWords::CHORD) {
+            break;
+        }
+        press(&mut window, &[DOWN_KEY]);
+    }
+    press(&mut window, &[ENTER_KEY]);
+    assert!(
+        matches!(window.step_dialog, Some(UiStepDialog::Chord(_))),
+        "ENTER on the Chord row opens the Chord dialog"
+    );
 }

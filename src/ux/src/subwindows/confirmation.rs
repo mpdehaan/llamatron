@@ -163,14 +163,7 @@ impl UiConfirmation {
     /// The dialog: its title over its lines, the box where it has one, and YES and NO, the cursor on one.
     pub fn subwindow(&self) -> UiSubwindowDescription {
         let look = lines_look(&self.lines);
-        let ids = CONFIRM_BUTTONS.iter().copied().flatten();
-        let mut buttons: Vec<UiBarButton> =
-            ids.filter_map(|id| UiBarButton::of(*id, UiActionStanding::Applies)).collect();
-        if self.text.is_some() {
-            for (button, title) in buttons.iter_mut().zip(TYPING_ANSWERS) {
-                button.title = title.to_string();
-            }
-        }
+        let buttons = if self.text.is_some() { ok_cancel_buttons() } else { answer_buttons() };
         let text_box = self.text.clone().map(|text| UiTextBox {
             target: UiTargetId(BOX_TARGET),
             text,
@@ -204,6 +197,21 @@ impl UiConfirmation {
         }
         is_box
     }
+}
+
+/// YES and NO, as a dialog's buttons.
+fn answer_buttons() -> Vec<UiBarButton> {
+    let ids = CONFIRM_BUTTONS.iter().copied().flatten();
+    ids.filter_map(|id| UiBarButton::of(*id, UiActionStanding::Applies)).collect()
+}
+
+/// YES and NO titled OK and Cancel, as a dialog's buttons where it asks for something typed or picked.
+pub fn ok_cancel_buttons() -> Vec<UiBarButton> {
+    let mut buttons = answer_buttons();
+    for (button, title) in buttons.iter_mut().zip(TYPING_ANSWERS) {
+        button.title = title.to_string();
+    }
+    buttons
 }
 
 /// A dialog telling something, as the tracker's message dialog does: its title over its lines, closed with ESC.

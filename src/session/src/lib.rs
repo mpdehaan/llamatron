@@ -6,9 +6,11 @@
 
 pub mod about;
 pub mod arrange;
+pub mod chord_dialog;
 pub mod constants;
 pub mod document;
 pub mod drawing;
+pub mod keyswitch_dialog;
 pub mod music;
 pub mod pattern_page;
 pub mod playback;

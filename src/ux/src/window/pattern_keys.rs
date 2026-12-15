@@ -18,7 +18,6 @@ use llamatron_session::pattern_page::rows::edits::{
 use llamatron_session::pattern_page::rows::sections::RowSection;
 use llamatron_session::pattern_page::rows::RowName;
 use llamatron_session::pattern_page::{PatternPage, PatternShown, StepsLine};
-use llamatron_strings::text::window::ActionTitle;
 
 use crate::actions::{taking_keys, UiActionOwner};
 use crate::description::details::UiLegendKey;
@@ -226,7 +225,9 @@ impl UiWindow {
             RowQuestion::Statement(statement) => {
                 (statement.title.clone(), statement.current_text())
             }
-            RowQuestion::Chord { .. } => return self.say_not_built(ActionTitle::CHORD),
+            RowQuestion::Chord { opens_on } => {
+                return self.pick_chord(&at.name, at.step, *opens_on)
+            }
         };
         let asked = UiQuestion::Row { at: at.clone(), question: Box::new(question) };
         self.confirm(UiConfirmation::of_question(asked, &title, Vec::new()).with_text(text));

@@ -4,18 +4,24 @@
 //! The piano roll by keys, on a pattern's Roll tab, as the tracker's piano roll takes them: Space and ENTER put a note
 //! of the entry size where the cursor is or take the note there away, `Bksp` takes it away, `[` and `]` shorten and
 //! lengthen it by a step, X splits it at the cursor, the period steps it sharp or flat, the cursor following it, G
-//! grabs it, and E asks the entry size. Each change is one step of the set's history; a refusal is lit in the status.
+//! grabs it, E asks the entry size, H opens the Chord dialog on the note under the cursor and K the Keyswitch dialog.
+//! Each change is one step of the set's history; a refusal is lit in the status.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::pattern::ENTRY_SIZE;
+use llamatron_session::chord_dialog::ChordList;
 use llamatron_session::document::whole_pattern::entry_sizes;
 use llamatron_session::pattern_page::roll::Roll;
 use llamatron_session::pattern_page::roll_edits::RollAct;
 use llamatron_session::playback::realtime::preview::PatternToHear;
+use llamatron_strings::text::errors::ERR_NO_NOTE_ON_STEP;
 use llamatron_strings::text::labels::{MSG_ENTRY_SIZE_LABEL, MSG_SONG_ENTRY_SIZE_CHOICE};
 
 use crate::keys::constants::{BACKSPACE, ENTER, SPACE};
 use crate::looks::bespoke::pattern::{shown_pattern, UiPatternTab};
+use crate::subwindows::chord::UiChordDialog;
+use crate::subwindows::keyswitch::UiKeyswitchDialog;
+use crate::subwindows::step_dialog::UiStepDialog;
 use crate::window::picker::{UiPicker, UiPickerSubject};
 use crate::window::questions::UiQuestion;
 use crate::window::UiWindow;
@@ -30,6 +36,38 @@ pub(crate) fn roll_act_of(key: &str) -> Option<RollAct> {
 }
 
 impl UiWindow {
+    /// H on the Roll: the Chord dialog on the note under the cursor, a note of the entry size put there first, unheard,
+    /// where there is none.
+    pub(crate) fn pick_chord_on_roll(&mut self) {
+        let Some(shown) = shown_pattern(&self.session.document, self.trail.top()) else { return };
+        let target = shown.page(&self.session.document).roll_target();
+        if target.covering.is_none() {
+            let made = self.session.document.make_roll_edit(&shown.name, &target, RollAct::Place);
+            self.finish_pattern_edit(made);
+        }
+        let roll = Roll::of(&self.session.document, &shown.name);
+        if let Some(start) = roll.covering.get(&target.step).copied() {
+            self.pick_chord(&shown.name, start, ChordList::Quality);
+        }
+    }
+
+    /// The Chord dialog on a step of a pattern, its cursor on a list.
+    pub(crate) fn pick_chord(&mut self, pattern: &str, step: usize, opens_on: ChordList) {
+        if let Some(chord) = UiChordDialog::of(&self.session.document, pattern, step, opens_on) {
+            self.open_step_dialog(UiStepDialog::Chord(Box::new(chord)));
+        }
+    }
+
+    /// K on the Roll: the Keyswitch dialog on the note under the cursor; refused where there is none.
+    pub(crate) fn pick_keyswitches_on_roll(&mut self) {
+        let Some(shown) = shown_pattern(&self.session.document, self.trail.top()) else { return };
+        let Some(start) = shown.page(&self.session.document).roll_target().covering else {
+            return self.refuse(ERR_NO_NOTE_ON_STEP.to_string());
+        };
+        let keyswitch = UiKeyswitchDialog::of(&self.session.document, &shown.name, start);
+        self.open_step_dialog(UiStepDialog::Keyswitch(keyswitch));
+    }
+
     /// An act of the piano roll where its cursor is, on the Roll tab, made as one undo step; Sharp or flat's cursor
     /// follows the note to its new pitch.
     pub(crate) fn act_on_roll(&mut self, act: RollAct) {

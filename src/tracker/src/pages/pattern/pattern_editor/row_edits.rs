@@ -3,14 +3,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Makes the rows view's edits in the pattern through the session, and asks for a row's value.
 
-use llamatron_session::pattern_page::rows::edits::{
-    ChordList, RowCell, RowEdit, RowKeys, RowQuestion,
-};
+use llamatron_session::pattern_page::rows::edits::{RowCell, RowEdit, RowKeys, RowQuestion};
 use llamatron_session::pattern_page::rows::statements::StatementQuestion;
 use llamatron_session::pattern_page::rows::RowName;
 
 use super::PatternEditor;
-use crate::dialogs::chord::{QUALITY_LIST, SCALE_LIST, TENSION_LIST};
 use crate::dialogs::{PickerDialog, PickerOption, PromptDialog};
 use crate::keybindings::SectionRow;
 use crate::keys::shown::KeyItem;
@@ -86,12 +83,7 @@ impl PatternEditor {
     fn ask_row(&self, app: &mut App, step: usize, question: RowQuestion) {
         let (title, text) = match &question {
             RowQuestion::Chord { opens_on } => {
-                let list = match opens_on {
-                    ChordList::Quality => QUALITY_LIST,
-                    ChordList::Scale => SCALE_LIST,
-                    ChordList::Tension => TENSION_LIST,
-                };
-                self.pick_chord(app, step, list);
+                self.pick_chord(app, step, *opens_on);
                 return;
             }
             RowQuestion::Statement(statement) if statement.choices.is_some() => {

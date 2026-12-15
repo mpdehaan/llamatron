@@ -117,13 +117,13 @@ pub static ACTIONS: [UiUserAction; 40] = [
         Vec::new()
     }),
     UiUserAction::new(UiActionId::Yes, MSG_YES_BUTTON, &[])
-        .when(|window| present_if(window.has_confirmation()))
+        .when(|window| present_if(window.has_answer()))
         .doing(|window, _| {
             window.answer(UiAnswer::Yes);
             Vec::new()
         }),
     UiUserAction::new(UiActionId::No, MSG_NO_BUTTON, &[])
-        .when(|window| present_if(window.has_confirmation()))
+        .when(|window| present_if(window.has_answer()))
         .doing(|window, _| {
             window.answer(UiAnswer::No);
             Vec::new()

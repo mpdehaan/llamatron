@@ -1,0 +1,151 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The dialogs of a pattern's step, through the real page as a person's keys and pointer reach them, on a pattern's
+//! Roll: H opens the Chord dialog, a click on a quality picks it, a click on a tension flips it, a click on a Borrow
+//! scale row opens its fly-out, which ESC closes alone, and ENTER keeps the chord, which the dialog shows when opened
+//! again; K opens the Keyswitch dialog, a click on a slot flips it, and ENTER writes it. Each is taken back by Undo.
+
+use crate::constants::{
+    CHORD_KEY, CHORD_PICTURE, FLYOUT_PICTURE, KEYSWITCH_KEY, KEYSWITCH_PICTURE, UNDO,
+};
+use crate::roll::drag;
+use crate::tour::{picture_path, UiTour};
+use crate::{UiDoorStep, UiSubwindowShown};
+
+const ENTER_KEY: &str = "Enter";
+const ESCAPE_KEY: &str = "Escape";
+const TAB_KEY: &str = "Tab";
+/// The Chord dialog's title's start, and the Keyswitch dialog's.
+const CHORD_TITLE: &str = "Chord:";
+const KEYSWITCH_TITLE: &str = "Keyswitches:";
+/// The Chord dialog's first list's heading.
+const QUALITY_HEADING: &str = "SELECT QUALITY";
+/// Where the Quality list draws its second row, the first chord symbol's, on a step with none.
+const SECOND_QUALITY: (u32, u32) = (2, 2);
+/// The cursor's mark on its list's row.
+const CURSOR_MARK: char = '\u{276f}';
+/// A switch off and on, a closed Borrow scale row's start, and the fly-out's title's start.
+const OFF_MARK: &str = "\u{25a1}";
+const ON_MARK: &str = "\u{25a3}";
+const CLOSED_CATEGORY: &str = "[ ";
+const FLYOUT_TITLE: &str = "Scale: ";
+/// A character of the dialog's drawing that no row stands on: its heading's first.
+const CORNER: (u32, u32) = (0, 0);
+
+/// A click on a character of the dialog's drawing; the drawing's lines after.
+fn click(tour: &mut UiTour, at: (u32, u32)) -> Vec<String> {
+    drag(tour, at, at)
+}
+
+/// The line and column of the first character of a text in some lines.
+fn found(lines: &[String], text: &str) -> Option<(u32, u32)> {
+    (0..).zip(lines).find_map(|(line, drawn)| {
+        let at = drawn.find(text)?;
+        Some((line, u32::try_from(drawn[..at].chars().count()).ok()?))
+    })
+}
+
+/// Whether a text stands at a character of some lines.
+fn is_at(lines: &[String], (line, column): (u32, u32), text: &str) -> bool {
+    let drawn = lines.get(line as usize).map_or("", String::as_str);
+    drawn.chars().skip(column as usize).collect::<String>().starts_with(text)
+}
+
+/// The title of the dialog open; none where none is.
+fn dialog_title(tour: &mut UiTour) -> Option<String> {
+    let shown: Option<UiSubwindowShown> = tour.ask(&UiDoorStep::Subwindow);
+    shown.map(|shown| shown.title)
+}
+
+/// Whether a dialog whose title begins so is open.
+fn is_open(tour: &mut UiTour, title: &str) -> bool {
+    dialog_title(tour).is_some_and(|shown| shown.starts_with(title))
+}
+
+/// On a pattern's Roll: the Chord dialog by keys and clicks, its chord kept by ENTER, then the Keyswitch dialog's slot
+/// flipped by a click and written by ENTER; both taken back.
+pub(crate) fn the_rolls_chord_and_keyswitch_dialogs_take_keys_and_clicks(tour: &mut UiTour) {
+    tour.press(&[CHORD_KEY]);
+    let title = dialog_title(tour);
+    let is_shown = is_open(tour, CHORD_TITLE);
+    tour.expect(is_shown, format!("H opens no Chord dialog: {title:?}"));
+    let lines = click(tour, CORNER);
+    tour.expect(
+        lines.first().is_some_and(|line| line.contains(QUALITY_HEADING)),
+        format!("{lines:#?}"),
+    );
+    let _: String = tour.ask(&UiDoorStep::Picture { path: picture_path(CHORD_PICTURE) });
+    let lines = click(tour, SECOND_QUALITY);
+    let problem = format!("a click on a quality puts no cursor there: {lines:#?}");
+    tour.expect(is_on_second_quality(&lines), problem);
+    let Some(tension) = found(&lines, OFF_MARK) else {
+        return tour.fault(format!("the Chord dialog draws no tension off: {lines:#?}"));
+    };
+    let lines = click(tour, tension);
+    tour.expect(
+        is_at(&lines, tension, ON_MARK),
+        format!("a click on a tension flips nothing: {lines:#?}"),
+    );
+    a_borrow_scale_row_clicked_opens_its_flyout_which_esc_closes_alone(tour, &lines);
+    tour.press(&[TAB_KEY, ENTER_KEY]);
+    let is_shown = is_open(tour, CHORD_TITLE);
+    tour.expect(!is_shown, "ENTER on Quality leaves the Chord dialog open");
+    tour.press(&[CHORD_KEY]);
+    let lines = click(tour, CORNER);
+    let problem = format!("the Chord dialog opens off the chord kept: {lines:#?}");
+    tour.expect(is_on_second_quality(&lines), problem);
+    tour.press(&[ESCAPE_KEY, UNDO]);
+    the_keyswitch_dialog_takes_a_click_and_enter(tour);
+}
+
+/// Whether the cursor is on the Quality list's second row.
+fn is_on_second_quality(lines: &[String]) -> bool {
+    let line = lines.get(SECOND_QUALITY.0 as usize);
+    line.is_some_and(|line| line.starts_with(CURSOR_MARK))
+}
+
+/// A click on a Borrow scale row opens its fly-out, and ESC closes the fly-out alone.
+fn a_borrow_scale_row_clicked_opens_its_flyout_which_esc_closes_alone(
+    tour: &mut UiTour,
+    lines: &[String],
+) {
+    let Some(category) = found(lines, CLOSED_CATEGORY) else {
+        return tour.fault(format!("the Chord dialog draws no Borrow scale row: {lines:#?}"));
+    };
+    let lines = click(tour, category);
+    tour.expect(
+        found(&lines, FLYOUT_TITLE).is_some(),
+        format!("a click opens no fly-out: {lines:#?}"),
+    );
+    let _: String = tour.ask(&UiDoorStep::Picture { path: picture_path(FLYOUT_PICTURE) });
+    tour.press(&[ESCAPE_KEY]);
+    let is_shown = is_open(tour, CHORD_TITLE);
+    tour.expect(is_shown, "ESC on the fly-out closes the Chord dialog");
+    let lines = click(tour, CORNER);
+    tour.expect(found(&lines, FLYOUT_TITLE).is_none(), "ESC leaves the fly-out open");
+}
+
+/// K opens the Keyswitch dialog; a click flips a slot, ENTER writes it, and the dialog opened again shows it.
+fn the_keyswitch_dialog_takes_a_click_and_enter(tour: &mut UiTour) {
+    tour.press(&[KEYSWITCH_KEY]);
+    let is_shown = is_open(tour, KEYSWITCH_TITLE);
+    tour.expect(is_shown, "K opens no Keyswitch dialog");
+    let lines = click(tour, CORNER);
+    let Some(slot) = found(&lines, OFF_MARK) else {
+        return tour.fault(format!("the Keyswitch dialog draws no slot off: {lines:#?}"));
+    };
+    let lines = click(tour, slot);
+    tour.expect(
+        is_at(&lines, slot, ON_MARK),
+        format!("a click on a slot flips nothing: {lines:#?}"),
+    );
+    let _: String = tour.ask(&UiDoorStep::Picture { path: picture_path(KEYSWITCH_PICTURE) });
+    tour.press(&[ENTER_KEY]);
+    let is_shown = is_open(tour, KEYSWITCH_TITLE);
+    tour.expect(!is_shown, "ENTER leaves the Keyswitch dialog open");
+    tour.press(&[KEYSWITCH_KEY]);
+    let lines = click(tour, CORNER);
+    tour.expect(is_at(&lines, slot, ON_MARK), format!("the slot written is not shown: {lines:#?}"));
+    tour.press(&[ESCAPE_KEY, UNDO]);
+}

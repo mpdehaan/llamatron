@@ -29,6 +29,8 @@ mod menus;
 #[cfg(test)]
 mod roll;
 #[cfg(test)]
+mod step_dialogs;
+#[cfg(test)]
 mod tour;
 #[cfg(test)]
 mod window;

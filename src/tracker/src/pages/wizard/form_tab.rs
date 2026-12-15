@@ -8,6 +8,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_math::Rational;
+use llamatron_session::drawing::toggle_mark;
 use llamatron_session::playback::clock::clock_from_rational;
 use llamatron_song_writing::chart::{Chart, SectionKind};
 use llamatron_song_writing::choices::section::WHO_PLAYS;
@@ -22,7 +23,6 @@ use crate::fields::field::{Clearing, Field};
 use crate::fields::tab_box::{FieldTab, TabColumn};
 use crate::prelude::*;
 use crate::widgets::controls::from_above::InheritedLabel;
-use crate::widgets::controls::toggle_mark::toggle_mark;
 use crate::widgets::controls::tree_node::NodeFigures;
 
 /// The wizard writes every song in four beats a bar.

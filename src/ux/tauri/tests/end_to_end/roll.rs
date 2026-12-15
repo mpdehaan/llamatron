@@ -30,7 +30,7 @@ struct UiDrawingLines {
 }
 
 /// A press on the drawing at a character, let go at another; the drawing's lines after.
-fn drag(tour: &mut UiTour, from: (u32, u32), to: (u32, u32)) -> Vec<String> {
+pub(crate) fn drag(tour: &mut UiTour, from: (u32, u32), to: (u32, u32)) -> Vec<String> {
     let drawn: UiDrawingLines = tour.ask(&UiDoorStep::DragDrawing { from, to });
     drawn.lines
 }

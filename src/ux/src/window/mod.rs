@@ -52,6 +52,8 @@ mod pattern_keys_tests;
 #[cfg(test)]
 mod roll_keys_tests;
 #[cfg(test)]
+mod step_dialog_tests;
+#[cfg(test)]
 mod tests;
 
 use std::sync::Arc;
@@ -97,6 +99,7 @@ use crate::looks::pages::describe_live_page;
 use crate::looks::stress_table::describe_stress_table;
 use crate::subwindows::confirmation::{UiAnswer, UiConfirmation};
 use crate::subwindows::help::UiHelpDialog;
+use crate::subwindows::step_dialog::UiStepDialog;
 use crate::window::arrange_clipboard::UiArrangeClipboard;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::dragging::{sidebar_origin, UiClickedPlace, UiPress, UiPressOrigin};
@@ -144,6 +147,7 @@ pub struct UiWindow {
     picker: Option<UiPicker>,
     help: Option<UiHelpDialog>,
     confirmation: Option<UiConfirmation>,
+    step_dialog: Option<UiStepDialog>,
     notice: UiStatus,
     described: UiDescribedRegions,
     revision: u64,
@@ -184,6 +188,7 @@ impl UiWindow {
             picker: None,
             help: None,
             confirmation: None,
+            step_dialog: None,
             notice: UiStatus::default(),
             described: UiDescribedRegions::default(),
             revision: 0,
@@ -609,6 +614,13 @@ impl UiWindow {
 
     /// Close the topmost thing, one layer at a time: a subwindow, then the page on top, never Arrange.
     pub(crate) fn go_back(&mut self) {
+        if let Some(dialog) = self.step_dialog.as_mut() {
+            if dialog.close_flyout(&mut self.session.document) {
+                self.subwindow = dialog.subwindow(&self.session.document);
+                return;
+            }
+            return self.answer(UiAnswer::No);
+        }
         if self.has_subwindow() {
             self.subwindow = UiSubwindowDescription::Closed;
             self.picker = None;
@@ -738,6 +750,12 @@ impl UiWindow {
         if press.button != UiPointerButton::Main || self.is_second_click_let_be(press) {
             return Vec::new();
         }
+        if let Some(dialog) = self.step_dialog.as_mut() {
+            if dialog.click(&mut self.session.document, press.target, press.cell) {
+                self.subwindow = dialog.subwindow(&self.session.document);
+            }
+            return Vec::new();
+        }
         if let Some(help) = self.help.as_mut() {
             if help.click(press.target) {
                 self.subwindow = help.subwindow();
@@ -836,8 +854,15 @@ impl UiWindow {
         name.unwrap_or_else(|| MSG_NO_FILE_CRUMB.to_string())
     }
 
-    pub(crate) fn has_confirmation(&self) -> bool {
-        self.confirmation.is_some()
+    /// Whether a dialog open takes an answer, YES or NO, OK or Cancel.
+    pub(crate) fn has_answer(&self) -> bool {
+        self.confirmation.is_some() || self.step_dialog.is_some()
+    }
+
+    /// Open a dialog of a pattern's step over the page, the only subwindow.
+    pub(crate) fn open_step_dialog(&mut self, dialog: UiStepDialog) {
+        self.subwindow = dialog.subwindow(&self.session.document);
+        self.step_dialog = Some(dialog);
     }
 
     /// Ask before an action, in a dialog over the page, the only subwindow.
@@ -850,6 +875,14 @@ impl UiWindow {
     /// before, stores the value typed in a field's box, or opens the set file it asks before opening; any other action
     /// is not built yet, as the status says.
     pub(crate) fn answer(&mut self, answer: UiAnswer) {
+        if let Some(dialog) = self.step_dialog.take() {
+            self.subwindow = UiSubwindowDescription::Closed;
+            match dialog.answer(&mut self.session.document, answer) {
+                Ok(()) => self.record_edit(),
+                Err(refusal) => self.refuse(refusal),
+            }
+            return;
+        }
         let Some(confirmation) = self.confirmation.take() else {
             return;
         };
@@ -1140,6 +1173,13 @@ impl UiWindow {
     /// A key in the subwindow open: on Help, the arrows choose its tab; on a picker, Up and Down move its cursor and
     /// ENTER chooses the row under it; nothing in any other.
     fn press_in_subwindow(&mut self, key: &str) -> Vec<UiEngineRequest> {
+        if let Some(dialog) = self.step_dialog.as_mut() {
+            match dialog.press(&mut self.session.document, key) {
+                Some(answer) => self.answer(answer),
+                None => self.subwindow = dialog.subwindow(&self.session.document),
+            }
+            return Vec::new();
+        }
         if let Some(confirmation) = self.confirmation.as_mut() {
             match confirmation.press(key) {
                 Some(answer) => self.answer(answer),
