@@ -152,7 +152,10 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    and docs/EXPORTING.md, DEMOS.md and MIDI_SETUP.md describe commands that are gone until the port rebuilds them;
    the screenshot test is set aside; each legacy_uses.txt line is a gap until the port reaches it; the new
    legacy_uses reading has no test of its own; the export kinds and the silent-instruments warning come back in
-   N3/N4. Next: N1.
+   N3/N4. DONE N1 (run 16, ba9ad8835): the session's Key enum, keys decoded once in the window, Command keys on
+   their actions, Larger Type and Smaller Type (Ctrl++ and Ctrl+- in the keys list, after Glass Color). Decisions
+   1686 to 1689 (the run's D-1 to D-4). Gaps: four unused key names in legends.rs (N12); the type size keys not yet
+   pressed in the running program. Next: N2.
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".
