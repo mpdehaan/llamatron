@@ -11,7 +11,7 @@ use llamatron_model::objects::pattern::munge_table::{
     Munge, MungeAnswer, MungeInput, MungeQuestion, MUNGES,
 };
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
-use llamatron_model::objects::pattern::DIRECTION;
+use llamatron_model::objects::pattern::{DIRECTION, TIME_SIGNATURE};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_session::document::Document;
@@ -197,6 +197,32 @@ fn r_reconfigures_the_direction_a_pattern_plays_its_steps() {
     assert_eq!(set_to, Some(direction));
     assert!(window.session.document.undo().is_some());
     assert_eq!(set(&window), before);
+}
+
+/// Reconfigure's Time signature stores a time signature typed, as the pattern's field stores it, and refuses another
+/// text in the setting's own words, the text in parentheses, nothing changed.
+#[test]
+fn r_types_a_time_signature_refusing_a_text_that_is_none() {
+    let name = melodic_pattern(&wizard_song());
+    let mut window = on_pattern(&name);
+    let (typed, not_one) = ("6/8", "7/9");
+    let label = llamatron_session::document::whole_pattern::Reconfiguration::TimeSignature.label();
+    press(&mut window, &[RECONFIGURE_KEY]);
+    assert!(pick(&mut window, label));
+    type_and_answer(&mut window, typed);
+    let signature = |window: &UiWindow| {
+        let pattern = window.session.document.setlist().pattern(&name).cloned();
+        pattern.and_then(|pattern| pattern.own(&TIME_SIGNATURE)).map(|own| own.to_text())
+    };
+    assert_eq!(signature(&window).as_deref(), Some(typed));
+    let stored = set(&window);
+    press(&mut window, &[RECONFIGURE_KEY]);
+    assert!(pick(&mut window, label));
+    type_and_answer(&mut window, not_one);
+    assert_eq!(set(&window), stored, "nothing changes");
+    let refusal = window.status();
+    assert!(refusal.is_refusal);
+    assert!(refusal.text.contains(&format!("({not_one})")), "{}", refusal.text);
 }
 
 /// O lists the patterns of its kind, and loads the one chosen over the pattern, asking first where it has notes.

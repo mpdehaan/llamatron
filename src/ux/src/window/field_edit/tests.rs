@@ -5,7 +5,7 @@
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::setting::SettingId;
-use llamatron_model::addresses::addressed::SharedRows;
+use llamatron_model::addresses::addressed::{AddressedObject as _, SharedRows};
 use llamatron_model::addresses::TrackRef;
 use llamatron_model::fields::shown_numbers::whole_part;
 use llamatron_model::objects::track;

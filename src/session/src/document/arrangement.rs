@@ -168,24 +168,6 @@ impl Document {
         DeleteQuestion { question, lines: also_deleted(count) }
     }
 
-    /// Renames a scene; refused, nothing changed, for a name that is empty or another scene's.
-    pub fn rename_scene(&mut self, index: usize, new: &str) -> Result<(), String> {
-        let song = self.song();
-        let others: Vec<String> = (0..song.scenes().len())
-            .filter(|other| *other != index)
-            .map(|other| song.scene_name(other))
-            .collect();
-        if let Some(refusal) = name_refusal(new, name_most(), &others) {
-            return Err(refusal);
-        }
-        let mut changed = song.clone();
-        let renamed =
-            changed.scene_mut(index).map(|scene| scene.set(&scene::NAME, Some(new.to_string())));
-        renamed.transpose().map_err(ValueError::into_message)?;
-        self.change_song(|song| *song = changed);
-        Ok(())
-    }
-
     /// Takes a scene out with its clips, to be pasted; refused as a deletion is, and none where the song has no scene
     /// there.
     pub fn cut_scene(
@@ -438,24 +420,8 @@ impl Document {
         }
     }
 
-    pub fn is_muted(&self, name: &str) -> bool {
-        self.song().track(name).is_some_and(|found| found.get(&track::MUTE))
-    }
-
     pub fn is_soloed(&self, name: &str) -> bool {
         self.song().track(name).is_some_and(|found| found.get(&track::SOLO))
-    }
-
-    /// Mutes a track, or unmutes a muted one.
-    pub fn switch_mute(&mut self, name: &str) {
-        let muted = Some(!self.is_muted(name)).filter(|muted| *muted);
-        let name = name.to_string();
-        self.change_song(|song| {
-            if let Some(found) = song.track_mut(&name) {
-                // The program's own value, muted or not, so a refusal is not guarded against.
-                let _ = found.set(&track::MUTE, muted);
-            }
-        });
     }
 
     /// Solos a track, unsoloing every other, as only one track is soloed at a time; or unsolos a soloed one.

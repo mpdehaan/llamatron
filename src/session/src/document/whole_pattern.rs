@@ -1,23 +1,18 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A pattern's page's edits of the whole pattern, for every front end: its size, Reconfigure's choices and settings,
-//! and another pattern loaded over it.
+//! A pattern's page's edits of the whole pattern, for every front end: its size, Reconfigure's choices, and another
+//! pattern loaded over it.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::typed::{typed_length, WholeRange};
-use llamatron_core::editing::value_error::ValueError;
+use llamatron_core::editing::typed::WholeRange;
 use llamatron_math::Rational;
-use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::pattern::notes::scales_of_pattern;
 use llamatron_model::objects::pattern::whole_pattern::other_pattern_names;
 use llamatron_model::objects::pattern::{
-    Pattern, DIRECTION, ENTRY_SIZE, MAX_SCALE_LENGTH, MAX_STEPS, MAX_STEP_SIZE, MIN_SCALE_LENGTH,
-    MIN_STEPS, SCALE_LENGTH, STEP_SIZE, TIME_SIGNATURE,
+    Pattern, ENTRY_SIZE, MAX_SCALE_LENGTH, MAX_STEPS, MIN_SCALE_LENGTH, MIN_STEPS,
 };
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
-use llamatron_model::values::tables::time_signature::{MAX_BEATS, MIN_BEATS, UNITS_LISTED};
-use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::{errors, legends, messages};
 
 use crate::document::Document;
@@ -125,13 +120,6 @@ impl Document {
         })
     }
 
-    /// Sets a pattern's entry size; none gives it back to the song's.
-    pub fn set_entry_size(&mut self, name: &str, size: Option<Rational>) -> Result<(), String> {
-        self.change_pattern(name, |pattern| {
-            pattern.set(&ENTRY_SIZE, size).map_err(ValueError::into_message)
-        })
-    }
-
     /// The patterns that may be loaded over a pattern: the set's others of its kind, by name.
     pub fn patterns_to_load_over(&self, name: &str) -> Vec<String> {
         let kind = self.setlist().pattern(name).map(|pattern| pattern.get(&TRACK_TYPE));
@@ -157,61 +145,6 @@ impl Document {
         let scales = scales_of_pattern(setlist, self.song(), other);
         let scale = scales.first().filter(|_| !is_drum).cloned();
         self.load_over(name, other, scale.as_deref())
-    }
-
-    /// Sets a pattern's step size from text typed, the set's taking over where it is empty.
-    pub fn type_step_size(&mut self, name: &str, text: &str) -> Result<(), String> {
-        let longest = Rational::whole(MAX_STEP_SIZE as i128);
-        let size = match text.trim() {
-            "" => None,
-            typed => Some(typed_length(typed, longest)?),
-        };
-        self.change_pattern(name, |pattern| {
-            pattern.set(&STEP_SIZE, size).map_err(ValueError::into_message)
-        })
-    }
-
-    /// Sets a pattern's time signature from text typed, the song's taking over where it is empty.
-    pub fn type_time_signature(&mut self, name: &str, text: &str) -> Result<(), String> {
-        let text = text.trim();
-        let signature = if text.is_empty() {
-            None
-        } else {
-            let words = [
-                (fill::TEXT, text.into()),
-                (fill::LOWEST, MIN_BEATS.into()),
-                (fill::HIGHEST, MAX_BEATS.into()),
-                (fill::UNITS, UNITS_LISTED.into()),
-            ];
-            let typed = TimeSignature::from_text(text);
-            Some(typed.map_err(|_| named(errors::ERR_TYPED_NOT_A_TIME_SIGNATURE, &words))?)
-        };
-        self.change_pattern(name, |pattern| {
-            pattern.set(&TIME_SIGNATURE, signature).map_err(ValueError::into_message)
-        })
-    }
-
-    /// Sets the way a pattern plays its steps, left out where it is the way a pattern plays when it leaves it out.
-    pub fn set_pattern_direction(
-        &mut self,
-        name: &str,
-        direction: StepDirection,
-    ) -> Result<(), String> {
-        let chosen = Some(direction).filter(|chosen| *chosen != DIRECTION.default_value());
-        self.change_pattern(name, |pattern| {
-            pattern.set(&DIRECTION, chosen).map_err(ValueError::into_message)
-        })
-    }
-
-    /// Sets the length of scale a pattern is written for, any where none.
-    pub fn set_pattern_scale_length(
-        &mut self,
-        name: &str,
-        length: Option<i64>,
-    ) -> Result<(), String> {
-        self.change_pattern(name, |pattern| {
-            pattern.set(&SCALE_LENGTH, length).map_err(ValueError::into_message)
-        })
     }
 }
 

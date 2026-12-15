@@ -11,7 +11,7 @@ use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::plain::{AsPlain, PlainValue};
 use llamatron_core::editing::setting::Wording;
-use llamatron_core::editing::value_error::NearestValueError;
+use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_math::rational::Rational;
 
 use crate::schema::validation::length_up_to;
@@ -95,5 +95,10 @@ impl ValueKind for StepLengthKind {
 
     fn control(&self) -> ControlKind {
         ControlKind::Chosen
+    }
+
+    /// A length typed as a whole number or a fraction; one the kind does not take is refused when it is stored.
+    fn typed(&self, text: &str) -> Result<Rational, ValueError> {
+        Rational::typed(text)
     }
 }

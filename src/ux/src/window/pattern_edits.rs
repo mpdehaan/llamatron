@@ -8,7 +8,11 @@
 //! before replacing notes. A refusal shows in the status; a split's new patterns are named in a dialog.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::word::ClosedSet as _;
+use llamatron_model::addresses::addressed::SettingRows as _;
+use llamatron_model::addresses::PatternRef;
+use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::pattern::munge_table::{
     Munge, MungeAnswer, MungeInput, MungeQuestion,
@@ -102,6 +106,19 @@ impl UiWindow {
             Ok(()) => self.finish_edit(None),
             Err(refusal) => self.refuse(refusal),
         }
+    }
+
+    /// Change a setting of a pattern as its field changes it, through the setting's row, as one undo step; refused in
+    /// the setting's own words, nothing changed.
+    pub(crate) fn edit_pattern_setting(
+        &mut self,
+        name: &str,
+        setting: SettingId,
+        edit: FieldEdit<'_>,
+    ) {
+        let rows = PatternRef { name: name.to_string() };
+        let edited = self.session.document.change_set_in(|scope| rows.edit(scope, setting, edit));
+        self.finish_pattern_edit(edited.map_err(|refusal| refusal_text(&refusal)));
     }
 
     /// Every munge, by its group, the rows of Munge's list.

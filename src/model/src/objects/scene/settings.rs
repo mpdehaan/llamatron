@@ -20,6 +20,7 @@ use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::picker::ResetChoice;
 use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::NearestValueError;
@@ -44,6 +45,7 @@ use crate::objects::choices::shape::{Shape, ShapeSettings};
 use crate::objects::generators::registry::listed_generators;
 use crate::objects::generators::shapes::{shape_entries, shape_settings};
 use crate::objects::groove::choice::GrooveChoice;
+use crate::objects::naming::{name_refusal, MAX_NAME_LENGTH};
 use crate::objects::row_choices::{groove_or_off_choices, scale_choices};
 use crate::objects::setlist::Setlist;
 use crate::objects::song::{self, Song};
@@ -362,6 +364,7 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
         let mut entries = vec![
             ObjectSetting::of(&NAME)
                 .named_apart_from(other_scene_names)
+                .refusing(name_refused)
                 .titled(messages::MSG_RENAME_SCENE_PROMPT.to_string()),
             ObjectSetting::of(&SECTION).none_labeled(marks::MSG_NONE_SHOWN),
             ObjectSetting::of(&REPEAT),
@@ -420,6 +423,14 @@ fn other_scene_names(scene: &Scene, around: &SceneContext<'_>) -> Vec<String> {
     let own = scene.own(&NAME);
     let names = around.song.scenes().iter().filter_map(|other| other.own(&NAME));
     names.filter(|name| Some(name) != own.as_ref()).collect()
+}
+
+/// Why a scene may not take a name typed: it is empty, too long or another scene's; none for a name it may take, or for
+/// the name left out.
+fn name_refused(scene: &Scene, around: &SceneContext<'_>, name: &PlainValue) -> Option<Refused> {
+    let typed = name.choice_text()?;
+    let most = usize::try_from(MAX_NAME_LENGTH).unwrap_or_default();
+    name_refusal(&typed, most, &other_scene_names(scene, around)).map(Refused::said)
 }
 
 fn scales(_scene: &Scene, around: &SceneContext<'_>) -> Vec<LabeledChoice> {

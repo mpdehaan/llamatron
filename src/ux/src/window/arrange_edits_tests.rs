@@ -4,10 +4,10 @@
 //! Arrange's edits by keys on the wizard's song, each read back from the set and undone as one step.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_model::objects::clip;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track_type::TrackType;
+use llamatron_model::objects::{clip, track};
 use llamatron_session::document::arrangement::CopiedPatterns;
 use llamatron_session::input::key::Key;
 use llamatron_session::testing::fixtures;
@@ -412,9 +412,13 @@ fn m_mutes_and_s_solos_one_track_at_a_time_each_an_undo_step() {
     let before = set(&window);
     let tracks = shown_tracks(&window);
     put(&mut window, UiCursorPlace::TrackHeader(tracks[0].clone()));
-    let was_muted = window.session.document.is_muted(&tracks[0]);
+    let is_muted = |window: &UiWindow| {
+        let song = window.session.document.song();
+        song.track(&tracks[0]).is_some_and(|found| found.get(&track::MUTE))
+    };
+    let was_muted = is_muted(&window);
     press(&mut window, &[MUTE_KEY]);
-    assert_ne!(window.session.document.is_muted(&tracks[0]), was_muted, "M mutes or unmutes");
+    assert_ne!(is_muted(&window), was_muted, "M mutes or unmutes");
     undo_to(&mut window, &before);
     press(&mut window, &[SOLO_KEY]);
     let place = cell(&window, 0, &tracks[1]);

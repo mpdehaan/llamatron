@@ -114,4 +114,8 @@ impl AsPlain for TimeSignature {
             _ => None,
         }
     }
+
+    fn typed(text: &str) -> Result<TimeSignature, ValueError> {
+        TimeSignature::from_text(text)
+    }
 }

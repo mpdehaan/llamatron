@@ -6,8 +6,14 @@
 //! tracks muted and soloed. A question the tracker asks in a dialog is a subwindow over the glass; a refusal shows in
 //! the status, or in a subwindow where the tracker's is a dialog. The Edit menu's edits are in `arrange_clipboard`.
 
+use llamatron_core::data::Data;
+use llamatron_core::editing::refused::Refused;
+use llamatron_model::addresses::addressed::SettingRows as _;
+use llamatron_model::addresses::{SceneRef, TrackRef};
+use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::track_type::TrackType;
+use llamatron_model::objects::{scene, track};
 use llamatron_session::document::arrangement::DeleteQuestion;
 use llamatron_session::document::clip_slots::ArrangeCell;
 use llamatron_strings::named;
@@ -22,6 +28,7 @@ use llamatron_strings::text::messages::{
 use crate::description::page::UiPageDescription;
 use crate::subwindows::confirmation::{telling, UiConfirmation};
 use crate::window::cursor_place::UiCursorPlace;
+use crate::window::field_edit::refusal_text;
 use crate::window::page_address::UiPageAddress;
 use crate::window::picker::{UiPicker, UiPickerSubject};
 use crate::window::questions::UiQuestion;
@@ -223,11 +230,14 @@ impl UiWindow {
         self.finish_edit(None);
     }
 
-    /// Mute, or unmute, the track of the column the cursor is in.
+    /// Mute, or unmute, the track of the column the cursor is in, as its Mute field does.
     pub(crate) fn switch_mute(&mut self) {
-        if let Some(track) = self.cursor_track() {
-            self.session.document.switch_mute(&track);
-            self.finish_edit(None);
+        let Some(name) = self.cursor_track() else { return };
+        let rows = TrackRef { name };
+        let document = &mut self.session.document;
+        match document.change_set_in(|scope| rows.edit(scope, track::MUTE.id(), FieldEdit::Flip)) {
+            Ok(()) => self.finish_edit(None),
+            Err(refusal) => self.refuse(refusal_text(&refusal)),
         }
     }
 
@@ -332,9 +342,16 @@ impl UiWindow {
         if self.session.document.song().scene_name(scene) == new {
             return;
         }
-        match self.session.document.rename_scene(scene, new) {
+        match self.store_scene_name(scene, new) {
             Ok(()) => self.finish_edit(Some(UiCursorPlace::SceneHeader(new.to_string()))),
-            Err(problem) => self.refuse(problem),
+            Err(refusal) => self.refuse(refusal_text(&refusal)),
         }
+    }
+
+    /// Store a scene's name through its Name setting; refused, nothing changed, where the setting refuses it.
+    pub(crate) fn store_scene_name(&mut self, scene: usize, new: &str) -> Result<(), Refused> {
+        let rows = SceneRef { index: scene };
+        let name = Some(Data::text(new));
+        self.session.document.change_set_in(|edited| rows.write(edited, scene::NAME.id(), name))
     }
 }

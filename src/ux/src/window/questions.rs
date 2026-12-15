@@ -6,9 +6,11 @@
 
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_model::addresses::sound_resets::SoundReset;
+use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::pattern::munge_table::{MungeAnswer, NumberQuestion};
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
+use llamatron_model::objects::pattern::{DIRECTION, SCALE_LENGTH, STEP_SIZE, TIME_SIGNATURE};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_session::document::arrangement::CopiedPatterns;
 use llamatron_session::document::clip_slots::ArrangeCell;
@@ -186,23 +188,22 @@ impl UiWindow {
             }
             (UiQuestion::Reconfigure(target), UiReply::Row(row)) => self.reconfigure(&target, *row),
             (UiQuestion::StepSize(name), UiReply::Yes(text)) => {
-                let typed = self.session.document.type_step_size(&name, text);
-                self.finish_pattern_edit(typed);
+                self.edit_pattern_setting(&name, STEP_SIZE.id(), FieldEdit::Type(text));
             }
             (UiQuestion::TimeSignature(name), UiReply::Yes(text)) => {
-                let typed = self.session.document.type_time_signature(&name, text);
-                self.finish_pattern_edit(typed);
+                self.edit_pattern_setting(&name, TIME_SIGNATURE.id(), FieldEdit::Type(text));
             }
             (UiQuestion::Direction(name), UiReply::Row(row)) => {
                 if let Some(direction) = StepDirection::ALL.get(*row) {
-                    let set = self.session.document.set_pattern_direction(&name, *direction);
-                    self.finish_pattern_edit(set);
+                    let chosen = FieldEdit::Choose(Some(direction.word()));
+                    self.edit_pattern_setting(&name, DIRECTION.id(), chosen);
                 }
             }
             (UiQuestion::ScaleLength(name), UiReply::Row(row)) => {
                 let length = row.checked_sub(1).and_then(|at| scale_lengths().get(at).copied());
-                let set = self.session.document.set_pattern_scale_length(&name, length);
-                self.finish_pattern_edit(set);
+                let typed = length.map(|length| length.to_string());
+                let edit = typed.as_deref().map_or(FieldEdit::Choose(None), FieldEdit::Type);
+                self.edit_pattern_setting(&name, SCALE_LENGTH.id(), edit);
             }
             (UiQuestion::LoadOver(name), UiReply::Row(row)) => self.choose_load_over(&name, *row),
             (UiQuestion::ConfirmLoadOver { name, other }, UiReply::Yes(_)) => {

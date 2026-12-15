@@ -8,17 +8,13 @@
 //! renaming what the page shows. Each action is one step of the set's history; a refusal is lit in the status and the
 //! value kept.
 
-use llamatron_core::data::Data;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::picker::EndBehavior;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
-use llamatron_model::addresses::addressed::AddressedObject as _;
-use llamatron_model::addresses::SceneRef;
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::fields::shown_numbers::numbered;
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::scene;
 use llamatron_session::document::history::Renames;
 use llamatron_session::document::{Document, GestureStart};
 use llamatron_strings::named;
@@ -352,10 +348,7 @@ impl UiWindow {
         match self.trail.top().address.clone() {
             UiPageAddress::Scene { scene } if scene != new => {
                 let index = self.scene_index(&scene).ok_or_else(|| Refused::said(scene.clone()))?;
-                let held = SceneRef { index };
-                let name = Some(Data::text(new));
-                let document = &mut self.session.document;
-                document.change_set_in(|edited| held.write(edited, scene::NAME.id(), name))?;
+                self.store_scene_name(index, new)?;
                 let renamed = self.session.document.song().scene_name(index);
                 self.trail.top_mut().address = UiPageAddress::Scene { scene: renamed };
                 Ok(())

@@ -8,6 +8,7 @@
 //! Each change is one step of the set's history; a refusal is lit in the status.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::objects::pattern::ENTRY_SIZE;
 use llamatron_session::chord_dialog::ChordList;
 use llamatron_session::document::whole_pattern::entry_sizes;
@@ -117,8 +118,8 @@ impl UiWindow {
 
     /// The entry size chosen by its row: the song's, else one of the sizes.
     pub(crate) fn choose_entry_size(&mut self, name: &str, row: usize) {
-        let size = row.checked_sub(1).and_then(|at| entry_sizes().get(at).copied());
-        let set = self.session.document.set_entry_size(name, size);
-        self.finish_pattern_edit(set);
+        let size = row.checked_sub(1).and_then(|at| entry_sizes().get(at).map(ToString::to_string));
+        let chosen = FieldEdit::Choose(size.as_deref());
+        self.edit_pattern_setting(name, ENTRY_SIZE.id(), chosen);
     }
 }
