@@ -221,7 +221,7 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    is not the same as the object ID." The model gives each track and scene a display name: the plain name, or
    "name (n)" when another of its kind in the song shares the name, n its place in order of appearance; used wherever
    a track or scene name is shown or typed, by one function; the Generators page's track fields stay text boxes. 1736
-   (the bare shared name typed) is open with the user.
+   A: a bare name two or more share, typed, is refused, the message naming the choices ("foo (1)" or "foo (2)").
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".
