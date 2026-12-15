@@ -239,7 +239,9 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    under `.sidebar`), so its "one click on a row just after a mode changes shows its page" test protects nothing: fix
    the test with N3's first batch; Setlist::free_name beside new_name (they count differently; merging could change
    exports: N12); move_onto's false for two kinds; Arrange's cut functions turn Refused into text (N3). Next: N3's
-   step 3.
+   step 3. The user: string case labels in the page's TypeScript (41 in end_to_end/door.ts, 3 in
+   widgets/FieldRow.tsx, 3 in looks/Look.tsx) break "a number or name used as a value is a named constant": each
+   declared once (from the generated types where it names a Rust variant), fixed in run 25's batch.
    Where the scans' items go (coordinator's order): 1714's track rename with H4; 1714's General MIDI channel rule,
    1714's scene_notes and 1708's PlayableSong steps with N4 (playback and exporters); 1704 and 1707 (closed sets as
    one table: chord kinds, GuitarStroke, every ClosedSet, statement operators) and 1714's row kinds with N5; 1708's
