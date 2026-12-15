@@ -224,7 +224,9 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    A: a bare name two or more share, typed, is refused, the message naming the choices ("foo (1)" or "foo (2)"). The
    user then: "I think with scene and track selections using a sorted picker is in fact appropriate": choosing a track
    or scene is a picker of display names (run 21's pickers stay). 1737 B (the user): "show them in the order things
-   appear in arrange, for both scenes and tracks": tracks in Arrange's column order, scenes in its row order.
+   appear in arrange, for both scenes and tracks": tracks in Arrange's column order, scenes in its row order. 1738 A:
+   the hidden stored ids stay (not the list index, which would need every reference renumbered on each insert,
+   delete and move).
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".
