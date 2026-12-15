@@ -116,7 +116,11 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    is a source of parts, not a template. A Fable design of the target crate structure (model, a playback crate, the
    session, the view; scratch/reviews/architecture_design.md) comes to the user before anything moves; S0 and S1
    continue; S3 to S9 wait and are rewritten from the design. Judged by clear responsibilities and no duplication,
-   never by line growth.
+   never by line growth. Coordinator's decisions: 1643 (the navigation state is its own type with its own methods,
+   owned by the session); 1644 (the key enum is made in the session, so it moves once; the model's command enum with
+   its titles lands before the prompts); 1645 (the first commits converting edits fix how munges, Reconfigure and the
+   list edits are defined, H2 to H4, before their prompts are declared). The design: scratch/reviews/architecture_design.md
+   (steps N0 to N12), waiting on the user.
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".
