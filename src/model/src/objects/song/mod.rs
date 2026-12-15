@@ -15,6 +15,7 @@ mod grabs;
 pub mod settings;
 #[cfg(test)]
 mod tests;
+pub mod track_adding;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;

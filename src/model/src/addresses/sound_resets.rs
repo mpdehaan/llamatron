@@ -1,13 +1,16 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What Reset part puts back as its type starts: the part of a sound a field belongs to, by what the field's rows
-//! change, named as the question before it names it.
+//! Reset part as an operation: what it puts back as its type starts, the part of a sound a field belongs to, by what
+//! the field's rows change, named as the question before it names it.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
+use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_strings::text::fill;
-use llamatron_strings::{named, synths};
+use llamatron_strings::text::window::ActionTitle;
+use llamatron_strings::{messages, named, synths};
 use llamatron_synthesis::constants::spec::{self, EFFECT, EFFECTS, KIT_VOICES, LFOS, OSCILLATORS};
 use llamatron_synthesis::effects::text::MSG_EFFECT_BLOCK_LABEL;
 use llamatron_synthesis::synth::sound::{part_type_setting, settings, VOICE_PARTS};
@@ -15,8 +18,15 @@ use llamatron_synthesis::synth::text::MSG_PART_HEADINGS;
 
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::sound_addresses::{kit_of, plays_a_kit, voice_name, SoundOwner, VoicePlace};
+use crate::commands::operation::{Operation, Request, Target};
+use crate::commands::outcome::{FocusAfter, Outcome};
+use crate::commands::prompt::Prompt;
 use crate::objects::instrument::sound::Sound;
 use crate::objects::setlist::shown::named_in;
+
+/// Reset part: asked first, naming the part, then the part put back as its type starts.
+pub static RESET_PART: Operation =
+    Operation::new(ActionTitle::RESET_PART, reset_prompt, apply_reset);
 
 /// What a reset puts back: a part of the voice in a slot of its own, a kit's voice, or an item of one of the sound's
 /// lists. Voices and items are counted from 1.
@@ -112,9 +122,41 @@ impl SoundReset {
     }
 
     /// Puts the part back in the set being edited, or says why the owner refused it.
-    pub fn reset_in(&self, edited: &mut EditScope<'_>) -> Result<(), String> {
+    fn reset_in(&self, edited: &mut EditScope<'_>) -> Result<(), String> {
         self.owner.change_in(edited, |sound| Some(Ok(self.target.reset(&sound))))
     }
+}
+
+/// The part a request puts back.
+fn reset(request: &Request) -> Option<&SoundReset> {
+    match &request.target {
+        Target::Reset(reset) => Some(reset),
+        _ => None,
+    }
+}
+
+/// Asked once, naming the part.
+fn reset_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Prompt>, Refused> {
+    let Some(reset) = reset(request).filter(|_| request.answers.is_empty()) else {
+        return Ok(None);
+    };
+    let what = reset.name(scope);
+    Ok(Some(Prompt::confirm(named(messages::MSG_RESET_QUESTION, &[(fill::WHAT, what.into())]))))
+}
+
+/// The part put back as its type starts, the cursor on a kit's voice following its name; refused, nothing changed,
+/// where the owner refuses it.
+fn apply_reset(
+    scope: &mut EditScope<'_>,
+    request: &Request,
+    _: &mut MersenneTwister,
+) -> Result<Outcome, Refused> {
+    let Some(reset) = reset(request) else { return Ok(Outcome::default()) };
+    reset.reset_in(scope).map_err(Refused::said)?;
+    Ok(match reset.target {
+        ResetTarget::Voice(number) => Outcome::at(FocusAfter::Voice(number)),
+        _ => Outcome::default(),
+    })
 }
 
 /// The settings that a part's tab shows and the sound stores beside the part, each with its part.

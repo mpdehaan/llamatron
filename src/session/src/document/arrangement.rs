@@ -5,10 +5,8 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::ids::{SceneId, TrackId};
-use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::naming::{new_name, new_track_name};
-use llamatron_model::objects::song::{NewTrack, Song};
-use llamatron_model::objects::track_type::TrackType;
+use llamatron_model::objects::naming::new_name;
+use llamatron_model::objects::song::Song;
 use llamatron_model::objects::{scene, track};
 use llamatron_strings::names;
 
@@ -38,35 +36,6 @@ impl Document {
         let mut added = SceneId::default();
         self.change_song(|song| added = song.add_scene(index, &name));
         added
-    }
-
-    /// Adds a new track at its place playing its kind's starting instrument; its id.
-    pub fn add_track(&mut self, track: &NewTrack<'_>) -> Result<TrackId, String> {
-        let song = self.current_song_name().to_string();
-        let instrument = Instrument::starting(track.kind);
-        let mut changed = self.setlist().clone();
-        let mut added = None;
-        if let Some(held) = changed.song_mut(&song) {
-            added = Some(held.add_track(track, instrument));
-        }
-        changed.check_references()?;
-        self.change_set(|setlist| *setlist = changed);
-        Ok(added.unwrap_or_default())
-    }
-
-    /// Adds a new track of a kind at a place in the file's order, at the end where none is given; its id.
-    pub fn insert_track(
-        &mut self,
-        kind: TrackType,
-        place: Option<usize>,
-    ) -> Result<TrackId, String> {
-        let word = if kind.is_drum() {
-            names::MSG_NEW_DRUM_TRACK_WORD
-        } else {
-            names::MSG_NEW_MAIN_TRACK_WORD
-        };
-        let name = new_track_name(word, &self.song().track_names());
-        self.add_track(&NewTrack { name: &name, place, kind })
     }
 
     pub fn is_soloed(&self, id: TrackId) -> bool {

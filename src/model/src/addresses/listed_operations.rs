@@ -139,7 +139,7 @@ fn delete_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Promp
             let Some(item) = place.listed_item() else { return Ok(None) };
             arranged_question(song, &item, *is_playing)?
         }
-        Target::Song | Target::Pattern(_) | Target::Paste { .. } => return Ok(None),
+        _ => return Ok(None),
     };
     Ok(Some(Prompt::Confirm { title, lines }))
 }
@@ -247,7 +247,7 @@ fn apply_delete(
     let focus_after = match &request.target {
         Target::Listed { item, .. } => delete_item(scope, item)?,
         Target::Arranged { place, is_playing } => take_out(scope, *place, *is_playing)?,
-        Target::Song | Target::Pattern(_) | Target::Paste { .. } => None,
+        _ => None,
     };
     Ok(Outcome { focus_after, ..Outcome::default() })
 }

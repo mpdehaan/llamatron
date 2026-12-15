@@ -14,12 +14,10 @@ use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::song::fracture::FRACTURE;
+use llamatron_model::objects::song::track_adding::ADD_TRACK;
 use llamatron_model::objects::track;
-use llamatron_model::objects::track_type::TrackType;
 use llamatron_session::document::clip_slots::ArrangeCell;
-use llamatron_strings::text::messages::{
-    MSG_NEW_DRUM_TRACK_TITLE, MSG_NEW_PATTERN_CHOICE, MSG_PATTERN_FOR_CLIP_TITLE,
-};
+use llamatron_strings::text::messages::{MSG_NEW_PATTERN_CHOICE, MSG_PATTERN_FOR_CLIP_TITLE};
 
 use crate::description::page::UiPageDescription;
 use crate::window::arrange_clipboard::arranged;
@@ -112,27 +110,17 @@ impl UiWindow {
     /// Add a track: after the track whose header the cursor is on, or last from a group's `+`; among the drum tracks,
     /// after asking whether it is a drum or a kit.
     pub(crate) fn insert_track(&mut self) {
-        let (is_drums, place) = match self.arrange_place() {
-            Some(UiCursorPlace::AddTrack { is_drums }) => (is_drums, None),
+        let target = match self.arrange_place() {
+            Some(UiCursorPlace::AddTrack { is_drums }) => {
+                Target::NewTrack { after: None, is_drums }
+            }
             Some(UiCursorPlace::TrackHeader(track)) => {
                 let is_drums = self.session.document.song().track_type(track).is_drum();
-                (is_drums, self.session.document.song().place_after_track(track))
+                Target::NewTrack { after: Some(track), is_drums }
             }
             _ => return,
         };
-        if is_drums {
-            let rows = TrackType::DRUM_KINDS.map(|kind| kind.label().to_string()).to_vec();
-            self.ask_choice(UiQuestion::DrumKind(place), MSG_NEW_DRUM_TRACK_TITLE, rows);
-        } else {
-            self.insert_track_of_kind(TrackType::Normal, place);
-        }
-    }
-
-    pub(crate) fn insert_track_of_kind(&mut self, kind: TrackType, place: Option<usize>) {
-        match self.session.document.insert_track(kind, place) {
-            Ok(added) => self.finish_edit(Some(UiCursorPlace::TrackHeader(added))),
-            Err(problem) => self.refuse(problem),
-        }
+        self.run_operation(&ADD_TRACK, Request::new(target));
     }
 
     /// The track or scene whose header Arrange's cursor is on.

@@ -18,7 +18,8 @@ pub struct Outcome {
 
 /// Where the focus goes after an operation: a step of the pattern it changed, counted from 0, so that it stays on the
 /// same note; the top of the pattern's rows, where it replaced them all; a scene's or a track's header on Arrange; the
-/// song's own cell there, where no track is left; or a row of the sidebar's list, by its item's name.
+/// song's own cell there, where no track is left; a row of the sidebar's list, by its item's name; or a kit's voice,
+/// counted from 1, by its name as it now stands.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FocusAfter {
     Step(usize),
@@ -27,6 +28,7 @@ pub enum FocusAfter {
     Track(TrackId),
     Song,
     SidebarRow(String),
+    Voice(usize),
 }
 
 /// An item of a section of the set renamed: its section, its old name and its new one.

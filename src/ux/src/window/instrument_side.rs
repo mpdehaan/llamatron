@@ -6,18 +6,14 @@
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::addresses::sound_addresses::{voice_name, SoundOwner};
-use llamatron_model::addresses::sound_resets::{ResetTarget, SoundReset};
+use llamatron_model::addresses::sound_resets::{ResetTarget, SoundReset, RESET_PART};
+use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_session::document::sound_tabs::SoundPage;
-use llamatron_strings::messages::MSG_RESET_QUESTION;
-use llamatron_strings::named;
-use llamatron_strings::text::fill;
 
 use crate::description::details::UiFieldEdit;
-use crate::subwindows::confirmation::UiConfirmation;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::page_address::UiPageAddress;
-use crate::window::questions::UiQuestion;
 use crate::window::UiWindow;
 
 impl UiWindow {
@@ -46,7 +42,7 @@ impl UiWindow {
     }
 
     /// Put the cursor on a voice's name as the kit now calls it, where the cursor is on a field.
-    fn follow_voice_name(&mut self, number: usize) {
+    pub(in crate::window) fn follow_voice_name(&mut self, number: usize) {
         let Some(key) = self.shown_instrument() else {
             return;
         };
@@ -77,28 +73,10 @@ impl UiWindow {
         reset.offered(self.session.document.scope())
     }
 
-    /// Ask before putting back the part under the cursor, as the tracker's question names it.
+    /// Put back the part under the cursor as its type starts, after asking.
     pub(crate) fn ask_reset_part(&mut self) {
-        let Some(reset) = self.reset_under_cursor() else {
-            return;
-        };
-        let what = reset.name(self.session.document.scope());
-        let title = named(MSG_RESET_QUESTION, &[(fill::WHAT, what.as_str().into())]);
-        self.confirm(UiConfirmation::of_question(UiQuestion::ResetPart(reset), &title, Vec::new()));
-    }
-
-    /// Put a part back as its type starts, one step of the set's history, the cursor on a kit's voice's name following
-    /// it.
-    pub(crate) fn reset_part(&mut self, reset: &SoundReset) {
-        let document = &mut self.session.document;
-        match document.change_set_in(|edited| reset.reset_in(edited)) {
-            Ok(()) => {
-                document.record_edit();
-                if let ResetTarget::Voice(number) = reset.target {
-                    self.follow_voice_name(number);
-                }
-            }
-            Err(refusal) => self.refuse(refusal),
+        if let Some(reset) = self.reset_under_cursor() {
+            self.run_operation(&RESET_PART, Request::new(Target::Reset(reset)));
         }
     }
 }

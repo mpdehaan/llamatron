@@ -9,14 +9,17 @@ use llamatron_math::mersenne_twister::MersenneTwister;
 
 use crate::addresses::listed_item::ListedItem;
 use crate::addresses::scope::{EditScope, ReadScope};
+use crate::addresses::sound_resets::SoundReset;
 use crate::commands::outcome::Outcome;
 use crate::commands::prompt::{Answer, Prompt};
+use crate::objects::ids::TrackId;
 use crate::objects::pattern::whole_pattern::WholePattern;
 use crate::objects::song::clipboard::{ArrangeItem, ArrangePlace, Taking};
 
 /// What an operation acts on: the current song; a pattern as its page stands, the cursor on a step; what Arrange's
 /// cursor is on, with whether the song is playing; a place on Arrange to paste what the clipboard holds, with how it
-/// came there; or an item a list shows, with whether the song is playing.
+/// came there; an item a list shows, with whether the song is playing; the place of a new track, after a track or last,
+/// with whether it goes among the drums; or a part of a sound to put back.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Target {
     Song,
@@ -24,6 +27,8 @@ pub enum Target {
     Arranged { place: ArrangePlace, is_playing: bool },
     Paste { item: ArrangeItem, taking: Taking, after: ArrangePlace },
     Listed { item: ListedItem, is_playing: bool },
+    NewTrack { after: Option<TrackId>, is_drums: bool },
+    Reset(SoundReset),
 }
 
 /// An operation asked of a target, with the answers its prompts were given so far.

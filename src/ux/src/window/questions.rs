@@ -4,9 +4,7 @@
 //! The questions an edit asks before it is made, in a picker or a confirmation over the glass, and what each answer
 //! goes on to do: the row chosen, or YES with the text typed in the box.
 
-use llamatron_model::addresses::sound_resets::SoundReset;
 use llamatron_model::objects::ids::TrackId;
-use llamatron_model::objects::track_type::TrackType;
 use llamatron_session::document::clip_slots::ArrangeCell;
 use llamatron_session::pattern_page::rows::edits::RowQuestion;
 use llamatron_session::prompts::Reply;
@@ -17,14 +15,12 @@ use crate::window::arrange_edits::UiAfterPattern;
 use crate::window::page_lists::UiAddedPattern;
 use crate::window::UiWindow;
 
-/// A question an edit asks, with what it acts on: whether a track added among the drums is a drum or a kit (and its
-/// place), a new clip's pattern, the prompt the session's operation waits on (by its
-/// command's title), a new song's name, and Save's questions before a copy and before
-/// writing over a file changed elsewhere, Reset part's before it puts a part of a sound back, and a pattern's step's row's
-/// number, length or statement's part, its entry size and a kit's lane's number.
+/// A question an edit asks, with what it acts on: a new clip's pattern, the prompt the session's operation waits on
+/// (by its command's title), a new song's name, and Save's questions before a copy and before writing over a file
+/// changed elsewhere, and a pattern's step's row's number, length or statement's part, its entry size and a kit's
+/// lane's number.
 #[derive(Clone, Debug, PartialEq)]
 pub enum UiQuestion {
-    DrumKind(Option<usize>),
     ClipPattern { scene: usize, track: TrackId, after: UiAfterPattern },
     Prompt(&'static str),
     NewSong,
@@ -32,7 +28,6 @@ pub enum UiQuestion {
     Overwrite,
     Quit,
     NewSet,
-    ResetPart(SoundReset),
     PatternSource { scene: usize, track: TrackId },
     ExistingPattern { scene: usize, track: TrackId, names: Vec<String> },
     NewClipPattern { scene: usize, track: TrackId },
@@ -53,7 +48,6 @@ impl UiQuestion {
     /// The title of the action that asks it.
     pub fn action(&self) -> &'static str {
         match self {
-            UiQuestion::DrumKind(_) => ActionTitle::ADD_TRACK,
             UiQuestion::ClipPattern { .. } => ActionTitle::ADD_CLIP,
             UiQuestion::Prompt(title) => title,
             UiQuestion::Row { .. } => ActionTitle::OK,
@@ -63,7 +57,6 @@ impl UiQuestion {
             UiQuestion::SaveCopy | UiQuestion::Overwrite => PageName::SAVE,
             UiQuestion::Quit => PageName::QUIT,
             UiQuestion::NewSet => MSG_NEW_SET_BUTTON,
-            UiQuestion::ResetPart(_) => ActionTitle::RESET_PART,
             UiQuestion::PatternSource { .. }
             | UiQuestion::ExistingPattern { .. }
             | UiQuestion::NewClipPattern { .. } => ActionTitle::ADD_PATTERN,
@@ -81,11 +74,6 @@ impl UiWindow {
     /// Do what an answer to a question goes on to do; an answer a question does not take does nothing.
     pub(crate) fn reply(&mut self, question: UiQuestion, reply: &UiReply<'_>) {
         match (question, reply) {
-            (UiQuestion::DrumKind(place), UiReply::Row(row)) => {
-                if let Some(kind) = TrackType::DRUM_KINDS.get(*row) {
-                    self.insert_track_of_kind(*kind, place);
-                }
-            }
             (UiQuestion::ClipPattern { scene, track, after }, UiReply::Row(row)) => {
                 self.add_clip(ArrangeCell { scene, track }, *row, after);
             }
@@ -94,7 +82,6 @@ impl UiWindow {
             (UiQuestion::Overwrite, UiReply::Yes(_)) => self.write_in_place(),
             (UiQuestion::Quit, UiReply::Row(row)) => self.answer_quit(*row),
             (UiQuestion::NewSet, UiReply::Yes(_)) => self.start_new_set(),
-            (UiQuestion::ResetPart(reset), UiReply::Yes(_)) => self.reset_part(&reset),
             (UiQuestion::PatternSource { scene, track }, UiReply::Row(row)) => {
                 self.ask_added_pattern(scene, track, *row);
             }

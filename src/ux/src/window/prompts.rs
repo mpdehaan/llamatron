@@ -93,17 +93,21 @@ impl UiWindow {
     }
 
     /// The cursor put where an operation's outcome puts it: on a step or the rows' top of the pattern shown, a header
-    /// or the song's own cell on Arrange, or a row of the sidebar's list.
+    /// or the song's own cell on Arrange, a row of the sidebar's list, or the name of a kit's voice.
     fn focus(&mut self, focus_after: FocusAfter) {
-        let visit = self.trail.top_mut();
-        match focus_after {
-            FocusAfter::Step(step) => visit.pattern.go_to_step(step),
-            FocusAfter::Top => visit.pattern.go_to_top(),
-            FocusAfter::Scene(scene) => visit.cursor = Some(UiCursorPlace::SceneHeader(scene)),
-            FocusAfter::Track(track) => visit.cursor = Some(UiCursorPlace::TrackHeader(track)),
-            FocusAfter::Song => visit.cursor = Some(UiCursorPlace::Corner),
-            FocusAfter::SidebarRow(name) => self.sidebar.cursor = Some(UiCursorPlace::Row(name)),
-        }
+        let page_cursor = match focus_after {
+            FocusAfter::Step(step) => return self.trail.top_mut().pattern.go_to_step(step),
+            FocusAfter::Top => return self.trail.top_mut().pattern.go_to_top(),
+            FocusAfter::Scene(scene) => UiCursorPlace::SceneHeader(scene),
+            FocusAfter::Track(track) => UiCursorPlace::TrackHeader(track),
+            FocusAfter::Song => UiCursorPlace::Corner,
+            FocusAfter::SidebarRow(name) => {
+                self.sidebar.cursor = Some(UiCursorPlace::Row(name));
+                return;
+            }
+            FocusAfter::Voice(number) => return self.follow_voice_name(number),
+        };
+        self.trail.top_mut().cursor = Some(page_cursor);
     }
 
     /// A dialog telling something under its title, in place of any subwindow open, which ESC closes.
