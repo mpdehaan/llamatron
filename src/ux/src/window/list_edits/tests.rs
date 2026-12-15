@@ -7,8 +7,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::listing::ListActionKind;
 use llamatron_core::editing::refused::Refused;
-use llamatron_model::addresses::listed_item::ListedItem;
-use llamatron_model::addresses::listed_operations::DELETE;
+use llamatron_model::addresses::listed_item::{ListedItem, DELETE};
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::groove::factory::is_factory_groove;

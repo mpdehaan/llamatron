@@ -20,13 +20,13 @@ use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::sound_addresses::{kit_of, plays_a_kit, voice_name, SoundOwner, VoicePlace};
 use crate::commands::operation::{Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome};
-use crate::commands::prompt::Prompt;
+use crate::commands::prompt::Question;
 use crate::objects::instrument::sound::Sound;
 use crate::objects::setlist::shown::named_in;
 
 /// Reset part: asked first, naming the part, then the part put back as its type starts.
 pub static RESET_PART: Operation =
-    Operation::new(ActionTitle::RESET_PART, reset_prompt, apply_reset);
+    Operation::asks_yes_no(ActionTitle::RESET_PART, reset_question, apply_reset);
 
 /// What a reset puts back: a part of the voice in a slot of its own, a kit's voice, or an item of one of the sound's
 /// lists. Voices and items are counted from 1.
@@ -127,21 +127,11 @@ impl SoundReset {
     }
 }
 
-/// The part a request puts back.
-fn reset(request: &Request) -> Option<&SoundReset> {
-    match &request.target {
-        Target::Reset(reset) => Some(reset),
-        _ => None,
-    }
-}
-
-/// Asked once, naming the part.
-fn reset_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Prompt>, Refused> {
-    let Some(reset) = reset(request).filter(|_| request.answers.is_empty()) else {
-        return Ok(None);
-    };
+/// Asked before the reset, naming the part.
+fn reset_question(scope: ReadScope<'_>, target: &Target) -> Result<Option<Question>, Refused> {
+    let Target::Reset(reset) = target else { return Ok(None) };
     let what = reset.name(scope);
-    Ok(Some(Prompt::confirm(named(messages::MSG_RESET_QUESTION, &[(fill::WHAT, what.into())]))))
+    Ok(Some(Question::new(named(messages::MSG_RESET_QUESTION, &[(fill::WHAT, what.into())]))))
 }
 
 /// The part put back as its type starts, the cursor on a kit's voice following its name; refused, nothing changed,
@@ -151,7 +141,7 @@ fn apply_reset(
     request: &Request,
     _: &mut MersenneTwister,
 ) -> Result<Outcome, Refused> {
-    let Some(reset) = reset(request) else { return Ok(Outcome::default()) };
+    let Target::Reset(reset) = &request.target else { return Ok(Outcome::default()) };
     reset.reset_in(scope).map_err(Refused::said)?;
     Ok(match reset.target {
         ResetTarget::Voice(number) => Outcome::at(FocusAfter::Voice(number)),

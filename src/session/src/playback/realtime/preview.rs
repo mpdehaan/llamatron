@@ -736,7 +736,7 @@ fn middle_on_the_preview_channel(channel: i64) -> Option<i64> {
 mod tests {
     use llamatron_model::objects::instrument::listened_instrument::scale_instrument;
     use llamatron_model::objects::instrument::previews::preview_key;
-    use llamatron_model::objects::pattern::operations::load_pattern_over;
+    use llamatron_model::objects::pattern::load_pattern_over;
     use llamatron_model::objects::scale::ROOT;
 
     use super::*;

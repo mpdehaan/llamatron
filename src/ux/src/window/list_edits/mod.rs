@@ -12,8 +12,7 @@ mod tests;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::listing::ListActionKind;
-use llamatron_model::addresses::listed_item::ListedItem;
-use llamatron_model::addresses::listed_operations::{DELETE, RENAME};
+use llamatron_model::addresses::listed_item::{ListedItem, DELETE, RENAME};
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::generators::registry::kinds_by_label;

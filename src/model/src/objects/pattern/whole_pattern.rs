@@ -11,7 +11,7 @@ use llamatron_math::Rational;
 use llamatron_strings::errors;
 
 use crate::addresses::scope::ReadScope;
-use crate::commands::prompt::{Answer, ChoiceRow, Prompt};
+use crate::commands::prompt::{Answer, Choice, ChoiceRow, Prompt};
 use crate::file::constants::file_format::SetSectionWords;
 use crate::objects::pattern::notes::{scale_half_steps, scales_of_pattern};
 use crate::objects::pattern::Pattern;
@@ -80,7 +80,7 @@ pub fn choose_pattern(title: &str, names: Vec<String>) -> Result<Prompt, Refused
     let rows = names
         .into_iter()
         .map(|name| ChoiceRow { cells: vec![name.clone()], answer: Answer::Name(name) });
-    Ok(Prompt::choose(title, rows.collect()))
+    Ok(Prompt::Choose(Choice::new(title, rows.collect())))
 }
 
 /// Changes the pattern through its own methods; refused, the pattern as it was, where they refuse. A name the set

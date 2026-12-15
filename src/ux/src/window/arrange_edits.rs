@@ -7,14 +7,12 @@
 //! the status, or in a subwindow where the tracker's is a dialog. The Edit menu's edits are in `arrange_clipboard`.
 
 use llamatron_model::addresses::addressed::SettingRows as _;
-use llamatron_model::addresses::listed_item::ListedItem;
-use llamatron_model::addresses::listed_operations::RENAME;
+use llamatron_model::addresses::listed_item::{ListedItem, RENAME};
 use llamatron_model::addresses::TrackRef;
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::objects::ids::TrackId;
-use llamatron_model::objects::song::fracture::FRACTURE;
-use llamatron_model::objects::song::track_adding::ADD_TRACK;
+use llamatron_model::objects::song::{ADD_TRACK, FRACTURE};
 use llamatron_model::objects::track;
 use llamatron_session::document::clip_slots::ArrangeCell;
 use llamatron_strings::text::messages::{MSG_NEW_PATTERN_CHOICE, MSG_PATTERN_FOR_CLIP_TITLE};

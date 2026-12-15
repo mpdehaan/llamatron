@@ -10,7 +10,7 @@
 //! there first where there is none) and Keyswitch the Keyswitch dialog.
 
 use llamatron_model::objects::pattern::munge_table::MUNGE;
-use llamatron_model::objects::pattern::operations::{LOAD_OVER, RECONFIGURE, SIZE};
+use llamatron_model::objects::pattern::{LOAD_OVER, RECONFIGURE, SIZE};
 use llamatron_session::input::key::Key;
 use llamatron_session::pattern_page::roll_edits::RollAct;
 use llamatron_strings::text::window::ActionTitle;

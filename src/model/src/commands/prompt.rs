@@ -6,14 +6,35 @@
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::typed::WholeRange;
 
-/// A prompt: a choice among rows under a title, each row carrying the answer choosing it gives, the cursor first on
-/// one; a text typed in a box under a title, the box holding a first text, checked into an answer; or a question under
-/// a title, with lines under it, answered YES or not at all.
+/// A prompt: a choice among rows, a text typed in a box, or a question answered YES or not at all.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Prompt {
-    Choose { title: String, rows: Vec<ChoiceRow>, current: usize },
-    Type { title: String, first_text: String, check: Check },
-    Confirm { title: String, lines: Vec<String> },
+    Choose(Choice),
+    Type(TextBox),
+    Confirm(Question),
+}
+
+/// A choice among rows under a title, each row carrying the answer choosing it gives, the cursor first on one.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Choice {
+    pub title: String,
+    pub rows: Vec<ChoiceRow>,
+    pub current: usize,
+}
+
+/// A text typed in a box under a title, the box holding a first text, checked into an answer.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TextBox {
+    pub title: String,
+    pub first_text: String,
+    pub check: Check,
+}
+
+/// A question under a title, with lines under it, answered YES or not at all.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Question {
+    pub title: String,
+    pub lines: Vec<String>,
 }
 
 /// A row of a choice: its cells as shown, and the answer choosing it gives.
@@ -51,14 +72,24 @@ impl Check {
     }
 }
 
-impl Prompt {
+impl Choice {
     /// A choice among rows under a title, the cursor on the first.
-    pub fn choose(title: &str, rows: Vec<ChoiceRow>) -> Prompt {
-        Prompt::Choose { title: title.to_string(), rows, current: 0 }
+    pub fn new(title: &str, rows: Vec<ChoiceRow>) -> Choice {
+        Choice { title: title.to_string(), rows, current: 0 }
     }
 
+    /// A choice among words of a fixed set under a title, each row the word, choosing it giving the word.
+    pub fn of_words(title: &str, words: impl IntoIterator<Item = &'static str>) -> Choice {
+        let rows = words
+            .into_iter()
+            .map(|word| ChoiceRow { cells: vec![word.to_string()], answer: Answer::Word(word) });
+        Choice::new(title, rows.collect())
+    }
+}
+
+impl Question {
     /// A question under a title, with no lines under it.
-    pub fn confirm(title: String) -> Prompt {
-        Prompt::Confirm { title, lines: Vec::new() }
+    pub fn new(title: String) -> Question {
+        Question { title, lines: Vec::new() }
     }
 }

@@ -5,6 +5,7 @@
 //! answer, and is applied once it asks nothing more, its change one undo step.
 
 use llamatron_core::editing::refused::Refused;
+use llamatron_model::addresses::scope::EditScope;
 use llamatron_model::commands::operation::{Operation, Request};
 use llamatron_model::commands::outcome::Outcome;
 use llamatron_model::commands::prompt::{Answer, Prompt};
@@ -42,11 +43,11 @@ impl PromptState {
     /// answer this prompt.
     fn answer(&self, reply: Reply<'_>) -> Option<Result<Answer, Refused>> {
         match (&self.prompt, reply) {
-            (Prompt::Choose { rows, .. }, Reply::Row(row)) => {
-                Some(Ok(rows.get(row)?.answer.clone()))
+            (Prompt::Choose(choice), Reply::Row(row)) => {
+                Some(Ok(choice.rows.get(row)?.answer.clone()))
             }
-            (Prompt::Type { check, .. }, Reply::Yes(text)) => Some(check.answer(text)),
-            (Prompt::Confirm { .. }, Reply::Yes(_)) => Some(Ok(Answer::Yes)),
+            (Prompt::Type(text_box), Reply::Yes(text)) => Some(text_box.check.answer(text)),
+            (Prompt::Confirm(_), Reply::Yes(_)) => Some(Ok(Answer::Yes)),
             _ => None,
         }
     }
@@ -97,13 +98,52 @@ impl SetSession {
         }
     }
 
-    /// The operation's change of the set, one undo step where it is made.
+    /// The operation's change of the set, made whole on a copy of the set or not at all, so that a refusal partway
+    /// through changes nothing; one undo step where it is made.
     fn apply(&mut self, operation: &Operation, request: &Request) -> Result<Outcome, Refused> {
         let random = &mut self.random;
-        let applied = self.document.change_set_in(|scope| operation.apply(scope, request, random));
+        let applied = self.document.change_set_in(|scope| {
+            let mut changed = scope.setlist.clone();
+            let mut copy = EditScope { setlist: &mut changed, song: scope.song.clone() };
+            let outcome = operation.apply(&mut copy, request, random)?;
+            scope.song = copy.song;
+            *scope.setlist = changed;
+            Ok(outcome)
+        });
         if applied.is_ok() {
             self.document.record_edit();
         }
         applied
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use llamatron_core::editing::refused::Refused;
+    use llamatron_model::commands::operation::{Operation, Request, Target};
+    use llamatron_model::file::constants::file_format::SetSectionWords;
+    use llamatron_strings::text::window::ActionTitle;
+
+    use crate::set_session::SetSession;
+    use crate::testing::fixtures::empty_set;
+
+    /// An operation that copies each of the set's patterns, then is refused.
+    static COPIES_THEN_REFUSES: Operation =
+        Operation::immediate(ActionTitle::FRACTURE, |scope, _, _| {
+            for name in scope.setlist.names_of(SetSectionWords::PATTERNS) {
+                scope.setlist.copy_listed(SetSectionWords::PATTERNS, &name)?;
+            }
+            Err(Refused::said(String::new()))
+        });
+
+    /// An operation refused partway through its change leaves the set as it was, unsaved changes and history alike.
+    #[test]
+    fn a_refusal_partway_through_an_operation_changes_nothing() {
+        let mut session = SetSession::new(empty_set());
+        let before = session.document.setlist().clone();
+        let result = session.run(&COPIES_THEN_REFUSES, Request::new(Target::Song));
+        assert!(matches!(result, Some(Err(_))), "the operation is refused");
+        assert_eq!(session.document.setlist(), &before, "the set is as it was");
+        assert!(!session.document.is_dirty(), "nothing is unsaved");
     }
 }

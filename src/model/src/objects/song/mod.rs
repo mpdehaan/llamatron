@@ -8,25 +8,26 @@
 pub mod clipboard;
 pub mod constants;
 pub mod draw_settings;
-pub mod fracture;
 #[rustfmt::skip]
 pub(crate) mod genres;
 mod grabs;
 pub mod settings;
 #[cfg(test)]
 mod tests;
-pub mod track_adding;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, SettingsTab};
 use llamatron_core::editing::listing::move_in_list;
 use llamatron_core::editing::plain::AsPlain as _;
+use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
+use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_math::rational::Rational;
 use llamatron_strings::text::fill;
+use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::utils::pairs::lookup;
 use llamatron_strings::{errors, messages, named, names};
 use llamatron_synthesis::mixers::{MixerChannel, MixerPlace};
@@ -36,6 +37,10 @@ pub use self::settings::{
     SongContext, ENTRY_SIZE, GENRE, GROOVE, LIVE_RESPONSIVENESS, MASTER, MIXERS,
     PREVIEW_INSTRUMENT, SCALE, SUBGENRE, TEMPO, TIME_SIGNATURE, WIZARD,
 };
+use crate::addresses::scope::{EditScope, ReadScope};
+use crate::commands::operation::{Operation, Request, Target};
+use crate::commands::outcome::{FocusAfter, Outcome, Status};
+use crate::commands::prompt::{Answer, Choice, Question};
 use crate::constants::problem_keys;
 use crate::file::constants::file_format::{FileLayout, SetSectionWords, DRAW_NAMES};
 use crate::kinds::checked::leave_out_unnamed;
@@ -47,7 +52,7 @@ use crate::objects::generators::known_settings;
 use crate::objects::generators::registry::GENERATOR_REGISTRY;
 use crate::objects::ids::{SceneId, TrackId};
 use crate::objects::instrument::{Instrument, ACCENT, DEFAULT_VELOCITY, SOUND_ENGINE, TRACK};
-use crate::objects::naming::{display_name, name_order};
+use crate::objects::naming::{display_name, name_order, new_track_name};
 use crate::objects::rename::Rename;
 use crate::objects::scene::{self, Scene};
 use crate::objects::song::draw_settings::{
@@ -976,6 +981,74 @@ impl Song {
     pub fn track_instrument(&self, track: TrackId) -> Option<&Instrument> {
         self.instrument_of(self.track(track)?)
     }
+}
+
+/// Add track: a track after a track, or last among the drums or the others, asked among the drums whether it is a drum
+/// or a kit; the cursor then on its header.
+pub static ADD_TRACK: Operation =
+    Operation::chooses_once(ActionTitle::ADD_TRACK, drum_kind_choice, add_track);
+
+/// Fracture: asked first, then every clip of the song given a pattern of its own, the status saying how many patterns
+/// were copied.
+pub static FRACTURE: Operation =
+    Operation::asks_yes_no(ActionTitle::FRACTURE, fracture_question, fracture);
+
+/// Asked of a new track among the drums: a drum or a kit.
+fn drum_kind_choice(_: ReadScope<'_>, target: &Target) -> Result<Option<Choice>, Refused> {
+    let is_drums = matches!(target, Target::NewTrack { is_drums: true, .. });
+    let kinds = TrackType::DRUM_KINDS.map(TrackType::label);
+    Ok(is_drums.then(|| Choice::of_words(messages::MSG_NEW_DRUM_TRACK_TITLE, kinds)))
+}
+
+/// A track of the kind chosen, or a main track where none was asked, under a name of its kind's word no track has,
+/// playing its kind's starting instrument, the cursor on its header; refused where the set would name something it
+/// does not hold.
+fn add_track(
+    scope: &mut EditScope<'_>,
+    request: &Request,
+    _: &mut MersenneTwister,
+) -> Result<Outcome, Refused> {
+    let Target::NewTrack { after, .. } = request.target else { return Ok(Outcome::default()) };
+    let kind = match request.answers.first() {
+        None => Some(TrackType::Normal),
+        Some(answer) => {
+            TrackType::DRUM_KINDS.into_iter().find(|kind| *answer == Answer::Word(kind.label()))
+        }
+    };
+    let (Some(kind), Some(song)) = (kind, scope.setlist.song_mut(&scope.song)) else {
+        return Ok(Outcome::default());
+    };
+    let word = if kind.is_drum() {
+        names::MSG_NEW_DRUM_TRACK_WORD
+    } else {
+        names::MSG_NEW_MAIN_TRACK_WORD
+    };
+    let name = new_track_name(word, &song.track_names());
+    let place = after.and_then(|track| song.place_after_track(track));
+    let id = song.add_track(&NewTrack { name: &name, place, kind }, Instrument::starting(kind));
+    scope.setlist.check_references().map_err(Refused::said)?;
+    Ok(Outcome::at(FocusAfter::Track(id)))
+}
+
+/// Asked before anything changes.
+fn fracture_question(_: ReadScope<'_>, _: &Target) -> Result<Option<Question>, Refused> {
+    Ok(Some(Question::new(messages::MSG_FRACTURE_TITLE.to_string())))
+}
+
+/// Every clip of the song given a pattern of its own, the status saying how many patterns were copied, or that none
+/// needed one; refused where the set refuses a copy.
+fn fracture(
+    scope: &mut EditScope<'_>,
+    _: &Request,
+    _: &mut MersenneTwister,
+) -> Result<Outcome, Refused> {
+    let copies = scope.setlist.fracture(&scope.song)?;
+    let said = if copies.is_empty() {
+        messages::MSG_NOTHING_TO_FRACTURE.to_string()
+    } else {
+        named(messages::MSG_FRACTURED, &[(fill::COUNT, copies.len().into())])
+    };
+    Ok(Outcome { status: Some(Status::Told(said)), ..Outcome::default() })
 }
 
 #[cfg(test)]

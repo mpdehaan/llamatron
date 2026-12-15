@@ -6,7 +6,7 @@
 //! Cut and Paste are the model's operations, the clipboard holding what Cut took or Copy copied: a scene or a track
 //! copied is pasted as a copy, as often as asked; one cut pastes once, under its own name. Delete deletes after asking.
 
-use llamatron_model::addresses::listed_operations::DELETE;
+use llamatron_model::addresses::listed_item::DELETE;
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::objects::song::clipboard::{ArrangeItem, ArrangePlace, Taking, CUT, PASTE};
 

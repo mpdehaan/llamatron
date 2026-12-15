@@ -8,7 +8,7 @@
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::commands::operation::{Operation, Request};
 use llamatron_model::commands::outcome::{FocusAfter, Outcome, Status};
-use llamatron_model::commands::prompt::Prompt;
+use llamatron_model::commands::prompt::{Choice, Prompt, Question, TextBox};
 use llamatron_session::document::history::Renames;
 use llamatron_session::prompts::Reply;
 
@@ -49,16 +49,16 @@ impl UiWindow {
         let Some(state) = self.session.prompt() else { return };
         let question = UiQuestion::Prompt(state.title());
         match state.prompt().clone() {
-            Prompt::Choose { title, rows, current } => {
+            Prompt::Choose(Choice { title, rows, current }) => {
                 let rows = rows.into_iter().map(|row| row.cells).collect();
                 let subject = UiPickerSubject::Question(question);
                 self.open_picker(UiPicker::asking(subject, &title, rows, current));
             }
-            Prompt::Type { title, first_text, .. } => {
+            Prompt::Type(TextBox { title, first_text, .. }) => {
                 let asked = UiConfirmation::of_question(question, &title, Vec::new());
                 self.confirm(asked.with_text(first_text));
             }
-            Prompt::Confirm { title, lines } => {
+            Prompt::Confirm(Question { title, lines }) => {
                 self.confirm(UiConfirmation::of_question(question, &title, lines));
             }
         }

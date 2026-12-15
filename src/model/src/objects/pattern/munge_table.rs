@@ -19,7 +19,7 @@ use llamatron_strings::{errors, messages, named, names};
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::commands::operation::{Operation, Request};
 use crate::commands::outcome::Outcome;
-use crate::commands::prompt::{Answer, Check, ChoiceRow, Prompt};
+use crate::commands::prompt::{Answer, Check, Choice, ChoiceRow, Prompt, TextBox};
 use crate::file::constants::file_format::{PatternRowWords, SetSectionWords};
 use crate::objects::instrument::previews::is_preview;
 use crate::objects::naming::{new_name, split_trailing_number, MAX_NAME_LENGTH};
@@ -98,7 +98,7 @@ pub struct MungeInput<'a> {
 }
 
 /// Munge: the munges listed, each beside its group, the one chosen asking what it takes, then made.
-pub static MUNGE: Operation = Operation::new(ActionTitle::MUNGE, munge_prompt, apply_munge);
+pub static MUNGE: Operation = Operation::asks_each(ActionTitle::MUNGE, munge_prompt, apply_munge);
 
 /// Every munge, one row each.
 pub static MUNGES: [Munge; 37] = [
@@ -385,11 +385,11 @@ impl Munge {
         }
         match &self.asks {
             Asks::Nothing => Ok(None),
-            Asks::Number { title, range, first } => Ok(Some(Prompt::Type {
+            Asks::Number { title, range, first } => Ok(Some(Prompt::Type(TextBox {
                 title: title.to_string(),
                 first_text: first(target).map(|first| first.to_string()).unwrap_or_default(),
                 check: Check::Whole(range(target)),
-            })),
+            }))),
             Asks::Pattern { title } => {
                 let names = other_pattern_names(setlist, &target.name);
                 choose_pattern(title, names).map(Some)
@@ -450,7 +450,7 @@ fn munge_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Prompt
     let setlist = scope.setlist();
     let Some(pattern) = request.pattern() else { return Ok(None) };
     match request.answers.as_slice() {
-        [] => Ok(Some(Prompt::choose(messages::MSG_MUNGE_TITLE, munge_rows()))),
+        [] => Ok(Some(Prompt::Choose(Choice::new(messages::MSG_MUNGE_TITLE, munge_rows())))),
         [chosen] => chosen_munge(chosen).map_or(Ok(None), |munge| munge.prompt(setlist, pattern)),
         _ => Ok(None),
     }
@@ -626,16 +626,14 @@ fn split_pattern(
             &[(fill::NAME, long.as_str().into()), (fill::MOST, max_length.into())],
         ));
     }
-    let mut changed = scope.setlist.clone();
     for (part, start) in part_names.iter().zip(&starts) {
         let mut copy = pattern.clone();
         let order: Vec<usize> = (*start..(*start + steps).min(count)).collect();
         copy.take_steps(&order).map_err(|problem| problem.error.into_message())?;
-        changed
+        (scope.setlist)
             .add_item(SetSectionWords::PATTERNS, part, Item::Pattern(copy))
             .map_err(ValueError::into_message)?;
     }
-    *scope.setlist = changed;
     Ok(part_names)
 }
 

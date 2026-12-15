@@ -103,9 +103,9 @@ pub(super) fn type_and_answer(window: &mut UiWindow, text: &str) {
 /// The answer the walk gives a munge's prompt: the tests' number, or the first other pattern.
 fn answer_of(prompt: &Prompt) -> Option<Answer> {
     match prompt {
-        Prompt::Type { .. } => Some(Answer::Number(MUNGE_NUMBER)),
-        Prompt::Choose { rows, .. } => rows.first().map(|row| row.answer.clone()),
-        Prompt::Confirm { .. } => Some(Answer::Yes),
+        Prompt::Type(_) => Some(Answer::Number(MUNGE_NUMBER)),
+        Prompt::Choose(choice) => choice.rows.first().map(|row| row.answer.clone()),
+        Prompt::Confirm(_) => Some(Answer::Yes),
     }
 }
 

@@ -11,8 +11,8 @@ use llamatron_model::addresses::PatternRef;
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::commands::prompt::Answer;
 use llamatron_model::fields::field_edits::FieldEdit;
-use llamatron_model::objects::pattern::operations::{SIZE, STEPS_RANGE};
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
+use llamatron_model::objects::pattern::{SIZE, STEPS_RANGE};
 
 use crate::description::sidebar::UiModeId;
 use crate::window::field_edit::{refusal_text, UiFieldInput};

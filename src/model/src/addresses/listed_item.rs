@@ -2,19 +2,33 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The one Rename, Delete and Move of an item a list shows, which is an item of one of the set's sections by its name,
-//! or a track or a scene of the song by its id.
+//! or a track or a scene of the song by its id, with Rename and Delete as operations: the box asking the new name, the
+//! question before a deletion or why it is refused, and where the focus goes after.
 
 use llamatron_core::data::Data;
-use llamatron_core::editing::listing::ListActionRequest;
+use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::listing::{ListActionKind, ListActionRequest};
 use llamatron_core::editing::refused::Refused;
+use llamatron_math::mersenne_twister::MersenneTwister;
+use llamatron_strings::text::fill;
+use llamatron_strings::text::window::ActionTitle;
+use llamatron_strings::{errors, legends, messages, named};
 
 use crate::addresses::addressed::SettingRows as _;
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::SceneRef;
+use crate::commands::operation::{Operation, Request, Target};
+use crate::commands::outcome::{FocusAfter, Outcome, Renamed};
+use crate::commands::prompt::{Answer, Check, Question, TextBox};
 use crate::file::constants::file_format::SetSectionWords;
+use crate::objects::generators::registry::section_label;
 use crate::objects::ids::{SceneId, TrackId};
 use crate::objects::naming::{name_refusal, MAX_NAME_LENGTH};
-use crate::objects::scene;
+use crate::objects::setlist::uses::uses_of;
+use crate::objects::setlist::{Setlist, UsedItemDeletion};
+use crate::objects::song::clipboard::{take_out, ArrangePlace};
+use crate::objects::song::Song;
+use crate::objects::{clip, scene};
 
 /// An item a list shows, by what reaches it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -154,4 +168,246 @@ impl ListedItem {
             _ => Ok(()),
         }
     }
+}
+
+/// Rename: the new name asked in a box, the item's own first; the cursor then on the item.
+pub static RENAME: Operation = Operation::types_once(ActionTitle::RENAME, rename_box, apply_rename);
+
+/// Delete, of an item a list shows or of what Arrange's cursor is on: asked first, saying what else goes, or refused,
+/// saying why; the cursor then on the header now at a track's or a scene's place.
+pub static DELETE: Operation =
+    Operation::asks_yes_no(ActionTitle::DELETE, delete_question, apply_delete);
+
+/// The most uses a question or a refusal about a deletion lists before saying how many more there are.
+const MAX_LISTED_USES: usize = 5;
+
+/// The item a request acts on, and whether the song is playing.
+fn listed(request: &Request) -> Option<(&ListedItem, bool)> {
+    match &request.target {
+        Target::Listed { item, is_playing } => Some((item, *is_playing)),
+        _ => None,
+    }
+}
+
+/// The title of the box that renames an item, naming it by the name given, such as "Rename scale (minor)".
+pub fn rename_title(item: &ListedItem, name: &str) -> String {
+    let title = match item {
+        ListedItem::Named { section, .. } => section_words(section).0,
+        ListedItem::Track(_) => messages::MSG_RENAME_TRACK_PROMPT.to_string(),
+        ListedItem::Scene(_) => messages::MSG_RENAME_SCENE_PROMPT.to_string(),
+    };
+    named(&title, &[(fill::NAME, name.into())])
+}
+
+/// The title renaming an item of a section and the words for one, each to be filled with its name: a scale's, a
+/// pattern's, a groove's, a song's, or a generator's by its kind's label.
+fn section_words(section: &str) -> (String, String) {
+    match section {
+        SetSectionWords::SCALES => {
+            (messages::MSG_RENAME_SCALE_PROMPT.to_string(), legends::MSG_SCALE_WHAT.to_string())
+        }
+        SetSectionWords::PATTERNS => {
+            (messages::MSG_RENAME_PATTERN_PROMPT.to_string(), legends::MSG_PATTERN_WHAT.to_string())
+        }
+        SetSectionWords::GROOVES => {
+            (messages::MSG_RENAME_GROOVE_PROMPT.to_string(), legends::MSG_GROOVE_WHAT.to_string())
+        }
+        SetSectionWords::SONGS => {
+            (messages::MSG_RENAME_SONG_PROMPT.to_string(), legends::MSG_SONG_WHAT.to_string())
+        }
+        _ => {
+            let label = [(fill::LABEL, section_label(section).into())];
+            (
+                named(messages::MSG_RENAME_GENERATOR_PROMPT, &label),
+                named(legends::MSG_GENERATOR_WHAT, &label),
+            )
+        }
+    }
+}
+
+/// The new name asked, the item's own in the box first, the title naming it as a person sees it; nothing for an item
+/// the set does not hold.
+fn rename_box(scope: ReadScope<'_>, target: &Target) -> Result<Option<TextBox>, Refused> {
+    let Target::Listed { item, .. } = target else { return Ok(None) };
+    let (Some(shown), Some(own)) = (item.shown_name(scope), item.own_name(scope)) else {
+        return Ok(None);
+    };
+    let title = rename_title(item, &shown);
+    Ok(Some(TextBox { title, first_text: own, check: Check::Text }))
+}
+
+/// The item renamed by the name typed, the cursor on it: a track's or a scene's header, or a list's row, every page
+/// open on it following; nothing for the name it has.
+fn apply_rename(
+    scope: &mut EditScope<'_>,
+    request: &Request,
+    _: &mut MersenneTwister,
+) -> Result<Outcome, Refused> {
+    let (Some((item, _)), Some(Answer::Text(typed))) = (listed(request), request.answers.first())
+    else {
+        return Ok(Outcome::default());
+    };
+    let new = typed.trim();
+    if scope.read_scope().is_some_and(|read| item.has_own_name(read, new)) {
+        return Ok(Outcome::default());
+    }
+    item.rename(scope, new)?;
+    Ok(match item {
+        ListedItem::Track(id) => Outcome::at(FocusAfter::Track(*id)),
+        ListedItem::Scene(id) => Outcome::at(FocusAfter::Scene(*id)),
+        ListedItem::Named { section, name } => Outcome {
+            renamed: Some(Renamed { section, old: name.clone(), new: new.to_string() }),
+            ..Outcome::at(FocusAfter::SidebarRow(new.to_string()))
+        },
+    })
+}
+
+/// Asked first, saying what else goes, of an item a list shows or what Arrange's cursor is on; refused where the set
+/// refuses it, and under the title of a deletion refused where it cannot go for reasons it lists, such as the things
+/// still using it or a scene's being the song's last.
+fn delete_question(scope: ReadScope<'_>, target: &Target) -> Result<Option<Question>, Refused> {
+    let song = scope.song();
+    let (title, lines) = match target {
+        Target::Listed { item: ListedItem::Named { section, name }, .. } => {
+            named_question(scope.setlist(), section, name)?
+        }
+        Target::Listed { item, is_playing } => arranged_question(song, item, *is_playing)?,
+        Target::Arranged { place: ArrangePlace::Cell { track, .. }, .. } => {
+            let name = song.track_name(*track);
+            (named(messages::MSG_DELETE_CLIP_QUESTION, &[(fill::TRACK, name.into())]), Vec::new())
+        }
+        Target::Arranged { place, is_playing } => {
+            let Some(item) = place.listed_item() else { return Ok(None) };
+            arranged_question(song, &item, *is_playing)?
+        }
+        _ => return Ok(None),
+    };
+    Ok(Some(Question { title, lines }))
+}
+
+/// A refusal of a deletion under its dialog's title, with lines saying why.
+fn cannot_delete(lines: Vec<String>) -> Refused {
+    Refused::shown(errors::ERR_CANT_DELETE_TITLE, lines)
+}
+
+/// Refused, under the title of a deletion refused, where a scene or a track cannot go now: the song's last scene, or a
+/// scene or a track with clips while the song plays.
+pub(crate) fn check_deletable(
+    song: &Song,
+    item: &ListedItem,
+    is_playing: bool,
+) -> Result<(), Refused> {
+    match song.deletion_refusal(item, is_playing) {
+        Some(refusal) => Err(cannot_delete(vec![refusal.to_string()])),
+        None => Ok(()),
+    }
+}
+
+/// Refused where the scene or the track cannot go now; else the question, saying how many clips go with it and, for a
+/// track, how many clips stop grabbing it.
+fn arranged_question(
+    song: &Song,
+    item: &ListedItem,
+    is_playing: bool,
+) -> Result<(String, Vec<String>), Refused> {
+    check_deletable(song, item, is_playing)?;
+    Ok(match item {
+        ListedItem::Scene(id) => {
+            let index = song.scene_index(*id).unwrap_or_default();
+            let name = song.scene_name(index);
+            let question = named(messages::MSG_DELETE_SCENE_QUESTION, &[(fill::NAME, name.into())]);
+            let count = song.scenes().get(index).map_or(0, |scene| scene.clip_slots().len());
+            (question, also_deleted(count))
+        }
+        ListedItem::Track(id) => {
+            let name = song.track_name(*id);
+            let question = named(messages::MSG_DELETE_TRACK_QUESTION, &[(fill::NAME, name.into())]);
+            let mut lines = also_deleted(song.track_clip_count(*id));
+            let grabbing = (song.scenes().iter().flat_map(|scene| scene.clip_slots()))
+                .filter(|(_, clip)| clip.own(&clip::GRAB_TRACK) == Some(*id))
+                .count();
+            if grabbing > 0 {
+                lines.push(named(messages::MSG_GRABBERS_STOP, &[(fill::COUNT, grabbing.into())]));
+            }
+            (question, lines)
+        }
+        ListedItem::Named { .. } => (String::new(), Vec::new()),
+    })
+}
+
+/// Refused where the set refuses it, or where things use it and the set refuses deleting a used item; else the
+/// question, naming the uses it is taken out of where the set takes it out.
+fn named_question(
+    setlist: &Setlist,
+    section: &str,
+    name: &str,
+) -> Result<(String, Vec<String>), Refused> {
+    if let Some(refusal) = setlist.refusal(section, ListActionKind::Delete, Some(name)) {
+        return Err(refusal.into());
+    }
+    let what = named(&section_words(section).1, &[(fill::NAME, name.into())]);
+    let uses = uses_of(setlist, section, name);
+    if !uses.is_empty() && Setlist::deletion_of_used(section) == UsedItemDeletion::Refused {
+        let heading = named(errors::ERR_STILL_USED, &[(fill::WHAT, what.as_str().into())]);
+        return Err(cannot_delete(uses_lines(heading, &uses)));
+    }
+    let lines = if uses.is_empty() {
+        Vec::new()
+    } else {
+        uses_lines(messages::MSG_TAKEN_OUT_OF.to_string(), &uses)
+    };
+    let question = named(messages::MSG_DELETE_QUESTION, &[(fill::WHAT, what.as_str().into())]);
+    Ok((question, lines))
+}
+
+/// A line saying what the uses are, then the first of them, then how many more there are.
+fn uses_lines(heading: String, uses: &[String]) -> Vec<String> {
+    let mut lines = vec![heading];
+    lines.extend(uses.iter().take(MAX_LISTED_USES).cloned());
+    if uses.len() > MAX_LISTED_USES {
+        let more = uses.len() - MAX_LISTED_USES;
+        lines.push(named(errors::ERR_AND_MORE, &[(fill::COUNT, more.into())]));
+    }
+    lines
+}
+
+/// The line saying how many clips a deletion takes with it; none where it takes none.
+fn also_deleted(count: usize) -> Vec<String> {
+    (count > 0)
+        .then(|| named(messages::MSG_ALSO_DELETES_CLIPS, &[(fill::COUNT, count.into())]))
+        .into_iter()
+        .collect()
+}
+
+/// The item deleted, answered YES: a list's, or what Arrange's cursor is on, taken out as Cut takes it.
+fn apply_delete(
+    scope: &mut EditScope<'_>,
+    request: &Request,
+    _: &mut MersenneTwister,
+) -> Result<Outcome, Refused> {
+    let focus_after = match &request.target {
+        Target::Listed { item, .. } => delete_item(scope, item)?,
+        Target::Arranged { place, is_playing } => take_out(scope, *place, *is_playing)?,
+        _ => None,
+    };
+    Ok(Outcome { focus_after, ..Outcome::default() })
+}
+
+/// An item deleted, and where the focus goes after: on the header now at a track's or a scene's place, the song's own
+/// cell where no track is left; nowhere for an item of a section.
+pub fn delete_item(
+    scope: &mut EditScope<'_>,
+    item: &ListedItem,
+) -> Result<Option<FocusAfter>, Refused> {
+    let place = scope.read_scope().and_then(|read| match item {
+        ListedItem::Track(id) => read.song().shown_place(*id),
+        ListedItem::Scene(id) => read.song().scene_index(*id),
+        ListedItem::Named { .. } => None,
+    });
+    item.delete(scope)?;
+    let (Some(at), Some(song)) = (place, scope.song()) else { return Ok(None) };
+    Ok(match item {
+        ListedItem::Track(_) => Some(song.track_near(at)),
+        _ => song.scene_near(at),
+    })
 }

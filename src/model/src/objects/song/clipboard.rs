@@ -12,12 +12,11 @@ use llamatron_strings::text::fill;
 use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::{errors, messages, named, names};
 
-use crate::addresses::listed_item::ListedItem;
-use crate::addresses::listed_operations::{check_deletable, delete_item};
+use crate::addresses::listed_item::{check_deletable, delete_item, ListedItem};
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::commands::operation::{Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome, Status};
-use crate::commands::prompt::{Answer, ChoiceRow, Prompt};
+use crate::commands::prompt::{Answer, Choice};
 use crate::file::constants::file_format::SetSectionWords;
 use crate::objects::choices::sound_engine::SoundEngine;
 use crate::objects::clip::{self, ClipSlot};
@@ -32,10 +31,11 @@ use crate::objects::track::{self, Track};
 use crate::objects::track_type::TRACK_TYPE;
 
 /// Cut: the scene, track or clip taken out at once, refused for a scene or a track as its deletion is.
-pub static CUT: Operation = Operation::new(ActionTitle::CUT, |_, _| Ok(None), apply_cut);
+pub static CUT: Operation = Operation::immediate(ActionTitle::CUT, apply_cut);
 
 /// Paste: what the clipboard holds put back at a place, a copy of a scene or a track after asking what its clips play.
-pub static PASTE: Operation = Operation::new(ActionTitle::PASTE, paste_prompt, apply_paste);
+pub static PASTE: Operation =
+    Operation::chooses_once(ActionTitle::PASTE, copied_patterns_choice, apply_paste);
 
 /// What is on Arrange's clipboard: a scene with its clips, a track with its clip in each scene by the scene's place,
 /// or a clip.
@@ -193,22 +193,15 @@ fn pasted(request: &Request) -> Option<(&ArrangeItem, Taking, ArrangePlace)> {
 }
 
 /// Asked of a scene or a track copied, before it is pasted: what its clips play.
-fn paste_prompt(_: ReadScope<'_>, request: &Request) -> Result<Option<Prompt>, Refused> {
-    let Some((item, Taking::Copy, _)) = pasted(request) else { return Ok(None) };
+fn copied_patterns_choice(_: ReadScope<'_>, target: &Target) -> Result<Option<Choice>, Refused> {
+    let Target::Paste { item, taking: Taking::Copy, .. } = target else { return Ok(None) };
     let (title, name) = match item {
         ArrangeItem::Scene(scene) => (messages::MSG_COPY_SCENE_TITLE, scene_name(scene)),
         ArrangeItem::Track { track, .. } => (messages::MSG_COPY_TRACK_TITLE, track.name()),
         ArrangeItem::Clip(_) => return Ok(None),
     };
-    if !request.answers.is_empty() {
-        return Ok(None);
-    }
     let title = named(title, &[(fill::NAME, name.into())]);
-    let rows = CopiedPatterns::ALL.map(|copies| ChoiceRow {
-        cells: vec![copies.label().to_string()],
-        answer: Answer::Word(copies.label()),
-    });
-    Ok(Some(Prompt::choose(&title, rows.to_vec())))
+    Ok(Some(Choice::of_words(&title, CopiedPatterns::ALL.map(CopiedPatterns::label))))
 }
 
 /// A scene's own name, or the word for a scene without one.
@@ -265,11 +258,10 @@ fn apply_paste(
         return Ok(Outcome::default());
     };
     let copies = request.answers.first().and_then(CopiedPatterns::chosen);
-    let mut changed = scope.setlist.clone();
-    let Some(mut song) = changed.song(&scope.song).cloned() else {
+    let Some(mut song) = scope.setlist.song(&scope.song).cloned() else {
         return Ok(Outcome::default());
     };
-    let mut paste = Paste { setlist: &mut changed, song: &mut song };
+    let mut paste = Paste { setlist: scope.setlist, song: &mut song };
     let outcome = match (item, after) {
         (ArrangeItem::Scene(scene), ArrangePlace::Scene(after)) => {
             paste.scene(scene, after, copies)
@@ -282,15 +274,14 @@ fn apply_paste(
         }
         _ => return Ok(Outcome::default()),
     }?;
-    if let Some(held) = changed.song_mut(&scope.song) {
+    if let Some(held) = scope.setlist.song_mut(&scope.song) {
         *held = song;
     }
-    changed.check_references().map_err(Refused::said)?;
-    *scope.setlist = changed;
+    scope.setlist.check_references().map_err(Refused::said)?;
     Ok(outcome)
 }
 
-/// A paste into a copy of the set and of the song pasted into, which the set takes back once it is made.
+/// A paste into the set and a copy of the song pasted into, which the set takes back once it is made.
 struct Paste<'a> {
     setlist: &'a mut Setlist,
     song: &'a mut Song,

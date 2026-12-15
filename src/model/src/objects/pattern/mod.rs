@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A pattern as a set stores it: its count of steps, its settings, reached through their declarations
 //! (`pattern.get(&DIRECTION)`, `pattern.set(&GROUP, value)`), and its rows, each a list of a value a step, kept as
-//! each row's kind keeps them and written back leaving out the rows with nothing in them, so that files stay short.
+//! each row's kind keeps them and written back leaving out the rows with nothing in them, so that files stay short; and
+//! its operations but its munges: Size, Load over, and Reconfigure, which lists Load over and the settings it asks.
 
 pub mod chord_tones;
 pub mod gate_dots;
@@ -13,7 +14,6 @@ pub mod kit_rows;
 pub mod munge_table;
 mod munges;
 pub mod notes;
-pub mod operations;
 pub mod rows;
 pub(crate) mod settings;
 pub(crate) mod step_checks;
@@ -22,23 +22,40 @@ pub mod whole_pattern;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
+use llamatron_core::editing::refused::Refused;
+use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::settings::Settings;
+use llamatron_core::editing::typed::WholeRange;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::units::PAIR;
+use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_math::Rational;
+use llamatron_strings::spoken::as_words;
 use llamatron_strings::text::fill;
+use llamatron_strings::text::marks::MSG_ANY_SCALE_LENGTH;
+use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::utils::pairs::lookup;
-use llamatron_strings::{errors, named};
+use llamatron_strings::{errors, legends, messages, named};
 
+use crate::addresses::addressed::SettingRows as _;
+use crate::addresses::scope::{EditScope, ReadScope};
+use crate::addresses::PatternRef;
+use crate::commands::operation::{Operation, Request, Target};
+use crate::commands::outcome::{FocusAfter, Outcome};
+use crate::commands::prompt::{Answer, Check, Choice, ChoiceRow, Prompt, Question, TextBox};
 use crate::constants::problem_keys;
+use crate::fields::field_edits::FieldEdit;
 use crate::file::constants::file_format;
 use crate::file::constants::file_format::{
     PatternRowWords, PatternWords, StepStatement, TrackWords, CC_ROWS, CHORD_ROWS, PATTERN_ROWS,
     PITCH_ROWS, STATEMENT_OF_ROW, STATEMENT_ROWS,
 };
+use crate::objects::choices::step_direction::StepDirection;
 use crate::objects::generators::constants::generators;
+use crate::objects::instrument::previews::preview_instrument;
 use crate::objects::pattern::kit_hits::{HitPlace, KitHit, KitHits};
+use crate::objects::pattern::notes::{scales_of_pattern, shown_pattern_name};
 use crate::objects::pattern::rows::{described, plain_data, Plain, RowStorage};
 use crate::objects::pattern::settings::pattern_layout;
 pub use crate::objects::pattern::settings::{
@@ -46,6 +63,11 @@ pub use crate::objects::pattern::settings::{
     STEP_SIZE, TIME_SIGNATURE,
 };
 use crate::objects::pattern::step_checks::taken_step_at;
+use crate::objects::pattern::whole_pattern::{
+    change_pattern, choose_pattern, patterns_to_load_over, WholePattern,
+};
+use crate::objects::setlist::uses::counted;
+use crate::objects::setlist::Setlist;
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::schema::validation::fraction_data;
 
@@ -807,6 +829,302 @@ impl HasLayout for Pattern {
 
     fn layout() -> ObjectLayout<Pattern> {
         pattern_layout()
+    }
+}
+
+/// The steps a pattern may have, as Size asks for them.
+pub const STEPS_RANGE: WholeRange =
+    WholeRange { lowest: MIN_STEPS, highest: MAX_STEPS, refusal: errors::ERR_STEPS_OUT_OF_RANGE };
+
+/// Size: the steps asked, the pattern's own in the box first, then whether to cut steps that hold anything.
+pub static SIZE: Operation = Operation::asks_each(ActionTitle::SIZE, size_prompt, apply_size);
+
+/// Load over: the set's other patterns of the pattern's kind listed, then whether to replace the notes it has.
+pub static LOAD_OVER: Operation =
+    Operation::asks_each(ActionTitle::LOAD_OVER, load_over_prompt, apply_load_over);
+
+/// Reconfigure: what it changes listed, the one chosen asking its own prompts.
+pub static RECONFIGURE: Operation =
+    Operation::asks_each(ActionTitle::RECONFIGURE, reconfigure_prompt, apply_reconfigure);
+
+/// A choice of Reconfigure's list: its label, the operation it runs, and whether only a melodic pattern offers it.
+pub struct Reconfiguration {
+    pub label: &'static str,
+    operation: &'static Operation,
+    is_melodic_only: bool,
+}
+
+/// What Reconfigure lists, in its order.
+pub static RECONFIGURATIONS: [Reconfiguration; 5] = [
+    Reconfiguration::new(legends::MSG_LOAD_OVER_WHAT, &LOAD_OVER, false),
+    Reconfiguration::new(legends::MSG_STEP_SIZE_WHAT, &STEP_SIZE_ASKED, false),
+    Reconfiguration::new(legends::MSG_TIME_SIGNATURE_WHAT, &TIME_SIGNATURE_ASKED, false),
+    Reconfiguration::new(legends::MSG_DIRECTION_WHAT, &DIRECTION_ASKED, false),
+    Reconfiguration::new(legends::MSG_SCALE_LENGTH_WHAT, &SCALE_LENGTH_ASKED, true),
+];
+
+static STEP_SIZE_ASKED: Operation =
+    Operation::types_once(ActionTitle::RECONFIGURE, step_size_box, |scope, request, _| {
+        edit_setting(scope, request, STEP_SIZE.id(), typed_edit)
+    });
+static TIME_SIGNATURE_ASKED: Operation =
+    Operation::types_once(ActionTitle::RECONFIGURE, time_signature_box, |scope, request, _| {
+        edit_setting(scope, request, TIME_SIGNATURE.id(), typed_edit)
+    });
+static DIRECTION_ASKED: Operation =
+    Operation::chooses_once(ActionTitle::RECONFIGURE, direction_choice, |scope, request, _| {
+        edit_setting(scope, request, DIRECTION.id(), |answer| match answer {
+            Answer::Word(word) => FieldEdit::Choose(Some(word)),
+            _ => FieldEdit::Choose(None),
+        })
+    });
+static SCALE_LENGTH_ASKED: Operation =
+    Operation::chooses_once(ActionTitle::RECONFIGURE, scale_length_choice, |scope, request, _| {
+        edit_setting(scope, request, SCALE_LENGTH.id(), typed_edit)
+    });
+
+impl Reconfiguration {
+    const fn new(
+        label: &'static str,
+        operation: &'static Operation,
+        is_melodic_only: bool,
+    ) -> Reconfiguration {
+        Reconfiguration { label, operation, is_melodic_only }
+    }
+
+    /// The choices Reconfigure offers a pattern.
+    pub fn offered(target: &WholePattern) -> impl Iterator<Item = &'static Reconfiguration> {
+        let is_drum = target.kind.is_drum();
+        RECONFIGURATIONS.iter().filter(move |choice| !choice.is_melodic_only || !is_drum)
+    }
+
+    /// The choice an answer chose, by its label.
+    fn chosen(answer: &Answer) -> Option<&'static Reconfiguration> {
+        RECONFIGURATIONS.iter().find(|choice| *answer == Answer::Word(choice.label))
+    }
+}
+
+/// The pattern a target is, as the set holds it.
+fn pattern_in<'a>(setlist: &'a Setlist, target: &Target) -> Option<&'a Pattern> {
+    let Target::Pattern(pattern) = target else { return None };
+    setlist.pattern(&pattern.name)
+}
+
+/// The pattern's steps asked, then, where cutting to them loses steps that hold anything, whether to.
+fn size_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Prompt>, Refused> {
+    let setlist = scope.setlist();
+    let Some(target) = request.pattern() else { return Ok(None) };
+    Ok(match request.answers.as_slice() {
+        [] => Some(Prompt::Type(TextBox {
+            title: messages::MSG_STEPS_PROMPT.to_string(),
+            first_text: target.steps.to_string(),
+            check: Check::Whole(STEPS_RANGE),
+        })),
+        [Answer::Number(steps)] => {
+            let pattern = setlist.pattern(&target.name);
+            let lost =
+                pattern.map_or(0, |pattern| pattern.steps_with_anything_from(*steps as usize));
+            let question = || Question::new(counted(lost, messages::MSG_SHORTEN_QUESTION));
+            (lost > 0).then(|| Prompt::Confirm(question()))
+        }
+        _ => None,
+    })
+}
+
+fn apply_size(
+    scope: &mut EditScope<'_>,
+    request: &Request,
+    _: &mut MersenneTwister,
+) -> Result<Outcome, Refused> {
+    if let (Some(Answer::Number(steps)), Some(target)) =
+        (request.answers.first(), request.pattern())
+    {
+        change_pattern(scope.setlist, target, |pattern| pattern.set_steps(i128::from(*steps)))?;
+    }
+    Ok(Outcome::default())
+}
+
+/// The patterns that may be loaded over the pattern listed, refused where there are none; then, where it has notes they
+/// would replace, whether to.
+fn load_over_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Prompt>, Refused> {
+    let setlist = scope.setlist();
+    let Some(WholePattern { name, .. }) = request.pattern() else { return Ok(None) };
+    let shown = shown_pattern_name(setlist, name);
+    match request.answers.as_slice() {
+        [] => {
+            let title =
+                named(messages::MSG_LOAD_OVER_CHOICE_TITLE, &[(fill::NAME, shown.as_str().into())]);
+            choose_pattern(&title, patterns_to_load_over(setlist, name)).map(Some)
+        }
+        [Answer::Name(other)] => {
+            let has_notes = setlist.pattern(name).is_some_and(Pattern::has_note_steps);
+            let words = [(fill::NAME, shown.as_str().into()), (fill::OTHER, other.as_str().into())];
+            let question = || Question::new(named(messages::MSG_LOAD_OVER_QUESTION, &words));
+            Ok(has_notes.then(|| Prompt::Confirm(question())))
+        }
+        _ => Ok(None),
+    }
+}
+
+/// The pattern chosen loaded over the pattern, a preview taking the scale the other plays in; the cursor on the
+/// rows' top.
+fn apply_load_over(
+    scope: &mut EditScope<'_>,
+    request: &Request,
+    _: &mut MersenneTwister,
+) -> Result<Outcome, Refused> {
+    let (Some(Answer::Name(other)), Some(target)) = (request.answers.first(), request.pattern())
+    else {
+        return Ok(Outcome::default());
+    };
+    let scale = scope.read_scope().and_then(|read| {
+        let is_drum = read.setlist().pattern(other).is_some_and(Pattern::is_drum);
+        let scales = scales_of_pattern(read.setlist(), read.song(), other);
+        scales.into_iter().next().filter(|_| !is_drum)
+    });
+    load_pattern_over(scope.setlist, &target.name, other, scale.as_deref())?;
+    Ok(Outcome::at(FocusAfter::Top))
+}
+
+/// Replaces a pattern with a copy of another. A preview also takes the scale that the other plays in.
+pub fn load_pattern_over(
+    setlist: &mut Setlist,
+    name: &str,
+    other: &str,
+    scale: Option<&str>,
+) -> Result<(), Refused> {
+    let Some(mut copy) = setlist.pattern(other).cloned() else {
+        let words = [(fill::NAME, other.into())];
+        return Err(Refused::said(named(errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN, &words)));
+    };
+    if let Some(instrument) = preview_instrument(name) {
+        let scale = scale.and_then(|scale| setlist.named_scale(scale).cloned());
+        // A preview pattern is in no group.
+        copy.unset(&GROUP);
+        // A preview pattern is no setting the instrument refuses.
+        let _ = setlist.change_instrument(instrument, |held| {
+            held.set_preview(copy, scale);
+            Ok(())
+        });
+        return Ok(());
+    }
+    if let Some(pattern) = setlist.pattern_mut(name) {
+        *pattern = copy;
+    }
+    Ok(())
+}
+
+/// What Reconfigure changes listed; then the prompts of the operation chosen, given the answers after the choice.
+fn reconfigure_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Prompt>, Refused> {
+    let Some(target) = request.pattern() else { return Ok(None) };
+    let Some((chosen, rest)) = request.answers.split_first() else {
+        let labels = Reconfiguration::offered(target).map(|choice| choice.label);
+        let choice = Choice::of_words(messages::MSG_RECONFIGURE_TITLE, labels);
+        return Ok(Some(Prompt::Choose(choice)));
+    };
+    match Reconfiguration::chosen(chosen) {
+        Some(choice) => choice.operation.prompt(scope, &chosen_request(request, rest)),
+        None => Ok(None),
+    }
+}
+
+fn apply_reconfigure(
+    scope: &mut EditScope<'_>,
+    request: &Request,
+    random: &mut MersenneTwister,
+) -> Result<Outcome, Refused> {
+    let Some((chosen, rest)) = request.answers.split_first() else {
+        return Ok(Outcome::default());
+    };
+    match Reconfiguration::chosen(chosen) {
+        Some(choice) => choice.operation.apply(scope, &chosen_request(request, rest), random),
+        None => Ok(Outcome::default()),
+    }
+}
+
+/// The request of the operation chosen: the same target, with the answers given after the choice.
+fn chosen_request(request: &Request, rest: &[Answer]) -> Request {
+    Request { target: request.target.clone(), answers: rest.to_vec() }
+}
+
+/// A text box under a title, holding the pattern's own value of a setting first.
+fn text_box(
+    target: &Target,
+    title: &str,
+    own: impl FnOnce(&Pattern) -> Option<String>,
+    setlist: &Setlist,
+) -> TextBox {
+    let first_text = pattern_in(setlist, target).and_then(own).unwrap_or_default();
+    TextBox { title: title.to_string(), first_text, check: Check::Text }
+}
+
+fn step_size_box(scope: ReadScope<'_>, target: &Target) -> Result<Option<TextBox>, Refused> {
+    let setlist = scope.setlist();
+    let own = |pattern: &Pattern| pattern.own(&STEP_SIZE).map(|size| size.to_string());
+    Ok(Some(text_box(target, messages::MSG_STEP_SIZE_PROMPT, own, setlist)))
+}
+
+fn time_signature_box(scope: ReadScope<'_>, target: &Target) -> Result<Option<TextBox>, Refused> {
+    let setlist = scope.setlist();
+    let own = |pattern: &Pattern| pattern.own(&TIME_SIGNATURE).map(|signature| signature.to_text());
+    Ok(Some(text_box(target, messages::MSG_TIME_SIGNATURE_PROMPT, own, setlist)))
+}
+
+/// The directions listed by their words and what each does, the cursor on the pattern's.
+fn direction_choice(scope: ReadScope<'_>, target: &Target) -> Result<Option<Choice>, Refused> {
+    let setlist = scope.setlist();
+    let Some(pattern) = pattern_in(setlist, target) else { return Ok(None) };
+    let rows = StepDirection::ALL.iter().map(|direction| ChoiceRow {
+        cells: vec![as_words(direction.word()), direction.description().to_string()],
+        answer: Answer::Word(direction.word()),
+    });
+    let current = pattern.get(&DIRECTION).index();
+    let title = messages::MSG_PLAY_DIRECTION_TITLE.to_string();
+    Ok(Some(Choice { title, rows: rows.collect(), current }))
+}
+
+/// Any length, then each length of scale a pattern may be written for, the cursor on the pattern's own.
+fn scale_length_choice(scope: ReadScope<'_>, target: &Target) -> Result<Option<Choice>, Refused> {
+    let setlist = scope.setlist();
+    let Some(pattern) = pattern_in(setlist, target) else { return Ok(None) };
+    let lengths = MIN_SCALE_LENGTH..=MAX_SCALE_LENGTH;
+    let own = pattern.own(&SCALE_LENGTH);
+    let current =
+        own.and_then(|own| lengths.clone().position(|length| length == own)).map_or(0, |at| at + 1);
+    let any = ChoiceRow {
+        cells: vec![MSG_ANY_SCALE_LENGTH.to_string()],
+        answer: Answer::Word(MSG_ANY_SCALE_LENGTH),
+    };
+    let rows = std::iter::once(any).chain(lengths.map(|length| ChoiceRow {
+        cells: vec![length.to_string()],
+        answer: Answer::Text(length.to_string()),
+    }));
+    let title = messages::MSG_SCALE_LENGTH_TITLE.to_string();
+    Ok(Some(Choice { title, rows: rows.collect(), current }))
+}
+
+/// A setting of the pattern changed as its field changes it, by the edit the answer gives; refused in the setting's
+/// own words, nothing changed.
+fn edit_setting(
+    scope: &mut EditScope<'_>,
+    request: &Request,
+    setting: SettingId,
+    edit: fn(&Answer) -> FieldEdit<'_>,
+) -> Result<Outcome, Refused> {
+    let (Some(answer), Some(target)) = (request.answers.first(), request.pattern()) else {
+        return Ok(Outcome::default());
+    };
+    let rows = PatternRef { name: target.name.clone() };
+    rows.edit(scope, setting, edit(answer))?;
+    Ok(Outcome::default())
+}
+
+/// The edit a text gives, as typed in the setting's box; any other answer, such as a choice of any length, clears the
+/// setting.
+fn typed_edit(answer: &Answer) -> FieldEdit<'_> {
+    match answer {
+        Answer::Text(text) => FieldEdit::Type(text),
+        _ => FieldEdit::Choose(None),
     }
 }
 
