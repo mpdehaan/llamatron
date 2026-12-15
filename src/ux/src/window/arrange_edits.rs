@@ -89,13 +89,6 @@ impl UiWindow {
         }
     }
 
-    /// Say in the status what an edit did, where it says anything.
-    pub(crate) fn tell_said(&mut self, said: Option<String>) {
-        if let Some(text) = said {
-            self.tell(text);
-        }
-    }
-
     /// Ask a question in a picker over the glass, its cursor on a row.
     pub(crate) fn ask_choice(&mut self, question: UiQuestion, title: &str, rows: Vec<String>) {
         self.ask_rows(question, title, rows.into_iter().map(|row| vec![row]).collect());
@@ -130,7 +123,7 @@ impl UiWindow {
             Some(UiCursorPlace::AddTrack { is_drums }) => (is_drums, None),
             Some(UiCursorPlace::TrackHeader(track)) => {
                 let is_drums = self.session.document.song().track_type(track).is_drum();
-                (is_drums, self.session.document.place_after_track(track))
+                (is_drums, self.session.document.song().place_after_track(track))
             }
             _ => return,
         };

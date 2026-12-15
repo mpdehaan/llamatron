@@ -12,11 +12,15 @@ use crate::commands::outcome::Outcome;
 use crate::commands::prompt::{Answer, Prompt};
 use crate::objects::pattern::whole_pattern::WholePattern;
 use crate::objects::setlist::Setlist;
+use crate::objects::song::clipboard::{ArrangeItem, ArrangePlace, Taking};
 
-/// What an operation acts on: a pattern as its page stands, the cursor on a step.
+/// What an operation acts on: a pattern as its page stands, the cursor on a step; what Arrange's cursor is on, with
+/// whether the song is playing; or a place on Arrange to paste what the clipboard holds, with how it came there.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Target {
     Pattern(WholePattern),
+    Arranged { place: ArrangePlace, is_playing: bool },
+    Paste { item: ArrangeItem, taking: Taking, after: ArrangePlace },
 }
 
 /// An operation asked of a target, with the answers its prompts were given so far.
@@ -43,6 +47,14 @@ impl Request {
     /// A request of a target, nothing answered yet.
     pub fn new(target: Target) -> Request {
         Request { target, answers: Vec::new() }
+    }
+
+    /// The pattern the request acts on; none for a request of anything else.
+    pub fn pattern(&self) -> Option<&WholePattern> {
+        match &self.target {
+            Target::Pattern(pattern) => Some(pattern),
+            _ => None,
+        }
     }
 }
 

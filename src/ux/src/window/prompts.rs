@@ -7,12 +7,12 @@
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::commands::operation::{Operation, Request};
-use llamatron_model::commands::outcome::{FocusAfter, Outcome};
+use llamatron_model::commands::outcome::{FocusAfter, Outcome, Status};
 use llamatron_model::commands::prompt::Prompt;
 use llamatron_session::prompts::Reply;
 
 use crate::subwindows::confirmation::{telling, UiConfirmation};
-use crate::window::field_edit::refusal_text;
+use crate::window::cursor_place::UiCursorPlace;
 use crate::window::picker::{UiPicker, UiPickerSubject};
 use crate::window::questions::UiQuestion;
 use crate::window::UiWindow;
@@ -31,7 +31,7 @@ impl UiWindow {
     }
 
     /// The operation's result applied where it has one, else the prompt it waits on shown.
-    fn go_on(&mut self, result: Option<Result<Outcome, Refused>>) {
+    pub(crate) fn go_on(&mut self, result: Option<Result<Outcome, Refused>>) {
         match result {
             Some(result) => self.apply_result(result),
             None => self.show_prompt(),
@@ -59,21 +59,37 @@ impl UiWindow {
         }
     }
 
-    /// An operation's result, the session having made its undo step: a refusal said in the status; else the cursor
-    /// where the outcome puts it and its notice in a dialog.
+    /// An operation's result, the session having made its undo step: a refusal said in the status, or in a dialog under
+    /// its title where it has one; else the cursor where the outcome puts it, its line in the status and its notice in
+    /// a dialog.
     fn apply_result(&mut self, result: Result<Outcome, Refused>) {
         let outcome = match result {
             Ok(outcome) => outcome,
-            Err(refusal) => return self.refuse(refusal_text(&refusal)),
+            Err(Refused { title: Some(title), lines }) => {
+                return self.open_subwindow(telling(title, &lines));
+            }
+            Err(refusal) => return self.refuse(refusal.lines.concat()),
         };
+        let visit = self.trail.top_mut();
         match outcome.focus_after {
-            Some(FocusAfter::Step(step)) => self.trail.top_mut().pattern.go_to_step(step),
-            Some(FocusAfter::Top) => self.trail.top_mut().pattern.go_to_top(),
+            Some(FocusAfter::Step(step)) => visit.pattern.go_to_step(step),
+            Some(FocusAfter::Top) => visit.pattern.go_to_top(),
+            Some(FocusAfter::Scene(scene)) => {
+                visit.cursor = Some(UiCursorPlace::SceneHeader(scene));
+            }
+            Some(FocusAfter::Track(track)) => {
+                visit.cursor = Some(UiCursorPlace::TrackHeader(track));
+            }
+            Some(FocusAfter::Song) => visit.cursor = Some(UiCursorPlace::Corner),
+            None => {}
+        }
+        match outcome.status {
+            Some(Status::Told(text)) => self.tell(text),
+            Some(Status::Refusal(text)) => self.refuse(text),
             None => {}
         }
         if let Some(notice) = outcome.notice {
-            let lines: Vec<&str> = notice.lines.iter().map(String::as_str).collect();
-            self.open_subwindow(telling(notice.title, &lines));
+            self.open_subwindow(telling(notice.title, &notice.lines));
         }
     }
 }

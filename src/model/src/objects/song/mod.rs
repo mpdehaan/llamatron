@@ -5,6 +5,7 @@
 //! (`song.get(&TEMPO)`), its draws and tracks by name, and its scenes in order (each scene in `scene.rs`), each scene's
 //! clips by track.
 
+pub mod clipboard;
 pub mod constants;
 pub mod draw_settings;
 #[rustfmt::skip]
@@ -478,6 +479,16 @@ impl Song {
     /// The ids of the tracks, in the file's order.
     pub fn track_ids(&self) -> Vec<TrackId> {
         self.tracks.iter().map(Track::id).collect()
+    }
+
+    /// The place in the file's order just after a track.
+    pub fn place_after_track(&self, track: TrackId) -> Option<usize> {
+        self.tracks.iter().position(|each| each.id() == track).map(|at| at + 1)
+    }
+
+    /// The names of the tracks, which a new track's and a copy's name count up from.
+    pub fn track_names(&self) -> Vec<String> {
+        self.tracks.iter().map(Track::name).collect()
     }
 
     /// The tracks as Arrange shows them: the melodic tracks in the file's order, then the drum tracks in the file's order.

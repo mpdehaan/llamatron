@@ -41,7 +41,7 @@ use crate::looks::lists::{
     pattern_group_place, row_section, shown_mode, shown_pattern_group, songs_by_name,
     UNGROUPED_PLACE,
 };
-use crate::subwindows::confirmation::UiConfirmation;
+use crate::subwindows::confirmation::{telling, UiConfirmation};
 use crate::window::arrange_edits::header_of;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::field_edit::refusal_text;
@@ -343,7 +343,7 @@ impl UiWindow {
             Deletion::Refused(refusal) => self.refuse(refusal),
             Deletion::Explained(lines) => {
                 self.go_back_from_subwindow();
-                self.open_subwindow(UiConfirmation::refusal(ERR_CANT_DELETE_TITLE, &lines));
+                self.open_subwindow(telling(ERR_CANT_DELETE_TITLE, &lines));
             }
             Deletion::Asked { question, lines } => {
                 self.ask(UiConfirmation::of_question(UiQuestion::Delete(item), &question, lines));

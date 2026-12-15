@@ -8,7 +8,6 @@ use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::addresses::sound_resets::SoundReset;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_session::document::arrangement::CopiedPatterns;
 use llamatron_session::document::clip_slots::ArrangeCell;
 use llamatron_session::pattern_page::rows::edits::RowQuestion;
 use llamatron_session::prompts::Reply;
@@ -19,16 +18,13 @@ use crate::window::arrange_edits::UiAfterPattern;
 use crate::window::page_lists::UiAddedPattern;
 use crate::window::UiWindow;
 
-/// A question an edit asks, with what it acts on: how a copy of a scene or a track pasted copies its patterns, whether a track
-/// added among the drums is a drum or a kit (and its place), a new clip's pattern, the deletion of an item a list
+/// A question an edit asks, with what it acts on: whether a track added among the drums is a drum or a kit (and its place), a new clip's pattern, the deletion of an item a list
 /// shows or of a clip, Fracture, an item's new name, the prompt the session's operation
 /// waits on (by its command's title), a new song's name, and Save's questions before a copy and before
 /// writing over a file changed elsewhere, Reset part's before it puts a part of a sound back, and a pattern's step's row's
 /// number, length or statement's part, its entry size and a kit's lane's number.
 #[derive(Clone, Debug, PartialEq)]
 pub enum UiQuestion {
-    PasteSceneCopy(usize),
-    PasteTrackCopy(TrackId),
     DrumKind(Option<usize>),
     ClipPattern { scene: usize, track: TrackId, after: UiAfterPattern },
     Delete(ListedItem),
@@ -62,7 +58,6 @@ impl UiQuestion {
     /// The title of the action that asks it.
     pub fn action(&self) -> &'static str {
         match self {
-            UiQuestion::PasteSceneCopy(_) | UiQuestion::PasteTrackCopy(_) => ActionTitle::PASTE,
             UiQuestion::DrumKind(_) => ActionTitle::ADD_TRACK,
             UiQuestion::ClipPattern { .. } => ActionTitle::ADD_CLIP,
             UiQuestion::Delete(_) | UiQuestion::DeleteClip { .. } => ActionTitle::DELETE,
@@ -96,12 +91,6 @@ impl UiWindow {
     /// Do what an answer to a question goes on to do; an answer a question does not take does nothing.
     pub(crate) fn reply(&mut self, question: UiQuestion, reply: &UiReply<'_>) {
         match (question, reply) {
-            (UiQuestion::PasteSceneCopy(after), UiReply::Row(row)) => {
-                self.paste_scene_copy(after, copies_of(*row));
-            }
-            (UiQuestion::PasteTrackCopy(after), UiReply::Row(row)) => {
-                self.paste_track_copy(after, copies_of(*row));
-            }
             (UiQuestion::DrumKind(place), UiReply::Row(row)) => {
                 if let Some(kind) = TrackType::DRUM_KINDS.get(*row) {
                     self.insert_track_of_kind(*kind, place);
@@ -150,9 +139,4 @@ impl UiWindow {
             _ => {}
         }
     }
-}
-
-/// How a copy copies its patterns, by the row chosen.
-fn copies_of(row: usize) -> CopiedPatterns {
-    CopiedPatterns::ALL.get(row).copied().unwrap_or(CopiedPatterns::Same)
 }

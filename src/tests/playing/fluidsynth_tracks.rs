@@ -9,12 +9,18 @@ use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_exporters::midi::{song_file, SongFileKind};
 use llamatron_importers::import::MidiImport;
 use llamatron_importers::writing::add_imported;
+use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
 use llamatron_midi::MELODIC_CHANNELS;
+use llamatron_model::commands::operation::{Request, Target};
+use llamatron_model::commands::outcome::FocusAfter;
+use llamatron_model::commands::prompt::Answer;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::instrument::SOUND_ENGINE;
+use llamatron_model::objects::song::clipboard::{
+    ArrangeItem, ArrangePlace, CopiedPatterns, Taking, PASTE,
+};
 use llamatron_model::objects::track::Track;
 use llamatron_session::constants::spec;
-use llamatron_session::document::arrangement::{ArrangeItem, CopiedPatterns};
 use llamatron_session::document::Document;
 use llamatron_session::playback::realtime::transport::routes;
 use llamatron_tests::{read_set, track_id};
@@ -33,12 +39,19 @@ fn an_instrument_switched_off_plays_nothing_through_the_device_it_keeps() {
 
 /// The Engine of the instrument of a copy of a track, copied as Arrange copies it.
 fn copied_engine(document: &mut Document, track: &str) -> SoundEngine {
+    let seed = 7;
     let track = track_id(document.song(), track);
-    let Some(ArrangeItem::Track { track: copied, clips }) = document.track_item(track) else {
-        panic!("the track is copied to the clipboard");
+    let place = ArrangePlace::Track(track);
+    let item =
+        ArrangeItem::of(document.song(), place).expect("the track is copied to the clipboard");
+    let mut request = Request::new(Target::Paste { item, taking: Taking::Copy, after: place });
+    request.answers.push(Answer::Word(CopiedPatterns::Same.label()));
+    let mut random = MersenneTwister::new(Seed::Whole(seed));
+    let pasted = document.change_set_in(|scope| PASTE.apply(scope, &request, &mut random));
+    let Some(FocusAfter::Track(copy)) = pasted.expect("the copy is pasted after it").focus_after
+    else {
+        panic!("the cursor goes to the copy");
     };
-    let pasted = document.paste_track_copy(track, (&copied, &clips), CopiedPatterns::Same);
-    let copy = pasted.expect("the copy is pasted after it").id;
     let instrument = document.song().track(copy).map(Track::own_instrument);
     instrument.expect("an instrument").get(&SOUND_ENGINE)
 }

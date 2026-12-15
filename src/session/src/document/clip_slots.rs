@@ -1,13 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Puts, pastes, moves and removes the clips in Arrange's cells, as its edits make them: a clip goes only onto a track
-//! of its patterns' kind, and loses a grab that would go round in a circle where it lands.
+//! Puts, moves and removes the clips in Arrange's cells, as its edits make them: a clip goes only onto a track of its
+//! patterns' kind.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::clip::{self, ClipSlot};
+use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::pattern::notes::{pattern_scale, scale_half_steps};
 use llamatron_model::objects::pattern::{MAX_SCALE_LENGTH, MIN_SCALE_LENGTH, SCALE_LENGTH};
@@ -18,7 +18,6 @@ use llamatron_strings::messages;
 
 use crate::document::patterns::BlankPattern;
 use crate::document::Document;
-use crate::prelude::*;
 
 /// A cell of Arrange: a scene, by its place, and a track, by its id.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -43,13 +42,6 @@ impl Document {
         changed.check_references()?;
         self.change_set(|setlist| *setlist = changed);
         Ok(())
-    }
-
-    /// Takes the clip out of a cell, to be pasted; none where the cell is empty.
-    pub fn take_clip(&mut self, cell: ArrangeCell) -> Option<ClipSlot> {
-        let clip = self.clip(cell.scene, cell.track)?;
-        self.remove_clip(cell.scene, cell.track);
-        Some(clip)
     }
 
     pub fn remove_clip(&mut self, index: usize, track: TrackId) {
@@ -107,49 +99,11 @@ impl Document {
         Ok(name)
     }
 
-    /// Whether a clip's patterns are of a track's kind.
-    fn suits_track(&self, clip: &ClipSlot, track: TrackId) -> bool {
-        let pattern = self.setlist().pattern(&clip.first_pattern_name());
-        let kind = self.song().track_type(track);
-        pattern.is_none_or(|pattern| pattern.get(&TRACK_TYPE) == kind)
-    }
-
-    /// Whether a clip in a cell grabbing another track would go round in a circle, the track itself among them.
-    fn grab_circles(&self, cell: ArrangeCell, grab: TrackId) -> bool {
-        grab == cell.track || self.song().grab_circle(cell.scene, cell.track, grab).is_some()
-    }
-
-    /// A clip as it lands in a cell: its grab dropped where it would go round in a circle there, and what is then said.
-    fn landed(&self, mut clip: ClipSlot, cell: ArrangeCell) -> (ClipSlot, Option<String>) {
-        let dropped = clip.own(&clip::GRAB_TRACK).filter(|grab| self.grab_circles(cell, *grab));
-        let said = dropped.map(|track| {
-            clip.unset(&clip::GRAB_TRACK);
-            let name = self.song().track_name(track);
-            named(messages::MSG_PASTED_WITHOUT_GRAB, &[(fill::TRACK, name.as_str().into())])
-        });
-
-        (clip, said)
-    }
-
-    /// Pastes a copy of a clip into a cell; refused onto a track of the other kind. What is said of a grab dropped.
-    pub fn paste_clip(
-        &mut self,
-        cell: ArrangeCell,
-        clip: &ClipSlot,
-    ) -> Result<Option<String>, String> {
-        if !self.suits_track(clip, cell.track) {
-            return Err(messages::MSG_PASTE_CLIP_AMONG_ITS_KIND.to_string());
-        }
-        let (clip, said) = self.landed(clip.clone(), cell);
-        self.put_clip(cell.scene, cell.track, clip)?;
-        Ok(said)
-    }
-
     /// Puts a pattern dragged onto a cell: a clip playing it where the cell is empty, else the cell's clip plays it
     /// alone; refused onto a track of the other kind.
     pub fn drop_pattern(&mut self, cell: ArrangeCell, pattern: &str) -> Result<(), String> {
         let clip = ClipSlot::playing(pattern).map_err(ValueError::into_message)?;
-        if !self.suits_track(&clip, cell.track) {
+        if !self.song().suits_track(self.setlist(), &clip, cell.track) {
             return Err(messages::MSG_PASTE_CLIP_AMONG_ITS_KIND.to_string());
         }
         match self.clip(cell.scene, cell.track) {

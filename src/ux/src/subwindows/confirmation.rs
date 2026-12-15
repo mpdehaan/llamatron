@@ -154,11 +154,6 @@ impl UiConfirmation {
             .asking(self.cursor.action(), text_box)
     }
 
-    /// A refusal, such as of deleting what is still used, titled, with its lines and no answer: ESC closes it.
-    pub fn refusal(title: &str, lines: &[String]) -> UiSubwindowDescription {
-        UiSubwindowDescription::dialog(title, lines_look(lines), Vec::new())
-    }
-
     /// A key: Left and Right move the cursor to YES or NO; ENTER answers with the one under it.
     pub fn press(&mut self, key: Key) -> Option<UiAnswer> {
         match key {
@@ -195,10 +190,10 @@ pub fn ok_cancel_buttons() -> Vec<UiBarButton> {
     buttons
 }
 
-/// A dialog telling something, as the tracker's message dialog does: its title over its lines, closed with ESC.
-pub fn telling(title: &str, lines: &[&str]) -> UiSubwindowDescription {
-    let lines: Vec<String> = lines.iter().map(|line| line.to_string()).collect();
-    UiSubwindowDescription::dialog(title, lines_look(&lines), Vec::new())
+/// A dialog telling something, such as a notice or a refusal of deleting what is still used: its title over its lines,
+/// with no answer, closed with ESC.
+pub fn telling(title: &str, lines: &[String]) -> UiSubwindowDescription {
+    UiSubwindowDescription::dialog(title, lines_look(lines), Vec::new())
 }
 
 /// A dialog's lines, a row each.

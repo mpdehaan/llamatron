@@ -6,10 +6,10 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::song::clipboard::CopiedPatterns;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::objects::{clip, track};
-use llamatron_session::document::arrangement::CopiedPatterns;
 use llamatron_session::input::key::Key;
 use llamatron_session::testing::fixtures;
 use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;

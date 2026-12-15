@@ -1,22 +1,37 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What an operation gives once applied, for a front end to show: where the focus goes after, and a notice.
+//! What an operation gives once applied, for a front end to show: where the focus goes after, a line for the status,
+//! and a notice.
 
-/// An operation's outcome: where the focus goes after it, where it moves, and a notice that must not be missed, where
-/// it gives one.
+use crate::objects::ids::{SceneId, TrackId};
+
+/// An operation's outcome: where the focus goes after it, a line for the status, and a notice that must not be missed,
+/// where it gives them.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Outcome {
     pub focus_after: Option<FocusAfter>,
+    pub status: Option<Status>,
     pub notice: Option<Notice>,
 }
 
 /// Where the focus goes after an operation: a step of the pattern it changed, counted from 0, so that it stays on the
-/// same note; or the top of the pattern's rows, where it replaced them all.
+/// same note; the top of the pattern's rows, where it replaced them all; a scene's or a track's header on Arrange; or
+/// the song's own cell there, where no track is left.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FocusAfter {
     Step(usize),
     Top,
+    Scene(SceneId),
+    Track(TrackId),
+    Song,
+}
+
+/// A line for the status: what the change did, or a part of it refused though the rest was made, which is lit.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Status {
+    Told(String),
+    Refusal(String),
 }
 
 /// A notice: its title over its lines.
@@ -27,13 +42,18 @@ pub struct Notice {
 }
 
 impl Outcome {
+    /// The outcome moving the focus.
+    pub fn at(focus_after: FocusAfter) -> Outcome {
+        Outcome { focus_after: Some(focus_after), ..Outcome::default() }
+    }
+
     /// The outcome moving the focus to a step, where it gives one.
     pub fn at_step(step: Option<usize>) -> Outcome {
-        Outcome { focus_after: step.map(FocusAfter::Step), notice: None }
+        Outcome { focus_after: step.map(FocusAfter::Step), ..Outcome::default() }
     }
 
     /// The outcome giving a notice.
     pub fn with_notice(title: &'static str, lines: Vec<String>) -> Outcome {
-        Outcome { focus_after: None, notice: Some(Notice { title, lines }) }
+        Outcome { notice: Some(Notice { title, lines }), ..Outcome::default() }
     }
 }

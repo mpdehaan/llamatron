@@ -17,7 +17,7 @@ use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::{errors, messages, named, names};
 
 use crate::addresses::scope::EditScope;
-use crate::commands::operation::{Operation, Request, Target};
+use crate::commands::operation::{Operation, Request};
 use crate::commands::outcome::Outcome;
 use crate::commands::prompt::{Answer, Check, ChoiceRow, Prompt};
 use crate::file::constants::file_format::{PatternRowWords, SetSectionWords};
@@ -447,7 +447,7 @@ impl<'a> MungeInput<'a> {
 /// Munge's prompts: the munges listed, each beside its group, choosing one giving its label; then what the munge
 /// chosen asks.
 fn munge_prompt(setlist: &Setlist, request: &Request) -> Result<Option<Prompt>, Refused> {
-    let Target::Pattern(pattern) = &request.target;
+    let Some(pattern) = request.pattern() else { return Ok(None) };
     match request.answers.as_slice() {
         [] => Ok(Some(Prompt::choose(messages::MSG_MUNGE_TITLE, munge_rows()))),
         [chosen] => chosen_munge(chosen).map_or(Ok(None), |munge| munge.prompt(setlist, pattern)),
@@ -479,7 +479,7 @@ fn apply_munge(
     request: &Request,
     random: &mut MersenneTwister,
 ) -> Result<Outcome, Refused> {
-    let Target::Pattern(pattern) = &request.target;
+    let Some(pattern) = request.pattern() else { return Ok(Outcome::default()) };
     let Some((munge, asked)) = request
         .answers
         .split_first()

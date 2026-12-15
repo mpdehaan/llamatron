@@ -19,7 +19,7 @@ use llamatron_strings::{errors, legends, messages, named};
 use crate::addresses::addressed::SettingRows as _;
 use crate::addresses::scope::EditScope;
 use crate::addresses::PatternRef;
-use crate::commands::operation::{Operation, Request, Target};
+use crate::commands::operation::{Operation, Request};
 use crate::commands::outcome::{FocusAfter, Outcome};
 use crate::commands::prompt::{Answer, Check, ChoiceRow, Prompt};
 use crate::fields::field_edits::FieldEdit;
@@ -108,15 +108,14 @@ impl Reconfiguration {
     }
 }
 
-/// The pattern a request acts on.
-fn pattern_of(request: &Request) -> &WholePattern {
-    let Target::Pattern(pattern) = &request.target;
-    pattern
+/// The pattern a request acts on, as the set holds it.
+fn pattern_in<'a>(setlist: &'a Setlist, request: &Request) -> Option<&'a Pattern> {
+    setlist.pattern(&request.pattern()?.name)
 }
 
 /// The pattern's steps asked, then, where cutting to them loses steps that hold anything, whether to.
 fn size_prompt(setlist: &Setlist, request: &Request) -> Result<Option<Prompt>, Refused> {
-    let target = pattern_of(request);
+    let Some(target) = request.pattern() else { return Ok(None) };
     Ok(match request.answers.as_slice() {
         [] => Some(Prompt::Type {
             title: messages::MSG_STEPS_PROMPT.to_string(),
@@ -138,10 +137,10 @@ fn apply_size(
     request: &Request,
     _: &mut MersenneTwister,
 ) -> Result<Outcome, Refused> {
-    if let Some(Answer::Number(steps)) = request.answers.first() {
-        change_pattern(scope.setlist, pattern_of(request), |pattern| {
-            pattern.set_steps(i128::from(*steps))
-        })?;
+    if let (Some(Answer::Number(steps)), Some(target)) =
+        (request.answers.first(), request.pattern())
+    {
+        change_pattern(scope.setlist, target, |pattern| pattern.set_steps(i128::from(*steps)))?;
     }
     Ok(Outcome::default())
 }
@@ -149,7 +148,7 @@ fn apply_size(
 /// The patterns that may be loaded over the pattern listed, refused where there are none; then, where it has notes they
 /// would replace, whether to.
 fn load_over_prompt(setlist: &Setlist, request: &Request) -> Result<Option<Prompt>, Refused> {
-    let name = &pattern_of(request).name;
+    let Some(WholePattern { name, .. }) = request.pattern() else { return Ok(None) };
     let shown = shown_pattern_name(setlist, name);
     match request.answers.as_slice() {
         [] => {
@@ -173,7 +172,8 @@ fn apply_load_over(
     request: &Request,
     _: &mut MersenneTwister,
 ) -> Result<Outcome, Refused> {
-    let Some(Answer::Name(other)) = request.answers.first() else {
+    let (Some(Answer::Name(other)), Some(target)) = (request.answers.first(), request.pattern())
+    else {
         return Ok(Outcome::default());
     };
     let scale = scope.read_scope().and_then(|read| {
@@ -181,8 +181,8 @@ fn apply_load_over(
         let scales = scales_of_pattern(read.setlist(), read.song(), other);
         scales.into_iter().next().filter(|_| !is_drum)
     });
-    load_pattern_over(scope.setlist, &pattern_of(request).name, other, scale.as_deref())?;
-    Ok(Outcome { focus_after: Some(FocusAfter::Top), notice: None })
+    load_pattern_over(scope.setlist, &target.name, other, scale.as_deref())?;
+    Ok(Outcome::at(FocusAfter::Top))
 }
 
 /// Replaces a pattern with a copy of another. A preview also takes the scale that the other plays in.
@@ -215,8 +215,9 @@ pub fn load_pattern_over(
 
 /// What Reconfigure changes listed; then the prompts of the operation chosen, given the answers after the choice.
 fn reconfigure_prompt(setlist: &Setlist, request: &Request) -> Result<Option<Prompt>, Refused> {
+    let Some(target) = request.pattern() else { return Ok(None) };
     let Some((chosen, rest)) = request.answers.split_first() else {
-        let rows = Reconfiguration::offered(pattern_of(request)).map(|choice| ChoiceRow {
+        let rows = Reconfiguration::offered(target).map(|choice| ChoiceRow {
             cells: vec![choice.label.to_string()],
             answer: Answer::Word(choice.label),
         });
@@ -254,7 +255,7 @@ fn ask_text(
     own: impl FnOnce(&Pattern) -> Option<String>,
     setlist: &Setlist,
 ) -> Option<Prompt> {
-    let first_text = setlist.pattern(&pattern_of(request).name).and_then(own).unwrap_or_default();
+    let first_text = pattern_in(setlist, request).and_then(own).unwrap_or_default();
     request.answers.is_empty().then(|| Prompt::Type {
         title: title.to_string(),
         first_text,
@@ -274,7 +275,7 @@ fn time_signature_prompt(setlist: &Setlist, request: &Request) -> Result<Option<
 
 /// The directions listed by their words and what each does, the cursor on the pattern's.
 fn direction_prompt(setlist: &Setlist, request: &Request) -> Result<Option<Prompt>, Refused> {
-    let Some(pattern) = setlist.pattern(&pattern_of(request).name) else { return Ok(None) };
+    let Some(pattern) = pattern_in(setlist, request) else { return Ok(None) };
     let rows = StepDirection::ALL.iter().map(|direction| ChoiceRow {
         cells: vec![as_words(direction.word()), direction.description().to_string()],
         answer: Answer::Word(direction.word()),
@@ -289,7 +290,7 @@ fn direction_prompt(setlist: &Setlist, request: &Request) -> Result<Option<Promp
 
 /// Any length, then each length of scale a pattern may be written for, the cursor on the pattern's own.
 fn scale_length_prompt(setlist: &Setlist, request: &Request) -> Result<Option<Prompt>, Refused> {
-    let Some(pattern) = setlist.pattern(&pattern_of(request).name) else { return Ok(None) };
+    let Some(pattern) = pattern_in(setlist, request) else { return Ok(None) };
     let lengths = MIN_SCALE_LENGTH..=MAX_SCALE_LENGTH;
     let own = pattern.own(&SCALE_LENGTH);
     let current =
@@ -317,8 +318,10 @@ fn edit_setting(
     setting: SettingId,
     edit: fn(&Answer) -> FieldEdit<'_>,
 ) -> Result<Outcome, Refused> {
-    let Some(answer) = request.answers.first() else { return Ok(Outcome::default()) };
-    let rows = PatternRef { name: pattern_of(request).name.clone() };
+    let (Some(answer), Some(target)) = (request.answers.first(), request.pattern()) else {
+        return Ok(Outcome::default());
+    };
+    let rows = PatternRef { name: target.name.clone() };
     rows.edit(scope, setting, edit(answer))?;
     Ok(Outcome::default())
 }

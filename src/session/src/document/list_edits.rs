@@ -136,7 +136,7 @@ impl Document {
     fn scene_deletion(&self, id: SceneId, is_playing: bool) -> Deletion {
         let song = self.song();
         let index = song.scene_index(id).unwrap_or_default();
-        if let Some(refusal) = self.scene_refusal(index, is_playing) {
+        if let Some(refusal) = song.deletion_refusal(&ListedItem::Scene(id), is_playing) {
             return Deletion::Explained(vec![refusal.to_string()]);
         }
         let name = song.scene_name(index);
@@ -148,13 +148,13 @@ impl Document {
     /// Refused where it has clips while the song plays; else asked, saying how many clips go with it and how many clips
     /// stop grabbing it.
     fn track_deletion(&self, id: TrackId, is_playing: bool) -> Deletion {
-        if let Some(refusal) = self.track_refusal(id, is_playing) {
+        let song = self.song();
+        if let Some(refusal) = song.deletion_refusal(&ListedItem::Track(id), is_playing) {
             return Deletion::Explained(vec![refusal.to_string()]);
         }
-        let song = self.song();
         let name = song.track_name(id);
         let question = named(messages::MSG_DELETE_TRACK_QUESTION, &[(fill::NAME, name.into())]);
-        let mut lines = also_deleted(self.track_clip_count(id));
+        let mut lines = also_deleted(song.track_clip_count(id));
         let grabbing = song
             .scenes()
             .iter()

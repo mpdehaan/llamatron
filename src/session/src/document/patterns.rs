@@ -6,12 +6,11 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::naming::{unique_name, MAX_NAME_LENGTH};
 use llamatron_model::objects::pattern::{Pattern, GROUP};
 use llamatron_model::objects::setlist::{self, Item};
+use llamatron_model::objects::song;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_model::objects::{clip, song};
 use llamatron_strings::errors;
 
 use crate::document::Document;
@@ -41,35 +40,6 @@ impl Document {
             .map_err(ValueError::into_message)?;
         changed.check_references()?;
         self.change_set(|setlist| *setlist = changed);
-        Ok(())
-    }
-
-    pub fn give_own_patterns(&mut self, clips: &[(usize, TrackId)]) -> Result<(), String> {
-        let mut copies: Vec<(String, String)> = Vec::new();
-        for (index, track) in clips {
-            let Some(clip) = self.clip(*index, *track) else {
-                continue;
-            };
-            for name in clip.get(&clip::PATTERNS) {
-                if !copies.iter().any(|(old, _)| *old == name) {
-                    let new = self.copy_named(SetSectionWords::PATTERNS, &name)?;
-                    copies.push((name, new));
-                }
-            }
-        }
-        for (index, track) in clips {
-            let Some(mut clip) = self.clip(*index, *track) else {
-                continue;
-            };
-            let renamed = |name: &str| {
-                copies
-                    .iter()
-                    .find(|(old, _)| old == name)
-                    .map_or(name.to_string(), |(_, new)| new.clone())
-            };
-            clip.play_renamed_patterns(&renamed).map_err(ValueError::into_message)?;
-            self.put_clip(*index, *track, clip)?;
-        }
         Ok(())
     }
 
