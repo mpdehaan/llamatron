@@ -42,7 +42,7 @@ pub use instrument::{
 pub use named::{GrooveWords, ScaleWords};
 pub use pattern::{
     Accidental, GateModifier, PatternRowWords, PatternWords, StepDirectionWords, ACCIDENTALS,
-    CC_ROWS, CHORD_ROWS, FORWARD, GATE_LENGTH_CHOICES, NOTE_LETTERS, PATTERN_ROWS, PITCH_ROWS,
+    CC_ROWS, CHORD_ROWS, GATE_LENGTH_CHOICES, NOTE_LETTERS, PATTERN_ROWS, PITCH_ROWS,
 };
 pub use scene::{SceneWords, SectionKindWords, VelocityWords};
 pub use set::{

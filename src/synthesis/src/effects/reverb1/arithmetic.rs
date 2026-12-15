@@ -32,6 +32,7 @@ pub(super) struct Region {
 impl Region {
     /// Where the next stretch begins.
     #[cfg(test)]
+    #[cfg(test)]
     pub(super) fn end(self) -> usize {
         self.base + self.length + 1
     }

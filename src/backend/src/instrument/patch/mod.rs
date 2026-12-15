@@ -286,6 +286,7 @@ impl Patch {
 
     /// Add a voice's part of the chunk starting at a sample to the patch's buffer, the voice alone, and return whether
     /// it still sounds.
+    #[cfg(any(test, feature = "testing"))]
     pub fn play(&mut self, voice: &mut Voice, start: i64, frames: usize) -> bool {
         for within in self.spans(frames) {
             self.run_source(std::iter::once(voice.pitch), start, &within);

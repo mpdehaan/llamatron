@@ -428,11 +428,13 @@ impl<O, C> ObjectSetting<O, C> {
     }
 
     /// How a page draws the setting's field.
+    #[cfg(any(test, feature = "testing"))]
     pub fn control(&self) -> ControlKind {
         self.control
     }
 
     /// The setting's full label on its page.
+    #[cfg(any(test, feature = "testing"))]
     pub fn label(&self) -> &'static str {
         self.label
     }

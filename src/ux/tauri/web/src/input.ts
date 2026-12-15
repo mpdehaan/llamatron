@@ -34,7 +34,7 @@ export function send(input: UiUserInput): void {
 }
 
 function modifiers(event: KeyboardEvent | PointerEvent): UiModifiers {
-  return { shift: event.shiftKey, control: event.ctrlKey, alt: event.altKey, command: event.metaKey };
+  return { shift: event.shiftKey, control: event.ctrlKey, command: event.metaKey };
 }
 
 /** Whether an element is a text box, of one line or an area of several, which keeps every key typed into it, as a Mac's
@@ -120,7 +120,7 @@ function onKey(event: KeyboardEvent): void {
   if (event.metaKey || (isTextBox(event.target) && !isLeavingBox)) return;
   if (isTextBox(event.target)) event.target.blur();
   event.preventDefault();
-  send({ kind: 'Key', key: event.key, code: event.code, modifiers: modifiers(event), is_held: event.repeat });
+  send({ kind: 'Key', key: event.key, modifiers: modifiers(event), is_held: event.repeat });
 }
 
 function targetElement(element: Element | null): HTMLElement | null {
@@ -132,12 +132,11 @@ function targetId(element: HTMLElement): UiTargetId {
 }
 
 /** A drag in progress: the target it began on and its box then, which the steps are measured along even where the
- * target is drawn again, where it began, whether a step was sent, whether a step's answer or a frame is awaited, and
+ * target is drawn again, whether a step was sent, whether a step's answer or a frame is awaited, and
  * the pointer's latest move not yet sent. */
 type Drag = {
   element: HTMLElement;
   box: DOMRect;
-  startY: number;
   isMoving: boolean;
   isWaiting: boolean;
   isFrameAsked: boolean;
@@ -146,7 +145,7 @@ type Drag = {
 let drag: Drag | null = null;
 
 function dragStep(phase: UiDragPhase, event: PointerEvent): UiUserInput {
-  const { element, box, startY } = drag!;
+  const { element, box } = drag!;
   const over = targetElement(document.elementFromPoint(event.clientX, event.clientY));
   return {
     kind: 'Drag',
@@ -154,7 +153,6 @@ function dragStep(phase: UiDragPhase, event: PointerEvent): UiUserInput {
     phase,
     // A target drawn with no width or height, such as one scrolled out of its area, has no track to measure along.
     fraction: box.width > 0 ? (event.clientX - box.left) / box.width : 0,
-    rows: box.height > 0 ? Math.round((event.clientY - startY) / box.height) : 0,
     over: over ? targetId(over) : null,
     modifiers: modifiers(event),
     cell: gridCell(element, event),
@@ -231,7 +229,7 @@ function onPointerDown(event: PointerEvent): void {
   const button = event.button === SECONDARY_BUTTON ? 'Secondary' : 'Main';
   const clicks = event.detail >= DOUBLE_CLICK ? 'Double' : 'Single';
   const cell = gridCell(element, event);
-  send({ kind: 'Pointer', target: targetId(element), button, clicks, modifiers: modifiers(event), cell });
+  send({ kind: 'Pointer', target: targetId(element), button, clicks, cell });
   if (isButtonOnTarget) {
     pressButton(target);
     return;
@@ -239,7 +237,7 @@ function onPointerDown(event: PointerEvent): void {
   // A double click opens what it opens, a gauge's box among them, and starts no drag.
   if (event.button !== MAIN_BUTTON || clicks === 'Double') return;
   const box = element.getBoundingClientRect();
-  drag = { element, box, startY: event.clientY, isMoving: false, isWaiting: false, isFrameAsked: false, waiting: null };
+  drag = { element, box, isMoving: false, isWaiting: false, isFrameAsked: false, waiting: null };
   element.setPointerCapture(event.pointerId);
 }
 

@@ -101,5 +101,6 @@ pub const ICON_DIGITS: [&str; 6] = ["1", "2", "3", "4", "5", "6"];
 /// The keys the menu bar's shortcuts are pressed with beside Command, each its own name.
 pub const Q: &str = "q";
 pub const Z: &str = "z";
+#[cfg(test)]
 pub const Y: &str = "y";
 pub const SLASH: &str = "/";

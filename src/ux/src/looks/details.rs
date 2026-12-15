@@ -499,7 +499,6 @@ fn column_of(heading: Option<&str>, fields: Vec<UiFieldDescription>) -> UiColumn
         fields,
         fields_above_heading: 0,
         blank_lines_above: 0,
-        envelope: None,
         frame: UiColumnFrame::Unboxed,
     }
 }

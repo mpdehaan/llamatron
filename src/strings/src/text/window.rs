@@ -100,8 +100,6 @@ impl ActionTitle {
     pub const ENTRY_SIZE: &'static str = "Entry size";
     pub const ADJUST: &'static str = "adjust";
     pub const GROUP: &'static str = "Group";
-    pub const UNGROUP: &'static str = "Ungroup";
-    pub const SORT: &'static str = "Sort";
     pub const ADD: &'static str = "Add";
     pub const SONG_WIZARD: &'static str = "Song wizard";
     pub const FILE_SETTINGS: &'static str = "File settings";
@@ -111,9 +109,6 @@ impl ActionTitle {
     pub const POWER: &'static str = "Power";
     pub const OPEN_OR_CLOSE_SECTION: &'static str = "open/close";
     pub const RENAME: &'static str = "Rename";
-    pub const MOVE: &'static str = "Move";
-    pub const CARRY: &'static str = "Carry";
-    pub const DROP: &'static str = "Drop";
     pub const RENAME_GROUP: &'static str = "Rename group";
     pub const COPY_GROUP: &'static str = "Copy group";
     pub const TOGGLE: &'static str = "toggle";

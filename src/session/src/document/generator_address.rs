@@ -18,7 +18,6 @@ use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
 use crate::document::addressed::{EditScope, SettingRows, SharedRows};
 use crate::document::addresses::GeneratorOwner;
-use crate::document::history::Renames;
 use crate::document::Document;
 
 /// A generator by where it is: one of a section of the set by its name, or one of a kind built into a track or a clip.
@@ -61,13 +60,6 @@ impl GeneratorAddress {
     pub fn context(&self, document: &Document) -> GeneratorSettingsContext {
         let of_the_set = GeneratorSettingsContext::new(document.setlist());
         GeneratorSettingsContext { is_built_in: self.is_built_in(), ..of_the_set }
-    }
-
-    pub fn follow_renames(&mut self, renames: &Renames) {
-        match self {
-            GeneratorAddress::Named { section, name } => renames.follow(name, section),
-            GeneratorAddress::BuiltIn { holder, .. } => holder.follow_renames(renames),
-        }
     }
 
     /// What the generator holds of a setting itself; None where it leaves it out.

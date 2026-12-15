@@ -103,11 +103,6 @@ impl PatternView {
         self.step = step;
     }
 
-    /// The row of the steps the cursor is on, counted from the first that can be reached.
-    pub fn row(&self) -> usize {
-        self.rows.row
-    }
-
     /// Put the steps' cursor on a row.
     pub fn go_to_row(&mut self, row: usize) {
         self.rows.row = row;

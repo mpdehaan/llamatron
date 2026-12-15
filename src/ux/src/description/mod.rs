@@ -8,7 +8,6 @@ pub mod arrange;
 pub mod boot;
 pub mod button_bar;
 pub mod details;
-pub mod envelope;
 pub mod grid;
 pub mod list;
 pub mod page;

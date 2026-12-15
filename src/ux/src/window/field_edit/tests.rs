@@ -37,7 +37,6 @@ const NEW_NAME: &str = "Walked";
 fn key(web: &str) -> UiUserInput {
     UiUserInput::Key(UiKeyStroke {
         key: web.to_string(),
-        code: String::new(),
         modifiers: UiModifiers::default(),
         is_held: false,
     })
@@ -46,12 +45,7 @@ fn key(web: &str) -> UiUserInput {
 /// A letter pressed with Control held, as Undo's and Redo's keys are.
 fn control(letter: &str) -> UiUserInput {
     let modifiers = UiModifiers { control: true, ..UiModifiers::default() };
-    UiUserInput::Key(UiKeyStroke {
-        key: letter.to_string(),
-        code: String::new(),
-        modifiers,
-        is_held: false,
-    })
+    UiUserInput::Key(UiKeyStroke { key: letter.to_string(), modifiers, is_held: false })
 }
 
 fn press(window: &mut UiWindow, web: &str) {
@@ -384,15 +378,8 @@ impl UiFieldEditWalk {
         let phases = [UiDragPhase::Start, UiDragPhase::Move, UiDragPhase::Move, UiDragPhase::End];
         for (phase, place) in phases.into_iter().zip(places) {
             let target = self.target(&field.name);
-            let step = UiDragStep {
-                target,
-                phase,
-                fraction: *place,
-                rows: 0,
-                over: None,
-                modifiers,
-                cell: None,
-            };
+            let step =
+                UiDragStep { target, phase, fraction: *place, over: None, modifiers, cell: None };
             self.window.perform(UiUserInput::Drag(step));
         }
     }

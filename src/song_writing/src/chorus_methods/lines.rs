@@ -9,7 +9,6 @@ use llamatron_music_theory::numeral::Numeral;
 use llamatron_music_theory::tune::{degree_of, eighths, step_of, TuneNote};
 use llamatron_strings::labels;
 
-use crate::main_idea::shape::nearest_tone;
 use crate::subgenre::TICKS_IN_A_BAR;
 
 /// The bars of a line, the lines of a chorus, and a line's ticks.
@@ -47,11 +46,6 @@ pub(crate) fn home_step(degree: i64) -> i64 {
     step_of(degree, TUNE_OCTAVE)
 }
 
-/// Whether a time, in ticks, falls on beat 1 or 3.
-pub(crate) fn is_strong(tick: usize) -> bool {
-    tick.is_multiple_of(STRONG_BEAT_TICKS)
-}
-
 /// Notes moved later by some ticks and up or down by some scale steps.
 pub(crate) fn moved(notes: &[TuneNote], eighths: usize, steps: i64) -> Vec<TuneNote> {
     notes
@@ -64,13 +58,6 @@ pub(crate) fn moved(notes: &[TuneNote], eighths: usize, steps: i64) -> Vec<TuneN
         .collect()
 }
 
-/// The notes on beats 1 and 3 moved to the nearest tone of the chord under them.
-pub(crate) fn settle_strong(notes: &mut [TuneNote], chords: &[Numeral]) {
-    for note in notes.iter_mut().filter(|note| is_strong(note.start)) {
-        note.step = nearest_tone(note.step, &tones_at(chords, note.start));
-    }
-}
-
 /// How a line ends: on the home note, closed, or on a second or a fifth, asking to go on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Ending {
@@ -81,11 +68,6 @@ pub enum Ending {
     /// On the home note: the end, on a chorus's last line only.
     Closed,
 }
-
-/// The endings of a chorus's lines as a period has them: open, half, open, closed, the first close weaker than the
-/// last (Caplin, *Classical Form*), so that the chorus does not end at its fourth bar.
-pub(crate) const PERIOD_ENDINGS: [Ending; LINES] =
-    [Ending::Open, Ending::Half, Ending::Open, Ending::Closed];
 
 /// Each ending, by the name a person sees on the wizard's Composition tab.
 impl ClosedSet for Ending {
@@ -111,16 +93,6 @@ impl Ending {
 /// A line's last note moved to the nearest note of its ending.
 pub(crate) fn end(notes: &mut [TuneNote], ending: Ending) {
     end_on(notes, ending.degrees());
-}
-
-/// A line's last note moved to the nearest home note, so that the line closes.
-pub(crate) fn close(notes: &mut [TuneNote]) {
-    end_on(notes, &CLOSED);
-}
-
-/// A line's last note moved to the nearest second or fifth, so that the line asks to go on.
-pub(crate) fn open(notes: &mut [TuneNote]) {
-    end_on(notes, &OPEN);
 }
 
 fn end_on(notes: &mut [TuneNote], degrees: &[i64]) {

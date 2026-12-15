@@ -17,4 +17,3 @@ pub const ERR_CLI_NEEDS_SECONDS: &str = "--max-seconds needs a number of seconds
 pub const MSG_CLI_PROBLEM: &str = "llamatron: {problem}";
 pub const MSG_CLI_PORT_FOUND: &str = "MIDI goes out of ({device})";
 pub const MSG_CLI_TRACK_ROUTED: &str = "  track ({track}) plays through (RECORDER {number}) on channel {number}";
-pub const MSG_WAV_EXPORT_USAGE: &str = "usage: wav_export SET OUT.wav";

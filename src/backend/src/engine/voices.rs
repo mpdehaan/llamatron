@@ -201,6 +201,7 @@ impl AudioEngine {
 
     /// Every voice of every instrument, in the order they began, for a test to read.
     #[cfg(test)]
+    #[cfg(test)]
     pub(super) fn voices_in_order(&self) -> Vec<&Voice> {
         let mut voices: Vec<&Voice> =
             self.instruments.iter().flatten().flat_map(|patch| patch.playing.iter()).collect();
@@ -237,6 +238,7 @@ impl AudioEngine {
     }
 
     /// The voices still sounding, each its number and pitch, in the order they began: what a test of sliding reads.
+    #[cfg(any(test, feature = "testing"))]
     pub fn sounding(&self) -> Vec<(u64, f64)> {
         let mut sounding: Vec<(u64, f64)> = self
             .instruments

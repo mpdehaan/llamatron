@@ -59,8 +59,8 @@ fn call<T: DeserializeOwned>(window: &WebviewWindow<MockRuntime>, command: &str,
 /// A key pressed with no modifier, as the page sends it.
 #[cfg(test)]
 fn key(name: &str) -> Value {
-    let modifiers = json!({"shift": false, "control": false, "alt": false, "command": false});
-    json!({"input": {"kind": "Key", "key": name, "code": name, "modifiers": modifiers, "is_held": false}})
+    let modifiers = json!({"shift": false, "control": false, "command": false});
+    json!({"input": {"kind": "Key", "key": name, "modifiers": modifiers, "is_held": false}})
 }
 
 #[test]

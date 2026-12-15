@@ -55,7 +55,6 @@ pub(super) fn press(window: &mut UiWindow, keys: &[&str]) {
     for web in keys {
         let stroke = UiKeyStroke {
             key: (*web).to_string(),
-            code: String::new(),
             modifiers: UiModifiers::default(),
             is_held: false,
         };

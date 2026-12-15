@@ -10,6 +10,9 @@ use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
 use llamatron_model::objects::choices::musician::BandPlayer;
 use llamatron_strings::labels;
+use llamatron_strings::song_wizard::{
+    MSG_WIZARD_FULL_STATE, MSG_WIZARD_LIGHT_STATE, MSG_WIZARD_MEDIUM_STATE, MSG_WIZARD_STRONG_STATE,
+};
 
 use crate::subgenre::EIGHTHS_IN_A_BAR;
 use crate::touch::Touch;
@@ -32,6 +35,16 @@ impl Intensity {
     /// The state's index among a player's ways and entries.
     pub fn index(self) -> usize {
         STATES.iter().position(|state| *state == self).unwrap_or(0)
+    }
+
+    /// The state's word, in a pattern's name and on the wizard's Band tab.
+    pub fn word(self) -> &'static str {
+        match self {
+            Intensity::Light => MSG_WIZARD_LIGHT_STATE,
+            Intensity::Medium => MSG_WIZARD_MEDIUM_STATE,
+            Intensity::Strong => MSG_WIZARD_STRONG_STATE,
+            Intensity::Full => MSG_WIZARD_FULL_STATE,
+        }
     }
 }
 

@@ -78,6 +78,7 @@ impl StageUnit {
 
     /// A unit of perfectly matched parts, which no circuit is: for the tests that hear what the spread adds.
     #[cfg(test)]
+    #[cfg(test)]
     pub(crate) fn matched() -> StageUnit {
         StageUnit {
             capacitors: [1.0; STAGES],

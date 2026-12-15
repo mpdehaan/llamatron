@@ -14,7 +14,7 @@ const CAPITALS: RangeInclusive<char> = 'A'..='Z';
 const DIGITS: RangeInclusive<char> = '0'..='9';
 
 fn stroke(key: &str, modifiers: UiModifiers) -> UiKeyStroke {
-    UiKeyStroke { key: key.to_string(), code: String::new(), modifiers, is_held: false }
+    UiKeyStroke { key: key.to_string(), modifiers, is_held: false }
 }
 
 fn plain(key: &str) -> UiKeyStroke {
@@ -78,11 +78,4 @@ fn a_command_chord_is_left_to_the_menu_bar() {
     let command = UiModifiers { command: true, ..UiModifiers::default() };
     let open = "o";
     assert_eq!(tracker_key(&stroke(open, command)), None);
-}
-
-#[test]
-fn a_mark_typed_with_option_is_named_as_the_mark() {
-    let option = UiModifiers { alt: true, shift: false, ..UiModifiers::default() };
-    let hash = "#";
-    assert_eq!(tracker_key(&stroke(hash, option)), Some(hash.to_string()));
 }

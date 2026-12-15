@@ -22,14 +22,6 @@ impl SoundPart {
     pub(crate) const ENV3: &'static str = "env3";
 }
 
-pub struct PartWords;
-
-impl PartWords {
-    pub const INTERVAL: &'static str = "interval";
-    pub const CUTOFF: &'static str = "cutoff";
-    pub const RESONANCE: &'static str = "resonance";
-}
-
 pub struct VactrolLight;
 
 impl VactrolLight {

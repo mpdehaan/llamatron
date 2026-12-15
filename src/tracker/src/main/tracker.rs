@@ -131,6 +131,7 @@ impl Tracker {
 
     /// How many pages are open, for the page tests.
     #[cfg(test)]
+    #[cfg(test)]
     pub(crate) fn depth(&self) -> usize {
         self.pages.count()
     }

@@ -33,7 +33,6 @@ use crate::window::input::{UiChosenAction, UiKeyStroke, UiModifiers};
 pub(super) fn key(web: &str) -> UiUserInput {
     UiUserInput::Key(UiKeyStroke {
         key: web.to_string(),
-        code: String::new(),
         modifiers: UiModifiers::default(),
         is_held: false,
     })
@@ -357,7 +356,6 @@ fn open_and_an_export_ask_the_engine_for_its_chooser() {
     let mut window = test_window();
     let control_o = UiUserInput::Key(UiKeyStroke {
         key: O.to_string(),
-        code: String::new(),
         modifiers: UiModifiers { control: true, ..UiModifiers::default() },
         is_held: false,
     });
@@ -386,7 +384,6 @@ fn open_and_an_export_ask_the_engine_for_its_chooser() {
 fn held(web: &str) -> UiUserInput {
     UiUserInput::Key(UiKeyStroke {
         key: web.to_string(),
-        code: String::new(),
         modifiers: UiModifiers::default(),
         is_held: true,
     })

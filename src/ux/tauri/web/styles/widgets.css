@@ -16,10 +16,6 @@
   overflow: hidden;
 }
 
-.sides-row {
-  margin-bottom: var(--glass-line);
-}
-
 .chevron {
   position: absolute;
   top: 0;

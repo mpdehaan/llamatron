@@ -172,7 +172,6 @@ impl UiDescriptionReader {
                 target,
                 phase,
                 fraction,
-                rows: 0,
                 over: None,
                 modifiers,
                 cell: None,
@@ -443,12 +442,10 @@ fn place_name(place: &UiCursorPlace) -> &str {
 
 /// A press of the main button on a target, once or twice.
 pub fn press_on(target: UiTargetId, clicks: UiClickCount) -> UiUserInput {
-    let modifiers = UiModifiers::default();
     UiUserInput::Pointer(UiPointerPress {
         target,
         button: UiPointerButton::Main,
         clicks,
-        modifiers,
         cell: None,
     })
 }
@@ -477,7 +474,6 @@ fn drag_step(target: UiTargetId, phase: UiDragPhase, over: UiTargetId) -> UiUser
         target,
         phase,
         fraction: 0.0,
-        rows: 0,
         over: Some(over),
         modifiers,
         cell: None,
@@ -506,5 +502,5 @@ pub fn key_stroke(name: &str) -> UiKeyStroke {
         (None, None) if name == SPACE => SPACE_BAR.to_string(),
         (None, None) => name.to_string(),
     };
-    UiKeyStroke { key, code: String::new(), modifiers, is_held: false }
+    UiKeyStroke { key, modifiers, is_held: false }
 }

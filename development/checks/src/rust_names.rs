@@ -77,28 +77,19 @@ pub(crate) const UNREACHABLE: &str = "unreachable";
 pub(crate) const VEC: &str = "vec";
 pub(crate) const WRITE: &str = "write";
 pub(crate) const WRITELN: &str = "writeln";
-pub(crate) const ALL: &str = "all";
-pub(crate) const ANY: &str = "any";
 pub(crate) const CLONED: &str = "cloned";
 pub(crate) const COPIED: &str = "copied";
 pub(crate) const ENUMERATE: &str = "enumerate";
-pub(crate) const FILTER: &str = "filter";
-pub(crate) const FIND: &str = "find";
-pub(crate) const FIND_MAP: &str = "find_map";
 pub(crate) const INTO_ITER: &str = "into_iter";
 pub(crate) const ITER: &str = "iter";
 pub(crate) const ITER_MUT: &str = "iter_mut";
 pub(crate) const KEYS: &str = "keys";
 pub(crate) const LINES: &str = "lines";
-pub(crate) const POSITION: &str = "position";
 pub(crate) const REV: &str = "rev";
-pub(crate) const RPOSITION: &str = "rposition";
 pub(crate) const VALUES: &str = "values";
 
 /// The methods that start a walk over a data structure.
 pub(crate) const WALK_STARTS: [&str; 7] = [ITER, ITER_MUT, INTO_ITER, VALUES, KEYS, CHARS, LINES];
-/// The steps of a chain that search or test, each asking a question of what is walked.
-pub(crate) const ASKING_STEPS: [&str; 7] = [FIND, FIND_MAP, POSITION, RPOSITION, ANY, ALL, FILTER];
 /// The steps that only start a walk or pass it on, doing no work of their own.
 pub(crate) const PASSING_STEPS: [&str; 7] =
     [ITER, ITER_MUT, INTO_ITER, COPIED, CLONED, REV, ENUMERATE];

@@ -42,7 +42,6 @@ fn wizard_window() -> UiWindow {
 fn press(window: &mut UiWindow, web: &str) {
     window.perform(UiUserInput::Key(UiKeyStroke {
         key: web.to_string(),
-        code: String::new(),
         modifiers: UiModifiers::default(),
         is_held: false,
     }));

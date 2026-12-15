@@ -10,14 +10,7 @@ use std::path::PathBuf;
 pub enum UiEngineRequest {
     /// Show the system's chooser, its answer coming back as `UiUserInput::Chosen`.
     ChooseFile(UiFileChoice),
-    RevealInFolder {
-        path: String,
-    },
     Quit,
-    SetTitle {
-        title: String,
-    },
-    SetZoom(UiZoomChange),
 }
 
 /// What the system's chooser is asked for: a file to open, a file to save as, offered first as a path, or a folder.
@@ -26,12 +19,4 @@ pub enum UiFileChoice {
     Open,
     SaveAs { offer: PathBuf },
     ExportFolder,
-}
-
-/// How the window's contents are scaled.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum UiZoomChange {
-    Larger,
-    Smaller,
-    ActualSize,
 }

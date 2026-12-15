@@ -17,7 +17,6 @@ use crate::description::details::{
     UiFieldTable, UiFieldTableRow, UiLegendKey, UiPageColor, UiPageSection, UiPageStripe,
     UiTabBoxMeasure, UiTabId, UiTabLabel, UiTextArea,
 };
-use crate::description::envelope::{UiDrawnPoint, UiDrawnStage, UiEnvelopeDrawing, UiNotePart};
 use crate::description::grid::{UiCharacterGrid, UiGridMark, UiGridSpan};
 use crate::description::list::{UiListCell, UiListDescription, UiListHeading, UiListRow};
 use crate::description::page::UiPageDescription;
@@ -46,7 +45,7 @@ const HEADER: &str = "// llamatron: a music program\n// Copyright (C) 2026  Mich
 from the description types of src/ux/src/; never edited by hand.\n\n";
 
 /// Every type the page reads or sends, as `ts-rs` declares it.
-const DECLARATIONS: [fn(&Config) -> String; 79] = [
+const DECLARATIONS: [fn(&Config) -> String; 75] = [
     UiWindowDescription::decl,
     UiBootDescription::decl,
     UiBootTimes::decl,
@@ -82,10 +81,6 @@ const DECLARATIONS: [fn(&Config) -> String; 79] = [
     UiColumnDescription::decl,
     UiColumnFrame::decl,
     UiColumnMeasure::decl,
-    UiEnvelopeDrawing::decl,
-    UiDrawnStage::decl,
-    UiDrawnPoint::decl,
-    UiNotePart::decl,
     UiFieldDescription::decl,
     UiFieldTable::decl,
     UiFieldTableRow::decl,
@@ -163,8 +158,8 @@ fn a_description_refuses_a_field_it_does_not_declare() {
 
 #[test]
 fn an_input_refuses_a_field_it_does_not_declare() {
-    let declared = r#"{"kind":"Key","key":"a","code":"KeyA","is_held":false,"modifiers":{"shift":false,"control":false,"alt":false,"command":false}}"#;
-    let undeclared = r#"{"kind":"Key","key":"a","code":"KeyA","is_held":false,"repeat":true,"modifiers":{"shift":false,"control":false,"alt":false,"command":false}}"#;
+    let declared = r#"{"kind":"Key","key":"a","is_held":false,"modifiers":{"shift":false,"control":false,"command":false}}"#;
+    let undeclared = r#"{"kind":"Key","key":"a","is_held":false,"repeat":true,"modifiers":{"shift":false,"control":false,"command":false}}"#;
     assert!(serde_json::from_str::<UiUserInput>(declared).is_ok());
     assert!(serde_json::from_str::<UiUserInput>(undeclared).is_err());
 }

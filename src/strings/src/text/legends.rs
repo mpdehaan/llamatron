@@ -122,7 +122,6 @@ impl LegendWord {
     pub const ADD: &'static str = "add";
     pub const EDIT: &'static str = "edit";
     pub const OPEN: &'static str = "open";
-    pub const CHANGE: &'static str = "change";
     pub const COPY: &'static str = "copy";
     pub const DELETE: &'static str = "delete";
     pub const REMOVE: &'static str = "remove";

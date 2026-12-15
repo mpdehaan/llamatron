@@ -87,7 +87,7 @@ fn slow_path_under_a_note(instrument: &Instrument, control: usize) -> Vec<f64> {
 #[test]
 fn every_source_moves_a_snails_weighting() {
     let (control, full) = (74, 100);
-    let heard = route(source_word(Source::Snail(0, 1)), file_format::PartWords::CUTOFF, full);
+    let heard = route(source_word(Source::Snail(0, 1)), spec::CUTOFF, full);
     let unmoved =
         slow_path_under_a_note(&snail_instrument(0, std::slice::from_ref(&heard)), control);
     for source in [

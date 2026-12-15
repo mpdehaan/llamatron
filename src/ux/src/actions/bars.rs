@@ -79,6 +79,7 @@ pub const ALL_BARS: [UiBarGroups; 10] = [
 pub static LISTEN_BUTTONS: UiBarGroups = &[&[UiActionId::Listen, UiActionId::Stop]];
 
 /// Every action a bar lists, as many times as it lists it.
+#[cfg(test)]
 pub fn bar_actions() -> impl Iterator<Item = UiActionId> {
     ALL_BARS.into_iter().flat_map(|bar| bar.iter().copied().flatten().copied())
 }

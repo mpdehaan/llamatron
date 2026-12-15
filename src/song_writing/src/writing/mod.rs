@@ -46,10 +46,9 @@ use llamatron_model::values::tables::lists::FACTORY_GROOVE_NAMES;
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_strings::named;
 use llamatron_strings::song_wizard::{
-    MSG_WIZARD_CHORDS_TRACK, MSG_WIZARD_FULL_STATE, MSG_WIZARD_LAST_CHORD_PATTERN,
-    MSG_WIZARD_LIGHT_STATE, MSG_WIZARD_MEDIUM_STATE, MSG_WIZARD_RIFF_PATTERN, MSG_WIZARD_SCALE,
-    MSG_WIZARD_SCENE, MSG_WIZARD_SECTION_PATTERN, MSG_WIZARD_STATE_PATTERN,
-    MSG_WIZARD_STRONG_STATE, MSG_WIZARD_TUNE_TRACK,
+    MSG_WIZARD_CHORDS_TRACK, MSG_WIZARD_LAST_CHORD_PATTERN, MSG_WIZARD_RIFF_PATTERN,
+    MSG_WIZARD_SCALE, MSG_WIZARD_SCENE, MSG_WIZARD_SECTION_PATTERN, MSG_WIZARD_STATE_PATTERN,
+    MSG_WIZARD_TUNE_TRACK,
 };
 use llamatron_strings::text::fill;
 use llamatron_synthesis::constants::spec::{self, DRIVE_EFFECT, ROTARY};
@@ -991,18 +990,6 @@ fn join_after(chart: &Chart, place: usize) -> Option<SectionJoin> {
 fn state_pattern_name(track: &str, state: Intensity) -> String {
     let fills = [(fill::NAME, track.into()), (fill::STATE, state.word().into())];
     named(MSG_WIZARD_STATE_PATTERN, &fills)
-}
-
-impl Intensity {
-    /// The state's word in a pattern's name.
-    fn word(self) -> &'static str {
-        match self {
-            Intensity::Light => MSG_WIZARD_LIGHT_STATE,
-            Intensity::Medium => MSG_WIZARD_MEDIUM_STATE,
-            Intensity::Strong => MSG_WIZARD_STRONG_STATE,
-            Intensity::Full => MSG_WIZARD_FULL_STATE,
-        }
-    }
 }
 
 /// The Musician a member plays by: its player, giving way to the tune, set as the member's type and touch say; None

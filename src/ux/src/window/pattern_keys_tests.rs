@@ -24,7 +24,7 @@ use crate::looks::bespoke::pattern::{shown_pattern, UiPatternTab};
 use crate::subwindows::step_dialog::UiStepDialog;
 use crate::window::history::UiHistoryDirection;
 use crate::window::input::{
-    UiClickCount, UiGridCell, UiModifiers, UiPointerButton, UiPointerPress, UiUserInput,
+    UiClickCount, UiGridCell, UiPointerButton, UiPointerPress, UiUserInput,
 };
 use crate::window::targets::UiTargetId;
 
@@ -275,12 +275,10 @@ fn click_and_edit(
 
 /// A press of the main button on a target, on no character.
 fn press_of(target: UiTargetId) -> UiPointerPress {
-    let modifiers = UiModifiers::default();
     UiPointerPress {
         target,
         button: UiPointerButton::Main,
         clicks: UiClickCount::Single,
-        modifiers,
         cell: None,
     }
 }

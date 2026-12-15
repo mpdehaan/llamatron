@@ -105,6 +105,7 @@ impl CompiledLadder {
     /// The same settings with Newton's method run until it moves no more than a stage's precision allows: for the
     /// tests that measure how far CLOSE_ENOUGH moves the sound.
     #[cfg(test)]
+    #[cfg(test)]
     pub(crate) fn solved_closely(self, close_enough: f64, most_passes: usize) -> CompiledLadder {
         CompiledLadder { close_enough, most_passes, ..self }
     }

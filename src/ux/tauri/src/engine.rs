@@ -8,15 +8,12 @@ use tauri::{AppHandle, Runtime};
 
 use crate::file_chooser::choose_file;
 
-/// Each request done in turn. Showing a folder, the window's title and its zoom have no caller yet.
+/// Each request done in turn.
 pub(crate) fn carry_out<R: Runtime>(app: &AppHandle<R>, requests: Vec<UiEngineRequest>) {
     for request in requests {
         match request {
             UiEngineRequest::ChooseFile(choice) => choose_file(app, choice),
             UiEngineRequest::Quit => app.exit(0),
-            UiEngineRequest::RevealInFolder { .. }
-            | UiEngineRequest::SetTitle { .. }
-            | UiEngineRequest::SetZoom(_) => {}
         }
     }
 }

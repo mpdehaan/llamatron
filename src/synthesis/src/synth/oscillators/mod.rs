@@ -711,6 +711,7 @@ pub struct SampledNote {
 impl SampledNote {
     /// A note at the tests' rate that nothing moves.
     #[cfg(test)]
+    #[cfg(test)]
     pub(crate) fn unmoved(pitch: f64) -> SampledNote {
         SampledNote {
             pitch,
@@ -722,6 +723,7 @@ impl SampledNote {
         }
     }
     /// The same note, seconds into it.
+    #[cfg(test)]
     #[cfg(test)]
     pub(crate) fn at(self, seconds: f64) -> SampledNote {
         SampledNote { seconds, ..self }

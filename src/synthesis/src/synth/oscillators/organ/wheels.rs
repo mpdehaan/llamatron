@@ -225,6 +225,7 @@ impl Wheels {
 
     /// A wheel's pitch against equal temperament, in cents.
     #[cfg(test)]
+    #[cfg(test)]
     pub(super) fn cents_off(&self, wheel: usize) -> f64 {
         let key = (LOWEST_WHEEL_KEY + wheel as i64) as f64;
         let tempered = A_HERTZ * OCTAVE.powf((key - MIDDLE_A) / SEMITONES_AN_OCTAVE);

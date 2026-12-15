@@ -63,6 +63,7 @@ impl Reverb1Values {
 
     /// Every setting at its least, as a test of the machine alone takes them.
     #[cfg(test)]
+    #[cfg(test)]
     pub(super) fn for_a_test() -> Reverb1Values {
         Reverb1Values {
             bass_seconds: SHORTEST_SECONDS,

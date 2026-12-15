@@ -41,7 +41,7 @@ llamatron-model = { path = "../model" }
 llamatron-engine = { path = "../engine" }
 llamatron-exporters = { path = "../exporters" }
 llamatron-importers = { path = "../importers" }
-llamatron-backend = { path = "../backend" }
+llamatron-backend = { path = "../backend", features = ["testing"] }
 llamatron-tracker = { path = "../tracker" }
 llamatron-session = { path = "../session", features = ["testing"] }
 llamatron-song-writing = { path = "../song_writing" }

@@ -19,7 +19,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::text::messages::{MSG_COPY_SCENE_TITLE, MSG_COPY_TRACK_TITLE};
 use llamatron_strings::text::names::MSG_SCENE_WITHOUT_A_NAME;
 
-use crate::actions::{UiActionId, UiActionScope};
+use crate::actions::UiActionScope;
 use crate::subwindows::confirmation::telling;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::questions::UiQuestion;
@@ -45,21 +45,6 @@ pub enum UiEdit {
     Copy,
     Paste,
     Delete,
-}
-
-impl UiEdit {
-    /// The edits, in the Edit menu's order.
-    pub const ALL: [UiEdit; 4] = [UiEdit::Cut, UiEdit::Copy, UiEdit::Paste, UiEdit::Delete];
-
-    /// The Edit menu's action that makes the edit.
-    pub fn action(self) -> UiActionId {
-        match self {
-            UiEdit::Cut => UiActionId::Cut,
-            UiEdit::Copy => UiActionId::Copy,
-            UiEdit::Paste => UiActionId::Paste,
-            UiEdit::Delete => UiActionId::Delete,
-        }
-    }
 }
 
 impl UiWindow {

@@ -12,6 +12,10 @@ publish = false
 [lib]
 doctest = false
 
+[features]
+# What the tests of other crates read of a setting's declaration, such as its label and its control.
+testing = []
+
 [dependencies]
 llamatron-math = { path = "../math" }
 llamatron-strings = { path = "../strings" }

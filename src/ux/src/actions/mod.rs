@@ -279,6 +279,7 @@ impl UiUserAction {
     }
 
     /// Every action, in the order a key is matched.
+    #[cfg(test)]
     pub fn all() -> impl Iterator<Item = &'static UiUserAction> {
         UiActionOwner::ALL.into_iter().flat_map(UiActionOwner::actions)
     }

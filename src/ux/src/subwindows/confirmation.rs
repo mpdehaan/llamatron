@@ -9,10 +9,8 @@
 //! asks an edit's question, answers it with the text of its box; any other action is not built yet. A dialog may also
 //! only tell something.
 
-use llamatron_strings::text::labels::{PageName, MSG_SAVE_AS_BUTTON};
-use llamatron_strings::text::messages::{
-    MSG_SAVE_AS_PROMPT, MSG_UNSAVED_CONTINUE, MSG_UNSAVED_TITLE,
-};
+use llamatron_strings::text::labels::PageName;
+use llamatron_strings::text::messages::{MSG_UNSAVED_CONTINUE, MSG_UNSAVED_TITLE};
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::actions::bars::CONFIRM_BUTTONS;
@@ -27,7 +25,6 @@ use crate::window::cursor_place::UiFieldName;
 use crate::window::list_edits::UiListEdit;
 use crate::window::questions::UiQuestion;
 use crate::window::targets::UiTargetId;
-use crate::window::UiWindow;
 
 /// The target of Save As's box, and the first of the dialog's lines', past Help's.
 const BOX_TARGET: u32 = 8690;
@@ -87,18 +84,6 @@ impl UiConfirmation {
     /// The field the box types into and the text typed, where the confirmation types a field's value.
     pub fn typed(&self) -> Option<(UiFieldName, String)> {
         Some((self.field.clone()?, self.text.clone()?))
-    }
-
-    /// Save's: titled Save, naming the set's file.
-    pub fn save(window: &UiWindow) -> UiConfirmation {
-        let lines = vec![window.set_name()];
-        UiConfirmation::asking(PageName::SAVE, lines, None, PageName::SAVE)
-    }
-
-    /// Save As's: the tracker's prompt, its box holding the set's file name first.
-    pub fn save_as(window: &UiWindow) -> UiConfirmation {
-        let text = Some(window.set_name());
-        UiConfirmation::asking(MSG_SAVE_AS_PROMPT, Vec::new(), text, MSG_SAVE_AS_BUTTON)
     }
 
     fn asking(

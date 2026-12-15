@@ -6,14 +6,11 @@
 //! sound and its Musician's touch, and the drums' panel the drummer's choices, each drawn from its object's layout.
 
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_song_writing::band::{Intensity, MemberStyle, STATES};
+use llamatron_song_writing::band::{MemberStyle, STATES};
 use llamatron_song_writing::chart::Chart;
 use llamatron_song_writing::drums::DrumTrack;
 use llamatron_song_writing::writing::drummer::tracks_needed;
 use llamatron_strings::messages;
-use llamatron_strings::song_wizard::{
-    MSG_WIZARD_FULL_STATE, MSG_WIZARD_LIGHT_STATE, MSG_WIZARD_MEDIUM_STATE, MSG_WIZARD_STRONG_STATE,
-};
 
 use super::state::TreeTab;
 use super::tree::{NodeEntry, TreeRows};
@@ -79,7 +76,7 @@ fn player_summary(style: &MemberStyle) -> Vec<String> {
         entries.push(named(
             labels::MSG_WIZARD_STATE_ENTRY,
             &[
-                (fill::STATE, state_name(state).into()),
+                (fill::STATE, state.word().into()),
                 (fill::NUMBER, style.enters[state.index()].into()),
             ],
         ));
@@ -89,15 +86,6 @@ fn player_summary(style: &MemberStyle) -> Vec<String> {
         &[(fill::WHAT, entries.join(messages::MSG_LIST_JOIN).as_str().into())],
     );
     vec![job, states]
-}
-
-fn state_name(state: Intensity) -> &'static str {
-    match state {
-        Intensity::Light => MSG_WIZARD_LIGHT_STATE,
-        Intensity::Medium => MSG_WIZARD_MEDIUM_STATE,
-        Intensity::Strong => MSG_WIZARD_STRONG_STATE,
-        Intensity::Full => MSG_WIZARD_FULL_STATE,
-    }
 }
 
 fn player_panel(app: &App, view: &BandTabInputs<'_>, player: usize) -> Option<TabColumn> {

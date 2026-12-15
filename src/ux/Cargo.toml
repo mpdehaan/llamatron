@@ -12,6 +12,10 @@ publish = false
 [lib]
 doctest = false
 
+[features]
+# The tests' reader of the window, which the tests of this crate and of the window's program read it through.
+testing = []
+
 [dependencies]
 llamatron-core = { path = "../core" }
 llamatron-model = { path = "../model" }

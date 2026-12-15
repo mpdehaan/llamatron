@@ -64,6 +64,7 @@ pub(crate) const EFFECT_SHOT: &str = "effect";
 pub(crate) const DOCUMENTS_FOLDER: &str = "docs";
 pub(crate) const SCREENSHOTS_FOLDER: &str = "screenshots";
 #[cfg(test)]
+#[cfg(test)]
 pub(crate) const PAGE_SUFFIX: &str = "md";
 /// The bass line the pattern editor's shots show, and the group of scales the Chord Selector's shot opens.
 pub(crate) const BASS_LINE: &str = "b tumble";

@@ -10,7 +10,6 @@ use ts_rs::TS;
 
 use crate::actions::UiActionId;
 use crate::description::button_bar::UiBarButton;
-use crate::description::envelope::UiEnvelopeDrawing;
 use crate::description::grid::{UiCharacterGrid, UiGridMark};
 use crate::description::list::{UiListDescription, UiListHeading};
 use crate::window::cursor_place::{UiCursorPlace, UiFieldName};
@@ -95,6 +94,7 @@ impl UiDetailsDescription {
     }
 
     /// Every field of the chosen tab, group by group and column by column, then the table's, row by row.
+    #[cfg(any(test, feature = "testing"))]
     pub fn fields(&self) -> impl Iterator<Item = &UiFieldDescription> {
         let columns = self.groups.iter().flat_map(|group| &group.columns);
         let cells = self.table.iter().flat_map(UiFieldTable::named_cells);
@@ -109,12 +109,6 @@ impl UiDetailsDescription {
             headed.find_map(|column| column.fields.iter().find(|field| field.label == name.label));
         let mut cells = self.table.iter().flat_map(UiFieldTable::named_cells);
         in_columns.or_else(|| cells.find(|(each, _)| each == name).map(|(_, field)| field))
-    }
-
-    /// Open a closed section, or close an open one, by its title; false where the page has no section by that title.
-    pub fn open_or_close(&mut self, title: &str) -> bool {
-        let section = self.sections.iter_mut().find(|section| section.title == title);
-        section.map(|section| section.is_open = !section.is_open).is_some()
     }
 
     /// The tab shown.
@@ -158,7 +152,6 @@ pub struct UiPageStripe {
 pub enum UiPageColor {
     Home,
     Arrange,
-    Songs,
     Patterns,
     Generators,
     Scales,
@@ -167,7 +160,6 @@ pub enum UiPageColor {
     Instruments,
     Draws,
     SetFile,
-    Wizard,
 }
 
 /// A tab or a side: which it is, its title, whether it is the one shown, whether it begins a group of tabs, and, for a
@@ -242,9 +234,8 @@ pub struct UiColumnGroupDescription {
 
 /// A column of fields under an optional heading, with its measure; as the tracker draws it, some of its fields may
 /// stand above its heading (an effect's choice above the heading of its first column of settings), and blank lines at
-/// its top, so that its heading stands beside a heading lower in the column before it; and, under its fields, the
-/// drawing of the envelope or the light its fields set, where it has one; and the box it stands in, where it stands in
-/// one.
+/// its top, so that its heading stands beside a heading lower in the column before it; and the box it stands in, where
+/// it stands in one.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiColumnDescription {
@@ -253,7 +244,6 @@ pub struct UiColumnDescription {
     pub fields: Vec<UiFieldDescription>,
     pub fields_above_heading: u32,
     pub blank_lines_above: u32,
-    pub envelope: Option<UiEnvelopeDrawing>,
     pub frame: UiColumnFrame,
 }
 

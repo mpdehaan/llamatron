@@ -62,6 +62,7 @@ fn foot_line(tab: &FieldTab, inner: usize, rule: Option<usize>) -> Text {
 }
 
 #[cfg(test)]
+#[cfg(test)]
 const BOX_FRAME_LINES: usize = TAB_ROW_LINES + 1;
 
 pub(crate) struct BoxView {

@@ -69,8 +69,6 @@ pub struct NamedProgressionWords;
 
 impl NamedProgressionWords {
     pub const POP: &'static str = "pop";
-    pub const ROCK: &'static str = "rock";
-    pub const PUNK: &'static str = "punk";
     pub const MINOR: &'static str = "minor";
 }
 
@@ -159,13 +157,7 @@ pub static STROKES: &[&str] = &[
 pub struct ReadyBarWords;
 
 impl ReadyBarWords {
-    pub const FOLK_STRUM: &'static str = "folk_strum";
-    pub const BOOM_CHICK: &'static str = "boom_chick";
     pub const BACKBEAT: &'static str = "backbeat";
-    pub const SHUFFLE: &'static str = "shuffle";
-    pub const SCRATCH: &'static str = "scratch";
-    pub const HELD: &'static str = "held";
-    pub const DISCO: &'static str = "disco";
 }
 
 /// When a generator starts its run over, a closed set: each knows the word a set's file writes it as.

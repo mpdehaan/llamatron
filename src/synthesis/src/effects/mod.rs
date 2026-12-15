@@ -401,7 +401,9 @@ impl Effect {
 /// The level every reverb program, as a new one stands, plays short plucked notes at, in decibels against the notes,
 /// and how near it holds to it: 8 dB under, so that a Mix of about 40% gives an even, well-mixed tail.
 #[cfg(test)]
+#[cfg(test)]
 pub(crate) const REVERB_NOTES_DECIBELS: f64 = -8.0;
+#[cfg(test)]
 #[cfg(test)]
 pub(crate) const REVERB_NOTES_NEAR: f64 = 2.0;
 

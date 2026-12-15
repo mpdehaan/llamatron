@@ -4,8 +4,7 @@
 //! A track's Instrument side drawn from the open set: the instrument's tabs and each part of its sound, each tab's rows
 //! as the session places them: a kit's voices' names, the voice the cursor was last on marked and its settings beside,
 //! each renamed by ENTER and given back its slot's name by `Bksp`; the Mod Matrix as a table (`matrix_table`); the rest
-//! as plain fields, each effect block and Modulators slot in a box of its own, until the envelopes' drawings are built;
-//! and the rows of any built-in sound's tab as plain fields.
+//! as plain fields, each effect block and Modulators slot in a box of its own; and the rows of any built-in sound's tab as plain fields.
 
 use llamatron_model::objects::instrument_owner::InstrumentOwner;
 use llamatron_session::document::sound_addresses::{voice_name, FieldLabels};

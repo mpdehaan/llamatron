@@ -43,13 +43,11 @@ pub struct UiChosenAction {
     pub action: UiActionId,
 }
 
-/// A key as the web engine names it, the key's own name and its place on the keyboard, with the modifiers held, and
-/// whether it comes again from being held down.
+/// A key as the web engine names it, with the modifiers held, and whether it comes again from being held down.
 #[derive(Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiKeyStroke {
     pub key: String,
-    pub code: String,
     pub modifiers: UiModifiers,
     pub is_held: bool,
 }
@@ -73,24 +71,22 @@ impl UiKeyStroke {
     }
 }
 
-/// The modifier keys held with a key, a click or a drag.
+/// The modifier keys held with a key or a drag; Option is passed over, as the terminal passes it over.
 #[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq, Default)]
 #[serde(deny_unknown_fields)]
 pub struct UiModifiers {
     pub shift: bool,
     pub control: bool,
-    pub alt: bool,
     pub command: bool,
 }
 
-/// A click on a target: which button, one click or two, the modifiers held, and on a drawing the character clicked.
+/// A click on a target: which button, one click or two, and on a drawing the character clicked.
 #[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiPointerPress {
     pub target: UiTargetId,
     pub button: UiPointerButton,
     pub clicks: UiClickCount,
-    pub modifiers: UiModifiers,
     pub cell: Option<UiGridCell>,
 }
 
@@ -147,8 +143,7 @@ pub enum UiClickCount {
 }
 
 /// One step of a drag along a target: its phase, how far along the target's own track the pointer is (0 to 1 over the
-/// track, beyond either end past it), how
-/// many rows up or down it has moved, the target under the pointer for a drop, the modifiers held, and on a drawing
+/// track, beyond either end past it), the target under the pointer for a drop, the modifiers held, and on a drawing
 /// the character under the pointer.
 #[derive(Deserialize, TS, Clone, Copy, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -156,7 +151,6 @@ pub struct UiDragStep {
     pub target: UiTargetId,
     pub phase: UiDragPhase,
     pub fraction: f64,
-    pub rows: i32,
     pub over: Option<UiTargetId>,
     pub modifiers: UiModifiers,
     pub cell: Option<UiGridCell>,

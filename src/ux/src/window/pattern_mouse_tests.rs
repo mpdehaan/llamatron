@@ -44,15 +44,15 @@ fn drawing(window: &mut UiWindow) -> UiTargetId {
 
 /// A press of the main button on a character of a target.
 fn pressed(target: UiTargetId, cell: UiGridCell, clicks: UiClickCount) -> UiUserInput {
-    let (button, modifiers) = (UiPointerButton::Main, UiModifiers::default());
-    UiUserInput::Pointer(UiPointerPress { target, button, clicks, modifiers, cell: Some(cell) })
+    let button = UiPointerButton::Main;
+    UiUserInput::Pointer(UiPointerPress { target, button, clicks, cell: Some(cell) })
 }
 
 /// A step of a drag begun on a target, the pointer over a character of it.
 fn dragged(target: UiTargetId, phase: UiDragPhase, cell: UiGridCell) -> UiUserInput {
     let modifiers = UiModifiers::default();
-    let (fraction, rows, over, cell) = (0.0, 0, Some(target), Some(cell));
-    UiUserInput::Drag(UiDragStep { target, phase, fraction, rows, over, modifiers, cell })
+    let (fraction, over, cell) = (0.0, Some(target), Some(cell));
+    UiUserInput::Drag(UiDragStep { target, phase, fraction, over, modifiers, cell })
 }
 
 /// A click on a character of the page's drawing, let go where it was pressed.

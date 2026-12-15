@@ -1,21 +1,15 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The reader of chains finds each chain of iterator steps in a file: what it starts from, the question it asks, how
-//! many of its steps do work, and each `let` that holds a half-finished chain. The sample is a file beside the tests.
+//! The reader of chains finds each `let` in a file that holds a half-finished chain. The sample is a file beside the
+//! tests.
 
-use llamatron_checks::chains::{FileChains, IteratorChain};
+use llamatron_checks::chains::FileChains;
 use syn::visit::Visit as _;
 
 /// The sample, by its path in the crate, and what a test says where it cannot be read or parsed.
 const SAMPLE: &str = "tests/data/chains_sample.rs";
 const SAMPLE_READS: &str = "the sample reads";
-/// What the sample's chains start from.
-const TABLE: &str = "TENSIONS";
-const FIELD: &str = "PEDALS";
-/// The questions the sample asks of its table and of its field.
-const TABLE_QUESTION: &str = "find(| (_ , _) | * _ == _)";
-const FIELD_QUESTION: &str = "any(| _ | _ . _ == _)";
 /// The line of the sample's `let` that holds a half-finished chain.
 const UNFINISHED_LINE: usize = 25;
 
@@ -27,26 +21,6 @@ fn sample_chains() -> std::io::Result<FileChains> {
     let mut found = FileChains::default();
     found.visit_file(&tree);
     Ok(found)
-}
-
-/// The question asked of a start in some chains.
-fn question_of(found: &FileChains, start: &str) -> Option<String> {
-    let chain: &IteratorChain = found.chains.iter().find(|chain| chain.start == start)?;
-    chain.question()
-}
-
-#[test]
-fn a_lookup_in_a_table_is_read_with_its_start_and_its_question() {
-    let found = sample_chains().expect(SAMPLE_READS);
-    let question = question_of(&found, TABLE);
-    assert_eq!(question.as_deref(), Some(TABLE_QUESTION));
-}
-
-#[test]
-fn a_search_of_a_table_reached_by_a_path_is_named_for_the_table() {
-    let found = sample_chains().expect(SAMPLE_READS);
-    let question = question_of(&found, FIELD);
-    assert_eq!(question.as_deref(), Some(FIELD_QUESTION));
 }
 
 #[test]

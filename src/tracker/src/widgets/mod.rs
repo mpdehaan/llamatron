@@ -17,7 +17,6 @@ pub enum PressOutcome {
     NotHandled,
     Changed,
     Chosen(usize),
-    Finished,
 }
 
 pub trait Widget {

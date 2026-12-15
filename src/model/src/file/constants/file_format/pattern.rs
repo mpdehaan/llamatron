@@ -205,8 +205,6 @@ pub static PATTERN_ROWS: &[&str] = &[
 
 pub static CC_ROWS: &[&str] = &["cc1", "cc2", "cc3", "cc4"];
 
-pub const FORWARD: &str = "forward";
-
 pub const NOTE_LETTERS: &str = "ABCDEFG";
 
 pub static ACCIDENTALS: &[(&str, i64)] = &[("#", 1), ("b", -1)];

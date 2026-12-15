@@ -19,7 +19,7 @@ use crate::keys::chords::UiKeyChord;
 use crate::looks::bespoke::pattern::shown_pattern;
 use crate::window::history::UiHistoryDirection;
 use crate::window::input::{
-    UiClickCount, UiGridCell, UiModifiers, UiPointerButton, UiPointerPress, UiUserInput,
+    UiClickCount, UiGridCell, UiPointerButton, UiPointerPress, UiUserInput,
 };
 
 /// The web engine's names of the keys the tests press.
@@ -56,13 +56,11 @@ fn found_in_dialog(window: &mut UiWindow, text: &str, from: usize) -> UiGridCell
 /// A click on a character of the open dialog's drawing.
 fn click_in_dialog(window: &mut UiWindow, cell: UiGridCell) {
     let (target, _) = dialog_drawing(window).expect("a dialog");
-    let (button, modifiers, clicks) =
-        (UiPointerButton::Main, UiModifiers::default(), UiClickCount::Single);
+    let (button, clicks) = (UiPointerButton::Main, UiClickCount::Single);
     window.perform(UiUserInput::Pointer(UiPointerPress {
         target,
         button,
         clicks,
-        modifiers,
         cell: Some(cell),
     }));
 }

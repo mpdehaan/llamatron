@@ -142,6 +142,7 @@ impl Field {
     }
 
     #[cfg(test)]
+    #[cfg(test)]
     pub(crate) fn choices(&self) -> Vec<String> {
         self.control.choices()
     }

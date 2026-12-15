@@ -26,5 +26,8 @@ llamatron-music-theory = { path = "../music_theory" }
 llamatron-synthesis = { path = "../synthesis" }
 yaml-rust2 = "0.10"
 
+[dev-dependencies]
+llamatron-core = { path = "../core", features = ["testing"] }
+
 [lints]
 workspace = true

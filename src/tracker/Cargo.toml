@@ -30,6 +30,7 @@ llamatron-session = { path = "../session" }
 crossterm = "0.28"
 
 [dev-dependencies]
+llamatron-core = { path = "../core", features = ["testing"] }
 llamatron-session = { path = "../session", features = ["testing"] }
 
 [lints]

@@ -243,7 +243,7 @@ fn a_resonant_ladder() -> Data {
 /// Organ's percussion switched on.
 fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static str)] {
     match (part_type, setting) {
-        (spec::SID, file_format::PartWords::INTERVAL) => &[(spec::RING_ON, yaml_words::TRUE)],
+        (spec::SID, spec::INTERVAL) => &[(spec::RING_ON, yaml_words::TRUE)],
         (spec::POCKET, spec::WAVE_SHAPE) => &[(spec::CHIP_VOICE, spec::WAVE)],
         (spec::POCKET, spec::NOISE) => &[(spec::CHIP_VOICE, spec::NOISE)],
         (spec::POCKET, spec::SWEEP_STEP) | (spec::POCKET, spec::SWEEP_DIRECTION) => {
@@ -265,10 +265,8 @@ fn company(part_type: &str, setting: &str) -> &'static [(&'static str, &'static 
         (spec::ACID_GATE, spec::SOFT_ATTACK) => {
             &[(part_values::CIRCUIT, part_values::MODDED), (spec::ACCENT_THRESHOLD, "127")]
         }
-        (spec::LOW_PASS_GATE, file_format::PartWords::RESONANCE)
-        | (part_values::LOW_PASS_GATE_AMP, file_format::PartWords::RESONANCE) => {
-            &[(spec::GATE_MODE, spec::LOWPASS)]
-        }
+        (spec::LOW_PASS_GATE, spec::RESONANCE)
+        | (part_values::LOW_PASS_GATE_AMP, spec::RESONANCE) => &[(spec::GATE_MODE, spec::LOWPASS)],
         (spec::LOW_PASS_GATE, spec::PING_TIME)
         | (part_values::LOW_PASS_GATE_AMP, spec::PING_TIME) => &[(spec::SIGNAL, spec::PING)],
         (spec::ACID_GATE, part_values::CIRCUIT) => &[(spec::AMP_DECAY, "300")],
