@@ -287,6 +287,16 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    item follows that item's rename (decision 1791 stands). Next (drafted, not built: scratch/worktrees/lane/scratch/messages/run28_b.txt):
    Delete of a clip folded into the one DELETE; then Refused everywhere (8 refusal_text calls, 50 functions), the
    other 16 question variants, Reconfigure through Prompt::Field; section_words goes with N5's lists registry.
+   LANDED (run 29): 0e7b5624c clip Delete in the one DELETE, Fracture an operation; 247a25c44 Add track and Reset part
+   operations. N3 owes +491. Decisions 1800 to 1805; 1813 (coordinator): Save as copy, Overwrite, Quit and New set
+   wait for N8's command table (host requests), a numbered gap until then. 1812 A: before converting more, an
+   operation declares its question (Operation::asks_yes_no, choose once, type once), "ask once, then apply" written
+   once in the mechanism, the all-or-nothing copy of the set made once by the state machine for every operation,
+   operations kept in the file of the object they change; only operations that ask more than once write prompt code.
+   1810 A: a refusal with a title always opens a dialog (field edits, Play and operations alike), one function
+   showing every refusal. The user: "We are starting to not have a good space for error messages, and the app
+   should mostly not cause too many of these to occur. The user is unlikely to see anything in the status lines and
+   the status line may eventually go away."
    Where the scans' items go (coordinator's order): 1714's track rename with H4; 1714's General MIDI channel rule,
    1714's scene_notes and 1708's PlayableSong steps with N4 (playback and exporters); 1704 and 1707 (closed sets as
    one table: chord kinds, GuitarStroke, every ClosedSet, statement operators) and 1714's row kinds with N5; 1708's
