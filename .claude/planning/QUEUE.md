@@ -389,4 +389,5 @@ When a question waits on the user, do synth work that needs no mockup.
 - OTH-114 A test of controller sweeps through MIDI.
 - UX-72 Icons of llamatron's own.
 - Bug (1618): two WAV exports at once in one process crash (SIGSEGV), cause unknown (found in run 13). The user: "just
-  make it so that only one wav file can be exported at once." What a second export does while one runs: question 1620.
+  make it so that only one wav file can be exported at once." 1620 A: a second WAV export started while one runs is
+  refused, and the status says a WAV export is already running.
