@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The list of dead code (`make -f Makefile.dev dead-code`): reads the code indexes `rust-analyzer scip` writes of the
-//! workspace and lists, by crate, the program's items that nothing uses and those only tests reach (what only tests use
-//! is obsolete, BLD4); the tests' own code and its helpers are not listed, nor a trait implementation's items, whose
+//! workspace and lists, by crate, the program's items that nothing uses and those only tests reach (each such item moves into
+//! its own file's test module, 1599 A); the tests' own code and its helpers are not listed, nor a trait implementation's items, whose
 //! uses the index files under the trait's own item. The index cannot see every use, so an item it finds unused is
 //! listed apart where the reason may be the index's: a trait's own item (reached through the trait, as a trait
 //! object), a program's entry point or build script, a Tauri command, a name
@@ -50,7 +50,7 @@ const PLACE_SEPARATOR: &str = ", ";
 /// What the report says: a crate's heading, and of each item.
 const CRATE_HEADING: &str = "==";
 const UNUSED: &str = "nothing uses it";
-const TESTS_ONLY: &str = "only tests reach it, from";
+const TESTS_ONLY: &str = "to move into the tests: only tests reach it, from";
 const APART: &str = "apart, the index may miss its use:";
 
 /// Why the index may miss an item's use, so that it is listed apart.

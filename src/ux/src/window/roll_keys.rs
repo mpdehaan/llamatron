@@ -18,7 +18,7 @@ use llamatron_strings::text::errors::ERR_NO_NOTE_ON_STEP;
 use llamatron_strings::text::labels::{MSG_ENTRY_SIZE_LABEL, MSG_SONG_ENTRY_SIZE_CHOICE};
 
 use crate::keys::constants::{BACKSPACE, ENTER, SPACE};
-use crate::looks::bespoke::pattern::{shown_pattern, UiPatternTab};
+use crate::looks::bespoke::pattern::UiPatternTab;
 use crate::subwindows::chord::UiChordDialog;
 use crate::subwindows::keyswitch::UiKeyswitchDialog;
 use crate::subwindows::step_dialog::UiStepDialog;
@@ -39,7 +39,7 @@ impl UiWindow {
     /// H on the Roll: the Chord dialog on the note under the cursor, a note of the entry size put there first, unheard,
     /// where there is none.
     pub(crate) fn pick_chord_on_roll(&mut self) {
-        let Some(shown) = shown_pattern(&self.session.document, self.trail.top()) else { return };
+        let Some(shown) = self.shown_pattern() else { return };
         let target = shown.page(&self.session.document).roll_target();
         if target.covering.is_none() {
             let made = self.session.document.make_roll_edit(&shown.name, &target, RollAct::Place);
@@ -60,7 +60,7 @@ impl UiWindow {
 
     /// K on the Roll: the Keyswitch dialog on the note under the cursor; refused where there is none.
     pub(crate) fn pick_keyswitches_on_roll(&mut self) {
-        let Some(shown) = shown_pattern(&self.session.document, self.trail.top()) else { return };
+        let Some(shown) = self.shown_pattern() else { return };
         let Some(start) = shown.page(&self.session.document).roll_target().covering else {
             return self.refuse(ERR_NO_NOTE_ON_STEP.to_string());
         };
@@ -71,7 +71,7 @@ impl UiWindow {
     /// An act of the piano roll where its cursor is, on the Roll tab, made as one undo step; Sharp or flat's cursor
     /// follows the note to its new pitch.
     pub(crate) fn act_on_roll(&mut self, act: RollAct) {
-        let Some(shown) = shown_pattern(&self.session.document, self.trail.top()) else { return };
+        let Some(shown) = self.shown_pattern() else { return };
         if shown.tab != UiPatternTab::Roll {
             return;
         }
@@ -98,7 +98,7 @@ impl UiWindow {
 
     /// E: the entry sizes in a picker, the song's first, on the pattern's own.
     pub(crate) fn ask_entry_size(&mut self) {
-        let Some(shown) = shown_pattern(&self.session.document, self.trail.top()) else { return };
+        let Some(shown) = self.shown_pattern() else { return };
         let own = self
             .session
             .document

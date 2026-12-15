@@ -111,7 +111,7 @@ impl UiWindow {
     /// What a key does on a pattern's drawing; false where the keys are not on one, or where the key does nothing there
     /// and goes on to the page.
     pub(crate) fn press_on_pattern(&mut self, key: &str) -> bool {
-        let Some(shown) = shown_pattern(&self.session.document, self.trail.top()) else {
+        let Some(shown) = self.shown_pattern() else {
             return false;
         };
         if shown.tab == UiPatternTab::Details {
@@ -189,12 +189,12 @@ impl UiWindow {
     /// Make a row's edit of a step: the digits typed so far noted, a question asked first, else the change made as one
     /// undo step (a number's later digits joining its first's), and then a refusal lit in the status.
     pub(crate) fn make_row_edit(&mut self, at: &UiStepRow, edit: RowEdit) {
-        let steps = self.session.document.undo_step_count();
+        let gesture = self.session.document.gesture_start();
         if edit.continues {
             self.session.document.continue_edit();
         }
         let typed =
-            edit.typed.clone().map(|text| UiTypedDigits::on(UiCursorPlace::Drawing, text, steps));
+            edit.typed.clone().map(|text| UiTypedDigits::on(UiCursorPlace::Drawing, text, gesture));
         self.trail.top_mut().typed = typed;
         if let Some(question) = edit.question {
             return self.ask_on_row(at, question);
@@ -255,7 +255,7 @@ impl UiWindow {
     /// Whether Remove step acts: on the Grid tab, where the steps' cursor is not on a drum's notes and the pattern has
     /// more than one step.
     pub(crate) fn can_remove_step(&self) -> bool {
-        let shown = shown_pattern(&self.session.document, self.trail.top());
+        let shown = self.shown_pattern();
         shown.is_some_and(|shown| {
             shown.tab == UiPatternTab::Grid && shown.page(&self.session.document).can_remove_step()
         })
@@ -279,7 +279,7 @@ impl UiWindow {
 
     /// The pattern the page shows, and the step its cursor is on.
     fn cursor_step(&self) -> Option<(String, usize)> {
-        let shown = shown_pattern(&self.session.document, self.trail.top())?;
+        let shown = self.shown_pattern()?;
         let step = shown.page(&self.session.document).cursor_step();
         Some((shown.name, step))
     }
@@ -299,7 +299,7 @@ impl UiWindow {
     /// A click on a cell of a pattern's steps, above their sections or in an open one: the steps' cursor goes to that
     /// row and step, where the keys then edit it, as the arrows would bring it; false for a click anywhere else.
     pub(crate) fn click_on_steps(&mut self, press: &UiPointerPress) -> bool {
-        let Some(shown) = shown_pattern(&self.session.document, self.trail.top()) else {
+        let Some(shown) = self.shown_pattern() else {
             return false;
         };
         let Some(cell) = press.cell.filter(|_| shown.tab == UiPatternTab::Grid) else {

@@ -9,6 +9,7 @@
 //! on a cell puts the cursor there and does what Space does there, on a voice putting a hit (1545 A).
 
 use llamatron_model::objects::pattern::Pattern;
+use llamatron_session::document::GestureStart;
 use llamatron_session::drawing::roll_grid::{RollGrip, RollSpot};
 use llamatron_session::music::patterns::note_span;
 use llamatron_session::pattern_page::roll_edits::{RollAct, RollDrag};
@@ -16,7 +17,7 @@ use llamatron_session::pattern_page::PatternPage;
 
 use crate::description::page::UiPageDescription;
 use crate::keys::constants::SPACE;
-use crate::looks::bespoke::pattern::{drawing_room, shown_pattern, UiPatternTab, UiShownPattern};
+use crate::looks::bespoke::pattern::{drawing_room, UiPatternTab, UiShownPattern};
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::dragging::UiPressOrigin;
 use crate::window::input::{UiClickCount, UiDragStep, UiGridCell, UiPointerPress};
@@ -32,7 +33,7 @@ pub struct UiRollPress {
     start: usize,
     grip: RollGrip,
     offset: usize,
-    undo_steps: u64,
+    gesture: GestureStart,
 }
 
 impl UiRollPress {
@@ -52,7 +53,7 @@ impl UiRollPress {
 impl UiWindow {
     /// The pattern's page shown on a tab, where a press on a target is on its drawing.
     fn drawing_under(&self, target: UiTargetId, tab: UiPatternTab) -> Option<UiShownPattern> {
-        let shown = shown_pattern(&self.session.document, self.trail.top())?;
+        let shown = self.shown_pattern()?;
         let page = self.describe_page();
         let UiPageDescription::Details(details) = page.as_ref() else { return None };
         let is_drawing = details.grid.as_ref().is_some_and(|grid| grid.target == Some(target));
@@ -119,7 +120,7 @@ impl UiWindow {
     /// A press on the note under the roll's cursor begins, by where on its cell it was pressed; nothing where no note is
     /// there.
     fn begin_roll_press(&mut self, name: &str, spot: RollSpot) {
-        let Some(shown) = shown_pattern(&self.session.document, self.trail.top()) else { return };
+        let Some(shown) = self.shown_pattern() else { return };
         let Some(start) = shown.page(&self.session.document).roll_target().note_under_cursor else {
             return;
         };
@@ -134,7 +135,7 @@ impl UiWindow {
             start,
             grip,
             offset: spot.step - start,
-            undo_steps: self.session.document.undo_step_count(),
+            gesture: self.session.document.gesture_start(),
         };
         self.begin_press(UiPressOrigin::RollNote(Box::new(press)));
     }
@@ -142,14 +143,12 @@ impl UiWindow {
     /// A step of a drag of a note of the roll: the note moved or stretched to the cell under the pointer, from the
     /// pattern as it stood when pressed, joined to the drag's undo step; a moved note takes the cursor with it.
     pub(crate) fn drag_roll_note(&mut self, press: &UiRollPress, step: &UiDragStep) {
-        let shown = shown_pattern(&self.session.document, self.trail.top());
+        let shown = self.shown_pattern();
         let Some(shown) = shown.filter(|shown| shown.name == press.name) else { return };
         let Some(spot) = step.cell.and_then(|cell| self.roll_spot(&shown, cell)) else { return };
         let drag = press.drag_to(spot);
         let document = &mut self.session.document;
-        if document.undo_step_count() > press.undo_steps {
-            document.continue_edit();
-        }
+        document.continue_gesture(press.gesture);
         let made = document.make_roll_drag(&press.name, &press.before, drag);
         if let (Ok(()), RollDrag::Move { to, pitch, .. }) = (&made, drag) {
             let visit = self.trail.top_mut();

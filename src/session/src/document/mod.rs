@@ -57,6 +57,10 @@ pub struct HistoryStep {
     pub renames: Renames,
 }
 
+/// Where a gesture began in the undo history, so that every edit it makes joins one undo step.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GestureStart(u64);
+
 pub struct Document {
     setlist: Setlist,
     path: Option<PathBuf>,
@@ -293,6 +297,18 @@ impl Document {
 
     pub fn continue_edit(&mut self) {
         self.continues_last_step = true;
+    }
+
+    /// The mark of a gesture, such as digits typed or a drag, starting now.
+    pub fn gesture_start(&self) -> GestureStart {
+        GestureStart(self.steps_made)
+    }
+
+    /// Join the next edit to the gesture's one undo step, once the gesture has made one.
+    pub fn continue_gesture(&mut self, start: GestureStart) {
+        if self.steps_made > start.0 {
+            self.continues_last_step = true;
+        }
     }
 
     pub fn undo(&mut self) -> Option<HistoryStep> {

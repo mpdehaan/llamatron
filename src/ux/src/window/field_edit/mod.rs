@@ -20,7 +20,7 @@ use llamatron_session::document::addresses::SceneRef;
 use llamatron_session::document::field_edits::FieldEdit;
 use llamatron_session::document::history::Renames;
 use llamatron_session::document::shown_numbers::numbered;
-use llamatron_session::document::Document;
+use llamatron_session::document::{Document, GestureStart};
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::messages::{
@@ -62,19 +62,19 @@ pub enum UiFieldInput {
     Prompt,
 }
 
-/// The digits typed into a field, or on a row of a pattern's steps, so far, and the undo steps made before its first,
+/// The digits typed into a field, or on a row of a pattern's steps, so far, and where the gesture of typing them began,
 /// so that the number's digits are one step.
 #[derive(Clone, PartialEq)]
 pub struct UiTypedDigits {
     place: UiCursorPlace,
     text: String,
-    steps_before: u64,
+    start: GestureStart,
 }
 
 impl UiTypedDigits {
-    /// The digits typed on a place so far, a step having been made before them.
-    pub fn on(place: UiCursorPlace, text: String, steps_before: u64) -> UiTypedDigits {
-        UiTypedDigits { place, text, steps_before }
+    /// The digits typed on a place so far, from where their gesture began.
+    pub fn on(place: UiCursorPlace, text: String, start: GestureStart) -> UiTypedDigits {
+        UiTypedDigits { place, text, start }
     }
 
     /// The digits typed so far on a place; none where they were typed elsewhere.
@@ -84,12 +84,12 @@ impl UiTypedDigits {
 }
 
 /// A drag along a gauge as it began: where the pointer was along the gauge, the steps of `[` and `]` it has moved the
-/// gauge so far, and the undo steps made before it, so that the drag is one step.
+/// gauge so far, and where its gesture began, so that the drag is one step.
 #[derive(Clone, Copy, PartialEq)]
 pub struct UiDragStart {
     pointer: f64,
     moved: i64,
-    steps_before: u64,
+    start: GestureStart,
 }
 
 impl UiWindow {
@@ -265,7 +265,7 @@ impl UiWindow {
     /// A digit typed into a number field: it ends the number typed so far on that field, else starts a new one, and the
     /// number is stored as typed.
     fn type_digit(&mut self, name: UiFieldName, edit: &UiFieldEdit, digit: char) {
-        let steps = self.session.document.undo_step_count();
+        let gesture = self.session.document.gesture_start();
         let visit = self.trail.top_mut();
         let typed = match visit.typed.take() {
             Some(mut typed) if typed.place == UiCursorPlace::Field(name.clone()) => {
@@ -275,12 +275,10 @@ impl UiWindow {
             _ => UiTypedDigits {
                 place: UiCursorPlace::Field(name),
                 text: digit.to_string(),
-                steps_before: steps,
+                start: gesture,
             },
         };
-        if steps > typed.steps_before {
-            self.session.document.continue_edit();
-        }
+        self.session.document.continue_gesture(typed.start);
         let text = typed.text.clone();
         self.trail.top_mut().typed = Some(typed);
         self.change_field(edit, FieldEdit::Type(&text));
@@ -293,20 +291,18 @@ impl UiWindow {
         if !matches!(field.control, UiFieldControl::Gauge { .. }) {
             return;
         }
-        let steps = self.session.document.undo_step_count();
+        let gesture = self.session.document.gesture_start();
         let visit = self.trail.top_mut();
         let start = match visit.drag.filter(|_| step.phase != UiDragPhase::Start) {
             Some(start) => start,
-            None => UiDragStart { pointer: step.fraction, moved: 0, steps_before: steps },
+            None => UiDragStart { pointer: step.fraction, moved: 0, start: gesture },
         };
         let pace =
             if step.modifiers.shift { DRAG_STEPS_ACROSS / FINE_DRAG } else { DRAG_STEPS_ACROSS };
         let moved = ((step.fraction - start.pointer) * pace).trunc() as i64;
         visit.drag = (step.phase != UiDragPhase::End).then_some(UiDragStart { moved, ..start });
         for _ in 0..(moved - start.moved).abs() {
-            if self.session.document.undo_step_count() > start.steps_before {
-                self.session.document.continue_edit();
-            }
+            self.session.document.continue_gesture(start.start);
             self.change_field(edit, FieldEdit::Step((moved - start.moved).signum()));
         }
     }

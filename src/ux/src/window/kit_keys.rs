@@ -15,7 +15,7 @@ use llamatron_session::playback::realtime::preview::PatternToHear;
 use llamatron_strings::text::labels::MSG_INSTRUMENT_SIDE;
 
 use crate::keys::constants::{BACKSPACE, ENTER, LEFT_BRACKET, RIGHT_BRACKET, SPACE};
-use crate::looks::bespoke::pattern::{shown_pattern, UiPatternTab, UiShownPattern};
+use crate::looks::bespoke::pattern::{UiPatternTab, UiShownPattern};
 use crate::subwindows::confirmation::UiConfirmation;
 use crate::window::page_address::UiPageAddress;
 use crate::window::questions::UiQuestion;
@@ -74,7 +74,7 @@ impl UiWindow {
 
     /// The number typed into the cursor's lane, written to its hit.
     pub(crate) fn type_lane_number(&mut self, text: &str) {
-        let Some(shown) = shown_pattern(&self.session.document, self.trail.top()) else { return };
+        let Some(shown) = self.shown_pattern() else { return };
         let made = match shown.page(&self.session.document).kit_edit_typed(text) {
             Ok(Some(edit)) => self.session.document.make_kit_edit(&shown.name, &edit),
             Ok(None) => return,
@@ -85,7 +85,7 @@ impl UiWindow {
 
     /// H: the cursor's voice played once at its hit's velocity, or the last stepped to.
     pub(crate) fn hear_voice(&mut self) {
-        let Some(shown) = shown_pattern(&self.session.document, self.trail.top()) else { return };
+        let Some(shown) = self.shown_pattern() else { return };
         let page = shown.page(&self.session.document);
         let sound = page.kit_row().sound;
         let velocity = page.hit().map_or(shown.view.kit().velocity(), |hit| hit.velocity);
@@ -97,7 +97,7 @@ impl UiWindow {
 
     /// Whether a kit's grid is shown whose instrument a track plays it through, which I opens.
     pub(crate) fn has_kit_instrument(&self) -> bool {
-        let shown = shown_pattern(&self.session.document, self.trail.top());
+        let shown = self.shown_pattern();
         shown.is_some_and(|shown| {
             shown.tab == UiPatternTab::Kit
                 && shown.page(&self.session.document).kit_track().is_some()
@@ -106,7 +106,7 @@ impl UiWindow {
 
     /// I: the track whose instrument plays the pattern opened on its Instrument side.
     pub(crate) fn open_kit_instrument(&mut self) {
-        let shown = shown_pattern(&self.session.document, self.trail.top());
+        let shown = self.shown_pattern();
         let Some(track) = shown.and_then(|shown| shown.page(&self.session.document).kit_track())
         else {
             return;

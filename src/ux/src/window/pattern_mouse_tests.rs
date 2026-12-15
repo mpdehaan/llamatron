@@ -11,6 +11,7 @@ use llamatron_session::pattern_page::roll::Roll;
 use llamatron_session::playback::realtime::preview::PreviewSource;
 
 use super::*;
+use crate::looks::bespoke::pattern::shown_pattern;
 use crate::subwindows::step_dialog::UiStepDialog;
 use crate::window::history::UiHistoryDirection;
 use crate::window::input::{UiDragPhase, UiModifiers, UiPointerButton, UiUserInput};
