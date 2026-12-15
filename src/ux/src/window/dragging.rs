@@ -189,9 +189,12 @@ impl UiWindow {
                 else {
                     return;
                 };
-                match self.session.document.move_onto(&item, &onto) {
-                    Ok(true) => self.finish_edit(Some(from.clone())),
-                    Ok(false) => {}
+                if !item.moves_onto(&onto) {
+                    return;
+                }
+                let document = &mut self.session.document;
+                match document.change_set_in(|scope| item.move_onto(scope, &onto)) {
+                    Ok(()) => self.finish_edit(Some(from.clone())),
                     Err(refusal) => self.refuse(refusal_text(&refusal)),
                 }
             }

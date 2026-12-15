@@ -7,6 +7,7 @@
 //! the set's songs, which the top bar's song button drops down.
 
 use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::objects::generators::registry::kind_of;
 use llamatron_model::objects::groove::choice::groove_label;
 use llamatron_model::objects::naming::name_order;
 use llamatron_session::document::lists::{
@@ -143,7 +144,7 @@ fn pattern_group(document: &Document, place: usize) -> UiListGroup {
 /// list edits.
 pub fn row_section(document: &Document, mode: UiModeId, name: &str) -> Option<&'static str> {
     match mode {
-        UiModeId::Generators => document.generator_kind_of(name).map(|kind| kind.section),
+        UiModeId::Generators => kind_of(document.setlist(), name).map(|kind| kind.section),
         _ => mode.section(),
     }
 }

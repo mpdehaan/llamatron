@@ -6,6 +6,7 @@
 //! Cut and Paste are the model's operations, the clipboard holding what Cut took or Copy copied: a scene or a track
 //! copied is pasted as a copy, as often as asked; one cut pastes once, under its own name. Delete deletes after asking.
 
+use llamatron_model::addresses::listed_operations::DELETE;
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::objects::song::clipboard::{ArrangeItem, ArrangePlace, Taking, CUT, PASTE};
 
@@ -77,7 +78,7 @@ impl UiWindow {
 
     fn delete(&mut self) {
         match self.cursor_item() {
-            Some(item) => self.ask_delete(item),
+            Some(item) => self.run_on_listed(&DELETE, item),
             None => self.ask_delete_clip(),
         }
     }
@@ -86,11 +87,12 @@ impl UiWindow {
     fn cut(&mut self) {
         let Some((place, item)) = self.item_under_cursor() else { return };
         let is_playing = self.session.transport.is_playing();
+        let was_live = self.live_pages();
         let result = self.session.run(&CUT, Request::new(Target::Arranged { place, is_playing }));
         if matches!(result, Some(Ok(_))) {
             self.clipboard.item = Some((item, Taking::Cut));
         }
-        self.go_on(result);
+        self.go_on(result, &was_live);
     }
 
     /// Put what the clipboard has at the cursor: a scene after the row it is on, a track after the track whose header
@@ -100,11 +102,12 @@ impl UiWindow {
         let Some(after) = self.arrange_place().and_then(|place| paste_place(&item, &place)) else {
             return;
         };
+        let was_live = self.live_pages();
         let result = self.session.run(&PASTE, Request::new(Target::Paste { item, taking, after }));
         if taking == Taking::Cut && matches!(result, Some(Ok(_))) {
             self.clipboard.item = None;
         }
-        self.go_on(result);
+        self.go_on(result, &was_live);
     }
 }
 

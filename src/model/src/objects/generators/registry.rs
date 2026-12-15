@@ -108,10 +108,21 @@ pub fn section_label(section: &str) -> &'static str {
     entry.map_or("", |entry| entry.label)
 }
 
+/// Every generator kind, by their labels in the order of the alphabet, as a list of kinds to add offers them.
+pub fn kinds_by_label() -> Vec<&'static GeneratorEntry> {
+    let mut kinds: Vec<&GeneratorEntry> = GENERATOR_REGISTRY.iter().collect();
+    kinds.sort_by_key(|kind| kind.label.to_lowercase());
+    kinds
+}
+
+/// The kind of the generator a set holds by a name.
+pub fn kind_of(setlist: &Setlist, name: &str) -> Option<&'static GeneratorEntry> {
+    GENERATOR_REGISTRY.iter().find(|entry| setlist.item(entry.section, name).is_some())
+}
+
 /// A generator a set holds, by its kind's label and its name, such as "Chords (verse)".
 pub fn listed_generator(setlist: &Setlist, name: &str) -> String {
-    let entry = GENERATOR_REGISTRY.iter().find(|entry| setlist.item(entry.section, name).is_some());
-    let kind = entry.map_or("", |entry| entry.label);
+    let kind = kind_of(setlist, name).map_or("", |entry| entry.label);
     named(labels::MSG_LISTED_GENERATOR, &[(fill::KIND, kind.into()), (fill::NAME, name.into())])
 }
 

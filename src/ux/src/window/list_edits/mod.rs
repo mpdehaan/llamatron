@@ -13,14 +13,15 @@ mod tests;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::listing::ListActionKind;
 use llamatron_model::addresses::listed_item::ListedItem;
+use llamatron_model::addresses::listed_operations::{DELETE, RENAME};
+use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::objects::generators::registry::kinds_by_label;
 use llamatron_model::objects::naming::{copy_name, name_refusal, new_name, MAX_NAME_LENGTH};
 use llamatron_model::objects::pattern::GROUP;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_session::document::list_edits::{generator_kinds, rename_prompt, Deletion};
 use llamatron_session::document::patterns::{BlankPattern, NEW_PATTERN_SCALE_LENGTH};
 use llamatron_session::document::Document;
-use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;
 use llamatron_strings::text::labels::MSG_NEW_GROUP_BUTTON;
 use llamatron_strings::text::messages::{
     MSG_COPIED_TO, MSG_COPY_GROUP_TITLE, MSG_GROUP_COPIED, MSG_GROUP_TITLE,
@@ -41,10 +42,8 @@ use crate::looks::lists::{
     pattern_group_place, row_section, shown_mode, shown_pattern_group, songs_by_name,
     UNGROUPED_PLACE,
 };
-use crate::subwindows::confirmation::{telling, UiConfirmation};
-use crate::window::arrange_edits::header_of;
+use crate::subwindows::confirmation::UiConfirmation;
 use crate::window::cursor_place::UiCursorPlace;
-use crate::window::field_edit::refusal_text;
 use crate::window::input::UiKeyRegion;
 use crate::window::page_address::UiPageAddress;
 use crate::window::picker::{UiPicker, UiPickerFrame, UiPickerSubject};
@@ -211,7 +210,7 @@ impl UiWindow {
             }
             UiModeId::Generators => {
                 let labels =
-                    generator_kinds().into_iter().map(|kind| kind.label.to_string()).collect();
+                    kinds_by_label().into_iter().map(|kind| kind.label.to_string()).collect();
                 let frame = UiPickerFrame::dialog(MSG_NEW_GENERATOR_KIND_TITLE);
                 let subject = UiPickerSubject::GeneratorKind;
                 self.open_picker(UiPicker::of_names(subject, frame, labels, None));
@@ -247,10 +246,10 @@ impl UiWindow {
 
     /// Add a generator of a kind, by its place among every kind, named from its label, and open its page.
     pub(crate) fn add_generator_of_kind(&mut self, at: usize) {
-        let Some(kind) = generator_kinds().get(at).copied() else {
+        let Some(kind) = kinds_by_label().get(at).copied() else {
             return;
         };
-        match self.session.document.add_listed_generator(&kind) {
+        match self.session.document.add_listed_generator(kind) {
             Ok(name) => self.show_added(&name),
             Err(problem) => self.refuse(problem),
         }
@@ -278,38 +277,17 @@ impl UiWindow {
         self.open_with_keys(UiPageAddress::Item { mode, name: name.to_string() });
     }
 
-    /// Ask the new name of the item under the list's cursor.
+    /// Rename the item under the list's cursor.
     pub(crate) fn rename_row(&mut self) {
         if let Some(item) = self.listed_item() {
-            self.ask_new_name(item);
+            self.run_on_listed(&RENAME, item);
         }
     }
 
-    /// Ask an item's new name, its own in the box first, the title naming it as a person sees it.
-    pub(crate) fn ask_new_name(&mut self, item: ListedItem) {
-        let scope = self.session.document.scope();
-        let (Some(shown), Some(own)) = (item.shown_name(scope), item.own_name(scope)) else {
-            return;
-        };
-        let title = rename_prompt(&item, &shown);
-        let asked = UiConfirmation::of_question(UiQuestion::Rename(item), &title, Vec::new());
-        self.ask(asked.with_text(own));
-    }
-
-    /// Rename an item by the name typed, the cursor on it: a list's row, or a track's or a scene's header; refused in
-    /// the status where its name is; nothing for the name it has.
-    pub(crate) fn rename_item(&mut self, item: &ListedItem, new: &str) {
-        match self.session.document.rename(item, new) {
-            Ok(false) => {}
-            Ok(true) => match header_of(item) {
-                Some(header) => self.finish_edit(Some(header)),
-                None => {
-                    self.record_edit();
-                    self.sidebar.cursor = Some(UiCursorPlace::Row(new.to_string()));
-                }
-            },
-            Err(refusal) => self.refuse(refusal_text(&refusal)),
-        }
+    /// Run an operation of an item a list shows, or a track or a scene, such as Rename or Delete.
+    pub(crate) fn run_on_listed(&mut self, operation: &'static Operation, item: ListedItem) {
+        let is_playing = self.session.transport.is_playing();
+        self.run_operation(operation, Request::new(Target::Listed { item, is_playing }));
     }
 
     /// Copy the item the keys are on in a list under a name made from its own, the cursor going to the copy.
@@ -328,52 +306,10 @@ impl UiWindow {
         }
     }
 
-    /// Ask before deleting the item Delete acts on in a list.
+    /// Delete the item Delete acts on in a list.
     pub(crate) fn delete_row(&mut self) {
         if let Some(item) = self.deleted_item() {
-            self.ask_delete(item);
-        }
-    }
-
-    /// Ask before deleting an item; where the set refuses it, the status says why, and where it cannot go for reasons
-    /// it lists, such as the things still using it or a scene's being the song's last, a dialog lists them.
-    pub(crate) fn ask_delete(&mut self, item: ListedItem) {
-        let is_playing = self.session.transport.is_playing();
-        match self.session.document.deletion(&item, is_playing) {
-            Deletion::Refused(refusal) => self.refuse(refusal),
-            Deletion::Explained(lines) => {
-                self.go_back_from_subwindow();
-                self.open_subwindow(telling(ERR_CANT_DELETE_TITLE, &lines));
-            }
-            Deletion::Asked { question, lines } => {
-                self.ask(UiConfirmation::of_question(UiQuestion::Delete(item), &question, lines));
-            }
-        }
-    }
-
-    /// Delete an item answered YES: a list's row, its page closing where it is shown; or a track or a scene, the cursor
-    /// on the header now at its place.
-    pub(crate) fn delete_item(&mut self, item: &ListedItem) {
-        let tracks = self.tracks_shown();
-        let page = self.page_item();
-        let at = match item {
-            ListedItem::Track(track) => tracks.iter().position(|id| id == track),
-            ListedItem::Scene(scene) => self.scene_index(*scene),
-            ListedItem::Named { .. } => None,
-        };
-        if let Err(refusal) = self.session.document.delete(item) {
-            return self.refuse(refusal_text(&refusal));
-        }
-        let at = at.unwrap_or_default();
-        match item {
-            ListedItem::Track(_) => self.finish_edit(Some(self.track_header_near(at))),
-            ListedItem::Scene(_) => self.finish_edit(Some(self.scene_header_near(at))),
-            ListedItem::Named { .. } => {
-                self.record_edit();
-                if page.as_ref() == Some(item) {
-                    self.go_back();
-                }
-            }
+            self.run_on_listed(&DELETE, item);
         }
     }
 
@@ -539,7 +475,7 @@ impl UiWindow {
     }
 
     /// Close the subwindow open, where one is.
-    fn go_back_from_subwindow(&mut self) {
+    pub(in crate::window) fn go_back_from_subwindow(&mut self) {
         if self.has_subwindow() {
             self.go_back();
         }

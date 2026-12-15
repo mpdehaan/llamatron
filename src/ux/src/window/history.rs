@@ -5,6 +5,7 @@
 //! status says what was undone or restored, or that there is nothing to; every page open follows what the step
 //! renamed, and a page drawn from the set whose object the step took away closes, with every page over it.
 
+use llamatron_session::document::history::Renames;
 use llamatron_session::document::HistoryStep;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
@@ -39,18 +40,24 @@ impl UiWindow {
             self.notice = UiStatus::new(nothing.to_string());
             return;
         };
-        self.trail.pages_mut().for_each(|visit| visit.address.follow_renames(&renames));
+        self.follow_set_change(&was_live, &renames);
+        let text = named(done, &[(fill::WHAT, what.as_str().into())]);
+        self.notice = UiStatus::new(text);
+    }
+
+    /// Every page open following a change of the set: each following what it renamed, and the first page that was
+    /// drawn from the set but whose object the change took away closing, with every page over it.
+    pub(in crate::window) fn follow_set_change(&mut self, was_live: &[bool], renames: &Renames) {
+        self.trail.pages_mut().for_each(|visit| visit.address.follow_renames(renames));
         let is_live = self.live_pages();
         let gone = was_live.iter().zip(&is_live).position(|(was, is)| *was && !is);
         if let Some(at) = gone {
             self.trail.close_from(at);
         }
-        let text = named(done, &[(fill::WHAT, what.as_str().into())]);
-        self.notice = UiStatus::new(text);
     }
 
     /// Whether each page open over Arrange, from the bottom, is drawn from the set as it now stands.
-    fn live_pages(&mut self) -> Vec<bool> {
+    pub(in crate::window) fn live_pages(&mut self) -> Vec<bool> {
         let document = &self.session.document;
         let pages = self.trail.pages_mut();
         pages.map(|visit| describe_live_page(document, visit).is_some()).collect()

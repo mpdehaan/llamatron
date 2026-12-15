@@ -4,16 +4,14 @@
 //! Changes the scenes and tracks of the current song, as Arrange's edits make them.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::value_error::ValueError;
-use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::naming::{new_name, new_track_name};
 use llamatron_model::objects::song::{NewTrack, Song};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::objects::{scene, track};
-use llamatron_strings::{messages, names};
+use llamatron_strings::names;
 
 use crate::document::Document;
 
@@ -53,39 +51,6 @@ impl Document {
         added
     }
 
-    /// Moves a track or a scene to the place of another of its kind, as one dragged onto another's header takes its
-    /// place; refused, nothing moved, for a track among tracks of the other kind. Whether the two are scenes of the song
-    /// or tracks, which alone move.
-    pub fn move_onto(&mut self, item: &ListedItem, onto: &ListedItem) -> Result<bool, Refused> {
-        match (item, onto) {
-            (ListedItem::Scene(from), ListedItem::Scene(to)) => {
-                let song = self.song();
-                let (Some(from), Some(to)) = (song.scene_index(*from), song.scene_index(*to))
-                else {
-                    return Ok(false);
-                };
-                self.move_scene_to(from, to);
-                Ok(true)
-            }
-            (ListedItem::Track(from), ListedItem::Track(to)) => {
-                self.move_track_onto(*from, *to).map(|()| true).map_err(Refused::said)
-            }
-            _ => Ok(false),
-        }
-    }
-
-    /// Moves a scene from one place to another, the scenes between closing up behind it.
-    fn move_scene_to(&mut self, from: usize, to: usize) {
-        self.change_song(|song| {
-            let mut at = from;
-            while at != to {
-                let step = if to > at { 1 } else { -1 };
-                song.move_scene(at, step);
-                at = at.saturating_add_signed(step as isize);
-            }
-        });
-    }
-
     /// Adds a new track at its place playing its kind's starting instrument; its id.
     pub fn add_track(&mut self, track: &NewTrack<'_>) -> Result<TrackId, String> {
         let song = self.current_song_name().to_string();
@@ -113,49 +78,6 @@ impl Document {
         };
         let name = new_track_name(word, &self.song().track_names());
         self.add_track(&NewTrack { name: &name, place, kind })
-    }
-
-    /// Moves a track cut to just after another of its kind in the file's order; refused, nothing moved, for a track of
-    /// the other kind.
-    fn move_track_after(&mut self, id: TrackId, after: TrackId) -> Result<(), String> {
-        self.refuse_other_kind(id, after)?;
-        if id == after {
-            return Ok(());
-        }
-        let tracks = self.song().track_ids();
-        let after_place = tracks.iter().position(|each| *each == after);
-        let next = after_place.and_then(|at| tracks.get(at + 1).copied());
-        if next != Some(id) {
-            self.change_song(|song| {
-                song.move_track_before(id, next);
-            });
-        }
-        Ok(())
-    }
-
-    /// Moves a track to the place of another of its kind in the file's order, as a track dragged onto another's header
-    /// takes its place; refused, nothing moved, for a track of the other kind.
-    fn move_track_onto(&mut self, id: TrackId, onto: TrackId) -> Result<(), String> {
-        let tracks = self.song().track_ids();
-        let place = |wanted: TrackId| tracks.iter().position(|each| *each == wanted);
-        if place(id) <= place(onto) {
-            return self.move_track_after(id, onto);
-        }
-        self.refuse_other_kind(id, onto)?;
-        self.change_song(|song| {
-            song.move_track_before(id, Some(onto));
-        });
-        Ok(())
-    }
-
-    /// Refuses a track moved among tracks of the other kind.
-    fn refuse_other_kind(&self, id: TrackId, other: TrackId) -> Result<(), String> {
-        let song = self.song();
-        if song.track_type(id).is_drum() == song.track_type(other).is_drum() {
-            Ok(())
-        } else {
-            Err(messages::MSG_PASTE_TRACK_AMONG_ITS_KIND.to_string())
-        }
     }
 
     pub fn is_soloed(&self, id: TrackId) -> bool {

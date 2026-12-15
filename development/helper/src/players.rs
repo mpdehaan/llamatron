@@ -297,9 +297,8 @@ pub(super) fn live_edit_lines(
     if tracks.len() > 1 {
         let last = tracks[tracks.len() - 1];
         // The set never refuses deleting a track.
-        let _ = document.delete(&llamatron_model::addresses::listed_item::ListedItem::Track(
-            last,
-        ));
+        let deleted = llamatron_model::addresses::listed_item::ListedItem::Track(last);
+        let _ = document.change_set_in(|scope| deleted.delete(scope));
         sender.lines.push("edit clip_restart".to_string());
         let gone = |old: TrackId| (old != last).then_some(old);
         player.update_score(

@@ -8,7 +8,6 @@ pub mod arrangement;
 pub mod clip_slots;
 pub mod clips;
 pub mod history;
-pub mod list_edits;
 pub mod lists;
 pub mod matrix_columns;
 pub mod named;
@@ -251,15 +250,16 @@ impl Document {
         ReadScope::new(&self.setlist, &self.current).expect("the current song is always in the set")
     }
 
-    /// Changes the set, on the current song, giving back what the change answers; nothing changes where the change is
-    /// refused, and the refusal is given back.
+    /// Changes the set, on the current song, giving back what the change answers, the current song following its own
+    /// rename or deletion; nothing changes where the change is refused, and the refusal is given back.
     pub fn change_set_in<T, E>(
         &mut self,
         change: impl FnOnce(&mut EditScope<'_>) -> Result<T, E>,
     ) -> Result<T, E> {
-        let song = self.current_song_name().to_string();
-        let answered = change(&mut EditScope { setlist: &mut self.setlist, song: &song });
+        let mut scope = EditScope { setlist: &mut self.setlist, song: self.current.clone() };
+        let answered = change(&mut scope);
         if answered.is_ok() {
+            self.current = scope.song;
             self.dirty = true;
             self.revision = next_revision();
         }

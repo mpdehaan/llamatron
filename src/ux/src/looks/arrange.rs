@@ -204,7 +204,8 @@ mod tests {
     fn a_song_of_no_tracks_offers_to_add_a_track_of_each_kind() {
         let mut document = Document::new_set().expect("a new set");
         for track in document.song().track_ids() {
-            document.delete(&ListedItem::Track(track)).expect("the track is deleted");
+            let deleted = ListedItem::Track(track);
+            document.change_set_in(|scope| deleted.delete(scope)).expect("the track is deleted");
         }
         let arrange = describe_arrange(&document).arrange;
         assert_eq!(arrange.tracks().count(), 0);

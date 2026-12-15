@@ -87,7 +87,7 @@ impl SetSession {
         operation: &'static Operation,
         request: Request,
     ) -> Option<Result<Outcome, Refused>> {
-        match operation.prompt(self.document.setlist(), &request) {
+        match operation.prompt(self.document.scope(), &request) {
             Err(refused) => Some(Err(refused)),
             Ok(Some(prompt)) => {
                 self.prompt = Some(PromptState { operation, request, prompt });

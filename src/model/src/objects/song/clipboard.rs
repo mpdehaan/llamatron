@@ -14,7 +14,8 @@ use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::{errors, messages, named, names};
 
 use crate::addresses::listed_item::ListedItem;
-use crate::addresses::scope::EditScope;
+use crate::addresses::listed_operations::{check_deletable, delete_item};
+use crate::addresses::scope::{EditScope, ReadScope};
 use crate::commands::operation::{Operation, Request, Target};
 use crate::commands::outcome::{FocusAfter, Outcome, Status};
 use crate::commands::prompt::{Answer, ChoiceRow, Prompt};
@@ -143,7 +144,7 @@ impl Song {
     }
 
     /// The place of a track in Arrange's order.
-    fn shown_place(&self, id: TrackId) -> Option<usize> {
+    pub(crate) fn shown_place(&self, id: TrackId) -> Option<usize> {
         self.shown_tracks().iter().position(|track| track.id() == id)
     }
 
@@ -182,7 +183,7 @@ fn pasted(request: &Request) -> Option<(&ArrangeItem, Taking, ArrangePlace)> {
 }
 
 /// Asked of a scene or a track copied, before it is pasted: what its clips play.
-fn paste_prompt(_: &Setlist, request: &Request) -> Result<Option<Prompt>, Refused> {
+fn paste_prompt(_: ReadScope<'_>, request: &Request) -> Result<Option<Prompt>, Refused> {
     let Some((item, Taking::Copy, _)) = pasted(request) else { return Ok(None) };
     let (title, name) = match item {
         ArrangeItem::Scene(scene) => (messages::MSG_COPY_SCENE_TITLE, scene_name(scene)),
@@ -226,22 +227,8 @@ fn apply_cut(
             return Ok(Outcome::default());
         }
     };
-    if let Some(refusal) = song.deletion_refusal(&item, is_playing) {
-        return Err(Refused::shown(errors::ERR_CANT_DELETE_TITLE, vec![refusal.to_string()]));
-    }
-    let focus_after = match item {
-        ListedItem::Scene(id) => {
-            let index = song.scene_index(id).unwrap_or_default();
-            song.remove_scene(index);
-            song.scene_near(index)
-        }
-        ListedItem::Track(id) => {
-            let at = song.shown_place(id).unwrap_or_default();
-            song.remove_track(id);
-            Some(song.track_near(at))
-        }
-        ListedItem::Named { .. } => None,
-    };
+    check_deletable(song, &item, is_playing)?;
+    let focus_after = delete_item(scope, &item)?;
     Ok(Outcome { focus_after, ..Outcome::default() })
 }
 
@@ -258,7 +245,7 @@ fn apply_paste(
     };
     let copies = request.answers.first().and_then(CopiedPatterns::chosen);
     let mut changed = scope.setlist.clone();
-    let Some(mut song) = changed.song(scope.song).cloned() else {
+    let Some(mut song) = changed.song(&scope.song).cloned() else {
         return Ok(Outcome::default());
     };
     let mut paste = Paste { setlist: &mut changed, song: &mut song };
@@ -274,7 +261,7 @@ fn apply_paste(
         }
         _ => return Ok(Outcome::default()),
     }?;
-    if let Some(held) = changed.song_mut(scope.song) {
+    if let Some(held) = changed.song_mut(&scope.song) {
         *held = song;
     }
     changed.check_references().map_err(Refused::said)?;

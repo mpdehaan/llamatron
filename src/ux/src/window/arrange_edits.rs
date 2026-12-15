@@ -8,11 +8,11 @@
 
 use llamatron_model::addresses::addressed::SettingRows as _;
 use llamatron_model::addresses::listed_item::ListedItem;
+use llamatron_model::addresses::listed_operations::RENAME;
 use llamatron_model::addresses::TrackRef;
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::track;
-use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_session::document::clip_slots::ArrangeCell;
 use llamatron_strings::named;
@@ -100,12 +100,6 @@ impl UiWindow {
         self.open_picker(UiPicker::asking(subject, title, rows, 0));
     }
 
-    /// A scene's header, by its place; the row that adds a scene where the song has no scene there.
-    fn scene_header(&self, index: usize) -> UiCursorPlace {
-        let scene = self.session.document.song().scenes().get(index);
-        scene.map_or(UiCursorPlace::AddScene, |scene| UiCursorPlace::SceneHeader(scene.id()))
-    }
-
     /// Insert a scene after the row the cursor is on, or last from the row that adds one, the cursor on its header.
     pub(crate) fn insert_scene(&mut self) {
         let index = match self.arrange_place() {
@@ -154,26 +148,6 @@ impl UiWindow {
         let title = named(MSG_DELETE_CLIP_QUESTION, &[(fill::TRACK, name.into())]);
         let question = UiQuestion::DeleteClip { scene, track };
         self.confirm(UiConfirmation::of_question(question, &title, Vec::new()));
-    }
-
-    /// The header of the scene now at a place, or of the last scene where none is.
-    pub(crate) fn scene_header_near(&self, index: usize) -> UiCursorPlace {
-        let last = self.session.document.song().scenes().len().saturating_sub(1);
-        self.scene_header(index.min(last))
-    }
-
-    /// The header of the track now at a place in Arrange's order, or of the last where none is; the corner where no
-    /// track is left.
-    pub(crate) fn track_header_near(&self, at: usize) -> UiCursorPlace {
-        let shown = self.tracks_shown();
-        let near = shown.get(at.min(shown.len().saturating_sub(1))).copied();
-        near.map_or(UiCursorPlace::Corner, UiCursorPlace::TrackHeader)
-    }
-
-    /// The tracks in Arrange's order.
-    pub(crate) fn tracks_shown(&self) -> Vec<TrackId> {
-        let song = self.session.document.song();
-        song.shown_tracks().into_iter().map(Track::id).collect()
     }
 
     pub(crate) fn delete_clip(&mut self, scene: usize, track: TrackId) {
@@ -263,10 +237,10 @@ impl UiWindow {
         }
     }
 
-    /// Ask the new name of the track or scene whose header the cursor is on.
+    /// Rename the track or scene whose header the cursor is on.
     pub(crate) fn ask_rename(&mut self) {
         if let Some(item) = self.cursor_item() {
-            self.ask_new_name(item);
+            self.run_on_listed(&RENAME, item);
         }
     }
 }
@@ -277,14 +251,5 @@ pub(crate) fn listed_item_of(place: &UiCursorPlace) -> Option<ListedItem> {
         UiCursorPlace::TrackHeader(track) => Some(ListedItem::Track(*track)),
         UiCursorPlace::SceneHeader(scene) => Some(ListedItem::Scene(*scene)),
         _ => None,
-    }
-}
-
-/// The header of a track or a scene on Arrange; none for an item of a list.
-pub(crate) fn header_of(item: &ListedItem) -> Option<UiCursorPlace> {
-    match item {
-        ListedItem::Track(track) => Some(UiCursorPlace::TrackHeader(*track)),
-        ListedItem::Scene(scene) => Some(UiCursorPlace::SceneHeader(*scene)),
-        ListedItem::Named { .. } => None,
     }
 }

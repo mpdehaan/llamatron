@@ -362,15 +362,13 @@ impl Song {
         }
     }
 
-    /// Move a scene one place up or down, as Move mode carries it; false where it would leave the list.
-    pub fn move_scene(&mut self, index: usize, offset: i64) -> bool {
-        let scenes = &mut self.scenes;
-        let to = index as i64 + offset;
-        if index >= scenes.len() || to < 0 || to as usize >= scenes.len() {
-            return false;
+    /// Moves a scene from one place to another, the scenes between closing up behind it; nothing where either place
+    /// is past the last.
+    pub fn move_scene_to(&mut self, from: usize, to: usize) {
+        if from < self.scenes.len() && to < self.scenes.len() {
+            let moved = self.scenes.remove(from);
+            self.scenes.insert(to, moved);
         }
-        scenes.swap(index, to as usize);
-        true
     }
 
     /// Take a clip out of its cell, by its scene's place and its track, and hand it back.
@@ -519,6 +517,25 @@ impl Song {
     /// Sorts the tracks by name for good, ignoring capitals and reading a number a name ends in as a number.
     pub fn sort_tracks(&mut self) {
         self.tracks.sort_by_key(|track| name_order(&track.name()));
+    }
+
+    /// Moves a track to the place of another of its kind in the file's order, as a track dragged onto another's header
+    /// takes its place, after it where it came from before it; refused, nothing moved, for a track of the other kind.
+    pub fn move_track_onto(&mut self, id: TrackId, onto: TrackId) -> Result<(), ValueError> {
+        if self.track_type(id).is_drum() != self.track_type(onto).is_drum() {
+            return Err(ValueError::new(messages::MSG_PASTE_TRACK_AMONG_ITS_KIND.to_string()));
+        }
+        let ids = self.track_ids();
+        let place = |wanted: TrackId| ids.iter().position(|each| *each == wanted);
+        let before = if place(id) <= place(onto) {
+            place(onto).and_then(|at| ids.get(at + 1).copied())
+        } else {
+            Some(onto)
+        };
+        if id != onto && before != Some(id) {
+            self.move_track_before(id, before);
+        }
+        Ok(())
     }
 
     /// Move a track to just before another in the file's order, or to the end of the file when there is none to go before,

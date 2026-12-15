@@ -13,11 +13,11 @@ use llamatron_core::editing::picker::EndBehavior;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::addresses::listed_item::ListedItem;
+use llamatron_model::addresses::listed_operations::rename_title;
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::fields::shown_numbers::numbered;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_session::document::history::Renames;
-use llamatron_session::document::list_edits::rename_prompt;
 use llamatron_session::document::{Document, GestureStart};
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
@@ -312,7 +312,7 @@ impl UiWindow {
                     return;
                 };
                 let old = field.value_text.clone();
-                (rename_prompt(&item, &old), old)
+                (rename_title(&item, &old), old)
             }
             UiFieldEdit::KitVoice { .. } => {
                 let old = field.label.clone();
@@ -346,9 +346,11 @@ impl UiWindow {
         let Some(item) = renamed_item(self.page_address(), &self.session.document) else {
             return Ok(());
         };
-        if !self.session.document.rename(&item, new)? {
+        let document = &mut self.session.document;
+        if item.has_own_name(document.scope(), new) {
             return Ok(());
         }
+        document.change_set_in(|scope| item.rename(scope, new))?;
         if let ListedItem::Named { section, name } = &item {
             let renames = Renames::one(section, name, new);
             self.trail.pages_mut().for_each(|visit| visit.address.follow_renames(&renames));

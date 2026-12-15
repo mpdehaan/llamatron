@@ -14,7 +14,7 @@ use llamatron_strings::text::labels::MSG_QUIT_BUTTONS;
 use llamatron_strings::text::messages::MSG_QUIT_WITHOUT_SAVING_TITLE;
 
 use crate::description::status::UiStatus;
-use crate::subwindows::confirmation::{telling, UiConfirmation};
+use crate::subwindows::confirmation::UiConfirmation;
 use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
 use crate::window::questions::UiQuestion;
 use crate::window::UiWindow;
@@ -110,7 +110,7 @@ impl UiWindow {
             return;
         };
         if let Some(refusal) = protected_copy(&self.session, &path) {
-            self.tell_in_dialog(&refusal);
+            self.tell_in_dialog(refusal.title, &refusal.lines);
             return;
         }
         let written = self.session.save_copy(&path);
@@ -126,12 +126,7 @@ impl UiWindow {
     fn tell_saved(&mut self, written: Result<String, SaveDialog>) {
         match written {
             Ok(said) => self.notice = UiStatus::new(said),
-            Err(failure) => self.tell_in_dialog(&failure),
+            Err(failure) => self.tell_in_dialog(failure.title, &failure.lines),
         }
-    }
-
-    /// A dialog on the glass that only tells, which ESC closes.
-    fn tell_in_dialog(&mut self, dialog: &SaveDialog) {
-        self.open_subwindow(telling(dialog.title, &dialog.lines));
     }
 }

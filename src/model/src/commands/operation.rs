@@ -7,20 +7,22 @@
 use llamatron_core::editing::refused::Refused;
 use llamatron_math::mersenne_twister::MersenneTwister;
 
-use crate::addresses::scope::EditScope;
+use crate::addresses::listed_item::ListedItem;
+use crate::addresses::scope::{EditScope, ReadScope};
 use crate::commands::outcome::Outcome;
 use crate::commands::prompt::{Answer, Prompt};
 use crate::objects::pattern::whole_pattern::WholePattern;
-use crate::objects::setlist::Setlist;
 use crate::objects::song::clipboard::{ArrangeItem, ArrangePlace, Taking};
 
 /// What an operation acts on: a pattern as its page stands, the cursor on a step; what Arrange's cursor is on, with
-/// whether the song is playing; or a place on Arrange to paste what the clipboard holds, with how it came there.
+/// whether the song is playing; a place on Arrange to paste what the clipboard holds, with how it came there; or an
+/// item a list shows, with whether the song is playing.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Target {
     Pattern(WholePattern),
     Arranged { place: ArrangePlace, is_playing: bool },
     Paste { item: ArrangeItem, taking: Taking, after: ArrangePlace },
+    Listed { item: ListedItem, is_playing: bool },
 }
 
 /// An operation asked of a target, with the answers its prompts were given so far.
@@ -30,9 +32,9 @@ pub struct Request {
     pub answers: Vec<Answer>,
 }
 
-/// The prompt an operation asks next of a request: none once it can be applied; refused where it cannot be made
-/// whatever the answer.
-type Prompting = fn(&Setlist, &Request) -> Result<Option<Prompt>, Refused>;
+/// The prompt an operation asks next of a request, reading the set on the current song: none once it can be applied;
+/// refused where it cannot be made whatever the answer.
+type Prompting = fn(ReadScope<'_>, &Request) -> Result<Option<Prompt>, Refused>;
 /// The change an operation makes of a request answered, drawing what is random from a generator.
 type Applying = fn(&mut EditScope<'_>, &Request, &mut MersenneTwister) -> Result<Outcome, Refused>;
 
@@ -64,8 +66,12 @@ impl Operation {
     }
 
     /// The prompt asked next of a request; none once the operation can be applied.
-    pub fn prompt(&self, setlist: &Setlist, request: &Request) -> Result<Option<Prompt>, Refused> {
-        (self.prompting)(setlist, request)
+    pub fn prompt(
+        &self,
+        scope: ReadScope<'_>,
+        request: &Request,
+    ) -> Result<Option<Prompt>, Refused> {
+        (self.prompting)(scope, request)
     }
 
     /// The change made to the set of a request answered; refused, the set as it was, where it cannot be made.

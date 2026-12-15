@@ -34,19 +34,20 @@ impl<'a> ReadScope<'a> {
     }
 }
 
-/// The set as a change edits it, and the song it is on.
+/// The set as a change edits it, and the song it is on, which follows the song's own rename and deletion so that the
+/// change ends on a song the set holds.
 pub struct EditScope<'a> {
     pub setlist: &'a mut Setlist,
-    pub song: &'a str,
+    pub song: String,
 }
 
 impl EditScope<'_> {
     pub fn song(&mut self) -> Option<&mut Song> {
-        self.setlist.song_mut(self.song)
+        self.setlist.song_mut(&self.song)
     }
 
     /// The set as it stands in the change so far, read on the same song; None where the set holds no such song.
     pub fn read_scope(&self) -> Option<ReadScope<'_>> {
-        ReadScope::new(self.setlist, self.song)
+        ReadScope::new(self.setlist, &self.song)
     }
 }

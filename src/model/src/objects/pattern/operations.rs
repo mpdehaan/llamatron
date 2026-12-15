@@ -17,7 +17,7 @@ use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::{errors, legends, messages, named};
 
 use crate::addresses::addressed::SettingRows as _;
-use crate::addresses::scope::EditScope;
+use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::PatternRef;
 use crate::commands::operation::{Operation, Request};
 use crate::commands::outcome::{FocusAfter, Outcome};
@@ -114,7 +114,8 @@ fn pattern_in<'a>(setlist: &'a Setlist, request: &Request) -> Option<&'a Pattern
 }
 
 /// The pattern's steps asked, then, where cutting to them loses steps that hold anything, whether to.
-fn size_prompt(setlist: &Setlist, request: &Request) -> Result<Option<Prompt>, Refused> {
+fn size_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Prompt>, Refused> {
+    let setlist = scope.setlist();
     let Some(target) = request.pattern() else { return Ok(None) };
     Ok(match request.answers.as_slice() {
         [] => Some(Prompt::Type {
@@ -147,7 +148,8 @@ fn apply_size(
 
 /// The patterns that may be loaded over the pattern listed, refused where there are none; then, where it has notes they
 /// would replace, whether to.
-fn load_over_prompt(setlist: &Setlist, request: &Request) -> Result<Option<Prompt>, Refused> {
+fn load_over_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Prompt>, Refused> {
+    let setlist = scope.setlist();
     let Some(WholePattern { name, .. }) = request.pattern() else { return Ok(None) };
     let shown = shown_pattern_name(setlist, name);
     match request.answers.as_slice() {
@@ -214,7 +216,7 @@ pub fn load_pattern_over(
 }
 
 /// What Reconfigure changes listed; then the prompts of the operation chosen, given the answers after the choice.
-fn reconfigure_prompt(setlist: &Setlist, request: &Request) -> Result<Option<Prompt>, Refused> {
+fn reconfigure_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Prompt>, Refused> {
     let Some(target) = request.pattern() else { return Ok(None) };
     let Some((chosen, rest)) = request.answers.split_first() else {
         let rows = Reconfiguration::offered(target).map(|choice| ChoiceRow {
@@ -224,7 +226,7 @@ fn reconfigure_prompt(setlist: &Setlist, request: &Request) -> Result<Option<Pro
         return Ok(Some(Prompt::choose(messages::MSG_RECONFIGURE_TITLE, rows.collect())));
     };
     match Reconfiguration::chosen(chosen) {
-        Some(choice) => choice.operation.prompt(setlist, &chosen_request(request, rest)),
+        Some(choice) => choice.operation.prompt(scope, &chosen_request(request, rest)),
         None => Ok(None),
     }
 }
@@ -263,18 +265,24 @@ fn ask_text(
     })
 }
 
-fn step_size_prompt(setlist: &Setlist, request: &Request) -> Result<Option<Prompt>, Refused> {
+fn step_size_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Prompt>, Refused> {
+    let setlist = scope.setlist();
     let own = |pattern: &Pattern| pattern.own(&STEP_SIZE).map(|size| size.to_string());
     Ok(ask_text(request, messages::MSG_STEP_SIZE_PROMPT, own, setlist))
 }
 
-fn time_signature_prompt(setlist: &Setlist, request: &Request) -> Result<Option<Prompt>, Refused> {
+fn time_signature_prompt(
+    scope: ReadScope<'_>,
+    request: &Request,
+) -> Result<Option<Prompt>, Refused> {
+    let setlist = scope.setlist();
     let own = |pattern: &Pattern| pattern.own(&TIME_SIGNATURE).map(|signature| signature.to_text());
     Ok(ask_text(request, messages::MSG_TIME_SIGNATURE_PROMPT, own, setlist))
 }
 
 /// The directions listed by their words and what each does, the cursor on the pattern's.
-fn direction_prompt(setlist: &Setlist, request: &Request) -> Result<Option<Prompt>, Refused> {
+fn direction_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Prompt>, Refused> {
+    let setlist = scope.setlist();
     let Some(pattern) = pattern_in(setlist, request) else { return Ok(None) };
     let rows = StepDirection::ALL.iter().map(|direction| ChoiceRow {
         cells: vec![as_words(direction.word()), direction.description().to_string()],
@@ -289,7 +297,8 @@ fn direction_prompt(setlist: &Setlist, request: &Request) -> Result<Option<Promp
 }
 
 /// Any length, then each length of scale a pattern may be written for, the cursor on the pattern's own.
-fn scale_length_prompt(setlist: &Setlist, request: &Request) -> Result<Option<Prompt>, Refused> {
+fn scale_length_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Prompt>, Refused> {
+    let setlist = scope.setlist();
     let Some(pattern) = pattern_in(setlist, request) else { return Ok(None) };
     let lengths = MIN_SCALE_LENGTH..=MAX_SCALE_LENGTH;
     let own = pattern.own(&SCALE_LENGTH);

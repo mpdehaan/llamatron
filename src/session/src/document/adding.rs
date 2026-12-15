@@ -8,7 +8,7 @@ use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::file::constants::file_format::{ChordQualityWords, SetSectionWords};
 use llamatron_model::objects::generators::arp::{self, ArpOrder};
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
+use llamatron_model::objects::generators::registry::{GeneratorEntry, GENERATOR_REGISTRY};
 use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::groove::Groove;
 use llamatron_model::objects::instrument::Instrument;
@@ -35,7 +35,19 @@ fn new_generator(section: &str) -> Option<GeneratorSettings> {
     Some(settings)
 }
 
+/// A new generator's name's word, from its kind's label: lower case, words joined by underscores.
+fn suggested_word(label: &str) -> String {
+    label.trim().to_lowercase().replace(' ', "_")
+}
+
 impl Document {
+    /// Adds a new generator of a kind, named from its label; its name.
+    pub fn add_listed_generator(&mut self, kind: &GeneratorEntry) -> Result<String, String> {
+        let name = self.setlist().new_name(kind.section, &suggested_word(kind.label));
+        self.add_generator(kind.section, &name)?;
+        Ok(name)
+    }
+
     /// Adds a new generator of a section's kind at its defaults, a new Arp playing up.
     pub fn add_generator(&mut self, section: &str, name: &str) -> Result<(), String> {
         let Some(settings) = new_generator(section) else {

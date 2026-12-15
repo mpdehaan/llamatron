@@ -8,6 +8,7 @@ use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::clipboard::CopiedPatterns;
 use llamatron_model::objects::song::Song;
+use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::objects::{clip, track};
 use llamatron_session::input::key::Key;
@@ -92,7 +93,7 @@ fn clip_and_empty_cell(window: &UiWindow) -> (TrackId, usize, usize) {
 
 /// The tracks Arrange shows, in its order.
 fn shown_tracks(window: &UiWindow) -> Vec<TrackId> {
-    window.tracks_shown()
+    song(window).shown_tracks().into_iter().map(Track::id).collect()
 }
 
 /// The melodic tracks Arrange shows, in its order.

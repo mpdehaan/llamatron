@@ -16,7 +16,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::{errors, messages, named, names};
 
-use crate::addresses::scope::EditScope;
+use crate::addresses::scope::{EditScope, ReadScope};
 use crate::commands::operation::{Operation, Request};
 use crate::commands::outcome::Outcome;
 use crate::commands::prompt::{Answer, Check, ChoiceRow, Prompt};
@@ -446,7 +446,8 @@ impl<'a> MungeInput<'a> {
 
 /// Munge's prompts: the munges listed, each beside its group, choosing one giving its label; then what the munge
 /// chosen asks.
-fn munge_prompt(setlist: &Setlist, request: &Request) -> Result<Option<Prompt>, Refused> {
+fn munge_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Prompt>, Refused> {
+    let setlist = scope.setlist();
     let Some(pattern) = request.pattern() else { return Ok(None) };
     match request.answers.as_slice() {
         [] => Ok(Some(Prompt::choose(messages::MSG_MUNGE_TITLE, munge_rows()))),
@@ -699,7 +700,7 @@ fn lead_voices(
     if chords < MIN_CHORDS_TO_LEAD {
         return Err(Refused::said(errors::ERR_VOICE_LEADING_NEEDS_CHORDS.to_string()));
     }
-    let Some(song) = setlist.song(scope.song) else {
+    let Some(song) = setlist.song(&scope.song) else {
         return Ok(Outcome::default());
     };
     let Some(scale) = pattern_chord_scale(setlist, song, &target.name) else {

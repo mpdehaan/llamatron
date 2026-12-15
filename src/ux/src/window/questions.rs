@@ -4,7 +4,6 @@
 //! The questions an edit asks before it is made, in a picker or a confirmation over the glass, and what each answer
 //! goes on to do: the row chosen, or YES with the text typed in the box.
 
-use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::addresses::sound_resets::SoundReset;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::track_type::TrackType;
@@ -18,19 +17,17 @@ use crate::window::arrange_edits::UiAfterPattern;
 use crate::window::page_lists::UiAddedPattern;
 use crate::window::UiWindow;
 
-/// A question an edit asks, with what it acts on: whether a track added among the drums is a drum or a kit (and its place), a new clip's pattern, the deletion of an item a list
-/// shows or of a clip, Fracture, an item's new name, the prompt the session's operation
-/// waits on (by its command's title), a new song's name, and Save's questions before a copy and before
+/// A question an edit asks, with what it acts on: whether a track added among the drums is a drum or a kit (and its
+/// place), a new clip's pattern, the deletion of a clip, Fracture, the prompt the session's operation waits on (by its
+/// command's title), a new song's name, and Save's questions before a copy and before
 /// writing over a file changed elsewhere, Reset part's before it puts a part of a sound back, and a pattern's step's row's
 /// number, length or statement's part, its entry size and a kit's lane's number.
 #[derive(Clone, Debug, PartialEq)]
 pub enum UiQuestion {
     DrumKind(Option<usize>),
     ClipPattern { scene: usize, track: TrackId, after: UiAfterPattern },
-    Delete(ListedItem),
     DeleteClip { scene: usize, track: TrackId },
     Fracture,
-    Rename(ListedItem),
     Prompt(&'static str),
     NewSong,
     SaveCopy,
@@ -60,11 +57,8 @@ impl UiQuestion {
         match self {
             UiQuestion::DrumKind(_) => ActionTitle::ADD_TRACK,
             UiQuestion::ClipPattern { .. } => ActionTitle::ADD_CLIP,
-            UiQuestion::Delete(_) | UiQuestion::DeleteClip { .. } => ActionTitle::DELETE,
+            UiQuestion::DeleteClip { .. } => ActionTitle::DELETE,
             UiQuestion::Fracture => ActionTitle::FRACTURE,
-            UiQuestion::Rename(ListedItem::Track(_)) => ActionTitle::RENAME_TRACK,
-            UiQuestion::Rename(ListedItem::Scene(_)) => ActionTitle::RENAME_SCENE,
-            UiQuestion::Rename(ListedItem::Named { .. }) => ActionTitle::RENAME,
             UiQuestion::Prompt(title) => title,
             UiQuestion::Row { .. } => ActionTitle::OK,
             UiQuestion::EntrySize(_) => ActionTitle::ENTRY_SIZE,
@@ -99,12 +93,10 @@ impl UiWindow {
             (UiQuestion::ClipPattern { scene, track, after }, UiReply::Row(row)) => {
                 self.add_clip(ArrangeCell { scene, track }, *row, after);
             }
-            (UiQuestion::Delete(item), UiReply::Yes(_)) => self.delete_item(&item),
             (UiQuestion::DeleteClip { scene, track }, UiReply::Yes(_)) => {
                 self.delete_clip(scene, track);
             }
             (UiQuestion::Fracture, UiReply::Yes(_)) => self.fracture(),
-            (UiQuestion::Rename(item), UiReply::Yes(new)) => self.rename_item(&item, new.trim()),
             (UiQuestion::NewSong, UiReply::Yes(name)) => self.add_named_song(name.trim()),
             (UiQuestion::SaveCopy, UiReply::Yes(_)) => self.ask_save_as(),
             (UiQuestion::Overwrite, UiReply::Yes(_)) => self.write_in_place(),

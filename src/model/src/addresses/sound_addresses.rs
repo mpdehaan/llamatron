@@ -205,7 +205,7 @@ impl SoundOwner {
         edited: &mut EditScope<'_>,
         change: impl FnOnce(Sound) -> Option<Result<Data, ValueError>>,
     ) -> Result<(), String> {
-        let Some(sound) = self.sound(edited.setlist, edited.song) else { return Ok(()) };
+        let Some(sound) = self.sound(edited.setlist, &edited.song) else { return Ok(()) };
         match change(sound) {
             Some(Ok(changed)) => self.store_in(edited, &changed),
             Some(Err(refusal)) => Err(refusal.into_message()),

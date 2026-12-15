@@ -6,25 +6,35 @@
 
 use crate::objects::ids::{SceneId, TrackId};
 
-/// An operation's outcome: where the focus goes after it, a line for the status, and a notice that must not be missed,
-/// where it gives them.
+/// An operation's outcome: where the focus goes after it, a line for the status, a notice that must not be missed, and
+/// the item of a list it renamed, which every page open on it follows, where it gives them.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Outcome {
     pub focus_after: Option<FocusAfter>,
     pub status: Option<Status>,
     pub notice: Option<Notice>,
+    pub renamed: Option<Renamed>,
 }
 
 /// Where the focus goes after an operation: a step of the pattern it changed, counted from 0, so that it stays on the
-/// same note; the top of the pattern's rows, where it replaced them all; a scene's or a track's header on Arrange; or
-/// the song's own cell there, where no track is left.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// same note; the top of the pattern's rows, where it replaced them all; a scene's or a track's header on Arrange; the
+/// song's own cell there, where no track is left; or a row of the sidebar's list, by its item's name.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FocusAfter {
     Step(usize),
     Top,
     Scene(SceneId),
     Track(TrackId),
     Song,
+    SidebarRow(String),
+}
+
+/// An item of a section of the set renamed: its section, its old name and its new one.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Renamed {
+    pub section: &'static str,
+    pub old: String,
+    pub new: String,
 }
 
 /// A line for the status: what the change did, or a part of it refused though the rest was made, which is lit.
