@@ -13,10 +13,12 @@ use crate::window::page_address::UiPageAddress;
 /// The kit's voice a page shows the settings of as it opens.
 const FIRST_VOICE: usize = 1;
 
-/// Arrange, and the pages open over it, each with where its cursor is. `ESC` closes the topmost, never Arrange.
+/// Arrange, and the pages open over it, each with where its cursor is, and the tab a pattern's page last showed, which
+/// the next pattern's page opens on, so that patterns compare tab by tab. `ESC` closes the topmost, never Arrange.
 pub struct UiPageTrail {
     arrange: UiPageVisit,
     over: Vec<UiPageVisit>,
+    pattern_tab: Option<String>,
 }
 
 /// One page open, the cursor's place on it, none until the page first puts it somewhere, the title of the tab it
@@ -56,7 +58,19 @@ impl UiPageVisit {
 impl UiPageTrail {
     /// Arrange alone.
     pub fn at_arrange() -> UiPageTrail {
-        UiPageTrail { arrange: UiPageVisit::of(UiPageAddress::Arrange), over: Vec::new() }
+        UiPageTrail {
+            arrange: UiPageVisit::of(UiPageAddress::Arrange),
+            over: Vec::new(),
+            pattern_tab: None,
+        }
+    }
+
+    /// Note the tab the page on top shows where it is a pattern's, before the page on top changes.
+    fn note_pattern_tab(&mut self) {
+        let top = self.top();
+        if top.address.is_pattern() {
+            self.pattern_tab = top.tab.clone();
+        }
     }
 
     /// The page on top.
@@ -72,9 +86,11 @@ impl UiPageTrail {
         }
     }
 
-    /// Open a page over the others; a page open already comes back to the top, the pages opened over it closed, so that
-    /// no page stands in the trail twice.
+    /// Open a page over the others, on its first tab, a pattern's on the tab a pattern's page last showed; a page open
+    /// already comes back to the top, the pages opened over it closed, so that no page stands in the trail twice.
     pub fn open(&mut self, address: UiPageAddress) {
+        self.note_pattern_tab();
+        let tab = address.is_pattern().then(|| self.pattern_tab.clone()).flatten();
         match self.over.iter().position(|visit| visit.address == address) {
             Some(at) => self.over.truncate(at + 1),
             None => {
@@ -82,6 +98,7 @@ impl UiPageTrail {
                 self.over.push(UiPageVisit { room, ..UiPageVisit::of(address) });
             }
         }
+        self.top_mut().tab = tab;
     }
 
     /// The room the page's glass has for a drawing, as the page measured it, on every page open.
@@ -94,11 +111,13 @@ impl UiPageTrail {
 
     /// Close the page on top, never Arrange.
     pub fn close(&mut self) {
+        self.note_pattern_tab();
         self.over.pop();
     }
 
     /// Close every page over Arrange.
     pub fn close_all(&mut self) {
+        self.note_pattern_tab();
         self.over.clear();
     }
 
@@ -109,6 +128,7 @@ impl UiPageTrail {
 
     /// Close a page over Arrange by its place from the bottom, with every page over it.
     pub fn close_from(&mut self, at: usize) {
+        self.note_pattern_tab();
         self.over.truncate(at);
     }
 }

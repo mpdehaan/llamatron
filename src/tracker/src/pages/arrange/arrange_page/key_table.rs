@@ -12,7 +12,7 @@ use crate::fields::field_page::FieldPage;
 use crate::keybindings::ArrangePage as Keys;
 use crate::keys::stepping::{arrow_direction, arrow_step, stepped_place};
 use crate::page_core::key_table::{always, KeyEntry, KeyTable};
-use crate::pages::arrange::details::{Target, ADD_CHAIN, LISTED_GENERATOR};
+use crate::pages::arrange::details::{Target, ADD_GENERATOR, LISTED_GENERATOR};
 use crate::pages::arrange::scene_page::ScenePage;
 use crate::pages::arrange::scene_view::SceneView;
 use crate::pages::set::song_page::SongPage;
@@ -248,18 +248,18 @@ pub(super) static PICKING: KeyTable<ArrangePage> = KeyTable {
         },
         KeyEntry {
             binding: &Keys::OPEN_DETAIL,
-            when: |page, app| page.picked_kind(app).is_some_and(|kind| kind != ADD_CHAIN),
+            when: |page, app| page.picked_kind(app).is_some_and(|kind| kind != ADD_GENERATOR),
             action: |page, app, _| page.open_picked(app),
         },
         KeyEntry {
-            binding: &Keys::ADD_CHAIN,
-            when: |page, app| page.picked_kind(app) == Some(ADD_CHAIN),
-            action: |page, app, _| page.add_cell_chain(app),
+            binding: &Keys::ADD_GENERATOR,
+            when: |page, app| page.picked_kind(app) == Some(ADD_GENERATOR),
+            action: |page, app, _| page.add_cell_generator(app),
         },
         KeyEntry {
-            binding: &Keys::REMOVE_CHAIN,
+            binding: &Keys::REMOVE_GENERATOR,
             when: |page, app| page.picked_kind(app) == Some(LISTED_GENERATOR),
-            action: |page, app, _| page.remove_picked_chain(app),
+            action: |page, app, _| page.remove_picked_generator(app),
         },
         KeyEntry {
             binding: &Keys::CLOSE_DETAILS,
@@ -440,9 +440,9 @@ impl ArrangePage {
         }
     }
 
-    fn remove_picked_chain(&mut self, app: &mut App) {
+    fn remove_picked_generator(&mut self, app: &mut App) {
         if let Some(Target { place: Some(place), .. }) = self.picked_target(app) {
-            self.remove_cell_chain(app, place);
+            self.remove_cell_generator(app, place);
         }
     }
 }

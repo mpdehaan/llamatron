@@ -63,6 +63,12 @@ export function useGlassRoom(tabBox: RefObject<HTMLElement | null>, hasDrawing: 
     tell();
     const sizes = new ResizeObserver(tell);
     sizes.observe(box);
-    return () => sizes.disconnect();
+    // A character's size changes, the box's not, when the glass's type arrives after the first measure.
+    document.fonts.addEventListener('loadingdone', tell);
+    void document.fonts.ready.then(tell);
+    return () => {
+      sizes.disconnect();
+      document.fonts.removeEventListener('loadingdone', tell);
+    };
   }, [tabBox, hasDrawing]);
 }

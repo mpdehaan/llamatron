@@ -126,7 +126,7 @@ To edit the generators of one cell, press `Tab` on it. The cell's box turns gree
 | `↑↓` | Chooses a line |
 | `ENTER` | Opens the generator, scale, instrument or groove on that line |
 | `ENTER` on `+` | Adds a generator to this cell |
-| `Bksp` on a `chain:` line | Removes the generator from this cell only |
+| `Bksp` on a `generator:` line | Removes the generator from this cell only |
 | `Tab` or `ESC` | Leaves the cell |
 | `D` | Closes the details |
 

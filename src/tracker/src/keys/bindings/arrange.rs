@@ -101,8 +101,8 @@ pub(crate) mod TrackEditor {
 
 pub(crate) mod ArrangePage {
     use crate::keys::bindings::{keys, legends, Binding, KeyClass, KeyName, Keys, LegendWord};
-    pub(crate) static ADD_CHAIN: Binding =
-        Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_ADD_CHAIN_WHAT);
+    pub(crate) static ADD_GENERATOR: Binding =
+        Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_ADD_GENERATOR_WHAT);
     pub(crate) static ADD_CLIP: Binding =
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_ADD_CLIP_WHAT);
     pub(crate) static ADD_PATTERN: Binding =
@@ -182,8 +182,8 @@ pub(crate) mod ArrangePage {
         Binding::one(keys::L, KeyName::L, legends::MSG_LOOP_SCENE_WHAT);
     pub(crate) static LOOP_SONG: Binding =
         Binding::one(keys::L, KeyName::L, legends::MSG_LOOP_SONG_WHAT);
-    pub(crate) static REMOVE_CHAIN: Binding =
-        Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, legends::MSG_REMOVE_CHAIN_WHAT);
+    pub(crate) static REMOVE_GENERATOR: Binding =
+        Binding::one(keys::BACKSPACE, KeyName::BACKSPACE, legends::MSG_REMOVE_GENERATOR_WHAT);
     pub(crate) static SCENE_SETTINGS: Binding =
         Binding::one(keys::ENTER, KeyName::ENTER, legends::MSG_SCENE_SETTINGS_WHAT);
     pub(crate) static SCENE_VIEW: Binding =
@@ -218,8 +218,8 @@ pub(crate) mod ArrangePage {
             &MOVE,
             &PICK_DETAIL,
             &OPEN_DETAIL,
-            &ADD_CHAIN,
-            &REMOVE_CHAIN,
+            &ADD_GENERATOR,
+            &REMOVE_GENERATOR,
             &CLOSE_DETAILS,
             &PLAY_SONG,
             &PLAY_SCENE,

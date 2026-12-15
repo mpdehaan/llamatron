@@ -344,8 +344,9 @@ fn tab_shape_problems(walk: &mut UiPageWalk, address: &UiPageAddress) {
     }
 }
 
-/// A pattern's page shows the tabs of its kind, opens on Details, and Tab shows each in turn, round to Details again,
-/// each but Details drawing the pattern.
+/// A pattern's page shows the tabs of its kind, opens on one of them (the tab a pattern's page last showed, where its
+/// kind has it, else Details), and Tab shows each in turn, round to that one again, each but Details drawing the
+/// pattern.
 fn pattern_tab_problems(walk: &mut UiPageWalk, address: &UiPageAddress) {
     let UiPageAddress::Item { mode: UiModeId::Patterns, name } = address else { return };
     let setlist = walk.window.session.document.setlist();
@@ -363,10 +364,11 @@ fn pattern_tab_problems(walk: &mut UiPageWalk, address: &UiPageAddress) {
         _ => (Vec::new(), None, false),
     };
     let (titles, chosen, _) = shown(walk);
-    if titles != expected || chosen.as_deref() != expected.first().copied() {
-        walk.problem(&format!("its tabs are {titles:?} on {chosen:?}, not {expected:?}"));
-    }
-    for title in expected.iter().skip(1).chain(expected.first()) {
+    let start = expected.iter().position(|title| Some(*title) == chosen.as_deref());
+    let Some(start) = start.filter(|_| titles == expected) else {
+        return walk.problem(&format!("its tabs are {titles:?} on {chosen:?}, not {expected:?}"));
+    };
+    for title in expected.iter().cycle().skip(start + 1).take(expected.len()) {
         walk.press(TAB);
         let (_, chosen, is_drawn) = shown(walk);
         let is_details = Some(*title) == expected.first().copied();

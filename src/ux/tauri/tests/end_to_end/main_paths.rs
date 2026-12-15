@@ -64,6 +64,12 @@ const HELP_TABS: [(&str, &str); 2] = [("Keyboard Navigation", LEFT), ("About", R
 const HELP_SIZES: [(u32, u32); 2] = [(1280, 800), (1920, 1200)];
 /// Where Help's pictures are saved, in the top folder's scratch folder, for a person to look at.
 const HELP_PICTURES: &str = "../../../scratch/pattern_pictures";
+/// The tabs of a pattern's page that draw the piano roll and show its settings.
+const ROLL_TAB: &str = "Roll";
+const DETAILS_TAB: &str = "Details";
+/// The layout rules a pattern's Roll and Grid are held to at every size, by the start of their problems: no text cut,
+/// a scroll box ending on a whole line, and the roll filling the glass.
+const PATTERN_RULES: [&str; 2] = ["16:", "19:"];
 /// The pictures of a pattern's Grid tab, and of F1's keys list over it.
 const GRID_PICTURE: &str = "pattern_grid_1280.png";
 const GRID_KEYS_PICTURE: &str = "help_keyboard_navigation_grid_1280.png";
@@ -252,6 +258,7 @@ pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
     }
     a_clips_pattern_opens_by_j_from_the_clips_page(&mut walk);
     a_patterns_step_is_edited_by_keys_on_its_grid(&mut walk);
+    a_patterns_roll_and_grid_fill_the_glass_at_the_least_size_and_a_large_one(&mut walk);
     a_scene_is_added_and_deleted_and_a_clip_copied_pasted_and_deleted(&mut walk);
     for (hint, row) in sidebar_rows() {
         let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint.clone() });
@@ -405,6 +412,55 @@ fn a_patterns_step_is_edited_by_keys_on_its_grid(walk: &mut UiMainPaths<'_>) {
     walk.tour.press(&[KEYS_LIST]);
     let _: String = walk.tour.ask(&UiDoorStep::Picture { path: pictures.join(GRID_KEYS_PICTURE) });
     walk.tour.press(&[KEYS_LIST]);
+    walk.leave();
+}
+
+/// The Patterns mode's hint under the pointer, and its patterns' names.
+fn pattern_rows() -> Option<(String, Vec<String>)> {
+    let mode =
+        crate::first_sidebar().modes.into_iter().find(|mode| mode.id == UiModeId::Patterns)?;
+    let mut reader = UiDescriptionReader::new();
+    reader.click_mode(&mode.title);
+    let rows = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
+    let names = rows.into_iter().filter(|row| !row.is_new_item).map(|row| row.name().to_string());
+    Some((mode.hint, names.collect()))
+}
+
+/// A melodic pattern's Roll and Grid at the window's least size and a large one, as the sidebar opens it: the roll
+/// fills the glass at each (layout rule 19, held at every stop) and no scroll box or status cuts a text (rule 16),
+/// each tab's picture saved for a person to look at.
+fn a_patterns_roll_and_grid_fill_the_glass_at_the_least_size_and_a_large_one(
+    walk: &mut UiMainPaths<'_>,
+) {
+    let (hint, patterns) = pattern_rows().unwrap_or_default();
+    let pictures = Path::new(env!("CARGO_MANIFEST_DIR")).join(HELP_PICTURES);
+    let _ = std::fs::create_dir_all(&pictures);
+    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint });
+    let has_roll = patterns.iter().any(|pattern| {
+        walk.tour.click_row(pattern);
+        walk.tour.stop().tabs.iter().any(|tab| tab == ROLL_TAB)
+    });
+    walk.tour.expect(has_roll, "the tests' set has no pattern with a Roll tab");
+    for (width, height) in HELP_SIZES {
+        let _: String = walk.tour.ask(&UiDoorStep::Size { width, height });
+        for tab in [ROLL_TAB, STEPS_TAB] {
+            walk.tour.click(tab);
+            let report: UiStopReport = walk.tour.ask(&UiDoorStep::Stop);
+            let broken: Vec<&String> = report
+                .layout_problems()
+                .iter()
+                .filter(|each| PATTERN_RULES.iter().any(|rule| each.starts_with(rule)))
+                .collect();
+            let at = format!("a pattern's {tab} at {width} by {height}: {broken:?}");
+            walk.tour.expect(broken.is_empty(), at);
+            let name = format!("pattern_{}_{width}.png", tab.to_lowercase());
+            let _: String = walk.tour.ask(&UiDoorStep::Picture { path: pictures.join(name) });
+        }
+    }
+    let (width, height) = HELP_SIZES[0];
+    let _: String = walk.tour.ask(&UiDoorStep::Size { width, height });
+    // The next pattern opens on the tab this one last showed: Details again, as the walk found it.
+    walk.tour.click(DETAILS_TAB);
     walk.leave();
 }
 

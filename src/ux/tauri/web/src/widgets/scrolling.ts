@@ -132,17 +132,41 @@ export function scrollByArrow(element: Element): boolean {
   return true;
 }
 
+/** The height of a line of an area's text: its drawing's, where it holds one, whose lines its rows are. */
+export function lineOf(area: HTMLElement): number {
+  const text = area.querySelector<HTMLElement>('.character-grid') ?? area;
+  return padding(getComputedStyle(text).lineHeight);
+}
+
+/** An area that holds more than it shows ended on a whole line of its text, so that no row shows cut in half: as tall
+ * as the whole lines its holder has room for, or as tall as its holder where it holds no more than it shows. */
+function endOnWholeLine(holder: HTMLElement, area: HTMLElement): void {
+  area.style.maxHeight = '';
+  const style = getComputedStyle(area);
+  const line = lineOf(area);
+  if (line === 0 || area.scrollHeight <= area.clientHeight + 1) return;
+  const pads = padding(style.paddingTop) + padding(style.paddingBottom);
+  const lines = Math.floor((holder.clientHeight - pads) / line);
+  const isPaddingInside = style.boxSizing === 'border-box';
+  area.style.maxHeight = `${(isPaddingInside ? pads : 0) + lines * line}px`;
+}
+
 /** The reference for what holds an area that scrolls and its arrows, marked whenever it is drawn or changes size with
- * whether the area holds more than it shows. */
+ * whether the area holds more than it shows, the area ending on a whole line. */
 export function useOverflowMark() {
   const holder = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const area = holder.current?.querySelector<HTMLElement>(`:scope > .${SCROLL_AREA}`);
-    const mark = () => holder.current?.toggleAttribute(OVERFLOWS, !!area && area.scrollHeight > area.clientHeight + 1);
+    const held = holder.current;
+    const area = held?.querySelector<HTMLElement>(`:scope > .${SCROLL_AREA}`);
+    const mark = () => {
+      if (held && area) endOnWholeLine(held, area);
+      held?.toggleAttribute(OVERFLOWS, !!area && area.scrollHeight > area.clientHeight + 1);
+    };
     mark();
-    if (!area) return;
+    const room = held?.parentElement;
+    if (!area || !room) return;
     const sizes = new ResizeObserver(mark);
-    sizes.observe(area);
+    sizes.observe(room);
     return () => sizes.disconnect();
   });
   return holder;

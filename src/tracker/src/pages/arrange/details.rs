@@ -34,7 +34,7 @@ use crate::screen::themes::{self, Color};
 use crate::widgets::grids::arrange_grid::TextKind;
 
 pub(crate) const DETAIL_WIDTH: usize = 24;
-pub(crate) const ADD_CHAIN: &str = "add chain";
+pub(crate) const ADD_GENERATOR: &str = "add generator";
 /// The kind of a line that names a generator a cell lists.
 pub(crate) const LISTED_GENERATOR: &str = "listed generator";
 
@@ -107,7 +107,7 @@ fn generator_names_lines(names: Vec<String>) -> Vec<DetailLine> {
         .into_iter()
         .enumerate()
         .map(|(place, name)| {
-            let shown = named(marks::MSG_DETAILS_CHAIN, &[(fill::NAME, name.as_str().into())]);
+            let shown = named(marks::MSG_DETAILS_GENERATOR, &[(fill::NAME, name.as_str().into())]);
             detail(
                 shown,
                 TextKind::Plain,
@@ -116,9 +116,9 @@ fn generator_names_lines(names: Vec<String>) -> Vec<DetailLine> {
         })
         .collect();
     lines.push(detail(
-        marks::MSG_DETAILS_ADD_CHAIN.to_string(),
+        marks::MSG_DETAILS_ADD_GENERATOR.to_string(),
         TextKind::Faint,
-        Some(Target { kind: ADD_CHAIN, name: String::new(), place: None }),
+        Some(Target { kind: ADD_GENERATOR, name: String::new(), place: None }),
     ));
     lines
 }
@@ -295,7 +295,9 @@ pub(crate) fn track_lines(track: &Track) -> Vec<DetailLine> {
 
 /// Adds a line that says "stock" if there is nothing but the line that adds a generator.
 pub(crate) fn or_stock(lines: Vec<DetailLine>) -> Vec<DetailLine> {
-    if lines.iter().all(|line| line.target.as_ref().is_some_and(|target| target.kind == ADD_CHAIN))
+    if lines
+        .iter()
+        .all(|line| line.target.as_ref().is_some_and(|target| target.kind == ADD_GENERATOR))
     {
         let mut stocked = vec![detail(marks::MSG_DETAILS_STOCK.to_string(), TextKind::Stock, None)];
         stocked.extend(lines);

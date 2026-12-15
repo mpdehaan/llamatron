@@ -1149,15 +1149,14 @@ impl UiWindow {
         Vec::new()
     }
 
-    /// Open a page over the others, on its first tab, the cursor on its first place, where the set has what it shows, or
-    /// it is the stress table; whether it opened.
+    /// Open a page over the others, on its first tab (a pattern's on the tab a pattern's page last showed), the cursor on
+    /// its first place, where the set has what it shows, or it is the stress table; whether it opened.
     pub(crate) fn open(&mut self, address: UiPageAddress) -> bool {
         let visit = UiPageVisit::of(address.clone());
         let is_shown = address == UiPageAddress::StressTable
             || describe_live_page(&self.session.document, &visit).is_some();
         if is_shown {
             self.trail.open(address);
-            self.trail.top_mut().tab = None;
             self.trail.top_mut().cursor = self.opening_place();
         }
         is_shown

@@ -472,14 +472,14 @@ fn scenes_and_clips_are_cut_and_pasted() {
 }
 
 #[test]
-fn add_chain_in_the_details_view_adds_a_generator_to_the_clip() {
+fn add_generator_in_the_details_view_adds_a_generator_to_the_clip() {
     let mut tracker = Scenario::CLIP_AND_A_GENERATOR.on_arrange();
     // Arrange opens on the scene's name; the clip is the cell to its right.
     tracker.press(crate::keys::constants::keys::RIGHT);
     press(&mut tracker, &Keys::SHOW_DETAILS);
     press(&mut tracker, &Keys::INTO_DETAILS);
-    go_down_until_available(&mut tracker, &Keys::ADD_CHAIN);
-    press(&mut tracker, &Keys::ADD_CHAIN);
+    go_down_until_available(&mut tracker, &Keys::ADD_GENERATOR);
+    press(&mut tracker, &Keys::ADD_GENERATOR);
     let screen = Screen::of(&tracker);
     assert!(
         screen.shows(test_names::LIFT),

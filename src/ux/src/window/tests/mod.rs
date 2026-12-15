@@ -10,6 +10,7 @@ mod set_page;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::track;
+use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_session::document::Document;
 use llamatron_session::testing::fixtures;
 use llamatron_strings::text::labels;
@@ -19,6 +20,7 @@ use super::*;
 use crate::description::arrange::{UiArrangeDescription, UiSceneRow};
 use crate::keys::constants::O;
 use crate::lights::{UiLightId, UiLightState};
+use crate::looks::bespoke::pattern::UiPatternTab;
 use crate::testing::constants::{
     TEST_SCENE, TEST_SET, TEST_TRACK, WINDOW_TESTS_FOLDER, WIZARD_SEED, WIZARD_SET,
 };
@@ -1163,6 +1165,47 @@ fn every_tab_of_either_side_of_a_tracks_page_takes_the_lines_of_its_tallest() {
         let is_same = lines.iter().all(|rows| *rows == lines[0] && rows.is_some());
         assert!(is_same, "{side}: {titles:?}: {lines:?}");
     }
+}
+
+/// A pattern's tab chosen stays as the sidebar moves to another pattern, and as that one opens after Arrange, so that
+/// patterns compare tab by tab (the user, 2026-12-14).
+#[test]
+fn another_patterns_page_opens_on_the_tab_the_last_one_showed() {
+    let mut window = test_window();
+    let rows = pattern_rows(&mut window);
+    let grid = UiPatternTab::Grid.title();
+    let has_grid = |window: &UiWindow, name: &str| {
+        let pattern = window.session.document.setlist().pattern(name);
+        pattern.is_some_and(|pattern| {
+            UiPatternTab::of(pattern.get(&TRACK_TYPE)).contains(&UiPatternTab::Grid)
+        })
+    };
+    let with_grid: Vec<&String> = rows.iter().filter(|name| has_grid(&window, name)).collect();
+    let [first, second, ..] = with_grid.as_slice() else {
+        panic!("the tests' set has two patterns with a Grid tab: {rows:?}");
+    };
+    let row_target = |window: &UiWindow, name: &str| {
+        let list = window.sidebar().list;
+        list.rows.iter().find(|row| row.name() == name).expect("the row").target
+    };
+    let target = row_target(&window, first);
+    click(&mut window, target);
+    let page = shown_details(&mut window).expect("the pattern's page");
+    let tab = page.tabs.iter().find(|tab| tab.title == grid).expect("the Grid tab").target;
+    click(&mut window, tab);
+    assert_eq!(window.pattern_tab(), Some(UiPatternTab::Grid), "a click shows the Grid");
+    let target = row_target(&window, second);
+    click(&mut window, target);
+    assert_eq!(*window.page_address(), pattern_page(second));
+    assert_eq!(window.pattern_tab(), Some(UiPatternTab::Grid), "the next pattern shows its Grid");
+    let page = shown_details(&mut window).expect("the pattern's page");
+    let chosen = page.tabs.iter().find(|tab| tab.is_chosen).map(|tab| tab.title.as_str());
+    assert_eq!(chosen, Some(grid), "the Grid tab is drawn chosen");
+    window.show_arrange();
+    click_mode(&mut window, UiModeId::Patterns);
+    let target = row_target(&window, first);
+    click(&mut window, target);
+    assert_eq!(window.pattern_tab(), Some(UiPatternTab::Grid), "and after Arrange");
 }
 
 /// Keys that come into the sidebar's list from the glass move its cursor and leave the page worked on shown; ENTER

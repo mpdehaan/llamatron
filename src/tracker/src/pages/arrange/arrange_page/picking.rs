@@ -60,7 +60,7 @@ impl ArrangePage {
         }
     }
 
-    pub(super) fn add_cell_chain(&self, app: &mut App) {
+    pub(super) fn add_cell_generator(&self, app: &mut App) {
         use llamatron_session::document::addresses::GeneratorOwner;
 
         use crate::pages::generators::generator_list_page::{ask_to_add, AfterAdding};
@@ -76,7 +76,7 @@ impl ArrangePage {
     }
 
     /// Takes a generator out of a track's list, by its place, through the track's own setter.
-    fn remove_track_chain(&self, app: &mut App, track: &str, place: usize) {
+    fn remove_track_generator(&self, app: &mut App, track: &str, place: usize) {
         let held =
             app.session.document.song().track(track).map(|held| held.get(&track::GENERATORS));
         let mut names = held.unwrap_or_default();
@@ -89,7 +89,7 @@ impl ArrangePage {
     }
 
     /// Takes a generator out of a scene's list, by its place, through the scene's own setter.
-    fn remove_scene_chain(&self, app: &mut App, index: usize, place: usize) {
+    fn remove_scene_generator(&self, app: &mut App, index: usize, place: usize) {
         let Some(mut names) = app
             .session
             .document
@@ -107,21 +107,21 @@ impl ArrangePage {
         SceneRef { index }.change(app, |scene| scene.set(&scene::GENERATORS, Some(names)));
     }
 
-    pub(super) fn remove_cell_chain(&self, app: &mut App, place: usize) {
+    pub(super) fn remove_cell_generator(&self, app: &mut App, place: usize) {
         let Some(cell) = self.cursor_cell(app) else {
             return;
         };
         match cell {
-            CellPlace::Track(name) => self.remove_track_chain(app, &name, place),
-            CellPlace::Scene(index) => self.remove_scene_chain(app, index, place),
+            CellPlace::Track(name) => self.remove_track_generator(app, &name, place),
+            CellPlace::Scene(index) => self.remove_scene_generator(app, index, place),
             CellPlace::Clip(scene, track) => {
-                self.remove_clip_chain(app, &ClipRef { scene, track }, place);
+                self.remove_clip_generator(app, &ClipRef { scene, track }, place);
             }
         }
     }
 
     /// Takes a generator out of a clip's list, by its place, through the clip's own setter.
-    fn remove_clip_chain(&self, app: &mut App, clip: &ClipRef, place: usize) {
+    fn remove_clip_generator(&self, app: &mut App, clip: &ClipRef, place: usize) {
         let held = Self::clip(app, clip.scene, &clip.track);
         let mut names = held.map(|held| held.get(&clip::GENERATORS)).unwrap_or_default();
         if place >= names.len() {

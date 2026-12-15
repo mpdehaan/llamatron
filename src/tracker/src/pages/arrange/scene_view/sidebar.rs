@@ -13,7 +13,7 @@ use llamatron_session::music::scene_notes::SceneNotes;
 
 use super::roll::color_style;
 use super::{row_of, sixteenth, SceneView, COLUMNS_PER_WHOLE, SIDEBAR_COLUMNS};
-use crate::pages::arrange::details::{clip_lines, or_stock, track_lines, ADD_CHAIN};
+use crate::pages::arrange::details::{clip_lines, or_stock, track_lines, ADD_GENERATOR};
 use crate::prelude::*;
 use crate::screen::themes::text_style;
 use crate::widgets::panels::inset_window::{cut_line, LineEnd};
@@ -44,9 +44,9 @@ impl SceneView {
             lines.push(Text::with_style(&track_label(name, place), heading));
             let mut details = clip_lines(setlist, song, clip);
             details.extend(track_lines(track));
-            // Scene View cannot add a chain.
+            // Scene View cannot add a generator.
             details.retain(|detail| {
-                detail.target.as_ref().is_none_or(|target| target.kind != ADD_CHAIN)
+                detail.target.as_ref().is_none_or(|target| target.kind != ADD_GENERATOR)
             });
             if details.is_empty() {
                 details = or_stock(Vec::new());

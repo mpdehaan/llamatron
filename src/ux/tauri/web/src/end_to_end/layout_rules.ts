@@ -5,7 +5,7 @@
 // door runs them on the glass and on the sidebar. Rule 4, that the regions and the glass are the same rectangles on
 // every page, is held by comparing the boxes the door's `Stop` gives at each stop; rule 5, that nothing moves
 // from tab to tab or as a value steps, by comparing the boxes `fieldBoxes` gives before and after.
-import { SCROLL_AREA } from '../widgets/scrolling';
+import { SCROLLED_BY_ARROWS, SCROLL_AREA, lineOf } from '../widgets/scrolling';
 
 /** Two edges this close are one edge: the engine places boxes on fractions of a pixel. */
 const SAME_EDGE = 0.5;
@@ -335,6 +335,19 @@ function dialogTabsWhole(): string[] {
   });
 }
 
+/** Rule 16, on the glass: an area that scrolls inside its own box beside its arrows and holds more than it shows ends
+ * on a whole line of its text, so that no row shows cut in half (the user, 2026-12-14). */
+function scrollBoxesEndOnWholeLines(glass: HTMLElement): string[] {
+  return all(glass, `.${SCROLLED_BY_ARROWS} > .${SCROLL_AREA}`).flatMap((area) => {
+    const line = lineOf(area);
+    if (line === 0 || area.scrollHeight <= area.clientHeight + 1) return [];
+    const style = getComputedStyle(area);
+    const shown = area.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+    const cut = shown % line;
+    return cut > SAME_EDGE && line - cut > SAME_EDGE ? [`16: a scroll box cuts a line, ${Math.round(cut)}px of it shown`] : [];
+  });
+}
+
 /** Rule 17: a page's fields stand at the top of its tab box, its drawing below them, at least a line between, as on
  * every edit panel: a scale's, a draw's. A pattern's steps, whose header is their drawing, stand in sections. */
 function fieldsAboveDrawing(glass: HTMLElement): string[] {
@@ -345,6 +358,26 @@ function fieldsAboveDrawing(glass: HTMLElement): string[] {
   const lowest = Math.max(...fields.map((field) => field.bottom));
   const isAbove = lowest + line <= drawing.getBoundingClientRect().top + SAME_EDGE;
   return isAbove ? [] : ['17: the fields do not stand above the drawing, a line or more between'];
+}
+
+/** The tab of a pattern's page that draws the piano roll, which has a pitch for every line the glass has. */
+const ROLL_TAB = 'Roll';
+
+/** Rule 19: a pattern's piano roll fills its tab box: its last line of text ends within one line of the box's bottom
+ * inside its padding, a taller glass drawing more pitches (the user, 2026-12-14). */
+function drawingFillsItsBox(glass: HTMLElement): string[] {
+  const chosen = glass.querySelector('.tabs .tab.chosen .tab-title')?.textContent;
+  const drawing = glass.querySelector<HTMLElement>('.tab-box.drawing > .character-grid:only-child');
+  if (chosen !== ROLL_TAB) return [];
+  const box = drawing?.parentElement;
+  if (!drawing || !box || (drawing.textContent ?? '').trim() === '') return [];
+  const text = document.createRange();
+  text.selectNodeContents(drawing);
+  const style = getComputedStyle(box);
+  const line = parseFloat(getComputedStyle(drawing).lineHeight);
+  const room = box.getBoundingClientRect().bottom - parseFloat(style.paddingBottom);
+  const gap = room - text.getBoundingClientRect().bottom;
+  return gap > line + SAME_EDGE ? [`19: the drawing ends ${Math.round(gap / line)} lines above its box's bottom`] : [];
 }
 
 /** The least contrast a value's ink must have against what it stands on to be read, as the web's guidelines ask of
@@ -415,7 +448,7 @@ export function brokenRules(): string[] {
   const isKeysOnPage = !sidebar.dataset.keysIn && !document.querySelector('.top-bar .cursor');
   const onGlass = everywhere(glass, glass, isKeysOnPage ? MOST_CURSORS : 0);
   const across = [...firstButtonOverGlass(), ...clockOverGlass(), ...stripsLineUp(sidebar)];
-  return [...rowsAlign(glass), ...columnsMeasure(glass), ...firstRowOnFirstLine(glass), ...fieldsAboveDrawing(glass), ...cursorValueReads(glass), ...onGlass, ...drawn, ...onSidebar, ...across, ...dialogTabsWhole()];
+  return [...rowsAlign(glass), ...columnsMeasure(glass), ...firstRowOnFirstLine(glass), ...fieldsAboveDrawing(glass), ...drawingFillsItsBox(glass), ...cursorValueReads(glass), ...onGlass, ...drawn, ...onSidebar, ...across, ...dialogTabsWhole(), ...scrollBoxesEndOnWholeLines(glass)];
 }
 
 /** The tab box's size and each field's place, by its label, for rule 5. */
