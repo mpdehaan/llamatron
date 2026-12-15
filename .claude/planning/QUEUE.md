@@ -120,7 +120,11 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    owned by the session); 1644 (the key enum is made in the session, so it moves once; the model's command enum with
    its titles lands before the prompts); 1645 (the first commits converting edits fix how munges, Reconfigure and the
    list edits are defined, H2 to H4, before their prompts are declared). The design: scratch/reviews/architecture_design.md
-   (steps N0 to N12), waiting on the user.
+   (steps N0 to N12), waiting on the user. Answered: 1672 (the user: "we must complete the song wizard, but I think it
+   would be nice to avoid extra work with the text UI. You need to basically move it to a legacy directory so you can
+   still read the code, but consider it removed already. Note that the app does not 'work' yet until all the other UX
+   features are complete, but we are correcting major architectural problems first."); 1674 A (a drawing crate);
+   1675 A (a command's keys in the session's command table). The move's consequences wait on 1676 to 1680.
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".
