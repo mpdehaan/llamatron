@@ -104,26 +104,37 @@ fn the_keys_land_where_the_layout_says(tour: &mut UiTour, after: &str) {
             format!("after {after}, Up {above} from the list's first row: {up:?}"),
         );
     }
-    tour.click_row(&last);
+    the_keys_leave_the_lists_last_row_through_the_foot(tour, &last, places.foot, after);
+    let _: Value = tour.ask(&UiDoorStep::Back);
+}
+
+/// Down from the list's last row lands on the foot's buttons, where the mode has any, else stays in the list; Right
+/// from the foot's last button lands on the glass.
+fn the_keys_leave_the_lists_last_row_through_the_foot(
+    tour: &mut UiTour,
+    last: &str,
+    foot: usize,
+    after: &str,
+) {
+    tour.click_row(last);
     let below = cursor_after(tour, &[DOWN]);
-    if places.foot == 0 {
+    if foot == 0 {
         let is_still = below.sidebar.is_some() && below.foot.is_none();
         tour.expect(is_still, format!("after {after}, Down from a list of no foot: {below:?}"));
-    } else {
-        tour.expect(
-            below.foot.is_some(),
-            format!("after {after}, Down from the list's last row: {below:?}"),
-        );
-        tour.press(&vec![RIGHT; places.foot - 1]);
-        let on_glass: UiCursorWords = cursor_after(tour, &[RIGHT]);
-        let is_on_glass =
-            on_glass.foot.is_none() && on_glass.mode.is_none() && on_glass.top_bar.is_none();
-        tour.expect(
-            is_on_glass,
-            format!("after {after}, Right from the foot's last button: {on_glass:?}"),
-        );
+        return;
     }
-    let _: Value = tour.ask(&UiDoorStep::Back);
+    tour.expect(
+        below.foot.is_some(),
+        format!("after {after}, Down from the list's last row: {below:?}"),
+    );
+    tour.press(&vec![RIGHT; foot - 1]);
+    let on_glass: UiCursorWords = cursor_after(tour, &[RIGHT]);
+    let is_on_glass =
+        on_glass.foot.is_none() && on_glass.mode.is_none() && on_glass.top_bar.is_none();
+    tour.expect(
+        is_on_glass,
+        format!("after {after}, Right from the foot's last button: {on_glass:?}"),
+    );
 }
 
 /// A field of each kind of control a track's page shows, by its side, its tab and its label: the first met of each.

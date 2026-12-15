@@ -127,8 +127,10 @@ if [ -n "$changed" ]; then
     beside rustfmt cargo fmt --manifest-path src/Cargo.toml --all --check
     beside licenses cargo deny --manifest-path src/Cargo.toml --log-level error check licenses bans sources
     beside unused_dependencies cargo machete src development
-    # The lints read the check's own build, so that they and the tests share one compile (1500 A).
-    beside clippy cargo clippy --manifest-path src/Cargo.toml --workspace --profile commit-check --all-targets --quiet -- -D warnings
+    # The lints read the check's own build, so that they and the tests share one compile (1500 A); the page's tests
+    # through its test door are linted too, with the feature that builds them.
+    beside clippy cargo clippy --manifest-path src/Cargo.toml --workspace --profile commit-check --all-targets \
+        --features llamatron-ux-tauri/end-to-end --quiet -- -D warnings
     # The tests: every one for the integration tests; for the functional tests, those of the crates the change reaches
     # and the tests crate's folders that use them, and none for scripts and documents.
     test_scope='all()'

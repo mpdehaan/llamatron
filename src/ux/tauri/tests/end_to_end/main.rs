@@ -70,6 +70,7 @@ const NOT_BUILT_IN_TEST_RUNTIME: &str = "not implemented";
 const LISTS_BEFORE_GROUPS: usize = 2;
 
 /// Arrange as the window first shows it, on the tests' set.
+#[cfg(test)]
 pub fn test_arrange() -> UiArrangeDescription {
     match test_window().description().page {
         Some(UiPageDescription::Arrange(arrange)) => arrange,
@@ -78,11 +79,13 @@ pub fn test_arrange() -> UiArrangeDescription {
 }
 
 /// The sidebar as the window first shows it, on the tests' set.
+#[cfg(test)]
 pub fn first_sidebar() -> UiSidebarDescription {
     test_window().description().sidebar.expect("the window's first description holds the sidebar")
 }
 
 /// The current song of the tests' set, by its name on the top bar.
+#[cfg(test)]
 pub fn current_song() -> String {
     let top_bar = test_window().description().top_bar;
     top_bar.expect("the window's first description holds the top bar").song.name
@@ -90,6 +93,7 @@ pub fn current_song() -> String {
 
 /// The first track of the tests' set's Arrange, by its name, and its page on every tab of each of its sides, each
 /// side and tab clicked in turn.
+#[cfg(test)]
 pub fn first_track_tabs() -> (String, Vec<UiDetailsDescription>) {
     let track = test_arrange().tracks().next().map(|track| track.name.clone());
     let track = track.expect("the tests' set has a track");
@@ -120,6 +124,7 @@ pub fn first_track_tabs() -> (String, Vec<UiDetailsDescription>) {
 
 /// The tests' set's pattern groups as the sidebar's Patterns mode offers them, each by its name with its patterns'
 /// names, the rows that list every pattern and those in no group left out.
+#[cfg(test)]
 pub fn pattern_groups(patterns: &str) -> Vec<(String, Vec<String>)> {
     let mut reader = UiDescriptionReader::new();
     assert!(reader.click_mode(patterns), "the sidebar has a Patterns mode");
@@ -139,6 +144,7 @@ pub fn pattern_groups(patterns: &str) -> Vec<(String, Vec<String>)> {
 }
 
 /// The patterns a clip of the tests' set plays, as its page lists them.
+#[cfg(test)]
 pub fn clip_patterns(track: &str, scene: &str) -> Vec<String> {
     let mut reader = UiDescriptionReader::new();
     reader.click_cell(track, scene, UiClickCount::Double);
@@ -148,6 +154,7 @@ pub fn clip_patterns(track: &str, scene: &str) -> Vec<String> {
 }
 
 /// The lines a draw's page of the tests' set draws its strip of slots in, by the Draws mode's title and the draw's name.
+#[cfg(test)]
 pub fn draw_lines(draws: &str, name: &str) -> Vec<String> {
     let mut reader = UiDescriptionReader::new();
     reader.click_mode(draws);

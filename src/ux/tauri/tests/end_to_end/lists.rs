@@ -158,9 +158,8 @@ pub(crate) fn the_pattern_groups_name_opens_a_picker_whose_click_shows_that_grou
     tour: &mut UiTour,
 ) {
     let groups = crate::pattern_groups(PATTERNS);
-    let ((first_name, _), (second_name, second_names)) = match groups.as_slice() {
-        [first, second, ..] => (first, second),
-        _ => panic!("the set has two pattern groups"),
+    let [(first_name, _), (second_name, second_names), ..] = groups.as_slice() else {
+        panic!("the set has two pattern groups")
     };
     choose_mode(tour, PATTERNS);
     let glass = tour.stop().shown.text;
