@@ -91,8 +91,12 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    1614 A and 1619 A (the model declares every bar as a thing, with its groups, their order and which action each button
    is: the top bar's navigation, file, global, playback, and help and cosmetic groups; the sidebar's modes, each mode's
    list organization and foot buttons; each page's bar; each dialog's buttons; the session runs the actions; the view
-   places and draws each kind of bar once, generically, so every bar of a kind looks the same). Waiting: 1612, 1613,
-   1615, 1616. The implementation plan for all of R is being written (scratch/reviews/implementation_plan.md).
+   places and draws each kind of bar once, generically, so every bar of a kind looks the same). Also decided:
+   1612 A (CODE.md's layer rule reworded), 1613 A (the arrows between fields stay exactly as today, decided by the
+   window from placement; the cell widths stated once in Rust, not read from tokens.css), 1615 A (a text box's keys:
+   one standard rule per kind of box in the session's table, each box saying only its kind), 1616 A (keys that only
+   change how things look, such as Control with + for the glass's size, become actions in the one table and the keys
+   list), 1617 A (T built first in the cleanup, as designed). Waiting: 1618. The implementation plan for all of R is being written (scratch/reviews/implementation_plan.md).
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".
