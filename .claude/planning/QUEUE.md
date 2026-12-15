@@ -156,6 +156,14 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    their actions, Larger Type and Smaller Type (Ctrl++ and Ctrl+- in the keys list, after Glass Color). Decisions
    1686 to 1689 (the run's D-1 to D-4). Gaps: four unused key names in legends.rs (N12); the type size keys not yet
    pressed in the running program. Next: N2.
+   N2 (run 17): (a) 1f2ff6b67 the model's folders; (b) ad8f9d85c music/ placed; (d) 3196e0852 the drawing crate.
+   Decisions: 1690 (N2(c): the addresses and the set's readers take the set and the current song's name and move to
+   the model now; the session passes them in); 1691 (theory over the model's chord words stays in the model's
+   fundamentals/, since music_theory sits below the model); 1692 (FieldEdit goes to the model beside the shown values;
+   typed.rs to the core); 1693 (new file names as run 17 chose); 1694 (genres under objects/song/); 1695 (the factory
+   grooves in the model, so the drawing crate needs neither the engine nor the session). Gaps: the window depends on
+   the engine directly for Lengths::estimate until the session answers it (N6 or N8); the session depends on the
+   drawing crate until N7. Next: N2(c), then N3.
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".
