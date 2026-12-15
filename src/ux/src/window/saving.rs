@@ -7,7 +7,9 @@
 //! file, and saves a copy there. What a save says stands in the status; why one could not, in a dialog on the glass.
 //! Quit, and the window's close button, ask first where the set has unsaved changes.
 
-use llamatron_session::saving::{protected_copy, typed_set_path, SaveDialog, SaveStep};
+use llamatron_session::saving::{
+    protected_copy, save_as_offer, typed_set_path, SaveDialog, SaveStep,
+};
 use llamatron_strings::text::labels::MSG_QUIT_BUTTONS;
 use llamatron_strings::text::messages::MSG_QUIT_WITHOUT_SAVING_TITLE;
 
@@ -62,7 +64,7 @@ impl UiWindow {
     pub(crate) fn save(&mut self) {
         match self.session.save_step() {
             SaveStep::Refused(why) => self.refuse(why),
-            SaveStep::SaveAs => self.choose_file(UiFileChoice::SaveAs),
+            SaveStep::SaveAs => self.ask_save_as(),
             SaveStep::AskCopy(question) => self.ask_before_saving(UiQuestion::SaveCopy, question),
             SaveStep::Unchanged(said) => self.notice = UiStatus::new(said),
             SaveStep::AskOverwrite(question) => {
@@ -74,15 +76,22 @@ impl UiWindow {
 
     /// Ask the system's chooser for a file, its answer coming back as the file chosen, for what it was asked.
     pub(crate) fn choose_file(&mut self, choice: UiFileChoice) {
-        self.choosing = Some(choice);
+        self.choosing = Some(choice.clone());
         self.asked.push(UiEngineRequest::ChooseFile(choice));
+    }
+
+    /// Ask the system's chooser where to save the set, offering its own file, else an untitled set file, as the text
+    /// UI does.
+    pub(crate) fn ask_save_as(&mut self) {
+        let offer = save_as_offer(self.session.document.path());
+        self.choose_file(UiFileChoice::SaveAs { offer });
     }
 
     /// A file chosen in the system's chooser: a copy of the set saved there where Save As asked, else the file opened;
     /// nothing where the chooser was closed with none.
     pub(crate) fn take_chosen(&mut self, path: Option<String>) {
         match (self.choosing.take(), path) {
-            (Some(UiFileChoice::SaveAs), Some(path)) => self.save_copy_to(&path),
+            (Some(UiFileChoice::SaveAs { .. }), Some(path)) => self.save_copy_to(&path),
             (_, Some(path)) => self.open_set_file(path),
             (_, None) => {}
         }

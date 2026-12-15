@@ -83,8 +83,12 @@ impl UiDetailsDescription {
         }));
         let cells = self.table.iter().flat_map(UiFieldTable::named_cells);
         places.extend(cells.map(|(name, field)| (field.target, UiCursorPlace::Field(name))));
+        // Of the steps' drawings, one a section, the one marking a cursor cell has the cursor; a page's only drawing, as
+        // the piano roll's, has it wherever it draws it, a note under the cursor drawn shaded rather than marked.
         let grids = self.grid.iter().chain(self.sections.iter().map(|section| &section.grid));
-        let drawn = grids.filter(|grid| grid.marked(UiGridMark::Cursor).next().is_some());
+        let is_only = self.sections.is_empty();
+        let drawn =
+            grids.filter(|grid| is_only || grid.marked(UiGridMark::Cursor).next().is_some());
         places.extend(drawn.filter_map(|grid| Some((grid.target?, UiCursorPlace::Drawing))));
         places
     }

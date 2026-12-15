@@ -10,6 +10,7 @@
 //! picker, and a drum's letters put its note. Each change is one step of the set's history; a refusal is lit in the
 //! status.
 
+use llamatron_session::music::patterns::note_steps;
 use llamatron_session::pattern_page::moves::PatternMove;
 use llamatron_session::pattern_page::rows::edits::{
     RowAct, RowCell, RowEdit, RowInput, RowKeys, RowKind, RowQuestion,
@@ -88,6 +89,26 @@ fn drawing_place(page: &PatternPage<'_>) -> UiCursorPlace {
 }
 
 impl UiWindow {
+    /// The cursor put into a pattern's drawing as the page opens on its Roll, Grid or Kit tab or the tab is clicked, so
+    /// that the keys go on from there, never from the tab's word: on the Roll onto the pattern's first note, else onto
+    /// its scale's root in the default octave on the first step; on the Grid and the Kit onto the first step. Nothing on
+    /// Details or another page.
+    pub(crate) fn land_in_drawing(&mut self) {
+        let document = &self.session.document;
+        let shown = shown_pattern(document, self.trail.top());
+        let Some(shown) = shown.filter(|shown| shown.tab != UiPatternTab::Details) else {
+            return;
+        };
+        let page = shown.page(document);
+        let first_note = note_steps(page.pattern()).first().copied();
+        let step = first_note.filter(|_| shown.tab == UiPatternTab::Roll).unwrap_or_default();
+        let visit = self.trail.top_mut();
+        visit.pattern.go_to_step(step);
+        visit.pattern.go_to_pitch(None);
+        let view = shown.tab.view(visit);
+        visit.cursor = Some(drawing_place(&PatternPage { view: &view, ..page }));
+    }
+
     /// What a key does on a pattern's drawing; false where the keys are not on one, or where the key does nothing there
     /// and goes on to the page.
     pub(crate) fn press_on_pattern(&mut self, key: &str) -> bool {

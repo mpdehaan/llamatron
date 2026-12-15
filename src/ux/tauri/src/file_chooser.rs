@@ -21,7 +21,16 @@ pub(crate) fn choose_file<R: Runtime>(app: &AppHandle<R>, choice: UiFileChoice) 
     };
     match choice {
         UiFileChoice::Open => chooser.pick_file(answer),
-        UiFileChoice::SaveAs => chooser.save_file(answer),
+        UiFileChoice::SaveAs { offer } => {
+            let mut chooser = chooser;
+            if let Some(name) = offer.file_name() {
+                chooser = chooser.set_file_name(name.to_string_lossy());
+            }
+            if let Some(folder) = offer.parent().filter(|folder| folder.is_dir()) {
+                chooser = chooser.set_directory(folder);
+            }
+            chooser.save_file(answer);
+        }
         UiFileChoice::ExportFolder => chooser.pick_folder(answer),
     }
 }

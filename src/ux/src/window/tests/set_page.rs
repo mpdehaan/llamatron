@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_session::document::Document;
-use llamatron_session::saving::typed_set_path;
+use llamatron_session::saving::{save_as_offer, typed_set_path};
 use llamatron_strings::labels::{MSG_NAME_LABEL, MSG_SET_TAB, MSG_SONG_TAB};
 use llamatron_strings::messages::{
     MSG_NEW_SONG_PROMPT, MSG_PROTECTED_TITLE, MSG_QUIT_WITHOUT_SAVING_TITLE, MSG_STARTED_NEW,
@@ -142,13 +142,17 @@ fn saved_path(name: &str) -> PathBuf {
     folder.join(name)
 }
 
-/// Save on a set with no file asks the system's chooser where, and the file chosen, its suffix added, holds the set,
+/// Save on a set with no file asks the system's chooser where, offering a name with the set's suffix, and the file
+/// chosen, its suffix added, holds the set,
 /// read back the same; Save then writes an edit to it, and Save with nothing changed says so.
 #[test]
 fn save_asks_where_a_new_set_goes_writes_there_and_reads_back_the_same() {
     let mut window = UiWindow::on_set(None).expect("a new set opens");
     let asked = window.perform(choose(UiActionId::Save));
-    assert_eq!(asked, [UiEngineRequest::ChooseFile(UiFileChoice::SaveAs)]);
+    let offer = save_as_offer(None);
+    let offered = typed_set_path(&offer.display().to_string());
+    assert_eq!(offered.as_ref(), Some(&offer), "the name offered has the set's suffix already");
+    assert_eq!(asked, [UiEngineRequest::ChooseFile(UiFileChoice::SaveAs { offer })]);
     let path = saved_path(NEW_SET_FILE);
     let file = typed_set_path(&path.display().to_string()).expect("the file is named");
     let _ = std::fs::remove_file(&file);
@@ -186,7 +190,9 @@ fn save_as_saves_a_copy_and_a_protected_sets_save_asks_to_save_a_copy() {
     let asked = window.perform(key("Enter"));
     assert_eq!(
         asked,
-        [UiEngineRequest::ChooseFile(UiFileChoice::SaveAs)],
+        [UiEngineRequest::ChooseFile(UiFileChoice::SaveAs {
+            offer: save_as_offer(window.session.document.path())
+        })],
         "YES goes on to Save As"
     );
     let copy = saved_path("protected_copy.yml");
@@ -232,7 +238,12 @@ fn quit_asks_first_where_the_set_has_unsaved_changes_and_saves_then_quits_when_a
     window.perform(choose(UiActionId::Quit));
     window.perform(key("ArrowDown"));
     let asked = window.perform(key("Enter"));
-    assert_eq!(asked, [UiEngineRequest::ChooseFile(UiFileChoice::SaveAs)], "Save asks where");
+    let offer = save_as_offer(None);
+    assert_eq!(
+        asked,
+        [UiEngineRequest::ChooseFile(UiFileChoice::SaveAs { offer })],
+        "Save asks where"
+    );
     let path = saved_path(NEW_SET_FILE).with_file_name(NEW_SONG);
     let chosen = UiUserInput::Chosen(UiChosenPath { path: Some(path.display().to_string()) });
     assert_eq!(window.perform(chosen), [UiEngineRequest::Quit], "saved, then quit");

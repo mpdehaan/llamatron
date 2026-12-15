@@ -261,6 +261,7 @@ impl UiWindow {
         let pattern = self.page_address().pattern_name();
         let sounding = pattern.and_then(|pattern| playing_step(&self.session, pattern));
         self.trail.top_mut().sounding = sounding;
+        pattern::lay_out_roll(&self.session.document, self.trail.top_mut());
         let mut page = UiPageDescription::clone(&self.describe_page());
         match &mut page {
             UiPageDescription::Details(details) => {
@@ -489,9 +490,15 @@ impl UiWindow {
     pub(crate) fn show_next_tab(&mut self) -> bool {
         let is_shown = pattern::show_next_tab(&self.session.document, self.trail.top_mut());
         if is_shown {
-            self.trail.top_mut().cursor = self.opening_place();
+            self.open_cursor();
         }
         is_shown
+    }
+
+    /// The cursor put where the page shown opens, in a pattern's drawing where it opens on one.
+    fn open_cursor(&mut self) {
+        self.trail.top_mut().cursor = self.opening_place();
+        self.land_in_drawing();
     }
 
     /// Where the cursor stands as the page shown opens: on its tab or its first field; else where its description puts
@@ -815,7 +822,7 @@ impl UiWindow {
             self.open_with_keys(UiPageAddress::SetFile);
         }
         self.trail.top_mut().tab = Some(title.to_string());
-        self.trail.top_mut().cursor = self.opening_place();
+        self.open_cursor();
     }
 
     /// The set's file name, as the top bar shows it.
@@ -1163,7 +1170,7 @@ impl UiWindow {
             || describe_live_page(&self.session.document, &visit).is_some();
         if is_shown {
             self.trail.open(address);
-            self.trail.top_mut().cursor = self.opening_place();
+            self.open_cursor();
         }
         is_shown
     }
@@ -1181,7 +1188,12 @@ impl UiWindow {
             UiPageDescription::List(_) => UiPageMove::Nothing,
         };
         let is_done = !matches!(done, UiPageMove::Nothing);
+        let is_tab_clicked = matches!(input, UiPageInput::Click(UiCursorPlace::Tab(_), _));
         match done {
+            UiPageMove::Cursor(place) if is_tab_clicked => {
+                visit.cursor = Some(place);
+                self.land_in_drawing();
+            }
             UiPageMove::Cursor(place) => visit.cursor = Some(place),
             UiPageMove::TabShown => visit.cursor = None,
             UiPageMove::Open(address) => {

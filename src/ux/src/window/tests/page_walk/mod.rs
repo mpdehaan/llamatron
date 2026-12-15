@@ -346,7 +346,7 @@ fn tab_shape_problems(walk: &mut UiPageWalk, address: &UiPageAddress) {
 
 /// A pattern's page shows the tabs of its kind, opens on one of them (the tab a pattern's page last showed, where its
 /// kind has it, else Details), and Tab shows each in turn, round to that one again, each but Details drawing the
-/// pattern.
+/// pattern with the cursor in the drawing, never on the tab's word, as a click on the tab puts it too.
 fn pattern_tab_problems(walk: &mut UiPageWalk, address: &UiPageAddress) {
     let UiPageAddress::Item { mode: UiModeId::Patterns, name } = address else { return };
     let setlist = walk.window.session.document.setlist();
@@ -375,6 +375,21 @@ fn pattern_tab_problems(walk: &mut UiPageWalk, address: &UiPageAddress) {
         if chosen.as_deref() != Some(*title) || is_drawn == is_details {
             walk.problem(&format!("Tab shows {chosen:?}, drawn {is_drawn}, not {title}"));
         }
+        if is_drawn {
+            landing_problems(walk, title);
+        }
+    }
+}
+
+/// A pattern's drawn tab, just shown by Tab, has the cursor in its drawing, never on the tab's word, as a click on the
+/// tab puts it too.
+fn landing_problems(walk: &mut UiPageWalk, title: &str) {
+    let tabbed = walk.cursor();
+    walk.click_place(&UiCursorPlace::Tab(title.to_string()), UiClickCount::Single);
+    for (way, cursor) in [("Tab", tabbed), ("a click on it", walk.cursor())] {
+        if matches!(cursor, None | Some(UiCursorPlace::Tab(_))) {
+            walk.problem(&format!("{title} shown by {way} puts the cursor on {cursor:?}"));
+        }
     }
 }
 
@@ -383,7 +398,10 @@ fn space_problems(walk: &mut UiPageWalk, address: &UiPageAddress) {
     if *address == UiPageAddress::Arrange {
         return;
     }
+    // Where the page opens in a pattern's drawing, Space puts a note there, an edit taken back after.
+    let change = walk.begin("Space where the tab opens".to_string());
     walk.press(SPACE);
+    walk.take_back(change);
     let session = &walk.window.session;
     if session.transport.is_previewing() || session.preview.is_playing() {
         walk.problem(&format!("Space listens: {}", walk.window.notice.text));

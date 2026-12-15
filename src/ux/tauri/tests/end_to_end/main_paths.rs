@@ -29,7 +29,8 @@ use llamatron_ux::description::details::{UiDetailsDescription, UiFieldControl};
 use llamatron_ux::description::sidebar::UiModeId;
 use llamatron_ux::keys::chords::UiKeyChord;
 use llamatron_ux::testing::UiDescriptionReader;
-use llamatron_ux::window::input::UiClickCount;
+use llamatron_ux::window::input::{UiChosenAction, UiClickCount, UiUserInput};
+use llamatron_ux::window::UiWindow;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -42,6 +43,9 @@ use crate::UiDoorStep;
 /// The keys a person opens and leaves with, as the web engine names them.
 const ENTER: &str = "Enter";
 const ESC: &str = "Escape";
+const SPACE: &str = " ";
+/// A key that does nothing, pressed so that the page shows what an input from outside it changed.
+const NOTHING: &str = "Shift";
 const KEYS_LIST: &str = "F1";
 const DOWN: &str = "ArrowDown";
 const DELETE: &str = "Backspace";
@@ -276,6 +280,8 @@ pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
     helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(&mut walk);
     a_scale_is_added_renamed_and_deleted_from_the_sidebar(&mut walk);
     left_from_a_field_reaches_the_rows_of_a_mode_just_chosen(&mut walk);
+    the_quit_dialogs_quit_without_saving_quits_by_ok_and_by_enter(&mut walk);
+    the_starting_sets_pattern_takes_a_note_on_its_roll_chosen_from_the_glass(&mut walk);
     every_kind_of_page_the_set_leads_to_was_opened(&mut walk);
 }
 
@@ -387,7 +393,7 @@ fn a_clips_pattern_opens_by_j_from_the_clips_page(walk: &mut UiMainPaths<'_>) {
     walk.leave();
 }
 
-/// A clip's pattern's steps edited on its Grid tab: Down from the tab puts the cursor on the steps' first row, where ]
+/// A clip's pattern's steps edited on its Grid tab: the tab chosen puts the cursor on the steps' first row, where ]
 /// steps the cursor's step's note, and undo puts it back; the tab's picture saved, and F1's keys list's over it.
 fn a_patterns_step_is_edited_by_keys_on_its_grid(walk: &mut UiMainPaths<'_>) {
     let clip = arrange_things().pop().unwrap_or_default();
@@ -396,7 +402,7 @@ fn a_patterns_step_is_edited_by_keys_on_its_grid(walk: &mut UiMainPaths<'_>) {
     walk.tour.click(STEPS_TAB);
     let shown = |walk: &mut UiMainPaths<'_>| walk.tour.stop().shown.text;
     let before = shown(walk);
-    walk.tour.press(&[DOWN, STEP_UP]);
+    walk.tour.press(&[STEP_UP]);
     let edited = shown(walk);
     walk.tour.expect(edited != before, "] on a pattern's first row changes nothing shown");
     walk.tour.press(&[UNDO]);
@@ -410,11 +416,15 @@ fn a_patterns_step_is_edited_by_keys_on_its_grid(walk: &mut UiMainPaths<'_>) {
     walk.leave();
 }
 
-/// The Patterns mode's hint under the pointer, and its patterns' names.
+/// The Patterns mode's hint under the pointer, and its patterns' names, in the tests' set.
 fn pattern_rows() -> Option<(String, Vec<String>)> {
+    pattern_rows_of(UiDescriptionReader::new())
+}
+
+/// The Patterns mode's hint under the pointer, and its patterns' names, in a window's set.
+fn pattern_rows_of(mut reader: UiDescriptionReader) -> Option<(String, Vec<String>)> {
     let mode =
         crate::first_sidebar().modes.into_iter().find(|mode| mode.id == UiModeId::Patterns)?;
-    let mut reader = UiDescriptionReader::new();
     reader.click_mode(&mode.title);
     let rows = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
     let names = rows.into_iter().filter(|row| !row.is_new_item).map(|row| row.name().to_string());
@@ -737,6 +747,96 @@ fn the_export_dialog_lists_every_export_and_cancel_closes_it(walk: &mut UiMainPa
     let left: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
     walk.tour.expect(left.is_none(), "Cancel leaves the Export dialog open");
     walk.arrange_still_opens("the Export dialog");
+}
+
+/// Each way of asking to quit a set with unsaved changes asks first, and its "Quit without saving" quits, chosen by OK
+/// clicked or by ENTER: Quit from the menu bar, the window's close button and Power. OK clicked quit nothing before,
+/// the click closing the dialog before OK was pressed. The edit made for it is undone after.
+fn the_quit_dialogs_quit_without_saving_quits_by_ok_and_by_enter(walk: &mut UiMainPaths<'_>) {
+    let ok = find(UiActionId::ChooseInDialog).map(|(_, action)| action.hint()).unwrap_or_default();
+    let power = find(UiActionId::Power).map(|(_, action)| action.hint()).unwrap_or_default();
+    walk.tour.door_window(|window| window.perform(chosen(UiActionId::InsertScene)));
+    let asks = [
+        ("Quit", UiQuitAsked::Input(chosen(UiActionId::Quit))),
+        ("the close button", UiQuitAsked::Input(UiUserInput::Closing)),
+        ("Power", UiQuitAsked::Button(power)),
+    ];
+    for (way, asked) in asks {
+        for answer in [UiQuitAnswer::Ok, UiQuitAnswer::Enter] {
+            let quits = walk.tour.door().quits();
+            match &asked {
+                UiQuitAsked::Input(input) => {
+                    let input = input.clone();
+                    walk.tour.door_window(move |window| window.perform(input));
+                    walk.tour.press(&[NOTHING]);
+                }
+                UiQuitAsked::Button(hint) => {
+                    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: hint.clone() });
+                }
+            }
+            let shown: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
+            walk.tour
+                .expect(shown.is_some(), format!("{way} quits a set with unsaved changes unasked"));
+            match answer {
+                UiQuitAnswer::Ok => {
+                    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint: ok.clone() });
+                }
+                UiQuitAnswer::Enter => walk.tour.press(&[ENTER]),
+            }
+            let quit = walk.tour.door().quits() == quits + 1;
+            walk.tour.expect(
+                quit,
+                format!("Quit without saving by {answer:?} after {way} does not quit"),
+            );
+        }
+    }
+    walk.tour.press(&[UNDO]);
+}
+
+/// The starting set's pattern clicked in the sidebar, the keys moved into the glass and its Roll chosen: the cursor
+/// is in the roll, on the pattern's first note, never on the tab's word, so that Space takes that note away, undone
+/// after (the user, 2026-12-14, where the cursor stood on the word "Roll" and the keys seemed to do nothing). Walked
+/// last, as it starts a new set.
+fn the_starting_sets_pattern_takes_a_note_on_its_roll_chosen_from_the_glass(
+    walk: &mut UiMainPaths<'_>,
+) {
+    let window = UiWindow::on_set(None).expect("a new set opens");
+    let (hint, patterns) = pattern_rows_of(UiDescriptionReader::of(window)).unwrap_or_default();
+    walk.tour.door_window(|window| window.perform(chosen(UiActionId::NewSet)));
+    walk.tour.press(&[NOTHING]);
+    // The edits the walk undid leave the set changed since it opened, so that New asks first; YES starts it.
+    let asked: Option<crate::UiSubwindowShown> = walk.tour.ask(&UiDoorStep::Subwindow);
+    if asked.is_some() {
+        walk.tour.press(&[ENTER]);
+    }
+    let _: Value = walk.tour.ask(&UiDoorStep::Button { hint });
+    walk.tour.click_row(patterns.first().map_or("", String::as_str));
+    walk.tour.press(&[RIGHT]);
+    walk.tour.click(ROLL_TAB);
+    let before = walk.tour.stop().shown.text;
+    walk.tour.press(&[SPACE]);
+    let edited = walk.tour.stop().shown.text;
+    walk.tour.expect(edited != before, "Space on the starting set's Roll changes nothing shown");
+    walk.tour.press(&[UNDO]);
+}
+
+/// How the quit dialog is asked for: an input from outside the page (a menu item, the window's close button), or a
+/// button of the page.
+enum UiQuitAsked {
+    Input(UiUserInput),
+    Button(String),
+}
+
+/// How the quit dialog's first answer is chosen.
+#[derive(Clone, Copy, Debug)]
+enum UiQuitAnswer {
+    Ok,
+    Enter,
+}
+
+/// An action chosen, as the menu bar and the buttons send it.
+fn chosen(action: UiActionId) -> UiUserInput {
+    UiUserInput::Action(UiChosenAction { action })
 }
 
 /// The song's list, opened by a click on the top bar's song button, stays open while the pointer crosses from the

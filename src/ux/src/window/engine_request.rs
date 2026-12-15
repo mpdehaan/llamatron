@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What only the display engine can do, asked of it by an input; where it has an answer, it sends it back as an input.
 
+use std::path::PathBuf;
+
 /// A request to the display engine.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum UiEngineRequest {
@@ -18,11 +20,11 @@ pub enum UiEngineRequest {
     SetZoom(UiZoomChange),
 }
 
-/// What the system's chooser is asked for.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// What the system's chooser is asked for: a file to open, a file to save as, offered first as a path, or a folder.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum UiFileChoice {
     Open,
-    SaveAs,
+    SaveAs { offer: PathBuf },
     ExportFolder,
 }
 

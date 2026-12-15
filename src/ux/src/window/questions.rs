@@ -17,7 +17,6 @@ use llamatron_strings::text::labels::{PageName, MSG_NEW_SET_BUTTON};
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::window::arrange_edits::UiAfterPattern;
-use crate::window::engine_request::UiFileChoice;
 use crate::window::page_lists::UiAddedPattern;
 use crate::window::UiWindow;
 
@@ -147,7 +146,7 @@ impl UiWindow {
                 self.rename_scene(scene, new.trim());
             }
             (UiQuestion::NewSong, UiReply::Yes(name)) => self.add_named_song(name.trim()),
-            (UiQuestion::SaveCopy, UiReply::Yes(_)) => self.choose_file(UiFileChoice::SaveAs),
+            (UiQuestion::SaveCopy, UiReply::Yes(_)) => self.ask_save_as(),
             (UiQuestion::Overwrite, UiReply::Yes(_)) => self.write_in_place(),
             (UiQuestion::Quit, UiReply::Row(row)) => self.answer_quit(*row),
             (UiQuestion::NewSet, UiReply::Yes(_)) => self.start_new_set(),

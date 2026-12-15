@@ -119,6 +119,18 @@ impl UiShownPattern {
     }
 }
 
+/// The piano roll's view laid out in the room the glass has, as the page draws it, and stored, so that the roll scrolls
+/// only to keep its cursor in sight, as the text UI's does; nothing for another page or tab.
+pub(crate) fn lay_out_roll(document: &Document, visit: &mut UiPageVisit) {
+    let Some(shown) =
+        shown_pattern(document, visit).filter(|shown| shown.tab == UiPatternTab::Roll)
+    else {
+        return;
+    };
+    let room = drawing_room(visit);
+    visit.pattern = shown.page(document).laid_out(room, room.height);
+}
+
 /// The pattern a visit's page shows, the tab shown and the view it draws; none for another page.
 pub(crate) fn shown_pattern(document: &Document, visit: &UiPageVisit) -> Option<UiShownPattern> {
     let name = pattern_name(document, visit)?.to_string();

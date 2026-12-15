@@ -33,6 +33,7 @@ mod window;
 
 use std::fmt;
 use std::io::{BufRead, BufReader, Lines, Write};
+use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
@@ -59,6 +60,8 @@ use crate::constants::{BROWSERS, BROWSERS_VARIABLE, BUILT_PAGE, HEADLESS_PAGE, N
 const ANSWER_MARK: &str = "ANSWER ";
 const CALL_MARK: &str = "CALL ";
 const RESULT_MARK: &str = "RESULT ";
+/// What the test runtime panics with as it refuses to quit, as it refuses anything it has not built.
+const NOT_BUILT_IN_TEST_RUNTIME: &str = "not implemented";
 /// The rows of the pattern group's picker before the groups: every pattern, and those in no group.
 const LISTS_BEFORE_GROUPS: usize = 2;
 
@@ -312,6 +315,7 @@ pub struct UiPageDoor {
     answers: Lines<BufReader<ChildStdout>>,
     calls: Option<UiCallAnswerer>,
     closings: usize,
+    quits: usize,
 }
 
 #[cfg(test)]
@@ -356,7 +360,7 @@ impl UiPageDoor {
             .expect("the program starts");
         let steps = program.stdin.take();
         let answers = BufReader::new(program.stdout.take().expect("its output")).lines();
-        UiPageDoor { program, steps, answers, calls, closings: 0 }
+        UiPageDoor { program, steps, answers, calls, closings: 0, quits: 0 }
     }
 
     /// A line written to the page.
@@ -372,8 +376,14 @@ impl UiPageDoor {
         self.closings
     }
 
-    /// The headless page's call answered by the program's own call; its asking the program to close, which quits it
-    /// and which the test runtime cannot do, noted and answered by the window as it stands.
+    /// How many times the program quit, as Quit and a quit dialog's answer quit it.
+    pub fn quits(&self) -> usize {
+        self.quits
+    }
+
+    /// The headless page's call answered by the program's own call; its asking the program to close, and the program
+    /// quitting, which the test runtime cannot do, noted and answered by the window as it stands. The test runtime
+    /// refuses to quit by panicking, as it refuses anything it has not built; any other panic goes on.
     fn answer(&mut self, call: &str) {
         let mut call: UiPageCall =
             serde_json::from_str(call).expect("a call reads as the page makes it");
@@ -384,7 +394,16 @@ impl UiPageDoor {
         }
         let (_app, window) =
             self.calls.as_ref().expect("only the headless page makes its calls through the door");
-        let result = match common::call(window, &call.cmd, call.args) {
+        let performed =
+            catch_unwind(AssertUnwindSafe(|| common::call(window, &call.cmd, call.args)));
+        let answered = performed.unwrap_or_else(|refusal| {
+            if refusal.downcast_ref::<&str>() != Some(&NOT_BUILT_IN_TEST_RUNTIME) {
+                resume_unwind(refusal);
+            }
+            self.quits += 1;
+            common::call(window, DESCRIBE_CALL, json!({}))
+        });
+        let result = match answered {
             Ok(value) => json!({ "ok": value }),
             Err(failure) => json!({ "error": failure }),
         };

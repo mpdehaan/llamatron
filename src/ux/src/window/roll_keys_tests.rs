@@ -8,21 +8,30 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::pattern::ENTRY_SIZE;
 use llamatron_session::document::whole_pattern::entry_sizes;
 use llamatron_session::document::Document;
+use llamatron_session::music::patterns::note_steps;
 use llamatron_session::pattern_page::roll_edits::RollAct;
 use llamatron_strings::text::window::ActionTitle;
 
 use super::pattern_edits_tests::{melodic_pattern, on_pattern, pick, press, set, wizard_song};
 use super::*;
+use crate::description::grid::UiGridMark;
 use crate::keys::chords::UiKeyChord;
 use crate::looks::bespoke::pattern::{shown_pattern, UiPatternTab};
+use crate::testing::click_on;
+use crate::window::constants::NOTE_LETTERS;
 use crate::window::history::UiHistoryDirection;
-use crate::window::input::UiGlassRoom;
+use crate::window::input::{UiGlassRoom, UiKeyRegion};
+use crate::window::targets::UiTargetTable;
 
 /// The web engine's names of the keys the tests press.
 const DOWN_KEY: &str = "ArrowDown";
 const RIGHT_KEY: &str = "ArrowRight";
 const SPACE_KEY: &str = " ";
 const BACKSPACE_KEY: &str = "Backspace";
+/// The characters that draw the roll's boxes, which part its labels from its cells.
+const BOX_DRAWING: std::ops::RangeInclusive<char> = '\u{2500}'..='\u{257f}';
+/// The step of the new set's second note, a beat on from its first.
+const STEPS_A_BEAT: usize = 4;
 
 /// Each act of the piano roll, by the key that makes it, in an order that leaves a note to act on: put, lengthened,
 /// split inside it, shortened, made sharp or flat, grabbed, taken away.
@@ -145,4 +154,89 @@ fn the_roll_fills_the_lines_the_glass_has() {
         on_short <= usize::from(short) && on_short + 1 >= usize::from(short),
         "a short glass's: {on_short}"
     );
+}
+
+/// The starting set's pattern, its Roll tab clicked, has the cursor in the roll on the pattern's first note, the page's
+/// cursor on the drawing though the note under it is drawn shaded rather than marked, where Space takes the note away;
+/// Tab on to the Grid and back round to the Roll lands in the drawing again (the user, 2026-12-14, where the cursor stood
+/// on the tab's word).
+#[test]
+fn the_roll_chosen_puts_the_cursor_on_the_patterns_first_note() {
+    let document = Document::new_set().expect("a new set");
+    let track =
+        document.song().shown_tracks().first().map(|(name, _)| name.clone()).unwrap_or_default();
+    let name =
+        document.patterns_for_track(&track).into_iter().next().expect("the first track's pattern");
+    let mut window = UiWindow::new(SetSession::new(document));
+    assert!(window.open(UiPageAddress::pattern(&name)));
+    window.give_keys(UiKeyRegion::Page);
+    let roll = UiCursorPlace::Tab(UiPatternTab::Roll.title().to_string());
+    let target = UiTargetTable::of(window.describe_page().places()).target(&roll);
+    click_on(&mut window, target.expect("the Roll's tab"), UiClickCount::Single);
+    assert_eq!(window.trail.top().cursor, Some(UiCursorPlace::Drawing));
+    let page = window.describe_page();
+    assert_eq!(page.cursor_place(), Some(UiCursorPlace::Drawing), "the page's cursor is the roll");
+    let before = set(&window);
+    press(&mut window, &[SPACE_KEY]);
+    let pattern = window.session.document.setlist().pattern(&name).map(note_steps);
+    assert_ne!(set(&window), before, "Space takes the first note away");
+    assert_eq!(
+        pattern.and_then(|steps| steps.first().copied()),
+        Some(STEPS_A_BEAT),
+        "the note on the first step"
+    );
+}
+
+/// The roll as the page now draws it, a key having moved its cursor: the labels of its pitch rows, top to bottom, and
+/// the label of the row its cursor is on.
+fn roll_view(window: &mut UiWindow) -> (Vec<String>, String) {
+    let Some(UiPageDescription::Details(page)) = window.description().page else {
+        panic!("the roll's page changes as its cursor moves");
+    };
+    let grid = page.grid.expect("the Roll draws the piano roll");
+    let is_box = |letter: char| BOX_DRAWING.contains(&letter);
+    let label = |line: &String| {
+        let words = line.split(is_box).find(|part| !part.trim().is_empty()).unwrap_or_default();
+        let mut parts = words.split_whitespace();
+        let is_note = parts
+            .next()
+            .and_then(|note| note.chars().next())
+            .is_some_and(|letter| NOTE_LETTERS.contains(letter.to_ascii_lowercase()));
+        let is_pitch = is_note && parts.next().is_some_and(|degree| degree.parse::<u8>().is_ok());
+        is_pitch.then(|| words.trim().to_string())
+    };
+    let cursor = grid.marked(UiGridMark::Cursor).next().map_or(0, |span| span.line as usize);
+    let on_cursor = grid.lines.get(cursor).and_then(label).unwrap_or_default();
+    (grid.lines.iter().filter_map(label).collect(), on_cursor)
+}
+
+/// The piano roll scrolls only to keep its cursor in sight, as the text UI's does: Down inside the view moves the
+/// cursor and leaves the roll where it was; Down from the view's last pitch moves the roll by just that one pitch.
+#[test]
+fn the_roll_scrolls_only_as_its_cursor_leaves_the_view_and_then_by_a_pitch() {
+    let mut window = on_roll();
+    let (mut before, mut on) = roll_view(&mut window);
+    let mut moves_inside = 0;
+    for _ in 0..before.len() {
+        press(&mut window, &[DOWN_KEY]);
+        let (after, now_on) = roll_view(&mut window);
+        if before.last() != Some(&on) {
+            assert_eq!(
+                after, before,
+                "Down from {on} inside the view leaves the roll where it was"
+            );
+            moves_inside += 1;
+            (before, on) = (after, now_on);
+            continue;
+        }
+        assert!(moves_inside > 0, "the cursor starts inside the view, not at its foot");
+        assert_eq!(
+            after[..after.len() - 1],
+            before[1..],
+            "Down from the foot moves the roll by one pitch"
+        );
+        assert_eq!(after.last(), Some(&now_on), "the cursor is on the new last pitch");
+        return;
+    }
+    panic!("Down never left the view");
 }

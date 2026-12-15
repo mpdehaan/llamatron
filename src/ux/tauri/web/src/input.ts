@@ -213,10 +213,12 @@ function onPointerDown(event: PointerEvent): void {
     event.preventDefault();
     return;
   }
-  // A click on a target is sent alone, Rust giving the keys to its region; anywhere else the region is sent first.
+  // A click on a target is sent alone, Rust giving the keys to its region; anywhere else the region is sent first, but
+  // inside an open subwindow, where a region's click would close it before its own button, such as OK, is pressed.
   const region = clickedRegion(event, target);
   const element = targetElement(target);
-  if (region && (!element || isTextBox(target))) send({ kind: 'Region', region });
+  const isInSubwindow = target.closest(OPEN_SUBWINDOW) !== null;
+  if (region && !isInSubwindow && (!element || isTextBox(target))) send({ kind: 'Region', region });
   if (isTextBox(target)) return;
   const isButtonOnTarget = event.button === MAIN_BUTTON && (element?.contains(target.closest('[data-action]')) ?? false);
   if (!isButtonOnTarget && pressButton(target)) {

@@ -86,7 +86,7 @@ pub static ACTIONS: [UiUserAction; 40] = [
         Vec::new()
     }),
     UiUserAction::new(UiActionId::SaveAs, MSG_SAVE_AS_BUTTON, &[]).doing(|window, _| {
-        window.choose_file(UiFileChoice::SaveAs);
+        window.ask_save_as();
         Vec::new()
     }),
     exported(UiActionId::ExportLiveSet, MSG_EXPORT_CATEGORIES[LIVE_SET]),
