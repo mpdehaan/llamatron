@@ -282,7 +282,9 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    with the list's Move; Refused everywhere; the other 18 question variants; Reconfigure through Prompt::Field.
    LANDED (run 28, 9d89fde8c): Rename and Delete are operations (addresses/listed_operations.rs), the cursor after
    them by focus_after, the track and scene moves are the model's Move; net -20 (N3 owes +423). Decisions 1790 to
-   1794; 1791 and 1795 wait on the user. Next (drafted, not built: scratch/worktrees/lane/scratch/messages/run28_b.txt):
+   1794. 1795 B (the user: "if this adds code to implement, it's not really worth it"): any accepted change marks
+   the set unsaved, even one that changed nothing; no code is added to tell them apart. 1796 A: a page open on an
+   item follows that item's rename (decision 1791 stands). Next (drafted, not built: scratch/worktrees/lane/scratch/messages/run28_b.txt):
    Delete of a clip folded into the one DELETE; then Refused everywhere (8 refusal_text calls, 50 functions), the
    other 16 question variants, Reconfigure through Prompt::Field; section_words goes with N5's lists registry.
    Where the scans' items go (coordinator's order): 1714's track rename with H4; 1714's General MIDI channel rule,
