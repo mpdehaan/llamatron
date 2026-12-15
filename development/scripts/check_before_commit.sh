@@ -135,15 +135,17 @@ if [ -n "$changed" ]; then
     fi
     # The tests' own crate is left out of the build: it holds no part of the program but llamatron under another name.
     beside build cargo build --manifest-path src/Cargo.toml --workspace --exclude llamatron-tests --profile commit-check --quiet
-    settle check_named_values check_import_groups check_page_drawing check_retired_names check_lint_limits check_touched_functions check_shared_keys check_unused_items check_object_privacy check_main_paths check_setting_keys check_type_names check_sound_outputs \
-        rustfmt licenses unused_dependencies clippy tests build
     # The window's main paths, every way a person opens, moves between and leaves pages, walked headless and whole on
-    # every change to the window, never filtered, with the tours of every page beside them; the target fails where any
-    # did not pass or the walk did not run, and the helper's check-main-paths fails where this step or the walk's steps
-    # go.
+    # every change to the window, never filtered, with the tours of every page beside them, run beside the steps above;
+    # the target fails where any did not pass or the walk did not run, and the helper's check-main-paths fails where
+    # this step or the walk's steps go.
+    main_paths=''
     if printf '%s\n' "$changed" | grep -q '^src/ux/'; then
-        make -f Makefile.dev test-main-paths
+        beside main_paths make -f Makefile.dev test-main-paths
+        main_paths=main_paths
     fi
+    settle check_named_values check_import_groups check_page_drawing check_retired_names check_lint_limits check_touched_functions check_shared_keys check_unused_items check_object_privacy check_main_paths check_setting_keys check_type_names check_sound_outputs \
+        rustfmt licenses unused_dependencies clippy tests build $main_paths
     # The comparisons a change can affect, by the crates it changed: everything for the set's own layers, the examples,
     # the recorded answers or the comparison itself; the push runs every step whatever changed.
     steps=''

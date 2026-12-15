@@ -5,14 +5,15 @@
 //! (1499 A). Each tab of a kind of page not met before is walked once, as a person uses it: the arrows from every field,
 //! every choice field's picker, every setting entered from its declaration, Space, and a double click on every place
 //! against ENTER there; after every input, the page the window answers keys from is the page built now. A test a kind
-//! of object, which nextest runs side by side.
+//! of object, which nextest runs side by side; within each, the tabs found are walked side by side, a thread a core.
 
 mod arrows;
 mod fields;
 mod pickers;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::setlist::Setlist;
@@ -62,12 +63,17 @@ impl UiWalkedKind {
     }
 }
 
-/// The sets walked, by name: the tests' set, then each fixture, each with a named generator of every kind added.
-fn walked_sets() -> Vec<(&'static str, Document)> {
-    let test_set = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
-    let fixtures = FIXTURES.iter().map(|fixture| (fixture.name, (fixture.build)()));
-    let sets = std::iter::once((TEST_SET, test_set)).chain(fixtures);
-    sets.map(|(name, document)| (name, with_every_generator(document))).collect()
+/// How many sets are walked: the tests' set, then each fixture.
+const WALKED_SETS: usize = 1 + FIXTURES.len();
+
+/// A set walked, by its place among the sets walked, with its name: the tests' set, then each fixture, each with a
+/// named generator of every kind added.
+fn walked_set(index: usize) -> (&'static str, Document) {
+    let (name, document) = match index.checked_sub(1).map(|at| &FIXTURES[at]) {
+        None => (TEST_SET, Document::open(Path::new(TEST_SET)).expect("the tests' set opens")),
+        Some(fixture) => (fixture.name, (fixture.build)()),
+    };
+    (name, with_every_generator(document))
 }
 
 /// The window walked, the inputs it was sent, what went wrong, and the page and tab walked, which each problem names.
@@ -80,6 +86,13 @@ pub(super) struct UiPageWalk {
 }
 
 impl UiPageWalk {
+    /// A walk on a window of a set walked, by its place among the sets walked, as the set opens.
+    fn new(set: usize) -> UiPageWalk {
+        let (name, document) = walked_set(set);
+        let window = UiWindow::new(SetSession::new(document));
+        UiPageWalk { window, inputs: 0, problems: Vec::new(), at: name.to_string(), undone: 0 }
+    }
+
     /// Send an input, then check that the page the window answers the next key from is the page built now.
     pub(super) fn perform(&mut self, input: UiUserInput) {
         let said = format!("{input:?}");
@@ -207,51 +220,106 @@ pub(super) struct UiChange {
     set: Setlist,
 }
 
-/// Every page of a kind on every set walked, each tab of a kind of page not met before: what went wrong, the inputs
-/// sent, and the settings entered.
-fn walk_kind(kind: UiWalkedKind) -> (Vec<String>, usize, BTreeSet<String>) {
-    let mut seen = BTreeSet::new();
+/// What a walk found: what went wrong, the inputs sent, and the settings entered.
+type UiWalkFindings = (Vec<String>, usize, BTreeSet<String>);
+
+/// A tab of a kind of page not met before, to be walked: the set it is on, by its place among the sets walked, the page
+/// as it shows that tab, and the name its problems carry.
+struct UiUnmetTab {
+    set: usize,
+    visit: UiPageVisit,
+    at: String,
+}
+
+/// Every page of a kind on every set walked, each tab of a kind of page not met before: the tabs are found in turn,
+/// then walked side by side, a thread a core, each taking the next tab left until none is.
+fn walk_kind(kind: UiWalkedKind) -> UiWalkFindings {
+    let (tabs, mut problems, mut inputs) = unmet_tabs(kind);
+    let next = AtomicUsize::new(0);
+    let cores = std::thread::available_parallelism().map_or(1, usize::from);
+    let walked: Vec<UiWalkFindings> = std::thread::scope(|scope| {
+        let threads: Vec<_> =
+            (0..cores.min(tabs.len())).map(|_| scope.spawn(|| walk_tabs(&tabs, &next))).collect();
+        let ended = threads.into_iter().map(|thread| thread.join());
+        ended.map(|found| found.unwrap_or_else(|panic| std::panic::resume_unwind(panic))).collect()
+    });
     let mut settings = BTreeSet::new();
-    let (mut problems, mut inputs) = (Vec::new(), 0);
-    for (set, document) in walked_sets() {
-        let addresses: Vec<UiPageAddress> = std::iter::once(UiPageAddress::Arrange)
-            .chain(live_addresses(&document))
-            .filter(|address| UiWalkedKind::of(address, document.song()) == Some(kind))
-            .collect();
-        let window = UiWindow::new(SetSession::new(document));
-        let mut walk =
-            UiPageWalk { window, inputs: 0, problems: Vec::new(), at: set.to_string(), undone: 0 };
-        for address in addresses {
-            walk.at = format!("{set} {address:?}");
-            walk_page(&mut walk, &address, &mut seen, &mut settings);
-        }
-        problems.append(&mut walk.problems);
-        inputs += walk.inputs;
+    for (mut found, sent, entered) in walked {
+        problems.append(&mut found);
+        inputs += sent;
+        settings.extend(entered);
     }
     (problems, inputs, settings)
 }
 
+/// Every tab of a kind of page not met before on every set walked, each page opened as a person opens it and its tabs
+/// clicked in turn: the tabs, what went wrong, and the inputs sent.
+fn unmet_tabs(kind: UiWalkedKind) -> (Vec<UiUnmetTab>, Vec<String>, usize) {
+    let mut seen = BTreeSet::new();
+    let (mut tabs, mut problems, mut inputs) = (Vec::new(), Vec::new(), 0);
+    for set in 0..WALKED_SETS {
+        let mut walk = UiPageWalk::new(set);
+        let document = &walk.window.session.document;
+        let addresses: Vec<UiPageAddress> = std::iter::once(UiPageAddress::Arrange)
+            .chain(live_addresses(document))
+            .filter(|address| UiWalkedKind::of(address, document.song()) == Some(kind))
+            .collect();
+        let name = walk.at.clone();
+        for address in addresses {
+            walk.at = format!("{name} {address:?}");
+            tabs.append(&mut page_unmet_tabs(&mut walk, set, &address, &mut seen));
+        }
+        problems.append(&mut walk.problems);
+        inputs += walk.inputs;
+    }
+    (tabs, problems, inputs)
+}
+
 /// Every tab of a page of a kind not met before, the page opened as a person opens it.
-fn walk_page(
+fn page_unmet_tabs(
     walk: &mut UiPageWalk,
+    set: usize,
     address: &UiPageAddress,
     seen: &mut BTreeSet<String>,
-    settings: &mut BTreeSet<String>,
-) {
+) -> Vec<UiUnmetTab> {
     walk.window.show_arrange();
     assert!(*address == UiPageAddress::Arrange || walk.window.open(address.clone()));
     let page = walk.at.clone();
     let Some(kind) = UiWalkedKind::of(address, walk.window.session.document.song()) else {
-        return;
+        return Vec::new();
     };
     pattern_tab_problems(walk, address);
+    let mut unmet = Vec::new();
     for tab in tabs_shown(walk) {
         walk.window.trail.top_mut().tab.clone_from(&tab);
         if seen.insert(signature(&walk.window, kind)) {
-            walk.at = format!("{page} {tab:?}");
-            walk_tab(walk, address, settings);
+            let visit = walk.window.trail.top().clone();
+            unmet.push(UiUnmetTab { set, visit, at: format!("{page} {tab:?}") });
         }
     }
+    unmet
+}
+
+/// The tabs a thread walks, each the next left, on a window of its set, one window a set, each page opened as a person
+/// opens it.
+fn walk_tabs(tabs: &[UiUnmetTab], next: &AtomicUsize) -> UiWalkFindings {
+    let mut walks: BTreeMap<usize, UiPageWalk> = BTreeMap::new();
+    let mut settings = BTreeSet::new();
+    while let Some(tab) = tabs.get(next.fetch_add(1, Ordering::Relaxed)) {
+        let walk = walks.entry(tab.set).or_insert_with(|| UiPageWalk::new(tab.set));
+        let address = &tab.visit.address;
+        walk.at.clone_from(&tab.at);
+        walk.window.show_arrange();
+        assert!(*address == UiPageAddress::Arrange || walk.window.open(address.clone()));
+        *walk.window.trail.top_mut() = tab.visit.clone();
+        walk_tab(walk, address, &mut settings);
+    }
+    let (mut problems, mut inputs) = (Vec::new(), 0);
+    for mut walk in walks.into_values() {
+        problems.append(&mut walk.problems);
+        inputs += walk.inputs;
+    }
+    (problems, inputs, settings)
 }
 
 /// Every tab of the page shown, on each of its sides, each clicked in turn as a person does; one of None for a page of

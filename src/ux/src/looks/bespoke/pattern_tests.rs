@@ -24,18 +24,26 @@ use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 use crate::window::UiWindow;
 
-/// The two states a section's heading is checked in: as it opens the page, then flipped by ENTER.
-const SECTION_STATES: [(); 2] = [(); 2];
-
 fn wizard_song() -> Document {
     fixtures::wizard_song(fixtures::arena_rock(), WIZARD_SEED)
 }
 
+/// The window on a song, the sidebar on its Patterns mode.
+fn on_patterns(document: Document) -> UiDescriptionReader {
+    let mut reader = UiDescriptionReader::of(UiWindow::new(SetSession::new(document)));
+    assert!(reader.click_mode(PageName::PATTERNS));
+    reader
+}
+
+/// A pattern's page opened from the sidebar's Patterns list by a double click on its name.
+fn open_pattern(reader: &mut UiDescriptionReader, name: &str) {
+    assert!(reader.click(name, UiClickCount::Double), "the sidebar lists {name}");
+}
+
 /// The window on the wizard's song, a pattern's page open from the sidebar's Patterns mode.
 fn on_pattern(name: &str) -> UiDescriptionReader {
-    let mut reader = UiDescriptionReader::of(UiWindow::new(SetSession::new(wizard_song())));
-    assert!(reader.click_mode(PageName::PATTERNS));
-    assert!(reader.click(name, UiClickCount::Double), "the sidebar lists {name}");
+    let mut reader = on_patterns(wizard_song());
+    open_pattern(&mut reader, name);
     reader
 }
 
@@ -107,29 +115,34 @@ fn a_click_or_enter_on_a_section_of_a_patterns_steps_opens_and_closes_it() {
 }
 
 /// Every heading of every pattern's steps stands in the box: its line carries the box's side at its left and at its
-/// right end, closed and open alike (the user, 2026-12-14).
+/// right end, closed and open alike (the user, 2026-12-14): as the page opens, then flipped by a click on the heading,
+/// which ENTER flips back.
 #[test]
 fn every_section_heading_of_the_steps_carries_the_boxs_sides_closed_and_open() {
     let document = wizard_song();
+    let names = document.names_of(SetSectionWords::PATTERNS);
+    let mut reader = on_patterns(document);
     let side = Frame::new(Weight::Light).bar();
     let sections = |reader: &UiDescriptionReader| {
         reader.details().map(|page| page.sections.clone()).unwrap_or_default()
     };
-    for name in document.names_of(SetSectionWords::PATTERNS) {
-        let mut reader = on_pattern(&name);
+    for name in names {
+        open_pattern(&mut reader, &name);
         if !reader.click(MSG_WINDOW_GRID_TAB, UiClickCount::Single) {
             continue;
         }
         for section in sections(&reader) {
-            for _ in SECTION_STATES {
-                let shown = sections(&reader).into_iter().find(|each| each.title == section.title);
+            let check_heading = |reader: &UiDescriptionReader| {
+                let shown = sections(reader).into_iter().find(|each| each.title == section.title);
                 let shown = shown.expect("the section stays");
                 let at = format!("{name}: {} ({})", shown.title, shown.is_open);
                 assert!(shown.line.starts_with(side), "{at} has no left side: {:?}", shown.line);
                 assert!(shown.line.ends_with(side), "{at} has no right side: {:?}", shown.line);
-                assert!(reader.click(&section.title, UiClickCount::Single));
-                reader.press(ENTER);
-            }
+            };
+            check_heading(&reader);
+            assert!(reader.click(&section.title, UiClickCount::Single));
+            check_heading(&reader);
+            reader.press(ENTER);
         }
     }
 }
@@ -139,9 +152,11 @@ fn every_section_heading_of_the_steps_carries_the_boxs_sides_closed_and_open() {
 #[test]
 fn a_cell_that_holds_no_value_is_filled_with_no_mark() {
     let document = wizard_song();
+    let names = document.names_of(SetSectionWords::PATTERNS);
+    let mut reader = on_patterns(document);
     let mut blocked = 0;
-    for name in document.names_of(SetSectionWords::PATTERNS) {
-        let mut reader = on_pattern(&name);
+    for name in names {
+        open_pattern(&mut reader, &name);
         if !reader.click(MSG_WINDOW_GRID_TAB, UiClickCount::Single) {
             continue;
         }
