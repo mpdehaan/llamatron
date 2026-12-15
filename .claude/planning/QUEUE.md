@@ -69,6 +69,17 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
 4. M7 (1600 A, now, with the cleanup): the session describes each drawing's cells with their roles (cursor, blocked,
    lit and the like) and the window reads those roles, never the text UI's styles; nothing a person sees changes. E10 (long jobs on the player's thread):
    a measurement while the largest example plays, brought to the user to listen.
+5. The architecture review (scratch/reviews/window_architecture.md, A1 to A15), joined to this work (the user), in its
+   order: A4 (an action returns nothing; the export calls choose_file) first; then A2 (one subwindow enum), A3 (one
+   question type; a picker's row carries what choosing it answers), A5 (one refusal type, the core's Refused, and one
+   finish in the window); then A1 (the edits' conversations move to the session, one type for an edit's next step;
+   Munge first, end to end, one conversation at a time); A7 (one address of an arrangement's objects in the session),
+   A8 (a sidebar mode registry, folding BESPOKE_PAGES and FIELD_PAGES), A9 (a setting's picker and stepping of choices
+   in the session) and A10 (Default and constructors for descriptions; one trait for places and a cursor; the target
+   table stored with the page) designed together with M1 to M3; A12 (one enum of target ranges, with a test), A13 (the
+   arrows' measures as Rust constants, not read from tokens.css), A14 (one undo step per gesture, in the document), A15
+   (one type of the bars' cursors); A6's small form (a visit's per-kind state in one enum; one shown_pattern). A11 (keys
+   as an enum) waits on question 1601. A1's and A5's designs come to the coordinator first.
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".
