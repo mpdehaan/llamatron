@@ -162,7 +162,7 @@ impl Document {
     /// The factory grooves, then the set's own: where each comes from, its cells, a cell's length and how many things
     /// use it.
     pub fn groove_rows(&self) -> Vec<ListedRow> {
-        let names = self.names_of(SetSectionWords::GROOVES);
+        let names = self.setlist().names_of(SetSectionWords::GROOVES);
         names
             .into_iter()
             .map(|name| {

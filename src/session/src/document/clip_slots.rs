@@ -84,7 +84,7 @@ impl Document {
     /// pattern's name.
     pub fn add_blank_clip(&mut self, cell: ArrangeCell) -> Result<String, String> {
         let track = self.song().track_own_name(cell.track);
-        let name = self.new_name(SetSectionWords::PATTERNS, &track);
+        let name = self.setlist().new_name(SetSectionWords::PATTERNS, &track);
         let kind = self.song().track_type(cell.track);
         let steps = self.new_pattern_steps();
         let blank =

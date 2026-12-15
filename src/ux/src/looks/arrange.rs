@@ -139,6 +139,7 @@ mod tests {
     use std::path::Path;
 
     use llamatron_core::editing::described::HasSettings as _;
+    use llamatron_model::addresses::listed_item::ListedItem;
     use llamatron_model::objects::clip;
     use llamatron_strings::marks::MSG_LOOP_MARK;
 
@@ -203,7 +204,7 @@ mod tests {
     fn a_song_of_no_tracks_offers_to_add_a_track_of_each_kind() {
         let mut document = Document::new_set().expect("a new set");
         for track in document.song().track_ids() {
-            document.delete_track(track);
+            document.delete(&ListedItem::Track(track)).expect("the track is deleted");
         }
         let arrange = describe_arrange(&document).arrange;
         assert_eq!(arrange.tracks().count(), 0);

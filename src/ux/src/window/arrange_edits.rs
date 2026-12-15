@@ -6,28 +6,24 @@
 //! tracks muted and soloed. A question the tracker asks in a dialog is a subwindow over the glass; a refusal shows in
 //! the status, or in a subwindow where the tracker's is a dialog. The Edit menu's edits are in `arrange_clipboard`.
 
-use llamatron_core::data::Data;
-use llamatron_core::editing::refused::Refused;
 use llamatron_model::addresses::addressed::SettingRows as _;
-use llamatron_model::addresses::{SceneRef, TrackRef};
+use llamatron_model::addresses::listed_item::ListedItem;
+use llamatron_model::addresses::TrackRef;
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::objects::ids::TrackId;
+use llamatron_model::objects::track;
 use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_model::objects::{scene, track};
-use llamatron_session::document::arrangement::DeleteQuestion;
 use llamatron_session::document::clip_slots::ArrangeCell;
 use llamatron_strings::named;
-use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::messages::{
     MSG_DELETE_CLIP_QUESTION, MSG_FRACTURED, MSG_FRACTURE_TITLE, MSG_NEW_DRUM_TRACK_TITLE,
     MSG_NEW_PATTERN_CHOICE, MSG_NOTHING_TO_FRACTURE, MSG_PATTERN_FOR_CLIP_TITLE,
-    MSG_RENAME_SCENE_PROMPT, MSG_RENAME_TRACK_PROMPT,
 };
 
 use crate::description::page::UiPageDescription;
-use crate::subwindows::confirmation::{telling, UiConfirmation};
+use crate::subwindows::confirmation::UiConfirmation;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::field_edit::refusal_text;
 use crate::window::page_address::UiPageAddress;
@@ -153,57 +149,18 @@ impl UiWindow {
         }
     }
 
-    /// Ask before deleting the scene whose header the cursor is on; the last scene, or one with clips while the song
-    /// plays, is refused in a dialog.
-    pub(crate) fn ask_delete_scene(&mut self) {
-        let Some(scene) = self.cursor_scene() else { return };
-        let document = &self.session.document;
-        match document.scene_refusal(scene, self.session.transport.is_playing()) {
-            Some(refusal) => self.open_subwindow(telling(ERR_CANT_DELETE_TITLE, &[refusal])),
-            None => {
-                let question = document.scene_deletion(scene);
-                self.ask_deletion(question, UiQuestion::DeleteScene(scene));
-            }
-        }
-    }
-
-    /// Ask before deleting the track whose header the cursor is on; one with clips while the song plays is refused in
-    /// a dialog.
-    pub(crate) fn ask_delete_track(&mut self) {
-        let Some(track) = self.cursor_track() else { return };
-        let document = &self.session.document;
-        match document.track_refusal(track, self.session.transport.is_playing()) {
-            Some(refusal) => self.open_subwindow(telling(ERR_CANT_DELETE_TITLE, &[refusal])),
-            None => {
-                let question = document.track_deletion(track);
-                self.ask_deletion(question, UiQuestion::DeleteTrack(track));
-            }
-        }
+    /// The track or scene whose header Arrange's cursor is on.
+    pub(crate) fn cursor_item(&self) -> Option<ListedItem> {
+        listed_item_of(&self.arrange_place()?)
     }
 
     /// Ask before deleting the clip under the cursor.
     pub(crate) fn ask_delete_clip(&mut self) {
         let Some((scene, track)) = self.cursor_cell() else { return };
         let name = self.session.document.song().track_name(track);
-        let question = named(MSG_DELETE_CLIP_QUESTION, &[(fill::TRACK, name.into())]);
-        let question = DeleteQuestion { question, lines: Vec::new() };
-        self.ask_deletion(question, UiQuestion::DeleteClip { scene, track });
-    }
-
-    fn ask_deletion(&mut self, deletion: DeleteQuestion, question: UiQuestion) {
-        let DeleteQuestion { question: title, lines } = deletion;
-        self.confirm(UiConfirmation::of_question(question, &title, lines));
-    }
-
-    pub(crate) fn delete_scene(&mut self, scene: usize) {
-        self.session.document.remove_scene(scene);
-        self.finish_edit(Some(self.scene_header_near(scene)));
-    }
-
-    pub(crate) fn delete_track(&mut self, track: TrackId) {
-        let at = self.tracks_shown().iter().position(|id| *id == track).unwrap_or_default();
-        self.session.document.delete_track(track);
-        self.finish_edit(Some(self.track_header_near(at)));
+        let title = named(MSG_DELETE_CLIP_QUESTION, &[(fill::TRACK, name.into())]);
+        let question = UiQuestion::DeleteClip { scene, track };
+        self.confirm(UiConfirmation::of_question(question, &title, Vec::new()));
     }
 
     /// The header of the scene now at a place, or of the last scene where none is.
@@ -313,49 +270,28 @@ impl UiWindow {
         }
     }
 
-    /// Ask the new name of the track or scene whose header the cursor is on, its own name in the box first.
+    /// Ask the new name of the track or scene whose header the cursor is on.
     pub(crate) fn ask_rename(&mut self) {
-        let song = self.session.document.song();
-        let (prompt, shown, old, question) = match self.arrange_place() {
-            Some(UiCursorPlace::TrackHeader(track)) => {
-                let (shown, old) = (song.track_name(track), song.track_own_name(track));
-                (MSG_RENAME_TRACK_PROMPT, shown, old, UiQuestion::RenameTrack(track))
-            }
-            Some(UiCursorPlace::SceneHeader(scene)) => {
-                let Some(index) = self.scene_index(scene) else { return };
-                let (shown, old) = (song.scene_name(index), song.scene_own_name(index));
-                (MSG_RENAME_SCENE_PROMPT, shown, old, UiQuestion::RenameScene(index))
-            }
-            _ => return,
-        };
-        let title = named(prompt, &[(fill::NAME, shown.as_str().into())]);
-        self.confirm(UiConfirmation::of_question(question, &title, Vec::new()).with_text(old));
-    }
-
-    pub(crate) fn rename_track(&mut self, track: TrackId, new: &str) {
-        if self.session.document.song().track_own_name(track) == new {
-            return;
-        }
-        match self.session.document.rename_track(track, new) {
-            Ok(()) => self.finish_edit(Some(UiCursorPlace::TrackHeader(track))),
-            Err(problem) => self.refuse(problem),
+        if let Some(item) = self.cursor_item() {
+            self.ask_new_name(item);
         }
     }
+}
 
-    pub(crate) fn rename_scene(&mut self, scene: usize, new: &str) {
-        if self.session.document.song().scene_own_name(scene) == new {
-            return;
-        }
-        match self.store_scene_name(scene, new) {
-            Ok(()) => self.finish_edit(Some(self.scene_header(scene))),
-            Err(refusal) => self.refuse(refusal_text(&refusal)),
-        }
+/// The track or scene a header of Arrange stands for; none for any other place.
+pub(crate) fn listed_item_of(place: &UiCursorPlace) -> Option<ListedItem> {
+    match place {
+        UiCursorPlace::TrackHeader(track) => Some(ListedItem::Track(*track)),
+        UiCursorPlace::SceneHeader(scene) => Some(ListedItem::Scene(*scene)),
+        _ => None,
     }
+}
 
-    /// Store a scene's name through its Name setting; refused, nothing changed, where the setting refuses it.
-    pub(crate) fn store_scene_name(&mut self, scene: usize, new: &str) -> Result<(), Refused> {
-        let rows = SceneRef { index: scene };
-        let name = Some(Data::text(new));
-        self.session.document.change_set_in(|edited| rows.write(edited, scene::NAME.id(), name))
+/// The header of a track or a scene on Arrange; none for an item of a list.
+pub(crate) fn header_of(item: &ListedItem) -> Option<UiCursorPlace> {
+    match item {
+        ListedItem::Track(track) => Some(UiCursorPlace::TrackHeader(*track)),
+        ListedItem::Scene(scene) => Some(UiCursorPlace::SceneHeader(*scene)),
+        ListedItem::Named { .. } => None,
     }
 }

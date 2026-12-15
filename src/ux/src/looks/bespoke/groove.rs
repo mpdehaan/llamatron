@@ -25,7 +25,8 @@ pub(super) const PAGE: UiBespokePage = UiBespokePage { mode: UiModeId::Grooves, 
 const ANY_WIDTH: usize = 0;
 
 fn describe(document: &Document, name: &str, _: &UiPageVisit) -> Option<UiDetailsDescription> {
-    let is_groove = document.names_of(SetSectionWords::GROOVES).iter().any(|found| found == name);
+    let is_groove =
+        document.setlist().names_of(SetSectionWords::GROOVES).iter().any(|found| found == name);
     if !is_groove {
         return None;
     }

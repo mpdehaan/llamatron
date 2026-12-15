@@ -42,7 +42,7 @@ pub fn live_addresses(document: &Document) -> Vec<UiPageAddress> {
         addresses
             .extend(clips.map(|track| UiPageAddress::Clip { track: *track, scene: scene.id() }));
     }
-    let scales = document.names_of(SetSectionWords::SCALES);
+    let scales = document.setlist().names_of(SetSectionWords::SCALES);
     addresses.extend(
         scales.into_iter().map(|name| UiPageAddress::Item { mode: UiModeId::Scales, name }),
     );
@@ -53,7 +53,7 @@ pub fn live_addresses(document: &Document) -> Vec<UiPageAddress> {
     addresses.extend(mixers.map(|name| UiPageAddress::Item { mode: UiModeId::Mixers, name }));
     let generator = |(name, _)| UiPageAddress::Item { mode: UiModeId::Generators, name };
     addresses.extend(document.setlist().generators_in_order().into_iter().map(generator));
-    let patterns = document.names_of(SetSectionWords::PATTERNS);
+    let patterns = document.setlist().names_of(SetSectionWords::PATTERNS);
     addresses.extend(patterns.iter().map(|name| UiPageAddress::pattern(name)));
     addresses
 }

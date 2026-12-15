@@ -6,7 +6,7 @@
 
 use std::path::{Path, PathBuf};
 
-use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_session::document::Document;
 use llamatron_session::input::key::Key;
@@ -168,7 +168,7 @@ fn save_asks_where_a_new_set_goes_writes_there_and_reads_back_the_same() {
     window.perform(choose(UiActionId::Save));
     assert!(window.notice.text.contains(&file.display().to_string()), "{}", window.notice.text);
     let song = window.session.document.current_song_name().to_string();
-    let renamed = window.session.document.rename_named(SetSectionWords::SONGS, &song, NEW_SONG);
+    let renamed = window.session.document.rename(&ListedItem::song(&song), NEW_SONG);
     renamed.expect("the song is renamed");
     window.session.document.record_edit();
     window.perform(choose(UiActionId::Save));
@@ -220,7 +220,7 @@ fn quit_asks_first_where_the_set_has_unsaved_changes_and_saves_then_quits_when_a
     );
     window.session.document.record_edit();
     let song = window.session.document.current_song_name().to_string();
-    let renamed = window.session.document.rename_named(SetSectionWords::SONGS, &song, NEW_SONG);
+    let renamed = window.session.document.rename(&ListedItem::song(&song), NEW_SONG);
     renamed.expect("the song is renamed");
     window.session.document.record_edit();
     for input in [choose(UiActionId::Quit), UiUserInput::Closing, choose(UiActionId::Power)] {
@@ -258,7 +258,7 @@ fn new_starts_a_new_set_asking_first_over_unsaved_changes() {
     assert_eq!(window.session.document.path(), None, "a set with no changes gives way at once");
     assert_eq!(window.notice.text, MSG_STARTED_NEW);
     let song = window.session.document.current_song_name().to_string();
-    let renamed = window.session.document.rename_named(SetSectionWords::SONGS, &song, NEW_SONG);
+    let renamed = window.session.document.rename(&ListedItem::song(&song), NEW_SONG);
     renamed.expect("the song is renamed");
     window.session.document.record_edit();
     window.perform(choose(UiActionId::NewSet));

@@ -6,13 +6,14 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::listing::ListActionKind;
+use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::groove::factory::is_factory_groove;
 use llamatron_model::objects::naming::{name_order, MAX_NAME_LENGTH};
 use llamatron_model::objects::pattern::GROUP;
 use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_session::document::list_edits::{Deletion, ItemWords};
+use llamatron_session::document::list_edits::Deletion;
 use llamatron_session::input::key::Key;
 use llamatron_session::testing::fixtures;
 use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;
@@ -199,13 +200,15 @@ fn assert_in_name_order(window: &UiWindow, mode: UiModeId) {
 /// its uses, and the set stays as it was; whether the mode lists one.
 fn refuse_deleting_a_used_item(window: &mut UiWindow, mode: UiModeId) -> bool {
     let document = &window.session.document;
+    let is_playing = window.session.transport.is_playing();
     let used = shown_names(window).into_iter().find(|name| {
         let section = section_of(window, name);
         section.is_some_and(|section| {
-            let deletion = document.deletion(&ItemWords::of(section), name);
+            let item = ListedItem::Named { section, name: name.clone() };
+            let deletion = document.deletion(&item, is_playing);
             let offered = document.actions_on(section, name);
             !uses_of(document.setlist(), section, name).is_empty()
-                && matches!(deletion, Deletion::StillUsed(_))
+                && matches!(deletion, Deletion::Explained(_))
                 && offered.contains(&ListActionKind::Delete)
         })
     });
@@ -467,10 +470,9 @@ fn copy_and_delete_act_on_the_rows_item_in_the_sidebar_and_delete_on_the_pages_i
     show_mode(&mut window, UiModeId::Patterns);
     let used = shown_names(&window).into_iter().find(|name| {
         let document = &window.session.document;
-        matches!(
-            document.deletion(&ItemWords::of(SetSectionWords::PATTERNS), name),
-            Deletion::StillUsed(_)
-        )
+        let item = ListedItem::Named { section: SetSectionWords::PATTERNS, name: name.clone() };
+        let is_playing = window.session.transport.is_playing();
+        matches!(document.deletion(&item, is_playing), Deletion::Explained(_))
     });
     let used = used.expect("a clip plays a pattern");
     click_row(&mut window, &used);

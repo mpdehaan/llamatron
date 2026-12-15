@@ -12,11 +12,12 @@ mod tests;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::listing::ListActionKind;
+use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::naming::{copy_name, name_refusal, new_name, MAX_NAME_LENGTH};
 use llamatron_model::objects::pattern::GROUP;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_session::document::list_edits::{generator_kinds, Deletion, ItemWords};
+use llamatron_session::document::list_edits::{generator_kinds, rename_prompt, Deletion};
 use llamatron_session::document::patterns::{BlankPattern, NEW_PATTERN_SCALE_LENGTH};
 use llamatron_session::document::Document;
 use llamatron_strings::text::errors::ERR_CANT_DELETE_TITLE;
@@ -41,20 +42,19 @@ use crate::looks::lists::{
     UNGROUPED_PLACE,
 };
 use crate::subwindows::confirmation::UiConfirmation;
+use crate::window::arrange_edits::header_of;
 use crate::window::cursor_place::UiCursorPlace;
+use crate::window::field_edit::refusal_text;
 use crate::window::input::UiKeyRegion;
 use crate::window::page_address::UiPageAddress;
 use crate::window::picker::{UiPicker, UiPickerFrame, UiPickerSubject};
 use crate::window::questions::UiQuestion;
 use crate::window::UiWindow;
 
-/// An edit of a list a dialog asks before, done when it is answered YES: an item deleted; an item renamed, a pattern
-/// added to a group or to none, a group of patterns made for a pattern, a group renamed or copied, each by the name in
-/// the dialog's box; or every pattern taken out of a group.
+/// An edit of a list a dialog asks before, done when it is answered YES: a pattern added to a group or to none, a
+/// group of patterns made for a pattern, a group renamed or copied, each by the name in the dialog's box.
 #[derive(Clone, Debug, PartialEq)]
 pub enum UiListEdit {
-    Delete { section: &'static str, name: String },
-    Rename { section: &'static str, name: String },
     AddPattern { group: Option<String> },
     NewGroup { pattern: String },
     RenameGroup { group: String },
@@ -65,20 +65,12 @@ impl UiListEdit {
     /// The title of the action the edit is.
     pub fn title(&self) -> &'static str {
         match self {
-            UiListEdit::Delete { .. } => ActionTitle::DELETE,
-            UiListEdit::Rename { .. } => ActionTitle::RENAME,
             UiListEdit::AddPattern { .. } => ActionTitle::ADD,
             UiListEdit::NewGroup { .. } => ActionTitle::GROUP,
             UiListEdit::RenameGroup { .. } => ActionTitle::RENAME_GROUP,
             UiListEdit::CopyGroup { .. } => ActionTitle::COPY_GROUP,
         }
     }
-}
-
-/// An item a list's edit acts on: its section of the set and its name.
-struct UiListedItem {
-    section: &'static str,
-    name: String,
 }
 
 /// Why a name typed for a thing cannot be taken, none where it can.
@@ -89,13 +81,12 @@ fn refusal_of_name(name: &str, taken: &[String]) -> Option<String> {
 impl UiWindow {
     /// The item a list's edit acts on: the song under the songs' dropdown's cursor while it is open; else, with no
     /// other subwindow open and the keys not above the sidebar's list, the item of its row under its cursor.
-    fn listed_item(&self) -> Option<UiListedItem> {
+    fn listed_item(&self) -> Option<ListedItem> {
         let document = &self.session.document;
         if let Some(picker) =
             self.picker.as_ref().filter(|picker| picker.subject == UiPickerSubject::Songs)
         {
-            let name = songs_by_name(document).get(picker.cursor)?.clone();
-            return Some(UiListedItem { section: SetSectionWords::SONGS, name });
+            return Some(ListedItem::song(songs_by_name(document).get(picker.cursor)?));
         }
         if self.has_subwindow() || self.key_scope() == UiActionScope::Modes {
             return None;
@@ -105,7 +96,7 @@ impl UiWindow {
             list.rows.iter().find(|row| Some(row.target) == list.cursor && !row.is_new_item)?;
         let name = row.name().to_string();
         let section = row_section(document, self.shown_mode(), &name)?;
-        Some(UiListedItem { section, name })
+        Some(ListedItem::Named { section, name })
     }
 
     /// Whether the list's edit of a kind is offered on the item under the cursor, as the set's list offers it there.
@@ -114,14 +105,16 @@ impl UiWindow {
     }
 
     /// Whether the list's edit of a kind is offered on an item, as the set's list offers it.
-    fn offers_on(&self, item: Option<UiListedItem>, kind: ListActionKind) -> bool {
-        let offered = item.map(|item| self.session.document.actions_on(item.section, &item.name));
-        offered.is_some_and(|offered| offered.contains(&kind))
+    fn offers_on(&self, item: Option<ListedItem>, kind: ListActionKind) -> bool {
+        let Some(ListedItem::Named { section, name }) = item else {
+            return false;
+        };
+        self.session.document.actions_on(section, &name).contains(&kind)
     }
 
     /// The item the keys are on in a list: the song under the songs' dropdown's cursor, or the sidebar's row while the
     /// keys are on its list; none on the glass or the top bar.
-    fn item_in_list(&self) -> Option<UiListedItem> {
+    fn item_in_list(&self) -> Option<ListedItem> {
         let scope = self.key_scope();
         let in_list = matches!(scope, UiActionScope::Sidebar | UiActionScope::Window);
         self.listed_item().filter(|_| in_list)
@@ -129,16 +122,15 @@ impl UiWindow {
 
     /// The item the page shown stands for: the current song on the set's page's Song tab, or an item's a sidebar mode
     /// lists, by its name.
-    fn page_item(&self) -> Option<UiListedItem> {
+    fn page_item(&self) -> Option<ListedItem> {
         let document = &self.session.document;
         match self.page_address() {
             UiPageAddress::SetFile if self.is_on_song_tab() => {
-                let name = document.current_song_name().to_string();
-                Some(UiListedItem { section: SetSectionWords::SONGS, name })
+                Some(ListedItem::song(document.current_song_name()))
             }
             UiPageAddress::Item { mode, name } => {
                 let section = row_section(document, *mode, name)?;
-                Some(UiListedItem { section, name: name.clone() })
+                Some(ListedItem::Named { section, name: name.clone() })
             }
             _ => None,
         }
@@ -146,7 +138,7 @@ impl UiWindow {
 
     /// The item Delete acts on: on the glass, the one the page stands for; on the sidebar's foot, where its Delete
     /// stands, the list's row's; else the one the keys are on in a list.
-    fn deleted_item(&self) -> Option<UiListedItem> {
+    fn deleted_item(&self) -> Option<ListedItem> {
         match (self.key_scope(), self.key_region) {
             (UiActionScope::Page, _) => self.page_item(),
             (_, UiKeyRegion::Foot) => self.listed_item(),
@@ -173,7 +165,7 @@ impl UiWindow {
     /// Whether the sidebar's cursor is on a pattern's row of the Patterns mode.
     pub(crate) fn is_on_pattern_row(&self) -> bool {
         let item = self.listed_item();
-        item.is_some_and(|item| item.section == SetSectionWords::PATTERNS)
+        matches!(item, Some(ListedItem::Named { section: SetSectionWords::PATTERNS, .. }))
     }
 
     /// Whether the keys are on the name of the group of patterns the sidebar shows, with nothing open over it.
@@ -204,8 +196,11 @@ impl UiWindow {
                 self.add_named(SetSectionWords::GROOVES, MSG_NEW_GROOVE_WORD, Document::add_groove);
             }
             UiModeId::Patterns => {
-                let name =
-                    self.session.document.new_name(SetSectionWords::PATTERNS, MSG_NEW_PATTERN_WORD);
+                let name = self
+                    .session
+                    .document
+                    .setlist()
+                    .new_name(SetSectionWords::PATTERNS, MSG_NEW_PATTERN_WORD);
                 let edit = UiListEdit::AddPattern { group: self.shown_pattern_group() };
                 self.ask(UiConfirmation::of_edit(
                     MSG_NEW_PATTERN_PROMPT,
@@ -228,7 +223,8 @@ impl UiWindow {
     /// Ask a new song's name in a box on the glass, a name new to the set first, as the songs' dropdown's last row and
     /// the set's page's choice of songs do.
     pub(crate) fn add_song(&mut self) {
-        let name = self.session.document.new_name(SetSectionWords::SONGS, MSG_NEW_SONG_WORD);
+        let name =
+            self.session.document.setlist().new_name(SetSectionWords::SONGS, MSG_NEW_SONG_WORD);
         let asked =
             UiConfirmation::of_question(UiQuestion::NewSong, MSG_NEW_SONG_PROMPT, Vec::new());
         self.ask(asked.with_text(name));
@@ -236,7 +232,7 @@ impl UiWindow {
 
     /// Add a song of a typed name and turn to it; refused where the name is empty, too long or the set's already.
     pub(crate) fn add_named_song(&mut self, name: &str) {
-        let taken = self.session.document.names_taken(SetSectionWords::SONGS);
+        let taken = self.session.document.setlist().names_taken(SetSectionWords::SONGS);
         if let Some(refusal) = refusal_of_name(name, &taken) {
             return self.refuse(refusal);
         }
@@ -267,7 +263,7 @@ impl UiWindow {
         word: &str,
         add: fn(&mut Document, &str) -> Result<(), String>,
     ) {
-        let name = self.session.document.new_name(section, word);
+        let name = self.session.document.setlist().new_name(section, word);
         match add(&mut self.session.document, &name) {
             Ok(()) => self.show_added(&name),
             Err(problem) => self.refuse(problem),
@@ -282,27 +278,47 @@ impl UiWindow {
         self.open_with_keys(UiPageAddress::Item { mode, name: name.to_string() });
     }
 
-    /// Ask the item's new name, its own in the box first.
+    /// Ask the new name of the item under the list's cursor.
     pub(crate) fn rename_row(&mut self) {
-        let Some(item) = self.listed_item() else {
+        if let Some(item) = self.listed_item() {
+            self.ask_new_name(item);
+        }
+    }
+
+    /// Ask an item's new name, its own in the box first, the title naming it as a person sees it.
+    pub(crate) fn ask_new_name(&mut self, item: ListedItem) {
+        let scope = self.session.document.scope();
+        let (Some(shown), Some(own)) = (item.shown_name(scope), item.own_name(scope)) else {
             return;
         };
-        let title = named(
-            &ItemWords::of(item.section).rename_prompt,
-            &[(fill::NAME, item.name.as_str().into())],
-        );
-        let text = Some(item.name.clone());
-        let edit = UiListEdit::Rename { section: item.section, name: item.name };
-        self.ask(UiConfirmation::of_edit(&title, Vec::new(), text, edit));
+        let title = rename_prompt(&item, &shown);
+        let asked = UiConfirmation::of_question(UiQuestion::Rename(item), &title, Vec::new());
+        self.ask(asked.with_text(own));
+    }
+
+    /// Rename an item by the name typed, the cursor on it: a list's row, or a track's or a scene's header; refused in
+    /// the status where its name is; nothing for the name it has.
+    pub(crate) fn rename_item(&mut self, item: &ListedItem, new: &str) {
+        match self.session.document.rename(item, new) {
+            Ok(false) => {}
+            Ok(true) => match header_of(item) {
+                Some(header) => self.finish_edit(Some(header)),
+                None => {
+                    self.record_edit();
+                    self.sidebar.cursor = Some(UiCursorPlace::Row(new.to_string()));
+                }
+            },
+            Err(refusal) => self.refuse(refusal_text(&refusal)),
+        }
     }
 
     /// Copy the item the keys are on in a list under a name made from its own, the cursor going to the copy.
     pub(crate) fn copy_row(&mut self) {
-        let Some(item) = self.item_in_list() else {
+        let Some(ListedItem::Named { section, name }) = self.item_in_list() else {
             return;
         };
         self.go_back_from_subwindow();
-        match self.session.document.copy_named(item.section, &item.name) {
+        match self.session.document.copy_named(section, &name) {
             Ok(new) => {
                 self.record_edit();
                 self.tell(named(MSG_COPIED_TO, &[(fill::NAME, new.as_str().into())]));
@@ -312,21 +328,51 @@ impl UiWindow {
         }
     }
 
-    /// Delete the item Delete acts on once asked; where the set refuses it, the status says why, and where things still
-    /// use it, a dialog lists them.
+    /// Ask before deleting the item Delete acts on in a list.
     pub(crate) fn delete_row(&mut self) {
-        let Some(item) = self.deleted_item() else {
-            return;
-        };
-        match self.session.document.deletion(&ItemWords::of(item.section), &item.name) {
+        if let Some(item) = self.deleted_item() {
+            self.ask_delete(item);
+        }
+    }
+
+    /// Ask before deleting an item; where the set refuses it, the status says why, and where it cannot go for reasons
+    /// it lists, such as the things still using it or a scene's being the song's last, a dialog lists them.
+    pub(crate) fn ask_delete(&mut self, item: ListedItem) {
+        let is_playing = self.session.transport.is_playing();
+        match self.session.document.deletion(&item, is_playing) {
             Deletion::Refused(refusal) => self.refuse(refusal),
-            Deletion::StillUsed(lines) => {
+            Deletion::Explained(lines) => {
                 self.go_back_from_subwindow();
                 self.open_subwindow(UiConfirmation::refusal(ERR_CANT_DELETE_TITLE, &lines));
             }
             Deletion::Asked { question, lines } => {
-                let edit = UiListEdit::Delete { section: item.section, name: item.name };
-                self.ask(UiConfirmation::of_edit(&question, lines, None, edit));
+                self.ask(UiConfirmation::of_question(UiQuestion::Delete(item), &question, lines));
+            }
+        }
+    }
+
+    /// Delete an item answered YES: a list's row, its page closing where it is shown; or a track or a scene, the cursor
+    /// on the header now at its place.
+    pub(crate) fn delete_item(&mut self, item: &ListedItem) {
+        let tracks = self.tracks_shown();
+        let page = self.page_item();
+        let at = match item {
+            ListedItem::Track(track) => tracks.iter().position(|id| id == track),
+            ListedItem::Scene(scene) => self.scene_index(*scene),
+            ListedItem::Named { .. } => None,
+        };
+        if let Err(refusal) = self.session.document.delete(item) {
+            return self.refuse(refusal_text(&refusal));
+        }
+        let at = at.unwrap_or_default();
+        match item {
+            ListedItem::Track(_) => self.finish_edit(Some(self.track_header_near(at))),
+            ListedItem::Scene(_) => self.finish_edit(Some(self.scene_header_near(at))),
+            ListedItem::Named { .. } => {
+                self.record_edit();
+                if page.as_ref() == Some(item) {
+                    self.go_back();
+                }
             }
         }
     }
@@ -334,11 +380,11 @@ impl UiWindow {
     /// Open the dialog choosing the group of the pattern under the cursor: no group first, then each group, then a new
     /// one.
     pub(crate) fn group_row(&mut self) {
-        let Some(item) = self.listed_item() else {
+        let Some(ListedItem::Named { name, .. }) = self.listed_item() else {
             return;
         };
         let groups = self.session.document.pattern_groups();
-        let pattern = self.session.document.setlist().pattern(&item.name);
+        let pattern = self.session.document.setlist().pattern(&name);
         let group = pattern.and_then(|pattern| pattern.own(&GROUP));
         let current =
             groups.iter().position(|each| Some(each) == group.as_ref()).map_or(0, |at| at + 1);
@@ -346,7 +392,7 @@ impl UiWindow {
             [vec![MSG_WINDOW_NO_GROUP.to_string()], groups, vec![MSG_NEW_GROUP_BUTTON.to_string()]]
                 .concat();
         let frame = UiPickerFrame::dialog(MSG_GROUP_TITLE);
-        let subject = UiPickerSubject::PatternGroup(item.name);
+        let subject = UiPickerSubject::PatternGroup(name);
         self.open_picker(UiPicker::of_names(subject, frame, rows, Some(current)));
     }
 
@@ -428,21 +474,14 @@ impl UiWindow {
             taken.into_iter().filter(|each| each != own).collect::<Vec<_>>()
         };
         let refusal = match &edit {
-            UiListEdit::Rename { name, .. } | UiListEdit::RenameGroup { group: name }
-                if typed == *name =>
-            {
-                return
-            }
-            // A rename's name is refused by the set's own rename.
-            UiListEdit::Rename { .. } => None,
+            UiListEdit::RenameGroup { group } if typed == *group => return,
             UiListEdit::AddPattern { .. } => {
-                refusal_of_name(&typed, &document.names_taken(SetSectionWords::PATTERNS))
+                refusal_of_name(&typed, &document.setlist().names_taken(SetSectionWords::PATTERNS))
             }
             UiListEdit::RenameGroup { group } => refusal_of_name(&typed, &others(groups, group)),
             UiListEdit::NewGroup { .. } | UiListEdit::CopyGroup { .. } => {
                 refusal_of_name(&typed, &groups)
             }
-            UiListEdit::Delete { .. } => None,
         };
         if let Some(refusal) = refusal {
             return self.refuse(refusal);
@@ -457,19 +496,6 @@ impl UiWindow {
     fn make_checked_edit(&mut self, edit: UiListEdit, typed: &str) -> Result<(), String> {
         let document = &mut self.session.document;
         match edit {
-            UiListEdit::Delete { section, name } => {
-                let page = self.page_item();
-                self.session.document.delete_named(section, &name)?;
-                self.record_edit();
-                if page.is_some_and(|page| page.section == section && page.name == name) {
-                    self.go_back();
-                }
-            }
-            UiListEdit::Rename { section, name } => {
-                document.rename_named(section, &name, typed)?;
-                self.record_edit();
-                self.sidebar.cursor = Some(UiCursorPlace::Row(typed.to_string()));
-            }
             UiListEdit::AddPattern { group } => {
                 let steps = document.new_pattern_steps();
                 let scale_length = Some(NEW_PATTERN_SCALE_LENGTH);

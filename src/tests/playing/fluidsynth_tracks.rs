@@ -14,7 +14,7 @@ use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::instrument::SOUND_ENGINE;
 use llamatron_model::objects::track::Track;
 use llamatron_session::constants::spec;
-use llamatron_session::document::arrangement::CopiedPatterns;
+use llamatron_session::document::arrangement::{ArrangeItem, CopiedPatterns};
 use llamatron_session::document::Document;
 use llamatron_session::playback::realtime::transport::routes;
 use llamatron_tests::{read_set, track_id};
@@ -34,7 +34,11 @@ fn an_instrument_switched_off_plays_nothing_through_the_device_it_keeps() {
 /// The Engine of the instrument of a copy of a track, copied as Arrange copies it.
 fn copied_engine(document: &mut Document, track: &str) -> SoundEngine {
     let track = track_id(document.song(), track);
-    let copy = document.copy_track(track, CopiedPatterns::Same).expect("the copy").id;
+    let Some(ArrangeItem::Track { track: copied, clips }) = document.track_item(track) else {
+        panic!("the track is copied to the clipboard");
+    };
+    let pasted = document.paste_track_copy(track, (&copied, &clips), CopiedPatterns::Same);
+    let copy = pasted.expect("the copy is pasted after it").id;
     let instrument = document.song().track(copy).map(Track::own_instrument);
     instrument.expect("an instrument").get(&SOUND_ENGINE)
 }

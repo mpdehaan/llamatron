@@ -99,10 +99,9 @@ impl UiWindow {
     }
 
     fn delete(&mut self) {
-        match self.arrange_place() {
-            Some(UiCursorPlace::SceneHeader(_)) => self.ask_delete_scene(),
-            Some(UiCursorPlace::TrackHeader(_)) => self.ask_delete_track(),
-            _ => self.ask_delete_clip(),
+        match self.cursor_item() {
+            Some(item) => self.ask_delete(item),
+            None => self.ask_delete_clip(),
         }
     }
 

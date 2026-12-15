@@ -22,6 +22,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::text::window::MSG_WINDOW_TAKES_NO_ITEM;
 
 use crate::description::sidebar::UiModeId;
+use crate::window::arrange_edits::listed_item_of;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::field_edit::refusal_text;
 use crate::window::input::{UiClickCount, UiDragPhase, UiDragStep, UiPointerPress};
@@ -182,27 +183,20 @@ impl UiWindow {
             return;
         };
         self.give_keys(UiKeyRegion::Page);
-        match (origin, &landing) {
-            (
-                UiPressOrigin::Page(UiCursorPlace::SceneHeader(from)),
-                UiCursorPlace::SceneHeader(to),
-            ) => {
-                let (Some(from), Some(to)) = (self.scene_index(*from), self.scene_index(*to))
+        match origin {
+            UiPressOrigin::Page(from) => {
+                let (Some(item), Some(onto)) = (listed_item_of(from), listed_item_of(&landing))
                 else {
                     return;
                 };
-                self.session.document.move_scene_to(from, to);
-                self.finish_edit(Some(self.scene_header_near(to)));
+                match self.session.document.move_onto(&item, &onto) {
+                    Ok(true) => self.finish_edit(Some(from.clone())),
+                    Ok(false) => {}
+                    Err(refusal) => self.refuse(refusal_text(&refusal)),
+                }
             }
-            (
-                UiPressOrigin::Page(UiCursorPlace::TrackHeader(from)),
-                UiCursorPlace::TrackHeader(to),
-            ) => match self.session.document.move_track_onto(*from, *to) {
-                Ok(()) => self.finish_edit(Some(UiCursorPlace::TrackHeader(*from))),
-                Err(refusal) => self.refuse(refusal),
-            },
-            (UiPressOrigin::Sidebar { mode, name, .. }, _) => self.drop_item(*mode, name, &landing),
-            _ => {}
+            UiPressOrigin::Sidebar { mode, name, .. } => self.drop_item(*mode, name, &landing),
+            UiPressOrigin::RollNote(_) => {}
         }
     }
 

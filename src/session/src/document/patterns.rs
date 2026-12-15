@@ -125,7 +125,7 @@ impl Document {
     }
 
     pub fn copy_pattern_group(&mut self, group: &str, new: &str) -> Result<Vec<String>, String> {
-        let mut taken = self.names_taken(SetSectionWords::PATTERNS);
+        let mut taken = self.setlist().names_taken(SetSectionWords::PATTERNS);
         let mut names = Vec::new();
         for name in self.patterns_in_group(Some(group)) {
             let base =

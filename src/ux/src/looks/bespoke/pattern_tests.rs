@@ -51,7 +51,7 @@ fn on_pattern(name: &str) -> UiDescriptionReader {
 #[test]
 fn a_patterns_details_show_its_name_and_size_first_then_its_settings() {
     let document = wizard_song();
-    let name = document.names_of(SetSectionWords::PATTERNS).swap_remove(0);
+    let name = document.setlist().names_of(SetSectionWords::PATTERNS).swap_remove(0);
     let reader = on_pattern(&name);
     let pattern = document.setlist().pattern(&name).expect("the set's pattern");
     let labels: Vec<String> =
@@ -67,7 +67,7 @@ fn a_patterns_details_show_its_name_and_size_first_then_its_settings() {
 #[test]
 fn details_fields_change_the_pattern_its_size_and_its_name() {
     let document = wizard_song();
-    let name = document.names_of(SetSectionWords::PATTERNS).swap_remove(0);
+    let name = document.setlist().names_of(SetSectionWords::PATTERNS).swap_remove(0);
     let mut reader = on_pattern(&name);
     let steps = reader.value(ActionTitle::SIZE).and_then(|text| text.parse::<usize>().ok());
     assert!(reader.move_to(ActionTitle::SIZE));
@@ -93,7 +93,7 @@ fn a_click_or_enter_on_a_section_of_a_patterns_steps_opens_and_closes_it() {
     let setlist = document.setlist();
     let is_melodic =
         |name: &String| setlist.pattern(name).is_some_and(|pattern| !pattern.is_drum());
-    let names = document.names_of(SetSectionWords::PATTERNS);
+    let names = document.setlist().names_of(SetSectionWords::PATTERNS);
     let name = names.into_iter().find(is_melodic).expect("a melodic pattern");
     let mut reader = on_pattern(&name);
     assert!(reader.click(MSG_WINDOW_GRID_TAB, UiClickCount::Single));
@@ -120,7 +120,7 @@ fn a_click_or_enter_on_a_section_of_a_patterns_steps_opens_and_closes_it() {
 #[test]
 fn every_section_heading_of_the_steps_carries_the_boxs_sides_closed_and_open() {
     let document = wizard_song();
-    let names = document.names_of(SetSectionWords::PATTERNS);
+    let names = document.setlist().names_of(SetSectionWords::PATTERNS);
     let mut reader = on_patterns(document);
     let side = Frame::new(Weight::Light).bar();
     let sections = |reader: &UiDescriptionReader| {
@@ -152,7 +152,7 @@ fn every_section_heading_of_the_steps_carries_the_boxs_sides_closed_and_open() {
 #[test]
 fn a_cell_that_holds_no_value_is_filled_with_no_mark() {
     let document = wizard_song();
-    let names = document.names_of(SetSectionWords::PATTERNS);
+    let names = document.setlist().names_of(SetSectionWords::PATTERNS);
     let mut reader = on_patterns(document);
     let mut blocked = 0;
     for name in names {

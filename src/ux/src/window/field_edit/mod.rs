@@ -12,17 +12,16 @@ use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::picker::EndBehavior;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
+use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::fields::shown_numbers::numbered;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_session::document::history::Renames;
+use llamatron_session::document::list_edits::rename_prompt;
 use llamatron_session::document::{Document, GestureStart};
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
-use llamatron_strings::text::messages::{
-    MSG_RENAME_PATTERN_PROMPT, MSG_RENAME_SCALE_PROMPT, MSG_RENAME_SCENE_PROMPT,
-    MSG_RENAME_SONG_PROMPT, MSG_RENAME_TRACK_PROMPT, MSG_RENAME_VOICE_PROMPT,
-};
+use llamatron_strings::text::messages::MSG_RENAME_VOICE_PROMPT;
 use llamatron_strings::text::window::MSG_WINDOW_REFUSAL;
 
 use crate::actions::UiActionScope;
@@ -309,11 +308,11 @@ impl UiWindow {
     fn open_prompt(&mut self, name: UiFieldName, field: &UiFieldDescription, edit: &UiFieldEdit) {
         let (title, text) = match edit {
             UiFieldEdit::Name => {
-                let Some(prompt) = rename_prompt(self.page_address()) else {
+                let Some(item) = renamed_item(self.page_address(), &self.session.document) else {
                     return;
                 };
                 let old = field.value_text.clone();
-                (named(prompt, &[(fill::NAME, old.as_str().into())]), old)
+                (rename_prompt(&item, &old), old)
             }
             UiFieldEdit::KitVoice { .. } => {
                 let old = field.label.clone();
@@ -341,53 +340,36 @@ impl UiWindow {
         self.confirm(UiConfirmation::typing(&title, text, name).in_area(area));
     }
 
-    /// Rename what the page shows: a scene by its name setting, a track by its id, a song, a scale or a pattern as an
-    /// item of its section, every page open following it; refused where the name is one its setting refuses or, for a
-    /// song, a scale or a pattern, another's; nothing for the name it has.
+    /// Rename what the page shows, every page open following a renamed item of a list; refused where its name is;
+    /// nothing for the name it has.
     fn rename(&mut self, new: &str) -> Result<(), Refused> {
-        let song = self.session.document.song();
-        match self.trail.top().address.clone() {
-            UiPageAddress::Scene { scene } => {
-                let Some(index) = song.scene_index(scene) else { return Ok(()) };
-                if song.scene_own_name(index) == new {
-                    return Ok(());
-                }
-                self.store_scene_name(index, new)
-            }
-            UiPageAddress::Track { track } => {
-                if song.track_own_name(track) == new {
-                    return Ok(());
-                }
-                self.session.document.rename_track(track, new).map_err(Refused::said)
-            }
-            address => {
-                let Some((section, old)) =
-                    renamed_item(&address, &self.session.document).filter(|(_, old)| old != new)
-                else {
-                    return Ok(());
-                };
-                let document = &mut self.session.document;
-                document.rename_named(section, &old, new).map_err(Refused::said)?;
-                let renames = Renames::one(section, &old, new);
-                self.trail.pages_mut().for_each(|visit| visit.address.follow_renames(&renames));
-                Ok(())
-            }
+        let Some(item) = renamed_item(self.page_address(), &self.session.document) else {
+            return Ok(());
+        };
+        if !self.session.document.rename(&item, new)? {
+            return Ok(());
         }
+        if let ListedItem::Named { section, name } = &item {
+            let renames = Renames::one(section, name, new);
+            self.trail.pages_mut().for_each(|visit| visit.address.follow_renames(&renames));
+        }
+        Ok(())
     }
 }
 
-/// The section of the set a page's object is an item of, and its name, the set's page's the current song's; none for a
-/// page of no such item.
-fn renamed_item(address: &UiPageAddress, document: &Document) -> Option<(&'static str, String)> {
+/// The item a page stands for: a scene, a track, the set's page's current song, a scale or a pattern; none for a page
+/// of no such item.
+fn renamed_item(address: &UiPageAddress, document: &Document) -> Option<ListedItem> {
+    let named = |section, name: &String| ListedItem::Named { section, name: name.clone() };
     match address {
-        UiPageAddress::SetFile => {
-            Some((SetSectionWords::SONGS, document.current_song_name().to_string()))
-        }
+        UiPageAddress::Scene { scene } => Some(ListedItem::Scene(*scene)),
+        UiPageAddress::Track { track } => Some(ListedItem::Track(*track)),
+        UiPageAddress::SetFile => Some(ListedItem::song(document.current_song_name())),
         UiPageAddress::Item { mode: UiModeId::Scales, name } => {
-            Some((SetSectionWords::SCALES, name.clone()))
+            Some(named(SetSectionWords::SCALES, name))
         }
         UiPageAddress::Item { mode: UiModeId::Patterns, name } => {
-            Some((SetSectionWords::PATTERNS, name.clone()))
+            Some(named(SetSectionWords::PATTERNS, name))
         }
         _ => None,
     }
@@ -402,17 +384,5 @@ pub(in crate::window) fn refusal_text(refusal: &Refused) -> String {
             &[(fill::TITLE, title.into()), (fill::TEXT, lines.as_str().into())],
         ),
         None => lines,
-    }
-}
-
-/// The text UI's prompt that renames a page's object; none for a page that names nothing.
-fn rename_prompt(address: &UiPageAddress) -> Option<&'static str> {
-    match address {
-        UiPageAddress::Track { .. } => Some(MSG_RENAME_TRACK_PROMPT),
-        UiPageAddress::Scene { .. } => Some(MSG_RENAME_SCENE_PROMPT),
-        UiPageAddress::SetFile => Some(MSG_RENAME_SONG_PROMPT),
-        UiPageAddress::Item { mode: UiModeId::Scales, .. } => Some(MSG_RENAME_SCALE_PROMPT),
-        UiPageAddress::Item { mode: UiModeId::Patterns, .. } => Some(MSG_RENAME_PATTERN_PROMPT),
-        _ => None,
     }
 }

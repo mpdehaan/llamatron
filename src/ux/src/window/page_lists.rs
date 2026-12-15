@@ -104,7 +104,7 @@ impl UiWindow {
             return self.ask_choice(question, MSG_ADD_PATTERN_TITLE, names);
         }
         let word = document.song().track_own_name(track);
-        let suggested = document.new_name(SetSectionWords::PATTERNS, &word);
+        let suggested = document.setlist().new_name(SetSectionWords::PATTERNS, &word);
         let question = UiQuestion::NewClipPattern { scene, track };
         let asked = UiConfirmation::of_question(question, MSG_NEW_PATTERN_PROMPT, Vec::new());
         self.confirm(asked.with_text(suggested));

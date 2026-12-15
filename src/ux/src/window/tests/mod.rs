@@ -903,10 +903,10 @@ fn listen_and_stop_stand_under_every_page_listened_to_and_listen_and_stop() {
             clips.push(UiPageAddress::Clip { track: *track, scene: held.id() });
         }
     }
-    let patterns = window.session.document.names_of(SetSectionWords::PATTERNS);
+    let patterns = window.session.document.setlist().names_of(SetSectionWords::PATTERNS);
     let patterns =
         patterns.into_iter().map(|name| UiPageAddress::Item { mode: UiModeId::Patterns, name });
-    let scales = window.session.document.names_of(SetSectionWords::SCALES);
+    let scales = window.session.document.setlist().names_of(SetSectionWords::SCALES);
     let scales =
         scales.into_iter().map(|name| UiPageAddress::Item { mode: UiModeId::Scales, name });
     let sides = tracks.iter().map(|track| UiPageAddress::Track { track: *track });
@@ -940,7 +940,7 @@ fn listen_and_stop_stand_under_every_page_listened_to_and_listen_and_stop() {
 #[test]
 fn the_light_report_says_the_step_of_the_pattern_shown_that_plays() {
     let mut window = test_window();
-    let pattern = window.session.document.names_of(SetSectionWords::PATTERNS);
+    let pattern = window.session.document.setlist().names_of(SetSectionWords::PATTERNS);
     let pattern = pattern.into_iter().next().expect("the tests' set has a pattern");
     assert!(window.open(UiPageAddress::Item { mode: UiModeId::Patterns, name: pattern }));
     assert_eq!(window.lights().playing_step, None, "nothing plays");
@@ -1078,7 +1078,7 @@ fn left_from_the_glass_lands_in_the_sidebar_never_on_the_mode_keys() {
 #[test]
 fn left_from_a_field_lands_on_a_row_of_a_mode_just_chosen_and_the_page_stays() {
     let mut window = test_window();
-    let scale = window.session.document.names_of(SetSectionWords::SCALES).remove(0);
+    let scale = window.session.document.setlist().names_of(SetSectionWords::SCALES).remove(0);
     let page = UiPageAddress::Item { mode: UiModeId::Scales, name: scale };
     assert!(window.open(page.clone()));
     click_mode(&mut window, UiModeId::Patterns);
@@ -1114,7 +1114,7 @@ fn button_cursor(window: &mut UiWindow) -> Option<UiActionId> {
 #[test]
 fn down_from_a_pages_last_row_reaches_its_buttons_and_enter_presses_them() {
     let mut window = test_window();
-    let scale = window.session.document.names_of(SetSectionWords::SCALES).remove(0);
+    let scale = window.session.document.setlist().names_of(SetSectionWords::SCALES).remove(0);
     let scale = UiPageAddress::Item { mode: UiModeId::Scales, name: scale };
     let side = UiPageAddress::Track { track: track_id(&window, TEST_TRACK) };
     for address in [scale, side] {

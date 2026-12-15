@@ -5,6 +5,7 @@
 //! goes on to do: the row chosen, or YES with the text typed in the box.
 
 use llamatron_core::editing::word::ClosedSet as _;
+use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::addresses::sound_resets::SoundReset;
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::objects::choices::step_direction::StepDirection;
@@ -25,8 +26,8 @@ use crate::window::page_lists::UiAddedPattern;
 use crate::window::UiWindow;
 
 /// A question an edit asks, with what it acts on: how a copy of a scene or a track pasted copies its patterns, whether a track
-/// added among the drums is a drum or a kit (and its place), a new clip's pattern, a deletion, Fracture, a track's
-/// or a scene's new name, a pattern's whole's edits, a new song's name, and Save's questions before a copy and before
+/// added among the drums is a drum or a kit (and its place), a new clip's pattern, the deletion of an item a list
+/// shows or of a clip, Fracture, an item's new name, a pattern's whole's edits, a new song's name, and Save's questions before a copy and before
 /// writing over a file changed elsewhere, Reset part's before it puts a part of a sound back, and a pattern's step's row's
 /// number, length or statement's part, its entry size and a kit's lane's number.
 #[derive(Clone, Debug, PartialEq)]
@@ -35,12 +36,10 @@ pub enum UiQuestion {
     PasteTrackCopy(TrackId),
     DrumKind(Option<usize>),
     ClipPattern { scene: usize, track: TrackId, after: UiAfterPattern },
-    DeleteScene(usize),
-    DeleteTrack(TrackId),
+    Delete(ListedItem),
     DeleteClip { scene: usize, track: TrackId },
     Fracture,
-    RenameTrack(TrackId),
-    RenameScene(usize),
+    Rename(ListedItem),
     Size(String),
     Shorten { name: String, steps: i64 },
     Munge(WholePattern),
@@ -82,12 +81,11 @@ impl UiQuestion {
             UiQuestion::PasteSceneCopy(_) | UiQuestion::PasteTrackCopy(_) => ActionTitle::PASTE,
             UiQuestion::DrumKind(_) => ActionTitle::ADD_TRACK,
             UiQuestion::ClipPattern { .. } => ActionTitle::ADD_CLIP,
-            UiQuestion::DeleteScene(_)
-            | UiQuestion::DeleteTrack(_)
-            | UiQuestion::DeleteClip { .. } => ActionTitle::DELETE,
+            UiQuestion::Delete(_) | UiQuestion::DeleteClip { .. } => ActionTitle::DELETE,
             UiQuestion::Fracture => ActionTitle::FRACTURE,
-            UiQuestion::RenameTrack(_) => ActionTitle::RENAME_TRACK,
-            UiQuestion::RenameScene(_) => ActionTitle::RENAME_SCENE,
+            UiQuestion::Rename(ListedItem::Track(_)) => ActionTitle::RENAME_TRACK,
+            UiQuestion::Rename(ListedItem::Scene(_)) => ActionTitle::RENAME_SCENE,
+            UiQuestion::Rename(ListedItem::Named { .. }) => ActionTitle::RENAME,
             UiQuestion::Size(_) | UiQuestion::Shorten { .. } => ActionTitle::SIZE,
             UiQuestion::Munge(_)
             | UiQuestion::MungeNumber { .. }
@@ -137,18 +135,12 @@ impl UiWindow {
             (UiQuestion::ClipPattern { scene, track, after }, UiReply::Row(row)) => {
                 self.add_clip(ArrangeCell { scene, track }, *row, after);
             }
-            (UiQuestion::DeleteScene(scene), UiReply::Yes(_)) => self.delete_scene(scene),
-            (UiQuestion::DeleteTrack(track), UiReply::Yes(_)) => self.delete_track(track),
+            (UiQuestion::Delete(item), UiReply::Yes(_)) => self.delete_item(&item),
             (UiQuestion::DeleteClip { scene, track }, UiReply::Yes(_)) => {
                 self.delete_clip(scene, track);
             }
             (UiQuestion::Fracture, UiReply::Yes(_)) => self.fracture(),
-            (UiQuestion::RenameTrack(track), UiReply::Yes(new)) => {
-                self.rename_track(track, new.trim());
-            }
-            (UiQuestion::RenameScene(scene), UiReply::Yes(new)) => {
-                self.rename_scene(scene, new.trim());
-            }
+            (UiQuestion::Rename(item), UiReply::Yes(new)) => self.rename_item(&item, new.trim()),
             (UiQuestion::NewSong, UiReply::Yes(name)) => self.add_named_song(name.trim()),
             (UiQuestion::SaveCopy, UiReply::Yes(_)) => self.ask_save_as(),
             (UiQuestion::Overwrite, UiReply::Yes(_)) => self.write_in_place(),

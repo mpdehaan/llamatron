@@ -8,6 +8,7 @@
 
 mod generator_order;
 mod list_actions;
+mod names;
 pub mod new_set;
 pub(crate) mod settings;
 pub mod shown;
@@ -462,7 +463,6 @@ impl Setlist {
             .collect()
     }
 
-    /// Moves every pattern of a group into the group under its new name.
     /// Renames a track of a song, refused where the name is empty or too long; the patterns grouped under its old name
     /// move to a group of the new name, unless another track of the song keeps the old name or a group has the new one.
     pub fn rename_track(
@@ -487,6 +487,7 @@ impl Setlist {
         Ok(())
     }
 
+    /// Moves every pattern of a group into the group under its new name.
     pub fn rename_pattern_group(&mut self, old: &str, new: &str) {
         for item in self.items_mut(SetSectionWords::PATTERNS) {
             if let Item::Pattern(pattern) = item {

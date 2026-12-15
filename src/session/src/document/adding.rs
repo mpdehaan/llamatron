@@ -69,7 +69,7 @@ impl Document {
     /// Adds a new song at the default tempo, in the set's first scale where it has one, with a main track and a first
     /// scene, and turns to it.
     pub fn add_song(&mut self, name: &str) -> Result<(), String> {
-        let scale = self.names_of(SetSectionWords::SCALES).first().cloned();
+        let scale = self.setlist().names_of(SetSectionWords::SCALES).first().cloned();
         let instrument = Instrument::starting(TrackType::Normal);
         let scene = named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, FIRST_NUMBER.into())]);
         let mut song = Song::blank(&scene);

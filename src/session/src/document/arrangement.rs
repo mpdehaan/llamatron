@@ -1,11 +1,12 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Changes the scenes and tracks of the current song, as Arrange's edits make them, and words the questions and
-//! refusals of their deletions for every front end.
+//! Changes the scenes and tracks of the current song, as Arrange's edits make them.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::value_error::ValueError;
+use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::fluidsynth_tracks::fluidsynth_full;
@@ -16,12 +17,11 @@ use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::song::{NewTrack, Song};
 use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_model::objects::{clip, scene, track};
+use llamatron_model::objects::{scene, track};
 use llamatron_strings::labels::MSG_COPY_PATTERNS_CHOICES;
 use llamatron_strings::{errors, messages, names};
 
 use crate::document::Document;
-use crate::prelude::*;
 
 /// What a copied scene's or track's clips play: the same patterns as the original's, or copies of their own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -38,13 +38,6 @@ impl CopiedPatterns {
     pub fn label(self) -> &'static str {
         MSG_COPY_PATTERNS_CHOICES[self as usize]
     }
-}
-
-/// The question asked before a deletion, and the lines under it saying what else goes.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct DeleteQuestion {
-    pub question: String,
-    pub lines: Vec<String>,
 }
 
 /// What is on Arrange's clipboard: a scene cut with its clips, a track cut with its clip in each scene by the scene's
@@ -99,14 +92,6 @@ impl Document {
         added
     }
 
-    /// Copies a scene to just after it, its clips playing the same patterns or copies of their own.
-    pub fn copy_scene(&mut self, index: usize, copies: CopiedPatterns) -> Result<(), String> {
-        let Some(scene) = self.song().scenes().get(index).cloned() else {
-            return Ok(());
-        };
-        self.paste_scene_copy(index, &scene, copies).map(|_| ())
-    }
-
     /// Puts a copy of a scene just after the scene at a place, under a name of its own, its clips playing the same
     /// patterns or copies of their own; the place it lands.
     pub fn paste_scene_copy(
@@ -146,21 +131,13 @@ impl Document {
 
     /// Why a scene cannot be deleted, as the dialog saying so words it: it is the song's last, or it has clips while
     /// the song plays; none where it can be.
-    pub fn scene_refusal(&self, index: usize, is_playing: bool) -> Option<&'static str> {
+    pub(super) fn scene_refusal(&self, index: usize, is_playing: bool) -> Option<&'static str> {
         let scenes = self.song().scenes();
         if scenes.len() <= 1 {
             return Some(errors::ERR_LAST_SCENE_SHOWN);
         }
         let has_clips = scenes.get(index).is_some_and(|scene| !scene.clip_slots().is_empty());
         (has_clips && is_playing).then_some(errors::ERR_SCENE_PLAYING_SHOWN)
-    }
-
-    /// The question asked before deleting a scene, saying how many clips go with it.
-    pub fn scene_deletion(&self, index: usize) -> DeleteQuestion {
-        let name = self.song().scene_name(index);
-        let question = named(messages::MSG_DELETE_SCENE_QUESTION, &[(fill::NAME, name.into())]);
-        let count = self.song().scenes().get(index).map_or(0, |scene| scene.clip_slots().len());
-        DeleteQuestion { question, lines: also_deleted(count) }
     }
 
     /// Takes a scene out with its clips, to be pasted; refused as a deletion is, and none where the song has no scene
@@ -173,9 +150,11 @@ impl Document {
         if let Some(refusal) = self.scene_refusal(index, is_playing) {
             return Err(refusal.to_string());
         }
-        let scene = self.song().scenes().get(index).cloned();
-        self.remove_scene(index);
-        Ok(scene.map(ArrangeItem::Scene))
+        let Some(scene) = self.song().scenes().get(index).cloned() else {
+            return Ok(None);
+        };
+        self.delete(&ListedItem::Scene(scene.id())).map_err(|refused| refused.lines.concat())?;
+        Ok(Some(ArrangeItem::Scene(scene)))
     }
 
     /// Puts a scene cut back just after the scene at a place; the place it lands.
@@ -198,13 +177,8 @@ impl Document {
         let Some(item) = self.track_item(id) else {
             return Ok(None);
         };
-        self.delete_track(id);
+        self.delete(&ListedItem::Track(id)).map_err(|refused| refused.lines.concat())?;
         Ok(Some(item))
-    }
-
-    /// Takes a track out with its clips, as `Song::remove_track` does.
-    pub fn delete_track(&mut self, id: TrackId) {
-        self.change_song(|song| song.remove_track(id));
     }
 
     /// Puts a track cut back, with its clips, just after another of its kind in the file's order; refused, nothing
@@ -232,13 +206,29 @@ impl Document {
         Ok(pasted)
     }
 
-    pub fn remove_scene(&mut self, index: usize) {
-        self.change_song(|song| song.remove_scene(index));
+    /// Moves a track or a scene to the place of another of its kind, as one dragged onto another's header takes its
+    /// place; refused, nothing moved, for a track among tracks of the other kind. Whether the two are scenes of the song
+    /// or tracks, which alone move.
+    pub fn move_onto(&mut self, item: &ListedItem, onto: &ListedItem) -> Result<bool, Refused> {
+        match (item, onto) {
+            (ListedItem::Scene(from), ListedItem::Scene(to)) => {
+                let song = self.song();
+                let (Some(from), Some(to)) = (song.scene_index(*from), song.scene_index(*to))
+                else {
+                    return Ok(false);
+                };
+                self.move_scene_to(from, to);
+                Ok(true)
+            }
+            (ListedItem::Track(from), ListedItem::Track(to)) => {
+                self.move_track_onto(*from, *to).map(|()| true).map_err(Refused::said)
+            }
+            _ => Ok(false),
+        }
     }
 
-    /// Moves a scene from one place to another, the scenes between closing up behind it, as a scene dragged onto
-    /// another's header takes its place.
-    pub fn move_scene_to(&mut self, from: usize, to: usize) {
+    /// Moves a scene from one place to another, the scenes between closing up behind it.
+    fn move_scene_to(&mut self, from: usize, to: usize) {
         self.change_song(|song| {
             let mut at = from;
             while at != to {
@@ -283,32 +273,10 @@ impl Document {
         self.song().tracks().iter().map(Track::name).collect()
     }
 
-    /// Renames a track of the song, as `Setlist::rename_track` does.
-    pub fn rename_track(&mut self, id: TrackId, new: &str) -> Result<(), String> {
-        let song = self.current_song_name().to_string();
-        let mut changed = self.setlist().clone();
-        changed.rename_track(&song, id, new).map_err(ValueError::into_message)?;
-        self.change_set(|setlist| *setlist = changed);
-        Ok(())
-    }
-
     /// The place in the file's order just after a track.
     pub fn place_after_track(&self, track: TrackId) -> Option<usize> {
         let tracks = self.song().tracks();
         tracks.iter().position(|each| each.id() == track).map(|at| at + 1)
-    }
-
-    /// Copies a track right after it under a name counted up from its own, its clips playing the same patterns or
-    /// copies of their own; the copy's instrument is switched off where FluidSynth has no channel left for it.
-    pub fn copy_track(
-        &mut self,
-        id: TrackId,
-        copies: CopiedPatterns,
-    ) -> Result<CopiedTrack, String> {
-        let name = copy_name(&self.song().track_own_name(id), &self.track_names());
-        let mut copy = None;
-        self.change_song(|song| copy = song.copy_track(id, &name));
-        self.finish_track_copy(copy.unwrap_or_default(), copies)
     }
 
     /// Puts a copy of a track, with its clips, just after another of its kind, under a name of its own, its clips
@@ -361,35 +329,18 @@ impl Document {
 
     /// Why a track cannot be deleted, as the dialog saying so words it: it has clips while the song plays; none where it
     /// can be.
-    pub fn track_refusal(&self, id: TrackId, is_playing: bool) -> Option<&'static str> {
+    pub(super) fn track_refusal(&self, id: TrackId, is_playing: bool) -> Option<&'static str> {
         (self.track_clip_count(id) > 0 && is_playing).then_some(errors::ERR_TRACK_PLAYING_SHOWN)
     }
 
-    /// The question asked before deleting a track, saying how many clips go with it and how many clips stop grabbing it.
-    pub fn track_deletion(&self, id: TrackId) -> DeleteQuestion {
-        let name = self.song().track_name(id);
-        let question = named(messages::MSG_DELETE_TRACK_QUESTION, &[(fill::NAME, name.into())]);
-        let mut lines = also_deleted(self.track_clip_count(id));
-        let grabbing = self
-            .song()
-            .scenes()
-            .iter()
-            .flat_map(|scene| scene.clip_slots())
-            .filter(|(_, clip)| clip.own(&clip::GRAB_TRACK) == Some(id))
-            .count();
-        if grabbing > 0 {
-            lines.push(named(messages::MSG_GRABBERS_STOP, &[(fill::COUNT, grabbing.into())]));
-        }
-        DeleteQuestion { question, lines }
-    }
-
-    fn track_clip_count(&self, id: TrackId) -> usize {
+    /// How many scenes hold a clip of a track.
+    pub(super) fn track_clip_count(&self, id: TrackId) -> usize {
         self.song().scenes().iter().filter(|scene| scene.clip_slot(id).is_some()).count()
     }
 
     /// Moves a track cut to just after another of its kind in the file's order; refused, nothing moved, for a track of
     /// the other kind.
-    pub fn move_track_after(&mut self, id: TrackId, after: TrackId) -> Result<(), String> {
+    fn move_track_after(&mut self, id: TrackId, after: TrackId) -> Result<(), String> {
         self.refuse_other_kind(id, after)?;
         if id == after {
             return Ok(());
@@ -407,7 +358,7 @@ impl Document {
 
     /// Moves a track to the place of another of its kind in the file's order, as a track dragged onto another's header
     /// takes its place; refused, nothing moved, for a track of the other kind.
-    pub fn move_track_onto(&mut self, id: TrackId, onto: TrackId) -> Result<(), String> {
+    fn move_track_onto(&mut self, id: TrackId, onto: TrackId) -> Result<(), String> {
         let tracks = self.song().track_ids();
         let place = |wanted: TrackId| tracks.iter().position(|each| *each == wanted);
         if place(id) <= place(onto) {
@@ -449,12 +400,4 @@ impl Document {
             }
         });
     }
-}
-
-/// The line saying how many clips a deletion takes with it; none where it takes none.
-fn also_deleted(count: usize) -> Vec<String> {
-    (count > 0)
-        .then(|| named(messages::MSG_ALSO_DELETES_CLIPS, &[(fill::COUNT, count.into())]))
-        .into_iter()
-        .collect()
 }

@@ -1,107 +1,56 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Renames, copies, deletes, moves and sorts anything that has a name. The section says what kind
-//! of thing it is, and the current song's tracks count as one.
+//! Renames, copies and deletes an item a list shows, through the model's one Rename, Copy and Delete, the current song
+//! following its own rename and deletion.
 
-use llamatron_core::editing::listing::{ListActionKind, ListActionRequest};
+use llamatron_core::editing::listing::ListActionKind;
+use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::value_error::ValueError;
-use llamatron_math::rational::Rational;
+use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
-use llamatron_model::objects::groove::factory::FACTORY_GROOVES;
-use llamatron_model::objects::groove::Groove;
-use llamatron_model::objects::naming::{copy_name, name_refusal, new_name, MAX_NAME_LENGTH};
-use llamatron_model::objects::setlist::{generator_sections, Item, Setlist};
+use llamatron_model::objects::setlist::Setlist;
 
 use crate::document::Document;
 
 impl Document {
-    pub fn names_of(&self, section: &str) -> Vec<String> {
-        let own: Vec<String> =
-            self.setlist().items(section).iter().map(|(name, _)| name.clone()).collect();
-        if section != SetSectionWords::GROOVES {
-            return own;
+    /// Renames an item, refused, nothing changed, where the model refuses the name; whether it changed, which it does
+    /// not where the name is its own already.
+    pub fn rename(&mut self, item: &ListedItem, new: &str) -> Result<bool, Refused> {
+        if item.own_name(self.scope()).as_deref() == Some(new) {
+            return Ok(false);
         }
-        let mut names: Vec<String> =
-            FACTORY_GROOVES.iter().map(|(name, ..)| name.to_string()).collect();
-        names.extend(own);
-        names
-    }
-
-    /// Generators share their names.
-    pub fn names_taken(&self, section: &str) -> Vec<String> {
-        if !is_generator_section(section) {
-            return self.names_of(section);
-        }
-        let mut names: Vec<String> = Vec::new();
-        for each in generator_sections() {
-            names.extend(self.names_of(each));
-        }
-        names
-    }
-
-    pub fn new_name(&self, section: &str, word: &str) -> String {
-        new_name(word, &self.names_taken(section))
-    }
-
-    /// Renames an item of a section, refused where the new name is empty or another item's.
-    pub fn rename_named(&mut self, section: &str, old: &str, new: &str) -> Result<(), String> {
-        let mut taken = self.names_taken(section);
-        taken.retain(|each| each != old);
-        let most = usize::try_from(MAX_NAME_LENGTH).unwrap_or_default();
-        if let Some(refusal) = name_refusal(new, most, &taken) {
-            return Err(refusal);
-        }
-        let song = self.current_song_name().to_string();
-        self.perform(section, ListActionRequest::Rename { name: old, new })?;
-        if section == SetSectionWords::SONGS && song == old {
+        let is_current = *item == ListedItem::song(self.current_song_name());
+        self.change_set_in(|scope| item.rename(scope, new))?;
+        if is_current {
             self.select_song(new);
         }
-        Ok(())
+        Ok(true)
     }
 
+    /// Copies an item of a section a list shows under a name made from its own; the copy's name.
     pub fn copy_named(&mut self, section: &str, name: &str) -> Result<String, String> {
-        let new = copy_name(name, &self.names_taken(section));
-        if let (SetSectionWords::GROOVES, Some((_, cells, length))) =
-            (section, FACTORY_GROOVES.iter().find(|(each, ..)| *each == name))
-        {
-            let cell_length = Rational::new(length.0, length.1);
-            let groove = Groove::of_cells(cells, cell_length).map_err(ValueError::into_message)?;
-            self.add_item(SetSectionWords::GROOVES, &new, Item::Groove(groove))?;
-        } else {
-            self.perform(section, ListActionRequest::Copy { name, new: &new })?;
-        }
-        Ok(new)
-    }
-
-    /// The caller has checked that nothing uses the item. Refuses what the set refuses, such as deleting the last song.
-    pub fn delete_named(&mut self, section: &str, name: &str) -> Result<(), String> {
-        let song = self.current_song_name().to_string();
-        let before = self.names_of(section);
-
-        self.perform(section, ListActionRequest::Delete { name })?;
-        if section == SetSectionWords::SONGS && song == name {
-            let index = before.iter().position(|each| each == name).unwrap_or(0).saturating_sub(1);
-            let names = self.names_of(SetSectionWords::SONGS);
-            if let Some(chosen) = names.get(index.min(names.len().saturating_sub(1))) {
-                let chosen = chosen.clone();
-                self.select_song(&chosen);
-            }
-        }
-        Ok(())
-    }
-
-    pub fn sort_named(&mut self, section: &str) -> Result<(), String> {
-        if section != SetSectionWords::TRACKS {
-            return self.perform(section, ListActionRequest::Sort).map(|_| ());
-        }
-        let song = self.current_song_name().to_string();
-        self.change_set(|setlist| {
-            if let Some(song) = setlist.song_mut(&song) {
-                song.sort_tracks();
-            }
+        let mut copy = Ok(String::new());
+        self.change_set_where(|setlist| {
+            copy = setlist.copy_listed(section, name);
+            copy.is_ok()
         });
+        copy.map_err(ValueError::into_message)
+    }
+
+    /// Deletes an item, which the caller has asked about; the current song, deleted, gives way to the one before it.
+    pub fn delete(&mut self, item: &ListedItem) -> Result<(), Refused> {
+        let songs = self.setlist().names_of(SetSectionWords::SONGS);
+        let current = songs.iter().position(|each| *each == self.current_song_name());
+        let is_current = *item == ListedItem::song(self.current_song_name());
+        self.change_set_in(|scope| item.delete(scope))?;
+        if let Some(at) = current.filter(|_| is_current) {
+            let songs = self.setlist().names_of(SetSectionWords::SONGS);
+            if let Some(chosen) = songs.get(at.saturating_sub(1).min(songs.len().saturating_sub(1)))
+            {
+                self.select_song(chosen);
+            }
+        }
         Ok(())
     }
 
@@ -109,7 +58,7 @@ impl Document {
     /// groove, and the rest only to an item the set holds.
     pub fn actions_on(&self, section: &str, name: &str) -> Vec<ListActionKind> {
         let is_held = self.setlist().item(section, name).is_some();
-        let is_shown = is_held || self.names_of(section).iter().any(|each| each == name);
+        let is_shown = is_held || self.setlist().names_of(section).iter().any(|each| each == name);
         let offered = |kind: &ListActionKind| match kind {
             ListActionKind::Add => false,
             ListActionKind::Copy => is_shown,
@@ -117,19 +66,4 @@ impl Document {
         };
         Setlist::actions(section).iter().map(|action| action.kind).filter(offered).collect()
     }
-
-    /// Does an action on a section of the set, which is marked changed only where it changed; the set's refusal's text
-    /// where it refuses.
-    fn perform(&mut self, section: &str, request: ListActionRequest<'_>) -> Result<bool, String> {
-        let mut outcome = Ok(false);
-        self.change_set_where(|setlist| {
-            outcome = setlist.perform(section, request);
-            outcome == Ok(true)
-        });
-        outcome.map_err(ValueError::into_message)
-    }
-}
-
-fn is_generator_section(section: &str) -> bool {
-    GENERATOR_REGISTRY.iter().any(|entry| entry.section == section)
 }
