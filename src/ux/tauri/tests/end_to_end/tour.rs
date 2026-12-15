@@ -75,8 +75,14 @@ fn kind_of(opened: &UiStopReport) -> String {
 impl UiTour {
     /// The headless page started on Arrange, its boot skipped, its first stop the baseline, its picture saved.
     fn start() -> UiTour {
+        UiTour::start_after(boot::skip_the_boot)
+    }
+
+    /// The headless page started on Arrange once its boot has played as a walk of it plays it, its first stop the
+    /// baseline, its picture saved.
+    fn start_after(boot: fn(&mut UiPageDoor)) -> UiTour {
         let mut door = UiPageDoor::headless();
-        boot::skip_the_boot(&mut door);
+        boot(&mut door);
         let first: UiStopReport = door.ask(&UiDoorStep::Stop);
         let (baseline, problems) = UiBaseline::of(&first);
         let place = ARRANGE.to_string();
@@ -86,6 +92,11 @@ impl UiTour {
         fs::create_dir_all(from_crate(PICTURES)).expect("the pictures' folder is made");
         tour.stop();
         tour
+    }
+
+    /// The door the tour walks through, for a walk of the box's power.
+    pub(crate) fn door(&mut self) -> &mut UiPageDoor {
+        &mut self.door
     }
 
     /// Every control the page shows reached by the arrows from where its cursor opened, and the cursor led back there.
@@ -310,13 +321,23 @@ fn every_main_path_opens_moves_between_and_leaves_pages() {
     tour.finish();
 }
 
+/// The boot the window starts with, pictured at each stage and then left alone on a second page, ends in the window;
+/// the power button then switches the box off for good, nothing waking it.
+#[test]
+fn the_boot_plays_into_the_window_and_the_power_button_switches_the_box_off_for_good() {
+    let timed = UiTour::start_after(boot::the_boot_left_alone_plays_smoothly_into_the_window);
+    timed.finish();
+    let mut tour = UiTour::start_after(boot::the_boot_plays_each_stage_into_the_window);
+    let cell = crate::test_arrange().tracks().next().map(|track| track.name.clone());
+    boot::the_power_button_switches_the_box_off_for_good(&mut tour, &cell.unwrap_or_default());
+    tour.finish();
+}
+
 // The tour runs as four, each on a headless page of its own, side by side.
 #[test]
 fn a_tour_of_arrange_keeps_every_rule_of_the_window_at_every_stop() {
     let mut tour = UiTour::start();
     tour.save_picture(ARRANGE);
-    boot::the_boot_and_the_shutdown_play_to_their_ends(&mut tour);
-    boot::the_boot_left_alone_plays_smoothly_into_the_window(&mut tour);
     tour.reach();
     arrange::a_scene_dragged_onto_another_takes_its_place(&mut tour);
     arrange::every_name_carries_its_whole_and_one_too_long_ends_in_a_cut(&mut tour);

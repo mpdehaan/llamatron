@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The window's own actions, on every page: the program's (About, F3, opening Help on its About tab; Quit; and Power,
-//! which turns the box's look off and on); the
+//! which turns the box off and quits); the
 //! set's (Open…, Save, and each kind of file the tracker's export offers, in its order and words; the gear opening and
 //! closing the set's File/Global page, Export's dialog of those kinds,
 //! the Song wizard, the current song's settings page and the dropdown of the set's songs); the song page's Save and Save
@@ -62,7 +62,7 @@ pub static ACTIONS: [UiUserAction; 40] = [
         Vec::new()
     }),
     UiUserAction::new(UiActionId::Power, ActionTitle::POWER, &[]).doing(|window, _| {
-        window.switch_power();
+        window.power_off();
         Vec::new()
     }),
     UiUserAction::new(UiActionId::Quit, PageName::QUIT, &[]).doing(|window, _| {

@@ -216,8 +216,8 @@ impl UiWindow {
     /// What an input does, and the requests its action makes of the engine itself.
     fn perform_input(&mut self, input: UiUserInput) -> Vec<UiEngineRequest> {
         if self.is_off {
-            if is_power_on(&input) {
-                self.switch_power();
+            if input == UiUserInput::Closing {
+                self.quit();
             }
             return Vec::new();
         }
@@ -574,9 +574,15 @@ impl UiWindow {
         }
     }
 
-    /// The box's look switched off, or back on, the page playing its boot again; nothing else changes.
-    pub(crate) fn switch_power(&mut self) {
-        self.is_off = !self.is_off;
+    /// The power button: the program quits, as Quit does, asking first where the set has unsaved changes; with nothing
+    /// to ask, the box switches off, the page plays its shutdown, and the program quits as the page closes, nothing
+    /// switching it back on.
+    pub(crate) fn power_off(&mut self) {
+        if self.session.document.is_dirty() {
+            self.quit();
+        } else {
+            self.is_off = true;
+        }
     }
 
     pub(crate) fn has_subwindow(&self) -> bool {
@@ -1248,18 +1254,6 @@ impl UiWindow {
         }
         Ok(window)
     }
-}
-
-/// Whether an input switches a box that is off back on: any key, any click, or a button or menu item chosen, so that
-/// no one is left before a dark window.
-fn is_power_on(input: &UiUserInput) -> bool {
-    matches!(
-        input,
-        UiUserInput::Key(_)
-            | UiUserInput::Action(_)
-            | UiUserInput::Pointer(_)
-            | UiUserInput::Region(_)
-    )
 }
 
 /// A region's description where it differs from the one last described, which it then becomes.

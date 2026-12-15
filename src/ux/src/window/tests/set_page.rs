@@ -217,7 +217,7 @@ fn quit_asks_first_where_the_set_has_unsaved_changes_and_saves_then_quits_when_a
     let renamed = window.session.document.rename_named(SetSectionWords::SONGS, &song, NEW_SONG);
     renamed.expect("the song is renamed");
     window.session.document.record_edit();
-    for input in [choose(UiActionId::Quit), UiUserInput::Closing] {
+    for input in [choose(UiActionId::Quit), UiUserInput::Closing, choose(UiActionId::Power)] {
         assert_eq!(window.perform(input), Vec::new(), "unsaved changes ask first");
         let rows = match &window.subwindow {
             UiSubwindowDescription::Open { title, .. } => Some(title.clone()),

@@ -25,7 +25,7 @@ use crate::testing::constants::{
     TEST_SCENE, TEST_SET, TEST_TRACK, WINDOW_TESTS_FOLDER, WIZARD_SEED, WIZARD_SET,
 };
 use crate::testing::live_pages::with_every_generator;
-use crate::testing::{click_on, test_window};
+use crate::testing::{click_inputs, click_on, test_window};
 use crate::window::engine_request::UiFileChoice;
 use crate::window::input::{UiChosenAction, UiKeyStroke, UiModifiers};
 
@@ -201,23 +201,29 @@ fn up_from_the_pages_top_gives_the_keys_to_the_top_bar_where_the_arrows_move_alo
     );
 }
 
+/// The power button switches a set with no unsaved changes off and asks the program to quit as the page closes after
+/// its shutdown, never to start again: no key, click, button or second press switches it back on (the user,
+/// 2026-12-14, where any of them restarted it). A set with unsaved changes asks first, as Quit does (set_page.rs).
 #[test]
-fn the_power_button_switches_the_box_off_and_any_key_or_click_back_on_changing_nothing_else() {
+fn the_power_button_switches_the_box_off_for_good_and_the_program_quits() {
     let mut window = test_window();
     window.perform(key("ArrowDown"));
-    let before = window.description();
     let place = window.describe_page();
-    window.perform(choose(UiActionId::Power));
+    assert_eq!(window.perform(choose(UiActionId::Power)), Vec::new(), "the shutdown plays first");
     assert!(top_bar(&mut window).is_off);
-    window.perform(key("ArrowDown"));
-    assert_eq!(window.describe_page(), place, "a key only switches the box on");
-    assert!(!top_bar(&mut window).is_off);
-    window.perform(choose(UiActionId::Power));
-    window.perform(choose(UiActionId::KeysList));
-    assert!(!top_bar(&mut window).is_off, "a click on any button switches the box on");
-    assert!(!window.has_subwindow(), "and does nothing else");
-    let after = window.description();
-    assert_eq!((after.page, after.sidebar), (None, None), "{before:?}");
+    let target = window.describe_page().places().first().map(|(target, _)| *target);
+    let mut wakes = vec![key("ArrowDown"), key("Enter"), choose(UiActionId::Power)];
+    wakes.extend(target.into_iter().flat_map(|target| click_inputs(target, UiClickCount::Single)));
+    for input in wakes {
+        assert_eq!(window.perform(input.clone()), Vec::new(), "{input:?} asks nothing");
+        assert!(top_bar(&mut window).is_off, "{input:?} switches the box back on");
+    }
+    assert_eq!(window.describe_page(), place, "nothing else changes while it is off");
+    assert_eq!(
+        window.perform(UiUserInput::Closing),
+        [UiEngineRequest::Quit],
+        "the page closing quits"
+    );
 }
 
 #[test]

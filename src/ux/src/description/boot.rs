@@ -124,7 +124,7 @@ fn splash_frame(time: u32) -> Vec<Vec<u8>> {
     levels.iter().map(|row| row.iter().map(step).collect()).collect()
 }
 
-/// What the page plays as the window turns on, and as its power button switches it off and on: the stages' times, the
+/// What the page plays as the window turns on, and as its power button switches it off: the stages' times, the
 /// shutdown's, and the splash's frames.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]

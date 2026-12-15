@@ -11,9 +11,9 @@
 // glass's dots light the title screen, the icon's llama in its scene (BootDots.ts), the tracker's splash's letters
 // standing still in the open sky above the llama as they fade in with it, then its scanner sweeping once under them;
 // the glow settles and the window shows through. As the power button turns it off, some lights
-// flicker, the lights go out one by one as the backlight fades, and the board stays under the glass until any key or
-// click turns the box on again. Any key or click skips the boot or the shutdown to its end; with the system's reduced
-// motion, neither plays. Each stage's time is Rust's (UiBootTimes, UiShutdownTimes); the clock that runs them can be
+// flicker, the lights go out one by one as the backlight fades, and the board stays under the glass as the program
+// quits, nothing turning the box on again. Any key or click skips the boot or the shutdown to its end; with the
+// system's reduced motion, neither plays. Each stage's time is Rust's (UiBootTimes, UiShutdownTimes); the clock that runs them can be
 // stopped at a time for the test door's pictures. Whatever becomes of its drawing, the boot ends in the window a
 // moment after its time is up.
 import boardPicture from '../../art/board.jpg';
@@ -265,6 +265,11 @@ function endStalledBoot(): void {
   if (mode === 'boot' && frozenAt === null) finish();
 }
 
+/** The box off: the program is asked to close, as the window's close button asks, so that it quits for good. */
+function switchedOff(): void {
+  pending = perform({ kind: 'Closing' });
+}
+
 /** The boot ends in the window, the shutdown in the box off. */
 function finish(): void {
   frozenAt = null;
@@ -272,6 +277,7 @@ function finish(): void {
     mode = 'off';
     document.documentElement.dataset.power = mode;
     requestAnimationFrame(draw);
+    switchedOff();
     return;
   }
   mode = null;
@@ -287,7 +293,7 @@ function isMotionReduced(): boolean {
 }
 
 /** Turns the box on or off as the window says: the boot from the first description; the shutdown when the power
- * button switches it off, and the boot again when it is switched back on. */
+ * button switches it off, for good. */
 export function power(boot: UiBootDescription | null, isOff: boolean): void {
   drawnAt ??= performance.now();
   if (boot) {
@@ -300,24 +306,17 @@ export function power(boot: UiBootDescription | null, isOff: boolean): void {
   if (isOff && mode !== 'shutdown' && mode !== 'off') {
     // SOUND: the wiring stage starts the shutdown sound here, as the box turns off.
     begin(isMotionReduced() ? 'off' : 'shutdown', description);
-  } else if (!isOff && (mode === 'shutdown' || mode === 'off')) {
-    // SOUND: the wiring stage starts the startup sound here, as the box turns on again.
-    if (isMotionReduced()) finish();
-    else begin('boot', description);
+    if (isMotionReduced()) switchedOff();
   }
 }
 
-/** A key or a click: it skips the boot or the shutdown to its end, or wakes the box that is off; it reaches nothing
- * under the layer. */
+/** A key or a click: it skips the boot or the shutdown to its end, and does nothing to the box that is off; it
+ * reaches nothing under the layer. */
 function onInput(event: Event): void {
   if (!mode) return;
   event.preventDefault();
   event.stopImmediatePropagation();
-  if (mode === 'off') {
-    pending = perform({ kind: 'Action', action: 'Power' });
-    return;
-  }
-  finish();
+  if (mode !== 'off') finish();
 }
 
 function onPointerMove(event: PointerEvent): void {

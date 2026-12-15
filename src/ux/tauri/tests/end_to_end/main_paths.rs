@@ -37,7 +37,7 @@ use crate::constants::{RENAME, UNDO};
 use crate::details::{UiFieldBoxes, UiPixelPosition, JUMP};
 use crate::tour::{UiTour, STEPS_TAB};
 use crate::window::UiStopReport;
-use crate::{boot, UiDoorStep};
+use crate::UiDoorStep;
 
 /// The keys a person opens and leaves with, as the web engine names them.
 const ENTER: &str = "Enter";
@@ -272,11 +272,6 @@ pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
     the_keys_leave_a_scene_for_the_power_button_one_thing_under_the_cursor_at_each_step(&mut walk);
     the_export_dialog_lists_every_export_and_cancel_closes_it(&mut walk);
     the_song_list_closes_when_the_pointer_leaves_it(&mut walk);
-    boot::the_power_button_switches_the_box_off_and_a_click_or_a_key_wakes_it(
-        walk.tour,
-        &first_track(),
-    );
-    walk.arrange_still_opens(&format!("{:?}", UiActionId::Power));
     the_keys_list_opens_and_closes_and_arrange_still_opens(&mut walk);
     helps_tabs_show_every_text_whole_at_the_least_size_and_a_large_one(&mut walk);
     a_scale_is_added_renamed_and_deleted_from_the_sidebar(&mut walk);

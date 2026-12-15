@@ -41,3 +41,10 @@ pub(crate) const SYSTEM_ITEM_EVENTS: [&str; 3] = ["copy", "cut", "paste"];
 pub(crate) const TRACK_TABS: u32 = 9;
 /// The key that renames a list's row, as the web engine names it.
 pub(crate) const RENAME: &str = "n";
+
+/// The page's call of an input, where its input says its kind, the input that asks the program to close, and the call
+/// that asks what the window shows.
+pub(crate) const PERFORM_CALL: &str = "perform";
+pub(crate) const INPUT_KIND: &str = "/input/kind";
+pub(crate) const CLOSING_INPUT: &str = "Closing";
+pub(crate) const DESCRIBE_CALL: &str = "describe";
