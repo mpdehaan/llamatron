@@ -227,7 +227,8 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    appear in arrange, for both scenes and tracks": tracks in Arrange's column order, scenes in its row order. 1738 A:
    the hidden stored ids stay (not the list index, which would need every reference renumbered on each insert,
    delete and move). Run 22 (uncommitted): display names, pickers in Arrange's order, ids in the window; decisions
-   1739 to 1741; 1742 (export names when tracks share a name) open with the user.
+   1739 to 1741; 1742 A: the MIDI and Live exports write the display name ("bass (1)", "bass (2)") where tracks
+   share a name.
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".
