@@ -380,6 +380,29 @@ function drawingFillsItsBox(glass: HTMLElement): string[] {
   return gap > line + SAME_EDGE ? [`19: the drawing ends ${Math.round(gap / line)} lines above its box's bottom`] : [];
 }
 
+/** Rule 20: a page's own buttons, such as Listen and Stop, stand a blank line or more above the short legend under
+ * them. */
+function buttonsClearOfLegend(glass: HTMLElement): string[] {
+  const buttons = glass.querySelector('.page-buttons');
+  const legend = glass.querySelector('.page-legend');
+  if (!buttons || !legend) return [];
+  const line = parseFloat(getComputedStyle(legend).gridAutoRows);
+  const gap = legend.getBoundingClientRect().top - buttons.getBoundingClientRect().bottom;
+  return gap + SAME_EDGE >= line ? [] : ['20: the page\'s buttons stand less than a line above the legend'];
+}
+
+/** The corner a pattern's steps' box closes on, at its bottom left. */
+const CLOSING_CORNER = '└';
+
+/** Rule 21: a pattern's steps, in sections, close their box under the last section, open or closed. */
+function stepsBoxCloses(glass: HTMLElement): string[] {
+  const sections = glass.querySelector('.tab-box > .sections');
+  if (!sections) return [];
+  const closing = sections.nextElementSibling;
+  const isClosed = closing?.classList.contains('character-grid') && closing.textContent?.trimStart().startsWith(CLOSING_CORNER);
+  return isClosed ? [] : ['21: the steps\' box is not closed under its last section'];
+}
+
 /** The least contrast a value's ink must have against what it stands on to be read, as the web's guidelines ask of
  * large text. */
 const LEAST_CONTRAST = 3;
@@ -448,7 +471,7 @@ export function brokenRules(): string[] {
   const isKeysOnPage = !sidebar.dataset.keysIn && !document.querySelector('.top-bar .cursor');
   const onGlass = everywhere(glass, glass, isKeysOnPage ? MOST_CURSORS : 0);
   const across = [...firstButtonOverGlass(), ...clockOverGlass(), ...stripsLineUp(sidebar)];
-  return [...rowsAlign(glass), ...columnsMeasure(glass), ...firstRowOnFirstLine(glass), ...fieldsAboveDrawing(glass), ...drawingFillsItsBox(glass), ...cursorValueReads(glass), ...onGlass, ...drawn, ...onSidebar, ...across, ...dialogTabsWhole(), ...scrollBoxesEndOnWholeLines(glass)];
+  return [...rowsAlign(glass), ...columnsMeasure(glass), ...firstRowOnFirstLine(glass), ...fieldsAboveDrawing(glass), ...drawingFillsItsBox(glass), ...buttonsClearOfLegend(glass), ...stepsBoxCloses(glass), ...cursorValueReads(glass), ...onGlass, ...drawn, ...onSidebar, ...across, ...dialogTabsWhole(), ...scrollBoxesEndOnWholeLines(glass)];
 }
 
 /** The tab box's size and each field's place, by its label, for rule 5. */

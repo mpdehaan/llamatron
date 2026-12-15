@@ -18,7 +18,7 @@ use crate::window::targets::UiTargetId;
 
 /// One object's page: its stripe, with the caption the glass shows first; its sides and tabs; and what the chosen tab
 /// holds: its column groups stacked top to bottom, a list, such as a clip's patterns, a drawing as the terminal draws
-/// it, or sections that open and close, as the draws'; on a page with more than one view, the switch between them; and
+/// it, or sections that open and close, as the draws', and the rule closing their box under the last; on a page with more than one view, the switch between them; and
 /// the page's own buttons under its tab box, as the tracker draws a page's buttons, such as the song page's Save, with
 /// the one the keys' cursor is on while the keys are on them.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
@@ -28,6 +28,7 @@ pub struct UiDetailsDescription {
     pub list: Option<UiListDescription>,
     pub grid: Option<UiCharacterGrid>,
     pub sections: Vec<UiPageSection>,
+    pub closing: Option<UiCharacterGrid>,
     pub sides: Vec<UiTabLabel>,
     pub tabs: Vec<UiTabLabel>,
     pub tab_box: UiTabBoxMeasure,

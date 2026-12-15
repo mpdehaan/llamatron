@@ -592,8 +592,8 @@ fn row_lights(row: &UiSceneRow) -> Vec<UiLightId> {
 }
 
 /// Space on a scene plays the song from it: its light is queued to start or plays at once, then plays with its clips,
-/// and the clock moves from the song's length to where the song is; Space again stops it, every light put out and
-/// the status saying so.
+/// and the clock moves from the song's length to where the song is, the status saying nothing of where it plays from;
+/// Space again stops it, every light put out and the status saying so.
 #[test]
 fn space_on_a_scene_plays_the_song_from_it_lights_it_and_space_again_stops_it() {
     let (mut window, arrange) = wizard_window();
@@ -604,6 +604,7 @@ fn space_on_a_scene_plays_the_song_from_it_lights_it_and_space_again_stops_it() 
     window.trail.top_mut().cursor = Some(UiCursorPlace::SceneHeader(row.header.name.clone()));
     window.perform(key(" "));
     assert!(!window.notice.is_refusal, "{}", window.notice.text);
+    assert!(window.notice.text.is_empty(), "the strip says nothing of a scene started at once");
     assert!(window.is_playing());
     let starting = [UiLightState::QueuedToStart, UiLightState::Playing].map(Some);
     assert!(starting.contains(&light_state(&window, row.header.light)));

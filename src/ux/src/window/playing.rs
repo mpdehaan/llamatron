@@ -10,6 +10,7 @@ use llamatron_session::playback::launches::ListenRefusal;
 use llamatron_session::playback::realtime::player::PlayPlace;
 use llamatron_session::playback::realtime::preview::PatternToHear;
 use llamatron_session::playback::realtime::transport::PlayRefusal;
+use llamatron_session::set_session::SetSession;
 use llamatron_strings::named;
 use llamatron_strings::text::errors::{ERR_CANT_PLAY_TITLE, ERR_PLAYBACK_ENDED};
 use llamatron_strings::text::fill;
@@ -50,7 +51,7 @@ impl UiWindow {
                 Some(UiCursorPlace::Clip { track, scene }) => self
                     .clip_scene(&scene, &track)
                     .map(|index| self.session.play_clip(index, &track)),
-                _ => Some(self.session.play_from_scene(FIRST_SCENE)),
+                _ => self.play_scene(FIRST_SCENE),
             },
             UiPageAddress::Scene { scene } => self.play_from_scene_named(&scene),
             _ => None,
@@ -88,6 +89,7 @@ impl UiWindow {
     /// What starting to play says in the info bar, a refusal lit.
     pub(crate) fn say_started(&mut self, started: Option<Result<String, PlayRefusal>>) {
         match started {
+            Some(Ok(said)) if said.is_empty() => {}
             Some(Ok(said)) => self.say(said),
             Some(Err(refusal)) => self.show_failure(refusal_text(&refusal)),
             None => {}
@@ -129,7 +131,15 @@ impl UiWindow {
     /// The song from a scene of the current song, by its name; nothing where it has no scene of that name.
     fn play_from_scene_named(&mut self, scene: &str) -> Option<Result<String, PlayRefusal>> {
         let index = self.scene_index(scene)?;
-        Some(self.session.play_from_scene(index))
+        self.play_scene(index)
+    }
+
+    /// The song from a scene of the current song, by its place, saying nothing of a scene started at once: the top
+    /// bar's strip shows no "playing from" (the user, 2026-12-15); a scene waiting for the next bar says so.
+    fn play_scene(&mut self, index: usize) -> Option<Result<String, PlayRefusal>> {
+        let started = self.session.play_from_scene(index);
+        let at_once = SetSession::playing_from(index);
+        Some(started.map(|said| if said == at_once { String::new() } else { said }))
     }
 
     /// A scene's clip on a track looped on its own, to listen to it; refused where its instrument cannot sound.

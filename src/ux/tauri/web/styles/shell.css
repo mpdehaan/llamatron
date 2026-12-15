@@ -530,11 +530,12 @@ body {
 }
 
 /* A page's own buttons under its tab box, as the tracker draws them: two blank lines below what the page shows, lined
-   up with its first column's left edge; on the glass, in its type and ink, each its word in a box drawn in that ink,
-   flat, as the glass's other boxes are. */
+   up with its first column's left edge, and at least one above the short legend under them; on the glass, in its type
+   and ink, each its word in a box drawn in that ink, flat, as the glass's other boxes are. */
 .page-buttons {
   flex-shrink: 0;
   margin-top: calc(var(--glass-line) * 2);
+  margin-bottom: var(--glass-line);
   padding-left: var(--column-chevron-width);
 }
 

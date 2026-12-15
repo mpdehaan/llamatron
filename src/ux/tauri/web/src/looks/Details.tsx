@@ -69,6 +69,7 @@ export function Details({ details }: { details: UiDetailsDescription }) {
           {/* A pattern's steps stand under their header, the drawing; on any other page the fields stand first. */}
           {details.grid && hasSections && <CharacterGrid grid={details.grid} cursor={details.cursor} />}
           {hasSections && <Sections sections={details.sections} cursor={details.cursor} />}
+          {hasSections && details.closing && <CharacterGrid grid={details.closing} cursor={details.cursor} />}
           {details.groups.length > 0 && (
             <div class="tab-groups" style={{ '--tab-rows': details.tab_box.rows }}>
               {details.groups.map((group) => (

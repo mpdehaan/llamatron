@@ -220,6 +220,7 @@ fn draw(
     described.grid = Some(drawing(&steps.above));
     let grids: Vec<UiCharacterGrid> =
         steps.sections.iter().map(|section| drawing(&section.lines)).collect();
+    described.closing = Some(character_grid(&steps.closing));
     described.sections = steps
         .sections
         .into_iter()

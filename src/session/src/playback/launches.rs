@@ -51,10 +51,15 @@ impl SetSession {
     /// Play the current song from a scene, by its place.
     pub fn play_from_scene(&mut self, index: usize) -> Result<String, PlayRefusal> {
         let scene = shown::scene_by_number(index + 1);
-        let message = named(messages::MSG_PLAYING_FROM, &[(fill::SCENE, scene.as_str().into())]);
-        self.play_through(&scene, &message, |session| {
+        self.play_through(&scene, &SetSession::playing_from(index), |session| {
             session.transport.play_scene(&session.document, index)
         })
+    }
+
+    /// What playing from a scene, by its place, says once it starts at once.
+    pub fn playing_from(index: usize) -> String {
+        let scene = shown::scene_by_number(index + 1);
+        named(messages::MSG_PLAYING_FROM, &[(fill::SCENE, scene.as_str().into())])
     }
 
     /// Play a scene's clip on a track on its own, once, as its scene would.

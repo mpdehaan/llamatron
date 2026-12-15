@@ -42,6 +42,13 @@ pub struct StepGrid {
 }
 
 impl StepGrid {
+    /// Draw the rule closing the grid with no joints, as under a section's heading whose rows are not shown.
+    pub fn hide_bottom_joints(&mut self) {
+        if let Some(StepGridPart::Rule(rule)) = self.parts.last_mut() {
+            rule.joints = false;
+        }
+    }
+
     /// The lines the grid draws its section headings on, from its top.
     pub fn heading_lines(&self) -> Vec<usize> {
         let mut found = Vec::new();

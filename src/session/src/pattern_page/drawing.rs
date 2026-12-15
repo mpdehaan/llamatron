@@ -50,10 +50,11 @@ fn filled_columns(part: Rational) -> usize {
 }
 
 /// A pattern's steps drawn with every row of every section, as a window shows them: the lines above the first
-/// section, and each section's lines under its heading.
+/// section, each section's lines under its heading, and the rule that closes the steps' box under the last.
 pub struct StepsDrawing {
     pub above: Vec<Text>,
     pub sections: Vec<DrawnSection>,
+    pub closing: Vec<Text>,
 }
 
 /// A section of a pattern's steps: its heading's title and its line as drawn, the box's sides at either end, whether it
@@ -190,14 +191,20 @@ impl PatternPage<'_> {
     }
 
     /// The steps with every row of every section, the Degree gauge whole, across a width, the step sounding where one
-    /// is: the lines above the first section's heading, and each section's lines below it.
+    /// is: the lines above the first section's heading, each section's lines below it, and the closing rule, which
+    /// stands under the last section open or closed, its joints drawn only under rows.
     pub fn steps_sections(&self, width: usize, sounding: Option<usize>) -> StepsDrawing {
         let mut rows = self.rows();
         rows.gauge_rows = rows.full_rows();
         let every_row = rows.every_row();
         let (header, mut grid) = self.steps_drawn(&rows, &every_row[PINNED_ROWS..], width);
         grid.sounding = sounding;
-        let lines = grid.draw(&mut Map::default());
+        let is_last_open = rows.shown_sections().last().is_none_or(|word| rows.is_open(word));
+        if !is_last_open {
+            grid.hide_bottom_joints();
+        }
+        let mut lines = grid.draw(&mut Map::default());
+        let closing = lines.pop().into_iter().collect();
         let starts = grid.heading_lines();
         let first = starts.first().copied().unwrap_or(lines.len());
         let mut above = header;
@@ -211,7 +218,7 @@ impl PatternPage<'_> {
             let lines = lines[start + 1..end].to_vec();
             sections.push(DrawnSection { title, heading, is_open: rows.is_open(word), lines });
         }
-        StepsDrawing { above, sections }
+        StepsDrawing { above, sections, closing }
     }
 
     /// The view with the steps' cursor on the cell a window draws at a line of the steps, across a width, and a

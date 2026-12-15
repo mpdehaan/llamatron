@@ -95,6 +95,7 @@ pub fn drawn_page(stripe: UiPageStripe, grid: UiCharacterGrid) -> UiDetailsDescr
         list: None,
         grid: Some(grid),
         sections: Vec::new(),
+        closing: None,
         sides: Vec::new(),
         tabs: Vec::new(),
         tab_box: UiTabBoxMeasure { rows: 0 },
