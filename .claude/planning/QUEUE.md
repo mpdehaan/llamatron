@@ -203,7 +203,14 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    the user does not see. The same is true for tracks. Each has an order which is important, but the names are never
    important. Two tracks named 'bass' is not a problem, for instance, nor are two scenes called 'intro'." So 1726
    (scene name rules) is replaced: no track or scene name is refused for being taken. How the set file refers to a
-   track or scene without names: question 1727. H4 waits on it.
+   track or scene without names: 1727 (the coordinator, under the user's "you can restructure the file as needed,
+   provided example output (wavs) do not change"): every track and scene has a hidden id in the set file; everything
+   in the file that names one (a clip's track, an instrument's other_track, a clip's grab track, and any other
+   reference) uses the id; names are comments, never unique, never referred to; order is the file's order; ids are
+   never shown. Every example and test set is rewritten once by a script, no migration code. Every example's WAV
+   export byte for byte the same (the user's condition), and the MIDI and Live exports too; only the file's own
+   comparisons (load, layout, migrate, save, edits) are recorded anew with --record-approved-export-change, which the
+   user's message allows. No track or scene name is refused for being taken. Done before H4.
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".
