@@ -197,6 +197,13 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    rule), everywhere it is used. Next: H3, H4, then N3's step 3 (Command, Operation, Prompt, Outcome, the prompt state
    machine with Munge first, the one prompt builder, Refused everywhere, the export kinds, the silent-instruments
    warning); gaps 1 to 4 of run 19 close there.
+   Run 20 (b0dd152e6): H3 landed; decisions 1720, 1722, 1724 (a scene reached by its row). 1725 A: M on Arrange
+   refuses to unmute when the FluidSynth tracks are full, as the Mute field does. The user on names: "Scene names
+   are meant to be comments, we don't need unique scene names, I would implement them as having internal IDs that
+   the user does not see. The same is true for tracks. Each has an order which is important, but the names are never
+   important. Two tracks named 'bass' is not a problem, for instance, nor are two scenes called 'intro'." So 1726
+   (scene name rules) is replaced: no track or scene name is refused for being taken. How the set file refers to a
+   track or scene without names: question 1727. H4 waits on it.
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".
@@ -491,3 +498,5 @@ When a question waits on the user, do synth work that needs no mockup.
 - Bug (1618): two WAV exports at once in one process crash (SIGSEGV), cause unknown (found in run 13). The user: "just
   make it so that only one wav file can be exported at once." 1620 A: a second WAV export started while one runs is
   refused, and the status says a WAV export is already running.
+- FluidSynth tracks (the user): adding a melodic FluidSynth track beyond the 15 that have channels
+  (MOST_FLUIDSYNTH_TRACKS) is refused with a dialog saying why, wherever a track is added or its sound engine changed.
