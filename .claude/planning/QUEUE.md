@@ -274,6 +274,12 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    a rename or delete, Refused everywhere (41 functions, 13 refusal_text calls), the remaining question variants;
    Reconfigure's four prompts from the settings' declarations (Prompt::Field). The silent-instruments warning waits
    for the rebuilt export flow (1771).
+   LANDED (run 27, abfd17cc9): Arrange's Cut and Paste are operations in the model (song/clipboard.rs); decisions
+   1780 to 1783. Net lines owed by N3 so far: +443 (317 + 84 + 42), to be repaid as the remaining questions and
+   their window code go; if the next batch does not lower it, the coordinator brings it to the user. Next: the
+   cursor after a rename or delete; Delete and Rename as operations (list_edits.rs with them; the current song
+   following its own rename or deletion; a page showing a deleted item closing); the track moves joining the model
+   with the list's Move; Refused everywhere; the other 18 question variants; Reconfigure through Prompt::Field.
    Where the scans' items go (coordinator's order): 1714's track rename with H4; 1714's General MIDI channel rule,
    1714's scene_notes and 1708's PlayableSong steps with N4 (playback and exporters); 1704 and 1707 (closed sets as
    one table: chord kinds, GuitarStroke, every ClosedSet, statement operators) and 1714's row kinds with N5; 1708's
