@@ -15,7 +15,7 @@ HELPER := src/target/release/llamatron-helper
 # Every comparison with the recorded answers, in the order the push runs them.
 STEPS := load layout migrate save edits pattern_edits render timeline player midi live import wav
 
-.PHONY: targets check-tools test test-release check compare compare-all helper shots keymap diagrams \
+.PHONY: targets check-tools test test-release check land compare compare-all helper shots keymap diagrams \
 	diagram-commit test-screens dead-code loc clean-files prune-builds on-main bump bump-now push-main publish push
 
 targets:  ## list the targets of both makefiles
@@ -39,11 +39,13 @@ WINDOW_TESTS := $(CARGO) test $(MANIFEST) -p llamatron-ux-tauri --features end-t
 test-page: page-browser  ## the page's tests, headless in Playwright's WebKit (fetched once into scratch/), opening no window
 	$(WINDOW_TESTS)
 
-# The window's main paths and the tours beside them, side by side, which the commit check walks on every change to the
-# window; the check fails where any did not pass, or where the main paths' test did not run.
+# The window's main paths, which the commit check walks on every change to the window, and with WINDOW_FILTER= given
+# empty, as the integration tests give it, the tours beside them, side by side; the check fails where any did not pass,
+# or where the main paths' test did not run.
 MAIN_PATHS := tour::every_main_path_opens_moves_between_and_leaves_pages
-test-main-paths: page-browser  ## the window's main paths and its tours, every way a person opens, moves between and leaves pages
-	$(WINDOW_TESTS) | tee scratch/main_paths.log
+WINDOW_FILTER := $(MAIN_PATHS)
+test-main-paths: page-browser  ## the window's main paths, every way a person opens, moves between and leaves pages; its tours too with WINDOW_FILTER=
+	$(WINDOW_TESTS) $(WINDOW_FILTER) | tee scratch/main_paths.log
 	grep -q "test $(MAIN_PATHS) ... ok" scratch/main_paths.log
 	grep -q "test result: ok" scratch/main_paths.log
 
@@ -64,8 +66,11 @@ measure-window:  ## the window's speed: 200 presses on a clip's page and on the 
 	npm --prefix src/ux/tauri/web run --silent build-for-tests
 	$(WINDOW_TESTS) -- --ignored --nocapture --test-threads=1 inside_the_budget
 
-check:  ## the commit check: lints, tests and the comparisons of the exports
+check:  ## the commit check: lints, the tests of what changed and the comparisons of the exports
 	development/scripts/check_before_commit.sh
+
+land:  ## the only way onto main: every test and comparison, then the branch rebased onto main, main moved to it, the release built
+	development/scripts/land.sh
 
 compare: helper  ## one comparison with the recorded answers, STEP= such as render
 	$(HELPER) compare-$(subst _,-,$(STEP))

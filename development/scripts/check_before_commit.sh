@@ -4,6 +4,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # What it does: the check Claude runs before committing code: the native code's own checks, every example held to llamatron's own recorded answers, and the paths the documents name
+#
+#     development/scripts/check_before_commit.sh [--everything]
+#
+# On a branch other than main it runs the functional tests: those of what changed since the branch left main
+# (development/scripts/test_scope.sh). With --everything, which development/scripts/land.sh gives, and always on main,
+# it runs the integration tests: every test, the window's page walk and every tour, every comparison.
 
 # There is no git hook, so that a person editing documents commits at once; Claude
 # stages its files and runs this before committing anything that changes code, tests, examples or
@@ -15,7 +21,19 @@ check_started=$(date +%s)
 # The steps that take seconds run first, so that a mistake they find costs seconds and not a whole run (286 A): every
 # path a document names must still exist, and no crate of the program may use a development tool's crate.
 sh development/scripts/check_repository.sh
-changed=$( { git diff --name-only HEAD; git ls-files --others --exclude-standard; } | grep -E '^(src/|development/|examples/)' || true)
+# The integration tests take every file as changed, so that each step below runs whole; the functional tests take
+# what changed since the branch left main, committed or not.
+code_folders='src development examples'
+if [ "$1" = --everything ] || [ "$(git rev-parse --abbrev-ref HEAD)" = main ]; then
+    level=integration
+    changed=$(git ls-files -- $code_folders)
+else
+    level=functional
+    changed=$( {
+        git diff --name-only "$(git merge-base HEAD main)" -- $code_folders
+        git ls-files --others --exclude-standard -- $code_folders
+    } | sort -u)
+fi
 if [ -n "$changed" ]; then
     # The window's page, which the window's program embeds when it compiles: its type check and its tests' build, which
     # the main paths read, where the change touches the window or the built page is missing.
@@ -74,29 +92,31 @@ if [ -n "$changed" ]; then
     beside check_named_values "$helper" check-named-values --everything
     # Each module's use lines in three blocks, std's, other crates' and this crate's (CLAUDE.md).
     beside check_import_groups "$helper" check-import-groups
-    # No page counts characters, aligns text with a format or writes a box character: the
-    # widgets draw (CLAUDE.md, "Drawing"); and no page or dialog builds a setting's field itself.
+    # No page counts characters, aligns text with a format or writes a box character: the widgets draw
+    # (.claude/rules/TRACKER.md, "Drawing and widgets"); and no page or dialog builds a setting's field itself.
     beside check_page_drawing "$helper" check-page-drawing
     # No name holds the word python and no comment speaks of the retired program (CLAUDE.md).
     beside check_retired_names "$helper" check-retired-names
-    # The shape lints' limits in each crate's clippy.toml only go down (CLAUDE.md, RU5).
+    # The shape lints' limits in each crate's clippy.toml only go down (.claude/core/CODE.md, "The code").
     beside check_lint_limits "$helper" check-lint-limits
-    # Every function the change touches meets S4's and S8's numbers whole (CLAUDE.md, S2).
+    # Every function the change touches meets the shape lints' numbers whole (.claude/core/CODE.md, "The code").
     beside check_touched_functions "$helper" check-touched-functions
-    # Every key that does the same job on many pages is written once in the key table (CLAUDE.md, S19).
+    # Every key that does the same job on many pages is written once in the key table (.claude/rules/TRACKER.md,
+    # "Keys").
     beside check_shared_keys "$helper" check-shared-keys
-    # No public constant, function or type that nothing names: the compiler warns only of private ones (S14).
+    # No public constant, function or type that nothing names: the compiler warns only of private ones
+    # (.claude/core/CODE.md, "The code").
     beside check_unused_items "$helper" check-unused-items
     # No object offers a getter or setter of its own for one setting, and nothing outside the settings library reaches a
-    # setting by its word (CLAUDE.md, "Objects").
+    # setting by its word (.claude/core/CODE.md, "Structure and objects").
     beside check_object_privacy "$helper" check-object-privacy
     # The window's main paths are walked on every commit to the window, never ignored or filtered (below).
     beside check_main_paths "$helper" check-main-paths
-    # Every declared setting is listed by an object of its crate, and no optional one names a default (CLAUDE.md,
-    # "Objects").
+    # Every declared setting is listed by an object of its crate, and no optional one names a default
+    # (.claude/core/CODE.md, "Structure and objects").
     beside check_setting_keys "$helper" check-setting-keys
     # No two structs, enums or traits of the workspace share a name, test code included, and every type of the
-    # window's crates under src/ux starts with Ui (CLAUDE.md, "Names").
+    # window's crates under src/ux starts with Ui (.claude/core/CODE.md, "Names").
     beside check_type_names "$helper" check-type-names
     # Nothing but the program's own start chooses a sound output device, and only the backend's files that open the
     # sound card and MIDI ports name their libraries, so that every test and tool plays silently.
@@ -115,20 +135,14 @@ if [ -n "$changed" ]; then
     beside unused_dependencies cargo machete src development
     # The lints read the check's own build, so that they and the tests share one compile (1500 A).
     beside clippy cargo clippy --manifest-path src/Cargo.toml --workspace --profile commit-check --all-targets --quiet -- -D warnings
-    # The tests a change can affect, by the folders it changed: every crate's for a change under src/, whose crates
-    # the tests' own crate uses all together; the tests' crate for the examples, which it plays; a development tool's
-    # own alone; none for scripts and documents. The push runs every test whatever changed.
-    test_scope=''
-    for path in $changed; do
-        case "$path" in
-            src/*|development/helper/*) test_scope='--workspace' ;;
-            examples/*) [ "$test_scope" = '--workspace' ] || test_scope="$test_scope -p llamatron-tests" ;;
-            development/checks/*) [ "$test_scope" = '--workspace' ] || test_scope="$test_scope -p llamatron-checks" ;;
-        esac
-    done
+    # The tests: every one for the integration tests; for the functional tests, those of the crates the change reaches
+    # and the tests crate's folders that use them, and none for scripts and documents.
+    test_scope='all()'
+    if [ "$level" = functional ]; then
+        test_scope=$(printf '%s\n' "$changed" | sh development/scripts/test_scope.sh)
+    fi
     if [ -n "$test_scope" ]; then
-        # shellcheck disable=SC2086 # the scope is a list of cargo's own arguments
-        beside tests cargo nextest run --manifest-path src/Cargo.toml $test_scope --cargo-profile commit-check --cargo-quiet --status-level fail --final-status-level fail
+        beside tests cargo nextest run --manifest-path src/Cargo.toml --workspace -E "$test_scope" --cargo-profile commit-check --cargo-quiet --status-level fail --final-status-level fail --no-tests pass
     else
         echo 0 > "$results/tests.code"
         : > "$results/tests"
@@ -136,12 +150,16 @@ if [ -n "$changed" ]; then
     # The tests' own crate is left out of the build: it holds no part of the program but llamatron under another name.
     beside build cargo build --manifest-path src/Cargo.toml --workspace --exclude llamatron-tests --profile commit-check --quiet
     # The window's main paths, every way a person opens, moves between and leaves pages, walked headless and whole on
-    # every change to the window, never filtered, with the tours of every page beside them, run beside the steps above;
-    # the target fails where any did not pass or the walk did not run, and the helper's check-main-paths fails where
-    # this step or the walk's steps go.
+    # every change to the window, never filtered, run beside the steps above, with the tours of every page beside them
+    # in the integration tests; the target fails where any did not pass or the walk did not run, and the helper's
+    # check-main-paths fails where this step or the walk's steps go.
     main_paths=''
     if printf '%s\n' "$changed" | grep -q '^src/ux/'; then
-        beside main_paths make -f Makefile.dev test-main-paths
+        tours=''
+        if [ "$level" = integration ]; then
+            tours='WINDOW_FILTER='
+        fi
+        beside main_paths make -f Makefile.dev test-main-paths $tours
         main_paths=main_paths
     fi
     settle check_named_values check_import_groups check_page_drawing check_retired_names check_lint_limits check_touched_functions check_shared_keys check_unused_items check_object_privacy check_main_paths check_setting_keys check_type_names check_sound_outputs \
@@ -181,5 +199,6 @@ if [ -n "$changed" ]; then
     echo "check times: $times"
 fi
 echo "check took $(( $(date +%s) - check_started )) s"
-# Everything passed: the stamp of the files as they stand, which development/scripts/commit.sh asks for before committing code.
-sh development/scripts/tree_stamp.sh > scratch/check_passed_stamp
+# Everything passed: the level and the stamp of the files as they stand, which development/scripts/commit.sh asks for
+# before committing code.
+echo "$level $(sh development/scripts/tree_stamp.sh)" > scratch/check_passed_stamp

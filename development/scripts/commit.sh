@@ -4,7 +4,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # What it does: commits the files named, and only those, with the message read from its input; where any of them is
-# code, it refuses unless development/scripts/check_before_commit.sh passed on the files exactly as they stand now.
+# code, it refuses unless development/scripts/check_before_commit.sh passed on the files exactly as they stand now: its
+# functional tests on a branch other than main, its integration tests on main.
 #
 #     development/scripts/commit.sh FILE... <<'MESSAGE'
 #     What the change does.
@@ -16,13 +17,19 @@ if [ "$#" = 0 ]; then
     echo 'commit: name each file to commit' >&2
     exit 2
 fi
-# The stamp the commit check leaves where it passes.
+# The stamp the commit check leaves where it passes, its level first.
 passed=scratch/check_passed_stamp
 # The documents for developers stand beside the tools and are documents still, committed as any other.
 code=$(printf '%s\n' "$@" | grep -E '^(src/|development/|examples/)' | grep -v '^development/developer_docs/' || true)
 if [ -n "$code" ]; then
     now=$(sh development/scripts/tree_stamp.sh)
-    if [ ! -f "$passed" ] || [ "$(cat "$passed")" != "$now" ]; then
+    case "$(git rev-parse --abbrev-ref HEAD) $(cat "$passed" 2>/dev/null || true)" in
+        "main integration $now") passes=yes ;;
+        "main "*) passes=no ;;
+        *" functional $now"|*" integration $now") passes=yes ;;
+        *) passes=no ;;
+    esac
+    if [ "$passes" = no ]; then
         echo 'commit: the commit check has not passed on these files as they stand: run development/scripts/check_before_commit.sh' >&2
         exit 1
     fi

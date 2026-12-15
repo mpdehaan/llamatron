@@ -1,0 +1,10 @@
+# Each folder of the tests crate, then the crates its tests use, its shared support's among them, which
+# development/scripts/test_scope.sh reads: a folder's tests run before a commit where one of its crates, or a crate one
+# of them depends on, changed. Every folder of src/tests/main.rs has its line, and test_scope.sh refuses where one has
+# none.
+command_line llamatron-tracker llamatron-exporters llamatron-midi llamatron-strings llamatron-core llamatron-math llamatron-model llamatron-session llamatron-synthesis
+playing llamatron-core llamatron-engine llamatron-exporters llamatron-importers llamatron-math llamatron-midi llamatron-model llamatron-music-theory llamatron-session llamatron-synthesis
+reading llamatron-core llamatron-math llamatron-model llamatron-session llamatron-synthesis
+registries llamatron-core llamatron-importers llamatron-math llamatron-model llamatron-session llamatron-song-writing llamatron-synthesis llamatron-tracker
+synths llamatron-backend llamatron-core llamatron-math llamatron-midi llamatron-model llamatron-session llamatron-strings llamatron-synthesis
+wizard llamatron-core llamatron-engine llamatron-math llamatron-model llamatron-music-theory llamatron-session llamatron-song-writing llamatron-strings llamatron-synthesis
