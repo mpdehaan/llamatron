@@ -224,8 +224,6 @@ yes), 33 (the text UI deleted) and 34 (documents and rules).
 - OTH-109 The file format only behind the API, as self-sufficient objects, before any other work, with OTH-108 in it:
   first the objects, then the pages described by them (declarative).
 - OTH-111 Crates that earn their keep, straight after OTH-109.
-- UX-70 A graphical front end built with Tauri: its mockup of Arrange and the pattern editor first, as soon as every
-  refactoring is done.
 - OTH-112 The push times its steps, once the refactoring is done.
 - OTH-113 Profiling an export, straight after OTH-112.
 - WIZ-1 The wizard in Rust, in the order of WIZ-59.58, each step in full, except that everything a person can edit
