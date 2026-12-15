@@ -164,6 +164,11 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    grooves in the model, so the drawing crate needs neither the engine nor the session). Gaps: the window depends on
    the engine directly for Lengths::estimate until the session answers it (N6 or N8); the session depends on the
    drawing crate until N7. Next: N2(c), then N3.
+   DONE N2(c) (run 18, fd16269a8): addresses, SettingRows, shown values and FieldEdit in the model; typed.rs in the
+   core; ReadScope beside EditScope (1696); set-reading tests moved to the tests crate (1697); listed generators moved
+   with GeneratorOwner (1698). Gaps: ARCHITECTURE.md's wording on reads (N12); listening.rs's own gm_name. Next: N3,
+   first moving chord_scale from engine/src/realizer/scene_notes.rs to the model (it reads only model data), then the
+   munges' table (H2) end to end.
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".
