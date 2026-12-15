@@ -296,6 +296,16 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    view should also be standardized to accept only the different types of dialogs the actions can present": the
    window describes, and the page draws, an action's dialog only from the model's prompt kinds, one description and
    one drawing for each kind.
+   LANDED (run 30): ca08dd1fc operations declare their question (immediate, asks_yes_no, chooses_once, types_once,
+   asks_each), the all-or-nothing copy made once by the state machine, operations in their objects' files;
+   1b1e0356d every refusal the core's one Refused, shown by one show_refusal (a titled one in a dialog). N3 owes +428.
+   Decisions 1815 to 1819. Gaps: about 66 functions still return a text error (file loading and validation,
+   name_refusal, check_references, step_checks); preview.play_note turns a refusal back into text; Save's questions
+   still use SaveDialog; check-unused-items on a list of files misreports show_failure. Run 30's list of errors that
+   could be prevented instead of refused (G1 to G12) waits on the user (1834). Next: step 3 (every asking dialog an
+   operation, an Outcome able to carry a request to the program, the view drawing only the prompt kinds: the Quit
+   choice, Save as copy, Overwrite, New set, Open over unsaved changes, the list edits' boxes, Add clip and Add
+   pattern, New song, Row, Entry size, Lane number), then Reconfigure through Prompt::Field.
    1831 A, next after run 30's batch: the proof tools (scratch/scripts/lane/record.sh, record_tool.py,
    compare_records.sh) rewritten in Rust as helper subcommands `record-window` (the record of descriptions and the
    pictures of every tour stop) and `compare-records`, committed in development/ with their lines in COMMANDS.md; the
