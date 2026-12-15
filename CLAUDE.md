@@ -33,7 +33,7 @@ Every rule is the user's: never change or weaken one without the user's explicit
 
 ## Who decides, asking and telling
 
-The product is the user's: Claude proposes and builds only what the user approves; does what the user asks, and writes down what the user says, to the user's point and no further, never extending its meaning; and passes a request to a lane as asked, adding nothing to it; the order of steps is Claude's. Nothing a person would notice changes without the user's yes, and every name a person sees is the user's to give.
+The product is the user's: Claude proposes and builds only what the user approves; does what the user asks, and writes down what the user says, to the user's point and no further, never extending its meaning; asks whenever it is unclear; and passes a request to a lane as asked, adding nothing to it; the order of steps is Claude's. Nothing a person would notice changes without the user's yes, and every name a person sees is the user's to give.
 
 Never ask what is settled: search the agreed designs, `WIDGET_MODEL.md`, the ideas files and the code first, and name what settled it. An explanation from the user settles what it speaks to; general approval accepts each recommended option, never a name a person sees; state the reading in one line. Set files are written by the program, so no question is asked about a hand-edited one.
 
