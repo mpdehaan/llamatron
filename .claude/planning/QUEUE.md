@@ -96,7 +96,7 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    window from placement; the cell widths stated once in Rust, not read from tokens.css), 1615 A (a text box's keys:
    one standard rule per kind of box in the session's table, each box saying only its kind), 1616 A (keys that only
    change how things look, such as Control with + for the glass's size, become actions in the one table and the keys
-   list), 1617 A (T built first in the cleanup, as designed). Waiting: 1618. The implementation plan for all of R is being written (scratch/reviews/implementation_plan.md).
+   list), 1617 A (T built first in the cleanup, as designed). 1618: the export crash is fixed last of all (the queue's last line). The implementation plan for all of R is being written (scratch/reviews/implementation_plan.md).
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".
@@ -388,3 +388,5 @@ When a question waits on the user, do synth work that needs no mockup.
 - GEN-24 A note pushed before its clip's start (discussed with the user first).
 - OTH-114 A test of controller sweeps through MIDI.
 - UX-72 Icons of llamatron's own.
+- Bug (1618): two WAV exports at once in one process crash (SIGSEGV), cause unknown (found in run 13; FluidSynth's
+  shared state or the sampler suspected); find the cause and fix it, then run the loudness test's exports side by side.
