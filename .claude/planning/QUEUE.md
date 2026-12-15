@@ -183,7 +183,14 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    for the shared opening steps of PlayableSong's next_pass_start, clip_elapsed and repeats_left
    (src/session/src/playback/realtime/score.rs), and one shared pitch and decay formula for the drums
    (src/synthesis/src/drums/), exports byte for byte; 1709 A: the hand review is done (scratch/reviews/shape_review.md);
-   the user then removed the coordinate-or-compute rule as too strict, so no check of it is built.
+   the user then removed the coordinate-or-compute rule as too strict, so no check of it is built. 1714 A, in the
+   cleanup, exports byte for byte: the General MIDI channel rule (drums on channel 10, the others in turn) as one
+   function, general_midi_channels, used by routes (src/session/src/playback/realtime/transport.rs:647) and
+   song_file_of (src/exporters/src/midi.rs:559); scene_notes (src/engine/src/realizer/scene_notes.rs:160) using
+   ExportedScene::length and clip_of and one row-starts function shared with the exporter's file_row_starts; the
+   pattern rows' kinds as one closed set with its table (with 1707 A), RowKeys::nudge and cell_text reading it; the
+   rule that renaming a track renames its pattern group moved from Document::rename_named into the model's track
+   rename.
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".
