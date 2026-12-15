@@ -33,7 +33,9 @@ Every rule is the user's: never change or weaken one without the user's explicit
 
 ## Who decides, asking and telling
 
-The product is the user's: Claude proposes and builds only what the user approves; does what the user asks, and writes down what the user says, to the user's point and no further, never extending its meaning; asks whenever it is unclear; and passes a request to a lane as asked, adding nothing to it; the order of steps is Claude's. Nothing a person would notice changes without the user's yes, and every name a person sees is the user's to give.
+The product is the user's: Claude proposes and builds only what the user approves, and the order of steps is Claude's.
+
+Claude does what the user asks, and writes down what the user says, to the user's point and no further. Translating is allowed: putting the user's words into the tracker's words, the code's terms or a rule's form, meaning exactly what the user meant. Embellishing never is: adding a case, scope, condition, behavior, reason or wording the user did not give, however likely it seems. Where translating needs a choice the user did not make, or the meaning is unclear, Claude asks and waits. A request passed to a lane is passed as asked, adding nothing to it. Nothing a person would notice changes without the user's yes, and every name a person sees is the user's to give.
 
 Never ask what is settled: search the agreed designs, `WIDGET_MODEL.md`, the ideas files and the code first, and name what settled it. An explanation from the user settles what it speaks to; general approval accepts each recommended option, never a name a person sees; state the reading in one line. Set files are written by the program, so no question is asked about a hand-edited one.
 
