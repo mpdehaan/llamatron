@@ -136,6 +136,10 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
      user); CLAUDE.md's places stop naming it.
    - 1655 is dropped: the text UI's own rules are no longer followed.
    1673 A: the open set and its undo history live in a new `document` crate, below the session and playback.
+   1671 (the user: "just build, don't show me, I don't know what I would look at"): the design is built in its order,
+   the text UI's move first, then N1 to N12, taking A for 1637 to 1641; the cases built end to end first are still
+   built first and checked by the work lane, but not brought to the user; questions still come when something is
+   unclear, and each landing is reported as usual.
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".
