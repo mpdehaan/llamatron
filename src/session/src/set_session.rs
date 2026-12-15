@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The set a person has open, as every front end holds it: the document, the song's transport, the pattern preview,
-//! a draft held over the set while one is open, whether FluidSynth is installed here, and what a random edit draws from.
+//! a draft held over the set while one is open, whether FluidSynth is installed here, what a random edit draws from, and
+//! the operation waiting on a prompt.
 
 use llamatron_math::mersenne_twister::MersenneTwister;
 
@@ -10,6 +11,7 @@ use crate::document::Document;
 use crate::playback::realtime::preview::PatternPreview;
 use crate::playback::realtime::transport::Transport;
 use crate::playback::wav::fluidsynth_installed;
+use crate::prompts::PromptState;
 
 /// The set a person has open, with its playing and previewing.
 pub struct SetSession {
@@ -19,6 +21,8 @@ pub struct SetSession {
     pub fluidsynth_installed: bool,
     /// What a munge that shuffles or randomizes draws from.
     pub random: MersenneTwister,
+    /// The operation waiting on a prompt, where one is.
+    pub(crate) prompt: Option<PromptState>,
     /// The set being edited, kept behind a draft that every page edits and plays meanwhile, as the pattern editor does
     /// on a tune the song wizard has made and not yet put in a song.
     behind_draft: Option<Document>,
@@ -32,6 +36,7 @@ impl SetSession {
             preview: PatternPreview::default(),
             fluidsynth_installed: false,
             random: MersenneTwister::unseeded(),
+            prompt: None,
             behind_draft: None,
         }
     }

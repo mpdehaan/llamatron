@@ -4,7 +4,7 @@
 // One field on the glass, a row of its column's grid: the cursor's mark, the label, the value as its control draws it
 // with where a value from above comes from, and then the marks beside it: a value from above, a locked row, a choice
 // whose picker opens on it. Text of several lines stands whole in a box of the glass's characters of its own size.
-import type { UiFieldControl, UiFieldDescription } from '../generated/descriptions';
+import { type UiFieldControl, UiFieldControlKinds, type UiFieldDescription } from '../generated/descriptions';
 import { ICONS, Icon } from '../icons';
 import { Gauge } from './Gauge';
 import { Toggle } from './Toggle';
@@ -12,16 +12,16 @@ import { Toggle } from './Toggle';
 export function Value({ field }: { field: UiFieldDescription }) {
   const control: UiFieldControl = field.control;
   switch (control.kind) {
-    case 'Gauge':
+    case UiFieldControlKinds.Gauge:
       return (
         <>
           <Gauge target={field.target} lit={control.lit} />
           {field.value_text}
         </>
       );
-    case 'Toggle':
+    case UiFieldControlKinds.Toggle:
       return <Toggle isOn={control.is_on} />;
-    case 'TextArea':
+    case UiFieldControlKinds.TextArea:
       return (
         <span class="text-area" style={{ '--area-rows': control.rows, '--area-columns': control.columns }}>
           {field.value_text}

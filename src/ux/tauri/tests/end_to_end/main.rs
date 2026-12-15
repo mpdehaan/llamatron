@@ -167,7 +167,8 @@ pub fn from_crate(path: &str) -> PathBuf {
 /// change, or untimed, each answered before the next; click the thing on the glass with these words, or the sidebar's row with them; drag a field's gauge to a share of its width; report the tab
 /// box's size and each field's place; say what the cursor is on; scroll Arrange's grid to its far corner; click a
 /// scroll arrow of the tab box a number of times; report every name on the glass; click the button that says a hint
-/// under the pointer; type into the sidebar's filter box; select the filter box's text and say it; raise a system's
+/// under the pointer; press a row of the sidebar or a mode icon and hold it while the page answers, then let go;
+/// type into the sidebar's filter box; select the filter box's text and say it; raise a system's
 /// Edit item as the web engine does, by its clipboard event, in the filter box or on the page; say what the subwindow
 /// shows; click the tabs' after-chevron a number of times and say which ends have more; click the back icon and say how
 /// the page area is covered; click a chevron of each row of columns a number of times (before, where the number is

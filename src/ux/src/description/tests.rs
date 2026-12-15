@@ -123,14 +123,47 @@ const DECLARATIONS: [fn(&Config) -> String; 75] = [
     UiGlassRoom::decl,
 ];
 
-/// Every type the page reads or sends, after the file's header.
+/// Every type the page reads or sends, after the file's header, each union tagged by a field followed by its tags'
+/// constants.
 fn page_types() -> String {
     let config = Config::default();
     let exported: String = DECLARATIONS
         .iter()
-        .map(|declaration| format!("export {}\n", declaration(&config)))
+        .map(|declaration| {
+            let declared = declaration(&config);
+            format!("export {declared}\n{}", tag_constants(&declared))
+        })
         .collect();
     format!("{HEADER}{exported}")
+}
+
+/// What opens a variant of a union tagged by a field, as `ts-rs` writes it: `{ "look": "Arrange" }`.
+const TAG_OPENING: &str = "{ \"";
+const TAG_BETWEEN: &str = "\": \"";
+const QUOTE: char = '"';
+
+/// A union tagged by a field, as its declaration `type UiPageDescription = { "look": "Details" } & ...` writes it: its
+/// tags as one constant the page's code reads in place of typing a tag again, named after the type and the field
+/// (`UiPageDescriptionLooks.Details`); nothing for any other type.
+fn tag_constants(declared: &str) -> String {
+    let Some((name, union)) = declared.trim_start_matches("type ").split_once(" = ") else {
+        return String::new();
+    };
+    let tagged: Vec<(&str, &str)> = union
+        .split(TAG_OPENING)
+        .skip(1)
+        .filter_map(|variant| {
+            let (field, rest) = variant.split_once(TAG_BETWEEN)?;
+            Some((field, rest.split_once(QUOTE)?.0))
+        })
+        .collect();
+    let Some((field, _)) = tagged.first() else {
+        return String::new();
+    };
+    let tags: String = tagged.iter().map(|(_, tag)| format!("{tag}: \"{tag}\", ")).collect();
+    let mut constant = field.to_string();
+    constant[..1].make_ascii_uppercase();
+    format!("export const {name}{constant}s = {{ {tags}}} as const;\n")
 }
 
 #[test]

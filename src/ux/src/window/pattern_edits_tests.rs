@@ -6,11 +6,10 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::word::ClosedSet as _;
+use llamatron_model::commands::prompt::{Answer, Prompt};
 use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::ids::TrackId;
-use llamatron_model::objects::pattern::munge_table::{
-    Munge, MungeAnswer, MungeInput, MungeQuestion, MUNGES,
-};
+use llamatron_model::objects::pattern::munge_table::{Munge, MungeInput, MUNGES};
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
 use llamatron_model::objects::pattern::{DIRECTION, TIME_SIGNATURE};
 use llamatron_model::objects::setlist::Setlist;
@@ -101,14 +100,11 @@ pub(super) fn type_and_answer(window: &mut UiWindow, text: &str) {
     press(window, &[Key::Enter]);
 }
 
-/// The answer the walk gives a munge's question: the tests' number, or the first other pattern.
-fn answer_of(question: &MungeQuestion) -> MungeAnswer {
-    match question {
-        MungeQuestion::Nothing => MungeAnswer::Nothing,
-        MungeQuestion::Number(_) => MungeAnswer::Number(MUNGE_NUMBER),
-        MungeQuestion::Pattern { names, .. } => {
-            MungeAnswer::Pattern(names.first().cloned().unwrap_or_default())
-        }
+/// The answer the walk gives a munge's prompt: the tests' number, or the first other pattern.
+fn answer_of(prompt: &Prompt) -> Option<Answer> {
+    match prompt {
+        Prompt::Type { .. } => Some(Answer::Number(MUNGE_NUMBER)),
+        Prompt::Choose { rows, .. } => rows.first().map(|row| row.answer.clone()),
     }
 }
 
@@ -125,24 +121,22 @@ fn every_munge_from_the_window_leaves_the_set_as_the_sessions_munge_does() {
         let label = munge.label;
         let mut expected = wizard_song();
         let target = WholePattern::new(expected.scope(), &name, MUNGED_STEP).expect("the pattern");
-        let question = munge.question(expected.setlist(), &target);
-        let answer = question.as_ref().map(answer_of).unwrap_or(MungeAnswer::Nothing);
+        let prompt = munge.prompt(expected.setlist(), &target);
+        let answer = prompt.as_ref().ok().and_then(Option::as_ref).and_then(answer_of);
         let mut window = on_pattern(&name);
         let mut random = window.session.random.clone();
         let made = expected
             .change_set_in(|scope| {
-                munge.make(scope, MungeInput::new(&target, &answer, &mut random))
+                munge.make(scope, MungeInput::new(&target, answer.as_ref()), &mut random)
             })
             .map_err(|refused| refused.lines.concat());
         let before = set(&window);
         press(&mut window, &[MUNGE_KEY]);
         assert!(pick(&mut window, label), "{label} is in Munge's list");
-        match (&question, &answer) {
-            (Ok(MungeQuestion::Number(_)), _) => {
-                type_and_answer(&mut window, &MUNGE_NUMBER.to_string());
-            }
-            (Ok(MungeQuestion::Pattern { .. }), MungeAnswer::Pattern(other)) => {
-                assert!(pick(&mut window, other), "{label} lists {other}");
+        match &answer {
+            Some(Answer::Number(number)) => type_and_answer(&mut window, &number.to_string()),
+            Some(Answer::Name(other)) => {
+                assert!(pick(&mut window, other.as_str()), "{label} lists {other}");
             }
             _ => {}
         }

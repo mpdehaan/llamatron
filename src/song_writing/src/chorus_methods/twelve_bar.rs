@@ -13,7 +13,7 @@ use llamatron_music_theory::numeral::Numeral;
 use llamatron_music_theory::tune::TuneNote;
 
 use crate::chorus_methods::lines::{end, moved, Ending, LINE_BARS, LINE_TICKS, STRONG_BEAT_TICKS};
-use crate::chorus_methods::operations::{Operation, OperationInputs};
+use crate::chorus_methods::operations::{LineOperation, OperationInputs};
 use crate::chorus_methods::writer::Writer;
 use crate::subgenre::TICKS_IN_A_BAR;
 
@@ -97,7 +97,7 @@ fn riff_chorus(
     }
     for statement in 0..STATEMENTS_IN_A_LINE {
         let bar = BARS_IN_A_LINE + statement * RIFF_BARS;
-        let remade = LineRemake { line: &riff, bar, operation: Operation::Sequence };
+        let remade = LineRemake { line: &riff, bar, operation: LineOperation::Sequence };
         let fitted = made(request, &remade, generator);
         notes.extend(moved(&fitted, bar * TICKS_IN_A_BAR, 0));
     }
@@ -149,7 +149,7 @@ fn answers(
 struct LineRemake<'a> {
     line: &'a [TuneNote],
     bar: usize,
-    operation: Operation,
+    operation: LineOperation,
 }
 
 /// The line staying put over the chords from a bar on, ending as it did.
@@ -159,7 +159,7 @@ fn staying(
     bar: usize,
     generator: &mut MersenneTwister,
 ) -> Vec<TuneNote> {
-    let remade = LineRemake { line, bar, operation: Operation::StayPut };
+    let remade = LineRemake { line, bar, operation: LineOperation::StayPut };
     made(request, &remade, generator)
 }
 

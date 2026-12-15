@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A pattern's page's edits of the whole pattern by keys, as the tracker's makes them, each through the session and
-//! one undo step: Size (S) asks the steps, and before cutting steps that hold anything; Munge (M) lists every munge by
-//! its group, then asks the number or the other pattern a munge takes; Reconfigure (R) lists Load over, Step size, Time
+//! one undo step: Size (S) asks the steps, and before cutting steps that hold anything; Munge (M) runs the model's
+//! operation through the session; Reconfigure (R) lists Load over, Step size, Time
 //! signature, Direction and, on a melodic pattern, Scale length; Load over (O) lists the patterns of its kind, and asks
 //! before replacing notes. A refusal shows in the status; a split's new patterns are named in a dialog.
 
@@ -12,13 +12,12 @@ use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_model::addresses::addressed::SettingRows as _;
 use llamatron_model::addresses::PatternRef;
+use llamatron_model::commands::operation::Target;
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::objects::choices::step_direction::StepDirection;
-use llamatron_model::objects::pattern::munge_table::{
-    Munge, MungeAnswer, MungeInput, MungeQuestion,
-};
+use llamatron_model::objects::pattern::munge_table::MUNGE;
 use llamatron_model::objects::pattern::notes::shown_pattern_name;
-use llamatron_model::objects::pattern::whole_pattern::{other_pattern_names, WholePattern};
+use llamatron_model::objects::pattern::whole_pattern::WholePattern;
 use llamatron_model::objects::pattern::{DIRECTION, SCALE_LENGTH, STEP_SIZE, TIME_SIGNATURE};
 use llamatron_session::document::whole_pattern::{scale_lengths, Reconfiguration, STEPS_RANGE};
 use llamatron_strings::named;
@@ -27,13 +26,12 @@ use llamatron_strings::text::errors::ERR_NO_OTHER_PATTERNS;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::marks::MSG_ANY_SCALE_LENGTH;
 use llamatron_strings::text::messages::{
-    MSG_LOAD_OVER_CHOICE_TITLE, MSG_MUNGE_TITLE, MSG_PLAY_DIRECTION_TITLE, MSG_RECONFIGURE_TITLE,
-    MSG_SCALE_LENGTH_TITLE, MSG_SPLIT_TITLE, MSG_STEPS_PROMPT, MSG_STEP_SIZE_PROMPT,
-    MSG_TIME_SIGNATURE_PROMPT,
+    MSG_LOAD_OVER_CHOICE_TITLE, MSG_PLAY_DIRECTION_TITLE, MSG_RECONFIGURE_TITLE,
+    MSG_SCALE_LENGTH_TITLE, MSG_STEPS_PROMPT, MSG_STEP_SIZE_PROMPT, MSG_TIME_SIGNATURE_PROMPT,
 };
 
 use crate::description::sidebar::UiModeId;
-use crate::subwindows::confirmation::{telling, UiConfirmation};
+use crate::subwindows::confirmation::UiConfirmation;
 use crate::window::field_edit::{refusal_text, UiFieldInput};
 use crate::window::page_address::UiPageAddress;
 use crate::window::picker::{UiPicker, UiPickerSubject};
@@ -121,72 +119,10 @@ impl UiWindow {
         self.finish_pattern_edit(edited.map_err(|refusal| refusal_text(&refusal)));
     }
 
-    /// Every munge, by its group, the rows of Munge's list.
-    fn munges() -> Vec<&'static Munge> {
-        Munge::groups().into_iter().flat_map(|(_, munges)| munges).collect()
-    }
-
-    /// List every munge, each beside its group.
+    /// Munge, run by the session on the pattern shown.
     pub(crate) fn ask_munge(&mut self) {
         let Some(target) = self.whole_pattern() else { return };
-        let rows = UiWindow::munges()
-            .into_iter()
-            .map(|munge| vec![munge.label.to_string(), munge.group.to_string()]);
-        self.ask_rows(UiQuestion::Munge(target), MSG_MUNGE_TITLE, rows.collect());
-    }
-
-    /// The munge chosen, by its row: made at once, or after asking the number or the other pattern it takes.
-    pub(crate) fn choose_munge(&mut self, target: WholePattern, row: usize) {
-        let Some(munge) = UiWindow::munges().get(row).copied() else { return };
-        let label = munge.label;
-        match munge.question(self.session.document.setlist(), &target) {
-            Err(refusal) => self.refuse(refusal_text(&refusal)),
-            Ok(MungeQuestion::Nothing) => self.make_munge(&target, label, &MungeAnswer::Nothing),
-            Ok(MungeQuestion::Number(number)) => {
-                let text = number.initial.map(|initial| initial.to_string()).unwrap_or_default();
-                let question = UiQuestion::MungeNumber { target, munge: label, number };
-                let asked = UiConfirmation::of_question(question, number.title, Vec::new());
-                self.confirm(asked.with_text(text));
-            }
-            Ok(MungeQuestion::Pattern { title, names }) => {
-                self.ask_rows(
-                    UiQuestion::MungePattern { target, munge: label },
-                    title,
-                    names.into_iter().map(|name| vec![name]).collect(),
-                );
-            }
-        }
-    }
-
-    /// Make a munge, by its label, with its answer: the cursor stays on its note, and a split's new patterns are named
-    /// in a dialog.
-    pub(crate) fn make_munge(&mut self, target: &WholePattern, label: &str, answer: &MungeAnswer) {
-        let Some(munge) = Munge::named(label) else { return };
-        let session = &mut self.session;
-        let random = &mut session.random;
-        let made = session
-            .document
-            .change_set_in(|scope| munge.make(scope, MungeInput::new(target, answer, random)));
-        match made {
-            Ok(done) => {
-                self.finish_edit(None);
-                if let Some(step) = done.step {
-                    self.trail.top_mut().pattern.go_to_step(step);
-                }
-                if let Some(message) = done.message {
-                    self.open_subwindow(telling(MSG_SPLIT_TITLE, &[&message]));
-                }
-            }
-            Err(refusal) => self.refuse(refusal_text(&refusal)),
-        }
-    }
-
-    /// The other pattern a munge takes, by its row among the set's others.
-    pub(crate) fn munge_with_pattern(&mut self, target: &WholePattern, label: &str, row: usize) {
-        let names = other_pattern_names(self.session.document.setlist(), &target.name);
-        if let Some(other) = names.get(row) {
-            self.make_munge(target, label, &MungeAnswer::Pattern(other.clone()));
-        }
+        self.run_operation(&MUNGE, Target::Pattern(target));
     }
 
     /// List what Reconfigure changes.

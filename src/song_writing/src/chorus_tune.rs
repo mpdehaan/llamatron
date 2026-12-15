@@ -17,7 +17,7 @@ use llamatron_music_theory::tune::TuneNote;
 use crate::chart::SectionKind;
 use crate::choices::composition::{Composition, TuneNode, CHORUS_PLAN, VERSE_PLAN, WRITER};
 use crate::chorus_methods::lines::{end, moved, Ending, LINES, LINE_BARS, LINE_TICKS};
-use crate::chorus_methods::operations::Operation;
+use crate::chorus_methods::operations::LineOperation;
 use crate::chorus_methods::plans::{
     written_chorus_on, written_hook, ChorusInputs, ComposedChorus, LinePlan,
 };
@@ -57,7 +57,7 @@ pub struct ChorusTune {
     /// The answering instrument's answers in the room the tune leaves, where its form leaves room.
     pub(crate) answers: Vec<TuneNote>,
     /// The operation that made each line from another, where one did and the wizard wrote the line.
-    pub operations: [Option<Operation>; LINES],
+    pub operations: [Option<LineOperation>; LINES],
 }
 
 /// What the main tune is written from: the subgenre and the Composition tab's choices, the song's kind and scale, the

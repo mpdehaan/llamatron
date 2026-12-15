@@ -12,51 +12,98 @@ import { characterSize } from '../widgets/room';
 import { COLUMN_ROW, SCROLL_AREA, TAB_FRAME } from '../widgets/scrolling';
 import { CUT, brokenRules, cursorValueReads, fieldBoxes, isInside, shownGlass } from './layout_rules';
 
+/** Every step's name, as the test sends it. */
+const STEP = {
+  Ready: 'Ready',
+  Stop: 'Stop',
+  Press: 'Press',
+  Keys: 'Keys',
+  Click: 'Click',
+  ClickRow: 'ClickRow',
+  Drag: 'Drag',
+  DragOnto: 'DragOnto',
+  DragDrawing: 'DragDrawing',
+  Boxes: 'Boxes',
+  Cursor: 'Cursor',
+  ScrollGrid: 'ScrollGrid',
+  ScrollArrow: 'ScrollArrow',
+  Names: 'Names',
+  Pluses: 'Pluses',
+  Sections: 'Sections',
+  Button: 'Button',
+  PressInSidebar: 'PressInSidebar',
+  TypeFilter: 'TypeFilter',
+  Subwindow: 'Subwindow',
+  ClickShade: 'ClickShade',
+  PointerLeaves: 'PointerLeaves',
+  Dropdowns: 'Dropdowns',
+  Arrows: 'Arrows',
+  TabEnds: 'TabEnds',
+  FilterBox: 'FilterBox',
+  SystemItem: 'SystemItem',
+  Back: 'Back',
+  Columns: 'Columns',
+  Open: 'Open',
+  Sidebar: 'Sidebar',
+  ClickBlank: 'ClickBlank',
+  Reach: 'Reach',
+  Boot: 'Boot',
+  BootAt: 'BootAt',
+  BootEnd: 'BootEnd',
+  TypeBox: 'TypeBox',
+  Field: 'Field',
+  DoubleClick: 'DoubleClick',
+  ClickToggle: 'ClickToggle',
+  GlassType: 'GlassType',
+  Focused: 'Focused',
+} as const;
+
 type DoorStep =
-  | { step: 'Ready' }
-  | { step: 'Stop' }
-  | { step: 'Press'; keys: string[]; count: number }
-  | { step: 'Keys'; keys: string[] }
-  | { step: 'Click'; text: string }
-  | { step: 'ClickRow'; text: string }
-  | { step: 'Drag'; label: string; to: number; moves: number }
-  | { step: 'DragOnto'; from: string; onto: string }
-  | { step: 'DragDrawing'; from: [number, number]; to: [number, number] }
-  | { step: 'Boxes' }
-  | { step: 'Cursor' }
-  | { step: 'ScrollGrid' }
-  | { step: 'ScrollArrow'; down: boolean; count: number }
-  | { step: 'Names' }
-  | { step: 'Pluses' }
-  | { step: 'Sections' }
-  | { step: 'Button'; hint: string }
-  | { step: 'TypeFilter'; text: string }
-  | { step: 'Subwindow' }
-  | { step: 'ClickShade' }
-  | { step: 'PointerLeaves' }
-  | { step: 'Dropdowns' }
-  | { step: 'Arrows' }
-  | { step: 'TabEnds'; chevrons: number }
-  | { step: 'FilterBox' }
-  | { step: 'SystemItem'; event: string; in_box: boolean }
-  | { step: 'Back' }
-  | { step: 'Columns'; chevrons: number }
-  | { step: 'Open'; text: string }
-  | { step: 'Sidebar' }
-  | { step: 'ClickBlank'; in_sidebar: boolean }
-  | { step: 'Reach' }
-  | { step: 'Boot' }
-  | { step: 'BootAt'; time: number }
-  | { step: 'BootEnd' }
-  | { step: 'TypeBox'; text: string }
-  | { step: 'Field'; label: string }
-  | { step: 'DoubleClick'; text: string }
-  | { step: 'ClickToggle'; label: string }
-  | { step: 'GlassType' }
-  | { step: 'Focused' };
+  | { step: typeof STEP.Ready }
+  | { step: typeof STEP.Stop }
+  | { step: typeof STEP.Press; keys: string[]; count: number }
+  | { step: typeof STEP.Keys; keys: string[] }
+  | { step: typeof STEP.Click; text: string }
+  | { step: typeof STEP.ClickRow; text: string }
+  | { step: typeof STEP.Drag; label: string; to: number; moves: number }
+  | { step: typeof STEP.DragOnto; from: string; onto: string }
+  | { step: typeof STEP.DragDrawing; from: [number, number]; to: [number, number] }
+  | { step: typeof STEP.Boxes }
+  | { step: typeof STEP.Cursor }
+  | { step: typeof STEP.ScrollGrid }
+  | { step: typeof STEP.ScrollArrow; down: boolean; count: number }
+  | { step: typeof STEP.Names }
+  | { step: typeof STEP.Pluses }
+  | { step: typeof STEP.Sections }
+  | { step: typeof STEP.Button; hint: string }
+  | { step: typeof STEP.PressInSidebar; text: string }
+  | { step: typeof STEP.TypeFilter; text: string }
+  | { step: typeof STEP.Subwindow }
+  | { step: typeof STEP.ClickShade }
+  | { step: typeof STEP.PointerLeaves }
+  | { step: typeof STEP.Dropdowns }
+  | { step: typeof STEP.Arrows }
+  | { step: typeof STEP.TabEnds; chevrons: number }
+  | { step: typeof STEP.FilterBox }
+  | { step: typeof STEP.SystemItem; event: string; in_box: boolean }
+  | { step: typeof STEP.Back }
+  | { step: typeof STEP.Columns; chevrons: number }
+  | { step: typeof STEP.Open; text: string }
+  | { step: typeof STEP.Sidebar }
+  | { step: typeof STEP.ClickBlank; in_sidebar: boolean }
+  | { step: typeof STEP.Reach }
+  | { step: typeof STEP.Boot }
+  | { step: typeof STEP.BootAt; time: number }
+  | { step: typeof STEP.BootEnd }
+  | { step: typeof STEP.TypeBox; text: string }
+  | { step: typeof STEP.Field; label: string }
+  | { step: typeof STEP.DoubleClick; text: string }
+  | { step: typeof STEP.ClickToggle; label: string }
+  | { step: typeof STEP.GlassType }
+  | { step: typeof STEP.Focused };
 
 /** The steps that read the boot as it plays, never waiting for it, as the slides are waited for. */
-const BOOT_STEPS = ['Boot', 'BootAt', 'BootEnd', 'Press', 'Keys'];
+const BOOT_STEPS: string[] = [STEP.Boot, STEP.BootAt, STEP.BootEnd, STEP.Press, STEP.Keys];
 
 /** Where on a gauge a drag starts, as a share of its width. */
 const DRAG_START = 0.1;
@@ -658,6 +705,27 @@ async function button(hint: string): Promise<object> {
   return { classes: titled(hint)?.className ?? null };
 }
 
+/** How long a person holds the mouse's button down in a click, after the page has answered the press. */
+const PRESS_TIME = 80;
+
+/** A row of the sidebar by its words, or a mode icon by what it says under the pointer, pressed as a person presses it:
+ * the button down on its middle, held while the page answers and draws and a moment more, then let go on whatever
+ * is drawn under the pointer by then; the page's answer awaited. */
+async function pressInSidebar(text: string): Promise<object> {
+  const found = named(text, 'sidebar') ?? titled(text);
+  if (!found) return { error: `nothing in the sidebar or its mode icons says ${text}` };
+  const box = found.getBoundingClientRect();
+  const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+  pointer('pointerdown', found, x, y);
+  await lastAnswer;
+  await painted();
+  await new Promise((held) => setTimeout(held, PRESS_TIME));
+  pointer('pointerup', document.elementFromPoint(x, y) ?? found, x, y);
+  await lastAnswer;
+  await painted();
+  return {};
+}
+
 /** A click on the glass round a dialog just inside its top left corner, outside the dialog, answered and painted. */
 async function clickShade(): Promise<object> {
   const shade = document.querySelector('.subwindow-shade');
@@ -1008,89 +1076,91 @@ async function run(text: string): Promise<string> {
   const step = JSON.parse(text) as DoorStep;
   if (!BOOT_STEPS.includes(step.step)) await settled();
   switch (step.step) {
-    case 'Ready':
+    case STEP.Ready:
       return 'ready';
-    case 'Stop':
+    case STEP.Stop:
       return JSON.stringify(stop());
-    case 'Press':
+    case STEP.Press:
       return JSON.stringify(await press(step.keys, step.count));
-    case 'Keys':
+    case STEP.Keys:
       return JSON.stringify(await pressAll(step.keys));
-    case 'Click':
+    case STEP.Click:
       return JSON.stringify(await click(step.text));
-    case 'ClickRow':
+    case STEP.ClickRow:
       return JSON.stringify(await click(step.text, 'sidebar'));
-    case 'Drag':
+    case STEP.PressInSidebar:
+      return JSON.stringify(await pressInSidebar(step.text));
+    case STEP.Drag:
       return JSON.stringify(await drag(step.label, step.to, step.moves));
-    case 'DragOnto':
+    case STEP.DragOnto:
       return JSON.stringify(await dragOnto(step.from, step.onto));
-    case 'DragDrawing':
+    case STEP.DragDrawing:
       return JSON.stringify(await dragDrawing(step.from, step.to));
-    case 'Boxes':
+    case STEP.Boxes:
       return JSON.stringify(fieldBoxes());
-    case 'Cursor':
+    case STEP.Cursor:
       return JSON.stringify(cursor());
-    case 'Field':
+    case STEP.Field:
       return JSON.stringify(field(step.label));
-    case 'DoubleClick':
+    case STEP.DoubleClick:
       return JSON.stringify(await doubleClick(step.text));
-    case 'ClickToggle':
+    case STEP.ClickToggle:
       return JSON.stringify(await clickToggle(step.label));
-    case 'GlassType':
+    case STEP.GlassType:
       return JSON.stringify(glassType());
-    case 'Focused':
+    case STEP.Focused:
       return JSON.stringify(focused());
-    case 'ScrollGrid':
+    case STEP.ScrollGrid:
       return JSON.stringify(await scrollGrid());
-    case 'ScrollArrow':
+    case STEP.ScrollArrow:
       return JSON.stringify(await scrollArrow(step.down, step.count));
-    case 'Names':
+    case STEP.Names:
       return JSON.stringify(names());
-    case 'Pluses':
+    case STEP.Pluses:
       return JSON.stringify(pluses());
-    case 'Sections':
+    case STEP.Sections:
       return JSON.stringify(
         [...(shownGlass()?.querySelectorAll('.sections .section-heading .cell') ?? [])].map((row) => row.textContent ?? ''),
       );
-    case 'Button':
+    case STEP.Button:
       return JSON.stringify(await button(step.hint));
-    case 'TypeFilter':
+    case STEP.TypeFilter:
       return JSON.stringify(await typeFilter(step.text));
-    case 'Subwindow':
+    case STEP.Subwindow:
       return JSON.stringify(subwindow());
-    case 'ClickShade':
+    case STEP.ClickShade:
       return JSON.stringify(await clickShade());
-    case 'PointerLeaves':
+    case STEP.PointerLeaves:
       return JSON.stringify(await pointerLeaves());
-    case 'Dropdowns':
+    case STEP.Dropdowns:
       return JSON.stringify(await dropdowns());
-    case 'Arrows':
+    case STEP.Arrows:
       return JSON.stringify(await arrows());
-    case 'TypeBox':
+    case STEP.TypeBox:
       return JSON.stringify(await typeBox(step.text));
-    case 'FilterBox':
+    case STEP.FilterBox:
       return JSON.stringify(filterBox());
-    case 'SystemItem':
+    case STEP.SystemItem:
       return JSON.stringify(await systemItem(step.event, step.in_box));
-    case 'TabEnds':
+    case STEP.TabEnds:
       return JSON.stringify(await tabEnds(step.chevrons));
-    case 'Back':
+    case STEP.Back:
       return JSON.stringify(await back());
-    case 'Columns':
+    case STEP.Columns:
       return JSON.stringify(await columns(step.chevrons));
-    case 'Open':
+    case STEP.Open:
       return JSON.stringify(await open(step.text));
-    case 'Sidebar':
+    case STEP.Sidebar:
       return JSON.stringify(sidebar());
-    case 'ClickBlank':
+    case STEP.ClickBlank:
       return JSON.stringify(await clickBlank(step.in_sidebar));
-    case 'Reach':
+    case STEP.Reach:
       return JSON.stringify(await reach());
-    case 'Boot':
+    case STEP.Boot:
       return JSON.stringify(await bootReport());
-    case 'BootAt':
+    case STEP.BootAt:
       return JSON.stringify(await stopBootAt(step.time));
-    case 'BootEnd':
+    case STEP.BootEnd:
       return JSON.stringify(await letBootEnd());
   }
 }

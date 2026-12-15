@@ -10,7 +10,6 @@ use llamatron_model::addresses::sound_resets::SoundReset;
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::ids::TrackId;
-use llamatron_model::objects::pattern::munge_table::{MungeAnswer, NumberQuestion};
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
 use llamatron_model::objects::pattern::{DIRECTION, SCALE_LENGTH, STEP_SIZE, TIME_SIGNATURE};
 use llamatron_model::objects::track_type::TrackType;
@@ -18,6 +17,7 @@ use llamatron_session::document::arrangement::CopiedPatterns;
 use llamatron_session::document::clip_slots::ArrangeCell;
 use llamatron_session::document::whole_pattern::scale_lengths;
 use llamatron_session::pattern_page::rows::edits::RowQuestion;
+use llamatron_session::prompts::Reply;
 use llamatron_strings::text::labels::{PageName, MSG_NEW_SET_BUTTON};
 use llamatron_strings::text::window::ActionTitle;
 
@@ -27,7 +27,8 @@ use crate::window::UiWindow;
 
 /// A question an edit asks, with what it acts on: how a copy of a scene or a track pasted copies its patterns, whether a track
 /// added among the drums is a drum or a kit (and its place), a new clip's pattern, the deletion of an item a list
-/// shows or of a clip, Fracture, an item's new name, a pattern's whole's edits, a new song's name, and Save's questions before a copy and before
+/// shows or of a clip, Fracture, an item's new name, a pattern's whole's edits, the prompt the session's operation
+/// waits on (by its command's title), a new song's name, and Save's questions before a copy and before
 /// writing over a file changed elsewhere, Reset part's before it puts a part of a sound back, and a pattern's step's row's
 /// number, length or statement's part, its entry size and a kit's lane's number.
 #[derive(Clone, Debug, PartialEq)]
@@ -42,9 +43,7 @@ pub enum UiQuestion {
     Rename(ListedItem),
     Size(String),
     Shorten { name: String, steps: i64 },
-    Munge(WholePattern),
-    MungeNumber { target: WholePattern, munge: &'static str, number: NumberQuestion },
-    MungePattern { target: WholePattern, munge: &'static str },
+    Prompt(&'static str),
     Reconfigure(WholePattern),
     StepSize(String),
     TimeSignature(String),
@@ -87,9 +86,7 @@ impl UiQuestion {
             UiQuestion::Rename(ListedItem::Scene(_)) => ActionTitle::RENAME_SCENE,
             UiQuestion::Rename(ListedItem::Named { .. }) => ActionTitle::RENAME,
             UiQuestion::Size(_) | UiQuestion::Shorten { .. } => ActionTitle::SIZE,
-            UiQuestion::Munge(_)
-            | UiQuestion::MungeNumber { .. }
-            | UiQuestion::MungePattern { .. } => ActionTitle::MUNGE,
+            UiQuestion::Prompt(title) => title,
             UiQuestion::Reconfigure(_)
             | UiQuestion::StepSize(_)
             | UiQuestion::TimeSignature(_)
@@ -169,16 +166,8 @@ impl UiWindow {
         match (question, reply) {
             (UiQuestion::Size(name), UiReply::Yes(text)) => self.resize(&name, text),
             (UiQuestion::Shorten { name, steps }, UiReply::Yes(_)) => self.set_steps(&name, steps),
-            (UiQuestion::Munge(target), UiReply::Row(row)) => self.choose_munge(target, *row),
-            (UiQuestion::MungeNumber { target, munge, number }, UiReply::Yes(text)) => {
-                match number.range.whole(text, "") {
-                    Ok(typed) => self.make_munge(&target, munge, &MungeAnswer::Number(typed)),
-                    Err(refusal) => self.refuse(refusal),
-                }
-            }
-            (UiQuestion::MungePattern { target, munge }, UiReply::Row(row)) => {
-                self.munge_with_pattern(&target, munge, *row);
-            }
+            (UiQuestion::Prompt(_), UiReply::Row(row)) => self.answer_prompt(Reply::Row(*row)),
+            (UiQuestion::Prompt(_), UiReply::Yes(text)) => self.answer_prompt(Reply::Text(text)),
             (UiQuestion::Reconfigure(target), UiReply::Row(row)) => self.reconfigure(&target, *row),
             (UiQuestion::StepSize(name), UiReply::Yes(text)) => {
                 self.edit_pattern_setting(&name, STEP_SIZE.id(), FieldEdit::Type(text));

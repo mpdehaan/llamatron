@@ -30,6 +30,7 @@ pub mod pattern_keys;
 pub mod pattern_mouse;
 pub mod picker;
 pub mod playing;
+mod prompts;
 pub mod questions;
 pub mod roll_keys;
 mod saving;

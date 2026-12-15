@@ -151,6 +151,11 @@ impl UiTour {
         self.click_by(&UiDoorStep::ClickRow { text: text.to_string() });
     }
 
+    /// A row of the sidebar or a mode icon pressed as a person's mouse presses it, held while the page answers.
+    pub(crate) fn press_in_sidebar(&mut self, text: &str) {
+        self.click_by(&UiDoorStep::PressInSidebar { text: text.to_string() });
+    }
+
     /// A click by a door's step; nothing but a text box typed into holds the web engine's focus after.
     fn click_by(&mut self, step: &UiDoorStep) {
         let clicked: UiClickResult = self.ask(step);

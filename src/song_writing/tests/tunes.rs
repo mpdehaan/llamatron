@@ -15,7 +15,7 @@ use llamatron_music_theory::tune::{midi_of, TuneNote};
 use llamatron_song_writing::chart::{Chart, Section, SectionKind};
 use llamatron_song_writing::choices::{WizardChoices, KEY};
 use llamatron_song_writing::chorus_methods::lines::LINE_TICKS;
-use llamatron_song_writing::chorus_methods::operations::Operation;
+use llamatron_song_writing::chorus_methods::operations::LineOperation;
 use llamatron_song_writing::chorus_methods::plans::{LinePlan, LineRole};
 use llamatron_song_writing::genres::presets_of;
 use llamatron_song_writing::subgenre::TICKS_IN_A_BAR;
@@ -55,7 +55,7 @@ fn statement_at(tune: &[TuneNote], from: usize, count: usize) -> Vec<TuneNote> {
 /// The places of the lines a plan states the hook unchanged in, its ending aside.
 #[cfg(test)]
 fn hook_lines(plan: LinePlan) -> Vec<usize> {
-    let exact = LineRole::FromHook(&[Operation::Exact]);
+    let exact = LineRole::FromHook(&[LineOperation::Exact]);
     plan.lines()
         .iter()
         .enumerate()

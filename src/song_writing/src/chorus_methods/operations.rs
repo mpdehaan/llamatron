@@ -30,7 +30,7 @@ const LIFT_REACH: i64 = 4;
 
 /// A way of making a line from the hook.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Operation {
+pub enum LineOperation {
     /// Nothing changes.
     Exact,
     /// The whole line moved by scale steps to sit on its chords; rhythm and shape exact.
@@ -54,18 +54,18 @@ pub enum Operation {
 }
 
 /// Each operation, by the name a person sees on the wizard's Composition tab.
-impl ClosedSet for Operation {
-    const ALL: &'static [Operation] = &[
-        Operation::Exact,
-        Operation::Sequence,
-        Operation::SequenceUp,
-        Operation::StayPut,
-        Operation::SameRhythmNewNotes,
-        Operation::HeadKeptNewTail,
-        Operation::PeakLift,
-        Operation::CutShortAndRepeated,
-        Operation::HeldLonger,
-        Operation::OctaveUp,
+impl ClosedSet for LineOperation {
+    const ALL: &'static [LineOperation] = &[
+        LineOperation::Exact,
+        LineOperation::Sequence,
+        LineOperation::SequenceUp,
+        LineOperation::StayPut,
+        LineOperation::SameRhythmNewNotes,
+        LineOperation::HeadKeptNewTail,
+        LineOperation::PeakLift,
+        LineOperation::CutShortAndRepeated,
+        LineOperation::HeldLonger,
+        LineOperation::OctaveUp,
     ];
     const WORDS: &'static [&'static str] = &[
         labels::MSG_WIZARD_OPERATION_EXACT,
@@ -88,7 +88,7 @@ pub(crate) struct OperationInputs<'a> {
     pub(crate) writer: &'a dyn Writer,
 }
 
-impl Operation {
+impl LineOperation {
     /// The line this operation makes from the hook.
     pub(crate) fn line(
         self,
@@ -96,17 +96,17 @@ impl Operation {
         generator: &mut MersenneTwister,
     ) -> Vec<TuneNote> {
         match self {
-            Operation::Exact => source.hook.to_vec(),
-            Operation::Sequence => sequenced(source, &SEQUENCE_MOVES),
-            Operation::SequenceUp => sequenced(source, &SEQUENCE_UP_MOVES),
-            Operation::StayPut if is_pentatonic(source.hook) => source.hook.to_vec(),
-            Operation::StayPut => sequenced(source, &SEQUENCE_MOVES),
-            Operation::SameRhythmNewNotes => renoted(source, generator),
-            Operation::HeadKeptNewTail => with_new_tail(source, generator),
-            Operation::PeakLift => peak_lifted(source),
-            Operation::CutShortAndRepeated => cut_short_and_repeated(source.hook),
-            Operation::HeldLonger => held_longer(source.hook),
-            Operation::OctaveUp => moved_by(source.hook, OCTAVE_STEPS),
+            LineOperation::Exact => source.hook.to_vec(),
+            LineOperation::Sequence => sequenced(source, &SEQUENCE_MOVES),
+            LineOperation::SequenceUp => sequenced(source, &SEQUENCE_UP_MOVES),
+            LineOperation::StayPut if is_pentatonic(source.hook) => source.hook.to_vec(),
+            LineOperation::StayPut => sequenced(source, &SEQUENCE_MOVES),
+            LineOperation::SameRhythmNewNotes => renoted(source, generator),
+            LineOperation::HeadKeptNewTail => with_new_tail(source, generator),
+            LineOperation::PeakLift => peak_lifted(source),
+            LineOperation::CutShortAndRepeated => cut_short_and_repeated(source.hook),
+            LineOperation::HeldLonger => held_longer(source.hook),
+            LineOperation::OctaveUp => moved_by(source.hook, OCTAVE_STEPS),
         }
     }
 }

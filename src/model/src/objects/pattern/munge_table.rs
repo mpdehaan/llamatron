@@ -13,9 +13,13 @@ use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_strings::labels::{MungeGroup, MungeLabel};
 use llamatron_strings::shown::listed;
 use llamatron_strings::text::fill;
+use llamatron_strings::text::window::ActionTitle;
 use llamatron_strings::{errors, messages, named, names};
 
 use crate::addresses::scope::EditScope;
+use crate::commands::operation::{Operation, Request, Target};
+use crate::commands::outcome::Outcome;
+use crate::commands::prompt::{Answer, Check, ChoiceRow, Prompt};
 use crate::file::constants::file_format::{PatternRowWords, SetSectionWords};
 use crate::objects::instrument::previews::is_preview;
 use crate::objects::naming::{new_name, split_trailing_number, MAX_NAME_LENGTH};
@@ -75,62 +79,36 @@ enum Asks {
 /// The change a munge makes: of the pattern alone, the cursor staying where it is; or one that reads more of the set,
 /// adds to it or moves the cursor.
 enum Make {
-    Pattern(fn(&mut Pattern, &mut MungeInput<'_>) -> Result<(), NearestValueError>),
-    Set(fn(&mut EditScope<'_>, &mut MungeInput<'_>) -> Result<MungeDone, Refused>),
+    Pattern(
+        fn(
+            &mut Pattern,
+            &mut MungeInput<'_>,
+            &mut MersenneTwister,
+        ) -> Result<(), NearestValueError>,
+    ),
+    Set(fn(&mut EditScope<'_>, &mut MungeInput<'_>) -> Result<Outcome, Refused>),
 }
 
-/// What a munge is made with: the pattern as its page stands, the answer it was given and the draws of what is random.
+/// What a munge is made with: the pattern as its page stands, and the answer it was given.
 pub struct MungeInput<'a> {
     target: &'a WholePattern,
-    answer: &'a MungeAnswer,
-    random: &'a mut MersenneTwister,
+    answer: Option<&'a Answer>,
 }
 
-/// What a munge asks before it is made: nothing; a whole number, typed in a box under a title, between two bounds, the
-/// box holding one first where told; or another pattern of the set, chosen from a list under a title.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum MungeQuestion {
-    Nothing,
-    Number(NumberQuestion),
-    Pattern { title: &'static str, names: Vec<String> },
-}
-
-/// A whole number asked: its title, the numbers it takes, and the number the box holds first, none where it starts
-/// empty.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct NumberQuestion {
-    pub title: &'static str,
-    pub range: WholeRange,
-    pub initial: Option<i64>,
-}
-
-/// The answer a munge takes: none, the number typed, or the pattern chosen.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum MungeAnswer {
-    Nothing,
-    Number(i64),
-    Pattern(String),
-}
-
-/// What a munge did beside the pattern: the step the cursor moves to, so that it stays on the same note, and the
-/// message a split's new patterns are named in.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct MungeDone {
-    pub step: Option<usize>,
-    pub message: Option<String>,
-}
+/// Munge: the munges listed, each beside its group, the one chosen asking what it takes, then made.
+pub static MUNGE: Operation = Operation::new(ActionTitle::MUNGE, munge_prompt, apply_munge);
 
 /// Every munge, one row each.
 pub static MUNGES: [Munge; 37] = [
-    Munge::changing(MungeGroup::CLEAR, MungeLabel::CLEAR_ALL_BUT_PITCH, |pattern, _| {
+    Munge::changing(MungeGroup::CLEAR, MungeLabel::CLEAR_ALL_BUT_PITCH, |pattern, _, _| {
         pattern.clear_all_but_pitch();
         Ok(())
     }),
-    Munge::changing(MungeGroup::CLEAR, MungeLabel::CLEAR_CHORDS, |pattern, _| {
+    Munge::changing(MungeGroup::CLEAR, MungeLabel::CLEAR_CHORDS, |pattern, _, _| {
         pattern.clear_chords();
         Ok(())
     }),
-    Munge::changing(MungeGroup::CLEAR, MungeLabel::CLEAR_STATEMENTS, |pattern, _| {
+    Munge::changing(MungeGroup::CLEAR, MungeLabel::CLEAR_STATEMENTS, |pattern, _, _| {
         pattern.clear_statements();
         Ok(())
     }),
@@ -140,13 +118,13 @@ pub static MUNGES: [Munge; 37] = [
             range: |target| up_to_steps(target, MIN_STEPS, errors::ERR_MUNGE_NUMBER_OUT_OF_RANGE),
             first: no_first,
         },
-        ..Munge::changing(MungeGroup::CLEAR, MungeLabel::CLEAR_EVERY, |pattern, input| {
+        ..Munge::changing(MungeGroup::CLEAR, MungeLabel::CLEAR_EVERY, |pattern, input, _| {
             pattern.clear_every(input.number())
         })
     },
     Munge {
         needs: &[(Need::StepAfter, errors::ERR_NOTHING_TO_CROP)],
-        ..Munge::changing(MungeGroup::CLEAR, MungeLabel::CROP, |pattern, input| {
+        ..Munge::changing(MungeGroup::CLEAR, MungeLabel::CROP, |pattern, input, _| {
             pattern.set_steps(input.target.step as i128 + 1)
         })
     },
@@ -164,8 +142,8 @@ pub static MUNGES: [Munge; 37] = [
     }),
     Munge::making(MungeGroup::COPY, MungeLabel::MIRROR, |scope, input| {
         refuse_if_too_long(input.target.steps * DOUBLED)?;
-        change_pattern(scope, input.target, Pattern::mirror)?;
-        Ok(MungeDone::default())
+        change_pattern(scope.setlist, input.target, Pattern::mirror)?;
+        Ok(Outcome::default())
     }),
     Munge {
         asks: Asks::Pattern { title: messages::MSG_INTERLEAVE_CHOICE_TITLE },
@@ -207,12 +185,12 @@ pub static MUNGES: [Munge; 37] = [
         },
         ..Munge::making(MungeGroup::OTHER_PATTERNS, MungeLabel::SPLIT, split)
     },
-    Munge::changing(MungeGroup::PITCH, MungeLabel::REVERSE_PITCHES, |pattern, _| {
+    Munge::changing(MungeGroup::PITCH, MungeLabel::REVERSE_PITCHES, |pattern, _, _| {
         pattern.reverse_pitches();
         Ok(())
     }),
-    Munge::changing(MungeGroup::PITCH, MungeLabel::RANDOMIZE_PITCHES, |pattern, input| {
-        pattern.randomize_pitches(input.random);
+    Munge::changing(MungeGroup::PITCH, MungeLabel::RANDOMIZE_PITCHES, |pattern, _, random| {
+        pattern.randomize_pitches(random);
         Ok(())
     }),
     Munge::making(MungeGroup::PITCH, MungeLabel::INVERT_MELODY, invert_melody),
@@ -224,59 +202,65 @@ pub static MUNGES: [Munge; 37] = [
     }),
     Munge {
         needs: &[(Need::StepAfter, errors::ERR_NOTHING_AFTER)],
-        ..Munge::changing(MungeGroup::REORDER, MungeLabel::REVERSE_AFTER, |pattern, input| {
+        ..Munge::changing(MungeGroup::REORDER, MungeLabel::REVERSE_AFTER, |pattern, input, _| {
             pattern.reverse_after(input.target.step)
         })
     },
     Munge {
         needs: &[(Need::StepBefore, errors::ERR_NOTHING_BEFORE)],
-        ..Munge::changing(MungeGroup::REORDER, MungeLabel::REVERSE_BEFORE, |pattern, input| {
+        ..Munge::changing(MungeGroup::REORDER, MungeLabel::REVERSE_BEFORE, |pattern, input, _| {
             pattern.reverse_before(input.target.step)
         })
     },
     Munge {
         needs: &[(Need::TwoSteps, errors::ERR_ONE_STEP)],
-        ..Munge::changing(MungeGroup::REORDER, MungeLabel::REVERSE, |pattern, _| pattern.reverse())
+        ..Munge::changing(MungeGroup::REORDER, MungeLabel::REVERSE, |pattern, _, _| {
+            pattern.reverse()
+        })
     },
     Munge {
         needs: &[(Need::TwoSteps, errors::ERR_NOTHING_TO_PIVOT)],
         ..Munge::making(MungeGroup::REORDER, MungeLabel::PIVOT, |scope, input| {
             let mut moved = input.target.step;
-            change_pattern(scope, input.target, |pattern| {
+            change_pattern(scope.setlist, input.target, |pattern| {
                 pattern.pivot_around(input.target.step).map(|to| moved = to)
             })?;
-            Ok(MungeDone { step: Some(moved), message: None })
+            Ok(Outcome::at_step(Some(moved)))
         })
     },
     Munge {
         needs: &[(Need::TwoSteps, errors::ERR_ONE_STEP)],
-        ..Munge::changing(MungeGroup::REORDER, MungeLabel::RANDOMIZE, |pattern, input| {
-            pattern.shuffle(input.random)
+        ..Munge::changing(MungeGroup::REORDER, MungeLabel::RANDOMIZE, |pattern, _, random| {
+            pattern.shuffle(random)
         })
     },
     Munge {
         needs: &[(Need::TwoSteps, errors::ERR_ONE_STEP)],
-        ..Munge::changing(MungeGroup::REORDER, MungeLabel::RANDOMIZE_AFTER, |pattern, input| {
-            pattern.shuffle_from(input.target.step, input.random)
-        })
+        ..Munge::changing(
+            MungeGroup::REORDER,
+            MungeLabel::RANDOMIZE_AFTER,
+            |pattern, input, random| pattern.shuffle_from(input.target.step, random),
+        )
     },
     Munge {
         needs: &[(Need::TwoSteps, errors::ERR_ONE_STEP)],
-        ..Munge::changing(MungeGroup::REORDER, MungeLabel::RANDOMIZE_BEFORE, |pattern, input| {
-            pattern.shuffle_through(input.target.step, input.random)
-        })
+        ..Munge::changing(
+            MungeGroup::REORDER,
+            MungeLabel::RANDOMIZE_BEFORE,
+            |pattern, input, random| pattern.shuffle_through(input.target.step, random),
+        )
     },
-    Munge::changing(MungeGroup::RHYTHM, MungeLabel::JOIN_NOTES, |pattern, _| {
+    Munge::changing(MungeGroup::RHYTHM, MungeLabel::JOIN_NOTES, |pattern, _, _| {
         pattern.join_repeated_notes();
         Ok(())
     }),
-    Munge::changing(MungeGroup::RHYTHM, MungeLabel::DIVIDE_NOTES, |pattern, input| {
+    Munge::changing(MungeGroup::RHYTHM, MungeLabel::DIVIDE_NOTES, |pattern, input, _| {
         let covering = covering_notes(pattern, input.target.step_size);
         pattern.divide_long_notes(&covering);
         Ok(())
     }),
-    Munge::changing(MungeGroup::RHYTHM, MungeLabel::RANDOMIZE_RHYTHM, |pattern, input| {
-        pattern.randomize_rhythm(input.random)
+    Munge::changing(MungeGroup::RHYTHM, MungeLabel::RANDOMIZE_RHYTHM, |pattern, _, random| {
+        pattern.randomize_rhythm(random)
     }),
     Munge {
         asks: Asks::Number {
@@ -284,7 +268,7 @@ pub static MUNGES: [Munge; 37] = [
             range: roll_range,
             first: no_first,
         },
-        ..Munge::changing(MungeGroup::ROLL, MungeLabel::ROLL_LEFT, |pattern, input| {
+        ..Munge::changing(MungeGroup::ROLL, MungeLabel::ROLL_LEFT, |pattern, input, _| {
             pattern.roll(input.number())
         })
     },
@@ -294,21 +278,23 @@ pub static MUNGES: [Munge; 37] = [
             range: roll_range,
             first: no_first,
         },
-        ..Munge::changing(MungeGroup::ROLL, MungeLabel::ROLL_RIGHT, |pattern, input| {
+        ..Munge::changing(MungeGroup::ROLL, MungeLabel::ROLL_RIGHT, |pattern, input, _| {
             pattern.roll(-input.number())
         })
     },
     Munge {
         needs: &[(Need::StepBefore, errors::ERR_NOTHING_BEFORE)],
-        ..Munge::changing(MungeGroup::ROLL, MungeLabel::ROLL_LEFT_AT_CURSOR, |pattern, input| {
+        ..Munge::changing(MungeGroup::ROLL, MungeLabel::ROLL_LEFT_AT_CURSOR, |pattern, input, _| {
             pattern.roll_through(input.target.step)
         })
     },
     Munge {
         needs: &[(Need::StepAfter, errors::ERR_NOTHING_AFTER)],
-        ..Munge::changing(MungeGroup::ROLL, MungeLabel::ROLL_RIGHT_AT_CURSOR, |pattern, input| {
-            pattern.roll_from(input.target.step)
-        })
+        ..Munge::changing(
+            MungeGroup::ROLL,
+            MungeLabel::ROLL_RIGHT_AT_CURSOR,
+            |pattern, input, _| pattern.roll_from(input.target.step),
+        )
     },
     Munge {
         asks: Asks::Number {
@@ -323,17 +309,17 @@ pub static MUNGES: [Munge; 37] = [
         ..Munge::changing(
             MungeGroup::VELOCITY_AND_CCS,
             MungeLabel::HUMANIZE_VELOCITY,
-            |pattern, input| {
-                pattern.humanize_velocity(input.number(), input.random);
+            |pattern, input, random| {
+                pattern.humanize_velocity(input.number(), random);
                 Ok(())
             },
         )
     },
-    Munge::changing(MungeGroup::VELOCITY_AND_CCS, MungeLabel::SMOOTH_VELOCITY, |pattern, _| {
+    Munge::changing(MungeGroup::VELOCITY_AND_CCS, MungeLabel::SMOOTH_VELOCITY, |pattern, _, _| {
         pattern.smooth_velocity();
         Ok(())
     }),
-    Munge::changing(MungeGroup::VELOCITY_AND_CCS, MungeLabel::SMOOTH_CCS, |pattern, _| {
+    Munge::changing(MungeGroup::VELOCITY_AND_CCS, MungeLabel::SMOOTH_CCS, |pattern, _, _| {
         pattern.smooth_ccs();
         Ok(())
     }),
@@ -344,7 +330,11 @@ impl Munge {
     const fn changing(
         group: &'static str,
         label: &'static str,
-        change: fn(&mut Pattern, &mut MungeInput<'_>) -> Result<(), NearestValueError>,
+        change: fn(
+            &mut Pattern,
+            &mut MungeInput<'_>,
+            &mut MersenneTwister,
+        ) -> Result<(), NearestValueError>,
     ) -> Munge {
         Munge { label, group, needs: &[], asks: Asks::Nothing, make: Make::Pattern(change) }
     }
@@ -353,7 +343,7 @@ impl Munge {
     const fn making(
         group: &'static str,
         label: &'static str,
-        make: fn(&mut EditScope<'_>, &mut MungeInput<'_>) -> Result<MungeDone, Refused>,
+        make: fn(&mut EditScope<'_>, &mut MungeInput<'_>) -> Result<Outcome, Refused>,
     ) -> Munge {
         Munge { label, group, needs: &[], asks: Asks::Nothing, make: Make::Set(make) }
     }
@@ -380,28 +370,34 @@ impl Munge {
         groups
     }
 
-    /// What the munge asks of a pattern before it is made; refused where it cannot be made whatever the answer.
-    pub fn question(
+    /// What the munge asks of a pattern before it is made: a whole number typed, the box holding a first one where the
+    /// munge gives one, or another pattern chosen; none where it asks nothing. Refused where it cannot be made whatever
+    /// the answer.
+    pub fn prompt(
         &self,
         setlist: &Setlist,
         target: &WholePattern,
-    ) -> Result<MungeQuestion, Refused> {
+    ) -> Result<Option<Prompt>, Refused> {
         if let Some((_, refusal)) = self.needs.iter().find(|(need, _)| !need.is_met(target)) {
             return Err(Refused::said(refusal.to_string()));
         }
         match &self.asks {
-            Asks::Nothing => Ok(MungeQuestion::Nothing),
-            Asks::Number { title, range, first } => Ok(MungeQuestion::Number(NumberQuestion {
+            Asks::Nothing => Ok(None),
+            Asks::Number { title, range, first } => Ok(Some(Prompt::Type {
                 title,
-                range: range(target),
-                initial: first(target),
+                first_text: first(target).map(|first| first.to_string()).unwrap_or_default(),
+                check: Check::Whole(range(target)),
             })),
             Asks::Pattern { title } => {
                 let names = other_pattern_names(setlist, &target.name);
                 if names.is_empty() {
                     return Err(Refused::said(errors::ERR_NO_OTHER_PATTERNS.to_string()));
                 }
-                Ok(MungeQuestion::Pattern { title, names })
+                let rows = names.into_iter().map(|name| ChoiceRow {
+                    cells: vec![name.clone()],
+                    answer: Answer::Name(name),
+                });
+                Ok(Some(Prompt::Choose { title, rows: rows.collect() }))
             }
         }
     }
@@ -412,13 +408,16 @@ impl Munge {
         &self,
         scope: &mut EditScope<'_>,
         mut input: MungeInput<'_>,
-    ) -> Result<MungeDone, Refused> {
+        random: &mut MersenneTwister,
+    ) -> Result<Outcome, Refused> {
         let target = input.target;
-        self.question(scope.setlist, target)?;
+        self.prompt(scope.setlist, target)?;
         match self.make {
             Make::Pattern(change) => {
-                change_pattern(scope, target, |pattern| change(pattern, &mut input))?;
-                Ok(MungeDone::default())
+                change_pattern(scope.setlist, target, |pattern| {
+                    change(pattern, &mut input, random)
+                })?;
+                Ok(Outcome::default())
             }
             Make::Set(make) => make(scope, &mut input),
         }
@@ -437,21 +436,63 @@ impl Need {
 }
 
 impl<'a> MungeInput<'a> {
-    pub fn new(
-        target: &'a WholePattern,
-        answer: &'a MungeAnswer,
-        random: &'a mut MersenneTwister,
-    ) -> MungeInput<'a> {
-        MungeInput { target, answer, random }
+    pub fn new(target: &'a WholePattern, answer: Option<&'a Answer>) -> MungeInput<'a> {
+        MungeInput { target, answer }
     }
 
     /// The number the munge was given, none counting as 0.
     fn number(&self) -> i64 {
         match self.answer {
-            MungeAnswer::Number(number) => *number,
+            Some(Answer::Number(number)) => *number,
             _ => 0,
         }
     }
+}
+
+/// Munge's prompts: the munges listed, each beside its group, choosing one giving its label; then what the munge
+/// chosen asks.
+fn munge_prompt(setlist: &Setlist, request: &Request) -> Result<Option<Prompt>, Refused> {
+    let Target::Pattern(pattern) = &request.target;
+    match request.answers.as_slice() {
+        [] => Ok(Some(Prompt::Choose { title: messages::MSG_MUNGE_TITLE, rows: munge_rows() })),
+        [chosen] => chosen_munge(chosen).map_or(Ok(None), |munge| munge.prompt(setlist, pattern)),
+        _ => Ok(None),
+    }
+}
+
+/// Every munge, by its group, as a row of Munge's list: its label beside its group.
+fn munge_rows() -> Vec<ChoiceRow> {
+    let munges = Munge::groups().into_iter().flat_map(|(_, munges)| munges);
+    let rows = munges.map(|munge| ChoiceRow {
+        cells: vec![munge.label.to_string(), munge.group.to_string()],
+        answer: Answer::Word(munge.label),
+    });
+    rows.collect()
+}
+
+/// The munge an answer chose, by its label.
+fn chosen_munge(answer: &Answer) -> Option<&'static Munge> {
+    match answer {
+        Answer::Word(label) => Munge::named(label),
+        _ => None,
+    }
+}
+
+/// Munge made: the munge chosen, with the answer it asked for.
+fn apply_munge(
+    scope: &mut EditScope<'_>,
+    request: &Request,
+    random: &mut MersenneTwister,
+) -> Result<Outcome, Refused> {
+    let Target::Pattern(pattern) = &request.target;
+    let Some((munge, asked)) = request
+        .answers
+        .split_first()
+        .and_then(|(chosen, asked)| chosen_munge(chosen).map(|munge| (munge, asked.first())))
+    else {
+        return Ok(Outcome::default());
+    };
+    munge.make(scope, MungeInput::new(pattern, asked), random)
 }
 
 /// The pattern's last step, counted from 0.
@@ -475,11 +516,11 @@ fn no_first(_: &WholePattern) -> Option<i64> {
 /// Changes the pattern through its own methods; refused, the pattern as it was, where they refuse. A name the set
 /// holds no pattern by changes nothing.
 fn change_pattern(
-    scope: &mut EditScope<'_>,
+    setlist: &mut Setlist,
     target: &WholePattern,
     change: impl FnOnce(&mut Pattern) -> Result<(), NearestValueError>,
 ) -> Result<(), Refused> {
-    let Some(pattern) = scope.setlist.pattern_mut(&target.name) else {
+    let Some(pattern) = setlist.pattern_mut(&target.name) else {
         return Ok(());
     };
     let mut changed = pattern.clone();
@@ -510,19 +551,19 @@ fn copy_steps(
     scope: &mut EditScope<'_>,
     target: &WholePattern,
     copied: Copied,
-) -> Result<MungeDone, Refused> {
+) -> Result<Outcome, Refused> {
     let (first, last) =
         if copied.before { (0, target.step) } else { (target.step, target.steps - 1) };
     let count = last - first + 1;
     refuse_if_too_long(target.steps + count)?;
-    change_pattern(scope, target, |pattern| {
+    change_pattern(scope.setlist, target, |pattern| {
         if copied.to_start {
             pattern.repeat_at_start(first, last)
         } else {
             pattern.repeat_at_end(first, last)
         }
     })?;
-    Ok(MungeDone { step: copied.to_start.then_some(target.step + count), message: None })
+    Ok(Outcome::at_step(copied.to_start.then_some(target.step + count)))
 }
 
 /// How another pattern goes into the pattern: step by step between its steps, or whole after it, before it or at the
@@ -540,13 +581,13 @@ fn combine(
     scope: &mut EditScope<'_>,
     input: &MungeInput<'_>,
     combined: Combined,
-) -> Result<MungeDone, Refused> {
+) -> Result<Outcome, Refused> {
     let target = input.target;
-    let MungeAnswer::Pattern(other) = input.answer else {
-        return Ok(MungeDone::default());
+    let Some(Answer::Name(other)) = input.answer else {
+        return Ok(Outcome::default());
     };
     let Some(other) = scope.setlist.pattern(other).cloned() else {
-        return Ok(MungeDone::default());
+        return Ok(Outcome::default());
     };
     if other.get(&TRACK_TYPE) != target.kind {
         return Err(Refused::said(errors::ERR_INTERLEAVE_DRUM_MISMATCH.to_string()));
@@ -558,22 +599,22 @@ fn combine(
     refuse_if_too_long(target.steps + added)?;
     let at = match combined {
         Combined::Interleave => {
-            change_pattern(scope, target, |pattern| pattern.interleave(&other))?;
-            return Ok(MungeDone { step: Some(target.step * DOUBLED), message: None });
+            change_pattern(scope.setlist, target, |pattern| pattern.interleave(&other))?;
+            return Ok(Outcome::at_step(Some(target.step * DOUBLED)));
         }
         Combined::SpliceAfter => None,
         Combined::SpliceBefore => Some(0),
         Combined::SpliceAtCursor => Some(target.step),
     };
-    change_pattern(scope, target, |pattern| pattern.splice(&other, at))?;
-    Ok(MungeDone { step: at.map(|_| target.step + added), message: None })
+    change_pattern(scope.setlist, target, |pattern| pattern.splice(&other, at))?;
+    Ok(Outcome::at_step(at.map(|_| target.step + added)))
 }
 
 /// Splits the pattern into new patterns of the steps given, named after it; the message names them.
-fn split(scope: &mut EditScope<'_>, input: &mut MungeInput<'_>) -> Result<MungeDone, Refused> {
+fn split(scope: &mut EditScope<'_>, input: &mut MungeInput<'_>) -> Result<Outcome, Refused> {
     let made =
         split_pattern(scope, &input.target.name, input.number() as usize).map_err(Refused::said)?;
-    Ok(MungeDone { step: None, message: Some(split_message(&made)) })
+    Ok(Outcome::with_notice(messages::MSG_SPLIT_TITLE, vec![split_message(&made)]))
 }
 
 fn split_pattern(
@@ -639,7 +680,7 @@ fn split_message(made: &[String]) -> String {
 fn invert_melody(
     scope: &mut EditScope<'_>,
     input: &mut MungeInput<'_>,
-) -> Result<MungeDone, Refused> {
+) -> Result<Outcome, Refused> {
     let target = input.target;
     let pattern = scope.setlist.pattern(&target.name);
     let written = pattern.and_then(|pattern| pattern.own(&SCALE_LENGTH));
@@ -648,8 +689,8 @@ fn invert_melody(
         .or(written)
         .ok_or_else(|| Refused::said(errors::ERR_MUNGE_NO_SCALE.to_string()))?;
     let (step, octave) = (target.step, target.default_octave);
-    change_pattern(scope, target, |pattern| pattern.invert_melody(step, size, octave))?;
-    Ok(MungeDone::default())
+    change_pattern(scope.setlist, target, |pattern| pattern.invert_melody(step, size, octave))?;
+    Ok(Outcome::default())
 }
 
 /// Whether voice leading may move a chord's notes to another octave.
@@ -664,7 +705,7 @@ fn lead_voices(
     scope: &mut EditScope<'_>,
     target: &WholePattern,
     octaves: Octaves,
-) -> Result<MungeDone, Refused> {
+) -> Result<Outcome, Refused> {
     if target.scale_size.is_none() {
         return Err(Refused::said(errors::ERR_MUNGE_NO_SCALE.to_string()));
     }
@@ -680,15 +721,15 @@ fn lead_voices(
         return Err(Refused::said(errors::ERR_VOICE_LEADING_NEEDS_CHORDS.to_string()));
     }
     let Some(song) = setlist.song(scope.song) else {
-        return Ok(MungeDone::default());
+        return Ok(Outcome::default());
     };
     let Some(scale) = pattern_chord_scale(setlist, song, &target.name) else {
-        return Ok(MungeDone::default());
+        return Ok(Outcome::default());
     };
     let octave = target.default_octave;
     let can_move = octaves == Octaves::Move;
-    change_pattern(scope, target, |pattern| {
+    change_pattern(scope.setlist, target, |pattern| {
         apply_voice_leading(pattern, &scale, octave, can_move)
     })?;
-    Ok(MungeDone::default())
+    Ok(Outcome::default())
 }

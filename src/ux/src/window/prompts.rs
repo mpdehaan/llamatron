@@ -1,0 +1,70 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The window's side of an operation the session runs: the prompt it waits on shown by one builder, a picker for a
+//! choice or a box for a text, and its result applied once, a refusal in the status, the cursor where the outcome
+//! puts it, a notice in a dialog.
+
+use llamatron_core::editing::refused::Refused;
+use llamatron_model::commands::operation::{Operation, Target};
+use llamatron_model::commands::outcome::{FocusAfter, Outcome};
+use llamatron_model::commands::prompt::Prompt;
+use llamatron_session::prompts::Reply;
+
+use crate::subwindows::confirmation::{telling, UiConfirmation};
+use crate::window::field_edit::refusal_text;
+use crate::window::questions::UiQuestion;
+use crate::window::UiWindow;
+
+impl UiWindow {
+    /// Run an operation on a target: its prompt shown, or its result applied.
+    pub(crate) fn run_operation(&mut self, operation: &'static Operation, target: Target) {
+        let result = self.session.run(operation, target);
+        self.go_on(result);
+    }
+
+    /// Answer the prompt shown: the next prompt shown, or the result applied.
+    pub(crate) fn answer_prompt(&mut self, reply: Reply<'_>) {
+        let result = self.session.answer(reply);
+        self.go_on(result);
+    }
+
+    /// The operation's result applied where it has one, else the prompt it waits on shown.
+    fn go_on(&mut self, result: Option<Result<Outcome, Refused>>) {
+        match result {
+            Some(result) => self.apply_result(result),
+            None => self.show_prompt(),
+        }
+    }
+
+    /// The prompt the session waits on: a choice in a picker over the glass, a text in a dialog's box.
+    fn show_prompt(&mut self) {
+        let Some(state) = self.session.prompt() else { return };
+        let question = UiQuestion::Prompt(state.title());
+        match state.prompt().clone() {
+            Prompt::Choose { title, rows } => {
+                self.ask_rows(question, title, rows.into_iter().map(|row| row.cells).collect());
+            }
+            Prompt::Type { title, first_text, .. } => {
+                let asked = UiConfirmation::of_question(question, title, Vec::new());
+                self.confirm(asked.with_text(first_text));
+            }
+        }
+    }
+
+    /// An operation's result, the session having made its undo step: a refusal said in the status; else the cursor
+    /// where the outcome puts it and its notice in a dialog.
+    fn apply_result(&mut self, result: Result<Outcome, Refused>) {
+        let outcome = match result {
+            Ok(outcome) => outcome,
+            Err(refusal) => return self.refuse(refusal_text(&refusal)),
+        };
+        if let Some(FocusAfter::Step(step)) = outcome.focus_after {
+            self.trail.top_mut().pattern.go_to_step(step);
+        }
+        if let Some(notice) = outcome.notice {
+            let lines: Vec<&str> = notice.lines.iter().map(String::as_str).collect();
+            self.open_subwindow(telling(notice.title, &lines));
+        }
+    }
+}

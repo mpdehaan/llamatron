@@ -249,20 +249,24 @@ pub(crate) fn a_digit_chooses_its_icons_mode_and_the_brackets_step_a_mode(tour: 
     tour.stop();
 }
 
-/// In every mode, the mode chosen by a click on its icon, then one click on its first row, each pressed as a person's
-/// mouse presses it, shows that row's page at once; ESC goes back.
+/// In every mode, the mode chosen by a press on its icon, which shows that mode's heading, then one press on its
+/// first row, each pressed as a person's mouse presses it, shows that row's page at once; ESC goes back.
 pub(crate) fn one_click_on_a_row_just_after_a_mode_changes_shows_its_page(tour: &mut UiTour) {
     for (hint, mode) in modes() {
-        let _: serde_json::Value = tour.ask(&UiDoorStep::PressInSidebar { text: hint });
+        tour.press_in_sidebar(&hint);
         let shown: UiSidebarShown = tour.ask(&UiDoorStep::Sidebar);
+        tour.expect(shown.heading == mode, format!("a press on {hint} shows {}", shown.heading));
         let Some(row) = items(&shown).into_iter().next() else {
             continue;
         };
-        let _: serde_json::Value = tour.ask(&UiDoorStep::PressInSidebar { text: row.clone() });
-        let opened = tour.stop().shown.text;
+        tour.press_in_sidebar(&row);
+        let opened = tour.stop();
         tour.expect(
-            opened.contains(row.as_str()),
-            format!("one click on {mode}'s {row} just after the mode changed shows {opened}"),
+            opened.names(&row),
+            format!(
+                "one click on {mode}'s {row} just after the mode changed shows {}",
+                opened.covering.caption
+            ),
         );
         tour.press(&["Escape"]);
     }

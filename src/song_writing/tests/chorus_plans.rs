@@ -10,7 +10,7 @@ use llamatron_music_theory::numeral::{KeyScale, Numeral, I, IV, V, VI};
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_song_writing::chorus_methods::expectation::ExpectationWriter;
 use llamatron_song_writing::chorus_methods::lines::{LINES, LINE_TICKS};
-use llamatron_song_writing::chorus_methods::operations::Operation;
+use llamatron_song_writing::chorus_methods::operations::LineOperation;
 use llamatron_song_writing::chorus_methods::plans::{
     written_chorus, ChorusInputs, LinePlan, LineRole, LINE_PLANS, REFRAIN_PLANS,
 };
@@ -90,7 +90,7 @@ fn assert_hook_returns(notes: &[TuneNote], plan: LinePlan) {
     };
     let hook = rhythm_of(&line_of(notes, hook_place));
     for (place, planned) in lines.iter().enumerate() {
-        if planned.role == LineRole::FromHook(&[Operation::Exact]) {
+        if planned.role == LineRole::FromHook(&[LineOperation::Exact]) {
             assert_eq!(rhythm_of(&line_of(notes, place)), hook, "{plan:?}, line {place}");
         }
     }

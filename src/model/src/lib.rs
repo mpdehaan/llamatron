@@ -5,6 +5,7 @@
 //! and the tracker edits.
 
 pub mod addresses;
+pub mod commands;
 pub mod constants;
 pub mod fields;
 pub mod file;

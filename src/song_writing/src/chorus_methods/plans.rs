@@ -17,7 +17,7 @@ use llamatron_strings::utils::pairs::lookup;
 
 use crate::chorus_methods::chord_lock::{long_notes_off_chords, ChordLock};
 use crate::chorus_methods::lines::{chorus_of, end, home_step, line_chords, Ending, LINES};
-use crate::chorus_methods::operations::{Operation, OperationInputs};
+use crate::chorus_methods::operations::{LineOperation, OperationInputs};
 use crate::chorus_methods::writer::{rhythm_of, NewLineInputs, Writer};
 use crate::constants::wizard::LinePlanWord;
 use crate::contrast::Strength;
@@ -32,10 +32,11 @@ const OCTAVE_STEPS: i64 = 7;
 /// A line higher than the hook starts this many scale steps above it: a third.
 const HIGHER_BY: i64 = 2;
 /// The operations the plans offer for a line that restates the hook, one drawn.
-const RESTATEMENTS: [Operation; 3] = [Operation::Exact, Operation::Sequence, Operation::StayPut];
-const RETURNS: [Operation; 2] = [Operation::Exact, Operation::PeakLift];
-const LAST_HOOKS: [Operation; 2] = [Operation::Exact, Operation::HeadKeptNewTail];
-const CLIMBS: [Operation; 2] = [Operation::SequenceUp, Operation::CutShortAndRepeated];
+const RESTATEMENTS: [LineOperation; 3] =
+    [LineOperation::Exact, LineOperation::Sequence, LineOperation::StayPut];
+const RETURNS: [LineOperation; 2] = [LineOperation::Exact, LineOperation::PeakLift];
+const LAST_HOOKS: [LineOperation; 2] = [LineOperation::Exact, LineOperation::HeadKeptNewTail];
+const CLIMBS: [LineOperation; 2] = [LineOperation::SequenceUp, LineOperation::CutShortAndRepeated];
 
 /// What one line of a plan is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -43,13 +44,13 @@ pub enum LineRole {
     /// The hook itself.
     Hook,
     /// The hook, made into this line by one of these operations, drawn.
-    FromHook(&'static [Operation]),
+    FromHook(&'static [LineOperation]),
     /// The writer's answer to the hook.
     Answer,
     /// The answer again, its ending changed.
     AnswerAgain,
     /// The answer, made into this line by one of these operations, drawn.
-    FromAnswer(&'static [Operation]),
+    FromAnswer(&'static [LineOperation]),
     /// The hook's rhythm with new notes, starting a third higher.
     Higher,
     /// The higher line again, its ending changed.
@@ -57,7 +58,7 @@ pub enum LineRole {
     /// Material other than the hook, building toward it.
     Build,
     /// The building line, made into this line by one of these operations, drawn.
-    FromBuild(&'static [Operation]),
+    FromBuild(&'static [LineOperation]),
     /// The hook's first bar said twice.
     Chant,
     /// The chant with a new second bar.
@@ -90,19 +91,20 @@ impl LineRole {
         match self {
             LineRole::Hook => true,
             LineRole::FromHook(operations) => {
-                operations.contains(&Operation::Exact) || operations.contains(&Operation::StayPut)
+                operations.contains(&LineOperation::Exact)
+                    || operations.contains(&LineOperation::StayPut)
             }
             _ => false,
         }
     }
 
     /// The operations that make this line from the line it is made from, where it is not that line itself.
-    fn operations(self) -> Option<&'static [Operation]> {
+    fn operations(self) -> Option<&'static [LineOperation]> {
         match self {
             LineRole::FromHook(operations)
             | LineRole::FromAnswer(operations)
             | LineRole::FromBuild(operations) => Some(operations),
-            LineRole::ChantTurned => Some(&[Operation::HeadKeptNewTail]),
+            LineRole::ChantTurned => Some(&[LineOperation::HeadKeptNewTail]),
             _ => None,
         }
     }
@@ -216,12 +218,12 @@ pub const LINE_PLANS: [LinePlan; 8] = [
 const STATEMENT_RESTATEMENT_DEPARTURE_RETURN: [PlannedLine; LINES] = [
     line(LineRole::Hook, Ending::Open),
     line(LineRole::FromHook(&RESTATEMENTS), Ending::Half),
-    line(LineRole::FromHook(&[Operation::CutShortAndRepeated]), Ending::Open),
-    line(LineRole::FromHook(&[Operation::Exact]), Ending::Closed),
+    line(LineRole::FromHook(&[LineOperation::CutShortAndRepeated]), Ending::Open),
+    line(LineRole::FromHook(&[LineOperation::Exact]), Ending::Closed),
 ];
 const HOOK_EVERY_LINE: [PlannedLine; LINES] = [
     line(LineRole::Hook, Ending::Open),
-    line(LineRole::FromHook(&[Operation::Exact]), Ending::Half),
+    line(LineRole::FromHook(&[LineOperation::Exact]), Ending::Half),
     line(LineRole::FromHook(&RETURNS), Ending::Open),
     line(LineRole::FromHook(&LAST_HOOKS), Ending::Closed),
 ];
@@ -234,7 +236,7 @@ const THREE_HOOKS_AND_A_TAIL: [PlannedLine; LINES] = [
 const QUESTION_AND_ANSWER_TWICE: [PlannedLine; LINES] = [
     line(LineRole::Hook, Ending::Open),
     line(LineRole::Answer, Ending::Half),
-    line(LineRole::FromHook(&[Operation::Exact]), Ending::Open),
+    line(LineRole::FromHook(&[LineOperation::Exact]), Ending::Open),
     line(LineRole::AnswerAgain, Ending::Closed),
 ];
 const HOOK_ANSWER_HOOK_CLOSE: [PlannedLine; LINES] = [
@@ -245,45 +247,45 @@ const HOOK_ANSWER_HOOK_CLOSE: [PlannedLine; LINES] = [
 ];
 const TWO_PAIRS: [PlannedLine; LINES] = [
     line(LineRole::Hook, Ending::Open),
-    line(LineRole::FromHook(&[Operation::Exact]), Ending::Half),
+    line(LineRole::FromHook(&[LineOperation::Exact]), Ending::Half),
     line(LineRole::Higher, Ending::Open),
     line(LineRole::HigherAgain, Ending::Closed),
 ];
 const BUILD_TO_THE_HOOK: [PlannedLine; LINES] = [
     line(LineRole::Build, Ending::Open),
-    line(LineRole::FromBuild(&[Operation::SequenceUp]), Ending::Open),
+    line(LineRole::FromBuild(&[LineOperation::SequenceUp]), Ending::Open),
     line(LineRole::FromBuild(&CLIMBS), Ending::Open),
     line(LineRole::Hook, Ending::Closed),
 ];
 const VERSE_WITH_REFRAIN: [PlannedLine; LINES] = [
     line(LineRole::Answer, Ending::Open),
     line(LineRole::AnswerAgain, Ending::Half),
-    line(LineRole::FromAnswer(&[Operation::CutShortAndRepeated]), Ending::Open),
+    line(LineRole::FromAnswer(&[LineOperation::CutShortAndRepeated]), Ending::Open),
     line(LineRole::Hook, Ending::Closed),
 ];
 const LINE_REFRAIN_LINE_REFRAIN: [PlannedLine; LINES] = [
     line(LineRole::Answer, Ending::Open),
     line(LineRole::Hook, Ending::Half),
     line(LineRole::AnswerAgain, Ending::Open),
-    line(LineRole::FromHook(&[Operation::Exact]), Ending::Closed),
+    line(LineRole::FromHook(&[LineOperation::Exact]), Ending::Closed),
 ];
 const VERSE_LINE_AND_ANSWER: [PlannedLine; LINES] = [
     line(LineRole::Hook, Ending::Open),
     line(LineRole::Answer, Ending::Half),
-    line(LineRole::FromHook(&[Operation::Exact]), Ending::Open),
+    line(LineRole::FromHook(&[LineOperation::Exact]), Ending::Open),
     line(LineRole::AnswerAgain, Ending::Open),
 ];
 const VERSE_TWO_PAIRS: [PlannedLine; LINES] = [
     line(LineRole::Hook, Ending::Open),
-    line(LineRole::FromHook(&[Operation::Exact]), Ending::Half),
+    line(LineRole::FromHook(&[LineOperation::Exact]), Ending::Half),
     line(LineRole::Answer, Ending::Open),
     line(LineRole::AnswerAgain, Ending::Open),
 ];
 const VERSE_ONE_LINE_TURNING: [PlannedLine; LINES] = [
     line(LineRole::Hook, Ending::Open),
-    line(LineRole::FromHook(&[Operation::Exact]), Ending::Open),
-    line(LineRole::FromHook(&[Operation::Exact]), Ending::Open),
-    line(LineRole::FromHook(&[Operation::HeadKeptNewTail]), Ending::Open),
+    line(LineRole::FromHook(&[LineOperation::Exact]), Ending::Open),
+    line(LineRole::FromHook(&[LineOperation::Exact]), Ending::Open),
+    line(LineRole::FromHook(&[LineOperation::HeadKeptNewTail]), Ending::Open),
 ];
 const CHANT: [PlannedLine; LINES] = [
     line(LineRole::Chant, Ending::Open),
@@ -395,14 +397,14 @@ struct ComposedLines<'a> {
     answer: Option<Vec<TuneNote>>,
     higher: Option<Vec<TuneNote>>,
     build: Option<Vec<TuneNote>>,
-    operations: [Option<Operation>; LINES],
+    operations: [Option<LineOperation>; LINES],
 }
 
 /// A chorus as written: its notes, and the operation that made each line from another, where one did.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct ComposedChorus {
     pub(crate) notes: Vec<TuneNote>,
-    pub(crate) operations: [Option<Operation>; LINES],
+    pub(crate) operations: [Option<LineOperation>; LINES],
 }
 
 impl ComposedChorus {
@@ -477,7 +479,7 @@ impl ComposedLines<'_> {
     /// order, else the drawn one. The operation used is kept for the line's place.
     fn made_by(
         &mut self,
-        operations: &[Operation],
+        operations: &[LineOperation],
         (place, base): (usize, &[TuneNote]),
         generator: &mut MersenneTwister,
     ) -> Vec<TuneNote> {
