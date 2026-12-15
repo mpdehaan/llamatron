@@ -15,6 +15,7 @@ use llamatron_strings::text::fill;
 use crate::file::constants::file_format::{
     Accidental, PatternRowWords, SetSectionWords, PATTERN_ROWS,
 };
+use crate::fundamentals::chord_text::ChordScale;
 use crate::objects::clip::{self, ClipSlot};
 use crate::objects::instrument::owner::instrument_label;
 use crate::objects::instrument::{previews, Instrument};
@@ -172,6 +173,12 @@ pub fn scales_of_pattern(setlist: &Setlist, song: &Song, name: &str) -> Vec<Stri
         }
     }
     unique
+}
+
+/// The scale a pattern's chords are spelled in: the first it plays in; None where it plays in none.
+pub fn pattern_chord_scale(setlist: &Setlist, song: &Song, name: &str) -> Option<ChordScale> {
+    let first = scales_of_pattern(setlist, song, name).into_iter().next()?;
+    setlist.named_scale(&first)?.chord_scale()
 }
 
 pub fn pattern_scale(setlist: &Setlist, song: &Song, name: &str) -> Option<String> {

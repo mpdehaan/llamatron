@@ -406,11 +406,11 @@ pub(super) fn heard_chords_data(
     effective: &llamatron_engine::realizer::scene_notes::SceneInEffect,
     notes: &llamatron_engine::realizer::scene_notes::SceneNotes,
 ) -> Vec<Data> {
-    use llamatron_engine::realizer::scene_notes::chord_scale;
     let scale = effective
         .scale
         .as_deref()
-        .and_then(|name| chord_scale(setlist, name));
+        .and_then(|name| setlist.named_scale(name))
+        .and_then(llamatron_model::objects::scale::NamedScale::chord_scale);
     let heard: Vec<llamatron_model::fundamentals::heard_chords::SoundingNote> = notes
         .notes
         .iter()
@@ -547,10 +547,8 @@ pub(super) fn first_chord_scale(
     setlist
         .items(file_format::SetSectionWords::SCALES)
         .first()
-        .and_then(|(scale, item)| match item {
-            llamatron_model::objects::setlist::Item::Scale(_) => {
-                llamatron_engine::realizer::scene_notes::chord_scale(setlist, scale)
-            }
+        .and_then(|(_, item)| match item {
+            llamatron_model::objects::setlist::Item::Scale(scale) => scale.chord_scale(),
             _ => None,
         })
 }

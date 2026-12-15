@@ -7,12 +7,11 @@
 use llamatron_core::data::Data;
 use llamatron_drawing::keyboard::{chord_keys, Keyboard, KeyboardView};
 use llamatron_drawing::text::Text;
-use llamatron_engine::realizer::scene_notes::chord_scale;
 use llamatron_model::file::constants::file_format::{PatternRowWords, CHORD_SYMBOLS, DOUBLINGS};
 use llamatron_model::fundamentals::chord_text::{ChordInWords, ChordScale};
 use llamatron_model::objects::choices::written_chord::chord_said;
 use llamatron_model::objects::pattern::notes::{
-    scale_half_steps, scale_root, scales_of_pattern, value,
+    pattern_chord_scale, scale_half_steps, scale_root, scales_of_pattern, value,
 };
 use llamatron_model::objects::pattern::rows::INVERSIONS;
 use llamatron_model::objects::pattern::Pattern;
@@ -109,8 +108,7 @@ impl Document {
         if setlist.pattern(name).is_none_or(Pattern::is_drum) {
             return None;
         }
-        let scale = scales_of_pattern(setlist, self.song(), name).first().cloned()?;
-        chord_scale(setlist, &scale)
+        pattern_chord_scale(setlist, self.song(), name)
     }
 
     /// A choice of a step's chord in words.

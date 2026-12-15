@@ -10,12 +10,14 @@ pub mod gate_dots;
 pub mod keyswitches;
 pub mod kit_hits;
 pub mod kit_rows;
+pub mod munge_table;
 mod munges;
 pub mod notes;
 pub mod rows;
 pub(crate) mod settings;
 pub(crate) mod step_checks;
 pub mod voice_leading;
+pub mod whole_pattern;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};

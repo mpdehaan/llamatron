@@ -11,7 +11,6 @@ pub mod history;
 pub mod list_edits;
 pub mod lists;
 pub mod matrix_columns;
-pub mod munging;
 pub mod named;
 pub mod patterns;
 pub mod sound_tabs;
@@ -240,12 +239,7 @@ impl Document {
 
     /// Changes the set where the change can be made, and marks it changed only then; whether it was made.
     pub fn change_set_where(&mut self, change: impl FnOnce(&mut Setlist) -> bool) -> bool {
-        let made = change(&mut self.setlist);
-        if made {
-            self.dirty = true;
-            self.revision = next_revision();
-        }
-        made
+        self.change_set_in(|edited| if change(edited.setlist) { Ok(()) } else { Err(()) }).is_ok()
     }
 
     /// The set as an address reads it, on the current song.
@@ -257,20 +251,19 @@ impl Document {
         ReadScope::new(&self.setlist, &self.current).expect("the current song is always in the set")
     }
 
-    /// Changes the set, on the current song; nothing changes where the change is refused, and the refusal is given
-    /// back.
-    pub fn change_set_in<E>(
+    /// Changes the set, on the current song, giving back what the change answers; nothing changes where the change is
+    /// refused, and the refusal is given back.
+    pub fn change_set_in<T, E>(
         &mut self,
-        change: impl FnOnce(&mut EditScope<'_>) -> Result<(), E>,
-    ) -> Result<(), E> {
+        change: impl FnOnce(&mut EditScope<'_>) -> Result<T, E>,
+    ) -> Result<T, E> {
         let song = self.current_song_name().to_string();
-        let mut refused = None;
-        self.change_set_where(|setlist| {
-            let mut edited = EditScope { setlist, song: &song };
-            refused = change(&mut edited).err();
-            refused.is_none()
-        });
-        refused.map_or(Ok(()), Err)
+        let answered = change(&mut EditScope { setlist: &mut self.setlist, song: &song });
+        if answered.is_ok() {
+            self.dirty = true;
+            self.revision = next_revision();
+        }
+        answered
     }
 
     fn snapshot(&self) -> Snapshot {

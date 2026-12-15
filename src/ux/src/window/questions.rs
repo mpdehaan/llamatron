@@ -7,11 +7,12 @@
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_model::addresses::sound_resets::SoundReset;
 use llamatron_model::objects::choices::step_direction::StepDirection;
+use llamatron_model::objects::pattern::munge_table::{MungeAnswer, NumberQuestion};
+use llamatron_model::objects::pattern::whole_pattern::WholePattern;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_session::document::arrangement::CopiedPatterns;
 use llamatron_session::document::clip_slots::ArrangeCell;
-use llamatron_session::document::munging::{Munge, MungeAnswer, NumberQuestion};
-use llamatron_session::document::whole_pattern::{scale_lengths, WholePattern};
+use llamatron_session::document::whole_pattern::scale_lengths;
 use llamatron_session::pattern_page::rows::edits::RowQuestion;
 use llamatron_strings::text::labels::{PageName, MSG_NEW_SET_BUTTON};
 use llamatron_strings::text::window::ActionTitle;
@@ -40,8 +41,8 @@ pub enum UiQuestion {
     Size(String),
     Shorten { name: String, steps: i64 },
     Munge(WholePattern),
-    MungeNumber { target: WholePattern, munge: Munge, number: NumberQuestion },
-    MungePattern { target: WholePattern, munge: Munge },
+    MungeNumber { target: WholePattern, munge: &'static str, number: NumberQuestion },
+    MungePattern { target: WholePattern, munge: &'static str },
     Reconfigure(WholePattern),
     StepSize(String),
     TimeSignature(String),

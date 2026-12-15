@@ -1,20 +1,18 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Adds, copies, groups, replaces and splits patterns.
+//! Adds, copies, groups and replaces patterns.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::instrument::previews::preview_instrument;
-use llamatron_model::objects::naming::{
-    new_name, split_trailing_number, unique_name, MAX_NAME_LENGTH,
-};
+use llamatron_model::objects::naming::{unique_name, MAX_NAME_LENGTH};
 use llamatron_model::objects::pattern::{Pattern, GROUP};
 use llamatron_model::objects::setlist::{self, Item};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::objects::{clip, song};
-use llamatron_strings::{errors, names};
+use llamatron_strings::errors;
 
 use crate::document::Document;
 use crate::prelude::*;
@@ -193,44 +191,5 @@ impl Document {
             }
         });
         Ok(())
-    }
-
-    pub fn split_pattern(&mut self, name: &str, steps: usize) -> Result<Vec<String>, String> {
-        let pattern = self.setlist().pattern(name).cloned().ok_or_else(|| {
-            named(errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN, &[(fill::NAME, name.into())])
-        })?;
-        let count = pattern.step_count() as usize;
-        let starts: Vec<usize> = (0..count).step_by(steps.max(1)).collect();
-        let word = named(names::MSG_SPLIT_BASE, &[(fill::NAME, name.into())]);
-        let first =
-            split_trailing_number(&new_name(&word, &self.names_taken(SetSectionWords::PATTERNS)))
-                .map_or(1, |(_, _, number)| number);
-        let part_names: Vec<String> = (0..starts.len())
-            .map(|part| {
-                named(
-                    names::MSG_NUMBERED_NAME,
-                    &[
-                        (fill::BASE, word.as_str().into()),
-                        (fill::NUMBER, (first + part as i64).into()),
-                    ],
-                )
-            })
-            .collect();
-        let max_length = MAX_NAME_LENGTH as usize;
-        if let Some(long) = part_names.iter().find(|part| part.chars().count() > max_length) {
-            return Err(named(
-                errors::ERR_GROUP_COPY_NAME_TOO_LONG,
-                &[(fill::NAME, long.as_str().into()), (fill::MOST, max_length.into())],
-            ));
-        }
-        let mut parts = Vec::new();
-        for (part, start) in part_names.iter().zip(&starts) {
-            let mut copy = pattern.clone();
-            let order: Vec<usize> = (*start..(*start + steps).min(count)).collect();
-            copy.take_steps(&order).map_err(|problem| problem.error.into_message())?;
-            parts.push((part.clone(), Item::Pattern(copy)));
-        }
-        self.add_items(SetSectionWords::PATTERNS, parts)?;
-        Ok(part_names)
     }
 }

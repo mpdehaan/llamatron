@@ -7,14 +7,16 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_model::objects::choices::step_direction::StepDirection;
+use llamatron_model::objects::pattern::munge_table::{
+    Munge, MungeAnswer, MungeInput, MungeQuestion, MUNGES,
+};
+use llamatron_model::objects::pattern::whole_pattern::WholePattern;
 use llamatron_model::objects::pattern::DIRECTION;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TRACK_TYPE;
-use llamatron_session::document::munging::{AnsweredMunge, Munge, MungeAnswer, MungeQuestion};
 use llamatron_session::document::Document;
 use llamatron_session::input::key::Key;
 use llamatron_session::testing::fixtures;
-use llamatron_strings::text::labels::MSG_MUNGE_CHOICES;
 
 use super::*;
 use crate::testing::constants::{MUNGED_STEP, MUNGE_NUMBER, SIZED_STEPS, WIZARD_SEED};
@@ -116,40 +118,45 @@ fn answer_of(question: &MungeQuestion) -> MungeAnswer {
 #[test]
 fn every_munge_from_the_window_leaves_the_set_as_the_sessions_munge_does() {
     let name = melodic_pattern(&wizard_song());
-    let munges: Vec<Munge> = Munge::groups().into_iter().flat_map(|(_, munges)| munges).collect();
-    assert_eq!(munges.len(), MSG_MUNGE_CHOICES.len(), "the list holds every munge once");
+    let munges: Vec<&Munge> = Munge::groups().into_iter().flat_map(|(_, munges)| munges).collect();
+    assert_eq!(munges.len(), MUNGES.len(), "the list holds every munge once");
     let mut changed = 0;
     for munge in munges.iter().copied() {
+        let label = munge.label;
         let mut expected = wizard_song();
-        let target = expected.whole_pattern(&name, MUNGED_STEP).expect("the pattern");
-        let question = expected.munge_question(&target, munge);
+        let target = WholePattern::new(expected.scope(), &name, MUNGED_STEP).expect("the pattern");
+        let question = munge.question(expected.setlist(), &target);
         let answer = question.as_ref().map(answer_of).unwrap_or(MungeAnswer::Nothing);
         let mut window = on_pattern(&name);
-        let answered = AnsweredMunge { munge, answer: answer.clone() };
-        let made = expected.munge(&target, &answered, &mut window.session.random.clone());
+        let mut random = window.session.random.clone();
+        let made = expected
+            .change_set_in(|scope| {
+                munge.make(scope, MungeInput::new(&target, &answer, &mut random))
+            })
+            .map_err(|refused| refused.lines.concat());
         let before = set(&window);
         press(&mut window, &[MUNGE_KEY]);
-        assert!(pick(&mut window, munge.label()), "{munge:?} is in Munge's list");
+        assert!(pick(&mut window, label), "{label} is in Munge's list");
         match (&question, &answer) {
             (Ok(MungeQuestion::Number(_)), _) => {
                 type_and_answer(&mut window, &MUNGE_NUMBER.to_string());
             }
             (Ok(MungeQuestion::Pattern { .. }), MungeAnswer::Pattern(other)) => {
-                assert!(pick(&mut window, other), "{munge:?} lists {other}");
+                assert!(pick(&mut window, other), "{label} lists {other}");
             }
             _ => {}
         }
-        assert_eq!(&set(&window), expected.setlist(), "{munge:?}");
+        assert_eq!(&set(&window), expected.setlist(), "{label}");
         match made {
             Ok(_) if set(&window) != before => {
                 changed += 1;
-                assert!(window.session.document.undo().is_some(), "{munge:?} is an undo step");
-                assert_eq!(set(&window), before, "{munge:?} is one undo step");
+                assert!(window.session.document.undo().is_some(), "{label} is an undo step");
+                assert_eq!(set(&window), before, "{label} is one undo step");
             }
             Ok(_) => {}
             Err(refusal) => {
-                assert!(window.notice.is_refusal, "{munge:?} is refused");
-                assert_eq!(window.notice.text, refusal, "{munge:?}");
+                assert!(window.notice.is_refusal, "{label} is refused");
+                assert_eq!(window.notice.text, refusal, "{label}");
             }
         }
     }

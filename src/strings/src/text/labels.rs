@@ -488,7 +488,48 @@ impl MungeGroup {
     pub const VELOCITY_AND_CCS: &'static str = "Velocity and CCs";
 }
 
-pub static MSG_MUNGE_CHOICES: &[&str] = &["reverse after (cursor)", "reverse before (cursor)", "reverse all", "pivot (cursor)", "randomize all", "copy before to end (cursor)", "copy after to end (cursor)", "copy before to start (cursor)", "copy after to start (cursor)", "randomize after (cursor)", "randomize before (cursor)", "clear all except pitch", "clear conditions", "roll left (N)", "roll right (N)", "clear chords", "mirror", "interleave (pattern)", "smooth CCs", "smooth velocity", "splice after (pattern)", "splice before (pattern)", "split into new patterns (N)", "splice (pattern, cursor)", "roll left (cursor)", "roll right (cursor)", "join repeated notes", "divide long notes", "randomize rhythm", "randomize pitches", "reverse pitches", "clear every Nth step (N)", "crop (cursor)", "humanize velocity (N)", "invert melody (cursor)", "apply voice leading (no octave shift)", "apply voice leading (octave shift)"];
+/// Each munge's label in the pattern editor's Munge list.
+pub struct MungeLabel;
+
+impl MungeLabel {
+    pub const REVERSE_AFTER: &'static str = "reverse after (cursor)";
+    pub const REVERSE_BEFORE: &'static str = "reverse before (cursor)";
+    pub const REVERSE: &'static str = "reverse all";
+    pub const PIVOT: &'static str = "pivot (cursor)";
+    pub const RANDOMIZE: &'static str = "randomize all";
+    pub const COPY_BEFORE_TO_END: &'static str = "copy before to end (cursor)";
+    pub const COPY_AFTER_TO_END: &'static str = "copy after to end (cursor)";
+    pub const COPY_BEFORE_TO_START: &'static str = "copy before to start (cursor)";
+    pub const COPY_AFTER_TO_START: &'static str = "copy after to start (cursor)";
+    pub const RANDOMIZE_AFTER: &'static str = "randomize after (cursor)";
+    pub const RANDOMIZE_BEFORE: &'static str = "randomize before (cursor)";
+    pub const CLEAR_ALL_BUT_PITCH: &'static str = "clear all except pitch";
+    pub const CLEAR_STATEMENTS: &'static str = "clear conditions";
+    pub const ROLL_LEFT: &'static str = "roll left (N)";
+    pub const ROLL_RIGHT: &'static str = "roll right (N)";
+    pub const CLEAR_CHORDS: &'static str = "clear chords";
+    pub const MIRROR: &'static str = "mirror";
+    pub const INTERLEAVE: &'static str = "interleave (pattern)";
+    pub const SMOOTH_CCS: &'static str = "smooth CCs";
+    pub const SMOOTH_VELOCITY: &'static str = "smooth velocity";
+    pub const SPLICE: &'static str = "splice after (pattern)";
+    pub const SPLICE_BEFORE: &'static str = "splice before (pattern)";
+    pub const SPLIT: &'static str = "split into new patterns (N)";
+    pub const SPLICE_AT_CURSOR: &'static str = "splice (pattern, cursor)";
+    pub const ROLL_LEFT_AT_CURSOR: &'static str = "roll left (cursor)";
+    pub const ROLL_RIGHT_AT_CURSOR: &'static str = "roll right (cursor)";
+    pub const JOIN_NOTES: &'static str = "join repeated notes";
+    pub const DIVIDE_NOTES: &'static str = "divide long notes";
+    pub const RANDOMIZE_RHYTHM: &'static str = "randomize rhythm";
+    pub const RANDOMIZE_PITCHES: &'static str = "randomize pitches";
+    pub const REVERSE_PITCHES: &'static str = "reverse pitches";
+    pub const CLEAR_EVERY: &'static str = "clear every Nth step (N)";
+    pub const CROP: &'static str = "crop (cursor)";
+    pub const HUMANIZE_VELOCITY: &'static str = "humanize velocity (N)";
+    pub const INVERT_MELODY: &'static str = "invert melody (cursor)";
+    pub const VOICE_LEADING: &'static str = "apply voice leading (no octave shift)";
+    pub const VOICE_LEADING_OCTAVES: &'static str = "apply voice leading (octave shift)";
+}
 pub const MSG_PATTERN_DIRECTION_OPTION: &str = "from pattern";
 pub const MSG_CELL_ROW_LABEL: &str = " Cell";
 pub const MSG_AMOUNT_ROW_LABEL: &str = " Amount";

@@ -10,10 +10,7 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
     SceneWords, SongWords, TrackWords, STATEMENT_OF_ROW,
 };
-use llamatron_model::fundamentals::chord_text::ChordScale;
 use llamatron_model::objects::groove::choice::GrooveChoice;
-use llamatron_model::objects::pattern::notes::scale_root;
-use llamatron_model::objects::scale::KIND;
 use llamatron_model::objects::setlist::shown::exact_text;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{self, Song};
@@ -286,11 +283,4 @@ pub fn effective_values(song: &Song, index: usize) -> Option<SceneInEffect> {
         groove_source,
         clip_scales,
     })
-}
-
-pub fn chord_scale(setlist: &Setlist, name: &str) -> Option<ChordScale> {
-    match setlist.named_scale(name) {
-        Some(scale) => ChordScale::new(&scale_root(setlist, name), &scale.get(&KIND)),
-        _ => None,
-    }
 }

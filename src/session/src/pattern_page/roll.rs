@@ -7,7 +7,6 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use llamatron_core::data::Data;
 use llamatron_drawing::text::cell_width;
-use llamatron_engine::realizer::scene_notes::chord_scale;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::PatternRowWords;
@@ -17,6 +16,7 @@ use llamatron_model::objects::pattern::notes::{
 };
 use llamatron_model::objects::pattern::rows::MIN_DEGREE;
 use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::scale::NamedScale;
 use llamatron_model::objects::setlist::shown::shown_octave;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::values::note::{Expression, Note, Spelling, MAX_OCTAVE, MIN_OCTAVE};
@@ -83,7 +83,11 @@ impl<'a> Roll<'a> {
         if self.grabs(start) {
             return ghosts;
         }
-        let scale = self.scale.as_ref().and_then(|name| chord_scale(self.setlist, name));
+        let scale = self
+            .scale
+            .as_ref()
+            .and_then(|name| self.setlist.named_scale(name))
+            .and_then(NamedScale::chord_scale);
         for (degree, octave, accidental) in
             chord_tones(self.pattern, start, self.step_octave(start), scale.as_ref())
         {

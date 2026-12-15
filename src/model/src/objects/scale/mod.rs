@@ -15,6 +15,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
 use crate::file::constants::file_format::ScaleWords;
+use crate::fundamentals::chord_text::ChordScale;
 use crate::objects::scale::settings::scale_layout;
 pub use crate::objects::scale::settings::{KIND, ROOT};
 use crate::values::note::{Expression, Note, Spelling};
@@ -70,6 +71,11 @@ impl NamedScale {
 
     pub(crate) fn scale_type(&self) -> Option<ScaleType> {
         ScaleType::named(&self.get(&KIND).trim().to_uppercase().replace(' ', "_"))
+    }
+
+    /// The scale as chord names and numerals are spelled in it, or None for a type no chord text knows.
+    pub fn chord_scale(&self) -> Option<ChordScale> {
+        ChordScale::new(&self.get(&ROOT), &self.get(&KIND))
     }
 
     /// The scale with its root in an octave.
