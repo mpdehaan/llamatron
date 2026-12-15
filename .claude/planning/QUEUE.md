@@ -388,5 +388,5 @@ When a question waits on the user, do synth work that needs no mockup.
 - GEN-24 A note pushed before its clip's start (discussed with the user first).
 - OTH-114 A test of controller sweeps through MIDI.
 - UX-72 Icons of llamatron's own.
-- Bug (1618): two WAV exports at once in one process crash (SIGSEGV), cause unknown (found in run 13; FluidSynth's
-  shared state or the sampler suspected); find the cause and fix it, then run the loudness test's exports side by side.
+- Bug (1618): two WAV exports at once in one process crash (SIGSEGV), cause unknown (found in run 13). The user: "just
+  make it so that only one wav file can be exported at once." What a second export does while one runs: question 1620.
