@@ -6,8 +6,8 @@
 //! Modulators slots in boxes; and Reset part
 //! putting back the part under the cursor after asking.
 
+use llamatron_drawing::PICKED_MARK;
 use llamatron_session::document::matrix_columns::matrix_columns;
-use llamatron_session::drawing::PICKED_MARK;
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::MSG_INSTRUMENT_SIDE;
 use llamatron_strings::messages::MSG_RESET_QUESTION;

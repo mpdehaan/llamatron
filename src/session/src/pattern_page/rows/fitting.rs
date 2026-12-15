@@ -3,10 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Fits the Degree gauge to the screen, and scrolls the rows under it.
 
+use llamatron_drawing::viewport::VariableSizeList;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 
 use super::{RowName, RowsViewInputs, LINES_AROUND_GRID, PINNED_ROWS, STATUS_AND_RULE};
-use crate::drawing::viewport::VariableSizeList;
 
 impl<'a> RowsViewInputs<'a> {
     pub(super) fn row_blocks(&self, rows: &[RowName]) -> Vec<(RowName, bool)> {

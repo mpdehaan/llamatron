@@ -5,7 +5,7 @@
 
 use llamatron_strings::utils::pairs::lookup;
 
-use crate::drawing::{BoxCharacters as Box, SPACE};
+use crate::{BoxCharacters as Box, SPACE};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Weight {

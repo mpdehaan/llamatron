@@ -3,13 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the strip of a draw's slots: a row of the slots' numbers over a row of their values, boxed, as many as fit.
 
-use llamatron_strings::{labels, marks};
+use llamatron_strings::text::fill;
+use llamatron_strings::{labels, marks, named};
 
-use crate::drawing::boxes::Weight;
-use crate::drawing::frame::{Frame, FrameEdge};
-use crate::drawing::text::{cell_width, Text};
-use crate::drawing::{cursor_mark, cursor_text, padded, Styles};
-use crate::prelude::*;
+use crate::boxes::Weight;
+use crate::frame::{Frame, FrameEdge};
+use crate::text::{cell_width, Text};
+use crate::{cursor_mark, cursor_text, padded, Styles};
 
 const STRIP_PAD: &str = "    ";
 const STRIP_LABEL_WIDTH: usize = 7;

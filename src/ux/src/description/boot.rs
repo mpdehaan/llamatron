@@ -8,7 +8,7 @@
 //! under them once, side to side; the glow settling into the window. Each stage's time is named once, in `BOOT_TIMES`.
 
 use llamatron_core::units::seconds;
-use llamatron_session::drawing::title_card::{title_levels, title_sweep_span};
+use llamatron_drawing::title_card::{title_levels, title_sweep_span};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

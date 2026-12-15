@@ -3,13 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the grid of a one-row editor, such as a groove's cells or an arpeggiator's offsets.
 
-use crate::drawing::boxes::Weight;
-use crate::drawing::frame::{Frame, FrameEdge};
-use crate::drawing::geometry::{Size, WidgetArea};
-use crate::drawing::map::Map;
-use crate::drawing::text::{cell_width, Text};
-use crate::drawing::theme::{style_of, TextRole};
-use crate::drawing::{fit, fit_aligned, Align};
+use crate::boxes::Weight;
+use crate::frame::{Frame, FrameEdge};
+use crate::geometry::{Size, WidgetArea};
+use crate::map::Map;
+use crate::text::{cell_width, Text};
+use crate::theme::{style_of, TextRole};
+use crate::{fit, fit_aligned, Align};
 
 pub const LABEL_WIDTH: usize = 8;
 const BAR_WIDTH: usize = 1;

@@ -7,8 +7,8 @@
 use llamatron_math::constants::units::PAIR;
 use unicode_width::UnicodeWidthChar;
 
-use crate::drawing::style::Style;
-use crate::drawing::ELLIPSIS;
+use crate::style::Style;
+use crate::ELLIPSIS;
 
 pub fn centered_start(room: usize, length: usize) -> usize {
     room.saturating_sub(length) / 2

@@ -8,7 +8,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings;
 use llamatron_math::Rational;
-use llamatron_model::objects::generators::constants::generators;
+use llamatron_model::objects::groove::factory::FACTORY_GROOVES;
 use llamatron_model::objects::groove::{CELLS, CELL_LENGTH};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_strings::errors;
@@ -16,18 +16,6 @@ use llamatron_strings::text::fill;
 
 use crate::error::{refused, Rendered};
 use crate::units::PERCENT;
-
-/// The factory grooves every set has, each its cells as percentages of its cell's length, and its cell's length.
-pub const FACTORY_GROOVES: &[(&str, [i64; 16], (i128, i128))] = &[
-    (generators::NONE, [0; 16], (1, 16)),
-    ("swing 54", [0, 8, 0, 8, 0, 8, 0, 8, 0, 8, 0, 8, 0, 8, 0, 8], (1, 16)),
-    ("swing 58", [0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16], (1, 16)),
-    ("swing 62", [0, 24, 0, 24, 0, 24, 0, 24, 0, 24, 0, 24, 0, 24, 0, 24], (1, 16)),
-    ("swing 66", [0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32], (1, 16)),
-    ("8th swing 58", [0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16, 0, 16], (1, 8)),
-    ("8th swing 66", [0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32, 0, 32], (1, 8)),
-    (generators::PUSH, [0, -16, 0, -16, 0, -16, 0, -16, 0, -16, 0, -16, 0, -16, 0, -16], (1, 16)),
-];
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct GrooveOffsets {

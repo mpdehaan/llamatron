@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Where each of a pattern page's views has its cursor, and how each view scrolls to show it.
 
+use llamatron_drawing::geometry::Size;
+use llamatron_drawing::pattern_grid::CELL_WIDTH;
+use llamatron_drawing::viewport::{ScrollingList, VariableSizeList};
+use llamatron_drawing::LABEL_GAP;
 use llamatron_model::objects::pattern::notes;
 
-use crate::drawing::geometry::Size;
-use crate::drawing::pattern_grid::CELL_WIDTH;
-use crate::drawing::viewport::{ScrollingList, VariableSizeList};
-use crate::drawing::LABEL_GAP;
 use crate::pattern_page::constants::LINES_AROUND_ROWS;
 use crate::pattern_page::roll::Roll;
 use crate::pattern_page::rows::{RowName, RowsViewInputs};

@@ -11,6 +11,7 @@ pub mod statements;
 mod text;
 
 use llamatron_core::data::Data;
+use llamatron_drawing::open_headings::OpenHeadings;
 use llamatron_model::file::constants::file_format::{
     PatternRowWords, StepStatement, TrackWords, CC_ROWS, DRAW_NAMES, DRAW_NOTE_ROWS,
     DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS, STATEMENT_ROWS,
@@ -27,7 +28,6 @@ use llamatron_synthesis::constants::file_format::LfoWords;
 
 pub use self::drawing::RowsGridView;
 use self::sections::RowSection;
-use crate::drawing::open_headings::OpenHeadings;
 use crate::music::keyswitches::{slot_of_row, SLOT_ROWS};
 use crate::pattern_page::constants::{DRAW_APPLY, KEYSWITCH_SECTION};
 

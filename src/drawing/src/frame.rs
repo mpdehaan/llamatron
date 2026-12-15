@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the edges and lines of boxes.
 
-use crate::drawing::boxes::{junction, Arms, Weight};
+use crate::boxes::{junction, Arms, Weight};
 
 pub const BOX_SIDES: usize = 2;
 
@@ -65,8 +65,8 @@ impl Frame {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::drawing::text::cell_width;
-    use crate::drawing::BoxCharacters as Box;
+    use crate::text::cell_width;
+    use crate::BoxCharacters as Box;
 
     #[test]
     fn a_frame_of_any_width_and_weight_has_its_corners_and_its_width() {

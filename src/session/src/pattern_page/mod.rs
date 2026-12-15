@@ -16,6 +16,10 @@ pub mod roll_edits;
 pub mod rows;
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_drawing::geometry::Size;
+use llamatron_drawing::map::PageImage;
+use llamatron_drawing::open_headings::OpenHeadings;
+use llamatron_drawing::LABEL_GAP;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::notes::pattern_scale;
@@ -28,10 +32,6 @@ use self::kit::KitCursor;
 use self::roll::Roll;
 use self::rows::{RowName, RowsViewInputs};
 use crate::document::Document;
-use crate::drawing::geometry::Size;
-use crate::drawing::map::PageImage;
-use crate::drawing::open_headings::OpenHeadings;
-use crate::drawing::LABEL_GAP;
 use crate::music::keyswitches::{
     instrument_keyswitches, keyswitch_instrument, slot_name, slot_rows,
 };

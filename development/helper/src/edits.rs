@@ -6,6 +6,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
+use llamatron_drawing::constants::styles;
 use llamatron_engine::realizer::TEST_SEED;
 use llamatron_math::constants::units::HALVES;
 use llamatron_model::constants::problem_keys;
@@ -18,7 +19,6 @@ use llamatron_model::objects::pattern::{DIRECTION, GROUP};
 use llamatron_model::objects::setlist::generator_sections;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_music_theory::constants::units::{HALF_STEPS_PER_OCTAVE, MAJOR_THIRD};
-use llamatron_session::constants::styles;
 use llamatron_strings::text::fill;
 
 use super::{ADDED_STEPS, EDITED_DEGREE, EDITED_VELOCITY};

@@ -9,12 +9,12 @@
 //! would to reach it, on a tension flipping it and on a Borrow scale row opening it (1552 A). The step follows the
 //! choice as it changes; OK keeps it, as one undo step, and Cancel, ESC or a click outside puts it back.
 
+use llamatron_drawing::boxes::Weight;
+use llamatron_drawing::frame::{Frame, FrameEdge};
+use llamatron_drawing::text::Text;
+use llamatron_drawing::{Styles, SPACE};
 use llamatron_session::chord_dialog::{ChordChoice, ChordList, ChordPicker};
 use llamatron_session::document::Document;
-use llamatron_session::drawing::boxes::Weight;
-use llamatron_session::drawing::frame::{Frame, FrameEdge};
-use llamatron_session::drawing::text::Text;
-use llamatron_session::drawing::{Styles, SPACE};
 use llamatron_session::input::key::Key;
 
 use crate::description::subwindow::UiSubwindowDescription;

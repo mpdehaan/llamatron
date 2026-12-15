@@ -4,10 +4,10 @@
 //! A pattern's page on the wizard's song: its tabs by its kind, Details's fields, Tab going round the tabs, and the
 //! steps' sections opened and closed, each heading standing in the box.
 
+use llamatron_drawing::boxes::Weight;
+use llamatron_drawing::frame::Frame;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_session::document::Document;
-use llamatron_session::drawing::boxes::Weight;
-use llamatron_session::drawing::frame::Frame;
 use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
 use llamatron_session::testing::fixtures;

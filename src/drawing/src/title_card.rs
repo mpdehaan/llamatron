@@ -9,7 +9,7 @@ use std::f64::consts::{PI, TAU};
 
 use llamatron_strings::text::about;
 
-use crate::drawing::text::{cell_width, centered_start};
+use crate::text::{cell_width, centered_start};
 
 const TWO: f64 = 2.0;
 const SQUARE: i32 = 2;

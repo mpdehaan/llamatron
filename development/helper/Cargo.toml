@@ -20,6 +20,7 @@ llamatron-synthesis = { path = "../../src/synthesis" }
 llamatron-strings = { path = "../../src/strings" }
 llamatron-math = { path = "../../src/math" }
 llamatron-core = { path = "../../src/core" }
+llamatron-drawing = { path = "../../src/drawing" }
 llamatron-model = { path = "../../src/model" }
 llamatron-engine = { path = "../../src/engine" }
 llamatron-exporters = { path = "../../src/exporters" }

@@ -3,6 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws a kit pattern's grid and its lanes, and describes the step under the cursor.
 
+use llamatron_drawing::geometry::Size;
+use llamatron_drawing::map::{Map, PageImage};
+use llamatron_drawing::pattern_grid::{
+    LabelKind, PatternGridWidths, RowLines, RuledLine, RuledLineKind, StepSpan,
+};
+use llamatron_drawing::step_grid::{StepGrid, StepGridPart};
+use llamatron_drawing::text::{cell_width, Text};
 use llamatron_midi::MAX_VELOCITY;
 use llamatron_model::objects::pattern::kit_hits::KitHit;
 use llamatron_model::objects::pattern::Pattern;
@@ -10,13 +17,6 @@ use llamatron_strings::marks;
 
 use super::lane::{KitLane, LANES};
 use super::{voice_line, KitFocus};
-use crate::drawing::geometry::Size;
-use crate::drawing::map::{Map, PageImage};
-use crate::drawing::pattern_grid::{
-    LabelKind, PatternGridWidths, RowLines, RuledLine, RuledLineKind, StepSpan,
-};
-use crate::drawing::step_grid::{StepGrid, StepGridPart};
-use crate::drawing::text::{cell_width, Text};
 use crate::music::kit_rows::KitRow;
 use crate::pattern_page::{PatternPage, PatternView};
 use crate::prelude::*;

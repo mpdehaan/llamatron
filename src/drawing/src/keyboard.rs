@@ -9,13 +9,13 @@ use llamatron_model::fundamentals::doubled_notes::{doubled_notes, DoubleChoice};
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_strings::marks;
+use llamatron_strings::text::fill;
 use llamatron_strings::utils::pairs::lookup;
+use llamatron_strings::{marks, named};
 
-use crate::drawing::text::{cell_width, Text};
-use crate::drawing::theme::{style_of, TextRole};
-use crate::drawing::{fit_aligned, Align};
-use crate::prelude::*;
+use crate::text::{cell_width, Text};
+use crate::theme::{style_of, TextRole};
+use crate::{fit_aligned, Align};
 
 const WHITE_KEYS: [i64; 7] = [0, 2, 4, 5, 7, 9, 11];
 const BLACK_KEY_AFTER: [(i64, i64); 5] = [(0, 1), (2, 3), (5, 6), (7, 8), (9, 10)];
@@ -308,7 +308,7 @@ mod tests {
     use llamatron_music_theory::constants::units::{MAJOR_THIRD, PERFECT_FIFTH};
 
     use super::*;
-    use crate::drawing::style::Style;
+    use crate::style::Style;
 
     /// The row of the keyboard's drawing that names the keys.
     const NAMES_ROW: usize = 2;

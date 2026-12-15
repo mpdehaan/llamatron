@@ -4,15 +4,15 @@
 //! A groove's page as every front end draws it: its name, what its cells mean, and the row of its cells' amounts.
 
 use llamatron_model::objects::groove::choice::groove_label;
+use llamatron_model::objects::groove::factory::{groove_cells, is_factory_groove};
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_strings::{labels, marks, messages};
+use llamatron_strings::text::fill;
+use llamatron_strings::{labels, marks, messages, named};
 
 use crate::constants::styles::DIM;
-use crate::document::named::{groove_cells, is_factory_groove};
-use crate::drawing::frame::FrameEdge;
-use crate::drawing::row_grid::{HeadingStyle, RowGridLine, VisibleRowSteps};
-use crate::drawing::text::Text;
-use crate::prelude::*;
+use crate::frame::FrameEdge;
+use crate::row_grid::{HeadingStyle, RowGridLine, VisibleRowSteps};
+use crate::text::Text;
 
 /// The lines of a groove's page, its steps those of a window: the heading the editor draws, the notes on its cells, and
 /// its cells' numbers over their amounts, the cursor's amount chosen.

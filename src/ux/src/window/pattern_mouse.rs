@@ -8,10 +8,10 @@
 //! divider after it) ends on the step under the pointer, a step at a time. A whole drag is one undo step. On the Kit tab a click
 //! on a cell puts the cursor there and does what Space does there, on a voice putting a hit (1545 A).
 
+use llamatron_drawing::roll_grid::{RollGrip, RollSpot};
 use llamatron_model::objects::pattern::notes::note_span;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_session::document::GestureStart;
-use llamatron_session::drawing::roll_grid::{RollGrip, RollSpot};
 use llamatron_session::input::key::Key;
 use llamatron_session::pattern_page::roll_edits::{RollAct, RollDrag};
 use llamatron_session::pattern_page::PatternPage;

@@ -7,6 +7,8 @@ use std::collections::BTreeMap;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::word::ClosedSet as _;
+use llamatron_drawing::fit;
+use llamatron_drawing::text::{cell_width, Text};
 use llamatron_math::Rational;
 use llamatron_model::objects::instrument::previews::preview_scale_instrument;
 use llamatron_model::objects::naming::same_name;
@@ -21,8 +23,6 @@ use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::spoken::{as_title, as_words};
 use llamatron_strings::{labels, marks, messages, names, shown};
 
-use crate::drawing::fit;
-use crate::drawing::text::{cell_width, Text};
 use crate::pattern_page::roll::Roll;
 use crate::pattern_page::PatternPage;
 use crate::prelude::*;

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Decides the style for each kind of thing that widgets draw.
 
-use crate::drawing::Styles;
+use crate::Styles;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TextRole {

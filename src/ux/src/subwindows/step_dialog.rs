@@ -4,8 +4,8 @@
 //! The dialogs of a pattern's step, the Chord dialog and the Keyswitch dialog, each drawn on the glass as the text UI
 //! draws it, its cursor marked, with OK and Cancel at its foot.
 
+use llamatron_drawing::text::Text;
 use llamatron_session::document::Document;
-use llamatron_session::drawing::text::Text;
 use llamatron_session::input::key::Key;
 
 use crate::description::details::{UiPageColor, UiPageStripe};

@@ -5,6 +5,13 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_drawing::pattern_grid::{
+    LabelKind, PatternGridWidths, RowLines, RuledLine, RuledLineKind, StepSpan,
+};
+use llamatron_drawing::step_grid::{StepGrid, StepGridPart};
+use llamatron_drawing::text::cell_width;
+use llamatron_drawing::vertical_gauge::VerticalGauge;
+use llamatron_drawing::LABEL_GAP;
 use llamatron_model::file::constants::file_format::{
     DrawUse, PatternRowWords, SetSectionWords, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
     DRAW_VELOCITY_ROWS,
@@ -23,13 +30,6 @@ use llamatron_strings::{labels, marks};
 use super::sections::RowSection;
 use super::text::MSG_CELL_MARKS;
 use super::{data_text, described, plain_text, RowName, RowsViewInputs, CELL_TEXT_WIDTH};
-use crate::drawing::pattern_grid::{
-    LabelKind, PatternGridWidths, RowLines, RuledLine, RuledLineKind, StepSpan,
-};
-use crate::drawing::step_grid::{StepGrid, StepGridPart};
-use crate::drawing::text::cell_width;
-use crate::drawing::vertical_gauge::VerticalGauge;
-use crate::drawing::LABEL_GAP;
 use crate::music::keyswitches::slot_of_row;
 use crate::prelude::*;
 

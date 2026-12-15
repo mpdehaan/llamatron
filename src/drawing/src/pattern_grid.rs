@@ -3,14 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Draws the lines, step numbers and cells that the pattern editor's grids are made of.
 
-use llamatron_strings::{labels, marks};
+use llamatron_strings::text::fill;
+use llamatron_strings::{labels, marks, named};
 
-use crate::drawing::boxes::{arms_of, junction, Arms, Weight};
-use crate::drawing::frame::Frame;
-use crate::drawing::text::{cell_width, Text};
-use crate::drawing::theme::{style_of, TextRole};
-use crate::drawing::{fit, fit_aligned, Align, Styles, FULL_BLOCK, SPACE};
-use crate::prelude::*;
+use crate::boxes::{arms_of, junction, Arms, Weight};
+use crate::frame::Frame;
+use crate::text::{cell_width, Text};
+use crate::theme::{style_of, TextRole};
+use crate::{fit, fit_aligned, Align, Styles, FULL_BLOCK, SPACE};
 
 const LIGHT_SHADE: char = '░';
 const DARK_SHADE: char = '▓';

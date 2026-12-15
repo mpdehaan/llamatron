@@ -6,13 +6,13 @@
 //! each renamed by ENTER and given back its slot's name by `Bksp`; the Mod Matrix as a table (`matrix_table`); the rest
 //! as plain fields, each effect block and Modulators slot in a box of its own; and the rows of any built-in sound's tab as plain fields.
 
+use llamatron_drawing::PICKED_MARK;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_session::document::sound_addresses::{voice_name, FieldLabels};
 use llamatron_session::document::sound_tabs::{
     SoundColumn, SoundField, SoundPage, SoundRow, SoundTab, SoundTabKind,
 };
 use llamatron_session::document::Document;
-use llamatron_session::drawing::PICKED_MARK;
 use llamatron_strings::text::window::MSG_WINDOW_INSTRUMENT_CAPTION;
 use llamatron_strings::{fill, named};
 

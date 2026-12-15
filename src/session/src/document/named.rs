@@ -4,39 +4,17 @@
 //! Renames, copies, deletes, moves and sorts anything that has a name. The section says what kind
 //! of thing it is, and the current song's tracks count as one.
 
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::listing::{ListActionKind, ListActionRequest};
 use llamatron_core::editing::value_error::ValueError;
-use llamatron_engine::groove::FACTORY_GROOVES;
 use llamatron_math::rational::Rational;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
-use llamatron_model::objects::groove::{Groove, CELLS, CELL_LENGTH};
+use llamatron_model::objects::groove::factory::FACTORY_GROOVES;
+use llamatron_model::objects::groove::Groove;
 use llamatron_model::objects::naming::{copy_name, name_refusal, new_name, MAX_NAME_LENGTH};
 use llamatron_model::objects::setlist::{generator_sections, Item, Setlist};
 
 use crate::document::Document;
-
-pub fn is_factory_groove(name: &str) -> bool {
-    FACTORY_GROOVES.iter().any(|(found, _, _)| *found == name)
-}
-
-/// A groove's cells, a factory one's or the set's, and how long each is, as written; none and the default length for a
-/// name the set has no groove by.
-pub fn groove_cells(setlist: &Setlist, name: &str) -> (Vec<Option<i64>>, String) {
-    if let Some((_, cells, (numerator, denominator))) =
-        FACTORY_GROOVES.iter().find(|(found, _, _)| *found == name)
-    {
-        return (
-            cells.iter().map(|cell| Some(*cell)).collect(),
-            format!("{numerator}/{denominator}"),
-        );
-    }
-    let Some(groove) = setlist.groove(name) else {
-        return (Vec::new(), CELL_LENGTH.default_value().to_string());
-    };
-    (groove.get(&CELLS).into_iter().map(Some).collect(), groove.get(&CELL_LENGTH).to_string())
-}
 
 impl Document {
     pub fn names_of(&self, section: &str) -> Vec<String> {

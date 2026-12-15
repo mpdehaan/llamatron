@@ -2071,6 +2071,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "llamatron-drawing"
+version = "0.1.0"
+dependencies = [
+ "llamatron-core",
+ "llamatron-math",
+ "llamatron-model",
+ "llamatron-music-theory",
+ "llamatron-strings",
+ "unicode-width",
+]
+
+[[package]]
 name = "llamatron-engine"
 version = "0.1.0"
 dependencies = [
@@ -2102,6 +2114,7 @@ dependencies = [
  "llamatron-backend",
  "llamatron-checks",
  "llamatron-core",
+ "llamatron-drawing",
  "llamatron-engine",
  "llamatron-exporters",
  "llamatron-importers",
@@ -2166,6 +2179,7 @@ version = "0.1.0"
 dependencies = [
  "llamatron-backend",
  "llamatron-core",
+ "llamatron-drawing",
  "llamatron-engine",
  "llamatron-exporters",
  "llamatron-math",
@@ -2175,7 +2189,6 @@ dependencies = [
  "llamatron-song-writing",
  "llamatron-strings",
  "llamatron-synthesis",
- "unicode-width",
 ]
 
 [[package]]
@@ -2234,6 +2247,7 @@ name = "llamatron-ux"
 version = "0.1.0"
 dependencies = [
  "llamatron-core",
+ "llamatron-drawing",
  "llamatron-engine",
  "llamatron-model",
  "llamatron-session",

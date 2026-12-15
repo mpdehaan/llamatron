@@ -1,0 +1,24 @@
+# llamatron: a music program
+# Copyright (C) 2026  Michael DeHaan
+# SPDX-License-Identifier: GPL-3.0-or-later
+[package]
+name = "llamatron-drawing"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "llamatron's drawings in character cells, for what no standard widget shows: a pattern's steps, the piano roll, a kit's grid, the keyboards, a groove's cells and the title, as lines of styled cells"
+publish = false
+
+[lib]
+doctest = false
+
+[dependencies]
+llamatron-core = { path = "../core" }
+llamatron-math = { path = "../math" }
+llamatron-model = { path = "../model" }
+llamatron-music-theory = { path = "../music_theory" }
+llamatron-strings = { path = "../strings" }
+unicode-width = "0.2"
+
+[lints]
+workspace = true

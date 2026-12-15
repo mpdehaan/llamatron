@@ -6,6 +6,9 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::word::ClosedSet;
+use llamatron_drawing::geometry::Size;
+use llamatron_drawing::text::Text;
+use llamatron_drawing::{fit, Styles, SPACE};
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::PatternRowWords;
@@ -18,9 +21,6 @@ use llamatron_model::values::note::{Expression, Note, Spelling};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::messages;
 
-use crate::drawing::geometry::Size;
-use crate::drawing::text::Text;
-use crate::drawing::{fit, Styles, SPACE};
 use crate::pattern_page::constants::{LINES_AFTER_GRID, REFERENCE_OCTAVE};
 use crate::pattern_page::roll::Roll;
 use crate::pattern_page::PatternPage;

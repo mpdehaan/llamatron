@@ -6,6 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use llamatron_core::data::Data;
+use llamatron_drawing::text::cell_width;
 use llamatron_engine::realizer::scene_notes::chord_scale;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
@@ -26,7 +27,6 @@ use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{labels, marks};
 
 use crate::document::Document;
-use crate::drawing::text::cell_width;
 use crate::pattern_page::constants::DIATONIC_NOTES;
 use crate::prelude::*;
 

@@ -12,12 +12,12 @@ use llamatron_model::objects::setlist::uses::{
 };
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::values::scale::{scale_notes, ScaleType};
-use llamatron_strings::messages;
+use llamatron_strings::text::fill;
+use llamatron_strings::{messages, named};
 
-use crate::drawing::keyboard::{Keyboard, KeyboardView};
-use crate::drawing::text::Text;
-use crate::drawing::{Styles, INDENT};
-use crate::prelude::*;
+use crate::keyboard::{Keyboard, KeyboardView};
+use crate::text::Text;
+use crate::{Styles, INDENT};
 
 /// The lines under a scale's settings: its root, kind and notes, what uses it, a blank, and its keyboard.
 pub fn scale_remarks(setlist: &Setlist, name: &str) -> Vec<Text> {

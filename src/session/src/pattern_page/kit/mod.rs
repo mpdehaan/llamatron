@@ -7,11 +7,11 @@ mod drawing;
 pub mod edits;
 pub mod lane;
 
+use llamatron_drawing::geometry::Size;
+use llamatron_drawing::viewport::ScrollingList;
 use llamatron_model::objects::pattern::kit_hits::KitHit;
 
 use self::lane::KitLane;
-use crate::drawing::geometry::Size;
-use crate::drawing::viewport::ScrollingList;
 use crate::music::kit_rows::{kit_rows, KitRow};
 use crate::pattern_page::{PatternPage, PatternView};
 

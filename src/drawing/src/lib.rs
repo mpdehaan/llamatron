@@ -1,10 +1,11 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Styles, box characters and helpers for fitting text, used wherever something is drawn: the text UI's screen and the
-//! window's drawings as the terminal draws them, such as a pattern's steps and a groove's cells.
+//! llamatron's drawings in character cells, for what no standard widget shows, such as a pattern's steps and a groove's
+//! cells: lines of styled cells, with the styles, box characters and helpers for fitting text they are drawn with.
 
 pub mod boxes;
+pub mod constants;
 pub mod frame;
 pub mod geometry;
 pub mod groove_cells;
@@ -25,8 +26,8 @@ pub mod vertical_gauge;
 pub mod viewport;
 
 use crate::constants::styles;
-use crate::drawing::style::Style as RichStyle;
-use crate::drawing::text::{cell_width, Text};
+use crate::style::Style as RichStyle;
+use crate::text::{cell_width, Text};
 
 /// The mark at the end of a text cut short to fit.
 pub const ELLIPSIS: char = '…';

@@ -5,6 +5,8 @@
 //! it, and a choice written to the step's chord rows.
 
 use llamatron_core::data::Data;
+use llamatron_drawing::keyboard::{chord_keys, Keyboard, KeyboardView};
+use llamatron_drawing::text::Text;
 use llamatron_engine::realizer::scene_notes::chord_scale;
 use llamatron_model::file::constants::file_format::{PatternRowWords, CHORD_SYMBOLS, DOUBLINGS};
 use llamatron_model::fundamentals::chord_text::{ChordInWords, ChordScale};
@@ -18,8 +20,6 @@ use llamatron_strings::{marks, messages};
 
 use crate::chord_dialog::{ChordChoice, ChordList, ChordOffer, ChordPicker};
 use crate::document::Document;
-use crate::drawing::keyboard::{chord_keys, Keyboard, KeyboardView};
-use crate::drawing::text::Text;
 use crate::prelude::*;
 
 /// The rows a step's chord is written to.

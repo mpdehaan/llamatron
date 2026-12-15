@@ -9,6 +9,7 @@ use llamatron_engine::units::seconds_at;
 use llamatron_model::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
 use llamatron_model::objects::generators::registry::section_label;
 use llamatron_model::objects::groove::choice::groove_label;
+use llamatron_model::objects::groove::factory::{groove_cells, is_factory_groove};
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::pattern::GROUP;
 use llamatron_model::objects::scale::{KIND, ROOT};
@@ -21,7 +22,6 @@ use llamatron_strings::text::labels::{self, ColumnHeadings};
 use llamatron_strings::{marks, shown};
 use llamatron_synthesis::mixers::MixerPlace;
 
-use crate::document::named::{groove_cells, is_factory_groove};
 use crate::document::Document;
 use crate::playback::clock::clock_from_rational;
 

@@ -5,13 +5,13 @@
 //! each applies, Kit (a kit's grid), Roll (the piano roll) and Grid (the steps, every section under its heading).
 
 use llamatron_core::editing::described::{HasLayout as _, HasSettings as _, SettingsTab};
+use llamatron_drawing::geometry::Size;
+use llamatron_drawing::text::Text;
 use llamatron_model::objects::pattern::notes::shown_pattern_name;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_session::document::addresses::PatternRef;
 use llamatron_session::document::Document;
-use llamatron_session::drawing::geometry::Size;
-use llamatron_session::drawing::text::Text;
 use llamatron_session::pattern_page::rows::sections::RowSection;
 use llamatron_session::pattern_page::{MelodicView, PatternPage, PatternShown, PatternView};
 use llamatron_strings::text::labels::MSG_DETAILS_TAB;

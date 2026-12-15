@@ -5,6 +5,7 @@
 //! (`groove.set(&CELL_LENGTH, value)`).
 
 pub mod choice;
+pub mod factory;
 pub(crate) mod settings;
 
 use llamatron_core::data::Data;

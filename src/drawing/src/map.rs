@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Records where things were drawn on the screen.
 
-use crate::drawing::geometry::WidgetArea;
-use crate::drawing::text::Text;
+use crate::geometry::WidgetArea;
+use crate::text::Text;
 
 /// What a page draws: its lines, and where things are on them.
 #[derive(Default)]

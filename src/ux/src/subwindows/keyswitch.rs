@@ -6,9 +6,9 @@
 //! and Cancel at its foot. Up and Down move the cursor, Space or a click on a slot flips it, a digit flips its slot,
 //! and ENTER or OK writes the slots picked to the step; Cancel, ESC or a click outside leaves the step as it was.
 
+use llamatron_drawing::text::{cell_width, Text};
+use llamatron_drawing::{fit, Styles};
 use llamatron_session::document::Document;
-use llamatron_session::drawing::text::{cell_width, Text};
-use llamatron_session::drawing::{fit, Styles};
 use llamatron_session::input::key::Key;
 use llamatron_session::keyswitch_dialog::KeyswitchPicker;
 use llamatron_strings::labels::ColumnHeadings;
