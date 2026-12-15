@@ -7,7 +7,6 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::listing::ListActionRequest;
 use llamatron_core::editing::refused::Refused;
-use llamatron_core::editing::value_error::ValueError;
 
 use crate::addresses::addressed::SettingRows as _;
 use crate::addresses::scope::{EditScope, ReadScope};
@@ -69,15 +68,13 @@ impl ListedItem {
                     return Err(Refused::said(refusal));
                 }
                 let request = ListActionRequest::Rename { name, new };
-                scope.setlist.perform(section, request).map_err(said)?;
+                scope.setlist.perform(section, request)?;
                 if self.is_song(&scope.song) {
                     scope.song = new.to_string();
                 }
                 Ok(())
             }
-            ListedItem::Track(id) => {
-                scope.setlist.rename_track(&scope.song, *id, new).map_err(said)
-            }
+            ListedItem::Track(id) => Ok(scope.setlist.rename_track(&scope.song, *id, new)?),
             ListedItem::Scene(id) => {
                 let Some(index) = scope.read_scope().and_then(|read| read.song().scene_index(*id))
                 else {
@@ -101,7 +98,7 @@ impl ListedItem {
                 let songs = scope.setlist.names_of(SetSectionWords::SONGS);
                 let current = songs.iter().position(|each| *each == scope.song);
                 let request = ListActionRequest::Delete { name };
-                scope.setlist.perform(section, request).map_err(said)?;
+                scope.setlist.perform(section, request)?;
                 if let Some(at) = current.filter(|_| self.is_song(&scope.song)) {
                     let songs = scope.setlist.names_of(SetSectionWords::SONGS);
                     let before = at.saturating_sub(1).min(songs.len().saturating_sub(1));
@@ -152,14 +149,9 @@ impl ListedItem {
                 Ok(())
             }
             (ListedItem::Track(from), ListedItem::Track(to)) => {
-                song.move_track_onto(*from, *to).map_err(said)
+                Ok(song.move_track_onto(*from, *to)?)
             }
             _ => Ok(()),
         }
     }
-}
-
-/// A refusal said in a line, from the set's.
-fn said(error: ValueError) -> Refused {
-    Refused::said(error.into_message())
 }

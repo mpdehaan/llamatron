@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Rename and Delete of an item a list shows as operations: the box asking the new name, the question before a deletion
-//! or why it is refused, and where the focus goes after.
+//! Rename and Delete of an item a list shows, and Delete of what Arrange's cursor is on, as operations: the box asking
+//! the new name, the question before a deletion or why it is refused, and where the focus goes after.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::listing::ListActionKind;
@@ -22,13 +22,14 @@ use crate::objects::clip;
 use crate::objects::generators::registry::section_label;
 use crate::objects::setlist::uses::uses_of;
 use crate::objects::setlist::{Setlist, UsedItemDeletion};
+use crate::objects::song::clipboard::{take_out, ArrangePlace};
 use crate::objects::song::Song;
 
 /// Rename: the new name asked in a box, the item's own first; the cursor then on the item.
 pub static RENAME: Operation = Operation::new(ActionTitle::RENAME, rename_prompt, apply_rename);
 
-/// Delete: asked first, saying what else goes, or refused, saying why; the cursor then on the header now at a track's
-/// or a scene's place.
+/// Delete, of an item a list shows or of what Arrange's cursor is on: asked first, saying what else goes, or refused,
+/// saying why; the cursor then on the header now at a track's or a scene's place.
 pub static DELETE: Operation = Operation::new(ActionTitle::DELETE, delete_prompt, apply_delete);
 
 /// The most uses a question or a refusal about a deletion lists before saying how many more there are.
@@ -117,17 +118,28 @@ fn apply_rename(
     })
 }
 
-/// Asked first, saying what else goes; refused where the set refuses it, and under the title of a deletion refused
-/// where it cannot go for reasons it lists, such as the things still using it or a scene's being the song's last.
+/// Asked first, saying what else goes, of an item a list shows or what Arrange's cursor is on; refused where the set
+/// refuses it, and under the title of a deletion refused where it cannot go for reasons it lists, such as the things
+/// still using it or a scene's being the song's last.
 fn delete_prompt(scope: ReadScope<'_>, request: &Request) -> Result<Option<Prompt>, Refused> {
-    let Some((item, is_playing)) = listed(request).filter(|_| request.answers.is_empty()) else {
+    if !request.answers.is_empty() {
         return Ok(None);
-    };
-    let (title, lines) = match item {
-        ListedItem::Named { section, name } => named_question(scope.setlist(), section, name)?,
-        ListedItem::Track(_) | ListedItem::Scene(_) => {
-            arranged_question(scope.song(), item, is_playing)?
+    }
+    let song = scope.song();
+    let (title, lines) = match &request.target {
+        Target::Listed { item: ListedItem::Named { section, name }, .. } => {
+            named_question(scope.setlist(), section, name)?
         }
+        Target::Listed { item, is_playing } => arranged_question(song, item, *is_playing)?,
+        Target::Arranged { place: ArrangePlace::Cell { track, .. }, .. } => {
+            let name = song.track_name(*track);
+            (named(messages::MSG_DELETE_CLIP_QUESTION, &[(fill::TRACK, name.into())]), Vec::new())
+        }
+        Target::Arranged { place, is_playing } => {
+            let Some(item) = place.listed_item() else { return Ok(None) };
+            arranged_question(song, &item, *is_playing)?
+        }
+        Target::Song | Target::Pattern(_) | Target::Paste { .. } => return Ok(None),
     };
     Ok(Some(Prompt::Confirm { title, lines }))
 }
@@ -190,7 +202,7 @@ fn named_question(
     name: &str,
 ) -> Result<(String, Vec<String>), Refused> {
     if let Some(refusal) = setlist.refusal(section, ListActionKind::Delete, Some(name)) {
-        return Err(Refused::said(refusal.into_message()));
+        return Err(refusal.into());
     }
     let what = named(&section_words(section).1, &[(fill::NAME, name.into())]);
     let uses = uses_of(setlist, section, name);
@@ -226,14 +238,17 @@ fn also_deleted(count: usize) -> Vec<String> {
         .collect()
 }
 
-/// The item deleted, answered YES.
+/// The item deleted, answered YES: a list's, or what Arrange's cursor is on, taken out as Cut takes it.
 fn apply_delete(
     scope: &mut EditScope<'_>,
     request: &Request,
     _: &mut MersenneTwister,
 ) -> Result<Outcome, Refused> {
-    let Some((item, _)) = listed(request) else { return Ok(Outcome::default()) };
-    let focus_after = delete_item(scope, item)?;
+    let focus_after = match &request.target {
+        Target::Listed { item, .. } => delete_item(scope, item)?,
+        Target::Arranged { place, is_playing } => take_out(scope, *place, *is_playing)?,
+        Target::Song | Target::Pattern(_) | Target::Paste { .. } => None,
+    };
     Ok(Outcome { focus_after, ..Outcome::default() })
 }
 

@@ -76,11 +76,11 @@ impl UiWindow {
         }
     }
 
+    /// Delete the scene, track or clip under the cursor, after asking.
     fn delete(&mut self) {
-        match self.cursor_item() {
-            Some(item) => self.run_on_listed(&DELETE, item),
-            None => self.ask_delete_clip(),
-        }
+        let Some(place) = self.arrange_place().as_ref().and_then(arranged) else { return };
+        let is_playing = self.session.transport.is_playing();
+        self.run_operation(&DELETE, Request::new(Target::Arranged { place, is_playing }));
     }
 
     /// Take the scene, track or clip under the cursor out and put it on the clipboard.
@@ -111,8 +111,8 @@ impl UiWindow {
     }
 }
 
-/// What Cut and Paste act on under a cursor on Arrange: a scene's or a track's header, or a cell.
-fn arranged(place: &UiCursorPlace) -> Option<ArrangePlace> {
+/// What Cut, Paste and Delete act on under a cursor on Arrange: a scene's or a track's header, or a cell.
+pub(crate) fn arranged(place: &UiCursorPlace) -> Option<ArrangePlace> {
     match *place {
         UiCursorPlace::SceneHeader(scene) => Some(ArrangePlace::Scene(scene)),
         UiCursorPlace::TrackHeader(track) => Some(ArrangePlace::Track(track)),

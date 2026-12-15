@@ -44,15 +44,6 @@ impl Document {
         Ok(())
     }
 
-    pub fn remove_clip(&mut self, index: usize, track: TrackId) {
-        let song = self.current_song_name().to_string();
-        self.change_set(|setlist| {
-            if let Some(found) = setlist.song_mut(&song) {
-                found.take_clip(index, track);
-            }
-        });
-    }
-
     /// The patterns a clip on a track may play, those of the track's kind, by name.
     pub fn patterns_for_track(&self, track: TrackId) -> Vec<String> {
         let kind = self.song().track_type(track);

@@ -4,7 +4,6 @@
 //! Changes the scenes and tracks of the current song, as Arrange's edits make them.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::naming::{new_name, new_track_name};
@@ -24,16 +23,6 @@ impl Document {
                 change(found);
             }
         });
-    }
-
-    pub fn fracture(&mut self) -> Result<Vec<String>, String> {
-        let song = self.current_song_name().to_string();
-        let mut changed = self.setlist().clone();
-        let copies = changed.fracture(&song).map_err(ValueError::into_message)?;
-        if !copies.is_empty() {
-            self.change_set(|setlist| *setlist = changed);
-        }
-        Ok(copies)
     }
 
     /// A new scene's name, unlike every scene's own.

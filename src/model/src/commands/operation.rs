@@ -14,11 +14,12 @@ use crate::commands::prompt::{Answer, Prompt};
 use crate::objects::pattern::whole_pattern::WholePattern;
 use crate::objects::song::clipboard::{ArrangeItem, ArrangePlace, Taking};
 
-/// What an operation acts on: a pattern as its page stands, the cursor on a step; what Arrange's cursor is on, with
-/// whether the song is playing; a place on Arrange to paste what the clipboard holds, with how it came there; or an
-/// item a list shows, with whether the song is playing.
+/// What an operation acts on: the current song; a pattern as its page stands, the cursor on a step; what Arrange's
+/// cursor is on, with whether the song is playing; a place on Arrange to paste what the clipboard holds, with how it
+/// came there; or an item a list shows, with whether the song is playing.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Target {
+    Song,
     Pattern(WholePattern),
     Arranged { place: ArrangePlace, is_playing: bool },
     Paste { item: ArrangeItem, taking: Taking, after: ArrangePlace },

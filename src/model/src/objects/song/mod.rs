@@ -8,6 +8,7 @@
 pub mod clipboard;
 pub mod constants;
 pub mod draw_settings;
+pub mod fracture;
 #[rustfmt::skip]
 pub(crate) mod genres;
 mod grabs;

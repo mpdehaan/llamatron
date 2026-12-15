@@ -18,7 +18,7 @@ use crate::window::page_lists::UiAddedPattern;
 use crate::window::UiWindow;
 
 /// A question an edit asks, with what it acts on: whether a track added among the drums is a drum or a kit (and its
-/// place), a new clip's pattern, the deletion of a clip, Fracture, the prompt the session's operation waits on (by its
+/// place), a new clip's pattern, the prompt the session's operation waits on (by its
 /// command's title), a new song's name, and Save's questions before a copy and before
 /// writing over a file changed elsewhere, Reset part's before it puts a part of a sound back, and a pattern's step's row's
 /// number, length or statement's part, its entry size and a kit's lane's number.
@@ -26,8 +26,6 @@ use crate::window::UiWindow;
 pub enum UiQuestion {
     DrumKind(Option<usize>),
     ClipPattern { scene: usize, track: TrackId, after: UiAfterPattern },
-    DeleteClip { scene: usize, track: TrackId },
-    Fracture,
     Prompt(&'static str),
     NewSong,
     SaveCopy,
@@ -57,8 +55,6 @@ impl UiQuestion {
         match self {
             UiQuestion::DrumKind(_) => ActionTitle::ADD_TRACK,
             UiQuestion::ClipPattern { .. } => ActionTitle::ADD_CLIP,
-            UiQuestion::DeleteClip { .. } => ActionTitle::DELETE,
-            UiQuestion::Fracture => ActionTitle::FRACTURE,
             UiQuestion::Prompt(title) => title,
             UiQuestion::Row { .. } => ActionTitle::OK,
             UiQuestion::EntrySize(_) => ActionTitle::ENTRY_SIZE,
@@ -93,10 +89,6 @@ impl UiWindow {
             (UiQuestion::ClipPattern { scene, track, after }, UiReply::Row(row)) => {
                 self.add_clip(ArrangeCell { scene, track }, *row, after);
             }
-            (UiQuestion::DeleteClip { scene, track }, UiReply::Yes(_)) => {
-                self.delete_clip(scene, track);
-            }
-            (UiQuestion::Fracture, UiReply::Yes(_)) => self.fracture(),
             (UiQuestion::NewSong, UiReply::Yes(name)) => self.add_named_song(name.trim()),
             (UiQuestion::SaveCopy, UiReply::Yes(_)) => self.ask_save_as(),
             (UiQuestion::Overwrite, UiReply::Yes(_)) => self.write_in_place(),

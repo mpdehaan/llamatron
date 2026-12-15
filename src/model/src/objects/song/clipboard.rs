@@ -6,7 +6,6 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
-use llamatron_core::editing::value_error::ValueError;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_strings::labels::MSG_COPY_PATTERNS_CHOICES;
 use llamatron_strings::text::fill;
@@ -54,7 +53,7 @@ pub enum Taking {
     Copy,
 }
 
-/// What Arrange's cursor is on that Cut and Paste act on: a scene's header, a track's header, or a cell.
+/// What Arrange's cursor is on that Cut, Paste and Delete act on: a scene's header, a track's header, or a cell.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ArrangePlace {
     Scene(SceneId),
@@ -81,6 +80,17 @@ impl CopiedPatterns {
     /// The choice an answer chose, by its label.
     fn chosen(answer: &Answer) -> Option<CopiedPatterns> {
         CopiedPatterns::ALL.into_iter().find(|copies| *answer == Answer::Word(copies.label()))
+    }
+}
+
+impl ArrangePlace {
+    /// The scene or the track whose header the place is; none for a cell.
+    pub fn listed_item(self) -> Option<ListedItem> {
+        match self {
+            ArrangePlace::Scene(id) => Some(ListedItem::Scene(id)),
+            ArrangePlace::Track(id) => Some(ListedItem::Track(id)),
+            ArrangePlace::Cell { .. } => None,
+        }
     }
 }
 
@@ -206,8 +216,7 @@ fn scene_name(scene: &Scene) -> String {
     scene.own(&scene::NAME).unwrap_or(names::MSG_SCENE_WITHOUT_A_NAME.to_string())
 }
 
-/// The scene, track or clip at the place taken out, the focus on the header now where a scene or a track was; refused,
-/// nothing changed, under the title of a deletion refused, where its deletion would be.
+/// The scene, track or clip at the place taken out, as Delete takes it out.
 fn apply_cut(
     scope: &mut EditScope<'_>,
     request: &Request,
@@ -216,20 +225,32 @@ fn apply_cut(
     let Target::Arranged { place, is_playing } = request.target else {
         return Ok(Outcome::default());
     };
-    let Some(song) = scope.song() else { return Ok(Outcome::default()) };
-    let item = match place {
-        ArrangePlace::Scene(id) => ListedItem::Scene(id),
-        ArrangePlace::Track(id) => ListedItem::Track(id),
-        ArrangePlace::Cell { scene, track } => {
+    let focus_after = take_out(scope, place, is_playing)?;
+    Ok(Outcome { focus_after, ..Outcome::default() })
+}
+
+/// The scene, track or clip at a place on Arrange taken out, and where the focus goes after: on the header now where a
+/// scene or a track was; refused, nothing changed, under the title of a deletion refused, where a scene or a track
+/// cannot go now.
+pub(crate) fn take_out(
+    scope: &mut EditScope<'_>,
+    place: ArrangePlace,
+    is_playing: bool,
+) -> Result<Option<FocusAfter>, Refused> {
+    let Some(song) = scope.song() else { return Ok(None) };
+    match (place, place.listed_item()) {
+        (_, Some(item)) => {
+            check_deletable(song, &item, is_playing)?;
+            delete_item(scope, &item)
+        }
+        (ArrangePlace::Cell { scene, track }, None) => {
             if let Some(index) = song.scene_index(scene) {
                 song.take_clip(index, track);
             }
-            return Ok(Outcome::default());
+            Ok(None)
         }
-    };
-    check_deletable(song, &item, is_playing)?;
-    let focus_after = delete_item(scope, &item)?;
-    Ok(Outcome { focus_after, ..Outcome::default() })
+        _ => Ok(None),
+    }
 }
 
 /// What the clipboard holds put at the place: a scene after the scene, a track after the track, of its kind, a clip
@@ -369,8 +390,7 @@ impl Paste<'_> {
             let Some(clip) = self.clip_at(*index, *track) else { continue };
             for name in clip.get(&clip::PATTERNS) {
                 if !copies.iter().any(|(old, _)| *old == name) {
-                    let new =
-                        self.setlist.copy_listed(SetSectionWords::PATTERNS, &name).map_err(said)?;
+                    let new = self.setlist.copy_listed(SetSectionWords::PATTERNS, &name)?;
                     copies.push((name, new));
                 }
             }
@@ -381,7 +401,7 @@ impl Paste<'_> {
                 let copy = copies.iter().find(|(old, _)| old == name);
                 copy.map_or(name.to_string(), |(_, new)| new.clone())
             };
-            clip.play_renamed_patterns(&renamed).map_err(said)?;
+            clip.play_renamed_patterns(&renamed)?;
             self.song.replace_or_add_clip(*index, *track, clip);
         }
         Ok(())
@@ -391,9 +411,4 @@ impl Paste<'_> {
     fn clip_at(&self, index: usize, track: TrackId) -> Option<ClipSlot> {
         self.song.scenes().get(index)?.clip_slot(track).cloned()
     }
-}
-
-/// A refusal said in a line, from the set's.
-fn said(error: ValueError) -> Refused {
-    Refused::said(error.into_message())
 }

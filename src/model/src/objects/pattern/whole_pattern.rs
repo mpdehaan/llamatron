@@ -94,7 +94,7 @@ pub fn change_pattern(
         return Ok(());
     };
     let mut changed = pattern.clone();
-    change(&mut changed).map_err(|problem| Refused::said(problem.error.into_message()))?;
+    change(&mut changed).map_err(|problem| Refused::from(problem.error))?;
     *pattern = changed;
     Ok(())
 }

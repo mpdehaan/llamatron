@@ -10,20 +10,19 @@ use llamatron_model::addresses::addressed::SettingRows as _;
 use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::addresses::listed_operations::RENAME;
 use llamatron_model::addresses::TrackRef;
+use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::objects::ids::TrackId;
+use llamatron_model::objects::song::fracture::FRACTURE;
 use llamatron_model::objects::track;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_session::document::clip_slots::ArrangeCell;
-use llamatron_strings::named;
-use llamatron_strings::text::fill;
 use llamatron_strings::text::messages::{
-    MSG_DELETE_CLIP_QUESTION, MSG_FRACTURED, MSG_FRACTURE_TITLE, MSG_NEW_DRUM_TRACK_TITLE,
-    MSG_NEW_PATTERN_CHOICE, MSG_NOTHING_TO_FRACTURE, MSG_PATTERN_FOR_CLIP_TITLE,
+    MSG_NEW_DRUM_TRACK_TITLE, MSG_NEW_PATTERN_CHOICE, MSG_PATTERN_FOR_CLIP_TITLE,
 };
 
 use crate::description::page::UiPageDescription;
-use crate::subwindows::confirmation::UiConfirmation;
+use crate::window::arrange_clipboard::arranged;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::field_edit::refusal_text;
 use crate::window::page_address::UiPageAddress;
@@ -141,20 +140,6 @@ impl UiWindow {
         listed_item_of(&self.arrange_place()?)
     }
 
-    /// Ask before deleting the clip under the cursor.
-    pub(crate) fn ask_delete_clip(&mut self) {
-        let Some((scene, track)) = self.cursor_cell() else { return };
-        let name = self.session.document.song().track_name(track);
-        let title = named(MSG_DELETE_CLIP_QUESTION, &[(fill::TRACK, name.into())]);
-        let question = UiQuestion::DeleteClip { scene, track };
-        self.confirm(UiConfirmation::of_question(question, &title, Vec::new()));
-    }
-
-    pub(crate) fn delete_clip(&mut self, scene: usize, track: TrackId) {
-        self.session.document.remove_clip(scene, track);
-        self.finish_edit(None);
-    }
-
     /// Mute, or unmute, the track of the column the cursor is in, as its Mute field does.
     pub(crate) fn switch_mute(&mut self) {
         let Some(id) = self.cursor_track() else { return };
@@ -217,24 +202,9 @@ impl UiWindow {
         }
     }
 
-    /// Ask before giving every clip a pattern of its own.
+    /// Give every clip of the song a pattern of its own, after asking.
     pub(crate) fn ask_fracture(&mut self) {
-        self.confirm(UiConfirmation::of_question(
-            UiQuestion::Fracture,
-            MSG_FRACTURE_TITLE,
-            Vec::new(),
-        ));
-    }
-
-    pub(crate) fn fracture(&mut self) {
-        match self.session.document.fracture() {
-            Ok(copies) if copies.is_empty() => self.tell(MSG_NOTHING_TO_FRACTURE.to_string()),
-            Ok(copies) => {
-                self.finish_edit(None);
-                self.tell(named(MSG_FRACTURED, &[(fill::COUNT, copies.len().into())]));
-            }
-            Err(problem) => self.refuse(problem),
-        }
+        self.run_operation(&FRACTURE, Request::new(Target::Song));
     }
 
     /// Rename the track or scene whose header the cursor is on.
@@ -247,9 +217,5 @@ impl UiWindow {
 
 /// The track or scene a header of Arrange stands for; none for any other place.
 pub(crate) fn listed_item_of(place: &UiCursorPlace) -> Option<ListedItem> {
-    match place {
-        UiCursorPlace::TrackHeader(track) => Some(ListedItem::Track(*track)),
-        UiCursorPlace::SceneHeader(scene) => Some(ListedItem::Scene(*scene)),
-        _ => None,
-    }
+    arranged(place)?.listed_item()
 }
