@@ -12,14 +12,15 @@ The rules for the work lane are in `.claude/core/WORKFLOW.md` ("The work lane");
 1. Read the queue, `.claude/planning/QUEUE.md`, its first section, from the newest entries back, for what comes next and every decision since.
 2. Make sure no run is still working: the last run has handed back and its task has finished. If an older run is still waiting on background work, stop it (TaskStop). Never send a message to an older run once a newer one exists.
 3. Make sure no release build or landing is still running on `main` (`ps` for `land.sh` and `build.sh`); if one is, wait for it by its process id with `kill -0`.
-4. Choose the next free range of numbers for the run's decisions (ten above the highest used so far in the conversation and the queue).
+4. Fill `{repository root}` in the brief with the output of `git rev-parse --show-toplevel` in the main checkout; every other path in the brief and in these files is named from the repository's top folder, never as it stands on one computer.
+5. Choose the next free range of numbers for the run's decisions (ten above the highest used so far in the conversation and the queue).
 
 ## The brief
 
 Start the run with the Agent tool, in the background, with this brief filled in. Keep it to what this run does; the standing rules are in WORKFLOW.md and are named, not copied.
 
 ```
-You are the work lane of the llamatron repository (/Users/michaeldehaan/Devel/llamatron), run {N}. The lane has no
+You are the work lane of the llamatron repository ({repository root}), run {N}. The lane has no
 topic of its own. Work only in your worktree scratch/worktrees/lane (branch lane); rebase it onto main first. Reread
 CLAUDE.md and every file it imports; every rule applies to you, above all "The work lane" in .claude/core/WORKFLOW.md
 (how a run works, proves, lands and hands back, and the commands it never uses) and the edited-function list in its
