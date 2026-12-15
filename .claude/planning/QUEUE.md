@@ -124,7 +124,17 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    would be nice to avoid extra work with the text UI. You need to basically move it to a legacy directory so you can
    still read the code, but consider it removed already. Note that the app does not 'work' yet until all the other UX
    features are complete, but we are correcting major architectural problems first."); 1674 A (a drawing crate);
-   1675 A (a command's keys in the session's command table). The move's consequences wait on 1676 to 1680.
+   1675 A (a command's keys in the session's command table). The move (1680 A: right after S0 and S1 land, before N1, as one step):
+   - 1676 A: `llamatron` and ./llamatron.sh start the window; new_llamatron.sh goes; command-line features (export
+     without opening anything, listings) are unavailable until the port rebuilds them (N.6).
+   - 1677 A: before the move, the "edits" export comparison applies its edits through the model's operations, with
+     the same recorded answers; src/tests/registries/described.rs reads the model; the command-line tests wait for
+     1676's program.
+   - 1678 A: the push stops retaking screenshots and rewriting the key map until the window has its own tools; the
+     documents keep their pictures and key map, marked out of date; docs/HOTKEYS.md moves to the legacy folder.
+   - 1679 B: .claude/rules/TRACKER.md moves to the legacy folder with the code, and Claude does not load it (the
+     user); CLAUDE.md's places stop naming it.
+   - 1655 is dropped: the text UI's own rules are no longer followed.
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".
