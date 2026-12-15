@@ -7,6 +7,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_model::objects::pattern::ENTRY_SIZE;
+use llamatron_model::objects::song::clip_patterns::patterns_for_track;
 use llamatron_session::document::whole_pattern::entry_sizes;
 use llamatron_session::document::Document;
 use llamatron_session::input::key::Key;
@@ -167,8 +168,10 @@ fn the_roll_fills_the_lines_the_glass_has() {
 fn the_roll_chosen_puts_the_cursor_on_the_patterns_first_note() {
     let document = Document::new_set().expect("a new set");
     let track = document.song().shown_tracks().first().map(|track| track.id()).unwrap_or_default();
-    let name =
-        document.patterns_for_track(track).into_iter().next().expect("the first track's pattern");
+    let name = patterns_for_track(document.scope(), track)
+        .into_iter()
+        .next()
+        .expect("the first track's pattern");
     let mut window = UiWindow::new(SetSession::new(document));
     assert!(window.open(UiPageAddress::pattern(&name)));
     window.give_keys(UiKeyRegion::Page);

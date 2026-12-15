@@ -120,20 +120,20 @@ fn group_titles(document: &Document, mode: UiModeId) -> Vec<String> {
         return Vec::new();
     }
     let titles = [MSG_WINDOW_ALL_PATTERNS, MSG_WINDOW_UNGROUPED_PATTERNS].map(str::to_string);
-    titles.into_iter().chain(document.pattern_groups()).collect()
+    titles.into_iter().chain(document.setlist().pattern_groups()).collect()
 }
 
 /// The pattern group filter's group at a place, taken round: every pattern, group by group and then those in no
 /// group, as the text UI's tabs show them one after another; those in no group; or a group by name.
 fn pattern_group(document: &Document, place: usize) -> UiListGroup {
-    let names = document.pattern_groups();
+    let names = document.setlist().pattern_groups();
     let at = place % pattern_group_count(document);
-    let ungrouped = || document.patterns_in(None);
+    let ungrouped = || document.setlist().patterns_in(None);
     let (title, patterns) = match at.checked_sub(FIRST_NAMED_GROUP) {
-        Some(named) => (names[named].as_str(), document.patterns_in(Some(&names[named]))),
+        Some(named) => (names[named].as_str(), document.setlist().patterns_in(Some(&names[named]))),
         None if at == UNGROUPED_PLACE => (MSG_WINDOW_UNGROUPED_PATTERNS, ungrouped()),
         None => {
-            let grouped = names.iter().flat_map(|name| document.patterns_in(Some(name)));
+            let grouped = names.iter().flat_map(|name| document.setlist().patterns_in(Some(name)));
             (MSG_WINDOW_ALL_PATTERNS, grouped.chain(ungrouped()).collect())
         }
     };
@@ -156,17 +156,17 @@ pub fn shown_pattern_group(document: &Document, state: &UiSidebarState) -> Optio
         return None;
     }
     let at = state.group % pattern_group_count(document);
-    document.pattern_groups().get(at.checked_sub(FIRST_NAMED_GROUP)?).cloned()
+    document.setlist().pattern_groups().get(at.checked_sub(FIRST_NAMED_GROUP)?).cloned()
 }
 
 /// How many groups the Patterns mode's list shows in turn: every pattern, those in no group, and each group.
 fn pattern_group_count(document: &Document) -> usize {
-    FIRST_NAMED_GROUP + document.pattern_groups().len()
+    FIRST_NAMED_GROUP + document.setlist().pattern_groups().len()
 }
 
 /// The place among the Patterns mode's groups of a group of patterns, by its name.
 pub fn pattern_group_place(document: &Document, group: &str) -> Option<usize> {
-    let groups = document.pattern_groups();
+    let groups = document.setlist().pattern_groups();
     groups.iter().position(|each| each == group).map(|at| at + FIRST_NAMED_GROUP)
 }
 

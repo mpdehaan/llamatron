@@ -14,23 +14,12 @@ use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::song::{ADD_TRACK, FRACTURE};
 use llamatron_model::objects::track;
-use llamatron_session::document::clip_slots::ArrangeCell;
-use llamatron_strings::text::messages::{MSG_NEW_PATTERN_CHOICE, MSG_PATTERN_FOR_CLIP_TITLE};
 
 use crate::description::page::UiPageDescription;
 use crate::window::arrange_clipboard::arranged;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::page_address::UiPageAddress;
-use crate::window::picker::{UiPicker, UiPickerSubject};
-use crate::window::questions::UiQuestion;
 use crate::window::UiWindow;
-
-/// Whether a new pattern's page opens once its clip is made, as ENTER and B open it, or Arrange stays, as P leaves it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum UiAfterPattern {
-    OpensPattern,
-    StaysOnArrange,
-}
 
 impl UiWindow {
     /// The place Arrange's cursor is on; none on any other page, which it never describes, since the actions' standing
@@ -83,17 +72,6 @@ impl UiWindow {
         }
     }
 
-    /// Ask a question in a picker over the glass, its cursor on a row.
-    pub(crate) fn ask_choice(&mut self, question: UiQuestion, title: &str, rows: Vec<String>) {
-        self.ask_rows(question, title, rows.into_iter().map(|row| vec![row]).collect());
-    }
-
-    /// Ask a question in a picker over the glass, a row of cells a choice, its cursor on the first.
-    pub(crate) fn ask_rows(&mut self, question: UiQuestion, title: &str, rows: Vec<Vec<String>>) {
-        let subject = UiPickerSubject::Question(question);
-        self.open_picker(UiPicker::asking(subject, title, rows, 0));
-    }
-
     /// Insert a scene after the row the cursor is on, or last from the row that adds one, the cursor on its header.
     pub(crate) fn insert_scene(&mut self) {
         let index = match self.arrange_place() {
@@ -141,49 +119,6 @@ impl UiWindow {
         if let Some(track) = self.cursor_track() {
             self.session.document.switch_solo(track);
             self.finish_edit(None);
-        }
-    }
-
-    /// Ask the pattern of a new clip in the empty cell under the cursor: a new one, or one of the track's kind.
-    pub(crate) fn ask_clip_pattern(&mut self, after: UiAfterPattern) {
-        let Some((scene, track)) = self.cursor_cell() else { return };
-        let patterns = self.session.document.patterns_for_track(track);
-        let rows = [vec![MSG_NEW_PATTERN_CHOICE.to_string()], patterns].concat();
-        let question = UiQuestion::ClipPattern { scene, track, after };
-        self.ask_choice(question, MSG_PATTERN_FOR_CLIP_TITLE, rows);
-    }
-
-    /// Put a clip of a pattern in a cell: the pattern chosen, by its row among the track's (after the new pattern's), or
-    /// else a new blank one, whose page then opens where asked.
-    pub(crate) fn add_clip(&mut self, cell: ArrangeCell, row: usize, after: UiAfterPattern) {
-        let patterns = self.session.document.patterns_for_track(cell.track);
-        let Some(pattern) = row.checked_sub(1).and_then(|at| patterns.get(at)) else {
-            self.add_blank_clip(cell, after);
-            return;
-        };
-        match self.session.document.add_clip(cell, pattern) {
-            Ok(()) => self.finish_edit(None),
-            Err(problem) => self.show_refusal(problem),
-        }
-    }
-
-    /// Put a clip of a new blank pattern in a cell, its page opening where asked.
-    pub(crate) fn add_blank_clip(&mut self, cell: ArrangeCell, after: UiAfterPattern) {
-        match self.session.document.add_blank_clip(cell) {
-            Ok(name) => {
-                self.finish_edit(None);
-                if after == UiAfterPattern::OpensPattern {
-                    self.open_with_keys(UiPageAddress::pattern(&name));
-                }
-            }
-            Err(problem) => self.show_refusal(problem),
-        }
-    }
-
-    /// B on an empty cell: a clip of a new blank pattern, its page opening.
-    pub(crate) fn add_blank_clip_under_cursor(&mut self) {
-        if let Some((scene, track)) = self.cursor_cell() {
-            self.add_blank_clip(ArrangeCell { scene, track }, UiAfterPattern::OpensPattern);
         }
     }
 

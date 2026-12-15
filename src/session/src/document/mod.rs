@@ -6,12 +6,10 @@
 mod adding;
 pub mod arrangement;
 pub mod clip_slots;
-pub mod clips;
 pub mod history;
 pub mod lists;
 pub mod matrix_columns;
 pub mod named;
-pub mod patterns;
 pub mod sound_tabs;
 #[cfg(any(test, feature = "testing"))]
 mod testing;

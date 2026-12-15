@@ -77,13 +77,18 @@ pub fn name_refusal<S: AsRef<str>>(name: &str, most: usize, taken: &[S]) -> Opti
     is_taken(name, taken).then(|| named(errors::ERR_NAME_IN_USE, &[(fill::NAME, name.into())]))
 }
 
+/// Refused where a name typed for a thing is empty, longer than a name may be, or one of the names taken.
+pub fn check_name<S: AsRef<str>>(name: &str, taken: &[S]) -> Result<(), Refused> {
+    let most = usize::try_from(MAX_NAME_LENGTH).unwrap_or_default();
+    name_refusal(name, most, taken).map_or(Ok(()), |refusal| Err(Refused::said(refusal)))
+}
+
 /// Why a track or a scene may not take a name typed, its name being only a comment that another may share: it is empty or
 /// too long; none for a name it may take, or for the name left out.
 pub(crate) fn comment_name_refused(name: &PlainValue) -> Option<Refused> {
     let typed = name.choice_text()?;
-    let most = usize::try_from(MAX_NAME_LENGTH).unwrap_or_default();
     let taken: [&str; 0] = [];
-    name_refusal(&typed, most, &taken).map(Refused::said)
+    check_name(&typed, &taken).err()
 }
 
 /// The name a track or a scene is shown and chosen by, of the names of its kind in order: its own name, or, where another

@@ -10,6 +10,8 @@ mod generator_order;
 mod list_actions;
 mod names;
 pub mod new_set;
+pub mod new_song;
+pub mod pattern_groups;
 pub(crate) mod settings;
 pub mod shown;
 #[cfg(test)]
@@ -47,7 +49,7 @@ use crate::objects::instrument::previews::preview_scale_instrument;
 use crate::objects::instrument::{Instrument, InstrumentContext};
 use crate::objects::named_list::{copy_named, sort_named};
 use crate::objects::naming::{is_taken, unique_name};
-use crate::objects::pattern::{self, Pattern, GROUP};
+use crate::objects::pattern::{self, Pattern};
 use crate::objects::rename::{rename_named, step_kind, Rename};
 use crate::objects::scale::NamedScale;
 use crate::objects::song::Song;
@@ -452,17 +454,6 @@ impl Setlist {
         Ok(())
     }
 
-    /// The groups the patterns stand in, by name, as many times as patterns name them.
-    pub fn pattern_groups(&self) -> Vec<String> {
-        self.items(SetSectionWords::PATTERNS)
-            .iter()
-            .filter_map(|(_, item)| match item {
-                Item::Pattern(pattern) => pattern.own(&GROUP),
-                _ => None,
-            })
-            .collect()
-    }
-
     /// Renames a track of a song, refused where the name is empty or too long; the patterns grouped under its old name
     /// move to a group of the new name, unless another track of the song keeps the old name or a group has the new one.
     pub fn rename_track(
@@ -485,17 +476,6 @@ impl Setlist {
             self.rename_pattern_group(&old, new);
         }
         Ok(())
-    }
-
-    /// Moves every pattern of a group into the group under its new name.
-    pub fn rename_pattern_group(&mut self, old: &str, new: &str) {
-        for item in self.items_mut(SetSectionWords::PATTERNS) {
-            if let Item::Pattern(pattern) = item {
-                if pattern.own(&GROUP).as_deref() == Some(old) {
-                    pattern.put(&GROUP, Some(new.to_string()));
-                }
-            }
-        }
     }
 
     /// Changes the steps of the Generators page's order, where the set keeps one.

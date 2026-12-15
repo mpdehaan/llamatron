@@ -4,7 +4,7 @@
 //! A picker open over the page, listing what can be chosen, the current choice marked and the cursor on a row: a
 //! dropdown under the thing it opened from, or a dialog over the glass with OK and Cancel under its list; it chooses
 //! the sidebar's pattern group shown, a choice field's value, a song of the set, what to export, the kind of a new
-//! generator, or a pattern's group.
+//! generator, a generator to list, or the answer to an operation's prompt.
 
 use llamatron_model::addresses::GeneratorOwner;
 use llamatron_session::input::key::Key;
@@ -28,7 +28,6 @@ pub enum UiPickerSubject {
     Songs,
     Exports,
     GeneratorKind,
-    PatternGroup(String),
     Question(UiQuestion),
     /// A generator for a track, a scene or a clip to list, by its name in the picker's order.
     ListedGenerator(GeneratorOwner, Vec<String>),
@@ -98,6 +97,11 @@ impl UiPicker {
         cursor: usize,
     ) -> UiPicker {
         UiPicker { cursor, ..UiPicker::opened(subject, UiPickerFrame::dialog(title), rows, None) }
+    }
+
+    /// The picker with a row marked as the current choice, where one is.
+    pub fn marking(self, current: Option<usize>) -> UiPicker {
+        UiPicker { current, ..self }
     }
 
     fn opened(

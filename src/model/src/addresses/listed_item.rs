@@ -23,7 +23,7 @@ use crate::commands::prompt::{Answer, Check, Question, TextBox};
 use crate::file::constants::file_format::SetSectionWords;
 use crate::objects::generators::registry::section_label;
 use crate::objects::ids::{SceneId, TrackId};
-use crate::objects::naming::{name_refusal, MAX_NAME_LENGTH};
+use crate::objects::naming::check_name;
 use crate::objects::setlist::uses::uses_of;
 use crate::objects::setlist::{Setlist, UsedItemDeletion};
 use crate::objects::song::clipboard::{take_out, ArrangePlace};
@@ -77,10 +77,7 @@ impl ListedItem {
             ListedItem::Named { section, name } => {
                 let mut taken = scope.setlist.names_taken(section);
                 taken.retain(|each| each != name);
-                let most = usize::try_from(MAX_NAME_LENGTH).unwrap_or_default();
-                if let Some(refusal) = name_refusal(new, most, &taken) {
-                    return Err(Refused::said(refusal));
-                }
+                check_name(new, &taken)?;
                 let request = ListActionRequest::Rename { name, new };
                 scope.setlist.perform(section, request)?;
                 if self.is_song(&scope.song) {

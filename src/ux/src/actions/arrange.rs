@@ -8,11 +8,11 @@
 //! and solo the track of the column the cursor is in. Copy, Cut, Paste and Delete are the window's Edit items. Scene view stays greyed until it is built (after
 //! stage 4).
 
+use llamatron_model::objects::song::clip_patterns::{ADD_CLIP, ADD_CLIP_HERE, BLANK_CLIP};
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::actions::{applies_if, greyed_everywhere, UiActionId, UiActionStanding, UiUserAction};
-use crate::window::arrange_edits::UiAfterPattern;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::UiWindow;
 
@@ -25,17 +25,17 @@ pub static ACTIONS: [UiUserAction; 13] = [
         .doing(|window, _| window.insert_track()),
     UiUserAction::new(UiActionId::BlankPattern, ActionTitle::BLANK_PATTERN, &[Key::Character('b')])
         .when(on_empty_cell)
-        .doing(|window, _| window.add_blank_clip_under_cursor()),
+        .doing(|window, _| window.run_on_arranged(&BLANK_CLIP)),
     UiUserAction::new(UiActionId::Fracture, ActionTitle::FRACTURE, &[Key::Character('f')])
         .doing(|window, _| window.ask_fracture()),
     UiUserAction::new(UiActionId::SceneView, ActionTitle::SCENE_VIEW, &[Key::Character('w')])
         .when(greyed_everywhere),
     UiUserAction::new(UiActionId::AddClip, ActionTitle::ADD_CLIP, &[Key::Enter])
         .when(|window| applies_if(window.is_on_clip() == Some(false)))
-        .doing(|window, _| window.ask_clip_pattern(UiAfterPattern::OpensPattern)),
+        .doing(|window, _| window.run_on_arranged(&ADD_CLIP)),
     UiUserAction::new(UiActionId::AddPattern, ActionTitle::ADD_PATTERN, &[Key::Character('p')])
         .when(|window| applies_if(window.is_on_clip() == Some(false)))
-        .doing(|window, _| window.ask_clip_pattern(UiAfterPattern::StaysOnArrange)),
+        .doing(|window, _| window.run_on_arranged(&ADD_CLIP_HERE)),
     UiUserAction::new(UiActionId::AddTrack, ActionTitle::ADD_TRACK, &[Key::Enter])
         .when(|window| {
             applies_if(matches!(window.arrange_place(), Some(UiCursorPlace::AddTrack { .. })))

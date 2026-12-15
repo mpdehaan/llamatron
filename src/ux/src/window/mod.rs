@@ -929,10 +929,9 @@ impl UiWindow {
             let text = confirmation.text().unwrap_or_default().to_string();
             return self.reply(question, &UiReply::Yes(&text));
         }
-        match (confirmation.edit.clone(), confirmation.typed()) {
-            (Some(edit), _) => self.make_list_edit(edit, confirmation.text()),
-            (None, Some((field, text))) => self.type_into_field(&field, &text),
-            (None, None) => self.say_not_built(confirmation.action),
+        match confirmation.typed() {
+            Some((field, text)) => self.type_into_field(&field, &text),
+            None => self.say_not_built(confirmation.action),
         }
     }
 
@@ -1169,8 +1168,7 @@ impl UiWindow {
 
     /// Choose a picker's row, the picker closed: a group of the sidebar's list is shown; a song is loaded, Arrange shown
     /// on it, and the last row adds a song and turns to it; an export is done; a new generator of the kind chosen is
-    /// added; a pattern is put in the group chosen, or a new one; choosing a field's value is not built yet, which the
-    /// status says.
+    /// added; an operation's prompt is answered; a field's value is chosen; a generator is listed.
     fn choose_in_picker(&mut self, row: usize) {
         let Some(picker) = self.picker.take() else {
             return;
@@ -1192,7 +1190,6 @@ impl UiWindow {
                 }
             }
             UiPickerSubject::GeneratorKind => self.add_generator_of_kind(row),
-            UiPickerSubject::PatternGroup(pattern) => self.put_in_group(pattern, row),
             UiPickerSubject::Question(question) => self.reply(question, &UiReply::Row(row)),
             UiPickerSubject::ListedGenerator(holder, names) => {
                 if let Some(name) = names.get(row) {
@@ -1361,12 +1358,17 @@ impl UiWindow {
         }
     }
 
-    /// Show a song made current: every page of the song before closes, Arrange showing it, and where the set's page was
-    /// shown, it opens again on its Song tab.
+    /// Make a song current and show it.
     pub(crate) fn turn_to_song(&mut self, name: &str) {
+        self.session.document.select_song(name);
+        self.show_arrange_of_song();
+    }
+
+    /// Show the current song: every page of the song before closes, Arrange showing it, and where the set's page was
+    /// shown, it opens again on its Song tab.
+    pub(in crate::window) fn show_arrange_of_song(&mut self) {
         let was_on_set_page =
             self.trail.pages_mut().any(|visit| visit.address == UiPageAddress::SetFile);
-        self.session.document.select_song(name);
         self.show_arrange();
         if was_on_set_page {
             self.open_song_settings();

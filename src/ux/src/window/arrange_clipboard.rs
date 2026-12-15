@@ -7,7 +7,7 @@
 //! copied is pasted as a copy, as often as asked; one cut pastes once, under its own name. Delete deletes after asking.
 
 use llamatron_model::addresses::listed_item::DELETE;
-use llamatron_model::commands::operation::{Request, Target};
+use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::objects::song::clipboard::{ArrangeItem, ArrangePlace, Taking, CUT, PASTE};
 
 use crate::actions::UiActionScope;
@@ -78,9 +78,14 @@ impl UiWindow {
 
     /// Delete the scene, track or clip under the cursor, after asking.
     fn delete(&mut self) {
+        self.run_on_arranged(&DELETE);
+    }
+
+    /// Run an operation of what Arrange's cursor is on, where it is on a scene, a track or a cell.
+    pub(crate) fn run_on_arranged(&mut self, operation: &'static Operation) {
         let Some(place) = self.arrange_place().as_ref().and_then(arranged) else { return };
         let is_playing = self.session.transport.is_playing();
-        self.run_operation(&DELETE, Request::new(Target::Arranged { place, is_playing }));
+        self.run_operation(operation, Request::new(Target::Arranged { place, is_playing }));
     }
 
     /// Take the scene, track or clip under the cursor out and put it on the clipboard.

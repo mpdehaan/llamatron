@@ -19,7 +19,6 @@ use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiSubwindowDescription, UiTextBox};
 use crate::window::cursor_place::UiFieldName;
-use crate::window::list_edits::UiListEdit;
 use crate::window::questions::UiQuestion;
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
@@ -41,8 +40,7 @@ impl UiAnswer {
 }
 
 /// A confirmation open: its title, its lines, the text of its box where it asks for one, the title of the action it
-/// asks before, the answer the keys' cursor is on, the list's edit YES does where it asks before one, and the field its
-/// box types a value into, where YES stores it.
+/// asks before, the answer the keys' cursor is on, and the field its box types a value into, where YES stores it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UiConfirmation {
     title: String,
@@ -50,7 +48,6 @@ pub struct UiConfirmation {
     text: Option<String>,
     pub action: &'static str,
     cursor: UiAnswer,
-    pub edit: Option<UiListEdit>,
     field: Option<UiFieldName>,
     area: Option<UiTextArea>,
     question: Option<UiQuestion>,
@@ -89,22 +86,10 @@ impl UiConfirmation {
             text,
             action,
             cursor: UiAnswer::Yes,
-            edit: None,
             field: None,
             area: None,
             question: None,
         }
-    }
-
-    /// A list's edit asked before: its title and lines, and the name in its box where it asks for one.
-    pub fn of_edit(
-        title: &str,
-        lines: Vec<String>,
-        text: Option<String>,
-        edit: UiListEdit,
-    ) -> UiConfirmation {
-        let asked = UiConfirmation::asking(title, lines, text, edit.title());
-        UiConfirmation { edit: Some(edit), ..asked }
     }
 
     /// The text of its box, where it has one.

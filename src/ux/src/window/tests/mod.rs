@@ -29,6 +29,7 @@ use crate::testing::constants::{
 };
 use crate::testing::live_pages::with_every_generator;
 use crate::testing::{click_inputs, click_on, held_stroke, key_stroke, test_window};
+use crate::window::arrange_edits_tests::type_and_answer;
 use crate::window::engine_request::UiFileChoice;
 use crate::window::input::UiChosenAction;
 
@@ -514,7 +515,8 @@ fn the_foots_delete_on_a_songs_page_asks_first_and_refuses_the_last_song() {
     assert_eq!(window.session.document.setlist().song_names().len(), 1, "the set holds one song");
     let is_refused = window.notice.is_refusal && !window.has_subwindow();
     assert!(is_refused, "the last song is refused in the status");
-    window.add_named_song(TEST_TRACK);
+    window.add_song();
+    type_and_answer(&mut window, TEST_TRACK);
     window.perform(choose(UiActionId::SongSettings));
     let song = window.session.document.current_song_name().to_string();
     window.perform(choose(UiActionId::Delete));

@@ -17,6 +17,7 @@ use crate::description::status::UiStatus;
 use crate::subwindows::confirmation::{telling, UiConfirmation};
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::engine_request::UiEngineRequest;
+use crate::window::page_address::UiPageAddress;
 use crate::window::picker::{UiPicker, UiPickerSubject};
 use crate::window::questions::UiQuestion;
 use crate::window::UiWindow;
@@ -52,10 +53,10 @@ impl UiWindow {
         let Some(state) = self.session.prompt() else { return };
         let question = UiQuestion::Prompt(state.title());
         match state.prompt().clone() {
-            Prompt::Choose(Choice { title, rows, current }) => {
+            Prompt::Choose(Choice { title, rows, current, chosen }) => {
                 let rows = rows.into_iter().map(|row| row.cells).collect();
                 let subject = UiPickerSubject::Question(question);
-                self.open_picker(UiPicker::asking(subject, &title, rows, current));
+                self.open_picker(UiPicker::asking(subject, &title, rows, current).marking(chosen));
             }
             Prompt::Type(TextBox { title, first_text, .. }) => {
                 let asked = UiConfirmation::of_question(question, &title, Vec::new());
@@ -113,7 +114,9 @@ impl UiWindow {
     }
 
     /// The cursor put where an operation's outcome puts it: on a step or the rows' top of the pattern shown, a header
-    /// or the song's own cell on Arrange, a row of the sidebar's list, or the name of a kit's voice.
+    /// or the song's own cell on Arrange, a row of the sidebar's list, a new item's row with its page open, the patterns
+    /// of a group, Arrange of the song turned to, a new pattern's page, a row of the page's list, or the name of a kit's
+    /// voice.
     fn focus(&mut self, focus_after: FocusAfter) {
         let page_cursor = match focus_after {
             FocusAfter::Step(step) => return self.trail.top_mut().pattern.go_to_step(step),
@@ -125,6 +128,16 @@ impl UiWindow {
                 self.sidebar.cursor = Some(UiCursorPlace::Row(name));
                 return;
             }
+            FocusAfter::NewRow(name) => return self.open_new_row(&name),
+            FocusAfter::PatternGroup { group, pattern } => {
+                return self.show_patterns_of(group.as_deref(), pattern);
+            }
+            FocusAfter::Arrange => return self.show_arrange_of_song(),
+            FocusAfter::Pattern(name) => {
+                self.open_with_keys(UiPageAddress::pattern(&name));
+                return;
+            }
+            FocusAfter::PageRow(name) => UiCursorPlace::Row(name),
             FocusAfter::Voice(number) => return self.follow_voice_name(number),
         };
         self.trail.top_mut().cursor = Some(page_cursor);

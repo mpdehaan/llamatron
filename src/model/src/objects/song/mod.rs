@@ -5,6 +5,7 @@
 //! (`song.get(&TEMPO)`), its draws and tracks by name, and its scenes in order (each scene in `scene.rs`), each scene's
 //! clips by track.
 
+pub mod clip_patterns;
 pub mod clipboard;
 pub mod constants;
 pub mod draw_settings;

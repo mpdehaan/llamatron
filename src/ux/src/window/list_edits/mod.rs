@@ -4,35 +4,25 @@
 //! The lists' edits, as the tracker's list pages make them, each through the session and one step of the set's
 //! history: the sidebar's rows added, renamed, copied, deleted (refused with its uses where anything uses the item, and
 //! asked first otherwise), moved and sorted; the Patterns mode's patterns put in a group, new or not, and its groups
-//! renamed, copied and taken apart; and the songs of the songs' dropdown added, renamed, copied and deleted. A
-//! question opens over the glass as the window's confirmation, YES doing the edit with the name in its box.
+//! renamed and copied; and the songs of the songs' dropdown added, renamed, copied and deleted. An edit that asks
+//! first is the model's operation, run by the session's prompt state machine.
 
 #[cfg(test)]
 mod tests;
 
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::listing::ListActionKind;
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::addresses::listed_item::{ListedItem, DELETE, RENAME};
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::generators::registry::kinds_by_label;
-use llamatron_model::objects::naming::{copy_name, name_refusal, new_name, MAX_NAME_LENGTH};
-use llamatron_model::objects::pattern::GROUP;
-use llamatron_model::objects::track_type::TrackType;
-use llamatron_session::document::patterns::{BlankPattern, NEW_PATTERN_SCALE_LENGTH};
+use llamatron_model::objects::setlist::new_song::NEW_SONG;
+use llamatron_model::objects::setlist::pattern_groups::{
+    ADD_PATTERN, COPY_GROUP, PUT_IN_GROUP, RENAME_GROUP,
+};
 use llamatron_session::document::Document;
-use llamatron_strings::text::labels::MSG_NEW_GROUP_BUTTON;
-use llamatron_strings::text::messages::{
-    MSG_COPIED_TO, MSG_COPY_GROUP_TITLE, MSG_GROUP_COPIED, MSG_GROUP_TITLE,
-    MSG_NEW_GENERATOR_KIND_TITLE, MSG_NEW_GROUP_PROMPT, MSG_NEW_PATTERN_PROMPT,
-    MSG_NEW_SONG_PROMPT, MSG_RENAME_GROUP_PROMPT,
-};
-use llamatron_strings::text::names::{
-    MSG_NEW_GROOVE_WORD, MSG_NEW_GROUP_WORD, MSG_NEW_PATTERN_WORD, MSG_NEW_SCALE_WORD,
-    MSG_NEW_SONG_WORD,
-};
-use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_NO_GROUP};
+use llamatron_strings::text::messages::{MSG_COPIED_TO, MSG_NEW_GENERATOR_KIND_TITLE};
+use llamatron_strings::text::names::{MSG_NEW_GROOVE_WORD, MSG_NEW_SCALE_WORD};
 use llamatron_strings::{fill, named};
 
 use crate::actions::UiActionScope;
@@ -42,41 +32,11 @@ use crate::looks::lists::{
     pattern_group_place, row_section, shown_mode, shown_pattern_group, songs_by_name,
     UNGROUPED_PLACE,
 };
-use crate::subwindows::confirmation::UiConfirmation;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::UiKeyRegion;
 use crate::window::page_address::UiPageAddress;
 use crate::window::picker::{UiPicker, UiPickerFrame, UiPickerSubject};
-use crate::window::questions::UiQuestion;
 use crate::window::UiWindow;
-
-/// An edit of a list a dialog asks before, done when it is answered YES: a pattern added to a group or to none, a
-/// group of patterns made for a pattern, a group renamed or copied, each by the name in the dialog's box.
-#[derive(Clone, Debug, PartialEq)]
-pub enum UiListEdit {
-    AddPattern { group: Option<String> },
-    NewGroup { pattern: String },
-    RenameGroup { group: String },
-    CopyGroup { group: String },
-}
-
-impl UiListEdit {
-    /// The title of the action the edit is.
-    pub fn title(&self) -> &'static str {
-        match self {
-            UiListEdit::AddPattern { .. } => ActionTitle::ADD,
-            UiListEdit::NewGroup { .. } => ActionTitle::GROUP,
-            UiListEdit::RenameGroup { .. } => ActionTitle::RENAME_GROUP,
-            UiListEdit::CopyGroup { .. } => ActionTitle::COPY_GROUP,
-        }
-    }
-}
-
-/// Why a name typed for a thing cannot be taken, none where it can.
-fn refusal_of_name(name: &str, taken: &[String]) -> Option<Refused> {
-    name_refusal(name, usize::try_from(MAX_NAME_LENGTH).unwrap_or_default(), taken)
-        .map(Refused::said)
-}
 
 impl UiWindow {
     /// The item a list's edit acts on: the song under the songs' dropdown's cursor while it is open; else, with no
@@ -196,18 +156,8 @@ impl UiWindow {
                 self.add_named(SetSectionWords::GROOVES, MSG_NEW_GROOVE_WORD, Document::add_groove);
             }
             UiModeId::Patterns => {
-                let name = self
-                    .session
-                    .document
-                    .setlist()
-                    .new_name(SetSectionWords::PATTERNS, MSG_NEW_PATTERN_WORD);
-                let edit = UiListEdit::AddPattern { group: self.shown_pattern_group() };
-                self.ask(UiConfirmation::of_edit(
-                    MSG_NEW_PATTERN_PROMPT,
-                    Vec::new(),
-                    Some(name),
-                    edit,
-                ));
+                let group = Target::Group(self.shown_pattern_group());
+                self.run_operation(&ADD_PATTERN, Request::new(group));
             }
             UiModeId::Generators => {
                 let labels =
@@ -223,26 +173,7 @@ impl UiWindow {
     /// Ask a new song's name in a box on the glass, a name new to the set first, as the songs' dropdown's last row and
     /// the set's page's choice of songs do.
     pub(crate) fn add_song(&mut self) {
-        let name =
-            self.session.document.setlist().new_name(SetSectionWords::SONGS, MSG_NEW_SONG_WORD);
-        let asked =
-            UiConfirmation::of_question(UiQuestion::NewSong, MSG_NEW_SONG_PROMPT, Vec::new());
-        self.ask(asked.with_text(name));
-    }
-
-    /// Add a song of a typed name and turn to it; refused where the name is empty, too long or the set's already.
-    pub(crate) fn add_named_song(&mut self, name: &str) {
-        let taken = self.session.document.setlist().names_taken(SetSectionWords::SONGS);
-        if let Some(refusal) = refusal_of_name(name, &taken) {
-            return self.show_refusal(refusal);
-        }
-        match self.session.document.add_song(name) {
-            Ok(()) => {
-                self.record_edit();
-                self.turn_to_song(name);
-            }
-            Err(problem) => self.show_refusal(problem),
-        }
+        self.run_operation(&NEW_SONG, Request::new(Target::Song));
     }
 
     /// Add a generator of a kind, by its place among every kind, named from its label, and open its page.
@@ -273,6 +204,11 @@ impl UiWindow {
     /// An item added to the sidebar's list: one step of the history, the cursor on its row and its page open.
     fn show_added(&mut self, name: &str) {
         self.record_edit();
+        self.open_new_row(name);
+    }
+
+    /// A new item's row of the sidebar's list under its cursor, its page open.
+    pub(in crate::window) fn open_new_row(&mut self, name: &str) {
         self.sidebar.cursor = Some(UiCursorPlace::Row(name.to_string()));
         let mode = self.shown_mode();
         self.open_with_keys(UiPageAddress::Item { mode, name: name.to_string() });
@@ -314,165 +250,47 @@ impl UiWindow {
         }
     }
 
-    /// Open the dialog choosing the group of the pattern under the cursor: no group first, then each group, then a new
-    /// one.
+    /// Choose the group of the pattern under the cursor: no group first, then each group, then a new one.
     pub(crate) fn group_row(&mut self) {
-        let Some(ListedItem::Named { name, .. }) = self.listed_item() else {
-            return;
-        };
-        let groups = self.session.document.pattern_groups();
-        let pattern = self.session.document.setlist().pattern(&name);
-        let group = pattern.and_then(|pattern| pattern.own(&GROUP));
-        let current =
-            groups.iter().position(|each| Some(each) == group.as_ref()).map_or(0, |at| at + 1);
-        let rows =
-            [vec![MSG_WINDOW_NO_GROUP.to_string()], groups, vec![MSG_NEW_GROUP_BUTTON.to_string()]]
-                .concat();
-        let frame = UiPickerFrame::dialog(MSG_GROUP_TITLE);
-        let subject = UiPickerSubject::PatternGroup(name);
-        self.open_picker(UiPicker::of_names(subject, frame, rows, Some(current)));
-    }
-
-    /// Take a pattern out of its group, as the dialog's first row does, or put it in the group chosen by its place among
-    /// the groups after it, or, past them, in a new group by the name asked.
-    pub(crate) fn put_in_group(&mut self, pattern: String, row: usize) {
-        let Some(at) = row.checked_sub(1) else {
-            return self.ungroup_pattern(&pattern);
-        };
-        let groups = self.session.document.pattern_groups();
-        match groups.get(at) {
-            Some(group) => self.group_pattern(&pattern, group),
-            None => {
-                let name = new_name(MSG_NEW_GROUP_WORD, &groups);
-                let edit = UiListEdit::NewGroup { pattern };
-                self.ask(UiConfirmation::of_edit(
-                    MSG_NEW_GROUP_PROMPT,
-                    Vec::new(),
-                    Some(name),
-                    edit,
-                ));
-            }
+        if let Some(item) = self.listed_item() {
+            self.run_on_listed(&PUT_IN_GROUP, item);
         }
     }
 
-    /// Take a pattern out of its group, the list showing the patterns in no group with the cursor on it.
-    fn ungroup_pattern(&mut self, pattern: &str) {
-        self.session.document.ungroup_pattern(pattern);
-        self.record_edit();
-        self.sidebar.show_group(UNGROUPED_PLACE);
-        self.sidebar.cursor = Some(UiCursorPlace::Row(pattern.to_string()));
-    }
-
-    /// Put a pattern in a group, the list showing the group with the cursor on the pattern.
-    fn group_pattern(&mut self, pattern: &str, group: &str) {
-        self.session.document.group_pattern(pattern, group);
-        self.record_edit();
-        self.show_pattern_group(group);
-        self.sidebar.cursor = Some(UiCursorPlace::Row(pattern.to_string()));
-    }
-
-    /// Ask the group shown's new name, its own in the box first.
+    /// Ask the group shown's new name.
     pub(crate) fn rename_group(&mut self) {
-        let Some(group) = self.shown_pattern_group() else {
-            return;
-        };
-        let title = named(MSG_RENAME_GROUP_PROMPT, &[(fill::NAME, group.as_str().into())]);
-        let text = Some(group.clone());
-        self.ask(UiConfirmation::of_edit(
-            &title,
-            Vec::new(),
-            text,
-            UiListEdit::RenameGroup { group },
-        ));
+        self.run_on_shown_group(&RENAME_GROUP);
     }
 
-    /// Ask the name of a copy of the group shown and of its patterns, a name made from its own in the box first.
+    /// Ask the name of a copy of the group shown and of its patterns.
     pub(crate) fn copy_group(&mut self) {
-        let Some(group) = self.shown_pattern_group() else {
-            return;
-        };
-        let title = named(MSG_COPY_GROUP_TITLE, &[(fill::NAME, group.as_str().into())]);
-        let text = Some(copy_name(&group, &self.session.document.pattern_groups()));
-        self.ask(UiConfirmation::of_edit(
-            &title,
-            Vec::new(),
-            text,
-            UiListEdit::CopyGroup { group },
-        ));
+        self.run_on_shown_group(&COPY_GROUP);
     }
 
-    /// Do a list's edit answered YES, with the name typed in its dialog's box; a name that cannot be taken is refused
-    /// in the status, and nothing changes.
-    pub(crate) fn make_list_edit(&mut self, edit: UiListEdit, text: Option<&str>) {
-        let typed = text.unwrap_or_default().trim().to_string();
-        let document = &self.session.document;
-        let groups = document.pattern_groups();
-        let others = |taken: Vec<String>, own: &str| {
-            taken.into_iter().filter(|each| each != own).collect::<Vec<_>>()
-        };
-        let refusal = match &edit {
-            UiListEdit::RenameGroup { group } if typed == *group => return,
-            UiListEdit::AddPattern { .. } => {
-                refusal_of_name(&typed, &document.setlist().names_taken(SetSectionWords::PATTERNS))
-            }
-            UiListEdit::RenameGroup { group } => refusal_of_name(&typed, &others(groups, group)),
-            UiListEdit::NewGroup { .. } | UiListEdit::CopyGroup { .. } => {
-                refusal_of_name(&typed, &groups)
-            }
-        };
-        if let Some(refusal) = refusal {
-            return self.show_refusal(refusal);
-        }
-        let made = self.make_checked_edit(edit, &typed);
-        if let Err(problem) = made {
-            self.show_refusal(problem);
+    /// Run an operation of the group of patterns the sidebar shows, where it shows one.
+    fn run_on_shown_group(&mut self, operation: &'static Operation) {
+        if let Some(group) = self.shown_pattern_group() {
+            self.run_operation(operation, Request::new(Target::Group(Some(group))));
         }
     }
 
-    /// Do a list's edit whose name, where it has one, has been checked.
-    fn make_checked_edit(&mut self, edit: UiListEdit, typed: &str) -> Result<(), Refused> {
-        let document = &mut self.session.document;
-        match edit {
-            UiListEdit::AddPattern { group } => {
-                let steps = document.new_pattern_steps();
-                let scale_length = Some(NEW_PATTERN_SCALE_LENGTH);
-                let blank = BlankPattern {
-                    name: typed,
-                    steps,
-                    group: group.as_deref(),
-                    kind: TrackType::Normal,
-                    scale_length,
-                };
-                document.add_blank_pattern(&blank)?;
-                self.show_added(typed);
-            }
-            UiListEdit::NewGroup { pattern } => self.group_pattern(&pattern, typed),
-            UiListEdit::RenameGroup { group } => {
-                document.rename_pattern_group(&group, typed);
-                self.record_edit();
-                self.show_pattern_group(typed);
-            }
-            UiListEdit::CopyGroup { group } => {
-                document.copy_pattern_group(&group, typed)?;
-                self.record_edit();
-                self.tell(named(MSG_GROUP_COPIED, &[(fill::NAME, typed.into())]));
-                self.show_pattern_group(typed);
-            }
-        }
-        Ok(())
-    }
-
-    /// Show a group of patterns in the Patterns mode's list, where the set has it.
-    fn show_pattern_group(&mut self, group: &str) {
-        if let Some(at) = pattern_group_place(&self.session.document, group) {
+    /// Show a group of patterns in the Patterns mode's list, where the set has it, or the patterns in no group; the
+    /// cursor on a pattern's row where one is named.
+    pub(in crate::window) fn show_patterns_of(
+        &mut self,
+        group: Option<&str>,
+        pattern: Option<String>,
+    ) {
+        let place = match group {
+            Some(group) => pattern_group_place(&self.session.document, group),
+            None => Some(UNGROUPED_PLACE),
+        };
+        if let Some(at) = place {
             self.sidebar.show_group(at);
         }
-    }
-
-    /// Ask before an edit, over whatever subwindow stands open, which closes.
-    fn ask(&mut self, confirmation: UiConfirmation) {
-        self.go_back_from_subwindow();
-        self.confirm(confirmation);
+        if let Some(pattern) = pattern {
+            self.sidebar.cursor = Some(UiCursorPlace::Row(pattern));
+        }
     }
 
     /// Close the subwindow open, where one is.

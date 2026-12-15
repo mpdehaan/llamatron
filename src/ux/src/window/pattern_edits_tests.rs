@@ -13,6 +13,7 @@ use llamatron_model::objects::pattern::munge_table::{Munge, MungeInput, MUNGES};
 use llamatron_model::objects::pattern::whole_pattern::{patterns_to_load_over, WholePattern};
 use llamatron_model::objects::pattern::{DIRECTION, TIME_SIGNATURE};
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::song::clip_patterns::patterns_for_track;
 use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_session::document::Document;
 use llamatron_session::input::key::Key;
@@ -36,7 +37,7 @@ pub(super) fn wizard_song() -> Document {
 /// of its kind.
 pub(super) fn melodic_pattern(document: &Document) -> String {
     let setlist = document.setlist();
-    let names = document.patterns_for_track(melodic_track(document));
+    let names = patterns_for_track(document.scope(), melodic_track(document));
     let long = names.into_iter().find(|name| {
         let pattern = setlist.pattern(name);
         pattern.is_some_and(|pattern| pattern.step_count() as usize > MUNGED_STEP + 1)

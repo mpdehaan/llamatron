@@ -10,8 +10,6 @@ use llamatron_model::file::constants::file_format::{SetSectionWords, DRAW_NAMES}
 use llamatron_model::objects::generators::registry::section_label;
 use llamatron_model::objects::groove::choice::groove_label;
 use llamatron_model::objects::groove::factory::{groove_cells, is_factory_groove};
-use llamatron_model::objects::naming::name_order;
-use llamatron_model::objects::pattern::GROUP;
 use llamatron_model::objects::scale::{KIND, ROOT};
 use llamatron_model::objects::setlist::uses::{pattern_use_counts, uses_of};
 use llamatron_model::objects::setlist::Item;
@@ -115,23 +113,6 @@ impl Document {
             .collect()
     }
 
-    /// The groups the set's patterns are in, by name.
-    pub fn pattern_groups(&self) -> Vec<String> {
-        let patterns = self.setlist().items(SetSectionWords::PATTERNS);
-        let mut groups: Vec<String> =
-            patterns.iter().filter_map(|(_, item)| group_of(item)).collect();
-        groups.sort_by_key(|group| name_order(group));
-        groups.dedup();
-        groups
-    }
-
-    /// The names of the set's patterns in a group, or in none, in the set's order.
-    pub fn patterns_in(&self, group: Option<&str>) -> Vec<String> {
-        let patterns = self.setlist().items(SetSectionWords::PATTERNS);
-        let found = patterns.iter().filter(|(_, item)| group_of(item).as_deref() == group);
-        found.map(|(name, _)| name.clone()).collect()
-    }
-
     /// Patterns by name: each one's kind, steps, time at the song's tempo and how many things use it.
     pub fn pattern_rows(&self, names: &[String]) -> Vec<ListedRow> {
         let setlist = self.setlist();
@@ -198,12 +179,5 @@ impl Document {
                 ListedRow { name, cells }
             })
             .collect()
-    }
-}
-
-fn group_of(item: &Item) -> Option<String> {
-    match item {
-        Item::Pattern(pattern) => pattern.own(&GROUP),
-        _ => None,
     }
 }

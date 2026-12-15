@@ -4,27 +4,17 @@
 //! The questions an edit asks before it is made, in a picker or a confirmation over the glass, and what each answer
 //! goes on to do: the row chosen, or YES with the text typed in the box.
 
-use llamatron_model::objects::ids::TrackId;
-use llamatron_session::document::clip_slots::ArrangeCell;
 use llamatron_session::pattern_page::rows::edits::RowQuestion;
 use llamatron_session::prompts::Reply;
 use llamatron_strings::text::window::ActionTitle;
 
-use crate::window::arrange_edits::UiAfterPattern;
-use crate::window::page_lists::UiAddedPattern;
 use crate::window::UiWindow;
 
-/// A question an edit asks, with what it acts on: a new clip's pattern, the prompt the session's operation waits on
-/// (by its command's title), a new song's name, and a pattern's step's row's number, length or statement's part, its
-/// entry size and a kit's lane's number.
+/// A question an edit asks, with what it acts on: the prompt the session's operation waits on (by its command's title),
+/// and a pattern's step's row's number, length or statement's part, its entry size and a kit's lane's number.
 #[derive(Clone, Debug, PartialEq)]
 pub enum UiQuestion {
-    ClipPattern { scene: usize, track: TrackId, after: UiAfterPattern },
     Prompt(&'static str),
-    NewSong,
-    PatternSource { scene: usize, track: TrackId },
-    ExistingPattern { scene: usize, track: TrackId, names: Vec<String> },
-    NewClipPattern { scene: usize, track: TrackId },
     Row { at: UiStepRow, question: Box<RowQuestion> },
     EntrySize(String),
     LaneNumber(String),
@@ -42,15 +32,10 @@ impl UiQuestion {
     /// The title of the action that asks it.
     pub fn action(&self) -> &'static str {
         match self {
-            UiQuestion::ClipPattern { .. } => ActionTitle::ADD_CLIP,
             UiQuestion::Prompt(title) => title,
             UiQuestion::Row { .. } => ActionTitle::OK,
             UiQuestion::EntrySize(_) => ActionTitle::ENTRY_SIZE,
             UiQuestion::LaneNumber(_) => ActionTitle::OK,
-            UiQuestion::NewSong => ActionTitle::ADD,
-            UiQuestion::PatternSource { .. }
-            | UiQuestion::ExistingPattern { .. }
-            | UiQuestion::NewClipPattern { .. } => ActionTitle::ADD_PATTERN,
         }
     }
 }
@@ -64,30 +49,6 @@ pub enum UiReply<'a> {
 impl UiWindow {
     /// Do what an answer to a question goes on to do; an answer a question does not take does nothing.
     pub(crate) fn reply(&mut self, question: UiQuestion, reply: &UiReply<'_>) {
-        match (question, reply) {
-            (UiQuestion::ClipPattern { scene, track, after }, UiReply::Row(row)) => {
-                self.add_clip(ArrangeCell { scene, track }, *row, after);
-            }
-            (UiQuestion::NewSong, UiReply::Yes(name)) => self.add_named_song(name.trim()),
-            (UiQuestion::PatternSource { scene, track }, UiReply::Row(row)) => {
-                self.ask_added_pattern(scene, track, *row);
-            }
-            (UiQuestion::ExistingPattern { scene, track, names }, UiReply::Row(row)) => {
-                if let Some(name) = names.get(*row) {
-                    let cell = ArrangeCell { scene, track };
-                    self.add_clip_pattern(cell, UiAddedPattern::Existing(name));
-                }
-            }
-            (UiQuestion::NewClipPattern { scene, track }, UiReply::Yes(name)) => {
-                let cell = ArrangeCell { scene, track };
-                self.add_clip_pattern(cell, UiAddedPattern::New(name.trim()));
-            }
-            (question, reply) => self.reply_on_pattern(question, reply),
-        }
-    }
-
-    /// Do what an answer to a pattern's page's question goes on to do.
-    fn reply_on_pattern(&mut self, question: UiQuestion, reply: &UiReply<'_>) {
         match (question, reply) {
             (UiQuestion::Prompt(_), UiReply::Row(row)) => self.answer_prompt(Reply::Row(*row)),
             (UiQuestion::Prompt(_), UiReply::Yes(text)) => self.answer_prompt(Reply::Yes(text)),

@@ -25,12 +25,13 @@ const ROOT: &str = "C";
 const STEPS: usize = 16;
 const STEPS_PER_BEAT: usize = 4;
 const ROOT_DEGREE: i128 = 1;
-const FIRST_NUMBER: i64 = 1;
+pub(crate) const FIRST_NUMBER: i64 = 1;
 const MAIN_TRACK: TrackId = TrackId::new(1);
 const DRUM_TRACK: TrackId = TrackId::new(2);
 const FIRST_SCENE: SceneId = SceneId::new(1);
 
-fn first_name(template: &str, word: &str) -> String {
+/// A name made of a word and the first number by a template, such as main-1.
+pub(crate) fn first_name(template: &str, word: &str) -> String {
     named(template, &[(fill::BASE, word.into()), (fill::NUMBER, FIRST_NUMBER.into())])
 }
 

@@ -1090,7 +1090,7 @@ fn direction_choice(scope: ReadScope<'_>, target: &Target) -> Result<Option<Choi
     });
     let current = pattern.get(&DIRECTION).index();
     let title = messages::MSG_PLAY_DIRECTION_TITLE.to_string();
-    Ok(Some(Choice { title, rows: rows.collect(), current }))
+    Ok(Some(Choice { title, rows: rows.collect(), current, chosen: None }))
 }
 
 /// Any length, then each length of scale a pattern may be written for, the cursor on the pattern's own.
@@ -1110,7 +1110,7 @@ fn scale_length_choice(scope: ReadScope<'_>, target: &Target) -> Result<Option<C
         answer: Answer::Text(length.to_string()),
     }));
     let title = messages::MSG_SCALE_LENGTH_TITLE.to_string();
-    Ok(Some(Choice { title, rows: rows.collect(), current }))
+    Ok(Some(Choice { title, rows: rows.collect(), current, chosen: None }))
 }
 
 /// A setting of the pattern changed as its field changes it, by the edit the answer gives; refused in the setting's

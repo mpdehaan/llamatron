@@ -36,8 +36,10 @@ pub enum ProgramRequest {
 
 /// Where the focus goes after an operation: a step of the pattern it changed, counted from 0, so that it stays on the
 /// same note; the top of the pattern's rows, where it replaced them all; a scene's or a track's header on Arrange; the
-/// song's own cell there, where no track is left; a row of the sidebar's list, by its item's name; or a kit's voice,
-/// counted from 1, by its name as it now stands.
+/// song's own cell there, where no track is left; a row of the sidebar's list, by its item's name; a new item's row
+/// there, its page opened; the sidebar's list showing a group of patterns, or those in no group, with the cursor on a
+/// pattern's row where one is named; Arrange of the song turned to; a new pattern's page opened; a row of the list on
+/// the page shown, by its name; or a kit's voice, counted from 1, by its name as it now stands.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FocusAfter {
     Step(usize),
@@ -46,6 +48,11 @@ pub enum FocusAfter {
     Track(TrackId),
     Song,
     SidebarRow(String),
+    NewRow(String),
+    PatternGroup { group: Option<String>, pattern: Option<String> },
+    Arrange,
+    Pattern(String),
+    PageRow(String),
     Voice(usize),
 }
 

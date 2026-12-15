@@ -10,7 +10,8 @@ use llamatron_session::document::Document;
 use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::text::labels::{
-    MSG_ADD_PATTERN_CHOICES, MSG_NAME_LABEL, MSG_PATTERNS_LABEL, MSG_USER_TAB,
+    MSG_EXISTING_PATTERN_CHOICE, MSG_NAME_LABEL, MSG_NEW_PATTERN_SOURCE_CHOICE, MSG_PATTERNS_LABEL,
+    MSG_USER_TAB,
 };
 use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 
@@ -54,8 +55,11 @@ fn a_clips_add_row_and_a_add_a_pattern_chosen_or_new() {
     let mut reader = on_clips_patterns();
     let before = listed(&reader);
     assert!(reader.click(MSG_WINDOW_ADD_ROW, UiClickCount::Single));
-    assert_eq!(reader.subwindow_rows(), MSG_ADD_PATTERN_CHOICES);
-    assert!(reader.click_subwindow_row(MSG_ADD_PATTERN_CHOICES[0]));
+    assert_eq!(
+        reader.subwindow_rows(),
+        [MSG_EXISTING_PATTERN_CHOICE, MSG_NEW_PATTERN_SOURCE_CHOICE]
+    );
+    assert!(reader.click_subwindow_row(MSG_EXISTING_PATTERN_CHOICE));
     let offered = reader.subwindow_rows();
     let chosen = offered.first().expect("the track's kind has patterns").clone();
     assert!(reader.click_subwindow_row(&chosen));
@@ -63,7 +67,7 @@ fn a_clips_add_row_and_a_add_a_pattern_chosen_or_new() {
     undo(&mut reader);
     assert_eq!(listed(&reader), before);
     reader.press(ADD_KEY);
-    assert!(reader.click_subwindow_row(MSG_ADD_PATTERN_CHOICES[1]));
+    assert!(reader.click_subwindow_row(MSG_NEW_PATTERN_SOURCE_CHOICE));
     assert!(reader.type_in_box(NEW_PATTERN), "a new pattern is named in a box");
     reader.press(Key::Enter);
     assert_eq!(listed(&reader).last().map(String::as_str), Some(NEW_PATTERN));

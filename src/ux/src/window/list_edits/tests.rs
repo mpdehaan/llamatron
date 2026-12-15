@@ -256,7 +256,7 @@ fn a_pattern_is_grouped_and_its_group_renamed_and_copied() {
     let before = setlist(&window);
     press(&mut window, GROUP_KEY);
     assert!(window.has_picker_dialog(), "G opens the groups' dialog");
-    for _ in 0..=window.session.document.pattern_groups().len() {
+    for _ in 0..=window.session.document.setlist().pattern_groups().len() {
         press(&mut window, Key::Down);
     }
     press(&mut window, Key::Enter);
@@ -281,7 +281,8 @@ fn a_pattern_is_grouped_and_its_group_renamed_and_copied() {
     let before = setlist(&window);
     press(&mut window, COPY_KEY);
     press(&mut window, Key::Enter);
-    let copies = window.session.document.patterns_in(window.shown_pattern_group().as_deref());
+    let copies =
+        window.session.document.setlist().patterns_in(window.shown_pattern_group().as_deref());
     assert!(
         !copies.is_empty() && !copies.contains(&pattern),
         "the copy's group is shown, with its copies"
@@ -296,10 +297,12 @@ fn group_s_first_row_takes_a_pattern_out_of_its_group() {
     let mut window = wizard_window();
     let at = window.modes().iter().position(|mode| *mode == UiModeId::Patterns).expect("Patterns");
     window.choose_icon(at);
-    let group = window.session.document.pattern_groups().first().cloned().expect("a group");
+    let group =
+        window.session.document.setlist().pattern_groups().first().cloned().expect("a group");
     let pattern = window
         .session
         .document
+        .setlist()
         .patterns_in(Some(&group))
         .first()
         .cloned()

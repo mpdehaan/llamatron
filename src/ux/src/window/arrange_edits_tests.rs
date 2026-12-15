@@ -6,6 +6,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::song::clip_patterns::patterns_for_track;
 use llamatron_model::objects::song::clipboard::CopiedPatterns;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
@@ -145,7 +146,7 @@ fn subwindow_title(window: &UiWindow) -> Option<String> {
 }
 
 /// Text typed into the open confirmation's box, then YES.
-fn type_and_answer(window: &mut UiWindow, text: &str) {
+pub(super) fn type_and_answer(window: &mut UiWindow, text: &str) {
     let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow else {
         panic!("a box asks for the name");
     };
@@ -380,7 +381,7 @@ fn enter_or_p_on_an_empty_cell_asks_its_pattern_and_b_makes_a_blank_one_and_open
     let mut window = wizard_window();
     let before = set(&window);
     let (track, _, empty) = clip_and_empty_cell(&window);
-    let patterns = window.session.document.patterns_for_track(track);
+    let patterns = patterns_for_track(window.session.document.scope(), track);
     let place = cell(&window, empty, track);
     put(&mut window, place);
     press(&mut window, &[Key::Enter]);
