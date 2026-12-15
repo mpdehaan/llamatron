@@ -214,7 +214,14 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    then store the clips as the a list of tuples the first scene id, then track id, then clip object": a song's clips
    are one list in the file, each entry the scene's id, the track's id, then the clip's own settings. The user: "new
    objects can reuse the first ID that is free of that type": a new track takes the lowest track id no track has, a
-   new scene the lowest scene id no scene has.
+   new scene the lowest scene id no scene has. Run 21 (uncommitted, finished by run 22): decisions 1728 to 1734.
+   1735 (the user): "the text box would still work, it would just show them as 'foo (1)' and 'foo (2)' in the UI and
+   this would help users disambiguate, where the numbers would be the appearance order. Clearly this must sort of be
+   surfaced by the backend, as something like a display_id, which is basically only used if there are duplicates, and
+   is not the same as the object ID." The model gives each track and scene a display name: the plain name, or
+   "name (n)" when another of its kind in the song shares the name, n its place in order of appearance; used wherever
+   a track or scene name is shown or typed, by one function; the Generators page's track fields stay text boxes. 1736
+   (the bare shared name typed) is open with the user.
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".
