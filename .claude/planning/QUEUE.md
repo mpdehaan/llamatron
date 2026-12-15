@@ -232,6 +232,10 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    when I first introduced the feature"): a clip always stores its patterns as a list (`patterns: [mary]`); the
    `pattern:` shortcut's reading, writing and both-keys refusal go; every set rewritten once; WAV, MIDI and Live
    exports byte for byte the same.
+   Where the scans' items go (coordinator's order): 1714's track rename with H4; 1714's General MIDI channel rule,
+   1714's scene_notes and 1708's PlayableSong steps with N4 (playback and exporters); 1704 and 1707 (closed sets as
+   one table: chord kinds, GuitarStroke, every ClosedSet, statement operators) and 1714's row kinds with N5; 1708's
+   drums formula, 1703 (cognitive complexity limits) and 1706 (the quality target) with N12.
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".
