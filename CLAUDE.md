@@ -2,6 +2,13 @@
 
 *The prime directive: elegant, simple architecture and clean files, each thing defined once in its most logical place, with no repetition or bloat.*
 
+**What elegant architecture means here.** Every design is judged by these, before anything else:
+- **One responsibility each.** Every crate, folder, type and function has one responsibility that one sentence states; nothing outside that responsibility is in it.
+- **Functional separation between crates.** Crates divide by function (the layers in `.claude/core/CODE.md`: the model, the session, the view), their dependencies run one way, and no crate does another's job.
+- **No duplication.** Each thing is declared and implemented once, where its responsibility says it belongs; a second copy is a defect to remove.
+- **General mechanisms, particular declarations.** Behavior shared by every thing of a kind is one mechanism, and each thing adds only its declaration; a special case means the design is wrong.
+- **Correct, not convenient.** Code in the wrong place moves to the right one; new work is never fitted to a wrong structure because that is easier. Line counts are a warning sign, never the goal.
+
 Every statement is a must unless marked *should* or *may*. Subjects stand in order of importance. The rule files below load with this one; the tracker rules, the synth rules and the document rules load when work touches their folders.
 
 ## Plain words
