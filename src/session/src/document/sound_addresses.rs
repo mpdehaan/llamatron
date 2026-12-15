@@ -350,7 +350,16 @@ impl<I: SoundListItem> Clone for SoundItemRef<I> {
 impl<I: SoundListItem> SoundItemRef<I> {
     /// An item of a sound its owner holds.
     pub fn new(owner: SoundOwner, number: usize, sound: &Sound) -> SoundItemRef<I> {
-        SoundItemRef { owner, number, context: Arc::new(I::context(sound.synth())) }
+        SoundItemRef::from_context(owner, number, Arc::new(I::context(sound.synth())))
+    }
+
+    /// An item of a sound its owner holds, where its rows stand already worked out, shared by the sound's other items.
+    pub fn from_context(
+        owner: SoundOwner,
+        number: usize,
+        context: Arc<I::Context>,
+    ) -> SoundItemRef<I> {
+        SoundItemRef { owner, number, context }
     }
 
     pub fn owner(&self) -> &SoundOwner {

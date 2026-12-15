@@ -5,8 +5,9 @@
 //! of its sound, and a mixer's tab, its settings and its effect blocks; each tab's rows above its columns, each column's
 //! rows by the object each row is of, and how its columns stand beside each other.
 
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::rc::Rc;
+use std::sync::Arc;
 
 use llamatron_core::editing::described::{HasLayout as _, HasSettings as _};
 use llamatron_core::editing::edited::{RowIndex, VisibleColumn, VisibleRow};
@@ -22,6 +23,7 @@ use llamatron_synthesis::mixers::{MixerPlace, CHARACTER, MIXER_EFFECT_BLOCKS, MU
 use llamatron_synthesis::synth::matrix::settings::MatrixRoute;
 use llamatron_synthesis::synth::modulators::LFO_COUNT;
 use llamatron_synthesis::synth::sound::block::{EffectBlock, BYPASS, EFFECT};
+use llamatron_synthesis::synth::sound::list_item::SoundListItem;
 use llamatron_synthesis::synth::sound::modulator_slot::{ModulatorSlot, MODULATOR};
 use llamatron_synthesis::synth::sound::settings::{
     DISCONNECT_AMP, DISCONNECT_FILTER, FILTER_SHARING, GLIDE, GLIDES, GLIDE_SHAPE, VOICES,
@@ -133,12 +135,13 @@ pub struct SoundTab {
 
 /// The page of a built-in sound, an instrument's or a mixer's, as the set holds it now, asked of that set; each voice
 /// part's columns are worked out once, the first time a row of the part is asked for, since a tab asks for each of its
-/// rows.
+/// rows; and so is where the Mod Matrix's routes stand, which every cell of its table asks for.
 pub struct SoundPage {
     owner: SoundOwner,
     sound: Sound,
     sound_ref: Option<SoundRef>,
     part_columns: RefCell<Vec<(VoicePlace, Rc<Vec<VisibleColumn>>)>>,
+    route_context: OnceCell<Arc<<MatrixRoute as SoundListItem>::Context>>,
 }
 
 fn field(row: SoundRow) -> SoundField {
@@ -160,6 +163,7 @@ impl SoundPage {
             sound,
             sound_ref: Some(sound_ref),
             part_columns: RefCell::default(),
+            route_context: OnceCell::new(),
         })
     }
 
@@ -171,6 +175,7 @@ impl SoundPage {
             sound,
             sound_ref: None,
             part_columns: RefCell::default(),
+            route_context: OnceCell::new(),
         }
     }
 
@@ -180,6 +185,13 @@ impl SoundPage {
 
     pub fn sound(&self) -> &Sound {
         &self.sound
+    }
+
+    /// A route of the sound's Mod Matrix, by its number from 1, where it stands worked out once for every route.
+    pub fn route(&self, number: usize) -> SoundItemRef<MatrixRoute> {
+        let context =
+            self.route_context.get_or_init(|| Arc::new(MatrixRoute::context(self.sound.synth())));
+        SoundItemRef::from_context(self.owner.clone(), number, Arc::clone(context))
     }
 
     /// Whether the sound plays a kit in place of its oscillators.
@@ -289,7 +301,7 @@ impl SoundPage {
                 Some((SoundItemRef::<ModulatorSlot>::new(owner, number, sound).shared(), setting))
             }
             (SoundRow::Route { number, setting }, _) => {
-                Some((SoundItemRef::<MatrixRoute>::new(owner, number, sound).shared(), setting))
+                Some((self.route(number).shared(), setting))
             }
             (SoundRow::Part { place, key }, _) => {
                 let setting = row_of(&self.part_columns(document, place), key)?.id;
@@ -319,10 +331,7 @@ impl SoundPage {
                 SoundItemRef::<ModulatorSlot>::new(owner, number, &self.sound)
                     .row_facts(document, setting)
             }
-            SoundRow::Route { number, setting } => {
-                SoundItemRef::<MatrixRoute>::new(owner, number, &self.sound)
-                    .row_facts(document, setting)
-            }
+            SoundRow::Route { number, setting } => self.route(number).row_facts(document, setting),
             SoundRow::Part { place, key } => {
                 row_of(&self.part_columns(document, place), key).map(|row| row.facts.clone())
             }

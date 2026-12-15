@@ -1,7 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The page: the window's description, asked for once and then after every input, drawn as it is given.
+// The page: the window's description, asked for once and then after every input, drawn as it is given. The tests'
+// door is in the tests' build of the page alone (`npm run build-for-tests`), left out of the program's.
 import '../styles/tokens.css';
 import '../styles/glass.css';
 import '../styles/shell.css';
@@ -9,14 +10,16 @@ import '../styles/widgets.css';
 import '../styles/boot.css';
 import { apply } from './apply';
 import { connect } from './bridge';
-import { openDoor } from './end_to_end/door';
 import { listenForInputs } from './input';
 import { watchLights } from './lights';
 import { listenForBoot } from './shell/Boot';
 
+/** The mode of the tests' build of the page. */
+const TESTS_BUILD = 'test';
+
 listenForBoot();
 listenForInputs();
-openDoor();
+if (import.meta.env.MODE === TESTS_BUILD) void import('./end_to_end/door').then((door) => door.openDoor());
 void connect((description) => {
   apply(description);
   watchLights();

@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Finds what uses an item of the set, and describes it.
 
+use std::collections::{BTreeSet, HashMap};
+
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_strings::text::fill;
 use llamatron_strings::{messages, named, names};
@@ -184,6 +186,25 @@ pub fn uses_of(setlist: &Setlist, section: &str, name: &str) -> Vec<String> {
         ));
     }
     uses
+}
+
+/// How many clips play each pattern or morph into it, counted in one walk of the set: the count of a pattern's uses
+/// `uses_of` gives, without writing a sentence for each.
+pub fn pattern_use_counts(setlist: &Setlist) -> HashMap<String, usize> {
+    let mut counts = HashMap::new();
+    let songs = setlist.song_names().into_iter().filter_map(|name| setlist.song(name));
+    for scene in songs.flat_map(Song::scenes) {
+        for (_, clip) in scene.clip_slots() {
+            let patterns = clip.get(&clip::PATTERNS);
+            let morph = clip.own(&clip::MORPH_TO);
+            let played: BTreeSet<&str> =
+                patterns.iter().map(String::as_str).chain(morph.as_deref()).collect();
+            for pattern in played {
+                *counts.entry(pattern.to_string()).or_default() += 1;
+            }
+        }
+    }
+    counts
 }
 
 pub fn counted(count: usize, words: &[&str]) -> String {

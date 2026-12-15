@@ -47,9 +47,9 @@ test-main-paths: page-browser  ## the window's main paths and its tours, every w
 	grep -q "test $(MAIN_PATHS) ... ok" scratch/main_paths.log
 	grep -q "test result: ok" scratch/main_paths.log
 
-# The page the headless tests read, and the headless WebKit they run in.
+# The page the headless tests read, built with the tests' door, and the headless WebKit they run in.
 page-browser:
-	npm --prefix src/ux/tauri/web run --silent build
+	npm --prefix src/ux/tauri/web run --silent build-for-tests
 	PLAYWRIGHT_BROWSERS_PATH=scratch/playwright-browsers src/ux/tauri/web/node_modules/.bin/playwright install webkit
 	# WebKit's app starts as an app of the Dock and only then hides, flickering in the Dock at each start: marked an
 	# app with no Dock icon from the first.
@@ -57,11 +57,11 @@ page-browser:
 		plutil -replace LSUIElement -bool YES "$$plist"; done
 
 test-window:  ## the tests that need the real window, each opening it; run only by a person
-	npm --prefix src/ux/tauri/web run --silent build
+	npm --prefix src/ux/tauri/web run --silent build-for-tests
 	$(WINDOW_TESTS) -- --ignored --skip inside_the_budget --test-threads=1
 
 measure-window:  ## the window's speed: 200 presses on a clip's page and on the stress table, their numbers printed
-	npm --prefix src/ux/tauri/web run --silent build
+	npm --prefix src/ux/tauri/web run --silent build-for-tests
 	$(WINDOW_TESTS) -- --ignored --nocapture --test-threads=1 inside_the_budget
 
 check:  ## the commit check: lints, tests and the comparisons of the exports

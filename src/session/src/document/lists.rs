@@ -11,7 +11,7 @@ use llamatron_model::objects::groove_choice::groove_label;
 use llamatron_model::objects::named::{KIND, ROOT};
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::pattern::GROUP;
-use llamatron_model::objects::setlist::uses::uses_of;
+use llamatron_model::objects::setlist::uses::{pattern_use_counts, uses_of};
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::song;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
@@ -169,6 +169,7 @@ impl Document {
     pub fn pattern_rows(&self, names: &[String]) -> Vec<ListedRow> {
         let setlist = self.setlist();
         let tempo = self.song().get(&song::TEMPO);
+        let use_counts = pattern_use_counts(setlist);
         let patterns = names.iter().filter_map(|name| Some((name, setlist.pattern(name)?)));
         patterns
             .map(|(name, pattern)| {
@@ -178,7 +179,7 @@ impl Document {
                     TrackType::Kit => labels::MSG_KIT_KIND_COLUMN,
                 };
                 let seconds = seconds_at(setlist.pattern_length(pattern), tempo);
-                let uses = uses_of(setlist, SetSectionWords::PATTERNS, name).len();
+                let uses = use_counts.get(name).copied().unwrap_or_default();
                 let cells = vec![
                     name.clone(),
                     kind.to_string(),

@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "check": "tsc --noEmit",
-    "build": "vite build --logLevel warn"
+    "build": "vite build --logLevel warn",
+    "build-for-tests": "vite build --mode test --logLevel warn"
   },
   "dependencies": {
     "@fortawesome/free-solid-svg-icons": "7.3.1",

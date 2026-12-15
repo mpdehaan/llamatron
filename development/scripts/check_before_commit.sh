@@ -17,8 +17,8 @@ check_started=$(date +%s)
 sh development/scripts/check_repository.sh
 changed=$( { git diff --name-only HEAD; git ls-files --others --exclude-standard; } | grep -E '^(src/|development/|examples/)' || true)
 if [ -n "$changed" ]; then
-    # The window's page, which the window's program embeds when it compiles: its type check and its build, where the
-    # change touches the window or the built page is missing.
+    # The window's page, which the window's program embeds when it compiles: its type check and its tests' build, which
+    # the main paths read, where the change touches the window or the built page is missing.
     page=src/ux/tauri/web
     if printf '%s\n' "$changed" | grep -q '^src/ux/' || [ ! -f "$page/dist/index.html" ]; then
         if [ ! -d "$page/node_modules" ]; then
@@ -26,7 +26,7 @@ if [ -n "$changed" ]; then
             exit 1
         fi
         npm --prefix "$page" run --silent check
-        npm --prefix "$page" run --silent build
+        npm --prefix "$page" run --silent build-for-tests
     fi
 fi
 if [ -n "$changed" ]; then

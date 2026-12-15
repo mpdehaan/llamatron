@@ -8,9 +8,9 @@ mod table;
 
 use llamatron_core::editing::setting::SettingId;
 use llamatron_session::document::matrix_columns::{matrix_columns, matrix_lanes};
-use llamatron_session::document::sound_addresses::{SoundItemRef, SoundOwner};
+use llamatron_session::document::sound_addresses::SoundItemRef;
 use llamatron_session::document::sound_resets::ResetTarget;
-use llamatron_session::playback::instrument_sound::Sound;
+use llamatron_session::document::sound_tabs::SoundPage;
 use llamatron_strings::synths;
 use llamatron_synthesis::constants::spec::MATRIX;
 use llamatron_synthesis::synth::matrix::settings::MatrixRoute;
@@ -29,13 +29,12 @@ use crate::prelude::*;
 type RouteCells<'a> = TargetContext<'a, SoundItemRef<MatrixRoute>>;
 
 impl InstrumentEditor {
-    pub(super) fn matrix_tab(&self, app: &App, sound: &Sound, wiring: &mut Wiring) -> FieldTab {
+    pub(super) fn matrix_tab(&self, app: &App, page: &SoundPage, wiring: &mut Wiring) -> FieldTab {
         let document = &app.session.document;
         let widths = matrix_widths(document.setlist());
-        let owner = SoundOwner::Instrument(self.name.clone());
         let mut rows = Vec::new();
-        for lane in matrix_lanes(document, &owner, sound) {
-            let route = SoundItemRef::<MatrixRoute>::new(owner.clone(), lane.number, sound);
+        for lane in matrix_lanes(document, page) {
+            let route = page.route(lane.number);
             let cells = TargetContext { app, target: &route };
             let slot = Some(ResetTarget::Slot(MATRIX, lane.number));
             let cell = |setting: SettingId| wiring.with_reset(slot, setting_field(setting, &cells));

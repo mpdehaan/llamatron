@@ -31,7 +31,7 @@ pub fn matrix_table(document: &Document, page: &SoundPage) -> UiShownTable {
         })
         .collect();
     let mut rows = Vec::new();
-    for lane in matrix_lanes(document, page.owner(), page.sound()) {
+    for lane in matrix_lanes(document, page) {
         for (place, settings) in lane.rows.iter().enumerate() {
             let label = if place == 0 { lane.label.clone() } else { String::new() };
             let cell = |setting: &Option<_>| {

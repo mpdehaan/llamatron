@@ -22,9 +22,8 @@ use llamatron_synthesis::synth::sound::list_item::SoundListItem as _;
 
 use crate::document::settings::named_in;
 use crate::document::shown_numbers::shown_number;
-use crate::document::sound_addresses::{SoundItemRef, SoundOwner};
+use crate::document::sound_tabs::SoundPage;
 use crate::document::Document;
-use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 
 pub struct MatrixColumn {
@@ -116,10 +115,11 @@ pub struct MatrixLane {
     pub remark: String,
 }
 
-/// Every lane of an owner's sound's Mod Matrix, in order.
-pub fn matrix_lanes(document: &Document, owner: &SoundOwner, sound: &Sound) -> Vec<MatrixLane> {
+/// Every lane of a sound page's Mod Matrix, in order.
+pub fn matrix_lanes(document: &Document, page: &SoundPage) -> Vec<MatrixLane> {
+    let sound = page.sound();
     let lane = |number: usize| {
-        let route = SoundItemRef::<MatrixRoute>::new(owner.clone(), number, sound);
+        let route = page.route(number);
         let is_shown = |setting: SettingId| {
             route.row_facts(document, setting).is_some_and(|facts| facts.is_visible)
         };

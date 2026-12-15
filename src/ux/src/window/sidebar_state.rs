@@ -7,6 +7,9 @@ use crate::description::sidebar::UiModeId;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::UiKeyRegion;
 
+/// What the sidebar's rows are described from: its mode, the place of its group and the text of its filter.
+pub type UiSidebarShown = (Option<UiModeId>, usize, String);
+
 /// The sidebar's mode, none until one is chosen; which of its groups the list shows; the row its cursor is on, none
 /// until it is put on one; the text its list is filtered by; and which of its mode icons (the modes, then the buttons
 /// among them) the cursor of the icons is on, where it stays while the keys are elsewhere; which of its foot's buttons
@@ -46,6 +49,11 @@ impl UiSidebarState {
         self.mode = Some(mode);
         self.group = 0;
         self.cursor = None;
+    }
+
+    /// What the sidebar's rows are described from now.
+    pub fn shown(&self) -> UiSidebarShown {
+        (self.mode, self.group, self.filter.clone())
     }
 
     /// Show a group's list, no row chosen.

@@ -133,7 +133,7 @@ impl InstrumentEditor {
             return FieldTab::new(kind.label(), Vec::new());
         };
         let mut tab = match kind {
-            SoundTabKind::Matrix => self.matrix_tab(app, page.sound(), wiring),
+            SoundTabKind::Matrix => self.matrix_tab(app, &page, wiring),
             _ => {
                 let placed = page.tab(&app.session.document, kind, app.view.kit_voice + 1);
                 sound_field_tab(app, &page, &placed, wiring)

@@ -38,8 +38,15 @@ impl UiArrangeNumbers {
     }
 }
 
-/// Arrange as the open set's current song shows it, the cursor on the first scene.
-pub fn describe_arrange(document: &Document) -> UiArrangeDescription {
+/// Arrange as the open set's current song shows it, and the song's length as the clock shows it while nothing plays,
+/// both from one estimate of the song's lengths.
+pub struct UiArrangement {
+    pub arrange: UiArrangeDescription,
+    pub length_text: String,
+}
+
+/// Arrange as the open set's current song shows it, the cursor on the first scene, with the song's length.
+pub fn describe_arrange(document: &Document) -> UiArrangement {
     let song = document.song();
     let mut numbers = UiArrangeNumbers::default();
     let corner = UiArrangeCorner { target: numbers.target() };
@@ -49,12 +56,13 @@ pub fn describe_arrange(document: &Document) -> UiArrangeDescription {
         .flat_map(|group| &group.tracks)
         .map(|track| track.name.clone())
         .collect();
-    let arranged =
-        UiArrangedSong { song, lengths: Lengths::estimate(document.setlist(), song), tracks };
+    let lengths = Lengths::estimate(document.setlist(), song);
+    let length_text = clock(lengths.song_seconds());
+    let arranged = UiArrangedSong { song, lengths, tracks };
     let scenes: Vec<UiSceneRow> =
         (0..song.scenes().len()).map(|index| arranged.scene_row(index, &mut numbers)).collect();
     let cursor = scenes.first().map(|row| row.header.target);
-    UiArrangeDescription {
+    let arrange = UiArrangeDescription {
         title: None,
         play_hint: None,
         corner,
@@ -64,7 +72,8 @@ pub fn describe_arrange(document: &Document) -> UiArrangeDescription {
         cursor,
         song_settings: None,
         is_carrying: false,
-    }
+    };
+    UiArrangement { arrange, length_text }
 }
 
 /// The melodic tracks, then the drum tracks, each group in the file's order.
@@ -146,7 +155,7 @@ mod tests {
     fn arrange_shows_every_scene_track_and_clip_the_song_holds() {
         let document = test_set();
         let song = document.song();
-        let arrange = describe_arrange(&document);
+        let arrange = describe_arrange(&document).arrange;
         let shown: Vec<&String> = arrange.tracks().map(|track| &track.name).collect();
         let held: Vec<&String> = song.shown_tracks().into_iter().map(|(name, _)| name).collect();
         assert_eq!(shown, held);
@@ -169,7 +178,7 @@ mod tests {
     /// Every place on Arrange and every light has a number of its own, the cursor starting on the first scene.
     #[test]
     fn every_place_and_light_on_arrange_is_numbered_apart() {
-        let arrange = describe_arrange(&test_set());
+        let arrange = describe_arrange(&test_set()).arrange;
         let places: Vec<UiTargetId> =
             arrange.places().into_iter().map(|(target, _)| target).collect();
         assert_eq!(places.iter().collect::<HashSet<_>>().len(), places.len());
@@ -197,7 +206,7 @@ mod tests {
                 held.remove_track(track);
             }
         });
-        let arrange = describe_arrange(&document);
+        let arrange = describe_arrange(&document).arrange;
         assert_eq!(arrange.tracks().count(), 0);
         let kinds: Vec<bool> = arrange.track_groups.iter().map(|group| group.is_drums).collect();
         assert_eq!(kinds, [false, true]);

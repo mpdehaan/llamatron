@@ -263,11 +263,13 @@ async function dragDrawing(from: [number, number], to: [number, number]): Promis
 }
 
 /** Once every slide on the page has ended, so that what is pointed at or measured stands where it stays; a light's
- * blinking never ends and is not waited for. Presses never wait for it, as a person's never do. */
+ * blinking never ends and is not waited for. Presses never wait for it, as a person's never do. Each slide is taken
+ * to its end at once, where it stands as when its time runs out, so that the tests wait no slide's time. */
 async function settled(): Promise<void> {
   const slides = document
     .getAnimations()
     .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity);
+  for (const slide of slides) slide.finish();
   await Promise.all(slides.map((animation) => animation.finished));
 }
 

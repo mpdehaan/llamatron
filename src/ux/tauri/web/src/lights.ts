@@ -2,8 +2,9 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The screen-rate loop, outside the toolkit for speed: while anything plays or blinks, it asks Rust for the lights once
-// a frame and moves the clock and each light's element directly; where the step playing of the pattern shown moves, it
-// asks for the page again, which draws that step as the tracker does.
+// a frame and moves the clock and each light's element directly, from a table of each light's elements made once for
+// each description applied, writing only what changed since the last frame; where the step playing of the pattern
+// shown moves, it asks for the page again, which draws that step as the tracker does.
 import { lights, refresh } from './bridge';
 import type { UiLightReport, UiLightState } from './generated/descriptions';
 
@@ -13,14 +14,33 @@ const MOVING: UiLightState[] = ['Playing', 'QueuedToStart', 'QueuedToStop'];
 let isRunning = false;
 /** The step of the pattern shown that played at the last frame. */
 let lastStep: number | null = null;
+/** Each light's elements on the page, the state each light was last given, and the clock's text last written. */
+let elements = new Map<number, HTMLElement[]>();
+let lastStates = new Map<number, UiLightState>();
+let lastClock: string | null = null;
+
+/** Finds each light's elements anew, as a description applied may have drawn them again, and forgets what was
+ * written, so that the next frame writes every light and the clock. */
+function findLights(): void {
+  elements = new Map();
+  for (const element of document.querySelectorAll<HTMLElement>('[data-light]')) {
+    const light = Number(element.dataset.light);
+    elements.set(light, [...(elements.get(light) ?? []), element]);
+  }
+  lastStates = new Map();
+  lastClock = null;
+}
 
 function show(report: UiLightReport): void {
   const clock = document.querySelector('.clock');
-  if (clock) clock.textContent = report.clock_text;
+  if (clock && report.clock_text !== lastClock) {
+    clock.textContent = report.clock_text;
+    lastClock = report.clock_text;
+  }
   for (const reading of report.lights) {
-    for (const element of document.querySelectorAll<HTMLElement>(`[data-light="${reading.light}"]`)) {
-      element.dataset.state = reading.state;
-    }
+    if (lastStates.get(reading.light) === reading.state) continue;
+    lastStates.set(reading.light, reading.state);
+    for (const element of elements.get(reading.light) ?? []) element.dataset.state = reading.state;
   }
 }
 
@@ -35,8 +55,10 @@ async function frame(): Promise<void> {
   if (isRunning) requestAnimationFrame(() => void frame());
 }
 
-/** Starts the loop where it is not running; asked after each description applied, as an input may start playing. */
+/** Finds the lights of the description just applied, and starts the loop where it is not running; asked after each
+ * description applied, as an input may start playing. */
 export function watchLights(): void {
+  findLights();
   if (isRunning) return;
   isRunning = true;
   requestAnimationFrame(() => void frame());

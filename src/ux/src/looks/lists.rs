@@ -97,49 +97,51 @@ impl UiModeId {
     }
 }
 
-/// A mode's groups of rows from the open set: the Patterns mode's every pattern, those in no group, then each group of
-/// patterns; one group of every row in any other mode. The rows of a mode a person adds to stand in the order of the
-/// names it shows, whatever their letters' case, the file's order left as it is.
-pub fn mode_groups(document: &Document, mode: UiModeId) -> Vec<UiListGroup> {
-    let mut groups = mode_groups_in_file_order(document, mode);
-    if mode.adds() {
-        for group in &mut groups {
-            group.rows.sort_by_key(|row| name_order(mode.label(&row.name)));
-        }
-    }
-    groups
-}
-
-/// A mode's groups of rows in the file's order.
-fn mode_groups_in_file_order(document: &Document, mode: UiModeId) -> Vec<UiListGroup> {
-    let one = |rows| vec![UiListGroup { group: None, rows }];
-    match mode {
+/// The group of a mode's rows the list shows from the open set, its place among the mode's groups taken round: for the
+/// Patterns mode, every pattern, those in no group, or a group of patterns; the one group of every row in any other
+/// mode. Only that group is built. The rows of a mode a person adds to stand in the order of the names it shows,
+/// whatever their letters' case, the file's order left as it is.
+fn mode_group(document: &Document, mode: UiModeId, place: usize) -> UiListGroup {
+    let one = |rows| UiListGroup { group: None, rows };
+    let mut group = match mode {
         UiModeId::Scales => one(document.scale_rows()),
-        UiModeId::Patterns => pattern_groups(document),
+        UiModeId::Patterns => pattern_group(document, place),
         UiModeId::Draws => one(draw_rows()),
         UiModeId::Mixers => one(mixer_rows()),
         UiModeId::Generators => one(document.generator_rows()),
         UiModeId::Grooves => one(document.groove_rows()),
+    };
+    if mode.adds() {
+        group.rows.sort_by_key(|row| name_order(mode.label(&row.name)));
     }
+    group
 }
 
-/// The pattern group filter's groups: every pattern, group by group and then those in no group, as the text UI's tabs
-/// show them one after another; those in no group; then each group by name.
-fn pattern_groups(document: &Document) -> Vec<UiListGroup> {
-    let group = |title: &str, names: Vec<String>| UiListGroup {
-        group: Some(title.to_string()),
-        rows: document.pattern_rows(&names),
-    };
+/// The titles of a mode's groups, in order: the pattern group filter's every pattern, those in no group, then each
+/// group by name; none in a mode of one group.
+fn group_titles(document: &Document, mode: UiModeId) -> Vec<String> {
+    if mode != UiModeId::Patterns {
+        return Vec::new();
+    }
+    let titles = [MSG_WINDOW_ALL_PATTERNS, MSG_WINDOW_UNGROUPED_PATTERNS].map(str::to_string);
+    titles.into_iter().chain(document.pattern_groups()).collect()
+}
+
+/// The pattern group filter's group at a place, taken round: every pattern, group by group and then those in no
+/// group, as the text UI's tabs show them one after another; those in no group; or a group by name.
+fn pattern_group(document: &Document, place: usize) -> UiListGroup {
     let names = document.pattern_groups();
-    let grouped = names.iter().map(|name| document.patterns_in(Some(name)));
-    let ungrouped = document.patterns_in(None);
-    let every = grouped.clone().flatten().chain(ungrouped.clone()).collect();
-    let mut groups = vec![
-        group(MSG_WINDOW_ALL_PATTERNS, every),
-        group(MSG_WINDOW_UNGROUPED_PATTERNS, ungrouped),
-    ];
-    groups.extend(names.iter().zip(grouped).map(|(name, patterns)| group(name, patterns)));
-    groups
+    let at = place % pattern_group_count(document);
+    let ungrouped = || document.patterns_in(None);
+    let (title, patterns) = match at.checked_sub(FIRST_NAMED_GROUP) {
+        Some(named) => (names[named].as_str(), document.patterns_in(Some(&names[named]))),
+        None if at == UNGROUPED_PLACE => (MSG_WINDOW_UNGROUPED_PATTERNS, ungrouped()),
+        None => {
+            let grouped = names.iter().flat_map(|name| document.patterns_in(Some(name)));
+            (MSG_WINDOW_ALL_PATTERNS, grouped.chain(ungrouped()).collect())
+        }
+    };
+    UiListGroup { group: Some(title.to_string()), rows: document.pattern_rows(&patterns) }
 }
 
 /// The section of the set of a row of a mode's list, by the row's name: a generator's by its kind; none in a mode no
@@ -177,15 +179,13 @@ pub fn shown_mode(state: &UiSidebarState) -> UiModeId {
     state.mode.unwrap_or(FIRST_SHOWN_MODE)
 }
 
-/// The group of the mode shown that its list shows, its place among the mode's groups taken round.
-fn shown_group(document: &Document, state: &UiSidebarState) -> Option<UiListGroup> {
-    let mut groups = mode_groups(document, shown_mode(state));
-    let at = state.group % groups.len().max(1);
-    (at < groups.len()).then(|| groups.swap_remove(at))
+/// The group of the mode shown that its list shows.
+fn shown_group(document: &Document, state: &UiSidebarState) -> UiListGroup {
+    mode_group(document, shown_mode(state), state.group)
 }
 
 /// The sidebar as it shows now: the mode chosen, its group's rows whose name holds the filter's text whatever its
-/// letters' case, and its cursor on the row given, none where none is.
+/// letters' case, and its cursors placed.
 pub fn describe_sidebar(document: &Document, state: &UiSidebarState) -> UiSidebarDescription {
     let mode = shown_mode(state);
     let modes = MODES.iter().zip(FIRST_MODE_TARGET..).map(|((id, title, key), target)| {
@@ -201,9 +201,8 @@ pub fn describe_sidebar(document: &Document, state: &UiSidebarState) -> UiSideba
     });
     let group = shown_group(document, state);
     let filter = state.filter.to_lowercase();
-    let rows = group.iter().flat_map(|group| &group.rows);
-    let shown: Vec<&ListedRow> =
-        rows.filter(|row| mode.label(&row.name).to_lowercase().contains(&filter)).collect();
+    let is_shown = |row: &&ListedRow| mode.label(&row.name).to_lowercase().contains(&filter);
+    let shown: Vec<&ListedRow> = group.rows.iter().filter(is_shown).collect();
     let mut labels: Vec<Vec<String>> =
         shown.iter().map(|row| vec![mode.label(&row.name).to_string()]).collect();
     if mode.adds() {
@@ -216,35 +215,47 @@ pub fn describe_sidebar(document: &Document, state: &UiSidebarState) -> UiSideba
     if let Some(new_row) = list.rows.last_mut().filter(|_| mode.adds()) {
         new_row.is_new_item = true;
     }
-    list.cursor =
-        state.cursor.as_ref().and_then(|place| UiTargetTable::of(list.places()).target(place));
-    let group_button = group.and_then(|group| group.group).map(|title| UiButtonDescription {
+    let group_button = group.group.map(|title| UiButtonDescription {
         target: group_target(),
         title,
         hint: MSG_WINDOW_PATTERN_GROUP.to_string(),
     });
-    UiSidebarDescription {
+    let mut sidebar = UiSidebarDescription {
         keys_in: None,
         modes: modes.collect(),
-        mode_cursor: state.mode_cursor,
+        mode_cursor: 0,
         filter: UiTargetId(FILTER_TARGET),
         filter_placeholder: MSG_WINDOW_FILTER_PLACEHOLDER.to_string(),
         list,
         group: group_button,
         buttons: Vec::new(),
         foot_cursor: None,
-    }
+    };
+    place_cursors(&mut sidebar, state);
+    sidebar
+}
+
+/// The sidebar's cursors where the person put them: its list's on the row given, none where the list shows none, and
+/// its mode icons'.
+pub fn place_cursors(sidebar: &mut UiSidebarDescription, state: &UiSidebarState) {
+    let list = &mut sidebar.list;
+    list.cursor =
+        state.cursor.as_ref().and_then(|place| UiTargetTable::of(list.places()).target(place));
+    sidebar.mode_cursor = state.mode_cursor;
 }
 
 /// The columns of the row under the sidebar's cursor past its name, each by its heading, as the status shows them;
 /// none on a row of a name alone.
-pub fn row_columns(document: &Document, state: &UiSidebarState) -> Option<String> {
+pub fn row_columns(
+    document: &Document,
+    state: &UiSidebarState,
+    sidebar: &UiSidebarDescription,
+) -> Option<String> {
     let mode = shown_mode(state);
-    let Some(UiCursorPlace::Row(name)) = describe_sidebar(document, state).list.cursor_place()
-    else {
+    let Some(UiCursorPlace::Row(name)) = sidebar.list.cursor_place() else {
         return None;
     };
-    let group = shown_group(document, state)?;
+    let group = shown_group(document, state);
     let row = group.rows.into_iter().find(|row| row.name == name)?;
     let columns = mode.headings().iter().zip(&row.cells).skip(1).map(|(heading, value)| {
         named(
@@ -269,9 +280,8 @@ pub fn mode_of(target: UiTargetId) -> Option<UiModeId> {
 
 /// The picker of the mode's groups, the group shown current.
 pub fn group_picker(document: &Document, state: &UiSidebarState) -> UiPicker {
-    let groups = mode_groups(document, shown_mode(state));
-    let current = state.group % groups.len().max(1);
-    let names = groups.into_iter().filter_map(|group| group.group).collect();
+    let names = group_titles(document, shown_mode(state));
+    let current = state.group % names.len().max(1);
     let anchor = UiDropdownAnchor::Target(group_target());
     UiPicker::of_names(
         UiPickerSubject::SidebarGroup,
@@ -314,9 +324,8 @@ mod tests {
     fn the_row_under_the_cursor_shows_its_columns_by_their_headings() {
         let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
         let on_first_row = |mode: UiModeId| {
-            let groups = mode_groups(&document, mode);
-            let first =
-                groups.first().and_then(|group| group.rows.first()).expect("the mode lists a row");
+            let group = mode_group(&document, mode, 0);
+            let first = group.rows.first().expect("the mode lists a row");
             let cursor = Some(UiCursorPlace::Row(first.name.clone()));
             (
                 UiSidebarState { mode: Some(mode), cursor, ..UiSidebarState::default() },
@@ -324,10 +333,27 @@ mod tests {
             )
         };
         let (state, row) = on_first_row(UiModeId::Scales);
-        let shown = row_columns(&document, &state).expect("a scale's row has columns");
+        let columns = |state: &UiSidebarState| {
+            row_columns(&document, state, &describe_sidebar(&document, state))
+        };
+        let shown = columns(&state).expect("a scale's row has columns");
         assert!(shown.starts_with(SCALE_HEADINGS[1]), "{shown}");
         assert!(shown.contains(&row.cells[1]), "{shown}");
         let (draws, _) = on_first_row(UiModeId::Draws);
-        assert_eq!(row_columns(&document, &draws), None, "a draw's row is its name alone");
+        assert_eq!(columns(&draws), None, "a draw's row is its name alone");
+    }
+
+    /// Each pattern's Uses column counts the uses a pattern still in use is refused deletion for: each clip that plays
+    /// it or morphs into it, once.
+    #[test]
+    fn a_patterns_uses_column_counts_each_clip_that_plays_it_once() {
+        use llamatron_model::objects::setlist::uses::uses_of;
+        let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
+        let every = mode_group(&document, UiModeId::Patterns, 0);
+        assert!(!every.rows.is_empty(), "the tests' set has patterns");
+        for row in every.rows {
+            let uses = uses_of(document.setlist(), SetSectionWords::PATTERNS, &row.name).len();
+            assert_eq!(row.cells.last(), Some(&uses.to_string()), "{}", row.name);
+        }
     }
 }

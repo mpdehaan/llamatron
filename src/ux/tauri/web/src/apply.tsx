@@ -2,9 +2,11 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Puts a description on the page: each region it gives replaces the one shown, a region it leaves out stays, and the
-// toolkit changes only what differs; the system's Edit items Rust takes go to the page's listener; every glass is lit
-// in the color the top bar says; and the box turns on or off as the description says.
+// toolkit draws again only a region whose description is another than before, changing only what differs in it; the
+// system's Edit items Rust takes go to the page's listener; every glass is lit in the color the top bar says; and the
+// box turns on or off as the description says.
 import { render } from 'preact';
+import { memo } from 'preact/compat';
 import type { UiPageColor, UiWindowDescription } from './generated/descriptions';
 import { takeSystemItems } from './input';
 import { power } from './shell/Boot';
@@ -20,20 +22,27 @@ const shown: Regions = { top_bar: null, sidebar: null, page: null, subwindow: nu
 /** The stripe's color on Arrange's own grid, under every page. */
 const HOME: UiPageColor = 'Home';
 
+/** The regions, each drawn again only where a description it is given is another than before: a region Rust left out
+ * is the very one shown before. */
+const ShownTopBar = memo(TopBar);
+const ShownSidebar = memo(Sidebar);
+const ShownPageFrame = memo(PageFrame);
+const ShownDropdown = memo(Dropdown);
+
 function Window({ regions }: { regions: Regions }) {
   return (
     <>
-      <TopBar
+      <ShownTopBar
         bar={regions.top_bar}
         color={regions.page?.look === 'Details' ? regions.page.stripe.color : HOME}
         sidebar={regions.sidebar}
         status={regions.status}
       />
       <div class="middle">
-        <Sidebar sidebar={regions.sidebar} />
-        <PageFrame page={regions.page} subwindow={regions.subwindow} />
+        <ShownSidebar sidebar={regions.sidebar} />
+        <ShownPageFrame page={regions.page} subwindow={regions.subwindow} />
       </div>
-      <Dropdown subwindow={regions.subwindow} />
+      <ShownDropdown subwindow={regions.subwindow} />
     </>
   );
 }

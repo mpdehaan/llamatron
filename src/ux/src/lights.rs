@@ -6,14 +6,12 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::track::{MUTE, SOLO};
-use llamatron_session::music::lengths::Lengths;
-use llamatron_session::playback::clock::clock;
 use llamatron_session::playback::realtime::player::PlayPlace;
 use llamatron_session::set_session::SetSession;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::description::arrange::UiArrangeDescription;
+use crate::looks::arrange::UiArrangement;
 
 /// A light on the page: a description names it, and the report says its state.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
@@ -55,9 +53,10 @@ impl UiLightReport {
     /// playing clip.
     pub fn of(
         session: &SetSession,
-        arrange: &UiArrangeDescription,
+        arrangement: &UiArrangement,
         pattern: Option<&str>,
     ) -> UiLightReport {
+        let arrange = &arrangement.arrange;
         let playing = UiPlayingNow::of(session);
         let tracks = arrange.tracks().map(|header| UiLightReading {
             light: header.light,
@@ -78,7 +77,7 @@ impl UiLightReport {
         let playing_step = pattern
             .and_then(|pattern| playing_step(session, pattern))
             .and_then(|step| u32::try_from(step).ok());
-        let clock_text = clock_text.unwrap_or_else(|| song_length(session));
+        let clock_text = clock_text.unwrap_or_else(|| arrangement.length_text.clone());
         UiLightReport { clock_text, lights, playing_step }
     }
 }
@@ -87,12 +86,6 @@ impl UiLightReport {
 pub(crate) fn playing_step(session: &SetSession, pattern: &str) -> Option<usize> {
     let step = session.preview.playing_step(pattern);
     step.or_else(|| session.transport.playing_step(&session.document, pattern))
-}
-
-/// The current song's length, as the clock shows it while nothing plays.
-pub fn song_length(session: &SetSession) -> String {
-    let document = &session.document;
-    clock(Lengths::estimate(document.setlist(), document.song()).song_seconds())
 }
 
 /// What the session plays now, asked once for every light: the scenes and clips queued to start and to stop, and the

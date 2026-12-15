@@ -8,6 +8,7 @@ pub mod arrange_clipboard;
 pub mod arrange_edits;
 pub mod constants;
 pub mod cursor_place;
+pub mod description_cache;
 pub mod dragging;
 pub mod engine_request;
 pub mod field_arrows;
@@ -21,7 +22,6 @@ pub mod list_edits;
 pub mod live_page;
 mod opening;
 pub mod page_address;
-pub mod page_cache;
 pub mod page_lists;
 pub mod page_moves;
 pub mod page_trail;
@@ -88,12 +88,13 @@ use crate::description::window::UiWindowDescription;
 use crate::keys::chords::UiKeyChord;
 use crate::keys::constants::{DOWN, ENTER, LEFT, RIGHT, UP};
 use crate::keys::key_names::tracker_key;
-use crate::lights::{playing_step, song_length, UiLightReport};
-use crate::looks::arrange::describe_arrange;
+use crate::lights::{playing_step, UiLightReport};
+use crate::looks::arrange::{describe_arrange, UiArrangement};
 use crate::looks::bespoke::pattern::{self, UiPatternTab};
 use crate::looks::clip_page::jump_target;
 use crate::looks::lists::{
-    describe_sidebar, group_picker, group_target, mode_of, row_columns, songs_by_name,
+    describe_sidebar, group_picker, group_target, mode_of, place_cursors, row_columns,
+    songs_by_name,
 };
 use crate::looks::pages::describe_live_page;
 use crate::looks::stress_table::describe_stress_table;
@@ -102,6 +103,7 @@ use crate::subwindows::help::UiHelpDialog;
 use crate::subwindows::step_dialog::UiStepDialog;
 use crate::window::arrange_clipboard::UiArrangeClipboard;
 use crate::window::cursor_place::UiCursorPlace;
+use crate::window::description_cache::UiDescriptionCache;
 use crate::window::dragging::{sidebar_origin, UiClickedPlace, UiPress, UiPressOrigin};
 use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
 use crate::window::glass::UiGlassColor;
@@ -111,12 +113,11 @@ use crate::window::input::{
 };
 use crate::window::live_page::perform_on_live;
 use crate::window::page_address::UiPageAddress;
-use crate::window::page_cache::UiPageCache;
 use crate::window::page_moves::{perform_on_arrange, sidebar_step, UiPageMove};
 use crate::window::page_trail::{UiPageTrail, UiPageVisit};
 use crate::window::picker::{UiPicker, UiPickerFrame, UiPickerSubject};
 use crate::window::questions::UiReply;
-use crate::window::sidebar_state::UiSidebarState;
+use crate::window::sidebar_state::{UiSidebarShown, UiSidebarState};
 use crate::window::targets::{UiTargetId, UiTargetTable};
 
 /// A step to the sidebar's region above, or below.
@@ -158,7 +159,9 @@ pub struct UiWindow {
     asked: Vec<UiEngineRequest>,
     is_quitting: bool,
     glass_color: UiGlassColor,
-    page_cache: UiPageCache,
+    page_cache: UiDescriptionCache<UiPageVisit, UiPageDescription>,
+    sidebar_cache: UiDescriptionCache<UiSidebarShown, UiSidebarDescription>,
+    arrangement_cache: UiDescriptionCache<(), UiArrangement>,
     press: Option<UiPress>,
     first_click: Option<UiClickedPlace>,
 }
@@ -203,7 +206,9 @@ impl UiWindow {
             asked: Vec::new(),
             is_quitting: false,
             glass_color: UiGlassColor::default(),
-            page_cache: UiPageCache::default(),
+            page_cache: UiDescriptionCache::default(),
+            sidebar_cache: UiDescriptionCache::default(),
+            arrangement_cache: UiDescriptionCache::default(),
             press: None,
             first_click: None,
         }
@@ -338,7 +343,7 @@ impl UiWindow {
             song,
             wizard_buttons: bar_buttons(self, &[TOP_BAR_WIZARD]),
             buttons: bar_buttons(self, &[TOP_BAR]),
-            clock_text: song_length(&self.session),
+            clock_text: self.arrangement().length_text.clone(),
             cursor: (self.key_region == UiKeyRegion::TopBar)
                 .then(|| self.top_bar_action())
                 .flatten(),
@@ -433,7 +438,7 @@ impl UiWindow {
     /// the pattern shown.
     pub fn lights(&self) -> UiLightReport {
         let pattern = self.page_address().pattern_name();
-        UiLightReport::of(&self.session, &describe_arrange(&self.session.document), pattern)
+        UiLightReport::of(&self.session, &self.arrangement(), pattern)
     }
 
     /// Show what went wrong where the window failed, lit in the status as a refusal is, until the next input.
@@ -448,7 +453,14 @@ impl UiWindow {
         if visit.address == UiPageAddress::StressTable {
             return Arc::new(self.build_page());
         }
-        self.page_cache.page(self.session.document.revision(), visit, || self.build_page())
+        self.page_cache.description(self.session.document.revision(), visit, || self.build_page())
+    }
+
+    /// Arrange and the song's length, worked out again only once the set changes.
+    fn arrangement(&self) -> Arc<UiArrangement> {
+        let revision = self.session.document.revision();
+        self.arrangement_cache
+            .description(revision, &(), || describe_arrange(&self.session.document))
     }
 
     /// The page shown, described now.
@@ -464,7 +476,7 @@ impl UiWindow {
             UiPageAddress::StressTable => {
                 UiPageDescription::List(describe_stress_table(self.revision))
             }
-            _ => UiPageDescription::Arrange(describe_arrange(&self.session.document)),
+            _ => UiPageDescription::Arrange(self.arrangement().arrange.clone()),
         };
         if let Some(place) = visit.cursor.as_ref() {
             page.set_cursor(UiTargetTable::of(page.places()).target(place));
@@ -486,9 +498,17 @@ impl UiWindow {
         &self.trail.top().address
     }
 
-    /// The sidebar as it shows now, filtered, its cursor on its row; its foot's buttons are the description's.
+    /// The sidebar as it shows now, filtered, its cursors on its row and its mode icon; its foot's buttons are the
+    /// description's. Its rows are built again only once the set, the mode, the group or the filter changes.
     pub(crate) fn sidebar(&self) -> UiSidebarDescription {
-        describe_sidebar(&self.session.document, &self.sidebar)
+        let state = &self.sidebar;
+        let revision = self.session.document.revision();
+        let rows = self.sidebar_cache.description(revision, &state.shown(), || {
+            describe_sidebar(&self.session.document, state)
+        });
+        let mut sidebar = UiSidebarDescription::clone(&rows);
+        place_cursors(&mut sidebar, state);
+        sidebar
     }
 
     /// Show a pattern's page's next tab, after its last its first, the cursor where the tab opens; false on any other
@@ -1346,7 +1366,7 @@ impl UiWindow {
     /// columns of the row under its cursor (1035).
     fn status(&self) -> UiStatus {
         let columns = (self.notice.text.is_empty() && self.key_region == UiKeyRegion::List)
-            .then(|| row_columns(&self.session.document, &self.sidebar))
+            .then(|| row_columns(&self.session.document, &self.sidebar, &self.sidebar()))
             .flatten();
         columns.map_or_else(|| self.notice.clone(), UiStatus::new)
     }
