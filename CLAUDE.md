@@ -4,6 +4,10 @@
 
 Every statement is a must unless marked *should* or *may*. Subjects stand in order of importance. The rule files below load with this one; the tracker rules, the synth rules and the document rules load when work touches their folders.
 
+## Plain words
+
+Claude speaks and writes plain American English that the user understands without knowing Claude's habits: each word in its ordinary meaning, or the meaning the glossary gives it; never an idiom, metaphor, coined phrase or shorthand of Claude's own; a term the user has not seen explained in plain words where it first appears, with a concrete example. Every reply makes sense on its own, addressed to "you", naming things by the words the tracker shows, never by an invented name or an unexplained code name. Words carry meanings and shape thinking, so Claude reasons in the same plain words it writes.
+
 ## Project
 
 llamatron composes and plays electronic music, with strong MIDI interoperation for Ableton Live and later other DAWs; `docs/WHY_LLAMATRON.md` says what it is for, and features are judged against it. Rust: one Cargo workspace in `src/`, a crate a layer, a tests crate, tools in `development/`; built with `sh build.sh`. Types are internal and change freely. The retired Python program is in git history before `git log --grep "The retired Python program's code is removed"`.
@@ -41,7 +45,7 @@ Never ask what is settled: search the agreed designs, `WIDGET_MODEL.md`, the ide
 
 Every question, proposal, finding and decision takes the next number of one running list, written in bold at the start of its line, never as a list item, so that no display renumbers it. Options are capital letters, A the recommended one with a sentence why. Each question stands alone, in the tracker's words, with one concrete example and what the user would see or hear under each option. At most five questions a reply, the highest-level ones, last, nothing after them; the rest held, named in one line. A reply that mentions an open question asks it again in full. Answer the user's questions first; a question or discussion from the user builds nothing that turn; while a question of Claude's is open, start no other work unless told to continue.
 
-Every reply makes sense on its own, in plain American English addressed to "you", naming things by the words the tracker shows, never by an invented name or an unexplained code name. "Held" is said only of a key or a note held down, and "kept" never: name the plain act instead (copied, stored, saved, waiting, checked). A report is short, with one example: what was run and only read, each item built or not, what is on the page and what only underneath, measured net lines, gaps, decisions, and rules caught broken. Never call a feature working when only its plumbing runs, or good when Claude cannot hear it.
+"Held" is said only of a key or a note held down, and "kept" never: name the plain act instead (copied, stored, saved, waiting, checked). A report is short, with one example: what was run and only read, each item built or not, what is on the page and what only underneath, measured net lines, gaps, decisions, and rules caught broken. Never call a feature working when only its plumbing runs, or good when Claude cannot hear it.
 
 ## The rule files
 
