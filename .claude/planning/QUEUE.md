@@ -255,6 +255,17 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    and complexity each set at the page's current worst and only lowered; no-restricted-syntax selecting a string
    `case` label. Not default-case (it conflicts with the exhaustive switch). No other plugins (1755). Run in the
    commit check when the page changes; the page reformatted once; each package on the credits page.
+   LANDED (run 25, a4d5b7b23): the sidebar tour's presses reach the window through the door's own pointer events
+   (headless WebKit misplaced Playwright's real presses, so no headless sidebar press had ever reached the window);
+   the 48 TypeScript case labels are named constants (generated union tags); N3's prompt state machine with Munge end
+   to end (model commands/: Operation, Target, Request, Prompt, Outcome; session prompts.rs; one prompt builder in
+   the window). Decisions 1760 to 1764. 1767 A (coordinator): the command list is one list: UiActionId moves into
+   the model as Command with its titles in N8; until then an operation names its command by title; no second list.
+   Gaps: other presses of every tour checked the same way (do they reach the window?) next; the check's clippy does
+   not lint the end-to-end test target (three old faults: keyboard.rs:71, lists.rs:161, main_paths.rs:284): make the
+   check lint it and fix them; ESC on a prompt leaves the waiting prompt (N6); status, focus and notice applied by the
+   window until N6; other string literals in the page's TypeScript held by ESLint after N3; net +317 repaid as the
+   other questions convert. Next: the rest of N3 step 3.
    Where the scans' items go (coordinator's order): 1714's track rename with H4; 1714's General MIDI channel rule,
    1714's scene_notes and 1708's PlayableSong steps with N4 (playback and exporters); 1704 and 1707 (closed sets as
    one table: chord kinds, GuitarStroke, every ClosedSet, statement operators) and 1714's row kinds with N5; 1708's
