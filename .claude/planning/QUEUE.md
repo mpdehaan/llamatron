@@ -169,6 +169,12 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    with GeneratorOwner (1698). Gaps: ARCHITECTURE.md's wording on reads (N12); listening.rs's own gm_name. Next: N3,
    first moving chord_scale from engine/src/realizer/scene_notes.rs to the model (it reads only model data), then the
    munges' table (H2) end to end.
+   From the rust-code-analysis scan (scratch/reviews/rca_report.md): 1703 A: clippy's cognitive_complexity lint on in
+   every crate's clippy.toml, each limit set at the crate's current worst function and only lowered (no new tool);
+   1704 A, in N3 to N5: the 42 chord kinds (src/model/src/objects/choices/written_chord.rs: ALL, WORDS, shown_name,
+   suffix) become one table with a row a kind; the statement operators are declared once in the model
+   (src/model/src/file/constants/file_format/draws.rs) and the engine (src/engine/src/statements.rs) reads them, never
+   comparing strings while playing.
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".
