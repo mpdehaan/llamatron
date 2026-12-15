@@ -13,6 +13,7 @@ use llamatron_model::file::constants::file_format::AccompanimentStyle;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_session::constants::spec;
 use llamatron_tests::accompaniments::{keys_band_over_c_then_f, ClipContent, PLAYER_TRACK};
+use llamatron_tests::track_id;
 /// The octave a bass part is written in, and the octave a keyboard's chords are written in.
 const BASS_OCTAVE: i64 = 3;
 const MIDDLE_OCTAVE: i64 = 4;
@@ -35,7 +36,7 @@ fn heard(
     let song = set.song(spec::SONG).expect("the scenario's song");
     let grid =
         SongRealizer::new(&set, song, Some(TEST_SEED)).render().expect("the scenario renders");
-    let clip = grid.rows[0].clip_of(PLAYER_TRACK).expect("the player's clip");
+    let clip = grid.rows[0].clip_of(track_id(song, PLAYER_TRACK)).expect("the player's clip");
     let sounds = clip.resolved_sounds().expect("the clip's sounds");
     let mut heard = Vec::new();
     for part in parts_of(&sounds).iter().filter(|part| part.is_note()) {

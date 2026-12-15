@@ -1,12 +1,22 @@
 # A pattern whose second step both plays a note and ties the first one on; the step opens as a rest.
 scales:
   - { name: c_major, root: C, type: major }
+
 patterns:
-  - { name: tune, steps: 4, degree: [1, 2, 3, 4], tie: [false, true, false, false] }
+  - name: tune
+    steps: 4
+    degree: [1, 2, 3, 4]
+    tie: [false, true, false, false]
+
 songs:
   - name: song
     scale: c_major
-    tracks: [{ name: lead }]
+
+    tracks:
+      - { id: 1, name: lead }
+
     scenes:
-      - name: one
-        clips: [{ track: lead, pattern: tune }]
+      - { id: 1, name: one }
+
+    clips:
+      - [1, 1, { pattern: tune }]

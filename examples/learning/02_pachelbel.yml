@@ -83,46 +83,40 @@ songs:
     genre: Classical
 
     tracks:
-      - { name: violin 1, instrument: { sound_engine: fluidsynth, gm_sound: 41 } }
-      - { name: violin 2, instrument: { sound_engine: other_track, track: violin 1 } }
-      - { name: violin 3, instrument: { sound_engine: other_track, track: violin 1 } }
-      - { name: cello, instrument: { sound_engine: fluidsynth, gm_sound: 43 } }
+      - { id: 1, name: violin 1, instrument: { sound_engine: fluidsynth, gm_sound: 41 } }
+      - { id: 2, name: violin 2, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: violin 3, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 4, name: cello, instrument: { sound_engine: fluidsynth, gm_sound: 43 } }
 
     scenes:
-      - name: Ground bass alone
-        clips:
-          - { track: cello, pattern: ground_bass }
-      - name: Violin 1 enters
-        clips:
-          - { track: cello, pattern: ground_bass }
-          - { track: violin 1, pattern: canon_falling_quarters }
-      - name: Violin 2 follows in canon
-        clips:
-          - { track: cello, pattern: ground_bass }
-          - { track: violin 1, pattern: canon_answering_quarters }
-          - { track: violin 2, pattern: canon_falling_quarters }
-      - name: Violin 3 follows in canon
-        clips:
-          - { track: cello, pattern: ground_bass }
-          - { track: violin 1, pattern: canon_flowing_eighths }
-          - { track: violin 2, pattern: canon_answering_quarters }
-          - { track: violin 3, pattern: canon_falling_quarters }
-      - name: The three lines rotate
-        clips:
-          - { track: cello, pattern: ground_bass }
-          - { track: violin 1, pattern: canon_falling_quarters }
-          - { track: violin 2, pattern: canon_flowing_eighths }
-          - { track: violin 3, pattern: canon_answering_quarters }
-      - name: The lines rotate again
-        clips:
-          - { track: cello, pattern: ground_bass }
-          - { track: violin 1, pattern: canon_answering_quarters }
-          - { track: violin 2, pattern: canon_falling_quarters }
-          - { track: violin 3, pattern: canon_flowing_eighths }
-      - name: "Final chord, slower"
-        tempo: 82
-        clips:
-          - { track: violin 1, pattern: ending_top }
-          - { track: violin 2, pattern: ending_middle }
-          - { track: violin 3, pattern: ending_low }
-          - { track: cello, pattern: ending_bass }
+      - { id: 1, name: Ground bass alone }
+      - { id: 2, name: Violin 1 enters }
+      - { id: 3, name: Violin 2 follows in canon }
+      - { id: 4, name: Violin 3 follows in canon }
+      - { id: 5, name: The three lines rotate }
+      - { id: 6, name: The lines rotate again }
+      - { id: 7, name: "Final chord, slower", tempo: 82 }
+
+    clips:
+      - [1, 4, { pattern: ground_bass }]
+      - [2, 4, { pattern: ground_bass }]
+      - [2, 1, { pattern: canon_falling_quarters }]
+      - [3, 4, { pattern: ground_bass }]
+      - [3, 1, { pattern: canon_answering_quarters }]
+      - [3, 2, { pattern: canon_falling_quarters }]
+      - [4, 4, { pattern: ground_bass }]
+      - [4, 1, { pattern: canon_flowing_eighths }]
+      - [4, 2, { pattern: canon_answering_quarters }]
+      - [4, 3, { pattern: canon_falling_quarters }]
+      - [5, 4, { pattern: ground_bass }]
+      - [5, 1, { pattern: canon_falling_quarters }]
+      - [5, 2, { pattern: canon_flowing_eighths }]
+      - [5, 3, { pattern: canon_answering_quarters }]
+      - [6, 4, { pattern: ground_bass }]
+      - [6, 1, { pattern: canon_answering_quarters }]
+      - [6, 2, { pattern: canon_falling_quarters }]
+      - [6, 3, { pattern: canon_flowing_eighths }]
+      - [7, 1, { pattern: ending_top }]
+      - [7, 2, { pattern: ending_middle }]
+      - [7, 3, { pattern: ending_low }]
+      - [7, 4, { pattern: ending_bass }]

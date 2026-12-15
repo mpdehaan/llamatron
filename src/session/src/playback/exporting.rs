@@ -71,7 +71,7 @@ pub fn loop_error_lines(document: &Document) -> Vec<String> {
         if !scene.every_clip_loops() {
             continue;
         }
-        let stops = scene.track_names().iter().any(|track| {
+        let stops = scene.track_ids().into_iter().any(|track| {
             scene.clip_slot(track).is_some_and(|clip| {
                 clip.get(&clip::PATTERNS).iter().any(|pattern| can_stop(pattern))
             })

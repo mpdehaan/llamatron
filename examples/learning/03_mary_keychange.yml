@@ -51,26 +51,21 @@ songs:
     genre: "Children's"
 
     tracks:
-      - { name: tune, instrument: { sound_engine: fluidsynth, gm_sound: 11 } }
-      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
+      - { id: 1, name: tune, instrument: { sound_engine: fluidsynth, gm_sound: 11 } }
+      - { id: 2, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
 
     scenes:
-      - name: C major
-        clips:
-          - { track: tune, pattern: mary }
-          - { track: bass, pattern: bass }
-      - name: C minor
-        scale: C Minor
-        clips:
-          - { track: tune, pattern: mary }
-          - { track: bass, pattern: bass }
-      - name: E major
-        scale: E Major
-        clips:
-          - { track: tune, pattern: mary }
-          - { track: bass, pattern: bass }
-      - name: whole tone on F#
-        scale: F# Whole Tone
-        clips:
-          - { track: tune, pattern: mary }
-          - { track: bass, pattern: bass }
+      - { id: 1, name: C major }
+      - { id: 2, name: C minor, scale: C Minor }
+      - { id: 3, name: E major, scale: E Major }
+      - { id: 4, name: whole tone on F#, scale: F# Whole Tone }
+
+    clips:
+      - [1, 1, { pattern: mary }]
+      - [1, 2, { pattern: bass }]
+      - [2, 1, { pattern: mary }]
+      - [2, 2, { pattern: bass }]
+      - [3, 1, { pattern: mary }]
+      - [3, 2, { pattern: bass }]
+      - [4, 1, { pattern: mary }]
+      - [4, 2, { pattern: bass }]

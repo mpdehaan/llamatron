@@ -16,6 +16,7 @@ use llamatron_model::file::constants::file_format::{
     DrawUse, PatternRowWords, SetSectionWords, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
     DRAW_VELOCITY_ROWS,
 };
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::pattern::keyswitches::slot_of_row;
 use llamatron_model::objects::pattern::notes::{self, value};
 use llamatron_model::objects::pattern::rows::{row_label, MIN_DEGREE};
@@ -165,11 +166,11 @@ impl<'a> RowsViewInputs<'a> {
     fn cc_label(&self, name: &str) -> String {
         let label = row_label(name).to_string();
         let lane = CC_ROWS.iter().position(|row| *row == name).unwrap_or(0);
-        let mut plays: Vec<(String, String)> = Vec::new();
+        let mut plays: Vec<(String, TrackId)> = Vec::new();
         for (song, _, _, track) in
             clip_slots_naming(self.setlist, SetSectionWords::PATTERNS, &self.name)
         {
-            if !plays.contains(&(song.clone(), track.clone())) {
+            if !plays.contains(&(song.clone(), track)) {
                 plays.push((song, track));
             }
         }
@@ -178,7 +179,7 @@ impl<'a> RowsViewInputs<'a> {
             let number = self
                 .setlist
                 .song(&song)
-                .and_then(|song| song.track(&track))
+                .and_then(|song| song.track(track))
                 .and_then(|held| held.get(&track::CC).get(lane).copied().flatten());
             if !numbers.contains(&number) {
                 numbers.push(number);

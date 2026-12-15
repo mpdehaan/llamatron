@@ -15,8 +15,10 @@ pub mod settings;
 mod tests;
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, SettingsTab};
 use llamatron_core::editing::listing::move_in_list;
+use llamatron_core::editing::plain::AsPlain as _;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
@@ -32,7 +34,7 @@ pub use self::settings::{
     PREVIEW_INSTRUMENT, SCALE, SUBGENRE, TEMPO, TIME_SIGNATURE, WIZARD,
 };
 use crate::constants::problem_keys;
-use crate::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
+use crate::file::constants::file_format::{FileLayout, SetSectionWords, DRAW_NAMES};
 use crate::kinds::checked::leave_out_unnamed;
 use crate::objects::choices::sound_engine::SoundEngine;
 use crate::objects::clip::ClipSlot;
@@ -40,9 +42,10 @@ use crate::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
 use crate::objects::fracturing::PatternCopies;
 use crate::objects::generators::known_settings;
 use crate::objects::generators::registry::GENERATOR_REGISTRY;
+use crate::objects::ids::{SceneId, TrackId};
 use crate::objects::instrument::{Instrument, ACCENT, DEFAULT_VELOCITY, SOUND_ENGINE, TRACK};
-use crate::objects::named_list::sort_named;
-use crate::objects::rename::{rename_named, Rename};
+use crate::objects::naming::{display_name, name_order};
+use crate::objects::rename::Rename;
 use crate::objects::scene::{self, Scene};
 use crate::objects::song::draw_settings::{
     draw_layout, CONDITIONS_REDRAW, DIRECTION, HIGHEST, LOWEST, MAX_DRAW_SLOTS, MIN_DRAW_SLOTS,
@@ -57,7 +60,7 @@ use crate::values::note;
 /// The names a song's settings may name: the set's, and the song's own tracks once read.
 pub(crate) struct SongKnownNames<'a> {
     pub(crate) set: &'a dyn KnownNames,
-    pub(crate) tracks: Vec<String>,
+    pub(crate) tracks: Vec<TrackId>,
 }
 
 impl KnownNames for SongKnownNames<'_> {
@@ -70,8 +73,8 @@ impl KnownNames for SongKnownNames<'_> {
     fn pattern_kind(&self, name: &str) -> Option<TrackType> {
         self.set.pattern_kind(name)
     }
-    fn has_track(&self, name: &str) -> bool {
-        self.tracks.iter().any(|track| track == name)
+    fn has_track(&self, id: TrackId) -> bool {
+        self.tracks.contains(&id)
     }
     fn has_groove(&self, name: &str) -> bool {
         self.set.has_groove(name)
@@ -211,13 +214,13 @@ pub struct NewTrack<'n> {
     pub kind: TrackType,
 }
 
-/// A song's settings, its draws and tracks by name, and its scenes in order.
+/// A song's settings, its draws by name, and its tracks and scenes in order, each with its hidden id.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Song {
     settings: Settings,
     draws: Option<Vec<(String, Draw)>>,
-    tracks: Option<Vec<(String, Track)>>,
-    scenes: Option<Vec<Scene>>,
+    tracks: Vec<Track>,
+    scenes: Vec<Scene>,
 }
 
 /// The song's layout, wherever it stands: its settings in the file's order.
@@ -281,17 +284,14 @@ impl Song {
     /// A new song as the Songs page adds it: no tracks yet, a first scene that lists no clips, and its settings left
     /// out, so it plays at the default tempo.
     pub fn blank(first_scene: &str) -> Song {
-        Song { scenes: Some(vec![Scene::named_without_clips(first_scene)]), ..Song::empty() }
+        let mut song = Song::empty();
+        song.add_scene(0, first_scene);
+        song
     }
 
     /// A new song of no tracks and no scenes, its settings left out.
     fn empty() -> Song {
-        Song {
-            settings: Settings::default(),
-            draws: None,
-            tracks: Some(Vec::new()),
-            scenes: Some(Vec::new()),
-        }
+        Song { settings: Settings::default(), draws: None, tracks: Vec::new(), scenes: Vec::new() }
     }
 
     /// A new song of no tracks and no scenes, at a tempo; refused for a tempo a song does not take.
@@ -301,58 +301,69 @@ impl Song {
         Ok(song)
     }
 
-    /// Adds a new track of no clips at its place, playing an instrument.
-    pub fn add_track(&mut self, track: &NewTrack<'_>, instrument: Instrument) {
-        let tracks = self.tracks.get_or_insert_with(Vec::new);
-        let at = track.place.unwrap_or(tracks.len()).min(tracks.len());
-        let made = Track::new(track.kind, instrument);
-        tracks.insert(at, (track.name.to_string(), made));
+    /// Adds a new track of no clips at its place, playing an instrument, under the lowest id no track has; its id.
+    pub fn add_track(&mut self, track: &NewTrack<'_>, instrument: Instrument) -> TrackId {
+        let id = self.free_track_id();
+        let at = track.place.unwrap_or(self.tracks.len()).min(self.tracks.len());
+        self.tracks.insert(at, Track::new(id, track.name, track.kind, instrument));
+        id
     }
 
-    /// Puts a new scene of no clips at a place among the scenes, under a name.
-    pub fn add_scene(&mut self, index: usize, name: &str) {
-        let scenes = self.scenes.get_or_insert_with(Vec::new);
-        scenes.insert(index.min(scenes.len()), Scene::named(name));
+    /// The lowest id no track has.
+    fn free_track_id(&self) -> TrackId {
+        TrackId::first_free(self.tracks.iter().map(Track::id))
     }
 
-    /// Puts a scene, its clips with it, at a place among the scenes, as a paste of a scene cut puts it back.
+    /// The lowest id no scene has.
+    fn free_scene_id(&self) -> SceneId {
+        SceneId::first_free(self.scenes.iter().map(Scene::id))
+    }
+
+    /// Puts a new scene of no clips at a place among the scenes, under a name and the lowest id no scene has; its id.
+    pub fn add_scene(&mut self, index: usize, name: &str) -> SceneId {
+        let id = self.free_scene_id();
+        self.scenes.insert(index.min(self.scenes.len()), Scene::new(id, name));
+        id
+    }
+
+    /// Puts a scene, its clips with it, at a place among the scenes, as a paste of a scene cut puts it back: under its
+    /// own id while no scene has it, else the lowest id no scene has.
     pub fn insert_scene(&mut self, index: usize, scene: Scene) {
-        let scenes = self.scenes.get_or_insert_with(Vec::new);
-        scenes.insert(index.min(scenes.len()), scene);
+        let taken = self.scenes.iter().any(|each| each.id() == scene.id());
+        let scene = if taken { scene.with_new_id(self.free_scene_id()) } else { scene };
+        self.scenes.insert(index.min(self.scenes.len()), scene);
     }
 
-    /// Puts a track at a place in the file's order, as a paste of a track cut puts it back.
-    pub fn insert_track(&mut self, place: usize, name: &str, track: Track) {
-        let tracks = self.tracks.get_or_insert_with(Vec::new);
-        tracks.insert(place.min(tracks.len()), (name.to_string(), track));
+    /// Puts a track at a place in the file's order, as a paste of a track cut puts it back: under its own id while no
+    /// track has it, else the lowest id no track has; its id.
+    pub fn insert_track(&mut self, place: usize, track: Track) -> TrackId {
+        let taken = self.tracks.iter().any(|each| each.id() == track.id());
+        let track = if taken { track.with_new_id(self.free_track_id()) } else { track };
+        let id = track.id();
+        self.tracks.insert(place.min(self.tracks.len()), track);
+        id
     }
 
-    /// Puts a copy of a scene, its clips with it, right after it under a new name.
+    /// Puts a copy of a scene, its clips with it, right after it under a new name and the lowest id no scene has.
     pub fn copy_scene(&mut self, index: usize, name: &str) {
-        let Some(scenes) = self.scenes.as_mut() else {
-            return;
-        };
-        let Some(mut copy) = scenes.get(index).cloned() else {
+        let id = self.free_scene_id();
+        let Some(mut copy) = self.scenes.get(index).map(|scene| scene.with_new_id(id)) else {
             return;
         };
         copy.put(&scene::NAME, Some(name.to_string()));
-        scenes.insert(index + 1, copy);
+        self.scenes.insert(index + 1, copy);
     }
 
     /// Takes a scene out, with its clips.
     pub fn remove_scene(&mut self, index: usize) {
-        if let Some(scenes) = self.scenes.as_mut() {
-            if index < scenes.len() {
-                scenes.remove(index);
-            }
+        if index < self.scenes.len() {
+            self.scenes.remove(index);
         }
     }
 
     /// Move a scene one place up or down, as Move mode carries it; false where it would leave the list.
     pub fn move_scene(&mut self, index: usize, offset: i64) -> bool {
-        let Some(scenes) = self.scenes.as_mut() else {
-            return false;
-        };
+        let scenes = &mut self.scenes;
         let to = index as i64 + offset;
         if index >= scenes.len() || to < 0 || to as usize >= scenes.len() {
             return false;
@@ -362,39 +373,34 @@ impl Song {
     }
 
     /// Take a clip out of its cell, by its scene's place and its track, and hand it back.
-    pub fn take_clip(&mut self, index: usize, track: &str) -> Option<ClipSlot> {
-        let scene = self.scenes.as_mut()?.get_mut(index)?;
-        scene.take_clip(track)
+    pub fn take_clip(&mut self, index: usize, track: TrackId) -> Option<ClipSlot> {
+        self.scenes.get_mut(index)?.take_clip(track)
     }
 
-    /// Put a clip in a cell, by its scene's place and its track, the scene's clips kept in the order of the song's tracks.
     /// Puts a clip in a cell, by its scene's place and its track, in place of the one there, or after the scene's others
     /// where there is none.
-    pub fn replace_or_add_clip(&mut self, index: usize, track: &str, clip: ClipSlot) {
+    pub fn replace_or_add_clip(&mut self, index: usize, track: TrackId, clip: ClipSlot) {
         if let Some(scene) = self.scene_mut(index) {
             scene.replace_or_add_clip(track, clip);
         }
     }
 
-    pub fn put_clip(&mut self, index: usize, track: &str, clip: ClipSlot) {
-        let order: Vec<String> =
-            self.tracks.iter().flatten().map(|(name, _)| name.clone()).collect();
-        let Some(scene) = self.scenes.as_mut().and_then(|scenes| scenes.get_mut(index)) else {
-            return;
-        };
-        scene.put_clip(track, clip, &order);
+    /// Puts a clip in a cell, by its scene's place and its track, the scene's clips in the order of the song's tracks.
+    pub fn put_clip(&mut self, index: usize, track: TrackId, clip: ClipSlot) {
+        let order = self.track_ids();
+        if let Some(scene) = self.scenes.get_mut(index) {
+            scene.put_clip(track, clip, &order);
+        }
     }
 
-    /// A track, by its name, to change through its own setters.
-    pub fn track_mut(&mut self, name: &str) -> Option<&mut Track> {
-        let tracks = self.tracks.as_mut()?;
-        let (_, found) = tracks.iter_mut().find(|(found, _)| found == name)?;
-        Some(found)
+    /// A track, by its id, to change through its own setters.
+    pub fn track_mut(&mut self, id: TrackId) -> Option<&mut Track> {
+        self.tracks.iter_mut().find(|track| track.id() == id)
     }
 
     /// The scene at a place, to change through its own setters.
     pub fn scene_mut(&mut self, index: usize) -> Option<&mut Scene> {
-        self.scenes.iter_mut().flatten().nth(index)
+        self.scenes.get_mut(index)
     }
 
     /// A song read from its part of a set file, an empty one where the file gives nothing, refusing what is no song:
@@ -408,33 +414,56 @@ impl Song {
                 &[(fill::VALUE, (&data).into())],
             )));
         }
-        let names = SongKnownNames { set, tracks: track_names_in(&data) };
+        let names = SongKnownNames { set, tracks: track_ids_in(&data) };
         let mut settings = layout().settings_of(&data);
-        for named in [&SCALE, &GROOVE, &PREVIEW_INSTRUMENT] {
-            leave_out_unnamed(&mut settings, named, &names);
-        }
+        leave_out_unnamed(&mut settings, &SCALE, &names);
+        leave_out_unnamed(&mut settings, &GROOVE, &names);
+        leave_out_unnamed(&mut settings, &PREVIEW_INSTRUMENT, &names);
         let draws = match data.get(SetSectionWords::DRAWS) {
             None => None,
             Some(draws) => Some(draws_from_data(draws)?),
         };
-        let tracks = match data.get(SetSectionWords::TRACKS) {
-            None => None,
-            Some(tracks) => Some(tracks_from_data(tracks, &names)?),
-        };
-        let scenes = match data.get(SetSectionWords::SCENES) {
-            None => None,
-            Some(scenes) => {
-                let mut read = Vec::new();
-                for scene in scenes.as_list().unwrap_or(&[]) {
-                    read.push(Scene::from_data(scene, &names)?);
-                }
-                Some(read)
-            }
-        };
+        let tracks = tracks_from_data(listed(&data, SetSectionWords::TRACKS), &names)?;
+        let scenes = items_from_data(listed(&data, SetSectionWords::SCENES), |scene| {
+            Scene::from_data(scene, &names)
+        })?;
         let mut song = Song { settings, draws, tracks, scenes };
+        for clip in listed(&data, FileLayout::CLIPS) {
+            song.read_clip(clip, &names)?;
+        }
         let (genre, subgenre) = (song.own(&GENRE), song.own(&SUBGENRE));
         song.put_style(genre.as_deref(), subgenre.as_deref());
         Ok(song)
+    }
+
+    /// Reads one clip of the song's list, its scene's id, its track's id and its settings, into its scene; refused
+    /// where it names a scene or a track the song lacks.
+    fn read_clip(
+        &mut self,
+        entry: &Data,
+        names: &SongKnownNames<'_>,
+    ) -> Result<(), NearestValueError> {
+        let refused = || {
+            NearestValueError::new(named(
+                errors::ERR_BAD_CLIP_ENTRY,
+                &[(fill::VALUE, entry.into())],
+            ))
+        };
+        let [scene, track, clip] = entry.as_list().ok_or_else(refused)? else {
+            return Err(refused());
+        };
+        let scene_id = SceneId::from_data(scene).ok_or_else(refused)?;
+        let track_id = TrackId::from_data(track).ok_or_else(refused)?;
+        if !names.has_track(track_id) {
+            let words = [(fill::TRACK, track.into())];
+            return Err(NearestValueError::new(named(errors::ERR_NO_SUCH_TRACK, &words)));
+        }
+        let Some(held) = self.scenes.iter_mut().find(|each| each.id() == scene_id) else {
+            let words = [(fill::SCENE, scene.into())];
+            return Err(NearestValueError::new(named(errors::ERR_NO_SUCH_SCENE, &words)));
+        };
+        held.replace_or_add_clip(track_id, ClipSlot::from_data(clip, names, track_id)?);
+        Ok(())
     }
 
     /// The tabs the song's page places its settings on.
@@ -442,49 +471,56 @@ impl Song {
         layout().tab_placements()
     }
 
-    pub fn tracks(&self) -> &[(String, Track)] {
-        self.tracks.as_deref().unwrap_or(&[])
+    pub fn tracks(&self) -> &[Track] {
+        &self.tracks
+    }
+
+    /// The ids of the tracks, in the file's order.
+    pub fn track_ids(&self) -> Vec<TrackId> {
+        self.tracks.iter().map(Track::id).collect()
     }
 
     /// The tracks as Arrange shows them: the melodic tracks in the file's order, then the drum tracks in the file's order.
     /// The file keeps its own order, which the exports follow.
-    pub fn shown_tracks(&self) -> Vec<&(String, Track)> {
+    pub fn shown_tracks(&self) -> Vec<&Track> {
         let (melodic, drums): (Vec<_>, Vec<_>) =
-            self.tracks().iter().partition(|(_, track)| !track.is_drum());
+            self.tracks.iter().partition(|track| !track.is_drum());
         melodic.into_iter().chain(drums).collect()
     }
 
     /// How many of the tracks are melodic, the first group Arrange shows.
     pub fn melodic_count(&self) -> usize {
-        self.tracks().iter().filter(|(_, track)| !track.is_drum()).count()
+        self.tracks.iter().filter(|track| !track.is_drum()).count()
+    }
+
+    /// The song's tracks that pass a test, in Arrange's order, each a choice of its id shown by its display name.
+    pub fn track_choices(&self, wanted: impl Fn(&Track) -> bool) -> Vec<LabeledChoice> {
+        let choice =
+            |track: &Track| LabeledChoice::of(track.id().to_plain(), self.track_name(track.id()));
+        self.shown_tracks().into_iter().filter(|track| wanted(track)).map(choice).collect()
     }
 
     /// Moves a track up or down the file's order, as Move mode carries it; false where it would pass either end.
     pub fn move_track(&mut self, place: usize, offset: i64) -> bool {
-        self.tracks.as_mut().is_some_and(|tracks| move_in_list(tracks, place, offset))
+        move_in_list(&mut self.tracks, place, offset)
     }
 
-    /// Sorts the tracks by name for good.
+    /// Sorts the tracks by name for good, ignoring capitals and reading a number a name ends in as a number.
     pub fn sort_tracks(&mut self) {
-        if let Some(tracks) = self.tracks.as_mut() {
-            sort_named(tracks);
-        }
+        self.tracks.sort_by_key(|track| name_order(&track.name()));
     }
 
     /// Move a track to just before another in the file's order, or to the end of the file when there is none to go before,
     /// as a paste on Arrange places it; false when the track is not found.
-    pub fn move_track_before(&mut self, name: &str, before: Option<&str>) -> bool {
-        let Some(tracks) = self.tracks.as_mut() else {
+    pub fn move_track_before(&mut self, id: TrackId, before: Option<TrackId>) -> bool {
+        let Some(from) = self.tracks.iter().position(|track| track.id() == id) else {
             return false;
         };
-        let Some(from) = tracks.iter().position(|(found, _)| found == name) else {
-            return false;
-        };
-        let moved = tracks.remove(from);
+        let moved = self.tracks.remove(from);
         let to = before
-            .and_then(|other| tracks.iter().position(|(found, _)| found == other))
-            .unwrap_or(tracks.len());
-        tracks.insert(to, moved);
+            .and_then(|other| self.tracks.iter().position(|track| track.id() == other))
+            .unwrap_or(self.tracks.len());
+        self.tracks.insert(to, moved);
         true
     }
 
@@ -498,18 +534,30 @@ impl Song {
     }
 
     pub fn scenes(&self) -> &[Scene] {
-        self.scenes.as_deref().unwrap_or(&[])
+        &self.scenes
     }
 
-    /// A scene's name, by its index: its own, else the name a new scene there takes, such as scene-3.
+    /// A scene's row among the scenes, by its id; None where the song has no such scene.
+    pub fn scene_index(&self, id: SceneId) -> Option<usize> {
+        self.scenes.iter().position(|scene| scene.id() == id)
+    }
+
+    /// A scene's name as it is shown and chosen, by its index: its display name among the scenes' names.
     pub fn scene_name(&self, index: usize) -> String {
+        let names: Vec<String> = (0..self.scenes.len()).map(|at| self.scene_own_name(at)).collect();
+        display_name(&names, index)
+    }
+
+    /// A scene's own name, by its index, else the name a new scene there takes, such as scene-3.
+    pub fn scene_own_name(&self, index: usize) -> String {
         let own = self.scenes().get(index).and_then(|scene| scene.own(&scene::NAME));
         own.unwrap_or_else(|| {
             named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, (index + 1).into())])
         })
     }
 
-    /// The settings the file writes, in the file's order, then its draws, tracks and scenes, each where it has any.
+    /// The settings the file writes, in the file's order, then its draws, tracks, scenes and clips, each where it has
+    /// any.
     pub(crate) fn to_data(&self) -> Data {
         let mut pairs = layout().written(&self.settings);
         if let Some(draws) = self.draws.as_ref().filter(|draws| !draws.is_empty()) {
@@ -520,25 +568,47 @@ impl Song {
                 ),
             ));
         }
-        if let Some(tracks) = self.tracks.as_ref().filter(|tracks| !tracks.is_empty()) {
-            pairs.push((
-                SetSectionWords::TRACKS,
-                Data::Map(
-                    tracks
-                        .iter()
-                        .map(|(name, track)| (Data::text(name), track.to_data()))
-                        .collect(),
-                ),
-            ));
-        }
-        if let Some(scenes) = self.scenes.as_ref().filter(|scenes| !scenes.is_empty()) {
-            pairs.push((
-                SetSectionWords::SCENES,
-                Data::List(scenes.iter().map(Scene::to_data).collect()),
-            ));
+        let tracks: Vec<Data> = self.tracks.iter().map(Track::to_data).collect();
+        let scenes: Vec<Data> = self.scenes.iter().map(Scene::to_data).collect();
+        let clips: Vec<Data> = self.scenes.iter().flat_map(Scene::clips_data).collect();
+        let lists = [
+            (SetSectionWords::TRACKS, tracks),
+            (SetSectionWords::SCENES, scenes),
+            (FileLayout::CLIPS, clips),
+        ];
+        for (key, items) in lists {
+            if !items.is_empty() {
+                pairs.push((key, Data::List(items)));
+            }
         }
         Data::map_of(pairs)
     }
+}
+
+/// The items a song's data lists under a key, none where it lists none.
+fn listed<'d>(song: &'d Data, key: &str) -> &'d [Data] {
+    song.get(key).and_then(Data::as_list).unwrap_or(&[])
+}
+
+/// A song's tracks or scenes, each read, refusing two that the file gives one id.
+fn items_from_data<T>(
+    items: &[Data],
+    read: impl Fn(&Data) -> Result<T, NearestValueError>,
+) -> Result<Vec<T>, NearestValueError> {
+    let mut ids: Vec<&Data> = Vec::new();
+    let mut read_items: Vec<T> = Vec::new();
+    for item in items {
+        read_items.push(read(item)?);
+        let id = item.get(FileLayout::ID).unwrap_or(&Data::Null);
+        if ids.contains(&id) {
+            return Err(NearestValueError::new(named(
+                errors::ERR_ID_TWICE,
+                &[(fill::ID, id.into())],
+            )));
+        }
+        ids.push(id);
+    }
+    Ok(read_items)
 }
 
 /// A song's draws, each by its name, refusing a draw whose name is none of the draws'.
@@ -558,57 +628,52 @@ fn draws_from_data(draws: &Data) -> Result<Vec<(String, Draw)>, NearestValueErro
     Ok(read)
 }
 
-/// The names of the tracks in a song's data.
-fn track_names_in(song: &Data) -> Vec<String> {
-    let tracks = song.get(SetSectionWords::TRACKS).and_then(Data::as_map);
-    tracks.unwrap_or(&[]).iter().map(|(name, _)| name.as_written()).collect()
+/// The ids of the tracks in a song's data.
+fn track_ids_in(song: &Data) -> Vec<TrackId> {
+    let id = |track: &Data| track.get(FileLayout::ID).and_then(TrackId::from_data);
+    listed(song, SetSectionWords::TRACKS).iter().filter_map(id).collect()
 }
 
-/// A song's tracks, each by its name.
+/// A song's tracks, each read, a track playing through one that plays through another's left off.
 fn tracks_from_data(
-    tracks: &Data,
+    tracks: &[Data],
     names: &SongKnownNames<'_>,
-) -> Result<Vec<(String, Track)>, NearestValueError> {
-    let pairs = tracks.as_map().unwrap_or(&[]);
-    let mut read = Vec::new();
-    for (name, track) in pairs {
-        read.push((name.as_written(), Track::from_data(track, names)?));
-    }
+) -> Result<Vec<Track>, NearestValueError> {
+    let mut read = items_from_data(tracks, |track| Track::from_data(track, names))?;
     let unplayable: Vec<usize> =
-        (0..read.len()).filter(|place| !plays_an_instrument(&read[*place].1, &read)).collect();
+        (0..read.len()).filter(|place| !plays_an_instrument(&read[*place], &read)).collect();
     for place in unplayable {
-        *read[place].1.instrument_mut() = Instrument::off();
+        *read[place].instrument_mut() = Instrument::off();
     }
     Ok(read)
 }
 
 /// Whether a track plays an instrument: its own, or one used from a track the song has that has one of its own.
-fn plays_an_instrument(track: &Track, tracks: &[(String, Track)]) -> bool {
+fn plays_an_instrument(track: &Track, tracks: &[Track]) -> bool {
     let instrument = track.own_instrument();
     if instrument.get(&SOUND_ENGINE) != SoundEngine::OtherTrack {
         return true;
     }
-    let other = instrument.own(&TRACK).unwrap_or_default();
-    lookup(tracks, &other)
+    let other = instrument.own(&TRACK);
+    tracks
+        .iter()
+        .find(|used| Some(used.id()) == other)
         .is_some_and(|used| used.own_instrument().get(&SOUND_ENGINE) != SoundEngine::OtherTrack)
 }
 
 impl Song {
     /// Follows a rename through the song: its preview instrument, its scale and its groove, then its tracks and its scenes.
     pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) -> Result<(), ValueError> {
-        if rename.is_in(SetSectionWords::TRACKS) {
-            rename.follow_in(self, &PREVIEW_INSTRUMENT)?;
-        }
         if rename.is_in(SetSectionWords::SCALES) {
             rename.follow_in(self, &SCALE)?;
         }
         if rename.is_in(SetSectionWords::GROOVES) {
             rename.follow_in(self, &GROOVE)?;
         }
-        for (_, track) in self.tracks.iter_mut().flatten() {
+        for track in &mut self.tracks {
             track.follow_rename(rename)?;
         }
-        for scene in self.scenes.iter_mut().flatten() {
+        for scene in &mut self.scenes {
             scene.follow_rename(rename)?;
         }
         Ok(())
@@ -616,10 +681,10 @@ impl Song {
 
     /// Takes a generator out of every list of generators of the song: its tracks', its scenes' and its clips'.
     pub(crate) fn forget_generator(&mut self, name: &str) -> Result<(), ValueError> {
-        for (_, track) in self.tracks.iter_mut().flatten() {
+        for track in &mut self.tracks {
             track.forget_generator(name)?;
         }
-        for scene in self.scenes.iter_mut().flatten() {
+        for scene in &mut self.scenes {
             scene.forget_generator(name)?;
         }
         Ok(())
@@ -630,10 +695,10 @@ impl Song {
         &mut self,
         fracturing: &mut PatternCopies,
     ) -> Result<(), ValueError> {
-        let tracks: Vec<String> = self.tracks().iter().map(|(name, _)| name.clone()).collect();
-        for scene in self.scenes.iter_mut().flatten() {
+        let tracks = self.track_ids();
+        for scene in &mut self.scenes {
             for track in &tracks {
-                if let Some(clip) = scene.clip_slot_mut(track) {
+                if let Some(clip) = scene.clip_slot_mut(*track) {
                     fracturing.give_own_patterns(clip)?;
                 }
             }
@@ -641,69 +706,50 @@ impl Song {
         Ok(())
     }
 
-    /// Adds a copy of a track right after it, with a copy of its clip in every scene.
-    pub fn copy_track(&mut self, name: &str, new: &str) {
-        if let Some(tracks) = self.tracks.as_mut() {
-            if let Some(place) = tracks.iter().position(|(each, _)| each == name) {
-                let track = tracks[place].1.clone();
-                tracks.insert(place + 1, (new.to_string(), track));
-            }
+    /// Adds a copy of a track right after it under a new name and the lowest id no track has, with a copy of its clip in
+    /// every scene; the copy's id, None where the song has no such track.
+    pub fn copy_track(&mut self, id: TrackId, name: &str) -> Option<TrackId> {
+        let place = self.tracks.iter().position(|track| track.id() == id)?;
+        let new = self.free_track_id();
+        let mut copy = self.tracks[place].with_new_id(new);
+        copy.put(&track::NAME, Some(name.to_string()));
+        self.tracks.insert(place + 1, copy);
+        for scene in &mut self.scenes {
+            scene.copy_clip(id, new);
         }
-        for scene in self.scenes.iter_mut().flatten() {
-            scene.copy_clip(name, new);
-        }
+        Some(new)
     }
 
     /// Takes a track out with its clips: the first track that played through its instrument gets the instrument, the
     /// others play through that track's, the song's preview instrument forgets it, and every clip that grabbed from it
     /// grabs no more.
-    pub fn remove_track(&mut self, name: &str) {
-        self.hand_over_instrument(name);
-        if let Some(tracks) = self.tracks.as_mut() {
-            tracks.retain(|(each, _)| each != name);
-        }
-        if self.own(&PREVIEW_INSTRUMENT).as_deref() == Some(name) {
+    pub fn remove_track(&mut self, id: TrackId) {
+        self.hand_over_instrument(id);
+        self.tracks.retain(|track| track.id() != id);
+        if self.own(&PREVIEW_INSTRUMENT) == Some(id) {
             self.unset(&PREVIEW_INSTRUMENT);
         }
-        for scene in self.scenes.iter_mut().flatten() {
-            scene.forget_track(name);
+        for scene in &mut self.scenes {
+            scene.forget_track(id);
         }
     }
 
     /// Gives the instrument of a track about to go to the first track that plays through it, and has the others that do
     /// play through that track's.
-    fn hand_over_instrument(&mut self, name: &str) {
-        let Some(tracks) = self.tracks.as_mut() else {
+    fn hand_over_instrument(&mut self, id: TrackId) {
+        let Some(instrument) = self.track(id).map(|track| track.own_instrument().clone()) else {
             return;
         };
-        let leaving = tracks.iter().find(|(each, _)| each == name);
-        let Some(instrument) = leaving.map(|(_, track)| track.own_instrument().clone()) else {
+        let mut users =
+            self.tracks.iter_mut().filter(|track| track.own_instrument().other_track() == Some(id));
+        let Some(heir) = users.next() else {
             return;
         };
-        let mut users = tracks
-            .iter_mut()
-            .filter(|(_, track)| track.own_instrument().other_track().as_deref() == Some(name));
-        let Some((heir, heirs_track)) = users.next() else {
-            return;
-        };
-        heirs_track.set_instrument(instrument);
-        let heir = heir.clone();
-        for (_, track) in users {
-            track.instrument_mut().put(&TRACK, Some(heir.clone()));
+        heir.set_instrument(instrument);
+        let heir = heir.id();
+        for track in users {
+            track.instrument_mut().put(&TRACK, Some(heir));
         }
-    }
-
-    /// Renames a track, keeping its place: its clips in every scene keep their places under the new name, and every
-    /// setting of the song that names it follows.
-    pub(crate) fn rename_track(&mut self, old: &str, new: &str) -> Result<(), ValueError> {
-        if let Some(tracks) = self.tracks.as_mut() {
-            rename_named(tracks, old, new);
-        }
-        for scene in self.scenes.iter_mut().flatten() {
-            scene.rename_clip_track(old, new);
-        }
-        let rename = Rename { section: SetSectionWords::TRACKS, old, new };
-        self.follow_rename(&rename)
     }
 
     /// Stores the genre, as the program writes it, or nothing where it names no known genre; the subgenre stays only
@@ -726,17 +772,28 @@ impl Song {
         self.put(&SUBGENRE, subgenre.map(str::to_string));
     }
 
-    pub fn track(&self, name: &str) -> Option<&Track> {
-        self.tracks().iter().find(|(found, _)| found == name).map(|(_, track)| track)
+    pub fn track(&self, id: TrackId) -> Option<&Track> {
+        self.tracks.iter().find(|track| track.id() == id)
     }
 
-    /// The type of a track by its name; Normal where the song holds no such track.
-    pub fn track_type(&self, name: &str) -> TrackType {
-        self.track(name).map_or(TrackType::Normal, |track| track.get(&TRACK_TYPE))
+    /// A track's name as it is shown and chosen, by its id: its display name among the tracks' names; empty where the
+    /// song holds no such track.
+    pub fn track_name(&self, id: TrackId) -> String {
+        let Some(at) = self.tracks.iter().position(|track| track.id() == id) else {
+            return String::new();
+        };
+        let names: Vec<String> = self.tracks.iter().map(Track::name).collect();
+        display_name(&names, at)
     }
 
-    pub fn track_names(&self) -> Vec<&str> {
-        self.tracks().iter().map(|(name, _)| name.as_str()).collect()
+    /// A track's own name, by its id, which another track may share; empty where the song holds no such track.
+    pub fn track_own_name(&self, id: TrackId) -> String {
+        self.track(id).map(Track::name).unwrap_or_default()
+    }
+
+    /// The type of a track by its id; Normal where the song holds no such track.
+    pub fn track_type(&self, id: TrackId) -> TrackType {
+        self.track(id).map_or(TrackType::Normal, |track| track.get(&TRACK_TYPE))
     }
 }
 
@@ -744,7 +801,7 @@ impl Song {
     /// Whether the song plays in real time: whether any of its tracks plays through an instrument that can sound, one
     /// through FluidSynth or an outside MIDI device, or a built-in synth, whether or not the track has clips.
     pub fn plays_in_real_time(&self) -> bool {
-        self.track_names().iter().filter_map(|name| self.track(name)).any(|track| {
+        self.tracks.iter().any(|track| {
             self.instrument_of(track).is_some_and(|instrument| {
                 matches!(
                     instrument.get(&SOUND_ENGINE),
@@ -776,18 +833,18 @@ impl Song {
     pub fn instrument_of<'a>(&'a self, track: &'a Track) -> Option<&'a Instrument> {
         let own = track.own_instrument();
         match own.other_track() {
-            Some(other) => self.track(&other).map(Track::own_instrument),
+            Some(other) => self.track(other).map(Track::own_instrument),
             None => Some(own),
         }
     }
 
     /// The song's instruments, by track, without the tracks that play through another's.
-    pub(crate) fn sounding_instruments(&self) -> Vec<(&str, &Instrument)> {
+    pub(crate) fn sounding_instruments(&self) -> Vec<(TrackId, &Instrument)> {
         let mut found = Vec::new();
-        for (name, track) in self.tracks() {
+        for track in &self.tracks {
             let instrument = track.own_instrument();
             if instrument.get(&SOUND_ENGINE) != SoundEngine::OtherTrack {
-                found.push((name.as_str(), instrument));
+                found.push((track.id(), instrument));
             }
         }
         found
@@ -805,11 +862,11 @@ impl Song {
 
     /// The tracks whose instruments play into a submixer, counted from 1: the built-in synths that chose it, in the
     /// song's order.
-    pub fn tracks_in_submixer(&self, submixer: i64) -> Vec<&str> {
+    pub fn tracks_in_submixer(&self, submixer: i64) -> Vec<TrackId> {
         self.sounding_instruments()
             .into_iter()
             .filter(|(_, instrument)| instrument.plays_into(submixer))
-            .map(|(name, _)| name)
+            .map(|(id, _)| id)
             .collect()
     }
 
@@ -821,7 +878,7 @@ impl Song {
     /// where the song has no such track.
     pub fn change_instrument(
         &mut self,
-        track: &str,
+        track: TrackId,
         change: impl FnOnce(&mut Instrument) -> Result<(), ValueError>,
     ) -> Result<(), String> {
         let Some(held) = self.track(track) else {
@@ -838,7 +895,7 @@ impl Song {
         if engine != before && engine == SoundEngine::OtherTrack {
             let usable = self.tracks_to_use(track);
             let used = instrument.own(&TRACK).filter(|used| usable.contains(used));
-            let first = usable.first().cloned().ok_or(errors::ERR_NO_OTHER_INSTRUMENT)?;
+            let first = usable.first().copied().ok_or(errors::ERR_NO_OTHER_INSTRUMENT)?;
             instrument.put(&TRACK, Some(used.unwrap_or(first)));
         }
         if let Some(changed) = self.track_mut(track) {
@@ -848,7 +905,7 @@ impl Song {
     }
 
     /// Why a track's instrument may not newly take an engine, where it may not.
-    fn refuse_engine(&self, track: &str, engine: SoundEngine) -> Result<(), String> {
+    fn refuse_engine(&self, track: TrackId, engine: SoundEngine) -> Result<(), String> {
         if engine == SoundEngine::Fluidsynth && !self.can_play_fluidsynth(track) {
             let most = [(fill::MOST, MOST_FLUIDSYNTH_TRACKS.into())];
             return Err(named(errors::ERR_FLUIDSYNTH_TRACKS_FULL, &most));
@@ -856,35 +913,37 @@ impl Song {
         if engine != SoundEngine::OtherTrack {
             return Ok(());
         }
-        let uses_this =
-            |name: &&str| *name != track && self.instrument_owner(name).as_deref() == Some(track);
-        match self.track_names().into_iter().find(uses_this) {
-            Some(user) => {
-                Err(named(errors::ERR_INSTRUMENT_USED_BY_TRACK, &[(fill::NAME, user.into())]))
-            }
+        let uses_this = |other: &&Track| {
+            other.id() != track && self.instrument_owner(other.id()) == Some(track)
+        };
+        match self.tracks.iter().find(uses_this) {
+            Some(user) => Err(named(
+                errors::ERR_INSTRUMENT_USED_BY_TRACK,
+                &[(fill::NAME, user.name().into())],
+            )),
             None => Ok(()),
         }
     }
 
     /// The other tracks of the song whose instruments a track may use, in the song's order.
-    pub(crate) fn tracks_to_use(&self, track: &str) -> Vec<String> {
-        let mut names = Vec::new();
+    pub(crate) fn tracks_to_use(&self, track: TrackId) -> Vec<TrackId> {
+        let mut usable = Vec::new();
         for (other, _) in self.sounding_instruments() {
             if other != track && self.can_use_instrument(track, other) {
-                names.push(other.to_string());
+                usable.push(other);
             }
         }
-        names
+        usable
     }
 
     /// The track whose instrument a track plays through, itself or another.
-    pub fn instrument_owner(&self, track: &str) -> Option<String> {
+    pub fn instrument_owner(&self, track: TrackId) -> Option<TrackId> {
         let own = self.track(track)?.own_instrument();
-        Some(own.other_track().unwrap_or_else(|| track.to_string()))
+        Some(own.other_track().unwrap_or(track))
     }
 
-    /// The instrument that a track, by its name, plays through.
-    pub fn track_instrument<'a>(&'a self, track: &str) -> Option<&'a Instrument> {
+    /// The instrument that a track, by its id, plays through.
+    pub fn track_instrument(&self, track: TrackId) -> Option<&Instrument> {
         self.instrument_of(self.track(track)?)
     }
 }

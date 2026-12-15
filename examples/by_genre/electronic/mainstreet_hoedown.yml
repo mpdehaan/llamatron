@@ -147,110 +147,96 @@ songs:
     genre: Electronic
 
     tracks:
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
-      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: block, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: lead, instrument: { sound_engine: built_in, sound: { volume: 32, oscillators: { type: asheville, osc1_range: 8, osc1_wave: square, osc1_mix: 75, osc2_range: 8, osc2_wave: saw, osc2_tune: 6, osc2_mix: 55, osc3_on: false }, envelopes: [{ type: adsr, attack: 2, decay: 250, sustain: 60, release: 120 }, { type: adsr, attack: 0, decay: 300, sustain: 20, release: 150 }], filter: { type: ladder, cutoff: 2200, resonance: 25, env_amount: 35, key_track: 50 }, amp: { type: transistor, response: 10 } } } }
-      - { name: harmony, instrument: { sound_engine: fluidsynth, gm_sound: 83 } }
-      - { name: harpsichord, instrument: { sound_engine: fluidsynth, gm_sound: 7 } }
-      - { name: bass, instrument: { sound_engine: built_in, sound: { volume: 36, oscillators: { type: asheville, osc1_range: 16, osc1_wave: saw, osc1_mix: 80, osc2_range: 16, osc2_wave: square, osc2_tune: -4, osc2_mix: 50, osc3_on: false }, envelopes: [{ type: adsr, attack: 1, decay: 200, sustain: 70, release: 60 }, { type: adsr, attack: 0, decay: 180, sustain: 10, release: 80 }], filter: { type: ladder, cutoff: 900, resonance: 15, env_amount: 40, key_track: 30 } } } }
+      - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: snare, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: block, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 4, name: lead, instrument: { sound_engine: built_in, sound: { volume: 32, oscillators: { type: asheville, osc1_range: 8, osc1_wave: square, osc1_mix: 75, osc2_range: 8, osc2_wave: saw, osc2_tune: 6, osc2_mix: 55, osc3_on: false }, envelopes: [{ type: adsr, attack: 2, decay: 250, sustain: 60, release: 120 }, { type: adsr, attack: 0, decay: 300, sustain: 20, release: 150 }], filter: { type: ladder, cutoff: 2200, resonance: 25, env_amount: 35, key_track: 50 }, amp: { type: transistor, response: 10 } } } }
+      - { id: 5, name: harmony, instrument: { sound_engine: fluidsynth, gm_sound: 83 } }
+      - { id: 6, name: harpsichord, instrument: { sound_engine: fluidsynth, gm_sound: 7 } }
+      - { id: 7, name: bass, instrument: { sound_engine: built_in, sound: { volume: 36, oscillators: { type: asheville, osc1_range: 16, osc1_wave: saw, osc1_mix: 80, osc2_range: 16, osc2_wave: square, osc2_tune: -4, osc2_mix: 50, osc3_on: false }, envelopes: [{ type: adsr, attack: 1, decay: 200, sustain: 70, release: 60 }, { type: adsr, attack: 0, decay: 180, sustain: 10, release: 80 }], filter: { type: ladder, cutoff: 900, resonance: 15, env_amount: 40, key_track: 30 } } } }
 
     scenes:
-      - name: intro
-        clips:
-          - { track: kick, pattern: kick, repeat: 4 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: block, pattern: block, loop: true }
-          - { track: bass, pattern: oom, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }
-          - { track: harpsichord, pattern: chick, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }
-      - name: tune
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: block, pattern: block, loop: true }
-          - { track: bass, pattern: oom, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }
-          - { track: harpsichord, pattern: chick, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }
-          - { track: lead, pattern: a tune, loop: true }
-      - name: tune in thirds
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: block, pattern: block, loop: true }
-          - { track: bass, pattern: oom, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }
-          - { track: harpsichord, pattern: chick, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }
-          - { track: lead, pattern: a tune, loop: true }
-          - { track: harmony, pattern: a third, loop: true }
-      - name: sequence
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: block, pattern: block, loop: true }
-          - { track: bass, pattern: oom, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1, 4, 2, 5, 1] } } }
-          - { track: harpsichord, pattern: figure, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1, 4, 2, 5, 1] } } }
-          - { track: lead, pattern: sequence, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1, 4, 2, 5, 1] } } }
-      - name: tune 2
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: block, pattern: block, loop: true }
-          - { track: bass, pattern: oom, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }
-          - { track: harpsichord, pattern: figure, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }
-          - { track: lead, pattern: a tune, loop: true }
-      - name: middle
-        scale: A Major
-        clips:
-          - { track: bass, pattern: oom, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 3, 4, 1, 4, 5] } } }
-          - { track: harpsichord, pattern: figure, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 3, 4, 1, 4, 5] } } }
-          - { track: harmony, pattern: c tune, loop: true }
-          - { track: block, pattern: block, loop: true }
-      - name: sequence in thirds
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: block, pattern: block, loop: true }
-          - { track: bass, pattern: oom, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1, 4, 2, 5, 1] } } }
-          - { track: harpsichord, pattern: figure, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1, 4, 2, 5, 1] } } }
-          - { track: lead, pattern: sequence, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1, 4, 2, 5, 1] } } }
-          - { track: harmony, pattern: sequence third, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1, 4, 2, 5, 1] } } }
-      - name: harpsichord alone
-        clips:
-          - { track: harpsichord, pattern: figure, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }
-          - { track: bass, pattern: oom, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }
-          - { track: block, pattern: block, loop: true }
-      - name: tune 3
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: block, pattern: block, loop: true }
-          - { track: bass, pattern: oom, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }
-          - { track: harpsichord, pattern: chick, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }
-          - { track: lead, pattern: a tune, loop: true }
-          - { track: harmony, pattern: a third, loop: true }
-      - name: a step higher
-        scale: E Major
-        clips:
-          - { track: kick, pattern: kick, repeat: 16 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: block, pattern: block, loop: true }
-          - { track: bass, pattern: oom, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }
-          - { track: harpsichord, pattern: figure, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }
-          - { track: lead, pattern: a tune, loop: true }
-          - { track: harmony, pattern: a third, loop: true }
-      - name: last sequence
-        scale: E Major
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: block, pattern: block, loop: true }
-          - { track: bass, pattern: oom, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1, 4, 2, 5, 1] } } }
-          - { track: harpsichord, pattern: figure, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1, 4, 2, 5, 1] } } }
-          - { track: lead, pattern: sequence, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1, 4, 2, 5, 1] } } }
-          - { track: harmony, pattern: sequence third, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1, 4, 2, 5, 1] } } }
-      - name: ending
-        scale: E Major
-        clips:
-          - { track: kick, pattern: kick, repeat: 4 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: block, pattern: block, loop: true }
-          - { track: bass, pattern: oom, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }
-          - { track: harpsichord, pattern: chick, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }
+      - { id: 1, name: intro }
+      - { id: 2, name: tune }
+      - { id: 3, name: tune in thirds }
+      - { id: 4, name: sequence }
+      - { id: 5, name: tune 2 }
+      - { id: 6, name: middle, scale: A Major }
+      - { id: 7, name: sequence in thirds }
+      - { id: 8, name: harpsichord alone }
+      - { id: 9, name: tune 3 }
+      - { id: 10, name: a step higher, scale: E Major }
+      - { id: 11, name: last sequence, scale: E Major }
+      - { id: 12, name: ending, scale: E Major }
+
+    clips:
+      - [1, 1, { pattern: kick, repeat: 4 }]
+      - [1, 2, { pattern: snare, loop: true }]
+      - [1, 3, { pattern: block, loop: true }]
+      - [1, 7, { pattern: oom, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }]
+      - [1, 6, { pattern: chick, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }]
+      - [2, 1, { pattern: kick, repeat: 8 }]
+      - [2, 2, { pattern: snare, loop: true }]
+      - [2, 3, { pattern: block, loop: true }]
+      - [2, 7, { pattern: oom, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }]
+      - [2, 6, { pattern: chick, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }]
+      - [2, 4, { pattern: a tune, loop: true }]
+      - [3, 1, { pattern: kick, repeat: 8 }]
+      - [3, 2, { pattern: snare, loop: true }]
+      - [3, 3, { pattern: block, loop: true }]
+      - [3, 7, { pattern: oom, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }]
+      - [3, 6, { pattern: chick, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }]
+      - [3, 4, { pattern: a tune, loop: true }]
+      - [3, 5, { pattern: a third, loop: true }]
+      - [4, 1, { pattern: kick, repeat: 8 }]
+      - [4, 2, { pattern: snare, loop: true }]
+      - [4, 3, { pattern: block, loop: true }]
+      - [4, 7, { pattern: oom, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1, 4, 2, 5, 1] } } }]
+      - [4, 6, { pattern: figure, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1, 4, 2, 5, 1] } } }]
+      - [4, 4, { pattern: sequence, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1, 4, 2, 5, 1] } } }]
+      - [5, 1, { pattern: kick, repeat: 8 }]
+      - [5, 2, { pattern: snare, loop: true }]
+      - [5, 3, { pattern: block, loop: true }]
+      - [5, 7, { pattern: oom, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }]
+      - [5, 6, { pattern: figure, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }]
+      - [5, 4, { pattern: a tune, loop: true }]
+      - [6, 7, { pattern: oom, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 3, 4, 1, 4, 5] } } }]
+      - [6, 6, { pattern: figure, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 3, 4, 1, 4, 5] } } }]
+      - [6, 5, { pattern: c tune, loop: true }]
+      - [6, 3, { pattern: block, loop: true }]
+      - [7, 1, { pattern: kick, repeat: 8 }]
+      - [7, 2, { pattern: snare, loop: true }]
+      - [7, 3, { pattern: block, loop: true }]
+      - [7, 7, { pattern: oom, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1, 4, 2, 5, 1] } } }]
+      - [7, 6, { pattern: figure, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1, 4, 2, 5, 1] } } }]
+      - [7, 4, { pattern: sequence, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1, 4, 2, 5, 1] } } }]
+      - [7, 5, { pattern: sequence third, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1, 4, 2, 5, 1] } } }]
+      - [8, 6, { pattern: figure, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }]
+      - [8, 7, { pattern: oom, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }]
+      - [8, 3, { pattern: block, loop: true }]
+      - [9, 1, { pattern: kick, repeat: 8 }]
+      - [9, 2, { pattern: snare, loop: true }]
+      - [9, 3, { pattern: block, loop: true }]
+      - [9, 7, { pattern: oom, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }]
+      - [9, 6, { pattern: chick, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }]
+      - [9, 4, { pattern: a tune, loop: true }]
+      - [9, 5, { pattern: a third, loop: true }]
+      - [10, 1, { pattern: kick, repeat: 16 }]
+      - [10, 2, { pattern: snare, loop: true }]
+      - [10, 3, { pattern: block, loop: true }]
+      - [10, 7, { pattern: oom, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }]
+      - [10, 6, { pattern: figure, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }]
+      - [10, 4, { pattern: a tune, loop: true }]
+      - [10, 5, { pattern: a third, loop: true }]
+      - [11, 1, { pattern: kick, repeat: 8 }]
+      - [11, 2, { pattern: snare, loop: true }]
+      - [11, 3, { pattern: block, loop: true }]
+      - [11, 7, { pattern: oom, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1, 4, 2, 5, 1] } } }]
+      - [11, 6, { pattern: figure, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1, 4, 2, 5, 1] } } }]
+      - [11, 4, { pattern: sequence, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1, 4, 2, 5, 1] } } }]
+      - [11, 5, { pattern: sequence third, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1, 4, 2, 5, 1] } } }]
+      - [12, 1, { pattern: kick, repeat: 4 }]
+      - [12, 2, { pattern: snare, loop: true }]
+      - [12, 3, { pattern: block, loop: true }]
+      - [12, 7, { pattern: oom, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }]
+      - [12, 6, { pattern: chick, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 4, 5, 1] } } }]

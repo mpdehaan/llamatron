@@ -103,48 +103,42 @@ songs:
     genre: Blues
 
     tracks:
-      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 67 } }
-      - { name: pedals, groove: 8th swing 58, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
-      - { name: pads, groove: swing 62, instrument: { sound_engine: fluidsynth, gm_sound: 17 } }
-      - { name: drums, track_type: drum, groove: false, instrument: { sound_engine: fluidsynth } }
-      - { name: hats, track_type: drum, instrument: { sound_engine: other_track, track: drums } }
+      - { id: 1, name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 67 } }
+      - { id: 2, name: pedals, groove: 8th swing 58, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
+      - { id: 3, name: pads, groove: swing 62, instrument: { sound_engine: fluidsynth, gm_sound: 17 } }
+      - { id: 4, name: drums, track_type: drum, groove: false, instrument: { sound_engine: fluidsynth } }
+      - { id: 5, name: hats, track_type: drum, instrument: { sound_engine: other_track, track: 4 } }
 
     scenes:
-      - name: The shuffle
-        clips:
-          - { track: lead, pattern: lick }
-          - { track: pedals, pattern: pedals }
-          - { track: pads, pattern: changes, built_in: { arp: { enabled: true, step: 1/16, order: up, octave_range: 2 } } }
-          - { track: drums, pattern: kick_snare, loop: true }
-          - { track: hats, pattern: hats, loop: true }
-      - name: Straight
-        groove: false
-        clips:
-          - { track: lead, pattern: lick }
-          - { track: pedals, pattern: pedals }
-          - { track: pads, pattern: changes, built_in: { arp: { enabled: true, step: 1/16, order: up, octave_range: 2 } } }
-          - { track: drums, pattern: kick_snare, loop: true }
-          - { track: hats, pattern: hats, loop: true }
-      - name: Behind the beat
-        groove: behind the beat
-        clips:
-          - { track: lead, pattern: lick }
-          - { track: pedals, pattern: pedals }
-          - { track: pads, pattern: changes, built_in: { arp: { enabled: true, step: 1/16, order: up, octave_range: 2 } } }
-          - { track: drums, pattern: kick_snare, loop: true }
-          - { track: hats, pattern: hats, loop: true }
-      - name: Hard shuffle
-        groove: hard shuffle
-        clips:
-          - { track: lead, pattern: lick }
-          - { track: pedals, pattern: pedals }
-          - { track: pads, pattern: changes, built_in: { arp: { enabled: true, step: 1/16, order: up, octave_range: 2 } } }
-          - { track: drums, pattern: kick_snare, loop: true }
-          - { track: hats, pattern: hats, loop: true }
-      - name: Bubbling pads
-        clips:
-          - { track: lead, pattern: lick }
-          - { track: pedals, pattern: pedals }
-          - { track: pads, pattern: changes, built_in: { arp: { enabled: true, step: 1/16, order: up, octave_range: 2 } } }
-          - { track: drums, pattern: kick_snare, loop: true }
-          - { track: hats, pattern: hats, loop: true }
+      - { id: 1, name: The shuffle }
+      - { id: 2, name: Straight, groove: false }
+      - { id: 3, name: Behind the beat, groove: behind the beat }
+      - { id: 4, name: Hard shuffle, groove: hard shuffle }
+      - { id: 5, name: Bubbling pads }
+
+    clips:
+      - [1, 1, { pattern: lick }]
+      - [1, 2, { pattern: pedals }]
+      - [1, 3, { pattern: changes, built_in: { arp: { enabled: true, step: 1/16, order: up, octave_range: 2 } } }]
+      - [1, 4, { pattern: kick_snare, loop: true }]
+      - [1, 5, { pattern: hats, loop: true }]
+      - [2, 1, { pattern: lick }]
+      - [2, 2, { pattern: pedals }]
+      - [2, 3, { pattern: changes, built_in: { arp: { enabled: true, step: 1/16, order: up, octave_range: 2 } } }]
+      - [2, 4, { pattern: kick_snare, loop: true }]
+      - [2, 5, { pattern: hats, loop: true }]
+      - [3, 1, { pattern: lick }]
+      - [3, 2, { pattern: pedals }]
+      - [3, 3, { pattern: changes, built_in: { arp: { enabled: true, step: 1/16, order: up, octave_range: 2 } } }]
+      - [3, 4, { pattern: kick_snare, loop: true }]
+      - [3, 5, { pattern: hats, loop: true }]
+      - [4, 1, { pattern: lick }]
+      - [4, 2, { pattern: pedals }]
+      - [4, 3, { pattern: changes, built_in: { arp: { enabled: true, step: 1/16, order: up, octave_range: 2 } } }]
+      - [4, 4, { pattern: kick_snare, loop: true }]
+      - [4, 5, { pattern: hats, loop: true }]
+      - [5, 1, { pattern: lick }]
+      - [5, 2, { pattern: pedals }]
+      - [5, 3, { pattern: changes, built_in: { arp: { enabled: true, step: 1/16, order: up, octave_range: 2 } } }]
+      - [5, 4, { pattern: kick_snare, loop: true }]
+      - [5, 5, { pattern: hats, loop: true }]

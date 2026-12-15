@@ -341,17 +341,24 @@ impl UiWindow {
         self.confirm(UiConfirmation::typing(&title, text, name).in_area(area));
     }
 
-    /// Rename what the page shows: a scene by its name setting, a track, a song, a scale or a pattern as an item of its
-    /// section,
-    /// every page open following it; refused where the name is empty or another's, nothing for the name it has.
+    /// Rename what the page shows: a scene by its name setting, a track by its id, a song, a scale or a pattern as an
+    /// item of its section, every page open following it; refused where the name is one its setting refuses or, for a
+    /// song, a scale or a pattern, another's; nothing for the name it has.
     fn rename(&mut self, new: &str) -> Result<(), Refused> {
+        let song = self.session.document.song();
         match self.trail.top().address.clone() {
-            UiPageAddress::Scene { scene } if scene != new => {
-                let index = self.scene_index(&scene).ok_or_else(|| Refused::said(scene.clone()))?;
-                self.store_scene_name(index, new)?;
-                let renamed = self.session.document.song().scene_name(index);
-                self.trail.top_mut().address = UiPageAddress::Scene { scene: renamed };
-                Ok(())
+            UiPageAddress::Scene { scene } => {
+                let Some(index) = song.scene_index(scene) else { return Ok(()) };
+                if song.scene_own_name(index) == new {
+                    return Ok(());
+                }
+                self.store_scene_name(index, new)
+            }
+            UiPageAddress::Track { track } => {
+                if song.track_own_name(track) == new {
+                    return Ok(());
+                }
+                self.session.document.rename_track(track, new).map_err(Refused::said)
             }
             address => {
                 let Some((section, old)) =
@@ -376,7 +383,6 @@ fn renamed_item(address: &UiPageAddress, document: &Document) -> Option<(&'stati
         UiPageAddress::SetFile => {
             Some((SetSectionWords::SONGS, document.current_song_name().to_string()))
         }
-        UiPageAddress::Track { track } => Some((SetSectionWords::TRACKS, track.clone())),
         UiPageAddress::Item { mode: UiModeId::Scales, name } => {
             Some((SetSectionWords::SCALES, name.clone()))
         }

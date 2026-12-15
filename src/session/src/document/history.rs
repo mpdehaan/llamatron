@@ -14,6 +14,7 @@ use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
 use llamatron_model::objects::setlist::{self, Setlist};
 use llamatron_model::objects::song::{self, Song};
+use llamatron_model::objects::track::Track;
 use llamatron_strings::messages;
 use llamatron_strings::utils::pairs::lookup;
 
@@ -120,6 +121,13 @@ fn changed_word(section: &str) -> String {
     word.to_string()
 }
 
+/// The name of the first track, of either list, that the other holds differently or not at all.
+fn differing_track(before: &[Track], after: &[Track]) -> Option<String> {
+    let found = |tracks: &[Track], id| tracks.iter().find(|track| track.id() == id).cloned();
+    let differs = |track: &&Track| found(before, track.id()) != found(after, track.id());
+    before.iter().chain(after).find(differs).map(Track::name)
+}
+
 /// The first name whose item differs between two lists of named items: changed, added or taken out.
 fn differing_name<T: PartialEq>(before: &[(String, T)], after: &[(String, T)]) -> Option<String> {
     before
@@ -162,7 +170,7 @@ fn song_change(leaving: Option<&Song>, arriving: Option<&Song>) -> String {
     if let Some(name) = differing_name(leaving.draws(), arriving.draws()) {
         return changed_named(file_format::SetSectionWords::DRAWS, &name);
     }
-    if let Some(name) = differing_name(leaving.tracks(), arriving.tracks()) {
+    if let Some(name) = differing_track(leaving.tracks(), arriving.tracks()) {
         return changed_named(file_format::SetSectionWords::TRACKS, &name);
     }
     let (before, after) = (leaving.scenes(), arriving.scenes());
@@ -254,10 +262,9 @@ pub(crate) fn renamed_items(leaving: &Snapshot, arriving: &Snapshot) -> Renames 
     let before = leaving.set.song(&arriving.song);
     let after = arriving.set.song(&arriving.song);
     if let (Some(before), Some(after)) = (before, after) {
-        let section = file_format::SetSectionWords::TRACKS;
-        add_renames(&mut renames, section, before.tracks(), after.tracks());
         renames.moved_scenes = moved_scenes(before.scenes(), after.scenes());
     }
+
     renames
 }
 

@@ -166,10 +166,9 @@ fn the_roll_fills_the_lines_the_glass_has() {
 #[test]
 fn the_roll_chosen_puts_the_cursor_on_the_patterns_first_note() {
     let document = Document::new_set().expect("a new set");
-    let track =
-        document.song().shown_tracks().first().map(|(name, _)| name.clone()).unwrap_or_default();
+    let track = document.song().shown_tracks().first().map(|track| track.id()).unwrap_or_default();
     let name =
-        document.patterns_for_track(&track).into_iter().next().expect("the first track's pattern");
+        document.patterns_for_track(track).into_iter().next().expect("the first track's pattern");
     let mut window = UiWindow::new(SetSession::new(document));
     assert!(window.open(UiPageAddress::pattern(&name)));
     window.give_keys(UiKeyRegion::Page);

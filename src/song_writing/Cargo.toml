@@ -25,5 +25,8 @@ llamatron-model = { path = "../model" }
 llamatron-music-theory = { path = "../music_theory" }
 llamatron-synthesis = { path = "../synthesis" }
 
+[dev-dependencies]
+llamatron-model = { path = "../model", features = ["testing"] }
+
 [lints]
 workspace = true

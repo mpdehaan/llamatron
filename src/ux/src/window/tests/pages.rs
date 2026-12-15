@@ -6,6 +6,7 @@
 
 use llamatron_model::objects::choices::time_lengths::LONGEST_BARS;
 use llamatron_model::objects::generators::{accompaniment, musician, timing};
+use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::{
@@ -19,6 +20,7 @@ use llamatron_strings::text::window::{
     MSG_WINDOW_ALL_PATTERNS, MSG_WINDOW_NOT_BUILT, MSG_WINDOW_UNGROUPED_PATTERNS,
 };
 
+use crate::description::arrange::UiArrangeDescription;
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::UiModeId;
@@ -53,9 +55,9 @@ fn the_arrows_move_over_arranges_headers_and_cells_and_stop_at_every_edge() {
         "the gear tops the scenes"
     );
     reader.press(Key::Down);
-    assert_eq!(reader.cursor(), Some(UiCursorPlace::SceneHeader(first_scene.to_string())));
+    assert_eq!(reader.cursor(), reader.scene_header(first_scene));
     reader.press(Key::Right);
-    let first_header = Some(UiCursorPlace::TrackHeader(first_track.to_string()));
+    let first_header = reader.track_header(first_track);
     assert_eq!(press_to_edge(&mut reader, Key::Up), first_header);
     assert_eq!(press_to_edge(&mut reader, Key::Left), Some(UiCursorPlace::Corner));
     let drums_plus = Some(UiCursorPlace::AddTrack { is_drums: true });
@@ -63,11 +65,10 @@ fn the_arrows_move_over_arranges_headers_and_cells_and_stop_at_every_edge() {
     assert_eq!(press_to_edge(&mut reader, Key::Down), drums_plus);
     let last_track = "drums";
     reader.press(Key::Left);
-    assert_eq!(reader.cursor(), Some(UiCursorPlace::TrackHeader(last_track.to_string())));
+    assert_eq!(reader.cursor(), reader.track_header(last_track));
     let last_scene = "ending";
-    let corner_cell =
-        UiCursorPlace::Clip { track: last_track.to_string(), scene: last_scene.to_string() };
-    assert_eq!(press_to_edge(&mut reader, Key::Down), Some(corner_cell));
+    let corner_cell = reader.cell(last_track, last_scene);
+    assert_eq!(press_to_edge(&mut reader, Key::Down), corner_cell);
     press_to_edge(&mut reader, Key::Left);
     assert_eq!(press_to_edge(&mut reader, Key::Down), Some(UiCursorPlace::AddScene));
     assert_eq!(press_to_edge(&mut reader, Key::Right), Some(UiCursorPlace::AddScene));
@@ -156,24 +157,36 @@ fn enter_or_a_double_click_on_a_clip_opens_its_page_and_on_an_empty_cell_asks_it
     assert!(reader.details().is_some());
 }
 
-/// The names a page must show of its object: the set's own page by its caption, an item by the name its mode's list
-/// shows it by.
-fn names_of(address: &UiPageAddress) -> Vec<&str> {
-    match address {
-        UiPageAddress::Track { track } => vec![track],
-        UiPageAddress::Scene { scene } => vec![scene],
-        UiPageAddress::Clip { track, scene } => vec![track, scene],
-        UiPageAddress::SetFile => vec![SET_PAGE],
-        UiPageAddress::Item { mode, name } => vec![mode.label(name)],
+/// The names a page must show of its object: a track or a scene by the name Arrange shows it by, the set's own page by
+/// its caption, an item by the name its mode's list shows it by.
+fn names_of(address: &UiPageAddress, arrange: &UiArrangeDescription) -> Vec<String> {
+    let track = |id: TrackId| {
+        arrange.tracks().find(|header| header.id == id).map(|header| header.name.clone())
+    };
+    let scene = |id: SceneId| {
+        arrange.scenes.iter().find(|row| row.header.id == id).map(|row| row.header.name.clone())
+    };
+    let names = match address {
+        UiPageAddress::Track { track: id } => vec![track(*id)],
+        UiPageAddress::Scene { scene: id } => vec![scene(*id)],
+        UiPageAddress::Clip { track: on, scene: at } => vec![track(*on), scene(*at)],
+        UiPageAddress::SetFile => vec![Some(SET_PAGE.to_string())],
+        UiPageAddress::Item { mode, name } => vec![Some(mode.label(name).to_string())],
         UiPageAddress::Arrange | UiPageAddress::StressTable => Vec::new(),
-    }
+    };
+    names.into_iter().map(|name| name.unwrap_or_else(|| format!("{address:?}"))).collect()
 }
 
-/// What is wrong with the page a reader shows for an address: it is not that object's, or it does not name it, or its
-/// cursor is not on its tab or its first field.
-fn page_problems(reader: &UiDescriptionReader, address: &UiPageAddress) -> Vec<String> {
+/// What is wrong with the page a reader shows for an address: it is not that object's, or it does not name it as
+/// Arrange shows it, or its cursor is not on its tab or its first field.
+fn page_problems(
+    reader: &UiDescriptionReader,
+    address: &UiPageAddress,
+    arrange: &UiArrangeDescription,
+) -> Vec<String> {
     let shown = reader.details_text();
-    let missing = names_of(address).into_iter().filter(|name| !shown.contains(name));
+    let names = names_of(address, arrange);
+    let missing = names.iter().filter(|name| !shown.contains(name.as_str()));
     let mut problems: Vec<String> =
         missing.map(|name| format!("{address:?} does not show {name}")).collect();
     let Some(details) = reader.details() else {
@@ -217,23 +230,17 @@ fn every_track_scene_and_clip_of_arrange_opens_its_own_page_showing_its_name() {
     };
     let mut problems = Vec::new();
     for (_, place) in arrange.places() {
-        let (address, is_clicked) = match &place {
-            UiCursorPlace::TrackHeader(track) => (
-                UiPageAddress::Track { track: track.clone() },
-                reader.click(track, UiClickCount::Double),
-            ),
-            UiCursorPlace::SceneHeader(scene) => (
-                UiPageAddress::Scene { scene: scene.clone() },
-                reader.click(scene, UiClickCount::Double),
-            ),
+        let address = match place {
+            UiCursorPlace::TrackHeader(track) => UiPageAddress::Track { track },
+            UiCursorPlace::SceneHeader(scene) => UiPageAddress::Scene { scene },
             UiCursorPlace::Clip { track, scene } if arrange.clip_at(track, scene).is_some() => {
-                let address = UiPageAddress::Clip { track: track.clone(), scene: scene.clone() };
-                (address, reader.click_cell(track, scene, UiClickCount::Double))
+                UiPageAddress::Clip { track, scene }
             }
             _ => continue,
         };
+        let is_clicked = reader.click_place(&place, UiClickCount::Double);
         assert!(is_clicked, "{address:?}");
-        problems.extend(page_problems(&reader, &address));
+        problems.extend(page_problems(&reader, &address, &arrange));
         reader.press(Key::Escape);
     }
     assert!(problems.is_empty(), "{problems:#?}");
@@ -242,6 +249,9 @@ fn every_track_scene_and_clip_of_arrange_opens_its_own_page_showing_its_name() {
 #[test]
 fn every_row_of_every_sidebar_mode_opens_its_page_on_enter_on_its_first_field() {
     let mut reader = UiDescriptionReader::new();
+    let Some(UiPageDescription::Arrange(arrange)) = reader.page().cloned() else {
+        panic!("the window starts on Arrange");
+    };
     let modes: Vec<(UiModeId, String)> = reader
         .sidebar()
         .map(|sidebar| sidebar.modes.iter().map(|mode| (mode.id, mode.title.clone())).collect())
@@ -259,7 +269,7 @@ fn every_row_of_every_sidebar_mode_opens_its_page_on_enter_on_its_first_field() 
             let address = UiPageAddress::Item { mode, name: row.name().to_string() };
             reader.click(row.name(), UiClickCount::Single);
             reader.press(Key::Enter);
-            problems.extend(page_problems(&reader, &address));
+            problems.extend(page_problems(&reader, &address, &arrange));
             reader.press(Key::Escape);
             reader.click_mode(&title);
         }

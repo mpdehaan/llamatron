@@ -129,96 +129,88 @@ songs:
     genre: Soundtrack
 
     tracks:
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
-      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: hat, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: clap, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 39 } }
-      - { name: brass, instrument: { sound_engine: fluidsynth, gm_sound: 63 } }
-      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 82 } }
-      - { name: marimba, instrument: { sound_engine: fluidsynth, gm_sound: 13 } }
-      - { name: bells, instrument: { sound_engine: fluidsynth, gm_sound: 99 } }
+      - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: snare, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: hat, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 4, name: clap, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 5, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 39 } }
+      - { id: 6, name: brass, instrument: { sound_engine: fluidsynth, gm_sound: 63 } }
+      - { id: 7, name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 82 } }
+      - { id: 8, name: marimba, instrument: { sound_engine: fluidsynth, gm_sound: 13 } }
+      - { id: 9, name: bells, instrument: { sound_engine: fluidsynth, gm_sound: 99 } }
 
     scenes:
-      - name: hook alone
-        clips:
-          - { track: lead, pattern: hook }
-      - name: drums
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: clap, pattern: clap, loop: true }
-          - { track: lead, pattern: hook, loop: true }
-      - name: bass
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: clap, pattern: clap, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }
-          - { track: lead, pattern: hook, loop: true }
-      - name: second part
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: clap, pattern: clap, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 1, 4, 5], qualities: [~, ~, ~, M] } } }
-          - { track: brass, pattern: stab, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 1, 4, 5], qualities: [~, ~, ~, M] } } }
-          - { track: marimba, pattern: second, loop: true }
-      - name: hook
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: clap, pattern: clap, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }
-          - { track: brass, pattern: stab, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }
-          - { track: lead, pattern: hook, loop: true }
-      - name: bells
-        clips:
-          - { track: kick, pattern: kick, repeat: 16 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: clap, pattern: clap, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }
-          - { track: brass, pattern: stab, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }
-          - { track: bells, pattern: bells, loop: true }
-          - { track: marimba, pattern: second, loop: true }
-      - name: hook 2
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: clap, pattern: clap, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }
-          - { track: brass, pattern: stab, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }
-          - { track: lead, pattern: hook, loop: true }
-      - name: break
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: clap, pattern: clap, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }
-      - name: second part 2
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: clap, pattern: clap, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 1, 4, 5], qualities: [~, ~, ~, M] } } }
-          - { track: brass, pattern: stab, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 1, 4, 5], qualities: [~, ~, ~, M] } } }
-          - { track: marimba, pattern: second, loop: true }
-          - { track: bells, pattern: second, loop: true }
-      - name: last hook
-        clips:
-          - { track: kick, pattern: kick, repeat: 12 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: clap, pattern: clap, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }
-          - { track: brass, pattern: stab, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }
-          - { track: lead, pattern: hook, loop: true }
-          - { track: bells, pattern: bells, loop: true }
+      - { id: 1, name: hook alone }
+      - { id: 2, name: drums }
+      - { id: 3, name: bass }
+      - { id: 4, name: second part }
+      - { id: 5, name: hook }
+      - { id: 6, name: bells }
+      - { id: 7, name: hook 2 }
+      - { id: 8, name: break }
+      - { id: 9, name: second part 2 }
+      - { id: 10, name: last hook }
+
+    clips:
+      - [1, 7, { pattern: hook }]
+      - [2, 1, { pattern: kick, repeat: 8 }]
+      - [2, 2, { pattern: snare, loop: true }]
+      - [2, 3, { pattern: hat, loop: true }]
+      - [2, 4, { pattern: clap, loop: true }]
+      - [2, 7, { pattern: hook, loop: true }]
+      - [3, 1, { pattern: kick, repeat: 8 }]
+      - [3, 2, { pattern: snare, loop: true }]
+      - [3, 3, { pattern: hat, loop: true }]
+      - [3, 4, { pattern: clap, loop: true }]
+      - [3, 5, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [3, 7, { pattern: hook, loop: true }]
+      - [4, 1, { pattern: kick, repeat: 8 }]
+      - [4, 2, { pattern: snare, loop: true }]
+      - [4, 3, { pattern: hat, loop: true }]
+      - [4, 4, { pattern: clap, loop: true }]
+      - [4, 5, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 1, 4, 5], qualities: [~, ~, ~, M] } } }]
+      - [4, 6, { pattern: stab, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 1, 4, 5], qualities: [~, ~, ~, M] } } }]
+      - [4, 8, { pattern: second, loop: true }]
+      - [5, 1, { pattern: kick, repeat: 8 }]
+      - [5, 2, { pattern: snare, loop: true }]
+      - [5, 3, { pattern: hat, loop: true }]
+      - [5, 4, { pattern: clap, loop: true }]
+      - [5, 5, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [5, 6, { pattern: stab, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [5, 7, { pattern: hook, loop: true }]
+      - [6, 1, { pattern: kick, repeat: 16 }]
+      - [6, 2, { pattern: snare, loop: true }]
+      - [6, 3, { pattern: hat, loop: true }]
+      - [6, 4, { pattern: clap, loop: true }]
+      - [6, 5, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [6, 6, { pattern: stab, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [6, 9, { pattern: bells, loop: true }]
+      - [6, 8, { pattern: second, loop: true }]
+      - [7, 1, { pattern: kick, repeat: 8 }]
+      - [7, 2, { pattern: snare, loop: true }]
+      - [7, 3, { pattern: hat, loop: true }]
+      - [7, 4, { pattern: clap, loop: true }]
+      - [7, 5, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [7, 6, { pattern: stab, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [7, 7, { pattern: hook, loop: true }]
+      - [8, 1, { pattern: kick, repeat: 8 }]
+      - [8, 2, { pattern: snare, loop: true }]
+      - [8, 3, { pattern: hat, loop: true }]
+      - [8, 4, { pattern: clap, loop: true }]
+      - [8, 5, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [9, 1, { pattern: kick, repeat: 8 }]
+      - [9, 2, { pattern: snare, loop: true }]
+      - [9, 3, { pattern: hat, loop: true }]
+      - [9, 4, { pattern: clap, loop: true }]
+      - [9, 5, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 1, 4, 5], qualities: [~, ~, ~, M] } } }]
+      - [9, 6, { pattern: stab, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 1, 4, 5], qualities: [~, ~, ~, M] } } }]
+      - [9, 8, { pattern: second, loop: true }]
+      - [9, 9, { pattern: second, loop: true }]
+      - [10, 1, { pattern: kick, repeat: 12 }]
+      - [10, 2, { pattern: snare, loop: true }]
+      - [10, 3, { pattern: hat, loop: true }]
+      - [10, 4, { pattern: clap, loop: true }]
+      - [10, 5, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [10, 6, { pattern: stab, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [10, 7, { pattern: hook, loop: true }]
+      - [10, 9, { pattern: bells, loop: true }]

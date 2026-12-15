@@ -41,17 +41,16 @@ songs:
     genre: Exercise
 
     tracks:
-      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 1 } }
-      - { name: pad, instrument: { sound_engine: fluidsynth, gm_sound: 90 } }
+      - { id: 1, name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 1 } }
+      - { id: 2, name: pad, instrument: { sound_engine: fluidsynth, gm_sound: 90 } }
 
     scenes:
-      - name: up
-        clips:
-          - { track: lead, pattern: up }
-      - name: down
-        clips:
-          - { track: lead, pattern: down }
-      - name: together
-        clips:
-          - { track: lead, pattern: up }
-          - { track: pad, pattern: chord }
+      - { id: 1, name: up }
+      - { id: 2, name: down }
+      - { id: 3, name: together }
+
+    clips:
+      - [1, 1, { pattern: up }]
+      - [2, 1, { pattern: down }]
+      - [3, 1, { pattern: up }]
+      - [3, 2, { pattern: chord }]

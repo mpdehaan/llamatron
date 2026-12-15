@@ -13,12 +13,13 @@ use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
 
-use crate::file::constants::file_format::ChordQualityWords;
+use crate::file::constants::file_format::{ChordQualityWords, FileLayout};
 use crate::objects::choices::morph_style::MorphStyle;
 use crate::objects::clip::{ClipSlot, MIN_MORPH_REPEAT};
 use crate::objects::generators::registry::GENERATOR_REGISTRY;
 use crate::objects::generators::{GeneratorSettings, GeneratorSettingsContext};
 use crate::objects::groove::Groove;
+use crate::objects::ids::{SceneId, TrackId};
 use crate::objects::instrument::named_keyswitch::NamedKeyswitch;
 use crate::objects::instrument::Instrument;
 use crate::objects::pattern::Pattern;
@@ -32,12 +33,13 @@ use crate::objects::track_type::TrackType;
 use crate::schema::validation::KnownNames;
 use crate::values::tables::note::NoteName;
 
-/// The made-up clip's track and the pattern it plays and morphs into.
+/// The made-up clip's track, the scene walked, and the pattern the clip plays and morphs into.
 mod test_names {
-    pub(super) const WALKED_TRACK: &str = "walked";
+    pub(super) const WALKED_TRACK: super::TrackId = super::TrackId::new(1);
+    pub(super) const WALKED_SCENE: super::SceneId = super::SceneId::new(1);
     pub(super) const WALKED_PATTERN: &str = "steps";
 }
-use test_names::{WALKED_PATTERN, WALKED_TRACK};
+use test_names::{WALKED_PATTERN, WALKED_SCENE, WALKED_TRACK};
 
 /// A made-up set that holds every name it is asked about.
 struct EveryName;
@@ -52,7 +54,7 @@ impl KnownNames for EveryName {
     fn pattern_kind(&self, _name: &str) -> Option<TrackType> {
         None
     }
-    fn has_track(&self, _name: &str) -> bool {
+    fn has_track(&self, _id: TrackId) -> bool {
         true
     }
     fn has_groove(&self, _name: &str) -> bool {
@@ -170,7 +172,7 @@ fn walk_every_setting<O: HasSettings + Clone + 'static, C>(
 #[test]
 fn every_scene_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_past_its_limits() {
     let read = |data: &Data| Scene::from_data(data, &EveryName).expect("a scene it wrote reads");
-    let new = read(&Data::map_of(Vec::new()));
+    let new = read(&Data::map_of(vec![(FileLayout::ID, WALKED_SCENE.to_data())]));
     walk_every_setting(
         &new,
         None,
@@ -268,7 +270,7 @@ fn every_song_setting_comes_back_from_its_file_and_leaves_its_start_out() {
 #[test]
 fn every_track_setting_comes_back_from_its_file_leaves_its_start_out_and_refuses_past_its_limits() {
     let read = |data: &Data| Track::from_data(data, &EveryName).expect("a track it wrote reads");
-    let new = read(&Data::map_of(Vec::new()));
+    let new = read(&Data::map_of(vec![(FileLayout::ID, WALKED_TRACK.to_data())]));
     walk_every_setting(
         &new,
         None,
@@ -305,7 +307,7 @@ fn every_declared_generators_setting_comes_back_from_its_file_leaves_its_start_o
         };
         let filing = Filing { read: &read, written: &GeneratorSettings::to_data };
         let set = Setlist::empty().expect("an empty set");
-        let of_the_set = GeneratorSettingsContext::new(&set);
+        let of_the_set = GeneratorSettingsContext::new(&set, None);
         walk_every_setting(&new, Some(&of_the_set), layout, &filing);
     }
 }

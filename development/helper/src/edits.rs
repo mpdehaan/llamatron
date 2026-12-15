@@ -69,7 +69,7 @@ pub(super) fn edits_of(setlist: &llamatron_model::objects::setlist::Setlist) -> 
         results.extend(section_edits(setlist, &data, section, &taken));
     }
     for song in setlist.song_names() {
-        results.extend(song_edits(setlist, &data, song));
+        results.extend(song_edits(setlist, song));
     }
     json(&Data::List(results))
 }
@@ -182,7 +182,9 @@ pub(super) fn scene_edits(
         song,
         edits::ADDED,
         changed_copy(setlist, |copy| {
-            change_song(copy, song, |held| held.add_scene(0, edits::ADDED));
+            change_song(copy, song, |held| {
+                held.add_scene(0, edits::ADDED);
+            });
             Ok(())
         }),
     ));
@@ -205,13 +207,17 @@ pub(super) fn scene_edits(
         }),
     ));
     if let Some((track, _)) = scene.clip_slots().first() {
+        let name = setlist
+            .song(song)
+            .map(|held| held.track_name(*track))
+            .unwrap_or_default();
         results.push(edit_of(
             edits::REMOVE_CLIP,
             song,
-            track,
+            &name,
             changed_copy(setlist, |copy| {
                 change_song(copy, song, |held| {
-                    held.take_clip(0, track);
+                    held.take_clip(0, *track);
                 });
                 Ok(())
             }),
@@ -224,38 +230,30 @@ pub(super) fn scene_edits(
 /// added, the song fractured, and the scene's own edits.
 pub(super) fn song_edits(
     setlist: &llamatron_model::objects::setlist::Setlist,
-    data: &Data,
     song: &str,
 ) -> Vec<Data> {
     use llamatron_model::objects::naming::copy_name;
     let mut results = Vec::new();
-    let Some(tracks) = data
-        .get(file_format::SetSectionWords::SONGS)
-        .and_then(|songs| songs.get(song))
-        .and_then(|held| held.get(file_format::SetSectionWords::TRACKS))
-        .cloned()
-    else {
+    let Some(held) = setlist.song(song) else {
         return results;
     };
-    let names: Vec<String> = tracks.as_map().map_or(Vec::new(), |pairs| {
-        pairs
-            .iter()
-            .filter_map(|(name, _)| name.as_str().map(str::to_string))
-            .collect()
-    });
-    let Some(first) = names.first() else {
+    let ids = held.track_ids();
+    let names: Vec<String> = ids.iter().map(|id| held.track_own_name(*id)).collect();
+    let (Some(id), Some(first)) = (ids.first().copied(), names.first()) else {
         return results;
     };
     let new = copy_name(first, &names);
     let renamed = format!("{first}{RENAMED}");
-    let edited = changed_copy(setlist, |copy| copy.rename_track(song, first, &renamed));
+    let edited = changed_copy(setlist, |copy| copy.rename_track(song, id, &renamed));
     results.push(edit_of(edits::RENAME, song, first, edited));
     results.push(edit_of(
         fill::COPY,
         song,
         first,
         changed_copy(setlist, |copy| {
-            change_song(copy, song, |held| held.copy_track(first, &new));
+            change_song(copy, song, |held| {
+                held.copy_track(id, &new);
+            });
             Ok(())
         }),
     ));
@@ -264,7 +262,7 @@ pub(super) fn song_edits(
         song,
         first,
         changed_copy(setlist, |copy| {
-            change_song(copy, song, |held| held.remove_track(first));
+            change_song(copy, song, |held| held.remove_track(id));
             Ok(())
         }),
     ));
@@ -316,7 +314,9 @@ fn track_additions(setlist: &llamatron_model::objects::setlist::Setlist, song: &
             song,
             edits::ADDED,
             changed_copy(setlist, |copy| {
-                change_song(copy, song, |held| held.add_track(&track, Instrument::off()));
+                change_song(copy, song, |held| {
+                    held.add_track(&track, Instrument::off());
+                });
                 Ok(())
             }),
         )

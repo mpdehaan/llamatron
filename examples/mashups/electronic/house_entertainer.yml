@@ -384,112 +384,103 @@ songs:
     subgenre: Electronic
 
     tracks:
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
-      - { name: clap, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: open, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: shaker, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: crash, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: piano, instrument: { sound_engine: fluidsynth, gm_sound: 2 } }
-      - { name: organ, instrument: { sound_engine: fluidsynth, gm_sound: 18, sound: { effects: [{ effect: rotary, mix: 40 }] } } }
-      - { name: chords, instrument: { sound_engine: fluidsynth, gm_sound: 1 } }
-      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 39 } }
-      - { name: strings, instrument: { sound_engine: fluidsynth, gm_sound: 49 } }
+      - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: clap, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: open, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 4, name: shaker, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 5, name: snare, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 6, name: crash, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 7, name: piano, instrument: { sound_engine: fluidsynth, gm_sound: 2 } }
+      - { id: 8, name: organ, instrument: { sound_engine: fluidsynth, gm_sound: 18, sound: { effects: [{ effect: rotary, mix: 40 }] } } }
+      - { id: 9, name: chords, instrument: { sound_engine: fluidsynth, gm_sound: 1 } }
+      - { id: 10, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 39 } }
+      - { id: 11, name: strings, instrument: { sound_engine: fluidsynth, gm_sound: 49 } }
 
     scenes:
-      - name: kick
-        clips:
-          - { track: kick, pattern: kick 1 }
-          - { track: shaker, pattern: shaker 1, loop: true }
-      - name: hats and bass
-        clips:
-          - { track: bass, pattern: bass 1 }
-          - { track: kick, pattern: kick 1, loop: true }
-          - { track: open, pattern: open 1, loop: true }
-          - { track: shaker, pattern: shaker 1, loop: true }
-          - { track: crash, pattern: crash 1, loop: true }
-      - name: piano chords
-        clips:
-          - { track: organ, pattern: organ 1 }
-          - { track: chords, pattern: chords 1, loop: true }
-          - { track: bass, pattern: bass 2, loop: true }
-          - { track: kick, pattern: kick 2, loop: true }
-          - { track: clap, pattern: clap 1, loop: true }
-          - { track: open, pattern: open 2, loop: true }
-          - { track: shaker, pattern: shaker 2, loop: true }
-          - { track: snare, pattern: snare 1, loop: true }
-          - { track: crash, pattern: crash 2, loop: true }
-      - name: rag
-        clips:
-          - { track: piano, pattern: piano 1 }
-          - { track: chords, pattern: chords 2, loop: true }
-          - { track: bass, pattern: bass 3, loop: true }
-          - { track: kick, pattern: kick 3, loop: true }
-          - { track: clap, pattern: clap 2, loop: true }
-          - { track: open, pattern: open 3, loop: true }
-          - { track: shaker, pattern: shaker 3, loop: true }
-          - { track: snare, pattern: snare 2, loop: true }
-          - { track: crash, pattern: crash 3, loop: true }
-      - name: organ
-        clips:
-          - { track: organ, pattern: organ 2 }
-          - { track: chords, pattern: chords 1, loop: true }
-          - { track: bass, pattern: bass 2, loop: true }
-          - { track: kick, pattern: kick 2, loop: true }
-          - { track: clap, pattern: clap 1, loop: true }
-          - { track: open, pattern: open 2, loop: true }
-          - { track: shaker, pattern: shaker 2, loop: true }
-          - { track: snare, pattern: snare 1, loop: true }
-          - { track: crash, pattern: crash 2, loop: true }
-      - name: breakdown
-        clips:
-          - { track: piano, pattern: piano 2 }
-          - { track: strings, pattern: strings 1, loop: true }
-      - name: roll
-        clips:
-          - { track: chords, pattern: chords 3 }
-          - { track: kick, pattern: kick 1, loop: true }
-          - { track: snare, pattern: snare 3, loop: true }
-          - { track: crash, pattern: crash 1, loop: true }
-      - name: drop
-        clips:
-          - { track: piano, pattern: piano 3 }
-          - { track: organ, pattern: organ 3, loop: true }
-          - { track: chords, pattern: chords 4, loop: true }
-          - { track: bass, pattern: bass 4, loop: true }
-          - { track: kick, pattern: kick 3, loop: true }
-          - { track: clap, pattern: clap 2, loop: true }
-          - { track: open, pattern: open 3, loop: true }
-          - { track: shaker, pattern: shaker 3, loop: true }
-          - { track: snare, pattern: snare 2, loop: true }
-          - { track: crash, pattern: crash 3, loop: true }
-      - name: piano chords again
-        clips:
-          - { track: piano, pattern: piano 4 }
-          - { track: chords, pattern: chords 1, loop: true }
-          - { track: bass, pattern: bass 2, loop: true }
-          - { track: kick, pattern: kick 2, loop: true }
-          - { track: clap, pattern: clap 1, loop: true }
-          - { track: open, pattern: open 2, loop: true }
-          - { track: shaker, pattern: shaker 2, loop: true }
-          - { track: snare, pattern: snare 1, loop: true }
-          - { track: crash, pattern: crash 2, loop: true }
-      - name: "rag, higher"
-        clips:
-          - { track: piano, pattern: piano 5 }
-          - { track: organ, pattern: organ 4, loop: true }
-          - { track: chords, pattern: chords 5, loop: true }
-          - { track: bass, pattern: bass 5, loop: true }
-          - { track: strings, pattern: strings 2, loop: true }
-          - { track: kick, pattern: kick 2, loop: true }
-          - { track: clap, pattern: clap 1, loop: true }
-          - { track: open, pattern: open 2, loop: true }
-          - { track: shaker, pattern: shaker 2, loop: true }
-          - { track: snare, pattern: snare 1, loop: true }
-          - { track: crash, pattern: crash 2, loop: true }
-      - name: "bass and drums, out"
-        clips:
-          - { track: bass, pattern: bass 2 }
-          - { track: kick, pattern: kick 2, loop: true }
-          - { track: open, pattern: open 2, loop: true }
-          - { track: shaker, pattern: shaker 2, loop: true }
+      - { id: 1, name: kick }
+      - { id: 2, name: hats and bass }
+      - { id: 3, name: piano chords }
+      - { id: 4, name: rag }
+      - { id: 5, name: organ }
+      - { id: 6, name: breakdown }
+      - { id: 7, name: roll }
+      - { id: 8, name: drop }
+      - { id: 9, name: piano chords again }
+      - { id: 10, name: "rag, higher" }
+      - { id: 11, name: "bass and drums, out" }
+
+    clips:
+      - [1, 1, { pattern: kick 1 }]
+      - [1, 4, { pattern: shaker 1, loop: true }]
+      - [2, 10, { pattern: bass 1 }]
+      - [2, 1, { pattern: kick 1, loop: true }]
+      - [2, 3, { pattern: open 1, loop: true }]
+      - [2, 4, { pattern: shaker 1, loop: true }]
+      - [2, 6, { pattern: crash 1, loop: true }]
+      - [3, 8, { pattern: organ 1 }]
+      - [3, 9, { pattern: chords 1, loop: true }]
+      - [3, 10, { pattern: bass 2, loop: true }]
+      - [3, 1, { pattern: kick 2, loop: true }]
+      - [3, 2, { pattern: clap 1, loop: true }]
+      - [3, 3, { pattern: open 2, loop: true }]
+      - [3, 4, { pattern: shaker 2, loop: true }]
+      - [3, 5, { pattern: snare 1, loop: true }]
+      - [3, 6, { pattern: crash 2, loop: true }]
+      - [4, 7, { pattern: piano 1 }]
+      - [4, 9, { pattern: chords 2, loop: true }]
+      - [4, 10, { pattern: bass 3, loop: true }]
+      - [4, 1, { pattern: kick 3, loop: true }]
+      - [4, 2, { pattern: clap 2, loop: true }]
+      - [4, 3, { pattern: open 3, loop: true }]
+      - [4, 4, { pattern: shaker 3, loop: true }]
+      - [4, 5, { pattern: snare 2, loop: true }]
+      - [4, 6, { pattern: crash 3, loop: true }]
+      - [5, 8, { pattern: organ 2 }]
+      - [5, 9, { pattern: chords 1, loop: true }]
+      - [5, 10, { pattern: bass 2, loop: true }]
+      - [5, 1, { pattern: kick 2, loop: true }]
+      - [5, 2, { pattern: clap 1, loop: true }]
+      - [5, 3, { pattern: open 2, loop: true }]
+      - [5, 4, { pattern: shaker 2, loop: true }]
+      - [5, 5, { pattern: snare 1, loop: true }]
+      - [5, 6, { pattern: crash 2, loop: true }]
+      - [6, 7, { pattern: piano 2 }]
+      - [6, 11, { pattern: strings 1, loop: true }]
+      - [7, 9, { pattern: chords 3 }]
+      - [7, 1, { pattern: kick 1, loop: true }]
+      - [7, 5, { pattern: snare 3, loop: true }]
+      - [7, 6, { pattern: crash 1, loop: true }]
+      - [8, 7, { pattern: piano 3 }]
+      - [8, 8, { pattern: organ 3, loop: true }]
+      - [8, 9, { pattern: chords 4, loop: true }]
+      - [8, 10, { pattern: bass 4, loop: true }]
+      - [8, 1, { pattern: kick 3, loop: true }]
+      - [8, 2, { pattern: clap 2, loop: true }]
+      - [8, 3, { pattern: open 3, loop: true }]
+      - [8, 4, { pattern: shaker 3, loop: true }]
+      - [8, 5, { pattern: snare 2, loop: true }]
+      - [8, 6, { pattern: crash 3, loop: true }]
+      - [9, 7, { pattern: piano 4 }]
+      - [9, 9, { pattern: chords 1, loop: true }]
+      - [9, 10, { pattern: bass 2, loop: true }]
+      - [9, 1, { pattern: kick 2, loop: true }]
+      - [9, 2, { pattern: clap 1, loop: true }]
+      - [9, 3, { pattern: open 2, loop: true }]
+      - [9, 4, { pattern: shaker 2, loop: true }]
+      - [9, 5, { pattern: snare 1, loop: true }]
+      - [9, 6, { pattern: crash 2, loop: true }]
+      - [10, 7, { pattern: piano 5 }]
+      - [10, 8, { pattern: organ 4, loop: true }]
+      - [10, 9, { pattern: chords 5, loop: true }]
+      - [10, 10, { pattern: bass 5, loop: true }]
+      - [10, 11, { pattern: strings 2, loop: true }]
+      - [10, 1, { pattern: kick 2, loop: true }]
+      - [10, 2, { pattern: clap 1, loop: true }]
+      - [10, 3, { pattern: open 2, loop: true }]
+      - [10, 4, { pattern: shaker 2, loop: true }]
+      - [10, 5, { pattern: snare 1, loop: true }]
+      - [10, 6, { pattern: crash 2, loop: true }]
+      - [11, 10, { pattern: bass 2 }]
+      - [11, 1, { pattern: kick 2, loop: true }]
+      - [11, 3, { pattern: open 2, loop: true }]
+      - [11, 4, { pattern: shaker 2, loop: true }]

@@ -6,7 +6,7 @@
 use llamatron_engine::realizer::COMPARISON_SEED;
 use llamatron_strings::characters;
 
-use super::players::{is_tempo_message, made_up_routes};
+use super::players::{is_tempo_message, made_up_routes, name_of, track_names};
 use crate::digests::sha512_hex;
 
 /// Every song of a set rendered from one seed and laid out as real-time playback's timeline, an event a line.
@@ -22,7 +22,8 @@ pub(super) fn timelines(
         let grid =
             llamatron_engine::realizer::SongRealizer::new(setlist, song, Some(COMPARISON_SEED))
                 .render()?;
-        let routes = made_up_routes(&song.track_names());
+        let routes = made_up_routes(&song.track_ids());
+        let names = track_names(song);
         for event in llamatron_session::playback::realtime::timeline::song_timeline(&grid, &routes)?
             .into_iter()
             .filter(|event| !is_tempo_message(event))
@@ -37,7 +38,7 @@ pub(super) fn timelines(
                 event.number,
                 event.value,
                 event.tag.scene,
-                event.tag.track
+                name_of(&names, event.tag.track)
             ));
         }
     }
@@ -95,11 +96,11 @@ pub(super) fn rendered_songs(
                     llamatron_math::number::shortest_float_text(*tempo)
                 ));
             }
-            for track in &grid.tracks {
-                let Some((_, clip)) = row.clips.iter().find(|(found, _)| found == track) else {
+            for column in &grid.columns {
+                let Some(clip) = row.clip_of(column.id) else {
                     continue;
                 };
-                lines.extend(clip_lines(track, clip)?);
+                lines.extend(clip_lines(&column.name, clip)?);
             }
         }
         texts.push(lines.join("\n"));

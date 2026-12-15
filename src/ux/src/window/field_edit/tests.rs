@@ -8,6 +8,7 @@ use llamatron_core::editing::setting::SettingId;
 use llamatron_model::addresses::addressed::{AddressedObject as _, SharedRows};
 use llamatron_model::addresses::TrackRef;
 use llamatron_model::fields::shown_numbers::whole_part;
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::track;
 use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
@@ -198,12 +199,12 @@ impl UiFieldEditWalk {
 const PERCENT_STEPS: i64 = 20;
 
 /// A track's page on the wizard's song, its Track side's first tab.
-fn on_track_page() -> (UiWindow, String) {
+fn on_track_page() -> (UiWindow, TrackId) {
     let document =
         fixtures::wizard_song(fixtures::arena_rock(), crate::testing::constants::WIZARD_SEED);
-    let track = document.song().track_names()[0].to_string();
+    let track = document.song().track_ids()[0];
     let mut window = UiWindow::new(SetSession::new(document));
-    assert!(window.open(UiPageAddress::Track { track: track.clone() }));
+    assert!(window.open(UiPageAddress::Track { track }));
     (window, track)
 }
 
@@ -220,8 +221,8 @@ fn field_named(window: &UiWindow, label: &str) -> UiFieldName {
 /// A switch flipped is undone and redone by the keys, the status saying what each did, and by the Edit menu.
 #[test]
 fn undo_and_redo_take_an_edit_back_and_again() {
-    let (mut window, name) = on_track_page();
-    let held = TrackRef::named(&name);
+    let (mut window, id) = on_track_page();
+    let held = TrackRef { id };
     let mute =
         |window: &UiWindow| held.stored_value(window.session.document.scope(), track::MUTE.id());
     let field = field_named(&window, track::MUTE.label());
@@ -242,31 +243,35 @@ fn undo_and_redo_take_an_edit_back_and_again() {
     assert_eq!(window.notice.text, MSG_NOTHING_TO_UNDO);
 }
 
-/// `N` renames the track a page shows: the box holds its name, YES renames it in the song, the page follows it, a name
-/// another track has is refused, and undo gives the old name back, the page following.
+/// `N` renames the track a page shows: the box holds its name, YES renames it in the song, the page staying on it, a
+/// name another track has is taken, and undo gives the old name back.
 #[test]
 fn n_renames_what_the_page_shows_and_undo_gives_the_name_back() {
-    let (mut window, old) = on_track_page();
-    let other = window.session.document.song().track_names()[1].to_string();
+    let (mut window, track) = on_track_page();
+    let song = |window: &UiWindow| window.session.document.song().clone();
+    let old = song(&window).track_own_name(track);
+    let other = song(&window).track_own_name(song(&window).track_ids()[1]);
     let rename = |window: &mut UiWindow, name: &str| {
         press(window, RENAME_KEY);
         let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow
         else {
             panic!("N opens a box");
         };
-        assert_eq!(text_box.text, old, "the box holds the name");
         let target = text_box.target;
+        let held = text_box.text.clone();
         window.perform(UiUserInput::Text(UiTextEntry { target, text: name.to_string() }));
         press(window, ENTER);
+        held
     };
-    rename(&mut window, &other);
-    assert!(window.notice.is_refusal, "another track's name is refused");
-    rename(&mut window, NEW_NAME);
-    assert!(window.session.document.song().track_names().contains(&NEW_NAME));
-    assert_eq!(window.page_address(), &UiPageAddress::Track { track: NEW_NAME.to_string() });
+    assert_eq!(rename(&mut window, NEW_NAME), old, "the box holds the name");
+    assert_eq!(song(&window).track_own_name(track), NEW_NAME);
+    assert_eq!(window.page_address(), &UiPageAddress::Track { track });
     window.perform(key(UNDO_KEY));
-    assert!(window.session.document.song().track_names().contains(&old.as_str()));
-    assert_eq!(window.page_address(), &UiPageAddress::Track { track: old.clone() });
+    assert_eq!(song(&window).track_own_name(track), old);
+    rename(&mut window, &other);
+    assert!(!window.notice.is_refusal, "another track's name is taken");
+    assert_eq!(song(&window).track_own_name(track), other);
+    assert_eq!(window.page_address(), &UiPageAddress::Track { track });
 }
 
 /// A drag along a gauge moves it the steps `[` and `]` take, from the value it had where the drag began, one step for
@@ -324,9 +329,9 @@ fn a_double_click_on_a_gauge_opens_the_box_its_value_is_typed_in() {
 /// follows with the page's Toggle, flips it, as Space and ENTER do.
 #[test]
 fn a_click_on_a_switchs_square_flips_it_and_on_its_field_moves_the_cursor_there() {
-    let (window, name) = on_track_page();
+    let (window, id) = on_track_page();
     let mut walk = UiFieldEditWalk { window };
-    let track_ref = TrackRef::named(&name);
+    let track_ref = TrackRef { id };
     let mute = |walk: &UiFieldEditWalk| {
         track_ref.stored_value(walk.window.session.document.scope(), track::MUTE.id())
     };

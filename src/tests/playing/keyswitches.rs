@@ -15,7 +15,7 @@ use llamatron_importers::reading::read_midi;
 use llamatron_math::rational::Rational;
 use llamatron_session::constants::spec;
 use llamatron_session::playback::realtime::timeline::{song_timeline, TrackOutput};
-use llamatron_tests::{read_set, test_names};
+use llamatron_tests::{exported_track_id, read_set, test_names};
 
 /// The slots' notes in the scenario's Keyswitch Map: sustain and staccato; legato has none.
 const SUSTAIN_NOTE: i64 = 24;
@@ -30,8 +30,7 @@ fn keyswitched() -> ExportedSong {
 
 /// The keyswitch notes a track's clip sends: start, end and note.
 fn switches(grid: &ExportedSong, track: &str) -> Vec<(Rational, Rational, i64)> {
-    let clip =
-        &grid.rows[0].clips.iter().find(|(name, _)| name == track).expect("the track's clip").1;
+    let clip = grid.rows[0].clip_of(exported_track_id(grid, track)).expect("the track's clip");
     let length = Rational::whole(1);
     keyswitch_events(clip, length)
         .iter()
@@ -98,21 +97,15 @@ fn real_time_sends_a_port_the_keyswitch_before_its_note() {
         early: 0.0,
     };
     let taking_none = TrackOutput { keyswitches: false, ..taking_keyswitches.clone() };
-    let events = song_timeline(
-        &grid,
-        &[
-            (test_names::LEAD.to_string(), taking_keyswitches),
-            (test_names::SAMPLED.to_string(), taking_none),
-        ],
-    )
-    .expect("a timeline");
-    let lead: Vec<_> = events.iter().filter(|event| event.tag.track == test_names::LEAD).collect();
+    let (lead, sampled) =
+        (exported_track_id(&grid, test_names::LEAD), exported_track_id(&grid, test_names::SAMPLED));
+    let events = song_timeline(&grid, &[(lead, taking_keyswitches), (sampled, taking_none)])
+        .expect("a timeline");
+    let lead: Vec<_> = events.iter().filter(|event| event.tag.track == lead).collect();
     let first_on = lead.iter().find(|event| event.value > 0).expect("a note on");
     assert!(first_on.switch && first_on.number == SUSTAIN_NOTE);
-    let sampled_switches = events
-        .iter()
-        .filter(|event| event.tag.track == test_names::SAMPLED && event.switch)
-        .count();
+    let sampled_switches =
+        events.iter().filter(|event| event.tag.track == sampled && event.switch).count();
     assert_eq!(sampled_switches, 0);
 }
 

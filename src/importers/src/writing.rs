@@ -14,7 +14,7 @@ use llamatron_engine::units::PERCENT;
 use llamatron_math::Rational;
 use llamatron_midi::midi_file;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{SetSectionWords, TrackTypeWords};
+use llamatron_model::file::constants::file_format::{FileLayout, SetSectionWords, TrackTypeWords};
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::clip::PATTERNS;
 use llamatron_model::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
@@ -272,6 +272,40 @@ pub(crate) struct ImportedSongBuilder<'w> {
     pub(crate) share: bool,
 }
 
+/// The id the import gives the track or scene at a place, counted from zero: the place counted from one.
+fn id_of(place: usize) -> Data {
+    Data::whole(place as i64 + 1)
+}
+
+/// A scene's clips as the song lists them, each its scene's id, its track's id and its data, one a track, a voice's
+/// later clip in the scene taking its earlier one's place.
+fn clips_data(place: usize, scene: &CutScene, pattern_names: &[(CutPattern, String)]) -> Vec<Data> {
+    let mut by_voice: Vec<(usize, Data)> = Vec::new();
+    for clip in &scene.clips {
+        put(&mut by_voice, clip.voice, clip_data(clip, pattern_names));
+    }
+    let entry = |(voice, clip): (usize, Data)| Data::List(vec![id_of(place), id_of(voice), clip]);
+    by_voice.into_iter().map(entry).collect()
+}
+
+/// A track's data: its id, made from its place, its name, its instrument, its type and its CC lanes.
+fn track_data(place: usize, name: &str, voice: &ImportedLine, instrument: Data) -> Data {
+    let mut data = vec![
+        (FileLayout::ID, id_of(place)),
+        (FileLayout::NAME, text(name)),
+        (file_format::TrackWords::INSTRUMENT, instrument),
+    ];
+    if voice.drum {
+        data.push((file_format::TrackWords::TRACK_TYPE, text(TrackTypeWords::DRUM)));
+    }
+    if !voice.lanes.is_empty() {
+        let mut lanes: Vec<Data> = voice.lanes.iter().map(|number| Data::whole(*number)).collect();
+        lanes.resize(CC_ROWS.len(), Data::Null);
+        data.push((file_format::TrackWords::CC, Data::List(lanes)));
+    }
+    Data::map_of(data)
+}
+
 /// A clip's data: its pattern, or its patterns where it plays several, by the names the import gave them, and its
 /// repeats where it has any.
 fn clip_data(clip: &SceneClip, pattern_names: &[(CutPattern, String)]) -> Data {
@@ -295,7 +329,6 @@ fn clip_data(clip: &SceneClip, pattern_names: &[(CutPattern, String)]) -> Data {
 /// The names an import gives the parts of its song: each track's, each cut pattern's, and each scene's scale's, the
 /// first scene's scale being the song's.
 struct SongNames<'n> {
-    tracks: &'n [String],
     patterns: &'n [(CutPattern, String)],
     scene_scales: &'n [String],
 }
@@ -320,21 +353,18 @@ impl ImportedSongBuilder<'_> {
         song.push((file_format::SongWords::SCALE, text(&scale_names[0])));
         let mut tracks = Vec::new();
         let mut refused = Vec::new();
-        for ((track, voice), instrument) in
-            track_names.iter().zip(self.voices).zip(self.instruments())
+        for (place, ((track, voice), instrument)) in
+            track_names.iter().zip(self.voices).zip(self.instruments()).enumerate()
         {
             let instrument = instrument.unwrap_or_else(|refusal| {
                 refused.push(refusal.into_message());
                 Instrument::off()
             });
-            tracks.push((text(track), self.track_data(voice, instrument.to_data())));
+            tracks.push(track_data(place, track, voice, instrument.to_data()));
         }
-        song.push((SetSectionWords::TRACKS, Data::Map(tracks)));
-        let names = SongNames {
-            tracks: &track_names,
-            patterns: &pattern_names,
-            scene_scales: &scale_names,
-        };
+        song.push((SetSectionWords::TRACKS, Data::List(tracks)));
+        let names = SongNames { patterns: &pattern_names, scene_scales: &scale_names };
+
         let scenes = self
             .cut
             .scenes
@@ -343,6 +373,13 @@ impl ImportedSongBuilder<'_> {
             .map(|(place, scene)| self.scene_data(place, scene, &names))
             .collect();
         song.push((SetSectionWords::SCENES, Data::List(scenes)));
+        let clips = self
+            .cut
+            .scenes
+            .iter()
+            .enumerate()
+            .flat_map(|(place, scene)| clips_data(place, scene, names.patterns));
+        song.push((FileLayout::CLIPS, Data::List(clips.collect())));
         let song_names: Vec<&str> = self.setlist.song_names();
         let song_name =
             if song_names.iter().any(|found| found.to_lowercase() == name.to_lowercase()) {
@@ -359,20 +396,6 @@ impl ImportedSongBuilder<'_> {
             shared,
             refused,
         }
-    }
-
-    fn track_data(&self, voice: &ImportedLine, instrument: Data) -> Data {
-        let mut data = vec![(file_format::TrackWords::INSTRUMENT, instrument)];
-        if voice.drum {
-            data.push((file_format::TrackWords::TRACK_TYPE, text(TrackTypeWords::DRUM)));
-        }
-        if !voice.lanes.is_empty() {
-            let mut lanes: Vec<Data> =
-                voice.lanes.iter().map(|number| Data::whole(*number)).collect();
-            lanes.resize(CC_ROWS.len(), Data::Null);
-            data.push((file_format::TrackWords::CC, Data::List(lanes)));
-        }
-        Data::map_of(data)
     }
 
     /// The instrument of each voice's track, in order; a sound the instrument refuses gives its refusal.
@@ -521,7 +544,8 @@ impl ImportedSongBuilder<'_> {
     /// where they differ from the song's, and its clips by track.
     fn scene_data(&self, place: usize, scene: &CutScene, names: &SongNames<'_>) -> Data {
         let (song_scale, scale_name) = (&names.scene_scales[0], &names.scene_scales[place]);
-        let mut data = vec![(fill::NAME, text(&self.bars_named(scene)))];
+        let mut data =
+            vec![(FileLayout::ID, id_of(place)), (fill::NAME, text(&self.bars_named(scene)))];
         if scene.repeat > 1 {
             data.push((file_format::SceneWords::REPEAT, Data::whole(scene.repeat)));
         }
@@ -532,12 +556,6 @@ impl ImportedSongBuilder<'_> {
         if percent != Data::Whole(PERCENT) {
             data.push((file_format::SongWords::TEMPO, percent));
         }
-        let mut clips: Vec<(Data, Data)> = Vec::new();
-        for clip in &scene.clips {
-            let track = text(&names.tracks[clip.voice]);
-            put(&mut clips, track, clip_data(clip, names.patterns));
-        }
-        data.push((SetSectionWords::TRACKS, Data::Map(clips)));
         Data::map_of(data)
     }
 
@@ -618,14 +636,14 @@ fn track_groups(setlist: &Setlist, song_name: &str) -> Vec<(String, String)> {
         return groups;
     };
     for scene in song.scenes() {
-        for track in song.track_names() {
-            let Some(clip) = scene.clip_slot(track) else {
+        for track in song.tracks() {
+            let Some(clip) = scene.clip_slot(track.id()) else {
                 continue;
             };
             let mut names = clip.get(&PATTERNS);
             names.retain(|name| is_ungrouped(setlist, name));
             for name in names {
-                put_first(&mut groups, name, track.to_string());
+                put_first(&mut groups, name, track.name());
             }
         }
     }

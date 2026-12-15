@@ -30,7 +30,8 @@ fn the_reader_finds_a_field_by_its_label_and_reads_its_value() {
 fn the_reader_says_what_the_cursor_is_on() {
     let reader = UiDescriptionReader::new();
     let first_scene = "intro";
-    assert_eq!(reader.cursor(), Some(UiCursorPlace::SceneHeader(first_scene.to_string())));
+    assert!(matches!(reader.cursor(), Some(UiCursorPlace::SceneHeader(_))));
+    assert_eq!(reader.cursor_name().as_deref(), Some(first_scene));
 }
 
 #[test]

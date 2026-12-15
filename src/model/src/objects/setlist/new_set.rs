@@ -13,6 +13,7 @@ use crate::file::constants::file_format::{
     ClipSlotWords, FileLayout, PatternRowWords, PatternWords, ScaleWords, SetSectionWords,
     SetlistWords, SongWords, TrackWords,
 };
+use crate::objects::ids::{SceneId, TrackId};
 use crate::objects::instrument::Instrument;
 use crate::objects::setlist::{Setlist, DEFAULT_STEP_SIZE};
 use crate::objects::song::settings::DEFAULT_TEMPO;
@@ -25,6 +26,9 @@ const STEPS: usize = 16;
 const STEPS_PER_BEAT: usize = 4;
 const ROOT_DEGREE: i128 = 1;
 const FIRST_NUMBER: i64 = 1;
+const MAIN_TRACK: TrackId = TrackId::new(1);
+const DRUM_TRACK: TrackId = TrackId::new(2);
+const FIRST_SCENE: SceneId = SceneId::new(1);
 
 fn first_name(template: &str, word: &str) -> String {
     named(template, &[(fill::BASE, word.into()), (fill::NUMBER, FIRST_NUMBER.into())])
@@ -48,10 +52,12 @@ fn new_song(song_names: &NewSongNames<'_>) -> Data {
             SetSectionWords::TRACKS,
             Data::List(vec![
                 Data::map_of(vec![
+                    (FileLayout::ID, MAIN_TRACK.to_data()),
                     (FileLayout::NAME, Data::text(main)),
                     (TrackWords::INSTRUMENT, Instrument::starting(TrackType::Normal).to_data()),
                 ]),
                 Data::map_of(vec![
+                    (FileLayout::ID, DRUM_TRACK.to_data()),
                     (FileLayout::NAME, Data::text(drum)),
                     (TrackWords::TRACK_TYPE, Data::text(TrackType::Kit.word())),
                     (TrackWords::INSTRUMENT, Instrument::starting(TrackType::Kit).to_data()),
@@ -61,14 +67,16 @@ fn new_song(song_names: &NewSongNames<'_>) -> Data {
         (
             SetSectionWords::SCENES,
             Data::List(vec![Data::map_of(vec![
+                (FileLayout::ID, FIRST_SCENE.to_data()),
                 (FileLayout::NAME, Data::text(scene)),
-                (
-                    FileLayout::CLIPS,
-                    Data::List(vec![Data::map_of(vec![
-                        (FileLayout::TRACK, Data::text(main)),
-                        (ClipSlotWords::PATTERN, Data::text(pattern)),
-                    ])]),
-                ),
+            ])]),
+        ),
+        (
+            FileLayout::CLIPS,
+            Data::List(vec![Data::List(vec![
+                FIRST_SCENE.to_data(),
+                MAIN_TRACK.to_data(),
+                Data::map_of(vec![(ClipSlotWords::PATTERN, Data::text(pattern))]),
             ])]),
         ),
     ])
@@ -123,7 +131,7 @@ mod tests {
         let set = new_set().expect("a new set reads");
         let name = set.song_names()[0].to_string();
         let song = set.song(&name).expect("its song");
-        let drums: Vec<bool> = song.tracks().iter().map(|(_, track)| track.is_drum()).collect();
+        let drums: Vec<bool> = song.tracks().iter().map(|track| track.is_drum()).collect();
         assert_eq!(drums, [false, true]);
     }
 }

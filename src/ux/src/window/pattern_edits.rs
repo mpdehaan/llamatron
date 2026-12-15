@@ -262,7 +262,7 @@ impl UiWindow {
         if names.is_empty() {
             return self.refuse(ERR_NO_OTHER_PATTERNS.to_string());
         }
-        let shown = shown_pattern_name(&target.name);
+        let shown = shown_pattern_name(self.session.document.setlist(), &target.name);
         let title = named(MSG_LOAD_OVER_CHOICE_TITLE, &[(fill::NAME, shown.as_str().into())]);
         let question = UiQuestion::LoadOver(target.name.clone());
         self.ask_rows(question, &title, names.into_iter().map(|name| vec![name]).collect());

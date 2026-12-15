@@ -1,13 +1,18 @@
 # llamatron: a set for the silent-instruments warning's test. The sampled track plays through FluidSynth, the away track
 # through a port this computer lacks, and the here track through a connected port.
 patterns:
-  - { name: tune, steps: 4 }
+  - name: tune
+    steps: 4
+
 songs:
   - name: song
     tracks:
-      - { name: sampled, instrument: { sound_engine: fluidsynth } }
-      - { name: away, instrument: { sound_engine: midi, device: another computer's port } }
-      - { name: here, instrument: { sound_engine: midi, device: a connected port } }
+      - { id: 1, name: sampled, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: away, instrument: { sound_engine: midi, device: "another computer's port" } }
+      - { id: 3, name: here, instrument: { sound_engine: midi, device: a connected port } }
+
     scenes:
-      - name: scene
-        clips: [{ track: sampled, pattern: tune }]
+      - { id: 1, name: scene }
+
+    clips:
+      - [1, 1, { pattern: tune }]

@@ -14,7 +14,7 @@ doctest = false
 
 [features]
 # The tests' reader of the window, which the tests of this crate and of the window's program read it through.
-testing = []
+testing = ["llamatron-model/testing"]
 
 [dependencies]
 llamatron-core = { path = "../core" }

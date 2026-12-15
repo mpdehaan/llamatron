@@ -20,7 +20,6 @@ use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::picker::ResetChoice;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::NearestValueError;
@@ -45,7 +44,8 @@ use crate::objects::choices::shape::{Shape, ShapeSettings};
 use crate::objects::generators::registry::listed_generators;
 use crate::objects::generators::shapes::{shape_entries, shape_settings};
 use crate::objects::groove::choice::GrooveChoice;
-use crate::objects::naming::{name_refusal, MAX_NAME_LENGTH};
+use crate::objects::ids::SceneId;
+use crate::objects::naming::comment_name_refused;
 use crate::objects::row_choices::{groove_or_off_choices, scale_choices};
 use crate::objects::setlist::Setlist;
 use crate::objects::song::{self, Song};
@@ -93,7 +93,7 @@ static BARS_ZONES: [Zone; 2] = [
 
 pub static NAME: Setting<TypedTextKind> =
     Setting::optional(SceneWords::NAME, labels::MSG_NAME_LABEL, TypedTextKind)
-        .error_text(errors::ERR_SCENE_NAME_NOT_TEXT);
+        .error_text(errors::ERR_NAME_NOT_TEXT);
 pub static SECTION: Setting<ChoiceKind<SceneSection>> = Setting::optional(
     SceneWords::SECTION,
     labels::MSG_SCENE_SECTION_LABEL,
@@ -356,15 +356,14 @@ impl HasSettings for Scene {
 impl<'a> HasLayout<SceneContext<'a>> for Scene {
     /// A scene of these settings and no clips, as a scene's settings alone are worked out on.
     fn of(settings: Settings) -> Scene {
-        Scene { settings, clip_slots: None }
+        Scene { id: SceneId::default(), settings, clip_slots: Vec::new() }
     }
 
     /// The scene's settings in the file's order, and its page's Settings tab.
     fn layout() -> ObjectLayout<Scene, SceneContext<'a>> {
         let mut entries = vec![
             ObjectSetting::of(&NAME)
-                .named_apart_from(other_scene_names)
-                .refusing(name_refused)
+                .refusing(|_, _, name| comment_name_refused(name))
                 .titled(messages::MSG_RENAME_SCENE_PROMPT.to_string()),
             ObjectSetting::of(&SECTION).none_labeled(marks::MSG_NONE_SHOWN),
             ObjectSetting::of(&REPEAT),
@@ -416,21 +415,6 @@ impl<'a> HasLayout<SceneContext<'a>> for Scene {
             .with_tab(shapes_tab())
             .with_tab(reset_draws_tab())
     }
-}
-
-/// The names of the song's other scenes, which a scene's name may not take.
-fn other_scene_names(scene: &Scene, around: &SceneContext<'_>) -> Vec<String> {
-    let own = scene.own(&NAME);
-    let names = around.song.scenes().iter().filter_map(|other| other.own(&NAME));
-    names.filter(|name| Some(name) != own.as_ref()).collect()
-}
-
-/// Why a scene may not take a name typed: it is empty, too long or another scene's; none for a name it may take, or for
-/// the name left out.
-fn name_refused(scene: &Scene, around: &SceneContext<'_>, name: &PlainValue) -> Option<Refused> {
-    let typed = name.choice_text()?;
-    let most = usize::try_from(MAX_NAME_LENGTH).unwrap_or_default();
-    name_refusal(&typed, most, &other_scene_names(scene, around)).map(Refused::said)
 }
 
 fn scales(_scene: &Scene, around: &SceneContext<'_>) -> Vec<LabeledChoice> {

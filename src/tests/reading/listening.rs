@@ -18,8 +18,8 @@ use llamatron_strings::importing::MSG_DRUM_NAMES;
 use llamatron_strings::spoken::capitalized;
 use llamatron_synthesis::constants::file_format::MECHADRUM_SOUNDS;
 use llamatron_synthesis::synth::oscillators::kit::text::MSG_KIT_VOICE_NAMES;
-use llamatron_tests::read_set;
 use llamatron_tests::test_names::{BEAT, LEAD, SONG};
+use llamatron_tests::{read_set, track_id};
 
 const BASS: &str = "bass track";
 const SHARED: &str = "shared tune";
@@ -39,8 +39,10 @@ fn scope(setlist: &Setlist) -> ReadScope<'_> {
 
 /// The track whose instrument Listen plays a pattern through, or None for a new track's.
 fn heard_track(setlist: &Setlist, pattern: &str, opened: Option<&str>) -> Option<String> {
-    match listened_instrument(scope(setlist), pattern, opened) {
-        ListenInstrument::Held(key) => Some(instrument_label(&key).to_string()),
+    let scope = scope(setlist);
+    let opened = opened.map(|track| track_id(scope.song(), track));
+    match listened_instrument(scope, pattern, opened) {
+        ListenInstrument::Held(key) => Some(instrument_label(setlist, &key)),
         ListenInstrument::New(_) => None,
     }
 }

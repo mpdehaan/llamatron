@@ -606,135 +606,121 @@ songs:
     subgenre: Jazz
 
     tracks:
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
-      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: crash, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: cowbell, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: tamb, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: trumpet, instrument: { sound_engine: fluidsynth, gm_sound: 57 } }
-      - { name: trombone, instrument: { sound_engine: fluidsynth, gm_sound: 58 } }
-      - { name: saxes, instrument: { sound_engine: fluidsynth, gm_sound: 67 } }
-      - { name: sousaphone, instrument: { sound_engine: fluidsynth, gm_sound: 59 } }
-      - { name: trombones, instrument: { sound_engine: other_track, track: trombone } }
+      - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: snare, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: crash, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 4, name: cowbell, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 5, name: tamb, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 6, name: trumpet, instrument: { sound_engine: fluidsynth, gm_sound: 57 } }
+      - { id: 7, name: trombone, instrument: { sound_engine: fluidsynth, gm_sound: 58 } }
+      - { id: 8, name: saxes, instrument: { sound_engine: fluidsynth, gm_sound: 67 } }
+      - { id: 9, name: sousaphone, instrument: { sound_engine: fluidsynth, gm_sound: 59 } }
+      - { id: 10, name: trombones, instrument: { sound_engine: other_track, track: 7 } }
 
     scenes:
-      - name: drums to the graveyard
-        tempo: 39
-        clips:
-          - { track: kick, pattern: kick 1 }
-          - { track: snare, pattern: snare 1, loop: true }
-      - name: dirge
-        tempo: 39
-        clips:
-          - { track: trumpet, pattern: trumpet 1 }
-          - { track: trombone, pattern: trombone 1, loop: true }
-          - { track: saxes, pattern: saxes 1, loop: true }
-          - { track: sousaphone, pattern: sousaphone 1, loop: true }
-          - { track: kick, pattern: kick 2, loop: true }
-          - { track: snare, pattern: snare 2, loop: true }
-          - { track: crash, pattern: crash 1, loop: true }
-      - name: "dirge, both horns"
-        tempo: 39
-        clips:
-          - { track: trumpet, pattern: trumpet 2 }
-          - { track: trombone, pattern: trombone 2, loop: true }
-          - { track: saxes, pattern: saxes 2, loop: true }
-          - { track: sousaphone, pattern: sousaphone 2, loop: true }
-          - { track: trombones, pattern: trombones 1, loop: true }
-          - { track: kick, pattern: kick 3, loop: true }
-          - { track: snare, pattern: snare 3, loop: true }
-          - { track: crash, pattern: crash 2, loop: true }
-      - name: cut loose
-        clips:
-          - { track: kick, pattern: kick 4 }
-          - { track: snare, pattern: snare 4, loop: true }
-          - { track: crash, pattern: crash 2, loop: true }
-          - { track: cowbell, pattern: cowbell 1, loop: true }
-      - name: second line
-        clips:
-          - { track: trumpet, pattern: trumpet 3 }
-          - { track: saxes, pattern: saxes 3, loop: true }
-          - { track: sousaphone, pattern: sousaphone 3, loop: true }
-          - { track: kick, pattern: kick 5, loop: true }
-          - { track: snare, pattern: snare 5, loop: true }
-          - { track: crash, pattern: crash 1, loop: true }
-          - { track: cowbell, pattern: cowbell 2, loop: true }
-          - { track: tamb, pattern: tamb 1, loop: true }
-      - name: the march in the major
-        clips:
-          - { track: trumpet, pattern: trumpet 4 }
-          - { track: trombone, pattern: trombone 3, loop: true }
-          - { track: saxes, pattern: saxes 4, loop: true }
-          - { track: sousaphone, pattern: sousaphone 4, loop: true }
-          - { track: kick, pattern: kick 6, loop: true }
-          - { track: snare, pattern: snare 6, loop: true }
-          - { track: crash, pattern: crash 3, loop: true }
-          - { track: cowbell, pattern: cowbell 3, loop: true }
-          - { track: tamb, pattern: tamb 2, loop: true }
-      - name: trumpet shouts
-        clips:
-          - { track: trumpet, pattern: trumpet 5 }
-          - { track: saxes, pattern: saxes 3, loop: true }
-          - { track: sousaphone, pattern: sousaphone 3, loop: true }
-          - { track: kick, pattern: kick 5, loop: true }
-          - { track: snare, pattern: snare 5, loop: true }
-          - { track: crash, pattern: crash 1, loop: true }
-          - { track: cowbell, pattern: cowbell 2, loop: true }
-          - { track: tamb, pattern: tamb 1, loop: true }
-      - name: drums and sousaphone
-        clips:
-          - { track: trumpet, pattern: trumpet 6 }
-          - { track: sousaphone, pattern: sousaphone 5, loop: true }
-          - { track: kick, pattern: kick 7, loop: true }
-          - { track: snare, pattern: snare 7, loop: true }
-          - { track: crash, pattern: crash 1, loop: true }
-          - { track: cowbell, pattern: cowbell 4, loop: true }
-      - name: trombone
-        clips:
-          - { track: trombone, pattern: trombone 4 }
-          - { track: saxes, pattern: saxes 3, loop: true }
-          - { track: sousaphone, pattern: sousaphone 6, loop: true }
-          - { track: kick, pattern: kick 5, loop: true }
-          - { track: snare, pattern: snare 5, loop: true }
-          - { track: crash, pattern: crash 1, loop: true }
-          - { track: cowbell, pattern: cowbell 2, loop: true }
-          - { track: tamb, pattern: tamb 1, loop: true }
-      - name: everybody
-        clips:
-          - { track: trumpet, pattern: trumpet 7 }
-          - { track: trombone, pattern: trombone 5, loop: true }
-          - { track: saxes, pattern: saxes 5, loop: true }
-          - { track: sousaphone, pattern: sousaphone 7, loop: true }
-          - { track: trombones, pattern: trombones 2, loop: true }
-          - { track: kick, pattern: kick 6, loop: true }
-          - { track: snare, pattern: snare 6, loop: true }
-          - { track: crash, pattern: crash 3, loop: true }
-          - { track: cowbell, pattern: cowbell 3, loop: true }
-          - { track: tamb, pattern: tamb 2, loop: true }
-      - name: street beat
-        clips:
-          - { track: kick, pattern: kick 8 }
-          - { track: snare, pattern: snare 8, loop: true }
-          - { track: crash, pattern: crash 2, loop: true }
-          - { track: cowbell, pattern: cowbell 5, loop: true }
-      - name: out chorus
-        clips:
-          - { track: trumpet, pattern: trumpet 8 }
-          - { track: trombone, pattern: trombone 6, loop: true }
-          - { track: saxes, pattern: saxes 6, loop: true }
-          - { track: sousaphone, pattern: sousaphone 8, loop: true }
-          - { track: kick, pattern: kick 5, loop: true }
-          - { track: snare, pattern: snare 5, loop: true }
-          - { track: crash, pattern: crash 1, loop: true }
-          - { track: cowbell, pattern: cowbell 2, loop: true }
-          - { track: tamb, pattern: tamb 1, loop: true }
-      - name: ending
-        clips:
-          - { track: trombone, pattern: trombone 7 }
-          - { track: saxes, pattern: saxes 7, loop: true }
-          - { track: sousaphone, pattern: sousaphone 9, loop: true }
-          - { track: kick, pattern: kick 9, loop: true }
-          - { track: snare, pattern: snare 9, loop: true }
-          - { track: crash, pattern: crash 4, loop: true }
-          - { track: cowbell, pattern: cowbell 6, loop: true }
-          - { track: tamb, pattern: tamb 3, loop: true }
+      - { id: 1, name: drums to the graveyard, tempo: 39 }
+      - { id: 2, name: dirge, tempo: 39 }
+      - { id: 3, name: "dirge, both horns", tempo: 39 }
+      - { id: 4, name: cut loose }
+      - { id: 5, name: second line }
+      - { id: 6, name: the march in the major }
+      - { id: 7, name: trumpet shouts }
+      - { id: 8, name: drums and sousaphone }
+      - { id: 9, name: trombone }
+      - { id: 10, name: everybody }
+      - { id: 11, name: street beat }
+      - { id: 12, name: out chorus }
+      - { id: 13, name: ending }
+
+    clips:
+      - [1, 1, { pattern: kick 1 }]
+      - [1, 2, { pattern: snare 1, loop: true }]
+      - [2, 6, { pattern: trumpet 1 }]
+      - [2, 7, { pattern: trombone 1, loop: true }]
+      - [2, 8, { pattern: saxes 1, loop: true }]
+      - [2, 9, { pattern: sousaphone 1, loop: true }]
+      - [2, 1, { pattern: kick 2, loop: true }]
+      - [2, 2, { pattern: snare 2, loop: true }]
+      - [2, 3, { pattern: crash 1, loop: true }]
+      - [3, 6, { pattern: trumpet 2 }]
+      - [3, 7, { pattern: trombone 2, loop: true }]
+      - [3, 8, { pattern: saxes 2, loop: true }]
+      - [3, 9, { pattern: sousaphone 2, loop: true }]
+      - [3, 10, { pattern: trombones 1, loop: true }]
+      - [3, 1, { pattern: kick 3, loop: true }]
+      - [3, 2, { pattern: snare 3, loop: true }]
+      - [3, 3, { pattern: crash 2, loop: true }]
+      - [4, 1, { pattern: kick 4 }]
+      - [4, 2, { pattern: snare 4, loop: true }]
+      - [4, 3, { pattern: crash 2, loop: true }]
+      - [4, 4, { pattern: cowbell 1, loop: true }]
+      - [5, 6, { pattern: trumpet 3 }]
+      - [5, 8, { pattern: saxes 3, loop: true }]
+      - [5, 9, { pattern: sousaphone 3, loop: true }]
+      - [5, 1, { pattern: kick 5, loop: true }]
+      - [5, 2, { pattern: snare 5, loop: true }]
+      - [5, 3, { pattern: crash 1, loop: true }]
+      - [5, 4, { pattern: cowbell 2, loop: true }]
+      - [5, 5, { pattern: tamb 1, loop: true }]
+      - [6, 6, { pattern: trumpet 4 }]
+      - [6, 7, { pattern: trombone 3, loop: true }]
+      - [6, 8, { pattern: saxes 4, loop: true }]
+      - [6, 9, { pattern: sousaphone 4, loop: true }]
+      - [6, 1, { pattern: kick 6, loop: true }]
+      - [6, 2, { pattern: snare 6, loop: true }]
+      - [6, 3, { pattern: crash 3, loop: true }]
+      - [6, 4, { pattern: cowbell 3, loop: true }]
+      - [6, 5, { pattern: tamb 2, loop: true }]
+      - [7, 6, { pattern: trumpet 5 }]
+      - [7, 8, { pattern: saxes 3, loop: true }]
+      - [7, 9, { pattern: sousaphone 3, loop: true }]
+      - [7, 1, { pattern: kick 5, loop: true }]
+      - [7, 2, { pattern: snare 5, loop: true }]
+      - [7, 3, { pattern: crash 1, loop: true }]
+      - [7, 4, { pattern: cowbell 2, loop: true }]
+      - [7, 5, { pattern: tamb 1, loop: true }]
+      - [8, 6, { pattern: trumpet 6 }]
+      - [8, 9, { pattern: sousaphone 5, loop: true }]
+      - [8, 1, { pattern: kick 7, loop: true }]
+      - [8, 2, { pattern: snare 7, loop: true }]
+      - [8, 3, { pattern: crash 1, loop: true }]
+      - [8, 4, { pattern: cowbell 4, loop: true }]
+      - [9, 7, { pattern: trombone 4 }]
+      - [9, 8, { pattern: saxes 3, loop: true }]
+      - [9, 9, { pattern: sousaphone 6, loop: true }]
+      - [9, 1, { pattern: kick 5, loop: true }]
+      - [9, 2, { pattern: snare 5, loop: true }]
+      - [9, 3, { pattern: crash 1, loop: true }]
+      - [9, 4, { pattern: cowbell 2, loop: true }]
+      - [9, 5, { pattern: tamb 1, loop: true }]
+      - [10, 6, { pattern: trumpet 7 }]
+      - [10, 7, { pattern: trombone 5, loop: true }]
+      - [10, 8, { pattern: saxes 5, loop: true }]
+      - [10, 9, { pattern: sousaphone 7, loop: true }]
+      - [10, 10, { pattern: trombones 2, loop: true }]
+      - [10, 1, { pattern: kick 6, loop: true }]
+      - [10, 2, { pattern: snare 6, loop: true }]
+      - [10, 3, { pattern: crash 3, loop: true }]
+      - [10, 4, { pattern: cowbell 3, loop: true }]
+      - [10, 5, { pattern: tamb 2, loop: true }]
+      - [11, 1, { pattern: kick 8 }]
+      - [11, 2, { pattern: snare 8, loop: true }]
+      - [11, 3, { pattern: crash 2, loop: true }]
+      - [11, 4, { pattern: cowbell 5, loop: true }]
+      - [12, 6, { pattern: trumpet 8 }]
+      - [12, 7, { pattern: trombone 6, loop: true }]
+      - [12, 8, { pattern: saxes 6, loop: true }]
+      - [12, 9, { pattern: sousaphone 8, loop: true }]
+      - [12, 1, { pattern: kick 5, loop: true }]
+      - [12, 2, { pattern: snare 5, loop: true }]
+      - [12, 3, { pattern: crash 1, loop: true }]
+      - [12, 4, { pattern: cowbell 2, loop: true }]
+      - [12, 5, { pattern: tamb 1, loop: true }]
+      - [13, 7, { pattern: trombone 7 }]
+      - [13, 8, { pattern: saxes 7, loop: true }]
+      - [13, 9, { pattern: sousaphone 9, loop: true }]
+      - [13, 1, { pattern: kick 9, loop: true }]
+      - [13, 2, { pattern: snare 9, loop: true }]
+      - [13, 3, { pattern: crash 4, loop: true }]
+      - [13, 4, { pattern: cowbell 6, loop: true }]
+      - [13, 5, { pattern: tamb 3, loop: true }]

@@ -1,23 +1,28 @@
 # llamatron: a set for the empty scene's tests. The lead plays a tune of two quarter notes in the first scene and the
 # third; the scene between them has no clips.
 step_size: 1/4
+
 scales:
   - { name: c_major, root: C, type: major }
+
 patterns:
   - name: tune
     steps: 2
     degree: [1, 1]
+
 songs:
   - name: song
     tempo: 120
     scale: c_major
+
     tracks:
-      - { name: lead, instrument: { sound_engine: midi, device: a port } }
+      - { id: 1, name: lead, instrument: { sound_engine: midi, device: a port } }
+
     scenes:
-      - name: before
-        clips:
-          - { track: lead, pattern: tune }
-      - name: between
-      - name: after
-        clips:
-          - { track: lead, pattern: tune }
+      - { id: 1, name: before }
+      - { id: 2, name: between }
+      - { id: 3, name: after }
+
+    clips:
+      - [1, 1, { pattern: tune }]
+      - [3, 1, { pattern: tune }]

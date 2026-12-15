@@ -18,9 +18,10 @@ songs:
     scale: scale-1
 
     tracks:
-      - { name: track-1 }
+      - { id: 1, name: track-1 }
 
     scenes:
-      - name: scene-1
-        clips:
-          - { track: track-1, pattern: pattern-1 }
+      - { id: 1, name: scene-1 }
+
+    clips:
+      - [1, 1, { pattern: pattern-1 }]

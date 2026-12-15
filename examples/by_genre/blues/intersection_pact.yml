@@ -164,59 +164,52 @@ songs:
     genre: Blues
 
     tracks:
-      - { name: foot, track_type: drum, instrument: { sound_engine: fluidsynth } }
-      - { name: guitar, instrument: { sound_engine: fluidsynth, gm_sound: 26 } }
-      - { name: slide, instrument: { sound_engine: other_track, track: guitar } }
-      - { name: voice, instrument: { sound_engine: fluidsynth, gm_sound: 23 } }
+      - { id: 1, name: foot, track_type: drum, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: guitar, instrument: { sound_engine: fluidsynth, gm_sound: 26 } }
+      - { id: 3, name: slide, instrument: { sound_engine: other_track, track: 2 } }
+      - { id: 4, name: voice, instrument: { sound_engine: fluidsynth, gm_sound: 23 } }
 
     scenes:
-      - name: turnaround
-        clips:
-          - { track: foot, pattern: foot, repeat: 4 }
-          - { track: guitar, pattern: riff, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [5, 4, 1, 5], qualities: [dom7, dom7, dom7, dom7] } } }
-          - { track: slide, pattern: intro, loop: true }
-      - name: first verse
-        clips:
-          - { track: foot, pattern: foot, repeat: 12 }
-          - { track: guitar, pattern: riff, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5], qualities: [dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7] } } }
-          - { track: slide, pattern: fills, loop: true }
-          - { track: voice, pattern: a, loop: true }
-      - name: pleading
-        clips:
-          - { track: foot, pattern: foot, repeat: 12 }
-          - { track: guitar, pattern: stop, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5], qualities: [dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7] } } }
-          - { track: slide, pattern: fills, loop: true }
-          - { track: voice, pattern: b, loop: true }
-      - name: guitar
-        clips:
-          - { track: foot, pattern: foot, repeat: 12 }
-          - { track: guitar, pattern: riff, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5], qualities: [dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7] } } }
-          - { track: slide, pattern: solo 1, loop: true }
-      - name: second verse
-        clips:
-          - { track: foot, pattern: foot, repeat: 12 }
-          - { track: guitar, pattern: riff, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5], qualities: [dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7] } } }
-          - { track: slide, pattern: fills, loop: true }
-          - { track: voice, pattern: a, loop: true }
-      - name: guitar again
-        clips:
-          - { track: foot, pattern: foot, repeat: 12 }
-          - { track: guitar, pattern: riff, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5], qualities: [dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7] } } }
-          - { track: slide, pattern: solo 2, loop: true }
-      - name: pleading again
-        clips:
-          - { track: foot, pattern: foot, repeat: 12 }
-          - { track: guitar, pattern: stop, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5], qualities: [dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7] } } }
-          - { track: slide, pattern: fills, loop: true }
-          - { track: voice, pattern: b, loop: true }
-      - name: last verse
-        clips:
-          - { track: foot, pattern: foot, repeat: 12 }
-          - { track: guitar, pattern: riff, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5], qualities: [dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7] } } }
-          - { track: slide, pattern: fills, loop: true }
-          - { track: voice, pattern: a, loop: true }
-      - name: ending
-        clips:
-          - { track: foot, pattern: foot, repeat: 4 }
-          - { track: guitar, pattern: end riff, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 4, 1, 1], qualities: [dom7, dom7, dom7, dom7] } } }
-          - { track: slide, pattern: end, loop: true }
+      - { id: 1, name: turnaround }
+      - { id: 2, name: first verse }
+      - { id: 3, name: pleading }
+      - { id: 4, name: guitar }
+      - { id: 5, name: second verse }
+      - { id: 6, name: guitar again }
+      - { id: 7, name: pleading again }
+      - { id: 8, name: last verse }
+      - { id: 9, name: ending }
+
+    clips:
+      - [1, 1, { pattern: foot, repeat: 4 }]
+      - [1, 2, { pattern: riff, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [5, 4, 1, 5], qualities: [dom7, dom7, dom7, dom7] } } }]
+      - [1, 3, { pattern: intro, loop: true }]
+      - [2, 1, { pattern: foot, repeat: 12 }]
+      - [2, 2, { pattern: riff, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5], qualities: [dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7] } } }]
+      - [2, 3, { pattern: fills, loop: true }]
+      - [2, 4, { pattern: a, loop: true }]
+      - [3, 1, { pattern: foot, repeat: 12 }]
+      - [3, 2, { pattern: stop, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5], qualities: [dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7] } } }]
+      - [3, 3, { pattern: fills, loop: true }]
+      - [3, 4, { pattern: b, loop: true }]
+      - [4, 1, { pattern: foot, repeat: 12 }]
+      - [4, 2, { pattern: riff, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5], qualities: [dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7] } } }]
+      - [4, 3, { pattern: solo 1, loop: true }]
+      - [5, 1, { pattern: foot, repeat: 12 }]
+      - [5, 2, { pattern: riff, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5], qualities: [dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7] } } }]
+      - [5, 3, { pattern: fills, loop: true }]
+      - [5, 4, { pattern: a, loop: true }]
+      - [6, 1, { pattern: foot, repeat: 12 }]
+      - [6, 2, { pattern: riff, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5], qualities: [dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7] } } }]
+      - [6, 3, { pattern: solo 2, loop: true }]
+      - [7, 1, { pattern: foot, repeat: 12 }]
+      - [7, 2, { pattern: stop, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5], qualities: [dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7] } } }]
+      - [7, 3, { pattern: fills, loop: true }]
+      - [7, 4, { pattern: b, loop: true }]
+      - [8, 1, { pattern: foot, repeat: 12 }]
+      - [8, 2, { pattern: riff, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5], qualities: [dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7] } } }]
+      - [8, 3, { pattern: fills, loop: true }]
+      - [8, 4, { pattern: a, loop: true }]
+      - [9, 1, { pattern: foot, repeat: 4 }]
+      - [9, 2, { pattern: end riff, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 4, 1, 1], qualities: [dom7, dom7, dom7, dom7] } } }]
+      - [9, 3, { pattern: end, loop: true }]

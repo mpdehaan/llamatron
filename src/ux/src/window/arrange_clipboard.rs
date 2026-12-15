@@ -10,6 +10,7 @@
 //! name. Delete deletes after asking.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::scene;
 use llamatron_session::document::arrangement::{ArrangeItem, CopiedPatterns};
 use llamatron_session::document::clip_slots::ArrangeCell;
@@ -86,9 +87,9 @@ impl UiWindow {
         let document = &self.session.document;
         let item = match (self.arrange_place(), self.cursor_scene(), self.cursor_cell()) {
             (Some(UiCursorPlace::SceneHeader(_)), Some(scene), _) => document.scene_item(scene),
-            (Some(UiCursorPlace::TrackHeader(track)), _, _) => document.track_item(&track),
+            (Some(UiCursorPlace::TrackHeader(track)), _, _) => document.track_item(track),
             (_, _, Some((scene, track))) => {
-                document.song().scenes()[scene].clip_slot(&track).cloned().map(ArrangeItem::Clip)
+                document.song().scenes()[scene].clip_slot(track).cloned().map(ArrangeItem::Clip)
             }
             _ => None,
         };
@@ -112,17 +113,17 @@ impl UiWindow {
         let (place, scene, cell) = (self.arrange_place(), self.cursor_scene(), self.cursor_cell());
         let track_at = self
             .cursor_track()
-            .and_then(|track| self.tracks_shown().iter().position(|name| *name == track));
+            .and_then(|track| self.tracks_shown().iter().position(|id| *id == track));
         let document = &mut self.session.document;
         let cut = match (place, scene, cell) {
             (Some(UiCursorPlace::SceneHeader(_)), Some(scene), _) => {
                 document.cut_scene(scene, is_playing)
             }
             (Some(UiCursorPlace::TrackHeader(track)), _, _) => {
-                document.cut_track(&track, is_playing)
+                document.cut_track(track, is_playing)
             }
             (_, _, Some((scene, track))) => {
-                Ok(document.take_clip(ArrangeCell { scene, track: &track }).map(ArrangeItem::Clip))
+                Ok(document.take_clip(ArrangeCell { scene, track }).map(ArrangeItem::Clip))
             }
             _ => Ok(None),
         };
@@ -156,21 +157,18 @@ impl UiWindow {
             (ArrangeItem::Scene(scene), _, _) => {
                 self.clipboard.item = None;
                 let at = document.paste_scene(after_scene.unwrap_or_default(), scene.clone());
-                Ok((None, Some(UiCursorPlace::SceneHeader(document.song().scene_name(at)))))
+                let pasted = document.song().scenes().get(at).map(|scene| scene.id());
+                Ok((None, pasted.map(UiCursorPlace::SceneHeader)))
             }
-            (
-                ArrangeItem::Track { name, track, clips },
-                Some(UiCursorPlace::TrackHeader(after)),
-                _,
-            ) => {
-                let pasted = document.paste_track(&after, (name, track.as_ref(), clips));
+            (ArrangeItem::Track { track, clips }, Some(UiCursorPlace::TrackHeader(after)), _) => {
+                let pasted = document.paste_track(after, (track.as_ref(), clips));
                 if pasted.is_ok() {
                     self.clipboard.item = None;
                 }
-                pasted.map(|()| (None, Some(UiCursorPlace::TrackHeader(name.clone()))))
+                pasted.map(|id| (None, Some(UiCursorPlace::TrackHeader(id))))
             }
             (ArrangeItem::Clip(clip), _, Some((scene, track))) => {
-                let pasted = document.paste_clip(ArrangeCell { scene, track: &track }, clip);
+                let pasted = document.paste_clip(ArrangeCell { scene, track }, clip);
                 pasted.map(|said| (said, None))
             }
             _ => Ok((None, None)),
@@ -198,9 +196,9 @@ impl UiWindow {
                 let question = UiQuestion::PasteSceneCopy(after);
                 self.ask_how_patterns_copy(question, MSG_COPY_SCENE_TITLE, &name);
             }
-            (ArrangeItem::Track { name, .. }, Some(UiCursorPlace::TrackHeader(after))) => {
+            (ArrangeItem::Track { track, .. }, Some(UiCursorPlace::TrackHeader(after))) => {
                 let question = UiQuestion::PasteTrackCopy(after);
-                self.ask_how_patterns_copy(question, MSG_COPY_TRACK_TITLE, name);
+                self.ask_how_patterns_copy(question, MSG_COPY_TRACK_TITLE, &track.name());
             }
             _ => {}
         }
@@ -225,15 +223,14 @@ impl UiWindow {
 
     /// Paste a copy of the track on the clipboard after a track of its kind, its clips playing the same patterns or
     /// copies of them; a copy FluidSynth has no channel left for is switched off, as the status says.
-    pub(crate) fn paste_track_copy(&mut self, after: &str, copies: CopiedPatterns) {
-        let Some((ArrangeItem::Track { name, track, clips }, _)) = self.clipboard.item.clone()
-        else {
+    pub(crate) fn paste_track_copy(&mut self, after: TrackId, copies: CopiedPatterns) {
+        let Some((ArrangeItem::Track { track, clips }, _)) = self.clipboard.item.clone() else {
             return;
         };
-        let copied = self.session.document.paste_track_copy(after, (&name, &track, &clips), copies);
+        let copied = self.session.document.paste_track_copy(after, (&track, &clips), copies);
         match copied {
             Ok(copy) => {
-                self.finish_edit(Some(UiCursorPlace::TrackHeader(copy.name)));
+                self.finish_edit(Some(UiCursorPlace::TrackHeader(copy.id)));
                 copy.refusal.into_iter().for_each(|refusal| self.refuse(refusal));
             }
             Err(refusal) => self.refuse(refusal),

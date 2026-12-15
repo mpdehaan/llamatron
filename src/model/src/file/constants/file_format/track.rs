@@ -6,6 +6,7 @@
 pub struct TrackWords;
 
 impl TrackWords {
+    pub const NAME: &'static str = "name";
     pub const TRACK_TYPE: &'static str = "track_type";
     pub const MUTE: &'static str = "mute";
     pub const SOLO: &'static str = "solo";

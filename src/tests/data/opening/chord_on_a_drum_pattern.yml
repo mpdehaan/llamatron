@@ -1,9 +1,18 @@
 # A drum pattern holding a chord, which means nothing without a scale and opens blank.
 patterns:
-  - { name: beat, steps: 4, track_type: drum, degree: [C, null, D, null], chord: [M, null, null, null] }
+  - name: beat
+    steps: 4
+    track_type: drum
+    degree: [C, ~, D, ~]
+    chord: [M, ~, ~, ~]
+
 songs:
   - name: song
-    tracks: [{ name: drums, track_type: kit }]
+    tracks:
+      - { id: 1, name: drums, track_type: kit }
+
     scenes:
-      - name: one
-        clips: [{ track: drums, pattern: beat }]
+      - { id: 1, name: one }
+
+    clips:
+      - [1, 1, { pattern: beat }]

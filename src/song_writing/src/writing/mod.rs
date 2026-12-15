@@ -33,6 +33,7 @@ use llamatron_model::objects::generators::constants::generators::{
 };
 use llamatron_model::objects::generators::musician::{LOOSENESS, PLAYER, TUNE_FROM};
 use llamatron_model::objects::generators::{GeneratorSettings, CHORDS_FROM, ENABLED};
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::scale::NamedScale;
@@ -130,7 +131,7 @@ struct ClipPlan<'p> {
 /// A song being written: the set it is written into and the song's name, its chart, each shared pattern added so far by the name it
 /// wanted and the name it was given, each member's Accompaniment for a state, by the member's place in the band and
 /// the state, which the clips of that state have built in, each member's Musician that reads the guide's chords, by
-/// the member's place, and the drum tracks the song has.
+/// the member's place, the drum tracks the song has, and each track added, by the name the wizard gave it.
 struct SongWriter<'c> {
     set: Setlist,
     song: String,
@@ -139,6 +140,7 @@ struct SongWriter<'c> {
     accompaniments: Vec<((usize, Intensity), GeneratorSettings)>,
     following_musicians: Vec<(usize, GeneratorSettings)>,
     drum_tracks: Vec<DrumTrack>,
+    tracks: Vec<(&'static str, TrackId)>,
     /// The scale of the key the last chorus rises to, where the song changes key.
     raised_scale: Option<String>,
 }
@@ -157,6 +159,7 @@ impl<'c> SongWriter<'c> {
             accompaniments: Vec::new(),
             following_musicians: Vec::new(),
             drum_tracks: tracks_needed(&chart.subgenre.drums),
+            tracks: Vec::new(),
             raised_scale: None,
         })
     }
@@ -173,9 +176,16 @@ impl SongWriter<'_> {
         self.song_mut()?.scene_mut(index)
     }
 
-    /// A track of the song being written, by its name.
+    /// The id of a track the wizard added, by the name it gave it, each of which it gives one track.
+    fn track_id(&self, name: &str) -> TrackId {
+        let found = self.tracks.iter().find(|(each, _)| *each == name);
+        found.map(|(_, id)| *id).unwrap_or_default()
+    }
+
+    /// A track of the song being written, by the name the wizard gave it.
     fn track_mut(&mut self, name: &str) -> Option<&mut Track> {
-        self.song_mut()?.track_mut(name)
+        let id = self.track_id(name);
+        self.song_mut()?.track_mut(id)
     }
 
     /// Adds an item to the set; refused where an item of its section has the name.
@@ -183,10 +193,11 @@ impl SongWriter<'_> {
         self.set.add_item(section, name, item).map_err(ValueError::into_message)
     }
 
-    /// Adds a track after the song's others, playing an instrument.
-    fn add_track(&mut self, track: &NewTrack<'_>, instrument: &Instrument) {
+    /// Adds a track after the song's others under a name the wizard gives, playing an instrument.
+    fn add_track(&mut self, track: &NewTrack<'static>, instrument: &Instrument) {
         if let Some(song) = self.song_mut() {
-            song.add_track(track, instrument.clone());
+            let id = song.add_track(track, instrument.clone());
+            self.tracks.push((track.name, id));
         }
     }
 
@@ -206,8 +217,9 @@ impl SongWriter<'_> {
 
     /// Puts a clip on a track in a scene of the song, by the scene's place.
     fn put_clip(&mut self, index: usize, track: &str, clip: ClipSlot) {
+        let id = self.track_id(track);
         if let Some(song) = self.song_mut() {
-            song.replace_or_add_clip(index, track, clip);
+            song.replace_or_add_clip(index, id, clip);
         }
     }
 
@@ -321,19 +333,25 @@ impl SongWriter<'_> {
         for track in self.drum_tracks.clone() {
             let new_track =
                 NewTrack { name: track.track_name(), place: None, kind: TrackType::Drum };
-            self.add_track(&new_track, &track.instrument().map_err(ValueError::into_message)?);
+            let kick = self.track_id(DrumTrack::Kick.track_name());
+            let instrument = track.instrument(kick).map_err(ValueError::into_message)?;
+            self.add_track(&new_track, &instrument);
         }
         Ok(())
     }
 
     /// A track of pitched notes, playing a General MIDI sound.
-    fn add_pitched_track(&mut self, name: &str, sound: i64) -> Result<(), String> {
+    fn add_pitched_track(&mut self, name: &'static str, sound: i64) -> Result<(), String> {
         let instrument = Instrument::general_midi(Some(sound)).map_err(ValueError::into_message)?;
         self.add_normal_track(name, &instrument)
     }
 
     /// A track of pitched notes playing an instrument.
-    fn add_normal_track(&mut self, name: &str, instrument: &Instrument) -> Result<(), String> {
+    fn add_normal_track(
+        &mut self,
+        name: &'static str,
+        instrument: &Instrument,
+    ) -> Result<(), String> {
         let track = NewTrack { name, place: None, kind: TrackType::Normal };
         self.add_track(&track, instrument);
         Ok(())
@@ -344,11 +362,11 @@ impl SongWriter<'_> {
     /// member whose Accompaniment reads the chords itself, whose figures' passing notes are left alone; that
     /// member's Musician that reads the chords is kept for the clips of a state that plays as written.
     fn add_musician(&mut self, place: usize, member: &BandMember) -> Result<(), String> {
-        let Some(musician) = member_musician(member) else {
+        let Some(musician) = member_musician(member, self.track_id(MSG_WIZARD_TUNE_TRACK)) else {
             return Ok(());
         };
         let mut following = musician.clone();
-        following.put(&CHORDS_FROM, Some(MSG_WIZARD_CHORDS_TRACK.to_string()));
+        following.put(&CHORDS_FROM, Some(self.track_id(MSG_WIZARD_CHORDS_TRACK)));
         let on_track = match member.style.accompaniment {
             BarRouting::KeysBand(_) | BarRouting::Guitar(_) => &musician,
             BarRouting::AsWritten => &following,
@@ -369,7 +387,9 @@ impl SongWriter<'_> {
             }
             BarRouting::KeysBand(keys_band) => keys_band_accompaniments(keys_band),
         };
-        for (state, accompaniment) in accompaniments.into_iter().map(reading_the_guide) {
+        let guide = self.track_id(MSG_WIZARD_CHORDS_TRACK);
+        let read = accompaniments.into_iter().map(|each| reading_the_guide(each, guide));
+        for (state, accompaniment) in read {
             self.accompaniments.push(((place, state), accompaniment));
         }
     }
@@ -405,7 +425,7 @@ impl SongWriter<'_> {
             return Ok(());
         };
         drummer.set(&PLAYER, Some(BandPlayer::Drummer)).map_err(ValueError::into_message)?;
-        drummer.put(&TUNE_FROM, Some(MSG_WIZARD_TUNE_TRACK.to_string()));
+        drummer.put(&TUNE_FROM, Some(self.track_id(MSG_WIZARD_TUNE_TRACK)));
         drummer.set(&LOOSENESS, Some(DRUMMER_LOOSENESS)).map_err(ValueError::into_message)?;
         for track in self.drum_tracks.clone() {
             self.set_track_built_in(track.track_name(), MUSICIAN, &drummer)?;
@@ -665,8 +685,9 @@ impl SongWriter<'_> {
 /// A state's Accompaniment reading its chords from the guide track.
 fn reading_the_guide(
     (state, mut accompaniment): (Intensity, GeneratorSettings),
+    guide: TrackId,
 ) -> (Intensity, GeneratorSettings) {
-    accompaniment.put(&CHORDS_FROM, Some(MSG_WIZARD_CHORDS_TRACK.to_string()));
+    accompaniment.put(&CHORDS_FROM, Some(guide));
     (state, accompaniment)
 }
 
@@ -994,10 +1015,10 @@ fn state_pattern_name(track: &str, state: Intensity) -> String {
 
 /// The Musician a member plays by: its player, giving way to the tune, set as the member's type and touch say; None
 /// where the Musician refuses one of them.
-fn member_musician(member: &BandMember) -> Option<GeneratorSettings> {
+fn member_musician(member: &BandMember, tune: TrackId) -> Option<GeneratorSettings> {
     let mut musician = GeneratorSettings::of_kind(MUSICIAN)?;
     musician.set(&PLAYER, Some(member.style.musician)).ok()?;
-    musician.set(&TUNE_FROM, Some(MSG_WIZARD_TUNE_TRACK.to_string())).ok()?;
+    musician.set(&TUNE_FROM, Some(tune)).ok()?;
     let touched =
         member.touch.iter().try_for_each(|(setting, value)| musician.store(*setting, value));
     touched.ok()?;

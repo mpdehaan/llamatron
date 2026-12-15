@@ -113,71 +113,56 @@ songs:
     genre: Electronic
 
     tracks:
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
-      - { name: hat, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: clap, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: acid, cc: [74, ~, ~, ~], instrument: { sound_engine: built_in, sound: { volume: 40, oscillators: { type: oh3 }, envelopes: [{ type: acid_gate }], filter: { type: diode, cutoff: 800, resonance: 60, env_amount: 60 }, matrix: [{ source: cc74, via: none, destination: cutoff, amount: 50 }, { source: env2, via: velocity, destination: cutoff, amount: 100 }, { source: env2, via: velocity, destination: cutoff, amount: 100 }, { source: env2, via: velocity, destination: cutoff, amount: 17 }, { source: env2, destination: cutoff, amount: -100 }, { source: env2, destination: cutoff, amount: -45 }] } } }
-      - { name: stab, instrument: { sound_engine: fluidsynth, gm_sound: 51 } }
-      - { name: pad, instrument: { sound_engine: fluidsynth, gm_sound: 90 } }
+      - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: hat, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: clap, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 4, name: acid, cc: [74, ~, ~, ~], instrument: { sound_engine: built_in, sound: { volume: 40, oscillators: { type: oh3 }, envelopes: [{ type: acid_gate }], filter: { type: diode, cutoff: 800, resonance: 60, env_amount: 60 }, matrix: [{ source: cc74, via: none, destination: cutoff, amount: 50 }, { source: env2, via: velocity, destination: cutoff, amount: 100 }, { source: env2, via: velocity, destination: cutoff, amount: 100 }, { source: env2, via: velocity, destination: cutoff, amount: 17 }, { source: env2, destination: cutoff, amount: -100 }, { source: env2, destination: cutoff, amount: -45 }] } } }
+      - { id: 5, name: stab, instrument: { sound_engine: fluidsynth, gm_sound: 51 } }
+      - { id: 6, name: pad, instrument: { sound_engine: fluidsynth, gm_sound: 90 } }
 
     scenes:
-      - name: blips
-        articulate_start: 15
-        articulate_end: 100
-        clips:
-          - { track: kick, pattern: kick, loop: true }
-          - { track: acid, pattern: acid, repeat: 5 }
-      - name: hats
-        clips:
-          - { track: kick, pattern: kick, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: acid, pattern: acid, repeat: 5, articulate_start: 20, articulate_end: 200 }
-      - name: groove
-        articulate_start: 25
-        articulate_end: 150
-        clips:
-          - { track: kick, pattern: kick, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: clap, pattern: clap, loop: true }
-          - { track: acid, pattern: acid, repeat: 5 }
-      - name: squelch
-        clips:
-          - { track: kick, pattern: kick, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: clap, pattern: clap, loop: true }
-          - { track: acid, pattern: acid, generators: [{ name: squelch }], repeat: 5 }
-      - name: breakdown
-        clips:
-          - { track: acid, pattern: acid, repeat: 5, articulate_start: 50, articulate_end: 200 }
-          - { track: pad, pattern: pad, loop: true }
-      - name: build
-        articulate_start: 10
-        articulate_end: 200
-        clips:
-          - { track: kick, pattern: kick, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: acid, pattern: acid filtered, repeat: 5 }
-          - { track: stab, pattern: stab, loop: true }
-      - name: drop
-        clips:
-          - { track: kick, pattern: kick, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: clap, pattern: clap, loop: true }
-          - { track: acid, pattern: acid filtered, generators: [{ name: squelch }], repeat: 5 }
-          - { track: stab, pattern: stab, loop: true }
-          - { track: pad, pattern: pad, loop: true }
-      - name: peak
-        clips:
-          - { track: kick, pattern: kick, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: clap, pattern: clap, loop: true }
-          - { track: acid, pattern: acid filtered, repeat: 5, articulate_start: 100, articulate_end: 200 }
-          - { track: stab, pattern: stab, loop: true }
-      - name: outro
-        articulate_start: 200
-        articulate_end: 10
-        clips:
-          - { track: kick, pattern: kick, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: acid, pattern: acid, repeat: 5 }
-          - { track: pad, pattern: pad, loop: true }
+      - { id: 1, name: blips, articulate_start: 15, articulate_end: 100 }
+      - { id: 2, name: hats }
+      - { id: 3, name: groove, articulate_start: 25, articulate_end: 150 }
+      - { id: 4, name: squelch }
+      - { id: 5, name: breakdown }
+      - { id: 6, name: build, articulate_start: 10, articulate_end: 200 }
+      - { id: 7, name: drop }
+      - { id: 8, name: peak }
+      - { id: 9, name: outro, articulate_start: 200, articulate_end: 10 }
+
+    clips:
+      - [1, 1, { pattern: kick, loop: true }]
+      - [1, 4, { pattern: acid, repeat: 5 }]
+      - [2, 1, { pattern: kick, loop: true }]
+      - [2, 2, { pattern: hat, loop: true }]
+      - [2, 4, { pattern: acid, repeat: 5, articulate_start: 20, articulate_end: 200 }]
+      - [3, 1, { pattern: kick, loop: true }]
+      - [3, 2, { pattern: hat, loop: true }]
+      - [3, 3, { pattern: clap, loop: true }]
+      - [3, 4, { pattern: acid, repeat: 5 }]
+      - [4, 1, { pattern: kick, loop: true }]
+      - [4, 2, { pattern: hat, loop: true }]
+      - [4, 3, { pattern: clap, loop: true }]
+      - [4, 4, { pattern: acid, generators: [{ name: squelch }], repeat: 5 }]
+      - [5, 4, { pattern: acid, repeat: 5, articulate_start: 50, articulate_end: 200 }]
+      - [5, 6, { pattern: pad, loop: true }]
+      - [6, 1, { pattern: kick, loop: true }]
+      - [6, 2, { pattern: hat, loop: true }]
+      - [6, 4, { pattern: acid filtered, repeat: 5 }]
+      - [6, 5, { pattern: stab, loop: true }]
+      - [7, 1, { pattern: kick, loop: true }]
+      - [7, 2, { pattern: hat, loop: true }]
+      - [7, 3, { pattern: clap, loop: true }]
+      - [7, 4, { pattern: acid filtered, generators: [{ name: squelch }], repeat: 5 }]
+      - [7, 5, { pattern: stab, loop: true }]
+      - [7, 6, { pattern: pad, loop: true }]
+      - [8, 1, { pattern: kick, loop: true }]
+      - [8, 2, { pattern: hat, loop: true }]
+      - [8, 3, { pattern: clap, loop: true }]
+      - [8, 4, { pattern: acid filtered, repeat: 5, articulate_start: 100, articulate_end: 200 }]
+      - [8, 5, { pattern: stab, loop: true }]
+      - [9, 1, { pattern: kick, loop: true }]
+      - [9, 2, { pattern: hat, loop: true }]
+      - [9, 4, { pattern: acid, repeat: 5 }]
+      - [9, 6, { pattern: pad, loop: true }]

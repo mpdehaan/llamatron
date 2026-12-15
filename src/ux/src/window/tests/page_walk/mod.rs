@@ -58,8 +58,8 @@ impl UiWalkedKind {
             UiPageAddress::Arrange => Some(UiWalkedKind::Arrange),
             UiPageAddress::SetFile => Some(UiWalkedKind::SetFile),
             UiPageAddress::Scene { .. } => Some(UiWalkedKind::Scene),
-            UiPageAddress::Track { track } => Some(UiWalkedKind::Track(song.track_type(track))),
-            UiPageAddress::Clip { track, .. } => Some(UiWalkedKind::Clip(song.track_type(track))),
+            UiPageAddress::Track { track } => Some(UiWalkedKind::Track(song.track_type(*track))),
+            UiPageAddress::Clip { track, .. } => Some(UiWalkedKind::Clip(song.track_type(*track))),
             UiPageAddress::Item { mode, .. } => Some(UiWalkedKind::Item(*mode)),
             UiPageAddress::StressTable => None,
         }

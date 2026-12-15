@@ -76,48 +76,42 @@ songs:
     genre: Electronic
 
     tracks:
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
-      - { name: hats, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: clap, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: acid, instrument: { sound_engine: built_in, sound: { volume: 40, glides: true, glide: 80, oscillators: { type: oh3 }, envelopes: [{ type: acid_gate }], filter: { type: diode, cutoff: 800, resonance: 60, env_amount: 60 }, matrix: [{ source: env2, via: velocity, destination: cutoff, amount: 100 }, { source: env2, via: velocity, destination: cutoff, amount: 100 }, { source: env2, via: velocity, destination: cutoff, amount: 100 }, { source: env2, destination: cutoff, amount: -100 }, { source: env2, destination: cutoff, amount: -100 }, { source: env2, destination: cutoff, amount: -1 }] } } }
+      - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: hats, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: clap, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 4, name: acid, instrument: { sound_engine: built_in, sound: { volume: 40, glides: true, glide: 80, oscillators: { type: oh3 }, envelopes: [{ type: acid_gate }], filter: { type: diode, cutoff: 800, resonance: 60, env_amount: 60 }, matrix: [{ source: env2, via: velocity, destination: cutoff, amount: 100 }, { source: env2, via: velocity, destination: cutoff, amount: 100 }, { source: env2, via: velocity, destination: cutoff, amount: 100 }, { source: env2, destination: cutoff, amount: -100 }, { source: env2, destination: cutoff, amount: -100 }, { source: env2, destination: cutoff, amount: -1 }] } } }
 
     scenes:
-      - name: no glide
-        clips:
-          - { track: kick, pattern: kick, loop: true }
-          - { track: acid, pattern: acid, repeat: 12 }
-      - name: five steps
-        clips:
-          - { track: kick, pattern: kick, loop: true }
-          - { track: hats, pattern: hats, loop: true }
-          - { track: acid, pattern: acid, repeat: 12, built_in: { timing: { enabled: true, shorten_steps: [false, false, false, false, true], glide_steps: [true, false, false, true, false] } } }
-      - name: seven steps
-        clips:
-          - { track: kick, pattern: kick, loop: true }
-          - { track: hats, pattern: hats, loop: true }
-          - { track: clap, pattern: clap, loop: true }
-          - { track: acid, pattern: acid, repeat: 12, built_in: { timing: { enabled: true, shorten_steps: [false, true, false, false, false, false, true], glide_steps: [true, false, false, true, false, false, false] } } }
-      - name: three steps
-        clips:
-          - { track: kick, pattern: kick, loop: true }
-          - { track: hats, pattern: hats, loop: true }
-          - { track: clap, pattern: clap, loop: true }
-          - { track: acid, pattern: acid, repeat: 12, built_in: { timing: { enabled: true, shorten_steps: [false, false, true], glide_steps: [true, false, false] } } }
-      - name: "breakdown, long slides"
-        clips:
-          - { track: acid, pattern: acid, repeat: 12, built_in: { timing: { enabled: true, shorten_steps: [false, false, false, false, true], glide_steps: [true, false, false, true, false], glide_amount: 1/32 } } }
-      - name: "build, eighth notes"
-        clips:
-          - { track: kick, pattern: kick, loop: true }
-          - { track: hats, pattern: hats, loop: true }
-          - { track: acid, pattern: acid, repeat: 12, built_in: { timing: { enabled: true, shorten_steps: [false, true, false, false, false, false, true], shorten_step: 1/8, glide_steps: [true, false, false, true, false, false, false], glide_step: 1/8 } } }
-      - name: drop
-        clips:
-          - { track: kick, pattern: kick, loop: true }
-          - { track: hats, pattern: hats, loop: true, built_in: { timing: { enabled: true, rush_steps: [true, false, false, false, false], rush_step: 1/8, drag_steps: [false, false, true, false, true], drag_step: 1/8 } } }
-          - { track: clap, pattern: clap, loop: true, built_in: { timing: { enabled: true, drag_steps: [false, true, true], drag_step: 1/4, drag_amount: 25 } } }
-          - { track: acid, pattern: acid, repeat: 12, built_in: { timing: { enabled: true, shorten_steps: [false, true, false, false, false, false, true], glide_steps: [true, false, false, true, false, false, false] } } }
-      - name: outro
-        clips:
-          - { track: kick, pattern: kick, loop: true }
-          - { track: acid, pattern: acid, repeat: 12, built_in: { timing: { enabled: true, shorten_steps: [false, false, true], glide_steps: [true, false, false] } } }
+      - { id: 1, name: no glide }
+      - { id: 2, name: five steps }
+      - { id: 3, name: seven steps }
+      - { id: 4, name: three steps }
+      - { id: 5, name: "breakdown, long slides" }
+      - { id: 6, name: "build, eighth notes" }
+      - { id: 7, name: drop }
+      - { id: 8, name: outro }
+
+    clips:
+      - [1, 1, { pattern: kick, loop: true }]
+      - [1, 4, { pattern: acid, repeat: 12 }]
+      - [2, 1, { pattern: kick, loop: true }]
+      - [2, 2, { pattern: hats, loop: true }]
+      - [2, 4, { pattern: acid, repeat: 12, built_in: { timing: { enabled: true, shorten_steps: [false, false, false, false, true], glide_steps: [true, false, false, true, false] } } }]
+      - [3, 1, { pattern: kick, loop: true }]
+      - [3, 2, { pattern: hats, loop: true }]
+      - [3, 3, { pattern: clap, loop: true }]
+      - [3, 4, { pattern: acid, repeat: 12, built_in: { timing: { enabled: true, shorten_steps: [false, true, false, false, false, false, true], glide_steps: [true, false, false, true, false, false, false] } } }]
+      - [4, 1, { pattern: kick, loop: true }]
+      - [4, 2, { pattern: hats, loop: true }]
+      - [4, 3, { pattern: clap, loop: true }]
+      - [4, 4, { pattern: acid, repeat: 12, built_in: { timing: { enabled: true, shorten_steps: [false, false, true], glide_steps: [true, false, false] } } }]
+      - [5, 4, { pattern: acid, repeat: 12, built_in: { timing: { enabled: true, shorten_steps: [false, false, false, false, true], glide_steps: [true, false, false, true, false], glide_amount: 1/32 } } }]
+      - [6, 1, { pattern: kick, loop: true }]
+      - [6, 2, { pattern: hats, loop: true }]
+      - [6, 4, { pattern: acid, repeat: 12, built_in: { timing: { enabled: true, shorten_steps: [false, true, false, false, false, false, true], shorten_step: 1/8, glide_steps: [true, false, false, true, false, false, false], glide_step: 1/8 } } }]
+      - [7, 1, { pattern: kick, loop: true }]
+      - [7, 2, { pattern: hats, loop: true, built_in: { timing: { enabled: true, rush_steps: [true, false, false, false, false], rush_step: 1/8, drag_steps: [false, false, true, false, true], drag_step: 1/8 } } }]
+      - [7, 3, { pattern: clap, loop: true, built_in: { timing: { enabled: true, drag_steps: [false, true, true], drag_step: 1/4, drag_amount: 25 } } }]
+      - [7, 4, { pattern: acid, repeat: 12, built_in: { timing: { enabled: true, shorten_steps: [false, true, false, false, false, false, true], glide_steps: [true, false, false, true, false, false, false] } } }]
+      - [8, 1, { pattern: kick, loop: true }]
+      - [8, 4, { pattern: acid, repeat: 12, built_in: { timing: { enabled: true, shorten_steps: [false, false, true], glide_steps: [true, false, false] } } }]

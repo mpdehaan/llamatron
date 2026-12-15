@@ -594,7 +594,9 @@ fn row_of(columns: &[VisibleColumn], key: RowIndex) -> Option<&VisibleRow> {
 /// What plays into a submixer, counted from 1: its instruments by their tracks' names, the first few named and the
 /// rest counted.
 fn plays_text(document: &Document, submixer: usize) -> String {
-    let tracks = document.song().tracks_in_submixer(submixer as i64);
+    let song = document.song();
+    let ids = song.tracks_in_submixer(submixer as i64);
+    let tracks: Vec<String> = ids.into_iter().map(|track| song.track_name(track)).collect();
     let named_tracks = tracks[..tracks.len().min(PLAYS_NAMED)].join(synths::MSG_PLAYS_SEPARATOR);
     match tracks.len() {
         0 => marks::MSG_NONE_SHOWN.to_string(),

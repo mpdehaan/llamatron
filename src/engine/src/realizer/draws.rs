@@ -13,6 +13,7 @@ use llamatron_math::{MersenneTwister, Rational};
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::pattern::rows::ROW_DESCRIPTIONS;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::Song;
@@ -44,8 +45,8 @@ struct SceneLengthInputs<'s, 'a> {
     scene: &'s SceneRepeat<'a>,
     start: Values,
     draws: Option<&'s DrawPositions>,
-    ending: &'s [&'s str],
-    filling: &'s [&'s str],
+    ending: &'s [TrackId],
+    filling: &'s [TrackId],
     fixed: &'s [Rational],
     drawn: MersenneTwister,
 }
@@ -111,17 +112,17 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// Whether a step of the pattern a track's clip plays in a scene can stop the clip or start the pattern over.
-    pub(super) fn cuts_passes(&self, scene: &SceneRepeat<'_>, track: &str) -> bool {
+    pub(super) fn cuts_passes(&self, scene: &SceneRepeat<'_>, track: TrackId) -> bool {
         self.patterns_hold(scene, track, &[STOP_REGISTER_ROW, RESTART_REGISTER_ROW])
     }
 
     /// Whether a track's clip in a scene loops for as long as the scene lasts: a looping clip no step of its pattern can stop.
-    pub(crate) fn fills_its_scene(&self, scene: &SceneRepeat<'_>, track: &str) -> bool {
+    pub(crate) fn fills_its_scene(&self, scene: &SceneRepeat<'_>, track: TrackId) -> bool {
         scene.scene.clip_slot(track).is_some_and(|clip| clip.get(&clip::LOOP))
             && !self.patterns_hold(scene, track, &[STOP_REGISTER_ROW])
     }
 
-    fn patterns_hold(&self, scene: &SceneRepeat<'_>, track: &str, rows: &[&str]) -> bool {
+    fn patterns_hold(&self, scene: &SceneRepeat<'_>, track: TrackId, rows: &[&str]) -> bool {
         let Some(clip_slot) = scene.scene.clip_slot(track) else {
             return false;
         };
@@ -138,7 +139,7 @@ impl<'a> SongRealizer<'a> {
 
     /// Whether any clip of a scene can be cut short by the draws, so that its length and its draws are found together.
     pub(super) fn is_decided_by_playing(&self, scene: &SceneRepeat<'_>) -> bool {
-        scene.scene.track_names().iter().any(|track| self.cuts_passes(scene, track))
+        scene.scene.track_ids().into_iter().any(|track| self.cuts_passes(scene, track))
     }
 
     /// The draws' values through a written-out scene: a scene starts where the one before left them, the draws it resets on
@@ -199,7 +200,7 @@ impl<'a> SongRealizer<'a> {
         }
         let length = self.scene_length(scene)?;
         let mut changes = Vec::new();
-        for track in scene.scene.track_names() {
+        for track in scene.scene.track_ids() {
             let (_, counted) = self.counted_clip(scene, track)?;
             changes.extend(counted.into_iter().filter(|change| {
                 change.time < length
@@ -211,7 +212,7 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// A track's clip in a scene played without grabs or the draws' values, and what its steps draw.
-    fn counted_clip(&self, scene: &SceneRepeat<'a>, track: &str) -> Rendered<CountingRun> {
+    fn counted_clip(&self, scene: &SceneRepeat<'a>, track: TrackId) -> Rendered<CountingRun> {
         if let Some(found) = self.draw_cache.counting_run(scene.number, track) {
             return Ok(found);
         }
@@ -240,7 +241,7 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// A clip the draws can cut short, played against the scene's draws as they are guessed so far, and what it draws.
-    fn tried(&self, scene: &SceneRepeat<'a>, track: &str) -> Rendered<CountingRun> {
+    fn tried(&self, scene: &SceneRepeat<'a>, track: TrackId) -> Rendered<CountingRun> {
         let place = self.track_place(track);
         let registers = match self.draw_cache.guess(scene.number) {
             Some(Guess::Solo { start, draws, chooser }) => DrawAccess::Solo {
@@ -274,14 +275,14 @@ impl<'a> SongRealizer<'a> {
     fn fixed_lengths(
         &self,
         scene: &SceneRepeat<'a>,
-        cut: &[&str],
+        cut: &[TrackId],
         none_ending: bool,
     ) -> Rendered<Vec<Rational>> {
-        let every: Vec<&str> = scene.scene.track_names();
+        let every = scene.scene.track_ids();
         let mut fixed = Vec::new();
-        for track in &every {
+        for track in every.iter().copied() {
             let clip_slot = scene.scene.clip_slot(track);
-            if !cut.contains(track) && !clip_slot.is_some_and(|clip| clip.get(&clip::LOOP)) {
+            if !cut.contains(&track) && !clip_slot.is_some_and(|clip| clip.get(&clip::LOOP)) {
                 fixed.push(self.played_once(scene, track)?);
             }
         }
@@ -294,7 +295,7 @@ impl<'a> SongRealizer<'a> {
                 &[(problem_keys::SCENE, &scene.describe())],
             ));
         }
-        for track in &every {
+        for track in every {
             fixed.push(self.played_once(scene, track)?);
         }
         Ok(fixed)
@@ -310,12 +311,12 @@ impl<'a> SongRealizer<'a> {
         draws: Option<&DrawPositions>,
     ) -> Rendered<Timeline> {
         let number = scene.number;
-        let every: Vec<&str> = scene.scene.track_names();
-        let cut: Vec<&str> =
-            every.iter().copied().filter(|track| self.cuts_passes(scene, track)).collect();
-        let ending: Vec<&str> =
-            cut.iter().copied().filter(|track| !self.fills_its_scene(scene, track)).collect();
-        let filling: Vec<&str> =
+        let every = scene.scene.track_ids();
+        let cut: Vec<TrackId> =
+            every.iter().copied().filter(|track| self.cuts_passes(scene, *track)).collect();
+        let ending: Vec<TrackId> =
+            cut.iter().copied().filter(|track| !self.fills_its_scene(scene, *track)).collect();
+        let filling: Vec<TrackId> =
             cut.iter().copied().filter(|track| !ending.contains(track)).collect();
         let fixed = self.fixed_lengths(scene, &cut, ending.is_empty())?;
         let first = Guess::Solo {
@@ -349,7 +350,7 @@ impl<'a> SongRealizer<'a> {
             let lengths = self.ending_lengths(scene, deciding.ending)?;
             let longest = deciding.fixed.iter().chain(&lengths).copied().max();
             self.clip_cache.cache_length(number, longest.unwrap_or(Rational::ZERO));
-            for track in deciding.filling {
+            for track in deciding.filling.iter().copied() {
                 let play = self.tried(scene, track)?;
                 self.draw_cache.cache_counting_run(number, track, play);
             }
@@ -367,18 +368,22 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// One round's plays of the clips that end their scene, each cached as a counting run and a decided length, and their lengths.
-    fn ending_lengths(&self, scene: &SceneRepeat<'a>, ending: &[&str]) -> Rendered<Vec<Rational>> {
+    fn ending_lengths(
+        &self,
+        scene: &SceneRepeat<'a>,
+        ending: &[TrackId],
+    ) -> Rendered<Vec<Rational>> {
         let number = scene.number;
         let mut plays = Vec::new();
-        for track in ending {
-            plays.push((track.to_string(), self.tried(scene, track)?));
+        for track in ending.iter().copied() {
+            plays.push((track, self.tried(scene, track)?));
         }
         self.draw_cache.evict_counting_runs(number);
         let mut lengths = Vec::new();
         for (track, play) in plays {
             let length = play.0.total_length()?;
-            self.draw_cache.cache_decided_length(number, &track, length);
-            self.draw_cache.cache_counting_run(number, &track, play);
+            self.draw_cache.cache_decided_length(number, track, length);
+            self.draw_cache.cache_counting_run(number, track, play);
             lengths.push(length);
         }
         Ok(lengths)

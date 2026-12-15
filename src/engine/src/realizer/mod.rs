@@ -27,6 +27,7 @@ use llamatron_model::file::constants::file_format::{ClipSlotWords, GeneratorKind
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::{hocket, GeneratorSettings};
 use llamatron_model::objects::groove::choice::GrooveChoice;
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::{Instrument, GM_SOUND, KEYSWITCH_LEAD};
 use llamatron_model::objects::scene::{self, Scene};
 use llamatron_model::objects::setlist::{self, Item, Setlist};
@@ -110,11 +111,10 @@ impl SceneRepeat<'_> {
     }
 }
 
-/// A circle of tracks as a refusal shows it: each waiting on the next, round to the first again.
-fn circle_text(waiting: &[String], first: &str) -> String {
-    let mut circle = waiting.to_vec();
-    circle.push(first.to_string());
-    circle.join(MSG_CIRCLE_ARROW)
+/// A circle of tracks as a refusal shows it: each waiting on the next, round to the first again, each by its name.
+fn circle_text(song: &Song, waiting: &[TrackId], first: TrackId) -> String {
+    let circle = waiting.iter().chain([&first]).map(|track| song.track_name(*track));
+    circle.collect::<Vec<String>>().join(MSG_CIRCLE_ARROW)
 }
 
 pub struct SongRealizer<'a> {
@@ -129,9 +129,9 @@ pub struct SongRealizer<'a> {
     clip_cache: ClipCache,
     pattern_cache: Rc<PatternCache>,
     // The clips being made that wait on another's chords, so that tracks that follow each other in a circle are refused.
-    following: RefCell<Vec<(i64, String)>>,
+    following: RefCell<Vec<(i64, TrackId)>>,
     // The tracks whose clips wait on another's notes to grab, so that tracks that grab from each other in a circle are refused.
-    grabbing: RefCell<Vec<String>>,
+    grabbing: RefCell<Vec<TrackId>>,
     // The song's drifts as it plays, which every clip naming one hears.
     drift: Rc<RefCell<SongDrifts>>,
     // The song's draws, AD first, whether any holds a value, and whether playing can take one at all.
@@ -149,7 +149,7 @@ pub struct SongRealizer<'a> {
 #[derive(Clone, Copy)]
 pub(crate) struct ClipLocation<'s, 'a> {
     pub(crate) scene: &'s SceneRepeat<'a>,
-    pub(crate) track: &'s str,
+    pub(crate) track: TrackId,
 }
 
 /// Every drift of a set, by its name, with its settings.
@@ -232,7 +232,7 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// Whether a track's clip in a scene of the song loops for as long as the scene lasts, as its first written-out play has it.
-    pub fn loops_through(&self, index: usize, track: &str) -> bool {
+    pub fn loops_through(&self, index: usize, track: TrackId) -> bool {
         self.rows_of_scene(index)
             .first()
             .is_some_and(|place| self.fills_its_scene(&self.scenes[*place], track))
@@ -268,10 +268,11 @@ impl<'a> SongRealizer<'a> {
         self.seed
     }
 
-    pub(crate) fn track(&self, name: &str) -> Rendered<&'a Track> {
+    pub(crate) fn track(&self, id: TrackId) -> Rendered<&'a Track> {
+        let id_text = id.to_data().as_written();
         self.song
-            .track(name)
-            .ok_or_else(|| refused(errors::ERR_NO_SUCH_TRACK, &[(fill::TRACK, &name)]))
+            .track(id)
+            .ok_or_else(|| refused(errors::ERR_NO_SUCH_TRACK, &[(fill::TRACK, &id_text)]))
     }
 
     /// What the render keeps of its patterns, which every clip's player shares.
@@ -281,13 +282,13 @@ impl<'a> SongRealizer<'a> {
 
     /// Every written-out scene's finished clips.
     pub fn render(&self) -> Rendered<ExportedSong> {
-        let tracks: Vec<String> = self.song.track_names().into_iter().map(str::to_string).collect();
+        let tracks = self.song.track_ids();
         let mut rows = Vec::new();
         for scene in &self.scenes {
             let mut clips = Vec::new();
             for track in &tracks {
-                if let Some(clip) = self.finished_clip(scene, track)? {
-                    clips.push((track.clone(), clip));
+                if let Some(clip) = self.finished_clip(scene, *track)? {
+                    clips.push((*track, clip));
                 }
             }
             let tempos = self.tempos_of(scene)?;
@@ -302,17 +303,18 @@ impl<'a> SongRealizer<'a> {
             });
         }
         // A soloed track plays alone: every other track is heard as muted, in real time and in every export.
-        let is_soloed = |name: &str| self.track(name).is_ok_and(|track| track.get(&track::SOLO));
-        let soloing = tracks.iter().any(|name| is_soloed(name));
+        let is_soloed = |id: TrackId| self.track(id).is_ok_and(|track| track.get(&track::SOLO));
+        let soloing = tracks.iter().any(|id| is_soloed(*id));
         let mut columns = Vec::new();
-        for name in &tracks {
-            let track = self.track(name)?;
+        for id in &tracks {
+            let track = self.track(*id)?;
             let instrument = self.song.instrument_of(track);
             let gm_sound = instrument.and_then(|instrument| instrument.own(&GM_SOUND));
             let pan = instrument.and_then(|instrument| instrument.pan_control());
             columns.push(ExportedTrack {
-                name: name.clone(),
-                mute: track.get(&track::MUTE) || (soloing && !is_soloed(name)),
+                id: *id,
+                name: self.song.track_name(*id),
+                mute: track.get(&track::MUTE) || (soloing && !is_soloed(*id)),
                 drum: track.is_drum(),
                 gm_sound,
                 pan,
@@ -323,7 +325,11 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// The groove a track's clip plays with in a written-out scene: its track's choice, else its scene's, else its song's.
-    fn groove_at(&self, scene: &SceneRepeat<'_>, track: &str) -> Rendered<Option<GrooveOffsets>> {
+    fn groove_at(
+        &self,
+        scene: &SceneRepeat<'_>,
+        track: TrackId,
+    ) -> Rendered<Option<GrooveOffsets>> {
         let song_groove = Data::text(&self.song.get(&song::GROOVE));
         let track_groove = self.track(track)?.own(&track::GROOVE).map(choice_data);
         let scene_groove = scene.scene.own(&scene::GROOVE).map(choice_data);
@@ -335,7 +341,7 @@ impl<'a> SongRealizer<'a> {
     pub(crate) fn hearing(
         &self,
         scene: &SceneRepeat<'a>,
-        track: &str,
+        track: TrackId,
     ) -> Rendered<Option<ClipDrifts>> {
         let mut names = Vec::new();
         let mut origins = Vec::new();
@@ -358,7 +364,7 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// The notes the Hockets a track's clip names hand it in a written-out scene, in time order.
-    fn handed_notes(&self, scene: &SceneRepeat<'a>, track: &str) -> Rendered<Vec<NoteEvent>> {
+    fn handed_notes(&self, scene: &SceneRepeat<'a>, track: TrackId) -> Rendered<Vec<NoteEvent>> {
         let steps = self.generator_steps(scene, track)?;
         let mut named: Vec<&GeneratorStep> = Vec::new();
         for step in steps.iter() {
@@ -371,7 +377,7 @@ impl<'a> SongRealizer<'a> {
         let mut handed = Vec::new();
         for step in named {
             let dealt = self.notes_dealt(scene, step)?;
-            if let Some((_, notes)) = dealt.iter().find(|(name, _)| name == track) {
+            if let Some((_, notes)) = dealt.iter().find(|(each, _)| *each == track) {
                 handed.extend(notes.iter().copied());
             }
         }
@@ -388,22 +394,22 @@ impl<'a> SongRealizer<'a> {
         let source = step.settings.own(&hocket::SOURCE).unwrap_or_default();
         let restart = step.restart();
         let mut dealt: HocketParts = Vec::new();
-        let pool = self.pool(scene, &step.name, &source)?;
-        if !pool.is_empty() && self.plays_source(scene, &source) {
+        let pool = self.pool(scene, &step.name, source)?;
+        if !pool.is_empty() && self.plays_source(scene, source) {
             let mut turn = 0;
             let start = self.run_start(scene, restart);
             for written in &self.scenes[start..(scene.number - 1) as usize] {
-                if !self.pool(written, &step.name, &source)?.is_empty()
-                    && self.plays_source(written, &source)
+                if !self.pool(written, &step.name, source)?.is_empty()
+                    && self.plays_source(written, source)
                 {
-                    turn += self.source_turns(written, &source)?.len();
+                    turn += self.source_turns(written, source)?.len();
                 }
             }
-            for notes in self.source_turns(scene, &source)? {
-                let taker = &pool[turn % pool.len()];
-                match dealt.iter_mut().find(|(name, _)| name == taker) {
+            for notes in self.source_turns(scene, source)? {
+                let taker = pool[turn % pool.len()];
+                match dealt.iter_mut().find(|(each, _)| *each == taker) {
                     Some((_, held)) => held.extend(notes),
-                    None => dealt.push((taker.clone(), notes)),
+                    None => dealt.push((taker, notes)),
                 }
                 turn += 1;
             }
@@ -413,24 +419,28 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// The tracks of the song whose clips name a generator in a written-out scene, but the source.
-    fn pool(&self, scene: &SceneRepeat<'a>, name: &str, source: &str) -> Rendered<Vec<String>> {
+    fn pool(&self, scene: &SceneRepeat<'a>, name: &str, source: TrackId) -> Rendered<Vec<TrackId>> {
         let mut pool = Vec::new();
-        for track in self.song.track_names() {
+        for track in self.song.track_ids() {
             if track != source
                 && self.generator_steps(scene, track)?.iter().any(|step| step.name == name)
             {
-                pool.push(track.to_string());
+                pool.push(track);
             }
         }
         Ok(pool)
     }
 
-    fn plays_source(&self, scene: &SceneRepeat<'_>, source: &str) -> bool {
+    fn plays_source(&self, scene: &SceneRepeat<'_>, source: TrackId) -> bool {
         self.song.track(source).is_some() && scene.scene.clip_slot(source).is_some()
     }
 
     /// A source track's notes in a written-out scene, where the grid puts them, in turns of the notes that start together.
-    fn source_turns(&self, scene: &SceneRepeat<'a>, source: &str) -> Rendered<Vec<Vec<NoteEvent>>> {
+    fn source_turns(
+        &self,
+        scene: &SceneRepeat<'a>,
+        source: TrackId,
+    ) -> Rendered<Vec<Vec<NoteEvent>>> {
         let Some(clip) = self.realized_clip(scene, source)? else {
             return Ok(Vec::new());
         };
@@ -448,7 +458,7 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// How a clip strums its chords at its scene's tempo, from the last Accompaniment that strums among those its generators name, or None.
-    fn strum_plan(&self, scene: &SceneRepeat<'a>, track: &str) -> Rendered<Option<StrumPlan>> {
+    fn strum_plan(&self, scene: &SceneRepeat<'a>, track: TrackId) -> Rendered<Option<StrumPlan>> {
         let mut found = None;
         for step in self.generator_steps(scene, track)?.iter() {
             if step.kind == GeneratorKind::Accompaniment {
@@ -482,7 +492,7 @@ impl<'a> SongRealizer<'a> {
 
     /// The seed a clip's strum draws its loose timing from: one the render draws once from its own seed, made different for
     /// every scene and track.
-    fn strum_seed(&self, scene: &SceneRepeat<'_>, track: &str) -> Option<i128> {
+    fn strum_seed(&self, scene: &SceneRepeat<'_>, track: TrackId) -> Option<i128> {
         let seed = self.seed? as i128;
         let drawn = MersenneTwister::new(Seed::Whole(seed * SEED_SONG_FACTOR + STRUM_SEED_OFFSET))
             .randrange_to(STRUM_SEEDS);
@@ -492,7 +502,11 @@ impl<'a> SongRealizer<'a> {
 
     /// How much earlier than its note a track's instrument wants each keyswitch, in whole notes at the scene's tempo, or
     /// None for at the same moment.
-    fn keyswitch_lead(&self, scene: &SceneRepeat<'a>, track: &str) -> Rendered<Option<Rational>> {
+    fn keyswitch_lead(
+        &self,
+        scene: &SceneRepeat<'a>,
+        track: TrackId,
+    ) -> Rendered<Option<Rational>> {
         let track = self.track(track)?;
         let milliseconds =
             self.song.instrument_of(track).map_or(0, |instrument| instrument.get(&KEYSWITCH_LEAD));
@@ -505,7 +519,7 @@ impl<'a> SongRealizer<'a> {
 
     /// How a clip's notes are rushed and dragged, from every lit Rush and Drag of the Timing generators its generators name, or
     /// None where there is none.
-    fn nudge_plan(&self, scene: &SceneRepeat<'a>, track: &str) -> Rendered<Option<NudgePlan>> {
+    fn nudge_plan(&self, scene: &SceneRepeat<'a>, track: TrackId) -> Rendered<Option<NudgePlan>> {
         let mut rows = Vec::new();
         let bar = self.time_signature.bar_length();
         for step in self.generator_steps(scene, track)?.iter() {
@@ -533,7 +547,7 @@ impl<'a> SongRealizer<'a> {
     fn finished_clip(
         &self,
         scene: &SceneRepeat<'a>,
-        track: &str,
+        track: TrackId,
     ) -> Rendered<Option<FinishedClip>> {
         let Some(clip) = self.realized_clip(scene, track)? else {
             return Ok(None);
@@ -558,7 +572,7 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// Whether a track's instrument has Glide on, so that its glided steps run on into the next note.
-    pub(crate) fn glides_on(&self, track: &str) -> bool {
+    pub(crate) fn glides_on(&self, track: TrackId) -> bool {
         self.song.track_instrument(track).is_some_and(Instrument::glides)
     }
 
@@ -566,7 +580,7 @@ impl<'a> SongRealizer<'a> {
     pub(crate) fn realized_clip(
         &self,
         scene: &SceneRepeat<'a>,
-        track: &str,
+        track: TrackId,
     ) -> Rendered<Option<Rc<Clip>>> {
         let Some(clip_slot) = scene.scene.clip_slot(track) else {
             return Ok(None);
@@ -592,13 +606,13 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// A track's place in the song, which orders the changes to the draws made at one time.
-    fn track_place(&self, track: &str) -> Rational {
+    fn track_place(&self, track: TrackId) -> Rational {
         Rational::whole(self.track_index(track))
     }
 
     /// Where a track stands among the song's tracks, counted from zero, the first's place for a track the song has not.
-    fn track_index(&self, track: &str) -> i128 {
-        let names = self.song.track_names();
+    fn track_index(&self, track: TrackId) -> i128 {
+        let names = self.song.track_ids();
         let found = names.iter().position(|name| *name == track);
         found.unwrap_or(0) as i128
     }
@@ -608,22 +622,22 @@ impl<'a> SongRealizer<'a> {
     pub(crate) fn grab_source(
         &self,
         scene: &SceneRepeat<'a>,
-        track: &str,
-        other: &str,
+        track: TrackId,
+        other: TrackId,
     ) -> Rendered<Option<GrabSource>> {
         if scene.scene.clip_slot(other).is_none() {
             return Ok(None);
         }
         let mut waiting = self.grabbing.borrow().clone();
-        waiting.push(track.to_string());
-        if let Some(first) = waiting.iter().position(|name| name == other) {
-            let looped = circle_text(&waiting[first..], other);
+        waiting.push(track);
+        if let Some(first) = waiting.iter().position(|each| *each == other) {
+            let looped = circle_text(self.song, &waiting[first..], other);
             return Err(refused(
                 errors::ERR_CIRCULAR_GRAB,
                 &[(problem_keys::SCENE, &scene.describe()), (ClipSlotWords::LOOP, &looped)],
             ));
         }
-        self.grabbing.borrow_mut().push(track.to_string());
+        self.grabbing.borrow_mut().push(track);
         let clip = self.realized_clip(scene, other);
         self.grabbing.borrow_mut().pop();
         match clip? {
@@ -637,30 +651,29 @@ impl<'a> SongRealizer<'a> {
     fn followed_clip(
         &self,
         scene: &SceneRepeat<'a>,
-        track: &str,
-        source: Option<&str>,
+        track: TrackId,
+        source: Option<TrackId>,
     ) -> Rendered<Option<Rc<Clip>>> {
         let Some(source) = source.filter(|source| {
             *source != track
-                && self.song.track(source).is_some()
-                && scene.scene.clip_slot(source).is_some()
+                && self.song.track(*source).is_some()
+                && scene.scene.clip_slot(*source).is_some()
         }) else {
             return Ok(None);
         };
         let mut waiting = self.following.borrow().clone();
-        waiting.push((scene.number, track.to_string()));
+        waiting.push((scene.number, track));
         if let Some(first) =
-            waiting.iter().position(|(number, name)| *number == scene.number && name == source)
+            waiting.iter().position(|(number, each)| *number == scene.number && *each == source)
         {
-            let names: Vec<String> =
-                waiting[first..].iter().map(|(_, name)| name.clone()).collect();
-            let looped = circle_text(&names, source);
+            let tracks: Vec<TrackId> = waiting[first..].iter().map(|(_, each)| *each).collect();
+            let looped = circle_text(self.song, &tracks, source);
             return Err(refused(
                 errors::ERR_CIRCULAR_FOLLOW,
                 &[(problem_keys::SCENE, &scene.describe()), (ClipSlotWords::LOOP, &looped)],
             ));
         }
-        self.following.borrow_mut().push((scene.number, track.to_string()));
+        self.following.borrow_mut().push((scene.number, track));
         let clip = self.realized_clip(scene, source);
         self.following.borrow_mut().pop();
         clip
@@ -670,8 +683,8 @@ impl<'a> SongRealizer<'a> {
     pub(crate) fn chords_followed(
         &self,
         scene: &SceneRepeat<'a>,
-        track: &str,
-        source: Option<&str>,
+        track: TrackId,
+        source: Option<TrackId>,
     ) -> Rendered<Option<ChordSource>> {
         self.followed_clip(scene, track, source)?.map(|clip| ChordSource::of(&clip)).transpose()
     }
@@ -680,14 +693,14 @@ impl<'a> SongRealizer<'a> {
     pub(crate) fn tune_heard(
         &self,
         scene: &SceneRepeat<'a>,
-        track: &str,
-        source: Option<&str>,
+        track: TrackId,
+        source: Option<TrackId>,
     ) -> Rendered<Option<TuneSource>> {
         self.followed_clip(scene, track, source)?.map(|clip| TuneSource::of(&clip)).transpose()
     }
 
     /// Whether a track's clip in a written-out scene plays a drum pattern.
-    pub(crate) fn plays_drums(&self, scene: &SceneRepeat<'_>, track: &str) -> bool {
+    pub(crate) fn plays_drums(&self, scene: &SceneRepeat<'_>, track: TrackId) -> bool {
         let Some(clip_slot) = scene.scene.clip_slot(track) else {
             return false;
         };

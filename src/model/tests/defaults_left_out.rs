@@ -6,8 +6,9 @@
 //! out.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_model::file::constants::file_format::{ClipSlotWords, SetSectionWords, TrackWords};
-use llamatron_model::file::layout::OBJECT_SCENE_TRACKS;
+use llamatron_model::file::constants::file_format::{
+    ClipSlotWords, FileLayout, SetSectionWords, TrackWords,
+};
 use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::setlist::Setlist;
 
@@ -54,13 +55,18 @@ fn an_empty_song_writes_no_empty_lists_and_still_takes_its_first_scene() {
 }
 
 #[test]
-fn a_scene_with_no_clips_writes_no_clip_list() {
+fn a_song_whose_scene_has_no_clips_writes_no_clip_list() {
     let mut set = Setlist::empty().expect("an empty set");
     set.add_song(SONG, TEMPO).expect("the song");
     let song = set.song_mut(SONG).expect("the song");
     song.add_scene(FIRST, test_names::ONE);
-    let scene = song.scenes()[FIRST].to_data();
-    assert!(scene.get(OBJECT_SCENE_TRACKS).is_none());
+    let saved = set.to_data();
+    let song = saved
+        .get(SetSectionWords::SONGS)
+        .and_then(|songs| songs.get(SONG))
+        .expect("the saved song");
+    assert!(song.get(SetSectionWords::SCENES).is_some());
+    assert!(song.get(FileLayout::CLIPS).is_none());
 }
 
 /// The made-up names this file's tests give what they make.

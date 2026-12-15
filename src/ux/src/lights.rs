@@ -5,6 +5,7 @@
 //! blinks, read from what the session plays.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::track::{MUTE, SOLO};
 use llamatron_session::playback::realtime::player::PlayPlace;
 use llamatron_session::set_session::SetSession;
@@ -60,7 +61,7 @@ impl UiLightReport {
         let playing = UiPlayingNow::of(session);
         let tracks = arrange.tracks().map(|header| UiLightReading {
             light: header.light,
-            state: playing.track_state(&header.name),
+            state: playing.track_state(header.id),
         });
         let mut lights: Vec<UiLightReading> = tracks.collect();
         for (index, row) in arrange.scenes.iter().enumerate() {
@@ -68,7 +69,7 @@ impl UiLightReport {
             lights.push(UiLightReading { light: row.header.light, state: scene_state });
             let clips = arrange.tracks().zip(&row.cells).filter_map(|(header, cell)| {
                 let clip = cell.clip.as_ref()?;
-                let state = playing.clip_state(index, &header.name, scene_state);
+                let state = playing.clip_state(index, header.id, scene_state);
                 Some(UiLightReading { light: clip.light, state })
             });
             lights.extend(clips);
@@ -127,7 +128,7 @@ impl<'s> UiPlayingNow<'s> {
     }
 
     /// A clip's light, queued to start with its scene too.
-    fn clip_state(&self, index: usize, track: &str, scene_state: UiLightState) -> UiLightState {
+    fn clip_state(&self, index: usize, track: TrackId, scene_state: UiLightState) -> UiLightState {
         let is_playing = self.session.transport.is_clip_playing(index, track);
         match self.state(&PlayPlace::clip(index, track), is_playing) {
             UiLightState::Stopped if scene_state == UiLightState::QueuedToStart => scene_state,
@@ -136,13 +137,13 @@ impl<'s> UiPlayingNow<'s> {
     }
 
     /// A track's light: muted or soloed by the track, else playing while a note of it sounds.
-    fn track_state(&self, name: &str) -> UiLightState {
-        let track = self.session.document.song().track(name);
+    fn track_state(&self, id: TrackId) -> UiLightState {
+        let track = self.session.document.song().track(id);
         if track.is_some_and(|track| track.get(&MUTE)) {
             UiLightState::Muted
         } else if track.is_some_and(|track| track.get(&SOLO)) {
             UiLightState::Soloed
-        } else if self.session.transport.is_track_sounding(name) {
+        } else if self.session.transport.is_track_sounding(id) {
             UiLightState::Playing
         } else {
             UiLightState::Stopped

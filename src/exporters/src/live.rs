@@ -15,6 +15,7 @@ use llamatron_engine::timing::{keyswitch_events, timed_events};
 use llamatron_math::constants::characters;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::yaml_words;
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
@@ -427,7 +428,7 @@ fn build_tracks(
         let controllers = controllers_of(&track);
         let template =
             ClipTemplate { grid, prototype: &clip_prototype, color, controllers: &controllers };
-        fill_clips(&mut track, &template, &clips_of(grid, &column.name), starts)?;
+        fill_clips(&mut track, &template, &clips_of(grid, column.id), starts)?;
         built.push(track);
     }
     built.extend(tracks_tagged(&tracks.children, live_xml::RETURN_TRACK));
@@ -468,7 +469,7 @@ fn name_track(track: &mut Element, column: &ExportedTrack, number: usize) -> Ren
 }
 
 /// The clip a track plays in each scene, or None where it plays none.
-fn clips_of<'g>(grid: &'g ExportedSong, track: &str) -> Vec<Option<&'g FinishedClip>> {
+fn clips_of(grid: &ExportedSong, track: TrackId) -> Vec<Option<&FinishedClip>> {
     grid.rows.iter().map(|row| row.clip_of(track)).collect()
 }
 

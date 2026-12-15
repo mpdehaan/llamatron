@@ -8,6 +8,7 @@
 
 use llamatron_drawing::PICKED_MARK;
 use llamatron_model::addresses::sound_addresses::{voice_name, FieldLabels};
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_session::document::sound_tabs::{
     SoundColumn, SoundField, SoundPage, SoundRow, SoundTab, SoundTabKind,
@@ -29,7 +30,7 @@ use crate::looks::track_page::TRACK_SIDES;
 /// where the song has no such track.
 pub fn describe_instrument_side(
     document: &Document,
-    track: &str,
+    track: TrackId,
     title: Option<&str>,
     kit_voice: usize,
 ) -> Option<UiDetailsDescription> {
@@ -48,7 +49,8 @@ pub fn describe_instrument_side(
         title: kind.label().to_string(),
         is_group_start: kind.starts_group(),
     });
-    let caption = named(MSG_WINDOW_INSTRUMENT_CAPTION, &[(fill::NAME, track.into())]);
+    let name = document.song().track_name(track);
+    let caption = named(MSG_WINDOW_INSTRUMENT_CAPTION, &[(fill::NAME, name.into())]);
     let page = UiShownPage {
         stripe: UiPageStripe { color: UiPageColor::Instruments, caption },
         sides: Some(UiSides { titles: TRACK_SIDES, chosen: 1 }),

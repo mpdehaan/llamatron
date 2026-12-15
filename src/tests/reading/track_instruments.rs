@@ -9,10 +9,10 @@ use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::writing::dump_file_layout;
 use llamatron_model::objects::instrument::GM_SOUND;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song;
+use llamatron_model::objects::song::{self, Song};
 use llamatron_session::constants::spec;
-use llamatron_tests::set_text;
 use llamatron_tests::test_names::LEAD;
+use llamatron_tests::{set_text, track_id};
 
 /// The sound the lead holds, which the echo and the answer play through.
 const LEADS_SOUND: i128 = 12;
@@ -25,8 +25,14 @@ fn three_tracks_on_one_instrument() -> Setlist {
     Setlist::read_text(&text).expect("the scenario's set is valid")
 }
 
+/// The scenario's song.
+fn song_of(setlist: &Setlist) -> &Song {
+    setlist.song(spec::SONG).expect("the scenario's song")
+}
+
 /// A track of the scenario's song taken out.
 fn remove_track(setlist: &mut Setlist, track: &str) {
+    let track = track_id(song_of(setlist), track);
     if let Some(song) = setlist.song_mut(spec::SONG) {
         song.remove_track(track);
     }
@@ -34,9 +40,16 @@ fn remove_track(setlist: &mut Setlist, track: &str) {
 
 /// A copy of a track of the scenario's song added under a new name.
 fn copy_track(setlist: &mut Setlist, track: &str, new: &str) {
+    let track = track_id(song_of(setlist), track);
     if let Some(song) = setlist.song_mut(spec::SONG) {
         song.copy_track(track, new);
     }
+}
+
+/// A track of the scenario's song renamed.
+fn rename_track(setlist: &mut Setlist, track: &str, new: &str) {
+    let track = track_id(song_of(setlist), track);
+    setlist.rename_track(spec::SONG, track, new).expect("the track renamed");
 }
 
 /// The scenario with a change made through the set's own methods.
@@ -47,25 +60,26 @@ fn changed(change: impl FnOnce(&mut Setlist)) -> Setlist {
 }
 
 fn sound_of(setlist: &Setlist, track: &str) -> Option<i128> {
-    setlist.song(spec::SONG)?.track_instrument(track)?.own(&GM_SOUND).map(i128::from)
+    let song = song_of(setlist);
+    song.track_instrument(track_id(song, track))?.own(&GM_SOUND).map(i128::from)
 }
 
-/// The track whose instrument a track plays through, or None where it holds a sound of its own.
+/// The track whose instrument a track plays through, by its name, or None where it holds a sound of its own.
 fn used_by(setlist: &Setlist, track: &str) -> Option<String> {
-    setlist.song(spec::SONG)?.track(track)?.own_instrument().other_track()
+    let song = song_of(setlist);
+    let used = song.track(track_id(song, track))?.own_instrument().other_track()?;
+    Some(song.track_name(used))
 }
 
-/// The track the song's Preview instrument field chooses.
+/// The track the song's Preview instrument field chooses, by its name.
 fn previewed(setlist: &Setlist) -> Option<String> {
-    let song = setlist.song(spec::SONG)?;
-    song.own(&song::PREVIEW_INSTRUMENT)
+    let song = song_of(setlist);
+    song.own(&song::PREVIEW_INSTRUMENT).map(|track| song.track_name(track))
 }
 
 #[test]
 fn the_preview_instrument_follows_its_track() {
-    let renamed = changed(|setlist| {
-        setlist.rename_track(spec::SONG, LEAD, RENAMED).expect("the track renamed");
-    });
+    let renamed = changed(|setlist| rename_track(setlist, LEAD, RENAMED));
     assert_eq!(previewed(&renamed).as_deref(), Some(RENAMED));
     let deleted = changed(|setlist| remove_track(setlist, LEAD));
     assert_eq!(previewed(&deleted), None);
@@ -89,9 +103,7 @@ fn a_saved_set_keeps_the_instruments_its_tracks_hold() {
 
 #[test]
 fn a_renamed_track_is_followed_by_the_tracks_that_use_its_instrument() {
-    let setlist = changed(|setlist| {
-        setlist.rename_track(spec::SONG, LEAD, RENAMED).expect("the track renamed");
-    });
+    let setlist = changed(|setlist| rename_track(setlist, LEAD, RENAMED));
     for track in [RENAMED, ECHO, ANSWER] {
         assert_eq!(sound_of(&setlist, track), Some(LEADS_SOUND), "{track}");
     }

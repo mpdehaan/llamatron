@@ -34,7 +34,6 @@ use crate::testing::constants::{MATRIX_TRACK, TEST_SCENE, TEST_TRACK};
 use crate::testing::live_pages::every_page_window;
 use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::arrange_clipboard::UiEdit;
-use crate::window::cursor_place::UiCursorPlace;
 use crate::window::glass::UiGlassColor;
 use crate::window::input::{UiChosenAction, UiClickCount, UiUserInput};
 use crate::window::UiWindow;
@@ -523,8 +522,7 @@ fn enter_is_listed_once_as_what_it_does_where_the_cursor_is() {
     };
     let mut reader = on_arranges(TEST_TRACK);
     assert_eq!(enter_title(&mut reader), [MSG_WINDOW_KEYS_OPEN]);
-    let empty =
-        UiCursorPlace::Clip { track: MATRIX_TRACK.to_string(), scene: TEST_SCENE.to_string() };
-    assert!(reader.click_place(&empty, UiClickCount::Single), "the tests' set has an empty cell");
+    let is_clicked = reader.click_cell(MATRIX_TRACK, TEST_SCENE, UiClickCount::Single);
+    assert!(is_clicked, "the tests' set has an empty cell");
     assert_eq!(enter_title(&mut reader), [ActionTitle::ADD_CLIP]);
 }

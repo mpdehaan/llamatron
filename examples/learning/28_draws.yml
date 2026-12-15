@@ -198,55 +198,45 @@ songs:
       ED: { slots: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] }
 
     tracks:
-      - { name: bell, instrument: { sound_engine: fluidsynth, gm_sound: 14 } }
-      - { name: vibraphone, instrument: { sound_engine: fluidsynth, gm_sound: 11 } }
-      - { name: marimba, instrument: { sound_engine: fluidsynth, gm_sound: 12 } }
-      - { name: drone, instrument: { sound_engine: fluidsynth, gm_sound: 42 } }
-      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { id: 1, name: bell, instrument: { sound_engine: fluidsynth, gm_sound: 14 } }
+      - { id: 2, name: vibraphone, instrument: { sound_engine: fluidsynth, gm_sound: 11 } }
+      - { id: 3, name: marimba, instrument: { sound_engine: fluidsynth, gm_sound: 12 } }
+      - { id: 4, name: drone, instrument: { sound_engine: fluidsynth, gm_sound: 42 } }
+      - { id: 5, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
+      - { id: 6, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
 
     scenes:
-      - name: count in
-        clips:
-          - { track: bell, pattern: count in }
-      - name: tone row
-        clips:
-          - { track: vibraphone, pattern: row, repeat: 4 }
-      - name: row in two voices
-        clips:
-          - { track: vibraphone, pattern: row high, repeat: 4 }
-          - { track: marimba, pattern: row low, repeat: 4 }
-      - name: row with rests
-        clips:
-          - { track: vibraphone, pattern: row spaced, repeat: 3 }
-          - { track: drone, pattern: drone, repeat: 6 }
-      - name: row in pairs
-        clips:
-          - { track: vibraphone, pattern: pairs high, repeat: 4 }
-          - { track: marimba, pattern: pairs low, repeat: 4 }
-      - name: interleaved
-        clips:
-          - { track: marimba, pattern: interleaved, repeat: 8 }
-          - { track: bass, pattern: bass pulse, repeat: 8 }
-      - name: together
-        clips:
-          - { track: vibraphone, pattern: together, repeat: 4 }
-          - { track: bass, pattern: bass pulse, repeat: 8 }
-      - name: pulling apart
-        clips:
-          - { track: marimba, pattern: pulling apart, repeat: 4 }
-          - { track: bass, pattern: bass pulse, repeat: 8 }
-      - name: all three
-        clips:
-          - { track: vibraphone, pattern: all three, repeat: 4 }
-          - { track: bass, pattern: bass pulse, repeat: 8 }
-      - name: counted gate
-        reset_draws: [ED]
-        clips:
-          - { track: kick, pattern: counting kick, repeat: 12 }
-          - { track: marimba, pattern: counted gate, repeat: 12 }
-          - { track: bass, pattern: bass pulse, repeat: 12 }
-      - name: redrawn gate
-        clips:
-          - { track: bell, pattern: redrawn gate, repeat: 8 }
-          - { track: kick, pattern: kick, repeat: 8 }
+      - { id: 1, name: count in }
+      - { id: 2, name: tone row }
+      - { id: 3, name: row in two voices }
+      - { id: 4, name: row with rests }
+      - { id: 5, name: row in pairs }
+      - { id: 6, name: interleaved }
+      - { id: 7, name: together }
+      - { id: 8, name: pulling apart }
+      - { id: 9, name: all three }
+      - { id: 10, name: counted gate, reset_draws: [ED] }
+      - { id: 11, name: redrawn gate }
+
+    clips:
+      - [1, 1, { pattern: count in }]
+      - [2, 2, { pattern: row, repeat: 4 }]
+      - [3, 2, { pattern: row high, repeat: 4 }]
+      - [3, 3, { pattern: row low, repeat: 4 }]
+      - [4, 2, { pattern: row spaced, repeat: 3 }]
+      - [4, 4, { pattern: drone, repeat: 6 }]
+      - [5, 2, { pattern: pairs high, repeat: 4 }]
+      - [5, 3, { pattern: pairs low, repeat: 4 }]
+      - [6, 3, { pattern: interleaved, repeat: 8 }]
+      - [6, 5, { pattern: bass pulse, repeat: 8 }]
+      - [7, 2, { pattern: together, repeat: 4 }]
+      - [7, 5, { pattern: bass pulse, repeat: 8 }]
+      - [8, 3, { pattern: pulling apart, repeat: 4 }]
+      - [8, 5, { pattern: bass pulse, repeat: 8 }]
+      - [9, 2, { pattern: all three, repeat: 4 }]
+      - [9, 5, { pattern: bass pulse, repeat: 8 }]
+      - [10, 6, { pattern: counting kick, repeat: 12 }]
+      - [10, 3, { pattern: counted gate, repeat: 12 }]
+      - [10, 5, { pattern: bass pulse, repeat: 12 }]
+      - [11, 1, { pattern: redrawn gate, repeat: 8 }]
+      - [11, 6, { pattern: kick, repeat: 8 }]

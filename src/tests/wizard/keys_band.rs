@@ -30,7 +30,7 @@ use llamatron_song_writing::genres::SUBGENRES;
 use llamatron_song_writing::make_song;
 use llamatron_song_writing::subgenre::Subgenre;
 use llamatron_strings::song_wizard::MSG_WIZARD_CHORDS_TRACK;
-use llamatron_tests::{built_ins_of, ClipPlace};
+use llamatron_tests::{built_ins_of, exported_track_id, track_id, ClipPlace};
 
 const SONG: &str = "made with keys and band styles";
 const SEEDS: [i64; 2] = [1, 17];
@@ -103,8 +103,9 @@ fn assert_plays_style(set: &Setlist, scene: usize, member: &BandMember, style: A
     let accompaniment = &generators[0].1;
     assert_eq!(accompaniment.own(&MODE), Some(AccompanimentMode::KeysBand), "{label}");
     assert_eq!(accompaniment.get(&STYLE), style, "{label}");
+    let song = set.song(SONG).expect("the song");
     let chords_from = accompaniment.own(&CHORDS_FROM);
-    assert_eq!(chords_from.as_deref(), Some(MSG_WIZARD_CHORDS_TRACK), "{label}");
+    assert_eq!(chords_from, Some(track_id(song, MSG_WIZARD_CHORDS_TRACK)), "{label}");
 }
 
 #[test]
@@ -154,7 +155,7 @@ fn rendered(set: &Setlist) -> ExportedSong {
 
 /// What a track sounds in a scene: each note or chord's start and its MIDI numbers, lowest first.
 fn heard_in(grid: &ExportedSong, scene: usize, track: &str) -> Vec<Heard> {
-    let Some(clip) = grid.rows[scene].clip_of(track) else {
+    let Some(clip) = grid.rows[scene].clip_of(exported_track_id(grid, track)) else {
         return Vec::new();
     };
     let sounds = clip.resolved_sounds().expect("the clip's sounds");

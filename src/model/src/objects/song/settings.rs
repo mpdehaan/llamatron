@@ -27,12 +27,13 @@ use super::Song;
 use crate::file::constants::file_format::{GrooveWords, SetSectionWords, SongWords};
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::live_responsiveness::{LiveResponsiveness, LIVE_RESPONSIVENESS_NAMES};
+use crate::objects::ids::TrackId;
 pub use crate::objects::pattern::settings::{ENTRY_SIZE, TIME_SIGNATURE};
 use crate::objects::row_choices::{groove_choices, in_name_order, plain_choices, scale_choices};
 use crate::objects::setlist::Setlist;
 use crate::objects::song::genres::{GENRES, SUBGENRES};
 use crate::schema::validation::{
-    as_value_of, check_number, refused_unless, Blank, KnownNames, Lookup,
+    as_value_of, check_number, check_track_id, refused_unless, Blank, KnownNames, Lookup,
 };
 
 /// The slowest a song plays, in beats a minute.
@@ -79,7 +80,7 @@ pub static LIVE_RESPONSIVENESS: Setting<ChoiceKind<LiveResponsiveness>> = Settin
 .defaulting_to(LiveResponsiveness::NextBar)
 .error_text(errors::ERR_BAD_LIVE_RESPONSIVENESS);
 /// The track whose instrument plays the notes a page previews; the page chooses where it is left out.
-pub static PREVIEW_INSTRUMENT: Setting<CheckedKind<String>> = Setting::optional(
+pub static PREVIEW_INSTRUMENT: Setting<CheckedKind<TrackId>> = Setting::optional(
     SongWords::PREVIEW_INSTRUMENT,
     labels::MSG_PREVIEW_INSTRUMENT_LABEL,
     CheckedKind::by(check_preview_instrument),
@@ -105,7 +106,7 @@ impl HasSettings for Song {
 impl<'a> HasLayout<SongContext<'a>> for Song {
     /// A song of these settings and no draws, tracks or scenes, as a song's settings alone are worked out on.
     fn of(settings: Settings) -> Song {
-        Song { settings, draws: None, tracks: None, scenes: None }
+        Song { settings, draws: None, tracks: Vec::new(), scenes: Vec::new() }
     }
 
     /// The song's settings in the file's order, and its page's Song tab: the settings that change the music apart from
@@ -149,6 +150,7 @@ impl<'a> HasLayout<SongContext<'a>> for Song {
             ObjectSetting::of(&LIVE_RESPONSIVENESS),
             ObjectSetting::of(&PREVIEW_INSTRUMENT)
                 .offering(tracks)
+                .in_offered_order()
                 .titled(messages::MSG_PREVIEW_INSTRUMENT_TITLE.to_string())
                 .none_labeled(labels::MSG_PREVIEW_INSTRUMENT_UNSET),
             ObjectSetting::of(&WIZARD),
@@ -190,9 +192,9 @@ fn subgenres(song: &Song, _around: &SongContext<'_>) -> Vec<LabeledChoice> {
     plain_choices(found.map_or(&[], |(_, subgenres)| subgenres))
 }
 
-/// The song's tracks, in name order.
+/// The song's tracks, in Arrange's order.
 fn tracks(song: &Song, _around: &SongContext<'_>) -> Vec<LabeledChoice> {
-    in_name_order(plain_choices(&song.track_names()))
+    song.track_choices(|_| true)
 }
 
 /// A song's scale: blank, or a scale the set has.
@@ -222,13 +224,7 @@ fn check_preview_instrument(
     value: &Data,
     names: Option<&dyn KnownNames>,
 ) -> Result<(), NearestValueError> {
-    let lookup = Lookup {
-        blank: Blank::Allowed,
-        has: |song, name| song.has_track(name),
-        refusal: errors::ERR_SONG_NO_SUCH_PREVIEW_INSTRUMENT,
-        fill: fill::NAME,
-    };
-    lookup.check(value, names)
+    check_track_id(value, names, Blank::Allowed, errors::ERR_SONG_NO_SUCH_PREVIEW_INSTRUMENT)
 }
 
 /// The wizard's choices: blank, or a map of them.

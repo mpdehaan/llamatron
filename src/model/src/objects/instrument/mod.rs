@@ -30,8 +30,9 @@ use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::oscillators::kit::{self, KitVoiceSettings};
 use llamatron_synthesis::synth::sound::{settings as sound_settings, SynthSound};
 
-use crate::file::constants::file_format::{InstrumentWords, SetSectionWords};
+use crate::file::constants::file_format::InstrumentWords;
 use crate::objects::choices::sound_engine::SoundEngine;
+use crate::objects::ids::TrackId;
 use crate::objects::instrument::named_keyswitch::NOTE;
 use crate::objects::instrument::previews::{starting_preview, PreviewKind};
 use crate::objects::instrument::settings::{instrument_layout, STARTING_GM_SOUND};
@@ -40,7 +41,6 @@ pub use crate::objects::instrument::settings::{
     KEYSWITCH_LEAD, LATENCY, SOUND, SOUND_ENGINE, TRACK, VELOCITY,
 };
 use crate::objects::pattern::Pattern;
-use crate::objects::rename::Rename;
 use crate::objects::scale::NamedScale;
 use crate::objects::track_type::TrackType;
 
@@ -153,9 +153,9 @@ impl Instrument {
     }
 
     /// An instrument that plays through another track's, as the drums of a split kit play through the kick's.
-    pub fn through_track(track: &str) -> Instrument {
+    pub fn through_track(track: TrackId) -> Instrument {
         let mut instrument = Instrument::playing_on(SoundEngine::OtherTrack);
-        instrument.put(&TRACK, Some(track.to_string()));
+        instrument.put(&TRACK, Some(track));
         instrument
     }
 
@@ -197,14 +197,6 @@ impl Instrument {
             pairs.push((InstrumentWords::PREVIEW_SCALE, scale.to_data()));
         }
         Data::map_of(pairs)
-    }
-
-    /// Follows a rename of a track through the track it plays through.
-    pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) -> Result<(), ValueError> {
-        if rename.is_in(SetSectionWords::TRACKS) {
-            rename.follow_in(self, &TRACK)?;
-        }
-        Ok(())
     }
 }
 
@@ -260,7 +252,7 @@ impl Instrument {
     }
 
     /// The track whose instrument it plays through, where it holds no sound of its own.
-    pub fn other_track(&self) -> Option<String> {
+    pub fn other_track(&self) -> Option<TrackId> {
         if self.get(&SOUND_ENGINE) != SoundEngine::OtherTrack {
             return None;
         }

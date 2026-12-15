@@ -40,6 +40,7 @@ use crate::objects::fracturing::PatternCopies;
 use crate::objects::generators::registry::GENERATOR_REGISTRY;
 use crate::objects::generators::GeneratorSettings;
 use crate::objects::groove::Groove;
+use crate::objects::ids::TrackId;
 use crate::objects::instrument::owner::InstrumentOwner;
 use crate::objects::instrument::previews::preview_scale_instrument;
 use crate::objects::instrument::{Instrument, InstrumentContext};
@@ -49,6 +50,7 @@ use crate::objects::pattern::{self, Pattern, GROUP};
 use crate::objects::rename::{rename_named, step_kind, Rename};
 use crate::objects::scale::NamedScale;
 use crate::objects::song::Song;
+use crate::objects::track;
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::schema::validation::KnownNames;
 use crate::values::tables::lists::FACTORY_GROOVE_NAMES;
@@ -449,22 +451,6 @@ impl Setlist {
         Ok(())
     }
 
-    /// Renames a track of a song, and every generator of the set that names it follows.
-    pub fn rename_track(&mut self, song: &str, old: &str, new: &str) -> Result<(), ValueError> {
-        if let Some(held) = self.song_mut(song) {
-            held.rename_track(old, new)?;
-        }
-        let rename = Rename { section: SetSectionWords::TRACKS, old, new };
-        for entry in GENERATOR_REGISTRY {
-            for item in self.items_mut(entry.section) {
-                if let Item::Generator(settings) = item {
-                    settings.follow_track_rename(entry.name, &rename)?;
-                }
-            }
-        }
-        Ok(())
-    }
-
     /// The groups the patterns stand in, by name, as many times as patterns name them.
     pub fn pattern_groups(&self) -> Vec<String> {
         self.items(SetSectionWords::PATTERNS)
@@ -477,6 +463,30 @@ impl Setlist {
     }
 
     /// Moves every pattern of a group into the group under its new name.
+    /// Renames a track of a song, refused where the name is empty or too long; the patterns grouped under its old name
+    /// move to a group of the new name, unless another track of the song keeps the old name or a group has the new one.
+    pub fn rename_track(
+        &mut self,
+        song: &str,
+        track: TrackId,
+        new: &str,
+    ) -> Result<(), ValueError> {
+        let Some(held) = self.song_mut(song) else {
+            return Ok(());
+        };
+        let Some(renamed) = held.track_mut(track) else {
+            return Ok(());
+        };
+        let old = renamed.name();
+        renamed.set(&track::NAME, Some(new.to_string()))?;
+        let old_kept = held.tracks().iter().any(|each| each.name() == old);
+        let groups = self.pattern_groups();
+        if !old_kept && groups.contains(&old) && !groups.iter().any(|group| group == new) {
+            self.rename_pattern_group(&old, new);
+        }
+        Ok(())
+    }
+
     pub fn rename_pattern_group(&mut self, old: &str, new: &str) {
         for item in self.items_mut(SetSectionWords::PATTERNS) {
             if let Item::Pattern(pattern) = item {
@@ -580,7 +590,7 @@ impl KnownNames for Setlist {
             _ => None,
         }
     }
-    fn has_track(&self, _: &str) -> bool {
+    fn has_track(&self, _: TrackId) -> bool {
         false
     }
     fn has_groove(&self, name: &str) -> bool {
@@ -631,7 +641,7 @@ impl Setlist {
     }
 
     /// Every instrument that has a sound, by its track, song by song.
-    pub fn sounding_instruments(&self) -> Vec<(&str, &Instrument)> {
+    pub fn sounding_instruments(&self) -> Vec<(TrackId, &Instrument)> {
         let mut found = Vec::new();
         for song in self.song_names().into_iter().filter_map(|name| self.song(name)) {
             found.extend(song.sounding_instruments());

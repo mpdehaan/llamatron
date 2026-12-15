@@ -6,6 +6,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::objects::clip::{self, ClipSlot};
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::pattern::SCALE_LENGTH;
 use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_strings::errors;
@@ -23,7 +24,7 @@ impl Document {
     fn change_clip(
         &mut self,
         index: usize,
-        track: &str,
+        track: TrackId,
         change: impl FnOnce(&mut ClipSlot) -> Result<(), ValueError>,
     ) -> Result<(), ValueError> {
         let song = self.current_song_name().to_string();
@@ -40,7 +41,7 @@ impl Document {
         changed
     }
 
-    pub(crate) fn clip_patterns(&self, index: usize, track: &str) -> Vec<String> {
+    pub(crate) fn clip_patterns(&self, index: usize, track: TrackId) -> Vec<String> {
         let scene = self.song().scenes().get(index);
         let clip = scene.and_then(|scene| scene.clip_slot(track));
         clip.map(|clip| clip.get(&clip::PATTERNS)).unwrap_or_default()
@@ -49,7 +50,7 @@ impl Document {
     pub(super) fn write_clip_patterns(
         &mut self,
         index: usize,
-        track: &str,
+        track: TrackId,
         names: Vec<String>,
     ) -> Result<(), String> {
         self.change_clip(index, track, |clip| clip.set_patterns(Some(names)))
@@ -59,7 +60,7 @@ impl Document {
     pub fn add_clip_pattern(
         &mut self,
         index: usize,
-        track: &str,
+        track: TrackId,
         name: &str,
     ) -> Result<(), String> {
         let mut names = self.clip_patterns(index, track);
@@ -71,7 +72,7 @@ impl Document {
     pub fn remove_clip_pattern(
         &mut self,
         index: usize,
-        track: &str,
+        track: TrackId,
         position: usize,
     ) -> Result<(), String> {
         let mut names = self.clip_patterns(index, track);
@@ -85,7 +86,7 @@ impl Document {
     pub fn add_new_clip_pattern(
         &mut self,
         index: usize,
-        track: &str,
+        track: TrackId,
         new: &NewClipPattern<'_>,
     ) -> Result<(), String> {
         let names = self.clip_patterns(index, track);
@@ -95,10 +96,11 @@ impl Document {
             return Ok(());
         };
         let scale_length = first.own(&SCALE_LENGTH);
+        let group = self.song().track_own_name(track);
         let blank = BlankPattern {
             name: new.name,
             steps: new.steps,
-            group: Some(track),
+            group: Some(&group),
             kind: first.get(&TRACK_TYPE),
             scale_length,
         };

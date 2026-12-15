@@ -52,103 +52,81 @@ songs:
     genre: Electronic
 
     tracks:
-      - { name: chords, instrument: { sound_engine: fluidsynth, gm_sound: 90 } }
-      - { name: tune, instrument: { sound_engine: fluidsynth, gm_sound: 81 } }
+      - { id: 1, name: chords, instrument: { sound_engine: fluidsynth, gm_sound: 90 } }
+      - { id: 2, name: tune, instrument: { sound_engine: fluidsynth, gm_sound: 81 } }
 
     scenes:
-      - name: "Chords, no arp"
-        clips:
-          - { track: chords, pattern: chords }
-          - { track: tune, pattern: tune }
-      - name: "Arp up, 1/8 steps"
-        clips:
-          - { track: chords, pattern: chords, built_in: { arp: { enabled: true, step: 1/8, order: up } } }
-          - { track: tune, pattern: tune }
-      - name: "Arp up, 1/16 steps"
-        clips:
-          - { track: chords, pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: up } } }
-          - { track: tune, pattern: tune }
-      - name: "Arp up, 1/12 steps (triplets)"
-        clips:
-          - { track: chords, pattern: chords, built_in: { arp: { enabled: true, step: 1/12, order: up } } }
-          - { track: tune, pattern: tune }
-      - name: "Arp up, 1/32 steps"
-        clips:
-          - { track: chords, pattern: chords, built_in: { arp: { enabled: true, step: 1/32, order: up } } }
-          - { track: tune, pattern: tune }
-      - name: "Order: down"
-        clips:
-          - { track: chords, pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: down } } }
-          - { track: tune, pattern: tune }
-      - name: "Order: up_down"
-        clips:
-          - { track: chords, pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: up_down } } }
-          - { track: tune, pattern: tune }
-      - name: "Order: down_up"
-        clips:
-          - { track: chords, pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: down_up } } }
-          - { track: tune, pattern: tune }
-      - name: "Order: random"
-        clips:
-          - { track: chords, pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: random } } }
-          - { track: tune, pattern: tune }
-      - name: "Order: random, again"
-        clips:
-          - { track: chords, pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: random } } }
-          - { track: tune, pattern: tune }
-      - name: "Octave range 2, jump after_chord"
-        clips:
-          - { track: chords, pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: up, octave_range: 2, octave_jump: after_chord } } }
-          - { track: tune, pattern: tune }
-      - name: "Octave range 2, jump after_each_note"
-        clips:
-          - { track: chords, pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: up, octave_range: 2, octave_jump: after_each_note } } }
-          - { track: tune, pattern: tune }
-      - name: "Octave range 3, up_down"
-        clips:
-          - { track: chords, pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: up_down, octave_range: 3 } } }
-          - { track: tune, pattern: tune }
-      - name: "Octave range 4, 1/32 steps"
-        clips:
-          - { track: chords, pattern: chords, built_in: { arp: { enabled: true, step: 1/32, order: up, octave_range: 4 } } }
-          - { track: tune, pattern: tune }
-      - name: "Offsets 0 7 (octave bounce)"
-        clips:
-          - { track: chords, pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: up, offsets: [0, 7] } } }
-          - { track: tune, pattern: tune }
-      - name: "Offsets 0 1 0 -1 (neighbors)"
-        clips:
-          - { track: chords, pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: up, offsets: [0, 1, 0, -1] } } }
-          - { track: tune, pattern: tune }
-      - name: Offsets with silent steps
-        clips:
-          - { track: chords, pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: up, offsets: [0, ~, 0, 0, ~, 0, ~, 0] } } }
-          - { track: tune, pattern: tune }
-      - name: Offsets climbing 0 to 7 and back
-        clips:
-          - { track: chords, pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: up, offsets: [0, 1, 2, 3, 4, 5, 6, 7, 7, 6, 5, 4, 3, 2, 1, 0] } } }
-          - { track: tune, pattern: tune }
-      - name: "Offsets 0 -7, order down"
-        clips:
-          - { track: chords, pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: down, offsets: [0, -7] } } }
-          - { track: tune, pattern: tune }
-      - name: "Combined: up_down, 2 octaves, thirds"
-        clips:
-          - { track: chords, pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: up_down, octave_range: 2, offsets: [0, 0, 2] } } }
-          - { track: tune, pattern: tune }
-      - name: "Combined: random, 3 octaves, each note"
-        clips:
-          - { track: chords, pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: random, octave_range: 3, octave_jump: after_each_note } } }
-          - { track: tune, pattern: tune }
-      - name: "Combined: down, 1/8, octave gaps"
-        clips:
-          - { track: chords, pattern: chords, built_in: { arp: { enabled: true, step: 1/8, order: down, offsets: [0, ~, 7, ~] } } }
-          - { track: tune, pattern: tune }
-      - name: "Combined: triplets up_down 2 octaves"
-        clips:
-          - { track: chords, pattern: chords, built_in: { arp: { enabled: true, step: 1/12, order: up_down, octave_range: 2 } } }
-          - { track: tune, pattern: tune }
-      - name: "Combined: 1/32 up_down 4 octaves offsets"
-        clips:
-          - { track: chords, pattern: chords, built_in: { arp: { enabled: true, step: 1/32, order: up_down, octave_range: 4, offsets: [0, 7, ~, 2] } } }
-          - { track: tune, pattern: tune }
+      - { id: 1, name: "Chords, no arp" }
+      - { id: 2, name: "Arp up, 1/8 steps" }
+      - { id: 3, name: "Arp up, 1/16 steps" }
+      - { id: 4, name: "Arp up, 1/12 steps (triplets)" }
+      - { id: 5, name: "Arp up, 1/32 steps" }
+      - { id: 6, name: "Order: down" }
+      - { id: 7, name: "Order: up_down" }
+      - { id: 8, name: "Order: down_up" }
+      - { id: 9, name: "Order: random" }
+      - { id: 10, name: "Order: random, again" }
+      - { id: 11, name: "Octave range 2, jump after_chord" }
+      - { id: 12, name: "Octave range 2, jump after_each_note" }
+      - { id: 13, name: "Octave range 3, up_down" }
+      - { id: 14, name: "Octave range 4, 1/32 steps" }
+      - { id: 15, name: "Offsets 0 7 (octave bounce)" }
+      - { id: 16, name: "Offsets 0 1 0 -1 (neighbors)" }
+      - { id: 17, name: Offsets with silent steps }
+      - { id: 18, name: Offsets climbing 0 to 7 and back }
+      - { id: 19, name: "Offsets 0 -7, order down" }
+      - { id: 20, name: "Combined: up_down, 2 octaves, thirds" }
+      - { id: 21, name: "Combined: random, 3 octaves, each note" }
+      - { id: 22, name: "Combined: down, 1/8, octave gaps" }
+      - { id: 23, name: "Combined: triplets up_down 2 octaves" }
+      - { id: 24, name: "Combined: 1/32 up_down 4 octaves offsets" }
+
+    clips:
+      - [1, 1, { pattern: chords }]
+      - [1, 2, { pattern: tune }]
+      - [2, 1, { pattern: chords, built_in: { arp: { enabled: true, step: 1/8, order: up } } }]
+      - [2, 2, { pattern: tune }]
+      - [3, 1, { pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: up } } }]
+      - [3, 2, { pattern: tune }]
+      - [4, 1, { pattern: chords, built_in: { arp: { enabled: true, step: 1/12, order: up } } }]
+      - [4, 2, { pattern: tune }]
+      - [5, 1, { pattern: chords, built_in: { arp: { enabled: true, step: 1/32, order: up } } }]
+      - [5, 2, { pattern: tune }]
+      - [6, 1, { pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: down } } }]
+      - [6, 2, { pattern: tune }]
+      - [7, 1, { pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: up_down } } }]
+      - [7, 2, { pattern: tune }]
+      - [8, 1, { pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: down_up } } }]
+      - [8, 2, { pattern: tune }]
+      - [9, 1, { pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: random } } }]
+      - [9, 2, { pattern: tune }]
+      - [10, 1, { pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: random } } }]
+      - [10, 2, { pattern: tune }]
+      - [11, 1, { pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: up, octave_range: 2, octave_jump: after_chord } } }]
+      - [11, 2, { pattern: tune }]
+      - [12, 1, { pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: up, octave_range: 2, octave_jump: after_each_note } } }]
+      - [12, 2, { pattern: tune }]
+      - [13, 1, { pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: up_down, octave_range: 3 } } }]
+      - [13, 2, { pattern: tune }]
+      - [14, 1, { pattern: chords, built_in: { arp: { enabled: true, step: 1/32, order: up, octave_range: 4 } } }]
+      - [14, 2, { pattern: tune }]
+      - [15, 1, { pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: up, offsets: [0, 7] } } }]
+      - [15, 2, { pattern: tune }]
+      - [16, 1, { pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: up, offsets: [0, 1, 0, -1] } } }]
+      - [16, 2, { pattern: tune }]
+      - [17, 1, { pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: up, offsets: [0, ~, 0, 0, ~, 0, ~, 0] } } }]
+      - [17, 2, { pattern: tune }]
+      - [18, 1, { pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: up, offsets: [0, 1, 2, 3, 4, 5, 6, 7, 7, 6, 5, 4, 3, 2, 1, 0] } } }]
+      - [18, 2, { pattern: tune }]
+      - [19, 1, { pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: down, offsets: [0, -7] } } }]
+      - [19, 2, { pattern: tune }]
+      - [20, 1, { pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: up_down, octave_range: 2, offsets: [0, 0, 2] } } }]
+      - [20, 2, { pattern: tune }]
+      - [21, 1, { pattern: chords, built_in: { arp: { enabled: true, step: 1/16, order: random, octave_range: 3, octave_jump: after_each_note } } }]
+      - [21, 2, { pattern: tune }]
+      - [22, 1, { pattern: chords, built_in: { arp: { enabled: true, step: 1/8, order: down, offsets: [0, ~, 7, ~] } } }]
+      - [22, 2, { pattern: tune }]
+      - [23, 1, { pattern: chords, built_in: { arp: { enabled: true, step: 1/12, order: up_down, octave_range: 2 } } }]
+      - [23, 2, { pattern: tune }]
+      - [24, 1, { pattern: chords, built_in: { arp: { enabled: true, step: 1/32, order: up_down, octave_range: 4, offsets: [0, 7, ~, 2] } } }]
+      - [24, 2, { pattern: tune }]

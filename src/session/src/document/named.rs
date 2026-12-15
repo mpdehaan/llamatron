@@ -18,9 +18,6 @@ use crate::document::Document;
 
 impl Document {
     pub fn names_of(&self, section: &str) -> Vec<String> {
-        if section == SetSectionWords::TRACKS {
-            return self.song().track_names().into_iter().map(str::to_string).collect();
-        }
         let own: Vec<String> =
             self.setlist().items(section).iter().map(|(name, _)| name.clone()).collect();
         if section != SetSectionWords::GROOVES {
@@ -57,16 +54,6 @@ impl Document {
             return Err(refusal);
         }
         let song = self.current_song_name().to_string();
-        if section == SetSectionWords::TRACKS {
-            let mut changed = self.setlist().clone();
-            changed.rename_track(&song, old, new).map_err(ValueError::into_message)?;
-            self.change_set(|setlist| *setlist = changed);
-            let groups = self.setlist().pattern_groups();
-            if groups.iter().any(|group| group == old) && !groups.iter().any(|group| group == new) {
-                self.change_set(|setlist| setlist.rename_pattern_group(old, new));
-            }
-            return Ok(());
-        }
         self.perform(section, ListActionRequest::Rename { name: old, new })?;
         if section == SetSectionWords::SONGS && song == old {
             self.select_song(new);
@@ -76,14 +63,7 @@ impl Document {
 
     pub fn copy_named(&mut self, section: &str, name: &str) -> Result<String, String> {
         let new = copy_name(name, &self.names_taken(section));
-        let song = self.current_song_name().to_string();
-        if section == SetSectionWords::TRACKS {
-            self.change_set(|setlist| {
-                if let Some(held) = setlist.song_mut(&song) {
-                    held.copy_track(name, &new);
-                }
-            });
-        } else if let (SetSectionWords::GROOVES, Some((_, cells, length))) =
+        if let (SetSectionWords::GROOVES, Some((_, cells, length))) =
             (section, FACTORY_GROOVES.iter().find(|(each, ..)| *each == name))
         {
             let cell_length = Rational::new(length.0, length.1);
@@ -98,15 +78,8 @@ impl Document {
     /// The caller has checked that nothing uses the item. Refuses what the set refuses, such as deleting the last song.
     pub fn delete_named(&mut self, section: &str, name: &str) -> Result<(), String> {
         let song = self.current_song_name().to_string();
-        if section == SetSectionWords::TRACKS {
-            self.change_set(|setlist| {
-                if let Some(held) = setlist.song_mut(&song) {
-                    held.remove_track(name);
-                }
-            });
-            return Ok(());
-        }
         let before = self.names_of(section);
+
         self.perform(section, ListActionRequest::Delete { name })?;
         if section == SetSectionWords::SONGS && song == name {
             let index = before.iter().position(|each| each == name).unwrap_or(0).saturating_sub(1);

@@ -10,14 +10,14 @@ use llamatron_exporters::midi::{song_file, SongFileKind};
 use llamatron_importers::import::MidiImport;
 use llamatron_importers::writing::add_imported;
 use llamatron_midi::MELODIC_CHANNELS;
-use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::instrument::SOUND_ENGINE;
 use llamatron_model::objects::track::Track;
 use llamatron_session::constants::spec;
+use llamatron_session::document::arrangement::CopiedPatterns;
 use llamatron_session::document::Document;
 use llamatron_session::playback::realtime::transport::routes;
-use llamatron_tests::read_set;
+use llamatron_tests::{read_set, track_id};
 const FULL_SET: &str = "playing/as_many_melodic_tracks_as_fluidsynth_plays.yml";
 const SILENT_TRACK: &str = "silent melody";
 const IMPORTED: &str = "imported song";
@@ -27,14 +27,15 @@ fn an_instrument_switched_off_plays_nothing_through_the_device_it_keeps() {
     let document = Document::new(read_set(FULL_SET), None);
     let routes = routes(&document);
     assert!(!routes.is_empty());
-    assert!(routes.iter().all(|(track, _)| track != SILENT_TRACK));
+    let silent = track_id(document.song(), SILENT_TRACK);
+    assert!(routes.iter().all(|(track, _)| *track != silent));
 }
 
 /// The Engine of the instrument of a copy of a track, copied as Arrange copies it.
 fn copied_engine(document: &mut Document, track: &str) -> SoundEngine {
-    let copy = document.copy_named(SetSectionWords::TRACKS, track).expect("the copy");
-    document.silence_past_fluidsynth(&copy);
-    let instrument = document.song().track(&copy).map(Track::own_instrument);
+    let track = track_id(document.song(), track);
+    let copy = document.copy_track(track, CopiedPatterns::Same).expect("the copy").id;
+    let instrument = document.song().track(copy).map(Track::own_instrument);
     instrument.expect("an instrument").get(&SOUND_ENGINE)
 }
 
@@ -62,7 +63,8 @@ fn an_import_gives_each_track_an_instrument_and_fluidsynth_the_melodic_tracks_it
     let with_song = add_imported(&setlist, &imported.song).expect("the set takes the song");
     let song = with_song.song(IMPORTED).expect("the imported song");
     let mut melodic = 0;
-    for (name, track) in song.tracks() {
+    for track in song.tracks() {
+        let name = track.name();
         let through_fluidsynth = track.own_instrument().uses_fluidsynth();
         if track.is_drum() {
             assert!(through_fluidsynth, "{name}");

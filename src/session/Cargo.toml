@@ -14,7 +14,7 @@ doctest = false
 
 [features]
 # The sets the tests of this crate and of every front end read, and those built by code, one of them by the wizard.
-testing = ["dep:llamatron-song-writing"]
+testing = ["dep:llamatron-song-writing", "llamatron-model/testing"]
 
 [dependencies]
 llamatron-synthesis = { path = "../synthesis" }
@@ -32,6 +32,7 @@ llamatron-song-writing = { path = "../song_writing", optional = true }
 
 [dev-dependencies]
 llamatron-song-writing = { path = "../song_writing" }
+llamatron-model = { path = "../model", features = ["testing"] }
 
 [lints]
 workspace = true

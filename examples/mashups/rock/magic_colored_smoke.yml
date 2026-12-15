@@ -784,182 +784,170 @@ songs:
     subgenre: Rock
 
     tracks:
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
-      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: hat, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: open, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: ride, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: crash, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: tom high, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: tom low, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 31 } }
-      - { name: organ lead, instrument: { sound_engine: fluidsynth, gm_sound: 19 } }
-      - { name: rhythm, instrument: { sound_engine: fluidsynth, gm_sound: 30 } }
-      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 34 } }
-      - { name: organ, instrument: { sound_engine: other_track, track: organ lead } }
+      - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: snare, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: hat, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 4, name: open, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 5, name: ride, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 6, name: crash, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 7, name: tom high, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 8, name: tom low, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 9, name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 31 } }
+      - { id: 10, name: organ lead, instrument: { sound_engine: fluidsynth, gm_sound: 19 } }
+      - { id: 11, name: rhythm, instrument: { sound_engine: fluidsynth, gm_sound: 30 } }
+      - { id: 12, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 34 } }
+      - { id: 13, name: organ, instrument: { sound_engine: other_track, track: 10 } }
 
     scenes:
-      - name: riff
-        clips:
-          - { track: lead, pattern: lead 1 }
-          - { track: rhythm, pattern: rhythm 1, loop: true }
-          - { track: bass, pattern: bass 1, loop: true }
-          - { track: kick, pattern: kick 1, loop: true }
-          - { track: snare, pattern: snare 1, loop: true }
-          - { track: hat, pattern: hat 1, loop: true }
-          - { track: open, pattern: open 1, loop: true }
-          - { track: crash, pattern: crash 1, loop: true }
-          - { track: tom high, pattern: tom high 1, loop: true }
-          - { track: tom low, pattern: tom low 1, loop: true }
-      - name: theme
-        clips:
-          - { track: lead, pattern: lead 2 }
-          - { track: rhythm, pattern: rhythm 2, loop: true }
-          - { track: bass, pattern: bass 2, loop: true }
-          - { track: kick, pattern: kick 2, loop: true }
-          - { track: snare, pattern: snare 2, loop: true }
-          - { track: hat, pattern: hat 2, loop: true }
-          - { track: open, pattern: open 2, loop: true }
-          - { track: crash, pattern: crash 2, loop: true }
-          - { track: tom high, pattern: tom high 2, loop: true }
-          - { track: tom low, pattern: tom low 2, loop: true }
-      - name: "theme, second half"
-        clips:
-          - { track: lead, pattern: lead 3 }
-          - { track: organ lead, pattern: organ lead 1, loop: true }
-          - { track: rhythm, pattern: rhythm 3, loop: true }
-          - { track: bass, pattern: bass 3, loop: true }
-          - { track: kick, pattern: kick 2, loop: true }
-          - { track: snare, pattern: snare 2, loop: true }
-          - { track: hat, pattern: hat 2, loop: true }
-          - { track: open, pattern: open 2, loop: true }
-          - { track: crash, pattern: crash 2, loop: true }
-          - { track: tom high, pattern: tom high 2, loop: true }
-          - { track: tom low, pattern: tom low 2, loop: true }
-      - name: riff again
-        clips:
-          - { track: organ lead, pattern: organ lead 2 }
-          - { track: rhythm, pattern: rhythm 1, loop: true }
-          - { track: bass, pattern: bass 1, loop: true }
-          - { track: kick, pattern: kick 1, loop: true }
-          - { track: snare, pattern: snare 1, loop: true }
-          - { track: hat, pattern: hat 1, loop: true }
-          - { track: open, pattern: open 1, loop: true }
-          - { track: crash, pattern: crash 1, loop: true }
-          - { track: tom high, pattern: tom high 1, loop: true }
-          - { track: tom low, pattern: tom low 1, loop: true }
-      - name: theme on the organ
-        clips:
-          - { track: lead, pattern: lead 4 }
-          - { track: organ lead, pattern: organ lead 3, loop: true }
-          - { track: rhythm, pattern: rhythm 2, loop: true }
-          - { track: bass, pattern: bass 2, loop: true }
-          - { track: kick, pattern: kick 3, loop: true }
-          - { track: snare, pattern: snare 3, loop: true }
-          - { track: ride, pattern: ride 1, loop: true }
-          - { track: crash, pattern: crash 2, loop: true }
-          - { track: tom high, pattern: tom high 3, loop: true }
-          - { track: tom low, pattern: tom low 2, loop: true }
-      - name: jam
-        clips:
-          - { track: lead, pattern: lead 5 }
-          - { track: rhythm, pattern: rhythm 4, loop: true }
-          - { track: bass, pattern: bass 4, loop: true }
-          - { track: organ, pattern: organ 1, loop: true }
-          - { track: kick, pattern: kick 4, loop: true }
-          - { track: snare, pattern: snare 4, loop: true }
-          - { track: ride, pattern: ride 2, loop: true }
-          - { track: crash, pattern: crash 3, loop: true }
-          - { track: tom high, pattern: tom high 4, loop: true }
-          - { track: tom low, pattern: tom low 3, loop: true }
-      - name: drums
-        clips:
-          - { track: kick, pattern: kick 5 }
-          - { track: snare, pattern: snare 5, loop: true }
-          - { track: hat, pattern: hat 3, loop: true }
-          - { track: crash, pattern: crash 1, loop: true }
-          - { track: tom high, pattern: tom high 5, loop: true }
-          - { track: tom low, pattern: tom low 4, loop: true }
-      - name: half time
-        clips:
-          - { track: lead, pattern: lead 6 }
-          - { track: rhythm, pattern: rhythm 5, loop: true }
-          - { track: bass, pattern: bass 5, loop: true }
-          - { track: organ, pattern: organ 2, loop: true }
-          - { track: kick, pattern: kick 6, loop: true }
-          - { track: snare, pattern: snare 6, loop: true }
-          - { track: ride, pattern: ride 3, loop: true }
-          - { track: crash, pattern: crash 2, loop: true }
-          - { track: tom high, pattern: tom high 2, loop: true }
-          - { track: tom low, pattern: tom low 2, loop: true }
-      - name: quiet
-        clips:
-          - { track: lead, pattern: lead 2 }
-          - { track: bass, pattern: bass 6, loop: true }
-          - { track: organ, pattern: organ 3, loop: true }
-          - { track: kick, pattern: kick 7, loop: true }
-          - { track: snare, pattern: snare 7, loop: true }
-          - { track: ride, pattern: ride 4, loop: true }
-          - { track: crash, pattern: crash 2, loop: true }
-          - { track: tom high, pattern: tom high 2, loop: true }
-          - { track: tom low, pattern: tom low 2, loop: true }
-      - name: build
-        clips:
-          - { track: organ lead, pattern: organ lead 2 }
-          - { track: rhythm, pattern: rhythm 6, loop: true }
-          - { track: bass, pattern: bass 1, loop: true }
-          - { track: kick, pattern: kick 8, loop: true }
-          - { track: snare, pattern: snare 8, loop: true }
-          - { track: crash, pattern: crash 1, loop: true }
-          - { track: tom high, pattern: tom high 1, loop: true }
-          - { track: tom low, pattern: tom low 5, loop: true }
-      - name: solo
-        clips:
-          - { track: lead, pattern: lead 7 }
-          - { track: rhythm, pattern: rhythm 7, loop: true }
-          - { track: bass, pattern: bass 7, loop: true }
-          - { track: kick, pattern: kick 9, loop: true }
-          - { track: snare, pattern: snare 9, loop: true }
-          - { track: hat, pattern: hat 4, loop: true }
-          - { track: open, pattern: open 3, loop: true }
-          - { track: ride, pattern: ride 5, loop: true }
-          - { track: crash, pattern: crash 3, loop: true }
-          - { track: tom high, pattern: tom high 6, loop: true }
-          - { track: tom low, pattern: tom low 3, loop: true }
-      - name: "theme, higher"
-        clips:
-          - { track: lead, pattern: lead 8 }
-          - { track: organ lead, pattern: organ lead 4, loop: true }
-          - { track: rhythm, pattern: rhythm 8, loop: true }
-          - { track: bass, pattern: bass 8, loop: true }
-          - { track: kick, pattern: kick 2, loop: true }
-          - { track: snare, pattern: snare 2, loop: true }
-          - { track: hat, pattern: hat 2, loop: true }
-          - { track: open, pattern: open 2, loop: true }
-          - { track: crash, pattern: crash 2, loop: true }
-          - { track: tom high, pattern: tom high 2, loop: true }
-          - { track: tom low, pattern: tom low 2, loop: true }
-      - name: last theme
-        clips:
-          - { track: lead, pattern: lead 9 }
-          - { track: organ lead, pattern: organ lead 5, loop: true }
-          - { track: rhythm, pattern: rhythm 3, loop: true }
-          - { track: bass, pattern: bass 3, loop: true }
-          - { track: organ, pattern: organ 2, loop: true }
-          - { track: kick, pattern: kick 2, loop: true }
-          - { track: snare, pattern: snare 2, loop: true }
-          - { track: hat, pattern: hat 2, loop: true }
-          - { track: open, pattern: open 2, loop: true }
-          - { track: crash, pattern: crash 2, loop: true }
-          - { track: tom high, pattern: tom high 2, loop: true }
-          - { track: tom low, pattern: tom low 2, loop: true }
-      - name: ending
-        clips:
-          - { track: lead, pattern: lead 10 }
-          - { track: rhythm, pattern: rhythm 9, loop: true }
-          - { track: bass, pattern: bass 9, loop: true }
-          - { track: kick, pattern: kick 10, loop: true }
-          - { track: snare, pattern: snare 10, loop: true }
-          - { track: hat, pattern: hat 5, loop: true }
-          - { track: open, pattern: open 4, loop: true }
-          - { track: crash, pattern: crash 4, loop: true }
+      - { id: 1, name: riff }
+      - { id: 2, name: theme }
+      - { id: 3, name: "theme, second half" }
+      - { id: 4, name: riff again }
+      - { id: 5, name: theme on the organ }
+      - { id: 6, name: jam }
+      - { id: 7, name: drums }
+      - { id: 8, name: half time }
+      - { id: 9, name: quiet }
+      - { id: 10, name: build }
+      - { id: 11, name: solo }
+      - { id: 12, name: "theme, higher" }
+      - { id: 13, name: last theme }
+      - { id: 14, name: ending }
+
+    clips:
+      - [1, 9, { pattern: lead 1 }]
+      - [1, 11, { pattern: rhythm 1, loop: true }]
+      - [1, 12, { pattern: bass 1, loop: true }]
+      - [1, 1, { pattern: kick 1, loop: true }]
+      - [1, 2, { pattern: snare 1, loop: true }]
+      - [1, 3, { pattern: hat 1, loop: true }]
+      - [1, 4, { pattern: open 1, loop: true }]
+      - [1, 6, { pattern: crash 1, loop: true }]
+      - [1, 7, { pattern: tom high 1, loop: true }]
+      - [1, 8, { pattern: tom low 1, loop: true }]
+      - [2, 9, { pattern: lead 2 }]
+      - [2, 11, { pattern: rhythm 2, loop: true }]
+      - [2, 12, { pattern: bass 2, loop: true }]
+      - [2, 1, { pattern: kick 2, loop: true }]
+      - [2, 2, { pattern: snare 2, loop: true }]
+      - [2, 3, { pattern: hat 2, loop: true }]
+      - [2, 4, { pattern: open 2, loop: true }]
+      - [2, 6, { pattern: crash 2, loop: true }]
+      - [2, 7, { pattern: tom high 2, loop: true }]
+      - [2, 8, { pattern: tom low 2, loop: true }]
+      - [3, 9, { pattern: lead 3 }]
+      - [3, 10, { pattern: organ lead 1, loop: true }]
+      - [3, 11, { pattern: rhythm 3, loop: true }]
+      - [3, 12, { pattern: bass 3, loop: true }]
+      - [3, 1, { pattern: kick 2, loop: true }]
+      - [3, 2, { pattern: snare 2, loop: true }]
+      - [3, 3, { pattern: hat 2, loop: true }]
+      - [3, 4, { pattern: open 2, loop: true }]
+      - [3, 6, { pattern: crash 2, loop: true }]
+      - [3, 7, { pattern: tom high 2, loop: true }]
+      - [3, 8, { pattern: tom low 2, loop: true }]
+      - [4, 10, { pattern: organ lead 2 }]
+      - [4, 11, { pattern: rhythm 1, loop: true }]
+      - [4, 12, { pattern: bass 1, loop: true }]
+      - [4, 1, { pattern: kick 1, loop: true }]
+      - [4, 2, { pattern: snare 1, loop: true }]
+      - [4, 3, { pattern: hat 1, loop: true }]
+      - [4, 4, { pattern: open 1, loop: true }]
+      - [4, 6, { pattern: crash 1, loop: true }]
+      - [4, 7, { pattern: tom high 1, loop: true }]
+      - [4, 8, { pattern: tom low 1, loop: true }]
+      - [5, 9, { pattern: lead 4 }]
+      - [5, 10, { pattern: organ lead 3, loop: true }]
+      - [5, 11, { pattern: rhythm 2, loop: true }]
+      - [5, 12, { pattern: bass 2, loop: true }]
+      - [5, 1, { pattern: kick 3, loop: true }]
+      - [5, 2, { pattern: snare 3, loop: true }]
+      - [5, 5, { pattern: ride 1, loop: true }]
+      - [5, 6, { pattern: crash 2, loop: true }]
+      - [5, 7, { pattern: tom high 3, loop: true }]
+      - [5, 8, { pattern: tom low 2, loop: true }]
+      - [6, 9, { pattern: lead 5 }]
+      - [6, 11, { pattern: rhythm 4, loop: true }]
+      - [6, 12, { pattern: bass 4, loop: true }]
+      - [6, 13, { pattern: organ 1, loop: true }]
+      - [6, 1, { pattern: kick 4, loop: true }]
+      - [6, 2, { pattern: snare 4, loop: true }]
+      - [6, 5, { pattern: ride 2, loop: true }]
+      - [6, 6, { pattern: crash 3, loop: true }]
+      - [6, 7, { pattern: tom high 4, loop: true }]
+      - [6, 8, { pattern: tom low 3, loop: true }]
+      - [7, 1, { pattern: kick 5 }]
+      - [7, 2, { pattern: snare 5, loop: true }]
+      - [7, 3, { pattern: hat 3, loop: true }]
+      - [7, 6, { pattern: crash 1, loop: true }]
+      - [7, 7, { pattern: tom high 5, loop: true }]
+      - [7, 8, { pattern: tom low 4, loop: true }]
+      - [8, 9, { pattern: lead 6 }]
+      - [8, 11, { pattern: rhythm 5, loop: true }]
+      - [8, 12, { pattern: bass 5, loop: true }]
+      - [8, 13, { pattern: organ 2, loop: true }]
+      - [8, 1, { pattern: kick 6, loop: true }]
+      - [8, 2, { pattern: snare 6, loop: true }]
+      - [8, 5, { pattern: ride 3, loop: true }]
+      - [8, 6, { pattern: crash 2, loop: true }]
+      - [8, 7, { pattern: tom high 2, loop: true }]
+      - [8, 8, { pattern: tom low 2, loop: true }]
+      - [9, 9, { pattern: lead 2 }]
+      - [9, 12, { pattern: bass 6, loop: true }]
+      - [9, 13, { pattern: organ 3, loop: true }]
+      - [9, 1, { pattern: kick 7, loop: true }]
+      - [9, 2, { pattern: snare 7, loop: true }]
+      - [9, 5, { pattern: ride 4, loop: true }]
+      - [9, 6, { pattern: crash 2, loop: true }]
+      - [9, 7, { pattern: tom high 2, loop: true }]
+      - [9, 8, { pattern: tom low 2, loop: true }]
+      - [10, 10, { pattern: organ lead 2 }]
+      - [10, 11, { pattern: rhythm 6, loop: true }]
+      - [10, 12, { pattern: bass 1, loop: true }]
+      - [10, 1, { pattern: kick 8, loop: true }]
+      - [10, 2, { pattern: snare 8, loop: true }]
+      - [10, 6, { pattern: crash 1, loop: true }]
+      - [10, 7, { pattern: tom high 1, loop: true }]
+      - [10, 8, { pattern: tom low 5, loop: true }]
+      - [11, 9, { pattern: lead 7 }]
+      - [11, 11, { pattern: rhythm 7, loop: true }]
+      - [11, 12, { pattern: bass 7, loop: true }]
+      - [11, 1, { pattern: kick 9, loop: true }]
+      - [11, 2, { pattern: snare 9, loop: true }]
+      - [11, 3, { pattern: hat 4, loop: true }]
+      - [11, 4, { pattern: open 3, loop: true }]
+      - [11, 5, { pattern: ride 5, loop: true }]
+      - [11, 6, { pattern: crash 3, loop: true }]
+      - [11, 7, { pattern: tom high 6, loop: true }]
+      - [11, 8, { pattern: tom low 3, loop: true }]
+      - [12, 9, { pattern: lead 8 }]
+      - [12, 10, { pattern: organ lead 4, loop: true }]
+      - [12, 11, { pattern: rhythm 8, loop: true }]
+      - [12, 12, { pattern: bass 8, loop: true }]
+      - [12, 1, { pattern: kick 2, loop: true }]
+      - [12, 2, { pattern: snare 2, loop: true }]
+      - [12, 3, { pattern: hat 2, loop: true }]
+      - [12, 4, { pattern: open 2, loop: true }]
+      - [12, 6, { pattern: crash 2, loop: true }]
+      - [12, 7, { pattern: tom high 2, loop: true }]
+      - [12, 8, { pattern: tom low 2, loop: true }]
+      - [13, 9, { pattern: lead 9 }]
+      - [13, 10, { pattern: organ lead 5, loop: true }]
+      - [13, 11, { pattern: rhythm 3, loop: true }]
+      - [13, 12, { pattern: bass 3, loop: true }]
+      - [13, 13, { pattern: organ 2, loop: true }]
+      - [13, 1, { pattern: kick 2, loop: true }]
+      - [13, 2, { pattern: snare 2, loop: true }]
+      - [13, 3, { pattern: hat 2, loop: true }]
+      - [13, 4, { pattern: open 2, loop: true }]
+      - [13, 6, { pattern: crash 2, loop: true }]
+      - [13, 7, { pattern: tom high 2, loop: true }]
+      - [13, 8, { pattern: tom low 2, loop: true }]
+      - [14, 9, { pattern: lead 10 }]
+      - [14, 11, { pattern: rhythm 9, loop: true }]
+      - [14, 12, { pattern: bass 9, loop: true }]
+      - [14, 1, { pattern: kick 10, loop: true }]
+      - [14, 2, { pattern: snare 10, loop: true }]
+      - [14, 3, { pattern: hat 5, loop: true }]
+      - [14, 4, { pattern: open 4, loop: true }]
+      - [14, 6, { pattern: crash 4, loop: true }]

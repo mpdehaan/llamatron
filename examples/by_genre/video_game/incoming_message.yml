@@ -422,287 +422,231 @@ songs:
     genre: Video Game
 
     tracks:
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
-      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: hat, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: crash, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 39 } }
-      - { name: chip, instrument: { sound_engine: fluidsynth, gm_sound: 81 } }
-      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 81 } }
-      - { name: guitar, instrument: { sound_engine: fluidsynth, gm_sound: 31 } }
-      - { name: saw, instrument: { sound_engine: fluidsynth, gm_sound: 82 } }
-      - { name: harmony, instrument: { sound_engine: fluidsynth, gm_sound: 81 } }
+      - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: snare, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: hat, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 4, name: crash, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 5, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 39 } }
+      - { id: 6, name: chip, instrument: { sound_engine: fluidsynth, gm_sound: 81 } }
+      - { id: 7, name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 81 } }
+      - { id: 8, name: guitar, instrument: { sound_engine: fluidsynth, gm_sound: 31 } }
+      - { id: 9, name: saw, instrument: { sound_engine: fluidsynth, gm_sound: 82 } }
+      - { id: 10, name: harmony, instrument: { sound_engine: fluidsynth, gm_sound: 81 } }
 
     scenes:
-      - name: "stage_0, dawn"
-        scale: E Minor
-        clips:
-          - { track: kick, pattern: kick, repeat: 16 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: bass, pattern: bass eighths, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 5, 6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: lead, pattern: stage_0 tune, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-      - name: "stage_0, doubled"
-        scale: E Minor
-        clips:
-          - { track: kick, pattern: kick, repeat: 16 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: bass, pattern: bass eighths, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 5, 6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: lead, pattern: stage_0 tune, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-          - { track: harmony, pattern: stage_0 harmony, loop: true }
-          - { track: chip, pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 5, 6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: guitar, pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 5, 6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }
-      - name: to stage_1
-        scale: G Minor
-        clips:
-          - { track: snare, pattern: fill snare }
-          - { track: kick, pattern: fill kick, loop: true }
-          - { track: chip, pattern: rise, loop: true }
-      - name: "stage_1, the first boss"
-        scale: G Minor
-        clips:
-          - { track: kick, pattern: kick four, repeat: 16 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat sixteenths, loop: true }
-          - { track: bass, pattern: bass gallop, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 7, 7, 4, 4, 1, 1, 4, 4, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: lead, pattern: stage_1 tune, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-      - name: "stage_1, doubled"
-        scale: G Minor
-        clips:
-          - { track: kick, pattern: kick four, repeat: 16 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat sixteenths, loop: true }
-          - { track: bass, pattern: bass gallop, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 7, 7, 4, 4, 1, 1, 4, 4, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: lead, pattern: stage_1 tune, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-          - { track: harmony, pattern: stage_1 harmony, loop: true }
-          - { track: chip, pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 7, 7, 4, 4, 1, 1, 4, 4, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: guitar, pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 7, 7, 4, 4, 1, 1, 4, 4, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: saw, pattern: stage_1 low, loop: true }
-      - name: to stage_2
-        scale: A Minor
-        clips:
-          - { track: snare, pattern: fill snare }
-          - { track: kick, pattern: fill kick, loop: true }
-          - { track: chip, pattern: rise, loop: true }
-      - name: "stage_2, the sky fortress"
-        scale: A Minor
-        clips:
-          - { track: kick, pattern: kick push, repeat: 16 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: bass, pattern: bass octaves, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 3, 7, 6, 1, 3, 7, 5, 6, 7, 1, 1, 6, 7, 1, 1], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, ~, ~] } } }
-          - { track: lead, pattern: stage_2 tune, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-      - name: "stage_2, doubled"
-        scale: A Minor
-        clips:
-          - { track: kick, pattern: kick push, repeat: 16 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: bass, pattern: bass octaves, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 3, 7, 6, 1, 3, 7, 5, 6, 7, 1, 1, 6, 7, 1, 1], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, ~, ~] } } }
-          - { track: lead, pattern: stage_2 tune, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-          - { track: harmony, pattern: stage_2 harmony, loop: true }
-          - { track: chip, pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 3, 7, 6, 1, 3, 7, 5, 6, 7, 1, 1, 6, 7, 1, 1], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, ~, ~] } } }
-          - { track: guitar, pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 3, 7, 6, 1, 3, 7, 5, 6, 7, 1, 1, 6, 7, 1, 1], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, ~, ~] } } }
-      - name: to stage_3
-        scale: C Minor
-        clips:
-          - { track: snare, pattern: fill snare }
-          - { track: kick, pattern: fill kick, loop: true }
-          - { track: chip, pattern: rise, loop: true }
-      - name: "stage_3, the machine works"
-        scale: C Minor
-        clips:
-          - { track: kick, pattern: kick, repeat: 16 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: bass, pattern: bass eighths, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7, 1, 1, 6, 7, 4, 5, 1, 1, 4, 5, 1, 1], qualities: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~] } } }
-          - { track: lead, pattern: stage_3 tune, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-      - name: "stage_3, doubled"
-        scale: C Minor
-        clips:
-          - { track: kick, pattern: kick, repeat: 16 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: bass, pattern: bass eighths, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7, 1, 1, 6, 7, 4, 5, 1, 1, 4, 5, 1, 1], qualities: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~] } } }
-          - { track: lead, pattern: stage_3 tune, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-          - { track: harmony, pattern: stage_3 harmony, loop: true }
-          - { track: chip, pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7, 1, 1, 6, 7, 4, 5, 1, 1, 4, 5, 1, 1], qualities: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~] } } }
-          - { track: guitar, pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7, 1, 1, 6, 7, 4, 5, 1, 1, 4, 5, 1, 1], qualities: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~] } } }
-          - { track: saw, pattern: stage_3 low, loop: true }
-      - name: to stage_4
-        scale: D Minor
-        clips:
-          - { track: snare, pattern: fill snare }
-          - { track: kick, pattern: fill kick, loop: true }
-          - { track: chip, pattern: rise, loop: true }
-      - name: "stage_4, the bubble lake"
-        scale: D Minor
-        clips:
-          - { track: kick, pattern: kick four, repeat: 16 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat sixteenths, loop: true }
-          - { track: bass, pattern: bass octaves, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [3, 7, 6, 1, 3, 7, 6, 5, 4, 1, 4, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: lead, pattern: stage_4 tune, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-      - name: "stage_4, doubled"
-        scale: D Minor
-        clips:
-          - { track: kick, pattern: kick four, repeat: 16 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat sixteenths, loop: true }
-          - { track: bass, pattern: bass octaves, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [3, 7, 6, 1, 3, 7, 6, 5, 4, 1, 4, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: lead, pattern: stage_4 tune, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-          - { track: harmony, pattern: stage_4 harmony, loop: true }
-          - { track: chip, pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [3, 7, 6, 1, 3, 7, 6, 5, 4, 1, 4, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: guitar, pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [3, 7, 6, 1, 3, 7, 6, 5, 4, 1, 4, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }
-      - name: to stage_5
-        scale: F# Minor
-        clips:
-          - { track: snare, pattern: fill snare }
-          - { track: kick, pattern: fill kick, loop: true }
-          - { track: chip, pattern: rise, loop: true }
-      - name: "stage_5, the forest of wires"
-        scale: F# Minor
-        clips:
-          - { track: kick, pattern: kick push, repeat: 16 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: bass, pattern: bass gallop, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5, 1, 7, 6, 5, 1, 1, 4, 4, 7, 7, 5, 5], qualities: [~, ~, ~, M, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: lead, pattern: stage_5 tune, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-      - name: "stage_5, doubled"
-        scale: F# Minor
-        clips:
-          - { track: kick, pattern: kick push, repeat: 16 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: bass, pattern: bass gallop, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5, 1, 7, 6, 5, 1, 1, 4, 4, 7, 7, 5, 5], qualities: [~, ~, ~, M, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: lead, pattern: stage_5 tune, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-          - { track: harmony, pattern: stage_5 harmony, loop: true }
-          - { track: chip, pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5, 1, 7, 6, 5, 1, 1, 4, 4, 7, 7, 5, 5], qualities: [~, ~, ~, M, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: guitar, pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5, 1, 7, 6, 5, 1, 1, 4, 4, 7, 7, 5, 5], qualities: [~, ~, ~, M, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: saw, pattern: stage_5 low, loop: true }
-      - name: to stage_6
-        scale: B Minor
-        clips:
-          - { track: snare, pattern: fill snare }
-          - { track: kick, pattern: fill kick, loop: true }
-          - { track: chip, pattern: rise, loop: true }
-      - name: "stage_6, the frozen gate"
-        scale: B Minor
-        clips:
-          - { track: kick, pattern: kick, repeat: 16 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: bass, pattern: bass eighths, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 3, 7, 1, 6, 3, 7, 4, 7, 3, 6, 4, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: lead, pattern: stage_6 tune, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-      - name: "stage_6, doubled"
-        scale: B Minor
-        clips:
-          - { track: kick, pattern: kick, repeat: 16 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: bass, pattern: bass eighths, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 3, 7, 1, 6, 3, 7, 4, 7, 3, 6, 4, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: lead, pattern: stage_6 tune, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-          - { track: harmony, pattern: stage_6 harmony, loop: true }
-          - { track: chip, pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 3, 7, 1, 6, 3, 7, 4, 7, 3, 6, 4, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: guitar, pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 3, 7, 1, 6, 3, 7, 4, 7, 3, 6, 4, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, M, M] } } }
-      - name: to stage_7
-        scale: F Minor
-        clips:
-          - { track: snare, pattern: fill snare }
-          - { track: kick, pattern: fill kick, loop: true }
-          - { track: chip, pattern: rise, loop: true }
-      - name: "stage_7, the deep vault"
-        scale: F Minor
-        clips:
-          - { track: kick, pattern: kick four, repeat: 16 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat sixteenths, loop: true }
-          - { track: bass, pattern: bass octaves, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 5, 1, 1, 6, 5, 4, 4, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, M, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: lead, pattern: stage_7 tune, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-      - name: "stage_7, doubled"
-        scale: F Minor
-        clips:
-          - { track: kick, pattern: kick four, repeat: 16 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat sixteenths, loop: true }
-          - { track: bass, pattern: bass octaves, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 5, 1, 1, 6, 5, 4, 4, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, M, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: lead, pattern: stage_7 tune, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-          - { track: harmony, pattern: stage_7 harmony, loop: true }
-          - { track: chip, pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 5, 1, 1, 6, 5, 4, 4, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, M, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: guitar, pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 5, 1, 1, 6, 5, 4, 4, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, M, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: saw, pattern: stage_7 low, loop: true }
-      - name: to stage_8
-        scale: C# Minor
-        clips:
-          - { track: snare, pattern: fill snare }
-          - { track: kick, pattern: fill kick, loop: true }
-          - { track: chip, pattern: rise, loop: true }
-      - name: "stage_8, the last climb"
-        scale: C# Minor
-        clips:
-          - { track: kick, pattern: kick push, repeat: 16 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: bass, pattern: bass gallop, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 1, 5, 4, 5, 3, 6, 4, 5, 1, 1], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, ~, ~] } } }
-          - { track: lead, pattern: stage_8 tune, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-      - name: "stage_8, doubled"
-        scale: C# Minor
-        clips:
-          - { track: kick, pattern: kick push, repeat: 16 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: bass, pattern: bass gallop, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 1, 5, 4, 5, 3, 6, 4, 5, 1, 1], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, ~, ~] } } }
-          - { track: lead, pattern: stage_8 tune, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-          - { track: harmony, pattern: stage_8 harmony, loop: true }
-          - { track: chip, pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 1, 5, 4, 5, 3, 6, 4, 5, 1, 1], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, ~, ~] } } }
-          - { track: guitar, pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 1, 5, 4, 5, 3, 6, 4, 5, 1, 1], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, ~, ~] } } }
-      - name: to stage_9
-        scale: E Minor
-        clips:
-          - { track: snare, pattern: fill snare }
-          - { track: kick, pattern: fill kick, loop: true }
-          - { track: chip, pattern: rise, loop: true }
-      - name: "stage_9, dawn again"
-        scale: E Minor
-        clips:
-          - { track: kick, pattern: kick, repeat: 16 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: bass, pattern: bass eighths, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 5, 6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: lead, pattern: stage_9 tune, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-          - { track: harmony, pattern: stage_9 harmony, loop: true }
-          - { track: chip, pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 5, 6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: guitar, pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 5, 6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }
-      - name: "stage_9, doubled"
-        scale: E Minor
-        clips:
-          - { track: kick, pattern: kick, repeat: 16 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: bass, pattern: bass eighths, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 5, 6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: lead, pattern: stage_9 tune, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-          - { track: harmony, pattern: stage_9 harmony, loop: true }
-          - { track: chip, pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 5, 6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: guitar, pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 5, 6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: saw, pattern: stage_9 low, loop: true }
+      - { id: 1, name: "stage_0, dawn", scale: E Minor }
+      - { id: 2, name: "stage_0, doubled", scale: E Minor }
+      - { id: 3, name: to stage_1, scale: G Minor }
+      - { id: 4, name: "stage_1, the first boss", scale: G Minor }
+      - { id: 5, name: "stage_1, doubled", scale: G Minor }
+      - { id: 6, name: to stage_2, scale: A Minor }
+      - { id: 7, name: "stage_2, the sky fortress", scale: A Minor }
+      - { id: 8, name: "stage_2, doubled", scale: A Minor }
+      - { id: 9, name: to stage_3, scale: C Minor }
+      - { id: 10, name: "stage_3, the machine works", scale: C Minor }
+      - { id: 11, name: "stage_3, doubled", scale: C Minor }
+      - { id: 12, name: to stage_4, scale: D Minor }
+      - { id: 13, name: "stage_4, the bubble lake", scale: D Minor }
+      - { id: 14, name: "stage_4, doubled", scale: D Minor }
+      - { id: 15, name: to stage_5, scale: F# Minor }
+      - { id: 16, name: "stage_5, the forest of wires", scale: F# Minor }
+      - { id: 17, name: "stage_5, doubled", scale: F# Minor }
+      - { id: 18, name: to stage_6, scale: B Minor }
+      - { id: 19, name: "stage_6, the frozen gate", scale: B Minor }
+      - { id: 20, name: "stage_6, doubled", scale: B Minor }
+      - { id: 21, name: to stage_7, scale: F Minor }
+      - { id: 22, name: "stage_7, the deep vault", scale: F Minor }
+      - { id: 23, name: "stage_7, doubled", scale: F Minor }
+      - { id: 24, name: to stage_8, scale: C# Minor }
+      - { id: 25, name: "stage_8, the last climb", scale: C# Minor }
+      - { id: 26, name: "stage_8, doubled", scale: C# Minor }
+      - { id: 27, name: to stage_9, scale: E Minor }
+      - { id: 28, name: "stage_9, dawn again", scale: E Minor }
+      - { id: 29, name: "stage_9, doubled", scale: E Minor }
+
+    clips:
+      - [1, 1, { pattern: kick, repeat: 16 }]
+      - [1, 2, { pattern: snare, loop: true }]
+      - [1, 3, { pattern: hat, loop: true }]
+      - [1, 5, { pattern: bass eighths, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 5, 6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [1, 7, { pattern: stage_0 tune, loop: true }]
+      - [1, 4, { pattern: crash, loop: true }]
+      - [2, 1, { pattern: kick, repeat: 16 }]
+      - [2, 2, { pattern: snare, loop: true }]
+      - [2, 3, { pattern: hat, loop: true }]
+      - [2, 5, { pattern: bass eighths, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 5, 6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [2, 7, { pattern: stage_0 tune, loop: true }]
+      - [2, 4, { pattern: crash, loop: true }]
+      - [2, 10, { pattern: stage_0 harmony, loop: true }]
+      - [2, 6, { pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 5, 6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [2, 8, { pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 5, 6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [3, 2, { pattern: fill snare }]
+      - [3, 1, { pattern: fill kick, loop: true }]
+      - [3, 6, { pattern: rise, loop: true }]
+      - [4, 1, { pattern: kick four, repeat: 16 }]
+      - [4, 2, { pattern: snare, loop: true }]
+      - [4, 3, { pattern: hat sixteenths, loop: true }]
+      - [4, 5, { pattern: bass gallop, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 7, 7, 4, 4, 1, 1, 4, 4, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [4, 7, { pattern: stage_1 tune, loop: true }]
+      - [4, 4, { pattern: crash, loop: true }]
+      - [5, 1, { pattern: kick four, repeat: 16 }]
+      - [5, 2, { pattern: snare, loop: true }]
+      - [5, 3, { pattern: hat sixteenths, loop: true }]
+      - [5, 5, { pattern: bass gallop, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 7, 7, 4, 4, 1, 1, 4, 4, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [5, 7, { pattern: stage_1 tune, loop: true }]
+      - [5, 4, { pattern: crash, loop: true }]
+      - [5, 10, { pattern: stage_1 harmony, loop: true }]
+      - [5, 6, { pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 7, 7, 4, 4, 1, 1, 4, 4, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [5, 8, { pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 7, 7, 4, 4, 1, 1, 4, 4, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [5, 9, { pattern: stage_1 low, loop: true }]
+      - [6, 2, { pattern: fill snare }]
+      - [6, 1, { pattern: fill kick, loop: true }]
+      - [6, 6, { pattern: rise, loop: true }]
+      - [7, 1, { pattern: kick push, repeat: 16 }]
+      - [7, 2, { pattern: snare, loop: true }]
+      - [7, 3, { pattern: hat, loop: true }]
+      - [7, 5, { pattern: bass octaves, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 3, 7, 6, 1, 3, 7, 5, 6, 7, 1, 1, 6, 7, 1, 1], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, ~, ~] } } }]
+      - [7, 7, { pattern: stage_2 tune, loop: true }]
+      - [7, 4, { pattern: crash, loop: true }]
+      - [8, 1, { pattern: kick push, repeat: 16 }]
+      - [8, 2, { pattern: snare, loop: true }]
+      - [8, 3, { pattern: hat, loop: true }]
+      - [8, 5, { pattern: bass octaves, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 3, 7, 6, 1, 3, 7, 5, 6, 7, 1, 1, 6, 7, 1, 1], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, ~, ~] } } }]
+      - [8, 7, { pattern: stage_2 tune, loop: true }]
+      - [8, 4, { pattern: crash, loop: true }]
+      - [8, 10, { pattern: stage_2 harmony, loop: true }]
+      - [8, 6, { pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 3, 7, 6, 1, 3, 7, 5, 6, 7, 1, 1, 6, 7, 1, 1], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, ~, ~] } } }]
+      - [8, 8, { pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 3, 7, 6, 1, 3, 7, 5, 6, 7, 1, 1, 6, 7, 1, 1], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, ~, ~] } } }]
+      - [9, 2, { pattern: fill snare }]
+      - [9, 1, { pattern: fill kick, loop: true }]
+      - [9, 6, { pattern: rise, loop: true }]
+      - [10, 1, { pattern: kick, repeat: 16 }]
+      - [10, 2, { pattern: snare, loop: true }]
+      - [10, 3, { pattern: hat, loop: true }]
+      - [10, 5, { pattern: bass eighths, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7, 1, 1, 6, 7, 4, 5, 1, 1, 4, 5, 1, 1], qualities: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~] } } }]
+      - [10, 7, { pattern: stage_3 tune, loop: true }]
+      - [10, 4, { pattern: crash, loop: true }]
+      - [11, 1, { pattern: kick, repeat: 16 }]
+      - [11, 2, { pattern: snare, loop: true }]
+      - [11, 3, { pattern: hat, loop: true }]
+      - [11, 5, { pattern: bass eighths, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7, 1, 1, 6, 7, 4, 5, 1, 1, 4, 5, 1, 1], qualities: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~] } } }]
+      - [11, 7, { pattern: stage_3 tune, loop: true }]
+      - [11, 4, { pattern: crash, loop: true }]
+      - [11, 10, { pattern: stage_3 harmony, loop: true }]
+      - [11, 6, { pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7, 1, 1, 6, 7, 4, 5, 1, 1, 4, 5, 1, 1], qualities: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~] } } }]
+      - [11, 8, { pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7, 1, 1, 6, 7, 4, 5, 1, 1, 4, 5, 1, 1], qualities: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~] } } }]
+      - [11, 9, { pattern: stage_3 low, loop: true }]
+      - [12, 2, { pattern: fill snare }]
+      - [12, 1, { pattern: fill kick, loop: true }]
+      - [12, 6, { pattern: rise, loop: true }]
+      - [13, 1, { pattern: kick four, repeat: 16 }]
+      - [13, 2, { pattern: snare, loop: true }]
+      - [13, 3, { pattern: hat sixteenths, loop: true }]
+      - [13, 5, { pattern: bass octaves, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [3, 7, 6, 1, 3, 7, 6, 5, 4, 1, 4, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [13, 7, { pattern: stage_4 tune, loop: true }]
+      - [13, 4, { pattern: crash, loop: true }]
+      - [14, 1, { pattern: kick four, repeat: 16 }]
+      - [14, 2, { pattern: snare, loop: true }]
+      - [14, 3, { pattern: hat sixteenths, loop: true }]
+      - [14, 5, { pattern: bass octaves, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [3, 7, 6, 1, 3, 7, 6, 5, 4, 1, 4, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [14, 7, { pattern: stage_4 tune, loop: true }]
+      - [14, 4, { pattern: crash, loop: true }]
+      - [14, 10, { pattern: stage_4 harmony, loop: true }]
+      - [14, 6, { pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [3, 7, 6, 1, 3, 7, 6, 5, 4, 1, 4, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [14, 8, { pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [3, 7, 6, 1, 3, 7, 6, 5, 4, 1, 4, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [15, 2, { pattern: fill snare }]
+      - [15, 1, { pattern: fill kick, loop: true }]
+      - [15, 6, { pattern: rise, loop: true }]
+      - [16, 1, { pattern: kick push, repeat: 16 }]
+      - [16, 2, { pattern: snare, loop: true }]
+      - [16, 3, { pattern: hat, loop: true }]
+      - [16, 5, { pattern: bass gallop, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5, 1, 7, 6, 5, 1, 1, 4, 4, 7, 7, 5, 5], qualities: [~, ~, ~, M, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [16, 7, { pattern: stage_5 tune, loop: true }]
+      - [16, 4, { pattern: crash, loop: true }]
+      - [17, 1, { pattern: kick push, repeat: 16 }]
+      - [17, 2, { pattern: snare, loop: true }]
+      - [17, 3, { pattern: hat, loop: true }]
+      - [17, 5, { pattern: bass gallop, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5, 1, 7, 6, 5, 1, 1, 4, 4, 7, 7, 5, 5], qualities: [~, ~, ~, M, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [17, 7, { pattern: stage_5 tune, loop: true }]
+      - [17, 4, { pattern: crash, loop: true }]
+      - [17, 10, { pattern: stage_5 harmony, loop: true }]
+      - [17, 6, { pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5, 1, 7, 6, 5, 1, 1, 4, 4, 7, 7, 5, 5], qualities: [~, ~, ~, M, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [17, 8, { pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5, 1, 7, 6, 5, 1, 1, 4, 4, 7, 7, 5, 5], qualities: [~, ~, ~, M, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [17, 9, { pattern: stage_5 low, loop: true }]
+      - [18, 2, { pattern: fill snare }]
+      - [18, 1, { pattern: fill kick, loop: true }]
+      - [18, 6, { pattern: rise, loop: true }]
+      - [19, 1, { pattern: kick, repeat: 16 }]
+      - [19, 2, { pattern: snare, loop: true }]
+      - [19, 3, { pattern: hat, loop: true }]
+      - [19, 5, { pattern: bass eighths, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 3, 7, 1, 6, 3, 7, 4, 7, 3, 6, 4, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [19, 7, { pattern: stage_6 tune, loop: true }]
+      - [19, 4, { pattern: crash, loop: true }]
+      - [20, 1, { pattern: kick, repeat: 16 }]
+      - [20, 2, { pattern: snare, loop: true }]
+      - [20, 3, { pattern: hat, loop: true }]
+      - [20, 5, { pattern: bass eighths, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 3, 7, 1, 6, 3, 7, 4, 7, 3, 6, 4, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [20, 7, { pattern: stage_6 tune, loop: true }]
+      - [20, 4, { pattern: crash, loop: true }]
+      - [20, 10, { pattern: stage_6 harmony, loop: true }]
+      - [20, 6, { pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 3, 7, 1, 6, 3, 7, 4, 7, 3, 6, 4, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [20, 8, { pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 3, 7, 1, 6, 3, 7, 4, 7, 3, 6, 4, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [21, 2, { pattern: fill snare }]
+      - [21, 1, { pattern: fill kick, loop: true }]
+      - [21, 6, { pattern: rise, loop: true }]
+      - [22, 1, { pattern: kick four, repeat: 16 }]
+      - [22, 2, { pattern: snare, loop: true }]
+      - [22, 3, { pattern: hat sixteenths, loop: true }]
+      - [22, 5, { pattern: bass octaves, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 5, 1, 1, 6, 5, 4, 4, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, M, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [22, 7, { pattern: stage_7 tune, loop: true }]
+      - [22, 4, { pattern: crash, loop: true }]
+      - [23, 1, { pattern: kick four, repeat: 16 }]
+      - [23, 2, { pattern: snare, loop: true }]
+      - [23, 3, { pattern: hat sixteenths, loop: true }]
+      - [23, 5, { pattern: bass octaves, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 5, 1, 1, 6, 5, 4, 4, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, M, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [23, 7, { pattern: stage_7 tune, loop: true }]
+      - [23, 4, { pattern: crash, loop: true }]
+      - [23, 10, { pattern: stage_7 harmony, loop: true }]
+      - [23, 6, { pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 5, 1, 1, 6, 5, 4, 4, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, M, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [23, 8, { pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 5, 1, 1, 6, 5, 4, 4, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, M, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [23, 9, { pattern: stage_7 low, loop: true }]
+      - [24, 2, { pattern: fill snare }]
+      - [24, 1, { pattern: fill kick, loop: true }]
+      - [24, 6, { pattern: rise, loop: true }]
+      - [25, 1, { pattern: kick push, repeat: 16 }]
+      - [25, 2, { pattern: snare, loop: true }]
+      - [25, 3, { pattern: hat, loop: true }]
+      - [25, 5, { pattern: bass gallop, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 1, 5, 4, 5, 3, 6, 4, 5, 1, 1], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, ~, ~] } } }]
+      - [25, 7, { pattern: stage_8 tune, loop: true }]
+      - [25, 4, { pattern: crash, loop: true }]
+      - [26, 1, { pattern: kick push, repeat: 16 }]
+      - [26, 2, { pattern: snare, loop: true }]
+      - [26, 3, { pattern: hat, loop: true }]
+      - [26, 5, { pattern: bass gallop, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 1, 5, 4, 5, 3, 6, 4, 5, 1, 1], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, ~, ~] } } }]
+      - [26, 7, { pattern: stage_8 tune, loop: true }]
+      - [26, 4, { pattern: crash, loop: true }]
+      - [26, 10, { pattern: stage_8 harmony, loop: true }]
+      - [26, 6, { pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 1, 5, 4, 5, 3, 6, 4, 5, 1, 1], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, ~, ~] } } }]
+      - [26, 8, { pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 1, 5, 4, 5, 3, 6, 4, 5, 1, 1], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, ~, ~] } } }]
+      - [27, 2, { pattern: fill snare }]
+      - [27, 1, { pattern: fill kick, loop: true }]
+      - [27, 6, { pattern: rise, loop: true }]
+      - [28, 1, { pattern: kick, repeat: 16 }]
+      - [28, 2, { pattern: snare, loop: true }]
+      - [28, 3, { pattern: hat, loop: true }]
+      - [28, 5, { pattern: bass eighths, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 5, 6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [28, 7, { pattern: stage_9 tune, loop: true }]
+      - [28, 4, { pattern: crash, loop: true }]
+      - [28, 10, { pattern: stage_9 harmony, loop: true }]
+      - [28, 6, { pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 5, 6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [28, 8, { pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 5, 6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [29, 1, { pattern: kick, repeat: 16 }]
+      - [29, 2, { pattern: snare, loop: true }]
+      - [29, 3, { pattern: hat, loop: true }]
+      - [29, 5, { pattern: bass eighths, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 5, 6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [29, 7, { pattern: stage_9 tune, loop: true }]
+      - [29, 4, { pattern: crash, loop: true }]
+      - [29, 10, { pattern: stage_9 harmony, loop: true }]
+      - [29, 6, { pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 5, 6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [29, 8, { pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 5, 6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, ~, M, ~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [29, 9, { pattern: stage_9 low, loop: true }]

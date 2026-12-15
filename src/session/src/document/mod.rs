@@ -382,8 +382,7 @@ mod tests {
     #[test]
     fn a_write_through_an_address_is_stored_refused_when_bad_and_taken_back_by_undo() {
         let mut document = empty_set();
-        let first = document.song().track_names()[0].to_string();
-        let track = TrackRef::named(&first);
+        let track = TrackRef { id: document.song().track_ids()[0] };
         let muted = Some(Data::Bool(true));
         assert!(document.change_set_in(|edited| track.write(edited, MUTE.id(), muted)).is_ok());
         // A front end records each action a person takes as one step.
@@ -404,6 +403,7 @@ mod conversion_tests {
 
     use super::*;
     use crate::constants::spec::SONG;
+    use crate::testing::found::track_named;
     use crate::testing::sets::set_path;
     use crate::testing::test_names::{CLIMB, LEAD};
 
@@ -428,7 +428,8 @@ mod conversion_tests {
         let opened =
             Document::open_with_note(&path).expect("the set opens without the unknown kind");
         let song = opened.document.setlist().song(SONG).expect("the song stays");
-        let clip = song.scenes()[0].clip_slot(LEAD).expect("the clip stays");
+        let lead = track_named(song, LEAD).expect("the lead");
+        let clip = song.scenes()[0].clip_slot(lead).expect("the clip stays");
         let known = vec![CLIMB.to_string()];
         assert_eq!(clip.get(&clip::GENERATORS), known, "the clip's other generator stays");
         assert!(opened.document.rendered(Some(TEST_SEED)).is_ok());

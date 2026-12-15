@@ -4,6 +4,7 @@
 //! Estimates how many seconds each scene and clip of the current song lasts.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
@@ -43,13 +44,13 @@ impl Lengths {
         )
     }
 
-    pub fn clip_seconds(&self, index: usize, track: &str) -> Option<f64> {
+    pub fn clip_seconds(&self, index: usize, track: TrackId) -> Option<f64> {
         let first = self.play_ranges.get(index)?.start;
         self.plays
             .get(first)?
             .clips
             .iter()
-            .find(|(found, _)| found == track)
+            .find(|(found, _)| *found == track)
             .map(|(_, seconds)| *seconds)
     }
 

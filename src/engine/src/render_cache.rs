@@ -10,6 +10,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use llamatron_math::{MersenneTwister, Rational};
+use llamatron_model::objects::ids::TrackId;
 
 use crate::clip::Clip;
 use crate::pattern_player::step_values::PatternSteps;
@@ -21,7 +22,7 @@ use crate::timing::NoteEvent;
 pub(crate) type CountingRun = (Clip, Vec<StepDrawEvent>);
 
 /// What a Hocket deals out in a scene: the notes each track takes, by the track.
-pub(crate) type HocketParts = Vec<(String, Vec<NoteEvent>)>;
+pub(crate) type HocketParts = Vec<(TrackId, Vec<NoteEvent>)>;
 
 /// The cache of the patterns: each one's steps as a pass plays them, worked out the first time a pass plays it and
 /// shared by every pass after. A set does not change while it is rendered, so that a pattern's values are its name's
@@ -43,8 +44,8 @@ impl PatternCache {
     }
 }
 
-/// A written scene's number and a track's name: the key of most cache entries.
-type SceneTrack = (i64, String);
+/// A written scene's number and a track's id: the key of most cache entries.
+type SceneTrack = (i64, TrackId);
 
 /// How a scene still being settled guesses the draws its clips read: as if no other track drew, or from the timeline the
 /// last round made.
@@ -107,12 +108,12 @@ impl DrawCache {
     }
 
     /// A track's clip in a scene played to count what it draws, where played.
-    pub(crate) fn counting_run(&self, scene: i64, track: &str) -> Option<CountingRun> {
-        self.counted.borrow().get(&(scene, track.to_string())).cloned()
+    pub(crate) fn counting_run(&self, scene: i64, track: TrackId) -> Option<CountingRun> {
+        self.counted.borrow().get(&(scene, track)).cloned()
     }
 
-    pub(crate) fn cache_counting_run(&self, scene: i64, track: &str, counted: CountingRun) {
-        self.counted.borrow_mut().insert((scene, track.to_string()), counted);
+    pub(crate) fn cache_counting_run(&self, scene: i64, track: TrackId, counted: CountingRun) {
+        self.counted.borrow_mut().insert((scene, track), counted);
     }
 
     /// Evict every clip of a scene played to count what it draws, for a round of deciding it to play them again.
@@ -121,12 +122,12 @@ impl DrawCache {
     }
 
     /// How long a track's clip that the draws can cut short lasts in a scene, where decided.
-    pub(crate) fn decided_length(&self, scene: i64, track: &str) -> Option<Rational> {
-        self.decided.borrow().get(&(scene, track.to_string())).copied()
+    pub(crate) fn decided_length(&self, scene: i64, track: TrackId) -> Option<Rational> {
+        self.decided.borrow().get(&(scene, track)).copied()
     }
 
-    pub(crate) fn cache_decided_length(&self, scene: i64, track: &str, length: Rational) {
-        self.decided.borrow_mut().insert((scene, track.to_string()), length);
+    pub(crate) fn cache_decided_length(&self, scene: i64, track: TrackId, length: Rational) {
+        self.decided.borrow_mut().insert((scene, track), length);
     }
 
     /// Whether a scene is being settled, its clips reading a guess of the draws.
@@ -155,9 +156,9 @@ impl DrawCache {
 }
 
 /// One generator of a track's clip in a written scene.
-pub(crate) struct GeneratorOfClip<'a> {
+pub(crate) struct GeneratorOfClip {
     pub(crate) scene: i64,
-    pub(crate) track: &'a str,
+    pub(crate) track: TrackId,
     pub(crate) key: GeneratorRunId,
 }
 
@@ -166,8 +167,8 @@ pub(crate) struct GeneratorOfClip<'a> {
 #[derive(Default)]
 pub(crate) struct ClipCache {
     clips: RefCell<HashMap<SceneTrack, Rc<Clip>>>,
-    end_states: RefCell<HashMap<(i64, String, GeneratorRunId), EndState>>,
-    dealt: RefCell<HashMap<SceneTrack, HocketParts>>,
+    end_states: RefCell<HashMap<(i64, TrackId, GeneratorRunId), EndState>>,
+    dealt: RefCell<HashMap<(i64, String), HocketParts>>,
     chord_counts: RefCell<HashMap<SceneTrack, i64>>,
     generator_steps: RefCell<HashMap<SceneTrack, Rc<Vec<GeneratorStep>>>>,
     lengths: RefCell<HashMap<i64, Rational>>,
@@ -175,28 +176,28 @@ pub(crate) struct ClipCache {
 
 impl ClipCache {
     /// A track's finished clip in a scene, where played.
-    pub(crate) fn clip(&self, scene: i64, track: &str) -> Option<Rc<Clip>> {
-        self.clips.borrow().get(&(scene, track.to_string())).cloned()
+    pub(crate) fn clip(&self, scene: i64, track: TrackId) -> Option<Rc<Clip>> {
+        self.clips.borrow().get(&(scene, track)).cloned()
     }
 
-    pub(crate) fn cache_clip(&self, scene: i64, track: &str, clip: Rc<Clip>) {
-        self.clips.borrow_mut().insert((scene, track.to_string()), clip);
+    pub(crate) fn cache_clip(&self, scene: i64, track: TrackId, clip: Rc<Clip>) {
+        self.clips.borrow_mut().insert((scene, track), clip);
     }
 
     /// The state a generator left a track's clip in, in a scene, where it left one.
     pub(crate) fn end_state(
         &self,
         scene: i64,
-        track: &str,
+        track: TrackId,
         key: &GeneratorRunId,
     ) -> Option<EndState> {
-        let place = (scene, track.to_string(), key.clone());
+        let place = (scene, track, key.clone());
         self.end_states.borrow().get(&place).cloned()
     }
 
-    pub(crate) fn cache_end_state(&self, generator: GeneratorOfClip<'_>, state: EndState) {
+    pub(crate) fn cache_end_state(&self, generator: GeneratorOfClip, state: EndState) {
         let GeneratorOfClip { scene, track, key } = generator;
-        self.end_states.borrow_mut().insert((scene, track.to_string(), key), state);
+        self.end_states.borrow_mut().insert((scene, track, key), state);
     }
 
     /// What a Hocket, by its name, deals out in a scene, where worked out.
@@ -209,33 +210,33 @@ impl ClipCache {
     }
 
     /// How many chords a track's finished clip holds in a scene, none where it has not finished one.
-    pub(crate) fn chord_count(&self, scene: i64, track: &str) -> i64 {
+    pub(crate) fn chord_count(&self, scene: i64, track: TrackId) -> i64 {
         let counts = self.chord_counts.borrow();
-        counts.get(&(scene, track.to_string())).copied().unwrap_or(0)
+        counts.get(&(scene, track)).copied().unwrap_or(0)
     }
 
-    pub(crate) fn cache_chord_count(&self, scene: i64, track: &str, count: i64) {
-        self.chord_counts.borrow_mut().insert((scene, track.to_string()), count);
+    pub(crate) fn cache_chord_count(&self, scene: i64, track: TrackId, count: i64) {
+        self.chord_counts.borrow_mut().insert((scene, track), count);
     }
 
     /// The generators a track's clip runs its notes through in a scene, where worked out.
     pub(crate) fn generator_steps(
         &self,
         scene: i64,
-        track: &str,
+        track: TrackId,
     ) -> Option<Rc<Vec<GeneratorStep>>> {
         let steps = self.generator_steps.borrow();
-        steps.get(&(scene, track.to_string())).cloned()
+        steps.get(&(scene, track)).cloned()
     }
 
     pub(crate) fn cache_generator_steps(
         &self,
         scene: i64,
-        track: &str,
+        track: TrackId,
         steps: Rc<Vec<GeneratorStep>>,
     ) {
         let mut held = self.generator_steps.borrow_mut();
-        held.insert((scene, track.to_string()), steps);
+        held.insert((scene, track), steps);
     }
 
     /// How long a scene lasts, where worked out.

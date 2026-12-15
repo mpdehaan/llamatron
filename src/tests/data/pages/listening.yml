@@ -2,24 +2,37 @@
 # plays, in a song whose Default Preview Instrument is its third track's.
 scales:
   - { name: c_major, root: C, type: major }
+
 patterns:
-  - { name: shared tune, steps: 4, degree: [1, 2, 3, 4] }
-  - { name: bass line, steps: 4, degree: [1, 1, 1, 1] }
-  - { name: unused tune, steps: 4, degree: [5, 5, 5, 5] }
-  - { name: unused beat, track_type: drum, steps: 4, degree: [C, C, C, C] }
+  - name: shared tune
+    steps: 4
+    degree: [1, 2, 3, 4]
+  - name: bass line
+    steps: 4
+    degree: [1, 1, 1, 1]
+  - name: unused tune
+    steps: 4
+    degree: [5, 5, 5, 5]
+  - name: unused beat
+    steps: 4
+    track_type: drum
+    degree: [C, C, C, C]
+
 songs:
   - name: song
     scale: c_major
-    preview_instrument: default track
+    preview_instrument: 3
+
     tracks:
-      - { name: lead, instrument: { sound_engine: built_in } }
-      - { name: bass track }
-      - { name: default track, instrument: { sound_engine: built_in, sound: { glide: 60, oscillators: { type: oh3, acid_wave: saw }, envelopes: [{ type: acid_gate }, { type: adsr, attack: 0, hold: 0, decay: 400, snap: 0, sustain: 0, release: 400 }], filter: { type: diode, cutoff: 400, resonance: 70, env_amount: 45, key_track: 0, drive: 0 }, effects: [{ effect: drive, curve: soft, amount: 8 }] } } }
+      - { id: 1, name: lead, instrument: { sound_engine: built_in } }
+      - { id: 2, name: bass track }
+      - { id: 3, name: default track, instrument: { sound_engine: built_in, sound: { glide: 60, oscillators: { type: oh3, acid_wave: saw }, envelopes: [{ type: acid_gate }, { type: adsr, attack: 0, hold: 0, decay: 400, snap: 0, sustain: 0, release: 400 }], filter: { type: diode, cutoff: 400, resonance: 70, env_amount: 45, key_track: 0, drive: 0 }, effects: [{ effect: drive, curve: soft, amount: 8 }] } } }
+
     scenes:
-      - name: one
-        clips:
-          - { track: bass track, pattern: shared tune }
-      - name: two
-        clips:
-          - { track: lead, pattern: shared tune }
-          - { track: bass track, pattern: bass line }
+      - { id: 1, name: one }
+      - { id: 2, name: two }
+
+    clips:
+      - [1, 2, { pattern: shared tune }]
+      - [2, 1, { pattern: shared tune }]
+      - [2, 2, { pattern: bass line }]

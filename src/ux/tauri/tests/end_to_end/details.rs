@@ -348,7 +348,7 @@ pub(crate) fn every_clip_of_arrange_opens_its_own_page_naming_its_track_and_scen
     let mut is_first_clip = true;
     for scene in &arrange.scenes {
         for (column, track) in arrange.tracks().enumerate() {
-            if arrange.clip_at(&track.name, &scene.header.name).is_none() {
+            if arrange.clip_at(track.id, scene.header.id).is_none() {
                 continue;
             }
             tour.press(&vec!["ArrowRight"; column + 1]);

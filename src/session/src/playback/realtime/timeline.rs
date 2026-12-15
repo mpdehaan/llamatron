@@ -15,6 +15,7 @@ use llamatron_engine::timing::{keyswitch_events, timed_events};
 use llamatron_exporters::midi::{control_events, row_starts, tempos_in};
 use llamatron_math::Rational;
 use llamatron_midi::{control, PAN_CONTROL};
+use llamatron_model::objects::ids::TrackId;
 
 use crate::playback::realtime::row_clock::RowClock;
 
@@ -60,7 +61,7 @@ pub struct TrackOutput {
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct ClipTag {
     pub scene: usize,
-    pub track: String,
+    pub track: TrackId,
     pub play: i64,
 }
 
@@ -96,7 +97,7 @@ pub(crate) fn clock_of(grid: &ExportedSong, row: &ExportedScene) -> RowClock {
 /// or a muted one is left out.
 pub fn song_timeline(
     grid: &ExportedSong,
-    routes: &[(String, TrackOutput)],
+    routes: &[(TrackId, TrackOutput)],
 ) -> Rendered<Vec<TimelineEvent>> {
     let starts = row_starts(grid)?;
     let mut events = Vec::new();
@@ -104,16 +105,16 @@ pub fn song_timeline(
     for (place, row) in grid.rows.iter().enumerate() {
         let clock = clock_of(grid, row);
         for column in &grid.columns {
-            let Some((_, route)) = routes.iter().find(|(track, _)| *track == column.name) else {
+            let Some((_, route)) = routes.iter().find(|(track, _)| *track == column.id) else {
                 continue;
             };
-            let Some(clip) = row.clip_of(&column.name) else {
+            let Some(clip) = row.clip_of(column.id) else {
                 continue;
             };
             if column.mute {
                 continue;
             }
-            let tag = ClipTag { scene: place, track: column.name.clone(), play: 0 };
+            let tag = ClipTag { scene: place, track: column.id, play: 0 };
             events.extend(clip_timeline(
                 clip,
                 route,

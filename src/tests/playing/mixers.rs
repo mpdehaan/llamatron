@@ -18,7 +18,7 @@ use llamatron_session::playback::sound_spec::{mixers_spec, FluidChannels};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::mixers::{MixerPlace, FIRST_SUBMIXER, SUBMIXERS};
 use llamatron_synthesis::song_mixers::SongMixers;
-use llamatron_tests::{read_set, test_names};
+use llamatron_tests::{read_set, test_names, track_id};
 
 /// The scenario's set: one instrument in the second submixer, which has a Character and a reverb, under a quieter
 /// master.
@@ -65,14 +65,15 @@ fn a_songs_mixers_reach_the_engine_as_its_file_holds_them() {
 fn each_fluidsynth_channel_plays_into_the_submixer_its_tracks_instrument_chose() {
     let document = Document::new(read_set(FLUIDSYNTH_SET), None);
     let routes = routes(&document);
+    let song = document.song();
     let channel_of = |track: &str| {
-        let (_, route) = routes.iter().find(|(name, _)| name == track).expect("the track's route");
+        let track = track_id(song, track);
+        let (_, route) = routes.iter().find(|(id, _)| *id == track).expect("the track's route");
         usize::try_from(route.channel).expect("a channel")
     };
-    let song = document.song();
     let submixers = fluid_channels(song, &routes).submixers;
     let (third, first) = (3, FIRST_SUBMIXER);
     assert_eq!(submixers[channel_of(CHOSEN)], third);
     assert_eq!(submixers[channel_of(LEFT_ALONE)], first);
-    assert_eq!(song.tracks_in_submixer(third), [CHOSEN], "Plays lists it");
+    assert_eq!(song.tracks_in_submixer(third), [track_id(song, CHOSEN)], "Plays lists it");
 }

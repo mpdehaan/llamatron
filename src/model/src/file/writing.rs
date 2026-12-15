@@ -4,7 +4,8 @@
 //! Writing a set's data as the text of a set file, line for line as the recorded answers hold it, so that every save of a
 //! set writes the same file: the set's settings, its notes as a block,
 //! then what every song shares, each a list whose items begin with their names, then the songs, one setting or pattern row
-//! a line, every value in braces and brackets.
+//! a line, every value in braces and brackets; a song's tracks and scenes a line each, its id first, and its clips a line
+//! each, `[scene id, track id, { settings }]`.
 
 use llamatron_core::data::Data;
 use llamatron_strings::characters::NEWLINE;
@@ -25,9 +26,8 @@ const EMPTY_MAP: &str = "{}";
 /// The comma between the items of a list or a map written on one line.
 const FLOW_JOIN: &str = ", ";
 const NULL: &str = "~";
-/// How deep a list item's settings stand under a section, in indents, and a scene's clips under their heading.
+/// How deep a list item's settings stand under a section, in indents.
 const ITEM_DEPTH: usize = 2;
-const CLIP_DEPTH: usize = 3;
 
 const SETTINGS_ORDER: &[&str] = &[
     SetlistWords::VERSION,
@@ -167,12 +167,17 @@ fn keyed(section: &str, items: &Data) -> Vec<String> {
 }
 
 fn items(section: &str, listed: Option<&Data>) -> Vec<String> {
-    let Some(listed) = listed.and_then(Data::as_list).filter(|listed| !listed.is_empty()) else {
-        return vec![setting(section, EMPTY_LIST)];
-    };
+    match listed.filter(|listed| listed.as_list().is_some_and(|items| !items.is_empty())) {
+        Some(listed) => listed_items(section, listed),
+        None => vec![setting(section, EMPTY_LIST)],
+    }
+}
+
+/// A section's items under its heading, one to a line, each a list item in braces or brackets.
+fn listed_items(section: &str, listed: &Data) -> Vec<String> {
     let mut lines = vec![heading(section)];
-    for item in listed {
-        lines.push(format!("{INDENT}{LIST_ITEM}{}", braces(item)));
+    for item in listed.as_list().unwrap_or(&[]) {
+        lines.push(format!("{INDENT}{LIST_ITEM}{}", text(item)));
     }
     lines
 }
@@ -224,47 +229,6 @@ fn as_written(value: &Data) -> String {
     }
 }
 
-fn scenes(listed: &[Data]) -> Vec<String> {
-    if listed.is_empty() {
-        return vec![setting(SetSectionWords::SCENES, EMPTY_LIST)];
-    }
-    let mut lines = vec![heading(SetSectionWords::SCENES)];
-    for scene in listed {
-        lines.extend(scene_lines(scene));
-    }
-    lines
-}
-
-/// One scene as a list item: its settings, then its clips, each on its own line.
-fn scene_lines(scene: &Data) -> Vec<String> {
-    let pairs = scene.as_map().unwrap_or(&[]);
-    if pairs.is_empty() {
-        return vec![format!("{INDENT}{LIST_ITEM}{EMPTY_MAP}")];
-    }
-    let mut lines: Vec<String> = Vec::new();
-    for (key, value) in pairs {
-        // The first setting starts the list item, and the rest line up under it.
-        let prefix = if lines.is_empty() {
-            format!("{INDENT}{LIST_ITEM}")
-        } else {
-            INDENT.repeat(ITEM_DEPTH)
-        };
-        let key_text = as_written(key);
-        let clips = matches!(key, Data::Text(written) if written == FileLayout::CLIPS);
-        if !clips {
-            lines.push(format!("{prefix}{}", setting(&key_text, &text(value))));
-        } else if !truthy(Some(value)) {
-            lines.push(format!("{prefix}{}", setting(&key_text, EMPTY_LIST)));
-        } else {
-            lines.push(format!("{prefix}{}", heading(&key_text)));
-            for clip in value.as_list().unwrap_or(&[]) {
-                lines.push(format!("{}{LIST_ITEM}{}", INDENT.repeat(CLIP_DEPTH), braces(clip)));
-            }
-        }
-    }
-    lines
-}
-
 fn setting_lines(data: &Data, keys: &[&str]) -> Vec<String> {
     keys.iter().filter_map(|key| data.get(key).map(|value| setting(key, &text(value)))).collect()
 }
@@ -293,7 +257,10 @@ fn song_groups(song: &Data) -> Vec<Vec<String>> {
         groups.push(keyed(SetSectionWords::DRAWS, draws));
     }
     groups.push(items(SetSectionWords::TRACKS, song.get(SetSectionWords::TRACKS)));
-    groups.push(scenes(song.get(SetSectionWords::SCENES).and_then(Data::as_list).unwrap_or(&[])));
+    groups.push(items(SetSectionWords::SCENES, song.get(SetSectionWords::SCENES)));
+    if let Some(clips) = song.get(FileLayout::CLIPS).filter(|clips| truthy(Some(clips))) {
+        groups.push(listed_items(FileLayout::CLIPS, clips));
+    }
     groups
 }
 

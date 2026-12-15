@@ -9,6 +9,7 @@ use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::control::{ControlKind, Growth};
 use llamatron_core::editing::described::SettingsTab;
 use llamatron_core::editing::facts::ResolvedRow;
+use llamatron_core::editing::picker::PickerOrder;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_model::addresses::addressed::{SettingRows, SharedRows};
@@ -390,9 +391,9 @@ pub fn picker_of(row: &ResolvedRow) -> UiPickerChoices {
     let opens_on = own.clone().or(plays.filter(|_| choices.is_empty()));
     let mut current = None;
     let mut listed_keys = Vec::new();
-    // A row of names lists them in name order, as every picker of names does.
+    // A row of names lists them in name order, as every picker of names does, unless they have an order of their own.
     let mut listed: Vec<_> = row.choices.iter().flatten().enumerate().collect();
-    if row.control == ControlKind::Picked {
+    if row.control == ControlKind::Picked && row.picker.order == PickerOrder::ByName {
         listed.sort_by_key(|(_, choice)| name_order(&choice.label));
     }
     for (place, offered) in listed {

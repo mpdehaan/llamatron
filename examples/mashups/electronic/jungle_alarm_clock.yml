@@ -566,137 +566,125 @@ songs:
     subgenre: Electronic
 
     tracks:
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
-      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: hat, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: ride, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: crash, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: open, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: flute, instrument: { sound_engine: fluidsynth, gm_sound: 73 } }
-      - { name: piano, instrument: { sound_engine: fluidsynth, gm_sound: 1 } }
-      - { name: stabs, instrument: { sound_engine: fluidsynth, gm_sound: 56 } }
-      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 39 } }
-      - { name: pad, instrument: { sound_engine: fluidsynth, gm_sound: 90 } }
+      - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: snare, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: hat, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 4, name: ride, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 5, name: crash, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 6, name: open, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 7, name: flute, instrument: { sound_engine: fluidsynth, gm_sound: 73 } }
+      - { id: 8, name: piano, instrument: { sound_engine: fluidsynth, gm_sound: 1 } }
+      - { id: 9, name: stabs, instrument: { sound_engine: fluidsynth, gm_sound: 56 } }
+      - { id: 10, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 39 } }
+      - { id: 11, name: pad, instrument: { sound_engine: fluidsynth, gm_sound: 90 } }
 
     scenes:
-      - name: dawn
-        clips:
-          - { track: flute, pattern: flute 1 }
-          - { track: pad, pattern: pad 1, loop: true }
-      - name: the break arrives
-        clips:
-          - { track: kick, pattern: kick 1 }
-          - { track: snare, pattern: snare 1, loop: true }
-          - { track: hat, pattern: hat 1, loop: true }
-          - { track: open, pattern: open 1, loop: true }
-      - name: drop
-        clips:
-          - { track: flute, pattern: flute 2 }
-          - { track: piano, pattern: piano 1, loop: true }
-          - { track: stabs, pattern: stabs 1, loop: true }
-          - { track: bass, pattern: bass 1, loop: true }
-          - { track: kick, pattern: kick 2, loop: true }
-          - { track: snare, pattern: snare 2, loop: true }
-          - { track: hat, pattern: hat 2, loop: true }
-          - { track: crash, pattern: crash 1, loop: true }
-          - { track: open, pattern: open 2, loop: true }
-      - name: "break, re-cut"
-        clips:
-          - { track: kick, pattern: kick 3 }
-          - { track: snare, pattern: snare 3, loop: true }
-          - { track: ride, pattern: ride 1, loop: true }
-          - { track: crash, pattern: crash 2, loop: true }
-      - name: bass and breaks
-        clips:
-          - { track: piano, pattern: piano 2 }
-          - { track: stabs, pattern: stabs 2, loop: true }
-          - { track: bass, pattern: bass 2, loop: true }
-          - { track: kick, pattern: kick 4, loop: true }
-          - { track: snare, pattern: snare 4, loop: true }
-          - { track: hat, pattern: hat 3, loop: true }
-          - { track: ride, pattern: ride 2, loop: true }
-          - { track: crash, pattern: crash 3, loop: true }
-          - { track: open, pattern: open 3, loop: true }
-      - name: the tune a third higher
-        clips:
-          - { track: flute, pattern: flute 3 }
-          - { track: piano, pattern: piano 3, loop: true }
-          - { track: stabs, pattern: stabs 3, loop: true }
-          - { track: bass, pattern: bass 3, loop: true }
-          - { track: pad, pattern: pad 2, loop: true }
-          - { track: kick, pattern: kick 2, loop: true }
-          - { track: snare, pattern: snare 2, loop: true }
-          - { track: hat, pattern: hat 2, loop: true }
-          - { track: crash, pattern: crash 1, loop: true }
-          - { track: open, pattern: open 2, loop: true }
-      - name: breakdown
-        clips:
-          - { track: piano, pattern: piano 4 }
-          - { track: bass, pattern: bass 4, loop: true }
-          - { track: pad, pattern: pad 1, loop: true }
-      - name: snare roll
-        clips:
-          - { track: kick, pattern: kick 5 }
-          - { track: snare, pattern: snare 5, loop: true }
-          - { track: crash, pattern: crash 2, loop: true }
-      - name: second drop
-        clips:
-          - { track: flute, pattern: flute 2 }
-          - { track: piano, pattern: piano 1, loop: true }
-          - { track: stabs, pattern: stabs 1, loop: true }
-          - { track: bass, pattern: bass 5, loop: true }
-          - { track: kick, pattern: kick 6, loop: true }
-          - { track: snare, pattern: snare 6, loop: true }
-          - { track: hat, pattern: hat 4, loop: true }
-          - { track: ride, pattern: ride 3, loop: true }
-          - { track: crash, pattern: crash 1, loop: true }
-          - { track: open, pattern: open 2, loop: true }
-      - name: chopped
-        clips:
-          - { track: piano, pattern: piano 5 }
-          - { track: stabs, pattern: stabs 2, loop: true }
-          - { track: bass, pattern: bass 6, loop: true }
-          - { track: kick, pattern: kick 7, loop: true }
-          - { track: snare, pattern: snare 7, loop: true }
-          - { track: ride, pattern: ride 4, loop: true }
-          - { track: crash, pattern: crash 3, loop: true }
-      - name: higher
-        clips:
-          - { track: flute, pattern: flute 4 }
-          - { track: piano, pattern: piano 6, loop: true }
-          - { track: stabs, pattern: stabs 4, loop: true }
-          - { track: bass, pattern: bass 7, loop: true }
-          - { track: pad, pattern: pad 3, loop: true }
-          - { track: kick, pattern: kick 2, loop: true }
-          - { track: snare, pattern: snare 2, loop: true }
-          - { track: hat, pattern: hat 2, loop: true }
-          - { track: crash, pattern: crash 1, loop: true }
-          - { track: open, pattern: open 2, loop: true }
-      - name: drums alone
-        clips:
-          - { track: kick, pattern: kick 8 }
-          - { track: snare, pattern: snare 8, loop: true }
-          - { track: hat, pattern: hat 5, loop: true }
-          - { track: ride, pattern: ride 5, loop: true }
-          - { track: crash, pattern: crash 2, loop: true }
-          - { track: open, pattern: open 1, loop: true }
-      - name: last drop
-        clips:
-          - { track: flute, pattern: flute 1 }
-          - { track: piano, pattern: piano 4, loop: true }
-          - { track: stabs, pattern: stabs 5, loop: true }
-          - { track: bass, pattern: bass 8, loop: true }
-          - { track: kick, pattern: kick 4, loop: true }
-          - { track: snare, pattern: snare 4, loop: true }
-          - { track: hat, pattern: hat 3, loop: true }
-          - { track: ride, pattern: ride 2, loop: true }
-          - { track: crash, pattern: crash 3, loop: true }
-          - { track: open, pattern: open 3, loop: true }
-      - name: sunrise
-        clips:
-          - { track: flute, pattern: flute 1 }
-          - { track: bass, pattern: bass 4, loop: true }
-          - { track: pad, pattern: pad 1, loop: true }
-          - { track: hat, pattern: hat 6, loop: true }
-          - { track: ride, pattern: ride 6, loop: true }
-          - { track: crash, pattern: crash 3, loop: true }
+      - { id: 1, name: dawn }
+      - { id: 2, name: the break arrives }
+      - { id: 3, name: drop }
+      - { id: 4, name: "break, re-cut" }
+      - { id: 5, name: bass and breaks }
+      - { id: 6, name: the tune a third higher }
+      - { id: 7, name: breakdown }
+      - { id: 8, name: snare roll }
+      - { id: 9, name: second drop }
+      - { id: 10, name: chopped }
+      - { id: 11, name: higher }
+      - { id: 12, name: drums alone }
+      - { id: 13, name: last drop }
+      - { id: 14, name: sunrise }
+
+    clips:
+      - [1, 7, { pattern: flute 1 }]
+      - [1, 11, { pattern: pad 1, loop: true }]
+      - [2, 1, { pattern: kick 1 }]
+      - [2, 2, { pattern: snare 1, loop: true }]
+      - [2, 3, { pattern: hat 1, loop: true }]
+      - [2, 6, { pattern: open 1, loop: true }]
+      - [3, 7, { pattern: flute 2 }]
+      - [3, 8, { pattern: piano 1, loop: true }]
+      - [3, 9, { pattern: stabs 1, loop: true }]
+      - [3, 10, { pattern: bass 1, loop: true }]
+      - [3, 1, { pattern: kick 2, loop: true }]
+      - [3, 2, { pattern: snare 2, loop: true }]
+      - [3, 3, { pattern: hat 2, loop: true }]
+      - [3, 5, { pattern: crash 1, loop: true }]
+      - [3, 6, { pattern: open 2, loop: true }]
+      - [4, 1, { pattern: kick 3 }]
+      - [4, 2, { pattern: snare 3, loop: true }]
+      - [4, 4, { pattern: ride 1, loop: true }]
+      - [4, 5, { pattern: crash 2, loop: true }]
+      - [5, 8, { pattern: piano 2 }]
+      - [5, 9, { pattern: stabs 2, loop: true }]
+      - [5, 10, { pattern: bass 2, loop: true }]
+      - [5, 1, { pattern: kick 4, loop: true }]
+      - [5, 2, { pattern: snare 4, loop: true }]
+      - [5, 3, { pattern: hat 3, loop: true }]
+      - [5, 4, { pattern: ride 2, loop: true }]
+      - [5, 5, { pattern: crash 3, loop: true }]
+      - [5, 6, { pattern: open 3, loop: true }]
+      - [6, 7, { pattern: flute 3 }]
+      - [6, 8, { pattern: piano 3, loop: true }]
+      - [6, 9, { pattern: stabs 3, loop: true }]
+      - [6, 10, { pattern: bass 3, loop: true }]
+      - [6, 11, { pattern: pad 2, loop: true }]
+      - [6, 1, { pattern: kick 2, loop: true }]
+      - [6, 2, { pattern: snare 2, loop: true }]
+      - [6, 3, { pattern: hat 2, loop: true }]
+      - [6, 5, { pattern: crash 1, loop: true }]
+      - [6, 6, { pattern: open 2, loop: true }]
+      - [7, 8, { pattern: piano 4 }]
+      - [7, 10, { pattern: bass 4, loop: true }]
+      - [7, 11, { pattern: pad 1, loop: true }]
+      - [8, 1, { pattern: kick 5 }]
+      - [8, 2, { pattern: snare 5, loop: true }]
+      - [8, 5, { pattern: crash 2, loop: true }]
+      - [9, 7, { pattern: flute 2 }]
+      - [9, 8, { pattern: piano 1, loop: true }]
+      - [9, 9, { pattern: stabs 1, loop: true }]
+      - [9, 10, { pattern: bass 5, loop: true }]
+      - [9, 1, { pattern: kick 6, loop: true }]
+      - [9, 2, { pattern: snare 6, loop: true }]
+      - [9, 3, { pattern: hat 4, loop: true }]
+      - [9, 4, { pattern: ride 3, loop: true }]
+      - [9, 5, { pattern: crash 1, loop: true }]
+      - [9, 6, { pattern: open 2, loop: true }]
+      - [10, 8, { pattern: piano 5 }]
+      - [10, 9, { pattern: stabs 2, loop: true }]
+      - [10, 10, { pattern: bass 6, loop: true }]
+      - [10, 1, { pattern: kick 7, loop: true }]
+      - [10, 2, { pattern: snare 7, loop: true }]
+      - [10, 4, { pattern: ride 4, loop: true }]
+      - [10, 5, { pattern: crash 3, loop: true }]
+      - [11, 7, { pattern: flute 4 }]
+      - [11, 8, { pattern: piano 6, loop: true }]
+      - [11, 9, { pattern: stabs 4, loop: true }]
+      - [11, 10, { pattern: bass 7, loop: true }]
+      - [11, 11, { pattern: pad 3, loop: true }]
+      - [11, 1, { pattern: kick 2, loop: true }]
+      - [11, 2, { pattern: snare 2, loop: true }]
+      - [11, 3, { pattern: hat 2, loop: true }]
+      - [11, 5, { pattern: crash 1, loop: true }]
+      - [11, 6, { pattern: open 2, loop: true }]
+      - [12, 1, { pattern: kick 8 }]
+      - [12, 2, { pattern: snare 8, loop: true }]
+      - [12, 3, { pattern: hat 5, loop: true }]
+      - [12, 4, { pattern: ride 5, loop: true }]
+      - [12, 5, { pattern: crash 2, loop: true }]
+      - [12, 6, { pattern: open 1, loop: true }]
+      - [13, 7, { pattern: flute 1 }]
+      - [13, 8, { pattern: piano 4, loop: true }]
+      - [13, 9, { pattern: stabs 5, loop: true }]
+      - [13, 10, { pattern: bass 8, loop: true }]
+      - [13, 1, { pattern: kick 4, loop: true }]
+      - [13, 2, { pattern: snare 4, loop: true }]
+      - [13, 3, { pattern: hat 3, loop: true }]
+      - [13, 4, { pattern: ride 2, loop: true }]
+      - [13, 5, { pattern: crash 3, loop: true }]
+      - [13, 6, { pattern: open 3, loop: true }]
+      - [14, 7, { pattern: flute 1 }]
+      - [14, 10, { pattern: bass 4, loop: true }]
+      - [14, 11, { pattern: pad 1, loop: true }]
+      - [14, 3, { pattern: hat 6, loop: true }]
+      - [14, 4, { pattern: ride 6, loop: true }]
+      - [14, 5, { pattern: crash 3, loop: true }]

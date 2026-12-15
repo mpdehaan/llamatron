@@ -6,7 +6,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 
 use super::*;
-use crate::file::constants::file_format::SceneWords;
+use crate::file::constants::file_format::{FileLayout, SceneWords};
 use crate::objects::generators::constants::generators;
 use crate::objects::track_type::TrackType;
 
@@ -18,11 +18,12 @@ mod test_names {
     pub(super) const SWING: &str = "Swing";
     pub(super) const ARP: &str = "Arp";
     pub(super) const SCENE: &str = "Verse";
+    pub(super) const SCENE_ID: super::SceneId = super::SceneId::new(1);
 }
 
 /// A scene played twice.
 const TWICE: i64 = 2;
-use test_names::{ARP, MINOR, MISSING, RENAMED, SCENE, SWING};
+use test_names::{ARP, MINOR, MISSING, RENAMED, SCENE, SCENE_ID, SWING};
 
 /// A made-up set holding one scale, one groove and one generator.
 struct SampleKnownNames;
@@ -37,7 +38,7 @@ impl KnownNames for SampleKnownNames {
     fn pattern_kind(&self, _name: &str) -> Option<TrackType> {
         None
     }
-    fn has_track(&self, _name: &str) -> bool {
+    fn has_track(&self, _id: TrackId) -> bool {
         false
     }
     fn has_groove(&self, name: &str) -> bool {
@@ -48,18 +49,22 @@ impl KnownNames for SampleKnownNames {
     }
 }
 
+/// A scene of the settings given, under the scene's id, read as its file writes it.
 fn read(pairs: Vec<(&str, Data)>) -> Result<Scene, NearestValueError> {
-    Scene::from_data(&Data::map_of(pairs), &SampleKnownNames)
+    let mut written = vec![(FileLayout::ID, SCENE_ID.to_data())];
+    written.extend(pairs);
+    Scene::from_data(&Data::map_of(written), &SampleKnownNames)
 }
 
 #[test]
 fn a_scenes_settings_are_written_in_the_files_order_whatever_order_they_were_set() {
-    let mut scene = Scene::named(SCENE);
+    let mut scene = Scene::new(SCENE_ID, SCENE);
     assert!(scene.set(&LAUNCH_TOGETHER, Some(false)).is_ok());
     assert!(scene.set(&REPEAT, Some(TWICE)).is_ok());
     let written: Vec<String> =
         scene.to_data().as_map().unwrap_or(&[]).iter().map(|(name, _)| name.as_written()).collect();
-    let in_order = [SceneWords::NAME, SceneWords::REPEAT, SceneWords::LAUNCH_TOGETHER];
+    let in_order =
+        [FileLayout::ID, SceneWords::NAME, SceneWords::REPEAT, SceneWords::LAUNCH_TOGETHER];
     assert_eq!(written, in_order);
 }
 
@@ -102,5 +107,5 @@ fn forgetting_the_last_generator_leaves_the_generators_out() {
         read(vec![(SceneWords::CHAINS, generators)]).expect("a scene of a generator the set holds");
     assert!(scene.forget_generator(ARP).is_ok());
     assert_eq!(scene.own(&GENERATORS), None);
-    assert_eq!(scene.to_data(), Data::map_of(Vec::new()));
+    assert_eq!(scene.to_data(), Data::map_of(vec![(FileLayout::ID, SCENE_ID.to_data())]));
 }

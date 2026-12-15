@@ -17,9 +17,10 @@ use llamatron_engine::order::walk_order;
 use llamatron_midi::{DRUM_CHANNEL, MIN_CHANNEL};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
-    LiveResponsivenessWords, PatternWords, SetSectionWords, SongWords,
+    FileLayout, LiveResponsivenessWords, PatternWords, SetSectionWords, SongWords,
 };
 use llamatron_model::objects::choices::step_direction::StepDirection;
+use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::instrument::listened_instrument::{
     listened_instrument, ListenInstrument,
 };
@@ -35,6 +36,7 @@ use llamatron_model::objects::pattern::notes::{scale_run, scales_of_pattern};
 use llamatron_model::objects::pattern::{Pattern, DIRECTION};
 use llamatron_model::objects::scale::NamedScale;
 use llamatron_model::objects::setlist::Setlist;
+use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{errors, names};
@@ -83,19 +85,19 @@ pub enum PreviewSource {
 #[derive(Clone, Debug, PartialEq)]
 pub struct PatternToHear {
     pub pattern: String,
-    pub opened_track: Option<String>,
+    pub opened_track: Option<TrackId>,
 }
 
 impl PatternToHear {
     fn instrument(&self, document: &Document) -> ListenInstrument {
-        listened_instrument(document.scope(), &self.pattern, self.opened_track.as_deref())
+        listened_instrument(document.scope(), &self.pattern, self.opened_track)
     }
 }
 
-/// A copy of the set whose current song plays one clip, made for a Listen: the copy, its track's name and its scale.
+/// A copy of the set whose current song plays one clip, made for a Listen: the copy, its track and its scale.
 struct OneClip {
     copy: Document,
-    track: String,
+    track: TrackId,
     scale: Option<String>,
 }
 
@@ -139,10 +141,10 @@ impl PatternPreview {
         let instrument = listened.instrument(document);
         let OneClip { copy, track, scale } =
             pattern_copy(document, &listened.pattern, &instrument)?;
-        let route = pattern_route(&copy, &instrument, &track);
+        let route = pattern_route(&copy, &instrument, track);
         self.transport.play_routed(
             &copy,
-            ClipLaunch { scene: PREVIEW_SCENE, tracks: vec![track.clone()], forever: true },
+            ClipLaunch { scene: PREVIEW_SCENE, tracks: vec![track], forever: true },
             vec![(track, route)],
         )?;
         self.transport.follows_revision(document.revision());
@@ -165,10 +167,10 @@ impl PatternPreview {
         let setting = instrument_setting(instrument);
         let OneClip { copy, track, .. } =
             one_clip_copy(document, &TrialPattern::chromatic(&pattern, Some(&setting)))?;
-        let route = pattern_route(&copy, instrument, &track);
+        let route = pattern_route(&copy, instrument, track);
         self.transport.play_routed(
             &copy,
-            ClipLaunch { scene: PREVIEW_SCENE, tracks: vec![track.clone()], forever: false },
+            ClipLaunch { scene: PREVIEW_SCENE, tracks: vec![track], forever: false },
             vec![(track, route)],
         )?;
         self.transport.follows_revision(document.revision());
@@ -193,10 +195,10 @@ impl PatternPreview {
             pattern.take_steps(steps).map_err(|problem| problem.error.into_message())
         })?;
         let OneClip { copy, track, .. } = pattern_copy(&alone, &listened.pattern, &instrument)?;
-        let route = pattern_route(&copy, &instrument, &track);
+        let route = pattern_route(&copy, &instrument, track);
         self.transport.play_routed(
             &copy,
-            ClipLaunch { scene: PREVIEW_SCENE, tracks: vec![track.clone()], forever: false },
+            ClipLaunch { scene: PREVIEW_SCENE, tracks: vec![track], forever: false },
             vec![(track, route)],
         )?;
         self.transport.follows_revision(document.revision());
@@ -219,10 +221,10 @@ impl PatternPreview {
         let pattern = one_hit_pattern(sound, velocity);
         let OneClip { copy, track, .. } =
             one_clip_copy(document, &TrialPattern::chromatic(&pattern, Some(&setting)))?;
-        let route = pattern_route(&copy, &instrument, &track);
+        let route = pattern_route(&copy, &instrument, track);
         self.transport.play_routed(
             &copy,
-            ClipLaunch { scene: PREVIEW_SCENE, tracks: vec![track.clone()], forever: false },
+            ClipLaunch { scene: PREVIEW_SCENE, tracks: vec![track], forever: false },
             vec![(track, route)],
         )?;
         self.transport.follows_revision(document.revision());
@@ -240,7 +242,7 @@ impl PatternPreview {
         heard: &str,
     ) -> Result<(), String> {
         self.stop();
-        let launched: Vec<(String, TrackOutput)> =
+        let launched: Vec<(TrackId, TrackOutput)> =
             routes(copy).into_iter().filter(|(track, _)| launch.tracks.contains(track)).collect();
         self.transport.play_routed(copy, launch, launched)?;
         self.playing = Some(PreviewSource::Copy(heard.to_string()));
@@ -263,7 +265,7 @@ impl PatternPreview {
         if held.is_built_in() {
             return None;
         }
-        let name = instrument_label(name);
+        let name = instrument_label(document.setlist(), name);
         if held.uses_fluidsynth() {
             return (!fluidsynth_installed()).then(|| {
                 named(errors::ERR_PREVIEW_FLUIDSYNTH_NOT_INSTALLED, &[(fill::NAME, name.into())])
@@ -286,10 +288,10 @@ impl PatternPreview {
     pub fn play_instrument(&mut self, document: &Document, name: &str) -> Result<(), String> {
         self.stop();
         let OneClip { copy, track, scale } = instrument_copy(document, name)?;
-        let route = instrument_route(&copy, name, &track);
+        let route = instrument_route(&copy, name, track);
         self.transport.play_routed(
             &copy,
-            ClipLaunch { scene: PREVIEW_SCENE, tracks: vec![track.clone()], forever: true },
+            ClipLaunch { scene: PREVIEW_SCENE, tracks: vec![track], forever: true },
             vec![(track, route)],
         )?;
         self.transport.follows_revision(document.revision());
@@ -316,7 +318,7 @@ impl PatternPreview {
                 }
                 Some(PreviewSource::Instrument(name)) => match instrument_copy(document, &name) {
                     Ok(OneClip { copy, track, .. }) => {
-                        let route = instrument_route(&copy, &name, &track);
+                        let route = instrument_route(&copy, &name, track);
                         self.follow_route(&copy, revision, vec![(track, route)])
                     }
                     Err(_) => {
@@ -353,7 +355,7 @@ impl PatternPreview {
             return None;
         };
         self.scale = scale;
-        let route = pattern_route(&copy, &instrument, &track);
+        let route = pattern_route(&copy, &instrument, track);
         let said = self.follow_route(&copy, revision, vec![(track, route)]);
         self.pattern_set = Some(copy);
         said
@@ -367,14 +369,14 @@ impl PatternPreview {
         &mut self,
         copy: &Document,
         revision: u64,
-        routes: Vec<(String, TrackOutput)>,
+        routes: Vec<(TrackId, TrackOutput)>,
     ) -> Option<String> {
         if self.transport.is_open_for(&routes) {
             return self.transport.follow(copy, revision, routes);
         }
         let launch = ClipLaunch {
             scene: PREVIEW_SCENE,
-            tracks: routes.iter().map(|(track, _)| track.clone()).collect(),
+            tracks: routes.iter().map(|(track, _)| *track).collect(),
             forever: true,
         };
         if let Err(problem) = self.transport.play_routed(copy, launch, routes) {
@@ -426,8 +428,7 @@ fn pattern_copy(
     };
     let scale = scales.first().cloned();
     let passes = passes_to_come_round(held.step_count() as usize, held.get(&DIRECTION));
-    let tracks: Vec<&str> = document.song().track_names();
-    let track = unique_name(names::MSG_PREVIEW_TRACK_NAME, &tracks);
+    let (track, track_id) = preview_track(document);
     let setting = instrument_setting(instrument);
     let mut data = setlist.to_data();
     let Some(Data::Map(mut songs)) = data.get(SetSectionWords::SONGS).cloned() else {
@@ -437,6 +438,7 @@ fn pattern_copy(
         if name.as_str() == Some(song_name.as_str()) {
             let clip = PreviewClip {
                 track: &track,
+                id: track_id,
                 instrument: Some(&setting),
                 kind,
                 pattern,
@@ -450,7 +452,7 @@ fn pattern_copy(
     let copy = Setlist::from_data(&data).map_err(|problem| problem.message)?;
     let mut copy = Document::new(copy, None);
     copy.select_song(&song_name);
-    Ok(OneClip { copy, track, scale })
+    Ok(OneClip { copy, track: track_id, scale })
 }
 
 /// What an instrument's starting preview is for: a kit on a kit track, or else what its sound plays.
@@ -526,8 +528,7 @@ fn one_clip_copy(document: &Document, trial: &TrialPattern<'_>) -> Result<OneCli
         data.set(SetSectionWords::SCALES, held);
         scale = Some(name);
     }
-    let tracks: Vec<&str> = document.song().track_names();
-    let track = unique_name(names::MSG_PREVIEW_TRACK_NAME, &tracks);
+    let (track, track_id) = preview_track(document);
     let Some(Data::Map(mut songs)) = data.get(SetSectionWords::SONGS).cloned() else {
         return Err(song_name);
     };
@@ -535,6 +536,7 @@ fn one_clip_copy(document: &Document, trial: &TrialPattern<'_>) -> Result<OneCli
         if name.as_str() == Some(song_name.as_str()) {
             let clip = PreviewClip {
                 track: &track,
+                id: track_id,
                 instrument,
                 kind,
                 pattern: &pattern_name,
@@ -548,13 +550,22 @@ fn one_clip_copy(document: &Document, trial: &TrialPattern<'_>) -> Result<OneCli
     let copy = Setlist::from_data(&data).map_err(|problem| problem.message)?;
     let mut copy = Document::new(copy, None);
     copy.select_song(&song_name);
-    Ok(OneClip { copy, track, scale })
+    Ok(OneClip { copy, track: track_id, scale })
+}
+
+/// The name and the id of a preview's new track: a name no track of the song has, and the lowest id free.
+fn preview_track(document: &Document) -> (String, TrackId) {
+    let song = document.song();
+    let names: Vec<String> = song.tracks().iter().map(Track::name).collect();
+    let name = unique_name(names::MSG_PREVIEW_TRACK_NAME, &names);
+    (name, TrackId::first_free(song.track_ids().into_iter()))
 }
 
 /// The one clip a preview's song plays: its new track, the track's instrument if it has one, the track's kind, the
 /// pattern, its passes and its scale.
 struct PreviewClip<'a> {
     track: &'a str,
+    id: TrackId,
     instrument: Option<&'a Data>,
     kind: TrackType,
     pattern: &'a str,
@@ -566,24 +577,29 @@ struct PreviewClip<'a> {
 fn instrument_setting(instrument: &ListenInstrument) -> Data {
     match instrument {
         ListenInstrument::New(kind) => Instrument::starting(*kind).to_data(),
-        ListenInstrument::Held(key) => Instrument::through_track(instrument_label(key)).to_data(),
+        ListenInstrument::Held(key) => {
+            let owner = InstrumentOwner::of_key(key).map(|owner| owner.track);
+            Instrument::through_track(owner.unwrap_or_default()).to_data()
+        }
     }
 }
 
 /// Make a song's data hold one scene of a preview's clip, an edit heard at the clip's restart.
 fn one_clip_song(song: &mut Data, preview: &PreviewClip<'_>) {
-    let PreviewClip { track, instrument, kind, pattern, passes, scale } = *preview;
+    let PreviewClip { track, id, instrument, kind, pattern, passes, scale } = *preview;
     let mut track_data = Data::Map(Vec::new());
+    track_data.set(FileLayout::ID, id.to_data());
+    track_data.set(FileLayout::NAME, Data::text(track));
     if let Some(instrument) = instrument {
         track_data.set(file_format::TrackWords::INSTRUMENT, instrument.clone());
     }
     track_data.set(file_format::TrackWords::TRACK_TYPE, Data::text(kind.word()));
     let mut song_tracks = match song.get(SetSectionWords::TRACKS) {
-        Some(Data::Map(pairs)) => pairs.clone(),
+        Some(Data::List(items)) => items.clone(),
         _ => Vec::new(),
     };
-    song_tracks.push((Data::text(track), track_data));
-    song.set(SetSectionWords::TRACKS, Data::Map(song_tracks));
+    song_tracks.push(track_data);
+    song.set(SetSectionWords::TRACKS, Data::List(song_tracks));
     let mut clip =
         Data::Map(vec![(Data::text(file_format::ClipSlotWords::PATTERN), Data::text(pattern))]);
     if passes != ONE_PASS {
@@ -592,12 +608,13 @@ fn one_clip_song(song: &mut Data, preview: &PreviewClip<'_>) {
     if let Some(scale) = scale {
         clip.set(SongWords::SCALE, Data::text(scale));
     }
-    // A scene's data holds its clips by their tracks' names, as the set's data does, not the file's list of clips.
-    let clips = Data::Map(vec![(Data::text(track), clip)]);
+    let scene = SceneId::first_free(std::iter::empty()).to_data();
     song.set(
         SetSectionWords::SCENES,
-        Data::List(vec![Data::Map(vec![(Data::text(SetSectionWords::TRACKS), clips)])]),
+        Data::List(vec![Data::map_of(vec![(FileLayout::ID, scene.clone())])]),
     );
+    song.set(FileLayout::CLIPS, Data::List(vec![Data::List(vec![scene, id.to_data(), clip])]));
+
     song.set(SongWords::LIVE_RESPONSIVENESS, Data::text(LiveResponsivenessWords::CLIP_RESTART));
 }
 
@@ -633,11 +650,11 @@ fn run_pattern(numbers: &[i64]) -> Data {
 
 /// The route an instrument is listened to through: its built-in port, FluidSynth in its sound on the preview's channel,
 /// so that the song's own tracks keep theirs, or its device and channel.
-fn instrument_route(copy: &Document, name: &str, track: &str) -> TrackOutput {
+fn instrument_route(copy: &Document, name: &str, track: TrackId) -> TrackOutput {
     let held = instrument(copy, name);
     if held.is_some_and(Instrument::is_built_in) {
         let routes = routes(copy);
-        if let Some((_, route)) = routes.into_iter().find(|(found, _)| found == track) {
+        if let Some((_, route)) = routes.into_iter().find(|(found, _)| *found == track) {
             return route;
         }
     }
@@ -699,7 +716,7 @@ fn passes_to_come_round(steps: usize, direction: StepDirection) -> i64 {
 }
 
 /// The route a pattern's copy plays through, on its track.
-fn pattern_route(copy: &Document, instrument: &ListenInstrument, track: &str) -> TrackOutput {
+fn pattern_route(copy: &Document, instrument: &ListenInstrument, track: TrackId) -> TrackOutput {
     match instrument {
         ListenInstrument::Held(key) => instrument_route(copy, key, track),
         ListenInstrument::New(_) => {
@@ -725,6 +742,7 @@ mod tests {
     use crate::playback::realtime::score::PlayableSong;
     use crate::playback::realtime::timeline::NOTE_ON;
     use crate::set_session::SetSession;
+    use crate::testing::found::track_named;
     use crate::testing::sets::read_set;
     use crate::testing::test_names::LEAD;
 
@@ -738,12 +756,13 @@ mod tests {
     fn every_preview_holds_its_clip() {
         let set = read_set("playing/a_synth_used_by_two_tracks.yml");
         let with_synths = Document::new(set, None);
+        let lead = track_named(with_synths.song(), LEAD).expect("the lead");
         let leads_instrument =
-            InstrumentOwner { song: with_synths.current_song_name(), track: LEAD };
+            InstrumentOwner { song: with_synths.current_song_name(), track: lead };
         let OneClip { copy, track, .. } = instrument_copy(&with_synths, &leads_instrument.key())
             .expect("the instrument is in the set");
         assert!(
-            copy.song().scenes()[PREVIEW_SCENE].clip_slot(&track).is_some(),
+            copy.song().scenes()[PREVIEW_SCENE].clip_slot(track).is_some(),
             "an instrument's preview"
         );
         let with_patterns = Document::new(read_set("pages/listening.yml"), None);
@@ -752,7 +771,7 @@ mod tests {
         let OneClip { copy, track, .. } =
             pattern_copy(&with_patterns, pattern, &new_tracks).expect("the pattern is in the set");
         assert!(
-            copy.song().scenes()[PREVIEW_SCENE].clip_slot(&track).is_some(),
+            copy.song().scenes()[PREVIEW_SCENE].clip_slot(track).is_some(),
             "a pattern's preview"
         );
     }
@@ -761,7 +780,8 @@ mod tests {
     fn a_pattern_loaded_over_a_preview_plays_in_its_own_scale() {
         let (tune, c_major) = ("tune", "c_major");
         let mut document = Document::new(read_set("pages/clip_of_two_patterns.yml"), None);
-        let lead = InstrumentOwner { song: document.current_song_name(), track: LEAD }.key();
+        let track = track_named(document.song(), LEAD).expect("the lead");
+        let lead = InstrumentOwner { song: document.current_song_name(), track }.key();
         document.change_set(|setlist| {
             let made = setlist.change_instrument(&lead, |held| {
                 held.make_preview(PreviewKind::Melody);
@@ -801,7 +821,7 @@ mod tests {
             let instrument = listened(pattern).instrument(&document);
             let OneClip { copy, track, .. } =
                 pattern_copy(&document, pattern, &instrument).expect("the pattern is in the set");
-            let route = pattern_route(&copy, &instrument, &track);
+            let route = pattern_route(&copy, &instrument, track);
             assert!(route.sound.is_some(), "{pattern}");
             assert!(!route.port.is_empty(), "{pattern}");
         }
@@ -824,10 +844,10 @@ mod tests {
         let OneClip { copy, track, .. } =
             one_clip_copy(&document, &TrialPattern::chromatic(&pattern, Some(&setting)))
                 .expect("the scale's copy");
-        let route = pattern_route(&copy, &instrument, &track);
-        let score = PlayableSong::new(copy.setlist(), copy.song(), &[(track.clone(), route)], None)
+        let route = pattern_route(&copy, &instrument, track);
+        let score = PlayableSong::new(copy.setlist(), copy.song(), &[(track, route)], None)
             .expect("the copy renders");
-        let events = score.clip_events(PREVIEW_SCENE, &track);
+        let events = score.clip_events(PREVIEW_SCENE, track);
         let notes: Vec<i64> =
             events.iter().filter(|event| event.kind == NOTE_ON).map(|event| event.number).collect();
         assert_eq!(notes, G_MAJOR_RUN, "G A B C D E F# G");

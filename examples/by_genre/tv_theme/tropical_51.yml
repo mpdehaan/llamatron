@@ -159,60 +159,56 @@ songs:
     genre: TV Theme
 
     tracks:
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
-      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: tamb, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: ride, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: toms, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: toms high, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: strings, instrument: { sound_engine: fluidsynth, gm_sound: 49 } }
-      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 34 } }
-      - { name: timpani, instrument: { sound_engine: fluidsynth, gm_sound: 48 } }
-      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 57 } }
-      - { name: trombone, instrument: { sound_engine: fluidsynth, gm_sound: 58 } }
-      - { name: stabs, instrument: { sound_engine: fluidsynth, gm_sound: 62 } }
+      - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: snare, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: tamb, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 4, name: ride, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 5, name: toms, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 6, name: toms high, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 7, name: strings, instrument: { sound_engine: fluidsynth, gm_sound: 49 } }
+      - { id: 8, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 34 } }
+      - { id: 9, name: timpani, instrument: { sound_engine: fluidsynth, gm_sound: 48 } }
+      - { id: 10, name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 57 } }
+      - { id: 11, name: trombone, instrument: { sound_engine: fluidsynth, gm_sound: 58 } }
+      - { id: 12, name: stabs, instrument: { sound_engine: fluidsynth, gm_sound: 62 } }
 
     scenes:
-      - name: fanfare
-        clips:
-          - { track: kick, pattern: kick, repeat: 16 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: tamb, pattern: tamb, loop: true }
-          - { track: ride, pattern: ride, loop: true }
-          - { track: bass, pattern: drive, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: strings, pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: stabs, pattern: offbeat, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: lead, pattern: fanfare, loop: true }
-      - name: answer
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: tamb, pattern: tamb, loop: true }
-          - { track: ride, pattern: ride, loop: true }
-          - { track: bass, pattern: drive, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 1, 1, 4, 4, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: strings, pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 1, 1, 4, 4, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: stabs, pattern: offbeat, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 1, 1, 4, 4, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: trombone, pattern: answer, loop: true }
-      - name: drums
-        clips:
-          - { track: kick, pattern: kick, repeat: 4 }
-          - { track: toms, pattern: toms, loop: true }
-          - { track: toms high, pattern: toms high, loop: true }
-          - { track: timpani, pattern: timpani, loop: true }
-      - name: fanfare 2
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: tamb, pattern: tamb, loop: true }
-          - { track: ride, pattern: ride, loop: true }
-          - { track: bass, pattern: drive, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: strings, pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: stabs, pattern: offbeat, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: lead, pattern: fanfare, loop: true }
-      - name: ending
-        scale: C# Minor
-        clips:
-          - { track: kick, pattern: kick, repeat: 4 }
-          - { track: toms, pattern: toms, loop: true }
-          - { track: toms high, pattern: toms high, loop: true }
-          - { track: timpani, pattern: timpani, loop: true }
+      - { id: 1, name: fanfare }
+      - { id: 2, name: answer }
+      - { id: 3, name: drums }
+      - { id: 4, name: fanfare 2 }
+      - { id: 5, name: ending, scale: C# Minor }
+
+    clips:
+      - [1, 1, { pattern: kick, repeat: 16 }]
+      - [1, 2, { pattern: snare, loop: true }]
+      - [1, 3, { pattern: tamb, loop: true }]
+      - [1, 4, { pattern: ride, loop: true }]
+      - [1, 8, { pattern: drive, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [1, 7, { pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [1, 12, { pattern: offbeat, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [1, 10, { pattern: fanfare, loop: true }]
+      - [2, 1, { pattern: kick, repeat: 8 }]
+      - [2, 2, { pattern: snare, loop: true }]
+      - [2, 3, { pattern: tamb, loop: true }]
+      - [2, 4, { pattern: ride, loop: true }]
+      - [2, 8, { pattern: drive, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 1, 1, 4, 4, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [2, 7, { pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 1, 1, 4, 4, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [2, 12, { pattern: offbeat, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 1, 1, 4, 4, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [2, 11, { pattern: answer, loop: true }]
+      - [3, 1, { pattern: kick, repeat: 4 }]
+      - [3, 5, { pattern: toms, loop: true }]
+      - [3, 6, { pattern: toms high, loop: true }]
+      - [3, 9, { pattern: timpani, loop: true }]
+      - [4, 1, { pattern: kick, repeat: 8 }]
+      - [4, 2, { pattern: snare, loop: true }]
+      - [4, 3, { pattern: tamb, loop: true }]
+      - [4, 4, { pattern: ride, loop: true }]
+      - [4, 8, { pattern: drive, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [4, 7, { pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [4, 12, { pattern: offbeat, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [4, 10, { pattern: fanfare, loop: true }]
+      - [5, 1, { pattern: kick, repeat: 4 }]
+      - [5, 5, { pattern: toms, loop: true }]
+      - [5, 6, { pattern: toms high, loop: true }]
+      - [5, 9, { pattern: timpani, loop: true }]

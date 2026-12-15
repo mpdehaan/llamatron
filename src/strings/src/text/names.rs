@@ -14,6 +14,8 @@ pub const MSG_DOCUMENT_UNNAMED_SCENE: &str = "unnamed";
 pub const MSG_SCENE_WITHOUT_A_NAME: &str = "scene";
 pub const MSG_DEFAULT_SONG_NAME: &str = "untitled";
 pub const MSG_NEW_SCENE_NAME: &str = "scene-{number}";
+/// A track's or a scene's name where another of its kind shares it, by its place among those sharing it.
+pub const MSG_DISPLAY_NAME: &str = "{name} ({number})";
 pub const MSG_PREVIEW_TRACK_NAME: &str = "(preview)";
 pub const MSG_PREVIEW_PATTERN_NAME: &str = "(sound)";
 pub const MSG_NEW_PATTERN_WORD: &str = "pattern";

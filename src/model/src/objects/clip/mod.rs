@@ -27,6 +27,7 @@ use crate::objects::built_ins::{built_in_of, with_built_in};
 use crate::objects::choices::morph_style::MorphStyle;
 use crate::objects::generators::registry::GENERATOR_REGISTRY;
 use crate::objects::generators::GeneratorSettings;
+use crate::objects::ids::TrackId;
 use crate::objects::rename::Rename;
 use crate::objects::song::built_ins_passed_over;
 use crate::objects::track::Track;
@@ -70,7 +71,7 @@ impl ClipSlot {
     pub(crate) fn from_data(
         data: &Data,
         names: &dyn KnownNames,
-        track: &str,
+        track: TrackId,
     ) -> Result<ClipSlot, NearestValueError> {
         if !matches!(data, Data::Map(_)) {
             return Err(NearestValueError::new(named(
@@ -82,9 +83,10 @@ impl ClipSlot {
         let mut settings = layout().settings_of(&data);
         leave_out_unnamed(&mut settings, &PATTERNS, names);
         leave_out_unnamed(&mut settings, &GENERATORS, names);
-        for named in [&MORPH_TO, &GRAB_TRACK, &SCALE] {
+        for named in [&MORPH_TO, &SCALE] {
             leave_out_unnamed(&mut settings, named, names);
         }
+        leave_out_unnamed(&mut settings, &GRAB_TRACK, names);
         let mut clip = ClipSlot { settings };
         clip.forget_grab(track);
         if clip.own(&PATTERNS).is_none() {
@@ -263,14 +265,13 @@ impl ClipSlot {
     }
 
     /// Stops grabbing from a track that goes.
-    pub(crate) fn forget_grab(&mut self, track: &str) {
-        if self.own(&GRAB_TRACK).as_deref() == Some(track) {
+    pub(crate) fn forget_grab(&mut self, track: TrackId) {
+        if self.own(&GRAB_TRACK) == Some(track) {
             self.unset(&GRAB_TRACK);
         }
     }
 
-    /// Follows a rename through the clip: its patterns and the one it morphs into, the track it grabs, its scale, its
-    /// generators, and, for a track renamed, its built-in generators.
+    /// Follows a rename through the clip: its patterns and the one it morphs into, its scale and its generators.
     pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) -> Result<(), ValueError> {
         if rename.is_in(SetSectionWords::PATTERNS) {
             rename.follow_in(self, &PATTERNS)?;
@@ -281,10 +282,6 @@ impl ClipSlot {
         }
         if rename.is_of_generators() {
             rename.follow_in(self, &GENERATORS)?;
-        }
-        if rename.is_in(SetSectionWords::TRACKS) {
-            rename.follow_in(self, &GRAB_TRACK)?;
-            rename.follow_in_built_ins(self, &BUILT_IN)?;
         }
         Ok(())
     }

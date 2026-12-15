@@ -33,18 +33,14 @@ fn details(window: &UiWindow) -> Option<UiDetailsDescription> {
 /// scale's and each draw's, the Mixers page, each named generator's and each pattern's.
 pub fn live_addresses(document: &Document) -> Vec<UiPageAddress> {
     let song = document.song();
-    let scenes: Vec<String> =
-        (0..song.scenes().len()).map(|index| song.scene_name(index)).collect();
-    let tracks: Vec<String> = song.track_names().into_iter().map(str::to_string).collect();
+    let tracks = song.track_ids();
     let mut addresses = vec![UiPageAddress::SetFile];
-    addresses.extend(scenes.iter().map(|scene| UiPageAddress::Scene { scene: scene.clone() }));
-    addresses.extend(tracks.iter().map(|track| UiPageAddress::Track { track: track.clone() }));
-    for (index, scene) in scenes.iter().enumerate() {
-        let held = |track: &&String| song.scenes()[index].clip_slot(track).is_some();
-        let clips = tracks.iter().filter(held);
-        addresses.extend(
-            clips.map(|track| UiPageAddress::Clip { track: track.clone(), scene: scene.clone() }),
-        );
+    addresses.extend(song.scenes().iter().map(|scene| UiPageAddress::Scene { scene: scene.id() }));
+    addresses.extend(tracks.iter().map(|track| UiPageAddress::Track { track: *track }));
+    for scene in song.scenes() {
+        let clips = tracks.iter().filter(|track| scene.clip_slot(**track).is_some());
+        addresses
+            .extend(clips.map(|track| UiPageAddress::Clip { track: *track, scene: scene.id() }));
     }
     let scales = document.names_of(SetSectionWords::SCALES);
     addresses.extend(

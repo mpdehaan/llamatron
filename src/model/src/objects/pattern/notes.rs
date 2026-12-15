@@ -17,6 +17,7 @@ use crate::file::constants::file_format::{
 };
 use crate::fundamentals::chord_text::ChordScale;
 use crate::objects::clip::{self, ClipSlot};
+use crate::objects::ids::TrackId;
 use crate::objects::instrument::owner::instrument_label;
 use crate::objects::instrument::{previews, Instrument};
 use crate::objects::pattern::gate_dots::gate_modifier;
@@ -231,7 +232,7 @@ pub fn degree_limit(setlist: &Setlist, song: &Song, name: &str) -> usize {
 pub(crate) const DEGREE_LIMIT_WITHOUT_A_SCALE: usize = 7;
 
 pub fn pattern_octave_range(setlist: &Setlist, name: &str) -> Option<(i64, i64)> {
-    let mut plays: Vec<(String, String)> =
+    let mut plays: Vec<(String, TrackId)> =
         clip_slots_naming(setlist, SetSectionWords::PATTERNS, name)
             .into_iter()
             .map(|(song, _, _, track)| (song, track))
@@ -242,7 +243,7 @@ pub fn pattern_octave_range(setlist: &Setlist, name: &str) -> Option<(i64, i64)>
         return None;
     }
     let (song, track) = &plays[0];
-    let track = setlist.song(song)?.track(track)?;
+    let track = setlist.song(song)?.track(*track)?;
     Some((track.get(&track::LOWEST_OCTAVE), track.get(&track::HIGHEST_OCTAVE)))
 }
 
@@ -487,11 +488,11 @@ pub fn cycle_accidental(pattern: &mut Pattern, start: usize) -> EditResult {
     set_step_value(pattern, PatternRowWords::ACCIDENTAL, start, following.map(Data::text))
 }
 
-pub fn shown_pattern_name(name: &str) -> String {
+pub fn shown_pattern_name(setlist: &Setlist, name: &str) -> String {
     match previews::preview_instrument(name) {
         Some(instrument) => named(
             llamatron_strings::names::MSG_INSTRUMENT_PREVIEW_NAME,
-            &[(fill::INSTRUMENT, instrument_label(instrument).into())],
+            &[(fill::INSTRUMENT, instrument_label(setlist, instrument).into())],
         ),
         None => name.to_string(),
     }

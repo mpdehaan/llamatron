@@ -106,67 +106,61 @@ songs:
     genre: Folk
 
     tracks:
-      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 111 } }
-      - { name: harmony, transpose: 2, instrument: { sound_engine: fluidsynth, gm_sound: 22 } }
-      - { name: counter, transpose: -5, instrument: { sound_engine: fluidsynth, gm_sound: 74 } }
-      - { name: pad, instrument: { sound_engine: fluidsynth, gm_sound: 49 } }
-      - { name: pluck, transpose: 7, instrument: { sound_engine: fluidsynth, gm_sound: 26 } }
-      - { name: bass, transpose: -7, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
-      - { name: stomp, track_type: drum, instrument: { sound_engine: fluidsynth } }
-      - { name: clap, track_type: drum, instrument: { sound_engine: other_track, track: stomp } }
+      - { id: 1, name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 111 } }
+      - { id: 2, name: harmony, transpose: 2, instrument: { sound_engine: fluidsynth, gm_sound: 22 } }
+      - { id: 3, name: counter, transpose: -5, instrument: { sound_engine: fluidsynth, gm_sound: 74 } }
+      - { id: 4, name: pad, instrument: { sound_engine: fluidsynth, gm_sound: 49 } }
+      - { id: 5, name: pluck, transpose: 7, instrument: { sound_engine: fluidsynth, gm_sound: 26 } }
+      - { id: 6, name: bass, transpose: -7, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
+      - { id: 7, name: stomp, track_type: drum, instrument: { sound_engine: fluidsynth } }
+      - { id: 8, name: clap, track_type: drum, instrument: { sound_engine: other_track, track: 7 } }
 
     scenes:
-      - name: "Verse: lead alone"
-        clips:
-          - { track: lead, pattern: melody_verse }
-      - name: "Chorus: lead and pad"
-        clips:
-          - { track: lead, pattern: melody_chorus }
-          - { track: pad, pattern: chords_chorus }
-      - name: "Verse: bass grabs the pad"
-        clips:
-          - { track: lead, pattern: melody_verse }
-          - { track: pad, pattern: chords_verse }
-          - { track: bass, pattern: bass_rhythm, loop: true, grab_track: pad }
-      - name: "Chorus: stomp and clap"
-        clips:
-          - { track: lead, pattern: melody_chorus }
-          - { track: pad, pattern: chords_chorus }
-          - { track: bass, pattern: bass_rhythm, loop: true, grab_track: pad }
-          - { track: stomp, pattern: stomp, loop: true }
-          - { track: clap, pattern: clap, loop: true }
-      - name: "Verse: harmony is the lead moved"
-        clips:
-          - { track: lead, pattern: melody_verse }
-          - { track: harmony, pattern: melody_verse }
-          - { track: pad, pattern: chords_verse }
-          - { track: bass, pattern: bass_rhythm, loop: true, grab_track: pad }
-          - { track: stomp, pattern: stomp, loop: true }
-          - { track: clap, pattern: clap, loop: true }
-      - name: "Chorus: counter grabs the lead"
-        clips:
-          - { track: lead, pattern: melody_chorus }
-          - { track: harmony, pattern: melody_chorus }
-          - { track: counter, pattern: counter_rhythm, loop: true, grab_track: lead }
-          - { track: pad, pattern: chords_chorus }
-          - { track: bass, pattern: bass_rhythm, loop: true, grab_track: pad }
-          - { track: stomp, pattern: stomp, loop: true }
-          - { track: clap, pattern: clap, loop: true }
-      - name: "Verse: pluck arpeggiates the pad"
-        clips:
-          - { track: lead, pattern: melody_verse }
-          - { track: counter, pattern: counter_rhythm, loop: true, grab_track: lead }
-          - { track: pluck, pattern: chords_verse, built_in: { arp: { enabled: true, step: 1/8, order: up_down } } }
-          - { track: bass, pattern: bass_rhythm, loop: true, grab_track: pad }
-          - { track: stomp, pattern: stomp, loop: true }
-          - { track: clap, pattern: clap, loop: true }
-      - name: "Chorus: everything"
-        clips:
-          - { track: lead, pattern: melody_chorus }
-          - { track: harmony, pattern: melody_chorus }
-          - { track: counter, pattern: counter_rhythm, loop: true, grab_track: lead }
-          - { track: pad, pattern: chords_chorus }
-          - { track: pluck, pattern: chords_chorus, built_in: { arp: { enabled: true, step: 1/8, order: up_down } } }
-          - { track: bass, pattern: bass_rhythm, loop: true, grab_track: pad }
-          - { track: stomp, pattern: stomp, loop: true }
-          - { track: clap, pattern: clap, loop: true }
+      - { id: 1, name: "Verse: lead alone" }
+      - { id: 2, name: "Chorus: lead and pad" }
+      - { id: 3, name: "Verse: bass grabs the pad" }
+      - { id: 4, name: "Chorus: stomp and clap" }
+      - { id: 5, name: "Verse: harmony is the lead moved" }
+      - { id: 6, name: "Chorus: counter grabs the lead" }
+      - { id: 7, name: "Verse: pluck arpeggiates the pad" }
+      - { id: 8, name: "Chorus: everything" }
+
+    clips:
+      - [1, 1, { pattern: melody_verse }]
+      - [2, 1, { pattern: melody_chorus }]
+      - [2, 4, { pattern: chords_chorus }]
+      - [3, 1, { pattern: melody_verse }]
+      - [3, 4, { pattern: chords_verse }]
+      - [3, 6, { pattern: bass_rhythm, loop: true, grab_track: 4 }]
+      - [4, 1, { pattern: melody_chorus }]
+      - [4, 4, { pattern: chords_chorus }]
+      - [4, 6, { pattern: bass_rhythm, loop: true, grab_track: 4 }]
+      - [4, 7, { pattern: stomp, loop: true }]
+      - [4, 8, { pattern: clap, loop: true }]
+      - [5, 1, { pattern: melody_verse }]
+      - [5, 2, { pattern: melody_verse }]
+      - [5, 4, { pattern: chords_verse }]
+      - [5, 6, { pattern: bass_rhythm, loop: true, grab_track: 4 }]
+      - [5, 7, { pattern: stomp, loop: true }]
+      - [5, 8, { pattern: clap, loop: true }]
+      - [6, 1, { pattern: melody_chorus }]
+      - [6, 2, { pattern: melody_chorus }]
+      - [6, 3, { pattern: counter_rhythm, loop: true, grab_track: 1 }]
+      - [6, 4, { pattern: chords_chorus }]
+      - [6, 6, { pattern: bass_rhythm, loop: true, grab_track: 4 }]
+      - [6, 7, { pattern: stomp, loop: true }]
+      - [6, 8, { pattern: clap, loop: true }]
+      - [7, 1, { pattern: melody_verse }]
+      - [7, 3, { pattern: counter_rhythm, loop: true, grab_track: 1 }]
+      - [7, 5, { pattern: chords_verse, built_in: { arp: { enabled: true, step: 1/8, order: up_down } } }]
+      - [7, 6, { pattern: bass_rhythm, loop: true, grab_track: 4 }]
+      - [7, 7, { pattern: stomp, loop: true }]
+      - [7, 8, { pattern: clap, loop: true }]
+      - [8, 1, { pattern: melody_chorus }]
+      - [8, 2, { pattern: melody_chorus }]
+      - [8, 3, { pattern: counter_rhythm, loop: true, grab_track: 1 }]
+      - [8, 4, { pattern: chords_chorus }]
+      - [8, 5, { pattern: chords_chorus, built_in: { arp: { enabled: true, step: 1/8, order: up_down } } }]
+      - [8, 6, { pattern: bass_rhythm, loop: true, grab_track: 4 }]
+      - [8, 7, { pattern: stomp, loop: true }]
+      - [8, 8, { pattern: clap, loop: true }]

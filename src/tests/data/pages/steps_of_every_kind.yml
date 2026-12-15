@@ -2,20 +2,28 @@
 # kind of row has a cell on a note, on a rest, with a value and without.
 scales:
   - { name: c_major, root: C, type: major }
+
 patterns:
   - name: tune
     steps: 4
-    degree: [1, null, 1, null]
-    chord: [M, null, null, null]
-    mute_c1: [null, null, BD, null]
-    mute_c2: [null, null, "<", null]
-    mute_c3: [null, null, 2, null]
+    degree: [1, ~, 1, ~]
+    chord: [M, ~, ~, ~]
+    mute_c1: [~, ~, BD, ~]
+    mute_c2: [~, ~, "<", ~]
+    mute_c3: [~, ~, 2, ~]
+
 songs:
   - name: song
     scale: c_major
+
     draws:
       BD: { slots: [0, 1] }
-    tracks: [{ name: lead }]
+
+    tracks:
+      - { id: 1, name: lead }
+
     scenes:
-      - name: one
-        clips: [{ track: lead, pattern: tune }]
+      - { id: 1, name: one }
+
+    clips:
+      - [1, 1, { pattern: tune }]

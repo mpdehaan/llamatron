@@ -18,8 +18,19 @@ const LOW: i64 = 3;
 const HIGH: i64 = 5;
 const UP_A_THIRD: i64 = 2;
 
+/// The made-up track's name.
+mod test_names {
+    pub(super) const NAME_OF_TRACK: &str = "lead";
+}
+use test_names::NAME_OF_TRACK;
+
+/// A new track of a type, the song's first, playing an instrument.
+fn made(kind: TrackType, instrument: Instrument) -> Track {
+    Track::new(TrackId::new(1), NAME_OF_TRACK, kind, instrument)
+}
+
 fn track(kind: TrackType) -> Track {
-    Track::new(kind, Instrument::off())
+    made(kind, Instrument::off())
 }
 
 #[test]
@@ -62,12 +73,12 @@ fn every_type_of_track_plays_only_oscillators_it_takes() {
     let held = oscillators::REGISTRY.iter().map(|entry| Some(entry.name)).chain([None]);
     for oscillators in held {
         for kind in [TrackType::Normal, TrackType::Drum, TrackType::Kit] {
-            let mut data = Track::new(kind, Instrument::off()).to_data();
+            let mut data = made(kind, Instrument::off()).to_data();
             data.set(TrackWords::INSTRUMENT, built_in(oscillators).to_data());
             let read = Track::from_data(&data, &set).expect("the track reads");
-            let mut handed = Track::new(kind, Instrument::off());
+            let mut handed = made(kind, Instrument::off());
             handed.set_instrument(built_in(oscillators));
-            let tracks = [read, Track::new(kind, built_in(oscillators)), handed];
+            let tracks = [read, made(kind, built_in(oscillators)), handed];
             let takes = kind.takes();
             let expected = match oscillators {
                 Some(name) if oscillators::is_taken(name, takes) => name,
@@ -87,13 +98,13 @@ fn every_type_of_track_plays_only_oscillators_it_takes() {
 #[test]
 fn a_new_tracks_instrument_starts_on_the_first_oscillators_its_type_takes() {
     for kind in [TrackType::Normal, TrackType::Drum, TrackType::Kit] {
-        let track = Track::new(kind, Instrument::starting(kind));
+        let track = made(kind, Instrument::starting(kind));
         assert_eq!(track.own_instrument().get(&SOUND_ENGINE), SoundEngine::Synth);
         assert_eq!(oscillators_of(&track), oscillators::first_taken(kind.takes()));
     }
     let effects_only =
         Instrument::general_midi_through(1, spec::DRIVE_EFFECT, &[]).expect("the piano");
-    let track = Track::new(TrackType::Drum, effects_only.clone());
+    let track = made(TrackType::Drum, effects_only.clone());
     assert_eq!(track.own_instrument(), &effects_only);
 }
 

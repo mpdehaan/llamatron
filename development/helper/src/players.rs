@@ -7,7 +7,8 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::realizer::COMPARISON_SEED;
 use llamatron_math::rational::Rational;
 use llamatron_model::file::constants::file_format;
-use llamatron_model::objects::song;
+use llamatron_model::objects::ids::TrackId;
+use llamatron_model::objects::song::{self, Song};
 use llamatron_strings::characters;
 
 use super::{CHANNELS, LATENCY_EVERY, MADE_UP_LATENCY, MADE_UP_PORTS, PROGRAM_EVERY, SYNTH_EVERY};
@@ -18,15 +19,15 @@ use crate::constants::commands;
 /// A route for every track, made up so that every kind of route is tried: three ports, channels in turn, a program on every
 /// other track, a built-in sound on every fourth and a device's latency on every fifth.
 pub(super) fn made_up_routes(
-    track_names: &[&str],
+    tracks: &[TrackId],
 ) -> Vec<(
-    String,
+    TrackId,
     llamatron_session::playback::realtime::timeline::TrackOutput,
 )> {
-    track_names
+    tracks
         .iter()
         .enumerate()
-        .map(|(place, name)| {
+        .map(|(place, track)| {
             let route = llamatron_session::playback::realtime::timeline::TrackOutput {
                 port: format!("port{}", place % MADE_UP_PORTS),
                 channel: (place % CHANNELS) as i64,
@@ -40,9 +41,25 @@ pub(super) fn made_up_routes(
                     0.0
                 },
             };
-            (name.to_string(), route)
+            (*track, route)
         })
         .collect()
+}
+
+/// The name each of a song's tracks shows, by its id, as the player's lines write it.
+pub(super) fn track_names(song: &Song) -> Vec<(TrackId, String)> {
+    song.track_ids()
+        .into_iter()
+        .map(|id| (id, song.track_name(id)))
+        .collect()
+}
+
+/// The name of a track among those named, empty for one not among them.
+pub(super) fn name_of(names: &[(TrackId, String)], track: TrackId) -> &str {
+    names
+        .iter()
+        .find(|(id, _)| *id == track)
+        .map_or("", |(_, name)| name.as_str())
 }
 
 /// Whether an event is the song's tempo or playback starting or stopping, told to a built-in instrument for its
@@ -60,6 +77,22 @@ pub(super) fn is_tempo_message(
 /// A sender that writes down everything a player hands it, a line each, for the player step.
 pub(super) struct RecordingSender {
     lines: Vec<String>,
+    names: Vec<(TrackId, String)>,
+}
+
+impl RecordingSender {
+    /// A sender writing down what a song's player hands it, each track by the name it shows.
+    fn new(song: &Song) -> RecordingSender {
+        RecordingSender {
+            lines: Vec::new(),
+            names: track_names(song),
+        }
+    }
+
+    /// The name a track shows.
+    fn name(&self, track: TrackId) -> &str {
+        name_of(&self.names, track)
+    }
 }
 
 impl llamatron_session::playback::realtime::player::Sender for RecordingSender {
@@ -75,7 +108,7 @@ impl llamatron_session::playback::realtime::player::Sender for RecordingSender {
                 event.number,
                 event.value,
                 event.tag.scene,
-                event.tag.track,
+                self.name(event.tag.track),
                 event.tag.play
             ));
         }
@@ -91,15 +124,18 @@ impl llamatron_session::playback::realtime::player::Sender for RecordingSender {
         } else {
             llamatron_math::number::shortest_float_text(after)
         };
-        self.lines.push(format!(
+        let line = format!(
             "forget {} {} {} {after}",
-            tag.scene, tag.track, tag.play
-        ));
+            tag.scene,
+            self.name(tag.track),
+            tag.play
+        );
+        self.lines.push(line);
     }
 
     fn stop_tag(&mut self, tag: &llamatron_session::playback::realtime::timeline::ClipTag) {
-        self.lines
-            .push(format!("stop {} {} {}", tag.scene, tag.track, tag.play));
+        let line = format!("stop {} {} {}", tag.scene, self.name(tag.track), tag.play);
+        self.lines.push(line);
     }
 
     fn stop_all(&mut self) {
@@ -127,7 +163,7 @@ pub(super) fn players(
             continue;
         };
         texts.push(format!("song {name}"));
-        let routes = made_up_routes(&song.track_names());
+        let routes = made_up_routes(&song.track_ids());
         let score = llamatron_session::playback::realtime::score::PlayableSong::new(
             setlist,
             song,
@@ -140,7 +176,7 @@ pub(super) fn players(
             texts.push("no scenes".to_string());
             continue;
         }
-        let mut sender = RecordingSender { lines: Vec::new() };
+        let mut sender = RecordingSender::new(song);
         let mut player = Player::new(score, 0.0);
         let mut now = 0.0;
         player.play_song(&mut sender, now);
@@ -155,7 +191,7 @@ pub(super) fn players(
             "ended {}",
             llamatron_math::number::shortest_float_text(now)
         ));
-        let tracks: Vec<String> = song.track_names().into_iter().map(str::to_string).collect();
+        let tracks = song.track_ids();
         player.play_scene(&mut sender, now, 1.min(scenes.saturating_sub(1)));
         for step in 0..PLAYER_SCENARIO_STEPS {
             now += PLAYER_STEP;
@@ -163,13 +199,13 @@ pub(super) fn players(
             if step == PLAYER_CLIP_STEP && !tracks.is_empty() {
                 let launch = ClipLaunch {
                     scene: 0,
-                    tracks: vec![tracks[0].clone()],
+                    tracks: vec![tracks[0]],
                     forever: false,
                 };
                 player.play_clips(&mut sender, now, launch);
             }
             if step == PLAYER_STOP_STEP && tracks.len() > 1 {
-                player.stop_clip(&mut sender, now, &tracks[1]);
+                player.stop_clip(&mut sender, now, tracks[1]);
             }
         }
         player.stop_all(&mut sender);
@@ -194,17 +230,16 @@ pub(super) fn live_edit_lines(
     setlist: &llamatron_model::objects::setlist::Setlist,
     name: &str,
 ) -> llamatron_engine::error::Rendered<Vec<String>> {
-    use file_format::SetSectionWords;
     use llamatron_session::playback::realtime::player::{PlayableSongUpdate, Player};
     use llamatron_session::playback::realtime::score::PlayableSong;
     let mut document = llamatron_session::document::Document::new(setlist.clone(), None);
     document.select_song(name);
-    let mut sender = RecordingSender { lines: Vec::new() };
+    let mut sender = RecordingSender::new(document.song());
     if document.song().scenes().is_empty() {
         return Ok(sender.lines);
     }
     let score_now = |document: &llamatron_session::document::Document| {
-        let routes = made_up_routes(&document.song().track_names());
+        let routes = made_up_routes(&document.song().track_ids());
         PlayableSong::new(
             document.setlist(),
             document.song(),
@@ -223,12 +258,7 @@ pub(super) fn live_edit_lines(
     };
     run(&mut player, &mut sender, &mut now, LIVE_EDIT_FIRST_SECONDS);
     let scenes = document.song().scenes().len();
-    let tracks: Vec<String> = document
-        .song()
-        .track_names()
-        .into_iter()
-        .map(str::to_string)
-        .collect();
+    let tracks = document.song().track_ids();
     document.change_set(|setlist| {
         if let Some(song) = setlist.song_mut(name) {
             // The live edit's tempo is one the set takes.
@@ -243,11 +273,15 @@ pub(super) fn live_edit_lines(
             score: score_now(&document)?,
             responsiveness: file_format::LiveResponsivenessWords::ASAP,
             scene_map: &|old| Some(old),
-            track_map: &|old| Some(old.to_string()),
+            track_map: &Some,
         },
     );
     run(&mut player, &mut sender, &mut now, LIVE_EDIT_GAP_SECONDS);
-    document.add_scene(0, LIVE_EDIT_SCENE);
+    document.change_set(|setlist| {
+        if let Some(song) = setlist.song_mut(name) {
+            song.add_scene(0, LIVE_EDIT_SCENE);
+        }
+    });
     sender.lines.push("edit next_bar".to_string());
     player.update_score(
         &mut sender,
@@ -256,15 +290,15 @@ pub(super) fn live_edit_lines(
             score: score_now(&document)?,
             responsiveness: file_format::LiveResponsivenessWords::NEXT_BAR,
             scene_map: &|old| (old < scenes).then_some(old + 1),
-            track_map: &|old| Some(old.to_string()),
+            track_map: &Some,
         },
     );
     run(&mut player, &mut sender, &mut now, LIVE_EDIT_GAP_SECONDS);
     if tracks.len() > 1 {
-        let last = tracks[tracks.len() - 1].clone();
-        let _ = document.delete_named(SetSectionWords::TRACKS, &last);
+        let last = tracks[tracks.len() - 1];
+        document.delete_track(last);
         sender.lines.push("edit clip_restart".to_string());
-        let gone = |old: &str| (old != last).then(|| old.to_string());
+        let gone = |old: TrackId| (old != last).then_some(old);
         player.update_score(
             &mut sender,
             now,

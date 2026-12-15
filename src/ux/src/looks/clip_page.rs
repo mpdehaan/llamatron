@@ -8,6 +8,7 @@ use llamatron_core::editing::described::{HasSettings as _, SettingsTab};
 use llamatron_model::addresses::generator_address::GeneratorAddress;
 use llamatron_model::addresses::{ClipRef, GeneratorOwner};
 use llamatron_model::objects::clip::{self, ClipSlot};
+use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::scene::generators_tab;
 use llamatron_session::document::Document;
 use llamatron_strings::text::window::MSG_WINDOW_CLIP_CAPTION;
@@ -27,20 +28,16 @@ const PATTERN_LIST_CELLS: u32 = 40;
 /// A clip's page on the tab of a title, else on its Patterns tab; None where the song has no such clip.
 pub fn describe_clip_page(
     document: &Document,
-    scene: &str,
-    track: &str,
+    scene: SceneId,
+    track: TrackId,
     title: Option<&str>,
 ) -> Option<UiDetailsDescription> {
     let song = document.song();
-    let index = (0..song.scenes().len()).find(|index| song.scene_name(*index) == scene)?;
-    let held = ClipRef { scene: index, track: track.to_string() };
+    let index = song.scene_index(scene)?;
+    let held = ClipRef { scene: index, track };
     let patterns = clip_patterns(document, scene, track)?;
-    let own = |placed| UiSourcedTab {
-        placed,
-        rows: Box::new(held.clone()),
-        is_on: None,
-        is_group_start: false,
-    };
+    let own =
+        |placed| UiSourcedTab { placed, rows: Box::new(held), is_on: None, is_group_start: false };
     let list_tab =
         SettingsTab { label: labels::MSG_PATTERNS_LABEL, top: Vec::new(), columns: Vec::new() };
     let mut tabs = vec![UiSourcedTab { is_group_start: true, ..own(list_tab) }];
@@ -49,7 +46,7 @@ pub fn describe_clip_page(
         settings.top = vec![clip::NAME.id()];
     }
     tabs.extend(placed.into_iter().map(own));
-    let holder = GeneratorOwner::Clip(held.clone());
+    let holder = GeneratorOwner::Clip(held);
     for kind in holder.track_kind(song).built_in_kinds() {
         let address = GeneratorAddress::BuiltIn { holder: holder.clone(), kind };
         let Some(placed) = address.shown_tab(document.scope()) else { continue };
@@ -57,8 +54,11 @@ pub fn describe_clip_page(
         tabs.push(UiSourcedTab { placed, rows: Box::new(address), is_on, is_group_start: false });
     }
     tabs.push(own(generators_tab()));
-    let caption =
-        named(MSG_WINDOW_CLIP_CAPTION, &[(fill::SCENE, scene.into()), (fill::TRACK, track.into())]);
+    let words = [
+        (fill::SCENE, song.scene_name(index).into()),
+        (fill::TRACK, song.track_name(track).into()),
+    ];
+    let caption = named(MSG_WINDOW_CLIP_CAPTION, &words);
     let page = UiSourcedPage {
         stripe: UiPageStripe { color: UiPageColor::Arrange, caption },
         sides: None,
@@ -74,10 +74,9 @@ pub fn describe_clip_page(
 }
 
 /// The patterns a clip plays, in its list's order; None where the song has no such clip.
-fn clip_patterns(document: &Document, scene: &str, track: &str) -> Option<Vec<String>> {
+fn clip_patterns(document: &Document, scene: SceneId, track: TrackId) -> Option<Vec<String>> {
     let song = document.song();
-    let index = (0..song.scenes().len()).find(|index| song.scene_name(*index) == scene)?;
-    let held = ClipRef { scene: index, track: track.to_string() };
+    let held = ClipRef { scene: song.scene_index(scene)?, track };
     Some(held.clip_in(song)?.get(&clip::PATTERNS))
 }
 
@@ -90,13 +89,13 @@ pub fn jump_target(
     cursor: Option<&UiCursorPlace>,
 ) -> Option<UiPageAddress> {
     match (address, cursor) {
-        (UiPageAddress::Arrange, Some(UiCursorPlace::Clip { track, scene })) => {
+        (UiPageAddress::Arrange, Some(&UiCursorPlace::Clip { track, scene })) => {
             match clip_patterns(document, scene, track)?.as_slice() {
                 [only] => Some(UiPageAddress::pattern(only)),
-                _ => Some(UiPageAddress::Clip { track: track.clone(), scene: scene.clone() }),
+                _ => Some(UiPageAddress::Clip { track, scene }),
             }
         }
-        (UiPageAddress::Clip { track, scene }, _) => {
+        (&UiPageAddress::Clip { track, scene }, _) => {
             let patterns = clip_patterns(document, scene, track)?;
             let under = match cursor {
                 Some(UiCursorPlace::Row(name)) if patterns.contains(name) => Some(name),

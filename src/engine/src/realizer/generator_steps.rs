@@ -10,6 +10,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::{GeneratorKind, GeneratorRestart};
 use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
 use llamatron_model::objects::generators::{GeneratorSettings, RESTART};
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::{clip, scene, track};
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, names};
@@ -69,7 +70,7 @@ impl<'a> SongRealizer<'a> {
     pub(crate) fn generator_steps(
         &self,
         scene: &SceneRepeat<'a>,
-        track: &str,
+        track: TrackId,
     ) -> Rendered<Rc<Vec<GeneratorStep>>> {
         if let Some(kept) = self.clip_cache.generator_steps(scene.number, track) {
             return Ok(kept);
@@ -83,7 +84,7 @@ impl<'a> SongRealizer<'a> {
     fn read_generator_steps(
         &self,
         scene: &SceneRepeat<'a>,
-        track: &str,
+        track: TrackId,
     ) -> Rendered<Vec<GeneratorStep>> {
         let Some(clip_slot) = scene.scene.clip_slot(track) else {
             return Ok(Vec::new());
@@ -159,7 +160,7 @@ impl<'a> SongRealizer<'a> {
     fn earlier_state(
         &self,
         before: &[SceneRepeat<'a>],
-        track: &str,
+        track: TrackId,
         key: &GeneratorRunId,
     ) -> Rendered<EndState> {
         for written in before.iter().rev() {
@@ -189,7 +190,7 @@ impl<'a> SongRealizer<'a> {
     pub(crate) fn generator_step_seed(
         &self,
         scene: &SceneRepeat<'_>,
-        track: &str,
+        track: TrackId,
         index: i128,
     ) -> Rendered<Option<i128>> {
         let Some(seed) = self.seed else {

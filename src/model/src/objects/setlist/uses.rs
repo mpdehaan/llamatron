@@ -13,6 +13,7 @@ use super::Setlist;
 use crate::file::constants::file_format::SetSectionWords;
 use crate::objects::clip::{self, ClipSlot};
 use crate::objects::groove::choice::GrooveChoice;
+use crate::objects::ids::TrackId;
 use crate::objects::rename::step_kind;
 use crate::objects::scene::{self, Scene};
 use crate::objects::song::{self, Song};
@@ -64,7 +65,6 @@ fn track_mentions(track: &Track, section: &str, name: &str) -> bool {
 fn clip_mentions(clip: &ClipSlot, section: &str, name: &str) -> bool {
     match section {
         SetSectionWords::PATTERNS => clip.plays_pattern(name),
-        SetSectionWords::TRACKS => clip.own(&clip::GRAB_TRACK).as_deref() == Some(name),
         SetSectionWords::SCALES => clip.own(&clip::SCALE).as_deref() == Some(name),
         _ => {
             is_generator_section(section)
@@ -116,20 +116,20 @@ pub(crate) fn tracks_naming(setlist: &Setlist, section: &str, name: &str) -> Vec
         let Some(song) = setlist.song(song_name) else {
             continue;
         };
-        for (track_name, track) in song.tracks() {
+        for track in song.tracks() {
             if track_mentions(track, section, name) {
-                found.push((song_name.to_string(), track_name.clone()));
+                found.push((song_name.to_string(), track.name()));
             }
         }
     }
     found
 }
 
-pub fn tracks_naming_in(scene: &Scene, section: &str, name: &str) -> Vec<String> {
+pub fn tracks_naming_in(scene: &Scene, section: &str, name: &str) -> Vec<TrackId> {
     let mut tracks = Vec::new();
     for (track, clip) in scene.clip_slots() {
         if clip_mentions(clip, section, name) {
-            tracks.push(track.clone());
+            tracks.push(*track);
         }
     }
     tracks
@@ -139,7 +139,7 @@ pub fn clip_slots_naming<'a>(
     setlist: &'a Setlist,
     section: &str,
     name: &str,
-) -> Vec<(String, usize, &'a Scene, String)> {
+) -> Vec<(String, usize, &'a Scene, TrackId)> {
     let mut found = Vec::new();
     for song_name in setlist.song_names() {
         let Some(song) = setlist.song(song_name) else {
@@ -176,6 +176,7 @@ pub fn uses_of(setlist: &Setlist, section: &str, name: &str) -> Vec<String> {
     }
     for (song, number, scene, track) in clip_slots_naming(setlist, section, name) {
         let scene = scene_label(number, scene);
+        let track = setlist.song(&song).map(|held| held.track_name(track)).unwrap_or_default();
         uses.push(named(
             messages::MSG_USE_SONG_SCENE_TRACK,
             &[

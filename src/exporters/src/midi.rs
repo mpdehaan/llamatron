@@ -20,6 +20,7 @@ use llamatron_midi::{
 };
 use llamatron_model::constants::characters;
 use llamatron_model::file::constants::file_format;
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
@@ -479,7 +480,7 @@ pub fn clip_tree(grid: &ExportedSong, name: &str) -> Rendered<Vec<MidiExport>> {
     let mut files = Vec::new();
     for (row_number, row) in grid.rows.iter().enumerate() {
         for (track_number, column) in grid.columns.iter().enumerate() {
-            let Some(clip) = row.clip_of(&column.name) else {
+            let Some(clip) = row.clip_of(column.id) else {
                 continue;
             };
             let filename = named(
@@ -528,7 +529,7 @@ fn track_events(
 ) -> Rendered<Vec<MidiFileEvent>> {
     let mut events = Vec::new();
     for (row, start) in grid.rows.iter().zip(starts) {
-        if let Some(clip) = row.clip_of(&column.name) {
+        if let Some(clip) = row.clip_of(column.id) {
             events.extend(clip_events(clip, ticks(*start), keyswitches)?);
         }
     }
@@ -666,8 +667,8 @@ const CLIP_START_CONTROL: i64 = control::SCENE_STARTED as i64;
 
 /// A track's notes, clip starts and endings in seconds as an export lays the song out, or None where the song has no
 /// track of the name.
-pub fn timed_track(grid: &ExportedSong, track: &str) -> Rendered<Option<TimedTrack>> {
-    let Some(column) = grid.columns.iter().find(|column| column.name == track) else {
+pub fn timed_track(grid: &ExportedSong, track: TrackId) -> Rendered<Option<TimedTrack>> {
+    let Some(column) = grid.columns.iter().find(|column| column.id == track) else {
         return Ok(None);
     };
     let starts = file_row_starts(grid)?;
@@ -683,7 +684,7 @@ pub fn timed_track(grid: &ExportedSong, track: &str) -> Rendered<Option<TimedTra
         tempos: tempo_map.tempos(),
     };
     for (row, start) in grid.rows.iter().zip(&starts) {
-        if row.clip_of(&column.name).is_some() {
+        if row.clip_of(column.id).is_some() {
             timed.scene_starts.push(tempo_map.seconds(ticks(*start)));
         }
     }

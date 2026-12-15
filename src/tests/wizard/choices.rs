@@ -12,10 +12,12 @@ use llamatron_core::editing::plain::PlainValue;
 use llamatron_engine::realizer::TEST_SEED;
 use llamatron_math::Rational;
 use llamatron_model::objects::generators::musician::LOOSENESS;
+use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_model::values::scale::ScaleType;
 use llamatron_session::document::Document;
+use llamatron_session::testing::found::track_named;
 use llamatron_song_writing::chart::{Chart, SectionKind};
 use llamatron_song_writing::choices::section::ChosenSection;
 use llamatron_song_writing::choices::{member, WizardChoices, ARC, CONTRAST, SCALE};
@@ -106,7 +108,9 @@ fn a_player_left_out_has_no_clip_anywhere() {
     let track = choices.subgenre().players[left_out].track;
     let set = made_set(&choices);
     let song = set.song(SONG).expect("the song");
-    let clips = song.scenes().iter().filter(|scene| scene.clip_slot(track).is_some()).count();
+    let track = track_named(song, track);
+    let has_clip = |scene: &&Scene| track.is_some_and(|track| scene.clip_slot(track).is_some());
+    let clips = song.scenes().iter().filter(has_clip).count();
     assert_eq!(clips, 0);
 }
 

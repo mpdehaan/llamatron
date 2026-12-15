@@ -4,6 +4,8 @@
 //! How the things a set holds are named: a copy's name, a name nothing has yet, and the
 //! order names sort in. Names compare without regard to capitals and are kept as typed.
 
+use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::refused::Refused;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named, names};
 
@@ -73,6 +75,32 @@ pub fn name_refusal<S: AsRef<str>>(name: &str, most: usize, taken: &[S]) -> Opti
         ));
     }
     is_taken(name, taken).then(|| named(errors::ERR_NAME_IN_USE, &[(fill::NAME, name.into())]))
+}
+
+/// Why a track or a scene may not take a name typed, its name being only a comment that another may share: it is empty or
+/// too long; none for a name it may take, or for the name left out.
+pub(crate) fn comment_name_refused(name: &PlainValue) -> Option<Refused> {
+    let typed = name.choice_text()?;
+    let most = usize::try_from(MAX_NAME_LENGTH).unwrap_or_default();
+    let taken: [&str; 0] = [];
+    name_refusal(&typed, most, &taken).map(Refused::said)
+}
+
+/// The name a track or a scene is shown and chosen by, of the names of its kind in order: its own name, or, where another
+/// shares it, its name and its place among those sharing it in that order, counted from 1, as foo (2). It is not the
+/// thing's hidden id.
+pub fn display_name<S: AsRef<str>>(names: &[S], at: usize) -> String {
+    let Some(name) = names.get(at).map(AsRef::as_ref) else {
+        return String::new();
+    };
+    let sharing = |other: &S| same_name(name, other.as_ref());
+    let is_shared =
+        names.iter().enumerate().any(|(other_at, other)| other_at != at && sharing(other));
+    if !is_shared {
+        return name.to_string();
+    }
+    let place = names[..at].iter().filter(|other| sharing(other)).count() + 1;
+    named(names::MSG_DISPLAY_NAME, &[(fill::NAME, name.into()), (fill::NUMBER, place.into())])
 }
 
 /// A name not in use: the name wanted where it is free, else the duplicate's name counted up from it.

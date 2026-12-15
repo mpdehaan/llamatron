@@ -1,14 +1,12 @@
+generators:
+  - { name: zip, kind: arp }
+  - { name: Bounce, kind: arp }
+  - { name: climb, kind: drift }
+  - { name: alpha, kind: timing }
+
 songs:
   - name: song
+    tracks: []
+
     scenes:
-      - name: one
-        generators: [{ name: zip }]
-generators:
-  - name: zip
-    kind: arp
-  - name: Bounce
-    kind: arp
-  - name: climb
-    kind: drift
-  - name: alpha
-    kind: timing
+      - { id: 1, name: one, generators: [{ name: zip }] }

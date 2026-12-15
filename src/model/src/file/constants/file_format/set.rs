@@ -51,5 +51,5 @@ impl FileLayout {
     pub const KIND: &'static str = "kind";
     pub const GENERATORS: &'static str = "generators";
     pub const CLIPS: &'static str = "clips";
-    pub const TRACK: &'static str = "track";
+    pub const ID: &'static str = "id";
 }

@@ -9,11 +9,13 @@ mod set_page;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::track;
 use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_session::document::Document;
 use llamatron_session::input::key::Key;
 use llamatron_session::testing::fixtures;
+use llamatron_session::testing::found::{scene_named, track_named};
 use llamatron_strings::text::labels;
 use llamatron_strings::text::window::ActionTitle;
 
@@ -92,10 +94,10 @@ fn escape_on_arrange_does_nothing_and_asks_the_engine_for_nothing() {
 #[test]
 fn enter_on_a_tracks_header_puts_its_page_on_the_trail_and_escape_takes_it_off() {
     let mut window = test_window();
-    let track = "chords";
-    window.trail.top_mut().cursor = Some(UiCursorPlace::TrackHeader(track.to_string()));
+    let track = track_id(&window, TEST_TRACK);
+    window.trail.top_mut().cursor = Some(UiCursorPlace::TrackHeader(track));
     window.perform(key(Key::Enter));
-    assert_eq!(window.trail.top().address, UiPageAddress::Track { track: track.to_string() });
+    assert_eq!(window.trail.top().address, UiPageAddress::Track { track });
     window.perform(key(Key::Escape));
     assert_eq!(window.trail.top().address, UiPageAddress::Arrange);
 }
@@ -103,12 +105,12 @@ fn enter_on_a_tracks_header_puts_its_page_on_the_trail_and_escape_takes_it_off()
 #[test]
 fn escape_closes_one_page_and_back_to_arrange_every_page_over_arrange() {
     let mut window = test_window();
-    let track = "chords";
-    let scene = "intro";
-    let clip = UiPageAddress::Clip { track: track.to_string(), scene: scene.to_string() };
-    window.trail.open(UiPageAddress::Track { track: track.to_string() });
+    let track = track_id(&window, TEST_TRACK);
+    let scene = scene_id(&window, TEST_SCENE);
+    let clip = UiPageAddress::Clip { track, scene };
+    window.trail.open(UiPageAddress::Track { track });
     window.trail.open(clip.clone());
-    window.trail.open(UiPageAddress::Scene { scene: scene.to_string() });
+    window.trail.open(UiPageAddress::Scene { scene });
     window.perform(key(Key::Escape));
     assert_eq!(window.trail.top().address, clip);
     window.perform(choose(UiActionId::BackToArrange));
@@ -126,6 +128,16 @@ fn top_button(window: &mut UiWindow, action: UiActionId) -> Option<UiActionStand
     let bar = top_bar(window);
     let mut buttons = bar.arrange_buttons.iter().chain(&bar.buttons);
     buttons.find(|button| button.action == action).map(|button| button.standing)
+}
+
+/// The id of a track of the window's song, by the name a person sees it by.
+pub(super) fn track_id(window: &UiWindow, name: &str) -> TrackId {
+    track_named(window.session.document.song(), name).expect("the song has the track")
+}
+
+/// The id of a scene of the window's song, by the name a person sees it by.
+pub(super) fn scene_id(window: &UiWindow, name: &str) -> SceneId {
+    scene_named(window.session.document.song(), name).expect("the song has the scene")
 }
 
 /// A button pressed, or a menu item chosen.
@@ -297,13 +309,13 @@ fn space_plays_on_arrange_and_stops_while_something_plays() {
 #[test]
 fn back_to_arrange_is_the_top_bars_first_greyed_on_arrange_and_play_listens_on_a_clips_page() {
     let mut window = test_window();
-    let (track, scene) = ("chords", "intro");
+    let (track, scene) = (track_id(&window, TEST_TRACK), scene_id(&window, TEST_SCENE));
     let back = |window: &mut UiWindow| top_button(window, UiActionId::BackToArrange);
     assert_eq!(back(&mut window), Some(UiActionStanding::Greyed));
     assert_eq!(window.top_bar_actions().first(), Some(&UiActionId::BackToArrange));
-    window.trail.open(UiPageAddress::Track { track: track.to_string() });
+    window.trail.open(UiPageAddress::Track { track });
     assert_eq!(back(&mut window), Some(UiActionStanding::Applies));
-    window.trail.open(UiPageAddress::Clip { track: track.to_string(), scene: scene.to_string() });
+    window.trail.open(UiPageAddress::Clip { track, scene });
     assert_eq!(back(&mut window), Some(UiActionStanding::Applies));
     assert_eq!(top_button(&mut window, UiActionId::Listen), Some(UiActionStanding::Applies));
     assert_eq!(top_button(&mut window, UiActionId::Play), None);
@@ -312,7 +324,7 @@ fn back_to_arrange_is_the_top_bars_first_greyed_on_arrange_and_play_listens_on_a
 #[test]
 fn f1_opens_the_keys_list_and_escape_closes_it_before_the_page_under_it() {
     let mut window = test_window();
-    window.trail.open(UiPageAddress::Track { track: TEST_TRACK.to_string() });
+    window.trail.open(UiPageAddress::Track { track: track_id(&window, TEST_TRACK) });
     window.perform(key(Key::F1));
     assert!(window.has_subwindow());
     window.perform(key(Key::Escape));
@@ -340,7 +352,7 @@ fn the_keys_list_closes_every_way_from_every_area() {
         let openers = [key(Key::F1), keys_button()].into_iter().cycle();
         for (opener, closer) in openers.zip(closers.clone()) {
             let mut window = test_window();
-            window.trail.open(UiPageAddress::Track { track: TEST_TRACK.to_string() });
+            window.trail.open(UiPageAddress::Track { track: track_id(&window, TEST_TRACK) });
             window.perform(UiUserInput::Region(UiRegionClick { region }));
             window.perform(opener);
             assert!(window.has_subwindow(), "{region:?}");
@@ -590,7 +602,7 @@ fn space_on_a_scene_plays_the_song_from_it_lights_it_and_space_again_stops_it() 
     let stopped = window.lights();
     let lit = row_lights(row);
     assert!(lit.iter().all(|light| light_state(&window, *light) == Some(UiLightState::Stopped)));
-    window.trail.top_mut().cursor = Some(UiCursorPlace::SceneHeader(row.header.name.clone()));
+    window.trail.top_mut().cursor = Some(UiCursorPlace::SceneHeader(row.header.id));
     window.perform(key(Key::Space));
     assert!(!window.notice.is_refusal, "{}", window.notice.text);
     assert!(window.notice.text.is_empty(), "the strip says nothing of a scene started at once");
@@ -622,7 +634,7 @@ fn play_on_a_clip_plays_it_alone_and_silence_stops_it() {
         .zip(&row.cells)
         .find_map(|(header, cell)| Some((header, cell.clip.as_ref()?)))
         .expect("the first scene holds a clip");
-    let place = UiCursorPlace::Clip { track: header.name.clone(), scene: row.header.name.clone() };
+    let place = UiCursorPlace::Clip { track: header.id, scene: row.header.id };
     window.trail.top_mut().cursor = Some(place);
     window.perform(choose(UiActionId::Play));
     assert!(!window.notice.is_refusal, "{}", window.notice.text);
@@ -639,9 +651,8 @@ fn play_on_a_clip_plays_it_alone_and_silence_stops_it() {
 fn a_muted_track_and_a_soloed_track_light_so() {
     let mut document = fixtures::wizard_song(fixtures::arena_rock(), WIZARD_SEED);
     let song = document.current_song_name().to_string();
-    let tracks: Vec<String> =
-        document.song().track_names().into_iter().map(str::to_string).collect();
-    let (muted, soloed) = (&tracks[0], &tracks[1]);
+    let tracks = document.song().track_ids();
+    let (muted, soloed) = (tracks[0], tracks[1]);
     document.change_set(|setlist| {
         let held = setlist.song_mut(&song).expect("the current song");
         for (track, setting) in [(muted, &track::MUTE), (soloed, &track::SOLO)] {
@@ -654,8 +665,8 @@ fn a_muted_track_and_a_soloed_track_light_so() {
         panic!("the window opens on Arrange");
     };
     let light =
-        |name: &str| arrange.tracks().find(|track| track.name == name).map(|track| track.light);
-    let state = |name: &str| light(name).and_then(|light| light_state(&window, light));
+        |id: TrackId| arrange.tracks().find(|track| track.id == id).map(|track| track.light);
+    let state = |id: TrackId| light(id).and_then(|light| light_state(&window, light));
     assert_eq!(state(muted), Some(UiLightState::Muted));
     assert_eq!(state(soloed), Some(UiLightState::Soloed));
 }
@@ -665,11 +676,10 @@ fn a_muted_track_and_a_soloed_track_light_so() {
 fn play_where_nothing_can_play_is_refused_in_the_status() {
     let mut document = fixtures::empty_set();
     let song = document.current_song_name().to_string();
-    let tracks: Vec<String> =
-        document.song().track_names().into_iter().map(str::to_string).collect();
+    let tracks = document.song().track_ids();
     document.change_set(|setlist| {
         let held = setlist.song_mut(&song).expect("the current song");
-        for track in &tracks {
+        for track in tracks {
             held.remove_track(track);
         }
     });
@@ -886,12 +896,11 @@ fn page_buttons(window: &mut UiWindow) -> Vec<UiActionId> {
 fn listen_and_stop_stand_under_every_page_listened_to_and_listen_and_stop() {
     let mut window = test_window();
     let song = window.session.document.song();
-    let tracks: Vec<String> = song.track_names().into_iter().map(str::to_string).collect();
+    let tracks = song.track_ids();
     let mut clips = Vec::new();
-    for (index, held) in song.scenes().iter().enumerate() {
-        let scene = song.scene_name(index);
-        for track in tracks.iter().filter(|track| held.clip_slot(track).is_some()) {
-            clips.push(UiPageAddress::Clip { track: track.clone(), scene: scene.clone() });
+    for held in song.scenes() {
+        for track in tracks.iter().filter(|track| held.clip_slot(**track).is_some()) {
+            clips.push(UiPageAddress::Clip { track: *track, scene: held.id() });
         }
     }
     let patterns = window.session.document.names_of(SetSectionWords::PATTERNS);
@@ -900,7 +909,7 @@ fn listen_and_stop_stand_under_every_page_listened_to_and_listen_and_stop() {
     let scales = window.session.document.names_of(SetSectionWords::SCALES);
     let scales =
         scales.into_iter().map(|name| UiPageAddress::Item { mode: UiModeId::Scales, name });
-    let sides = tracks.iter().map(|track| UiPageAddress::Track { track: track.clone() });
+    let sides = tracks.iter().map(|track| UiPageAddress::Track { track: *track });
     let mut walked = 0;
     for address in clips.into_iter().chain(patterns).chain(scales).chain(sides) {
         window.show_arrange();
@@ -1107,7 +1116,7 @@ fn down_from_a_pages_last_row_reaches_its_buttons_and_enter_presses_them() {
     let mut window = test_window();
     let scale = window.session.document.names_of(SetSectionWords::SCALES).remove(0);
     let scale = UiPageAddress::Item { mode: UiModeId::Scales, name: scale };
-    let side = UiPageAddress::Track { track: TEST_TRACK.to_string() };
+    let side = UiPageAddress::Track { track: track_id(&window, TEST_TRACK) };
     for address in [scale, side] {
         window.show_arrange();
         assert!(window.open(address.clone()), "{address:?} opens");
@@ -1147,7 +1156,7 @@ fn down_from_a_pages_last_row_reaches_its_buttons_and_enter_presses_them() {
 #[test]
 fn every_tab_of_either_side_of_a_tracks_page_takes_the_lines_of_its_tallest() {
     let mut window = test_window();
-    assert!(window.open(UiPageAddress::Track { track: TEST_TRACK.to_string() }));
+    assert!(window.open(UiPageAddress::Track { track: track_id(&window, TEST_TRACK) }));
     for side in [labels::MSG_TRACK_SIDE, labels::MSG_INSTRUMENT_SIDE] {
         window.trail.top_mut().tab = Some(side.to_string());
         let page = shown_details(&mut window).expect("the side");
@@ -1269,10 +1278,10 @@ fn enter_on_the_more_generators_add_row(
 /// on its row, and undo takes it out again. On a set of no generators, ENTER there is refused in the status.
 #[test]
 fn a_more_generators_tab_lists_a_generator_chosen_from_its_last_row() {
-    let track = UiPageAddress::Track { track: TEST_TRACK.to_string() };
-    let scene = UiPageAddress::Scene { scene: TEST_SCENE.to_string() };
-    let clip = UiPageAddress::Clip { track: TEST_TRACK.to_string(), scene: TEST_SCENE.to_string() };
     let mut window = test_window();
+    let (track, scene) = (track_id(&window, TEST_TRACK), scene_id(&window, TEST_SCENE));
+    let clip = UiPageAddress::Clip { track, scene };
+    let (track, scene) = (UiPageAddress::Track { track }, UiPageAddress::Scene { scene });
     enter_on_the_more_generators_add_row(&mut window, &track);
     assert!(!window.has_picker_dialog() && window.notice.is_refusal, "no generators: refused");
     let path = std::path::Path::new(TEST_SET);
@@ -1300,7 +1309,10 @@ fn a_more_generators_tab_lists_a_generator_chosen_from_its_last_row() {
 #[test]
 fn a_clips_patterns_stand_in_a_box_wide_enough_for_a_long_name() {
     let mut window = test_window();
-    let clip = UiPageAddress::Clip { track: TEST_TRACK.to_string(), scene: TEST_SCENE.to_string() };
+    let clip = UiPageAddress::Clip {
+        track: track_id(&window, TEST_TRACK),
+        scene: scene_id(&window, TEST_SCENE),
+    };
     assert!(window.open(clip));
     window.trail.top_mut().tab = Some(labels::MSG_PATTERNS_LABEL.to_string());
     let list = shown_details(&mut window).and_then(|page| page.list).expect("the clip's patterns");
@@ -1316,7 +1328,7 @@ fn a_clips_patterns_stand_in_a_box_wide_enough_for_a_long_name() {
 #[test]
 fn the_mod_matrixs_polarity_column_is_headed_polarity() {
     let mut window = test_window();
-    assert!(window.open(UiPageAddress::Track { track: TEST_TRACK.to_string() }));
+    assert!(window.open(UiPageAddress::Track { track: track_id(&window, TEST_TRACK) }));
     window.trail.top_mut().tab = Some(llamatron_strings::synths::MSG_MATRIX_TAB.to_string());
     let page = shown_details(&mut window).expect("the Instrument side");
     let columns = page.table.iter().flat_map(|table| &table.columns);

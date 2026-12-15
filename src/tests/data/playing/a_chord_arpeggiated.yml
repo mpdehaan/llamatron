@@ -19,15 +19,14 @@ songs:
     scale: C Major
 
     tracks:
-      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 1 } }
+      - { id: 1, name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 1 } }
 
     scenes:
-      - name: plain
-        clips:
-          - { track: lead, pattern: chord }
-      - name: arpeggiated
-        clips:
-          - { track: lead, pattern: chord, built_in: { arp: { enabled: true, step: 1/8, order: up } } }
-      - name: arpeggiated again
-        clips:
-          - { track: lead, pattern: chord, built_in: { arp: { enabled: true, step: 1/8, order: up } } }
+      - { id: 1, name: plain }
+      - { id: 2, name: arpeggiated }
+      - { id: 3, name: arpeggiated again }
+
+    clips:
+      - [1, 1, { pattern: chord }]
+      - [2, 1, { pattern: chord, built_in: { arp: { enabled: true, step: 1/8, order: up } } }]
+      - [3, 1, { pattern: chord, built_in: { arp: { enabled: true, step: 1/8, order: up } } }]

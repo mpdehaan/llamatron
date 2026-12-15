@@ -19,6 +19,7 @@ use llamatron_model::objects::song::constants::genres::{
 };
 use llamatron_session::document::Document;
 use llamatron_session::testing::fixtures::{arena_rock, wizard_song};
+use llamatron_session::testing::found::track_named;
 use llamatron_session::testing::test_names::MADE_BY_THE_WIZARD;
 use llamatron_song_writing::chart::Chart;
 use llamatron_song_writing::choices::WizardChoices;
@@ -108,7 +109,8 @@ fn two_made_songs_in_one_set_save_and_open_again() {
 #[cfg(test)]
 fn timing_amount(subgenre: &'static Subgenre, track: &str, part: TimingPart) -> Option<i64> {
     let made = wizard_song(subgenre, SEEDS[0]);
-    made.song().track(track)?.built_in(TIMING)?.own(part.percent()?)
+    let song = made.song();
+    song.track(track_named(song, track)?)?.built_in(TIMING)?.own(part.percent()?)
 }
 
 #[test]

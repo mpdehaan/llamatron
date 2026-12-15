@@ -29,7 +29,7 @@ llamatron-midi = { path = "../midi" }
 llamatron-math = { path = "../math" }
 llamatron-core = { path = "../core" }
 llamatron-strings = { path = "../strings" }
-llamatron-model = { path = "../model" }
+llamatron-model = { path = "../model", features = ["testing"] }
 llamatron-engine = { path = "../engine" }
 llamatron-exporters = { path = "../exporters" }
 llamatron-backend = { path = "../backend", features = ["testing"] }

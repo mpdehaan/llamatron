@@ -5,6 +5,7 @@
 //! taken away, its number in the lane the cursor steps stepped or typed, its accent flipped, and its chance cleared.
 
 use llamatron_core::editing::typed::WholeRange;
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::listened_instrument::{
     listened_instrument, ListenInstrument,
 };
@@ -79,13 +80,13 @@ impl PatternPage<'_> {
 
 impl PatternPage<'_> {
     /// The track whose instrument plays the pattern, where the current song has one.
-    pub fn kit_track(&self) -> Option<String> {
+    pub fn kit_track(&self) -> Option<TrackId> {
         let ListenInstrument::Held(key) =
             listened_instrument(self.document.scope(), self.name, self.opened_track)
         else {
             return None;
         };
-        InstrumentOwner::of_key(&key).map(|held| held.track.to_string())
+        InstrumentOwner::of_key(&key).map(|held| held.track)
     }
 }
 

@@ -13,6 +13,7 @@ use llamatron_synthesis::synth::oscillators::kit::Kit;
 use llamatron_synthesis::synth::sound::settings;
 
 use crate::addresses::scope::ReadScope;
+use crate::objects::ids::TrackId;
 use crate::objects::instrument::listened_instrument::{listened_instrument, ListenInstrument};
 use crate::objects::instrument::{Instrument, SOUND};
 
@@ -52,7 +53,7 @@ fn mechadrum_rows(instrument: Option<&Instrument>) -> Vec<KitRow> {
 
 /// The voices of a kit pattern's instrument, General MIDI's drums for one that is not a built-in kit, and after them the
 /// sounds that the pattern hits and the instrument has no voice for.
-pub fn kit_rows(scope: ReadScope<'_>, pattern: &str, opened_track: Option<&str>) -> Vec<KitRow> {
+pub fn kit_rows(scope: ReadScope<'_>, pattern: &str, opened_track: Option<TrackId>) -> Vec<KitRow> {
     let setlist = scope.setlist();
     let instrument = match listened_instrument(scope, pattern, opened_track) {
         ListenInstrument::Held(key) => setlist.instrument(&key),

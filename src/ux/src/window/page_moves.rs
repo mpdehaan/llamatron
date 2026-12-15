@@ -98,14 +98,10 @@ pub fn adding(place: &UiCursorPlace) -> Option<UiPageMove> {
 fn opened(arrange: &UiArrangeDescription, place: &UiCursorPlace) -> UiPageMove {
     match place {
         UiCursorPlace::Corner => UiPageMove::Act(place.clone(), UiActionId::SongSettings),
-        UiCursorPlace::TrackHeader(track) => {
-            UiPageMove::Open(UiPageAddress::Track { track: track.clone() })
-        }
-        UiCursorPlace::SceneHeader(scene) => {
-            UiPageMove::Open(UiPageAddress::Scene { scene: scene.clone() })
-        }
-        UiCursorPlace::Clip { track, scene } if arrange.clip_at(track, scene).is_some() => {
-            UiPageMove::Open(UiPageAddress::Clip { track: track.clone(), scene: scene.clone() })
+        &UiCursorPlace::TrackHeader(track) => UiPageMove::Open(UiPageAddress::Track { track }),
+        &UiCursorPlace::SceneHeader(scene) => UiPageMove::Open(UiPageAddress::Scene { scene }),
+        &UiCursorPlace::Clip { track, scene } if arrange.clip_at(track, scene).is_some() => {
+            UiPageMove::Open(UiPageAddress::Clip { track, scene })
         }
         UiCursorPlace::Clip { .. } => UiPageMove::Act(place.clone(), UiActionId::AddClip),
         _ => adding(place).unwrap_or(UiPageMove::Nothing),

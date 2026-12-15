@@ -18,12 +18,12 @@ songs:
     scale: C Major
 
     tracks:
-      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 1 } }
+      - { id: 1, name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 1 } }
 
     scenes:
-      - name: first
-        clips:
-          - { track: lead, pattern: up }
-      - name: again
-        clips:
-          - { track: lead, pattern: up }
+      - { id: 1, name: first }
+      - { id: 2, name: again }
+
+    clips:
+      - [1, 1, { pattern: up }]
+      - [2, 1, { pattern: up }]

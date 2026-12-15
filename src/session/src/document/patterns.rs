@@ -6,6 +6,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::previews::preview_instrument;
 use llamatron_model::objects::naming::{unique_name, MAX_NAME_LENGTH};
 use llamatron_model::objects::pattern::{Pattern, GROUP};
@@ -44,10 +45,10 @@ impl Document {
         Ok(())
     }
 
-    pub fn give_own_patterns(&mut self, clips: &[(usize, String)]) -> Result<(), String> {
+    pub fn give_own_patterns(&mut self, clips: &[(usize, TrackId)]) -> Result<(), String> {
         let mut copies: Vec<(String, String)> = Vec::new();
         for (index, track) in clips {
-            let Some(clip) = self.clip(*index, track) else {
+            let Some(clip) = self.clip(*index, *track) else {
                 continue;
             };
             for name in clip.get(&clip::PATTERNS) {
@@ -58,7 +59,7 @@ impl Document {
             }
         }
         for (index, track) in clips {
-            let Some(mut clip) = self.clip(*index, track) else {
+            let Some(mut clip) = self.clip(*index, *track) else {
                 continue;
             };
             let renamed = |name: &str| {
@@ -68,7 +69,7 @@ impl Document {
                     .map_or(name.to_string(), |(_, new)| new.clone())
             };
             clip.play_renamed_patterns(&renamed).map_err(ValueError::into_message)?;
-            self.put_clip(*index, track, clip)?;
+            self.put_clip(*index, *track, clip)?;
         }
         Ok(())
     }

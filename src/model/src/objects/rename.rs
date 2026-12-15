@@ -10,16 +10,7 @@ use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::value_error::ValueError;
 
-use crate::kinds::checked::CheckedDataKind;
-use crate::objects::generators::constants::generators;
 use crate::objects::generators::registry::GENERATOR_REGISTRY;
-
-/// The settings that name a track, by the generator's kind, as a built-in generator's data holds them.
-const TRACK_NAMING_SETTINGS: [(&str, &[&str]); 3] = [
-    (generators::ACCOMPANIMENT, &[generators::CHORDS_FROM]),
-    (generators::CHORDS, &[generators::CHORDS_FROM]),
-    (generators::MUSICIAN, &[generators::CHORDS_FROM, generators::TUNE_FROM]),
-];
 
 /// An item renamed: its section, and its old and new names.
 #[derive(Clone, Copy, Debug)]
@@ -57,21 +48,6 @@ impl Rename<'_> {
         object.change(setting, |value| value.renamed(self))
     }
 
-    /// Renames a value of a built-in generator's data where it is the old name, or each of a list's items that is.
-    fn follow_in_value(&self, value: &mut Data) {
-        match value {
-            Data::Text(text) if text == self.old => *text = self.new.to_string(),
-            Data::List(items) => {
-                for item in items.iter_mut() {
-                    if item.as_str() == Some(self.old) {
-                        *item = Data::text(self.new);
-                    }
-                }
-            }
-            _ => {}
-        }
-    }
-
     /// Renames a step of the generators' order, a mapping of a kind to a name.
     pub(crate) fn follow_in_step(&self, step: &mut Data, kind: &str) {
         let Data::Map(pairs) = step else {
@@ -82,43 +58,6 @@ impl Rename<'_> {
                 *name = Data::text(self.new);
             }
         }
-    }
-
-    /// Follows the rename of a track through a built-in generator's settings that name a track, by its kind.
-    fn follow_in_generator(&self, kind: &str, settings: &mut Data) {
-        let Some((_, names)) = TRACK_NAMING_SETTINGS.iter().find(|(each, _)| *each == kind) else {
-            return;
-        };
-        let Data::Map(pairs) = settings else {
-            return;
-        };
-        for (key, value) in pairs.iter_mut() {
-            if key.as_str().is_some_and(|key| names.contains(&key)) {
-                self.follow_in_value(value);
-            }
-        }
-    }
-
-    /// Follows the rename of a track through a track's or a clip's built-in generators.
-    pub(crate) fn follow_in_built_ins<O: HasSettings>(
-        &self,
-        object: &mut O,
-        built_ins: &Setting<CheckedDataKind>,
-    ) -> Result<(), ValueError> {
-        object.change(built_ins, |built_ins| self.built_ins_renamed(built_ins))
-    }
-
-    /// Built-in generators' data, each setting naming the track renamed changed to its new name.
-    fn built_ins_renamed(&self, mut built_ins: Data) -> Data {
-        let Data::Map(kinds) = &mut built_ins else {
-            return built_ins;
-        };
-        for (kind, settings) in kinds.iter_mut() {
-            if let Some(kind) = kind.as_str() {
-                self.follow_in_generator(kind, settings);
-            }
-        }
-        built_ins
     }
 }
 

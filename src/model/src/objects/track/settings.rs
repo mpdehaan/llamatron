@@ -13,6 +13,7 @@ use llamatron_core::editing::format::Format;
 use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::optional_list::OptionalListKind;
+use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::picker::ResetChoice;
 use llamatron_core::editing::plain::PlainValue;
@@ -30,7 +31,9 @@ use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::fluidsynth_tracks::fluidsynth_full;
 use crate::objects::generators::registry::listed_generators;
 use crate::objects::groove::choice::GrooveChoice;
+use crate::objects::ids::TrackId;
 use crate::objects::instrument::Instrument;
+use crate::objects::naming::comment_name_refused;
 use crate::objects::row_choices::groove_or_off_choices;
 use crate::objects::scene;
 use crate::objects::setlist::Setlist;
@@ -63,6 +66,10 @@ fn unmute_refusal(track: &Track, around: &TrackContext<'_>, muted: &PlainValue) 
         .then(|| Refused::said(fluidsynth_full(errors::ERR_FLUIDSYNTH_TRACKS_FULL)))
 }
 
+/// The track's name, which is only a comment: another track may have the same one.
+pub static NAME: Setting<TypedTextKind> =
+    Setting::optional(TrackWords::NAME, labels::MSG_NAME_LABEL, TypedTextKind)
+        .error_text(errors::ERR_NAME_NOT_TEXT);
 pub static MUTE: Setting<FlagKind> =
     Setting::new(TrackWords::MUTE, labels::MSG_MUTE_LABEL, FlagKind)
         .defaulting_to(false)
@@ -166,7 +173,7 @@ impl HasSettings for Track {
 impl<'a> HasLayout<TrackContext<'a>> for Track {
     /// A track of these settings and no instrument, as a track's settings alone are worked out on.
     fn of(settings: Settings) -> Track {
-        Track { settings, instrument: Instrument::off() }
+        Track { id: TrackId::default(), settings, instrument: Instrument::off() }
     }
 
     /// The track's settings in the file's order, and its page's Settings tab.
@@ -183,6 +190,7 @@ impl<'a> HasLayout<TrackContext<'a>> for Track {
         let lanes: Vec<_> = (0..CC_LANES).map(cc_lane).collect();
         let lane_ids = lanes.iter().map(ObjectSetting::id).collect();
         let mut entries = vec![
+            ObjectSetting::of(&NAME).refusing(|_, _, name| comment_name_refused(name)),
             ObjectSetting::of(&TRACK_TYPE).locked(type_lock),
             ObjectSetting::of(&MUTE).refusing(unmute_refusal),
             ObjectSetting::of(&SOLO),

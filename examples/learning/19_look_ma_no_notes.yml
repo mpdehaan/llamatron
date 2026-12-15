@@ -136,63 +136,58 @@ songs:
       AD: { slots: [0, 2, 4, 5, 4, 2, 4, 2, 0, 2, 0] }
 
     tracks:
-      - { name: organ, instrument: { sound_engine: fluidsynth, gm_sound: 17 } }
-      - { name: bass, transpose: -7, instrument: { sound_engine: fluidsynth, gm_sound: 34 } }
-      - { name: piano, instrument: { sound_engine: fluidsynth, gm_sound: 1 } }
-      - { name: lead, transpose: 7, instrument: { sound_engine: fluidsynth, gm_sound: 53 } }
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
-      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: hats, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { id: 1, name: organ, instrument: { sound_engine: fluidsynth, gm_sound: 17 } }
+      - { id: 2, name: bass, transpose: -7, instrument: { sound_engine: fluidsynth, gm_sound: 34 } }
+      - { id: 3, name: piano, instrument: { sound_engine: fluidsynth, gm_sound: 1 } }
+      - { id: 4, name: lead, transpose: 7, instrument: { sound_engine: fluidsynth, gm_sound: 53 } }
+      - { id: 5, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { id: 6, name: snare, track_type: drum, instrument: { sound_engine: other_track, track: 5 } }
+      - { id: 7, name: hats, track_type: drum, instrument: { sound_engine: other_track, track: 5 } }
 
     scenes:
-      - name: intro
-        clips:
-          - { track: organ, pattern: harmony, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1] } } }
-          - { track: bass, pattern: bass, loop: true, grab_track: organ }
-          - { track: piano, pattern: piano, loop: true, grab_track: organ }
-      - name: "verse, the lead from a draw"
-        clips:
-          - { track: organ, pattern: harmony, repeat: 12, built_in: { chords: { enabled: true, mode: progression, chords: [1, 4, 1, 5] } } }
-          - { track: bass, pattern: bass, loop: true, grab_track: organ }
-          - { track: piano, pattern: piano, loop: true, grab_track: organ }
-          - { track: lead, pattern: lead from a draw, loop: true, grab_track: organ }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hats, pattern: hats, loop: true }
-      - name: chorus
-        clips:
-          - { track: organ, pattern: harmony, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1] } } }
-          - { track: bass, pattern: bass, loop: true, grab_track: organ }
-          - { track: piano, pattern: piano, loop: true, grab_track: organ }
-          - { track: lead, pattern: lead from a draw, loop: true, grab_track: organ }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hats, pattern: hats, loop: true }
-      - name: "verse, the lead from the arpeggiator"
-        clips:
-          - { track: organ, pattern: harmony, repeat: 12, built_in: { chords: { enabled: true, mode: progression, chords: [1, 4, 1, 5] } } }
-          - { track: bass, pattern: bass, loop: true, grab_track: organ }
-          - { track: piano, pattern: piano, loop: true, grab_track: organ }
-          - { track: lead, pattern: lead for the arpeggiator, loop: true, grab_track: organ, built_in: { arp: { enabled: true, step: 1/16, order: up, octave_range: 2 } } }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hats, pattern: hats, loop: true }
-      - name: "turnaround, the lead from ratchets"
-        clips:
-          - { track: organ, pattern: harmony turnaround, repeat: 2, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 1, 5] } } }
-          - { track: bass, pattern: bass, loop: true, grab_track: organ }
-          - { track: piano, pattern: piano turnaround, loop: true, grab_track: organ }
-          - { track: lead, pattern: lead from ratchets, loop: true, grab_track: organ }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hats, pattern: hats, loop: true }
-      - name: "last chorus, up a half step"
-        scale: A Major
-        clips:
-          - { track: organ, pattern: harmony, repeat: 12, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1] } } }
-          - { track: bass, pattern: bass, loop: true, grab_track: organ }
-          - { track: piano, pattern: piano, loop: true, grab_track: organ }
-          - { track: lead, pattern: lead from a draw, loop: true, grab_track: organ }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hats, pattern: hats, loop: true }
+      - { id: 1, name: intro }
+      - { id: 2, name: "verse, the lead from a draw" }
+      - { id: 3, name: chorus }
+      - { id: 4, name: "verse, the lead from the arpeggiator" }
+      - { id: 5, name: "turnaround, the lead from ratchets" }
+      - { id: 6, name: "last chorus, up a half step", scale: A Major }
+
+    clips:
+      - [1, 1, { pattern: harmony, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1] } } }]
+      - [1, 2, { pattern: bass, loop: true, grab_track: 1 }]
+      - [1, 3, { pattern: piano, loop: true, grab_track: 1 }]
+      - [2, 1, { pattern: harmony, repeat: 12, built_in: { chords: { enabled: true, mode: progression, chords: [1, 4, 1, 5] } } }]
+      - [2, 2, { pattern: bass, loop: true, grab_track: 1 }]
+      - [2, 3, { pattern: piano, loop: true, grab_track: 1 }]
+      - [2, 4, { pattern: lead from a draw, loop: true, grab_track: 1 }]
+      - [2, 5, { pattern: kick, loop: true }]
+      - [2, 6, { pattern: snare, loop: true }]
+      - [2, 7, { pattern: hats, loop: true }]
+      - [3, 1, { pattern: harmony, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1] } } }]
+      - [3, 2, { pattern: bass, loop: true, grab_track: 1 }]
+      - [3, 3, { pattern: piano, loop: true, grab_track: 1 }]
+      - [3, 4, { pattern: lead from a draw, loop: true, grab_track: 1 }]
+      - [3, 5, { pattern: kick, loop: true }]
+      - [3, 6, { pattern: snare, loop: true }]
+      - [3, 7, { pattern: hats, loop: true }]
+      - [4, 1, { pattern: harmony, repeat: 12, built_in: { chords: { enabled: true, mode: progression, chords: [1, 4, 1, 5] } } }]
+      - [4, 2, { pattern: bass, loop: true, grab_track: 1 }]
+      - [4, 3, { pattern: piano, loop: true, grab_track: 1 }]
+      - [4, 4, { pattern: lead for the arpeggiator, loop: true, grab_track: 1, built_in: { arp: { enabled: true, step: 1/16, order: up, octave_range: 2 } } }]
+      - [4, 5, { pattern: kick, loop: true }]
+      - [4, 6, { pattern: snare, loop: true }]
+      - [4, 7, { pattern: hats, loop: true }]
+      - [5, 1, { pattern: harmony turnaround, repeat: 2, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 1, 5] } } }]
+      - [5, 2, { pattern: bass, loop: true, grab_track: 1 }]
+      - [5, 3, { pattern: piano turnaround, loop: true, grab_track: 1 }]
+      - [5, 4, { pattern: lead from ratchets, loop: true, grab_track: 1 }]
+      - [5, 5, { pattern: kick, loop: true }]
+      - [5, 6, { pattern: snare, loop: true }]
+      - [5, 7, { pattern: hats, loop: true }]
+      - [6, 1, { pattern: harmony, repeat: 12, built_in: { chords: { enabled: true, mode: progression, chords: [6, 2, 5, 1] } } }]
+      - [6, 2, { pattern: bass, loop: true, grab_track: 1 }]
+      - [6, 3, { pattern: piano, loop: true, grab_track: 1 }]
+      - [6, 4, { pattern: lead from a draw, loop: true, grab_track: 1 }]
+      - [6, 5, { pattern: kick, loop: true }]
+      - [6, 6, { pattern: snare, loop: true }]
+      - [6, 7, { pattern: hats, loop: true }]

@@ -10,11 +10,12 @@ songs:
     scale: C Major
 
     tracks:
-      - { name: left, solo: true, instrument: { sound_engine: fluidsynth, gm_sound: 1, pan: 20 } }
-      - { name: middle, instrument: { sound_engine: fluidsynth, gm_sound: 1 } }
+      - { id: 1, name: left, solo: true, instrument: { sound_engine: fluidsynth, gm_sound: 1, pan: 20 } }
+      - { id: 2, name: middle, instrument: { sound_engine: fluidsynth, gm_sound: 1 } }
 
     scenes:
-      - name: one
-        clips:
-          - { track: left, pattern: tune }
-          - { track: middle, pattern: tune }
+      - { id: 1, name: one }
+
+    clips:
+      - [1, 1, { pattern: tune }]
+      - [1, 2, { pattern: tune }]

@@ -19,7 +19,7 @@ use llamatron_model::objects::track::{HIGHEST_OCTAVE, LOWEST_OCTAVE};
 use llamatron_synthesis::constants::file_format::MECHADRUM_SOUNDS;
 use llamatron_synthesis::constants::spec::{KIT_VOICES, OSCILLATORS};
 use llamatron_synthesis::synth::oscillators::kit;
-use llamatron_tests::{set_text, test_names};
+use llamatron_tests::{set_text, test_names, track_id};
 
 /// The track of instrument_used_from_a_user.yml that plays the instrument of a track that plays another's.
 const BORROWER: &str = "answer track";
@@ -97,7 +97,7 @@ fn a_kit_with_too_few_voices_opens_with_its_missing_slots_filled() {
     let setlist = opened("kit_voices_short.yml");
     let drums = "drums";
     let song = setlist.song(drums).expect("the song");
-    let track = song.track(drums).expect("the track");
+    let track = song.track(track_id(song, drums)).expect("the track");
     let sound = song.instrument_of(track).and_then(|kit| kit.own(&SOUND)).expect("the kit's sound");
     let sound = sound.to_data();
     let voices = sound
@@ -115,7 +115,8 @@ fn a_kit_with_too_few_voices_opens_with_its_missing_slots_filled() {
 #[test]
 fn a_tracks_crossed_octaves_both_open_at_their_defaults() {
     let setlist = opened("track_octaves_backwards.yml");
-    let lead = song_of(&setlist).track(test_names::LEAD).expect("the track");
+    let song = song_of(&setlist);
+    let lead = song.track(track_id(song, test_names::LEAD)).expect("the track");
     assert_eq!((lead.own(&LOWEST_OCTAVE), lead.own(&HIGHEST_OCTAVE)), (None, None));
 }
 
@@ -147,8 +148,8 @@ fn a_tied_step_with_a_note_opens_as_a_rest() {
 fn a_morph_that_cannot_play_opens_at_its_defaults_and_one_without_its_style_plays_from_the_left() {
     let clip_of = |file: &str| {
         let setlist = opened(file);
-        let scene = &song_of(&setlist).scenes()[0];
-        scene.clip_slot(test_names::LEAD).expect("the clip").clone()
+        let song = song_of(&setlist);
+        song.scenes()[0].clip_slot(track_id(song, test_names::LEAD)).expect("the clip").clone()
     };
     let too_soon = clip_of("morph_with_one_repeat.yml");
     assert_eq!(too_soon.own(&MORPH_TO), None);
@@ -171,7 +172,8 @@ fn a_draw_slot_past_its_values_opens_at_the_nearest() {
 #[test]
 fn a_track_borrowing_from_a_borrower_opens_playing_no_instrument() {
     let setlist = opened("instrument_used_from_a_user.yml");
-    let answer = song_of(&setlist).track(BORROWER).expect("the track");
+    let song = song_of(&setlist);
+    let answer = song.track(track_id(song, BORROWER)).expect("the track");
     assert_eq!(answer.own_instrument().get(&SOUND_ENGINE), SoundEngine::Off);
 }
 

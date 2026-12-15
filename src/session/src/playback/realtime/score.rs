@@ -19,6 +19,7 @@ use llamatron_engine::registers::DrawPlaces;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::FollowActionWords;
 use llamatron_model::objects::clip;
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::scene::{self, Scene};
 use llamatron_model::objects::setlist::{self, Setlist};
 use llamatron_model::objects::song::{self, Song};
@@ -58,18 +59,18 @@ pub(crate) struct Replay<'t> {
 /// What the player knows about a song: each scene's length and launch settings, and each clip's events from its
 /// scene's start.
 pub struct PlayableSong {
-    tracks: Vec<String>,
+    tracks: Vec<TrackId>,
     scene_seconds: Vec<f64>,
     scene_starts: Vec<f64>,
     rows: Vec<Vec<PlayableSceneRepeat>>,
-    events: HashMap<(usize, String), Vec<TimelineEvent>>,
-    loops: HashMap<(usize, String), bool>,
-    follow_actions: HashMap<(usize, String), String>,
+    events: HashMap<(usize, TrackId), Vec<TimelineEvent>>,
+    loops: HashMap<(usize, TrackId), bool>,
+    follow_actions: HashMap<(usize, TrackId), String>,
     launches_together: Vec<bool>,
-    repeats: HashMap<(usize, String), Option<i64>>,
-    clip_seconds: HashMap<(usize, usize, String), f64>,
+    repeats: HashMap<(usize, TrackId), Option<i64>>,
+    clip_seconds: HashMap<(usize, usize, TrackId), f64>,
     bar: f64,
-    routes: Vec<(String, TrackOutput)>,
+    routes: Vec<(TrackId, TrackOutput)>,
     /// Each scene's moments a draw drew, in seconds from the scene's start, with where every draw then stood.
     draw_lights: Vec<Vec<(f64, DrawPlaces)>>,
     /// What a clip does when it ends where it says nothing: the set's default.
@@ -89,12 +90,12 @@ impl PlayableSong {
     pub fn new(
         setlist: &Setlist,
         song: &Song,
-        routes: &[(String, TrackOutput)],
+        routes: &[(TrackId, TrackOutput)],
         seed: Option<i64>,
     ) -> Rendered<PlayableSong> {
         let realizer = SongRealizer::new(setlist, song, seed).looping_scenes_go_round();
         let grid = realizer.render()?;
-        let tracks: Vec<String> = song.track_names().into_iter().map(str::to_string).collect();
+        let tracks: Vec<TrackId> = song.track_ids();
         let mut score = PlayableSong {
             tracks,
             scene_seconds: Vec::new(),
@@ -129,23 +130,22 @@ impl PlayableSong {
     /// where it has none, and how many times it repeats; an empty slot is done when its scene is done and counts as With
     /// Scene, so the track below starts as the export has it start.
     fn read_clip_slots(&mut self, index: usize, scene: &Scene, realizer: &SongRealizer<'_>) {
-        for track in &self.tracks.clone() {
-            let key = (index, track.clone());
-            self.events.insert(key.clone(), Vec::new());
+        for track in self.tracks.clone() {
+            let key = (index, track);
+            self.events.insert(key, Vec::new());
             let clip_slot = scene.clip_slot(track);
-            self.loops
-                .insert(key.clone(), clip_slot.is_some() && realizer.loops_through(index, track));
+            self.loops.insert(key, clip_slot.is_some() && realizer.loops_through(index, track));
             let Some(clip_slot) = clip_slot else {
                 // An empty slot is done when its scene is done and counts as With Scene, so the track below starts as
                 // the export has it start.
-                self.follow_actions.insert(key.clone(), FollowActionWords::WITH_SCENE.to_string());
+                self.follow_actions.insert(key, FollowActionWords::WITH_SCENE.to_string());
                 self.repeats.insert(key, None);
                 continue;
             };
             let action =
                 clip_slot.own(&clip::FOLLOW_ACTION).map(|action| action.word().to_string());
             let action = action.unwrap_or_else(|| self.default_action.clone());
-            self.follow_actions.insert(key.clone(), action);
+            self.follow_actions.insert(key, action);
             let repeats = (!clip_slot.get(&clip::LOOP)).then(|| clip_slot.get(&clip::REPEAT));
             self.repeats.insert(key, repeats);
         }
@@ -174,28 +174,28 @@ impl PlayableSong {
                 clock: clock.clone(),
             });
             for column in &grid.columns {
-                let Some(clip) = row.clip_of(&column.name) else {
+                let Some(clip) = row.clip_of(column.id) else {
                     continue;
                 };
                 self.clip_seconds.insert(
-                    (index, row_place, column.name.clone()),
+                    (index, row_place, column.id),
                     clock.seconds_at_exact(clip.total_length()?),
                 );
-                let Some((_, route)) = self.routes.iter().find(|(name, _)| *name == column.name)
+                let Some((_, route)) = self.routes.iter().find(|(track, _)| *track == column.id)
                 else {
                     continue;
                 };
                 if column.mute {
                     continue;
                 }
-                let tag = ClipTag { scene: index, track: column.name.clone(), play: 0 };
+                let tag = ClipTag { scene: index, track: column.id, play: 0 };
                 // Each row's events are put in time order within the row, and the rows follow one another, so that a
                 // clip's events are in time order across every repeat of its scene.
                 let place =
                     ScenePlace { start: Rational::ZERO, seconds: scene_start, clock: &clock };
                 let mut events = clip_timeline(clip, route, &tag, &place)?;
                 events.sort_by_key(in_time_order);
-                self.events.entry((index, column.name.clone())).or_default().extend(events);
+                self.events.entry((index, column.id)).or_default().extend(events);
             }
             scene_start += row_seconds;
         }
@@ -203,11 +203,11 @@ impl PlayableSong {
     }
 
     /// The routes the score was made for.
-    pub(crate) fn routes(&self) -> &[(String, TrackOutput)] {
+    pub(crate) fn routes(&self) -> &[(TrackId, TrackOutput)] {
         &self.routes
     }
 
-    pub(crate) fn tracks(&self) -> &[String] {
+    pub(crate) fn tracks(&self) -> &[TrackId] {
         &self.tracks
     }
 
@@ -236,29 +236,29 @@ impl PlayableSong {
     }
 
     /// What a clip sends down when its scene is done.
-    pub(crate) fn follow_action(&self, scene: usize, track: &str) -> &str {
+    pub(crate) fn follow_action(&self, scene: usize, track: TrackId) -> &str {
         self.follow_actions
-            .get(&(scene, track.to_string()))
+            .get(&(scene, track))
             .map_or(FollowActionWords::WITH_SCENE, String::as_str)
     }
 
     /// Whether a clip loops for as long as its scene lasts.
-    pub(crate) fn loops(&self, scene: usize, track: &str) -> bool {
-        self.loops.get(&(scene, track.to_string())) == Some(&true)
+    pub(crate) fn loops(&self, scene: usize, track: TrackId) -> bool {
+        self.loops.get(&(scene, track)) == Some(&true)
     }
 
     /// When a clip's own repeats end, in seconds from its scene's start, on the scene's first play, or None for a looping
     /// clip or an empty slot.
-    pub(crate) fn clip_end(&self, scene: usize, track: &str) -> Option<f64> {
+    pub(crate) fn clip_end(&self, scene: usize, track: TrackId) -> Option<f64> {
         if self.loops(scene, track) {
             return None;
         }
-        self.clip_seconds.get(&(scene, FIRST_ROW, track.to_string())).copied()
+        self.clip_seconds.get(&(scene, FIRST_ROW, track)).copied()
     }
 
     /// A clip's events in time order, counted from its scene's start, tagged with play 0.
-    pub(crate) fn clip_events(&self, scene: usize, track: &str) -> &[TimelineEvent] {
-        self.events.get(&(scene, track.to_string())).map_or(&[], Vec::as_slice)
+    pub(crate) fn clip_events(&self, scene: usize, track: TrackId) -> &[TimelineEvent] {
+        self.events.get(&(scene, track)).map_or(&[], Vec::as_slice)
     }
 
     /// Whether a scene's clip on a track plays as another score's did: the same events in a scene of the same length,
@@ -266,8 +266,8 @@ impl PlayableSong {
     pub(crate) fn plays_alike(
         &self,
         old: &PlayableSong,
-        (old_scene, old_track): (usize, &str),
-        (scene, track): (usize, &str),
+        (old_scene, old_track): (usize, TrackId),
+        (scene, track): (usize, TrackId),
     ) -> bool {
         self.scene_seconds(scene) == old.scene_seconds(old_scene)
             && self.clip_events(scene, track) == old.clip_events(old_scene, old_track)
@@ -278,7 +278,7 @@ impl PlayableSong {
     pub(crate) fn events_from(
         &self,
         scene: usize,
-        track: &str,
+        track: TrackId,
         replay: Replay<'_>,
     ) -> Vec<TimelineEvent> {
         let Replay { start, tag, after } = replay;
@@ -316,16 +316,21 @@ impl PlayableSong {
 
     /// When a clip next starts a pass of its pattern, in seconds from its scene's start, at or after a moment, or None for a
     /// slot with no clip.
-    pub(crate) fn next_pass_start(&self, scene: usize, track: &str, elapsed: f64) -> Option<f64> {
+    pub(crate) fn next_pass_start(
+        &self,
+        scene: usize,
+        track: TrackId,
+        elapsed: f64,
+    ) -> Option<f64> {
         if self.rows[scene].is_empty() {
             return None;
         }
         let (place, row) = self.row_at(scene, elapsed);
-        let clip_seconds = *self.clip_seconds.get(&(scene, place, track.to_string()))?;
+        let clip_seconds = *self.clip_seconds.get(&(scene, place, track))?;
         if clip_seconds == 0.0 {
             return None;
         }
-        let pass_seconds = match self.repeats.get(&(scene, track.to_string())).copied().flatten() {
+        let pass_seconds = match self.repeats.get(&(scene, track)).copied().flatten() {
             Some(repeat) if repeat != 0 => clip_seconds / repeat as f64,
             _ => clip_seconds,
         };
@@ -377,12 +382,12 @@ impl PlayableSong {
 
     /// How far into a clip's play a moment counted from the scene's start is, in seconds, for the clip's bar on Arrange:
     /// a looping clip starting over each time it ends; None for a slot with no clip.
-    pub(crate) fn clip_elapsed(&self, scene: usize, track: &str, elapsed: f64) -> Option<f64> {
+    pub(crate) fn clip_elapsed(&self, scene: usize, track: TrackId, elapsed: f64) -> Option<f64> {
         if self.rows[scene].is_empty() {
             return None;
         }
         let (place, row) = self.row_at(scene, elapsed);
-        let clip_seconds = *self.clip_seconds.get(&(scene, place, track.to_string()))?;
+        let clip_seconds = *self.clip_seconds.get(&(scene, place, track))?;
         if clip_seconds == 0.0 {
             return None;
         }
@@ -395,13 +400,13 @@ impl PlayableSong {
 
     /// How many of a clip's repeats are still to play at a moment counted from the scene's start, or None for a clip that
     /// loops or has none.
-    pub(crate) fn repeats_left(&self, scene: usize, track: &str, elapsed: f64) -> Option<i64> {
-        let repeat = self.repeats.get(&(scene, track.to_string())).copied().flatten()?;
+    pub(crate) fn repeats_left(&self, scene: usize, track: TrackId, elapsed: f64) -> Option<i64> {
+        let repeat = self.repeats.get(&(scene, track)).copied().flatten()?;
         if self.rows[scene].is_empty() {
             return None;
         }
         let (place, row) = self.row_at(scene, elapsed);
-        let clip_seconds = *self.clip_seconds.get(&(scene, place, track.to_string()))?;
+        let clip_seconds = *self.clip_seconds.get(&(scene, place, track))?;
         if clip_seconds == 0.0 {
             return None;
         }

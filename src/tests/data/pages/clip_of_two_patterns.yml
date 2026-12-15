@@ -2,15 +2,31 @@
 # and beat, of drums, which a clip of notes cannot add.
 scales:
   - { name: c_major, root: C, type: major }
+
 patterns:
-  - { name: tune, steps: 4, degree: [1, 2, 3, 4] }
-  - { name: hook, steps: 4, degree: [5, 4, 3, 2] }
-  - { name: bridge, steps: 4, degree: [6, 5, 4, 3] }
-  - { name: beat, steps: 4, track_type: drum, degree: [C, null, C, null] }
+  - name: tune
+    steps: 4
+    degree: [1, 2, 3, 4]
+  - name: hook
+    steps: 4
+    degree: [5, 4, 3, 2]
+  - name: bridge
+    steps: 4
+    degree: [6, 5, 4, 3]
+  - name: beat
+    steps: 4
+    track_type: drum
+    degree: [C, ~, C, ~]
+
 songs:
   - name: song
     scale: c_major
-    tracks: [{ name: lead }]
+
+    tracks:
+      - { id: 1, name: lead }
+
     scenes:
-      - name: one
-        clips: [{ track: lead, patterns: [tune, hook] }]
+      - { id: 1, name: one }
+
+    clips:
+      - [1, 1, { patterns: [tune, hook] }]

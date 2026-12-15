@@ -123,46 +123,44 @@ songs:
     genre: TV Theme
 
     tracks:
-      - { name: ride, track_type: drum, instrument: { sound_engine: fluidsynth } }
-      - { name: brush, track_type: drum, instrument: { sound_engine: other_track, track: ride } }
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: other_track, track: ride } }
-      - { name: vibes, instrument: { sound_engine: fluidsynth, gm_sound: 12 } }
-      - { name: celesta, instrument: { sound_engine: fluidsynth, gm_sound: 9 } }
-      - { name: strings, instrument: { sound_engine: fluidsynth, gm_sound: 46 } }
-      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
+      - { id: 1, name: ride, track_type: drum, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: brush, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 4, name: vibes, instrument: { sound_engine: fluidsynth, gm_sound: 12 } }
+      - { id: 5, name: celesta, instrument: { sound_engine: fluidsynth, gm_sound: 9 } }
+      - { id: 6, name: strings, instrument: { sound_engine: fluidsynth, gm_sound: 46 } }
+      - { id: 7, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
 
     scenes:
-      - name: A
-        clips:
-          - { track: ride, pattern: ride, repeat: 16 }
-          - { track: brush, pattern: brush, loop: true }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: bass, pattern: walk, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 2, 5] } } }
-          - { track: strings, pattern: pluck, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 2, 5] } } }
-          - { track: celesta, pattern: sparkle, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 2, 5] } } }
-          - { track: vibes, pattern: a, loop: true }
-      - name: B
-        clips:
-          - { track: ride, pattern: ride, repeat: 8 }
-          - { track: brush, pattern: brush, loop: true }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: bass, pattern: walk, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [3, 3, 6, 6, 2, 2, 5, 5], qualities: [dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7] } } }
-          - { track: strings, pattern: pluck, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [3, 3, 6, 6, 2, 2, 5, 5], qualities: [dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7] } } }
-          - { track: vibes, pattern: b, loop: true }
-      - name: A 2
-        clips:
-          - { track: ride, pattern: ride, repeat: 8 }
-          - { track: brush, pattern: brush, loop: true }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: bass, pattern: walk, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 2, 5] } } }
-          - { track: strings, pattern: pluck, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 2, 5] } } }
-          - { track: celesta, pattern: sparkle, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 2, 5] } } }
-          - { track: vibes, pattern: a, loop: true }
-      - name: ending
-        clips:
-          - { track: ride, pattern: ride, repeat: 4 }
-          - { track: brush, pattern: brush, loop: true }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: bass, pattern: walk, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 2, 5] } } }
-          - { track: strings, pattern: pluck, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 2, 5] } } }
-          - { track: celesta, pattern: sparkle, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 2, 5] } } }
+      - { id: 1, name: A }
+      - { id: 2, name: B }
+      - { id: 3, name: A 2 }
+      - { id: 4, name: ending }
+
+    clips:
+      - [1, 1, { pattern: ride, repeat: 16 }]
+      - [1, 2, { pattern: brush, loop: true }]
+      - [1, 3, { pattern: kick, loop: true }]
+      - [1, 7, { pattern: walk, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 2, 5] } } }]
+      - [1, 6, { pattern: pluck, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 2, 5] } } }]
+      - [1, 5, { pattern: sparkle, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 2, 5] } } }]
+      - [1, 4, { pattern: a, loop: true }]
+      - [2, 1, { pattern: ride, repeat: 8 }]
+      - [2, 2, { pattern: brush, loop: true }]
+      - [2, 3, { pattern: kick, loop: true }]
+      - [2, 7, { pattern: walk, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [3, 3, 6, 6, 2, 2, 5, 5], qualities: [dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7] } } }]
+      - [2, 6, { pattern: pluck, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [3, 3, 6, 6, 2, 2, 5, 5], qualities: [dom7, dom7, dom7, dom7, dom7, dom7, dom7, dom7] } } }]
+      - [2, 4, { pattern: b, loop: true }]
+      - [3, 1, { pattern: ride, repeat: 8 }]
+      - [3, 2, { pattern: brush, loop: true }]
+      - [3, 3, { pattern: kick, loop: true }]
+      - [3, 7, { pattern: walk, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 2, 5] } } }]
+      - [3, 6, { pattern: pluck, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 2, 5] } } }]
+      - [3, 5, { pattern: sparkle, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 2, 5] } } }]
+      - [3, 4, { pattern: a, loop: true }]
+      - [4, 1, { pattern: ride, repeat: 4 }]
+      - [4, 2, { pattern: brush, loop: true }]
+      - [4, 3, { pattern: kick, loop: true }]
+      - [4, 7, { pattern: walk, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 2, 5] } } }]
+      - [4, 6, { pattern: pluck, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 2, 5] } } }]
+      - [4, 5, { pattern: sparkle, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 2, 5] } } }]

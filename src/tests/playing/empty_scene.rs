@@ -18,7 +18,7 @@ use llamatron_session::playback::realtime::player::{Player, Sender};
 use llamatron_session::playback::realtime::score::PlayableSong;
 use llamatron_session::playback::realtime::timeline::{ClipTag, TimelineEvent};
 use llamatron_session::playback::realtime::transport::routes;
-use llamatron_tests::{read_set, test_names};
+use llamatron_tests::{exported_track_id, read_set, test_names};
 /// The scenario's tune lasts two quarter notes, and a bar four.
 const TUNE_QUARTERS: i128 = 2;
 const BAR_QUARTERS: i128 = 4;
@@ -81,7 +81,8 @@ fn each_stem_gives_a_scene_with_no_clips_a_bar() {
 #[test]
 fn the_wav_export_times_a_scene_with_no_clips_as_a_bar() {
     let grid = tune_around_an_empty_scene();
-    let lead = timed_track(&grid, test_names::LEAD).expect("the track is timed");
+    let lead =
+        timed_track(&grid, exported_track_id(&grid, test_names::LEAD)).expect("the track is timed");
     let scene_starts = lead.expect("the lead is a track").scene_starts;
     assert_eq!(scene_starts, [0.0, SECOND_TUNE_SECONDS]);
     assert_eq!(song_seconds(&grid), Ok(SONG_SECONDS));

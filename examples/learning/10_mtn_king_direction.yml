@@ -61,51 +61,42 @@ songs:
     genre: Electronic
 
     tracks:
-      - { name: theme, instrument: { sound_engine: fluidsynth, gm_sound: 13 } }
-      - { name: pedal, instrument: { sound_engine: fluidsynth, gm_sound: 43 } }
+      - { id: 1, name: theme, instrument: { sound_engine: fluidsynth, gm_sound: 13 } }
+      - { id: 2, name: pedal, instrument: { sound_engine: fluidsynth, gm_sound: 43 } }
 
     scenes:
-      - name: "Clip direction: forward"
-        clips:
-          - { track: theme, pattern: theme, repeat: 2 }
-          - { track: pedal, pattern: pedal, loop: true }
-      - name: "Clip direction: reverse_a"
-        clips:
-          - { track: theme, pattern: theme, repeat: 2, direction: reverse_a }
-          - { track: pedal, pattern: pedal, loop: true }
-      - name: "Clip direction: reverse_b"
-        clips:
-          - { track: theme, pattern: theme, repeat: 2, direction: reverse_b }
-          - { track: pedal, pattern: pedal, loop: true }
-      - name: "Clip direction: alternate"
-        clips:
-          - { track: theme, pattern: theme, repeat: 2, direction: alternate }
-          - { track: pedal, pattern: pedal, loop: true }
-      - name: "Clip direction: pendulum"
-        clips:
-          - { track: theme, pattern: theme, repeat: 2, direction: pendulum }
-          - { track: pedal, pattern: pedal, loop: true }
-      - name: "Clip direction: random"
-        clips:
-          - { track: theme, pattern: theme, repeat: 2, direction: random }
-          - { track: pedal, pattern: pedal, loop: true }
-      - name: "Clip direction: brownian"
-        clips:
-          - { track: theme, pattern: theme, repeat: 2, direction: brownian }
-          - { track: pedal, pattern: pedal, loop: true }
-      - name: "Clip direction: eitherway"
-        clips:
-          - { track: theme, pattern: theme, repeat: 2, direction: eitherway }
-          - { track: pedal, pattern: pedal, loop: true }
-      - name: "Pattern direction: pendulum"
-        clips:
-          - { track: theme, pattern: theme_pendulum, repeat: 2 }
-          - { track: pedal, pattern: pedal, loop: true }
-      - name: Clip forward overrides pattern
-        clips:
-          - { track: theme, pattern: theme_pendulum, repeat: 2, direction: forward }
-          - { track: pedal, pattern: pedal, loop: true }
-      - name: Theme and pedal both reverse_a
-        clips:
-          - { track: theme, pattern: theme, repeat: 2, direction: reverse_a }
-          - { track: pedal, pattern: pedal, loop: true, direction: reverse_a }
+      - { id: 1, name: "Clip direction: forward" }
+      - { id: 2, name: "Clip direction: reverse_a" }
+      - { id: 3, name: "Clip direction: reverse_b" }
+      - { id: 4, name: "Clip direction: alternate" }
+      - { id: 5, name: "Clip direction: pendulum" }
+      - { id: 6, name: "Clip direction: random" }
+      - { id: 7, name: "Clip direction: brownian" }
+      - { id: 8, name: "Clip direction: eitherway" }
+      - { id: 9, name: "Pattern direction: pendulum" }
+      - { id: 10, name: Clip forward overrides pattern }
+      - { id: 11, name: Theme and pedal both reverse_a }
+
+    clips:
+      - [1, 1, { pattern: theme, repeat: 2 }]
+      - [1, 2, { pattern: pedal, loop: true }]
+      - [2, 1, { pattern: theme, repeat: 2, direction: reverse_a }]
+      - [2, 2, { pattern: pedal, loop: true }]
+      - [3, 1, { pattern: theme, repeat: 2, direction: reverse_b }]
+      - [3, 2, { pattern: pedal, loop: true }]
+      - [4, 1, { pattern: theme, repeat: 2, direction: alternate }]
+      - [4, 2, { pattern: pedal, loop: true }]
+      - [5, 1, { pattern: theme, repeat: 2, direction: pendulum }]
+      - [5, 2, { pattern: pedal, loop: true }]
+      - [6, 1, { pattern: theme, repeat: 2, direction: random }]
+      - [6, 2, { pattern: pedal, loop: true }]
+      - [7, 1, { pattern: theme, repeat: 2, direction: brownian }]
+      - [7, 2, { pattern: pedal, loop: true }]
+      - [8, 1, { pattern: theme, repeat: 2, direction: eitherway }]
+      - [8, 2, { pattern: pedal, loop: true }]
+      - [9, 1, { pattern: theme_pendulum, repeat: 2 }]
+      - [9, 2, { pattern: pedal, loop: true }]
+      - [10, 1, { pattern: theme_pendulum, repeat: 2, direction: forward }]
+      - [10, 2, { pattern: pedal, loop: true }]
+      - [11, 1, { pattern: theme, repeat: 2, direction: reverse_a }]
+      - [11, 2, { pattern: pedal, loop: true, direction: reverse_a }]

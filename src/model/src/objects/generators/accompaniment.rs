@@ -34,7 +34,8 @@ use crate::objects::choices::guitar::{
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::ready_bars::{ReadyBar, DEFAULT_READY_BAR, READY_BARS};
 use crate::objects::generators::{
-    enabled_entry, GeneratorSettings, GeneratorSettingsContext, CHORDS_FROM, RESTART,
+    enabled_entry, followed_track_entry, GeneratorSettings, GeneratorSettingsContext, CHORDS_FROM,
+    RESTART,
 };
 use crate::schema::validation::{
     as_value_of, check_time_length, refused_unless, time_length, BarsOrLength, KnownNames,
@@ -452,7 +453,7 @@ pub fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsContext> {
         enabled_entry(),
         ObjectSetting::of(&MODE),
         ObjectSetting::of(&STYLE).when(plays_keys_band),
-        ObjectSetting::of(&CHORDS_FROM).when(follows_chords),
+        followed_track_entry(&CHORDS_FROM).when(follows_chords),
         ObjectSetting::of(&DIRECTION).when(strums),
         ObjectSetting::of(&BAR).when(plays_a_guitar).shown_by(|bar, _| bar_name(bar).to_string()),
         ObjectSetting::of(&ACCENTS),

@@ -2,16 +2,6 @@
 songs:
   - name: drums
     tracks:
-      - name: drums
-        track_type: kit
-        instrument:
-          sound_engine: built_in
-          sound:
-            oscillators:
-              type: kit
-              voices:
-                - { machine: kick }
-                - { machine: snare }
-                - { machine: clap }
-                - { machine: rim }
-                - { machine: tom }
+      - { id: 1, name: drums, track_type: kit, instrument: { sound_engine: built_in, sound: { oscillators: { type: kit, voices: [{ machine: kick }, { machine: snare }, { machine: clap }, { machine: rim }, { machine: tom }] } } } }
+
+    scenes: []

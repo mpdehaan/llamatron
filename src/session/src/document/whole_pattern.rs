@@ -133,7 +133,9 @@ impl Document {
     /// has none.
     pub fn load_over_question(&self, name: &str, other: &str) -> Option<String> {
         let has_notes = self.setlist().pattern(name).is_some_and(Pattern::has_note_steps);
-        let shown = llamatron_model::objects::pattern::notes::shown_pattern_name(name);
+        let shown =
+            llamatron_model::objects::pattern::notes::shown_pattern_name(self.setlist(), name);
+
         let words = [(fill::NAME, shown.as_str().into()), (fill::OTHER, other.into())];
         has_notes.then(|| named(messages::MSG_LOAD_OVER_QUESTION, &words))
     }

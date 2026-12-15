@@ -184,81 +184,68 @@ songs:
       AD: { slots: [8, 16, 24, 32] }
 
     tracks:
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
-      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: hat, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 39 } }
-      - { name: pad, cc: [74, ~, ~, ~], instrument: { sound_engine: fluidsynth, gm_sound: 90 } }
-      - { name: bells, instrument: { sound_engine: fluidsynth, gm_sound: 10 } }
-      - { name: keys, instrument: { sound_engine: fluidsynth, gm_sound: 5 } }
-      - { name: echo, transpose: 7, instrument: { sound_engine: fluidsynth, gm_sound: 12 } }
+      - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: snare, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: hat, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 4, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 39 } }
+      - { id: 5, name: pad, cc: [74, ~, ~, ~], instrument: { sound_engine: fluidsynth, gm_sound: 90 } }
+      - { id: 6, name: bells, instrument: { sound_engine: fluidsynth, gm_sound: 10 } }
+      - { id: 7, name: keys, instrument: { sound_engine: fluidsynth, gm_sound: 5 } }
+      - { id: 8, name: echo, transpose: 7, instrument: { sound_engine: fluidsynth, gm_sound: 12 } }
 
     scenes:
-      - name: dawn
-        clips:
-          - { track: pad, pattern: pad_rise }
-      - name: haze
-        clips:
-          - { track: bass, pattern: bass, repeat: 2 }
-          - { track: pad, pattern: pad, loop: true }
-          - { track: bells, pattern: bells, loop: true, built_in: { arp: { enabled: true, step: 1/8, order: up_down } } }
-      - name: tape
-        clips:
-          - { track: kick, pattern: kick, repeat: 4 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: bass, pattern: bass, loop: true }
-          - { track: pad, pattern: pad, loop: true }
-          - { track: bells, pattern: bells, loop: true, built_in: { arp: { enabled: true, step: 1/8, order: up_down } } }
-      - name: kids
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: bass, pattern: bass, loop: true }
-          - { track: pad, pattern: pad, loop: true }
-          - { track: keys, pattern: tune, loop: true }
-      - name: answer
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: bass, pattern: bass, loop: true }
-          - { track: pad, pattern: pad, loop: true }
-          - { track: bells, pattern: bells, loop: true, built_in: { arp: { enabled: true, step: 1/8, order: up_down } } }
-          - { track: keys, pattern: tune, repeat: 2, morph_to: answer, morph_style: right }
-          - { track: echo, pattern: echo, loop: true, grab_track: keys }
-      - name: shade
-        scale: D Minor
-        clips:
-          - { track: hat, pattern: hat, repeat: 8 }
-          - { track: bass, pattern: bass, loop: true }
-          - { track: pad, pattern: pad_sweep, loop: true }
-          - { track: keys, pattern: answer, loop: true, direction: reverse_b }
-          - { track: echo, pattern: echo, loop: true, grab_track: keys }
-      - name: bloom
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: bass, pattern: bass, loop: true }
-          - { track: pad, pattern: pad, loop: true }
-          - { track: bells, pattern: bells, loop: true, built_in: { arp: { enabled: true, step: 1/16, order: up_down, octave_range: 2, octave_jump: after_chord } } }
-          - { track: keys, pattern: answer, loop: true }
-          - { track: echo, pattern: echo, loop: true, grab_track: keys }
-      - name: slow
-        repeat: 2
-        tempo_in_end: 86
-        tempo_in_over: 8
-        clips:
-          - { track: bass, pattern: bass }
-          - { track: pad, pattern: pad, loop: true }
-          - { track: bells, pattern: bells, loop: true, built_in: { arp: { enabled: true, step: 1/8, order: up_down } } }
-      - name: home
-        scale: D Major
-        tempo: 86
-        clips:
-          - { track: bass, pattern: bass_end }
-          - { track: pad, pattern: pad_end, loop: true }
-          - { track: bells, pattern: bells_end, loop: true, built_in: { arp: { enabled: true, step: 1/8, order: up_down } } }
-          - { track: keys, pattern: tune_end, loop: true }
+      - { id: 1, name: dawn }
+      - { id: 2, name: haze }
+      - { id: 3, name: tape }
+      - { id: 4, name: kids }
+      - { id: 5, name: answer }
+      - { id: 6, name: shade, scale: D Minor }
+      - { id: 7, name: bloom }
+      - { id: 8, name: slow, repeat: 2, tempo_in_end: 86, tempo_in_over: 8 }
+      - { id: 9, name: home, scale: D Major, tempo: 86 }
+
+    clips:
+      - [1, 5, { pattern: pad_rise }]
+      - [2, 4, { pattern: bass, repeat: 2 }]
+      - [2, 5, { pattern: pad, loop: true }]
+      - [2, 6, { pattern: bells, loop: true, built_in: { arp: { enabled: true, step: 1/8, order: up_down } } }]
+      - [3, 1, { pattern: kick, repeat: 4 }]
+      - [3, 2, { pattern: snare, loop: true }]
+      - [3, 3, { pattern: hat, loop: true }]
+      - [3, 4, { pattern: bass, loop: true }]
+      - [3, 5, { pattern: pad, loop: true }]
+      - [3, 6, { pattern: bells, loop: true, built_in: { arp: { enabled: true, step: 1/8, order: up_down } } }]
+      - [4, 1, { pattern: kick, repeat: 8 }]
+      - [4, 2, { pattern: snare, loop: true }]
+      - [4, 3, { pattern: hat, loop: true }]
+      - [4, 4, { pattern: bass, loop: true }]
+      - [4, 5, { pattern: pad, loop: true }]
+      - [4, 7, { pattern: tune, loop: true }]
+      - [5, 1, { pattern: kick, repeat: 8 }]
+      - [5, 2, { pattern: snare, loop: true }]
+      - [5, 3, { pattern: hat, loop: true }]
+      - [5, 4, { pattern: bass, loop: true }]
+      - [5, 5, { pattern: pad, loop: true }]
+      - [5, 6, { pattern: bells, loop: true, built_in: { arp: { enabled: true, step: 1/8, order: up_down } } }]
+      - [5, 7, { pattern: tune, repeat: 2, morph_to: answer, morph_style: right }]
+      - [5, 8, { pattern: echo, loop: true, grab_track: 7 }]
+      - [6, 3, { pattern: hat, repeat: 8 }]
+      - [6, 4, { pattern: bass, loop: true }]
+      - [6, 5, { pattern: pad_sweep, loop: true }]
+      - [6, 7, { pattern: answer, loop: true, direction: reverse_b }]
+      - [6, 8, { pattern: echo, loop: true, grab_track: 7 }]
+      - [7, 1, { pattern: kick, repeat: 8 }]
+      - [7, 2, { pattern: snare, loop: true }]
+      - [7, 3, { pattern: hat, loop: true }]
+      - [7, 4, { pattern: bass, loop: true }]
+      - [7, 5, { pattern: pad, loop: true }]
+      - [7, 6, { pattern: bells, loop: true, built_in: { arp: { enabled: true, step: 1/16, order: up_down, octave_range: 2, octave_jump: after_chord } } }]
+      - [7, 7, { pattern: answer, loop: true }]
+      - [7, 8, { pattern: echo, loop: true, grab_track: 7 }]
+      - [8, 4, { pattern: bass }]
+      - [8, 5, { pattern: pad, loop: true }]
+      - [8, 6, { pattern: bells, loop: true, built_in: { arp: { enabled: true, step: 1/8, order: up_down } } }]
+      - [9, 4, { pattern: bass_end }]
+      - [9, 5, { pattern: pad_end, loop: true }]
+      - [9, 6, { pattern: bells_end, loop: true, built_in: { arp: { enabled: true, step: 1/8, order: up_down } } }]
+      - [9, 7, { pattern: tune_end, loop: true }]

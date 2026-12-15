@@ -1,12 +1,22 @@
 # A pattern whose Glide row leaves two of its steps empty, where an on or off row holds true or false; each opens off.
 scales:
   - { name: c_major, root: C, type: major }
+
 patterns:
-  - { name: tune, steps: 4, degree: [1, 2, 3, 4], glide: [true, ~, false, ~] }
+  - name: tune
+    steps: 4
+    degree: [1, 2, 3, 4]
+    glide: [true, ~, false, ~]
+
 songs:
   - name: song
     scale: c_major
-    tracks: [{ name: lead }]
+
+    tracks:
+      - { id: 1, name: lead }
+
     scenes:
-      - name: one
-        clips: [{ track: lead, pattern: tune }]
+      - { id: 1, name: one }
+
+    clips:
+      - [1, 1, { pattern: tune }]

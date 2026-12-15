@@ -115,8 +115,30 @@ impl UiDescriptionReader {
 
     /// Click the cell in a track's column on a scene's row of Arrange, once or twice; false where Arrange is not shown.
     pub fn click_cell(&mut self, track: &str, scene: &str, clicks: UiClickCount) -> bool {
-        let cell = UiCursorPlace::Clip { track: track.to_string(), scene: scene.to_string() };
+        let Some(cell) = self.cell(track, scene) else { return false };
         self.click_place(&cell, clicks)
+    }
+
+    /// The cell in a track's column on a scene's row of Arrange, each by the name Arrange shows it by; none where
+    /// Arrange is not shown or shows no such track or scene.
+    pub fn cell(&self, track: &str, scene: &str) -> Option<UiCursorPlace> {
+        let Some(UiCursorPlace::TrackHeader(track)) = self.track_header(track) else { return None };
+        let Some(UiCursorPlace::SceneHeader(scene)) = self.scene_header(scene) else { return None };
+        Some(UiCursorPlace::Clip { track, scene })
+    }
+
+    /// The header of a track of Arrange, by the name Arrange shows it by; none where Arrange shows no such track.
+    pub fn track_header(&self, name: &str) -> Option<UiCursorPlace> {
+        let Some(UiPageDescription::Arrange(arrange)) = self.page() else { return None };
+        let header = arrange.tracks().find(|header| header.name == name)?;
+        Some(UiCursorPlace::TrackHeader(header.id))
+    }
+
+    /// The header of a scene of Arrange, by the name Arrange shows it by; none where Arrange shows no such scene.
+    pub fn scene_header(&self, name: &str) -> Option<UiCursorPlace> {
+        let Some(UiPageDescription::Arrange(arrange)) = self.page() else { return None };
+        let row = arrange.scenes.iter().find(|row| row.header.name == name)?;
+        Some(UiCursorPlace::SceneHeader(row.header.id))
     }
 
     /// Click a place of the page once or twice; false where the page does not show it.
@@ -286,6 +308,9 @@ impl UiDescriptionReader {
 
     /// The clip in a track's column on a scene's row of Arrange.
     pub fn clip(&self, track: &str, scene: &str) -> Option<&UiClipSummary> {
+        let Some(UiCursorPlace::Clip { track, scene }) = self.cell(track, scene) else {
+            return None;
+        };
         match self.page()? {
             UiPageDescription::Arrange(arrange) => arrange.clip_at(track, scene),
             _ => None,
@@ -371,7 +396,39 @@ impl UiDescriptionReader {
 
     /// Whether the page's cursor is on a named row.
     fn is_cursor_on(&self, name: &str) -> bool {
-        self.cursor().as_ref().map(place_name) == Some(name)
+        self.cursor_name().as_deref() == Some(name)
+    }
+
+    /// The name of what the page's cursor is on, as the page shows it.
+    pub fn cursor_name(&self) -> Option<String> {
+        self.cursor().map(|place| self.place_name(&place))
+    }
+
+    /// The name a place is found by: a header's as Arrange shows it, a tab's, section's or row's name, a field's label;
+    /// none for the corner, a clip, a `+` cell or a drawing.
+    fn place_name(&self, place: &UiCursorPlace) -> String {
+        let arrange = match self.page() {
+            Some(UiPageDescription::Arrange(arrange)) => Some(arrange),
+            _ => None,
+        };
+        let shown = match place {
+            UiCursorPlace::TrackHeader(id) => arrange
+                .and_then(|arrange| arrange.tracks().find(|header| header.id == *id))
+                .map(|header| header.name.as_str()),
+            UiCursorPlace::SceneHeader(id) => arrange
+                .and_then(|arrange| arrange.scenes.iter().find(|row| row.header.id == *id))
+                .map(|row| row.header.name.as_str()),
+            UiCursorPlace::Tab(name) | UiCursorPlace::Section(name) | UiCursorPlace::Row(name) => {
+                Some(name.as_str())
+            }
+            UiCursorPlace::Field(field) => Some(field.label.as_str()),
+            UiCursorPlace::Corner
+            | UiCursorPlace::Clip { .. }
+            | UiCursorPlace::AddTrack { .. }
+            | UiCursorPlace::AddScene
+            | UiCursorPlace::Drawing => None,
+        };
+        shown.unwrap_or_default().to_string()
     }
 
     /// The target of a thing by its name: on the page first, then in the sidebar's list.
@@ -380,7 +437,7 @@ impl UiDescriptionReader {
         let sidebar =
             self.sidebar.as_ref().map(|sidebar| sidebar.list.places()).unwrap_or_default();
         let mut places = page.into_iter().chain(sidebar);
-        places.find(|(_, place)| place_name(place) == name).map(|(target, _)| target)
+        places.find(|(_, place)| self.place_name(place) == name).map(|(target, _)| target)
     }
 }
 
@@ -424,24 +481,6 @@ pub fn subwindow_list(subwindow: &UiSubwindowDescription) -> Option<&UiListDescr
 pub fn field_place(heading: Option<&str>, label: &str) -> UiCursorPlace {
     let heading = heading.map(str::to_string);
     UiCursorPlace::Field(UiFieldName { heading, label: label.to_string() })
-}
-
-/// The name a place is found by: a header's, tab's, section's or row's name, a field's label; none for the corner, a
-/// clip, a `+` cell or a drawing.
-fn place_name(place: &UiCursorPlace) -> &str {
-    match place {
-        UiCursorPlace::TrackHeader(name)
-        | UiCursorPlace::SceneHeader(name)
-        | UiCursorPlace::Tab(name)
-        | UiCursorPlace::Section(name)
-        | UiCursorPlace::Row(name) => name,
-        UiCursorPlace::Field(field) => &field.label,
-        UiCursorPlace::Corner
-        | UiCursorPlace::Clip { .. }
-        | UiCursorPlace::AddTrack { .. }
-        | UiCursorPlace::AddScene
-        | UiCursorPlace::Drawing => "",
-    }
 }
 
 /// A press of the main button on a target, once or twice.

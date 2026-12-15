@@ -43,15 +43,35 @@ fn a_genre_written_as_a_mashup_is_read_as_the_mashup_genre_and_its_subgenre() {
 }
 
 #[test]
-fn a_renamed_track_is_followed_by_the_preview_instrument_and_a_track_taken_out_forgotten() {
-    let mut song = Song::at_tempo(BEATS).expect("a song takes the tempo");
-    let lead = NewTrack { name: LEAD, place: None, kind: TrackType::Normal };
-    song.add_track(&lead, Instrument::off());
-    assert!(song.set(&PREVIEW_INSTRUMENT, Some(LEAD.to_string())).is_ok());
-    assert!(song.rename_track(LEAD, PIANO).is_ok());
-    assert_eq!(song.own(&PREVIEW_INSTRUMENT).as_deref(), Some(PIANO));
-    song.remove_track(PIANO);
+fn a_renamed_track_stays_the_preview_instrument_and_a_track_taken_out_is_forgotten() {
+    let mut song = song_of(&[(LEAD, Instrument::off())]);
+    let lead = id(&song, LEAD);
+    assert!(song.set(&PREVIEW_INSTRUMENT, Some(lead)).is_ok());
+    song.track_mut(lead).expect("the lead").put(&track::NAME, Some(PIANO.to_string()));
+    assert_eq!(song.own(&PREVIEW_INSTRUMENT), Some(lead));
+    assert_eq!(song.track_name(lead), PIANO);
+    song.remove_track(lead);
     assert_eq!(song.own(&PREVIEW_INSTRUMENT), None);
+}
+
+#[test]
+fn tracks_sharing_a_name_show_by_their_place_among_those_sharing_it_and_a_new_one_takes_the_lowest_free_id(
+) {
+    let off = Instrument::off;
+    let mut song = song_of(&[(BASS, off()), (LEAD, off()), (BASS, off())]);
+    let shown: Vec<String> =
+        song.track_ids().into_iter().map(|track| song.track_name(track)).collect();
+    let sharing = |place: usize| {
+        named(names::MSG_DISPLAY_NAME, &[(fill::NAME, BASS.into()), (fill::NUMBER, place.into())])
+    };
+    let first = 1;
+    let second = 2;
+    assert_eq!(shown, [sharing(first), LEAD.to_string(), sharing(second)]);
+    let lead = id(&song, LEAD);
+    song.remove_track(lead);
+    let added =
+        song.add_track(&NewTrack { name: PIANO, place: None, kind: TrackType::Normal }, off());
+    assert_eq!(added, lead, "the id the lead left free");
 }
 
 /// A song of normal tracks by name, each playing an instrument.
@@ -64,8 +84,15 @@ fn song_of(tracks: &[(&str, Instrument)]) -> Song {
     song
 }
 
-/// Chooses an engine for a track's instrument through the song.
+/// The id of the song's track a person sees by a name.
+fn id(song: &Song, name: &str) -> TrackId {
+    let ids = song.track_ids();
+    ids.into_iter().find(|id| song.track_name(*id) == name).expect("a track of the name")
+}
+
+/// Chooses an engine for a track's instrument, by the track's name, through the song.
 fn choose(song: &mut Song, track: &str, engine: SoundEngine) -> Result<(), String> {
+    let track = id(song, track);
     song.change_instrument(track, |instrument| instrument.set(&SOUND_ENGINE, Some(engine)))
 }
 
@@ -80,17 +107,17 @@ fn an_engines_own_settings_stay_while_another_engine_plays() {
     for engine in [SoundEngine::Synth, SoundEngine::Midi] {
         assert!(choose(&mut song, PIANO, engine).is_ok());
     }
-    let piano = song.track_instrument(PIANO).expect("the piano's instrument");
-    assert_eq!(piano.played_device().as_deref(), Some(port));
+    let (lead, bass, piano) = (id(&song, LEAD), id(&song, BASS), id(&song, PIANO));
+    let played = song.track_instrument(piano).expect("the piano's instrument");
+    assert_eq!(played.played_device().as_deref(), Some(port));
     assert!(choose(&mut song, PIANO, SoundEngine::OtherTrack).is_ok());
-    assert_eq!(song.instrument_owner(PIANO).as_deref(), Some(LEAD), "the first that may be used");
-    let to_bass =
-        song.change_instrument(PIANO, |instrument| instrument.set(&TRACK, Some(BASS.to_string())));
+    assert_eq!(song.instrument_owner(piano), Some(lead), "the first that may be used");
+    let to_bass = song.change_instrument(piano, |instrument| instrument.set(&TRACK, Some(bass)));
     assert!(to_bass.is_ok());
     for engine in [SoundEngine::Off, SoundEngine::OtherTrack] {
         assert!(choose(&mut song, PIANO, engine).is_ok());
     }
-    assert_eq!(song.instrument_owner(PIANO).as_deref(), Some(BASS));
+    assert_eq!(song.instrument_owner(piano), Some(bass));
 }
 
 /// Use from other track is refused where no other track has an instrument of its own, and where another track uses
@@ -100,11 +127,12 @@ fn use_from_other_track_is_refused_with_nothing_to_use_or_while_used() {
     let mut alone = song_of(&[(LEAD, Instrument::general_midi(Some(1)).expect("the piano"))]);
     let refused = choose(&mut alone, LEAD, SoundEngine::OtherTrack);
     assert_eq!(refused, Err(errors::ERR_NO_OTHER_INSTRUMENT.to_string()));
-    let lead = alone.track_instrument(LEAD).expect("the lead's instrument");
+    let lead = alone.track_instrument(id(&alone, LEAD)).expect("the lead's instrument");
     assert_eq!(lead.get(&SOUND_ENGINE), SoundEngine::Fluidsynth);
+    let lead = TrackId::first_free(std::iter::empty());
     let mut used = song_of(&[
         (LEAD, Instrument::general_midi(Some(1)).expect("the piano")),
-        (PIANO, Instrument::through_track(LEAD)),
+        (PIANO, Instrument::through_track(lead)),
     ]);
     let refused = choose(&mut used, LEAD, SoundEngine::OtherTrack);
     let user = named(errors::ERR_INSTRUMENT_USED_BY_TRACK, &[(fill::NAME, PIANO.into())]);

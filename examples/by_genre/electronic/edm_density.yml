@@ -112,79 +112,64 @@ songs:
     mixers: [{ volume: 100, effects: [{ effect: shelf_eq, shelf_low_gain: -2, shelf_high_gain: 2 }] }, { volume: 100, effects: [{ effect: tilt_eq, tilt: -2 }] }]
 
     tracks:
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth, mixer: 2 } }
-      - { name: hats, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: clap, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 39 } }
-      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 82 } }
-      - { name: pad, instrument: { sound_engine: built_in, sound: { volume: 26, oscillators: { type: ultrasawrus, saws: sixteen, spread: 50, stereo_width: half }, envelopes: [{ type: adsr, attack: 300, decay: 400, sustain: 80, release: 600 }], amp: { type: ota_vca, response: 20, drive: 5 } } } }
-      - { name: arp, instrument: { sound_engine: fluidsynth, gm_sound: 81 } }
+      - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth, mixer: 2 } }
+      - { id: 2, name: hats, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: clap, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 4, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 39 } }
+      - { id: 5, name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 82 } }
+      - { id: 6, name: pad, instrument: { sound_engine: built_in, sound: { volume: 26, oscillators: { type: ultrasawrus, saws: sixteen, spread: 50, stereo_width: half }, envelopes: [{ type: adsr, attack: 300, decay: 400, sustain: 80, release: 600 }], amp: { type: ota_vca, response: 20, drive: 5 } } } }
+      - { id: 7, name: arp, instrument: { sound_engine: fluidsynth, gm_sound: 81 } }
 
     scenes:
-      - name: intro
-        density_start: 25
-        density_end: 100
-        clips:
-          - { track: kick, pattern: kick, repeat: 16 }
-          - { track: hats, pattern: hats, loop: true }
-          - { track: bass, pattern: bass, loop: true }
-          - { track: pad, pattern: pad, loop: true }
-      - name: build
-        density_start: 15
-        density_end: 100
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: hats, pattern: hats, loop: true }
-          - { track: clap, pattern: roll, loop: true }
-          - { track: bass, pattern: bass, loop: true }
-          - { track: lead, pattern: lead, loop: true }
-          - { track: pad, pattern: pad, loop: true }
-          - { track: arp, pattern: arp, loop: true }
-      - name: drop
-        clips:
-          - { track: kick, pattern: kick, repeat: 16 }
-          - { track: hats, pattern: hats, loop: true }
-          - { track: clap, pattern: clap, loop: true }
-          - { track: bass, pattern: bass, loop: true }
-          - { track: lead, pattern: lead, loop: true }
-          - { track: pad, pattern: pad, loop: true }
-      - name: breakdown
-        clips:
-          - { track: lead, pattern: lead, generators: [{ name: sparse }], loop: true }
-          - { track: pad, pattern: pad, generators: [{ name: sparse }], repeat: 2 }
-      - name: half time
-        clips:
-          - { track: kick, pattern: kick, generators: [{ name: half }], repeat: 8 }
-          - { track: hats, pattern: hats, generators: [{ name: half }], loop: true }
-          - { track: clap, pattern: clap, generators: [{ name: half }], loop: true }
-          - { track: bass, pattern: bass, loop: true }
-          - { track: lead, pattern: lead, loop: true }
-      - name: second build
-        density_start: 15
-        density_end: 100
-        density_over: 4
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: hats, pattern: hats, loop: true }
-          - { track: clap, pattern: roll, loop: true }
-          - { track: bass, pattern: bass, loop: true }
-          - { track: lead, pattern: lead, loop: true }
-          - { track: arp, pattern: arp, loop: true }
-      - name: second drop
-        clips:
-          - { track: kick, pattern: kick, repeat: 16 }
-          - { track: hats, pattern: hats, loop: true }
-          - { track: clap, pattern: clap, loop: true }
-          - { track: bass, pattern: bass, loop: true }
-          - { track: lead, pattern: lead, generators: [{ name: fall }], loop: true }
-          - { track: pad, pattern: pad, loop: true }
-          - { track: arp, pattern: arp, generators: [{ name: rise }], loop: true }
-      - name: outro
-        density_start: 100
-        density_end: 25
-        clips:
-          - { track: kick, pattern: kick, repeat: 16 }
-          - { track: hats, pattern: hats, loop: true }
-          - { track: bass, pattern: bass, loop: true }
-          - { track: pad, pattern: pad, loop: true }
-          - { track: arp, pattern: arp, loop: true }
+      - { id: 1, name: intro, density_start: 25, density_end: 100 }
+      - { id: 2, name: build, density_start: 15, density_end: 100 }
+      - { id: 3, name: drop }
+      - { id: 4, name: breakdown }
+      - { id: 5, name: half time }
+      - { id: 6, name: second build, density_start: 15, density_end: 100, density_over: 4 }
+      - { id: 7, name: second drop }
+      - { id: 8, name: outro, density_start: 100, density_end: 25 }
+
+    clips:
+      - [1, 1, { pattern: kick, repeat: 16 }]
+      - [1, 2, { pattern: hats, loop: true }]
+      - [1, 4, { pattern: bass, loop: true }]
+      - [1, 6, { pattern: pad, loop: true }]
+      - [2, 1, { pattern: kick, repeat: 8 }]
+      - [2, 2, { pattern: hats, loop: true }]
+      - [2, 3, { pattern: roll, loop: true }]
+      - [2, 4, { pattern: bass, loop: true }]
+      - [2, 5, { pattern: lead, loop: true }]
+      - [2, 6, { pattern: pad, loop: true }]
+      - [2, 7, { pattern: arp, loop: true }]
+      - [3, 1, { pattern: kick, repeat: 16 }]
+      - [3, 2, { pattern: hats, loop: true }]
+      - [3, 3, { pattern: clap, loop: true }]
+      - [3, 4, { pattern: bass, loop: true }]
+      - [3, 5, { pattern: lead, loop: true }]
+      - [3, 6, { pattern: pad, loop: true }]
+      - [4, 5, { pattern: lead, generators: [{ name: sparse }], loop: true }]
+      - [4, 6, { pattern: pad, generators: [{ name: sparse }], repeat: 2 }]
+      - [5, 1, { pattern: kick, generators: [{ name: half }], repeat: 8 }]
+      - [5, 2, { pattern: hats, generators: [{ name: half }], loop: true }]
+      - [5, 3, { pattern: clap, generators: [{ name: half }], loop: true }]
+      - [5, 4, { pattern: bass, loop: true }]
+      - [5, 5, { pattern: lead, loop: true }]
+      - [6, 1, { pattern: kick, repeat: 8 }]
+      - [6, 2, { pattern: hats, loop: true }]
+      - [6, 3, { pattern: roll, loop: true }]
+      - [6, 4, { pattern: bass, loop: true }]
+      - [6, 5, { pattern: lead, loop: true }]
+      - [6, 7, { pattern: arp, loop: true }]
+      - [7, 1, { pattern: kick, repeat: 16 }]
+      - [7, 2, { pattern: hats, loop: true }]
+      - [7, 3, { pattern: clap, loop: true }]
+      - [7, 4, { pattern: bass, loop: true }]
+      - [7, 5, { pattern: lead, generators: [{ name: fall }], loop: true }]
+      - [7, 6, { pattern: pad, loop: true }]
+      - [7, 7, { pattern: arp, generators: [{ name: rise }], loop: true }]
+      - [8, 1, { pattern: kick, repeat: 16 }]
+      - [8, 2, { pattern: hats, loop: true }]
+      - [8, 4, { pattern: bass, loop: true }]
+      - [8, 6, { pattern: pad, loop: true }]
+      - [8, 7, { pattern: arp, loop: true }]

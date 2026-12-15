@@ -9,6 +9,7 @@ use llamatron_math::Rational;
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format::ClipSlotWords;
 use llamatron_model::objects::clip::{self, ClipSlot};
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::scene::Scene;
 use llamatron_strings::marks::MSG_CIRCLE_ARROW;
 use llamatron_strings::text::fill;
@@ -23,7 +24,7 @@ use crate::units::WHOLE_NOTE_SECONDS_AT_ONE;
 #[derive(Clone, Debug, PartialEq)]
 pub struct SceneEstimate {
     pub seconds: Option<f64>,
-    pub clips: Vec<(String, f64)>,
+    pub clips: Vec<(TrackId, f64)>,
     pub problem: Option<String>,
 }
 
@@ -51,18 +52,18 @@ fn row_seconds_at(tempos: &[(Rational, f64)], time: Rational) -> f64 {
 
 /// The tracks of a scene whose grabs go round in a circle, back to where they start, or None: a clip grabbing from a track
 /// follows that track's grab, and a grab from a track with nothing in the scene grabs nothing.
-fn grab_circle(scene: &Scene) -> Option<Vec<String>> {
-    for start in scene.track_names() {
-        let mut path = vec![start.to_string()];
+fn grab_circle(scene: &Scene) -> Option<Vec<TrackId>> {
+    for start in scene.track_ids() {
+        let mut path = vec![start];
         loop {
-            let last = path.last().cloned().unwrap_or_default();
-            let following = scene.clip_slot(&last).and_then(|clip| clip.own(&clip::GRAB_TRACK));
+            let last = path.last().copied().unwrap_or_default();
+            let following = scene.clip_slot(last).and_then(|clip| clip.own(&clip::GRAB_TRACK));
             let Some(following) = following else { break };
-            if scene.clip_slot(&following).is_none() || path[1..].contains(&following) {
+            if scene.clip_slot(following).is_none() || path[1..].contains(&following) {
                 break;
             }
             if following == start {
-                path.push(start.to_string());
+                path.push(start);
                 return Some(path);
             }
             path.push(following);
@@ -85,7 +86,11 @@ impl<'a> SongRealizer<'a> {
     }
 
     /// How long a clip lasts played once: its patterns repeat times, whether or not it loops.
-    pub(super) fn played_once(&self, scene: &SceneRepeat<'_>, track: &str) -> Rendered<Rational> {
+    pub(super) fn played_once(
+        &self,
+        scene: &SceneRepeat<'_>,
+        track: TrackId,
+    ) -> Rendered<Rational> {
         let Some(clip_slot) = scene.scene.clip_slot(track) else {
             return Ok(Rational::ZERO);
         };
@@ -95,7 +100,11 @@ impl<'a> SongRealizer<'a> {
 
     /// How long a track's clip lasts in a written-out scene, in whole notes, without playing: as long as its scene where it
     /// loops, as long as it played where the draws can cut it short, and otherwise its patterns repeat times.
-    pub(crate) fn clip_length(&self, scene: &SceneRepeat<'a>, track: &str) -> Rendered<Rational> {
+    pub(crate) fn clip_length(
+        &self,
+        scene: &SceneRepeat<'a>,
+        track: TrackId,
+    ) -> Rendered<Rational> {
         let Some(clip_slot) = scene.scene.clip_slot(track) else {
             return Ok(Rational::ZERO);
         };
@@ -114,7 +123,7 @@ impl<'a> SongRealizer<'a> {
     /// Refuse a scene whose playing would fail without playing it: a pattern with scale degrees where neither its clip, nor
     /// the scene, nor the song has a scale, or grabs that go round in a circle.
     fn check_plays(&self, scene: &SceneRepeat<'a>) -> Rendered<()> {
-        for track in scene.scene.track_names() {
+        for track in scene.scene.track_ids() {
             let Some(clip) = scene.scene.clip_slot(track) else {
                 continue;
             };
@@ -136,7 +145,9 @@ impl<'a> SongRealizer<'a> {
             }
         }
         if let Some(circle) = grab_circle(scene.scene) {
-            let looped = circle.join(MSG_CIRCLE_ARROW);
+            let names: Vec<String> =
+                circle.into_iter().map(|track| self.song.track_name(track)).collect();
+            let looped = names.join(MSG_CIRCLE_ARROW);
             return Err(refused(
                 errors::ERR_CIRCULAR_GRAB,
                 &[(problem_keys::SCENE, &scene.describe()), (ClipSlotWords::LOOP, &looped)],
@@ -162,11 +173,8 @@ impl<'a> SongRealizer<'a> {
                 self.check_plays(scene)?;
                 let tempos = tempos.clone()?;
                 let mut clips = Vec::new();
-                for track in scene.scene.track_names() {
-                    clips.push((
-                        track.to_string(),
-                        seconds_of(self.clip_length(scene, track)?, &tempos),
-                    ));
+                for track in scene.scene.track_ids() {
+                    clips.push((track, seconds_of(self.clip_length(scene, track)?, &tempos)));
                 }
                 Ok((seconds_of(length, &tempos), clips))
             });
@@ -228,7 +236,7 @@ impl<'a> SongRealizer<'a> {
                 ));
             }
             let mut length = Rational::ZERO;
-            for track in scene.scene.track_names() {
+            for track in scene.scene.track_ids() {
                 length = length.max(self.played_once(scene, track)?);
             }
             self.clip_cache.cache_length(scene.number, length);

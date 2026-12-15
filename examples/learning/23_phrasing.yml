@@ -116,83 +116,69 @@ songs:
     genre: Pop
 
     tracks:
-      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 54 } }
-      - { name: keys, instrument: { sound_engine: fluidsynth, gm_sound: 5 } }
-      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 34 } }
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
-      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: hats, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
+      - { id: 1, name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 54 } }
+      - { id: 2, name: keys, instrument: { sound_engine: fluidsynth, gm_sound: 5 } }
+      - { id: 3, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 34 } }
+      - { id: 4, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { id: 5, name: snare, track_type: drum, instrument: { sound_engine: other_track, track: 4 } }
+      - { id: 6, name: hats, track_type: drum, instrument: { sound_engine: other_track, track: 4 } }
 
     scenes:
-      - name: as written
-        section: verse
-        clips:
-          - { track: lead, pattern: verse tune }
-          - { track: keys, pattern: verse keys }
-          - { track: bass, pattern: verse bass }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hats, pattern: hats, loop: true }
-      - name: "breath: deep"
-        section: verse
-        clips:
-          - { track: lead, pattern: verse tune, built_in: { phrasing: { enabled: true, breath: deep, rise_and_fall: none } } }
-          - { track: keys, pattern: verse keys }
-          - { track: bass, pattern: verse bass }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hats, pattern: hats, loop: true }
-      - name: "rise and fall: a lot"
-        section: verse
-        clips:
-          - { track: lead, pattern: verse tune, built_in: { phrasing: { enabled: true, breath: none, rise_and_fall: a lot } } }
-          - { track: keys, pattern: verse keys }
-          - { track: bass, pattern: verse bass }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hats, pattern: hats, loop: true }
-      - name: "notes: choppy"
-        section: verse
-        clips:
-          - { track: lead, pattern: verse tune, built_in: { phrasing: { enabled: true, breath: none, rise_and_fall: none, notes: choppy } } }
-          - { track: keys, pattern: verse keys }
-          - { track: bass, pattern: verse bass }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hats, pattern: hats, loop: true }
-      - name: "short notes, as written"
-        section: verse
-        clips:
-          - { track: lead, pattern: verse tune short }
-          - { track: keys, pattern: verse keys }
-          - { track: bass, pattern: verse bass }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hats, pattern: hats, loop: true }
-      - name: "notes: flowing"
-        section: verse
-        clips:
-          - { track: lead, pattern: verse tune short, built_in: { phrasing: { enabled: true, breath: none, rise_and_fall: none, notes: flowing } } }
-          - { track: keys, pattern: verse keys }
-          - { track: bass, pattern: verse bass }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hats, pattern: hats, loop: true }
-      - name: "verse, sung"
-        section: verse
-        clips:
-          - { track: lead, pattern: verse tune, built_in: { phrasing: { enabled: true } } }
-          - { track: keys, pattern: verse keys }
-          - { track: bass, pattern: verse bass }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hats, pattern: hats, loop: true }
-      - name: "chorus, sung"
-        section: chorus
-        clips:
-          - { track: lead, pattern: chorus tune, built_in: { phrasing: { enabled: true, breath: deep, rise_and_fall: a lot, notes: flowing } } }
-          - { track: keys, pattern: chorus keys }
-          - { track: bass, pattern: chorus bass }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hats, pattern: hats, loop: true }
+      - { id: 1, name: as written, section: verse }
+      - { id: 2, name: "breath: deep", section: verse }
+      - { id: 3, name: "rise and fall: a lot", section: verse }
+      - { id: 4, name: "notes: choppy", section: verse }
+      - { id: 5, name: "short notes, as written", section: verse }
+      - { id: 6, name: "notes: flowing", section: verse }
+      - { id: 7, name: "verse, sung", section: verse }
+      - { id: 8, name: "chorus, sung", section: chorus }
+
+    clips:
+      - [1, 1, { pattern: verse tune }]
+      - [1, 2, { pattern: verse keys }]
+      - [1, 3, { pattern: verse bass }]
+      - [1, 4, { pattern: kick, loop: true }]
+      - [1, 5, { pattern: snare, loop: true }]
+      - [1, 6, { pattern: hats, loop: true }]
+      - [2, 1, { pattern: verse tune, built_in: { phrasing: { enabled: true, breath: deep, rise_and_fall: none } } }]
+      - [2, 2, { pattern: verse keys }]
+      - [2, 3, { pattern: verse bass }]
+      - [2, 4, { pattern: kick, loop: true }]
+      - [2, 5, { pattern: snare, loop: true }]
+      - [2, 6, { pattern: hats, loop: true }]
+      - [3, 1, { pattern: verse tune, built_in: { phrasing: { enabled: true, breath: none, rise_and_fall: a lot } } }]
+      - [3, 2, { pattern: verse keys }]
+      - [3, 3, { pattern: verse bass }]
+      - [3, 4, { pattern: kick, loop: true }]
+      - [3, 5, { pattern: snare, loop: true }]
+      - [3, 6, { pattern: hats, loop: true }]
+      - [4, 1, { pattern: verse tune, built_in: { phrasing: { enabled: true, breath: none, rise_and_fall: none, notes: choppy } } }]
+      - [4, 2, { pattern: verse keys }]
+      - [4, 3, { pattern: verse bass }]
+      - [4, 4, { pattern: kick, loop: true }]
+      - [4, 5, { pattern: snare, loop: true }]
+      - [4, 6, { pattern: hats, loop: true }]
+      - [5, 1, { pattern: verse tune short }]
+      - [5, 2, { pattern: verse keys }]
+      - [5, 3, { pattern: verse bass }]
+      - [5, 4, { pattern: kick, loop: true }]
+      - [5, 5, { pattern: snare, loop: true }]
+      - [5, 6, { pattern: hats, loop: true }]
+      - [6, 1, { pattern: verse tune short, built_in: { phrasing: { enabled: true, breath: none, rise_and_fall: none, notes: flowing } } }]
+      - [6, 2, { pattern: verse keys }]
+      - [6, 3, { pattern: verse bass }]
+      - [6, 4, { pattern: kick, loop: true }]
+      - [6, 5, { pattern: snare, loop: true }]
+      - [6, 6, { pattern: hats, loop: true }]
+      - [7, 1, { pattern: verse tune, built_in: { phrasing: { enabled: true } } }]
+      - [7, 2, { pattern: verse keys }]
+      - [7, 3, { pattern: verse bass }]
+      - [7, 4, { pattern: kick, loop: true }]
+      - [7, 5, { pattern: snare, loop: true }]
+      - [7, 6, { pattern: hats, loop: true }]
+      - [8, 1, { pattern: chorus tune, built_in: { phrasing: { enabled: true, breath: deep, rise_and_fall: a lot, notes: flowing } } }]
+      - [8, 2, { pattern: chorus keys }]
+      - [8, 3, { pattern: chorus bass }]
+      - [8, 4, { pattern: kick, loop: true }]
+      - [8, 5, { pattern: snare, loop: true }]
+      - [8, 6, { pattern: hats, loop: true }]

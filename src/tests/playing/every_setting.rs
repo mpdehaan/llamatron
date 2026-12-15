@@ -30,6 +30,9 @@ use llamatron_tests::test_names;
 
 /// What the small set names its things.
 const SCALE: &str = "C Major";
+/// The ids the small set gives its one track and its one scene.
+const TRACK_ID: i128 = 1;
+const SCENE_ID: i128 = 1;
 /// The pattern's steps and the degrees they play.
 const STEPS: i128 = 4;
 const DEGREES: [i128; 4] = [1, 2, 3, 4];
@@ -124,13 +127,16 @@ fn the_generator(kind: &'static str) -> Vec<(&'static str, Data)> {
     ]
 }
 
-/// The set's one song: its track, and its scene playing the track's clip.
+/// The set's one song: its track, its scene, and the clip the track plays in the scene, each listed by the scene's
+/// id, the track's id, then the clip.
 fn the_song(written: &PlacedSettings<'_>) -> Data {
+    let clip = Data::List(vec![Data::Whole(SCENE_ID), Data::Whole(TRACK_ID), the_clip(written)]);
     let pairs = vec![
         (file_format::FileLayout::NAME, Data::text(spec::SONG)),
         (file_format::SongWords::SCALE, Data::text(SCALE)),
         (file_format::SetSectionWords::TRACKS, Data::List(vec![the_track(written)])),
         (file_format::SetSectionWords::SCENES, Data::List(vec![the_scene(written)])),
+        (file_format::FileLayout::CLIPS, Data::List(vec![clip])),
     ];
     written.in_part(pairs, SettingLevel::Song)
 }
@@ -139,27 +145,25 @@ fn the_song(written: &PlacedSettings<'_>) -> Data {
 fn the_track(written: &PlacedSettings<'_>) -> Data {
     let instrument = written.in_part(Vec::new(), SettingLevel::Instrument);
     let pairs = vec![
+        (file_format::FileLayout::ID, Data::Whole(TRACK_ID)),
         (file_format::FileLayout::NAME, Data::text(test_names::LEAD)),
         (file_format::TrackWords::INSTRUMENT, instrument),
     ];
     written.in_part(pairs, SettingLevel::Track)
 }
 
-/// The song's one scene, holding the track's clip.
+/// The song's one scene.
 fn the_scene(written: &PlacedSettings<'_>) -> Data {
     let pairs = vec![
+        (file_format::FileLayout::ID, Data::Whole(SCENE_ID)),
         (file_format::FileLayout::NAME, Data::text(test_names::ONE)),
-        (file_format::FileLayout::CLIPS, Data::List(vec![the_clip(written)])),
     ];
     written.in_part(pairs, SettingLevel::Scene)
 }
 
-/// The scene's clip, playing the pattern on the track, and running the generator where the setting is a generator's.
+/// The clip, playing the pattern, and running the generator where the setting is a generator's.
 fn the_clip(written: &PlacedSettings<'_>) -> Data {
-    let mut pairs = vec![
-        (file_format::FileLayout::TRACK, Data::text(test_names::LEAD)),
-        (file_format::ClipSlotWords::PATTERN, Data::text(test_names::TUNE)),
-    ];
+    let mut pairs = vec![(file_format::ClipSlotWords::PATTERN, Data::text(test_names::TUNE))];
     if let SettingLevel::Generator(_) = written.place {
         let named =
             Data::map_of(vec![(file_format::FileLayout::NAME, Data::text(test_names::TRIED))]);

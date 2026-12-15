@@ -1,8 +1,11 @@
 songs:
   - name: song
-    preview_instrument: lead
+    preview_instrument: 1
+
     tracks:
-      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 12 } }
-      - { name: echo track, instrument: { sound_engine: other_track, track: lead } }
-      - { name: answer track, instrument: { sound_engine: other_track, track: lead } }
-    scenes: [{ name: one }]
+      - { id: 1, name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 12 } }
+      - { id: 2, name: echo track, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: answer track, instrument: { sound_engine: other_track, track: 1 } }
+
+    scenes:
+      - { id: 1, name: one }

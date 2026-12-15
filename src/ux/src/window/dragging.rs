@@ -187,7 +187,8 @@ impl UiWindow {
                 UiPressOrigin::Page(UiCursorPlace::SceneHeader(from)),
                 UiCursorPlace::SceneHeader(to),
             ) => {
-                let (Some(from), Some(to)) = (self.scene_index(from), self.scene_index(to)) else {
+                let (Some(from), Some(to)) = (self.scene_index(*from), self.scene_index(*to))
+                else {
                     return;
                 };
                 self.session.document.move_scene_to(from, to);
@@ -196,8 +197,8 @@ impl UiWindow {
             (
                 UiPressOrigin::Page(UiCursorPlace::TrackHeader(from)),
                 UiCursorPlace::TrackHeader(to),
-            ) => match self.session.document.move_track_onto(from, to) {
-                Ok(()) => self.finish_edit(Some(UiCursorPlace::TrackHeader(from.clone()))),
+            ) => match self.session.document.move_track_onto(*from, *to) {
+                Ok(()) => self.finish_edit(Some(UiCursorPlace::TrackHeader(*from))),
                 Err(refusal) => self.refuse(refusal),
             },
             (UiPressOrigin::Sidebar { mode, name, .. }, _) => self.drop_item(*mode, name, &landing),
@@ -210,7 +211,7 @@ impl UiWindow {
     fn drop_item(&mut self, mode: UiModeId, name: &str, place: &UiCursorPlace) {
         self.trail.top_mut().cursor = Some(place.clone());
         let done = match (mode, place) {
-            (UiModeId::Patterns, UiCursorPlace::Clip { track, scene }) => {
+            (UiModeId::Patterns, &UiCursorPlace::Clip { track, scene }) => {
                 let Some(scene) = self.scene_index(scene) else { return };
                 self.session.document.drop_pattern(ArrangeCell { scene, track }, name)
             }
@@ -251,14 +252,14 @@ impl UiWindow {
     fn place_rows(&self, place: &UiCursorPlace) -> Option<Box<dyn SettingRows>> {
         let rows: Box<dyn SettingRows> = match place {
             UiCursorPlace::Corner => Box::new(SongRef),
-            UiCursorPlace::TrackHeader(track) => Box::new(TrackRef::named(track)),
-            UiCursorPlace::SceneHeader(scene) => {
+            &UiCursorPlace::TrackHeader(id) => Box::new(TrackRef { id }),
+            &UiCursorPlace::SceneHeader(scene) => {
                 Box::new(SceneRef { index: self.scene_index(scene)? })
             }
-            UiCursorPlace::Clip { track, scene } => {
+            &UiCursorPlace::Clip { track, scene } => {
                 let scene = self.scene_index(scene)?;
                 self.session.document.song().scenes().get(scene)?.clip_slot(track)?;
-                Box::new(ClipRef { scene, track: track.clone() })
+                Box::new(ClipRef { scene, track })
             }
             _ => return None,
         };

@@ -18,6 +18,7 @@ use llamatron_model::objects::generators::chords::{self, ChordsMode};
 use llamatron_model::objects::generators::musician::TUNE_FROM;
 use llamatron_model::objects::generators::shapes::SWELL_ACCENT;
 use llamatron_model::objects::generators::{GeneratorSettings, CHORDS_FROM, RESTART};
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::{Instrument, VELOCITY};
 use llamatron_model::objects::pattern::{Pattern, TIME_SIGNATURE};
 use llamatron_model::objects::{scene, setlist, track};
@@ -59,7 +60,7 @@ const FULL_MORPH: i128 = 100;
 pub(crate) struct ClipSlotPlayer<'r, 'a> {
     realizer: &'r SongRealizer<'a>,
     scene: &'r SceneRepeat<'a>,
-    track_name: &'r str,
+    track: TrackId,
     clip_slot: &'a ClipSlot,
     // How the clip's steps meet the draws: counting what they draw, or reading the scene's timeline.
     registers: &'r DrawAccess,
@@ -79,7 +80,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         ClipSlotPlayer {
             realizer,
             scene: at.scene,
-            track_name: at.track,
+            track: at.track,
             clip_slot,
             registers,
             instrument: OnceCell::new(),
@@ -92,7 +93,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         if let Some(found) = self.instrument.get() {
             return Ok(*found);
         }
-        let track = self.realizer.track(self.track_name)?;
+        let track = self.realizer.track(self.track)?;
         let song = self.realizer.song();
         let found = song.instrument_of(track);
         Ok(*self.instrument.get_or_init(|| found))
@@ -112,7 +113,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     /// The finished clip.
     pub(crate) fn play(&self) -> Rendered<Clip> {
         let setlist = self.realizer.setlist();
-        let track = self.realizer.track(self.track_name)?;
+        let track = self.realizer.track(self.track)?;
         let scale = self.clip_scale()?;
         let counting = self.registers.is_counting();
         let resets = draw_places(&self.clip_slot.get(&clip::RESET_DRAWS));
@@ -123,7 +124,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         // changes what its steps draw or how long it lasts.
         let grab_track = self.clip_slot.own(&clip::GRAB_TRACK).filter(|_| !counting);
         let grab = match grab_track {
-            Some(other) => self.realizer.grab_source(self.scene, self.track_name, &other)?,
+            Some(other) => self.realizer.grab_source(self.scene, self.track, other)?,
             None => None,
         };
         let player = PatternPlayer::new(PatternPlayerContext {
@@ -135,14 +136,10 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             pattern_cache: self.realizer.pattern_cache(),
         })
         .grabbing(scale, grab)
-        .hearing(if counting {
-            None
-        } else {
-            self.realizer.hearing(self.scene, self.track_name)?
-        })
+        .hearing(if counting { None } else { self.realizer.hearing(self.scene, self.track)? })
         .redrawing(self.realizer.redrawing());
         // A looping clip that a step of its pattern can stop is never cut to its scene nor made to fill it.
-        let looping = self.realizer.fills_its_scene(self.scene, self.track_name);
+        let looping = self.realizer.fills_its_scene(self.scene, self.track);
         let fill = if looping { Some(self.realizer.scene_length(self.scene)?) } else { None };
         let (clip, switched) = self.play_passes(&player, scale, fill)?;
         let controls = clip.controls.clone();
@@ -192,7 +189,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         controls: &[ControlChange],
         end: Rational,
     ) -> Rendered<Vec<ControlChange>> {
-        let track = self.realizer.track(self.track_name)?;
+        let track = self.realizer.track(self.track)?;
         let numbers = track.get(&track::CC);
         Ok(controls
             .iter()
@@ -210,7 +207,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     /// The clip after each generator of its generators, in order; a generator that moves pitches leaves a drum pattern alone,
     /// since moving a drum note changes the drum.
     fn through_generators(&self, clip: Clip) -> Rendered<Clip> {
-        let steps = self.realizer.generator_steps(self.scene, self.track_name)?;
+        let steps = self.realizer.generator_steps(self.scene, self.track)?;
         if steps.is_empty() || clip.total_length()? == Rational::ZERO {
             return Ok(clip);
         }
@@ -223,7 +220,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             let runs = match step.kind {
                 // A shape works on the finished clip, and a Hocket deals its notes out as the clip is finished.
                 GeneratorKind::Shapes | GeneratorKind::Hocket | GeneratorKind::Drift => false,
-                GeneratorKind::Chords => !self.realizer.plays_drums(self.scene, self.track_name),
+                GeneratorKind::Chords => !self.realizer.plays_drums(self.scene, self.track),
                 _ => true,
             };
             if !runs {
@@ -257,8 +254,8 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 let followed = match step.settings.get(&chords::MODE) {
                     ChordsMode::FollowProgression => self.realizer.chords_followed(
                         self.scene,
-                        self.track_name,
-                        settings.chords_from().as_deref(),
+                        self.track,
+                        settings.chords_from(),
                     )?,
                     _ => None,
                 };
@@ -275,7 +272,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                     bar,
                     continuation.offset,
                 )?;
-                if self.realizer.glides_on(self.track_name) {
+                if self.realizer.glides_on(self.track) {
                     Generator::Timing(timing)
                 } else {
                     Generator::Timing(timing.without_glide())
@@ -287,11 +284,8 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
                 Generator::Unchanged
             }
             GeneratorKind::Arp => {
-                let seed = self.realizer.generator_step_seed(
-                    self.scene,
-                    self.track_name,
-                    index as i128,
-                )?;
+                let seed =
+                    self.realizer.generator_step_seed(self.scene, self.track, index as i128)?;
                 let continuation = self.continuation_of(step, key)?;
                 let place = GeneratorContext {
                     bar,
@@ -343,7 +337,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         index: usize,
         key: &GeneratorRunId,
     ) -> Rendered<Generator> {
-        let seed = self.realizer.generator_step_seed(self.scene, self.track_name, index as i128)?;
+        let seed = self.realizer.generator_step_seed(self.scene, self.track, index as i128)?;
         let continuation = self.continuation_of(step, key)?;
         let place = GuitarPlace {
             bar_length: self.realizer.time_signature().bar_length(),
@@ -357,11 +351,11 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
 
     /// The chords of the track a step's Chords from names, or None where it names none or the clip plays drums.
     fn chords_named_by(&self, step: &GeneratorStep) -> Rendered<Option<ChordSource>> {
-        if self.realizer.plays_drums(self.scene, self.track_name) {
+        if self.realizer.plays_drums(self.scene, self.track) {
             return Ok(None);
         }
         let chords_from = step.settings.own(&CHORDS_FROM);
-        self.realizer.chords_followed(self.scene, self.track_name, chords_from.as_deref())
+        self.realizer.chords_followed(self.scene, self.track, chords_from)
     }
 
     /// A Musician step's generator: its section, the chords it follows unless it plays drums, the tune it hears, and its
@@ -374,20 +368,16 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
     ) -> Rendered<Generator> {
         let chords_from = step.settings.own(&CHORDS_FROM);
         let tune_from = step.settings.own(&TUNE_FROM);
-        let chords = match self.realizer.plays_drums(self.scene, self.track_name) {
+        let chords = match self.realizer.plays_drums(self.scene, self.track) {
             true => None,
-            false => self.realizer.chords_followed(
-                self.scene,
-                self.track_name,
-                chords_from.as_deref(),
-            )?,
+            false => self.realizer.chords_followed(self.scene, self.track, chords_from)?,
         };
         let surroundings = MusicianContext {
             section: self.scene.scene.own(&scene::SECTION).map(|kind| kind.word().to_string()),
             chords,
-            tune: self.realizer.tune_heard(self.scene, self.track_name, tune_from.as_deref())?,
+            tune: self.realizer.tune_heard(self.scene, self.track, tune_from)?,
         };
-        let seed = self.realizer.generator_step_seed(self.scene, self.track_name, index as i128)?;
+        let seed = self.realizer.generator_step_seed(self.scene, self.track, index as i128)?;
         let place =
             GeneratorContext { bar, beat: self.realizer.time_signature().beat_length(), seed };
         Ok(Generator::Musician(Box::new(Musician::of(&step.settings, &place, surroundings))))
@@ -395,7 +385,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
 
     /// The clip being played, by where it is.
     fn clip_at(&self) -> ClipLocation<'r, 'a> {
-        ClipLocation { scene: self.scene, track: self.track_name }
+        ClipLocation { scene: self.scene, track: self.track }
     }
 
     /// Where a step of the clip's generators carries on from, as its Restart setting says.
@@ -413,7 +403,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         let signature = self.realizer.time_signature();
         let bar = signature.bar_length();
         let mut named: HashMap<&str, GeneratorSettings> = HashMap::new();
-        for step in self.realizer.generator_steps(self.scene, self.track_name)?.iter() {
+        for step in self.realizer.generator_steps(self.scene, self.track)?.iter() {
             if step.kind != GeneratorKind::Shapes {
                 continue;
             }
@@ -473,7 +463,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
         scene_length: Rational,
         bar: Rational,
     ) -> Rendered<Option<PlacedVelocity>> {
-        let track = self.realizer.track(self.track_name)?;
+        let track = self.realizer.track(self.track)?;
         let percent = |value: i64| Rational::whole(i128::from(value));
         let instrument = self.instrument()?.and_then(|instrument| instrument.own(&VELOCITY));
         let outer = [instrument.map(percent), track.own(&track::VELOCITY).map(percent)];
@@ -556,7 +546,7 @@ impl<'r, 'a> ClipSlotPlayer<'r, 'a> {
             template
                 .replace("{seed}", &seed.to_string())
                 .replace("{scene}", &self.scene.number.to_string())
-                .replace("{track}", self.track_name),
+                .replace("{track}", &self.realizer.song().track_name(self.track)),
         )
     }
 

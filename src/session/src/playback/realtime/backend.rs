@@ -370,6 +370,7 @@ fn sound_output() -> SoundOutput {
 mod tests {
     use llamatron_backend::protocol::answers::{BackendError, BackendErrorKind};
     use llamatron_math::Rational;
+    use llamatron_model::objects::ids::TrackId;
 
     use super::*;
     use crate::playback::realtime::transport::{built_in_route, opened_port};
@@ -395,7 +396,7 @@ mod tests {
         assert!(sender.is_running());
         assert_eq!(sound_output(), SoundOutput::Silent);
         assert!(output_port_names().is_empty());
-        let tag = ClipTag { scene: 0, track: test_names::LEAD.to_string(), play: 1 };
+        let tag = ClipTag { scene: 0, track: TrackId::first_free(std::iter::empty()), play: 1 };
         let (soon, pitch, velocity, closing_milliseconds) = (0.5, 60, 100, 200);
         let event = TimelineEvent {
             whole: Rational::ZERO,

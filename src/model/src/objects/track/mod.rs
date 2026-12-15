@@ -19,21 +19,23 @@ use llamatron_strings::{errors, named};
 
 pub use self::settings::{
     TrackContext, ACCENT, BUILT_IN, CC, DEFAULT_VELOCITY, GENERATORS, GROOVE, HIGHEST_OCTAVE,
-    LOWEST_OCTAVE, MUTE, SOLO, TRANSPOSE, VELOCITY,
+    LOWEST_OCTAVE, MUTE, NAME, SOLO, TRANSPOSE, VELOCITY,
 };
 use crate::file::constants::file_format::{SetSectionWords, TrackWords};
 use crate::kinds::checked::{leave_out_listed, leave_out_unnamed};
 use crate::objects::built_ins::{built_in_of, with_built_in};
 use crate::objects::generators::GeneratorSettings;
+use crate::objects::ids::{item_id, with_id, TrackId};
 use crate::objects::instrument::Instrument;
 use crate::objects::rename::Rename;
 use crate::objects::song::built_ins_passed_over;
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::schema::validation::KnownNames;
 
-/// A track's settings and its instrument.
+/// A track's id, its settings and its instrument.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Track {
+    id: TrackId,
     settings: Settings,
     instrument: Instrument,
 }
@@ -44,29 +46,28 @@ fn layout<'a>() -> ObjectLayout<Track, TrackContext<'a>> {
 }
 
 impl Track {
-    /// A track read from its data in the set its names are looked up in: every setting taken by its declaration, a
-    /// groove or generator the set lacks left out, and both octaves where they cross; then its instrument, its sound
-    /// fitted to the track's type.
+    /// A track read from its data in the set its names are looked up in: its id, every setting taken by its
+    /// declaration, a groove or generator the set lacks left out, and both octaves where they cross; then its
+    /// instrument, its sound fitted to the track's type.
     pub(crate) fn from_data(
         data: &Data,
         names: &dyn KnownNames,
     ) -> Result<Track, NearestValueError> {
-        let data = if data.is_null() { Data::Map(Vec::new()) } else { data.clone() };
         if !matches!(data, Data::Map(_)) {
             return Err(NearestValueError::new(named(
                 errors::ERR_TRACK_EXPECTED_SETTINGS,
-                &[(fill::DATA, (&data).into())],
+                &[(fill::DATA, data.into())],
             )));
         }
+        let id = item_id(data, TrackId::from_data)?;
         let instrument = match data.get(TrackWords::INSTRUMENT) {
             None | Some(Data::Null) => Instrument::off(),
             Some(held) => Instrument::from_data(held)?,
         };
-        let mut settings =
-            layout().settings_of(&built_ins_passed_over(&data, TrackWords::BUILT_IN));
+        let mut settings = layout().settings_of(&built_ins_passed_over(data, TrackWords::BUILT_IN));
         leave_out_unnamed(&mut settings, &GROOVE, names);
         leave_out_unnamed(&mut settings, &GENERATORS, names);
-        let mut track = Track { settings, instrument };
+        let mut track = Track { id, settings, instrument };
         if track.has_crossed_octaves() {
             for end in [&LOWEST_OCTAVE, &HIGHEST_OCTAVE] {
                 track.unset(end);
@@ -76,23 +77,40 @@ impl Track {
         Ok(track)
     }
 
-    /// A new track of a type, with no settings of its own but its type, playing an instrument whose sound is fitted to
-    /// the type.
-    pub(crate) fn new(kind: TrackType, instrument: Instrument) -> Track {
-        let mut track = Track { settings: Settings::default(), instrument };
+    /// A new track under an id and a name, of a type, with no other settings of its own, playing an instrument whose
+    /// sound is fitted to the type.
+    pub(crate) fn new(id: TrackId, name: &str, kind: TrackType, instrument: Instrument) -> Track {
+        let mut track = Track { id, settings: Settings::default(), instrument };
+        track.put(&NAME, Some(name.to_string()));
         track.put(&TRACK_TYPE, Some(kind));
         track.instrument.fit_sound(kind);
         track
     }
 
-    /// The settings the file writes, and the instrument last, unless it writes nothing: it is off with nothing else set.
+    /// The id, the settings the file writes, and the instrument last, unless it writes nothing: it is off with nothing
+    /// else set.
     pub(crate) fn to_data(&self) -> Data {
         let mut pairs = layout().written(&self.settings);
         let instrument = self.instrument.to_data();
         if instrument.as_map().is_some_and(|written| !written.is_empty()) {
             pairs.push((TrackWords::INSTRUMENT, instrument));
         }
-        Data::map_of(pairs)
+        with_id(self.id.to_data(), &Data::map_of(pairs))
+    }
+
+    /// The track's id in its song.
+    pub fn id(&self) -> TrackId {
+        self.id
+    }
+
+    /// The track, under another id, as a copy of it takes.
+    pub(crate) fn with_new_id(&self, id: TrackId) -> Track {
+        Track { id, ..self.clone() }
+    }
+
+    /// The track's name, which is only a comment: another track may have the same one.
+    pub fn name(&self) -> String {
+        self.own(&NAME).unwrap_or_default()
     }
 
     /// The tabs the track's page places its settings on.
@@ -173,18 +191,13 @@ impl Track {
         self.instrument.fit_sound(self.get(&TRACK_TYPE));
     }
 
-    /// Follows a rename through the track: its groove, its generators, and, for a track renamed, its built-in generators and
-    /// the track its instrument plays through.
+    /// Follows a rename through the track: its groove and its generators.
     pub(crate) fn follow_rename(&mut self, rename: &Rename<'_>) -> Result<(), ValueError> {
         if rename.is_in(SetSectionWords::GROOVES) {
             rename.follow_in(self, &GROOVE)?;
         }
         if rename.is_of_generators() {
             rename.follow_in(self, &GENERATORS)?;
-        }
-        if rename.is_in(SetSectionWords::TRACKS) {
-            rename.follow_in_built_ins(self, &BUILT_IN)?;
-            self.instrument.follow_rename(rename)?;
         }
         Ok(())
     }

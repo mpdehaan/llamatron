@@ -27,8 +27,9 @@ use llamatron_midi::{
     ALL_NOTES_OFF, CHANNEL_MASK, CONTROL_CHANGE, KIND_MASK, NOTE_OFF as NOTE_OFF_STATUS,
     NOTE_ON as NOTE_ON_STATUS, PAN_CONTROL, PROGRAM_CHANGE,
 };
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::track;
+use llamatron_model::objects::track::{self, Track};
 use llamatron_strings::errors;
 use llamatron_synthesis::dsp::{DECIBELS_A_DECADE, DECIBEL_BASE};
 
@@ -104,21 +105,14 @@ pub fn fluidsynth_installed() -> bool {
 /// Write the current song's WAV file at a path: its FluidSynth tracks and its built-in tracks, mixed and normalized.
 pub fn export(document: &Document, grid: &ExportedSong, path: &Path) -> Result<(), String> {
     let setlist = document.setlist();
-    let instrument_of = |track: &str| instrument_of(document, track);
-    let sounding: Vec<&str> = grid
-        .columns
-        .iter()
-        .filter(|column| !column.mute)
-        .map(|column| column.name.as_str())
-        .collect();
-    let on_fluidsynth: Vec<String> = sounding
-        .iter()
-        .filter(|track| plays_on_fluidsynth(document, track))
-        .map(|track| track.to_string())
-        .collect();
+    let instrument_of = |track: TrackId| instrument_of(document, track);
+    let sounding: Vec<TrackId> =
+        grid.columns.iter().filter(|column| !column.mute).map(|column| column.id).collect();
+    let on_fluidsynth: Vec<TrackId> =
+        sounding.iter().copied().filter(|track| plays_on_fluidsynth(document, *track)).collect();
     let drums_from = llamatron_model::objects::setlist::shown::drums_from(setlist);
     let mut built_in = Vec::new();
-    for track in &sounding {
+    for track in sounding.iter().copied() {
         let Some(instrument) = instrument_of(track) else {
             continue;
         };
@@ -179,12 +173,12 @@ pub(crate) fn end_tail_gently(samples: &mut Vec<f64>, rate: u32, song_seconds: f
 }
 
 /// A track's instrument in the current song, or None for a track with none.
-fn instrument_of<'a>(document: &'a Document, track: &str) -> Option<&'a Instrument> {
+fn instrument_of(document: &Document, track: TrackId) -> Option<&Instrument> {
     document.song().track_instrument(track)
 }
 
 /// Whether a track's instrument plays through FluidSynth.
-fn plays_on_fluidsynth(document: &Document, track: &str) -> bool {
+fn plays_on_fluidsynth(document: &Document, track: TrackId) -> bool {
     instrument_of(document, track).is_some_and(Instrument::uses_fluidsynth)
 }
 
@@ -199,19 +193,22 @@ pub fn built_in_tracks(document: &Document) -> Vec<String> {
     unmuted_tracks_where(document, plays_on_built_in_synth)
 }
 
-/// The current song's unmuted tracks whose instrument passes a test.
-fn unmuted_tracks_where(document: &Document, passes: fn(&Document, &str) -> bool) -> Vec<String> {
+/// The names of the current song's unmuted tracks whose instrument passes a test.
+fn unmuted_tracks_where(
+    document: &Document,
+    passes: fn(&Document, TrackId) -> bool,
+) -> Vec<String> {
     let song = document.song();
-    song.track_names()
-        .into_iter()
-        .filter(|name| song.track(name).is_some_and(|held| !held.get(&track::MUTE)))
-        .filter(|track| passes(document, track))
-        .map(str::to_string)
+    song.tracks()
+        .iter()
+        .filter(|held| !held.get(&track::MUTE))
+        .filter(|held| passes(document, held.id()))
+        .map(Track::name)
         .collect()
 }
 
 /// Whether a track's instrument is one of the built-in synths.
-fn plays_on_built_in_synth(document: &Document, track: &str) -> bool {
+fn plays_on_built_in_synth(document: &Document, track: TrackId) -> bool {
     instrument_of(document, track).is_some_and(Instrument::is_built_in)
 }
 
@@ -379,8 +376,8 @@ impl MidiOrder {
 /// The FluidSynth tracks' MIDI, on the channels their routes give them, in the order it plays.
 fn fluid_midi(
     grid: &ExportedSong,
-    tracks: &[String],
-    routes: &[(String, TrackOutput)],
+    tracks: &[TrackId],
+    routes: &[(TrackId, TrackOutput)],
 ) -> Result<Vec<TimedMidi>, String> {
     let port = fluidsynth_port();
     let mut midi = Vec::new();
@@ -388,7 +385,7 @@ fn fluid_midi(
         if route.port != port || !tracks.contains(track) {
             continue;
         }
-        if let Some(timed) = timed_track(grid, track).map_err(refusal)? {
+        if let Some(timed) = timed_track(grid, *track).map_err(refusal)? {
             midi.extend(track_midi(route, &timed));
         }
     }

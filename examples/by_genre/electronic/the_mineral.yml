@@ -161,101 +161,93 @@ songs:
     genre: Electronic
 
     tracks:
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: built_in, sound: { volume: 60, oscillators: { type: drum, machine: kick, kick_model: hard } } } }
-      - { name: kick 2, track_type: drum, velocity: 85, instrument: { sound_engine: built_in, sound: { volume: 50, oscillators: { type: drum, machine: kick } } } }
-      - { name: snare, track_type: drum, instrument: { sound_engine: built_in, sound: { volume: 55, oscillators: { type: drum, machine: snare } } } }
-      - { name: ghost, track_type: drum, instrument: { sound_engine: built_in, sound: { volume: 40, oscillators: { type: drum, machine: snare } } } }
-      - { name: hat, track_type: drum, instrument: { sound_engine: built_in, sound: { volume: 40, oscillators: { type: drum, machine: hats, choke: 1 } } } }
-      - { name: open, track_type: drum, instrument: { sound_engine: built_in, sound: { volume: 34, oscillators: { type: drum, machine: hats, choke: 1, knobs: [80, 84, 72, 64, 64] } } } }
-      - { name: crash, track_type: drum, instrument: { sound_engine: built_in, sound: { volume: 34, oscillators: { type: drum, machine: hats, knobs: [60, 120, 90, 64, 64] } } } }
-      - { name: roll, track_type: drum, instrument: { sound_engine: built_in, sound: { volume: 50, oscillators: { type: drum, machine: tom } } } }
-      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 40 } }
-      - { name: dirt, instrument: { sound_engine: fluidsynth, gm_sound: 31 } }
-      - { name: sequence, instrument: { sound_engine: fluidsynth, gm_sound: 82 } }
-      - { name: acid, instrument: { sound_engine: built_in, sound: { volume: 34, oscillators: { type: oh3 }, envelopes: [{ type: acid_gate }], filter: { type: diode, cutoff: 1100, resonance: 55, env_amount: 50 }, effects: [{ effect: drive, curve: warm, amount: 15, mix: 30 }] } } }
-      - { name: pad, instrument: { sound_engine: fluidsynth, gm_sound: 90 } }
-      - { name: sample, instrument: { sound_engine: fluidsynth, gm_sound: 55 } }
+      - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: built_in, sound: { volume: 60, oscillators: { type: drum, machine: kick, kick_model: hard } } } }
+      - { id: 2, name: kick 2, track_type: drum, velocity: 85, instrument: { sound_engine: built_in, sound: { volume: 50, oscillators: { type: drum, machine: kick } } } }
+      - { id: 3, name: snare, track_type: drum, instrument: { sound_engine: built_in, sound: { volume: 55, oscillators: { type: drum, machine: snare } } } }
+      - { id: 4, name: ghost, track_type: drum, instrument: { sound_engine: built_in, sound: { volume: 40, oscillators: { type: drum, machine: snare } } } }
+      - { id: 5, name: hat, track_type: drum, instrument: { sound_engine: built_in, sound: { volume: 40, oscillators: { type: drum, machine: hats, choke: 1 } } } }
+      - { id: 6, name: open, track_type: drum, instrument: { sound_engine: built_in, sound: { volume: 34, oscillators: { type: drum, machine: hats, choke: 1, knobs: [80, 84, 72, 64, 64] } } } }
+      - { id: 7, name: crash, track_type: drum, instrument: { sound_engine: built_in, sound: { volume: 34, oscillators: { type: drum, machine: hats, knobs: [60, 120, 90, 64, 64] } } } }
+      - { id: 8, name: roll, track_type: drum, instrument: { sound_engine: built_in, sound: { volume: 50, oscillators: { type: drum, machine: tom } } } }
+      - { id: 9, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 40 } }
+      - { id: 10, name: dirt, instrument: { sound_engine: fluidsynth, gm_sound: 31 } }
+      - { id: 11, name: sequence, instrument: { sound_engine: fluidsynth, gm_sound: 82 } }
+      - { id: 12, name: acid, instrument: { sound_engine: built_in, sound: { volume: 34, oscillators: { type: oh3 }, envelopes: [{ type: acid_gate }], filter: { type: diode, cutoff: 1100, resonance: 55, env_amount: 50 }, effects: [{ effect: drive, curve: warm, amount: 15, mix: 30 }] } } }
+      - { id: 13, name: pad, instrument: { sound_engine: fluidsynth, gm_sound: 90 } }
+      - { id: 14, name: sample, instrument: { sound_engine: fluidsynth, gm_sound: 55 } }
 
     scenes:
-      - name: synth
-        clips:
-          - { track: sequence, pattern: chord, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] }, arp: { enabled: true, step: 1/16, order: up_down, octave_range: 2 } } }
-      - name: synth and sample
-        clips:
-          - { track: sequence, pattern: chord, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] }, arp: { enabled: true, step: 1/16, order: up_down, octave_range: 2 } } }
-          - { track: pad, pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] } } }
-          - { track: sample, pattern: sample, loop: true }
-      - name: break
-        clips:
-          - { track: kick, pattern: kick, repeat: 4 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: ghost, pattern: ghost, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: open, pattern: open, loop: true }
-          - { track: sequence, pattern: chord, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] }, arp: { enabled: true, step: 1/16, order: up_down, octave_range: 2 } } }
-      - name: bass
-        clips:
-          - { track: kick, pattern: kick, repeat: 4 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: ghost, pattern: ghost, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: open, pattern: open, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] } } }
-          - { track: dirt, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] } } }
-          - { track: sample, pattern: sample, loop: true }
-          - { track: sequence, pattern: chord, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] }, arp: { enabled: true, step: 1/16, order: up_down, octave_range: 2 } } }
-      - name: acid
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: ghost, pattern: ghost, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: open, pattern: open, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] } } }
-          - { track: dirt, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] } } }
-          - { track: acid, pattern: acid, loop: true }
-          - { track: sequence, pattern: chord, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] }, arp: { enabled: true, step: 1/16, order: up_down, octave_range: 2 } } }
-      - name: breakdown
-        clips:
-          - { track: sequence, pattern: chord, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] }, arp: { enabled: true, step: 1/16, order: up_down, octave_range: 2 } } }
-          - { track: pad, pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] } } }
-          - { track: sample, pattern: sample, loop: true }
-      - name: build
-        clips:
-          - { track: sequence, pattern: chord, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] }, arp: { enabled: true, step: 1/16, order: up_down, octave_range: 2 } } }
-          - { track: pad, pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] } } }
-          - { track: roll, pattern: roll, generators: [{ name: rise }], loop: true }
-          - { track: acid, pattern: acid, loop: true }
-      - name: drop
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: ghost, pattern: ghost, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: open, pattern: open, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }
-          - { track: dirt, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }
-          - { track: acid, pattern: acid, loop: true }
-          - { track: sample, pattern: sample, loop: true }
-          - { track: kick 2, pattern: four, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-          - { track: sequence, pattern: chord, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] }, arp: { enabled: true, step: 1/16, order: up_down, octave_range: 2 } } }
-      - name: drop 2
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: ghost, pattern: ghost, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: open, pattern: open, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }
-          - { track: dirt, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }
-          - { track: acid, pattern: acid, loop: true }
-          - { track: sample, pattern: sample, loop: true }
-          - { track: kick 2, pattern: four, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-          - { track: sequence, pattern: chord, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] }, arp: { enabled: true, step: 1/16, order: up_down, octave_range: 2 } } }
-          - { track: pad, pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }
-      - name: synth again
-        clips:
-          - { track: sequence, pattern: chord, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] }, arp: { enabled: true, step: 1/16, order: up_down, octave_range: 2 } } }
-          - { track: pad, pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] } } }
+      - { id: 1, name: synth }
+      - { id: 2, name: synth and sample }
+      - { id: 3, name: break }
+      - { id: 4, name: bass }
+      - { id: 5, name: acid }
+      - { id: 6, name: breakdown }
+      - { id: 7, name: build }
+      - { id: 8, name: drop }
+      - { id: 9, name: drop 2 }
+      - { id: 10, name: synth again }
+
+    clips:
+      - [1, 11, { pattern: chord, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] }, arp: { enabled: true, step: 1/16, order: up_down, octave_range: 2 } } }]
+      - [2, 11, { pattern: chord, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] }, arp: { enabled: true, step: 1/16, order: up_down, octave_range: 2 } } }]
+      - [2, 13, { pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] } } }]
+      - [2, 14, { pattern: sample, loop: true }]
+      - [3, 1, { pattern: kick, repeat: 4 }]
+      - [3, 3, { pattern: snare, loop: true }]
+      - [3, 4, { pattern: ghost, loop: true }]
+      - [3, 5, { pattern: hat, loop: true }]
+      - [3, 6, { pattern: open, loop: true }]
+      - [3, 11, { pattern: chord, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] }, arp: { enabled: true, step: 1/16, order: up_down, octave_range: 2 } } }]
+      - [4, 1, { pattern: kick, repeat: 4 }]
+      - [4, 3, { pattern: snare, loop: true }]
+      - [4, 4, { pattern: ghost, loop: true }]
+      - [4, 5, { pattern: hat, loop: true }]
+      - [4, 6, { pattern: open, loop: true }]
+      - [4, 9, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] } } }]
+      - [4, 10, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] } } }]
+      - [4, 14, { pattern: sample, loop: true }]
+      - [4, 11, { pattern: chord, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] }, arp: { enabled: true, step: 1/16, order: up_down, octave_range: 2 } } }]
+      - [5, 1, { pattern: kick, repeat: 8 }]
+      - [5, 3, { pattern: snare, loop: true }]
+      - [5, 4, { pattern: ghost, loop: true }]
+      - [5, 5, { pattern: hat, loop: true }]
+      - [5, 6, { pattern: open, loop: true }]
+      - [5, 9, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] } } }]
+      - [5, 10, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] } } }]
+      - [5, 12, { pattern: acid, loop: true }]
+      - [5, 11, { pattern: chord, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] }, arp: { enabled: true, step: 1/16, order: up_down, octave_range: 2 } } }]
+      - [6, 11, { pattern: chord, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] }, arp: { enabled: true, step: 1/16, order: up_down, octave_range: 2 } } }]
+      - [6, 13, { pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] } } }]
+      - [6, 14, { pattern: sample, loop: true }]
+      - [7, 11, { pattern: chord, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] }, arp: { enabled: true, step: 1/16, order: up_down, octave_range: 2 } } }]
+      - [7, 13, { pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] } } }]
+      - [7, 8, { pattern: roll, generators: [{ name: rise }], loop: true }]
+      - [7, 12, { pattern: acid, loop: true }]
+      - [8, 1, { pattern: kick, repeat: 8 }]
+      - [8, 3, { pattern: snare, loop: true }]
+      - [8, 4, { pattern: ghost, loop: true }]
+      - [8, 5, { pattern: hat, loop: true }]
+      - [8, 6, { pattern: open, loop: true }]
+      - [8, 9, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [8, 10, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [8, 12, { pattern: acid, loop: true }]
+      - [8, 14, { pattern: sample, loop: true }]
+      - [8, 2, { pattern: four, loop: true }]
+      - [8, 7, { pattern: crash, loop: true }]
+      - [8, 11, { pattern: chord, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] }, arp: { enabled: true, step: 1/16, order: up_down, octave_range: 2 } } }]
+      - [9, 1, { pattern: kick, repeat: 8 }]
+      - [9, 3, { pattern: snare, loop: true }]
+      - [9, 4, { pattern: ghost, loop: true }]
+      - [9, 5, { pattern: hat, loop: true }]
+      - [9, 6, { pattern: open, loop: true }]
+      - [9, 9, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [9, 10, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [9, 12, { pattern: acid, loop: true }]
+      - [9, 14, { pattern: sample, loop: true }]
+      - [9, 2, { pattern: four, loop: true }]
+      - [9, 7, { pattern: crash, loop: true }]
+      - [9, 11, { pattern: chord, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] }, arp: { enabled: true, step: 1/16, order: up_down, octave_range: 2 } } }]
+      - [9, 13, { pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [10, 11, { pattern: chord, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] }, arp: { enabled: true, step: 1/16, order: up_down, octave_range: 2 } } }]
+      - [10, 13, { pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 1, 1, 6, 7] } } }]

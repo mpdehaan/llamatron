@@ -8,9 +8,10 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
-    SceneWords, SongWords, TrackWords, STATEMENT_OF_ROW,
+    FileLayout, SceneWords, SongWords, TrackWords, STATEMENT_OF_ROW,
 };
 use llamatron_model::objects::groove::choice::GrooveChoice;
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::setlist::shown::exact_text;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{self, Song};
@@ -59,19 +60,24 @@ fn remove_settings(item: &mut Data, names: &[&str]) {
     }
 }
 
-fn remove_from_clips(scene: &mut Data) {
-    let Some(Data::Map(clips)) = scene.get(file_format::SetSectionWords::TRACKS).cloned() else {
+/// A song's clips without their generators and shapes, each entry its scene's id, its track's id, then the clip.
+fn remove_from_clips(song: &mut Data) {
+    let Some(Data::List(clips)) = song.get(FileLayout::CLIPS).cloned() else {
         return;
     };
     let clips = clips
         .into_iter()
-        .map(|(track, mut clip)| {
-            remove_settings(&mut clip, &[SceneWords::CHAINS]);
-            remove_settings(&mut clip, &SHAPES_SETTINGS);
-            (track, clip)
+        .map(|mut entry| {
+            if let Data::List(parts) = &mut entry {
+                if let Some(clip) = parts.last_mut() {
+                    remove_settings(clip, &[SceneWords::CHAINS]);
+                    remove_settings(clip, &SHAPES_SETTINGS);
+                }
+            }
+            entry
         })
         .collect();
-    scene.set(file_format::SetSectionWords::TRACKS, Data::Map(clips));
+    song.set(FileLayout::CLIPS, Data::List(clips));
 }
 
 fn remove_processing(set: &Data) -> Data {
@@ -90,17 +96,19 @@ fn remove_processing(set: &Data) -> Data {
         let mut changed = Vec::new();
         for (name, mut song) in songs {
             remove_settings(&mut song, &[SongWords::GROOVE]);
-            if let Some(Data::Map(tracks)) = song.get(file_format::SetSectionWords::TRACKS).cloned()
+            if let Some(Data::List(tracks)) =
+                song.get(file_format::SetSectionWords::TRACKS).cloned()
             {
                 let tracks = tracks
                     .into_iter()
-                    .map(|(track_name, mut track)| {
+                    .map(|mut track| {
                         remove_settings(&mut track, &[TrackWords::CHAINS, TrackWords::GROOVE]);
-                        (track_name, track)
+                        track
                     })
                     .collect();
-                song.set(file_format::SetSectionWords::TRACKS, Data::Map(tracks));
+                song.set(file_format::SetSectionWords::TRACKS, Data::List(tracks));
             }
+            remove_from_clips(&mut song);
             if let Some(Data::List(scenes)) =
                 song.get(file_format::SetSectionWords::SCENES).cloned()
             {
@@ -109,7 +117,6 @@ fn remove_processing(set: &Data) -> Data {
                     .map(|mut scene| {
                         remove_settings(&mut scene, &[SceneWords::CHAINS, SceneWords::GROOVE]);
                         remove_settings(&mut scene, &SHAPES_SETTINGS);
-                        remove_from_clips(&mut scene);
                         scene
                     })
                     .collect();
@@ -122,14 +129,14 @@ fn remove_processing(set: &Data) -> Data {
     set
 }
 
-fn tracks_reading_draws(setlist: &Setlist, song: &Song, index: usize) -> Vec<String> {
+fn tracks_reading_draws(setlist: &Setlist, song: &Song, index: usize) -> Vec<TrackId> {
     let Some(scene) = song.scenes().get(index) else {
         return Vec::new();
     };
-    song.track_names()
+    song.track_ids()
         .into_iter()
-        .filter(|name| {
-            scene.clip_slot(name).is_some_and(|clip| {
+        .filter(|track| {
+            scene.clip_slot(*track).is_some_and(|clip| {
                 setlist.pattern(&clip.first_pattern_name()).is_some_and(|pattern| {
                     STATEMENT_OF_ROW.iter().any(|(row, _)| {
                         pattern
@@ -139,7 +146,6 @@ fn tracks_reading_draws(setlist: &Setlist, song: &Song, index: usize) -> Vec<Str
                 })
             })
         })
-        .map(str::to_string)
         .collect()
 }
 
@@ -181,7 +187,7 @@ pub fn scene_notes(
         time = time + longest;
     }
     let row_indexes = realizer.rows_of_scene(index);
-    let names: Vec<String> = song.track_names().into_iter().map(str::to_string).collect();
+    let tracks = song.track_ids();
     let marked = tracks_reading_draws(setlist, song, index);
     let origin = row_indexes.first().map_or(Rational::ZERO, |row_index| starts[*row_index]);
     let mut notes = Vec::new();
@@ -193,11 +199,11 @@ pub fn scene_notes(
             longest = longest.max(clip.total_length().map_err(|problem| format!("{problem:?}"))?);
         }
         for column in &grid.columns {
-            let track = &column.name;
-            let Some((_, clip)) = row.clips.iter().find(|(name, _)| name == track) else {
+            let track = column.id;
+            let Some((_, clip)) = row.clips.iter().find(|(each, _)| *each == track) else {
                 continue;
             };
-            let Some(track_index) = names.iter().position(|name| name == track) else {
+            let Some(track_index) = tracks.iter().position(|each| *each == track) else {
                 continue;
             };
             let drum = column.drum;
@@ -210,7 +216,7 @@ pub fn scene_notes(
                     end: starts[*row_index] - origin + event.end,
                     pitch: event.midi_number,
                     drum,
-                    marked: marked.contains(track),
+                    marked: marked.contains(&track),
                 });
             }
         }
@@ -220,9 +226,9 @@ pub fn scene_notes(
     Ok(SceneNotes {
         tracks_reading_draws: marked
             .iter()
-            .filter_map(|name| names.iter().position(|each| each == name))
+            .filter_map(|track| tracks.iter().position(|each| each == track))
             .collect(),
-        names,
+        names: tracks.into_iter().map(|track| song.track_name(track)).collect(),
         notes,
         length: end - origin,
         beat: signature.beat_length(),
@@ -267,10 +273,10 @@ pub fn effective_values(song: &Song, index: usize) -> Option<SceneInEffect> {
         Some(GrooveChoice::Named(name)) => (name, marks::MSG_SCENE_VIEW_FROM_SCENE),
     };
     let mut clip_scales = Vec::new();
-    for name in song.track_names() {
-        if let Some(clip_scale) = scene.clip_slot(name).and_then(|clip| clip.own(&clip::SCALE)) {
+    for track in song.track_ids() {
+        if let Some(clip_scale) = scene.clip_slot(track).and_then(|clip| clip.own(&clip::SCALE)) {
             if scale.as_deref() != Some(clip_scale.as_str()) {
-                clip_scales.push((name.to_string(), clip_scale));
+                clip_scales.push((song.track_name(track), clip_scale));
             }
         }
     }

@@ -10,6 +10,7 @@
 use llamatron_model::addresses::GeneratorOwner;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::generators::registry::listed_generator;
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::naming::name_order;
 use llamatron_session::document::clip_slots::ArrangeCell;
 use llamatron_session::document::clips::NewClipPattern;
@@ -39,7 +40,7 @@ pub enum UiAddedPattern<'a> {
 /// The list a page's tab shows: a clip's patterns, by its scene's place and its track, or what a track, a scene or a
 /// clip lists on its More Generators tab.
 enum UiPageList {
-    Patterns { scene: usize, track: String },
+    Patterns { scene: usize, track: TrackId },
     Generators(GeneratorOwner),
 }
 
@@ -56,8 +57,8 @@ impl UiWindow {
             _ => None,
         };
         let list = match self.page_address() {
-            UiPageAddress::Clip { track, scene } if tab == MSG_PATTERNS_LABEL => {
-                UiPageList::Patterns { scene: self.scene_index(scene)?, track: track.clone() }
+            &UiPageAddress::Clip { track, scene } if tab == MSG_PATTERNS_LABEL => {
+                UiPageList::Patterns { scene: self.scene_index(scene)?, track }
             }
             address if tab == MSG_USER_TAB => {
                 UiPageList::Generators(address.generator_owner(self.session.document.song())?)
@@ -94,22 +95,23 @@ impl UiWindow {
 
     /// Ask the pattern a clip adds: one of its track's kind, by name, or a new one it names, as the text UI's choice
     /// asks.
-    pub(crate) fn ask_added_pattern(&mut self, scene: usize, track: String, row: usize) {
+    pub(crate) fn ask_added_pattern(&mut self, scene: usize, track: TrackId, row: usize) {
         let document = &self.session.document;
         if row == 0 {
-            let mut names = document.patterns_for_track(&track);
+            let mut names = document.patterns_for_track(track);
             names.sort_by_key(|name| name_order(name));
             let question = UiQuestion::ExistingPattern { scene, track, names: names.clone() };
             return self.ask_choice(question, MSG_ADD_PATTERN_TITLE, names);
         }
-        let suggested = document.new_name(SetSectionWords::PATTERNS, &track);
+        let word = document.song().track_own_name(track);
+        let suggested = document.new_name(SetSectionWords::PATTERNS, &word);
         let question = UiQuestion::NewClipPattern { scene, track };
         let asked = UiConfirmation::of_question(question, MSG_NEW_PATTERN_PROMPT, Vec::new());
         self.confirm(asked.with_text(suggested));
     }
 
     /// A pattern of the set added to a clip's list, or a new one by a name, the cursor on its row.
-    pub(crate) fn add_clip_pattern(&mut self, cell: ArrangeCell<'_>, added: UiAddedPattern<'_>) {
+    pub(crate) fn add_clip_pattern(&mut self, cell: ArrangeCell, added: UiAddedPattern<'_>) {
         let document = &mut self.session.document;
         let (scene, track) = (cell.scene, cell.track);
         let (name, added) = match added {
@@ -154,7 +156,7 @@ impl UiWindow {
         let document = &mut self.session.document;
         let removed = match list {
             Some((UiPageList::Patterns { scene, track }, Some(at))) => {
-                document.remove_clip_pattern(scene, &track, at)
+                document.remove_clip_pattern(scene, track, at)
             }
             Some((UiPageList::Generators(holder), Some(at))) => {
                 let unlisted = document.change_set_in(|edited| holder.unlist_generator(edited, at));

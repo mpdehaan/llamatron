@@ -173,74 +173,65 @@ songs:
     master: { volume: 100, effects: [{ effect: cut_filter, cut_low_freq: 20, cut_high_freq: 20000 }] }
 
     tracks:
-      - { name: chords, instrument: { sound_engine: built_in, sound: { volume: 36, oscillators: { type: asheville, osc1_range: 8, osc1_wave: square, osc1_tune: -6, osc1_mix: 70, osc2_range: 8, osc2_wave: saw, osc2_tune: 6, osc2_mix: 60, osc3_on: false }, envelopes: [{ type: ar, attack: 2, release: 160 }, { type: adsr, attack: 0, decay: 200, sustain: 15, release: 100 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }], filter: { type: ladder, cutoff: 1800, resonance: 20, env_amount: 40, key_track: 50, drive: 10 }, amp: { type: transistor }, effects: [{ effect: bitcrush, bits: 12, mix: 25 }] } } }
-      - { name: lead, instrument: { sound_engine: built_in, sound: { volume: 24, voices: 1, oscillators: { type: basic, oscillators: [{ waveform: square }] }, envelopes: [{ type: adsr, attack: 1, decay: 160, sustain: 60, release: 50 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }], filter: { type: none }, lfos: [{ "on": true, shape: sine, speed: medium, rate_percent: 76, restart: each_note }], matrix: [{ source: lfo1, via: none, destination: pitch, amount: 1 }] } } }
-      - { name: bass, instrument: { sound_engine: built_in, sound: { volume: 25, voices: 1, oscillators: { type: basic, oscillators: [{ waveform: triangle }] }, envelopes: [{ type: adsr, attack: 1, decay: 120, sustain: 85, release: 30 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }], filter: { type: none }, matrix: [], effects: [{ effect: program_eq, eq_low_freq: 60, eq_low_boost: 60, eq_low_atten: 40 }] } } }
-      - { name: drums, track_type: kit, instrument: { sound_engine: built_in, mixer: 2, sound: { volume: 60, oscillators: { type: kit, voices: [{ machine: kick, note: 36, level: 47 }, { machine: kick, kick_model: hard, note: 35, level: 78 }, { machine: snare, note: 38, level: 100 }, { machine: karplus, note: 63, level: 68 }, { machine: tom, note: 45, knobs: [36, 64, 40, 64, 40], pan: -20, level: 88 }, { machine: tom, note: 47, knobs: [60, 60, 40, 64, 40], level: 88 }, { machine: tom, note: 50, knobs: [84, 56, 40, 64, 40], pan: 20, level: 88 }, { machine: hats, note: 42, choke: 1, level: 77 }, { machine: hats, note: 46, knobs: [80, 84, 72, 64, 64], choke: 1, level: 48 }, { machine: rim, note: 37, level: 60 }, { machine: clap, note: 39, level: 68 }, { machine: cowbell, note: 56, level: 44 }] } } } }
+      - { id: 1, name: chords, instrument: { sound_engine: built_in, sound: { volume: 36, oscillators: { type: asheville, osc1_range: 8, osc1_wave: square, osc1_tune: -6, osc1_mix: 70, osc2_range: 8, osc2_wave: saw, osc2_tune: 6, osc2_mix: 60, osc3_on: false }, envelopes: [{ type: ar, attack: 2, release: 160 }, { type: adsr, attack: 0, decay: 200, sustain: 15, release: 100 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }], filter: { type: ladder, cutoff: 1800, resonance: 20, env_amount: 40, key_track: 50, drive: 10 }, amp: { type: transistor }, effects: [{ effect: bitcrush, bits: 12, mix: 25 }] } } }
+      - { id: 2, name: lead, instrument: { sound_engine: built_in, sound: { volume: 24, voices: 1, oscillators: { type: basic, oscillators: [{ waveform: square }] }, envelopes: [{ type: adsr, attack: 1, decay: 160, sustain: 60, release: 50 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }], filter: { type: none }, lfos: [{ "on": true, shape: sine, speed: medium, rate_percent: 76, restart: each_note }], matrix: [{ source: lfo1, via: none, destination: pitch, amount: 1 }] } } }
+      - { id: 3, name: bass, instrument: { sound_engine: built_in, sound: { volume: 25, voices: 1, oscillators: { type: basic, oscillators: [{ waveform: triangle }] }, envelopes: [{ type: adsr, attack: 1, decay: 120, sustain: 85, release: 30 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }, { type: adsr, attack: 0, decay: 10, sustain: 0, release: 10 }], filter: { type: none }, matrix: [], effects: [{ effect: program_eq, eq_low_freq: 60, eq_low_boost: 60, eq_low_atten: 40 }] } } }
+      - { id: 4, name: drums, track_type: kit, instrument: { sound_engine: built_in, mixer: 2, sound: { volume: 60, oscillators: { type: kit, voices: [{ machine: kick, note: 36, level: 47 }, { machine: kick, kick_model: hard, note: 35, level: 78 }, { machine: snare, note: 38, level: 100 }, { machine: karplus, note: 63, level: 68 }, { machine: tom, note: 45, knobs: [36, 64, 40, 64, 40], pan: -20, level: 88 }, { machine: tom, note: 47, knobs: [60, 60, 40, 64, 40], level: 88 }, { machine: tom, note: 50, knobs: [84, 56, 40, 64, 40], pan: 20, level: 88 }, { machine: hats, note: 42, choke: 1, level: 77 }, { machine: hats, note: 46, knobs: [80, 84, 72, 64, 64], choke: 1, level: 48 }, { machine: rim, note: 37, level: 60 }, { machine: clap, note: 39, level: 68 }, { machine: cowbell, note: 56, level: 44 }] } } } }
 
     scenes:
-      - name: intro
-        clips:
-          - { track: chords, pattern: stabs, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 1, 1], accidentals: [b, b, ~, ~, b, b, ~, ~], qualities: [M, M, ~, ~, M, M, ~, ~] } } }
-          - { track: bass, pattern: bounce, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 1, 1], accidentals: [b, b, ~, ~, b, b, ~, ~], qualities: [M, M, ~, ~, M, M, ~, ~] } } }
-          - { track: drums, pattern: intro beat, loop: true }
-      - name: verse
-        clips:
-          - { track: chords, pattern: stabs, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 4, 1, 1, 7, 4], accidentals: [~, ~, b, ~, ~, ~, b, ~], qualities: [~, ~, M, ~, ~, ~, M, ~] } } }
-          - { track: lead, pattern: verse tune, loop: true }
-          - { track: bass, pattern: bounce, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 4, 1, 1, 7, 4], accidentals: [~, ~, b, ~, ~, ~, b, ~], qualities: [~, ~, M, ~, ~, ~, M, ~] } } }
-          - { track: drums, pattern: verse beat, loop: true }
-      - name: lift
-        clips:
-          - { track: chords, pattern: stabs, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [2, 5, 2, 5] } } }
-          - { track: lead, pattern: lift tune, loop: true }
-          - { track: bass, pattern: bounce, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [2, 5, 2, 5] } } }
-          - { track: drums, pattern: lift beat, loop: true }
-      - name: chorus
-        clips:
-          - { track: chords, pattern: pushes, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
-          - { track: lead, pattern: chorus tune, loop: true }
-          - { track: bass, pattern: drive, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
-          - { track: drums, pattern: chorus beat, loop: true }
-      - name: verse 2
-        clips:
-          - { track: chords, pattern: stabs, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 4, 1, 1, 7, 4], accidentals: [~, ~, b, ~, ~, ~, b, ~], qualities: [~, ~, M, ~, ~, ~, M, ~] } } }
-          - { track: lead, pattern: verse tune, loop: true }
-          - { track: bass, pattern: bounce, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 4, 1, 1, 7, 4], accidentals: [~, ~, b, ~, ~, ~, b, ~], qualities: [~, ~, M, ~, ~, ~, M, ~] } } }
-          - { track: drums, pattern: busy beat, loop: true }
-      - name: lift 2
-        clips:
-          - { track: chords, pattern: stabs, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [2, 5, 2, 5] } } }
-          - { track: lead, pattern: lift tune, loop: true }
-          - { track: bass, pattern: bounce, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [2, 5, 2, 5] } } }
-          - { track: drums, pattern: lift beat, loop: true }
-      - name: chorus 2
-        clips:
-          - { track: chords, pattern: pushes, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
-          - { track: lead, pattern: chorus tune, loop: true }
-          - { track: bass, pattern: drive, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
-          - { track: drums, pattern: chorus beat, loop: true }
-      - name: bridge
-        clips:
-          - { track: chords, pattern: pushes, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 1, 1], accidentals: [b, b, ~, ~, b, b, ~, ~], qualities: [M, M, ~, ~, M, M, ~, ~] } } }
-          - { track: lead, pattern: bridge tune, loop: true }
-          - { track: bass, pattern: bounce, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 1, 1], accidentals: [b, b, ~, ~, b, b, ~, ~], qualities: [M, M, ~, ~, M, M, ~, ~] } } }
-          - { track: drums, pattern: busy beat, loop: true }
-      - name: chorus 3
-        clips:
-          - { track: chords, pattern: pushes, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
-          - { track: lead, pattern: chorus tune, loop: true }
-          - { track: bass, pattern: drive, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
-          - { track: drums, pattern: chorus beat, loop: true }
-      - name: chorus out
-        clips:
-          - { track: chords, pattern: pushes, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
-          - { track: lead, pattern: chorus tune, loop: true }
-          - { track: bass, pattern: drive, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }
-          - { track: drums, pattern: chorus beat, loop: true }
-      - name: ending
-        clips:
-          - { track: chords, pattern: pushes, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1], accidentals: [~, b, b, ~], qualities: [~, M, M, ~] } } }
-          - { track: lead, pattern: ending tune, loop: true }
-          - { track: bass, pattern: drive, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1], accidentals: [~, b, b, ~], qualities: [~, M, M, ~] } } }
-          - { track: drums, pattern: chorus beat, loop: true }
+      - { id: 1, name: intro }
+      - { id: 2, name: verse }
+      - { id: 3, name: lift }
+      - { id: 4, name: chorus }
+      - { id: 5, name: verse 2 }
+      - { id: 6, name: lift 2 }
+      - { id: 7, name: chorus 2 }
+      - { id: 8, name: bridge }
+      - { id: 9, name: chorus 3 }
+      - { id: 10, name: chorus out }
+      - { id: 11, name: ending }
+
+    clips:
+      - [1, 1, { pattern: stabs, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 1, 1], accidentals: [b, b, ~, ~, b, b, ~, ~], qualities: [M, M, ~, ~, M, M, ~, ~] } } }]
+      - [1, 3, { pattern: bounce, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 1, 1], accidentals: [b, b, ~, ~, b, b, ~, ~], qualities: [M, M, ~, ~, M, M, ~, ~] } } }]
+      - [1, 4, { pattern: intro beat, loop: true }]
+      - [2, 1, { pattern: stabs, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 4, 1, 1, 7, 4], accidentals: [~, ~, b, ~, ~, ~, b, ~], qualities: [~, ~, M, ~, ~, ~, M, ~] } } }]
+      - [2, 2, { pattern: verse tune, loop: true }]
+      - [2, 3, { pattern: bounce, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 4, 1, 1, 7, 4], accidentals: [~, ~, b, ~, ~, ~, b, ~], qualities: [~, ~, M, ~, ~, ~, M, ~] } } }]
+      - [2, 4, { pattern: verse beat, loop: true }]
+      - [3, 1, { pattern: stabs, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [2, 5, 2, 5] } } }]
+      - [3, 2, { pattern: lift tune, loop: true }]
+      - [3, 3, { pattern: bounce, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [2, 5, 2, 5] } } }]
+      - [3, 4, { pattern: lift beat, loop: true }]
+      - [4, 1, { pattern: pushes, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }]
+      - [4, 2, { pattern: chorus tune, loop: true }]
+      - [4, 3, { pattern: drive, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }]
+      - [4, 4, { pattern: chorus beat, loop: true }]
+      - [5, 1, { pattern: stabs, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 4, 1, 1, 7, 4], accidentals: [~, ~, b, ~, ~, ~, b, ~], qualities: [~, ~, M, ~, ~, ~, M, ~] } } }]
+      - [5, 2, { pattern: verse tune, loop: true }]
+      - [5, 3, { pattern: bounce, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 4, 1, 1, 7, 4], accidentals: [~, ~, b, ~, ~, ~, b, ~], qualities: [~, ~, M, ~, ~, ~, M, ~] } } }]
+      - [5, 4, { pattern: busy beat, loop: true }]
+      - [6, 1, { pattern: stabs, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [2, 5, 2, 5] } } }]
+      - [6, 2, { pattern: lift tune, loop: true }]
+      - [6, 3, { pattern: bounce, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [2, 5, 2, 5] } } }]
+      - [6, 4, { pattern: lift beat, loop: true }]
+      - [7, 1, { pattern: pushes, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }]
+      - [7, 2, { pattern: chorus tune, loop: true }]
+      - [7, 3, { pattern: drive, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }]
+      - [7, 4, { pattern: chorus beat, loop: true }]
+      - [8, 1, { pattern: pushes, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 1, 1], accidentals: [b, b, ~, ~, b, b, ~, ~], qualities: [M, M, ~, ~, M, M, ~, ~] } } }]
+      - [8, 2, { pattern: bridge tune, loop: true }]
+      - [8, 3, { pattern: bounce, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 1, 1], accidentals: [b, b, ~, ~, b, b, ~, ~], qualities: [M, M, ~, ~, M, M, ~, ~] } } }]
+      - [8, 4, { pattern: busy beat, loop: true }]
+      - [9, 1, { pattern: pushes, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }]
+      - [9, 2, { pattern: chorus tune, loop: true }]
+      - [9, 3, { pattern: drive, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }]
+      - [9, 4, { pattern: chorus beat, loop: true }]
+      - [10, 1, { pattern: pushes, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }]
+      - [10, 2, { pattern: chorus tune, loop: true }]
+      - [10, 3, { pattern: drive, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1, 1, 6, 7, 1], accidentals: [~, b, b, ~, ~, b, b, ~], qualities: [~, M, M, ~, ~, M, M, ~] } } }]
+      - [10, 4, { pattern: chorus beat, loop: true }]
+      - [11, 1, { pattern: pushes, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1], accidentals: [~, b, b, ~], qualities: [~, M, M, ~] } } }]
+      - [11, 2, { pattern: ending tune, loop: true }]
+      - [11, 3, { pattern: drive, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1], accidentals: [~, b, b, ~], qualities: [~, M, M, ~] } } }]
+      - [11, 4, { pattern: chorus beat, loop: true }]

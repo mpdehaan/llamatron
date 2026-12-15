@@ -23,7 +23,7 @@ use crate::window::UiWindow;
 impl UiWindow {
     /// The instrument of the track whose page is shown, by its key; none on any other page.
     fn shown_instrument(&self) -> Option<String> {
-        let UiPageAddress::Track { track } = self.page_address() else {
+        let &UiPageAddress::Track { track } = self.page_address() else {
             return None;
         };
         let song = self.session.document.current_song_name();

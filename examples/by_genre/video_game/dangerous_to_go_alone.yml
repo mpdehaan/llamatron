@@ -238,120 +238,100 @@ songs:
     genre: Video Game
 
     tracks:
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
-      - { name: noise, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: crash, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: heart, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 81 } }
-      - { name: harmony, instrument: { sound_engine: fluidsynth, gm_sound: 81 } }
-      - { name: chip, instrument: { sound_engine: fluidsynth, gm_sound: 81 } }
-      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 39 } }
-      - { name: hollow, instrument: { sound_engine: fluidsynth, gm_sound: 80 } }
-      - { name: pulse, instrument: { sound_engine: fluidsynth, gm_sound: 82 } }
+      - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: noise, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: crash, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 4, name: heart, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 5, name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 81 } }
+      - { id: 6, name: harmony, instrument: { sound_engine: fluidsynth, gm_sound: 81 } }
+      - { id: 7, name: chip, instrument: { sound_engine: fluidsynth, gm_sound: 81 } }
+      - { id: 8, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 39 } }
+      - { id: 9, name: hollow, instrument: { sound_engine: fluidsynth, gm_sound: 80 } }
+      - { id: 10, name: pulse, instrument: { sound_engine: fluidsynth, gm_sound: 82 } }
 
     scenes:
-      - name: fanfare
-        clips:
-          - { track: lead, pattern: fanfare }
-          - { track: harmony, pattern: fanfare low, loop: true }
-          - { track: chip, pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], accidentals: [~, b, b, ~] } } }
-          - { track: bass, pattern: low, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], accidentals: [~, b, b, ~] } } }
-          - { track: crash, pattern: crash, loop: true }
-      - name: overworld
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: noise, pattern: march, loop: true }
-          - { track: bass, pattern: gallop, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], accidentals: [~, ~, b, b, b, b, ~, ~] } } }
-          - { track: lead, pattern: march a, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-      - name: "overworld, two voices"
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: noise, pattern: march, loop: true }
-          - { track: bass, pattern: gallop, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], accidentals: [~, ~, b, b, b, b, ~, ~] } } }
-          - { track: lead, pattern: march a, loop: true }
-          - { track: harmony, pattern: march a harmony, loop: true }
-          - { track: chip, pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], accidentals: [~, ~, b, b, b, b, ~, ~] } } }
-          - { track: crash, pattern: crash, loop: true }
-      - name: second strain
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: noise, pattern: march, loop: true }
-          - { track: bass, pattern: gallop, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 1, 1, 4, 4, 5, 5] } } }
-          - { track: lead, pattern: march b, loop: true }
-          - { track: harmony, pattern: march b harmony, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-      - name: overworld again
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: noise, pattern: march, loop: true }
-          - { track: bass, pattern: gallop, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], accidentals: [~, ~, b, b, b, b, ~, ~] } } }
-          - { track: lead, pattern: march a, loop: true }
-          - { track: harmony, pattern: march a harmony, loop: true }
-          - { track: chip, pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], accidentals: [~, ~, b, b, b, b, ~, ~] } } }
-          - { track: crash, pattern: crash, loop: true }
-      - name: down the stairs
-        scale: D Minor
-        clips:
-          - { track: lead, pattern: stairs }
-      - name: dungeon
-        scale: D Minor
-        tempo: 86
-        clips:
-          - { track: pulse, pattern: figure, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], qualities: [~, ~, ~, M] } } }
-          - { track: bass, pattern: low, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], qualities: [~, ~, ~, M] } } }
-      - name: "dungeon, deeper"
-        scale: D Minor
-        tempo: 86
-        clips:
-          - { track: pulse, pattern: figure, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], qualities: [~, ~, ~, M] } } }
-          - { track: bass, pattern: low, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], qualities: [~, ~, ~, M] } } }
-          - { track: hollow, pattern: deep, loop: true }
-          - { track: heart, pattern: heart, loop: true }
-      - name: "dungeon, deepest"
-        scale: D Minor
-        tempo: 86
-        clips:
-          - { track: pulse, pattern: figure, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], qualities: [~, ~, ~, M] } } }
-          - { track: chip, pattern: figure high, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], qualities: [~, ~, ~, M] } } }
-          - { track: bass, pattern: low, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], qualities: [~, ~, ~, M] } } }
-          - { track: hollow, pattern: deep, loop: true }
-          - { track: harmony, pattern: deep high, loop: true }
-          - { track: heart, pattern: heart, loop: true }
-      - name: up the stairs
-        tempo: 86
-        clips:
-          - { track: lead, pattern: climb }
-      - name: daylight
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: noise, pattern: march, loop: true }
-          - { track: bass, pattern: gallop, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], accidentals: [~, ~, b, b, b, b, ~, ~] } } }
-          - { track: lead, pattern: march a, loop: true }
-          - { track: harmony, pattern: march a harmony, loop: true }
-          - { track: chip, pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], accidentals: [~, ~, b, b, b, b, ~, ~] } } }
-          - { track: crash, pattern: crash, loop: true }
-      - name: second strain again
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: noise, pattern: march, loop: true }
-          - { track: bass, pattern: gallop, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 1, 1, 4, 4, 5, 5] } } }
-          - { track: lead, pattern: march b, loop: true }
-          - { track: harmony, pattern: march b harmony, loop: true }
-          - { track: chip, pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 1, 1, 4, 4, 5, 5] } } }
-          - { track: crash, pattern: crash, loop: true }
-      - name: last march
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: noise, pattern: march, loop: true }
-          - { track: bass, pattern: gallop, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], accidentals: [~, ~, b, b, b, b, ~, ~] } } }
-          - { track: lead, pattern: march a, loop: true }
-          - { track: harmony, pattern: march a harmony, loop: true }
-          - { track: chip, pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], accidentals: [~, ~, b, b, b, b, ~, ~] } } }
-          - { track: crash, pattern: crash, loop: true }
-      - name: ending
-        clips:
-          - { track: lead, pattern: last }
-          - { track: bass, pattern: last bass, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-          - { track: kick, pattern: kick, loop: true }
+      - { id: 1, name: fanfare }
+      - { id: 2, name: overworld }
+      - { id: 3, name: "overworld, two voices" }
+      - { id: 4, name: second strain }
+      - { id: 5, name: overworld again }
+      - { id: 6, name: down the stairs, scale: D Minor }
+      - { id: 7, name: dungeon, scale: D Minor, tempo: 86 }
+      - { id: 8, name: "dungeon, deeper", scale: D Minor, tempo: 86 }
+      - { id: 9, name: "dungeon, deepest", scale: D Minor, tempo: 86 }
+      - { id: 10, name: up the stairs, tempo: 86 }
+      - { id: 11, name: daylight }
+      - { id: 12, name: second strain again }
+      - { id: 13, name: last march }
+      - { id: 14, name: ending }
+
+    clips:
+      - [1, 5, { pattern: fanfare }]
+      - [1, 6, { pattern: fanfare low, loop: true }]
+      - [1, 7, { pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], accidentals: [~, b, b, ~] } } }]
+      - [1, 8, { pattern: low, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], accidentals: [~, b, b, ~] } } }]
+      - [1, 3, { pattern: crash, loop: true }]
+      - [2, 1, { pattern: kick, repeat: 8 }]
+      - [2, 2, { pattern: march, loop: true }]
+      - [2, 8, { pattern: gallop, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], accidentals: [~, ~, b, b, b, b, ~, ~] } } }]
+      - [2, 5, { pattern: march a, loop: true }]
+      - [2, 3, { pattern: crash, loop: true }]
+      - [3, 1, { pattern: kick, repeat: 8 }]
+      - [3, 2, { pattern: march, loop: true }]
+      - [3, 8, { pattern: gallop, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], accidentals: [~, ~, b, b, b, b, ~, ~] } } }]
+      - [3, 5, { pattern: march a, loop: true }]
+      - [3, 6, { pattern: march a harmony, loop: true }]
+      - [3, 7, { pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], accidentals: [~, ~, b, b, b, b, ~, ~] } } }]
+      - [3, 3, { pattern: crash, loop: true }]
+      - [4, 1, { pattern: kick, repeat: 8 }]
+      - [4, 2, { pattern: march, loop: true }]
+      - [4, 8, { pattern: gallop, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 1, 1, 4, 4, 5, 5] } } }]
+      - [4, 5, { pattern: march b, loop: true }]
+      - [4, 6, { pattern: march b harmony, loop: true }]
+      - [4, 3, { pattern: crash, loop: true }]
+      - [5, 1, { pattern: kick, repeat: 8 }]
+      - [5, 2, { pattern: march, loop: true }]
+      - [5, 8, { pattern: gallop, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], accidentals: [~, ~, b, b, b, b, ~, ~] } } }]
+      - [5, 5, { pattern: march a, loop: true }]
+      - [5, 6, { pattern: march a harmony, loop: true }]
+      - [5, 7, { pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], accidentals: [~, ~, b, b, b, b, ~, ~] } } }]
+      - [5, 3, { pattern: crash, loop: true }]
+      - [6, 5, { pattern: stairs }]
+      - [7, 10, { pattern: figure, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], qualities: [~, ~, ~, M] } } }]
+      - [7, 8, { pattern: low, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], qualities: [~, ~, ~, M] } } }]
+      - [8, 10, { pattern: figure, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], qualities: [~, ~, ~, M] } } }]
+      - [8, 8, { pattern: low, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], qualities: [~, ~, ~, M] } } }]
+      - [8, 9, { pattern: deep, loop: true }]
+      - [8, 4, { pattern: heart, loop: true }]
+      - [9, 10, { pattern: figure, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], qualities: [~, ~, ~, M] } } }]
+      - [9, 7, { pattern: figure high, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], qualities: [~, ~, ~, M] } } }]
+      - [9, 8, { pattern: low, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], qualities: [~, ~, ~, M] } } }]
+      - [9, 9, { pattern: deep, loop: true }]
+      - [9, 6, { pattern: deep high, loop: true }]
+      - [9, 4, { pattern: heart, loop: true }]
+      - [10, 5, { pattern: climb }]
+      - [11, 1, { pattern: kick, repeat: 8 }]
+      - [11, 2, { pattern: march, loop: true }]
+      - [11, 8, { pattern: gallop, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], accidentals: [~, ~, b, b, b, b, ~, ~] } } }]
+      - [11, 5, { pattern: march a, loop: true }]
+      - [11, 6, { pattern: march a harmony, loop: true }]
+      - [11, 7, { pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], accidentals: [~, ~, b, b, b, b, ~, ~] } } }]
+      - [11, 3, { pattern: crash, loop: true }]
+      - [12, 1, { pattern: kick, repeat: 8 }]
+      - [12, 2, { pattern: march, loop: true }]
+      - [12, 8, { pattern: gallop, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 1, 1, 4, 4, 5, 5] } } }]
+      - [12, 5, { pattern: march b, loop: true }]
+      - [12, 6, { pattern: march b harmony, loop: true }]
+      - [12, 7, { pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 1, 1, 4, 4, 5, 5] } } }]
+      - [12, 3, { pattern: crash, loop: true }]
+      - [13, 1, { pattern: kick, repeat: 8 }]
+      - [13, 2, { pattern: march, loop: true }]
+      - [13, 8, { pattern: gallop, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], accidentals: [~, ~, b, b, b, b, ~, ~] } } }]
+      - [13, 5, { pattern: march a, loop: true }]
+      - [13, 6, { pattern: march a harmony, loop: true }]
+      - [13, 7, { pattern: chip, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 7, 7, 6, 6, 5, 5], accidentals: [~, ~, b, b, b, b, ~, ~] } } }]
+      - [13, 3, { pattern: crash, loop: true }]
+      - [14, 5, { pattern: last }]
+      - [14, 8, { pattern: last bass, loop: true }]
+      - [14, 3, { pattern: crash, loop: true }]
+      - [14, 1, { pattern: kick, loop: true }]

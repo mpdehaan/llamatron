@@ -210,126 +210,117 @@ songs:
     genre: Pop
 
     tracks:
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
-      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: hat, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: tamb, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: clap, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 34 } }
-      - { name: piano, instrument: { sound_engine: fluidsynth, gm_sound: 1 } }
-      - { name: horns, instrument: { sound_engine: fluidsynth, gm_sound: 62 } }
-      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 86 } }
-      - { name: solo, instrument: { sound_engine: fluidsynth, gm_sound: 2 } }
-      - { name: echo, instrument: { sound_engine: fluidsynth, gm_sound: 53 } }
+      - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: snare, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: hat, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 4, name: tamb, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 5, name: clap, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 6, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 34 } }
+      - { id: 7, name: piano, instrument: { sound_engine: fluidsynth, gm_sound: 1 } }
+      - { id: 8, name: horns, instrument: { sound_engine: fluidsynth, gm_sound: 62 } }
+      - { id: 9, name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 86 } }
+      - { id: 10, name: solo, instrument: { sound_engine: fluidsynth, gm_sound: 2 } }
+      - { id: 11, name: echo, instrument: { sound_engine: fluidsynth, gm_sound: 53 } }
 
     scenes:
-      - name: horns
-        clips:
-          - { track: kick, pattern: kick, repeat: 4 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: tamb, pattern: tamb, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }
-          - { track: piano, pattern: piano, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }
-          - { track: horns, pattern: horn hook, loop: true }
-      - name: chorus
-        clips:
-          - { track: kick, pattern: kick, repeat: 16 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: tamb, pattern: tamb, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }
-          - { track: piano, pattern: piano, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }
-          - { track: horns, pattern: stab, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }
-          - { track: echo, pattern: echo, loop: true }
-          - { track: lead, pattern: chorus tune, loop: true }
-      - name: verse
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: tamb, pattern: tamb, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 7, 4], accidentals: [~, ~, b, ~] } } }
-          - { track: piano, pattern: piano, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 7, 4], accidentals: [~, ~, b, ~] } } }
-          - { track: lead, pattern: verse tune, loop: true }
-      - name: three hits and an answer
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: tamb, pattern: tamb, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 3, 3, 2, 2, 5, 5] } } }
-          - { track: piano, pattern: piano, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 3, 3, 2, 2, 5, 5] } } }
-          - { track: horns, pattern: hits, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 3, 3, 2, 2, 5, 5] } } }
-          - { track: echo, pattern: oohs, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 3, 3, 2, 2, 5, 5] } } }
-          - { track: lead, pattern: climb tune, loop: true }
-      - name: chorus 2
-        clips:
-          - { track: kick, pattern: kick, repeat: 16 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: tamb, pattern: tamb, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }
-          - { track: piano, pattern: piano, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }
-          - { track: horns, pattern: stab, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }
-          - { track: echo, pattern: echo, loop: true }
-          - { track: lead, pattern: chorus tune, loop: true }
-      - name: verse 2
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: tamb, pattern: tamb, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 7, 4], accidentals: [~, ~, b, ~] } } }
-          - { track: piano, pattern: piano, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 7, 4], accidentals: [~, ~, b, ~] } } }
-          - { track: lead, pattern: verse tune, loop: true }
-      - name: three hits again
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: tamb, pattern: tamb, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 3, 3, 2, 2, 5, 5] } } }
-          - { track: piano, pattern: piano, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 3, 3, 2, 2, 5, 5] } } }
-          - { track: horns, pattern: hits, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 3, 3, 2, 2, 5, 5] } } }
-          - { track: echo, pattern: oohs, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 3, 3, 2, 2, 5, 5] } } }
-          - { track: lead, pattern: climb tune, loop: true }
-      - name: piano
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: tamb, pattern: tamb, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }
-          - { track: piano, pattern: piano, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }
-          - { track: horns, pattern: stab, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }
-          - { track: solo, pattern: piano solo, loop: true }
-      - name: half a chorus over claps
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: clap, pattern: clap, loop: true }
-          - { track: tamb, pattern: tamb, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }
-          - { track: lead, pattern: chorus tune, loop: true }
-          - { track: echo, pattern: echo, loop: true }
-      - name: last chorus
-        clips:
-          - { track: kick, pattern: kick, repeat: 16 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: tamb, pattern: tamb, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }
-          - { track: piano, pattern: piano, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }
-          - { track: horns, pattern: stab, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }
-          - { track: echo, pattern: echo, loop: true }
-          - { track: lead, pattern: chorus tune, loop: true }
-          - { track: clap, pattern: clap, loop: true }
-      - name: ending
-        clips:
-          - { track: kick, pattern: kick, repeat: 4 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: tamb, pattern: tamb, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }
-          - { track: piano, pattern: piano, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }
-          - { track: horns, pattern: horn hook, loop: true }
+      - { id: 1, name: horns }
+      - { id: 2, name: chorus }
+      - { id: 3, name: verse }
+      - { id: 4, name: three hits and an answer }
+      - { id: 5, name: chorus 2 }
+      - { id: 6, name: verse 2 }
+      - { id: 7, name: three hits again }
+      - { id: 8, name: piano }
+      - { id: 9, name: half a chorus over claps }
+      - { id: 10, name: last chorus }
+      - { id: 11, name: ending }
+
+    clips:
+      - [1, 1, { pattern: kick, repeat: 4 }]
+      - [1, 2, { pattern: snare, loop: true }]
+      - [1, 3, { pattern: hat, loop: true }]
+      - [1, 4, { pattern: tamb, loop: true }]
+      - [1, 6, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }]
+      - [1, 7, { pattern: piano, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }]
+      - [1, 8, { pattern: horn hook, loop: true }]
+      - [2, 1, { pattern: kick, repeat: 16 }]
+      - [2, 2, { pattern: snare, loop: true }]
+      - [2, 3, { pattern: hat, loop: true }]
+      - [2, 4, { pattern: tamb, loop: true }]
+      - [2, 6, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }]
+      - [2, 7, { pattern: piano, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }]
+      - [2, 8, { pattern: stab, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }]
+      - [2, 11, { pattern: echo, loop: true }]
+      - [2, 9, { pattern: chorus tune, loop: true }]
+      - [3, 1, { pattern: kick, repeat: 8 }]
+      - [3, 2, { pattern: snare, loop: true }]
+      - [3, 3, { pattern: hat, loop: true }]
+      - [3, 4, { pattern: tamb, loop: true }]
+      - [3, 6, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 7, 4], accidentals: [~, ~, b, ~] } } }]
+      - [3, 7, { pattern: piano, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 7, 4], accidentals: [~, ~, b, ~] } } }]
+      - [3, 9, { pattern: verse tune, loop: true }]
+      - [4, 1, { pattern: kick, repeat: 8 }]
+      - [4, 2, { pattern: snare, loop: true }]
+      - [4, 3, { pattern: hat, loop: true }]
+      - [4, 4, { pattern: tamb, loop: true }]
+      - [4, 6, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 3, 3, 2, 2, 5, 5] } } }]
+      - [4, 7, { pattern: piano, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 3, 3, 2, 2, 5, 5] } } }]
+      - [4, 8, { pattern: hits, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 3, 3, 2, 2, 5, 5] } } }]
+      - [4, 11, { pattern: oohs, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 3, 3, 2, 2, 5, 5] } } }]
+      - [4, 9, { pattern: climb tune, loop: true }]
+      - [5, 1, { pattern: kick, repeat: 16 }]
+      - [5, 2, { pattern: snare, loop: true }]
+      - [5, 3, { pattern: hat, loop: true }]
+      - [5, 4, { pattern: tamb, loop: true }]
+      - [5, 6, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }]
+      - [5, 7, { pattern: piano, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }]
+      - [5, 8, { pattern: stab, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }]
+      - [5, 11, { pattern: echo, loop: true }]
+      - [5, 9, { pattern: chorus tune, loop: true }]
+      - [6, 1, { pattern: kick, repeat: 8 }]
+      - [6, 2, { pattern: snare, loop: true }]
+      - [6, 3, { pattern: hat, loop: true }]
+      - [6, 4, { pattern: tamb, loop: true }]
+      - [6, 6, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 7, 4], accidentals: [~, ~, b, ~] } } }]
+      - [6, 7, { pattern: piano, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 7, 4], accidentals: [~, ~, b, ~] } } }]
+      - [6, 9, { pattern: verse tune, loop: true }]
+      - [7, 1, { pattern: kick, repeat: 8 }]
+      - [7, 2, { pattern: snare, loop: true }]
+      - [7, 3, { pattern: hat, loop: true }]
+      - [7, 4, { pattern: tamb, loop: true }]
+      - [7, 6, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 3, 3, 2, 2, 5, 5] } } }]
+      - [7, 7, { pattern: piano, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 3, 3, 2, 2, 5, 5] } } }]
+      - [7, 8, { pattern: hits, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 3, 3, 2, 2, 5, 5] } } }]
+      - [7, 11, { pattern: oohs, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 4, 3, 3, 2, 2, 5, 5] } } }]
+      - [7, 9, { pattern: climb tune, loop: true }]
+      - [8, 1, { pattern: kick, repeat: 8 }]
+      - [8, 2, { pattern: snare, loop: true }]
+      - [8, 3, { pattern: hat, loop: true }]
+      - [8, 4, { pattern: tamb, loop: true }]
+      - [8, 6, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }]
+      - [8, 7, { pattern: piano, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }]
+      - [8, 8, { pattern: stab, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }]
+      - [8, 10, { pattern: piano solo, loop: true }]
+      - [9, 1, { pattern: kick, repeat: 8 }]
+      - [9, 5, { pattern: clap, loop: true }]
+      - [9, 4, { pattern: tamb, loop: true }]
+      - [9, 6, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }]
+      - [9, 9, { pattern: chorus tune, loop: true }]
+      - [9, 11, { pattern: echo, loop: true }]
+      - [10, 1, { pattern: kick, repeat: 16 }]
+      - [10, 2, { pattern: snare, loop: true }]
+      - [10, 3, { pattern: hat, loop: true }]
+      - [10, 4, { pattern: tamb, loop: true }]
+      - [10, 6, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }]
+      - [10, 7, { pattern: piano, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }]
+      - [10, 8, { pattern: stab, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }]
+      - [10, 11, { pattern: echo, loop: true }]
+      - [10, 9, { pattern: chorus tune, loop: true }]
+      - [10, 5, { pattern: clap, loop: true }]
+      - [11, 1, { pattern: kick, repeat: 4 }]
+      - [11, 2, { pattern: snare, loop: true }]
+      - [11, 3, { pattern: hat, loop: true }]
+      - [11, 4, { pattern: tamb, loop: true }]
+      - [11, 6, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }]
+      - [11, 7, { pattern: piano, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 4, 4, 5, 5, 1, 1, 4, 4, 1, 5, 5, 1], qualities: [~, ~, dom7, dom7, ~, ~, ~, ~, ~, dom7, ~, m, ~, ~, ~, ~] } } }]
+      - [11, 8, { pattern: horn hook, loop: true }]

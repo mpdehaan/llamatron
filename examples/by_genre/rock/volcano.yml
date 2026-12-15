@@ -160,58 +160,41 @@ songs:
     genre: Rock
 
     tracks:
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
-      - { name: crash, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: rhythm, instrument: { sound_engine: fluidsynth, gm_sound: 30 } }
-      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 35 } }
-      - { name: guitar, instrument: { sound_engine: fluidsynth, gm_sound: 31 } }
+      - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: crash, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: rhythm, instrument: { sound_engine: fluidsynth, gm_sound: 30 } }
+      - { id: 4, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 35 } }
+      - { id: 5, name: guitar, instrument: { sound_engine: fluidsynth, gm_sound: 31 } }
 
     scenes:
-      - name: hit
-        clips:
-          - { track: kick, pattern: hit kick }
-          - { track: crash, pattern: hit crash, loop: true }
-          - { track: rhythm, pattern: hit chord, loop: true }
-          - { track: bass, pattern: hit bass, loop: true }
-      - name: picking
-        tempo: 132
-        clips:
-          - { track: guitar, pattern: run }
-      - name: bends
-        tempo: 80
-        clips:
-          - { track: guitar, pattern: bends }
-      - name: dive
-        clips:
-          - { track: guitar, pattern: dive }
-      - name: tremolo
-        tempo: 138
-        clips:
-          - { track: guitar, pattern: tremolo, generators: [{ name: climb }], repeat: 2 }
-      - name: study
-        tempo: 126
-        clips:
-          - { track: guitar, pattern: study, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 4, 7, 3, 6, 2, 5, 1], qualities: [~, ~, ~, ~, ~, ~, M, ~] } } }
-      - name: tapping
-        tempo: 126
-        clips:
-          - { track: guitar, pattern: tap chord, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 5], qualities: [~, ~, ~, M] }, arp: { enabled: true, step: 1/24, order: down } } }
-      - name: tapping higher
-        tempo: 132
-        clips:
-          - { track: guitar, pattern: tap chord, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 4, 5], qualities: [~, ~, ~, M] }, arp: { enabled: true, step: 1/24, order: up_down, octave_range: 2 } } }
-      - name: picking again
-        tempo: 138
-        clips:
-          - { track: guitar, pattern: run }
-      - name: last dive
-        clips:
-          - { track: guitar, pattern: dive }
-      - name: last chord
-        tempo: 80
-        clips:
-          - { track: kick, pattern: hit kick, repeat: 2 }
-          - { track: crash, pattern: hit crash, loop: true }
-          - { track: rhythm, pattern: last, loop: true }
-          - { track: bass, pattern: hit bass, loop: true }
-          - { track: guitar, pattern: last, loop: true }
+      - { id: 1, name: hit }
+      - { id: 2, name: picking, tempo: 132 }
+      - { id: 3, name: bends, tempo: 80 }
+      - { id: 4, name: dive }
+      - { id: 5, name: tremolo, tempo: 138 }
+      - { id: 6, name: study, tempo: 126 }
+      - { id: 7, name: tapping, tempo: 126 }
+      - { id: 8, name: tapping higher, tempo: 132 }
+      - { id: 9, name: picking again, tempo: 138 }
+      - { id: 10, name: last dive }
+      - { id: 11, name: last chord, tempo: 80 }
+
+    clips:
+      - [1, 1, { pattern: hit kick }]
+      - [1, 2, { pattern: hit crash, loop: true }]
+      - [1, 3, { pattern: hit chord, loop: true }]
+      - [1, 4, { pattern: hit bass, loop: true }]
+      - [2, 5, { pattern: run }]
+      - [3, 5, { pattern: bends }]
+      - [4, 5, { pattern: dive }]
+      - [5, 5, { pattern: tremolo, generators: [{ name: climb }], repeat: 2 }]
+      - [6, 5, { pattern: study, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 4, 7, 3, 6, 2, 5, 1], qualities: [~, ~, ~, ~, ~, ~, M, ~] } } }]
+      - [7, 5, { pattern: tap chord, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 5], qualities: [~, ~, ~, M] }, arp: { enabled: true, step: 1/24, order: down } } }]
+      - [8, 5, { pattern: tap chord, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 4, 5], qualities: [~, ~, ~, M] }, arp: { enabled: true, step: 1/24, order: up_down, octave_range: 2 } } }]
+      - [9, 5, { pattern: run }]
+      - [10, 5, { pattern: dive }]
+      - [11, 1, { pattern: hit kick, repeat: 2 }]
+      - [11, 2, { pattern: hit crash, loop: true }]
+      - [11, 3, { pattern: last, loop: true }]
+      - [11, 4, { pattern: hit bass, loop: true }]
+      - [11, 5, { pattern: last, loop: true }]

@@ -7,7 +7,7 @@
 use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_engine::timing::{timed_events, NoteEvent};
 use llamatron_session::constants::spec;
-use llamatron_tests::{read_set, test_names};
+use llamatron_tests::{read_set, test_names, track_id};
 
 /// The scenario: one pattern whose first step glides into a fifth above, on a MIDI track with Glide on, the lead, and
 /// on one with Glide off, the bass.
@@ -20,7 +20,7 @@ fn notes_of(track: &str) -> Vec<NoteEvent> {
     let song = setlist.song(spec::SONG).expect("the scenario's song");
     let grid =
         SongRealizer::new(&setlist, song, Some(TEST_SEED)).render().expect("the scenario renders");
-    let clip = grid.rows[0].clip_of(track).expect("the track's clip");
+    let clip = grid.rows[0].clip_of(track_id(song, track)).expect("the track's clip");
     let (notes, _) = timed_events(clip, clip.scale.as_ref()).expect("the clip's notes");
     notes
 }

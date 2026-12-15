@@ -132,42 +132,40 @@ songs:
     genre: TV Theme
 
     tracks:
-      - { name: rim, track_type: drum, instrument: { sound_engine: fluidsynth } }
-      - { name: shaker, track_type: drum, instrument: { sound_engine: other_track, track: rim } }
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: other_track, track: rim } }
-      - { name: guitar, instrument: { sound_engine: fluidsynth, gm_sound: 25 } }
-      - { name: guitar 2, instrument: { sound_engine: other_track, track: guitar } }
-      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
-      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 74 } }
-      - { name: answer, instrument: { sound_engine: other_track, track: lead } }
+      - { id: 1, name: rim, track_type: drum, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: shaker, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 4, name: guitar, instrument: { sound_engine: fluidsynth, gm_sound: 25 } }
+      - { id: 5, name: guitar 2, instrument: { sound_engine: other_track, track: 4 } }
+      - { id: 6, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
+      - { id: 7, name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 74 } }
+      - { id: 8, name: answer, instrument: { sound_engine: other_track, track: 7 } }
 
     scenes:
-      - name: theme
-        clips:
-          - { track: guitar, pattern: pick, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [4, 7, 3, 1] } } }
-          - { track: guitar 2, pattern: strum, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 7, 3, 1] }, accompaniment: { enabled: true, bar: [down, nothing, nothing, nothing, down, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 24 } } }
-          - { track: lead, pattern: verse, loop: true }
-      - name: refrain
-        clips:
-          - { track: guitar, pattern: pick, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 5, 1, 4, 7, 1, 1] } } }
-          - { track: guitar 2, pattern: strum, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 5, 1, 4, 7, 1, 1] }, accompaniment: { enabled: true, bar: [down, nothing, nothing, nothing, down, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 24 } } }
-          - { track: rim, pattern: rim, loop: true }
-          - { track: shaker, pattern: shaker, loop: true }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 5, 1, 4, 7, 1, 1] } } }
-          - { track: lead, pattern: refrain, loop: true }
-          - { track: answer, pattern: echo, loop: true }
-      - name: theme again
-        clips:
-          - { track: guitar, pattern: pick, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [4, 7, 3, 1] } } }
-          - { track: guitar 2, pattern: strum, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 7, 3, 1] }, accompaniment: { enabled: true, bar: [down, nothing, nothing, nothing, down, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 24 } } }
-          - { track: rim, pattern: rim, loop: true }
-          - { track: shaker, pattern: shaker, loop: true }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 7, 3, 1] } } }
-          - { track: lead, pattern: first line, loop: true }
-      - name: outro
-        clips:
-          - { track: guitar, pattern: pick, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [4, 7, 3, 1] } } }
-          - { track: guitar 2, pattern: strum, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 7, 3, 1] }, accompaniment: { enabled: true, bar: [down, nothing, nothing, nothing, down, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 24 } } }
-          - { track: answer, pattern: first line, loop: true }
+      - { id: 1, name: theme }
+      - { id: 2, name: refrain }
+      - { id: 3, name: theme again }
+      - { id: 4, name: outro }
+
+    clips:
+      - [1, 4, { pattern: pick, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [4, 7, 3, 1] } } }]
+      - [1, 5, { pattern: strum, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 7, 3, 1] }, accompaniment: { enabled: true, bar: [down, nothing, nothing, nothing, down, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 24 } } }]
+      - [1, 7, { pattern: verse, loop: true }]
+      - [2, 4, { pattern: pick, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 5, 1, 4, 7, 1, 1] } } }]
+      - [2, 5, { pattern: strum, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 5, 1, 4, 7, 1, 1] }, accompaniment: { enabled: true, bar: [down, nothing, nothing, nothing, down, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 24 } } }]
+      - [2, 1, { pattern: rim, loop: true }]
+      - [2, 2, { pattern: shaker, loop: true }]
+      - [2, 3, { pattern: kick, loop: true }]
+      - [2, 6, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 5, 1, 4, 7, 1, 1] } } }]
+      - [2, 7, { pattern: refrain, loop: true }]
+      - [2, 8, { pattern: echo, loop: true }]
+      - [3, 4, { pattern: pick, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [4, 7, 3, 1] } } }]
+      - [3, 5, { pattern: strum, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 7, 3, 1] }, accompaniment: { enabled: true, bar: [down, nothing, nothing, nothing, down, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 24 } } }]
+      - [3, 1, { pattern: rim, loop: true }]
+      - [3, 2, { pattern: shaker, loop: true }]
+      - [3, 3, { pattern: kick, loop: true }]
+      - [3, 6, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 7, 3, 1] } } }]
+      - [3, 7, { pattern: first line, loop: true }]
+      - [4, 4, { pattern: pick, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [4, 7, 3, 1] } } }]
+      - [4, 5, { pattern: strum, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 7, 3, 1] }, accompaniment: { enabled: true, bar: [down, nothing, nothing, nothing, down, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 24 } } }]
+      - [4, 8, { pattern: first line, loop: true }]

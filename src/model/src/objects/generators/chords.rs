@@ -29,8 +29,8 @@ use crate::file::constants::file_format::{
 use crate::kinds::checked::CheckedDataKind;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::{
-    enabled_entry, every_entry, GeneratorSettings, GeneratorSettingsContext, CHORDS_FROM, EVERY,
-    RESTART,
+    enabled_entry, every_entry, followed_track_entry, GeneratorSettings, GeneratorSettingsContext,
+    CHORDS_FROM, EVERY, RESTART,
 };
 use crate::objects::pattern::rows::{plain_data, Plain};
 use crate::objects::track::settings::octave;
@@ -490,7 +490,7 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
         ObjectSetting::of(&QUALITIES),
         ObjectSetting::of(&TENSIONS),
         every_entry().when(plays_a_progression),
-        ObjectSetting::of(&CHORDS_FROM).when(follows_a_progression),
+        followed_track_entry(&CHORDS_FROM).when(follows_a_progression),
         ObjectSetting::of(&AUTO_CHORD).when(builds_auto_chords),
         ObjectSetting::of(&NOTE_ON_TOP).when(builds_auto_chords),
         ObjectSetting::of(&VOICE_LEADING).defaulting_by(voices_left_out),

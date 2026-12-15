@@ -14,6 +14,7 @@ use llamatron_session::constants::spec;
 use llamatron_tests::accompaniments::{
     accompanied_c_then_f, keys_band, strum, AccompanimentStep, ClipContent, PLAYER_TRACK,
 };
+use llamatron_tests::track_id;
 const MIDDLE_OCTAVE: i64 = 4;
 const QUARTERS_IN_A_WHOLE_NOTE: i128 = 4;
 /// The names the set holds the Accompaniments by: a block-chords figure, and two that strum.
@@ -29,7 +30,7 @@ fn sent(set: &Setlist) -> Vec<NoteEvent> {
     let song = set.song(spec::SONG).expect("the scenario's song");
     let grid =
         SongRealizer::new(set, song, Some(TEST_SEED)).render().expect("the scenario renders");
-    let clip = grid.rows[0].clip_of(PLAYER_TRACK).expect("the player's clip");
+    let clip = grid.rows[0].clip_of(track_id(song, PLAYER_TRACK)).expect("the player's clip");
     let (notes, _) = timed_events(clip, clip.scale.as_ref()).expect("the clip's notes");
     notes
 }

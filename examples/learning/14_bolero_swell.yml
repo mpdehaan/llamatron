@@ -114,85 +114,54 @@ songs:
     genre: Classical
 
     tracks:
-      - { name: snare, track_type: drum, instrument: { sound_engine: fluidsynth } }
-      - { name: flute, instrument: { sound_engine: fluidsynth, gm_sound: 74 } }
-      - { name: clarinet, transpose: -7, instrument: { sound_engine: fluidsynth, gm_sound: 72 } }
-      - { name: strings, instrument: { sound_engine: fluidsynth, gm_sound: 49 } }
-      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 44 } }
-      - { name: brass, instrument: { sound_engine: fluidsynth, gm_sound: 62 } }
-      - { name: timpani, instrument: { sound_engine: fluidsynth, gm_sound: 48 } }
+      - { id: 1, name: snare, track_type: drum, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: flute, instrument: { sound_engine: fluidsynth, gm_sound: 74 } }
+      - { id: 3, name: clarinet, transpose: -7, instrument: { sound_engine: fluidsynth, gm_sound: 72 } }
+      - { id: 4, name: strings, instrument: { sound_engine: fluidsynth, gm_sound: 49 } }
+      - { id: 5, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 44 } }
+      - { id: 6, name: brass, instrument: { sound_engine: fluidsynth, gm_sound: 62 } }
+      - { id: 7, name: timpani, instrument: { sound_engine: fluidsynth, gm_sound: 48 } }
 
     scenes:
-      - name: the snare alone
-        velocity: 40
-        velocity_in_start: 88
-        velocity_in_over: 8
-        clips:
-          - { track: snare, pattern: snare, repeat: 4 }
-      - name: the flute
-        velocity: 46
-        velocity_in_start: 87
-        velocity_in_over: 8
-        clips:
-          - { track: snare, pattern: snare, repeat: 4 }
-          - { track: flute, pattern: tune, loop: true }
-      - name: louder
-        velocity: 52
-        velocity_in_start: 88
-        velocity_in_over: 8
-        clips:
-          - { track: snare, pattern: snare, repeat: 4 }
-          - { track: flute, pattern: tune, loop: true }
-      - name: the bass
-        velocity: 59
-        velocity_in_start: 88
-        velocity_in_over: 8
-        clips:
-          - { track: snare, pattern: snare, repeat: 4 }
-          - { track: flute, pattern: tune, loop: true }
-          - { track: bass, pattern: bass, loop: true }
-      - name: the clarinet
-        velocity: 67
-        velocity_in_start: 88
-        velocity_in_over: 8
-        clips:
-          - { track: snare, pattern: snare, repeat: 4 }
-          - { track: clarinet, pattern: tune, loop: true }
-          - { track: bass, pattern: bass, loop: true }
-      - name: strings
-        velocity: 76
-        velocity_in_start: 88
-        velocity_in_over: 8
-        clips:
-          - { track: snare, pattern: snare, repeat: 4 }
-          - { track: clarinet, pattern: tune, loop: true }
-          - { track: strings, pattern: tune, loop: true }
-          - { track: bass, pattern: bass, loop: true }
-      - name: brass
-        velocity: 87
-        velocity_in_start: 87
-        velocity_in_over: 8
-        clips:
-          - { track: snare, pattern: snare, repeat: 4 }
-          - { track: clarinet, pattern: tune, loop: true }
-          - { track: strings, pattern: tune, loop: true }
-          - { track: bass, pattern: bass, loop: true }
-          - { track: brass, pattern: chords, loop: true }
-      - name: everyone
-        velocity: 100
-        velocity_in_start: 87
-        velocity_in_over: 8
-        clips:
-          - { track: snare, pattern: snare, repeat: 4 }
-          - { track: flute, pattern: tune, loop: true }
-          - { track: clarinet, pattern: tune, loop: true }
-          - { track: strings, pattern: tune, loop: true }
-          - { track: bass, pattern: bass, loop: true }
-          - { track: brass, pattern: chords, loop: true }
-      - name: the final chords
-        clips:
-          - { track: snare, pattern: final_snare }
-          - { track: strings, pattern: final_chords, loop: true }
-          - { track: brass, pattern: final_chords, loop: true }
-          - { track: bass, pattern: final_bass, loop: true }
-          - { track: timpani, pattern: timpani, generators: [{ name: hits }], loop: true }
+      - { id: 1, name: the snare alone, velocity: 40, velocity_in_start: 88, velocity_in_over: 8 }
+      - { id: 2, name: the flute, velocity: 46, velocity_in_start: 87, velocity_in_over: 8 }
+      - { id: 3, name: louder, velocity: 52, velocity_in_start: 88, velocity_in_over: 8 }
+      - { id: 4, name: the bass, velocity: 59, velocity_in_start: 88, velocity_in_over: 8 }
+      - { id: 5, name: the clarinet, velocity: 67, velocity_in_start: 88, velocity_in_over: 8 }
+      - { id: 6, name: strings, velocity: 76, velocity_in_start: 88, velocity_in_over: 8 }
+      - { id: 7, name: brass, velocity: 87, velocity_in_start: 87, velocity_in_over: 8 }
+      - { id: 8, name: everyone, velocity: 100, velocity_in_start: 87, velocity_in_over: 8 }
+      - { id: 9, name: the final chords }
+
+    clips:
+      - [1, 1, { pattern: snare, repeat: 4 }]
+      - [2, 1, { pattern: snare, repeat: 4 }]
+      - [2, 2, { pattern: tune, loop: true }]
+      - [3, 1, { pattern: snare, repeat: 4 }]
+      - [3, 2, { pattern: tune, loop: true }]
+      - [4, 1, { pattern: snare, repeat: 4 }]
+      - [4, 2, { pattern: tune, loop: true }]
+      - [4, 5, { pattern: bass, loop: true }]
+      - [5, 1, { pattern: snare, repeat: 4 }]
+      - [5, 3, { pattern: tune, loop: true }]
+      - [5, 5, { pattern: bass, loop: true }]
+      - [6, 1, { pattern: snare, repeat: 4 }]
+      - [6, 3, { pattern: tune, loop: true }]
+      - [6, 4, { pattern: tune, loop: true }]
+      - [6, 5, { pattern: bass, loop: true }]
+      - [7, 1, { pattern: snare, repeat: 4 }]
+      - [7, 3, { pattern: tune, loop: true }]
+      - [7, 4, { pattern: tune, loop: true }]
+      - [7, 5, { pattern: bass, loop: true }]
+      - [7, 6, { pattern: chords, loop: true }]
+      - [8, 1, { pattern: snare, repeat: 4 }]
+      - [8, 2, { pattern: tune, loop: true }]
+      - [8, 3, { pattern: tune, loop: true }]
+      - [8, 4, { pattern: tune, loop: true }]
+      - [8, 5, { pattern: bass, loop: true }]
+      - [8, 6, { pattern: chords, loop: true }]
+      - [9, 1, { pattern: final_snare }]
+      - [9, 4, { pattern: final_chords, loop: true }]
+      - [9, 6, { pattern: final_chords, loop: true }]
+      - [9, 5, { pattern: final_bass, loop: true }]
+      - [9, 7, { pattern: timpani, generators: [{ name: hits }], loop: true }]

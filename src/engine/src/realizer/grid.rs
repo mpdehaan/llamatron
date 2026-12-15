@@ -4,13 +4,14 @@
 //! What a render hands back: the grid of every written-out scene's finished clips, a column a track.
 
 use llamatron_math::Rational;
+use llamatron_model::objects::ids::TrackId;
 
 use crate::clip::FinishedClip;
 use crate::error::Rendered;
 
 /// A song rendered: its tracks, and each written-out scene's name and clips by track.
 pub struct ExportedSong {
-    pub tracks: Vec<String>,
+    pub tracks: Vec<TrackId>,
     pub columns: Vec<ExportedTrack>,
     pub rows: Vec<ExportedScene>,
     /// The song's tempo, and its time signature.
@@ -21,6 +22,7 @@ pub struct ExportedSong {
 /// A track as the exports write it: its name, whether it is muted or plays drums, its instrument's General MIDI sound, and
 /// the pan CC's value its instrument's Pan gives, where set.
 pub struct ExportedTrack {
+    pub id: TrackId,
     pub name: String,
     pub mute: bool,
     pub drum: bool,
@@ -33,7 +35,7 @@ pub struct ExportedScene {
     pub tempo: Option<f64>,
     /// The changes of tempo inside the row after its start, where its scene ramps, each with its time from the row's start.
     pub tempo_changes: Vec<(Rational, f64)>,
-    pub clips: Vec<(String, FinishedClip)>,
+    pub clips: Vec<(TrackId, FinishedClip)>,
 }
 
 impl ExportedScene {
@@ -47,8 +49,9 @@ impl ExportedScene {
     }
 
     /// The clip a track plays in the row, or None where it plays none.
-    pub fn clip_of(&self, track: &str) -> Option<&FinishedClip> {
-        let found = self.clips.iter().find(|(name, _)| name == track);
+    pub fn clip_of(&self, track: TrackId) -> Option<&FinishedClip> {
+        let found = self.clips.iter().find(|(each, _)| *each == track);
+
         found.map(|(_, clip)| clip)
     }
 }

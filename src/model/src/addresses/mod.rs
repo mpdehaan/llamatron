@@ -21,6 +21,7 @@ use crate::addresses::addressed::{changed, AddressedObject};
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::objects::clip::{self, ClipContext, ClipSlot};
 use crate::objects::generators::GeneratorSettings;
+use crate::objects::ids::TrackId;
 use crate::objects::instrument::{Instrument, InstrumentContext};
 use crate::objects::pattern::Pattern;
 use crate::objects::scale::NamedScale;
@@ -58,9 +59,10 @@ pub struct InstrumentRef {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SongRef;
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// A track of the current song, by its id.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TrackRef {
-    pub name: String,
+    pub id: TrackId,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -68,10 +70,11 @@ pub struct SceneRef {
     pub index: usize,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// A clip of the current song, by its scene's place and its track's id.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ClipRef {
     pub scene: usize,
-    pub track: String,
+    pub track: TrackId,
 }
 
 impl TrackRef {
@@ -82,16 +85,16 @@ impl TrackRef {
         kind: &str,
         settings: Option<&GeneratorSettings>,
     ) -> Result<(), String> {
-        let track = edited.song().and_then(|song| song.track_mut(&self.name));
+        let track = edited.song().and_then(|song| song.track_mut(self.id));
         changed(track, |track| track.set_built_in(kind, settings))
     }
 
-    pub fn named(name: &str) -> TrackRef {
-        TrackRef { name: name.to_string() }
+    pub fn new(id: TrackId) -> TrackRef {
+        TrackRef { id }
     }
 
     pub fn track_in<'a>(&self, song: &'a Song) -> Option<&'a Track> {
-        song.track(&self.name)
+        song.track(self.id)
     }
 }
 
@@ -107,7 +110,7 @@ impl ClipRef {
     }
 
     pub fn clip_in<'a>(&self, song: &'a Song) -> Option<&'a ClipSlot> {
-        self.scene_ref().scene_in(song)?.clip_slot(&self.track)
+        self.scene_ref().scene_in(song)?.clip_slot(self.track)
     }
 
     /// Stores the settings of the clip's built-in generator of a kind, or takes it out with None.
@@ -120,7 +123,7 @@ impl ClipRef {
         let clip = edited
             .song()
             .and_then(|song| song.scene_mut(self.scene))
-            .and_then(|scene| scene.clip_slot_mut(&self.track));
+            .and_then(|scene| scene.clip_slot_mut(self.track));
         changed(clip, |clip| clip.set_built_in(kind, settings))
     }
 }
@@ -262,7 +265,7 @@ impl AddressedObject for TrackRef {
         edited: &mut EditScope<'_>,
         change: impl FnOnce(&mut Track) -> Result<(), ValueError>,
     ) -> Result<(), String> {
-        changed(edited.song().and_then(|song| song.track_mut(&self.name)), change)
+        changed(edited.song().and_then(|song| song.track_mut(self.id)), change)
     }
 }
 
@@ -294,7 +297,7 @@ impl AddressedObject for ClipRef {
     fn object<'a>(&'a self, scope: ReadScope<'a>) -> Option<(Cow<'a, ClipSlot>, ClipContext<'a>)> {
         let song = scope.song();
         let around =
-            ClipContext { set: scope.setlist(), song, scene: self.scene, track: &self.track };
+            ClipContext { set: scope.setlist(), song, scene: self.scene, track: self.track };
         Some((Cow::Borrowed(self.clip_in(song)?), around))
     }
 
@@ -306,7 +309,7 @@ impl AddressedObject for ClipRef {
         let clip = edited
             .song()
             .and_then(|song| song.scene_mut(self.scene))
-            .and_then(|scene| scene.clip_slot_mut(&self.track));
+            .and_then(|scene| scene.clip_slot_mut(self.track));
         changed(clip, change)
     }
 }
@@ -388,8 +391,8 @@ impl GeneratorOwner {
     /// The kind of the track it is on, or Normal for a scene, which is on every track.
     pub fn track_kind(&self, song: &Song) -> TrackType {
         match self {
-            GeneratorOwner::Track(track) => song.track_type(&track.name),
-            GeneratorOwner::Clip(clip) => song.track_type(&clip.track),
+            GeneratorOwner::Track(track) => song.track_type(track.id),
+            GeneratorOwner::Clip(clip) => song.track_type(clip.track),
             GeneratorOwner::Scene(_) => TrackType::Normal,
         }
     }

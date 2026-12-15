@@ -48,8 +48,19 @@ fn act(reader: &mut UiDescriptionReader, action: UiActionId) {
     reader.send(UiUserInput::Action(UiChosenAction { action }));
 }
 
-fn cell(track: &str, scene: &str) -> UiCursorPlace {
-    UiCursorPlace::Clip { track: track.to_string(), scene: scene.to_string() }
+/// The cell in a track's column on a scene's row of Arrange, each by the name Arrange shows it by.
+fn cell(reader: &UiDescriptionReader, track: &str, scene: &str) -> UiCursorPlace {
+    reader.cell(track, scene).expect("Arrange shows the cell")
+}
+
+/// The header of a track of Arrange, by the name Arrange shows it by.
+fn track_header(reader: &UiDescriptionReader, name: &str) -> UiCursorPlace {
+    reader.track_header(name).expect("Arrange shows the track")
+}
+
+/// The header of a scene of Arrange, by the name Arrange shows it by.
+fn scene_header(reader: &UiDescriptionReader, name: &str) -> UiCursorPlace {
+    reader.scene_header(name).expect("Arrange shows the scene")
 }
 
 /// A scene added by a click on the `+` under the scenes, its cells empty, by its name.
@@ -91,9 +102,10 @@ fn a_scene_dragged_onto_another_takes_its_place_drawn_as_a_move_one_undo_step() 
     let mut reader = UiDescriptionReader::new();
     let before = scenes(&reader);
     let (first, third) = (before[0].clone(), before[DROPPED_ON].clone());
-    let letting_go = reader.carry(&first, &cell(TEST_TRACK, &third)).expect("both are shown");
+    let dropped_on = cell(&reader, TEST_TRACK, &third);
+    let letting_go = reader.carry(&first, &dropped_on).expect("both are shown");
     assert!(arrange(&reader).is_carrying, "the drop place is drawn as a move");
-    assert_eq!(reader.cursor(), Some(UiCursorPlace::SceneHeader(third.clone())));
+    assert_eq!(reader.cursor(), Some(scene_header(&reader, &third)));
     reader.send(letting_go);
     let moved = scenes(&reader);
     assert_eq!(moved[DROPPED_ON], first, "the scene takes the place of the one it was dropped on");
@@ -111,11 +123,13 @@ fn a_track_dragged_onto_another_of_its_kind_takes_its_place_and_onto_the_other_k
     let before = tracks(&reader);
     let melodic: Vec<&String> = before.iter().filter(|track| *track != KIT_TRACK).collect();
     let (first, last) = (melodic[0].clone(), melodic[melodic.len() - 1].clone());
-    assert!(reader.drag_onto(&last, &UiCursorPlace::TrackHeader(first.clone())));
+    let onto_first = track_header(&reader, &first);
+    assert!(reader.drag_onto(&last, &onto_first));
     assert_eq!(tracks(&reader).iter().position(|track| *track == last), Some(0));
     act(&mut reader, UiActionId::Undo);
     assert_eq!(tracks(&reader), before);
-    assert!(reader.drag_onto(&first, &UiCursorPlace::TrackHeader(KIT_TRACK.to_string())));
+    let onto_kit = track_header(&reader, KIT_TRACK);
+    assert!(reader.drag_onto(&first, &onto_kit));
     assert_eq!(tracks(&reader), before);
     let status = reader.status().expect("the status says why");
     assert!(status.is_refusal && status.text.contains(MSG_PASTE_TRACK_AMONG_ITS_KIND));
@@ -133,18 +147,21 @@ fn a_pattern_dragged_from_the_sidebar_plays_in_the_cell_it_is_dropped_on() {
     let patterns = sidebar_rows(&mut reader, PageName::PATTERNS);
     let other = patterns.iter().find(|name| Some(*name) != held.as_ref() && **name != kit_pattern);
     let other = other.expect("the set has another pattern").clone();
-    assert!(reader.drag_onto(&other, &cell(TEST_TRACK, TEST_SCENE)));
+    let onto = cell(&reader, TEST_TRACK, TEST_SCENE);
+    assert!(reader.drag_onto(&other, &onto));
     assert_eq!(
         reader.clip(TEST_TRACK, TEST_SCENE).map(|clip| clip.name.clone()),
         Some(other.clone())
     );
     act(&mut reader, UiActionId::Undo);
     assert_eq!(reader.clip(TEST_TRACK, TEST_SCENE).map(|clip| clip.name.clone()), held);
-    assert!(reader.drag_onto(&other, &cell(TEST_TRACK, &empty)));
+    let onto = cell(&reader, TEST_TRACK, &empty);
+    assert!(reader.drag_onto(&other, &onto));
     assert_eq!(reader.clip(TEST_TRACK, &empty).map(|clip| clip.name.clone()), Some(other));
     act(&mut reader, UiActionId::Undo);
     assert!(reader.clip(TEST_TRACK, &empty).is_none());
-    assert!(reader.drag_onto(&kit_pattern, &cell(TEST_TRACK, &empty)));
+    let onto = cell(&reader, TEST_TRACK, &empty);
+    assert!(reader.drag_onto(&kit_pattern, &onto));
     assert!(reader.clip(TEST_TRACK, &empty).is_none());
     let status = reader.status().expect("the status says why");
     assert!(status.is_refusal && status.text.contains(MSG_PASTE_CLIP_AMONG_ITS_KIND));
@@ -155,7 +172,7 @@ fn a_pattern_dragged_from_the_sidebar_plays_in_the_cell_it_is_dropped_on() {
 #[test]
 fn a_groove_dragged_onto_a_scene_sets_its_groove_and_onto_a_clip_is_refused() {
     let mut reader = UiDescriptionReader::new();
-    let scene = UiCursorPlace::SceneHeader(TEST_SCENE.to_string());
+    let scene = scene_header(&reader, TEST_SCENE);
     let before = value_on_page(&mut reader, &scene, MSG_GROOVE_LABEL);
     let grooves = sidebar_rows(&mut reader, PageName::GROOVES);
     let other = grooves.iter().find(|groove| groove_label(groove) != before);
@@ -165,7 +182,8 @@ fn a_groove_dragged_onto_a_scene_sets_its_groove_and_onto_a_clip_is_refused() {
     assert_ne!(set, before, "the scene plays the groove dropped on it");
     act(&mut reader, UiActionId::Undo);
     assert_eq!(value_on_page(&mut reader, &scene, MSG_GROOVE_LABEL), before);
-    assert!(reader.drag_onto(&last, &cell(TEST_TRACK, TEST_SCENE)));
+    let onto = cell(&reader, TEST_TRACK, TEST_SCENE);
+    assert!(reader.drag_onto(&last, &onto));
     let refusal = named(MSG_WINDOW_TAKES_NO_ITEM, &[(fill::WHAT, MSG_GROOVES_ITEM_WORD.into())]);
     assert_eq!(reader.status().map(|status| status.text.clone()), Some(refusal));
 }
@@ -175,7 +193,7 @@ fn a_groove_dragged_onto_a_scene_sets_its_groove_and_onto_a_clip_is_refused() {
 #[test]
 fn a_scale_dragged_onto_a_clip_sets_its_scale_and_onto_a_track_is_refused() {
     let mut reader = UiDescriptionReader::new();
-    let clip = cell(TEST_TRACK, TEST_SCENE);
+    let clip = cell(&reader, TEST_TRACK, TEST_SCENE);
     let before = value_on_page(&mut reader, &clip, MSG_SCALE_LABEL);
     let scales = sidebar_rows(&mut reader, PageName::SCALES);
     let scale = scales.first().expect("the set has a scale").clone();
@@ -183,7 +201,8 @@ fn a_scale_dragged_onto_a_clip_sets_its_scale_and_onto_a_track_is_refused() {
     assert!(value_on_page(&mut reader, &clip, MSG_SCALE_LABEL).contains(&scale));
     act(&mut reader, UiActionId::Undo);
     assert_eq!(value_on_page(&mut reader, &clip, MSG_SCALE_LABEL), before);
-    assert!(reader.drag_onto(&scale, &UiCursorPlace::TrackHeader(TEST_TRACK.to_string())));
+    let onto_track = track_header(&reader, TEST_TRACK);
+    assert!(reader.drag_onto(&scale, &onto_track));
     let refusal = named(MSG_WINDOW_TAKES_NO_ITEM, &[(fill::WHAT, MSG_SCALES_ITEM_WORD.into())]);
     assert_eq!(reader.status().map(|status| status.text.clone()), Some(refusal));
 }

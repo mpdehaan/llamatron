@@ -58,7 +58,7 @@ impl GeneratorAddress {
 
     /// Where the generator stands.
     pub fn context(&self, scope: ReadScope<'_>) -> GeneratorSettingsContext {
-        let of_the_set = GeneratorSettingsContext::new(scope.setlist());
+        let of_the_set = GeneratorSettingsContext::new(scope.setlist(), Some(scope.song()));
         GeneratorSettingsContext { is_built_in: self.is_built_in(), ..of_the_set }
     }
 

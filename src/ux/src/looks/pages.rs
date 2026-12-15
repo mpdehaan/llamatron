@@ -27,10 +27,11 @@ pub fn describe_live_page(
 ) -> Option<UiDetailsDescription> {
     let song = document.song();
     let tab = visit.tab.as_deref();
-    let mut described = match &visit.address {
+    let mut described = match visit.address {
         UiPageAddress::Scene { scene } => {
-            let index = (0..song.scenes().len()).find(|index| song.scene_name(*index) == *scene)?;
-            let caption = named(MSG_WINDOW_SCENE_CAPTION, &[(fill::NAME, scene.as_str().into())]);
+            let index = song.scene_index(scene)?;
+            let name = song.scene_name(index);
+            let caption = named(MSG_WINDOW_SCENE_CAPTION, &[(fill::NAME, name.as_str().into())]);
             let mut tabs = Scene::placed();
             tabs.push(generators_tab());
             let page = UiLayoutPage {
@@ -38,7 +39,7 @@ pub fn describe_live_page(
                 stripe: UiPageStripe { color: UiPageColor::Arrange, caption },
                 tabs,
                 chosen: 0,
-                head: Some(UiHeadFields::name(scene)),
+                head: Some(UiHeadFields::name(&song.scene_own_name(index))),
             };
             Some(describe_layout_page(&chosen(page, tab), document))
         }

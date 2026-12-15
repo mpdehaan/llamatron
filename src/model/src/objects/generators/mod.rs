@@ -23,7 +23,6 @@ use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::described::{HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
-use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_core::editing::settings::Settings;
@@ -39,10 +38,13 @@ use crate::objects::choices::restart::GENERATOR_RESTART_NAMES;
 use crate::objects::choices::time_lengths::bar_choices;
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::registry::{GeneratorEntry, GENERATOR_REGISTRY};
-use crate::objects::rename::Rename;
+use crate::objects::ids::TrackId;
 use crate::objects::row_choices::{in_name_order, scale_choices};
 use crate::objects::setlist::Setlist;
-use crate::schema::validation::{check_time_length, BarsOrLength};
+use crate::objects::song::Song;
+use crate::schema::validation::{
+    check_time_length, check_track_id, BarsOrLength, Blank, KnownNames,
+};
 use crate::values::written_length::WrittenLength;
 
 /// Whether the generator plays: every generator of the set unless it is written off, a built-in one only where it is
@@ -64,8 +66,35 @@ pub static EVERY: Setting<CheckedKind<WrittenLength>> = Setting::optional(
 )
 .drawn(ControlKind::Chosen);
 /// The track whose chords the generator follows; left out, none.
-pub static CHORDS_FROM: Setting<TypedTextKind> =
-    Setting::optional(generators::CHORDS_FROM, chords::MSG_CHORDS_FROM_LABEL, TypedTextKind);
+pub static CHORDS_FROM: Setting<CheckedKind<TrackId>> =
+    followed_track(generators::CHORDS_FROM, chords::MSG_CHORDS_FROM_LABEL);
+
+/// A setting naming the track, by its id, that a generator follows, such as the one whose chords it plays; left out,
+/// none.
+pub(crate) const fn followed_track(
+    key: &'static str,
+    label: &'static str,
+) -> Setting<CheckedKind<TrackId>> {
+    Setting::optional(key, label, CheckedKind::by(check_followed_track)).drawn(ControlKind::Picked)
+}
+
+/// A track a generator follows: a track's id, of the song the generator plays in.
+fn check_followed_track(
+    value: &Data,
+    names: Option<&dyn KnownNames>,
+) -> Result<(), NearestValueError> {
+    check_track_id(value, names, Blank::Refused, errors::ERR_NO_FOLLOWED_TRACK)
+}
+
+/// The entry of a setting naming a track a generator follows, offering the current song's tracks.
+pub(crate) fn followed_track_entry(
+    setting: &'static Setting<CheckedKind<TrackId>>,
+) -> ObjectSetting<GeneratorSettings, GeneratorSettingsContext> {
+    ObjectSetting::of(setting)
+        .offering(|_, context: &GeneratorSettingsContext| context.tracks.clone())
+        .in_offered_order()
+        .none_labeled(marks::MSG_NONE_SHOWN)
+}
 
 /// How long one step of the generator lasts; None where it takes a bar.
 pub fn every(generator: &GeneratorSettings) -> Option<BarsOrLength> {
@@ -77,12 +106,17 @@ pub fn every(generator: &GeneratorSettings) -> Option<BarsOrLength> {
 pub struct GeneratorSettingsContext {
     pub is_built_in: bool,
     pub scales: Vec<LabeledChoice>,
+    pub tracks: Vec<LabeledChoice>,
 }
 
 impl GeneratorSettingsContext {
-    /// A generator of a set, the set's own.
-    pub fn new(set: &Setlist) -> GeneratorSettingsContext {
-        GeneratorSettingsContext { is_built_in: false, scales: in_name_order(scale_choices(set)) }
+    /// A generator of a set, the set's own, played in a song whose tracks it may follow.
+    pub fn new(set: &Setlist, song: Option<&Song>) -> GeneratorSettingsContext {
+        GeneratorSettingsContext {
+            is_built_in: false,
+            scales: in_name_order(scale_choices(set)),
+            tracks: song.map_or_else(Vec::new, |song| song.track_choices(|_| true)),
+        }
     }
 }
 
@@ -177,21 +211,6 @@ impl GeneratorSettings {
     pub fn store(&mut self, setting: SettingId, value: &PlainValue) -> Result<(), ValueError> {
         let row = self.layout().and_then(|layout| layout.into_setting(setting));
         row.ok_or_else(ValueError::wrong_kind)?.value().store(self, value)
-    }
-
-    /// Follows a rename of a track through the settings that name a track, by the generator's kind.
-    pub(crate) fn follow_track_rename(
-        &mut self,
-        kind: &str,
-        rename: &Rename<'_>,
-    ) -> Result<(), ValueError> {
-        if kind == generators::HOCKET {
-            rename.follow_in(self, &hocket::SOURCE)?;
-        }
-        if kind == generators::MUSICIAN {
-            rename.follow_in(self, &musician::TUNE_FROM)?;
-        }
-        rename.follow_in(self, &CHORDS_FROM)
     }
 
     /// Whether the generator is switched off: written off, where every generator is on unless it says so.

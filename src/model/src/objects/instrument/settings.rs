@@ -6,6 +6,7 @@
 //! keyswitches and how early they are sent, how loud it plays, the track it borrows, how early its notes are sent and
 //! its built-in synth's sound.
 
+use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
 use llamatron_core::editing::control::{ControlKind, Gauge, Strides};
 use llamatron_core::editing::described::{HasSettings as _, ObjectLayout, ObjectSetting};
@@ -19,6 +20,7 @@ use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::Setting;
+use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_math::constants::units::UNCHANGED_PERCENT;
 use llamatron_midi::{MAX_CHANNEL, MAX_VELOCITY, MIN_CHANNEL, MIN_VELOCITY};
 use llamatron_strings::text::fill;
@@ -27,11 +29,14 @@ use llamatron_synthesis::instrument_spec::{MIXER, PAN};
 use llamatron_synthesis::synth::sound::SynthSoundKind;
 
 use crate::file::constants::file_format::{InstrumentWords, KEYSWITCH_SLOT_COUNT};
+use crate::kinds::checked::CheckedKind;
 use crate::objects::choices::sound_engine::{SoundEngine, SOUND_ENGINE_NAMES};
+use crate::objects::ids::TrackId;
 use crate::objects::instrument::gm_sounds::{gm_families, gm_sound_choices};
 use crate::objects::instrument::named_keyswitch::NamedKeyswitch;
 use crate::objects::instrument::Instrument;
 use crate::objects::song::Song;
+use crate::schema::validation::{check_track_id, Blank, KnownNames};
 use crate::values::note::{self, MAX_VELOCITY_PERCENT, MIN_VELOCITY_PERCENT};
 
 /// The first General MIDI sound.
@@ -142,8 +147,11 @@ pub static VELOCITY: Setting<WholeKind> = Setting::new(
 .drawn(ControlKind::Gauge(Gauge::even(Strides::PERCENT)))
 .formatted_as(Format::filled(marks::MSG_PERCENT_SHOWN, fill::PERCENT));
 /// The track whose instrument it plays through, where it is played by another track's.
-pub static TRACK: Setting<TypedTextKind> =
-    Setting::optional(InstrumentWords::TRACK, labels::MSG_TRACK_SIDE, TypedTextKind);
+pub static TRACK: Setting<CheckedKind<TrackId>> = Setting::optional(
+    InstrumentWords::TRACK,
+    labels::MSG_TRACK_SIDE,
+    CheckedKind::by(check_other_track),
+);
 /// How many milliseconds early its notes are sent.
 pub static LATENCY: Setting<WholeKind> = Setting::new(
     InstrumentWords::LATENCY,
@@ -159,10 +167,18 @@ pub static SOUND: Setting<SynthSoundKind> =
     Setting::optional(InstrumentWords::SOUND, labels::MSG_INSTRUMENT_SOUND_LABEL, SynthSoundKind);
 
 /// Where an instrument stands: its song, which holds the tracks it may play through and FluidSynth's channels, and its
-/// track's name.
+/// track.
 pub struct InstrumentContext<'a> {
     pub song: &'a Song,
-    pub track: &'a str,
+    pub track: TrackId,
+}
+
+/// The track an instrument plays through: a track's id; whether the song has it is the song's to check as it is read.
+fn check_other_track(
+    value: &Data,
+    names: Option<&dyn KnownNames>,
+) -> Result<(), NearestValueError> {
+    check_track_id(value, names, Blank::Refused, errors::ERR_NO_OTHER_TRACK)
 }
 
 /// A number's prompt, titled with its limits.
@@ -216,8 +232,8 @@ fn engines_out_of_reach(
 
 /// The other tracks of the song whose instruments it may play through, in the song's order.
 fn tracks_to_use(_instrument: &Instrument, around: &InstrumentContext<'_>) -> Vec<LabeledChoice> {
-    let choice = |track: String| LabeledChoice::word(&track, track.clone());
-    around.song.tracks_to_use(around.track).into_iter().map(choice).collect()
+    let usable = around.song.tracks_to_use(around.track);
+    around.song.track_choices(|track| usable.contains(&track.id()))
 }
 
 /// An instrument's settings in the file's order, its preview pattern and its scale written after them, and its page's
@@ -263,7 +279,10 @@ pub(crate) fn instrument_layout<'a>() -> ObjectLayout<Instrument, InstrumentCont
         ObjectSetting::of(&DEFAULT_VELOCITY).when(plays_its_own),
         ObjectSetting::of(&ACCENT).when(plays_its_own),
         ObjectSetting::of(&VELOCITY).when(plays_its_own),
-        ObjectSetting::of(&TRACK).offering(tracks_to_use).when(plays_another_tracks),
+        ObjectSetting::of(&TRACK)
+            .offering(tracks_to_use)
+            .in_offered_order()
+            .when(plays_another_tracks),
         ObjectSetting::of(&LATENCY).titled(latency).when(plays_midi),
         ObjectSetting::of(&SOUND),
         fixed_channel.when(Instrument::uses_fluidsynth).locked(fluidsynth_channel),

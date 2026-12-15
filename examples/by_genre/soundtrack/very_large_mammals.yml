@@ -123,81 +123,76 @@ songs:
     genre: Soundtrack
 
     tracks:
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
-      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: ride, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
-      - { name: tuba, instrument: { sound_engine: fluidsynth, gm_sound: 59 } }
-      - { name: organ, instrument: { sound_engine: fluidsynth, gm_sound: 17 } }
-      - { name: horns, instrument: { sound_engine: fluidsynth, gm_sound: 62 } }
-      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 83 } }
-      - { name: clarinet, instrument: { sound_engine: fluidsynth, gm_sound: 72 } }
+      - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: snare, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: ride, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 4, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
+      - { id: 5, name: tuba, instrument: { sound_engine: fluidsynth, gm_sound: 59 } }
+      - { id: 6, name: organ, instrument: { sound_engine: fluidsynth, gm_sound: 17 } }
+      - { id: 7, name: horns, instrument: { sound_engine: fluidsynth, gm_sound: 62 } }
+      - { id: 8, name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 83 } }
+      - { id: 9, name: clarinet, instrument: { sound_engine: fluidsynth, gm_sound: 72 } }
 
     scenes:
-      - name: boogie
-        clips:
-          - { track: kick, pattern: kick, repeat: 12 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: ride, pattern: ride, loop: true }
-          - { track: bass, pattern: boogie, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }
-          - { track: tuba, pattern: boogie, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }
-          - { track: organ, pattern: offbeat, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }
-      - name: tune
-        clips:
-          - { track: kick, pattern: kick, repeat: 12 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: ride, pattern: ride, loop: true }
-          - { track: bass, pattern: boogie, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }
-          - { track: tuba, pattern: boogie, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }
-          - { track: organ, pattern: offbeat, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }
-          - { track: lead, pattern: tune, loop: true }
-      - name: horns
-        clips:
-          - { track: kick, pattern: kick, repeat: 12 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: ride, pattern: ride, loop: true }
-          - { track: bass, pattern: boogie, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }
-          - { track: tuba, pattern: boogie, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }
-          - { track: organ, pattern: offbeat, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }
-          - { track: horns, pattern: answer, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }
-          - { track: lead, pattern: tune, loop: true }
-      - name: walk
-        clips:
-          - { track: kick, pattern: kick, repeat: 12 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: ride, pattern: ride, loop: true }
-          - { track: bass, pattern: boogie, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }
-          - { track: tuba, pattern: boogie, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }
-          - { track: clarinet, pattern: riff, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }
-      - name: tune 2
-        clips:
-          - { track: kick, pattern: kick, repeat: 12 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: ride, pattern: ride, loop: true }
-          - { track: bass, pattern: boogie, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }
-          - { track: tuba, pattern: boogie, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }
-          - { track: organ, pattern: offbeat, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }
-          - { track: horns, pattern: answer, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }
-          - { track: lead, pattern: tune, loop: true }
-          - { track: clarinet, pattern: tune low, loop: true }
-      - name: stomp
-        clips:
-          - { track: kick, pattern: kick, repeat: 12 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: ride, pattern: ride, loop: true }
-          - { track: bass, pattern: boogie, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }
-          - { track: tuba, pattern: boogie, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }
-          - { track: organ, pattern: offbeat, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }
-          - { track: horns, pattern: answer, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }
-          - { track: clarinet, pattern: tune low, loop: true }
-      - name: last tune
-        clips:
-          - { track: kick, pattern: kick, repeat: 12 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: ride, pattern: ride, loop: true }
-          - { track: bass, pattern: boogie, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }
-          - { track: tuba, pattern: boogie, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }
-          - { track: organ, pattern: offbeat, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }
-          - { track: horns, pattern: answer, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }
-          - { track: lead, pattern: tune, loop: true }
-          - { track: clarinet, pattern: tune low, loop: true }
+      - { id: 1, name: boogie }
+      - { id: 2, name: tune }
+      - { id: 3, name: horns }
+      - { id: 4, name: walk }
+      - { id: 5, name: tune 2 }
+      - { id: 6, name: stomp }
+      - { id: 7, name: last tune }
+
+    clips:
+      - [1, 1, { pattern: kick, repeat: 12 }]
+      - [1, 2, { pattern: snare, loop: true }]
+      - [1, 3, { pattern: ride, loop: true }]
+      - [1, 4, { pattern: boogie, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
+      - [1, 5, { pattern: boogie, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
+      - [1, 6, { pattern: offbeat, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
+      - [2, 1, { pattern: kick, repeat: 12 }]
+      - [2, 2, { pattern: snare, loop: true }]
+      - [2, 3, { pattern: ride, loop: true }]
+      - [2, 4, { pattern: boogie, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
+      - [2, 5, { pattern: boogie, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
+      - [2, 6, { pattern: offbeat, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
+      - [2, 8, { pattern: tune, loop: true }]
+      - [3, 1, { pattern: kick, repeat: 12 }]
+      - [3, 2, { pattern: snare, loop: true }]
+      - [3, 3, { pattern: ride, loop: true }]
+      - [3, 4, { pattern: boogie, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
+      - [3, 5, { pattern: boogie, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
+      - [3, 6, { pattern: offbeat, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
+      - [3, 7, { pattern: answer, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
+      - [3, 8, { pattern: tune, loop: true }]
+      - [4, 1, { pattern: kick, repeat: 12 }]
+      - [4, 2, { pattern: snare, loop: true }]
+      - [4, 3, { pattern: ride, loop: true }]
+      - [4, 4, { pattern: boogie, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
+      - [4, 5, { pattern: boogie, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
+      - [4, 9, { pattern: riff, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
+      - [5, 1, { pattern: kick, repeat: 12 }]
+      - [5, 2, { pattern: snare, loop: true }]
+      - [5, 3, { pattern: ride, loop: true }]
+      - [5, 4, { pattern: boogie, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
+      - [5, 5, { pattern: boogie, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
+      - [5, 6, { pattern: offbeat, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
+      - [5, 7, { pattern: answer, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
+      - [5, 8, { pattern: tune, loop: true }]
+      - [5, 9, { pattern: tune low, loop: true }]
+      - [6, 1, { pattern: kick, repeat: 12 }]
+      - [6, 2, { pattern: snare, loop: true }]
+      - [6, 3, { pattern: ride, loop: true }]
+      - [6, 4, { pattern: boogie, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
+      - [6, 5, { pattern: boogie, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
+      - [6, 6, { pattern: offbeat, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
+      - [6, 7, { pattern: answer, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
+      - [6, 9, { pattern: tune low, loop: true }]
+      - [7, 1, { pattern: kick, repeat: 12 }]
+      - [7, 2, { pattern: snare, loop: true }]
+      - [7, 3, { pattern: ride, loop: true }]
+      - [7, 4, { pattern: boogie, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
+      - [7, 5, { pattern: boogie, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
+      - [7, 6, { pattern: offbeat, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
+      - [7, 7, { pattern: answer, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 1, 1, 4, 4, 1, 1, 5, 4, 1, 5] } } }]
+      - [7, 8, { pattern: tune, loop: true }]
+      - [7, 9, { pattern: tune low, loop: true }]

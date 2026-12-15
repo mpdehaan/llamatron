@@ -1,14 +1,16 @@
 patterns:
   - name: tune
     steps: 4
+
 songs:
   - name: song
     tracks:
-      - name: lead
-      - name: bass
+      - { id: 1, name: lead }
+      - { id: 2, name: bass }
+
     scenes:
-      - name: verse
-        clips:
-          - track: lead
-            pattern: tune
-      - name: chorus
+      - { id: 1, name: verse }
+      - { id: 2, name: chorus }
+
+    clips:
+      - [1, 1, { pattern: tune }]

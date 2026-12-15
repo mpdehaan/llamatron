@@ -2,9 +2,11 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The set file's layout beside the objects' data, and back. In the file, everything a
-//! person names is an item of a list with its name first, every generator of every kind is one list, each item saying its
-//! kind, and a clip, a scene and a track name the generators they run, each `{ name: x }`. The objects keep their
-//! named things by name, each kind of generator apart.
+//! person names is an item of a list with its name first, except a song's tracks and scenes, each with its hidden id
+//! first, its name only a comment; a song's clips are one list, each entry its scene's id, its track's id, then the
+//! clip's settings; every generator of every kind is one list, each item saying its kind, and a clip, a scene and a
+//! track name the generators they run, each `{ name: x }`. The objects keep their named things by name, each kind of
+//! generator apart.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::value_error::NearestValueError;
@@ -16,8 +18,6 @@ use crate::objects::generators::registry::GENERATOR_REGISTRY;
 
 /// The key under which a clip, a scene or a track written by objects holds the names of the generators it runs.
 pub(crate) const OBJECT_GENERATORS: &str = SceneWords::CHAINS;
-/// The key under which a scene written by objects holds its tracks' clips.
-pub const OBJECT_SCENE_TRACKS: &str = SetSectionWords::TRACKS;
 /// The key under which a file's generators of a kind llamatron has no generator for are set apart as it is read.
 pub(crate) const GENERATORS_OF_UNKNOWN_KIND: &str = "generators of unknown kind";
 
@@ -143,33 +143,32 @@ fn named_items(mapping: &Data, key: &str, laid_out: fn(&Data) -> Data) -> Data {
     Data::List(items)
 }
 
+/// The lists of a song that hold things naming generators: its tracks, its scenes and its clips.
+const SONG_LISTS: [&str; 3] = [SetSectionWords::TRACKS, SetSectionWords::SCENES, FileLayout::CLIPS];
+
+/// A song with the generators its tracks, scenes and clips run named as the file names them.
 fn song_in_file(song: &Data) -> Data {
     let mut written = song.clone();
-    if let Some(tracks) =
-        song.get(SetSectionWords::TRACKS).filter(|tracks| matches!(tracks, Data::Map(_)))
-    {
-        written.set(
-            SetSectionWords::TRACKS,
-            named_items(tracks, FileLayout::NAME, references_in_file),
-        );
-    }
-    if let Some(scenes) = song.get(SetSectionWords::SCENES) {
-        written.set(
-            SetSectionWords::SCENES,
-            Data::List(scenes.as_list().unwrap_or(&[]).iter().map(scene_in_file).collect()),
-        );
+    for key in SONG_LISTS {
+        if let Some(items) = song.get(key).and_then(Data::as_list) {
+            written.set(key, Data::List(items.iter().map(item_in_file).collect()));
+        }
     }
     written
 }
 
-fn scene_in_file(scene: &Data) -> Data {
-    let written = references_in_file(scene);
-    match written.get(OBJECT_SCENE_TRACKS) {
-        Some(tracks) => {
-            let clips = named_items(tracks, FileLayout::TRACK, references_in_file);
-            with_key_replaced(&written, OBJECT_SCENE_TRACKS, FileLayout::CLIPS, &clips)
+/// A track, a scene or a clip of a song's lists laid out: a clip, listed as its scene's id, its track's id and its
+/// settings, has its settings laid out.
+fn item_in_file(item: &Data) -> Data {
+    match item {
+        Data::List(parts) => {
+            let mut parts = parts.clone();
+            if let Some(settings) = parts.last_mut() {
+                *settings = references_in_file(settings);
+            }
+            Data::List(parts)
         }
-        None => written,
+        settings => references_in_file(settings),
     }
 }
 
@@ -337,43 +336,36 @@ fn names_of(references: &Data) -> Result<Vec<Data>, LayoutError> {
     Ok(names)
 }
 
+/// A song as the objects read it: the generators its tracks, scenes and clips run named by name alone.
 fn song_of_file(song: &Data) -> Result<Data, LayoutError> {
     if !matches!(song, Data::Map(_)) {
         return Ok(song.clone());
     }
     let mut read = song.clone();
-    if let Some(tracks) = song.get(SetSectionWords::TRACKS) {
-        let keyed_tracks = keyed(tracks, SetSectionWords::TRACKS, FileLayout::NAME)?;
-        let mut each = Vec::new();
-        for (name, track) in keyed_tracks.as_map().unwrap_or(&[]) {
-            each.push((name.clone(), references_of_file(track)?));
+    for key in SONG_LISTS {
+        if let Some(items) = song.get(key).and_then(Data::as_list) {
+            let mut each = Vec::new();
+            for item in items {
+                each.push(item_of_file(item)?);
+            }
+            read.set(key, Data::List(each));
         }
-        read.set(SetSectionWords::TRACKS, map(each));
-    }
-    if let Some(scenes) = song.get(SetSectionWords::SCENES).and_then(Data::as_list) {
-        let mut each = Vec::new();
-        for scene in scenes {
-            each.push(scene_of_file(scene)?);
-        }
-        read.set(SetSectionWords::SCENES, Data::List(each));
     }
     Ok(read)
 }
 
-fn scene_of_file(scene: &Data) -> Result<Data, LayoutError> {
-    if !matches!(scene, Data::Map(_)) {
-        return Ok(scene.clone());
+/// A track, a scene or a clip of a song's lists as the objects read it, a clip's settings read as its own.
+fn item_of_file(item: &Data) -> Result<Data, LayoutError> {
+    match item {
+        Data::List(parts) => {
+            let mut parts = parts.clone();
+            if let Some(settings) = parts.last_mut() {
+                *settings = references_of_file(settings)?;
+            }
+            Ok(Data::List(parts))
+        }
+        settings => references_of_file(settings),
     }
-    let read = references_of_file(scene)?;
-    let Some(clips) = read.get(FileLayout::CLIPS) else {
-        return Ok(read);
-    };
-    let keyed_clips = keyed(clips, FileLayout::CLIPS, FileLayout::TRACK)?;
-    let mut each = Vec::new();
-    for (track, clip) in keyed_clips.as_map().unwrap_or(&[]) {
-        each.push((track.clone(), references_of_file(clip)?));
-    }
-    Ok(with_key_replaced(&read, FileLayout::CLIPS, OBJECT_SCENE_TRACKS, &map(each)))
 }
 
 fn references_of_file(settings: &Data) -> Result<Data, LayoutError> {

@@ -92,60 +92,55 @@ songs:
     genre: Pop
 
     tracks:
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
-      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: hats, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 34 } }
-      - { name: pad, instrument: { sound_engine: fluidsynth, gm_sound: 90 } }
-      - { name: arpeggio, instrument: { sound_engine: fluidsynth, gm_sound: 5 } }
+      - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: snare, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: hats, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 4, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 34 } }
+      - { id: 5, name: pad, instrument: { sound_engine: fluidsynth, gm_sound: 90 } }
+      - { id: 6, name: arpeggio, instrument: { sound_engine: fluidsynth, gm_sound: 5 } }
 
     scenes:
-      - name: pop
-        clips:
-          - { track: kick, pattern: kick, loop: true }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hats, pattern: hats, loop: true }
-          - { track: bass, pattern: bass, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 4] } } }
-          - { track: pad, pattern: pad, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 4] } } }
-          - { track: arpeggio, pattern: arpeggio, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 4] } } }
-      - name: fifties
-        clips:
-          - { track: kick, pattern: kick, loop: true }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hats, pattern: hats, loop: true }
-          - { track: bass, pattern: bass, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 4, 5] } } }
-          - { track: pad, pattern: pad, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 4, 5] } } }
-          - { track: arpeggio, pattern: arpeggio, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 4, 5] } } }
-      - name: andalusian in A minor
-        scale: A Minor
-        clips:
-          - { track: kick, pattern: kick, loop: true }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hats, pattern: hats, loop: true }
-          - { track: bass, pattern: bass, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5] } } }
-          - { track: pad, pattern: pad, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5] } } }
-          - { track: arpeggio, pattern: arpeggio, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5] } } }
-      - name: pachelbel
-        clips:
-          - { track: kick, pattern: kick, loop: true }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hats, pattern: hats, loop: true }
-          - { track: bass, pattern: bass, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 3, 4, 1, 4, 5] } } }
-          - { track: pad, pattern: pad, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 3, 4, 1, 4, 5] } } }
-          - { track: arpeggio, pattern: arpeggio, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 3, 4, 1, 4, 5] } } }
-      - name: "pop, inverted"
-        clips:
-          - { track: kick, pattern: kick, loop: true }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hats, pattern: hats, loop: true }
-          - { track: bass, pattern: bass, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 4] } } }
-          - { track: pad, pattern: pad, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 4], inversions: [~, 1, ~, 2] } } }
-          - { track: arpeggio, pattern: arpeggio, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 4] } } }
-      - name: "pop, voice-led"
-        clips:
-          - { track: kick, pattern: kick, loop: true }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hats, pattern: hats, loop: true }
-          - { track: bass, pattern: bass, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 4] } } }
-          - { track: pad, pattern: pad, generators: [{ name: pop }, { name: smooth }], repeat: 8 }
-          - { track: arpeggio, pattern: arpeggio, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 4] } } }
+      - { id: 1, name: pop }
+      - { id: 2, name: fifties }
+      - { id: 3, name: andalusian in A minor, scale: A Minor }
+      - { id: 4, name: pachelbel }
+      - { id: 5, name: "pop, inverted" }
+      - { id: 6, name: "pop, voice-led" }
+
+    clips:
+      - [1, 1, { pattern: kick, loop: true }]
+      - [1, 2, { pattern: snare, loop: true }]
+      - [1, 3, { pattern: hats, loop: true }]
+      - [1, 4, { pattern: bass, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 4] } } }]
+      - [1, 5, { pattern: pad, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 4] } } }]
+      - [1, 6, { pattern: arpeggio, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 4] } } }]
+      - [2, 1, { pattern: kick, loop: true }]
+      - [2, 2, { pattern: snare, loop: true }]
+      - [2, 3, { pattern: hats, loop: true }]
+      - [2, 4, { pattern: bass, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 4, 5] } } }]
+      - [2, 5, { pattern: pad, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 4, 5] } } }]
+      - [2, 6, { pattern: arpeggio, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 4, 5] } } }]
+      - [3, 1, { pattern: kick, loop: true }]
+      - [3, 2, { pattern: snare, loop: true }]
+      - [3, 3, { pattern: hats, loop: true }]
+      - [3, 4, { pattern: bass, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5] } } }]
+      - [3, 5, { pattern: pad, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5] } } }]
+      - [3, 6, { pattern: arpeggio, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5] } } }]
+      - [4, 1, { pattern: kick, loop: true }]
+      - [4, 2, { pattern: snare, loop: true }]
+      - [4, 3, { pattern: hats, loop: true }]
+      - [4, 4, { pattern: bass, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 3, 4, 1, 4, 5] } } }]
+      - [4, 5, { pattern: pad, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 3, 4, 1, 4, 5] } } }]
+      - [4, 6, { pattern: arpeggio, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 3, 4, 1, 4, 5] } } }]
+      - [5, 1, { pattern: kick, loop: true }]
+      - [5, 2, { pattern: snare, loop: true }]
+      - [5, 3, { pattern: hats, loop: true }]
+      - [5, 4, { pattern: bass, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 4] } } }]
+      - [5, 5, { pattern: pad, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 4], inversions: [~, 1, ~, 2] } } }]
+      - [5, 6, { pattern: arpeggio, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 4] } } }]
+      - [6, 1, { pattern: kick, loop: true }]
+      - [6, 2, { pattern: snare, loop: true }]
+      - [6, 3, { pattern: hats, loop: true }]
+      - [6, 4, { pattern: bass, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 4] } } }]
+      - [6, 5, { pattern: pad, generators: [{ name: pop }, { name: smooth }], repeat: 8 }]
+      - [6, 6, { pattern: arpeggio, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 5, 6, 4] } } }]

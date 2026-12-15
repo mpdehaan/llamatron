@@ -237,64 +237,57 @@ songs:
     subgenre: Blues
 
     tracks:
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
-      - { name: slide, instrument: { sound_engine: fluidsynth, gm_sound: 26 } }
-      - { name: harmonica, instrument: { sound_engine: fluidsynth, gm_sound: 23 } }
-      - { name: strum, instrument: { sound_engine: other_track, track: slide } }
-      - { name: thumb, instrument: { sound_engine: other_track, track: slide } }
+      - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: slide, instrument: { sound_engine: fluidsynth, gm_sound: 26 } }
+      - { id: 3, name: harmonica, instrument: { sound_engine: fluidsynth, gm_sound: 23 } }
+      - { id: 4, name: strum, instrument: { sound_engine: other_track, track: 2 } }
+      - { id: 5, name: thumb, instrument: { sound_engine: other_track, track: 2 } }
 
     scenes:
-      - name: foot and thumb
-        clips:
-          - { track: thumb, pattern: thumb 1 }
-          - { track: kick, pattern: kick 1, loop: true }
-      - name: tune
-        clips:
-          - { track: slide, pattern: slide 1 }
-          - { track: harmonica, pattern: harmonica 1, loop: true }
-          - { track: strum, pattern: strum 1, loop: true }
-          - { track: thumb, pattern: thumb 2, loop: true }
-          - { track: kick, pattern: kick 2, loop: true }
-      - name: turnaround
-        clips:
-          - { track: slide, pattern: slide 2 }
-          - { track: strum, pattern: strum 2, loop: true }
-          - { track: thumb, pattern: thumb 3, loop: true }
-          - { track: kick, pattern: kick 1, loop: true }
-      - name: tune on the harmonica
-        clips:
-          - { track: slide, pattern: slide 3 }
-          - { track: harmonica, pattern: harmonica 2, loop: true }
-          - { track: strum, pattern: strum 1, loop: true }
-          - { track: thumb, pattern: thumb 2, loop: true }
-          - { track: kick, pattern: kick 2, loop: true }
-      - name: "twelve bars, harmonica"
-        clips:
-          - { track: harmonica, pattern: harmonica 3 }
-          - { track: strum, pattern: strum 3, loop: true }
-          - { track: thumb, pattern: thumb 4, loop: true }
-          - { track: kick, pattern: kick 3, loop: true }
-      - name: the thumb plays it
-        clips:
-          - { track: slide, pattern: slide 3 }
-          - { track: thumb, pattern: thumb 5, loop: true }
-          - { track: kick, pattern: kick 2, loop: true }
-      - name: "twelve bars, slide"
-        clips:
-          - { track: slide, pattern: slide 4 }
-          - { track: strum, pattern: strum 3, loop: true }
-          - { track: thumb, pattern: thumb 4, loop: true }
-          - { track: kick, pattern: kick 3, loop: true }
-      - name: last tune
-        clips:
-          - { track: slide, pattern: slide 1 }
-          - { track: harmonica, pattern: harmonica 2, loop: true }
-          - { track: strum, pattern: strum 1, loop: true }
-          - { track: thumb, pattern: thumb 2, loop: true }
-          - { track: kick, pattern: kick 2, loop: true }
-      - name: ending
-        clips:
-          - { track: slide, pattern: slide 5 }
-          - { track: strum, pattern: strum 4, loop: true }
-          - { track: thumb, pattern: thumb 6, loop: true }
-          - { track: kick, pattern: kick 4, loop: true }
+      - { id: 1, name: foot and thumb }
+      - { id: 2, name: tune }
+      - { id: 3, name: turnaround }
+      - { id: 4, name: tune on the harmonica }
+      - { id: 5, name: "twelve bars, harmonica" }
+      - { id: 6, name: the thumb plays it }
+      - { id: 7, name: "twelve bars, slide" }
+      - { id: 8, name: last tune }
+      - { id: 9, name: ending }
+
+    clips:
+      - [1, 5, { pattern: thumb 1 }]
+      - [1, 1, { pattern: kick 1, loop: true }]
+      - [2, 2, { pattern: slide 1 }]
+      - [2, 3, { pattern: harmonica 1, loop: true }]
+      - [2, 4, { pattern: strum 1, loop: true }]
+      - [2, 5, { pattern: thumb 2, loop: true }]
+      - [2, 1, { pattern: kick 2, loop: true }]
+      - [3, 2, { pattern: slide 2 }]
+      - [3, 4, { pattern: strum 2, loop: true }]
+      - [3, 5, { pattern: thumb 3, loop: true }]
+      - [3, 1, { pattern: kick 1, loop: true }]
+      - [4, 2, { pattern: slide 3 }]
+      - [4, 3, { pattern: harmonica 2, loop: true }]
+      - [4, 4, { pattern: strum 1, loop: true }]
+      - [4, 5, { pattern: thumb 2, loop: true }]
+      - [4, 1, { pattern: kick 2, loop: true }]
+      - [5, 3, { pattern: harmonica 3 }]
+      - [5, 4, { pattern: strum 3, loop: true }]
+      - [5, 5, { pattern: thumb 4, loop: true }]
+      - [5, 1, { pattern: kick 3, loop: true }]
+      - [6, 2, { pattern: slide 3 }]
+      - [6, 5, { pattern: thumb 5, loop: true }]
+      - [6, 1, { pattern: kick 2, loop: true }]
+      - [7, 2, { pattern: slide 4 }]
+      - [7, 4, { pattern: strum 3, loop: true }]
+      - [7, 5, { pattern: thumb 4, loop: true }]
+      - [7, 1, { pattern: kick 3, loop: true }]
+      - [8, 2, { pattern: slide 1 }]
+      - [8, 3, { pattern: harmonica 2, loop: true }]
+      - [8, 4, { pattern: strum 1, loop: true }]
+      - [8, 5, { pattern: thumb 2, loop: true }]
+      - [8, 1, { pattern: kick 2, loop: true }]
+      - [9, 2, { pattern: slide 5 }]
+      - [9, 4, { pattern: strum 4, loop: true }]
+      - [9, 5, { pattern: thumb 6, loop: true }]
+      - [9, 1, { pattern: kick 4, loop: true }]

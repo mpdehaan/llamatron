@@ -6,14 +6,12 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::value_error::ValueError;
-use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::clip::ClipSlot;
 use llamatron_model::objects::fluidsynth_tracks::fluidsynth_full;
+use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::instrument::{Instrument, SOUND_ENGINE};
-use llamatron_model::objects::naming::{
-    copy_name, name_refusal, new_name, new_track_name, MAX_NAME_LENGTH,
-};
+use llamatron_model::objects::naming::{copy_name, new_name, new_track_name};
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::song::{NewTrack, Song};
 use llamatron_model::objects::track::Track;
@@ -54,14 +52,14 @@ pub struct DeleteQuestion {
 #[derive(Clone, Debug, PartialEq)]
 pub enum ArrangeItem {
     Scene(Scene),
-    Track { name: String, track: Box<Track>, clips: Vec<(usize, ClipSlot)> },
+    Track { track: Box<Track>, clips: Vec<(usize, ClipSlot)> },
     Clip(ClipSlot),
 }
 
 /// A track just copied: the copy's name, and whether its instrument was switched off for want of a FluidSynth channel,
 /// as the refusal then says.
 pub struct CopiedTrack {
-    pub name: String,
+    pub id: TrackId,
     pub refusal: Option<String>,
 }
 
@@ -93,15 +91,12 @@ impl Document {
         new_name(names::MSG_NEW_SCENE_WORD, &taken)
     }
 
-    /// Inserts a new scene at a place among the scenes, giving back its name.
-    pub fn insert_scene(&mut self, index: usize) -> String {
+    /// Inserts a new scene at a place among the scenes, giving back its id.
+    pub fn insert_scene(&mut self, index: usize) -> SceneId {
         let name = self.new_scene_name();
-        self.add_scene(index, &name);
-        name
-    }
-
-    pub fn add_scene(&mut self, index: usize, name: &str) {
-        self.change_song(|song| song.add_scene(index, name));
+        let mut added = SceneId::default();
+        self.change_song(|song| added = song.add_scene(index, &name));
+        added
     }
 
     /// Copies a scene to just after it, its clips playing the same patterns or copies of their own.
@@ -128,7 +123,7 @@ impl Document {
         let at = self.paste_scene(after, copy);
         if copies == CopiedPatterns::Own {
             let clips = self.song().scenes().get(at).map(|each| each.clip_slots().to_vec());
-            let tracks: Vec<(usize, String)> =
+            let tracks: Vec<(usize, TrackId)> =
                 clips.unwrap_or_default().into_iter().map(|(track, _)| (at, track)).collect();
             self.give_own_patterns(&tracks)?;
         }
@@ -141,12 +136,12 @@ impl Document {
     }
 
     /// A track as it stands, with its clip in each scene, for the clipboard.
-    pub fn track_item(&self, name: &str) -> Option<ArrangeItem> {
-        let track = self.song().track(name).cloned()?;
+    pub fn track_item(&self, id: TrackId) -> Option<ArrangeItem> {
+        let track = self.song().track(id).cloned()?;
         let clips = (0..self.song().scenes().len())
-            .filter_map(|index| Some((index, self.clip(index, name)?)))
+            .filter_map(|index| Some((index, self.clip(index, id)?)))
             .collect();
-        Some(ArrangeItem::Track { name: name.to_string(), track: Box::new(track), clips })
+        Some(ArrangeItem::Track { track: Box::new(track), clips })
     }
 
     /// Why a scene cannot be deleted, as the dialog saying so words it: it is the song's last, or it has clips while
@@ -190,49 +185,51 @@ impl Document {
         at
     }
 
-    /// Takes a track out with its clips, to be pasted; refused as a deletion is, and none where the song has no track
-    /// of the name.
+    /// Takes a track out with its clips, to be pasted; refused as a deletion is, and none where the song has no such
+    /// track.
     pub fn cut_track(
         &mut self,
-        name: &str,
+        id: TrackId,
         is_playing: bool,
     ) -> Result<Option<ArrangeItem>, String> {
-        if let Some(refusal) = self.track_refusal(name, is_playing) {
+        if let Some(refusal) = self.track_refusal(id, is_playing) {
             return Err(refusal.to_string());
         }
-        let Some(item) = self.track_item(name) else {
+        let Some(item) = self.track_item(id) else {
             return Ok(None);
         };
-        self.delete_named(SetSectionWords::TRACKS, name)?;
+        self.delete_track(id);
         Ok(Some(item))
     }
 
+    /// Takes a track out with its clips, as `Song::remove_track` does.
+    pub fn delete_track(&mut self, id: TrackId) {
+        self.change_song(|song| song.remove_track(id));
+    }
+
     /// Puts a track cut back, with its clips, just after another of its kind in the file's order; refused, nothing
-    /// changed, after a track of the other kind or where another track has taken its name.
+    /// changed, after a track of the other kind. Its id, which is its own while no track has taken it.
     pub fn paste_track(
         &mut self,
-        after: &str,
-        (name, track, clips): (&str, &Track, &[(usize, ClipSlot)]),
-    ) -> Result<(), String> {
+        after: TrackId,
+        (track, clips): (&Track, &[(usize, ClipSlot)]),
+    ) -> Result<TrackId, String> {
         if track.is_drum() != self.song().track_type(after).is_drum() {
             return Err(messages::MSG_PASTE_TRACK_AMONG_ITS_KIND.to_string());
-        }
-        let taken = self.names_taken(SetSectionWords::TRACKS);
-        if let Some(refusal) = name_refusal(name, name_most(), &taken) {
-            return Err(refusal);
         }
         let place = self.place_after_track(after).unwrap_or_default();
         let song = self.current_song_name().to_string();
         let mut changed = self.setlist().clone();
+        let mut pasted = track.id();
         if let Some(found) = changed.song_mut(&song) {
-            found.insert_track(place, name, track.clone());
+            pasted = found.insert_track(place, track.clone());
             for (index, clip) in clips {
-                found.put_clip(*index, name, clip.clone());
+                found.put_clip(*index, pasted, clip.clone());
             }
         }
         changed.check_references()?;
         self.change_set(|setlist| *setlist = changed);
-        Ok(())
+        Ok(pasted)
     }
 
     pub fn remove_scene(&mut self, index: usize) {
@@ -252,93 +249,110 @@ impl Document {
         });
     }
 
-    pub fn add_track(&mut self, track: &NewTrack<'_>) -> Result<(), String> {
+    /// Adds a new track at its place playing its kind's starting instrument; its id.
+    pub fn add_track(&mut self, track: &NewTrack<'_>) -> Result<TrackId, String> {
         let song = self.current_song_name().to_string();
         let instrument = Instrument::starting(track.kind);
         let mut changed = self.setlist().clone();
+        let mut added = None;
         if let Some(held) = changed.song_mut(&song) {
-            held.add_track(track, instrument);
+            added = Some(held.add_track(track, instrument));
         }
         changed.check_references()?;
         self.change_set(|setlist| *setlist = changed);
-        Ok(())
+        Ok(added.unwrap_or_default())
     }
 
-    /// Adds a new track of a kind at a place in the file's order, at the end where none is given; its name.
+    /// Adds a new track of a kind at a place in the file's order, at the end where none is given; its id.
     pub fn insert_track(
         &mut self,
         kind: TrackType,
         place: Option<usize>,
-    ) -> Result<String, String> {
+    ) -> Result<TrackId, String> {
         let word = if kind.is_drum() {
             names::MSG_NEW_DRUM_TRACK_WORD
         } else {
             names::MSG_NEW_MAIN_TRACK_WORD
         };
-        let name = new_track_name(word, &self.song().track_names());
-        self.add_track(&NewTrack { name: &name, place, kind })?;
-        Ok(name)
+        let name = new_track_name(word, &self.track_names());
+        self.add_track(&NewTrack { name: &name, place, kind })
+    }
+
+    /// The names of the song's tracks, which a new track's and a copy's name count up from.
+    fn track_names(&self) -> Vec<String> {
+        self.song().tracks().iter().map(Track::name).collect()
+    }
+
+    /// Renames a track of the song, as `Setlist::rename_track` does.
+    pub fn rename_track(&mut self, id: TrackId, new: &str) -> Result<(), String> {
+        let song = self.current_song_name().to_string();
+        let mut changed = self.setlist().clone();
+        changed.rename_track(&song, id, new).map_err(ValueError::into_message)?;
+        self.change_set(|setlist| *setlist = changed);
+        Ok(())
     }
 
     /// The place in the file's order just after a track.
-    pub fn place_after_track(&self, track: &str) -> Option<usize> {
+    pub fn place_after_track(&self, track: TrackId) -> Option<usize> {
         let tracks = self.song().tracks();
-        tracks.iter().position(|(name, _)| name == track).map(|at| at + 1)
+        tracks.iter().position(|each| each.id() == track).map(|at| at + 1)
     }
 
-    /// Copies a track, its clips playing the same patterns or copies of their own; the copy's instrument is switched
-    /// off where FluidSynth has no channel left for it.
+    /// Copies a track right after it under a name counted up from its own, its clips playing the same patterns or
+    /// copies of their own; the copy's instrument is switched off where FluidSynth has no channel left for it.
     pub fn copy_track(
         &mut self,
-        name: &str,
+        id: TrackId,
         copies: CopiedPatterns,
     ) -> Result<CopiedTrack, String> {
-        let copy = self.copy_named(SetSectionWords::TRACKS, name)?;
-        self.finish_track_copy(copy, copies)
+        let name = copy_name(&self.song().track_own_name(id), &self.track_names());
+        let mut copy = None;
+        self.change_song(|song| copy = song.copy_track(id, &name));
+        self.finish_track_copy(copy.unwrap_or_default(), copies)
     }
 
     /// Puts a copy of a track, with its clips, just after another of its kind, under a name of its own, its clips
     /// playing the same patterns or copies of their own; refused, nothing changed, after a track of the other kind.
     pub fn paste_track_copy(
         &mut self,
-        after: &str,
-        (name, track, clips): (&str, &Track, &[(usize, ClipSlot)]),
+        after: TrackId,
+        (track, clips): (&Track, &[(usize, ClipSlot)]),
         copies: CopiedPatterns,
     ) -> Result<CopiedTrack, String> {
-        let copy = copy_name(name, &self.names_taken(SetSectionWords::TRACKS));
-        self.paste_track(after, (&copy, track, clips))?;
-        self.finish_track_copy(copy, copies)
+        let mut copy = track.clone();
+        copy.put(&track::NAME, Some(copy_name(&track.name(), &self.track_names())));
+        let pasted = self.paste_track(after, (&copy, clips))?;
+        self.finish_track_copy(pasted, copies)
     }
 
     /// A track just copied, its instrument switched off where FluidSynth has no channel left for it, and its clips
     /// given copies of their patterns where asked.
     fn finish_track_copy(
         &mut self,
-        copy: String,
+        copy: TrackId,
         copies: CopiedPatterns,
     ) -> Result<CopiedTrack, String> {
         let refusal = self
-            .silence_past_fluidsynth(&copy)
+            .silence_past_fluidsynth(copy)
             .then(|| fluidsynth_full(errors::ERR_NO_FLUIDSYNTH_CHANNEL));
         if copies == CopiedPatterns::Own {
-            let clips: Vec<(usize, String)> = (0..self.song().scenes().len())
-                .filter(|index| self.clip(*index, &copy).is_some())
-                .map(|index| (index, copy.clone()))
+            let clips: Vec<(usize, TrackId)> = (0..self.song().scenes().len())
+                .filter(|index| self.clip(*index, copy).is_some())
+                .map(|index| (index, copy))
                 .collect();
             self.give_own_patterns(&clips)?;
         }
-        Ok(CopiedTrack { name: copy, refusal })
+        Ok(CopiedTrack { id: copy, refusal })
     }
 
     /// Switch off the instrument of a track just copied, if FluidSynth has no channel for it. Returns whether it did.
-    pub fn silence_past_fluidsynth(&mut self, track: &str) -> bool {
+    pub fn silence_past_fluidsynth(&mut self, track: TrackId) -> bool {
         if !self.song().exceeds_fluidsynth(track) {
             return false;
         }
-        let track = track.to_string();
         self.change_song(|song| {
             // Off is an engine every instrument may take.
-            let _ = song.change_instrument(&track, |instrument| {
+            let _ = song.change_instrument(track, |instrument| {
                 instrument.set(&SOUND_ENGINE, Some(SoundEngine::Off))
             });
         });
@@ -347,20 +361,21 @@ impl Document {
 
     /// Why a track cannot be deleted, as the dialog saying so words it: it has clips while the song plays; none where it
     /// can be.
-    pub fn track_refusal(&self, name: &str, is_playing: bool) -> Option<&'static str> {
-        (self.track_clip_count(name) > 0 && is_playing).then_some(errors::ERR_TRACK_PLAYING_SHOWN)
+    pub fn track_refusal(&self, id: TrackId, is_playing: bool) -> Option<&'static str> {
+        (self.track_clip_count(id) > 0 && is_playing).then_some(errors::ERR_TRACK_PLAYING_SHOWN)
     }
 
     /// The question asked before deleting a track, saying how many clips go with it and how many clips stop grabbing it.
-    pub fn track_deletion(&self, name: &str) -> DeleteQuestion {
+    pub fn track_deletion(&self, id: TrackId) -> DeleteQuestion {
+        let name = self.song().track_name(id);
         let question = named(messages::MSG_DELETE_TRACK_QUESTION, &[(fill::NAME, name.into())]);
-        let mut lines = also_deleted(self.track_clip_count(name));
+        let mut lines = also_deleted(self.track_clip_count(id));
         let grabbing = self
             .song()
             .scenes()
             .iter()
             .flat_map(|scene| scene.clip_slots())
-            .filter(|(_, clip)| clip.own(&clip::GRAB_TRACK).as_deref() == Some(name))
+            .filter(|(_, clip)| clip.own(&clip::GRAB_TRACK) == Some(id))
             .count();
         if grabbing > 0 {
             lines.push(named(messages::MSG_GRABBERS_STOP, &[(fill::COUNT, grabbing.into())]));
@@ -368,27 +383,23 @@ impl Document {
         DeleteQuestion { question, lines }
     }
 
-    fn track_clip_count(&self, name: &str) -> usize {
-        self.song().scenes().iter().filter(|scene| scene.clip_slot(name).is_some()).count()
+    fn track_clip_count(&self, id: TrackId) -> usize {
+        self.song().scenes().iter().filter(|scene| scene.clip_slot(id).is_some()).count()
     }
 
     /// Moves a track cut to just after another of its kind in the file's order; refused, nothing moved, for a track of
     /// the other kind.
-    pub fn move_track_after(&mut self, name: &str, after: &str) -> Result<(), String> {
-        self.refuse_other_kind(name, after)?;
-        if name == after {
+    pub fn move_track_after(&mut self, id: TrackId, after: TrackId) -> Result<(), String> {
+        self.refuse_other_kind(id, after)?;
+        if id == after {
             return Ok(());
         }
-        let tracks = self.song().tracks();
-        let next = tracks
-            .iter()
-            .position(|(each, _)| each == after)
-            .and_then(|at| tracks.get(at + 1))
-            .map(|(each, _)| each.clone());
-        if next.as_deref() != Some(name) {
-            let name = name.to_string();
+        let tracks = self.song().track_ids();
+        let after_place = tracks.iter().position(|each| *each == after);
+        let next = after_place.and_then(|at| tracks.get(at + 1).copied());
+        if next != Some(id) {
             self.change_song(|song| {
-                song.move_track_before(&name, next.as_deref());
+                song.move_track_before(id, next);
             });
         }
         Ok(())
@@ -396,43 +407,41 @@ impl Document {
 
     /// Moves a track to the place of another of its kind in the file's order, as a track dragged onto another's header
     /// takes its place; refused, nothing moved, for a track of the other kind.
-    pub fn move_track_onto(&mut self, name: &str, onto: &str) -> Result<(), String> {
-        let tracks = self.song().tracks();
-        let place = |wanted: &str| tracks.iter().position(|(each, _)| each == wanted);
-        if place(name) <= place(onto) {
-            return self.move_track_after(name, onto);
+    pub fn move_track_onto(&mut self, id: TrackId, onto: TrackId) -> Result<(), String> {
+        let tracks = self.song().track_ids();
+        let place = |wanted: TrackId| tracks.iter().position(|each| *each == wanted);
+        if place(id) <= place(onto) {
+            return self.move_track_after(id, onto);
         }
-        self.refuse_other_kind(name, onto)?;
-        let (name, onto) = (name.to_string(), onto.to_string());
+        self.refuse_other_kind(id, onto)?;
         self.change_song(|song| {
-            song.move_track_before(&name, Some(&onto));
+            song.move_track_before(id, Some(onto));
         });
         Ok(())
     }
 
     /// Refuses a track moved among tracks of the other kind.
-    fn refuse_other_kind(&self, name: &str, other: &str) -> Result<(), String> {
+    fn refuse_other_kind(&self, id: TrackId, other: TrackId) -> Result<(), String> {
         let song = self.song();
-        if song.track_type(name).is_drum() == song.track_type(other).is_drum() {
+        if song.track_type(id).is_drum() == song.track_type(other).is_drum() {
             Ok(())
         } else {
             Err(messages::MSG_PASTE_TRACK_AMONG_ITS_KIND.to_string())
         }
     }
 
-    pub fn is_soloed(&self, name: &str) -> bool {
-        self.song().track(name).is_some_and(|found| found.get(&track::SOLO))
+    pub fn is_soloed(&self, id: TrackId) -> bool {
+        self.song().track(id).is_some_and(|found| found.get(&track::SOLO))
     }
 
     /// Solos a track, unsoloing every other, as only one track is soloed at a time; or unsolos a soloed one.
-    pub fn switch_solo(&mut self, name: &str) {
-        let soloed = self.is_soloed(name);
-        let names: Vec<String> =
-            self.song().track_names().into_iter().map(str::to_string).collect();
+    pub fn switch_solo(&mut self, id: TrackId) {
+        let soloed = self.is_soloed(id);
+        let tracks = self.song().track_ids();
         self.change_song(|song| {
-            for each in &names {
+            for each in tracks {
                 // The solo switch is set where the track is soloed, and taken out where it is not.
-                let solo = Some(!soloed && each == name).filter(|on| *on);
+                let solo = Some(!soloed && each == id).filter(|on| *on);
                 if let Some(found) = song.track_mut(each) {
                     // The program's own value, soloed or not, so a refusal is not guarded against.
                     let _ = found.set(&track::SOLO, solo);
@@ -448,9 +457,4 @@ fn also_deleted(count: usize) -> Vec<String> {
         .then(|| named(messages::MSG_ALSO_DELETES_CLIPS, &[(fill::COUNT, count.into())]))
         .into_iter()
         .collect()
-}
-
-/// The most characters a name has.
-fn name_most() -> usize {
-    usize::try_from(MAX_NAME_LENGTH).unwrap_or_default()
 }

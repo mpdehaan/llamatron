@@ -517,201 +517,189 @@ songs:
     subgenre: World
 
     tracks:
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
-      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: hat, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: open, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: shaker, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: claves, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: conga high, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: conga low, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: crash, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: trumpet, instrument: { sound_engine: fluidsynth, gm_sound: 57 } }
-      - { name: sax, instrument: { sound_engine: fluidsynth, gm_sound: 67 } }
-      - { name: guitar, instrument: { sound_engine: fluidsynth, gm_sound: 29 } }
-      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 34 } }
-      - { name: organ, instrument: { sound_engine: fluidsynth, gm_sound: 17 } }
+      - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: snare, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: hat, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 4, name: open, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 5, name: shaker, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 6, name: claves, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 7, name: conga high, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 8, name: conga low, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 9, name: crash, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 10, name: trumpet, instrument: { sound_engine: fluidsynth, gm_sound: 57 } }
+      - { id: 11, name: sax, instrument: { sound_engine: fluidsynth, gm_sound: 67 } }
+      - { id: 12, name: guitar, instrument: { sound_engine: fluidsynth, gm_sound: 29 } }
+      - { id: 13, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 34 } }
+      - { id: 14, name: organ, instrument: { sound_engine: fluidsynth, gm_sound: 17 } }
 
     scenes:
-      - name: percussion
-        clips:
-          - { track: shaker, pattern: shaker 1 }
-          - { track: claves, pattern: claves 1, loop: true }
-          - { track: conga high, pattern: conga high 1, loop: true }
-          - { track: conga low, pattern: conga low 1, loop: true }
-      - name: bass
-        clips:
-          - { track: bass, pattern: bass 1 }
-          - { track: kick, pattern: kick 1, loop: true }
-          - { track: shaker, pattern: shaker 1, loop: true }
-          - { track: claves, pattern: claves 1, loop: true }
-          - { track: conga high, pattern: conga high 1, loop: true }
-          - { track: conga low, pattern: conga low 1, loop: true }
-          - { track: crash, pattern: crash 1, loop: true }
-      - name: guitars
-        clips:
-          - { track: guitar, pattern: guitar 1 }
-          - { track: bass, pattern: bass 1, loop: true }
-          - { track: kick, pattern: kick 1, loop: true }
-          - { track: snare, pattern: snare 1, loop: true }
-          - { track: hat, pattern: hat 1, loop: true }
-          - { track: open, pattern: open 1, loop: true }
-          - { track: shaker, pattern: shaker 1, loop: true }
-          - { track: claves, pattern: claves 1, loop: true }
-          - { track: conga high, pattern: conga high 2, loop: true }
-          - { track: conga low, pattern: conga low 1, loop: true }
-          - { track: crash, pattern: crash 1, loop: true }
-      - name: horn riff
-        clips:
-          - { track: trumpet, pattern: trumpet 1 }
-          - { track: sax, pattern: sax 1, loop: true }
-          - { track: guitar, pattern: guitar 2, loop: true }
-          - { track: bass, pattern: bass 2, loop: true }
-          - { track: organ, pattern: organ 1, loop: true }
-          - { track: kick, pattern: kick 2, loop: true }
-          - { track: snare, pattern: snare 2, loop: true }
-          - { track: hat, pattern: hat 2, loop: true }
-          - { track: open, pattern: open 2, loop: true }
-          - { track: shaker, pattern: shaker 2, loop: true }
-          - { track: claves, pattern: claves 2, loop: true }
-          - { track: conga high, pattern: conga high 3, loop: true }
-          - { track: conga low, pattern: conga low 2, loop: true }
-          - { track: crash, pattern: crash 2, loop: true }
-      - name: subject
-        clips:
-          - { track: trumpet, pattern: trumpet 2 }
-          - { track: sax, pattern: sax 2, loop: true }
-          - { track: guitar, pattern: guitar 3, loop: true }
-          - { track: bass, pattern: bass 3, loop: true }
-          - { track: kick, pattern: kick 2, loop: true }
-          - { track: snare, pattern: snare 2, loop: true }
-          - { track: hat, pattern: hat 2, loop: true }
-          - { track: open, pattern: open 2, loop: true }
-          - { track: shaker, pattern: shaker 2, loop: true }
-          - { track: claves, pattern: claves 2, loop: true }
-          - { track: conga high, pattern: conga high 3, loop: true }
-          - { track: conga low, pattern: conga low 2, loop: true }
-          - { track: crash, pattern: crash 2, loop: true }
-      - name: answer
-        clips:
-          - { track: trumpet, pattern: trumpet 3 }
-          - { track: sax, pattern: sax 3, loop: true }
-          - { track: guitar, pattern: guitar 4, loop: true }
-          - { track: bass, pattern: bass 4, loop: true }
-          - { track: kick, pattern: kick 2, loop: true }
-          - { track: snare, pattern: snare 2, loop: true }
-          - { track: hat, pattern: hat 2, loop: true }
-          - { track: open, pattern: open 2, loop: true }
-          - { track: shaker, pattern: shaker 2, loop: true }
-          - { track: claves, pattern: claves 2, loop: true }
-          - { track: conga high, pattern: conga high 3, loop: true }
-          - { track: conga low, pattern: conga low 2, loop: true }
-          - { track: crash, pattern: crash 2, loop: true }
-      - name: groove
-        clips:
-          - { track: guitar, pattern: guitar 1 }
-          - { track: bass, pattern: bass 1, loop: true }
-          - { track: organ, pattern: organ 2, loop: true }
-          - { track: kick, pattern: kick 1, loop: true }
-          - { track: snare, pattern: snare 1, loop: true }
-          - { track: hat, pattern: hat 1, loop: true }
-          - { track: open, pattern: open 1, loop: true }
-          - { track: shaker, pattern: shaker 1, loop: true }
-          - { track: claves, pattern: claves 1, loop: true }
-          - { track: conga high, pattern: conga high 2, loop: true }
-          - { track: conga low, pattern: conga low 1, loop: true }
-          - { track: crash, pattern: crash 1, loop: true }
-      - name: saxophone
-        clips:
-          - { track: sax, pattern: sax 4 }
-          - { track: guitar, pattern: guitar 2, loop: true }
-          - { track: bass, pattern: bass 2, loop: true }
-          - { track: organ, pattern: organ 1, loop: true }
-          - { track: kick, pattern: kick 2, loop: true }
-          - { track: snare, pattern: snare 2, loop: true }
-          - { track: hat, pattern: hat 2, loop: true }
-          - { track: open, pattern: open 2, loop: true }
-          - { track: shaker, pattern: shaker 2, loop: true }
-          - { track: claves, pattern: claves 2, loop: true }
-          - { track: conga high, pattern: conga high 3, loop: true }
-          - { track: conga low, pattern: conga low 2, loop: true }
-          - { track: crash, pattern: crash 2, loop: true }
-      - name: congas
-        clips:
-          - { track: shaker, pattern: shaker 3 }
-          - { track: claves, pattern: claves 1, loop: true }
-          - { track: conga high, pattern: conga high 4, loop: true }
-          - { track: conga low, pattern: conga low 3, loop: true }
-          - { track: crash, pattern: crash 1, loop: true }
-      - name: "subject, both horns"
-        clips:
-          - { track: trumpet, pattern: trumpet 2 }
-          - { track: sax, pattern: sax 5, loop: true }
-          - { track: guitar, pattern: guitar 3, loop: true }
-          - { track: bass, pattern: bass 3, loop: true }
-          - { track: kick, pattern: kick 2, loop: true }
-          - { track: snare, pattern: snare 2, loop: true }
-          - { track: hat, pattern: hat 2, loop: true }
-          - { track: open, pattern: open 2, loop: true }
-          - { track: shaker, pattern: shaker 2, loop: true }
-          - { track: claves, pattern: claves 2, loop: true }
-          - { track: conga high, pattern: conga high 3, loop: true }
-          - { track: conga low, pattern: conga low 2, loop: true }
-          - { track: crash, pattern: crash 2, loop: true }
-      - name: subject in the bass
-        clips:
-          - { track: trumpet, pattern: trumpet 3 }
-          - { track: guitar, pattern: guitar 5, loop: true }
-          - { track: bass, pattern: bass 5, loop: true }
-          - { track: kick, pattern: kick 3, loop: true }
-          - { track: snare, pattern: snare 3, loop: true }
-          - { track: shaker, pattern: shaker 2, loop: true }
-          - { track: claves, pattern: claves 2, loop: true }
-          - { track: conga high, pattern: conga high 5, loop: true }
-          - { track: crash, pattern: crash 2, loop: true }
-      - name: horn riff again
-        clips:
-          - { track: trumpet, pattern: trumpet 4 }
-          - { track: sax, pattern: sax 6, loop: true }
-          - { track: guitar, pattern: guitar 1, loop: true }
-          - { track: bass, pattern: bass 1, loop: true }
-          - { track: kick, pattern: kick 1, loop: true }
-          - { track: snare, pattern: snare 1, loop: true }
-          - { track: hat, pattern: hat 1, loop: true }
-          - { track: open, pattern: open 1, loop: true }
-          - { track: shaker, pattern: shaker 1, loop: true }
-          - { track: claves, pattern: claves 1, loop: true }
-          - { track: conga high, pattern: conga high 2, loop: true }
-          - { track: conga low, pattern: conga low 1, loop: true }
-          - { track: crash, pattern: crash 1, loop: true }
-      - name: "subject, higher"
-        clips:
-          - { track: trumpet, pattern: trumpet 5 }
-          - { track: sax, pattern: sax 7, loop: true }
-          - { track: guitar, pattern: guitar 6, loop: true }
-          - { track: bass, pattern: bass 6, loop: true }
-          - { track: organ, pattern: organ 3, loop: true }
-          - { track: kick, pattern: kick 2, loop: true }
-          - { track: snare, pattern: snare 2, loop: true }
-          - { track: hat, pattern: hat 2, loop: true }
-          - { track: open, pattern: open 2, loop: true }
-          - { track: shaker, pattern: shaker 2, loop: true }
-          - { track: claves, pattern: claves 2, loop: true }
-          - { track: conga high, pattern: conga high 3, loop: true }
-          - { track: conga low, pattern: conga low 2, loop: true }
-          - { track: crash, pattern: crash 2, loop: true }
-      - name: "groove, out"
-        clips:
-          - { track: trumpet, pattern: trumpet 1 }
-          - { track: guitar, pattern: guitar 2, loop: true }
-          - { track: bass, pattern: bass 2, loop: true }
-          - { track: organ, pattern: organ 1, loop: true }
-          - { track: kick, pattern: kick 2, loop: true }
-          - { track: snare, pattern: snare 4, loop: true }
-          - { track: hat, pattern: hat 2, loop: true }
-          - { track: open, pattern: open 2, loop: true }
-          - { track: shaker, pattern: shaker 2, loop: true }
-          - { track: claves, pattern: claves 2, loop: true }
-          - { track: conga high, pattern: conga high 6, loop: true }
-          - { track: conga low, pattern: conga low 2, loop: true }
-          - { track: crash, pattern: crash 2, loop: true }
+      - { id: 1, name: percussion }
+      - { id: 2, name: bass }
+      - { id: 3, name: guitars }
+      - { id: 4, name: horn riff }
+      - { id: 5, name: subject }
+      - { id: 6, name: answer }
+      - { id: 7, name: groove }
+      - { id: 8, name: saxophone }
+      - { id: 9, name: congas }
+      - { id: 10, name: "subject, both horns" }
+      - { id: 11, name: subject in the bass }
+      - { id: 12, name: horn riff again }
+      - { id: 13, name: "subject, higher" }
+      - { id: 14, name: "groove, out" }
+
+    clips:
+      - [1, 5, { pattern: shaker 1 }]
+      - [1, 6, { pattern: claves 1, loop: true }]
+      - [1, 7, { pattern: conga high 1, loop: true }]
+      - [1, 8, { pattern: conga low 1, loop: true }]
+      - [2, 13, { pattern: bass 1 }]
+      - [2, 1, { pattern: kick 1, loop: true }]
+      - [2, 5, { pattern: shaker 1, loop: true }]
+      - [2, 6, { pattern: claves 1, loop: true }]
+      - [2, 7, { pattern: conga high 1, loop: true }]
+      - [2, 8, { pattern: conga low 1, loop: true }]
+      - [2, 9, { pattern: crash 1, loop: true }]
+      - [3, 12, { pattern: guitar 1 }]
+      - [3, 13, { pattern: bass 1, loop: true }]
+      - [3, 1, { pattern: kick 1, loop: true }]
+      - [3, 2, { pattern: snare 1, loop: true }]
+      - [3, 3, { pattern: hat 1, loop: true }]
+      - [3, 4, { pattern: open 1, loop: true }]
+      - [3, 5, { pattern: shaker 1, loop: true }]
+      - [3, 6, { pattern: claves 1, loop: true }]
+      - [3, 7, { pattern: conga high 2, loop: true }]
+      - [3, 8, { pattern: conga low 1, loop: true }]
+      - [3, 9, { pattern: crash 1, loop: true }]
+      - [4, 10, { pattern: trumpet 1 }]
+      - [4, 11, { pattern: sax 1, loop: true }]
+      - [4, 12, { pattern: guitar 2, loop: true }]
+      - [4, 13, { pattern: bass 2, loop: true }]
+      - [4, 14, { pattern: organ 1, loop: true }]
+      - [4, 1, { pattern: kick 2, loop: true }]
+      - [4, 2, { pattern: snare 2, loop: true }]
+      - [4, 3, { pattern: hat 2, loop: true }]
+      - [4, 4, { pattern: open 2, loop: true }]
+      - [4, 5, { pattern: shaker 2, loop: true }]
+      - [4, 6, { pattern: claves 2, loop: true }]
+      - [4, 7, { pattern: conga high 3, loop: true }]
+      - [4, 8, { pattern: conga low 2, loop: true }]
+      - [4, 9, { pattern: crash 2, loop: true }]
+      - [5, 10, { pattern: trumpet 2 }]
+      - [5, 11, { pattern: sax 2, loop: true }]
+      - [5, 12, { pattern: guitar 3, loop: true }]
+      - [5, 13, { pattern: bass 3, loop: true }]
+      - [5, 1, { pattern: kick 2, loop: true }]
+      - [5, 2, { pattern: snare 2, loop: true }]
+      - [5, 3, { pattern: hat 2, loop: true }]
+      - [5, 4, { pattern: open 2, loop: true }]
+      - [5, 5, { pattern: shaker 2, loop: true }]
+      - [5, 6, { pattern: claves 2, loop: true }]
+      - [5, 7, { pattern: conga high 3, loop: true }]
+      - [5, 8, { pattern: conga low 2, loop: true }]
+      - [5, 9, { pattern: crash 2, loop: true }]
+      - [6, 10, { pattern: trumpet 3 }]
+      - [6, 11, { pattern: sax 3, loop: true }]
+      - [6, 12, { pattern: guitar 4, loop: true }]
+      - [6, 13, { pattern: bass 4, loop: true }]
+      - [6, 1, { pattern: kick 2, loop: true }]
+      - [6, 2, { pattern: snare 2, loop: true }]
+      - [6, 3, { pattern: hat 2, loop: true }]
+      - [6, 4, { pattern: open 2, loop: true }]
+      - [6, 5, { pattern: shaker 2, loop: true }]
+      - [6, 6, { pattern: claves 2, loop: true }]
+      - [6, 7, { pattern: conga high 3, loop: true }]
+      - [6, 8, { pattern: conga low 2, loop: true }]
+      - [6, 9, { pattern: crash 2, loop: true }]
+      - [7, 12, { pattern: guitar 1 }]
+      - [7, 13, { pattern: bass 1, loop: true }]
+      - [7, 14, { pattern: organ 2, loop: true }]
+      - [7, 1, { pattern: kick 1, loop: true }]
+      - [7, 2, { pattern: snare 1, loop: true }]
+      - [7, 3, { pattern: hat 1, loop: true }]
+      - [7, 4, { pattern: open 1, loop: true }]
+      - [7, 5, { pattern: shaker 1, loop: true }]
+      - [7, 6, { pattern: claves 1, loop: true }]
+      - [7, 7, { pattern: conga high 2, loop: true }]
+      - [7, 8, { pattern: conga low 1, loop: true }]
+      - [7, 9, { pattern: crash 1, loop: true }]
+      - [8, 11, { pattern: sax 4 }]
+      - [8, 12, { pattern: guitar 2, loop: true }]
+      - [8, 13, { pattern: bass 2, loop: true }]
+      - [8, 14, { pattern: organ 1, loop: true }]
+      - [8, 1, { pattern: kick 2, loop: true }]
+      - [8, 2, { pattern: snare 2, loop: true }]
+      - [8, 3, { pattern: hat 2, loop: true }]
+      - [8, 4, { pattern: open 2, loop: true }]
+      - [8, 5, { pattern: shaker 2, loop: true }]
+      - [8, 6, { pattern: claves 2, loop: true }]
+      - [8, 7, { pattern: conga high 3, loop: true }]
+      - [8, 8, { pattern: conga low 2, loop: true }]
+      - [8, 9, { pattern: crash 2, loop: true }]
+      - [9, 5, { pattern: shaker 3 }]
+      - [9, 6, { pattern: claves 1, loop: true }]
+      - [9, 7, { pattern: conga high 4, loop: true }]
+      - [9, 8, { pattern: conga low 3, loop: true }]
+      - [9, 9, { pattern: crash 1, loop: true }]
+      - [10, 10, { pattern: trumpet 2 }]
+      - [10, 11, { pattern: sax 5, loop: true }]
+      - [10, 12, { pattern: guitar 3, loop: true }]
+      - [10, 13, { pattern: bass 3, loop: true }]
+      - [10, 1, { pattern: kick 2, loop: true }]
+      - [10, 2, { pattern: snare 2, loop: true }]
+      - [10, 3, { pattern: hat 2, loop: true }]
+      - [10, 4, { pattern: open 2, loop: true }]
+      - [10, 5, { pattern: shaker 2, loop: true }]
+      - [10, 6, { pattern: claves 2, loop: true }]
+      - [10, 7, { pattern: conga high 3, loop: true }]
+      - [10, 8, { pattern: conga low 2, loop: true }]
+      - [10, 9, { pattern: crash 2, loop: true }]
+      - [11, 10, { pattern: trumpet 3 }]
+      - [11, 12, { pattern: guitar 5, loop: true }]
+      - [11, 13, { pattern: bass 5, loop: true }]
+      - [11, 1, { pattern: kick 3, loop: true }]
+      - [11, 2, { pattern: snare 3, loop: true }]
+      - [11, 5, { pattern: shaker 2, loop: true }]
+      - [11, 6, { pattern: claves 2, loop: true }]
+      - [11, 7, { pattern: conga high 5, loop: true }]
+      - [11, 9, { pattern: crash 2, loop: true }]
+      - [12, 10, { pattern: trumpet 4 }]
+      - [12, 11, { pattern: sax 6, loop: true }]
+      - [12, 12, { pattern: guitar 1, loop: true }]
+      - [12, 13, { pattern: bass 1, loop: true }]
+      - [12, 1, { pattern: kick 1, loop: true }]
+      - [12, 2, { pattern: snare 1, loop: true }]
+      - [12, 3, { pattern: hat 1, loop: true }]
+      - [12, 4, { pattern: open 1, loop: true }]
+      - [12, 5, { pattern: shaker 1, loop: true }]
+      - [12, 6, { pattern: claves 1, loop: true }]
+      - [12, 7, { pattern: conga high 2, loop: true }]
+      - [12, 8, { pattern: conga low 1, loop: true }]
+      - [12, 9, { pattern: crash 1, loop: true }]
+      - [13, 10, { pattern: trumpet 5 }]
+      - [13, 11, { pattern: sax 7, loop: true }]
+      - [13, 12, { pattern: guitar 6, loop: true }]
+      - [13, 13, { pattern: bass 6, loop: true }]
+      - [13, 14, { pattern: organ 3, loop: true }]
+      - [13, 1, { pattern: kick 2, loop: true }]
+      - [13, 2, { pattern: snare 2, loop: true }]
+      - [13, 3, { pattern: hat 2, loop: true }]
+      - [13, 4, { pattern: open 2, loop: true }]
+      - [13, 5, { pattern: shaker 2, loop: true }]
+      - [13, 6, { pattern: claves 2, loop: true }]
+      - [13, 7, { pattern: conga high 3, loop: true }]
+      - [13, 8, { pattern: conga low 2, loop: true }]
+      - [13, 9, { pattern: crash 2, loop: true }]
+      - [14, 10, { pattern: trumpet 1 }]
+      - [14, 12, { pattern: guitar 2, loop: true }]
+      - [14, 13, { pattern: bass 2, loop: true }]
+      - [14, 14, { pattern: organ 1, loop: true }]
+      - [14, 1, { pattern: kick 2, loop: true }]
+      - [14, 2, { pattern: snare 4, loop: true }]
+      - [14, 3, { pattern: hat 2, loop: true }]
+      - [14, 4, { pattern: open 2, loop: true }]
+      - [14, 5, { pattern: shaker 2, loop: true }]
+      - [14, 6, { pattern: claves 2, loop: true }]
+      - [14, 7, { pattern: conga high 6, loop: true }]
+      - [14, 8, { pattern: conga low 2, loop: true }]
+      - [14, 9, { pattern: crash 2, loop: true }]

@@ -5,6 +5,7 @@
 //! by where the person is, Stop, Silence, and the ticks between inputs that keep what plays ahead; what the status
 //! then says, a refusal lit.
 
+use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::instrument::listened_instrument::instrument_key;
 use llamatron_session::playback::launches::ListenRefusal;
 use llamatron_session::playback::realtime::player::PlayPlace;
@@ -47,13 +48,13 @@ impl UiWindow {
     pub(crate) fn play(&mut self) {
         let started = match self.page_address().clone() {
             UiPageAddress::Arrange => match self.trail.top().cursor.clone() {
-                Some(UiCursorPlace::SceneHeader(scene)) => self.play_from_scene_named(&scene),
-                Some(UiCursorPlace::Clip { track, scene }) => self
-                    .clip_scene(&scene, &track)
-                    .map(|index| self.session.play_clip(index, &track)),
+                Some(UiCursorPlace::SceneHeader(scene)) => self.play_from_scene_of(scene),
+                Some(UiCursorPlace::Clip { track, scene }) => {
+                    self.clip_scene(scene, track).map(|index| self.session.play_clip(index, track))
+                }
                 _ => self.play_scene(FIRST_SCENE),
             },
-            UiPageAddress::Scene { scene } => self.play_from_scene_named(&scene),
+            UiPageAddress::Scene { scene } => self.play_from_scene_of(scene),
             _ => None,
         };
         self.say_started(started);
@@ -64,7 +65,7 @@ impl UiWindow {
     /// Instrument side, its instrument through its preview pattern; nothing on any other page.
     pub(crate) fn listen(&mut self) {
         let started = match self.page_address().clone() {
-            UiPageAddress::Clip { track, scene } => self.listen_to_clip(&scene, &track),
+            UiPageAddress::Clip { track, scene } => self.listen_to_clip(scene, track),
             UiPageAddress::Item { mode: UiModeId::Patterns, name } => {
                 let listened = PatternToHear { pattern: name, opened_track: None };
                 let started = self.session.listen_to_pattern(&listened);
@@ -77,7 +78,7 @@ impl UiWindow {
             UiPageAddress::Track { track } if is_on_instrument_side(self) => {
                 let document = &self.session.document;
                 let song = document.current_song_name();
-                let instrument = instrument_key(document.setlist(), song, &track);
+                let instrument = instrument_key(document.setlist(), song, track);
                 let started = instrument.map(|key| self.session.listen_to_instrument(&key));
                 started.and_then(|started| self.listened(started))
             }
@@ -128,8 +129,8 @@ impl UiWindow {
         self.notice = UiStatus::new(text);
     }
 
-    /// The song from a scene of the current song, by its name; nothing where it has no scene of that name.
-    fn play_from_scene_named(&mut self, scene: &str) -> Option<Result<String, PlayRefusal>> {
+    /// The song from a scene of the current song, by its id; nothing where it has no such scene.
+    fn play_from_scene_of(&mut self, scene: SceneId) -> Option<Result<String, PlayRefusal>> {
         let index = self.scene_index(scene)?;
         self.play_scene(index)
     }
@@ -143,7 +144,11 @@ impl UiWindow {
     }
 
     /// A scene's clip on a track looped on its own, to listen to it; refused where its instrument cannot sound.
-    fn listen_to_clip(&mut self, scene: &str, track: &str) -> Option<Result<String, PlayRefusal>> {
+    fn listen_to_clip(
+        &mut self,
+        scene: SceneId,
+        track: TrackId,
+    ) -> Option<Result<String, PlayRefusal>> {
         let index = self.clip_scene(scene, track)?;
         if let Some(refusal) = self.session.clip_refusal(track) {
             self.show_failure(refusal);
@@ -171,20 +176,18 @@ impl UiWindow {
         }
     }
 
-    /// The place of a scene of the current song, by its name.
-    pub(super) fn scene_index(&self, scene: &str) -> Option<usize> {
-        let song = self.session.document.song();
-        (0..song.scenes().len()).find(|index| song.scene_name(*index) == scene)
+    /// The place of a scene of the current song, by its id.
+    pub(super) fn scene_index(&self, scene: SceneId) -> Option<usize> {
+        self.session.document.song().scene_index(scene)
     }
 
-    /// The place of a scene, by its name, where it holds a clip on a track.
     /// A click on one of Arrange's play buttons: where its scene or clip plays or waits to start, the button is its
     /// stop, and it stops;
     /// else the cursor goes to its scene or clip, which plays as Space plays it there.
     pub(crate) fn press_play_button(&mut self, place: UiCursorPlace) {
         let transport = &self.session.transport;
         let starting = transport.queued_to_start();
-        let is_playing = match &place {
+        let is_playing = match place {
             UiCursorPlace::SceneHeader(scene) => self.scene_index(scene).is_some_and(|index| {
                 transport.playing_scenes().contains(&index)
                     || starting.contains(&PlayPlace::scene(index))
@@ -210,24 +213,21 @@ impl UiWindow {
         let UiPageDescription::Arrange(arrange) = &*self.describe_page() else {
             return None;
         };
-        let tracks: Vec<String> = arrange.tracks().map(|track| track.name.clone()).collect();
         arrange.scenes.iter().find_map(|row| {
-            let scene = row.header.name.clone();
+            let scene = row.header.id;
             if row.header.play == target {
                 return Some(UiCursorPlace::SceneHeader(scene));
             }
-            let clip = tracks
-                .iter()
+            let clip = arrange
+                .tracks()
                 .zip(&row.cells)
                 .find(|(_, cell)| cell.clip.as_ref().is_some_and(|clip| clip.play == target));
-            clip.map(|(track, _)| UiCursorPlace::Clip {
-                track: track.clone(),
-                scene: scene.clone(),
-            })
+            clip.map(|(track, _)| UiCursorPlace::Clip { track: track.id, scene })
         })
     }
 
-    fn clip_scene(&self, scene: &str, track: &str) -> Option<usize> {
+    /// The place of a scene, by its id, where it holds a clip on a track.
+    fn clip_scene(&self, scene: SceneId, track: TrackId) -> Option<usize> {
         let index = self.scene_index(scene)?;
         let held = self.session.document.song().scenes().get(index)?.clip_slot(track);
         held.map(|_| index)

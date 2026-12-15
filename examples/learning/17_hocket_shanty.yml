@@ -55,7 +55,7 @@ patterns:
     step_size: 1/8
 
 generators:
-  - { name: trade, kind: hocket, source: SILENT melody }
+  - { name: trade, kind: hocket, source: 1 }
 
 songs:
   - name: hocket_shanty
@@ -64,49 +64,44 @@ songs:
     genre: Folk
 
     tracks:
-      - { name: SILENT melody, mute: true }
-      - { name: voice 1, instrument: { sound_engine: fluidsynth, gm_sound: 74 } }
-      - { name: voice 2, instrument: { sound_engine: fluidsynth, gm_sound: 72 } }
-      - { name: voice 3, instrument: { sound_engine: fluidsynth, gm_sound: 69 } }
-      - { name: voice 4, instrument: { sound_engine: fluidsynth, gm_sound: 41 } }
+      - { id: 1, name: SILENT melody, mute: true }
+      - { id: 2, name: voice 1, instrument: { sound_engine: fluidsynth, gm_sound: 74 } }
+      - { id: 3, name: voice 2, instrument: { sound_engine: fluidsynth, gm_sound: 72 } }
+      - { id: 4, name: voice 3, instrument: { sound_engine: fluidsynth, gm_sound: 69 } }
+      - { id: 5, name: voice 4, instrument: { sound_engine: fluidsynth, gm_sound: 41 } }
 
     scenes:
-      - name: "Verse: voice 1 alone plays every note"
-        clips:
-          - { track: SILENT melody, pattern: melody_verse }
-          - { track: voice 1, pattern: turns_verse, generators: [{ name: trade }] }
-      - name: "Chorus: voices 1 and 2 trade notes"
-        clips:
-          - { track: SILENT melody, pattern: melody_chorus }
-          - { track: voice 1, pattern: turns_chorus, generators: [{ name: trade }] }
-          - { track: voice 2, pattern: turns_chorus, generators: [{ name: trade }] }
-      - name: "Verse: voices 1 to 3"
-        clips:
-          - { track: SILENT melody, pattern: melody_verse }
-          - { track: voice 1, pattern: turns_verse, generators: [{ name: trade }] }
-          - { track: voice 2, pattern: turns_verse, generators: [{ name: trade }] }
-          - { track: voice 3, pattern: turns_verse, generators: [{ name: trade }] }
-      - name: "Chorus: all four voices"
-        clips:
-          - { track: SILENT melody, pattern: melody_chorus }
-          - { track: voice 1, pattern: turns_chorus, generators: [{ name: trade }] }
-          - { track: voice 2, pattern: turns_chorus, generators: [{ name: trade }] }
-          - { track: voice 3, pattern: turns_chorus, generators: [{ name: trade }] }
-          - { track: voice 4, pattern: turns_chorus, generators: [{ name: trade }] }
-      - name: "Verse: all four voices"
-        clips:
-          - { track: SILENT melody, pattern: melody_verse }
-          - { track: voice 1, pattern: turns_verse, generators: [{ name: trade }] }
-          - { track: voice 2, pattern: turns_verse, generators: [{ name: trade }] }
-          - { track: voice 3, pattern: turns_verse, generators: [{ name: trade }] }
-          - { track: voice 4, pattern: turns_verse, generators: [{ name: trade }] }
-      - name: "Chorus: voices 2 and 4"
-        clips:
-          - { track: SILENT melody, pattern: melody_chorus }
-          - { track: voice 2, pattern: turns_chorus, generators: [{ name: trade }] }
-          - { track: voice 4, pattern: turns_chorus, generators: [{ name: trade }] }
-      - name: "Verse: voices 3 and 4"
-        clips:
-          - { track: SILENT melody, pattern: melody_verse }
-          - { track: voice 3, pattern: turns_verse, generators: [{ name: trade }] }
-          - { track: voice 4, pattern: turns_verse, generators: [{ name: trade }] }
+      - { id: 1, name: "Verse: voice 1 alone plays every note" }
+      - { id: 2, name: "Chorus: voices 1 and 2 trade notes" }
+      - { id: 3, name: "Verse: voices 1 to 3" }
+      - { id: 4, name: "Chorus: all four voices" }
+      - { id: 5, name: "Verse: all four voices" }
+      - { id: 6, name: "Chorus: voices 2 and 4" }
+      - { id: 7, name: "Verse: voices 3 and 4" }
+
+    clips:
+      - [1, 1, { pattern: melody_verse }]
+      - [1, 2, { pattern: turns_verse, generators: [{ name: trade }] }]
+      - [2, 1, { pattern: melody_chorus }]
+      - [2, 2, { pattern: turns_chorus, generators: [{ name: trade }] }]
+      - [2, 3, { pattern: turns_chorus, generators: [{ name: trade }] }]
+      - [3, 1, { pattern: melody_verse }]
+      - [3, 2, { pattern: turns_verse, generators: [{ name: trade }] }]
+      - [3, 3, { pattern: turns_verse, generators: [{ name: trade }] }]
+      - [3, 4, { pattern: turns_verse, generators: [{ name: trade }] }]
+      - [4, 1, { pattern: melody_chorus }]
+      - [4, 2, { pattern: turns_chorus, generators: [{ name: trade }] }]
+      - [4, 3, { pattern: turns_chorus, generators: [{ name: trade }] }]
+      - [4, 4, { pattern: turns_chorus, generators: [{ name: trade }] }]
+      - [4, 5, { pattern: turns_chorus, generators: [{ name: trade }] }]
+      - [5, 1, { pattern: melody_verse }]
+      - [5, 2, { pattern: turns_verse, generators: [{ name: trade }] }]
+      - [5, 3, { pattern: turns_verse, generators: [{ name: trade }] }]
+      - [5, 4, { pattern: turns_verse, generators: [{ name: trade }] }]
+      - [5, 5, { pattern: turns_verse, generators: [{ name: trade }] }]
+      - [6, 1, { pattern: melody_chorus }]
+      - [6, 3, { pattern: turns_chorus, generators: [{ name: trade }] }]
+      - [6, 5, { pattern: turns_chorus, generators: [{ name: trade }] }]
+      - [7, 1, { pattern: melody_verse }]
+      - [7, 4, { pattern: turns_verse, generators: [{ name: trade }] }]
+      - [7, 5, { pattern: turns_verse, generators: [{ name: trade }] }]

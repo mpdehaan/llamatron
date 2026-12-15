@@ -48,7 +48,8 @@ fn patterns_by_track(made: &MadeSong) -> Vec<(String, Pattern)> {
         for (track, clip) in scene.clip_slots() {
             let patterns = clip.get(&PATTERNS);
             let played = patterns.iter().filter_map(|name| made.set().pattern(name));
-            found.extend(played.map(|pattern| (track.clone(), pattern.clone())));
+            let name = made.song().track_name(*track);
+            found.extend(played.map(|pattern| (name.clone(), pattern.clone())));
         }
     }
     found

@@ -5,6 +5,7 @@
 //! to listen to it, a pattern or an instrument listened to on its own, each refused where nothing can play and answered
 //! with what to say; and the ticks that keep what plays ahead.
 
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::listened_instrument::{
     instrument_key, scale_instrument, ListenInstrument,
 };
@@ -65,43 +66,45 @@ impl SetSession {
     }
 
     /// Play a scene's clip on a track on its own, once, as its scene would.
-    pub fn play_clip(&mut self, index: usize, track: &str) -> Result<String, PlayRefusal> {
+    pub fn play_clip(&mut self, index: usize, track: TrackId) -> Result<String, PlayRefusal> {
         let clip = self.clip_on_track(index, track);
         let message = named(messages::MSG_PLAYING_CLIP, &[(fill::CLIP, clip.as_str().into())]);
-        let launch = ClipLaunch { scene: index, tracks: vec![track.to_string()], forever: false };
+        let launch = ClipLaunch { scene: index, tracks: vec![track], forever: false };
         self.play_through(&clip, &message, |session| {
             session.transport.play_clips(&session.document, launch)
         })
     }
 
     /// Loop a scene's clip on a track on its own, to listen to it; a front end asks `clip_refusal` first.
-    pub fn listen_to_clip(&mut self, index: usize, track: &str) -> Result<String, PlayRefusal> {
+    pub fn listen_to_clip(&mut self, index: usize, track: TrackId) -> Result<String, PlayRefusal> {
         let clip = self.clip_on_track(index, track);
-        let words =
-            [(fill::NAME, self.clip_name(index, track).into()), (fill::TRACK, track.into())];
+        let words = [
+            (fill::NAME, self.clip_name(index, track).into()),
+            (fill::TRACK, self.document.song().track_name(track).into()),
+        ];
         let message = named(messages::MSG_LISTENING, &words);
-        let launch = ClipLaunch { scene: index, tracks: vec![track.to_string()], forever: true };
+        let launch = ClipLaunch { scene: index, tracks: vec![track], forever: true };
         self.play_through(&clip, &message, |session| {
             session.transport.play_clips(&session.document, launch)
         })
     }
 
     /// Why a track's clips cannot be listened to, by its instrument, or None where they can.
-    pub fn clip_refusal(&self, track: &str) -> Option<String> {
+    pub fn clip_refusal(&self, track: TrackId) -> Option<String> {
         let document = &self.document;
         let key = instrument_key(document.setlist(), document.current_song_name(), track)?;
         PatternPreview::instrument_refusal(document, &key)
     }
 
     /// A scene's clip on a track as a message names it, by its name and its track.
-    pub fn clip_on_track(&self, index: usize, track: &str) -> String {
-        let words =
-            [(fill::NAME, self.clip_name(index, track).into()), (fill::TRACK, track.into())];
+    pub fn clip_on_track(&self, index: usize, track: TrackId) -> String {
+        let name = self.document.song().track_name(track);
+        let words = [(fill::NAME, self.clip_name(index, track).into()), (fill::TRACK, name.into())];
         named(messages::MSG_CLIP_ON_TRACK, &words)
     }
 
     /// The name a scene's clip on a track shows; empty where the cell holds none.
-    fn clip_name(&self, index: usize, track: &str) -> String {
+    fn clip_name(&self, index: usize, track: TrackId) -> String {
         let scene = self.document.song().scenes().get(index);
         let clip = scene.and_then(|scene| scene.clip_slot(track));
         clip.map(|clip| clip.display_name()).unwrap_or_default()
@@ -179,7 +182,7 @@ impl SetSession {
         }
         let played = self.preview.play_instrument(&self.document, instrument);
         played.map_err(ListenRefusal::CannotPlay)?;
-        let name = instrument_label(instrument);
+        let name = instrument_label(self.document.setlist(), instrument);
         Ok(named(messages::MSG_LISTENING_TO_INSTRUMENT, &[(fill::NAME, name.into())]))
     }
 
@@ -206,6 +209,7 @@ impl SetSession {
 mod tests {
     use crate::document::Document;
     use crate::set_session::SetSession;
+    use crate::testing::found::track_named;
     use crate::testing::sets::read_set;
     use crate::testing::test_names::LEAD;
 
@@ -213,8 +217,10 @@ mod tests {
     #[test]
     fn a_clip_whose_track_is_off_is_refused() {
         let session = SetSession::new(Document::new(read_set("pages/listening.yml"), None));
-        let track_that_is_off = "bass track";
+        let song = session.document.song();
+        let track_that_is_off = track_named(song, "bass track").expect("the bass track");
+        let lead = track_named(song, LEAD).expect("the lead");
         assert!(session.clip_refusal(track_that_is_off).is_some());
-        assert!(session.clip_refusal(LEAD).is_none());
+        assert!(session.clip_refusal(lead).is_none());
     }
 }

@@ -4,6 +4,7 @@
 //! A song the wizard makes of a style and a seed, as the song writing crate's tests read it: its chart, its set, the
 //! song in it, its scenes, and the pattern a track plays in a scene.
 
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::Setlist;
@@ -50,9 +51,15 @@ impl MadeSong {
         self.song().scenes().to_vec()
     }
 
+    /// The id of the song's track a person sees by a name, where the song has one.
+    pub(crate) fn track(&self, name: &str) -> Option<TrackId> {
+        let song = self.song();
+        song.track_ids().into_iter().find(|id| song.track_name(*id) == name)
+    }
+
     /// The first pattern a track plays in a scene, where it plays one.
     pub(crate) fn pattern_in(&self, scene: &Scene, track: &str) -> Option<Pattern> {
-        let clip = scene.clip_slot(track)?;
+        let clip = scene.clip_slot(self.track(track)?)?;
         self.set.pattern(&clip.first_pattern_name()).cloned()
     }
 

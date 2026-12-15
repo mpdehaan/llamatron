@@ -22,6 +22,7 @@ use llamatron_drawing::open_headings::OpenHeadings;
 use llamatron_drawing::LABEL_GAP;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::PatternRowWords;
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::pattern::keyswitches::{
     instrument_keyswitches, keyswitch_instrument, slot_name, slot_rows,
 };
@@ -151,7 +152,7 @@ impl PatternView {
 pub struct PatternPage<'a> {
     pub document: &'a Document,
     pub name: &'a str,
-    pub opened_track: Option<&'a str>,
+    pub opened_track: Option<TrackId>,
     pub view: &'a PatternView,
 }
 

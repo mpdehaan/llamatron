@@ -42,10 +42,10 @@ const KIT_KEYS: [(Key, KitAct); 3] =
 pub(super) fn on_kit() -> UiWindow {
     let mut window = UiWindow::new(SetSession::new(fixtures::empty_set()));
     let song = window.session.document.song();
-    let tracks = song.shown_tracks().into_iter().map(|(name, _)| name.clone());
-    let mut kits = tracks.filter(|name| song.track_type(name) == TrackType::Kit);
+    let tracks = song.shown_tracks().into_iter().map(|track| track.id());
+    let mut kits = tracks.filter(|track| song.track_type(*track) == TrackType::Kit);
     let track = kits.next().expect("a new set has a kit track");
-    let scene = song.scene_name(0);
+    let scene = song.scenes()[0].id();
     window.trail.top_mut().cursor = Some(UiCursorPlace::Clip { track, scene });
     press(&mut window, &[BLANK_PATTERN_KEY]);
     assert!(window.page_address().is_pattern(), "B opens the new kit pattern");

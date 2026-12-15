@@ -1,7 +1,7 @@
 songs:
   - name: song
     tracks:
-      - { name: lead, instrument: { sound_engine: built_in } }
+      - { id: 1, name: lead, instrument: { sound_engine: built_in } }
 
     scenes:
-      - name: one
+      - { id: 1, name: one }

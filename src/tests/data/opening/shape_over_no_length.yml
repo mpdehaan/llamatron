@@ -1,14 +1,24 @@
 # A generator of shapes whose Density lasts a text that is no length of time, which opens with its default.
 scales:
   - { name: c_major, root: C, type: major }
+
 patterns:
-  - { name: tune, steps: 4, degree: [1, 2, 3, 4] }
+  - name: tune
+    steps: 4
+    degree: [1, 2, 3, 4]
+
 generators:
-  - { name: rise, kind: shapes, density_start: 20, density_over: (whole) }
+  - { name: rise, kind: shapes, density_start: 20, density_over: "(whole)" }
+
 songs:
   - name: song
     scale: c_major
-    tracks: [{ name: lead }]
+
+    tracks:
+      - { id: 1, name: lead }
+
     scenes:
-      - name: one
-        clips: [{ track: lead, pattern: tune }]
+      - { id: 1, name: one }
+
+    clips:
+      - [1, 1, { pattern: tune }]

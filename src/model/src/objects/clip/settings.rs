@@ -15,7 +15,7 @@ use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::picker::{EmptyPicker, ResetChoice};
-use llamatron_core::editing::plain::PlainValue;
+use llamatron_core::editing::plain::{AsPlain, PlainValue};
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::Setting;
 use llamatron_core::editing::settings::Settings;
@@ -35,6 +35,7 @@ use crate::objects::choices::shape::Shape;
 use crate::objects::choices::step_direction::{StepDirection, STEP_DIRECTION_NAMES};
 use crate::objects::generators::registry::listed_generators;
 use crate::objects::generators::shapes::shape_entries;
+use crate::objects::ids::TrackId;
 use crate::objects::pattern::DIRECTION as PATTERN_DIRECTION;
 use crate::objects::row_choices::{plain_choices, scale_choices};
 use crate::objects::scene::{self, draws_without_values, no_draws, resettable_draws};
@@ -45,7 +46,8 @@ use crate::objects::setlist::{self, Setlist};
 use crate::objects::song::{self, Song};
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
 use crate::schema::validation::{
-    as_value_of, check_settings_map, names_in, refused, refused_unless, Blank, KnownNames, Lookup,
+    as_value_of, check_settings_map, check_track_id, names_in, refused, refused_unless, Blank,
+    KnownNames, Lookup,
 };
 
 /// The longest a clip's name is, in characters.
@@ -60,7 +62,7 @@ pub struct ClipContext<'a> {
     pub set: &'a Setlist,
     pub song: &'a Song,
     pub scene: usize,
-    pub track: &'a str,
+    pub track: TrackId,
 }
 
 /// Its own name; its first pattern's where it is left out.
@@ -116,7 +118,7 @@ pub static MORPH_STYLE: Setting<ChoiceKind<MorphStyle>> = Setting::new(
 )
 .error_text(errors::ERR_BAD_MORPH_STYLE);
 /// The track whose last note its Grab steps play; none of its own.
-pub static GRAB_TRACK: Setting<CheckedKind<String>> = Setting::optional(
+pub static GRAB_TRACK: Setting<CheckedKind<TrackId>> = Setting::optional(
     ClipSlotWords::GRAB_TRACK,
     labels::MSG_GRAB_TRACK_LABEL,
     CheckedKind::by(check_grab_track),
@@ -201,6 +203,7 @@ impl<'a> HasLayout<ClipContext<'a>> for ClipSlot {
                 .when_in(plays_pitches)
                 .refusing(circle_refusal)
                 .offering(other_tracks)
+                .in_offered_order()
                 .resetting(TO_NONE)
                 .when_empty(NO_OTHER_TRACKS),
             ObjectSetting::of(&FOLLOW_ACTION).inherited_from(InheritedFrom::Set, set_follow_action),
@@ -313,14 +316,7 @@ fn scales(_clip: &ClipSlot, around: &ClipContext<'_>) -> Vec<LabeledChoice> {
 
 /// The song's tracks but the clip's own, in the song's order.
 fn other_tracks(_clip: &ClipSlot, around: &ClipContext<'_>) -> Vec<LabeledChoice> {
-    let others: Vec<String> = around
-        .song
-        .track_names()
-        .into_iter()
-        .filter(|name| *name != around.track)
-        .map(str::to_string)
-        .collect();
-    plain_choices(&others)
+    around.song.track_choices(|track| track.id() != around.track)
 }
 
 fn first_pattern(clip: &ClipSlot, _around: &ClipContext<'_>) -> PlainValue {
@@ -392,13 +388,7 @@ fn check_morph_to(value: &Data, names: Option<&dyn KnownNames>) -> Result<(), Ne
 
 /// A clip's grab track: a track the song has.
 fn check_grab_track(value: &Data, names: Option<&dyn KnownNames>) -> Result<(), NearestValueError> {
-    let lookup = Lookup {
-        blank: Blank::Refused,
-        has: |song, name| song.has_track(name),
-        refusal: errors::ERR_NO_GRAB_TRACK,
-        fill: fill::NAME,
-    };
-    lookup.check(value, names)
+    check_track_id(value, names, Blank::Refused, errors::ERR_NO_GRAB_TRACK)
 }
 
 /// A clip's scale: a scale the song has.
@@ -418,9 +408,11 @@ fn circle_refusal(
     around: &ClipContext<'_>,
     chosen: &PlainValue,
 ) -> Option<Refused> {
-    let other = chosen.choice_text()?;
-    let circle = around.song.grab_circle(around.scene, around.track, &other)?;
-    let shown = circle.join(marks::MSG_CIRCLE_ARROW);
+    let other = <TrackId as AsPlain>::from_plain(chosen)?;
+    let circle = around.song.grab_circle(around.scene, around.track, other)?;
+    let names: Vec<String> =
+        circle.into_iter().map(|track| around.song.track_name(track)).collect();
+    let shown = names.join(marks::MSG_CIRCLE_ARROW);
     let lines = vec![
         named(errors::ERR_GRAB_CIRCLE, &[(fill::CIRCLE, shown.as_str().into())]),
         errors::ERR_REMOVE_OTHER_GRAB.to_string(),

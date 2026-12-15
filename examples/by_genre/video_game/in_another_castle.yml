@@ -312,126 +312,98 @@ songs:
     genre: Video Game
 
     tracks:
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
-      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: hat, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: click, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: timpani, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: crash, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 81 } }
-      - { name: harmony, instrument: { sound_engine: fluidsynth, gm_sound: 81 } }
-      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 39 } }
-      - { name: riff, instrument: { sound_engine: fluidsynth, gm_sound: 37 } }
-      - { name: riff high, instrument: { sound_engine: fluidsynth, gm_sound: 13 } }
-      - { name: creep, instrument: { sound_engine: fluidsynth, gm_sound: 8 } }
-      - { name: box, instrument: { sound_engine: fluidsynth, gm_sound: 11 } }
-      - { name: harp, instrument: { sound_engine: fluidsynth, gm_sound: 47 } }
-      - { name: strings, instrument: { sound_engine: fluidsynth, gm_sound: 49 } }
-      - { name: waltz bass, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
-      - { name: organ, instrument: { sound_engine: fluidsynth, gm_sound: 20 } }
-      - { name: harpsichord, instrument: { sound_engine: fluidsynth, gm_sound: 7 } }
-      - { name: menace, instrument: { sound_engine: fluidsynth, gm_sound: 58 } }
-      - { name: brass, instrument: { sound_engine: fluidsynth, gm_sound: 62 } }
-      - { name: bells, instrument: { sound_engine: fluidsynth, gm_sound: 15 } }
+      - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: snare, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: hat, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 4, name: click, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 5, name: timpani, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 6, name: crash, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 7, name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 81 } }
+      - { id: 8, name: harmony, instrument: { sound_engine: fluidsynth, gm_sound: 81 } }
+      - { id: 9, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 39 } }
+      - { id: 10, name: riff, instrument: { sound_engine: fluidsynth, gm_sound: 37 } }
+      - { id: 11, name: riff high, instrument: { sound_engine: fluidsynth, gm_sound: 13 } }
+      - { id: 12, name: creep, instrument: { sound_engine: fluidsynth, gm_sound: 8 } }
+      - { id: 13, name: box, instrument: { sound_engine: fluidsynth, gm_sound: 11 } }
+      - { id: 14, name: harp, instrument: { sound_engine: fluidsynth, gm_sound: 47 } }
+      - { id: 15, name: strings, instrument: { sound_engine: fluidsynth, gm_sound: 49 } }
+      - { id: 16, name: waltz bass, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
+      - { id: 17, name: organ, instrument: { sound_engine: fluidsynth, gm_sound: 20 } }
+      - { id: 18, name: harpsichord, instrument: { sound_engine: fluidsynth, gm_sound: 7 } }
+      - { id: 19, name: menace, instrument: { sound_engine: fluidsynth, gm_sound: 58 } }
+      - { id: 20, name: brass, instrument: { sound_engine: fluidsynth, gm_sound: 62 } }
+      - { id: 21, name: bells, instrument: { sound_engine: fluidsynth, gm_sound: 15 } }
 
     scenes:
-      - name: start
-        clips:
-          - { track: hat, pattern: hat }
-          - { track: bass, pattern: bounce, loop: true }
-      - name: world one
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: bass, pattern: bounce, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 4, 5, 5, 1, 1] } } }
-          - { track: lead, pattern: world one, loop: true }
-      - name: "world one, middle"
-        clips:
-          - { track: kick, pattern: kick, repeat: 4 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: bass, pattern: bounce, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 1, 4, 5] } } }
-          - { track: lead, pattern: middle, loop: true }
-          - { track: harmony, pattern: middle harmony, loop: true }
-      - name: world one again
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: bass, pattern: bounce, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 4, 5, 5, 1, 1] } } }
-          - { track: lead, pattern: world one, loop: true }
-          - { track: harmony, pattern: world one harmony, loop: true }
-      - name: pipe
-        clips:
-          - { track: lead, pattern: pipe }
-      - name: "world two, underground"
-        scale: E Minor
-        clips:
-          - { track: riff, pattern: under, repeat: 2 }
-          - { track: riff high, pattern: under high, loop: true }
-      - name: "world two, something follows"
-        scale: E Minor
-        clips:
-          - { track: riff, pattern: under, repeat: 2 }
-          - { track: riff high, pattern: under high, loop: true }
-          - { track: creep, pattern: creep, loop: true }
-          - { track: click, pattern: click, loop: true }
-      - name: pipe again
-        scale: E Minor
-        clips:
-          - { track: riff high, pattern: pipe }
-      - name: "world three, under water"
-        scale: D Major
-        tempo: 120
-        clips:
-          - { track: box, pattern: waltz }
-          - { track: waltz bass, pattern: oom, loop: true }
-          - { track: harp, pattern: pah, loop: true }
-      - name: "world three, deeper"
-        scale: D Major
-        tempo: 120
-        clips:
-          - { track: box, pattern: waltz }
-          - { track: bells, pattern: waltz high, loop: true }
-          - { track: waltz bass, pattern: oom, loop: true }
-          - { track: harp, pattern: harp, loop: true }
-          - { track: strings, pattern: strings, loop: true }
-      - name: last pipe
-        scale: A Minor
-        tempo: 132
-        clips:
-          - { track: box, pattern: pipe }
-      - name: the castle
-        scale: A Minor
-        tempo: 132
-        clips:
-          - { track: harpsichord, pattern: coil, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 5, 5, 7, 7], accidentals: [~, ~, ~, ~, b, b, b, b] } } }
-          - { track: organ, pattern: pedal, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 5, 5, 7, 7], accidentals: [~, ~, ~, ~, b, b, b, b] } } }
-          - { track: timpani, pattern: timpani, loop: true }
-      - name: "the castle, the bridge"
-        scale: A Minor
-        tempo: 132
-        clips:
-          - { track: harpsichord, pattern: coil, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 5, 5, 7, 7], accidentals: [~, ~, ~, ~, b, b, b, b] } } }
-          - { track: creep, pattern: coil high, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 5, 5, 7, 7], accidentals: [~, ~, ~, ~, b, b, b, b] } } }
-          - { track: organ, pattern: pedal, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 5, 5, 7, 7], accidentals: [~, ~, ~, ~, b, b, b, b] } } }
-          - { track: menace, pattern: menace, loop: true }
-          - { track: timpani, pattern: timpani, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-      - name: victory
-        tempo: 120
-        clips:
-          - { track: brass, pattern: win, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1], accidentals: [~, b, b, ~] } } }
-          - { track: bells, pattern: win high, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1], accidentals: [~, b, b, ~] } } }
-          - { track: bass, pattern: win bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1], accidentals: [~, b, b, ~] } } }
-          - { track: crash, pattern: crash, loop: true }
-          - { track: snare, pattern: snare, loop: true }
-      - name: the last chord
-        tempo: 120
-        clips:
-          - { track: brass, pattern: last }
-          - { track: bells, pattern: last, loop: true }
-          - { track: bass, pattern: last bass, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-          - { track: kick, pattern: kick, loop: true }
+      - { id: 1, name: start }
+      - { id: 2, name: world one }
+      - { id: 3, name: "world one, middle" }
+      - { id: 4, name: world one again }
+      - { id: 5, name: pipe }
+      - { id: 6, name: "world two, underground", scale: E Minor }
+      - { id: 7, name: "world two, something follows", scale: E Minor }
+      - { id: 8, name: pipe again, scale: E Minor }
+      - { id: 9, name: "world three, under water", scale: D Major, tempo: 120 }
+      - { id: 10, name: "world three, deeper", scale: D Major, tempo: 120 }
+      - { id: 11, name: last pipe, scale: A Minor, tempo: 132 }
+      - { id: 12, name: the castle, scale: A Minor, tempo: 132 }
+      - { id: 13, name: "the castle, the bridge", scale: A Minor, tempo: 132 }
+      - { id: 14, name: victory, tempo: 120 }
+      - { id: 15, name: the last chord, tempo: 120 }
+
+    clips:
+      - [1, 3, { pattern: hat }]
+      - [1, 9, { pattern: bounce, loop: true }]
+      - [2, 1, { pattern: kick, repeat: 8 }]
+      - [2, 2, { pattern: snare, loop: true }]
+      - [2, 3, { pattern: hat, loop: true }]
+      - [2, 9, { pattern: bounce, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 4, 5, 5, 1, 1] } } }]
+      - [2, 7, { pattern: world one, loop: true }]
+      - [3, 1, { pattern: kick, repeat: 4 }]
+      - [3, 2, { pattern: snare, loop: true }]
+      - [3, 3, { pattern: hat, loop: true }]
+      - [3, 9, { pattern: bounce, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [4, 1, 4, 5] } } }]
+      - [3, 7, { pattern: middle, loop: true }]
+      - [3, 8, { pattern: middle harmony, loop: true }]
+      - [4, 1, { pattern: kick, repeat: 8 }]
+      - [4, 2, { pattern: snare, loop: true }]
+      - [4, 3, { pattern: hat, loop: true }]
+      - [4, 9, { pattern: bounce, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 4, 5, 5, 1, 1] } } }]
+      - [4, 7, { pattern: world one, loop: true }]
+      - [4, 8, { pattern: world one harmony, loop: true }]
+      - [5, 7, { pattern: pipe }]
+      - [6, 10, { pattern: under, repeat: 2 }]
+      - [6, 11, { pattern: under high, loop: true }]
+      - [7, 10, { pattern: under, repeat: 2 }]
+      - [7, 11, { pattern: under high, loop: true }]
+      - [7, 12, { pattern: creep, loop: true }]
+      - [7, 4, { pattern: click, loop: true }]
+      - [8, 11, { pattern: pipe }]
+      - [9, 13, { pattern: waltz }]
+      - [9, 16, { pattern: oom, loop: true }]
+      - [9, 14, { pattern: pah, loop: true }]
+      - [10, 13, { pattern: waltz }]
+      - [10, 21, { pattern: waltz high, loop: true }]
+      - [10, 16, { pattern: oom, loop: true }]
+      - [10, 14, { pattern: harp, loop: true }]
+      - [10, 15, { pattern: strings, loop: true }]
+      - [11, 13, { pattern: pipe }]
+      - [12, 18, { pattern: coil, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 5, 5, 7, 7], accidentals: [~, ~, ~, ~, b, b, b, b] } } }]
+      - [12, 17, { pattern: pedal, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 5, 5, 7, 7], accidentals: [~, ~, ~, ~, b, b, b, b] } } }]
+      - [12, 5, { pattern: timpani, loop: true }]
+      - [13, 18, { pattern: coil, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 5, 5, 7, 7], accidentals: [~, ~, ~, ~, b, b, b, b] } } }]
+      - [13, 12, { pattern: coil high, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 5, 5, 7, 7], accidentals: [~, ~, ~, ~, b, b, b, b] } } }]
+      - [13, 17, { pattern: pedal, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 3, 3, 5, 5, 7, 7], accidentals: [~, ~, ~, ~, b, b, b, b] } } }]
+      - [13, 19, { pattern: menace, loop: true }]
+      - [13, 5, { pattern: timpani, loop: true }]
+      - [13, 6, { pattern: crash, loop: true }]
+      - [14, 20, { pattern: win, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1], accidentals: [~, b, b, ~] } } }]
+      - [14, 21, { pattern: win high, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1], accidentals: [~, b, b, ~] } } }]
+      - [14, 9, { pattern: win bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 7, 1], accidentals: [~, b, b, ~] } } }]
+      - [14, 6, { pattern: crash, loop: true }]
+      - [14, 2, { pattern: snare, loop: true }]
+      - [15, 20, { pattern: last }]
+      - [15, 21, { pattern: last, loop: true }]
+      - [15, 9, { pattern: last bass, loop: true }]
+      - [15, 6, { pattern: crash, loop: true }]
+      - [15, 1, { pattern: kick, loop: true }]

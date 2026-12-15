@@ -8,6 +8,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_drawing::toggle_mark;
 use llamatron_model::file::constants::file_format::PatternRowWords;
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::named_keyswitch::{NAME, NOTE};
 use llamatron_model::objects::pattern::keyswitches::{
     instrument_keyswitches, keyswitch_instrument, note_text,
@@ -106,7 +107,7 @@ impl Document {
     pub fn step_keyswitch_dialog(
         &self,
         pattern: &str,
-        opened_track: Option<&str>,
+        opened_track: Option<TrackId>,
         step: usize,
     ) -> KeyswitchPicker {
         let (instrument, instrument_text) =

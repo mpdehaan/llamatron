@@ -244,7 +244,7 @@ pub fn open_or_close_section(document: &Document, visit: &mut UiPageVisit, title
 
 /// The page's caption: the pattern's name, and a kit's count of voices.
 fn caption(page: &PatternPage<'_>) -> String {
-    let name = shown_pattern_name(page.name);
+    let name = shown_pattern_name(page.document.setlist(), page.name);
     if page.shown() == PatternShown::KitGrid {
         let words = [(fill::NAME, name.as_str().into()), (fill::COUNT, page.voice_count().into())];
         return named(MSG_WINDOW_KIT_PATTERN_CAPTION, &words);

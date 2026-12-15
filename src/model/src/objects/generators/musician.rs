@@ -14,7 +14,6 @@ use llamatron_core::editing::edited::SavedObject;
 use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::kinds::choice::ChoiceKind;
 use llamatron_core::editing::kinds::flag::FlagKind;
-use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::kinds::whole::WholeKind;
 use llamatron_core::editing::listing::{NamedObject, ObjectList};
 use llamatron_core::editing::plain::PlainValue;
@@ -25,14 +24,16 @@ use llamatron_core::editing::word::ClosedSet;
 use llamatron_strings::utils::pairs::put;
 
 use crate::file::constants::file_format::{AccompanimentWords, SetlistWords, TrackWords};
-use crate::kinds::checked::CheckedDataKind;
+use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::musician::{
     AccentedBeats, Activity, BandPlayer, GivingWay, NoteLength, PlayingRange, SectionForm,
 };
 use crate::objects::generators::constants::generators;
 use crate::objects::generators::{
-    enabled_entry, GeneratorSettings, GeneratorSettingsContext, CHORDS_FROM,
+    enabled_entry, followed_track, followed_track_entry, GeneratorSettings,
+    GeneratorSettingsContext, CHORDS_FROM,
 };
+use crate::objects::ids::TrackId;
 use crate::schema::validation::check_settings_map;
 
 /// The loosest a musician plays.
@@ -67,8 +68,8 @@ const GAUGE: ControlKind = ControlKind::Gauge(Gauge::even(Strides::ONES));
 pub static PLAYER: Setting<ChoiceKind<BandPlayer>> =
     Setting::new(TrackWords::INSTRUMENT, MSG_INSTRUMENT_LABEL, ChoiceKind::as_written());
 /// The track whose tune it hears; left out, none.
-pub static TUNE_FROM: Setting<TypedTextKind> =
-    Setting::optional(generators::TUNE_FROM, MSG_TUNE_FROM_LABEL, TypedTextKind);
+pub static TUNE_FROM: Setting<CheckedKind<TrackId>> =
+    followed_track(generators::TUNE_FROM, MSG_TUNE_FROM_LABEL);
 /// How busy it plays; as written where left out.
 pub static ACTIVITY: Setting<ChoiceKind<Activity>> =
     Setting::new(generators::ACTIVITY, MSG_ACTIVITY_LABEL, ChoiceKind::as_written())
@@ -223,8 +224,8 @@ pub(crate) fn layout() -> ObjectLayout<GeneratorSettings, GeneratorSettingsConte
     ObjectLayout::filed(vec![
         enabled_entry(),
         ObjectSetting::of(&PLAYER),
-        ObjectSetting::of(&CHORDS_FROM).when(plays_pitches),
-        ObjectSetting::of(&TUNE_FROM),
+        followed_track_entry(&CHORDS_FROM).when(plays_pitches),
+        followed_track_entry(&TUNE_FROM),
         ObjectSetting::of(&ACTIVITY),
         ObjectSetting::of(&LOUDNESS),
         ObjectSetting::of(&LOOSENESS),

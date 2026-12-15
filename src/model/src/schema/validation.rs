@@ -17,6 +17,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named, TemplateValue};
 
 use crate::file::constants::file_format;
+use crate::objects::ids::TrackId;
 use crate::objects::track_type::TrackType;
 use crate::values::time_signature::TimeSignature;
 
@@ -25,7 +26,7 @@ pub(crate) trait KnownNames {
     fn has_scale(&self, name: &str) -> bool;
     fn has_pattern(&self, name: &str) -> bool;
     fn pattern_kind(&self, name: &str) -> Option<TrackType>;
-    fn has_track(&self, name: &str) -> bool;
+    fn has_track(&self, id: TrackId) -> bool;
     fn has_groove(&self, name: &str) -> bool;
     fn has_generator_named(&self, name: &str) -> bool;
 }
@@ -219,6 +220,21 @@ impl Lookup {
         };
         refused_unless(fits, self.refusal, || vec![(self.fill, TemplateValue::from(value))])
     }
+}
+
+/// A check that a value is the id of a track the song has, such as a clip's grab track, where the song is known: whether
+/// it may be blank, and the refusal.
+pub(crate) fn check_track_id(
+    value: &Data,
+    names: Option<&dyn KnownNames>,
+    blank: Blank,
+    refusal: &'static str,
+) -> Result<(), NearestValueError> {
+    let fits = match value {
+        Data::Null => blank == Blank::Allowed,
+        _ => TrackId::from_data(value).is_some_and(|id| named_in(names, |song| song.has_track(id))),
+    };
+    refused_unless(fits, refusal, || vec![(fill::TRACK, TemplateValue::from(value))])
 }
 
 /// A number written like 2 or 1/8, such as a song's tempo.

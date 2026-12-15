@@ -90,72 +90,50 @@ songs:
     genre: Electronic
 
     tracks:
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
-      - { name: hat, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: clap, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 39 } }
-      - { name: stab, instrument: { sound_engine: fluidsynth, gm_sound: 51 } }
-      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 81 } }
+      - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: hat, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: clap, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 4, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 39 } }
+      - { id: 5, name: stab, instrument: { sound_engine: fluidsynth, gm_sound: 51 } }
+      - { id: 6, name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 81 } }
 
     scenes:
-      - name: floor
-        clips:
-          - { track: kick, pattern: kick, repeat: 32 }
-      - name: ticks
-        clips:
-          - { track: kick, pattern: kick, repeat: 32 }
-          - { track: hat, pattern: hat, loop: true }
-      - name: pulse
-        clips:
-          - { track: kick, pattern: kick, repeat: 32 }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: bass, pattern: bass, loop: true }
-      - name: drift
-        repeat: 3
-        tempo_in_end: 102
-        tempo_in_over: 24
-        clips:
-          - { track: kick, pattern: kick, repeat: 32 }
-          - { track: hat, pattern: hat_loose, loop: true }
-          - { track: bass, pattern: bass, loop: true }
-          - { track: stab, pattern: stab, loop: true }
-          - { track: lead, pattern: a, loop: true }
-      - name: turn
-        tempo: 102
-        tempo_in_end: 102
-        tempo_in_over: 24
-        clips:
-          - { track: kick, pattern: kick, repeat: 96 }
-          - { track: hat, pattern: hat_loose, loop: true }
-          - { track: bass, pattern: bass, loop: true }
-          - { track: stab, pattern: stab, loop: true }
-          - { track: lead, pattern: a, repeat: 24, morph_to: b, morph_style: left }
-      - name: lift
-        scale: F Dorian
-        tempo: 103
-        tempo_in_end: 101
-        tempo_in_over: 8
-        clips:
-          - { track: kick, pattern: kick, repeat: 32 }
-          - { track: hat, pattern: hat_loose, loop: true }
-          - { track: clap, pattern: clap, loop: true }
-          - { track: bass, pattern: bass, loop: true }
-          - { track: stab, pattern: stab, loop: true }
-          - { track: lead, pattern: b_up, loop: true }
-      - name: tumble
-        tempo: 104
-        tempo_in_end: 101
-        tempo_in_over: 8
-        clips:
-          - { track: kick, pattern: kick, repeat: 32 }
-          - { track: hat, pattern: hat_loose, loop: true }
-          - { track: clap, pattern: clap, loop: true }
-          - { track: bass, pattern: bass, loop: true }
-          - { track: lead, pattern: b tumble, loop: true }
-      - name: strip
-        tempo: 105
-        tempo_out_end: 76
-        tempo_out_over: 2
-        clips:
-          - { track: kick, pattern: kick, repeat: 32 }
-          - { track: lead, pattern: b, loop: true }
+      - { id: 1, name: floor }
+      - { id: 2, name: ticks }
+      - { id: 3, name: pulse }
+      - { id: 4, name: drift, repeat: 3, tempo_in_end: 102, tempo_in_over: 24 }
+      - { id: 5, name: turn, tempo: 102, tempo_in_end: 102, tempo_in_over: 24 }
+      - { id: 6, name: lift, scale: F Dorian, tempo: 103, tempo_in_end: 101, tempo_in_over: 8 }
+      - { id: 7, name: tumble, tempo: 104, tempo_in_end: 101, tempo_in_over: 8 }
+      - { id: 8, name: strip, tempo: 105, tempo_out_end: 76, tempo_out_over: 2 }
+
+    clips:
+      - [1, 1, { pattern: kick, repeat: 32 }]
+      - [2, 1, { pattern: kick, repeat: 32 }]
+      - [2, 2, { pattern: hat, loop: true }]
+      - [3, 1, { pattern: kick, repeat: 32 }]
+      - [3, 2, { pattern: hat, loop: true }]
+      - [3, 4, { pattern: bass, loop: true }]
+      - [4, 1, { pattern: kick, repeat: 32 }]
+      - [4, 2, { pattern: hat_loose, loop: true }]
+      - [4, 4, { pattern: bass, loop: true }]
+      - [4, 5, { pattern: stab, loop: true }]
+      - [4, 6, { pattern: a, loop: true }]
+      - [5, 1, { pattern: kick, repeat: 96 }]
+      - [5, 2, { pattern: hat_loose, loop: true }]
+      - [5, 4, { pattern: bass, loop: true }]
+      - [5, 5, { pattern: stab, loop: true }]
+      - [5, 6, { pattern: a, repeat: 24, morph_to: b, morph_style: left }]
+      - [6, 1, { pattern: kick, repeat: 32 }]
+      - [6, 2, { pattern: hat_loose, loop: true }]
+      - [6, 3, { pattern: clap, loop: true }]
+      - [6, 4, { pattern: bass, loop: true }]
+      - [6, 5, { pattern: stab, loop: true }]
+      - [6, 6, { pattern: b_up, loop: true }]
+      - [7, 1, { pattern: kick, repeat: 32 }]
+      - [7, 2, { pattern: hat_loose, loop: true }]
+      - [7, 3, { pattern: clap, loop: true }]
+      - [7, 4, { pattern: bass, loop: true }]
+      - [7, 6, { pattern: b tumble, loop: true }]
+      - [8, 1, { pattern: kick, repeat: 32 }]
+      - [8, 6, { pattern: b, loop: true }]

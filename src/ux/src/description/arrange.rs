@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The arrange look: the song's grid of scenes and tracks.
 
+use llamatron_model::objects::ids::{SceneId, TrackId};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -46,7 +47,7 @@ impl UiArrangeDescription {
             let tracks = group
                 .tracks
                 .iter()
-                .map(|track| Some((track.target, UiCursorPlace::TrackHeader(track.name.clone()))));
+                .map(|track| Some((track.target, UiCursorPlace::TrackHeader(track.id))));
             tracks.chain([Some((
                 group.add_track,
                 UiCursorPlace::AddTrack { is_drums: group.is_drums },
@@ -54,16 +55,16 @@ impl UiArrangeDescription {
         });
         let mut grid = vec![std::iter::once(corner).chain(headers).collect()];
         for scene in &self.scenes {
-            let name = &scene.header.name;
+            let id = scene.header.id;
             let mut cells = self.tracks().zip(&scene.cells).map(|(track, cell)| {
-                let place = UiCursorPlace::Clip { track: track.name.clone(), scene: name.clone() };
+                let place = UiCursorPlace::Clip { track: track.id, scene: id };
                 Some((cell.target, place))
             });
             let groups = self.track_groups.iter().flat_map(|group| {
                 let row: Vec<_> = cells.by_ref().take(group.tracks.len()).chain([None]).collect();
                 row
             });
-            let header = Some((scene.header.target, UiCursorPlace::SceneHeader(name.clone())));
+            let header = Some((scene.header.target, UiCursorPlace::SceneHeader(id)));
             grid.push(std::iter::once(header).chain(groups).collect());
         }
         grid.push(vec![Some((self.add_scene, UiCursorPlace::AddScene))]);
@@ -71,9 +72,9 @@ impl UiArrangeDescription {
     }
 
     /// The clip in a track's column on a scene's row, if the cell holds one.
-    pub fn clip_at(&self, track: &str, scene: &str) -> Option<&UiClipSummary> {
-        let column = self.tracks().position(|header| header.name == track)?;
-        let row = self.scenes.iter().find(|row| row.header.name == scene)?;
+    pub fn clip_at(&self, track: TrackId, scene: SceneId) -> Option<&UiClipSummary> {
+        let column = self.tracks().position(|header| header.id == track)?;
+        let row = self.scenes.iter().find(|row| row.header.id == scene)?;
         row.cells.get(column)?.clip.as_ref()
     }
 
@@ -100,13 +101,15 @@ pub struct UiTrackGroup {
     pub add_track: UiTargetId,
 }
 
-/// A track's name at the top of its column, and its light.
+/// A track's name at the top of its column, and its light; its id, never shown, says which track the cursor is on.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiTrackHeader {
     pub target: UiTargetId,
     pub name: String,
     pub light: UiLightId,
+    #[serde(skip)]
+    pub id: TrackId,
 }
 
 /// A scene's header and its cells, a cell a track.
@@ -118,7 +121,8 @@ pub struct UiSceneRow {
 }
 
 /// A scene's number, name and length, the button that plays it, and its light, which that button shows: stopped a
-/// play triangle, playing a stop square glowing green, queued to start or stop blinking orange.
+/// play triangle, playing a stop square glowing green, queued to start or stop blinking orange. Its id, never shown,
+/// says which scene the cursor is on.
 #[derive(Serialize, Deserialize, TS, Clone, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct UiSceneHeader {
@@ -128,6 +132,8 @@ pub struct UiSceneHeader {
     pub name: String,
     pub length_text: String,
     pub light: UiLightId,
+    #[serde(skip)]
+    pub id: SceneId,
 }
 
 /// One cell of the grid: empty, or holding a clip.

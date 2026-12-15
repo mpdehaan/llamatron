@@ -17,6 +17,10 @@ doctest = false
 name = "model"
 path = "tests/main.rs"
 
+[features]
+# What only tests reach the model by, such as a track found by the name a person sees.
+testing = []
+
 [dependencies]
 llamatron-midi = { path = "../midi" }
 llamatron-math = { path = "../math" }

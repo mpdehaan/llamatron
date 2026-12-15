@@ -7,6 +7,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_model::objects::choices::step_direction::StepDirection;
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::pattern::munge_table::{
     Munge, MungeAnswer, MungeInput, MungeQuestion, MUNGES,
 };
@@ -36,7 +37,7 @@ pub(super) fn wizard_song() -> Document {
 /// of its kind.
 pub(super) fn melodic_pattern(document: &Document) -> String {
     let setlist = document.setlist();
-    let names = document.patterns_for_track(&melodic_track(document));
+    let names = document.patterns_for_track(melodic_track(document));
     let long = names.into_iter().find(|name| {
         let pattern = setlist.pattern(name);
         pattern.is_some_and(|pattern| pattern.step_count() as usize > MUNGED_STEP + 1)
@@ -44,11 +45,10 @@ pub(super) fn melodic_pattern(document: &Document) -> String {
     long.expect("the wizard's song has a long melodic pattern")
 }
 
-fn melodic_track(document: &Document) -> String {
+fn melodic_track(document: &Document) -> TrackId {
     let song = document.song();
-    let names = song.shown_tracks().into_iter().map(|(name, _)| name.clone());
-    let mut melodic = names.filter(|name| !song.track_type(name).is_drum());
-    melodic.next().unwrap_or_default()
+    let mut melodic = song.shown_tracks().into_iter().filter(|track| !track.is_drum());
+    melodic.next().map(|track| track.id()).unwrap_or_default()
 }
 
 /// The window on the wizard's song, a pattern's page open on it, the cursor on the tests' step.

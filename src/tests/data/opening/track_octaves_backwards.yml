@@ -1,12 +1,21 @@
 # A track whose Lowest octave is above its Highest; both open at their defaults.
 scales:
   - { name: c_major, root: C, type: major }
+
 patterns:
-  - { name: tune, steps: 4, degree: [1, 2, 3, 4] }
+  - name: tune
+    steps: 4
+    degree: [1, 2, 3, 4]
+
 songs:
   - name: song
     scale: c_major
-    tracks: [{ name: lead, lowest_octave: 6, highest_octave: 3 }]
+
+    tracks:
+      - { id: 1, name: lead, lowest_octave: 6, highest_octave: 3 }
+
     scenes:
-      - name: one
-        clips: [{ track: lead, pattern: tune }]
+      - { id: 1, name: one }
+
+    clips:
+      - [1, 1, { pattern: tune }]

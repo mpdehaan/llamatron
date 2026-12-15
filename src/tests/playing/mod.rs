@@ -21,3 +21,4 @@ mod looping;
 mod loudness;
 mod mixers;
 mod musician_over_accompaniment;
+mod shared_names;

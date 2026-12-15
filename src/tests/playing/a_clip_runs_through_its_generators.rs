@@ -6,7 +6,7 @@
 
 use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_session::constants::spec;
-use llamatron_tests::{read_set, test_names};
+use llamatron_tests::{read_set, test_names, track_id};
 
 /// The scenario: a chord held for a bar, played plain in the first scene and through an Arp in eighth notes in the
 /// second and the third.
@@ -19,7 +19,7 @@ fn a_clip_runs_through_its_own_scenes_generators() {
     let song = setlist.song(spec::SONG).expect("the scenario's song");
     let realizer = SongRealizer::new(&setlist, song, Some(TEST_SEED));
     let grid = realizer.render().expect("the scenario renders");
-    let track = test_names::LEAD;
+    let track = track_id(song, test_names::LEAD);
     let clips = grid.rows.iter().map(|row| row.clip_of(track));
     let mut played = clips.map(|clip| clip.expect("a clip a scene"));
     let plain = played.next().expect("the first scene");

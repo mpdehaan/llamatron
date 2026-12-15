@@ -3,13 +3,14 @@ patterns:
     steps: 4
   - name: other
     steps: 4
+
 songs:
   - name: song
     tracks:
-      - name: lead
+      - { id: 1, name: lead }
+
     scenes:
-      - name: one
-        clips:
-          - track: lead
-            pattern: tune
-            repeat: 4
+      - { id: 1, name: one }
+
+    clips:
+      - [1, 1, { pattern: tune, repeat: 4 }]

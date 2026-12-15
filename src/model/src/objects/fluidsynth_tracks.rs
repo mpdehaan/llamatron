@@ -8,6 +8,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_midi::MELODIC_CHANNELS;
 use llamatron_strings::{fill, named};
 
+use crate::objects::ids::TrackId;
 use crate::objects::instrument::Instrument;
 use crate::objects::song::Song;
 use crate::objects::track::{Track, MUTE};
@@ -29,7 +30,7 @@ impl Song {
     }
 
     fn fluidsynth_track_count(&self) -> usize {
-        self.tracks().iter().filter(|(_, track)| self.takes_fluidsynth_channel(track)).count()
+        self.tracks().iter().filter(|track| self.takes_fluidsynth_channel(track)).count()
     }
 
     fn has_channels_for(&self, more_tracks: usize) -> bool {
@@ -43,25 +44,25 @@ impl Song {
     }
 
     /// Whether a track plays through FluidSynth in a song that has more such tracks than FluidSynth has channels.
-    pub fn exceeds_fluidsynth(&self, track: &str) -> bool {
+    pub fn exceeds_fluidsynth(&self, track: TrackId) -> bool {
         let held = self.track(track);
         held.is_some_and(|held| self.takes_fluidsynth_channel(held))
             && self.fluidsynth_track_count() > MOST_FLUIDSYNTH_TRACKS
     }
 
     /// Whether a track's instrument can play through FluidSynth, with those of the tracks that use it.
-    pub(crate) fn can_play_fluidsynth(&self, owner: &str) -> bool {
-        let gains_channel = |name: &str, track: &Track| {
-            (name == owner || self.instrument_owner(name).as_deref() == Some(owner))
+    pub(crate) fn can_play_fluidsynth(&self, owner: TrackId) -> bool {
+        let gains_channel = |track: &&Track| {
+            (track.id() == owner || self.instrument_owner(track.id()) == Some(owner))
                 && is_heard_melody(track)
                 && !self.uses_fluidsynth(track)
         };
-        let gaining = self.tracks().iter().filter(|(name, track)| gains_channel(name, track));
+        let gaining = self.tracks().iter().filter(gains_channel);
         self.has_channels_for(gaining.count())
     }
 
     /// Whether a track can play through another track's instrument.
-    pub(crate) fn can_use_instrument(&self, track: &str, other: &str) -> bool {
+    pub(crate) fn can_use_instrument(&self, track: TrackId, other: TrackId) -> bool {
         let (Some(track), Some(other)) = (self.track(track), self.track(other)) else {
             return false;
         };

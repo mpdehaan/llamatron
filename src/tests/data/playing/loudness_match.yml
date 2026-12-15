@@ -2,8 +2,10 @@
 # for four seconds, then a built-in synth plays the same; the test writes each engine's type over the synth's Basic and
 # its track's type over normal and, for a kit, the groove over the synth's tune and chord.
 step_size: 1/4
+
 scales:
   - { name: c_major, root: C, type: major }
+
 patterns:
   - name: tune
     steps: 8
@@ -20,23 +22,24 @@ patterns:
       - { sound: 36, velocity: [100, ~, ~, ~, 100, ~, ~, ~] }
       - { sound: 38, velocity: [~, ~, 100, ~, ~, ~, 100, ~] }
       - { sound: 42, velocity: [100, 100, 100, 100, 100, 100, 100, 100] }
+
 songs:
   - name: song
     tempo: 120
     scale: c_major
+
     tracks:
-      - { name: piano, instrument: { sound_engine: fluidsynth, gm_sound: 0 } }
-      - { name: synth, track_type: normal, instrument: { sound_engine: built_in, sound: { oscillators: { type: basic } } } }
+      - { id: 1, name: piano, instrument: { sound_engine: fluidsynth, gm_sound: 0 } }
+      - { id: 2, name: synth, track_type: normal, instrument: { sound_engine: built_in, sound: { oscillators: { type: basic } } } }
+
     scenes:
-      - name: piano tune
-        clips:
-          - { track: piano, pattern: tune }
-      - name: piano chord
-        clips:
-          - { track: piano, pattern: chord }
-      - name: synth tune
-        clips:
-          - { track: synth, pattern: tune }
-      - name: synth chord
-        clips:
-          - { track: synth, pattern: chord }
+      - { id: 1, name: piano tune }
+      - { id: 2, name: piano chord }
+      - { id: 3, name: synth tune }
+      - { id: 4, name: synth chord }
+
+    clips:
+      - [1, 1, { pattern: tune }]
+      - [2, 1, { pattern: chord }]
+      - [3, 2, { pattern: tune }]
+      - [4, 2, { pattern: chord }]

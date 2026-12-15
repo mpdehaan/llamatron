@@ -19,6 +19,7 @@ use llamatron_model::fundamentals::fixed_chords::fixed_chord;
 use llamatron_model::fundamentals::voice_leading;
 use llamatron_model::objects::generators::chords::{self, ChordsMode};
 use llamatron_model::objects::generators::{every, GeneratorSettings, CHORDS_FROM, RESTART};
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::schema::validation::BarsOrLength;
 use llamatron_model::values::scale::{Scale, ScaleType};
 use llamatron_music_theory::constants::units::{
@@ -69,7 +70,7 @@ impl<'a> ChordsPlan<'a> {
         self.settings.own(&RESTART)
     }
 
-    pub(crate) fn chords_from(&self) -> Option<String> {
+    pub(crate) fn chords_from(&self) -> Option<TrackId> {
         self.settings.own(&CHORDS_FROM)
     }
 

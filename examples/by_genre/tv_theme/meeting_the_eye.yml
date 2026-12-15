@@ -255,83 +255,78 @@ songs:
     genre: TV Theme
 
     tracks:
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
-      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: hat, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: crash, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: toms, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: guitar, instrument: { sound_engine: fluidsynth, gm_sound: 31 } }
-      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 39 } }
-      - { name: brass, instrument: { sound_engine: fluidsynth, gm_sound: 63 } }
-      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 86 } }
-      - { name: voices, instrument: { sound_engine: fluidsynth, gm_sound: 53 } }
-      - { name: robot, instrument: { sound_engine: fluidsynth, gm_sound: 81 } }
+      - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: snare, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: hat, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 4, name: crash, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 5, name: toms, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 6, name: guitar, instrument: { sound_engine: fluidsynth, gm_sound: 31 } }
+      - { id: 7, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 39 } }
+      - { id: 8, name: brass, instrument: { sound_engine: fluidsynth, gm_sound: 63 } }
+      - { id: 9, name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 86 } }
+      - { id: 10, name: voices, instrument: { sound_engine: fluidsynth, gm_sound: 53 } }
+      - { id: 11, name: robot, instrument: { sound_engine: fluidsynth, gm_sound: 81 } }
 
     scenes:
-      - name: slogan
-        clips:
-          - { track: kick, pattern: kick drive, repeat: 2 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: crash, pattern: crash short, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1] } } }
-          - { track: guitar, pattern: slogan guitar, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1] } } }
-          - { track: brass, pattern: slogan brass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1] } } }
-      - name: chorus
-        clips:
-          - { track: kick, pattern: kick drive, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 5, 6, 7, 1, 1], qualities: [~, ~, ~, M, ~, ~, ~, ~] } } }
-          - { track: guitar, pattern: chorus guitar, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 5, 6, 7, 1, 1], qualities: [~, ~, ~, M, ~, ~, ~, ~] } } }
-          - { track: brass, pattern: chorus brass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 5, 6, 7, 1, 1], qualities: [~, ~, ~, M, ~, ~, ~, ~] } } }
-          - { track: lead, pattern: chorus tune, loop: true }
-          - { track: robot, pattern: robot, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 5, 6, 7, 1, 1], qualities: [~, ~, ~, M, ~, ~, ~, ~] } } }
-      - name: verse
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }
-          - { track: guitar, pattern: chug, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }
-          - { track: lead, pattern: verse tune, loop: true }
-      - name: chorus 2
-        clips:
-          - { track: kick, pattern: kick drive, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 5, 6, 7, 1, 1], qualities: [~, ~, ~, M, ~, ~, ~, ~] } } }
-          - { track: guitar, pattern: chorus guitar, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 5, 6, 7, 1, 1], qualities: [~, ~, ~, M, ~, ~, ~, ~] } } }
-          - { track: brass, pattern: chorus brass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 5, 6, 7, 1, 1], qualities: [~, ~, ~, M, ~, ~, ~, ~] } } }
-          - { track: lead, pattern: chorus tune, loop: true }
-          - { track: robot, pattern: robot, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 5, 6, 7, 1, 1], qualities: [~, ~, ~, M, ~, ~, ~, ~] } } }
-          - { track: voices, pattern: chorus above, loop: true }
-      - name: drum break
-        clips:
-          - { track: kick, pattern: kick drive, repeat: 2 }
-          - { track: snare, pattern: fill, loop: true }
-          - { track: toms, pattern: toms, loop: true }
-          - { track: robot, pattern: robot alone, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1] } } }
-      - name: last chorus
-        clips:
-          - { track: kick, pattern: kick drive, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 5, 6, 7, 1, 1], qualities: [~, ~, ~, M, ~, ~, ~, ~] } } }
-          - { track: guitar, pattern: chorus guitar, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 5, 6, 7, 1, 1], qualities: [~, ~, ~, M, ~, ~, ~, ~] } } }
-          - { track: brass, pattern: chorus brass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 5, 6, 7, 1, 1], qualities: [~, ~, ~, M, ~, ~, ~, ~] } } }
-          - { track: lead, pattern: chorus tune, loop: true }
-          - { track: robot, pattern: robot, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 5, 6, 7, 1, 1], qualities: [~, ~, ~, M, ~, ~, ~, ~] } } }
-          - { track: voices, pattern: chorus above, loop: true }
-      - name: ending
-        clips:
-          - { track: kick, pattern: kick drive, repeat: 2 }
-          - { track: crash, pattern: crash short, loop: true }
-          - { track: bass, pattern: end bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1] } } }
-          - { track: guitar, pattern: end guitar, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1] } } }
-          - { track: brass, pattern: end brass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1] } } }
-          - { track: lead, pattern: end tune, loop: true }
-          - { track: robot, pattern: robot alone, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1] } } }
+      - { id: 1, name: slogan }
+      - { id: 2, name: chorus }
+      - { id: 3, name: verse }
+      - { id: 4, name: chorus 2 }
+      - { id: 5, name: drum break }
+      - { id: 6, name: last chorus }
+      - { id: 7, name: ending }
+
+    clips:
+      - [1, 1, { pattern: kick drive, repeat: 2 }]
+      - [1, 2, { pattern: snare, loop: true }]
+      - [1, 3, { pattern: hat, loop: true }]
+      - [1, 4, { pattern: crash short, loop: true }]
+      - [1, 7, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1] } } }]
+      - [1, 6, { pattern: slogan guitar, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1] } } }]
+      - [1, 8, { pattern: slogan brass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1] } } }]
+      - [2, 1, { pattern: kick drive, repeat: 8 }]
+      - [2, 2, { pattern: snare, loop: true }]
+      - [2, 3, { pattern: hat, loop: true }]
+      - [2, 4, { pattern: crash, loop: true }]
+      - [2, 7, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 5, 6, 7, 1, 1], qualities: [~, ~, ~, M, ~, ~, ~, ~] } } }]
+      - [2, 6, { pattern: chorus guitar, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 5, 6, 7, 1, 1], qualities: [~, ~, ~, M, ~, ~, ~, ~] } } }]
+      - [2, 8, { pattern: chorus brass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 5, 6, 7, 1, 1], qualities: [~, ~, ~, M, ~, ~, ~, ~] } } }]
+      - [2, 9, { pattern: chorus tune, loop: true }]
+      - [2, 11, { pattern: robot, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 5, 6, 7, 1, 1], qualities: [~, ~, ~, M, ~, ~, ~, ~] } } }]
+      - [3, 1, { pattern: kick, repeat: 8 }]
+      - [3, 2, { pattern: snare, loop: true }]
+      - [3, 3, { pattern: hat, loop: true }]
+      - [3, 7, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [3, 6, { pattern: chug, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [3, 9, { pattern: verse tune, loop: true }]
+      - [4, 1, { pattern: kick drive, repeat: 8 }]
+      - [4, 2, { pattern: snare, loop: true }]
+      - [4, 3, { pattern: hat, loop: true }]
+      - [4, 4, { pattern: crash, loop: true }]
+      - [4, 7, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 5, 6, 7, 1, 1], qualities: [~, ~, ~, M, ~, ~, ~, ~] } } }]
+      - [4, 6, { pattern: chorus guitar, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 5, 6, 7, 1, 1], qualities: [~, ~, ~, M, ~, ~, ~, ~] } } }]
+      - [4, 8, { pattern: chorus brass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 5, 6, 7, 1, 1], qualities: [~, ~, ~, M, ~, ~, ~, ~] } } }]
+      - [4, 9, { pattern: chorus tune, loop: true }]
+      - [4, 11, { pattern: robot, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 5, 6, 7, 1, 1], qualities: [~, ~, ~, M, ~, ~, ~, ~] } } }]
+      - [4, 10, { pattern: chorus above, loop: true }]
+      - [5, 1, { pattern: kick drive, repeat: 2 }]
+      - [5, 2, { pattern: fill, loop: true }]
+      - [5, 5, { pattern: toms, loop: true }]
+      - [5, 11, { pattern: robot alone, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1] } } }]
+      - [6, 1, { pattern: kick drive, repeat: 8 }]
+      - [6, 2, { pattern: snare, loop: true }]
+      - [6, 3, { pattern: hat, loop: true }]
+      - [6, 4, { pattern: crash, loop: true }]
+      - [6, 7, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 5, 6, 7, 1, 1], qualities: [~, ~, ~, M, ~, ~, ~, ~] } } }]
+      - [6, 6, { pattern: chorus guitar, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 5, 6, 7, 1, 1], qualities: [~, ~, ~, M, ~, ~, ~, ~] } } }]
+      - [6, 8, { pattern: chorus brass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 5, 6, 7, 1, 1], qualities: [~, ~, ~, M, ~, ~, ~, ~] } } }]
+      - [6, 9, { pattern: chorus tune, loop: true }]
+      - [6, 11, { pattern: robot, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 5, 6, 7, 1, 1], qualities: [~, ~, ~, M, ~, ~, ~, ~] } } }]
+      - [6, 10, { pattern: chorus above, loop: true }]
+      - [7, 1, { pattern: kick drive, repeat: 2 }]
+      - [7, 4, { pattern: crash short, loop: true }]
+      - [7, 7, { pattern: end bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1] } } }]
+      - [7, 6, { pattern: end guitar, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1] } } }]
+      - [7, 8, { pattern: end brass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1] } } }]
+      - [7, 9, { pattern: end tune, loop: true }]
+      - [7, 11, { pattern: robot alone, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1] } } }]

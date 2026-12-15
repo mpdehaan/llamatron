@@ -8,6 +8,7 @@ use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_model::addresses::sound_resets::SoundReset;
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::objects::choices::step_direction::StepDirection;
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::pattern::munge_table::{MungeAnswer, NumberQuestion};
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
 use llamatron_model::objects::pattern::{DIRECTION, SCALE_LENGTH, STEP_SIZE, TIME_SIGNATURE};
@@ -31,14 +32,14 @@ use crate::window::UiWindow;
 #[derive(Clone, Debug, PartialEq)]
 pub enum UiQuestion {
     PasteSceneCopy(usize),
-    PasteTrackCopy(String),
+    PasteTrackCopy(TrackId),
     DrumKind(Option<usize>),
-    ClipPattern { scene: usize, track: String, after: UiAfterPattern },
+    ClipPattern { scene: usize, track: TrackId, after: UiAfterPattern },
     DeleteScene(usize),
-    DeleteTrack(String),
-    DeleteClip { scene: usize, track: String },
+    DeleteTrack(TrackId),
+    DeleteClip { scene: usize, track: TrackId },
     Fracture,
-    RenameTrack(String),
+    RenameTrack(TrackId),
     RenameScene(usize),
     Size(String),
     Shorten { name: String, steps: i64 },
@@ -58,9 +59,9 @@ pub enum UiQuestion {
     Quit,
     NewSet,
     ResetPart(SoundReset),
-    PatternSource { scene: usize, track: String },
-    ExistingPattern { scene: usize, track: String, names: Vec<String> },
-    NewClipPattern { scene: usize, track: String },
+    PatternSource { scene: usize, track: TrackId },
+    ExistingPattern { scene: usize, track: TrackId, names: Vec<String> },
+    NewClipPattern { scene: usize, track: TrackId },
     Row { at: UiStepRow, question: Box<RowQuestion> },
     EntrySize(String),
     LaneNumber(String),
@@ -126,7 +127,7 @@ impl UiWindow {
                 self.paste_scene_copy(after, copies_of(*row));
             }
             (UiQuestion::PasteTrackCopy(after), UiReply::Row(row)) => {
-                self.paste_track_copy(&after, copies_of(*row));
+                self.paste_track_copy(after, copies_of(*row));
             }
             (UiQuestion::DrumKind(place), UiReply::Row(row)) => {
                 if let Some(kind) = TrackType::DRUM_KINDS.get(*row) {
@@ -134,16 +135,16 @@ impl UiWindow {
                 }
             }
             (UiQuestion::ClipPattern { scene, track, after }, UiReply::Row(row)) => {
-                self.add_clip(ArrangeCell { scene, track: &track }, *row, after);
+                self.add_clip(ArrangeCell { scene, track }, *row, after);
             }
             (UiQuestion::DeleteScene(scene), UiReply::Yes(_)) => self.delete_scene(scene),
-            (UiQuestion::DeleteTrack(track), UiReply::Yes(_)) => self.delete_track(&track),
+            (UiQuestion::DeleteTrack(track), UiReply::Yes(_)) => self.delete_track(track),
             (UiQuestion::DeleteClip { scene, track }, UiReply::Yes(_)) => {
-                self.delete_clip(scene, &track);
+                self.delete_clip(scene, track);
             }
             (UiQuestion::Fracture, UiReply::Yes(_)) => self.fracture(),
-            (UiQuestion::RenameTrack(old), UiReply::Yes(new)) => {
-                self.rename_track(&old, new.trim());
+            (UiQuestion::RenameTrack(track), UiReply::Yes(new)) => {
+                self.rename_track(track, new.trim());
             }
             (UiQuestion::RenameScene(scene), UiReply::Yes(new)) => {
                 self.rename_scene(scene, new.trim());
@@ -159,12 +160,12 @@ impl UiWindow {
             }
             (UiQuestion::ExistingPattern { scene, track, names }, UiReply::Row(row)) => {
                 if let Some(name) = names.get(*row) {
-                    let cell = ArrangeCell { scene, track: &track };
+                    let cell = ArrangeCell { scene, track };
                     self.add_clip_pattern(cell, UiAddedPattern::Existing(name));
                 }
             }
             (UiQuestion::NewClipPattern { scene, track }, UiReply::Yes(name)) => {
-                let cell = ArrangeCell { scene, track: &track };
+                let cell = ArrangeCell { scene, track };
                 self.add_clip_pattern(cell, UiAddedPattern::New(name.trim()));
             }
             (question, reply) => self.reply_on_pattern(question, reply),

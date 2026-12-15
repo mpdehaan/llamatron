@@ -112,35 +112,34 @@ songs:
     genre: TV Theme
 
     tracks:
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
-      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: ride, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: riff, instrument: { sound_engine: fluidsynth, gm_sound: 28 } }
-      - { name: piano, instrument: { sound_engine: fluidsynth, gm_sound: 1 } }
-      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
-      - { name: brass, instrument: { sound_engine: fluidsynth, gm_sound: 62 } }
-      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 57 } }
+      - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: snare, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: ride, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 4, name: riff, instrument: { sound_engine: fluidsynth, gm_sound: 28 } }
+      - { id: 5, name: piano, instrument: { sound_engine: fluidsynth, gm_sound: 1 } }
+      - { id: 6, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
+      - { id: 7, name: brass, instrument: { sound_engine: fluidsynth, gm_sound: 62 } }
+      - { id: 8, name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 57 } }
 
     scenes:
-      - name: riff
-        clips:
-          - { track: riff, pattern: riff, repeat: 4 }
-          - { track: bass, pattern: riff low, loop: true }
-      - name: head
-        clips:
-          - { track: kick, pattern: kick, repeat: 16 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: ride, pattern: ride, loop: true }
-          - { track: riff, pattern: riff, loop: true }
-          - { track: piano, pattern: riff low, loop: true }
-          - { track: bass, pattern: riff low, loop: true }
-          - { track: brass, pattern: swell, loop: true }
-          - { track: lead, pattern: head, loop: true }
-      - name: riff out
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: ride, pattern: ride, loop: true }
-          - { track: riff, pattern: riff, loop: true }
-          - { track: piano, pattern: riff low, loop: true }
-          - { track: bass, pattern: riff low, loop: true }
+      - { id: 1, name: riff }
+      - { id: 2, name: head }
+      - { id: 3, name: riff out }
+
+    clips:
+      - [1, 4, { pattern: riff, repeat: 4 }]
+      - [1, 6, { pattern: riff low, loop: true }]
+      - [2, 1, { pattern: kick, repeat: 16 }]
+      - [2, 2, { pattern: snare, loop: true }]
+      - [2, 3, { pattern: ride, loop: true }]
+      - [2, 4, { pattern: riff, loop: true }]
+      - [2, 5, { pattern: riff low, loop: true }]
+      - [2, 6, { pattern: riff low, loop: true }]
+      - [2, 7, { pattern: swell, loop: true }]
+      - [2, 8, { pattern: head, loop: true }]
+      - [3, 1, { pattern: kick, repeat: 8 }]
+      - [3, 2, { pattern: snare, loop: true }]
+      - [3, 3, { pattern: ride, loop: true }]
+      - [3, 4, { pattern: riff, loop: true }]
+      - [3, 5, { pattern: riff low, loop: true }]
+      - [3, 6, { pattern: riff low, loop: true }]

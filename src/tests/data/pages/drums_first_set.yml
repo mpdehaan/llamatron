@@ -4,18 +4,18 @@ patterns:
   - name: beat
     steps: 4
     track_type: drum
+
 songs:
   - name: song
     tracks:
-      - name: kick
-        track_type: drum
-      - name: lead
-      - name: bass
+      - { id: 1, name: kick, track_type: drum }
+      - { id: 2, name: lead }
+      - { id: 3, name: bass }
+
     scenes:
-      - name: verse
-        clips:
-          - track: kick
-            pattern: beat
-          - track: lead
-            pattern: tune
-      - name: chorus
+      - { id: 1, name: verse }
+      - { id: 2, name: chorus }
+
+    clips:
+      - [1, 1, { pattern: beat }]
+      - [1, 2, { pattern: tune }]

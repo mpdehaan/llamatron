@@ -7,6 +7,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::addresses::generator_address::GeneratorAddress;
 use llamatron_model::addresses::{GeneratorOwner, TrackRef};
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::scene::generators_tab;
 use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_type::TRACK_TYPE;
@@ -28,23 +29,24 @@ pub const TRACK_SIDES: &[&str] = &[labels::MSG_TRACK_SIDE, labels::MSG_INSTRUMEN
 /// no such track.
 pub fn describe_track_page(
     document: &Document,
-    track: &str,
+    track: TrackId,
     visit: &UiPageVisit,
 ) -> Option<UiDetailsDescription> {
     let title = visit.tab.as_deref();
-    let held = TrackRef::named(track);
+    let held = TrackRef { id: track };
     let kind = held.track_in(document.song())?.get(&TRACK_TYPE);
+    let (shown, name) = (document.song().track_name(track), document.song().track_own_name(track));
     let mut tabs: Vec<UiSourcedTab<'_>> = Track::placed()
         .into_iter()
         .map(|placed| UiSourcedTab {
             placed,
-            rows: Box::new(held.clone()),
+            rows: Box::new(held),
             is_on: None,
             is_group_start: false,
         })
         .collect();
     for (place, kind) in kind.built_in_kinds().into_iter().enumerate() {
-        let holder = GeneratorOwner::Track(held.clone());
+        let holder = GeneratorOwner::Track(held);
         let address = GeneratorAddress::BuiltIn { holder, kind };
         let Some(placed) = address.shown_tab(document.scope()) else { continue };
         let is_on = Some(address.is_enabled(document.scope()));
@@ -64,12 +66,12 @@ pub fn describe_track_page(
     if let Some(first) = tabs.first_mut() {
         first.is_group_start = true;
     }
-    let caption = named(MSG_WINDOW_TRACK_CAPTION, &[(fill::NAME, track.into())]);
+    let caption = named(MSG_WINDOW_TRACK_CAPTION, &[(fill::NAME, shown.into())]);
     let page = UiSourcedPage {
         stripe: UiPageStripe { color: UiPageColor::Arrange, caption },
         sides: Some(UiSides { titles: TRACK_SIDES, chosen: 0 }),
         tabs,
-        head: Some(UiHeadFields::name(track)),
+        head: Some(UiHeadFields::name(&name)),
     };
     let title = title.filter(|title| *title != labels::MSG_TRACK_SIDE);
     let is_on_track_side =

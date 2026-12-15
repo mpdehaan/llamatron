@@ -167,81 +167,73 @@ songs:
     genre: Soundtrack
 
     tracks:
-      - { name: toms, track_type: drum, instrument: { sound_engine: fluidsynth } }
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: other_track, track: toms } }
-      - { name: crash, track_type: drum, instrument: { sound_engine: other_track, track: toms } }
-      - { name: ocarina, instrument: { sound_engine: fluidsynth, gm_sound: 80 } }
-      - { name: whistle, instrument: { sound_engine: fluidsynth, gm_sound: 79 } }
-      - { name: voices, instrument: { sound_engine: fluidsynth, gm_sound: 53 } }
-      - { name: guitar, instrument: { sound_engine: fluidsynth, gm_sound: 28 } }
-      - { name: harmonica, instrument: { sound_engine: fluidsynth, gm_sound: 23 } }
-      - { name: trumpet, instrument: { sound_engine: fluidsynth, gm_sound: 57 } }
-      - { name: strings, instrument: { sound_engine: fluidsynth, gm_sound: 49 } }
-      - { name: bell, instrument: { sound_engine: fluidsynth, gm_sound: 15 } }
-      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
+      - { id: 1, name: toms, track_type: drum, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: crash, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 4, name: ocarina, instrument: { sound_engine: fluidsynth, gm_sound: 80 } }
+      - { id: 5, name: whistle, instrument: { sound_engine: fluidsynth, gm_sound: 79 } }
+      - { id: 6, name: voices, instrument: { sound_engine: fluidsynth, gm_sound: 53 } }
+      - { id: 7, name: guitar, instrument: { sound_engine: fluidsynth, gm_sound: 28 } }
+      - { id: 8, name: harmonica, instrument: { sound_engine: fluidsynth, gm_sound: 23 } }
+      - { id: 9, name: trumpet, instrument: { sound_engine: fluidsynth, gm_sound: 57 } }
+      - { id: 10, name: strings, instrument: { sound_engine: fluidsynth, gm_sound: 49 } }
+      - { id: 11, name: bell, instrument: { sound_engine: fluidsynth, gm_sound: 15 } }
+      - { id: 12, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
 
     scenes:
-      - name: bell
-        clips:
-          - { track: bell, pattern: bell }
-          - { track: toms, pattern: gallop soft, loop: true }
-      - name: call
-        clips:
-          - { track: toms, pattern: gallop, repeat: 8 }
-          - { track: ocarina, pattern: call, loop: true }
-          - { track: voices, pattern: answer, loop: true }
-      - name: theme
-        clips:
-          - { track: toms, pattern: gallop, repeat: 16 }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 1, 7, 1], qualities: [~, ~, M, ~, ~, ~, ~, ~] } } }
-          - { track: guitar, pattern: theme, loop: true }
-      - name: call 2
-        clips:
-          - { track: toms, pattern: gallop, repeat: 8 }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 1, 7, 1], qualities: [~, ~, M, ~, ~, ~, ~, ~] } } }
-          - { track: whistle, pattern: call, loop: true }
-          - { track: voices, pattern: answer, loop: true }
-          - { track: harmonica, pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 1, 7, 1], qualities: [~, ~, M, ~, ~, ~, ~, ~] } } }
-      - name: climax
-        clips:
-          - { track: toms, pattern: gallop, repeat: 8 }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: trumpet, pattern: climax, loop: true }
-          - { track: strings, pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: voices, pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: crash, pattern: crash, loop: true }
-      - name: theme 2
-        clips:
-          - { track: toms, pattern: gallop, repeat: 8 }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 1, 7, 1], qualities: [~, ~, M, ~, ~, ~, ~, ~] } } }
-          - { track: guitar, pattern: theme, loop: true }
-          - { track: whistle, pattern: theme above, loop: true }
-      - name: alone
-        clips:
-          - { track: bell, pattern: bell, repeat: 2 }
-          - { track: harmonica, pattern: lonely, loop: true }
-          - { track: strings, pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 1, 7, 1], qualities: [~, ~, M, ~, ~, ~, ~, ~] } } }
-      - name: climax 2
-        clips:
-          - { track: toms, pattern: gallop, repeat: 16 }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: trumpet, pattern: climax, loop: true }
-          - { track: strings, pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: voices, pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: guitar, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }
-          - { track: crash, pattern: crash, loop: true }
-      - name: call 3
-        clips:
-          - { track: toms, pattern: gallop, repeat: 4 }
-          - { track: ocarina, pattern: call, loop: true }
-          - { track: voices, pattern: answer, loop: true }
-      - name: ending
-        clips:
-          - { track: bell, pattern: bell }
-          - { track: toms, pattern: gallop soft, loop: true }
-          - { track: strings, pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 1, 7, 1], qualities: [~, ~, M, ~, ~, ~, ~, ~] } } }
+      - { id: 1, name: bell }
+      - { id: 2, name: call }
+      - { id: 3, name: theme }
+      - { id: 4, name: call 2 }
+      - { id: 5, name: climax }
+      - { id: 6, name: theme 2 }
+      - { id: 7, name: alone }
+      - { id: 8, name: climax 2 }
+      - { id: 9, name: call 3 }
+      - { id: 10, name: ending }
+
+    clips:
+      - [1, 11, { pattern: bell }]
+      - [1, 1, { pattern: gallop soft, loop: true }]
+      - [2, 1, { pattern: gallop, repeat: 8 }]
+      - [2, 4, { pattern: call, loop: true }]
+      - [2, 6, { pattern: answer, loop: true }]
+      - [3, 1, { pattern: gallop, repeat: 16 }]
+      - [3, 2, { pattern: kick, loop: true }]
+      - [3, 12, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 1, 7, 1], qualities: [~, ~, M, ~, ~, ~, ~, ~] } } }]
+      - [3, 7, { pattern: theme, loop: true }]
+      - [4, 1, { pattern: gallop, repeat: 8 }]
+      - [4, 2, { pattern: kick, loop: true }]
+      - [4, 12, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 1, 7, 1], qualities: [~, ~, M, ~, ~, ~, ~, ~] } } }]
+      - [4, 5, { pattern: call, loop: true }]
+      - [4, 6, { pattern: answer, loop: true }]
+      - [4, 8, { pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 1, 7, 1], qualities: [~, ~, M, ~, ~, ~, ~, ~] } } }]
+      - [5, 1, { pattern: gallop, repeat: 8 }]
+      - [5, 2, { pattern: kick, loop: true }]
+      - [5, 12, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [5, 9, { pattern: climax, loop: true }]
+      - [5, 10, { pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [5, 6, { pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [5, 3, { pattern: crash, loop: true }]
+      - [6, 1, { pattern: gallop, repeat: 8 }]
+      - [6, 2, { pattern: kick, loop: true }]
+      - [6, 12, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 1, 7, 1], qualities: [~, ~, M, ~, ~, ~, ~, ~] } } }]
+      - [6, 7, { pattern: theme, loop: true }]
+      - [6, 5, { pattern: theme above, loop: true }]
+      - [7, 11, { pattern: bell, repeat: 2 }]
+      - [7, 8, { pattern: lonely, loop: true }]
+      - [7, 10, { pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 1, 7, 1], qualities: [~, ~, M, ~, ~, ~, ~, ~] } } }]
+      - [8, 1, { pattern: gallop, repeat: 16 }]
+      - [8, 2, { pattern: kick, loop: true }]
+      - [8, 12, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [8, 9, { pattern: climax, loop: true }]
+      - [8, 10, { pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [8, 6, { pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [8, 7, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 7, 1, 1, 6, 7, 5, 5], qualities: [~, ~, ~, ~, ~, ~, M, M] } } }]
+      - [8, 3, { pattern: crash, loop: true }]
+      - [9, 1, { pattern: gallop, repeat: 4 }]
+      - [9, 4, { pattern: call, loop: true }]
+      - [9, 6, { pattern: answer, loop: true }]
+      - [10, 11, { pattern: bell }]
+      - [10, 1, { pattern: gallop soft, loop: true }]
+      - [10, 10, { pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 4, 1, 1, 1, 7, 1], qualities: [~, ~, M, ~, ~, ~, ~, ~] } } }]

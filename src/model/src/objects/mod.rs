@@ -12,6 +12,7 @@ pub mod fluidsynth_tracks;
 pub(crate) mod fracturing;
 pub mod generators;
 pub mod groove;
+pub mod ids;
 pub mod instrument;
 pub(crate) mod named_list;
 pub mod naming;

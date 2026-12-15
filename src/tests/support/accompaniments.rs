@@ -18,6 +18,7 @@ use llamatron_model::objects::generators::constants::generators::{
     ACCOMPANIMENT, ACCOMPANIMENTS, MUSICIAN,
 };
 use llamatron_model::objects::generators::{GeneratorSettings, CHORDS_FROM, ENABLED};
+use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::scale::NamedScale;
@@ -28,11 +29,17 @@ use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::values::tables::note::NoteName;
 use llamatron_session::constants::spec;
 
-use crate::test_names;
+use crate::{test_names, track_id};
 
 /// The track that plays the chords, and the track whose clip plays through the Accompaniment.
 pub const CHORDS_TRACK: &str = test_names::GUIDE;
 pub const PLAYER_TRACK: &str = test_names::KEYS;
+
+/// The id of the chords track, which a generator's Chords from names before the song is made: the song's first track,
+/// it takes the lowest id.
+pub fn chords_track() -> TrackId {
+    TrackId::first_free(std::iter::empty())
+}
 /// The degrees of the two bars' chords, I and IV, and the notes of each chord.
 const CHORD_DEGREES: [i64; 2] = [1, 4];
 const TRIAD_NOTES: i64 = 3;
@@ -76,7 +83,7 @@ pub fn strum(spread: i64) -> GeneratorSettings {
 pub fn keys_band_over_c_then_f(style: &str, written: ClipContent, octave: i64) -> Setlist {
     let mut accompaniment = keys_band(style);
     if let ClipContent::HeldRootUnderChordsTrack = written {
-        accompaniment.set(&CHORDS_FROM, Some(CHORDS_TRACK.to_string())).expect("the chords track");
+        accompaniment.set(&CHORDS_FROM, Some(chords_track())).expect("the chords track");
     }
     let step = AccompanimentStep { name: PLAYER_TRACK, settings: accompaniment };
     accompanied_c_then_f(vec![step], written, octave)
@@ -98,10 +105,11 @@ pub fn accompanied_c_then_f(
     }
     let song = the_song(&mut set);
     song.add_scene(FIRST_SCENE, test_names::ONE);
-    song.replace_or_add_clip(FIRST_SCENE, CHORDS_TRACK, played_once(CHORDS_TRACK));
+    let (chords, player) = (track_id(song, CHORDS_TRACK), track_id(song, PLAYER_TRACK));
+    song.replace_or_add_clip(FIRST_SCENE, chords, played_once(CHORDS_TRACK));
     let mut played = played_once(PLAYER_TRACK);
     played.set(&GENERATORS, Some(names)).expect("the player's Accompaniments");
-    song.replace_or_add_clip(FIRST_SCENE, PLAYER_TRACK, played);
+    song.replace_or_add_clip(FIRST_SCENE, player, played);
     set.check_references().expect("the song reads");
     set
 }
@@ -115,7 +123,8 @@ pub fn played_by_musician_c_then_f(
 ) -> Setlist {
     let mut set = song_of_two_tracks(ClipContent::OwnChords, octave);
     let song = the_song(&mut set);
-    song.track_mut(PLAYER_TRACK)
+    let player = track_id(song, PLAYER_TRACK);
+    song.track_mut(player)
         .expect("the player's track")
         .set_built_in(MUSICIAN, Some(&switched_on(musician)))
         .expect("the player's Musician");
@@ -124,7 +133,7 @@ pub fn played_by_musician_c_then_f(
     played
         .set_built_in(ACCOMPANIMENT, Some(&switched_on(accompaniment)))
         .expect("the clip's Accompaniment");
-    song.replace_or_add_clip(FIRST_SCENE, PLAYER_TRACK, played);
+    song.replace_or_add_clip(FIRST_SCENE, player, played);
     set.check_references().expect("the song reads");
     set
 }

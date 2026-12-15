@@ -446,14 +446,13 @@ fn flip(walk: &mut UiPageWalk, name: &UiFieldName, key: Key) {
     walk.take_back(change);
 }
 
-/// A text typed, and at its longest where it has one, stored; past its longest, and a name another item has, refused.
+/// A text typed, and at its longest where it has one, stored; past its longest, refused.
 fn enter_texts(walk: &mut UiPageWalk, field: &UiWalkedSetting, row: &ResolvedRow) {
     let mut samples = vec![(WALKED_TEXT.to_string(), true)];
     if let Some(longest) = row.longest {
         samples.push((WALKED_TEXT.repeat(longest).chars().take(longest).collect(), true));
         samples.push((WALKED_TEXT.repeat(longest + 1).chars().take(longest + 1).collect(), false));
     }
-    samples.extend(row.names_taken.first().map(|taken| (taken.clone(), false)));
     for (text, is_valid) in samples {
         let change = walk.begin(format!("{text:?} typed"));
         if !walk.type_in_box(&field.name, &text) {

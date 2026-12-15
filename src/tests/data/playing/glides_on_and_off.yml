@@ -18,11 +18,12 @@ songs:
     scale: C Major
 
     tracks:
-      - { name: lead, instrument: { sound_engine: midi, device: "a synthesizer", channel: 1, glides: true } }
-      - { name: bass, instrument: { sound_engine: midi, device: "a synthesizer", channel: 2 } }
+      - { id: 1, name: lead, instrument: { sound_engine: midi, device: a synthesizer, channel: 1, glides: true } }
+      - { id: 2, name: bass, instrument: { sound_engine: midi, device: a synthesizer, channel: 2 } }
 
     scenes:
-      - name: first
-        clips:
-          - { track: lead, pattern: rise }
-          - { track: bass, pattern: rise }
+      - { id: 1, name: first }
+
+    clips:
+      - [1, 1, { pattern: rise }]
+      - [1, 2, { pattern: rise }]

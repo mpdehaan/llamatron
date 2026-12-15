@@ -36,7 +36,7 @@ use llamatron_strings::song_wizard::{
 };
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::ROTARY;
-use llamatron_tests::{built_ins_of, ClipPlace};
+use llamatron_tests::{built_ins_of, exported_track_id, track_id, ClipPlace};
 
 const SONG: &str = "arena rock song";
 /// The pitch classes of a power chord: its root and its fifth.
@@ -63,7 +63,7 @@ fn made(seed: i64) -> (Chart, Setlist) {
 #[cfg(test)]
 fn pattern_in<'s>(set: &'s Setlist, scene: usize, track: &str) -> Option<&'s Pattern> {
     let song = set.song(SONG)?;
-    let names = song.scenes()[scene].clip_slot(track)?.get(&PATTERNS);
+    let names = song.scenes()[scene].clip_slot(track_id(song, track))?.get(&PATTERNS);
     set.pattern(names.first()?)
 }
 
@@ -161,7 +161,7 @@ fn the_guitar_plays_only_power_chords() {
 /// The pitch classes a track sounds in each bar of a scene.
 #[cfg(test)]
 fn classes_by_bar(grid: &ExportedSong, scene: usize, track: &str) -> Vec<BTreeSet<i64>> {
-    let Some(clip) = grid.rows[scene].clip_of(track) else {
+    let Some(clip) = grid.rows[scene].clip_of(exported_track_id(grid, track)) else {
         return Vec::new();
     };
     let sounds = clip.resolved_sounds().expect("the clip's sounds");
@@ -237,14 +237,13 @@ fn no_clip_plays_an_empty_pattern() {
         let (_, set) = made(seed);
         let song = set.song(SONG).expect("the song");
         for scene in song.scenes() {
-            for track in scene.track_names() {
-                let names = scene.clip_slot(track).map(|clip| clip.get(&PATTERNS));
-                let pattern = names
-                    .and_then(|names| set.pattern(names.first()?))
-                    .expect("the clip's pattern");
+            for (track, clip) in scene.clip_slots() {
+                let names = clip.get(&PATTERNS);
+                let pattern = names.first().and_then(|name| set.pattern(name));
+                let pattern = pattern.expect("the clip's pattern");
                 let sounds =
                     (0..pattern.step_count() as usize).any(|step| pattern.holds_anything(step));
-                assert!(sounds, "seed {seed}: {track}");
+                assert!(sounds, "seed {seed}: {}", song.track_name(*track));
             }
         }
     }
@@ -255,7 +254,7 @@ fn the_organ_plays_through_the_rotating_speaker() {
     let (_, set) = made(SEEDS[0]);
     let organ = set
         .song(SONG)
-        .and_then(|song| song.track(MSG_WIZARD_ORGAN_TRACK))
+        .and_then(|song| song.track(track_id(song, MSG_WIZARD_ORGAN_TRACK)))
         .expect("the organ's track");
     let sound = organ.own_instrument().own(&SOUND).map_or(Data::Null, |sound| sound.to_data());
     let effects = sound.get(spec::EFFECTS).and_then(|effects| effects.as_list()).unwrap_or(&[]);

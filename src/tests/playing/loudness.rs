@@ -24,9 +24,10 @@ const ENGINES: &str = "playing/loudness_match.yml";
 const EFFECTS: &str = "playing/loudness_effects.yml";
 const ENGINE_TYPE: &str = "type: basic";
 const TRACK_TYPE: &str = "track_type: normal";
-const SYNTH_TUNE: &str = "track: synth, pattern: tune";
-const SYNTH_CHORD: &str = "track: synth, pattern: chord";
-const SYNTH_GROOVE: &str = "track: synth, pattern: groove";
+/// The synth's clips, on its track 2 in the scenes 3 and 4, and the same clips playing the groove.
+const SYNTH_TUNE: &str = "[3, 2, { pattern: tune }]";
+const SYNTH_CHORD: &str = "[4, 2, { pattern: chord }]";
+const SYNTH_GROOVES: (&str, &str) = ("[3, 2, { pattern: groove }]", "[4, 2, { pattern: groove }]");
 const EFFECT: &str = "effect: drive";
 const SCENE_SECONDS: f64 = 4.0;
 const MOST_APART: f64 = 1.0;
@@ -45,11 +46,8 @@ fn loudness_before_and_after(text: &str, scenes: usize, file_name: &str) -> (f64
 /// How much louder an engine at its defaults plays the tune and the chord than the piano, in LU: a kit its groove.
 fn engine_apart(entry: &OscillatorEntry) -> f64 {
     let kind = TrackType::ALL.iter().find(|kind| oscillators::is_taken(entry.name, kind.takes()));
-    let (tune, chord) = if entry.range == Suitability::Kit {
-        (SYNTH_GROOVE, SYNTH_GROOVE)
-    } else {
-        (SYNTH_TUNE, SYNTH_CHORD)
-    };
+    let (tune, chord) =
+        if entry.range == Suitability::Kit { SYNTH_GROOVES } else { (SYNTH_TUNE, SYNTH_CHORD) };
     let kind = kind.expect("a track takes every type").word();
     let text = set_text(ENGINES)
         .replace(ENGINE_TYPE, &format!("type: {}", entry.name))

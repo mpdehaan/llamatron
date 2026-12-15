@@ -161,71 +161,63 @@ songs:
     genre: TV Theme
 
     tracks:
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
-      - { name: brush, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: tamb, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: guitar, instrument: { sound_engine: fluidsynth, gm_sound: 26 } }
-      - { name: accordion, instrument: { sound_engine: fluidsynth, gm_sound: 22 } }
-      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
-      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 86 } }
-      - { name: voices, instrument: { sound_engine: fluidsynth, gm_sound: 53 } }
-      - { name: bell, instrument: { sound_engine: fluidsynth, gm_sound: 15 } }
+      - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: brush, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: tamb, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 4, name: guitar, instrument: { sound_engine: fluidsynth, gm_sound: 26 } }
+      - { id: 5, name: accordion, instrument: { sound_engine: fluidsynth, gm_sound: 22 } }
+      - { id: 6, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 33 } }
+      - { id: 7, name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 86 } }
+      - { id: 8, name: voices, instrument: { sound_engine: fluidsynth, gm_sound: 53 } }
+      - { id: 9, name: bell, instrument: { sound_engine: fluidsynth, gm_sound: 15 } }
 
     scenes:
-      - name: verse 1
-        clips:
-          - { track: guitar, pattern: chord, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 7, 3, 7, 5, 1], qualities: [~, ~, ~, ~, ~, ~, M, ~] }, accompaniment: { enabled: true, bar: [bass, nothing, down, up, alt_bass, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 14 } } }
-          - { track: lead, pattern: shanty, loop: true }
-          - { track: bell, pattern: bell, loop: true }
-      - name: refrain
-        clips:
-          - { track: guitar, pattern: chord, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [3, 7, 5, 1], qualities: [~, ~, M, ~] }, accompaniment: { enabled: true, bar: [bass, nothing, down, up, alt_bass, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 14 } } }
-          - { track: lead, pattern: call, loop: true }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: brush, pattern: brush, loop: true }
-          - { track: tamb, pattern: tamb, loop: true }
-          - { track: bass, pattern: two beat, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [3, 7, 5, 1], qualities: [~, ~, M, ~] } } }
-          - { track: accordion, pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [3, 7, 5, 1], qualities: [~, ~, M, ~] } } }
-          - { track: voices, pattern: answer, loop: true }
-      - name: verse 2
-        scale: Eb Minor
-        clips:
-          - { track: guitar, pattern: chord, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 7, 3, 7, 5, 1], qualities: [~, ~, ~, ~, ~, ~, M, ~] }, accompaniment: { enabled: true, bar: [bass, nothing, down, up, alt_bass, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 14 } } }
-          - { track: lead, pattern: shanty, loop: true }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: brush, pattern: brush, loop: true }
-          - { track: tamb, pattern: tamb, loop: true }
-          - { track: bass, pattern: two beat, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 7, 3, 7, 5, 1], qualities: [~, ~, ~, ~, ~, ~, M, ~] } } }
-          - { track: accordion, pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 7, 3, 7, 5, 1], qualities: [~, ~, ~, ~, ~, ~, M, ~] } } }
-      - name: the turn
-        scale: Eb Minor
-        clips:
-          - { track: guitar, pattern: chord, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [6, 3, 4, 5], qualities: [~, ~, ~, M] }, accompaniment: { enabled: true, bar: [bass, nothing, down, up, alt_bass, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 14 } } }
-          - { track: lead, pattern: turn, loop: true }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: brush, pattern: brush, loop: true }
-          - { track: tamb, pattern: tamb, loop: true }
-          - { track: bass, pattern: two beat, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 3, 4, 5], qualities: [~, ~, ~, M] } } }
-      - name: verse 3
-        scale: E Minor
-        clips:
-          - { track: guitar, pattern: chord, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 7, 3, 7, 5, 1], qualities: [~, ~, ~, ~, ~, ~, M, ~] }, accompaniment: { enabled: true, bar: [bass, nothing, down, up, alt_bass, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 14 } } }
-          - { track: lead, pattern: shanty, loop: true }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: brush, pattern: brush, loop: true }
-          - { track: tamb, pattern: tamb, loop: true }
-          - { track: bass, pattern: two beat, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 7, 3, 7, 5, 1], qualities: [~, ~, ~, ~, ~, ~, M, ~] } } }
-          - { track: accordion, pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 7, 3, 7, 5, 1], qualities: [~, ~, ~, ~, ~, ~, M, ~] } } }
-          - { track: voices, pattern: shanty men, loop: true }
-      - name: last refrain
-        scale: E Minor
-        clips:
-          - { track: guitar, pattern: chord, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [3, 7, 5, 1], qualities: [~, ~, M, ~] }, accompaniment: { enabled: true, bar: [bass, nothing, down, up, alt_bass, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 14 } } }
-          - { track: lead, pattern: call, loop: true }
-          - { track: kick, pattern: kick, loop: true }
-          - { track: brush, pattern: brush, loop: true }
-          - { track: tamb, pattern: tamb, loop: true }
-          - { track: bass, pattern: two beat, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [3, 7, 5, 1], qualities: [~, ~, M, ~] } } }
-          - { track: accordion, pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [3, 7, 5, 1], qualities: [~, ~, M, ~] } } }
-          - { track: voices, pattern: answer, loop: true }
-          - { track: bell, pattern: bell, loop: true }
+      - { id: 1, name: verse 1 }
+      - { id: 2, name: refrain }
+      - { id: 3, name: verse 2, scale: Eb Minor }
+      - { id: 4, name: the turn, scale: Eb Minor }
+      - { id: 5, name: verse 3, scale: E Minor }
+      - { id: 6, name: last refrain, scale: E Minor }
+
+    clips:
+      - [1, 4, { pattern: chord, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 7, 3, 7, 5, 1], qualities: [~, ~, ~, ~, ~, ~, M, ~] }, accompaniment: { enabled: true, bar: [bass, nothing, down, up, alt_bass, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 14 } } }]
+      - [1, 7, { pattern: shanty, loop: true }]
+      - [1, 9, { pattern: bell, loop: true }]
+      - [2, 4, { pattern: chord, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [3, 7, 5, 1], qualities: [~, ~, M, ~] }, accompaniment: { enabled: true, bar: [bass, nothing, down, up, alt_bass, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 14 } } }]
+      - [2, 7, { pattern: call, loop: true }]
+      - [2, 1, { pattern: kick, loop: true }]
+      - [2, 2, { pattern: brush, loop: true }]
+      - [2, 3, { pattern: tamb, loop: true }]
+      - [2, 6, { pattern: two beat, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [3, 7, 5, 1], qualities: [~, ~, M, ~] } } }]
+      - [2, 5, { pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [3, 7, 5, 1], qualities: [~, ~, M, ~] } } }]
+      - [2, 8, { pattern: answer, loop: true }]
+      - [3, 4, { pattern: chord, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 7, 3, 7, 5, 1], qualities: [~, ~, ~, ~, ~, ~, M, ~] }, accompaniment: { enabled: true, bar: [bass, nothing, down, up, alt_bass, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 14 } } }]
+      - [3, 7, { pattern: shanty, loop: true }]
+      - [3, 1, { pattern: kick, loop: true }]
+      - [3, 2, { pattern: brush, loop: true }]
+      - [3, 3, { pattern: tamb, loop: true }]
+      - [3, 6, { pattern: two beat, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 7, 3, 7, 5, 1], qualities: [~, ~, ~, ~, ~, ~, M, ~] } } }]
+      - [3, 5, { pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 7, 3, 7, 5, 1], qualities: [~, ~, ~, ~, ~, ~, M, ~] } } }]
+      - [4, 4, { pattern: chord, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [6, 3, 4, 5], qualities: [~, ~, ~, M] }, accompaniment: { enabled: true, bar: [bass, nothing, down, up, alt_bass, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 14 } } }]
+      - [4, 7, { pattern: turn, loop: true }]
+      - [4, 1, { pattern: kick, loop: true }]
+      - [4, 2, { pattern: brush, loop: true }]
+      - [4, 3, { pattern: tamb, loop: true }]
+      - [4, 6, { pattern: two beat, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [6, 3, 4, 5], qualities: [~, ~, ~, M] } } }]
+      - [5, 4, { pattern: chord, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 7, 3, 7, 5, 1], qualities: [~, ~, ~, ~, ~, ~, M, ~] }, accompaniment: { enabled: true, bar: [bass, nothing, down, up, alt_bass, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 14 } } }]
+      - [5, 7, { pattern: shanty, loop: true }]
+      - [5, 1, { pattern: kick, loop: true }]
+      - [5, 2, { pattern: brush, loop: true }]
+      - [5, 3, { pattern: tamb, loop: true }]
+      - [5, 6, { pattern: two beat, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 7, 3, 7, 5, 1], qualities: [~, ~, ~, ~, ~, ~, M, ~] } } }]
+      - [5, 5, { pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 1, 7, 3, 7, 5, 1], qualities: [~, ~, ~, ~, ~, ~, M, ~] } } }]
+      - [5, 8, { pattern: shanty men, loop: true }]
+      - [6, 4, { pattern: chord, repeat: 4, built_in: { chords: { enabled: true, mode: progression, chords: [3, 7, 5, 1], qualities: [~, ~, M, ~] }, accompaniment: { enabled: true, bar: [bass, nothing, down, up, alt_bass, nothing, down, up], accents: [false, false, false, false, false, false, false, false], cell: 1/8, spread: 14 } } }]
+      - [6, 7, { pattern: call, loop: true }]
+      - [6, 1, { pattern: kick, loop: true }]
+      - [6, 2, { pattern: brush, loop: true }]
+      - [6, 3, { pattern: tamb, loop: true }]
+      - [6, 6, { pattern: two beat, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [3, 7, 5, 1], qualities: [~, ~, M, ~] } } }]
+      - [6, 5, { pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [3, 7, 5, 1], qualities: [~, ~, M, ~] } } }]
+      - [6, 8, { pattern: answer, loop: true }]
+      - [6, 9, { pattern: bell, loop: true }]

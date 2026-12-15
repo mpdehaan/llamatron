@@ -1,14 +1,24 @@
 # A draw with a slot above its highest value, which opens at the highest.
 scales:
   - { name: c_major, root: C, type: major }
+
 patterns:
-  - { name: tune, steps: 4, degree: [1, 2, 3, 4] }
+  - name: tune
+    steps: 4
+    degree: [1, 2, 3, 4]
+
 songs:
   - name: song
     scale: c_major
-    tracks: [{ name: lead }]
+
     draws:
       AD: { slots: [0, 1, 12], value_min: 0, value_max: 11 }
+
+    tracks:
+      - { id: 1, name: lead }
+
     scenes:
-      - name: one
-        clips: [{ track: lead, pattern: tune }]
+      - { id: 1, name: one }
+
+    clips:
+      - [1, 1, { pattern: tune }]

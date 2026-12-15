@@ -2,16 +2,25 @@
 # of a kind there is no generator for.
 scales:
   - { name: c_major, root: C, type: major }
+
 patterns:
-  - { name: tune, steps: 4, degree: [1, 2, 3, 4] }
+  - name: tune
+    steps: 4
+    degree: [1, 2, 3, 4]
+
 generators:
   - { name: ghost, kind: sparkler, depth: 3 }
   - { name: climb, kind: drift }
+
 songs:
   - name: song
     scale: c_major
-    tracks: [{ name: lead, generators: [{ name: ghost }] }]
+
+    tracks:
+      - { id: 1, name: lead, generators: [{ name: ghost }] }
+
     scenes:
-      - name: one
-        generators: [{ name: ghost }]
-        clips: [{ track: lead, pattern: tune, generators: [{ name: climb }, { name: ghost }, { name: ghost }] }]
+      - { id: 1, name: one, generators: [{ name: ghost }] }
+
+    clips:
+      - [1, 1, { pattern: tune, generators: [{ name: climb }, { name: ghost }, { name: ghost }] }]

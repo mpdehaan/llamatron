@@ -257,172 +257,160 @@ songs:
     genre: Metal
 
     tracks:
-      - { name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
-      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: hat, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: crash, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: toms, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: toms low, track_type: drum, instrument: { sound_engine: other_track, track: kick } }
-      - { name: guitar 1, instrument: { sound_engine: fluidsynth, gm_sound: 31 } }
-      - { name: guitar 2, instrument: { sound_engine: other_track, track: guitar 1 } }
-      - { name: rhythm, instrument: { sound_engine: fluidsynth, gm_sound: 30 } }
-      - { name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 35 } }
-      - { name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 86 } }
-      - { name: gang, instrument: { sound_engine: fluidsynth, gm_sound: 53 } }
+      - { id: 1, name: kick, track_type: drum, velocity: 85, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: snare, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: hat, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 4, name: crash, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 5, name: toms, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 6, name: toms low, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 7, name: guitar 1, instrument: { sound_engine: fluidsynth, gm_sound: 31 } }
+      - { id: 8, name: guitar 2, instrument: { sound_engine: other_track, track: 7 } }
+      - { id: 9, name: rhythm, instrument: { sound_engine: fluidsynth, gm_sound: 30 } }
+      - { id: 10, name: bass, instrument: { sound_engine: fluidsynth, gm_sound: 35 } }
+      - { id: 11, name: lead, instrument: { sound_engine: fluidsynth, gm_sound: 86 } }
+      - { id: 12, name: gang, instrument: { sound_engine: fluidsynth, gm_sound: 53 } }
 
     scenes:
-      - name: riff
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: toms, pattern: tom high, loop: true }
-          - { track: toms low, pattern: tom low, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-          - { track: bass, pattern: riff bass, loop: true }
-          - { track: guitar 1, pattern: riff, loop: true }
-          - { track: guitar 2, pattern: riff above, loop: true }
-      - name: verse
-        clips:
-          - { track: kick, pattern: kick, repeat: 16 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: toms, pattern: tom high, loop: true }
-          - { track: toms low, pattern: tom low, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }
-          - { track: rhythm, pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }
-          - { track: lead, pattern: verse tune, loop: true }
-      - name: chorus
-        clips:
-          - { track: kick, pattern: kick four, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: ride, loop: true }
-          - { track: toms, pattern: tom high, loop: true }
-          - { track: toms low, pattern: tom low, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 3, 7] } } }
-          - { track: rhythm, pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 3, 7] } } }
-          - { track: crash, pattern: crash, loop: true }
-          - { track: lead, pattern: chorus tune, loop: true }
-          - { track: gang, pattern: gang, loop: true }
-      - name: riff 2
-        clips:
-          - { track: kick, pattern: kick, repeat: 4 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: toms, pattern: tom high, loop: true }
-          - { track: toms low, pattern: tom low, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-          - { track: bass, pattern: riff bass, loop: true }
-          - { track: guitar 1, pattern: riff, loop: true }
-          - { track: guitar 2, pattern: riff above, loop: true }
-      - name: verse 2
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: toms, pattern: tom high, loop: true }
-          - { track: toms low, pattern: tom low, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }
-          - { track: rhythm, pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }
-          - { track: lead, pattern: verse tune, loop: true }
-      - name: chorus 2
-        clips:
-          - { track: kick, pattern: kick four, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: ride, loop: true }
-          - { track: toms, pattern: tom high, loop: true }
-          - { track: toms low, pattern: tom low, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 3, 7] } } }
-          - { track: rhythm, pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 3, 7] } } }
-          - { track: crash, pattern: crash, loop: true }
-          - { track: lead, pattern: chorus tune, loop: true }
-          - { track: gang, pattern: gang, loop: true }
-      - name: twin guitars
-        clips:
-          - { track: kick, pattern: kick, repeat: 16 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: toms, pattern: tom high, loop: true }
-          - { track: toms low, pattern: tom low, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }
-          - { track: rhythm, pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }
-          - { track: guitar 1, pattern: twin, loop: true }
-          - { track: guitar 2, pattern: twin above, loop: true }
-      - name: "solo, first guitar"
-        clips:
-          - { track: kick, pattern: kick four, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: ride, loop: true }
-          - { track: toms, pattern: tom high, loop: true }
-          - { track: toms low, pattern: tom low, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], qualities: [~, ~, ~, M] } } }
-          - { track: rhythm, pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], qualities: [~, ~, ~, M] } } }
-          - { track: crash, pattern: crash, loop: true }
-          - { track: guitar 1, pattern: solo 1, loop: true }
-      - name: "solo, second guitar"
-        clips:
-          - { track: kick, pattern: kick four, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: ride, loop: true }
-          - { track: toms, pattern: tom high, loop: true }
-          - { track: toms low, pattern: tom low, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], qualities: [~, ~, ~, M] } } }
-          - { track: rhythm, pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], qualities: [~, ~, ~, M] } } }
-          - { track: crash, pattern: crash, loop: true }
-          - { track: guitar 2, pattern: solo 2, loop: true }
-      - name: twin guitars 2
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: toms, pattern: tom high, loop: true }
-          - { track: toms low, pattern: tom low, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }
-          - { track: rhythm, pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }
-          - { track: guitar 1, pattern: twin, loop: true }
-          - { track: guitar 2, pattern: twin above, loop: true }
-      - name: chorus 3
-        clips:
-          - { track: kick, pattern: kick four, repeat: 16 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: ride, loop: true }
-          - { track: toms, pattern: tom high, loop: true }
-          - { track: toms low, pattern: tom low, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 3, 7] } } }
-          - { track: rhythm, pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 3, 7] } } }
-          - { track: crash, pattern: crash, loop: true }
-          - { track: lead, pattern: chorus tune, loop: true }
-          - { track: gang, pattern: gang, loop: true }
-      - name: breakdown
-        clips:
-          - { track: kick, pattern: kick four, repeat: 8 }
-          - { track: hat, pattern: hat quarters, loop: true }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: toms, pattern: tom high, loop: true }
-          - { track: toms low, pattern: tom low, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }
-          - { track: rhythm, pattern: mute, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }
-      - name: last chorus
-        clips:
-          - { track: kick, pattern: kick four, repeat: 16 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: ride, loop: true }
-          - { track: toms, pattern: tom high, loop: true }
-          - { track: toms low, pattern: tom low, loop: true }
-          - { track: bass, pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 3, 7] } } }
-          - { track: rhythm, pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 3, 7] } } }
-          - { track: crash, pattern: crash, loop: true }
-          - { track: lead, pattern: chorus tune, loop: true }
-          - { track: gang, pattern: gang, loop: true }
-          - { track: guitar 2, pattern: twin above, loop: true }
-      - name: ending
-        clips:
-          - { track: kick, pattern: kick, repeat: 8 }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: hat, pattern: hat, loop: true }
-          - { track: toms, pattern: tom high, loop: true }
-          - { track: toms low, pattern: tom low, loop: true }
-          - { track: crash, pattern: crash, loop: true }
-          - { track: bass, pattern: riff bass, loop: true }
-          - { track: guitar 1, pattern: riff, loop: true }
-          - { track: guitar 2, pattern: riff above, loop: true }
+      - { id: 1, name: riff }
+      - { id: 2, name: verse }
+      - { id: 3, name: chorus }
+      - { id: 4, name: riff 2 }
+      - { id: 5, name: verse 2 }
+      - { id: 6, name: chorus 2 }
+      - { id: 7, name: twin guitars }
+      - { id: 8, name: "solo, first guitar" }
+      - { id: 9, name: "solo, second guitar" }
+      - { id: 10, name: twin guitars 2 }
+      - { id: 11, name: chorus 3 }
+      - { id: 12, name: breakdown }
+      - { id: 13, name: last chorus }
+      - { id: 14, name: ending }
+
+    clips:
+      - [1, 1, { pattern: kick, repeat: 8 }]
+      - [1, 2, { pattern: snare, loop: true }]
+      - [1, 3, { pattern: hat, loop: true }]
+      - [1, 5, { pattern: tom high, loop: true }]
+      - [1, 6, { pattern: tom low, loop: true }]
+      - [1, 4, { pattern: crash, loop: true }]
+      - [1, 10, { pattern: riff bass, loop: true }]
+      - [1, 7, { pattern: riff, loop: true }]
+      - [1, 8, { pattern: riff above, loop: true }]
+      - [2, 1, { pattern: kick, repeat: 16 }]
+      - [2, 2, { pattern: snare, loop: true }]
+      - [2, 3, { pattern: hat, loop: true }]
+      - [2, 5, { pattern: tom high, loop: true }]
+      - [2, 6, { pattern: tom low, loop: true }]
+      - [2, 10, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [2, 9, { pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [2, 11, { pattern: verse tune, loop: true }]
+      - [3, 1, { pattern: kick four, repeat: 8 }]
+      - [3, 2, { pattern: snare, loop: true }]
+      - [3, 3, { pattern: ride, loop: true }]
+      - [3, 5, { pattern: tom high, loop: true }]
+      - [3, 6, { pattern: tom low, loop: true }]
+      - [3, 10, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 3, 7] } } }]
+      - [3, 9, { pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 3, 7] } } }]
+      - [3, 4, { pattern: crash, loop: true }]
+      - [3, 11, { pattern: chorus tune, loop: true }]
+      - [3, 12, { pattern: gang, loop: true }]
+      - [4, 1, { pattern: kick, repeat: 4 }]
+      - [4, 2, { pattern: snare, loop: true }]
+      - [4, 3, { pattern: hat, loop: true }]
+      - [4, 5, { pattern: tom high, loop: true }]
+      - [4, 6, { pattern: tom low, loop: true }]
+      - [4, 4, { pattern: crash, loop: true }]
+      - [4, 10, { pattern: riff bass, loop: true }]
+      - [4, 7, { pattern: riff, loop: true }]
+      - [4, 8, { pattern: riff above, loop: true }]
+      - [5, 1, { pattern: kick, repeat: 8 }]
+      - [5, 2, { pattern: snare, loop: true }]
+      - [5, 3, { pattern: hat, loop: true }]
+      - [5, 5, { pattern: tom high, loop: true }]
+      - [5, 6, { pattern: tom low, loop: true }]
+      - [5, 10, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [5, 9, { pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [5, 11, { pattern: verse tune, loop: true }]
+      - [6, 1, { pattern: kick four, repeat: 8 }]
+      - [6, 2, { pattern: snare, loop: true }]
+      - [6, 3, { pattern: ride, loop: true }]
+      - [6, 5, { pattern: tom high, loop: true }]
+      - [6, 6, { pattern: tom low, loop: true }]
+      - [6, 10, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 3, 7] } } }]
+      - [6, 9, { pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 3, 7] } } }]
+      - [6, 4, { pattern: crash, loop: true }]
+      - [6, 11, { pattern: chorus tune, loop: true }]
+      - [6, 12, { pattern: gang, loop: true }]
+      - [7, 1, { pattern: kick, repeat: 16 }]
+      - [7, 2, { pattern: snare, loop: true }]
+      - [7, 3, { pattern: hat, loop: true }]
+      - [7, 5, { pattern: tom high, loop: true }]
+      - [7, 6, { pattern: tom low, loop: true }]
+      - [7, 10, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [7, 9, { pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [7, 7, { pattern: twin, loop: true }]
+      - [7, 8, { pattern: twin above, loop: true }]
+      - [8, 1, { pattern: kick four, repeat: 8 }]
+      - [8, 2, { pattern: snare, loop: true }]
+      - [8, 3, { pattern: ride, loop: true }]
+      - [8, 5, { pattern: tom high, loop: true }]
+      - [8, 6, { pattern: tom low, loop: true }]
+      - [8, 10, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], qualities: [~, ~, ~, M] } } }]
+      - [8, 9, { pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], qualities: [~, ~, ~, M] } } }]
+      - [8, 4, { pattern: crash, loop: true }]
+      - [8, 7, { pattern: solo 1, loop: true }]
+      - [9, 1, { pattern: kick four, repeat: 8 }]
+      - [9, 2, { pattern: snare, loop: true }]
+      - [9, 3, { pattern: ride, loop: true }]
+      - [9, 5, { pattern: tom high, loop: true }]
+      - [9, 6, { pattern: tom low, loop: true }]
+      - [9, 10, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], qualities: [~, ~, ~, M] } } }]
+      - [9, 9, { pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 7, 6, 5], qualities: [~, ~, ~, M] } } }]
+      - [9, 4, { pattern: crash, loop: true }]
+      - [9, 8, { pattern: solo 2, loop: true }]
+      - [10, 1, { pattern: kick, repeat: 8 }]
+      - [10, 2, { pattern: snare, loop: true }]
+      - [10, 3, { pattern: hat, loop: true }]
+      - [10, 5, { pattern: tom high, loop: true }]
+      - [10, 6, { pattern: tom low, loop: true }]
+      - [10, 10, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [10, 9, { pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [10, 7, { pattern: twin, loop: true }]
+      - [10, 8, { pattern: twin above, loop: true }]
+      - [11, 1, { pattern: kick four, repeat: 16 }]
+      - [11, 2, { pattern: snare, loop: true }]
+      - [11, 3, { pattern: ride, loop: true }]
+      - [11, 5, { pattern: tom high, loop: true }]
+      - [11, 6, { pattern: tom low, loop: true }]
+      - [11, 10, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 3, 7] } } }]
+      - [11, 9, { pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 3, 7] } } }]
+      - [11, 4, { pattern: crash, loop: true }]
+      - [11, 11, { pattern: chorus tune, loop: true }]
+      - [11, 12, { pattern: gang, loop: true }]
+      - [12, 1, { pattern: kick four, repeat: 8 }]
+      - [12, 3, { pattern: hat quarters, loop: true }]
+      - [12, 2, { pattern: snare, loop: true }]
+      - [12, 5, { pattern: tom high, loop: true }]
+      - [12, 6, { pattern: tom low, loop: true }]
+      - [12, 10, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [12, 9, { pattern: mute, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 1, 6, 7] } } }]
+      - [13, 1, { pattern: kick four, repeat: 16 }]
+      - [13, 2, { pattern: snare, loop: true }]
+      - [13, 3, { pattern: ride, loop: true }]
+      - [13, 5, { pattern: tom high, loop: true }]
+      - [13, 6, { pattern: tom low, loop: true }]
+      - [13, 10, { pattern: bass, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 3, 7] } } }]
+      - [13, 9, { pattern: chords, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 3, 7] } } }]
+      - [13, 4, { pattern: crash, loop: true }]
+      - [13, 11, { pattern: chorus tune, loop: true }]
+      - [13, 12, { pattern: gang, loop: true }]
+      - [13, 8, { pattern: twin above, loop: true }]
+      - [14, 1, { pattern: kick, repeat: 8 }]
+      - [14, 2, { pattern: snare, loop: true }]
+      - [14, 3, { pattern: hat, loop: true }]
+      - [14, 5, { pattern: tom high, loop: true }]
+      - [14, 6, { pattern: tom low, loop: true }]
+      - [14, 4, { pattern: crash, loop: true }]
+      - [14, 10, { pattern: riff bass, loop: true }]
+      - [14, 7, { pattern: riff, loop: true }]
+      - [14, 8, { pattern: riff above, loop: true }]

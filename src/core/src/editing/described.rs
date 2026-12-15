@@ -16,7 +16,9 @@ use crate::editing::format::Format;
 use crate::editing::inherited::{InheritedFrom, InheritedValue};
 use crate::editing::kind::{TakesEveryValue, ValueKind};
 use crate::editing::kinds::whole_list::NumberList;
-use crate::editing::picker::{EmptyPicker, EndBehavior, PickerPage, PickerText, ResetChoice};
+use crate::editing::picker::{
+    EmptyPicker, EndBehavior, PickerOrder, PickerPage, PickerText, ResetChoice,
+};
 use crate::editing::plain::PlainValue;
 use crate::editing::refused::Refused;
 use crate::editing::row::{CellLine, Readout};
@@ -148,8 +150,6 @@ pub struct ObjectSetting<O, C = ()> {
     pub(crate) locked: Option<LockRule<O, C>>,
     /// The text the row shows in place of a value the object leaves out; None where it shows what it then plays.
     pub(crate) unset_text: Option<UnsetText<O, C>>,
-    /// The names a name may not take where the object stands; None for a row that is no name.
-    pub(crate) names_taken: Option<fn(&O, &C) -> Vec<String>>,
     /// The most characters a typed text takes; None for no limit of its own.
     pub(crate) longest: Option<usize>,
     /// The choices that cannot be taken where the object stands, such as an engine with no channel left; None where
@@ -206,7 +206,6 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
             range: None,
             locked: None,
             unset_text: None,
-            names_taken: None,
             longest: setting.kind().longest(),
             unavailable: None,
             can_clear: true,
@@ -344,6 +343,14 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
         ObjectSetting { picker: PickerText { ends: EndBehavior::Wrap, ..self.picker }, ..self }
     }
 
+    /// The entry, its picker listing its choices in the order offered rather than by name.
+    pub fn in_offered_order(self) -> ObjectSetting<O, C> {
+        ObjectSetting {
+            picker: PickerText { order: PickerOrder::AsOffered, ..self.picker },
+            ..self
+        }
+    }
+
     /// The entry, offering choices that depend on where the object stands, such as the scales of its set.
     pub fn offering(self, choices: fn(&O, &C) -> Vec<LabeledChoice>) -> ObjectSetting<O, C> {
         ObjectSetting { offering: Some(choices), ..self }
@@ -365,11 +372,6 @@ impl<O: HasSettings, C> ObjectSetting<O, C> {
     /// of several patterns playing each pattern's own direction.
     pub fn unset_label(self, text: UnsetText<O, C>) -> ObjectSetting<O, C> {
         ObjectSetting { unset_text: Some(text), ..self }
-    }
-
-    /// The entry, a name that may not be one of the names the object gives where it stands, such as another scene's.
-    pub fn named_apart_from(self, names: fn(&O, &C) -> Vec<String>) -> ObjectSetting<O, C> {
-        ObjectSetting { names_taken: Some(names), ..self }
     }
 
     /// The entry, naming the choices that cannot be taken where the object stands, which a page draws dim and steps

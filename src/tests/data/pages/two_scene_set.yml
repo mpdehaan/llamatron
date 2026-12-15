@@ -1,4 +1,8 @@
 songs:
   - name: song
-    tracks: [{ name: lead }]
-    scenes: [{ name: intro }, { name: verse }]
+    tracks:
+      - { id: 1, name: lead }
+
+    scenes:
+      - { id: 1, name: intro }
+      - { id: 2, name: verse }

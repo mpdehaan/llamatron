@@ -613,105 +613,69 @@ songs:
     genre: Ragtime
 
     tracks:
-      - { name: up a, cc: [7, ~, ~, ~], instrument: { sound_engine: fluidsynth, gm_sound: 1 } }
-      - { name: up b, instrument: { sound_engine: other_track, track: up a } }
-      - { name: down, cc: [7, ~, ~, ~], instrument: { sound_engine: other_track, track: up a } }
+      - { id: 1, name: up a, cc: [7, ~, ~, ~], instrument: { sound_engine: fluidsynth, gm_sound: 1 } }
+      - { id: 2, name: up b, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: down, cc: [7, ~, ~, ~], instrument: { sound_engine: other_track, track: 1 } }
 
     scenes:
-      - name: "S01 A, bars 1-8"
-        scale: S01_C_major
-        clips:
-          - { track: up a, name: "S01:a1,a2", patterns: [a1, a2] }
-          - { track: down, name: "S01:a3,a4", patterns: [a3, a4] }
-      - name: "S02 B, bars 9-16"
-        scale: S01_C_major
-        clips:
-          - { track: up a, name: "S02:b1,b2", patterns: [b1, b2] }
-          - { track: down, name: "S02:b3,b4", patterns: [b3, b4] }
-      - name: "S03 C, bars 17-24"
-        scale: S01_C_major
-        clips:
-          - { track: up a, name: "S03:c1,c2,a2", patterns: [c1, c2, a2] }
-          - { track: down, name: "S03:c3,c4,a4", patterns: [c3, c4, a4] }
-      - name: "S04 B, bars 25-32"
-        scale: S01_C_major
-        clips:
-          - { track: up a, name: "S04:b1,b2", patterns: [b1, b2] }
-          - { track: down, name: "S04:b3,b4", patterns: [b3, b4] }
-      - name: "S05 D, bars 33-40"
-        scale: S01_C_major
-        clips:
-          - { track: up a, name: "S05:c1,d1,d2", patterns: [c1, d1, d2] }
-          - { track: down, name: "S05:d3,d4", patterns: [d3, d4] }
-      - name: "S06 E, bars 41-48"
-        scale: S01_C_major
-        clips:
-          - { track: up a, name: "S06:e1,e2", patterns: [e1, e2] }
-          - { track: down, name: "S06:e3,e4", patterns: [e3, e4] }
-      - name: "S07 F, bars 49-56"
-        scale: S01_C_major
-        clips:
-          - { track: up a, name: "S07:f1,f2,d2", patterns: [f1, f2, d2] }
-          - { track: down, name: "S07:f3,f4,d4", patterns: [f3, f4, d4] }
-      - name: "S08 E, bars 57-64"
-        scale: S01_C_major
-        clips:
-          - { track: up a, name: "S08:e1,e2", patterns: [e1, e2] }
-          - { track: down, name: "S08:e3,e4", patterns: [e3, e4] }
-      - name: "S09 G, bars 65-72"
-        scale: S01_C_major
-        clips:
-          - { track: up a, name: "S09:f1,g1,g2", patterns: [f1, g1, g2] }
-          - { track: down, name: "S09:f3,g3,a4", patterns: [f3, g3, a4] }
-      - name: "S10 B, bars 73-80"
-        scale: S01_C_major
-        clips:
-          - { track: up a, name: "S10:b1,b2", patterns: [b1, b2] }
-          - { track: down, name: "S10:b3,b4", patterns: [b3, b4] }
-      - name: "S11 H, bars 81-84"
-        scale: S01_C_major
-        clips:
-          - { track: up a, name: "S11:c1,h1", patterns: [c1, h1] }
-          - { track: down, name: "S11:d3", pattern: d3 }
-      - name: "S12 I, bars 85-92"
-        scale: S12_F_major
-        clips:
-          - { track: up a, name: "S12:i1,i2,i3", patterns: [i1, i2, i3] }
-          - { track: down, name: "S12:i4,i5", patterns: [i4, i5] }
-      - name: "S13 J, bars 93-100"
-        scale: S12_F_major
-        clips:
-          - { track: up a, name: "S13:i1,i2,j1", patterns: [i1, i2, j1] }
-          - { track: up b, name: "S13:j2,j3", patterns: [j2, j3] }
-          - { track: down, name: "S13:j4,j5,j6", patterns: [j4, j5, j6] }
-      - name: "S14 I', bars 101-116"
-        scale: S12_F_major
-        clips:
-          - { track: up a, name: "S14:i'1,i2,i3,i1,i2,i'2", patterns: ["i'1", i2, i3, i1, i2, "i'2"] }
-          - { track: up b, name: "S14:j2,j2,j2,j3", patterns: [j2, j2, j2, j3] }
-          - { track: down, name: "S14:j4,i'3,j4,j5,i'4", patterns: [j4, "i'3", j4, j5, "i'4"] }
-      - name: "S15 K, bars 117-124"
-        scale: S15_C_major
-        clips:
-          - { track: up a, name: "S15:f1,k1,k2", patterns: [f1, k1, k2] }
-          - { track: down, name: "S15:k3,k4", patterns: [k3, k4] }
-      - name: "S16 L, bars 125-132"
-        scale: S15_C_major
-        clips:
-          - { track: up a, name: "S16:l1,k2", patterns: [l1, k2] }
-          - { track: down, name: "S16:l2,k4", patterns: [l2, k4] }
-      - name: "S17 M, bars 133-140"
-        scale: S15_C_major
-        clips:
-          - { track: up a, name: "S17:m1,m2,k2", patterns: [m1, m2, k2] }
-          - { track: down, name: "S17:m3,m4,k4", patterns: [m3, m4, k4] }
-      - name: "S18 L, bars 141-148"
-        scale: S15_C_major
-        clips:
-          - { track: up a, name: "S18:l1,k2", patterns: [l1, k2] }
-          - { track: down, name: "S18:l2,k4", patterns: [l2, k4] }
-      - name: "S19 N, bars 149-152"
-        scale: S15_C_major
-        clips:
-          - { track: up a, name: "S19:m1,k1", patterns: [m1, k1] }
-          - { track: down, name: "S19:m3,n1", patterns: [m3, n1] }
+      - { id: 1, name: "S01 A, bars 1-8", scale: S01_C_major }
+      - { id: 2, name: "S02 B, bars 9-16", scale: S01_C_major }
+      - { id: 3, name: "S03 C, bars 17-24", scale: S01_C_major }
+      - { id: 4, name: "S04 B, bars 25-32", scale: S01_C_major }
+      - { id: 5, name: "S05 D, bars 33-40", scale: S01_C_major }
+      - { id: 6, name: "S06 E, bars 41-48", scale: S01_C_major }
+      - { id: 7, name: "S07 F, bars 49-56", scale: S01_C_major }
+      - { id: 8, name: "S08 E, bars 57-64", scale: S01_C_major }
+      - { id: 9, name: "S09 G, bars 65-72", scale: S01_C_major }
+      - { id: 10, name: "S10 B, bars 73-80", scale: S01_C_major }
+      - { id: 11, name: "S11 H, bars 81-84", scale: S01_C_major }
+      - { id: 12, name: "S12 I, bars 85-92", scale: S12_F_major }
+      - { id: 13, name: "S13 J, bars 93-100", scale: S12_F_major }
+      - { id: 14, name: "S14 I', bars 101-116", scale: S12_F_major }
+      - { id: 15, name: "S15 K, bars 117-124", scale: S15_C_major }
+      - { id: 16, name: "S16 L, bars 125-132", scale: S15_C_major }
+      - { id: 17, name: "S17 M, bars 133-140", scale: S15_C_major }
+      - { id: 18, name: "S18 L, bars 141-148", scale: S15_C_major }
+      - { id: 19, name: "S19 N, bars 149-152", scale: S15_C_major }
+
+    clips:
+      - [1, 1, { name: "S01:a1,a2", patterns: [a1, a2] }]
+      - [1, 3, { name: "S01:a3,a4", patterns: [a3, a4] }]
+      - [2, 1, { name: "S02:b1,b2", patterns: [b1, b2] }]
+      - [2, 3, { name: "S02:b3,b4", patterns: [b3, b4] }]
+      - [3, 1, { name: "S03:c1,c2,a2", patterns: [c1, c2, a2] }]
+      - [3, 3, { name: "S03:c3,c4,a4", patterns: [c3, c4, a4] }]
+      - [4, 1, { name: "S04:b1,b2", patterns: [b1, b2] }]
+      - [4, 3, { name: "S04:b3,b4", patterns: [b3, b4] }]
+      - [5, 1, { name: "S05:c1,d1,d2", patterns: [c1, d1, d2] }]
+      - [5, 3, { name: "S05:d3,d4", patterns: [d3, d4] }]
+      - [6, 1, { name: "S06:e1,e2", patterns: [e1, e2] }]
+      - [6, 3, { name: "S06:e3,e4", patterns: [e3, e4] }]
+      - [7, 1, { name: "S07:f1,f2,d2", patterns: [f1, f2, d2] }]
+      - [7, 3, { name: "S07:f3,f4,d4", patterns: [f3, f4, d4] }]
+      - [8, 1, { name: "S08:e1,e2", patterns: [e1, e2] }]
+      - [8, 3, { name: "S08:e3,e4", patterns: [e3, e4] }]
+      - [9, 1, { name: "S09:f1,g1,g2", patterns: [f1, g1, g2] }]
+      - [9, 3, { name: "S09:f3,g3,a4", patterns: [f3, g3, a4] }]
+      - [10, 1, { name: "S10:b1,b2", patterns: [b1, b2] }]
+      - [10, 3, { name: "S10:b3,b4", patterns: [b3, b4] }]
+      - [11, 1, { name: "S11:c1,h1", patterns: [c1, h1] }]
+      - [11, 3, { name: "S11:d3", pattern: d3 }]
+      - [12, 1, { name: "S12:i1,i2,i3", patterns: [i1, i2, i3] }]
+      - [12, 3, { name: "S12:i4,i5", patterns: [i4, i5] }]
+      - [13, 1, { name: "S13:i1,i2,j1", patterns: [i1, i2, j1] }]
+      - [13, 2, { name: "S13:j2,j3", patterns: [j2, j3] }]
+      - [13, 3, { name: "S13:j4,j5,j6", patterns: [j4, j5, j6] }]
+      - [14, 1, { name: "S14:i'1,i2,i3,i1,i2,i'2", patterns: ["i'1", i2, i3, i1, i2, "i'2"] }]
+      - [14, 2, { name: "S14:j2,j2,j2,j3", patterns: [j2, j2, j2, j3] }]
+      - [14, 3, { name: "S14:j4,i'3,j4,j5,i'4", patterns: [j4, "i'3", j4, j5, "i'4"] }]
+      - [15, 1, { name: "S15:f1,k1,k2", patterns: [f1, k1, k2] }]
+      - [15, 3, { name: "S15:k3,k4", patterns: [k3, k4] }]
+      - [16, 1, { name: "S16:l1,k2", patterns: [l1, k2] }]
+      - [16, 3, { name: "S16:l2,k4", patterns: [l2, k4] }]
+      - [17, 1, { name: "S17:m1,m2,k2", patterns: [m1, m2, k2] }]
+      - [17, 3, { name: "S17:m3,m4,k4", patterns: [m3, m4, k4] }]
+      - [18, 1, { name: "S18:l1,k2", patterns: [l1, k2] }]
+      - [18, 3, { name: "S18:l2,k4", patterns: [l2, k4] }]
+      - [19, 1, { name: "S19:m1,k1", patterns: [m1, k1] }]
+      - [19, 3, { name: "S19:m3,n1", patterns: [m3, n1] }]

@@ -2,7 +2,9 @@
 songs:
   - name: song
     tracks:
-      - { name: lead, instrument: { sound_engine: fluidsynth } }
-      - { name: echo track, instrument: { sound_engine: other_track, track: lead } }
-      - { name: answer track, instrument: { sound_engine: other_track, track: echo track } }
-    scenes: [{ name: one }]
+      - { id: 1, name: lead, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: echo track, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: answer track, instrument: { sound_engine: other_track, track: 2 } }
+
+    scenes:
+      - { id: 1, name: one }

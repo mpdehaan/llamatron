@@ -73,7 +73,10 @@ fn the_lead_plays_its_own_pattern_in_the_last_chorus() {
             continue;
         };
         let song = made.song();
-        let Some(clip) = song.scenes()[place].clip_slot(MSG_WIZARD_LEAD_TRACK) else {
+        let Some(lead) = made.track(MSG_WIZARD_LEAD_TRACK) else {
+            continue;
+        };
+        let Some(clip) = song.scenes()[place].clip_slot(lead) else {
             continue;
         };
         let pattern = clip.first_pattern_name();
@@ -82,7 +85,7 @@ fn the_lead_plays_its_own_pattern_in_the_last_chorus() {
             .iter()
             .enumerate()
             .filter(|(other, _)| *other != place)
-            .filter_map(|(_, scene)| scene.clip_slot(MSG_WIZARD_LEAD_TRACK))
+            .filter_map(|(_, scene)| scene.clip_slot(lead))
             .any(|other| other.first_pattern_name() == pattern);
         assert!(!shared_elsewhere, "seed {seed}: {pattern}");
     }

@@ -62,33 +62,26 @@ songs:
     genre: Folk
 
     tracks:
-      - { name: gifts, instrument: { sound_engine: fluidsynth, gm_sound: 74 } }
+      - { id: 1, name: gifts, instrument: { sound_engine: fluidsynth, gm_sound: 74 } }
 
     scenes:
-      - name: Tune
-        clips:
-          - { track: gifts, pattern: tune }
-      - name: "Tune: octave sparkle"
-        clips:
-          - { track: gifts, pattern: tune, generators: [{ name: octave_sparkle }] }
-      - name: "Tune: trill in thirds"
-        clips:
-          - { track: gifts, pattern: tune, generators: [{ name: trill_in_thirds }] }
-      - name: "Tune: doubled"
-        clips:
-          - { track: gifts, pattern: tune_doubled }
-      - name: "Tune: shred up"
-        clips:
-          - { track: gifts, pattern: tune, generators: [{ name: shred_up }] }
-      - name: "Triads: tune in triads"
-        clips:
-          - { track: gifts, pattern: tune_in_triads }
-      - name: "Triads: arpeggiated"
-        clips:
-          - { track: gifts, pattern: tune_in_triads, generators: [{ name: triad_up }] }
-      - name: "Triads: two octaves"
-        clips:
-          - { track: gifts, pattern: tune_in_triads, generators: [{ name: triad_wide }] }
-      - name: "Tune: reprise"
-        clips:
-          - { track: gifts, pattern: tune }
+      - { id: 1, name: Tune }
+      - { id: 2, name: "Tune: octave sparkle" }
+      - { id: 3, name: "Tune: trill in thirds" }
+      - { id: 4, name: "Tune: doubled" }
+      - { id: 5, name: "Tune: shred up" }
+      - { id: 6, name: "Triads: tune in triads" }
+      - { id: 7, name: "Triads: arpeggiated" }
+      - { id: 8, name: "Triads: two octaves" }
+      - { id: 9, name: "Tune: reprise" }
+
+    clips:
+      - [1, 1, { pattern: tune }]
+      - [2, 1, { pattern: tune, generators: [{ name: octave_sparkle }] }]
+      - [3, 1, { pattern: tune, generators: [{ name: trill_in_thirds }] }]
+      - [4, 1, { pattern: tune_doubled }]
+      - [5, 1, { pattern: tune, generators: [{ name: shred_up }] }]
+      - [6, 1, { pattern: tune_in_triads }]
+      - [7, 1, { pattern: tune_in_triads, generators: [{ name: triad_up }] }]
+      - [8, 1, { pattern: tune_in_triads, generators: [{ name: triad_wide }] }]
+      - [9, 1, { pattern: tune }]

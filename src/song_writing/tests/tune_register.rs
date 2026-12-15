@@ -33,7 +33,8 @@ fn the_tune_sounds_in_a_singers_register() {
             let made = MadeSong::of(subgenre, seed);
             let peak = peak_midi(&made.chart);
             assert!(peak <= PEAK_HIGHEST, "{}, seed {seed}: peak {peak}", subgenre.name);
-            let tune = made.song().track(MSG_WIZARD_TUNE_TRACK);
+            let song = made.song();
+            let tune = made.track(MSG_WIZARD_TUNE_TRACK).and_then(|id| song.track(id));
             let transpose = tune.and_then(|tune| tune.own(&track::TRANSPOSE));
             assert_eq!(transpose, None, "{}, seed {seed}", subgenre.name);
         }

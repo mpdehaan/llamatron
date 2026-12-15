@@ -170,71 +170,58 @@ songs:
     genre: Soundtrack
 
     tracks:
-      - { name: cymbal, track_type: drum, instrument: { sound_engine: fluidsynth } }
-      - { name: snare, track_type: drum, instrument: { sound_engine: other_track, track: cymbal } }
-      - { name: basses, instrument: { sound_engine: fluidsynth, gm_sound: 44 } }
-      - { name: cellos, instrument: { sound_engine: fluidsynth, gm_sound: 43 } }
-      - { name: tuba, instrument: { sound_engine: fluidsynth, gm_sound: 59 } }
-      - { name: timpani, instrument: { sound_engine: fluidsynth, gm_sound: 48 } }
-      - { name: horns, instrument: { sound_engine: fluidsynth, gm_sound: 61 } }
-      - { name: strings, instrument: { sound_engine: fluidsynth, gm_sound: 49 } }
-      - { name: harp, instrument: { sound_engine: fluidsynth, gm_sound: 47 } }
-      - { name: flute, instrument: { sound_engine: fluidsynth, gm_sound: 74 } }
+      - { id: 1, name: cymbal, track_type: drum, instrument: { sound_engine: fluidsynth } }
+      - { id: 2, name: snare, track_type: drum, instrument: { sound_engine: other_track, track: 1 } }
+      - { id: 3, name: basses, instrument: { sound_engine: fluidsynth, gm_sound: 44 } }
+      - { id: 4, name: cellos, instrument: { sound_engine: fluidsynth, gm_sound: 43 } }
+      - { id: 5, name: tuba, instrument: { sound_engine: fluidsynth, gm_sound: 59 } }
+      - { id: 6, name: timpani, instrument: { sound_engine: fluidsynth, gm_sound: 48 } }
+      - { id: 7, name: horns, instrument: { sound_engine: fluidsynth, gm_sound: 61 } }
+      - { id: 8, name: strings, instrument: { sound_engine: fluidsynth, gm_sound: 49 } }
+      - { id: 9, name: harp, instrument: { sound_engine: fluidsynth, gm_sound: 47 } }
+      - { id: 10, name: flute, instrument: { sound_engine: fluidsynth, gm_sound: 74 } }
 
     scenes:
-      - name: lurking
-        tempo: 47
-        clips:
-          - { track: basses, pattern: cell slow, repeat: 2 }
-      - name: nearer
-        tempo: 60
-        clips:
-          - { track: basses, pattern: cell, repeat: 8 }
-          - { track: cellos, pattern: cell slow, loop: true }
-      - name: approach
-        tempo: 80
-        clips:
-          - { track: basses, pattern: cell, repeat: 8 }
-          - { track: cellos, pattern: cell, loop: true }
-          - { track: tuba, pattern: tuba tune, loop: true }
-          - { track: timpani, pattern: timpani, loop: true }
-      - name: attack
-        clips:
-          - { track: basses, pattern: cell fast, repeat: 16 }
-          - { track: cellos, pattern: cell fast high, loop: true }
-          - { track: horns, pattern: horn call, loop: true }
-          - { track: timpani, pattern: timpani, loop: true }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: cymbal, pattern: cymbal, loop: true }
-      - name: chase
-        clips:
-          - { track: basses, pattern: cell fast, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 4, 5], qualities: [~, ~, ~, M] } } }
-          - { track: strings, pattern: stab, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 4, 5], qualities: [~, ~, ~, M] } } }
-          - { track: horns, pattern: chase tune, loop: true }
-          - { track: timpani, pattern: timpani, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 4, 5], qualities: [~, ~, ~, M] } } }
-          - { track: snare, pattern: snare, loop: true }
-      - name: calm
-        tempo: 53
-        clips:
-          - { track: strings, pattern: held high, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [3, 7, 6, 3] } } }
-          - { track: harp, pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [3, 7, 6, 3] }, arp: { enabled: true, step: 1/8, order: up, octave_range: 2 } } }
-          - { track: flute, pattern: calm tune, loop: true }
-      - name: lurking again
-        tempo: 47
-        clips:
-          - { track: basses, pattern: cell slow, repeat: 2 }
-          - { track: tuba, pattern: tuba tune, loop: true }
-      - name: last attack
-        clips:
-          - { track: basses, pattern: cell fast, repeat: 8 }
-          - { track: cellos, pattern: cell fast high, loop: true }
-          - { track: horns, pattern: horn call, loop: true }
-          - { track: timpani, pattern: timpani, loop: true }
-          - { track: snare, pattern: snare, loop: true }
-          - { track: cymbal, pattern: cymbal, loop: true }
-          - { track: strings, pattern: stab, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 4, 5], qualities: [~, ~, ~, M] } } }
-      - name: ending
-        tempo: 47
-        clips:
-          - { track: basses, pattern: cell slow, loop: true }
-          - { track: cymbal, pattern: cymbal }
+      - { id: 1, name: lurking, tempo: 47 }
+      - { id: 2, name: nearer, tempo: 60 }
+      - { id: 3, name: approach, tempo: 80 }
+      - { id: 4, name: attack }
+      - { id: 5, name: chase }
+      - { id: 6, name: calm, tempo: 53 }
+      - { id: 7, name: lurking again, tempo: 47 }
+      - { id: 8, name: last attack }
+      - { id: 9, name: ending, tempo: 47 }
+
+    clips:
+      - [1, 3, { pattern: cell slow, repeat: 2 }]
+      - [2, 3, { pattern: cell, repeat: 8 }]
+      - [2, 4, { pattern: cell slow, loop: true }]
+      - [3, 3, { pattern: cell, repeat: 8 }]
+      - [3, 4, { pattern: cell, loop: true }]
+      - [3, 5, { pattern: tuba tune, loop: true }]
+      - [3, 6, { pattern: timpani, loop: true }]
+      - [4, 3, { pattern: cell fast, repeat: 16 }]
+      - [4, 4, { pattern: cell fast high, loop: true }]
+      - [4, 7, { pattern: horn call, loop: true }]
+      - [4, 6, { pattern: timpani, loop: true }]
+      - [4, 2, { pattern: snare, loop: true }]
+      - [4, 1, { pattern: cymbal, loop: true }]
+      - [5, 3, { pattern: cell fast, repeat: 16, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 4, 5], qualities: [~, ~, ~, M] } } }]
+      - [5, 8, { pattern: stab, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 4, 5], qualities: [~, ~, ~, M] } } }]
+      - [5, 7, { pattern: chase tune, loop: true }]
+      - [5, 6, { pattern: timpani, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 4, 5], qualities: [~, ~, ~, M] } } }]
+      - [5, 2, { pattern: snare, loop: true }]
+      - [6, 8, { pattern: held high, repeat: 8, built_in: { chords: { enabled: true, mode: progression, chords: [3, 7, 6, 3] } } }]
+      - [6, 9, { pattern: held, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [3, 7, 6, 3] }, arp: { enabled: true, step: 1/8, order: up, octave_range: 2 } } }]
+      - [6, 10, { pattern: calm tune, loop: true }]
+      - [7, 3, { pattern: cell slow, repeat: 2 }]
+      - [7, 5, { pattern: tuba tune, loop: true }]
+      - [8, 3, { pattern: cell fast, repeat: 8 }]
+      - [8, 4, { pattern: cell fast high, loop: true }]
+      - [8, 7, { pattern: horn call, loop: true }]
+      - [8, 6, { pattern: timpani, loop: true }]
+      - [8, 2, { pattern: snare, loop: true }]
+      - [8, 1, { pattern: cymbal, loop: true }]
+      - [8, 8, { pattern: stab, loop: true, built_in: { chords: { enabled: true, mode: progression, chords: [1, 6, 4, 5], qualities: [~, ~, ~, M] } } }]
+      - [9, 3, { pattern: cell slow, loop: true }]
+      - [9, 1, { pattern: cymbal }]
