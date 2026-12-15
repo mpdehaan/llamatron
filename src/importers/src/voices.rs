@@ -10,8 +10,8 @@ use std::collections::BTreeMap;
 
 use llamatron_math::Rational;
 use llamatron_midi::MIDDLE_C;
+use llamatron_model::objects::pattern::rows::MAX_GATE;
 use llamatron_model::objects::track::settings::CC_LANES;
-use llamatron_model::schema::tables::pattern_rows::MAX_GATE;
 use llamatron_strings::named;
 use llamatron_strings::text::{fill, importing};
 use llamatron_strings::utils::pairs::push_onto;

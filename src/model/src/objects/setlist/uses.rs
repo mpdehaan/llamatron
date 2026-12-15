@@ -12,7 +12,7 @@ use llamatron_strings::{messages, named, names};
 use super::Setlist;
 use crate::file::constants::file_format::SetSectionWords;
 use crate::objects::clip::{self, ClipSlot};
-use crate::objects::groove_choice::GrooveChoice;
+use crate::objects::groove::choice::GrooveChoice;
 use crate::objects::rename::step_kind;
 use crate::objects::scene::{self, Scene};
 use crate::objects::song::{self, Song};

@@ -8,7 +8,7 @@
 //! ballad leads into some choruses with a beat of silence, the kick and the snare resting on the last beat.
 
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::schema::tables::constants::genres::{
+use llamatron_model::objects::song::constants::genres::{
     ARENA_ROCK, BLUES, BRITISH_INVASION, DISCO, FUNK, FUNK_GENRE, ROCK, ROCK_BALLAD, SHUFFLE,
 };
 use llamatron_song_writing::chart::{Section, SectionKind};

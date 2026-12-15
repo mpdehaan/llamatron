@@ -6,7 +6,7 @@
 //! again; and a section of a form holds its kind and bars.
 
 use llamatron_core::editing::setting::SettingId;
-use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, ROCK};
+use llamatron_model::objects::song::constants::genres::{ARENA_ROCK, ROCK};
 
 use super::*;
 use crate::chart::Chart;

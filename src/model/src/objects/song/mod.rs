@@ -5,7 +5,10 @@
 //! (`song.get(&TEMPO)`), its draws and tracks by name, and its scenes in order (each scene in `scene.rs`), each scene's
 //! clips by track.
 
+pub mod constants;
 pub mod draw_settings;
+#[rustfmt::skip]
+pub(crate) mod genres;
 mod grabs;
 pub mod settings;
 #[cfg(test)]
@@ -36,6 +39,7 @@ use crate::objects::clip::ClipSlot;
 use crate::objects::fluidsynth_tracks::MOST_FLUIDSYNTH_TRACKS;
 use crate::objects::fracturing::PatternCopies;
 use crate::objects::generators::known_settings;
+use crate::objects::generators::registry::GENERATOR_REGISTRY;
 use crate::objects::instrument::{Instrument, ACCENT, DEFAULT_VELOCITY, SOUND_ENGINE, TRACK};
 use crate::objects::named_list::sort_named;
 use crate::objects::rename::{rename_named, Rename};
@@ -44,10 +48,9 @@ use crate::objects::song::draw_settings::{
     draw_layout, CONDITIONS_REDRAW, DIRECTION, HIGHEST, LOWEST, MAX_DRAW_SLOTS, MIN_DRAW_SLOTS,
     SLOTS, STARTING_SLOTS,
 };
+use crate::objects::song::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES};
 use crate::objects::track::{self, Track};
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
-use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
-use crate::schema::tables::genres::{GENRES, MASHUP, MASHUP_SUFFIX, SUBGENRES};
 use crate::schema::validation::KnownNames;
 use crate::values::note;
 

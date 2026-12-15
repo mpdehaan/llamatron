@@ -27,10 +27,10 @@ use super::Song;
 use crate::file::constants::file_format::{GrooveWords, SetSectionWords, SongWords};
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::choices::live_responsiveness::{LiveResponsiveness, LIVE_RESPONSIVENESS_NAMES};
-pub use crate::objects::pattern_settings::{ENTRY_SIZE, TIME_SIGNATURE};
+pub use crate::objects::pattern::settings::{ENTRY_SIZE, TIME_SIGNATURE};
 use crate::objects::row_choices::{groove_choices, in_name_order, plain_choices, scale_choices};
 use crate::objects::setlist::Setlist;
-use crate::schema::tables::genres::{GENRES, SUBGENRES};
+use crate::objects::song::genres::{GENRES, SUBGENRES};
 use crate::schema::validation::{
     as_value_of, check_number, refused_unless, Blank, KnownNames, Lookup,
 };

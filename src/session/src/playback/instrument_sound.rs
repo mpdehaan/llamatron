@@ -6,8 +6,8 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::objects::instrument::previews::PreviewKind;
 use llamatron_model::objects::instrument::{Instrument, SOUND};
-use llamatron_model::objects::instrument_previews::PreviewKind;
 use llamatron_synthesis::constants::spec::OSCILLATORS;
 use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::sound::SynthSound;

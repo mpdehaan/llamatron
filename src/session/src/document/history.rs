@@ -11,9 +11,9 @@ use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::generators::constants::generators;
+use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
 use llamatron_model::objects::setlist::{self, Setlist};
 use llamatron_model::objects::song::{self, Song};
-use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::messages;
 use llamatron_strings::utils::pairs::lookup;
 

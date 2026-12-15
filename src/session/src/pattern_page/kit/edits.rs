@@ -4,8 +4,8 @@
 //! What a key does on a kit's grid, for every front end: the hit of the voice and the step under the cursor put or
 //! taken away, its number in the lane the cursor steps stepped or typed, its accent flipped, and its chance cleared.
 
-use llamatron_model::objects::instrument_owner::InstrumentOwner;
-use llamatron_model::objects::kit_hits::KitHit;
+use llamatron_model::objects::instrument::owner::InstrumentOwner;
+use llamatron_model::objects::pattern::kit_hits::KitHit;
 use llamatron_strings::errors;
 
 use crate::document::listened_instrument::ListenInstrument;

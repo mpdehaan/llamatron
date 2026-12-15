@@ -10,7 +10,7 @@ use llamatron_model::file::constants::file_format::{
     PatternRowWords, ACCIDENTALS, BASS_NOTES, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
     DRAW_VELOCITY_ROWS, OMITTED_ROLES, STATEMENT_ROWS,
 };
-use llamatron_model::objects::kit_hits::KitHit;
+use llamatron_model::objects::pattern::kit_hits::KitHit;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track::settings::CC_LANES;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};

@@ -24,7 +24,7 @@ use llamatron_model::objects::generators::GeneratorSettings;
 use llamatron_model::objects::instrument::SOUND;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, ROCK};
+use llamatron_model::objects::song::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_song_writing::chart::{Chart, SectionKind};
 use llamatron_song_writing::choices::WizardChoices;

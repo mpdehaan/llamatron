@@ -6,7 +6,7 @@
 //! in many songs; and a style whose chorus is mostly long notes writes hooks of longer notes than one whose chorus has
 //! none.
 
-use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, BUBBLEGUM, POP, PUNK, ROCK};
+use llamatron_model::objects::song::constants::genres::{ARENA_ROCK, BUBBLEGUM, POP, PUNK, ROCK};
 use llamatron_music_theory::tune::{eighths, TuneNote};
 use llamatron_song_writing::chart::{Chart, SectionKind};
 use llamatron_song_writing::choices::WizardChoices;

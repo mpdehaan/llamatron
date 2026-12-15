@@ -10,10 +10,10 @@
 use llamatron_core::editing::described::HasSettings;
 use llamatron_math::Rational;
 use llamatron_model::objects::clip::PATTERNS;
-use llamatron_model::objects::named::CELLS;
+use llamatron_model::objects::groove::CELLS;
 use llamatron_model::objects::pattern::{Pattern, STEP_SIZE};
 use llamatron_model::objects::song;
-use llamatron_model::schema::tables::constants::genres::{
+use llamatron_model::objects::song::constants::genres::{
     ARENA_ROCK, BLUES, FUNK, FUNK_GENRE, NEW_ORLEANS, ROCK, ROCK_AND_ROLL, SHUFFLE,
 };
 use llamatron_song_writing::genres::presets_of;

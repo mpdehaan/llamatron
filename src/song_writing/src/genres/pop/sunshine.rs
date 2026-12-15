@@ -9,7 +9,7 @@
 
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
 use llamatron_model::objects::choices::musician::BandPlayer;
-use llamatron_model::schema::tables::constants::genres::{POP, SUNSHINE};
+use llamatron_model::objects::song::constants::genres::{POP, SUNSHINE};
 use llamatron_music_theory::numeral::{KeyScale, V};
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_LEAD_TRACK, MSG_WIZARD_ORGAN_TRACK,

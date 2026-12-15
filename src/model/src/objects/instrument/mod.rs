@@ -5,6 +5,13 @@
 //! `instrument.set(&CHANNEL, value)`), its preview pattern, and what its settings come to for whoever plays it, its pan,
 //! its keyswitches and what it plays through.
 
+pub mod gm_sounds;
+pub mod named_keyswitch;
+pub(crate) mod named_keyswitch_settings;
+pub mod owner;
+pub mod previews;
+pub mod settings;
+
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
 use llamatron_core::editing::edited::SavedObject;
@@ -23,16 +30,16 @@ use llamatron_synthesis::synth::sound::{settings as sound_settings, SynthSound};
 
 use crate::file::constants::file_format::{InstrumentWords, SetSectionWords};
 use crate::objects::choices::sound_engine::SoundEngine;
-use crate::objects::instrument_previews::{starting_preview, PreviewKind};
-use crate::objects::instrument_settings::{instrument_layout, STARTING_GM_SOUND};
-pub use crate::objects::instrument_settings::{
+use crate::objects::instrument::named_keyswitch::NOTE;
+use crate::objects::instrument::previews::{starting_preview, PreviewKind};
+use crate::objects::instrument::settings::{instrument_layout, STARTING_GM_SOUND};
+pub use crate::objects::instrument::settings::{
     InstrumentContext, ACCENT, CHANNEL, DEFAULT_VELOCITY, DEVICE, GLIDES, GM_SOUND, KEYSWITCHES,
     KEYSWITCH_LEAD, LATENCY, SOUND, SOUND_ENGINE, TRACK, VELOCITY,
 };
-use crate::objects::named::NamedScale;
-use crate::objects::named_keyswitch::NOTE;
 use crate::objects::pattern::Pattern;
 use crate::objects::rename::Rename;
+use crate::objects::scale::NamedScale;
 use crate::objects::track_type::TrackType;
 
 /// An instrument's settings, and its preview pattern, or none.
@@ -308,5 +315,4 @@ fn pan_control_of(percent: i64) -> i64 {
 const PAN_HALF_STEP: i64 = RIGHTMOST_PAN / 2;
 
 #[cfg(test)]
-#[path = "instrument_tests.rs"]
 mod tests;

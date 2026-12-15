@@ -18,8 +18,8 @@ use llamatron_model::objects::generators::musician;
 use llamatron_model::objects::generators::musician::{
     ACCENTS, ACTIVITY, GIVES_WAY, LOOSENESS, LOUDNESS, NOTES, RANGE, TOUCH_SETTINGS,
 };
-use llamatron_model::objects::gm_sounds::{gm_families, gm_sound_choices};
-use llamatron_model::objects::instrument_settings::{MAX_GM_SOUND, MIN_GM_SOUND};
+use llamatron_model::objects::instrument::gm_sounds::{gm_families, gm_sound_choices};
+use llamatron_model::objects::instrument::settings::{MAX_GM_SOUND, MIN_GM_SOUND};
 use llamatron_strings::{labels, messages, synths};
 
 use crate::band::{Job, MemberType};

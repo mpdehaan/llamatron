@@ -4,7 +4,7 @@
 //! A generator's own page, which its row of the sidebar's Generators opens, drawn from the open set: its name above its
 //! kind's tab as a track's built-in generator's tab shows it.
 
-use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
+use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
 use llamatron_session::document::generator_address::GeneratorAddress;
 use llamatron_session::document::Document;
 use llamatron_strings::text::window::MSG_WINDOW_GENERATOR_CAPTION;

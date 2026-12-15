@@ -7,15 +7,15 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::units::seconds_at;
 use llamatron_model::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
-use llamatron_model::objects::groove_choice::groove_label;
-use llamatron_model::objects::named::{KIND, ROOT};
+use llamatron_model::objects::generators::registry::section_label;
+use llamatron_model::objects::groove::choice::groove_label;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::pattern::GROUP;
+use llamatron_model::objects::scale::{KIND, ROOT};
 use llamatron_model::objects::setlist::uses::{pattern_use_counts, uses_of};
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::song;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
-use llamatron_model::schema::tables::generator_registry::section_label;
 use llamatron_model::values::scale::ScaleType;
 use llamatron_strings::text::labels::{self, ColumnHeadings};
 use llamatron_strings::{marks, shown};

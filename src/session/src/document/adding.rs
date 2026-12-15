@@ -8,13 +8,14 @@ use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::file::constants::file_format::{ChordQualityWords, SetSectionWords};
 use llamatron_model::objects::generators::arp::{self, ArpOrder};
 use llamatron_model::objects::generators::constants::generators;
+use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
 use llamatron_model::objects::generators::GeneratorSettings;
+use llamatron_model::objects::groove::Groove;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::named::{Groove, NamedScale};
+use llamatron_model::objects::scale::NamedScale;
 use llamatron_model::objects::setlist::Item;
 use llamatron_model::objects::song::{self, NewTrack, Song};
 use llamatron_model::objects::track_type::TrackType;
-use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::{errors, names};
 
 use crate::document::Document;

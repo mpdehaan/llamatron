@@ -13,7 +13,7 @@
 //! tambourine on every beat.
 
 use llamatron_math::constants::units::PAIR;
-use llamatron_model::schema::tables::constants::genres::{
+use llamatron_model::objects::song::constants::genres::{
     BIG_STUDIO, BLUES, DISCO, FUNK, FUNK_GENRE, NEW_ORLEANS, POP, PUNK, ROCK, ROCK_BALLAD, SHUFFLE,
     SIXTIES_SOUL, SLOW_BLUES, SOUL_BALLAD, SOUL_POP, TEXAS_SHUFFLE,
 };

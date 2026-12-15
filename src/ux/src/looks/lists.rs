@@ -7,7 +7,7 @@
 //! the set's songs, which the top bar's song button drops down.
 
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::groove_choice::groove_label;
+use llamatron_model::objects::groove::choice::groove_label;
 use llamatron_model::objects::naming::name_order;
 use llamatron_session::document::lists::{
     draw_rows, mixer_rows, ListedRow, GENERATOR_HEADINGS, GROOVE_HEADINGS, PATTERN_HEADINGS,

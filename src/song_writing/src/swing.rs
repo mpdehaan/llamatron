@@ -9,7 +9,7 @@
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
-use llamatron_model::objects::named::Groove;
+use llamatron_model::objects::groove::Groove;
 use llamatron_strings::{labels, song_wizard};
 
 /// How much a subgenre's songs swing.

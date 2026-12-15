@@ -22,7 +22,7 @@ use llamatron_synthesis::constants::file_format::KitVoiceWords;
 use crate::file::constants::file_format::{
     ChordSymbol, PatternRowWords, PatternWords, ScaleWords, TrackTypeWords, TrackWords,
 };
-use crate::objects::named::NamedScale;
+use crate::objects::scale::NamedScale;
 
 /// What a preview's key starts with: a character no name typed or read from a file holds, so that no pattern of the set
 /// is ever taken for a preview.

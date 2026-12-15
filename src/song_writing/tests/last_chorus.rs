@@ -7,7 +7,7 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::scene;
-use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, BLUES, ROCK, SHUFFLE};
+use llamatron_model::objects::song::constants::genres::{ARENA_ROCK, BLUES, ROCK, SHUFFLE};
 use llamatron_song_writing::chart::{Chart, SectionKind};
 use llamatron_song_writing::genres::presets_of;
 use llamatron_strings::song_wizard::MSG_WIZARD_LEAD_TRACK;

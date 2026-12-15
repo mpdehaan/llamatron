@@ -13,15 +13,15 @@ use llamatron_model::file::constants::file_format::{
     Accidental, PatternRowWords, SetSectionWords, PATTERN_ROWS,
 };
 use llamatron_model::objects::clip::{self, ClipSlot};
-use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::instrument_owner::instrument_label;
-use llamatron_model::objects::named::{KIND, ROOT};
+use llamatron_model::objects::instrument::owner::instrument_label;
+use llamatron_model::objects::instrument::{previews, Instrument};
+use llamatron_model::objects::pattern::rows::MAX_GATE;
 use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::scale::{KIND, ROOT};
 use llamatron_model::objects::setlist::uses::clip_slots_naming;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{self, Song};
-use llamatron_model::objects::{instrument_previews, scene, track};
-use llamatron_model::schema::tables::pattern_rows::MAX_GATE;
+use llamatron_model::objects::{scene, track};
 use llamatron_model::schema::validation::written_length;
 use llamatron_model::values::note::semitones_above_c;
 use llamatron_model::values::scale::ScaleType;
@@ -150,13 +150,13 @@ fn scales_of_preview(setlist: &Setlist, instrument: &str) -> Vec<String> {
         return Vec::new();
     }
     if held.and_then(Instrument::preview_scale).is_some() {
-        return vec![instrument_previews::preview_scale_key(instrument)];
+        return vec![previews::preview_scale_key(instrument)];
     }
-    vec![instrument_previews::PREVIEW_SCALE_KEY.to_string()]
+    vec![previews::PREVIEW_SCALE_KEY.to_string()]
 }
 
 pub fn scales_of_pattern(setlist: &Setlist, song: &Song, name: &str) -> Vec<String> {
-    if let Some(instrument) = instrument_previews::preview_instrument(name) {
+    if let Some(instrument) = previews::preview_instrument(name) {
         return scales_of_preview(setlist, instrument);
     }
     let names = if clip_slots_naming(setlist, SetSectionWords::PATTERNS, name).is_empty() {
@@ -193,7 +193,7 @@ pub fn scale_run(setlist: &Setlist, name: &str) -> Vec<i64> {
     let Some(root) = semitones_above_c(&scale_root(setlist, name)) else {
         return Vec::new();
     };
-    let octave = i64::try_from(instrument_previews::PREVIEW_OCTAVE).unwrap_or_default();
+    let octave = i64::try_from(previews::PREVIEW_OCTAVE).unwrap_or_default();
     let start = octave * HALF_STEPS_PER_OCTAVE + root;
     let steps = scale_half_steps(setlist, name);
     let mut run: Vec<i64> = steps.iter().map(|step| start + step).collect();
@@ -480,7 +480,7 @@ pub fn cycle_accidental(pattern: &mut Pattern, start: usize) -> EditResult {
 }
 
 pub fn shown_pattern_name(name: &str) -> String {
-    match instrument_previews::preview_instrument(name) {
+    match previews::preview_instrument(name) {
         Some(instrument) => named(
             llamatron_strings::names::MSG_INSTRUMENT_PREVIEW_NAME,
             &[(fill::INSTRUMENT, instrument_label(instrument).into())],
@@ -490,7 +490,7 @@ pub fn shown_pattern_name(name: &str) -> String {
 }
 
 pub fn shown_scale_name(name: &str) -> String {
-    if name == instrument_previews::PREVIEW_SCALE_KEY {
+    if name == previews::PREVIEW_SCALE_KEY {
         return llamatron_strings::names::MSG_PREVIEW_SCALE_NAME.to_string();
     }
     name.to_string()

@@ -6,7 +6,7 @@
 
 use super::*;
 use crate::objects::setlist::Setlist;
-use crate::schema::tables::constants::genres;
+use crate::objects::song::constants::genres;
 
 /// The tempo of the made-up song.
 const BEATS: i64 = 120;

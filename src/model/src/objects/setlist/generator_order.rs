@@ -11,9 +11,9 @@ use llamatron_core::editing::listing::move_in_list;
 use llamatron_core::editing::value_error::ValueError;
 
 use super::{generator_sections, Setlist, GENERATOR_ORDER};
+use crate::objects::generators::registry::GENERATOR_REGISTRY;
 use crate::objects::named_list::sort_named;
 use crate::objects::rename::step_kind;
-use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
 /// A step of the Generators page's order: a generator's kind mapped to its name.
 pub(super) fn order_step(kind: &str, name: &str) -> Data {

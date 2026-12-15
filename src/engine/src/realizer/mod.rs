@@ -24,7 +24,7 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{ClipSlotWords, GeneratorKind};
 use llamatron_model::objects::generators::constants::generators;
 use llamatron_model::objects::generators::{hocket, GeneratorSettings};
-use llamatron_model::objects::groove_choice::GrooveChoice;
+use llamatron_model::objects::groove::choice::GrooveChoice;
 use llamatron_model::objects::instrument::{Instrument, GM_SOUND, KEYSWITCH_LEAD};
 use llamatron_model::objects::scene::{self, Scene};
 use llamatron_model::objects::setlist::{self, Item, Setlist};

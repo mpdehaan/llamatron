@@ -7,9 +7,9 @@
 
 use llamatron_core::editing::listing::ListActionKind;
 use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::objects::generators::registry::{section_label, GENERATOR_REGISTRY};
 use llamatron_model::objects::setlist::uses::uses_of;
 use llamatron_model::objects::setlist::{Setlist, UsedItemDeletion};
-use llamatron_model::schema::tables::generator_registry::{section_label, GENERATOR_REGISTRY};
 use llamatron_strings::{errors, legends, messages};
 
 use crate::document::Document;

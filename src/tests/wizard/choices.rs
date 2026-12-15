@@ -13,7 +13,7 @@ use llamatron_engine::realizer::TEST_SEED;
 use llamatron_math::Rational;
 use llamatron_model::objects::generators::musician::LOOSENESS;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, ROCK};
+use llamatron_model::objects::song::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_model::values::scale::ScaleType;
 use llamatron_session::document::Document;
 use llamatron_song_writing::chart::{Chart, SectionKind};

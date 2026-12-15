@@ -20,13 +20,15 @@ use llamatron_model::file::constants::file_format::{
     LiveResponsivenessWords, PatternWords, SetSectionWords, SongWords,
 };
 use llamatron_model::objects::choices::step_direction::StepDirection;
+use llamatron_model::objects::instrument::owner::{instrument_label, InstrumentOwner};
+use llamatron_model::objects::instrument::previews::{
+    preview_scale, starting_preview, PreviewKind,
+};
+use llamatron_model::objects::instrument::settings::MIN_GM_SOUND;
 use llamatron_model::objects::instrument::{Instrument, CHANNEL, GM_SOUND};
-use llamatron_model::objects::instrument_owner::{instrument_label, InstrumentOwner};
-use llamatron_model::objects::instrument_previews::{preview_scale, starting_preview, PreviewKind};
-use llamatron_model::objects::instrument_settings::MIN_GM_SOUND;
-use llamatron_model::objects::named::NamedScale;
 use llamatron_model::objects::naming::unique_name;
 use llamatron_model::objects::pattern::{Pattern, DIRECTION};
+use llamatron_model::objects::scale::NamedScale;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
@@ -713,8 +715,8 @@ fn middle_on_the_preview_channel(channel: i64) -> Option<i64> {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_model::objects::instrument_previews::preview_key;
-    use llamatron_model::objects::named::ROOT;
+    use llamatron_model::objects::instrument::previews::preview_key;
+    use llamatron_model::objects::scale::ROOT;
 
     use super::*;
     use crate::playback::realtime::score::PlayableSong;

@@ -28,9 +28,9 @@ use llamatron_synthesis::synth::sound::SynthSoundKind;
 
 use crate::file::constants::file_format::{InstrumentWords, KEYSWITCH_SLOT_COUNT};
 use crate::objects::choices::sound_engine::{SoundEngine, SOUND_ENGINE_NAMES};
-use crate::objects::gm_sounds::{gm_families, gm_sound_choices};
+use crate::objects::instrument::gm_sounds::{gm_families, gm_sound_choices};
+use crate::objects::instrument::named_keyswitch::NamedKeyswitch;
 use crate::objects::instrument::Instrument;
-use crate::objects::named_keyswitch::NamedKeyswitch;
 use crate::objects::song::Song;
 use crate::values::note::{self, MAX_VELOCITY_PERCENT, MIN_VELOCITY_PERCENT};
 

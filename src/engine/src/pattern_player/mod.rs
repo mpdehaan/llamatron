@@ -24,13 +24,13 @@ use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format::SCALE_CHORDS;
 use llamatron_model::objects::choices::step_direction::StepDirection;
+use llamatron_model::objects::pattern::rows::{
+    DEFAULT_PROBABILITY, DEFAULT_RATCHET, MAX_GATE, MAX_PROBABILITY, MIN_PROBABILITY,
+};
 use llamatron_model::objects::pattern::{Pattern, DIRECTION};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track::Track;
-use llamatron_model::schema::tables::pattern_rows::{
-    DEFAULT_PROBABILITY, DEFAULT_RATCHET, MAX_GATE, MAX_PROBABILITY, MIN_PROBABILITY,
-};
 use llamatron_model::schema::validation::written_length;
 use llamatron_model::values::note::{Spelling, MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_model::values::scale::Scale;

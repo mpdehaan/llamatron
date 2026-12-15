@@ -13,8 +13,8 @@ use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
     SceneWords, SongWords, TrackWords, STATEMENT_OF_ROW,
 };
-use llamatron_model::objects::groove_choice::GrooveChoice;
-use llamatron_model::objects::named::KIND;
+use llamatron_model::objects::groove::choice::GrooveChoice;
+use llamatron_model::objects::scale::KIND;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::{clip, scene};

@@ -113,7 +113,7 @@ impl WizardChoices {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, ROCK};
+    use llamatron_model::objects::song::constants::genres::{ARENA_ROCK, ROCK};
 
     use super::*;
     use crate::chart::SectionKind;

@@ -13,10 +13,10 @@ use llamatron_math::{MersenneTwister, Rational};
 use llamatron_model::constants::problem_keys;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
+use llamatron_model::objects::pattern::rows::ROW_DESCRIPTIONS;
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::{clip, scene};
-use llamatron_model::schema::tables::pattern_rows::ROW_DESCRIPTIONS;
 use llamatron_strings::errors;
 use llamatron_strings::text::fill;
 

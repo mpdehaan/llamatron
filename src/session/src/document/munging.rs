@@ -10,7 +10,7 @@ use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_midi::{MAX_VELOCITY, MIN_VELOCITY};
 use llamatron_model::file::constants::file_format::PatternRowWords;
-use llamatron_model::objects::instrument_previews::is_preview;
+use llamatron_model::objects::instrument::previews::is_preview;
 use llamatron_model::objects::pattern::{Pattern, MAX_STEPS, MIN_STEPS, SCALE_LENGTH};
 use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_strings::labels::{MungeGroup, MSG_MUNGE_CHOICES};

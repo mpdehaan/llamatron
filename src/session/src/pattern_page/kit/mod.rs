@@ -7,7 +7,7 @@ mod drawing;
 pub mod edits;
 pub mod lane;
 
-use llamatron_model::objects::kit_hits::KitHit;
+use llamatron_model::objects::pattern::kit_hits::KitHit;
 
 use self::lane::KitLane;
 use crate::drawing::geometry::Size;

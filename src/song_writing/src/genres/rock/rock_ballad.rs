@@ -9,7 +9,7 @@
 
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
 use llamatron_model::objects::choices::musician::BandPlayer;
-use llamatron_model::schema::tables::constants::genres::{ROCK, ROCK_BALLAD};
+use llamatron_model::objects::song::constants::genres::{ROCK, ROCK_BALLAD};
 use llamatron_music_theory::numeral::{KeyScale, I, III, IV, V, VI, VII};
 use llamatron_strings::song_wizard::{
     MSG_WIZARD_BASS_TRACK, MSG_WIZARD_GUITAR_TRACK, MSG_WIZARD_LEAD_TRACK, MSG_WIZARD_ORGAN_TRACK,

@@ -15,12 +15,12 @@ use llamatron_model::file::constants::file_format::{
     PatternRowWords, StepStatement, TrackWords, CC_ROWS, DRAW_NAMES, DRAW_NOTE_ROWS,
     DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS, STATEMENT_ROWS,
 };
+use llamatron_model::objects::pattern::rows::{
+    Plain, RowDescription, MIN_DEGREE, ROW_DESCRIPTIONS,
+};
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
-use llamatron_model::schema::tables::pattern_rows::{
-    Plain, RowDescription, MIN_DEGREE, ROW_DESCRIPTIONS,
-};
 use llamatron_strings::reprs;
 use llamatron_synthesis::constants::file_format::LfoWords;
 

@@ -9,7 +9,7 @@
 
 use llamatron_model::file::constants::file_format::{AccompanimentStyle, StrokeWords};
 use llamatron_model::objects::choices::musician::BandPlayer;
-use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, ROCK};
+use llamatron_model::objects::song::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_model::values::tables::note::NoteName;
 use llamatron_music_theory::numeral::{KeyScale, FLAT_VI, FLAT_VII, I, II, III, IV, V, VI, VII};
 use llamatron_strings::song_wizard::{

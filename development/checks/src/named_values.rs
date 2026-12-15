@@ -82,14 +82,16 @@ const EVERYTHING: &str = "--everything";
 /// and texts").
 const CONSTANTS_FOLDER: &str = "/constants/";
 const CONSTANTS_FILE: &str = "/constants.rs";
-const DEFINING_PLACES: [&str; 10] = [
+const DEFINING_PLACES: [&str; 12] = [
     "src/midi/",
     "src/session/src/testing/test_names.rs",
     "src/tests/support/test_names.rs",
     "development/checks/src/rust_names.rs",
     "development/helper/src/workspace.rs",
     "src/strings/src/text/",
-    "src/model/src/schema/tables/",
+    "src/model/src/objects/song/genres.rs",
+    "src/model/src/objects/pattern/rows.rs",
+    "src/model/src/objects/generators/registry.rs",
     "src/model/src/fundamentals/tables/",
     "src/model/src/values/tables/",
     "development/checks/tests/data/",

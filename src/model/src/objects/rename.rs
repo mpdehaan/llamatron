@@ -12,7 +12,7 @@ use llamatron_core::editing::value_error::ValueError;
 
 use crate::kinds::checked::CheckedDataKind;
 use crate::objects::generators::constants::generators;
-use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
+use crate::objects::generators::registry::GENERATOR_REGISTRY;
 
 /// The settings that name a track, by the generator's kind, as a built-in generator's data holds them.
 const TRACK_NAMING_SETTINGS: [(&str, &[&str]); 3] = [

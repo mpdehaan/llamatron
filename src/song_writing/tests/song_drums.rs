@@ -14,7 +14,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::{Pattern, STEP_SIZE};
 use llamatron_model::objects::scene::Scene;
-use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, ROCK};
+use llamatron_model::objects::song::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_song_writing::chart::{Chart, PreChorusDrums, Section, SectionKind};
 use llamatron_song_writing::choices::WizardChoices;
 use llamatron_song_writing::genres::{presets_of, SUBGENRES};

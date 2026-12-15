@@ -6,8 +6,8 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::instrument_owner::InstrumentOwner;
-use llamatron_model::objects::instrument_previews::preview_instrument;
+use llamatron_model::objects::instrument::owner::InstrumentOwner;
+use llamatron_model::objects::instrument::previews::preview_instrument;
 use llamatron_model::objects::setlist::uses::tracks_naming_in;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song;
@@ -87,7 +87,7 @@ impl Document {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_model::objects::instrument_owner::instrument_label;
+    use llamatron_model::objects::instrument::owner::instrument_label;
 
     use super::*;
     use crate::constants::spec;

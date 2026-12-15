@@ -9,7 +9,7 @@ use llamatron_core::editing::described::HasSettings;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::TENSIONS;
 use llamatron_model::fundamentals::role_of;
-use llamatron_model::objects::named::KIND;
+use llamatron_model::objects::scale::KIND;
 use llamatron_model::values::note::{Expression, Note, Spelling, MIN_OCTAVE};
 use llamatron_model::values::scale::Scale;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
@@ -287,7 +287,7 @@ impl<'a> PatternPlayer<'a> {
         Ok(Ok(scale))
     }
 
-    fn named_scale(&self, name: &str) -> Rendered<&'a llamatron_model::objects::named::NamedScale> {
+    fn named_scale(&self, name: &str) -> Rendered<&'a llamatron_model::objects::scale::NamedScale> {
         self.setlist.named_scale(name).ok_or_else(|| {
             refused(errors::ERR_SCENE_NO_SUCH_SCALE, &[(file_format::SongWords::SCALE, &name)])
         })

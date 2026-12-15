@@ -4,7 +4,7 @@
 //! Draws a kit pattern's grid and its lanes, and describes the step under the cursor.
 
 use llamatron_midi::MAX_VELOCITY;
-use llamatron_model::objects::kit_hits::KitHit;
+use llamatron_model::objects::pattern::kit_hits::KitHit;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_strings::marks;
 

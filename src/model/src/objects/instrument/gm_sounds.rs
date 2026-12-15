@@ -8,7 +8,7 @@ use llamatron_core::editing::picker::{PickerGroup, PickerPage};
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_strings::{fill, labels, named, synths};
 
-use crate::objects::instrument_settings::{GM_FAMILY_SIZE, MAX_GM_SOUND, MIN_GM_SOUND};
+use crate::objects::instrument::settings::{GM_FAMILY_SIZE, MAX_GM_SOUND, MIN_GM_SOUND};
 
 /// A General MIDI sound as a page shows it, its number and its name, such as "1 Acoustic Grand Piano".
 pub fn gm_sound_text(sound: i64) -> String {

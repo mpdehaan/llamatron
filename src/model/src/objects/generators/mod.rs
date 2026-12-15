@@ -13,6 +13,7 @@ pub mod hocket;
 pub mod musician;
 pub mod phrasing;
 pub mod ready_bars;
+pub mod registry;
 pub mod shapes;
 pub mod timing;
 
@@ -37,10 +38,10 @@ use crate::kinds::checked::CheckedKind;
 use crate::objects::choices::restart::GENERATOR_RESTART_NAMES;
 use crate::objects::choices::time_lengths::bar_choices;
 use crate::objects::generators::constants::generators;
+use crate::objects::generators::registry::{GeneratorEntry, GENERATOR_REGISTRY};
 use crate::objects::rename::Rename;
 use crate::objects::row_choices::{in_name_order, scale_choices};
 use crate::objects::setlist::Setlist;
-use crate::schema::tables::generator_registry::{GeneratorEntry, GENERATOR_REGISTRY};
 use crate::schema::validation::{check_time_length, BarsOrLength};
 use crate::values::written_length::WrittenLength;
 

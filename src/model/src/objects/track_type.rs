@@ -13,7 +13,7 @@ use llamatron_synthesis::synth::oscillators::Suitability;
 
 use crate::file::constants::file_format::{TrackTypeWords, TrackWords};
 use crate::objects::generators::constants::generators;
-use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
+use crate::objects::generators::registry::GENERATOR_REGISTRY;
 
 /// Notes, one drum that a pattern's notes tune, or a kit of drums.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

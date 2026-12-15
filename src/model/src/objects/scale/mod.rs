@@ -1,24 +1,22 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The small things a set names: a scale and a groove, each reaching its settings through their declarations
-//! (`scale.get(&ROOT)`, `groove.set(&CELL_LENGTH, value)`).
+//! A scale the set names: its root and its type, reached through their declarations (`scale.get(&ROOT)`).
+
+pub(crate) mod pickers;
+pub(crate) mod settings;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
-use llamatron_core::editing::kind::ValueKind as _;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::settings::Settings;
 use llamatron_core::editing::value_error::{NearestValueError, ValueError};
-use llamatron_math::Rational;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
-use crate::file::constants::file_format::{GrooveWords, ScaleWords};
-use crate::objects::named_settings::{groove_layout, scale_layout};
-pub use crate::objects::named_settings::{
-    CELLS, CELL_LENGTH, KIND, MAX_GROOVE_AMOUNT, MAX_GROOVE_CELLS, MIN_GROOVE_CELLS, ROOT,
-};
+use crate::file::constants::file_format::ScaleWords;
+use crate::objects::scale::settings::scale_layout;
+pub use crate::objects::scale::settings::{KIND, ROOT};
 use crate::values::note::{Expression, Note, Spelling};
 use crate::values::scale::{Scale, ScaleType};
 
@@ -106,70 +104,5 @@ impl HasLayout for NamedScale {
 
     fn layout() -> ObjectLayout<NamedScale> {
         scale_layout()
-    }
-}
-
-/// A groove: its cells, and how long each is.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Groove {
-    settings: Settings,
-}
-
-impl Groove {
-    /// A straight groove of a number of cells, each moving its step by nothing, its cells as long as the default.
-    pub fn straight(cells: usize) -> Result<Groove, ValueError> {
-        Groove::of_cells(&vec![0; cells], CELL_LENGTH.default_value())
-    }
-
-    /// A groove of cells, each moving its step by a share of the cell in percent, its cells a length long in whole
-    /// notes, such as 1/8; a length a cell may not be leaves the cells as long as the default. Refused for more cells
-    /// than a groove holds, or a cell past its limits.
-    pub fn of_cells(cells: &[i64], cell_length: Rational) -> Result<Groove, ValueError> {
-        let mut settings = Settings::default();
-        settings.set(&CELLS, Some(cells.to_vec()))?;
-        let length = CELL_LENGTH.taken(&CELL_LENGTH.kind().written(&cell_length)).ok();
-        settings
-            .set(&CELL_LENGTH, length.filter(|length| *length != CELL_LENGTH.default_value()))?;
-        Ok(Groove { settings })
-    }
-
-    /// A groove read from its data: its settings, a number past a cell's limits taking the limit; refused where its
-    /// data holds no settings or no cells a groove may hold.
-    pub(crate) fn from_data(data: &Data) -> Result<Groove, NearestValueError> {
-        if !matches!(data, Data::Map(_)) {
-            return Err(NearestValueError::new(named(
-                errors::ERR_GROOVE_EXPECTED_SETTINGS,
-                &[(fill::DATA, data.into())],
-            )));
-        }
-        let cells = data.get(GrooveWords::CELLS).unwrap_or(&Data::Null);
-        if let Err(NearestValueError { error: refusal, nearest: None }) = CELLS.taken(cells) {
-            return Err(NearestValueError::without_nearest(refusal));
-        }
-        Ok(Groove { settings: groove_layout().settings_of(data) })
-    }
-
-    pub(crate) fn to_data(&self) -> Data {
-        Data::map_of(groove_layout().written(&self.settings))
-    }
-}
-
-impl HasSettings for Groove {
-    fn settings(&self) -> &Settings {
-        &self.settings
-    }
-
-    fn settings_mut(&mut self) -> &mut Settings {
-        &mut self.settings
-    }
-}
-
-impl HasLayout for Groove {
-    fn of(settings: Settings) -> Groove {
-        Groove { settings }
-    }
-
-    fn layout() -> ObjectLayout<Groove> {
-        groove_layout()
     }
 }

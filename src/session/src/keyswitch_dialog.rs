@@ -7,7 +7,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::PatternRowWords;
-use llamatron_model::objects::named_keyswitch::{NAME, NOTE};
+use llamatron_model::objects::instrument::named_keyswitch::{NAME, NOTE};
 use llamatron_strings::{marks, messages};
 
 use crate::document::Document;

@@ -21,10 +21,10 @@ use llamatron_math::rational::Rational;
 use llamatron_midi::{DRUM_CHANNEL, MELODIC_CHANNELS, MIN_CHANNEL};
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::choices::step_direction::StepDirection;
+use llamatron_model::objects::instrument::settings::MIN_GM_SOUND;
 use llamatron_model::objects::instrument::{
     Instrument, CHANNEL, GM_SOUND, LATENCY, MIXER, SOUND_ENGINE,
 };
-use llamatron_model::objects::instrument_settings::MIN_GM_SOUND;
 use llamatron_model::objects::pattern::DIRECTION;
 use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::track::{self, Track};

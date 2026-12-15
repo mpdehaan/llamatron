@@ -13,8 +13,8 @@ use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::value_error::ValueError;
+use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
 use llamatron_model::objects::generators::{GeneratorSettings, GeneratorSettingsContext, ENABLED};
-use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
 use crate::document::addressed::{EditScope, SettingRows, SharedRows};
 use crate::document::addresses::GeneratorOwner;

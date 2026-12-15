@@ -28,14 +28,14 @@ use super::Track;
 use crate::file::constants::file_format::{SetSectionWords, TrackWords};
 use crate::kinds::checked::{CheckedDataKind, CheckedKind};
 use crate::objects::fluidsynth_tracks::fluidsynth_full;
-use crate::objects::groove_choice::GrooveChoice;
+use crate::objects::generators::registry::listed_generators;
+use crate::objects::groove::choice::GrooveChoice;
 use crate::objects::instrument::Instrument;
 use crate::objects::row_choices::groove_or_off_choices;
 use crate::objects::scene;
 use crate::objects::setlist::Setlist;
 use crate::objects::song::{self, Song};
 use crate::objects::track_type::TRACK_TYPE;
-use crate::schema::tables::generator_registry::listed_generators;
 use crate::schema::validation::{check_generator_names, check_groove_choice, check_settings_map};
 use crate::values::note::{MAX_OCTAVE, MAX_VELOCITY_PERCENT, MIN_OCTAVE, MIN_VELOCITY_PERCENT};
 

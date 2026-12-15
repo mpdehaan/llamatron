@@ -4,7 +4,7 @@
 //! The mouse on Arrange and the sidebar, as a person uses it: pressed, moved and let go. Each drag reads Arrange or the
 //! page of what it changed, then Undo puts it back as one step.
 
-use llamatron_model::objects::groove_choice::groove_label;
+use llamatron_model::objects::groove::choice::groove_label;
 use llamatron_session::input::key::Key;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;

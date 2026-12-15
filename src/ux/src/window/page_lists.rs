@@ -8,8 +8,8 @@
 //! generators the set holds.
 
 use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::objects::generators::registry::listed_generator;
 use llamatron_model::objects::naming::name_order;
-use llamatron_model::schema::tables::generator_registry::listed_generator;
 use llamatron_session::document::addresses::GeneratorOwner;
 use llamatron_session::document::clip_slots::ArrangeCell;
 use llamatron_session::document::clips::NewClipPattern;

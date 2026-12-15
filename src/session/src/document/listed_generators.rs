@@ -6,9 +6,9 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::refused::Refused;
+use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
 use llamatron_model::objects::naming::name_order;
 use llamatron_model::objects::{clip, scene, track};
-use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
 use crate::document::addressed::AddressedObject as _;
 use crate::document::addresses::GeneratorOwner;

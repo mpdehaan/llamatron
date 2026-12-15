@@ -12,7 +12,7 @@ use llamatron_midi::{MAX_MIDI_NUMBER, MIN_MIDI_NUMBER};
 use llamatron_strings::labels;
 
 use crate::file::constants::file_format::{FileLayout, KeyswitchWords};
-use crate::objects::named_keyswitch::NamedKeyswitch;
+use crate::objects::instrument::named_keyswitch::NamedKeyswitch;
 
 /// The keyswitch's name; its slot's number shows where it is left out.
 pub static NAME: Setting<TypedTextKind> =

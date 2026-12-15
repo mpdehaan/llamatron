@@ -8,7 +8,7 @@
 use llamatron_core::editing::described::HasSettings;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::objects::choices::root_name::RootName;
-use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, ROCK};
+use llamatron_model::objects::song::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_model::values::tables::note::SEMITONES_ABOVE_C;
 use llamatron_music_theory::hook_measures::longest_note;
 use llamatron_music_theory::tune::{midi_of, TuneNote};

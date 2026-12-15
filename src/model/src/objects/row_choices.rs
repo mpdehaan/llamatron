@@ -10,7 +10,7 @@ use llamatron_strings::spoken::as_words;
 use llamatron_strings::{labels, marks};
 
 use crate::file::constants::file_format::SetSectionWords;
-use crate::objects::groove_choice::{groove_label, GrooveChoice};
+use crate::objects::groove::choice::{groove_label, GrooveChoice};
 use crate::objects::naming::name_order;
 use crate::objects::setlist::Setlist;
 use crate::values::tables::lists::FACTORY_GROOVE_NAMES;

@@ -12,8 +12,8 @@ use llamatron_model::file::constants::file_format::{
 };
 use llamatron_model::fundamentals::role_of;
 use llamatron_model::fundamentals::tables::chord_shapes;
+use llamatron_model::objects::pattern::rows::MIN_DEGREE;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::schema::tables::pattern_rows::MIN_DEGREE;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::utils::pairs::lookup;
 

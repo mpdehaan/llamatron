@@ -8,9 +8,9 @@ use std::rc::Rc;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::{GeneratorKind, GeneratorRestart};
+use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
 use llamatron_model::objects::generators::{GeneratorSettings, RESTART};
 use llamatron_model::objects::{clip, scene, track};
-use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use llamatron_strings::text::fill;
 use llamatron_strings::{errors, names};
 

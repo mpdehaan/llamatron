@@ -93,7 +93,7 @@ hooks under transformation; groove; the energy curve, honest only as relative.
 
 - The music values are in `src/model/src/values/`: `note.rs`, `scale.rs`,
   `chord.rs`, `position.rs` and `time_signature.rs`.
-- The munges (`src/model/src/objects/pattern_munges.rs`) are musical
+- The munges (`src/model/src/objects/pattern/munges.rs`) are musical
   transformations.
 - The generators in `src/engine/src/generators/`: the Chords generator's
   following and voicing (`chords.rs`, `auto_chord.rs`) are chord-scale theory

@@ -12,7 +12,7 @@ use llamatron_strings::{errors, messages, named};
 
 use crate::file::constants::file_format::{FileLayout, SceneWords, SetSectionWords};
 use crate::file::constants::{file_format, yaml_words};
-use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
+use crate::objects::generators::registry::GENERATOR_REGISTRY;
 
 /// The key under which a clip, a scene or a track written by objects holds the names of the generators it runs.
 pub(crate) const OBJECT_GENERATORS: &str = SceneWords::CHAINS;

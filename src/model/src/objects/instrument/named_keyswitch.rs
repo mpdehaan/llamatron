@@ -7,8 +7,8 @@
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
 use llamatron_core::editing::settings::Settings;
 
-use crate::objects::named_keyswitch_settings::named_keyswitch_layout;
-pub use crate::objects::named_keyswitch_settings::{NAME, NOTE};
+use crate::objects::instrument::named_keyswitch_settings::named_keyswitch_layout;
+pub use crate::objects::instrument::named_keyswitch_settings::{NAME, NOTE};
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct NamedKeyswitch {

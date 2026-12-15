@@ -14,7 +14,7 @@ use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::generators::constants::generators::TIMING;
 use llamatron_model::objects::generators::timing::TimingPart;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::schema::tables::constants::genres::{
+use llamatron_model::objects::song::constants::genres::{
     FUNK_GENRE, HARD_ROCK, PUNK, ROCK, SIXTIES_SOUL,
 };
 use llamatron_session::document::Document;

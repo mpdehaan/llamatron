@@ -4,7 +4,7 @@
 //! A groove's page: its name, what its cells mean, and every one of its cells over its amount.
 
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::groove_choice::groove_label;
+use llamatron_model::objects::groove::choice::groove_label;
 use llamatron_session::document::named::groove_cells;
 use llamatron_session::document::Document;
 use llamatron_session::drawing::groove_cells::groove_lines;

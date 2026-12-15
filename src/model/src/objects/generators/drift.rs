@@ -26,8 +26,8 @@ use crate::objects::generators::constants::generators;
 use crate::objects::generators::{
     enabled_entry, every_entry, GeneratorSettings, GeneratorSettingsContext, EVERY, RESTART,
 };
-use crate::schema::tables::constants::genres;
-use crate::schema::tables::pattern_rows::{MAX_PROBABILITY, MIN_PROBABILITY};
+use crate::objects::pattern::rows::{MAX_PROBABILITY, MIN_PROBABILITY};
+use crate::objects::song::constants::genres;
 use crate::schema::validation::{as_value_of, refused_unless, KnownNames};
 use crate::values::tables::note::ROOT_NAMES;
 

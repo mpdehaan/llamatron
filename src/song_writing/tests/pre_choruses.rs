@@ -10,7 +10,7 @@
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::constants::units::PAIR;
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
-use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, NEW_WAVE, ROCK, ROCK_BALLAD};
+use llamatron_model::objects::song::constants::genres::{ARENA_ROCK, NEW_WAVE, ROCK, ROCK_BALLAD};
 use llamatron_music_theory::numeral::{KeyScale, Numeral, DEGREES_IN_A_SCALE};
 use llamatron_music_theory::tune::{degree_of, TuneNote, TICKS_IN_AN_EIGHTH};
 use llamatron_song_writing::chart::{Chart, SectionKind};

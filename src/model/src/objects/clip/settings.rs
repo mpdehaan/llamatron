@@ -33,6 +33,7 @@ use crate::objects::choices::pattern_order::{PatternOrder, PATTERN_ORDER_NAMES};
 use crate::objects::choices::ramp::RampSettings;
 use crate::objects::choices::shape::Shape;
 use crate::objects::choices::step_direction::{StepDirection, STEP_DIRECTION_NAMES};
+use crate::objects::generators::registry::listed_generators;
 use crate::objects::generators::shapes::shape_entries;
 use crate::objects::pattern::DIRECTION as PATTERN_DIRECTION;
 use crate::objects::row_choices::{plain_choices, scale_choices};
@@ -43,7 +44,6 @@ pub use crate::objects::scene::{
 use crate::objects::setlist::{self, Setlist};
 use crate::objects::song::{self, Song};
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
-use crate::schema::tables::generator_registry::listed_generators;
 use crate::schema::validation::{
     as_value_of, check_settings_map, names_in, refused, refused_unless, Blank, KnownNames, Lookup,
 };

@@ -4,7 +4,7 @@
 //! The More Generators tab of a track's, a scene's and a clip's page: the generators it lists, each by its
 //! kind and name, and the row that adds one last, where the text UI shows a field that opens its list page.
 
-use llamatron_model::schema::tables::generator_registry::listed_generator;
+use llamatron_model::objects::generators::registry::listed_generator;
 use llamatron_session::document::addresses::GeneratorOwner;
 use llamatron_session::document::Document;
 use llamatron_strings::labels;

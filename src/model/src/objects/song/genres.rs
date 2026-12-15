@@ -1,10 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Constants kept by hand, in the layout a generator first wrote them in.
+//! The genres a song may name and the subgenres of each, kept by hand in the layout a generator first wrote them in.
 
 
-use crate::schema::tables::constants::genres;
+use crate::objects::song::constants::genres;
 
 pub(crate) const MASHUP: &str = "Mashup";
 pub(crate) const MASHUP_SUFFIX: &str = " Mashup";

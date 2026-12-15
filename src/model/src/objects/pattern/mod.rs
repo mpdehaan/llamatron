@@ -5,8 +5,12 @@
 //! (`pattern.get(&DIRECTION)`, `pattern.set(&GROUP, value)`), and its rows, each a list of a value a step, kept as
 //! each row's kind keeps them and written back leaving out the rows with nothing in them, so that files stay short.
 
-#[path = "pattern_munges.rs"]
+pub mod kit_hits;
 mod munges;
+pub mod rows;
+pub(crate) mod settings;
+pub(crate) mod step_checks;
+
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
 use llamatron_core::editing::settings::Settings;
@@ -25,15 +29,15 @@ use crate::file::constants::file_format::{
     PITCH_ROWS, STATEMENT_OF_ROW, STATEMENT_ROWS,
 };
 use crate::objects::generators::constants::generators;
-use crate::objects::kit_hits::{HitPlace, KitHit, KitHits};
-use crate::objects::pattern_settings::pattern_layout;
-pub use crate::objects::pattern_settings::{
+use crate::objects::pattern::kit_hits::{HitPlace, KitHit, KitHits};
+use crate::objects::pattern::rows::{described, plain_data, Plain, RowStorage};
+use crate::objects::pattern::settings::pattern_layout;
+pub use crate::objects::pattern::settings::{
     DIRECTION, ENTRY_SIZE, GROUP, MAX_SCALE_LENGTH, MAX_STEP_SIZE, MIN_SCALE_LENGTH, SCALE_LENGTH,
     STEP_SIZE, TIME_SIGNATURE,
 };
-use crate::objects::step_checks::taken_step_at;
+use crate::objects::pattern::step_checks::taken_step_at;
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
-use crate::schema::tables::pattern_rows::{described, plain_data, Plain, RowStorage};
 use crate::schema::validation::fraction_data;
 
 /// The fewest steps a pattern has.
@@ -798,5 +802,4 @@ impl HasLayout for Pattern {
 }
 
 #[cfg(test)]
-#[path = "pattern_tests.rs"]
 mod tests;

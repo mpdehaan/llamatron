@@ -13,7 +13,7 @@ use llamatron_synthesis::constants::file_format::KitVoiceWords;
 
 use crate::constants::problem_keys;
 use crate::file::constants::file_format::PatternRowWords;
-use crate::objects::step_checks::taken_step_at;
+use crate::objects::pattern::step_checks::taken_step_at;
 
 /// A sound's rows are checked as a drum pattern's are.
 const ON_DRUMS: bool = true;

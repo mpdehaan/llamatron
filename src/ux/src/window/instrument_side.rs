@@ -5,7 +5,7 @@
 //! part of the sound under the cursor as its type starts, after asking.
 
 use llamatron_core::editing::refused::Refused;
-use llamatron_model::objects::instrument_owner::InstrumentOwner;
+use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_session::document::sound_addresses::{voice_name, SoundOwner};
 use llamatron_session::document::sound_resets::{ResetTarget, SoundReset};
 use llamatron_session::document::sound_tabs::SoundPage;

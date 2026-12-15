@@ -32,8 +32,8 @@ use crate::objects::generators::{
     enabled_entry, every_entry, GeneratorSettings, GeneratorSettingsContext, CHORDS_FROM, EVERY,
     RESTART,
 };
+use crate::objects::pattern::rows::{plain_data, Plain};
 use crate::objects::track::settings::octave;
-use crate::schema::tables::pattern_rows::{plain_data, Plain};
 use crate::schema::validation::{as_value_of, refused_unless, KnownNames};
 use crate::values::note::{MAX_OCTAVE, MIN_OCTAVE};
 

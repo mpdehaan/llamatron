@@ -6,7 +6,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::instrument_previews::preview_instrument;
+use llamatron_model::objects::instrument::previews::preview_instrument;
 use llamatron_model::objects::naming::{
     new_name, split_trailing_number, unique_name, MAX_NAME_LENGTH,
 };

@@ -9,7 +9,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings;
 use llamatron_math::Rational;
 use llamatron_model::objects::generators::constants::generators;
-use llamatron_model::objects::named::{CELLS, CELL_LENGTH};
+use llamatron_model::objects::groove::{CELLS, CELL_LENGTH};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_strings::errors;
 use llamatron_strings::text::fill;

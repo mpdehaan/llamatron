@@ -35,18 +35,19 @@ use crate::file::layout::as_object_layout;
 use crate::file::migrations::migrated;
 use crate::file::unknown_kinds::without_unknown_kinds;
 use crate::objects::fracturing::PatternCopies;
+use crate::objects::generators::registry::GENERATOR_REGISTRY;
 use crate::objects::generators::GeneratorSettings;
+use crate::objects::groove::Groove;
+use crate::objects::instrument::owner::InstrumentOwner;
+use crate::objects::instrument::previews::preview_scale_instrument;
 use crate::objects::instrument::{Instrument, InstrumentContext};
-use crate::objects::instrument_owner::InstrumentOwner;
-use crate::objects::instrument_previews::preview_scale_instrument;
-use crate::objects::named::{Groove, NamedScale};
 use crate::objects::named_list::{copy_named, sort_named};
 use crate::objects::naming::{is_taken, unique_name};
 use crate::objects::pattern::{self, Pattern, GROUP};
 use crate::objects::rename::{rename_named, step_kind, Rename};
+use crate::objects::scale::NamedScale;
 use crate::objects::song::Song;
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
-use crate::schema::tables::generator_registry::GENERATOR_REGISTRY;
 use crate::schema::validation::KnownNames;
 use crate::values::tables::lists::FACTORY_GROOVE_NAMES;
 
@@ -255,7 +256,7 @@ impl Setlist {
 
     /// The pattern of a name, or an instrument's preview pattern by its key, to change.
     pub fn pattern_mut(&mut self, name: &str) -> Option<&mut Pattern> {
-        if let Some(instrument) = crate::objects::instrument_previews::preview_instrument(name) {
+        if let Some(instrument) = crate::objects::instrument::previews::preview_instrument(name) {
             let held = InstrumentOwner::of_key(instrument)?;
             let track = self.song_mut(held.song)?.track_mut(held.track)?;
             return track.instrument_mut().preview_mut();
@@ -604,7 +605,7 @@ impl Setlist {
 
     /// The pattern of a name, or an instrument's preview pattern by its key, None until one is made.
     pub fn pattern(&self, name: &str) -> Option<&Pattern> {
-        if let Some(instrument) = crate::objects::instrument_previews::preview_instrument(name) {
+        if let Some(instrument) = crate::objects::instrument::previews::preview_instrument(name) {
             return self.instrument(instrument)?.preview();
         }
         match self.item(SetSectionWords::PATTERNS, name)? {
@@ -615,8 +616,8 @@ impl Setlist {
 
     /// The scale of a name, or the hidden chromatic scale on C a tonal preview pattern plays under, by its key.
     pub fn named_scale(&self, name: &str) -> Option<&NamedScale> {
-        if name == crate::objects::instrument_previews::PREVIEW_SCALE_KEY {
-            return crate::objects::instrument_previews::preview_scale();
+        if name == crate::objects::instrument::previews::PREVIEW_SCALE_KEY {
+            return crate::objects::instrument::previews::preview_scale();
         }
         if let Some(instrument) = preview_scale_instrument(name) {
             return self.instrument(instrument)?.preview_scale();

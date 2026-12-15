@@ -9,11 +9,11 @@ use llamatron_model::file::constants::file_format::{
     DrawUse, PatternRowWords, SetSectionWords, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
     DRAW_VELOCITY_ROWS,
 };
-use llamatron_model::objects::named::KIND;
+use llamatron_model::objects::pattern::rows::{row_label, MIN_DEGREE};
+use llamatron_model::objects::scale::KIND;
 use llamatron_model::objects::setlist::uses::clip_slots_naming;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track;
-use llamatron_model::schema::tables::pattern_rows::{row_label, MIN_DEGREE};
 use llamatron_model::values::scale::scale_notes;
 use llamatron_strings::spoken::{as_title, as_words};
 use llamatron_strings::{labels, marks};

@@ -17,8 +17,8 @@ use llamatron_strings::{errors, named};
 use super::{blank, is_held_by_rest, Pattern};
 use crate::file::constants::file_format;
 use crate::file::constants::file_format::{PATTERN_ROWS, PITCH_ROWS};
+use crate::objects::pattern::rows::MIN_DEGREE;
 use crate::objects::pattern::MIN_STEPS;
-use crate::schema::tables::pattern_rows::MIN_DEGREE;
 use crate::values::note::{MAX_OCTAVE, MIN_OCTAVE};
 
 /// What says how long a note lasts, which a note made of another's steps takes none of.

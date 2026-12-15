@@ -41,12 +41,12 @@ use crate::kinds::exact::ExactKind;
 use crate::objects::choices::ramp::RampSettings;
 use crate::objects::choices::scene_section::SceneSection;
 use crate::objects::choices::shape::{Shape, ShapeSettings};
+use crate::objects::generators::registry::listed_generators;
 use crate::objects::generators::shapes::{shape_entries, shape_settings};
-use crate::objects::groove_choice::GrooveChoice;
+use crate::objects::groove::choice::GrooveChoice;
 use crate::objects::row_choices::{groove_or_off_choices, scale_choices};
 use crate::objects::setlist::Setlist;
 use crate::objects::song::{self, Song};
-use crate::schema::tables::generator_registry::listed_generators;
 use crate::schema::validation::{
     check_generator_names, check_groove_choice, names_in, refused_unless, Blank, KnownNames, Lookup,
 };

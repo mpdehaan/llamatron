@@ -9,7 +9,7 @@ use llamatron_model::file::constants::file_format::{
     Operator, ARITHMETIC_OPERATORS, DIVIDING_OPERATORS, DRAW_NAMES, OPERATORS, PARITY_OPERATORS,
     RESULT_COMPARISONS, VALUE_NAMES,
 };
-use llamatron_model::schema::tables::pattern_rows::{row_label, MAX_STATEMENT_NUMBER};
+use llamatron_model::objects::pattern::rows::{row_label, MAX_STATEMENT_NUMBER};
 use llamatron_strings::text::marks;
 use llamatron_strings::{errors, messages};
 

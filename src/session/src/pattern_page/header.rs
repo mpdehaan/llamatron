@@ -8,12 +8,12 @@ use std::collections::BTreeMap;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_math::Rational;
-use llamatron_model::objects::instrument_previews::preview_scale_instrument;
-use llamatron_model::objects::named::KIND;
+use llamatron_model::objects::instrument::previews::preview_scale_instrument;
 use llamatron_model::objects::naming::same_name;
 use llamatron_model::objects::pattern::{
     Pattern, DIRECTION, ENTRY_SIZE, SCALE_LENGTH, STEP_SIZE, TIME_SIGNATURE,
 };
+use llamatron_model::objects::scale::KIND;
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::spoken::{as_title, as_words};
 use llamatron_strings::{labels, marks, messages, names, shown};

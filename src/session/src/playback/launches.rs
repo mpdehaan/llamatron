@@ -5,8 +5,8 @@
 //! to listen to it, a pattern or an instrument listened to on its own, each refused where nothing can play and answered
 //! with what to say; and the ticks that keep what plays ahead.
 
-use llamatron_model::objects::instrument_owner::instrument_label;
-use llamatron_model::objects::instrument_previews::preview_instrument;
+use llamatron_model::objects::instrument::owner::instrument_label;
+use llamatron_model::objects::instrument::previews::preview_instrument;
 use llamatron_strings::{errors, messages, shown};
 
 use crate::document::listened_instrument::{instrument_key, ListenInstrument};

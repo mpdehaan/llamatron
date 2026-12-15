@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A groove's page as every front end draws it: its name, what its cells mean, and the row of its cells' amounts.
 
-use llamatron_model::objects::groove_choice::groove_label;
+use llamatron_model::objects::groove::choice::groove_label;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_strings::{labels, marks, messages};
 

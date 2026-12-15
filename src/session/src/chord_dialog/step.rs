@@ -7,8 +7,8 @@
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::{PatternRowWords, CHORD_SYMBOLS, DOUBLINGS};
 use llamatron_model::objects::choices::written_chord::chord_said;
+use llamatron_model::objects::pattern::rows::INVERSIONS;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::schema::tables::pattern_rows::INVERSIONS;
 use llamatron_strings::{marks, messages};
 
 use crate::chord_dialog::{ChordChoice, ChordList, ChordOffer, ChordPicker};

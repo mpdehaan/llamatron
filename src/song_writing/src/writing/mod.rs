@@ -34,8 +34,8 @@ use llamatron_model::objects::generators::constants::generators::{
 use llamatron_model::objects::generators::musician::{LOOSENESS, PLAYER, TUNE_FROM};
 use llamatron_model::objects::generators::{GeneratorSettings, CHORDS_FROM, ENABLED};
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::named::NamedScale;
 use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::objects::scale::NamedScale;
 use llamatron_model::objects::scene;
 use llamatron_model::objects::scene::Scene;
 use llamatron_model::objects::setlist::{Item, Setlist};

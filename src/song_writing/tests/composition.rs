@@ -8,7 +8,7 @@
 //! would leave standing.
 
 use llamatron_core::editing::described::HasSettings;
-use llamatron_model::schema::tables::constants::genres::{ARENA_ROCK, ROCK};
+use llamatron_model::objects::song::constants::genres::{ARENA_ROCK, ROCK};
 use llamatron_music_theory::tune::TuneNote;
 use llamatron_song_writing::chart::Chart;
 use llamatron_song_writing::choices::composition::{

@@ -7,7 +7,7 @@ use llamatron_synthesis::instrument_spec::CENTER_PAN;
 
 use super::*;
 use crate::file::constants::file_format::{FileLayout, KEYSWITCH_SLOT_COUNT};
-use crate::objects::named_keyswitch::NAME;
+use crate::objects::instrument::named_keyswitch::NAME;
 
 /// A piano on an outside device, its Pan set or left alone, built as the file's data.
 fn piano(pan: Option<i64>) -> Instrument {

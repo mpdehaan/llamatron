@@ -10,10 +10,10 @@ use llamatron_core::editing::value_error::ValueError;
 use llamatron_engine::groove::FACTORY_GROOVES;
 use llamatron_math::rational::Rational;
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::named::{Groove, CELLS, CELL_LENGTH};
+use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
+use llamatron_model::objects::groove::{Groove, CELLS, CELL_LENGTH};
 use llamatron_model::objects::naming::{copy_name, name_refusal, new_name, MAX_NAME_LENGTH};
 use llamatron_model::objects::setlist::{generator_sections, Item, Setlist};
-use llamatron_model::schema::tables::generator_registry::GENERATOR_REGISTRY;
 
 use crate::document::Document;
 

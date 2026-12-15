@@ -6,7 +6,7 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::named::{KIND, ROOT};
+use llamatron_model::objects::scale::{KIND, ROOT};
 use llamatron_model::objects::setlist::uses::{
     clip_slots_naming, counted, join_in_sentence, scenes_naming, songs_naming,
 };

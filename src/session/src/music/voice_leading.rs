@@ -8,8 +8,8 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::PatternRowWords;
+use llamatron_model::objects::pattern::rows::{INVERSIONS, MIN_DEGREE};
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::schema::tables::pattern_rows::{INVERSIONS, MIN_DEGREE};
 use llamatron_model::values::note::{MAX_OCTAVE, MIN_OCTAVE};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 
