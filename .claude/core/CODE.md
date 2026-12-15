@@ -2,7 +2,7 @@
 
 ## Replace, never add beside; define each thing once
 
-New code that replaces old code deletes it in the same change: its types, tables, readers and tests. Old code a reader keeps alive is a numbered gap, and the work is not finished while one stands. What only tests use is obsolete, unless it is the tests' own code. Before writing a function, type or helper, search the whole workspace, tests and tools included, for code doing the same work; reuse it, moving it where every caller reaches it. No second version unless the user chose it.
+New code that replaces old code deletes it in the same change: its types, tables, readers and tests. Old code a reader keeps alive is a numbered gap, and the work is not finished while one stands. Before writing a function, type or helper, search the whole workspace, tests and tools included, for code doing the same work; reuse it, moving it where every caller reaches it. No second version unless the user chose it.
 
 ## The code
 

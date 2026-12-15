@@ -17,8 +17,8 @@ plan's remaining steps), then the graphic LCD glass (LCD), then the song wizard 
 
 ### S. The commit check's speed (1571 B)
 Items 1 to 3 landed (91bd3c69a). Item 4's design (count pattern uses in one pass, store the sidebar like the page, one
-route context per Mod Matrix table; about +23 lines) waits on the user, beside the window review in
-scratch/reviews/window_efficiency.md.
+route context per Mod Matrix table; about +23 lines) is decided with the window review
+(scratch/reviews/window_efficiency.md) in one plan (1591 A); nothing of it is built before.
 
 ### T. Test levels (1576 A, 1577 A, the user, 2026-12-15), after S and C, before B
 The coordinator writes the rules (WORKFLOW.md); the work lane builds the tools. Bring the design to the coordinator first.
@@ -39,7 +39,8 @@ The coordinator writes the rules (WORKFLOW.md); the work lane builds the tools. 
   Checks" for the new targets; bring both texts to the coordinator.
 - Gap 1582: about 50 code comments cite CLAUDE.md by section ("Lints", S2, "Objects" ...), many naming sections that no
   longer exist; each cites the rule file and section that now holds the rule.
-- Pictures (1584): look at them while developing a change on the screen; never as a step of testing or reporting.
+- Pictures (1584): look at them while developing a change on the screen, and when the user asks for a report; never as
+  a step of testing.
 
 ### P. Profile the slow tests (the user: "Rust is amazingly fast"), after T
 Profile and report before changing: the main paths and tours (75 s), the page walks, the loudness test (15 s), the
@@ -73,9 +74,8 @@ that change the program go to the user as designs; fixes inside tests build at o
   song's default is 100; when recording the new answers, list every set with typed-in velocities between 100 and 127.
 
 ### C. The dead-code target (1534 A) and its removals
-Landed: the target (d2b3cfcb9) and the removals (b04ff2cd9). Waiting on the user: the items only tests use were put
-behind #[cfg(test)] and testing features instead of deleted; Setlist::empty (tests in 9 crates use it).
-Left: NamedProgressionWords::POP (the screenshots use it); Text::is_empty (clippy wants it beside len()); the copies
+Done: the target (d2b3cfcb9) and the removals (b04ff2cd9). The items only tests use stay, built for tests only
+(1589 B), and Setlist::empty stays (1590 B); the rule calling them obsolete is deleted. Left on purpose: NamedProgressionWords::POP (the screenshots use it); Text::is_empty (clippy wants it beside len()); the copies
 steps_window and window_of_steps go with the text UI.
 
 ### E. The Roll's and the Grid's header (1526 A, 1527 A, 1525 B)
