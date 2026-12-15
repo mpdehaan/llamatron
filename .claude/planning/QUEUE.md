@@ -266,6 +266,14 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    check lint it and fix them; ESC on a prompt leaves the waiting prompt (N6); status, focus and notice applied by the
    window until N6; other string literals in the page's TypeScript held by ESLint after N3; net +317 repaid as the
    other questions convert. Next: the rest of N3 step 3.
+   LANDED (run 26): 0a834b8a4 the check's clippy lints the end-to-end tests (faults fixed; every tour press checked
+   and found to reach the window); cb9042a78 Size, Load over and Reconfigure are operations, the export kinds one
+   enum (ExportKind). Decisions 1770 to 1774. 1775 A (coordinator): go on converting, repaying run 25's +317 and run
+   26's +84 as the old window questions go; the net for all of N3 is reported when N3 ends. Next, in order: Arrange's
+   pastes and cuts (FocusAfter Scene and Track; the clipboard's state stays in the window until N6), the cursor after
+   a rename or delete, Refused everywhere (41 functions, 13 refusal_text calls), the remaining question variants;
+   Reconfigure's four prompts from the settings' declarations (Prompt::Field). The silent-instruments warning waits
+   for the rebuilt export flow (1771).
    Where the scans' items go (coordinator's order): 1714's track rename with H4; 1714's General MIDI channel rule,
    1714's scene_notes and 1708's PlayableSong steps with N4 (playback and exporters); 1704 and 1707 (closed sets as
    one table: chord kinds, GuitarStroke, every ClosedSet, statement operators) and 1714's row kinds with N5; 1708's
