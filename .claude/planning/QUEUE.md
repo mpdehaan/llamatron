@@ -86,6 +86,13 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    arrows' measures as Rust constants, not read from tokens.css), A14 (one undo step per gesture, in the document), A15
    (one type of the bars' cursors); A6's small form (a visit's per-kind state in one enum; one shown_pattern). A11 (1602 A:
    keys as an enum with one table of names, the one conversion to text where a key is handed to the session). A1's and A5's designs come to the coordinator first.
+6. The full audit (scratch/reviews/window_behavior_audit.md, B1 to B22) joins this work in place of A1's narrower list
+   (1605 A). Decided: 1607 A (the session holds where the person is: the open pages, the cursor, where the keys go);
+   1614 A and 1619 A (the model declares every bar as a thing, with its groups, their order and which action each button
+   is: the top bar's navigation, file, global, playback, and help and cosmetic groups; the sidebar's modes, each mode's
+   list organization and foot buttons; each page's bar; each dialog's buttons; the session runs the actions; the view
+   places and draws each kind of bar once, generically, so every bar of a kind looks the same). Waiting: 1612, 1613,
+   1615, 1616. The implementation plan for all of R is being written (scratch/reviews/implementation_plan.md).
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".
