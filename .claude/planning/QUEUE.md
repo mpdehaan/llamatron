@@ -66,7 +66,8 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
 3. The page's smaller costs: E6 (the cursor sent beside the regions, not inside the page), E7 (a click in one round trip;
    the menu bar set only where it changed), E8 (measure once, not on every draw), E9 (folded sections not sent), E11,
    E12, E13, E15.
-4. M7 (drawn pages reading the text UI's styles for meaning): see question 1600. E10 (long jobs on the player's thread):
+4. M7 (1600 A, now, with the cleanup): the session describes each drawing's cells with their roles (cursor, blocked,
+   lit and the like) and the window reads those roles, never the text UI's styles; nothing a person sees changes. E10 (long jobs on the player's thread):
    a measurement while the largest example plays, brought to the user to listen.
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
