@@ -288,8 +288,11 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    Delete of a clip folded into the one DELETE; then Refused everywhere (8 refusal_text calls, 50 functions), the
    other 16 question variants, Reconfigure through Prompt::Field; section_words goes with N5's lists registry.
    LANDED (run 29): 0e7b5624c clip Delete in the one DELETE, Fracture an operation; 247a25c44 Add track and Reset part
-   operations. N3 owes +491. Decisions 1800 to 1805; 1813 (coordinator): Save as copy, Overwrite, Quit and New set
-   wait for N8's command table (host requests), a numbered gap until then. 1812 A: before converting more, an
+   operations. N3 owes +491. Decisions 1800 to 1805. 1813 is replaced by the user: "please make saving, exporting,
+   and everything else that needs a confirmation dialog with options, an ok, a yes no, or a choice, uses this same
+   action system": Save, Save as copy, Overwrite, Quit, New set, Export and every other asking dialog run through the
+   operations and the prompt state machine in N3, an Outcome able to carry a request to the program (a file chooser,
+   quitting, writing a file), designed once in the mechanism. 1812 A: before converting more, an
    operation declares its question (Operation::asks_yes_no, choose once, type once), "ask once, then apply" written
    once in the mechanism, the all-or-nothing copy of the set made once by the state machine for every operation,
    operations kept in the file of the object they change; only operations that ask more than once write prompt code.
