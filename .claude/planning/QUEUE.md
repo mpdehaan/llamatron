@@ -295,7 +295,11 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    quitting, writing a file), designed once in the mechanism. The user: "this implies the rendering of dialogs on the
    view should also be standardized to accept only the different types of dialogs the actions can present": the
    window describes, and the page draws, an action's dialog only from the model's prompt kinds, one description and
-   one drawing for each kind. 1812 A: before converting more, an
+   one drawing for each kind.
+   1831 A, next after run 30's batch: the proof tools (scratch/scripts/lane/record.sh, record_tool.py,
+   compare_records.sh) rewritten in Rust as helper subcommands `record-window` (the record of descriptions and the
+   pictures of every tour stop) and `compare-records`, committed in development/ with their lines in COMMANDS.md; the
+   recordings themselves are never committed; the scratch copies deleted once the subcommands replace them. 1812 A: before converting more, an
    operation declares its question (Operation::asks_yes_no, choose once, type once), "ask once, then apply" written
    once in the mechanism, the all-or-nothing copy of the set made once by the state machine for every operation,
    operations kept in the file of the object they change; only operations that ask more than once write prompt code.
