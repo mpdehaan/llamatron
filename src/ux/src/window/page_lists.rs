@@ -7,10 +7,10 @@
 //! pattern it chooses among those of its track's kind, or a new one it names; More Generators adds one of the
 //! generators the set holds.
 
+use llamatron_model::addresses::GeneratorOwner;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::generators::registry::listed_generator;
 use llamatron_model::objects::naming::name_order;
-use llamatron_session::document::addresses::GeneratorOwner;
 use llamatron_session::document::clip_slots::ArrangeCell;
 use llamatron_session::document::clips::NewClipPattern;
 use llamatron_strings::text::errors::ERR_MAKE_A_GENERATOR_FIRST;
@@ -78,7 +78,7 @@ impl UiWindow {
             }
             Some((UiPageList::Generators(holder), _)) => {
                 let document = &self.session.document;
-                let offered = holder.offered(document);
+                let offered = holder.offered(document.scope());
                 if offered.is_empty() {
                     return self.refuse(ERR_MAKE_A_GENERATOR_FIRST.to_string());
                 }
@@ -128,7 +128,8 @@ impl UiWindow {
     /// List a generator after those a track, a scene or a clip lists, one step of the history, the cursor
     /// on its row; refused in the status where the holder refuses it.
     pub(crate) fn list_generator(&mut self, holder: &GeneratorOwner, name: &str) {
-        match holder.list_generator(&mut self.session.document, name) {
+        let document = &mut self.session.document;
+        match document.change_set_in(|edited| holder.list_generator(edited, name)) {
             Ok(()) => {
                 let row = listed_generator(self.session.document.setlist(), name);
                 self.finish_edit(Some(UiCursorPlace::Row(row)));
@@ -142,7 +143,7 @@ impl UiWindow {
         let Some((UiPageList::Generators(holder), Some(at))) = self.page_list(Some(place)) else {
             return;
         };
-        if let Some(name) = holder.listed(&self.session.document).get(at).cloned() {
+        if let Some(name) = holder.listed(self.session.document.scope()).get(at).cloned() {
             self.open_with_keys(UiPageAddress::Item { mode: UiModeId::Generators, name });
         }
     }
@@ -156,7 +157,8 @@ impl UiWindow {
                 document.remove_clip_pattern(scene, &track, at)
             }
             Some((UiPageList::Generators(holder), Some(at))) => {
-                holder.unlist_generator(document, at).map_err(|refused| refusal_text(&refused))
+                let unlisted = document.change_set_in(|edited| holder.unlist_generator(edited, at));
+                unlisted.map_err(|refused| refusal_text(&refused))
             }
             _ => return,
         };

@@ -4,7 +4,7 @@
 //! The details look: any object's tabs of column groups of columns of fields.
 
 use llamatron_core::editing::setting::SettingId;
-use llamatron_session::document::addressed::SharedRows;
+use llamatron_model::addresses::addressed::SharedRows;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 

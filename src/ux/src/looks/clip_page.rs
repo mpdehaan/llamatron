@@ -5,10 +5,10 @@
 //! first, the generators built into it, then the generators it lists.
 
 use llamatron_core::editing::described::{HasSettings as _, SettingsTab};
+use llamatron_model::addresses::generator_address::GeneratorAddress;
+use llamatron_model::addresses::{ClipRef, GeneratorOwner};
 use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::scene::generators_tab;
-use llamatron_session::document::addresses::{ClipRef, GeneratorOwner};
-use llamatron_session::document::generator_address::GeneratorAddress;
 use llamatron_session::document::Document;
 use llamatron_strings::text::window::MSG_WINDOW_CLIP_CAPTION;
 use llamatron_strings::{fill, labels, named};
@@ -52,8 +52,8 @@ pub fn describe_clip_page(
     let holder = GeneratorOwner::Clip(held.clone());
     for kind in holder.track_kind(song).built_in_kinds() {
         let address = GeneratorAddress::BuiltIn { holder: holder.clone(), kind };
-        let Some(placed) = address.shown_tab(document) else { continue };
-        let is_on = Some(address.is_enabled(document));
+        let Some(placed) = address.shown_tab(document.scope()) else { continue };
+        let is_on = Some(address.is_enabled(document.scope()));
         tabs.push(UiSourcedTab { placed, rows: Box::new(address), is_on, is_group_start: false });
     }
     tabs.push(own(generators_tab()));

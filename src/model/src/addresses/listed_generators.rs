@@ -6,60 +6,68 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::refused::Refused;
-use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
-use llamatron_model::objects::naming::name_order;
-use llamatron_model::objects::{clip, scene, track};
 
-use crate::document::addressed::AddressedObject as _;
-use crate::document::addresses::GeneratorOwner;
-use crate::document::list_edits::generator_label;
-use crate::document::Document;
+use crate::addresses::addressed::AddressedObject as _;
+use crate::addresses::scope::{EditScope, ReadScope};
+use crate::addresses::GeneratorOwner;
+use crate::objects::generators::registry::GENERATOR_REGISTRY;
+use crate::objects::naming::name_order;
+use crate::objects::{clip, scene, track};
 
 impl GeneratorOwner {
     /// The names of the generators the holder lists, in its order.
-    pub fn listed(&self, document: &Document) -> Vec<String> {
-        let stored = self.stored_generators(document);
+    pub fn listed(&self, scope: ReadScope<'_>) -> Vec<String> {
+        let stored = self.stored_generators(scope);
         let names = stored.as_ref().and_then(Data::as_list).unwrap_or_default();
         names.iter().filter_map(|name| name.as_str().map(str::to_string)).collect()
     }
 
     /// The names the holder may list: every generator of the set of a kind its track suits, ordered by their kinds'
     /// labels and then their names.
-    pub fn offered(&self, document: &Document) -> Vec<String> {
-        let setlist = document.setlist();
-        let track = self.track_kind(document.song());
+    pub fn offered(&self, scope: ReadScope<'_>) -> Vec<String> {
+        let setlist = scope.setlist();
+        let track = self.track_kind(scope.song());
         let mut found: Vec<(&str, String)> = Vec::new();
         for entry in GENERATOR_REGISTRY.iter().filter(|entry| track.suits(entry.name)) {
             let names = setlist.items(entry.section).iter().map(|(name, _)| name.clone());
-            found.extend(names.map(|name| (generator_label(entry.name), name)));
+            found.extend(names.map(|name| (entry.label, name)));
         }
         found.sort_by_key(|(label, name)| (name_order(label), name_order(name)));
         found.into_iter().map(|(_, name)| name).collect()
     }
 
     /// List a generator after those the holder lists; refused, nothing changed, where the holder refuses it.
-    pub fn list_generator(&self, document: &mut Document, name: &str) -> Result<(), Refused> {
-        let mut names = self.listed(document);
+    pub fn list_generator(&self, edited: &mut EditScope<'_>, name: &str) -> Result<(), Refused> {
+        let mut names = self.listed_in(edited);
         names.push(name.to_string());
-        self.write_listed(document, names)
+        self.write_listed(edited, names)
     }
 
     /// Take the generator at a place, counted from 0, out of those the holder lists.
-    pub fn unlist_generator(&self, document: &mut Document, place: usize) -> Result<(), Refused> {
-        let mut names = self.listed(document);
+    pub fn unlist_generator(
+        &self,
+        edited: &mut EditScope<'_>,
+        place: usize,
+    ) -> Result<(), Refused> {
+        let mut names = self.listed_in(edited);
         if place < names.len() {
             names.remove(place);
         }
-        self.write_listed(document, names)
+        self.write_listed(edited, names)
+    }
+
+    /// The names the holder lists in the set being edited.
+    fn listed_in(&self, edited: &EditScope<'_>) -> Vec<String> {
+        edited.read_scope().map_or_else(Vec::new, |scope| self.listed(scope))
     }
 
     /// Store the generators the holder lists.
-    fn write_listed(&self, document: &mut Document, names: Vec<String>) -> Result<(), Refused> {
+    fn write_listed(&self, edited: &mut EditScope<'_>, names: Vec<String>) -> Result<(), Refused> {
         let value = Some(Data::List(names.into_iter().map(Data::Text).collect()));
         match self {
-            GeneratorOwner::Track(held) => held.write(document, track::GENERATORS.id(), value),
-            GeneratorOwner::Scene(held) => held.write(document, scene::GENERATORS.id(), value),
-            GeneratorOwner::Clip(held) => held.write(document, clip::GENERATORS.id(), value),
+            GeneratorOwner::Track(held) => held.write(edited, track::GENERATORS.id(), value),
+            GeneratorOwner::Scene(held) => held.write(edited, scene::GENERATORS.id(), value),
+            GeneratorOwner::Clip(held) => held.write(edited, clip::GENERATORS.id(), value),
         }
     }
 }

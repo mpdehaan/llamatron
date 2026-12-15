@@ -21,8 +21,8 @@ use llamatron_model::file::constants::file_format::{
     FileLayout, InstrumentWords, SoundEngineWords,
 };
 use llamatron_model::objects::generators::constants::generators;
+use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::Instrument;
-use llamatron_session::playback::instrument_sound::Sound;
 use llamatron_synthesis::constants::file_format::{LfoWords, SoundWords};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{EFFECT, LFOS, OSCILLATORS};

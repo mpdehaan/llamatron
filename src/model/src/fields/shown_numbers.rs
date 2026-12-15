@@ -7,12 +7,12 @@
 use llamatron_core::editing::format::{Format, Numbering, ReadoutField, ReadoutKind, Sign};
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_math::rational::Rational;
-use llamatron_model::objects::setlist::shown::{exact_text, shown_octave};
-use llamatron_model::objects::setlist::Setlist;
-use llamatron_strings::{marks, shown, synths, TemplateValue};
+use llamatron_strings::text::fill;
+use llamatron_strings::{marks, named, shown, synths, TemplateValue};
 
-use crate::music::keyswitches::note_name;
-use crate::prelude::*;
+use crate::objects::pattern::keyswitches::note_name;
+use crate::objects::setlist::shown::{exact_text, shown_octave};
+use crate::objects::setlist::Setlist;
 
 /// A number as the field shows it, from the number the object holds.
 pub fn shown_number(format: &Format, held: i64, setlist: &Setlist) -> String {

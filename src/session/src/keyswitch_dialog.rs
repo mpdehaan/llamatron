@@ -9,11 +9,13 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_drawing::toggle_mark;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::instrument::named_keyswitch::{NAME, NOTE};
+use llamatron_model::objects::pattern::keyswitches::{
+    instrument_keyswitches, keyswitch_instrument, note_text,
+};
 use llamatron_model::objects::pattern::notes::value;
 use llamatron_strings::{marks, messages};
 
 use crate::document::Document;
-use crate::music::keyswitches::{instrument_keyswitches, keyswitch_instrument, note_text};
 use crate::prelude::*;
 
 /// The Keyswitch dialog open on a step: its title, the line naming the instrument, each slot's name and note, the
@@ -107,8 +109,9 @@ impl Document {
         opened_track: Option<&str>,
         step: usize,
     ) -> KeyswitchPicker {
-        let (instrument, instrument_text) = keyswitch_instrument(self, pattern, opened_track);
-        let keyswitches = instrument_keyswitches(self, instrument.as_deref());
+        let (instrument, instrument_text) =
+            keyswitch_instrument(self.scope(), pattern, opened_track);
+        let keyswitches = instrument_keyswitches(self.scope(), instrument.as_deref());
         let none = || marks::MSG_NONE_SHOWN.to_string();
         let names = keyswitches.iter().map(|keyswitch| keyswitch.own(&NAME).unwrap_or_else(none));
         let notes = keyswitches.iter().map(|keyswitch| {

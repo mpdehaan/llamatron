@@ -4,12 +4,14 @@
 //! What a key does on a kit's grid, for every front end: the hit of the voice and the step under the cursor put or
 //! taken away, its number in the lane the cursor steps stepped or typed, its accent flipped, and its chance cleared.
 
+use llamatron_core::editing::typed::WholeRange;
+use llamatron_model::objects::instrument::listened_instrument::{
+    listened_instrument, ListenInstrument,
+};
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::objects::pattern::kit_hits::KitHit;
 use llamatron_strings::errors;
 
-use crate::document::listened_instrument::ListenInstrument;
-use crate::document::typed::WholeRange;
 use crate::document::Document;
 use crate::pattern_page::PatternPage;
 
@@ -79,7 +81,7 @@ impl PatternPage<'_> {
     /// The track whose instrument plays the pattern, where the current song has one.
     pub fn kit_track(&self) -> Option<String> {
         let ListenInstrument::Held(key) =
-            self.document.listened_instrument(self.name, self.opened_track)
+            listened_instrument(self.document.scope(), self.name, self.opened_track)
         else {
             return None;
         };

@@ -13,7 +13,14 @@ use llamatron_core::editing::described::{HasLayout as _, HasSettings as _};
 use llamatron_core::editing::edited::{RowIndex, VisibleColumn, VisibleRow};
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::setting::SettingId;
+use llamatron_model::addresses::addressed::{AddressedObject as _, SettingRows as _, SharedRows};
+use llamatron_model::addresses::sound_addresses::{
+    item_labels, kit_of, plays_a_kit, FieldLabels, SoundItemRef, SoundOwner, SoundRef,
+    VoicePartRef, VoicePlace,
+};
+use llamatron_model::addresses::InstrumentRef;
 use llamatron_model::objects::choices::sound_engine::SoundEngine;
+use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::{Instrument, SOUND_ENGINE};
 use llamatron_model::objects::setlist::shown::named_in;
 use llamatron_strings::{marks, synths};
@@ -33,14 +40,7 @@ use llamatron_synthesis::synth::sound::{part_type_setting, ENVELOPE_PARTS};
 use llamatron_synthesis::synth::text::MSG_PART_HEADINGS;
 use llamatron_synthesis::synth::{amp, matrix};
 
-use crate::document::addressed::{AddressedObject as _, SettingRows as _, SharedRows};
-use crate::document::addresses::InstrumentRef;
-use crate::document::sound_addresses::{
-    item_labels, kit_of, plays_a_kit, FieldLabels, SoundItemRef, SoundOwner, SoundRef,
-    VoicePartRef, VoicePlace,
-};
 use crate::document::Document;
-use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
 
 /// The lines the Engine's column takes: its heading and MIDI's five settings, the most an Engine adds, so that changing
@@ -155,9 +155,9 @@ fn column(heading: Option<String>, fields: Vec<SoundField>) -> SoundColumn {
 impl SoundPage {
     /// The page of an instrument by its key; None where the set holds no such instrument.
     pub fn of_instrument(document: &Document, instrument: &str) -> Option<SoundPage> {
-        let sound_ref = SoundRef::of(document, instrument)?;
+        let sound_ref = SoundRef::of(document.scope(), instrument)?;
         let owner = sound_ref.owner();
-        let sound = owner.sound_in(document)?;
+        let sound = owner.sound_in(document.scope())?;
         Some(SoundPage {
             owner,
             sound,
@@ -318,25 +318,29 @@ impl SoundPage {
         match row {
             SoundRow::Instrument(setting) => match &self.owner {
                 SoundOwner::Instrument(name) => {
-                    InstrumentRef { name: name.clone() }.row(document, setting)
+                    InstrumentRef { name: name.clone() }.row(document.scope(), setting)
                 }
                 SoundOwner::Mixer(_) => None,
             },
-            SoundRow::Sound(setting) => self.sound_ref.as_ref()?.row_facts(document, setting),
+            SoundRow::Sound(setting) => {
+                self.sound_ref.as_ref()?.row_facts(document.scope(), setting)
+            }
             SoundRow::Block { number, setting } => {
                 SoundItemRef::<EffectBlock>::new(owner, number, &self.sound)
-                    .row_facts(document, setting)
+                    .row_facts(document.scope(), setting)
             }
             SoundRow::Modulator { number, setting } => {
                 SoundItemRef::<ModulatorSlot>::new(owner, number, &self.sound)
-                    .row_facts(document, setting)
+                    .row_facts(document.scope(), setting)
             }
-            SoundRow::Route { number, setting } => self.route(number).row_facts(document, setting),
+            SoundRow::Route { number, setting } => {
+                self.route(number).row_facts(document.scope(), setting)
+            }
             SoundRow::Part { place, key } => {
                 row_of(&self.part_columns(document, place), key).map(|row| row.facts.clone())
             }
             SoundRow::Mixer(setting) => match self.owner {
-                SoundOwner::Mixer(mixer) => mixer.row_facts(document, setting),
+                SoundOwner::Mixer(mixer) => mixer.row_facts(document.scope(), setting),
                 SoundOwner::Instrument(_) => None,
             },
             SoundRow::KitVoice(_) | SoundRow::Plays(_) => None,
@@ -560,7 +564,7 @@ impl SoundPage {
             return Rc::clone(columns);
         }
         let part = VoicePartRef { owner: self.owner.clone(), place };
-        let columns = Rc::new(part.columns(document));
+        let columns = Rc::new(part.columns(document.scope()));
         known.push((place, Rc::clone(&columns)));
         columns
     }

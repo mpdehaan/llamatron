@@ -11,7 +11,6 @@ pub mod constants;
 pub mod document;
 pub mod input;
 pub mod keyswitch_dialog;
-pub mod music;
 pub mod pattern_page;
 pub mod playback;
 pub(crate) mod prelude;

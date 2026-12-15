@@ -6,21 +6,21 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{SetSectionWords, KEYSWITCH_SLOT_COUNT};
-use llamatron_model::objects::instrument::named_keyswitch::{NamedKeyswitch, NAME};
-use llamatron_model::objects::instrument::owner::instrument_label;
-use llamatron_model::objects::instrument::KEYSWITCHES;
-use llamatron_model::objects::setlist::shown::shown_octave;
-use llamatron_model::objects::setlist::uses::clip_slots_naming;
-use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_strings::{marks, messages};
+use llamatron_strings::text::fill;
+use llamatron_strings::{marks, messages, named};
 
-use crate::document::listened_instrument::instrument_key;
-use crate::document::Document;
-use crate::prelude::*;
+use crate::addresses::scope::ReadScope;
+use crate::file::constants::file_format;
+use crate::file::constants::file_format::{SetSectionWords, KEYSWITCH_SLOT_COUNT};
+use crate::objects::instrument::listened_instrument::instrument_key;
+use crate::objects::instrument::named_keyswitch::{NamedKeyswitch, NAME};
+use crate::objects::instrument::owner::instrument_label;
+use crate::objects::instrument::KEYSWITCHES;
+use crate::objects::setlist::shown::shown_octave;
+use crate::objects::setlist::uses::clip_slots_naming;
+use crate::objects::setlist::Setlist;
+use crate::values::tables::note::SHARP_NAMES;
 
 /// Every one of these rows edits the same Keyswitch row of the pattern.
 pub const SLOT_ROWS: [&str; 10] = [
@@ -42,10 +42,10 @@ pub fn slot_of_row(row: &str) -> Option<usize> {
 
 /// The instrument's keyswitch in each slot of its map, an empty one where it has none.
 pub fn instrument_keyswitches(
-    document: &Document,
+    scope: ReadScope<'_>,
     instrument: Option<&str>,
 ) -> Vec<NamedKeyswitch> {
-    let found = instrument.and_then(|name| document.setlist().instrument(name));
+    let found = instrument.and_then(|name| scope.setlist().instrument(name));
     let slots = found.map_or_else(Vec::new, |found| found.get(&KEYSWITCHES));
     let mut keyswitches: Vec<NamedKeyswitch> =
         slots.into_iter().map(Option::unwrap_or_default).collect();
@@ -78,13 +78,13 @@ pub fn note_name(setlist: &Setlist, note: i64) -> String {
 /// certain if the editor was opened from a clip, or if every track that plays the pattern has the
 /// same instrument.
 pub fn keyswitch_instrument(
-    document: &Document,
+    scope: ReadScope<'_>,
     pattern: &str,
     opened_track: Option<&str>,
 ) -> (Option<String>, String) {
-    let setlist = document.setlist();
-    let current = document.current_song_name();
-    let opened = opened_track.filter(|track| document.song().track(track).is_some());
+    let setlist = scope.setlist();
+    let current = scope.song_name();
+    let opened = opened_track.filter(|track| scope.song().track(track).is_some());
     let mut names: Vec<Option<String>> = Vec::new();
     if let Some(track) = opened {
         names.push(instrument_key(setlist, current, track));
@@ -105,13 +105,13 @@ pub fn keyswitch_instrument(
     (None, messages::MSG_KEYSWITCH_NO_INSTRUMENT.to_string())
 }
 
-fn used_slots(document: &Document, pattern: &str) -> Vec<usize> {
+fn used_slots(scope: ReadScope<'_>, pattern: &str) -> Vec<usize> {
     let mut used = Vec::new();
-    let Some(held) = document.setlist().pattern(pattern) else {
+    let Some(held) = scope.setlist().pattern(pattern) else {
         return used;
     };
     for step in 0..held.step_count().max(0) as usize {
-        let written = llamatron_model::objects::pattern::notes::value(
+        let written = crate::objects::pattern::notes::value(
             held,
             file_format::PatternRowWords::KEYSWITCH,
             step,
@@ -123,18 +123,18 @@ fn used_slots(document: &Document, pattern: &str) -> Vec<usize> {
 }
 
 pub fn slot_rows(
-    document: &Document,
+    scope: ReadScope<'_>,
     pattern: &str,
     opened_track: Option<&str>,
 ) -> (Vec<usize>, String) {
-    let (instrument, hint) = keyswitch_instrument(document, pattern, opened_track);
-    let mut used = used_slots(document, pattern);
+    let (instrument, hint) = keyswitch_instrument(scope, pattern, opened_track);
+    let mut used = used_slots(scope, pattern);
     let Some(instrument) = instrument else {
         used.sort_unstable();
         used.dedup();
         return (used, hint);
     };
-    let mapped = instrument_keyswitches(document, Some(&instrument))
+    let mapped = instrument_keyswitches(scope, Some(&instrument))
         .iter()
         .enumerate()
         .filter(|(_, keyswitch)| !keyswitch.is_empty())

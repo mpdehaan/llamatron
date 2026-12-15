@@ -4,26 +4,31 @@
 //! The addresses of the set's objects a page edits, such as a track by its name or a clip by its scene and track, and how
 //! each finds its object and changes it.
 
+pub mod addressed;
+pub mod generator_address;
+pub mod listed_generators;
+pub mod scope;
+pub mod sound_addresses;
+pub mod sound_resets;
+
 use std::borrow::Cow;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::value_error::ValueError;
-use llamatron_model::file::constants::file_format::SetSectionWords;
-use llamatron_model::objects::clip::{self, ClipContext, ClipSlot};
-use llamatron_model::objects::generators::GeneratorSettings;
-use llamatron_model::objects::instrument::{Instrument, InstrumentContext};
-use llamatron_model::objects::pattern::Pattern;
-use llamatron_model::objects::scale::NamedScale;
-use llamatron_model::objects::scene::{self, Scene, SceneContext};
-use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::{Draw, Song, SongContext};
-use llamatron_model::objects::track::{self, Track, TrackContext};
-use llamatron_model::objects::track_type::TrackType;
 use llamatron_synthesis::mixers::{MixerChannel, MixerPlace};
 
-use crate::document::addressed::{changed, AddressedObject, EditScope};
-use crate::document::history::Renames;
-use crate::document::Document;
+use crate::addresses::addressed::{changed, AddressedObject};
+use crate::addresses::scope::{EditScope, ReadScope};
+use crate::objects::clip::{self, ClipContext, ClipSlot};
+use crate::objects::generators::GeneratorSettings;
+use crate::objects::instrument::{Instrument, InstrumentContext};
+use crate::objects::pattern::Pattern;
+use crate::objects::scale::NamedScale;
+use crate::objects::scene::{self, Scene, SceneContext};
+use crate::objects::setlist::Setlist;
+use crate::objects::song::{Draw, Song, SongContext};
+use crate::objects::track::{self, Track, TrackContext};
+use crate::objects::track_type::TrackType;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SetRef;
@@ -121,8 +126,8 @@ impl ClipRef {
 }
 
 impl InstrumentRef {
-    pub fn instrument<'a>(&self, document: &'a Document) -> Option<&'a Instrument> {
-        document.setlist().instrument(&self.name)
+    pub fn instrument<'a>(&self, scope: ReadScope<'a>) -> Option<&'a Instrument> {
+        scope.setlist().instrument(&self.name)
     }
 }
 
@@ -131,8 +136,8 @@ impl AddressedObject for SetRef {
 
     type Context<'a> = ();
 
-    fn object<'a>(&'a self, document: &'a Document) -> Option<(Cow<'a, Setlist>, ())> {
-        Some((Cow::Borrowed(document.setlist()), ()))
+    fn object<'a>(&'a self, scope: ReadScope<'a>) -> Option<(Cow<'a, Setlist>, ())> {
+        Some((Cow::Borrowed(scope.setlist()), ()))
     }
 
     fn change_in(
@@ -149,8 +154,8 @@ impl AddressedObject for ScaleRef {
 
     type Context<'a> = ();
 
-    fn object<'a>(&'a self, document: &'a Document) -> Option<(Cow<'a, NamedScale>, ())> {
-        Some((Cow::Borrowed(document.setlist().named_scale(&self.name)?), ()))
+    fn object<'a>(&'a self, scope: ReadScope<'a>) -> Option<(Cow<'a, NamedScale>, ())> {
+        Some((Cow::Borrowed(scope.setlist().named_scale(&self.name)?), ()))
     }
 
     fn change_in(
@@ -167,8 +172,8 @@ impl AddressedObject for PatternRef {
 
     type Context<'a> = ();
 
-    fn object<'a>(&'a self, document: &'a Document) -> Option<(Cow<'a, Pattern>, ())> {
-        Some((Cow::Borrowed(document.setlist().pattern(&self.name)?), ()))
+    fn object<'a>(&'a self, scope: ReadScope<'a>) -> Option<(Cow<'a, Pattern>, ())> {
+        Some((Cow::Borrowed(scope.setlist().pattern(&self.name)?), ()))
     }
 
     fn change_in(
@@ -185,8 +190,8 @@ impl AddressedObject for DrawRef {
 
     type Context<'a> = ();
 
-    fn object<'a>(&'a self, document: &'a Document) -> Option<(Cow<'a, Draw>, ())> {
-        Some((Cow::Owned(document.song().draw(&self.name)), ()))
+    fn object<'a>(&'a self, scope: ReadScope<'a>) -> Option<(Cow<'a, Draw>, ())> {
+        Some((Cow::Owned(scope.song().draw(&self.name)), ()))
     }
 
     /// The draw changes through its song: its slots are then held within its values, and values left out of order are
@@ -207,9 +212,9 @@ impl AddressedObject for InstrumentRef {
 
     fn object<'a>(
         &'a self,
-        document: &'a Document,
+        scope: ReadScope<'a>,
     ) -> Option<(Cow<'a, Instrument>, InstrumentContext<'a>)> {
-        let setlist = document.setlist();
+        let setlist = scope.setlist();
         let instrument = setlist.instrument(&self.name)?;
         Some((Cow::Borrowed(instrument), setlist.instrument_context(&self.name)?))
     }
@@ -229,8 +234,8 @@ impl AddressedObject for SongRef {
 
     type Context<'a> = SongContext<'a>;
 
-    fn object<'a>(&'a self, document: &'a Document) -> Option<(Cow<'a, Song>, SongContext<'a>)> {
-        Some((Cow::Borrowed(document.song()), SongContext { set: document.setlist() }))
+    fn object<'a>(&'a self, scope: ReadScope<'a>) -> Option<(Cow<'a, Song>, SongContext<'a>)> {
+        Some((Cow::Borrowed(scope.song()), SongContext { set: scope.setlist() }))
     }
 
     fn change_in(
@@ -247,8 +252,8 @@ impl AddressedObject for TrackRef {
 
     type Context<'a> = TrackContext<'a>;
 
-    fn object<'a>(&'a self, document: &'a Document) -> Option<(Cow<'a, Track>, TrackContext<'a>)> {
-        let (set, song) = (document.setlist(), document.song());
+    fn object<'a>(&'a self, scope: ReadScope<'a>) -> Option<(Cow<'a, Track>, TrackContext<'a>)> {
+        let (set, song) = (scope.setlist(), scope.song());
         Some((Cow::Borrowed(self.track_in(song)?), TrackContext { set, song }))
     }
 
@@ -266,9 +271,9 @@ impl AddressedObject for SceneRef {
 
     type Context<'a> = SceneContext<'a>;
 
-    fn object<'a>(&'a self, document: &'a Document) -> Option<(Cow<'a, Scene>, SceneContext<'a>)> {
-        let song = document.song();
-        let around = SceneContext { set: document.setlist(), song };
+    fn object<'a>(&'a self, scope: ReadScope<'a>) -> Option<(Cow<'a, Scene>, SceneContext<'a>)> {
+        let song = scope.song();
+        let around = SceneContext { set: scope.setlist(), song };
         Some((Cow::Borrowed(self.scene_in(song)?), around))
     }
 
@@ -286,13 +291,10 @@ impl AddressedObject for ClipRef {
 
     type Context<'a> = ClipContext<'a>;
 
-    fn object<'a>(
-        &'a self,
-        document: &'a Document,
-    ) -> Option<(Cow<'a, ClipSlot>, ClipContext<'a>)> {
-        let song = document.song();
+    fn object<'a>(&'a self, scope: ReadScope<'a>) -> Option<(Cow<'a, ClipSlot>, ClipContext<'a>)> {
+        let song = scope.song();
         let around =
-            ClipContext { set: document.setlist(), song, scene: self.scene, track: &self.track };
+            ClipContext { set: scope.setlist(), song, scene: self.scene, track: &self.track };
         Some((Cow::Borrowed(self.clip_in(song)?), around))
     }
 
@@ -316,8 +318,8 @@ impl AddressedObject for MixerPlace {
 
     type Context<'a> = ();
 
-    fn object<'a>(&'a self, document: &'a Document) -> Option<(Cow<'a, MixerChannel>, ())> {
-        Some((Cow::Owned(document.song().mixer(*self)), ()))
+    fn object<'a>(&'a self, scope: ReadScope<'a>) -> Option<(Cow<'a, MixerChannel>, ())> {
+        Some((Cow::Owned(scope.song().mixer(*self)), ()))
     }
 
     fn change_in(
@@ -345,11 +347,11 @@ pub enum GeneratorOwner {
 
 impl GeneratorOwner {
     /// The generators the holder lists, as the settings library holds them.
-    pub fn stored_generators(&self, document: &Document) -> Option<Data> {
+    pub fn stored_generators(&self, scope: ReadScope<'_>) -> Option<Data> {
         match self {
-            GeneratorOwner::Track(held) => held.stored_value(document, track::GENERATORS.id()),
-            GeneratorOwner::Scene(scene) => scene.stored_value(document, scene::GENERATORS.id()),
-            GeneratorOwner::Clip(held) => held.stored_value(document, clip::GENERATORS.id()),
+            GeneratorOwner::Track(held) => held.stored_value(scope, track::GENERATORS.id()),
+            GeneratorOwner::Scene(scene) => scene.stored_value(scope, scene::GENERATORS.id()),
+            GeneratorOwner::Clip(held) => held.stored_value(scope, clip::GENERATORS.id()),
         }
     }
 
@@ -380,19 +382,6 @@ impl GeneratorOwner {
             GeneratorOwner::Track(track) => track.track_in(song).is_some(),
             GeneratorOwner::Scene(scene) => scene.scene_in(song).is_some(),
             GeneratorOwner::Clip(clip) => clip.clip_in(song).is_some(),
-        }
-    }
-
-    pub fn follow_renames(&mut self, renames: &Renames) {
-        match self {
-            GeneratorOwner::Track(track) => {
-                renames.follow(&mut track.name, SetSectionWords::TRACKS);
-            }
-            GeneratorOwner::Scene(scene) => scene.index = renames.scene_index(scene.index),
-            GeneratorOwner::Clip(clip) => {
-                clip.scene = renames.scene_index(clip.scene);
-                renames.follow(&mut clip.track, SetSectionWords::TRACKS);
-            }
         }
     }
 

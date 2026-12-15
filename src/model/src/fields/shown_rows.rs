@@ -9,10 +9,10 @@ use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::inherited::InheritedFrom;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_model::objects::setlist::Setlist;
 use llamatron_strings::marks;
 
-use crate::document::shown_numbers::{shown_measured, shown_value, whole_part, ReadoutNumber};
+use crate::fields::shown_numbers::{shown_measured, shown_value, whole_part, ReadoutNumber};
+use crate::objects::setlist::Setlist;
 
 /// A row's value as a page shows it, and where it comes from where the object leaves it out and a level above gives it.
 #[derive(Clone, Debug, PartialEq, Eq)]

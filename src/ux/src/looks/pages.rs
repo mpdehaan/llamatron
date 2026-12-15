@@ -3,8 +3,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The pages the window draws from the open set itself, by their addresses.
 
+use llamatron_model::addresses::SceneRef;
 use llamatron_model::objects::scene::{generators_tab, Scene};
-use llamatron_session::document::addresses::SceneRef;
 use llamatron_session::document::Document;
 use llamatron_strings::text::window::MSG_WINDOW_SCENE_CAPTION;
 use llamatron_strings::{fill, named};

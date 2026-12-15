@@ -25,6 +25,7 @@ pub mod row;
 pub mod setting;
 pub mod settings;
 pub(crate) mod tab;
+pub mod typed;
 pub mod value;
 pub mod value_error;
 pub mod visibility;

@@ -20,11 +20,15 @@ use llamatron_model::file::constants::file_format::{
     LiveResponsivenessWords, PatternWords, SetSectionWords, SongWords,
 };
 use llamatron_model::objects::choices::step_direction::StepDirection;
+use llamatron_model::objects::instrument::listened_instrument::{
+    listened_instrument, ListenInstrument,
+};
 use llamatron_model::objects::instrument::owner::{instrument_label, InstrumentOwner};
 use llamatron_model::objects::instrument::previews::{
     preview_scale, starting_preview, PreviewKind,
 };
 use llamatron_model::objects::instrument::settings::MIN_GM_SOUND;
+use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::{Instrument, CHANNEL, GM_SOUND};
 use llamatron_model::objects::naming::unique_name;
 use llamatron_model::objects::pattern::notes::{scale_run, scales_of_pattern};
@@ -36,14 +40,12 @@ use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{errors, names};
 use llamatron_synthesis::constants::file_format::KitVoiceWords;
 
-use crate::document::listened_instrument::ListenInstrument;
 use crate::document::Document;
-use crate::playback::instrument_sound::Sound;
 use crate::playback::realtime::backend::output_port_names;
 use crate::playback::realtime::player::ClipLaunch;
 use crate::playback::realtime::timeline::TrackOutput;
 use crate::playback::realtime::transport::{
-    device_of, fluidsynth_port, instrument, is_built_in, routes, Transport,
+    device_of, fluidsynth_port, instrument, routes, Transport,
 };
 use crate::playback::wav::fluidsynth_installed;
 use crate::prelude::*;
@@ -86,7 +88,7 @@ pub struct PatternToHear {
 
 impl PatternToHear {
     fn instrument(&self, document: &Document) -> ListenInstrument {
-        document.listened_instrument(&self.pattern, self.opened_track.as_deref())
+        listened_instrument(document.scope(), &self.pattern, self.opened_track.as_deref())
     }
 }
 
@@ -258,7 +260,7 @@ impl PatternPreview {
     /// or not connected, or FluidSynth is not installed for it.
     pub fn instrument_refusal(document: &Document, name: &str) -> Option<String> {
         let held = instrument(document, name)?;
-        if is_built_in(held) {
+        if held.is_built_in() {
             return None;
         }
         let name = instrument_label(name);
@@ -633,7 +635,7 @@ fn run_pattern(numbers: &[i64]) -> Data {
 /// so that the song's own tracks keep theirs, or its device and channel.
 fn instrument_route(copy: &Document, name: &str, track: &str) -> TrackOutput {
     let held = instrument(copy, name);
-    if held.is_some_and(is_built_in) {
+    if held.is_some_and(Instrument::is_built_in) {
         let routes = routes(copy);
         if let Some((_, route)) = routes.into_iter().find(|(found, _)| found == track) {
             return route;
@@ -715,6 +717,7 @@ fn middle_on_the_preview_channel(channel: i64) -> Option<i64> {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_model::objects::instrument::listened_instrument::scale_instrument;
     use llamatron_model::objects::instrument::previews::preview_key;
     use llamatron_model::objects::scale::ROOT;
 
@@ -815,7 +818,7 @@ mod tests {
             let held = setlist.named_scale_mut(scale).expect("the scale is the set's");
             held.set(&ROOT, Some(G.to_string())).expect("G is a root");
         });
-        let instrument = document.scale_instrument();
+        let instrument = scale_instrument(document.scope());
         let pattern = run_pattern(&scale_run(document.setlist(), scale));
         let setting = instrument_setting(&instrument);
         let OneClip { copy, track, .. } =

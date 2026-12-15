@@ -14,24 +14,10 @@ use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::value_error::ValueError;
-use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::song::Song;
 
-use crate::document::field_edits::{edited, Edited, FieldEdit};
-use crate::document::sound_resets::SoundReset;
-use crate::document::Document;
-
-/// The set as a change edits it, and the song it is on.
-pub struct EditScope<'a> {
-    pub setlist: &'a mut Setlist,
-    pub song: &'a str,
-}
-
-impl EditScope<'_> {
-    pub fn song(&mut self) -> Option<&mut Song> {
-        self.setlist.song_mut(self.song)
-    }
-}
+use crate::addresses::scope::{EditScope, ReadScope};
+use crate::addresses::sound_resets::SoundReset;
+use crate::fields::field_edits::{edited, Edited, FieldEdit};
 
 /// An object found by its address, whose object lists its settings in its layout, so that its settings are read,
 /// written and described through the object's rows, written once below for every such address.
@@ -40,10 +26,10 @@ pub trait AddressedObject {
     /// Where the object stands, which its rows read.
     type Context<'a>;
 
-    /// The object, and where it stands; None where the document holds no such object.
+    /// The object, and where it stands; None where the set holds no such object.
     fn object<'a>(
         &'a self,
-        document: &'a Document,
+        scope: ReadScope<'a>,
     ) -> Option<(Cow<'a, Self::Object>, Self::Context<'a>)>;
 
     /// Changes the object in the set being edited through its own setters, or says why it refused the change; nothing
@@ -54,17 +40,17 @@ pub trait AddressedObject {
         change: impl FnOnce(&mut Self::Object) -> Result<(), ValueError>,
     ) -> Result<(), String>;
 
-    fn exists(&self, document: &Document) -> bool {
-        self.object(document).is_some()
+    fn exists(&self, scope: ReadScope<'_>) -> bool {
+        self.object(scope).is_some()
     }
 
     /// The row's facts, the object's default worked out on an object of its settings alone; None where the object is not
     /// there or has no such row.
-    fn row_facts(&self, document: &Document, setting: SettingId) -> Option<ResolvedRow>
+    fn row_facts(&self, scope: ReadScope<'_>, setting: SettingId) -> Option<ResolvedRow>
     where
         Self: Sized,
     {
-        let (object, context) = self.object(document)?;
+        let (object, context) = self.object(scope)?;
         let row = layout_row::<Self>(setting)?;
         let settings_only =
             <Self::Object as HasLayout<Self::Context<'_>>>::of(object.settings().clone());
@@ -72,25 +58,25 @@ pub trait AddressedObject {
     }
 
     /// What the object holds of a setting itself; None where it leaves it out.
-    fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data>
+    fn stored_value(&self, scope: ReadScope<'_>, setting: SettingId) -> Option<Data>
     where
         Self: Sized,
     {
-        let (object, _) = self.object(document)?;
+        let (object, _) = self.object(scope)?;
         layout_row::<Self>(setting)?.value().own(&object).into_data()
     }
 
     /// Why the object's row refuses a value where the object stands; None where it takes it.
     fn refusal(
         &self,
-        document: &Document,
+        scope: ReadScope<'_>,
         setting: SettingId,
         value: Option<&Data>,
     ) -> Option<Refused>
     where
         Self: Sized,
     {
-        let (object, around) = self.object(document)?;
+        let (object, around) = self.object(scope)?;
         layout_row::<Self>(setting)?.refusal(&object, &around, &PlainValue::of(value))
     }
 
@@ -98,18 +84,19 @@ pub trait AddressedObject {
     /// refuses it.
     fn write(
         &self,
-        document: &mut Document,
+        edited: &mut EditScope<'_>,
         setting: SettingId,
         value: Option<Data>,
     ) -> Result<(), Refused>
     where
         Self: Sized,
     {
-        if let Some(refusal) = self.refusal(document, setting, value.as_ref()) {
+        let refusal =
+            edited.read_scope().and_then(|scope| self.refusal(scope, setting, value.as_ref()));
+        if let Some(refusal) = refusal {
             return Err(refusal);
         }
-        let change = stored_through::<Self>(setting, value);
-        document.change_set_in(|edited| self.change_in(edited, change)).map_err(Refused::said)
+        self.change_in(edited, stored_through::<Self>(setting, value)).map_err(Refused::said)
     }
 }
 
@@ -117,12 +104,12 @@ pub trait AddressedObject {
 /// facts, and a value stored through its row.
 pub trait SettingRows: std::fmt::Debug {
     /// The row's facts; None where there is no such object or row.
-    fn row(&self, document: &Document, setting: SettingId) -> Option<ResolvedRow>;
+    fn row(&self, scope: ReadScope<'_>, setting: SettingId) -> Option<ResolvedRow>;
 
     /// Stores a value through the row and checks; a refusal, and nothing changed, where it is refused.
     fn write(
         &self,
-        document: &mut Document,
+        edited: &mut EditScope<'_>,
         setting: SettingId,
         value: Option<Data>,
     ) -> Result<(), Refused>;
@@ -138,7 +125,7 @@ pub trait SettingRows: std::fmt::Debug {
 
     /// The setting that names an item of a section of the set, by the section's file word, showing where the object
     /// stands, which an item of the section dragged onto it sets; none where it has no such setting.
-    fn setting_naming(&self, _document: &Document, _section: &str) -> Option<SettingId> {
+    fn setting_naming(&self, _scope: ReadScope<'_>, _section: &str) -> Option<SettingId> {
         None
     }
 
@@ -146,23 +133,26 @@ pub trait SettingRows: std::fmt::Debug {
     /// refuses it; nothing where the edit leaves the value as it is or there is no such row.
     fn edit(
         &self,
-        document: &mut Document,
+        edit_scope: &mut EditScope<'_>,
         setting: SettingId,
         edit: FieldEdit<'_>,
     ) -> Result<(), Refused> {
-        let Some(row) = self.row(document, setting) else {
+        let Some(scope) = edit_scope.read_scope() else {
             return Ok(());
         };
-        match edited(&row, edit, document.setlist()) {
-            Edited::Stores(value) => self.write(document, setting, value),
+        let Some(row) = self.row(scope, setting) else {
+            return Ok(());
+        };
+        match edited(&row, edit, scope.setlist()) {
+            Edited::Stores(value) => self.write(edit_scope, setting, value),
             Edited::Keeps => Ok(()),
             Edited::Refused(line) => Err(Refused::said(line)),
         }
     }
 
     /// A tab as it stands for the object: each column of the settings that show, a column that shows none left out.
-    fn shown(&self, document: &Document, mut tab: SettingsTab) -> SettingsTab {
-        let is_shown = |id: &SettingId| self.row(document, *id).is_some_and(|row| row.is_visible);
+    fn shown(&self, scope: ReadScope<'_>, mut tab: SettingsTab) -> SettingsTab {
+        let is_shown = |id: &SettingId| self.row(scope, *id).is_some_and(|row| row.is_visible);
         for (_, ids) in &mut tab.columns {
             ids.retain(is_shown);
         }
@@ -172,27 +162,27 @@ pub trait SettingRows: std::fmt::Debug {
 }
 
 impl<T: AddressedObject + Clone + std::fmt::Debug + Send + Sync + 'static> SettingRows for T {
-    fn row(&self, document: &Document, setting: SettingId) -> Option<ResolvedRow> {
-        self.row_facts(document, setting)
+    fn row(&self, scope: ReadScope<'_>, setting: SettingId) -> Option<ResolvedRow> {
+        self.row_facts(scope, setting)
     }
 
     fn write(
         &self,
-        document: &mut Document,
+        edited: &mut EditScope<'_>,
         setting: SettingId,
         value: Option<Data>,
     ) -> Result<(), Refused> {
-        AddressedObject::write(self, document, setting, value)
+        AddressedObject::write(self, edited, setting, value)
     }
 
     fn shared(&self) -> SharedRows {
         Arc::new(self.clone())
     }
 
-    fn setting_naming(&self, document: &Document, section: &str) -> Option<SettingId> {
+    fn setting_naming(&self, scope: ReadScope<'_>, section: &str) -> Option<SettingId> {
         let settings = <T::Object as HasLayout<T::Context<'_>>>::layout().into_settings();
         let naming = settings.into_iter().find(|setting| setting.is_naming(section))?.id();
-        self.row(document, naming).filter(|row| row.is_visible).map(|_| naming)
+        self.row(scope, naming).filter(|row| row.is_visible).map(|_| naming)
     }
 }
 
@@ -223,48 +213,4 @@ pub fn changed<O>(
     change: impl FnOnce(&mut O) -> Result<(), ValueError>,
 ) -> Result<(), String> {
     object.map_or(Ok(()), |object| change(object).map_err(ValueError::into_message))
-}
-
-impl Document {
-    /// Changes the set, on the current song; nothing changes where the change is refused, and the refusal is given
-    /// back.
-    pub fn change_set_in(
-        &mut self,
-        change: impl FnOnce(&mut EditScope<'_>) -> Result<(), String>,
-    ) -> Result<(), String> {
-        let song = self.current_song_name().to_string();
-        let mut refused = None;
-        self.change_set_where(|setlist| {
-            let mut edited = EditScope { setlist, song: &song };
-            refused = change(&mut edited).err();
-            refused.is_none()
-        });
-        refused.map_or(Ok(()), Err)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use llamatron_core::data::Data;
-    use llamatron_model::objects::track::MUTE;
-
-    use super::AddressedObject as _;
-    use crate::document::addresses::TrackRef;
-    use crate::testing::fixtures::empty_set;
-    use crate::testing::test_names;
-
-    #[test]
-    fn a_write_through_an_address_is_stored_refused_when_bad_and_taken_back_by_undo() {
-        let mut document = empty_set();
-        let first = document.song().track_names()[0].to_string();
-        let track = TrackRef::named(&first);
-        assert!(track.write(&mut document, MUTE.id(), Some(Data::Bool(true))).is_ok());
-        // A front end records each action a person takes as one step.
-        assert!(document.record_edit());
-        assert_eq!(track.stored_value(&document, MUTE.id()), Some(Data::Bool(true)));
-        assert!(track.write(&mut document, MUTE.id(), Some(Data::text(test_names::FOO))).is_err());
-        assert_eq!(track.stored_value(&document, MUTE.id()), Some(Data::Bool(true)));
-        assert!(document.undo().is_some());
-        assert_eq!(track.stored_value(&document, MUTE.id()), None);
-    }
 }

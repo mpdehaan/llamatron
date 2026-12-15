@@ -7,7 +7,9 @@
 
 pub mod chord_tones;
 pub mod gate_dots;
+pub mod keyswitches;
 pub mod kit_hits;
+pub mod kit_rows;
 mod munges;
 pub mod notes;
 pub mod rows;

@@ -6,11 +6,13 @@
 //! its keyswitches and what it plays through.
 
 pub mod gm_sounds;
+pub mod listened_instrument;
 pub mod named_keyswitch;
 pub(crate) mod named_keyswitch_settings;
 pub mod owner;
 pub mod previews;
 pub mod settings;
+pub mod sound;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout};
@@ -105,7 +107,7 @@ impl Instrument {
     /// Starts a built-in synth's oscillators again on the first type a track of a type takes, where they are of a type
     /// the track does not take, as choosing that type would; any other instrument is left as it is.
     pub(crate) fn fit_sound(&mut self, track: TrackType) {
-        if self.get(&SOUND_ENGINE) != SoundEngine::Synth {
+        if !self.is_built_in() {
             return;
         }
         let mut sound = self.own(&SOUND).unwrap_or_else(|| SynthSound::from_data(&Data::Null));
@@ -241,7 +243,7 @@ impl Instrument {
     /// The notes that MechaDrum's voices answer to where they are not their sounds' own numbers, by sound.
     /// A voice list shorter than the kit's slots is read filled, as its sound reads it.
     pub fn kit_notes(&self) -> Vec<(i64, i64)> {
-        if self.get(&SOUND_ENGINE) != SoundEngine::Synth {
+        if !self.is_built_in() {
             return Vec::new();
         }
         let oscillators =
@@ -277,6 +279,11 @@ impl Instrument {
     /// Whether it plays through FluidSynth, which would sound a keyswitch as a note, rather than through a MIDI port.
     pub fn uses_fluidsynth(&self) -> bool {
         self.get(&SOUND_ENGINE) == SoundEngine::Fluidsynth
+    }
+
+    /// Whether it plays a built-in synth's sound.
+    pub fn is_built_in(&self) -> bool {
+        self.get(&SOUND_ENGINE) == SoundEngine::Synth
     }
 
     /// The value of the pan CC that places the instrument where its Pan stands, set or not, 64 in the middle.

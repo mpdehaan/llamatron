@@ -10,6 +10,7 @@ use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_midi::MAX_CC_NUMBER;
+use llamatron_model::fields::shown_numbers::shown_number;
 use llamatron_model::objects::setlist::shown::named_in;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_strings::synths;
@@ -21,7 +22,6 @@ use llamatron_synthesis::synth::matrix::{
 };
 use llamatron_synthesis::synth::sound::list_item::SoundListItem as _;
 
-use crate::document::shown_numbers::shown_number;
 use crate::document::sound_tabs::SoundPage;
 use crate::document::Document;
 use crate::prelude::*;
@@ -121,7 +121,7 @@ pub fn matrix_lanes(document: &Document, page: &SoundPage) -> Vec<MatrixLane> {
     let lane = |number: usize| {
         let route = page.route(number);
         let is_shown = |setting: SettingId| {
-            route.row_facts(document, setting).is_some_and(|facts| facts.is_visible)
+            route.row_facts(document.scope(), setting).is_some_and(|facts| facts.is_visible)
         };
         let columns = matrix_columns();
         let mut rows = vec![columns.iter().map(|column| Some(column.setting)).collect()];

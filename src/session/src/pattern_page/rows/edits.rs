@@ -5,6 +5,7 @@
 //! kind offers and where, and the edit each act makes of the cursor's step, which the document then makes.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::typed::{typed_length, WholeRange};
 use llamatron_math::Rational;
 use llamatron_midi::MAX_MIDI_NUMBER;
 use llamatron_model::file::constants::file_format::{
@@ -12,6 +13,7 @@ use llamatron_model::file::constants::file_format::{
     GATE_LENGTH_CHOICES,
 };
 use llamatron_model::fundamentals::scale_types::SCALE_TYPES_IN_ORDER;
+use llamatron_model::objects::pattern::keyswitches::slot_of_row;
 use llamatron_model::objects::pattern::notes::value;
 use llamatron_model::objects::pattern::rows::{plain_data, row_label, MAX_GATE, MIN_DEGREE};
 use llamatron_model::objects::setlist::shown::shown_octave;
@@ -21,10 +23,8 @@ use llamatron_strings::{errors, messages};
 use super::statements::StatementQuestion;
 use super::{data_text, described, RowsViewInputs};
 use crate::chord_dialog::ChordList;
-use crate::document::typed::{typed_length, WholeRange};
 use crate::document::Document;
 use crate::input::key::Key;
-use crate::music::keyswitches::slot_of_row;
 use crate::prelude::*;
 
 /// The note a grab puts on a drum's step that has none.

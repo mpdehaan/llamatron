@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Set files as they are read: what is refused, and what opens with the nearest value or the default.
 
+mod listening;
 mod opening;
 mod refusals;
 mod track_instruments;

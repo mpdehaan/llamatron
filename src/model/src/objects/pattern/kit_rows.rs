@@ -6,16 +6,15 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_midi::drums::{HIGHEST_GM_DRUM, LOWEST_GM_DRUM};
-use llamatron_model::objects::choices::sound_engine::SoundEngine;
-use llamatron_model::objects::instrument::{Instrument, SOUND, SOUND_ENGINE};
 use llamatron_strings::importing::MSG_DRUM_NAMES;
 use llamatron_strings::spoken::capitalized;
 use llamatron_synthesis::constants::file_format::MECHADRUM_SOUNDS;
 use llamatron_synthesis::synth::oscillators::kit::Kit;
 use llamatron_synthesis::synth::sound::settings;
 
-use crate::document::listened_instrument::ListenInstrument;
-use crate::document::Document;
+use crate::addresses::scope::ReadScope;
+use crate::objects::instrument::listened_instrument::{listened_instrument, ListenInstrument};
+use crate::objects::instrument::{Instrument, SOUND};
 
 /// A drum sound of a kit, by its General MIDI number, and what a person sees it called.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -53,13 +52,13 @@ fn mechadrum_rows(instrument: Option<&Instrument>) -> Vec<KitRow> {
 
 /// The voices of a kit pattern's instrument, General MIDI's drums for one that is not a built-in kit, and after them the
 /// sounds that the pattern hits and the instrument has no voice for.
-pub fn kit_rows(document: &Document, pattern: &str, opened_track: Option<&str>) -> Vec<KitRow> {
-    let setlist = document.setlist();
-    let instrument = match document.listened_instrument(pattern, opened_track) {
+pub fn kit_rows(scope: ReadScope<'_>, pattern: &str, opened_track: Option<&str>) -> Vec<KitRow> {
+    let setlist = scope.setlist();
+    let instrument = match listened_instrument(scope, pattern, opened_track) {
         ListenInstrument::Held(key) => setlist.instrument(&key),
         ListenInstrument::New(_) => None,
     };
-    let is_mechadrum = instrument.is_none_or(|own| own.get(&SOUND_ENGINE) == SoundEngine::Synth);
+    let is_mechadrum = instrument.is_none_or(Instrument::is_built_in);
     let mut rows = if is_mechadrum { mechadrum_rows(instrument) } else { gm_rows() };
     let hit = setlist.pattern(pattern).map(|kit| kit.hits().sounds());
     for sound in hit.unwrap_or_default() {
@@ -69,37 +68,4 @@ pub fn kit_rows(document: &Document, pattern: &str, opened_track: Option<&str>) 
         }
     }
     rows
-}
-
-#[cfg(test)]
-mod tests {
-    use llamatron_midi::drums::GmDrum;
-    use llamatron_synthesis::synth::oscillators::kit::text::MSG_KIT_VOICE_NAMES;
-
-    use super::*;
-    use crate::testing::sets::read_set;
-    use crate::testing::test_names::BEAT;
-
-    const SAMPLED_BEAT: &str = "sampled beat";
-
-    fn names(pattern: &str) -> Vec<String> {
-        let document = Document::new(read_set("pages/kits.yml"), None);
-        let rows = kit_rows(&document, pattern, None);
-        rows.into_iter().map(|row| row.name).collect()
-    }
-
-    #[test]
-    fn a_built_in_kits_rows_are_its_voices_and_the_other_sounds_hit() {
-        let shown = names(BEAT);
-        let voices = MECHADRUM_SOUNDS.len();
-        assert_eq!(shown[..voices], MSG_KIT_VOICE_NAMES);
-        assert_eq!(shown[voices..], [gm_name(HIGHEST_GM_DRUM)]);
-    }
-
-    #[test]
-    fn any_other_kits_rows_are_general_midis_drums() {
-        let shown = names(SAMPLED_BEAT);
-        assert_eq!(shown.len() as i64, HIGHEST_GM_DRUM - LOWEST_GM_DRUM + 1);
-        assert!(shown.contains(&gm_name(GmDrum::COWBELL)));
-    }
 }

@@ -10,9 +10,9 @@ pub mod lane;
 use llamatron_drawing::geometry::Size;
 use llamatron_drawing::viewport::ScrollingList;
 use llamatron_model::objects::pattern::kit_hits::KitHit;
+use llamatron_model::objects::pattern::kit_rows::{kit_rows, KitRow};
 
 use self::lane::KitLane;
-use crate::music::kit_rows::{kit_rows, KitRow};
 use crate::pattern_page::{PatternPage, PatternView};
 
 /// The velocity of the first hit that a person puts in.
@@ -117,7 +117,7 @@ pub fn voice_line(voice: usize, count: usize) -> usize {
 
 impl PatternPage<'_> {
     pub fn kit_rows(&self) -> Vec<KitRow> {
-        kit_rows(self.document, self.name, self.opened_track)
+        kit_rows(self.document.scope(), self.name, self.opened_track)
     }
 
     pub fn voice_count(&self) -> usize {

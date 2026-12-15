@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Which page is open, on which object.
 
+use llamatron_model::addresses::{ClipRef, GeneratorOwner, SceneRef, TrackRef};
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::song::Song;
-use llamatron_session::document::addresses::{ClipRef, GeneratorOwner, SceneRef, TrackRef};
 use llamatron_session::document::history::Renames;
 use serde::{Deserialize, Serialize};
 

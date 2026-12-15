@@ -5,12 +5,14 @@
 //! to listen to it, a pattern or an instrument listened to on its own, each refused where nothing can play and answered
 //! with what to say; and the ticks that keep what plays ahead.
 
+use llamatron_model::objects::instrument::listened_instrument::{
+    instrument_key, scale_instrument, ListenInstrument,
+};
 use llamatron_model::objects::instrument::owner::instrument_label;
 use llamatron_model::objects::instrument::previews::preview_instrument;
 use llamatron_model::objects::pattern::notes::note_span;
 use llamatron_strings::{errors, messages, shown};
 
-use crate::document::listened_instrument::{instrument_key, ListenInstrument};
 use crate::playback::realtime::player::ClipLaunch;
 use crate::playback::realtime::preview::{PatternPreview, PatternToHear};
 use crate::playback::realtime::transport::PlayRefusal;
@@ -159,7 +161,7 @@ impl SetSession {
     /// Listen to a scale once, a note a beat on the way up from its root to the octave above, through the Default
     /// Preview Instrument (1485 B); answered with what to say, in the words a pattern's Listen says.
     pub fn listen_to_scale(&mut self, scale: &str) -> Result<String, ListenRefusal> {
-        let instrument = self.document.scale_instrument();
+        let instrument = scale_instrument(self.document.scope());
         if let ListenInstrument::Held(key) = &instrument {
             if let Some(refusal) = PatternPreview::instrument_refusal(&self.document, key) {
                 return Err(ListenRefusal::Refused(refusal));

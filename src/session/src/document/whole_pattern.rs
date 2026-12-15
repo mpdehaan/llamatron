@@ -5,6 +5,7 @@
 //! choices and settings, and another pattern loaded over it.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::typed::{typed_length, WholeRange};
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::SetSectionWords;
@@ -20,7 +21,6 @@ use llamatron_model::values::tables::time_signature::{MAX_BEATS, MIN_BEATS, UNIT
 use llamatron_model::values::time_signature::TimeSignature;
 use llamatron_strings::{errors, legends, messages};
 
-use crate::document::typed::{typed_length, WholeRange};
 use crate::document::Document;
 use crate::prelude::*;
 

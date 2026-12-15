@@ -5,12 +5,12 @@
 //! goes on to do: the row chosen, or YES with the text typed in the box.
 
 use llamatron_core::editing::word::ClosedSet as _;
+use llamatron_model::addresses::sound_resets::SoundReset;
 use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_session::document::arrangement::CopiedPatterns;
 use llamatron_session::document::clip_slots::ArrangeCell;
 use llamatron_session::document::munging::{Munge, MungeAnswer, NumberQuestion};
-use llamatron_session::document::sound_resets::SoundReset;
 use llamatron_session::document::whole_pattern::{scale_lengths, WholePattern};
 use llamatron_session::pattern_page::rows::edits::RowQuestion;
 use llamatron_strings::text::labels::{PageName, MSG_NEW_SET_BUTTON};

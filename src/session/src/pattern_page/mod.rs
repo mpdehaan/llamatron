@@ -22,6 +22,9 @@ use llamatron_drawing::open_headings::OpenHeadings;
 use llamatron_drawing::LABEL_GAP;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::PatternRowWords;
+use llamatron_model::objects::pattern::keyswitches::{
+    instrument_keyswitches, keyswitch_instrument, slot_name, slot_rows,
+};
 use llamatron_model::objects::pattern::notes::pattern_scale;
 use llamatron_model::objects::pattern::{Pattern, TIME_SIGNATURE};
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
@@ -32,9 +35,6 @@ use self::kit::KitCursor;
 use self::roll::Roll;
 use self::rows::{RowName, RowsViewInputs};
 use crate::document::Document;
-use crate::music::keyswitches::{
-    instrument_keyswitches, keyswitch_instrument, slot_name, slot_rows,
-};
 
 /// A line of a pattern's steps as a window draws them: a line above the first section's heading, counted from the top,
 /// or a line of a section, by its title, counted from the first under its heading.
@@ -182,9 +182,10 @@ impl<'a> PatternPage<'a> {
         let song = self.document.song();
         let pattern = self.pattern();
         let (keyswitch_slots, keyswitch_hint) =
-            slot_rows(self.document, self.name, self.opened_track);
-        let (instrument, _) = keyswitch_instrument(self.document, self.name, self.opened_track);
-        let keyswitches = instrument_keyswitches(self.document, instrument.as_deref());
+            slot_rows(self.document.scope(), self.name, self.opened_track);
+        let (instrument, _) =
+            keyswitch_instrument(self.document.scope(), self.name, self.opened_track);
+        let keyswitches = instrument_keyswitches(self.document.scope(), instrument.as_deref());
         let slot_names = (0..keyswitches.len()).map(|slot| slot_name(&keyswitches, slot)).collect();
         RowsViewInputs {
             setlist,

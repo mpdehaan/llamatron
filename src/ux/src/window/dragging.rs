@@ -12,11 +12,11 @@
 
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::word::ClosedSet as _;
+use llamatron_model::addresses::addressed::SettingRows;
+use llamatron_model::addresses::{ClipRef, SceneRef, SongRef, TrackRef};
+use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::objects::choices::set_section::SetSection;
-use llamatron_session::document::addressed::SettingRows;
-use llamatron_session::document::addresses::{ClipRef, SceneRef, SongRef, TrackRef};
 use llamatron_session::document::clip_slots::ArrangeCell;
-use llamatron_session::document::field_edits::FieldEdit;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::MSG_WINDOW_TAKES_NO_ITEM;
@@ -233,14 +233,16 @@ impl UiWindow {
         let section = mode.section().unwrap_or_default();
         let what = SetSection::from_word(section).map(SetSection::shown_name).unwrap_or_default();
         let named_by = self.place_rows(place).and_then(|rows| {
-            let setting: SettingId = rows.setting_naming(&self.session.document, section)?;
+            let setting: SettingId = rows.setting_naming(self.session.document.scope(), section)?;
             Some((rows, setting))
         });
         let Some((rows, setting)) = named_by else {
             return Err(named(MSG_WINDOW_TAKES_NO_ITEM, &[(fill::WHAT, what.into())]));
         };
         let edit = FieldEdit::Choose(Some(name));
-        rows.edit(&mut self.session.document, setting, edit)
+        let document = &mut self.session.document;
+        document
+            .change_set_in(|edited| rows.edit(edited, setting, edit))
             .map_err(|refused| refusal_text(&refused))
     }
 

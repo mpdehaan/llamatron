@@ -5,9 +5,9 @@
 //! song is chosen among the set's, a new one added from its last row, above the chosen song's name and settings.
 
 use llamatron_core::editing::described::HasLayout as _;
+use llamatron_model::addresses::{SetRef, SongRef};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
-use llamatron_session::document::addresses::{SetRef, SongRef};
 use llamatron_session::document::Document;
 use llamatron_strings::text::window::{MSG_WINDOW_FILE_SETTINGS_CAPTION, MSG_WINDOW_NEW_SONG_ROW};
 

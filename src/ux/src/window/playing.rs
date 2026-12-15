@@ -5,7 +5,7 @@
 //! by where the person is, Stop, Silence, and the ticks between inputs that keep what plays ahead; what the status
 //! then says, a refusal lit.
 
-use llamatron_session::document::listened_instrument::instrument_key;
+use llamatron_model::objects::instrument::listened_instrument::instrument_key;
 use llamatron_session::playback::launches::ListenRefusal;
 use llamatron_session::playback::realtime::player::PlayPlace;
 use llamatron_session::playback::realtime::preview::PatternToHear;

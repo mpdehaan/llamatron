@@ -8,6 +8,7 @@
 
 mod generator_order;
 mod list_actions;
+pub mod new_set;
 pub(crate) mod settings;
 pub mod shown;
 #[cfg(test)]

@@ -16,6 +16,7 @@ use llamatron_model::file::constants::file_format::{
     DrawUse, PatternRowWords, SetSectionWords, CC_ROWS, DRAW_NOTE_ROWS, DRAW_RESET_ROWS,
     DRAW_VELOCITY_ROWS,
 };
+use llamatron_model::objects::pattern::keyswitches::slot_of_row;
 use llamatron_model::objects::pattern::notes::{self, value};
 use llamatron_model::objects::pattern::rows::{row_label, MIN_DEGREE};
 use llamatron_model::objects::scale::KIND;
@@ -30,7 +31,6 @@ use llamatron_strings::{labels, marks};
 use super::sections::RowSection;
 use super::text::MSG_CELL_MARKS;
 use super::{data_text, described, plain_text, RowName, RowsViewInputs, CELL_TEXT_WIDTH};
-use crate::music::keyswitches::slot_of_row;
 use crate::prelude::*;
 
 #[derive(Clone, Copy)]

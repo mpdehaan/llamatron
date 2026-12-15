@@ -83,12 +83,6 @@ pub fn generator_kinds() -> Vec<ListedGeneratorKind> {
     kinds
 }
 
-/// The label of a kind of generator; none for any other kind.
-pub fn generator_label(kind: &str) -> &'static str {
-    let entry = generator_kinds().into_iter().find(|listed| listed.kind == kind);
-    entry.map_or("", |listed| listed.label)
-}
-
 /// A new generator's name's word, from its kind's label: lower case, words joined by underscores.
 fn suggested_word(label: &str) -> String {
     label.trim().to_lowercase().replace(' ', "_")

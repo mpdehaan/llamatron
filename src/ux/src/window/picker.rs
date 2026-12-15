@@ -6,7 +6,7 @@
 //! the sidebar's pattern group shown, a choice field's value, a song of the set, what to export, the kind of a new
 //! generator, or a pattern's group.
 
-use llamatron_session::document::addresses::GeneratorOwner;
+use llamatron_model::addresses::GeneratorOwner;
 use llamatron_session::input::key::Key;
 
 use crate::actions::bars::DIALOG_BUTTONS;

@@ -14,7 +14,7 @@ use llamatron_core::data::Data;
 use llamatron_core::editing::edited::{RowIndex, SavedObject as _, SavedObjectAccess, VisibleRow};
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_midi::drums::GmDrum;
-use llamatron_session::playback::instrument_sound::Sound;
+use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_synthesis::constants::file_format::{KitVoiceWords, SoundWords};
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::{ENVELOPES, KIT_VOICES, OSCILLATORS};

@@ -172,7 +172,7 @@ if [ -n "$changed" ]; then
         esac
         # The built-in synths' sound, held by the WAV of each song played on them alone, besides any step above.
         case "$path" in
-            src/backend/*|src/exporters/*|src/session/src/playback/wav.rs|src/session/src/playback/sound_spec.rs|src/session/src/playback/instrument_sound.rs) add wav ;;
+            src/backend/*|src/exporters/*|src/session/src/playback/wav.rs|src/session/src/playback/sound_spec.rs) add wav ;;
         esac
     done
     # every example held to llamatron's own recorded answers, by the check's build, the steps

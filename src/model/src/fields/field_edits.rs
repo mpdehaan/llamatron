@@ -10,11 +10,12 @@ use llamatron_core::editing::control::{ControlKind, Strides};
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::value_error::ValueError;
-use llamatron_model::objects::setlist::Setlist;
+use llamatron_strings::named;
 use llamatron_strings::text::errors::ERR_STEPPED_PAST_LIMIT;
+use llamatron_strings::text::fill;
 
-use crate::document::shown_numbers::{held_number, held_text, numbered, whole_part};
-use crate::prelude::*;
+use crate::fields::shown_numbers::{held_number, held_text, numbered, whole_part};
+use crate::objects::setlist::Setlist;
 
 /// A person's edit of a field: `[` or `]` a number of steps, a choice by its key (none for the choice that leaves the
 /// setting out), a switch flipped, one of a row of names' switches flipped by its name, a text typed, or `Bksp`.

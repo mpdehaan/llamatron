@@ -6,8 +6,8 @@
 
 use llamatron_core::editing::described::SettingsTab;
 use llamatron_drawing::scale_keyboard::scale_remarks;
+use llamatron_model::addresses::ScaleRef;
 use llamatron_model::objects::scale::NamedScale;
-use llamatron_session::document::addresses::ScaleRef;
 use llamatron_session::document::Document;
 use llamatron_strings::text::window::MSG_WINDOW_SCALE_CAPTION;
 use llamatron_strings::{fill, named};

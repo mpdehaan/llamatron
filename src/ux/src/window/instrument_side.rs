@@ -5,9 +5,9 @@
 //! part of the sound under the cursor as its type starts, after asking.
 
 use llamatron_core::editing::refused::Refused;
+use llamatron_model::addresses::sound_addresses::{voice_name, SoundOwner};
+use llamatron_model::addresses::sound_resets::{ResetTarget, SoundReset};
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
-use llamatron_session::document::sound_addresses::{voice_name, SoundOwner};
-use llamatron_session::document::sound_resets::{ResetTarget, SoundReset};
 use llamatron_session::document::sound_tabs::SoundPage;
 use llamatron_strings::messages::MSG_RESET_QUESTION;
 use llamatron_strings::named;
@@ -74,7 +74,7 @@ impl UiWindow {
             | UiFieldEdit::CurrentSong
             | UiFieldEdit::Size => return None,
         };
-        reset.offered(&self.session.document)
+        reset.offered(self.session.document.scope())
     }
 
     /// Ask before putting back the part under the cursor, as the tracker's question names it.
@@ -82,7 +82,7 @@ impl UiWindow {
         let Some(reset) = self.reset_under_cursor() else {
             return;
         };
-        let what = reset.name(&self.session.document);
+        let what = reset.name(self.session.document.scope());
         let title = named(MSG_RESET_QUESTION, &[(fill::WHAT, what.as_str().into())]);
         self.confirm(UiConfirmation::of_question(UiQuestion::ResetPart(reset), &title, Vec::new()));
     }

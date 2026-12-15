@@ -5,19 +5,19 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_model::file::constants::file_format;
-use llamatron_model::file::constants::file_format::{
+use llamatron_strings::text::fill;
+use llamatron_strings::{named, names};
+
+use crate::file::constants::file_format;
+use crate::file::constants::file_format::{
     ClipSlotWords, FileLayout, PatternRowWords, PatternWords, ScaleWords, SetSectionWords,
     SetlistWords, SongWords, TrackWords,
 };
-use llamatron_model::objects::instrument::Instrument;
-use llamatron_model::objects::setlist::{Setlist, DEFAULT_STEP_SIZE};
-use llamatron_model::objects::song::settings::DEFAULT_TEMPO;
-use llamatron_model::objects::track_type::TrackType;
-use llamatron_model::values::note::{self, DEFAULT_OCTAVE};
-use llamatron_strings::names;
-
-use crate::prelude::*;
+use crate::objects::instrument::Instrument;
+use crate::objects::setlist::{Setlist, DEFAULT_STEP_SIZE};
+use crate::objects::song::settings::DEFAULT_TEMPO;
+use crate::objects::track_type::TrackType;
+use crate::values::note::{self, DEFAULT_OCTAVE};
 
 const DEFAULT_DRUM_OCTAVE: i128 = note::DEFAULT_DRUM_OCTAVE as i128;
 const ROOT: &str = "C";
@@ -74,7 +74,7 @@ fn new_song(song_names: &NewSongNames<'_>) -> Data {
     ])
 }
 
-pub(crate) fn new_set() -> Result<Setlist, String> {
+pub fn new_set() -> Result<Setlist, String> {
     let scale = first_name(names::MSG_NUMBERED_NAME, names::MSG_NEW_SCALE_WORD);
     let pattern = first_name(names::MSG_NUMBERED_NAME, names::MSG_NEW_PATTERN_WORD);
     let scene = first_name(names::MSG_NUMBERED_NAME, names::MSG_NEW_SCENE_WORD);

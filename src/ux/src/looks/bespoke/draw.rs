@@ -5,9 +5,9 @@
 
 use llamatron_core::editing::described::SettingsTab;
 use llamatron_drawing::slot_strip::SlotStrip;
+use llamatron_model::addresses::DrawRef;
 use llamatron_model::file::constants::file_format::DRAW_NAMES;
 use llamatron_model::objects::song::Draw;
-use llamatron_session::document::addresses::DrawRef;
 use llamatron_session::document::Document;
 use llamatron_strings::text::window::MSG_WINDOW_DRAW_CAPTION;
 use llamatron_strings::{fill, named};

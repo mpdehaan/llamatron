@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Numbers and lengths a person types into a box, read and checked against their bounds for every front end.
 
-use llamatron_core::editing::plain::AsPlain as _;
-use llamatron_core::editing::value_error::ValueError;
 use llamatron_math::Rational;
-use llamatron_strings::errors;
+use llamatron_strings::text::fill;
+use llamatron_strings::{errors, named};
 
-use crate::prelude::*;
+use crate::editing::plain::AsPlain as _;
+use crate::editing::value_error::ValueError;
 
 /// The whole numbers a box takes, between two bounds, one outside them refused in words that name them and a row.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

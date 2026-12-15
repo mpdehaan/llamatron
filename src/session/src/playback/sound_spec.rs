@@ -7,6 +7,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::edited::SavedObject as _;
 use llamatron_core::editing::value_error::ValueError;
+use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::Instrument;
 use llamatron_model::objects::song::Song;
 use llamatron_synthesis::constants::spec::{EFFECTS, OSCILLATORS};
@@ -14,8 +15,6 @@ use llamatron_synthesis::effects::{self, EFFECT_BLOCKS};
 use llamatron_synthesis::instrument_spec::InstrumentSpec;
 use llamatron_synthesis::song_mixers::SongMixers;
 use llamatron_synthesis::synth::oscillators;
-
-use crate::playback::instrument_sound::Sound;
 
 /// The instrument's sound as the backend compiles it, beside its submixer and pan; a drum plays at its own pitch on
 /// drums_from, the set's drum tuning note, refused where that is no MIDI note.

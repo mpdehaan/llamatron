@@ -7,10 +7,10 @@
 use llamatron_core::editing::described::{HasLayout as _, HasSettings as _, SettingsTab};
 use llamatron_drawing::geometry::Size;
 use llamatron_drawing::text::Text;
+use llamatron_model::addresses::PatternRef;
 use llamatron_model::objects::pattern::notes::shown_pattern_name;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
-use llamatron_session::document::addresses::PatternRef;
 use llamatron_session::document::Document;
 use llamatron_session::pattern_page::rows::sections::RowSection;
 use llamatron_session::pattern_page::{MelodicView, PatternPage, PatternShown, PatternView};

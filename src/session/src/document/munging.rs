@@ -6,6 +6,7 @@
 //! edit itself, made through the pattern's own methods.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::typed::WholeRange;
 use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_engine::realizer::scene_notes::chord_scale;
 use llamatron_math::mersenne_twister::MersenneTwister;
@@ -20,7 +21,6 @@ use llamatron_strings::labels::{MungeGroup, MSG_MUNGE_CHOICES};
 use llamatron_strings::shown::listed;
 use llamatron_strings::{errors, messages};
 
-use crate::document::typed::WholeRange;
 use crate::document::whole_pattern::WholePattern;
 use crate::document::Document;
 use crate::prelude::*;

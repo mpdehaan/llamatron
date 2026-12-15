@@ -6,13 +6,12 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_model::objects::instrument::previews::PreviewKind;
-use llamatron_model::objects::instrument::{Instrument, SOUND};
 use llamatron_synthesis::constants::spec::OSCILLATORS;
 use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::sound::SynthSound;
 
-use crate::playback::realtime::transport::is_built_in;
+use crate::objects::instrument::previews::PreviewKind;
+use crate::objects::instrument::{Instrument, SOUND};
 
 /// A built-in sound as its instrument or mixer holds it.
 pub struct Sound {
@@ -38,7 +37,7 @@ impl Sound {
 
     /// What the instrument's starting preview pattern is for.
     pub fn preview_kind(&self, instrument: &Instrument) -> PreviewKind {
-        if !is_built_in(instrument) {
+        if !instrument.is_built_in() {
             return PreviewKind::Melody;
         }
         let kind = self.part_type(OSCILLATORS);

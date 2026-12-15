@@ -20,11 +20,8 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::row::CellLine;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::value_error::ValueError;
-use llamatron_model::objects::instrument::SOUND;
-use llamatron_model::objects::setlist::shown::named_in;
-use llamatron_model::objects::setlist::Setlist;
-use llamatron_model::objects::track_type::TrackType;
-use llamatron_strings::synths;
+use llamatron_strings::text::fill;
+use llamatron_strings::{named, synths};
 use llamatron_synthesis::constants::spec::{EFFECTS, KIT_VOICES, LFOS, OSCILLATORS};
 use llamatron_synthesis::mixers::MixerPlace;
 use llamatron_synthesis::synth::oscillators::kit::{Kit, KitVoiceSettings};
@@ -35,11 +32,14 @@ use llamatron_synthesis::synth::sound::modulator_slot::{ModulatorSlot, MODULATOR
 use llamatron_synthesis::synth::sound::{self, SoundContext, SynthSound, VOICE_PARTS};
 use llamatron_synthesis::synth::text::MSG_PART_NAMES;
 
-use crate::document::addressed::{EditScope, SettingRows, SharedRows};
-use crate::document::sound_resets::{ResetTarget, SoundReset};
-use crate::document::Document;
-use crate::playback::instrument_sound::Sound;
-use crate::prelude::*;
+use crate::addresses::addressed::{SettingRows, SharedRows};
+use crate::addresses::scope::{EditScope, ReadScope};
+use crate::addresses::sound_resets::{ResetTarget, SoundReset};
+use crate::objects::instrument::sound::Sound;
+use crate::objects::instrument::SOUND;
+use crate::objects::setlist::shown::named_in;
+use crate::objects::setlist::Setlist;
+use crate::objects::track_type::TrackType;
 
 /// The labels of a setting's field: its full label, which titles its prompt or picker, and the label its column shows.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -178,8 +178,8 @@ impl SoundOwner {
         }
     }
 
-    pub fn sound_in(&self, document: &Document) -> Option<Sound> {
-        self.sound(document.setlist(), document.current_song_name())
+    pub fn sound_in(&self, scope: ReadScope<'_>) -> Option<Sound> {
+        self.sound(scope.setlist(), scope.song_name())
     }
 
     /// Stores a sound changed through its parts' setters as the owner's, or says why the owner refused it.
@@ -240,8 +240,8 @@ pub struct SoundRef {
 
 impl SoundRef {
     /// The sound of an instrument by its key, on its track; None where the set holds no such instrument.
-    pub fn of(document: &Document, instrument: &str) -> Option<SoundRef> {
-        let setlist = document.setlist();
+    pub fn of(scope: ReadScope<'_>, instrument: &str) -> Option<SoundRef> {
+        let setlist = scope.setlist();
         setlist.instrument(instrument)?;
         let around = setlist.instrument_context(instrument);
         let track = around.map_or(TrackType::Normal, |around| around.song.track_type(around.track));
@@ -262,18 +262,18 @@ impl SoundRef {
         SoundContext { track_takes: self.track.takes() }
     }
 
-    pub fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
-        let sound = self.sound(document.setlist())?;
+    pub fn stored_value(&self, scope: ReadScope<'_>, setting: SettingId) -> Option<Data> {
+        let sound = self.sound(scope.setlist())?;
         SynthSound::row(setting)?.value().own(&sound).into_data()
     }
 
-    pub fn exists(&self, document: &Document) -> bool {
-        document.setlist().instrument(&self.instrument).is_some()
+    pub fn exists(&self, scope: ReadScope<'_>) -> bool {
+        scope.setlist().instrument(&self.instrument).is_some()
     }
 
-    pub fn row_facts(&self, document: &Document, setting: SettingId) -> Option<ResolvedRow> {
+    pub fn row_facts(&self, scope: ReadScope<'_>, setting: SettingId) -> Option<ResolvedRow> {
         let row = SynthSound::row(setting)?;
-        let sound = self.sound(document.setlist())?;
+        let sound = self.sound(scope.setlist())?;
         Some(ResolvedRow::of(&row, &sound, &self.context(), &sound))
     }
 
@@ -299,26 +299,18 @@ impl SoundRef {
     }
 }
 
-/// A change to the set stored, or the refusal it was given, said as a refusal.
-fn written(
-    document: &mut Document,
-    change: impl FnOnce(&mut EditScope<'_>) -> Result<(), String>,
-) -> Result<(), Refused> {
-    document.change_set_in(change).map_err(Refused::said)
-}
-
 impl SettingRows for SoundRef {
-    fn row(&self, document: &Document, setting: SettingId) -> Option<ResolvedRow> {
-        self.row_facts(document, setting)
+    fn row(&self, scope: ReadScope<'_>, setting: SettingId) -> Option<ResolvedRow> {
+        self.row_facts(scope, setting)
     }
 
     fn write(
         &self,
-        document: &mut Document,
+        edited: &mut EditScope<'_>,
         setting: SettingId,
         value: Option<Data>,
     ) -> Result<(), Refused> {
-        written(document, |edited| self.change_in(edited, setting, value.as_ref()))
+        self.change_in(edited, setting, value.as_ref()).map_err(Refused::said)
     }
 
     fn shared(&self) -> SharedRows {
@@ -367,16 +359,16 @@ impl<I: SoundListItem> SoundItemRef<I> {
     }
 
     /// The item's object, as its owner's sound holds it.
-    fn item(&self, document: &Document) -> Option<I> {
-        Some(self.owner.sound_in(document)?.synth().list_item(self.number))
+    fn item(&self, scope: ReadScope<'_>) -> Option<I> {
+        Some(self.owner.sound_in(scope)?.synth().list_item(self.number))
     }
 
-    pub fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
-        I::row(setting)?.value().own(&self.item(document)?).into_data()
+    pub fn stored_value(&self, scope: ReadScope<'_>, setting: SettingId) -> Option<Data> {
+        I::row(setting)?.value().own(&self.item(scope)?).into_data()
     }
 
-    pub fn row_facts(&self, document: &Document, setting: SettingId) -> Option<ResolvedRow> {
-        let item = self.item(document)?;
+    pub fn row_facts(&self, scope: ReadScope<'_>, setting: SettingId) -> Option<ResolvedRow> {
+        let item = self.item(scope)?;
         Some(ResolvedRow::of(&I::row(setting)?, &item, &self.context, &item))
     }
 
@@ -414,17 +406,17 @@ where
     I: SoundListItem + Clone + Send + Sync + 'static,
     I::Context: Send + Sync,
 {
-    fn row(&self, document: &Document, setting: SettingId) -> Option<ResolvedRow> {
-        self.row_facts(document, setting)
+    fn row(&self, scope: ReadScope<'_>, setting: SettingId) -> Option<ResolvedRow> {
+        self.row_facts(scope, setting)
     }
 
     fn write(
         &self,
-        document: &mut Document,
+        edited: &mut EditScope<'_>,
         setting: SettingId,
         value: Option<Data>,
     ) -> Result<(), Refused> {
-        written(document, |edited| self.change_in(edited, setting, value.as_ref()))
+        self.change_in(edited, setting, value.as_ref()).map_err(Refused::said)
     }
 
     fn shared(&self) -> SharedRows {
@@ -474,28 +466,28 @@ impl VoicePartRef {
     }
 
     /// The columns the part's rows show in, as the part stands.
-    pub fn columns(&self, document: &Document) -> Vec<VisibleColumn> {
-        let edited = self.edited(self.owner.sound_in(document));
+    pub fn columns(&self, scope: ReadScope<'_>) -> Vec<VisibleColumn> {
+        let edited = self.edited(self.owner.sound_in(scope));
         edited.map_or_else(Vec::new, |edited| (edited.editor.columns)(&edited.part, &edited.starts))
     }
 
-    pub fn row_facts(&self, document: &Document, key: RowIndex) -> Option<ResolvedRow> {
-        let rows = self.columns(document).into_iter().flat_map(|column| column.rows);
+    pub fn row_facts(&self, scope: ReadScope<'_>, key: RowIndex) -> Option<ResolvedRow> {
+        let rows = self.columns(scope).into_iter().flat_map(|column| column.rows);
         rows.into_iter().find(|row| row.key == key).map(|row| row.facts)
     }
 
     /// The place among the part's rows of the row of a setting, as the part stands.
-    fn key(&self, document: &Document, setting: SettingId) -> Option<RowIndex> {
-        let rows = self.columns(document).into_iter().flat_map(|column| column.rows);
+    fn key(&self, scope: ReadScope<'_>, setting: SettingId) -> Option<RowIndex> {
+        let rows = self.columns(scope).into_iter().flat_map(|column| column.rows);
         rows.into_iter().find(|row| row.id == setting).map(|row| row.key)
     }
 
-    pub fn stored_value(&self, document: &Document, key: RowIndex) -> Option<Data> {
-        self.row_facts(document, key)?.own.into_data()
+    pub fn stored_value(&self, scope: ReadScope<'_>, key: RowIndex) -> Option<Data> {
+        self.row_facts(scope, key)?.own.into_data()
     }
 
-    pub fn exists(&self, document: &Document) -> bool {
-        self.owner.sound_in(document).is_some()
+    pub fn exists(&self, scope: ReadScope<'_>) -> bool {
+        self.owner.sound_in(scope).is_some()
     }
 
     /// Stores a value through a row of the part in the set being edited, or says why the part's object refused it.
@@ -525,18 +517,19 @@ impl VoicePartRef {
 }
 
 impl SettingRows for VoicePartRef {
-    fn row(&self, document: &Document, setting: SettingId) -> Option<ResolvedRow> {
-        self.row_facts(document, self.key(document, setting)?)
+    fn row(&self, scope: ReadScope<'_>, setting: SettingId) -> Option<ResolvedRow> {
+        self.row_facts(scope, self.key(scope, setting)?)
     }
 
     fn write(
         &self,
-        document: &mut Document,
+        edited: &mut EditScope<'_>,
         setting: SettingId,
         value: Option<Data>,
     ) -> Result<(), Refused> {
-        let Some(key) = self.key(document, setting) else { return Ok(()) };
-        written(document, |edited| self.change_in(edited, key, value.as_ref()))
+        let key = edited.read_scope().and_then(|scope| self.key(scope, setting));
+        let Some(key) = key else { return Ok(()) };
+        self.change_in(edited, key, value.as_ref()).map_err(Refused::said)
     }
 
     fn shared(&self) -> SharedRows {

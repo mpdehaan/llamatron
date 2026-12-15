@@ -7,8 +7,8 @@
 //! as plain fields, each effect block and Modulators slot in a box of its own; and the rows of any built-in sound's tab as plain fields.
 
 use llamatron_drawing::PICKED_MARK;
+use llamatron_model::addresses::sound_addresses::{voice_name, FieldLabels};
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
-use llamatron_session::document::sound_addresses::{voice_name, FieldLabels};
 use llamatron_session::document::sound_tabs::{
     SoundColumn, SoundField, SoundPage, SoundRow, SoundTab, SoundTabKind,
 };

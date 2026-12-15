@@ -4,31 +4,19 @@
 //! The set being edited, with its file, its current song and its history.
 
 mod adding;
-pub mod addressed;
-pub mod addresses;
 pub mod arrangement;
 pub mod clip_slots;
 pub mod clips;
-pub mod field_edits;
-pub mod generator_address;
 pub mod history;
 pub mod list_edits;
-pub mod listed_generators;
-pub mod listened_instrument;
 pub mod lists;
 pub mod matrix_columns;
 pub mod munging;
 pub mod named;
-pub(crate) mod new_set;
 pub mod patterns;
-pub mod shown_numbers;
-pub mod shown_rows;
-pub mod sound_addresses;
-pub mod sound_resets;
 pub mod sound_tabs;
 #[cfg(any(test, feature = "testing"))]
 mod testing;
-pub mod typed;
 pub mod whole_pattern;
 
 use std::path::{Path, PathBuf};
@@ -39,10 +27,12 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::error::RenderError;
 use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::realizer::SongRealizer;
+use llamatron_model::addresses::scope::{EditScope, ReadScope};
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::layout::as_file_layout;
 use llamatron_model::file::migrations::Conversion;
 use llamatron_model::file::writing::dump_file_layout;
+use llamatron_model::objects::setlist::new_set::new_set;
 use llamatron_model::objects::setlist::{self, Setlist};
 use llamatron_model::objects::song::Song;
 use llamatron_strings::{errors, messages};
@@ -106,7 +96,7 @@ impl Document {
     }
 
     pub fn new_set() -> Result<Document, String> {
-        Ok(Document::new(new_set::new_set()?, None))
+        Ok(Document::new(new_set()?, None))
     }
 
     pub fn file_text(&self) -> String {
@@ -258,6 +248,31 @@ impl Document {
         made
     }
 
+    /// The set as an address reads it, on the current song.
+    #[expect(
+        clippy::expect_used,
+        reason = "the document's own methods keep the current song in the set"
+    )]
+    pub fn scope(&self) -> ReadScope<'_> {
+        ReadScope::new(&self.setlist, &self.current).expect("the current song is always in the set")
+    }
+
+    /// Changes the set, on the current song; nothing changes where the change is refused, and the refusal is given
+    /// back.
+    pub fn change_set_in<E>(
+        &mut self,
+        change: impl FnOnce(&mut EditScope<'_>) -> Result<(), E>,
+    ) -> Result<(), E> {
+        let song = self.current_song_name().to_string();
+        let mut refused = None;
+        self.change_set_where(|setlist| {
+            let mut edited = EditScope { setlist, song: &song };
+            refused = change(&mut edited).err();
+            refused.is_none()
+        });
+        refused.map_or(Ok(()), Err)
+    }
+
     fn snapshot(&self) -> Snapshot {
         Snapshot { set: self.setlist.clone(), song: self.current.clone() }
     }
@@ -359,6 +374,34 @@ fn require_song(setlist: Setlist) -> Result<Setlist, String> {
 
 fn conversion_note(conversion: &Conversion) -> Option<String> {
     conversion.moved.then(|| messages::MSG_CONVERTED.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use llamatron_core::data::Data;
+    use llamatron_model::addresses::addressed::AddressedObject as _;
+    use llamatron_model::addresses::TrackRef;
+    use llamatron_model::objects::track::MUTE;
+
+    use crate::testing::fixtures::empty_set;
+    use crate::testing::test_names;
+
+    #[test]
+    fn a_write_through_an_address_is_stored_refused_when_bad_and_taken_back_by_undo() {
+        let mut document = empty_set();
+        let first = document.song().track_names()[0].to_string();
+        let track = TrackRef::named(&first);
+        let muted = Some(Data::Bool(true));
+        assert!(document.change_set_in(|edited| track.write(edited, MUTE.id(), muted)).is_ok());
+        // A front end records each action a person takes as one step.
+        assert!(document.record_edit());
+        assert_eq!(track.stored_value(document.scope(), MUTE.id()), Some(Data::Bool(true)));
+        let bad = Some(Data::text(test_names::FOO));
+        assert!(document.change_set_in(|edited| track.write(edited, MUTE.id(), bad)).is_err());
+        assert_eq!(track.stored_value(document.scope(), MUTE.id()), Some(Data::Bool(true)));
+        assert!(document.undo().is_some());
+        assert_eq!(track.stored_value(document.scope(), MUTE.id()), None);
+    }
 }
 
 #[cfg(test)]

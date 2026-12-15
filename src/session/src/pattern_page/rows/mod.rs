@@ -16,6 +16,7 @@ use llamatron_model::file::constants::file_format::{
     PatternRowWords, StepStatement, TrackWords, CC_ROWS, DRAW_NAMES, DRAW_NOTE_ROWS,
     DRAW_RESET_ROWS, DRAW_VELOCITY_ROWS, STATEMENT_ROWS,
 };
+use llamatron_model::objects::pattern::keyswitches::{slot_of_row, SLOT_ROWS};
 use llamatron_model::objects::pattern::notes::{self, value};
 use llamatron_model::objects::pattern::rows::{
     Plain, RowDescription, MIN_DEGREE, ROW_DESCRIPTIONS,
@@ -28,7 +29,6 @@ use llamatron_synthesis::constants::file_format::LfoWords;
 
 pub use self::drawing::RowsGridView;
 use self::sections::RowSection;
-use crate::music::keyswitches::{slot_of_row, SLOT_ROWS};
 use crate::pattern_page::constants::{DRAW_APPLY, KEYSWITCH_SECTION};
 
 const GAUGE_ROWS_WITHOUT_SCALE: usize = 7;

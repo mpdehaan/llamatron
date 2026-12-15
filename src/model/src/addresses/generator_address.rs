@@ -13,12 +13,12 @@ use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::value_error::ValueError;
-use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
-use llamatron_model::objects::generators::{GeneratorSettings, GeneratorSettingsContext, ENABLED};
 
-use crate::document::addressed::{EditScope, SettingRows, SharedRows};
-use crate::document::addresses::GeneratorOwner;
-use crate::document::Document;
+use crate::addresses::addressed::{SettingRows, SharedRows};
+use crate::addresses::scope::{EditScope, ReadScope};
+use crate::addresses::GeneratorOwner;
+use crate::objects::generators::registry::GENERATOR_REGISTRY;
+use crate::objects::generators::{GeneratorSettings, GeneratorSettingsContext, ENABLED};
 
 /// A generator by where it is: one of a section of the set by its name, or one of a kind built into a track or a clip.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -34,13 +34,13 @@ impl GeneratorAddress {
 
     /// The generator's settings; None where the set holds no such named generator. A holder's built-in generator
     /// that is not there yet reads as its kind's settings with nothing written.
-    pub fn settings(&self, document: &Document) -> Option<GeneratorSettings> {
+    pub fn settings(&self, scope: ReadScope<'_>) -> Option<GeneratorSettings> {
         match self {
             GeneratorAddress::Named { section, name } => {
-                document.setlist().generator(section, name).cloned()
+                scope.setlist().generator(section, name).cloned()
             }
             GeneratorAddress::BuiltIn { holder, kind } => {
-                holder.built_in(document.song(), kind).or_else(|| GeneratorSettings::of_kind(kind))
+                holder.built_in(scope.song(), kind).or_else(|| GeneratorSettings::of_kind(kind))
             }
         }
     }
@@ -57,33 +57,33 @@ impl GeneratorAddress {
     }
 
     /// Where the generator stands.
-    pub fn context(&self, document: &Document) -> GeneratorSettingsContext {
-        let of_the_set = GeneratorSettingsContext::new(document.setlist());
+    pub fn context(&self, scope: ReadScope<'_>) -> GeneratorSettingsContext {
+        let of_the_set = GeneratorSettingsContext::new(scope.setlist());
         GeneratorSettingsContext { is_built_in: self.is_built_in(), ..of_the_set }
     }
 
     /// What the generator holds of a setting itself; None where it leaves it out.
-    pub fn stored_value(&self, document: &Document, setting: SettingId) -> Option<Data> {
-        let settings = self.settings(document)?;
+    pub fn stored_value(&self, scope: ReadScope<'_>, setting: SettingId) -> Option<Data> {
+        let settings = self.settings(scope)?;
         settings.layout()?.into_setting(setting)?.value().own(&settings).into_data()
     }
 
     /// The facts of a setting's row where the generator stands; None where there is no such generator or row.
-    pub fn row_facts(&self, document: &Document, setting: SettingId) -> Option<ResolvedRow> {
-        let settings = self.settings(document)?;
+    pub fn row_facts(&self, scope: ReadScope<'_>, setting: SettingId) -> Option<ResolvedRow> {
+        let settings = self.settings(scope)?;
         let row = settings.layout()?.into_setting(setting)?;
-        Some(ResolvedRow::of(&row, &settings, &self.context(document), &settings))
+        Some(ResolvedRow::of(&row, &settings, &self.context(scope), &settings))
     }
 
     /// The generator's tab as it stands: its Enabled at its top, standing in for the tab's mark, above the settings its
     /// layout draws there that show, then its columns of the others that show, a column left out where it shows none of
     /// its own, only settings another column holds too, so that a setting two modes' columns hold shows in the column of
     /// the mode in force; None for no kind.
-    pub fn shown_tab(&self, document: &Document) -> Option<SettingsTab> {
-        let settings = self.settings(document)?;
+    pub fn shown_tab(&self, scope: ReadScope<'_>) -> Option<SettingsTab> {
+        let settings = self.settings(scope)?;
         let layout = settings.layout()?;
         let mut placed = layout.tab_placements().into_iter().next()?;
-        let context = self.context(document);
+        let context = self.context(scope);
         let is_shown = |id: &SettingId| {
             layout.setting(*id).is_some_and(|row| row.is_visible(&settings, &context))
         };
@@ -104,8 +104,8 @@ impl GeneratorAddress {
     }
 
     /// Whether the generator plays: as it is written, else as its Enabled plays where it stands.
-    pub fn is_enabled(&self, document: &Document) -> bool {
-        let Some(facts) = self.row_facts(document, ENABLED.id()) else { return false };
+    pub fn is_enabled(&self, scope: ReadScope<'_>) -> bool {
+        let Some(facts) = self.row_facts(scope, ENABLED.id()) else { return false };
         let in_effect = match facts.own {
             PlainValue::Nothing => facts.default,
             own => Some(own),
@@ -113,12 +113,12 @@ impl GeneratorAddress {
         in_effect == Some(PlainValue::Flag(true))
     }
 
-    pub fn exists(&self, document: &Document) -> bool {
+    pub fn exists(&self, scope: ReadScope<'_>) -> bool {
         match self {
             GeneratorAddress::Named { section, name } => {
-                document.setlist().generator(section, name).is_some()
+                scope.setlist().generator(section, name).is_some()
             }
-            GeneratorAddress::BuiltIn { holder, .. } => holder.exists(document.song()),
+            GeneratorAddress::BuiltIn { holder, .. } => holder.exists(scope.song()),
         }
     }
 
@@ -155,19 +155,19 @@ impl GeneratorAddress {
 }
 
 impl SettingRows for GeneratorAddress {
-    fn row(&self, document: &Document, setting: SettingId) -> Option<ResolvedRow> {
-        self.row_facts(document, setting)
+    fn row(&self, scope: ReadScope<'_>, setting: SettingId) -> Option<ResolvedRow> {
+        self.row_facts(scope, setting)
     }
 
     fn write(
         &self,
-        document: &mut Document,
+        edited: &mut EditScope<'_>,
         setting: SettingId,
         value: Option<Data>,
     ) -> Result<(), Refused> {
         let plain = PlainValue::of(value.as_ref());
         let change = |settings: &mut GeneratorSettings| settings.store(setting, &plain);
-        document.change_set_in(|edited| self.change_in(edited, change)).map_err(Refused::said)
+        self.change_in(edited, change).map_err(Refused::said)
     }
 
     fn shared(&self) -> SharedRows {

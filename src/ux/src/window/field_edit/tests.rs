@@ -5,10 +5,10 @@
 use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::setting::SettingId;
+use llamatron_model::addresses::addressed::SharedRows;
+use llamatron_model::addresses::TrackRef;
+use llamatron_model::fields::shown_numbers::whole_part;
 use llamatron_model::objects::track;
-use llamatron_session::document::addressed::SharedRows;
-use llamatron_session::document::addresses::TrackRef;
-use llamatron_session::document::shown_numbers::whole_part;
 use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
 use llamatron_session::testing::fixtures::{self, FIXTURES};
@@ -86,7 +86,7 @@ struct UiFieldEditWalk {
 
 impl UiFieldEditWalk {
     fn row(&self, field: &UiWalkedField) -> Option<ResolvedRow> {
-        field.rows.row(&self.window.session.document, field.setting)
+        field.rows.row(self.window.session.document.scope(), field.setting)
     }
 
     fn steps(&self) -> u64 {
@@ -222,7 +222,8 @@ fn field_named(window: &UiWindow, label: &str) -> UiFieldName {
 fn undo_and_redo_take_an_edit_back_and_again() {
     let (mut window, name) = on_track_page();
     let held = TrackRef::named(&name);
-    let mute = |window: &UiWindow| held.stored_value(&window.session.document, track::MUTE.id());
+    let mute =
+        |window: &UiWindow| held.stored_value(window.session.document.scope(), track::MUTE.id());
     let field = field_named(&window, track::MUTE.label());
     window.trail.top_mut().cursor = Some(UiCursorPlace::Field(field));
     let before = mute(&window);
@@ -327,7 +328,7 @@ fn a_click_on_a_switchs_square_flips_it_and_on_its_field_moves_the_cursor_there(
     let mut walk = UiFieldEditWalk { window };
     let track_ref = TrackRef::named(&name);
     let mute = |walk: &UiFieldEditWalk| {
-        track_ref.stored_value(&walk.window.session.document, track::MUTE.id())
+        track_ref.stored_value(walk.window.session.document.scope(), track::MUTE.id())
     };
     let field = field_named(&walk.window, track::MUTE.label());
     let before = mute(&walk);
@@ -388,7 +389,8 @@ fn find_gauge(window: &mut UiWindow) -> UiWalkedField {
             window.trail.top_mut().tab = Some(tab.title);
             let document = &window.session.document;
             let is_long = |field: &UiWalkedField| {
-                let range = field.rows.row(document, field.setting).and_then(|row| row.range);
+                let range =
+                    field.rows.row(document.scope(), field.setting).and_then(|row| row.range);
                 range.is_some_and(|(lowest, highest)| highest - lowest >= LONG_RANGE)
             };
             let is_gauge =

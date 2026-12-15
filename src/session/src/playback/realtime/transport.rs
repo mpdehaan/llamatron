@@ -19,12 +19,9 @@ use llamatron_engine::registers::DrawPlaces;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_math::rational::Rational;
 use llamatron_midi::{DRUM_CHANNEL, MELODIC_CHANNELS, MIN_CHANNEL};
-use llamatron_model::objects::choices::sound_engine::SoundEngine;
 use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::instrument::settings::MIN_GM_SOUND;
-use llamatron_model::objects::instrument::{
-    Instrument, CHANNEL, GM_SOUND, LATENCY, MIXER, SOUND_ENGINE,
-};
+use llamatron_model::objects::instrument::{Instrument, CHANNEL, GM_SOUND, LATENCY, MIXER};
 use llamatron_model::objects::pattern::DIRECTION;
 use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::track::{self, Track};
@@ -623,14 +620,10 @@ pub(crate) fn device_of(instrument: &Instrument) -> Option<String> {
     instrument.played_device().filter(|device| !device.is_empty())
 }
 
-pub(crate) fn is_built_in(instrument: &Instrument) -> bool {
-    instrument.get(&SOUND_ENGINE) == SoundEngine::Synth
-}
-
 /// Whether a track plays through an instrument that has a device, plays through FluidSynth or is built in.
 pub(crate) fn has_a_device(document: &Document, track: &str) -> bool {
     document.song().track_instrument(track).is_some_and(|instrument| {
-        device_of(instrument).is_some() || instrument.uses_fluidsynth() || is_built_in(instrument)
+        device_of(instrument).is_some() || instrument.uses_fluidsynth() || instrument.is_built_in()
     })
 }
 
@@ -662,7 +655,7 @@ pub fn routes(document: &Document) -> Vec<(String, TrackOutput)> {
         let Some(held) = song.track(&owner).map(Track::own_instrument) else {
             continue;
         };
-        if is_built_in(held) {
+        if held.is_built_in() {
             built_in.push((track.to_string(), owner));
         } else if held.uses_fluidsynth() || device_of(held).is_some() {
             midi.push((track.to_string(), held));

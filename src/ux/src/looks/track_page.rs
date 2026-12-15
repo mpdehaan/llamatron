@@ -5,11 +5,11 @@
 //! into it after a gap, then the generators it lists.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_model::addresses::generator_address::GeneratorAddress;
+use llamatron_model::addresses::{GeneratorOwner, TrackRef};
 use llamatron_model::objects::scene::generators_tab;
 use llamatron_model::objects::track::Track;
 use llamatron_model::objects::track_type::TRACK_TYPE;
-use llamatron_session::document::addresses::{GeneratorOwner, TrackRef};
-use llamatron_session::document::generator_address::GeneratorAddress;
 use llamatron_session::document::Document;
 use llamatron_strings::text::window::MSG_WINDOW_TRACK_CAPTION;
 use llamatron_strings::{fill, labels, named};
@@ -46,8 +46,8 @@ pub fn describe_track_page(
     for (place, kind) in kind.built_in_kinds().into_iter().enumerate() {
         let holder = GeneratorOwner::Track(held.clone());
         let address = GeneratorAddress::BuiltIn { holder, kind };
-        let Some(placed) = address.shown_tab(document) else { continue };
-        let is_on = Some(address.is_enabled(document));
+        let Some(placed) = address.shown_tab(document.scope()) else { continue };
+        let is_on = Some(address.is_enabled(document.scope()));
         tabs.push(UiSourcedTab {
             placed,
             rows: Box::new(address),

@@ -15,10 +15,10 @@ use llamatron_core::editing::control::ControlKind;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
+use llamatron_model::addresses::addressed::SharedRows;
+use llamatron_model::fields::shown_numbers::{numbered, whole_part};
+use llamatron_model::fields::shown_rows::shown_row;
 use llamatron_model::objects::generators::{accompaniment, arp, chords, musician, timing};
-use llamatron_session::document::addressed::SharedRows;
-use llamatron_session::document::shown_numbers::{numbered, whole_part};
-use llamatron_session::document::shown_rows::shown_row;
 use llamatron_session::document::sound_tabs::{mixer_pages, SoundRow};
 use llamatron_session::input::key::Key;
 use llamatron_strings::named;
@@ -154,7 +154,7 @@ pub(super) fn walk(walk: &mut UiPageWalk, entered: &mut BTreeSet<String>) {
 
 impl UiPageWalk {
     fn row(&self, field: &UiWalkedSetting) -> Option<ResolvedRow> {
-        field.rows.row(&self.window.session.document, field.setting)
+        field.rows.row(self.window.session.document.scope(), field.setting)
     }
 
     /// The cursor put on a field by a click, nothing left open over the page.

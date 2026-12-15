@@ -4,6 +4,7 @@
 //! A step's statements on a pattern's steps, for every front end: a new statement, a part changed, stepped or asked.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::typed::WholeRange;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
     Operator, ARITHMETIC_OPERATORS, DIVIDING_OPERATORS, DRAW_NAMES, OPERATORS, PARITY_OPERATORS,
@@ -15,7 +16,6 @@ use llamatron_strings::{errors, messages};
 
 use super::edits::{RowCell, RowEdit, RowKeys, RowQuestion};
 use super::{data_text, RowsViewInputs};
-use crate::document::typed::WholeRange;
 use crate::prelude::*;
 
 fn parts_of(operator: &str) -> &'static [&'static str] {

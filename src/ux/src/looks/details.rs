@@ -11,10 +11,10 @@ use llamatron_core::editing::described::SettingsTab;
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::SettingId;
+use llamatron_model::addresses::addressed::{SettingRows, SharedRows};
+use llamatron_model::fields::shown_numbers::whole_part;
+use llamatron_model::fields::shown_rows::{shown_row, ShownValue};
 use llamatron_model::objects::naming::name_order;
-use llamatron_session::document::addressed::{SettingRows, SharedRows};
-use llamatron_session::document::shown_numbers::whole_part;
-use llamatron_session::document::shown_rows::{shown_row, ShownValue};
 use llamatron_session::document::Document;
 use llamatron_strings::{fill, labels, named};
 
@@ -253,7 +253,7 @@ fn tab_groups<T: SettingRows + ?Sized>(
 ) -> Vec<UiColumnGroupDescription> {
     let rows = address.shared();
     let mut fields = |ids: &[SettingId]| {
-        let shown = ids.iter().filter_map(|id| Some((*id, address.row(document, *id)?)));
+        let shown = ids.iter().filter_map(|id| Some((*id, address.row(document.scope(), *id)?)));
         let mut fields = Vec::new();
         for (setting, row) in shown.filter(|(_, row)| row.is_visible) {
             let rows = rows.clone();

@@ -13,13 +13,13 @@ use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::picker::EndBehavior;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::refused::Refused;
+use llamatron_model::addresses::addressed::AddressedObject as _;
+use llamatron_model::addresses::SceneRef;
+use llamatron_model::fields::field_edits::FieldEdit;
+use llamatron_model::fields::shown_numbers::numbered;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::scene;
-use llamatron_session::document::addressed::AddressedObject as _;
-use llamatron_session::document::addresses::SceneRef;
-use llamatron_session::document::field_edits::FieldEdit;
 use llamatron_session::document::history::Renames;
-use llamatron_session::document::shown_numbers::numbered;
 use llamatron_session::document::{Document, GestureStart};
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
@@ -177,7 +177,7 @@ impl UiWindow {
     fn field_row(&self, edit: &UiFieldEdit) -> Option<ResolvedRow> {
         match edit {
             UiFieldEdit::Setting { rows, setting } | UiFieldEdit::Switch { rows, setting, .. } => {
-                rows.row(&self.session.document, *setting)
+                rows.row(self.session.document.scope(), *setting)
             }
             UiFieldEdit::Name
             | UiFieldEdit::CurrentSong
@@ -191,10 +191,11 @@ impl UiWindow {
     fn change_field(&mut self, edit: &UiFieldEdit, change: FieldEdit<'_>) {
         let done = match (edit, change) {
             (UiFieldEdit::Setting { rows, setting }, _) => {
-                rows.edit(&mut self.session.document, *setting, change)
+                self.session.document.change_set_in(|edited| rows.edit(edited, *setting, change))
             }
             (UiFieldEdit::Switch { rows, setting, name }, FieldEdit::Flip) => {
-                rows.edit(&mut self.session.document, *setting, FieldEdit::Switch(name))
+                let switch = FieldEdit::Switch(name);
+                self.session.document.change_set_in(|edited| rows.edit(edited, *setting, switch))
             }
             (UiFieldEdit::Name, FieldEdit::Type(text)) => self.rename(text.trim()),
             (UiFieldEdit::KitVoice { number }, FieldEdit::Type(text)) => {
@@ -352,7 +353,9 @@ impl UiWindow {
             UiPageAddress::Scene { scene } if scene != new => {
                 let index = self.scene_index(&scene).ok_or_else(|| Refused::said(scene.clone()))?;
                 let held = SceneRef { index };
-                held.write(&mut self.session.document, scene::NAME.id(), Some(Data::text(new)))?;
+                let name = Some(Data::text(new));
+                let document = &mut self.session.document;
+                document.change_set_in(|edited| held.write(edited, scene::NAME.id(), name))?;
                 let renamed = self.session.document.song().scene_name(index);
                 self.trail.top_mut().address = UiPageAddress::Scene { scene: renamed };
                 Ok(())

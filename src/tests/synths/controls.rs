@@ -14,8 +14,8 @@ use llamatron_model::file::constants::file_format::{
 };
 use llamatron_model::file::constants::yaml_words;
 use llamatron_model::file::data::loading::load;
+use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::instrument::{Instrument, MIXER, PAN};
-use llamatron_session::playback::instrument_sound::Sound;
 use llamatron_synthesis::constants::file_format::SoundWords;
 use llamatron_synthesis::constants::spec::{
     BYPASS, DRIFT, EFFECT, EFFECTS, ENVELOPES, GLIDES, GLIDE_SHAPE, LFOS, OSCILLATORS, VOLUME,
