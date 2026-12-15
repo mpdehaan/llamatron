@@ -242,6 +242,12 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    step 3. The user: string case labels in the page's TypeScript (41 in end_to_end/door.ts, 3 in
    widgets/FieldRow.tsx, 3 in looks/Look.tsx) break "a number or name used as a value is a named constant": each
    declared once (from the generated types where it names a Rust variant), fixed in run 25's batch.
+   1753 A, right after N3 (before N4): the page's TypeScript is checked as the Rust is: Prettier (formatting, as
+   rustfmt), ESLint with typescript-eslint (linting, as clippy), configured in src/ux/tauri/web, and our own small
+   Node script in development/ using the TypeScript compiler's interface for the project's rules (CODE.md's
+   "TypeScript", 1754 A: no string case label or comparison, names from the generated types, no `any`, every switch
+   over a union whole); all run in the commit check when the page changes; the page reformatted once; each package on
+   the credits page with its license.
    Where the scans' items go (coordinator's order): 1714's track rename with H4; 1714's General MIDI channel rule,
    1714's scene_notes and 1708's PlayableSong steps with N4 (playback and exporters); 1704 and 1707 (closed sets as
    one table: chord kinds, GuitarStroke, every ClosedSet, statement operators) and 1714's row kinds with N5; 1708's
