@@ -191,6 +191,12 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    pattern rows' kinds as one closed set with its table (with 1707 A), RowKeys::nudge and cell_text reading it; the
    rule that renaming a track renames its pattern group moved from Document::rename_named into the model's track
    rename.
+   N3 (run 19, ae3f46e80): chord_scale in the model as pattern_chord_scale; H2, the munges as one table
+   (munge_table.rs); decisions 1715 to 1718. 1719 A: Reconfigure stores through the setting's general edit and refuses
+   in the setting's own words; ERR_BAD_TIME_SIGNATURE shows the typed text in parentheses, not quotes (the wording
+   rule), everywhere it is used. Next: H3, H4, then N3's step 3 (Command, Operation, Prompt, Outcome, the prompt state
+   machine with Munge first, the one prompt builder, Refused everywhere, the export kinds, the silent-instruments
+   warning); gaps 1 to 4 of run 19 close there.
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".
