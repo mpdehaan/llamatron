@@ -490,6 +490,16 @@ After LCD. As scratch/UX_WIRING_PLAN.md step 27 says.
 The wiring plan's steps 32 (the review of the whole window, brought to the user; nothing deleted before the user's
 yes), 33 (the text UI deleted) and 34 (documents and rules).
 
+### P2. Errors prevented instead of refused (1834: after all the window's port work completes)
+Run 30's list, each changed so the error cannot happen (a choice greyed or left out, a value held to its range, a key
+not offered), each shown to the user before it is built: G1 Munge lists munges whose needs fail (Crop with nothing
+after); G2 Load over with no other pattern of its kind; G3 Delete of the song's last scene, or of a scene or track
+with clips while playing; G4 Paste among the other kind of track; G5 K on the Roll with no note under the cursor;
+G6 Degree stepped past the scale's top or bottom stops at the edge but still refuses; G7 Bksp on a clip's only
+pattern; G8 Listen when the instrument plays nothing; G9 New set and Save while the song wizard's notes are open;
+G10 dropping an item where nothing of its kind is taken; G11 More generators when the set has none; G12 typed numbers
+out of range held to the range, as Size's [ and ] are.
+
 ### Waiting on the user
 - Nothing.
 
