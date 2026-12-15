@@ -4,9 +4,10 @@
 //! The menu bar, written as it stands (1119, 1128 A): llamatron (Quit); File (Open…, Save); Edit (Undo, Redo, then
 //! Cut, Copy, Paste and Delete, the system's own items under llamatron's titles); the system's Window menu; Help (Help,
 //! whose tabs hold the keys and About). Export's kinds of file, MIDI's four under them, are the top bar's Export
-//! dialog's, in this tree's order. A display engine builds the
-//! system's menu bar from this tree, an item's title being its action's, and greys each item by its action's standing.
+//! dialog's, in this tree's order. A display engine builds the system's menu bar from this tree, an item's title being
+//! its action's and its shortcut its action's key with Command, and greys each item by its action's standing.
 
+use llamatron_session::input::key::Key;
 use llamatron_strings::text::labels::{PageName, MSG_MIDI_EXPORT_HEADING};
 use llamatron_strings::text::window::{
     MSG_WINDOW_MENU_APP, MSG_WINDOW_MENU_EDIT, MSG_WINDOW_MENU_FILE, MSG_WINDOW_MENU_HELP,
@@ -14,8 +15,7 @@ use llamatron_strings::text::window::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::actions::{standing, UiActionId, UiActionStanding};
-use crate::keys::constants::{N, O, Q, S, SLASH, Z};
+use crate::actions::{find, standing, UiActionId, UiActionStanding};
 use crate::window::UiWindow;
 
 /// A menu: its title, whose items it holds, and its entries in order.
@@ -34,19 +34,31 @@ pub enum UiMenuKind {
     SystemHelp,
 }
 
-/// An entry of a menu: an action's item with its shortcut; a menu that opens from it; or one of the system's own items.
+/// An entry of a menu: an action's item, with the action's Command key as its shortcut; a menu that opens from it; or
+/// one of the system's own items.
 pub enum UiMenuEntry {
-    Item(UiActionId, Option<UiShortcut>),
+    Item(UiActionId),
     Under(&'static UiMenu),
     System(UiSystemItem),
 }
 
-/// A shortcut: Command and a key, Shift and Command and a key, or a key alone, the key by the tracker's name for it.
+/// An item's shortcut: Command, with Shift or without, and a key.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum UiShortcut {
-    Command(&'static str),
-    ShiftCommand(&'static str),
-    Alone(&'static str),
+pub struct UiShortcut {
+    pub is_shifted: bool,
+    pub key: char,
+}
+
+impl UiShortcut {
+    /// An action's shortcut: its key with Command; none where it has none.
+    pub fn of(action: UiActionId) -> Option<UiShortcut> {
+        let keys = find(action).map_or(&[][..], |(_, found)| found.keys);
+        keys.iter().find_map(|key| match *key {
+            Key::Command(key) => Some(UiShortcut { is_shifted: false, key }),
+            Key::ShiftCommand(key) => Some(UiShortcut { is_shifted: true, key }),
+            _ => None,
+        })
+    }
 }
 
 /// The Edit menu's items that are the system's own, each standing for llamatron's action of the same name: the system
@@ -75,10 +87,10 @@ static MIDI_EXPORT: UiMenu = UiMenu {
     title: MSG_MIDI_EXPORT_HEADING,
     kind: UiMenuKind::Own,
     entries: &[
-        UiMenuEntry::Item(UiActionId::ExportStems, None),
-        UiMenuEntry::Item(UiActionId::ExportMultitrack, None),
-        UiMenuEntry::Item(UiActionId::ExportClips, None),
-        UiMenuEntry::Item(UiActionId::ExportGeneralMidi, None),
+        UiMenuEntry::Item(UiActionId::ExportStems),
+        UiMenuEntry::Item(UiActionId::ExportMultitrack),
+        UiMenuEntry::Item(UiActionId::ExportClips),
+        UiMenuEntry::Item(UiActionId::ExportGeneralMidi),
     ],
 };
 
@@ -86,9 +98,9 @@ static EXPORT: UiMenu = UiMenu {
     title: PageName::EXPORT,
     kind: UiMenuKind::Own,
     entries: &[
-        UiMenuEntry::Item(UiActionId::ExportLiveSet, None),
+        UiMenuEntry::Item(UiActionId::ExportLiveSet),
         UiMenuEntry::Under(&MIDI_EXPORT),
-        UiMenuEntry::Item(UiActionId::ExportWav, None),
+        UiMenuEntry::Item(UiActionId::ExportWav),
     ],
 };
 
@@ -97,23 +109,23 @@ pub static MENU_BAR: [UiMenu; 5] = [
     UiMenu {
         title: MSG_WINDOW_MENU_APP,
         kind: UiMenuKind::Own,
-        entries: &[UiMenuEntry::Item(UiActionId::Quit, Some(UiShortcut::Command(Q)))],
+        entries: &[UiMenuEntry::Item(UiActionId::Quit)],
     },
     UiMenu {
         title: MSG_WINDOW_MENU_FILE,
         kind: UiMenuKind::Own,
         entries: &[
-            UiMenuEntry::Item(UiActionId::NewSet, Some(UiShortcut::Command(N))),
-            UiMenuEntry::Item(UiActionId::Open, Some(UiShortcut::Command(O))),
-            UiMenuEntry::Item(UiActionId::Save, Some(UiShortcut::Command(S))),
+            UiMenuEntry::Item(UiActionId::NewSet),
+            UiMenuEntry::Item(UiActionId::Open),
+            UiMenuEntry::Item(UiActionId::Save),
         ],
     },
     UiMenu {
         title: MSG_WINDOW_MENU_EDIT,
         kind: UiMenuKind::Own,
         entries: &[
-            UiMenuEntry::Item(UiActionId::Undo, Some(UiShortcut::Command(Z))),
-            UiMenuEntry::Item(UiActionId::Redo, Some(UiShortcut::ShiftCommand(Z))),
+            UiMenuEntry::Item(UiActionId::Undo),
+            UiMenuEntry::Item(UiActionId::Redo),
             UiMenuEntry::System(UiSystemItem::Cut),
             UiMenuEntry::System(UiSystemItem::Copy),
             UiMenuEntry::System(UiSystemItem::Paste),
@@ -124,7 +136,7 @@ pub static MENU_BAR: [UiMenu; 5] = [
     UiMenu {
         title: MSG_WINDOW_MENU_HELP,
         kind: UiMenuKind::SystemHelp,
-        entries: &[UiMenuEntry::Item(UiActionId::KeysList, Some(UiShortcut::ShiftCommand(SLASH)))],
+        entries: &[UiMenuEntry::Item(UiActionId::KeysList)],
     },
 ];
 
@@ -132,7 +144,7 @@ impl UiMenu {
     /// The actions this menu and the menus under it list, the system's items by their actions.
     pub fn actions(&self) -> Vec<UiActionId> {
         let entries = self.entries.iter().flat_map(|entry| match entry {
-            UiMenuEntry::Item(action, _) => vec![*action],
+            UiMenuEntry::Item(action) => vec![*action],
             UiMenuEntry::Under(under) => under.actions(),
             UiMenuEntry::System(item) => vec![item.action()],
         });

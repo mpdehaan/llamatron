@@ -6,13 +6,13 @@
 //! choose a tab, and ESC or the X in its corner closes it.
 
 use llamatron_session::about::about_lines;
+use llamatron_session::input::key::Key;
 use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_HELP_ABOUT, MSG_WINDOW_HELP_KEYS};
 
 use crate::description::details::{UiTabId, UiTabLabel};
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::keys::constants::{LEFT, PAGEDOWN, PAGEUP, RIGHT};
 use crate::subwindows::keys_list::keys_list;
 use crate::window::targets::{UiTargetId, UiTargetRange};
 use crate::window::UiWindow;
@@ -65,10 +65,10 @@ impl UiHelpDialog {
 
     /// A key on Help: Left and PgUp show the tab before, Right and PgDn the tab after, stopping at either end; false
     /// for any other key.
-    pub fn press(&mut self, key: &str) -> bool {
+    pub fn press(&mut self, key: Key) -> bool {
         let by = match key {
-            LEFT | PAGEUP => -1,
-            RIGHT | PAGEDOWN => 1,
+            Key::Left | Key::PageUp => -1,
+            Key::Right | Key::PageDown => 1,
             _ => return false,
         };
         let at = TABS.iter().position(|(id, _)| *id == self.shown).unwrap_or_default();

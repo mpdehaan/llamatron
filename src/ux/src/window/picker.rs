@@ -7,6 +7,7 @@
 //! generator, or a pattern's group.
 
 use llamatron_session::document::addresses::GeneratorOwner;
+use llamatron_session::input::key::Key;
 
 use crate::actions::bars::DIALOG_BUTTONS;
 use crate::actions::UiActionStanding;
@@ -15,7 +16,6 @@ use crate::description::details::UiFieldChoices;
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
-use crate::keys::constants::{DOWN, UP};
 use crate::window::cursor_place::UiFieldName;
 use crate::window::questions::UiQuestion;
 use crate::window::targets::{UiTargetId, UiTargetRange};
@@ -131,10 +131,10 @@ impl UiPicker {
     }
 
     /// Move the cursor a row up or down, stopping at either end; false for any other key.
-    pub fn move_cursor(&mut self, key: &str) -> bool {
+    pub fn move_cursor(&mut self, key: Key) -> bool {
         let moved = match key {
-            UP => self.cursor.checked_sub(1),
-            DOWN => Some(self.cursor + 1).filter(|below| *below < self.rows.len()),
+            Key::Up => self.cursor.checked_sub(1),
+            Key::Down => Some(self.cursor + 1).filter(|below| *below < self.rows.len()),
             _ => return false,
         };
         self.cursor = moved.unwrap_or(self.cursor);

@@ -8,6 +8,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::{PatternRowWords, CHORD_SYMBOLS};
+use llamatron_session::input::key::Key;
 use llamatron_session::music::patterns::value;
 use llamatron_strings::text::marks::{MSG_FIELD_TOGGLE_OFF, MSG_TOGGLE_ON};
 
@@ -15,7 +16,6 @@ use super::pattern_edits_tests::press;
 use super::roll_keys_tests::on_roll;
 use super::*;
 use crate::description::page::UiPageDescription;
-use crate::keys::chords::UiKeyChord;
 use crate::looks::bespoke::pattern::shown_pattern;
 use crate::window::history::UiHistoryDirection;
 use crate::window::input::{
@@ -23,11 +23,16 @@ use crate::window::input::{
 };
 
 /// The web engine's names of the keys the tests press.
-const DOWN_KEY: &str = "ArrowDown";
-const ENTER_KEY: &str = "Enter";
-const ESCAPE_KEY: &str = "Escape";
+const DOWN_KEY: Key = Key::Down;
+const ENTER_KEY: Key = Key::Enter;
+const ESCAPE_KEY: Key = Key::Escape;
+/// The key that opens the Keyswitch dialog.
+const KEYSWITCH_KEY: Key = Key::Character('k');
 /// Where the Quality list draws its second row, the first chord symbol's, on a step with none.
 const SECOND_QUALITY: UiGridCell = UiGridCell { line: 2, column: 2 };
+
+/// The keys this file presses, each by what it does here.
+const CHORD_KEY: Key = Key::Character('h');
 /// The text the fly-out's title begins with.
 const FLYOUT_TITLE: &str = "Scale: ";
 /// What a Borrow scale row whose fly-out is closed begins with.
@@ -87,7 +92,7 @@ fn chord_at(window: &UiWindow, name: &str, step: usize) -> Option<Data> {
 #[test]
 fn h_opens_the_chord_dialog_the_step_follows_each_change_and_esc_puts_it_back() {
     let mut window = on_roll();
-    press(&mut window, &[UiKeyChord::H.name]);
+    press(&mut window, &[CHORD_KEY]);
     let (name, step) = roll_note(&window);
     assert!(dialog_drawing(&mut window).is_some(), "H opens the Chord dialog");
     let before = chord_at(&window, &name, step);
@@ -107,7 +112,7 @@ fn h_opens_the_chord_dialog_the_step_follows_each_change_and_esc_puts_it_back() 
 #[test]
 fn ok_keeps_the_chord_chosen_as_one_undo_step() {
     let mut window = on_roll();
-    press(&mut window, &[UiKeyChord::H.name]);
+    press(&mut window, &[CHORD_KEY]);
     let (name, step) = roll_note(&window);
     let before = window.session.document.setlist().clone();
     press(&mut window, &[DOWN_KEY, DOWN_KEY]);
@@ -120,14 +125,14 @@ fn ok_keeps_the_chord_chosen_as_one_undo_step() {
         before,
         "the dialog's changes are one undo step"
     );
-    press(&mut window, &[UiKeyChord::H.name, DOWN_KEY, ENTER_KEY]);
+    press(&mut window, &[CHORD_KEY, DOWN_KEY, ENTER_KEY]);
     assert_eq!(chord_at(&window, &name, step), Some(Data::text(CHORD_SYMBOLS[0])), "ENTER chooses");
 }
 
 #[test]
 fn a_click_flips_a_tension_and_opens_a_borrow_scale_rows_flyout_which_esc_closes_alone() {
     let mut window = on_roll();
-    press(&mut window, &[UiKeyChord::H.name]);
+    press(&mut window, &[CHORD_KEY]);
     let (name, step) = roll_note(&window);
     click_in_dialog(&mut window, SECOND_QUALITY);
     assert_eq!(
@@ -160,7 +165,7 @@ fn a_click_flips_a_tension_and_opens_a_borrow_scale_rows_flyout_which_esc_closes
 #[test]
 fn k_opens_the_keyswitch_dialog_a_click_flips_a_slot_and_ok_writes_it() {
     let mut window = on_roll();
-    press(&mut window, &[UiKeyChord::SPACE.name, UiKeyChord::K.name]);
+    press(&mut window, &[KEYSWITCH_KEY]);
     let (name, step) = roll_note(&window);
     let slot = found_in_dialog(&mut window, MSG_FIELD_TOGGLE_OFF, 0);
     click_in_dialog(&mut window, slot);
@@ -172,7 +177,7 @@ fn k_opens_the_keyswitch_dialog_a_click_flips_a_slot_and_ok_writes_it() {
         None,
         "ESC writes nothing"
     );
-    press(&mut window, &[UiKeyChord::K.name]);
+    press(&mut window, &[KEYSWITCH_KEY]);
     click_in_dialog(&mut window, slot);
     window.answer(UiAnswer::Yes);
     let written = row_at(&window, &name, PatternRowWords::KEYSWITCH, step);

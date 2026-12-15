@@ -59,6 +59,7 @@ mod tests;
 use std::sync::Arc;
 
 use llamatron_session::document::LoadedDocument;
+use llamatron_session::input::key::Key;
 use llamatron_session::program_start::{choose_sound_output, open_at_start};
 use llamatron_session::set_session::SetSession;
 use llamatron_strings::named;
@@ -85,9 +86,7 @@ use crate::description::status::UiStatus;
 use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
 use crate::description::top_bar::{UiSongButton, UiTopBarDescription};
 use crate::description::window::UiWindowDescription;
-use crate::keys::chords::UiKeyChord;
-use crate::keys::constants::{DOWN, ENTER, LEFT, RIGHT, UP};
-use crate::keys::key_names::tracker_key;
+use crate::keys::key_names::{chord_keys, key_of};
 use crate::lights::{playing_step, UiLightReport};
 use crate::looks::arrange::{describe_arrange, UiArrangement};
 use crate::looks::bespoke::pattern::{self, UiPatternTab};
@@ -106,7 +105,7 @@ use crate::window::cursor_place::UiCursorPlace;
 use crate::window::description_cache::UiDescriptionCache;
 use crate::window::dragging::{sidebar_origin, UiClickedPlace, UiPress, UiPressOrigin};
 use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
-use crate::window::glass::UiGlassColor;
+use crate::window::glass::{UiGlassColor, UiTypeSize};
 use crate::window::input::{
     UiChosenPath, UiClickCount, UiDragPhase, UiDragStep, UiDroppedFile, UiEdgeCrossing,
     UiKeyRegion, UiPointerButton, UiPointerPress, UiRegionClick, UiTextEntry, UiUserInput,
@@ -126,7 +125,7 @@ const DOWNWARD: isize = 1;
 
 /// What reaches a page: a key by the tracker's name for it, a click on a place, or a step of a drag on a place.
 pub enum UiPageInput {
-    Key(String),
+    Key(Key),
     Click(UiCursorPlace, UiClickCount),
     Drag(UiCursorPlace, UiDragStep),
 }
@@ -159,6 +158,7 @@ pub struct UiWindow {
     asked: Vec<UiEngineRequest>,
     is_quitting: bool,
     glass_color: UiGlassColor,
+    type_size: UiTypeSize,
     page_cache: UiDescriptionCache<UiPageVisit, UiPageDescription>,
     sidebar_cache: UiDescriptionCache<UiSidebarShown, UiSidebarDescription>,
     arrangement_cache: UiDescriptionCache<(), UiArrangement>,
@@ -206,6 +206,7 @@ impl UiWindow {
             asked: Vec::new(),
             is_quitting: false,
             glass_color: UiGlassColor::default(),
+            type_size: UiTypeSize::default(),
             page_cache: UiDescriptionCache::default(),
             sidebar_cache: UiDescriptionCache::default(),
             arrangement_cache: UiDescriptionCache::default(),
@@ -243,8 +244,8 @@ impl UiWindow {
         }
         match input {
             UiUserInput::Key(stroke) => {
-                if let Some(key) = tracker_key(&stroke) {
-                    self.press(&key, stroke.crossing());
+                if let Some(key) = key_of(&stroke) {
+                    self.press(key, stroke.crossing());
                 }
             }
             UiUserInput::Action(chosen) => self.act(chosen.action),
@@ -314,6 +315,7 @@ impl UiWindow {
             subwindow: changed(&mut described.subwindow, self.subwindow.clone()),
             status: changed(&mut described.status, status),
             system_items_taken: taken,
+            chord_keys: chord_keys(),
             boot: self.boot.take(),
         }
     }
@@ -351,6 +353,7 @@ impl UiWindow {
                 .then(|| self.top_bar_action())
                 .flatten(),
             glass_color: self.glass_color,
+            type_size_percent: self.type_size.percent(),
         }
     }
 
@@ -412,24 +415,24 @@ impl UiWindow {
     /// before it, at their last, and Right from the foot's last on to the page; Down from the top bar gives the keys to
     /// the page under it, Up from the foot back to the sidebar's list and Up from the page's buttons back to the page;
     /// ENTER presses the button under the cursor, as a click does.
-    fn press_on_bar(&mut self, key: &str) {
+    fn press_on_bar(&mut self, key: Key) {
         let region = self.key_region;
         let last = self.bar_actions(region).len().saturating_sub(1);
         let at = (*self.bar_cursor(region)).min(last);
         let is_top_bar = region == UiKeyRegion::TopBar;
         let is_foot = region == UiKeyRegion::Foot;
         match key {
-            LEFT if at == 0 && is_top_bar => {
+            Key::Left if at == 0 && is_top_bar => {
                 self.sidebar.mode_cursor = self.modes().len().saturating_sub(1);
                 self.give_keys(UiKeyRegion::Modes);
             }
-            LEFT => *self.bar_cursor(region) = at.saturating_sub(1),
-            RIGHT if at < last => *self.bar_cursor(region) = at + 1,
-            RIGHT if is_foot => self.give_keys(UiKeyRegion::Page),
-            UP if is_foot => self.give_keys(UiKeyRegion::List),
-            UP if !is_top_bar => self.give_keys(UiKeyRegion::Page),
-            DOWN if is_top_bar => self.give_keys(UiKeyRegion::Page),
-            ENTER => {
+            Key::Left => *self.bar_cursor(region) = at.saturating_sub(1),
+            Key::Right if at < last => *self.bar_cursor(region) = at + 1,
+            Key::Right if is_foot => self.give_keys(UiKeyRegion::Page),
+            Key::Up if is_foot => self.give_keys(UiKeyRegion::List),
+            Key::Up if !is_top_bar => self.give_keys(UiKeyRegion::Page),
+            Key::Down if is_top_bar => self.give_keys(UiKeyRegion::Page),
+            Key::Enter => {
                 if let Some(action) = self.bar_action(region) {
                     self.act(action);
                 }
@@ -675,36 +678,38 @@ impl UiWindow {
     /// to its foot's buttons;
     /// and, pressed fresh, Left where the page's cursor has nothing to its left giving the keys back to the sidebar
     /// where they were, Right where the sidebar's has nothing to its right giving them to the page (1454 A).
-    fn press(&mut self, key: &str, crossing: UiEdgeCrossing) {
+    fn press(&mut self, key: Key, crossing: UiEdgeCrossing) {
         if let Some(action) = action_for(self, key) {
-            return self.perform_action(action, action.chord(key));
+            return self.perform_action(action, Some(key));
         }
         match self.key_scope() {
             UiActionScope::Window => self.press_in_subwindow(key),
             UiActionScope::Bar => self.press_on_bar(key),
             UiActionScope::Modes => self.press_above_list(key, crossing),
-            UiActionScope::Sidebar if key == ENTER => self.open_sidebar_row(),
+            UiActionScope::Sidebar if key == Key::Enter => self.open_sidebar_row(),
             UiActionScope::Sidebar => match sidebar_step(&self.sidebar().list, key) {
                 UiPageMove::Cursor(place) => self.browse_sidebar(place),
-                _ if key == UP => self.step_sidebar_region(UPWARD),
-                _ if key == DOWN && !self.bar_actions(UiKeyRegion::Foot).is_empty() => {
+                _ if key == Key::Up => self.step_sidebar_region(UPWARD),
+                _ if key == Key::Down && !self.bar_actions(UiKeyRegion::Foot).is_empty() => {
                     self.give_keys(UiKeyRegion::Foot);
                 }
-                _ if key == RIGHT && crossing == UiEdgeCrossing::Crosses => {
+                _ if key == Key::Right && crossing == UiEdgeCrossing::Crosses => {
                     self.give_keys(UiKeyRegion::Page);
                 }
                 _ => {}
             },
             UiActionScope::Page => {
-                let is_moved = self.press_on_pattern(key)
-                    || self.perform_on_page(&UiPageInput::Key(key.to_string()));
+                let is_moved =
+                    self.press_on_pattern(key) || self.perform_on_page(&UiPageInput::Key(key));
                 match key {
-                    UP if !is_moved => self.give_keys(UiKeyRegion::TopBar),
-                    DOWN if !is_moved && !self.bar_actions(UiKeyRegion::PageButtons).is_empty() => {
+                    Key::Up if !is_moved => self.give_keys(UiKeyRegion::TopBar),
+                    Key::Down
+                        if !is_moved && !self.bar_actions(UiKeyRegion::PageButtons).is_empty() =>
+                    {
                         self.page_button_cursor = 0;
                         self.give_keys(UiKeyRegion::PageButtons);
                     }
-                    LEFT if !is_moved && crossing == UiEdgeCrossing::Crosses => {
+                    Key::Left if !is_moved && crossing == UiEdgeCrossing::Crosses => {
                         // A list whose mode was just chosen has no row chosen yet: its first is, so that the keys
                         // land on a row, the page worked on staying.
                         self.give_keys(self.sidebar_return());
@@ -721,18 +726,18 @@ impl UiWindow {
     /// button; Up and Down on the
     /// group's name and the filter box go to the region above or below, and Right on the group's name, pressed fresh,
     /// to the page; ENTER on the group's name opens its picker.
-    fn press_above_list(&mut self, key: &str, crossing: UiEdgeCrossing) {
+    fn press_above_list(&mut self, key: Key, crossing: UiEdgeCrossing) {
         let crosses = crossing == UiEdgeCrossing::Crosses;
         match (self.key_region, key) {
-            (UiKeyRegion::Modes, RIGHT) if self.is_at_row_end() => {
+            (UiKeyRegion::Modes, Key::Right) if self.is_at_row_end() => {
                 self.top_bar_cursor = 0;
                 self.give_keys(UiKeyRegion::TopBar);
             }
-            (UiKeyRegion::Group, RIGHT) if crosses => self.give_keys(UiKeyRegion::Page),
+            (UiKeyRegion::Group, Key::Right) if crosses => self.give_keys(UiKeyRegion::Page),
             (UiKeyRegion::Modes, _) => self.move_mode_cursor(key),
-            (UiKeyRegion::Group, ENTER) => self.open_group_picker(),
-            (_, UP) => self.step_sidebar_region(UPWARD),
-            (_, DOWN) => {
+            (UiKeyRegion::Group, Key::Enter) => self.open_group_picker(),
+            (_, Key::Up) => self.step_sidebar_region(UPWARD),
+            (_, Key::Down) => {
                 self.step_sidebar_region(DOWNWARD);
                 self.enter_sidebar_list();
             }
@@ -750,7 +755,7 @@ impl UiWindow {
     }
 
     /// Do an action, pressed with a key or chosen without one; where it is not built yet, the status says so.
-    fn perform_action(&mut self, action: &UiUserAction, key: Option<&UiKeyChord>) {
+    fn perform_action(&mut self, action: &UiUserAction, key: Option<Key>) {
         if action.does.is_none() {
             self.say_not_built(action.title);
         }
@@ -1125,19 +1130,19 @@ impl UiWindow {
 
     /// An arrow on the sidebar's mode keys: Left and Right move their cursor along them, stopping at either end, and
     /// Down goes on to the sidebar's list.
-    fn move_mode_cursor(&mut self, key: &str) {
+    fn move_mode_cursor(&mut self, key: Key) {
         let count = self.modes().len();
         let at = self.sidebar.mode_cursor;
         let by = match key {
-            LEFT => -1,
-            RIGHT => 1,
-            UP => -MODES_A_ROW,
-            DOWN => MODES_A_ROW,
+            Key::Left => -1,
+            Key::Right => 1,
+            Key::Up => -MODES_A_ROW,
+            Key::Down => MODES_A_ROW,
             _ => 0,
         };
         match at.checked_add_signed(by).filter(|moved| *moved < count) {
             Some(moved) => self.sidebar.mode_cursor = moved,
-            None if key == DOWN => {
+            None if key == Key::Down => {
                 self.give_keys(UiKeyRegion::List);
                 self.enter_sidebar_list();
             }
@@ -1193,7 +1198,7 @@ impl UiWindow {
 
     /// A key in the subwindow open: on Help, the arrows choose its tab; on a picker, Up and Down move its cursor and
     /// ENTER chooses the row under it; nothing in any other.
-    fn press_in_subwindow(&mut self, key: &str) {
+    fn press_in_subwindow(&mut self, key: Key) {
         if let Some(dialog) = self.step_dialog.as_mut() {
             match dialog.press(&mut self.session.document, key) {
                 Some(answer) => self.answer(answer),
@@ -1217,7 +1222,7 @@ impl UiWindow {
         let Some(picker) = self.picker.as_mut() else {
             return;
         };
-        if key == ENTER {
+        if key == Key::Enter {
             let row = picker.cursor;
             return self.choose_in_picker(row);
         }
@@ -1400,7 +1405,7 @@ impl UiWindow {
         if self.key_region != UiKeyRegion::List || list.cursor.is_some() {
             return;
         }
-        if let UiPageMove::Cursor(first) = sidebar_step(&list, DOWN) {
+        if let UiPageMove::Cursor(first) = sidebar_step(&list, Key::Down) {
             self.browse_sidebar(first);
         }
     }

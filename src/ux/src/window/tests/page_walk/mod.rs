@@ -20,13 +20,13 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_session::document::Document;
+use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
 use llamatron_session::testing::fixtures::FIXTURES;
 
 use crate::actions::UiActionId;
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::UiModeId;
-use crate::keys::constants::{CTRL_Z, ENTER, ESCAPE, SPACE, TAB};
 use crate::looks::bespoke::pattern::UiPatternTab;
 use crate::testing::constants::TEST_SET;
 use crate::testing::live_pages::{live_addresses, with_every_generator};
@@ -37,6 +37,9 @@ use crate::window::page_address::UiPageAddress;
 use crate::window::page_trail::UiPageVisit;
 use crate::window::targets::{UiTargetId, UiTargetTable};
 use crate::window::UiWindow;
+
+/// The keys this file presses, each by what it does here.
+const UNDO_KEY: Key = Key::Control('z');
 
 /// The kinds of page the walk is split by, a test each: a track's and a clip's by the kind of track.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -104,16 +107,16 @@ impl UiPageWalk {
     }
 
     /// Press a key named as the tracker's key tables name it.
-    pub(super) fn press(&mut self, key: &str) {
+    pub(super) fn press(&mut self, key: Key) {
         self.perform(UiUserInput::Key(key_stroke(key)));
     }
 
     /// An arrow pressed as one held down, which stays at the page's edge; Up past the page's top gives the keys to the
     /// top bar, and Down brings them back.
-    pub(super) fn hold(&mut self, key: &str) {
+    pub(super) fn hold(&mut self, key: Key) {
         self.perform(UiUserInput::Key(held_stroke(key)));
         if self.window.key_region == crate::window::input::UiKeyRegion::TopBar {
-            self.press(crate::keys::constants::DOWN);
+            self.press(Key::Down);
         }
     }
 
@@ -164,7 +167,7 @@ impl UiPageWalk {
     /// Undo every step a change made, each by its key; the set must then be as it was before it.
     pub(super) fn take_back(&mut self, change: UiChange) {
         for _ in 0..self.made(&change) {
-            self.press(CTRL_Z);
+            self.press(UNDO_KEY);
             self.undone += 1;
         }
         let UiChange { what, set, .. } = change;
@@ -179,7 +182,7 @@ impl UiPageWalk {
             if !self.window.has_subwindow() {
                 return;
             }
-            self.press(ESCAPE);
+            self.press(Key::Escape);
         }
         self.problem("ESC does not close what is open over the page");
     }
@@ -198,7 +201,7 @@ impl UiPageWalk {
     fn return_to(&mut self, visit: &UiPageVisit) {
         self.close_subwindow();
         if *self.window.page_address() != visit.address {
-            self.press(ESCAPE);
+            self.press(Key::Escape);
         }
         if *self.window.page_address() != visit.address {
             self.window.show_arrange();
@@ -437,7 +440,7 @@ fn pattern_tab_problems(walk: &mut UiPageWalk, address: &UiPageAddress) {
         return walk.problem(&format!("its tabs are {titles:?} on {chosen:?}, not {expected:?}"));
     };
     for title in expected.iter().cycle().skip(start + 1).take(expected.len()) {
-        walk.press(TAB);
+        walk.press(Key::Tab);
         let (_, chosen, is_drawn) = shown(walk);
         let is_details = Some(*title) == expected.first().copied();
         if chosen.as_deref() != Some(*title) || is_drawn == is_details {
@@ -468,7 +471,7 @@ fn space_problems(walk: &mut UiPageWalk, address: &UiPageAddress) {
     }
     // Where the page opens in a pattern's drawing, Space puts a note there, an edit taken back after.
     let change = walk.begin("Space where the tab opens".to_string());
-    walk.press(SPACE);
+    walk.press(Key::Space);
     walk.take_back(change);
     let session = &walk.window.session;
     if session.transport.is_previewing() || session.preview.is_playing() {
@@ -503,7 +506,7 @@ fn double_click_problems(walk: &mut UiPageWalk, visit: &UiPageVisit) {
     for place in places {
         let change = walk.begin(format!("ENTER on {place:?}"));
         walk.window.trail.top_mut().cursor = Some(place.clone());
-        walk.press(ENTER);
+        walk.press(Key::Enter);
         let on_enter = seen(walk, &change);
         walk.return_to(visit);
         walk.take_back(change);

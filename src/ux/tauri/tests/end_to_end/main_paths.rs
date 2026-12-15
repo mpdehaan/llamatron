@@ -27,15 +27,14 @@ use llamatron_ux::description::arrange::UiSceneRow;
 use llamatron_ux::description::button_bar::bar_buttons;
 use llamatron_ux::description::details::{UiDetailsDescription, UiFieldControl};
 use llamatron_ux::description::sidebar::UiModeId;
-use llamatron_ux::keys::chords::UiKeyChord;
 use llamatron_ux::testing::UiDescriptionReader;
 use llamatron_ux::window::input::{UiChosenAction, UiClickCount, UiUserInput};
 use llamatron_ux::window::UiWindow;
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::constants::{RENAME, UNDO};
-use crate::details::{UiFieldBoxes, UiPixelPosition, JUMP};
+use crate::constants::{COPY, INSERT, JUMP, PASTE, RENAME, UNDO};
+use crate::details::{UiFieldBoxes, UiPixelPosition};
 use crate::tour::{UiTour, STEPS_TAB};
 use crate::window::UiStopReport;
 use crate::UiDoorStep;
@@ -690,7 +689,7 @@ fn a_scene_is_added_and_deleted_and_a_clip_copied_pasted_and_deleted(walk: &mut 
     let scene = arrange_things().into_iter().nth(1).unwrap_or_default();
     let before = arrange_names(walk);
     walk.tour.click(&scene);
-    walk.tour.press(&[UiKeyChord::I.name]);
+    walk.tour.press(&[INSERT]);
     let added = arrange_names(walk).len();
     walk.tour.expect(added == before.len() + 1, format!("I on {scene} adds no scene"));
     walk.tour.press(&[DELETE, ENTER]);
@@ -706,9 +705,9 @@ fn a_scene_is_added_and_deleted_and_a_clip_copied_pasted_and_deleted(walk: &mut 
         .unwrap_or_default();
     let count = |names: &[String]| names.iter().filter(|name| **name == clip).count();
     go_to_cell(walk, &scene, (held, column));
-    walk.tour.press(&[UiKeyChord::C.name]);
+    walk.tour.press(&[COPY]);
     go_to_cell(walk, &scene, (empty, column));
-    walk.tour.press(&[UiKeyChord::V.name]);
+    walk.tour.press(&[PASTE]);
     let pasted = arrange_names(walk);
     walk.tour.expect(count(&pasted) == count(&before) + 1, format!("V pastes no {clip}"));
     walk.tour.press(&[DELETE, ENTER]);

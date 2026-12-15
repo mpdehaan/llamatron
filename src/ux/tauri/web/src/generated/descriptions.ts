@@ -7,16 +7,25 @@ export type UiWindowDescription = {
 /**
  * A number in the page's JSON, which `ts-rs` would otherwise type as a `bigint`.
  */
-revision: number, top_bar: UiTopBarDescription | null, sidebar: UiSidebarDescription | null, page: UiPageDescription | null, subwindow: UiSubwindowDescription | null, status: UiStatus | null, system_items_taken: Array<UiActionId>, boot: UiBootDescription | null, };
+revision: number, top_bar: UiTopBarDescription | null, sidebar: UiSidebarDescription | null, page: UiPageDescription | null, subwindow: UiSubwindowDescription | null, status: UiStatus | null, system_items_taken: Array<UiActionId>, 
+/**
+ * The keys, by the web engine's names, that the window takes with Control or Command held wherever a text box
+ * has the caret; the menu bar takes every other Command chord.
+ */
+chord_keys: Array<string>, boot: UiBootDescription | null, };
 export type UiBootDescription = { times: UiBootTimes, shutdown: UiShutdownTimes, splash: UiSplashFrames, };
 export type UiBootTimes = { dark: number, power: number, self_test: number, phosphor: number, logo_delay: number, logo_fade: number, splash_delay: number, splash_fade: number, splash: number, settle: number, blink: number, digits: number, };
 export type UiShutdownTimes = { flicker: number, light_out: number, glow: number, };
 export type UiSplashFrames = { columns: number, frame_time: number, levels: number, frames: Array<Array<Array<number>>>, };
-export type UiTopBarDescription = { is_off: boolean, arrange_buttons: Array<UiBarButton>, set_name: string, is_set_unsaved: boolean, set_buttons: Array<UiBarButton>, song: UiSongButton, wizard_buttons: Array<UiBarButton>, buttons: Array<UiBarButton>, clock_text: string, cursor: UiActionId | null, glass_color: UiGlassColor, };
+export type UiTopBarDescription = { is_off: boolean, arrange_buttons: Array<UiBarButton>, set_name: string, is_set_unsaved: boolean, set_buttons: Array<UiBarButton>, song: UiSongButton, wizard_buttons: Array<UiBarButton>, buttons: Array<UiBarButton>, clock_text: string, cursor: UiActionId | null, glass_color: UiGlassColor, 
+/**
+ * The size of the glass's type, as a percentage of the size its tokens declare.
+ */
+type_size_percent: number, };
 export type UiSongButton = { name: string, settings: UiBarButton | null, songs: UiBarButton | null, };
 export type UiGlassColor = "Green" | "Blue" | "Red" | "White";
 export type UiBarButton = { action: UiActionId, title: string, hint: string, standing: UiActionStanding, starts_group: boolean, };
-export type UiActionId = "About" | "Power" | "Quit" | "Open" | "Save" | "ExportLiveSet" | "ExportStems" | "ExportMultitrack" | "ExportClips" | "ExportGeneralMidi" | "ExportWav" | "KeysList" | "ChooseInDialog" | "Cancel" | "Back" | "Jump" | "Undo" | "Redo" | "Cut" | "Copy" | "Paste" | "Delete" | "PreviewPattern" | "Play" | "Listen" | "Stop" | "Silence" | "InsertScene" | "InsertTrack" | "BlankPattern" | "Fracture" | "SceneView" | "SongSettings" | "KeyswitchMap" | "ResetPart" | "NextTab" | "InsertStep" | "RemoveStep" | "Size" | "Munge" | "Reconfigure" | "LoadOver" | "Chord" | "Keyswitch" | "Grab" | "Split" | "SharpOrFlat" | "EntrySize" | "Adjust" | "SongWizard" | "SetSettings" | "Export" | "Songs" | "SaveAs" | "NewSet" | "Yes" | "No" | "Add" | "Group" | "OpenOrCloseSection" | "ChooseIcon" | "ChooseMode" | "PreviousMode" | "NextMode" | "RenameRow" | "RenameGroup" | "CopyGroup" | "Toggle" | "AddClip" | "AddPattern" | "AddTrack" | "AddScene" | "Mute" | "Solo" | "RenameTrack" | "RenameScene" | "BackToArrange" | "GlassColor" | "HearVoice" | "OpenInstrument";
+export type UiActionId = "About" | "Power" | "Quit" | "Open" | "Save" | "ExportLiveSet" | "ExportStems" | "ExportMultitrack" | "ExportClips" | "ExportGeneralMidi" | "ExportWav" | "KeysList" | "ChooseInDialog" | "Cancel" | "Back" | "Jump" | "Undo" | "Redo" | "Cut" | "Copy" | "Paste" | "Delete" | "PreviewPattern" | "Play" | "Listen" | "Stop" | "Silence" | "InsertScene" | "InsertTrack" | "BlankPattern" | "Fracture" | "SceneView" | "SongSettings" | "KeyswitchMap" | "ResetPart" | "NextTab" | "InsertStep" | "RemoveStep" | "Size" | "Munge" | "Reconfigure" | "LoadOver" | "Chord" | "Keyswitch" | "Grab" | "Split" | "SharpOrFlat" | "EntrySize" | "Adjust" | "SongWizard" | "SetSettings" | "Export" | "Songs" | "SaveAs" | "NewSet" | "Yes" | "No" | "Add" | "Group" | "OpenOrCloseSection" | "ChooseIcon" | "ChooseMode" | "PreviousMode" | "NextMode" | "RenameRow" | "RenameGroup" | "CopyGroup" | "Toggle" | "AddClip" | "AddPattern" | "AddTrack" | "AddScene" | "Mute" | "Solo" | "RenameTrack" | "RenameScene" | "BackToArrange" | "GlassColor" | "LargerType" | "SmallerType" | "HearVoice" | "OpenInstrument";
 export type UiActionStanding = "Applies" | "Lit" | "Greyed" | "Absent";
 export type UiSidebarDescription = { keys_in: UiKeyRegion | null, modes: Array<UiSidebarMode>, mode_cursor: number, filter: UiTargetId, filter_placeholder: string, list: UiListDescription, group: UiButtonDescription | null, buttons: Array<UiBarButton>, foot_cursor: UiActionId | null, };
 export type UiSidebarMode = { target: UiTargetId, id: UiModeId, title: string, hint: string, is_chosen: boolean, color: UiPageColor, };

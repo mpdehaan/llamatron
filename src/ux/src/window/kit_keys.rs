@@ -8,13 +8,13 @@
 //! Instrument side, both the pattern page's actions. Each change is one step of the set's history; a refusal is lit in the
 //! status.
 
+use llamatron_session::input::key::Key;
 use llamatron_session::pattern_page::kit::edits::KitAct;
 use llamatron_session::pattern_page::kit::lane::KitLane;
 use llamatron_session::pattern_page::kit::KitFocus;
 use llamatron_session::playback::realtime::preview::PatternToHear;
 use llamatron_strings::text::labels::MSG_INSTRUMENT_SIDE;
 
-use crate::keys::constants::{BACKSPACE, ENTER, LEFT_BRACKET, RIGHT_BRACKET, SPACE};
 use crate::looks::bespoke::pattern::{UiPatternTab, UiShownPattern};
 use crate::subwindows::confirmation::UiConfirmation;
 use crate::window::page_address::UiPageAddress;
@@ -28,22 +28,24 @@ enum UiKitKey {
 }
 
 /// What a key does on a kit's grid, by the part the cursor is in and its lane there; none for a key it takes no act from.
-fn kit_key_of(part: KitFocus, lane: KitLane, key: &str) -> Option<UiKitKey> {
+fn kit_key_of(part: KitFocus, lane: KitLane, key: Key) -> Option<UiKitKey> {
     Some(match (part, lane, key) {
-        (_, _, LEFT_BRACKET) => UiKitKey::Act(KitAct::Less),
-        (_, _, RIGHT_BRACKET) => UiKitKey::Act(KitAct::More),
-        (KitFocus::Voices, _, SPACE | ENTER) => UiKitKey::Act(KitAct::Hit),
-        (KitFocus::Voices, _, BACKSPACE) => UiKitKey::Act(KitAct::Erase),
-        (KitFocus::Lanes, KitLane::Accent, SPACE | ENTER) => UiKitKey::Act(KitAct::Accent),
-        (KitFocus::Lanes, KitLane::Chance, BACKSPACE) => UiKitKey::Act(KitAct::ClearChance),
-        (KitFocus::Lanes, KitLane::Velocity | KitLane::Chance, ENTER) => UiKitKey::AskNumber,
+        (_, _, Key::Character('[')) => UiKitKey::Act(KitAct::Less),
+        (_, _, Key::Character(']')) => UiKitKey::Act(KitAct::More),
+        (KitFocus::Voices, _, Key::Space | Key::Enter) => UiKitKey::Act(KitAct::Hit),
+        (KitFocus::Voices, _, Key::Backspace) => UiKitKey::Act(KitAct::Erase),
+        (KitFocus::Lanes, KitLane::Accent, Key::Space | Key::Enter) => {
+            UiKitKey::Act(KitAct::Accent)
+        }
+        (KitFocus::Lanes, KitLane::Chance, Key::Backspace) => UiKitKey::Act(KitAct::ClearChance),
+        (KitFocus::Lanes, KitLane::Velocity | KitLane::Chance, Key::Enter) => UiKitKey::AskNumber,
         _ => return None,
     })
 }
 
 impl UiWindow {
     /// A key on a kit's grid; false for a key the grid takes nothing from.
-    pub(crate) fn press_on_kit(&mut self, shown: &UiShownPattern, key: &str) -> bool {
+    pub(crate) fn press_on_kit(&mut self, shown: &UiShownPattern, key: Key) -> bool {
         let kit = shown.view.kit();
         let Some(kit_key) = kit_key_of(kit.part(), kit.lane(), key) else { return false };
         match kit_key {

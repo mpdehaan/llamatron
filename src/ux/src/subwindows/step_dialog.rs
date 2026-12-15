@@ -6,6 +6,7 @@
 
 use llamatron_session::document::Document;
 use llamatron_session::drawing::text::Text;
+use llamatron_session::input::key::Key;
 
 use crate::description::details::{UiPageColor, UiPageStripe};
 use crate::description::grid::{UiCharacterGrid, UiGridMark, UiGridSpan};
@@ -68,7 +69,7 @@ impl UiStepDialog {
     }
 
     /// A key in the dialog; YES where it answers it.
-    pub fn press(&mut self, document: &mut Document, key: &str) -> Option<UiAnswer> {
+    pub fn press(&mut self, document: &mut Document, key: Key) -> Option<UiAnswer> {
         match self {
             UiStepDialog::Chord(chord) => chord.press(document, key),
             UiStepDialog::Keyswitch(keyswitch) => keyswitch.press(key),

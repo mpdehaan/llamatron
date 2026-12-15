@@ -3,9 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use llamatron_model::objects::song::Draw;
+use llamatron_session::input::key::Key;
 use llamatron_strings::labels::PageName;
 
-use crate::keys::constants::ESCAPE;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
 
@@ -23,6 +23,6 @@ fn every_draws_page_shows_its_settings_and_its_values_on_one_screen() {
         assert!(details.tabs.is_empty(), "{} shows tabs", row.name());
         assert_eq!(details.fields().count(), Draw::shown_settings().len(), "{}", row.name());
         assert!(details.grid.is_some(), "{} draws its slots", row.name());
-        reader.press(ESCAPE);
+        reader.press(Key::Escape);
     }
 }

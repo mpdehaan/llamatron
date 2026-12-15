@@ -8,6 +8,7 @@
 
 use llamatron_session::document::matrix_columns::matrix_columns;
 use llamatron_session::drawing::PICKED_MARK;
+use llamatron_session::input::key::Key;
 use llamatron_strings::labels::MSG_INSTRUMENT_SIDE;
 use llamatron_strings::messages::MSG_RESET_QUESTION;
 use llamatron_strings::synths::{
@@ -20,13 +21,16 @@ use crate::description::details::{
     UiColumnFrame, UiFieldControl, UiFieldDescription, UiFieldEdit, UiFieldTable,
 };
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::keys::constants::{BACKSPACE, CTRL_Z, DOWN, ENTER, ESCAPE, R, RIGHT, RIGHT_BRACKET, UP};
 use crate::testing::constants::{
     CHOSEN_VOICE, KIT_TRACK, MATRIX_LANE, MATRIX_TRACK, RENAMED_VOICE, TEST_TRACK,
 };
 use crate::testing::UiDescriptionReader;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::UiClickCount;
+
+/// The keys of Undo and of Reset part.
+const UNDO_KEY: Key = Key::Control('z');
+const RESET_PART_KEY: Key = Key::Character('r');
 
 /// A voice's name as the page shows it, and its mark.
 struct UiShownVoice {
@@ -102,10 +106,10 @@ fn a_kits_voice_is_chosen_by_the_cursor_renamed_by_enter_and_given_back_its_name
     assert_eq!(marked, vec![slot_name.clone()], "the voice clicked is chosen alone");
     assert!(headings(&reader).contains(&slot_name.to_uppercase()), "its settings stand beside");
 
-    reader.press(ENTER);
+    reader.press(Key::Enter);
     assert_eq!(box_text(&reader), Some(slot_name.clone()), "ENTER opens a box holding its name");
     assert!(reader.type_in_box(RENAMED_VOICE));
-    reader.press(ENTER);
+    reader.press(Key::Enter);
     assert_eq!(chosen_name(&reader), RENAMED_VOICE);
     let on_name = |place: Option<UiCursorPlace>| match place {
         Some(UiCursorPlace::Field(name)) => name.label,
@@ -114,10 +118,10 @@ fn a_kits_voice_is_chosen_by_the_cursor_renamed_by_enter_and_given_back_its_name
     assert_eq!(on_name(reader.cursor()), RENAMED_VOICE, "the cursor follows the name");
     assert!(headings(&reader).contains(&RENAMED_VOICE.to_uppercase()));
 
-    reader.press(BACKSPACE);
+    reader.press(Key::Backspace);
     assert_eq!(chosen_name(&reader), slot_name, "Bksp gives back the slot's name");
     assert_eq!(on_name(reader.cursor()), slot_name);
-    reader.press(CTRL_Z);
+    reader.press(UNDO_KEY);
     assert_eq!(chosen_name(&reader), RENAMED_VOICE, "undo brings the typed name back");
 }
 
@@ -131,30 +135,30 @@ fn reset_part_asks_then_puts_back_the_part_under_the_cursor_and_undo_brings_it_b
     });
     let gauge = gauge.expect("the Filter tab has a gauge");
     assert!(reader.click(&gauge, UiClickCount::Single));
-    reader.press(RIGHT_BRACKET);
+    reader.press(Key::Character(']'));
     let stepped = reader.value(&gauge).map(str::to_string);
-    reader.press(R);
+    reader.press(RESET_PART_KEY);
     let asked = named(MSG_RESET_QUESTION, &[(fill::WHAT, MSG_FILTER_TAB.into())]);
     assert_eq!(dialog_title(&reader), Some(asked), "R asks first, naming the part");
-    reader.press(ENTER);
+    reader.press(Key::Enter);
     let reset = reader.value(&gauge).map(str::to_string);
     assert_ne!(reset, stepped, "the part is put back");
-    reader.press(R);
-    reader.press(ENTER);
+    reader.press(RESET_PART_KEY);
+    reader.press(Key::Enter);
     assert_eq!(
         reader.value(&gauge).map(str::to_string),
         reset,
         "put back, it stays as its type starts"
     );
     // A reset that changes nothing makes no step of the set's history, so one undo gives back the stepped value.
-    reader.press(CTRL_Z);
+    reader.press(UNDO_KEY);
     assert_eq!(reader.value(&gauge).map(str::to_string), stepped, "undo brings the part back");
 
     assert!(reader.click(MSG_INSTRUMENT_SETTINGS_TAB, UiClickCount::Single));
     let own =
         reader.details().and_then(|page| page.fields().next().map(|field| field.label.clone()));
     assert!(reader.click(&own.expect("the instrument has settings"), UiClickCount::Single));
-    reader.press(R);
+    reader.press(RESET_PART_KEY);
     assert_eq!(
         dialog_title(&reader),
         None,
@@ -167,13 +171,13 @@ fn reset_part_on_a_kits_voice_gives_it_back_as_its_slot_starts() {
     let mut reader = open_instrument_tab(KIT_TRACK, MSG_OSCILLATORS_TAB);
     let slot_name = chosen_name(&reader);
     assert!(reader.click(&slot_name, UiClickCount::Single));
-    reader.press(ENTER);
+    reader.press(Key::Enter);
     assert!(reader.type_in_box(RENAMED_VOICE));
-    reader.press(ENTER);
-    reader.press(R);
+    reader.press(Key::Enter);
+    reader.press(RESET_PART_KEY);
     let asked = named(MSG_RESET_QUESTION, &[(fill::WHAT, RENAMED_VOICE.into())]);
     assert_eq!(dialog_title(&reader), Some(asked));
-    reader.press(ENTER);
+    reader.press(Key::Enter);
     assert_eq!(chosen_name(&reader), slot_name, "the voice is as its slot starts, its name too");
 }
 
@@ -215,14 +219,14 @@ fn the_mod_matrix_is_a_table_of_lanes_under_their_headings_that_the_arrows_cross
     let source = cell_label(&shown, 0, 0);
     assert!(reader.click(&source, UiClickCount::Single));
     // A click on a choice opens its picker, which ESC closes, the cursor staying on it.
-    reader.press(ESCAPE);
+    reader.press(Key::Escape);
     assert!(table(&reader).rows[0].remark.is_some(), "the lane says what it does");
-    reader.press(RIGHT);
+    reader.press(Key::Right);
     assert_eq!(cursor_name(&reader), Some((Some(headings[1].clone()), cell_label(&shown, 0, 1))));
-    reader.press(DOWN);
+    reader.press(Key::Down);
     assert_eq!(cursor_name(&reader), Some((Some(headings[1].clone()), cell_label(&shown, 1, 1))));
-    reader.press(UP);
-    reader.press(UP);
+    reader.press(Key::Up);
+    reader.press(Key::Up);
     assert!(
         matches!(reader.cursor(), Some(UiCursorPlace::Tab(_))),
         "Up from the first lane reaches the tabs"
@@ -235,7 +239,7 @@ fn a_lanes_source_stepped_onto_midi_cc_adds_the_row_holding_its_number() {
     let shown = table(&reader);
     let lane_source = cell_label(&shown, MATRIX_LANE, 0);
     assert!(reader.click(&lane_source, UiClickCount::Single));
-    reader.press(ESCAPE);
+    reader.press(Key::Escape);
     let rows = shown.rows.len();
     let is_midi_cc =
         |reader: &UiDescriptionReader| reader.value(&lane_source) == Some(MSG_MIDI_CC_CHOICE);
@@ -243,13 +247,13 @@ fn a_lanes_source_stepped_onto_midi_cc_adds_the_row_holding_its_number() {
         if is_midi_cc(&reader) {
             break;
         }
-        reader.press(RIGHT_BRACKET);
+        reader.press(Key::Character(']'));
     }
     assert!(is_midi_cc(&reader), "] steps the Source onto MIDI CC");
     let grown = table(&reader);
     assert_eq!(grown.rows.len(), rows + 1, "a row under the lane holds its CC");
     assert_eq!(grown.rows[MATRIX_LANE + 1].label, "", "the CC's row has no number");
-    reader.press(DOWN);
+    reader.press(Key::Down);
     let cc = cell_label(&grown, MATRIX_LANE + 1, 0);
     assert_eq!(
         cursor_name(&reader),

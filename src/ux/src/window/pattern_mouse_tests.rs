@@ -6,6 +6,7 @@
 //! cursor, a note dragged by its body moves and by its right edge stretches, as one undo step, leaving a note it passes
 //! over as it was; two clicks on a note open its Chord dialog; a click on a kit's voice puts a hit there as Space does.
 
+use llamatron_session::input::key::Key;
 use llamatron_session::music::patterns::note_span;
 use llamatron_session::pattern_page::roll::Roll;
 use llamatron_session::playback::realtime::preview::PreviewSource;
@@ -19,7 +20,7 @@ use crate::window::kit_keys_tests::on_kit;
 use crate::window::pattern_edits_tests::{press, set};
 use crate::window::roll_keys_tests::on_roll;
 
-const SPACE_KEY: &str = " ";
+const SPACE_KEY: Key = Key::Space;
 /// How many steps the tests drag a note along or stretch it by.
 const STEPS_DRAGGED: usize = 2;
 

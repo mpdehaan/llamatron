@@ -28,6 +28,8 @@ pub struct UiTopBarDescription {
     pub clock_text: String,
     pub cursor: Option<UiActionId>,
     pub glass_color: UiGlassColor,
+    /// The size of the glass's type, as a percentage of the size its tokens declare.
+    pub type_size_percent: u16,
 }
 
 /// The current song's button, split in two: its main part shows the song's name and opens the song's settings page;

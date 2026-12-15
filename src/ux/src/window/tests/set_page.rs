@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_session::document::Document;
+use llamatron_session::input::key::Key;
 use llamatron_session::saving::{save_as_offer, typed_set_path};
 use llamatron_strings::labels::{MSG_NAME_LABEL, MSG_SET_TAB, MSG_SONG_TAB};
 use llamatron_strings::messages::{
@@ -19,7 +20,6 @@ use llamatron_strings::text::window::MSG_WINDOW_NEW_SONG_ROW;
 use crate::actions::UiActionId;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::keys::constants::{ENTER, ESCAPE};
 use crate::looks::lists::songs_by_name;
 use crate::testing::constants::{NAME_LETTER, NEW_SET_FILE, NEW_SONG, WINDOW_TESTS_FOLDER};
 use crate::testing::{field_place, test_window, UiDescriptionReader};
@@ -90,7 +90,7 @@ fn the_gear_and_the_top_bars_song_open_the_sets_page_on_its_song_tab() {
     assert_eq!(reader.chosen_tab(), Some(MSG_SONG_TAB));
     assert_eq!(reader.value(MSG_SONG_TAB), Some(current.as_str()));
     assert_eq!(reader.value(MSG_NAME_LABEL), Some(current.as_str()));
-    reader.press(ESCAPE);
+    reader.press(Key::Escape);
     assert!(matches!(reader.page(), Some(UiPageDescription::Arrange(_))));
     reader.send(choose(UiActionId::SongSettings));
     assert_eq!(reader.chosen_tab(), Some(MSG_SONG_TAB));
@@ -109,7 +109,7 @@ fn the_song_tabs_choice_makes_a_song_current_and_its_last_row_adds_one_by_the_na
     assert!(reader.click_subwindow_row(MSG_WINDOW_NEW_SONG_ROW));
     assert_eq!(dialog_title(&reader).as_deref(), Some(MSG_NEW_SONG_PROMPT), "the name is asked");
     assert!(reader.type_in_box(NEW_SONG));
-    reader.press(ENTER);
+    reader.press(Key::Enter);
     assert_eq!(reader.value(MSG_SONG_TAB), Some(NEW_SONG), "the new song is current");
     assert_eq!(reader.chosen_tab(), Some(MSG_SONG_TAB), "the page stays on its Song tab");
     open_song_choice(&mut reader);
@@ -129,7 +129,7 @@ fn a_new_songs_name_is_refused_empty_too_long_or_in_use() {
         open_song_choice(&mut reader);
         assert!(reader.click_subwindow_row(MSG_WINDOW_NEW_SONG_ROW));
         assert!(reader.type_in_box(name));
-        reader.press(ENTER);
+        reader.press(Key::Enter);
         assert!(reader.status().is_some_and(|status| status.is_refusal), "{name:?} is refused");
         assert_eq!(reader.value(MSG_SONG_TAB), Some(first.as_str()), "{name:?} adds no song");
     }
@@ -187,7 +187,7 @@ fn save_as_saves_a_copy_and_a_protected_sets_save_asks_to_save_a_copy() {
         _ => false,
     };
     assert!(asked_first, "a protected set's Save asks first");
-    let asked = window.perform(key("Enter"));
+    let asked = window.perform(key(Key::Enter));
     assert_eq!(
         asked,
         [UiEngineRequest::ChooseFile(UiFileChoice::SaveAs {
@@ -230,14 +230,14 @@ fn quit_asks_first_where_the_set_has_unsaved_changes_and_saves_then_quits_when_a
             _ => None,
         };
         assert_eq!(rows.as_deref(), Some(MSG_QUIT_WITHOUT_SAVING_TITLE));
-        window.perform(key("Escape"));
+        window.perform(key(Key::Escape));
         assert!(!window.has_subwindow(), "Cancel keeps the window");
     }
     window.perform(choose(UiActionId::Quit));
-    assert_eq!(window.perform(key("Enter")), [UiEngineRequest::Quit], "quit without saving");
+    assert_eq!(window.perform(key(Key::Enter)), [UiEngineRequest::Quit], "quit without saving");
     window.perform(choose(UiActionId::Quit));
-    window.perform(key("ArrowDown"));
-    let asked = window.perform(key("Enter"));
+    window.perform(key(Key::Down));
+    let asked = window.perform(key(Key::Enter));
     let offer = save_as_offer(None);
     assert_eq!(
         asked,
@@ -262,11 +262,11 @@ fn new_starts_a_new_set_asking_first_over_unsaved_changes() {
     renamed.expect("the song is renamed");
     window.session.document.record_edit();
     window.perform(choose(UiActionId::NewSet));
-    window.perform(key("ArrowRight"));
-    window.perform(key("Enter"));
+    window.perform(key(Key::Right));
+    window.perform(key(Key::Enter));
     assert!(window.session.document.setlist().song(NEW_SONG).is_some(), "NO keeps the set");
     window.perform(choose(UiActionId::NewSet));
-    window.perform(key("Enter"));
+    window.perform(key(Key::Enter));
     assert!(window.session.document.setlist().song(NEW_SONG).is_none(), "YES starts a new set");
     assert!(!window.session.document.is_dirty());
 }

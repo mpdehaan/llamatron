@@ -122,6 +122,8 @@ impl ActionTitle {
     pub const RENAME_SCENE: &'static str = "Rename scene";
     pub const BACK_TO_ARRANGE: &'static str = "Back to Arrange";
     pub const GLASS_COLOR: &'static str = "Glass color";
+    pub const LARGER_TYPE: &'static str = "Larger Type";
+    pub const SMALLER_TYPE: &'static str = "Smaller Type";
 }
 
 /// The caption of a groove's own page.

@@ -2246,6 +2246,7 @@ dependencies = [
 name = "llamatron-ux-tauri"
 version = "0.1.0"
 dependencies = [
+ "llamatron-session",
  "llamatron-ux",
  "objc2",
  "objc2-app-kit",

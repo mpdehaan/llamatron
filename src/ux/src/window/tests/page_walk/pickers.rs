@@ -5,6 +5,7 @@
 //! choices, its cursor and its mark on the field's current choice; Down moves its cursor; ESC closes it; ENTER closes
 //! it, never saying choosing is not built.
 
+use llamatron_session::input::key::Key;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::MSG_WINDOW_NOT_BUILT;
@@ -13,7 +14,6 @@ use super::UiPageWalk;
 use crate::description::details::{UiFieldChoices, UiFieldControl};
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
-use crate::keys::constants::{DOWN, ENTER, ESCAPE};
 use crate::testing::{subwindow_marks, subwindow_rows};
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::UiClickCount;
@@ -73,12 +73,12 @@ fn picker_problem(
     let change = walk.begin(format!("picking in {label}'s picker"));
     walk.click_place(place, UiClickCount::Single);
     let on_click = shown_picker(walk);
-    walk.press(ESCAPE);
-    walk.press(ENTER);
+    walk.press(Key::Escape);
+    walk.press(Key::Enter);
     let on_enter = shown_picker(walk);
-    walk.press(DOWN);
+    walk.press(Key::Down);
     let moved = subwindow_marks(&walk.window.subwindow).0;
-    walk.press(ENTER);
+    walk.press(Key::Enter);
     let not_built = named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, label.into())]);
     let said = walk.window.notice.text.clone();
     // ENTER on a row that adds, such as a new song, asks its name next.

@@ -5,6 +5,7 @@
 
 use std::collections::HashSet;
 
+use llamatron_session::input::key::Key;
 use llamatron_strings::named;
 use llamatron_strings::text::about::MSG_ABOUT_TITLE;
 use llamatron_strings::text::fill;
@@ -28,8 +29,6 @@ use crate::actions::{
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::keys::chords::UiKeyChord;
-use crate::keys::constants::{ENTER, F1};
 use crate::subwindows::keys_list::{keys_list, CELLS_A_KEY, KEY_COLUMNS};
 use crate::testing::constants::{MATRIX_TRACK, TEST_SCENE, TEST_TRACK};
 use crate::testing::live_pages::every_page_window;
@@ -49,7 +48,7 @@ fn every_window() -> impl Iterator<Item = (String, UiWindow)> {
     let pages = every_page_window().into_iter().zip(every_page_window()).zip(every_page_window());
     pages.flat_map(|(((name, window), (_, mut playing)), (_, mut listing))| {
         playing.play();
-        if let Some(keys_list) = action_for(&listing, F1) {
+        if let Some(keys_list) = action_for(&listing, Key::F1) {
             keys_list.perform(&mut listing, None);
         }
         [
@@ -106,8 +105,8 @@ fn no_two_actions_share_a_name_and_every_one_has_a_title() {
 fn no_two_actions_that_a_key_reaches_at_once_share_the_key() {
     for (name, window) in every_window() {
         let mut taken = HashSet::new();
-        for chord in taking_keys(&window).flat_map(|action| action.keys) {
-            assert!(taken.insert(chord.name), "{name}: two actions take {}", chord.name);
+        for key in taking_keys(&window).flat_map(|action| action.keys) {
+            assert!(taken.insert(*key), "{name}: two actions take {key:?}");
         }
     }
 }
@@ -145,7 +144,7 @@ fn the_keys_list_lists_every_key_once_in_its_column() {
     let mut is_esc_listed = false;
     for (name, window) in every_window() {
         let list = keys_list(&window);
-        let enter = UiKeyChord::ENTER.shown;
+        let enter = Key::Enter.shown().unwrap_or_default();
         let enters =
             list.rows.iter().flat_map(|row| &row.cells).filter(|cell| cell.text == enter).count();
         assert!(enters <= 1, "{name}: ENTER is listed {enters} times");
@@ -155,20 +154,19 @@ fn the_keys_list_lists_every_key_once_in_its_column() {
             screens_keys(&window).into_iter().filter(|action| action.shown_keys().is_some())
         {
             let is_acting = taking_keys(&window).any(|acting| acting.id == action.id);
-            if action.keys.contains(&UiKeyChord::ENTER) && !is_acting {
+            if action.keys.contains(&Key::Enter) && !is_acting {
                 // ENTER is listed once, as what it does where the cursor is (1508 A).
                 continue;
             }
             let title = action.title.to_string();
             let is_windows = UiActionOwner::Window.actions().iter().any(|own| own.id == action.id);
-            let is_screens_key = action.keys.iter().any(|key| {
-                [UiKeyChord::ESCAPE, UiKeyChord::SPACE, UiKeyChord::ENTER].contains(key)
-            });
+            let is_screens_key =
+                action.keys.iter().any(|key| [Key::Escape, Key::Space, Key::Enter].contains(key));
             let column = if is_windows && !is_screens_key { &global } else { &first };
             let is_listed =
                 column.contains(&title) || (column == &first && second.contains(&title));
             assert!(is_listed, "{name}: {title} is not in its column of the keys list");
-            is_esc_listed |= action.keys.contains(&UiKeyChord::ESCAPE) && screen.contains(&&title);
+            is_esc_listed |= action.keys.contains(&Key::Escape) && screen.contains(&&title);
         }
         let mut titles: Vec<&String> = global.iter().chain(screen.iter().copied()).collect();
         let count = titles.len();
@@ -179,7 +177,7 @@ fn the_keys_list_lists_every_key_once_in_its_column() {
         let is_enter_listed = screen.iter().any(|title| {
             [MSG_WINDOW_KEYS_OPEN, MSG_WINDOW_KEYS_EDIT].contains(&title.as_str())
                 || screens_keys(&window).iter().any(|action| {
-                    action.keys.contains(&UiKeyChord::ENTER) && action.title == title.as_str()
+                    action.keys.contains(&Key::Enter) && action.title == title.as_str()
                 })
         });
         if window.key_scope() == UiActionScope::Page {
@@ -203,6 +201,41 @@ fn the_paint_roller_steps_the_glass_through_green_blue_red_and_white() {
     }
 }
 
+/// Control or Command with + makes the glass's type a size larger and with - a size smaller, as the top bar describes
+/// it, stopping at the largest and the smallest; the keys list lists both.
+#[test]
+fn larger_type_and_smaller_type_step_the_glass_type_size_and_stop_at_its_ends() {
+    let mut reader = UiDescriptionReader::new();
+    let size = |reader: &UiDescriptionReader| {
+        reader.top_bar().map(|bar| bar.type_size_percent).unwrap_or_default()
+    };
+    let first = size(&reader);
+    let steps_past_an_end = 20;
+    let larger = [Key::Control('+'), Key::Command('+')];
+    let smaller = [Key::Control('-'), Key::Command('-')];
+    for (key, other) in larger.into_iter().zip(smaller) {
+        reader.press(key);
+        assert!(size(&reader) > first, "{key:?} makes the type larger than {first}");
+        reader.press(other);
+        assert_eq!(size(&reader), first, "{other:?} makes it a size smaller again");
+    }
+    let mut ends = Vec::new();
+    for key in [Key::Control('+'), Key::Control('-')] {
+        for _ in 0..steps_past_an_end {
+            reader.press(key);
+        }
+        let end = size(&reader);
+        reader.press(key);
+        assert_eq!(size(&reader), end, "{key:?} stops at the end");
+        ends.push(end);
+    }
+    assert!(ends[0] > first && ends[1] < first, "the ends lie either side of {first}: {ends:?}");
+    let listed = keys_listed(&mut reader);
+    for title in [ActionTitle::LARGER_TYPE, ActionTitle::SMALLER_TYPE] {
+        assert!(listed.contains(&title.to_string()), "the keys list lists {title}");
+    }
+}
+
 /// On a scene's header F1's keys list lists the Edit menu's Cut, Copy, Paste and Delete, Arrange's own keys though they
 /// act only on a track, such as Mute and Solo, and ENTER, which opens what the cursor is on: every key of the screen
 /// (the user, 2026-12-14).
@@ -211,7 +244,7 @@ fn arranges_keys_list_lists_every_key_of_arrange_on_a_scene() {
     let edit_titles = |reader: &mut UiDescriptionReader| -> Vec<String> {
         let titles = [ActionTitle::CUT, ActionTitle::COPY, ActionTitle::PASTE, ActionTitle::DELETE];
         let listed = keys_listed(reader);
-        reader.press(F1);
+        reader.press(Key::F1);
         listed.into_iter().filter(|title| titles.contains(&title.as_str())).collect()
     };
     let mut edit = [ActionTitle::CUT, ActionTitle::COPY, ActionTitle::PASTE, ActionTitle::DELETE];
@@ -240,7 +273,7 @@ fn listed_titles(list: &UiListDescription) -> [Vec<String>; KEY_COLUMNS] {
 
 /// The titles of the keys list's rows, opened with `F1` over what the reader shows; none where it does not open.
 fn keys_listed(reader: &mut UiDescriptionReader) -> Vec<String> {
-    reader.press(F1);
+    reader.press(Key::F1);
     let Some(UiSubwindowDescription::Open { look, .. }) = reader.subwindow() else {
         return Vec::new();
     };
@@ -284,6 +317,8 @@ fn the_keys_list_names_exactly_the_keys_of_the_screen() {
         ActionTitle::PLAY,
         ActionTitle::SILENCE,
         ActionTitle::MODE,
+        ActionTitle::LARGER_TYPE,
+        ActionTitle::SMALLER_TYPE,
     ];
     let (mut on_track, mut expected) = (on_track, expected.map(str::to_string).to_vec());
     on_track.sort();
@@ -371,7 +406,7 @@ fn a_song_chosen_from_the_top_bars_songs_shows_arrange_on_it_closing_every_page_
     assert!(is_on_arrange(&reader), "a click loads, never opens");
     assert!(reader.click(TEST_TRACK, UiClickCount::Double));
     reader.send(songs);
-    reader.press(ENTER);
+    reader.press(Key::Enter);
     assert!(is_on_arrange(&reader), "ENTER loads too");
     assert!(reader.status().is_none_or(|bar| !bar.is_refusal));
 }
@@ -402,7 +437,7 @@ fn a_click_on_a_sidebar_mode_shows_its_heading_and_its_own_list() {
 fn titles(menu: &UiMenu) -> Vec<&'static str> {
     let title = |id: UiActionId| find(id).map_or("", |(_, action)| action.title);
     let entries = menu.entries.iter().map(|entry| match entry {
-        UiMenuEntry::Item(id, _) => title(*id),
+        UiMenuEntry::Item(id) => title(*id),
         UiMenuEntry::Under(under) => under.title,
         UiMenuEntry::System(item) => title(item.action()),
     });
@@ -482,7 +517,7 @@ fn cut_copy_paste_and_delete_are_the_systems_taken_only_where_they_act_on_an_ite
 fn enter_is_listed_once_as_what_it_does_where_the_cursor_is() {
     let enter_title = |reader: &mut UiDescriptionReader| {
         let listed = keys_listed(reader);
-        reader.press(F1);
+        reader.press(Key::F1);
         let opens = [MSG_WINDOW_KEYS_OPEN, ActionTitle::ADD_CLIP];
         listed.into_iter().filter(|title| opens.contains(&title.as_str())).collect::<Vec<String>>()
     };

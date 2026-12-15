@@ -10,11 +10,10 @@
 //! a gauge open the box a value is typed in, and a drag moves a gauge; `N` opens the box that renames what the page
 //! shows (`field_edit`). A click on a section's heading opens or closes it. The cursor on a kit's voice's name chooses that voice.
 
+use llamatron_session::input::key::Key;
+
 use crate::actions::UiActionId;
 use crate::description::details::{UiDetailsDescription, UiFieldControl, UiFieldEdit};
-use crate::keys::constants::{
-    A, BACKSPACE, DOWN, ENTER, LEFT, LEFT_BRACKET, N, PAGEDOWN, PAGEUP, RIGHT, RIGHT_BRACKET, UP,
-};
 use crate::window::cursor_place::{UiCursorPlace, UiFieldName};
 use crate::window::field_arrows::field_toward;
 use crate::window::field_edit::UiFieldInput;
@@ -26,6 +25,10 @@ use crate::window::page_moves::{
 use crate::window::page_trail::UiPageVisit;
 use crate::window::targets::UiTargetTable;
 use crate::window::UiPageInput;
+
+/// The keys that add a row to a page's list and rename what the page shows.
+const ADD_KEY: Key = Key::Character('a');
+const RENAME_KEY: Key = Key::Character('n');
 
 /// What an input does on a live page as it is described, its cursor where the description puts it; a kit's voice the
 /// cursor goes to is chosen, its settings shown beside.
@@ -53,11 +56,11 @@ fn move_of(
     let table = UiTargetTable::of(details.places());
     let current = details.cursor.and_then(|target| table.place(target).cloned());
     // Any input but a digit ends the number being typed.
-    if !matches!(input, UiPageInput::Key(key) if digit_of(key).is_some()) {
+    if !matches!(input, UiPageInput::Key(key) if digit_of(*key).is_some()) {
         visit.typed = None;
     }
     match input {
-        UiPageInput::Key(key) => press(details, visit, current.as_ref(), key),
+        UiPageInput::Key(key) => press(details, visit, current.as_ref(), *key),
         UiPageInput::Click(place @ UiCursorPlace::Tab(title), _) => {
             if show(details, visit, title) {
                 UiPageMove::Cursor(place.clone())
@@ -69,7 +72,7 @@ fn move_of(
             picked(details, name).unwrap_or_else(|| UiPageMove::Cursor(place.clone()))
         }
         UiPageInput::Click(UiCursorPlace::Field(name), UiClickCount::Double) => {
-            field_key(details, name, ENTER)
+            field_key(details, name, Key::Enter)
         }
         UiPageInput::Click(place @ UiCursorPlace::Row(_), clicks) => {
             match opened_from_list(details, place) {
@@ -99,23 +102,23 @@ fn edit(name: &UiFieldName, input: UiFieldInput) -> UiPageMove {
 /// What a key does to the field under the cursor: `[` and `]` step it, `Bksp` clears it, a digit types into a number,
 /// and ENTER opens its picker, flips its switch or opens the box its value is typed in, and on a field edited on a page
 /// of its own says that page is not built yet; nothing for any other key.
-fn field_key(details: &UiDetailsDescription, name: &UiFieldName, key: &str) -> UiPageMove {
+fn field_key(details: &UiDetailsDescription, name: &UiFieldName, key: Key) -> UiPageMove {
     let Some(field) = details.field(name) else {
         return UiPageMove::Nothing;
     };
     let input = match (key, &field.control) {
-        (LEFT_BRACKET, _) => UiFieldInput::Step(-1),
-        (RIGHT_BRACKET, _) => UiFieldInput::Step(1),
-        (BACKSPACE, _) => UiFieldInput::Clear,
-        (ENTER, UiFieldControl::Choice { .. }) => {
+        (Key::Character('['), _) => UiFieldInput::Step(-1),
+        (Key::Character(']'), _) => UiFieldInput::Step(1),
+        (Key::Backspace, _) => UiFieldInput::Clear,
+        (Key::Enter, UiFieldControl::Choice { .. }) => {
             return picked(details, name).unwrap_or(UiPageMove::Nothing)
         }
-        (ENTER, UiFieldControl::Toggle { .. }) => UiFieldInput::Flip,
-        (ENTER, UiFieldControl::OwnEditor) => {
+        (Key::Enter, UiFieldControl::Toggle { .. }) => UiFieldInput::Flip,
+        (Key::Enter, UiFieldControl::OwnEditor) => {
             return UiPageMove::NotBuilt(UiCursorPlace::Field(name.clone()), field.label.clone())
         }
         (
-            ENTER,
+            Key::Enter,
             UiFieldControl::Gauge { .. }
             | UiFieldControl::Stepped
             | UiFieldControl::Typed
@@ -132,10 +135,8 @@ fn field_key(details: &UiDetailsDescription, name: &UiFieldName, key: &str) -> U
 }
 
 /// The digit a key types; none for any other key.
-fn digit_of(key: &str) -> Option<char> {
-    let mut characters = key.chars();
-    let digit = characters.next().filter(char::is_ascii_digit)?;
-    characters.next().is_none().then_some(digit)
+fn digit_of(key: Key) -> Option<char> {
+    key.character().filter(char::is_ascii_digit)
 }
 
 /// The box that renames what the page shows, opened from its name field wherever the cursor is; nothing on a page
@@ -154,28 +155,30 @@ fn press(
     details: &UiDetailsDescription,
     visit: &mut UiPageVisit,
     current: Option<&UiCursorPlace>,
-    key: &str,
+    key: Key,
 ) -> UiPageMove {
-    let by = if matches!(key, LEFT | PAGEUP) { -1 } else { 1 };
+    let by = if matches!(key, Key::Left | Key::PageUp) { -1 } else { 1 };
     match (key, current) {
-        (UP | DOWN | LEFT | RIGHT, Some(UiCursorPlace::Field(name))) => {
+        (Key::Up | Key::Down | Key::Left | Key::Right, Some(UiCursorPlace::Field(name))) => {
             match field_toward(details, name, key) {
                 Some(reached) => UiPageMove::Cursor(UiCursorPlace::Field(reached)),
-                None if key == UP => tab_shown(details),
+                None if key == Key::Up => tab_shown(details),
                 None => UiPageMove::Nothing,
             }
         }
-        (UP | DOWN, _) => step_along(&details_stops(details), current, key),
-        (LEFT | RIGHT, Some(UiCursorPlace::Tab(title))) => beside(details, visit, title, by)
-            .map_or(UiPageMove::Nothing, |title| UiPageMove::Cursor(UiCursorPlace::Tab(title))),
-        (PAGEUP | PAGEDOWN, _) => {
+        (Key::Up | Key::Down, _) => step_along(&details_stops(details), current, key),
+        (Key::Left | Key::Right, Some(UiCursorPlace::Tab(title))) => {
+            beside(details, visit, title, by)
+                .map_or(UiPageMove::Nothing, |title| UiPageMove::Cursor(UiCursorPlace::Tab(title)))
+        }
+        (Key::PageUp | Key::PageDown, _) => {
             let shown = details.chosen_tab().map(|tab| tab.title.clone()).unwrap_or_default();
             beside(details, visit, &shown, by).map_or(UiPageMove::Nothing, |_| UiPageMove::TabShown)
         }
-        (ENTER, Some(place @ UiCursorPlace::Row(_))) => opened_from_list(details, place),
-        (BACKSPACE, Some(place @ UiCursorPlace::Row(_))) => removed_from_list(details, place),
-        (A, _) if details.list.is_some() => adding_row(details),
-        (N, _) => renamed(details),
+        (Key::Enter, Some(place @ UiCursorPlace::Row(_))) => opened_from_list(details, place),
+        (Key::Backspace, Some(place @ UiCursorPlace::Row(_))) => removed_from_list(details, place),
+        (ADD_KEY, _) if details.list.is_some() => adding_row(details),
+        (RENAME_KEY, _) => renamed(details),
         (_, Some(UiCursorPlace::Field(name))) => field_key(details, name, key),
         _ => UiPageMove::Nothing,
     }
@@ -209,7 +212,8 @@ fn beside(
 
 #[cfg(test)]
 mod tests {
-    use crate::keys::constants::{PAGEDOWN, PAGEUP};
+    use llamatron_session::input::key::Key;
+
     use crate::testing::constants::TEST_SCENE;
     use crate::testing::UiDescriptionReader;
     use crate::window::input::UiClickCount;
@@ -221,10 +225,10 @@ mod tests {
         let mut reader = UiDescriptionReader::new();
         assert!(reader.click(TEST_SCENE, UiClickCount::Double));
         let first = reader.chosen_tab().map(str::to_string);
-        reader.press(PAGEDOWN);
+        reader.press(Key::PageDown);
         let second = reader.chosen_tab().map(str::to_string);
         assert_ne!(second, first, "PgDn shows the next tab");
-        reader.press(PAGEUP);
+        reader.press(Key::PageUp);
         assert_eq!(reader.chosen_tab().map(str::to_string), first, "PgUp shows the tab before");
         let last = reader.details().and_then(|page| page.tabs.last()).map(|tab| tab.title.clone());
         let last = last.expect("the scene's page has tabs");

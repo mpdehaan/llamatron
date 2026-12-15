@@ -12,18 +12,16 @@
 use std::collections::BTreeMap;
 
 use llamatron_ux::description::details::UiDetailsDescription;
-use llamatron_ux::keys::constants::J;
 use serde::Deserialize;
 
-use crate::constants::DROPDOWN_PICTURE;
+use crate::constants::{DROPDOWN_PICTURE, JUMP};
 use crate::lists::{choose_mode, DRAWS};
 use crate::tour::{picture_path, UiTour};
 use crate::window::UiShown;
 use crate::{menus, UiDoorStep, UiPageDoor};
 
-/// The key that opens the page of what the cursor is on, the web engine's name for it the tracker's, and how the
+/// How the
 /// captions of the pages it opens from a clip name what they edit.
-pub(crate) const JUMP: &str = J;
 const PATTERN_CAPTION: &str = "PATTERN:";
 const CLIP_CAPTION: &str = "CLIP:";
 /// Where along the gauge a drag ends, as a share of its width, and the moves it takes.

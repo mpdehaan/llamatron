@@ -8,6 +8,7 @@ use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_session::document::Document;
 use llamatron_session::drawing::boxes::Weight;
 use llamatron_session::drawing::frame::Frame;
+use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
 use llamatron_session::testing::fixtures;
 use llamatron_strings::text::labels::{
@@ -18,7 +19,6 @@ use llamatron_strings::text::labels::{
 use super::*;
 use crate::description::grid::UiGridMark;
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::keys::constants::{ENTER, ESCAPE, RIGHT_BRACKET};
 use crate::testing::constants::WIZARD_SEED;
 use crate::testing::UiDescriptionReader;
 use crate::window::input::UiClickCount;
@@ -71,18 +71,18 @@ fn details_fields_change_the_pattern_its_size_and_its_name() {
     let mut reader = on_pattern(&name);
     let steps = reader.value(ActionTitle::SIZE).and_then(|text| text.parse::<usize>().ok());
     assert!(reader.move_to(ActionTitle::SIZE));
-    reader.press(RIGHT_BRACKET);
+    reader.press(Key::Character(']'));
     let grown = reader.value(ActionTitle::SIZE).and_then(|text| text.parse::<usize>().ok());
     assert_eq!(grown, steps.map(|steps| steps + 1));
     assert!(reader.move_to(MSG_DIRECTION_LABEL));
     let before = reader.value(MSG_DIRECTION_LABEL).map(str::to_string);
-    reader.press(RIGHT_BRACKET);
+    reader.press(Key::Character(']'));
     assert_ne!(reader.value(MSG_DIRECTION_LABEL).map(str::to_string), before);
     assert!(reader.move_to(MSG_NAME_LABEL));
-    reader.press(ENTER);
+    reader.press(Key::Enter);
     let is_asked = matches!(reader.subwindow(), Some(UiSubwindowDescription::Open { .. }));
     assert!(is_asked, "ENTER asks the new name");
-    reader.press(ESCAPE);
+    reader.press(Key::Escape);
 }
 
 /// A pattern's steps open with the sections the text UI opens at the start; a click on a closed one's heading opens it,
@@ -106,9 +106,9 @@ fn a_click_or_enter_on_a_section_of_a_patterns_steps_opens_and_closes_it() {
     assert_eq!(is_open(&reader, closed), Some(false));
     assert!(reader.click(closed, UiClickCount::Single));
     assert_eq!(is_open(&reader, closed), Some(true), "a click opens {closed}");
-    reader.press(ENTER);
+    reader.press(Key::Enter);
     assert_eq!(is_open(&reader, closed), Some(false), "ENTER closes {closed}");
-    reader.press(ENTER);
+    reader.press(Key::Enter);
     assert_eq!(is_open(&reader, closed), Some(true), "ENTER opens {closed}");
     assert!(reader.click(closed, UiClickCount::Single));
     assert_eq!(is_open(&reader, closed), Some(false), "a second click closes {closed}");
@@ -142,7 +142,7 @@ fn every_section_heading_of_the_steps_carries_the_boxs_sides_closed_and_open() {
             check_heading(&reader);
             assert!(reader.click(&section.title, UiClickCount::Single));
             check_heading(&reader);
-            reader.press(ENTER);
+            reader.press(Key::Enter);
         }
     }
 }

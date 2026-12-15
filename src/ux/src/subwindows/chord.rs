@@ -15,9 +15,9 @@ use llamatron_session::drawing::boxes::Weight;
 use llamatron_session::drawing::frame::{Frame, FrameEdge};
 use llamatron_session::drawing::text::Text;
 use llamatron_session::drawing::{Styles, SPACE};
+use llamatron_session::input::key::Key;
 
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::keys::constants::{DOWN, ENTER, LEFT, RIGHT, SPACE as SPACE_KEY, TAB, UP};
 use crate::subwindows::confirmation::UiAnswer;
 use crate::subwindows::step_dialog::{drawing_dialog, UiDrawnCursor};
 use crate::window::input::UiGridCell;
@@ -87,20 +87,20 @@ impl UiChordDialog {
     }
 
     /// A key: what it does to the dialog, which the step follows; YES where it chooses the chord.
-    pub fn press(&mut self, document: &mut Document, key: &str) -> Option<UiAnswer> {
-        let by = |key: &str| if key == UP || key == LEFT { -1 } else { 1 };
+    pub fn press(&mut self, document: &mut Document, key: Key) -> Option<UiAnswer> {
+        let by = |key: Key| if key == Key::Up || key == Key::Left { -1 } else { 1 };
         let picker = &mut self.picker;
         match (picker.has_flyout(), picker.list(), key) {
-            (true, _, LEFT) => picker.close_flyout(),
-            (true, _, UP | DOWN) => picker.move_in_flyout(by(key)),
-            (true, _, ENTER) => picker.choose_in_flyout(),
+            (true, _, Key::Left) => picker.close_flyout(),
+            (true, _, Key::Up | Key::Down) => picker.move_in_flyout(by(key)),
+            (true, _, Key::Enter) => picker.choose_in_flyout(),
             (true, ..) => {}
-            (false, _, UP | DOWN) => picker.move_row(by(key)),
-            (false, _, LEFT | RIGHT) => picker.move_list(by(key)),
-            (false, _, TAB) => picker.next_list(),
-            (false, ChordList::Scale, ENTER | SPACE_KEY) => picker.open_scale_row(),
-            (false, ChordList::Tension, SPACE_KEY) => picker.toggle_tension(),
-            (false, _, ENTER) => return Some(UiAnswer::Yes),
+            (false, _, Key::Up | Key::Down) => picker.move_row(by(key)),
+            (false, _, Key::Left | Key::Right) => picker.move_list(by(key)),
+            (false, _, Key::Tab) => picker.next_list(),
+            (false, ChordList::Scale, Key::Enter | Key::Space) => picker.open_scale_row(),
+            (false, ChordList::Tension, Key::Space) => picker.toggle_tension(),
+            (false, _, Key::Enter) => return Some(UiAnswer::Yes),
             _ => {}
         }
         self.follow(document);

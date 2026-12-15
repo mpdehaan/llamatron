@@ -9,6 +9,7 @@
 //! asks an edit's question, answers it with the text of its box; any other action is not built yet. A dialog may also
 //! only tell something.
 
+use llamatron_session::input::key::Key;
 use llamatron_strings::text::labels::PageName;
 use llamatron_strings::text::messages::{MSG_UNSAVED_CONTINUE, MSG_UNSAVED_TITLE};
 use llamatron_strings::text::window::ActionTitle;
@@ -20,7 +21,6 @@ use crate::description::details::UiTextArea;
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiSubwindowDescription, UiTextBox};
-use crate::keys::constants::{ENTER, LEFT, RIGHT};
 use crate::window::cursor_place::UiFieldName;
 use crate::window::list_edits::UiListEdit;
 use crate::window::questions::UiQuestion;
@@ -160,11 +160,11 @@ impl UiConfirmation {
     }
 
     /// A key: Left and Right move the cursor to YES or NO; ENTER answers with the one under it.
-    pub fn press(&mut self, key: &str) -> Option<UiAnswer> {
+    pub fn press(&mut self, key: Key) -> Option<UiAnswer> {
         match key {
-            LEFT => self.cursor = UiAnswer::Yes,
-            RIGHT => self.cursor = UiAnswer::No,
-            ENTER => return Some(self.cursor),
+            Key::Left => self.cursor = UiAnswer::Yes,
+            Key::Right => self.cursor = UiAnswer::No,
+            Key::Enter => return Some(self.cursor),
             _ => {}
         }
         None

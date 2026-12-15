@@ -6,19 +6,19 @@
 //! the window's own keys, which work everywhere; and THIS SCREEN, two columns of its own, the keys of the page shown,
 //! ESC and Space or ENTER among them for what they do there (the user, 2026-12-14).
 
+use llamatron_session::input::key::Key;
 use llamatron_strings::text::window::{
     MSG_WINDOW_KEYS_EDIT, MSG_WINDOW_KEYS_GLOBAL, MSG_WINDOW_KEYS_OPEN, MSG_WINDOW_KEYS_THIS_SCREEN,
 };
 
 use crate::actions::{screens_keys, taking_keys, UiActionOwner, UiActionScope, UiUserAction};
 use crate::description::list::UiListDescription;
-use crate::keys::chords::UiKeyChord;
 use crate::window::page_address::UiPageAddress;
 use crate::window::targets::UiTargetRange;
 use crate::window::UiWindow;
 
 /// The keys whose act depends on the screen, wherever their action is declared.
-const SCREENS_KEYS: [UiKeyChord; 3] = [UiKeyChord::ESCAPE, UiKeyChord::SPACE, UiKeyChord::ENTER];
+const SCREENS_KEYS: [Key; 3] = [Key::Escape, Key::Space, Key::Enter];
 /// The columns THIS SCREEN's keys stand in.
 const SCREEN_COLUMNS: usize = 2;
 /// The cells a key takes in a column: its keys and its title.
@@ -45,12 +45,12 @@ pub fn keys_list(window: &UiWindow) -> UiListDescription {
         actions.iter().map(cell).collect()
     };
     let enter = enter_title(window);
-    let is_enter = |action: &&&UiUserAction| action.keys.contains(&UiKeyChord::ENTER);
+    let is_enter = |action: &&&UiUserAction| action.keys.contains(&Key::Enter);
     let screen: Vec<&UiUserAction> =
         screen.iter().filter(|action| enter.is_none() || !is_enter(action)).copied().collect();
     let mut screen = cells(&screen);
     if let Some(title) = enter {
-        screen.push([UiKeyChord::ENTER.shown.to_string(), title.to_string()]);
+        screen.push([Key::Enter.shown().unwrap_or_default(), title.to_string()]);
     }
     let half = screen.len().div_ceil(SCREEN_COLUMNS);
     let columns = [cells(&global), screen[..half].to_vec(), screen[half..].to_vec()];
@@ -76,7 +76,7 @@ pub fn keys_list(window: &UiWindow) -> UiListDescription {
 /// What ENTER does where the page or the sidebar takes it, no action acting on it there: opens what the cursor is on,
 /// on Arrange or in the sidebar, or edits the cursor's field on another page; none where an action takes it.
 fn enter_title(window: &UiWindow) -> Option<&'static str> {
-    if taking_keys(window).any(|action| action.keys.contains(&UiKeyChord::ENTER)) {
+    if taking_keys(window).any(|action| action.keys.contains(&Key::Enter)) {
         return None;
     }
     match window.key_scope() {

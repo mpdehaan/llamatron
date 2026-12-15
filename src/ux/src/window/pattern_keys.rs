@@ -10,6 +10,7 @@
 //! picker, and a drum's letters put its note. Each change is one step of the set's history; a refusal is lit in the
 //! status.
 
+use llamatron_session::input::key::Key;
 use llamatron_session::music::patterns::note_steps;
 use llamatron_session::pattern_page::moves::PatternMove;
 use llamatron_session::pattern_page::rows::edits::{
@@ -22,10 +23,6 @@ use llamatron_session::pattern_page::{PatternPage, PatternShown, StepsLine};
 use crate::actions::{taking_keys, UiActionOwner};
 use crate::description::details::UiLegendKey;
 use crate::description::page::UiPageDescription;
-use crate::keys::constants::{
-    BACKSPACE, DOWN, END, ENTER, HOME, LEFT, LEFT_BRACKET, PAGEDOWN, PAGEUP, RIGHT, RIGHT_BRACKET,
-    SPACE, UP,
-};
 use crate::looks::bespoke::pattern::{drawing_room, shown_pattern, UiPatternTab, UiShownPattern};
 use crate::subwindows::confirmation::UiConfirmation;
 use crate::window::constants::NOTE_LETTERS;
@@ -38,39 +35,38 @@ use crate::window::roll_keys::roll_act_of;
 use crate::window::UiWindow;
 
 /// The move a key makes of a pattern's cursor.
-fn move_of(key: &str) -> Option<PatternMove> {
+fn move_of(key: Key) -> Option<PatternMove> {
     Some(match key {
-        UP => PatternMove::Up,
-        DOWN => PatternMove::Down,
-        LEFT => PatternMove::Left,
-        RIGHT => PatternMove::Right,
-        HOME => PatternMove::FirstStep,
-        END => PatternMove::LastStep,
-        PAGEUP => PatternMove::SectionBefore,
-        PAGEDOWN => PatternMove::SectionAfter,
+        Key::Up => PatternMove::Up,
+        Key::Down => PatternMove::Down,
+        Key::Left => PatternMove::Left,
+        Key::Right => PatternMove::Right,
+        Key::Home => PatternMove::FirstStep,
+        Key::End => PatternMove::LastStep,
+        Key::PageUp => PatternMove::SectionBefore,
+        Key::PageDown => PatternMove::SectionAfter,
         _ => return None,
     })
 }
 
 /// The act a key makes on a row of a kind, as the tracker's keys of that kind make it.
-fn act_of(kind: RowKind, is_drum: bool, key: &str) -> Option<RowAct> {
-    let is_one = key.chars().count() == 1;
-    let is_digit = is_one && key.chars().all(|character| character.is_ascii_digit());
-    let is_letter = is_one && NOTE_LETTERS.contains(key);
+fn act_of(kind: RowKind, is_drum: bool, key: Key) -> Option<RowAct> {
+    let typed = key.character();
+    let is_digit = typed.is_some_and(|character| character.is_ascii_digit());
+    let is_letter = typed.is_some_and(|character| NOTE_LETTERS.contains(character));
     Some(match (kind, key) {
-        (_, LEFT_BRACKET) => RowAct::Less,
-        (_, RIGHT_BRACKET) => RowAct::More,
-        (_, BACKSPACE) => RowAct::Clear,
+        (_, Key::Character('[')) => RowAct::Less,
+        (_, Key::Character(']')) => RowAct::More,
+        (_, Key::Backspace) => RowAct::Clear,
         (RowKind::Degree | RowKind::Octave | RowKind::Number, _) if is_digit => RowAct::Digit,
         (RowKind::Degree, _) if is_letter => RowAct::Note,
-        (RowKind::Degree, SPACE | ENTER) if is_drum => RowAct::PlaceNote,
-        (RowKind::Degree, SPACE) => RowAct::ToggleNote,
-        (RowKind::Toggle | RowKind::KeyswitchSlot, SPACE | ENTER) => RowAct::Toggle,
-        (RowKind::Cycle, SPACE | ENTER) | (RowKind::Chord | RowKind::Statement, SPACE) => {
-            RowAct::More
-        }
-        (RowKind::Chord | RowKind::Statement, ENTER) => RowAct::Choose,
-        (RowKind::Gate | RowKind::Number, ENTER) => RowAct::Ask,
+        (RowKind::Degree, Key::Space | Key::Enter) if is_drum => RowAct::PlaceNote,
+        (RowKind::Degree, Key::Space) => RowAct::ToggleNote,
+        (RowKind::Toggle | RowKind::KeyswitchSlot, Key::Space | Key::Enter) => RowAct::Toggle,
+        (RowKind::Cycle, Key::Space | Key::Enter)
+        | (RowKind::Chord | RowKind::Statement, Key::Space) => RowAct::More,
+        (RowKind::Chord | RowKind::Statement, Key::Enter) => RowAct::Choose,
+        (RowKind::Gate | RowKind::Number, Key::Enter) => RowAct::Ask,
         _ => return None,
     })
 }
@@ -110,7 +106,7 @@ impl UiWindow {
 
     /// What a key does on a pattern's drawing; false where the keys are not on one, or where the key does nothing there
     /// and goes on to the page.
-    pub(crate) fn press_on_pattern(&mut self, key: &str) -> bool {
+    pub(crate) fn press_on_pattern(&mut self, key: Key) -> bool {
         let Some(shown) = self.shown_pattern() else {
             return false;
         };
@@ -118,7 +114,7 @@ impl UiWindow {
             return false;
         }
         match self.trail.top().cursor.clone() {
-            Some(UiCursorPlace::Tab(title)) if key == DOWN && title == shown.tab.title() => {
+            Some(UiCursorPlace::Tab(title)) if key == Key::Down && title == shown.tab.title() => {
                 let place = drawing_place(&shown.page(&self.session.document));
                 self.trail.top_mut().cursor = Some(place);
                 true
@@ -164,7 +160,7 @@ impl UiWindow {
 
     /// A key on the steps' row the cursor is on: what its kind does with it, made as one undo step; nothing on a section's
     /// heading, where the page's own action opens or closes it.
-    fn press_on_row(&mut self, shown: &UiShownPattern, key: &str) -> bool {
+    fn press_on_row(&mut self, shown: &UiShownPattern, key: Key) -> bool {
         let page = shown.page(&self.session.document);
         if page.shown() != PatternShown::Steps {
             return false;

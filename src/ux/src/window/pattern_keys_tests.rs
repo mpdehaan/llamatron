@@ -7,6 +7,7 @@
 
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_session::document::Document;
+use llamatron_session::input::key::Key;
 use llamatron_session::pattern_page::rows::edits::{RowAct, RowCell, RowInput, RowKeys, RowKind};
 use llamatron_session::pattern_page::rows::sections::RowSection;
 use llamatron_session::pattern_page::rows::RowName;
@@ -19,7 +20,6 @@ use super::*;
 use crate::actions::UiActionId;
 use crate::description::details::UiPageSection;
 use crate::description::grid::UiGridMark;
-use crate::keys::chords::UiKeyChord;
 use crate::looks::bespoke::pattern::{shown_pattern, UiPatternTab};
 use crate::subwindows::step_dialog::UiStepDialog;
 use crate::window::history::UiHistoryDirection;
@@ -28,18 +28,22 @@ use crate::window::input::{
 };
 use crate::window::targets::UiTargetId;
 
+/// The keys this file presses, each by what it does here.
+const INSERT_STEP_KEY: Key = Key::Character('i');
+const REMOVE_STEP_KEY: Key = Key::Character('d');
+
 /// The web engine's names of the keys the tests press.
-const DOWN_KEY: &str = "ArrowDown";
-const UP_KEY: &str = "ArrowUp";
-const RIGHT_KEY: &str = "ArrowRight";
-const ENTER_KEY: &str = "Enter";
-const SPACE_KEY: &str = " ";
-const MORE_KEY: &str = "]";
+const DOWN_KEY: Key = Key::Down;
+const UP_KEY: Key = Key::Up;
+const RIGHT_KEY: Key = Key::Right;
+const ENTER_KEY: Key = Key::Enter;
+const SPACE_KEY: Key = Key::Space;
+const MORE_KEY: Key = Key::Character(']');
 /// The most rows of a pattern's steps a walk passes, past every row of every section.
 const MOST_ROWS: usize = 200;
 /// A number typed into a row, digit by digit, and its digits.
 const TYPED: i64 = 12;
-const TYPED_DIGITS: [&str; 2] = ["1", "2"];
+const TYPED_DIGITS: [Key; 2] = [Key::Character('1'), Key::Character('2')];
 /// A number answered in a row's box.
 const ANSWERED: i64 = 64;
 
@@ -74,7 +78,7 @@ fn open_every_section(window: &mut UiWindow) {
 }
 
 /// The key a walk presses on a row of a kind, and the act the tracker's key makes there.
-fn key_of(kind: RowKind) -> (&'static str, RowAct) {
+fn key_of(kind: RowKind) -> (Key, RowAct) {
     match kind {
         RowKind::Toggle | RowKind::KeyswitchSlot => (SPACE_KEY, RowAct::Toggle),
         _ => (MORE_KEY, RowAct::More),
@@ -120,15 +124,15 @@ fn every_row_of_the_steps_takes_its_kinds_key_as_the_session_makes_it() {
             let document = &window.session.document;
             let shown = shown_pattern(document, window.trail.top()).expect("a page");
             let edit = RowKeys { rows: shown.page(document).rows() }
-                .edit(RowCell { row, step }, &RowInput { act, key: "", typed: "" });
+                .edit(RowCell { row, step }, &RowInput { act, key: Key::Enter, typed: "" });
             if edit.changes() {
                 let _ = expected.make_row_edit(&name, step, &edit);
             }
             press(&mut window, &[key]);
-            assert_eq!(set(&window), *expected.setlist(), "{key} on {row}");
+            assert_eq!(set(&window), *expected.setlist(), "{key:?} on {row}");
             if set(&window) != before {
                 window.step_history(UiHistoryDirection::Undo);
-                assert_eq!(set(&window), before, "{key} on {row} is one undo step");
+                assert_eq!(set(&window), before, "{key:?} on {row} is one undo step");
             }
             if !kinds.contains(&kind) {
                 kinds.push(kind);
@@ -186,9 +190,9 @@ fn insert_step_and_remove_step_change_the_patterns_count_of_steps() {
         window.session.document.setlist().pattern(&name).map(|pattern| pattern.step_count())
     };
     let steps = count(&window).expect("the pattern");
-    press(&mut window, &[UiKeyChord::I.name]);
+    press(&mut window, &[INSERT_STEP_KEY]);
     assert_eq!(count(&window), Some(steps + 1), "Insert step");
-    press(&mut window, &[UiKeyChord::D.name]);
+    press(&mut window, &[REMOVE_STEP_KEY]);
     assert_eq!(count(&window), Some(steps), "Remove step");
 }
 

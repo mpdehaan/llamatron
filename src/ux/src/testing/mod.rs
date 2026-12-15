@@ -14,6 +14,7 @@ mod tests;
 use std::path::Path;
 
 use llamatron_session::document::Document;
+use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
 
 use crate::description::arrange::UiClipSummary;
@@ -24,9 +25,7 @@ use crate::description::sidebar::UiSidebarDescription;
 use crate::description::status::UiStatus;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::description::top_bar::UiTopBarDescription;
-use crate::keys::constants::{
-    CONTROL_LETTERS, DOWN, ESCAPE, NAMED_KEYS, RIGHT, SPACE, SPACE_BAR, UP,
-};
+use crate::keys::key_names::{NAMED_KEYS, SPACE_BAR};
 use crate::testing::constants::TEST_SET;
 use crate::window::cursor_place::{UiCursorPlace, UiFieldName};
 use crate::window::engine_request::UiEngineRequest;
@@ -94,17 +93,17 @@ impl UiDescriptionReader {
         asked
     }
 
-    /// Press a key, named as the tracker's key tables name it.
-    pub fn press(&mut self, key: &str) -> Vec<UiEngineRequest> {
+    /// Press a key.
+    pub fn press(&mut self, key: Key) -> Vec<UiEngineRequest> {
         self.send(UiUserInput::Key(key_stroke(key)))
     }
 
     /// An arrow on the page as one held down, the cursor staying at the page's edge: held, it never crosses to the
     /// sidebar; Up past the page's top gives the keys to the top bar, and Down brings them back.
-    pub fn step(&mut self, key: &str) {
+    pub fn step(&mut self, key: Key) {
         self.send(UiUserInput::Key(held_stroke(key)));
         if self.top_bar.as_ref().is_some_and(|bar| bar.cursor.is_some()) {
-            self.press(DOWN);
+            self.press(Key::Down);
         }
     }
 
@@ -226,6 +225,11 @@ impl UiDescriptionReader {
         self.click_target(target, UiClickCount::Single)
     }
 
+    /// The top bar as last shown.
+    pub fn top_bar(&self) -> Option<&UiTopBarDescription> {
+        self.top_bar.as_ref()
+    }
+
     /// The sidebar as last shown.
     pub fn sidebar(&self) -> Option<&UiSidebarDescription> {
         self.sidebar.as_ref()
@@ -311,13 +315,13 @@ impl UiDescriptionReader {
     /// Move the page's cursor down, or else up, until it is on a named row; else, from each place Down passes from the
     /// top, Right a column at a time and down each column met; false where it never gets there.
     pub fn move_to(&mut self, name: &str) -> bool {
-        if self.move_along(name, DOWN) || self.move_along(name, UP) {
+        if self.move_along(name, Key::Down) || self.move_along(name, Key::Up) {
             return true;
         }
         let mut line = Vec::new();
         while line.len() < MOST_ROWS && line.last() != Some(&self.cursor()) {
             line.push(self.cursor());
-            self.press(DOWN);
+            self.press(Key::Down);
         }
         // Right on a tab would show another tab: only the fields' rows are walked.
         let mut fields =
@@ -330,11 +334,11 @@ impl UiDescriptionReader {
         self.return_to(from);
         for _ in 0..MOST_ROWS {
             let before = self.cursor();
-            self.press(RIGHT);
+            self.press(Key::Right);
             let Some(top) = self.cursor().filter(|_| self.cursor() != before) else {
                 return false;
             };
-            if self.move_along(name, DOWN) {
+            if self.move_along(name, Key::Down) {
                 return true;
             }
             self.return_to(&top);
@@ -346,12 +350,12 @@ impl UiDescriptionReader {
     fn return_to(&mut self, place: &UiCursorPlace) {
         self.click_place(place, UiClickCount::Single);
         if !self.subwindow_rows().is_empty() {
-            self.press(ESCAPE);
+            self.press(Key::Escape);
         }
     }
 
     /// Press a key until the cursor is on a named row or stops moving; whether it got there.
-    fn move_along(&mut self, name: &str, key: &str) -> bool {
+    fn move_along(&mut self, name: &str, key: Key) -> bool {
         for _ in 0..MOST_ROWS {
             if self.is_cursor_on(name) {
                 return true;
@@ -481,26 +485,31 @@ fn drag_step(target: UiTargetId, phase: UiDragPhase, over: UiTargetId) -> UiUser
 }
 
 /// The key the web engine sends for a key the tracker names, held down.
-pub fn held_stroke(name: &str) -> UiKeyStroke {
-    UiKeyStroke { is_held: true, ..key_stroke(name) }
+pub fn held_stroke(key: Key) -> UiKeyStroke {
+    UiKeyStroke { is_held: true, ..key_stroke(key) }
 }
 
-/// The key the web engine sends for a key the tracker names.
-pub fn key_stroke(name: &str) -> UiKeyStroke {
+/// The key the web engine sends for a key: by its name for it, with the modifiers held.
+pub fn key_stroke(key: Key) -> UiKeyStroke {
     let mut modifiers = UiModifiers::default();
-    let control = CONTROL_LETTERS.iter().find(|(_, tracker)| *tracker == name);
-    let named = NAMED_KEYS.iter().find(|(_, plain, shifted)| *plain == name || *shifted == name);
-    let key = match (control, named) {
-        (Some((letter, _)), _) => {
+    let named = NAMED_KEYS.iter().find(|(_, alone, shifted)| *alone == key || *shifted == key);
+    let name = match key {
+        Key::Space => SPACE_BAR.to_string(),
+        Key::Character(character) => character.to_string(),
+        Key::Control(character) => {
             modifiers.control = true;
-            (*letter).to_string()
+            character.to_string()
         }
-        (None, Some((web, plain, _))) => {
-            modifiers.shift = *plain != name;
-            (*web).to_string()
+        Key::Command(character) | Key::ShiftCommand(character) => {
+            modifiers.command = true;
+            modifiers.shift = matches!(key, Key::ShiftCommand(_));
+            character.to_string()
         }
-        (None, None) if name == SPACE => SPACE_BAR.to_string(),
-        (None, None) => name.to_string(),
+        _ => {
+            let (web, alone) = named.map_or(("", key), |(web, alone, _)| (*web, *alone));
+            modifiers.shift = alone != key;
+            web.to_string()
+        }
     };
-    UiKeyStroke { key, modifiers, is_held: false }
+    UiKeyStroke { key: name, modifiers, is_held: false }
 }

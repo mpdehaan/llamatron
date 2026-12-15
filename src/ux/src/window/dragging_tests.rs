@@ -5,6 +5,7 @@
 //! page of what it changed, then Undo puts it back as one step.
 
 use llamatron_model::objects::groove_choice::groove_label;
+use llamatron_session::input::key::Key;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::labels::{
@@ -18,7 +19,6 @@ use llamatron_strings::text::window::MSG_WINDOW_TAKES_NO_ITEM;
 use crate::actions::UiActionId;
 use crate::description::arrange::UiArrangeDescription;
 use crate::description::page::UiPageDescription;
-use crate::keys::constants::{ESCAPE, PAGEDOWN};
 use crate::testing::constants::{KIT_TRACK, TEST_SCENE, TEST_TRACK};
 use crate::testing::UiDescriptionReader;
 use crate::window::cursor_place::UiCursorPlace;
@@ -78,9 +78,9 @@ fn value_on_page(reader: &mut UiDescriptionReader, place: &UiCursorPlace, label:
         if value.is_some() {
             break;
         }
-        reader.press(PAGEDOWN);
+        reader.press(Key::PageDown);
     }
-    reader.press(ESCAPE);
+    reader.press(Key::Escape);
     value.unwrap_or_else(|| panic!("the page of {place:?} shows {label}"))
 }
 

@@ -8,6 +8,7 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::pattern::ENTRY_SIZE;
 use llamatron_session::document::whole_pattern::entry_sizes;
 use llamatron_session::document::Document;
+use llamatron_session::input::key::Key;
 use llamatron_session::music::patterns::note_steps;
 use llamatron_session::pattern_page::roll_edits::RollAct;
 use llamatron_strings::text::window::ActionTitle;
@@ -15,7 +16,6 @@ use llamatron_strings::text::window::ActionTitle;
 use super::pattern_edits_tests::{melodic_pattern, on_pattern, pick, press, set, wizard_song};
 use super::*;
 use crate::description::grid::UiGridMark;
-use crate::keys::chords::UiKeyChord;
 use crate::looks::bespoke::pattern::{shown_pattern, UiPatternTab};
 use crate::testing::click_on;
 use crate::window::constants::NOTE_LETTERS;
@@ -23,11 +23,14 @@ use crate::window::history::UiHistoryDirection;
 use crate::window::input::{UiGlassRoom, UiKeyRegion};
 use crate::window::targets::UiTargetTable;
 
+/// The keys this file presses, each by what it does here.
+const ENTRY_SIZE_KEY: Key = Key::Character('e');
+
 /// The web engine's names of the keys the tests press.
-const DOWN_KEY: &str = "ArrowDown";
-const RIGHT_KEY: &str = "ArrowRight";
-const SPACE_KEY: &str = " ";
-const BACKSPACE_KEY: &str = "Backspace";
+const DOWN_KEY: Key = Key::Down;
+const RIGHT_KEY: Key = Key::Right;
+const SPACE_KEY: Key = Key::Space;
+const BACKSPACE_KEY: Key = Key::Backspace;
 /// The characters that draw the roll's boxes, which part its labels from its cells.
 const BOX_DRAWING: std::ops::RangeInclusive<char> = '\u{2500}'..='\u{257f}';
 /// The step of the new set's second note, a beat on from its first.
@@ -35,13 +38,13 @@ const STEPS_A_BEAT: usize = 4;
 
 /// Each act of the piano roll, by the key that makes it, in an order that leaves a note to act on: put, lengthened,
 /// split inside it, shortened, made sharp or flat, grabbed, taken away.
-const ROLL_KEYS: [(&str, RollAct); 7] = [
+const ROLL_KEYS: [(Key, RollAct); 7] = [
     (SPACE_KEY, RollAct::Place),
-    (UiKeyChord::RIGHT_BRACKET.name, RollAct::Longer),
-    (UiKeyChord::LEFT_BRACKET.name, RollAct::Shorter),
-    (UiKeyChord::PERIOD.name, RollAct::SharpOrFlat),
-    (UiKeyChord::G.name, RollAct::Grab),
-    (UiKeyChord::X.name, RollAct::Split),
+    (Key::Character(']'), RollAct::Longer),
+    (Key::Character('['), RollAct::Shorter),
+    (Key::Character('.'), RollAct::SharpOrFlat),
+    (Key::Character('g'), RollAct::Grab),
+    (Key::Character('x'), RollAct::Split),
     (BACKSPACE_KEY, RollAct::Erase),
 ];
 
@@ -78,7 +81,7 @@ fn each_key_of_the_piano_roll_makes_the_sessions_act_as_one_undo_step() {
         let before = set(&window);
         let expected = acted(&window, act);
         press(&mut window, &[key]);
-        assert_eq!(set(&window), expected, "{act:?} by {key}");
+        assert_eq!(set(&window), expected, "{act:?} by {key:?}");
         let is_changed = set(&window) != before;
         assert!(is_changed || act != RollAct::Place, "Space puts a note");
         if is_changed {
@@ -94,7 +97,7 @@ fn e_asks_the_entry_size_and_the_size_chosen_is_the_patterns() {
     let mut window = on_roll();
     let name = melodic_pattern(&wizard_song());
     let size = entry_sizes().into_iter().next().expect("an entry size");
-    press(&mut window, &[UiKeyChord::E.name]);
+    press(&mut window, &[ENTRY_SIZE_KEY]);
     assert!(pick(&mut window, &size.to_string()), "Entry size lists {size}");
     let own = window
         .session

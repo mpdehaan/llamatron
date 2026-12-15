@@ -26,7 +26,7 @@ use crate::session_thread::UiSessionThread;
 const COMMAND: &str = "Cmd";
 const SHIFT: &str = "Shift";
 const JOINED: &str = "+";
-const SLASH: (&str, &str) = ("/", "Slash");
+const SLASH: (char, &str) = ('/', "Slash");
 /// A menu can always be opened; only its items are greyed.
 const IS_MENU_ENABLED: bool = true;
 
@@ -65,8 +65,8 @@ fn submenu<R: Runtime>(
     };
     for entry in menu.entries {
         match entry {
-            UiMenuEntry::Item(action, shortcut) => {
-                let made = own_item(app, *action, *shortcut)?;
+            UiMenuEntry::Item(action) => {
+                let made = own_item(app, *action)?;
                 built.append(&made)?;
                 items.push((*action, made));
             }
@@ -82,18 +82,14 @@ fn title(action: UiActionId) -> &'static str {
     find(action).map_or("", |(_, found)| found.title)
 }
 
-/// One of llamatron's own items, named by its action, with its shortcut.
-fn own_item<R: Runtime>(
-    app: &AppHandle<R>,
-    action: UiActionId,
-    shortcut: Option<UiShortcut>,
-) -> tauri::Result<MenuItem<R>> {
+/// One of llamatron's own items, named by its action, with its action's Command key as its shortcut.
+fn own_item<R: Runtime>(app: &AppHandle<R>, action: UiActionId) -> tauri::Result<MenuItem<R>> {
     MenuItem::with_id(
         app,
         item_id(action),
         title(action),
         IS_MENU_ENABLED,
-        shortcut.map(accelerator),
+        UiShortcut::of(action).map(accelerator),
     )
 }
 
@@ -165,12 +161,9 @@ fn item_id(action: UiActionId) -> String {
 
 /// A shortcut in the words the menu reads: its key by its name upper-cased, the slash by its word.
 fn accelerator(shortcut: UiShortcut) -> String {
-    let (modifiers, key): (&[&str], &str) = match shortcut {
-        UiShortcut::Command(key) => (&[COMMAND], key),
-        UiShortcut::ShiftCommand(key) => (&[COMMAND, SHIFT], key),
-        UiShortcut::Alone(key) => (&[], key),
-    };
-    let word = if key == SLASH.0 { SLASH.1.to_string() } else { key.to_uppercase() };
+    let modifiers: &[&str] = if shortcut.is_shifted { &[COMMAND, SHIFT] } else { &[COMMAND] };
+    let key = shortcut.key;
+    let word = if key == SLASH.0 { SLASH.1.to_string() } else { key.to_uppercase().to_string() };
     let mut words: Vec<String> = modifiers.iter().map(|modifier| (*modifier).to_string()).collect();
     words.push(word);
     words.join(JOINED)

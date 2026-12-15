@@ -9,77 +9,77 @@
 //! it by a step, Entry size asks the entry size, Chord opens the Chord dialog on the note under the cursor (putting one
 //! there first where there is none) and Keyswitch the Keyswitch dialog.
 
+use llamatron_session::input::key::Key;
 use llamatron_session::pattern_page::roll_edits::RollAct;
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::actions::{applies_if, UiActionId, UiActionStanding, UiUserAction};
-use crate::keys::chords::UiKeyChord;
 use crate::looks::bespoke::pattern::UiPatternTab;
 use crate::window::UiWindow;
 
 pub static ACTIONS: [UiUserAction; 16] = [
-    UiUserAction::new(UiActionId::NextTab, ActionTitle::NEXT_TAB, &[UiKeyChord::TAB]).doing(
+    UiUserAction::new(UiActionId::NextTab, ActionTitle::NEXT_TAB, &[Key::Tab]).doing(
         |window, _| {
             window.show_next_tab();
         },
     ),
-    UiUserAction::new(UiActionId::InsertStep, ActionTitle::INSERT_STEP, &[UiKeyChord::I])
+    UiUserAction::new(UiActionId::InsertStep, ActionTitle::INSERT_STEP, &[Key::Character('i')])
         .when(|window| applies_if(is_on_grid(window)))
         .keyed_when(is_on_grid)
         .doing(|window, _| window.insert_step()),
-    UiUserAction::new(UiActionId::RemoveStep, ActionTitle::REMOVE_STEP, &[UiKeyChord::D])
+    UiUserAction::new(UiActionId::RemoveStep, ActionTitle::REMOVE_STEP, &[Key::Character('d')])
         .when(|window| applies_if(window.can_remove_step()))
         .keyed_when(is_on_grid)
         .doing(|window, _| window.remove_step()),
-    UiUserAction::new(UiActionId::Size, ActionTitle::SIZE, &[UiKeyChord::S])
+    UiUserAction::new(UiActionId::Size, ActionTitle::SIZE, &[Key::Character('s')])
         .doing(|window, _| window.ask_size()),
-    UiUserAction::new(UiActionId::Munge, ActionTitle::MUNGE, &[UiKeyChord::M])
+    UiUserAction::new(UiActionId::Munge, ActionTitle::MUNGE, &[Key::Character('m')])
         .doing(|window, _| window.ask_munge()),
-    UiUserAction::new(UiActionId::Reconfigure, ActionTitle::RECONFIGURE, &[UiKeyChord::R])
+    UiUserAction::new(UiActionId::Reconfigure, ActionTitle::RECONFIGURE, &[Key::Character('r')])
         .doing(|window, _| window.ask_reconfigure()),
-    UiUserAction::new(UiActionId::LoadOver, ActionTitle::LOAD_OVER, &[UiKeyChord::O])
+    UiUserAction::new(UiActionId::LoadOver, ActionTitle::LOAD_OVER, &[Key::Character('o')])
         .doing(|window, _| window.ask_load_over()),
-    UiUserAction::new(UiActionId::Chord, ActionTitle::CHORD, &[UiKeyChord::H])
+    UiUserAction::new(UiActionId::Chord, ActionTitle::CHORD, &[Key::Character('h')])
         .when(on_piano_roll)
         .keyed_when(is_on_roll)
         .doing(|window, _| window.pick_chord_on_roll()),
-    UiUserAction::new(UiActionId::Keyswitch, ActionTitle::KEYSWITCH, &[UiKeyChord::K])
+    UiUserAction::new(UiActionId::Keyswitch, ActionTitle::KEYSWITCH, &[Key::Character('k')])
         .when(on_piano_roll)
         .keyed_when(is_on_roll)
         .doing(|window, _| window.pick_keyswitches_on_roll()),
-    UiUserAction::new(UiActionId::Grab, ActionTitle::GRAB, &[UiKeyChord::G])
+    UiUserAction::new(UiActionId::Grab, ActionTitle::GRAB, &[Key::Character('g')])
         .when(on_piano_roll)
         .keyed_when(is_on_roll)
         .doing(|window, _| on_roll(window, RollAct::Grab)),
-    UiUserAction::new(UiActionId::Split, ActionTitle::SPLIT, &[UiKeyChord::X])
+    UiUserAction::new(UiActionId::Split, ActionTitle::SPLIT, &[Key::Character('x')])
         .when(on_piano_roll)
         .keyed_when(is_on_roll)
         .doing(|window, _| on_roll(window, RollAct::Split)),
-    UiUserAction::new(UiActionId::SharpOrFlat, ActionTitle::SHARP_OR_FLAT, &[UiKeyChord::PERIOD])
+    UiUserAction::new(UiActionId::SharpOrFlat, ActionTitle::SHARP_OR_FLAT, &[Key::Character('.')])
         .when(on_piano_roll)
         .keyed_when(is_on_roll)
         .doing(|window, _| on_roll(window, RollAct::SharpOrFlat)),
-    UiUserAction::new(UiActionId::EntrySize, ActionTitle::ENTRY_SIZE, &[UiKeyChord::E])
+    UiUserAction::new(UiActionId::EntrySize, ActionTitle::ENTRY_SIZE, &[Key::Character('e')])
         .when(on_piano_roll)
         .keyed_when(is_on_roll)
         .doing(|window, _| window.ask_entry_size()),
     UiUserAction::new(
         UiActionId::Adjust,
         ActionTitle::ADJUST,
-        &[UiKeyChord::LEFT_BRACKET, UiKeyChord::RIGHT_BRACKET],
+        &[Key::Character('['), Key::Character(']')],
     )
     .when(on_piano_roll)
     .keyed_when(is_on_roll)
     .doing(|window, key| match key {
-        Some(&UiKeyChord::LEFT_BRACKET) => on_roll(window, RollAct::Shorter),
-        Some(&UiKeyChord::RIGHT_BRACKET) => on_roll(window, RollAct::Longer),
+        Some(Key::Character('[')) => on_roll(window, RollAct::Shorter),
+        Some(Key::Character(']')) => on_roll(window, RollAct::Longer),
         _ => {}
     }),
-    UiUserAction::new(UiActionId::HearVoice, ActionTitle::HEAR_VOICE, &[UiKeyChord::H])
+    UiUserAction::new(UiActionId::HearVoice, ActionTitle::HEAR_VOICE, &[Key::Character('h')])
         .when(on_kit_grid)
         .keyed_when(is_on_kit)
         .doing(|window, _| window.hear_voice()),
-    UiUserAction::new(UiActionId::OpenInstrument, ActionTitle::INSTRUMENT, &[UiKeyChord::I])
+    UiUserAction::new(UiActionId::OpenInstrument, ActionTitle::INSTRUMENT, &[Key::Character('i')])
         .when(|window| applies_if(window.has_kit_instrument()))
         .keyed_when(is_on_kit)
         .doing(|window, _| window.open_kit_instrument()),

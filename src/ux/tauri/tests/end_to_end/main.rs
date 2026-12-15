@@ -41,12 +41,12 @@ use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
+use llamatron_session::input::key::Key;
 use llamatron_ux::actions::menus::UiSystemItem;
 use llamatron_ux::description::arrange::UiArrangeDescription;
 use llamatron_ux::description::details::UiDetailsDescription;
 use llamatron_ux::description::page::UiPageDescription;
 use llamatron_ux::description::sidebar::UiSidebarDescription;
-use llamatron_ux::keys::constants::ESCAPE;
 use llamatron_ux::testing::{test_window, UiDescriptionReader};
 use llamatron_ux::window::constants::STRESS_TABLE_OPTION;
 use llamatron_ux::window::input::UiClickCount;
@@ -125,7 +125,7 @@ pub fn pattern_groups(patterns: &str) -> Vec<(String, Vec<String>)> {
     assert!(reader.click_mode(patterns), "the sidebar has a Patterns mode");
     assert!(reader.click_group(), "the Patterns mode has groups");
     let offered = reader.subwindow_rows();
-    reader.press(ESCAPE);
+    reader.press(Key::Escape);
     let mut groups = Vec::new();
     for name in offered.into_iter().skip(LISTS_BEFORE_GROUPS) {
         reader.click_group();

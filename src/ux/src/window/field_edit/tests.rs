@@ -9,6 +9,7 @@ use llamatron_model::objects::track;
 use llamatron_session::document::addressed::SharedRows;
 use llamatron_session::document::addresses::TrackRef;
 use llamatron_session::document::shown_numbers::whole_part;
+use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
 use llamatron_session::testing::fixtures::{self, FIXTURES};
 use llamatron_strings::text::labels::MSG_DESCRIPTION_LABEL;
@@ -18,38 +19,30 @@ use super::*;
 use crate::actions::UiActionId;
 use crate::description::details::UiColumnDescription;
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::keys::constants::{N, Y, Z};
 use crate::testing::live_pages::{every_tab, live_addresses, with_every_generator};
-use crate::testing::{click_on, press_on};
-use crate::window::input::{
-    UiChosenAction, UiClickCount, UiKeyStroke, UiModifiers, UiTextEntry, UiUserInput,
-};
+use crate::testing::{click_on, key_stroke, press_on};
+use crate::window::input::{UiChosenAction, UiClickCount, UiModifiers, UiTextEntry, UiUserInput};
 use crate::window::targets::UiTargetId;
 
+/// The keys this file presses, each by what it does here.
+const REDO_KEY: Key = Key::Control('y');
+const RENAME_KEY: Key = Key::Character('n');
+const UNDO_KEY: Key = Key::Control('z');
+
 /// The keys a walk presses, as the web engine names them.
-const STEP_UP: &str = "]";
-const ENTER: &str = "Enter";
-const SPACE: &str = " ";
+const STEP_UP: Key = Key::Character(']');
+const ENTER: Key = Key::Enter;
+const SPACE: Key = Key::Space;
 /// A name nothing in a fixture has, and a text typed into a text field.
 const NEW_NAME: &str = "Walked";
 
 /// A key as the web engine sends it.
-fn key(web: &str) -> UiUserInput {
-    UiUserInput::Key(UiKeyStroke {
-        key: web.to_string(),
-        modifiers: UiModifiers::default(),
-        is_held: false,
-    })
+fn key(key: Key) -> UiUserInput {
+    UiUserInput::Key(key_stroke(key))
 }
 
-/// A letter pressed with Control held, as Undo's and Redo's keys are.
-fn control(letter: &str) -> UiUserInput {
-    let modifiers = UiModifiers { control: true, ..UiModifiers::default() };
-    UiUserInput::Key(UiKeyStroke { key: letter.to_string(), modifiers, is_held: false })
-}
-
-fn press(window: &mut UiWindow, web: &str) {
-    window.perform(key(web));
+fn press(window: &mut UiWindow, pressed: Key) {
+    window.perform(key(pressed));
 }
 
 /// A field the walk changes: where it is, what it changes and how.
@@ -114,7 +107,7 @@ impl UiFieldEditWalk {
     fn undo_since(&mut self, steps: u64) {
         let made = self.steps() - steps;
         for _ in 0..made {
-            self.window.perform(control(Z));
+            self.window.perform(key(UNDO_KEY));
         }
     }
 
@@ -236,15 +229,15 @@ fn undo_and_redo_take_an_edit_back_and_again() {
     window.perform(key(SPACE));
     let flipped = mute(&window);
     assert_ne!(flipped, before, "Space flips the switch");
-    window.perform(control(Z));
+    window.perform(key(UNDO_KEY));
     assert_eq!(mute(&window), before);
     let undone = MSG_UNDONE.split('{').next().unwrap_or_default();
     assert!(window.notice.text.starts_with(undone), "{}", window.notice.text);
-    window.perform(control(Y));
+    window.perform(key(REDO_KEY));
     assert_eq!(mute(&window), flipped);
     window.perform(UiUserInput::Action(UiChosenAction { action: UiActionId::Undo }));
     assert_eq!(mute(&window), before);
-    window.perform(control(Z));
+    window.perform(key(UNDO_KEY));
     assert_eq!(window.notice.text, MSG_NOTHING_TO_UNDO);
 }
 
@@ -255,7 +248,7 @@ fn n_renames_what_the_page_shows_and_undo_gives_the_name_back() {
     let (mut window, old) = on_track_page();
     let other = window.session.document.song().track_names()[1].to_string();
     let rename = |window: &mut UiWindow, name: &str| {
-        press(window, N);
+        press(window, RENAME_KEY);
         let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow
         else {
             panic!("N opens a box");
@@ -270,7 +263,7 @@ fn n_renames_what_the_page_shows_and_undo_gives_the_name_back() {
     rename(&mut window, NEW_NAME);
     assert!(window.session.document.song().track_names().contains(&NEW_NAME));
     assert_eq!(window.page_address(), &UiPageAddress::Track { track: NEW_NAME.to_string() });
-    window.perform(control(Z));
+    window.perform(key(UNDO_KEY));
     assert!(window.session.document.song().track_names().contains(&old.as_str()));
     assert_eq!(window.page_address(), &UiPageAddress::Track { track: old.clone() });
 }
@@ -441,7 +434,7 @@ fn the_sets_description_is_an_area_typed_in_on_several_lines() {
     let page = window.live_page().expect("the File page is live");
     let value = page.field(&field).map(|shown| shown.value_text.clone());
     assert_eq!(value.as_deref(), Some(TWO_LINES), "both lines are stored and shown");
-    window.perform(control(Z));
+    window.perform(key(UNDO_KEY));
     let page = window.live_page().expect("the File page is live");
     let value = page.field(&field).map(|shown| shown.value_text.clone());
     assert_ne!(value.as_deref(), Some(TWO_LINES), "one undo takes the lines back");

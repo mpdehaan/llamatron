@@ -8,7 +8,7 @@
 import { render } from 'preact';
 import { memo } from 'preact/compat';
 import type { UiPageColor, UiWindowDescription } from './generated/descriptions';
-import { takeSystemItems } from './input';
+import { takeChordKeys, takeSystemItems } from './input';
 import { power } from './shell/Boot';
 import { PageFrame } from './shell/PageFrame';
 import { Sidebar } from './shell/Sidebar';
@@ -47,6 +47,14 @@ function Window({ regions }: { regions: Regions }) {
   );
 }
 
+/** The property of the glass's type size, as a share of the size its tokens declare. */
+const GLASS_SCALE = '--page-glass-scale';
+const PERCENT = 100;
+
+function showTypeSize(percent: number): void {
+  document.documentElement.style.setProperty(GLASS_SCALE, String(percent / PERCENT));
+}
+
 export function apply(description: UiWindowDescription): void {
   shown.top_bar = description.top_bar ?? shown.top_bar;
   shown.sidebar = description.sidebar ?? shown.sidebar;
@@ -54,7 +62,9 @@ export function apply(description: UiWindowDescription): void {
   shown.subwindow = description.subwindow ?? shown.subwindow;
   shown.status = description.status ?? shown.status;
   document.documentElement.dataset.glass = shown.top_bar?.glass_color ?? 'Green';
+  if (shown.top_bar) showTypeSize(shown.top_bar.type_size_percent);
   takeSystemItems(description.system_items_taken);
+  takeChordKeys(description.chord_keys);
   render(<Window regions={{ ...shown }} />, document.getElementById('window')!);
   power(description.boot, shown.top_bar?.is_off ?? false);
 }

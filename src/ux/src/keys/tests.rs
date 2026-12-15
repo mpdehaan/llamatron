@@ -4,8 +4,11 @@
 
 use std::ops::RangeInclusive;
 
-use crate::keys::constants::{CONTROL_LETTERS, MARKS, NAMED_KEYS, SPACE, SPACE_BAR};
-use crate::keys::key_names::tracker_key;
+use llamatron_session::input::key::Key;
+
+use crate::keys::key_names::{
+    key_of, CONTROL_LETTERS, MARKS, NAMED_KEYS, SPACE_BAR, TYPE_SIZE_KEYS,
+};
 use crate::window::input::{UiKeyStroke, UiModifiers};
 
 /// The letters and digits, every one of which reaches the page.
@@ -26,39 +29,50 @@ fn shifted(key: &str) -> UiKeyStroke {
 }
 
 #[test]
-fn every_letter_digit_and_mark_that_reaches_the_page_is_named_as_itself() {
+fn every_letter_digit_and_mark_that_reaches_the_page_is_its_own_key() {
     for character in LETTERS.chain(DIGITS).chain(MARKS.chars()) {
         let name = character.to_string();
-        assert_eq!(tracker_key(&plain(&name)), Some(name.clone()), "{name}");
+        assert_eq!(key_of(&plain(&name)), Some(Key::Character(character)), "{name}");
     }
     for capital in CAPITALS {
-        let lowered = capital.to_ascii_lowercase().to_string();
+        let lowered = capital.to_ascii_lowercase();
         assert_eq!(
-            tracker_key(&shifted(&capital.to_string())),
-            Some(lowered),
+            key_of(&shifted(&capital.to_string())),
+            Some(Key::Character(lowered)),
             "Shift and {capital}"
         );
     }
 }
 
 #[test]
-fn every_named_key_that_reaches_the_page_has_the_trackers_name_alone_and_with_shift() {
+fn every_named_key_that_reaches_the_page_is_its_key_alone_and_with_shift() {
     for (web, alone, with_shift) in NAMED_KEYS {
-        assert_eq!(tracker_key(&plain(web)), Some(alone.to_string()), "{web}");
-        assert_eq!(tracker_key(&shifted(web)), Some(with_shift.to_string()), "Shift and {web}");
+        assert_eq!(key_of(&plain(web)), Some(alone), "{web}");
+        assert_eq!(key_of(&shifted(web)), Some(with_shift), "Shift and {web}");
     }
-    assert_eq!(tracker_key(&plain(SPACE_BAR)), Some(SPACE.to_string()));
+    assert_eq!(key_of(&plain(SPACE_BAR)), Some(Key::Space));
 }
 
 #[test]
-fn every_control_chord_of_the_tracker_has_its_name() {
+fn every_control_letter_is_its_key() {
     let control = UiModifiers { control: true, ..UiModifiers::default() };
-    for (letter, name) in CONTROL_LETTERS {
+    for letter in CONTROL_LETTERS {
+        let name = letter.to_string();
         assert_eq!(
-            tracker_key(&stroke(letter, control)),
-            Some(name.to_string()),
+            key_of(&stroke(&name, control)),
+            Some(Key::Control(letter)),
             "Control and {letter}"
         );
+    }
+}
+
+#[test]
+fn the_type_size_keys_are_taken_with_control_or_command() {
+    let control = UiModifiers { control: true, ..UiModifiers::default() };
+    let command = UiModifiers { command: true, ..UiModifiers::default() };
+    for (web, mark) in TYPE_SIZE_KEYS {
+        assert_eq!(key_of(&stroke(web, control)), Some(Key::Control(mark)), "Control and {web}");
+        assert_eq!(key_of(&stroke(web, command)), Some(Key::Command(mark)), "Command and {web}");
     }
 }
 
@@ -66,16 +80,16 @@ fn every_control_chord_of_the_tracker_has_its_name() {
 fn a_key_not_in_the_list_is_refused_never_guessed() {
     let unlisted = ["F2", "Insert", "ContextMenu", "Dead", "é", "ab"];
     for key in unlisted {
-        assert_eq!(tracker_key(&plain(key)), None, "{key}");
+        assert_eq!(key_of(&plain(key)), None, "{key}");
     }
     let control = UiModifiers { control: true, ..UiModifiers::default() };
     let unbound = "q";
-    assert_eq!(tracker_key(&stroke(unbound, control)), None);
+    assert_eq!(key_of(&stroke(unbound, control)), None);
 }
 
 #[test]
 fn a_command_chord_is_left_to_the_menu_bar() {
     let command = UiModifiers { command: true, ..UiModifiers::default() };
     let open = "o";
-    assert_eq!(tracker_key(&stroke(open, command)), None);
+    assert_eq!(key_of(&stroke(open, command)), None);
 }

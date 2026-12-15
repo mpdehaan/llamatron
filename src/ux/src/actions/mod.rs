@@ -20,6 +20,7 @@ pub mod window;
 #[cfg(test)]
 mod tests;
 
+use llamatron_session::input::key::Key;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::{
@@ -30,7 +31,6 @@ use ts_rs::TS;
 
 use crate::actions::instrument::is_on_instrument_side;
 use crate::actions::sections::has_sections;
-use crate::keys::chords::UiKeyChord;
 use crate::window::page_address::UiPageAddress;
 use crate::window::UiWindow;
 
@@ -115,6 +115,8 @@ pub enum UiActionId {
     RenameScene,
     BackToArrange,
     GlassColor,
+    LargerType,
+    SmallerType,
     HearVoice,
     OpenInstrument,
 }
@@ -219,7 +221,7 @@ impl UiActionOwner {
 
 /// What an action does, given the key it was pressed with, none where it was chosen from the menu bar or pressed as
 /// a button.
-pub type UiActionDoing = fn(&mut UiWindow, Option<&UiKeyChord>);
+pub type UiActionDoing = fn(&mut UiWindow, Option<Key>);
 
 /// Something a person can do: its name, its title, the keys it is pressed with, whether it applies where its owner
 /// is shown, and what it does there, asking the engine for what only the engine can do; none where it is not built
@@ -227,7 +229,9 @@ pub type UiActionDoing = fn(&mut UiWindow, Option<&UiKeyChord>);
 pub struct UiUserAction {
     pub id: UiActionId,
     pub title: &'static str,
-    pub keys: &'static [UiKeyChord],
+    pub keys: &'static [Key],
+    /// The one name its keys are shown by, where they share one, such as 1-6; none where each shows its own.
+    keys_shown: Option<&'static str>,
     applies: fn(&UiWindow) -> UiActionStanding,
     pub does: Option<UiActionDoing>,
     /// Whether its keys reach it where it applies; where they do not, it is done only by its button or menu item.
@@ -236,15 +240,12 @@ pub struct UiUserAction {
 
 impl UiUserAction {
     /// An action that applies wherever its owner is shown and is not built yet; `when` and `doing` say otherwise.
-    pub const fn new(
-        id: UiActionId,
-        title: &'static str,
-        keys: &'static [UiKeyChord],
-    ) -> UiUserAction {
+    pub const fn new(id: UiActionId, title: &'static str, keys: &'static [Key]) -> UiUserAction {
         UiUserAction {
             id,
             title,
             keys,
+            keys_shown: None,
             applies: applies_everywhere,
             does: None,
             keyed: keyed_everywhere,
@@ -261,6 +262,11 @@ impl UiUserAction {
         UiUserAction { keyed, ..self }
     }
 
+    /// The action, its keys shown together by one name.
+    pub const fn shown_as(self, keys_shown: &'static str) -> UiUserAction {
+        UiUserAction { keys_shown: Some(keys_shown), ..self }
+    }
+
     /// The action, doing what `perform` does.
     pub const fn doing(self, perform: UiActionDoing) -> UiUserAction {
         UiUserAction { does: Some(perform), ..self }
@@ -268,15 +274,10 @@ impl UiUserAction {
 
     /// Do the action, pressed with a key or chosen without one, asking the engine for what only it can do; nothing
     /// where it is not built yet.
-    pub fn perform(&self, window: &mut UiWindow, key: Option<&UiKeyChord>) {
+    pub fn perform(&self, window: &mut UiWindow, key: Option<Key>) {
         if let Some(does) = self.does {
             does(window, key);
         }
-    }
-
-    /// The action's key by the tracker's name for it, none where it has no such key.
-    pub fn chord(&self, key: &str) -> Option<&'static UiKeyChord> {
-        self.keys.iter().find(|chord| chord.name == key)
     }
 
     /// Every action, in the order a key is matched.
@@ -285,15 +286,18 @@ impl UiUserAction {
         UiActionOwner::ALL.into_iter().flat_map(UiActionOwner::actions)
     }
 
-    /// Whether a key, by the tracker's name, presses the action.
-    pub fn is_pressed_by(&self, key: &str) -> bool {
-        self.chord(key).is_some()
+    /// Whether a key presses the action.
+    pub fn is_pressed_by(&self, key: Key) -> bool {
+        self.keys.contains(&key)
     }
 
-    /// The action's keys as the tracker shows them, a name shared by several keys (such as 1-8) once; none where it
-    /// has no key.
+    /// The action's keys as a person reads them, a name shared by several keys (such as 1-6) once; none where it has no
+    /// key that shows.
     pub fn shown_keys(&self) -> Option<String> {
-        let mut shown: Vec<&str> = self.keys.iter().map(|chord| chord.shown).collect();
+        if let Some(shown) = self.keys_shown {
+            return Some(shown.to_string());
+        }
+        let mut shown: Vec<String> = self.keys.iter().filter_map(|key| key.shown()).collect();
         shown.dedup();
         (!shown.is_empty()).then(|| shown.join(MSG_WINDOW_KEYS_JOINED))
     }
@@ -351,13 +355,13 @@ pub fn taking_keys_from(
         owned.filter(|(_, action)| (action.applies)(window) == UiActionStanding::Applies).collect();
     applying.retain(|(_, action)| (action.keyed)(window));
     applying.sort_by_key(|(owner, _)| *owner == UiActionOwner::Window);
-    let pages_keys: Vec<&str> = applying
+    let pages_keys: Vec<Key> = applying
         .iter()
         .filter(|(owner, _)| *owner != UiActionOwner::Window)
-        .flat_map(|(_, action)| action.keys.iter().map(|chord| chord.name))
+        .flat_map(|(_, action)| action.keys.iter().copied())
         .collect();
     let is_taken =
-        move |action: &UiUserAction| pages_keys.iter().any(|key| action.is_pressed_by(key));
+        move |action: &UiUserAction| pages_keys.iter().any(|key| action.is_pressed_by(*key));
     let free = applying
         .into_iter()
         .filter(move |(owner, action)| *owner != UiActionOwner::Window || !is_taken(action));
@@ -383,7 +387,7 @@ pub fn screens_keys(window: &UiWindow) -> Vec<&'static UiUserAction> {
     });
     for (_, action) in elsewhere {
         let is_taken =
-            listed.iter().any(|each| action.keys.iter().any(|key| each.is_pressed_by(key.name)));
+            listed.iter().any(|each| action.keys.iter().any(|key| each.is_pressed_by(*key)));
         if !is_taken {
             listed.push(action);
         }
@@ -391,8 +395,8 @@ pub fn screens_keys(window: &UiWindow) -> Vec<&'static UiUserAction> {
     listed
 }
 
-/// The action a key, by the tracker's name, does here: the first the keys reach that it presses and that applies.
-pub fn action_for(window: &UiWindow, key: &str) -> Option<&'static UiUserAction> {
+/// The action a key does here: the first the keys reach that it presses and that applies.
+pub fn action_for(window: &UiWindow, key: Key) -> Option<&'static UiUserAction> {
     taking_keys(window).find(|action| action.is_pressed_by(key))
 }
 

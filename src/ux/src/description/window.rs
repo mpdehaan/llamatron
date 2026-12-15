@@ -30,5 +30,8 @@ pub struct UiWindowDescription {
     pub subwindow: Option<UiSubwindowDescription>,
     pub status: Option<UiStatus>,
     pub system_items_taken: Vec<UiActionId>,
+    /// The keys, by the web engine's names, that the window takes with Control or Command held wherever a text box
+    /// has the caret; the menu bar takes every other Command chord.
+    pub chord_keys: Vec<String>,
     pub boot: Option<UiBootDescription>,
 }

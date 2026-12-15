@@ -3,14 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The page's one listener for keys, one for pointers and one for text typed. Each input goes to Rust as it is,
 // naming the target or the action found on the element; nothing here decides what an input means. A scroll arrow and
-// a chevron of tabs or of columns alone stay on the page, since how far an area is scrolled is the page's, as do
-// Control or Command with + and -, which make the page's glass's type a size larger or smaller. A button on a target,
-// such as a switch's square, is pressed once the click has put the cursor on its target. A click
+// a chevron of tabs or of columns alone stay on the page, since how far an area is scrolled is the page's. A button on
+// a target, such as a switch's square, is pressed once the click has put the cursor on its target. A click
 // anywhere in the page or the sidebar gives that region the keys: Rust gives them on a target, and the region is sent
 // first anywhere else (a button, the filter box, a blank place) but on a scroll arrow or chevron (1245). The web
-// engine's own handling of a key is stopped (moving focus, scrolling, going back), except a Command chord's, which the menu bar
-// acts on only when the page lets it go, and a key typed into a text box, which the box keeps; a click elsewhere
-// leaves the box. The system's Edit items Cut, Copy and Paste reach the page as the web engine's clipboard events: a
+// engine's own handling of a key is stopped (moving focus, scrolling, going back), except a Command chord's, which the
+// menu bar acts on only when the page lets it go, and a key typed into a text box, which the box keeps, but for the keys
+// Rust says it takes with Control or Command wherever the caret is; a click elsewhere leaves the box. The system's Edit items Cut, Copy and Paste reach the page as the web engine's clipboard events: a
 // text box keeps them, and anywhere else each goes to Rust as llamatron's action of the same name, not greyed only
 // where Rust says that action applies. The system's Delete raises no event outside a text box. The pointer moving off
 // both a dropdown marked to close so and the thing it opened from, the gap between them counted as on them, sends the
@@ -82,30 +81,18 @@ const OPEN_DIALOG = '.subwindow';
  * the dialog's answers, which the arrows and ENTER then choose. */
 const AREA_LEAVING_KEY = 'Tab';
 
-/** The sizes of the page's glass's type, as shares of the size its tokens declare, that Control or Command with + and -
- * step through; it starts one step above that size. */
-const GLASS_SCALES = [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6];
-let glassScale = GLASS_SCALES.indexOf(1.1);
-const LARGER_KEYS = ['=', '+'];
-const SMALLER_KEYS = ['-', '_'];
-const GLASS_SCALE = '--page-glass-scale';
+/** The keys Rust takes with Control or Command held wherever the caret is, as its last description said; the menu bar
+ * takes every other Command chord. */
+let chordKeys: string[] = [];
 
-function showGlassScale(): void {
-  document.documentElement.style.setProperty(GLASS_SCALE, String(GLASS_SCALES[glassScale]));
-}
-
-/** Control or Command with + or -: the page's glass's type a size larger or smaller; false for any other key. */
-function scaleGlass(event: KeyboardEvent): boolean {
-  const by = LARGER_KEYS.includes(event.key) ? 1 : SMALLER_KEYS.includes(event.key) ? -1 : 0;
-  if (by === 0 || !(event.ctrlKey || event.metaKey)) return false;
-  glassScale = Math.min(GLASS_SCALES.length - 1, Math.max(0, glassScale + by));
-  showGlassScale();
-  return true;
+export function takeChordKeys(taken: string[]): void {
+  chordKeys = taken;
 }
 
 function onKey(event: KeyboardEvent): void {
-  if (scaleGlass(event)) {
+  if ((event.ctrlKey || event.metaKey) && chordKeys.includes(event.key)) {
     event.preventDefault();
+    send({ kind: 'Key', key: event.key, modifiers: modifiers(event), is_held: event.repeat });
     return;
   }
   const isArea = event.target instanceof HTMLTextAreaElement;
@@ -283,7 +270,6 @@ function onTyped(event: Event): void {
 }
 
 export function listenForInputs(): void {
-  showGlassScale();
   window.addEventListener('keydown', onKey, { capture: true });
   window.addEventListener('input', onTyped);
   window.addEventListener('pointerdown', onPointerDown);

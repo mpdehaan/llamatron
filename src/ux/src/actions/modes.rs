@@ -6,10 +6,10 @@
 //! staying where they are; and, on the icons, ENTER or Space chooses the icon under their cursor. A digit choosing a
 //! mode is the window's own (`window`), as it works from the page too.
 
+use llamatron_session::input::key::Key;
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::actions::{present_if, UiActionId, UiUserAction};
-use crate::keys::chords::UiKeyChord;
 use crate::window::UiWindow;
 
 /// Step back one mode, or on one.
@@ -17,20 +17,12 @@ const BACK_ONE: isize = -1;
 const ON_ONE: isize = 1;
 
 pub static ACTIONS: [UiUserAction; 3] = [
-    UiUserAction::new(
-        UiActionId::ChooseIcon,
-        ActionTitle::CHOOSE,
-        &[UiKeyChord::ENTER, UiKeyChord::SPACE],
-    )
-    .when(|window| present_if(window.is_on_mode_icons()))
-    .doing(|window, _| window.choose_icon(window.mode_cursor())),
-    UiUserAction::new(
-        UiActionId::PreviousMode,
-        ActionTitle::PREVIOUS_MODE,
-        &[UiKeyChord::LEFT_BRACKET],
-    )
-    .doing(|window, _| step_mode(window, BACK_ONE)),
-    UiUserAction::new(UiActionId::NextMode, ActionTitle::NEXT_MODE, &[UiKeyChord::RIGHT_BRACKET])
+    UiUserAction::new(UiActionId::ChooseIcon, ActionTitle::CHOOSE, &[Key::Enter, Key::Space])
+        .when(|window| present_if(window.is_on_mode_icons()))
+        .doing(|window, _| window.choose_icon(window.mode_cursor())),
+    UiUserAction::new(UiActionId::PreviousMode, ActionTitle::PREVIOUS_MODE, &[Key::Character('[')])
+        .doing(|window, _| step_mode(window, BACK_ONE)),
+    UiUserAction::new(UiActionId::NextMode, ActionTitle::NEXT_MODE, &[Key::Character(']')])
         .doing(|window, _| step_mode(window, ON_ONE)),
 ];
 

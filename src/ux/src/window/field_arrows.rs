@@ -10,8 +10,9 @@
 //! fields, Left and Right go along the row to the next field, and Up and Down to the nearest row with a field in the same
 //! column.
 
+use llamatron_session::input::key::Key;
+
 use crate::description::details::{UiColumnDescription, UiDetailsDescription, UiFieldTable};
-use crate::keys::constants::{DOWN, LEFT, RIGHT, UP};
 use crate::window::constants::CELLS_UNIT;
 use crate::window::cursor_place::UiFieldName;
 
@@ -90,16 +91,16 @@ fn field_boxes(details: &UiDetailsDescription) -> Vec<UiFieldBox> {
 pub fn field_toward(
     details: &UiDetailsDescription,
     name: &UiFieldName,
-    key: &str,
+    key: Key,
 ) -> Option<UiFieldName> {
     if let Some(table) = details.table.as_ref().filter(|table| table.has(name)) {
         return table_toward(table, name, key);
     }
     let boxes = field_boxes(details);
     let from = boxes.iter().find(|each| each.name == *name)?;
-    let is_down = key == DOWN;
+    let is_down = key == Key::Down;
     let reached = match key {
-        UP | DOWN => {
+        Key::Up | Key::Down => {
             let row = if is_down { from.row.checked_add(1) } else { from.row.checked_sub(1) };
             let in_column = boxes.iter().find(|each| {
                 each.band == from.band && each.column == from.column && Some(each.row) == row
@@ -120,8 +121,8 @@ pub fn field_toward(
             };
             in_column.or_else(nearest)
         }
-        LEFT | RIGHT => {
-            let is_right = key == RIGHT;
+        Key::Left | Key::Right => {
+            let is_right = key == Key::Right;
             let on_line = boxes.iter().filter(|each| {
                 each.line == from.line
                     && if is_right { each.left >= from.right } else { each.right <= from.left }
@@ -150,7 +151,7 @@ fn beside_in_band(
 }
 
 /// The field of a table an arrow moves the cursor to from a named field of it; none at the table's edge that way.
-fn table_toward(table: &UiFieldTable, name: &UiFieldName, key: &str) -> Option<UiFieldName> {
+fn table_toward(table: &UiFieldTable, name: &UiFieldName, key: Key) -> Option<UiFieldName> {
     let heading = |column: usize| table.columns.get(column).map(|each| each.title.clone());
     let named = |row: usize, column: usize| {
         let field = table.rows.get(row)?.cells.get(column)?.as_ref()?;
@@ -162,10 +163,10 @@ fn table_toward(table: &UiFieldTable, name: &UiFieldName, key: &str) -> Option<U
         Some((row, column))
     })?;
     match key {
-        UP => (0..row).rev().find_map(|above| named(above, column)),
-        DOWN => (row + 1..table.rows.len()).find_map(|below| named(below, column)),
-        LEFT => (0..column).rev().find_map(|before| named(row, before)),
-        RIGHT => (column + 1..table.columns.len()).find_map(|after| named(row, after)),
+        Key::Up => (0..row).rev().find_map(|above| named(above, column)),
+        Key::Down => (row + 1..table.rows.len()).find_map(|below| named(below, column)),
+        Key::Left => (0..column).rev().find_map(|before| named(row, before)),
+        Key::Right => (column + 1..table.columns.len()).find_map(|after| named(row, after)),
         _ => None,
     }
 }

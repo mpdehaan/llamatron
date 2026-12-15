@@ -44,6 +44,11 @@ pub(crate) const RENAME: &str = "n";
 /// The keys that open the Chord dialog and the Keyswitch dialog on a pattern's Roll.
 pub(crate) const CHORD_KEY: &str = "h";
 pub(crate) const KEYSWITCH_KEY: &str = "k";
+/// The keys of Jump, and of Arrange's Insert, Copy and Paste, by the web engine's names.
+pub(crate) const JUMP: &str = "j";
+pub(crate) const INSERT: &str = "i";
+pub(crate) const COPY: &str = "c";
+pub(crate) const PASTE: &str = "v";
 /// The pictures of the Chord dialog, its fly-out and the Keyswitch dialog.
 pub(crate) const CHORD_PICTURE: &str = "chord_dialog";
 pub(crate) const FLYOUT_PICTURE: &str = "chord_dialog_flyout";

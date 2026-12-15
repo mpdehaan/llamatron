@@ -12,13 +12,19 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_session::document::munging::{AnsweredMunge, Munge, MungeAnswer, MungeQuestion};
 use llamatron_session::document::Document;
+use llamatron_session::input::key::Key;
 use llamatron_session::testing::fixtures;
 use llamatron_strings::text::labels::MSG_MUNGE_CHOICES;
 
 use super::*;
-use crate::keys::chords::UiKeyChord;
 use crate::testing::constants::{MUNGED_STEP, MUNGE_NUMBER, SIZED_STEPS, WIZARD_SEED};
-use crate::window::input::{UiKeyStroke, UiModifiers};
+use crate::testing::key_stroke;
+
+/// The keys this file presses, each by what it does here.
+const LOAD_OVER_KEY: Key = Key::Character('o');
+const MUNGE_KEY: Key = Key::Character('m');
+const RECONFIGURE_KEY: Key = Key::Character('r');
+const SIZE_KEY: Key = Key::Character('s');
 
 pub(super) fn wizard_song() -> Document {
     fixtures::wizard_song(fixtures::arena_rock(), WIZARD_SEED)
@@ -51,14 +57,9 @@ pub(super) fn on_pattern(name: &str) -> UiWindow {
     window
 }
 
-pub(super) fn press(window: &mut UiWindow, keys: &[&str]) {
-    for web in keys {
-        let stroke = UiKeyStroke {
-            key: (*web).to_string(),
-            modifiers: UiModifiers::default(),
-            is_held: false,
-        };
-        window.perform(UiUserInput::Key(stroke));
+pub(super) fn press(window: &mut UiWindow, keys: &[Key]) {
+    for key in keys {
+        window.perform(UiUserInput::Key(key_stroke(*key)));
     }
 }
 
@@ -82,9 +83,9 @@ pub(super) fn pick(window: &mut UiWindow, text: &str) -> bool {
         return false;
     };
     while window.picker.as_ref().is_some_and(|picker| picker.cursor < at) {
-        press(window, &["ArrowDown"]);
+        press(window, &[Key::Down]);
     }
-    press(window, &["Enter"]);
+    press(window, &[Key::Enter]);
     true
 }
 
@@ -95,7 +96,7 @@ pub(super) fn type_and_answer(window: &mut UiWindow, text: &str) {
     };
     let target = text_box.target;
     window.perform(UiUserInput::Text(UiTextEntry { target, text: text.to_string() }));
-    press(window, &["Enter"]);
+    press(window, &[Key::Enter]);
 }
 
 /// The answer the walk gives a munge's question: the tests' number, or the first other pattern.
@@ -127,7 +128,7 @@ fn every_munge_from_the_window_leaves_the_set_as_the_sessions_munge_does() {
         let answered = AnsweredMunge { munge, answer: answer.clone() };
         let made = expected.munge(&target, &answered, &mut window.session.random.clone());
         let before = set(&window);
-        press(&mut window, &[UiKeyChord::M.name]);
+        press(&mut window, &[MUNGE_KEY]);
         assert!(pick(&mut window, munge.label()), "{munge:?} is in Munge's list");
         match (&question, &answer) {
             (Ok(MungeQuestion::Number(_)), _) => {
@@ -161,10 +162,10 @@ fn s_sizes_a_pattern_asking_before_cutting_steps_that_hold_anything() {
     let name = melodic_pattern(&wizard_song());
     let mut window = on_pattern(&name);
     let before = set(&window);
-    press(&mut window, &[UiKeyChord::S.name]);
+    press(&mut window, &[SIZE_KEY]);
     type_and_answer(&mut window, &SIZED_STEPS.to_string());
     if window.has_answer() {
-        press(&mut window, &["Enter"]);
+        press(&mut window, &[Key::Enter]);
     }
     let steps =
         window.session.document.setlist().pattern(&name).map(|pattern| pattern.step_count());
@@ -180,7 +181,7 @@ fn r_reconfigures_the_direction_a_pattern_plays_its_steps() {
     let mut window = on_pattern(&name);
     let before = set(&window);
     let direction = StepDirection::ALL[StepDirection::ALL.len() - 1];
-    press(&mut window, &[UiKeyChord::R.name]);
+    press(&mut window, &[RECONFIGURE_KEY]);
     let label = llamatron_session::document::whole_pattern::Reconfiguration::Direction.label();
     assert!(pick(&mut window, label));
     assert!(pick(&mut window, &llamatron_strings::spoken::as_words(direction.word())));
@@ -200,10 +201,10 @@ fn o_loads_another_pattern_of_its_kind_over_the_pattern() {
     let other = others.first().cloned().expect("another pattern of its kind");
     let mut window = on_pattern(&name);
     let before = set(&window);
-    press(&mut window, &[UiKeyChord::O.name]);
+    press(&mut window, &[LOAD_OVER_KEY]);
     assert!(pick(&mut window, &other));
     if window.has_answer() {
-        press(&mut window, &["Enter"]);
+        press(&mut window, &[Key::Enter]);
     }
     let setlist = window.session.document.setlist();
     let kind = |pattern: &str| setlist.pattern(pattern).map(|found| found.get(&TRACK_TYPE));

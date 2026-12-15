@@ -21,6 +21,7 @@ use crate::chord_dialog::ChordList;
 use crate::document::settings::shown_octave;
 use crate::document::typed::{typed_length, WholeRange};
 use crate::document::Document;
+use crate::input::key::Key;
 use crate::music::keyswitches::slot_of_row;
 use crate::music::patterns::value;
 use crate::music::scale_types::SCALE_TYPES_IN_ORDER;
@@ -62,8 +63,15 @@ pub enum RowAct {
 /// An act on a row, with the key that made it (a drum note's letter, a digit) and the digits typed on the row before.
 pub struct RowInput<'a> {
     pub act: RowAct,
-    pub key: &'a str,
+    pub key: Key,
     pub typed: &'a str,
+}
+
+impl RowInput<'_> {
+    /// The letter or digit the key types, as text; empty for a key that types none.
+    fn typed_character(&self) -> String {
+        self.key.character().map(String::from).unwrap_or_default()
+    }
 }
 
 /// What an act does to the cursor's step: the rows written, whether its sound is cleared, a statement written, the
@@ -230,7 +238,7 @@ impl RowKeys<'_> {
         match (RowKind::of(row), press.act) {
             (_, RowAct::Less) => self.nudge(row, step, -1),
             (_, RowAct::More) => self.nudge(row, step, 1),
-            (RowKind::Degree, RowAct::Note) => self.drum_note(step, press.key),
+            (RowKind::Degree, RowAct::Note) => self.drum_note(step, &press.typed_character()),
             (RowKind::Degree, RowAct::PlaceNote) => self.drum_note(step, DRUM_GRAB_NOTE),
             (RowKind::Degree, RowAct::Digit) => self.type_degree(step, press),
             (RowKind::Degree, RowAct::ToggleNote) => self.toggle_note(step),
@@ -272,7 +280,7 @@ impl RowKeys<'_> {
 
     fn type_degree(&self, step: usize, press: &RowInput<'_>) -> RowEdit {
         let limit = self.rows.degree_limit() as i64;
-        let digits = typed_number(press.typed, press.key, MIN_DEGREE, limit);
+        let digits = typed_number(press.typed, &press.typed_character(), MIN_DEGREE, limit);
         write_typed(digits, |number| {
             self.with_note(step, RowEdit::write(PatternRowWords::DEGREE, Some(Data::whole(number))))
         })
@@ -295,7 +303,8 @@ impl RowKeys<'_> {
     fn type_octave(&self, press: &RowInput<'_>) -> RowEdit {
         let (lowest, highest) = Self::octave_range();
         let shown = |octave| shown_octave(self.rows.setlist(), octave);
-        let digits = typed_number(press.typed, press.key, shown(lowest), shown(highest));
+        let digits =
+            typed_number(press.typed, &press.typed_character(), shown(lowest), shown(highest));
         write_typed(digits, |number| {
             let stored = number - shown(0);
             RowEdit::write(PatternRowWords::OCTAVE, Some(Data::whole(stored)))
@@ -521,7 +530,7 @@ fn chord_prompt(row: &str) -> RowEdit {
 
 fn type_number(row: &str, press: &RowInput<'_>) -> RowEdit {
     let (lowest, highest) = number_range(row);
-    let digits = typed_number(press.typed, press.key, lowest, highest);
+    let digits = typed_number(press.typed, &press.typed_character(), lowest, highest);
     write_typed(digits, |number| RowEdit::write(row, Some(Data::whole(number))))
 }
 

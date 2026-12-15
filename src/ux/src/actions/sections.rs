@@ -5,18 +5,18 @@
 //! keys (Space and ENTER): the section the cursor is on opens, or closes. It takes Space over the window's Play on a
 //! section's row, as the tracker's pages do.
 
+use llamatron_session::input::key::Key;
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::actions::{applies_if, UiActionId, UiUserAction};
 use crate::description::page::UiPageDescription;
-use crate::keys::chords::UiKeyChord;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::UiWindow;
 
 pub static ACTIONS: [UiUserAction; 1] = [UiUserAction::new(
     UiActionId::OpenOrCloseSection,
     ActionTitle::OPEN_OR_CLOSE_SECTION,
-    &[UiKeyChord::SPACE, UiKeyChord::ENTER],
+    &[Key::Space, Key::Enter],
 )
 .when(|window| {
     let place = window.describe_page().cursor_place();

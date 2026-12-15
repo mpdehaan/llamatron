@@ -9,11 +9,11 @@
 use llamatron_session::document::Document;
 use llamatron_session::drawing::text::{cell_width, Text};
 use llamatron_session::drawing::{fit, Styles};
+use llamatron_session::input::key::Key;
 use llamatron_session::keyswitch_dialog::KeyswitchPicker;
 use llamatron_strings::labels::ColumnHeadings;
 
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::keys::constants::{DOWN, ENTER, SPACE, UP};
 use crate::subwindows::confirmation::UiAnswer;
 use crate::subwindows::step_dialog::{drawing_dialog, UiDrawnCursor};
 use crate::window::input::UiGridCell;
@@ -76,14 +76,16 @@ impl UiKeyswitchDialog {
     }
 
     /// A key: Up and Down move the cursor, Space flips its slot, a digit flips that slot; YES for ENTER.
-    pub fn press(&mut self, key: &str) -> Option<UiAnswer> {
+    pub fn press(&mut self, key: Key) -> Option<UiAnswer> {
         match key {
-            UP => self.picker.move_cursor(-1),
-            DOWN => self.picker.move_cursor(1),
-            SPACE => self.picker.toggle_slot(self.picker.cursor()),
-            ENTER => return Some(UiAnswer::Yes),
+            Key::Up => self.picker.move_cursor(-1),
+            Key::Down => self.picker.move_cursor(1),
+            Key::Space => self.picker.toggle_slot(self.picker.cursor()),
+            Key::Enter => return Some(UiAnswer::Yes),
             _ => {
-                if let Ok(slot) = key.parse::<usize>() {
+                if let Some(slot) =
+                    key.character().and_then(|digit| digit.to_string().parse::<usize>().ok())
+                {
                     self.picker.toggle_slot(slot);
                 }
             }

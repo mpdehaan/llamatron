@@ -7,6 +7,7 @@
 use llamatron_model::objects::choices::time_lengths::LONGEST_BARS;
 use llamatron_model::objects::generators::{accompaniment, musician, timing};
 use llamatron_model::objects::track_type::TrackType;
+use llamatron_session::input::key::Key;
 use llamatron_strings::labels::{
     MSG_NO_DRAWS_CONFIGURED, MSG_OVER_SHAPE_PART, MSG_RESET_DRAWS_TAB, MSG_SHAPES_TAB,
 };
@@ -22,7 +23,6 @@ use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::UiModeId;
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::keys::constants::{DOWN, ENTER, ESCAPE, LEFT, PAGEDOWN, PAGEUP, RIGHT, UP};
 use crate::testing::constants::{SET_PAGE, TEST_SCENE, TEST_TRACK};
 use crate::testing::{field_place, press_on, UiDescriptionReader};
 use crate::window::cursor_place::UiCursorPlace;
@@ -32,7 +32,7 @@ use crate::window::targets::UiTargetTable;
 use crate::window::UiWindow;
 
 /// Press a key until the cursor stops moving, and say where it stopped.
-fn press_to_edge(reader: &mut UiDescriptionReader, key: &str) -> Option<UiCursorPlace> {
+fn press_to_edge(reader: &mut UiDescriptionReader, key: Key) -> Option<UiCursorPlace> {
     loop {
         let before = reader.cursor();
         reader.step(key);
@@ -45,44 +45,44 @@ fn press_to_edge(reader: &mut UiDescriptionReader, key: &str) -> Option<UiCursor
 #[test]
 fn the_arrows_move_over_arranges_headers_and_cells_and_stop_at_every_edge() {
     let mut reader = UiDescriptionReader::new();
-    press_to_edge(&mut reader, LEFT);
+    press_to_edge(&mut reader, Key::Left);
     let (first_scene, first_track) = ("intro", "chords");
     assert_eq!(
-        press_to_edge(&mut reader, UP),
+        press_to_edge(&mut reader, Key::Up),
         Some(UiCursorPlace::Corner),
         "the gear tops the scenes"
     );
-    reader.press(DOWN);
+    reader.press(Key::Down);
     assert_eq!(reader.cursor(), Some(UiCursorPlace::SceneHeader(first_scene.to_string())));
-    reader.press(RIGHT);
+    reader.press(Key::Right);
     let first_header = Some(UiCursorPlace::TrackHeader(first_track.to_string()));
-    assert_eq!(press_to_edge(&mut reader, UP), first_header);
-    assert_eq!(press_to_edge(&mut reader, LEFT), Some(UiCursorPlace::Corner));
+    assert_eq!(press_to_edge(&mut reader, Key::Up), first_header);
+    assert_eq!(press_to_edge(&mut reader, Key::Left), Some(UiCursorPlace::Corner));
     let drums_plus = Some(UiCursorPlace::AddTrack { is_drums: true });
-    assert_eq!(press_to_edge(&mut reader, RIGHT), drums_plus);
-    assert_eq!(press_to_edge(&mut reader, DOWN), drums_plus);
+    assert_eq!(press_to_edge(&mut reader, Key::Right), drums_plus);
+    assert_eq!(press_to_edge(&mut reader, Key::Down), drums_plus);
     let last_track = "drums";
-    reader.press(LEFT);
+    reader.press(Key::Left);
     assert_eq!(reader.cursor(), Some(UiCursorPlace::TrackHeader(last_track.to_string())));
     let last_scene = "ending";
     let corner_cell =
         UiCursorPlace::Clip { track: last_track.to_string(), scene: last_scene.to_string() };
-    assert_eq!(press_to_edge(&mut reader, DOWN), Some(corner_cell));
-    press_to_edge(&mut reader, LEFT);
-    assert_eq!(press_to_edge(&mut reader, DOWN), Some(UiCursorPlace::AddScene));
-    assert_eq!(press_to_edge(&mut reader, RIGHT), Some(UiCursorPlace::AddScene));
+    assert_eq!(press_to_edge(&mut reader, Key::Down), Some(corner_cell));
+    press_to_edge(&mut reader, Key::Left);
+    assert_eq!(press_to_edge(&mut reader, Key::Down), Some(UiCursorPlace::AddScene));
+    assert_eq!(press_to_edge(&mut reader, Key::Right), Some(UiCursorPlace::AddScene));
 }
 
 #[test]
 fn the_arrows_stop_on_each_plus_cell_and_enter_or_a_click_there_adds_a_track_or_a_scene() {
     let mut reader = UiDescriptionReader::new();
-    press_to_edge(&mut reader, LEFT);
-    reader.press(RIGHT);
-    press_to_edge(&mut reader, UP);
+    press_to_edge(&mut reader, Key::Left);
+    reader.press(Key::Right);
+    press_to_edge(&mut reader, Key::Up);
     let mut pluses = Vec::new();
     loop {
         let before = reader.cursor();
-        reader.press(RIGHT);
+        reader.press(Key::Right);
         if reader.cursor() == before {
             break;
         }
@@ -94,11 +94,11 @@ fn the_arrows_stop_on_each_plus_cell_and_enter_or_a_click_there_adds_a_track_or_
         [UiCursorPlace::AddTrack { is_drums: false }, UiCursorPlace::AddTrack { is_drums: true }];
     assert_eq!(pluses, both_kinds);
     assert_eq!(reader.cursor(), Some(UiCursorPlace::AddTrack { is_drums: true }), "the last place");
-    reader.press(ENTER);
+    reader.press(Key::Enter);
     let kinds: Vec<String> =
         TrackType::DRUM_KINDS.iter().map(|kind| kind.label().to_string()).collect();
     assert_eq!(reader.subwindow_rows(), kinds, "the drums' + asks a drum or a kit");
-    reader.press(ESCAPE);
+    reader.press(Key::Escape);
     let scenes = |reader: &UiDescriptionReader| match reader.page() {
         Some(UiPageDescription::Arrange(arrange)) => arrange.scenes.len(),
         _ => 0,
@@ -129,8 +129,8 @@ fn a_second_click_is_let_be_only_right_after_a_first_that_acted() {
     assert_eq!(tracks(&reader), before + 1, "two clicks on a + add one track");
     assert!(matches!(reader.page(), Some(UiPageDescription::Arrange(_))), "the second is let be");
     let added = reader.cursor();
-    reader.press(DOWN);
-    reader.press(UP);
+    reader.press(Key::Down);
+    reader.press(Key::Up);
     assert_eq!(reader.cursor(), added);
     double(&mut reader);
     assert!(reader.details().is_some(), "a later double click opens what stands there");
@@ -146,12 +146,12 @@ fn enter_or_a_double_click_on_a_clip_opens_its_page_and_on_an_empty_cell_asks_it
     assert!(matches!(reader.page(), Some(UiPageDescription::Arrange(_))));
     let asked = matches!(reader.subwindow(), Some(UiSubwindowDescription::Open { title, .. }) if title == MSG_PATTERN_FOR_CLIP_TITLE);
     assert!(asked, "{:?}", reader.subwindow());
-    reader.press(ESCAPE);
+    reader.press(Key::Escape);
     assert!(reader.click_cell(bass, intro, UiClickCount::Single));
-    reader.press(ENTER);
+    reader.press(Key::Enter);
     let caption = reader.details().map(|details| details.stripe.caption.clone());
     assert_eq!(caption.as_deref(), Some("EDITING CLIP: (intro, bass)"));
-    reader.press(ESCAPE);
+    reader.press(Key::Escape);
     assert!(reader.click_cell(bass, intro, UiClickCount::Double));
     assert!(reader.details().is_some());
 }
@@ -201,11 +201,11 @@ fn a_tracks_page_opens_on_its_first_tab_whose_right_arrow_shows_the_next_and_dow
         reader.details().map(|details| details.tabs.clone()).unwrap_or_default()
     };
     let second = tabs(&reader).get(1).map(|tab| tab.title.clone()).expect("a track has tabs");
-    reader.press(RIGHT);
+    reader.press(Key::Right);
     assert_eq!(reader.cursor(), Some(UiCursorPlace::Tab(second.clone())));
     let chosen = reader.details().and_then(|details| details.chosen_tab().cloned());
     assert_eq!(chosen.map(|tab| tab.title), Some(second));
-    reader.press(DOWN);
+    reader.press(Key::Down);
     assert!(matches!(reader.cursor(), Some(UiCursorPlace::Field(_))), "{:?}", reader.cursor());
 }
 
@@ -234,7 +234,7 @@ fn every_track_scene_and_clip_of_arrange_opens_its_own_page_showing_its_name() {
         };
         assert!(is_clicked, "{address:?}");
         problems.extend(page_problems(&reader, &address));
-        reader.press(ESCAPE);
+        reader.press(Key::Escape);
     }
     assert!(problems.is_empty(), "{problems:#?}");
 }
@@ -258,9 +258,9 @@ fn every_row_of_every_sidebar_mode_opens_its_page_on_enter_on_its_first_field() 
         for row in &shown {
             let address = UiPageAddress::Item { mode, name: row.name().to_string() };
             reader.click(row.name(), UiClickCount::Single);
-            reader.press(ENTER);
+            reader.press(Key::Enter);
             problems.extend(page_problems(&reader, &address));
-            reader.press(ESCAPE);
+            reader.press(Key::Escape);
             reader.click_mode(&title);
         }
     }
@@ -274,7 +274,7 @@ fn opening_a_page_already_open_adds_no_page_to_the_trail() {
     assert!(reader.click_mode("Patterns"));
     assert!(reader.click(pattern, UiClickCount::Double));
     assert!(reader.click(pattern, UiClickCount::Double), "the same pattern, opened again");
-    reader.press(ESCAPE);
+    reader.press(Key::Escape);
     assert!(
         matches!(reader.page(), Some(UiPageDescription::Arrange(_))),
         "one Escape reaches Arrange"
@@ -301,8 +301,8 @@ fn the_pattern_group_starts_on_all_and_its_picker_lists_all_and_ungrouped_then_t
         reader.sidebar().and_then(|sidebar| Some(sidebar.list.rows.first()?.name().to_string()));
     assert_eq!(first_row.as_deref(), Some(first_of_chords));
     assert!(reader.click_group());
-    reader.press(DOWN);
-    reader.press(ENTER);
+    reader.press(Key::Down);
+    reader.press(Key::Enter);
     let chords_at = picked.iter().position(|name| name == chords);
     let after_chords = chords_at.and_then(|at| picked.get(at + 1));
     assert_eq!(group(&reader).as_ref(), after_chords);
@@ -317,25 +317,25 @@ fn up_and_down_move_from_the_row_of_tabs_into_the_fields_and_down_a_column_to_it
     let mut reader = UiDescriptionReader::new();
     reader.click(TEST_TRACK, UiClickCount::Double);
     assert_eq!(reader.cursor(), Some(UiCursorPlace::Tab("Track Settings".to_string())));
-    reader.press(DOWN);
+    reader.press(Key::Down);
     assert_eq!(reader.cursor(), Some(field_place(None, "Name")));
-    reader.press(DOWN);
+    reader.press(Key::Down);
     assert_eq!(reader.cursor(), Some(field_place(Some("Routing"), "Kind")));
-    assert_eq!(press_to_edge(&mut reader, DOWN), Some(field_place(Some("Routing"), "Groove")));
+    assert_eq!(press_to_edge(&mut reader, Key::Down), Some(field_place(Some("Routing"), "Groove")));
 }
 
 #[test]
 fn page_down_and_a_click_on_a_tab_show_that_tab() {
     let mut reader = UiDescriptionReader::new();
     reader.click(TEST_TRACK, UiClickCount::Double);
-    reader.press(PAGEDOWN);
+    reader.press(Key::PageDown);
     assert_eq!(reader.chosen_tab(), Some("MIDI CCs"));
-    reader.press(PAGEUP);
-    reader.press(PAGEUP);
+    reader.press(Key::PageUp);
+    reader.press(Key::PageUp);
     assert_eq!(reader.chosen_tab(), Some("Track Settings"));
     reader.click("Musician", UiClickCount::Single);
     assert_eq!(reader.chosen_tab(), Some("Musician"));
-    press_to_edge(&mut reader, PAGEDOWN);
+    press_to_edge(&mut reader, Key::PageDown);
     assert_eq!(reader.chosen_tab(), Some("More Generators"));
 }
 
@@ -343,11 +343,11 @@ fn page_down_and_a_click_on_a_tab_show_that_tab() {
 fn the_arrows_move_along_the_tabs_choosing_each_while_the_tabs_have_the_cursor() {
     let mut reader = UiDescriptionReader::new();
     reader.click(TEST_TRACK, UiClickCount::Double);
-    reader.press(RIGHT);
+    reader.press(Key::Right);
     assert_eq!(reader.chosen_tab(), Some("MIDI CCs"));
     assert_eq!(reader.cursor(), Some(UiCursorPlace::Tab("MIDI CCs".to_string())));
-    reader.press(LEFT);
-    reader.press(LEFT);
+    reader.press(Key::Left);
+    reader.press(Key::Left);
     assert_eq!(reader.chosen_tab(), Some("Track Settings"));
     reader.click("Instrument", UiClickCount::Single);
     assert_eq!(reader.chosen_tab(), Some("Instrument Settings"));
@@ -361,13 +361,13 @@ fn up_from_the_top_of_a_column_goes_to_the_field_standing_above_it_across_bands(
     reader.click(TEST_TRACK, UiClickCount::Double);
     let up_from = |reader: &mut UiDescriptionReader, heading: &str, label: &str| {
         reader.click_place(&field_place(Some(heading), label), UiClickCount::Single);
-        reader.press(UP);
+        reader.press(Key::Up);
         reader.cursor()
     };
     assert_eq!(up_from(&mut reader, "Notes", "Transpose"), Some(field_place(None, "Name")));
     reader.click("Instrument", UiClickCount::Single);
     assert_eq!(up_from(&mut reader, "SYNTH", "Mixer No."), Some(field_place(None, "Engine")));
-    reader.press(UP);
+    reader.press(Key::Up);
     let tab = UiCursorPlace::Tab("Instrument Settings".to_string());
     assert_eq!(reader.cursor(), Some(tab), "Up from the top field reaches the row of tabs");
 }
@@ -413,10 +413,10 @@ fn a_clips_patterns_are_a_tab_of_their_own_beside_settings_and_open_on_enter() {
     assert_eq!(tabs.get(1).map(String::as_str), Some("Settings"));
     assert_eq!(reader.chosen_tab(), Some("Patterns"));
     assert_eq!(reader.cursor(), Some(UiCursorPlace::Tab("Patterns".to_string())));
-    reader.press(DOWN);
+    reader.press(Key::Down);
     let first_pattern = "stabs";
     assert_eq!(reader.cursor(), Some(UiCursorPlace::Row(first_pattern.to_string())));
-    reader.press(ENTER);
+    reader.press(Key::Enter);
     assert_eq!(
         reader.details().map(|details| details.stripe.caption.as_str()),
         Some("EDITING PATTERN: stabs")
@@ -430,7 +430,7 @@ fn a_click_and_the_arrows_move_the_sidebars_cursor() {
     assert_eq!(reader.sidebar_cursor(), None, "no row is chosen before a click or an arrow");
     assert!(reader.click(second, UiClickCount::Single));
     assert_eq!(reader.sidebar_cursor(), Some(UiCursorPlace::Row(second.to_string())));
-    reader.press(UP);
+    reader.press(Key::Up);
     assert_eq!(reader.sidebar_cursor(), Some(UiCursorPlace::Row(first.to_string())));
 }
 
@@ -446,7 +446,7 @@ fn any_key_on_the_stress_table_changes_every_cell() {
     let before = cells(&reader);
     let all_cells = 1300;
     assert_eq!(before.len(), all_cells);
-    reader.press(DOWN);
+    reader.press(Key::Down);
     let after = cells(&reader);
     assert!(before.iter().zip(&after).all(|(was, now)| was != now));
 }
@@ -464,7 +464,7 @@ fn a_generators_settings_edited_on_a_page_of_their_own_show_what_the_text_ui_sho
     assert!(reader.click(timing::MSG_TAB_LABEL, UiClickCount::Single));
     assert_eq!(reader.value(timing::MSG_RUSH_STEPS_LABEL), Some(MSG_CONFIGURE_STEPS));
     assert!(reader.move_to(timing::MSG_RUSH_STEPS_LABEL));
-    reader.press(ENTER);
+    reader.press(Key::Enter);
     let not_built =
         named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, timing::MSG_RUSH_STEPS_LABEL.into())]);
     assert_eq!(reader.status().map(|status| status.text.clone()), Some(not_built));

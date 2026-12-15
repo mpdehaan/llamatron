@@ -6,18 +6,18 @@
 //! and the Patterns mode's Group, with the tracker's key, on a pattern's row, which also takes a pattern out of its
 //! group. The lists stand sorted by name always, so no list has a Sort.
 
+use llamatron_session::input::key::Key;
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::actions::{applies_if, present_if, UiActionId, UiActionStanding, UiUserAction};
 use crate::description::sidebar::UiModeId;
-use crate::keys::chords::UiKeyChord;
 use crate::window::UiWindow;
 
 pub static ACTIONS: [UiUserAction; 2] = [
-    UiUserAction::new(UiActionId::Add, ActionTitle::ADD, &[UiKeyChord::A])
+    UiUserAction::new(UiActionId::Add, ActionTitle::ADD, &[Key::Character('a')])
         .when(in_added_to)
         .doing(|window, _| window.add_to_list()),
-    UiUserAction::new(UiActionId::Group, ActionTitle::GROUP, &[UiKeyChord::G])
+    UiUserAction::new(UiActionId::Group, ActionTitle::GROUP, &[Key::Character('g')])
         .when(on_pattern)
         .doing(|window, _| window.group_row()),
 ];

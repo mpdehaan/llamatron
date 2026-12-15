@@ -8,7 +8,7 @@
 use llamatron_ux::description::sidebar::MODES_A_ROW;
 use serde::Deserialize;
 
-use crate::details::JUMP;
+use crate::constants::JUMP;
 use crate::tour::UiTour;
 use crate::{UiDoorStep, UiPageBox, UiSubwindowShown};
 

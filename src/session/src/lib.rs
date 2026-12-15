@@ -10,6 +10,7 @@ pub mod chord_dialog;
 pub mod constants;
 pub mod document;
 pub mod drawing;
+pub mod input;
 pub mod keyswitch_dialog;
 pub mod music;
 pub mod pattern_page;

@@ -11,13 +11,13 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_model::objects::pattern::ENTRY_SIZE;
 use llamatron_session::chord_dialog::ChordList;
 use llamatron_session::document::whole_pattern::entry_sizes;
+use llamatron_session::input::key::Key;
 use llamatron_session::pattern_page::roll::Roll;
 use llamatron_session::pattern_page::roll_edits::RollAct;
 use llamatron_session::playback::realtime::preview::PatternToHear;
 use llamatron_strings::text::errors::ERR_NO_NOTE_ON_STEP;
 use llamatron_strings::text::labels::{MSG_ENTRY_SIZE_LABEL, MSG_SONG_ENTRY_SIZE_CHOICE};
 
-use crate::keys::constants::{BACKSPACE, ENTER, SPACE};
 use crate::looks::bespoke::pattern::UiPatternTab;
 use crate::subwindows::chord::UiChordDialog;
 use crate::subwindows::keyswitch::UiKeyswitchDialog;
@@ -27,10 +27,10 @@ use crate::window::questions::UiQuestion;
 use crate::window::UiWindow;
 
 /// The act a key makes on the piano roll where no action of the page takes it.
-pub(crate) fn roll_act_of(key: &str) -> Option<RollAct> {
+pub(crate) fn roll_act_of(key: Key) -> Option<RollAct> {
     match key {
-        SPACE | ENTER => Some(RollAct::Place),
-        BACKSPACE => Some(RollAct::Erase),
+        Key::Space | Key::Enter => Some(RollAct::Place),
+        Key::Backspace => Some(RollAct::Erase),
         _ => None,
     }
 }

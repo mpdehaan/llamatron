@@ -4,13 +4,13 @@
 //! The moves of a page's cursor: over Arrange's headers and cells, stopping at every edge, and opening a track's, a
 //! scene's or a clip's page; up and down a page's rows and the sidebar's list.
 
+use llamatron_session::input::key::Key;
 use llamatron_strings::text::labels::MSG_PATTERNS_LABEL;
 
 use crate::actions::UiActionId;
 use crate::description::arrange::UiArrangeDescription;
 use crate::description::details::{UiDetailsDescription, UiFieldChoices, UiFieldControl};
 use crate::description::list::UiListDescription;
-use crate::keys::constants::{DOWN, ENTER, LEFT, RIGHT, UP};
 use crate::window::cursor_place::{UiCursorPlace, UiFieldName};
 use crate::window::field_edit::UiFieldInput;
 use crate::window::input::UiClickCount;
@@ -46,7 +46,7 @@ pub enum UiPageMove {
 /// The place an arrow key moves the cursor to over Arrange's grid: Left and Right go on past the `+` columns' empty
 /// cells to the next place on the row; Up and Down go to the place in the same column; nothing at an edge or where
 /// the column holds no place.
-fn arrange_step(arrange: &UiArrangeDescription, current: &UiCursorPlace, key: &str) -> UiPageMove {
+fn arrange_step(arrange: &UiArrangeDescription, current: &UiCursorPlace, key: Key) -> UiPageMove {
     let grid = arrange.grid();
     let found = grid.iter().enumerate().find_map(|(row, places)| {
         let column =
@@ -61,14 +61,14 @@ fn arrange_step(arrange: &UiArrangeDescription, current: &UiCursorPlace, key: &s
     };
     let cells = &grid[row];
     let reached = match key {
-        UP => row.checked_sub(1).and_then(|above| place_at(above, column)),
-        DOWN => place_at(row + 1, column),
-        LEFT => cells[..column]
+        Key::Up => row.checked_sub(1).and_then(|above| place_at(above, column)),
+        Key::Down => place_at(row + 1, column),
+        Key::Left => cells[..column]
             .iter()
             .rev()
             .find_map(|cell| cell.as_ref())
             .map(|(_, place)| place.clone()),
-        RIGHT => cells[column + 1..]
+        Key::Right => cells[column + 1..]
             .iter()
             .find_map(|cell| cell.as_ref())
             .map(|(_, place)| place.clone()),
@@ -121,8 +121,8 @@ pub fn perform_on_arrange(
     input: &UiPageInput,
 ) -> UiPageMove {
     match (input, current) {
-        (UiPageInput::Key(key), Some(current)) if key == ENTER => opened(arrange, current),
-        (UiPageInput::Key(key), Some(current)) => arrange_step(arrange, current, key),
+        (UiPageInput::Key(Key::Enter), Some(current)) => opened(arrange, current),
+        (UiPageInput::Key(key), Some(current)) => arrange_step(arrange, current, *key),
         (UiPageInput::Click(place, _), _) if is_button_cell(place) => opened(arrange, place),
         (UiPageInput::Click(place, UiClickCount::Double), _) => opened(arrange, place),
         (UiPageInput::Click(place, UiClickCount::Single), _) => UiPageMove::Cursor(place.clone()),
@@ -134,12 +134,12 @@ pub fn perform_on_arrange(
 pub fn step_along(
     places: &[UiCursorPlace],
     current: Option<&UiCursorPlace>,
-    key: &str,
+    key: Key,
 ) -> UiPageMove {
     let at = current.and_then(|current| places.iter().position(|place| place == current));
     let moved = match (key, at) {
-        (UP, Some(at)) => at.checked_sub(1),
-        (DOWN, Some(at)) => Some(at + 1),
+        (Key::Up, Some(at)) => at.checked_sub(1),
+        (Key::Down, Some(at)) => Some(at + 1),
         _ => None,
     };
     let reached = moved.and_then(|at| places.get(at)).cloned();
@@ -147,10 +147,10 @@ pub fn step_along(
 }
 
 /// Where Up or Down moves the cursor in the sidebar's list; Down where no row is chosen yet, to its first row.
-pub fn sidebar_step(list: &UiListDescription, key: &str) -> UiPageMove {
+pub fn sidebar_step(list: &UiListDescription, key: Key) -> UiPageMove {
     let rows: Vec<UiCursorPlace> = list.places().into_iter().map(|(_, place)| place).collect();
     match list.cursor_place() {
-        None if key == DOWN => {
+        None if key == Key::Down => {
             rows.into_iter().next().map_or(UiPageMove::Nothing, UiPageMove::Cursor)
         }
         current => step_along(&rows, current.as_ref(), key),

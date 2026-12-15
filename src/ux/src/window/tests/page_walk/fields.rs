@@ -20,6 +20,7 @@ use llamatron_session::document::addressed::SharedRows;
 use llamatron_session::document::shown_numbers::{numbered, whole_part};
 use llamatron_session::document::shown_rows::shown_row;
 use llamatron_session::document::sound_tabs::{mixer_pages, SoundRow};
+use llamatron_session::input::key::Key;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::MSG_WINDOW_NOT_BUILT;
@@ -28,11 +29,13 @@ use super::{UiChange, UiPageWalk};
 use crate::description::details::{UiFieldControl, UiFieldDescription, UiFieldEdit};
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::keys::constants::{BACKSPACE, ENTER, LEFT_BRACKET, RIGHT_BRACKET, SPACE};
 use crate::looks::details::picker_of;
 use crate::testing::subwindow_list;
 use crate::window::cursor_place::{UiCursorPlace, UiFieldName};
 use crate::window::input::{UiClickCount, UiTextEntry, UiUserInput};
+
+/// The keys this file presses, each by what it does here.
+const FIRST_DIGIT_KEY: Key = Key::Character('1');
 
 /// A text typed into a setting offered as any text, and a word typed into a number's box.
 const WALKED_TEXT: &str = "Walked";
@@ -132,7 +135,7 @@ pub(super) fn walk(walk: &mut UiPageWalk, entered: &mut BTreeSet<String>) {
                 walk_setting(walk, &walked, &field.control);
                 entered.insert(format!("{} {}", walk.at, walked.at()));
             }
-            Some(UiFieldEdit::Switch { .. }) => flip(walk, &name, ENTER),
+            Some(UiFieldEdit::Switch { .. }) => flip(walk, &name, Key::Enter),
             Some(
                 UiFieldEdit::Name
                 | UiFieldEdit::CurrentSong
@@ -179,7 +182,7 @@ impl UiPageWalk {
     /// Type a text into the box ENTER opens on a field, and answer it; false where no box opened.
     fn type_in_box(&mut self, name: &UiFieldName, text: &str) -> bool {
         self.put_cursor(name);
-        self.press(ENTER);
+        self.press(Key::Enter);
         let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &self.window.subwindow
         else {
             self.close_subwindow();
@@ -187,7 +190,7 @@ impl UiPageWalk {
         };
         let target = text_box.target;
         self.perform(UiUserInput::Text(UiTextEntry { target, text: text.to_string() }));
-        self.press(ENTER);
+        self.press(Key::Enter);
         true
     }
 }
@@ -214,8 +217,8 @@ fn walk_setting(walk: &mut UiPageWalk, field: &UiWalkedSetting, control: &UiFiel
         UiTakes::Number { lowest, highest } => enter_numbers(walk, field, &row, (lowest, highest)),
         UiTakes::Choice => pick_every_choice(walk, field, &row),
         UiTakes::Flag => {
-            flip(walk, &field.name, ENTER);
-            flip(walk, &field.name, SPACE);
+            flip(walk, &field.name, Key::Enter);
+            flip(walk, &field.name, Key::Space);
         }
         UiTakes::Text => enter_texts(walk, field, &row),
         UiTakes::Prompted => enter_prompted(walk, field),
@@ -300,10 +303,13 @@ fn enter_numbers(
 ) {
     let setlist = walk.window.session.document.setlist();
     let typed = |held: i64| numbered(&row.format, held, setlist);
-    let ends = [(lowest, typed(lowest), LEFT_BRACKET), (highest, typed(highest), RIGHT_BRACKET)];
+    let ends = [
+        (lowest, typed(lowest), Key::Character('[')),
+        (highest, typed(highest), Key::Character(']')),
+    ];
     let past_highest = (typed(highest) + 1).to_string();
     for (held, shown, past) in ends {
-        let change = walk.begin(format!("{held} entered, then {past} past it"));
+        let change = walk.begin(format!("{held} entered, then {past:?} past it"));
         if !walk.type_in_box(&field.name, &shown.to_string()) {
             step_to_end(walk, &field.name, past);
         }
@@ -326,7 +332,7 @@ fn enter_numbers(
     }
     let change = walk.begin("] once".to_string());
     walk.put_cursor(&field.name);
-    walk.press(RIGHT_BRACKET);
+    walk.press(Key::Character(']'));
     check_change(walk, field, change, UiExpected::Anything);
     clear(walk, field);
     light_gauge(walk, field, row, (lowest, highest));
@@ -365,7 +371,7 @@ fn light_gauge(
 }
 
 /// Press a bracket until it is refused, as a person steps a number only stepped to its end.
-fn step_to_end(walk: &mut UiPageWalk, name: &UiFieldName, key: &str) {
+fn step_to_end(walk: &mut UiPageWalk, name: &UiFieldName, key: Key) {
     walk.put_cursor(name);
     for _ in 0..MOST_STEPS {
         walk.press(key);
@@ -379,11 +385,11 @@ fn step_to_end(walk: &mut UiPageWalk, name: &UiFieldName, key: &str) {
 fn clear(walk: &mut UiPageWalk, field: &UiWalkedSetting) {
     let change = walk.begin("a digit typed, then Bksp".to_string());
     walk.put_cursor(&field.name);
-    walk.press("1");
+    walk.press(FIRST_DIGIT_KEY);
     let held = walk.row(field).filter(|held| held.own != PlainValue::Nothing);
     if held.as_ref().is_some_and(|held| held.can_clear) {
         walk.put_cursor(&field.name);
-        walk.press(BACKSPACE);
+        walk.press(Key::Backspace);
         let own = walk.row(field).map(|row| row.own);
         if own != Some(PlainValue::Nothing) {
             walk.problem(&format!("{}: Bksp leaves {own:?}", field.at()));
@@ -425,17 +431,17 @@ fn pick_every_choice(walk: &mut UiPageWalk, field: &UiWalkedSetting, row: &Resol
     }
     let change = walk.begin("] once".to_string());
     walk.put_cursor(&field.name);
-    walk.press(RIGHT_BRACKET);
+    walk.press(Key::Character(']'));
     check_change(walk, field, change, UiExpected::Anything);
 }
 
 /// A switch flipped by a key, as one undo step, which undo takes back.
-fn flip(walk: &mut UiPageWalk, name: &UiFieldName, key: &str) {
-    let change = walk.begin(format!("{key} on {}", name.label));
+fn flip(walk: &mut UiPageWalk, name: &UiFieldName, key: Key) {
+    let change = walk.begin(format!("{key:?} on {}", name.label));
     walk.put_cursor(name);
     walk.press(key);
     if walk.made(&change) != 1 && !walk.is_refused_with_reason() {
-        walk.problem(&format!("{}: {key} does not flip the switch", name.label));
+        walk.problem(&format!("{}: {key:?} does not flip the switch", name.label));
     }
     walk.take_back(change);
 }
@@ -480,7 +486,7 @@ fn enter_prompted(walk: &mut UiPageWalk, field: &UiWalkedSetting) {
 fn open_editor(walk: &mut UiPageWalk, name: &UiFieldName) {
     let address = walk.window.page_address().clone();
     walk.put_cursor(name);
-    walk.press(ENTER);
+    walk.press(Key::Enter);
     let is_opened = walk.window.has_subwindow() || *walk.window.page_address() != address;
     let not_built = named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, name.label.as_str().into())]);
     let is_not_built = walk.window.notice.text == not_built;

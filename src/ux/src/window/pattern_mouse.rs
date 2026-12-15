@@ -11,12 +11,12 @@
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_session::document::GestureStart;
 use llamatron_session::drawing::roll_grid::{RollGrip, RollSpot};
+use llamatron_session::input::key::Key;
 use llamatron_session::music::patterns::note_span;
 use llamatron_session::pattern_page::roll_edits::{RollAct, RollDrag};
 use llamatron_session::pattern_page::PatternPage;
 
 use crate::description::page::UiPageDescription;
-use crate::keys::constants::SPACE;
 use crate::looks::bespoke::pattern::{drawing_room, UiPatternTab, UiShownPattern};
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::dragging::UiPressOrigin;
@@ -77,7 +77,7 @@ impl UiWindow {
         visit.pattern = view.clone();
         visit.cursor = Some(UiCursorPlace::Drawing);
         visit.typed = None;
-        self.press_on_kit(&UiShownPattern { view, ..shown }, SPACE);
+        self.press_on_kit(&UiShownPattern { view, ..shown }, Key::Space);
         true
     }
 

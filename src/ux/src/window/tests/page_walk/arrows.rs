@@ -8,19 +8,20 @@
 
 use std::collections::{HashSet, VecDeque};
 
+use llamatron_session::input::key::Key;
+
 use super::UiPageWalk;
 use crate::description::details::{UiColumnDescription, UiColumnGroupDescription};
 use crate::description::page::UiPageDescription;
-use crate::keys::constants::{DOWN, LEFT, RIGHT, UP};
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::UiClickCount;
 use crate::window::page_address::UiPageAddress;
 
 /// The keys pressed from every field.
-const ARROWS: [&str; 4] = [LEFT, RIGHT, DOWN, UP];
+const ARROWS: [Key; 4] = [Key::Left, Key::Right, Key::Down, Key::Up];
 
 /// An arrow pressed from a field.
-type UiArrowMove = (UiCursorPlace, &'static str);
+type UiArrowMove = (UiCursorPlace, Key);
 
 /// The groups of fields of the page shown; none on a page of no fields.
 fn groups(walk: &UiPageWalk) -> Vec<UiColumnGroupDescription> {
@@ -42,14 +43,14 @@ fn moves(groups: &[UiColumnGroupDescription]) -> Vec<UiArrowMove> {
 /// The places an arrow from a field may land on, as the groups shown place the field; none where they show no such
 /// field.
 fn landings(groups: &[UiColumnGroupDescription], (from, key): &UiArrowMove) -> Vec<UiCursorPlace> {
-    groups.iter().find_map(|group| group_landings(group, from, key)).unwrap_or_default()
+    groups.iter().find_map(|group| group_landings(group, from, *key)).unwrap_or_default()
 }
 
 /// The places an arrow from a field of a group may land on; none where the group does not hold the field.
 fn group_landings(
     group: &UiColumnGroupDescription,
     from: &UiCursorPlace,
-    key: &str,
+    key: Key,
 ) -> Option<Vec<UiCursorPlace>> {
     let columns = &group.columns;
     let place = |column: &UiColumnDescription, row: usize| {
@@ -71,13 +72,15 @@ fn group_landings(
         by.and_then(|by| columns.get(by)).map_or_else(|| vec![from.clone()], every)
     };
     Some(match key {
-        LEFT => columns[..at]
+        Key::Left => columns[..at]
             .iter()
             .rev()
             .find_map(on_line)
             .unwrap_or_else(|| beside(at.checked_sub(1))),
-        RIGHT => columns[at + 1..].iter().find_map(on_line).unwrap_or_else(|| beside(Some(at + 1))),
-        DOWN => vec![if row + 1 < column.fields.len() {
+        Key::Right => {
+            columns[at + 1..].iter().find_map(on_line).unwrap_or_else(|| beside(Some(at + 1)))
+        }
+        Key::Down => vec![if row + 1 < column.fields.len() {
             place(column, row + 1)
         } else {
             return Some(Vec::new());
@@ -114,10 +117,10 @@ pub(super) fn walk(walk: &mut UiPageWalk, _: &UiPageAddress) {
         if to.is_empty() {
             continue;
         }
-        walk.hold(key);
+        walk.hold(*key);
         let landed = walk.cursor();
         if !is_shown || !landed.as_ref().is_some_and(|landed| to.contains(landed)) {
-            walk.problem(&format!("{key} from {from:?} lands on {landed:?}, not {to:?}"));
+            walk.problem(&format!("{key:?} from {from:?} lands on {landed:?}, not {to:?}"));
         }
     }
 }
