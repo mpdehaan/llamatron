@@ -146,6 +146,13 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    A5 is built in N3; 1599's moves and four stale note citations (ENVELOPES.md, SYNTH_SAFETY.md, "LS2/LS4 in UX.md")
    go to N12 with a fresh dead-code run. Still to do: .claude/reference/COMMANDS.md lines for land.sh, test_scope.sh
    and `make -f Makefile.dev land`, and check_before_commit.sh's and commit.sh's two levels (with the move's run).
+   DONE (run 15, 9bcea7c14): the text UI is in legacy/ and llamatron is the window; COMMANDS.md updated; 1684 A: the
+   text UI's own items deleted, 157 items the port needs named in development/checks/src/legacy_uses.txt. Gaps: the
+   command-line tests in legacy/tests/command_line wait for a program; the user scripts that export or record fail
+   and docs/EXPORTING.md, DEMOS.md and MIDI_SETUP.md describe commands that are gone until the port rebuilds them;
+   the screenshot test is set aside; each legacy_uses.txt line is a gap until the port reaches it; the new
+   legacy_uses reading has no test of its own; the export kinds and the silent-instruments warning come back in
+   N3/N4. Next: N1.
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".
