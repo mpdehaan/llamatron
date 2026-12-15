@@ -17,5 +17,5 @@ songs:
       - { id: 1, name: one }
 
     clips:
-      - [1, 1, { pattern: tune }]
-      - [1, 2, { pattern: tune, grab_track: 1 }]
+      - [1, 1, { patterns: [tune] }]
+      - [1, 2, { patterns: [tune], grab_track: 1 }]

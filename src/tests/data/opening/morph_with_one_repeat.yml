@@ -22,4 +22,4 @@ songs:
       - { id: 1, name: one }
 
     clips:
-      - [1, 1, { pattern: tune, morph_to: other, morph_style: left }]
+      - [1, 1, { patterns: [tune], morph_to: other, morph_style: left }]

@@ -50,7 +50,7 @@ songs:
       - { id: 3, name: together }
 
     clips:
-      - [1, 1, { pattern: up }]
-      - [2, 1, { pattern: down }]
-      - [3, 1, { pattern: up }]
-      - [3, 2, { pattern: chord }]
+      - [1, 1, { patterns: [up] }]
+      - [2, 1, { patterns: [down] }]
+      - [3, 1, { patterns: [up] }]
+      - [3, 2, { patterns: [chord] }]

@@ -47,23 +47,6 @@ fn layout<'a>() -> ObjectLayout<ClipSlot, ClipContext<'a>> {
     <ClipSlot as HasLayout<ClipContext<'a>>>::layout()
 }
 
-/// A clip's data with one pattern, as a file may name it, read as a list of one; refused where it names both.
-fn patterns_listed(data: &Data) -> Result<Data, NearestValueError> {
-    let Some(pattern) = data.get(ClipSlotWords::PATTERN) else {
-        return Ok(data.clone());
-    };
-    if data.get(ClipSlotWords::PATTERNS).is_some() {
-        return Err(NearestValueError::new(errors::ERR_PATTERN_AND_PATTERNS.to_string()));
-    }
-    let listed = |(key, value): &(Data, Data)| match key.as_str() {
-        Some(ClipSlotWords::PATTERN) => {
-            (Data::text(ClipSlotWords::PATTERNS), Data::List(vec![pattern.clone()]))
-        }
-        _ => (key.clone(), value.clone()),
-    };
-    Ok(Data::Map(data.as_map().unwrap_or(&[]).iter().map(listed).collect()))
-}
-
 impl ClipSlot {
     /// A clip read from its data in the set its names are looked up in, on its track: every setting taken by its
     /// declaration, a name the set lacks left out, a grab of its own track left out, and a morph that cannot play left
@@ -79,7 +62,7 @@ impl ClipSlot {
                 &[(fill::DATA, data.into())],
             )));
         }
-        let data = built_ins_passed_over(&patterns_listed(data)?, ClipSlotWords::BUILT_IN);
+        let data = built_ins_passed_over(data, ClipSlotWords::BUILT_IN);
         let mut settings = layout().settings_of(&data);
         leave_out_unnamed(&mut settings, &PATTERNS, names);
         leave_out_unnamed(&mut settings, &GENERATORS, names);
@@ -96,19 +79,9 @@ impl ClipSlot {
         Ok(clip)
     }
 
-    /// The clip as a file holds it: one pattern named as pattern, several listed as patterns.
+    /// The clip as a file holds it, its patterns always a list, of one or more.
     pub fn to_data(&self) -> Data {
-        let pairs = layout()
-            .written(&self.settings)
-            .into_iter()
-            .map(|(name, value)| match &value {
-                Data::List(items) if name == ClipSlotWords::PATTERNS && items.len() == 1 => {
-                    (ClipSlotWords::PATTERN, items[0].clone())
-                }
-                _ => (name, value),
-            })
-            .collect();
-        Data::map_of(pairs)
+        Data::map_of(layout().written(&self.settings))
     }
 
     /// The tabs the clip's page places its keys on, after the Settings tab it places itself.

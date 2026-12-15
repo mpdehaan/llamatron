@@ -660,7 +660,7 @@ songs:
       - [10, 1, { name: "S10:b1,b2", patterns: [b1, b2] }]
       - [10, 3, { name: "S10:b3,b4", patterns: [b3, b4] }]
       - [11, 1, { name: "S11:c1,h1", patterns: [c1, h1] }]
-      - [11, 3, { name: "S11:d3", pattern: d3 }]
+      - [11, 3, { name: "S11:d3", patterns: [d3] }]
       - [12, 1, { name: "S12:i1,i2,i3", patterns: [i1, i2, i3] }]
       - [12, 3, { name: "S12:i4,i5", patterns: [i4, i5] }]
       - [13, 1, { name: "S13:i1,i2,j1", patterns: [i1, i2, j1] }]

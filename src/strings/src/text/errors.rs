@@ -15,7 +15,6 @@ pub const ERR_LOOP_NOT_TRUE_OR_FALSE: &str = "loop must be true or false, got {v
 pub const ERR_LAUNCH_TOGETHER_NOT_TRUE_OR_FALSE: &str = "launch_together must be true or false, got {value!r}";
 pub const ERR_NEEDS_PATTERN: &str = "needs a pattern";
 pub const ERR_NOT_PATTERN_NAMES: &str = "patterns must be a list of at least 1 pattern name, got {value!r}";
-pub const ERR_PATTERN_AND_PATTERNS: &str = "a clip has pattern or patterns, not both";
 pub const ERR_PATTERNS_DRUMS_AND_NOTES: &str = "patterns of different kinds cannot share a clip";
 pub const ERR_CLIP_SLOT_NO_SUCH_PATTERN: &str = "no pattern called ({name})";
 pub const ERR_MAKE_A_GENERATOR_FIRST: &str = "There are no generators yet. Make one on the Generators page first.";

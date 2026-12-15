@@ -29,5 +29,5 @@ songs:
       - { id: 1, name: verse }
 
     clips:
-      - [1, 1, { pattern: beat }]
-      - [1, 2, { pattern: sampled beat }]
+      - [1, 1, { patterns: [beat] }]
+      - [1, 2, { patterns: [sampled beat] }]

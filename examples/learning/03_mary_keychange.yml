@@ -61,11 +61,11 @@ songs:
       - { id: 4, name: whole tone on F#, scale: F# Whole Tone }
 
     clips:
-      - [1, 1, { pattern: mary }]
-      - [1, 2, { pattern: bass }]
-      - [2, 1, { pattern: mary }]
-      - [2, 2, { pattern: bass }]
-      - [3, 1, { pattern: mary }]
-      - [3, 2, { pattern: bass }]
-      - [4, 1, { pattern: mary }]
-      - [4, 2, { pattern: bass }]
+      - [1, 1, { patterns: [mary] }]
+      - [1, 2, { patterns: [bass] }]
+      - [2, 1, { patterns: [mary] }]
+      - [2, 2, { patterns: [bass] }]
+      - [3, 1, { patterns: [mary] }]
+      - [3, 2, { patterns: [bass] }]
+      - [4, 1, { patterns: [mary] }]
+      - [4, 2, { patterns: [bass] }]

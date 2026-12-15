@@ -33,6 +33,6 @@ songs:
       - { id: 2, name: two }
 
     clips:
-      - [1, 2, { pattern: shared tune }]
-      - [2, 1, { pattern: shared tune }]
-      - [2, 2, { pattern: bass line }]
+      - [1, 2, { patterns: [shared tune] }]
+      - [2, 1, { patterns: [shared tune] }]
+      - [2, 2, { patterns: [bass line] }]

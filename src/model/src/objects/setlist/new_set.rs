@@ -76,7 +76,10 @@ fn new_song(song_names: &NewSongNames<'_>) -> Data {
             Data::List(vec![Data::List(vec![
                 FIRST_SCENE.to_data(),
                 MAIN_TRACK.to_data(),
-                Data::map_of(vec![(ClipSlotWords::PATTERN, Data::text(pattern))]),
+                Data::map_of(vec![(
+                    ClipSlotWords::PATTERNS,
+                    Data::List(vec![Data::text(pattern)]),
+                )]),
             ])]),
         ),
     ])

@@ -18,4 +18,4 @@ songs:
       - { id: 1, name: one }
 
     clips:
-      - [1, 1, { pattern: tune, loop: true }]
+      - [1, 1, { patterns: [tune], loop: true }]

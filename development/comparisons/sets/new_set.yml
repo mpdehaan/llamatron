@@ -24,4 +24,4 @@ songs:
       - { id: 1, name: scene-1 }
 
     clips:
-      - [1, 1, { pattern: pattern-1 }]
+      - [1, 1, { patterns: [pattern-1] }]

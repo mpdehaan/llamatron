@@ -27,6 +27,6 @@ songs:
       - { id: 3, name: arpeggiated again }
 
     clips:
-      - [1, 1, { pattern: chord }]
-      - [2, 1, { pattern: chord, built_in: { arp: { enabled: true, step: 1/8, order: up } } }]
-      - [3, 1, { pattern: chord, built_in: { arp: { enabled: true, step: 1/8, order: up } } }]
+      - [1, 1, { patterns: [chord] }]
+      - [2, 1, { patterns: [chord], built_in: { arp: { enabled: true, step: 1/8, order: up } } }]
+      - [3, 1, { patterns: [chord], built_in: { arp: { enabled: true, step: 1/8, order: up } } }]

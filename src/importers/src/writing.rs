@@ -314,12 +314,8 @@ fn clip_data(clip: &SceneClip, pattern_names: &[(CutPattern, String)]) -> Data {
         .iter()
         .map(|pattern| lookup(pattern_names, pattern).cloned().unwrap_or_default())
         .collect();
-    let mut data = if named.len() > 1 {
-        let patterns = named.iter().map(|name| text(name)).collect();
-        vec![(SetSectionWords::PATTERNS, Data::List(patterns))]
-    } else {
-        vec![(file_format::ClipSlotWords::PATTERN, text(&named[0]))]
-    };
+    let patterns = named.iter().map(|name| text(name)).collect();
+    let mut data = vec![(file_format::ClipSlotWords::PATTERNS, Data::List(patterns))];
     if clip.repeats > 1 {
         data.push((file_format::SceneWords::REPEAT, Data::whole(clip.repeats)));
     }

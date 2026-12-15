@@ -25,5 +25,5 @@ songs:
       - { id: 1, name: first }
 
     clips:
-      - [1, 1, { pattern: rise }]
-      - [1, 2, { pattern: rise }]
+      - [1, 1, { patterns: [rise] }]
+      - [1, 2, { patterns: [rise] }]

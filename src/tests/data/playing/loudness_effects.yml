@@ -26,5 +26,5 @@ songs:
       - { id: 2, name: wet }
 
     clips:
-      - [1, 1, { pattern: chord }]
-      - [2, 2, { pattern: chord }]
+      - [1, 1, { patterns: [chord] }]
+      - [2, 2, { patterns: [chord] }]

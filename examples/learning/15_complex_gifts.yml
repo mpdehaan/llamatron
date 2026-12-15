@@ -76,12 +76,12 @@ songs:
       - { id: 9, name: "Tune: reprise" }
 
     clips:
-      - [1, 1, { pattern: tune }]
-      - [2, 1, { pattern: tune, generators: [{ name: octave_sparkle }] }]
-      - [3, 1, { pattern: tune, generators: [{ name: trill_in_thirds }] }]
-      - [4, 1, { pattern: tune_doubled }]
-      - [5, 1, { pattern: tune, generators: [{ name: shred_up }] }]
-      - [6, 1, { pattern: tune_in_triads }]
-      - [7, 1, { pattern: tune_in_triads, generators: [{ name: triad_up }] }]
-      - [8, 1, { pattern: tune_in_triads, generators: [{ name: triad_wide }] }]
-      - [9, 1, { pattern: tune }]
+      - [1, 1, { patterns: [tune] }]
+      - [2, 1, { patterns: [tune], generators: [{ name: octave_sparkle }] }]
+      - [3, 1, { patterns: [tune], generators: [{ name: trill_in_thirds }] }]
+      - [4, 1, { patterns: [tune_doubled] }]
+      - [5, 1, { patterns: [tune], generators: [{ name: shred_up }] }]
+      - [6, 1, { patterns: [tune_in_triads] }]
+      - [7, 1, { patterns: [tune_in_triads], generators: [{ name: triad_up }] }]
+      - [8, 1, { patterns: [tune_in_triads], generators: [{ name: triad_wide }] }]
+      - [9, 1, { patterns: [tune] }]

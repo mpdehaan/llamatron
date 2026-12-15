@@ -7,7 +7,6 @@ pub struct ClipSlotWords;
 
 impl ClipSlotWords {
     pub const NAME: &'static str = "name";
-    pub const PATTERN: &'static str = "pattern";
     pub const PATTERNS: &'static str = "patterns";
     pub const PATTERN_ORDER: &'static str = "pattern_order";
     pub const LOOP: &'static str = "loop";

@@ -600,8 +600,8 @@ fn one_clip_song(song: &mut Data, preview: &PreviewClip<'_>) {
     };
     song_tracks.push(track_data);
     song.set(SetSectionWords::TRACKS, Data::List(song_tracks));
-    let mut clip =
-        Data::Map(vec![(Data::text(file_format::ClipSlotWords::PATTERN), Data::text(pattern))]);
+    let patterns = Data::List(vec![Data::text(pattern)]);
+    let mut clip = Data::Map(vec![(Data::text(file_format::ClipSlotWords::PATTERNS), patterns)]);
     if passes != ONE_PASS {
         clip.set(file_format::SceneWords::REPEAT, Data::whole(passes));
     }

@@ -13,4 +13,4 @@ songs:
       - { id: 2, name: chorus }
 
     clips:
-      - [1, 1, { pattern: tune }]
+      - [1, 1, { patterns: [tune] }]

@@ -189,9 +189,6 @@ mod tests {
         );
         assert_eq!(unique_name(test_names::FOO, &[test_names::FOO]), "foo-2");
         assert_eq!(unique_name("bass-2", &["Bass-2", "bass-3"]), "bass-4");
-        assert_eq!(
-            new_name(file_format::ClipSlotWords::PATTERN, &["pattern-3", "other-9"]),
-            "pattern-4"
-        );
+        assert_eq!(new_name(names::MSG_NEW_PATTERN_WORD, &["pattern-3", "other-9"]), "pattern-4");
     }
 }

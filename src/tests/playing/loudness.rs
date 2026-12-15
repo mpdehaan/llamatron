@@ -25,9 +25,10 @@ const EFFECTS: &str = "playing/loudness_effects.yml";
 const ENGINE_TYPE: &str = "type: basic";
 const TRACK_TYPE: &str = "track_type: normal";
 /// The synth's clips, on its track 2 in the scenes 3 and 4, and the same clips playing the groove.
-const SYNTH_TUNE: &str = "[3, 2, { pattern: tune }]";
-const SYNTH_CHORD: &str = "[4, 2, { pattern: chord }]";
-const SYNTH_GROOVES: (&str, &str) = ("[3, 2, { pattern: groove }]", "[4, 2, { pattern: groove }]");
+const SYNTH_TUNE: &str = "[3, 2, { patterns: [tune] }]";
+const SYNTH_CHORD: &str = "[4, 2, { patterns: [chord] }]";
+const SYNTH_GROOVES: (&str, &str) =
+    ("[3, 2, { patterns: [groove] }]", "[4, 2, { patterns: [groove] }]");
 const EFFECT: &str = "effect: drive";
 const SCENE_SECONDS: f64 = 4.0;
 const MOST_APART: f64 = 1.0;
