@@ -6,12 +6,14 @@
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::typed::WholeRange;
 
-/// A prompt: a choice among rows under a title, each row carrying the answer choosing it gives; or a text typed in a
-/// box under a title, the box holding a first text, checked into an answer.
+/// A prompt: a choice among rows under a title, each row carrying the answer choosing it gives, the cursor first on
+/// one; a text typed in a box under a title, the box holding a first text, checked into an answer; or a question under
+/// a title, with lines under it, answered YES or not at all.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Prompt {
-    Choose { title: &'static str, rows: Vec<ChoiceRow> },
-    Type { title: &'static str, first_text: String, check: Check },
+    Choose { title: String, rows: Vec<ChoiceRow>, current: usize },
+    Type { title: String, first_text: String, check: Check },
+    Confirm { title: String, lines: Vec<String> },
 }
 
 /// A row of a choice: its cells as shown, and the answer choosing it gives.
@@ -21,18 +23,22 @@ pub struct ChoiceRow {
     pub answer: Answer,
 }
 
-/// An answer to a prompt: a word of a fixed set, a name, or a whole number.
+/// An answer to a prompt: a word of a fixed set, a name, a whole number, a text as typed, or YES.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Answer {
     Word(&'static str),
     Name(String),
     Number(i64),
+    Text(String),
+    Yes,
 }
 
-/// What a typed text must be to answer a prompt: a whole number between bounds.
+/// What a typed text must be to answer a prompt: a whole number between bounds, or any text, which the operation's
+/// change checks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Check {
     Whole(WholeRange),
+    Text,
 }
 
 impl Check {
@@ -40,6 +46,19 @@ impl Check {
     pub fn answer(&self, text: &str) -> Result<Answer, Refused> {
         match self {
             Check::Whole(range) => range.whole(text, "").map(Answer::Number).map_err(Refused::said),
+            Check::Text => Ok(Answer::Text(text.to_string())),
         }
+    }
+}
+
+impl Prompt {
+    /// A choice among rows under a title, the cursor on the first.
+    pub fn choose(title: &str, rows: Vec<ChoiceRow>) -> Prompt {
+        Prompt::Choose { title: title.to_string(), rows, current: 0 }
+    }
+
+    /// A question under a title, with no lines under it.
+    pub fn confirm(title: String) -> Prompt {
+        Prompt::Confirm { title, lines: Vec::new() }
     }
 }

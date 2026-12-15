@@ -5,7 +5,7 @@
 //! answer, and is applied once it asks nothing more, its change one undo step.
 
 use llamatron_core::editing::refused::Refused;
-use llamatron_model::commands::operation::{Operation, Request, Target};
+use llamatron_model::commands::operation::{Operation, Request};
 use llamatron_model::commands::outcome::Outcome;
 use llamatron_model::commands::prompt::{Answer, Prompt};
 
@@ -19,11 +19,12 @@ pub struct PromptState {
     prompt: Prompt,
 }
 
-/// A reply to the prompt shown: a row of a choice by its place, or the text typed in a box.
+/// A reply to the prompt shown: a row of a choice by its place, or YES with the text typed in its box, empty where it
+/// has none.
 #[derive(Clone, Copy, Debug)]
 pub enum Reply<'a> {
     Row(usize),
-    Text(&'a str),
+    Yes(&'a str),
 }
 
 impl PromptState {
@@ -44,21 +45,22 @@ impl PromptState {
             (Prompt::Choose { rows, .. }, Reply::Row(row)) => {
                 Some(Ok(rows.get(row)?.answer.clone()))
             }
-            (Prompt::Type { check, .. }, Reply::Text(text)) => Some(check.answer(text)),
+            (Prompt::Type { check, .. }, Reply::Yes(text)) => Some(check.answer(text)),
+            (Prompt::Confirm { .. }, Reply::Yes(_)) => Some(Ok(Answer::Yes)),
             _ => None,
         }
     }
 }
 
 impl SetSession {
-    /// Run an operation on a target: its first prompt shown, or, where it asks nothing, its result. None while a
-    /// prompt waits.
+    /// Run an operation on a request, answered so far as it is: its next prompt shown, or, where it asks nothing more,
+    /// its result. None while a prompt waits.
     pub fn run(
         &mut self,
         operation: &'static Operation,
-        target: Target,
+        request: Request,
     ) -> Option<Result<Outcome, Refused>> {
-        self.ask_or_apply(operation, Request::new(target))
+        self.ask_or_apply(operation, request)
     }
 
     /// The prompt waiting, where one is.

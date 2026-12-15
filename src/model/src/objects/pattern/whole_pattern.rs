@@ -1,15 +1,20 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The pattern an edit of the whole pattern acts on, as its page stands, and the set's other patterns such an edit may
-//! take.
+//! The pattern an edit of the whole pattern acts on, as its page stands, the set's other patterns such an edit may
+//! take, and the pattern changed through its own methods.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refused::Refused;
+use llamatron_core::editing::value_error::NearestValueError;
 use llamatron_math::Rational;
+use llamatron_strings::errors;
 
 use crate::addresses::scope::ReadScope;
+use crate::commands::prompt::{Answer, ChoiceRow, Prompt};
 use crate::file::constants::file_format::SetSectionWords;
 use crate::objects::pattern::notes::{scale_half_steps, scales_of_pattern};
+use crate::objects::pattern::Pattern;
 use crate::objects::setlist::shown::sorted_names;
 use crate::objects::setlist::Setlist;
 use crate::objects::track_type::{TrackType, TRACK_TYPE};
@@ -57,4 +62,39 @@ pub fn other_pattern_names(setlist: &Setlist, name: &str) -> Vec<String> {
     let others: Vec<String> =
         items.iter().map(|(each, _)| each.clone()).filter(|each| each != name).collect();
     sorted_names(&others)
+}
+
+/// The patterns that may be loaded over a pattern: the set's others of its kind, by name.
+pub fn patterns_to_load_over(setlist: &Setlist, name: &str) -> Vec<String> {
+    let kind_of = |each: &str| setlist.pattern(each).map(|pattern| pattern.get(&TRACK_TYPE));
+    let kind = kind_of(name);
+    let others = other_pattern_names(setlist, name);
+    others.into_iter().filter(|other| kind_of(other) == kind).collect()
+}
+
+/// A choice of other patterns under a title, each row a pattern's name; refused where there are none.
+pub fn choose_pattern(title: &str, names: Vec<String>) -> Result<Prompt, Refused> {
+    if names.is_empty() {
+        return Err(Refused::said(errors::ERR_NO_OTHER_PATTERNS.to_string()));
+    }
+    let rows = names
+        .into_iter()
+        .map(|name| ChoiceRow { cells: vec![name.clone()], answer: Answer::Name(name) });
+    Ok(Prompt::choose(title, rows.collect()))
+}
+
+/// Changes the pattern through its own methods; refused, the pattern as it was, where they refuse. A name the set
+/// holds no pattern by changes nothing.
+pub fn change_pattern(
+    setlist: &mut Setlist,
+    target: &WholePattern,
+    change: impl FnOnce(&mut Pattern) -> Result<(), NearestValueError>,
+) -> Result<(), Refused> {
+    let Some(pattern) = setlist.pattern_mut(&target.name) else {
+        return Ok(());
+    };
+    let mut changed = pattern.clone();
+    change(&mut changed).map_err(|problem| Refused::said(problem.error.into_message()))?;
+    *pattern = changed;
+    Ok(())
 }

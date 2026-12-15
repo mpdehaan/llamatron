@@ -7,7 +7,6 @@ use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::ids::TrackId;
-use llamatron_model::objects::instrument::previews::preview_instrument;
 use llamatron_model::objects::naming::{unique_name, MAX_NAME_LENGTH};
 use llamatron_model::objects::pattern::{Pattern, GROUP};
 use llamatron_model::objects::setlist::{self, Item};
@@ -159,38 +158,5 @@ impl Document {
             .collect();
         self.add_items(SetSectionWords::PATTERNS, copies)?;
         Ok(names.into_iter().map(|(_, copied)| copied).collect())
-    }
-
-    /// Replaces a pattern with a copy of another. A preview also takes the scale that the other plays in.
-    pub fn load_over(
-        &mut self,
-        name: &str,
-        other: &str,
-        scale: Option<&str>,
-    ) -> Result<(), String> {
-        let Some(mut copy) = self.setlist().pattern(other).cloned() else {
-            let words = [(fill::NAME, other.into())];
-            return Err(named(errors::ERR_CLIP_SLOT_NO_SUCH_PATTERN, &words));
-        };
-        if let Some(instrument) = preview_instrument(name) {
-            let scale = scale.and_then(|scale| self.setlist().named_scale(scale).cloned());
-            // A preview pattern is in no group.
-            copy.unset(&GROUP);
-            self.change_set(|setlist| {
-                // A preview pattern is no setting the instrument refuses.
-                let _ = setlist.change_instrument(instrument, |held| {
-                    held.set_preview(copy, scale);
-                    Ok(())
-                });
-            });
-            return Ok(());
-        }
-        let name = name.to_string();
-        self.change_set(|setlist| {
-            if let Some(pattern) = setlist.pattern_mut(&name) {
-                *pattern = copy;
-            }
-        });
-        Ok(())
     }
 }

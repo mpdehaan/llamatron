@@ -9,6 +9,8 @@
 //! it by a step, Entry size asks the entry size, Chord opens the Chord dialog on the note under the cursor (putting one
 //! there first where there is none) and Keyswitch the Keyswitch dialog.
 
+use llamatron_model::objects::pattern::munge_table::MUNGE;
+use llamatron_model::objects::pattern::operations::{LOAD_OVER, RECONFIGURE, SIZE};
 use llamatron_session::input::key::Key;
 use llamatron_session::pattern_page::roll_edits::RollAct;
 use llamatron_strings::text::window::ActionTitle;
@@ -32,13 +34,13 @@ pub static ACTIONS: [UiUserAction; 16] = [
         .keyed_when(is_on_grid)
         .doing(|window, _| window.remove_step()),
     UiUserAction::new(UiActionId::Size, ActionTitle::SIZE, &[Key::Character('s')])
-        .doing(|window, _| window.ask_size()),
+        .doing(|window, _| window.run_on_pattern(&SIZE)),
     UiUserAction::new(UiActionId::Munge, ActionTitle::MUNGE, &[Key::Character('m')])
-        .doing(|window, _| window.ask_munge()),
+        .doing(|window, _| window.run_on_pattern(&MUNGE)),
     UiUserAction::new(UiActionId::Reconfigure, ActionTitle::RECONFIGURE, &[Key::Character('r')])
-        .doing(|window, _| window.ask_reconfigure()),
+        .doing(|window, _| window.run_on_pattern(&RECONFIGURE)),
     UiUserAction::new(UiActionId::LoadOver, ActionTitle::LOAD_OVER, &[Key::Character('o')])
-        .doing(|window, _| window.ask_load_over()),
+        .doing(|window, _| window.run_on_pattern(&LOAD_OVER)),
     UiUserAction::new(UiActionId::Chord, ActionTitle::CHORD, &[Key::Character('h')])
         .when(on_piano_roll)
         .keyed_when(is_on_roll)

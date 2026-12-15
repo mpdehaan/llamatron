@@ -400,9 +400,19 @@ pub const MSG_DEFAULTS_HEADING: &str = "Defaults";
 pub const MSG_PROTECTED_LABEL: &str = "Protected";
 pub const MSG_DESCRIPTION_LABEL: &str = "Description";
 pub const MSG_NOTES_LABEL: &str = "Notes";
-pub static MSG_EXPORT_CATEGORIES: &[&str] = &["Ableton Live set", "MIDI …", "WAV", "PDF …"];
 pub const MSG_MIDI_EXPORT_HEADING: &str = "MIDI";
-pub static MSG_MIDI_EXPORT_CHOICES: &[&str] = &["Stems, a file for each track", "Multitrack, one file", "Clips, a file for each clip", "General MIDI, one file with sounds"];
+
+/// Each kind of export as the Export menu names it.
+pub struct ExportLabel;
+
+impl ExportLabel {
+    pub const LIVE_SET: &'static str = "Ableton Live set";
+    pub const STEMS: &'static str = "Stems, a file for each track";
+    pub const MULTITRACK: &'static str = "Multitrack, one file";
+    pub const CLIPS: &'static str = "Clips, a file for each clip";
+    pub const GENERAL_MIDI: &'static str = "General MIDI, one file with sounds";
+    pub const WAV: &'static str = "WAV";
+}
 pub const MSG_NORMAL_KIND: &str = "Normal";
 pub const MSG_DRUM_KIND: &str = "Drum (Single Voice)";
 pub const MSG_KIT_KIND: &str = "Kit";

@@ -25,7 +25,9 @@ use crate::objects::instrument::previews::is_preview;
 use crate::objects::naming::{new_name, split_trailing_number, MAX_NAME_LENGTH};
 use crate::objects::pattern::notes::{covering_notes, pattern_chord_scale, value};
 use crate::objects::pattern::voice_leading::apply_voice_leading;
-use crate::objects::pattern::whole_pattern::{other_pattern_names, WholePattern};
+use crate::objects::pattern::whole_pattern::{
+    change_pattern, choose_pattern, other_pattern_names, WholePattern,
+};
 use crate::objects::pattern::{Pattern, MAX_STEPS, MIN_STEPS, SCALE_LENGTH};
 use crate::objects::setlist::{Item, Setlist};
 use crate::objects::track_type::TRACK_TYPE;
@@ -384,20 +386,13 @@ impl Munge {
         match &self.asks {
             Asks::Nothing => Ok(None),
             Asks::Number { title, range, first } => Ok(Some(Prompt::Type {
-                title,
+                title: title.to_string(),
                 first_text: first(target).map(|first| first.to_string()).unwrap_or_default(),
                 check: Check::Whole(range(target)),
             })),
             Asks::Pattern { title } => {
                 let names = other_pattern_names(setlist, &target.name);
-                if names.is_empty() {
-                    return Err(Refused::said(errors::ERR_NO_OTHER_PATTERNS.to_string()));
-                }
-                let rows = names.into_iter().map(|name| ChoiceRow {
-                    cells: vec![name.clone()],
-                    answer: Answer::Name(name),
-                });
-                Ok(Some(Prompt::Choose { title, rows: rows.collect() }))
+                choose_pattern(title, names).map(Some)
             }
         }
     }
@@ -454,7 +449,7 @@ impl<'a> MungeInput<'a> {
 fn munge_prompt(setlist: &Setlist, request: &Request) -> Result<Option<Prompt>, Refused> {
     let Target::Pattern(pattern) = &request.target;
     match request.answers.as_slice() {
-        [] => Ok(Some(Prompt::Choose { title: messages::MSG_MUNGE_TITLE, rows: munge_rows() })),
+        [] => Ok(Some(Prompt::choose(messages::MSG_MUNGE_TITLE, munge_rows()))),
         [chosen] => chosen_munge(chosen).map_or(Ok(None), |munge| munge.prompt(setlist, pattern)),
         _ => Ok(None),
     }
@@ -511,22 +506,6 @@ fn roll_range(target: &WholePattern) -> WholeRange {
 
 fn no_first(_: &WholePattern) -> Option<i64> {
     None
-}
-
-/// Changes the pattern through its own methods; refused, the pattern as it was, where they refuse. A name the set
-/// holds no pattern by changes nothing.
-fn change_pattern(
-    setlist: &mut Setlist,
-    target: &WholePattern,
-    change: impl FnOnce(&mut Pattern) -> Result<(), NearestValueError>,
-) -> Result<(), Refused> {
-    let Some(pattern) = setlist.pattern_mut(&target.name) else {
-        return Ok(());
-    };
-    let mut changed = pattern.clone();
-    change(&mut changed).map_err(|problem| Refused::said(problem.error.into_message()))?;
-    *pattern = changed;
-    Ok(())
 }
 
 /// Refused where a munge would leave the pattern more steps than a pattern has.

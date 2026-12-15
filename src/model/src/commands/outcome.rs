@@ -12,10 +12,11 @@ pub struct Outcome {
 }
 
 /// Where the focus goes after an operation: a step of the pattern it changed, counted from 0, so that it stays on the
-/// same note.
+/// same note; or the top of the pattern's rows, where it replaced them all.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FocusAfter {
     Step(usize),
+    Top,
 }
 
 /// A notice: its title over its lines.

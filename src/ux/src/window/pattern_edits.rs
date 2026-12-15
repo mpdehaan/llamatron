@@ -1,41 +1,22 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A pattern's page's edits of the whole pattern by keys, as the tracker's makes them, each through the session and
-//! one undo step: Size (S) asks the steps, and before cutting steps that hold anything; Munge (M) runs the model's
-//! operation through the session; Reconfigure (R) lists Load over, Step size, Time
-//! signature, Direction and, on a melodic pattern, Scale length; Load over (O) lists the patterns of its kind, and asks
-//! before replacing notes. A refusal shows in the status; a split's new patterns are named in a dialog.
+//! A pattern's page's edits of the whole pattern by keys, each through the session and one undo step: Size (S), Munge
+//! (M), Reconfigure (R) and Load over (O), each the model's operation run by the session on the pattern shown; the Size
+//! field's `[` and `]`, Size with the steps given; and a setting of a pattern changed as its field changes it.
 
-use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::setting::SettingId;
-use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_model::addresses::addressed::SettingRows as _;
 use llamatron_model::addresses::PatternRef;
-use llamatron_model::commands::operation::Target;
+use llamatron_model::commands::operation::{Operation, Request, Target};
+use llamatron_model::commands::prompt::Answer;
 use llamatron_model::fields::field_edits::FieldEdit;
-use llamatron_model::objects::choices::step_direction::StepDirection;
-use llamatron_model::objects::pattern::munge_table::MUNGE;
-use llamatron_model::objects::pattern::notes::shown_pattern_name;
+use llamatron_model::objects::pattern::operations::{SIZE, STEPS_RANGE};
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
-use llamatron_model::objects::pattern::{DIRECTION, SCALE_LENGTH, STEP_SIZE, TIME_SIGNATURE};
-use llamatron_session::document::whole_pattern::{scale_lengths, Reconfiguration, STEPS_RANGE};
-use llamatron_strings::named;
-use llamatron_strings::spoken::as_words;
-use llamatron_strings::text::errors::ERR_NO_OTHER_PATTERNS;
-use llamatron_strings::text::fill;
-use llamatron_strings::text::marks::MSG_ANY_SCALE_LENGTH;
-use llamatron_strings::text::messages::{
-    MSG_LOAD_OVER_CHOICE_TITLE, MSG_PLAY_DIRECTION_TITLE, MSG_RECONFIGURE_TITLE,
-    MSG_SCALE_LENGTH_TITLE, MSG_STEPS_PROMPT, MSG_STEP_SIZE_PROMPT, MSG_TIME_SIGNATURE_PROMPT,
-};
 
 use crate::description::sidebar::UiModeId;
-use crate::subwindows::confirmation::UiConfirmation;
 use crate::window::field_edit::{refusal_text, UiFieldInput};
 use crate::window::page_address::UiPageAddress;
-use crate::window::picker::{UiPicker, UiPickerSubject};
-use crate::window::questions::UiQuestion;
 use crate::window::UiWindow;
 
 impl UiWindow {
@@ -48,20 +29,10 @@ impl UiWindow {
         WholePattern::new(self.session.document.scope(), name, visit.pattern.step())
     }
 
-    /// Ask the pattern's count of steps, its own in the box first.
-    pub(crate) fn ask_size(&mut self) {
+    /// An operation of the whole pattern run by the session on the pattern shown.
+    pub(crate) fn run_on_pattern(&mut self, operation: &'static Operation) {
         let Some(target) = self.whole_pattern() else { return };
-        let question = UiQuestion::Size(target.name);
-        let asked = UiConfirmation::of_question(question, MSG_STEPS_PROMPT, Vec::new());
-        self.confirm(asked.with_text(target.steps.to_string()));
-    }
-
-    /// Size the pattern to the steps typed, asking first where steps that hold anything would go.
-    pub(crate) fn resize(&mut self, name: &str, text: &str) {
-        match STEPS_RANGE.whole(text, "") {
-            Ok(steps) => self.resize_to(name, steps),
-            Err(refusal) => self.refuse(refusal),
-        }
+        self.run_operation(operation, Request::new(Target::Pattern(target)));
     }
 
     /// What a key does to the Size field on a pattern's Details: ENTER asks the steps as Size does, and `[` and `]` take
@@ -69,33 +40,21 @@ impl UiWindow {
     pub(crate) fn edit_size(&mut self, input: UiFieldInput) {
         let Some(target) = self.whole_pattern() else { return };
         match input {
-            UiFieldInput::Prompt => self.ask_size(),
+            UiFieldInput::Prompt => self.run_on_pattern(&SIZE),
             UiFieldInput::Step(by) => {
                 let steps =
                     (target.steps as i64 + by).clamp(STEPS_RANGE.lowest, STEPS_RANGE.highest);
-                self.resize_to(&target.name, steps);
+                let request = Request {
+                    target: Target::Pattern(target),
+                    answers: vec![Answer::Number(steps)],
+                };
+                self.run_operation(&SIZE, request);
             }
             UiFieldInput::Clear
             | UiFieldInput::Digit(_)
             | UiFieldInput::Flip
             | UiFieldInput::Drag(_) => {}
         }
-    }
-
-    /// Size the pattern to a count of steps, asking first where steps that hold anything would go.
-    fn resize_to(&mut self, name: &str, steps: i64) {
-        match self.session.document.shortening_question(name, steps) {
-            Some(title) => {
-                let question = UiQuestion::Shorten { name: name.to_string(), steps };
-                self.confirm(UiConfirmation::of_question(question, &title, Vec::new()));
-            }
-            None => self.set_steps(name, steps),
-        }
-    }
-
-    pub(crate) fn set_steps(&mut self, name: &str, steps: i64) {
-        let set = self.session.document.set_pattern_steps(name, steps);
-        self.finish_pattern_edit(set);
     }
 
     /// One undo step of a pattern's edit, or its refusal in the status.
@@ -117,109 +76,5 @@ impl UiWindow {
         let rows = PatternRef { name: name.to_string() };
         let edited = self.session.document.change_set_in(|scope| rows.edit(scope, setting, edit));
         self.finish_pattern_edit(edited.map_err(|refusal| refusal_text(&refusal)));
-    }
-
-    /// Munge, run by the session on the pattern shown.
-    pub(crate) fn ask_munge(&mut self) {
-        let Some(target) = self.whole_pattern() else { return };
-        self.run_operation(&MUNGE, Target::Pattern(target));
-    }
-
-    /// List what Reconfigure changes.
-    pub(crate) fn ask_reconfigure(&mut self) {
-        let Some(target) = self.whole_pattern() else { return };
-        let rows = Reconfiguration::offered(target.kind)
-            .into_iter()
-            .map(|choice| vec![choice.label().to_string()]);
-        self.ask_rows(UiQuestion::Reconfigure(target), MSG_RECONFIGURE_TITLE, rows.collect());
-    }
-
-    /// What Reconfigure changes, by its row: each asks its own question.
-    pub(crate) fn reconfigure(&mut self, target: &WholePattern, row: usize) {
-        let Some(choice) = Reconfiguration::offered(target.kind).get(row).copied() else { return };
-        let pattern = self.session.document.setlist().pattern(&target.name).cloned();
-        let Some(pattern) = pattern else { return };
-        let name = target.name.clone();
-        match choice {
-            Reconfiguration::LoadOver => self.ask_load_over_of(target),
-            Reconfiguration::StepSize => {
-                let text = pattern.own(&STEP_SIZE).map(|size| size.to_string()).unwrap_or_default();
-                let asked = UiConfirmation::of_question(
-                    UiQuestion::StepSize(name),
-                    MSG_STEP_SIZE_PROMPT,
-                    Vec::new(),
-                );
-                self.confirm(asked.with_text(text));
-            }
-            Reconfiguration::TimeSignature => {
-                let text = pattern
-                    .own(&TIME_SIGNATURE)
-                    .map(|signature| signature.to_text())
-                    .unwrap_or_default();
-                let question = UiQuestion::TimeSignature(name);
-                let asked =
-                    UiConfirmation::of_question(question, MSG_TIME_SIGNATURE_PROMPT, Vec::new());
-                self.confirm(asked.with_text(text));
-            }
-            Reconfiguration::Direction => {
-                let rows = StepDirection::ALL.iter().map(|direction| {
-                    vec![as_words(direction.word()), direction.description().to_string()]
-                });
-                let current = pattern.get(&DIRECTION).index();
-                let subject = UiPickerSubject::Question(UiQuestion::Direction(name));
-                let picker =
-                    UiPicker::asking(subject, MSG_PLAY_DIRECTION_TITLE, rows.collect(), current);
-                self.open_picker(picker);
-            }
-            Reconfiguration::ScaleLength => {
-                let lengths = scale_lengths();
-                let current = pattern
-                    .own(&SCALE_LENGTH)
-                    .and_then(|own| lengths.iter().position(|length| *length == own))
-                    .map_or(0, |at| at + 1);
-                let rows = std::iter::once(MSG_ANY_SCALE_LENGTH.to_string())
-                    .chain(lengths.iter().map(i64::to_string));
-                let subject = UiPickerSubject::Question(UiQuestion::ScaleLength(name));
-                let rows = rows.map(|row| vec![row]).collect();
-                self.open_picker(UiPicker::asking(subject, MSG_SCALE_LENGTH_TITLE, rows, current));
-            }
-        }
-    }
-
-    /// O: list the patterns of its kind that may be loaded over the pattern.
-    pub(crate) fn ask_load_over(&mut self) {
-        if let Some(target) = self.whole_pattern() {
-            self.ask_load_over_of(&target);
-        }
-    }
-
-    fn ask_load_over_of(&mut self, target: &WholePattern) {
-        let names = self.session.document.patterns_to_load_over(&target.name);
-        if names.is_empty() {
-            return self.refuse(ERR_NO_OTHER_PATTERNS.to_string());
-        }
-        let shown = shown_pattern_name(self.session.document.setlist(), &target.name);
-        let title = named(MSG_LOAD_OVER_CHOICE_TITLE, &[(fill::NAME, shown.as_str().into())]);
-        let question = UiQuestion::LoadOver(target.name.clone());
-        self.ask_rows(question, &title, names.into_iter().map(|name| vec![name]).collect());
-    }
-
-    /// The pattern chosen loaded over the pattern, after asking where it has notes it would replace.
-    pub(crate) fn choose_load_over(&mut self, name: &str, row: usize) {
-        let names = self.session.document.patterns_to_load_over(name);
-        let Some(other) = names.get(row).cloned() else { return };
-        match self.session.document.load_over_question(name, &other) {
-            Some(title) => {
-                let question = UiQuestion::ConfirmLoadOver { name: name.to_string(), other };
-                self.confirm(UiConfirmation::of_question(question, &title, Vec::new()));
-            }
-            None => self.load_over(name, &other),
-        }
-    }
-
-    pub(crate) fn load_over(&mut self, name: &str, other: &str) {
-        let loaded = self.session.document.load_pattern_over(name, other);
-        self.trail.top_mut().pattern.go_to_top();
-        self.finish_pattern_edit(loaded);
     }
 }

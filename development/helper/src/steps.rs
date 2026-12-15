@@ -6,7 +6,6 @@
 use std::fmt::Write;
 
 use llamatron_engine::realizer::COMPARISON_SEED;
-use llamatron_exporters::constants::export_kinds;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::data::json::json;
 use llamatron_model::file::data::loading::load;
@@ -121,7 +120,7 @@ pub(super) fn answer_of(command: &str, path: &str, text: &str) -> Result<String,
         file_format::OctaveLabelsWords::LIVE => Ok(line(
             &exported_live(&setlist_of(text)?).map_err(render_refusal)?,
         )),
-        export_kinds::MIDI => {
+        commands::MIDI => {
             let stem = std::path::Path::new(path)
                 .file_stem()
                 .map(|stem| stem.to_string_lossy().to_string())
@@ -133,7 +132,7 @@ pub(super) fn answer_of(command: &str, path: &str, text: &str) -> Result<String,
         commands::RENDER => Ok(line(
             &rendered_songs(&setlist_of(text)?).map_err(render_refusal)?,
         )),
-        export_kinds::WAV => built_in_wav(path),
+        commands::WAV => built_in_wav(path),
         _ => Err(StepError::Unknown),
     }
 }

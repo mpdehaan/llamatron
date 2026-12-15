@@ -4,18 +4,12 @@
 //! The questions an edit asks before it is made, in a picker or a confirmation over the glass, and what each answer
 //! goes on to do: the row chosen, or YES with the text typed in the box.
 
-use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::addresses::sound_resets::SoundReset;
-use llamatron_model::fields::field_edits::FieldEdit;
-use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::ids::TrackId;
-use llamatron_model::objects::pattern::whole_pattern::WholePattern;
-use llamatron_model::objects::pattern::{DIRECTION, SCALE_LENGTH, STEP_SIZE, TIME_SIGNATURE};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_session::document::arrangement::CopiedPatterns;
 use llamatron_session::document::clip_slots::ArrangeCell;
-use llamatron_session::document::whole_pattern::scale_lengths;
 use llamatron_session::pattern_page::rows::edits::RowQuestion;
 use llamatron_session::prompts::Reply;
 use llamatron_strings::text::labels::{PageName, MSG_NEW_SET_BUTTON};
@@ -27,7 +21,7 @@ use crate::window::UiWindow;
 
 /// A question an edit asks, with what it acts on: how a copy of a scene or a track pasted copies its patterns, whether a track
 /// added among the drums is a drum or a kit (and its place), a new clip's pattern, the deletion of an item a list
-/// shows or of a clip, Fracture, an item's new name, a pattern's whole's edits, the prompt the session's operation
+/// shows or of a clip, Fracture, an item's new name, the prompt the session's operation
 /// waits on (by its command's title), a new song's name, and Save's questions before a copy and before
 /// writing over a file changed elsewhere, Reset part's before it puts a part of a sound back, and a pattern's step's row's
 /// number, length or statement's part, its entry size and a kit's lane's number.
@@ -41,16 +35,7 @@ pub enum UiQuestion {
     DeleteClip { scene: usize, track: TrackId },
     Fracture,
     Rename(ListedItem),
-    Size(String),
-    Shorten { name: String, steps: i64 },
     Prompt(&'static str),
-    Reconfigure(WholePattern),
-    StepSize(String),
-    TimeSignature(String),
-    Direction(String),
-    ScaleLength(String),
-    LoadOver(String),
-    ConfirmLoadOver { name: String, other: String },
     NewSong,
     SaveCopy,
     Overwrite,
@@ -85,14 +70,7 @@ impl UiQuestion {
             UiQuestion::Rename(ListedItem::Track(_)) => ActionTitle::RENAME_TRACK,
             UiQuestion::Rename(ListedItem::Scene(_)) => ActionTitle::RENAME_SCENE,
             UiQuestion::Rename(ListedItem::Named { .. }) => ActionTitle::RENAME,
-            UiQuestion::Size(_) | UiQuestion::Shorten { .. } => ActionTitle::SIZE,
             UiQuestion::Prompt(title) => title,
-            UiQuestion::Reconfigure(_)
-            | UiQuestion::StepSize(_)
-            | UiQuestion::TimeSignature(_)
-            | UiQuestion::Direction(_)
-            | UiQuestion::ScaleLength(_) => ActionTitle::RECONFIGURE,
-            UiQuestion::LoadOver(_) | UiQuestion::ConfirmLoadOver { .. } => ActionTitle::LOAD_OVER,
             UiQuestion::Row { .. } => ActionTitle::OK,
             UiQuestion::EntrySize(_) => ActionTitle::ENTRY_SIZE,
             UiQuestion::LaneNumber(_) => ActionTitle::OK,
@@ -164,33 +142,8 @@ impl UiWindow {
     /// Do what an answer to a pattern's page's question goes on to do.
     fn reply_on_pattern(&mut self, question: UiQuestion, reply: &UiReply<'_>) {
         match (question, reply) {
-            (UiQuestion::Size(name), UiReply::Yes(text)) => self.resize(&name, text),
-            (UiQuestion::Shorten { name, steps }, UiReply::Yes(_)) => self.set_steps(&name, steps),
             (UiQuestion::Prompt(_), UiReply::Row(row)) => self.answer_prompt(Reply::Row(*row)),
-            (UiQuestion::Prompt(_), UiReply::Yes(text)) => self.answer_prompt(Reply::Text(text)),
-            (UiQuestion::Reconfigure(target), UiReply::Row(row)) => self.reconfigure(&target, *row),
-            (UiQuestion::StepSize(name), UiReply::Yes(text)) => {
-                self.edit_pattern_setting(&name, STEP_SIZE.id(), FieldEdit::Type(text));
-            }
-            (UiQuestion::TimeSignature(name), UiReply::Yes(text)) => {
-                self.edit_pattern_setting(&name, TIME_SIGNATURE.id(), FieldEdit::Type(text));
-            }
-            (UiQuestion::Direction(name), UiReply::Row(row)) => {
-                if let Some(direction) = StepDirection::ALL.get(*row) {
-                    let chosen = FieldEdit::Choose(Some(direction.word()));
-                    self.edit_pattern_setting(&name, DIRECTION.id(), chosen);
-                }
-            }
-            (UiQuestion::ScaleLength(name), UiReply::Row(row)) => {
-                let length = row.checked_sub(1).and_then(|at| scale_lengths().get(at).copied());
-                let typed = length.map(|length| length.to_string());
-                let edit = typed.as_deref().map_or(FieldEdit::Choose(None), FieldEdit::Type);
-                self.edit_pattern_setting(&name, SCALE_LENGTH.id(), edit);
-            }
-            (UiQuestion::LoadOver(name), UiReply::Row(row)) => self.choose_load_over(&name, *row),
-            (UiQuestion::ConfirmLoadOver { name, other }, UiReply::Yes(_)) => {
-                self.load_over(&name, &other);
-            }
+            (UiQuestion::Prompt(_), UiReply::Yes(text)) => self.answer_prompt(Reply::Yes(text)),
             (UiQuestion::Row { at, question }, reply) => self.answer_row(&at, &question, reply),
             (UiQuestion::EntrySize(name), UiReply::Row(row)) => self.choose_entry_size(&name, *row),
             (UiQuestion::LaneNumber(_), UiReply::Yes(text)) => self.type_lane_number(text),

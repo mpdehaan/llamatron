@@ -22,10 +22,10 @@
 //! and Cut, Copy, Paste and Delete are greyed and an export asks only for its folder, which the status then names.
 
 use llamatron_session::input::key::Key;
+use llamatron_session::playback::exporting::ExportKind;
 use llamatron_strings::text::about::MSG_ABOUT_TITLE;
 use llamatron_strings::text::labels::{
-    PageName, MSG_EXPORT_CATEGORIES, MSG_MIDI_EXPORT_CHOICES, MSG_NEW_SET_BUTTON, MSG_NO_BUTTON,
-    MSG_SAVE_AS_BUTTON, MSG_YES_BUTTON,
+    PageName, MSG_NEW_SET_BUTTON, MSG_NO_BUTTON, MSG_SAVE_AS_BUTTON, MSG_YES_BUTTON,
 };
 use llamatron_strings::text::legends::KeyName;
 use llamatron_strings::text::window::ActionTitle;
@@ -44,15 +44,6 @@ use crate::window::history::UiHistoryDirection;
 use crate::window::page_address::UiPageAddress;
 use crate::window::UiWindow;
 
-/// The tracker's export categories and its MIDI choices, by their place in its lists (`MSG_EXPORT_CATEGORIES`,
-/// `MSG_MIDI_EXPORT_CHOICES`); PDF, the last category, is not offered.
-const LIVE_SET: usize = 0;
-const WAV: usize = 2;
-const STEMS: usize = 0;
-const MULTITRACK: usize = 1;
-const CLIPS: usize = 2;
-const GENERAL_MIDI: usize = 3;
-
 /// The digits that choose the sidebar's mode icons, in their order.
 pub const ICON_DIGITS: [Key; 6] = [
     Key::Character('1'),
@@ -63,9 +54,9 @@ pub const ICON_DIGITS: [Key; 6] = [
     Key::Character('6'),
 ];
 
-/// An export, which asks the system's chooser for the folder it goes to.
-const fn exported(id: UiActionId, title: &'static str) -> UiUserAction {
-    UiUserAction::new(id, title, &[])
+/// An export of a kind, named by its kind, which asks the system's chooser for the folder it goes to.
+const fn exported(id: UiActionId, kind: ExportKind) -> UiUserAction {
+    UiUserAction::new(id, kind.label(), &[])
         .doing(|window, _| window.choose_file(UiFileChoice::ExportFolder))
 }
 
@@ -84,12 +75,12 @@ pub static ACTIONS: [UiUserAction; 42] = [
         .doing(|window, _| window.new_set()),
     UiUserAction::new(UiActionId::SaveAs, MSG_SAVE_AS_BUTTON, &[])
         .doing(|window, _| window.ask_save_as()),
-    exported(UiActionId::ExportLiveSet, MSG_EXPORT_CATEGORIES[LIVE_SET]),
-    exported(UiActionId::ExportStems, MSG_MIDI_EXPORT_CHOICES[STEMS]),
-    exported(UiActionId::ExportMultitrack, MSG_MIDI_EXPORT_CHOICES[MULTITRACK]),
-    exported(UiActionId::ExportClips, MSG_MIDI_EXPORT_CHOICES[CLIPS]),
-    exported(UiActionId::ExportGeneralMidi, MSG_MIDI_EXPORT_CHOICES[GENERAL_MIDI]),
-    exported(UiActionId::ExportWav, MSG_EXPORT_CATEGORIES[WAV]),
+    exported(UiActionId::ExportLiveSet, ExportKind::LiveSet),
+    exported(UiActionId::ExportStems, ExportKind::Stems),
+    exported(UiActionId::ExportMultitrack, ExportKind::Multitrack),
+    exported(UiActionId::ExportClips, ExportKind::Clips),
+    exported(UiActionId::ExportGeneralMidi, ExportKind::GeneralMidi),
+    exported(UiActionId::ExportWav, ExportKind::Wav),
     UiUserAction::new(UiActionId::SetSettings, ActionTitle::FILE_SETTINGS, &[])
         .doing(|window, _| window.open_or_close_set_settings()),
     UiUserAction::new(UiActionId::Export, PageName::EXPORT, &[])

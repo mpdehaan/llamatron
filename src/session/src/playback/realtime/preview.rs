@@ -736,6 +736,7 @@ fn middle_on_the_preview_channel(channel: i64) -> Option<i64> {
 mod tests {
     use llamatron_model::objects::instrument::listened_instrument::scale_instrument;
     use llamatron_model::objects::instrument::previews::preview_key;
+    use llamatron_model::objects::pattern::operations::load_pattern_over;
     use llamatron_model::objects::scale::ROOT;
 
     use super::*;
@@ -796,7 +797,8 @@ mod tests {
             copy.setlist().named_scale(&scale).cloned()
         };
         assert_eq!(played_scale(&document).as_ref(), preview_scale());
-        let loaded = document.load_over(&preview, tune, Some(c_major));
+        let loaded = document
+            .change_set_in(|scope| load_pattern_over(scope.setlist, &preview, tune, Some(c_major)));
         loaded.expect("the tune loads");
         let setlist = document.setlist();
         let major = setlist.named_scale(c_major).cloned();

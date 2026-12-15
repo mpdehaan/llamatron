@@ -6,12 +6,11 @@
 use std::collections::HashSet;
 
 use llamatron_session::input::key::Key;
+use llamatron_session::playback::exporting::ExportKind;
 use llamatron_strings::named;
 use llamatron_strings::text::about::MSG_ABOUT_TITLE;
 use llamatron_strings::text::fill;
-use llamatron_strings::text::labels::{
-    PageName, MSG_EXPORT_CATEGORIES, MSG_MIDI_EXPORT_CHOICES, MSG_NEW_SET_BUTTON,
-};
+use llamatron_strings::text::labels::{PageName, MSG_NEW_SET_BUTTON};
 use llamatron_strings::text::window::{
     ActionTitle, MSG_WINDOW_KEYS_EDIT, MSG_WINDOW_KEYS_OPEN, MSG_WINDOW_MENU_APP,
     MSG_WINDOW_MENU_EDIT, MSG_WINDOW_MENU_FILE, MSG_WINDOW_MENU_HELP, MSG_WINDOW_MENU_WINDOW,
@@ -37,10 +36,6 @@ use crate::window::arrange_clipboard::UiEdit;
 use crate::window::glass::UiGlassColor;
 use crate::window::input::{UiChosenAction, UiClickCount, UiUserInput};
 use crate::window::UiWindow;
-
-/// The tracker's export categories the File menu's Export lists by their own words, by their place in its list.
-const LIVE_SET_CATEGORY: usize = 0;
-const WAV_CATEGORY: usize = 2;
 
 /// The window on every page of the tests' set, then again with something playing and with the keys list open over it.
 fn every_window() -> impl Iterator<Item = (String, UiWindow)> {
@@ -471,10 +466,8 @@ fn the_menu_bar_holds_only_what_the_user_chose_in_the_trackers_words() {
     assert_eq!(titles(help), [ActionTitle::HELP]);
     let exported: Vec<&str> =
         exports().into_iter().filter_map(|id| Some(find(id)?.1.title)).collect();
-    let live_set = MSG_EXPORT_CATEGORIES[LIVE_SET_CATEGORY];
-    let wav = MSG_EXPORT_CATEGORIES[WAV_CATEGORY];
-    let categories = [&[live_set], MSG_MIDI_EXPORT_CHOICES, &[wav]].concat();
-    assert_eq!(exported, categories, "the tracker's categories but PDF, in its order, MIDI's four");
+    let kinds = ExportKind::ALL.map(ExportKind::label);
+    assert_eq!(exported, kinds, "every kind of export, in its order");
 }
 
 #[test]

@@ -6,20 +6,21 @@
 //! puts it, a notice in a dialog.
 
 use llamatron_core::editing::refused::Refused;
-use llamatron_model::commands::operation::{Operation, Target};
+use llamatron_model::commands::operation::{Operation, Request};
 use llamatron_model::commands::outcome::{FocusAfter, Outcome};
 use llamatron_model::commands::prompt::Prompt;
 use llamatron_session::prompts::Reply;
 
 use crate::subwindows::confirmation::{telling, UiConfirmation};
 use crate::window::field_edit::refusal_text;
+use crate::window::picker::{UiPicker, UiPickerSubject};
 use crate::window::questions::UiQuestion;
 use crate::window::UiWindow;
 
 impl UiWindow {
-    /// Run an operation on a target: its prompt shown, or its result applied.
-    pub(crate) fn run_operation(&mut self, operation: &'static Operation, target: Target) {
-        let result = self.session.run(operation, target);
+    /// Run an operation on a request: its prompt shown, or its result applied.
+    pub(crate) fn run_operation(&mut self, operation: &'static Operation, request: Request) {
+        let result = self.session.run(operation, request);
         self.go_on(result);
     }
 
@@ -37,17 +38,23 @@ impl UiWindow {
         }
     }
 
-    /// The prompt the session waits on: a choice in a picker over the glass, a text in a dialog's box.
+    /// The prompt the session waits on: a choice in a picker over the glass, the cursor on its current row; a text in
+    /// a dialog's box; a question in a dialog answered YES or NO.
     fn show_prompt(&mut self) {
         let Some(state) = self.session.prompt() else { return };
         let question = UiQuestion::Prompt(state.title());
         match state.prompt().clone() {
-            Prompt::Choose { title, rows } => {
-                self.ask_rows(question, title, rows.into_iter().map(|row| row.cells).collect());
+            Prompt::Choose { title, rows, current } => {
+                let rows = rows.into_iter().map(|row| row.cells).collect();
+                let subject = UiPickerSubject::Question(question);
+                self.open_picker(UiPicker::asking(subject, &title, rows, current));
             }
             Prompt::Type { title, first_text, .. } => {
-                let asked = UiConfirmation::of_question(question, title, Vec::new());
+                let asked = UiConfirmation::of_question(question, &title, Vec::new());
                 self.confirm(asked.with_text(first_text));
+            }
+            Prompt::Confirm { title, lines } => {
+                self.confirm(UiConfirmation::of_question(question, &title, lines));
             }
         }
     }
@@ -59,8 +66,10 @@ impl UiWindow {
             Ok(outcome) => outcome,
             Err(refusal) => return self.refuse(refusal_text(&refusal)),
         };
-        if let Some(FocusAfter::Step(step)) = outcome.focus_after {
-            self.trail.top_mut().pattern.go_to_step(step);
+        match outcome.focus_after {
+            Some(FocusAfter::Step(step)) => self.trail.top_mut().pattern.go_to_step(step),
+            Some(FocusAfter::Top) => self.trail.top_mut().pattern.go_to_top(),
+            None => {}
         }
         if let Some(notice) = outcome.notice {
             let lines: Vec<&str> = notice.lines.iter().map(String::as_str).collect();

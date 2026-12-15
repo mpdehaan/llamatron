@@ -13,6 +13,7 @@ pub mod kit_rows;
 pub mod munge_table;
 mod munges;
 pub mod notes;
+pub mod operations;
 pub mod rows;
 pub(crate) mod settings;
 pub(crate) mod step_checks;

@@ -10,7 +10,7 @@ use llamatron_model::commands::prompt::{Answer, Prompt};
 use llamatron_model::objects::choices::step_direction::StepDirection;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::pattern::munge_table::{Munge, MungeInput, MUNGES};
-use llamatron_model::objects::pattern::whole_pattern::WholePattern;
+use llamatron_model::objects::pattern::whole_pattern::{patterns_to_load_over, WholePattern};
 use llamatron_model::objects::pattern::{DIRECTION, TIME_SIGNATURE};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::TRACK_TYPE;
@@ -105,6 +105,7 @@ fn answer_of(prompt: &Prompt) -> Option<Answer> {
     match prompt {
         Prompt::Type { .. } => Some(Answer::Number(MUNGE_NUMBER)),
         Prompt::Choose { rows, .. } => rows.first().map(|row| row.answer.clone()),
+        Prompt::Confirm { .. } => Some(Answer::Yes),
     }
 }
 
@@ -183,7 +184,7 @@ fn r_reconfigures_the_direction_a_pattern_plays_its_steps() {
     let before = set(&window);
     let direction = StepDirection::ALL[StepDirection::ALL.len() - 1];
     press(&mut window, &[RECONFIGURE_KEY]);
-    let label = llamatron_session::document::whole_pattern::Reconfiguration::Direction.label();
+    let label = llamatron_strings::legends::MSG_DIRECTION_WHAT;
     assert!(pick(&mut window, label));
     assert!(pick(&mut window, &llamatron_strings::spoken::as_words(direction.word())));
     let set_to =
@@ -200,7 +201,7 @@ fn r_types_a_time_signature_refusing_a_text_that_is_none() {
     let name = melodic_pattern(&wizard_song());
     let mut window = on_pattern(&name);
     let (typed, not_one) = ("6/8", "7/9");
-    let label = llamatron_session::document::whole_pattern::Reconfiguration::TimeSignature.label();
+    let label = llamatron_strings::legends::MSG_TIME_SIGNATURE_WHAT;
     press(&mut window, &[RECONFIGURE_KEY]);
     assert!(pick(&mut window, label));
     type_and_answer(&mut window, typed);
@@ -224,7 +225,7 @@ fn r_types_a_time_signature_refusing_a_text_that_is_none() {
 fn o_loads_another_pattern_of_its_kind_over_the_pattern() {
     let document = wizard_song();
     let name = melodic_pattern(&document);
-    let others = document.patterns_to_load_over(&name);
+    let others = patterns_to_load_over(document.setlist(), &name);
     let other = others.first().cloned().expect("another pattern of its kind");
     let mut window = on_pattern(&name);
     let before = set(&window);

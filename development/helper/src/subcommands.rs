@@ -10,7 +10,6 @@ use llamatron_checks::{
     dead_code, import_groups, lint_limits, main_paths, named_values, object_privacy, retired_names,
     setting_keys, sound_outputs, touched_functions, type_names, unused_items,
 };
-use llamatron_exporters::constants::export_kinds;
 use llamatron_model::objects::generators::constants::generators;
 
 use crate::circuit_board::generate_boot_art;
@@ -241,10 +240,10 @@ pub(crate) static SUBCOMMANDS: &[Subcommand] = &[
     Subcommand::comparison(subcommands::COMPARE_RENDER, commands::RENDER),
     Subcommand::comparison(subcommands::COMPARE_TIMELINE, commands::TIMELINE),
     Subcommand::comparison(subcommands::COMPARE_PLAYER, generators::PLAYER),
-    Subcommand::comparison(subcommands::COMPARE_MIDI, export_kinds::MIDI),
+    Subcommand::comparison(subcommands::COMPARE_MIDI, commands::MIDI),
     Subcommand::comparison(subcommands::COMPARE_LIVE, commands::LIVE),
     Subcommand::comparison(subcommands::COMPARE_IMPORT, commands::IMPORT),
-    Subcommand::comparison(subcommands::COMPARE_WAV, export_kinds::WAV),
+    Subcommand::comparison(subcommands::COMPARE_WAV, commands::WAV),
     Subcommand::program(
         subcommands::COMPARE_ALL,
         MSG_COMPARE_ALL_ARGUMENTS,
@@ -297,10 +296,10 @@ const EVERY_STEP: [&str; 13] = [
     commands::RENDER,
     commands::TIMELINE,
     generators::PLAYER,
-    export_kinds::MIDI,
+    commands::MIDI,
     commands::LIVE,
     commands::IMPORT,
-    export_kinds::WAV,
+    commands::WAV,
 ];
 
 /// Every comparison step in turn, stopping at the first that fails.

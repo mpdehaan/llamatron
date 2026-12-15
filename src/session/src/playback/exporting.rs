@@ -8,7 +8,7 @@
 use std::path::{Path, PathBuf};
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_exporters::constants::export_kinds;
+pub use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::clip;
 use llamatron_model::objects::setlist::uses::scene_label;
@@ -21,32 +21,8 @@ use crate::prelude::*;
 const LOOP_ERRORS_SHOWN: usize = 10;
 
 /// Where a kind of export goes, as people are shown it: the file, or the files' pattern for the kinds that write several.
-pub fn shown_path(kind: &str, directory: &Path, name: &str) -> PathBuf {
-    let file = match kind {
-        export_kinds::ABLETON => named(
-            llamatron_exporters::constants::name_templates::LIVE_SET_FILE,
-            &[(fill::NAME, (name).to_string().into())],
-        ),
-        export_kinds::STEMS => named(
-            llamatron_exporters::constants::name_templates::MIDI_STEM_FILES,
-            &[(fill::NAME, (name).to_string().into())],
-        ),
-        export_kinds::CLIPTREE => named(
-            llamatron_exporters::constants::name_templates::MIDI_CLIP_FILES,
-            &[(fill::NAME, (name).to_string().into())],
-        ),
-        export_kinds::GM => named(
-            llamatron_exporters::constants::name_templates::MIDI_GM_FILE,
-            &[(fill::NAME, (name).to_string().into())],
-        ),
-        export_kinds::WAV => {
-            named(crate::constants::files::WAV_FILE, &[(fill::NAME, (name).to_string().into())])
-        }
-        _ => named(
-            llamatron_exporters::constants::name_templates::MIDI_SONG_FILE,
-            &[(fill::NAME, (name).to_string().into())],
-        ),
-    };
+pub fn shown_path(kind: ExportKind, directory: &Path, name: &str) -> PathBuf {
+    let file = named(kind.files(), &[(fill::NAME, name.into())]);
     normalized(&directory.join(file))
 }
 
