@@ -47,6 +47,31 @@ Profile and report before changing: the main paths and tours (75 s), the page wa
 remaining tests over 2 s (scratch/timing/tests.log). For each: where the time goes, the fix, the expected saving. Fixes
 that change the program go to the user as designs; fixes inside tests build at once with every assertion kept.
 
+### R. The window review's cleanup: before ALL other work but T and P (the user, 2026-12-15)
+The user: "I want all of these items done before any other work in the queue, it is vital that we cleanup errors made
+in the UX port implementation." T and P (test speedups) may come first. The review: scratch/reviews/window_efficiency.md
+(E1 to E15, M1 to M10), checked in part by the coordinator; its line numbers may be off by a few.
+1. Speed, nothing visible changes (approved as designed, with its net lines): the work lane's design from run 12 (a) count
+   pattern uses in one pass, (b) store the sidebar as the page is stored, (c) one route context per Mod Matrix table;
+   E2's other half (build only the group shown); E3 (store the song's lengths with the revision; lights read the stored
+   page); E4 (the page's table of lights); E5 (skip regions whose description did not change); E14 (the test door
+   built only for tests). Measure each input of the review's table before and after on trooping_trolls and duck_blur.
+2. The model's job back in the model (UX-74): M2 ids for tabs and fields (no field, tab or section found by the words
+   drawn); M1 one registry of pages, one declared line per object; M3 one builder of fields, the core's layout gaining
+   what src/session/src/document/sound_tabs.rs adds (boxes, joined columns, blank lines, a table), the second layout
+   model deleted; then M4 (Reconfigure's pickers from their declarations), M5 (no file words or direct setting reads in
+   the window), M6 (a sidebar mode declared once), M8 (sizes stated once), M10 (no words or rules in the page's code).
+   Each of M2, M1 and M3 is a design brought to the coordinator first, unchanged, for the user; nothing a person sees
+   changes. Report the window crate's lines before and after (13,446 outside tests at the review).
+3. The page's smaller costs: E6 (the cursor sent beside the regions, not inside the page), E7 (a click in one round trip;
+   the menu bar set only where it changed), E8 (measure once, not on every draw), E9 (folded sections not sent), E11,
+   E12, E13, E15.
+4. M7 (drawn pages reading the text UI's styles for meaning): see question 1600. E10 (long jobs on the player's thread):
+   a measurement while the largest example plays, brought to the user to listen.
+- 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
+  ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
+  dead-code list reports such items as "to move into the tests".
+
 ### B. Velocity (1530 A, 1531 A), its own commit
 - The song gets a "Default velocity" setting, default 100, declared beside the song. A track's Default velocity is
   blank unless set, meaning "from the song".
