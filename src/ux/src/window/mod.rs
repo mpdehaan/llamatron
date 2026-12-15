@@ -218,19 +218,18 @@ impl UiWindow {
     /// chosen or dropped, shows until the next input. While the box is switched off, a key or a click only switches it
     /// back on.
     pub fn perform(&mut self, input: UiUserInput) -> Vec<UiEngineRequest> {
-        let mut requests = self.perform_input(input);
+        self.perform_input(input);
         self.go_on_quitting();
-        requests.append(&mut self.asked);
-        requests
+        std::mem::take(&mut self.asked)
     }
 
-    /// What an input does, and the requests its action makes of the engine itself.
-    fn perform_input(&mut self, input: UiUserInput) -> Vec<UiEngineRequest> {
+    /// What an input does.
+    fn perform_input(&mut self, input: UiUserInput) {
         if self.is_off {
             if input == UiUserInput::Closing {
                 self.quit();
             }
-            return Vec::new();
+            return;
         }
         // A press let go and the glass measured leave the status as the press before set it, so that a refusal of a row
         // clicked in a picker stays in sight.
@@ -244,12 +243,12 @@ impl UiWindow {
         }
         match input {
             UiUserInput::Key(stroke) => {
-                return tracker_key(&stroke)
-                    .map(|key| self.press(&key, stroke.crossing()))
-                    .unwrap_or_default()
+                if let Some(key) = tracker_key(&stroke) {
+                    self.press(&key, stroke.crossing());
+                }
             }
-            UiUserInput::Action(chosen) => return self.act(chosen.action),
-            UiUserInput::Pointer(press) => return self.point(&press),
+            UiUserInput::Action(chosen) => self.act(chosen.action),
+            UiUserInput::Pointer(press) => self.point(&press),
             UiUserInput::Region(_) if self.picker.is_some() => self.go_back(),
             UiUserInput::Region(UiRegionClick { region }) if region.is_in_sidebar() => {
                 self.click_sidebar(region);
@@ -262,7 +261,6 @@ impl UiWindow {
             UiUserInput::Room(room) => self.trail.set_room(room),
             UiUserInput::Closing => self.quit(),
         }
-        Vec::new()
     }
 
     /// What the window shows now, region by region; a region the same as when last described is left out, and the
@@ -323,6 +321,11 @@ impl UiWindow {
     /// The tab of a pattern's page shown; none on any other page.
     pub(crate) fn pattern_tab(&self) -> Option<UiPatternTab> {
         pattern::shown_tab(&self.session.document, self.trail.top())
+    }
+
+    /// The pattern shown and how; none on any other page.
+    pub(crate) fn shown_pattern(&self) -> Option<pattern::UiShownPattern> {
+        pattern::shown_pattern(&self.session.document, self.trail.top())
     }
 
     /// The top bar as it shows now, with the buttons where the person is, the keys' cursor on one
@@ -409,7 +412,7 @@ impl UiWindow {
     /// before it, at their last, and Right from the foot's last on to the page; Down from the top bar gives the keys to
     /// the page under it, Up from the foot back to the sidebar's list and Up from the page's buttons back to the page;
     /// ENTER presses the button under the cursor, as a click does.
-    fn press_on_bar(&mut self, key: &str) -> Vec<UiEngineRequest> {
+    fn press_on_bar(&mut self, key: &str) {
         let region = self.key_region;
         let last = self.bar_actions(region).len().saturating_sub(1);
         let at = (*self.bar_cursor(region)).min(last);
@@ -427,11 +430,12 @@ impl UiWindow {
             UP if !is_top_bar => self.give_keys(UiKeyRegion::Page),
             DOWN if is_top_bar => self.give_keys(UiKeyRegion::Page),
             ENTER => {
-                return self.bar_action(region).map(|action| self.act(action)).unwrap_or_default()
+                if let Some(action) = self.bar_action(region) {
+                    self.act(action);
+                }
             }
             _ => {}
         }
-        Vec::new()
     }
 
     /// What moves at the screen's rate: each light of Arrange as the session plays, the clock, and the playing step of
@@ -671,13 +675,13 @@ impl UiWindow {
     /// to its foot's buttons;
     /// and, pressed fresh, Left where the page's cursor has nothing to its left giving the keys back to the sidebar
     /// where they were, Right where the sidebar's has nothing to its right giving them to the page (1454 A).
-    fn press(&mut self, key: &str, crossing: UiEdgeCrossing) -> Vec<UiEngineRequest> {
+    fn press(&mut self, key: &str, crossing: UiEdgeCrossing) {
         if let Some(action) = action_for(self, key) {
             return self.perform_action(action, action.chord(key));
         }
         match self.key_scope() {
-            UiActionScope::Window => return self.press_in_subwindow(key),
-            UiActionScope::Bar => return self.press_on_bar(key),
+            UiActionScope::Window => self.press_in_subwindow(key),
+            UiActionScope::Bar => self.press_on_bar(key),
             UiActionScope::Modes => self.press_above_list(key, crossing),
             UiActionScope::Sidebar if key == ENTER => self.open_sidebar_row(),
             UiActionScope::Sidebar => match sidebar_step(&self.sidebar().list, key) {
@@ -710,7 +714,6 @@ impl UiWindow {
                 }
             }
         }
-        Vec::new()
     }
 
     /// A key on the sidebar's mode keys, at the top bar's left, or in the sidebar above its list: the arrows on the mode
@@ -738,21 +741,20 @@ impl UiWindow {
     }
 
     /// An action chosen from the menu bar or pressed as a button, done where it applies.
-    fn act(&mut self, id: UiActionId) -> Vec<UiEngineRequest> {
-        let applying = find(id).filter(|_| standing(self, id) == UiActionStanding::Applies);
-        applying.map(|(_, action)| self.perform_action(action, None)).unwrap_or_default()
+    fn act(&mut self, id: UiActionId) {
+        if let Some((_, action)) =
+            find(id).filter(|_| standing(self, id) == UiActionStanding::Applies)
+        {
+            self.perform_action(action, None);
+        }
     }
 
     /// Do an action, pressed with a key or chosen without one; where it is not built yet, the status says so.
-    fn perform_action(
-        &mut self,
-        action: &UiUserAction,
-        key: Option<&UiKeyChord>,
-    ) -> Vec<UiEngineRequest> {
+    fn perform_action(&mut self, action: &UiUserAction, key: Option<&UiKeyChord>) {
         if action.does.is_none() {
             self.say_not_built(action.title);
         }
-        action.perform(self, key)
+        action.perform(self, key);
     }
 
     /// Say in the status that what a title names is not built yet.
@@ -766,25 +768,25 @@ impl UiWindow {
     /// it opens the picker of groups, the keys going there; on the sidebar's list it moves the sidebar's cursor,
     /// showing the row's page as Up and Down there do, a double-click doing what ENTER does, and sends keys there; on the page it reaches the
     /// page, and sends keys there, as the arrows had moved the cursor to what was clicked.
-    fn point(&mut self, press: &UiPointerPress) -> Vec<UiEngineRequest> {
+    fn point(&mut self, press: &UiPointerPress) {
         if press.button != UiPointerButton::Main || self.is_second_click_let_be(press) {
-            return Vec::new();
+            return;
         }
         if let Some(dialog) = self.step_dialog.as_mut() {
             if dialog.click(&mut self.session.document, press.target, press.cell) {
                 self.subwindow = dialog.subwindow(&self.session.document);
             }
-            return Vec::new();
+            return;
         }
         if let Some(help) = self.help.as_mut() {
             if help.click(press.target) {
                 self.subwindow = help.subwindow();
             }
-            return Vec::new();
+            return;
         }
         if let Some(picker) = &self.picker {
             match picker.row_of(press.target) {
-                Some(row) => return self.choose_in_picker(row),
+                Some(row) => self.choose_in_picker(row),
                 None => self.go_back(),
             }
         } else if let Some(mode) = mode_of(press.target) {
@@ -810,7 +812,6 @@ impl UiWindow {
             }
             self.perform_on_page(&UiPageInput::Click(place, press.clicks));
         }
-        Vec::new()
     }
 
     /// A press on a row of the sidebar's list: its cursor goes there, and the row's page shows once the press is let
@@ -1028,9 +1029,9 @@ impl UiWindow {
     }
 
     /// Choose the row under the open picker's cursor, as ENTER does.
-    pub(crate) fn choose_under_picker_cursor(&mut self) -> Vec<UiEngineRequest> {
+    pub(crate) fn choose_under_picker_cursor(&mut self) {
         let row = self.picker.as_ref().map(|picker| picker.cursor).unwrap_or_default();
-        self.choose_in_picker(row)
+        self.choose_in_picker(row);
     }
 
     /// Open a page, where the set has what it shows, the keys going to it.
@@ -1097,12 +1098,11 @@ impl UiWindow {
     }
 
     /// Choose a mode icon by its place in their order: its mode is shown, the keys going to its list (1243).
-    pub(crate) fn choose_icon(&mut self, at: usize) -> Vec<UiEngineRequest> {
+    pub(crate) fn choose_icon(&mut self, at: usize) {
         if let Some(mode) = self.modes().get(at) {
             self.show_mode(*mode);
             self.give_keys(UiKeyRegion::List);
         }
-        Vec::new()
     }
 
     /// Show the mode before or after the one shown, by its icons' order, stopping at either end; the first where
@@ -1160,9 +1160,9 @@ impl UiWindow {
     /// on it, and the last row adds a song and turns to it; an export is done; a new generator of the kind chosen is
     /// added; a pattern is put in the group chosen, or a new one; choosing a field's value is not built yet, which the
     /// status says.
-    fn choose_in_picker(&mut self, row: usize) -> Vec<UiEngineRequest> {
+    fn choose_in_picker(&mut self, row: usize) {
         let Some(picker) = self.picker.take() else {
-            return Vec::new();
+            return;
         };
         self.go_back();
         match picker.subject {
@@ -1176,7 +1176,9 @@ impl UiWindow {
             }
             UiPickerSubject::Songs => self.add_song(),
             UiPickerSubject::Exports => {
-                return exports().get(row).map(|export| self.act(*export)).unwrap_or_default();
+                if let Some(export) = exports().get(row) {
+                    self.act(*export);
+                }
             }
             UiPickerSubject::GeneratorKind => self.add_generator_of_kind(row),
             UiPickerSubject::PatternGroup(pattern) => self.put_in_group(pattern, row),
@@ -1187,34 +1189,33 @@ impl UiWindow {
                 }
             }
         }
-        Vec::new()
     }
 
     /// A key in the subwindow open: on Help, the arrows choose its tab; on a picker, Up and Down move its cursor and
     /// ENTER chooses the row under it; nothing in any other.
-    fn press_in_subwindow(&mut self, key: &str) -> Vec<UiEngineRequest> {
+    fn press_in_subwindow(&mut self, key: &str) {
         if let Some(dialog) = self.step_dialog.as_mut() {
             match dialog.press(&mut self.session.document, key) {
                 Some(answer) => self.answer(answer),
                 None => self.subwindow = dialog.subwindow(&self.session.document),
             }
-            return Vec::new();
+            return;
         }
         if let Some(confirmation) = self.confirmation.as_mut() {
             match confirmation.press(key) {
                 Some(answer) => self.answer(answer),
                 None => self.subwindow = confirmation.subwindow(),
             }
-            return Vec::new();
+            return;
         }
         if let Some(help) = self.help.as_mut() {
             if help.press(key) {
                 self.subwindow = help.subwindow();
             }
-            return Vec::new();
+            return;
         }
         let Some(picker) = self.picker.as_mut() else {
-            return Vec::new();
+            return;
         };
         if key == ENTER {
             let row = picker.cursor;
@@ -1223,7 +1224,6 @@ impl UiWindow {
         if picker.move_cursor(key) {
             self.subwindow = picker.subwindow();
         }
-        Vec::new()
     }
 
     /// Open a page over the others, on its first tab (a pattern's on the tab a pattern's page last showed), the cursor on

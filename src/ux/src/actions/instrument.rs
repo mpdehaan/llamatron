@@ -17,10 +17,7 @@ pub static ACTIONS: [UiUserAction; 2] = [
     UiUserAction::new(UiActionId::KeyswitchMap, ActionTitle::KEYSWITCH_MAP, &[UiKeyChord::K]),
     UiUserAction::new(UiActionId::ResetPart, ActionTitle::RESET_PART, &[UiKeyChord::R])
         .when(|window| applies_if(window.reset_under_cursor().is_some()))
-        .doing(|window, _| {
-            window.ask_reset_part();
-            Vec::new()
-        }),
+        .doing(|window, _| window.ask_reset_part()),
 ];
 
 /// Whether the page shown is a track's, on its Instrument side; no other page is described to tell.

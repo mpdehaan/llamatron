@@ -35,7 +35,7 @@ use crate::description::details::UiTabId;
 use crate::keys::chords::UiKeyChord;
 use crate::subwindows::confirmation::UiAnswer;
 use crate::window::arrange_clipboard::UiEdit;
-use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
+use crate::window::engine_request::UiFileChoice;
 use crate::window::field_edit::UiFieldInput;
 use crate::window::history::UiHistoryDirection;
 use crate::window::page_address::UiPageAddress;
@@ -53,81 +53,44 @@ const GENERAL_MIDI: usize = 3;
 /// An export, which asks the system's chooser for the folder it goes to.
 const fn exported(id: UiActionId, title: &'static str) -> UiUserAction {
     UiUserAction::new(id, title, &[])
-        .doing(|_, _| vec![UiEngineRequest::ChooseFile(UiFileChoice::ExportFolder)])
+        .doing(|window, _| window.choose_file(UiFileChoice::ExportFolder))
 }
 
 pub static ACTIONS: [UiUserAction; 40] = [
-    UiUserAction::new(UiActionId::About, MSG_ABOUT_TITLE, &[UiKeyChord::F3]).doing(|window, _| {
-        window.open_or_close_help(UiTabId::About);
-        Vec::new()
-    }),
-    UiUserAction::new(UiActionId::Power, ActionTitle::POWER, &[]).doing(|window, _| {
-        window.power_off();
-        Vec::new()
-    }),
-    UiUserAction::new(UiActionId::Quit, PageName::QUIT, &[]).doing(|window, _| {
-        window.quit();
-        Vec::new()
-    }),
-    UiUserAction::new(UiActionId::Open, ActionTitle::OPEN, &[UiKeyChord::CTRL_O]).doing(
-        |window, _| {
-            window.choose_file(UiFileChoice::Open);
-            Vec::new()
-        },
-    ),
-    UiUserAction::new(UiActionId::Save, PageName::SAVE, &[UiKeyChord::CTRL_S]).doing(
-        |window, _| {
-            window.save();
-            Vec::new()
-        },
-    ),
-    UiUserAction::new(UiActionId::NewSet, MSG_NEW_SET_BUTTON, &[]).doing(|window, _| {
-        window.new_set();
-        Vec::new()
-    }),
-    UiUserAction::new(UiActionId::SaveAs, MSG_SAVE_AS_BUTTON, &[]).doing(|window, _| {
-        window.ask_save_as();
-        Vec::new()
-    }),
+    UiUserAction::new(UiActionId::About, MSG_ABOUT_TITLE, &[UiKeyChord::F3])
+        .doing(|window, _| window.open_or_close_help(UiTabId::About)),
+    UiUserAction::new(UiActionId::Power, ActionTitle::POWER, &[])
+        .doing(|window, _| window.power_off()),
+    UiUserAction::new(UiActionId::Quit, PageName::QUIT, &[]).doing(|window, _| window.quit()),
+    UiUserAction::new(UiActionId::Open, ActionTitle::OPEN, &[UiKeyChord::CTRL_O])
+        .doing(|window, _| window.choose_file(UiFileChoice::Open)),
+    UiUserAction::new(UiActionId::Save, PageName::SAVE, &[UiKeyChord::CTRL_S])
+        .doing(|window, _| window.save()),
+    UiUserAction::new(UiActionId::NewSet, MSG_NEW_SET_BUTTON, &[])
+        .doing(|window, _| window.new_set()),
+    UiUserAction::new(UiActionId::SaveAs, MSG_SAVE_AS_BUTTON, &[])
+        .doing(|window, _| window.ask_save_as()),
     exported(UiActionId::ExportLiveSet, MSG_EXPORT_CATEGORIES[LIVE_SET]),
     exported(UiActionId::ExportStems, MSG_MIDI_EXPORT_CHOICES[STEMS]),
     exported(UiActionId::ExportMultitrack, MSG_MIDI_EXPORT_CHOICES[MULTITRACK]),
     exported(UiActionId::ExportClips, MSG_MIDI_EXPORT_CHOICES[CLIPS]),
     exported(UiActionId::ExportGeneralMidi, MSG_MIDI_EXPORT_CHOICES[GENERAL_MIDI]),
     exported(UiActionId::ExportWav, MSG_EXPORT_CATEGORIES[WAV]),
-    UiUserAction::new(UiActionId::SetSettings, ActionTitle::FILE_SETTINGS, &[]).doing(
-        |window, _| {
-            window.open_or_close_set_settings();
-            Vec::new()
-        },
-    ),
-    UiUserAction::new(UiActionId::Export, PageName::EXPORT, &[]).doing(|window, _| {
-        window.open_export_picker();
-        Vec::new()
-    }),
+    UiUserAction::new(UiActionId::SetSettings, ActionTitle::FILE_SETTINGS, &[])
+        .doing(|window, _| window.open_or_close_set_settings()),
+    UiUserAction::new(UiActionId::Export, PageName::EXPORT, &[])
+        .doing(|window, _| window.open_export_picker()),
     UiUserAction::new(UiActionId::SongWizard, ActionTitle::SONG_WIZARD, &[]),
-    UiUserAction::new(UiActionId::SongSettings, ActionTitle::SONG_SETTINGS, &[]).doing(
-        |window, _| {
-            window.open_song_settings();
-            Vec::new()
-        },
-    ),
-    UiUserAction::new(UiActionId::Songs, PageName::SONGS, &[]).doing(|window, _| {
-        window.open_songs_picker();
-        Vec::new()
-    }),
+    UiUserAction::new(UiActionId::SongSettings, ActionTitle::SONG_SETTINGS, &[])
+        .doing(|window, _| window.open_song_settings()),
+    UiUserAction::new(UiActionId::Songs, PageName::SONGS, &[])
+        .doing(|window, _| window.open_songs_picker()),
     UiUserAction::new(UiActionId::Yes, MSG_YES_BUTTON, &[])
         .when(|window| present_if(window.has_answer()))
-        .doing(|window, _| {
-            window.answer(UiAnswer::Yes);
-            Vec::new()
-        }),
+        .doing(|window, _| window.answer(UiAnswer::Yes)),
     UiUserAction::new(UiActionId::No, MSG_NO_BUTTON, &[])
         .when(|window| present_if(window.has_answer()))
-        .doing(|window, _| {
-            window.answer(UiAnswer::No);
-            Vec::new()
-        }),
+        .doing(|window, _| window.answer(UiAnswer::No)),
     // Before Play, which Space presses elsewhere: in a dialog's list, Space chooses as ENTER does.
     UiUserAction::new(
         UiActionId::ChooseInDialog,
@@ -138,47 +101,24 @@ pub static ACTIONS: [UiUserAction; 40] = [
     .doing(|window, _| window.choose_under_picker_cursor()),
     UiUserAction::new(UiActionId::Cancel, ActionTitle::CANCEL, &[])
         .when(|window| present_if(window.has_picker_dialog()))
-        .doing(|window, _| {
-            window.go_back();
-            Vec::new()
-        }),
-    UiUserAction::new(UiActionId::GlassColor, ActionTitle::GLASS_COLOR, &[]).doing(|window, _| {
-        window.step_glass_color();
-        Vec::new()
-    }),
-    UiUserAction::new(UiActionId::KeysList, ActionTitle::HELP, &[UiKeyChord::F1]).doing(
-        |window, _| {
-            window.open_or_close_help(UiTabId::KeyboardNavigation);
-            Vec::new()
-        },
-    ),
+        .doing(|window, _| window.go_back()),
+    UiUserAction::new(UiActionId::GlassColor, ActionTitle::GLASS_COLOR, &[])
+        .doing(|window, _| window.step_glass_color()),
+    UiUserAction::new(UiActionId::KeysList, ActionTitle::HELP, &[UiKeyChord::F1])
+        .doing(|window, _| window.open_or_close_help(UiTabId::KeyboardNavigation)),
     UiUserAction::new(UiActionId::Back, ActionTitle::BACK, &[UiKeyChord::ESCAPE])
         .when(|window| present_if(window.can_go_back()))
-        .doing(|window, _| {
-            window.go_back();
-            Vec::new()
-        }),
+        .doing(|window, _| window.go_back()),
     UiUserAction::new(UiActionId::Jump, ActionTitle::JUMP, &[UiKeyChord::J])
         .when(|window| present_if(window.jump_target().is_some()))
-        .doing(|window, _| {
-            window.jump();
-            Vec::new()
-        }),
-    UiUserAction::new(UiActionId::Undo, ActionTitle::UNDO, &[UiKeyChord::CTRL_Z]).doing(
-        |window, _| {
-            window.step_history(UiHistoryDirection::Undo);
-            Vec::new()
-        },
-    ),
-    UiUserAction::new(UiActionId::Redo, ActionTitle::REDO, &[UiKeyChord::CTRL_Y]).doing(
-        |window, _| {
-            window.step_history(UiHistoryDirection::Redo);
-            Vec::new()
-        },
-    ),
+        .doing(|window, _| window.jump()),
+    UiUserAction::new(UiActionId::Undo, ActionTitle::UNDO, &[UiKeyChord::CTRL_Z])
+        .doing(|window, _| window.step_history(UiHistoryDirection::Undo)),
+    UiUserAction::new(UiActionId::Redo, ActionTitle::REDO, &[UiKeyChord::CTRL_Y])
+        .doing(|window, _| window.step_history(UiHistoryDirection::Redo)),
     UiUserAction::new(UiActionId::Cut, ActionTitle::CUT, &[UiKeyChord::X])
         .when(|window| applies_if(window.can_edit_on_page(UiEdit::Cut)))
-        .doing(|window, _| edit(window, UiEdit::Cut)),
+        .doing(|window, _| window.edit_on_page(UiEdit::Cut)),
     UiUserAction::new(UiActionId::Copy, ActionTitle::COPY, &[UiKeyChord::C])
         .when(|window| applies_if(window.can_copy() || window.can_edit_on_page(UiEdit::Copy)))
         .doing(|window, _| {
@@ -187,11 +127,10 @@ pub static ACTIONS: [UiUserAction; 40] = [
             } else {
                 window.edit_on_page(UiEdit::Copy);
             }
-            Vec::new()
         }),
     UiUserAction::new(UiActionId::Paste, ActionTitle::PASTE, &[UiKeyChord::V])
         .when(|window| applies_if(window.can_edit_on_page(UiEdit::Paste)))
-        .doing(|window, _| edit(window, UiEdit::Paste)),
+        .doing(|window, _| window.edit_on_page(UiEdit::Paste)),
     // Delete's key reaches it in a list or on what Arrange's cursor is on; on another page Backspace is the page's,
     // its Delete, of the item the page stands for, its button's and menu item's alone.
     UiUserAction {
@@ -207,7 +146,6 @@ pub static ACTIONS: [UiUserAction; 40] = [
             } else {
                 window.delete_row();
             }
-            Vec::new()
         }),
         keyed: |window| {
             window.key_scope() != UiActionScope::Page || window.can_edit_on_page(UiEdit::Delete)
@@ -222,31 +160,29 @@ pub static ACTIONS: [UiUserAction; 40] = [
             if let Some(name) = window.toggle_under_cursor() {
                 window.edit_field(name, UiFieldInput::Flip);
             }
-            Vec::new()
         }),
     UiUserAction::new(UiActionId::Play, ActionTitle::PLAY, &[UiKeyChord::SPACE])
         .when(|window| play_standing(window, UiActionId::Play))
-        .doing(play),
+        .doing(|window, _| window.play()),
     UiUserAction::new(UiActionId::Listen, ActionTitle::LISTEN, &[UiKeyChord::L])
         .when(|window| play_standing(window, UiActionId::Listen))
-        .doing(listen),
+        .doing(|window, _| window.listen()),
     UiUserAction::new(UiActionId::Stop, ActionTitle::STOP, &[UiKeyChord::SPACE, UiKeyChord::L])
         .when(|window| applies_if(window.is_playing()))
-        .doing(stop),
+        .doing(|window, _| window.stop()),
     UiUserAction::new(UiActionId::Silence, ActionTitle::SILENCE, &[UiKeyChord::CTRL_T])
-        .doing(silence),
+        .doing(|window, _| window.silence()),
     UiUserAction::new(UiActionId::ChooseMode, ActionTitle::MODE, &UiKeyChord::ICON_DIGITS)
         .when(|window| present_if(window.can_choose_mode_by_digit()))
         .doing(|window, key| {
             let at = UiKeyChord::ICON_DIGITS.iter().position(|digit| Some(digit) == key);
-            at.map(|at| window.choose_icon(at)).unwrap_or_default()
+            if let Some(at) = at {
+                window.choose_icon(at);
+            }
         }),
     UiUserAction::new(UiActionId::BackToArrange, ActionTitle::BACK_TO_ARRANGE, &[])
         .when(|window| applies_if(*window.page_address() != UiPageAddress::Arrange))
-        .doing(|window, _| {
-            window.show_arrange();
-            Vec::new()
-        }),
+        .doing(|window, _| window.show_arrange()),
 ];
 
 /// The standing of Play or of Listen: on a page that has something of its own to listen to, Listen stands in Play's
@@ -265,30 +201,4 @@ fn play_standing(window: &UiWindow, action: UiActionId) -> UiActionStanding {
     } else {
         UiActionStanding::Applies
     }
-}
-
-/// An edit of what the keys' cursor is on.
-fn edit(window: &mut UiWindow, edit: UiEdit) -> Vec<UiEngineRequest> {
-    window.edit_on_page(edit);
-    Vec::new()
-}
-
-fn play(window: &mut UiWindow, _: Option<&UiKeyChord>) -> Vec<UiEngineRequest> {
-    window.play();
-    Vec::new()
-}
-
-fn listen(window: &mut UiWindow, _: Option<&UiKeyChord>) -> Vec<UiEngineRequest> {
-    window.listen();
-    Vec::new()
-}
-
-fn stop(window: &mut UiWindow, _: Option<&UiKeyChord>) -> Vec<UiEngineRequest> {
-    window.stop();
-    Vec::new()
-}
-
-fn silence(window: &mut UiWindow, _: Option<&UiKeyChord>) -> Vec<UiEngineRequest> {
-    window.silence();
-    Vec::new()
 }

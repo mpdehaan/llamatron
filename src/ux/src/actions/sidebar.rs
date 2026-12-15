@@ -14,18 +14,12 @@ use crate::keys::chords::UiKeyChord;
 use crate::window::UiWindow;
 
 pub static ACTIONS: [UiUserAction; 2] = [
-    UiUserAction::new(UiActionId::Add, ActionTitle::ADD, &[UiKeyChord::A]).when(in_added_to).doing(
-        |window, _| {
-            window.add_to_list();
-            Vec::new()
-        },
-    ),
+    UiUserAction::new(UiActionId::Add, ActionTitle::ADD, &[UiKeyChord::A])
+        .when(in_added_to)
+        .doing(|window, _| window.add_to_list()),
     UiUserAction::new(UiActionId::Group, ActionTitle::GROUP, &[UiKeyChord::G])
         .when(on_pattern)
-        .doing(|window, _| {
-            window.group_row();
-            Vec::new()
-        }),
+        .doing(|window, _| window.group_row()),
 ];
 
 /// Applying where the mode's list can be added to; absent in every other mode.

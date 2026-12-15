@@ -17,20 +17,11 @@ use crate::keys::chords::UiKeyChord;
 pub static ACTIONS: [UiUserAction; 3] = [
     UiUserAction::new(UiActionId::RenameRow, ActionTitle::RENAME, &[UiKeyChord::N])
         .when(|window| present_if(window.offers(ListActionKind::Rename)))
-        .doing(|window, _| {
-            window.rename_row();
-            Vec::new()
-        }),
+        .doing(|window, _| window.rename_row()),
     UiUserAction::new(UiActionId::RenameGroup, ActionTitle::RENAME_GROUP, &[UiKeyChord::N])
         .when(|window| present_if(window.is_on_group_name()))
-        .doing(|window, _| {
-            window.rename_group();
-            Vec::new()
-        }),
+        .doing(|window, _| window.rename_group()),
     UiUserAction::new(UiActionId::CopyGroup, ActionTitle::COPY_GROUP, &[UiKeyChord::C])
         .when(|window| present_if(window.is_on_group_name()))
-        .doing(|window, _| {
-            window.copy_group();
-            Vec::new()
-        }),
+        .doing(|window, _| window.copy_group()),
 ];

@@ -15,66 +15,38 @@ use llamatron_strings::text::window::ActionTitle;
 use crate::actions::{applies_if, UiActionId, UiActionStanding, UiUserAction};
 use crate::keys::chords::UiKeyChord;
 use crate::looks::bespoke::pattern::UiPatternTab;
-use crate::window::engine_request::UiEngineRequest;
 use crate::window::UiWindow;
 
 pub static ACTIONS: [UiUserAction; 16] = [
     UiUserAction::new(UiActionId::NextTab, ActionTitle::NEXT_TAB, &[UiKeyChord::TAB]).doing(
         |window, _| {
             window.show_next_tab();
-            Vec::new()
         },
     ),
     UiUserAction::new(UiActionId::InsertStep, ActionTitle::INSERT_STEP, &[UiKeyChord::I])
         .when(|window| applies_if(is_on_grid(window)))
         .keyed_when(is_on_grid)
-        .doing(|window, _| {
-            window.insert_step();
-            Vec::new()
-        }),
+        .doing(|window, _| window.insert_step()),
     UiUserAction::new(UiActionId::RemoveStep, ActionTitle::REMOVE_STEP, &[UiKeyChord::D])
         .when(|window| applies_if(window.can_remove_step()))
         .keyed_when(is_on_grid)
-        .doing(|window, _| {
-            window.remove_step();
-            Vec::new()
-        }),
-    UiUserAction::new(UiActionId::Size, ActionTitle::SIZE, &[UiKeyChord::S]).doing(|window, _| {
-        window.ask_size();
-        Vec::new()
-    }),
-    UiUserAction::new(UiActionId::Munge, ActionTitle::MUNGE, &[UiKeyChord::M]).doing(
-        |window, _| {
-            window.ask_munge();
-            Vec::new()
-        },
-    ),
-    UiUserAction::new(UiActionId::Reconfigure, ActionTitle::RECONFIGURE, &[UiKeyChord::R]).doing(
-        |window, _| {
-            window.ask_reconfigure();
-            Vec::new()
-        },
-    ),
-    UiUserAction::new(UiActionId::LoadOver, ActionTitle::LOAD_OVER, &[UiKeyChord::O]).doing(
-        |window, _| {
-            window.ask_load_over();
-            Vec::new()
-        },
-    ),
+        .doing(|window, _| window.remove_step()),
+    UiUserAction::new(UiActionId::Size, ActionTitle::SIZE, &[UiKeyChord::S])
+        .doing(|window, _| window.ask_size()),
+    UiUserAction::new(UiActionId::Munge, ActionTitle::MUNGE, &[UiKeyChord::M])
+        .doing(|window, _| window.ask_munge()),
+    UiUserAction::new(UiActionId::Reconfigure, ActionTitle::RECONFIGURE, &[UiKeyChord::R])
+        .doing(|window, _| window.ask_reconfigure()),
+    UiUserAction::new(UiActionId::LoadOver, ActionTitle::LOAD_OVER, &[UiKeyChord::O])
+        .doing(|window, _| window.ask_load_over()),
     UiUserAction::new(UiActionId::Chord, ActionTitle::CHORD, &[UiKeyChord::H])
         .when(on_piano_roll)
         .keyed_when(is_on_roll)
-        .doing(|window, _| {
-            window.pick_chord_on_roll();
-            Vec::new()
-        }),
+        .doing(|window, _| window.pick_chord_on_roll()),
     UiUserAction::new(UiActionId::Keyswitch, ActionTitle::KEYSWITCH, &[UiKeyChord::K])
         .when(on_piano_roll)
         .keyed_when(is_on_roll)
-        .doing(|window, _| {
-            window.pick_keyswitches_on_roll();
-            Vec::new()
-        }),
+        .doing(|window, _| window.pick_keyswitches_on_roll()),
     UiUserAction::new(UiActionId::Grab, ActionTitle::GRAB, &[UiKeyChord::G])
         .when(on_piano_roll)
         .keyed_when(is_on_roll)
@@ -90,10 +62,7 @@ pub static ACTIONS: [UiUserAction; 16] = [
     UiUserAction::new(UiActionId::EntrySize, ActionTitle::ENTRY_SIZE, &[UiKeyChord::E])
         .when(on_piano_roll)
         .keyed_when(is_on_roll)
-        .doing(|window, _| {
-            window.ask_entry_size();
-            Vec::new()
-        }),
+        .doing(|window, _| window.ask_entry_size()),
     UiUserAction::new(
         UiActionId::Adjust,
         ActionTitle::ADJUST,
@@ -104,28 +73,21 @@ pub static ACTIONS: [UiUserAction; 16] = [
     .doing(|window, key| match key {
         Some(&UiKeyChord::LEFT_BRACKET) => on_roll(window, RollAct::Shorter),
         Some(&UiKeyChord::RIGHT_BRACKET) => on_roll(window, RollAct::Longer),
-        _ => Vec::new(),
+        _ => {}
     }),
     UiUserAction::new(UiActionId::HearVoice, ActionTitle::HEAR_VOICE, &[UiKeyChord::H])
         .when(on_kit_grid)
         .keyed_when(is_on_kit)
-        .doing(|window, _| {
-            window.hear_voice();
-            Vec::new()
-        }),
+        .doing(|window, _| window.hear_voice()),
     UiUserAction::new(UiActionId::OpenInstrument, ActionTitle::INSTRUMENT, &[UiKeyChord::I])
         .when(|window| applies_if(window.has_kit_instrument()))
         .keyed_when(is_on_kit)
-        .doing(|window, _| {
-            window.open_kit_instrument();
-            Vec::new()
-        }),
+        .doing(|window, _| window.open_kit_instrument()),
 ];
 
 /// An act of the piano roll where its cursor is.
-fn on_roll(window: &mut UiWindow, act: RollAct) -> Vec<UiEngineRequest> {
+fn on_roll(window: &mut UiWindow, act: RollAct) {
     window.act_on_roll(act);
-    Vec::new()
 }
 
 /// Whether a pattern's tab is shown, whose own keys reach its actions there alone.

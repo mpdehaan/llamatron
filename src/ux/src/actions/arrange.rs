@@ -19,80 +19,43 @@ use crate::window::UiWindow;
 pub static ACTIONS: [UiUserAction; 13] = [
     UiUserAction::new(UiActionId::InsertScene, ActionTitle::INSERT_SCENE, &[UiKeyChord::I])
         .when(on_scene_or_clip)
-        .doing(|window, _| {
-            window.insert_scene();
-            Vec::new()
-        }),
+        .doing(|window, _| window.insert_scene()),
     UiUserAction::new(UiActionId::InsertTrack, ActionTitle::INSERT_TRACK, &[UiKeyChord::I])
         .when(on_track_heading)
-        .doing(|window, _| {
-            window.insert_track();
-            Vec::new()
-        }),
+        .doing(|window, _| window.insert_track()),
     UiUserAction::new(UiActionId::BlankPattern, ActionTitle::BLANK_PATTERN, &[UiKeyChord::B])
         .when(on_empty_cell)
-        .doing(|window, _| {
-            window.add_blank_clip_under_cursor();
-            Vec::new()
-        }),
-    UiUserAction::new(UiActionId::Fracture, ActionTitle::FRACTURE, &[UiKeyChord::F]).doing(
-        |window, _| {
-            window.ask_fracture();
-            Vec::new()
-        },
-    ),
+        .doing(|window, _| window.add_blank_clip_under_cursor()),
+    UiUserAction::new(UiActionId::Fracture, ActionTitle::FRACTURE, &[UiKeyChord::F])
+        .doing(|window, _| window.ask_fracture()),
     UiUserAction::new(UiActionId::SceneView, ActionTitle::SCENE_VIEW, &[UiKeyChord::W])
         .when(greyed_everywhere),
     UiUserAction::new(UiActionId::AddClip, ActionTitle::ADD_CLIP, &[UiKeyChord::ENTER])
         .when(|window| applies_if(window.is_on_clip() == Some(false)))
-        .doing(|window, _| {
-            window.ask_clip_pattern(UiAfterPattern::OpensPattern);
-            Vec::new()
-        }),
+        .doing(|window, _| window.ask_clip_pattern(UiAfterPattern::OpensPattern)),
     UiUserAction::new(UiActionId::AddPattern, ActionTitle::ADD_PATTERN, &[UiKeyChord::P])
         .when(|window| applies_if(window.is_on_clip() == Some(false)))
-        .doing(|window, _| {
-            window.ask_clip_pattern(UiAfterPattern::StaysOnArrange);
-            Vec::new()
-        }),
+        .doing(|window, _| window.ask_clip_pattern(UiAfterPattern::StaysOnArrange)),
     UiUserAction::new(UiActionId::AddTrack, ActionTitle::ADD_TRACK, &[UiKeyChord::ENTER])
         .when(|window| {
             applies_if(matches!(window.arrange_place(), Some(UiCursorPlace::AddTrack { .. })))
         })
-        .doing(|window, _| {
-            window.insert_track();
-            Vec::new()
-        }),
+        .doing(|window, _| window.insert_track()),
     UiUserAction::new(UiActionId::AddScene, ActionTitle::ADD_SCENE, &[UiKeyChord::ENTER])
         .when(|window| applies_if(window.arrange_place() == Some(UiCursorPlace::AddScene)))
-        .doing(|window, _| {
-            window.insert_scene();
-            Vec::new()
-        }),
+        .doing(|window, _| window.insert_scene()),
     UiUserAction::new(UiActionId::Mute, ActionTitle::MUTE, &[UiKeyChord::M])
         .when(|window| applies_if(window.cursor_track().is_some()))
-        .doing(|window, _| {
-            window.switch_mute();
-            Vec::new()
-        }),
+        .doing(|window, _| window.switch_mute()),
     UiUserAction::new(UiActionId::Solo, ActionTitle::SOLO, &[UiKeyChord::S])
         .when(|window| applies_if(window.cursor_track().is_some()))
-        .doing(|window, _| {
-            window.switch_solo();
-            Vec::new()
-        }),
+        .doing(|window, _| window.switch_solo()),
     UiUserAction::new(UiActionId::RenameTrack, ActionTitle::RENAME_TRACK, &[UiKeyChord::N])
         .when(on_track_heading)
-        .doing(|window, _| {
-            window.ask_rename();
-            Vec::new()
-        }),
+        .doing(|window, _| window.ask_rename()),
     UiUserAction::new(UiActionId::RenameScene, ActionTitle::RENAME_SCENE, &[UiKeyChord::N])
         .when(on_scene_heading)
-        .doing(|window, _| {
-            window.ask_rename();
-            Vec::new()
-        }),
+        .doing(|window, _| window.ask_rename()),
 ];
 
 fn on_scene_or_clip(window: &UiWindow) -> UiActionStanding {

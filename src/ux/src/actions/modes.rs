@@ -10,7 +10,6 @@ use llamatron_strings::text::window::ActionTitle;
 
 use crate::actions::{present_if, UiActionId, UiUserAction};
 use crate::keys::chords::UiKeyChord;
-use crate::window::engine_request::UiEngineRequest;
 use crate::window::UiWindow;
 
 /// Step back one mode, or on one.
@@ -35,7 +34,6 @@ pub static ACTIONS: [UiUserAction; 3] = [
         .doing(|window, _| step_mode(window, ON_ONE)),
 ];
 
-fn step_mode(window: &mut UiWindow, by: isize) -> Vec<UiEngineRequest> {
+fn step_mode(window: &mut UiWindow, by: isize) {
     window.step_mode(by);
-    Vec::new()
 }

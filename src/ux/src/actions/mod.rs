@@ -31,7 +31,6 @@ use ts_rs::TS;
 use crate::actions::instrument::is_on_instrument_side;
 use crate::actions::sections::has_sections;
 use crate::keys::chords::UiKeyChord;
-use crate::window::engine_request::UiEngineRequest;
 use crate::window::page_address::UiPageAddress;
 use crate::window::UiWindow;
 
@@ -219,8 +218,8 @@ impl UiActionOwner {
 }
 
 /// What an action does, given the key it was pressed with, none where it was chosen from the menu bar or pressed as
-/// a button, and what it asks the engine for.
-pub type UiActionDoing = fn(&mut UiWindow, Option<&UiKeyChord>) -> Vec<UiEngineRequest>;
+/// a button.
+pub type UiActionDoing = fn(&mut UiWindow, Option<&UiKeyChord>);
 
 /// Something a person can do: its name, its title, the keys it is pressed with, whether it applies where its owner
 /// is shown, and what it does there, asking the engine for what only the engine can do; none where it is not built
@@ -269,8 +268,10 @@ impl UiUserAction {
 
     /// Do the action, pressed with a key or chosen without one, asking the engine for what only it can do; nothing
     /// where it is not built yet.
-    pub fn perform(&self, window: &mut UiWindow, key: Option<&UiKeyChord>) -> Vec<UiEngineRequest> {
-        self.does.map(|does| does(window, key)).unwrap_or_default()
+    pub fn perform(&self, window: &mut UiWindow, key: Option<&UiKeyChord>) {
+        if let Some(does) = self.does {
+            does(window, key);
+        }
     }
 
     /// The action's key by the tracker's name for it, none where it has no such key.

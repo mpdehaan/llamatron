@@ -24,7 +24,6 @@ pub static ACTIONS: [UiUserAction; 1] = [UiUserAction::new(
 })
 .doing(|window, _| {
     window.open_or_close_section();
-    Vec::new()
 })];
 
 /// Whether the page shown has sections that open and close, which only a pattern's page has; no other page is described
