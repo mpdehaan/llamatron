@@ -175,6 +175,15 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    suffix) become one table with a row a kind; the statement operators are declared once in the model
    (src/model/src/file/constants/file_format/draws.rs) and the engine (src/engine/src/statements.rs) reads them, never
    comparing strings while playing.
+   From the rustqual scan (scratch/reviews/rustqual_report.md): 1706 A: an optional `make -f Makefile.dev quality`
+   target printing only rustqual's findings that compare functions and files (repeated steps, impl blocks outside
+   their type's folder, one enum matched in many places), kept out of the commit check, the tool built into scratch/
+   on first use; 1707 A (extends 1704 A): every closed set becomes one table, a row a value with its file word, label
+   and other texts, ClosedSet reading the table, starting with the chord kinds and GuitarStroke; 1708 A: one function
+   for the shared opening steps of PlayableSong's next_pass_start, clip_elapsed and repeats_left
+   (src/session/src/playback/realtime/score.rs), and one shared pitch and decay formula for the drums
+   (src/synthesis/src/drums/), exports byte for byte; 1709 A: a hand review of the 20 worst coordinate-or-compute
+   functions before any check of the Shape rule (scratch/reviews/shape_review.md), discussed with the user.
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".
