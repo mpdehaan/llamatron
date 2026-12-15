@@ -135,6 +135,7 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    - 1679 B: .claude/rules/TRACKER.md moves to the legacy folder with the code, and Claude does not load it (the
      user); CLAUDE.md's places stop naming it.
    - 1655 is dropped: the text UI's own rules are no longer followed.
+   1673 A: the open set and its undo history live in a new `document` crate, below the session and playback.
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".
