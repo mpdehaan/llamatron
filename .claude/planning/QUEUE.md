@@ -182,8 +182,8 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    and other texts, ClosedSet reading the table, starting with the chord kinds and GuitarStroke; 1708 A: one function
    for the shared opening steps of PlayableSong's next_pass_start, clip_elapsed and repeats_left
    (src/session/src/playback/realtime/score.rs), and one shared pitch and decay formula for the drums
-   (src/synthesis/src/drums/), exports byte for byte; 1709 A: a hand review of the 20 worst coordinate-or-compute
-   functions before any check of the Shape rule (scratch/reviews/shape_review.md), discussed with the user.
+   (src/synthesis/src/drums/), exports byte for byte; 1709 A: the hand review is done (scratch/reviews/shape_review.md);
+   the user then removed the coordinate-or-compute rule as too strict, so no check of it is built.
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".
