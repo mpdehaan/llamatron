@@ -292,7 +292,10 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    and everything else that needs a confirmation dialog with options, an ok, a yes no, or a choice, uses this same
    action system": Save, Save as copy, Overwrite, Quit, New set, Export and every other asking dialog run through the
    operations and the prompt state machine in N3, an Outcome able to carry a request to the program (a file chooser,
-   quitting, writing a file), designed once in the mechanism. 1812 A: before converting more, an
+   quitting, writing a file), designed once in the mechanism. The user: "this implies the rendering of dialogs on the
+   view should also be standardized to accept only the different types of dialogs the actions can present": the
+   window describes, and the page draws, an action's dialog only from the model's prompt kinds, one description and
+   one drawing for each kind. 1812 A: before converting more, an
    operation declares its question (Operation::asks_yes_no, choose once, type once), "ask once, then apply" written
    once in the mechanism, the all-or-nothing copy of the set made once by the state machine for every operation,
    operations kept in the file of the object they change; only operations that ask more than once write prompt code.
