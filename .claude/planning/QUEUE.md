@@ -306,6 +306,15 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    operation, an Outcome able to carry a request to the program, the view drawing only the prompt kinds: the Quit
    choice, Save as copy, Overwrite, New set, Open over unsaved changes, the list edits' boxes, Add clip and Add
    pattern, New song, Row, Entry size, Lane number), then Reconfigure through Prompt::Field.
+   LANDED (run 33): 9127fc1f9 the list edits' boxes (Add pattern, Group, Rename group, Copy group; the patterns'
+   groups and blank patterns now in the model, setlist/pattern_groups.rs), New song, Arrange's Add clip, Add pattern
+   and Blank pattern, and a clip page's Add pattern are operations; naming::check_name the one refusal of a typed
+   name. Net -17; N3 owes +528. Decisions 1855 to 1859, 1862. 1869 (coordinator, for gap 1864): the Export picker is
+   a model operation whose rows the session supplies from the exporters' one table as facts, as it does SetFile; the
+   answer is a program request carrying the chosen kind's file key, looked up in that table. Next, in order: gap 1865
+   (Add generator's kind picker, add_listed_generator into the model first), Export (1869), Row, Entry size and Lane
+   number with Reconfigure through Prompt::Field (1863, 1867), then the window describing and the page drawing a
+   dialog only from the prompt kinds (1866); model-level tests of each new operation's refusals (1868).
    LANDED (run 32): b9a047b49 the proof tools are helper subcommands (record-window, compare-records; 1831 A done);
    68ec3aaee Save, Open, New and Quit are operations, an outcome carrying a request to the program (carry_out), the
    set's file described by the model's SetFile. N3 owes +545. Decisions 1840 to 1845; gaps 1846 to 1850. 1851 A
