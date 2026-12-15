@@ -67,6 +67,10 @@ The code:
 
 @.claude/core/CODE.md
 
+How every front end behaves (keys, lists, dialogs, wording, settings pages):
+
+@.claude/core/INTERFACE.md
+
 Testing, and which tests run when:
 
 @.claude/core/TESTING.md
