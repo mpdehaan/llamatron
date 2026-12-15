@@ -212,7 +212,9 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    comparisons (load, layout, migrate, save, edits) are recorded anew with --record-approved-export-change, which the
    user's message allows. No track or scene name is refused for being taken. Done before H4. The user: "you can
    then store the clips as the a list of tuples the first scene id, then track id, then clip object": a song's clips
-   are one list in the file, each entry the scene's id, the track's id, then the clip's own settings.
+   are one list in the file, each entry the scene's id, the track's id, then the clip's own settings. The user: "new
+   objects can reuse the first ID that is free of that type": a new track takes the lowest track id no track has, a
+   new scene the lowest scene id no scene has.
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".
