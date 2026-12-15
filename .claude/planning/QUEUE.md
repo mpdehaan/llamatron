@@ -78,8 +78,8 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    in the session) and A10 (Default and constructors for descriptions; one trait for places and a cursor; the target
    table stored with the page) designed together with M1 to M3; A12 (one enum of target ranges, with a test), A13 (the
    arrows' measures as Rust constants, not read from tokens.css), A14 (one undo step per gesture, in the document), A15
-   (one type of the bars' cursors); A6's small form (a visit's per-kind state in one enum; one shown_pattern). A11 (keys
-   as an enum) waits on question 1601. A1's and A5's designs come to the coordinator first.
+   (one type of the bars' cursors); A6's small form (a visit's per-kind state in one enum; one shown_pattern). A11 (1602 A:
+   keys as an enum with one table of names, the one conversion to text where a key is handed to the session). A1's and A5's designs come to the coordinator first.
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".
