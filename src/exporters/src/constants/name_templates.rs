@@ -15,9 +15,6 @@ pub(crate) const MIDI_NAMED_STEM_FILE: &str = "{name}_stem_{number:03}-{track}.m
 pub(crate) const MIDI_CLIP_FILE: &str = "{name}_clip_{scene}-{track}.mid";
 pub const MIDI_STEM_FILES: &str = "{name}_stem_*.mid";
 pub const MIDI_CLIP_FILES: &str = "{name}_clip_*.mid";
-/// How a song's stems' and clips' file names start, by which an export finds the files it wrote before.
-pub const MIDI_STEM_FILE_START: &str = "{name}_stem_";
-pub const MIDI_CLIP_FILE_START: &str = "{name}_clip_s_";
 /// A Live set's track with no name, by its number, and the path of a clip's loop setting.
 pub(crate) const LIVE_UNNAMED_TRACK: &str = "{number}-MIDI";
 pub(crate) const LIVE_LOOP_SETTING: &str = "Loop/{setting}";

@@ -3,8 +3,8 @@
 # Copyright (C) 2026  Michael DeHaan
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# Opens llamatron, the tracker in Rust, on a set if one is named, such as:
-#     ./llamatron.sh examples/learning/08_tie.yml
+# Opens llamatron's window on the set named, else on a new set; --stress-table opens it on the speed harness's table:
+#     ./llamatron.sh [SET | --stress-table]
 
 set -e
 

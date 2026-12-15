@@ -151,18 +151,4 @@ impl Document {
         let question = named(messages::MSG_DELETE_QUESTION, &[(fill::WHAT, what.as_str().into())]);
         Deletion::Asked { question, lines }
     }
-
-    /// Carries an item to the place, in the list the set keeps it in, of the row next to it, so that it passes that
-    /// row alone where a list shows only some of the section, as a group of patterns does; refused where either row is
-    /// not an item the set holds, as a factory groove is not. Whether it moved.
-    pub fn move_past(&mut self, section: &str, name: &str, neighbour: &str) -> bool {
-        let names = self.setlist().listed_names(section);
-        let place_of = |wanted: &str| names.iter().position(|each| each == wanted);
-        let (Some(own), Some(target)) = (place_of(name), place_of(neighbour)) else {
-            return false;
-        };
-        let offset =
-            i64::try_from(target).unwrap_or_default() - i64::try_from(own).unwrap_or_default();
-        self.move_named(section, own, offset)
-    }
 }

@@ -15,8 +15,8 @@ HELPER := src/target/release/llamatron-helper
 # Every comparison with the recorded answers, in the order the push runs them.
 STEPS := load layout migrate save edits pattern_edits render timeline player midi live import wav
 
-.PHONY: targets check-tools test test-release check land compare compare-all helper shots keymap diagrams \
-	diagram-commit test-screens dead-code loc clean-files prune-builds on-main bump bump-now push-main publish push
+.PHONY: targets check-tools test test-release check land compare compare-all helper diagrams \
+	diagram-commit dead-code loc clean-files prune-builds on-main bump bump-now push-main publish push
 
 targets:  ## list the targets of both makefiles
 	@grep -hE '^[a-z-]+:.*## ' Makefile Makefile.dev | sed 's/:.*## /\t/'
@@ -83,20 +83,11 @@ compare-all: $(addprefix compare-,$(STEPS))  ## every comparison, as the push ru
 helper:  ## build llamatron-helper, the development tool; run with no arguments it lists its subcommands
 	$(CARGO) build $(MANIFEST) --release --quiet -p llamatron-helper
 
-shots: helper  ## retake the screenshots, print what changed in each, and commit those that changed
-	development/scripts/retake_screenshots.sh
-
-keymap: helper  ## rewrite .claude/reference/KEYMAP.md from a walk of llamatron
-	$(HELPER) generate-keymap
-
 diagrams:  ## rewrite the architecture diagram from the code
 	sh development/scripts/make_diagrams.sh
 
 diagram-commit: diagrams  ## rewrite the architecture diagram, committing it where the code changed it
 	git diff --quiet -- development/developer_docs/ARCHITECTURE.md || git commit -q -m 'The architecture diagram follows the code.' -- development/developer_docs/ARCHITECTURE.md
-
-test-screens: helper  ## the screens' test: every key every page offers, at both sizes, on sets holding every kind of page
-	$(HELPER) check-screens
 
 dead-code: helper  ## list, by crate, the items nothing uses and those only tests reach, from rust-analyzer's code index
 	sh development/scripts/dead_code.sh
@@ -126,4 +117,4 @@ publish:  ## publish the built website to the gh-pages branch, once main is push
 prune-builds:  ## remove the builds in src/target/ that a newer build of the same thing replaced, keeping the newest
 	sh development/scripts/prune_builds.sh
 
-push: on-main bump build diagram-commit test-release compare-all test-screens docs dead-code push-main publish prune-builds  ## check everything, push main, publish the website
+push: on-main bump build diagram-commit test-release compare-all site dead-code push-main publish prune-builds  ## check everything, push main, publish the website

@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Every object that lists its settings, across the crates: the model's objects, every generator kind, the song
-//! wizard's choices, an import's choices, a new pattern's dialog, and a sound's own settings, its effect blocks,
+//! wizard's choices, an import's choices, and a sound's own settings, its effect blocks,
 //! mixers, modulator slots and Mod Matrix routes. Each layout's tabs place only settings it lists, so that no setting a page means to show is lost
 //! from it unseen. Each crate's own walk holds what its objects keep; this one holds what spans the crates.
 
@@ -38,7 +38,6 @@ use llamatron_synthesis::synth::matrix::settings::MatrixRoute;
 use llamatron_synthesis::synth::sound::block::EffectBlock;
 use llamatron_synthesis::synth::sound::modulator_slot::ModulatorSlot;
 use llamatron_synthesis::synth::sound::{SoundContext, SynthSound};
-use llamatron_tracker::dialogs::new_pattern::NewPattern;
 
 /// Each setting a layout's tab places that the layout does not list, named with the tab.
 fn unlisted_placings<O: HasSettings, C>(object: &str, layout: ObjectLayout<O, C>) -> Vec<String> {
@@ -100,7 +99,6 @@ fn every_tab_places_only_settings_its_object_lists() {
         unlisted_in::<MixerChannel, ()>(),
         unlisted_in::<ModulatorSlot, ()>(),
         unlisted_in::<MatrixRoute, RouteContext>(),
-        unlisted_in::<NewPattern, ()>(),
     ]
     .concat();
     assert!(unlisted.is_empty(), "{unlisted:#?}");

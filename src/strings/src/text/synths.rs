@@ -7,7 +7,6 @@ pub const MSG_DEVICE_LABEL: &str = "Device";
 pub const MSG_CHANNEL_LABEL: &str = "Channel";
 pub const MSG_GM_SOUND_LABEL: &str = "GM sound";
 pub const MSG_KEYSWITCH_MAP_LABEL: &str = "Keyswitch Map";
-pub const MSG_PREVIEW_PATTERN_LABEL: &str = "Preview pattern";
 pub const MSG_KEYSWITCH_LEAD_LABEL: &str = "Keyswitch lead";
 pub const MSG_LATENCY_LABEL: &str = "Latency";
 pub const MSG_INSTRUMENT_SETTINGS_TAB: &str = "Instrument Settings";
@@ -64,14 +63,6 @@ pub const MSG_AUTO_CHANNEL_SHOWN: &str = "(auto)";
 /// A percussion FluidSynth instrument's channel, the drums'.
 pub const MSG_DRUM_CHANNEL_SHOWN: &str = "10 (drums)";
 pub const MSG_KEYSWITCH_LEAD_SHOWN: &str = "{milliseconds} ms";
-pub const MSG_SOUND_GAUGE: &str = "▕{gauge}▏ {value:>7}";
-pub const MSG_NARROW_GAUGE: &str = "▕{gauge}▏{value:>5}";
-pub const MSG_BARE_GAUGE: &str = "{gauge}  {value}";
-pub const MSG_SOUND_GAUGE_FULL: &str = "█";
-pub const MSG_SOUND_GAUGE_EMPTY: &str = "░";
-/// The halves of the line that marks a two-way gauge's middle, in the empty cells either side of it.
-pub const MSG_SOUND_GAUGE_MIDDLE_BEFORE: &str = "▐";
-pub const MSG_SOUND_GAUGE_MIDDLE_AFTER: &str = "▌";
 pub const MSG_SOUND_PERCENT_SHOWN: &str = "{number}%";
 /// A number of decibels, and to a tenth of one, a lift's sign shown by its format.
 pub const MSG_DB_SHOWN: &str = "{number} dB";

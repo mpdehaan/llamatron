@@ -125,11 +125,6 @@ impl Document {
         self.set_groups(&names, Some(new));
     }
 
-    pub fn ungroup_patterns(&mut self, group: &str) {
-        let names = self.patterns_in_group(Some(group));
-        self.set_groups(&names, None);
-    }
-
     pub fn copy_pattern_group(&mut self, group: &str, new: &str) -> Result<Vec<String>, String> {
         let mut taken = self.names_taken(SetSectionWords::PATTERNS);
         let mut names = Vec::new();

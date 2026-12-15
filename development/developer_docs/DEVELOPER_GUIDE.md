@@ -39,18 +39,16 @@ or the tracker's player sends it as it plays.
 ```
 make                                          # the everyday tasks, each with what it does
 sh setup.sh                                   # once: make, the tools' environment, then the build
-make build                                    # build llamatron and its window after a change or a git pull
-./new_llamatron.sh [SET]                      # the window on a set, or a new set
-make run SET=examples/learning/08_tie.yml     # the tracker on a set
-./llamatron.sh SET --to midi                  # export without the tracker
+make build                                    # build llamatron after a change or a git pull
+make run SET=examples/learning/08_tie.yml     # the window on a set
 make -f Makefile.dev test                                     # every crate's tests
 make -f Makefile.dev check                                    # everything a change can affect, before a commit
-make docs                                     # the screenshots and the website
+make site                                     # the website
 ```
 
-`make build` (or `sh build.sh`) builds the release program,
-`src/target/release/llamatron`, and the window, `src/target/release/llamatron-window`,
-fully optimized: the quality version a person plays. It rebuilds only what changed
+`make build` (or `sh build.sh`) builds the release program, the window,
+`src/target/release/llamatron`, fully optimized: the quality version a person
+plays. It rebuilds only what changed
 since the last build. For quick work, `cargo build` and `cargo test` in `src/` work
 as in any Rust project.
 
@@ -64,16 +62,20 @@ as in any Rust project.
 | How a song plays into notes | `src/engine/src/realizer/`, `src/engine/src/clip_player.rs`, `src/engine/src/pattern_player/` |
 | A generator | `src/engine/src/generators/` |
 | An export | `src/exporters/src/` |
-| A page or a dialog | `src/tracker/src/pages/`, in folders by what the page edits |
-| A key | `src/tracker/src/keys/bindings/` |
+| A page or a dialog | `legacy/tracker/src/pages/`, in folders by what the page edits |
+| A key | `legacy/tracker/src/keys/bindings/` |
 | A word the program shows | `src/strings/src/text/` |
 | Real-time playback | `src/session/src/playback/realtime/` and `src/backend/` |
 
 ## How a Page Works
 
+This section and the four after it describe the text UI, which moved to
+`legacy/` to be read and is no longer built. The window's pages are in
+`src/ux/`.
+
 Every screen is a page: a type that implements the `Page` trait
-(`src/tracker/src/page_core/page.rs`). The tracker keeps a stack of pages, the main
-screen at the bottom and never closed (`src/tracker/src/main/page_stack.rs`);
+(`legacy/tracker/src/page_core/page.rs`). The tracker keeps a stack of pages, the main
+screen at the bottom and never closed (`legacy/tracker/src/main/page_stack.rs`);
 `app.show_page(...)` opens one over the rest and
 `app.go_back()` closes it. Each time a key is pressed the tracker asks the top
 page which keys it offers where its cursor is, finds the key among them and
@@ -99,44 +101,44 @@ every change is checked by the schema and becomes one step of undo.
 
 Most pages that edit a thing are settings pages: a name, a column of
 settings or tabs of them, and buttons. `FieldPage`
-(`src/tracker/src/fields/field_page/mod.rs`) draws every one of them, moves the
+(`legacy/tracker/src/fields/field_page/mod.rs`) draws every one of them, moves the
 cursor, and handles the keys every field shares: stepping, typing, picking
 and clearing.
 
 A page whose fields are settings of one thing in the set is written as a
-layout. The thing is its target (`src/tracker/src/fields/settings_target.rs`):
+layout. The thing is its target (`legacy/tracker/src/fields/settings_target.rs`):
 the set, a scale, the current song, a track, a scene, a clip or a generator. A
 target only says which thing is meant; its settings stay in the set, where the
 target reads and writes them one way, and knows what the schema says of each. The Scene page is a
 small example to read first
-(`src/tracker/src/pages/arrange/scene_page/mod.rs`). Such a page needs:
+(`legacy/tracker/src/pages/arrange/scene_page/mod.rs`). Such a page needs:
 
 1. A type holding which target the page edits, such as a scene's place, which
    implements `HasKeyClass` and `Identity` (its name, its key class, its crumbs and
    its theme) and `SettingsPage`
-   (`src/tracker/src/fields/declared_page.rs`): its target and its layout.
-2. Its layout (`src/tracker/src/fields/layout.rs`): its name, its settings
+   (`legacy/tracker/src/fields/declared_page.rs`): its target and its layout.
+2. Its layout (`legacy/tracker/src/fields/layout.rs`): its name, its settings
    one under another or in tabs of columns, each named by its setting alone,
    and its buttons. The settings framework makes each setting's field from
    the schema: a true-or-false setting is a toggle, a whole number is stepped
    and typed within its range, a choice is stepped and picked among its
    choices, and a text is typed.
 3. An entry in the target's table of setting specs
-   (`src/tracker/src/fields/setting_specs/`) for each setting whose field says
+   (`legacy/tracker/src/fields/setting_specs/`) for each setting whose field says
    more than the schema does: its label, the names of its choices, where its
    value comes from where the target has none, what `Bksp` gives back, the
    names it is picked among, or a field of its own where it is none of the
    schema's kinds.
-4. Its keys, as a class of its own in `src/tracker/src/keys/bindings/`
+4. Its keys, as a class of its own in `legacy/tracker/src/keys/bindings/`
    that takes the settings page's shared bindings and adds its own.
 5. Its words, as constants in `src/strings/src/text/`.
 6. A way in: the page or key that opens it calls
    `app.show_page(Box::new(FieldPage::new(...)))`.
 
 A page of controls that are no settings of one target, such as the Draws page
-(`src/tracker/src/pages/set/draws_page/mod.rs`), implements `FieldPageContent` instead and
+(`legacy/tracker/src/pages/set/draws_page/mod.rs`), implements `FieldPageContent` instead and
 returns its fields itself, each made by one of `Field`'s constructors in
-`src/tracker/src/fields/field/mod.rs` with what its edits do declared on it
+`legacy/tracker/src/fields/field/mod.rs` with what its edits do declared on it
 (`on_change`, `on_press`, `on_clear`, `on_open`).
 
 ## Adding a Field
@@ -159,7 +161,7 @@ and undo then all work as on every other field.
 Every row of a settings page is a control: a toggle, a number, a choice, a
 line of text, a name, a button, a section's heading, a row of cells, a table's
 row. Each is a type in a file of its own in
-`src/tracker/src/fields/controls/`, under the `FieldControl` trait of that
+`legacy/tracker/src/fields/controls/`, under the `FieldControl` trait of that
 folder's `mod.rs`. A control says how its row is drawn, which keys it offers
 while the cursor is on it, what each key makes of it, and what an edit of it
 writes. What a control leaves unsaid is a plain setting's: its label and value
@@ -173,7 +175,7 @@ legend ask the control and never test which kind a row is.
 
 ## Keys and Words
 
-Every key binding is in one table, `src/tracker/src/keys/bindings/`:
+Every key binding is in one table, `legacy/tracker/src/keys/bindings/`:
 a module for each page, dialog and component, each binding the keys that press
 it, the name the legend shows and what it does, and lists saying which
 bindings the legend and the help show. The table keeps a file for each area of
@@ -181,12 +183,11 @@ pages (Arrange, the pattern editor, the set's pages, the generators, the
 dialogs), and its `mod.rs` holds the keys every page shares and those of the
 widgets, such as a list's cursor and the tab box's tabs. A page offers only its
 own class's bindings. A page lists each of its own keys in a key table
-(`src/tracker/src/page_core/key_table.rs`): each entry holds the key's
+(`legacy/tracker/src/page_core/key_table.rs`): each entry holds the key's
 binding, when the key is available and what it does, so that the keys the
 legend shows and the keys the page answers are always the same; a list page,
 a one-row editor and a settings page each give the entries of their own keys
-besides the ones their rows and fields share. After changing a key, `make -f Makefile.dev keymap` writes
-`.claude/reference/KEYMAP.md` again.
+besides the ones their rows and fields share.
 
 Every text the program shows is a constant in `src/strings/src/text/`, by how
 it is used: `errors.rs` for what went wrong, `labels.rs` for names on screen,

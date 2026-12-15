@@ -13,11 +13,7 @@ pub struct PageImage {
     pub map: Map,
 }
 
-impl PageImage {
-    pub fn unmapped(lines: Vec<Text>) -> PageImage {
-        PageImage { lines, map: Map::default() }
-    }
-}
+impl PageImage {}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Spot {
@@ -43,16 +39,8 @@ pub struct Map {
 }
 
 impl Map {
-    pub fn regions_only(&self) -> Map {
-        Map { regions: self.regions, ..Map::default() }
-    }
-
     pub fn mark_cursor(&mut self, area: WidgetArea) {
         self.cursor = Some(area);
-    }
-
-    pub fn mark_place(&mut self, kind: &str) {
-        self.place = kind.to_string();
     }
 
     pub fn place(&self) -> &str {

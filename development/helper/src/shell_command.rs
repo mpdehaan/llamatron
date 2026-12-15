@@ -344,7 +344,7 @@ mod tests {
         "echo text > scratch/worktrees/run/scratch/notes.txt";
     const INLINE_WRITER: &str = "python3 -c \"open('notes.txt', 'w').write('x')\"";
     const QUOTED_ARROW: &str =
-        "grep -n \"(MORPH_TO, Edit::Enter) =>\" src/tracker/src/pages/arrange/clip_page.rs";
+        "grep -n \"(MORPH_TO, Edit::Enter) =>\" legacy/tracker/src/pages/arrange/clip_page.rs";
     const BUILD_ALONE: &str = "sh build.sh > scratch/build.log 2>&1";
     const BUILD_AFTER_A_MOVE: &str = "cd src && cargo build";
     const SED_ON_A_SCRATCH_FILE: &str = "sed -i '' 's/\"Old\"/\"New\"/' scratch/scripts/rename.py";

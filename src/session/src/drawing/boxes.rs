@@ -152,18 +152,6 @@ impl ArmLine {
         }
     }
 
-    pub fn add_run(&mut self, from: usize, to: usize, weight: Weight) {
-        if to <= from {
-            return;
-        }
-        let arms = |left: Weight, right: Weight| Arms { left, right, ..Arms::default() };
-        self.add(from, arms(Weight::None, weight));
-        for column in from + 1..to {
-            self.add(column, Arms::horizontal(weight));
-        }
-        self.add(to, arms(weight, Weight::None));
-    }
-
     pub fn drawn(&self) -> String {
         self.cells.iter().map(|cell| junction(*cell)).collect()
     }
@@ -188,25 +176,6 @@ mod tests {
         assert_eq!(junction(double_rule), Box::DOUBLE_RULE_CROSS);
         let double_bar = Arms::horizontal(Weight::Light).with(Arms::vertical(Weight::Double));
         assert_eq!(junction(double_bar), Box::DOUBLE_CROSS);
-    }
-
-    #[test]
-    fn runs_and_joints_laid_on_a_line_add_up() {
-        let width = 7;
-        let gap_from = 2;
-        let gap_to = 4;
-        let last = width - 1;
-        let mut line = ArmLine::new(width);
-        line.add_run(0, gap_from, Weight::Light);
-        line.add_run(gap_to, last, Weight::Light);
-        line.add(gap_from, Arms::vertical(Weight::Light));
-        let up = Arms { up: Weight::Light, ..Arms::default() };
-        line.add(gap_to, up);
-        let drawn = line.drawn();
-        let expected =
-            [Box::RULE, Box::RULE, Box::RIGHT_TEE, SPACE, Box::BOTTOM_LEFT, Box::RULE, Box::RULE]
-                .concat();
-        assert_eq!(drawn, expected);
     }
 
     #[test]

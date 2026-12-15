@@ -257,13 +257,6 @@ impl Document {
         self.change_song(|song| song.remove_scene(index));
     }
 
-    /// Moves a scene cut from one place to just after the scene at another; the place it lands.
-    pub fn move_scene_after(&mut self, from: usize, after: usize) -> usize {
-        let to = if after >= from { after } else { after + 1 };
-        self.move_scene_to(from, to);
-        to
-    }
-
     /// Moves a scene from one place to another, the scenes between closing up behind it, as a scene dragged onto
     /// another's header takes its place.
     pub fn move_scene_to(&mut self, from: usize, to: usize) {

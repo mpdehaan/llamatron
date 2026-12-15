@@ -6,7 +6,6 @@
 pub(crate) mod board;
 pub(crate) mod commands;
 pub(crate) mod edits;
-pub(crate) mod name_templates;
 pub(crate) mod shell_command;
 pub(crate) mod subcommands;
 pub(crate) mod title_screen;

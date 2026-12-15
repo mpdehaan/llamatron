@@ -5,7 +5,6 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::value_error::ValueError;
-use llamatron_importers::writing::{add_imported, ImportedSong};
 use llamatron_model::file::constants::file_format::{ChordQualityWords, SetSectionWords};
 use llamatron_model::objects::generators::arp::{self, ArpOrder};
 use llamatron_model::objects::generators::constants::generators;
@@ -79,13 +78,6 @@ impl Document {
         song.add_track(&track, instrument);
         self.add_item(SetSectionWords::SONGS, name, Item::Song(Box::new(song)))?;
         self.select_song(name);
-        Ok(())
-    }
-
-    pub fn import_song(&mut self, imported: &ImportedSong) -> Result<(), String> {
-        let setlist = add_imported(self.setlist(), imported)?;
-        self.change_set(|held| *held = setlist);
-        self.select_song(&imported.name);
         Ok(())
     }
 

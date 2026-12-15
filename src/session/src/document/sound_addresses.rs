@@ -522,14 +522,6 @@ impl VoicePartRef {
         let shown = facts.short_label.unwrap_or(facts.label).to_string();
         FieldLabels { full, shown }
     }
-
-    /// A line of cells as one field's labels: its label filled with the item's number and the line's place, and the
-    /// shorter label its column shows.
-    pub fn line_labels(&self, line: CellLine) -> FieldLabels {
-        let full = self.place.label_in(line.label, Some(line));
-        let shown = named(line.short_label, &[(fill::TAP, line.place.into())]);
-        FieldLabels { full, shown }
-    }
 }
 
 impl SettingRows for VoicePartRef {

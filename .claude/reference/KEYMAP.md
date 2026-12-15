@@ -1,6 +1,6 @@
 # Key Map
 
-Written by `make -f Makefile.dev keymap` from a walk of llamatron (`llamatron-helper generate-keymap`); never edit it by hand. For
+Out of date: the text UI's key map, written by a walk of the text UI before it moved to `legacy/`; nothing rewrites it until the window has its own tools (1678 A). For
 every page and dialog the walk reaches, it says what each key does with the cursor at each kind of place, as the page names
 the place. The keys that work everywhere are listed once:
 

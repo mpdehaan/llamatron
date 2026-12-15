@@ -3,7 +3,6 @@ paths:
   - "docs/**"
   - "README.md"
   - "development/developer_docs/**"
-  - "development/scripts/retake_screenshots.sh"
   - "Makefile"
   - "development/scripts/build_docs.sh"
 ---
@@ -38,8 +37,8 @@ A heading is a short, formal noun phrase in Title Case, without articles or poss
 
 ## Generated files
 
-A file *may* say it is generated only if its generator is in the repository and the check or the push fails or rewrites it when it is out of date. Generated: the crates diagram and table in `development/developer_docs/ARCHITECTURE.md` (`make -f Makefile.dev diagrams`), the screenshots in `docs/screenshots/` (`make -f Makefile.dev shots`, written so that a version bump alone changes none), and `.claude/reference/KEYMAP.md`. A table edited by hand says so and lives under a name such as `tables/`; the map of screens in `docs/GETTING_STARTED.md` and the demo index and summaries in `docs/DEMOS.md` and `docs/demos/` are edited by hand.
+A file *may* say it is generated only if its generator is in the repository and the check or the push fails or rewrites it when it is out of date. Generated: the crates diagram and table in `development/developer_docs/ARCHITECTURE.md` (`make -f Makefile.dev diagrams`). The screenshots in `docs/screenshots/` and `.claude/reference/KEYMAP.md` are the text UI's, out of date, their tools set aside with the text UI until the window has its own tools (1678 A). A table edited by hand says so and lives under a name such as `tables/`; the map of screens in `docs/GETTING_STARTED.md` and the demo index and summaries in `docs/DEMOS.md` and `docs/demos/` are edited by hand.
 
 ## Rebuilds, the push and screenshots
 
-The website and the screenshots are rebuilt only before a push or when the user asks (`make docs`); a commit never brings a rebuild, a screenshot is never retaken mid-work, and the built website is never committed to `main`. The push runs on `main` only, in the order `Makefile.dev` holds: the version bump and the build first, so everything after is built once at the new version; the diagram, the tests and every comparison; the screenshots and the website; the push of `main`; and only then the publishing of the site, which refuses while `main` holds unpushed commits. The screenshots are a check, never a prompt to the user: the push prints each changed shot's lines before and after; read every change, and say in the report which change of the work each came from. A change no work explains is a regression: fix it in the next push, and bring it to the user only where the fix is unclear.
+The website is rebuilt only before a push or when the user asks (`make site`); a commit never brings a rebuild, and the built website is never committed to `main`. The push runs on `main` only, in the order `Makefile.dev` holds: the version bump and the build first, so everything after is built once at the new version; the diagram, the tests and every comparison; the website; the push of `main`; and only then the publishing of the site, which refuses while `main` holds unpushed commits. Once the window has its own tools to take them (1678 A), the screenshots are a check, never a prompt to the user: the push prints each changed shot's lines before and after; read every change, and say in the report which change of the work each came from. A change no work explains is a regression: fix it in the next push, and bring it to the user only where the fix is unclear.

@@ -409,38 +409,4 @@ impl ChordInWords {
         }
         self.spelled(self.kind.as_deref()).notes.join(marks::MSG_NOTES_SEPARATOR)
     }
-
-    pub fn status_text(&self, place: &str) -> String {
-        let Some(scale) = &self.scale else {
-            return String::new();
-        };
-        if self.is_one_note() {
-            return String::new();
-        }
-        let source_scale =
-            borrowed(Some(scale), self.kind.as_deref()).unwrap_or_else(|| scale.clone());
-        let mut text = named(
-            messages::MSG_CHORD_RESTING,
-            &[
-                (fill::WHERE, place.into()),
-                (fill::SCALE, scale_text(&source_scale).as_str().into()),
-                (
-                    fill::DEGREE,
-                    degree_text(self.degree, self.accidental.as_deref()).as_str().into(),
-                ),
-                (fill::NAME, self.spelled(self.kind.as_deref()).long_name.as_str().into()),
-                (fill::NOTES, self.notes().as_str().into()),
-            ],
-        );
-        if self.kind.is_some() {
-            text.push_str(&named(
-                messages::MSG_CHORD_RESTING_OWN,
-                &[
-                    (fill::SCALE, scale_text(scale).as_str().into()),
-                    (fill::NAME, self.spelled(None).long_name.as_str().into()),
-                ],
-            ));
-        }
-        text
-    }
 }

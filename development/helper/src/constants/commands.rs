@@ -3,7 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The names of the comparison steps, and of the messages the tracker sends its backend that share them.
 
-pub(crate) const ANYWHERE: &str = "anywhere";
 pub(crate) const EDITS: &str = "edits";
 pub(crate) const IMPORT: &str = "import";
 pub(crate) const LAYOUT: &str = "layout";

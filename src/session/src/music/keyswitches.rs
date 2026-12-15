@@ -22,7 +22,6 @@ use crate::document::settings::shown_octave;
 use crate::document::Document;
 use crate::prelude::*;
 
-pub const KEYSWITCH_NOTE_WIDTH: usize = 12;
 /// Every one of these rows edits the same Keyswitch row of the pattern.
 pub const SLOT_ROWS: [&str; 10] = [
     "keyswitch slot 0",

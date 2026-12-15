@@ -348,12 +348,12 @@ impl UiPageDoor {
 
     /// The program started on Arrange, its window open.
     pub fn in_window() -> UiPageDoor {
-        UiPageDoor::start(Command::new(env!("CARGO_BIN_EXE_llamatron-window")), None)
+        UiPageDoor::start(Command::new(env!("CARGO_BIN_EXE_llamatron")), None)
     }
 
     /// The program started on the stress table, as its command line opens it, its window open.
     pub fn in_window_on_stress_table() -> UiPageDoor {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_llamatron-window"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_llamatron"));
         command.arg(STRESS_TABLE_OPTION);
         UiPageDoor::start(command, None)
     }

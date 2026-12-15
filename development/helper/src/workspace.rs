@@ -23,5 +23,5 @@ pub(crate) const MANIFEST: &str = "Cargo.toml";
 /// from them in it.
 pub(crate) const BUILT_FROM_EXTENSION: &str = "d";
 pub(crate) const BUILT_FROM_SEPARATOR: &str = ": ";
-/// The folder of the example sets, which check-screens --all walks.
+/// The folder of the example sets, which the comparisons walk.
 pub(crate) const EXAMPLES: &str = "examples";

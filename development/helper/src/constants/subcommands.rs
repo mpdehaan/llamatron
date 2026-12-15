@@ -9,11 +9,8 @@ pub(crate) const CHECK_LINT_LIMITS: &str = "check-lint-limits";
 pub(crate) const CHECK_MAIN_PATHS: &str = "check-main-paths";
 pub(crate) const CHECK_NAMED_VALUES: &str = "check-named-values";
 pub(crate) const CHECK_OBJECT_PRIVACY: &str = "check-object-privacy";
-pub(crate) const CHECK_PAGE_DRAWING: &str = "check-page-drawing";
 pub(crate) const CHECK_RETIRED_NAMES: &str = "check-retired-names";
-pub(crate) const CHECK_SCREENS: &str = "check-screens";
 pub(crate) const CHECK_SETTING_KEYS: &str = "check-setting-keys";
-pub(crate) const CHECK_SHARED_KEYS: &str = "check-shared-keys";
 pub(crate) const CHECK_SHELL_COMMAND: &str = "check-shell-command";
 pub(crate) const CHECK_SOUND_OUTPUTS: &str = "check-sound-outputs";
 pub(crate) const CHECK_STALE_BUILD: &str = "check-stale-build";
@@ -35,8 +32,9 @@ pub(crate) const COMPARE_SAVE: &str = "compare-save";
 pub(crate) const COMPARE_TIMELINE: &str = "compare-timeline";
 pub(crate) const COMPARE_WAV: &str = "compare-wav";
 pub(crate) const GENERATE_BOOT_ART: &str = "generate-boot-art";
-pub(crate) const GENERATE_KEYMAP: &str = "generate-keymap";
-pub(crate) const GENERATE_SCREENSHOTS: &str = "generate-screenshots";
 pub(crate) const SHOW_HEADROOM: &str = "show-headroom";
-pub(crate) const SHOW_SCREENSHOT_CHANGES: &str = "show-screenshot-changes";
 pub(crate) const SHOW_STEP: &str = "show-step";
+
+/// The words that ask show-headroom for every effect's own cost, or every type of oscillators' cost.
+pub(crate) const EFFECTS_TABLE: &str = "effects";
+pub(crate) const OSCILLATORS_TABLE: &str = "oscillators";

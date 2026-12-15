@@ -50,12 +50,6 @@ impl Frame {
         junction(Arms::horizontal(self.weight)).repeat(cells)
     }
 
-    pub fn corners_and_runs(&self, edge: FrameEdge) -> (String, String) {
-        let (left, right) = self.corners(edge);
-        let run = self.run(1);
-        (format!("{left}{run}"), format!("{run}{right}"))
-    }
-
     fn corners(&self, edge: FrameEdge) -> (&'static str, &'static str) {
         let vertical_arms = edge.vertical_arms(self.weight);
         let left = junction(vertical_arms.with(Arms { right: self.weight, ..Arms::default() }));

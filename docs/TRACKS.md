@@ -19,8 +19,7 @@ Press `I` to change sides. `ESC` moves up to the two sides, where the left
 and right arrows also change sides. `ESC` again goes back to Arrange. Arrange
 opens the side that was used last.
 
-The Track side is divided into tabs. See
-[Settings Pages](HOTKEYS.md#settings-pages) for the keys.
+The Track side is divided into tabs.
 
 | Tab | What it holds |
 | --- | --- |

@@ -29,7 +29,6 @@ use llamatron_model::objects::naming::unique_name;
 use llamatron_model::objects::pattern::{Pattern, DIRECTION};
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
-use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::{errors, names};
 use llamatron_synthesis::constants::file_format::KitVoiceWords;
@@ -60,8 +59,6 @@ const ONE_PASS: i64 = 1;
 
 /// A sound is tried once through.
 const TRIAL_PASSES: i64 = 1;
-/// How loud the notes of a sound's trial are.
-const TRIAL_VELOCITY: i128 = 100;
 
 /// What the preview plays: a pattern of the set, an instrument's preview pattern through the instrument, or a sound being
 /// tried, by what its picker tells it by.
@@ -89,15 +86,6 @@ impl PatternToHear {
     fn instrument(&self, document: &Document) -> ListenInstrument {
         document.listened_instrument(&self.pattern, self.opened_track.as_deref())
     }
-}
-
-/// A sound tried in a picker: the MIDI notes played, the size of the step each takes, the General MIDI sound, or none
-/// for the drum kit, and whatever the picker tells one trial from another by, which playing_sound answers.
-pub struct SoundTrial<'a> {
-    pub numbers: &'a [i64],
-    pub step_size: &'a str,
-    pub sound: Option<i64>,
-    pub key: usize,
 }
 
 /// A copy of the set whose current song plays one clip, made for a Listen: the copy, its track's name and its scale.
@@ -130,14 +118,6 @@ impl PatternPreview {
     /// What plays now, or None.
     pub fn playing(&self) -> Option<&PreviewSource> {
         self.playing.as_ref().filter(|_| self.transport.is_playing())
-    }
-
-    /// The pattern playing now, or None.
-    pub fn playing_pattern(&self) -> Option<&str> {
-        match self.playing() {
-            Some(PreviewSource::Pattern(listened)) => Some(&listened.pattern),
-            _ => None,
-        }
     }
 
     /// The scale the pattern plays in, or None, as a drum pattern has.
@@ -312,45 +292,6 @@ impl PatternPreview {
         self.playing = Some(PreviewSource::Instrument(name.to_string()));
         self.scale = scale;
         Ok(())
-    }
-
-    /// The instrument being listened to while it plays, or None.
-    pub fn playing_instrument(&self) -> Option<&str> {
-        match self.playing() {
-            Some(PreviewSource::Instrument(name)) => Some(name),
-            _ => None,
-        }
-    }
-
-    /// Try a sound: play its trial's notes once, a step each, through General MIDI in FluidSynth.
-    pub fn play_sound(
-        &mut self,
-        document: &Document,
-        trial: &SoundTrial<'_>,
-    ) -> Result<(), String> {
-        self.stop();
-        let pattern = trial_pattern(trial.numbers, trial.step_size);
-        let no_instrument = None;
-        let OneClip { copy, track, .. } =
-            one_clip_copy(document, &TrialPattern::chromatic(&pattern, no_instrument))?;
-        let route = sound_route(trial.sound);
-        self.transport.play_routed(
-            &copy,
-            ClipLaunch { scene: PREVIEW_SCENE, tracks: vec![track.clone()], forever: false },
-            vec![(track, route)],
-        )?;
-        self.transport.follows_revision(document.revision());
-        self.playing = Some(PreviewSource::Sound(trial.key));
-        self.scale = None;
-        Ok(())
-    }
-
-    /// The key of the sound being tried while its notes play, or None.
-    pub fn playing_sound(&self) -> Option<usize> {
-        match self.playing() {
-            Some(PreviewSource::Sound(key)) => Some(*key),
-            _ => None,
-        }
     }
 
     /// Stop what the preview plays.
@@ -686,46 +627,6 @@ fn run_pattern(numbers: &[i64]) -> Data {
     data
 }
 
-/// The data of a pattern that plays some MIDI notes one after another, a step each, written as a drum pattern's notes
-/// are, by name and octave, so that no scale moves them.
-fn trial_pattern(numbers: &[i64], step_size: &str) -> Data {
-    let names: Vec<&str> = numbers
-        .iter()
-        .map(|number| SHARP_NAMES[number.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize])
-        .collect();
-    let mut data = Data::Map(Vec::new());
-    data.set(PatternWords::STEPS, Data::Whole(numbers.len() as i128));
-    data.set(file_format::SetlistWords::STEP_SIZE, Data::text(step_size));
-    data.set(file_format::TrackWords::TRACK_TYPE, Data::text(TrackType::Drum.word()));
-    data.set(
-        file_format::PatternRowWords::DEGREE,
-        Data::List(names.iter().map(|name| Data::text(&name[..1])).collect()),
-    );
-    data.set(
-        file_format::PatternRowWords::ACCIDENTAL,
-        Data::List(
-            names
-                .iter()
-                .map(|name| if name.len() > 1 { Data::text(&name[1..]) } else { Data::Null })
-                .collect(),
-        ),
-    );
-    data.set(
-        file_format::PatternRowWords::OCTAVE,
-        Data::List(
-            numbers
-                .iter()
-                .map(|number| Data::whole(number.div_euclid(HALF_STEPS_PER_OCTAVE)))
-                .collect(),
-        ),
-    );
-    data.set(
-        file_format::TrackWords::VELOCITY,
-        Data::List(numbers.iter().map(|_| Data::Whole(TRIAL_VELOCITY)).collect()),
-    );
-    data
-}
-
 /// The route an instrument is listened to through: its built-in port, FluidSynth in its sound on the preview's channel,
 /// so that the song's own tracks keep theirs, or its device and channel.
 fn instrument_route(copy: &Document, name: &str, track: &str) -> TrackOutput {
@@ -749,14 +650,6 @@ fn instrument_route(copy: &Document, name: &str, track: &str) -> TrackOutput {
     }
     let device = held.and_then(device_of).unwrap_or_default();
     device_route(device, held.and_then(|own| own.own(&CHANNEL)).map(i128::from))
-}
-
-/// The route a sound is tried through: FluidSynth's drum kit, or a General MIDI sound on the preview's channel.
-fn sound_route(sound: Option<i64>) -> TrackOutput {
-    match sound {
-        None => fluid_route(i64::from(DRUM_CHANNEL), None),
-        Some(sound) => fluid_route(PREVIEW_CHANNEL, Some(sound - MIN_GM_SOUND)),
-    }
 }
 
 /// A route to FluidSynth on a channel, choosing a program or none.

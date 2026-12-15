@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The names of the edits the comparison tool makes to a set, as its answers record them.
+//! The names of the edits the comparison tool makes to a set, and of what else its answers record, as they record them.
 
 pub(crate) const ADDED: &str = "added";
 pub(crate) const ADD_SCENE: &str = "add_scene";
@@ -15,6 +15,7 @@ pub(crate) const CLEAR_EVERY: &str = "clear_every";
 pub(crate) const CLEAR_SOUND: &str = "clear_sound";
 pub(crate) const CLEAR_STATEMENTS: &str = "clear_statements";
 pub(crate) const COPY_SCENE: &str = "copy_scene";
+pub(crate) const DELETE: &str = "delete";
 pub(crate) const DIVIDE_LONG_NOTES: &str = "divide_long_notes";
 pub(crate) const EDITED: &str = "edited";
 pub(crate) const FRACTURE: &str = "fracture";
@@ -46,3 +47,5 @@ pub(crate) const SMOOTH_CCS: &str = "smooth_ccs";
 pub(crate) const SMOOTH_VELOCITY: &str = "smooth_velocity";
 pub(crate) const SORT: &str = "sort";
 pub(crate) const SPLICE: &str = "splice";
+/// What the import's and the headroom report's answers record their tried choices under.
+pub(crate) const TRIED: &str = "tried";

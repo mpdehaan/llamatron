@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 
 use llamatron_ux::window::UiWindow;
 
-/// The tracker's own tick (`TICK` in `src/tracker/src/main/terminal.rs`).
+/// The tracker's own tick (`TICK` in `legacy/tracker/src/main/terminal.rs`).
 const TICK: Duration = Duration::from_millis(30);
 
 /// Work for the window, run on the session thread.

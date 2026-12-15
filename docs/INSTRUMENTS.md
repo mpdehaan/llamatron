@@ -19,8 +19,6 @@ FluidSynth](screenshots/instrument_editor.svg)
 | `K` | Opens the [Keyswitch Map](#keyswitch-map) |
 | `R` | Resets the part of a synth under the cursor to how its Type starts. On Envelopes, FX, Modulators and Mod Matrix, resets the one envelope, effect, modulator or route. On a MechaDrum kit, resets one voice. |
 
-See [Settings Pages](HOTKEYS.md#settings-pages) for the other keys.
-
 ## Engine
 
 Engine, at the top of the Instrument Settings tab, chooses what makes the sound. The

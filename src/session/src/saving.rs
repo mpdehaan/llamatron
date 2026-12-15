@@ -142,19 +142,6 @@ pub fn protected_copy(session: &SetSession, path: &Path) -> Option<SaveDialog> {
     Some(SaveDialog { title: messages::MSG_PROTECTED_TITLE, lines })
 }
 
-/// The question before a copy of the set writes over another file there already; none where there is none.
-pub fn replace_question(session: &SetSession, path: &Path) -> Option<SaveDialog> {
-    if Some(path) == session.document.path() || !path.exists() {
-        return None;
-    }
-    let path_text = path.display().to_string();
-    let lines = vec![named(
-        messages::MSG_REPLACE_FILE_QUESTION,
-        &[(fill::PATH, path_text.as_str().into())],
-    )];
-    Some(SaveDialog { title: messages::MSG_REPLACE_FILE_TITLE, lines })
-}
-
 /// A typed path with the home mark at its start read as the home folder.
 fn expand_home(typed: &str) -> String {
     match (typed.strip_prefix(HOME_MARK), std::env::var(environment::HOME)) {

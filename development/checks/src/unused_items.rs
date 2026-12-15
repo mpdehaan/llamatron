@@ -13,10 +13,14 @@
 //!
 //! Only the program's own code and the development tools keep a program's item in use: a name in a file of tests, or in
 //! a `#[cfg(test)]` module of a program's file, does not, since what only tests use is obsolete (BLD4). An item of a
-//! file of tests, a helper of the tests, is kept in use by the tests, and so is an item of a crate the tests share
-//! with the development tools, such as the screen reader.
+//! file of tests, a helper of the tests, is kept in use by the tests.
+//!
+//! The items the window's port still needs that only the text UI in `legacy/` names today are listed one a line in
+//! `legacy_uses.txt` (1684 A). Run on the whole workspace, the check counts each listed item's names in `legacy/` as
+//! uses, and only those items', and reports a line whose item the program names again or no longer defines.
 
 use std::collections::BTreeMap;
+use std::path::Path;
 use std::process::ExitCode;
 
 use proc_macro2::{TokenStream, TokenTree};
@@ -25,12 +29,19 @@ use syn::visit::Visit;
 use syn::{ImplItem, ItemImpl, Visibility};
 
 use crate::{
-    every_rust_file, is_shared_test_helper, is_test_file, is_test_only, rust_names, FAILED,
-    REPORTED, RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE,
+    every_file, every_rust_file, is_test_file, is_test_only, rust_names, FAILED, REPORTED,
+    RUST_SUFFIX, SAMPLES, UNPARSED, UNREADABLE,
 };
 
 /// What a report says of an item that nothing names.
 const NAMED_NOWHERE: &str = "is named nowhere else: remove it";
+/// What a report says of a line of the table of items the port still needs that no longer belongs there.
+const USED_AGAIN: &str = "is named by the program again: take its line out of legacy_uses.txt";
+const NOT_DEFINED: &str = "is not defined there: take its line out of legacy_uses.txt";
+/// The items the port still needs, each a file and a name on a line, the lines starting `#` comments; the folder of
+/// the text UI whose names keep them in use is `rust_names::LEGACY`.
+const LEGACY_USES: &str = include_str!("legacy_uses.txt");
+const COMMENT: &str = "#";
 /// The marks around an inline format argument's name, as in `"{name}"` or `"{name:>4}"`.
 const ARGUMENT_OPEN: char = '{';
 const ARGUMENT_ENDS: [char; 2] = ['}', ':'];
@@ -129,24 +140,80 @@ fn count_names(tokens: TokenStream, counts: &mut BTreeMap<String, usize>) {
     }
 }
 
-/// The counts of each name: in every file, and in the program's own code alone.
+/// The counts of each name: in every file, and in the program's own code alone; and, for the items the port still
+/// needs, in the text UI's files of `legacy/`.
 #[derive(Default)]
 struct NameCounts {
     everywhere: BTreeMap<String, usize>,
     in_program: BTreeMap<String, usize>,
+    in_legacy: BTreeMap<String, usize>,
+    waiting: Vec<(&'static str, &'static str)>,
 }
 
 impl NameCounts {
     /// How often an item's name appears where it keeps the item in use: anywhere for a helper of the tests, in the
-    /// program's own code for any other item.
+    /// program's own code for any other item, and in `legacy/` besides for an item the port still needs.
     fn uses_of(&self, path: &str, name: &str) -> usize {
-        let counts = if is_test_file(path) || is_shared_test_helper(path) {
+        let in_legacy = if self.waiting.contains(&(path, name)) {
+            self.in_legacy.get(name).copied().unwrap_or(0)
+        } else {
+            0
+        };
+        self.own_uses_of(path, name) + in_legacy
+    }
+
+    /// How often an item's name appears in the code that keeps it in use, `legacy/` left out.
+    fn own_uses_of(&self, path: &str, name: &str) -> usize {
+        let counts = if is_test_file(path) {
             &self.everywhere
         } else {
             &self.in_program
         };
         counts.get(name).copied().unwrap_or(0)
     }
+
+    /// The table's items and the count of each name in `legacy/`, which a run on the whole workspace reads.
+    fn read_legacy(&mut self) {
+        self.waiting = LEGACY_USES
+            .lines()
+            .filter(|line| !line.starts_with(COMMENT) && !line.trim().is_empty())
+            .filter_map(|line| line.split_once(' '))
+            .collect();
+        let mut files = Vec::new();
+        every_file(Path::new(rust_names::LEGACY), &mut files);
+        for path in files.iter().filter(|path| path.ends_with(RUST_SUFFIX)) {
+            let text = std::fs::read_to_string(path).unwrap_or_default();
+            if let Ok(tokens) = text.parse::<TokenStream>() {
+                count_names(tokens, &mut self.in_legacy);
+            }
+        }
+    }
+}
+
+/// Report each line of the table whose item is not defined in its file, or which the program names again.
+fn report_table(
+    counts: &NameCounts,
+    defined: &[(String, Definition)],
+    definitions_of: &BTreeMap<&str, usize>,
+    report: &mut Vec<String>,
+) -> bool {
+    let mut reported = false;
+    for &(path, name) in &counts.waiting {
+        let is_defined = defined
+            .iter()
+            .any(|(file, item)| file == path && item.name == name);
+        let problem = if is_defined {
+            let is_used = counts.own_uses_of(path, name) > definitions_of[name];
+            is_used.then_some(USED_AGAIN)
+        } else {
+            Some(NOT_DEFINED)
+        };
+        if let Some(problem) = problem {
+            report.push(format!("{path}: {name} {problem}"));
+            reported = true;
+        }
+    }
+    reported
 }
 
 /// What one file adds: its public items, and the count of each name it holds.
@@ -182,6 +249,9 @@ pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
     let mut defined: Vec<(String, Definition)> = Vec::new();
     let mut unreadable = false;
     let named: Vec<String> = arguments.to_vec();
+    if named.is_empty() {
+        counts.read_legacy();
+    }
     let files = if named.is_empty() {
         every_rust_file()
             .into_iter()
@@ -204,7 +274,7 @@ pub fn run(arguments: &[String], report: &mut Vec<String>) -> ExitCode {
     for (_, item) in &defined {
         *definitions_of.entry(item.name.as_str()).or_default() += 1;
     }
-    let mut reported = false;
+    let mut reported = report_table(&counts, &defined, &definitions_of, report);
     for (path, item) in &defined {
         let uses = counts.uses_of(path, &item.name);
         if uses <= definitions_of[item.name.as_str()] {

@@ -153,31 +153,4 @@ impl Document {
             None => self.put_clip(cell.scene, cell.track, clip),
         }
     }
-
-    /// Moves a clip cut from its cell into an empty one; refused onto a filled cell or a track of the other kind. What
-    /// is said of a grab dropped.
-    pub fn move_clip(
-        &mut self,
-        from: ArrangeCell<'_>,
-        to: ArrangeCell<'_>,
-    ) -> Result<Option<String>, String> {
-        if self.clip(to.scene, to.track).is_some() {
-            return Err(messages::MSG_PASTE_NEEDS_AN_EMPTY_CELL.to_string());
-        }
-        let Some(clip) = self.clip(from.scene, from.track) else {
-            return Ok(None);
-        };
-        if !self.suits_track(&clip, to.track) {
-            return Err(messages::MSG_PASTE_CLIP_AMONG_ITS_KIND.to_string());
-        }
-        let (clip, said) = self.landed(clip, to);
-        let song = self.current_song_name().to_string();
-        self.change_set(|setlist| {
-            if let Some(found) = setlist.song_mut(&song) {
-                found.take_clip(from.scene, from.track);
-                found.put_clip(to.scene, to.track, clip);
-            }
-        });
-        Ok(said)
-    }
 }

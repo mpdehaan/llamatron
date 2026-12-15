@@ -51,8 +51,6 @@ From top to bottom, every screen has:
 - The legend at the bottom of the screen lists the keys for the page.
 - `F1` lists every key that works on the page.
 
-[Hotkeys](HOTKEYS.md) describes every key.
-
 ## Main Screen
 
 ![The main screen, showing minimal_techno](screenshots/main.svg)

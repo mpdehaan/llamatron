@@ -9,6 +9,9 @@ One file can have several songs, called a set. The songs share patterns,
 scales, generators and grooves. Each song has its own tempo, scale,
 groove, tracks, instruments, draws and scenes.
 
+These pages and their screenshots describe the terminal tracker that came
+before llamatron's window, and are out of date until the window is finished.
+
 ## Intro
 
 ### Why llamatron
@@ -31,7 +34,6 @@ groove, tracks, instruments, draws and scenes.
 | Page | What it covers |
 | --- | --- |
 | [Getting Started](GETTING_STARTED.md) | Starting llamatron, the layout of every screen, the basic keys, opening and saving, and a first song. |
-| [Hotkeys](HOTKEYS.md) | Every key: the keys that work on every page, lists, settings pages and dialogs. |
 
 ### Credits
 

@@ -5,8 +5,6 @@
 //! styles over parts, later spans over earlier; and the segments it is drawn as, one for each run of one style.
 
 use llamatron_math::constants::units::PAIR;
-use llamatron_model::objects::naming::MAX_NAME_LENGTH;
-use llamatron_strings::marks;
 use unicode_width::UnicodeWidthChar;
 
 use crate::drawing::style::Style;
@@ -38,16 +36,6 @@ pub fn cell_width(text: &str) -> usize {
     text.chars().map(|character| character.width().unwrap_or(0)).sum()
 }
 
-/// Cuts a name that is too long, and ends it with an ellipsis.
-pub fn cut_name(name: &str) -> String {
-    let most = MAX_NAME_LENGTH as usize;
-    if cell_width(name) <= most {
-        return name.to_string();
-    }
-    let cut: String = name.chars().take(most - 1).collect();
-    format!("{cut}{}", marks::MSG_NAME_CUT)
-}
-
 impl Text {
     pub fn plain(text: &str) -> Text {
         Text { characters: text.chars().collect(), ..Text::default() }
@@ -55,10 +43,6 @@ impl Text {
 
     pub fn styled(text: &str, style: &str) -> Text {
         Text { characters: text.chars().collect(), style: Style::parse(style), spans: Vec::new() }
-    }
-
-    pub fn with_style(text: &str, style: Style) -> Text {
-        Text { characters: text.chars().collect(), style, spans: Vec::new() }
     }
 
     pub fn append(&mut self, text: &str, style: &str) -> &mut Text {

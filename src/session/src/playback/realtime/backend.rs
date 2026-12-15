@@ -26,7 +26,6 @@ use llamatron_core::data::Data;
 use llamatron_strings::errors;
 
 use crate::constants::environment;
-use crate::constants::ports::FLUIDSYNTH_PORT_PREFIX;
 use crate::playback::constants::playback;
 use crate::playback::realtime::player::Sender;
 use crate::playback::realtime::timeline::{ClipTag, TimelineEvent};
@@ -63,15 +62,6 @@ pub fn output_port_names() -> Vec<String> {
         SoundOutput::Device(_) => destination_names(),
         SoundOutput::Silent => Vec::new(),
     }
-}
-
-/// The MIDI ports an instrument can be sent to: every port the computer lists but FluidSynth's own, which an instrument
-/// reaches by choosing FluidSynth.
-pub fn device_port_names() -> Vec<String> {
-    output_port_names()
-        .into_iter()
-        .filter(|name| !name.starts_with(FLUIDSYNTH_PORT_PREFIX))
-        .collect()
 }
 
 /// The computer's MIDI output ports, none listed where CoreMIDI isn't.

@@ -16,7 +16,7 @@ The tests run at four levels, each wider than the one before; a level runs only 
 | Unit tests | While a change is written, as often as it is tried | The tests of the module being changed: `cargo nextest run -p CRATE MODULE`, after the quick code checks of what changed |
 | Functional tests | Before each commit on the work lane's branch | The quick code checks, formatting and clippy; the tests of every crate changed since the branch left `main` and of every crate that depends on one; the export comparisons of the crates changed |
 | Integration tests | Once for each batch the work lane lands on `main`, of one item or many: `make -f Makefile.dev land`, the only way onto `main` | Every test of every crate, the page walk, every tour and main path, every export comparison; then the rebase, the fast-forward and the release build |
-| Push tests | Only when the user asks for a push | The release build's tests, the screens' test, the screenshots and the website, as `make -f Makefile.dev push` holds them |
+| Push tests | Only when the user asks for a push | The release build's tests and the website, as `make -f Makefile.dev push` holds them; the screens' test and the screenshots are set aside with the text UI until the window has its own tools (1678 A) |
 
 - The functional tests are chosen by the workspace's own dependency graph (nextest's `rdeps()`), never by a list of
   crates kept by hand, so that a crate the change cannot reach is never tested and one it can reach always is. Window
@@ -37,8 +37,7 @@ The tests run at four levels, each wider than the one before; a level runs only 
 
 - A test of a page reaches its place by what is under the cursor, never by counting key presses, so that it still works
   when a field is added above.
-- A test of a page reads the page through the one shared reader (the window's `UiDescriptionReader`; the text UI's
-  `src/screen_reader/`). A question the reader cannot answer yet is added to it rather than asked by hand.
+- A test of a page reads the page through the one shared reader (the window's `UiDescriptionReader`). A question the reader cannot answer yet is added to it rather than asked by hand.
 - A test asserts on a named part (the set's data, the status line, a field's shown value), never a whole page. Page tests
   that read a page hold screens, with no whole-screen baseline.
 - Name every value a test uses, such as `let seed = 7;`, and take limits from the program's own constants.
@@ -58,11 +57,11 @@ The tests run at four levels, each wider than the one before; a level runs only 
   `sound_spec`, compiled and played by the backend, in `src/tests/synths/`, the walks of every control in `controls.rs`
   and one component's tests in a file named for it, showing every setting, when moved, changes the sound, and an effect
   is heard at full Mix. A backend test fed a hand-written spec never stands alone.
-- The key tour keeps its test (every key on every page, no panic) and the key map's walk. At every place the key tour
+- (Set aside with the text UI until the window has its own tools (1678 A).) The key tour keeps its test (every key on every page, no panic) and the key map's walk. At every place the key tour
   reaches, at 80x24 and 160x50, the layout tests show: no line overflows, every box joint meets its neighbors, the
   focused layer has one cursor, a column's values start in line, a table's widths hold as its values step, the legend
   and F1 fit 80x24. Each low-level widget has unit tests of its widths, joints, scrolling and search.
-- Every component a page offers has a screenshot of its settings (every type of oscillator, filter, Amp setting,
+- (Set aside with the text UI until the window has its own tools (1678 A).) Every component a page offers has a screenshot of its settings (every type of oscillator, filter, Amp setting,
   envelope type, modulator and effect, every built-in generator enabled on a track, one for each mode whose settings
   differ, and the import and export pages), on the component's own documents page and its kind's index page, added in
   the same change as the component. A test walks the registries and fails for a component with no screenshot.

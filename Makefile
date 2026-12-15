@@ -9,9 +9,8 @@
 CARGO := PATH="$(HOME)/.cargo/bin:$$PATH" cargo
 MANIFEST := --manifest-path src/Cargo.toml
 
-.PHONY: help setup build clean run record site docs serve-docs install-fluidsynth install-blackhole demos-midi \
+.PHONY: help setup build clean run record site serve-docs install-fluidsynth install-blackhole demos-midi \
 	demos-wav demos-live fetch-corpus
-.PHONY: newux-build
 .PHONY: build-app run-app
 
 help:  ## list the targets
@@ -26,14 +25,10 @@ build:  ## build the release of llamatron
 clean:  ## remove what the builds and the tools make and can make again, leaving output/
 	$(MAKE) -f Makefile.dev clean-files
 
-run: build  ## open the tracker, on SET= where given
+run: build  ## open llamatron, on SET= where given
 	./llamatron.sh $(SET)
 
-newux-build:  ## build llamatron's window and open it on its sample pages
-	sh development/scripts/build_window.sh
-	src/target/release/llamatron-window
-
-build-app:  ## build llamatron's window as a Mac app, scratch/llamatron.app, apart from make newux-build's program
+build-app:  ## build llamatron's window as a Mac app, scratch/llamatron.app, apart from make build's program
 	sh development/scripts/build_window.sh --app
 
 run-app:  ## open the Mac app make build-app built, on a sample named in OPTIONS= (--sample NAME, --list-samples)
@@ -62,10 +57,6 @@ record:  ## record a video of a set playing, SET= such as examples/learning/08_t
 
 site:  ## build the documentation website into output/web_docs/
 	development/scripts/build_docs.sh
-
-docs:  ## the screenshots, then the website
-	$(MAKE) -f Makefile.dev shots
-	$(MAKE) site
 
 serve-docs:  ## open the built website in the browser, with the options in OPTIONS=
 	user_scripts/launch_docs.sh $(OPTIONS)

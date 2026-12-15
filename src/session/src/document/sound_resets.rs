@@ -7,9 +7,7 @@
 use llamatron_core::data::Data;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_strings::synths;
-use llamatron_synthesis::constants::spec::{
-    self, EFFECT, EFFECTS, KIT_VOICES, LFOS, MATRIX, OSCILLATORS,
-};
+use llamatron_synthesis::constants::spec::{self, EFFECT, EFFECTS, KIT_VOICES, LFOS, OSCILLATORS};
 use llamatron_synthesis::effects::text::MSG_EFFECT_BLOCK_LABEL;
 use llamatron_synthesis::synth::sound::{part_type_setting, settings, VOICE_PARTS};
 use llamatron_synthesis::synth::text::MSG_PART_HEADINGS;
@@ -17,7 +15,6 @@ use llamatron_synthesis::synth::text::MSG_PART_HEADINGS;
 use crate::document::addressed::EditScope;
 use crate::document::settings::named_in;
 use crate::document::sound_addresses::{kit_of, plays_a_kit, voice_name, SoundOwner, VoicePlace};
-use crate::document::sound_tabs::SoundRow;
 use crate::document::Document;
 use crate::playback::instrument_sound::Sound;
 use crate::prelude::*;
@@ -38,20 +35,6 @@ impl ResetTarget {
         let typed = VOICE_PARTS.into_iter().find(|part| part_type_setting(part) == Some(setting));
         let beside = settings_beside().into_iter().find(|(each, _)| *each == setting);
         beside.map(|(_, part)| part).or(typed).map(ResetTarget::Part)
-    }
-
-    /// What a reset puts back from a row of a sound's page: the part it belongs to; nothing on the instrument's or a
-    /// mixer's own settings.
-    pub fn of_row(row: SoundRow) -> Option<ResetTarget> {
-        match row {
-            SoundRow::Sound(setting) => ResetTarget::of_sound(setting),
-            SoundRow::Block { number, .. } => Some(ResetTarget::Slot(EFFECTS, number)),
-            SoundRow::Modulator { number, .. } => Some(ResetTarget::Slot(LFOS, number)),
-            SoundRow::Route { number, .. } => Some(ResetTarget::Slot(MATRIX, number)),
-            SoundRow::Part { place, .. } => Some(ResetTarget::of_place(place)),
-            SoundRow::KitVoice(number) => Some(ResetTarget::Voice(number)),
-            SoundRow::Instrument(_) | SoundRow::Mixer(_) | SoundRow::Plays(_) => None,
-        }
     }
 
     /// The part in a place of the voice.

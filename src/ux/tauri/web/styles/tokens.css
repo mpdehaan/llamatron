@@ -309,7 +309,7 @@
   --arrange-rule: rgb(29 32 36 / 25%);
 }
 
-/* Each page's color, from the tracker's own (src/tracker/src/screen/themes.rs). The color shows only in the stripe in
+/* Each page's color, from the tracker's own (legacy/tracker/src/screen/themes.rs). The color shows only in the stripe in
    the top bar. */
 /* Arrange's own grid, the page under every other: light gray, the window's own (1341). */
 [data-page-color='Home'] { --page-color: rgb(200 200 200); }

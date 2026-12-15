@@ -22,18 +22,9 @@ use llamatron_strings::{marks, shown};
 use llamatron_synthesis::mixers::MixerPlace;
 
 use crate::document::named::{groove_cells, is_factory_groove};
-use crate::document::settings::exact_text;
 use crate::document::Document;
 use crate::playback::clock::clock_from_rational;
 
-pub const SONG_HEADINGS: [&str; 6] = [
-    ColumnHeadings::SELECT_SONG,
-    ColumnHeadings::CURRENT,
-    ColumnHeadings::TEMPO,
-    ColumnHeadings::SCALE,
-    ColumnHeadings::TRACKS,
-    ColumnHeadings::SCENES,
-];
 pub const SCALE_HEADINGS: [&str; 4] = [
     ColumnHeadings::SELECT_SCALE,
     ColumnHeadings::SCALE,
@@ -97,30 +88,6 @@ pub fn numbers_text(numbers: &[Option<i64>]) -> String {
 }
 
 impl Document {
-    /// The set's songs in its order, the current one marked: its tempo, scale, and how many tracks and scenes it has.
-    pub fn song_rows(&self) -> Vec<ListedRow> {
-        let setlist = self.setlist();
-        let current = self.current_song_name();
-        let songs =
-            setlist.song_names().into_iter().filter_map(|name| Some((name, setlist.song(name)?)));
-        songs
-            .map(|(name, song)| {
-                let mark = if name == current { marks::MSG_CURRENT_SONG_MARK } else { "" };
-                let scale =
-                    song.own(&song::SCALE).unwrap_or_else(|| marks::MSG_NONE_SHOWN.to_string());
-                let cells = vec![
-                    name.to_string(),
-                    mark.to_string(),
-                    exact_text(song.get(&song::TEMPO)),
-                    scale,
-                    song.track_names().len().to_string(),
-                    song.scenes().len().to_string(),
-                ];
-                ListedRow { name: name.to_string(), cells }
-            })
-            .collect()
-    }
-
     /// The set's scales in its order, the current song's marked: its notes, how many, and how many things use it.
     pub fn scale_rows(&self) -> Vec<ListedRow> {
         let setlist = self.setlist();

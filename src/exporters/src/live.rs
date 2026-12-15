@@ -164,14 +164,6 @@ pub fn live_set(grid: &ExportedSong, template: &[u8]) -> Rendered<Vec<u8>> {
     Ok(xml.into_bytes())
 }
 
-/// The Live set gzipped, as a .als file holds it, or why the compression failed.
-pub fn zipped(xml: &[u8]) -> std::io::Result<Vec<u8>> {
-    use std::io::Write;
-    let mut encoder = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::best());
-    encoder.write_all(xml)?;
-    encoder.finish()
-}
-
 /// A scene's tempo as Live writes it: its own, or the song's where it has none.
 fn scene_tempo(grid: &ExportedSong, row: &ExportedScene) -> String {
     match row.tempo {

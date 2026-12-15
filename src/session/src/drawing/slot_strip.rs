@@ -11,7 +11,6 @@ use crate::drawing::text::{cell_width, Text};
 use crate::drawing::{cursor_mark, cursor_text, padded, Styles};
 use crate::prelude::*;
 
-const STRIP_EDGES: usize = 2;
 const STRIP_PAD: &str = "    ";
 const STRIP_LABEL_WIDTH: usize = 7;
 const STRIP_CELL_WIDTH: usize = 5;
@@ -25,12 +24,6 @@ pub struct SlotStrip<'a> {
     pub cursor: Option<usize>,
     pub lit: Option<usize>,
     pub has_cursor: bool,
-}
-
-/// How many slots a strip fits across a width, at least one.
-pub fn slots_fitting(width: usize) -> usize {
-    let used_width = STRIP_PAD.len() + STRIP_LABEL_WIDTH + STRIP_EDGES;
-    (width.saturating_sub(used_width) / (STRIP_CELL_WIDTH + 1)).max(1)
 }
 
 fn slot_text(value: &str) -> String {

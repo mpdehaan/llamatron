@@ -87,12 +87,6 @@ impl Default for PatternView {
 }
 
 impl PatternView {
-    /// The view as another pattern's page opens after this one: the same view and sections open, its cursors at the
-    /// start.
-    pub fn reopened(&self) -> PatternView {
-        PatternView { open: self.open.clone(), melodic: self.melodic, ..PatternView::default() }
-    }
-
     /// The step under the cursor, counted from 0.
     pub fn step(&self) -> usize {
         self.step
@@ -149,19 +143,6 @@ impl PatternView {
     /// The view showing a melodic pattern's piano roll or its steps, as a front end with a tab for each chooses.
     pub fn showing(&self, melodic: MelodicView) -> PatternView {
         PatternView { melodic, ..self.clone() }
-    }
-
-    /// What Tab does on a pattern's page: on a kit's grid, move between its voices and its lanes; else show the other
-    /// view.
-    pub fn show_next(&mut self, document: &Document, name: &str) {
-        if self.shown(document, name) == PatternShown::KitGrid {
-            self.kit.switch_part();
-            return;
-        }
-        self.melodic = match self.melodic {
-            MelodicView::PianoRoll => MelodicView::Steps,
-            MelodicView::Steps => MelodicView::PianoRoll,
-        };
     }
 }
 

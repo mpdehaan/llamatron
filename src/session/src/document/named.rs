@@ -141,17 +141,6 @@ impl Document {
         Ok(())
     }
 
-    pub fn move_named(&mut self, section: &str, index: usize, offset: i64) -> bool {
-        if section != SetSectionWords::TRACKS {
-            let request = ListActionRequest::Move { place: index, offset };
-            return self.perform(section, request) == Ok(true);
-        }
-        let song = self.current_song_name().to_string();
-        self.change_set_where(|setlist| {
-            setlist.song_mut(&song).is_some_and(|song| song.move_track(index, offset))
-        })
-    }
-
     pub fn sort_named(&mut self, section: &str) -> Result<(), String> {
         if section != SetSectionWords::TRACKS {
             return self.perform(section, ListActionRequest::Sort).map(|_| ());

@@ -21,7 +21,6 @@ use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_session::constants::styles;
 use llamatron_strings::text::fill;
-use llamatron_tracker::keys::constants::keys;
 
 use super::{ADDED_STEPS, EDITED_DEGREE, EDITED_VELOCITY};
 use crate::constants::{commands, edits};
@@ -147,7 +146,7 @@ pub(super) fn section_edits(
         changed_copy(setlist, |copy| copy.copy_item(section, first, &new)),
     ));
     results.push(edit_of(
-        keys::DELETE,
+        edits::DELETE,
         section,
         first,
         changed_copy(setlist, |copy| copy.remove_item(section, first)),
@@ -262,7 +261,7 @@ pub(super) fn song_edits(
         }),
     ));
     results.push(edit_of(
-        keys::DELETE,
+        edits::DELETE,
         song,
         first,
         changed_copy(setlist, |copy| {
@@ -853,15 +852,3 @@ fn voice_led(
     }
     results
 }
-
-/// The terminal the documents' screenshots show: wider than the 80 by 24 every page fits, so that Arrange shows more tracks
-/// and a 16-step pattern fits in one block.
-pub(super) const SHOT_COLUMNS: usize = 112;
-pub(super) const SHOT_ROWS: usize = 32;
-/// The name in the picture's title bar, and what the version is written as, so that a version bump alone changes no
-/// screenshot.
-pub(super) const VERSION_PLACEHOLDER: &str = "$VERSION";
-/// The variable that holds the home folder, and what a shot shows in its place, so that no shot shows whose computer
-/// it was taken on.
-pub(super) const HOME_VARIABLE: &str = "HOME";
-pub(super) const HOME_SHOWN: &str = "~";

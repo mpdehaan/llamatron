@@ -10,7 +10,6 @@ make -f Makefile.dev check                                 # before a commit: th
 make -f Makefile.dev land                                  # the only way onto main: the integration tests, then the rebase, the fast-forward and the release build
 make -f Makefile.dev test                                  # the Rust's own tests
 make -f Makefile.dev compare STEP=render                   # one comparison step
-src/target/release/llamatron-helper check-screens SET      # a walk of the program on a set
 ```
 
 `make -f Makefile.dev check` first runs the checks that take seconds, then
@@ -31,8 +30,7 @@ as optimized as the release but quick to rebuild; `make build` always makes
 the full release, and `make -f Makefile.dev push` tests it. The check prints
 each step's time, slowest first, and its exit code says whether everything
 passed. `make -f Makefile.dev push` runs every check, whatever changed,
-before any push, with the screens' comparison, the screens' test, the
-screenshots and the architecture diagram.
+before any push, with the architecture diagram.
 
 ## The Rust's Own Tests
 
@@ -53,7 +51,6 @@ subject:
 | `src/tests/synths/` | The built-in synths, played as the tracker writes their sounds. |
 | `src/tests/wizard/` | Songs the song wizard makes, played through the engine or made from the wizard's page. |
 | `src/tests/registries/` | Every part of a sound, known to each layer that uses it. |
-| `src/tests/command_line/` | llamatron run as a person runs it. |
 | `src/tests/support/` | What the tests share: finding and reading a set, and making a sound. |
 | `src/tests/data/` | The sets, in folders by what reads them; the tracker's page tests start from those in `src/tests/data/pages/`. |
 
@@ -96,8 +93,7 @@ file:
 Each step is a subcommand of the helper, `llamatron-helper compare-STEP`
 (`compare-pattern-edits` for `pattern_edits`), which answers the sets on a
 thread for each core, so a step takes a second or two. The screens are held
-by the screenshots, whose changes each push shows, and by the screens' test,
-not by a comparison. The answers are committed in
+by the window's tests, not by a comparison. The answers are committed in
 `development/comparisons/answers/` and changed only by
 `--record-approved-export-change`. One file there, `checksums.json`, names
 each set by its place and holds one checksum for each of its steps. An answer
@@ -114,6 +110,10 @@ differs, as the data both read back as, so that formatting alone fails
 nothing. A checksum says that an answer changed, and not where.
 
 ## The Walk and the Screens' Test
+
+The walk, the screens' test and the screenshots below were the text UI's.
+They moved to `legacy/helper/` with it and no longer run, until the window
+has tools of its own; the key map and the screenshots are out of date.
 
 `llamatron-helper check-screens SET ...` walks the program by itself. From the main
 screen, on every page and dialog it reaches, it presses every key the page

@@ -55,9 +55,9 @@ branch of the wizard → a wizard panel · the support folder → `development/s
 | kind, of a scale | Kind on the Scale page, and scale type in a message | `ScaleType` |
 | export, render | export, always. Render is the code's word for playing a song into clips | `SongRealizer` renders, and each module of `src/exporters/src/` writes its file, such as `live::live_set` |
 | Live, Ableton | Ableton Live set, in the export dialog | `live::live_set` |
-| the legend, the footer | the keys listed at the bottom of a page | the keys a page offers, each class's `IN_LEGEND` in `src/tracker/src/keys/bindings/` |
-| a key binding, a hotkey | a key with its name in the legend and what the key does | a `Binding` in the page's class of `src/tracker/src/keys/bindings/` |
-| the everywhere keys | the Ctrl+ and function keys every page answers to (`.claude/rules/TRACKER.md`) | `everywhere_keys`, `EVERYWHERE_KEYS` in `src/tracker/src/main/tracker.rs` |
+| the legend, the footer | the keys listed at the bottom of a page | the keys a page offers, each class's `IN_LEGEND` in `legacy/tracker/src/keys/bindings/` |
+| a key binding, a hotkey | a key with its name in the legend and what the key does | a `Binding` in the page's class of `legacy/tracker/src/keys/bindings/` |
+| the everywhere keys | the Ctrl+ and function keys every page answers to (`legacy/TRACKER.md`) | `everywhere_keys`, `EVERYWHERE_KEYS` in `legacy/tracker/src/main/tracker.rs` |
 | the status line | the dim line above the legend | `StatusLine`, `Page::say` |
 | the crumbs | the path at the left of every header | `Crumb`, `crumbs` |
 | a picker | a dialog with a list of choices | `PickerDialog`, `GridPickerDialog` |
@@ -74,6 +74,6 @@ branch of the wizard → a wizard panel · the support folder → `development/s
 | the Realizer | nothing on screen: the part of llamatron that plays a song into clips, draws the draws and tests the statements as it evaluates the patterns and the other objects | `SongRealizer`, with a `ClipSlotPlayer` and a `PatternPlayer` for each clip |
 | the transport | nothing on screen: the tracker's side of real-time playback, which every page asks what plays | `Transport`, `app::transport` |
 | play, stop, the corner | Space on Arrange, the `▶ song` and `■ song` cell over the scene names, the `▶` and `■` beside each clip | `ArrangePage::play_song`, `play_scene`, `Transport::play_clips`, `stop_all`, `stop_clip`, `on_corner` |
-| listen, preview | `L` (Listen) on the clip page and in the pattern editor, and the clip page's Play and Stop buttons | `listen`, `listen_to_pattern` in `src/tracker/src/pages/listening/mod.rs` |
+| listen, preview | `L` (Listen) on the clip page and in the pattern editor, and the clip page's Play and Stop buttons | `listen`, `listen_to_pattern` in `legacy/tracker/src/pages/listening/mod.rs` |
 | the lights | the red `■`, the green `●` after a track's name, the scene bar and each playing clip's bar filling as read heads, the clock `▶ 0:22 / 3:00` | `Style::PLAYING`, `Style::SOUNDING`, `LengthBar`, `MSG_PLAYING_CLOCK` |
 | silence, the emergency stop, Ctrl+T | Ctrl+T on every page, `SILENCE` in the F1 dialog | `Page::SILENCE`, `Transport::silence_everything`, `AudioEngine::silence` |

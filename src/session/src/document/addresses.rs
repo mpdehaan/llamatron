@@ -94,20 +94,11 @@ impl SceneRef {
     pub fn scene_in<'a>(&self, song: &'a Song) -> Option<&'a Scene> {
         song.scenes().get(self.index)
     }
-
-    /// The scene's name, or Scene and its number where it is left unnamed.
-    pub fn name_in(&self, song: &Song) -> String {
-        song.scene_name(self.index)
-    }
 }
 
 impl ClipRef {
     pub fn scene_ref(&self) -> SceneRef {
         SceneRef { index: self.scene }
-    }
-
-    pub fn track_ref(&self) -> TrackRef {
-        TrackRef::named(&self.track)
     }
 
     pub fn clip_in<'a>(&self, song: &'a Song) -> Option<&'a ClipSlot> {

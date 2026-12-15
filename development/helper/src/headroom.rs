@@ -34,7 +34,7 @@ use llamatron_synthesis::synth::modulators::LFO_COUNT;
 use llamatron_synthesis::synth::oscillators;
 use llamatron_synthesis::synth::sound::settings::{MAX_VOICES, VOICES};
 
-use crate::screen_names::{EFFECTS_TABLE, OSCILLATORS_TABLE};
+use crate::constants::subcommands::{EFFECTS_TABLE, OSCILLATORS_TABLE};
 
 /// The rates tried: CD audio's and the usual sound card's.
 const RATES: [f64; 2] = [44_100.0, 48_000.0];
@@ -245,7 +245,7 @@ fn component_trials() -> Vec<(&'static str, Trial)> {
 /// The instrument a sound is played by, as the Instrument page makes it, or why the sound is no instrument.
 fn instrument_of(sound: &Data) -> Result<Instrument, String> {
     let instrument = settings(&[
-        (FileLayout::NAME, Data::text(crate::screen_names::TRIED)),
+        (FileLayout::NAME, Data::text(crate::constants::edits::TRIED)),
         (
             InstrumentWords::SOUND_ENGINE,
             Data::text(SoundEngineWords::BUILT_IN),

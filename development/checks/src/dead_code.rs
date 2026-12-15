@@ -24,10 +24,7 @@ use syn::{Attribute, ItemEnum, ItemFn, ItemImpl, ItemMod, ItemStruct, ItemTrait}
 
 use crate::scip::{read_index, Index};
 use crate::unused_items::count_program_names;
-use crate::{
-    is_shared_test_helper, is_test_file, is_test_only, read_tree, rust_names, FAILED, RUST_SUFFIX,
-    UNREADABLE,
-};
+use crate::{is_test_file, is_test_only, read_tree, rust_names, FAILED, RUST_SUFFIX, UNREADABLE};
 
 /// The address an index gives its project root by; the file that makes a folder a crate; a crate's build script.
 const FILE_ADDRESS: &str = "file://";
@@ -262,11 +259,10 @@ impl Code {
         code
     }
 
-    /// Whether a place is the tests' code: a file of tests, a helper the tests share, a module compiled only for the
-    /// tests, a test or a `#[cfg(test)]` item.
+    /// Whether a place is the tests' code: a file of tests, a module compiled only for the tests, a test or a
+    /// `#[cfg(test)]` item.
     fn is_tests(&self, (path, line): &Place) -> bool {
         is_test_file(path)
-            || is_shared_test_helper(path)
             || self.test_paths.iter().any(|start| {
                 path.strip_prefix(start.as_str())
                     .is_some_and(|rest| rest == RUST_SUFFIX || rest.starts_with(MAIN_SEPARATOR))

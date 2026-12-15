@@ -10,8 +10,8 @@
 #     sh build.sh
 #
 # It checks what building needs, Apple's command line tools on a Mac, ALSA's headers on Linux, and Rust, and offers to
-# install what is missing, installing nothing unless you say yes; then it builds llamatron, its backend within it, into
-# src/target/release/llamatron, the full optimized build every time. Running it again rebuilds only what changed.
+# install what is missing, installing nothing unless you say yes; then it builds llamatron's window, its backend within
+# it, into src/target/release/llamatron, the full optimized build every time. Running it again rebuilds only what changed.
 
 set -eu
 cd "$(dirname "$0")"
@@ -74,9 +74,8 @@ fi
 # than the code.
 mkdir -p src/target/release
 touch src/target/release/build_started
-cargo build --release --manifest-path src/Cargo.toml -p llamatron-tracker -p llamatron-helper -p llamatron-checks
+cargo build --release --manifest-path src/Cargo.toml -p llamatron-helper -p llamatron-checks
 # The time that the last whole build started, which llamatron-helper check-stale-build compares with the code.
-# The window, the product, is built with it, so that what a person opens is never older than the code.
 sh development/scripts/build_window.sh
 mv src/target/release/build_started src/target/release/built_at
-echo 'llamatron is built: ./new_llamatron.sh opens the window, ./llamatron.sh the text UI.'
+echo 'llamatron is built: ./llamatron.sh opens it.'

@@ -4,14 +4,11 @@
 //! A style a piece of the screen is drawn in, as the Rich library holds one, and written as Rich writes it, so that the
 //! screens compare with the frozen screens: its attributes, then its color, then `on` its background.
 
-use llamatron_math::constants::characters;
 use llamatron_model::objects::generators::constants::generators;
 
 use crate::constants::styles;
 
 const STYLE_WORD_GAP: &str = " ";
-const HEX_DIGITS: usize = 2;
-pub const HEX_PLACES: [usize; 3] = [0, 2, 4];
 const ATTRIBUTES: [&str; 13] = [
     styles::BOLD,
     styles::DIM,
@@ -27,11 +24,6 @@ const ATTRIBUTES: [&str; 13] = [
     styles::ENCIRCLE,
     styles::OVERLINE,
 ];
-
-pub fn hex_channel(hex: &str, start: usize) -> Option<u8> {
-    let digits = hex.get(start..start + HEX_DIGITS)?;
-    u8::from_str_radix(digits, characters::HEX_RADIX).ok()
-}
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Style {
@@ -112,22 +104,7 @@ impl Style {
         words.join(STYLE_WORD_GAP)
     }
 
-    pub fn rgb_parts(red: i64, green: i64, blue: i64) -> String {
-        let mut written = String::from(styles::RGB_START);
-        written.push_str(&red.to_string());
-        written.push(',');
-        written.push_str(&green.to_string());
-        written.push(',');
-        written.push_str(&blue.to_string());
-        written.push(')');
-        written
-    }
-
     pub fn words_of(parts: &[&str]) -> String {
         parts.join(STYLE_WORD_GAP)
-    }
-
-    pub fn rgb((red, green, blue): (u8, u8, u8)) -> String {
-        format!("#{red:02x}{green:02x}{blue:02x}")
     }
 }

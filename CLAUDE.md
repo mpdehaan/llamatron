@@ -9,7 +9,7 @@
 - **General mechanisms, particular declarations.** Behavior shared by every thing of a kind is one mechanism, and each thing adds only its declaration; a special case means the design is wrong.
 - **Correct, not convenient.** Code in the wrong place moves to the right one; new work is never fitted to a wrong structure because that is easier. Line counts are a warning sign, never the goal.
 
-Every statement is a must unless marked *should* or *may*. Subjects stand in order of importance. The rule files below load with this one; the tracker rules, the synth rules and the document rules load when work touches their folders.
+Every statement is a must unless marked *should* or *may*. Subjects stand in order of importance. The rule files below load with this one; the synth rules and the document rules load when work touches their folders.
 
 ## Plain words
 
@@ -19,7 +19,7 @@ Claude speaks and writes plain American English that the user understands withou
 
 llamatron composes and plays electronic music, with strong MIDI interoperation for Ableton Live and later other DAWs; `docs/WHY_LLAMATRON.md` says what it is for, and features are judged against it. Rust: one Cargo workspace in `src/`, a crate a layer, a tests crate, tools in `development/`; built with `sh build.sh`. Types are internal and change freely. The retired Python program is in git history before `git log --grep "The retired Python program's code is removed"`.
 
-**Read when the work needs it** (`development/scripts/check_repository.sh` checks every path named here): a wanted idea, its ideas file; agreed designs, `DESIGNS.md` and `WIZARD_DESIGNS.md` in the designs folder; the order of work, the queue; examples, `.claude/format/EXAMPLES.md`; mashups, `.claude/features/MASHUPS.md`; the song wizard, `.claude/features/SONG_WIZARD.md` (the retired one, `.claude/notes/wizard/RETIRED_WIZARD.md`); genres, `.claude/features/GENRES.md` (nothing of the genre library on the website until the user says so); anything musical, its file in `.claude/notes/music_theory/`; a built-in synth, its chapter in `.claude/notes/synthesis/`; a page's keys, `.claude/reference/KEYMAP.md` (rewrite with `make -f Makefile.dev keymap`); scripts and tools, `.claude/reference/COMMANDS.md`; the user's words, `.claude/reference/GLOSSARY.md`; documents for people, `README.md` and `docs/` (the user edits them too).
+**Read when the work needs it** (`development/scripts/check_repository.sh` checks every path named here): a wanted idea, its ideas file; agreed designs, `DESIGNS.md` and `WIZARD_DESIGNS.md` in the designs folder; the order of work, the queue; examples, `.claude/format/EXAMPLES.md`; mashups, `.claude/features/MASHUPS.md`; the song wizard, `.claude/features/SONG_WIZARD.md` (the retired one, `.claude/notes/wizard/RETIRED_WIZARD.md`); genres, `.claude/features/GENRES.md` (nothing of the genre library on the website until the user says so); anything musical, its file in `.claude/notes/music_theory/`; a built-in synth, its chapter in `.claude/notes/synthesis/`; a page's keys, `.claude/reference/KEYMAP.md` (the text UI's, out of date: 1678 A); scripts and tools, `.claude/reference/COMMANDS.md`; the user's words, `.claude/reference/GLOSSARY.md`; documents for people, `README.md` and `docs/` (the user edits them too).
 
 ## Hard limits
 
@@ -57,7 +57,7 @@ Every question, proposal, finding and decision takes the next number of one runn
 ## The rule files
 
 Each file below is part of this one, loaded with it every time. The files in `.claude/rules/` (`.claude/rules/SYNTHS.md`,
-`.claude/rules/TRACKER.md`, `.claude/rules/DOCS.md`) load when the work touches the folders each names.
+`.claude/rules/DOCS.md`) load when the work touches the folders each names.
 
 Measuring and the flow of work:
 
@@ -83,7 +83,7 @@ The user's words:
 
 *The user* is whom Claude works for; *a person* plays llamatron or reads its documents; *the tracker* is the text UI; *the retired program* is the Python one. Say "export", never "render", for what a person does.
 
-**Places.** designs folder `../llamatron_designs/` · ideas files `SYNTH_IDEAS.md`, `GENERATOR_IDEAS.md`, `WIZARD_IDEAS.md`, `DEMO_IDEAS.md`, `UX_IDEAS.md`, `OTHER_IDEAS.md` there · queue `.claude/planning/QUEUE.md` · scratch folder `scratch/` (scripts in `scratch/scripts/`) · backup folder `../backup_llamatron/` · text folder `src/strings/src/text/` · parts folder `src/synthesis/src/` · credits page `docs/CREDITS.md` · testing guide `development/developer_docs/TESTING.md` · the only other rule files: `.claude/rules/SYNTHS.md`, `.claude/rules/DOCS.md`, `.claude/rules/TRACKER.md`.
+**Places.** designs folder `../llamatron_designs/` · ideas files `SYNTH_IDEAS.md`, `GENERATOR_IDEAS.md`, `WIZARD_IDEAS.md`, `DEMO_IDEAS.md`, `UX_IDEAS.md`, `OTHER_IDEAS.md` there · queue `.claude/planning/QUEUE.md` · scratch folder `scratch/` (scripts in `scratch/scripts/`) · backup folder `../backup_llamatron/` · text folder `src/strings/src/text/` · parts folder `src/synthesis/src/` · credits page `docs/CREDITS.md` · testing guide `development/developer_docs/TESTING.md` · the only other rule files: `.claude/rules/SYNTHS.md`, `.claude/rules/DOCS.md` · legacy folder `legacy/` (the text UI and its tools, to read, not built and no longer followed: 1672, 1679 B).
 
 ```
 make -f Makefile.dev check                         # "the check"; before committing code

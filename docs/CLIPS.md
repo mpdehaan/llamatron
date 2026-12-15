@@ -8,8 +8,7 @@ change how they play there without changing the patterns.
 ## Clip Settings
 
 On Arrange, press `ENTER` on a clip. The page shows the clip's patterns, then
-tabs of settings. See
-[Settings Pages](HOTKEYS.md#settings-pages) for the keys.
+tabs of settings.
 
 **Patterns**
 

@@ -6,7 +6,7 @@
 use llamatron_midi::MAX_VELOCITY;
 use llamatron_model::objects::kit_hits::KitHit;
 use llamatron_model::objects::pattern::Pattern;
-use llamatron_strings::{marks, messages, shown};
+use llamatron_strings::marks;
 
 use super::lane::{KitLane, LANES};
 use super::{voice_line, KitFocus};
@@ -172,31 +172,6 @@ impl PatternPage<'_> {
             (fill::AFTER, after.into()),
         ];
         named(marks::MSG_VOICES_SHOWN, &words)
-    }
-
-    /// What the step of the voice under the cursor plays.
-    pub fn describe_hit(&self) -> String {
-        let voice = self.kit_row().name;
-        let place =
-            [(fill::VOICE, voice.as_str().into()), (fill::STEP, (self.cursor_step() + 1).into())];
-        let Some(hit) = self.hit() else {
-            return named(messages::MSG_DESCRIBE_NO_HIT, &place);
-        };
-        let accent = if hit.accent { messages::MSG_DESCRIBE_HIT_ACCENT } else { "" };
-        let chance = hit.chance.map_or(String::new(), |chance| {
-            let percent = shown::percent(chance);
-            let words = [(fill::CHANCE, percent.as_str().into())];
-            named(messages::MSG_DESCRIBE_HIT_CHANCE, &words)
-        });
-        let [voice, step] = place;
-        let words = [
-            voice,
-            step,
-            (fill::VELOCITY, hit.velocity.into()),
-            (fill::ACCENT, accent.into()),
-            (fill::CHANCE, chance.as_str().into()),
-        ];
-        named(messages::MSG_DESCRIBE_HIT, &words)
     }
 
     pub fn kit_body(&self, pattern: &Pattern, size: Size, sounding: Option<usize>) -> PageImage {

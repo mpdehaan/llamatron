@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The tests' one reader of the window, as the screen reader is the tracker's: it says what a person would see, by
+//! The tests' one reader of the window: it says what a person would see, by
 //! the words on the page, and presses keys and clicks and drags named things through `UiWindow::perform`, moving the
 //! cursor to a named row by what is under it, never by counting presses. A question it cannot answer is added here.
 

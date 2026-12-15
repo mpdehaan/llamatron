@@ -110,7 +110,10 @@ pub(super) fn import_choices(
     ]));
     Ok(Data::Map(vec![
         (Data::text(problem_keys::FOUND), shown),
-        (Data::text(crate::screen_names::TRIED), Data::List(tried)),
+        (
+            Data::text(crate::constants::edits::TRIED),
+            Data::List(tried),
+        ),
     ]))
 }
 

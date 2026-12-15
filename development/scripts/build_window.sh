@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # What it does: build llamatron's window: the page's type check and build, then the program with the window in the
-# release profile, into src/target/release/llamatron-window; with --app, the program packaged as a Mac app instead, by
+# release profile, into src/target/release/llamatron; with --app, the program packaged as a Mac app instead, by
 # Tauri's command-line tool from the page's packages, copied to scratch/llamatron.app, which git ignores
 #
 #     sh development/scripts/build_window.sh [--app]

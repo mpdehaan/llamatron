@@ -25,8 +25,6 @@ const KEY_GAP: usize = 1;
 const KEY_STRIDE: usize = KEY_WIDTH + KEY_GAP;
 const WHITE_ROW_INDENT: usize = 4;
 const BLACK_KEY_SHIFT: usize = 2;
-const PIECES_A_KEY: usize = 2;
-const NAMES_ROW: usize = 2;
 /// Signed, because the result may be negative when a name is wider than its key.
 const HALVES: i64 = units::HALVES as i64;
 
@@ -112,23 +110,6 @@ fn doubled_keys(keys: &[i64], doubling: &str) -> Vec<i64> {
         all_keys = all_keys.into_iter().map(|key| key + HALF_STEPS_PER_OCTAVE).collect();
     }
     all_keys
-}
-
-pub fn one_octave_rows(pitch_class: i64) -> Vec<KeyRow> {
-    let keyboard = Keyboard {
-        root: SHARP_NAMES[pitch_class.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize].to_string(),
-        half_steps: Vec::new(),
-        chord: vec![pitch_class.rem_euclid(HALF_STEPS_PER_OCTAVE)],
-    };
-    let rows = keyboard.rows();
-    let pieces = 1 + WHITE_KEYS.len() * PIECES_A_KEY;
-    let width = WHITE_ROW_INDENT + WHITE_KEYS.len() * KEY_STRIDE;
-    let names: String = rows[NAMES_ROW][0].0.chars().take(width).collect();
-    vec![
-        rows[0][..pieces].to_vec(),
-        rows[1][..pieces].to_vec(),
-        vec![(names.trim_end().to_string(), None)],
-    ]
 }
 
 fn black_after(pitch_class: i64) -> Option<i64> {
@@ -328,6 +309,9 @@ mod tests {
 
     use super::*;
     use crate::drawing::style::Style;
+
+    /// The row of the keyboard's drawing that names the keys.
+    const NAMES_ROW: usize = 2;
 
     fn c_major_with_triad() -> Keyboard {
         let major_steps = WHITE_KEYS.to_vec();

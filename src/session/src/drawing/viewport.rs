@@ -63,15 +63,6 @@ impl VariableSizeList<'_> {
         first
     }
 
-    /// Scrolls back while there is enough empty space after the last item to show one more.
-    pub fn fill_empty_space(&self, first: usize) -> usize {
-        let mut first = first;
-        while first > 0 && self.fits(first - 1..self.item_count) {
-            first -= 1;
-        }
-        first
-    }
-
     /// Includes the item at `first` even if it doesn't fit.
     pub fn visible_items(&self, first: usize) -> Range<usize> {
         let mut end = first + 1;
@@ -121,16 +112,6 @@ mod tests {
         for first in 0..SIZES.len() {
             assert_eq!(list.scroll_to_cursor(first, None), first);
             assert_eq!(list.scroll_to_cursor(first, Some(SIZES.len() - 1)), first);
-        }
-    }
-
-    #[test]
-    fn filling_empty_space_leaves_no_space_for_another_item() {
-        for visible_size in 0..TEST_LIMIT {
-            let list = variable_size_list(visible_size);
-            let first = list.fill_empty_space(SIZES.len() - 1);
-            assert_eq!(list.visible_items(first).end, SIZES.len());
-            assert!(first == 0 || total_size(first - 1..SIZES.len()) > visible_size);
         }
     }
 

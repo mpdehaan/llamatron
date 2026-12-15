@@ -996,3 +996,34 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::with_folder_shown_as_home;
+
+    /// A screen of one line, its pieces' styles left plain.
+    fn line_of(pieces: &[&str]) -> Vec<Vec<(String, String)>> {
+        vec![pieces
+            .iter()
+            .map(|piece| (piece.to_string(), String::new()))
+            .collect()]
+    }
+
+    /// The text of a screen's one line.
+    fn text_of(screen: &[Vec<(String, String)>]) -> String {
+        screen[0].iter().map(|(text, _)| text.as_str()).collect()
+    }
+
+    #[test]
+    fn a_shot_shows_the_home_folder_as_a_tilde_and_keeps_its_width() {
+        let home = "/Users/someone";
+        let path = format!("Path {home}/songs/first.yml");
+        let room = "   ";
+        let before = line_of(&[&path, room]);
+        let width = text_of(&before).chars().count();
+        let after = text_of(&with_folder_shown_as_home(before, home));
+        assert!(!after.contains(home));
+        assert!(after.starts_with("Path ~/songs/first.yml"));
+        assert_eq!(after.chars().count(), width);
+    }
+}

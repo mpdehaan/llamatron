@@ -14,7 +14,7 @@ name = "llamatron_ux_tauri"
 doctest = false
 
 [[bin]]
-name = "llamatron-window"
+name = "llamatron"
 path = "src/main.rs"
 
 # The tests of the real window, built only with the test door, run by `make -f Makefile.dev test-window`.

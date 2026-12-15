@@ -9,7 +9,7 @@ name = "llamatron-tests"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "The tests of llamatron as a whole: sets read, played and exported, the built-in synths, and the program run as a person runs it"
+description = "The tests of llamatron as a whole: sets read, played and exported, the built-in synths, the registries and the song wizard"
 publish = false
 autotests = false
 
@@ -18,14 +18,6 @@ name = "llamatron_tests"
 path = "support/lib.rs"
 test = false
 doctest = false
-
-# llamatron itself, built again under a name of its own, since cargo tells a test where a program is only where the
-# program is of the test's own crate.
-[[bin]]
-name = "llamatron-tests"
-path = "../tracker/src/bin/llamatron.rs"
-test = false
-doc = false
 
 [[test]]
 name = "tests"
@@ -40,12 +32,14 @@ llamatron-strings = { path = "../strings" }
 llamatron-model = { path = "../model" }
 llamatron-engine = { path = "../engine" }
 llamatron-exporters = { path = "../exporters" }
-llamatron-importers = { path = "../importers" }
 llamatron-backend = { path = "../backend", features = ["testing"] }
-llamatron-tracker = { path = "../tracker" }
 llamatron-session = { path = "../session", features = ["testing"] }
 llamatron-song-writing = { path = "../song_writing" }
 llamatron-music-theory = { path = "../music_theory" }
+
+# Only the tests read MIDI files and an import's choices; the shared support does not.
+[dev-dependencies]
+llamatron-importers = { path = "../importers" }
 
 [lints]
 workspace = true

@@ -27,6 +27,8 @@ pub mod shown_rows;
 pub mod sound_addresses;
 pub mod sound_resets;
 pub mod sound_tabs;
+#[cfg(any(test, feature = "testing"))]
+mod testing;
 pub mod typed;
 pub mod whole_pattern;
 
@@ -46,7 +48,6 @@ use llamatron_model::objects::setlist::{self, Setlist};
 use llamatron_model::objects::song::Song;
 use llamatron_strings::{errors, messages};
 
-use crate::constants::files;
 use crate::document::history::{describe_change, renamed_items, History, Renames, Snapshot};
 use crate::prelude::*;
 use crate::version::PROGRAM_VERSION;
@@ -248,20 +249,6 @@ impl Document {
         self.revision = next_revision();
     }
 
-    /// Changes the current song for a recording's take alone, handing back what the change gives: the change is never
-    /// marked unsaved, since the take plays the song as saved, only through other instruments.
-    #[expect(
-        clippy::expect_used,
-        reason = "the document's own methods keep the current song in the set"
-    )]
-    pub fn change_song_for_take<T>(&mut self, change: impl FnOnce(&mut Song) -> T) -> T {
-        let song =
-            self.setlist.song_mut(&self.current).expect("the current song is always in the set");
-        let changed = change(song);
-        self.revision = next_revision();
-        changed
-    }
-
     /// Changes the set where the change can be made, and marks it changed only then; whether it was made.
     pub fn change_set_where(&mut self, change: impl FnOnce(&mut Setlist) -> bool) -> bool {
         let made = change(&mut self.setlist);
@@ -289,10 +276,6 @@ impl Document {
             self.steps_made += 1;
         }
         recorded
-    }
-
-    pub fn undo_step_count(&self) -> u64 {
-        self.steps_made
     }
 
     pub fn continue_edit(&mut self) {
@@ -354,23 +337,6 @@ fn without_version(data: &Data) -> Data {
 }
 
 impl Document {
-    pub(crate) fn title(&self) -> String {
-        self.path
-            .as_ref()
-            .and_then(|path| path.file_stem())
-            .map_or(files::UNTITLED.to_string(), |stem| stem.to_string_lossy().to_string())
-    }
-
-    pub fn export_directory(&self) -> Option<PathBuf> {
-        let path = self.path.as_ref()?;
-        let folder = path.parent().map(Path::to_path_buf).unwrap_or_default();
-        Some(if folder.as_os_str().is_empty() { PathBuf::from(".") } else { folder })
-    }
-
-    pub fn export_name(&self) -> String {
-        format!("{}_{}", self.title(), self.current)
-    }
-
     /// Without a seed every call is a new take, as playing and exporting must be; a test gives one to repeat a take.
     pub fn rendered(&self, seed: Option<i64>) -> Result<ExportedSong, String> {
         SongRealizer::new(&self.setlist, self.song(), seed).render().map_err(|error| match error {

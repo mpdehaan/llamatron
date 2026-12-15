@@ -1,6 +1,6 @@
 # How Every Front End Behaves
 
-The conventions every page, dialog and message follows in every front end: the window, and the text UI until it is deleted (1654 A). What one page or widget does is held by its code and its tests, not here. What only the text UI does is in `.claude/rules/TRACKER.md`.
+The conventions every page, dialog and message follows in every front end: the window, and any later front end. What one page or widget does is held by its code and its tests, not here.
 
 ## The whole
 

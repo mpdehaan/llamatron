@@ -92,18 +92,12 @@ if [ -n "$changed" ]; then
     beside check_named_values "$helper" check-named-values --everything
     # Each module's use lines in three blocks, std's, other crates' and this crate's (CLAUDE.md).
     beside check_import_groups "$helper" check-import-groups
-    # No page counts characters, aligns text with a format or writes a box character: the widgets draw
-    # (.claude/rules/TRACKER.md, "Drawing and widgets"); and no page or dialog builds a setting's field itself.
-    beside check_page_drawing "$helper" check-page-drawing
     # No name holds the word python and no comment speaks of the retired program (CLAUDE.md).
     beside check_retired_names "$helper" check-retired-names
     # The shape lints' limits in each crate's clippy.toml only go down (.claude/core/CODE.md, "The code").
     beside check_lint_limits "$helper" check-lint-limits
     # Every function the change touches meets the shape lints' numbers whole (.claude/core/CODE.md, "The code").
     beside check_touched_functions "$helper" check-touched-functions
-    # Every key that does the same job on many pages is written once in the key table (.claude/rules/TRACKER.md,
-    # "Keys").
-    beside check_shared_keys "$helper" check-shared-keys
     # No public constant, function or type that nothing names: the compiler warns only of private ones
     # (.claude/core/CODE.md, "The code").
     beside check_unused_items "$helper" check-unused-items
@@ -162,7 +156,7 @@ if [ -n "$changed" ]; then
         beside main_paths make -f Makefile.dev test-main-paths $tours
         main_paths=main_paths
     fi
-    settle check_named_values check_import_groups check_page_drawing check_retired_names check_lint_limits check_touched_functions check_shared_keys check_unused_items check_object_privacy check_main_paths check_setting_keys check_type_names check_sound_outputs \
+    settle check_named_values check_import_groups check_retired_names check_lint_limits check_touched_functions check_unused_items check_object_privacy check_main_paths check_setting_keys check_type_names check_sound_outputs \
         rustfmt licenses unused_dependencies clippy tests build $main_paths
     # The comparisons a change can affect, by the crates it changed: everything for the set's own layers, the examples,
     # the recorded answers or the comparison itself; the push runs every step whatever changed.
@@ -175,7 +169,6 @@ if [ -n "$changed" ]; then
             src/engine/*) add render timeline player midi live import wav ;;
             src/exporters/*) add midi live ;;
             src/importers/*) add import ;;
-            src/tracker/*) add edits timeline player ;;
         esac
         # The built-in synths' sound, held by the WAV of each song played on them alone, besides any step above.
         case "$path" in
@@ -183,8 +176,8 @@ if [ -n "$changed" ]; then
         esac
     done
     # every example held to llamatron's own recorded answers, by the check's build, the steps
-    # side by side; a difference shows what differs and stops the check. The screens' test, the screenshots and the
-    # architecture diagram are the push's (285 A).
+    # side by side; a difference shows what differs and stops the check. The architecture diagram is the push's
+    # (285 A).
     for step in $steps; do
         beside "$step" "$helper" "compare-$(echo "$step" | tr _ -)"
     done

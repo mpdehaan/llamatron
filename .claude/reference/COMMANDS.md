@@ -6,12 +6,12 @@ added, renamed or changed. `CLAUDE.md` keeps only the commands every session nee
 scripts for people.
 
 Scripts are plain `sh`, named with underscores, and run from the top folder wherever they are started. The top folder holds
-only `setup.sh`, `build.sh`, `llamatron.sh`, `new_llamatron.sh` (the window, until it replaces the tracker) and the `Makefile`, whose targets wrap the everyday tasks, `make` listing
+only `setup.sh`, `build.sh`, `llamatron.sh` and the `Makefile`, whose targets wrap the everyday tasks, `make` listing
 them; `user_scripts/` is for anyone using llamatron, and `development/scripts/` (the support
 folder) for developing it. No tool needs Python; the retired Python program is in git history before the commit that
 removed it (`git log --grep "The retired Python program's code is removed"`).
 
-User scripts live in `user_scripts/`, development scripts in `development/scripts/`. The top folder holds only `llamatron.sh`, `new_llamatron.sh`, `setup.sh` (dependencies, then the build), `build.sh`, `Makefile` and `Makefile.dev`. `Makefile` holds what a person who plays llamatron runs: setting up, building and opening it, recording a set, the documentation website. `Makefile.dev` holds development's commands, run by Claude and the development tools, and takes in `Makefile`. Each target is short; a task made of other tasks lists them as its prerequisites. Documents, rules and Claude's own work use the makefiles' targets, a development target as `make -f Makefile.dev TARGET`.
+User scripts live in `user_scripts/`, development scripts in `development/scripts/`. The top folder holds only `llamatron.sh`, `setup.sh` (dependencies, then the build), `build.sh`, `Makefile` and `Makefile.dev`. `Makefile` holds what a person who plays llamatron runs: setting up, building and opening it, recording a set, the documentation website. `Makefile.dev` holds development's commands, run by Claude and the development tools, and takes in `Makefile`. Each target is short; a task made of other tasks lists them as its prerequisites. Documents, rules and Claude's own work use the makefiles' targets, a development target as `make -f Makefile.dev TARGET`.
 
 ## Testing an Area
 
@@ -21,7 +21,7 @@ While working on an area, run only its tests, and the check once before committi
 | --- | --- |
 | the song wizard's writing | `cargo test -p llamatron-tests wizard::`, `cargo test -p llamatron-song-writing` |
 | a generator | its crate's tests, `cargo test -p llamatron-tests playing::` |
-| a page | `cargo test -p llamatron-tracker` with the page's name |
+| a page | `cargo nextest run -p llamatron-ux` with the page's name |
 | a built-in synth | `cargo test -p llamatron-tests synths::` |
 | the model or a file | `cargo test -p llamatron-model`, `cargo test -p llamatron-tests reading::` |
 | a development tool | its own crate's tests |
@@ -32,17 +32,14 @@ While working on an area, run only its tests, and the check once before committi
 sh setup.sh                    # once: make and jq offered through Homebrew where missing, then sh build.sh, then the commit check's tools offered
 make                           # the Makefile's targets, those of playing llamatron, each with what it does
 make -f Makefile.dev           # every target, Makefile.dev's development targets with the Makefile's
-sh build.sh                    # llamatron, its backend within it, built into src/target/release/llamatron, the full optimized build,
+sh build.sh                    # llamatron's window, its backend within it, built into src/target/release/llamatron by
+                               #   development/scripts/build_window.sh (the page's type check and build, then the program), the full optimized build,
                                #   with llamatron-helper, the development tool, whose subcommands that run the program refuse to when it is older than the code;
-                               #   it checks what building needs first (Apple's command line tools, ALSA's headers, Rust), offering to install it;
-                               #   it builds the window too (development/scripts/build_window.sh), which ./new_llamatron.sh opens
-./llamatron.sh [SET]           # the tracker on a set, or a new set; never builds
-./new_llamatron.sh [SET]       # llamatron's window on a set, or a new set, playing to the computer's default output; never builds
-./new_llamatron.sh --stress-table # the window on the speed harness's table of 1,300 cells, every one of which changes on any key
-make newux-build               # development/scripts/build_window.sh (the page's type check and build, then the window's program,
-                               #   src/target/release/llamatron-window), then the window opened; both names go when the window replaces the tracker
+                               #   it checks what building needs first (Apple's command line tools, ALSA's headers, Rust), offering to install it
+./llamatron.sh [SET]           # llamatron's window on a set, or a new set, playing to the computer's default output; never builds
+./llamatron.sh --stress-table  # the window on the speed harness's table of 1,300 cells, every one of which changes on any key
 make build-app                 # development/scripts/build_window.sh --app: the window packaged as a Mac app by Tauri's command-line tool,
-                               #   copied to scratch/llamatron.app (never committed), apart from make newux-build's program
+                               #   copied to scratch/llamatron.app (never committed), apart from make build's program
 make run-app [OPTIONS=...]     # opens scratch/llamatron.app, passing OPTIONS (a set, --stress-table) and printing its words in the terminal
 make -f Makefile.dev test-page       # the page's tests, the built page run headless in Playwright's WebKit (fetched once into
                                      #   scratch/playwright-browsers), opening no window; a picture of each page in scratch/pictures/
@@ -50,21 +47,9 @@ make -f Makefile.dev test-window     # the tests that need the real window, each
 make -f Makefile.dev measure-window  # the window's speed: 200 presses, llamatron's own work and key to frame painted; run only when asked
 ```
 
-`./llamatron.sh` passes everything on to `src/target/release/llamatron`:
-
-```
-./llamatron.sh SET --to ableton|midi|stems|cliptree|gm|wav [--song NAME] [--out DIRECTORY] [--replace]   # export, no tracker
-./llamatron.sh SET --autoplay                    # open on Arrange and play the song from the top
-./llamatron.sh SET --autoplay-quit-when-finished # the same, quitting two seconds after the song stops
-./llamatron.sh SET --details                     # open on Arrange with the details view
-./llamatron.sh SET --max-seconds N               # quit after N seconds whatever plays
-./llamatron.sh SET --launch-for-recording        # a take: the title, Arrange, the song, the title again, no save mark
-./llamatron.sh SET --interactive                 # a performed take: nothing plays until you start it
-./llamatron.sh --list-midi-ports                 # this computer's MIDI output ports, a line each, for the recorder
-```
-
-`src/tracker/src/bin/llamatron.rs` reads them, `src/tracker/src/main/launch.rs` runs a launch, and `src/strings/src/text/cli.rs`
-holds their words.
+The text UI's command line (an export with `--to`, `--autoplay`, `--list-midi-ports` and the rest) moved with it to
+`legacy/tracker/` and is unavailable until the window's port rebuilds it (1676 A); the user scripts that export or
+record through it fail until then.
 
 ## User Scripts
 
@@ -94,8 +79,10 @@ sh user_scripts/record.sh SET [options]          # a video of llamatron playing 
 ## Development Tools
 
 ```
-development/scripts/check_before_commit.sh            # before committing code: first the steps that take seconds (the documents' paths), then the import groups, how pages draw, names of the retired program, rustfmt, cargo-deny, cargo-machete, clippy, the tests and the commit-check build side by side (src/target/commit-check/, as optimized as the release but quick to rebuild), then the comparisons of the exports on it; prints each step's time, slowest first, and the whole check's; the screens' comparison, the crash sweep, the screenshots and the architecture diagram are the push's; build.sh and the push build the release
-development/scripts/commit.sh FILE... < MESSAGE          # the only way to commit: the files named and no other, the message from its input; refuses code the commit check has not passed as it stands (the stamp it leaves)
+development/scripts/check_before_commit.sh [--everything]   # make -f Makefile.dev check, before committing code: first the steps that take seconds (the documents' paths), then the import groups, names of the retired program, rustfmt, cargo-deny, cargo-machete, clippy, the tests and the commit-check build side by side (src/target/commit-check/, as optimized as the release but quick to rebuild), then the comparisons of the exports on it; prints each step's time, slowest first, and the whole check's. On a branch other than main it runs the functional tests: the tests and comparisons of what changed since the branch left main (test_scope.sh). With --everything, and always on main, the integration tests: every test, the window's page walk and every tour, every comparison. It leaves a stamp of its level and of the files as they stand; the architecture diagram is the push's; build.sh and the push build the release
+development/scripts/test_scope.sh < PATHS                # the functional tests' choice of tests, as a filter of cargo-nextest, for the changed paths read one a line: the tests of each crate changed and of every crate depending on one (nextest's rdeps()), the tests crate's folders by src/tests/folder_crates.txt, the page walk left out; nothing where no test can be affected; refuses where the table and the tests crate's folders disagree
+development/scripts/land.sh                              # make -f Makefile.dev land, the only way code reaches main: the integration tests on what the branch has committed, the branch rebased onto main, main moved forward to it, and the release built on main; refuses on main, with code not committed, and at a rebase conflict, which is resolved by hand and landed again
+development/scripts/commit.sh FILE... < MESSAGE          # the only way to commit: the files named and no other, the message from its input; refuses code the commit check has not passed as it stands (the stamp it leaves): the functional tests' stamp on a branch other than main, the integration tests' on main
 development/scripts/tree_stamp.sh                         # the stamp of the files the commit check reads, as they stand, for commit.sh
 development/scripts/check_repository.sh                   # the commit check's first step: every file's license header, the scripts' first
                                                  #   line and names, no dot folder but .claude/, no program crate naming a tool's,
@@ -103,35 +90,28 @@ development/scripts/check_repository.sh                   # the commit check's f
 development/scripts/install_check_tools.sh [--yes]    # offers to install the check's own tools, each on a yes: cargo-deny and cargo-machete; --yes installs them unasked
 src/target/release/llamatron-helper check-named-values [--everything | FILE ...]   # the Rust lines a change adds, or every line or file's, that type a number or a name in place, or pass a call a sentence or a format's name, or define a constant only renaming another without a comment giving its own meaning, from each file's syntax tree; the commit check runs it over every line
 src/target/release/llamatron-helper check-import-groups [FILE ...]             # each module's use lines in three blocks, std's, other crates' and this crate's, each module's names on one use line, and no name taken through a parent module that only imports it; a crate's prelude holding only names more than a quarter of its files use, none imported by its own path; from each file's syntax tree; the commit check runs it
-src/target/release/llamatron-helper check-page-drawing [--widgets] [FILE ...]  # the pages that count characters, align text with a format's width or write a box character, the pages and dialogs that build a setting's field themselves outside those it lists, and the widgets that count characters, from each file's syntax tree; the commit check runs it
 src/target/release/llamatron-helper check-retired-names [FILE ...]             # names that hold the word python, and comments that speak of the retired program or name its files, outside the comparisons and the screen tour; the commit check runs it
 src/target/release/llamatron-helper check-lint-limits [OLDER NEWER]             # each crate's clippy.toml limits raised above the last commit's, or the second file's above the first's; the commit check runs it
 src/target/release/llamatron-helper check-type-names [FILE ...]                 # each declaration of a struct, enum or trait whose name another of src/ or development/, or of the files named, declares too, test code included, from each file's syntax tree; the commit check runs it
 src/target/release/llamatron-helper check-touched-functions [FILE ...]          # each function the change touches, or every function of each file, with more than four parameters, a bare true or false passed, or more than three blocks deep; the commit check runs it
-src/target/release/llamatron-helper check-shared-keys [FILE]                    # each binding of the key table, or of the file, that repeats another class's keys, legend name and word; the commit check runs it
 src/target/release/llamatron-helper check-unused-items [FILE ...]               # each public constant, static, function, type or trait of the Rust, or of the files named, that no code names, macros and format strings counted; only the program's own code and the development tools keep a program's item in use, a test's names counting only for the tests' own helpers; the commit check runs it
 src/target/release/llamatron-helper check-object-privacy [FILE ...]             # each getter or setter of its own on an object with settings that only reads or stores one setting, and each setting reached by its word outside the settings library, in src/ outside the tests and the files it lists as not yet moved, from each file's syntax tree; the commit check runs it
 src/target/release/llamatron-helper check-setting-keys [FILE ...]               # each declared setting of src/ that no object of its crate lists, and each optional setting that names a default, outside those it lists, from each file's syntax tree; the commit check runs it
 src/target/release/llamatron-helper check-sound-outputs [FILE ...]              # each sound output device chosen outside the program's start, and each library that opens the sound card or MIDI ports named outside the backend's files that open them, in src/ and development/, from each file's syntax tree; the commit check runs it
 src/target/release/llamatron-helper check-shell-command   # before every shell command Claude runs, from .claude/settings.json's hook, the command handed as JSON on standard input: refuses a build, check, format, fix or commit followed by ; or ||, the check piped, a write into the repository from the shell, an edit in place of its files, and an inline script that writes files; runs on any build
 src/target/release/llamatron-helper check-stale-build     # as Claude's turn would end, from .claude/settings.json's Stop hook: keeps the turn going, once, while a file of code changed after the last whole build (src/target/release/built_at); runs on any build
-make -f Makefile.dev keymap                      # .claude/reference/KEYMAP.md written again from llamatron's walk of itself (llamatron-helper generate-keymap), after make -f Makefile.dev helper
 make -f Makefile.dev dead-code                   # development/scripts/dead_code.sh after make -f Makefile.dev helper: rust-analyzer's code
                                                  #   indexes of src/, development/helper and development/checks written to scratch/dead_code/,
                                                  #   then read by llamatron-helper check-dead-code
 make -f Makefile.dev loc                         # development/scripts/lines_of_code.sh: the lines of Rust in each crate and in all, counted by
                                                  #   tokei (code, comments, blanks); tokei offered for install where missing, only on a yes
-make -f Makefile.dev shots                       # development/scripts/retake_screenshots.sh after make -f Makefile.dev helper: the screenshots retaken as SVG, each
-                                                 #   changed one's lines printed before and after, the changed ones committed; the shots and their
-                                                 #   keys are shots() in development/helper/src/shots.rs, the synths' set development/comparisons/sets/synths.yml
 development/scripts/build_docs.sh                     # make site: the website from docs/GUIDE.md and docs/ into output/web_docs/ with VitePress,
                                                  #   the sidebar built from the guide's tables by its VitePress config, Node.js offered and VitePress kept in .cache/docs_site/
-make docs                                        # make -f Makefile.dev shots, then make site
 make record SET=examples/learning/08_tie.yml     # user_scripts/record.sh: a video of llamatron playing a set, OPTIONS= as docs/RECORDING.md says
 development/scripts/publish_docs.sh                   # make -f Makefile.dev publish: output/web_docs/ pushed as the whole of the gh-pages branch; refuses while main is ahead
 make -f Makefile.dev push                        # the one way to push: on main, the version raised where the Rust changed, then sh build.sh, the architecture
                                                  #   diagram committed where it changed, the release tests, every comparison (make -f Makefile.dev compare-all),
-                                                 #   the screens' test (make -f Makefile.dev test-screens), make docs, the list of dead code
+                                                 #   make site, the list of dead code
                                                  #   (make -f Makefile.dev dead-code, run only here and when asked, never in the commit check),
                                                  #   main pushed, then make -f Makefile.dev publish
 development/scripts/clean.sh                     # make clean, which runs make -f Makefile.dev clean-files: the build folder, the tools'
@@ -140,7 +120,6 @@ development/scripts/clean.sh                     # make clean, which runs make -
 sh development/scripts/prune_builds.sh [--dry-run]               # make -f Makefile.dev prune-builds, with jq: the builds a newer
                                                  #   build of the same thing replaced removed, the newest of each kept however old;
                                                  #   commit.sh runs it after each commit, and the push runs it last
-make -f Makefile.dev test-screens                # the screens' test: every key every page offers, at each kind of place, on the sets the key map walks
 make -f Makefile.dev diagram-commit              # make -f Makefile.dev diagrams, committing the diagram where the code changed it; the push runs it
 sh development/scripts/make_diagrams.sh [--check]               # make -f Makefile.dev diagrams: the crates diagram in development/developer_docs/ARCHITECTURE.md from the code
 cargo test --manifest-path src/Cargo.toml --workspace     # every crate's tests
@@ -152,10 +131,6 @@ A subcommand is named for its kind: `check-` checks or tests, `compare-` holds a
 writes a file, `show-` measures or reports. It holds only what it does itself; the scripts above are run directly.
 
 ```
-llamatron-helper check-screens [SET ...] [--all]   # every key of every page pressed at each kind of place; the screens' test;
-                                                 #   at 80x24 and 160x50 it reports each kind of layout problem (a line
-                                                 #   past the screen, a box joint not met within its layer);
-                                                 #   EXPLORE_SCREEN=KEYS prints that place's screen and layer
 llamatron-helper compare-STEP [--only TEXT] [--record-approved-export-change] [--print FILE]
                                                  # every example held to llamatron's own recorded answers, one subcommand a step:
                                                  #   compare-load, -layout, -migrate, -save, -edits, -pattern-edits, -render, -timeline,
@@ -175,8 +150,6 @@ llamatron-helper compare-all [--only TEXT]       # every compare- step in turn, 
 llamatron-helper generate-boot-art [FOLDER]      # the window's boot art, from a fixed seed: the circuit board (board.jpg), its lights,
                                                  #   display and words over it (board_live.svg), and the title screen (title.txt), into
                                                  #   src/ux/tauri/web/art or the folder named
-llamatron-helper generate-keymap [--out FILE]    # what make -f Makefile.dev keymap writes
-llamatron-helper generate-screenshots [FOLDER]   # what make -f Makefile.dev shots writes
 llamatron-helper show-headroom                   # the built-in synths timed against the audio thread's block, at 44.1 and 48 kHz:
                                                  #   every engine, filter, LFO shape, the Snail, the Mod Matrix and every effect alone,
                                                  #   then the worst combination, then every type of oscillators at its own Voices
@@ -187,7 +160,6 @@ llamatron-helper show-headroom effects [RATE]    # each effect's own cost alone 
                                                  #   the multiples hold from run to run far better than the times
 llamatron-helper show-headroom oscillators [RATE]   # each type of oscillators' cost at one voice with no filter and no effect, costliest
                                                  #   first, each also as a multiple of Basic's; both words may be given together
-llamatron-helper show-screenshot-changes BEFORE AFTER   # each screenshot in AFTER that differs from BEFORE, its lines printed before and after
 llamatron-helper show-step STEP SET              # what one comparison step makes of a set, as the comparisons read it
 ```
 

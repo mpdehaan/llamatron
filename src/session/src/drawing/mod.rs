@@ -33,8 +33,6 @@ pub const ELLIPSIS: char = '…';
 pub const SPACE: &str = " ";
 pub const INDENT: &str = "  ";
 pub const FULL_BLOCK: char = '█';
-pub const LINE_CHARACTER: char = '─';
-pub const DASHED_BAR: char = '┊';
 pub const SELECTED_MARK: &str = "❯ ";
 pub const PICKED_MARK: &str = "• ";
 /// The blank cells between a label and what it labels.
@@ -92,12 +90,10 @@ impl Styles {
     pub const DRAW_LIGHT: &'static str = "bold #be5aff";
     pub const DRAW_LIGHT_REVERSED: &'static str = "bold reverse #be5aff";
     pub const REFUSAL: &'static str = "rgb(255,176,0)";
-    pub const DELETE_TITLE: &'static str = "bold color(1)";
     pub const DETAILS_DIVIDER: &'static str = styles::BLUE;
     /// The Arrange grid's frame, between its cells and the scenes' and tracks' names, in the same dark blue as the
     /// lines between its cells, so that the double and single lines meet in one color.
     pub const GRID_FRAME: &'static str = styles::BLUE;
-    pub const DETAILS_LOCKED: &'static str = styles::GREEN;
     pub const DETAILS_STOCK: &'static str = styles::RED;
     pub const KEY: &'static str = "bold reverse";
 }

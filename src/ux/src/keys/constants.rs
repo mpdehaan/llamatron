@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The keys' names: as the web engine gives them, and as the tracker's key tables name them
-//! (`src/tracker/src/keys/constants/keys.rs`, and the terminal's naming in `src/tracker/src/main/terminal.rs`), which
+//! (`legacy/tracker/src/keys/constants/keys.rs`, and the terminal's naming in `legacy/tracker/src/main/terminal.rs`), which
 //! the window keeps exactly.
 
 pub const BACKSPACE: &str = "backspace";

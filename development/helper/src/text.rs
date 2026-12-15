@@ -36,23 +36,12 @@ pub(crate) const MSG_CHECK_OBJECT_PRIVACY: &str =
     "No object with settings offering a getter or setter of its own that only \
 reads or stores one setting, and no setting reached by its word in the file outside the settings library; the files \
 named, or else every Rust file of src/.";
-pub(crate) const MSG_CHECK_PAGE_DRAWING_ARGUMENTS: &str = "[--widgets] [FILE ...]";
-pub(crate) const MSG_CHECK_PAGE_DRAWING: &str =
-    "No page counting a text's characters, padding text with a format or \
-writing a box character of its own; the files named, or else every page and widget.";
 pub(crate) const MSG_CHECK_RETIRED_NAMES: &str =
     "No name or comment pointing at the retired program; the files named, or \
 else every Rust file of src/.";
-pub(crate) const MSG_CHECK_SCREENS_ARGUMENTS: &str = "[SET ...] [--all]";
-pub(crate) const MSG_CHECK_SCREENS: &str = "Every key every page offers pressed at each kind of place, on the sets \
-named, every example with --all, or else the sets that hold every kind of page; a panic, a layout broken at 80x24 or \
-160x50, or a key that does nothing fails it.";
 pub(crate) const MSG_CHECK_SETTING_KEYS: &str =
     "No declared setting that no object of its crate lists, and no optional \
 setting naming a default; the files named, or else every Rust file of src/.";
-pub(crate) const MSG_CHECK_SHARED_KEYS: &str =
-    "No two bindings of the key table holding the same keys, legend name and \
-word; the files named, or else the whole key table.";
 pub(crate) const MSG_CHECK_SOUND_OUTPUTS: &str =
     "No sound output device chosen outside the program's start, and no library \
 that opens the sound card or MIDI ports named outside the backend's files that open them; the files named, or else \
@@ -92,22 +81,10 @@ pub(crate) const MSG_GENERATE_BOOT_ART: &str =
 glass, drawn from a fixed seed as board.jpg, all that never changes, and over it board_live.svg, \
 the lights, the red display and the printed words; and the title screen it draws in the main glass's dots, \
 the program's icon widened to the glass's shape, as title.txt; written to src/ux/tauri/web/art or the folder named.";
-pub(crate) const MSG_GENERATE_KEYMAP_ARGUMENTS: &str = "[--out FILE]";
-pub(crate) const MSG_GENERATE_KEYMAP: &str =
-    "Every page's keys, walked from the program, written to \
-.claude/reference/KEYMAP.md or the file named.";
-pub(crate) const MSG_GENERATE_SCREENSHOTS_ARGUMENTS: &str = "[FOLDER]";
-pub(crate) const MSG_GENERATE_SCREENSHOTS: &str =
-    "The documents' screenshots, each a screen drawn as a terminal \
-picture, written to docs/screenshots/ or the folder named.";
 
 pub(crate) const MSG_SHOW_HEADROOM_ARGUMENTS: &str = "[effects | oscillators] [all] [RATE]";
 pub(crate) const MSG_SHOW_HEADROOM: &str = "The built-in synths timed against the audio thread's block: the costliest \
 of each kind, every one with all, or only the effects' or the oscillators' table, at 44.1 and 48 kHz or the rate given.";
-pub(crate) const MSG_SHOW_SCREENSHOT_CHANGES_ARGUMENTS: &str = "BEFORE AFTER";
-pub(crate) const MSG_SHOW_SCREENSHOT_CHANGES: &str =
-    "Each screenshot in AFTER that differs from BEFORE, its lines a \
-person sees printed before and after.";
 pub(crate) const MSG_SHOW_STEP_ARGUMENTS: &str = "STEP SET";
 pub(crate) const MSG_SHOW_STEP: &str =
     "What one comparison step makes of a set, printed as the comparisons hold it to \
