@@ -449,11 +449,6 @@ impl UiWindow {
         UiLightReport::of(&self.session, &self.arrangement(), pattern)
     }
 
-    /// Show what went wrong where the window failed, lit in the status as a refusal is, until the next input.
-    pub fn show_failure(&mut self, text: String) {
-        self.notice = UiStatus::from_refusal(text);
-    }
-
     /// The page shown, as its look describes it: the one place a page's description comes from, built again only once
     /// the set or the visit changes; the stress table, which shows the window's revision, every time.
     pub(crate) fn describe_page(&self) -> Arc<UiPageDescription> {
@@ -906,7 +901,7 @@ impl UiWindow {
             self.subwindow = UiSubwindowDescription::Closed;
             match dialog.answer(&mut self.session.document, answer) {
                 Ok(()) => self.record_edit(),
-                Err(refusal) => self.refuse(refusal),
+                Err(refusal) => self.show_refusal(refusal),
             }
             return;
         }

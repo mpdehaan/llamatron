@@ -8,6 +8,7 @@
 //! Each change is one step of the set's history; a refusal is lit in the status.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refused::Refused;
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::objects::pattern::ENTRY_SIZE;
 use llamatron_session::chord_dialog::ChordList;
@@ -63,7 +64,7 @@ impl UiWindow {
     pub(crate) fn pick_keyswitches_on_roll(&mut self) {
         let Some(shown) = self.shown_pattern() else { return };
         let Some(start) = shown.page(&self.session.document).roll_target().covering else {
-            return self.refuse(ERR_NO_NOTE_ON_STEP.to_string());
+            return self.show_refusal(Refused::said(ERR_NO_NOTE_ON_STEP.to_string()));
         };
         let keyswitch = UiKeyswitchDialog::of(&self.session.document, &shown.name, start);
         self.open_step_dialog(UiStepDialog::Keyswitch(keyswitch));

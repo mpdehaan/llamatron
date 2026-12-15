@@ -4,6 +4,7 @@
 //! What a key does on a kit's grid, for every front end: the hit of the voice and the step under the cursor put or
 //! taken away, its number in the lane the cursor steps stepped or typed, its accent flipped, and its chance cleared.
 
+use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::typed::WholeRange;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::listened_instrument::{
@@ -63,7 +64,7 @@ impl PatternPage<'_> {
 
     /// The change a number typed into the cursor's lane makes; none where no hit is there, refused where the text is no
     /// number of the lane's range.
-    pub fn kit_edit_typed(&self, text: &str) -> Result<Option<KitEdit>, String> {
+    pub fn kit_edit_typed(&self, text: &str) -> Result<Option<KitEdit>, Refused> {
         let Some(hit) = self.hit() else { return Ok(None) };
         let lane = self.view.kit.lane();
         let (lowest, highest) = lane.range();
@@ -92,10 +93,10 @@ impl PatternPage<'_> {
 
 impl Document {
     /// A change of a kit pattern's grid made, as one change of the pattern.
-    pub fn make_kit_edit(&mut self, name: &str, edit: &KitEdit) -> Result<(), String> {
+    pub fn make_kit_edit(&mut self, name: &str, edit: &KitEdit) -> Result<(), Refused> {
         let (sound, step) = edit.at;
         self.change_pattern(name, |pattern| {
-            pattern.set_hit(sound, step, edit.hit).map_err(|problem| problem.error.into_message())
+            pattern.set_hit(sound, step, edit.hit).map_err(Refused::from)
         })
     }
 }

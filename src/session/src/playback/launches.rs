@@ -5,6 +5,7 @@
 //! to listen to it, a pattern or an instrument listened to on its own, each refused where nothing can play and answered
 //! with what to say; and the ticks that keep what plays ahead.
 
+use llamatron_core::editing::refused::Refused;
 use llamatron_model::objects::ids::TrackId;
 use llamatron_model::objects::instrument::listened_instrument::{
     instrument_key, scale_instrument, ListenInstrument,
@@ -12,20 +13,13 @@ use llamatron_model::objects::instrument::listened_instrument::{
 use llamatron_model::objects::instrument::owner::instrument_label;
 use llamatron_model::objects::instrument::previews::preview_instrument;
 use llamatron_model::objects::pattern::notes::note_span;
-use llamatron_strings::{errors, messages, shown};
+use llamatron_strings::{messages, shown};
 
 use crate::playback::realtime::player::ClipLaunch;
 use crate::playback::realtime::preview::{PatternPreview, PatternToHear};
-use crate::playback::realtime::transport::PlayRefusal;
+use crate::playback::realtime::transport::cannot_play;
 use crate::prelude::*;
 use crate::set_session::SetSession;
-
-/// Why a Listen did not start: refused before it began, as a status line tells, or failing to play, as a dialog tells.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum ListenRefusal {
-    Refused(String),
-    CannotPlay(String),
-}
 
 impl SetSession {
     /// Start something playing: refused where nothing can play or it does not start; else every preview stopped and
@@ -36,23 +30,19 @@ impl SetSession {
         what: &str,
         message: &str,
         play: impl FnOnce(&mut SetSession) -> Result<bool, String>,
-    ) -> Result<String, PlayRefusal> {
+    ) -> Result<String, Refused> {
         if let Some(refusal) = self.transport.refusal(&self.document) {
             return Err(refusal);
         }
         self.stop_every_preview();
-        match play(self) {
-            Ok(true) => Ok(named(messages::MSG_STARTS_AT_NEXT_BAR, &[(fill::WHAT, what.into())])),
-            Ok(false) => Ok(message.to_string()),
-            Err(problem) => Err(PlayRefusal {
-                title: errors::ERR_CANT_PLAY_TITLE.to_string(),
-                lines: vec![problem],
-            }),
+        match play(self).map_err(cannot_play)? {
+            true => Ok(named(messages::MSG_STARTS_AT_NEXT_BAR, &[(fill::WHAT, what.into())])),
+            false => Ok(message.to_string()),
         }
     }
 
     /// Play the current song from a scene, by its place.
-    pub fn play_from_scene(&mut self, index: usize) -> Result<String, PlayRefusal> {
+    pub fn play_from_scene(&mut self, index: usize) -> Result<String, Refused> {
         let scene = shown::scene_by_number(index + 1);
         self.play_through(&scene, &SetSession::playing_from(index), |session| {
             session.transport.play_scene(&session.document, index)
@@ -66,7 +56,7 @@ impl SetSession {
     }
 
     /// Play a scene's clip on a track on its own, once, as its scene would.
-    pub fn play_clip(&mut self, index: usize, track: TrackId) -> Result<String, PlayRefusal> {
+    pub fn play_clip(&mut self, index: usize, track: TrackId) -> Result<String, Refused> {
         let clip = self.clip_on_track(index, track);
         let message = named(messages::MSG_PLAYING_CLIP, &[(fill::CLIP, clip.as_str().into())]);
         let launch = ClipLaunch { scene: index, tracks: vec![track], forever: false };
@@ -76,7 +66,7 @@ impl SetSession {
     }
 
     /// Loop a scene's clip on a track on its own, to listen to it; a front end asks `clip_refusal` first.
-    pub fn listen_to_clip(&mut self, index: usize, track: TrackId) -> Result<String, PlayRefusal> {
+    pub fn listen_to_clip(&mut self, index: usize, track: TrackId) -> Result<String, Refused> {
         let clip = self.clip_on_track(index, track);
         let words = [
             (fill::NAME, self.clip_name(index, track).into()),
@@ -90,7 +80,7 @@ impl SetSession {
     }
 
     /// Why a track's clips cannot be listened to, by its instrument, or None where they can.
-    pub fn clip_refusal(&self, track: TrackId) -> Option<String> {
+    pub fn clip_refusal(&self, track: TrackId) -> Option<Refused> {
         let document = &self.document;
         let key = instrument_key(document.setlist(), document.current_song_name(), track)?;
         PatternPreview::instrument_refusal(document, &key)
@@ -112,15 +102,15 @@ impl SetSession {
 
     /// Listen to a pattern on its own, again and again, as every front end's Listen does: an instrument's preview pattern
     /// through its instrument, any other through the instrument it is heard on; answered with what to say.
-    pub fn listen_to_pattern(&mut self, listened: &PatternToHear) -> Result<String, ListenRefusal> {
+    pub fn listen_to_pattern(&mut self, listened: &PatternToHear) -> Result<String, Refused> {
         let pattern = listened.pattern.as_str();
         if let Some(instrument) = preview_instrument(pattern) {
             return self.listen_to_instrument(instrument);
         }
         if let Some(refusal) = PatternPreview::refusal(&self.document, listened) {
-            return Err(ListenRefusal::Refused(refusal));
+            return Err(refusal);
         }
-        self.preview.play_pattern(&self.document, listened).map_err(ListenRefusal::CannotPlay)?;
+        self.preview.play_pattern(&self.document, listened).map_err(cannot_play)?;
         Ok(match self.preview.scale() {
             None => named(messages::MSG_LISTENING_TO_PATTERN, &[(fill::NAME, pattern.into())]),
             Some(scale) => named(
@@ -136,52 +126,48 @@ impl SetSession {
         &mut self,
         listened: &PatternToHear,
         voice: (i64, i64),
-    ) -> Result<(), ListenRefusal> {
+    ) -> Result<(), Refused> {
         if let Some(refusal) = PatternPreview::refusal(&self.document, listened) {
-            return Err(ListenRefusal::Refused(refusal));
+            return Err(refusal);
         }
-        self.preview.play_voice(&self.document, listened, voice).map_err(ListenRefusal::CannotPlay)
+        self.preview.play_voice(&self.document, listened, voice).map_err(cannot_play)
     }
 
     /// Hear one note of a melodic pattern once, by the step it starts on, as the pattern's Listen would play it; refused
     /// where the pattern cannot be heard.
-    pub fn hear_note(
-        &mut self,
-        listened: &PatternToHear,
-        start: usize,
-    ) -> Result<(), ListenRefusal> {
+    pub fn hear_note(&mut self, listened: &PatternToHear, start: usize) -> Result<(), Refused> {
         if let Some(refusal) = PatternPreview::refusal(&self.document, listened) {
-            return Err(ListenRefusal::Refused(refusal));
+            return Err(refusal);
         }
         let setlist = self.document.setlist();
         let span = setlist
             .pattern(&listened.pattern)
             .map_or(1, |pattern| note_span(pattern, start, setlist.pattern_step_size(pattern)));
         let steps: Vec<usize> = (start..start + span).collect();
-        self.preview.play_note(&self.document, listened, &steps).map_err(ListenRefusal::CannotPlay)
+        self.preview.play_note(&self.document, listened, &steps).map_err(cannot_play)
     }
 
     /// Listen to a scale once, a note a beat on the way up from its root to the octave above, through the Default
     /// Preview Instrument (1485 B); answered with what to say, in the words a pattern's Listen says.
-    pub fn listen_to_scale(&mut self, scale: &str) -> Result<String, ListenRefusal> {
+    pub fn listen_to_scale(&mut self, scale: &str) -> Result<String, Refused> {
         let instrument = scale_instrument(self.document.scope());
         if let ListenInstrument::Held(key) = &instrument {
             if let Some(refusal) = PatternPreview::instrument_refusal(&self.document, key) {
-                return Err(ListenRefusal::Refused(refusal));
+                return Err(refusal);
             }
         }
         let played = self.preview.play_scale(&self.document, scale, &instrument);
-        played.map_err(ListenRefusal::CannotPlay)?;
+        played.map_err(cannot_play)?;
         Ok(named(messages::MSG_LISTENING_TO_PATTERN, &[(fill::NAME, scale.into())]))
     }
 
     /// Listen to an instrument through its preview pattern, again and again; answered with what to say.
-    pub fn listen_to_instrument(&mut self, instrument: &str) -> Result<String, ListenRefusal> {
+    pub fn listen_to_instrument(&mut self, instrument: &str) -> Result<String, Refused> {
         if let Some(refusal) = PatternPreview::instrument_refusal(&self.document, instrument) {
-            return Err(ListenRefusal::Refused(refusal));
+            return Err(refusal);
         }
         let played = self.preview.play_instrument(&self.document, instrument);
-        played.map_err(ListenRefusal::CannotPlay)?;
+        played.map_err(cannot_play)?;
         let name = instrument_label(self.document.setlist(), instrument);
         Ok(named(messages::MSG_LISTENING_TO_INSTRUMENT, &[(fill::NAME, name.into())]))
     }

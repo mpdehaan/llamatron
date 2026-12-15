@@ -7,6 +7,7 @@
 //! file, and saves a copy there. What a save says stands in the status; why one could not, in a dialog on the glass.
 //! Quit, and the window's close button, ask first where the set has unsaved changes.
 
+use llamatron_core::editing::refused::Refused;
 use llamatron_session::saving::{
     protected_copy, save_as_offer, typed_set_path, SaveDialog, SaveStep,
 };
@@ -63,7 +64,7 @@ impl UiWindow {
     /// Save the set as the session's next step for it says.
     pub(crate) fn save(&mut self) {
         match self.session.save_step() {
-            SaveStep::Refused(why) => self.refuse(why),
+            SaveStep::Refused(why) => self.show_refusal(why),
             SaveStep::SaveAs => self.ask_save_as(),
             SaveStep::AskCopy(question) => self.ask_before_saving(UiQuestion::SaveCopy, question),
             SaveStep::Unchanged(said) => self.notice = UiStatus::new(said),
@@ -110,8 +111,7 @@ impl UiWindow {
             return;
         };
         if let Some(refusal) = protected_copy(&self.session, &path) {
-            self.tell_in_dialog(refusal.title, &refusal.lines);
-            return;
+            return self.show_refusal(refusal);
         }
         let written = self.session.save_copy(&path);
         self.tell_saved(written);
@@ -123,10 +123,10 @@ impl UiWindow {
     }
 
     /// Say what a save said in the status, or why it could not in a dialog.
-    fn tell_saved(&mut self, written: Result<String, SaveDialog>) {
+    fn tell_saved(&mut self, written: Result<String, Refused>) {
         match written {
             Ok(said) => self.notice = UiStatus::new(said),
-            Err(failure) => self.tell_in_dialog(failure.title, &failure.lines),
+            Err(failure) => self.show_refusal(failure),
         }
     }
 }

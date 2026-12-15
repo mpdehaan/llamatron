@@ -12,6 +12,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_engine::order::walk_order;
 use llamatron_midi::{DRUM_CHANNEL, MIN_CHANNEL};
@@ -114,7 +115,7 @@ pub struct PatternPreview {
 impl PatternPreview {
     /// Why a pattern cannot be listened to, for the status line, or None when it can: the instrument found for it cannot
     /// sound.
-    pub fn refusal(document: &Document, listened: &PatternToHear) -> Option<String> {
+    pub fn refusal(document: &Document, listened: &PatternToHear) -> Option<Refused> {
         match listened.instrument(document) {
             ListenInstrument::Held(key) => Self::instrument_refusal(document, &key),
             ListenInstrument::New(_) => None,
@@ -191,9 +192,9 @@ impl PatternPreview {
         let instrument = listened.instrument(document);
         let mut alone = Document::new(document.setlist().clone(), None);
         alone.select_song(document.current_song_name());
-        alone.change_pattern(&listened.pattern, |pattern| {
-            pattern.take_steps(steps).map_err(|problem| problem.error.into_message())
-        })?;
+        alone
+            .change_pattern(&listened.pattern, |pattern| Ok(pattern.take_steps(steps)?))
+            .map_err(|refused| refused.lines.concat())?;
         let OneClip { copy, track, .. } = pattern_copy(&alone, &listened.pattern, &instrument)?;
         let route = pattern_route(&copy, &instrument, track);
         self.transport.play_routed(
@@ -260,27 +261,27 @@ impl PatternPreview {
 
     /// Why an instrument cannot be listened to, for the status line, or None when it can: it is off, its device is missing
     /// or not connected, or FluidSynth is not installed for it.
-    pub fn instrument_refusal(document: &Document, name: &str) -> Option<String> {
+    pub fn instrument_refusal(document: &Document, name: &str) -> Option<Refused> {
         let held = instrument(document, name)?;
         if held.is_built_in() {
             return None;
         }
         let name = instrument_label(document.setlist(), name);
-        if held.uses_fluidsynth() {
-            return (!fluidsynth_installed()).then(|| {
-                named(errors::ERR_PREVIEW_FLUIDSYNTH_NOT_INSTALLED, &[(fill::NAME, name.into())])
-            });
-        }
-        let Some(device) = device_of(held) else {
-            return Some(named(errors::ERR_INSTRUMENT_PLAYS_NOTHING, &[(fill::NAME, name.into())]));
+        let words = [(fill::NAME, name.as_str().into())];
+        let refusal = if held.uses_fluidsynth() {
+            (!fluidsynth_installed())
+                .then(|| named(errors::ERR_PREVIEW_FLUIDSYNTH_NOT_INSTALLED, &words))
+        } else {
+            match device_of(held) {
+                None => Some(named(errors::ERR_INSTRUMENT_PLAYS_NOTHING, &words)),
+                Some(device) if !output_port_names().contains(&device) => Some(named(
+                    errors::ERR_PREVIEW_DEVICE_NOT_CONNECTED,
+                    &[(fill::NAME, name.as_str().into()), (fill::DEVICE, device.as_str().into())],
+                )),
+                Some(_) => None,
+            }
         };
-        if !output_port_names().contains(&device) {
-            return Some(named(
-                errors::ERR_PREVIEW_DEVICE_NOT_CONNECTED,
-                &[(fill::NAME, name.into()), (fill::DEVICE, device.as_str().into())],
-            ));
-        }
-        None
+        refusal.map(Refused::said)
     }
 
     /// Play an instrument's preview pattern, or the one it would start with, through the instrument, again and again until

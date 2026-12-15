@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The window's side of an operation the session runs: the prompt it waits on shown by one builder, a picker for a
-//! choice or a box for a text, and its result applied once, a refusal in the status, the cursor where the outcome
-//! puts it, a notice in a dialog.
+//! choice or a box for a text, and its result applied once, the cursor where the outcome puts it, a notice in a dialog;
+//! and the one way every refusal is shown, in a dialog under its title where it has one, else in the status.
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::commands::operation::{Operation, Request};
@@ -12,6 +12,7 @@ use llamatron_model::commands::prompt::{Choice, Prompt, Question, TextBox};
 use llamatron_session::document::history::Renames;
 use llamatron_session::prompts::Reply;
 
+use crate::description::status::UiStatus;
 use crate::subwindows::confirmation::{telling, UiConfirmation};
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::picker::{UiPicker, UiPickerSubject};
@@ -70,10 +71,7 @@ impl UiWindow {
     fn apply_result(&mut self, result: Result<Outcome, Refused>, was_live: &[bool]) {
         let outcome = match result {
             Ok(outcome) => outcome,
-            Err(Refused { title: Some(title), lines }) => {
-                return self.tell_in_dialog(title, &lines)
-            }
-            Err(refusal) => return self.refuse(refusal.lines.concat()),
+            Err(refusal) => return self.show_refusal(refusal),
         };
         let renames = outcome.renamed.map_or_else(Renames::default, |renamed| {
             Renames::one(renamed.section, &renamed.old, &renamed.new)
@@ -84,7 +82,7 @@ impl UiWindow {
         }
         match outcome.status {
             Some(Status::Told(text)) => self.tell(text),
-            Some(Status::Refusal(text)) => self.refuse(text),
+            Some(Status::Refusal(refusal)) => self.show_refusal(refusal),
             None => {}
         }
         if let Some(notice) = outcome.notice {
@@ -108,6 +106,20 @@ impl UiWindow {
             FocusAfter::Voice(number) => return self.follow_voice_name(number),
         };
         self.trail.top_mut().cursor = Some(page_cursor);
+    }
+
+    /// Show a refusal, wherever it comes from: in a dialog under its title where it has one, else lit in the status.
+    pub fn show_refusal(&mut self, refusal: Refused) {
+        let Refused { title, lines } = refusal;
+        match title {
+            Some(title) => self.tell_in_dialog(title, &lines),
+            None => self.notice = UiStatus::from_refusal(lines.into_iter().collect()),
+        }
+    }
+
+    /// Show what went wrong where the window failed, as a refusal said in a line is shown.
+    pub fn show_failure(&mut self, text: String) {
+        self.show_refusal(Refused::said(text));
     }
 
     /// A dialog telling something under its title, in place of any subwindow open, which ESC closes.

@@ -11,6 +11,7 @@ use llamatron_backend::fluid::FLUID_CHANNELS;
 use llamatron_backend::protocol::live::{OpenedPort, PortKind};
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_engine::order::walk_order;
@@ -54,10 +55,9 @@ const LAUNCH_LEAD_SECONDS: f64 = 0.003;
 /// The range a play's seed is drawn from.
 const SEED_RANGE: i128 = 1 << 31;
 
-/// Why nothing can play: a dialog's title and lines.
-pub struct PlayRefusal {
-    pub title: String,
-    pub lines: Vec<String>,
+/// Why something did not start playing, as a problem in playing it says: under the title of what cannot play.
+pub fn cannot_play(problem: String) -> Refused {
+    Refused::shown(errors::ERR_CANT_PLAY_TITLE, vec![problem])
 }
 
 /// The step that sounds a time into a clip's play, by its direction's order, or None for a direction that chooses its
@@ -108,25 +108,20 @@ const EDIT_SCENE: usize = usize::MAX;
 impl Transport {
     /// Why nothing can play now, or None: the Real Time switch, the instruments, their devices, FluidSynth, the built-in
     /// sound and the scenes that never end.
-    pub fn refusal(&self, document: &Document) -> Option<PlayRefusal> {
-        let cannot = |line: String| {
-            Some(PlayRefusal { title: errors::ERR_CANT_PLAY_TITLE.to_string(), lines: vec![line] })
-        };
+    pub fn refusal(&self, document: &Document) -> Option<Refused> {
         if !document.song().plays_in_real_time() {
-            return Some(PlayRefusal {
-                title: errors::ERR_NO_INSTRUMENTS_TITLE.to_string(),
-                lines: vec![errors::ERR_ADD_INSTRUMENT_FIRST.to_string()],
-            });
+            let lines = vec![errors::ERR_ADD_INSTRUMENT_FIRST.to_string()];
+            return Some(Refused::shown(errors::ERR_NO_INSTRUMENTS_TITLE, lines));
         }
         let tracks = document.song().track_ids();
         if !tracks.iter().any(|track| has_a_device(document, *track)) {
-            return cannot(errors::ERR_NO_TRACK_HAS_A_DEVICE.to_string());
+            return Some(cannot_play(errors::ERR_NO_TRACK_HAS_A_DEVICE.to_string()));
         }
         let missing = missing_devices(document);
         if !missing.is_empty() {
-            return Some(PlayRefusal {
-                title: errors::ERR_CANT_PLAY_TITLE.to_string(),
-                lines: missing
+            return Some(Refused::shown(
+                errors::ERR_CANT_PLAY_TITLE,
+                missing
                     .iter()
                     .map(|(instrument, device)| {
                         named(
@@ -138,16 +133,16 @@ impl Transport {
                         )
                     })
                     .collect(),
-            });
+            ));
         }
         if routes(document).iter().any(|(_, route)| route.port.starts_with(FLUIDSYNTH_PORT_PREFIX))
             && !fluidsynth_installed()
         {
-            return cannot(errors::ERR_FLUIDSYNTH_NOT_INSTALLED.to_string());
+            return Some(cannot_play(errors::ERR_FLUIDSYNTH_NOT_INSTALLED.to_string()));
         }
         let lines = loop_error_lines(document);
         if !lines.is_empty() {
-            return Some(PlayRefusal { title: errors::ERR_LOOP_SCENES_TITLE.to_string(), lines });
+            return Some(Refused::shown(errors::ERR_LOOP_SCENES_TITLE, lines));
         }
         None
     }

@@ -4,6 +4,7 @@
 //! Changes a clip's settings through the clip's own setters, which keep together the ones that depend on each other.
 
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_model::objects::clip::{self, ClipSlot};
 use llamatron_model::objects::ids::TrackId;
@@ -52,9 +53,8 @@ impl Document {
         index: usize,
         track: TrackId,
         names: Vec<String>,
-    ) -> Result<(), String> {
-        self.change_clip(index, track, |clip| clip.set_patterns(Some(names)))
-            .map_err(ValueError::into_message)
+    ) -> Result<(), Refused> {
+        Ok(self.change_clip(index, track, |clip| clip.set_patterns(Some(names)))?)
     }
 
     pub fn add_clip_pattern(
@@ -62,7 +62,7 @@ impl Document {
         index: usize,
         track: TrackId,
         name: &str,
-    ) -> Result<(), String> {
+    ) -> Result<(), Refused> {
         let mut names = self.clip_patterns(index, track);
         names.push(name.to_string());
         self.write_clip_patterns(index, track, names)
@@ -74,10 +74,10 @@ impl Document {
         index: usize,
         track: TrackId,
         position: usize,
-    ) -> Result<(), String> {
+    ) -> Result<(), Refused> {
         let mut names = self.clip_patterns(index, track);
         if names.len() <= 1 {
-            return Err(errors::ERR_CLIP_NEEDS_A_PATTERN.to_string());
+            return Err(Refused::said(errors::ERR_CLIP_NEEDS_A_PATTERN.to_string()));
         }
         names.remove(position);
         self.write_clip_patterns(index, track, names)
@@ -88,7 +88,7 @@ impl Document {
         index: usize,
         track: TrackId,
         new: &NewClipPattern<'_>,
-    ) -> Result<(), String> {
+    ) -> Result<(), Refused> {
         let names = self.clip_patterns(index, track);
         let first = names.first();
         let first = first.and_then(|first| self.setlist().pattern(first));

@@ -4,6 +4,7 @@
 //! The dialogs of a pattern's step, the Chord dialog and the Keyswitch dialog, each drawn on the glass as the text UI
 //! draws it, its cursor marked, with OK and Cancel at its foot.
 
+use llamatron_core::editing::refused::Refused;
 use llamatron_drawing::text::Text;
 use llamatron_session::document::Document;
 use llamatron_session::input::key::Key;
@@ -99,7 +100,7 @@ impl UiStepDialog {
 
     /// The dialog answered, OK or YES keeping its choice and Cancel or NO putting the step back; a refusal of what it
     /// writes.
-    pub fn answer(&self, document: &mut Document, answer: UiAnswer) -> Result<(), String> {
+    pub fn answer(&self, document: &mut Document, answer: UiAnswer) -> Result<(), Refused> {
         match self {
             UiStepDialog::Chord(chord) => {
                 chord.answer(document, answer);

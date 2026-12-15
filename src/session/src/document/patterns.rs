@@ -4,7 +4,7 @@
 //! Adds, copies, groups and replaces patterns.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::value_error::ValueError;
+use llamatron_core::editing::refused::Refused;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::naming::{unique_name, MAX_NAME_LENGTH};
 use llamatron_model::objects::pattern::{Pattern, GROUP};
@@ -30,15 +30,12 @@ pub struct BlankPattern<'a> {
 }
 
 impl Document {
-    pub fn add_blank_pattern(&mut self, blank: &BlankPattern<'_>) -> Result<(), String> {
+    pub fn add_blank_pattern(&mut self, blank: &BlankPattern<'_>) -> Result<(), Refused> {
         let BlankPattern { name, steps, group, kind, scale_length } = *blank;
-        let pattern = Pattern::blank_for_scale(steps, group, kind, scale_length)
-            .map_err(|problem| problem.error.into_message())?;
+        let pattern = Pattern::blank_for_scale(steps, group, kind, scale_length)?;
         let mut changed = self.setlist().clone();
-        changed
-            .add_item(SetSectionWords::PATTERNS, name, Item::Pattern(pattern))
-            .map_err(ValueError::into_message)?;
-        changed.check_references()?;
+        changed.add_item(SetSectionWords::PATTERNS, name, Item::Pattern(pattern))?;
+        changed.check_references().map_err(Refused::said)?;
         self.change_set(|setlist| *setlist = changed);
         Ok(())
     }
@@ -93,7 +90,7 @@ impl Document {
         self.set_groups(&names, Some(new));
     }
 
-    pub fn copy_pattern_group(&mut self, group: &str, new: &str) -> Result<Vec<String>, String> {
+    pub fn copy_pattern_group(&mut self, group: &str, new: &str) -> Result<Vec<String>, Refused> {
         let mut taken = self.setlist().names_taken(SetSectionWords::PATTERNS);
         let mut names = Vec::new();
         for name in self.patterns_in_group(Some(group)) {
@@ -111,10 +108,10 @@ impl Document {
         if let Some((_, long)) =
             names.iter().find(|(_, copied)| copied.chars().count() > max_length)
         {
-            return Err(named(
+            return Err(Refused::said(named(
                 errors::ERR_GROUP_COPY_NAME_TOO_LONG,
                 &[(fill::NAME, long.as_str().into()), (fill::MOST, max_length.into())],
-            ));
+            )));
         }
         let setlist = self.setlist();
         let copies: Vec<(String, Item)> = names

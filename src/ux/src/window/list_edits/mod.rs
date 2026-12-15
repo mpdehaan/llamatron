@@ -12,6 +12,7 @@ mod tests;
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::listing::ListActionKind;
+use llamatron_core::editing::refused::Refused;
 use llamatron_model::addresses::listed_item::{ListedItem, DELETE, RENAME};
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::file::constants::file_format::SetSectionWords;
@@ -72,8 +73,9 @@ impl UiListEdit {
 }
 
 /// Why a name typed for a thing cannot be taken, none where it can.
-fn refusal_of_name(name: &str, taken: &[String]) -> Option<String> {
+fn refusal_of_name(name: &str, taken: &[String]) -> Option<Refused> {
     name_refusal(name, usize::try_from(MAX_NAME_LENGTH).unwrap_or_default(), taken)
+        .map(Refused::said)
 }
 
 impl UiWindow {
@@ -232,14 +234,14 @@ impl UiWindow {
     pub(crate) fn add_named_song(&mut self, name: &str) {
         let taken = self.session.document.setlist().names_taken(SetSectionWords::SONGS);
         if let Some(refusal) = refusal_of_name(name, &taken) {
-            return self.refuse(refusal);
+            return self.show_refusal(refusal);
         }
         match self.session.document.add_song(name) {
             Ok(()) => {
                 self.record_edit();
                 self.turn_to_song(name);
             }
-            Err(problem) => self.refuse(problem),
+            Err(problem) => self.show_refusal(problem),
         }
     }
 
@@ -250,7 +252,7 @@ impl UiWindow {
         };
         match self.session.document.add_listed_generator(kind) {
             Ok(name) => self.show_added(&name),
-            Err(problem) => self.refuse(problem),
+            Err(problem) => self.show_refusal(problem),
         }
     }
 
@@ -259,12 +261,12 @@ impl UiWindow {
         &mut self,
         section: &str,
         word: &str,
-        add: fn(&mut Document, &str) -> Result<(), String>,
+        add: fn(&mut Document, &str) -> Result<(), Refused>,
     ) {
         let name = self.session.document.setlist().new_name(section, word);
         match add(&mut self.session.document, &name) {
             Ok(()) => self.show_added(&name),
-            Err(problem) => self.refuse(problem),
+            Err(problem) => self.show_refusal(problem),
         }
     }
 
@@ -301,7 +303,7 @@ impl UiWindow {
                 self.tell(named(MSG_COPIED_TO, &[(fill::NAME, new.as_str().into())]));
                 self.sidebar.cursor = Some(UiCursorPlace::Row(new));
             }
-            Err(problem) => self.refuse(problem),
+            Err(problem) => self.show_refusal(problem),
         }
     }
 
@@ -419,16 +421,16 @@ impl UiWindow {
             }
         };
         if let Some(refusal) = refusal {
-            return self.refuse(refusal);
+            return self.show_refusal(refusal);
         }
         let made = self.make_checked_edit(edit, &typed);
         if let Err(problem) = made {
-            self.refuse(problem);
+            self.show_refusal(problem);
         }
     }
 
     /// Do a list's edit whose name, where it has one, has been checked.
-    fn make_checked_edit(&mut self, edit: UiListEdit, typed: &str) -> Result<(), String> {
+    fn make_checked_edit(&mut self, edit: UiListEdit, typed: &str) -> Result<(), Refused> {
         let document = &mut self.session.document;
         match edit {
             UiListEdit::AddPattern { group } => {
@@ -488,10 +490,5 @@ impl UiWindow {
     /// Say what an edit did in the status.
     pub(in crate::window) fn tell(&mut self, text: String) {
         self.notice = UiStatus::new(text);
-    }
-
-    /// Say why an edit was refused in the status, lit.
-    pub(in crate::window) fn refuse(&mut self, text: String) {
-        self.notice = UiStatus::from_refusal(text);
     }
 }

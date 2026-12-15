@@ -6,6 +6,7 @@
 //! and Cancel at its foot. Up and Down move the cursor, Space or a click on a slot flips it, a digit flips its slot,
 //! and ENTER or OK writes the slots picked to the step; Cancel, ESC or a click outside leaves the step as it was.
 
+use llamatron_core::editing::refused::Refused;
 use llamatron_drawing::text::{cell_width, Text};
 use llamatron_drawing::{fit, Styles};
 use llamatron_session::document::Document;
@@ -106,7 +107,7 @@ impl UiKeyswitchDialog {
     }
 
     /// The dialog answered: YES writes the slots picked to the step; NO leaves it as it was.
-    pub fn answer(&self, document: &mut Document, answer: UiAnswer) -> Result<(), String> {
+    pub fn answer(&self, document: &mut Document, answer: UiAnswer) -> Result<(), Refused> {
         if answer == UiAnswer::No {
             return Ok(());
         }

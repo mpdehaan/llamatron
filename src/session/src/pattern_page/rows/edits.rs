@@ -5,6 +5,7 @@
 //! kind offers and where, and the edit each act makes of the cursor's step, which the document then makes.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::typed::{typed_length, WholeRange};
 use llamatron_math::Rational;
 use llamatron_midi::MAX_MIDI_NUMBER;
@@ -83,7 +84,7 @@ pub struct RowEdit {
     pub statement: Option<(&'static str, Option<Data>)>,
     pub typed: Option<String>,
     pub continues: bool,
-    pub refusal: Option<String>,
+    pub refusal: Option<Refused>,
     pub question: Option<RowQuestion>,
 }
 
@@ -100,7 +101,7 @@ pub enum RowQuestion {
 impl RowQuestion {
     /// The edit a text typed in answer makes: the number or the length written to its row, or the statement's part;
     /// refused where the text is no such number or length, or lies outside its bounds.
-    pub fn answer(&self, text: &str) -> Result<RowEdit, String> {
+    pub fn answer(&self, text: &str) -> Result<RowEdit, Refused> {
         match self {
             RowQuestion::Number { row, lowest, highest, .. } => {
                 let range = WholeRange {
@@ -469,16 +470,16 @@ impl RowKeys<'_> {
                 let degree = current + offset;
                 let scale = self.rows.scale().unwrap_or_default().to_string();
                 if degree > size {
-                    edit.refusal = Some(named(
+                    edit.refusal = Some(Refused::said(named(
                         errors::ERR_TOP_OF_SCALE,
                         &[(fill::SCALE, scale.as_str().into())],
-                    ));
+                    )));
                     size
                 } else if degree < MIN_DEGREE {
-                    edit.refusal = Some(named(
+                    edit.refusal = Some(Refused::said(named(
                         errors::ERR_BOTTOM_OF_SCALE,
                         &[(fill::SCALE, scale.as_str().into())],
-                    ));
+                    )));
                     MIN_DEGREE
                 } else {
                     degree
@@ -596,20 +597,21 @@ fn typed_number(typed: &str, digit: &str, lowest: i64, highest: i64) -> TypedNum
 impl Document {
     /// Makes a row's edit of a pattern's step, as one change: its sound cleared, its rows written, its statement
     /// written; refused, the pattern as it was, where the pattern refuses any part.
-    pub fn make_row_edit(&mut self, name: &str, step: usize, edit: &RowEdit) -> Result<(), String> {
+    pub fn make_row_edit(
+        &mut self,
+        name: &str,
+        step: usize,
+        edit: &RowEdit,
+    ) -> Result<(), Refused> {
         self.change_pattern(name, |pattern| {
             if edit.clear_sound {
-                pattern.clear_sound(step).map_err(|problem| problem.error.into_message())?;
+                pattern.clear_sound(step)?;
             }
             for (row, value) in &edit.writes {
-                pattern
-                    .set_value(row, step, value.clone())
-                    .map_err(|problem| problem.error.into_message())?;
+                pattern.set_value(row, step, value.clone())?;
             }
             if let Some((kind, statement)) = &edit.statement {
-                pattern
-                    .set_statement(kind, step, statement.as_ref())
-                    .map_err(|problem| problem.error.into_message())?;
+                pattern.set_statement(kind, step, statement.as_ref())?;
             }
             Ok(())
         })

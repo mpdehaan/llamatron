@@ -6,6 +6,7 @@
 //! cursor, a note dragged by its body moves and by its right edge stretches, as one undo step, leaving a note it passes
 //! over as it was; two clicks on a note open its Chord dialog; a click on a kit's voice puts a hit there as Space does.
 
+use llamatron_core::editing::refused::Refused;
 use llamatron_model::objects::pattern::notes::note_span;
 use llamatron_session::input::key::Key;
 use llamatron_session::pattern_page::roll::Roll;
@@ -31,7 +32,7 @@ fn on_empty_roll() -> UiWindow {
     let cleared = window.session.document.change_pattern(&name, |pattern| {
         let steps = 0..pattern.step_count() as usize;
         let cleared = steps.into_iter().try_for_each(|step| pattern.clear_sound(step));
-        cleared.map_err(|problem| problem.error.into_message())
+        cleared.map_err(Refused::from)
     });
     assert!(cleared.is_ok(), "the pattern's notes are taken away");
     window

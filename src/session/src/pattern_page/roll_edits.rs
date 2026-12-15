@@ -7,6 +7,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refused::Refused;
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::notes::{self, value, NoteMove, NoteSpan, StepNote};
@@ -75,12 +76,12 @@ impl PatternPage<'_> {
 
 impl RollTarget {
     /// The start of the note the cursor is on; refused where it is on none.
-    fn note_start(&self) -> Result<usize, String> {
-        self.note_under_cursor.ok_or_else(|| errors::ERR_NO_NOTE_HERE.to_string())
+    fn note_start(&self) -> Result<usize, Refused> {
+        self.note_under_cursor.ok_or_else(|| Refused::said(errors::ERR_NO_NOTE_HERE.to_string()))
     }
 
     /// A note of the entry size put on the cursor's step.
-    fn drawn(&self, pattern: &mut Pattern) -> Result<(), String> {
+    fn drawn(&self, pattern: &mut Pattern) -> Result<(), Refused> {
         let span = NoteSpan { step: self.step, length: self.entry_size, step_size: self.step_size };
         notes::draw_note(pattern, self.note.clone(), &span)
     }
@@ -95,17 +96,17 @@ pub enum RollDrag {
 }
 
 /// A change of a note's shape: refused in words where it cannot change.
-fn reshaped(changed: Result<bool, String>, refusal: &str) -> Result<(), String> {
+fn reshaped(changed: Result<bool, Refused>, refusal: &str) -> Result<(), Refused> {
     match changed {
         Ok(true) => Ok(()),
-        Ok(false) => Err(refusal.to_string()),
+        Ok(false) => Err(Refused::said(refusal.to_string())),
         Err(problem) => Err(problem),
     }
 }
 
 /// A sound cleared from a step of a pattern.
-fn cleared(pattern: &mut Pattern, start: usize) -> Result<(), String> {
-    pattern.clear_sound(start).map_err(|problem| problem.error.into_message())
+fn cleared(pattern: &mut Pattern, start: usize) -> Result<(), Refused> {
+    pattern.clear_sound(start).map_err(Refused::from)
 }
 
 impl Document {
@@ -117,7 +118,7 @@ impl Document {
         name: &str,
         before: &Pattern,
         drag: RollDrag,
-    ) -> Result<(), String> {
+    ) -> Result<(), Refused> {
         let roll = Roll::of(self, name);
         let step_size = roll.step_size;
         match drag {
@@ -144,7 +145,7 @@ impl Document {
         name: &str,
         at: &RollTarget,
         act: RollAct,
-    ) -> Result<(), String> {
+    ) -> Result<(), Refused> {
         self.change_pattern(name, |pattern| match act {
             RollAct::Place => match at.note_under_cursor {
                 Some(start) => cleared(pattern, start),
@@ -164,7 +165,7 @@ impl Document {
             RollAct::Split => {
                 let inside = at.note_under_cursor.is_some_and(|start| start != at.step);
                 if !inside {
-                    return Err(errors::ERR_NOTHING_TO_SPLIT.to_string());
+                    return Err(Refused::said(errors::ERR_NOTHING_TO_SPLIT.to_string()));
                 }
                 reshaped(notes::split_note(pattern, at.step), errors::ERR_NOTHING_TO_SPLIT)
             }
@@ -172,7 +173,7 @@ impl Document {
             RollAct::Grab => {
                 let grabbed = Some(Data::Bool(!at.grabs));
                 let stored = pattern.set_value(PatternRowWords::GRAB, at.note_start()?, grabbed);
-                stored.map_err(|problem| problem.error.into_message())
+                stored.map_err(Refused::from)
             }
         })
     }

@@ -4,6 +4,7 @@
 //! A pattern's page's edits of a pattern through its own methods, for every front end: a step put in or taken out, and
 //! the entry sizes its notes are drawn in.
 
+use llamatron_core::editing::refused::Refused;
 use llamatron_math::Rational;
 use llamatron_model::objects::pattern::{Pattern, ENTRY_SIZE};
 
@@ -20,8 +21,8 @@ impl Document {
     pub fn change_pattern(
         &mut self,
         name: &str,
-        change: impl FnOnce(&mut Pattern) -> Result<(), String>,
-    ) -> Result<(), String> {
+        change: impl FnOnce(&mut Pattern) -> Result<(), Refused>,
+    ) -> Result<(), Refused> {
         let Some(mut changed) = self.setlist().pattern(name).cloned() else {
             return Ok(());
         };
@@ -35,16 +36,12 @@ impl Document {
     }
 
     /// Puts a blank step into a pattern before a step, the steps after it moving on one.
-    pub fn insert_pattern_step(&mut self, name: &str, step: usize) -> Result<(), String> {
-        self.change_pattern(name, |pattern| {
-            pattern.insert_step(step).map_err(|problem| problem.error.into_message())
-        })
+    pub fn insert_pattern_step(&mut self, name: &str, step: usize) -> Result<(), Refused> {
+        self.change_pattern(name, |pattern| pattern.insert_step(step).map_err(Refused::from))
     }
 
     /// Takes a step out of a pattern, the steps after it moving back one.
-    pub fn remove_pattern_step(&mut self, name: &str, step: usize) -> Result<(), String> {
-        self.change_pattern(name, |pattern| {
-            pattern.remove_step(step).map_err(|problem| problem.error.into_message())
-        })
+    pub fn remove_pattern_step(&mut self, name: &str, step: usize) -> Result<(), Refused> {
+        self.change_pattern(name, |pattern| pattern.remove_step(step).map_err(Refused::from))
     }
 }

@@ -4,7 +4,7 @@
 //! Adds generators, songs, scales and grooves to the set.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_core::editing::value_error::ValueError;
+use llamatron_core::editing::refused::Refused;
 use llamatron_model::file::constants::file_format::{ChordQualityWords, SetSectionWords};
 use llamatron_model::objects::generators::arp::{self, ArpOrder};
 use llamatron_model::objects::generators::constants::generators;
@@ -42,24 +42,24 @@ fn suggested_word(label: &str) -> String {
 
 impl Document {
     /// Adds a new generator of a kind, named from its label; its name.
-    pub fn add_listed_generator(&mut self, kind: &GeneratorEntry) -> Result<String, String> {
+    pub fn add_listed_generator(&mut self, kind: &GeneratorEntry) -> Result<String, Refused> {
         let name = self.setlist().new_name(kind.section, &suggested_word(kind.label));
         self.add_generator(kind.section, &name)?;
         Ok(name)
     }
 
     /// Adds a new generator of a section's kind at its defaults, a new Arp playing up.
-    pub fn add_generator(&mut self, section: &str, name: &str) -> Result<(), String> {
+    pub fn add_generator(&mut self, section: &str, name: &str) -> Result<(), Refused> {
         let Some(settings) = new_generator(section) else {
             let words = [(fill::KIND, section.into()), (fill::NAME, name.into())];
-            return Err(named(errors::ERR_NO_SUCH_GENERATOR_OF_KIND, &words));
+            return Err(Refused::said(named(errors::ERR_NO_SUCH_GENERATOR_OF_KIND, &words)));
         };
         self.add_item(section, name, Item::Generator(settings))
     }
 
     /// Adds an item to a section of the set, as one step of its history; refused where an item of the section has
     /// the name.
-    pub fn add_item(&mut self, section: &str, name: &str, item: Item) -> Result<(), String> {
+    pub fn add_item(&mut self, section: &str, name: &str, item: Item) -> Result<(), Refused> {
         self.add_items(section, vec![(name.to_string(), item)])
     }
 
@@ -69,10 +69,10 @@ impl Document {
         &mut self,
         section: &str,
         items: Vec<(String, Item)>,
-    ) -> Result<(), String> {
+    ) -> Result<(), Refused> {
         let mut changed = self.setlist().clone();
         for (name, item) in items {
-            changed.add_item(section, &name, item).map_err(ValueError::into_message)?;
+            changed.add_item(section, &name, item)?;
         }
         self.change_set(|setlist| *setlist = changed);
         Ok(())
@@ -80,12 +80,12 @@ impl Document {
 
     /// Adds a new song at the default tempo, in the set's first scale where it has one, with a main track and a first
     /// scene, and turns to it.
-    pub fn add_song(&mut self, name: &str) -> Result<(), String> {
+    pub fn add_song(&mut self, name: &str) -> Result<(), Refused> {
         let scale = self.setlist().names_of(SetSectionWords::SCALES).first().cloned();
         let instrument = Instrument::starting(TrackType::Normal);
         let scene = named(names::MSG_NEW_SCENE_NAME, &[(fill::NUMBER, FIRST_NUMBER.into())]);
         let mut song = Song::blank(&scene);
-        song.set(&song::SCALE, scale).map_err(ValueError::into_message)?;
+        song.set(&song::SCALE, scale)?;
         let main = numbered_name(names::MSG_NEW_MAIN_TRACK_WORD);
         let track = NewTrack { name: &main, place: None, kind: TrackType::Normal };
         song.add_track(&track, instrument);
@@ -94,15 +94,14 @@ impl Document {
         Ok(())
     }
 
-    pub fn add_scale(&mut self, name: &str) -> Result<(), String> {
-        let scale = NamedScale::of(NEW_SCALE_ROOT, ChordQualityWords::MAJOR)
-            .map_err(|problem| problem.error.into_message())?;
+    pub fn add_scale(&mut self, name: &str) -> Result<(), Refused> {
+        let scale = NamedScale::of(NEW_SCALE_ROOT, ChordQualityWords::MAJOR)?;
         self.add_item(SetSectionWords::SCALES, name, Item::Scale(scale))
     }
 
     /// Adds a new groove of straight cells.
-    pub fn add_groove(&mut self, name: &str) -> Result<(), String> {
-        let groove = Groove::straight(NEW_GROOVE_CELL_COUNT).map_err(ValueError::into_message)?;
+    pub fn add_groove(&mut self, name: &str) -> Result<(), Refused> {
+        let groove = Groove::straight(NEW_GROOVE_CELL_COUNT)?;
         self.add_item(SetSectionWords::GROOVES, name, Item::Groove(groove))
     }
 }

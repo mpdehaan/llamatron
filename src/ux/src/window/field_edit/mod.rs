@@ -21,7 +21,6 @@ use llamatron_session::document::{Document, GestureStart};
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::messages::MSG_RENAME_VOICE_PROMPT;
-use llamatron_strings::text::window::MSG_WINDOW_REFUSAL;
 
 use crate::actions::UiActionScope;
 use crate::description::details::{UiFieldControl, UiFieldDescription, UiFieldEdit};
@@ -180,8 +179,8 @@ impl UiWindow {
         }
     }
 
-    /// Change what a field changes, as one step of the set's history; a refusal is lit in the status and nothing
-    /// changes. A row of names' switch only flips, and the page's name is only typed.
+    /// Change what a field changes, as one step of the set's history; a refusal is shown as every refusal is and
+    /// nothing changes. A row of names' switch only flips, and the page's name is only typed.
     fn change_field(&mut self, edit: &UiFieldEdit, change: FieldEdit<'_>) {
         let done = match (edit, change) {
             (UiFieldEdit::Setting { rows, setting }, _) => {
@@ -209,7 +208,7 @@ impl UiWindow {
             Ok(()) => {
                 self.session.document.record_edit();
             }
-            Err(refusal) => self.show_failure(refusal_text(&refusal)),
+            Err(refusal) => self.show_refusal(refusal),
         }
     }
 
@@ -373,17 +372,5 @@ fn renamed_item(address: &UiPageAddress, document: &Document) -> Option<ListedIt
             Some(named(SetSectionWords::PATTERNS, name))
         }
         _ => None,
-    }
-}
-
-/// A refusal as the status says it: its title and its lines, else its lines.
-pub(in crate::window) fn refusal_text(refusal: &Refused) -> String {
-    let lines = refusal.lines.concat();
-    match refusal.title {
-        Some(title) => named(
-            MSG_WINDOW_REFUSAL,
-            &[(fill::TITLE, title.into()), (fill::TEXT, lines.as_str().into())],
-        ),
-        None => lines,
     }
 }

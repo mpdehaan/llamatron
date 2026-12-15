@@ -671,9 +671,10 @@ fn a_muted_track_and_a_soloed_track_light_so() {
     assert_eq!(state(soloed), Some(UiLightState::Soloed));
 }
 
-/// Where nothing can play, Play is refused in the status, lit, with the tracker's reason, and nothing plays.
+/// Where nothing can play, Play is refused in a dialog under the refusal's title, its reason a line of it (1810 A), and
+/// nothing plays.
 #[test]
-fn play_where_nothing_can_play_is_refused_in_the_status() {
+fn play_where_nothing_can_play_is_refused_in_a_dialog() {
     let mut document = fixtures::empty_set();
     let song = document.current_song_name().to_string();
     let tracks = document.song().track_ids();
@@ -685,9 +686,12 @@ fn play_where_nothing_can_play_is_refused_in_the_status() {
     });
     let mut window = UiWindow::new(SetSession::new(document));
     window.perform(choose(UiActionId::Play));
-    assert!(window.notice.is_refusal);
+    let UiSubwindowDescription::Open { title, .. } = &window.subwindow else {
+        panic!("a dialog says why nothing plays");
+    };
+    assert_eq!(title, llamatron_strings::text::errors::ERR_NO_INSTRUMENTS_TITLE);
     let reason = llamatron_strings::text::errors::ERR_ADD_INSTRUMENT_FIRST;
-    assert!(window.notice.text.contains(reason), "{}", window.notice.text);
+    assert_eq!(crate::testing::subwindow_rows(&window.subwindow), vec![reason.to_string()]);
     assert!(!window.is_playing());
 }
 

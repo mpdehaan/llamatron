@@ -4,6 +4,7 @@
 //! A step's statements on a pattern's steps, for every front end: a new statement, a part changed, stepped or asked.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::typed::WholeRange;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
@@ -129,7 +130,7 @@ impl StatementQuestion {
 
     /// The edit a number typed in answer makes; refused where it is no whole number or lies past the most a statement
     /// takes either way.
-    pub fn typed(&self, text: &str) -> Result<RowEdit, String> {
+    pub fn typed(&self, text: &str) -> Result<RowEdit, Refused> {
         let range = WholeRange {
             lowest: -MAX_STATEMENT_NUMBER,
             highest: MAX_STATEMENT_NUMBER,
@@ -173,7 +174,7 @@ impl StatementChange {
                     && value == Data::Whole(0)
                 {
                     return RowEdit {
-                        refusal: Some(errors::ERR_CANNOT_DIVIDE_BY_ZERO.to_string()),
+                        refusal: Some(Refused::said(errors::ERR_CANNOT_DIVIDE_BY_ZERO.to_string())),
                         ..RowEdit::default()
                     };
                 }

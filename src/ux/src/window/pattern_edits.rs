@@ -5,6 +5,7 @@
 //! (M), Reconfigure (R) and Load over (O), each the model's operation run by the session on the pattern shown; the Size
 //! field's `[` and `]`, Size with the steps given; and a setting of a pattern changed as its field changes it.
 
+use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_model::addresses::addressed::SettingRows as _;
 use llamatron_model::addresses::PatternRef;
@@ -15,7 +16,7 @@ use llamatron_model::objects::pattern::whole_pattern::WholePattern;
 use llamatron_model::objects::pattern::{SIZE, STEPS_RANGE};
 
 use crate::description::sidebar::UiModeId;
-use crate::window::field_edit::{refusal_text, UiFieldInput};
+use crate::window::field_edit::UiFieldInput;
 use crate::window::page_address::UiPageAddress;
 use crate::window::UiWindow;
 
@@ -58,10 +59,10 @@ impl UiWindow {
     }
 
     /// One undo step of a pattern's edit, or its refusal in the status.
-    pub(crate) fn finish_pattern_edit(&mut self, edit: Result<(), String>) {
+    pub(crate) fn finish_pattern_edit(&mut self, edit: Result<(), Refused>) {
         match edit {
             Ok(()) => self.finish_edit(None),
-            Err(refusal) => self.refuse(refusal),
+            Err(refusal) => self.show_refusal(refusal),
         }
     }
 
@@ -75,6 +76,6 @@ impl UiWindow {
     ) {
         let rows = PatternRef { name: name.to_string() };
         let edited = self.session.document.change_set_in(|scope| rows.edit(scope, setting, edit));
-        self.finish_pattern_edit(edited.map_err(|refusal| refusal_text(&refusal)));
+        self.finish_pattern_edit(edited);
     }
 }

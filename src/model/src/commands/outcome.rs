@@ -4,6 +4,8 @@
 //! What an operation gives once applied, for a front end to show: where the focus goes after, a line for the status,
 //! and a notice.
 
+use llamatron_core::editing::refused::Refused;
+
 use crate::objects::ids::{SceneId, TrackId};
 
 /// An operation's outcome: where the focus goes after it, a line for the status, a notice that must not be missed, and
@@ -43,7 +45,7 @@ pub struct Renamed {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Status {
     Told(String),
-    Refusal(String),
+    Refusal(Refused),
 }
 
 /// A notice: its title over its lines.

@@ -7,6 +7,7 @@
 
 use std::path::{Path, PathBuf};
 
+use llamatron_core::editing::refused::Refused;
 use llamatron_model::file::constants::file_format;
 use llamatron_strings::{errors, messages};
 
@@ -23,7 +24,7 @@ const HOME_MARK: char = '~';
 /// What follows the home mark where it names a folder under it.
 const FOLDER_MARK: char = '/';
 
-/// A dialog Save shows: a question it asks first, or why it could not save; its title and its lines.
+/// A question Save asks first: its title and its lines.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SaveDialog {
     pub title: &'static str,
@@ -34,7 +35,7 @@ pub struct SaveDialog {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SaveStep {
     /// Nothing is saved, for a reason said, as while the song wizard's notes are open.
-    Refused(String),
+    Refused(Refused),
     /// The set has no file yet: Save As asks where.
     SaveAs,
     /// The set's file is protected: the question whether to save a copy, YES going on to Save As.
@@ -51,7 +52,7 @@ impl SetSession {
     /// What Save does next. A file that already holds the set marks it saved.
     pub fn save_step(&mut self) -> SaveStep {
         if self.is_drafting() {
-            return SaveStep::Refused(messages::MSG_DRAFT_HELD.to_string());
+            return SaveStep::Refused(Refused::said(messages::MSG_DRAFT_HELD.to_string()));
         }
         let document = &mut self.document;
         let Some(path) = document.path().map(Path::to_path_buf) else {
@@ -77,7 +78,7 @@ impl SetSession {
     }
 
     /// Write the set to its own file; what that says, or why it could not.
-    pub fn save_in_place(&mut self) -> Result<String, SaveDialog> {
+    pub fn save_in_place(&mut self) -> Result<String, Refused> {
         let Some(path) = self.document.path().map(Path::to_path_buf) else {
             return Ok(String::new());
         };
@@ -86,14 +87,14 @@ impl SetSession {
     }
 
     /// Write the set as a copy at a path, which is not protected; what that says, or why it could not.
-    pub fn save_copy(&mut self, path: &Path) -> Result<String, SaveDialog> {
+    pub fn save_copy(&mut self, path: &Path) -> Result<String, Refused> {
         let written = self.document.save_as(path);
         said_of(written, path)
     }
 }
 
 /// What a writing of the set at a path says: that it was saved, or why not.
-fn said_of(written: Result<(), String>, path: &Path) -> Result<String, SaveDialog> {
+fn said_of(written: Result<(), String>, path: &Path) -> Result<String, Refused> {
     let path_text = path.display().to_string();
     match written {
         Ok(()) => Ok(named(messages::MSG_SAVED, &[(fill::PATH, path_text.as_str().into())])),
@@ -101,7 +102,7 @@ fn said_of(written: Result<(), String>, path: &Path) -> Result<String, SaveDialo
             let words =
                 [(fill::PATH, path_text.as_str().into()), (fill::ERROR, error.as_str().into())];
             let lines = vec![named(errors::ERR_CANT_SAVE, &words)];
-            Err(SaveDialog { title: errors::ERR_CANT_SAVE_TITLE, lines })
+            Err(Refused::shown(errors::ERR_CANT_SAVE_TITLE, lines))
         }
     }
 }
@@ -130,7 +131,7 @@ pub fn typed_set_path(typed: &str) -> Option<PathBuf> {
 }
 
 /// Why a copy of the set cannot be saved at a path: the set's own protected file; none where it can.
-pub fn protected_copy(session: &SetSession, path: &Path) -> Option<SaveDialog> {
+pub fn protected_copy(session: &SetSession, path: &Path) -> Option<Refused> {
     if !session.document.file_is_protected(Some(path)) {
         return None;
     }
@@ -139,7 +140,7 @@ pub fn protected_copy(session: &SetSession, path: &Path) -> Option<SaveDialog> {
         named(messages::MSG_PROTECTED_EXPLAINED, &[(fill::PATH, path_text.as_str().into())]),
         messages::MSG_PROTECTED_CHOOSE_ANOTHER_NAME.to_string(),
     ];
-    Some(SaveDialog { title: messages::MSG_PROTECTED_TITLE, lines })
+    Some(Refused::shown(messages::MSG_PROTECTED_TITLE, lines))
 }
 
 /// A typed path with the home mark at its start read as the home folder.

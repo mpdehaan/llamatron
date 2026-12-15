@@ -8,6 +8,7 @@
 
 use std::path::Path;
 
+use llamatron_core::editing::refused::Refused;
 use llamatron_session::document::{Document, LoadedDocument};
 use llamatron_session::program_start::open_at_start;
 use llamatron_strings::text::messages::{
@@ -40,9 +41,7 @@ impl UiWindow {
                 self.take_set(document);
                 self.notice = note.map_or_else(UiStatus::default, UiStatus::new);
             }
-            Err(problem) => {
-                self.notice = UiStatus::from_refusal(problem);
-            }
+            Err(problem) => self.show_refusal(Refused::said(problem)),
         }
     }
 
@@ -50,7 +49,7 @@ impl UiWindow {
     /// wizard's notes are open.
     pub(crate) fn new_set(&mut self) {
         if self.session.is_drafting() {
-            return self.refuse(MSG_DRAFT_HELD.to_string());
+            return self.show_refusal(Refused::said(MSG_DRAFT_HELD.to_string()));
         }
         if self.session.document.is_dirty() {
             let lines = vec![MSG_UNSAVED_CONTINUE.to_string()];
@@ -67,7 +66,7 @@ impl UiWindow {
                 self.take_set(document);
                 self.notice = UiStatus::new(MSG_STARTED_NEW.to_string());
             }
-            Err(problem) => self.refuse(problem),
+            Err(problem) => self.show_refusal(Refused::said(problem)),
         }
     }
 

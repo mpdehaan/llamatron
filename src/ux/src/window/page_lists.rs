@@ -7,6 +7,7 @@
 //! pattern it chooses among those of its track's kind, or a new one it names; More Generators adds one of the
 //! generators the set holds.
 
+use llamatron_core::editing::refused::Refused;
 use llamatron_model::addresses::GeneratorOwner;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::generators::registry::listed_generator;
@@ -24,7 +25,6 @@ use crate::description::page::UiPageDescription;
 use crate::description::sidebar::UiModeId;
 use crate::subwindows::confirmation::UiConfirmation;
 use crate::window::cursor_place::UiCursorPlace;
-use crate::window::field_edit::refusal_text;
 use crate::window::page_address::UiPageAddress;
 use crate::window::picker::{UiPicker, UiPickerFrame, UiPickerSubject};
 use crate::window::questions::UiQuestion;
@@ -81,7 +81,8 @@ impl UiWindow {
                 let document = &self.session.document;
                 let offered = holder.offered(document.scope());
                 if offered.is_empty() {
-                    return self.refuse(ERR_MAKE_A_GENERATOR_FIRST.to_string());
+                    return self
+                        .show_refusal(Refused::said(ERR_MAKE_A_GENERATOR_FIRST.to_string()));
                 }
                 let setlist = document.setlist();
                 let shown = offered.iter().map(|name| listed_generator(setlist, name)).collect();
@@ -123,7 +124,7 @@ impl UiWindow {
         };
         match added {
             Ok(()) => self.finish_edit(Some(UiCursorPlace::Row(name.to_string()))),
-            Err(refusal) => self.refuse(refusal),
+            Err(refusal) => self.show_refusal(refusal),
         }
     }
 
@@ -136,7 +137,7 @@ impl UiWindow {
                 let row = listed_generator(self.session.document.setlist(), name);
                 self.finish_edit(Some(UiCursorPlace::Row(row)));
             }
-            Err(refused) => self.refuse(refusal_text(&refused)),
+            Err(refused) => self.show_refusal(refused),
         }
     }
 
@@ -160,13 +161,13 @@ impl UiWindow {
             }
             Some((UiPageList::Generators(holder), Some(at))) => {
                 let unlisted = document.change_set_in(|edited| holder.unlist_generator(edited, at));
-                unlisted.map_err(|refused| refusal_text(&refused))
+                unlisted
             }
             _ => return,
         };
         match removed {
             Ok(()) => self.finish_edit(None),
-            Err(refusal) => self.refuse(refusal),
+            Err(refusal) => self.show_refusal(refusal),
         }
     }
 }

@@ -344,7 +344,7 @@ impl Paste<'_> {
                 instrument.set(&SOUND_ENGINE, Some(SoundEngine::Off))
             });
             let refusal = fluidsynth_full(errors::ERR_NO_FLUIDSYNTH_CHANNEL);
-            outcome.status = Some(Status::Refusal(refusal));
+            outcome.status = Some(Status::Refusal(Refused::said(refusal)));
         }
         if copies == Some(CopiedPatterns::Own) {
             let cells: Vec<(usize, TrackId)> = (song.scenes().iter().enumerate())

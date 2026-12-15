@@ -200,7 +200,7 @@ impl UiWindow {
             self.finish_pattern_edit(made);
         }
         if let Some(refusal) = edit.refusal {
-            self.refuse(refusal);
+            self.show_refusal(refusal);
         }
     }
 
@@ -244,7 +244,7 @@ impl UiWindow {
         };
         match answered {
             Ok(edit) => self.make_row_edit(at, edit),
-            Err(refusal) => self.refuse(refusal),
+            Err(refusal) => self.show_refusal(refusal),
         }
     }
 

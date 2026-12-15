@@ -5,18 +5,14 @@
 //! by where the person is, Stop, Silence, and the ticks between inputs that keep what plays ahead; what the status
 //! then says, a refusal lit.
 
+use llamatron_core::editing::refused::Refused;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::instrument::listened_instrument::instrument_key;
-use llamatron_session::playback::launches::ListenRefusal;
 use llamatron_session::playback::realtime::player::PlayPlace;
 use llamatron_session::playback::realtime::preview::PatternToHear;
-use llamatron_session::playback::realtime::transport::PlayRefusal;
 use llamatron_session::set_session::SetSession;
-use llamatron_strings::named;
-use llamatron_strings::text::errors::{ERR_CANT_PLAY_TITLE, ERR_PLAYBACK_ENDED};
-use llamatron_strings::text::fill;
-use llamatron_strings::text::messages::{MSG_LIST_JOIN, MSG_STOPPED};
-use llamatron_strings::text::window::MSG_WINDOW_REFUSAL;
+use llamatron_strings::text::errors::ERR_PLAYBACK_ENDED;
+use llamatron_strings::text::messages::MSG_STOPPED;
 
 use crate::actions::instrument::is_on_instrument_side;
 use crate::description::page::UiPageDescription;
@@ -68,19 +64,16 @@ impl UiWindow {
             UiPageAddress::Clip { track, scene } => self.listen_to_clip(scene, track),
             UiPageAddress::Item { mode: UiModeId::Patterns, name } => {
                 let listened = PatternToHear { pattern: name, opened_track: None };
-                let started = self.session.listen_to_pattern(&listened);
-                self.listened(started)
+                Some(self.session.listen_to_pattern(&listened))
             }
             UiPageAddress::Item { mode: UiModeId::Scales, name } => {
-                let started = self.session.listen_to_scale(&name);
-                self.listened(started)
+                Some(self.session.listen_to_scale(&name))
             }
             UiPageAddress::Track { track } if is_on_instrument_side(self) => {
                 let document = &self.session.document;
                 let song = document.current_song_name();
                 let instrument = instrument_key(document.setlist(), song, track);
-                let started = instrument.map(|key| self.session.listen_to_instrument(&key));
-                started.and_then(|started| self.listened(started))
+                instrument.map(|key| self.session.listen_to_instrument(&key))
             }
             _ => None,
         };
@@ -88,11 +81,11 @@ impl UiWindow {
     }
 
     /// What starting to play says in the info bar, a refusal lit.
-    pub(crate) fn say_started(&mut self, started: Option<Result<String, PlayRefusal>>) {
+    pub(crate) fn say_started(&mut self, started: Option<Result<String, Refused>>) {
         match started {
             Some(Ok(said)) if said.is_empty() => {}
             Some(Ok(said)) => self.say(said),
-            Some(Err(refusal)) => self.show_failure(refusal_text(&refusal)),
+            Some(Err(refusal)) => self.show_refusal(refusal),
             None => {}
         }
     }
@@ -117,7 +110,7 @@ impl UiWindow {
     /// playback that ended by itself, which only a bug does, go to the status.
     pub fn tick(&mut self) {
         if self.session.transport.take_ended() {
-            self.show_failure(ERR_PLAYBACK_ENDED.to_string());
+            self.show_refusal(Refused::said(ERR_PLAYBACK_ENDED.to_string()));
         }
         if let Some(said) = self.session.tick() {
             self.say(said);
@@ -130,14 +123,14 @@ impl UiWindow {
     }
 
     /// The song from a scene of the current song, by its id; nothing where it has no such scene.
-    fn play_from_scene_of(&mut self, scene: SceneId) -> Option<Result<String, PlayRefusal>> {
+    fn play_from_scene_of(&mut self, scene: SceneId) -> Option<Result<String, Refused>> {
         let index = self.scene_index(scene)?;
         self.play_scene(index)
     }
 
     /// The song from a scene of the current song, by its place, saying nothing of a scene started at once: the top
     /// bar's strip shows no "playing from" (the user, 2026-12-15); a scene waiting for the next bar says so.
-    fn play_scene(&mut self, index: usize) -> Option<Result<String, PlayRefusal>> {
+    fn play_scene(&mut self, index: usize) -> Option<Result<String, Refused>> {
         let started = self.session.play_from_scene(index);
         let at_once = SetSession::playing_from(index);
         Some(started.map(|said| if said == at_once { String::new() } else { said }))
@@ -148,32 +141,13 @@ impl UiWindow {
         &mut self,
         scene: SceneId,
         track: TrackId,
-    ) -> Option<Result<String, PlayRefusal>> {
+    ) -> Option<Result<String, Refused>> {
         let index = self.clip_scene(scene, track)?;
         if let Some(refusal) = self.session.clip_refusal(track) {
-            self.show_failure(refusal);
+            self.show_refusal(refusal);
             return None;
         }
         Some(self.session.listen_to_clip(index, track))
-    }
-
-    /// A Listen of a pattern or an instrument as Play answers it: refused before it began, lit in the status at once;
-    /// failing to play, as a refusal to play.
-    pub(crate) fn listened(
-        &mut self,
-        started: Result<String, ListenRefusal>,
-    ) -> Option<Result<String, PlayRefusal>> {
-        match started {
-            Ok(said) => Some(Ok(said)),
-            Err(ListenRefusal::Refused(refusal)) => {
-                self.show_failure(refusal);
-                None
-            }
-            Err(ListenRefusal::CannotPlay(problem)) => Some(Err(PlayRefusal {
-                title: ERR_CANT_PLAY_TITLE.to_string(),
-                lines: vec![problem],
-            })),
-        }
     }
 
     /// The place of a scene of the current song, by its id.
@@ -232,11 +206,4 @@ impl UiWindow {
         let held = self.session.document.song().scenes().get(index)?.clip_slot(track);
         held.map(|_| index)
     }
-}
-
-/// Why nothing plays, as the status says it: the refusal's title, then its lines.
-fn refusal_text(refusal: &PlayRefusal) -> String {
-    let lines = refusal.lines.join(MSG_LIST_JOIN);
-    let words = [(fill::TITLE, refusal.title.as_str().into()), (fill::TEXT, lines.as_str().into())];
-    named(MSG_WINDOW_REFUSAL, &words)
 }

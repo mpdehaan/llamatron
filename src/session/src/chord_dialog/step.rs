@@ -5,6 +5,7 @@
 //! it, and a choice written to the step's chord rows.
 
 use llamatron_core::data::Data;
+use llamatron_core::editing::refused::Refused;
 use llamatron_drawing::keyboard::{chord_keys, Keyboard, KeyboardView};
 use llamatron_drawing::text::Text;
 use llamatron_model::file::constants::file_format::{PatternRowWords, CHORD_SYMBOLS, DOUBLINGS};
@@ -164,11 +165,11 @@ impl Document {
         name: &str,
         step: usize,
         choice: &ChordChoice,
-    ) -> Result<(), String> {
+    ) -> Result<(), Refused> {
         self.change_pattern(name, |pattern| {
             for (row, written) in chord_rows(choice) {
                 let stored = pattern.set_value(row, step, written);
-                stored.map_err(|problem| problem.error.into_message())?;
+                stored?;
             }
             Ok(())
         })

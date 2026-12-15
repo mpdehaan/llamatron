@@ -8,7 +8,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::{errors, named};
 
 use crate::editing::plain::AsPlain as _;
-use crate::editing::value_error::ValueError;
+use crate::editing::refused::Refused;
 
 /// The whole numbers a box takes, between two bounds, one outside them refused in words that name them and a row.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -21,8 +21,8 @@ pub struct WholeRange {
 impl WholeRange {
     /// The number a text typed stands for; refused where it is no whole number or lies outside the bounds, the
     /// refusal naming a row where it names one.
-    pub fn whole(&self, text: &str, row: &str) -> Result<i64, String> {
-        let number = i64::typed(text).map_err(ValueError::into_message)?;
+    pub fn whole(&self, text: &str, row: &str) -> Result<i64, Refused> {
+        let number = i64::typed(text)?;
         if (self.lowest..=self.highest).contains(&number) {
             return Ok(number);
         }
@@ -31,16 +31,16 @@ impl WholeRange {
             (fill::LOW, self.lowest.into()),
             (fill::HIGH, self.highest.into()),
         ];
-        Err(named(self.refusal, &words))
+        Err(Refused::said(named(self.refusal, &words)))
     }
 }
 
 /// The length a text typed stands for, above none and at most the longest; refused otherwise.
-pub fn typed_length(text: &str, longest: Rational) -> Result<Rational, String> {
-    let length = Rational::typed(text).map_err(ValueError::into_message)?;
+pub fn typed_length(text: &str, longest: Rational) -> Result<Rational, Refused> {
+    let length = Rational::typed(text)?;
     if length <= Rational::ZERO || length > longest {
         let words = [(fill::MOST, longest.to_string().as_str().into())];
-        return Err(named(errors::ERR_LENGTH_OUT_OF_RANGE, &words));
+        return Err(Refused::said(named(errors::ERR_LENGTH_OUT_OF_RANGE, &words)));
     }
     Ok(length)
 }

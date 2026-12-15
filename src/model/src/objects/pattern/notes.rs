@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refused::Refused;
 use llamatron_math::Rational;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 use llamatron_strings::named;
@@ -259,7 +260,7 @@ const PLACED_ROWS: [&str; 3] =
     [PatternRowWords::DEGREE, PatternRowWords::OCTAVE, PatternRowWords::ACCIDENTAL];
 const ACCIDENTAL_CYCLE: [Option<&str>; 3] = [None, Some(Accidental::SHARP), Some(Accidental::FLAT)];
 
-type EditResult = Result<(), String>;
+type EditResult = Result<(), Refused>;
 
 fn set_step_value(
     pattern: &mut Pattern,
@@ -267,7 +268,7 @@ fn set_step_value(
     step: usize,
     value: Option<Data>,
 ) -> EditResult {
-    pattern.set_value(row, step, value).map_err(|problem| problem.error.into_message())
+    Ok(pattern.set_value(row, step, value)?)
 }
 
 fn round_down_to_steps(length: Rational, step_size: Rational) -> usize {
@@ -289,7 +290,7 @@ pub(crate) fn tied_note_start(pattern: &Pattern, step: usize) -> Option<usize> {
     Some(step as usize)
 }
 
-pub fn split_note(pattern: &mut Pattern, step: usize) -> Result<bool, String> {
+pub fn split_note(pattern: &mut Pattern, step: usize) -> Result<bool, Refused> {
     let Some(start) = tied_note_start(pattern, step).filter(|start| *start != step) else {
         return Ok(false);
     };
@@ -327,13 +328,13 @@ fn place_note(pattern: &mut Pattern, note: StepNote, placement: StepPlacement) -
     if end < steps && value(pattern, PatternRowWords::TIE, end).is_some_and(|tie| tie.is_true()) {
         split_note(pattern, end)?;
     }
-    pattern.clear_sound(step).map_err(|problem| problem.error.into_message())?;
+    pattern.clear_sound(step)?;
     set_step_value(pattern, PatternRowWords::DEGREE, step, Some(note.degree))?;
     set_step_value(pattern, PatternRowWords::OCTAVE, step, Some(Data::whole(note.octave)))?;
     set_step_value(pattern, PatternRowWords::GATE, step, gate.map(|gate| Data::text(&gate)))?;
     set_step_value(pattern, PatternRowWords::ACCIDENTAL, step, note.accidental.map(Data::text))?;
     for later in step + 1..(step + step_count).min(steps) {
-        pattern.clear_sound(later).map_err(|problem| problem.error.into_message())?;
+        pattern.clear_sound(later)?;
         set_step_value(pattern, PatternRowWords::TIE, later, Some(Data::Bool(true)))?;
     }
     Ok(())
@@ -387,7 +388,7 @@ pub fn lengthen_note(
     pattern: &mut Pattern,
     start: usize,
     step_size: Rational,
-) -> Result<bool, String> {
+) -> Result<bool, Refused> {
     if gate_length(pattern, start).is_some_and(|gate| gate < step_size) {
         set_step_value(pattern, PatternRowWords::GATE, start, None)?;
         set_step_value(pattern, PatternRowWords::DOT, start, None)?;
@@ -405,7 +406,7 @@ pub fn shorten_note(
     pattern: &mut Pattern,
     start: usize,
     step_size: Rational,
-) -> Result<bool, String> {
+) -> Result<bool, Refused> {
     let last = start + note_span(pattern, start, step_size) - 1;
     if last > start && value(pattern, PatternRowWords::TIE, last).is_some_and(|tie| tie.is_true()) {
         set_step_value(pattern, PatternRowWords::TIE, last, Some(Data::Bool(false)))?;
@@ -445,7 +446,7 @@ pub fn move_note(pattern: &mut Pattern, moved: &NoteMove, step_size: Rational) -
         .filter_map(|row| Some((*row, value(pattern, row, start)?.clone())))
         .collect();
     let steps_held = tied_end(pattern, start) - start;
-    pattern.clear_sound(start).map_err(|problem| problem.error.into_message())?;
+    pattern.clear_sound(start)?;
     // What clearing the step changed is the note's own; the rest stays on the step.
     let own: Vec<(&str, Data)> =
         held.into_iter().filter(|(row, data)| value(pattern, row, start) != Some(data)).collect();

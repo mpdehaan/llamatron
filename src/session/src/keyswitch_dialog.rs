@@ -6,6 +6,7 @@
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
+use llamatron_core::editing::refused::Refused;
 use llamatron_drawing::toggle_mark;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::ids::TrackId;
@@ -141,12 +142,12 @@ impl Document {
         pattern: &str,
         step: usize,
         slots: Vec<usize>,
-    ) -> Result<(), String> {
+    ) -> Result<(), Refused> {
         let written = (!slots.is_empty())
             .then(|| Data::List(slots.into_iter().map(|slot| Data::Whole(slot as i128)).collect()));
         self.change_pattern(pattern, |held| {
             let stored = held.set_value(PatternRowWords::KEYSWITCH, step, written);
-            stored.map_err(|problem| problem.error.into_message())
+            stored.map_err(Refused::from)
         })
     }
 }

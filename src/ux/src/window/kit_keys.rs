@@ -93,8 +93,7 @@ impl UiWindow {
         let velocity = page.hit().map_or(shown.view.kit().velocity(), |hit| hit.velocity);
         let listened = PatternToHear { pattern: shown.name.clone(), opened_track: None };
         let heard = self.session.hear_voice(&listened, (sound, velocity)).map(|()| String::new());
-        let said = self.listened(heard);
-        self.say_started(said);
+        self.say_started(Some(heard));
     }
 
     /// Whether a kit's grid is shown whose instrument a track plays it through, which I opens.

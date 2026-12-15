@@ -20,7 +20,6 @@ use llamatron_strings::text::messages::{MSG_NEW_PATTERN_CHOICE, MSG_PATTERN_FOR_
 use crate::description::page::UiPageDescription;
 use crate::window::arrange_clipboard::arranged;
 use crate::window::cursor_place::UiCursorPlace;
-use crate::window::field_edit::refusal_text;
 use crate::window::page_address::UiPageAddress;
 use crate::window::picker::{UiPicker, UiPickerSubject};
 use crate::window::questions::UiQuestion;
@@ -133,7 +132,7 @@ impl UiWindow {
         let document = &mut self.session.document;
         match document.change_set_in(|scope| rows.edit(scope, track::MUTE.id(), FieldEdit::Flip)) {
             Ok(()) => self.finish_edit(None),
-            Err(refusal) => self.refuse(refusal_text(&refusal)),
+            Err(refusal) => self.show_refusal(refusal),
         }
     }
 
@@ -164,7 +163,7 @@ impl UiWindow {
         };
         match self.session.document.add_clip(cell, pattern) {
             Ok(()) => self.finish_edit(None),
-            Err(problem) => self.refuse(problem),
+            Err(problem) => self.show_refusal(problem),
         }
     }
 
@@ -177,7 +176,7 @@ impl UiWindow {
                     self.open_with_keys(UiPageAddress::pattern(&name));
                 }
             }
-            Err(problem) => self.refuse(problem),
+            Err(problem) => self.show_refusal(problem),
         }
     }
 

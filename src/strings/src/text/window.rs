@@ -133,8 +133,6 @@ pub const MSG_WINDOW_SCALE_CAPTION: &str = "EDITING SCALE: {name}";
 /// A column of the sidebar's row under its cursor, as the info bar shows it: its heading in the text UI's list, then
 /// its value; the columns are joined as a list is.
 pub const MSG_WINDOW_ROW_COLUMN: &str = "{label} {value}";
-/// Why nothing plays, in the info bar: the tracker's dialog's title, then its lines.
-pub const MSG_WINDOW_REFUSAL: &str = "{title}: {text}";
 /// The caption of a draw's own page.
 pub const MSG_WINDOW_DRAW_CAPTION: &str = "EDITING DRAW: {name}";
 /// The caption of a pattern's own page, and of a kit pattern's with its count of voices.

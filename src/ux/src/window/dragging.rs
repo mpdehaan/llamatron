@@ -10,6 +10,7 @@
 //! Each drop is one undo step; one refused says why in the status. Any other drag, such as along a gauge, goes to the
 //! page.
 
+use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_model::addresses::addressed::SettingRows;
@@ -24,7 +25,6 @@ use llamatron_strings::text::window::MSG_WINDOW_TAKES_NO_ITEM;
 use crate::description::sidebar::UiModeId;
 use crate::window::arrange_edits::listed_item_of;
 use crate::window::cursor_place::UiCursorPlace;
-use crate::window::field_edit::refusal_text;
 use crate::window::input::{UiClickCount, UiDragPhase, UiDragStep, UiPointerPress};
 use crate::window::page_address::UiPageAddress;
 use crate::window::pattern_mouse::UiRollPress;
@@ -195,7 +195,7 @@ impl UiWindow {
                 let document = &mut self.session.document;
                 match document.change_set_in(|scope| item.move_onto(scope, &onto)) {
                     Ok(()) => self.finish_edit(Some(from.clone())),
-                    Err(refusal) => self.refuse(refusal_text(&refusal)),
+                    Err(refusal) => self.show_refusal(refusal),
                 }
             }
             UiPressOrigin::Sidebar { mode, name, .. } => self.drop_item(*mode, name, &landing),
@@ -216,7 +216,7 @@ impl UiWindow {
         };
         match done {
             Ok(()) => self.finish_edit(None),
-            Err(refusal) => self.refuse(refusal),
+            Err(refusal) => self.show_refusal(refusal),
         }
     }
 
@@ -227,7 +227,7 @@ impl UiWindow {
         mode: UiModeId,
         name: &str,
         place: &UiCursorPlace,
-    ) -> Result<(), String> {
+    ) -> Result<(), Refused> {
         let section = mode.section().unwrap_or_default();
         let what = SetSection::from_word(section).map(SetSection::shown_name).unwrap_or_default();
         let named_by = self.place_rows(place).and_then(|rows| {
@@ -235,13 +235,14 @@ impl UiWindow {
             Some((rows, setting))
         });
         let Some((rows, setting)) = named_by else {
-            return Err(named(MSG_WINDOW_TAKES_NO_ITEM, &[(fill::WHAT, what.into())]));
+            return Err(Refused::said(named(
+                MSG_WINDOW_TAKES_NO_ITEM,
+                &[(fill::WHAT, what.into())],
+            )));
         };
         let edit = FieldEdit::Choose(Some(name));
         let document = &mut self.session.document;
-        document
-            .change_set_in(|edited| rows.edit(edited, setting, edit))
-            .map_err(|refused| refusal_text(&refused))
+        document.change_set_in(|edited| rows.edit(edited, setting, edit))
     }
 
     /// The rows of the object a place of Arrange stands for: the song's at the corner, a track's at its header, a
