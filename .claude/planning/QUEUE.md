@@ -233,7 +233,13 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    `pattern:` shortcut's reading, writing and both-keys refusal go; every set rewritten once; WAV, MIDI and Live
    exports byte for byte the same. LANDED: b15ea0813 (run 23; decisions 1745 hand-written test sets in the canonical
    form with header comments kept, 1746 set-level generators map names to ids through the set's one song). Next: H4,
-   then N3's step 3.
+   then N3's step 3. LANDED H4: 982fba012 (run 24; decisions 1747 to 1751). Gaps: Arrange's copy of a track or scene
+   still goes through the clipboard's pastes (N3); where the cursor goes after a rename or delete is decided per kind
+   in the window (Outcome's focus_after, N3); the sidebar tour's mode presses find no element (the mode icons are not
+   under `.sidebar`), so its "one click on a row just after a mode changes shows its page" test protects nothing: fix
+   the test with N3's first batch; Setlist::free_name beside new_name (they count differently; merging could change
+   exports: N12); move_onto's false for two kinds; Arrange's cut functions turn Refused into text (N3). Next: N3's
+   step 3.
    Where the scans' items go (coordinator's order): 1714's track rename with H4; 1714's General MIDI channel rule,
    1714's scene_notes and 1708's PlayableSong steps with N4 (playback and exporters); 1704 and 1707 (closed sets as
    one table: chord kinds, GuitarStroke, every ClosedSet, statement operators) and 1714's row kinds with N5; 1708's
