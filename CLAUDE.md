@@ -67,7 +67,7 @@ The code:
 
 @.claude/core/CODE.md
 
-How every front end behaves (keys, lists, dialogs, wording, settings pages):
+How the window looks and behaves (the glass, keys, the mouse, lists, dialogs, wording, settings pages):
 
 @.claude/core/INTERFACE.md
 
