@@ -31,7 +31,7 @@ use crate::description::subwindow::UiDropdownAnchor;
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::picker::{UiPicker, UiPickerFrame, UiPickerSubject};
 use crate::window::sidebar_state::UiSidebarState;
-use crate::window::targets::{UiTargetId, UiTargetTable};
+use crate::window::targets::{UiTargetId, UiTargetRange, UiTargetTable};
 
 /// The sidebar's modes in the order of their icons, the patterns, the most used, first (the user, 2026-12-14): each
 /// one's title, and the key the text UI's main screen opens its page with, which it names under the pointer.
@@ -45,14 +45,9 @@ const MODES: [(UiModeId, &str, &str); 6] = [
 ];
 /// The mode shown before one is chosen.
 const FIRST_SHOWN_MODE: UiModeId = UiModeId::Patterns;
-/// The modes' icons' targets count from the first; the pattern group's is the one past theirs.
-const FIRST_MODE_TARGET: u32 = 900;
-const FILTER_TARGET: u32 = 929;
 /// The place among the Patterns mode's groups of those in no group, after every pattern; the groups of patterns follow.
 pub const UNGROUPED_PLACE: usize = 1;
 const FIRST_NAMED_GROUP: usize = UNGROUPED_PLACE + 1;
-/// The first of the sidebar's rows' targets, past every page's.
-pub const SIDEBAR_FIRST_ROW: u32 = 20000;
 
 /// A group of a mode's rows: its name where the mode has groups, and its rows.
 pub struct UiListGroup {
@@ -188,17 +183,19 @@ fn shown_group(document: &Document, state: &UiSidebarState) -> UiListGroup {
 /// letters' case, and its cursors placed.
 pub fn describe_sidebar(document: &Document, state: &UiSidebarState) -> UiSidebarDescription {
     let mode = shown_mode(state);
-    let modes = MODES.iter().zip(FIRST_MODE_TARGET..).map(|((id, title, key), target)| {
-        let words = [(fill::ACTION, (*title).into()), (fill::KEY, (*key).into())];
-        UiSidebarMode {
-            target: UiTargetId(target),
-            id: *id,
-            title: (*title).to_string(),
-            hint: named(MSG_WINDOW_ACTION_HINT, &words),
-            is_chosen: *id == mode,
-            color: id.color(),
-        }
-    });
+    let modes = MODES.iter().zip(UiTargetRange::SidebarModes.first()..).map(
+        |((id, title, key), target)| {
+            let words = [(fill::ACTION, (*title).into()), (fill::KEY, (*key).into())];
+            UiSidebarMode {
+                target: UiTargetId(target),
+                id: *id,
+                title: (*title).to_string(),
+                hint: named(MSG_WINDOW_ACTION_HINT, &words),
+                is_chosen: *id == mode,
+                color: id.color(),
+            }
+        },
+    );
     let group = shown_group(document, state);
     let filter = state.filter.to_lowercase();
     let is_shown = |row: &&ListedRow| mode.label(&row.name).to_lowercase().contains(&filter);
@@ -208,7 +205,7 @@ pub fn describe_sidebar(document: &Document, state: &UiSidebarState) -> UiSideba
     if mode.adds() {
         labels.push(vec![MSG_WINDOW_ADD_ROW.to_string()]);
     }
-    let mut list = UiListDescription::of_rows(labels, SIDEBAR_FIRST_ROW);
+    let mut list = UiListDescription::of_rows(labels, UiTargetRange::SidebarRows.first());
     for (row, listed) in list.rows.iter_mut().zip(&shown) {
         row.item_name = (row.name() != listed.name).then(|| listed.name.clone());
     }
@@ -224,7 +221,7 @@ pub fn describe_sidebar(document: &Document, state: &UiSidebarState) -> UiSideba
         keys_in: None,
         modes: modes.collect(),
         mode_cursor: 0,
-        filter: UiTargetId(FILTER_TARGET),
+        filter: UiTargetId(UiTargetRange::SidebarFilter.first()),
         filter_placeholder: MSG_WINDOW_FILTER_PLACEHOLDER.to_string(),
         list,
         group: group_button,
@@ -269,12 +266,12 @@ pub fn row_columns(
 
 /// The target of the button that names the group shown, the one past the modes'.
 pub fn group_target() -> UiTargetId {
-    UiTargetId(FIRST_MODE_TARGET + u32::try_from(MODES.len()).unwrap_or_default())
+    UiTargetId(UiTargetRange::SidebarModes.first() + u32::try_from(MODES.len()).unwrap_or_default())
 }
 
 /// The mode a target stands for.
 pub fn mode_of(target: UiTargetId) -> Option<UiModeId> {
-    let at = target.0.checked_sub(FIRST_MODE_TARGET)?;
+    let at = target.0.checked_sub(UiTargetRange::SidebarModes.first())?;
     MODES.get(usize::try_from(at).ok()?).map(|(id, ..)| *id)
 }
 

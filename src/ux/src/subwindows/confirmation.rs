@@ -24,11 +24,7 @@ use crate::keys::constants::{ENTER, LEFT, RIGHT};
 use crate::window::cursor_place::UiFieldName;
 use crate::window::list_edits::UiListEdit;
 use crate::window::questions::UiQuestion;
-use crate::window::targets::UiTargetId;
-
-/// The target of Save As's box, and the first of the dialog's lines', past Help's.
-const BOX_TARGET: u32 = 8690;
-const FIRST_LINE_TARGET: u32 = 8700;
+use crate::window::targets::{UiTargetId, UiTargetRange};
 
 /// An answer to a dialog asking to confirm.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -150,7 +146,7 @@ impl UiConfirmation {
         let look = lines_look(&self.lines);
         let buttons = if self.text.is_some() { ok_cancel_buttons() } else { answer_buttons() };
         let text_box = self.text.clone().map(|text| UiTextBox {
-            target: UiTargetId(BOX_TARGET),
+            target: UiTargetId(UiTargetRange::TextBox.first()),
             text,
             area: self.area,
         });
@@ -176,7 +172,7 @@ impl UiConfirmation {
 
     /// Take a text typed into the box, where the target is the box's; whether it was.
     pub fn type_into(&mut self, target: UiTargetId, text: String) -> bool {
-        let is_box = target == UiTargetId(BOX_TARGET) && self.text.is_some();
+        let is_box = target == UiTargetId(UiTargetRange::TextBox.first()) && self.text.is_some();
         if is_box {
             self.text = Some(text);
         }
@@ -208,7 +204,7 @@ pub fn telling(title: &str, lines: &[&str]) -> UiSubwindowDescription {
 /// A dialog's lines, a row each.
 fn lines_look(lines: &[String]) -> UiPageDescription {
     let rows = lines.iter().map(|line| vec![line.clone()]).collect();
-    UiPageDescription::List(UiListDescription::of_rows(rows, FIRST_LINE_TARGET))
+    UiPageDescription::List(UiListDescription::of_rows(rows, UiTargetRange::DialogLines.first()))
 }
 
 #[cfg(test)]

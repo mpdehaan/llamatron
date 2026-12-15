@@ -17,10 +17,8 @@ use crate::keys::constants::{DOWN, ENTER, SPACE, UP};
 use crate::subwindows::confirmation::UiAnswer;
 use crate::subwindows::step_dialog::{drawing_dialog, UiDrawnCursor};
 use crate::window::input::UiGridCell;
-use crate::window::targets::UiTargetId;
+use crate::window::targets::{UiTargetId, UiTargetRange};
 
-/// The target of the dialog's drawing.
-const DRAWING_TARGET: u32 = 8681;
 /// The lines above the slots: the instrument's, a blank line and the headings'.
 const LINES_ABOVE_SLOTS: usize = 3;
 const COLUMN_GAP: &str = "  ";
@@ -69,7 +67,12 @@ impl UiKeyswitchDialog {
         let width = lines.iter().map(Text::cell_len).max().unwrap_or(0);
         let cursor =
             UiDrawnCursor { line: LINES_ABOVE_SLOTS + self.picker.cursor(), column: 0, width };
-        drawing_dialog(self.picker.title(), &lines, UiTargetId(DRAWING_TARGET), &cursor)
+        drawing_dialog(
+            self.picker.title(),
+            &lines,
+            UiTargetId(UiTargetRange::KeyswitchDrawing.first()),
+            &cursor,
+        )
     }
 
     /// A key: Up and Down move the cursor, Space flips its slot, a digit flips that slot; YES for ENTER.
@@ -90,7 +93,7 @@ impl UiKeyswitchDialog {
 
     /// A click on the dialog's drawing flips the slot clicked; whether it was on the dialog's drawing.
     pub fn click(&mut self, target: UiTargetId, cell: Option<UiGridCell>) -> bool {
-        if target != UiTargetId(DRAWING_TARGET) {
+        if target != UiTargetId(UiTargetRange::KeyswitchDrawing.first()) {
             return false;
         }
         let slot = cell.and_then(|cell| (cell.line as usize).checked_sub(LINES_ABOVE_SLOTS));

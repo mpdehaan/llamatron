@@ -14,15 +14,12 @@ use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::keys::constants::{LEFT, PAGEDOWN, PAGEUP, RIGHT};
 use crate::subwindows::keys_list::keys_list;
-use crate::window::targets::UiTargetId;
+use crate::window::targets::{UiTargetId, UiTargetRange};
 use crate::window::UiWindow;
 
 /// Help's tabs in their order, each with its title.
 const TABS: [(UiTabId, &str); 2] =
     [(UiTabId::KeyboardNavigation, MSG_WINDOW_HELP_KEYS), (UiTabId::About, MSG_WINDOW_HELP_ABOUT)];
-/// The first of the tabs' targets, and of the About tab's rows', past the keys list's.
-const FIRST_TAB_TARGET: u32 = 7900;
-const FIRST_ABOUT_TARGET: u32 = 8500;
 
 /// Help open: each tab's list, and the tab shown.
 #[derive(Clone, Debug, PartialEq)]
@@ -36,7 +33,7 @@ impl UiHelpDialog {
     /// Help over the window as it is, on a tab.
     pub fn of(window: &UiWindow, shown: UiTabId) -> UiHelpDialog {
         let rows = about_lines().into_iter().map(|line| vec![line]).collect();
-        let about = UiListDescription::of_rows(rows, FIRST_ABOUT_TARGET);
+        let about = UiListDescription::of_rows(rows, UiTargetRange::HelpAbout.first());
         UiHelpDialog { keys: keys_list(window), about, shown }
     }
 
@@ -47,14 +44,17 @@ impl UiHelpDialog {
             UiTabId::About => (self.about.clone(), self.keys.clone()),
             _ => (self.keys.clone(), self.about.clone()),
         };
-        let tabs = TABS.iter().zip(FIRST_TAB_TARGET..).map(|((id, title), target)| UiTabLabel {
-            target: UiTargetId(target),
-            id: *id,
-            title: (*title).to_string(),
-            is_chosen: *id == self.shown,
-            is_group_start: false,
-            is_on: None,
-        });
+        let tabs =
+            TABS.iter().zip(UiTargetRange::HelpTabs.first()..).map(|((id, title), target)| {
+                UiTabLabel {
+                    target: UiTargetId(target),
+                    id: *id,
+                    title: (*title).to_string(),
+                    is_chosen: *id == self.shown,
+                    is_group_start: false,
+                    is_on: None,
+                }
+            });
         let dialog = UiSubwindowDescription::dialog(
             ActionTitle::HELP,
             UiPageDescription::List(list),
@@ -80,7 +80,10 @@ impl UiHelpDialog {
 
     /// Show the tab a target stands for; false where it stands for none.
     pub fn click(&mut self, target: UiTargetId) -> bool {
-        let at = target.0.checked_sub(FIRST_TAB_TARGET).and_then(|at| usize::try_from(at).ok());
+        let at = target
+            .0
+            .checked_sub(UiTargetRange::HelpTabs.first())
+            .and_then(|at| usize::try_from(at).ok());
         let tab = at.and_then(|at| TABS.get(at));
         if let Some((id, _)) = tab {
             self.shown = *id;

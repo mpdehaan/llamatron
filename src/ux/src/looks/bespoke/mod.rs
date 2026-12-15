@@ -17,7 +17,7 @@ use llamatron_session::drawing::text::Text;
 use llamatron_session::drawing::{Styles, SPACE};
 use llamatron_strings::text::marks::MSG_BLOCKED_CELL;
 
-use crate::description::details::{UiDetailsDescription, UiPageStripe, UiTabBoxMeasure};
+use crate::description::details::{UiDetailsDescription, UiPageStripe};
 use crate::description::grid::{UiCharacterGrid, UiGridMark, UiGridSpan};
 use crate::description::sidebar::UiModeId;
 use crate::looks::generator_page::GENERATOR_PAGE;
@@ -90,22 +90,7 @@ pub fn character_grid(lines: &[Text]) -> UiCharacterGrid {
 
 /// A page of a stripe and a drawing alone.
 pub fn drawn_page(stripe: UiPageStripe, grid: UiCharacterGrid) -> UiDetailsDescription {
-    UiDetailsDescription {
-        stripe,
-        list: None,
-        grid: Some(grid),
-        sections: Vec::new(),
-        closing: None,
-        sides: Vec::new(),
-        tabs: Vec::new(),
-        tab_box: UiTabBoxMeasure { rows: 0 },
-        groups: Vec::new(),
-        cursor: None,
-        buttons: Vec::new(),
-        button_cursor: None,
-        table: None,
-        legend: Vec::new(),
-    }
+    UiDetailsDescription { grid: Some(grid), ..UiDetailsDescription::new(stripe) }
 }
 
 #[cfg(test)]

@@ -18,10 +18,7 @@ use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
 use crate::keys::constants::{DOWN, UP};
 use crate::window::cursor_place::UiFieldName;
 use crate::window::questions::UiQuestion;
-use crate::window::targets::UiTargetId;
-
-/// The first of a picker's rows' targets, past the sidebar's.
-const PICKER_FIRST_ROW: u32 = 21000;
+use crate::window::targets::{UiTargetId, UiTargetRange};
 
 /// What a picker chooses.
 #[derive(Clone, Debug, PartialEq)]
@@ -119,7 +116,8 @@ impl UiPicker {
 
     /// The subwindow the picker shows: the list of its choices, under the thing it opened from or in its dialog.
     pub fn subwindow(&self) -> UiSubwindowDescription {
-        let mut list = UiListDescription::of_rows(self.rows.clone(), PICKER_FIRST_ROW);
+        let mut list =
+            UiListDescription::of_rows(self.rows.clone(), UiTargetRange::PickerRows.first());
         list.cursor = list.row_target(self.cursor);
         list.chosen = self.current.and_then(|current| list.row_target(current));
         match &self.frame {
@@ -145,7 +143,7 @@ impl UiPicker {
 
     /// The row a target of the picker's list stands for.
     pub fn row_of(&self, target: UiTargetId) -> Option<usize> {
-        let row = usize::try_from(target.0.checked_sub(PICKER_FIRST_ROW)?).ok()?;
+        let row = usize::try_from(target.0.checked_sub(UiTargetRange::PickerRows.first())?).ok()?;
         (row < self.rows.len()).then_some(row)
     }
 }

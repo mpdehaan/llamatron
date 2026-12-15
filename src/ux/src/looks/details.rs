@@ -26,7 +26,7 @@ use crate::description::details::{
 };
 use crate::description::list::UiListHeading;
 use crate::looks::tab_ids::tab_id;
-use crate::window::targets::UiTargetId;
+use crate::window::targets::{UiTargetId, UiTargetRange};
 
 /// The cells a switch's square takes, a character and a half wide on the glass (`--toggle-size`), in whole cells.
 const TOGGLE_CELLS: u32 = 2;
@@ -60,16 +60,26 @@ impl UiHeadFields {
     }
 }
 
-/// The next place number the page gives out.
+/// How many place numbers the page has given out, from the first of its range.
 #[derive(Default)]
 struct UiDetailsNumbers {
-    target: u32,
+    given: u32,
 }
 
 impl UiDetailsNumbers {
     fn target(&mut self) -> UiTargetId {
-        self.target += 1;
-        UiTargetId(self.target)
+        let target = UiTargetId(UiTargetRange::Page.first() + self.given);
+        self.given += 1;
+        target
+    }
+
+    /// A tab's or a side's label, of a kind the window draws, its target the next number, neither chosen nor starting a
+    /// group; none for a tab of another kind, which still takes its number.
+    fn tab_label(&mut self, title: &str, color: UiPageColor) -> Option<UiTabLabel> {
+        let target = self.target();
+        let id = tab_id(title, color)?;
+        let title = title.to_string();
+        Some(UiTabLabel { target, id, title, is_chosen: false, is_group_start: false, is_on: None })
     }
 }
 
@@ -178,20 +188,12 @@ fn describe_on_side<T: SettingRows + ?Sized>(
     let rows = groups_lines(&groups).max(tallest);
     let cursor = tabs.iter().find(|tab| tab.is_chosen).map(|tab| tab.target);
     UiDetailsDescription {
-        stripe: page.stripe.clone(),
-        list: None,
-        grid: None,
-        sections: Vec::new(),
-        closing: None,
         sides: sides.unwrap_or_default(),
         tabs,
         tab_box: UiTabBoxMeasure { rows },
         groups,
         cursor,
-        buttons: Vec::new(),
-        button_cursor: None,
-        table: None,
-        legend: Vec::new(),
+        ..UiDetailsDescription::new(page.stripe.clone())
     }
 }
 
@@ -202,14 +204,8 @@ fn side_labels(
     numbers: &mut UiDetailsNumbers,
 ) -> Vec<UiTabLabel> {
     let label = |(place, title): (usize, &&'static str)| {
-        Some(UiTabLabel {
-            target: numbers.target(),
-            id: tab_id(title, color)?,
-            title: title.to_string(),
-            is_chosen: place == sides.chosen,
-            is_group_start: place == 0,
-            is_on: None,
-        })
+        let label = numbers.tab_label(title, color)?;
+        Some(UiTabLabel { is_chosen: place == sides.chosen, is_group_start: place == 0, ..label })
     };
     sides.titles.iter().enumerate().filter_map(label).collect()
 }
@@ -220,14 +216,8 @@ fn tab_labels<T: ?Sized>(
     numbers: &mut UiDetailsNumbers,
 ) -> Vec<UiTabLabel> {
     let label = |(place, tab): (usize, &SettingsTab)| {
-        Some(UiTabLabel {
-            target: numbers.target(),
-            id: tab_id(tab.label, page.stripe.color)?,
-            title: tab.label.to_string(),
-            is_chosen: place == page.chosen,
-            is_group_start: place == 0,
-            is_on: None,
-        })
+        let label = numbers.tab_label(tab.label, page.stripe.color)?;
+        Some(UiTabLabel { is_chosen: place == page.chosen, is_group_start: place == 0, ..label })
     };
     page.tabs.iter().enumerate().filter_map(label).collect()
 }
@@ -235,24 +225,20 @@ fn tab_labels<T: ?Sized>(
 /// The fields above a tab's columns: the current song's choice where the page offers it, then the page's name, typed in a
 /// field of its own.
 fn head_group(head: &UiHeadFields, numbers: &mut UiDetailsNumbers) -> UiColumnGroupDescription {
-    let songs = head.songs.as_ref().map(|choices| UiFieldDescription {
-        target: numbers.target(),
-        label: labels::MSG_SONG_TAB.to_string(),
-        value_text: head.name.clone(),
-        control: UiFieldControl::Choice { choices: Some(choices.clone()) },
-        source_text: None,
-        is_locked: false,
-        edit: Some(UiFieldEdit::CurrentSong),
+    let songs = head.songs.as_ref().map(|choices| {
+        let control = UiFieldControl::Choice { choices: Some(choices.clone()) };
+        let label = labels::MSG_SONG_TAB.to_string();
+        UiFieldDescription::edited(numbers.target(), label, control, UiFieldEdit::CurrentSong)
+            .with_value(head.name.clone())
     });
-    let name = UiFieldDescription {
-        target: numbers.target(),
-        label: labels::MSG_NAME_LABEL.to_string(),
-        value_text: head.name.clone(),
-        control: UiFieldControl::Typed,
-        source_text: None,
-        is_locked: false,
-        edit: Some(UiFieldEdit::Name),
-    };
+    let label = labels::MSG_NAME_LABEL.to_string();
+    let name = UiFieldDescription::edited(
+        numbers.target(),
+        label,
+        UiFieldControl::Typed,
+        UiFieldEdit::Name,
+    )
+    .with_value(head.name.clone());
     let fields = songs.into_iter().chain(std::iter::once(name)).collect();
     UiColumnGroupDescription { columns: vec![column_of(None, fields)] }
 }
@@ -314,27 +300,15 @@ fn switches_of(
         row.choices.iter().flatten().filter(|choice| !row.unavailable.contains(&choice.value));
     let switch = |choice: &LabeledChoice| {
         let name = choice.value.choice_text().unwrap_or_default();
-        UiFieldDescription {
-            target: numbers.target(),
-            label: choice.label.clone(),
-            value_text: String::new(),
-            control: UiFieldControl::Toggle { is_on: held.contains(&name) },
-            source_text: None,
-            is_locked: false,
-            edit: Some(UiFieldEdit::Switch { rows: rows.clone(), setting, name }),
-        }
+        let control = UiFieldControl::Toggle { is_on: held.contains(&name) };
+        let edit = UiFieldEdit::Switch { rows: rows.clone(), setting, name };
+        UiFieldDescription::edited(numbers.target(), choice.label.clone(), control, edit)
     };
     let switches: Vec<UiFieldDescription> = offered.map(switch).collect();
     match &row.unset_text {
-        Some(text) if switches.is_empty() => vec![UiFieldDescription {
-            target: numbers.target(),
-            label: text.clone(),
-            value_text: String::new(),
-            control: UiFieldControl::Fixed,
-            source_text: None,
-            is_locked: false,
-            edit: None,
-        }],
+        Some(text) if switches.is_empty() => {
+            vec![UiFieldDescription::fixed(numbers.target(), text.clone(), String::new())]
+        }
         _ => switches,
     }
 }
@@ -597,14 +571,9 @@ pub fn describe_shown_page(page: UiShownPage, document: &Document) -> UiDetailsD
     let color = page.stripe.color;
     let sides = page.sides.as_ref().map(|sides| side_labels(sides, color, &mut numbers));
     let label = |(place, tab): (usize, &UiShownTab)| {
-        Some(UiTabLabel {
-            target: numbers.target(),
-            id: tab_id(&tab.title, color)?,
-            title: tab.title.clone(),
-            is_chosen: place == page.chosen,
-            is_group_start: place == 0 || tab.is_group_start,
-            is_on: None,
-        })
+        let label = numbers.tab_label(&tab.title, color)?;
+        let is_group_start = place == 0 || tab.is_group_start;
+        Some(UiTabLabel { is_chosen: place == page.chosen, is_group_start, ..label })
     };
     let tabs: Vec<UiTabLabel> = page.tabs.iter().enumerate().filter_map(label).collect();
     let groups = shown_groups(&page, document, &mut numbers);
@@ -613,20 +582,13 @@ pub fn describe_shown_page(page: UiShownPage, document: &Document) -> UiDetailsD
     let rows = (groups_lines(&groups) + table_lines).max(page.tab_lines);
     let cursor = tabs.iter().find(|tab| tab.is_chosen).map(|tab| tab.target);
     UiDetailsDescription {
-        stripe: page.stripe,
-        list: None,
-        grid: None,
-        sections: Vec::new(),
-        closing: None,
         sides: sides.unwrap_or_default(),
         tabs,
         tab_box: UiTabBoxMeasure { rows },
         groups,
         cursor,
-        buttons: Vec::new(),
-        button_cursor: None,
         table,
-        legend: Vec::new(),
+        ..UiDetailsDescription::new(page.stripe)
     }
 }
 
@@ -700,23 +662,13 @@ fn shown_field(
             label: label.clone(),
             ..field_of(facts, document, numbers.target(), edit.clone())
         },
-        UiShownRow::Fixed { label, text } => UiFieldDescription {
-            target: numbers.target(),
-            label: label.clone(),
-            value_text: text.clone(),
-            control: UiFieldControl::Fixed,
-            source_text: None,
-            is_locked: false,
-            edit: None,
-        },
-        UiShownRow::Named { label, text, edit } => UiFieldDescription {
-            target: numbers.target(),
-            label: label.clone(),
-            value_text: text.clone(),
-            control: UiFieldControl::Typed,
-            source_text: None,
-            is_locked: false,
-            edit: Some(edit.clone()),
-        },
+        UiShownRow::Fixed { label, text } => {
+            UiFieldDescription::fixed(numbers.target(), label.clone(), text.clone())
+        }
+        UiShownRow::Named { label, text, edit } => {
+            let control = UiFieldControl::Typed;
+            UiFieldDescription::edited(numbers.target(), label.clone(), control, edit.clone())
+                .with_value(text.clone())
+        }
     }
 }

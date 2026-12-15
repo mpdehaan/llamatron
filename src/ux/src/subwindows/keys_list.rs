@@ -14,10 +14,9 @@ use crate::actions::{screens_keys, taking_keys, UiActionOwner, UiActionScope, Ui
 use crate::description::list::UiListDescription;
 use crate::keys::chords::UiKeyChord;
 use crate::window::page_address::UiPageAddress;
+use crate::window::targets::UiTargetRange;
 use crate::window::UiWindow;
 
-/// The first of the keys list's targets, past every page's.
-const FIRST_TARGET: u32 = 7000;
 /// The keys whose act depends on the screen, wherever their action is declared.
 const SCREENS_KEYS: [UiKeyChord; 3] = [UiKeyChord::ESCAPE, UiKeyChord::SPACE, UiKeyChord::ENTER];
 /// The columns THIS SCREEN's keys stand in.
@@ -60,7 +59,7 @@ pub fn keys_list(window: &UiWindow) -> UiListDescription {
         let at = |column: &Vec<UiKeyCells>| column.get(line).cloned().unwrap_or_default();
         columns.iter().flat_map(at).collect()
     });
-    let mut list = UiListDescription::of_rows(rows.collect(), FIRST_TARGET);
+    let mut list = UiListDescription::of_rows(rows.collect(), UiTargetRange::KeysList.first());
     for (at, title) in headings().into_iter().enumerate() {
         let width = u32::try_from(title.chars().count()).unwrap_or(u32::MAX);
         let keys = list.headings.get(at).map_or(0, |heading| heading.cells);

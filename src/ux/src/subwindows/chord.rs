@@ -21,10 +21,8 @@ use crate::keys::constants::{DOWN, ENTER, LEFT, RIGHT, SPACE as SPACE_KEY, TAB, 
 use crate::subwindows::confirmation::UiAnswer;
 use crate::subwindows::step_dialog::{drawing_dialog, UiDrawnCursor};
 use crate::window::input::UiGridCell;
-use crate::window::targets::UiTargetId;
+use crate::window::targets::{UiTargetId, UiTargetRange};
 
-/// The target of the dialog's drawing.
-const DRAWING_TARGET: u32 = 8680;
 /// How far the fly-out stands right of the lists, as the text UI places it.
 const FLYOUT_SHIFT: usize = 2;
 /// The fly-out's box sides, and the cells inside its box before its text.
@@ -69,7 +67,7 @@ impl UiChordDialog {
         if let Some(flyout) = self.picker.flyout_lines() {
             lay_flyout_over(&mut lines, &flyout, self.picker.width());
         }
-        let target = UiTargetId(DRAWING_TARGET);
+        let target = UiTargetId(UiTargetRange::ChordDrawing.first());
         drawing_dialog(self.picker.title(), &lines, target, &self.cursor())
     }
 
@@ -117,7 +115,7 @@ impl UiChordDialog {
         target: UiTargetId,
         cell: Option<UiGridCell>,
     ) -> bool {
-        if target != UiTargetId(DRAWING_TARGET) {
+        if target != UiTargetId(UiTargetRange::ChordDrawing.first()) {
             return false;
         }
         let Some(cell) = cell else { return true };

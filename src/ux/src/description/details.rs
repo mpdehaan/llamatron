@@ -62,6 +62,26 @@ pub struct UiPageSection {
 }
 
 impl UiDetailsDescription {
+    /// A page of a stripe alone, everything under it empty.
+    pub fn new(stripe: UiPageStripe) -> UiDetailsDescription {
+        UiDetailsDescription {
+            stripe,
+            list: None,
+            grid: None,
+            sections: Vec::new(),
+            closing: None,
+            sides: Vec::new(),
+            tabs: Vec::new(),
+            tab_box: UiTabBoxMeasure { rows: 0 },
+            groups: Vec::new(),
+            cursor: None,
+            buttons: Vec::new(),
+            button_cursor: None,
+            table: None,
+            legend: Vec::new(),
+        }
+    }
+
     /// Every target with the place it stands for: the sides and tabs, the list's rows, the sections, then the fields,
     /// group by group and column by column, and last the drawing that holds its own cursor.
     pub fn places(&self) -> Vec<(UiTargetId, UiCursorPlace)> {
@@ -268,6 +288,40 @@ pub struct UiFieldDescription {
     pub is_locked: bool,
     #[serde(skip)]
     pub edit: Option<UiFieldEdit>,
+}
+
+impl UiFieldDescription {
+    /// A field that only shows its text, changing nothing.
+    pub fn fixed(target: UiTargetId, label: String, value_text: String) -> UiFieldDescription {
+        UiFieldDescription {
+            target,
+            label,
+            value_text,
+            control: UiFieldControl::Fixed,
+            source_text: None,
+            is_locked: false,
+            edit: None,
+        }
+    }
+
+    /// A field changed by its control, making its edit, its value shown empty.
+    pub fn edited(
+        target: UiTargetId,
+        label: String,
+        control: UiFieldControl,
+        edit: UiFieldEdit,
+    ) -> UiFieldDescription {
+        UiFieldDescription {
+            control,
+            edit: Some(edit),
+            ..UiFieldDescription::fixed(target, label, String::new())
+        }
+    }
+
+    /// The field, showing a value.
+    pub fn with_value(self, value_text: String) -> UiFieldDescription {
+        UiFieldDescription { value_text, ..self }
+    }
 }
 
 /// How a field is changed, one variant a kind of control.

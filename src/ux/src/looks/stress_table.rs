@@ -5,15 +5,13 @@
 //! on any key.
 
 use crate::description::list::{UiListCell, UiListDescription, UiListHeading, UiListRow};
-use crate::window::targets::UiTargetId;
+use crate::window::targets::{UiTargetId, UiTargetRange};
 
 /// The stress table: 1,300 cells.
 const STRESS_ROWS: u32 = 50;
 const STRESS_COLUMNS: u32 = 26;
 /// The stress table's columns are headed by letters, from this one on.
 const STRESS_FIRST_COLUMN: char = 'A';
-/// The first of the stress table's targets.
-const STRESS_FIRST_TARGET: u32 = 5000;
 /// Each cell shows a number of three digits, counting on as the window is described again.
 const STRESS_VALUES: u32 = 1000;
 const STRESS_CELL_CELLS: u32 = 3;
@@ -26,7 +24,7 @@ pub fn describe_stress_table(revision: u64) -> UiListDescription {
         letters.map(|letter| UiListHeading { title: letter.to_string(), cells: STRESS_CELL_CELLS });
     let count = u32::try_from(revision % u64::from(STRESS_VALUES)).unwrap_or_default();
     let rows = (0..STRESS_ROWS).map(|row| UiListRow {
-        target: UiTargetId(STRESS_FIRST_TARGET + row),
+        target: UiTargetId(UiTargetRange::StressTable.first() + row),
         cells: (0..STRESS_COLUMNS).map(|column| cell(row, column, count)).collect(),
         light: None,
         is_new_item: false,

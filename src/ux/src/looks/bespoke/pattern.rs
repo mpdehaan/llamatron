@@ -184,15 +184,11 @@ fn describe(document: &Document, name: &str, visit: &UiPageVisit) -> Option<UiDe
 
 /// The pattern's count of steps, a field under its name that Size changes.
 fn add_size(described: &mut UiDetailsDescription, page: &PatternPage<'_>, last: UiTargetId) {
-    let field = UiFieldDescription {
-        target: UiTargetId(last.0 + 1),
-        label: ActionTitle::SIZE.to_string(),
-        value_text: page.step_count().to_string(),
-        control: UiFieldControl::Prompted,
-        source_text: None,
-        is_locked: false,
-        edit: Some(UiFieldEdit::Size),
-    };
+    let label = ActionTitle::SIZE.to_string();
+    let target = UiTargetId(last.0 + 1);
+    let field =
+        UiFieldDescription::edited(target, label, UiFieldControl::Prompted, UiFieldEdit::Size)
+            .with_value(page.step_count().to_string());
     if let Some(column) = described.groups.first_mut().and_then(|group| group.columns.first_mut()) {
         column.fields.push(field);
     }
