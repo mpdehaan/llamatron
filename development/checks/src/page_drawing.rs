@@ -1,13 +1,13 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The check of how pages draw (CLAUDE.md, "Drawing"): a page says what to show and the shared widgets how,
-//! so no page counts a text's characters (a width is in terminal
-//! cells, by the one cell-width function), pads or aligns text with a format's width, or writes a box character of
-//! its own; and no page or dialog builds a setting's field itself, by a field's own constructor or a gauge's helper,
-//! since the shared field builder draws every setting from its declaration. It reads the pages of
-//! `src/tracker/src/pages/` and the dialogs of `src/tracker/src/dialogs/` by their syntax trees, and the widgets of
-//! `src/tracker/src/fields/` for character counts alone, since padding text and drawing boxes are a widget's own work.
+//! The check of how pages draw (.claude/rules/TRACKER.md, "Drawing and widgets"): a page says what to show and the
+//! shared widgets how, so no page counts a text's characters (a width is in terminal cells, by the one cell-width
+//! function), pads or aligns text with a format's width, or writes a box character of its own; and no page or dialog
+//! builds a setting's field itself, by a field's own constructor or a gauge's helper, since the shared field builder
+//! draws every setting from its declaration. It reads the pages of `src/tracker/src/pages/` and the dialogs of
+//! `src/tracker/src/dialogs/` by their syntax trees, and the widgets of `src/tracker/src/fields/` for character counts
+//! alone, since padding text and drawing boxes are a widget's own work.
 //!
 //! Run with no arguments, it reads every page, dialog and widget, and reports each page it lists as still building
 //! fields itself that no longer does; with files named, each of them as a page, or, after `--widgets`, as a widget. It

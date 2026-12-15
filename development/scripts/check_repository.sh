@@ -5,9 +5,9 @@
 
 # What it does: check what the repository's files promise, in a few seconds, as the commit check's first step:
 #
-# - every tracked Rust, Python and shell file starts with llamatron's license header, below a #! line where it has one
-#   (CLAUDE.md, L2); every shell script starts with #!/bin/sh and is named with underscores; and no folder
-#   whose name starts with a dot is tracked but .claude/ (CLAUDE.md, FS1, FS2).
+# - every tracked Rust, Python and shell file starts with llamatron's license header, below a #! line where it has one;
+#   every shell script starts with #!/bin/sh and is named with underscores; and no folder whose name starts with a dot
+#   is tracked but .claude/.
 # - no crate of the program names a development tool's crate, so that nothing of a tool is built into llamatron.
 # - every path a document names in backticks exists, so that a rename carries its documents with it; every chapter in
 #   docs/ is linked from a row of the guide's tables; and every user script says what it does and has its section in
@@ -66,8 +66,8 @@ done
         done
 done >> "$problems"
 # Every folder a rule, note or developer document names in backticks is named from the top folder, not in a short form
-# that is a folder somewhere below it (CLAUDE.md, RW10). A crate's tests/ folder and a tables/ folder are meant for
-# every such folder, and stand alone.
+# that is a folder somewhere below it (CLAUDE.md, "Hard limits"). A crate's tests/ folder and a tables/ folder are meant
+# for every such folder, and stand alone.
 generic_folders='tests tables'
 folders=$(git ls-files | sed -n 's#/[^/]*$##p' | sort -u)
 {

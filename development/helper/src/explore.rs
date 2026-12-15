@@ -134,8 +134,8 @@ pub(super) fn explore(set: Option<&str>) -> ExitCode {
     for found in &inert {
         println!("{found}");
     }
-    // A layout problem or a key that does nothing fails the walk as a panic does (CLAUDE.md, "Layout
-    // checks").
+    // A layout problem or a key that does nothing fails the walk as a panic does (.claude/core/TESTING.md,
+    // "Writing a test").
     if panics.is_empty() && layout_problems == 0 && inert.is_empty() {
         ExitCode::SUCCESS
     } else {

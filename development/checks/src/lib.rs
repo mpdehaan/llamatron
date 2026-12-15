@@ -158,7 +158,7 @@ pub(crate) fn added_lines() -> BTreeMap<String, Option<BTreeSet<usize>>> {
 }
 
 /// The added lines that change what a function is, by file: those of every hunk but the ones that only rename or
-/// move a line break, which leave a function as it was (CLAUDE.md, S2).
+/// move a line break, which leave a function as it was (.claude/core/CODE.md, "The code").
 pub(crate) fn touched_lines() -> BTreeMap<String, Option<BTreeSet<usize>>> {
     let hunks = diff_hunks();
     let changing = hunks
@@ -201,7 +201,7 @@ pub(crate) fn is_test_file(path: &str) -> bool {
 }
 
 /// The crates the tests share with the development tools, such as the screen reader: the tests' own code, whose items
-/// the tests' use keeps in use (CLAUDE.md, BLD4), although they are not files of tests.
+/// the tests' use keeps in use, although they are not files of tests.
 const SHARED_TEST_HELPERS: [&str; 1] = ["/screen_reader/"];
 
 /// Whether a file belongs to a crate the tests share with the development tools.

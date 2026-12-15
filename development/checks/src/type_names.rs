@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The check that no two types of the workspace share a name (CLAUDE.md, "Names"): every struct, enum and trait of
-//! `src/` and `development/`, at any depth and in test code too, is named once. Type aliases and unions are not
-//! counted. Every type of the window's crates under `src/ux/`, its aliases included, starts with `Ui`.
+//! The check that no two types of the workspace share a name (.claude/core/CODE.md, "Names"): every struct, enum and
+//! trait of `src/` and `development/`, at any depth and in test code too, is named once. Type aliases and unions are
+//! not counted. Every type of the window's crates under `src/ux/`, its aliases included, starts with `Ui`.
 //!
 //! Run with no arguments, it reads every Rust file of the workspace; with files named, each of them. It prints each
 //! declaration of a name declared more than once, and fails where it prints any.

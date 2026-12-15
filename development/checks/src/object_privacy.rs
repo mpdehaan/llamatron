@@ -1,10 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The check that an object's settings are reached only through their declarations (CLAUDE.md, "Objects"), in every
-//! crate of `src/`: no object with settings offers a getter or setter of its own whose whole body reads or stores one
-//! setting, and no code outside the settings library reaches a setting by its word in the file, through the store's
-//! value under a word, a change of a value in place, or a declaration's word.
+//! The check that an object's settings are reached only through their declarations (.claude/core/CODE.md, "Structure
+//! and objects"), in every crate of `src/`: no object with settings offers a getter or setter of its own whose whole
+//! body reads or stores one setting, and no code outside the settings library reaches a setting by its word in the
+//! file, through the store's value under a word, a change of a value in place, or a declaration's word.
 //!
 //! Run with no arguments, it reads every Rust file of `src/` but the tests; with files named, each of them. It prints
 //! each place it finds, and fails where it prints any.

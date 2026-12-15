@@ -71,7 +71,7 @@ if [ "$(uname -s)" = 'Darwin' ] && [ "$(sysctl -n hw.optional.arm64 2>/dev/null 
     fi
 fi
 # The development tools are built with llamatron, so that nothing they read, measure or show comes from a build older
-# than the code (CLAUDE.md, CHK4).
+# than the code.
 mkdir -p src/target/release
 touch src/target/release/build_started
 cargo build --release --manifest-path src/Cargo.toml -p llamatron-tracker -p llamatron-helper -p llamatron-checks

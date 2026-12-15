@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The check of a crate's prelude (CLAUDE.md, RU12): a crate's `prelude.rs` holds only names that more than
+//! The check of a crate's prelude: a crate's `prelude.rs` holds only names that more than
 //! a quarter of the crate's files use, and a file that takes a prelude name takes it from the prelude, never by the
 //! name's own path, so that the prelude stays the few names nearly every file needs and each is found in one place.
 
@@ -132,7 +132,7 @@ fn breaks_of_prelude(prelude: &str, files: &[String]) -> Vec<(String, usize, &'s
     found
 }
 
-/// Each place a crate's prelude breaks RU12, among the files read, by file and line.
+/// Each place a crate's prelude is broken, among the files read, by file and line.
 pub fn prelude_breaks(files: &[String]) -> Vec<(String, usize, &'static str)> {
     let preludes = files.iter().filter(|path| path.ends_with(PRELUDE_FILE));
     preludes

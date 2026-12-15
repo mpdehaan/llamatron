@@ -1,10 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The check that every declared setting is listed by an object (CLAUDE.md, "Objects"): each static declaring a
-//! setting, a ramp's settings or a shape's is named by code of its own crate that builds an object's entries or layout,
-//! directly or through a constant or static that code names, since a setting no object lists is one nothing reads or
-//! writes. An optional setting, which plays nothing of its own when left out, names no default.
+//! The check that every declared setting is listed by an object (.claude/core/CODE.md, "Structure and objects"): each
+//! static declaring a setting, a ramp's settings or a shape's is named by code of its own crate that builds an object's
+//! entries or layout, directly or through a constant or static that code names, since a setting no object lists is one
+//! nothing reads or writes. An optional setting, which plays nothing of its own when left out, names no default.
 //!
 //! Run with no arguments, it reads every Rust file of `src/` but the tests, each crate on its own; with files named,
 //! those files together, as one crate. It prints each declaration it finds unlisted or optional with a default, and

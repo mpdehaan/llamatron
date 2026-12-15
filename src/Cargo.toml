@@ -55,7 +55,7 @@ opt-level = 3
 [profile.dev.package.rustfft]
 opt-level = 3
 
-# The lints the commit check holds (.claude/rules/STYLE.md and RUST.md); its
+# The lints the commit check holds (.claude/core/CODE.md, "The code"); its
 # `-D warnings` makes each `warn` a failure. Thresholds are in clippy.toml.
 [workspace.lints.rust]
 # unsafe only at the edges where the backend calls the system or the capturer library it loads (CLAUDE.md),

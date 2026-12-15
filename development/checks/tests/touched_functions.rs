@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The check of touched functions reports exactly the functions of a sample of Rust that break S4's and S8's numbers:
+//! The check of touched functions reports exactly the functions of a sample of Rust that break the shape rules' numbers:
 //! the sample, `data/touched_functions_sample.rs`, marks the first line of each with the comment `flagged`.
 
 use llamatron_checks::touched_functions::run;

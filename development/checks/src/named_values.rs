@@ -1,21 +1,21 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The check of named values' reader of Rust (CLAUDE.md, "Every value with a meaning is named"): each file
-//! named on the command line is parsed into its syntax tree, and every literal typed in place is printed, one a line,
-//! as `path:line: literal`. A number other than 0 and 1, and a text that is a name (lowercase words joined by
-//! underscores, such as `osc2_pitch`), and a single character that is no punctuation, are typed in place unless they
-//! are a 2 or a half that multiplies or divides, or stand where a value is
-//! given its name: a number or a character inside a constant or a static, as the whole value of a `let` (a plain value,
-//! or a tuple or list of them), or in an attribute. A repeated value's length is read even where a `let` names the
-//! value, such as the 3 of `[0; 3]`, since the name does not say what the length counts. A name is given its name only where constants are given, a crate's `constants/` folder or an owner's
-//! `constants.rs`, so a constant elsewhere that retypes one is reported; a text constant (`MSG_`) holds a text a person
-//! reads, never a name, and is passed over.
-//! A macro's tokens are read as the expressions they hold. Its format is a text a person may see or a name the program
-//! makes, and is reported where it holds a word, which belongs in a template of the strings crate or a constants folder;
-//! a test's, a panic's and the comparer's formats are passed over, since no person sees them in the program. A text
-//! passed to a function or a method that holds a space or a capital, a sentence or a format's name, is reported too,
-//! outside the tests and the comparer, but for an `expect`'s, which is a bug's report.
+//! The check of named values' reader of Rust (.claude/core/CODE.md, "Values and texts"): each file named on the command
+//! line is parsed into its syntax tree, and every literal typed in place is printed, one a line, as `path:line:
+//! literal`. A number other than 0 and 1, and a text that is a name (lowercase words joined by underscores, such as
+//! `osc2_pitch`), and a single character that is no punctuation, are typed in place unless they are a 2 or a half that
+//! multiplies or divides, or stand where a value is given its name: a number or a character inside a constant or a
+//! static, as the whole value of a `let` (a plain value, or a tuple or list of them), or in an attribute. A repeated
+//! value's length is read even where a `let` names the value, such as the 3 of `[0; 3]`, since the name does not say
+//! what the length counts. A name is given its name only where constants are given, a crate's `constants/` folder or an
+//! owner's `constants.rs`, so a constant elsewhere that retypes one is reported; a text constant (`MSG_`) holds a text
+//! a person reads, never a name, and is passed over. A macro's tokens are read as the expressions they hold. Its format
+//! is a text a person may see or a name the program makes, and is reported where it holds a word, which belongs in a
+//! template of the strings crate or a constants folder; a test's, a panic's and the comparer's formats are passed over,
+//! since no person sees them in the program. A text passed to a function or a method that holds a space or a capital, a
+//! sentence or a format's name, is reported too, outside the tests and the comparer, but for an `expect`'s, which is a
+//! bug's report.
 //!
 //! Run with no arguments, it reads the lines of `src/` the working tree adds to the last commit, and every line of a
 //! file git does not track yet, so that nothing new breaks the rule while older lines are cleaned; with `--everything`
@@ -78,7 +78,8 @@ const COUNTED: &str = "lines type a value in place";
 /// are defined or shown text lives, never read.
 const EVERYTHING: &str = "--everything";
 
-/// A folder of constants, a crate's or an owner's, and an owner's own file of constants (CLAUDE.md, S14).
+/// A folder of constants, a crate's or an owner's, and an owner's own file of constants (.claude/core/CODE.md, "Values
+/// and texts").
 const CONSTANTS_FOLDER: &str = "/constants/";
 const CONSTANTS_FILE: &str = "/constants.rs";
 const DEFINING_PLACES: [&str; 12] = [

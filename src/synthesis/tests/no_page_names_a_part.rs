@@ -1,11 +1,11 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! No page of the tracker names a part's type (CLAUDE.md, S21): a type a part's registry holds is named in the tracker
-//! only in its tables of ready-made sounds, so that no page decides by a part's name. Parts may name each other. A type
-//! is named by the constant its description names it with, or by any constant of the synthesis crate's word files
-//! holding its name that is no setting's key, as Drive is both a setting and an effect. Tests are left out: a test
-//! names the types it plays.
+//! No page of the tracker names a part's type (.claude/core/CODE.md, "Structure and objects"): a type a part's registry
+//! holds is named in the tracker only in its tables of ready-made sounds, so that no page decides by a part's name.
+//! Parts may name each other. A type is named by the constant its description names it with, or by any constant of the
+//! synthesis crate's word files holding its name that is no setting's key, as Drive is both a setting and an effect.
+//! Tests are left out: a test names the types it plays.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
