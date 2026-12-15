@@ -321,6 +321,9 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    1714's scene_notes and 1708's PlayableSong steps with N4 (playback and exporters); 1704 and 1707 (closed sets as
    one table: chord kinds, GuitarStroke, every ClosedSet, statement operators) and 1714's row kinds with N5; 1708's
    drums formula, 1703 (cognitive complexity limits) and 1706 (the quality target) with N12.
+   Last of N12, when all the refactoring is done (the user): every rule file (CLAUDE.md, .claude/core/, .claude/rules/,
+   the glossary, the lane skill) loses its "coming", "today", "until N…", "set aside until", pending and gap notes for
+   what is now present, each rule then stating only how things are.
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".
