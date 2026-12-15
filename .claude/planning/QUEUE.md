@@ -140,6 +140,12 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    the text UI's move first, then N1 to N12, taking A for 1637 to 1641; the cases built end to end first are still
    built first and checked by the work lane, but not brought to the user; questions still come when something is
    unclear, and each landing is reported as usual.
+   Run 14 landed S0 (the test levels, gap 1582) and part of S1 (A4, A12, A14, part of A10, shown_pattern()).
+   Coordinator's decisions 1681 to 1683: the rest of S1 is superseded by the design (A2, A3, A10's trait and stored
+   target table, A6's per-kind enum are replaced by the session's Modal, PromptState and Navigation in N3 and N6);
+   A5 is built in N3; 1599's moves and four stale note citations (ENVELOPES.md, SYNTH_SAFETY.md, "LS2/LS4 in UX.md")
+   go to N12 with a fresh dead-code run. Still to do: .claude/reference/COMMANDS.md lines for land.sh, test_scope.sh
+   and `make -f Makefile.dev land`, and check_before_commit.sh's and commit.sh's two levels (with the move's run).
 - 1599 A: each item only tests use moves into its own file's test module; AudioEngine::sounding, Patch::play,
   ObjectSetting::control and label, and the window's UiDetailsDescription::fields stay behind a testing feature; the
   dead-code list reports such items as "to move into the tests".

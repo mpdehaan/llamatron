@@ -6,20 +6,33 @@ How llamatron is checked: what to run, and how each check works. The
 ## Running the Checks
 
 ```
-make -f Makefile.dev check                                                     # everything a change can affect, before a commit
-make -f Makefile.dev test                                                      # the Rust's own tests
-make -f Makefile.dev compare STEP=render                                       # one comparison step
-src/target/release/llamatron-helper check-screens SET          # a walk of the program on a set
+make -f Makefile.dev check                                 # before a commit: the functional tests of what changed since the branch left main
+make -f Makefile.dev land                                  # the only way onto main: the integration tests, then the rebase, the fast-forward and the release build
+make -f Makefile.dev test                                  # the Rust's own tests
+make -f Makefile.dev compare STEP=render                   # one comparison step
+src/target/release/llamatron-helper check-screens SET      # a walk of the program on a set
 ```
 
-`make -f Makefile.dev check` first runs the checks that take seconds, then rustfmt and
-clippy, every test and a build of its own side by side, then the comparisons
-of the exports the changed crates can affect, side by side on that build. Its
-build is as optimized as the release but quick to rebuild; `make build` always
-makes the full release, and `make -f Makefile.dev push` tests it. It prints each step's time,
-slowest first, and its exit code says whether everything passed. `make -f Makefile.dev push`
-runs every check, whatever changed, before any push, with the screens'
-comparison, the screens' test, the screenshots and the architecture diagram.
+`make -f Makefile.dev check` first runs the checks that take seconds, then
+rustfmt and clippy, the tests and a build of its own side by side, then the
+comparisons of the exports the changed crates can affect, side by side on
+that build. On a branch other than `main` it runs the functional tests: the
+tests of every crate changed since the branch left `main` and of every crate
+that depends on one, chosen by nextest's `rdeps()` from the workspace's own
+dependencies. The tests crate runs by its folders: `src/tests/folder_crates.txt`
+names the crates each folder uses, and a folder runs where one of them, or a
+crate it depends on, changed. A change to the window walks its main paths and
+leaves the page walk and the tours to the integration tests.
+`make -f Makefile.dev land` runs the integration tests: every test, the page
+walk, every tour and main path, and every comparison. Then it rebases the
+branch onto `main`, moves `main` forward to it and builds the release. On
+`main` itself the check runs the integration tests too. The check's build is
+as optimized as the release but quick to rebuild; `make build` always makes
+the full release, and `make -f Makefile.dev push` tests it. The check prints
+each step's time, slowest first, and its exit code says whether everything
+passed. `make -f Makefile.dev push` runs every check, whatever changed,
+before any push, with the screens' comparison, the screens' test, the
+screenshots and the architecture diagram.
 
 ## The Rust's Own Tests
 
