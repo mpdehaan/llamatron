@@ -6,6 +6,215 @@ GENERATOR_IDEAS, WIZ for WIZARD_IDEAS, DEM for DEMO_IDEAS, UX for UX_IDEAS, OTH 
 Before starting a line, check its idea is still in its file; if it is gone, it was likely done on another computer: check
 `git log` and drop the line.
 
+## Now: the window's port, in the work lane's order
+
+The one work lane's queue, in order. The coordinator keeps it; the lane reads it at the start of each run, takes
+items from the top, and tells the coordinator what landed. When a run hands back, it says which items are done or
+partly done, and the coordinator updates this file. Answers by number are the user's decisions.
+
+Order (the user, 2026-12-15): finish all the rest of the window's port first (B to N below, which include the wiring
+plan's remaining steps), then the graphic LCD glass (LCD), then the song wizard (W), then the end of the port (Z).
+
+### S. The commit check's speed (1571 B)
+Items 1 to 3 landed (91bd3c69a). Item 4's design (count pattern uses in one pass, store the sidebar like the page, one
+route context per Mod Matrix table; about +23 lines) waits on the user, beside the window review in
+scratch/reviews/window_efficiency.md.
+
+### T. Test levels (1576 A, 1577 A, the user, 2026-12-15), after S and C, before B
+The coordinator writes the rules (WORKFLOW.md); the work lane builds the tools. Bring the design to the coordinator first.
+- Unit tests: the module being changed, rerun while iterating. Functional tests: before each commit on the work lane's
+  branch. Integration tests: everything, once per landed batch (one item or many); only `make -f Makefile.dev land`
+  moves main. Push: unchanged.
+- Functional scope, safe by construction: the tests of each crate changed since the branch left main and of every crate
+  that depends on it (nextest `rdeps()`, from `cargo metadata`, never a hand list of crates). Window work runs only the
+  window's crates; synth work runs the synth crates and everything that uses them. The tests crate (src/tests: synths,
+  playing, reading, registries, wizard, command_line), which depends on everything, is split by module in one table
+  naming the crates each module exercises.
+- The window's functional tests leave out the page walk and the tours (integration only) and keep the main paths
+  (1577 A). Export comparisons stay scoped by crate.
+- The commit script takes the functional tests' stamp on the work lane's branch; main takes only `land`'s.
+- Fewer, larger commits: a commit gathers more work between functional runs (the user).
+- The rules are written: .claude/core/TESTING.md, "Which tests run when". Build the tools to match it, and with them
+  rewrite .claude/core/WORKFLOW.md's "Check, commit, push" paragraph (gap 1585) and the testing guide's "Running the
+  Checks" for the new targets; bring both texts to the coordinator.
+- Gap 1582: about 50 code comments cite CLAUDE.md by section ("Lints", S2, "Objects" ...), many naming sections that no
+  longer exist; each cites the rule file and section that now holds the rule.
+- Pictures (1584): look at them while developing a change on the screen; never as a step of testing or reporting.
+
+### P. Profile the slow tests (the user: "Rust is amazingly fast"), after T
+Profile and report before changing: the main paths and tours (75 s), the page walks, the loudness test (15 s), the
+remaining tests over 2 s (scratch/timing/tests.log). For each: where the time goes, the fix, the expected saving. Fixes
+that change the program go to the user as designs; fixes inside tests build at once with every assertion kept.
+
+### B. Velocity (1530 A, 1531 A), its own commit
+- The song gets a "Default velocity" setting, default 100, declared beside the song. A track's Default velocity is
+  blank unless set, meaning "from the song".
+- The instrument has no velocity or accent settings of its own (the user: the merged track and instrument must not have
+  two places for them): the instrument's Default velocity, Accent and Velocity (%) go, with their readers
+  (Song::default_velocity_of, Song::accent_of and the velocity percentage's), leaving the track's alone. Every set that
+  sets them on an instrument is moved by a one-time program, no migration code; 1588 A: 26_accents' bass track gets Default
+  velocity 84 and Accent 35 (25 + 10). Any other set found setting them on an instrument is reported to the coordinator
+  before it is moved.
+- A step with no velocity of its own, played in a clip, plays at its track's Default velocity, else the song's. A
+  pattern heard by Listen with no track (unattached) plays at the song's.
+- 1586 A: Listen on a pattern's page reached from a clip or a track plays at that track's Default velocity; the song's
+  only where no track is known.
+  note::DEFAULT_VELOCITY (127) stops being the fallback; remove it where only that fallback used it, and check what the
+  importers and the engine's shapes use it for.
+- Record the new answers with --record-approved-export-change in the same commit; report how many sets changed.
+- On the Grid, Bksp clears a step's velocity; a blank velocity shows "?" in light gray.
+- New patterns and new steps never store a literal velocity. Check every path that makes one (new-pattern, clip and
+  track paths, munges, the song wizard) and report any that store one.
+- Unset never means 0, off or silent; a velocity of 0 behaves as it does today. Check every reader: the engine,
+  exports, munges, shapes, accent, importers, the Grid's gauge, the Roll.
+- Tests: Bksp shows "?"; an unset step plays at the song's default, not silently; changing the song's default is heard
+  through the export; a step at 0 still behaves as 0.
+- First read the velocity part of .claude/notes/music_theory/ and name one musical risk. Done; answered 1572 A: the
+  song's default is 100; when recording the new answers, list every set with typed-in velocities between 100 and 127.
+
+### C. The dead-code target (1534 A) and its removals
+Landed: the target (d2b3cfcb9) and the removals (b04ff2cd9). Waiting on the user: the items only tests use were put
+behind #[cfg(test)] and testing features instead of deleted; Setlist::empty (tests in 9 crates use it).
+Left: NamedProgressionWords::POP (the screenshots use it); Text::is_empty (clippy wants it beside len()); the copies
+steps_window and window_of_steps go with the text UI.
+
+### E. The Roll's and the Grid's header (1526 A, 1527 A, 1525 B)
+- The pattern's own fields in one row above the drawing: Kind and Scale (shown, not editable), Steps, Step size, Time,
+  Direction and Entry. Scale length stays on Details only.
+- A click puts the cursor on a field; Up from the drawing's top row goes onto the fields; each edits as on Details.
+  The text UI keeps its text header.
+- Kind's labels become "Melodic", "Drum" and "Drum kit" (labels.rs MSG_NORMAL_KIND, MSG_DRUM_KIND, MSG_KIT_KIND),
+  with a lock rule and a reason text.
+- The session's drawing needs a way to leave out the header lines (roll_body, steps_drawn, kit_body;
+  LINES_AROUND_ROWS). The fields are built in looks/bespoke/pattern.rs describe(); the drawing's room subtracts them.
+- The "steps 1-12 ›" line (1574 A): on its own line directly under the field row, right-aligned over the drawing.
+- Test clicking and editing each field on each tab; pictures.
+
+### F. The Roll's play head (built with LCD, not before)
+A thin vertical beam of light across the roll's height, like a fine laser, moving smoothly with the playing position,
+built so the glow (K) reuses it.
+
+### G. The flash (1529)
+- Status messages ("undone", a refusal's whole reason) show as a short-lived line at the bottom of the glass, drawn as
+  the glass's own, then go away by themselves.
+- The top bar's colored strip shows no status text: color only, except on Arrange the selected or playing scene's full
+  name when it fits (the user likes the examples' scene names).
+- Rule 16 checks the flash fits. Draft check: scratch/scripts/lane/status_rule_held.ts. Picture on a pattern's page.
+- Gap 1575: D (74f722357) hides "Playing from scene N" by comparing the status text with SetSession::playing_from(index);
+  G replaces that with a typed message and removes the comparison.
+
+### H. Bug: Arrange leaves out the drums' "+" column
+On examples/by_genre/video_game/incoming_message.yml, whose drum tracks come first; likely byGroup in
+web/src/looks/Arrange.tsx. Test with UiDoorStep::Pluses over every example and test set, failing on incoming_message
+first. Picture after.
+
+### I. Arrange
+- ∞ and repeat counts right-justified in each clip cell, with extra space before them.
+- A muted track shows the icon font's red "ban" icon instead of the red light.
+- "Drum" and "Drum kit" everywhere a drum voice track or kit track is named or offered; send the list of places.
+- Pictures of Arrange.
+
+### J. The scale page's keyboard
+An octave before and after the scale's octave, each starting at C; only the middle octave's scale notes lit; the root
+marked once. Pictures for C major and G major.
+
+### K. The glow (built with LCD, not before)
+Built once; pictures on green, blue, red and white glass sent before landing.
+- The playing step lights as if a white LED glowed beneath the glass under its cells (bleeding a little past their
+  edges, through the scanlines), on an instrument's preview pattern, the Grid and the Roll; calm, never strobing; never
+  like an unavailable cell's gray or the cursor.
+- The Roll's play head (F) in the same glow.
+- Chords on the Roll: every note a step's chord sounds drawn on its pitch row, as the text UI's roll does.
+- Arrange: the playing scene's header and playing clips glow slightly from underneath (no glow for queued clips, no
+  pulsing); a laser scan line moves across each playing clip's cell and the playing scene at how far through it is,
+  starting over when it restarts, under all the text.
+
+### L. The pattern's kind in the sidebar's Patterns list
+- An icon at each row's far right edge, in one column: a small piano keyboard (melodic), the drum (drum), the steel
+  drum (drum kit), as on the pattern page's tabs.
+- A new pattern made where its kind isn't known ("+ Add", A) asks melodic, drum or drum kit, then its name; from a clip
+  or track it doesn't ask. Tests for both paths and every icon.
+
+### M. A pattern dropped on Arrange's "+" places
+- On its side's "+" track column: a track of the fitting kind (melodic; drum voice for a drum pattern; kit for a drum
+  kit pattern), named and set up as "+" does, with the clip on the row dropped on. The other side's column refuses,
+  with its reason.
+- On the "+" scene row under a track: a new scene, with the clip. Where both cross: both.
+- One undo step; the drop place drawn as for other drops; each case tested as a person drags it, with undo.
+
+### N. Smaller items
+1. A test that [ and ] step through the bar lengths a shape's Over and a generator's Every offer.
+2. Labels that read as raw text (e.g. Multitap's "FX {number} tap {tap} time"), fixed with the text UI's words; one test
+   over every registry.
+3. Multitap's per-tap settings in a second column.
+4. Step 19's rest: modulators; the keyswitch map (FieldTable); the sound picker with listening; the session's gaps
+   between a sound tab's rows; a Preview pattern button left of Listen, with its feature.
+5. Step 12's gaps: the window title "llamatron" from a named constant (1501 C); remembered folders.
+6. Step 7's gaps: export from the command line, the listings, choosing the sound output.
+7. The wiring plan's steps 21, 22, 23, 25, 26, 28, 29, 30 and 31 from scratch/UX_WIRING_PLAN.md, in that order (24 was
+   cancelled; 27, the song wizard, comes after LCD; 32 to 34 at the end). Each step's design is brought to the
+   coordinator before it is built.
+8. The Offsets editor (1517 A) and the SID's Arpeggio: a strip of slots like the draws page. Send Q-c (a page or a
+   dialog), Q-d (one strip for Offsets and the draw page) and Q-e (keys to add and remove a step; the text UI uses I
+   and D) when you get here. Leave the PowerCart's and Pocket's arps alone (SYN-175).
+9. Rework every demo per EX33 (.claude/format/EXAMPLES.md), starting with 05_voice_leading on its Chords tab's Voice
+   leading; compare exports and report any difference before recording; send 05's new sentence first; report which
+   examples still use "More Generators", and why.
+
+### LCD. The graphic LCD glass (1542 A): part of the port, right before the song wizard
+The code design the lane wrote (run 10) is agreed: 1564 A (build as designed, on the character lattice), 1565 A (all
+text drawings change together in one step), 1566 no velocity strip for now (accents are often used instead; velocity
+stays editable on the Grid), 1567 B (the Roll's octave boundary takes no line of its own: the rows close up and the
+boundary is drawn heavier), 1568 A (the play head a thin white glowing beam, the glass rule's one exception). These are
+LCD.11 to LCD.15 in ../llamatron_designs/DESIGNS.md.
+The user approved the mockups (https://claude.ai/artifact/MMafGffGvHGjHmMX2SWqNT) and made this the objective; every
+later item is built on it. The agreed design is "The graphic LCD glass" (LCD.1–LCD.7) at the end of
+../llamatron_designs/DESIGNS.md: read it first. The glass rule in CLAUDE.md now says the glass is a graphic LCD.
+- Write the design for the code first and send it to the coordinator, unchanged, before building: how the session
+  describes drawings as structure (cells, notes, lines, sections, the cursor) instead of lines of text, shared by the
+  Roll, Grid, Kit, scale and draw drawings; how the window draws it (crisp lines and filled shapes in the ink and tints,
+  snapped to a dot grid, laid on the character grid so text lines up); what the text UI keeps until it is deleted;
+  files, types, tests, the places one new thing is declared, net lines by step, one other way.
+- Then build one end to end and show pictures on all four glass colors before the rest: LCD.1 the cursor and LCD.2 the
+  Roll first; then LCD.3 the Grid (contents and accordions unchanged) and the Kit; LCD.6 boxes, tables, pickers and
+  dialogs; LCD.5 Arrange; LCD.4 the envelope, filter and LFO drawings; LCD.8 the sidebar (with the cursor's outline, its
+  groups as accordions), which takes over L's kind icons. The keys off the glass stay as they are (1559 A). LCD.9: icons stay the window's own (icons.tsx).
+- Layout rules and tours keep holding: text inside lines, nothing cut, the cursor visible on every page.
+- The user, firmly: this is MOSTLY a change of look and feel; breaking what works is not acceptable. Behavior stays
+  unchanged (keys, clicks, cursor moves, scrolling, accordions, scale-aware rows, what each cell holds); only how it's
+  drawn changes. The tests, main paths, tours, page walk and layout rules keep passing at every step; a rule changes
+  only its view of characters that are now lines, and each such change is reported. Record what the page shows and does
+  before each step and compare after. Exports byte for byte the same. Land one drawing at a time.
+- The user on the grid: "look and feel" means nothing that works may break, NOT that drawings stay bound to the
+  character grid. Drawings may leave the grid's granularity where it helps, the Roll above all (notes, lengths, gates,
+  the cursor, the play head at any position and size). The design says which drawings leave the grid and which keep it,
+  and how the gauges (lit segments, the cursor on a gauge, the log scale, a value above 0 lighting a block), fields,
+  pickers and keys keep exactly the behavior they have now.
+- LCD.8 (the sidebar): the mockup's lines were uneven on the right; every line on one right edge, rules of equal weight,
+  a layout check that holds it, pictures looked at closely. The foot's Add key goes; the list's "+ Add" row and its key
+  keep every way of adding in every mode; the foot's other keys stay, and the tours and keyboard walk still reach them.
+- Agreed details: the Roll draws no piano keyboard (its rows scale-aware and labelled as today); the Grid's scale-aware
+  lanes stay exactly as now; the envelope, filter and LFO drawings show only their curves (1550 A); icons stay the
+  window's own (icons.tsx), tabs included.
+- LCD.16: on the Roll a note still starts on a step; dragging its right edge changes its length in 1/64-note
+  increments, never finer, down to a 1/64 note (the steps it covers by ties, the rest by the last step's gate); where
+  the step size is 1/64 or shorter, one step at a time as today. `[` and `]` change a note's length by one step per
+  press (1569 A); a note ending partway through a step first moves to the nearest step boundary in that direction
+  (with 1/16 steps, a note 1¼ steps long becomes 2 steps with `]` and 1 step with `[`). Never write "whole step"
+  for a step of the pattern: it means an interval in music.
+- Folded into it: F (the play head is LCD.2's beam) and K (the glow), both drawn the new way.
+
+
+### W. The song wizard (the wiring plan's step 27)
+After LCD. As scratch/UX_WIRING_PLAN.md step 27 says.
+
+### Z. The end of the port
+The wiring plan's steps 32 (the review of the whole window, brought to the user; nothing deleted before the user's
+yes), 33 (the text UI deleted) and 34 (documents and rules).
+
+### Waiting on the user
+- Nothing.
+
 ## Now: the song wizard
 
 - UX-74 The window reads the objects' layouts, first after the settings refactoring and the window spike are both
