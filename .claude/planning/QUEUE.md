@@ -22,6 +22,8 @@ route context per Mod Matrix table; about +23 lines) is decided with the window 
 
 ### T. Test levels (1576 A, 1577 A, the user, 2026-12-15), after S and C, before B
 The coordinator writes the rules (WORKFLOW.md); the work lane builds the tools. Bring the design to the coordinator first.
+- Design written (run 13: test_scope.sh, src/tests/folder_crates.txt with check-test-folders, land.sh, the stamps, the
+  texts for WORKFLOW.md and the testing guide); waiting on the user (question 1617). Nothing of T is built.
 - Unit tests: the module being changed, rerun while iterating. Functional tests: before each commit on the work lane's
   branch. Integration tests: everything, once per landed batch (one item or many); only `make -f Makefile.dev land`
   moves main. Push: unchanged.
@@ -46,12 +48,16 @@ The coordinator writes the rules (WORKFLOW.md); the work lane builds the tools. 
 Profile and report before changing: the main paths and tours (75 s), the page walks, the loudness test (15 s), the
 remaining tests over 2 s (scratch/timing/tests.log). For each: where the time goes, the fix, the expected saving. Fixes
 that change the program go to the user as designs; fixes inside tests build at once with every assertion kept.
+- Done (run 13, in 7fd3a189e): the test door finishes slides at once; every test run 48.7 s to 19.2 s. Left: the
+  loudness test (15 s), which would need two WAV exports at once in one process, which crashes (SIGSEGV, cause unknown;
+  question 1618); the track and scene tour (36 s) and the boot test (18 s), not profiled further.
 
 ### R. The window review's cleanup: before ALL other work but T and P (the user, 2026-12-15)
 The user: "I want all of these items done before any other work in the queue, it is vital that we cleanup errors made
 in the UX port implementation." T and P (test speedups) may come first. The review: scratch/reviews/window_efficiency.md
 (E1 to E15, M1 to M10), checked in part by the coordinator; its line numbers may be off by a few.
-1. Speed, nothing visible changes (approved as designed, with its net lines): the work lane's design from run 12 (a) count
+1. DONE (7fd3a189e, net +118 in src/ outside tests against an estimate of about +23 for a to c). Speed, nothing
+   visible changes (approved as designed, with its net lines): the work lane's design from run 12 (a) count
    pattern uses in one pass, (b) store the sidebar as the page is stored, (c) one route context per Mod Matrix table;
    E2's other half (build only the group shown); E3 (store the song's lengths with the revision; lights read the stored
    page); E4 (the page's table of lights); E5 (skip regions whose description did not change); E14 (the test door
