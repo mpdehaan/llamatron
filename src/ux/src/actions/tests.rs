@@ -25,7 +25,7 @@ use crate::actions::bars::{
     bar_actions, ALL_BARS, LISTEN_BUTTONS, SET_PAGE_BUTTONS, TOP_BAR_WIZARD,
 };
 use crate::actions::menus::{exports, UiMenu, UiMenuEntry, UiSystemItem, MENU_BAR};
-use crate::actions::{find, hint, is_built, perform, shown_keys, title};
+use crate::actions::{hint, is_built, perform, shown_keys, title};
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
@@ -65,7 +65,7 @@ fn listed() -> Vec<Command> {
 /// page repeat the top bar's on purpose, so that a person finds them (the user, 2026-12-13), as the Save under the set's
 /// page's Set tab does (the user, 2026-12-14).
 #[test]
-fn every_action_a_bar_or_menu_lists_is_in_the_table_once_and_every_other_has_a_key() {
+fn every_action_a_bar_or_menu_lists_is_listed_once_and_every_other_has_a_key() {
     let listed = listed();
     let bars: Vec<Command> = ALL_BARS
         .into_iter()
@@ -74,7 +74,6 @@ fn every_action_a_bar_or_menu_lists_is_in_the_table_once_and_every_other_has_a_k
         .collect();
     let menus: Vec<Command> = MENU_BAR.iter().flat_map(UiMenu::actions).collect();
     for id in &listed {
-        assert!(find(*id).is_some(), "{id:?} is listed but in no owner's table");
         for kind in [&bars, &menus] {
             let count = kind.iter().filter(|other| *other == id).count();
             assert!(count <= 1, "{id:?} is listed twice");
@@ -84,7 +83,6 @@ fn every_action_a_bar_or_menu_lists_is_in_the_table_once_and_every_other_has_a_k
         let is_listed = listed.contains(&command);
         let has_keys = !command_keys(command).keys.is_empty();
         assert!(is_listed || has_keys, "{command:?} cannot be reached");
-        assert!(find(command).is_some(), "{command:?} has no action of the window's");
     }
 }
 

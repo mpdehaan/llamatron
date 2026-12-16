@@ -11,16 +11,14 @@
 mod tests;
 
 use llamatron_core::editing::listing::ListActionKind;
-use llamatron_model::addresses::listed_item::{ListedItem, COPY, DELETE, RENAME};
+use llamatron_model::addresses::listed_item::{ListedItem, COPY, DELETE};
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::generators::new_generator::ADD_GENERATOR;
 use llamatron_model::objects::groove::new_groove::ADD_GROOVE;
 use llamatron_model::objects::scale::new_scale::ADD_SCALE;
 use llamatron_model::objects::setlist::new_song::NEW_SONG;
-use llamatron_model::objects::setlist::pattern_groups::{
-    ADD_PATTERN, COPY_GROUP, PUT_IN_GROUP, RENAME_GROUP,
-};
+use llamatron_model::objects::setlist::pattern_groups::ADD_PATTERN;
 use llamatron_model::pages::lists::{songs_by_name, ListGroupKind};
 use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::commands::dispatcher::KeyScope;
@@ -35,7 +33,7 @@ use crate::window::UiWindow;
 impl UiWindow {
     /// The item a list's edit acts on: the song under the songs' dropdown's cursor while it is open; else, with no
     /// other subwindow open and the keys not above the sidebar's list, the item of its row under its cursor.
-    fn listed_item(&self) -> Option<ListedItem> {
+    pub(in crate::window) fn listed_item(&self) -> Option<ListedItem> {
         let document = &self.session.document;
         if let Some(picker) =
             self.picker.as_ref().filter(|picker| picker.subject == UiPickerSubject::Songs)
@@ -169,17 +167,15 @@ impl UiWindow {
         self.open_with_keys(PageAddress::Item { mode, name: name.to_string() });
     }
 
-    /// Rename the item under the list's cursor.
-    pub(crate) fn rename_row(&mut self) {
-        if let Some(item) = self.listed_item() {
-            self.run_on_listed(&RENAME, item);
-        }
-    }
-
     /// Run an operation of an item a list shows, or a track or a scene, such as Rename or Delete.
     pub(crate) fn run_on_listed(&mut self, operation: &'static Operation, item: ListedItem) {
+        self.run_operation(operation, Request::new(self.listed_target(item)));
+    }
+
+    /// An item a list shows, or a track or a scene, as an operation acts on it, with whether the song is playing.
+    pub(crate) fn listed_target(&self, item: ListedItem) -> Target {
         let is_playing = self.session.playback.transport().is_playing();
-        self.run_operation(operation, Request::new(Target::Listed { item, is_playing }));
+        Target::Listed { item, is_playing }
     }
 
     /// Copy the item the keys are on in a list under a name made from its own, the cursor going to the copy.
@@ -197,31 +193,6 @@ impl UiWindow {
             self.run_on_listed(&DELETE, item);
         }
     }
-
-    /// Choose the group of the pattern under the cursor: no group first, then each group, then a new one.
-    pub(crate) fn group_row(&mut self) {
-        if let Some(item) = self.listed_item() {
-            self.run_on_listed(&PUT_IN_GROUP, item);
-        }
-    }
-
-    /// Ask the group shown's new name.
-    pub(crate) fn rename_group(&mut self) {
-        self.run_on_shown_group(&RENAME_GROUP);
-    }
-
-    /// Ask the name of a copy of the group shown and of its patterns.
-    pub(crate) fn copy_group(&mut self) {
-        self.run_on_shown_group(&COPY_GROUP);
-    }
-
-    /// Run an operation of the group of patterns the sidebar shows, where it shows one.
-    fn run_on_shown_group(&mut self, operation: &'static Operation) {
-        if let Some(group) = self.shown_named_group() {
-            self.run_operation(operation, Request::new(Target::Group(Some(group))));
-        }
-    }
-
     /// Show a group of patterns in the Patterns mode's list, where the set has it, or the patterns in no group; the
     /// cursor on a pattern's row where one is named.
     pub(in crate::window) fn show_patterns_of(

@@ -12,16 +12,16 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_document::history::Renames;
 use llamatron_model::commands::operation::{Operation, Request};
-use llamatron_model::commands::outcome::{FocusAfter, Outcome, ProgramRequest, Status};
+use llamatron_model::commands::outcome::{FocusAfter, Outcome, Status};
 use llamatron_model::commands::prompt::{Answer, Choice, Prompt, Question, TextBox};
 use llamatron_model::fields::picker::FieldPicker;
+use llamatron_session::commands::host::CommandHost as _;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::pattern_page::questions::PageQuestion;
 use llamatron_session::prompts::{Answered, Reply};
 
 use crate::subwindows::confirmation::{telling, UiConfirmation};
-use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
 use crate::window::field_edit::typed_prompt;
 use crate::window::picker::{UiPicker, UiPickerSubject};
 use crate::window::targets::UiTargetTable;
@@ -152,24 +152,6 @@ impl UiWindow {
         }
         if let Some(request) = outcome.request {
             self.carry_out(request);
-        }
-    }
-
-    /// Carry out what an operation asks of the program: the system's chooser asked where to save a copy; the set
-    /// written to its file, or marked saved where its file holds it; quitting, at once or once the set is saved; a new
-    /// set started; a set file opened; the system's chooser asked for the folder an export goes to.
-    fn carry_out(&mut self, request: ProgramRequest) {
-        match request {
-            ProgramRequest::ChooseSavePath => self.ask_save_as(),
-            ProgramRequest::Write => self.write_in_place(),
-            ProgramRequest::MarkSaved => {
-                self.session.document.mark_saved_if_file_matches();
-            }
-            ProgramRequest::Quit => self.asked.push(UiEngineRequest::Quit),
-            ProgramRequest::SaveThenQuit => self.save_then_quit(),
-            ProgramRequest::NewSet => self.start_new_set(),
-            ProgramRequest::Open(path) => self.open_set_now(&path),
-            ProgramRequest::Export(_) => self.choose_file(UiFileChoice::ExportFolder),
         }
     }
 

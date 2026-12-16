@@ -1,26 +1,19 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What the window does for each of the model's commands, a file for each part of the window whose commands they are:
-//! an action is declared once, by its command (whose text, scope and availability are the model's and whose keys are
-//! the session's key table), with what it does. Which bar shows which buttons is `bars`, the menu bar's tree is
-//! `menus`; what a key does, the button bars, the menu bar and the keys list all come from these.
+//! The window's commands: performing one, through the session's dispatcher, or the pattern page's own until its
+//! commands' actions are the model's (C2); which bar shows which buttons (`bars`); the menu bar's tree (`menus`); and a
+//! command's title, keys and hint as a button, a menu item and the keys list show them.
 
-pub mod arrange;
 pub mod bars;
-pub mod instrument;
-pub mod lists;
 pub mod menus;
-pub mod modes;
 pub mod pattern;
-pub mod sections;
-pub mod sidebar;
-pub mod window;
 
 #[cfg(test)]
 mod tests;
 
 use llamatron_model::commands::command::Command;
+use llamatron_session::commands::dispatcher::CommandDispatcher;
 use llamatron_session::commands::keys::command_keys;
 use llamatron_session::input::key::Key;
 use llamatron_strings::named;
@@ -31,12 +24,11 @@ use llamatron_strings::text::window::{
 
 use crate::window::UiWindow;
 
-/// What an action does, given the key it was pressed with, none where it was chosen from the menu bar or pressed as
-/// a button.
+/// What a pattern page's action does, given the key it was pressed with, none where it was chosen from the menu bar or
+/// pressed as a button.
 pub type UiActionDoing = fn(&mut UiWindow, Option<Key>);
 
-/// What the window does for a command, asking the engine for what only the engine can do; none where it is not built
-/// yet.
+/// What the window does for a pattern page's command, until the model declares it (C2); none where it is not built yet.
 pub struct UiUserAction {
     pub command: Command,
     pub does: Option<UiActionDoing>,
@@ -54,34 +46,21 @@ impl UiUserAction {
     }
 }
 
-/// Every file's actions.
-const TABLES: [&[UiUserAction]; 8] = [
-    &window::ACTIONS,
-    &arrange::ACTIONS,
-    &instrument::ACTIONS,
-    &pattern::ACTIONS,
-    &sections::ACTIONS,
-    &sidebar::ACTIONS,
-    &modes::ACTIONS,
-    &lists::ACTIONS,
-];
-
-/// The window's action for a command.
-pub fn find(command: Command) -> Option<&'static UiUserAction> {
-    TABLES.iter().flat_map(|table| table.iter()).find(|action| action.command == command)
+/// What the window does for a pattern page's command, where it does something.
+fn pattern_doing(command: Command) -> Option<UiActionDoing> {
+    pattern::ACTIONS.iter().find(|action| action.command == command).and_then(|action| action.does)
 }
 
-/// Whether the window does something for a command.
+/// Whether a command does something.
 pub fn is_built(command: Command) -> bool {
-    find(command).is_some_and(|action| action.does.is_some())
+    command.is_built() || pattern_doing(command).is_some()
 }
 
-/// Do a command's action, pressed with a key or chosen without one, asking the engine for what only it can do; where
-/// it is not built yet, the status says so.
+/// Do a command, pressed with a key or chosen without one.
 pub fn perform(window: &mut UiWindow, command: Command, key: Option<Key>) {
-    match find(command).and_then(|action| action.does) {
+    match pattern_doing(command) {
         Some(does) => does(window, key),
-        None => window.say_not_built(title(command)),
+        None => CommandDispatcher::perform(window, command, key),
     }
 }
 

@@ -3,6 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The status message: what the last input told, shown until the next input, a refusal lit.
 
+use llamatron_strings::named;
+use llamatron_strings::text::fill;
+use llamatron_strings::text::window::MSG_WINDOW_NOT_BUILT;
+
 use crate::set_session::SetSession;
 
 /// The status message's text, empty when there is nothing to tell, and whether it is a refusal, which is lit.
@@ -35,6 +39,11 @@ impl SetSession {
     /// Tell a refusal in the status, lit.
     pub fn tell_refusal(&mut self, text: String) {
         self.status = StatusMessage { text, is_refusal: true };
+    }
+
+    /// Tell in the status that what a title names is not built yet.
+    pub fn tell_not_built(&mut self, title: &str) {
+        self.tell(named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, title.into())]));
     }
 
     /// Clear the status, as every input but a press let go does.

@@ -15,7 +15,6 @@ use llamatron_playback::realtime::preview::PatternToHear;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::text::errors::ERR_PLAYBACK_ENDED;
-use llamatron_strings::text::messages::MSG_STOPPED;
 
 use crate::description::page::UiPageDescription;
 use crate::window::targets::UiTargetId;
@@ -91,19 +90,6 @@ impl UiWindow {
         }
     }
 
-    /// Stop everything playing: the song, a clip and the pattern preview.
-    pub(crate) fn stop(&mut self) {
-        self.session.playback.stop();
-        self.say(MSG_STOPPED.to_string());
-    }
-
-    /// The emergency stop: everything stopped, even where no channel needs silencing, and every channel the
-    /// instruments use silenced, as the status says.
-    pub(crate) fn silence(&mut self) {
-        let said = self.session.playback.silence(&self.session.document);
-        self.say(said);
-    }
-
     /// Keep what plays ahead between inputs, hearing the edits made meanwhile; what the session says of them, and
     /// playback that ended by itself, which only a bug does, go to the status.
     pub fn tick(&mut self) {
@@ -171,7 +157,7 @@ impl UiWindow {
             _ => false,
         };
         if is_playing {
-            self.stop();
+            self.session.stop();
         } else {
             self.session.navigation.trail_mut().top_mut().cursor = Some(place);
             self.play();

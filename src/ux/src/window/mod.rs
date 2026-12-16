@@ -7,6 +7,7 @@
 pub mod arrange_clipboard;
 pub mod arrange_edits;
 pub mod command_context;
+mod command_host;
 pub mod constants;
 pub mod description_cache;
 pub mod dragging;
@@ -58,11 +59,9 @@ use std::sync::Arc;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::LoadedDocument;
 use llamatron_drawing::pattern::PatternScroll;
-use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_model::commands::command::Command;
-use llamatron_model::commands::operation::{Request, Target};
+use llamatron_model::commands::operation::Target;
 use llamatron_model::constants::tabs;
-use llamatron_model::file::exports::EXPORT;
 use llamatron_model::objects::pattern::step_rows::WRITE_STEP;
 use llamatron_model::pages::lists::songs_by_name;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
@@ -78,12 +77,8 @@ use llamatron_session::program_start::open_at_start;
 use llamatron_session::prompts::Reply;
 use llamatron_session::set_session::SetSession;
 use llamatron_session::status::StatusMessage;
-use llamatron_strings::named;
-use llamatron_strings::text::fill;
 use llamatron_strings::text::labels::MSG_NO_FILE_CRUMB;
-use llamatron_strings::text::window::{
-    ActionTitle, MSG_WINDOW_ADD_ROW, MSG_WINDOW_NOT_BUILT, MSG_WINDOW_SONG_CORNER,
-};
+use llamatron_strings::text::window::{ActionTitle, MSG_WINDOW_ADD_ROW, MSG_WINDOW_SONG_CORNER};
 
 use crate::actions::bars::{
     UiBarGroups, LISTEN_BUTTONS, SET_PAGE_BUTTONS, SIDEBAR_FOOT, TOP_BAR, TOP_BAR_ARRANGE,
@@ -737,12 +732,6 @@ impl UiWindow {
         }
     }
 
-    /// Say in the status that what a title names is not built yet.
-    pub(crate) fn say_not_built(&mut self, title: &str) {
-        let text = named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, title.into())]);
-        self.session.tell(text);
-    }
-
     /// A click with the main button: while a picker is open, on one of its rows it chooses that row, anywhere else it
     /// closes the picker and does nothing more; on a mode of the sidebar it shows that mode, the keys going to the icons there; on the group's name
     /// it opens the picker of groups, the keys going there; on the sidebar's list it moves the sidebar's cursor,
@@ -968,11 +957,6 @@ impl UiWindow {
             rows,
             current,
         ));
-    }
-
-    /// Choose what to export among every kind the program offers, in the Export menu's order.
-    pub(crate) fn choose_export(&mut self) {
-        self.run_operation(&EXPORT, Request::new(Target::Exports(ExportKind::offers())));
     }
 
     /// Open Help on a tab, over the page whose keys it lists; with any subwindow open, F1 or F3 pressed again, close it
@@ -1235,7 +1219,7 @@ impl UiWindow {
             }
             UiPageMove::NotBuilt(place, title) => {
                 visit.cursor = Some(place);
-                self.say_not_built(&title);
+                self.session.tell_not_built(&title);
             }
             UiPageMove::Nothing => {}
             UiPageMove::Edit(name, input) => self.edit_field(name, input),

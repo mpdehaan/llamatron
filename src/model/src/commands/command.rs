@@ -11,6 +11,23 @@ use llamatron_strings::text::labels::{
 };
 use llamatron_strings::text::window::ActionTitle;
 
+use crate::addresses::listed_item::RENAME;
+use crate::addresses::sound_resets::RESET_PART;
+use crate::commands::action::CommandAction::{
+    Answer, Edit, HostRequest, Navigate, NotBuilt, OpenModal, Operation, Playback,
+};
+use crate::commands::action::DialogAnswer::{Choose, No, Yes};
+use crate::commands::action::Modal::{Help, Songs};
+use crate::commands::action::Move::{
+    Back, Jump, ModeByDigit, ModeUnderCursor, NextMode, PreviousMode, Section, SetPage, SongPage,
+    ToArrange,
+};
+use crate::commands::action::PlaybackRequest::{Listen, Play, Silence, Stop};
+use crate::commands::action::TargetKind::{
+    ArrangeHeader, Arranged, ArrangedTrack, Exports, ListRow, NewScene, NewTrack, PartUnderCursor,
+    SetFile, ShownGroup, Song,
+};
+use crate::commands::action::{CommandAction, EditRequest};
 use crate::commands::availability::AvailabilityRule::{Decided, EnabledWhen, NotYet, ShownWhen};
 use crate::commands::availability::CommandScope::{
     Arrange, Everywhere, InstrumentSide, Lists, Pattern, Sections, SidebarList, SidebarModes,
@@ -18,6 +35,18 @@ use crate::commands::availability::CommandScope::{
 use crate::commands::availability::{
     Availability, AvailabilityRule, CommandContext, CommandScope, Fact,
 };
+use crate::commands::outcome::ProgramRequest::{
+    ChooseExportFolder, ChooseSavePath, ChooseSetFile, LargerType, NextGlassColor, PowerOff,
+    SmallerType,
+};
+use crate::constants::tabs::{ABOUT, HELP_KEYS};
+use crate::file::exports::EXPORT;
+use crate::file::set_file::{NEW_SET, QUIT, SAVE};
+use crate::objects::scene::new_scene::INSERT_SCENE;
+use crate::objects::setlist::pattern_groups::{COPY_GROUP, PUT_IN_GROUP, RENAME_GROUP};
+use crate::objects::song::clip_patterns::{ADD_CLIP, ADD_CLIP_HERE, BLANK_CLIP};
+use crate::objects::song::{ADD_TRACK, FRACTURE};
+use crate::objects::track::solo::SOLO_TRACK;
 
 /// A command, by the name a front end sends it back by.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -108,7 +137,7 @@ pub enum Command {
 
 /// What a command is: its text and its button's icon; the part of the program it belongs to; where it can be used
 /// while its part is shown; and the fact without which its keys do not reach it, where they reach it only somewhere it
-/// can be used, as a pattern tab's own keys on that tab alone.
+/// can be used, as a pattern tab's own keys on that tab alone; and what it does, none where that is not built yet.
 #[derive(Clone, Copy)]
 pub struct CommandDefinition {
     pub text: &'static str,
@@ -116,17 +145,24 @@ pub struct CommandDefinition {
     pub scope: CommandScope,
     availability: AvailabilityRule,
     keys_reach: Option<Fact>,
+    action: &'static CommandAction,
 }
 
 impl CommandDefinition {
-    /// A command of a scope, enabled wherever its scope is shown, its keys reaching it there.
-    const fn new(text: &'static str, icon: Option<Icon>, scope: CommandScope) -> CommandDefinition {
+    /// A command of a scope doing an action, enabled wherever its scope is shown, its keys reaching it there.
+    const fn new(
+        text: &'static str,
+        icon: Option<Icon>,
+        scope: CommandScope,
+        action: &'static CommandAction,
+    ) -> CommandDefinition {
         CommandDefinition {
             text,
             icon,
             scope,
             availability: AvailabilityRule::Always,
             keys_reach: None,
+            action,
         }
     }
 
@@ -142,13 +178,22 @@ impl CommandDefinition {
 }
 
 /// A command of the program's own.
-const fn everywhere(text: &'static str, icon: Option<Icon>) -> CommandDefinition {
-    CommandDefinition::new(text, icon, Everywhere)
+const fn everywhere(
+    text: &'static str,
+    icon: Option<Icon>,
+    action: &'static CommandAction,
+) -> CommandDefinition {
+    CommandDefinition::new(text, icon, Everywhere, action)
 }
 
-/// A command of the piano roll alone: on the Roll tab, disabled on the others, its keys reaching it there alone.
+/// An export of a kind, which asks the system's chooser for the folder it goes to; the kind's command is named by the
+/// exporters' table of export kinds.
+const EXPORTED: &CommandAction = &HostRequest(ChooseExportFolder);
+
+/// A command of the piano roll alone: on the Roll tab, disabled on the others, its keys reaching it there alone; what
+/// it does is the window's until the pattern page's commands are declared here (C2).
 const fn on_roll(text: &'static str, icon: Option<Icon>) -> CommandDefinition {
-    CommandDefinition::new(text, icon, Pattern)
+    CommandDefinition::new(text, icon, Pattern, &NotBuilt)
         .when(EnabledWhen(Fact::OnRoll))
         .keyed_when(Fact::OnRoll)
 }
@@ -156,158 +201,300 @@ const fn on_roll(text: &'static str, icon: Option<Icon>) -> CommandDefinition {
 /// The one table of every command's definition, in the order a key is matched: by scope, and within one where two
 /// commands share a key, the one listed first (Toggle and Play both Space: on a switch, Toggle).
 static DEFINITIONS: [(Command, CommandDefinition); 81] = [
-    (Command::About, everywhere(MSG_ABOUT_TITLE, None)),
-    (Command::Power, everywhere(ActionTitle::POWER, Some(Icon::Power))),
-    (Command::Quit, everywhere(PageName::QUIT, None)),
-    (Command::Open, everywhere(ActionTitle::OPEN, Some(Icon::FolderOpen))),
-    (Command::Save, everywhere(PageName::SAVE, Some(Icon::Floppy))),
-    (Command::NewSet, everywhere(MSG_NEW_SET_BUTTON, None)),
-    (Command::SaveAs, everywhere(MSG_SAVE_AS_BUTTON, None)),
-    (Command::ExportLiveSet, everywhere(ExportLabel::LIVE_SET, None)),
-    (Command::ExportStems, everywhere(ExportLabel::STEMS, None)),
-    (Command::ExportMultitrack, everywhere(ExportLabel::MULTITRACK, None)),
-    (Command::ExportClips, everywhere(ExportLabel::CLIPS, None)),
-    (Command::ExportGeneralMidi, everywhere(ExportLabel::GENERAL_MIDI, None)),
-    (Command::ExportWav, everywhere(ExportLabel::WAV, None)),
-    (Command::SetSettings, everywhere(ActionTitle::FILE_SETTINGS, Some(Icon::Gear))),
-    (Command::Export, everywhere(PageName::EXPORT, Some(Icon::FileExport))),
-    (Command::SongWizard, everywhere(ActionTitle::SONG_WIZARD, Some(Icon::Wand))),
-    (Command::SongSettings, everywhere(ActionTitle::SONG_SETTINGS, Some(Icon::Gear))),
-    (Command::Songs, everywhere(PageName::SONGS, None)),
-    (Command::Yes, everywhere(MSG_YES_BUTTON, None).when(ShownWhen(Fact::DialogAsks))),
-    (Command::No, everywhere(MSG_NO_BUTTON, None).when(ShownWhen(Fact::DialogAsks))),
+    (Command::About, everywhere(MSG_ABOUT_TITLE, None, &OpenModal(Help(ABOUT)))),
+    (Command::Power, everywhere(ActionTitle::POWER, Some(Icon::Power), &HostRequest(PowerOff))),
+    (Command::Quit, everywhere(PageName::QUIT, None, &Operation(&QUIT, SetFile))),
+    (
+        Command::Open,
+        everywhere(ActionTitle::OPEN, Some(Icon::FolderOpen), &HostRequest(ChooseSetFile)),
+    ),
+    (Command::Save, everywhere(PageName::SAVE, Some(Icon::Floppy), &Operation(&SAVE, SetFile))),
+    (Command::NewSet, everywhere(MSG_NEW_SET_BUTTON, None, &Operation(&NEW_SET, SetFile))),
+    (Command::SaveAs, everywhere(MSG_SAVE_AS_BUTTON, None, &HostRequest(ChooseSavePath))),
+    (Command::ExportLiveSet, everywhere(ExportLabel::LIVE_SET, None, EXPORTED)),
+    (Command::ExportStems, everywhere(ExportLabel::STEMS, None, EXPORTED)),
+    (Command::ExportMultitrack, everywhere(ExportLabel::MULTITRACK, None, EXPORTED)),
+    (Command::ExportClips, everywhere(ExportLabel::CLIPS, None, EXPORTED)),
+    (Command::ExportGeneralMidi, everywhere(ExportLabel::GENERAL_MIDI, None, EXPORTED)),
+    (Command::ExportWav, everywhere(ExportLabel::WAV, None, EXPORTED)),
+    (
+        Command::SetSettings,
+        everywhere(ActionTitle::FILE_SETTINGS, Some(Icon::Gear), &Navigate(SetPage)),
+    ),
+    (
+        Command::Export,
+        everywhere(PageName::EXPORT, Some(Icon::FileExport), &Operation(&EXPORT, Exports)),
+    ),
+    (Command::SongWizard, everywhere(ActionTitle::SONG_WIZARD, Some(Icon::Wand), &NotBuilt)),
+    (
+        Command::SongSettings,
+        everywhere(ActionTitle::SONG_SETTINGS, Some(Icon::Gear), &Navigate(SongPage)),
+    ),
+    (Command::Songs, everywhere(PageName::SONGS, None, &OpenModal(Songs))),
+    (
+        Command::Yes,
+        everywhere(MSG_YES_BUTTON, None, &Answer(Yes)).when(ShownWhen(Fact::DialogAsks)),
+    ),
+    (Command::No, everywhere(MSG_NO_BUTTON, None, &Answer(No)).when(ShownWhen(Fact::DialogAsks))),
     // Before Play, which Space presses elsewhere: in a dialog's list, Space chooses as ENTER does.
-    (Command::ChooseInDialog, everywhere(ActionTitle::OK, None).when(ShownWhen(Fact::PickerOpen))),
-    (Command::Cancel, everywhere(ActionTitle::CANCEL, None).when(ShownWhen(Fact::PickerOpen))),
-    (Command::GlassColor, everywhere(ActionTitle::GLASS_COLOR, Some(Icon::PaintRoller))),
-    (Command::LargerType, everywhere(ActionTitle::LARGER_TYPE, None)),
-    (Command::SmallerType, everywhere(ActionTitle::SMALLER_TYPE, None)),
-    (Command::KeysList, everywhere(ActionTitle::HELP, Some(Icon::Question))),
+    (
+        Command::ChooseInDialog,
+        everywhere(ActionTitle::OK, None, &Answer(Choose)).when(ShownWhen(Fact::PickerOpen)),
+    ),
+    (
+        Command::Cancel,
+        everywhere(ActionTitle::CANCEL, None, &Navigate(Back)).when(ShownWhen(Fact::PickerOpen)),
+    ),
+    (
+        Command::GlassColor,
+        everywhere(ActionTitle::GLASS_COLOR, Some(Icon::PaintRoller), &HostRequest(NextGlassColor)),
+    ),
+    (Command::LargerType, everywhere(ActionTitle::LARGER_TYPE, None, &HostRequest(LargerType))),
+    (Command::SmallerType, everywhere(ActionTitle::SMALLER_TYPE, None, &HostRequest(SmallerType))),
+    (
+        Command::KeysList,
+        everywhere(ActionTitle::HELP, Some(Icon::Question), &OpenModal(Help(HELP_KEYS))),
+    ),
     (
         Command::Back,
-        everywhere(ActionTitle::BACK, Some(Icon::Cross)).when(ShownWhen(Fact::CanGoBack)),
+        everywhere(ActionTitle::BACK, Some(Icon::Cross), &Navigate(Back))
+            .when(ShownWhen(Fact::CanGoBack)),
     ),
-    (Command::Jump, everywhere(ActionTitle::JUMP, None).when(ShownWhen(Fact::HasJump))),
-    (Command::Undo, everywhere(ActionTitle::UNDO, None)),
-    (Command::Redo, everywhere(ActionTitle::REDO, None)),
-    (Command::Cut, everywhere(ActionTitle::CUT, None).when(EnabledWhen(Fact::CanCut))),
-    (Command::Copy, everywhere(ActionTitle::COPY, None).when(EnabledWhen(Fact::CanCopy))),
-    (Command::Paste, everywhere(ActionTitle::PASTE, None).when(EnabledWhen(Fact::CanPaste))),
+    (
+        Command::Jump,
+        everywhere(ActionTitle::JUMP, None, &Navigate(Jump)).when(ShownWhen(Fact::HasJump)),
+    ),
+    (Command::Undo, everywhere(ActionTitle::UNDO, None, &Edit(EditRequest::Undo))),
+    (Command::Redo, everywhere(ActionTitle::REDO, None, &Edit(EditRequest::Redo))),
+    (
+        Command::Cut,
+        everywhere(ActionTitle::CUT, None, &Edit(EditRequest::Cut)).when(EnabledWhen(Fact::CanCut)),
+    ),
+    (
+        Command::Copy,
+        everywhere(ActionTitle::COPY, None, &Edit(EditRequest::Copy))
+            .when(EnabledWhen(Fact::CanCopy)),
+    ),
+    (
+        Command::Paste,
+        everywhere(ActionTitle::PASTE, None, &Edit(EditRequest::Paste))
+            .when(EnabledWhen(Fact::CanPaste)),
+    ),
     // Delete's key reaches it in a list or on what Arrange's cursor is on; on another page Backspace is the page's,
     // its Delete, of the item the page stands for, its button's and menu item's alone.
     (
         Command::Delete,
-        everywhere(ActionTitle::DELETE, None)
+        everywhere(ActionTitle::DELETE, None, &Edit(EditRequest::Delete))
             .when(ShownWhen(Fact::CanDelete))
             .keyed_when(Fact::DeleteKeyReaches),
     ),
     (
         Command::PreviewPattern,
-        everywhere(ActionTitle::PREVIEW_PATTERN, Some(Icon::PlayCircle))
+        everywhere(ActionTitle::PREVIEW_PATTERN, Some(Icon::PlayCircle), &NotBuilt)
             .when(ShownWhen(Fact::OnInstrumentSide)),
     ),
     // Before Play, which Space presses elsewhere: on a switch, Space flips it as ENTER does.
-    (Command::Toggle, everywhere(ActionTitle::TOGGLE, None).when(ShownWhen(Fact::OnToggle))),
-    (Command::Play, everywhere(ActionTitle::PLAY, Some(Icon::Play)).when(Decided(play))),
-    (Command::Listen, everywhere(ActionTitle::LISTEN, Some(Icon::Play)).when(Decided(listen))),
+    (
+        Command::Toggle,
+        everywhere(ActionTitle::TOGGLE, None, &Edit(EditRequest::Toggle))
+            .when(ShownWhen(Fact::OnToggle)),
+    ),
+    (
+        Command::Play,
+        everywhere(ActionTitle::PLAY, Some(Icon::Play), &Playback(Play)).when(Decided(play)),
+    ),
+    (
+        Command::Listen,
+        everywhere(ActionTitle::LISTEN, Some(Icon::Play), &Playback(Listen)).when(Decided(listen)),
+    ),
     (
         Command::Stop,
-        everywhere(ActionTitle::STOP, Some(Icon::Stop)).when(EnabledWhen(Fact::Playing)),
+        everywhere(ActionTitle::STOP, Some(Icon::Stop), &Playback(Stop))
+            .when(EnabledWhen(Fact::Playing)),
     ),
-    (Command::Silence, everywhere(ActionTitle::SILENCE, Some(Icon::Cross))),
+    (Command::Silence, everywhere(ActionTitle::SILENCE, Some(Icon::Cross), &Playback(Silence))),
     (
         Command::ChooseMode,
-        everywhere(ActionTitle::MODE, None).when(ShownWhen(Fact::ModeDigitsFree)),
+        everywhere(ActionTitle::MODE, None, &Navigate(ModeByDigit))
+            .when(ShownWhen(Fact::ModeDigitsFree)),
     ),
     (
         Command::BackToArrange,
-        everywhere(ActionTitle::BACK_TO_ARRANGE, Some(Icon::Arrange)).when(Decided(over_arrange)),
+        everywhere(ActionTitle::BACK_TO_ARRANGE, Some(Icon::Arrange), &Navigate(ToArrange))
+            .when(Decided(over_arrange)),
     ),
     (
         Command::InsertScene,
-        CommandDefinition::new(ActionTitle::INSERT_SCENE, Some(Icon::SquarePlus), Arrange)
-            .when(EnabledWhen(Fact::OnSceneOrClip)),
+        CommandDefinition::new(
+            ActionTitle::INSERT_SCENE,
+            Some(Icon::SquarePlus),
+            Arrange,
+            &Operation(&INSERT_SCENE, NewScene),
+        )
+        .when(EnabledWhen(Fact::OnSceneOrClip)),
     ),
     (
         Command::InsertTrack,
-        CommandDefinition::new(ActionTitle::INSERT_TRACK, None, Arrange)
-            .when(EnabledWhen(Fact::OnTrackHeading)),
+        CommandDefinition::new(
+            ActionTitle::INSERT_TRACK,
+            None,
+            Arrange,
+            &Operation(&ADD_TRACK, NewTrack),
+        )
+        .when(EnabledWhen(Fact::OnTrackHeading)),
     ),
     (
         Command::BlankPattern,
-        CommandDefinition::new(ActionTitle::BLANK_PATTERN, None, Arrange)
-            .when(EnabledWhen(Fact::OnEmptyCell)),
+        CommandDefinition::new(
+            ActionTitle::BLANK_PATTERN,
+            None,
+            Arrange,
+            &Operation(&BLANK_CLIP, Arranged),
+        )
+        .when(EnabledWhen(Fact::OnEmptyCell)),
     ),
-    (Command::Fracture, CommandDefinition::new(ActionTitle::FRACTURE, Some(Icon::Burst), Arrange)),
+    (
+        Command::Fracture,
+        CommandDefinition::new(
+            ActionTitle::FRACTURE,
+            Some(Icon::Burst),
+            Arrange,
+            &Operation(&FRACTURE, Song),
+        ),
+    ),
     (
         Command::SceneView,
-        CommandDefinition::new(ActionTitle::SCENE_VIEW, Some(Icon::Eye), Arrange).when(NotYet),
+        CommandDefinition::new(ActionTitle::SCENE_VIEW, Some(Icon::Eye), Arrange, &NotBuilt)
+            .when(NotYet),
     ),
     (
         Command::AddClip,
-        CommandDefinition::new(ActionTitle::ADD_CLIP, None, Arrange)
-            .when(EnabledWhen(Fact::OnEmptyCell)),
+        CommandDefinition::new(
+            ActionTitle::ADD_CLIP,
+            None,
+            Arrange,
+            &Operation(&ADD_CLIP, Arranged),
+        )
+        .when(EnabledWhen(Fact::OnEmptyCell)),
     ),
     (
         Command::AddPattern,
-        CommandDefinition::new(ActionTitle::ADD_PATTERN, None, Arrange)
-            .when(EnabledWhen(Fact::OnEmptyCell)),
+        CommandDefinition::new(
+            ActionTitle::ADD_PATTERN,
+            None,
+            Arrange,
+            &Operation(&ADD_CLIP_HERE, Arranged),
+        )
+        .when(EnabledWhen(Fact::OnEmptyCell)),
     ),
     (
         Command::AddTrack,
-        CommandDefinition::new(ActionTitle::ADD_TRACK, None, Arrange)
-            .when(EnabledWhen(Fact::OnAddTrack)),
+        CommandDefinition::new(
+            ActionTitle::ADD_TRACK,
+            None,
+            Arrange,
+            &Operation(&ADD_TRACK, NewTrack),
+        )
+        .when(EnabledWhen(Fact::OnAddTrack)),
     ),
     (
         Command::AddScene,
-        CommandDefinition::new(ActionTitle::ADD_SCENE, None, Arrange)
-            .when(EnabledWhen(Fact::OnAddScene)),
+        CommandDefinition::new(
+            ActionTitle::ADD_SCENE,
+            None,
+            Arrange,
+            &Operation(&INSERT_SCENE, NewScene),
+        )
+        .when(EnabledWhen(Fact::OnAddScene)),
     ),
     (
         Command::Mute,
-        CommandDefinition::new(ActionTitle::MUTE, None, Arrange).when(EnabledWhen(Fact::OnTrack)),
+        CommandDefinition::new(ActionTitle::MUTE, None, Arrange, &Edit(EditRequest::Mute))
+            .when(EnabledWhen(Fact::OnTrack)),
     ),
     (
         Command::Solo,
-        CommandDefinition::new(ActionTitle::SOLO, None, Arrange).when(EnabledWhen(Fact::OnTrack)),
+        CommandDefinition::new(
+            ActionTitle::SOLO,
+            None,
+            Arrange,
+            &Operation(&SOLO_TRACK, ArrangedTrack),
+        )
+        .when(EnabledWhen(Fact::OnTrack)),
     ),
     (
         Command::RenameTrack,
-        CommandDefinition::new(ActionTitle::RENAME_TRACK, None, Arrange)
-            .when(EnabledWhen(Fact::OnTrackHeading)),
+        CommandDefinition::new(
+            ActionTitle::RENAME_TRACK,
+            None,
+            Arrange,
+            &Operation(&RENAME, ArrangeHeader),
+        )
+        .when(EnabledWhen(Fact::OnTrackHeading)),
     ),
     (
         Command::RenameScene,
-        CommandDefinition::new(ActionTitle::RENAME_SCENE, None, Arrange)
-            .when(EnabledWhen(Fact::OnSceneHeading)),
+        CommandDefinition::new(
+            ActionTitle::RENAME_SCENE,
+            None,
+            Arrange,
+            &Operation(&RENAME, ArrangeHeader),
+        )
+        .when(EnabledWhen(Fact::OnSceneHeading)),
     ),
     (
         Command::KeyswitchMap,
-        CommandDefinition::new(ActionTitle::KEYSWITCH_MAP, Some(Icon::Key), InstrumentSide),
+        CommandDefinition::new(
+            ActionTitle::KEYSWITCH_MAP,
+            Some(Icon::Key),
+            InstrumentSide,
+            &NotBuilt,
+        ),
     ),
     (
         Command::ResetPart,
-        CommandDefinition::new(ActionTitle::RESET_PART, Some(Icon::RotateLeft), InstrumentSide)
-            .when(EnabledWhen(Fact::OnReset)),
+        CommandDefinition::new(
+            ActionTitle::RESET_PART,
+            Some(Icon::RotateLeft),
+            InstrumentSide,
+            &Operation(&RESET_PART, PartUnderCursor),
+        )
+        .when(EnabledWhen(Fact::OnReset)),
     ),
-    (Command::NextTab, CommandDefinition::new(ActionTitle::NEXT_TAB, None, Pattern)),
+    (Command::NextTab, CommandDefinition::new(ActionTitle::NEXT_TAB, None, Pattern, &NotBuilt)),
     (
         Command::InsertStep,
-        CommandDefinition::new(ActionTitle::INSERT_STEP, Some(Icon::SquarePlus), Pattern)
-            .when(EnabledWhen(Fact::OnGrid))
-            .keyed_when(Fact::OnGrid),
+        CommandDefinition::new(
+            ActionTitle::INSERT_STEP,
+            Some(Icon::SquarePlus),
+            Pattern,
+            &NotBuilt,
+        )
+        .when(EnabledWhen(Fact::OnGrid))
+        .keyed_when(Fact::OnGrid),
     ),
     (
         Command::RemoveStep,
-        CommandDefinition::new(ActionTitle::REMOVE_STEP, Some(Icon::SquareMinus), Pattern)
-            .when(EnabledWhen(Fact::CanRemoveStep))
-            .keyed_when(Fact::OnGrid),
+        CommandDefinition::new(
+            ActionTitle::REMOVE_STEP,
+            Some(Icon::SquareMinus),
+            Pattern,
+            &NotBuilt,
+        )
+        .when(EnabledWhen(Fact::CanRemoveStep))
+        .keyed_when(Fact::OnGrid),
     ),
-    (Command::Size, CommandDefinition::new(ActionTitle::SIZE, Some(Icon::Expand), Pattern)),
-    (Command::Munge, CommandDefinition::new(ActionTitle::MUNGE, Some(Icon::Shuffle), Pattern)),
+    (
+        Command::Size,
+        CommandDefinition::new(ActionTitle::SIZE, Some(Icon::Expand), Pattern, &NotBuilt),
+    ),
+    (
+        Command::Munge,
+        CommandDefinition::new(ActionTitle::MUNGE, Some(Icon::Shuffle), Pattern, &NotBuilt),
+    ),
     (
         Command::LoadOver,
-        CommandDefinition::new(ActionTitle::LOAD_OVER, Some(Icon::FileImport), Pattern),
+        CommandDefinition::new(ActionTitle::LOAD_OVER, Some(Icon::FileImport), Pattern, &NotBuilt),
     ),
     (Command::Chord, on_roll(ActionTitle::CHORD, Some(Icon::Layers))),
     (Command::Keyswitch, on_roll(ActionTitle::KEYSWITCH, Some(Icon::Key))),
@@ -318,60 +505,106 @@ static DEFINITIONS: [(Command, CommandDefinition); 81] = [
     (Command::Adjust, on_roll(ActionTitle::ADJUST, None)),
     (
         Command::HearVoice,
-        CommandDefinition::new(ActionTitle::HEAR_VOICE, None, Pattern)
+        CommandDefinition::new(ActionTitle::HEAR_VOICE, None, Pattern, &NotBuilt)
             .when(EnabledWhen(Fact::OnKit))
             .keyed_when(Fact::OnKit),
     ),
     (
         Command::OpenInstrument,
-        CommandDefinition::new(ActionTitle::INSTRUMENT, None, Pattern)
+        CommandDefinition::new(ActionTitle::INSTRUMENT, None, Pattern, &NotBuilt)
             .when(EnabledWhen(Fact::HasKitInstrument))
             .keyed_when(Fact::OnKit),
     ),
     (
         Command::OpenOrCloseSection,
-        CommandDefinition::new(ActionTitle::OPEN_OR_CLOSE_SECTION, None, Sections)
-            .when(EnabledWhen(Fact::OnSection)),
+        CommandDefinition::new(
+            ActionTitle::OPEN_OR_CLOSE_SECTION,
+            None,
+            Sections,
+            &Navigate(Section),
+        )
+        .when(EnabledWhen(Fact::OnSection)),
     ),
     (
         Command::Add,
-        CommandDefinition::new(ActionTitle::ADD, Some(Icon::Plus), SidebarList)
-            .when(ShownWhen(Fact::ListAddedTo)),
+        CommandDefinition::new(
+            ActionTitle::ADD,
+            Some(Icon::Plus),
+            SidebarList,
+            &Edit(EditRequest::AddToList),
+        )
+        .when(ShownWhen(Fact::ListAddedTo)),
     ),
     (
         Command::Group,
-        CommandDefinition::new(ActionTitle::GROUP, Some(Icon::FolderPlus), SidebarList)
-            .when(Decided(group)),
+        CommandDefinition::new(
+            ActionTitle::GROUP,
+            Some(Icon::FolderPlus),
+            SidebarList,
+            &Operation(&PUT_IN_GROUP, ListRow),
+        )
+        .when(Decided(group)),
     ),
     (
         Command::ChooseIcon,
-        CommandDefinition::new(ActionTitle::CHOOSE, None, SidebarModes)
+        CommandDefinition::new(ActionTitle::CHOOSE, None, SidebarModes, &Navigate(ModeUnderCursor))
             .when(ShownWhen(Fact::OnModeIcons)),
     ),
-    (Command::PreviousMode, CommandDefinition::new(ActionTitle::PREVIOUS_MODE, None, SidebarModes)),
-    (Command::NextMode, CommandDefinition::new(ActionTitle::NEXT_MODE, None, SidebarModes)),
+    (
+        Command::PreviousMode,
+        CommandDefinition::new(
+            ActionTitle::PREVIOUS_MODE,
+            None,
+            SidebarModes,
+            &Navigate(PreviousMode),
+        ),
+    ),
+    (
+        Command::NextMode,
+        CommandDefinition::new(ActionTitle::NEXT_MODE, None, SidebarModes, &Navigate(NextMode)),
+    ),
     (
         Command::RenameRow,
-        CommandDefinition::new(ActionTitle::RENAME, None, Lists)
+        CommandDefinition::new(ActionTitle::RENAME, None, Lists, &Operation(&RENAME, ListRow))
             .when(ShownWhen(Fact::OffersRename)),
     ),
     (
         Command::RenameGroup,
-        CommandDefinition::new(ActionTitle::RENAME_GROUP, None, Lists)
-            .when(ShownWhen(Fact::OnGroupName)),
+        CommandDefinition::new(
+            ActionTitle::RENAME_GROUP,
+            None,
+            Lists,
+            &Operation(&RENAME_GROUP, ShownGroup),
+        )
+        .when(ShownWhen(Fact::OnGroupName)),
     ),
     (
         Command::CopyGroup,
-        CommandDefinition::new(ActionTitle::COPY_GROUP, None, Lists)
-            .when(ShownWhen(Fact::OnGroupName)),
+        CommandDefinition::new(
+            ActionTitle::COPY_GROUP,
+            None,
+            Lists,
+            &Operation(&COPY_GROUP, ShownGroup),
+        )
+        .when(ShownWhen(Fact::OnGroupName)),
     ),
 ];
 
 impl Command {
     /// The command's definition; none for a command the table has no row of, which the walks of every command
     /// report.
-    pub fn definition(self) -> Option<CommandDefinition> {
-        DEFINITIONS.iter().find(|(command, _)| *command == self).map(|(_, definition)| *definition)
+    pub fn definition(self) -> Option<&'static CommandDefinition> {
+        DEFINITIONS.iter().find(|(command, _)| *command == self).map(|(_, definition)| definition)
+    }
+
+    /// What the command does.
+    pub fn action(self) -> Option<&'static CommandAction> {
+        self.definition().map(|definition| definition.action)
+    }
+
+    /// Whether what the command does is built.
+    pub fn is_built(self) -> bool {
+        self.action().is_some_and(|action| !matches!(action, NotBuilt))
     }
 
     /// The part of the program the command belongs to.

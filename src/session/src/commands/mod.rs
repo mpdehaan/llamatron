@@ -4,4 +4,5 @@
 //! How a person's input reaches the model's commands: the key table and the dispatcher.
 
 pub mod dispatcher;
+pub mod host;
 pub mod keys;

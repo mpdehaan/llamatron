@@ -5,7 +5,7 @@
 //! part of the sound under the cursor as its type starts, after asking.
 
 use llamatron_model::addresses::sound_addresses::{SoundOwner, RENAME_VOICE};
-use llamatron_model::addresses::sound_resets::{ResetTarget, SoundReset, RESET_PART};
+use llamatron_model::addresses::sound_resets::{ResetTarget, SoundReset};
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::commands::prompt::Answer;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
@@ -49,12 +49,5 @@ impl UiWindow {
             _ => return None,
         };
         reset.offered(self.session.document.scope())
-    }
-
-    /// Put back the part under the cursor as its type starts, after asking.
-    pub(crate) fn ask_reset_part(&mut self) {
-        if let Some(reset) = self.reset_under_cursor() {
-            self.run_operation(&RESET_PART, Request::new(Target::Reset(reset)));
-        }
     }
 }

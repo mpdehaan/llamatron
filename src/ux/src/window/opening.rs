@@ -11,7 +11,7 @@ use std::path::Path;
 use llamatron_core::editing::refused::Refused;
 use llamatron_document::{Document, LoadedDocument};
 use llamatron_model::commands::operation::{Request, Target};
-use llamatron_model::file::set_file::{NEW_SET, OPEN};
+use llamatron_model::file::set_file::OPEN;
 use llamatron_session::program_start::open_at_start;
 use llamatron_strings::text::messages::MSG_STARTED_NEW;
 
@@ -34,12 +34,6 @@ impl UiWindow {
             }
             Err(problem) => self.show_refusal(Refused::said(problem)),
         }
-    }
-
-    /// Start a new set, asking first where the set open has unsaved changes, as the text UI does; refused while the song
-    /// wizard's notes are open.
-    pub(crate) fn new_set(&mut self) {
-        self.run_on_set_file(&NEW_SET);
     }
 
     /// Start a new set now, the window back on Arrange of its song, the status saying so.

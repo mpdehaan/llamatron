@@ -5,6 +5,7 @@
 //! draft held over the set while one is open, the operation waiting on a prompt, the clipboard and the status message.
 
 use llamatron_document::Document;
+use llamatron_model::file::set_file::SetFile;
 use llamatron_playback::launches::Playback;
 
 use crate::clipboard::Clipboard;
@@ -66,5 +67,10 @@ impl SetSession {
     /// Whether a draft is held over the set being edited.
     pub fn is_drafting(&self) -> bool {
         self.behind_draft.is_some()
+    }
+
+    /// The set's file as the session holds it, which Save, Quit and New set act on.
+    pub fn set_file(&self) -> SetFile {
+        self.document.set_file(self.is_drafting())
     }
 }

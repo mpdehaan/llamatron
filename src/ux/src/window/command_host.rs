@@ -1,0 +1,156 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The window as the session's command dispatcher performs a command through it: what the cursor is on, read from what
+//! the window describes, an operation's prompts and result shown, and each action that reads where the cursor stands
+//! or a dialog the window holds, until the cursor's place (C4) and the dialogs (C5) are the session's.
+
+use llamatron_model::commands::action::{DialogAnswer, EditRequest, Modal, Move, TargetKind};
+use llamatron_model::commands::operation::{Operation, Request, Target};
+use llamatron_model::commands::outcome::ProgramRequest;
+use llamatron_model::objects::song::clipboard::ArrangePlace;
+use llamatron_session::clipboard::arranged;
+use llamatron_session::commands::host::CommandHost;
+use llamatron_session::commands::keys::ICON_DIGITS;
+use llamatron_session::input::key::Key;
+use llamatron_session::set_session::SetSession;
+
+use crate::subwindows::confirmation::UiAnswer;
+use crate::window::arrange_clipboard::UiEdit;
+use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
+use crate::window::field_edit::UiFieldInput;
+use crate::window::glass::UiTypeSizeStep;
+use crate::window::history::UiHistoryDirection;
+use crate::window::UiWindow;
+
+/// Step back one mode, or on one.
+const BACK_ONE: isize = -1;
+const ON_ONE: isize = 1;
+
+impl CommandHost for UiWindow {
+    fn session(&mut self) -> &mut SetSession {
+        &mut self.session
+    }
+
+    /// What the cursor is on, as the window describes it; the set's file, the song and the kinds of export are the
+    /// session's own, never asked here.
+    fn target(&self, kind: TargetKind) -> Option<Target> {
+        let is_playing = self.session.playback.transport().is_playing();
+        match kind {
+            TargetKind::SetFile | TargetKind::Song | TargetKind::Exports => None,
+            TargetKind::Arranged => {
+                let place = self.arrange_place().as_ref().and_then(arranged)?;
+                Some(Target::Arranged { place, is_playing })
+            }
+            TargetKind::ArrangedTrack => {
+                let place = ArrangePlace::Track(self.cursor_track()?);
+                Some(Target::Arranged { place, is_playing })
+            }
+            TargetKind::NewScene => Some(Target::NewScene { after: self.scene_under_cursor() }),
+            TargetKind::NewTrack => self.new_track_place(),
+            TargetKind::ArrangeHeader => Some(self.listed_target(self.cursor_item()?)),
+            TargetKind::ListRow => Some(self.listed_target(self.listed_item()?)),
+            TargetKind::ShownGroup => Some(Target::Group(Some(self.shown_named_group()?))),
+            TargetKind::PartUnderCursor => self.reset_under_cursor().map(Target::Reset),
+        }
+    }
+
+    fn run_operation(&mut self, operation: &'static Operation, request: Request) {
+        UiWindow::run_operation(self, operation, request);
+    }
+
+    fn navigate(&mut self, to: Move, key: Option<Key>) {
+        match to {
+            Move::Back => self.escape(),
+            Move::ToArrange => self.show_arrange(),
+            Move::Jump => self.jump(),
+            Move::SetPage => self.open_or_close_set_settings(),
+            Move::SongPage => self.open_song_settings(),
+            Move::ModeByDigit => {
+                if let Some(at) = ICON_DIGITS.iter().position(|digit| Some(*digit) == key) {
+                    self.choose_icon(at);
+                }
+            }
+            Move::ModeUnderCursor => self.choose_icon(self.mode_cursor()),
+            Move::PreviousMode => self.step_mode(BACK_ONE),
+            Move::NextMode => self.step_mode(ON_ONE),
+            Move::Section => {
+                self.open_or_close_section();
+            }
+        }
+    }
+
+    fn play_here(&mut self) {
+        self.play();
+    }
+
+    fn listen_here(&mut self) {
+        self.listen();
+    }
+
+    /// Carry out what only the program can do: the box switched off; the system's chooser asked for a set file, where to
+    /// save a copy or the folder an export goes to; the glass's color and type size stepped; the set written to its
+    /// file, or marked saved where its file holds it; quitting, at once or once the set is saved; a new set started; a
+    /// set file opened.
+    fn carry_out(&mut self, request: ProgramRequest) {
+        match request {
+            ProgramRequest::PowerOff => self.power_off(),
+            ProgramRequest::ChooseSetFile => self.choose_file(UiFileChoice::Open),
+            ProgramRequest::ChooseExportFolder | ProgramRequest::Export(_) => {
+                self.choose_file(UiFileChoice::ExportFolder);
+            }
+            ProgramRequest::NextGlassColor => self.step_glass_color(),
+            ProgramRequest::LargerType => self.step_type_size(UiTypeSizeStep::Larger),
+            ProgramRequest::SmallerType => self.step_type_size(UiTypeSizeStep::Smaller),
+            ProgramRequest::ChooseSavePath => self.ask_save_as(),
+            ProgramRequest::Write => self.write_in_place(),
+            ProgramRequest::MarkSaved => {
+                self.session.document.mark_saved_if_file_matches();
+            }
+            ProgramRequest::Quit => self.asked.push(UiEngineRequest::Quit),
+            ProgramRequest::SaveThenQuit => self.save_then_quit(),
+            ProgramRequest::NewSet => self.start_new_set(),
+            ProgramRequest::Open(path) => self.open_set_now(&path),
+        }
+    }
+
+    fn open_modal(&mut self, modal: Modal) {
+        match modal {
+            Modal::Help(tab) => self.open_or_close_help(tab),
+            Modal::Songs => self.open_songs_picker(),
+        }
+    }
+
+    /// An edit of what the cursor is on: Copy copies a list's row where it offers it, else what Arrange's cursor is
+    /// on; Delete deletes what Arrange's cursor is on where the keys are on the page, else the list's row or the item
+    /// the page stands for.
+    fn edit_under_cursor(&mut self, edit: EditRequest) {
+        match edit {
+            EditRequest::Undo => self.step_history(UiHistoryDirection::Undo),
+            EditRequest::Redo => self.step_history(UiHistoryDirection::Redo),
+            EditRequest::Cut => self.edit_on_page(UiEdit::Cut),
+            EditRequest::Copy if self.can_copy() => self.copy_row(),
+            EditRequest::Copy => self.edit_on_page(UiEdit::Copy),
+            EditRequest::Paste => self.edit_on_page(UiEdit::Paste),
+            EditRequest::Delete if self.can_edit_on_page(UiEdit::Delete) => {
+                self.edit_on_page(UiEdit::Delete);
+            }
+            EditRequest::Delete => self.delete_row(),
+            EditRequest::Toggle => {
+                if let Some(name) = self.toggle_under_cursor() {
+                    self.edit_field(name, UiFieldInput::Flip);
+                }
+            }
+            EditRequest::Mute => self.switch_mute(),
+            EditRequest::AddToList => self.add_to_list(),
+        }
+    }
+
+    fn answer_dialog(&mut self, answer: DialogAnswer) {
+        match answer {
+            DialogAnswer::Yes => self.answer(UiAnswer::Yes),
+            DialogAnswer::No => self.answer(UiAnswer::No),
+            DialogAnswer::Choose => self.choose_under_picker_cursor(),
+        }
+    }
+}

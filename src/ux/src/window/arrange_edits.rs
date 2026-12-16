@@ -7,16 +7,12 @@
 //! the status, or in a subwindow where the tracker's is a dialog. The Edit menu's edits are in `arrange_clipboard`.
 
 use llamatron_model::addresses::addressed::SettingRows as _;
-use llamatron_model::addresses::listed_item::{ListedItem, RENAME};
+use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::addresses::TrackRef;
-use llamatron_model::commands::operation::{Request, Target};
+use llamatron_model::commands::operation::Target;
 use llamatron_model::fields::field_edits::FieldEdit;
-use llamatron_model::objects::ids::TrackId;
-use llamatron_model::objects::scene::new_scene::INSERT_SCENE;
-use llamatron_model::objects::song::clipboard::ArrangePlace;
-use llamatron_model::objects::song::{ADD_TRACK, FRACTURE};
+use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::track;
-use llamatron_model::objects::track::solo::SOLO_TRACK;
 use llamatron_session::clipboard::arranged;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::page_address::PageAddress;
@@ -58,27 +54,26 @@ impl UiWindow {
         Some(self.session.document.song().scenes().get(scene)?.clip_slot(track).is_some())
     }
 
-    /// Insert a scene after the row the cursor is on, or last from the row that adds one, the cursor on its header.
-    pub(crate) fn insert_scene(&mut self) {
-        let after = match self.arrange_place() {
-            Some(Focus::SceneHeader(scene) | Focus::Clip { scene, .. }) => Some(scene),
+    /// The scene of the row Arrange's cursor is on, its header or a cell; none on any other row, a new scene then going
+    /// last.
+    pub(crate) fn scene_under_cursor(&self) -> Option<SceneId> {
+        match self.arrange_place()? {
+            Focus::SceneHeader(scene) | Focus::Clip { scene, .. } => Some(scene),
             _ => None,
-        };
-        self.run_operation(&INSERT_SCENE, Request::new(Target::NewScene { after }));
+        }
     }
 
-    /// Add a track: after the track whose header the cursor is on, or last from a group's `+`; among the drum tracks,
-    /// after asking whether it is a drum or a kit.
-    pub(crate) fn insert_track(&mut self) {
-        let target = match self.arrange_place() {
-            Some(Focus::AddTrack { is_drums }) => Target::NewTrack { after: None, is_drums },
-            Some(Focus::TrackHeader(track)) => {
+    /// The place of a new track: after the track whose header Arrange's cursor is on, or last from a group's `+`, among
+    /// the drum tracks or not as that track or group is; none anywhere else.
+    pub(crate) fn new_track_place(&self) -> Option<Target> {
+        match self.arrange_place()? {
+            Focus::AddTrack { is_drums } => Some(Target::NewTrack { after: None, is_drums }),
+            Focus::TrackHeader(track) => {
                 let is_drums = self.session.document.song().track_type(track).is_drum();
-                Target::NewTrack { after: Some(track), is_drums }
+                Some(Target::NewTrack { after: Some(track), is_drums })
             }
-            _ => return,
-        };
-        self.run_operation(&ADD_TRACK, Request::new(target));
+            _ => None,
+        }
     }
 
     /// The track or scene whose header Arrange's cursor is on.
@@ -91,27 +86,6 @@ impl UiWindow {
         let Some(id) = self.cursor_track() else { return };
         let mute = UiFieldSubject::setting(&TrackRef { id }.shared(), track::MUTE.id());
         self.change_field(&mute, FieldEdit::Flip);
-    }
-
-    /// Solo, or unsolo, the track of the column the cursor is in; only one track is soloed at a time.
-    pub(crate) fn switch_solo(&mut self) {
-        if let Some(track) = self.cursor_track() {
-            let is_playing = self.session.playback.transport().is_playing();
-            let place = ArrangePlace::Track(track);
-            self.run_operation(&SOLO_TRACK, Request::new(Target::Arranged { place, is_playing }));
-        }
-    }
-
-    /// Give every clip of the song a pattern of its own, after asking.
-    pub(crate) fn ask_fracture(&mut self) {
-        self.run_operation(&FRACTURE, Request::new(Target::Song));
-    }
-
-    /// Rename the track or scene whose header the cursor is on.
-    pub(crate) fn ask_rename(&mut self) {
-        if let Some(item) = self.cursor_item() {
-            self.run_on_listed(&RENAME, item);
-        }
     }
 }
 

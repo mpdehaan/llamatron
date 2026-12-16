@@ -1,0 +1,102 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! What a command does, as its definition declares it: one of the model's operations on what it acts on, a move of
+//! where the person is, a request of what plays, a request only the program can carry out, a dialog opened, an edit of
+//! what the cursor is on, or an answer to the dialog open.
+
+use llamatron_core::editing::tab_name::TabName;
+
+use crate::commands::operation::Operation;
+use crate::commands::outcome::ProgramRequest;
+
+/// What a command does; nothing yet, for a command not built yet.
+#[derive(Clone)]
+pub enum CommandAction {
+    NotBuilt,
+    Operation(&'static Operation, TargetKind),
+    Navigate(Move),
+    Playback(PlaybackRequest),
+    HostRequest(ProgramRequest),
+    OpenModal(Modal),
+    Edit(EditRequest),
+    Answer(DialogAnswer),
+}
+
+/// What an operation a command runs acts on: the set's file; the current song; every kind of export offered; what
+/// Arrange's cursor is on; the track of the column it is in; the place of a new scene or a new track by where it is;
+/// the track or scene whose header it is on; the item under a list's cursor; the group of patterns the sidebar shows;
+/// or the part of a sound under the cursor.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TargetKind {
+    SetFile,
+    Song,
+    Exports,
+    Arranged,
+    ArrangedTrack,
+    NewScene,
+    NewTrack,
+    ArrangeHeader,
+    ListRow,
+    ShownGroup,
+    PartUnderCursor,
+}
+
+/// A move of where the person is: the topmost thing closed; every page over Arrange closed; the page of what the
+/// cursor is on opened; the set's page opened or closed; the set's page opened on its Song tab; a sidebar mode chosen
+/// by the digit pressed, or by the icon under its cursor; the mode before or after the one shown; the section under the
+/// cursor opened or closed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Move {
+    Back,
+    ToArrange,
+    Jump,
+    SetPage,
+    SongPage,
+    ModeByDigit,
+    ModeUnderCursor,
+    PreviousMode,
+    NextMode,
+    Section,
+}
+
+/// A request of what plays: the song played by where the person is, what the page shows listened to, everything
+/// stopped, or everything silenced.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PlaybackRequest {
+    Play,
+    Listen,
+    Stop,
+    Silence,
+}
+
+/// A dialog opened over the page: Help on a tab, or the picker of the set's songs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Modal {
+    Help(TabName),
+    Songs,
+}
+
+/// An edit of what the cursor is on whose operation depends on where it stands, until the cursor's place is the
+/// session's (C4): a step of the set's history back or forward; Cut, Copy, Paste and Delete; a toggle flipped; the
+/// track's Mute flipped; an item added to the list shown.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EditRequest {
+    Undo,
+    Redo,
+    Cut,
+    Copy,
+    Paste,
+    Delete,
+    Toggle,
+    Mute,
+    AddToList,
+}
+
+/// An answer to the dialog open: YES, NO, or the row under its cursor chosen.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DialogAnswer {
+    Yes,
+    No,
+    Choose,
+}

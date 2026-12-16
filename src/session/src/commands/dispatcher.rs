@@ -2,11 +2,15 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The command dispatcher: which commands the keys reach where the person is, a page's taking a key before the
-//! program's own, and the command a key gives there.
+//! program's own, the command a key gives there, and performing a command's action.
 
+use llamatron_exporters::constants::export_kinds::ExportKind;
+use llamatron_model::commands::action::{CommandAction, PlaybackRequest, TargetKind};
 use llamatron_model::commands::availability::{Availability, CommandContext, CommandScope};
 use llamatron_model::commands::command::Command;
+use llamatron_model::commands::operation::{Request, Target};
 
+use crate::commands::host::CommandHost;
 use crate::commands::keys::command_keys;
 use crate::input::key::Key;
 use crate::navigation::KeyRegion;
@@ -134,6 +138,43 @@ impl CommandDispatcher {
     /// The command a key gives here: the first the keys reach that it presses and that is enabled.
     pub fn command_for(&self, key: Key) -> Option<Command> {
         self.taking_keys().into_iter().find(|command| presses(*command, key))
+    }
+
+    /// Perform a command, pressed with a key or chosen without one: what the session holds done here, the rest through
+    /// the front end; where what it does is not built yet, the status says so.
+    pub fn perform(host: &mut impl CommandHost, command: Command, key: Option<Key>) {
+        let Some(action) = command.action() else { return };
+        match action.clone() {
+            CommandAction::NotBuilt => {
+                let title = command.definition().map_or("", |definition| definition.text);
+                host.session().tell_not_built(title);
+            }
+            CommandAction::Operation(operation, kind) => {
+                if let Some(target) = target(host, kind) {
+                    host.run_operation(operation, Request::new(target));
+                }
+            }
+            CommandAction::Navigate(to) => host.navigate(to, key),
+            CommandAction::Playback(PlaybackRequest::Stop) => host.session().stop(),
+            CommandAction::Playback(PlaybackRequest::Silence) => host.session().silence(),
+            CommandAction::Playback(PlaybackRequest::Play) => host.play_here(),
+            CommandAction::Playback(PlaybackRequest::Listen) => host.listen_here(),
+            CommandAction::HostRequest(request) => host.carry_out(request),
+            CommandAction::OpenModal(modal) => host.open_modal(modal),
+            CommandAction::Edit(edit) => host.edit_under_cursor(edit),
+            CommandAction::Answer(answer) => host.answer_dialog(answer),
+        }
+    }
+}
+
+/// What an operation acts on: the set's file, the current song and the kinds of export from the session; what the
+/// cursor is on from the front end.
+fn target(host: &mut impl CommandHost, kind: TargetKind) -> Option<Target> {
+    match kind {
+        TargetKind::SetFile => Some(Target::File(host.session().set_file())),
+        TargetKind::Song => Some(Target::Song),
+        TargetKind::Exports => Some(Target::Exports(ExportKind::offers())),
+        _ => host.target(kind),
     }
 }
 

@@ -6,9 +6,10 @@
 //! Delete deletes after asking.
 
 use llamatron_model::addresses::listed_item::DELETE;
-use llamatron_model::commands::operation::{Operation, Request, Target};
-use llamatron_session::clipboard::arranged;
+use llamatron_model::commands::action::TargetKind;
+use llamatron_model::commands::operation::{Operation, Request};
 use llamatron_session::commands::dispatcher::KeyScope;
+use llamatron_session::commands::host::CommandHost as _;
 use llamatron_session::navigation::focus::Focus;
 
 use crate::window::UiWindow;
@@ -57,9 +58,9 @@ impl UiWindow {
     }
 
     /// Run an operation of what Arrange's cursor is on, where it is on a scene, a track or a cell.
-    pub(crate) fn run_on_arranged(&mut self, operation: &'static Operation) {
-        let Some(place) = self.arrange_place().as_ref().and_then(arranged) else { return };
-        let is_playing = self.session.playback.transport().is_playing();
-        self.run_operation(operation, Request::new(Target::Arranged { place, is_playing }));
+    fn run_on_arranged(&mut self, operation: &'static Operation) {
+        if let Some(target) = self.target(TargetKind::Arranged) {
+            self.run_operation(operation, Request::new(target));
+        }
     }
 }

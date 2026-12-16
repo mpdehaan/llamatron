@@ -22,9 +22,17 @@ pub struct Outcome {
 
 /// What only the program can do, asked of it by an operation once applied: the system's chooser asking where to save
 /// a copy of the set; the set written to its file; the set marked saved, its file holding it as it stands; quitting, at
-/// once or once the set is saved; a new set started; a set file opened, by its path; an export of a kind, by its key.
+/// once or once the set is saved; a new set started; a set file opened, by its path; an export of a kind, by its key;
+/// and, asked by a command, the box switched off, the system's chooser asked for a set file to open, the glass's next
+/// color, its type a size larger or smaller, the folder an export of the command's kind goes to.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ProgramRequest {
+    PowerOff,
+    ChooseSetFile,
+    ChooseExportFolder,
+    NextGlassColor,
+    LargerType,
+    SmallerType,
     ChooseSavePath,
     Write,
     MarkSaved,

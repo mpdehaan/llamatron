@@ -4,6 +4,7 @@
 //! What a person can do, declared as data for every front end: the commands, and the operations on the set with the
 //! prompts they ask and the outcomes they give.
 
+pub mod action;
 pub mod availability;
 pub mod command;
 pub mod operation;
