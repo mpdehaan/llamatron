@@ -57,9 +57,27 @@ Lanes (1907 A, 1909 A): up to three lanes at once, each on work that touches non
 cores; they keep running while the user is away. First item of lane2, before any second lane lands anything else:
 land.sh made safe for several lanes: one landing at a time (a lock in scratch/, a second landing waiting for the
 first), the branch rebased onto main before the integration tests so that what lands is what was tested, and main
-moved forward only if it has not moved since the rebase (else the landing runs again). Then lane2 takes N5 while lane
-takes the rest of N3 and then N4; a third lane starts once N5's first page has landed, on N5 pages or N6, chosen so
-that no two lanes touch the same files.
+moved forward only if it has not moved since the rebase (else the landing runs again). The lane plan, by the files each piece touches (the coordinator keeps it current):
+- Phase 1, now. lane: the rest of N3 (the session's pattern_page/, document/, chord and keyswitch dialogs, the
+  window's edit and key files), then 1852's hook (development/helper), then N4 (the document and playback crates cut
+  from the session). lane2: the landing lock, then N5 (the model's layouts and declarations, the window's looks and
+  per-page files), keeping off lane's files and off the song's, track's and instrument's own settings until B lands;
+  N5's lists and modes wait for N3. A third lane starts when N3 lands: B, Velocity (the model's song, track,
+  instrument and pattern rows, the engine's players, the Grid's rows drawing, examples/), then the FluidSynth track
+  limit (the model's track operations).
+- Phase 2, after N4 and N5. lane: N6, N7 and N8 in order, one lane only, since each reaches every page of the session
+  and the window. The other lanes take only work outside the session and the window's pages: Load MIDI's importing
+  and the export flow on playback's thread (the wiring plan's 25 and 26, their engine and file sides), the
+  TypeScript lint's tooling (1753, fixes only in files no lane holds), the demos' rework (N.9, examples/, each set's
+  sentence first to the user).
+- Phase 3, after N8. The port's pages in parallel, each lane on its own pages' folders: the generator editors, the
+  set's small pages, the scene view, E, I, J, L, M, the rest of N; then LCD drawing by drawing, one lane per
+  drawing, after its design; then W, Z, P2.
+- A step that moves or renames across many files (N4's crate cuts, the Munge to Manipulate rename) runs only while
+  no other lane has unlanded work in those files: the coordinator has the other lanes land first and keep off them
+  until it lands.
+- Before starting a lane, the coordinator names in its brief the folders it may change and the folders other lanes
+  hold; a lane that needs a held file asks the coordinator first.
 The user: "I want all of these items done before any other work in the queue, it is vital that we cleanup errors made
 in the UX port implementation." T and P (test speedups) may come first. The review: scratch/reviews/window_efficiency.md
 (E1 to E15, M1 to M10), checked in part by the coordinator; its line numbers may be off by a few.
