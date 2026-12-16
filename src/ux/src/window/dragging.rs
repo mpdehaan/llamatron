@@ -240,8 +240,7 @@ impl UiWindow {
             &Focus::TrackHeader(id) => TrackRef { id }.shared(),
             &Focus::SceneHeader(scene) => SceneRef { index: self.scene_index(scene)? }.shared(),
             &Focus::Clip { track, scene } => {
-                let scene = self.scene_index(scene)?;
-                self.session.document.song().scenes().get(scene)?.clip_slot(track)?;
+                let scene = self.session.document.song().clip_scene(scene, track)?;
                 ClipRef { scene, track }.shared()
             }
             _ => return None,

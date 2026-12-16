@@ -10,21 +10,17 @@
 
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_document::Document;
-use llamatron_model::addresses::listed_item::{rename_title, ListedItem, RENAME};
+use llamatron_model::addresses::listed_item::{rename_title, RENAME};
 use llamatron_model::commands::dialog::{Answer, Check};
-use llamatron_model::commands::operation::{Request, Target};
+use llamatron_model::commands::operation::Request;
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::fields::shown_numbers::numbered;
-use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::pages::lists::songs_by_name;
-use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::commands::dispatcher::KeyScope;
 use llamatron_session::navigation::focus::{FieldId, Focus};
 use llamatron_session::navigation::gesture::{DragStart, TypedDigits};
-use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::messages::MSG_RENAME_VOICE_PROMPT;
@@ -229,7 +225,7 @@ impl UiWindow {
     fn open_prompt(&mut self, id: FieldId, field: &UiFieldDescription) {
         let (title, text, check) = match &id {
             FieldId::Name => {
-                let Some(item) = renamed_item(self.page_address(), &self.session.document) else {
+                let Some(item) = self.page_item() else {
                     return;
                 };
                 let old = field.value_text.clone();
@@ -264,13 +260,9 @@ impl UiWindow {
 
     /// Rename what the page shows by the name typed, as Rename does.
     fn rename(&mut self, typed: &str) {
-        if let Some(item) = renamed_item(self.page_address(), &self.session.document) {
-            let is_playing = self.session.playback.transport().is_playing();
-            let request = Request {
-                target: Target::Listed { item, is_playing },
-                answers: vec![Answer::Text(typed.to_string())],
-            };
-            self.run_operation(&RENAME, request);
+        if let Some(item) = self.page_item() {
+            let answers = vec![Answer::Text(typed.to_string())];
+            self.run_operation(&RENAME, Request { target: self.listed_target(item), answers });
         }
     }
 }
@@ -284,22 +276,4 @@ pub(crate) fn typed_prompt(row: &ResolvedRow, setlist: &Setlist) -> (String, Str
         own => own.choice_text().unwrap_or_default(),
     };
     (title, text)
-}
-
-/// The item a page stands for: a scene, a track, the set's page's current song, a scale or a pattern; none for a page
-/// of no such item.
-fn renamed_item(address: &PageAddress, document: &Document) -> Option<ListedItem> {
-    let named = |section, name: &String| ListedItem::Named { section, name: name.clone() };
-    match address {
-        PageAddress::Scene { scene } => Some(ListedItem::Scene(*scene)),
-        PageAddress::Track { track } => Some(ListedItem::Track(*track)),
-        PageAddress::SetFile => Some(ListedItem::song(document.current_song_name())),
-        PageAddress::Item { mode: SidebarMode::Scales, name } => {
-            Some(named(SetSectionWords::SCALES, name))
-        }
-        PageAddress::Item { mode: SidebarMode::Patterns, name } => {
-            Some(named(SetSectionWords::PATTERNS, name))
-        }
-        _ => None,
-    }
 }

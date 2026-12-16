@@ -864,20 +864,9 @@ impl UiWindow {
         }
     }
 
-    /// Whether the page shown is the set's page on a tab of a name, its Set tab where it names none.
-    fn is_on_set_page_tab(&self, name: TabName) -> bool {
-        let visit = self.session.navigation.trail().top();
-        visit.address == PageAddress::SetFile && visit.tab.unwrap_or(tabs::SET) == name
-    }
-
     /// Whether the page shown is the set's page on its Set tab, under which Save and Save As stand.
     pub(crate) fn is_on_set_tab(&self) -> bool {
-        self.is_on_set_page_tab(tabs::SET)
-    }
-
-    /// Whether the page shown is the set's page on its Song tab, which shows the current song.
-    pub(crate) fn is_on_song_tab(&self) -> bool {
-        self.is_on_set_page_tab(tabs::SONG)
+        self.session.navigation.trail().top().is_set_page_tab(tabs::SET)
     }
 
     /// Open the set's page on a tab of a name over the page shown, the keys going to it.

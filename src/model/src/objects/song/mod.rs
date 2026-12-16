@@ -567,6 +567,12 @@ impl Song {
         self.scenes.iter().position(|scene| scene.id() == id)
     }
 
+    /// A scene's row among the scenes, by its id, where it holds a clip on a track; None where it holds none.
+    pub fn clip_scene(&self, scene: SceneId, track: TrackId) -> Option<usize> {
+        let index = self.scene_index(scene)?;
+        self.scenes[index].clip_slot(track).map(|_| index)
+    }
+
     /// A scene's name as it is shown and chosen, by its index: its display name among the scenes' names.
     pub fn scene_name(&self, index: usize) -> String {
         let names: Vec<String> = (0..self.scenes.len()).map(|at| self.scene_own_name(at)).collect();

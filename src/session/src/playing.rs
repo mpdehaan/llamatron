@@ -5,7 +5,7 @@
 //! with what the status then says.
 
 use llamatron_core::editing::refused::Refused;
-use llamatron_model::objects::ids::{SceneId, TrackId};
+use llamatron_model::objects::ids::SceneId;
 use llamatron_model::objects::instrument::listened_instrument::instrument_key;
 use llamatron_model::pages::shows_instrument_side;
 use llamatron_model::pages::sidebar_modes::SidebarMode;
@@ -65,7 +65,7 @@ impl SetSession {
                 self.play_from_scene_of(scene)
             }
             (PageAddress::Arrange, Some(Focus::Clip { track, scene })) => {
-                let index = self.clip_scene(scene, track)?;
+                let index = self.document.song().clip_scene(scene, track)?;
                 Some(self.playback.play_clip(&self.document, index, track))
             }
             (PageAddress::Arrange, _) => self.play_scene(FIRST_SCENE),
@@ -81,7 +81,7 @@ impl SetSession {
         let document = &self.document;
         match self.navigation.trail().top().address.clone() {
             PageAddress::Clip { track, scene } => {
-                let index = self.clip_scene(scene, track)?;
+                let index = document.song().clip_scene(scene, track)?;
                 match Playback::clip_refusal(document, track) {
                     Some(refusal) => Some(Err(refusal)),
                     None => Some(self.playback.listen_to_clip(document, index, track)),
@@ -115,12 +115,5 @@ impl SetSession {
         let started = self.playback.play_from_scene(&self.document, index);
         let at_once = Playback::playing_from(index);
         Some(started.map(|said| if said == at_once { String::new() } else { said }))
-    }
-
-    /// The place of a scene, by its id, where it holds a clip on a track.
-    pub fn clip_scene(&self, scene: SceneId, track: TrackId) -> Option<usize> {
-        let index = self.document.song().scene_index(scene)?;
-        let held = self.document.song().scenes().get(index)?.clip_slot(track);
-        held.map(|_| index)
     }
 }

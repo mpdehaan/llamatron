@@ -4,6 +4,9 @@
 //! The pages open, one over another, Arrange always first.
 
 use llamatron_core::editing::tab_name::TabName;
+use llamatron_model::addresses::listed_item::ListedItem;
+use llamatron_model::addresses::scope::ReadScope;
+use llamatron_model::constants::tabs;
 use llamatron_model::pages::own_editors::StepPlace;
 
 use crate::navigation::focus::Focus;
@@ -50,6 +53,28 @@ impl PageVisit {
             editor_place: StepPlace::from_step(0),
             typed: None,
             drag: None,
+        }
+    }
+
+    /// Whether the page is the set's page on a tab of a name, its first, Set, where it names none.
+    pub fn is_set_page_tab(&self, name: TabName) -> bool {
+        self.address == PageAddress::SetFile && self.tab.unwrap_or(tabs::SET) == name
+    }
+
+    /// The item the page stands for, which its Rename and Delete act on: a track, a scene, the current song on the set's
+    /// page's Song tab, or an item of a sidebar mode's list by its name; none for any other page.
+    pub fn item(&self, scope: ReadScope<'_>) -> Option<ListedItem> {
+        match &self.address {
+            PageAddress::Track { track } => Some(ListedItem::Track(*track)),
+            PageAddress::Scene { scene } => Some(ListedItem::Scene(*scene)),
+            PageAddress::SetFile if self.is_set_page_tab(tabs::SONG) => {
+                Some(ListedItem::song(scope.song_name()))
+            }
+            PageAddress::Item { mode, name } => {
+                let section = mode.list().row_section(scope, name)?;
+                Some(ListedItem::Named { section, name: name.clone() })
+            }
+            _ => None,
         }
     }
 }

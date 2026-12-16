@@ -49,7 +49,7 @@ impl UiWindow {
                     || starting.contains(&PlayPlace::scene(index))
             }),
             Focus::Clip { track, scene } => {
-                self.session.clip_scene(scene, track).is_some_and(|index| {
+                self.session.document.song().clip_scene(scene, track).is_some_and(|index| {
                     transport.is_clip_playing(index, track)
                         || starting.contains(&PlayPlace::clip(index, track))
                 })

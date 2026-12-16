@@ -58,10 +58,7 @@ impl UiWindow {
 
     /// Whether the list's edit of a kind is offered on an item, as the set's list offers it.
     fn offers_on(&self, item: Option<ListedItem>, kind: ListActionKind) -> bool {
-        let Some(ListedItem::Named { section, name }) = item else {
-            return false;
-        };
-        self.session.document.setlist().actions_on(section, &name).contains(&kind)
+        item.is_some_and(|item| item.actions(self.session.document.scope()).contains(&kind))
     }
 
     /// The item the keys are on in a list: the song under the songs' dropdown's cursor, or the sidebar's row while the
@@ -72,20 +69,9 @@ impl UiWindow {
         self.listed_item().filter(|_| in_list)
     }
 
-    /// The item the page shown stands for: the current song on the set's page's Song tab, or an item's a sidebar mode
-    /// lists, by its name.
-    fn page_item(&self) -> Option<ListedItem> {
-        let document = &self.session.document;
-        match self.page_address() {
-            PageAddress::SetFile if self.is_on_song_tab() => {
-                Some(ListedItem::song(document.current_song_name()))
-            }
-            PageAddress::Item { mode, name } => {
-                let section = mode.list().row_section(document.scope(), name)?;
-                Some(ListedItem::Named { section, name: name.clone() })
-            }
-            _ => None,
-        }
+    /// The item the page shown stands for, which its Rename and Delete act on.
+    pub(in crate::window) fn page_item(&self) -> Option<ListedItem> {
+        self.session.navigation.trail().top().item(self.session.document.scope())
     }
 
     /// The item Delete acts on: on the glass, the one the page stands for; on the sidebar's foot, where its Delete
