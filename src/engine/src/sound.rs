@@ -42,8 +42,16 @@ pub struct NoteSound {
     pub(crate) length: Option<Rational>,
     pub midi: i64,
     pub(crate) velocity: i64,
-    pub(crate) glide: bool,
+    pub(crate) glide: NoteGlide,
     pub(crate) name: &'static str,
+}
+
+/// Whether a note glides into the note after it.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) enum NoteGlide {
+    #[default]
+    Off,
+    IntoNext,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -61,7 +69,7 @@ impl Playable {
         spelling: Spelling<'_>,
         length: Option<Rational>,
         velocity: i64,
-        glide: bool,
+        glide: NoteGlide,
     ) -> Result<NoteSound, NoteRangeError> {
         let Spelling { name, octave } = spelling;
         let semitones = semitones_above_c(name).ok_or_else(|| {
@@ -78,7 +86,7 @@ impl Playable {
         {
             return Ok(NoteSound { length, midi, velocity, glide, name: spelled(name) });
         }
-        let expression = Expression { velocity: Some(velocity), glide, ..Expression::default() };
+        let expression = Expression { velocity: Some(velocity), ..Expression::default() };
         let refusal = Note::new(spelling, expression)
             .err()
             .map(|problem| problem.into_message())
@@ -210,14 +218,14 @@ pub(crate) struct ScaleNote {
     half_steps: i64,
     length: Option<Rational>,
     velocity: i64,
-    glide: bool,
+    glide: NoteGlide,
 }
 
 impl ScaleNote {
     /// A degree moved by some scale notes and half steps, played as hard as a velocity says, taking the clip's note
     /// length and with no glide.
     pub(crate) fn new(degree: i64, scale_notes: i64, half_steps: i64, velocity: i64) -> ScaleNote {
-        ScaleNote { degree, scale_notes, half_steps, length: None, velocity, glide: false }
+        ScaleNote { degree, scale_notes, half_steps, length: None, velocity, glide: NoteGlide::Off }
     }
 
     /// The same note lasting a length, or taking the clip's note length for none.
@@ -225,8 +233,8 @@ impl ScaleNote {
         ScaleNote { length, ..self }
     }
 
-    /// The same note gliding to the next where glide is on.
-    pub(crate) fn with_glide(self, glide: bool) -> ScaleNote {
+    /// The same note with a glide.
+    pub(crate) fn with_glide(self, glide: NoteGlide) -> ScaleNote {
         ScaleNote { glide, ..self }
     }
 

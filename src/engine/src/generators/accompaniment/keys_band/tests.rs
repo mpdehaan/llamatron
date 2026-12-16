@@ -19,6 +19,7 @@ use super::figures::{
     TWO, TWO_AND, WHOLE,
 };
 use super::*;
+use crate::sound::NoteGlide;
 
 /// The octave the chords are written in, and the bass notes' octave, two lower; the loudness the written chords are
 /// struck at.
@@ -52,7 +53,7 @@ fn c_in(octave: i64) -> NoteSound {
         length: None,
         midi: octave * HALF_STEPS_PER_OCTAVE,
         velocity: WRITTEN_LOUDNESS,
-        glide: false,
+        glide: NoteGlide::Off,
         name: NoteName::C,
     }
 }

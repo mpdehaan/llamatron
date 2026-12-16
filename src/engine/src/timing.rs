@@ -10,7 +10,7 @@ use llamatron_model::objects::choices::guitar::StrumDirection;
 
 use crate::clip::{FinishedClip, Glides};
 use crate::error::Rendered;
-use crate::sound::{NoteSound, Playable};
+use crate::sound::{NoteGlide, NoteSound, Playable};
 use crate::units::{PERCENT, SECONDS_A_MINUTE};
 
 /// The velocity a keyswitch's note is sent at.
@@ -217,7 +217,7 @@ impl SlotPlace<'_> {
     fn runs_on(&self, note: &NoteSound) -> bool {
         let into_another = !self.following.is_empty()
             && !self.following.iter().any(|(midi, _)| *midi == note.midi);
-        note.glide && self.glides == Glides::Played && into_another
+        note.glide == NoteGlide::IntoNext && self.glides == Glides::Played && into_another
     }
 }
 

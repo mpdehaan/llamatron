@@ -54,7 +54,7 @@ use crate::pattern_player::step_values::{PatternSteps, StepValues};
 use crate::pattern_player::ties::{cut_short, in_sequence};
 use crate::registers::{DrawAccess, StepDraws};
 use crate::render_cache::PatternCache;
-use crate::sound::{along_scale, NoteRangeError, NoteSound, Playable, ScaleNote};
+use crate::sound::{along_scale, NoteGlide, NoteRangeError, NoteSound, Playable, ScaleNote};
 use crate::units::DRAW_COUNT;
 
 /// How many octaves away a moved note may go to find one that fits the MIDI range.
@@ -126,7 +126,7 @@ struct StepCall<'a> {
 /// is moved.
 #[derive(Clone, Copy)]
 struct Slice {
-    glide: bool,
+    glide: NoteGlide,
     shift: i64,
 }
 
@@ -552,7 +552,11 @@ impl<'a> PatternPlayer<'a> {
         for place in 0..ratchet {
             let shift = transpose + moved + place * offset;
             // Only the last slice glides into what follows the step.
-            let glide = values.glide && place == ratchet - 1;
+            let glide = if values.glide && place == ratchet - 1 {
+                NoteGlide::IntoNext
+            } else {
+                NoteGlide::Off
+            };
             let slice = Slice { glide, shift };
             let mut sound = match grabbed {
                 Some(number) => self.grabbed_sound(&play, number, slice)?,

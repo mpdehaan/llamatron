@@ -104,6 +104,7 @@ mod tests {
     use llamatron_music_theory::constants::units::{MAJOR_THIRD, PERFECT_FIFTH};
 
     use super::*;
+    use crate::sound::NoteGlide;
 
     /// The octave of middle C, where the tests' notes stand, and a major triad's root and third below its fifth, in half
     /// steps.
@@ -119,7 +120,7 @@ mod tests {
             length: None,
             midi: MIDDLE_OCTAVE * HALF_STEPS_PER_OCTAVE,
             velocity: WRITTEN_VELOCITY,
-            glide: false,
+            glide: NoteGlide::Off,
             name: NoteName::C,
         }
     }

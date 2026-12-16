@@ -13,7 +13,7 @@ use llamatron_model::values::tables::note::SHARP_NAMES;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
 
 use crate::order::SeededRandom;
-use crate::sound::{NoteSound, Playable};
+use crate::sound::{NoteGlide, NoteSound, Playable};
 
 /// The notes that a kit sends in place of its sounds' own numbers, by sound.
 pub(super) struct KitNotes(Vec<(i64, i64)>);
@@ -47,7 +47,7 @@ impl KitNotes {
             length: Some(play.length),
             midi,
             velocity: velocity.clamp(MIN_VELOCITY, MAX_VELOCITY),
-            glide: false,
+            glide: NoteGlide::Off,
             name: SHARP_NAMES[midi.rem_euclid(HALF_STEPS_PER_OCTAVE) as usize],
         }
     }
