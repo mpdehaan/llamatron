@@ -7,7 +7,7 @@ use llamatron_music_theory::constants::scales;
 
 use crate::file::constants::file_format;
 
-/// Every kind of scale by its name in a file, in the order the tracker lists them, category by category.
+/// Every kind of scale by its name in a file, in the order a picker lists them, category by category.
 pub static SCALE_TYPES_IN_ORDER: &[&str] = &[
     file_format::ChordQualityWords::MAJOR,
     scales::ScaleTypeWords::DORIAN,

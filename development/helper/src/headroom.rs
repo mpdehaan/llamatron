@@ -255,7 +255,7 @@ fn instrument_of(sound: &Data) -> Result<Instrument, String> {
     Instrument::from_data(&instrument).map_err(|problem| problem.error.into_message())
 }
 
-/// The compiled patch of a sound, as the tracker sends it to the backend, or why the sound is no instrument.
+/// The compiled patch of a sound, as playback sends it to the backend, or why the sound is no instrument.
 fn patch_of(sound: &Data, rate: f64) -> Result<Patch, String> {
     let spec = llamatron_playback::sound_spec::synth_spec(&instrument_of(sound)?, DRUMS_FROM)
         .map_err(ValueError::into_message)?;

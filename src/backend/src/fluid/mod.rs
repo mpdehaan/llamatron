@@ -4,7 +4,7 @@
 //! FluidSynth as an engine of the daemon: the General MIDI sampler that plays every demo with no synthesizer, rendered in
 //! the daemon's own audio callback, so that it and the built-in synths share one stream and one clock, sample for sample.
 //!
-//! The library is loaded at run time, from the path the tracker gives, never linked at build time, so that building the
+//! The library is loaded at run time, from the path playback gives, never linked at build time, so that building the
 //! daemon never needs FluidSynth; without it, FluidSynth's tracks are silent as the song plays, and only the WAV export
 //! plays them, through the installed `fluidsynth` program. Each MIDI channel renders into a stereo pair of its own, which
 //! the engine adds to the submixer its instrument chose. The synth is made and its SoundFont loaded on the reader thread, then handed whole to the

@@ -73,7 +73,7 @@ pub static NOTICE_BUTTONS: Bar = Bar::new(&[]);
 pub static SET_PAGE_BUTTONS: Bar =
     Bar::new(&[&[Command::NewSet, Command::Open, Command::Save, Command::SaveAs]]);
 
-/// The answers under a dialog that asks to confirm, in the tracker's words: YES, then NO.
+/// The answers under a dialog that asks to confirm: YES, then NO.
 pub static CONFIRM_BUTTONS: Bar = Bar::new(&[&[Command::Yes, Command::No]]);
 
 /// The buttons under a page that has something of its own to listen to, a clip's, a pattern's, a scale's or an

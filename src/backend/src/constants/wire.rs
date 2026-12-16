@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The numbers and names the tracker and the backend share about what plays: the kinds of event the built-in engine
+//! The numbers and names playback and the backend share about what plays: the kinds of event the built-in engine
 //! plays, how a tempo is carried, the instruments a port holds, and the name the backend gives the system's MIDI.
 
 /// The name the backend's MIDI client and its ports go by on systems without CoreMIDI.

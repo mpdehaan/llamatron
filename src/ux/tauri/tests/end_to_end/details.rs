@@ -414,8 +414,8 @@ pub(crate) fn every_clip_of_arrange_opens_its_own_page_naming_its_track_and_scen
     }
 }
 
-/// From Arrange's cursor on a clip, J opens its one pattern or, where it has several, the clip, as the tracker's J
-/// does; ESC goes back to Arrange, its cursor on the clip.
+/// From Arrange's cursor on a clip, J opens its one pattern or, where it has several, the clip;
+/// ESC goes back to Arrange, its cursor on the clip.
 fn j_opens_a_clips_one_pattern_or_else_the_clip(tour: &mut UiTour, track: &str, scene: &str) {
     let patterns = crate::clip_patterns(track, scene);
     let before: UiDetailsCursorWords = tour.ask(&UiDoorStep::Cursor);

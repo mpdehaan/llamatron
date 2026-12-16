@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A kit as a person plays it: the sound the tracker writes, its voices struck on their notes. Every setting of a voice
+//! A kit as a person plays it: the sound playback writes, its voices struck on their notes. Every setting of a voice
 //! changes what is heard, voices sound together, a hat stops the other, and a pan moves a voice to a side.
 
 use std::collections::HashSet;

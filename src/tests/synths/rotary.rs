@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Rotary, played as the tracker writes its sound: every kind of source moves its speed.
+//! The Rotary, played as playback writes its sound: every kind of source moves its speed.
 
 use llamatron_backend::instrument::patch::voice::Voice;
 use llamatron_backend::instrument::patch::Patch;

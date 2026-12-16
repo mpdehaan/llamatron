@@ -644,7 +644,7 @@ fn drag_step(target: UiTargetId, phase: UiDragPhase, over: UiTargetId) -> UiUser
     })
 }
 
-/// The key the web engine sends for a key the tracker names, held down.
+/// The key the web engine sends for a key the session names, held down.
 pub fn held_stroke(key: Key) -> UiKeyStroke {
     UiKeyStroke { is_held: true, ..key_stroke(key) }
 }

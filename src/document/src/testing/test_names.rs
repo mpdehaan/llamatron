@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The made-up names the tracker's tests give what they make, such as a pattern called lead.
+//! The made-up names the tests give what they make, such as a pattern called lead.
 
 pub const BASS: &str = "bass";
 pub const BEAT: &str = "beat";

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The live loop, the real-time sender: the tracker's player hands it every event of what plays, and it sends each on
+//! The live loop, the real-time sender: playback's player hands it every event of what plays, and it sends each on
 //! time through the MIDI ports, the built-in synths and FluidSynth, all in this one process.
 //!
 //! The first request opens it on its ports, each a MIDI output, a group of sixteen built-in instruments or FluidSynth.
@@ -69,7 +69,7 @@ fn open(setup: &SenderSetup) -> Result<OpenResult, BackendError> {
         delay,
         rate,
     });
-    // The tracker chooses the driver: timestamped where CoreMIDI is, immediate elsewhere.
+    // Playback chooses the driver: timestamped where CoreMIDI is, immediate elsewhere.
     let scheduled = setup.driver != SendTiming::Immediate;
     let mut maker = OutputMaker {
         output: setup.output.clone(),
@@ -162,7 +162,7 @@ fn midir_port(name: &str) -> Result<midir::MidiOutputConnection, BackendError> {
     output.connect(&found, wire::LLAMATRON).map_err(|problem| port_failure(&problem))
 }
 
-/// FluidSynth loaded where the tracker gave its settings, and handed to the player.
+/// FluidSynth loaded where playback gave its settings, and handed to the player.
 fn load_fluid(
     settings: Option<&FluidSetup>,
     player: &mut AudioStream,
@@ -176,7 +176,7 @@ fn load_fluid(
     Ok(())
 }
 
-/// Serve as the sender until told to close or the tracker's side of the channel goes.
+/// Serve as the sender until told to close or playback's side of the channel goes.
 pub fn serve(answers: &OnBackendAnswer, requests: &Receiver<LiveRequest>) -> i32 {
     let Ok(LiveRequest::Open(setup)) = requests.recv() else {
         log::error!("the sender was not opened");
@@ -242,7 +242,7 @@ struct SenderSession<'a> {
     rate: f64,
 }
 
-/// Act on one request from the tracker to an open sender, handing its thread what it is to do.
+/// Act on one request from playback to an open sender, handing its thread what it is to do.
 fn take(
     request: LiveRequest,
     commands: &mpsc::Sender<SenderCommand>,

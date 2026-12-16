@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The step that compiles a patch from the sound the tracker sends, on the reader thread.
+//! The step that compiles a patch from the sound playback sends, on the reader thread.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings;
@@ -171,7 +171,7 @@ fn right_channel(
 }
 
 impl Patch {
-    /// The instrument a spec describes, as the tracker writes it (src/playback/src/sound_spec.rs): the sound as
+    /// The instrument a spec describes, as playback writes it (src/playback/src/sound_spec.rs): the sound as
     /// it plays, read by its declared settings, with the instrument's submixer, its pan from 0 to 100 and the note a
     /// drum is tuned from beside it.
     pub fn compiled(spec: &Data, rate: f64) -> Patch {

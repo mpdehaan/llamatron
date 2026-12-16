@@ -31,7 +31,7 @@ pub const MSG_WINDOW_UNGROUPED_PATTERNS: &str = "(ungrouped)";
 /// The last row of every list of the window that adds to it, the sidebar's, a clip's patterns' and the top bar's
 /// dropdown of songs: ENTER on it adds as Add does.
 pub const MSG_WINDOW_ADD_ROW: &str = "+ Add";
-/// Help's tabs: the keys list, and the tracker's About.
+/// Help's tabs: the keys list, and About.
 pub const MSG_WINDOW_HELP_KEYS: &str = "Keyboard Navigation";
 pub const MSG_WINDOW_HELP_ABOUT: &str = "About";
 /// The caption of a song's own page.
@@ -39,7 +39,7 @@ pub const MSG_WINDOW_HELP_ABOUT: &str = "About";
 pub const MSG_WINDOW_SCENE_CAPTION: &str = "EDITING SCENE: {name}";
 /// The caption of the set's own page, which the top bar's gear opens.
 pub const MSG_WINDOW_FILE_SETTINGS_CAPTION: &str = "FILE SETTINGS (ALL SONGS IN SET)";
-/// What parts an action's keys where it has more than one, as the tracker shows them.
+/// What parts an action's keys where it has more than one, as the keys list shows them.
 pub const MSG_WINDOW_KEYS_JOINED: &str = "/";
 /// The caption of a track's own page, on its Track side.
 pub const MSG_WINDOW_TRACK_CAPTION: &str = "EDITING TRACK: {name}";

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What the backend compiles: a built-in instrument's sound as it plays, with what the tracker alone knows beside it,
+//! What the backend compiles: a built-in instrument's sound as it plays, with what playback alone knows beside it,
 //! its submixer, its pan and the note its drum is tuned from; and a song's mixers.
 
 use llamatron_core::data::Data;

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Songs whose clip plays through Accompaniments, built through the model's own operations as the tracker's pages
+//! Songs whose clip plays through Accompaniments, built through the model's own operations as the window's pages
 //! build them: in keys/band mode over the chords another track plays or over the chords the clip writes itself, in
 //! any list of Accompaniments over the clip's own chords, and built into the clip ahead of the track's Musician.
 

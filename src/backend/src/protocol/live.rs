@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What the tracker asks of the live loop, the real-time sender: opening on its ports, the events to send, taking
+//! What playback asks of the live loop, the real-time sender: opening on its ports, the events to send, taking
 //! events back, silencing, the built-in instruments' sounds and the song's mixers, and closing.
 
 use llamatron_core::data::Data;
@@ -10,7 +10,7 @@ use crate::constants::wire::INSTRUMENTS_PER_PORT;
 use crate::protocol::FluidSetup;
 use crate::sender::engine::TimedEvent;
 
-/// One request the tracker hands the live loop; the first is always `Open`.
+/// One request playback hands the live loop; the first is always `Open`.
 #[derive(Clone, Debug, PartialEq)]
 pub enum LiveRequest {
     Open(SenderSetup),

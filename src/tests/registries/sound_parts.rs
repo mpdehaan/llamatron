@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The tracker's choices and the backend's registries agree both ways: every type, effect, source and
+//! The Instrument page's choices and the backend's registries agree both ways: every type, effect, source and
 //! destination the Instrument page offers is written into a sound's spec as a name its registry holds, so that nothing
 //! the page offers falls through to something else, and every registered name is one the page can write, so that
 //! nothing registered is unreachable. Each list is walked, never typed out here.
@@ -19,7 +19,7 @@ use llamatron_synthesis::synth::{amp, envelopes, filters, oscillators};
 use llamatron_tests::sounds::{built_in, list, sent_spec, settings};
 use llamatron_tests::test_names;
 
-/// The spec the tracker writes for a built-in instrument playing a sound.
+/// The spec playback writes for a built-in instrument playing a sound.
 fn spec_of(sound: Data) -> Data {
     sent_spec(&built_in(sound))
 }

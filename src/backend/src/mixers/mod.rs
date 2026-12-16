@@ -253,7 +253,7 @@ mod tests {
         assert_eq!(rms(&left), 0.0);
     }
 
-    /// A FluidSynth channel plays into the submixer the tracker sent for it, and a channel sent none into the first,
+    /// A FluidSynth channel plays into the submixer playback sent for it, and a channel sent none into the first,
     /// in the middle at full level, since FluidSynth pans its own channels.
     #[test]
     fn a_fluidsynth_channel_plays_into_the_submixer_sent_for_it() {
@@ -269,7 +269,7 @@ mod tests {
         assert_eq!(unsent.submixer, 0);
     }
 
-    /// A FluidSynth channel plays through the effect blocks the tracker sent for its instrument, and a channel sent
+    /// A FluidSynth channel plays through the effect blocks playback sent for its instrument, and a channel sent
     /// none plays untouched.
     #[test]
     fn a_fluidsynth_channel_plays_through_its_instruments_effects() {

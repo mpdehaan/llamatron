@@ -185,7 +185,7 @@ fn git(arguments: &[&str]) -> String {
 }
 
 /// The folders and the file endings that hold only tests: a crate's `tests/` folder, the tests' own crate, the
-/// tracker's helpers of its tests, a file of tests beside the code it tests, and a file of helpers its tests share.
+/// helpers of a crate's tests, a file of tests beside the code it tests, and a file of helpers its tests share.
 const TEST_FOLDERS: [&str; 2] = ["/tests/", "/testing/"];
 const TEST_FILE_ENDINGS: [&str; 2] = ["tests.rs", "/testing.rs"];
 

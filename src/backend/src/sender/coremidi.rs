@@ -31,7 +31,7 @@ pub(crate) fn client() -> Result<Arc<Client>, PortOpenError> {
     Client::new(wire::LLAMATRON).map(Arc::new).map_err(PortOpenError::Client)
 }
 
-/// Every MIDI destination's shown name, as the tracker lists the computer's ports.
+/// Every MIDI destination's shown name, as playback lists the computer's ports.
 pub fn destination_names() -> Vec<String> {
     (0..Destinations::count())
         .filter_map(Destination::from_index)
@@ -47,7 +47,7 @@ pub struct CoreMidiOutput {
 }
 
 impl CoreMidiOutput {
-    /// Open the destination a name picks as the tracker lists it: the first whose name or shown name is it, or starts with it.
+    /// Open the destination a name picks as playback lists it: the first whose name or shown name is it, or starts with it.
     pub(crate) fn open(client: Arc<Client>, name: &str) -> Result<CoreMidiOutput, PortOpenError> {
         let destination = (0..Destinations::count())
             .filter_map(Destination::from_index)

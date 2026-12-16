@@ -49,7 +49,7 @@ impl PageAddress {
         }
     }
 
-    /// The page J opens from the page with its cursor on a place, as the tracker's J does: from a clip's cell on Arrange,
+    /// The page J opens from the page with its cursor on a place: from a clip's cell on Arrange,
     /// its one pattern, or the clip's page where it plays several; from a clip's page, the pattern under the cursor in its
     /// list of patterns, else its first. None from any other place.
     pub fn jump_target(&self, song: &Song, cursor: Option<&Focus>) -> Option<PageAddress> {
@@ -74,7 +74,7 @@ impl PageAddress {
         }
     }
 
-    /// Whether the page has something of its own to listen to, so that Play listens to it, as the tracker's Listen:
+    /// Whether the page has something of its own to listen to, so that Play listens to it, as Listen does:
     /// a clip's, a pattern's and a scale's.
     pub fn is_listened_to(&self) -> bool {
         let is_scale = matches!(self, PageAddress::Item { mode: SidebarMode::Scales, .. });

@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The thread that owns the one window. Work arrives on a channel and is answered; between arrivals the thread ticks
-//! the window's playing at the tracker's own rate, so that the music never waits for the page nor for a timer of the
+//! the window's playing at its own rate, so that the music never waits for the page nor for a timer of the
 //! web engine, which slows its timers in a window nobody sees. A panic inside the work is caught here and shown in the
 //! status.
 
@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 
 use llamatron_ux::window::UiWindow;
 
-/// The tracker's own tick (`TICK` in `legacy/tracker/src/main/terminal.rs`).
+/// How often the window's playing ticks.
 const TICK: Duration = Duration::from_millis(30);
 
 /// Work for the window, run on the session thread.

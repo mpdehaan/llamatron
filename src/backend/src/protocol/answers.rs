@@ -1,10 +1,10 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What the backend's serving loops answer the tracker: ready or failed on opening, the load twice a second while it
+//! What the backend's serving loops answer playback: ready or failed on opening, the load twice a second while it
 //! plays, what it sent and its timing as it closes, and, offline, FluidSynth ready and what a render wrote.
 
-/// One answer of the backend to the tracker.
+/// One answer of the backend to playback.
 #[derive(Clone, Debug, PartialEq)]
 pub enum BackendAnswer {
     /// The sender opened: the sound card's sample rate and how long every note is held back, in seconds.

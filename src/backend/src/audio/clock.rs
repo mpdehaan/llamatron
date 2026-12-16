@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The clock notes are timed on: `mach_absolute_time`, in seconds, which is the very clock the tracker's
-//! `time.perf_counter` reads on macOS, so that a note's time needs no conversion between the two processes.
+//! The clock notes are timed on: `mach_absolute_time`, in seconds, the same on every thread, so that a note's time
+//! needs no conversion between the thread that plays it and the one that sends it.
 
 #![expect(
     unsafe_code,

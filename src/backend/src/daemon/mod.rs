@@ -43,7 +43,7 @@ const OFFLINE_CHUNK: usize = 128;
 /// The shortest time a load is divided by, so that two looks at once divide by nothing.
 const SHORTEST_LOOK_SECONDS: f64 = 1e-9;
 
-/// Where answers to the tracker go, shared by the reader and the reporter: handed to the front end running the
+/// Where answers to playback go, shared by the reader and the reporter: handed to the front end running the
 /// backend in its own process.
 pub type OnBackendAnswer = Arc<dyn Fn(BackendAnswer) + Send + Sync>;
 
@@ -68,7 +68,7 @@ impl Default for BackendAnswers {
     }
 }
 
-/// Hand an answer to the tracker.
+/// Hand an answer to playback.
 pub(crate) fn tell(answers: &OnBackendAnswer, answer: BackendAnswer) {
     answers(answer);
 }
@@ -130,7 +130,7 @@ pub(crate) fn compiled_mixers(mixers: &Data, rate: f64) -> Box<Mixers> {
     Box::new(Mixers::compiled(mixers, rate))
 }
 
-/// FluidSynth loaded as the tracker asks, for a rate.
+/// FluidSynth loaded as playback asks, for a rate.
 pub(crate) fn loaded_fluid(settings: &FluidSetup, rate: f64) -> Result<Box<Fluid>, FluidError> {
     let fluid = Fluid::load(&settings.library, &settings.soundfont, rate, settings.gain)?;
     log::info!("FluidSynth ready with {}", settings.soundfont);
@@ -144,7 +144,7 @@ pub(crate) fn fluid_failure(problem: &FluidError) -> BackendError {
 }
 
 /// Report the load every half second: the share of the time the callback was busy, its longest chunk against its budget,
-/// and what the tracker's screen shows of dropouts.
+/// and what the window shows of dropouts.
 pub(crate) fn start_reporter(
     player: &AudioStream,
     answers: OnBackendAnswer,
@@ -201,8 +201,8 @@ pub(crate) fn statistics_of(player: &AudioStream) -> PlayStatistics {
     }
 }
 
-/// Render notes timed from zero into WAV files as the tracker asks, with no sound card, until told to close or the
-/// tracker's side of the channel goes.
+/// Render notes timed from zero into WAV files as playback asks, with no sound card, until told to close or
+/// playback's side of the channel goes.
 pub fn render(rate: f64, answers: &OnBackendAnswer, requests: &Receiver<RenderRequest>) -> i32 {
     log::info!("rendering at {rate} Hz");
     let mut renderer =
@@ -221,7 +221,7 @@ pub fn render(rate: f64, answers: &OnBackendAnswer, requests: &Receiver<RenderRe
     0
 }
 
-/// The engine that renders offline, its drums' hits and its sample rate, taking the tracker's requests one by one.
+/// The engine that renders offline, its drums' hits and its sample rate, taking playback's requests one by one.
 struct OfflineRenderer {
     rate: f64,
     engine: AudioEngine,

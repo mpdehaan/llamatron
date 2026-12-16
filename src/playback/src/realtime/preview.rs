@@ -397,7 +397,7 @@ impl PatternPreview {
         self.transport.is_playing()
     }
 
-    /// Stop and end the preview's sender, as the tracker quits.
+    /// Stop and end the preview's sender, as the program quits.
     pub fn close(&mut self) {
         self.transport.close();
         self.playing = None;

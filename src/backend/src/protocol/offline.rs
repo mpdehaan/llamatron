@@ -1,14 +1,14 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! What the tracker asks of the offline renderer, which plays a WAV export's built-in and FluidSynth tracks into
+//! What playback asks of the offline renderer, which plays a WAV export's built-in and FluidSynth tracks into
 //! samples: the instruments' sounds, the mixers, notes and MIDI timed from zero, FluidSynth, the render and closing.
 
 use llamatron_core::data::Data;
 
 use crate::protocol::FluidSetup;
 
-/// One request the tracker hands the offline renderer.
+/// One request playback hands the offline renderer.
 #[derive(Clone, Debug, PartialEq)]
 pub enum RenderRequest {
     Instrument {

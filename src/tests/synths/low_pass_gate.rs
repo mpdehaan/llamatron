@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The low-pass gate, played as the tracker writes its sound: it unhooks the envelopes it stands for.
+//! The low-pass gate, played as playback writes its sound: it unhooks the envelopes it stands for.
 
 use llamatron_synthesis::constants::spec;
 

@@ -149,7 +149,7 @@ fn every_section_heading_of_the_steps_carries_the_boxs_sides_closed_and_open() {
 }
 
 /// On every pattern's Grid, a cell that can hold no value there, such as a rest's octave, is filled as blocked with no
-/// mark drawn in it, the tracker's mark left out; and the wizard's songs have such cells.
+/// mark drawn in it, the drawing's mark left out; and the wizard's songs have such cells.
 #[test]
 fn a_cell_that_holds_no_value_is_filled_with_no_mark() {
     let document = wizard_song();

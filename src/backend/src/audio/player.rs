@@ -128,7 +128,7 @@ pub(crate) enum StreamStartError {
 }
 
 impl StreamStartError {
-    /// What failed, as the sender answers the tracker.
+    /// What failed, as the sender answers playback.
     pub(crate) fn failure_kind(&self) -> BackendErrorKind {
         match self {
             StreamStartError::NoDevice(_) => BackendErrorKind::NoDevice,

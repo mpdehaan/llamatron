@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Chorus, played as the tracker writes its sound: Ensemble 1 wavers a held note's pitch about its own.
+//! The Chorus, played as playback writes its sound: Ensemble 1 wavers a held note's pitch about its own.
 
 use llamatron_core::data::Data;
 use llamatron_synthesis::constants::spec;

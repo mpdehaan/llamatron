@@ -195,7 +195,7 @@ pub fn tempos_in(grid: &ExportedSong, row: &ExportedScene) -> Vec<(Rational, f64
     tempos
 }
 
-/// Where each row starts as the tracker plays the song, the rows laid end to end, each as long as its longest clip,
+/// Where each row starts as the player plays the song, the rows laid end to end, each as long as its longest clip,
 /// and a row with no clips no time at all, since playing stops there.
 pub fn row_starts(grid: &ExportedSong) -> Rendered<Vec<Rational>> {
     let mut starts = Vec::new();

@@ -37,7 +37,7 @@ pub(crate) const MOST_INSTRUMENTS: usize = 1024;
 pub(crate) const MOST_VOICES: usize = 512;
 pub(crate) const MOST_EVENTS: usize = 1 << 16;
 
-/// What the engine counts for the tracker's timing statistics.
+/// What the engine counts for playback's timing statistics.
 #[derive(Clone, Copy, Default)]
 pub(crate) struct Counts {
     pub(crate) late: u64,

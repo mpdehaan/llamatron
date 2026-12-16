@@ -49,7 +49,7 @@ pub fn describe_bespoke(document: &Document, shown: &UiShownVisit) -> Option<UiD
 
 /// Drawn lines as the glass shows them, a character a cell, each line's trailing blanks left out but those its cursor
 /// covers or fills; the cells drawn reversed, the drawing's cursor; those drawn in the read head's color, lit; a cell
-/// the tracker draws blocked, its mark left out, blocked; and one drawn in the inherited style, inherited.
+/// the drawing marks blocked, its mark left out, blocked; and one drawn in the inherited style, inherited.
 pub fn character_grid(lines: &[Text]) -> UiCharacterGrid {
     let read_head = Style::parse(Styles::READ_HEAD);
     let dim = Style::parse(Styles::DIM);

@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! No page of the tracker names a part's type (.claude/core/CODE.md, "Structure and objects"): a type a part's registry
-//! holds is named in the tracker only in its tables of ready-made sounds, so that no page decides by a part's name.
+//! Neither the window's crate nor the session names a part's type (.claude/core/CODE.md, "Structure and objects"), so
+//! that no page decides by a part's name.
 //! Parts may name each other. A type is named by the constant its description names it with, or by any constant of the
 //! synthesis crate's word files holding its name that is no setting's key, as Drive is both a setting and an effect.
 //! Tests are left out: a test names the types it plays.
@@ -15,13 +15,13 @@ use llamatron_synthesis::constants::spec::{AMP, EFFECTS, ENV1, LFOS, OSCILLATORS
 use llamatron_synthesis::synth::{amp, envelopes, filters, modulators, oscillators, sound, SHARED};
 use llamatron_synthesis::{effects, Part};
 
-/// The workspace's folder, the parts' files of words, the parts' folder, and the tracker's.
+/// The parts' files of words, the parts' folder, and the folders of the window's crate and the session.
 const WORD_FILES: [&str; 2] =
     ["synthesis/src/constants/spec.rs", "synthesis/src/constants/file_format.rs"];
 const PARTS_FOLDER: &str = "synthesis/src";
-const TRACKER_FOLDER: &str = "tracker/src";
-/// The tracker's tables of ready-made sounds, which name the types each combines.
-const READY_MADE: &str = "tracker/src/tables";
+const PAGE_FOLDERS: [&str; 2] = ["ux/src", "session/src"];
+/// How the paths of the folders that hold tests alone end.
+const TEST_FOLDERS: [&str; 2] = ["/tests", "/testing"];
 /// Where a file's tests begin, after which nothing is read; the end of the name of a file of tests alone, such as a
 /// page's tests or one tab's; a type's folder's file of its own names; and a Rust file's suffix.
 const TESTS_BEGIN: &str = "#[cfg(test)]";
@@ -66,7 +66,7 @@ fn read_before_tests(path: &Path) -> String {
     }
 }
 
-/// Every Rust file under a folder, but files of tests alone.
+/// Every Rust file under a folder, but files and folders of tests alone.
 fn rust_files(folder: &Path, files: &mut Vec<PathBuf>) {
     let Ok(entries) = std::fs::read_dir(folder) else {
         return;
@@ -74,7 +74,11 @@ fn rust_files(folder: &Path, files: &mut Vec<PathBuf>) {
     for entry in entries.filter_map(Result::ok) {
         let path = entry.path();
         if path.is_dir() {
-            rust_files(&path, files);
+            let shown = path.to_string_lossy();
+            let is_tests = TEST_FOLDERS.iter().any(|ending| shown.ends_with(ending));
+            if !is_tests {
+                rust_files(&path, files);
+            }
         } else if path.to_string_lossy().ends_with(RUST_SUFFIX)
             && path.file_name().is_some_and(|name| !name.to_string_lossy().ends_with(TESTS_FILE))
         {
@@ -201,7 +205,7 @@ fn setting_keys(types: &[&Part]) -> Vec<&'static str> {
 }
 
 #[test]
-fn no_tracker_page_names_a_part() {
+fn no_page_of_the_window_or_the_session_names_a_part() {
     let types = every_type();
     let mut paths = part_words();
     let (owners, naming) = owners(&type_names(&types), &paths);
@@ -210,10 +214,12 @@ fn no_tracker_page_names_a_part() {
     paths.retain(|path, text| naming.contains_key(path) || !keys.contains(&text.as_str()));
     paths.extend(naming);
     let mut files = Vec::new();
-    rust_files(&source().join(TRACKER_FOLDER), &mut files);
-    let ready_made = source().join(READY_MADE);
+    for folder in PAGE_FOLDERS {
+        rust_files(&source().join(folder), &mut files);
+    }
+    assert!(!files.is_empty(), "the pages' folders hold no Rust files: {PAGE_FOLDERS:?}");
     let mut found = Vec::new();
-    for file in files.iter().filter(|file| !file.starts_with(&ready_made)) {
+    for file in &files {
         let text = read_before_tests(file);
         for path in named_paths(&text, &paths) {
             if owners.contains_key(&paths[path]) {

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Stringy, played as the tracker writes its sound: a new Stringy starts with the Chorus in Ensemble 1, and a key
+//! Stringy, played as playback writes its sound: a new Stringy starts with the Chorus in Ensemble 1, and a key
 //! let go rings on through its Sustain.
 
 use llamatron_core::data::Data;

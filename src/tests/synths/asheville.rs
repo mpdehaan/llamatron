@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Asheville, played as the tracker writes its sound: its drift makes oscillators in tune beat, and its oscillators
+//! Asheville, played as playback writes its sound: its drift makes oscillators in tune beat, and its oscillators
 //! are moved one by one.
 
 use llamatron_core::data::Data;

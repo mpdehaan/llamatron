@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The keys list, Help's Keyboard Navigation tab: every key that acts where the person is, from the one table of
-//! actions, each its keys as the tracker shows them beside its action's title, in columns on one text screen: GLOBAL,
+//! actions, each its keys as the key table names them beside its action's title, in columns on one text screen: GLOBAL,
 //! the window's own keys, which work everywhere; and THIS SCREEN, two columns of its own, the keys of the page shown,
 //! ESC and Space or ENTER among them for what they do there (the user, 2026-12-14).
 

@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Snail, played as the tracker writes its sound: every source moves its weighting, and it moves its
+//! The Snail, played as playback writes its sound: every source moves its weighting, and it moves its
 //! destinations as its settings move it.
 
 use llamatron_backend::instrument::patch::voice::Voice;
@@ -46,7 +46,7 @@ fn snail_at_speed(weighting: i64, seconds: i64, routes: &[Data]) -> Instrument {
     Instrument::from_data(&instrument).expect("the scenario's instrument is valid")
 }
 
-/// Slow's Y over a minute, as the instrument the tracker sends plays it: a weighting leans so slow a circuit over many
+/// Slow's Y over a minute, as the instrument playback sends plays it: a weighting leans so slow a circuit over many
 /// seconds, longer than a note the other tests play.
 fn slow_path(instrument: &Instrument) -> Vec<f64> {
     let heard_seconds = 60.0;

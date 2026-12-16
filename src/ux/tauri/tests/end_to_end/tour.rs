@@ -274,7 +274,7 @@ impl UiTour {
         }
     }
 
-    /// Each section of a pattern's steps, every one the tracker lists, shown with its mark, closed or opened by a click
+    /// Each section of a pattern's steps, every one the page lists, shown with its mark, closed or opened by a click
     /// and by ENTER, and left as it was.
     fn open_and_close_each_section(&mut self) {
         let sections: Vec<String> = self.ask(&UiDoorStep::Sections);

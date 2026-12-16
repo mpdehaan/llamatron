@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The transport: the tracker's side of real-time playback, between the pages
+//! The transport: the program's side of real-time playback, between the session
 //! and the player. It says why nothing can play before anything is rendered, works out each track's route from its
 //! instrument, starts the sender on the ports the routes need, launches through the player, ticks it from the app's loop,
 //! and answers the lights' questions.
@@ -71,7 +71,7 @@ pub(crate) fn step_sounding(
     order.get((elapsed / step_seconds) as usize % order.len()).copied()
 }
 
-/// The tracker's side of real-time playback: the sender while open, the player while something has played, and the
+/// The program's side of real-time playback: the sender while open, the player while something has played, and the
 /// seed the song's random parts are drawn from while it plays.
 #[derive(Default)]
 pub struct Transport {
@@ -379,7 +379,7 @@ impl Transport {
         player.tick(sender, now);
     }
 
-    /// Stop everything and end the sender, as the tracker quits.
+    /// Stop everything and end the sender, as the program quits.
     pub fn close(&mut self) {
         self.stop_all();
         if let Some(mut sender) = self.sender.take() {

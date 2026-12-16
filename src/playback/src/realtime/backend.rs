@@ -90,7 +90,7 @@ pub fn fluidsynth_library() -> Option<PathBuf> {
     in_folders.or_else(|| loadable_library(&LIBRARY_NAMES).map(PathBuf::from))
 }
 
-/// The tracker's side of the sender: the backend's sending loop on a thread of this process, handed its messages through
+/// Playback's side of the sender: the backend's sending loop on a thread of this process, handed its messages through
 /// a channel.
 pub struct BackendSender {
     to_sender: Option<mpsc::Sender<LiveRequest>>,
@@ -143,7 +143,7 @@ impl BackendSender {
         std::thread::Builder::new()
             .name("llamatron sender".to_string())
             .spawn(move || {
-                // A panic in the sender ends its thread here, never the tracker: the tracker learns it from the closed flag.
+                // A panic in the sender ends its thread here, never the program: playback learns it from the closed flag.
                 let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                     serve(&callback, &inbox)
                 }));

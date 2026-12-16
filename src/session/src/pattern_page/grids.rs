@@ -61,7 +61,7 @@ struct RollCells<'a>(PatternPage<'a>);
 /// a lane of the voice the lanes show (PatternView::lanes_voice).
 struct KitCells<'a>(PatternPage<'a>);
 
-/// The act a key makes on a row of a kind, as the tracker's keys of that kind make it.
+/// The act a key makes on a row of a kind, the same on every row of that kind.
 pub(crate) fn row_act(kind: RowKind, is_drum: bool, key: Key) -> Option<RowAct> {
     let typed = key.character();
     let is_digit = typed.is_some_and(|character| character.is_ascii_digit());

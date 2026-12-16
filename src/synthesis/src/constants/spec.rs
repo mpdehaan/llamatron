@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The names of a sound as the tracker writes it and the backend reads it: its parts, settings and their values.
+//! The names of a sound as playback writes it and the backend reads it: its parts, settings and their values.
 
 pub(crate) const ACCENT: &str = "accent";
 pub(crate) const ACCENT_DECAY: &str = "accent_decay";
@@ -250,7 +250,7 @@ pub const RESTART: &str = "restart";
 /// puts it on an organ.
 pub const ROTARY: &str = "rotary";
 
-/// The drive effect's name as an effect block writes it, shared beyond its part because the mixers, the tracker's
+/// The drive effect's name as an effect block writes it, shared beyond its part because the mixers, the model's
 /// ready-made sounds and the song wizard's guitars use it.
 pub const DRIVE_EFFECT: &str = "drive";
 pub const EFFECT: &str = "effect";

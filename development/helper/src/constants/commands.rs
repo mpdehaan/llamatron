@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The names of the comparison steps, and of the messages the tracker sends its backend that share them.
+//! The names of the comparison steps, and of the messages playback sends the backend that share them.
 
 pub(crate) const EDITS: &str = "edits";
 pub(crate) const IMPORT: &str = "import";

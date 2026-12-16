@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The Organ, played as the tracker writes its sound: every drawbar is a Mod Matrix destination that moves the sound.
+//! The Organ, played as playback writes its sound: every drawbar is a Mod Matrix destination that moves the sound.
 
 use llamatron_synthesis::constants::spec;
 use llamatron_synthesis::constants::spec::OSCILLATORS;
