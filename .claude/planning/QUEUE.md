@@ -973,6 +973,18 @@ pattern; G8 Listen when the instrument plays nothing; G9 New set and Save while 
 G10 dropping an item where nothing of its kind is taken; G11 More generators when the set has none; G12 typed numbers
 out of range held to the range, as Size's [ and ] are.
 
+### Order now (the user: "please prioritize completing the UX port where possible if we can come back to the refactoring items when done without a lot of rework")
+- lane: 2321 (in progress), 2860 B, 2708 A, then G, M, N.4, N.7. lane2: the generator editors (bar, grooves, chords),
+  then E, then its items A to F. lane3: its current batch, then N.1, N.2, N.3, N.5, N.6. lane4: the documents as
+  features land. Then the LCD design, W, Z, P2. C4 is finished as it stands (2935 A, the user): the window works out a
+  page's places and moves the cursor over them, the session storing which place it stands on (CODE.md); the places
+  design is deleted. The session audit (scratch/reviews/session_audit.md) and the user's 2936 A: lane, after its
+  queued requests, makes moves 1 (one undo-step function), 2 (open dialogs wholly the session's), 3 (a command's result
+  and Undo in the session), 5 (one page-address-to-item function, the clip check on Song), 6 (the file chooser a
+  prompt); lane2 keeps move 4 (the rows edits into the model) as item F.
+  The refactoring's rest (2313, 2318, 2319,
+  N10, N12, the complexity limit's rest, the end of the queue) after the port.
+
 ### Waiting on the user
 - Nothing.
 
@@ -1157,6 +1169,11 @@ When a question waits on the user, do synth work that needs no mockup.
   "stems", "MIDI file", "clips", "General MIDI file", "WAV file", the folder only.
 - Titled refusals and notices get an OK button (the user, 2860 B; lane).
 - A groove's cells table scrolls sideways (the user, 2710 B: "anytime something doesn't fit we have to scroll").
+- The editors finished as the text UI had them, without asking first (the user, 2933: "just complete everything
+  without asking me trying to keep it like what it worked before, because it DID work before"); 2934 B (the row says
+  "Step"); 2712 B (a hit with no velocity of its own drawn █, the "?" telling it apart); 2713 A (a click on an active
+  Play or Listen button stops it, lane); 2711 A (the Chord dialog changed height moving down a list: reproduce in the
+  page, lane).
 - Grooves editable by mouse and keys (the user, 3012; lane2, after the guitar bar's first picture): the text UI's
   groove editor on the editor mechanism, with the cells' scrolling and the remarks' wrap.
 - The tabs' More marks drawn with Font Awesome's backward and forward icons (the user, 2714; lane3).
