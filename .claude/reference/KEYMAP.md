@@ -129,7 +129,8 @@ and last step; `PgUp`, `PgDn` the section before and after.
 ## Dialogs
 
 - A picker: Up and Down move · `ENTER` or `Space` chooses · typing searches · `ESC` or Cancel refuses; one opened as a
-  dialog has OK and Cancel under its list
+  dialog has OK and Cancel under its list; one in tabs (Munge's): Left and PgUp the tab before, Right and PgDn the tab
+  after, as on Help, and a click on a tab shows it
 - A question: Left and Right move between YES and NO · `ENTER` answers · `ESC` refuses
 - A box to type in: typing · `ENTER` OK · `ESC` Cancel
 - A notice, such as a titled refusal: `ENTER` or OK closes it · `ESC` closes it

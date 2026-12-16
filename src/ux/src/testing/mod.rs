@@ -532,6 +532,20 @@ pub fn subwindow_rows(subwindow: &UiSubwindowDescription) -> Vec<String> {
     rows.map(|rows| rows.iter().map(|row| row.name().to_string()).collect()).unwrap_or_default()
 }
 
+/// The titles of a subwindow's tabs, and of the one shown; none where it shows no tabs.
+pub fn subwindow_tabs(subwindow: &UiSubwindowDescription) -> (Vec<String>, Option<String>) {
+    let UiSubwindowDescription::Open { tabs, .. } = subwindow else { return (Vec::new(), None) };
+    let titles = tabs.labels.iter().map(|label| label.title.clone()).collect();
+    let shown = tabs.labels.iter().find(|label| label.is_chosen).map(|label| label.title.clone());
+    (titles, shown)
+}
+
+/// The target of a subwindow's tab of a title, where it shows one.
+pub fn subwindow_tab_target(subwindow: &UiSubwindowDescription, title: &str) -> Option<UiTargetId> {
+    let UiSubwindowDescription::Open { tabs, .. } = subwindow else { return None };
+    tabs.labels.iter().find(|label| label.title == title).map(|label| label.target)
+}
+
 /// The words of a subwindow's list's cursor row and of its row marked as chosen now, where it has them.
 pub fn subwindow_marks(subwindow: &UiSubwindowDescription) -> (Option<String>, Option<String>) {
     let Some(list) = subwindow_list(subwindow) else {

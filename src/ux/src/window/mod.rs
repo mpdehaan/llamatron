@@ -745,7 +745,7 @@ impl UiWindow {
     }
 
     /// A click while a dialog is open goes to the dialog (`click_in_dialog`). A click with the main button: while a
-    /// picker is open, on one of its rows it chooses that row, anywhere else it
+    /// picker is open, on one of its tabs it shows that tab, on one of its rows it chooses that row, anywhere else it
     /// closes the picker and does nothing more; on a mode of the sidebar it shows that mode, the keys going to the icons there; on the group's name
     /// it opens the picker of groups, the keys going there; on the sidebar's list it moves the sidebar's cursor,
     /// showing the row's page as Up and Down there do, a double-click doing what ENTER does, and sends keys there; on the page it reaches the
@@ -773,10 +773,13 @@ impl UiWindow {
             self.press_page_with_secondary(press.target);
             return;
         }
-        if let Some(picker) = &self.picker {
-            match picker.row_of(press.target) {
-                Some(row) => self.choose_in_picker(row),
-                None => self.go_back(),
+        if let Some(picker) = self.picker.as_mut() {
+            if picker.show_tab_at(press.target) {
+                self.subwindow = picker.subwindow();
+            } else if let Some(row) = picker.row_of(press.target) {
+                self.choose_in_picker(row);
+            } else {
+                self.go_back();
             }
         } else if let Some(mode) = mode_of(press.target) {
             self.session.navigation.give_keys(KeyRegion::Modes);

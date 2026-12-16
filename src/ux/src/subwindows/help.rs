@@ -19,6 +19,7 @@ use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::subwindows::keys_list::keys_list;
+use crate::subwindows::{dialog_tab, dialog_tab_at, stepped_tab};
 use crate::window::targets::{UiTargetId, UiTargetRange};
 use crate::window::UiWindow;
 
@@ -49,16 +50,11 @@ impl UiHelpDialog {
         } else {
             (self.keys.clone(), self.about.clone())
         };
-        let tabs =
-            TABS.iter().zip(UiTargetRange::HelpTabs.first()..).map(|(name, target)| UiTabLabel {
-                target: UiTargetId(target),
-                icon: name.icon(),
-                title: name.label(),
-                is_chosen: *name == self.shown,
-                is_group_start: false,
-                is_on: None,
-                name: Some(*name),
-            });
+        let tabs = TABS.iter().enumerate().map(|(at, name)| UiTabLabel {
+            icon: name.icon(),
+            name: Some(*name),
+            ..dialog_tab(at, &name.label(), *name == self.shown)
+        });
         let dialog = UiSubwindowDescription::dialog(
             ActionTitle::HELP,
             UiPageDescription::List(list),
@@ -72,13 +68,9 @@ impl UiHelpDialog {
     /// A key on Help: Left and PgUp show the tab before, Right and PgDn the tab after, stopping at either end; false
     /// for any other key.
     pub fn press(&mut self, key: Key) -> bool {
-        let by = match key {
-            Key::Left | Key::PageUp => -1,
-            Key::Right | Key::PageDown => 1,
-            _ => return false,
-        };
         let at = TABS.iter().position(|name| *name == self.shown).unwrap_or_default();
-        if let Some(name) = at.checked_add_signed(by).and_then(|at| TABS.get(at)) {
+        let Some(stepped) = stepped_tab(key, at, TABS.len()) else { return false };
+        if let Some(name) = TABS.get(stepped) {
             self.shown = *name;
         }
         true
@@ -86,11 +78,7 @@ impl UiHelpDialog {
 
     /// Show the tab a target stands for; false where it stands for none.
     pub fn click(&mut self, target: UiTargetId) -> bool {
-        let at = target
-            .0
-            .checked_sub(UiTargetRange::HelpTabs.first())
-            .and_then(|at| usize::try_from(at).ok());
-        let tab = at.and_then(|at| TABS.get(at));
+        let tab = dialog_tab_at(target).and_then(|at| TABS.get(at));
         if let Some(name) = tab {
             self.shown = *name;
         }

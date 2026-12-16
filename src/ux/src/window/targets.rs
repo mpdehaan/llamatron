@@ -22,7 +22,7 @@ pub enum UiTargetRange {
     SidebarFilter,
     StressTable,
     KeysList,
-    HelpTabs,
+    DialogTabs,
     HelpAbout,
     ChordDrawing,
     KeyswitchDrawing,

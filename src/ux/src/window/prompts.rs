@@ -10,7 +10,7 @@
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::refused::Refused;
 use llamatron_document::history::Renames;
-use llamatron_model::commands::dialog::{Answer, Dialog};
+use llamatron_model::commands::dialog::{Answer, ChoiceTab, Dialog};
 use llamatron_model::commands::operation::{Operation, Request};
 use llamatron_model::commands::outcome::{FocusAfter, Outcome, Status};
 use llamatron_model::fields::picker::FieldPicker;
@@ -70,18 +70,20 @@ impl UiWindow {
             return self.confirm(UiConfirmation::question(title, message.clone()));
         }
         let marks_current = state.marks_current();
+        let tabs = state.dialog().choice_tabs().to_vec();
         if let Some(row) = self.session.prompted_row() {
-            self.show_field_prompt(&row, marks_current);
+            self.show_field_prompt(&row, marks_current, tabs);
         }
     }
 
     /// A field asked as a page's field is: a field of choices by its picker's choices, in a dialog over the glass titled
-    /// as its prompt, the cursor on the one it opens on, marked where it is current; any other by a box holding its
-    /// value, taking at most the characters its row declares.
-    fn show_field_prompt(&mut self, row: &ResolvedRow, marks_current: bool) {
+    /// as its prompt, in the tabs its choice stands in, the cursor on the one it opens on, marked where it is current;
+    /// any other by a box holding its value, taking at most the characters its row declares.
+    fn show_field_prompt(&mut self, row: &ResolvedRow, marks_current: bool, tabs: Vec<ChoiceTab>) {
         let (title, text) = typed_prompt(row, self.session.document.setlist());
         if row.choices.is_some() {
-            self.open_picker(UiPicker::asking_field(&title, &FieldPicker::of(row), marks_current));
+            let picker = UiPicker::asking_field(&title, &FieldPicker::of(row), marks_current);
+            self.open_picker(picker.in_tabs(tabs));
         } else {
             let typing = UiConfirmation::typing(&title, text, UiConfirmed::Prompt);
             self.confirm(typing.taking_at_most(row.longest));

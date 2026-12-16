@@ -16,10 +16,13 @@ use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
 use llamatron_model::objects::track_type::TRACK_TYPE;
 use llamatron_session::input::key::Key;
+use llamatron_strings::labels::{MungeLabel, MungeTabLabel};
 
 use super::*;
 use crate::testing::constants::{MUNGED_STEP, MUNGE_NUMBER, SIZED_STEPS, WIZARD_SEED};
-use crate::testing::key_stroke;
+use crate::testing::{
+    click_on, key_stroke, subwindow_marks, subwindow_rows, subwindow_tab_target, subwindow_tabs,
+};
 use crate::window::tests::type_and_answer;
 
 /// The keys this file presses, each by what it does here.
@@ -78,26 +81,38 @@ pub(super) fn operated(
     expected.document.setlist().clone()
 }
 
-/// Down the open picker until its cursor is on the row whose first cell is a text; whether it got there.
+/// The open picker's row whose first cell is a text chosen as a person finds it: Right through the picker's tabs until
+/// the tab shown lists it, Down until the cursor is on it, then ENTER; whether it was found.
 pub(super) fn pick(window: &mut UiWindow, text: &str) -> bool {
-    let rows = |window: &UiWindow| match window.picker.as_ref().map(UiPicker::subwindow) {
-        Some(UiSubwindowDescription::Open { look, .. }) => match *look {
-            UiPageDescription::List(list) => {
-                list.rows.iter().map(|row| row.name().to_string()).collect()
-            }
-            _ => Vec::new(),
-        },
-        _ => Vec::new(),
-    };
-    let names: Vec<String> = rows(window);
-    let Some(at) = names.iter().position(|name| name == text) else {
-        return false;
-    };
-    while window.picker.as_ref().is_some_and(|picker| picker.cursor < at) {
+    while let Some(subwindow) = picker_shown(window) {
+        let rows = subwindow_rows(&subwindow);
+        if rows.iter().any(|row| row == text) {
+            go_down_to(window, text, rows.len());
+            press(window, &[Key::Enter]);
+            return true;
+        }
+        press(window, &[Key::Right]);
+        if picker_shown(window) == Some(subwindow) {
+            return false;
+        }
+    }
+    false
+}
+
+/// The subwindow the open picker shows, where one is open.
+fn picker_shown(window: &UiWindow) -> Option<UiSubwindowDescription> {
+    window.picker.as_ref().map(UiPicker::subwindow)
+}
+
+/// Down the open picker, at most so many rows, until its cursor is on the row whose first cell is a text.
+fn go_down_to(window: &mut UiWindow, text: &str, most: usize) {
+    for _ in 0..most {
+        let cursor = picker_shown(window).and_then(|open| subwindow_marks(&open).0);
+        if cursor.as_deref() == Some(text) {
+            return;
+        }
         press(window, &[Key::Down]);
     }
-    press(window, &[Key::Enter]);
-    true
 }
 
 /// The answer the walk gives a munge's dialog: the tests' number, or the first other pattern.
@@ -116,7 +131,7 @@ fn answer_of(dialog: &Dialog) -> Option<Answer> {
 #[test]
 fn every_munge_from_the_window_leaves_the_set_as_the_sessions_munge_does() {
     let name = melodic_pattern(&wizard_song());
-    let munges: Vec<&Munge> = Munge::groups().into_iter().flat_map(|(_, munges)| munges).collect();
+    let munges: Vec<&Munge> = Munge::tabs().into_iter().flat_map(|(_, munges)| munges).collect();
     assert_eq!(munges.len(), MUNGES.len(), "the list holds every munge once");
     let mut changed = 0;
     for munge in munges.iter().copied() {
@@ -157,6 +172,61 @@ fn every_munge_from_the_window_leaves_the_set_as_the_sessions_munge_does() {
         }
     }
     assert!(changed * 2 > munges.len(), "most munges change the pattern: {changed}");
+}
+
+/// M opens Munge in tabs in the order of the alphabet, the first shown; Right shows each in turn, listing its munges
+/// in the order of the alphabet, whatever their letters' case, so that every munge is listed once.
+#[test]
+fn munge_shows_its_munges_in_tabs_each_in_the_order_of_the_alphabet() {
+    let name = melodic_pattern(&wizard_song());
+    let mut window = on_pattern(&name);
+    press(&mut window, &[MUNGE_KEY]);
+    let opened = window.picker.as_ref().map(UiPicker::subwindow).expect("Munge is open");
+    let (titles, _) = subwindow_tabs(&opened);
+    let mut alphabetical = titles.clone();
+    alphabetical.sort_by_key(|title| title.to_lowercase());
+    assert_eq!(titles, alphabetical);
+    let mut listed = 0;
+    for title in &titles {
+        let subwindow = window.picker.as_ref().map(UiPicker::subwindow).expect("Munge is open");
+        assert_eq!(subwindow_tabs(&subwindow).1.as_ref(), Some(title));
+        let rows = subwindow_rows(&subwindow);
+        let mut sorted = rows.clone();
+        sorted.sort_by_key(|row| row.to_lowercase());
+        assert!(!rows.is_empty(), "{title} lists munges");
+        assert_eq!(rows, sorted, "{title}");
+        listed += rows.len();
+        press(&mut window, &[Key::Right]);
+    }
+    assert_eq!(listed, MUNGES.len(), "every munge is listed once");
+}
+
+/// A click on Munge's Roll tab shows it, and choosing roll left (at cursor) there rolls the steps up to the cursor
+/// left, as the session's munge does: one undo step.
+#[test]
+fn a_munge_chosen_from_a_clicked_tab_is_made() {
+    let name = melodic_pattern(&wizard_song());
+    let mut window = on_pattern(&name);
+    let before = set(&window);
+    let munge = Munge::named(MungeLabel::ROLL_LEFT_AT_CURSOR).expect("the munge");
+    let mut expected = wizard_song();
+    let target = WholePattern::new(expected.scope(), &name, MUNGED_STEP).expect("the pattern");
+    let mut random = window.session.document.random().clone();
+    let made = expected.change_whole_set(|scope, _| {
+        munge.make(scope, MungeInput::new(&target, None), &mut random)
+    });
+    assert!(made.is_ok(), "the munge is made");
+    press(&mut window, &[MUNGE_KEY]);
+    let opened = window.picker.as_ref().map(UiPicker::subwindow).expect("Munge is open");
+    let roll = subwindow_tab_target(&opened, MungeTabLabel::ROLL).expect("a Roll tab");
+    click_on(&mut window, roll, UiClickCount::Single);
+    let shown = window.picker.as_ref().map(UiPicker::subwindow).expect("Munge is open");
+    assert_eq!(subwindow_tabs(&shown).1.as_deref(), Some(MungeTabLabel::ROLL));
+    assert!(pick(&mut window, munge.label), "the Roll tab lists {}", munge.label);
+    assert_eq!(&set(&window), expected.setlist());
+    assert_ne!(set(&window), before, "the pattern is rolled");
+    assert!(window.session.document.undo().is_some());
+    assert_eq!(set(&window), before, "one undo step");
 }
 
 /// S sizes the pattern to the steps typed, asking first where steps that hold anything would go; one undo step.

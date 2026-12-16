@@ -235,46 +235,47 @@ instrument cannot sound, the status stripe says why.
 
 ## Munge
 
-Press `M` for a list of ways to transform a pattern, under headings. Type to
-search. `Ctrl+Z` undoes a munge.
+Press `M` for a list of ways to transform a pattern, in tabs. Left and Right,
+or a click on a tab, show another tab. Type to search. `Ctrl+Z` undoes a
+munge.
 
-`(cursor)` means the cursor's step matters, `(N)` asks for a number, and
+`(at cursor)` means the cursor's step matters, `(N)` asks for a number, and
 `(pattern)` asks for another pattern. In the examples, the steps are A B C D E
 F G H and the cursor is on C.
 
-| Heading | Choice | What it does |
+| Tab | Choice | What it does |
 | --- | --- | --- |
 | Clear | clear all except pitch | Clears everything but the notes, which become one step long |
-| Clear | clear conditions | Clears every Stop When, Restart When and Mute When |
 | Clear | clear chords | Clears every chord, leaving its root |
+| Clear | clear conditions | Clears every Stop When, Restart When and Mute When |
 | Clear | clear every Nth step (N) | Makes a rest of every Nth step |
-| Clear | crop (cursor) | Removes every step after the cursor |
-| Copy | copy after to end (cursor) | A B C D E F G H C D E F G H |
-| Copy | copy after to start (cursor) | C D E F G H A B C D E F G H |
-| Copy | copy before to end (cursor) | A B C D E F G H A B C |
-| Copy | copy before to start (cursor) | A B C A B C D E F G H |
+| Clear | crop (at cursor) | Removes every step after the cursor |
+| Copy | copy after to end (at cursor) | A B C D E F G H C D E F G H |
+| Copy | copy after to start (at cursor) | C D E F G H A B C D E F G H |
+| Copy | copy before to end (at cursor) | A B C D E F G H A B C |
+| Copy | copy before to start (at cursor) | A B C A B C D E F G H |
 | Copy | mirror | A B C D becomes A B C D D C B A |
-| Other Patterns | interleave (pattern) | Alternates with another pattern's steps: A w B x C y |
-| Other Patterns | splice after (pattern), splice before (pattern), splice (pattern, cursor) | Adds another pattern's steps at the end, at the start or at the cursor |
-| Other Patterns | split into new patterns (N) | Makes new patterns of N steps each, such as `p1-split-1`. The original stays. |
-| Pitch | apply voice leading (no octave shift) | Inverts each chord so that its notes move as little as possible from the one before |
-| Pitch | apply voice leading (octave shift) | The same, and chords can also move by an octave |
-| Pitch | invert melody (cursor) | Turns the melody upside down around the cursor's note, in the scale the pattern plays in. A pattern that plays in no scale refuses it: `the pattern has no scale`. |
-| Pitch | randomize pitches | Shuffles the pitches and keeps the rhythm |
-| Pitch | reverse pitches | Reverses the pitches and keeps the rhythm |
-| Reorder | pivot (cursor) | Swaps what is before the cursor with what is after it |
-| Reorder | randomize all | Shuffles the steps |
-| Reorder | randomize after (cursor), randomize before (cursor) | Shuffles the steps from the cursor on, or up to it |
-| Reorder | reverse all | Reverses the pattern |
-| Reorder | reverse after (cursor), reverse before (cursor) | Reverses the steps after or before the cursor |
-| Rhythm | divide long notes | Repeats a long note on every step it covered |
-| Rhythm | join repeated notes | Joins neighboring notes of one pitch into a long note |
-| Rhythm | randomize rhythm | Moves notes among the rests, keeping their order and length |
-| Roll | roll left (cursor), roll right (cursor) | Rotates the steps up to the cursor left, so A B C becomes B C A. Rotates those from it right, so C D E F G H becomes H C D E F G. |
+| Random | humanize velocity (N) | Moves each velocity at random by up to N |
+| Random | randomize after (at cursor), randomize before (at cursor) | Shuffles the steps from the cursor on, or up to it |
+| Random | randomize all | Shuffles the steps |
+| Random | randomize pitches | Shuffles the pitches and keeps the rhythm |
+| Random | randomize rhythm | Moves notes among the rests, keeping their order and length |
+| Reverse | pivot (at cursor) | Swaps what is before the cursor with what is after it |
+| Reverse | reverse after (at cursor), reverse before (at cursor) | Reverses the steps after or before the cursor |
+| Reverse | reverse all | Reverses the pattern |
+| Reverse | reverse pitches | Reverses the pitches and keeps the rhythm |
+| Roll | roll left (at cursor), roll right (at cursor) | Rotates the steps up to the cursor left, so A B C becomes B C A. Rotates those from it right, so C D E F G H becomes H C D E F G. |
 | Roll | roll left (N), roll right (N) | Rotates the pattern by N steps |
-| Velocity and CCs | humanize velocity (N) | Moves each velocity at random by up to N |
-| Velocity and CCs | smooth CCs | Fills the gaps between CC values evenly |
-| Velocity and CCs | smooth velocity | Fills the gaps between velocities evenly |
+| Shape | apply voice leading (no octave shift) | Inverts each chord so that its notes move as little as possible from the one before |
+| Shape | apply voice leading (octave shift) | The same, and chords can also move by an octave |
+| Shape | divide long notes | Repeats a long note on every step it covered |
+| Shape | invert melody (at cursor) | Turns the melody upside down around the cursor's note, in the scale the pattern plays in. A pattern that plays in no scale refuses it: `the pattern has no scale`. |
+| Shape | join repeated notes | Joins neighboring notes of one pitch into a long note |
+| Shape | smooth CCs | Fills the gaps between CC values evenly |
+| Shape | smooth velocity | Fills the gaps between velocities evenly |
+| Splice | interleave (pattern) | Alternates with another pattern's steps: A w B x C y |
+| Splice | splice (pattern, at cursor), splice after (pattern), splice before (pattern) | Adds another pattern's steps at the cursor, at the end or at the start |
+| Splice | split into new patterns (N) | Makes new patterns of N steps each, such as `p1-split-1`. The original stays. |
 
 ## Rows and Sections
 

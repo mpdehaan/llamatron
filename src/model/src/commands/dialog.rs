@@ -4,6 +4,8 @@
 //! A dialog an operation asks before it is applied, as data a front end shows: its title, the lines under it, what it
 //! asks for and its buttons, each common dialog made by one constructor; and the answers it takes.
 
+use std::ops::Range;
+
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::typed::WholeRange;
@@ -30,13 +32,21 @@ pub enum DialogInput {
     Field(SettingId),
 }
 
-/// A choice among rows, each row carrying the answer choosing it gives, the cursor first on one, and the row of the
-/// current choice, marked, where one is.
+/// A choice among rows, each row carrying the answer choosing it gives, the cursor first on one, the row of the
+/// current choice, marked, where one is, and the tabs its rows stand in, none where they stand in one list.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Choice {
     pub rows: Vec<ChoiceRow>,
     pub current: usize,
     pub chosen: Option<usize>,
+    pub tabs: Vec<ChoiceTab>,
+}
+
+/// A tab of a choice: its title and the rows it shows, which follow the rows of the tab before it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ChoiceTab {
+    pub title: &'static str,
+    pub rows: Range<usize>,
 }
 
 /// A text typed in a box, the box holding a first text, checked into an answer.
@@ -110,13 +120,35 @@ impl Dialog {
 
     /// A choice among rows under a title, the cursor on the first, answered by choosing a row.
     pub fn choice(title: &str, rows: Vec<ChoiceRow>) -> Dialog {
-        let choice = Choice { rows, current: 0, chosen: None };
+        let choice = Choice { rows, current: 0, chosen: None, tabs: Vec::new() };
         Dialog::new(
             title.to_string(),
             Vec::new(),
             vec![DialogInput::Choice(choice)],
             DIALOG_BUTTONS,
         )
+    }
+
+    /// A choice among rows standing in tabs under a title, each tab by its title with its rows, the cursor on the
+    /// first tab's first row, answered by choosing a row.
+    pub fn choice_in_tabs(title: &str, tabs: Vec<(&'static str, Vec<ChoiceRow>)>) -> Dialog {
+        let mut rows = Vec::new();
+        let mut choice_tabs = Vec::new();
+        for (tab_title, tab_rows) in tabs {
+            let first = rows.len();
+            rows.extend(tab_rows);
+            choice_tabs.push(ChoiceTab { title: tab_title, rows: first..rows.len() });
+        }
+        let dialog = Dialog::choice(title, rows);
+        dialog.with_choice(|choice| Choice { tabs: choice_tabs.clone(), ..choice })
+    }
+
+    /// The tabs the dialog's choice stands in, none where it asks no choice or its rows stand in one list.
+    pub fn choice_tabs(&self) -> &[ChoiceTab] {
+        match self.input() {
+            Some(DialogInput::Choice(choice)) => &choice.tabs,
+            _ => &[],
+        }
     }
 
     /// A choice among words of a fixed set under a title, each row the word, choosing it giving the word.
