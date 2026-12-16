@@ -331,6 +331,15 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    operation, an Outcome able to carry a request to the program, the view drawing only the prompt kinds: the Quit
    choice, Save as copy, Overwrite, New set, Open over unsaved changes, the list edits' boxes, Add clip and Add
    pattern, New song, Row, Entry size, Lane number), then Reconfigure through Prompt::Field.
+   LANDED (run 53): cd114a5c6 the rest of N6: a field's focus by identity (FieldId over the model's new RowsAddress;
+   Focus::Section by RowSection; the window's UiFieldEdit and FieldName gone; undoing a voice's rename now keeps the
+   cursor on it), Navigation::open, is_open, follow_renames, close_from. +89; N6 +353 in all. Decisions 2220 to 2223.
+   Gaps 2211 (bar cursors, C3), 2212 (PageVisit and SidebarState private, with the design's input handling), 2213
+   (UiWindow::open and the opening cursor wait for Placement). 2226 (coordinator, from gap 2224): when the set's page
+   closes, the keyboard focus goes to the page now shown, through Navigation::close_page, as for every page; a fix
+   (today the focus stays on the closed page's Save and Save As buttons). 2225 A (the user): the clipboard and the
+   status message move into the session in step C2. N6 COMPLETE; next: the approved design COMMANDS_AND_DIALOGS.md,
+   C1 to C5.
    LANDED (run 51): eb5119845 gap 2103 (NoteGlide, Off or IntoNext, across the engine's notes), +13; 822848805 N6's
    first part: Navigation in the session (src/session/src/navigation/: the page trail of visits by address, tab by
    TabName and focus; the sidebar; the key region; the bar cursors); the window's page_trail.rs, page_address.rs,
