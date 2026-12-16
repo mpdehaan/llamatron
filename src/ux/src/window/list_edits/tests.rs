@@ -26,7 +26,7 @@ use llamatron_strings::text::window::{MSG_WINDOW_ADD_ROW, MSG_WINDOW_NO_GROUP};
 
 use crate::looks::lists::{pattern_group_place, shown_mode};
 use crate::testing::constants::WIZARD_SEED;
-use crate::testing::{click_on, key_stroke};
+use crate::testing::{click_sidebar_row, key_stroke};
 use crate::window::input::{UiChosenAction, UiTextEntry};
 use crate::window::*;
 
@@ -61,14 +61,6 @@ fn type_into_box(window: &mut UiWindow, text: &str) {
     };
     let entry = UiTextEntry { target: text_box.target, text: text.to_string() };
     window.perform(UiUserInput::Text(entry));
-}
-
-/// Click a row of the sidebar's list by its name, which gives the keys to the list.
-fn click_row(window: &mut UiWindow, name: &str) {
-    let list = window.sidebar().list;
-    let row = list.rows.iter().find(|row| row.name() == name);
-    let target = row.unwrap_or_else(|| panic!("the list shows no {name}")).target;
-    click_on(window, target, UiClickCount::Single);
 }
 
 /// The names the sidebar's list shows, the row that adds an item left out.
@@ -150,7 +142,7 @@ fn walk_one_mode(window: &mut UiWindow, at: usize, mode: SidebarMode) -> bool {
     assert_one_step(window, &before, &format!("copying in {mode:?}"));
     assert_in_name_order(window, mode);
     for name in [copy.as_str(), RENAMED] {
-        click_row(window, name);
+        click_sidebar_row(window, name);
         let before = setlist(window);
         press(window, Key::Backspace);
         press(window, Key::Enter);
@@ -166,7 +158,7 @@ fn walk_one_mode(window: &mut UiWindow, at: usize, mode: SidebarMode) -> bool {
 fn add_by_the_last_row(window: &mut UiWindow, at: usize, mode: SidebarMode) -> String {
     let shown_before = shown_names(window);
     let before = setlist(window);
-    click_row(window, MSG_WINDOW_ADD_ROW);
+    click_sidebar_row(window, MSG_WINDOW_ADD_ROW);
     press(window, Key::Enter);
     if window.has_subwindow() {
         press(window, Key::Enter);
@@ -181,7 +173,7 @@ fn add_by_the_last_row(window: &mut UiWindow, at: usize, mode: SidebarMode) -> S
 
 /// N renames an item, refusing a name too long or taken.
 fn rename(window: &mut UiWindow, name: &str, taken: &str, mode: SidebarMode) {
-    click_row(window, name);
+    click_sidebar_row(window, name);
     let before = setlist(window);
     assert!(TOO_LONG.chars().count() > usize::try_from(MAX_NAME_LENGTH).unwrap_or_default());
     for refused in [TOO_LONG, taken] {
@@ -225,7 +217,7 @@ fn refuse_deleting_a_used_item(window: &mut UiWindow, mode: SidebarMode) -> bool
     let Some(used) = used else {
         return false;
     };
-    click_row(window, &used);
+    click_sidebar_row(window, &used);
     let before = setlist(window);
     press(window, Key::Backspace);
     let UiSubwindowDescription::Open { title, look, .. } = &window.subwindow else {
@@ -256,7 +248,7 @@ fn a_pattern_is_grouped_and_its_group_renamed_and_copied() {
         window.modes().iter().position(|mode| *mode == SidebarMode::Patterns).expect("Patterns");
     window.choose_icon(at);
     let pattern = shown_names(&window).first().cloned().expect("the wizard's song has patterns");
-    click_row(&mut window, &pattern);
+    click_sidebar_row(&mut window, &pattern);
     let before = setlist(&window);
     press(&mut window, GROUP_KEY);
     assert!(window.has_picker_dialog(), "G opens the groups' dialog");
@@ -314,7 +306,7 @@ fn group_s_first_row_takes_a_pattern_out_of_its_group() {
         .expect("a pattern in it");
     let place = pattern_group_place_of(&window, &group);
     window.session.navigation.sidebar_mut().show_group(place);
-    click_row(&mut window, &pattern);
+    click_sidebar_row(&mut window, &pattern);
     let before = setlist(&window);
     press(&mut window, GROUP_KEY);
     let UiSubwindowDescription::Open { look, .. } = &window.subwindow else {
@@ -427,7 +419,7 @@ fn the_groove_named_none_shows_as_no_groove_in_the_list_on_its_page_and_as_a_son
         rows.iter().find(|row| row.cells.first().is_some_and(|cell| cell == MSG_NO_GROOVE_LABEL));
     let name = straight.and_then(|row| row.item_name.clone()).expect("no groove names its groove");
     assert!(is_factory_groove(&name) && !shown.contains(&name.as_str()), "{shown:?}");
-    click_row(&mut window, &name);
+    click_sidebar_row(&mut window, &name);
     press(&mut window, Key::Enter);
     let address = PageAddress::Item { mode: SidebarMode::Grooves, name };
     assert_eq!(*window.page_address(), address, "its row opens the groove's own page");
@@ -464,7 +456,7 @@ fn copy_and_delete_act_on_the_rows_item_in_the_sidebar_and_delete_on_the_pages_i
     window.show_arrange();
     let scale = shown_names(&window).into_iter().find(|name| !shown_before.contains(name));
     let scale = scale.expect("A adds a scale nothing uses");
-    click_row(&mut window, &scale);
+    click_sidebar_row(&mut window, &scale);
     let keyed = |window: &UiWindow, key: Key| window.dispatcher().command_for(key);
     assert_eq!(keyed(&window, COPY_KEY), Some(Command::Copy));
     assert_eq!(keyed(&window, Key::Backspace), Some(Command::Delete));
@@ -491,7 +483,7 @@ fn copy_and_delete_act_on_the_rows_item_in_the_sidebar_and_delete_on_the_pages_i
         is_refused_in_dialog(document, item, is_playing)
     });
     let used = used.expect("a clip plays a pattern");
-    click_row(&mut window, &used);
+    click_sidebar_row(&mut window, &used);
     press(&mut window, Key::Enter);
     window.perform(UiUserInput::Action(UiChosenAction { action: Command::Delete }));
     let UiSubwindowDescription::Open { title, .. } = &window.subwindow else {

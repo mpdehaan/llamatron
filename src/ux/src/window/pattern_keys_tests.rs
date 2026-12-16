@@ -17,9 +17,7 @@ use llamatron_session::input::key::Key;
 use llamatron_session::pattern_page::rows::edits::{RowAct, RowCell, RowInput, RowKeys, RowKind};
 use llamatron_strings::marks;
 
-use super::pattern_edits_tests::{
-    melodic_pattern, on_pattern, operated, press, set, type_and_answer, wizard_song,
-};
+use super::pattern_edits_tests::{melodic_pattern, on_pattern, operated, press, set, wizard_song};
 use super::tests::{choose, WAIT_STEPS, WAIT_STEP_MILLISECONDS};
 use super::*;
 use crate::description::details::UiPageSection;
@@ -31,6 +29,7 @@ use crate::window::input::{
     UiClickCount, UiGridCell, UiPointerButton, UiPointerPress, UiUserInput,
 };
 use crate::window::targets::UiTargetId;
+use crate::window::tests::type_and_answer;
 
 /// The keys this file presses, each by what it does here.
 const INSERT_STEP_KEY: Key = Key::Character('i');

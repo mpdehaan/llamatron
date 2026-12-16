@@ -26,6 +26,7 @@ use super::*;
 use crate::testing::constants::{RENAMED_SCENE, RENAMED_TRACK, WIZARD_SEED};
 use crate::testing::key_stroke;
 use crate::window::tests::fluidsynth_full::UiFluidsynthFull;
+use crate::window::tests::type_and_answer;
 
 /// The keys this file presses, each by what it does here.
 const ADD_PATTERN_KEY: Key = Key::Character('p');
@@ -145,16 +146,6 @@ fn subwindow_title(window: &UiWindow) -> Option<String> {
         UiSubwindowDescription::Open { title, .. } => Some(title.clone()),
         _ => None,
     }
-}
-
-/// Text typed into the open confirmation's box, then YES.
-pub(super) fn type_and_answer(window: &mut UiWindow, text: &str) {
-    let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow else {
-        panic!("a box asks for the name");
-    };
-    let target = text_box.target;
-    window.perform(UiUserInput::Text(UiTextEntry { target, text: text.to_string() }));
-    press(window, &[Key::Enter]);
 }
 
 #[test]

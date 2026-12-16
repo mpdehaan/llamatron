@@ -544,6 +544,15 @@ pub fn click_on(window: &mut UiWindow, target: UiTargetId, clicks: UiClickCount)
     }
 }
 
+/// A click on the sidebar's row of a name, once, as a person clicks it.
+#[expect(clippy::expect_used, reason = "a test names a row the sidebar's list shows")]
+pub fn click_sidebar_row(window: &mut UiWindow, name: &str) {
+    let list = window.sidebar().list;
+    let row = list.rows.iter().find(|row| row.name() == name);
+    let target = row.expect("the sidebar's list shows the row").target;
+    click_on(window, target, UiClickCount::Single);
+}
+
 /// The inputs the page sends for a click on a target, once or twice.
 pub fn click_inputs(target: UiTargetId, clicks: UiClickCount) -> Vec<UiUserInput> {
     let mut inputs = vec![press_on(target, clicks)];

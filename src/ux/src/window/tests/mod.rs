@@ -37,8 +37,9 @@ use crate::testing::constants::{
     TEST_SCENE, TEST_SET, TEST_TRACK, WINDOW_TESTS_FOLDER, WIZARD_SEED, WIZARD_SET,
 };
 use crate::testing::live_pages::with_every_generator;
-use crate::testing::{click_inputs, click_on, held_stroke, key_stroke, test_window};
-use crate::window::arrange_edits_tests::type_and_answer;
+use crate::testing::{
+    click_inputs, click_on, click_sidebar_row, held_stroke, key_stroke, test_window,
+};
 use crate::window::engine_request::UiFileChoice;
 use crate::window::input::UiChosenAction;
 
@@ -719,6 +720,16 @@ fn click(window: &mut UiWindow, target: UiTargetId) {
     click_on(window, target, UiClickCount::Single);
 }
 
+/// A text typed into the box of the dialog open and answered by ENTER, as a person answers it.
+pub(crate) fn type_and_answer(window: &mut UiWindow, text: &str) {
+    let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow else {
+        panic!("no dialog with a box is open: {:?}", window.subwindow);
+    };
+    let target = text_box.target;
+    window.perform(UiUserInput::Text(UiTextEntry { target, text: text.to_string() }));
+    window.perform(UiUserInput::Key(key_stroke(Key::Enter)));
+}
+
 /// The names of the Patterns mode's rows, the row that adds one left out.
 fn pattern_rows(window: &mut UiWindow) -> Vec<String> {
     click_mode(window, SidebarMode::Patterns);
@@ -743,9 +754,7 @@ fn a_single_click_on_a_sidebar_row_shows_its_page_drawn_chosen_the_keys_staying_
     let mut window = test_window();
     let rows = pattern_rows(&mut window);
     let second = &rows[1];
-    let list = window.sidebar().list;
-    let target = list.rows.iter().find(|row| row.name() == second).expect("the row").target;
-    click(&mut window, target);
+    click_sidebar_row(&mut window, second);
     assert_eq!(window.session.navigation.trail().top().address, pattern_page(second));
     assert_eq!(drawn_row(&mut window).as_ref(), Some(second));
     assert_eq!(window.key_scope(), KeyScope::SidebarList, "the keys stay on the list");
@@ -1216,18 +1225,12 @@ fn another_patterns_page_opens_on_the_tab_the_last_one_showed() {
     let [first, second, ..] = with_grid.as_slice() else {
         panic!("the tests' set has two patterns with a Grid tab: {rows:?}");
     };
-    let row_target = |window: &UiWindow, name: &str| {
-        let list = window.sidebar().list;
-        list.rows.iter().find(|row| row.name() == name).expect("the row").target
-    };
-    let target = row_target(&window, first);
-    click(&mut window, target);
+    click_sidebar_row(&mut window, first);
     let page = shown_details(&mut window).expect("the pattern's page");
     let tab = page.tabs.iter().find(|tab| tab.name == Some(grid)).expect("the Grid tab").target;
     click(&mut window, tab);
     assert_eq!(window.pattern_tab(), Some(tabs::GRID), "a click shows the Grid");
-    let target = row_target(&window, second);
-    click(&mut window, target);
+    click_sidebar_row(&mut window, second);
     assert_eq!(*window.page_address(), pattern_page(second));
     assert_eq!(window.pattern_tab(), Some(tabs::GRID), "the next pattern shows its Grid");
     let page = shown_details(&mut window).expect("the pattern's page");
@@ -1235,8 +1238,7 @@ fn another_patterns_page_opens_on_the_tab_the_last_one_showed() {
     assert_eq!(chosen, Some(grid), "the Grid tab is drawn chosen");
     window.show_arrange();
     click_mode(&mut window, SidebarMode::Patterns);
-    let target = row_target(&window, first);
-    click(&mut window, target);
+    click_sidebar_row(&mut window, first);
     assert_eq!(window.pattern_tab(), Some(tabs::GRID), "and after Arrange");
 }
 
@@ -1266,9 +1268,7 @@ fn the_sidebars_rows_open_only_after_a_click_or_enter() {
     window.perform(key(Key::Down));
     assert_eq!(drawn_row(&mut window).as_ref(), Some(second));
     assert_eq!(*window.page_address(), pattern_page(first), "the opened page stays");
-    let list = window.sidebar().list;
-    let target = list.rows.iter().find(|row| row.name() == third).expect("the third row").target;
-    click(&mut window, target);
+    click_sidebar_row(&mut window, third);
     assert_eq!(*window.page_address(), pattern_page(third), "a click shows the row's page");
     window.perform(key(Key::Down));
     assert_eq!(*window.page_address(), pattern_page(fourth), "after a click, Down browses");

@@ -15,13 +15,13 @@ use llamatron_model::objects::track_type::TrackType;
 use llamatron_session::input::key::Key;
 use llamatron_session::pattern_page::kit::KitFocus;
 
-use super::arrange_edits_tests::type_and_answer;
 use super::pattern_edits_tests::{operated, press, set};
 use super::tests::choose;
 use super::*;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::looks::bespoke::pattern::shown_pattern;
 use crate::window::history::UiHistoryDirection;
+use crate::window::tests::type_and_answer;
 
 /// The keys this file presses, each by what it does here.
 const BLANK_PATTERN_KEY: Key = Key::Character('b');

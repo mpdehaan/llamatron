@@ -20,6 +20,7 @@ use llamatron_session::input::key::Key;
 use super::*;
 use crate::testing::constants::{MUNGED_STEP, MUNGE_NUMBER, SIZED_STEPS, WIZARD_SEED};
 use crate::testing::key_stroke;
+use crate::window::tests::type_and_answer;
 
 /// The keys this file presses, each by what it does here.
 const LOAD_OVER_KEY: Key = Key::Character('o');
@@ -97,16 +98,6 @@ pub(super) fn pick(window: &mut UiWindow, text: &str) -> bool {
     }
     press(window, &[Key::Enter]);
     true
-}
-
-/// Text typed into the open confirmation's box, then YES.
-pub(super) fn type_and_answer(window: &mut UiWindow, text: &str) {
-    let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow else {
-        panic!("a box asks the number");
-    };
-    let target = text_box.target;
-    window.perform(UiUserInput::Text(UiTextEntry { target, text: text.to_string() }));
-    press(window, &[Key::Enter]);
 }
 
 /// The answer the walk gives a munge's prompt: the tests' number, or the first other pattern.
