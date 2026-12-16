@@ -104,13 +104,13 @@ fn stripe_of(object: &PageObject, document: &Document) -> Option<UiPageStripe> {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_document::testing::fixtures::empty_set;
     use llamatron_model::addresses::addressed::SettingRows as _;
     use llamatron_model::addresses::generator_address::GeneratorAddress;
     use llamatron_model::fields::shown_rows::shown_row;
     use llamatron_model::objects::generators::constants::generators;
     use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
     use llamatron_model::objects::generators::ENABLED;
-    use llamatron_session::testing::fixtures::empty_set;
     use llamatron_strings::labels;
 
     use super::*;
