@@ -331,6 +331,17 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    operation, an Outcome able to carry a request to the program, the view drawing only the prompt kinds: the Quit
    choice, Save as copy, Overwrite, New set, Open over unsaved changes, the list edits' boxes, Add clip and Add
    pattern, New song, Row, Entry size, Lane number), then Reconfigure through Prompt::Field.
+   LANDED (run 37): f7efa5123 N3 COMPLETE: Insert scene, Solo, a pattern dropped on a cell, Bksp on a clip's
+   patterns, Move by drag, Copy, Add on Scales and Grooves, Bksp on More Generators, a kit voice's rename and Rename
+   from a Name field are model operations; their session and window shapes deleted. N3's total: +732 in src/ outside
+   tests. Decisions 1925 (the cursor goes where an outcome says only if the page or sidebar shows that place), 1926
+   (the drop and a clip's Bksp reuse Target::Arranged). Gaps: 1927 Mute (switch_mute) and a groove or scale dropped on
+   Arrange (set_named_item) change the set directly; 1929 (coordinator): both go through the model's one field
+   mechanism (SettingRows::edit), as every field does. 1928 the check that a clip suits its track's kind is written
+   twice (clip_patterns.rs drop_pattern and clipboard.rs clip): one function both use. 1924 (coordinator): lane2
+   changed matrix_columns.rs and, after this landing, follow_voice_name in instrument_side.rs.
+   Open with the user: 1966 (the FluidSynth dialog's title), 1967 (Load MIDI past 15 melodic tracks), 1968 (unmuting a
+   16th: the same dialog).
    LANDED (lane2, run 36, continued): fda3d73dc the Effects tab as a block (the core's TabBlock: head rows choosing
    what it holds, foot rows; EffectBlock::block(); the window places every block by one rule), +58; N5 so far +164.
    Decisions 1952 (TabBlock, since Block is taken in development/checks), 1953 (a block's foot rows show only while
