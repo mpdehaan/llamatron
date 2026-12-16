@@ -60,16 +60,19 @@ pub(crate) const THE_CHECK: [&str; 3] = [
 ];
 /// The characters that separate one command from the next, the shell a script is handed to, and the sign of a
 /// variable set for one command, such as `PATH=...`, before which a command still starts.
-pub(crate) const COMMAND_BREAKS: [char; 4] = [';', '&', '|', '('];
+pub(crate) const COMMAND_BREAKS: [char; 5] = [';', '&', '|', '(', '\n'];
 pub(crate) const SHELL: &str = "sh";
 pub(crate) const ASSIGNMENT: char = '=';
-/// A heredoc, whose body is text handed to the command, never commands.
+/// A heredoc, whose body is text handed to the command, never commands; the character after its mark that makes it a
+/// here-string, which has no body; and the mark before its terminator that lets the terminator's line start with tabs.
 pub(crate) const HEREDOC: &str = "<<";
+pub(crate) const HERE_STRING: char = '<';
+pub(crate) const TABS_ALLOWED: char = '-';
 /// A redirect into a file, and what follows it that is no file: a descriptor or the null device.
 pub(crate) const REDIRECT: char = '>';
 pub(crate) const NOT_FILES: [&str; 5] = ["&1", "&2", "/dev/null", "/dev/stdout", "/dev/stderr"];
 /// The characters that end a redirect's target.
-pub(crate) const TARGET_ENDS: [char; 6] = [';', '&', '|', '<', '>', ' '];
+pub(crate) const TARGET_ENDS: [char; 7] = [';', '&', '|', '<', '>', ' ', '\n'];
 /// The command that copies what it reads into a file, and its option to add to the file.
 pub(crate) const TEE: &str = "tee";
 pub(crate) const TEE_APPEND: &str = "-a";

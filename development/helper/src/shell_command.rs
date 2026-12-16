@@ -6,6 +6,7 @@
 //! other command run. A saved script run by its path, such as one in `scratch/scripts/`, passes, as does a write into
 //! the scratch folder, which git ignores.
 
+use std::collections::VecDeque;
 use std::io::Read;
 use std::path::{Component, Path, PathBuf};
 use std::process::{Command, ExitCode};
@@ -18,10 +19,11 @@ use llamatron_strings::text::fill;
 
 use crate::constants::shell_command::{
     ALONE, ASSIGNMENT, COMMAND, COMMAND_BREAKS, DECISION, DENY, DOUBLE_QUOTE, ESCAPE, EVENT,
-    FOLDER, FOLDER_OPTION, FOLLOWERS, FORBIDDEN, GIT, GIT_PATH, HEREDOC, HOME, HOME_START,
-    INLINE_OPTIONS, INTERPRETERS, IN_PLACE_EDITORS, IN_PLACE_OPTION, NOT_FILES, OPTION_START,
-    OUTPUT, PIPE, PRE_TOOL_USE, PRINTERS, REASON, REBASE_FOLDERS, REDIRECT, SCRATCH, SHELL,
-    SINGLE_QUOTE, TARGET_ENDS, TEE, TEE_APPEND, THE_CHECK, TOOL_INPUT, WORKTREES, WRITES,
+    FOLDER, FOLDER_OPTION, FOLLOWERS, FORBIDDEN, GIT, GIT_PATH, HEREDOC, HERE_STRING, HOME,
+    HOME_START, INLINE_OPTIONS, INTERPRETERS, IN_PLACE_EDITORS, IN_PLACE_OPTION, NOT_FILES,
+    OPTION_START, OUTPUT, PIPE, PRE_TOOL_USE, PRINTERS, REASON, REBASE_FOLDERS, REDIRECT, SCRATCH,
+    SHELL, SINGLE_QUOTE, TABS_ALLOWED, TARGET_ENDS, TEE, TEE_APPEND, THE_CHECK, TOOL_INPUT,
+    WORKTREES, WRITES,
 };
 use crate::text::{
     MSG_EDITS_IN_PLACE, MSG_FOLLOWED, MSG_INLINE_WRITES, MSG_PRINTED_INTO, MSG_WRITES_INTO,
@@ -154,10 +156,10 @@ fn denial(why: &str) -> Data {
 
 /// Why the shell rule refuses a command run from a folder, or None where it passes.
 pub(crate) fn refusal(command: &str, folder: &Path) -> Option<String> {
-    let line = first_line(command);
-    run_refusal(line, folder)
-        .or_else(|| write_refusal(line, folder))
-        .or_else(|| inline_writes(command))
+    let commands = without_heredoc_bodies(command);
+    run_refusal(&commands, folder)
+        .or_else(|| write_refusal(&commands, folder))
+        .or_else(|| inline_writes(command, &commands))
 }
 
 /// Why a line runs a command the shell rule refuses wherever it stands: one followed after it ran, or a forbidden one.
@@ -173,12 +175,43 @@ fn write_refusal(line: &str, folder: &Path) -> Option<String> {
         .or_else(|| edited_in_place(line, folder))
 }
 
-/// The command without a heredoc's body, which is text handed to it, never commands.
-fn first_line(command: &str) -> &str {
-    if !command.contains(HEREDOC) {
-        return command;
+/// The command without its heredocs' bodies, which are text handed to a command, never commands: the lines after a line
+/// that opens heredocs are their bodies, each ending at a line holding its terminator alone.
+fn without_heredoc_bodies(command: &str) -> String {
+    let mut kept = Vec::new();
+    let mut terminators = VecDeque::new();
+    for line in command.lines() {
+        if let Some(terminator) = terminators.front() {
+            if line.trim() == terminator {
+                terminators.pop_front();
+            }
+            continue;
+        }
+        terminators.extend(heredoc_terminators(line));
+        kept.push(line);
     }
-    command.lines().next().unwrap_or_default()
+    kept.join("\n")
+}
+
+/// The words that end the bodies of the heredocs a line opens, in order, their quotes taken off: `EOF` of `<<'EOF'`.
+/// A mark inside quotes is text, and a here-string (`<<<`) has no body.
+fn heredoc_terminators(line: &str) -> Vec<String> {
+    let bare = unquoted(line);
+    // The quote-blanked line has a character for each of the line's, so a mark's place is counted in characters.
+    let starts: Vec<usize> = line.char_indices().map(|(at, _)| at).collect();
+    bare.match_indices(HEREDOC)
+        .map(|(at, _)| starts[bare[..at].chars().count()] + HEREDOC.len())
+        .filter(|after| !line[*after..].starts_with(HERE_STRING))
+        .filter_map(|after| {
+            let rest = line[after..].trim_start_matches(TABS_ALLOWED);
+            let word = words_of(rest).into_iter().next()?;
+            let terminator: String = word
+                .chars()
+                .take_while(|ending| !TARGET_ENDS.contains(ending))
+                .collect();
+            (!terminator.is_empty()).then_some(terminator)
+        })
+        .collect()
 }
 
 /// The command with what its quotes hold blanked, since a `>`, a `;` or a `|` inside quotes is text, such as a
@@ -238,14 +271,14 @@ fn starts_command(bare: &str, at: usize) -> bool {
     if !(path.is_empty() || path.ends_with('/')) {
         return false;
     }
-    let mut before = bare[..word_start].trim_end();
+    let mut before = bare[..word_start].trim_end_matches(is_space);
     while !(before.is_empty() || before.ends_with(COMMAND_BREAKS)) {
         let last_start = before.rfind(is_word_break).map_or(0, |found| found + 1);
         let last = &before[last_start..];
         if last != SHELL && !last.contains(ASSIGNMENT) {
             return false;
         }
-        before = before[..last_start].trim_end();
+        before = before[..last_start].trim_end_matches(is_space);
     }
     true
 }
@@ -253,6 +286,11 @@ fn starts_command(bare: &str, at: usize) -> bool {
 /// Whether a character ends a word of a command: a space, or a character that separates commands.
 fn is_word_break(character: char) -> bool {
     character.is_whitespace() || COMMAND_BREAKS.contains(&character)
+}
+
+/// Whether a character is a space between words, never one that separates commands, such as a newline.
+fn is_space(character: char) -> bool {
+    character.is_whitespace() && !COMMAND_BREAKS.contains(&character)
 }
 
 /// Why one of a line's commands, run from a folder, is a forbidden command where it is refused; None where none is.
@@ -267,19 +305,19 @@ fn forbidden(line: &str, folder: &Path) -> Option<String> {
 }
 
 /// Why `echo`, `printf` or a heredoc writes into a file, even one in the scratch folder; None where it writes none.
-/// A heredoc's line is judged whole, since what writes may be the command the heredoc is handed to, such as `cat`.
+/// A line opening a heredoc is judged whole, since what writes may be the command the heredoc is handed to, such as
+/// `cat`.
 fn printed_into(line: &str) -> Option<String> {
     let bare = unquoted(line);
-    let heredoc_targets = if bare.contains(HEREDOC) {
-        redirect_targets(&bare)
-    } else {
-        Vec::new()
-    };
+    let heredoc_targets = bare
+        .lines()
+        .filter(|text| text.contains(HEREDOC))
+        .flat_map(redirect_targets);
     let printer_targets = command_texts(line)
         .into_iter()
         .filter(|text| is_printer(&words_of(text)))
         .flat_map(|text| redirect_targets(&unquoted(text)));
-    let into = heredoc_targets.into_iter().chain(printer_targets).next()?;
+    let into = heredoc_targets.chain(printer_targets).next()?;
     Some(named(
         MSG_PRINTED_INTO,
         &[(fill::FILE, into.as_str().into())],
@@ -406,9 +444,10 @@ fn names_a_file(word: &str, folder: &Path) -> bool {
     !word.is_empty() && !word.starts_with('-') && resolved(word, folder).is_file()
 }
 
-/// Why an inline script writes files; None where there is none or it only reads.
-fn inline_writes(command: &str) -> Option<String> {
-    let words = words_of(first_line(command));
+/// Why an inline script writes files, run by the command's commands, its heredocs' bodies left out, and written in the
+/// command whole, bodies included; None where there is none or it only reads.
+fn inline_writes(command: &str, commands: &str) -> Option<String> {
+    let words = words_of(commands);
     let interpreter_and_option = 2;
     let inline = words.windows(interpreter_and_option).any(|pair| {
         INTERPRETERS.contains(&pair[0].as_str()) && INLINE_OPTIONS.contains(&pair[1].as_str())
@@ -602,6 +641,30 @@ mod tests {
         assert_eq!(refusal_at_top(command), Some(MSG_GIT_ADD.to_string()));
     }
 
+    #[test]
+    fn git_add_on_the_line_after_another_command_is_refused() {
+        let command = "cd scratch/worktrees/lane\ngit add src/lib.rs";
+        assert_eq!(refusal_at_top(command), Some(MSG_GIT_ADD.to_string()));
+    }
+
+    #[test]
+    fn git_add_on_a_line_after_a_heredoc_is_refused() {
+        let command = "cat <<'EOF'\ntext\nEOF\ngit add src/lib.rs";
+        assert_eq!(refusal_at_top(command), Some(MSG_GIT_ADD.to_string()));
+    }
+
+    #[test]
+    fn git_add_in_a_heredocs_body_passes() {
+        let command = "cat <<'EOF'\ngit add src/lib.rs\nEOF";
+        assert_eq!(refusal_at_top(command), None);
+    }
+
+    #[test]
+    fn git_add_in_a_here_string_on_a_line_before_it_is_refused() {
+        let command = "cat <<< text\ngit add src/lib.rs";
+        assert_eq!(refusal_at_top(command), Some(MSG_GIT_ADD.to_string()));
+    }
+
     /// A repository the test makes anew in the scratch folder, under a folder name of its own; and the folder a rebase
     /// stopped mid-way leaves in its git folder.
     fn test_repository(name: &str) -> PathBuf {
@@ -719,6 +782,20 @@ mod tests {
     fn a_heredoc_whose_first_line_writes_a_file_is_refused() {
         let file = "scratch/notes.txt";
         let command = format!("cat <<'EOF' > {file}\ntext\nEOF");
+        assert_eq!(refusal_at_top(&command), printed_into_refusal(file));
+    }
+
+    #[test]
+    fn a_heredoc_on_a_later_line_that_writes_a_file_is_refused() {
+        let file = "scratch/notes.txt";
+        let command = format!("cd src\ncat <<'EOF' > {file}\ntext\nEOF");
+        assert_eq!(refusal_at_top(&command), printed_into_refusal(file));
+    }
+
+    #[test]
+    fn echo_on_the_line_before_another_command_writes_into_its_file_alone() {
+        let file = "scratch/notes.txt";
+        let command = format!("echo text > {file}\nls");
         assert_eq!(refusal_at_top(&command), printed_into_refusal(file));
     }
 
