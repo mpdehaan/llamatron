@@ -424,6 +424,18 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    closed list beside the object it belongs to and the truly shared ones in the fundamentals; addresses and kinds
    renamed for what they hold. The coordinator writes its design (each crate's line, which files go where, the two
    names) and brings it to the user before anything moves.
+   LANDED (lane3, run 64): 41881950f (the repeated matches as tables: TimingPartSettings, RiffMaterial, GridSteps,
+   TrackTypeTraits, DoublingTraits; the engine's and importers' doubling through NoteDoubling, gap 2388; 2324 the
+   Kind column by TrackType::label; the render cache's Memo; press_keys and box_input in the window tests),
+   2d6679ea7 (the unused-items check counts items; everything it found deleted, test-only or listed; the Draws
+   lights chain deleted; MidiImport's ImportMade), ced71675f. src/ outside tests about -400. Descriptions: only
+   "TYPE normal" to "TYPE Melodic" and "TYPE kit" to "TYPE Drum kit" (2324); 4 pictures differ, unread. Decisions
+   2460 to 2465. Gaps: note spelling twice (heard_chords.rs, chord_text.rs; the user's 2573); the engine comparing
+   guitar strokes as text; DOUBLINGS repeating NoteDoubling's words; the Draws lights from history (before
+   2d6679ea7); loop_song test-only; the check blind to methods sharing a name; methods never using self (Setlist::place,
+   solo.rs span, guitar.rs sounding_length, roll.rs snap_to_row); impl blocks away from their types (song_writing's
+   DrumTrack, FillStyle, KitPieceKind, MemberType, ChosenSection; document's whole_pattern.rs; importers' TimedPitch).
+   Left for lane3: the boot (2246), Choke (2567 A), items 5 and 6, those gaps.
    LANDING (lane, run 65): 5b025c212, C3's part: bars and menus declared in the model (model/src/commands/bars.rs,
    menus.rs; ux's actions/bars.rs and menus.rs gone; the Export menu tree deleted as a copy of ExportKind's table);
    2470 A and 2473 A (six mode commands keyed 1 to 6, tooltips "Patterns (1)", the keys list one row a mode, the
@@ -1105,6 +1117,18 @@ When a question waits on the user, do synth work that needs no mockup.
 - The pattern editor's vertical gauges by the mouse (the user, 2571, 2572 A; lane2): on the Degree gauge and the
   offsets gauge, a click at a height or a drag up and down sets the step's value there, one undo step; a right click
   deletes it as Bksp does; keys and focus unchanged.
+- The generator editors, the next free lane (the user, 2681 A; the WORKFLOW rule that a screen comes with a drawing
+  set aside for these editors only): every field drawn ControlKind::OwnEditor gets its editor, ported as the text UI
+  had it (legacy/tracker/src/pages/generators/) on the application's existing kinds, opened from the field by ENTER
+  or a double click, ESC returning: the Generators list of a track and a scene, the step rows (Arp, Timing), the
+  offsets editor, the drift values, Musician's sections, the guitar bar (Accompaniment), the chords editor. The
+  step-row editor first, end to end, for the user to try; the guitar bar's and the chords editor's first versions
+  shown to the user before they are finished.
+- The documents for the application (the user, 2575 A to 2579 A; lane4, a fourth lane, 1907 A set aside for it):
+  README.md, docs/, development/developer_docs/ and .claude/reference/KEYMAP.md describe the application as it is,
+  never the text UI, nor "the window"; screenshots are the recorder's PNGs of the real page, replacing the 85 SVGs;
+  a missing feature says "(not available in the application yet, porting in progress)"; small batches landed on main
+  for the user to edit. Cores 4, 4, 4 and 3.
 - A drum's Choke a choice field (the user, 2567 A; lane3 next): "none", then "group 1" to "group 16", opened by its
   picker, in place of the 0 to 16 gauge (synthesis/src/synth/oscillators/drum_voice.rs CHOKE); the file's value
   unchanged, every export byte for byte.
