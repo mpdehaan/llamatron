@@ -417,6 +417,15 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    Sidebar, ButtonBar, input and Boot (fixed with lane's 2362 constants). 2324 (coordinator, settled by the user's
    names for the kinds in every shown text): the Patterns list's Kind column and the status line show the kinds'
    own labels from TrackType::label; MSG_NORMAL_KIND_COLUMN and its two siblings go.
+   LANDED (lane2, run 60): a7855f9a6 C6 COMPLETE: the pattern page's Roll, Kit, header and scrolling and the Chord
+   dialog drawn by drawing/src/pattern/ and drawing/src/chord_dialog.rs; the model's PatternHeaderCells,
+   step_description, ChordList; PatternView keeps only the cursor, the window stores each open page's PatternScroll
+   (in the page cache's key); NoteDoubling::doubled the one statement of a doubling's notes (2317 A's doubled
+   positions); the session no longer uses music_theory; CODE.md's Today notes updated. +272 (C6 about +158).
+   Decisions 2380 to 2387. 2390 A (coordinator, settled by the user's 2214 C accepting the refactoring's growth): C6's
+   lines stand; C4's one cursor type takes back the window's cursor conversion. Gaps 2388 (the engine's and the
+   importers' doubled positions, lane3's share), 2389 (the session uses drawing for the Keyswitch dialog's toggle
+   mark).
    LANDED (run 59): d067d7a62 C2's first part: the model's Availability, Fact, CommandContext, CommandScope and
    AvailabilityRule (model/src/commands/availability.rs), each command's scope and rule in the definitions table; the
    session's CommandDispatcher (session/src/commands/dispatcher.rs); the window's command_context.rs gathering the
