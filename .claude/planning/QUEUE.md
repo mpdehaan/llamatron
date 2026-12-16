@@ -1128,7 +1128,37 @@ When a question waits on the user, do synth work that needs no mockup.
   README.md, docs/, development/developer_docs/ and .claude/reference/KEYMAP.md describe the application as it is,
   never the text UI, nor "the window"; screenshots are the recorder's PNGs of the real page, replacing the 85 SVGs;
   a missing feature says "(not available in the application yet, porting in progress)"; small batches landed on main
-  for the user to edit. Cores 4, 4, 4 and 3.
+  for the user to edit. Cores 4, 4, 4 and 3. The user's answers: 2640 A (a page whose picture the recorder lacks has
+  none for now, its old picture deleted; a recorder stop walking every component of each kind, and the songs
+  dropdown, Help's keys list, the Export dialog and a playing Arrange, joins the queue for a code lane, lane4 adding
+  the pictures after); 2641 A with the user's understanding: screenshots are 1280 by 800 PNGs, kept in git only on
+  the gh-pages branch (one commit, force-pushed by publish_docs.sh, no history); on main docs/screenshots/ is in
+  .gitignore and made by a development script from the recorder's pictures by one table of names (picture to page),
+  which build_docs.sh copies into the site; the 85 tracked SVGs leave main. 2642 A (once KEYMAP and the screenshots
+  are rewritten, .claude/rules/DOCS.md's line and CLAUDE.md's KEYMAP line say the screenshots come from the recorder
+  and the key map from the key table; the coordinator edits them). 2643 A (below).
+- Pictures of every part for the documents, the next free code lane, first (the user: "if you can include real
+  pictures for the various parts of the synth now, or elsewhere, where I said they were stale, I would like them to
+  be included"; 2693): a recorder tour (src/ux/tauri/tests/end_to_end/) walking the registries, one stop for every
+  component of each kind (each oscillator type, envelope, filter, amp, effect, modulator, drum machine) on its page,
+  and the songs dropdown, Help's keys list, the Export dialog and a playing Arrange; never a list kept by hand
+  (TESTING.md); then lane4 adds each picture to its page through make_screenshots.sh's table. The generator editors'
+  pictures follow their port.
+- A text box stops at its value's length limit (the user, 2700; lane): typed or pasted, the limit from the value's
+  declaration, once for the text input kind.
+- A new set's first song is "song-1", not "untitled" (the user, 2699; lane3): named by the model's naming as a new
+  song is; Save As's untitled.yml unchanged.
+- Open's file chooser (the user, 2698; lane): started from a terminal in a checkout, it starts in that folder
+  (from the desktop, as today); only files ending in .yml may be chosen. Save As and Export unchanged.
+- Every button's tooltip shows its key (the user, 2697; lane): "Back to Arrange (Esc)"; the key read from the one key
+  table, fixed once for every button. Tooltips stay WebKit's own (2695: "if it's slow, it's slow").
+- Words of the retired text UI left in code (lane4's finding; the next code lane with the files free): the model
+  crate's description says "the tracker" (it feeds ARCHITECTURE.md's generated crate table), and
+  src/ux/src/window/arrange_edits.rs's first comment names "the tracker's Arrange".
+- The command-line exports back (the user, 2643 A; lane, after the Export fix 2682): llamatron takes --to, --out and
+  --replace to export a set without opening the application, through the exporters' one ExportKind::write, so
+  user_scripts' demos_to_live_sets.sh, demos_to_midi.sh and demos_to_wavs.sh and make demos-live, demos-midi and
+  demos-wav work again; record.sh's --launch-for-recording stays with the recording port item.
 - A drum's Choke a choice field (the user, 2567 A; lane3 next): "none", then "group 1" to "group 16", opened by its
   picker, in place of the 0 to 16 gauge (synthesis/src/synth/oscillators/drum_voice.rs CHOKE); the file's value
   unchanged, every export byte for byte.

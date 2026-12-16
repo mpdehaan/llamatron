@@ -37,7 +37,7 @@ A heading is a short, formal noun phrase in Title Case, without articles or poss
 
 ## Generated files
 
-A file *may* say it is generated only if its generator is in the repository and the check or the push fails or rewrites it when it is out of date. Generated: the crates diagram and table in `development/developer_docs/ARCHITECTURE.md` (`make -f Makefile.dev diagrams`). The screenshots in `docs/screenshots/` and `.claude/reference/KEYMAP.md` are the text UI's, out of date, their tools set aside with the text UI until the window has its own tools (1678 A). A table edited by hand says so and lives under a name such as `tables/`; the map of screens in `docs/GETTING_STARTED.md` and the demo index and summaries in `docs/DEMOS.md` and `docs/demos/` are edited by hand.
+A file *may* say it is generated only if its generator is in the repository and the check or the push fails or rewrites it when it is out of date. Generated: the crates diagram and table in `development/developer_docs/ARCHITECTURE.md` (`make -f Makefile.dev diagrams`). The screenshots in `docs/screenshots/` are made by `development/scripts/make_screenshots.sh` from `llamatron-helper record-window`'s pictures through its table (`development/scripts/docs_site/screenshots.txt`), ignored on `main` and kept only on the website's branch (2641 A); `.claude/reference/KEYMAP.md` is written by hand from the session's key table (2642 A). A table edited by hand says so and lives under a name such as `tables/`; the map of screens in `docs/GETTING_STARTED.md` and the demo index and summaries in `docs/DEMOS.md` and `docs/demos/` are edited by hand.
 
 ## Rebuilds, the push and screenshots
 
