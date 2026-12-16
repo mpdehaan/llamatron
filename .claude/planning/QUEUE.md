@@ -375,6 +375,13 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    typescript-eslint supports 7, a gap to move back; 2307 A: held files ignored until lane's batch lands; the trial
    config and findings in scratch/worktrees/lane3/scratch/lint_trial), then L after lane's translation-layer batch.
    2311 A (the user): ARRANGE.md's paste paragraph keeps its own words for the limit.
+   LANDED (lane2, run 58): b60ccc79f C6 item 1a and the steps grid: the session's RowsViewInputs is the model's
+   PatternRows (model/pages/pattern_rows/), its texts the model's shown values; the steps grid in drawing/src/pattern/
+   steps.rs; the steps view's unreached layout deleted (2341); the session no longer uses synthesis. -114 outside
+   tests (commit message's totals wrong). Describing pattern pages measured no slower. Decisions 2340 to 2344. Gaps
+   2345 to 2347 (items b to e, written out in lane2's hand-back: the Roll, header, describing, scroll math and Kit to
+   drawing/src/pattern/; PatternView split with drawing's PatternScroll stored by the window, joining the page cache's
+   key; the Chord dialog's drawing; CODE.md's Today notes; PatternPage.opened_track removed).
    rustqual on today's main (scratch/reviews/rustqual/now/: all.json, summary.md, other_kinds.md). 2312 A (the user):
    fix, each lane in its own files between its current steps: the 27 fragment groups outside tests, the 5 duplicate
    functions, the 4 repeated matches, the 22 doubled struct constructions and the 34 variant-to-value matches (each
