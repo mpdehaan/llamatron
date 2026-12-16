@@ -13,7 +13,7 @@ at once.
 | Model | Which version of the drum it is, if it has several |
 | Pitch, Decay, Color, Shape, Sweep | Change the drum, as listed below |
 | Overlap | Lets a hit ring over the next one. By default, each hit stops the last. |
-| Choke | Drums in the same group stop each other, as a closed hat stops an open one |
+| Choke | "none", or "group 1" to "group 16", chosen from its picker. Drums in the same group stop each other, as a closed hat stops an open one. It is "none" by default. |
 
 The note tunes the drum, with middle C as its own pitch. Harder hits are
 brighter.
@@ -37,7 +37,7 @@ Each voice has the Machine, the Model and the five gauges above, and these:
 | --- | --- |
 | Level | How loud the voice is, from 0% to 100%. By default the kick is at 100% and the others are balanced against it. |
 | Pan | Where the voice is between the speakers, from -50 at the left to +50 at the right. By default the low tom is at -20, the high tom is at +20 and the others are in the center. |
-| Choke | Voices in the same group stop each other. By default the two hats are in group 1. Drums of other tracks in the group are stopped also. |
+| Choke | "none", or "group 1" to "group 16". Voices in the same group stop each other. By default the two hats are in "group 1" and the others "none". Drums of other tracks in the group are stopped also. |
 | Overlap | Lets a hit ring over the next one of the same voice |
 | Note | The MIDI note that plays the voice. By default it is General MIDI's note for the drum. Exports use it. |
 

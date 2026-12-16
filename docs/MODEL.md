@@ -35,8 +35,8 @@ Under the settings stand the buttons **New**, **Open**, **Save** and
 
 ### Description and Notes
 
-The Description is one line, such as `The Wellerman`. Press `ENTER` to type
-it. The Notes can be any length. Press `ENTER` on Notes to type them.
+The Description is one line. Press `ENTER` to type it. The Notes can be any
+length. Press `ENTER` on Notes to type them.
 
 ### Octave Numbering
 

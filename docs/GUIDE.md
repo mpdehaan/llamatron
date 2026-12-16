@@ -87,16 +87,16 @@ shown.
 | Object | Where to find it | Page |
 | --- | --- | --- |
 | Sets and songs | The gear and the song's name at the top | [Model](MODEL.md) |
+| The arrangement | Arrange, the page llamatron opens on | [Arrange](ARRANGE.md) |
 | Patterns | The sidebar's first mode, `1` | [Patterns](PATTERNS.md) |
 | Scenes | A scene's name on Arrange | [Scenes](SCENES.md) |
 | Tracks | A track's name on Arrange | [Tracks](TRACKS.md) |
-| Instruments | A track's page, its Instrument side | [Instruments](INSTRUMENTS.md) |
-| Mixers | The sidebar's third mode, `3` | [Mixers](MIXERS.md) |
-| The arrangement | Arrange, the page llamatron opens on | [Arrange](ARRANGE.md) |
+| Instruments | A track's page, its Instrument tab | [Instruments](INSTRUMENTS.md) |
 | Clips | A clip on Arrange | [Clips](CLIPS.md) |
 | Scales | The sidebar's second mode, `2` | [Scales](SCALES.md) |
 | Draws | The sidebar's fourth mode, `4` | [Draws](DRAWS.md) |
 | Grooves | The sidebar's sixth mode, `6` | [Grooves](GROOVES.md) |
+| Mixers | The sidebar's third mode, `3` | [Mixers](MIXERS.md) |
 
 ## Generators
 
