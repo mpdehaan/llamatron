@@ -326,6 +326,7 @@ mod tests {
     use std::time::Duration;
 
     use super::*;
+    use crate::daemon::BackendAnswers;
     use crate::protocol::answers::PortRecording;
 
     /// A built-in port, a MIDI port and FluidSynth's, as a test names them; FluidSynth's library and SoundFont, which a
@@ -358,14 +359,8 @@ mod tests {
             fluid: Some(fluid),
         };
         let (requests, inbox) = mpsc::channel();
-        let (answered, answers) = mpsc::channel();
-        let answered = Mutex::new(answered);
-        let on_answer: OnBackendAnswer = Arc::new(move |answer| {
-            if let Ok(answered) = answered.lock() {
-                let _ = answered.send(answer);
-            }
-        });
-        let serving = std::thread::spawn(move || serve(&on_answer, &inbox));
+        let BackendAnswers { callback, receiver: answers } = BackendAnswers::default();
+        let serving = std::thread::spawn(move || serve(&callback, &inbox));
         let note = |port| TimedEvent {
             seconds: 0.0,
             tag: 0,

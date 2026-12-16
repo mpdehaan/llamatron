@@ -15,8 +15,8 @@ pub mod sending;
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::Receiver;
-use std::sync::Arc;
+use std::sync::mpsc::{self, Receiver};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use llamatron_core::data::Data;
@@ -46,6 +46,27 @@ const SHORTEST_LOOK_SECONDS: f64 = 1e-9;
 /// Where answers to the tracker go, shared by the reader and the reporter: handed to the front end running the
 /// backend in its own process.
 pub type OnBackendAnswer = Arc<dyn Fn(BackendAnswer) + Send + Sync>;
+
+/// Where the backend's answers from its thread arrive: the callback the backend calls with each, and the receiver that
+/// reads them in the order they came.
+pub struct BackendAnswers {
+    pub callback: OnBackendAnswer,
+    pub receiver: Receiver<BackendAnswer>,
+}
+
+impl Default for BackendAnswers {
+    /// A callback and the receiver that reads what it is handed.
+    fn default() -> BackendAnswers {
+        let (sent, receiver) = mpsc::channel::<BackendAnswer>();
+        let sent = Mutex::new(sent);
+        let callback: OnBackendAnswer = Arc::new(move |answer: BackendAnswer| {
+            if let Ok(sent) = sent.lock() {
+                let _ = sent.send(answer);
+            }
+        });
+        BackendAnswers { callback, receiver }
+    }
+}
 
 /// Hand an answer to the tracker.
 pub(crate) fn tell(answers: &OnBackendAnswer, answer: BackendAnswer) {

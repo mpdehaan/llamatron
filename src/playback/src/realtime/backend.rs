@@ -9,11 +9,11 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{mpsc, Arc, Mutex, OnceLock};
+use std::sync::{mpsc, Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 use llamatron_backend::daemon::sending::serve;
-use llamatron_backend::daemon::OnBackendAnswer;
+use llamatron_backend::daemon::BackendAnswers;
 use llamatron_backend::fluid::loadable_library;
 use llamatron_backend::protocol::answers::{BackendAnswer, LoadReport};
 use llamatron_backend::protocol::live::{
@@ -137,13 +137,7 @@ impl BackendSender {
     /// Start the sender on the ports and take this moment as the timeline's zero; why it could not start where it can't.
     pub fn start(ports: &[OpenedPort]) -> Result<BackendSender, String> {
         let (to_sender, inbox) = mpsc::channel::<LiveRequest>();
-        let (answers, answered) = mpsc::channel::<BackendAnswer>();
-        let answers = Mutex::new(answers);
-        let callback: OnBackendAnswer = Arc::new(move |answer: BackendAnswer| {
-            if let Ok(answers) = answers.lock() {
-                let _ = answers.send(answer);
-            }
-        });
+        let BackendAnswers { callback, receiver: answered } = BackendAnswers::default();
         let closed = Arc::new(AtomicBool::new(false));
         let ended = closed.clone();
         std::thread::Builder::new()
