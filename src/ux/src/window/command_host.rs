@@ -90,7 +90,7 @@ impl CommandHost for UiWindow {
     fn carry_out(&mut self, request: ProgramRequest) {
         match request {
             ProgramRequest::PowerOff => self.power_off(),
-            ProgramRequest::ChooseSetFile => self.choose_file(UiFileChoice::Open),
+            ProgramRequest::ChooseSetFile => self.ask_set_file(),
             ProgramRequest::Export(key) => {
                 if let Some(kind) = ExportKind::of_key(key) {
                     self.choose_file(UiFileChoice::ExportFolder(kind));

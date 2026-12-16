@@ -20,8 +20,8 @@ use crate::Document;
 pub const HOME: &str = "HOME";
 /// The name a set with no file yet is offered to save as, in the songs folder.
 const DEFAULT_SAVE_NAME: &str = "untitled.yml";
-/// What a set's file's name ends with; a typed name without one of them is given the first.
-pub const SET_SUFFIXES: [&str; 2] = [".yml", ".yaml"];
+/// What stands between a file's name and its extension.
+const EXTENSION_MARK: char = '.';
 /// The mark that stands for the home folder at the start of a typed path.
 const HOME_MARK: char = '~';
 /// What follows the home mark where it names a folder under it.
@@ -106,8 +106,11 @@ pub fn typed_set_path(typed: &str) -> Option<PathBuf> {
     }
     let mut path = expand_home(typed);
     let lowercase = path.to_lowercase();
-    if !SET_SUFFIXES.iter().any(|suffix| lowercase.ends_with(suffix)) {
-        path.push_str(SET_SUFFIXES[0]);
+    let extension = lowercase.rsplit_once(EXTENSION_MARK).map(|(_, extension)| extension);
+    let extensions = file_format::SET_EXTENSIONS;
+    if !extension.is_some_and(|extension| extensions.contains(&extension)) {
+        path.push(EXTENSION_MARK);
+        path.push_str(extensions[0]);
     }
     Some(PathBuf::from(path))
 }

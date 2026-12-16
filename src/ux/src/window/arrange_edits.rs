@@ -1,7 +1,7 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Arrange's edits by keys, as the tracker's Arrange makes them, each through the session and one undo step: scenes,
+//! Arrange's edits by keys, as Arrange makes them, each through the session and one undo step: scenes,
 //! tracks and clips added, inserted, copied, deleted and renamed, a clip's pattern chosen or made, and
 //! tracks muted and soloed. A question the tracker asks in a dialog is a subwindow over the glass; a refusal shows in
 //! the status, or in a subwindow where the tracker's is a dialog. The Edit menu's edits are in `arrange_clipboard`.

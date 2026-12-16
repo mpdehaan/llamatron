@@ -8,7 +8,7 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::typed::WholeRange;
 
-use crate::commands::bars::{Bar, CONFIRM_BUTTONS, DIALOG_BUTTONS};
+use crate::commands::bars::{Bar, CONFIRM_BUTTONS, DIALOG_BUTTONS, NOTICE_BUTTONS};
 use crate::objects::naming::MAX_NAME_LENGTH;
 
 /// A dialog: its title, the lines under it, what it asks for, none for a question answered by its buttons alone, and
@@ -101,6 +101,11 @@ impl Dialog {
     /// A question under a title, with lines under it, answered YES or NO.
     pub fn yes_no(title: String, message: Vec<String>) -> Dialog {
         Dialog::new(title, message, Vec::new(), CONFIRM_BUTTONS)
+    }
+
+    /// A notice under a title, a titled refusal included, its lines under it, asking nothing.
+    pub fn notice(title: &str, message: Vec<String>) -> Dialog {
+        Dialog::new(title.to_string(), message, Vec::new(), NOTICE_BUTTONS)
     }
 
     /// A choice among rows under a title, the cursor on the first, answered by choosing a row.

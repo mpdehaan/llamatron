@@ -1,23 +1,34 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! A new set started, or a set file opened in the window, chosen through Open or dropped on it: asked first where the set open has unsaved
+//! A new set started, or a set file opened in the window, chosen through Open or dropped on it, Open's chooser taking
+//! only a set file and starting in the folder a terminal started the program in: asked first where the set open has unsaved
 //! changes, as the text UI asks; then whatever plays stopped, the set opened as the program opens one at its start, and
 //! the window back on Arrange of its first song, its sidebar and its songs read from it. A file that does not open is
 //! refused in the status, the set open kept.
 
-use std::path::Path;
+use std::io::IsTerminal;
+use std::path::{Path, PathBuf};
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_document::{Document, LoadedDocument};
 use llamatron_model::commands::operation::{Request, Target};
+use llamatron_model::file::constants::file_format::SET_EXTENSIONS;
 use llamatron_model::file::set_file::OPEN;
 use llamatron_session::program_start::open_at_start;
 use llamatron_strings::text::messages::MSG_STARTED_NEW;
 
+use crate::window::engine_request::UiFileChoice;
 use crate::window::UiWindow;
 
 impl UiWindow {
+    /// Ask the system's chooser for a set file to open, only a file of the set's first extension, starting in the
+    /// folder the program was started in from a terminal.
+    pub(crate) fn ask_set_file(&mut self) {
+        let folder = self.open_folder.clone();
+        self.choose_file(UiFileChoice::Open { folder, extension: SET_EXTENSIONS[0] });
+    }
+
     /// Open a set file, asking first where the set open has changes not saved.
     pub(crate) fn open_set_file(&mut self, path: String) {
         let file = self.session.document.set_file(self.session.is_drafting());
@@ -46,6 +57,15 @@ impl UiWindow {
             Err(problem) => self.show_refusal(Refused::said(problem)),
         }
     }
+}
+
+/// The folder the program was started in, where it was started from a terminal; none where it was started from the
+/// desktop, which gives it no terminal.
+pub(in crate::window) fn terminal_folder() -> Option<PathBuf> {
+    if !std::io::stdin().is_terminal() {
+        return None;
+    }
+    std::env::current_dir().ok()
 }
 
 #[cfg(test)]

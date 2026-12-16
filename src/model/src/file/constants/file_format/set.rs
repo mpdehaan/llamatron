@@ -3,6 +3,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The set: its sections, its own settings, how octaves are labeled, and the file's layout.
 
+/// The extensions a set file's name ends with: the first, the one a typed name is given and the only one Open's chooser
+/// takes, then the other a typed name may end with.
+pub const SET_EXTENSIONS: [&str; 2] = ["yml", "yaml"];
+
 pub struct SetSectionWords;
 
 impl SetSectionWords {

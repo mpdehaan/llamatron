@@ -11,7 +11,8 @@ use tauri_plugin_dialog::{DialogExt, FilePath};
 
 use crate::commands::push;
 
-/// The chooser shown for what the window asks: a file to open, a file to save as, or the folder an export goes to.
+/// The chooser shown for what the window asks: a file to open, of its extension alone, the filter named by it; a file
+/// to save as; or the folder an export goes to.
 pub(crate) fn choose_file<R: Runtime>(app: &AppHandle<R>, choice: UiFileChoice) {
     let chooser = app.dialog().file();
     let answering = app.clone();
@@ -20,7 +21,13 @@ pub(crate) fn choose_file<R: Runtime>(app: &AppHandle<R>, choice: UiFileChoice) 
         push(&answering, UiUserInput::Chosen(UiChosenPath { path }));
     };
     match choice {
-        UiFileChoice::Open => chooser.pick_file(answer),
+        UiFileChoice::Open { folder, extension } => {
+            let mut chooser = chooser.add_filter(extension, &[extension]);
+            if let Some(folder) = folder {
+                chooser = chooser.set_directory(folder);
+            }
+            chooser.pick_file(answer);
+        }
         UiFileChoice::SaveAs { offer } => {
             let mut chooser = chooser;
             if let Some(name) = offer.file_name() {

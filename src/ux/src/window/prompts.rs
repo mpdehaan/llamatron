@@ -21,7 +21,7 @@ use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::pattern_page::questions::PageQuestion;
 use llamatron_session::prompts::{Answered, Reply};
 
-use crate::subwindows::confirmation::{telling, UiConfirmation};
+use crate::subwindows::confirmation::{notice_subwindow, UiConfirmation};
 use crate::window::field_edit::typed_prompt;
 use crate::window::picker::{UiPicker, UiPickerSubject};
 use crate::window::targets::UiTargetTable;
@@ -148,7 +148,7 @@ impl UiWindow {
             None => {}
         }
         if let Some(notice) = outcome.notice {
-            self.tell_in_dialog(notice.title, &notice.lines);
+            self.show_notice(&notice);
         }
         if let Some(request) = outcome.request {
             self.carry_out(request);
@@ -199,7 +199,7 @@ impl UiWindow {
     pub fn show_refusal(&mut self, refusal: Refused) {
         let Refused { title, lines } = refusal;
         match title {
-            Some(title) => self.tell_in_dialog(title, &lines),
+            Some(title) => self.show_notice(&Dialog::notice(title, lines)),
             None => self.session.tell_refusal(lines.into_iter().collect()),
         }
     }
@@ -209,9 +209,9 @@ impl UiWindow {
         self.show_refusal(Refused::said(text));
     }
 
-    /// A dialog telling something under its title, in place of any subwindow open, which ESC closes.
-    pub(in crate::window) fn tell_in_dialog(&mut self, title: &str, lines: &[String]) {
+    /// A notice under its title, in place of any subwindow open, which ESC closes.
+    fn show_notice(&mut self, notice: &Dialog) {
         self.go_back_from_subwindow();
-        self.open_subwindow(telling(title, lines));
+        self.open_subwindow(notice_subwindow(notice));
     }
 }

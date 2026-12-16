@@ -9,6 +9,7 @@
 use llamatron_core::editing::control::TextArea;
 use llamatron_model::commands::bars::CONFIRM_BUTTONS;
 use llamatron_model::commands::command::Command;
+use llamatron_model::commands::dialog::Dialog;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::FieldId;
 use llamatron_strings::text::window::ActionTitle;
@@ -160,10 +161,11 @@ pub fn ok_cancel_buttons() -> Vec<UiBarButton> {
     buttons
 }
 
-/// A dialog telling something, such as a notice or a refusal of deleting what is still used: its title over its lines,
-/// with no answer, closed with ESC.
-pub fn telling(title: &str, lines: &[String]) -> UiSubwindowDescription {
-    UiSubwindowDescription::dialog(title, lines_look(lines), Vec::new())
+/// A notice's dialog, such as a refusal of deleting what is still used: its title over its lines, with its buttons,
+/// closed with ESC.
+pub fn notice_subwindow(notice: &Dialog) -> UiSubwindowDescription {
+    let look = lines_look(&notice.message);
+    UiSubwindowDescription::dialog(&notice.title, look, enabled_buttons(notice.buttons))
 }
 
 /// A dialog's lines, a row each.

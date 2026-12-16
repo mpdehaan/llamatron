@@ -113,7 +113,7 @@ impl UiWindow {
                 let words = [(fill::NAME, kind.label().into()), (fill::PATH, path.as_str().into())];
                 self.session.tell(named(MSG_EXPORTED, &words));
             }
-            Err(problem) => self.tell_in_dialog(ERR_CANT_EXPORT_TITLE, &[problem]),
+            Err(problem) => self.show_refusal(Refused::shown(ERR_CANT_EXPORT_TITLE, vec![problem])),
         }
     }
 

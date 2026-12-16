@@ -10,6 +10,8 @@ mod pages;
 mod placeholders;
 mod set_page;
 
+use std::path::PathBuf;
+
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::testing::fixtures;
@@ -21,7 +23,7 @@ use llamatron_model::commands::availability::Availability;
 use llamatron_model::constants::tabs::{
     ABOUT, HELP_KEYS, INSTRUMENT_SIDE, MORE_GENERATORS, PATTERNS, TRACK_SIDE,
 };
-use llamatron_model::file::constants::file_format::SetSectionWords;
+use llamatron_model::file::constants::file_format::{SetSectionWords, SET_EXTENSIONS};
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::track;
 use llamatron_model::pages::page::Page;
@@ -417,7 +419,8 @@ fn help_closes_by_a_click_outside_it_and_by_its_x() {
 fn open_and_an_export_ask_the_engine_for_its_chooser() {
     let mut window = test_window();
     let control_o = key(OPEN_KEY);
-    assert_eq!(window.perform(control_o), [UiEngineRequest::ChooseFile(UiFileChoice::Open)]);
+    let open = UiFileChoice::Open { folder: None, extension: SET_EXTENSIONS[0] };
+    assert_eq!(window.perform(control_o), [UiEngineRequest::ChooseFile(open)]);
     let wav = window.perform(choose(Command::ExportWav));
     assert_eq!(wav, [UiEngineRequest::ChooseFile(UiFileChoice::ExportFolder(ExportKind::Wav))]);
     assert_eq!(window.perform(key(Key::F3)), Vec::new(), "F3 opens Help on About");
@@ -436,6 +439,18 @@ fn open_and_an_export_ask_the_engine_for_its_chooser() {
     assert_eq!(chosen, Some(HELP_KEYS), "Left shows the keys");
     window.perform(key(Key::F1));
     assert!(!window.has_subwindow(), "F1 closes Help");
+}
+
+/// Started from a terminal, Open's chooser starts in the folder it was started in, taking only a set file; started from
+/// the desktop, the chooser starts where the system starts it (the test above).
+#[test]
+fn open_started_from_a_terminal_starts_in_its_folder() {
+    let terminal_folder = "songs";
+    let mut window = test_window();
+    let folder = PathBuf::from(terminal_folder);
+    window.open_folder = Some(folder.clone());
+    let open = UiFileChoice::Open { folder: Some(folder), extension: SET_EXTENSIONS[0] };
+    assert_eq!(window.perform(key(OPEN_KEY)), [UiEngineRequest::ChooseFile(open)]);
 }
 
 /// The same key held down: the web engine's repeat of it.

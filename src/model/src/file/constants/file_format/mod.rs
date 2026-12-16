@@ -47,7 +47,7 @@ pub use pattern::{
 pub use scene::{SceneWords, SectionKindWords, VelocityWords};
 pub use set::{
     FileLayout, OctaveLabelsWords, SetSectionWords, SetlistWords, LIVE_OCTAVE_OFFSET,
-    OPEN_GENERATOR_TYPES,
+    OPEN_GENERATOR_TYPES, SET_EXTENSIONS,
 };
 pub use song::{
     LiveResponsivenessWords, SongWords, TimeLengthWords, BARS_WRITTEN, ONE_BAR_WRITTEN,

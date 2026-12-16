@@ -15,11 +15,12 @@ pub enum UiEngineRequest {
     Quit,
 }
 
-/// What the system's chooser is asked for: a file to open, a file to save as, offered first as a path, or the folder
-/// an export of a kind goes to.
+/// What the system's chooser is asked for: a file to open, only one of an extension, starting in a folder where one is
+/// given, else where the system starts; a file to save as, offered first as a path; or the folder an export of a kind
+/// goes to.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum UiFileChoice {
-    Open,
+    Open { folder: Option<PathBuf>, extension: &'static str },
     SaveAs { offer: PathBuf },
     ExportFolder(ExportKind),
 }

@@ -6,6 +6,7 @@
 
 use llamatron_core::editing::refused::Refused;
 
+use crate::commands::dialog::Dialog;
 use crate::objects::ids::{SceneId, TrackId};
 
 /// An operation's outcome: where the focus goes after it, a line for the status, a notice that must not be missed, the
@@ -15,7 +16,7 @@ use crate::objects::ids::{SceneId, TrackId};
 pub struct Outcome {
     pub focus_after: Option<FocusAfter>,
     pub status: Option<Status>,
-    pub notice: Option<Notice>,
+    pub notice: Option<Dialog>,
     pub renamed: Option<Renamed>,
     pub request: Option<ProgramRequest>,
 }
@@ -79,13 +80,6 @@ pub enum Status {
     Refusal(Refused),
 }
 
-/// A notice: its title over its lines.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Notice {
-    pub title: &'static str,
-    pub lines: Vec<String>,
-}
-
 impl Outcome {
     /// The outcome moving the focus.
     pub fn at(focus_after: FocusAfter) -> Outcome {
@@ -102,8 +96,8 @@ impl Outcome {
         Outcome { request: Some(request), ..Outcome::default() }
     }
 
-    /// The outcome giving a notice.
-    pub fn with_notice(title: &'static str, lines: Vec<String>) -> Outcome {
-        Outcome { notice: Some(Notice { title, lines }), ..Outcome::default() }
+    /// The outcome giving a notice, its title over its lines.
+    pub fn with_notice(title: &str, lines: Vec<String>) -> Outcome {
+        Outcome { notice: Some(Dialog::notice(title, lines)), ..Outcome::default() }
     }
 }
