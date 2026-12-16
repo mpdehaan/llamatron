@@ -834,6 +834,9 @@ When a question waits on the user, do synth work that needs no mockup.
   refused, and the status says a WAV export is already running.
 - FluidSynth tracks (the user): adding a melodic FluidSynth track beyond the 15 that have channels
   (MOST_FLUIDSYNTH_TRACKS) is refused with a dialog saying why, wherever a track is added or its sound engine changed.
+- FluidSynth's limit in the documents (2064 A, the user): docs/INSTRUMENTS.md's sentence "A song can have at most 15
+  unmuted Normal tracks on FluidSynth" says what the dialog says: "FluidSynth can be used on at most 15 melodic
+  tracks; muted tracks are not counted".
 - Manipulate (the user): Munge is renamed Manipulate wherever a person sees it: the action's title and legend word,
   its dialogs, the keys list, the documents and the glossary. 1886 A: the code's names follow (Munge, munge_groups,
   the munges table and every other), one word everywhere. 1887 A: the key stays M.
