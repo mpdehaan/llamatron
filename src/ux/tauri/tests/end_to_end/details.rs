@@ -12,9 +12,10 @@
 use std::collections::BTreeMap;
 
 use llamatron_ux::description::details::UiDetailsDescription;
+use llamatron_ux::testing::constants::{ENGINE_FIELD, INSTRUMENT_SIDE};
 use serde::Deserialize;
 
-use crate::constants::{DROPDOWN_PICTURE, JUMP};
+use crate::constants::{DROPDOWN_PICTURE, JUMP, UNDO};
 use crate::lists::{choose_mode, DRAWS};
 use crate::tour::{picture_path, UiTour};
 use crate::window::UiShown;
@@ -145,6 +146,29 @@ pub(crate) fn a_tracks_page(tour: &mut UiTour) {
     a_click_where_nothing_is_to_be_clicked_gives_the_keys_to_the_page_or_the_sidebar_clicked(tour);
     every_tab_of_both_sides_of_a_tracks_page_shows_its_own_rows_when_clicked(tour, &tabs);
     menus::f1_opens_the_keys_list_over_the_page_and_escape_closes_it_before_the_page_under_it(tour);
+}
+
+/// The first track's Instrument side on each other engine its Engine offers, such as the General MIDI player and MIDI,
+/// a stop on every tab the engine shows, the set put back by Undo after each, so that every sound tab of every engine is
+/// pictured.
+pub(crate) fn every_engine_shows_each_of_its_instrument_tabs(tour: &mut UiTour) {
+    let (track, _) = crate::first_track_tabs();
+    let _: UiShown = tour.ask(&UiDoorStep::Open { text: track });
+    tour.click(INSTRUMENT_SIDE);
+    for (engine, tabs) in crate::first_track_engines() {
+        // The Engine stands on every engine's first tab, the instrument's settings.
+        if let Some(first) = tabs.first() {
+            tour.click(first);
+        }
+        tour.click(ENGINE_FIELD);
+        tour.click(&engine);
+        for tab in &tabs {
+            tour.click(tab);
+            tour.stop();
+        }
+        tour.press(&[UNDO]);
+    }
+    let _: serde_json::Value = tour.ask(&UiDoorStep::Back);
 }
 
 /// On a track's page and its first tab.

@@ -47,6 +47,7 @@ use llamatron_ux::description::arrange::UiArrangeDescription;
 use llamatron_ux::description::details::UiDetailsDescription;
 use llamatron_ux::description::page::UiPageDescription;
 use llamatron_ux::description::sidebar::UiSidebarDescription;
+use llamatron_ux::testing::constants::{ENGINE_FIELD, INSTRUMENT_SIDE};
 use llamatron_ux::testing::{test_window, UiDescriptionReader};
 use llamatron_ux::window::constants::STRESS_TABLE_OPTION;
 use llamatron_ux::window::input::UiClickCount;
@@ -120,6 +121,32 @@ pub fn first_track_tabs() -> (String, Vec<UiDetailsDescription>) {
         }
     }
     (track, tabs)
+}
+
+/// Each engine the first track's Engine offers but the one it plays on, with the tabs its Instrument side then shows.
+#[cfg(test)]
+pub fn first_track_engines() -> Vec<(String, Vec<String>)> {
+    let track = test_arrange().tracks().next().map(|track| track.name.clone());
+    let track = track.expect("the tests' set has a track");
+    let opened = || {
+        let mut reader = UiDescriptionReader::new();
+        assert!(reader.click(&track, UiClickCount::Double), "the track's name opens its page");
+        assert!(reader.click(INSTRUMENT_SIDE, UiClickCount::Single), "the page has its instrument");
+        assert!(reader.click(ENGINE_FIELD, UiClickCount::Single), "the Engine's picker opens");
+        reader
+    };
+    let first = opened();
+    let current = first.value(ENGINE_FIELD).map(str::to_string);
+    let others =
+        first.subwindow_rows().into_iter().filter(|engine| Some(engine) != current.as_ref());
+    let tabs = |engine: String| {
+        let mut reader = opened();
+        assert!(reader.click_subwindow_row(&engine), "{engine} is offered");
+        let titles = reader.details().into_iter().flat_map(|page| &page.tabs);
+        let titles = titles.map(|tab| tab.title.clone()).collect();
+        (engine, titles)
+    };
+    others.map(tabs).collect()
 }
 
 /// The tests' set's pattern groups as the sidebar's Patterns mode offers them, each by its name with its patterns'

@@ -383,6 +383,7 @@ fn a_tour_of_every_track_and_scene_page_keeps_every_rule_of_the_window_at_every_
     let mut tour = UiTour::start();
     details::a_tracks_page(&mut tour);
     details::every_track_and_scene_of_arrange_opens_its_own_page_naming_it(&mut tour);
+    details::every_engine_shows_each_of_its_instrument_tabs(&mut tour);
     tour.finish();
 }
 
