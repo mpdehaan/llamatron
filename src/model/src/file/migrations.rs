@@ -7,6 +7,7 @@
 
 use llamatron_core::data::Data;
 
+use crate::constants::characters;
 use crate::file::constants::file_format::{
     PatternRowWords, PatternWords, SetSectionWords, SetlistWords,
 };
@@ -33,8 +34,6 @@ pub(crate) fn version_numbers(text: &str) -> Option<(u64, u64, u64)> {
 }
 
 /// The version a file was saved by, if it says.
-use crate::constants::characters;
-
 fn saved_version(data: &Data) -> Option<(u64, u64, u64)> {
     data.get(SetlistWords::VERSION).and_then(Data::as_str).and_then(version_numbers)
 }
@@ -51,17 +50,24 @@ const MIGRATIONS: [Migration; 2] = [
     Migration { since: "1.1.24", change: without_scale_lengths },
 ];
 
-/// Each pattern of the file's list without the scale length it was written for.
-fn without_scale_lengths(data: Data) -> Data {
+/// The file's data with a change made to each pattern of its list.
+fn with_each_pattern(data: Data, change: impl Fn(&mut Data)) -> Data {
     let mut moved = data;
     if let Some(Data::List(patterns)) = moved.get(SetSectionWords::PATTERNS).cloned() {
-        let kept = patterns.into_iter().map(|mut pattern| {
-            pattern.remove(PatternWords::SCALE_LENGTH);
+        let changed = patterns.into_iter().map(|mut pattern| {
+            change(&mut pattern);
             pattern
         });
-        moved.set(SetSectionWords::PATTERNS, Data::List(kept.collect()));
+        moved.set(SetSectionWords::PATTERNS, Data::List(changed.collect()));
     }
     moved
+}
+
+/// Each pattern of the file's list without the scale length it was written for.
+fn without_scale_lengths(data: Data) -> Data {
+    with_each_pattern(data, |pattern| {
+        pattern.remove(PatternWords::SCALE_LENGTH);
+    })
 }
 
 /// The data moved to the layout written now, with what moving it did.
@@ -92,24 +98,13 @@ fn live_octaves(data: Data) -> Data {
             moved.set(name, Data::Whole(octave + OFFSET));
         }
     }
-    if let Some(Data::Map(patterns)) = moved.get(SetSectionWords::PATTERNS).cloned() {
-        let shifted = patterns
-            .into_iter()
-            .map(|(name, mut pattern)| {
-                if let Some(Data::List(octaves)) = pattern.get(PatternRowWords::OCTAVE).cloned() {
-                    let raised = octaves
-                        .into_iter()
-                        .map(|octave| match octave {
-                            Data::Whole(whole) => Data::Whole(whole + OFFSET),
-                            other => other,
-                        })
-                        .collect();
-                    pattern.set(PatternRowWords::OCTAVE, Data::List(raised));
-                }
-                (name, pattern)
-            })
-            .collect();
-        moved.set(SetSectionWords::PATTERNS, Data::Map(shifted));
-    }
-    moved
+    with_each_pattern(moved, |pattern| {
+        if let Some(Data::List(octaves)) = pattern.get(PatternRowWords::OCTAVE).cloned() {
+            let raised = octaves.into_iter().map(|octave| match octave {
+                Data::Whole(whole) => Data::Whole(whole + OFFSET),
+                other => other,
+            });
+            pattern.set(PatternRowWords::OCTAVE, Data::List(raised.collect()));
+        }
+    })
 }

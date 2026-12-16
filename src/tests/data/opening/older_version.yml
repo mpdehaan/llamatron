@@ -1,5 +1,6 @@
 # llamatron: a set saved by an older version of llamatron, which opens converted, unsaved until it is saved again: its
-# pattern carries the scale length it was written for, which llamatron no longer has.
+# pattern carries the scale length it was written for, which llamatron no longer has, and octaves numbered as Live
+# labels them, two lower than from C0.
 version: 1.0.20
 step_size: 1/16
 
@@ -8,6 +9,7 @@ patterns:
     steps: 2
     scale_length: 7
     degree: [1, 3]
+    octave: [3, 4]
 
 songs:
   - name: song

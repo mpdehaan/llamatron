@@ -225,6 +225,19 @@ fn a_pattern_written_with_a_scale_length_opens_and_is_saved_without_it() {
     assert_eq!(again.pattern(pattern).map(|each| each.to_data()), Some(tune.to_data()));
 }
 
+/// A pattern a version before 1.0.30 wrote with octaves numbered as Live labels them opens with each two higher, its
+/// notes where they sounded.
+#[test]
+fn a_patterns_octaves_written_before_1_0_30_open_moved_up_two() {
+    let written = [3, 4];
+    let moved_up = 2;
+    let setlist = opened("older_version.yml");
+    let octaves =
+        row_of(&setlist, test_names::TUNE, PatternRowWords::OCTAVE).expect("the Octave row");
+    let expected: Vec<Data> = written.iter().map(|octave| Data::whole(octave + moved_up)).collect();
+    assert_eq!(octaves, expected);
+}
+
 /// A set with a generator of a kind llamatron does not know opens without it, keeps the clip's other generator,
 /// plays, and writes a file that opens again.
 #[test]
