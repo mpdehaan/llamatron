@@ -79,7 +79,7 @@ impl UiWindow {
         let is_first =
             press.button == UiPointerButton::Main && press.clicks == UiClickCount::Single;
         if is_first {
-            self.begin_press(UiPressOrigin::EditorStep(gesture));
+            self.begin_press(UiPressOrigin::GaugeStep(gesture));
         }
         true
     }

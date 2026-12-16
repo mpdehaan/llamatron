@@ -108,13 +108,24 @@ impl StepCells<'_> {
         character: Option<char>,
         typed: &str,
     ) -> Option<CellAct> {
+        self.on_row(|keys, place| {
+            let act = act_of(RowKind::of(place.row), keys.rows.is_drum())?;
+            Some(keys.edit(place, &RowInput { act, character, typed }))
+        })
+    }
+
+    /// The edit of the cursor's step an edit makes from the rows and the cursor's cell; none on a section's heading,
+    /// or where the edit makes none.
+    fn on_row(
+        &self,
+        edit_of: impl FnOnce(&RowKeys<'_>, RowCell<'_>) -> Option<RowEdit>,
+    ) -> Option<CellAct> {
         let rows = self.0.rows();
         let (_, RowName::Row(row)) = rows.reachable_row(self.0.view.row()) else {
             return None;
         };
-        let act = act_of(RowKind::of(row), rows.is_drum())?;
         let place = RowCell { row, step: self.0.cursor_step() };
-        let edit = RowKeys { rows }.edit(place, &RowInput { act, character, typed });
+        let edit = edit_of(&RowKeys { rows }, place)?;
         let at =
             StepRowPlace { name: self.0.name.to_string(), step: place.step, row: row.to_string() };
         Some(CellAct::Row(at, Box::new(edit)))
@@ -161,6 +172,12 @@ impl Grid for StepCells<'_> {
     /// What the clicked row's kind does with the click, on the step clicked.
     fn click(&self, click: CellClick) -> Option<CellAct> {
         self.row_edit(|kind, is_drum| row_click_act(kind, is_drum, click), None, "")
+    }
+
+    /// A press or a drag at a level of the Degree gauge puts the step's note at that degree, as its digit typed does
+    /// (2571 A).
+    fn level_act(&self, level: i64) -> Option<CellAct> {
+        self.on_row(|keys, place| keys.gauge_degree(place, level))
     }
 }
 
@@ -307,14 +324,21 @@ impl<'a> PatternPage<'a> {
     }
 
     /// A press of the pointer on a cell of the grid the page shows, at the cursor's place a front end found under the
-    /// pointer: the cursor put there, and what the press does there, by whether the cursor already stood on it.
-    pub fn press(&self, at: PatternCursor, press: PointerPress) -> CellPress {
+    /// pointer, with the level of the gauge it stands at where it found one: the cursor put there, and what the press
+    /// does there, by whether the cursor already stood on it.
+    pub fn press(&self, at: PatternCursor, press: PointerPress, level: Option<i64>) -> CellPress {
         let mut view = self.view.clone();
         view.go_to(at);
         let page = PatternPage { view: &view, ..*self };
         let is_on_cursor = page.grid().place() == self.grid().place();
-        let act = page.grid().press(press, is_on_cursor);
+        let act = page.grid().press(press, is_on_cursor, level);
         CellPress { view, act }
+    }
+
+    /// A drag along a gauge on the cursor's cell: what setting the level the pointer stands at does there; none where
+    /// the cell has no gauge.
+    pub fn drag_to(&self, level: i64) -> Option<CellAct> {
+        self.grid().level_act(level)
     }
 
     /// What the cursor is on in the page's grid: the steps' section heading its row is, else a cell of the grid.

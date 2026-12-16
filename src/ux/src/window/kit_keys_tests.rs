@@ -91,6 +91,51 @@ fn h_plays_the_voice_and_i_opens_the_instrument_on_its_instrument_side() {
     assert_eq!(window.session.navigation.trail().top().tab, Some(INSTRUMENT_SIDE));
 }
 
+/// The velocity H plays at (2569 A, 3256): a hit at the Default velocity at the Default velocity of the kit's track,
+/// not the velocity last stepped to; a hit of its own velocity at it; no hit at the velocity last stepped to.
+#[test]
+fn h_plays_a_hit_at_the_default_velocity_at_the_tracks_default_velocity() {
+    let mut window = on_kit();
+    let heard = |window: &UiWindow| {
+        let document = &window.session.document;
+        let top = window.session.navigation.trail().top();
+        shown_pattern(document, top).expect("a pattern's page").page(document).heard_velocity()
+    };
+    let track_default = {
+        let document = &window.session.document;
+        let top = window.session.navigation.trail().top();
+        let track =
+            shown_pattern(document, top).expect("a pattern's page").page(document).kit_track();
+        document.song().default_velocity_of(track)
+    };
+    let stepped = track_default - KitLane::Velocity.stride();
+    window.session.navigation.trail_mut().top_mut().pattern.keep_velocity(stepped);
+    assert_eq!(heard(&window), stepped, "no hit plays at the velocity last stepped to");
+    press(&mut window, &[SPACE_KEY]);
+    assert_eq!(heard(&window), track_default, "a hit at the Default velocity plays at the track's");
+    press(&mut window, &[Key::Character(']')]);
+    let Some(HitVelocity::Own(own)) = hit(&window).map(|hit| hit.velocity) else {
+        panic!("] gives the hit a velocity of its own");
+    };
+    assert_eq!(heard(&window), own, "a hit of its own velocity plays at it");
+}
+
+/// `]` on the Velocity lane of a step with no hit puts a hit with a velocity of its own there (3256).
+#[test]
+fn a_velocity_stepped_on_a_step_with_no_hit_puts_one() {
+    let mut window = on_kit();
+    while window.session.navigation.trail().top().pattern.kit().lane() != Some(KitLane::Velocity) {
+        press(&mut window, &[DOWN_KEY]);
+    }
+    assert_eq!(hit(&window), None, "the step has no hit");
+    press(&mut window, &[Key::Character(']')]);
+    let velocity = hit(&window).map(|hit| hit.velocity);
+    assert!(
+        matches!(velocity, Some(HitVelocity::Own(_))),
+        "a hit of its own velocity: {velocity:?}"
+    );
+}
+
 /// The kit's voices and its lanes are one column for the arrows (1492 A): Down from the bottom voice reaches the first
 /// lane, where `]` steps the hit's velocity, and Up from it comes back to the bottom voice.
 #[test]

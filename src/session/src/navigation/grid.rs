@@ -90,15 +90,31 @@ pub trait Grid {
         None
     }
 
-    /// What a press of the pointer does on the cell under the cursor, the press having put the cursor there: the
-    /// secondary button does what `Bksp` does, on every grid (2550 B, 2552 B); a click is each grid's own.
-    fn press(&self, press: PointerPress, is_on_cursor: bool) -> Option<Self::Act> {
+    /// What a press of the main button does at a level of a gauge drawn on the cell under the cursor, or a drag along
+    /// it stands at, the press having put the cursor there; none on a grid with no gauge, or a cell with none.
+    fn level_act(&self, _level: i64) -> Option<Self::Act> {
+        None
+    }
+
+    /// What a press of the pointer does on the cell under the cursor, the press having put the cursor there, with the
+    /// level of the gauge it stands at where it stands on one: the secondary button does what `Bksp` does, on every
+    /// grid (2550 B, 2552 B); the main button on a gauge sets the level there (2571 A, 2572 A); any other click is
+    /// each grid's own.
+    fn press(
+        &self,
+        press: PointerPress,
+        is_on_cursor: bool,
+        level: Option<i64>,
+    ) -> Option<Self::Act> {
         let is_double = match press {
             PointerPress::SecondaryClick => return self.act(Key::Backspace, ""),
             PointerPress::Click => false,
             PointerPress::DoubleClick => true,
         };
-        self.click(CellClick { is_double, is_on_cursor })
+        match level {
+            Some(level) => self.level_act(level),
+            None => self.click(CellClick { is_double, is_on_cursor }),
+        }
     }
 
     /// The cursor moved; none where it stands at the grid's edge that way.

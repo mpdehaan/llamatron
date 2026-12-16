@@ -324,10 +324,11 @@ fn pressed_by(
     UiUserInput::Pointer(UiPointerPress { target, button, clicks, cell: Some(cell) })
 }
 
-/// The target and the character of the drawn cell, of any of the page's drawings, that puts the cursor where wanted.
+/// The target and the character of the drawn cell, of any of the page's drawings, that puts the cursor where wanted,
+/// with the level of a gauge drawn there as wanted.
 fn cell_under(
     window: &mut UiWindow,
-    wanted: impl Fn(&UiWindow, PatternCursor) -> bool,
+    wanted: impl Fn(&UiWindow, PatternCursor, Option<i64>) -> bool,
 ) -> (UiTargetId, UiGridCell) {
     let _ = window.description();
     let page = window.live_page().expect("the pattern's page");
@@ -345,14 +346,28 @@ fn cell_under(
         .expect("a pattern");
     let found = cells.into_iter().find(|(target, cell)| {
         let at = window.cursor_under(&shown, *target, *cell);
-        at.is_some_and(|at| wanted(window, at))
+        at.is_some_and(|(at, level)| wanted(window, at, level))
     });
     found.expect("a cell drawn")
 }
 
-/// The target and the character of a row's cell on a step of the steps.
+/// The target and the character of a row's cell on a step of the steps, off any gauge.
 fn step_cell(window: &mut UiWindow, row: &str, step: usize) -> (UiTargetId, UiGridCell) {
-    cell_under(window, |window, at| {
+    gauge_cell(window, row, step, None)
+}
+
+/// The target and the character of a row's cell on a step of the steps where a gauge drawn there stands at a level,
+/// or where none is drawn.
+fn gauge_cell(
+    window: &mut UiWindow,
+    row: &str,
+    step: usize,
+    level: Option<i64>,
+) -> (UiTargetId, UiGridCell) {
+    cell_under(window, |window, at, found| {
+        if found != level {
+            return false;
+        }
         let document = &window.session.document;
         let shown = shown_pattern(document, window.session.navigation.trail().top());
         let shown = shown.expect("a pattern");
@@ -518,10 +533,77 @@ fn a_secondary_click_on_a_cell_clears_it_as_bksp_does() {
     assert_eq!(set(&window), set(&by_key), "as Bksp does");
 }
 
+/// The count of lines of the Degree gauge the page draws, its top line the highest degree.
+fn gauge_lines(window: &UiWindow) -> i64 {
+    let document = &window.session.document;
+    let shown = shown_pattern(document, window.session.navigation.trail().top()).expect("a page");
+    shown.page(document).rows().gauge_rows() as i64
+}
+
+/// A click at a height of the Degree gauge puts the step's note at the degree there, on a step with a note or without
+/// one, one undo step each (2571 A).
+#[test]
+fn a_click_on_the_degree_gauge_sets_the_degree_at_its_height() {
+    let (mut window, name, step) = on_grid_note();
+    let degree = PatternRowWords::DEGREE;
+    let clicked = 3;
+    assert_ne!(held(&window, &name, degree, step), Some(Data::whole(clicked)));
+    let rest = {
+        let document = &window.session.document;
+        let top = window.session.navigation.trail().top();
+        let shown = shown_pattern(document, top).expect("a page");
+        let page = shown.page(document);
+        (0..page.step_count()).find(|each| !page.rows().is_note(*each)).expect("a step resting")
+    };
+    for at in [step, rest] {
+        let steps = window.session.document.undo_step_count();
+        let (target, cell) = gauge_cell(&mut window, degree, at, Some(clicked));
+        window.perform(pressed(target, cell, UiClickCount::Single));
+        window.perform(dragged(target, UiDragPhase::End, cell));
+        assert_eq!(held(&window, &name, degree, at), Some(Data::whole(clicked)));
+        assert_eq!(window.session.document.undo_step_count(), steps + 1, "one undo step");
+    }
+}
+
+/// A drag up and down from a press on the Degree gauge puts the step's note at the degree under the pointer, past the
+/// gauge's top holding at its highest degree, the whole drag one undo step (2571 A).
+#[test]
+fn a_drag_along_the_degree_gauge_sets_the_degree_under_the_pointer() {
+    let (mut window, name, step) = on_grid_note();
+    let degree = PatternRowWords::DEGREE;
+    let (pressed_at, dragged_to) = (2, 5);
+    let steps = window.session.document.undo_step_count();
+    let (target, cell) = gauge_cell(&mut window, degree, step, Some(pressed_at));
+    window.perform(pressed(target, cell, UiClickCount::Single));
+    assert_eq!(held(&window, &name, degree, step), Some(Data::whole(pressed_at)));
+    let (_, to) = gauge_cell(&mut window, degree, step, Some(dragged_to));
+    window.perform(dragged(target, UiDragPhase::Move, to));
+    assert_eq!(held(&window, &name, degree, step), Some(Data::whole(dragged_to)));
+    let highest = gauge_lines(&window);
+    let (_, top) = gauge_cell(&mut window, degree, step, Some(highest));
+    let above = UiGridCell { line: top.line - 1, ..top };
+    window.perform(dragged(target, UiDragPhase::End, above));
+    assert_eq!(held(&window, &name, degree, step), Some(Data::whole(highest)), "held at the top");
+    assert_eq!(window.session.document.undo_step_count(), steps + 1, "one undo step");
+}
+
+/// A secondary click on the Degree gauge takes the step's note away, as Bksp does.
+#[test]
+fn a_secondary_click_on_the_degree_gauge_clears_the_note_as_bksp_does() {
+    let (mut window, _, step) = on_grid_note();
+    let degree = PatternRowWords::DEGREE;
+    let level = 1;
+    let (target, cell) = gauge_cell(&mut window, degree, step, Some(level));
+    window.perform(pressed_by(target, cell, UiPointerButton::Secondary, UiClickCount::Single));
+    let document = &window.session.document;
+    let shown = shown_pattern(document, window.session.navigation.trail().top()).expect("a page");
+    assert!(!shown.page(document).rows().is_note(step), "the note is taken away");
+}
+
 /// The target and the character of a kit's cell on a row of its grid, on the step the cursor is on.
 fn kit_cell(window: &mut UiWindow, row: KitCursorRow) -> (UiTargetId, UiGridCell) {
     let step = window.session.navigation.trail().top().pattern.step();
-    cell_under(window, |_, at| at.kit == row && at.step == step)
+    cell_under(window, |_, at, _| at.kit == row && at.step == step)
 }
 
 /// The hit under a kit's cursor.

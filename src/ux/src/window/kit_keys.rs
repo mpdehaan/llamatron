@@ -55,13 +55,12 @@ impl UiWindow {
         self.answer_on_cell(&TYPE_HIT_NUMBER, Request { target, answers });
     }
 
-    /// H: the cursor's voice played once at its hit's own velocity, or the last stepped to.
+    /// H: the cursor's voice played once at the velocity the page gives it.
     pub(crate) fn hear_voice(&mut self) {
         let Some(shown) = self.shown_pattern() else { return };
         let page = shown.page(&self.session.document);
         let sound = page.kit_row().sound;
-        let stepped = shown.view.velocity();
-        let velocity = page.hit().map_or(stepped, |hit| hit.velocity.or_default(stepped));
+        let velocity = page.heard_velocity();
         let listened = PatternToHear { pattern: shown.name.clone(), opened_track: None };
         let session = &mut self.session;
         let heard = session.playback.hear_voice(&session.document, &listened, (sound, velocity));

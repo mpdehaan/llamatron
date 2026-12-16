@@ -32,4 +32,13 @@ impl PatternPage<'_> {
         let sound = self.kit_row().sound;
         pattern.hits().at(sound, self.cursor_step())
     }
+
+    /// The velocity H plays the cursor's voice at: its hit's own; the Default velocity of the track that plays the
+    /// pattern, for a hit at the Default velocity (2569 A); the velocity last stepped to, where no hit is.
+    pub fn heard_velocity(&self) -> i64 {
+        let stepped = self.view.velocity();
+        self.hit().map_or(stepped, |hit| {
+            hit.velocity.or_default(self.document.song().default_velocity_of(self.kit_track()))
+        })
+    }
 }

@@ -178,6 +178,9 @@ row that is on or off, or steps a choice on, as `Space` does. A double click
 does what `ENTER` does, and on a choice opens a picker of its values. A right
 click clears the value, as `Bksp` does.
 
+A click at a height of the Degree gauge puts the step's note at that degree.
+Dragging up and down from the click changes the degree as the pointer moves.
+
 ## Kit Grid
 
 The Kit tab shows a drum kit pattern as a grid of drum hits. Each row is a
@@ -221,8 +224,9 @@ over other drums does not change it.
 | Chance | How often the hit plays, in percent. Empty is always. | `[`, `]`, `ENTER` to type, `Bksp` for always |
 
 On a step with no hit, `Space` or a click on the Velocity or Chance lane adds
-a hit at the Default velocity, and an Accent or a Chance set there adds one
-with it.
+a hit at the Default velocity, and a Velocity, an Accent or a Chance set there
+adds one with it. `H` plays a hit at the Default velocity at the track's
+Default velocity.
 
 ## Listen
 

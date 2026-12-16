@@ -8,6 +8,7 @@ use llamatron_core::data::Data;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::beat_steps::BeatSteps;
 use llamatron_model::objects::pattern::notes::value;
+use llamatron_model::objects::pattern::rows::MIN_DEGREE;
 use llamatron_model::pages::pattern_header::PatternHeaderCells;
 use llamatron_model::pages::pattern_rows::{
     data_text, section_of, PatternRows, RowName, PINNED_ROWS,
@@ -363,6 +364,38 @@ impl PatternDrawing<'_> {
         let reachable = rows.reachable_rows();
         let place = reachable.iter().position(|each| Some(each) == every_row.get(row))?;
         Some((place, step))
+    }
+
+    /// The degree the Degree gauge stands for on a line a window draws above the steps' sections, across a width; none
+    /// off the gauge's lines, or on a pattern with no gauge.
+    pub fn degree_on_line(&self, width: usize, line: usize) -> Option<i64> {
+        let (level, gauge) = self.gauge_level(width, line)?;
+        (MIN_DEGREE..=gauge).contains(&level).then_some(level)
+    }
+
+    /// The degree of the Degree gauge a drag stands at on a line above the steps' sections, across a width, a line
+    /// above its top standing at the top and one below its bottom at the bottom, as a drag past either end holds
+    /// there; none on a pattern with no gauge.
+    pub fn degree_toward(&self, width: usize, line: usize) -> Option<i64> {
+        let (level, gauge) = self.gauge_level(width, line)?;
+        Some(level.clamp(MIN_DEGREE, gauge))
+    }
+
+    /// The level of the Degree gauge a line above the steps' sections stands at, across a width, its bottom line the
+    /// first degree, with the gauge's count of lines; none on a pattern with no gauge.
+    fn gauge_level(&self, width: usize, line: usize) -> Option<(i64, i64)> {
+        let rows = self.rows();
+        if !rows.has_gauge() {
+            return None;
+        }
+        let every_row = rows.every_row();
+        let (header, grid) = self.steps_drawn(&rows, &every_row[PINNED_ROWS..], width);
+        // The Degree row is the grid's first.
+        let top = header.len() + grid.row_top(0)?;
+        let gauge = i64::try_from(rows.gauge_rows()).ok()?;
+        let from_top = i64::try_from(line).ok()? - i64::try_from(top).ok()?;
+        // The gauge's lines stand for the degrees from its count down to the first (VerticalGauge::from_rows).
+        Some((gauge - from_top, gauge))
     }
 
     /// The header over the steps, and the grid of the rows shown, across a width, no step sounding: the header ends in

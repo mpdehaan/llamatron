@@ -78,12 +78,12 @@ impl KitLane {
         }
     }
 
-    /// The hit a change of the lane's number acts on: the step's, or a new hit where a chance set on a step with none
-    /// puts one (2570 A); none for a velocity on a step with no hit.
+    /// The hit a change of the lane's number acts on: the step's, or a new hit where a chance or a velocity set on a
+    /// step with none puts one (2570 A, 3256); none for the Accent lane on a step with no hit.
     pub fn edited_hit(self, hit: Option<KitHit>) -> Option<KitHit> {
         match self {
-            KitLane::Chance => Some(hit.unwrap_or(NEW_HIT)),
-            KitLane::Velocity | KitLane::Accent => hit,
+            KitLane::Velocity | KitLane::Chance => Some(hit.unwrap_or(NEW_HIT)),
+            KitLane::Accent => hit,
         }
     }
 

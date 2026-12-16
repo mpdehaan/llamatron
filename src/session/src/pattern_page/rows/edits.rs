@@ -317,17 +317,28 @@ impl RowKeys<'_> {
     fn type_degree(&self, step: usize, press: &RowInput<'_>) -> RowEdit {
         let limit = self.rows.degree_limit() as i64;
         let digits = typed_number(press.typed, &press.typed_character(), MIN_DEGREE, limit);
-        write_typed(digits, |number| {
-            self.with_note(step, RowEdit::write(PatternRowWords::DEGREE, Some(Data::whole(number))))
-        })
+        write_typed(digits, |number| self.put_degree(step, number))
+    }
+
+    /// A step's note put at a degree of the Degree gauge, held to the degrees the step may take, as its digit typed
+    /// puts it; none on a row other than a melodic pattern's Degree, or a step that cannot hold a note.
+    pub fn gauge_degree(&self, place: RowCell<'_>, degree: i64) -> Option<RowEdit> {
+        let is_degree = RowKind::of(place.row) == RowKind::Degree;
+        let limit = self.rows.degree_limit() as i64;
+        (is_degree && self.offers(RowAct::Digit, place))
+            .then(|| self.put_degree(place.step, degree.clamp(MIN_DEGREE, limit)))
+    }
+
+    /// A step's note put at a degree, its default octave with it.
+    fn put_degree(&self, step: usize, degree: i64) -> RowEdit {
+        self.with_note(step, RowEdit::write(PatternRowWords::DEGREE, Some(Data::whole(degree))))
     }
 
     fn toggle_note(&self, step: usize) -> RowEdit {
         if self.rows.is_note(step) {
             return RowEdit::clear_step_sound();
         }
-        let first = RowEdit::write(PatternRowWords::DEGREE, Some(Data::whole(MIN_DEGREE)));
-        self.with_note(step, first)
+        self.put_degree(step, MIN_DEGREE)
     }
 
     /// The octaves a step may be put in, lowest and highest, as the pattern stores them.
@@ -512,10 +523,7 @@ impl RowKeys<'_> {
                 .and_then(Data::as_i64)
                 .unwrap_or(0);
             let moved = (now + offset).clamp(MIN_DEGREE, self.rows.degree_limit() as i64);
-            return self.with_note(
-                step,
-                RowEdit::write(PatternRowWords::DEGREE, Some(Data::whole(moved))),
-            );
+            return self.put_degree(step, moved);
         };
         let size = size as i64;
         let mut edit = RowEdit::default();

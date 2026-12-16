@@ -2,7 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A pattern's drawing by the mouse, on its Roll, Grid and Kit tabs: the window finds the cell under the pointer and
-//! the session says what a press there does (its grids in session/pattern_page/grids.rs); on the roll a note pressed
+//! the session says what a press there does (its grids in session/pattern_page/grids.rs); a press on the Degree gauge
+//! and a drag up and down from it put the step's note at the degree under the pointer; on the roll a note pressed
 //! and dragged by its body moves to the step and pitch under the pointer, and by its right edge (its last cell's last
 //! column or the divider after it) ends on the step under the pointer, a step at a time, a whole drag one undo step.
 
@@ -72,9 +73,12 @@ impl UiWindow {
             return false;
         };
         let Some(cell) = press.cell else { return false };
-        let Some(at) = self.cursor_under(&shown, press.target, cell) else { return false };
+        let Some((at, level)) = self.cursor_under(&shown, press.target, cell) else {
+            return false;
+        };
         let page = shown.page(&self.session.document);
-        let pressed = page.press(at, pointer_press(press));
+        let gesture = self.session.document.gesture_start();
+        let pressed = page.press(at, pointer_press(press), level);
         let place = PatternPage { view: &pressed.view, ..page }.focus();
         let visit = self.session.navigation.trail_mut().top_mut();
         visit.pattern = pressed.view.clone();
@@ -84,25 +88,46 @@ impl UiWindow {
         if let Some(act) = pressed.act {
             self.perform_cell_act(&shown, act);
         }
+        let is_click = pointer_press(press) == PointerPress::Click;
+        if is_click && level.is_some() {
+            self.begin_press(UiPressOrigin::GaugeStep(gesture));
+        }
         let spot = self.roll_spot(&shown, cell).filter(|_| shown.tab == tabs::ROLL);
-        if let (PointerPress::Click, Some(spot)) = (pointer_press(press), spot) {
+        if let (true, Some(spot)) = (is_click, spot) {
             self.begin_roll_press(&shown.name, spot);
         }
         true
     }
 
-    /// The place of the cursor on the cell of the grid the page shows drawn at a character of a target; none where no
-    /// cell is drawn there.
+    /// A step of a drag begun on the Degree gauge: the cursor's step's note put at the degree the pointer stands at,
+    /// past the gauge's top or bottom holding there, joined to the press's one undo step.
+    pub(crate) fn drag_on_degree_gauge(&mut self, gesture: GestureStart, step: &UiDragStep) {
+        let Some(shown) = self.shown_pattern() else { return };
+        let Some(cell) = step.cell else { return };
+        let width = drawing_room(self.room).width;
+        let level = {
+            let drawing = shown.drawing(&self.session.document, self.pattern_scroll());
+            drawing.degree_toward(width, cell.line as usize)
+        };
+        let page = shown.page(&self.session.document);
+        let Some(act) = level.and_then(|level| page.drag_to(level)) else { return };
+        self.session.document.continue_gesture(gesture);
+        self.perform_cell_act(&shown, act);
+    }
+
+    /// The place of the cursor on the cell of the grid the page shows drawn at a character of a target, with the level
+    /// of the gauge drawn there where one is; none where no cell is drawn there.
     fn cursor_under(
         &mut self,
         shown: &UiShownPattern,
         target: UiTargetId,
         cell: UiGridCell,
-    ) -> Option<PatternCursor> {
+    ) -> Option<(PatternCursor, Option<i64>)> {
+        let without_level = |cursor| (cursor, None);
         match shown.page(&self.session.document).shown() {
             PatternShown::Steps => self.steps_cursor_at(shown, target, cell),
-            PatternShown::PianoRoll => self.roll_cursor_at(shown, target, cell),
-            PatternShown::KitGrid => self.kit_cursor_at(shown, target, cell),
+            PatternShown::PianoRoll => self.roll_cursor_at(shown, target, cell).map(without_level),
+            PatternShown::KitGrid => self.kit_cursor_at(shown, target, cell).map(without_level),
         }
     }
 
@@ -114,13 +139,13 @@ impl UiWindow {
     }
 
     /// The place of the steps' cursor on the cell drawn at a character of the steps, above their sections or in an
-    /// open one.
+    /// open one, with the degree of the Degree gauge drawn there where it is.
     fn steps_cursor_at(
         &self,
         shown: &UiShownPattern,
         target: UiTargetId,
         cell: UiGridCell,
-    ) -> Option<PatternCursor> {
+    ) -> Option<(PatternCursor, Option<i64>)> {
         let (line, column) = (cell.line as usize, cell.column as usize);
         let at = if self.is_drawing(target) {
             StepsLine::Above(line)
@@ -133,7 +158,11 @@ impl UiWindow {
         let width = drawing_room(self.room).width;
         let drawing = shown.drawing(&self.session.document, self.pattern_scroll());
         let (row, step) = drawing.view_on_cell(width, at, column)?;
-        Some(PatternCursor { row, step, ..shown.view.cursor() })
+        let level = match at {
+            StepsLine::Above(line) => drawing.degree_on_line(width, line),
+            StepsLine::Section(..) => None,
+        };
+        Some((PatternCursor { row, step, ..shown.view.cursor() }, level))
     }
 
     /// The place of the roll's cursor on the cell drawn at a character of the roll.

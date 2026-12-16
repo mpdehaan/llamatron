@@ -44,13 +44,14 @@ pub struct UiPress {
 }
 
 /// What a press was on: a place of the page, a row of the sidebar's list by its mode and name, a note of the piano
-/// roll, or a step of a setting's own editor, by where the press's undo step began.
+/// roll, or a gauge's step, of a setting's own editor or of a pattern's Degree gauge, by where the press's undo step
+/// began.
 #[derive(Clone, Debug, PartialEq)]
 pub enum UiPressOrigin {
     Page(Focus),
     Sidebar { place: Focus, mode: SidebarMode, name: String },
     RollNote(Box<UiRollPress>),
-    EditorStep(GestureStart),
+    GaugeStep(GestureStart),
 }
 
 impl UiPressOrigin {
@@ -64,7 +65,7 @@ impl UiPressOrigin {
             UiPressOrigin::Sidebar { mode, .. } => {
                 matches!(mode, SidebarMode::Patterns | SidebarMode::Grooves | SidebarMode::Scales)
             }
-            UiPressOrigin::RollNote(_) | UiPressOrigin::EditorStep(_) => false,
+            UiPressOrigin::RollNote(_) | UiPressOrigin::GaugeStep(_) => false,
         }
     }
 }
@@ -127,10 +128,10 @@ impl UiWindow {
             UiPressOrigin::RollNote(press) if is_dragged => {
                 return self.drag_roll_note(press, step)
             }
-            UiPressOrigin::EditorStep(gesture) if is_dragged => {
-                return self.drag_on_own_editor(*gesture, step)
+            UiPressOrigin::GaugeStep(gesture) if is_dragged => {
+                return self.drag_on_gauge(*gesture, step)
             }
-            UiPressOrigin::RollNote(_) | UiPressOrigin::EditorStep(_) => return,
+            UiPressOrigin::RollNote(_) | UiPressOrigin::GaugeStep(_) => return,
             _ => {}
         }
         match (step.phase, has_moved, is_carried) {
@@ -151,6 +152,15 @@ impl UiWindow {
         if let Some(place) = self.page_place(step.target) {
             self.session.navigation.give_keys(KeyRegion::Page);
             self.perform_on_page(&UiPageInput::Drag(place, *step));
+        }
+    }
+
+    /// A step of a drag begun on a gauge's step: along a setting's own editor's gauge where one is on top, else along a
+    /// pattern's Degree gauge.
+    fn drag_on_gauge(&mut self, gesture: GestureStart, step: &UiDragStep) {
+        match self.own_editor() {
+            Some(_) => self.drag_on_own_editor(gesture, step),
+            None => self.drag_on_degree_gauge(gesture, step),
         }
     }
 
@@ -194,7 +204,7 @@ impl UiWindow {
                 }
             }
             UiPressOrigin::Sidebar { mode, name, .. } => self.drop_item(*mode, name, &landing),
-            UiPressOrigin::RollNote(_) | UiPressOrigin::EditorStep(_) => {}
+            UiPressOrigin::RollNote(_) | UiPressOrigin::GaugeStep(_) => {}
         }
     }
 

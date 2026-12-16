@@ -170,6 +170,19 @@ impl Grid for EditorCells<'_> {
     fn click(&self, click: CellClick) -> Option<EditorAct> {
         self.edit_of(row_click_act(self.kind(), IS_DRUM, click), Key::Escape, "")
     }
+
+    /// A press or a drag at a level of a gauge sets the step's number to the level (2572 A).
+    fn level_act(&self, level: i64) -> Option<EditorAct> {
+        Some(EditorAct::Edit { edit: self.level_edit(level)?, typed: None })
+    }
+}
+
+impl EditorCells<'_> {
+    /// The cursor's step's number set to a level of its gauge; none on a row of switches.
+    fn level_edit(&self, level: i64) -> Option<StepRowEdit> {
+        let HeldSteps::Numbers(_) = self.held else { return None };
+        Some(StepRowEdit::Set(self.cursor(), Some(level)))
+    }
 }
 
 /// A press of the pointer on a place of an editor's row: the place the cursor goes to, and what the press does there.
@@ -212,32 +225,18 @@ impl EditorPage<'_> {
         self.cells()?.act(key, typed)
     }
 
-    /// A press of the pointer on a place: the cursor put there, and what the press does there. On a gauge's level, a
-    /// click sets the step's number to the level (2572 A); elsewhere, what it does depends on whether the cursor
-    /// already stood on the place, the secondary button doing what `Bksp` does.
+    /// A press of the pointer on a place, at the level of its gauge where it stands on one: the cursor put there, and
+    /// what the press does there as the row's grid says.
     pub fn press(&self, place: StepPlace, level: Option<i64>, press: PointerPress) -> EditorPress {
         let is_on_cursor = place == self.cursor();
         let pressed = EditorPage { place, ..*self };
-        let set_at = level.filter(|_| press != PointerPress::SecondaryClick);
-        let act = match set_at {
-            Some(level) => {
-                pressed.level_edit(level).map(|edit| EditorAct::Edit { edit, typed: None })
-            }
-            None => pressed.cells().and_then(|cells| cells.press(press, is_on_cursor)),
-        };
+        let act = pressed.cells().and_then(|cells| cells.press(press, is_on_cursor, level));
         EditorPress { place, act }
     }
 
     /// A drag along a gauge on the cursor's step: its number set to the level the pointer stands at.
     pub fn drag_to(&self, level: i64) -> Option<StepRowEdit> {
-        self.level_edit(level)
-    }
-
-    /// The cursor's step's number set to a level of its gauge; none on a row of switches.
-    fn level_edit(&self, level: i64) -> Option<StepRowEdit> {
-        let cells = self.cells()?;
-        let HeldSteps::Numbers(_) = cells.held else { return None };
-        Some(StepRowEdit::Set(cells.cursor(), Some(level)))
+        self.cells()?.level_edit(level)
     }
 
     /// Insert step and Remove step on the cursor's step, where the row's count lets them; none where it does not.

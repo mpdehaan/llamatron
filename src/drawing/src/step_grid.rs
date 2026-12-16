@@ -67,21 +67,31 @@ impl StepGrid {
     /// The row and step of the cell drawn at a line of the grid, from its top, and a column, from its left: the row
     /// counted among the grid's rows, from its first; none on a rule, a heading, a label or an edge.
     pub fn cell_at(&self, line: usize, column: usize) -> Option<(usize, usize)> {
-        let rows = self.parts.iter().scan(0, |top, part| {
-            let at = *top;
-            *top += part.height();
-            Some((at, part))
-        });
-        let mut rows = rows.filter_map(|(top, part)| match part {
-            StepGridPart::Row(row) => Some((top, row)),
-            _ => None,
-        });
-        let (row, (_, lines)) = rows
-            .by_ref()
+        let (row, (_, lines)) = self
+            .rows()
             .enumerate()
             .find(|(_, (top, lines))| (*top..top + lines.labels.len()).contains(&line))?;
         let step = (self.first..self.last).find(|step| self.is_cell_at(*step, column))?;
         (!lines.heading).then_some((row, step))
+    }
+
+    /// The line a row's first line is drawn on, from the grid's top, the row counted among the grid's rows from its
+    /// first; none past the last.
+    pub fn row_top(&self, row: usize) -> Option<usize> {
+        self.rows().nth(row).map(|(top, _)| top)
+    }
+
+    /// The grid's rows from its first, each with the line its first line is drawn on.
+    fn rows(&self) -> impl Iterator<Item = (usize, &RowLines)> {
+        let parts = self.parts.iter().scan(0, |top, part| {
+            let at = *top;
+            *top += part.height();
+            Some((at, part))
+        });
+        parts.filter_map(|(top, part)| match part {
+            StepGridPart::Row(row) => Some((top, row)),
+            _ => None,
+        })
     }
 
     /// Whether a step's cell is drawn across a column.

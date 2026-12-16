@@ -18,7 +18,7 @@ use llamatron_model::commands::outcome::Outcome;
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::hit_edits::{
-    KitPlace, FLIP_ACCENT, PUT_HIT, PUT_OR_TAKE_HIT, RAISE_HIT, TYPE_HIT_NUMBER,
+    KitPlace, FLIP_ACCENT, LOWER_HIT, PUT_HIT, PUT_OR_TAKE_HIT, RAISE_HIT, TYPE_HIT_NUMBER,
 };
 use llamatron_model::objects::pattern::kit_hits::{HitVelocity, KitHit, NEW_HIT};
 use llamatron_model::objects::pattern::kit_lanes::KitLane;
@@ -158,13 +158,13 @@ fn put_hit_puts_a_hit_only_where_none_is() {
     assert_eq!(first_hit(&set), accented, "the hit there stays as it was");
 }
 
-/// An accent or a chance set on a step with no hit puts a hit at the Default velocity there (2570 A); a velocity
-/// stepped there puts none.
+/// An accent or a chance set on a step with no hit puts a hit at the Default velocity there (2570 A); `[` or `]` on
+/// the Accent lane there puts none.
 #[test]
 fn an_accent_or_a_chance_set_on_a_step_with_no_hit_puts_one() {
     let mut set = one_pattern(TrackType::Kit, STEPS).expect("a kit pattern");
-    apply(&mut set, &RAISE_HIT, hit_at(KitLane::Velocity), Vec::new()).expect(PUT);
-    assert_eq!(first_hit(&set), None, "a velocity stepped puts no hit");
+    apply(&mut set, &RAISE_HIT, hit_at(KitLane::Accent), Vec::new()).expect(PUT);
+    assert_eq!(first_hit(&set), None, "the Accent lane stepped puts no hit");
     apply(&mut set, &FLIP_ACCENT, hit_at(KitLane::Accent), Vec::new()).expect(PUT);
     assert_eq!(first_hit(&set), Some(KitHit { accent: true, ..NEW_HIT }));
     let mut set = one_pattern(TrackType::Kit, STEPS).expect("a kit pattern");
@@ -175,6 +175,22 @@ fn an_accent_or_a_chance_set_on_a_step_with_no_hit_puts_one() {
     let mut set = one_pattern(TrackType::Kit, STEPS).expect("a kit pattern");
     apply(&mut set, &RAISE_HIT, hit_at(KitLane::Chance), Vec::new()).expect(PUT);
     assert_eq!(first_hit(&set), Some(NEW_HIT), "a chance stepped up from always is always");
+}
+
+/// A velocity stepped on a step with no hit puts a hit with a velocity of its own, a stride from the place's; one typed
+/// there puts a hit with the velocity typed (3256).
+#[test]
+fn a_velocity_stepped_or_typed_on_a_step_with_no_hit_puts_one_with_that_velocity() {
+    let mut set = one_pattern(TrackType::Kit, STEPS).expect("a kit pattern");
+    apply(&mut set, &LOWER_HIT, hit_at(KitLane::Velocity), Vec::new()).expect(PUT);
+    let stepped = KitLane::Velocity.with_number(NEW_HIT, VELOCITY - KitLane::Velocity.stride());
+    assert_eq!(first_hit(&set), Some(stepped));
+    let mut set = one_pattern(TrackType::Kit, STEPS).expect("a kit pattern");
+    let typed_velocity = 64;
+    let typed = vec![Answer::Text(typed_velocity.to_string())];
+    apply(&mut set, &TYPE_HIT_NUMBER, hit_at(KitLane::Velocity), typed).expect(PUT);
+    let typed_hit = KitHit { velocity: HitVelocity::Own(typed_velocity), ..NEW_HIT };
+    assert_eq!(first_hit(&set), Some(typed_hit));
 }
 
 #[test]
