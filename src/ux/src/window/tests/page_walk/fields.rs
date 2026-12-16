@@ -19,14 +19,10 @@ use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::fields::shown_numbers::{numbered, whole_part};
 use llamatron_model::fields::shown_rows::shown_row;
-use llamatron_model::objects::generators::chords;
 use llamatron_model::pages::page_tab::PageRow;
 use llamatron_model::pages::sound_tabs::mixer_tabs;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::{FieldId, Focus};
-use llamatron_strings::named;
-use llamatron_strings::text::fill;
-use llamatron_strings::text::window::MSG_WINDOW_NOT_BUILT;
 
 use super::{UiChange, UiPageWalk};
 use crate::description::details::{UiFieldControl, UiFieldDescription};
@@ -86,10 +82,6 @@ impl UiTakes {
         }
     }
 }
-
-/// The settings edited on a page of their own that is not built yet, whose ENTER says so, by their labels: a Chords
-/// generator's chords.
-const NOT_BUILT: [&str; 1] = [chords::MSG_LABEL];
 
 /// A setting's field on the tab: where it is, and what it changes.
 #[derive(Clone)]
@@ -461,8 +453,7 @@ fn enter_prompted(walk: &mut UiPageWalk, field: &UiWalkedSetting) {
     check_change(walk, field, change, UiExpected::Anything);
 }
 
-/// ENTER on a field edited on a page or dialog of its own opens it, and ESC from a page it opened goes back; where
-/// that page is not built yet, ENTER says so, and the field is one of those known not to be built.
+/// ENTER on a field edited on a page or dialog of its own opens it, and ESC from a page it opened goes back.
 fn open_editor(walk: &mut UiPageWalk, (name, label): (&FieldId, &str)) {
     let address = walk.window.page_address().clone();
     walk.put_cursor(name);
@@ -475,17 +466,11 @@ fn open_editor(walk: &mut UiPageWalk, (name, label): (&FieldId, &str)) {
         }
     }
     let is_opened = walk.window.has_subwindow() || is_page_opened;
-    let not_built = named(MSG_WINDOW_NOT_BUILT, &[(fill::ACTION, label.into())]);
-    let is_not_built = walk.window.session.status().text == not_built;
-    let is_known = NOT_BUILT.contains(&label);
-    if !is_opened && !(is_not_built && is_known) {
+    if !is_opened {
         walk.problem(&format!(
             "{label}: ENTER opens nothing to edit it in: {}",
             walk.window.session.status().text
         ));
-    }
-    if is_opened && is_known {
-        walk.problem(&format!("{label} is built now: take it out of the walk's list"));
     }
 }
 
