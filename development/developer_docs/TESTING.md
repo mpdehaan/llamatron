@@ -7,7 +7,7 @@ How llamatron is checked: what to run, and how each check works. The
 
 ```
 make -f Makefile.dev check                                 # before a commit: the functional tests of what changed since the branch left main
-make -f Makefile.dev land                                  # the only way onto main: the integration tests, then the rebase, the fast-forward and the release build
+make -f Makefile.dev land                                  # the only way onto main, one landing at a time: the rebase, the integration tests, the fast-forward and the release build
 make -f Makefile.dev test                                  # the Rust's own tests
 make -f Makefile.dev compare STEP=render                   # one comparison step
 ```
@@ -22,9 +22,12 @@ dependencies. The tests crate runs by its folders: `src/tests/folder_crates.txt`
 names the crates each folder uses, and a folder runs where one of them, or a
 crate it depends on, changed. A change to the window walks its main paths and
 leaves the page walk and the tours to the integration tests.
-`make -f Makefile.dev land` runs the integration tests: every test, the page
-walk, every tour and main path, and every comparison. Then it rebases the
-branch onto `main`, moves `main` forward to it and builds the release. On
+`make -f Makefile.dev land` lands one branch at a time: a second landing waits
+for the first to end, for two hours at most. It rebases the branch onto
+`main`, then runs the integration tests on the result: every test, the page
+walk, every tour and main path, and every comparison. It then moves `main`
+forward to the branch and builds the release. If `main` moved while the tests
+ran, it stops without landing and says so, and the landing is run again. On
 `main` itself the check runs the integration tests too. The check's build is
 as optimized as the release but quick to rebuild; `make build` always makes
 the full release, and `make -f Makefile.dev push` tests it. The check prints

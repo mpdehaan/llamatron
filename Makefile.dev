@@ -69,7 +69,7 @@ measure-window:  ## the window's speed: 200 presses on a clip's page and on the 
 check:  ## the commit check: lints, the tests of what changed and the comparisons of the exports
 	development/scripts/check_before_commit.sh
 
-land:  ## the only way onto main: every test and comparison, then the branch rebased onto main, main moved to it, the release built
+land:  ## the only way onto main, one landing at a time: the branch rebased onto main, every test and comparison, main moved to it, the release built
 	development/scripts/land.sh
 
 compare: helper  ## one comparison with the recorded answers, STEP= such as render
