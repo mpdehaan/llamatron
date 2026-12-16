@@ -331,6 +331,14 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    operation, an Outcome able to carry a request to the program, the view drawing only the prompt kinds: the Quit
    choice, Save as copy, Overwrite, New set, Open over unsaved changes, the list edits' boxes, Add clip and Add
    pattern, New song, Row, Entry size, Lane number), then Reconfigure through Prompt::Field.
+   LANDED (run 47): 11e8da3c8 the hook refuses a build, the check, a format, a fix or a commit chained by ;, && or ||
+   alike (gap 2072); 4af38f67f 2100 A: the engine's note always holds its velocity (the step's, else the track's, else
+   the song's Default velocity); the "plays at 127" stand-ins, Playable::Degree, degree_note and both resolve_degree
+   copies gone; no export changed (measured first: no note ever reached the stand-ins, so 1993 already held), -116.
+   Decisions 2101 (ClipEvent::loudness's Option means a rest), 2102. Gap 2103 Playable::named_note takes its glide as
+   a plain bool. Decisions 2121 A and 2122 A (coordinator, lane2): seconds_at moves to music_theory's units and
+   clock_from_rational to the model's shown_numbers.rs, playback's clock using that one formatter. lane rests until
+   lane2's N5 is complete; then N6, N7 and N8 in one lane, with 2103.
    LANDED (lane2, run 46): 0b84717b9 the pages declared (run 44's commit), +89, describing each page measured no
    slower; ac38f5735 TabName (S3a; gaps 2004 and 2048 closed: every tab one identity, key, label and place, found by
    it, never by its words), +149. N5 at about +91. Decisions 2080 (a mixer's tab is SUBMIXER.at(index)), 2081 (the
