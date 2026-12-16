@@ -382,7 +382,16 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    7 impl blocks away from their types, the 2 downcasts and the 7-parameter MidiImport::warnings. First a read-only
    check (scratch/reviews/rustqual_verified.md) of the unused code and types, the unsafe blocks, the structs and files
    doing several jobs, and the error-handling, number, complexity and size warnings; the user sees its list of real
-   "several jobs" cases before any split.
+   "several jobs" cases before any split. 2313 (the user): once the cleanup lands, the check fails when any one file
+   gains a finding of a kind agreed to be a fault: the baseline is rustqual's findings counted per file and per kind
+   (a fragment, a duplicate function, a repeated match, a doubled construction, a variant-to-value match, a method
+   never using self, a needless &mut self, an impl away from its type, a downcast, a number typed in code, a
+   complexity, long-function or nesting finding, a long file), a file's count of a kind may only fall, a new file
+   starts at none; never a global count. Built as a Rust subcommand of the helper reading rustqual's JSON (the
+   repository's tools are Rust). The numbers typed in code and the complexity, long-function and nesting findings
+   are also fixed, not only held: a plan comes to the user from the read-only check's list. Splitting long files is at
+   the queue's end (the user). Error
+   handling is left as it is (the user: already good). The names review stays at the queue's end.
    LANDED (lane2, run 55): 4ed495863 C6 items 2 to 4 (ClipSlot::marks; the About lines in model/pages/about.rs;
    saving in document/src/saving.rs; Document::random), -3; 3636c5326 item 1's first part (Roll in
    model/objects/pattern/roll.rs, RowSection in model/pages/row_sections.rs), +6. Decisions 2280 to 2285. Gaps 2287
@@ -997,3 +1006,7 @@ When a question waits on the user, do synth work that needs no mockup.
 - Names review (the user): a Fable agent reviews the names of every struct and function in the program and writes a
   report, in scratch/reviews/, suggesting changes so that each is named as a programmer with musical experience would
   name it.
+- Long files (the user): the files rustqual finds long (82 outside tests, such as model/src/objects/pattern/rows.rs at
+  947 lines and song_writing/src/writing/mod.rs with 5 independent groups) split where they hold more than one
+  responsibility, from the read-only check's list (scratch/reviews/rustqual_verified.md); the per-file baseline of
+  2313 holds them from growing meanwhile.
