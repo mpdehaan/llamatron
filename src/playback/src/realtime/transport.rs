@@ -178,12 +178,7 @@ impl Transport {
             self.stop_all();
         }
         self.previewing = forever;
-        let now = self.ready_on(document, routes(document))?;
-        let (Some(sender), Some(player)) = (self.sender.as_mut(), self.player.as_mut()) else {
-            return Err(sender_gone());
-        };
-        let at = player.play_clips(sender, now, launch);
-        Ok(at > now + LAUNCH_LEAD_SECONDS)
+        self.launch(document, launch, routes(document))
     }
 
     /// Play clips of a scene of a document through the routes given rather than the tracks' instruments, again and again
@@ -195,6 +190,17 @@ impl Transport {
         routes: Vec<(TrackId, TrackOutput)>,
     ) -> Result<bool, String> {
         self.previewing = launch.forever;
+        self.launch(document, launch, routes)
+    }
+
+    /// Start clips on the sender through routes, the sender made ready for the document first; whether they start
+    /// late, waiting for the next bar.
+    fn launch(
+        &mut self,
+        document: &Document,
+        launch: ClipLaunch,
+        routes: Vec<(TrackId, TrackOutput)>,
+    ) -> Result<bool, String> {
         let now = self.ready_on(document, routes)?;
         let (Some(sender), Some(player)) = (self.sender.as_mut(), self.player.as_mut()) else {
             return Err(sender_gone());
