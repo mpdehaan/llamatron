@@ -72,6 +72,7 @@ pub const NUMBER: &str = "number";
 pub const NUMBERS: &str = "numbers";
 pub const OCTAVE: &str = "octave";
 pub const OPTION: &str = "option";
+pub const OPTIONS: &str = "options";
 pub const OTHER: &str = "other";
 pub const PAGE: &str = "page";
 pub const PART: &str = "part";

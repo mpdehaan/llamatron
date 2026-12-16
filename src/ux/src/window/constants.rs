@@ -11,5 +11,10 @@ pub const PICTURES_VARIABLE: &str = "LLAMATRON_PICTURES";
 pub const LIGHTS_ENTRY: &str = "lights";
 /// The option of the window's command line that opens it on the stress table.
 pub const STRESS_TABLE_OPTION: &str = "--stress-table";
+/// The options of the command line that export the set without opening the window: the kind, the folder, and writing
+/// over an earlier export.
+pub(crate) const TO_OPTION: &str = "--to";
+pub(crate) const OUT_OPTION: &str = "--out";
+pub(crate) const REPLACE_OPTION: &str = "--replace";
 /// What every option starts with, which a set's path never does.
 pub(crate) const OPTION_START: &str = "--";

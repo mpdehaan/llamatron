@@ -8,6 +8,7 @@
 pub mod constants;
 pub mod live;
 pub mod midi;
+pub mod set_export;
 pub mod wav;
 mod writing;
 pub mod xml;

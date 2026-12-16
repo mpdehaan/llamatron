@@ -53,7 +53,13 @@ impl ExportKind {
             std::fs::write(&path, bytes)
                 .map_err(|problem| format!("{}: {problem}", path.display()))?;
         }
-        Ok(folder.join(self.file_name(&name)))
+        Ok(self.shown_path(document, folder))
+    }
+
+    /// The path a person is shown for the current song's export of this kind in a folder: its file, or its files'
+    /// pattern.
+    pub(crate) fn shown_path(self, document: &Document, folder: &Path) -> PathBuf {
+        folder.join(self.file_name(&export_name(document)))
     }
 
     /// The kind's file, or its files' pattern, for an export's name.

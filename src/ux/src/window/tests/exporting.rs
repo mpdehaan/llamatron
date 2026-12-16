@@ -7,10 +7,11 @@
 use std::path::{Path, PathBuf};
 
 use llamatron_exporters::constants::export_kinds::ExportKind;
+use llamatron_exporters::set_export::SetExport;
 use llamatron_model::commands::command::Command;
 use llamatron_session::input::key::Key;
 
-use crate::testing::constants::{EXPORTS_FOLDER, WINDOW_TESTS_FOLDER};
+use crate::testing::constants::{COMMAND_LINE_FOLDER, EXPORTS_FOLDER, WINDOW_TESTS_FOLDER};
 use crate::testing::test_window;
 use crate::window::input::{UiChosenPath, UiUserInput};
 use crate::window::tests::{choose, key};
@@ -59,4 +60,22 @@ fn an_export_of_each_kind_writes_its_files_into_the_folder_chosen() {
             "no set is opened"
         );
     }
+}
+
+/// The command line's export writes every song of the set into the folder named, a line for each; run again, it stops
+/// at the earlier export, writing nothing, unless told to write over it.
+#[test]
+fn the_command_lines_export_writes_every_song_and_writes_over_an_earlier_one_only_when_told() {
+    let kind = ExportKind::Multitrack;
+    let window = test_window();
+    let set = window.session.document.path().expect("the tests' set has a file").to_path_buf();
+    let songs = window.session.document.setlist().song_names().len();
+    let folder = empty_folder(kind).join(COMMAND_LINE_FOLDER);
+    let export = SetExport { set, kind, folder: Some(folder.clone()), replace: false };
+    let lines = export.write().expect("the set exports");
+    assert_eq!(lines.len(), songs, "a line for each song");
+    assert_eq!(files_in(&folder).len(), songs, "a file for each song");
+    assert!(export.write().is_err(), "an earlier export stops it");
+    let replacing = SetExport { replace: true, ..export };
+    assert_eq!(replacing.write().map(|lines| lines.len()), Ok(songs), "--replace writes over it");
 }
