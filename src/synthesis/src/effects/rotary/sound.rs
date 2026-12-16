@@ -107,6 +107,8 @@ const RIPPLE: f64 = 0.01;
 /// How far Acceleration moves the rotors' times, as a power of this ratio from its middle: four times quicker at its
 /// top, four times slower at its bottom.
 const ACCELERATION_REACH: f64 = 4.0;
+/// Acceleration's middle, as a share of its range, where the rotors keep their own times.
+const ACCELERATION_MIDDLE: f64 = 0.5;
 const REFLECTIONS: usize = 4;
 const REFLECTION_RATE: f64 = 22_100.0;
 const HORN: RotorSpec = RotorSpec {
@@ -564,10 +566,9 @@ impl Rotary {
         let set_place = effect.get(&SPEED) as f64 / constants::FAST as f64;
         let speed = RotorSpeed::at(set_place);
         let drum_speed = effect.get(&DRUM_SPEED);
-        let acceleration_middle = 0.5;
         let acceleration = share(effect.get(&ACCELERATION)).clamp(0.0, 1.0);
         let time_scale =
-            ACCELERATION_REACH.powf((acceleration_middle - acceleration) / acceleration_middle);
+            ACCELERATION_REACH.powf((ACCELERATION_MIDDLE - acceleration) / ACCELERATION_MIDDLE);
         let mut horn = Rotor::new(&HORN, &HORN_AIM, microphones, rate);
         // The drum's microphones stand narrower than the horn's, as engineers place them, so that the bass stays near
         // the middle while the treble spreads.

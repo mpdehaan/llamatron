@@ -8,7 +8,7 @@ use llamatron_core::editing::format::{Format, Numbering, ReadoutField, ReadoutKi
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_math::rational::Rational;
 use llamatron_strings::text::fill;
-use llamatron_strings::{marks, named, shown, synths, TemplateValue};
+use llamatron_strings::{marks, named, shown, TemplateValue};
 
 use crate::objects::pattern::keyswitches::note_name;
 use crate::objects::setlist::shown::{exact_text, shown_octave};
@@ -70,7 +70,7 @@ fn measure_value(
     setlist: &Setlist,
 ) -> Option<(&'static str, TemplateValue)> {
     let value: TemplateValue = match measure.kind {
-        ReadoutKind::Hertz => hertz_text(number.measured?).into(),
+        ReadoutKind::Hertz => shown::measured_hertz(number.measured?).into(),
         ReadoutKind::Exact => exact_text(Rational::from_float(number.measured?)).into(),
         ReadoutKind::Listed(values) => (*values.get(usize::try_from(shown).ok()?)?).into(),
         ReadoutKind::NoteName => note_name(setlist, shown).into(),
@@ -164,17 +164,5 @@ pub fn held_number(format: &Format, number: i64, setlist: &Setlist) -> i64 {
     match format.numbering() {
         Numbering::AsHeld => number,
         Numbering::Octave => number - shown_octave(setlist, 0),
-    }
-}
-
-/// A frequency as a field shows it: to a tenth of a hertz below ten, in whole hertz below a thousand, else in kilohertz.
-pub fn hertz_text(hertz: f64) -> String {
-    let (tens, thousand) = (10.0, 1000.0);
-    if hertz < tens {
-        named(synths::MSG_TENTHS_HERTZ_SHOWN, &[(fill::NUMBER, hertz.into())])
-    } else if hertz < thousand {
-        shown::hertz(hertz.round() as i64)
-    } else {
-        named(synths::MSG_KILOHERTZ_SHOWN, &[(fill::NUMBER, (hertz / thousand).into())])
     }
 }

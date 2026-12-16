@@ -10,6 +10,8 @@ use crate::text::{fill, labels, marks, messages, synths};
 
 /// The hertz in a kilohertz, past which a frequency step is shown in kilohertz.
 const HERTZ_A_KILOHERTZ: i64 = 1000;
+/// The frequency below which a measured frequency is shown to a tenth of a hertz.
+const HERTZ_SHOWN_IN_TENTHS_BELOW: f64 = 10.0;
 
 /// A percentage, such as a velocity's or a share's: "80%".
 pub fn percent(percent: i64) -> String {
@@ -33,6 +35,19 @@ pub fn signed(number: i64) -> String {
 /// A whole number of hertz: "440 Hz".
 pub fn hertz(hertz: i64) -> String {
     named(synths::MSG_HERTZ_SHOWN, &[(fill::NUMBER, hertz.into())])
+}
+
+/// A frequency as a field shows it: to a tenth of a hertz below ten, in whole hertz below a kilohertz, else in
+/// kilohertz to a tenth.
+pub fn measured_hertz(hertz_measured: f64) -> String {
+    let kilohertz = HERTZ_A_KILOHERTZ as f64;
+    if hertz_measured < HERTZ_SHOWN_IN_TENTHS_BELOW {
+        named(synths::MSG_TENTHS_HERTZ_SHOWN, &[(fill::NUMBER, hertz_measured.into())])
+    } else if hertz_measured < kilohertz {
+        hertz(hertz_measured.round() as i64)
+    } else {
+        named(synths::MSG_KILOHERTZ_SHOWN, &[(fill::NUMBER, (hertz_measured / kilohertz).into())])
+    }
 }
 
 /// A frequency step as its picker shows it: Off for 0, hertz under a kilohertz, else kilohertz, such as "6.5 kHz".

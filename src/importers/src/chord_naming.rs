@@ -12,7 +12,7 @@ use std::sync::OnceLock;
 use llamatron_core::editing::word::ClosedSet;
 use llamatron_model::file::constants::file_format;
 use llamatron_model::file::constants::file_format::{
-    INTERVAL_CHORDS, OMISSIONS, OMITTED_ROLES, TENSIONS,
+    ChordSymbol, Tension, INTERVAL_CHORDS, OMISSIONS, OMITTED_ROLES, TENSIONS,
 };
 use llamatron_model::fundamentals::role_of;
 use llamatron_model::objects::choices::note_doubling::NoteDoubling;
@@ -48,7 +48,15 @@ fn omission_rank(omission: Option<&str>, with_tension: bool) -> i64 {
 }
 
 fn tension_rank(tension: Option<&str>) -> i64 {
-    let order = ["13", "9", "b9", "#11", "11", "#9", "b13"];
+    let order = [
+        Tension::THIRTEENTH,
+        Tension::NINTH,
+        Tension::FLAT_NINTH,
+        Tension::SHARP_ELEVENTH,
+        Tension::ELEVENTH,
+        Tension::SHARP_NINTH,
+        Tension::FLAT_THIRTEENTH,
+    ];
     tension
         .and_then(|tension| order.iter().position(|found| *found == tension))
         .map(|place| place as i64 + 1)
@@ -57,8 +65,19 @@ fn tension_rank(tension: Option<&str>) -> i64 {
 
 fn omitted_symbol_rank(symbol: &str) -> i64 {
     let order = [
-        "dom7", "m7", "M7", "m7b5", "dim7", "7sus4", "mM7", "aug7", "augM7", "add9", "madd9", "M6",
-        "m6",
+        ChordSymbol::DOMINANT7,
+        ChordSymbol::MINOR7,
+        ChordSymbol::MAJOR7,
+        ChordSymbol::HALF_DIMINISHED7,
+        ChordSymbol::DIMINISHED7,
+        ChordSymbol::DOMINANT7_SUS4,
+        ChordSymbol::MINOR_MAJOR7,
+        ChordSymbol::AUGMENTED7,
+        ChordSymbol::AUGMENTED_MAJOR7,
+        ChordSymbol::ADD9,
+        ChordSymbol::MINOR_ADD9,
+        ChordSymbol::MAJOR6,
+        ChordSymbol::MINOR6,
     ];
     order.iter().position(|found| *found == symbol).map(|place| place as i64 + 1).unwrap_or(0)
 }

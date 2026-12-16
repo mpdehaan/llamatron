@@ -18,10 +18,10 @@ use llamatron_core::editing::word::ClosedSet;
 use llamatron_math::Rational;
 
 use super::{
-    constants, text, ANALOG_FEEDBACK_FROM, ANALOG_FEEDBACK_PERCENT, ANALOG_LOW_CUT_HERTZ,
-    ANALOG_TAP1_LEVEL, ANALOG_TAP3_LEVEL, ANALOG_TAP4_LEVEL, ANALOG_TONE_HERTZ, DARKNESS,
-    DIVISION_WIDTH, DRIVE, FEEDBACK, FEEDBACK_FROM, FLUTTER, LOW_CUT, MIX, MODE, NOISE, SYNC, TAPS,
-    TAP_MS_WIDTH, TIME_CHANGE, TONE, WOW,
+    constants, text, ANALOG_DIVISIONS, ANALOG_FEEDBACK_FROM, ANALOG_FEEDBACK_PERCENT,
+    ANALOG_LOW_CUT_HERTZ, ANALOG_TAP1_LEVEL, ANALOG_TAP3_LEVEL, ANALOG_TAP4_LEVEL,
+    ANALOG_TONE_HERTZ, DARKNESS, DIVISION_WIDTH, DRIVE, FEEDBACK, FEEDBACK_FROM, FLUTTER, LOW_CUT,
+    MIX, MODE, NOISE, SYNC, TAPS, TAP_MS_WIDTH, TIME_CHANGE, TONE, WOW,
 };
 use crate::constants::{spec, tabs};
 use crate::registry::part_heading;
@@ -126,8 +126,7 @@ impl MultiTapEffect {
             return Ok(());
         }
         let [first, second, third, fourth] = &TAPS;
-        let divisions = [(first, (3, 16)), (second, (1, 4)), (third, (3, 8)), (fourth, (1, 2))];
-        for (tap, (numerator, denominator)) in divisions {
+        for (tap, (numerator, denominator)) in TAPS.iter().zip(ANALOG_DIVISIONS) {
             self.set(&tap.division, Some(Rational::new(numerator, denominator)))?;
         }
         let levels = [

@@ -30,6 +30,16 @@ const LOUDEST_GAIN: f64 = 1.6;
 const FADE_SECONDS: f64 = 0.001;
 /// The note that loudness is compared at, in hertz.
 const COMPARED_AT: f64 = 130.0;
+/// The A-weighting curve's poles in hertz (IEC 61672), and the gain that makes it 1 at 1 kHz.
+const A_LOWEST_POLE: f64 = 20.6;
+const A_LOW_POLE: f64 = 107.7;
+const A_HIGH_POLE: f64 = 737.9;
+const A_HIGHEST_POLE: f64 = 12194.0;
+const A_AT_ONE_KILOHERTZ: f64 = 1.2589;
+/// The level a tone's weighted power is brought to, half of full scale.
+const WEIGHTED_LEVEL: f64 = 0.5;
+/// The most cycles of its pattern a tone starts into, drawn by the note.
+const MOST_START_CYCLES: f64 = 64.0;
 
 /// A pattern without its offset, as the sum of the levels before each step.
 struct SummedPattern {
@@ -88,23 +98,18 @@ fn matching_gain(levels: &[f64], steps_in_cycle: f64) -> f64 {
         let weight = a_weight(share * steps_in_cycle * COMPARED_AT) * held;
         power += 2.0 * bin.norm_sqr() / (count * count) * weight * weight;
     }
-    let middle = 0.5;
-    (middle / power.sqrt()).clamp(1.0 / LOUDEST_GAIN, LOUDEST_GAIN)
+    (WEIGHTED_LEVEL / power.sqrt()).clamp(1.0 / LOUDEST_GAIN, LOUDEST_GAIN)
 }
 
 // The A-weighting curve of IEC 61672, as a factor of amplitude that is 1 at 1 kHz.
 fn a_weight(hertz: f64) -> f64 {
-    let lowest_pole = 20.6_f64;
-    let low_pole = 107.7_f64;
-    let high_pole = 737.9_f64;
-    let highest_pole = 12194.0_f64;
-    let at_one_kilohertz = 1.2589;
     let squared = hertz * hertz;
-    let top = highest_pole * highest_pole * squared * squared;
-    let low = squared + lowest_pole * lowest_pole;
-    let middle = ((squared + low_pole * low_pole) * (squared + high_pole * high_pole)).sqrt();
-    let high = squared + highest_pole * highest_pole;
-    at_one_kilohertz * top / (low * middle * high)
+    let top = A_HIGHEST_POLE * A_HIGHEST_POLE * squared * squared;
+    let low = squared + A_LOWEST_POLE * A_LOWEST_POLE;
+    let middle =
+        ((squared + A_LOW_POLE * A_LOW_POLE) * (squared + A_HIGH_POLE * A_HIGH_POLE)).sqrt();
+    let high = squared + A_HIGHEST_POLE * A_HIGHEST_POLE;
+    A_AT_ONE_KILOHERTZ * top / (low * middle * high)
 }
 
 /// Every tone alone and by every driver, worked out once and shared by every instrument. A tone's row holds it alone
@@ -184,8 +189,7 @@ impl GlitchComputer {
 
     pub(crate) fn begin(&self, state: &mut OscillatorState, pitch: f64) {
         let mut seed = pitch.to_bits() ^ self.seed.wrapping_mul(GOLDEN_GAMMA);
-        let most_cycles = 64.0;
-        let start = (signed_draw(&mut seed, GOLDEN_GAMMA).abs() * most_cycles).floor();
+        let start = (signed_draw(&mut seed, GOLDEN_GAMMA).abs() * MOST_START_CYCLES).floor();
         state.glitch_computer.cycles = start;
         state.glitch_computer.choice = self.choice;
     }

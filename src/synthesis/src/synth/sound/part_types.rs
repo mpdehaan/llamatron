@@ -145,22 +145,25 @@ pub fn part_type_setting(part: &str) -> Option<SettingId> {
     Some(PART_TYPE.id().at(place + 1))
 }
 
+/// The types each of the voice's parts offers, in the order of its parts, each part's by its place.
+type TypesOffered = fn(&SynthSound, &SoundContext) -> Vec<LabeledChoice>;
+static PART_TYPES_OFFERED: [TypesOffered; VOICE_PARTS.len()] = [
+    types_offered::<0>,
+    types_offered::<1>,
+    types_offered::<2>,
+    types_offered::<3>,
+    types_offered::<4>,
+    types_offered::<5>,
+];
+
 /// The row of each part's type, in the order of the voice's parts, each numbered from 1 by its place.
 pub(super) fn part_type_entries() -> Vec<ObjectSetting<SynthSound, SoundContext>> {
-    let offered: [fn(&SynthSound, &SoundContext) -> Vec<LabeledChoice>; VOICE_PARTS.len()] = [
-        types_offered::<0>,
-        types_offered::<1>,
-        types_offered::<2>,
-        types_offered::<3>,
-        types_offered::<4>,
-        types_offered::<5>,
-    ];
-    let entry = |(place, (part, offered)): (usize, (&'static str, _))| {
+    let entry = |(place, (part, offered)): (usize, (&'static str, &TypesOffered))| {
         ObjectSetting::with_access(&PART_TYPE, move || type_access(part))
             .for_part(place + 1)
-            .offering(offered)
+            .offering(*offered)
     };
-    VOICE_PARTS.into_iter().zip(offered).enumerate().map(entry).collect()
+    VOICE_PARTS.into_iter().zip(&PART_TYPES_OFFERED).enumerate().map(entry).collect()
 }
 
 #[cfg(test)]

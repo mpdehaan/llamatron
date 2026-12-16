@@ -152,12 +152,12 @@ pub struct Tension;
 
 impl Tension {
     pub const FLAT_NINTH: &'static str = "b9";
-    pub(crate) const NINTH: &'static str = "9";
-    pub(crate) const SHARP_NINTH: &'static str = "#9";
-    pub(crate) const ELEVENTH: &'static str = "11";
-    pub(crate) const SHARP_ELEVENTH: &'static str = "#11";
-    pub(crate) const FLAT_THIRTEENTH: &'static str = "b13";
-    pub(crate) const THIRTEENTH: &'static str = "13";
+    pub const NINTH: &'static str = "9";
+    pub const SHARP_NINTH: &'static str = "#9";
+    pub const ELEVENTH: &'static str = "11";
+    pub const SHARP_ELEVENTH: &'static str = "#11";
+    pub const FLAT_THIRTEENTH: &'static str = "b13";
+    pub const THIRTEENTH: &'static str = "13";
 }
 
 pub static TENSIONS: &[(&str, i64)] =

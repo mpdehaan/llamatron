@@ -17,16 +17,17 @@ pub(crate) enum Side {
 
 /// What a side's noises' seeds are moved by, so that the right side's are its own.
 const RIGHT_SEED: u64 = 1;
+/// A side's share of a part's spread, the left above the page's setting and the right below.
+const SIDE_SHARE: f64 = 0.5;
 
 impl Side {
     /// The side's share of a part's spread: the left half the spread above the page's setting and the right half
     /// below, so that their average is the page's sound; the middle none.
     pub(crate) fn share(self) -> f64 {
-        let half = 0.5;
         match self {
             Side::Middle => 0.0,
-            Side::Left => half,
-            Side::Right => -half,
+            Side::Left => SIDE_SHARE,
+            Side::Right => -SIDE_SHARE,
         }
     }
 

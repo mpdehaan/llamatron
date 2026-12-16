@@ -53,6 +53,8 @@ const ANALOG_FEEDBACK_PERCENT: i64 = 40;
 const ANALOG_TONE_HERTZ: i64 = 3500;
 const ANALOG_LOW_CUT_HERTZ: i64 = 120;
 const ANALOG_FEEDBACK_FROM: FeedbackTap = FeedbackTap::Third;
+/// The Analog starting point's tap divisions, first to fourth, each a numerator and a denominator of a whole note.
+const ANALOG_DIVISIONS: [(i128, i128); 4] = [(3, 16), (1, 4), (3, 8), (1, 2)];
 
 pub(crate) static MODE: Setting<ChoiceKind<DelayMode>> = Setting::new(
     spec::MODE,

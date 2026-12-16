@@ -6,7 +6,8 @@
 //! literal`. A number other than 0 and 1, and a text that is a name (lowercase words joined by underscores, such as
 //! `osc2_pitch`), and a single character that is no punctuation, are typed in place unless they are a 2 or a half that
 //! multiplies or divides, or stand where a value is given its name: a number or a character inside a constant or a
-//! static, as the whole value of a `let` (a plain value, or a tuple or list of them), or in an attribute. A repeated
+//! static, as the whole value of a `let` in a test (a plain value, or a tuple or list of them; a test file, a module
+//! built for tests or a `#[test]` function), or in an attribute. A repeated
 //! value's length is read even where a `let` names the value, such as the 3 of `[0; 3]`, since the name does not say
 //! what the length counts. A name is given its name only where constants are given, a crate's `constants/` folder or an
 //! owner's `constants.rs`, so a constant elsewhere that retypes one is reported; a text constant (`MSG_`) holds a text
@@ -31,8 +32,8 @@ use syn::visit::{self, Visit};
 use syn::{BinOp, Expr, ExprLit, Lit, Local, Macro, Token};
 
 use crate::{
-    added_lines, every_rust_file, is_test_only, read_tree, rust_names, BUILT, FAILED, REPORTED,
-    RUST_SUFFIX,
+    added_lines, every_rust_file, is_test_file, is_test_only, read_tree, rust_names, BUILT, FAILED,
+    REPORTED, RUST_SUFFIX,
 };
 
 /// The numbers that need no name, in their plain sense.
@@ -258,6 +259,8 @@ struct LiteralFinder {
     /// Whether the literals read are a constant's or a static's value, which gives its numbers their names but may not
     /// retype a name, every name being defined once in a constants folder.
     defining: bool,
+    /// Whether the code read is a test's, where a `let` names a plain value.
+    in_tests: bool,
 }
 
 impl LiteralFinder {
@@ -417,19 +420,36 @@ impl<'tree> Visit<'tree> for LiteralFinder {
             return;
         }
         let is_test = is_test_only(&module.attrs);
-        let was_reading = self.reads_formats;
+        let (was_reading, was_in_tests) = (self.reads_formats, self.in_tests);
         self.reads_formats = was_reading && !is_test;
+        self.in_tests = was_in_tests || is_test;
         visit::visit_item_mod(self, module);
-        self.reads_formats = was_reading;
+        (self.reads_formats, self.in_tests) = (was_reading, was_in_tests);
+    }
+
+    /// A test function, or one built for tests only, names its plain values by `let`.
+    fn visit_item_fn(&mut self, function: &'tree syn::ItemFn) {
+        let was_in_tests = self.in_tests;
+        self.in_tests = was_in_tests || is_test_function(&function.attrs);
+        visit::visit_item_fn(self, function);
+        self.in_tests = was_in_tests;
+    }
+
+    /// A method built for tests only names its plain values by `let`, as a test does.
+    fn visit_impl_item_fn(&mut self, function: &'tree syn::ImplItemFn) {
+        let was_in_tests = self.in_tests;
+        self.in_tests = was_in_tests || is_test_function(&function.attrs);
+        visit::visit_impl_item_fn(self, function);
+        self.in_tests = was_in_tests;
     }
 
     /// An attribute's literals configure the compiler, and are passed over.
     fn visit_attribute(&mut self, _attribute: &'tree syn::Attribute) {}
 
-    /// A `let` whose whole value is plain gives it a name; any other's value is read.
+    /// A `let` in a test whose whole value is plain gives it a name; any other's value is read.
     fn visit_local(&mut self, local: &'tree Local) {
         if let Some(init) = &local.init {
-            if is_plain(&init.expr) && init.diverge.is_none() {
+            if self.in_tests && is_plain(&init.expr) && init.diverge.is_none() {
                 // The value is named, but a type the name is given, such as a list's length, is still read, and so is
                 // the length of a repeated value, such as the 3 of `[0; 3]`, which the name does not name.
                 self.visit_pat(&local.pat);
@@ -492,6 +512,14 @@ fn passed_text(argument: &Expr) -> Option<&syn::LitStr> {
     }
 }
 
+/// Whether a function is a test, or built for tests only.
+fn is_test_function(attributes: &[syn::Attribute]) -> bool {
+    is_test_only(attributes)
+        || attributes
+            .iter()
+            .any(|attribute| attribute.path().is_ident(rust_names::TEST))
+}
+
 /// Whether a text holds a space or a capital, as a sentence or a format's name does.
 fn is_worded(text: &str) -> bool {
     text.chars()
@@ -505,6 +533,7 @@ fn typed_in_place(path: &str) -> Result<BTreeMap<usize, Vec<String>>, String> {
         found: Vec::new(),
         reads_formats: !UNSEEN_PLACES.iter().any(|place| path.contains(place)),
         defining: false,
+        in_tests: is_test_file(path),
     };
     finder.visit_file(&tree);
     let mut by_line: BTreeMap<usize, Vec<String>> = BTreeMap::new();

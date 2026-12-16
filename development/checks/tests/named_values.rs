@@ -11,12 +11,13 @@ use llamatron_checks::named_values::run;
 
 use crate::read_with;
 
-/// The samples, beside the tests: one of every kind of value, and one of the texts passed to calls, which the check
-/// reads only outside the tests' folders.
+/// The samples, beside the tests: one of every kind of value, and those of the texts passed to calls and of `let`,
+/// which the check reads as code only outside the tests' folders.
 const SAMPLE: &str = "tests/data/named_values_sample.rs";
 const CALLS_SAMPLE: &str = "tests/data/worded_calls_sample.rs";
-/// The calls' sample's copy, in a folder named for this crate inside the system's temporary folder.
-const CALLS_COPY: &str = "sample.rs";
+const LETS_SAMPLE: &str = "tests/data/named_lets_sample.rs";
+/// A sample's copy, in its own folder inside the system's temporary folder.
+const COPY: &str = "sample.rs";
 /// The mark of a line the check must report.
 const FLAGGED_MARK: &str = "// flagged";
 /// How the check writes a report's place: the path, a colon, the line and a colon.
@@ -53,15 +54,28 @@ fn exactly_the_marked_lines_are_reported() {
     assert_eq!(reported_lines(&sample), marked_lines(&sample));
 }
 
-/// Outside the tests, a text with a space or a capital passed to a call is reported, and a bug's report is not.
-#[test]
-fn worded_texts_passed_to_calls_are_reported() {
-    let sample = sample_path(CALLS_SAMPLE);
-    let folder = std::env::temp_dir().join(env!("CARGO_PKG_NAME"));
+/// The check reports a sample's marked lines and no other, read as code outside the tests: from a copy in a folder
+/// named for this crate inside the system's temporary folder, one folder for each sample.
+fn reports_its_marked_lines_outside_the_tests(sample: &str) {
+    let sample = sample_path(sample);
+    let name = sample.file_stem().expect("the sample has a name");
+    let folder = std::env::temp_dir().join(env!("CARGO_PKG_NAME")).join(name);
     std::fs::create_dir_all(&folder).expect("the copy's folder is made");
-    let copy = folder.join(CALLS_COPY);
+    let copy = folder.join(COPY);
     std::fs::copy(&sample, &copy).expect("the sample is copied");
     let reported = reported_lines(&copy);
     std::fs::remove_dir_all(&folder).expect("the copy's folder is removed");
     assert_eq!(reported, marked_lines(&sample));
+}
+
+/// Outside the tests, a text with a space or a capital passed to a call is reported, and a bug's report is not.
+#[test]
+fn worded_texts_passed_to_calls_are_reported() {
+    reports_its_marked_lines_outside_the_tests(CALLS_SAMPLE);
+}
+
+/// A `let` names a plain value only in a test: a test file, a module built for tests or a `#[test]` function.
+#[test]
+fn a_let_names_a_value_only_in_a_test() {
+    reports_its_marked_lines_outside_the_tests(LETS_SAMPLE);
 }

@@ -35,6 +35,8 @@ const LONG_NOISE_BITS: u32 = 15;
 /// its DAC with where each goes, and how far under the DAC's twelve bits the eight sit.
 const SID_NOISE_TAPS: (u32, u32) = (22, 17);
 const SID_NOISE_MASK: u32 = 0x7F_FFFF;
+/// The register's value as the chip starts: every bit set but the lowest three.
+const SID_NOISE_START: u32 = 0x7F_FFF8;
 const SID_NOISE_WORD_BITS: [(u32, u32); 7] =
     [(20, 7), (18, 6), (14, 5), (11, 4), (9, 3), (5, 2), (2, 1)];
 const SID_NOISE_WORD_WIDTH: usize = 8;
@@ -263,7 +265,7 @@ fn without_offset(cycle: Vec<f64>) -> Vec<f64> {
 pub(crate) fn sid_noise() -> Arc<Vec<f32>> {
     let dac = sid_dac();
     let noise_shift = SID_DAC_BITS - SID_NOISE_WORD_WIDTH;
-    let mut register: u32 = 0x7FFFF8;
+    let mut register: u32 = SID_NOISE_START;
     let mut values = Vec::with_capacity(SID_NOISE_STEPS);
     for _ in 0..SID_NOISE_STEPS {
         let (first_tap, second_tap) = SID_NOISE_TAPS;

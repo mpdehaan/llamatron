@@ -23,7 +23,7 @@ use crate::constants::shell_command::{
     HERE_STRING, HOME, HOME_START, INLINE_OPTIONS, INTERPRETERS, IN_PLACE_EDITORS, IN_PLACE_OPTION,
     NOT_FILES, OPTION_START, OUTPUT, PIPE, PRE_TOOL_USE, PRINTERS, REASON, REBASE_FOLDERS,
     REDIRECT, SCRATCH, SHELL, SINGLE_QUOTE, TABS_ALLOWED, TARGET_ENDS, TEE, TEE_APPEND, THE_CHECK,
-    TOOL_INPUT, WORKTREES, WRITES,
+    TOOL_INPUT, WORD_AND_NEXT, WORKTREES, WRITES,
 };
 use crate::text::{
     MSG_EDITS_IN_PLACE, MSG_FOLLOWED, MSG_INLINE_WRITES, MSG_PRINTED_INTO, MSG_WRITES_INTO,
@@ -97,9 +97,8 @@ fn is_leading_word(arguments: &[String], word: &str) -> bool {
 
 /// The folder a command works in: the one its `-C` names, from the folder it runs in, or that folder.
 fn command_folder(words: &[String], folder: &Path) -> PathBuf {
-    let option_and_folder = 2;
     let named = words
-        .windows(option_and_folder)
+        .windows(WORD_AND_NEXT)
         .find(|pair| pair[0] == FOLDER_OPTION);
     named.map_or_else(|| folder.to_path_buf(), |pair| resolved(&pair[1], folder))
 }
@@ -485,8 +484,7 @@ fn names_a_file(word: &str, folder: &Path) -> bool {
 /// command whole, bodies included; None where there is none or it only reads.
 fn inline_writes(command: &str, commands: &str) -> Option<String> {
     let words = words_of(commands);
-    let interpreter_and_option = 2;
-    let inline = words.windows(interpreter_and_option).any(|pair| {
+    let inline = words.windows(WORD_AND_NEXT).any(|pair| {
         INTERPRETERS.contains(&pair[0].as_str()) && INLINE_OPTIONS.contains(&pair[1].as_str())
     });
     let writes = WRITES.iter().any(|mark| command.contains(mark));

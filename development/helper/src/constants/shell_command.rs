@@ -30,6 +30,8 @@ pub(crate) const REBASE_FOLDERS: [&str; 2] = ["rebase-merge", "rebase-apply"];
 /// The start of an option, and the option naming the folder a program works in, skipped with that folder.
 pub(crate) const OPTION_START: char = '-';
 pub(crate) const FOLDER_OPTION: &str = "-C";
+/// The words a program or an option is read with: itself and the word after it, such as `-C` and its folder.
+pub(crate) const WORD_AND_NEXT: usize = 2;
 /// The commands that print, refused when they write into any file.
 pub(crate) const PRINTERS: [&str; 2] = ["echo", "printf"];
 /// The commands a build, the check, a format, a fix and a commit are, which run in a call of their own.

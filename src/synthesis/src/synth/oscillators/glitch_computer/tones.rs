@@ -77,8 +77,7 @@ impl LevelCycle {
 
     /// The pattern, stepping only while its driver is high. It starts over in each cycle, so that it stays on the note.
     pub(crate) fn driven_by(&self, driver: &LevelCycle) -> LevelCycle {
-        let most_cycles = 128;
-        let cycles = (self.cycles() * driver.cycles()).min(most_cycles);
+        let cycles = (self.cycles() * driver.cycles()).min(MOST_DRIVEN_CYCLES);
         let mut levels = Vec::with_capacity(cycles * self.steps_in_cycle);
         for cycle in 0..cycles {
             let mut reached = 0;
@@ -98,6 +97,8 @@ impl LevelCycle {
 /// How many steps a driven pattern takes at once, and how much faster than the note its driver runs.
 const DRIVEN_STRIDE: usize = 2;
 const DRIVER_SPEED: f64 = 4.0;
+/// The most cycles a driven pattern holds before it starts over.
+const MOST_DRIVEN_CYCLES: usize = 128;
 
 fn level(is_high: bool) -> f64 {
     if is_high {
