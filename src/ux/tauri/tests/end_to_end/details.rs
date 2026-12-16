@@ -4,7 +4,7 @@
 //! A details page on the tour: every track, scene and clip of Arrange opens its own page naming it, and a clip's
 //! pattern opens over it; every tab of both sides of a track's page shows its own rows; a tab's columns move in
 //! blocks, never cut at the glass's edge; a click on another tab shows it in the same tab box, a drag on a gauge
-//! changes its value, a stepped value moves no field, a click where nothing is to be clicked gives the keys to the
+//! changes its value, a double click on a gauge or a stepped number opens its box, a stepped value moves no field, a click where nothing is to be clicked gives the keys to the
 //! page or the sidebar clicked, every draw opens its own page of its settings over its slots, and a tab box taller
 //! than the glass shows text arrows that scroll it a line. In the real window alone: a key pressed while the page
 //! slides in acts at once.
@@ -46,6 +46,9 @@ const PAGE_WIDTH: u32 = 1280;
 /// The tab of a track's page with a gauge, and that gauge's label.
 const GAUGE_TAB: &str = "Musician";
 const GAUGE: &str = "Loudness";
+/// Numbers of the set's page, each by its tab and label: the song's Tempo, stepped or typed, and the set's Octave, only
+/// stepped.
+const SET_PAGE_NUMBERS: [(&str, &str); 2] = [("Song", "Tempo"), ("Set", "Octave")];
 /// A switch on a track's page's first tab.
 const SWITCH: &str = "Mute";
 /// The keys that make the glass's type a size larger and smaller, and ESC, by the web engine's names.
@@ -227,8 +230,22 @@ fn control_plus_and_minus_make_the_glasss_type_a_size_larger_and_smaller_breakin
 
 /// On the tab with the gauge.
 fn a_double_click_on_a_gauge_opens_its_box_with_the_caret_in_it(tour: &mut UiTour) {
-    let focus: UiBoxFocus = tour.ask(&UiDoorStep::DoubleClick { text: GAUGE.into() });
-    tour.expect(focus.is_box_focused, format!("a double click on {GAUGE} gives its box the caret"));
+    double_click_opens_its_box(tour, GAUGE);
+}
+
+/// On the set's page: a double click on a number stepped or typed, and on one only stepped, each on its tab, opens its
+/// box with the caret in it (2558).
+pub(crate) fn a_double_click_on_a_number_opens_its_box_with_the_caret_in_it(tour: &mut UiTour) {
+    for (tab, label) in SET_PAGE_NUMBERS {
+        tour.click(tab);
+        double_click_opens_its_box(tour, label);
+    }
+}
+
+/// A double click on a field by its label gives its box the caret, and ESC closes the box.
+fn double_click_opens_its_box(tour: &mut UiTour, label: &str) {
+    let focus: UiBoxFocus = tour.ask(&UiDoorStep::DoubleClick { text: label.into() });
+    tour.expect(focus.is_box_focused, format!("a double click on {label} gives its box the caret"));
     tour.press(&[ESCAPE_KEY]);
 }
 

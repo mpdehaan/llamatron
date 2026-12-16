@@ -74,8 +74,9 @@ impl UiWindow {
                 let subject = UiPickerSubject::Prompt;
                 self.open_picker(UiPicker::asking(subject, &title, rows, current).marking(chosen));
             }
-            Some(DialogInput::TextInput(TextInput { first_text, .. })) => {
-                self.confirm(UiConfirmation::of_prompt(&title, Vec::new(), Some(first_text)));
+            Some(DialogInput::TextInput(TextInput { first_text, check })) => {
+                let asked = UiConfirmation::of_prompt(&title, Vec::new(), Some(first_text));
+                self.confirm(asked.taking_at_most(check.longest()));
             }
             None => self.confirm(UiConfirmation::of_prompt(&title, message, None)),
             Some(DialogInput::Field(setting)) => self.show_field_prompt(setting),

@@ -285,7 +285,7 @@ fn added_pattern_prompt(
             let word = scope.song().track_own_name(track);
             let first_text = scope.setlist().new_name(SetSectionWords::PATTERNS, &word);
             let title = MSG_NEW_PATTERN_PROMPT.to_string();
-            Some(Dialog::text_input(title, first_text, Check::Text))
+            Some(Dialog::text_input(title, first_text, Check::Name))
         }
         _ => None,
     })

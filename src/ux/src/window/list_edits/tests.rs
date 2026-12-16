@@ -54,6 +54,14 @@ fn type_into_box(window: &mut UiWindow, text: &str) {
     window.perform(box_input(&window.subwindow, text).expect("a dialog with a box is open"));
 }
 
+/// The text of the box of the dialog open; none where no dialog with a box is open.
+fn box_text(window: &UiWindow) -> Option<String> {
+    let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow else {
+        return None;
+    };
+    Some(text_box.text.clone())
+}
+
 /// The names the sidebar's list shows, the row that adds an item left out.
 fn shown_names(window: &UiWindow) -> Vec<String> {
     let list = window.sidebar().list;
@@ -121,7 +129,7 @@ fn walk_one_mode(window: &mut UiWindow, at: usize, mode: SidebarMode) -> bool {
     let shown_before = shown_names(window);
     let added = add_by_the_last_row(window, at, mode);
     let section = section_of(window, &added).expect("the item added is the set's");
-    rename(window, &added, shown_before.first().map_or(TOO_LONG, String::as_str), mode);
+    rename(window, &added, shown_before.first().map(String::as_str), mode);
     assert!(window.session.document.setlist().item(section, RENAMED).is_some(), "{mode:?}");
     let before = setlist(window);
     press_keys(window, &[COPY_KEY]);
@@ -162,19 +170,24 @@ fn add_by_the_last_row(window: &mut UiWindow, at: usize, mode: SidebarMode) -> S
     added
 }
 
-/// N renames an item, refusing a name too long or taken.
-fn rename(window: &mut UiWindow, name: &str, taken: &str, mode: SidebarMode) {
+/// N renames an item, refusing a name another item has where the list shows one, its box taking no more characters
+/// than a name may have (2700).
+fn rename(window: &mut UiWindow, name: &str, taken: Option<&str>, mode: SidebarMode) {
     click_sidebar_row(window, name);
     let before = setlist(window);
-    assert!(TOO_LONG.chars().count() > usize::try_from(MAX_NAME_LENGTH).unwrap_or_default());
-    for refused in [TOO_LONG, taken] {
+    if let Some(taken) = taken {
         press_keys(window, &[RENAME_KEY]);
-        type_into_box(window, refused);
+        type_into_box(window, taken);
         press_keys(window, &[Key::Enter]);
-        assert!(window.session.status().is_refusal, "{refused} is refused in {mode:?}");
+        assert!(window.session.status().is_refusal, "{taken} is refused in {mode:?}");
         assert_eq!(setlist(window), before);
     }
     press_keys(window, &[RENAME_KEY]);
+    type_into_box(window, TOO_LONG);
+    let longest = usize::try_from(MAX_NAME_LENGTH).unwrap_or_default();
+    let taken_in: String = TOO_LONG.chars().take(longest).collect();
+    assert!(TOO_LONG.chars().count() > longest);
+    assert_eq!(box_text(window), Some(taken_in), "the box stops at a name's longest in {mode:?}");
     type_into_box(window, RENAMED);
     press_keys(window, &[Key::Enter]);
     assert_one_step(window, &before, &format!("renaming in {mode:?}"));

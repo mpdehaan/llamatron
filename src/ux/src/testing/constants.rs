@@ -47,8 +47,6 @@ pub const UNNAMED: &str = "unnamed";
 pub const RECORD_EXTENSION: &str = "jsonl";
 /// A new song's name, which the tests' set has no song of.
 pub const NEW_SONG: &str = "b side";
-/// What a name longer than a name may be is made of.
-pub const NAME_LETTER: &str = "x";
 /// The file a new set is saved to, named without its suffix, which Save adds.
 pub const NEW_SET_FILE: &str = "saved_new_set";
 /// The tests' set's track that plays a kit, the voice of it the tests choose, by its number from 1, and the name they

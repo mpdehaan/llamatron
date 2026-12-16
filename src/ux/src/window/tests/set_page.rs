@@ -10,7 +10,6 @@ use llamatron_document::saving::{save_as_offer, typed_set_path};
 use llamatron_document::Document;
 use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::commands::command::Command;
-use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_model::pages::lists::songs_by_name;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
@@ -23,7 +22,7 @@ use llamatron_strings::text::window::MSG_WINDOW_NEW_SONG_ROW;
 
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::testing::constants::{NAME_LETTER, NEW_SET_FILE, NEW_SONG, WINDOW_TESTS_FOLDER};
+use crate::testing::constants::{NEW_SET_FILE, NEW_SONG, WINDOW_TESTS_FOLDER};
 use crate::testing::{test_window, UiDescriptionReader};
 use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
 use crate::window::input::{UiChosenPath, UiClickCount, UiUserInput};
@@ -136,16 +135,14 @@ fn the_song_tabs_choice_makes_a_song_current_and_its_last_row_adds_one_by_the_na
     assert_eq!(reader.value(MSG_SONG_TAB), Some(first.as_str()));
 }
 
-/// A new song's name is refused where it is empty, longer than a name may be, or another song's, the set's songs as
-/// they were.
+/// A new song's name is refused where it is empty or another song's, the set's songs as they were.
 #[test]
-fn a_new_songs_name_is_refused_empty_too_long_or_in_use() {
+fn a_new_songs_name_is_refused_empty_or_in_use() {
     let first = songs_by_name(test_window().session.document.setlist())
         .first()
         .cloned()
         .unwrap_or_default();
-    let too_long = NAME_LETTER.repeat(usize::try_from(MAX_NAME_LENGTH).unwrap_or_default() + 1);
-    for name in ["", too_long.as_str(), first.as_str()] {
+    for name in ["", first.as_str()] {
         let mut reader = on_song_tab();
         open_song_choice(&mut reader);
         assert!(reader.click_subwindow_row(MSG_WINDOW_NEW_SONG_ROW));

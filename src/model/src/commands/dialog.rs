@@ -9,6 +9,7 @@ use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::typed::WholeRange;
 
 use crate::commands::bars::{Bar, CONFIRM_BUTTONS, DIALOG_BUTTONS};
+use crate::objects::naming::MAX_NAME_LENGTH;
 
 /// A dialog: its title, the lines under it, what it asks for, none for a question answered by its buttons alone, and
 /// its buttons.
@@ -64,11 +65,12 @@ pub enum Answer {
     Choice(Option<String>),
 }
 
-/// What a typed text must be to answer a dialog: a whole number between bounds, or any text, which the operation's
-/// change checks.
+/// What a typed text must be to answer a dialog: a whole number between bounds, a name of a thing the set holds, or
+/// any text, the operation's change checking the name and the text.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Check {
     Whole(WholeRange),
+    Name,
     Text,
 }
 
@@ -77,7 +79,15 @@ impl Check {
     pub fn answer(&self, text: &str) -> Result<Answer, Refused> {
         match self {
             Check::Whole(range) => range.whole(text, "").map(Answer::Number),
-            Check::Text => Ok(Answer::Text(text.to_string())),
+            Check::Name | Check::Text => Ok(Answer::Text(text.to_string())),
+        }
+    }
+
+    /// The most characters the text may have, a name's longest; none where its length is not declared.
+    pub fn longest(&self) -> Option<usize> {
+        match self {
+            Check::Name => usize::try_from(MAX_NAME_LENGTH).ok(),
+            Check::Whole(_) | Check::Text => None,
         }
     }
 }

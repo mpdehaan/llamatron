@@ -12,7 +12,7 @@ use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_document::Document;
 use llamatron_model::addresses::listed_item::{rename_title, ListedItem, RENAME};
-use llamatron_model::commands::dialog::Answer;
+use llamatron_model::commands::dialog::{Answer, Check};
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::fields::picker::FieldPicker;
@@ -228,26 +228,28 @@ impl UiWindow {
     }
 
     /// Open the box a field's value is typed in, titled as its prompt and holding its value: the object's own value
-    /// of a setting, in the numbering its field shows, or the page's name.
+    /// of a setting, in the numbering its field shows, or the page's name, the box taking at most a name's characters.
     fn open_prompt(&mut self, id: FieldId, field: &UiFieldDescription) {
-        let (title, text) = match &id {
+        let (title, text, check) = match &id {
             FieldId::Name => {
                 let Some(item) = renamed_item(self.page_address(), &self.session.document) else {
                     return;
                 };
                 let old = field.value_text.clone();
-                (rename_title(&item, &old), old)
+                (rename_title(&item, &old), old, Check::Name)
             }
             FieldId::KitVoice(_) => {
                 let old = field.label.clone();
-                (named(MSG_RENAME_VOICE_PROMPT, &[(fill::NAME, old.as_str().into())]), old)
+                let title = named(MSG_RENAME_VOICE_PROMPT, &[(fill::NAME, old.as_str().into())]);
+                (title, old, Check::Text)
             }
             FieldId::Setting { .. } => {
                 let row = field.subject.as_ref().and_then(|edit| self.field_row(edit));
                 let Some(row) = row else {
                     return;
                 };
-                typed_prompt(&row, self.session.document.setlist())
+                let (title, text) = typed_prompt(&row, self.session.document.setlist());
+                (title, text, Check::Text)
             }
             FieldId::Switch { .. }
             | FieldId::NoSwitches { .. }
@@ -259,7 +261,8 @@ impl UiWindow {
             UiFieldControl::TextArea(area) => Some(area),
             _ => None,
         };
-        self.confirm(UiConfirmation::typing(&title, text, id).in_area(area));
+        let typing = UiConfirmation::typing(&title, text, id).in_area(area);
+        self.confirm(typing.taking_at_most(check.longest()));
     }
 
     /// Rename what the page shows by the name typed, as Rename does.

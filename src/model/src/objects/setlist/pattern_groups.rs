@@ -174,7 +174,7 @@ fn typed(request: &Request) -> Option<&str> {
 
 /// A box asking a name under a title, a first name in it.
 fn name_box(title: String, first_text: String) -> Option<Dialog> {
-    Some(Dialog::text_input(title, first_text, Check::Text))
+    Some(Dialog::text_input(title, first_text, Check::Name))
 }
 
 /// The new pattern's name asked, a name new to the set's patterns first.

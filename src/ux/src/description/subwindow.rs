@@ -97,16 +97,18 @@ impl UiSubwindowDescription {
     }
 }
 
-/// The thing a dropdown opened from and stands under: one of the page's or the sidebar's, by its target; or one of the
-/// top bar's buttons, by its action.
-/// A box in a dialog to type a text into: its target, which the text typed names, its text now, and its size where it
-/// is an area of several lines rather than one line.
+/// A box in a dialog to type a text into: its target, which the text typed names, its text now, its size where it is
+/// an area of several lines rather than one line, and the most characters it takes where its value declares them.
 #[derive(Serialize, TS, Clone, Debug, PartialEq)]
 pub struct UiTextBox {
     pub target: UiTargetId,
     pub text: String,
     pub area: Option<TextArea>,
+    pub longest: Option<u32>,
 }
+
+/// The thing a dropdown opened from and stands under: one of the page's or the sidebar's, by its target; or one of the
+/// top bar's buttons, by its action.
 
 #[derive(Serialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UiDropdownAnchor {

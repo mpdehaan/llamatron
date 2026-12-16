@@ -310,6 +310,18 @@ impl UiDescriptionReader {
         self.details()?.fields().find(|field| field.label == label)
     }
 
+    /// Click the field with a label on the details page shown once with the secondary button; false where the page
+    /// shows no such field.
+    pub fn click_field_with_secondary(&mut self, label: &str) -> bool {
+        let Some(target) = self.field(label).map(|field| field.target) else {
+            return false;
+        };
+        let button = UiPointerButton::Secondary;
+        let clicks = UiClickCount::Single;
+        self.send(UiUserInput::Pointer(UiPointerPress { target, button, clicks, cell: None }));
+        true
+    }
+
     /// The text of a field's value.
     pub fn value(&self, label: &str) -> Option<&str> {
         self.field(label).map(|field| field.value_text.as_str())

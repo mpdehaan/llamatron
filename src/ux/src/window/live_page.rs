@@ -6,7 +6,7 @@
 //! move along the page's places, and Left and Right along its row of tabs, showing each; PgUp and PgDn show the tab
 //! before or after; ENTER and a click on a choice field open its picker where its choices are known; ENTER and a double
 //! click on a row of a clip's patterns open that pattern. On a field, `[` and `]` step it, `Bksp` clears it, digits
-//! type a number, ENTER, Space or a click on its square (the page's Toggle) flips a switch, ENTER and a double click on
+//! type a number, a click with the secondary button does what `Bksp` does, ENTER, Space or a click on its square (the page's Toggle) flips a switch, ENTER and a double click on
 //! a gauge open the box a value is typed in, and a drag moves a gauge; `N` opens the box that renames what the page
 //! shows (`field_edit`). A click on a section's heading opens or closes it. The cursor on a kit's voice's name chooses that voice.
 
@@ -85,6 +85,9 @@ fn move_of(
             UiPageMove::Act(place.clone(), Command::OpenOrCloseSection)
         }
         UiPageInput::Click(place, _) => UiPageMove::Cursor(place.clone()),
+        // A click with the secondary button gives a field's value back, as Bksp does (2550 B); nowhere else.
+        UiPageInput::SecondaryClick(Focus::Field(name)) => field_key(details, name, Key::Backspace),
+        UiPageInput::SecondaryClick(_) => UiPageMove::Nothing,
         UiPageInput::Drag(Focus::Field(name), step) => edit(name, UiFieldInput::Drag(*step)),
         UiPageInput::Drag(..) => UiPageMove::Nothing,
     }

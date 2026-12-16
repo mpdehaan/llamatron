@@ -249,7 +249,7 @@ fn rename_box(scope: ReadScope<'_>, target: &Target) -> Result<Option<Dialog>, R
         return Ok(None);
     };
     let title = rename_title(item, &shown);
-    Ok(Some(Dialog::text_input(title, own, Check::Text)))
+    Ok(Some(Dialog::text_input(title, own, Check::Name)))
 }
 
 /// The item renamed by the name typed, the cursor on it: a track's or a scene's header, or a list's row, every page

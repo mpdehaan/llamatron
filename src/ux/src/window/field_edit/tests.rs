@@ -11,6 +11,7 @@ use llamatron_model::addresses::TrackRef;
 use llamatron_model::commands::command::Command;
 use llamatron_model::fields::shown_numbers::whole_part;
 use llamatron_model::objects::ids::TrackId;
+use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_model::objects::track;
 use llamatron_session::input::key::Key;
 use llamatron_session::set_session::SetSession;
@@ -20,7 +21,7 @@ use llamatron_strings::text::messages::{MSG_NOTHING_TO_UNDO, MSG_UNDONE};
 use super::*;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::live_pages::{every_tab, live_addresses, with_every_generator};
-use crate::testing::{click_on, key_stroke, press_keys, press_on};
+use crate::testing::{click_on, key_stroke, press_keys, press_on, UiDescriptionReader};
 use crate::window::input::{UiChosenAction, UiClickCount, UiModifiers, UiTextEntry, UiUserInput};
 use crate::window::targets::UiTargetId;
 
@@ -150,6 +151,49 @@ fn every_percentage_is_a_gauge_that_steps_a_twentieth_of_its_range() {
     assert!(walked > 0, "the walk met a percentage with no gauge of its own");
 }
 
+/// A double click on every number's field, stepped or a gauge, on every page drawn from a set with a generator of every
+/// kind, as a person makes it, a click and then a second one, opens the box its value is typed in (2558).
+#[test]
+fn a_double_click_on_every_number_opens_the_box_its_value_is_typed_in() {
+    let document = with_every_generator((FIXTURES[0].build)());
+    let mut walk = UiFieldEditWalk { window: UiWindow::new(SetSession::new(document)) };
+    let mut failed = Vec::new();
+    for address in live_addresses(&walk.window.session.document) {
+        walk.window.show_arrange();
+        assert!(walk.window.open(address.clone()), "{address:?} opens");
+        for tab in every_tab(&mut walk.window) {
+            walk.window.session.navigation.trail_mut().top_mut().tab = tab;
+            let page = format!("{address:?} {tab:?}");
+            failed.extend(walk.numbers_a_double_click_leaves_shut(&page));
+        }
+    }
+    assert!(failed.is_empty(), "no box: {failed:#?}");
+}
+
+impl UiFieldEditWalk {
+    /// The numbers, stepped or gauges, of the tab shown that a double click, a click and then a second one, opens no
+    /// box on, each by its page and label.
+    fn numbers_a_double_click_leaves_shut(&mut self, page: &str) -> Vec<String> {
+        let numbers = walked_fields(&self.window).into_iter().filter(|field| {
+            matches!(field.control, UiFieldControl::Stepped | UiFieldControl::Gauge { .. })
+        });
+        let mut shut = Vec::new();
+        for field in numbers.collect::<Vec<_>>() {
+            self.window.go_back_to_page();
+            self.click(&field.name, UiClickCount::Single);
+            self.click(&field.name, UiClickCount::Double);
+            let is_box = matches!(
+                self.window.subwindow,
+                UiSubwindowDescription::Open { text_box: Some(_), .. }
+            );
+            if !is_box {
+                shut.push(format!("{page} {}", field.label));
+            }
+        }
+        shut
+    }
+}
+
 impl UiFieldEditWalk {
     /// A percentage's field is a gauge, and `]` moves it a twentieth of its range, or is refused at its end; whether
     /// the field was a percentage with no gauge of its own, which the step was tried on.
@@ -261,6 +305,29 @@ fn n_renames_what_the_page_shows_and_undo_gives_the_name_back() {
     assert_eq!(window.page_address(), &PageAddress::Track { track });
 }
 
+/// A name typed past a name's longest into the box `N` opens stops at the longest, and OK takes the name as the box
+/// holds it (2700).
+#[test]
+fn a_name_typed_past_its_longest_stops_there_and_ok_takes_it() {
+    let (window, track) = on_track_page();
+    let mut reader = UiDescriptionReader::of(window);
+    let longest = usize::try_from(MAX_NAME_LENGTH).expect("a name's longest is a count");
+    let typed = NEW_NAME.repeat(longest);
+    let held: String = typed.chars().take(longest).collect();
+    reader.press(RENAME_KEY);
+    assert!(reader.type_in_box(&typed), "N opens a box");
+    let shown = match reader.subwindow() {
+        Some(UiSubwindowDescription::Open { text_box: Some(text_box), .. }) => {
+            Some((text_box.text.clone(), text_box.longest))
+        }
+        _ => None,
+    };
+    let declared = u32::try_from(longest).ok();
+    assert_eq!(shown, Some((held.clone(), declared)), "the box holds a name's longest");
+    reader.press(ENTER);
+    assert_eq!(reader.window().session.document.song().track_own_name(track), held);
+}
+
 /// A drag along a gauge moves it the steps `[` and `]` take, from the value it had where the drag began, one step for
 /// each share of the gauge's width the pointer goes, wherever on the gauge the drag starts: a drag a fifth of the
 /// width is two `]`, one across the whole width thirteen, never straight to the gauge's end, and with Shift pressed one;
@@ -298,18 +365,6 @@ fn a_drag_along_a_gauge_moves_it_the_steps_of_its_brackets_from_where_it_stood()
         assert_eq!(dragged, value(&walk), "{places:?} moves the gauge as {brackets} `]` do");
         walk.undo_since(steps);
     }
-}
-
-/// A double click on a gauge opens the box its value is typed in.
-#[test]
-fn a_double_click_on_a_gauge_opens_the_box_its_value_is_typed_in() {
-    let (window, _) = on_track_page();
-    let mut walk = UiFieldEditWalk { window };
-    let gauge = find_gauge(&mut walk.window);
-    walk.click(&gauge.name, UiClickCount::Double);
-    let is_box =
-        matches!(walk.window.subwindow, UiSubwindowDescription::Open { text_box: Some(_), .. });
-    assert!(is_box, "a double click opens the box");
 }
 
 /// A click on a switch's field puts the cursor on it and leaves the switch as it was; a click on its square, which
@@ -398,6 +453,100 @@ fn find_gauge(window: &mut UiWindow) -> UiWalkedField {
         }
     }
     panic!("a page of the set has a gauge of a long range");
+}
+
+/// The set's page, from a track's page on the wizard's song.
+fn on_set_page() -> UiWindow {
+    let (mut window, _) = on_track_page();
+    assert!(window.open(PageAddress::SetFile));
+    window
+}
+
+/// A track's page on the wizard's song.
+fn on_a_track_page() -> UiWindow {
+    on_track_page().0
+}
+
+/// A field's value changed: the field clicked, then `]` pressed.
+fn step_up(reader: &mut UiDescriptionReader, label: &str) {
+    assert!(reader.click(label, UiClickCount::Single), "the page shows {label}");
+    reader.press(STEP_UP);
+}
+
+/// A switch turned on, away from its default of off: the field clicked, then ENTER pressed where it is off.
+fn turn_on(reader: &mut UiDescriptionReader, label: &str) {
+    assert!(reader.click(label, UiClickCount::Single), "the page shows {label}");
+    let is_on = |reader: &UiDescriptionReader| {
+        matches!(shown(reader, label), Some((_, UiFieldControl::Toggle { is_on: true })))
+    };
+    if !is_on(reader) {
+        reader.press(ENTER);
+    }
+    assert!(is_on(reader), "ENTER turns {label} on");
+}
+
+/// A text typed into a field's box: the field clicked, ENTER, the text, ENTER.
+fn type_text(reader: &mut UiDescriptionReader, label: &str) {
+    assert!(reader.click(label, UiClickCount::Single), "the page shows {label}");
+    reader.press(ENTER);
+    assert!(reader.type_in_box(NEW_NAME), "ENTER opens the box of {label}");
+    reader.press(ENTER);
+}
+
+/// A field of a label changed alike on two readers of the same page; on the first Bksp gives it back, on the second a
+/// click with the secondary button: both show the same value, not the changed one.
+fn give_back_both_ways(
+    page: fn() -> UiWindow,
+    label: &str,
+    change: fn(&mut UiDescriptionReader, &str),
+) -> UiDescriptionReader {
+    let mut pressed = UiDescriptionReader::of(page());
+    let mut clicked = UiDescriptionReader::of(page());
+    for reader in [&mut pressed, &mut clicked] {
+        change(reader, label);
+    }
+    let changed = shown(&clicked, label);
+    pressed.press(Key::Backspace);
+    assert!(clicked.click_field_with_secondary(label), "the page shows {label}");
+    assert_eq!(shown(&clicked, label), shown(&pressed, label), "{label} given back as Bksp does");
+    assert_ne!(shown(&clicked, label), changed, "{label} changes back");
+    clicked
+}
+
+/// What a field of a label shows: its value's text and its control, a switch's square among them.
+fn shown(reader: &UiDescriptionReader, label: &str) -> Option<(String, UiFieldControl)> {
+    reader.field(label).map(|field| (field.value_text.clone(), field.control.clone()))
+}
+
+/// A click with the secondary button on a number's field gives its value back as Bksp does.
+#[test]
+fn a_secondary_click_on_a_number_gives_its_value_back_as_bksp_does() {
+    give_back_both_ways(on_a_track_page, track::TRANSPOSE.label(), step_up);
+}
+
+/// A click with the secondary button on a switch gives its value back as Bksp does.
+#[test]
+fn a_secondary_click_on_a_switch_gives_its_value_back_as_bksp_does() {
+    give_back_both_ways(on_a_track_page, track::MUTE.label(), turn_on);
+}
+
+/// A click with the secondary button on a text field gives its value back as Bksp does.
+#[test]
+fn a_secondary_click_on_a_text_field_gives_its_value_back_as_bksp_does() {
+    give_back_both_ways(on_set_page, MSG_DESCRIPTION_LABEL, type_text);
+}
+
+/// A click with the secondary button on a field already given back leaves it and the set as they were, no undo step
+/// made.
+#[test]
+fn a_secondary_click_on_a_field_already_given_back_changes_nothing() {
+    let label = track::TRANSPOSE.label();
+    let mut reader = give_back_both_ways(on_a_track_page, label, step_up);
+    let steps = reader.window().session.document.undo_step_count();
+    let value = shown(&reader, label);
+    assert!(reader.click_field_with_secondary(label), "the page shows {label}");
+    assert_eq!(shown(&reader, label), value);
+    assert_eq!(reader.window().session.document.undo_step_count(), steps, "no undo step");
 }
 
 /// Two lines typed into the set's Description.

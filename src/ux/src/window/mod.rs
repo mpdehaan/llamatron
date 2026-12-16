@@ -125,10 +125,12 @@ use crate::window::targets::{UiTargetId, UiTargetTable};
 const UPWARD: isize = -1;
 const DOWNWARD: isize = 1;
 
-/// What reaches a page: a key by the tracker's name for it, a click on a place, or a step of a drag on a place.
+/// What reaches a page: a key by the tracker's name for it, a click on a place, a click on a place with the secondary
+/// button, or a step of a drag on a place.
 pub enum UiPageInput {
     Key(Key),
     Click(Focus, UiClickCount),
+    SecondaryClick(Focus),
     Drag(Focus, UiDragStep),
 }
 
@@ -735,8 +737,8 @@ impl UiWindow {
     /// it opens the picker of groups, the keys going there; on the sidebar's list it moves the sidebar's cursor,
     /// showing the row's page as Up and Down there do, a double-click doing what ENTER does, and sends keys there; on the page it reaches the
     /// page, and sends keys there, as the arrows had moved the cursor to what was clicked. On a cell of a pattern's
-    /// drawing either button does what the session says a press there does; anywhere else the secondary button does
-    /// nothing.
+    /// drawing either button does what the session says a press there does; on a place of the page the secondary
+    /// button does what the page says (`press_page_with_secondary`), and anywhere else nothing.
     fn point(&mut self, press: &UiPointerPress) {
         if self.is_second_click_let_be(press) {
             return;
@@ -759,6 +761,7 @@ impl UiWindow {
             return;
         }
         if !is_main {
+            self.press_page_with_secondary(press.target);
             return;
         }
         if let Some(picker) = &self.picker {
@@ -783,6 +786,20 @@ impl UiWindow {
                 self.begin_press(UiPressOrigin::Page(place.clone()));
             }
             self.perform_on_page(&UiPageInput::Click(place, press.clicks));
+        }
+    }
+
+    /// A press of the secondary button on a target: on a place of the page, nothing open over it, the page does what
+    /// it does with such a click, the keys going there where it did anything (2550 B: on a field, what Bksp does).
+    fn press_page_with_secondary(&mut self, target: UiTargetId) {
+        if self.picker.is_some() {
+            return;
+        }
+        let Some(place) = self.page_place(target) else {
+            return;
+        };
+        if self.perform_on_page(&UiPageInput::SecondaryClick(place)) {
+            self.session.navigation.give_keys(KeyRegion::Page);
         }
     }
 

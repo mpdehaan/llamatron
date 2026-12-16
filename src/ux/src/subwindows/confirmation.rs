@@ -44,7 +44,8 @@ pub enum UiConfirmed {
 }
 
 /// A confirmation open: its title, its lines, the text of its box where it asks for one, the answer the keys' cursor is
-/// on, the area its box takes where it has several lines, and what YES answers.
+/// on, the area its box takes where it has several lines, the most characters its box takes where they are declared,
+/// and what YES answers.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UiConfirmation {
     title: String,
@@ -52,6 +53,7 @@ pub struct UiConfirmation {
     text: Option<String>,
     cursor: UiAnswer,
     area: Option<TextArea>,
+    longest: Option<usize>,
     confirmed: UiConfirmed,
 }
 
@@ -69,6 +71,7 @@ impl UiConfirmation {
             text,
             cursor: UiAnswer::Yes,
             area: None,
+            longest: None,
             confirmed: UiConfirmed::Prompt,
         }
     }
@@ -82,6 +85,11 @@ impl UiConfirmation {
     /// The confirmation, its box an area of several lines of a size, where it has one.
     pub fn in_area(self, area: Option<TextArea>) -> UiConfirmation {
         UiConfirmation { area, ..self }
+    }
+
+    /// The confirmation, its box taking at most a number of characters, where its value declares one.
+    pub fn taking_at_most(self, longest: Option<usize>) -> UiConfirmation {
+        UiConfirmation { longest, ..self }
     }
 
     /// The text of its box, empty where it has none.
@@ -102,6 +110,7 @@ impl UiConfirmation {
             target: UiTargetId(UiTargetRange::TextBox.first()),
             text,
             area: self.area,
+            longest: self.longest.and_then(|longest| u32::try_from(longest).ok()),
         });
         UiSubwindowDescription::dialog(&self.title, look, buttons)
             .asking(self.cursor.action(), text_box)
@@ -118,13 +127,22 @@ impl UiConfirmation {
         None
     }
 
-    /// Take a text typed into the box, where the target is the box's; whether it was.
+    /// Take a text typed or pasted into the box, where the target is the box's, only as many of its characters as the
+    /// box takes; whether it was the box's.
     pub fn type_into(&mut self, target: UiTargetId, text: String) -> bool {
         let is_box = target == UiTargetId(UiTargetRange::TextBox.first()) && self.text.is_some();
         if is_box {
-            self.text = Some(text);
+            self.text = Some(at_most(text, self.longest));
         }
         is_box
+    }
+}
+
+/// A text cut to at most a number of characters, where there is one.
+fn at_most(text: String, longest: Option<usize>) -> String {
+    match longest {
+        Some(longest) if text.chars().count() > longest => text.chars().take(longest).collect(),
+        _ => text,
     }
 }
 

@@ -45,7 +45,7 @@ pub static NEW_SONG: Operation =
 /// The new song's name asked, a name new to the set's songs first.
 fn new_song_box(scope: ReadScope<'_>, _: &Target) -> Result<Option<Dialog>, Refused> {
     let first_text = scope.setlist().new_name(SetSectionWords::SONGS, names::MSG_NEW_SONG_WORD);
-    Ok(Some(Dialog::text_input(MSG_NEW_SONG_PROMPT.to_string(), first_text, Check::Text)))
+    Ok(Some(Dialog::text_input(MSG_NEW_SONG_PROMPT.to_string(), first_text, Check::Name)))
 }
 
 /// A song of the name typed added and turned to; refused where the name is empty, too long or a song's already.
