@@ -315,6 +315,9 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    (Add generator's kind picker, add_listed_generator into the model first), Export (1869), Row, Entry size and Lane
    number with Reconfigure through Prompt::Field (1863, 1867), then the window describing and the page drawing a
    dialog only from the prompt kinds (1866); model-level tests of each new operation's refusals (1868).
+   1852 A (the user), right after N3: the shell command hook (development/helper/src/shell_command.rs) also refuses
+   git add, git rm and git reset outside the commit script, a heredoc, printf or echo redirected into a file,
+   python3 -c, and pgrep, each with its test.
    LANDED (run 32): b9a047b49 the proof tools are helper subcommands (record-window, compare-records; 1831 A done);
    68ec3aaee Save, Open, New and Quit are operations, an outcome carrying a request to the program (carry_out), the
    set's file described by the model's SetFile. N3 owes +545. Decisions 1840 to 1845; gaps 1846 to 1850. 1851 A
