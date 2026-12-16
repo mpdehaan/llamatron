@@ -424,6 +424,17 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    closed list beside the object it belongs to and the truly shared ones in the fundamentals; addresses and kinds
    renamed for what they hold. The coordinator writes its design (each crate's line, which files go where, the two
    names) and brings it to the user before anything moves.
+   LANDED (lane, run 62): 41a15be2b C2 items 1a, 1c and 3 (each command's action in the model's table,
+   model/src/commands/action.rs; the session's CommandDispatcher::perform doing what it holds and CommandHost, which the
+   window implements, the rest; each export kind naming its command; actions/window.rs, arrange.rs, instrument.rs,
+   lists.rs, modes.rs, sections.rs, sidebar.rs gone; src/ outside tests +269), then the duplication design's ClipPosition
+   (4f82a25d7), Transport::launch (f293a20d4), PatternPreview::play_one_clip (989287065) and BackendAnswers (bcf7e0fec),
+   +24 together. C1 to C5 so far +622 against the design's about -600 (the window's large reduction comes with C3 to
+   C5). Decisions 2420 to 2427 (Edit, Answer and NotBuilt actions; ProgramRequest for host requests; exports choose a
+   folder; ClipPosition without the row's place; Cancel is Back). Gaps: 1b (FocusAfter to Focus stays in
+   window/prompts.rs until C4); the window's CommandHost one-line adapters (run_operation, play_here, listen_here) until
+   C4 and C5; the pattern commands &NotBuilt until lane2's conversion (2247), then UiUserAction, is_built and the
+   fallback go. Left for lane: C3, then C5.
    LANDED (lane3, run 61): 13 commits, 853813912 to 68e0d89ce, the duplication design's program and test ideas (the
    design's Sweep named KnobSweep, since Sweep names the oscillators' sweep restart; held_to_next in music_theory's
    tune.rs; last_second_spectrum; chip_release; the scenario's rendered song, first clip, heard chords, player and MIDI
@@ -1074,6 +1085,23 @@ When a question waits on the user, do synth work that needs no mockup.
   947 lines and song_writing/src/writing/mod.rs with 5 independent groups) split where they hold more than one
   responsibility, from the read-only check's list (scratch/reviews/rustqual_verified.md); the per-file baseline of
   2313 holds them from growing meanwhile.
+- The mouse on the rows view's cells (the user, 2472 B; lane2 with C4): a click on a toggle cell or the accidental
+  cell the cursor is already on changes it as Space does; a double click on a cell opens its picker where it has a
+  list of values, else its entry dialog (a number without a list, a text). Once for the kind, in the session's grid
+  input.
+- The boot without the llama (the user; 2246, lane3 next): after the circuit board's self-test the backlight rises
+  straight into the window; the title screen (the llama, art/title.txt) and the splash (the letters and the scanner)
+  deleted with all that only they use (description/boot.rs's splash, drawing's title_card.rs, BootDots.ts' title,
+  the helper's title screen, their texts, tests and documents); the board and the shutdown unchanged.
+- Timing owned by the engine (2321 A, the user; for lane after C5; scratch/reviews/playback_engine_timing.md): the
+  row's tempo map (playback's RowClock repeating the engine's row_seconds_at), a scene's and the song's seconds
+  (score.rs, lengths.rs and estimates.rs, with the scene repeats counted two ways), a pattern pass's start (score.rs
+  dividing clip seconds by the repeat), the pattern editor's read head (transport.rs, the base tempo only), the
+  default tempo restated as WHOLE_NOTE_SECONDS_AT_FIRST_TEMPO, and the order of events at one instant (score.rs and
+  timeline.rs) each stated once in the engine, playback asking it. What a person sees changes, as the user chose: a
+  scene whose clips all loop shows on Arrange the length the playing clock shows; Clip restart on a looping clip, or
+  one a draw cuts short, waits for the pattern's pass; the pattern editor's lit step follows a tempo ramp. Every
+  export byte for byte. The WAV export's rounding to MIDI ticks and an empty scene's bar in exports stay.
 - The model's objects/ reorganized (2319, the user: at the queue's end, planned as proposed): Song (song/mod.rs, about
   1,000 lines, 84 functions) and Pattern (pattern/mod.rs, about 1,000 lines, 67 functions, with notes, chord tones,
   kit hits and edits) split by job, each job its own type and file in the object's folder (the song's arrangement of
