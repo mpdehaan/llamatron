@@ -1180,6 +1180,12 @@ When a question waits on the user, do synth work that needs no mockup.
   and About), the keys list's columns 5 cells further apart, and the room on each side 5 cells more than every
   dialog's 3; Help alone. And (3099) "please sort all help keys in the help menu by the description (not the key)":
   each column of the keys list sorted by its command's description, ignoring case.
+- Scale length removed entirely (the user, 3102 B; lane2): the setting, its writing on new patterns and Invert
+  melody's fallback; with no scale Invert melody is refused; older sets still load; docs/PATTERNS.md's row goes
+  (lane4).
+- The Roll's bar lines from the time signature (the user, 3141; lane2): a bar line every (bar length ÷ step size)
+  steps, the pattern's time signature else the set's, one rule for every pattern view. 3101: Step size only plays
+  the steps longer or shorter (lane2's test confirms it is heard).
 - The Munge dialog in tabs (the user, 3100 A; lane3 next): tabs in alphabetical order, Clear, Copy, Random, Reverse,
   Roll, Shape, Splice, each tab's munges sorted alphabetically: Clear (clear all except pitch, clear chords, clear
   conditions, clear every Nth step (N), crop); Copy (the four copy before/after to start/end, mirror); Random (humanize
@@ -1189,6 +1195,8 @@ When a question waits on the user, do synth work that needs no mockup.
   smooth CCs; smooth velocity); Splice (interleave (pattern), splice at cursor, splice after, splice before, split into
   new patterns (N)). Every label's "(cursor)" reads "(at cursor)", e.g. "crop (at cursor)", "splice (pattern, at
   cursor)". The groups declared once in the munge table (model/src/objects/pattern/munge_table.rs, labels.rs).
+- The modes and Arrange by Ctrl (the user, 3104 A, replacing 3093 to 3095 and 3103): Ctrl+P Patterns, Ctrl+L Scales,
+  Ctrl+M Mixers, Ctrl+D Draws, Ctrl+G Generators, Ctrl+V Grooves, Ctrl+A Arrange; the glass color Ctrl+K.
 - Keys for the top bar's buttons (the user, 3096; lane next): the set's file settings (the gear) Ctrl+F, Export
   Ctrl+X, the glass color Ctrl+G, the song wizard Ctrl+W once it is built; Ctrl only, no Command (3097 A); in the
   session's key table, the tooltips and keys list reading them.

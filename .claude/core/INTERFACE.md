@@ -25,9 +25,9 @@ kept in view; nothing is cut off or hidden, however small the window (2932 A).
 ## Keys
 
 Every key is in the one table of commands, a key doing the same job on many pages written once with its word for the
-legend. A key that works everywhere is a Ctrl or Command key, a function key, or Shift with a letter: `Shift+P`
-Patterns, `Shift+S` Scales, `Shift+M` Mixers, `Shift+D` Draws, `Shift+G` Generators, `Shift+V` Grooves and `Shift+A`
-Arrange (3095), matched by the key pressed with Shift, never by Caps Lock; never a plain letter or digit, which type. On a list of named things `N` renames, `C` copies, `Bksp` deletes, `A` adds, and
+legend. A key that works everywhere is a Ctrl or Command key or a function key, never a plain or Shift letter or
+digit, which type: `Ctrl+P` Patterns, `Ctrl+L` Scales, `Ctrl+M` Mixers, `Ctrl+D` Draws, `Ctrl+G` Generators, `Ctrl+V`
+Grooves, `Ctrl+A` Arrange, `Ctrl+K` the next glass color (3104 A). On a list of named things `N` renames, `C` copies, `Bksp` deletes, `A` adds, and
 ENTER opens or chooses. Wherever a value steps, `[`
 steps it down and `]` up, and on a row of choices they cycle. Tab shows the next tab. Space and ENTER do the same on a
 true-or-false setting. ESC closes the topmost thing, one layer at a time, and never quits. A cursor stops at every
