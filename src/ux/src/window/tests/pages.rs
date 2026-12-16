@@ -10,7 +10,8 @@ use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_session::input::key::Key;
 use llamatron_strings::labels::{
-    MSG_NO_DRAWS_CONFIGURED, MSG_OVER_SHAPE_PART, MSG_RESET_DRAWS_TAB, MSG_SHAPES_TAB,
+    MSG_MIDI_ENGINE, MSG_NO_DRAWS_CONFIGURED, MSG_OFF_ENGINE, MSG_OVER_SHAPE_PART,
+    MSG_RESET_DRAWS_TAB, MSG_SHAPES_TAB,
 };
 use llamatron_strings::marks::MSG_CONFIGURE_STEPS;
 use llamatron_strings::messages::MSG_PATTERN_FOR_CLIP_TITLE;
@@ -25,7 +26,7 @@ use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::sidebar::UiModeId;
 use crate::description::subwindow::UiSubwindowDescription;
-use crate::testing::constants::{SET_PAGE, TEST_SCENE, TEST_TRACK};
+use crate::testing::constants::{ENGINE_FIELD, INSTRUMENT_SIDE, SET_PAGE, TEST_SCENE, TEST_TRACK};
 use crate::testing::{field_place, press_on, UiDescriptionReader};
 use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::UiClickCount;
@@ -380,6 +381,24 @@ fn up_from_the_top_of_a_column_goes_to_the_field_standing_above_it_across_bands(
     reader.press(Key::Up);
     let tab = UiCursorPlace::Tab("Instrument Settings".to_string());
     assert_eq!(reader.cursor(), Some(tab), "Up from the top field reaches the row of tabs");
+}
+
+/// An instrument's Settings tab takes the same lines whether its Engine adds nothing (Off) or the most (MIDI), so that
+/// the buttons under the tab box stand still as the Engine changes.
+#[test]
+fn the_settings_tab_takes_the_same_lines_whatever_the_engine_adds() {
+    let mut reader = UiDescriptionReader::new();
+    reader.click(TEST_TRACK, UiClickCount::Double);
+    reader.click(INSTRUMENT_SIDE, UiClickCount::Single);
+    let mut lines = |engine: &str| {
+        assert!(reader.click(ENGINE_FIELD, UiClickCount::Single), "the Engine's picker opens");
+        assert!(reader.click_subwindow_row(engine), "{engine} is offered");
+        assert_eq!(reader.value(ENGINE_FIELD), Some(engine));
+        reader.details().map(|page| page.tab_box.rows)
+    };
+    let off = lines(MSG_OFF_ENGINE);
+    let midi = lines(MSG_MIDI_ENGINE);
+    assert!(off.is_some() && off == midi, "Off {off:?}, MIDI {midi:?}");
 }
 
 /// A shape's Over, on a scene's Shapes tab, offers the pattern's gate lengths up to 4 bars, then each whole bar after

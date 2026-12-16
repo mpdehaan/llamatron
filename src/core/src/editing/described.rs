@@ -456,6 +456,11 @@ impl<O, C> ObjectSetting<O, C> {
         self.visibility.is_visible(object, context)
     }
 
+    /// Whether the setting's row can show for the object as it is, wherever it stands.
+    pub fn can_show(&self, object: &O) -> bool {
+        self.visibility.can_show(object)
+    }
+
     /// The values the setting allows where the object stands: its own choices or range where the object works them
     /// out, else those its kind offers.
     pub fn allowed(&self) -> AllowedValues<O, C> {

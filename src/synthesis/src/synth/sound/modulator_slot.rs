@@ -8,6 +8,7 @@ use std::sync::OnceLock;
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::allowed::LabeledChoice;
+use llamatron_core::editing::block::TabBlock;
 use llamatron_core::editing::described::{HasLayout, HasSettings, ObjectLayout, ObjectSetting};
 use llamatron_core::editing::kinds::text::TypedTextKind;
 use llamatron_core::editing::setting::{Setting, SettingId};
@@ -33,6 +34,11 @@ pub struct ModulatorSlot {
 }
 
 impl ModulatorSlot {
+    /// The slot as a tab shows it: headed by its number, its type at its head, the chosen modulator's columns.
+    pub fn block() -> TabBlock {
+        TabBlock::new(vec![MODULATOR.id()], Vec::new()).headed(synths::MSG_LFO_LABEL)
+    }
+
     /// The words a slot's data may hold: its type's, then every modulator's settings', listed once, since a page reads
     /// its slots for every field it draws.
     fn words() -> &'static [&'static str] {

@@ -5,12 +5,16 @@
 //! a front end makes it as wide as its widest; and its lanes, each a row of its route's settings, a row under it holding
 //! the number of each MIDI CC its Source or Via reads, and the line saying what it does.
 
+use std::sync::Arc;
+
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::kind::ValueKind;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_core::editing::setting::{Setting, SettingId};
 use llamatron_midi::MAX_CC_NUMBER;
+use llamatron_model::addresses::sound_addresses::{SoundItemRef, SoundOwner};
 use llamatron_model::fields::shown_numbers::shown_number;
+use llamatron_model::objects::instrument::sound::Sound;
 use llamatron_model::objects::setlist::shown::named_in;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_strings::synths;
@@ -22,7 +26,6 @@ use llamatron_synthesis::synth::matrix::{
 };
 use llamatron_synthesis::synth::sound::list_item::SoundListItem as _;
 
-use crate::document::sound_tabs::SoundPage;
 use crate::document::Document;
 use crate::prelude::*;
 
@@ -115,11 +118,12 @@ pub struct MatrixLane {
     pub remark: String,
 }
 
-/// Every lane of a sound page's Mod Matrix, in order.
-pub fn matrix_lanes(document: &Document, page: &SoundPage) -> Vec<MatrixLane> {
-    let sound = page.sound();
+/// Every lane of the Mod Matrix of a sound and its owner, in order, where its routes stand worked out once for them all.
+pub fn matrix_lanes(document: &Document, owner: &SoundOwner, sound: &Sound) -> Vec<MatrixLane> {
+    let context = Arc::new(MatrixRoute::context(sound.synth()));
     let lane = |number: usize| {
-        let route = page.route(number);
+        let route =
+            SoundItemRef::<MatrixRoute>::from_context(owner.clone(), number, Arc::clone(&context));
         let is_shown = |setting: SettingId| {
             route.row_facts(document.scope(), setting).is_some_and(|facts| facts.is_visible)
         };

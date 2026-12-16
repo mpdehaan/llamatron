@@ -109,14 +109,14 @@ struct UiPlacedColumn {
     reserved_lines: usize,
 }
 
-/// A tab's columns as the window places them: its own columns, a boxed one in a box of its own, then its blocks.
+/// A tab's columns as the window places them: its own columns, then its blocks.
 fn placed_columns(tab: &SoundTab) -> Vec<UiPlacedColumn> {
     let own = |column: &SoundColumn| UiPlacedColumn {
         heading: column.heading.clone(),
         rows: column.fields.clone(),
         fields_above_heading: 0,
         blank_lines_above: 0,
-        frame: if column.is_boxed { UiColumnFrame::Boxed } else { UiColumnFrame::Unboxed },
+        frame: UiColumnFrame::Unboxed,
         reserved_lines: column.reserved_lines,
     };
     let mut placed: Vec<UiPlacedColumn> = tab.columns.iter().map(own).collect();
@@ -124,21 +124,25 @@ fn placed_columns(tab: &SoundTab) -> Vec<UiPlacedColumn> {
     placed
 }
 
-/// A block as every block is placed, in one box: its first column with the head's rows above its heading and the
-/// foot's rows under its own; each further column joined beside it, lowered by the head's rows where the first column
-/// has a heading, so that the headings stand in line.
+/// A block as every block is placed, in one box: its first column under the block's own heading where it has one,
+/// else with the head's rows above the column's heading, and the foot's rows under its own; each further column joined
+/// beside it, lowered by the head's rows where the first column has a heading, so that the headings stand in line.
 fn placed_block(block: &SoundBlock) -> Vec<UiPlacedColumn> {
     let first = block.columns.first();
     let further = block.columns.get(1..).unwrap_or_default();
-    let heading = first.and_then(|column| column.heading.clone());
-    let lowered = if heading.is_some() { block.head.len() } else { 0 };
+    let column_heading = first.and_then(|column| column.heading.clone());
+    let lowered = if column_heading.is_some() { block.head.len() } else { 0 };
+    let (heading, fields_above_heading) = match &block.heading {
+        Some(own) => (Some(own.clone()), 0),
+        None => (column_heading, block.head.len()),
+    };
     let mut rows = block.head.clone();
     rows.extend(first.iter().flat_map(|column| column.fields.iter().copied()));
     rows.extend(block.foot.iter().copied());
     let head = UiPlacedColumn {
         heading,
         rows,
-        fields_above_heading: block.head.len(),
+        fields_above_heading,
         blank_lines_above: 0,
         frame: UiColumnFrame::Boxed,
         reserved_lines: 0,
