@@ -1171,8 +1171,9 @@ When a question waits on the user, do synth work that needs no mockup.
   "stems", "MIDI file", "clips", "General MIDI file", "WAV file", the folder only.
 - Titled refusals and notices get an OK button (the user, 2860 B; lane).
 - A groove's cells table scrolls sideways (the user, 2710 B: "anytime something doesn't fit we have to scroll").
-- A goes back to Arrange from every page, I adds on every list (the user, 2938 A; lane after move 1; INTERFACE.md
-  changed); the docs and KEYMAP.md follow (lane4). Also 3090 A (an edit that changes nothing leaves the unsaved mark),
+- 7 goes back to Arrange from every page (the user, 3093, replacing 2938 A; lane after move 1; INTERFACE.md changed:
+  A to G never a key that works everywhere, A still adds on lists); the docs and KEYMAP.md follow (lane4). 3092 A: the
+  one undo-step function at 0.77 ms a field edit. Also 3090 A (an edit that changes nothing leaves the unsaved mark),
   3047 A (CODE.md's session line names Open's folder), 3049 A (the command line's refusal says "opening llamatron").
 - A dropdown's list shows its choices whole (the user, 3120; lane3 next): "the dropdown that lets you choose a song is
   clipping the song names VERY short ... It should show full length song names (and the combo box part may need to be
