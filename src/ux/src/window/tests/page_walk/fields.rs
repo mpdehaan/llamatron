@@ -19,7 +19,7 @@ use llamatron_model::addresses::addressed::SharedRows;
 use llamatron_model::fields::picker::FieldPicker;
 use llamatron_model::fields::shown_numbers::{numbered, whole_part};
 use llamatron_model::fields::shown_rows::shown_row;
-use llamatron_model::objects::generators::{accompaniment, arp, chords, musician};
+use llamatron_model::objects::generators::{accompaniment, chords, musician};
 use llamatron_model::pages::page_tab::PageRow;
 use llamatron_model::pages::sound_tabs::mixer_tabs;
 use llamatron_session::input::key::Key;
@@ -88,13 +88,9 @@ impl UiTakes {
 }
 
 /// The settings edited on a page of their own that is not built yet, whose ENTER says so, by their labels: an
-/// Accompaniment's Bar, an Arp's Offsets, a Chords generator's chords and a Musician's Sections.
-const NOT_BUILT: [&str; 4] = [
-    accompaniment::MSG_BAR_LABEL,
-    arp::MSG_OFFSETS_LABEL,
-    chords::MSG_LABEL,
-    musician::MSG_SECTIONS_CAPTION,
-];
+/// Accompaniment's Bar, a Chords generator's chords and a Musician's Sections.
+const NOT_BUILT: [&str; 3] =
+    [accompaniment::MSG_BAR_LABEL, chords::MSG_LABEL, musician::MSG_SECTIONS_CAPTION];
 
 /// A setting's field on the tab: where it is, and what it changes.
 #[derive(Clone)]

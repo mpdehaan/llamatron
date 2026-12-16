@@ -38,6 +38,9 @@ pub const MSG_ORDER_LABEL: &str = "Order";
 pub const MSG_OCTAVE_RANGE_LABEL: &str = "Octave range";
 pub const MSG_OCTAVE_JUMP_LABEL: &str = "Octave jump";
 pub const MSG_OFFSETS_LABEL: &str = "Offsets";
+pub const MSG_OFFSET_ROW_NAME: &str = "Offset";
+pub const MSG_STEPS_START_AGAIN_WITH_EACH_CHORD_AND_A_BLANK_STEP_IS_SILENT_NOTE: &str =
+    "steps start again with each chord, and a blank step is silent";
 pub const MSG_AFTER_CHORD_NAME: &str = "after chord";
 pub const MSG_AFTER_EACH_NOTE_NAME: &str = "after each note";
 

@@ -2,11 +2,11 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A page a setting is edited on of its own, as every front end holds it while it is open: the step its cursor is on
-//! along the row it edits, what a key or a click does there, and each edit made as one undo step.
+//! along the row it edits, what a key or a press of the pointer does there, and each edit made as one undo step.
 
 use llamatron_core::editing::refused::Refused;
 use llamatron_document::Document;
-use llamatron_model::pages::own_editors::{EditedRow, EditedSetting, StepRowEdit, SwitchRow};
+use llamatron_model::pages::own_editors::{EditedSetting, HeldSteps, OwnEditor, StepRowEdit};
 
 use crate::input::key::Key;
 use crate::navigation::grid::{CellClick, Grid, GridMove, GridPlace, PointerPress};
@@ -14,7 +14,8 @@ use crate::pattern_page::grids::{row_act, row_click_act};
 use crate::pattern_page::rows::edits::{RowAct, RowKind};
 use crate::set_session::SetSession;
 
-/// Whether an editor's row is a drum's, whose keys put its notes: never, so that its keys are a switch row's.
+/// Whether an editor's row is a drum's, whose keys put its notes: never, so that its keys are a switch row's or a
+/// number row's.
 const IS_DRUM: bool = false;
 
 /// A setting's own editor as it stands: the set, the setting edited, and the step its cursor is on.
@@ -25,27 +26,64 @@ pub struct EditorPage<'a> {
     pub step: usize,
 }
 
-/// A row of switches with its cursor on a step, a line of cells taking the keys and clicks a pattern's switch row
-/// takes.
-struct SwitchCells<'a> {
-    row: &'a SwitchRow,
-    switches: Vec<bool>,
+/// What a key does on an editor's step: the edit, and the digits typed on the step so far where it types one.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EditorAct {
+    pub edit: StepRowEdit,
+    pub typed: Option<String>,
+}
+
+/// An editor's row with its cursor on a step, a line of cells taking the keys and clicks a pattern's row of its kind
+/// takes: a switch row's, or a number row's with Space and ENTER switching a step between blank and none.
+struct EditorCells<'a> {
+    editor: &'a OwnEditor,
+    held: HeldSteps,
     step: usize,
 }
 
-impl SwitchCells<'_> {
-    /// A key or a click's act on a switch row made on the cursor's step: a flip.
-    fn edit_of(&self, act: Option<RowAct>) -> Option<StepRowEdit> {
-        (act? == RowAct::Toggle).then_some(StepRowEdit::Flip(self.step))
+impl EditorCells<'_> {
+    /// The step under the cursor, held to the row.
+    fn cursor(&self) -> usize {
+        self.place().step
+    }
+
+    /// What a key's act on the row makes on the cursor's step, with the digits typed so far.
+    fn edit_of(&self, act: Option<RowAct>, key: Key, typed: &str) -> Option<EditorAct> {
+        let step = self.cursor();
+        let plain = |edit: StepRowEdit| Some(EditorAct { edit, typed: None });
+        match (&self.held, act) {
+            (HeldSteps::Switches(_), Some(RowAct::Toggle)) => plain(StepRowEdit::Flip(step)),
+            (HeldSteps::Numbers(_), _) if matches!(key, Key::Space | Key::Enter) => {
+                plain(StepRowEdit::Flip(step))
+            }
+            (HeldSteps::Numbers(_), Some(RowAct::Less)) => plain(StepRowEdit::Step(step, -1)),
+            (HeldSteps::Numbers(_), Some(RowAct::More)) => plain(StepRowEdit::Step(step, 1)),
+            (HeldSteps::Numbers(_), Some(RowAct::Clear)) => plain(StepRowEdit::Set(step, None)),
+            (HeldSteps::Numbers(numbers), Some(RowAct::Digit)) => {
+                let digit = key.character()?;
+                let (text, number) = self.editor.typed(*numbers.get(step)?, typed, digit)?;
+                let edit = StepRowEdit::Set(step, Some(number));
+                Some(EditorAct { edit, typed: Some(text) })
+            }
+            _ => None,
+        }
+    }
+
+    /// The kind of a pattern's row whose keys the editor's row takes.
+    fn kind(&self) -> RowKind {
+        match self.held {
+            HeldSteps::Switches(_) => RowKind::Toggle,
+            HeldSteps::Numbers(_) => RowKind::Number,
+        }
     }
 }
 
-impl Grid for SwitchCells<'_> {
+impl Grid for EditorCells<'_> {
     type Cursor = usize;
-    type Act = StepRowEdit;
+    type Act = EditorAct;
 
     fn step_count(&self) -> usize {
-        self.switches.len()
+        self.held.count()
     }
 
     fn line_count(&self) -> usize {
@@ -60,14 +98,15 @@ impl Grid for SwitchCells<'_> {
         place.step
     }
 
-    /// Space and ENTER flip the step's switch, as on a pattern's switch row.
-    fn act(&self, key: Key, _typed: &str) -> Option<StepRowEdit> {
-        self.edit_of(row_act(RowKind::Toggle, IS_DRUM, key))
+    /// Space and ENTER flip a switch, or switch a number between blank and none; `[` and `]` step a number, a digit
+    /// types it and `Bksp` blanks it.
+    fn act(&self, key: Key, typed: &str) -> Option<EditorAct> {
+        self.edit_of(row_act(self.kind(), IS_DRUM, key), key, typed)
     }
 
-    /// A click on the step the cursor stands on flips it, as on a pattern's switch row.
-    fn click(&self, click: CellClick) -> Option<StepRowEdit> {
-        self.edit_of(row_click_act(RowKind::Toggle, IS_DRUM, click))
+    /// A click on the step the cursor stands on flips a switch, as on a pattern's switch row.
+    fn click(&self, click: CellClick) -> Option<EditorAct> {
+        self.edit_of(row_click_act(self.kind(), IS_DRUM, click), Key::Escape, "")
     }
 }
 
@@ -77,24 +116,22 @@ pub struct EditorPress {
     pub edit: Option<StepRowEdit>,
 }
 
-impl<'a> EditorPage<'a> {
-    /// The row of switches the page edits, with the switches the setting holds; none where the set holds no such
-    /// setting.
-    fn cells(&self) -> Option<SwitchCells<'a>> {
+impl EditorPage<'_> {
+    /// The row the page edits, with the steps the setting holds; none where the set holds no such setting.
+    fn cells(&self) -> Option<EditorCells<'static>> {
         let editor = self.edited.editor()?;
         let held = editor.held(&self.edited.rows, self.document.scope())?;
-        let EditedRow::Switches(row) = &editor.row;
-        Some(SwitchCells { row, switches: row.switches(held.as_ref()), step: self.step })
+        Some(EditorCells { editor, held, step: self.step })
     }
 
-    /// The row's switches, each on or off; none where the set holds no such setting.
-    pub fn switches(&self) -> Option<Vec<bool>> {
-        Some(self.cells()?.switches)
+    /// The row's steps as the setting holds them; none where the set holds no such setting.
+    pub fn held(&self) -> Option<HeldSteps> {
+        Some(self.cells()?.held)
     }
 
     /// The step the cursor is on, held to the row.
     pub fn cursor_step(&self) -> usize {
-        self.cells().map_or(0, |cells| cells.place().step)
+        self.cells().map_or(0, |cells| cells.cursor())
     }
 
     /// The step the cursor moves to; none where it stands at the row's edge that way.
@@ -102,25 +139,46 @@ impl<'a> EditorPage<'a> {
         self.cells()?.moved(way)
     }
 
-    /// What a key does on the cursor's step; none for a key the step takes nothing from.
-    pub fn act(&self, key: Key) -> Option<StepRowEdit> {
-        self.cells()?.act(key, "")
+    /// What a key does on the cursor's step, with the digits typed on it so far; none for a key the step takes nothing
+    /// from.
+    pub fn act(&self, key: Key, typed: &str) -> Option<EditorAct> {
+        self.cells()?.act(key, typed)
     }
 
-    /// A press of the pointer on a step: the cursor put there, and what the press does there, by whether the cursor
-    /// already stood on it.
-    pub fn press(&self, step: usize, press: PointerPress) -> EditorPress {
+    /// A press of the pointer on a step: the cursor put there, and what the press does there. On a gauge's level, a
+    /// click sets the step's number to the level (2572 A); elsewhere, what it does depends on whether the cursor
+    /// already stood on the step, the secondary button doing what `Bksp` does.
+    pub fn press(&self, step: usize, level: Option<i64>, press: PointerPress) -> EditorPress {
         let is_on_cursor = step == self.cursor_step();
         let pressed = EditorPage { step, ..*self };
-        let edit = pressed.cells().and_then(|cells| cells.press(press, is_on_cursor));
+        let set_at = level.filter(|_| press != PointerPress::SecondaryClick);
+        let edit = match set_at {
+            Some(level) => pressed.level_edit(level),
+            None => pressed
+                .cells()
+                .and_then(|cells| cells.press(press, is_on_cursor))
+                .map(|act| act.edit),
+        };
         EditorPress { step, edit }
+    }
+
+    /// A drag along a gauge on the cursor's step: its number set to the level the pointer stands at.
+    pub fn drag_to(&self, level: i64) -> Option<StepRowEdit> {
+        self.level_edit(level)
+    }
+
+    /// The cursor's step's number set to a level of its gauge; none on a row of switches.
+    fn level_edit(&self, level: i64) -> Option<StepRowEdit> {
+        let cells = self.cells()?;
+        let HeldSteps::Numbers(_) = cells.held else { return None };
+        Some(StepRowEdit::Set(cells.cursor(), Some(level)))
     }
 
     /// Insert step and Remove step on the cursor's step, where the row's count lets them; none where it does not.
     pub fn step_edit(&self, edit: fn(usize) -> StepRowEdit) -> Option<StepRowEdit> {
         let cells = self.cells()?;
-        let made = edit(cells.place().step);
-        cells.row.allows(cells.step_count(), made).then_some(made)
+        let made = edit(cells.cursor());
+        cells.editor.counts.allows(cells.step_count(), made).then_some(made)
     }
 }
 

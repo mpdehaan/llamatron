@@ -33,7 +33,7 @@ use crate::keys::key_names::{NAMED_KEYS, SPACE_BAR};
 use crate::testing::constants::TEST_SET;
 use crate::window::engine_request::UiEngineRequest;
 use crate::window::input::{
-    UiChosenAction, UiClickCount, UiDragPhase, UiDragStep, UiKeyStroke, UiModifiers,
+    UiChosenAction, UiClickCount, UiDragPhase, UiDragStep, UiGridCell, UiKeyStroke, UiModifiers,
     UiPointerButton, UiPointerPress, UiTextEntry, UiUserInput,
 };
 use crate::window::targets::{UiTargetId, UiTargetTable};
@@ -204,6 +204,37 @@ impl UiDescriptionReader {
                 over: None,
                 modifiers,
                 cell: None,
+            }));
+        }
+        true
+    }
+
+    /// Press on a character of the page's drawing and drag through more of them, let go on the last; false where the
+    /// page has no drawing.
+    pub fn drag_in_drawing(&mut self, from: UiGridCell, through: &[UiGridCell]) -> bool {
+        let Some(target) = self.details().and_then(|page| page.grid.as_ref()?.target) else {
+            return false;
+        };
+        let (button, clicks) = (UiPointerButton::Main, UiClickCount::Single);
+        self.send(UiUserInput::Pointer(UiPointerPress {
+            target,
+            button,
+            clicks,
+            cell: Some(from),
+        }));
+        let mut steps = vec![(UiDragPhase::Start, from)];
+        steps.extend(through.iter().map(|cell| (UiDragPhase::Move, *cell)));
+        steps.push((UiDragPhase::End, *through.last().unwrap_or(&from)));
+        for (phase, cell) in steps {
+            let modifiers = UiModifiers::default();
+            let (fraction, over, cell) = (0.0, Some(target), Some(cell));
+            self.send(UiUserInput::Drag(UiDragStep {
+                target,
+                phase,
+                fraction,
+                over,
+                modifiers,
+                cell,
             }));
         }
         true

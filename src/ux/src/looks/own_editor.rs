@@ -2,11 +2,11 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A page a setting is edited on of its own: under the stripe of the page its field stands on, the row it edits drawn
-//! as every front end draws it, the cursor in it; and the step drawn under the pointer.
+//! as every front end draws it, the cursor in it; and the step and the gauge's level drawn under the pointer.
 
 use llamatron_document::Document;
-use llamatron_drawing::switch_row::SwitchRowDrawing;
-use llamatron_model::pages::own_editors::{EditedRow, EditedSetting};
+use llamatron_drawing::step_row::StepRowDrawing;
+use llamatron_model::pages::own_editors::EditedSetting;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_session::own_editor::EditorPage;
 
@@ -37,24 +37,32 @@ pub fn describe_own_editor(
     Some(described)
 }
 
-/// The step of an editor's row drawn at a character of a target; none off the row's cells or off its drawing.
+/// The step of an editor's row drawn at a character of a target, and the level of its gauge there; none off the row's
+/// cells or off its drawing.
 pub(crate) fn step_on_cell(
     page: &EditorPage<'_>,
     target: UiTargetId,
     cell: UiGridCell,
-) -> Option<usize> {
-    let at = (cell.line as usize, cell.column as usize);
-    with_drawing(page, |drawing| drawing.step_on_cell(at.0, at.1))
-        .flatten()
-        .filter(|_| target == DRAWING)
+) -> Option<(usize, Option<i64>)> {
+    let (line, column) = (cell.line as usize, cell.column as usize);
+    let found = with_drawing(page, |drawing| {
+        Some((drawing.step_on_cell(line, column)?, drawing.level_on_line(line)))
+    });
+    found.flatten().filter(|_| target == DRAWING)
+}
+
+/// The level of an editor's gauge a drag stands at on a character, held to the gauge's top and bottom; none on a row
+/// of switches.
+pub(crate) fn level_toward(page: &EditorPage<'_>, cell: UiGridCell) -> Option<i64> {
+    with_drawing(page, |drawing| drawing.level_toward(cell.line as usize)).flatten()
 }
 
 /// What a reading of the editor's drawing gives, its cursor on the page's; none where the set holds no such setting.
 fn with_drawing<T>(
     page: &EditorPage<'_>,
-    read: impl FnOnce(&SwitchRowDrawing<'_>) -> T,
+    read: impl FnOnce(&StepRowDrawing<'_>) -> T,
 ) -> Option<T> {
-    let EditedRow::Switches(row) = &page.edited.editor()?.row;
-    let switches = page.switches()?;
-    Some(read(&SwitchRowDrawing { row, switches: &switches, step: page.cursor_step() }))
+    let editor = page.edited.editor()?;
+    let held = page.held()?;
+    Some(read(&StepRowDrawing { editor, held: &held, step: page.cursor_step() }))
 }

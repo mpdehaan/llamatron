@@ -13,6 +13,7 @@
 use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::word::ClosedSet as _;
+use llamatron_document::GestureStart;
 use llamatron_model::addresses::addressed::{SettingRows as _, SharedRows};
 use llamatron_model::addresses::listed_item::MOVE;
 use llamatron_model::addresses::{ClipRef, SceneRef, SongRef, TrackRef};
@@ -42,13 +43,14 @@ pub struct UiPress {
     has_moved: bool,
 }
 
-/// What a press was on: a place of the page, a row of the sidebar's list by its mode and name, or a note of the piano
-/// roll.
+/// What a press was on: a place of the page, a row of the sidebar's list by its mode and name, a note of the piano
+/// roll, or a step of a setting's own editor, by where the press's undo step began.
 #[derive(Clone, Debug, PartialEq)]
 pub enum UiPressOrigin {
     Page(Focus),
     Sidebar { place: Focus, mode: SidebarMode, name: String },
     RollNote(Box<UiRollPress>),
+    EditorStep(GestureStart),
 }
 
 impl UiPressOrigin {
@@ -62,7 +64,7 @@ impl UiPressOrigin {
             UiPressOrigin::Sidebar { mode, .. } => {
                 matches!(mode, SidebarMode::Patterns | SidebarMode::Grooves | SidebarMode::Scales)
             }
-            UiPressOrigin::RollNote(_) => false,
+            UiPressOrigin::RollNote(_) | UiPressOrigin::EditorStep(_) => false,
         }
     }
 }
@@ -120,11 +122,16 @@ impl UiWindow {
         if matches!(step.phase, UiDragPhase::End | UiDragPhase::Cancel) {
             self.press = None;
         }
-        if let UiPressOrigin::RollNote(press) = &origin {
-            if has_moved && step.phase != UiDragPhase::Cancel {
-                self.drag_roll_note(press, step);
+        let is_dragged = has_moved && step.phase != UiDragPhase::Cancel;
+        match &origin {
+            UiPressOrigin::RollNote(press) if is_dragged => {
+                return self.drag_roll_note(press, step)
             }
-            return;
+            UiPressOrigin::EditorStep(gesture) if is_dragged => {
+                return self.drag_on_own_editor(*gesture, step)
+            }
+            UiPressOrigin::RollNote(_) | UiPressOrigin::EditorStep(_) => return,
+            _ => {}
         }
         match (step.phase, has_moved, is_carried) {
             (UiDragPhase::Cancel, ..) => {}
@@ -187,7 +194,7 @@ impl UiWindow {
                 }
             }
             UiPressOrigin::Sidebar { mode, name, .. } => self.drop_item(*mode, name, &landing),
-            UiPressOrigin::RollNote(_) => {}
+            UiPressOrigin::RollNote(_) | UiPressOrigin::EditorStep(_) => {}
         }
     }
 

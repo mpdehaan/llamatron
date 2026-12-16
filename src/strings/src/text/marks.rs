@@ -86,6 +86,7 @@ pub const MSG_TOGGLE_ON: &str = "▣";
 pub const MSG_GAUGE_BAR: &str = "███";
 pub const MSG_GAUGE_HALF_BAR: &str = "▄▄▄";
 pub const MSG_OVER_THE_TOP_MARK: &str = "▲";
+pub const MSG_UNDER_THE_BOTTOM_MARK: &str = "▼";
 pub const MSG_CC_LANE_OFF: &str = "off";
 pub const MSG_CC_LANE_VARIES: &str = "?";
 pub const MSG_TOGGLE_OFF: &str = " ";
