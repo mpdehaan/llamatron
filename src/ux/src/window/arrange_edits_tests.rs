@@ -426,11 +426,15 @@ fn m_mutes_and_s_solos_one_track_at_a_time_each_an_undo_step() {
     let place = cell(&window, 0, tracks[1]);
     put(&mut window, place);
     press(&mut window, &[SOLO_KEY]);
+    let is_soloed = |window: &UiWindow, id: TrackId| {
+        let song = window.session.document.song();
+        song.track(id).is_some_and(|found| found.get(&track::SOLO))
+    };
     let soloed: Vec<TrackId> =
-        tracks.iter().copied().filter(|track| window.session.document.is_soloed(*track)).collect();
+        tracks.iter().copied().filter(|track| is_soloed(&window, *track)).collect();
     assert_eq!(soloed, [tracks[1]]);
     press(&mut window, &[SOLO_KEY]);
-    assert!(tracks.iter().all(|track| !window.session.document.is_soloed(*track)));
+    assert!(tracks.iter().all(|track| !is_soloed(&window, *track)));
 }
 
 #[test]

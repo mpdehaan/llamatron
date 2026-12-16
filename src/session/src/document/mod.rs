@@ -3,9 +3,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The set being edited, with its file, its current song and its history.
 
-mod adding;
-pub mod arrangement;
-pub mod clip_slots;
 pub mod history;
 pub mod lists;
 pub mod matrix_columns;
@@ -235,11 +232,6 @@ impl Document {
         change(&mut self.setlist);
         self.dirty = true;
         self.revision = next_revision();
-    }
-
-    /// Changes the set where the change can be made, and marks it changed only then; whether it was made.
-    pub fn change_set_where(&mut self, change: impl FnOnce(&mut Setlist) -> bool) -> bool {
-        self.change_set_in(|edited| if change(edited.setlist) { Ok(()) } else { Err(()) }).is_ok()
     }
 
     /// The set as an address reads it, on the current song.

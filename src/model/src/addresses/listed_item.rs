@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The one Rename, Delete and Move of an item a list shows, which is an item of one of the set's sections by its name,
-//! or a track or a scene of the song by its id, with Rename and Delete as operations: the box asking the new name, the
-//! question before a deletion or why it is refused, and where the focus goes after.
+//! The one Rename, Copy, Delete and Move of an item a list shows, which is an item of one of the set's sections by its
+//! name, or a track or a scene of the song by its id, each an operation: the box asking the new name, the question
+//! before a deletion or why it is refused, and where the focus goes after.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::described::HasSettings as _;
@@ -18,7 +18,7 @@ use crate::addresses::addressed::SettingRows as _;
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::SceneRef;
 use crate::commands::operation::{Change, Operation, Request, Target};
-use crate::commands::outcome::{FocusAfter, Outcome, Renamed};
+use crate::commands::outcome::{FocusAfter, Outcome, Renamed, Status};
 use crate::commands::prompt::{Answer, Check, Question, TextBox};
 use crate::file::constants::file_format::SetSectionWords;
 use crate::objects::generators::registry::section_label;
@@ -137,9 +137,19 @@ impl ListedItem {
         }
     }
 
+    /// The header of Arrange a track or a scene stands at, where the cursor goes after an edit of it; none for an item
+    /// of a section.
+    fn header(&self) -> Option<FocusAfter> {
+        match self {
+            ListedItem::Track(id) => Some(FocusAfter::Track(*id)),
+            ListedItem::Scene(id) => Some(FocusAfter::Scene(*id)),
+            ListedItem::Named { .. } => None,
+        }
+    }
+
     /// Whether the item moves onto another, as one dragged onto another's header takes its place: a scene onto another
     /// scene, a track onto another track.
-    pub fn moves_onto(&self, onto: &ListedItem) -> bool {
+    fn moves_onto(&self, onto: &ListedItem) -> bool {
         let is_same_kind = matches!(
             (self, onto),
             (ListedItem::Scene(_), ListedItem::Scene(_))
@@ -150,7 +160,7 @@ impl ListedItem {
 
     /// Moves a scene or a track to the place of another of its kind; refused, nothing moved, for a track among tracks
     /// of the other kind.
-    pub fn move_onto(&self, scope: &mut EditScope<'_>, onto: &ListedItem) -> Result<(), Refused> {
+    fn move_onto(&self, scope: &mut EditScope<'_>, onto: &ListedItem) -> Result<(), Refused> {
         let Some(song) = scope.song() else { return Ok(()) };
         match (self, onto) {
             (ListedItem::Scene(from), ListedItem::Scene(to)) => {
@@ -175,6 +185,14 @@ pub static RENAME: Operation =
 /// saying why; the cursor then on the header now at a track's or a scene's place.
 pub static DELETE: Operation =
     Operation::asks_yes_no(ActionTitle::DELETE, delete_question, Change::Edit(apply_delete));
+
+/// Copy (C on a list): the item of a section copied under a name made from its own, the status saying the copy's name
+/// and the cursor on its row.
+pub static COPY: Operation = Operation::immediate(ActionTitle::COPY, Change::Edit(apply_copy));
+
+/// A scene or a track dragged onto another of its kind takes its place, the cursor then on its header; nothing for an
+/// item dragged onto itself or one of the other kind.
+pub static MOVE: Operation = Operation::on_cell(apply_move);
 
 /// The most uses a question or a refusal about a deletion lists before saying how many more there are.
 const MAX_LISTED_USES: usize = 5;
@@ -250,14 +268,42 @@ fn apply_rename(
         return Ok(Outcome::default());
     }
     item.rename(scope, new)?;
-    Ok(match item {
-        ListedItem::Track(id) => Outcome::at(FocusAfter::Track(*id)),
-        ListedItem::Scene(id) => Outcome::at(FocusAfter::Scene(*id)),
-        ListedItem::Named { section, name } => Outcome {
+    Ok(match (item, item.header()) {
+        (ListedItem::Named { section, name }, _) => Outcome {
             renamed: Some(Renamed { section, old: name.clone(), new: new.to_string() }),
             ..Outcome::at(FocusAfter::SidebarRow(new.to_string()))
         },
+        (_, header) => header.map_or_else(Outcome::default, Outcome::at),
     })
+}
+
+/// The item of a section copied under a name made from its own, the cursor on the copy's row; refused where the set
+/// refuses the copy.
+fn apply_copy(
+    scope: &mut EditScope<'_>,
+    request: &Request,
+    _: &mut MersenneTwister,
+) -> Result<Outcome, Refused> {
+    let Some((ListedItem::Named { section, name }, _)) = listed(request) else {
+        return Ok(Outcome::default());
+    };
+    let new = scope.setlist.copy_listed(section, name)?;
+    let said = named(messages::MSG_COPIED_TO, &[(fill::NAME, new.as_str().into())]);
+    Ok(Outcome { status: Some(Status::Told(said)), ..Outcome::at(FocusAfter::SidebarRow(new)) })
+}
+
+/// The dragged scene or track moved to the place of the one it was dropped on, the cursor on its header.
+fn apply_move(
+    scope: &mut EditScope<'_>,
+    request: &Request,
+    _: &mut MersenneTwister,
+) -> Result<Outcome, Refused> {
+    let Target::Moving { item, onto } = &request.target else { return Ok(Outcome::default()) };
+    if !item.moves_onto(onto) {
+        return Ok(Outcome::default());
+    }
+    item.move_onto(scope, onto)?;
+    Ok(item.header().map_or_else(Outcome::default, Outcome::at))
 }
 
 /// Asked first, saying what else goes, of an item a list shows or what Arrange's cursor is on; refused where the set

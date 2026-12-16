@@ -5,6 +5,7 @@
 //! `track.set(&ACCENT, value)`), which checks a value and refuses a bad one with its text; and its instrument.
 
 pub mod settings;
+pub mod solo;
 #[cfg(test)]
 mod tests;
 

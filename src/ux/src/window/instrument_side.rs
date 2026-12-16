@@ -4,10 +4,10 @@
 //! What a track's Instrument side changes beyond its settings: a kit's voice renamed, and Reset part putting back the
 //! part of the sound under the cursor as its type starts, after asking.
 
-use llamatron_core::editing::refused::Refused;
-use llamatron_model::addresses::sound_addresses::{voice_name, SoundOwner};
+use llamatron_model::addresses::sound_addresses::{voice_name, SoundOwner, RENAME_VOICE};
 use llamatron_model::addresses::sound_resets::{ResetTarget, SoundReset, RESET_PART};
 use llamatron_model::commands::operation::{Request, Target};
+use llamatron_model::commands::prompt::Answer;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_session::document::sound_tabs::SoundPage;
 
@@ -28,17 +28,14 @@ impl UiWindow {
 
     /// Rename a voice of the kit of the track whose page is shown, by its number from 1, as typed, or give it back its
     /// slot's name where nothing is typed; the cursor on its name follows it.
-    pub(crate) fn rename_voice(&mut self, number: usize, typed: &str) -> Result<(), Refused> {
-        let Some(key) = self.shown_instrument() else {
-            return Ok(());
-        };
-        let owner = SoundOwner::Instrument(key);
-        let document = &mut self.session.document;
-        document
-            .change_set_in(|edited| owner.rename_voice_in(edited, number, typed))
-            .map_err(Refused::said)?;
-        self.follow_voice_name(number);
-        Ok(())
+    pub(crate) fn rename_voice(&mut self, number: usize, typed: &str) {
+        if let Some(key) = self.shown_instrument() {
+            let request = Request {
+                target: Target::Voice { owner: SoundOwner::Instrument(key), number },
+                answers: vec![Answer::Text(typed.to_string())],
+            };
+            self.run_operation(&RENAME_VOICE, request);
+        }
     }
 
     /// Put the cursor on a voice's name as the kit now calls it, where the cursor is on a field.

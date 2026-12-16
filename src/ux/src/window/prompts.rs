@@ -25,6 +25,7 @@ use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
 use crate::window::field_edit::typed_prompt;
 use crate::window::page_address::UiPageAddress;
 use crate::window::picker::{UiPicker, UiPickerSubject};
+use crate::window::targets::UiTargetTable;
 use crate::window::UiWindow;
 
 impl UiWindow {
@@ -175,7 +176,8 @@ impl UiWindow {
     /// The cursor put where an operation's outcome puts it: on a step or the rows' top of the pattern shown, a header
     /// or the song's own cell on Arrange, a row of the sidebar's list, a new item's row with its page open, the patterns
     /// of a group, Arrange of the song turned to, a new pattern's page, a row of the page's list, or the name of a kit's
-    /// voice.
+    /// voice. A cursor goes to a place of the page or a row of the sidebar only where the page or the sidebar shows it,
+    /// so that an item renamed on its own page leaves the cursor where it is.
     fn focus(&mut self, focus_after: FocusAfter) {
         let page_cursor = match focus_after {
             FocusAfter::Step(step) => return self.trail.top_mut().pattern.go_to_step(step),
@@ -184,7 +186,10 @@ impl UiWindow {
             FocusAfter::Track(track) => UiCursorPlace::TrackHeader(track),
             FocusAfter::Song => UiCursorPlace::Corner,
             FocusAfter::SidebarRow(name) => {
-                self.sidebar.cursor = Some(UiCursorPlace::Row(name));
+                let row = UiCursorPlace::Row(name);
+                if UiTargetTable::of(self.sidebar().list.places()).target(&row).is_some() {
+                    self.sidebar.cursor = Some(row);
+                }
                 return;
             }
             FocusAfter::NewRow(name) => return self.open_new_row(&name),
@@ -199,7 +204,9 @@ impl UiWindow {
             FocusAfter::PageRow(name) => UiCursorPlace::Row(name),
             FocusAfter::Voice(number) => return self.follow_voice_name(number),
         };
-        self.trail.top_mut().cursor = Some(page_cursor);
+        if UiTargetTable::of(self.describe_page().places()).target(&page_cursor).is_some() {
+            self.trail.top_mut().cursor = Some(page_cursor);
+        }
     }
 
     /// Show a refusal, wherever it comes from: in a dialog under its title where it has one, else lit in the status.

@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The patterns a clip on Arrange plays: a clip of a pattern, or of a new blank one, put in an empty cell, and a pattern
-//! added to a clip's list, with the operations that ask for each.
+//! The patterns a clip on Arrange plays: a clip of a pattern, or of a new blank one, put in an empty cell, a pattern
+//! dragged onto a cell, and a pattern added to or taken out of a clip's list, with the operations that ask for each.
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
@@ -12,7 +12,8 @@ use llamatron_strings::text::labels::{
     MSG_ADD_PATTERN_TITLE, MSG_EXISTING_PATTERN_CHOICE, MSG_NEW_PATTERN_SOURCE_CHOICE,
 };
 use llamatron_strings::text::messages::{
-    MSG_NEW_PATTERN_CHOICE, MSG_NEW_PATTERN_PROMPT, MSG_PATTERN_FOR_CLIP_TITLE,
+    MSG_NEW_PATTERN_CHOICE, MSG_NEW_PATTERN_PROMPT, MSG_PASTE_CLIP_AMONG_ITS_KIND,
+    MSG_PATTERN_FOR_CLIP_TITLE,
 };
 use llamatron_strings::text::window::ActionTitle;
 
@@ -52,6 +53,14 @@ pub static BLANK_CLIP: Operation =
 pub static ADD_TO_CLIP: Operation =
     Operation::asks_each(ActionTitle::ADD_PATTERN, added_pattern_prompt, Change::Edit(add_to_clip));
 
+/// A pattern dragged onto a cell, the pattern given as the answer: a clip playing it where the cell is empty, else the
+/// cell's clip plays it alone; refused onto a track of the other kind.
+pub static DROP_PATTERN: Operation = Operation::on_cell(drop_pattern);
+
+/// `Bksp` on a row of a clip's Patterns: the pattern of the row taken out of the clip's list; refused for its last
+/// pattern, since a clip must play something.
+pub static REMOVE_CLIP_PATTERN: Operation = Operation::on_cell(remove_clip_pattern);
+
 /// The cell a request acts on: its scene and its track.
 fn cell(target: &Target) -> Option<(SceneId, TrackId)> {
     match target {
@@ -84,7 +93,7 @@ fn clip_patterns(scope: ReadScope<'_>, index: usize, track: TrackId) -> Vec<Stri
 
 /// Puts a clip in a cell, by its scene's place, in place of the one there, or after the scene's others where there is
 /// none; refused, nothing changed, where the clip names something the set does not hold.
-pub fn put_clip(
+fn put_clip(
     scope: &mut EditScope<'_>,
     index: usize,
     track: TrackId,
@@ -99,25 +108,53 @@ pub fn put_clip(
     Ok(())
 }
 
-/// Takes a pattern, by its place, out of the list of the clip of a cell, by its scene's place; refused for its last
-/// pattern, since a clip must play something.
-pub fn remove_clip_pattern(
+/// The pattern of a row of the clip's list taken out of it; refused for its last pattern.
+fn remove_clip_pattern(
     scope: &mut EditScope<'_>,
-    index: usize,
-    track: TrackId,
-    position: usize,
-) -> Result<(), Refused> {
-    let Some(read) = scope.read_scope() else { return Ok(()) };
+    request: &Request,
+    _: &mut MersenneTwister,
+) -> Result<Outcome, Refused> {
+    let Target::Row { list, row } = &request.target else { return Ok(Outcome::default()) };
+    let Some((index, track)) = placed_cell(scope, list) else { return Ok(Outcome::default()) };
+    let Some(read) = scope.read_scope() else { return Ok(Outcome::default()) };
     let mut names = clip_patterns(read, index, track);
     if names.len() <= 1 {
         return Err(Refused::said(errors::ERR_CLIP_NEEDS_A_PATTERN.to_string()));
     }
-    names.remove(position);
-    write_clip_patterns(scope, index, track, names)
+    if *row < names.len() {
+        names.remove(*row);
+    }
+    write_clip_patterns(scope, index, track, names)?;
+    Ok(Outcome::default())
+}
+
+/// The pattern answered put on the cell: a clip of it in an empty cell, else the cell's clip playing it alone; refused
+/// onto a track of the other kind, or where the set holds no such pattern.
+fn drop_pattern(
+    scope: &mut EditScope<'_>,
+    request: &Request,
+    _: &mut MersenneTwister,
+) -> Result<Outcome, Refused> {
+    let (Some((index, track)), Some(Answer::Name(pattern))) =
+        (placed_cell(scope, &request.target), request.answers.first())
+    else {
+        return Ok(Outcome::default());
+    };
+    let Some(read) = scope.read_scope() else { return Ok(Outcome::default()) };
+    let clip = ClipSlot::playing(pattern)?;
+    if !read.song().suits_track(read.setlist(), &clip, track) {
+        return Err(Refused::said(MSG_PASTE_CLIP_AMONG_ITS_KIND.to_string()));
+    }
+    if clip_patterns(read, index, track).is_empty() {
+        put_clip(scope, index, track, clip)?;
+    } else {
+        write_clip_patterns(scope, index, track, vec![pattern.clone()])?;
+    }
+    Ok(Outcome::default())
 }
 
 /// Writes the patterns the clip of a cell, by its scene's place, plays; refused for none.
-pub fn write_clip_patterns(
+fn write_clip_patterns(
     scope: &mut EditScope<'_>,
     index: usize,
     track: TrackId,

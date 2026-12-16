@@ -30,10 +30,10 @@ use llamatron_model::objects::setlist::pattern_groups::{ADD_PATTERN, PUT_IN_GROU
 use llamatron_model::objects::setlist::{Item, Setlist};
 use llamatron_strings::text::labels::{MSG_NEW_GROUP_BUTTON, MSG_SAVE_THEN_QUIT_BUTTON};
 
-const SONG: &str = "a song";
+pub(crate) const SONG: &str = "a song";
 const SECOND_SONG: &str = "a second song";
-const RIFF: &str = "main riff";
-const SECOND_RIFF: &str = "low riff";
+pub(crate) const RIFF: &str = "main riff";
+pub(crate) const SECOND_RIFF: &str = "low riff";
 const BEATS: &str = "the beats";
 const BASS_LINES: &str = "bass lines";
 const DRUM_LINES: &str = "drum lines";
@@ -48,7 +48,7 @@ const OFFERS: [ExportOffer; 2] = [
 ];
 
 /// A set of one song with its main track and first scene, as New song adds one.
-fn one_song_set() -> Option<Setlist> {
+pub(crate) fn one_song_set() -> Option<Setlist> {
     let mut set = Setlist::empty().ok()?;
     set.add_starting_song(SONG).ok()?;
     Some(set)
@@ -56,7 +56,7 @@ fn one_song_set() -> Option<Setlist> {
 
 /// The prompt an operation asks first of a target in a set, on its song; none where it asks nothing or the set has no
 /// such song.
-fn first_prompt(
+pub(crate) fn first_prompt(
     set: &Setlist,
     operation: &Operation,
     target: Target,
@@ -66,7 +66,7 @@ fn first_prompt(
 }
 
 /// An operation applied to a set with its answers, on its song.
-fn apply(
+pub(crate) fn apply(
     set: &mut Setlist,
     operation: &Operation,
     target: Target,
@@ -199,7 +199,7 @@ fn two_grouped_patterns() -> Option<Setlist> {
 }
 
 /// A pattern a list shows, by its name, the song stopped.
-fn listed_pattern(name: &str) -> Target {
+pub(crate) fn listed_pattern(name: &str) -> Target {
     let item = ListedItem::Named { section: SetSectionWords::PATTERNS, name: name.to_string() };
     Target::Listed { item, is_playing: false }
 }

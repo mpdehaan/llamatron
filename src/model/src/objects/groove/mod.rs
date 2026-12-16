@@ -6,6 +6,7 @@
 
 pub mod choice;
 pub mod factory;
+pub mod new_groove;
 pub(crate) mod settings;
 
 use llamatron_core::data::Data;

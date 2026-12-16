@@ -2,7 +2,7 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The generators a track, a scene or a clip lists after its built-in ones, on its More Generators tab: what it lists,
-//! what it may list, and one more listed, which Add asks for.
+//! what it may list, one more listed, which Add asks for, and one taken out, which `Bksp` does.
 
 use llamatron_core::data::Data;
 use llamatron_core::editing::refused::Refused;
@@ -25,6 +25,9 @@ use crate::objects::{clip, scene, track};
 /// set has none. The cursor then on its row.
 pub static LIST_GENERATOR: Operation =
     Operation::chooses_once(ActionTitle::ADD, generator_choice, Change::Edit(list_chosen));
+
+/// `Bksp` on a row of More Generators: the generator of the row taken out of those the holder lists.
+pub static UNLIST_GENERATOR: Operation = Operation::on_cell(unlist_generator);
 
 /// The generators the holder may list, each by its kind and name; refused where the set has none.
 fn generator_choice(scope: ReadScope<'_>, target: &Target) -> Result<Option<Choice>, Refused> {
@@ -56,6 +59,22 @@ fn list_chosen(
     Ok(Outcome::at(FocusAfter::PageRow(listed_generator(scope.setlist, name))))
 }
 
+/// The generator of a row of the holder's list, counted from 0, taken out of it; refused where the holder refuses it.
+fn unlist_generator(
+    scope: &mut EditScope<'_>,
+    request: &Request,
+    _: &mut MersenneTwister,
+) -> Result<Outcome, Refused> {
+    let Target::Row { list, row } = &request.target else { return Ok(Outcome::default()) };
+    let Some(holder) = GeneratorOwner::of_target(list) else { return Ok(Outcome::default()) };
+    let mut names = holder.listed_in(scope);
+    if *row < names.len() {
+        names.remove(*row);
+    }
+    holder.write_listed(scope, names)?;
+    Ok(Outcome::default())
+}
+
 impl GeneratorOwner {
     /// The names of the generators the holder lists, in its order.
     pub fn listed(&self, scope: ReadScope<'_>) -> Vec<String> {
@@ -82,19 +101,6 @@ impl GeneratorOwner {
     pub fn list_generator(&self, edited: &mut EditScope<'_>, name: &str) -> Result<(), Refused> {
         let mut names = self.listed_in(edited);
         names.push(name.to_string());
-        self.write_listed(edited, names)
-    }
-
-    /// Take the generator at a place, counted from 0, out of those the holder lists.
-    pub fn unlist_generator(
-        &self,
-        edited: &mut EditScope<'_>,
-        place: usize,
-    ) -> Result<(), Refused> {
-        let mut names = self.listed_in(edited);
-        if place < names.len() {
-            names.remove(place);
-        }
         self.write_listed(edited, names)
     }
 

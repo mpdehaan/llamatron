@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The names a list of a section shows, the names a new item of a section must differ from, and a copy of an item a
-//! list shows under a name of its own.
+//! The names a list of a section shows, the names a new item of a section must differ from, a new item added under a
+//! new name, and a copy of an item a list shows under a name of its own.
 
 use llamatron_core::editing::listing::ListActionRequest;
 use llamatron_core::editing::value_error::ValueError;
@@ -35,6 +35,13 @@ impl Setlist {
     /// A new item's name for a section, counted up from a word.
     pub fn new_name(&self, section: &str, word: &str) -> String {
         new_name(word, &self.names_taken(section))
+    }
+
+    /// Adds an item at the end of its section under a new name counted up from a word; the new name.
+    pub fn add_new(&mut self, section: &str, word: &str, item: Item) -> Result<String, ValueError> {
+        let name = self.new_name(section, word);
+        self.add_item(section, &name, item)?;
+        Ok(name)
     }
 
     /// Copies an item a list of a section shows, one every set has or the set's own, under a name made from its own;

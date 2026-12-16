@@ -11,6 +11,7 @@ use llamatron_math::mersenne_twister::MersenneTwister;
 use crate::addresses::addressed::{SettingRows as _, SharedRows};
 use crate::addresses::listed_item::ListedItem;
 use crate::addresses::scope::{EditScope, ReadScope};
+use crate::addresses::sound_addresses::SoundOwner;
 use crate::addresses::sound_resets::SoundReset;
 use crate::addresses::{GeneratorOwner, PatternRef};
 use crate::commands::outcome::Outcome;
@@ -18,7 +19,7 @@ use crate::commands::prompt::{Answer, Choice, Prompt, Question, TextBox};
 use crate::fields::field_edits::FieldEdit;
 use crate::file::exports::ExportOffer;
 use crate::file::set_file::SetFile;
-use crate::objects::ids::TrackId;
+use crate::objects::ids::{SceneId, TrackId};
 use crate::objects::pattern::hit_edits::KitPlace;
 use crate::objects::pattern::note_edits::{NoteDrag, NotePlace};
 use crate::objects::pattern::step_rows::StepWrite;
@@ -27,12 +28,14 @@ use crate::objects::song::clipboard::{ArrangeItem, ArrangePlace, Taking};
 
 /// What an operation acts on: the current song; a pattern as its page stands, the cursor on a step; what Arrange's
 /// cursor is on, with whether the song is playing; a place on Arrange to paste what the clipboard holds, with how it
-/// came there; an item a list shows, with whether the song is playing; the place of a new track, after a track or last,
-/// with whether it goes among the drums; a part of a sound to put back; the set's file as the program holds it; a set
-/// file to open over it, by its path; a group of patterns by its name, none standing for the patterns in no group; the
-/// kinds of export the program offers; the track, scene or clip whose generators a page lists; the note the piano
-/// roll's cursor is on; a note dragged on the piano roll; the hit a kit's grid's cursor is on; or a step of a pattern
-/// with what is written to its rows.
+/// came there; an item a list shows, with whether the song is playing; a scene or a track dragged onto another of its
+/// kind; a row of the list a target shows, counted from 0; the place of a new track, after a track or last, with
+/// whether it goes among the drums; the place of a new scene, after a scene or last; a part of a sound to put back; a
+/// kit's voice of a sound, counted from 1; the set's file as the program holds it; a set file to open over it, by its
+/// path; a group of patterns by its name, none standing for the patterns in no group; the kinds of export the program
+/// offers; the track, scene or clip whose generators a page lists; the note the piano roll's cursor is on; a note
+/// dragged on the piano roll; the hit a kit's grid's cursor is on; or a step of a pattern with what is written to its
+/// rows.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Target {
     Song,
@@ -45,7 +48,11 @@ pub enum Target {
     Arranged { place: ArrangePlace, is_playing: bool },
     Paste { item: ArrangeItem, taking: Taking, after: ArrangePlace },
     Listed { item: ListedItem, is_playing: bool },
+    Moving { item: ListedItem, onto: ListedItem },
+    Row { list: Box<Target>, row: usize },
     NewTrack { after: Option<TrackId>, is_drums: bool },
+    NewScene { after: Option<SceneId> },
+    Voice { owner: SoundOwner, number: usize },
     Reset(SoundReset),
     File(SetFile),
     Opening { file: SetFile, path: String },

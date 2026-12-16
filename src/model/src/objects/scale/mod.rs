@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A scale the set names: its root and its type, reached through their declarations (`scale.get(&ROOT)`).
 
+pub mod new_scale;
 pub(crate) mod pickers;
 pub(crate) mod settings;
 

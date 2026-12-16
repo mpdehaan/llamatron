@@ -735,10 +735,11 @@ fn middle_on_the_preview_channel(channel: i64) -> Option<i64> {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_model::file::constants::file_format::ChordQualityWords;
     use llamatron_model::objects::instrument::listened_instrument::scale_instrument;
     use llamatron_model::objects::instrument::previews::preview_key;
     use llamatron_model::objects::pattern::load_pattern_over;
-    use llamatron_model::objects::scale::ROOT;
+    use llamatron_model::objects::setlist::Item;
 
     use super::*;
     use crate::playback::realtime::score::PlayableSong;
@@ -836,10 +837,9 @@ mod tests {
     fn a_scale_is_heard_once_on_the_way_up_a_note_a_beat_and_stop_ends_it() {
         let scale = "g major";
         let mut document = Document::new(read_set("pages/listening.yml"), None);
-        document.add_scale(scale).expect("a scale is added");
         document.change_set(|setlist| {
-            let held = setlist.named_scale_mut(scale).expect("the scale is the set's");
-            held.set(&ROOT, Some(G.to_string())).expect("G is a root");
+            let held = NamedScale::of(G, ChordQualityWords::MAJOR).expect("G major");
+            setlist.add_item(SetSectionWords::SCALES, scale, Item::Scale(held)).expect("a scale");
         });
         let instrument = scale_instrument(document.scope());
         let pattern = run_pattern(&scale_run(document.setlist(), scale));

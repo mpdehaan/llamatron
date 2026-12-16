@@ -14,10 +14,14 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_model::addresses::addressed::SettingRows;
+use llamatron_model::addresses::listed_item::MOVE;
 use llamatron_model::addresses::{ClipRef, SceneRef, SongRef, TrackRef};
+use llamatron_model::commands::operation::{Request, Target};
+use llamatron_model::commands::prompt::Answer;
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::objects::choices::set_section::SetSection;
-use llamatron_session::document::clip_slots::ArrangeCell;
+use llamatron_model::objects::song::clip_patterns::DROP_PATTERN;
+use llamatron_model::objects::song::clipboard::ArrangePlace;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::MSG_WINDOW_TAKES_NO_ITEM;
@@ -185,17 +189,8 @@ impl UiWindow {
         self.give_keys(UiKeyRegion::Page);
         match origin {
             UiPressOrigin::Page(from) => {
-                let (Some(item), Some(onto)) = (listed_item_of(from), listed_item_of(&landing))
-                else {
-                    return;
-                };
-                if !item.moves_onto(&onto) {
-                    return;
-                }
-                let document = &mut self.session.document;
-                match document.change_set_in(|scope| item.move_onto(scope, &onto)) {
-                    Ok(()) => self.finish_edit(Some(from.clone())),
-                    Err(refusal) => self.show_refusal(refusal),
+                if let (Some(item), Some(onto)) = (listed_item_of(from), listed_item_of(&landing)) {
+                    self.run_operation(&MOVE, Request::new(Target::Moving { item, onto }));
                 }
             }
             UiPressOrigin::Sidebar { mode, name, .. } => self.drop_item(*mode, name, &landing),
@@ -207,14 +202,16 @@ impl UiWindow {
     /// sets the setting of its kind of what the place stands for; refused where the place has nothing of its kind.
     fn drop_item(&mut self, mode: UiModeId, name: &str, place: &UiCursorPlace) {
         self.trail.top_mut().cursor = Some(place.clone());
-        let done = match (mode, place) {
-            (UiModeId::Patterns, &UiCursorPlace::Clip { track, scene }) => {
-                let Some(scene) = self.scene_index(scene) else { return };
-                self.session.document.drop_pattern(ArrangeCell { scene, track }, name)
-            }
-            _ => self.set_named_item(mode, name, place),
-        };
-        match done {
+        if let (UiModeId::Patterns, &UiCursorPlace::Clip { track, scene }) = (mode, place) {
+            let place = ArrangePlace::Cell { scene, track };
+            let is_playing = self.session.transport.is_playing();
+            let request = Request {
+                target: Target::Arranged { place, is_playing },
+                answers: vec![Answer::Name(name.to_string())],
+            };
+            return self.run_operation(&DROP_PATTERN, request);
+        }
+        match self.set_named_item(mode, name, place) {
             Ok(()) => self.finish_edit(None),
             Err(refusal) => self.show_refusal(refusal),
         }

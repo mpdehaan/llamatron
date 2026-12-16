@@ -3,15 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The lists a page shows on a tab of its own, as the text UI's: a clip's Patterns and a track's, a scene's or a
 //! clip's More Generators. Each works as every other list: ENTER or a double click on a row opens what it names, `Bksp`
-//! takes it out of the list, and "+ Add" or A adds one, each change one step of the set's history. A clip adds a
-//! pattern it chooses among those of its track's kind, or a new one it names; More Generators adds one of the
-//! generators the set holds.
+//! takes it out of the list, and "+ Add" or A adds one, each change the model's operation and one step of the set's
+//! history. A clip adds a pattern it chooses among those of its track's kind, or a new one it names; More Generators
+//! adds one of the generators the set holds.
 
-use llamatron_model::addresses::listed_generators::LIST_GENERATOR;
+use llamatron_model::addresses::listed_generators::{LIST_GENERATOR, UNLIST_GENERATOR};
 use llamatron_model::addresses::GeneratorOwner;
-use llamatron_model::commands::operation::{Request, Target};
-use llamatron_model::objects::ids::TrackId;
-use llamatron_model::objects::song::clip_patterns::{remove_clip_pattern, ADD_TO_CLIP};
+use llamatron_model::commands::operation::{Operation, Request, Target};
+use llamatron_model::objects::song::clip_patterns::{ADD_TO_CLIP, REMOVE_CLIP_PATTERN};
 use llamatron_model::objects::song::clipboard::ArrangePlace;
 use llamatron_strings::text::labels::{MSG_PATTERNS_LABEL, MSG_USER_TAB};
 
@@ -21,11 +20,29 @@ use crate::window::cursor_place::UiCursorPlace;
 use crate::window::page_address::UiPageAddress;
 use crate::window::UiWindow;
 
-/// The list a page's tab shows: a clip's patterns, by its scene's place and its track, or what a track, a scene or a
-/// clip lists on its More Generators tab.
+/// The list a page's tab shows: a clip's patterns, by its cell, or what a track, a scene or a clip lists on its More
+/// Generators tab.
 enum UiPageList {
-    Patterns { scene: usize, track: TrackId },
+    Patterns(ArrangePlace),
     Generators(GeneratorOwner),
+}
+
+impl UiPageList {
+    /// The operations of the list: what its Add runs, and what `Bksp` on a row runs.
+    fn operations(&self) -> (&'static Operation, &'static Operation) {
+        match self {
+            UiPageList::Patterns(_) => (&ADD_TO_CLIP, &REMOVE_CLIP_PATTERN),
+            UiPageList::Generators(_) => (&LIST_GENERATOR, &UNLIST_GENERATOR),
+        }
+    }
+
+    /// What the list's operations act on: the clip's cell, or the holder of the generators.
+    fn into_target(self, is_playing: bool) -> Target {
+        match self {
+            UiPageList::Patterns(place) => Target::Arranged { place, is_playing },
+            UiPageList::Generators(holder) => Target::Generators(holder),
+        }
+    }
 }
 
 impl UiWindow {
@@ -42,7 +59,7 @@ impl UiWindow {
         };
         let list = match self.page_address() {
             &UiPageAddress::Clip { track, scene } if tab == MSG_PATTERNS_LABEL => {
-                UiPageList::Patterns { scene: self.scene_index(scene)?, track }
+                UiPageList::Patterns(ArrangePlace::Cell { scene, track })
             }
             address if tab == MSG_USER_TAB => {
                 UiPageList::Generators(address.generator_owner(self.session.document.song())?)
@@ -55,21 +72,10 @@ impl UiWindow {
     /// The row that adds to the page's list, pressed, or A: a clip asks where its new pattern comes from; More
     /// Generators offers the generators its holder may list, refused in the status where the set has none.
     pub(crate) fn add_on_page(&mut self) {
-        match self.page_list(None) {
-            Some((UiPageList::Patterns { .. }, _)) => {
-                let &UiPageAddress::Clip { track, scene } = self.page_address() else { return };
-                let place = ArrangePlace::Cell { scene, track };
-                let is_playing = self.session.transport.is_playing();
-                self.run_operation(
-                    &ADD_TO_CLIP,
-                    Request::new(Target::Arranged { place, is_playing }),
-                );
-            }
-            Some((UiPageList::Generators(holder), _)) => {
-                self.run_operation(&LIST_GENERATOR, Request::new(Target::Generators(holder)));
-            }
-            None => {}
-        }
+        let Some((list, _)) = self.page_list(None) else { return };
+        let (add, _) = list.operations();
+        let target = list.into_target(self.session.transport.is_playing());
+        self.run_operation(add, Request::new(target));
     }
 
     /// ENTER or a double click on a row of More Generators: the generator's page opens, the keys on it.
@@ -84,21 +90,9 @@ impl UiWindow {
 
     /// `Bksp` on a row of the page's list: what it names taken out of the list, a clip's last pattern refused.
     pub(crate) fn remove_listed(&mut self, place: &UiCursorPlace) {
-        let list = self.page_list(Some(place));
-        let document = &mut self.session.document;
-        let removed = match list {
-            Some((UiPageList::Patterns { scene, track }, Some(at))) => {
-                document.change_set_in(|edited| remove_clip_pattern(edited, scene, track, at))
-            }
-            Some((UiPageList::Generators(holder), Some(at))) => {
-                let unlisted = document.change_set_in(|edited| holder.unlist_generator(edited, at));
-                unlisted
-            }
-            _ => return,
-        };
-        match removed {
-            Ok(()) => self.finish_edit(None),
-            Err(refusal) => self.show_refusal(refusal),
-        }
+        let Some((list, Some(row))) = self.page_list(Some(place)) else { return };
+        let (_, remove) = list.operations();
+        let list = Box::new(list.into_target(self.session.transport.is_playing()));
+        self.run_operation(remove, Request::new(Target::Row { list, row }));
     }
 }

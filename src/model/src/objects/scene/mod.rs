@@ -4,6 +4,7 @@
 //! A scene as a set stores it: its hidden id, its settings, each reached through its key (`scene.get(&REPEAT)`,
 //! `scene.set(&REPEAT, value)`), which checks a value and refuses a bad one with its text; and its clips by track.
 
+pub mod new_scene;
 pub mod settings;
 #[cfg(test)]
 mod tests;

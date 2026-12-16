@@ -11,13 +11,13 @@
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::picker::EndBehavior;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_core::editing::refused::Refused;
-use llamatron_model::addresses::listed_item::{rename_title, ListedItem};
+use llamatron_model::addresses::listed_item::{rename_title, ListedItem, RENAME};
+use llamatron_model::commands::operation::{Request, Target};
+use llamatron_model::commands::prompt::Answer;
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::fields::shown_numbers::numbered;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_session::document::history::Renames;
 use llamatron_session::document::{Document, GestureStart};
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
@@ -191,11 +191,13 @@ impl UiWindow {
                 let switch = FieldEdit::Switch(name);
                 self.session.document.change_set_in(|edited| rows.edit(edited, *setting, switch))
             }
-            (UiFieldEdit::Name, FieldEdit::Type(text)) => self.rename(text.trim()),
+            (UiFieldEdit::Name, FieldEdit::Type(text)) => return self.rename(text),
             (UiFieldEdit::KitVoice { number }, FieldEdit::Type(text)) => {
-                self.rename_voice(*number, text)
+                return self.rename_voice(*number, text);
             }
-            (UiFieldEdit::KitVoice { number }, FieldEdit::Clear) => self.rename_voice(*number, ""),
+            (UiFieldEdit::KitVoice { number }, FieldEdit::Clear) => {
+                return self.rename_voice(*number, "");
+            }
             (
                 UiFieldEdit::Switch { .. }
                 | UiFieldEdit::Name
@@ -332,22 +334,16 @@ impl UiWindow {
         self.confirm(UiConfirmation::typing(&title, text, name).in_area(area));
     }
 
-    /// Rename what the page shows, every page open following a renamed item of a list; refused where its name is;
-    /// nothing for the name it has.
-    fn rename(&mut self, new: &str) -> Result<(), Refused> {
-        let Some(item) = renamed_item(self.page_address(), &self.session.document) else {
-            return Ok(());
-        };
-        let document = &mut self.session.document;
-        if item.has_own_name(document.scope(), new) {
-            return Ok(());
+    /// Rename what the page shows by the name typed, as Rename does.
+    fn rename(&mut self, typed: &str) {
+        if let Some(item) = renamed_item(self.page_address(), &self.session.document) {
+            let is_playing = self.session.transport.is_playing();
+            let request = Request {
+                target: Target::Listed { item, is_playing },
+                answers: vec![Answer::Text(typed.to_string())],
+            };
+            self.run_operation(&RENAME, request);
         }
-        document.change_set_in(|scope| item.rename(scope, new))?;
-        if let ListedItem::Named { section, name } = &item {
-            let renames = Renames::one(section, name, new);
-            self.trail.pages_mut().for_each(|visit| visit.address.follow_renames(&renames));
-        }
-        Ok(())
     }
 }
 

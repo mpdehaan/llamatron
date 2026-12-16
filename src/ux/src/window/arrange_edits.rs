@@ -12,8 +12,11 @@ use llamatron_model::addresses::TrackRef;
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::objects::ids::TrackId;
+use llamatron_model::objects::scene::new_scene::INSERT_SCENE;
+use llamatron_model::objects::song::clipboard::ArrangePlace;
 use llamatron_model::objects::song::{ADD_TRACK, FRACTURE};
 use llamatron_model::objects::track;
+use llamatron_model::objects::track::solo::SOLO_TRACK;
 
 use crate::description::page::UiPageDescription;
 use crate::window::arrange_clipboard::arranged;
@@ -74,12 +77,13 @@ impl UiWindow {
 
     /// Insert a scene after the row the cursor is on, or last from the row that adds one, the cursor on its header.
     pub(crate) fn insert_scene(&mut self) {
-        let index = match self.arrange_place() {
-            Some(UiCursorPlace::AddScene) => self.session.document.song().scenes().len(),
-            _ => self.cursor_scene().map_or(0, |scene| scene + 1),
+        let after = match self.arrange_place() {
+            Some(UiCursorPlace::SceneHeader(scene) | UiCursorPlace::Clip { scene, .. }) => {
+                Some(scene)
+            }
+            _ => None,
         };
-        let added = self.session.document.insert_scene(index);
-        self.finish_edit(Some(UiCursorPlace::SceneHeader(added)));
+        self.run_operation(&INSERT_SCENE, Request::new(Target::NewScene { after }));
     }
 
     /// Add a track: after the track whose header the cursor is on, or last from a group's `+`; among the drum tracks,
@@ -117,8 +121,9 @@ impl UiWindow {
     /// Solo, or unsolo, the track of the column the cursor is in; only one track is soloed at a time.
     pub(crate) fn switch_solo(&mut self) {
         if let Some(track) = self.cursor_track() {
-            self.session.document.switch_solo(track);
-            self.finish_edit(None);
+            let is_playing = self.session.transport.is_playing();
+            let place = ArrangePlace::Track(track);
+            self.run_operation(&SOLO_TRACK, Request::new(Target::Arranged { place, is_playing }));
         }
     }
 

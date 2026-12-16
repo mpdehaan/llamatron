@@ -4,7 +4,7 @@
 //! The parts of a built-in sound, an instrument's or a mixer's, by where they stand: the sound's own settings, an item of
 //! one of its lists (an effect block, a Modulators slot, a Mod Matrix route) and a part of its voice as the settings its
 //! type's object describes; how each row is read and labeled, and a value stored through it back into its owner's
-//! sound.
+//! sound, a kit's voice renamed among them.
 
 use std::fmt;
 use std::sync::Arc;
@@ -20,6 +20,7 @@ use llamatron_core::editing::refused::Refused;
 use llamatron_core::editing::row::CellLine;
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::value_error::ValueError;
+use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_strings::text::fill;
 use llamatron_strings::{named, synths};
 use llamatron_synthesis::constants::spec::{EFFECTS, KIT_VOICES, LFOS, OSCILLATORS};
@@ -35,6 +36,9 @@ use llamatron_synthesis::synth::text::MSG_PART_NAMES;
 use crate::addresses::addressed::{SettingRows, SharedRows};
 use crate::addresses::scope::{EditScope, ReadScope};
 use crate::addresses::sound_resets::{ResetTarget, SoundReset};
+use crate::commands::operation::{Operation, Request, Target};
+use crate::commands::outcome::{FocusAfter, Outcome};
+use crate::commands::prompt::Answer;
 use crate::objects::instrument::sound::Sound;
 use crate::objects::instrument::SOUND;
 use crate::objects::setlist::shown::named_in;
@@ -212,22 +216,32 @@ impl SoundOwner {
             None => Ok(()),
         }
     }
+}
 
-    /// Renames the owner's kit's voice, by its number from 1, as typed, or gives it back its slot's name where nothing
-    /// is typed.
-    pub fn rename_voice_in(
-        &self,
-        edited: &mut EditScope<'_>,
-        number: usize,
-        typed: &str,
-    ) -> Result<(), String> {
-        let name = Some(typed.trim()).filter(|name| !name.is_empty()).map(str::to_string);
-        self.change_in(edited, |sound| {
-            let mut kit = kit_of(&sound);
-            kit.rename_voice(number, name);
-            Some(Ok(sound.with_part_value(OSCILLATORS, KIT_VOICES, kit.voices_data())))
-        })
-    }
+/// A kit's voice renamed from its name's field, the name typed given as the answer: as typed, or back to its slot's name
+/// where nothing is typed; the cursor on its name following it.
+pub static RENAME_VOICE: Operation = Operation::on_cell(rename_voice);
+
+/// The owner's kit's voice, by its number from 1, renamed as typed, or given back its slot's name where nothing is
+/// typed; refused, nothing changed, where the owner refuses it.
+fn rename_voice(
+    scope: &mut EditScope<'_>,
+    request: &Request,
+    _: &mut MersenneTwister,
+) -> Result<Outcome, Refused> {
+    let (Target::Voice { owner, number }, Some(Answer::Text(typed))) =
+        (&request.target, request.answers.first())
+    else {
+        return Ok(Outcome::default());
+    };
+    let name = Some(typed.trim()).filter(|name| !name.is_empty()).map(str::to_string);
+    let renamed = owner.change_in(scope, |sound| {
+        let mut kit = kit_of(&sound);
+        kit.rename_voice(*number, name);
+        Some(Ok(sound.with_part_value(OSCILLATORS, KIT_VOICES, kit.voices_data())))
+    });
+    renamed.map_err(Refused::said)?;
+    Ok(Outcome::at(FocusAfter::Voice(*number)))
 }
 
 /// An instrument's built-in sound, by the instrument's key, on a kind of track: the sound's own settings, such as each

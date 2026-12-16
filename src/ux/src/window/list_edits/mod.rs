@@ -11,19 +11,16 @@
 mod tests;
 
 use llamatron_core::editing::listing::ListActionKind;
-use llamatron_core::editing::refused::Refused;
-use llamatron_model::addresses::listed_item::{ListedItem, DELETE, RENAME};
+use llamatron_model::addresses::listed_item::{ListedItem, COPY, DELETE, RENAME};
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::generators::new_generator::ADD_GENERATOR;
+use llamatron_model::objects::groove::new_groove::ADD_GROOVE;
+use llamatron_model::objects::scale::new_scale::ADD_SCALE;
 use llamatron_model::objects::setlist::new_song::NEW_SONG;
 use llamatron_model::objects::setlist::pattern_groups::{
     ADD_PATTERN, COPY_GROUP, PUT_IN_GROUP, RENAME_GROUP,
 };
-use llamatron_session::document::Document;
-use llamatron_strings::text::messages::MSG_COPIED_TO;
-use llamatron_strings::text::names::{MSG_NEW_GROOVE_WORD, MSG_NEW_SCALE_WORD};
-use llamatron_strings::{fill, named};
 
 use crate::actions::UiActionScope;
 use crate::description::sidebar::UiModeId;
@@ -149,12 +146,8 @@ impl UiWindow {
     /// a pattern of the group shown, by the name asked; a generator of the kind chosen in a dialog of every kind.
     pub(crate) fn add_to_list(&mut self) {
         match self.shown_mode() {
-            UiModeId::Scales => {
-                self.add_named(SetSectionWords::SCALES, MSG_NEW_SCALE_WORD, Document::add_scale);
-            }
-            UiModeId::Grooves => {
-                self.add_named(SetSectionWords::GROOVES, MSG_NEW_GROOVE_WORD, Document::add_groove);
-            }
+            UiModeId::Scales => self.run_operation(&ADD_SCALE, Request::new(Target::Song)),
+            UiModeId::Grooves => self.run_operation(&ADD_GROOVE, Request::new(Target::Song)),
             UiModeId::Patterns => {
                 let group = Target::Group(self.shown_pattern_group());
                 self.run_operation(&ADD_PATTERN, Request::new(group));
@@ -168,26 +161,6 @@ impl UiWindow {
     /// the set's page's choice of songs do.
     pub(crate) fn add_song(&mut self) {
         self.run_operation(&NEW_SONG, Request::new(Target::Song));
-    }
-
-    /// Add an item of a section named as new from a word, and open its page.
-    fn add_named(
-        &mut self,
-        section: &str,
-        word: &str,
-        add: fn(&mut Document, &str) -> Result<(), Refused>,
-    ) {
-        let name = self.session.document.setlist().new_name(section, word);
-        match add(&mut self.session.document, &name) {
-            Ok(()) => self.show_added(&name),
-            Err(problem) => self.show_refusal(problem),
-        }
-    }
-
-    /// An item added to the sidebar's list: one step of the history, the cursor on its row and its page open.
-    fn show_added(&mut self, name: &str) {
-        self.record_edit();
-        self.open_new_row(name);
     }
 
     /// A new item's row of the sidebar's list under its cursor, its page open.
@@ -212,18 +185,11 @@ impl UiWindow {
 
     /// Copy the item the keys are on in a list under a name made from its own, the cursor going to the copy.
     pub(crate) fn copy_row(&mut self) {
-        let Some(ListedItem::Named { section, name }) = self.item_in_list() else {
+        let Some(item @ ListedItem::Named { .. }) = self.item_in_list() else {
             return;
         };
         self.go_back_from_subwindow();
-        match self.session.document.copy_named(section, &name) {
-            Ok(new) => {
-                self.record_edit();
-                self.tell(named(MSG_COPIED_TO, &[(fill::NAME, new.as_str().into())]));
-                self.sidebar.cursor = Some(UiCursorPlace::Row(new));
-            }
-            Err(problem) => self.show_refusal(problem),
-        }
+        self.run_on_listed(&COPY, item);
     }
 
     /// Delete the item Delete acts on in a list.
