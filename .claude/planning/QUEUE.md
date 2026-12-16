@@ -677,8 +677,10 @@ steps_window and window_of_steps go with the text UI.
   Direction and Entry. Scale length stays on Details only.
 - A click puts the cursor on a field; Up from the drawing's top row goes onto the fields; each edits as on Details.
   The text UI keeps its text header.
-- Kind's labels become "Melodic", "Drum" and "Drum kit" (labels.rs MSG_NORMAL_KIND, MSG_DRUM_KIND, MSG_KIT_KIND),
-  with a lock rule and a reason text.
+- Kind's labels become "Melodic", "Drum voice" and "Drum kit" (labels.rs MSG_NORMAL_KIND, MSG_DRUM_KIND,
+  MSG_KIT_KIND; the user, with item I's 2302, which lane3 builds now, every error message and shown text naming a
+  kind consistent with them; 2302b A: the pattern editor's "Kit" tab stays "Kit"; 2303 B: a clip cell's marks go to
+  the right edge together), with a lock rule and a reason text.
 - The session's drawing needs a way to leave out the header lines (roll_body, steps_drawn, kit_body;
   LINES_AROUND_ROWS). The fields are built in looks/bespoke/pattern.rs describe(); the drawing's room subtracts them.
 - The "steps 1-12 ›" line (1574 A): on its own line directly under the field row, right-aligned over the drawing.
