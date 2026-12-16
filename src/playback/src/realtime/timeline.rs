@@ -10,14 +10,13 @@
 use llamatron_backend::constants::wire::{self, TEMPO_PART};
 use llamatron_engine::clip::FinishedClip;
 use llamatron_engine::error::Rendered;
-use llamatron_engine::realizer::grid::{ExportedScene, ExportedSong};
-use llamatron_engine::song_events::{control_events, row_starts, tempos_in};
+use llamatron_engine::realizer::grid::ExportedSong;
+use llamatron_engine::row_clock::RowClock;
+use llamatron_engine::song_events::{control_events, row_starts};
 use llamatron_engine::timing::{keyswitch_events, timed_events};
 use llamatron_math::Rational;
 use llamatron_midi::{control, PAN_CONTROL};
 use llamatron_model::objects::ids::TrackId;
-
-use crate::realtime::row_clock::RowClock;
 
 /// The kinds of event, as the status byte without its channel, in the numbers the timeline reckons in; a program
 /// change only FluidSynth's routes send, at the start of each clip.
@@ -81,16 +80,12 @@ pub struct TimelineEvent {
 }
 
 impl TimelineEvent {
-    /// What the timeline is ordered by: time, with note offs and program changes first at an instant.
-    fn sort_key(&self) -> (Rational, u8) {
+    /// What the timeline is ordered by: time, and at one time a note's end and a program change before anything else,
+    /// so that a note ending and the next starting at one time never overlap.
+    pub(crate) fn sort_key(&self) -> (Rational, u8) {
         let first = self.kind == NOTE_OFF || self.kind == PROGRAM_CHANGE;
         (self.whole, if first { 0 } else { 1 })
     }
-}
-
-/// A row's clock, from its tempo and the changes inside it.
-pub(crate) fn clock_of(grid: &ExportedSong, row: &ExportedScene) -> RowClock {
-    RowClock::new(&tempos_in(grid, row))
 }
 
 /// A rendered grid's events in time order, the scenes laid end to end as the MIDI export lays them; a track with no route
@@ -103,7 +98,7 @@ pub fn song_timeline(
     let mut events = Vec::new();
     let mut scene_seconds = 0.0;
     for (place, row) in grid.rows.iter().enumerate() {
-        let clock = clock_of(grid, row);
+        let clock = RowClock::of(grid, row);
         for column in &grid.columns {
             let Some((_, route)) = routes.iter().find(|(track, _)| *track == column.id) else {
                 continue;

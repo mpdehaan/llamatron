@@ -1,60 +1,39 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Estimates how many seconds each scene and clip of the current song lasts.
+//! How many seconds each scene and the whole current song last, worked out without playing, as playing times them: a
+//! scene in which every clip loops lasting its longest clip played once.
 
-use llamatron_core::editing::described::HasSettings as _;
-use llamatron_model::objects::ids::TrackId;
-use llamatron_model::objects::scene;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::Song;
 
-use crate::realizer::estimates::SceneEstimate;
 use crate::realizer::SongRealizer;
 
+/// Each written-out scene's seconds, none where it could not play, and the written-out scenes of each of the song's.
 pub struct Lengths {
-    plays: Vec<SceneEstimate>,
-    play_ranges: Vec<std::ops::Range<usize>>,
+    written: Vec<Option<f64>>,
+    rows: Vec<Vec<usize>>,
 }
 
 impl Lengths {
     pub fn estimate(setlist: &Setlist, song: &Song) -> Lengths {
-        let mut play_ranges = Vec::new();
-        let mut start = 0;
-        for scene in song.scenes() {
-            let repeat = scene.get(&scene::REPEAT).max(0) as usize;
-            play_ranges.push(start..start + repeat);
-            start += repeat;
-        }
-        Lengths { plays: SongRealizer::new(setlist, song, None).estimate(), play_ranges }
+        let realizer = SongRealizer::new(setlist, song, None).looping_scenes_go_round();
+        let rows = (0..song.scenes().len()).map(|index| realizer.rows_of_scene(index)).collect();
+        Lengths { written: realizer.written_scene_seconds(), rows }
     }
 
-    fn all_or_none(values: impl Iterator<Item = Option<f64>>) -> Option<f64> {
-        let mut total = 0.0;
-        for value in values {
-            total += value?;
-        }
-        Some(total)
+    /// The seconds of some written-out scenes together; none where any could not play.
+    fn all_or_none(&self, mut rows: impl Iterator<Item = usize>) -> Option<f64> {
+        rows.try_fold(0.0, |total, row| Some(total + self.written.get(row).copied().flatten()?))
     }
 
+    /// How long a scene of the song lasts, every repeat together.
     pub fn scene_seconds(&self, index: usize) -> Option<f64> {
-        let play_indexes = self.play_ranges.get(index)?.clone();
-        Self::all_or_none(
-            play_indexes.map(|play_index| self.plays.get(play_index).and_then(|play| play.seconds)),
-        )
+        self.all_or_none(self.rows.get(index)?.iter().copied())
     }
 
-    pub fn clip_seconds(&self, index: usize, track: TrackId) -> Option<f64> {
-        let first = self.play_ranges.get(index)?.start;
-        self.plays
-            .get(first)?
-            .clips
-            .iter()
-            .find(|(found, _)| *found == track)
-            .map(|(_, seconds)| *seconds)
-    }
-
+    /// How long the song lasts.
     pub fn song_seconds(&self) -> Option<f64> {
-        Self::all_or_none(self.plays.iter().map(|play| play.seconds))
+        self.all_or_none(0..self.written.len())
     }
 }

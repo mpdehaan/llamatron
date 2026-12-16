@@ -9,7 +9,6 @@ pub mod backend;
 pub(crate) mod clip_notes;
 pub mod player;
 pub mod preview;
-pub(crate) mod row_clock;
 pub mod score;
 pub mod timeline;
 pub mod transport;

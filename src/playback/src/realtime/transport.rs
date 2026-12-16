@@ -16,7 +16,6 @@ use llamatron_core::editing::value_error::ValueError;
 use llamatron_core::editing::word::ClosedSet as _;
 use llamatron_document::Document;
 use llamatron_engine::order::walk_order;
-use llamatron_engine::realizer::tempo::tempo_in;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_math::rational::Rational;
 use llamatron_midi::{DRUM_CHANNEL, MELODIC_CHANNELS, MIN_CHANNEL};
@@ -32,9 +31,7 @@ use llamatron_model::objects::song::endless_scenes::loop_error_lines;
 use llamatron_model::objects::song::{self, Song};
 use llamatron_model::objects::track::{self, Track};
 use llamatron_strings::{errors, fill, marks, messages, named};
-use llamatron_synthesis::dsp::{
-    MILLISECONDS_A_SECOND, PERCENT, QUARTERS_A_WHOLE_NOTE, SECONDS_A_MINUTE,
-};
+use llamatron_synthesis::dsp::{MILLISECONDS_A_SECOND, PERCENT};
 use llamatron_synthesis::mixers::FIRST_SUBMIXER;
 
 use crate::clock::clock;
@@ -56,19 +53,19 @@ pub fn cannot_play(problem: String) -> Refused {
     Refused::shown(errors::ERR_CANT_PLAY_TITLE, vec![problem])
 }
 
-/// The step that sounds a time into a clip's play, by its direction's order, or None for a direction that chooses its
-/// steps as it goes.
+/// The step that sounds so many whole notes into a clip's play, by its direction's order, or None for a direction that
+/// chooses its steps as it goes.
 pub(crate) fn step_sounding(
-    elapsed: f64,
-    step_seconds: f64,
+    wholes: f64,
+    step_size: f64,
     steps: usize,
     direction: StepDirection,
 ) -> Option<usize> {
     let order = walk_order(steps, direction)?;
-    if order.is_empty() || step_seconds <= 0.0 {
+    if order.is_empty() || step_size <= 0.0 {
         return None;
     }
-    order.get((elapsed / step_seconds) as usize % order.len()).copied()
+    order.get((wholes / step_size) as usize % order.len()).copied()
 }
 
 /// The program's side of real-time playback: the sender while open, the player while something has played, and the
@@ -460,14 +457,17 @@ impl Transport {
                 if clip.first_pattern_name() != pattern || !self.is_clip_playing(index, track) {
                     continue;
                 }
-                let Some(elapsed) = self.clip_elapsed(index, track) else {
+                let wholes = self.asking(|player, now| player.clip_wholes(now, index, track));
+                let Some(wholes) = wholes.flatten() else {
                     continue;
                 };
-                let tempo = tempo_in(scene, song).to_float();
-                let step_seconds =
-                    whole_notes_a_step * QUARTERS_A_WHOLE_NOTE * SECONDS_A_MINUTE / tempo;
                 let direction = clip.own(&clip::DIRECTION).unwrap_or_else(|| held.get(&DIRECTION));
-                return step_sounding(elapsed, step_seconds, held.step_count() as usize, direction);
+                return step_sounding(
+                    wholes,
+                    whole_notes_a_step,
+                    held.step_count() as usize,
+                    direction,
+                );
             }
         }
         None
@@ -880,27 +880,25 @@ mod tests {
         assert!(!transport.is_open_for(&[(track, fluid)]));
     }
 
-    /// The sounding step follows the clip's time through its direction's order, and a direction chosen as it goes has none.
+    /// The sounding step follows the clip's place through its direction's order, and a direction chosen as it goes has
+    /// none.
     #[test]
     fn the_sounding_step_follows_the_direction() {
-        let step_seconds = 0.125;
+        let step_size = 0.0625;
         let steps = 4;
         let halves = 2.0;
-        let a_step_in = |place: f64| place * step_seconds + step_seconds / halves;
+        let a_step_in = |place: f64| place * step_size + step_size / halves;
         let (third, sixth, first_backward) = (2, 5, 3);
         assert_eq!(
-            step_sounding(a_step_in(third as f64), step_seconds, steps, StepDirection::Forward),
+            step_sounding(a_step_in(third as f64), step_size, steps, StepDirection::Forward),
             Some(third)
         );
         assert_eq!(
-            step_sounding(a_step_in(sixth as f64), step_seconds, steps, StepDirection::Forward),
+            step_sounding(a_step_in(sixth as f64), step_size, steps, StepDirection::Forward),
             Some(1)
         );
         let backward = StepDirection::ReverseB;
-        assert_eq!(
-            step_sounding(a_step_in(0.0), step_seconds, steps, backward),
-            Some(first_backward)
-        );
-        assert_eq!(step_sounding(a_step_in(0.0), step_seconds, steps, StepDirection::Random), None);
+        assert_eq!(step_sounding(a_step_in(0.0), step_size, steps, backward), Some(first_backward));
+        assert_eq!(step_sounding(a_step_in(0.0), step_size, steps, StepDirection::Random), None);
     }
 }

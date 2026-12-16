@@ -614,24 +614,29 @@ impl Player {
         Some(now - start)
     }
 
+    /// How far a scene's clip on a track is into its play now, in seconds from its scene's start, or None when it isn't
+    /// playing.
+    fn clip_play_elapsed(&self, now: f64, scene: usize, track: TrackId) -> Option<f64> {
+        let play = &self.plays[self.running_on(now, track)?];
+        (play.scene == scene).then_some(now - play.start)
+    }
+
     /// How far into its play a clip is, in seconds, or None when it isn't playing.
     pub(crate) fn clip_elapsed(&self, now: f64, scene: usize, track: TrackId) -> Option<f64> {
-        let place = self.running_on(now, track)?;
-        let play = &self.plays[place];
-        if play.scene != scene {
-            return None;
-        }
-        self.score.clip_elapsed(scene, track, now - play.start)
+        let elapsed = self.clip_play_elapsed(now, scene, track)?;
+        self.score.clip_elapsed(scene, track, elapsed)
+    }
+
+    /// How far into its play a clip is, in whole notes through its row's tempos, or None when it isn't playing.
+    pub(crate) fn clip_wholes(&self, now: f64, scene: usize, track: TrackId) -> Option<f64> {
+        let elapsed = self.clip_play_elapsed(now, scene, track)?;
+        self.score.clip_wholes(scene, track, elapsed)
     }
 
     /// How many repeats a playing clip has left, or None.
     pub(crate) fn repeats_left(&self, now: f64, scene: usize, track: TrackId) -> Option<i64> {
-        let place = self.running_on(now, track)?;
-        let play = &self.plays[place];
-        if play.scene != scene {
-            return None;
-        }
-        self.score.repeats_left(scene, track, now - play.start)
+        let elapsed = self.clip_play_elapsed(now, scene, track)?;
+        self.score.repeats_left(scene, track, elapsed)
     }
 
     /// Where the song is, in seconds from its top, by the earliest scene playing, or None when nothing plays.
