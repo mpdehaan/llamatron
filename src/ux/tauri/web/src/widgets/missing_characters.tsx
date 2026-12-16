@@ -23,28 +23,28 @@ const SAME_WIDTH = 0.5;
 const PLAIN = /^[\n -~]*$/u;
 
 /** Each character measured in a type, by the type and the character: the share of its size that fits one cell, 1 where
- * it is one cell wide there. */
+ * it is one cell wide there. A type that has not loaded, or whose faces the page has not yet listed, is measured in the
+ * type the system falls back to, so every share is forgotten and measured again whenever a type loads. */
 const shares = new Map<string, number>();
 const measurer = document.createElement('canvas').getContext('2d');
-/** Whether a character was drawn before its type had loaded, unmeasured. */
-let isUnmeasured = false;
+/** Whether a character was measured since a type last loaded, perhaps before its own type had. */
+let isMeasuredSinceLoad = false;
 
 function glassFont(): string {
   return `${MEASURED_SIZE} ${getComputedStyle(document.documentElement).getPropertyValue(GLASS_FONT)}`;
 }
 
-/** A character's share of its size that fits one cell of a type: 1 where it is one cell wide there; none while the type
- * has not loaded, measured again once it has. */
-function cellShare(character: string, font: string): number | null {
+/** A character's share of its size that fits one cell of a type: 1 where it is one cell wide there. */
+function cellShare(character: string, font: string): number {
   const key = `${font}${character}`;
   const known = shares.get(key);
   if (known !== undefined) {
     return known;
   }
-  if (!measurer || !document.fonts.check(font)) {
-    isUnmeasured = true;
-    return null;
+  if (!measurer) {
+    return 1;
   }
+  isMeasuredSinceLoad = true;
   measurer.font = font;
   const cell = measurer.measureText(CELL).width;
   const width = measurer.measureText(character).width;
@@ -61,7 +61,7 @@ function fitBox(box: HTMLElement | null): void {
   }
   const style = getComputedStyle(place);
   const share = cellShare(box.textContent, `${style.fontWeight} ${MEASURED_SIZE} ${style.fontFamily}`);
-  if (share !== null && share < 1) {
+  if (share < 1) {
     box.style.setProperty(CELL_SHARE, String(share));
   }
 }
@@ -76,7 +76,7 @@ function fitText(text: string): ComponentChild {
   let run = '';
   for (const character of characters(text)) {
     const share = cellShare(character, font);
-    if (share === null || share === 1) {
+    if (share === 1) {
       run += character;
       continue;
     }
@@ -113,11 +113,13 @@ export function fitMissingCharacters(): void {
   };
 }
 
-/** Loads the glass's type, and draws the window again whenever a type loads after a text was drawn before it had. */
+/** Loads the glass's type, and draws the window again, every character measured anew, whenever a type loads after a
+ * character was measured, so that every drawing measures each character in its own type however soon it is drawn. */
 export function loadGlassFont(drawAgain: () => void): void {
   document.fonts.addEventListener('loadingdone', () => {
-    if (isUnmeasured) {
-      isUnmeasured = false;
+    if (isMeasuredSinceLoad) {
+      isMeasuredSinceLoad = false;
+      shares.clear();
       drawAgain();
     }
   });

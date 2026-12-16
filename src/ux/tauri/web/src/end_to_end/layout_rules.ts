@@ -457,6 +457,26 @@ function stepsBoxCloses(glass: HTMLElement): string[] {
   return isClosed ? [] : ["21: the steps' box is not closed under its last section"];
 }
 
+/** Rule 22: a character the glass's type lacks, put in its box, such as a clip's ∞ on Arrange, stands one cell wide in
+ * the type around it, however soon after the page opened it was measured. */
+function lackingCharactersFitTheirCell(glass: HTMLElement): string[] {
+  const type = document.createElement('canvas').getContext('2d');
+  const problems = new Set<string>();
+  for (const box of all(glass, '.one-cell')) {
+    const place = box.parentElement;
+    const width = box.getBoundingClientRect().width;
+    if (!type || !place || width === 0) {
+      continue;
+    }
+    const style = getComputedStyle(place);
+    type.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    if (Math.abs(width - type.measureText(CELL).width) >= SAME_EDGE) {
+      problems.add(`22: ${box.textContent} is not one cell wide`);
+    }
+  }
+  return [...problems];
+}
+
 /** The least contrast a value's ink must have against what it stands on to be read, as the web's guidelines ask of
  * large text. */
 const LEAST_CONTRAST = 3;
@@ -541,6 +561,7 @@ export function brokenRules(): string[] {
   const onSidebar = everywhere(sidebar, list, LIST_FEWEST_CURSORS).map((problem) => `sidebar: ${problem}`);
   const drawn = [
     ...drawingsSitInOneGrid(glass),
+    ...lackingCharactersFitTheirCell(glass),
     ...drumsPartedOnce(glass),
     ...bottomsMeet(sidebar),
     ...topsMeet(sidebar),
