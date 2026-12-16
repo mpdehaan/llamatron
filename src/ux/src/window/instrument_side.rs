@@ -9,7 +9,6 @@ use llamatron_model::addresses::sound_resets::{ResetTarget, SoundReset, RESET_PA
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::commands::prompt::Answer;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
-use llamatron_session::document::sound_tabs::SoundPage;
 
 use crate::description::details::UiFieldEdit;
 use crate::window::cursor_place::UiCursorPlace;
@@ -43,8 +42,8 @@ impl UiWindow {
         let Some(key) = self.shown_instrument() else {
             return;
         };
-        let page = SoundPage::of_instrument(&self.session.document, &key);
-        let renamed = page.and_then(|page| voice_name(page.sound(), number));
+        let sound = SoundOwner::Instrument(key).sound_in(self.session.document.scope());
+        let renamed = sound.and_then(|sound| voice_name(&sound, number));
         if let (Some(renamed), Some(UiCursorPlace::Field(name))) =
             (renamed, self.trail.top_mut().cursor.as_mut())
         {
