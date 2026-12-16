@@ -348,7 +348,11 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    fallback stands in timing.rs (twice), guitar.rs and shapes.rs, to be one method on NoteSound; instrument and scale
    previews play at the song's Default velocity; blank_number serves Velocity alone; generator notes with no velocity
    still play at 127. The FluidSynth item is not built (the build plan is lane3's hand-back, waiting on 1966 to 1968).
-   Open with the user: 1966 (the FluidSynth dialog's title), 1967 (Load MIDI past 15 melodic tracks), 1968 (unmuting a
+   Answered: 1969 A (a run stages only the files it resolved to finish a stopped rebase); 1966 (the user: the title
+   "FluidSynth can be used on at most 15 melodic tracks", 15 from MOST_FLUIDSYNTH_TRACKS); 1967 A (Load MIDI keeps
+   switching tracks past 15 to Off with the summary); 1968 A (unmuting a 16th opens the same dialog). Open: 1990 (the
+   10 sets whose typed velocities now sound above blank parts), 1991 (the text under the dialog's title).
+   Earlier open with the user: 1966 (the FluidSynth dialog's title), 1967 (Load MIDI past 15 melodic tracks), 1968 (unmuting a
    16th: the same dialog).
    LANDED (lane2, run 36, continued): fda3d73dc the Effects tab as a block (the core's TabBlock: head rows choosing
    what it holds, foot rows; EffectBlock::block(); the window places every block by one rule), +58; N5 so far +164.
