@@ -2,16 +2,14 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! A dialog on the glass asking the prompt the session waits on, a question answered YES or a text typed in its box,
-//! or a field's value typed in its box. Left and Right move the keys' cursor between YES and NO, ENTER answers with the
-//! one under it, ESC refuses. YES answers the prompt with the text of its box, or stores the field's value typed. A
-//! dialog may also only tell something.
+//! the session's prompt holding the text. Left and Right move the keys' cursor between YES and NO, ENTER answers with
+//! the one under it, ESC refuses. A dialog may also only tell something.
 
 use llamatron_core::editing::control::TextArea;
 use llamatron_model::commands::bars::CONFIRM_BUTTONS;
 use llamatron_model::commands::command::Command;
 use llamatron_model::commands::dialog::Dialog;
 use llamatron_session::input::key::Key;
-use llamatron_session::navigation::focus::FieldId;
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::description::button_bar::{enabled_buttons, UiBarButton};
@@ -37,25 +35,16 @@ impl UiAnswer {
     }
 }
 
-/// What YES on a confirmation answers: the prompt the session waits on, or a field's value typed in its box.
-#[derive(Clone, Debug, PartialEq)]
-pub enum UiConfirmed {
-    Prompt,
-    Field(FieldId),
-}
-
-/// A confirmation open: its title, its lines, the text of its box where it asks for one, the answer the keys' cursor is
-/// on, the area its box takes where it has several lines, the most characters its box takes where they are declared,
-/// and what YES answers.
+/// A confirmation open, showing the prompt the session waits on: its title, its lines, the answer the keys' cursor is
+/// on, the area its box takes where it has several lines, and the most characters its box takes where they are
+/// declared.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UiConfirmation {
     title: String,
     lines: Vec<String>,
-    text: Option<String>,
     cursor: UiAnswer,
     area: Option<TextArea>,
     longest: Option<usize>,
-    confirmed: UiConfirmed,
 }
 
 /// The answers' titles under a confirmation that asks for something typed, such as a number or a name: OK and Cancel,
@@ -63,31 +52,10 @@ pub struct UiConfirmation {
 const TYPING_ANSWERS: [&str; 2] = [ActionTitle::OK, ActionTitle::CANCEL];
 
 impl UiConfirmation {
-    /// A question the session waits on, under its title with its lines under it, answered YES or NO.
-    pub fn question(title: &str, lines: Vec<String>) -> UiConfirmation {
-        UiConfirmation::new(title, lines, None, UiConfirmed::Prompt)
-    }
-
-    /// A field's value typed in a box, titled as the field's prompt, its value first, YES answering what it confirms.
-    pub fn typing(title: &str, text: String, confirmed: UiConfirmed) -> UiConfirmation {
-        UiConfirmation::new(title, Vec::new(), Some(text), confirmed)
-    }
-
-    fn new(
-        title: &str,
-        lines: Vec<String>,
-        text: Option<String>,
-        confirmed: UiConfirmed,
-    ) -> UiConfirmation {
-        UiConfirmation {
-            title: title.to_string(),
-            lines,
-            text,
-            cursor: UiAnswer::Yes,
-            area: None,
-            longest: None,
-            confirmed,
-        }
+    /// The prompt the session waits on, under its title with its lines under it.
+    pub fn new(title: &str, lines: Vec<String>) -> UiConfirmation {
+        let title = title.to_string();
+        UiConfirmation { title, lines, cursor: UiAnswer::Yes, area: None, longest: None }
     }
 
     /// The confirmation, its box an area of several lines of a size, where it has one.
@@ -100,21 +68,12 @@ impl UiConfirmation {
         UiConfirmation { longest, ..self }
     }
 
-    /// The text of its box, empty where it has none.
-    pub fn text(&self) -> &str {
-        self.text.as_deref().unwrap_or_default()
-    }
-
-    /// What YES answers.
-    pub fn confirmed(&self) -> &UiConfirmed {
-        &self.confirmed
-    }
-
-    /// The dialog: its title over its lines, the box where it has one, and YES and NO, the cursor on one.
-    pub fn subwindow(&self) -> UiSubwindowDescription {
+    /// The dialog: its title over its lines, the box holding the prompt's text where it has one, and YES and NO, the
+    /// cursor on one.
+    pub fn subwindow(&self, text: Option<String>) -> UiSubwindowDescription {
         let look = lines_look(&self.lines);
-        let buttons = if self.text.is_some() { ok_cancel_buttons() } else { answer_buttons() };
-        let text_box = self.text.clone().map(|text| UiTextBox {
+        let buttons = if text.is_some() { ok_cancel_buttons() } else { answer_buttons() };
+        let text_box = text.map(|text| UiTextBox {
             target: UiTargetId(UiTargetRange::TextBox.first()),
             text,
             area: self.area,
@@ -135,14 +94,11 @@ impl UiConfirmation {
         None
     }
 
-    /// Take a text typed or pasted into the box, where the target is the box's, only as many of its characters as the
-    /// box takes; whether it was the box's.
-    pub fn type_into(&mut self, target: UiTargetId, text: String) -> bool {
-        let is_box = target == UiTargetId(UiTargetRange::TextBox.first()) && self.text.is_some();
-        if is_box {
-            self.text = Some(at_most(text, self.longest));
-        }
-        is_box
+    /// A text typed or pasted into the box, where the target is the box's, cut to as many characters as the box takes;
+    /// none where it was not the box's.
+    pub fn typed(&self, target: UiTargetId, text: String) -> Option<String> {
+        let is_box = target == UiTargetId(UiTargetRange::TextBox.first());
+        is_box.then(|| at_most(text, self.longest))
     }
 }
 
@@ -183,14 +139,12 @@ fn lines_look(lines: &[String]) -> UiPageDescription {
 
 #[cfg(test)]
 mod tests {
-    use llamatron_session::navigation::focus::FieldId;
-
-    use super::{UiConfirmation, UiConfirmed, TYPING_ANSWERS};
+    use super::{UiConfirmation, TYPING_ANSWERS};
     use crate::description::subwindow::UiSubwindowDescription;
 
     /// The titles of a confirmation's answers, as its dialog shows them.
-    fn answers(confirmation: &UiConfirmation) -> Vec<String> {
-        let UiSubwindowDescription::Open { buttons, .. } = confirmation.subwindow() else {
+    fn answers(confirmation: &UiConfirmation, text: Option<String>) -> Vec<String> {
+        let UiSubwindowDescription::Open { buttons, .. } = confirmation.subwindow(text) else {
             panic!("a confirmation opens a dialog");
         };
         buttons.into_iter().map(|button| button.title).collect()
@@ -199,10 +153,9 @@ mod tests {
     /// A dialog that asks for a value typed answers OK and Cancel; one that only asks answers YES and NO.
     #[test]
     fn a_typed_value_is_answered_ok_or_cancel_and_a_question_yes_or_no() {
-        let field = UiConfirmed::Field(FieldId::Name);
-        let typing = UiConfirmation::typing("Tempo", String::from("120"), field);
-        assert_eq!(answers(&typing), TYPING_ANSWERS);
-        let asking = UiConfirmation::question("Delete?", Vec::new());
-        assert_ne!(answers(&asking), TYPING_ANSWERS);
+        let typing = UiConfirmation::new("Tempo", Vec::new());
+        assert_eq!(answers(&typing, Some(String::from("120"))), TYPING_ANSWERS);
+        let asking = UiConfirmation::new("Delete?", Vec::new());
+        assert_ne!(answers(&asking, None), TYPING_ANSWERS);
     }
 }

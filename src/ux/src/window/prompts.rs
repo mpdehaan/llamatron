@@ -20,7 +20,7 @@ use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::pattern_page::questions::PageQuestion;
 use llamatron_session::prompts::{Answered, Reply};
 
-use crate::subwindows::confirmation::{notice_subwindow, UiConfirmation, UiConfirmed};
+use crate::subwindows::confirmation::{notice_subwindow, UiConfirmation};
 use crate::window::field_edit::typed_prompt;
 use crate::window::picker::UiPicker;
 use crate::window::targets::UiTargetTable;
@@ -47,6 +47,7 @@ impl UiWindow {
         match self.session.answer(reply) {
             Some(Answered::Operation(result)) => self.apply_result(result, &was_live),
             Some(Answered::Page(question, answer)) => self.answer_on_page(question, &answer),
+            Some(Answered::Field(field, text)) => self.type_into_field(&field, &text),
             None => self.show_prompt(),
         }
     }
@@ -67,7 +68,7 @@ impl UiWindow {
         let Some(state) = self.session.prompt() else { return };
         let Dialog { title, message, .. } = state.dialog();
         if state.dialog().input().is_none() {
-            return self.confirm(UiConfirmation::question(title, message.clone()));
+            return self.confirm(UiConfirmation::new(title, message.clone()));
         }
         let marks_current = state.marks_current();
         let tabs = state.dialog().choice_tabs().to_vec();
@@ -85,8 +86,8 @@ impl UiWindow {
             let picker = UiPicker::asking_field(&title, &FieldPicker::of(row), marks_current);
             self.open_picker(picker.in_tabs(tabs));
         } else {
-            let typing = UiConfirmation::typing(&title, text, UiConfirmed::Prompt);
-            self.confirm(typing.taking_at_most(row.longest));
+            self.session.type_in_box(text);
+            self.confirm(UiConfirmation::new(&title, Vec::new()).taking_at_most(row.longest));
         }
     }
 

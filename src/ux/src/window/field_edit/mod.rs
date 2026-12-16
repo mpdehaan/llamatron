@@ -11,7 +11,7 @@
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
 use llamatron_model::addresses::listed_item::{rename_title, RENAME};
-use llamatron_model::commands::dialog::{Answer, Check};
+use llamatron_model::commands::dialog::{Answer, Check, Dialog};
 use llamatron_model::commands::operation::Request;
 use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::fields::picker::FieldPicker;
@@ -26,7 +26,7 @@ use llamatron_strings::text::fill;
 use llamatron_strings::text::messages::MSG_RENAME_VOICE_PROMPT;
 
 use crate::description::details::{UiFieldControl, UiFieldDescription, UiFieldSubject};
-use crate::subwindows::confirmation::{UiConfirmation, UiConfirmed};
+use crate::subwindows::confirmation::UiConfirmation;
 use crate::window::input::{UiDragPhase, UiDragStep};
 use crate::window::targets::UiTargetTable;
 use crate::window::UiWindow;
@@ -254,8 +254,9 @@ impl UiWindow {
             UiFieldControl::TextArea(area) => Some(area),
             _ => None,
         };
-        let typing = UiConfirmation::typing(&title, text, UiConfirmed::Field(id)).in_area(area);
-        self.confirm(typing.taking_at_most(check.longest()));
+        let longest = check.longest();
+        self.session.ask_in_box(id, Dialog::text_input(title.clone(), text, check));
+        self.confirm(UiConfirmation::new(&title, Vec::new()).in_area(area).taking_at_most(longest));
     }
 
     /// Rename what the page shows by the name typed, as Rename does.

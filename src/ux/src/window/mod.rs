@@ -93,7 +93,7 @@ use llamatron_session::navigation::sidebar::SidebarShown;
 use llamatron_session::navigation::trail::PageVisit;
 use llamatron_session::navigation::KeyRegion;
 use llamatron_session::program_start::open_at_start;
-use llamatron_session::prompts::Reply;
+use llamatron_session::prompts::{PromptState, Reply};
 use llamatron_session::set_session::SetSession;
 use llamatron_session::status::StatusMessage;
 use llamatron_strings::text::labels::MSG_NO_FILE_CRUMB;
@@ -118,7 +118,7 @@ use crate::looks::lists::{
 };
 use crate::looks::pages::{describe_live_page, UiShownVisit};
 use crate::looks::stress_table::describe_stress_table;
-use crate::subwindows::confirmation::{UiAnswer, UiConfirmation, UiConfirmed};
+use crate::subwindows::confirmation::{UiAnswer, UiConfirmation};
 use crate::subwindows::help::UiHelpDialog;
 use crate::subwindows::step_dialog::UiStepDialog;
 use crate::window::description_cache::UiDescriptionCache;
@@ -647,10 +647,7 @@ impl UiWindow {
     pub(crate) fn escape(&mut self) {
         let is_prompt =
             self.picker.as_ref().is_some_and(|picker| picker.subject == UiPickerSubject::Prompt)
-                || self
-                    .confirmation
-                    .as_ref()
-                    .is_some_and(|shown| *shown.confirmed() == UiConfirmed::Prompt);
+                || self.confirmation.is_some();
         if is_prompt {
             self.session.close_prompt();
         }
@@ -857,9 +854,10 @@ impl UiWindow {
     fn type_into(&mut self, entry: UiTextEntry) {
         if entry.target == self.sidebar().filter {
             self.session.navigation.sidebar_mut().filter = entry.text;
-        } else if let Some(confirmation) = self.confirmation.as_mut() {
-            if confirmation.type_into(entry.target, entry.text) {
-                self.subwindow = confirmation.subwindow();
+        } else if let Some(confirmation) = self.confirmation.as_ref() {
+            if let Some(text) = confirmation.typed(entry.target, entry.text) {
+                self.session.type_in_box(text);
+                self.show_confirmation();
             }
         }
     }
@@ -898,8 +896,16 @@ impl UiWindow {
 
     /// Ask before an action, in a dialog over the page, the only subwindow.
     pub(crate) fn confirm(&mut self, confirmation: UiConfirmation) {
-        self.subwindow = confirmation.subwindow();
         self.confirmation = Some(confirmation);
+        self.show_confirmation();
+    }
+
+    /// The confirmation open drawn as the subwindow, its box holding the text of the prompt the session waits on.
+    fn show_confirmation(&mut self) {
+        let text = self.session.prompt().and_then(PromptState::text);
+        if let Some(confirmation) = self.confirmation.as_ref() {
+            self.subwindow = confirmation.subwindow(text);
+        }
     }
 
     /// Answer the dialog open, which closes: a pattern's step dialog makes its edit; on a confirmation YES answers the
@@ -912,19 +918,13 @@ impl UiWindow {
             }
             return;
         }
-        let Some(confirmation) = self.confirmation.take() else {
-            return;
-        };
-        self.go_back();
-        if answer == UiAnswer::No {
-            if *confirmation.confirmed() == UiConfirmed::Prompt {
-                self.session.close_prompt();
-            }
+        if self.confirmation.take().is_none() {
             return;
         }
-        match confirmation.confirmed() {
-            UiConfirmed::Prompt => self.answer_prompt(Reply::Yes(confirmation.text())),
-            UiConfirmed::Field(field) => self.type_into_field(field, confirmation.text()),
+        self.go_back();
+        match answer {
+            UiAnswer::No => self.session.close_prompt(),
+            UiAnswer::Yes => self.answer_prompt(Reply::Yes),
         }
     }
 
@@ -1164,7 +1164,7 @@ impl UiWindow {
         if let Some(confirmation) = self.confirmation.as_mut() {
             match confirmation.press(key) {
                 Some(answer) => self.answer(answer),
-                None => self.subwindow = confirmation.subwindow(),
+                None => self.show_confirmation(),
             }
             return;
         }

@@ -2,8 +2,8 @@
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The prompt state machine: an operation run on a target asks its prompts one at a time, each reply checked into an
-//! answer, and is applied once it asks nothing more, its change one undo step; a pattern page's question asks its one
-//! prompt the same way, its answer handed back for the page's edit.
+//! answer, and is applied once it asks nothing more, its change one undo step; a pattern page's question, and a page's
+//! field typed in its box, ask their one prompt the same way, the answer handed back for the page's edit.
 
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::refused::Refused;
@@ -15,6 +15,7 @@ use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::objects::setlist::Setlist;
 
 use crate::dialog_values::DialogValues;
+use crate::navigation::focus::FieldId;
 use crate::pattern_page::questions::PageQuestion;
 use crate::set_session::SetSession;
 
@@ -26,25 +27,28 @@ pub struct PromptState {
     values: DialogValues,
 }
 
-/// What waits on a prompt: an operation with its request so far, or a pattern page's question, whose edit the front
-/// end makes once answered.
+/// What waits on a prompt: an operation with its request so far, a pattern page's question, or a page's field typed in
+/// its box, whose edit the front end makes once answered.
 #[derive(Clone)]
 enum Asking {
     Operation { operation: &'static Operation, request: Request },
     Page(PageQuestion),
+    Field(FieldId),
 }
 
-/// What a reply to the prompt led to: the operation's result, or a pattern page's question with its answer.
+/// What a reply to the prompt led to: the operation's result, a pattern page's question with its answer, or a page's
+/// field with the text typed in its box.
 pub enum Answered {
     Operation(Result<Outcome, Refused>),
     Page(PageQuestion, Answer),
+    Field(FieldId, String),
 }
 
-/// A reply to the prompt shown: YES with the text typed in its box, empty where it has none, or a choice of its picker
-/// by the key it stores, none for the choice that leaves a field's setting out.
+/// A reply to the prompt shown: YES, with the text its box holds where it has one, or a choice of its picker by the
+/// key it stores, none for the choice that leaves a field's setting out.
 #[derive(Clone, Copy, Debug)]
 pub enum Reply<'a> {
-    Yes(&'a str),
+    Yes,
     Choice(Option<&'a str>),
 }
 
@@ -73,24 +77,28 @@ impl PromptState {
     fn rows(&self) -> Option<SharedRows> {
         match &self.asking {
             Asking::Operation { request, .. } => request.target.rows(),
-            Asking::Page(_) => None,
+            Asking::Page(_) | Asking::Field(_) => None,
         }
+    }
+
+    /// The text in the dialog's box, empty where nothing is typed there; none for a question, which has no box.
+    pub fn text(&self) -> Option<String> {
+        self.dialog.input().map(|_| self.values.text())
     }
 
     /// The answer a reply gives the dialog: YES, a field's choice or text, or the dialog's own choice or text stored in
     /// its values and read back; nothing where the reply does not answer this dialog.
     fn answer(&mut self, reply: Reply<'_>, setlist: &Setlist) -> Option<Result<Answer, Refused>> {
+        let text = self.values.text();
         match (self.dialog.input(), reply) {
             (Some(DialogInput::Choice(_)), Reply::Choice(key)) => {
                 self.values.answer(&self.dialog, FieldEdit::Choose(key), setlist)
             }
-            (Some(DialogInput::TextInput(_)), Reply::Yes(text)) => {
-                self.values.answer(&self.dialog, FieldEdit::Type(text), setlist)
+            (Some(DialogInput::TextInput(_)), Reply::Yes) => {
+                self.values.answer(&self.dialog, FieldEdit::Type(&text), setlist)
             }
-            (None, Reply::Yes(_)) => Some(Ok(Answer::Yes)),
-            (Some(DialogInput::Field(_)), Reply::Yes(text)) => {
-                Some(Ok(Answer::Text(text.to_string())))
-            }
+            (None, Reply::Yes) => Some(Ok(Answer::Yes)),
+            (Some(DialogInput::Field(_)), Reply::Yes) => Some(Ok(Answer::Text(text))),
             (Some(DialogInput::Field(_)), Reply::Choice(key)) => {
                 Some(Ok(Answer::Choice(key.map(str::to_string))))
             }
@@ -143,6 +151,18 @@ impl SetSession {
         self.prompt = Some(PromptState::new(Asking::Page(question), dialog));
     }
 
+    /// Ask a page's field by the box its value is typed in, waiting on the text typed.
+    pub fn ask_in_box(&mut self, field: FieldId, dialog: Dialog) {
+        self.prompt = Some(PromptState::new(Asking::Field(field), dialog));
+    }
+
+    /// Put a text typed or pasted into the box of the prompt waiting in place of what it held; nothing where none waits.
+    pub fn type_in_box(&mut self, text: String) {
+        if let Some(state) = self.prompt.as_mut() {
+            state.values.type_text(text);
+        }
+    }
+
     /// Answer the prompt waiting: an operation's next prompt shown, or its result once it asks nothing more; a page's
     /// question given its answer; a text that is no answer refused. None while a prompt waits, or where none did.
     pub fn answer(&mut self, reply: Reply<'_>) -> Option<Answered> {
@@ -157,6 +177,7 @@ impl SetSession {
                 self.run(operation, request).map(Answered::Operation)
             }
             Asking::Page(question) => Some(Answered::Page(question, answer)),
+            Asking::Field(field) => Some(Answered::Field(field, state.values.text())),
         }
     }
 
@@ -174,15 +195,34 @@ impl SetSession {
 mod tests {
     use llamatron_core::editing::refused::Refused;
     use llamatron_document::testing::fixtures::empty_set;
-    use llamatron_model::commands::dialog::Dialog;
+    use llamatron_model::commands::dialog::{Check, Dialog};
     use llamatron_model::commands::operation::{Change, Operation, Request, Target};
     use llamatron_model::commands::outcome::{Outcome, ProgramRequest};
     use llamatron_model::file::constants::file_format::SetSectionWords;
     use llamatron_model::file::set_file::{QUIT, SAVE};
     use llamatron_strings::text::window::ActionTitle;
 
-    use crate::prompts::Reply;
+    use crate::navigation::focus::FieldId;
+    use crate::prompts::{Answered, PromptState, Reply};
     use crate::set_session::SetSession;
+
+    /// A page's field asked in its box holds the text typed there in the prompt, which starts as the field's value and
+    /// is handed back with the field on YES.
+    #[test]
+    fn a_fields_box_hands_back_the_text_typed_in_it() {
+        let mut session = SetSession::new(empty_set());
+        let (first, typed) = ("bass", "lead");
+        let dialog = Dialog::text_input(String::new(), first.to_string(), Check::Name);
+        session.ask_in_box(FieldId::Name, dialog);
+        let held = session.prompt().and_then(PromptState::text);
+        assert_eq!(held.as_deref(), Some(first), "the box starts with the field's value");
+        session.type_in_box(typed.to_string());
+        let Some(Answered::Field(field, text)) = session.answer(Reply::Yes) else {
+            panic!("YES hands the field back");
+        };
+        assert_eq!((field, text.as_str()), (FieldId::Name, typed));
+        assert!(session.prompt().is_none(), "nothing waits once answered");
+    }
 
     /// An operation that copies each of the set's patterns, then is refused.
     static COPIES_THEN_REFUSES: Operation = Operation::immediate(
@@ -217,7 +257,7 @@ mod tests {
         assert!(result.is_none(), "the operation waits on its question");
         session.close_prompt();
         assert!(session.prompt().is_none(), "nothing waits");
-        assert!(session.answer(Reply::Yes("")).is_none(), "a YES answers nothing");
+        assert!(session.answer(Reply::Yes).is_none(), "a YES answers nothing");
         assert_eq!(session.document.setlist(), &before, "the set is as it was");
     }
 

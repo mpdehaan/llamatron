@@ -52,6 +52,16 @@ impl DialogValues {
         values
     }
 
+    /// The text in the dialog's box, empty where nothing is typed there.
+    pub fn text(&self) -> String {
+        self.own(&TEXT).unwrap_or_default()
+    }
+
+    /// Put a text typed or pasted into the dialog's box in place of what it held.
+    pub fn type_text(&mut self, text: String) {
+        self.put(&TEXT, Some(text));
+    }
+
     /// Whether the values hold a choice of the dialog's own, which its picker marks.
     pub fn has_choice(&self) -> bool {
         self.own(&CHOICE).is_some()
@@ -87,9 +97,7 @@ impl DialogValues {
                 let row = choice.rows.get(chosen.unwrap_or(choice.current))?;
                 Some(Ok(row.answer.clone()))
             }
-            DialogInput::TextInput(input) => {
-                Some(input.check.answer(&self.own(&TEXT).unwrap_or_default()))
-            }
+            DialogInput::TextInput(input) => Some(input.check.answer(&self.text())),
             DialogInput::Field(_) => None,
         }
     }
