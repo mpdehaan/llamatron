@@ -53,86 +53,91 @@ export function useCursorInView(cursor: UiTargetId | null) {
   return area;
 }
 
-/** Mark on a row of tabs whether more tabs lie past each end of the strip that scrolls inside it. */
-export function markTabEnds(strip: HTMLElement): void {
-  const row = strip.parentElement;
-  row?.toggleAttribute(MORE_BEFORE, strip.scrollLeft > 0);
-  row?.toggleAttribute(MORE_AFTER, strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 1);
-}
-
-/** Scroll a row of tabs by its chevron until the next tab past that end is in view; false where the element is no
- * chevron. */
-export function scrollTabsByChevron(element: Element): boolean {
-  const chevron = element.closest<HTMLElement>('[data-scroll-tabs]');
-  const strip = chevron?.closest(`.${TAB_ROW}`)?.querySelector<HTMLElement>('nav');
-  if (!chevron || !strip) {
-    return false;
-  }
-  const box = strip.getBoundingClientRect();
-  const tabs = [...strip.children] as HTMLElement[];
-  const past =
-    Number(chevron.dataset.scrollTabs) > 0
-      ? tabs.find((tab) => tab.getBoundingClientRect().right > box.right + 1)
-      : tabs.reverse().find((tab) => tab.getBoundingClientRect().left < box.left - 1);
-  if (past) {
-    keepInView(strip, past);
-  }
-  markTabEnds(strip);
-  return true;
-}
-
 /** The class of a row of columns, whose columns move in blocks. */
 export const COLUMN_ROW = 'column-row';
 /** A little room for the engine's fractions of a pixel, in pixels. */
 const ROUNDING = 1;
+/** The mark on a row's area that it shows a run of whole items, and the item its run starts at. */
+const RUN_AREA = 'data-first-shown';
 
-/** Show the run of whole columns of a row that fits its area: from a first column where one is given; else from the
- * first shown before, where the cursor's column is in that run, or else the run that reaches the cursor's column
- * from as far left as fits, as the tracker's does. Every other column is hidden whole, and each end of the row with
- * columns past it is marked. */
-export function fitColumns(area: HTMLElement, first: number | null): void {
-  const columns = [...area.children] as HTMLElement[];
-  if (columns.length === 0) {
+/** An item's width in its row, with its margins, such as a tab's before its group and the border it shares with the
+ * next. */
+function widthInRow(item: HTMLElement): number {
+  const style = getComputedStyle(item);
+  return item.getBoundingClientRect().width + padding(style.marginLeft) + padding(style.marginRight);
+}
+
+/** Show the run of whole items of a row, a row of tabs or of columns, that fits its area: from a first item where one
+ * is given; else from the first shown before, where the kept item (the cursor's, or the tab chosen) is in that run, or
+ * else the run that reaches the kept item from as far left as fits, as the tracker's does. Every other item is hidden
+ * whole, never cut at the area's edge, and each end of the row with items past it is marked, which shows its mark. */
+export function fitRow(area: HTMLElement, first: number | null, kept: number): void {
+  const items = [...area.children] as HTMLElement[];
+  if (items.length === 0) {
     return;
   }
-  for (const column of columns) {
-    column.hidden = false;
+  for (const item of items) {
+    item.hidden = false;
   }
-  const gap = padding(getComputedStyle(area).columnGap);
-  const widths = columns.map((column) => column.getBoundingClientRect().width);
+  const style = getComputedStyle(area);
+  const gap = padding(style.columnGap);
+  const room = area.clientWidth - padding(style.paddingLeft) - padding(style.paddingRight);
+  const widths = items.map(widthInRow);
   const fits = (start: number, end: number) =>
-    widths.slice(start, end + 1).reduce((sum, width) => sum + width, 0) + gap * (end - start) <=
-    area.clientWidth + ROUNDING;
+    widths.slice(start, end + 1).reduce((sum, width) => sum + width, 0) + gap * (end - start) <= room + ROUNDING;
   const lastFrom = (start: number) => {
     let end = start;
-    while (end + 1 < columns.length && fits(start, end + 1)) {
+    while (end + 1 < items.length && fits(start, end + 1)) {
       end += 1;
     }
     return end;
   };
-  const cursor = columns.findIndex((column) => column.querySelector('.cursor'));
-  let start = Math.min(Math.max(first ?? Number(area.dataset.firstColumn ?? 0), 0), columns.length - 1);
-  if (first === null && cursor >= 0 && (cursor < start || cursor > lastFrom(start))) {
-    start = cursor;
-    while (start > 0 && fits(start - 1, cursor)) {
+  let start = Math.min(Math.max(first ?? Number(area.getAttribute(RUN_AREA) ?? 0), 0), items.length - 1);
+  if (first === null && kept >= 0 && (kept < start || kept > lastFrom(start))) {
+    start = kept;
+    while (start > 0 && fits(start - 1, kept)) {
       start -= 1;
     }
   }
   const end = lastFrom(start);
-  columns.forEach((column, at) => (column.hidden = at < start || at > end));
-  area.dataset.firstColumn = String(start);
+  items.forEach((item, at) => (item.hidden = at < start || at > end));
+  area.setAttribute(RUN_AREA, String(start));
   area.parentElement?.toggleAttribute(MORE_BEFORE, start > 0);
-  area.parentElement?.toggleAttribute(MORE_AFTER, end < columns.length - 1);
+  area.parentElement?.toggleAttribute(MORE_AFTER, end < items.length - 1);
 }
 
-/** Move a row of columns by one column at its chevron's end; false where the element is no such chevron. */
-export function scrollColumnsByChevron(element: Element): boolean {
-  const chevron = element.closest<HTMLElement>('[data-scroll-columns]');
-  const area = chevron?.closest(`.${COLUMN_ROW}`)?.querySelector<HTMLElement>('.columns');
+/** The reference for a row's area of whole items, fitted again whenever the page is drawn, the area's width changes or
+ * the glass's type has loaded, keeping the item a function picks. */
+export function useFittedRow<Area extends HTMLElement>(kept: (items: Element[]) => number) {
+  const area = useRef<Area>(null);
+  useLayoutEffect(() => {
+    const row = area.current;
+    if (!row) {
+      return undefined;
+    }
+    const fit = () => {
+      fitRow(row, null, kept([...row.children]));
+    };
+    fit();
+    void document.fonts.ready.then(fit);
+    const watcher = new ResizeObserver(fit);
+    watcher.observe(row);
+    return () => {
+      watcher.disconnect();
+    };
+  });
+  return area;
+}
+
+/** Move a row of tabs or of columns by one item at its chevron's end; false where the element is no such chevron. */
+export function scrollRowByChevron(element: Element): boolean {
+  const chevron = element.closest<HTMLElement>('[data-scroll-tabs], [data-scroll-columns]');
+  const area = chevron?.parentElement?.querySelector<HTMLElement>(`:scope > [${RUN_AREA}]`);
   if (!chevron || !area) {
     return false;
   }
-  fitColumns(area, Number(area.dataset.firstColumn ?? 0) + Number(chevron.dataset.scrollColumns));
+  const step = Number(chevron.dataset.scrollTabs ?? chevron.dataset.scrollColumns);
+  fitRow(area, Number(area.getAttribute(RUN_AREA)) + step, -1);
   return true;
 }
 

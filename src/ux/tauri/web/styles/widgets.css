@@ -16,7 +16,8 @@
   text-align: center;
 }
 
-/* A row of tabs never wraps: it scrolls sideways inside the glass, a chevron standing over each end that has more. */
+/* A row of tabs never wraps: it shows the run of whole tabs that fits the glass, a mark standing under each end that
+   has more. */
 .tab-row {
   position: relative;
 }
@@ -26,7 +27,9 @@
   margin-bottom: var(--glass-line);
 }
 
-.tab-row .scroll-area {
+/* Room at its right for the last tab's border, which each tab otherwise shares with the next. */
+.tab-row > nav {
+  padding-right: var(--hairline);
   display: flex;
   align-items: stretch;
   overflow: hidden;
@@ -217,7 +220,8 @@
 }
 
 .column[hidden],
-.column-box[hidden] {
+.column-box[hidden],
+.tab[hidden] {
   display: none;
 }
 

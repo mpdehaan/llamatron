@@ -3,14 +3,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A row of tabs drawn on the glass itself: the chosen one inverted, the others outlined, a gap before each group, each
 // with its icon, where it has one, before its name, and the toggle of a tab that switches something on. Tabs that do
-// not fit the glass never wrap: the row scrolls sideways, the tab under the cursor or else the chosen one kept in view,
+// not fit the glass never wrap: the row shows the run of whole tabs that fits, as a column group shows its columns,
+// each other tab hidden whole, never cut at either end, the tab under the cursor or else the chosen one kept in the run,
 // with a mark on the line under the row at each end that has more tabs past it, the row's word for more with the
 // forward icon after it at the right and the backward icon before it at the left, in the glass's ink, a click on it
-// showing the next tab that way (answers 1112, 2714).
-import { useLayoutEffect, useRef } from 'preact/hooks';
+// showing the next tab that way (answers 1112, 2714, 3303 A).
 import type { UiTabLabel, UiTabRow, UiTargetId } from '../generated/descriptions';
 import { Icon, ICONS, ICON_DRAWINGS } from '../icons';
-import { SCROLL_AREA, TAB_ROW, keepInView, markTabEnds } from './scrolling';
+import { TAB_ROW, useFittedRow } from './scrolling';
 import { Toggle } from './Toggle';
 
 /** The one blank cell between a mark's word and its icon. */
@@ -31,25 +31,16 @@ export function GlassTabs({
   cursor: UiTargetId | null;
 }) {
   const labels = tabs.labels;
-  const row = useRef<HTMLElement>(null);
-  const shown = labels.find((tab) => tab.target === cursor) ?? labels.find((tab) => tab.is_chosen);
-  useLayoutEffect(() => {
-    const strip = row.current;
-    const tab = strip?.querySelector<HTMLElement>(`[data-target="${shown?.target}"]`);
-    if (strip && tab) {
-      keepInView(strip, tab);
-    }
-    if (strip) {
-      markTabEnds(strip);
-    }
-  });
+  const underCursor = labels.findIndex((tab) => tab.target === cursor);
+  const shown = underCursor >= 0 ? underCursor : labels.findIndex((tab) => tab.is_chosen);
+  const row = useFittedRow<HTMLElement>(() => shown);
   return (
     <div class={`${TAB_ROW} ${kind}-row`}>
       <span class="chevron before" data-scroll-tabs="-1">
         <Icon icon={ICONS.moreBefore} />
         {`${CELL_GAP}${tabs.more}`}
       </span>
-      <nav class={`${SCROLL_AREA} ${kind}`} ref={row}>
+      <nav class={kind} ref={row}>
         {labels.map((tab) => {
           return (
             <span class={tabClass(tab, cursor)} data-target={tab.target}>

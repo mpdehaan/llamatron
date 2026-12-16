@@ -26,7 +26,7 @@ import {
 } from './generated/descriptions';
 import { SHADE, anchorOf } from './shell/Subwindow';
 import { gridCell } from './widgets/room';
-import { scrollByArrow, scrollColumnsByChevron, scrollTabsByChevron } from './widgets/scrolling';
+import { scrollByArrow, scrollRowByChevron } from './widgets/scrolling';
 
 /** When the last input's answer was applied, for the test door's timing. */
 export let lastAnswer: Promise<number> = Promise.resolve(0);
@@ -228,7 +228,7 @@ function onPointerDown(event: PointerEvent): void {
   if (isTextBox(document.activeElement) && target !== document.activeElement) {
     document.activeElement.blur();
   }
-  const isScrolled = [scrollByArrow, scrollTabsByChevron, scrollColumnsByChevron].some((scroll) => scroll(target));
+  const isScrolled = [scrollByArrow, scrollRowByChevron].some((scroll) => scroll(target));
   if (isScrolled) {
     event.preventDefault();
     return;

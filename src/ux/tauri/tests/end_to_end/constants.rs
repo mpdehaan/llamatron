@@ -46,6 +46,8 @@ pub(crate) const RENAME: &str = "n";
 /// The keys that open the Chord dialog and the Keyswitch dialog on a pattern's Roll.
 pub(crate) const CHORD_KEY: &str = "h";
 pub(crate) const KEYSWITCH_KEY: &str = "k";
+/// The key that opens Munge on a pattern's page.
+pub(crate) const MUNGE_KEY: &str = "m";
 /// The keys of Jump, and of Arrange's Insert, Copy and Paste, by the web engine's names.
 pub(crate) const JUMP: &str = "j";
 pub(crate) const INSERT: &str = "i";

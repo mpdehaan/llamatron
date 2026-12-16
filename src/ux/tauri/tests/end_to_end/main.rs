@@ -21,6 +21,8 @@ mod components;
 #[cfg(test)]
 mod details;
 #[cfg(test)]
+mod dialog_tabs;
+#[cfg(test)]
 mod keyboard;
 #[cfg(test)]
 mod lists;

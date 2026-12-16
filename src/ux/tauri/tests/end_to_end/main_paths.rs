@@ -283,6 +283,7 @@ pub(crate) fn walk_every_main_path(tour: &mut UiTour) {
     crate::roll::the_roll_takes_a_note_dragged_and_stretched_by_the_mouse(walk.tour);
     crate::step_dialogs::the_rolls_chord_and_keyswitch_dialogs_take_keys_and_clicks(walk.tour);
     crate::step_dialogs::the_chord_dialog_keeps_its_height_down_every_list(walk.tour);
+    crate::dialog_tabs::munges_tabs_show_whole_with_their_more_marks_in_a_narrow_window(walk.tour);
     every_kind_of_page_the_set_leads_to_was_opened(&mut walk);
 }
 

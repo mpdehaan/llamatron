@@ -529,6 +529,56 @@ function scrollMarksClear(glass: HTMLElement): string[] {
   );
 }
 
+/** Whether a row of tabs' More mark is what a person sees at its middle, and stands clear of every target and text row
+ * beside the row, as a dialog's list. */
+function isSeen(mark: HTMLElement, row: HTMLElement): boolean {
+  const box = mark.getBoundingClientRect();
+  const top = document.elementFromPoint(box.left + box.width * HALF, box.top + box.height * HALF);
+  const around = row.closest<HTMLElement>('.subwindow') ?? row.parentElement;
+  const others = around ? all(around, '[data-target], .table-row') : [];
+  const isCovered = others
+    .filter((other) => !row.contains(other) && other.getClientRects().length > 0)
+    .some((other) => overlaps(box, other.getBoundingClientRect()));
+  return box.width > 0 && top !== null && mark.contains(top) && !isCovered;
+}
+
+/** Rule 24: every row of tabs shown, a page's or a dialog's, shows its More mark at each end that has tabs past it,
+ * seen over whatever stands under the row, and draws each tab whole or not at all, none cut at either end; while a
+ * dialog is open, its own row alone, the page's standing under it. */
+function tabRowsShowTheirEnds(): string[] {
+  const top = document.querySelector('.subwindow') ?? document;
+  const rows = [...top.querySelectorAll<HTMLElement>(`.tab-row`)].filter(
+    (row) => row.getClientRects().length > 0 && !row.closest('.leaving'),
+  );
+  return rows.flatMap((row) => {
+    const strip = row.querySelector<HTMLElement>('nav')?.getBoundingClientRect();
+    const marks = [
+      ['before', row.hasAttribute('data-more-before')],
+      ['after', row.hasAttribute('data-more-after')],
+    ] as const;
+    const unseen = marks
+      .filter(([end, isMore]) => {
+        const mark = row.querySelector<HTMLElement>(`.chevron.${end}`);
+        return isMore && (!mark || !isSeen(mark, row));
+      })
+      .map(([end]) => `24: the More mark ${end} the tabs is not seen`);
+    if (!strip) {
+      return unseen;
+    }
+    const cut = [...row.querySelectorAll<HTMLElement>('.tab')]
+      .map((tab) => ({ tab, box: tab.getBoundingClientRect() }))
+      .filter(({ box }) => {
+        const isPartly = box.right > strip.left + SAME_EDGE && box.left < strip.right - SAME_EDGE;
+        return isPartly && !isInside(box, strip);
+      })
+      .map(
+        ({ tab, box }) =>
+          `24: the tab ${tab.textContent} is cut at the row's end: it spans ${box.left} to ${box.right}, the row ${strip.left} to ${strip.right}`,
+      );
+    return [...unseen, ...cut];
+  });
+}
+
 /** The least contrast a value's ink must have against what it stands on to be read, as the web's guidelines ask of
  * large text. */
 const LEAST_CONTRAST = 3;
@@ -637,6 +687,7 @@ export function brokenRules(): string[] {
     ...onSidebar,
     ...across,
     ...dialogTabsWhole(),
+    ...tabRowsShowTheirEnds(),
     ...scrollBoxesEndOnWholeLines(glass),
   ];
 }
