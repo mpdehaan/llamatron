@@ -30,6 +30,36 @@ const CHUNK: usize = 128;
 /// Forty chunks, long enough for a note to sound and be released.
 const FORTY_CHUNKS: usize = 40;
 
+/// Which channel of the engine's stereo output a test hears.
+#[derive(Clone, Copy)]
+enum OutputChannel {
+    Left,
+    Right,
+}
+
+/// One channel of what the engine renders over a run of chunks, end to end.
+fn rendered_channel(
+    engine: &mut AudioEngine,
+    chunks: std::ops::Range<usize>,
+    channel: OutputChannel,
+) -> Vec<f32> {
+    let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
+    let mut heard = Vec::new();
+    for chunk in chunks {
+        engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
+        heard.extend_from_slice(match channel {
+            OutputChannel::Left => &left,
+            OutputChannel::Right => &right,
+        });
+    }
+    heard
+}
+
+/// A channel's energy: the sum of its samples' squares.
+fn energy(samples: &[f32]) -> f64 {
+    samples.iter().map(|sample| f64::from(*sample) * f64::from(*sample)).sum()
+}
+
 fn one_saw() -> Data {
     Data::Map(vec![
         (spec::TYPE.into(), spec::BASIC.into()),
@@ -209,21 +239,22 @@ fn a_delays_echoes_ring_out_after_the_last_note() {
 /// their plain settings let it through as before.
 #[test]
 fn an_instrument_plays_through_the_mixers_the_engine_is_given() {
-    let played = |mixers: Option<Data>| {
+    let heard = |mixers: Option<Data>, channel: OutputChannel| {
         let mut engine = AudioEngine::new(RATE, None);
         engine.set_instrument(0, basic());
         if let Some(spec) = mixers {
             engine.set_mixers(Box::new(Mixers::compiled(&spec, RATE)));
         }
         engine.schedule(note(0, NOTE_ON, MIDDLE_C));
-        let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
-        engine.render(0, &mut left, &mut right);
-        left
+        rendered_channel(&mut engine, 0..1, channel)
     };
+    let played = |mixers: Option<Data>| heard(mixers, OutputChannel::Left);
     let shut = Data::Map(vec![(MASTER.into(), Data::Map(vec![(VOLUME.into(), Data::whole(0))]))]);
     assert!(played(Some(shut)).iter().all(|sample| *sample == 0.0));
     assert_eq!(played(Some(Data::Null)), played(None));
     assert!(played(None).iter().any(|sample| *sample != 0.0));
+    let centered = heard(None, OutputChannel::Right);
+    assert_eq!(centered, played(None), "a centered instrument sounds alike on both sides");
 }
 
 #[test]
@@ -246,11 +277,8 @@ fn a_released_note_falls_silent_and_its_voice_is_freed() {
     engine.set_instrument(0, basic());
     engine.schedule(note(0, NOTE_ON, MIDDLE_C));
     engine.schedule(note(TENTH_SECOND as i64, NOTE_OFF, MIDDLE_C));
-    let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
     let chunks: usize = 200;
-    for chunk in 0..chunks {
-        engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
-    }
+    rendered_channel(&mut engine, 0..chunks, OutputChannel::Left);
     assert_eq!(engine.voices_in_order().len(), 0);
 }
 
@@ -265,10 +293,7 @@ fn a_one_voice_instrument_slides_only_into_a_real_overlap() {
         engine.schedule(note(start, NOTE_ON, low));
         engine.schedule(note(next, NOTE_ON, high));
         engine.schedule(note(next + late, NOTE_OFF, low));
-        let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
-        for chunk in 0..FORTY_CHUNKS {
-            engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
-        }
+        rendered_channel(&mut engine, 0..FORTY_CHUNKS, OutputChannel::Left);
         engine
             .voices_in_order()
             .iter()
@@ -312,10 +337,7 @@ fn a_one_voice_instrument_restruck_rises_from_where_it_was() {
     engine.schedule(note(released, NOTE_OFF, pitch));
     let a_tone = 2.0;
     engine.schedule(note(again, NOTE_ON, pitch + a_tone));
-    let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
-    for chunk in 0..FORTY_CHUNKS {
-        engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
-    }
+    rendered_channel(&mut engine, 0..FORTY_CHUNKS, OutputChannel::Left);
     assert_eq!(
         engine.voices_in_order().len(),
         1,
@@ -372,10 +394,7 @@ fn a_busy_instrument_restarts_its_oldest_voice_in_place() {
     engine.schedule(note(0, NOTE_ON, second));
     engine.schedule(note(later, NOTE_ON, third));
     engine.schedule(note(later + later, NOTE_ON, fourth));
-    let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
-    for chunk in 0..FORTY_CHUNKS {
-        engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
-    }
+    rendered_channel(&mut engine, 0..FORTY_CHUNKS, OutputChannel::Left);
     let pitches: Vec<f64> = engine.voices_in_order().iter().map(|voice| voice.pitch).collect();
     assert_eq!(pitches, vec![third, fourth], "the oldest taken each time, no voice beside");
     assert!(
@@ -412,13 +431,7 @@ fn tremolo(second_note: Option<f64>) -> Vec<f32> {
         let later = 1_000;
         engine.schedule(EngineEvent { velocity: 0.0, ..note(later, NOTE_ON, pitch) });
     }
-    let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
-    let mut heard = Vec::new();
-    for chunk in 0..FORTY_CHUNKS {
-        engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
-        heard.extend_from_slice(&left);
-    }
-    heard
+    rendered_channel(&mut engine, 0..FORTY_CHUNKS, OutputChannel::Left)
 }
 
 #[test]
@@ -467,13 +480,7 @@ fn stopped_hits(levels: &[f32]) -> Vec<f32> {
     }
     let stopped_at = (CHUNK + CHUNK) as i64;
     engine.schedule(note(stopped_at, ALL_OFF, MIDDLE_C));
-    let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
-    let mut heard = Vec::new();
-    for chunk in 0..FORTY_CHUNKS {
-        engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
-        heard.extend_from_slice(&left);
-    }
-    heard
+    rendered_channel(&mut engine, 0..FORTY_CHUNKS, OutputChannel::Left)
 }
 
 #[test]
@@ -696,14 +703,7 @@ fn a_route_to_an_oscillators_level_moves_it_unrounded() {
             let mut struck = note(0, NOTE_ON, LOW_NOTE);
             struck.velocity = MAX_VELOCITY;
             engine.schedule(struck);
-            let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
-            let mut energy = 0.0_f64;
-            for chunk in 0..PLAYED_CHUNKS {
-                engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
-                energy +=
-                    left.iter().map(|sample| f64::from(*sample) * f64::from(*sample)).sum::<f64>();
-            }
-            energy
+            energy(&rendered_channel(&mut engine, 0..PLAYED_CHUNKS, OutputChannel::Left))
         };
         let (none, lowered, lowered_further) = (0, -30, -31);
         let (full, less, lesser) = (loudness(none), loudness(lowered), loudness(lowered_further));
@@ -732,19 +732,14 @@ fn a_key_is_told_whether_the_other_keys_were_up() {
     engine.schedule(note(let_go_at, NOTE_OFF, low));
     engine.schedule(note(let_go_at, NOTE_OFF, high));
     engine.schedule(note(third_at, NOTE_ON, later));
-    let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
     let told = |engine: &AudioEngine, pitch: f64| {
         let voices = engine.voices_in_order();
         voices.iter().find(|voice| voice.pitch == pitch).map(|voice| voice.keys_down)
     };
     let (both_held, all_played) = (2, 5);
-    for chunk in 0..both_held {
-        engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
-    }
+    rendered_channel(&mut engine, 0..both_held, OutputChannel::Left);
     assert_eq!(told(&engine, high), Some(KeysDown::OthersHeld));
-    for chunk in both_held..all_played {
-        engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
-    }
+    rendered_channel(&mut engine, both_held..all_played, OutputChannel::Left);
     assert_eq!(told(&engine, later), Some(KeysDown::AllUp));
 }
 
@@ -765,15 +760,9 @@ fn every_key_held_on_a_shared_source_sounds() {
         for key in 0..keys {
             engine.schedule(note(0, NOTE_ON, LOW_C + key as f64));
         }
-        let (mut left, mut right) = (vec![0.0; CHUNK], vec![0.0; CHUNK]);
-        let mut energy = 0.0;
-        for chunk in 0..FORTY_CHUNKS {
-            engine.render((chunk * CHUNK) as i64, &mut left, &mut right);
-            energy +=
-                left.iter().map(|sample| f64::from(*sample) * f64::from(*sample)).sum::<f64>();
-        }
+        let heard = energy(&rendered_channel(&mut engine, 0..FORTY_CHUNKS, OutputChannel::Left));
         assert_eq!(engine.sounding().len(), keys, "{}", entry.name);
         assert_eq!(engine.counts.dropped_notes, 0, "{}", entry.name);
-        assert!(energy > 0.0, "{}", entry.name);
+        assert!(heard > 0.0, "{}", entry.name);
     }
 }
