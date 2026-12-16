@@ -94,6 +94,11 @@ impl SetSession {
         self.prompt.as_ref()
     }
 
+    /// Close the prompt waiting unanswered, as ESC refuses it: what waited on it is not done.
+    pub fn close_prompt(&mut self) {
+        self.prompt = None;
+    }
+
     /// Ask a pattern page's question by its prompt, waiting on the answer.
     pub fn ask_on_page(&mut self, question: PageQuestion, prompt: Prompt) {
         self.prompt = Some(PromptState { asking: Asking::Page(question), prompt });
@@ -163,11 +168,13 @@ mod tests {
     use llamatron_core::editing::refused::Refused;
     use llamatron_document::testing::fixtures::empty_set;
     use llamatron_model::commands::operation::{Change, Operation, Request, Target};
-    use llamatron_model::commands::outcome::ProgramRequest;
+    use llamatron_model::commands::outcome::{Outcome, ProgramRequest};
+    use llamatron_model::commands::prompt::Question;
     use llamatron_model::file::constants::file_format::SetSectionWords;
     use llamatron_model::file::set_file::{QUIT, SAVE};
     use llamatron_strings::text::window::ActionTitle;
 
+    use crate::prompts::Reply;
     use crate::set_session::SetSession;
 
     /// An operation that copies each of the set's patterns, then is refused.
@@ -180,6 +187,32 @@ mod tests {
             Err(Refused::said(String::new()))
         }),
     );
+
+    /// An operation that asks YES or NO, then copies each of the set's patterns.
+    static ASKS_THEN_COPIES: Operation = Operation::asks_yes_no(
+        ActionTitle::FRACTURE,
+        |_, _| Ok(Some(Question { title: String::new(), lines: Vec::new() })),
+        Change::Edit(|scope, _, _| {
+            for name in scope.setlist.names_of(SetSectionWords::PATTERNS) {
+                scope.setlist.copy_listed(SetSectionWords::PATTERNS, &name)?;
+            }
+            Ok(Outcome::default())
+        }),
+    );
+
+    /// A prompt closed unanswered, as ESC closes it, leaves nothing waiting: a YES after it answers nothing and
+    /// changes nothing.
+    #[test]
+    fn a_prompt_closed_unanswered_leaves_nothing_waiting() {
+        let mut session = SetSession::new(empty_set());
+        let before = session.document.setlist().clone();
+        let result = session.run(&ASKS_THEN_COPIES, Request::new(Target::Song));
+        assert!(result.is_none(), "the operation waits on its question");
+        session.close_prompt();
+        assert!(session.prompt().is_none(), "nothing waits");
+        assert!(session.answer(Reply::Yes("")).is_none(), "a YES answers nothing");
+        assert_eq!(session.document.setlist(), &before, "the set is as it was");
+    }
 
     /// An operation refused partway through its change leaves the set as it was, unsaved changes and history alike.
     #[test]

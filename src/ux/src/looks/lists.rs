@@ -8,10 +8,10 @@
 
 use llamatron_document::Document;
 use llamatron_model::objects::naming::name_order;
-use llamatron_model::pages::lists::{ItemList, ListGroup, ListGroupKind, ListRows, ListedRow};
-use llamatron_model::pages::sidebar_modes::{
-    SidebarMode, DRAWS_MODE, GENERATORS_MODE, GROOVES_MODE, MIXERS_MODE, PATTERNS_MODE, SCALES_MODE,
-};
+use llamatron_model::pages::lists::{ListGroup, ListGroupKind, ListRows, ListedRow};
+use llamatron_model::pages::sidebar_modes::SidebarMode;
+use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::sidebar::SidebarState;
 use llamatron_strings::text::messages::MSG_LIST_JOIN;
 use llamatron_strings::text::window::{
     MSG_WINDOW_ACTION_HINT, MSG_WINDOW_ADD_ROW, MSG_WINDOW_FILTER_PLACEHOLDER,
@@ -25,23 +25,21 @@ use crate::description::sidebar::{
 };
 use crate::description::subwindow::UiDropdownAnchor;
 use crate::looks::page_colors::page_color;
-use crate::window::cursor_place::UiCursorPlace;
 use crate::window::picker::{UiPicker, UiPickerFrame, UiPickerSubject};
-use crate::window::sidebar_state::UiSidebarState;
 use crate::window::targets::{UiTargetId, UiTargetRange, UiTargetTable};
 
 /// The sidebar's modes in the order of their icons, the patterns, the most used, first (the user, 2026-12-14): each
 /// one with the key the text UI's main screen opens its page with, which it names under the pointer.
-const MODES: [(UiModeId, &str); 6] = [
-    (UiModeId::Patterns, "P"),
-    (UiModeId::Scales, "Z"),
-    (UiModeId::Mixers, "M"),
-    (UiModeId::Draws, "D"),
-    (UiModeId::Generators, "G"),
-    (UiModeId::Grooves, "V"),
+const MODES: [(SidebarMode, &str); 6] = [
+    (SidebarMode::Patterns, "P"),
+    (SidebarMode::Scales, "Z"),
+    (SidebarMode::Mixers, "M"),
+    (SidebarMode::Draws, "D"),
+    (SidebarMode::Generators, "G"),
+    (SidebarMode::Grooves, "V"),
 ];
 /// The mode shown before one is chosen.
-const FIRST_SHOWN_MODE: UiModeId = UiModeId::Patterns;
+const FIRST_SHOWN_MODE: SidebarMode = SidebarMode::Patterns;
 
 /// A group of a mode's rows: its name where the mode has groups, and its rows.
 pub struct UiListGroup {
@@ -49,28 +47,31 @@ pub struct UiListGroup {
     pub rows: Vec<ListedRow>,
 }
 
+/// Each of the model's sidebar modes with the name a front end finds its icon by.
+const MODE_IDS: [(SidebarMode, UiModeId); 6] = [
+    (SidebarMode::Patterns, UiModeId::Patterns),
+    (SidebarMode::Scales, UiModeId::Scales),
+    (SidebarMode::Mixers, UiModeId::Mixers),
+    (SidebarMode::Draws, UiModeId::Draws),
+    (SidebarMode::Generators, UiModeId::Generators),
+    (SidebarMode::Grooves, UiModeId::Grooves),
+];
+
 impl UiModeId {
-    /// The sidebar's mode, as the model declares it, that the mode's icon stands for.
-    pub fn mode(self) -> &'static SidebarMode {
-        match self {
-            UiModeId::Scales => &SCALES_MODE,
-            UiModeId::Patterns => &PATTERNS_MODE,
-            UiModeId::Grooves => &GROOVES_MODE,
-            UiModeId::Mixers => &MIXERS_MODE,
-            UiModeId::Generators => &GENERATORS_MODE,
-            UiModeId::Draws => &DRAWS_MODE,
-        }
+    /// The name of a mode's icon.
+    pub fn of(mode: SidebarMode) -> UiModeId {
+        MODE_IDS.iter().find(|(each, _)| *each == mode).map_or(UiModeId::Patterns, |(_, id)| *id)
     }
 
-    /// The list the mode shows.
-    pub fn list(self) -> &'static ItemList {
-        self.mode().list
+    /// The sidebar's mode, as the model declares it, that the mode's icon stands for.
+    pub fn mode(self) -> SidebarMode {
+        MODE_IDS.iter().find(|(_, id)| *id == self).map_or(FIRST_SHOWN_MODE, |(mode, _)| *mode)
     }
 }
 
 /// The groups of a mode's rows from the open set, in order, as the model declares its list's; none in a mode of one
 /// group.
-fn groups_of(document: &Document, mode: UiModeId) -> Vec<ListGroup> {
+fn groups_of(document: &Document, mode: SidebarMode) -> Vec<ListGroup> {
     match mode.list().rows {
         ListRows::Grouped { groups, .. } => groups(document.scope()),
         ListRows::Every(_) => Vec::new(),
@@ -85,7 +86,7 @@ fn group_at(groups: &[ListGroup], place: usize) -> Option<&ListGroup> {
 /// The group of a mode's rows the list shows from the open set, its place among the mode's groups taken round, else the
 /// one group of every row; only that group's rows are built. The rows of a list a person adds to stand in the order of
 /// the names it shows, whatever their letters' case, the file's order left as it is.
-fn mode_group(document: &Document, mode: UiModeId, place: usize) -> UiListGroup {
+fn mode_group(document: &Document, mode: SidebarMode, place: usize) -> UiListGroup {
     let list = mode.list();
     let scope = document.scope();
     let mut group = match list.rows {
@@ -107,7 +108,7 @@ fn mode_group(document: &Document, mode: UiModeId, place: usize) -> UiListGroup 
 
 /// The name of the set's group of items the shown mode's list shows, where it shows one of the set's named groups; none
 /// for every item, those in no group, and a mode of one group.
-pub fn shown_named_group(document: &Document, state: &UiSidebarState) -> Option<String> {
+pub fn shown_named_group(document: &Document, state: &SidebarState) -> Option<String> {
     let groups = groups_of(document, shown_mode(state));
     match &group_at(&groups, state.group)?.kind {
         ListGroupKind::Named(name) => Some(name.clone()),
@@ -117,34 +118,34 @@ pub fn shown_named_group(document: &Document, state: &UiSidebarState) -> Option<
 
 /// The place among the Patterns mode's groups of the group of a kind.
 pub fn pattern_group_place(document: &Document, kind: &ListGroupKind) -> Option<usize> {
-    groups_of(document, UiModeId::Patterns).iter().position(|group| group.kind == *kind)
+    groups_of(document, SidebarMode::Patterns).iter().position(|group| group.kind == *kind)
 }
 
 /// The mode shown: the one chosen, else the first shown.
-pub fn shown_mode(state: &UiSidebarState) -> UiModeId {
+pub fn shown_mode(state: &SidebarState) -> SidebarMode {
     state.mode.unwrap_or(FIRST_SHOWN_MODE)
 }
 
 /// The group of the mode shown that its list shows.
-fn shown_group(document: &Document, state: &UiSidebarState) -> UiListGroup {
+fn shown_group(document: &Document, state: &SidebarState) -> UiListGroup {
     mode_group(document, shown_mode(state), state.group)
 }
 
 /// The sidebar as it shows now: the mode chosen, its group's rows whose name holds the filter's text whatever its
 /// letters' case, and its cursors placed.
-pub fn describe_sidebar(document: &Document, state: &UiSidebarState) -> UiSidebarDescription {
+pub fn describe_sidebar(document: &Document, state: &SidebarState) -> UiSidebarDescription {
     let mode = shown_mode(state);
     let modes =
-        MODES.iter().zip(UiTargetRange::SidebarModes.first()..).map(|((id, key), target)| {
-            let title = id.mode().title;
+        MODES.iter().zip(UiTargetRange::SidebarModes.first()..).map(|((each, key), target)| {
+            let title = each.title();
             let words = [(fill::ACTION, title.into()), (fill::KEY, (*key).into())];
             UiSidebarMode {
                 target: UiTargetId(target),
-                id: *id,
+                id: UiModeId::of(*each),
                 title: title.to_string(),
                 hint: named(MSG_WINDOW_ACTION_HINT, &words),
-                is_chosen: *id == mode,
-                color: page_color(id.mode().group),
+                is_chosen: *each == mode,
+                color: page_color(each.group()),
             }
         });
     let group = shown_group(document, state);
@@ -186,7 +187,7 @@ pub fn describe_sidebar(document: &Document, state: &UiSidebarState) -> UiSideba
 
 /// The sidebar's cursors where the person put them: its list's on the row given, none where the list shows none, and
 /// its mode icons'.
-pub fn place_cursors(sidebar: &mut UiSidebarDescription, state: &UiSidebarState) {
+pub fn place_cursors(sidebar: &mut UiSidebarDescription, state: &SidebarState) {
     let list = &mut sidebar.list;
     list.cursor =
         state.cursor.as_ref().and_then(|place| UiTargetTable::of(list.places()).target(place));
@@ -197,11 +198,11 @@ pub fn place_cursors(sidebar: &mut UiSidebarDescription, state: &UiSidebarState)
 /// none on a row of a name alone.
 pub fn row_columns(
     document: &Document,
-    state: &UiSidebarState,
+    state: &SidebarState,
     sidebar: &UiSidebarDescription,
 ) -> Option<String> {
     let mode = shown_mode(state);
-    let Some(UiCursorPlace::Row(name)) = sidebar.list.cursor_place() else {
+    let Some(Focus::Row(name)) = sidebar.list.cursor_place() else {
         return None;
     };
     let group = shown_group(document, state);
@@ -222,13 +223,13 @@ pub fn group_target() -> UiTargetId {
 }
 
 /// The mode a target stands for.
-pub fn mode_of(target: UiTargetId) -> Option<UiModeId> {
+pub fn mode_of(target: UiTargetId) -> Option<SidebarMode> {
     let at = target.0.checked_sub(UiTargetRange::SidebarModes.first())?;
     MODES.get(usize::try_from(at).ok()?).map(|(id, ..)| *id)
 }
 
 /// The picker of the mode's groups, the group shown current.
-pub fn group_picker(document: &Document, state: &UiSidebarState) -> UiPicker {
+pub fn group_picker(document: &Document, state: &SidebarState) -> UiPicker {
     let groups = groups_of(document, shown_mode(state));
     let names: Vec<String> = groups.into_iter().map(|group| group.title).collect();
     let current = state.group % names.len().max(1);
@@ -255,7 +256,7 @@ mod tests {
     fn the_filter_box_says_search_while_it_is_empty_in_every_mode() {
         let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
         for (mode, ..) in MODES {
-            let state = UiSidebarState { mode: Some(mode), ..UiSidebarState::default() };
+            let state = SidebarState { mode: Some(mode), ..SidebarState::default() };
             let sidebar = describe_sidebar(&document, &state);
             assert_eq!(sidebar.filter_placeholder, MSG_WINDOW_FILTER_PLACEHOLDER, "{mode:?}");
             assert!(state.filter.is_empty());
@@ -267,23 +268,20 @@ mod tests {
     #[test]
     fn the_row_under_the_cursor_shows_its_columns_by_their_headings() {
         let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
-        let on_first_row = |mode: UiModeId| {
+        let on_first_row = |mode: SidebarMode| {
             let group = mode_group(&document, mode, 0);
             let first = group.rows.first().expect("the mode lists a row");
-            let cursor = Some(UiCursorPlace::Row(first.name.clone()));
-            (
-                UiSidebarState { mode: Some(mode), cursor, ..UiSidebarState::default() },
-                first.clone(),
-            )
+            let cursor = Some(Focus::Row(first.name.clone()));
+            (SidebarState { mode: Some(mode), cursor, ..SidebarState::default() }, first.clone())
         };
-        let (state, row) = on_first_row(UiModeId::Scales);
-        let columns = |state: &UiSidebarState| {
+        let (state, row) = on_first_row(SidebarMode::Scales);
+        let columns = |state: &SidebarState| {
             row_columns(&document, state, &describe_sidebar(&document, state))
         };
         let shown = columns(&state).expect("a scale's row has columns");
-        assert!(shown.starts_with(UiModeId::Scales.list().headings[1]), "{shown}");
+        assert!(shown.starts_with(SidebarMode::Scales.list().headings[1]), "{shown}");
         assert!(shown.contains(&row.cells[1]), "{shown}");
-        let (draws, _) = on_first_row(UiModeId::Draws);
+        let (draws, _) = on_first_row(SidebarMode::Draws);
         assert_eq!(columns(&draws), None, "a draw's row is its name alone");
     }
 
@@ -293,7 +291,7 @@ mod tests {
     fn a_patterns_uses_column_counts_each_clip_that_plays_it_once() {
         use llamatron_model::objects::setlist::uses::uses_of;
         let document = Document::open(Path::new(TEST_SET)).expect("the tests' set opens");
-        let every = mode_group(&document, UiModeId::Patterns, 0);
+        let every = mode_group(&document, SidebarMode::Patterns, 0);
         assert!(!every.rows.is_empty(), "the tests' set has patterns");
         for row in every.rows {
             let uses = uses_of(document.setlist(), SetSectionWords::PATTERNS, &row.name).len();

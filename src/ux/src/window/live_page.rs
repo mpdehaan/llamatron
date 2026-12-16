@@ -12,10 +12,11 @@
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::focus::{FieldName, Focus};
+use llamatron_session::navigation::trail::PageVisit;
 
 use crate::actions::UiActionId;
 use crate::description::details::{UiDetailsDescription, UiFieldControl, UiFieldEdit, UiTabLabel};
-use crate::window::cursor_place::{UiCursorPlace, UiFieldName};
 use crate::window::field_arrows::field_toward;
 use crate::window::field_edit::UiFieldInput;
 use crate::window::input::UiClickCount;
@@ -23,7 +24,6 @@ use crate::window::page_moves::{
     adding_row, details_stops, opened_from_list, picked, removed_from_list, step_along, tab_shown,
     UiPageMove,
 };
-use crate::window::page_trail::UiPageVisit;
 use crate::window::targets::UiTargetTable;
 use crate::window::UiPageInput;
 
@@ -35,11 +35,11 @@ const RENAME_KEY: Key = Key::Character('n');
 /// cursor goes to is chosen, its settings shown beside.
 pub fn perform_on_live(
     details: &UiDetailsDescription,
-    visit: &mut UiPageVisit,
+    visit: &mut PageVisit,
     input: &UiPageInput,
 ) -> UiPageMove {
     let done = move_of(details, visit, input);
-    if let UiPageMove::Cursor(UiCursorPlace::Field(name)) = &done {
+    if let UiPageMove::Cursor(Focus::Field(name)) = &done {
         let edit = details.field(name).and_then(|field| field.edit.as_ref());
         if let Some(UiFieldEdit::KitVoice { number }) = edit {
             visit.kit_voice = *number;
@@ -51,7 +51,7 @@ pub fn perform_on_live(
 /// What an input does on a live page, before what the cursor's going chooses.
 fn move_of(
     details: &UiDetailsDescription,
-    visit: &mut UiPageVisit,
+    visit: &mut PageVisit,
     input: &UiPageInput,
 ) -> UiPageMove {
     let table = UiTargetTable::of(details.places());
@@ -62,20 +62,20 @@ fn move_of(
     }
     match input {
         UiPageInput::Key(key) => press(details, visit, current.as_ref(), *key),
-        UiPageInput::Click(place @ UiCursorPlace::Tab(name), _) => {
+        UiPageInput::Click(place @ Focus::Tab(name), _) => {
             if show(details, visit, *name) {
                 UiPageMove::Cursor(place.clone())
             } else {
                 UiPageMove::Nothing
             }
         }
-        UiPageInput::Click(place @ UiCursorPlace::Field(name), UiClickCount::Single) => {
+        UiPageInput::Click(place @ Focus::Field(name), UiClickCount::Single) => {
             picked(details, name).unwrap_or_else(|| UiPageMove::Cursor(place.clone()))
         }
-        UiPageInput::Click(UiCursorPlace::Field(name), UiClickCount::Double) => {
+        UiPageInput::Click(Focus::Field(name), UiClickCount::Double) => {
             field_key(details, name, Key::Enter)
         }
-        UiPageInput::Click(place @ UiCursorPlace::Row(_), clicks) => {
+        UiPageInput::Click(place @ Focus::Row(_), clicks) => {
             match opened_from_list(details, place) {
                 // One click on the row that adds to the list adds, as a `+` of Arrange does; two open any other row.
                 adding @ UiPageMove::AddRow(_) => adding,
@@ -84,26 +84,24 @@ fn move_of(
             }
         }
         // One click on a section's heading opens or closes it, as ENTER does; the second of a double click is let be.
-        UiPageInput::Click(place @ UiCursorPlace::Section(_), UiClickCount::Single) => {
+        UiPageInput::Click(place @ Focus::Section(_), UiClickCount::Single) => {
             UiPageMove::Act(place.clone(), UiActionId::OpenOrCloseSection)
         }
         UiPageInput::Click(place, _) => UiPageMove::Cursor(place.clone()),
-        UiPageInput::Drag(UiCursorPlace::Field(name), step) => {
-            edit(name, UiFieldInput::Drag(*step))
-        }
+        UiPageInput::Drag(Focus::Field(name), step) => edit(name, UiFieldInput::Drag(*step)),
         UiPageInput::Drag(..) => UiPageMove::Nothing,
     }
 }
 
 /// A field changed by an input, the cursor going to it.
-fn edit(name: &UiFieldName, input: UiFieldInput) -> UiPageMove {
+fn edit(name: &FieldName, input: UiFieldInput) -> UiPageMove {
     UiPageMove::Edit(name.clone(), input)
 }
 
 /// What a key does to the field under the cursor: `[` and `]` step it, `Bksp` clears it, a digit types into a number,
 /// and ENTER opens its picker, flips its switch or opens the box its value is typed in, and on a field edited on a page
 /// of its own says that page is not built yet; nothing for any other key.
-fn field_key(details: &UiDetailsDescription, name: &UiFieldName, key: Key) -> UiPageMove {
+fn field_key(details: &UiDetailsDescription, name: &FieldName, key: Key) -> UiPageMove {
     let Some(field) = details.field(name) else {
         return UiPageMove::Nothing;
     };
@@ -116,7 +114,7 @@ fn field_key(details: &UiDetailsDescription, name: &UiFieldName, key: Key) -> Ui
         }
         (Key::Enter, UiFieldControl::Toggle { .. }) => UiFieldInput::Flip,
         (Key::Enter, UiFieldControl::OwnEditor) => {
-            return UiPageMove::NotBuilt(UiCursorPlace::Field(name.clone()), field.label.clone())
+            return UiPageMove::NotBuilt(Focus::Field(name.clone()), field.label.clone())
         }
         (
             Key::Enter,
@@ -154,41 +152,39 @@ fn renamed(details: &UiDetailsDescription) -> UiPageMove {
 /// What a key does where the cursor is.
 fn press(
     details: &UiDetailsDescription,
-    visit: &mut UiPageVisit,
-    current: Option<&UiCursorPlace>,
+    visit: &mut PageVisit,
+    current: Option<&Focus>,
     key: Key,
 ) -> UiPageMove {
     let by = if matches!(key, Key::Left | Key::PageUp) { -1 } else { 1 };
     match (key, current) {
-        (Key::Up | Key::Down | Key::Left | Key::Right, Some(UiCursorPlace::Field(name))) => {
+        (Key::Up | Key::Down | Key::Left | Key::Right, Some(Focus::Field(name))) => {
             match field_toward(details, name, key) {
-                Some(reached) => UiPageMove::Cursor(UiCursorPlace::Field(reached)),
+                Some(reached) => UiPageMove::Cursor(Focus::Field(reached)),
                 None if key == Key::Up => tab_shown(details),
                 None => UiPageMove::Nothing,
             }
         }
         (Key::Up | Key::Down, _) => step_along(&details_stops(details), current, key),
-        (Key::Left | Key::Right, Some(UiCursorPlace::Tab(name))) => {
-            beside(details, visit, *name, by)
-                .map_or(UiPageMove::Nothing, |name| UiPageMove::Cursor(UiCursorPlace::Tab(name)))
-        }
+        (Key::Left | Key::Right, Some(Focus::Tab(name))) => beside(details, visit, *name, by)
+            .map_or(UiPageMove::Nothing, |name| UiPageMove::Cursor(Focus::Tab(name))),
         (Key::PageUp | Key::PageDown, _) => {
             let shown = details.chosen_tab().and_then(|tab| tab.name);
             let moved = shown.and_then(|shown| beside(details, visit, shown, by));
             moved.map_or(UiPageMove::Nothing, |_| UiPageMove::TabShown)
         }
-        (Key::Enter, Some(place @ UiCursorPlace::Row(_))) => opened_from_list(details, place),
-        (Key::Backspace, Some(place @ UiCursorPlace::Row(_))) => removed_from_list(details, place),
+        (Key::Enter, Some(place @ Focus::Row(_))) => opened_from_list(details, place),
+        (Key::Backspace, Some(place @ Focus::Row(_))) => removed_from_list(details, place),
         (ADD_KEY, _) if details.list.is_some() => adding_row(details),
         (RENAME_KEY, _) => renamed(details),
-        (_, Some(UiCursorPlace::Field(name))) => field_key(details, name, key),
+        (_, Some(Focus::Field(name))) => field_key(details, name, key),
         _ => UiPageMove::Nothing,
     }
 }
 
 /// Show a tab or a side by its name, a side on its first tab, the visit remembering it; false where the page has none
 /// by that name.
-fn show(details: &UiDetailsDescription, visit: &mut UiPageVisit, name: TabName) -> bool {
+fn show(details: &UiDetailsDescription, visit: &mut PageVisit, name: TabName) -> bool {
     let is_shown = details.sides.iter().chain(&details.tabs).any(|tab| tab.name == Some(name));
     if is_shown {
         visit.tab = Some(name);
@@ -200,7 +196,7 @@ fn show(details: &UiDetailsDescription, visit: &mut UiPageVisit, name: TabName) 
 /// end.
 fn beside(
     details: &UiDetailsDescription,
-    visit: &mut UiPageVisit,
+    visit: &mut PageVisit,
     name: TabName,
     by: isize,
 ) -> Option<TabName> {

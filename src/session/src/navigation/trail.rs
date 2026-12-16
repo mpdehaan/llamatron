@@ -4,68 +4,65 @@
 //! The pages open, one over another, Arrange always first.
 
 use llamatron_core::editing::tab_name::TabName;
-use llamatron_session::pattern_page::PatternView;
 
-use crate::window::cursor_place::UiCursorPlace;
-use crate::window::field_edit::{UiDragStart, UiTypedDigits};
-use crate::window::input::UiGlassRoom;
-use crate::window::page_address::UiPageAddress;
+use crate::navigation::focus::Focus;
+use crate::navigation::gesture::{DragStart, TypedDigits};
+use crate::navigation::page_address::PageAddress;
+use crate::pattern_page::PatternView;
 
 /// The kit's voice a page shows the settings of as it opens.
 const FIRST_VOICE: usize = 1;
 
 /// Arrange, and the pages open over it, each with where its cursor is, and the tab a pattern's page last showed, which
 /// the next pattern's page opens on, so that patterns compare tab by tab. `ESC` closes the topmost, never Arrange.
-pub struct UiPageTrail {
-    arrange: UiPageVisit,
-    over: Vec<UiPageVisit>,
+pub struct PageTrail {
+    arrange: PageVisit,
+    over: Vec<PageVisit>,
     pattern_tab: Option<TabName>,
 }
 
 /// One page open, the cursor's place on it, none until the page first puts it somewhere, the name of the tab it
-/// shows, none for its first, on a pattern's page the view it shows with its cursors and sections open and the step
-/// that sounded as the window last described it, on a kit's Instrument side the voice whose settings it shows, by its
-/// number from 1, and the digits being typed into a field or the drag along a gauge going on, where one is.
+/// shows, none for its first, on a pattern's page the view it shows with its cursors and sections open, on a kit's
+/// Instrument side the voice whose settings it shows, by its number from 1, and the digits being typed into a field or
+/// the drag along a gauge going on, where one is.
 #[derive(Clone, PartialEq)]
-pub struct UiPageVisit {
-    pub address: UiPageAddress,
-    pub cursor: Option<UiCursorPlace>,
+pub struct PageVisit {
+    pub address: PageAddress,
+    pub cursor: Option<Focus>,
     pub tab: Option<TabName>,
     pub pattern: PatternView,
     pub kit_voice: usize,
-    pub sounding: Option<usize>,
-    pub typed: Option<UiTypedDigits>,
-    pub drag: Option<UiDragStart>,
-    pub room: Option<UiGlassRoom>,
+    pub typed: Option<TypedDigits>,
+    pub drag: Option<DragStart>,
 }
 
-impl UiPageVisit {
+impl PageVisit {
     /// A page as it opens: on its first tab, its cursor not yet placed.
-    pub fn of(address: UiPageAddress) -> UiPageVisit {
-        UiPageVisit {
+    pub fn from_address(address: PageAddress) -> PageVisit {
+        PageVisit {
             address,
             cursor: None,
             tab: None,
             pattern: PatternView::default(),
             kit_voice: FIRST_VOICE,
-            sounding: None,
             typed: None,
             drag: None,
-            room: None,
         }
     }
 }
 
-impl UiPageTrail {
-    /// Arrange alone.
-    pub fn at_arrange() -> UiPageTrail {
-        UiPageTrail {
-            arrange: UiPageVisit::of(UiPageAddress::Arrange),
+/// Arrange alone.
+impl Default for PageTrail {
+    fn default() -> PageTrail {
+        PageTrail {
+            arrange: PageVisit::from_address(PageAddress::Arrange),
             over: Vec::new(),
             pattern_tab: None,
         }
     }
+}
 
+impl PageTrail {
     /// Note the tab the page on top shows where it is a pattern's, before the page on top changes.
     fn note_pattern_tab(&mut self) {
         let top = self.top();
@@ -75,12 +72,12 @@ impl UiPageTrail {
     }
 
     /// The page on top.
-    pub fn top(&self) -> &UiPageVisit {
+    pub fn top(&self) -> &PageVisit {
         self.over.last().unwrap_or(&self.arrange)
     }
 
     /// The page on top, to move its cursor.
-    pub fn top_mut(&mut self) -> &mut UiPageVisit {
+    pub fn top_mut(&mut self) -> &mut PageVisit {
         match self.over.last_mut() {
             Some(visit) => visit,
             None => &mut self.arrange,
@@ -89,25 +86,14 @@ impl UiPageTrail {
 
     /// Open a page over the others, on its first tab, a pattern's on the tab a pattern's page last showed; a page open
     /// already comes back to the top, the pages opened over it closed, so that no page stands in the trail twice.
-    pub fn open(&mut self, address: UiPageAddress) {
+    pub fn open(&mut self, address: PageAddress) {
         self.note_pattern_tab();
         let tab = self.pattern_tab.filter(|_| address.is_pattern());
         match self.over.iter().position(|visit| visit.address == address) {
             Some(at) => self.over.truncate(at + 1),
-            None => {
-                let room = self.top().room;
-                self.over.push(UiPageVisit { room, ..UiPageVisit::of(address) });
-            }
+            None => self.over.push(PageVisit::from_address(address)),
         }
         self.top_mut().tab = tab;
-    }
-
-    /// The room the page's glass has for a drawing, as the page measured it, on every page open.
-    pub fn set_room(&mut self, room: UiGlassRoom) {
-        self.arrange.room = Some(room);
-        for visit in &mut self.over {
-            visit.room = Some(room);
-        }
     }
 
     /// Close the page on top, never Arrange.
@@ -123,7 +109,7 @@ impl UiPageTrail {
     }
 
     /// Every page open over Arrange, from the bottom.
-    pub fn pages_mut(&mut self) -> impl Iterator<Item = &mut UiPageVisit> {
+    pub fn pages_mut(&mut self) -> impl Iterator<Item = &mut PageVisit> {
         self.over.iter_mut()
     }
 

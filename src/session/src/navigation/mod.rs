@@ -1,0 +1,159 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The navigation state: the pages open with the cursor on each, where the person is in the sidebar, the region the
+//! keys go to, and the cursors of the bars of buttons, everything named by identity.
+
+pub mod focus;
+pub mod gesture;
+pub mod page_address;
+pub mod sidebar;
+pub mod trail;
+
+use crate::navigation::sidebar::SidebarState;
+use crate::navigation::trail::PageTrail;
+
+/// The regions that take the keys, the sidebar's from its top: its mode icons, the name of the group its list shows,
+/// its filter box, its list and the buttons at its foot; then the page; the top bar's buttons; and the page's own
+/// buttons under its tab box, such as Listen and Stop.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum KeyRegion {
+    Modes,
+    Group,
+    Filter,
+    List,
+    Page,
+    TopBar,
+    Foot,
+    PageButtons,
+}
+
+impl KeyRegion {
+    /// Whether the region is part of the sidebar.
+    pub fn is_in_sidebar(self) -> bool {
+        !matches!(self, KeyRegion::Page | KeyRegion::TopBar | KeyRegion::PageButtons)
+    }
+}
+
+/// Where the person is: the pages open, the sidebar, the region the keys go to, and which of the top bar's buttons and
+/// of the page's own buttons the keys' cursor is on there, each counted from the left.
+pub struct Navigation {
+    trail: PageTrail,
+    sidebar: SidebarState,
+    region: KeyRegion,
+    top_bar_cursor: usize,
+    page_button_cursor: usize,
+}
+
+/// Arrange alone, the sidebar with no mode chosen, the keys on the page, every bar's cursor on its first button.
+impl Default for Navigation {
+    fn default() -> Navigation {
+        Navigation {
+            trail: PageTrail::default(),
+            sidebar: SidebarState::default(),
+            region: KeyRegion::Page,
+            top_bar_cursor: 0,
+            page_button_cursor: 0,
+        }
+    }
+}
+
+impl Navigation {
+    /// The pages open.
+    pub fn trail(&self) -> &PageTrail {
+        &self.trail
+    }
+
+    /// The pages open, to open, close or move on.
+    pub fn trail_mut(&mut self) -> &mut PageTrail {
+        &mut self.trail
+    }
+
+    /// Where the person is in the sidebar.
+    pub fn sidebar(&self) -> &SidebarState {
+        &self.sidebar
+    }
+
+    /// Where the person is in the sidebar, to move.
+    pub fn sidebar_mut(&mut self) -> &mut SidebarState {
+        &mut self.sidebar
+    }
+
+    /// The region the keys go to.
+    pub fn region(&self) -> KeyRegion {
+        self.region
+    }
+
+    /// Give the keys to a region; a region of the sidebar is where Left from the page's left edge brings them back to,
+    /// and keys leaving the sidebar end its browsing.
+    pub fn give_keys(&mut self, region: KeyRegion) {
+        if region.is_in_sidebar() {
+            self.sidebar.region = region;
+        } else {
+            self.sidebar.is_browsing = false;
+        }
+        self.region = region;
+    }
+
+    /// A click in the sidebar gives it the keys, and the arrows on its list then show each row's page until the keys
+    /// leave the sidebar (the user, 2026-12-14).
+    pub fn click_sidebar(&mut self, region: KeyRegion) {
+        self.give_keys(region);
+        self.sidebar.is_browsing = true;
+    }
+
+    /// Where Left from the page's left edge takes the keys: the sidebar's region they last left it from, but never the
+    /// mode keys, which stand in the top bar and are reached only by Up (the user, 2026-12-14); there, its list.
+    pub fn sidebar_return(&self) -> KeyRegion {
+        match self.sidebar.region {
+            KeyRegion::Modes => KeyRegion::List,
+            region => region,
+        }
+    }
+
+    /// Where the keys' cursor is along a bar of buttons, the top bar's, the sidebar's foot's or the page's own, counted
+    /// from its left.
+    pub fn bar_cursor(&self, region: KeyRegion) -> usize {
+        match region {
+            KeyRegion::Foot => self.sidebar.foot_cursor,
+            KeyRegion::PageButtons => self.page_button_cursor,
+            _ => self.top_bar_cursor,
+        }
+    }
+
+    /// Put the keys' cursor on a button of a bar, counted from its left.
+    pub fn set_bar_cursor(&mut self, region: KeyRegion, at: usize) {
+        match region {
+            KeyRegion::Foot => self.sidebar.foot_cursor = at,
+            KeyRegion::PageButtons => self.page_button_cursor = at,
+            _ => self.top_bar_cursor = at,
+        }
+    }
+
+    /// Close the page on top, never Arrange, the keys given back to the page where they were on its buttons.
+    pub fn close_page(&mut self) {
+        self.trail.close();
+        self.leave_page_buttons();
+    }
+
+    /// Close every page over Arrange, the keys given back to the page where they were on its buttons.
+    pub fn show_arrange(&mut self) {
+        self.trail.close_all();
+        self.leave_page_buttons();
+    }
+
+    /// Arrange alone, the sidebar with no mode chosen and the keys on the page, as a set opens; the bars' cursors stay
+    /// where they were.
+    pub fn start_over(&mut self) {
+        self.trail = PageTrail::default();
+        self.sidebar = SidebarState::default();
+        self.give_keys(KeyRegion::Page);
+    }
+
+    /// The keys given back to the page where they were on the buttons of a page just closed.
+    fn leave_page_buttons(&mut self) {
+        if self.region == KeyRegion::PageButtons {
+            self.give_keys(KeyRegion::Page);
+        }
+    }
+}

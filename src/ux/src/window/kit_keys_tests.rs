@@ -49,12 +49,12 @@ pub(super) fn on_kit() -> UiWindow {
     let mut kits = tracks.filter(|track| song.track_type(*track) == TrackType::Kit);
     let track = kits.next().expect("a new set has a kit track");
     let scene = song.scenes()[0].id();
-    window.trail.top_mut().cursor = Some(UiCursorPlace::Clip { track, scene });
+    window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Clip { track, scene });
     press(&mut window, &[BLANK_PATTERN_KEY]);
     assert!(window.page_address().is_pattern(), "B opens the new kit pattern");
     let kit = tabs::KIT;
-    window.trail.top_mut().tab = Some(kit);
-    window.trail.top_mut().cursor = Some(UiCursorPlace::Tab(kit));
+    window.session.navigation.trail_mut().top_mut().tab = Some(kit);
+    window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Tab(kit));
     press(&mut window, &[DOWN_KEY]);
     window
 }
@@ -62,11 +62,12 @@ pub(super) fn on_kit() -> UiWindow {
 #[test]
 fn each_key_of_a_kits_voices_makes_the_models_edit_as_one_undo_step() {
     let mut window = on_kit();
-    assert_eq!(window.trail.top().cursor, Some(UiCursorPlace::Drawing));
+    assert_eq!(window.session.navigation.trail().top().cursor, Some(Focus::Drawing));
     for (key, operation) in KIT_KEYS {
         let before = set(&window);
         let document = &window.session.document;
-        let shown = shown_pattern(document, window.trail.top()).expect("a pattern's page");
+        let shown = shown_pattern(document, window.session.navigation.trail().top())
+            .expect("a pattern's page");
         let target = Target::Hit(shown.page(document).kit_place());
         let expected = operated(&window, operation, target);
         press(&mut window, &[key]);
@@ -85,8 +86,8 @@ fn h_plays_the_voice_and_i_opens_the_instrument_on_its_instrument_side() {
     assert!(!window.status().is_refusal, "H plays the voice: {}", window.status().text);
     window.perform(choose(UiActionId::Stop));
     press(&mut window, &[INSTRUMENT_KEY]);
-    assert!(matches!(window.page_address(), UiPageAddress::Track { .. }), "I opens a track's page");
-    assert_eq!(window.trail.top().tab, Some(INSTRUMENT_SIDE));
+    assert!(matches!(window.page_address(), PageAddress::Track { .. }), "I opens a track's page");
+    assert_eq!(window.session.navigation.trail().top().tab, Some(INSTRUMENT_SIDE));
 }
 
 /// The kit's voices and its lanes are one column for the arrows (1492 A): Down from the bottom voice reaches the first
@@ -95,7 +96,7 @@ fn h_plays_the_voice_and_i_opens_the_instrument_on_its_instrument_side() {
 fn down_from_the_bottom_voice_reaches_the_lanes_and_up_comes_back() {
     let mut window = on_kit();
     press(&mut window, &[SPACE_KEY]);
-    let part = |window: &UiWindow| window.trail.top().pattern.kit().part();
+    let part = |window: &UiWindow| window.session.navigation.trail().top().pattern.kit().part();
     for _ in 0..MOST_VOICES {
         if part(&window) == KitFocus::Lanes {
             break;
@@ -103,7 +104,7 @@ fn down_from_the_bottom_voice_reaches_the_lanes_and_up_comes_back() {
         press(&mut window, &[DOWN_KEY]);
     }
     assert_eq!(part(&window), KitFocus::Lanes, "Down reaches the lanes");
-    assert_eq!(window.trail.top().pattern.kit().lane(), LANES[0]);
+    assert_eq!(window.session.navigation.trail().top().pattern.kit().lane(), LANES[0]);
     let before = set(&window);
     press(&mut window, &[Key::Character(']')]);
     assert_ne!(set(&window), before, "] on the lane steps the hit's number");
@@ -114,7 +115,7 @@ fn down_from_the_bottom_voice_reaches_the_lanes_and_up_comes_back() {
 /// The hit under the kit's cursor.
 fn hit(window: &UiWindow) -> Option<KitHit> {
     let document = &window.session.document;
-    shown_pattern(document, window.trail.top())?.page(document).hit()
+    shown_pattern(document, window.session.navigation.trail().top())?.page(document).hit()
 }
 
 /// ENTER on the Velocity lane asks the hit's velocity in a box titled as the lane and holding it; a number in the
@@ -123,7 +124,7 @@ fn hit(window: &UiWindow) -> Option<KitHit> {
 fn enter_on_the_velocity_lane_asks_the_number_in_a_box_and_writes_it() {
     let mut window = on_kit();
     press(&mut window, &[SPACE_KEY]);
-    while window.trail.top().pattern.kit().part() != KitFocus::Lanes {
+    while window.session.navigation.trail().top().pattern.kit().part() != KitFocus::Lanes {
         press(&mut window, &[DOWN_KEY]);
     }
     let held = hit(&window).expect("a hit").velocity;

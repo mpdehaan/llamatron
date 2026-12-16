@@ -6,6 +6,8 @@
 //! it, never saying choosing is not built.
 
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::MSG_WINDOW_NOT_BUILT;
@@ -15,9 +17,7 @@ use crate::description::details::{UiFieldChoices, UiFieldControl};
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiDropdownAnchor, UiSubwindowDescription};
 use crate::testing::{subwindow_marks, subwindow_rows};
-use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::UiClickCount;
-use crate::window::page_address::UiPageAddress;
 use crate::window::targets::UiTargetId;
 
 /// What an open picker shows: the target it stands under, its rows, and its cursor's and its mark's rows.
@@ -34,14 +34,14 @@ fn shown_picker(walk: &UiPageWalk) -> UiShownPicker {
     (anchor, subwindow_rows(subwindow), subwindow_marks(subwindow))
 }
 
-pub(super) fn walk(walk: &mut UiPageWalk, _: &UiPageAddress) {
+pub(super) fn walk(walk: &mut UiPageWalk, _: &PageAddress) {
     let UiPageDescription::Details(page) = &*walk.window.describe_page() else { return };
     let columns = page.groups.iter().flat_map(|group| &group.columns);
-    let choices: Vec<(UiCursorPlace, String, Option<UiFieldChoices>)> = columns
+    let choices: Vec<(Focus, String, Option<UiFieldChoices>)> = columns
         .flat_map(|column| {
             column.fields.iter().filter_map(|field| match &field.control {
                 UiFieldControl::Choice { choices } => Some((
-                    UiCursorPlace::Field(column.name_of(field)),
+                    Focus::Field(column.name_of(field)),
                     field.label.clone(),
                     choices.clone(),
                 )),
@@ -59,12 +59,7 @@ pub(super) fn walk(walk: &mut UiPageWalk, _: &UiPageAddress) {
 }
 
 /// What goes wrong with one choice field's picker.
-fn picker_problem(
-    walk: &mut UiPageWalk,
-    place: &UiCursorPlace,
-    label: &str,
-    choices: &UiFieldChoices,
-) {
+fn picker_problem(walk: &mut UiPageWalk, place: &Focus, label: &str, choices: &UiFieldChoices) {
     let names: Vec<String> = choices.choices.iter().map(|choice| choice.name.clone()).collect();
     let at = usize::try_from(choices.current).unwrap_or_default();
     let current = names.get(at).cloned();

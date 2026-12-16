@@ -8,7 +8,10 @@ use llamatron_model::objects::choices::time_lengths::LONGEST_BARS;
 use llamatron_model::objects::generators::{accompaniment, musician, timing};
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::track_type::TrackType;
+use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::labels::{
     MSG_MIDI_ENGINE, MSG_NO_DRAWS_CONFIGURED, MSG_OFF_ENGINE, MSG_OVER_SHAPE_PART,
     MSG_RESET_DRAWS_TAB, MSG_SHAPES_TAB,
@@ -24,18 +27,15 @@ use llamatron_strings::text::window::{
 use crate::description::arrange::UiArrangeDescription;
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
-use crate::description::sidebar::UiModeId;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::constants::{ENGINE_FIELD, INSTRUMENT_SIDE, SET_PAGE, TEST_SCENE, TEST_TRACK};
 use crate::testing::{field_place, press_on, UiDescriptionReader};
-use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::UiClickCount;
-use crate::window::page_address::UiPageAddress;
 use crate::window::targets::UiTargetTable;
 use crate::window::UiWindow;
 
 /// Press a key until the cursor stops moving, and say where it stopped.
-fn press_to_edge(reader: &mut UiDescriptionReader, key: Key) -> Option<UiCursorPlace> {
+fn press_to_edge(reader: &mut UiDescriptionReader, key: Key) -> Option<Focus> {
     loop {
         let before = reader.cursor();
         reader.step(key);
@@ -52,7 +52,7 @@ fn the_arrows_move_over_arranges_headers_and_cells_and_stop_at_every_edge() {
     let (first_scene, first_track) = ("intro", "chords");
     assert_eq!(
         press_to_edge(&mut reader, Key::Up),
-        Some(UiCursorPlace::Corner),
+        Some(Focus::Corner),
         "the gear tops the scenes"
     );
     reader.press(Key::Down);
@@ -60,8 +60,8 @@ fn the_arrows_move_over_arranges_headers_and_cells_and_stop_at_every_edge() {
     reader.press(Key::Right);
     let first_header = reader.track_header(first_track);
     assert_eq!(press_to_edge(&mut reader, Key::Up), first_header);
-    assert_eq!(press_to_edge(&mut reader, Key::Left), Some(UiCursorPlace::Corner));
-    let drums_plus = Some(UiCursorPlace::AddTrack { is_drums: true });
+    assert_eq!(press_to_edge(&mut reader, Key::Left), Some(Focus::Corner));
+    let drums_plus = Some(Focus::AddTrack { is_drums: true });
     assert_eq!(press_to_edge(&mut reader, Key::Right), drums_plus);
     assert_eq!(press_to_edge(&mut reader, Key::Down), drums_plus);
     let last_track = "drums";
@@ -71,8 +71,8 @@ fn the_arrows_move_over_arranges_headers_and_cells_and_stop_at_every_edge() {
     let corner_cell = reader.cell(last_track, last_scene);
     assert_eq!(press_to_edge(&mut reader, Key::Down), corner_cell);
     press_to_edge(&mut reader, Key::Left);
-    assert_eq!(press_to_edge(&mut reader, Key::Down), Some(UiCursorPlace::AddScene));
-    assert_eq!(press_to_edge(&mut reader, Key::Right), Some(UiCursorPlace::AddScene));
+    assert_eq!(press_to_edge(&mut reader, Key::Down), Some(Focus::AddScene));
+    assert_eq!(press_to_edge(&mut reader, Key::Right), Some(Focus::AddScene));
 }
 
 #[test]
@@ -88,14 +88,11 @@ fn the_arrows_stop_on_each_plus_cell_and_enter_or_a_click_there_adds_a_track_or_
         if reader.cursor() == before {
             break;
         }
-        pluses.extend(
-            reader.cursor().filter(|place| matches!(place, UiCursorPlace::AddTrack { .. })),
-        );
+        pluses.extend(reader.cursor().filter(|place| matches!(place, Focus::AddTrack { .. })));
     }
-    let both_kinds =
-        [UiCursorPlace::AddTrack { is_drums: false }, UiCursorPlace::AddTrack { is_drums: true }];
+    let both_kinds = [Focus::AddTrack { is_drums: false }, Focus::AddTrack { is_drums: true }];
     assert_eq!(pluses, both_kinds);
-    assert_eq!(reader.cursor(), Some(UiCursorPlace::AddTrack { is_drums: true }), "the last place");
+    assert_eq!(reader.cursor(), Some(Focus::AddTrack { is_drums: true }), "the last place");
     reader.press(Key::Enter);
     let kinds: Vec<String> =
         TrackType::DRUM_KINDS.iter().map(|kind| kind.label().to_string()).collect();
@@ -106,9 +103,9 @@ fn the_arrows_stop_on_each_plus_cell_and_enter_or_a_click_there_adds_a_track_or_
         _ => 0,
     };
     let before = scenes(&reader);
-    assert!(reader.click_place(&UiCursorPlace::AddScene, UiClickCount::Single));
+    assert!(reader.click_place(&Focus::AddScene, UiClickCount::Single));
     assert_eq!(scenes(&reader), before + 1);
-    assert!(matches!(reader.cursor(), Some(UiCursorPlace::SceneHeader(_))));
+    assert!(matches!(reader.cursor(), Some(Focus::SceneHeader(_))));
 }
 
 /// A double click whose first click acted, as one on a `+` adds a track, is let be at its second, so that it adds one
@@ -121,7 +118,7 @@ fn a_second_click_is_let_be_only_right_after_a_first_that_acted() {
         _ => 0,
     };
     let before = tracks(&reader);
-    let plus = UiCursorPlace::AddTrack { is_drums: false };
+    let plus = Focus::AddTrack { is_drums: false };
     let places = reader.page().map(UiPageDescription::places).unwrap_or_default();
     let target = UiTargetTable::of(places).target(&plus).expect("the + of the tracks");
     let double =
@@ -160,7 +157,7 @@ fn enter_or_a_double_click_on_a_clip_opens_its_page_and_on_an_empty_cell_asks_it
 
 /// The names a page must show of its object: a track or a scene by the name Arrange shows it by, the set's own page by
 /// its caption, an item by the name its mode's list shows it by.
-fn names_of(address: &UiPageAddress, arrange: &UiArrangeDescription) -> Vec<String> {
+fn names_of(address: &PageAddress, arrange: &UiArrangeDescription) -> Vec<String> {
     let track = |id: TrackId| {
         arrange.tracks().find(|header| header.id == id).map(|header| header.name.clone())
     };
@@ -168,12 +165,12 @@ fn names_of(address: &UiPageAddress, arrange: &UiArrangeDescription) -> Vec<Stri
         arrange.scenes.iter().find(|row| row.header.id == id).map(|row| row.header.name.clone())
     };
     let names = match address {
-        UiPageAddress::Track { track: id } => vec![track(*id)],
-        UiPageAddress::Scene { scene: id } => vec![scene(*id)],
-        UiPageAddress::Clip { track: on, scene: at } => vec![track(*on), scene(*at)],
-        UiPageAddress::SetFile => vec![Some(SET_PAGE.to_string())],
-        UiPageAddress::Item { mode, name } => vec![Some((mode.list().label)(name).to_string())],
-        UiPageAddress::Arrange | UiPageAddress::StressTable => Vec::new(),
+        PageAddress::Track { track: id } => vec![track(*id)],
+        PageAddress::Scene { scene: id } => vec![scene(*id)],
+        PageAddress::Clip { track: on, scene: at } => vec![track(*on), scene(*at)],
+        PageAddress::SetFile => vec![Some(SET_PAGE.to_string())],
+        PageAddress::Item { mode, name } => vec![Some((mode.list().label)(name).to_string())],
+        PageAddress::Arrange | PageAddress::StressTable => Vec::new(),
     };
     names.into_iter().map(|name| name.unwrap_or_else(|| format!("{address:?}"))).collect()
 }
@@ -182,7 +179,7 @@ fn names_of(address: &UiPageAddress, arrange: &UiArrangeDescription) -> Vec<Stri
 /// Arrange shows it, or its cursor is not on its tab or its first field.
 fn page_problems(
     reader: &UiDescriptionReader,
-    address: &UiPageAddress,
+    address: &PageAddress,
     arrange: &UiArrangeDescription,
 ) -> Vec<String> {
     let shown = reader.details_text();
@@ -196,9 +193,9 @@ fn page_problems(
     };
     let first_field = || {
         let column = details.groups.first()?.columns.first()?;
-        Some(UiCursorPlace::Field(column.name_of(column.fields.first()?)))
+        Some(Focus::Field(column.name_of(column.fields.first()?)))
     };
-    let chosen = details.chosen_tab().and_then(|tab| tab.name).map(UiCursorPlace::Tab);
+    let chosen = details.chosen_tab().and_then(|tab| tab.name).map(Focus::Tab);
     let first = chosen.or_else(first_field);
     if first.is_some() && reader.cursor() != first {
         problems.push(format!("{address:?} opens on {:?}, not {first:?}", reader.cursor()));
@@ -220,7 +217,7 @@ fn a_tracks_page_opens_on_its_first_tab_whose_right_arrow_shows_the_next_and_dow
     let chosen = reader.details().and_then(|details| details.chosen_tab().cloned());
     assert_eq!(chosen.map(|tab| tab.title), Some(second));
     reader.press(Key::Down);
-    assert!(matches!(reader.cursor(), Some(UiCursorPlace::Field(_))), "{:?}", reader.cursor());
+    assert!(matches!(reader.cursor(), Some(Focus::Field(_))), "{:?}", reader.cursor());
 }
 
 #[test]
@@ -232,10 +229,10 @@ fn every_track_scene_and_clip_of_arrange_opens_its_own_page_showing_its_name() {
     let mut problems = Vec::new();
     for (_, place) in arrange.places() {
         let address = match place {
-            UiCursorPlace::TrackHeader(track) => UiPageAddress::Track { track },
-            UiCursorPlace::SceneHeader(scene) => UiPageAddress::Scene { scene },
-            UiCursorPlace::Clip { track, scene } if arrange.clip_at(track, scene).is_some() => {
-                UiPageAddress::Clip { track, scene }
+            Focus::TrackHeader(track) => PageAddress::Track { track },
+            Focus::SceneHeader(scene) => PageAddress::Scene { scene },
+            Focus::Clip { track, scene } if arrange.clip_at(track, scene).is_some() => {
+                PageAddress::Clip { track, scene }
             }
             _ => continue,
         };
@@ -253,9 +250,11 @@ fn every_row_of_every_sidebar_mode_opens_its_page_on_enter_on_its_first_field() 
     let Some(UiPageDescription::Arrange(arrange)) = reader.page().cloned() else {
         panic!("the window starts on Arrange");
     };
-    let modes: Vec<(UiModeId, String)> = reader
+    let modes: Vec<(SidebarMode, String)> = reader
         .sidebar()
-        .map(|sidebar| sidebar.modes.iter().map(|mode| (mode.id, mode.title.clone())).collect())
+        .map(|sidebar| {
+            sidebar.modes.iter().map(|mode| (mode.id.mode(), mode.title.clone())).collect()
+        })
         .unwrap_or_default();
     let mut problems = Vec::new();
     for (mode, title) in modes {
@@ -263,11 +262,11 @@ fn every_row_of_every_sidebar_mode_opens_its_page_on_enter_on_its_first_field() 
         let rows = reader.sidebar().map(|sidebar| sidebar.list.rows.clone()).unwrap_or_default();
         // The last row adds an item, which the lists' edits' walk holds.
         let shown: Vec<_> = rows.into_iter().filter(|row| !row.is_new_item).collect();
-        if shown.is_empty() != (mode == UiModeId::Generators) {
+        if shown.is_empty() != (mode == SidebarMode::Generators) {
             problems.push(format!("{mode:?} lists {} rows", shown.len()));
         }
         for row in &shown {
-            let address = UiPageAddress::Item { mode, name: row.name().to_string() };
+            let address = PageAddress::Item { mode, name: row.name().to_string() };
             reader.click(row.name(), UiClickCount::Single);
             reader.press(Key::Enter);
             problems.extend(page_problems(&reader, &address, &arrange));
@@ -443,7 +442,7 @@ fn a_clips_patterns_are_a_tab_of_their_own_beside_settings_and_open_on_enter() {
     assert_eq!(reader.cursor(), Some(reader.tab_place("Patterns")));
     reader.press(Key::Down);
     let first_pattern = "stabs";
-    assert_eq!(reader.cursor(), Some(UiCursorPlace::Row(first_pattern.to_string())));
+    assert_eq!(reader.cursor(), Some(Focus::Row(first_pattern.to_string())));
     reader.press(Key::Enter);
     assert_eq!(
         reader.details().map(|details| details.stripe.caption.as_str()),
@@ -457,9 +456,9 @@ fn a_click_and_the_arrows_move_the_sidebars_cursor() {
     let (first, second) = ("bounce", "bridge tune");
     assert_eq!(reader.sidebar_cursor(), None, "no row is chosen before a click or an arrow");
     assert!(reader.click(second, UiClickCount::Single));
-    assert_eq!(reader.sidebar_cursor(), Some(UiCursorPlace::Row(second.to_string())));
+    assert_eq!(reader.sidebar_cursor(), Some(Focus::Row(second.to_string())));
     reader.press(Key::Up);
-    assert_eq!(reader.sidebar_cursor(), Some(UiCursorPlace::Row(first.to_string())));
+    assert_eq!(reader.sidebar_cursor(), Some(Focus::Row(first.to_string())));
 }
 
 #[test]

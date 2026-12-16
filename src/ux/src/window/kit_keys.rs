@@ -17,11 +17,11 @@ use llamatron_model::objects::pattern::hit_edits::{
 use llamatron_model::objects::pattern::kit_lanes::KitLane;
 use llamatron_playback::realtime::preview::PatternToHear;
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::pattern_page::kit::KitFocus;
 use llamatron_session::pattern_page::questions::PageQuestion;
 
 use crate::looks::bespoke::pattern::UiShownPattern;
-use crate::window::page_address::UiPageAddress;
 use crate::window::UiWindow;
 
 /// What a key does on a kit's grid where the cursor's part and lane are: an edit of the hit, one stepping its number,
@@ -70,7 +70,13 @@ impl UiWindow {
     fn keep_stepped_velocity(&mut self) {
         let Some(shown) = self.shown_pattern() else { return };
         if let Some(hit) = shown.page(&self.session.document).hit() {
-            self.trail.top_mut().pattern.kit_mut().keep_velocity(hit.velocity);
+            self.session
+                .navigation
+                .trail_mut()
+                .top_mut()
+                .pattern
+                .kit_mut()
+                .keep_velocity(hit.velocity);
         }
     }
 
@@ -117,8 +123,8 @@ impl UiWindow {
         else {
             return;
         };
-        if self.open(UiPageAddress::Track { track }) {
-            self.trail.top_mut().tab = Some(INSTRUMENT_SIDE);
+        if self.open(PageAddress::Track { track }) {
+            self.session.navigation.trail_mut().top_mut().tab = Some(INSTRUMENT_SIDE);
         }
     }
 }

@@ -6,6 +6,7 @@
 
 use llamatron_model::objects::groove::choice::groove_label;
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::labels::{
@@ -21,7 +22,6 @@ use crate::description::arrange::UiArrangeDescription;
 use crate::description::page::UiPageDescription;
 use crate::testing::constants::{KIT_TRACK, TEST_SCENE, TEST_TRACK};
 use crate::testing::UiDescriptionReader;
-use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::{UiChosenAction, UiClickCount, UiUserInput};
 
 /// The scene the tests drag onto, by its place from 0: the third, so that one stands between it and the first.
@@ -49,23 +49,23 @@ fn act(reader: &mut UiDescriptionReader, action: UiActionId) {
 }
 
 /// The cell in a track's column on a scene's row of Arrange, each by the name Arrange shows it by.
-fn cell(reader: &UiDescriptionReader, track: &str, scene: &str) -> UiCursorPlace {
+fn cell(reader: &UiDescriptionReader, track: &str, scene: &str) -> Focus {
     reader.cell(track, scene).expect("Arrange shows the cell")
 }
 
 /// The header of a track of Arrange, by the name Arrange shows it by.
-fn track_header(reader: &UiDescriptionReader, name: &str) -> UiCursorPlace {
+fn track_header(reader: &UiDescriptionReader, name: &str) -> Focus {
     reader.track_header(name).expect("Arrange shows the track")
 }
 
 /// The header of a scene of Arrange, by the name Arrange shows it by.
-fn scene_header(reader: &UiDescriptionReader, name: &str) -> UiCursorPlace {
+fn scene_header(reader: &UiDescriptionReader, name: &str) -> Focus {
     reader.scene_header(name).expect("Arrange shows the scene")
 }
 
 /// A scene added by a click on the `+` under the scenes, its cells empty, by its name.
 fn added_scene(reader: &mut UiDescriptionReader) -> String {
-    assert!(reader.click_place(&UiCursorPlace::AddScene, UiClickCount::Single));
+    assert!(reader.click_place(&Focus::AddScene, UiClickCount::Single));
     scenes(reader).last().cloned().expect("a scene was added")
 }
 
@@ -74,14 +74,14 @@ fn sidebar_rows(reader: &mut UiDescriptionReader, mode: &str) -> Vec<String> {
     assert!(reader.click_mode(mode));
     let places = reader.sidebar().map(|sidebar| sidebar.list.places()).unwrap_or_default();
     let names = places.into_iter().filter_map(|(_, place)| match place {
-        UiCursorPlace::Row(name) => Some(name),
+        Focus::Row(name) => Some(name),
         _ => None,
     });
     names.collect()
 }
 
 /// The value a field shows on the page a place of Arrange opens, looked for tab by tab; Arrange shown again after.
-fn value_on_page(reader: &mut UiDescriptionReader, place: &UiCursorPlace, label: &str) -> String {
+fn value_on_page(reader: &mut UiDescriptionReader, place: &Focus, label: &str) -> String {
     assert!(reader.click_place(place, UiClickCount::Double));
     let mut value = None;
     for _ in 0..MOST_TABS {

@@ -80,7 +80,8 @@ fn drag(window: &mut UiWindow, from: UiGridCell, through: &[UiGridCell]) {
 /// The first character of the roll's drawing whose cell is wanted.
 fn cell_where(window: &mut UiWindow, wanted: impl Fn(RollSpot) -> bool) -> UiGridCell {
     let _ = drawing(window);
-    let shown = shown_pattern(&window.session.document, window.trail.top()).expect("a pattern");
+    let shown = shown_pattern(&window.session.document, window.session.navigation.trail().top())
+        .expect("a pattern");
     let found = drawn_cells(window)
         .into_iter()
         .find(|cell| window.roll_spot(&shown, *cell).is_some_and(&wanted));
@@ -100,7 +101,9 @@ fn drawn_cells(window: &UiWindow) -> Vec<UiGridCell> {
 
 /// The roll of the pattern the window shows.
 fn roll_name(window: &UiWindow) -> String {
-    shown_pattern(&window.session.document, window.trail.top()).expect("a pattern").name
+    shown_pattern(&window.session.document, window.session.navigation.trail().top())
+        .expect("a pattern")
+        .name
 }
 
 /// The cell of a step at a pitch, on its body or its right edge.
@@ -120,7 +123,8 @@ fn empty_spot(window: &mut UiWindow) -> RollSpot {
     let step = step.unwrap_or_else(|| panic!("no room in {:?} of {steps}", roll.covering));
     drop(roll);
     let cell = cell_where(window, |spot| spot.step == step && spot.grip == RollGrip::Body);
-    let shown = shown_pattern(&window.session.document, window.trail.top()).expect("a pattern");
+    let shown = shown_pattern(&window.session.document, window.session.navigation.trail().top())
+        .expect("a pattern");
     window.roll_spot(&shown, cell).expect("the empty cell")
 }
 
@@ -136,16 +140,20 @@ fn a_click_on_an_empty_cell_puts_a_note_as_space_does_and_plays_it() {
     let mut window = on_empty_roll();
     let spot = empty_spot(&mut window);
     let mut by_key = on_empty_roll();
-    by_key.trail.top_mut().pattern.go_to_step(spot.step);
-    by_key.trail.top_mut().pattern.go_to_pitch(Some(spot.pitch));
+    by_key.session.navigation.trail_mut().top_mut().pattern.go_to_step(spot.step);
+    by_key.session.navigation.trail_mut().top_mut().pattern.go_to_pitch(Some(spot.pitch));
     press(&mut by_key, &[SPACE_KEY]);
     let steps = window.session.document.undo_step_count();
     let cell = spot_cell(&mut window, spot.pitch, spot.step, RollGrip::Body);
     click(&mut window, cell);
     assert_eq!(set(&window), set(&by_key), "the click puts the note Space puts");
     assert_eq!(window.session.document.undo_step_count(), steps + 1, "one undo step");
-    assert_eq!(window.trail.top().cursor, Some(UiCursorPlace::Drawing));
-    assert_eq!(window.trail.top().pattern.step(), spot.step, "the cursor on the cell clicked");
+    assert_eq!(window.session.navigation.trail().top().cursor, Some(Focus::Drawing));
+    assert_eq!(
+        window.session.navigation.trail().top().pattern.step(),
+        spot.step,
+        "the cursor on the cell clicked"
+    );
     let heard = window.session.playback.preview().playing();
     assert_eq!(heard, Some(&PreviewSource::Note(roll_name(&window))), "the note is heard");
     let before = set(&window);
@@ -167,7 +175,8 @@ fn a_note_dragged_by_its_body_moves_and_one_undo_takes_it_back() {
             && each.grip == RollGrip::Body
     });
     let to = window.roll_spot(
-        &shown_pattern(&window.session.document, window.trail.top()).expect("a pattern"),
+        &shown_pattern(&window.session.document, window.session.navigation.trail().top())
+            .expect("a pattern"),
         other,
     );
     let to = to.expect("a cell to drag to");
@@ -232,7 +241,8 @@ fn a_click_on_a_kits_voice_puts_a_hit_as_space_does() {
         set(&window) != before
     });
     assert!(clicked.is_some(), "a click on the kit's grid puts a hit");
-    by_key.trail.top_mut().pattern = window.trail.top().pattern.clone();
+    by_key.session.navigation.trail_mut().top_mut().pattern =
+        window.session.navigation.trail().top().pattern.clone();
     let clicked = set(&window);
     window.step_history(UiHistoryDirection::Undo);
     assert_eq!(set(&window), before, "one undo step");

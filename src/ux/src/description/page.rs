@@ -3,13 +3,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The page region: one of the three looks.
 
+use llamatron_session::navigation::focus::Focus;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::description::arrange::UiArrangeDescription;
 use crate::description::details::UiDetailsDescription;
 use crate::description::list::UiListDescription;
-use crate::window::cursor_place::UiCursorPlace;
 use crate::window::targets::{UiTargetId, UiTargetTable};
 
 /// What the page region shows, in one of the three looks.
@@ -23,7 +23,7 @@ pub enum UiPageDescription {
 
 impl UiPageDescription {
     /// Every target of the page with the place it stands for, in the page's order.
-    pub fn places(&self) -> Vec<(UiTargetId, UiCursorPlace)> {
+    pub fn places(&self) -> Vec<(UiTargetId, Focus)> {
         match self {
             UiPageDescription::Details(details) => details.places(),
             UiPageDescription::List(list) => list.places(),
@@ -41,20 +41,20 @@ impl UiPageDescription {
     }
 
     /// What the cursor is on.
-    pub fn cursor_place(&self) -> Option<UiCursorPlace> {
+    pub fn cursor_place(&self) -> Option<Focus> {
         UiTargetTable::of(self.places()).place(self.cursor()?).cloned()
     }
 
     /// Where the cursor stands as the page opens: on the tab shown, so that the arrows go along the tabs first, on a
     /// page with tabs; else on its first field, the first row of its first column; none on a page with neither.
-    pub fn first_place(&self) -> Option<UiCursorPlace> {
+    pub fn first_place(&self) -> Option<Focus> {
         if let UiPageDescription::Details(details) = self {
             if let Some(name) = details.chosen_tab().and_then(|tab| tab.name) {
-                return Some(UiCursorPlace::Tab(name));
+                return Some(Focus::Tab(name));
             }
         }
         let mut places = self.places().into_iter().map(|(_, place)| place);
-        places.find(|place| matches!(place, UiCursorPlace::Field(_)))
+        places.find(|place| matches!(place, Focus::Field(_)))
     }
 
     /// Put the cursor on a target.

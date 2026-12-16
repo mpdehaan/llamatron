@@ -6,11 +6,11 @@
 //! and the Patterns mode's Group, with the tracker's key, on a pattern's row, which also takes a pattern out of its
 //! group. The lists stand sorted by name always, so no list has a Sort.
 
+use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::input::key::Key;
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::actions::{applies_if, present_if, UiActionId, UiActionStanding, UiUserAction};
-use crate::description::sidebar::UiModeId;
 use crate::window::UiWindow;
 
 pub static ACTIONS: [UiUserAction; 2] = [
@@ -30,7 +30,7 @@ fn in_added_to(window: &UiWindow) -> UiActionStanding {
 /// In the Patterns mode, applying where the sidebar's cursor is on a pattern's row.
 fn on_pattern(window: &UiWindow) -> UiActionStanding {
     match window.shown_mode() {
-        UiModeId::Patterns => applies_if(window.is_on_pattern_row()),
+        SidebarMode::Patterns => applies_if(window.is_on_pattern_row()),
         _ => UiActionStanding::Absent,
     }
 }

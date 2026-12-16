@@ -22,14 +22,14 @@ use llamatron_model::objects::setlist::pattern_groups::{
     ADD_PATTERN, COPY_GROUP, PUT_IN_GROUP, RENAME_GROUP,
 };
 use llamatron_model::pages::lists::{songs_by_name, ListGroupKind};
+use llamatron_model::pages::sidebar_modes::SidebarMode;
+use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::page_address::PageAddress;
+use llamatron_session::navigation::KeyRegion;
 
 use crate::actions::UiActionScope;
-use crate::description::sidebar::UiModeId;
 use crate::description::status::UiStatus;
 use crate::looks::lists::{pattern_group_place, shown_mode, shown_named_group};
-use crate::window::cursor_place::UiCursorPlace;
-use crate::window::input::UiKeyRegion;
-use crate::window::page_address::UiPageAddress;
 use crate::window::picker::UiPickerSubject;
 use crate::window::UiWindow;
 
@@ -80,10 +80,10 @@ impl UiWindow {
     fn page_item(&self) -> Option<ListedItem> {
         let document = &self.session.document;
         match self.page_address() {
-            UiPageAddress::SetFile if self.is_on_song_tab() => {
+            PageAddress::SetFile if self.is_on_song_tab() => {
                 Some(ListedItem::song(document.current_song_name()))
             }
-            UiPageAddress::Item { mode, name } => {
+            PageAddress::Item { mode, name } => {
                 let section = mode.list().row_section(document.scope(), name)?;
                 Some(ListedItem::Named { section, name: name.clone() })
             }
@@ -94,9 +94,9 @@ impl UiWindow {
     /// The item Delete acts on: on the glass, the one the page stands for; on the sidebar's foot, where its Delete
     /// stands, the list's row's; else the one the keys are on in a list.
     fn deleted_item(&self) -> Option<ListedItem> {
-        match (self.key_scope(), self.key_region) {
+        match (self.key_scope(), self.session.navigation.region()) {
             (UiActionScope::Page, _) => self.page_item(),
-            (_, UiKeyRegion::Foot) => self.listed_item(),
+            (_, KeyRegion::Foot) => self.listed_item(),
             _ => self.item_in_list(),
         }
     }
@@ -125,33 +125,35 @@ impl UiWindow {
 
     /// Whether the keys are on the name of the group of patterns the sidebar shows, with nothing open over it.
     pub(crate) fn is_on_group_name(&self) -> bool {
-        self.key_region == UiKeyRegion::Group
+        self.session.navigation.region() == KeyRegion::Group
             && !self.has_subwindow()
             && self.shown_named_group().is_some()
     }
 
     /// The name of the group of patterns the sidebar shows, where it shows one of the set's named groups.
     pub(crate) fn shown_named_group(&self) -> Option<String> {
-        shown_named_group(&self.session.document, &self.sidebar)
+        shown_named_group(&self.session.document, self.session.navigation.sidebar())
     }
 
     /// The sidebar's mode shown.
-    pub(crate) fn shown_mode(&self) -> UiModeId {
-        shown_mode(&self.sidebar)
+    pub(crate) fn shown_mode(&self) -> SidebarMode {
+        shown_mode(self.session.navigation.sidebar())
     }
 
     /// Add an item to the sidebar's list, as its Add and its last row do: a scale or a groove at once, named as new;
     /// a pattern of the group shown, by the name asked; a generator of the kind chosen in a dialog of every kind.
     pub(crate) fn add_to_list(&mut self) {
         match self.shown_mode() {
-            UiModeId::Scales => self.run_operation(&ADD_SCALE, Request::new(Target::Song)),
-            UiModeId::Grooves => self.run_operation(&ADD_GROOVE, Request::new(Target::Song)),
-            UiModeId::Patterns => {
+            SidebarMode::Scales => self.run_operation(&ADD_SCALE, Request::new(Target::Song)),
+            SidebarMode::Grooves => self.run_operation(&ADD_GROOVE, Request::new(Target::Song)),
+            SidebarMode::Patterns => {
                 let group = Target::Group(self.shown_named_group());
                 self.run_operation(&ADD_PATTERN, Request::new(group));
             }
-            UiModeId::Generators => self.run_operation(&ADD_GENERATOR, Request::new(Target::Song)),
-            UiModeId::Mixers | UiModeId::Draws => {}
+            SidebarMode::Generators => {
+                self.run_operation(&ADD_GENERATOR, Request::new(Target::Song));
+            }
+            SidebarMode::Mixers | SidebarMode::Draws => {}
         }
     }
 
@@ -163,9 +165,9 @@ impl UiWindow {
 
     /// A new item's row of the sidebar's list under its cursor, its page open.
     pub(in crate::window) fn open_new_row(&mut self, name: &str) {
-        self.sidebar.cursor = Some(UiCursorPlace::Row(name.to_string()));
+        self.session.navigation.sidebar_mut().cursor = Some(Focus::Row(name.to_string()));
         let mode = self.shown_mode();
-        self.open_with_keys(UiPageAddress::Item { mode, name: name.to_string() });
+        self.open_with_keys(PageAddress::Item { mode, name: name.to_string() });
     }
 
     /// Rename the item under the list's cursor.
@@ -231,10 +233,10 @@ impl UiWindow {
         let kind =
             group.map_or(ListGroupKind::Ungrouped, |group| ListGroupKind::Named(group.into()));
         if let Some(at) = pattern_group_place(&self.session.document, &kind) {
-            self.sidebar.show_group(at);
+            self.session.navigation.sidebar_mut().show_group(at);
         }
         if let Some(pattern) = pattern {
-            self.sidebar.cursor = Some(UiCursorPlace::Row(pattern));
+            self.session.navigation.sidebar_mut().cursor = Some(Focus::Row(pattern));
         }
     }
 

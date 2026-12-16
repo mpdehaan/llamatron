@@ -17,12 +17,12 @@ use llamatron_model::objects::pattern::note_edits::DRAG_NOTE;
 use llamatron_model::objects::pattern::notes::note_span;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::focus::Focus;
 use llamatron_session::pattern_page::roll_edits::RollDrag;
 use llamatron_session::pattern_page::PatternPage;
 
 use crate::description::page::UiPageDescription;
 use crate::looks::bespoke::pattern::{drawing_room, view_on, UiShownPattern};
-use crate::window::cursor_place::UiCursorPlace;
 use crate::window::dragging::UiPressOrigin;
 use crate::window::input::{UiClickCount, UiDragStep, UiGridCell, UiPointerPress};
 use crate::window::targets::UiTargetId;
@@ -69,7 +69,7 @@ impl UiWindow {
     pub(crate) fn click_on_kit(&mut self, press: &UiPointerPress) -> bool {
         let Some(shown) = self.drawing_under(press.target, tabs::KIT) else { return false };
         let Some(cell) = press.cell else { return false };
-        let room = drawing_room(self.trail.top());
+        let room = drawing_room(self.room);
         let page = shown.page(&self.session.document);
         let laid_out = page.laid_out(room, room.height);
         let page = PatternPage { view: &laid_out, ..page };
@@ -77,9 +77,9 @@ impl UiWindow {
         else {
             return false;
         };
-        let visit = self.trail.top_mut();
+        let visit = self.session.navigation.trail_mut().top_mut();
         visit.pattern = view.clone();
-        visit.cursor = Some(UiCursorPlace::Drawing);
+        visit.cursor = Some(Focus::Drawing);
         visit.typed = None;
         self.press_on_kit(&UiShownPattern { view, ..shown }, Key::Space);
         true
@@ -87,7 +87,7 @@ impl UiWindow {
 
     /// The cell of the shown roll drawn at a character of its drawing, as the window lays it out.
     fn roll_spot(&self, shown: &UiShownPattern, cell: UiGridCell) -> Option<RollSpot> {
-        let room = drawing_room(self.trail.top());
+        let room = drawing_room(self.room);
         let page = shown.page(&self.session.document);
         let laid_out = page.laid_out(room, room.height);
         let page = PatternPage { view: &laid_out, ..page };
@@ -103,10 +103,10 @@ impl UiWindow {
         let Some(spot) = press.cell.and_then(|cell| self.roll_spot(&shown, cell)) else {
             return false;
         };
-        let visit = self.trail.top_mut();
+        let visit = self.session.navigation.trail_mut().top_mut();
         visit.pattern.go_to_step(spot.step);
         visit.pattern.go_to_pitch(Some(spot.pitch));
-        visit.cursor = Some(UiCursorPlace::Drawing);
+        visit.cursor = Some(Focus::Drawing);
         visit.typed = None;
         let shown = UiShownPattern { view: view_on(tabs::ROLL, visit), ..shown };
         let has_note = shown.page(&self.session.document).note_place().note_under_cursor.is_some();
@@ -156,7 +156,7 @@ impl UiWindow {
         let note_drag = drag.to_note_drag(document, &press.name, &press.before);
         let is_changed = self.run_on_cell(&DRAG_NOTE, Target::NoteDrag(Box::new(note_drag)));
         if let (true, RollDrag::Move { to, pitch, .. }) = (is_changed, drag) {
-            let visit = self.trail.top_mut();
+            let visit = self.session.navigation.trail_mut().top_mut();
             visit.pattern.go_to_step(to + press.offset);
             visit.pattern.go_to_pitch(Some(pitch));
         }

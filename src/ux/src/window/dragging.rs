@@ -22,19 +22,19 @@ use llamatron_model::fields::field_edits::FieldEdit;
 use llamatron_model::objects::choices::set_section::SetSection;
 use llamatron_model::objects::song::clip_patterns::DROP_PATTERN;
 use llamatron_model::objects::song::clipboard::ArrangePlace;
+use llamatron_model::pages::sidebar_modes::SidebarMode;
+use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::MSG_WINDOW_TAKES_NO_ITEM;
 
 use crate::description::details::UiFieldEdit;
-use crate::description::sidebar::UiModeId;
 use crate::window::arrange_edits::listed_item_of;
-use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::{UiClickCount, UiDragPhase, UiDragStep, UiPointerPress};
-use crate::window::page_address::UiPageAddress;
 use crate::window::pattern_mouse::UiRollPress;
 use crate::window::targets::UiTargetId;
-use crate::window::{UiKeyRegion, UiPageInput, UiWindow};
+use crate::window::{KeyRegion, UiPageInput, UiWindow};
 
 /// A press of the main button not yet let go: what it was pressed on, and whether it has moved.
 pub struct UiPress {
@@ -46,8 +46,8 @@ pub struct UiPress {
 /// roll.
 #[derive(Clone, Debug, PartialEq)]
 pub enum UiPressOrigin {
-    Page(UiCursorPlace),
-    Sidebar { place: UiCursorPlace, mode: UiModeId, name: String },
+    Page(Focus),
+    Sidebar { place: Focus, mode: SidebarMode, name: String },
     RollNote(Box<UiRollPress>),
 }
 
@@ -57,10 +57,10 @@ impl UiPressOrigin {
     fn is_carried(&self) -> bool {
         match self {
             UiPressOrigin::Page(place) => {
-                matches!(place, UiCursorPlace::SceneHeader(_) | UiCursorPlace::TrackHeader(_))
+                matches!(place, Focus::SceneHeader(_) | Focus::TrackHeader(_))
             }
             UiPressOrigin::Sidebar { mode, .. } => {
-                matches!(mode, UiModeId::Patterns | UiModeId::Grooves | UiModeId::Scales)
+                matches!(mode, SidebarMode::Patterns | SidebarMode::Grooves | SidebarMode::Scales)
             }
             UiPressOrigin::RollNote(_) => false,
         }
@@ -72,9 +72,9 @@ impl UiPressOrigin {
 #[derive(Clone, PartialEq)]
 pub struct UiClickedPlace {
     target: UiTargetId,
-    address: UiPageAddress,
+    address: PageAddress,
     has_subwindow: bool,
-    place: UiCursorPlace,
+    place: Focus,
 }
 
 impl UiWindow {
@@ -132,7 +132,7 @@ impl UiWindow {
             (UiDragPhase::End, true, true) => self.drop_carried(&origin, step),
             (_, _, true) => {
                 if let Some(landing) = self.landing(&origin, step) {
-                    self.trail.top_mut().cursor = Some(landing);
+                    self.session.navigation.trail_mut().top_mut().cursor = Some(landing);
                 }
             }
             (_, _, false) => self.drag_on_page(step),
@@ -142,7 +142,7 @@ impl UiWindow {
     /// A step of a drag on the page, such as along a gauge.
     fn drag_on_page(&mut self, step: &UiDragStep) {
         if let Some(place) = self.page_place(step.target) {
-            self.give_keys(UiKeyRegion::Page);
+            self.session.navigation.give_keys(KeyRegion::Page);
             self.perform_on_page(&UiPageInput::Drag(place, *step));
         }
     }
@@ -157,26 +157,18 @@ impl UiWindow {
     /// The place of Arrange what is carried would land on under the pointer: a scene's header for a scene, from its
     /// header or a cell of its row; a track's header for a track, from its header or a cell of its column; any place
     /// for a row of the sidebar. None off Arrange.
-    fn landing(&self, origin: &UiPressOrigin, step: &UiDragStep) -> Option<UiCursorPlace> {
-        let is_on_arrange = *self.page_address() == UiPageAddress::Arrange;
+    fn landing(&self, origin: &UiPressOrigin, step: &UiDragStep) -> Option<Focus> {
+        let is_on_arrange = *self.page_address() == PageAddress::Arrange;
         let over = step.over.filter(|_| is_on_arrange).and_then(|over| self.page_place(over))?;
         match (origin, over) {
-            (
-                UiPressOrigin::Page(UiCursorPlace::SceneHeader(_)),
-                UiCursorPlace::SceneHeader(scene),
-            )
-            | (
-                UiPressOrigin::Page(UiCursorPlace::SceneHeader(_)),
-                UiCursorPlace::Clip { scene, .. },
-            ) => Some(UiCursorPlace::SceneHeader(scene)),
-            (
-                UiPressOrigin::Page(UiCursorPlace::TrackHeader(_)),
-                UiCursorPlace::TrackHeader(track),
-            )
-            | (
-                UiPressOrigin::Page(UiCursorPlace::TrackHeader(_)),
-                UiCursorPlace::Clip { track, .. },
-            ) => Some(UiCursorPlace::TrackHeader(track)),
+            (UiPressOrigin::Page(Focus::SceneHeader(_)), Focus::SceneHeader(scene))
+            | (UiPressOrigin::Page(Focus::SceneHeader(_)), Focus::Clip { scene, .. }) => {
+                Some(Focus::SceneHeader(scene))
+            }
+            (UiPressOrigin::Page(Focus::TrackHeader(_)), Focus::TrackHeader(track))
+            | (UiPressOrigin::Page(Focus::TrackHeader(_)), Focus::Clip { track, .. }) => {
+                Some(Focus::TrackHeader(track))
+            }
             (UiPressOrigin::Sidebar { .. }, over) => Some(over),
             _ => None,
         }
@@ -187,7 +179,7 @@ impl UiWindow {
         let Some(landing) = self.landing(origin, step) else {
             return;
         };
-        self.give_keys(UiKeyRegion::Page);
+        self.session.navigation.give_keys(KeyRegion::Page);
         match origin {
             UiPressOrigin::Page(from) => {
                 if let (Some(item), Some(onto)) = (listed_item_of(from), listed_item_of(&landing)) {
@@ -201,9 +193,9 @@ impl UiWindow {
 
     /// Drop an item of a sidebar's list on a place of Arrange: a pattern on a cell plays there; a groove or a scale
     /// sets the setting of its kind of what the place stands for; refused where the place has nothing of its kind.
-    fn drop_item(&mut self, mode: UiModeId, name: &str, place: &UiCursorPlace) {
-        self.trail.top_mut().cursor = Some(place.clone());
-        if let (UiModeId::Patterns, &UiCursorPlace::Clip { track, scene }) = (mode, place) {
+    fn drop_item(&mut self, mode: SidebarMode, name: &str, place: &Focus) {
+        self.session.navigation.trail_mut().top_mut().cursor = Some(place.clone());
+        if let (SidebarMode::Patterns, &Focus::Clip { track, scene }) = (mode, place) {
             let place = ArrangePlace::Cell { scene, track };
             let is_playing = self.session.playback.transport().is_playing();
             let request = Request {
@@ -220,7 +212,7 @@ impl UiWindow {
 
     /// The field of the object a place stands for whose setting names an item of a list's kind; refused where the
     /// place names nothing of that kind.
-    fn naming_field(&self, mode: UiModeId, place: &UiCursorPlace) -> Result<UiFieldEdit, Refused> {
+    fn naming_field(&self, mode: SidebarMode, place: &Focus) -> Result<UiFieldEdit, Refused> {
         let section = mode.list().section().unwrap_or_default();
         let named_by = self.place_rows(place).and_then(|rows| {
             let setting: SettingId = rows.setting_naming(self.session.document.scope(), section)?;
@@ -235,14 +227,12 @@ impl UiWindow {
 
     /// The rows of the object a place of Arrange stands for: the song's at the corner, a track's at its header, a
     /// scene's at its header and a clip's at a cell holding one; none elsewhere.
-    fn place_rows(&self, place: &UiCursorPlace) -> Option<SharedRows> {
+    fn place_rows(&self, place: &Focus) -> Option<SharedRows> {
         let rows = match place {
-            UiCursorPlace::Corner => SongRef.shared(),
-            &UiCursorPlace::TrackHeader(id) => TrackRef { id }.shared(),
-            &UiCursorPlace::SceneHeader(scene) => {
-                SceneRef { index: self.scene_index(scene)? }.shared()
-            }
-            &UiCursorPlace::Clip { track, scene } => {
+            Focus::Corner => SongRef.shared(),
+            &Focus::TrackHeader(id) => TrackRef { id }.shared(),
+            &Focus::SceneHeader(scene) => SceneRef { index: self.scene_index(scene)? }.shared(),
+            &Focus::Clip { track, scene } => {
                 let scene = self.scene_index(scene)?;
                 self.session.document.song().scenes().get(scene)?.clip_slot(track)?;
                 ClipRef { scene, track }.shared()
@@ -254,12 +244,9 @@ impl UiWindow {
 }
 
 /// The page a pressed row of the sidebar shows, by its mode and name.
-pub fn sidebar_origin(
-    place: UiCursorPlace,
-    address: Option<UiPageAddress>,
-) -> Option<UiPressOrigin> {
+pub fn sidebar_origin(place: Focus, address: Option<PageAddress>) -> Option<UiPressOrigin> {
     match address? {
-        UiPageAddress::Item { mode, name } => Some(UiPressOrigin::Sidebar { place, mode, name }),
+        PageAddress::Item { mode, name } => Some(UiPressOrigin::Sidebar { place, mode, name }),
         _ => None,
     }
 }

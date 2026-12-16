@@ -1,9 +1,9 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
+use llamatron_session::navigation::focus::Focus;
 
 use crate::testing::{field_place, UiDescriptionReader};
-use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::UiClickCount;
 
 /// The reader on the first track's page, opened by a double-click on its header.
@@ -30,7 +30,7 @@ fn the_reader_finds_a_field_by_its_label_and_reads_its_value() {
 fn the_reader_says_what_the_cursor_is_on() {
     let reader = UiDescriptionReader::new();
     let first_scene = "intro";
-    assert!(matches!(reader.cursor(), Some(UiCursorPlace::SceneHeader(_))));
+    assert!(matches!(reader.cursor(), Some(Focus::SceneHeader(_))));
     assert_eq!(reader.cursor_name().as_deref(), Some(first_scene));
 }
 

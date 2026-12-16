@@ -6,6 +6,7 @@
 use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::addresses::addressed::SharedRows;
+use llamatron_session::navigation::focus::{FieldName, Focus};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -13,7 +14,6 @@ use crate::actions::UiActionId;
 use crate::description::button_bar::UiBarButton;
 use crate::description::grid::{UiCharacterGrid, UiGridMark};
 use crate::description::list::{UiListDescription, UiListHeading};
-use crate::window::cursor_place::{UiCursorPlace, UiFieldName};
 use crate::window::targets::UiTargetId;
 
 /// One object's page: its stripe, with the caption the glass shows first; its sides and tabs; and what the chosen tab
@@ -85,32 +85,31 @@ impl UiDetailsDescription {
 
     /// Every target with the place it stands for: the sides and tabs, the list's rows, the sections, then the fields,
     /// group by group and column by column, and last the drawing that holds its own cursor.
-    pub fn places(&self) -> Vec<(UiTargetId, UiCursorPlace)> {
+    pub fn places(&self) -> Vec<(UiTargetId, Focus)> {
         let labels = self.sides.iter().chain(&self.tabs);
-        let mut places: Vec<(UiTargetId, UiCursorPlace)> =
-            labels.filter_map(|tab| Some((tab.target, UiCursorPlace::Tab(tab.name?)))).collect();
+        let mut places: Vec<(UiTargetId, Focus)> =
+            labels.filter_map(|tab| Some((tab.target, Focus::Tab(tab.name?)))).collect();
         places.extend(self.list.as_ref().map(UiListDescription::places).unwrap_or_default());
         places.extend(
             self.sections
                 .iter()
-                .map(|section| (section.target, UiCursorPlace::Section(section.title.clone()))),
+                .map(|section| (section.target, Focus::Section(section.title.clone()))),
         );
         let columns = self.groups.iter().flat_map(|group| &group.columns);
         places.extend(columns.flat_map(|column| {
-            let named = |field: &UiFieldDescription| {
-                (field.target, UiCursorPlace::Field(column.name_of(field)))
-            };
+            let named =
+                |field: &UiFieldDescription| (field.target, Focus::Field(column.name_of(field)));
             column.fields.iter().map(named)
         }));
         let cells = self.table.iter().flat_map(UiFieldTable::named_cells);
-        places.extend(cells.map(|(name, field)| (field.target, UiCursorPlace::Field(name))));
+        places.extend(cells.map(|(name, field)| (field.target, Focus::Field(name))));
         // Of the steps' drawings, one a section, the one marking a cursor cell has the cursor; a page's only drawing, as
         // the piano roll's, has it wherever it draws it, a note under the cursor drawn shaded rather than marked.
         let grids = self.grid.iter().chain(self.sections.iter().map(|section| &section.grid));
         let is_only = self.sections.is_empty();
         let drawn =
             grids.filter(|grid| is_only || grid.marked(UiGridMark::Cursor).next().is_some());
-        places.extend(drawn.filter_map(|grid| Some((grid.target?, UiCursorPlace::Drawing))));
+        places.extend(drawn.filter_map(|grid| Some((grid.target?, Focus::Drawing))));
         places
     }
 
@@ -123,7 +122,7 @@ impl UiDetailsDescription {
     }
 
     /// The field with a name.
-    pub fn field(&self, name: &UiFieldName) -> Option<&UiFieldDescription> {
+    pub fn field(&self, name: &FieldName) -> Option<&UiFieldDescription> {
         let columns = self.groups.iter().flat_map(|group| &group.columns);
         let mut headed = columns.filter(|column| column.heading == name.heading);
         let in_columns =
@@ -140,8 +139,8 @@ impl UiDetailsDescription {
 
 impl UiColumnDescription {
     /// A field of the column by its heading and its label.
-    pub fn name_of(&self, field: &UiFieldDescription) -> UiFieldName {
-        UiFieldName { heading: self.heading.clone(), label: field.label.clone() }
+    pub fn name_of(&self, field: &UiFieldDescription) -> FieldName {
+        FieldName { heading: self.heading.clone(), label: field.label.clone() }
     }
 
     /// The line of the column a row of its fields stands on: past the blank lines above, and past the heading where the
@@ -459,18 +458,18 @@ pub struct UiFieldTableRow {
 
 impl UiFieldTable {
     /// Whether one of its fields has a name.
-    pub fn has(&self, name: &UiFieldName) -> bool {
+    pub fn has(&self, name: &FieldName) -> bool {
         self.named_cells().any(|(each, _)| each == *name)
     }
 
     /// Each field of the table, row by row, by its column's heading and its own label.
-    pub fn named_cells(&self) -> impl Iterator<Item = (UiFieldName, &UiFieldDescription)> {
+    pub fn named_cells(&self) -> impl Iterator<Item = (FieldName, &UiFieldDescription)> {
         self.rows.iter().flat_map(|row| {
             let cells = self.columns.iter().zip(&row.cells);
             cells.filter_map(|(column, cell)| {
                 let field = cell.as_ref()?;
                 let heading = Some(column.title.clone());
-                Some((UiFieldName { heading, label: field.label.clone() }, field))
+                Some((FieldName { heading, label: field.label.clone() }, field))
             })
         })
     }

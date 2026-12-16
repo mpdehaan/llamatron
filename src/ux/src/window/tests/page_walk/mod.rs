@@ -24,19 +24,19 @@ use llamatron_model::objects::song::Song;
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
+use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::page_address::PageAddress;
+use llamatron_session::navigation::trail::PageVisit;
 use llamatron_session::set_session::SetSession;
 
 use crate::actions::UiActionId;
 use crate::description::page::UiPageDescription;
-use crate::description::sidebar::UiModeId;
 use crate::testing::constants::TEST_SET;
 use crate::testing::live_pages::{live_addresses, with_every_generator};
 use crate::testing::{click_inputs, held_stroke, key_stroke};
-use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::{UiChosenAction, UiClickCount, UiUserInput};
-use crate::window::page_address::UiPageAddress;
-use crate::window::page_trail::UiPageVisit;
 use crate::window::targets::{UiTargetId, UiTargetTable};
 use crate::window::UiWindow;
 
@@ -51,19 +51,19 @@ enum UiWalkedKind {
     Scene,
     Track(TrackType),
     Clip(TrackType),
-    Item(UiModeId),
+    Item(SidebarMode),
 }
 
 impl UiWalkedKind {
-    fn of(address: &UiPageAddress, song: &Song) -> Option<UiWalkedKind> {
+    fn of(address: &PageAddress, song: &Song) -> Option<UiWalkedKind> {
         match address {
-            UiPageAddress::Arrange => Some(UiWalkedKind::Arrange),
-            UiPageAddress::SetFile => Some(UiWalkedKind::SetFile),
-            UiPageAddress::Scene { .. } => Some(UiWalkedKind::Scene),
-            UiPageAddress::Track { track } => Some(UiWalkedKind::Track(song.track_type(*track))),
-            UiPageAddress::Clip { track, .. } => Some(UiWalkedKind::Clip(song.track_type(*track))),
-            UiPageAddress::Item { mode, .. } => Some(UiWalkedKind::Item(*mode)),
-            UiPageAddress::StressTable => None,
+            PageAddress::Arrange => Some(UiWalkedKind::Arrange),
+            PageAddress::SetFile => Some(UiWalkedKind::SetFile),
+            PageAddress::Scene { .. } => Some(UiWalkedKind::Scene),
+            PageAddress::Track { track } => Some(UiWalkedKind::Track(song.track_type(*track))),
+            PageAddress::Clip { track, .. } => Some(UiWalkedKind::Clip(song.track_type(*track))),
+            PageAddress::Item { mode, .. } => Some(UiWalkedKind::Item(*mode)),
+            PageAddress::StressTable => None,
         }
     }
 }
@@ -103,7 +103,7 @@ impl UiPageWalk {
         let said = format!("{input:?}");
         self.window.perform(input);
         self.inputs += 1;
-        if *self.window.describe_page() != self.window.build_page() {
+        if *self.window.describe_page() != self.window.build_page(&self.window.shown_visit()) {
             self.problem(&format!("after {said} the stored page is not the page built now"));
         }
     }
@@ -117,7 +117,9 @@ impl UiPageWalk {
     /// top bar, and Down brings them back.
     pub(super) fn hold(&mut self, key: Key) {
         self.perform(UiUserInput::Key(held_stroke(key)));
-        if self.window.key_region == crate::window::input::UiKeyRegion::TopBar {
+        if self.window.session.navigation.region()
+            == llamatron_session::navigation::KeyRegion::TopBar
+        {
             self.press(Key::Down);
         }
     }
@@ -134,19 +136,19 @@ impl UiPageWalk {
     }
 
     /// Click a place of the page shown; false where the page does not show it.
-    pub(super) fn click_place(&mut self, place: &UiCursorPlace, clicks: UiClickCount) -> bool {
+    pub(super) fn click_place(&mut self, place: &Focus, clicks: UiClickCount) -> bool {
         let Some(target) = self.target(place) else { return false };
         self.click(target, clicks);
         true
     }
 
     /// The target a place of the page shown stands at.
-    pub(super) fn target(&self, place: &UiCursorPlace) -> Option<UiTargetId> {
+    pub(super) fn target(&self, place: &Focus) -> Option<UiTargetId> {
         UiTargetTable::of(self.window.describe_page().places()).target(place)
     }
 
     /// What the page's cursor is on, as the page shows it.
-    pub(super) fn cursor(&self) -> Option<UiCursorPlace> {
+    pub(super) fn cursor(&self) -> Option<Focus> {
         self.window.describe_page().cursor_place()
     }
 
@@ -200,7 +202,7 @@ impl UiPageWalk {
 
     /// Put the window back on a page as a visit shows it (its tab, its kit's voice), nothing open over it, after a
     /// check that may have left it.
-    fn return_to(&mut self, visit: &UiPageVisit) {
+    fn return_to(&mut self, visit: &PageVisit) {
         self.close_subwindow();
         if *self.window.page_address() != visit.address {
             self.press(Key::Escape);
@@ -209,7 +211,7 @@ impl UiPageWalk {
             self.window.show_arrange();
             self.window.open(visit.address.clone());
         }
-        *self.window.trail.top_mut() = visit.clone();
+        *self.window.session.navigation.trail_mut().top_mut() = visit.clone();
     }
 }
 
@@ -232,7 +234,7 @@ type UiWalkFindings = (Vec<String>, usize, BTreeSet<String>);
 /// as it shows that tab, and the name its problems carry.
 struct UiUnmetTab {
     set: usize,
-    visit: UiPageVisit,
+    visit: PageVisit,
     at: String,
 }
 
@@ -265,7 +267,7 @@ fn unmet_tabs(kind: UiWalkedKind) -> (Vec<UiUnmetTab>, Vec<String>, usize) {
     for set in 0..WALKED_SETS {
         let mut walk = UiPageWalk::new(set);
         let document = &walk.window.session.document;
-        let addresses: Vec<UiPageAddress> = std::iter::once(UiPageAddress::Arrange)
+        let addresses: Vec<PageAddress> = std::iter::once(PageAddress::Arrange)
             .chain(live_addresses(document))
             .filter(|address| UiWalkedKind::of(address, document.song()) == Some(kind))
             .collect();
@@ -284,11 +286,11 @@ fn unmet_tabs(kind: UiWalkedKind) -> (Vec<UiUnmetTab>, Vec<String>, usize) {
 fn page_unmet_tabs(
     walk: &mut UiPageWalk,
     set: usize,
-    address: &UiPageAddress,
+    address: &PageAddress,
     seen: &mut BTreeSet<String>,
 ) -> Vec<UiUnmetTab> {
     walk.window.show_arrange();
-    assert!(*address == UiPageAddress::Arrange || walk.window.open(address.clone()));
+    assert!(*address == PageAddress::Arrange || walk.window.open(address.clone()));
     let page = walk.at.clone();
     let Some(kind) = UiWalkedKind::of(address, walk.window.session.document.song()) else {
         return Vec::new();
@@ -296,9 +298,9 @@ fn page_unmet_tabs(
     pattern_tab_problems(walk, address);
     let mut unmet = Vec::new();
     for tab in tabs_shown(walk) {
-        walk.window.trail.top_mut().tab = tab;
+        walk.window.session.navigation.trail_mut().top_mut().tab = tab;
         if seen.insert(signature(&walk.window, kind)) {
-            let visit = walk.window.trail.top().clone();
+            let visit = walk.window.session.navigation.trail().top().clone();
             unmet.push(UiUnmetTab { set, visit, at: format!("{page} {tab:?}") });
         }
     }
@@ -315,8 +317,8 @@ fn walk_tabs(tabs: &[UiUnmetTab], next: &AtomicUsize) -> UiWalkFindings {
         let address = &tab.visit.address;
         walk.at.clone_from(&tab.at);
         walk.window.show_arrange();
-        assert!(*address == UiPageAddress::Arrange || walk.window.open(address.clone()));
-        *walk.window.trail.top_mut() = tab.visit.clone();
+        assert!(*address == PageAddress::Arrange || walk.window.open(address.clone()));
+        *walk.window.session.navigation.trail_mut().top_mut() = tab.visit.clone();
         walk_tab(walk, address, &mut settings);
     }
     let (mut problems, mut inputs) = (Vec::new(), 0);
@@ -337,14 +339,14 @@ fn tabs_shown(walk: &mut UiPageWalk) -> Vec<Option<TabName>> {
     let mut names = Vec::new();
     for side in sides.iter().map(Some).chain(sides.is_empty().then_some(None)) {
         if let Some(side) = side.and_then(|side| side.name) {
-            walk.click_place(&UiCursorPlace::Tab(side), UiClickCount::Single);
+            walk.click_place(&Focus::Tab(side), UiClickCount::Single);
         }
         let shown = match &*walk.window.describe_page() {
             UiPageDescription::Details(page) => page.tabs.clone(),
             _ => tabs.clone(),
         };
         for name in shown.iter().filter_map(|tab| tab.name) {
-            walk.click_place(&UiCursorPlace::Tab(name), UiClickCount::Single);
+            walk.click_place(&Focus::Tab(name), UiClickCount::Single);
             names.push(Some(name));
         }
     }
@@ -381,11 +383,11 @@ fn signature(window: &UiWindow, kind: UiWalkedKind) -> String {
 }
 
 /// Every check of one tab, each leaving the window on the tab again with nothing open and the set as it was.
-fn walk_tab(walk: &mut UiPageWalk, address: &UiPageAddress, settings: &mut BTreeSet<String>) {
-    let visit = walk.window.trail.top().clone();
+fn walk_tab(walk: &mut UiPageWalk, address: &PageAddress, settings: &mut BTreeSet<String>) {
+    let visit = walk.window.session.navigation.trail().top().clone();
     let before = walk.window.session.document.setlist().clone();
     tab_shape_problems(walk, address);
-    let checks: &[fn(&mut UiPageWalk, &UiPageAddress)] =
+    let checks: &[fn(&mut UiPageWalk, &PageAddress)] =
         &[arrows::walk, pickers::walk, space_problems];
     for check in checks {
         check(walk, address);
@@ -393,7 +395,7 @@ fn walk_tab(walk: &mut UiPageWalk, address: &UiPageAddress, settings: &mut BTree
     }
     fields::walk(walk, settings);
     walk.return_to(&visit);
-    if matches!(address, UiPageAddress::Item { mode: UiModeId::Mixers, .. }) {
+    if matches!(address, PageAddress::Item { mode: SidebarMode::Mixers, .. }) {
         fields::walk_every_effect(walk, settings);
         walk.return_to(&visit);
     }
@@ -406,8 +408,8 @@ fn walk_tab(walk: &mut UiPageWalk, address: &UiPageAddress, settings: &mut BTree
 
 /// A track's page's every tab is fields, or a list such as its More Generators, that the cursor moves through, never a
 /// drawing of characters.
-fn tab_shape_problems(walk: &mut UiPageWalk, address: &UiPageAddress) {
-    if !matches!(address, UiPageAddress::Track { .. }) {
+fn tab_shape_problems(walk: &mut UiPageWalk, address: &PageAddress) {
+    if !matches!(address, PageAddress::Track { .. }) {
         return;
     }
     let UiPageDescription::Details(page) = &*walk.window.describe_page() else { return };
@@ -420,8 +422,8 @@ fn tab_shape_problems(walk: &mut UiPageWalk, address: &UiPageAddress) {
 /// A pattern's page shows the tabs of its kind, opens on one of them (the tab a pattern's page last showed, where its
 /// kind has it, else Details), and Tab shows each in turn, round to that one again, each but Details drawing the
 /// pattern with the cursor in the drawing, never on the tab's word, as a click on the tab puts it too.
-fn pattern_tab_problems(walk: &mut UiPageWalk, address: &UiPageAddress) {
-    let UiPageAddress::Item { mode: UiModeId::Patterns, name } = address else { return };
+fn pattern_tab_problems(walk: &mut UiPageWalk, address: &PageAddress) {
+    let PageAddress::Item { mode: SidebarMode::Patterns, name } = address else { return };
     let object = PageObject::Pattern(PatternRef { name: name.clone() });
     let scope = walk.window.session.document.scope();
     if !object.exists(scope) {
@@ -460,17 +462,17 @@ fn pattern_tab_problems(walk: &mut UiPageWalk, address: &UiPageAddress) {
 /// tab puts it too.
 fn landing_problems(walk: &mut UiPageWalk, name: TabName) {
     let tabbed = walk.cursor();
-    walk.click_place(&UiCursorPlace::Tab(name), UiClickCount::Single);
+    walk.click_place(&Focus::Tab(name), UiClickCount::Single);
     for (way, cursor) in [("Tab", tabbed), ("a click on it", walk.cursor())] {
-        if matches!(cursor, None | Some(UiCursorPlace::Tab(_))) {
+        if matches!(cursor, None | Some(Focus::Tab(_))) {
             walk.problem(&format!("{name:?} shown by {way} puts the cursor on {cursor:?}"));
         }
     }
 }
 
 /// Space never listens, and plays only from a scene's page; Play and Stop answer from the page built now.
-fn space_problems(walk: &mut UiPageWalk, address: &UiPageAddress) {
-    if *address == UiPageAddress::Arrange {
+fn space_problems(walk: &mut UiPageWalk, address: &PageAddress) {
+    if *address == PageAddress::Arrange {
         return;
     }
     // Where the page opens in a pattern's drawing, Space puts a note there, an edit taken back after.
@@ -481,7 +483,7 @@ fn space_problems(walk: &mut UiPageWalk, address: &UiPageAddress) {
     if session.playback.transport().is_previewing() || session.playback.preview().is_playing() {
         walk.problem(&format!("Space listens: {}", walk.window.notice.text));
     }
-    if walk.window.is_playing() && !matches!(address, UiPageAddress::Scene { .. }) {
+    if walk.window.is_playing() && !matches!(address, PageAddress::Scene { .. }) {
         walk.problem(&format!("Space plays: {}", walk.window.notice.text));
     }
     walk.choose(UiActionId::Silence);
@@ -493,7 +495,7 @@ fn space_problems(walk: &mut UiPageWalk, address: &UiPageAddress) {
 /// What a person sees after an input on a place: the page, the tab, what the cursor is on, what is open over the
 /// page, and the steps of the set's history the input made.
 fn seen(walk: &UiPageWalk, change: &UiChange) -> String {
-    let visit = walk.window.trail.top();
+    let visit = walk.window.session.navigation.trail().top();
     let (address, tab, cursor) = (&visit.address, &visit.tab, walk.cursor());
     let subwindow = &walk.window.subwindow;
     format!("{address:?} {tab:?} {cursor:?} {subwindow:?} {} steps", walk.made(change))
@@ -501,15 +503,14 @@ fn seen(walk: &UiPageWalk, change: &UiChange) -> String {
 
 /// A double click on every place of the tab but its tabs does what ENTER does with the cursor there; a click on a
 /// drawing lands on one of its cells, which its own tests hold.
-fn double_click_problems(walk: &mut UiPageWalk, visit: &UiPageVisit) {
-    let places: Vec<UiCursorPlace> =
+fn double_click_problems(walk: &mut UiPageWalk, visit: &PageVisit) {
+    let places: Vec<Focus> =
         walk.window.describe_page().places().into_iter().map(|(_, place)| place).collect();
-    let is_walked =
-        |place: &UiCursorPlace| !matches!(place, UiCursorPlace::Tab(_) | UiCursorPlace::Drawing);
+    let is_walked = |place: &Focus| !matches!(place, Focus::Tab(_) | Focus::Drawing);
     let places = places.into_iter().filter(is_walked);
     for place in places {
         let change = walk.begin(format!("ENTER on {place:?}"));
-        walk.window.trail.top_mut().cursor = Some(place.clone());
+        walk.window.session.navigation.trail_mut().top_mut().cursor = Some(place.clone());
         walk.press(Key::Enter);
         let on_enter = seen(walk, &change);
         walk.return_to(visit);
@@ -589,25 +590,25 @@ fn every_kind_of_kit_clips_page_is_walked() {
 
 #[test]
 fn every_kind_of_scale_page_is_walked() {
-    assert_walked(UiWalkedKind::Item(UiModeId::Scales));
+    assert_walked(UiWalkedKind::Item(SidebarMode::Scales));
 }
 
 #[test]
 fn every_kind_of_draw_page_is_walked() {
-    assert_walked(UiWalkedKind::Item(UiModeId::Draws));
+    assert_walked(UiWalkedKind::Item(SidebarMode::Draws));
 }
 
 #[test]
 fn every_kind_of_mixers_page_is_walked() {
-    assert_walked(UiWalkedKind::Item(UiModeId::Mixers));
+    assert_walked(UiWalkedKind::Item(SidebarMode::Mixers));
 }
 
 #[test]
 fn every_kind_of_generator_page_is_walked() {
-    assert_walked(UiWalkedKind::Item(UiModeId::Generators));
+    assert_walked(UiWalkedKind::Item(SidebarMode::Generators));
 }
 
 #[test]
 fn every_kind_of_pattern_page_is_walked() {
-    assert_walked(UiWalkedKind::Item(UiModeId::Patterns));
+    assert_walked(UiWalkedKind::Item(SidebarMode::Patterns));
 }

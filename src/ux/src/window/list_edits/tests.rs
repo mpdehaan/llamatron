@@ -99,7 +99,9 @@ fn is_refused_in_dialog(document: &Document, item: ListedItem, is_playing: bool)
 
 /// The section of a row the list shows in the mode shown.
 fn section_of(window: &UiWindow, name: &str) -> Option<&'static str> {
-    shown_mode(&window.sidebar).list().row_section(window.session.document.scope(), name)
+    shown_mode(window.session.navigation.sidebar())
+        .list()
+        .row_section(window.session.document.scope(), name)
 }
 
 /// Every sidebar mode on the wizard's song: where the set's list edits its items, Add makes one, which is renamed
@@ -110,7 +112,8 @@ fn section_of(window: &UiWindow, name: &str) -> Option<&'static str> {
 #[test]
 fn every_modes_list_adds_renames_copies_and_deletes_each_as_one_undo_step_in_name_order() {
     let mut window = wizard_window();
-    let modes: Vec<UiModeId> = window.sidebar().modes.iter().map(|mode| mode.id).collect();
+    let modes: Vec<SidebarMode> =
+        window.sidebar().modes.iter().map(|mode| mode.id.mode()).collect();
     let mut refused = Vec::new();
     for (at, mode) in modes.into_iter().enumerate() {
         window.choose_icon(at);
@@ -128,11 +131,11 @@ fn every_modes_list_adds_renames_copies_and_deletes_each_as_one_undo_step_in_nam
             refused.push(mode);
         }
     }
-    assert!(refused.contains(&UiModeId::Patterns), "a pattern a clip plays is refused deletion");
+    assert!(refused.contains(&SidebarMode::Patterns), "a pattern a clip plays is refused deletion");
 }
 
 /// One mode's walk, as the test above says.
-fn walk_one_mode(window: &mut UiWindow, at: usize, mode: UiModeId) -> bool {
+fn walk_one_mode(window: &mut UiWindow, at: usize, mode: SidebarMode) -> bool {
     let shown_before = shown_names(window);
     let added = add_by_the_last_row(window, at, mode);
     let section = section_of(window, &added).expect("the item added is the set's");
@@ -144,7 +147,7 @@ fn walk_one_mode(window: &mut UiWindow, at: usize, mode: UiModeId) -> bool {
         .into_iter()
         .find(|name| name != RENAMED && !shown_before.contains(name));
     let copy = copy.unwrap_or_else(|| panic!("C copies in {mode:?}"));
-    assert_eq!(window.sidebar().list.cursor_place(), Some(UiCursorPlace::Row(copy.clone())));
+    assert_eq!(window.sidebar().list.cursor_place(), Some(Focus::Row(copy.clone())));
     assert_one_step(window, &before, &format!("copying in {mode:?}"));
     assert_in_name_order(window, mode);
     for name in [copy.as_str(), RENAMED] {
@@ -161,7 +164,7 @@ fn walk_one_mode(window: &mut UiWindow, at: usize, mode: UiModeId) -> bool {
 
 /// ENTER on the list's last row adds an item, a pattern's name asked and a generator's kind chosen, each the first
 /// offered; the item's name.
-fn add_by_the_last_row(window: &mut UiWindow, at: usize, mode: UiModeId) -> String {
+fn add_by_the_last_row(window: &mut UiWindow, at: usize, mode: SidebarMode) -> String {
     let shown_before = shown_names(window);
     let before = setlist(window);
     click_row(window, MSG_WINDOW_ADD_ROW);
@@ -178,7 +181,7 @@ fn add_by_the_last_row(window: &mut UiWindow, at: usize, mode: UiModeId) -> Stri
 }
 
 /// N renames an item, refusing a name too long or taken.
-fn rename(window: &mut UiWindow, name: &str, taken: &str, mode: UiModeId) {
+fn rename(window: &mut UiWindow, name: &str, taken: &str, mode: SidebarMode) {
     click_row(window, name);
     let before = setlist(window);
     assert!(TOO_LONG.chars().count() > usize::try_from(MAX_NAME_LENGTH).unwrap_or_default());
@@ -196,7 +199,7 @@ fn rename(window: &mut UiWindow, name: &str, taken: &str, mode: UiModeId) {
 }
 
 /// The list's rows stand in the order of the names it shows, whatever their letters' case, the row that adds last.
-fn assert_in_name_order(window: &UiWindow, mode: UiModeId) {
+fn assert_in_name_order(window: &UiWindow, mode: SidebarMode) {
     let names = shown_names(window);
     let mut sorted = names.clone();
     sorted.sort_by_key(|name| name_order((mode.list().label)(name)));
@@ -207,7 +210,7 @@ fn assert_in_name_order(window: &UiWindow, mode: UiModeId) {
 
 /// An item something uses, where the mode lists one and its set refuses deleting it, is refused in a dialog listing
 /// its uses, and the set stays as it was; whether the mode lists one.
-fn refuse_deleting_a_used_item(window: &mut UiWindow, mode: UiModeId) -> bool {
+fn refuse_deleting_a_used_item(window: &mut UiWindow, mode: SidebarMode) -> bool {
     let document = &window.session.document;
     let is_playing = window.session.playback.transport().is_playing();
     let used = shown_names(window).into_iter().find(|name| {
@@ -250,7 +253,8 @@ fn group_of(window: &UiWindow, pattern: &str) -> Option<String> {
 #[test]
 fn a_pattern_is_grouped_and_its_group_renamed_and_copied() {
     let mut window = wizard_window();
-    let at = window.modes().iter().position(|mode| *mode == UiModeId::Patterns).expect("Patterns");
+    let at =
+        window.modes().iter().position(|mode| *mode == SidebarMode::Patterns).expect("Patterns");
     window.choose_icon(at);
     let pattern = shown_names(&window).first().cloned().expect("the wizard's song has patterns");
     click_row(&mut window, &pattern);
@@ -271,7 +275,7 @@ fn a_pattern_is_grouped_and_its_group_renamed_and_copied() {
     );
     assert_one_step(&mut window, &before, "grouping a pattern");
 
-    window.give_keys(UiKeyRegion::Group);
+    window.session.navigation.give_keys(KeyRegion::Group);
     let before = setlist(&window);
     press(&mut window, RENAME_KEY);
     type_into_box(&mut window, RENAMED_GROUP);
@@ -296,7 +300,8 @@ fn a_pattern_is_grouped_and_its_group_renamed_and_copied() {
 #[test]
 fn group_s_first_row_takes_a_pattern_out_of_its_group() {
     let mut window = wizard_window();
-    let at = window.modes().iter().position(|mode| *mode == UiModeId::Patterns).expect("Patterns");
+    let at =
+        window.modes().iter().position(|mode| *mode == SidebarMode::Patterns).expect("Patterns");
     window.choose_icon(at);
     let group =
         window.session.document.setlist().pattern_groups().first().cloned().expect("a group");
@@ -308,7 +313,8 @@ fn group_s_first_row_takes_a_pattern_out_of_its_group() {
         .first()
         .cloned()
         .expect("a pattern in it");
-    window.sidebar.show_group(pattern_group_place_of(&window, &group));
+    let place = pattern_group_place_of(&window, &group);
+    window.session.navigation.sidebar_mut().show_group(place);
     click_row(&mut window, &pattern);
     let before = setlist(&window);
     press(&mut window, GROUP_KEY);
@@ -388,7 +394,7 @@ fn the_songs_dropdown_adds_copies_renames_and_deletes_a_song() {
 }
 
 /// Choose a sidebar mode by its icon, the keys going to its list.
-fn show_mode(window: &mut UiWindow, mode: UiModeId) {
+fn show_mode(window: &mut UiWindow, mode: SidebarMode) {
     let at = window.modes().iter().position(|each| *each == mode).expect("every mode has an icon");
     window.choose_icon(at);
 }
@@ -414,7 +420,7 @@ fn every_mode_that_adds_ends_its_list_in_add_and_no_other_does() {
 #[test]
 fn the_groove_named_none_shows_as_no_groove_in_the_list_on_its_page_and_as_a_songs_groove() {
     let mut window = wizard_window();
-    show_mode(&mut window, UiModeId::Grooves);
+    show_mode(&mut window, SidebarMode::Grooves);
     let rows = window.sidebar().list.rows;
     let shown: Vec<&str> =
         rows.iter().filter_map(|row| Some(row.cells.first()?.text.as_str())).collect();
@@ -425,7 +431,7 @@ fn the_groove_named_none_shows_as_no_groove_in_the_list_on_its_page_and_as_a_son
     assert!(is_factory_groove(&name) && !shown.contains(&name.as_str()), "{shown:?}");
     click_row(&mut window, &name);
     press(&mut window, Key::Enter);
-    let address = UiPageAddress::Item { mode: UiModeId::Grooves, name };
+    let address = PageAddress::Item { mode: SidebarMode::Grooves, name };
     assert_eq!(*window.page_address(), address, "its row opens the groove's own page");
     let UiPageDescription::Details(page) = &*window.describe_page() else {
         panic!("a groove's page")
@@ -454,7 +460,7 @@ fn foot_deletes(window: &mut UiWindow) -> bool {
 #[test]
 fn copy_and_delete_act_on_the_rows_item_in_the_sidebar_and_delete_on_the_pages_item_on_the_glass() {
     let mut window = wizard_window();
-    show_mode(&mut window, UiModeId::Scales);
+    show_mode(&mut window, SidebarMode::Scales);
     let shown_before = shown_names(&window);
     press(&mut window, ADD_KEY);
     window.show_arrange();
@@ -466,7 +472,7 @@ fn copy_and_delete_act_on_the_rows_item_in_the_sidebar_and_delete_on_the_pages_i
     assert_eq!(keyed(&window, Key::Backspace), Some(UiActionId::Delete));
     assert!(foot_deletes(&mut window), "the row's scale can be deleted");
     press(&mut window, Key::Enter);
-    let page = UiPageAddress::Item { mode: UiModeId::Scales, name: scale.clone() };
+    let page = PageAddress::Item { mode: SidebarMode::Scales, name: scale.clone() };
     assert_eq!(*window.page_address(), page, "ENTER opens the scale's page");
     assert_ne!(keyed(&window, Key::Backspace), Some(UiActionId::Delete), "Backspace is the page's");
     assert_eq!(standing(&window, UiActionId::Copy), UiActionStanding::Greyed);
@@ -476,10 +482,10 @@ fn copy_and_delete_act_on_the_rows_item_in_the_sidebar_and_delete_on_the_pages_i
     assert!(window.has_answer(), "Delete asks first");
     press(&mut window, Key::Enter);
     assert!(window.session.document.setlist().named_scale(&scale).is_none(), "YES deletes it");
-    assert_eq!(*window.page_address(), UiPageAddress::Arrange, "its page closes");
+    assert_eq!(*window.page_address(), PageAddress::Arrange, "its page closes");
     assert_one_step(&mut window, &before, "deleting the page's scale");
 
-    show_mode(&mut window, UiModeId::Patterns);
+    show_mode(&mut window, SidebarMode::Patterns);
     let used = shown_names(&window).into_iter().find(|name| {
         let document = &window.session.document;
         let item = ListedItem::Named { section: SetSectionWords::PATTERNS, name: name.clone() };

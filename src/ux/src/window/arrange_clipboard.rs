@@ -9,9 +9,9 @@
 use llamatron_model::addresses::listed_item::DELETE;
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::objects::song::clipboard::{ArrangeItem, ArrangePlace, Taking, CUT, PASTE};
+use llamatron_session::navigation::focus::Focus;
 
 use crate::actions::UiActionScope;
-use crate::window::cursor_place::UiCursorPlace;
 use crate::window::UiWindow;
 
 /// Arrange's clipboard: what was last cut or copied there, and which of the two.
@@ -39,13 +39,12 @@ impl UiWindow {
     /// header or a clip, or for Paste the place what the clipboard has goes.
     pub(crate) fn edit_acts_on_page(&self, edit: UiEdit) -> bool {
         let place = self.arrange_place();
-        let is_on_item =
-            matches!(place, Some(UiCursorPlace::SceneHeader(_) | UiCursorPlace::TrackHeader(_)))
-                || self.is_on_clip() == Some(true);
+        let is_on_item = matches!(place, Some(Focus::SceneHeader(_) | Focus::TrackHeader(_)))
+            || self.is_on_clip() == Some(true);
         match (edit, self.clipboard.item.as_ref().map(|(item, _)| item)) {
             (UiEdit::Paste, Some(ArrangeItem::Scene(_))) => self.cursor_scene().is_some(),
             (UiEdit::Paste, Some(ArrangeItem::Track { .. })) => {
-                matches!(place, Some(UiCursorPlace::TrackHeader(_)))
+                matches!(place, Some(Focus::TrackHeader(_)))
             }
             (UiEdit::Paste, Some(ArrangeItem::Clip(_))) => self.is_on_clip().is_some(),
             (UiEdit::Paste, None) => false,
@@ -117,25 +116,24 @@ impl UiWindow {
 }
 
 /// What Cut, Paste and Delete act on under a cursor on Arrange: a scene's or a track's header, or a cell.
-pub(crate) fn arranged(place: &UiCursorPlace) -> Option<ArrangePlace> {
+pub(crate) fn arranged(place: &Focus) -> Option<ArrangePlace> {
     match *place {
-        UiCursorPlace::SceneHeader(scene) => Some(ArrangePlace::Scene(scene)),
-        UiCursorPlace::TrackHeader(track) => Some(ArrangePlace::Track(track)),
-        UiCursorPlace::Clip { scene, track } => Some(ArrangePlace::Cell { scene, track }),
+        Focus::SceneHeader(scene) => Some(ArrangePlace::Scene(scene)),
+        Focus::TrackHeader(track) => Some(ArrangePlace::Track(track)),
+        Focus::Clip { scene, track } => Some(ArrangePlace::Cell { scene, track }),
         _ => None,
     }
 }
 
 /// Where an item pastes from a cursor on Arrange: a scene after the scene of the row, a track after the track whose
 /// header it is, a clip into the cell.
-fn paste_place(item: &ArrangeItem, place: &UiCursorPlace) -> Option<ArrangePlace> {
+fn paste_place(item: &ArrangeItem, place: &Focus) -> Option<ArrangePlace> {
     match (item, place) {
-        (
-            ArrangeItem::Scene(_),
-            UiCursorPlace::SceneHeader(scene) | UiCursorPlace::Clip { scene, .. },
-        ) => Some(ArrangePlace::Scene(*scene)),
-        (ArrangeItem::Track { .. }, UiCursorPlace::TrackHeader(_))
-        | (ArrangeItem::Clip(_), UiCursorPlace::Clip { .. }) => arranged(place),
+        (ArrangeItem::Scene(_), Focus::SceneHeader(scene) | Focus::Clip { scene, .. }) => {
+            Some(ArrangePlace::Scene(*scene))
+        }
+        (ArrangeItem::Track { .. }, Focus::TrackHeader(_))
+        | (ArrangeItem::Clip(_), Focus::Clip { .. }) => arranged(place),
         _ => None,
     }
 }

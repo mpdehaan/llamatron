@@ -8,18 +8,18 @@
 use llamatron_core::editing::refused::Refused;
 use llamatron_model::objects::ids::{SceneId, TrackId};
 use llamatron_model::objects::instrument::listened_instrument::instrument_key;
+use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_playback::launches::Playback;
 use llamatron_playback::realtime::player::PlayPlace;
 use llamatron_playback::realtime::preview::PatternToHear;
+use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::text::errors::ERR_PLAYBACK_ENDED;
 use llamatron_strings::text::messages::MSG_STOPPED;
 
 use crate::actions::instrument::is_on_instrument_side;
 use crate::description::page::UiPageDescription;
-use crate::description::sidebar::UiModeId;
 use crate::description::status::UiStatus;
-use crate::window::cursor_place::UiCursorPlace;
-use crate::window::page_address::UiPageAddress;
 use crate::window::targets::UiTargetId;
 use crate::window::UiWindow;
 
@@ -43,16 +43,16 @@ impl UiWindow {
     /// Arrange, from its first scene. On a scene's page, from that scene; nothing on any other page.
     pub(crate) fn play(&mut self) {
         let started = match self.page_address().clone() {
-            UiPageAddress::Arrange => match self.trail.top().cursor.clone() {
-                Some(UiCursorPlace::SceneHeader(scene)) => self.play_from_scene_of(scene),
-                Some(UiCursorPlace::Clip { track, scene }) => {
+            PageAddress::Arrange => match self.session.navigation.trail().top().cursor.clone() {
+                Some(Focus::SceneHeader(scene)) => self.play_from_scene_of(scene),
+                Some(Focus::Clip { track, scene }) => {
                     let index = self.clip_scene(scene, track);
                     let session = &mut self.session;
                     index.map(|index| session.playback.play_clip(&session.document, index, track))
                 }
                 _ => self.play_scene(FIRST_SCENE),
             },
-            UiPageAddress::Scene { scene } => self.play_from_scene_of(scene),
+            PageAddress::Scene { scene } => self.play_from_scene_of(scene),
             _ => None,
         };
         self.say_started(started);
@@ -63,15 +63,15 @@ impl UiWindow {
     /// Instrument side, its instrument through its preview pattern; nothing on any other page.
     pub(crate) fn listen(&mut self) {
         let started = match self.page_address().clone() {
-            UiPageAddress::Clip { track, scene } => self.listen_to_clip(scene, track),
-            UiPageAddress::Item { mode: UiModeId::Patterns, name } => {
+            PageAddress::Clip { track, scene } => self.listen_to_clip(scene, track),
+            PageAddress::Item { mode: SidebarMode::Patterns, name } => {
                 let listened = PatternToHear { pattern: name, opened_track: None };
                 Some(self.session.playback.listen_to_pattern(&self.session.document, &listened))
             }
-            UiPageAddress::Item { mode: UiModeId::Scales, name } => {
+            PageAddress::Item { mode: SidebarMode::Scales, name } => {
                 Some(self.session.playback.listen_to_scale(&self.session.document, &name))
             }
-            UiPageAddress::Track { track } if is_on_instrument_side(self) => {
+            PageAddress::Track { track } if is_on_instrument_side(self) => {
                 let session = &mut self.session;
                 let document = &session.document;
                 let song = document.current_song_name();
@@ -158,45 +158,43 @@ impl UiWindow {
     /// A click on one of Arrange's play buttons: where its scene or clip plays or waits to start, the button is its
     /// stop, and it stops;
     /// else the cursor goes to its scene or clip, which plays as Space plays it there.
-    pub(crate) fn press_play_button(&mut self, place: UiCursorPlace) {
+    pub(crate) fn press_play_button(&mut self, place: Focus) {
         let transport = self.session.playback.transport();
         let starting = transport.queued_to_start();
         let is_playing = match place {
-            UiCursorPlace::SceneHeader(scene) => self.scene_index(scene).is_some_and(|index| {
+            Focus::SceneHeader(scene) => self.scene_index(scene).is_some_and(|index| {
                 transport.playing_scenes().contains(&index)
                     || starting.contains(&PlayPlace::scene(index))
             }),
-            UiCursorPlace::Clip { track, scene } => {
-                self.clip_scene(scene, track).is_some_and(|index| {
-                    transport.is_clip_playing(index, track)
-                        || starting.contains(&PlayPlace::clip(index, track))
-                })
-            }
+            Focus::Clip { track, scene } => self.clip_scene(scene, track).is_some_and(|index| {
+                transport.is_clip_playing(index, track)
+                    || starting.contains(&PlayPlace::clip(index, track))
+            }),
             _ => false,
         };
         if is_playing {
             self.stop();
         } else {
-            self.trail.top_mut().cursor = Some(place);
+            self.session.navigation.trail_mut().top_mut().cursor = Some(place);
             self.play();
         }
     }
 
     /// The scene or clip whose play button a target is, on Arrange.
-    pub(crate) fn play_button_place(&self, target: UiTargetId) -> Option<UiCursorPlace> {
+    pub(crate) fn play_button_place(&self, target: UiTargetId) -> Option<Focus> {
         let UiPageDescription::Arrange(arrange) = &*self.describe_page() else {
             return None;
         };
         arrange.scenes.iter().find_map(|row| {
             let scene = row.header.id;
             if row.header.play == target {
-                return Some(UiCursorPlace::SceneHeader(scene));
+                return Some(Focus::SceneHeader(scene));
             }
             let clip = arrange
                 .tracks()
                 .zip(&row.cells)
                 .find(|(_, cell)| cell.clip.as_ref().is_some_and(|clip| clip.play == target));
-            clip.map(|(track, _)| UiCursorPlace::Clip { track: track.id, scene })
+            clip.map(|(track, _)| Focus::Clip { track: track.id, scene })
         })
     }
 

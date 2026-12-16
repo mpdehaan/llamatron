@@ -10,16 +10,16 @@ use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
 use llamatron_model::file::constants::file_format::{SetSectionWords, DRAW_NAMES};
 use llamatron_model::objects::generators::registry::GENERATOR_REGISTRY;
+use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_model::pages::sound_tabs::mixer_tabs;
+use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::set_session::SetSession;
 
 use crate::description::details::UiDetailsDescription;
 use crate::description::page::UiPageDescription;
-use crate::description::sidebar::UiModeId;
 use crate::testing::constants::{ADDED_GENERATOR, TEST_SET};
 use crate::testing::{click_on, test_window};
 use crate::window::input::{UiClickCount, UiKeyRegion, UiRegionClick, UiUserInput};
-use crate::window::page_address::UiPageAddress;
 use crate::window::UiWindow;
 
 /// The details page shown; none on any other page.
@@ -32,30 +32,29 @@ fn details(window: &UiWindow) -> Option<UiDetailsDescription> {
 
 /// Every page drawn from the set a fixture holds: the set's page, each scene's, track's and clip's, each
 /// scale's and each draw's, the Mixers page, each named generator's and each pattern's.
-pub fn live_addresses(document: &Document) -> Vec<UiPageAddress> {
+pub fn live_addresses(document: &Document) -> Vec<PageAddress> {
     let song = document.song();
     let tracks = song.track_ids();
-    let mut addresses = vec![UiPageAddress::SetFile];
-    addresses.extend(song.scenes().iter().map(|scene| UiPageAddress::Scene { scene: scene.id() }));
-    addresses.extend(tracks.iter().map(|track| UiPageAddress::Track { track: *track }));
+    let mut addresses = vec![PageAddress::SetFile];
+    addresses.extend(song.scenes().iter().map(|scene| PageAddress::Scene { scene: scene.id() }));
+    addresses.extend(tracks.iter().map(|track| PageAddress::Track { track: *track }));
     for scene in song.scenes() {
         let clips = tracks.iter().filter(|track| scene.clip_slot(**track).is_some());
-        addresses
-            .extend(clips.map(|track| UiPageAddress::Clip { track: *track, scene: scene.id() }));
+        addresses.extend(clips.map(|track| PageAddress::Clip { track: *track, scene: scene.id() }));
     }
     let scales = document.setlist().names_of(SetSectionWords::SCALES);
     addresses.extend(
-        scales.into_iter().map(|name| UiPageAddress::Item { mode: UiModeId::Scales, name }),
+        scales.into_iter().map(|name| PageAddress::Item { mode: SidebarMode::Scales, name }),
     );
-    let draw = |name: &&str| UiPageAddress::Item { mode: UiModeId::Draws, name: name.to_string() };
+    let draw = |name: &&str| PageAddress::Item { mode: SidebarMode::Draws, name: name.to_string() };
     addresses.extend(DRAW_NAMES.iter().map(draw));
     // The Mixers page shows every mixer, a tab each, whichever mixer's row opens it.
     let mixers = mixer_tabs(document.scope()).into_iter().next().map(|tab| tab.name.label());
-    addresses.extend(mixers.map(|name| UiPageAddress::Item { mode: UiModeId::Mixers, name }));
-    let generator = |(name, _)| UiPageAddress::Item { mode: UiModeId::Generators, name };
+    addresses.extend(mixers.map(|name| PageAddress::Item { mode: SidebarMode::Mixers, name }));
+    let generator = |(name, _)| PageAddress::Item { mode: SidebarMode::Generators, name };
     addresses.extend(document.setlist().generators_in_order().into_iter().map(generator));
     let patterns = document.setlist().names_of(SetSectionWords::PATTERNS);
-    addresses.extend(patterns.iter().map(|name| UiPageAddress::pattern(name)));
+    addresses.extend(patterns.iter().map(|name| PageAddress::pattern(name)));
     addresses
 }
 
@@ -65,7 +64,7 @@ pub fn every_page_window() -> Vec<(String, UiWindow)> {
     let mut sidebar = test_window();
     sidebar.perform(UiUserInput::Region(UiRegionClick { region: UiKeyRegion::List }));
     let mut windows = vec![
-        (format!("{:?}", UiPageAddress::Arrange), test_window()),
+        (format!("{:?}", PageAddress::Arrange), test_window()),
         (format!("{:?}", UiKeyRegion::List), sidebar),
     ];
     let path = Path::new(TEST_SET);

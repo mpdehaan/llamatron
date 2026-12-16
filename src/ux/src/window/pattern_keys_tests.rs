@@ -56,8 +56,8 @@ fn on_grid() -> (UiWindow, String) {
     let name = melodic_pattern(&wizard_song());
     let mut window = on_pattern(&name);
     let grid = tabs::GRID;
-    window.trail.top_mut().tab = Some(grid);
-    window.trail.top_mut().cursor = Some(UiCursorPlace::Tab(grid));
+    window.session.navigation.trail_mut().top_mut().tab = Some(grid);
+    window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Tab(grid));
     press(&mut window, &[DOWN_KEY]);
     (window, name)
 }
@@ -65,7 +65,8 @@ fn on_grid() -> (UiWindow, String) {
 /// The steps' row the cursor is on, and its step.
 fn cursor_row(window: &UiWindow) -> (RowName, usize) {
     let document = &window.session.document;
-    let shown = shown_pattern(document, window.trail.top()).expect("a pattern's page");
+    let shown =
+        shown_pattern(document, window.session.navigation.trail().top()).expect("a pattern's page");
     let page = shown.page(document);
     (page.view.row_cursor(&page.rows()).1, page.cursor_step())
 }
@@ -74,9 +75,10 @@ fn cursor_row(window: &UiWindow) -> (RowName, usize) {
 fn open_every_section(window: &mut UiWindow) {
     for section in RowSection::ALL {
         let document = &window.session.document;
-        let shown = shown_pattern(document, window.trail.top()).expect("a page");
+        let shown =
+            shown_pattern(document, window.session.navigation.trail().top()).expect("a page");
         if !shown.page(document).rows().is_open(section.word()) {
-            window.trail.top_mut().pattern.open_or_close(section.word());
+            window.session.navigation.trail_mut().top_mut().pattern.open_or_close(section.word());
         }
     }
 }
@@ -98,7 +100,7 @@ fn whole_at(window: &UiWindow, name: &str, row: &str, step: usize) -> Option<i64
 #[test]
 fn down_from_the_grid_tab_puts_the_cursor_in_the_steps_and_up_from_their_top_takes_it_back() {
     let (mut window, _) = on_grid();
-    assert_eq!(window.trail.top().cursor, Some(UiCursorPlace::Drawing));
+    assert_eq!(window.session.navigation.trail().top().cursor, Some(Focus::Drawing));
     let page = window.live_page().expect("the pattern's page");
     let grid = page.grid.as_ref().expect("the steps' drawing");
     assert!(grid.marked(UiGridMark::Cursor).next().is_some(), "the drawing's cursor is drawn");
@@ -108,7 +110,11 @@ fn down_from_the_grid_tab_puts_the_cursor_in_the_steps_and_up_from_their_top_tak
     assert_eq!(cursor_row(&window).1, step + 1, "Right moves along the steps");
     press(&mut window, &[UP_KEY]);
     let grid = tabs::GRID;
-    assert_eq!(window.trail.top().cursor, Some(UiCursorPlace::Tab(grid)), "Up from the top row");
+    assert_eq!(
+        window.session.navigation.trail().top().cursor,
+        Some(Focus::Tab(grid)),
+        "Up from the top row"
+    );
 }
 
 /// Down through every row of every section: on each row, its kind's key leaves the set as the session's edit of that
@@ -125,7 +131,8 @@ fn every_row_of_the_steps_takes_its_kinds_key_as_the_session_makes_it() {
             let (key, act) = key_of(kind);
             let before = set(&window);
             let document = &window.session.document;
-            let shown = shown_pattern(document, window.trail.top()).expect("a page");
+            let shown =
+                shown_pattern(document, window.session.navigation.trail().top()).expect("a page");
             let edit = RowKeys { rows: shown.page(document).rows() }
                 .edit(RowCell { row, step }, &RowInput { act, key: Key::Enter, typed: "" });
             let write = StepWrite { name: name.clone(), step, rows: edit.rows };
@@ -212,7 +219,8 @@ fn to_a_notes_velocity(window: &mut UiWindow) -> usize {
     }
     let is_note = |window: &UiWindow| {
         let document = &window.session.document;
-        let shown = shown_pattern(document, window.trail.top()).expect("a page");
+        let shown =
+            shown_pattern(document, window.session.navigation.trail().top()).expect("a page");
         shown.page(document).rows().is_note(cursor_row(window).1)
     };
     while !is_note(window) {
@@ -272,10 +280,10 @@ fn insert_step_and_remove_step_change_the_patterns_count_of_steps() {
 fn the_step_playing_is_lit_on_the_grid_and_drawn_on_the_roll() {
     let (mut window, _) = on_grid();
     let silent_roll = {
-        window.trail.top_mut().tab = Some(tabs::ROLL);
+        window.session.navigation.trail_mut().top_mut().tab = Some(tabs::ROLL);
         window.live_page().and_then(|page| page.grid)
     };
-    window.trail.top_mut().tab = Some(tabs::GRID);
+    window.session.navigation.trail_mut().top_mut().tab = Some(tabs::GRID);
     window.perform(choose(UiActionId::Listen));
     let wait = std::time::Duration::from_millis(WAIT_STEP_MILLISECONDS);
     for _ in 0..WAIT_STEPS {
@@ -288,7 +296,7 @@ fn the_step_playing_is_lit_on_the_grid_and_drawn_on_the_roll() {
     let _ = window.description();
     let grid = window.live_page().and_then(|page| page.grid).expect("the steps");
     assert!(grid.marked(UiGridMark::Lit).next().is_some(), "the step playing is lit");
-    window.trail.top_mut().tab = Some(tabs::ROLL);
+    window.session.navigation.trail_mut().top_mut().tab = Some(tabs::ROLL);
     let _ = window.description();
     let roll = window.live_page().and_then(|page| page.grid);
     assert_ne!(roll, silent_roll, "the read head is drawn");

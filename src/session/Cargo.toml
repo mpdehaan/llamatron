@@ -6,7 +6,7 @@ name = "llamatron-session"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "llamatron's session: the open set with its playback, the export kinds offered, and what a page shows worked out from the set, shared by every front end"
+description = "llamatron's session: the open set with its playback, where the person is in it (the pages open, the sidebar, the region the keys go to), the export kinds offered, and what a page shows worked out from the set, shared by every front end"
 publish = false
 
 [lib]

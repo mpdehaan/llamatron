@@ -18,6 +18,7 @@ use std::path::Path;
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::focus::{FieldName, Focus};
 use llamatron_session::set_session::SetSession;
 
 use crate::description::arrange::UiClipSummary;
@@ -30,7 +31,6 @@ use crate::description::subwindow::UiSubwindowDescription;
 use crate::description::top_bar::UiTopBarDescription;
 use crate::keys::key_names::{NAMED_KEYS, SPACE_BAR};
 use crate::testing::constants::TEST_SET;
-use crate::window::cursor_place::{UiCursorPlace, UiFieldName};
 use crate::window::engine_request::UiEngineRequest;
 use crate::window::input::{
     UiClickCount, UiDragPhase, UiDragStep, UiKeyStroke, UiModifiers, UiPointerButton,
@@ -124,28 +124,28 @@ impl UiDescriptionReader {
 
     /// The cell in a track's column on a scene's row of Arrange, each by the name Arrange shows it by; none where
     /// Arrange is not shown or shows no such track or scene.
-    pub fn cell(&self, track: &str, scene: &str) -> Option<UiCursorPlace> {
-        let Some(UiCursorPlace::TrackHeader(track)) = self.track_header(track) else { return None };
-        let Some(UiCursorPlace::SceneHeader(scene)) = self.scene_header(scene) else { return None };
-        Some(UiCursorPlace::Clip { track, scene })
+    pub fn cell(&self, track: &str, scene: &str) -> Option<Focus> {
+        let Some(Focus::TrackHeader(track)) = self.track_header(track) else { return None };
+        let Some(Focus::SceneHeader(scene)) = self.scene_header(scene) else { return None };
+        Some(Focus::Clip { track, scene })
     }
 
     /// The header of a track of Arrange, by the name Arrange shows it by; none where Arrange shows no such track.
-    pub fn track_header(&self, name: &str) -> Option<UiCursorPlace> {
+    pub fn track_header(&self, name: &str) -> Option<Focus> {
         let Some(UiPageDescription::Arrange(arrange)) = self.page() else { return None };
         let header = arrange.tracks().find(|header| header.name == name)?;
-        Some(UiCursorPlace::TrackHeader(header.id))
+        Some(Focus::TrackHeader(header.id))
     }
 
     /// The header of a scene of Arrange, by the name Arrange shows it by; none where Arrange shows no such scene.
-    pub fn scene_header(&self, name: &str) -> Option<UiCursorPlace> {
+    pub fn scene_header(&self, name: &str) -> Option<Focus> {
         let Some(UiPageDescription::Arrange(arrange)) = self.page() else { return None };
         let row = arrange.scenes.iter().find(|row| row.header.name == name)?;
-        Some(UiCursorPlace::SceneHeader(row.header.id))
+        Some(Focus::SceneHeader(row.header.id))
     }
 
     /// Click a place of the page once or twice; false where the page does not show it.
-    pub fn click_place(&mut self, place: &UiCursorPlace, clicks: UiClickCount) -> bool {
+    pub fn click_place(&mut self, place: &Focus, clicks: UiClickCount) -> bool {
         let places = self.page().map(UiPageDescription::places).unwrap_or_default();
         let target = UiTargetTable::of(places).target(place);
         self.click_target(target, clicks)
@@ -164,7 +164,7 @@ impl UiDescriptionReader {
 
     /// Press a thing by its name, on the page first, then in the sidebar's list, and move it over a place of the page,
     /// as a person drags it, not yet letting go; the step that lets go there, none where either is not shown.
-    pub fn carry(&mut self, name: &str, onto: &UiCursorPlace) -> Option<UiUserInput> {
+    pub fn carry(&mut self, name: &str, onto: &Focus) -> Option<UiUserInput> {
         let from = self.target(name)?;
         let places = self.page().map(UiPageDescription::places).unwrap_or_default();
         let over = UiTargetTable::of(places).target(onto)?;
@@ -176,7 +176,7 @@ impl UiDescriptionReader {
 
     /// Drag a thing by its name, on the page first, then in the sidebar's list, onto a place of the page and let go
     /// there; false where either is not shown.
-    pub fn drag_onto(&mut self, name: &str, onto: &UiCursorPlace) -> bool {
+    pub fn drag_onto(&mut self, name: &str, onto: &Focus) -> bool {
         let Some(letting_go) = self.carry(name, onto) else {
             return false;
         };
@@ -311,14 +311,14 @@ impl UiDescriptionReader {
 
     /// The place of the page's tab or side of a title, as a person reads it.
     #[expect(clippy::expect_used, reason = "a test names a tab its page shows")]
-    pub fn tab_place(&self, title: &str) -> UiCursorPlace {
+    pub fn tab_place(&self, title: &str) -> Focus {
         let name = self.details().and_then(|details| tab_named(details, title));
-        UiCursorPlace::Tab(name.expect("the page shows a tab of that title"))
+        Focus::Tab(name.expect("the page shows a tab of that title"))
     }
 
     /// The clip in a track's column on a scene's row of Arrange.
     pub fn clip(&self, track: &str, scene: &str) -> Option<&UiClipSummary> {
-        let Some(UiCursorPlace::Clip { track, scene }) = self.cell(track, scene) else {
+        let Some(Focus::Clip { track, scene }) = self.cell(track, scene) else {
             return None;
         };
         match self.page()? {
@@ -328,12 +328,12 @@ impl UiDescriptionReader {
     }
 
     /// What the page's cursor is on.
-    pub fn cursor(&self) -> Option<UiCursorPlace> {
+    pub fn cursor(&self) -> Option<Focus> {
         self.page()?.cursor_place()
     }
 
     /// The row the sidebar's cursor is on.
-    pub fn sidebar_cursor(&self) -> Option<UiCursorPlace> {
+    pub fn sidebar_cursor(&self) -> Option<Focus> {
         self.sidebar.as_ref()?.list.cursor_place()
     }
 
@@ -360,12 +360,12 @@ impl UiDescriptionReader {
         }
         // Right on a tab would show another tab: only the fields' rows are walked.
         let mut fields =
-            line.into_iter().flatten().filter(|place| matches!(place, UiCursorPlace::Field(_)));
+            line.into_iter().flatten().filter(|place| matches!(place, Focus::Field(_)));
         fields.any(|place| self.move_along_row(name, &place))
     }
 
     /// From a place, Right a column at a time to the row's end, down each column met until on a named row.
-    fn move_along_row(&mut self, name: &str, from: &UiCursorPlace) -> bool {
+    fn move_along_row(&mut self, name: &str, from: &Focus) -> bool {
         self.return_to(from);
         for _ in 0..MOST_ROWS {
             let before = self.cursor();
@@ -382,7 +382,7 @@ impl UiDescriptionReader {
     }
 
     /// The cursor put back on a place by a click, a picker the click opens closed.
-    fn return_to(&mut self, place: &UiCursorPlace) {
+    fn return_to(&mut self, place: &Focus) {
         self.click_place(place, UiClickCount::Single);
         if !self.subwindow_rows().is_empty() {
             self.press(Key::Escape);
@@ -416,26 +416,26 @@ impl UiDescriptionReader {
 
     /// The name a place is found by: a header's as Arrange shows it, a tab's, section's or row's name, a field's label;
     /// none for the corner, a clip, a `+` cell or a drawing.
-    fn place_name(&self, place: &UiCursorPlace) -> String {
+    fn place_name(&self, place: &Focus) -> String {
         let arrange = match self.page() {
             Some(UiPageDescription::Arrange(arrange)) => Some(arrange),
             _ => None,
         };
         let shown = match place {
-            UiCursorPlace::TrackHeader(id) => arrange
+            Focus::TrackHeader(id) => arrange
                 .and_then(|arrange| arrange.tracks().find(|header| header.id == *id))
                 .map(|header| header.name.as_str()),
-            UiCursorPlace::SceneHeader(id) => arrange
+            Focus::SceneHeader(id) => arrange
                 .and_then(|arrange| arrange.scenes.iter().find(|row| row.header.id == *id))
                 .map(|row| row.header.name.as_str()),
-            UiCursorPlace::Tab(name) => return name.label(),
-            UiCursorPlace::Section(name) | UiCursorPlace::Row(name) => Some(name.as_str()),
-            UiCursorPlace::Field(field) => Some(field.label.as_str()),
-            UiCursorPlace::Corner
-            | UiCursorPlace::Clip { .. }
-            | UiCursorPlace::AddTrack { .. }
-            | UiCursorPlace::AddScene
-            | UiCursorPlace::Drawing => None,
+            Focus::Tab(name) => return name.label(),
+            Focus::Section(name) | Focus::Row(name) => Some(name.as_str()),
+            Focus::Field(field) => Some(field.label.as_str()),
+            Focus::Corner
+            | Focus::Clip { .. }
+            | Focus::AddTrack { .. }
+            | Focus::AddScene
+            | Focus::Drawing => None,
         };
         shown.unwrap_or_default().to_string()
     }
@@ -493,9 +493,9 @@ pub fn tab_named(details: &UiDetailsDescription, title: &str) -> Option<TabName>
 }
 
 /// A field's place by its column's heading, where the column has one, and its label.
-pub fn field_place(heading: Option<&str>, label: &str) -> UiCursorPlace {
+pub fn field_place(heading: Option<&str>, label: &str) -> Focus {
     let heading = heading.map(str::to_string);
-    UiCursorPlace::Field(UiFieldName { heading, label: label.to_string() })
+    Focus::Field(FieldName { heading, label: label.to_string() })
 }
 
 /// A press of the main button on a target, once or twice.

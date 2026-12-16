@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! What the person did, as the page reports it; the page never decides what an input means.
 
+use llamatron_session::navigation::KeyRegion;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -106,9 +107,7 @@ pub struct UiRegionClick {
     pub region: UiKeyRegion,
 }
 
-/// The regions that take the keys, the sidebar's from its top: its mode icons, the name of the group its list shows,
-/// its filter box, its list and the buttons at its foot; then the page; the top bar's buttons; and the page's own
-/// buttons under its tab box, such as Listen and Stop.
+/// The session's regions that take the keys, as the page names them.
 #[derive(Serialize, Deserialize, TS, Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UiKeyRegion {
     Modes,
@@ -121,10 +120,33 @@ pub enum UiKeyRegion {
     PageButtons,
 }
 
+/// Each of the session's regions with the name the page gives it.
+const KEY_REGIONS: [(KeyRegion, UiKeyRegion); 8] = [
+    (KeyRegion::Modes, UiKeyRegion::Modes),
+    (KeyRegion::Group, UiKeyRegion::Group),
+    (KeyRegion::Filter, UiKeyRegion::Filter),
+    (KeyRegion::List, UiKeyRegion::List),
+    (KeyRegion::Page, UiKeyRegion::Page),
+    (KeyRegion::TopBar, UiKeyRegion::TopBar),
+    (KeyRegion::Foot, UiKeyRegion::Foot),
+    (KeyRegion::PageButtons, UiKeyRegion::PageButtons),
+];
+
 impl UiKeyRegion {
-    /// Whether the region is part of the sidebar.
-    pub fn is_in_sidebar(self) -> bool {
-        !matches!(self, UiKeyRegion::Page | UiKeyRegion::TopBar | UiKeyRegion::PageButtons)
+    /// The page's name of a session's region.
+    pub fn of(region: KeyRegion) -> UiKeyRegion {
+        KEY_REGIONS
+            .iter()
+            .find(|(each, _)| *each == region)
+            .map_or(UiKeyRegion::Page, |(_, named)| *named)
+    }
+
+    /// The session's region the page names.
+    pub fn region(self) -> KeyRegion {
+        KEY_REGIONS
+            .iter()
+            .find(|(_, named)| *named == self)
+            .map_or(KeyRegion::Page, |(region, _)| *region)
     }
 }
 

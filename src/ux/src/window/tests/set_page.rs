@@ -11,6 +11,8 @@ use llamatron_model::addresses::listed_item::ListedItem;
 use llamatron_model::objects::naming::MAX_NAME_LENGTH;
 use llamatron_model::pages::lists::songs_by_name;
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::saving::{save_as_offer, typed_set_path};
 use llamatron_strings::labels::{MSG_NAME_LABEL, MSG_SET_TAB, MSG_SONG_TAB};
 use llamatron_strings::messages::{
@@ -23,10 +25,8 @@ use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::constants::{NAME_LETTER, NEW_SET_FILE, NEW_SONG, WINDOW_TESTS_FOLDER};
 use crate::testing::{field_place, test_window, UiDescriptionReader};
-use crate::window::cursor_place::UiCursorPlace;
 use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
 use crate::window::input::{UiChosenPath, UiClickCount, UiUserInput};
-use crate::window::page_address::UiPageAddress;
 use crate::window::tests::{choose, key};
 use crate::window::UiWindow;
 
@@ -51,10 +51,7 @@ fn dialog_title(reader: &UiDescriptionReader) -> Option<String> {
 /// The reader on the set's page's Song tab, as Arrange's gear opens it.
 fn on_song_tab() -> UiDescriptionReader {
     let mut reader = UiDescriptionReader::new();
-    assert!(
-        reader.click_place(&UiCursorPlace::Corner, UiClickCount::Single),
-        "Arrange shows its gear"
-    );
+    assert!(reader.click_place(&Focus::Corner, UiClickCount::Single), "Arrange shows its gear");
     reader
 }
 
@@ -208,7 +205,7 @@ fn save_as_saves_a_copy_and_a_protected_sets_save_asks_to_save_a_copy() {
         Some(copy.as_path()),
         "the copy is the set's file now"
     );
-    assert_eq!(window.page_address(), &UiPageAddress::Arrange);
+    assert_eq!(window.page_address(), &PageAddress::Arrange);
 }
 
 /// Quit, and the window's close button, quit at once where the set has no unsaved changes; where it has, they ask

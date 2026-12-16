@@ -6,11 +6,11 @@
 //! section's row, as the tracker's pages do.
 
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::actions::{applies_if, UiActionId, UiUserAction};
 use crate::description::page::UiPageDescription;
-use crate::window::cursor_place::UiCursorPlace;
 use crate::window::UiWindow;
 
 pub static ACTIONS: [UiUserAction; 1] = [UiUserAction::new(
@@ -20,7 +20,7 @@ pub static ACTIONS: [UiUserAction; 1] = [UiUserAction::new(
 )
 .when(|window| {
     let place = window.describe_page().cursor_place();
-    applies_if(matches!(place, Some(UiCursorPlace::Section(_))))
+    applies_if(matches!(place, Some(Focus::Section(_))))
 })
 .doing(|window, _| {
     window.open_or_close_section();

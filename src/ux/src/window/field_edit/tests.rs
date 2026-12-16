@@ -48,7 +48,7 @@ fn press(window: &mut UiWindow, pressed: Key) {
 
 /// A field the walk changes: where it is, what it changes and how.
 struct UiWalkedField {
-    name: UiFieldName,
+    name: FieldName,
     rows: SharedRows,
     setting: SettingId,
     control: UiFieldControl,
@@ -101,7 +101,8 @@ impl UiFieldEditWalk {
     /// The cursor put on a field, as a click on its label would, nothing open over the page.
     fn put_cursor(&mut self, field: &UiWalkedField) {
         self.window.go_back_to_page();
-        self.window.trail.top_mut().cursor = Some(UiCursorPlace::Field(field.name.clone()));
+        self.window.session.navigation.trail_mut().top_mut().cursor =
+            Some(Focus::Field(field.name.clone()));
     }
 
     /// Undo every step made since a count, each through the Edit menu's key.
@@ -149,7 +150,7 @@ fn every_percentage_is_a_gauge_that_steps_a_twentieth_of_its_range() {
         walk.window.show_arrange();
         assert!(walk.window.open(address.clone()), "{address:?} opens");
         for tab in every_tab(&mut walk.window) {
-            walk.window.trail.top_mut().tab = tab;
+            walk.window.session.navigation.trail_mut().top_mut().tab = tab;
             let page = format!("{address:?} {tab:?}");
             walked += walked_fields(&walk.window)
                 .iter()
@@ -204,12 +205,12 @@ fn on_track_page() -> (UiWindow, TrackId) {
         fixtures::wizard_song(fixtures::arena_rock(), crate::testing::constants::WIZARD_SEED);
     let track = document.song().track_ids()[0];
     let mut window = UiWindow::new(SetSession::new(document));
-    assert!(window.open(UiPageAddress::Track { track }));
+    assert!(window.open(PageAddress::Track { track }));
     (window, track)
 }
 
 /// The field of a label on the page shown.
-fn field_named(window: &UiWindow, label: &str) -> UiFieldName {
+fn field_named(window: &UiWindow, label: &str) -> FieldName {
     let page = window.live_page().expect("a live page");
     let columns = page.groups.iter().flat_map(|group| &group.columns);
     let found = columns.into_iter().find_map(|column| {
@@ -226,7 +227,7 @@ fn undo_and_redo_take_an_edit_back_and_again() {
     let mute =
         |window: &UiWindow| held.stored_value(window.session.document.scope(), track::MUTE.id());
     let field = field_named(&window, track::MUTE.label());
-    window.trail.top_mut().cursor = Some(UiCursorPlace::Field(field));
+    window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Field(field));
     let before = mute(&window);
     window.perform(key(SPACE));
     let flipped = mute(&window);
@@ -265,13 +266,13 @@ fn n_renames_what_the_page_shows_and_undo_gives_the_name_back() {
     };
     assert_eq!(rename(&mut window, NEW_NAME), old, "the box holds the name");
     assert_eq!(song(&window).track_own_name(track), NEW_NAME);
-    assert_eq!(window.page_address(), &UiPageAddress::Track { track });
+    assert_eq!(window.page_address(), &PageAddress::Track { track });
     window.perform(key(UNDO_KEY));
     assert_eq!(song(&window).track_own_name(track), old);
     rename(&mut window, &other);
     assert!(!window.notice.is_refusal, "another track's name is taken");
     assert_eq!(song(&window).track_own_name(track), other);
-    assert_eq!(window.page_address(), &UiPageAddress::Track { track });
+    assert_eq!(window.page_address(), &PageAddress::Track { track });
 }
 
 /// A drag along a gauge moves it the steps `[` and `]` take, from the value it had where the drag began, one step for
@@ -339,7 +340,10 @@ fn a_click_on_a_switchs_square_flips_it_and_on_its_field_moves_the_cursor_there(
     let before = mute(&walk);
     walk.click(&field, UiClickCount::Single);
     assert_eq!(mute(&walk), before, "a click on the field leaves the switch");
-    assert_eq!(walk.window.trail.top().cursor, Some(UiCursorPlace::Field(field.clone())));
+    assert_eq!(
+        walk.window.session.navigation.trail().top().cursor,
+        Some(Focus::Field(field.clone()))
+    );
     walk.window.perform(UiUserInput::Action(UiChosenAction { action: UiActionId::Toggle }));
     assert_ne!(mute(&walk), before, "the square's Toggle flips the switch");
 }
@@ -358,14 +362,14 @@ const LONG_RANGE: i64 = 100;
 
 impl UiFieldEditWalk {
     /// The target a field of the page shown is clicked or dragged by.
-    fn target(&self, name: &UiFieldName) -> UiTargetId {
+    fn target(&self, name: &FieldName) -> UiTargetId {
         let page = self.window.live_page().expect("a live page");
-        let place = UiCursorPlace::Field(name.clone());
+        let place = Focus::Field(name.clone());
         UiTargetTable::of(page.places()).target(&place).expect("the field shows")
     }
 
     /// A field clicked with the main button, once or twice.
-    fn click(&mut self, name: &UiFieldName, clicks: UiClickCount) {
+    fn click(&mut self, name: &FieldName, clicks: UiClickCount) {
         let target = self.target(name);
         click_on(&mut self.window, target, clicks);
     }
@@ -391,7 +395,7 @@ fn find_gauge(window: &mut UiWindow) -> UiWalkedField {
         window.open(address);
         let tabs = window.live_page().map(|page| page.tabs).unwrap_or_default();
         for tab in tabs {
-            window.trail.top_mut().tab = tab.name;
+            window.session.navigation.trail_mut().top_mut().tab = tab.name;
             let document = &window.session.document;
             let is_long = |field: &UiWalkedField| {
                 let range =
@@ -418,7 +422,7 @@ const TWO_LINES: &str = "A set for the walk.\nIts second line.";
 #[test]
 fn the_sets_description_is_an_area_typed_in_on_several_lines() {
     let (mut window, _) = on_track_page();
-    assert!(window.open(UiPageAddress::SetFile));
+    assert!(window.open(PageAddress::SetFile));
     let field = field_named(&window, MSG_DESCRIPTION_LABEL);
     let page = window.live_page().expect("the File page is live");
     let shown = page.field(&field).expect("the page shows Description");
@@ -429,7 +433,7 @@ fn the_sets_description_is_an_area_typed_in_on_several_lines() {
         shown.edit.as_ref().and_then(|edit| window.field_row(edit)).map(|row| row.control);
     let Some(ControlKind::TextArea(own)) = declared else { panic!("declared as {declared:?}") };
     assert_eq!((area.rows, area.columns), (own.rows, own.columns), "the size is the setting's");
-    window.trail.top_mut().cursor = Some(UiCursorPlace::Field(field.clone()));
+    window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Field(field.clone()));
     press(&mut window, ENTER);
     let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &window.subwindow else {
         panic!("ENTER opens no box: {:?}", window.subwindow);

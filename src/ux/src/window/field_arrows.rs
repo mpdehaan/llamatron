@@ -11,12 +11,12 @@
 //! column.
 
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::focus::FieldName;
 
 use crate::description::details::{UiColumnDescription, UiDetailsDescription, UiFieldTable};
 use crate::looks::measures::{
     CELL_GAPS, CELL_GAP_CELLS, COLUMN_GAP_CELLS, CURSOR_MARK_CELLS, MARKS_CELLS,
 };
-use crate::window::cursor_place::UiFieldName;
 
 /// The cells a column takes on the glass beyond its labels and values: the cursor's mark, the marks after a value, the
 /// gap to the next column, and the gaps between its grid's cells.
@@ -26,7 +26,7 @@ const COLUMN_EDGE_CELLS: u32 =
 /// A field where it stands on the glass, in character cells: its band, its column in the band and its row in the
 /// column; its left and right edges; and its line from the top of the tab.
 struct UiFieldBox {
-    name: UiFieldName,
+    name: FieldName,
     band: usize,
     column: usize,
     row: usize,
@@ -72,9 +72,9 @@ fn field_boxes(details: &UiDetailsDescription) -> Vec<UiFieldBox> {
 /// The field an arrow moves the cursor to from a named field; none where no field lies that way.
 pub fn field_toward(
     details: &UiDetailsDescription,
-    name: &UiFieldName,
+    name: &FieldName,
     key: Key,
-) -> Option<UiFieldName> {
+) -> Option<FieldName> {
     if let Some(table) = details.table.as_ref().filter(|table| table.has(name)) {
         return table_toward(table, name, key);
     }
@@ -124,7 +124,7 @@ fn beside_in_band(
     details: &UiDetailsDescription,
     from: &UiFieldBox,
     is_right: bool,
-) -> Option<UiFieldName> {
+) -> Option<FieldName> {
     let columns = &details.groups.get(from.band)?.columns;
     let column = if is_right { from.column.checked_add(1) } else { from.column.checked_sub(1) };
     let beside: &UiColumnDescription = columns.get(column?)?;
@@ -133,11 +133,11 @@ fn beside_in_band(
 }
 
 /// The field of a table an arrow moves the cursor to from a named field of it; none at the table's edge that way.
-fn table_toward(table: &UiFieldTable, name: &UiFieldName, key: Key) -> Option<UiFieldName> {
+fn table_toward(table: &UiFieldTable, name: &FieldName, key: Key) -> Option<FieldName> {
     let heading = |column: usize| table.columns.get(column).map(|each| each.title.clone());
     let named = |row: usize, column: usize| {
         let field = table.rows.get(row)?.cells.get(column)?.as_ref()?;
-        Some(UiFieldName { heading: heading(column), label: field.label.clone() })
+        Some(FieldName { heading: heading(column), label: field.label.clone() })
     };
     let (row, column) = table.rows.iter().enumerate().find_map(|(row, each)| {
         let column =

@@ -8,31 +8,49 @@ use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
+use llamatron_model::pages::sidebar_modes::SidebarMode;
+use llamatron_session::navigation::page_address::PageAddress;
+use llamatron_session::navigation::trail::PageVisit;
 
 use crate::description::details::UiDetailsDescription;
-use crate::description::sidebar::UiModeId;
 use crate::looks::bespoke::describe_bespoke;
 use crate::looks::details::{describe_sourced_page, UiSides, UiSourcedPage};
 use crate::looks::page_colors::stripe_of;
 use crate::looks::track_page::describe_track_page;
-use crate::window::page_address::UiPageAddress;
-use crate::window::page_trail::UiPageVisit;
+use crate::window::input::UiGlassRoom;
+
+/// A page open as the window shows it: the session's visit, the room the glass has for a drawing, as the page measured
+/// it, and the step of the pattern shown that sounds.
+#[derive(Clone, PartialEq)]
+pub struct UiShownVisit {
+    pub visit: PageVisit,
+    pub room: Option<UiGlassRoom>,
+    pub sounding: Option<usize>,
+}
+
+impl UiShownVisit {
+    /// A visit shown before the page has measured its glass, nothing sounding.
+    pub fn from_visit(visit: PageVisit) -> UiShownVisit {
+        UiShownVisit { visit, room: None, sounding: None }
+    }
+}
 
 /// The page a visit shows as the open set shows it, on the tab it names, else its first; None on Arrange, the stress
 /// table, and a page of something the set does not hold.
 pub fn describe_live_page(
     document: &Document,
-    visit: &UiPageVisit,
+    shown: &UiShownVisit,
 ) -> Option<UiDetailsDescription> {
+    let visit = &shown.visit;
     let tab = visit.tab;
     match &visit.address {
-        UiPageAddress::Item { mode: UiModeId::Generators, name } => {
+        PageAddress::Item { mode: SidebarMode::Generators, name } => {
             let object = PageObject::generator(document.scope(), name)?;
             describe_object_page(&object, tab, document)
         }
-        UiPageAddress::Item { .. } => describe_bespoke(document, visit),
-        UiPageAddress::Track { track } => describe_track_page(document, *track, visit),
-        UiPageAddress::SetFile => describe_object_page(&PageObject::Set, tab, document),
+        PageAddress::Item { .. } => describe_bespoke(document, shown),
+        PageAddress::Track { track } => describe_track_page(document, *track, visit),
+        PageAddress::SetFile => describe_object_page(&PageObject::Set, tab, document),
         address => {
             let holder = address.generator_owner(document.song())?;
             describe_object_page(&PageObject::Holder(holder), tab, document)
@@ -87,9 +105,12 @@ mod tests {
             let name = format!("{} one", entry.name);
             let added = document.change_set_in(|scope| scope.setlist.add_generator(entry, &name));
             added.expect("a generator is added");
-            let address = UiPageAddress::Item { mode: UiModeId::Generators, name: name.clone() };
-            let page = describe_live_page(&document, &UiPageVisit::of(address))
-                .unwrap_or_else(|| panic!("{} opens", entry.name));
+            let address = PageAddress::Item { mode: SidebarMode::Generators, name: name.clone() };
+            let page = describe_live_page(
+                &document,
+                &UiShownVisit::from_visit(PageVisit::from_address(address)),
+            )
+            .unwrap_or_else(|| panic!("{} opens", entry.name));
             let fields: Vec<_> = page.fields().collect();
             assert_eq!(fields[0].label, labels::MSG_NAME_LABEL, "{}", entry.name);
             assert_eq!(fields[0].value_text, name);
@@ -102,7 +123,8 @@ mod tests {
             assert_eq!(page.stripe.color, UiPageColor::Generators);
         }
         let missing =
-            UiPageAddress::Item { mode: UiModeId::Generators, name: generators::ARPS.into() };
-        assert!(describe_live_page(&document, &UiPageVisit::of(missing)).is_none());
+            PageAddress::Item { mode: SidebarMode::Generators, name: generators::ARPS.into() };
+        let shown = UiShownVisit::from_visit(PageVisit::from_address(missing));
+        assert!(describe_live_page(&document, &shown).is_none());
     }
 }

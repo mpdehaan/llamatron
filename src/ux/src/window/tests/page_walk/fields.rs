@@ -23,6 +23,7 @@ use llamatron_model::objects::generators::{accompaniment, arp, chords, musician,
 use llamatron_model::pages::page_tab::PageRow;
 use llamatron_model::pages::sound_tabs::mixer_tabs;
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::focus::{FieldName, Focus};
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::MSG_WINDOW_NOT_BUILT;
@@ -32,7 +33,6 @@ use crate::description::details::{UiFieldControl, UiFieldDescription, UiFieldEdi
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::UiSubwindowDescription;
 use crate::testing::subwindow_list;
-use crate::window::cursor_place::{UiCursorPlace, UiFieldName};
 use crate::window::input::{UiClickCount, UiTextEntry, UiUserInput};
 
 /// The keys this file presses, each by what it does here.
@@ -102,7 +102,7 @@ const NOT_BUILT: [&str; 8] = [
 
 /// A setting's field on the tab: where it is, and what it changes.
 struct UiWalkedSetting {
-    name: UiFieldName,
+    name: FieldName,
     rows: SharedRows,
     setting: SettingId,
 }
@@ -120,7 +120,7 @@ pub(super) fn walk(walk: &mut UiPageWalk, entered: &mut BTreeSet<String>) {
     let UiPageDescription::Details(page) = &*walk.window.describe_page() else { return };
     let page = page.clone();
     let columns = page.groups.iter().flat_map(|group| &group.columns);
-    let fields: Vec<(UiFieldName, UiFieldDescription)> = columns
+    let fields: Vec<(FieldName, UiFieldDescription)> = columns
         .flat_map(|column| {
             column.fields.iter().map(move |field| (column.name_of(field), field.clone()))
         })
@@ -159,9 +159,9 @@ impl UiPageWalk {
     }
 
     /// The cursor put on a field by a click, nothing left open over the page.
-    fn put_cursor(&mut self, name: &UiFieldName) {
+    fn put_cursor(&mut self, name: &FieldName) {
         self.close_subwindow();
-        self.click_place(&UiCursorPlace::Field(name.clone()), UiClickCount::Single);
+        self.click_place(&Focus::Field(name.clone()), UiClickCount::Single);
         self.close_subwindow();
     }
 
@@ -181,7 +181,7 @@ impl UiPageWalk {
     }
 
     /// Type a text into the box ENTER opens on a field, and answer it; false where no box opened.
-    fn type_in_box(&mut self, name: &UiFieldName, text: &str) -> bool {
+    fn type_in_box(&mut self, name: &FieldName, text: &str) -> bool {
         self.put_cursor(name);
         self.press(Key::Enter);
         let UiSubwindowDescription::Open { text_box: Some(text_box), .. } = &self.window.subwindow
@@ -372,7 +372,7 @@ fn light_gauge(
 }
 
 /// Press a bracket until it is refused, as a person steps a number only stepped to its end.
-fn step_to_end(walk: &mut UiPageWalk, name: &UiFieldName, key: Key) {
+fn step_to_end(walk: &mut UiPageWalk, name: &FieldName, key: Key) {
     walk.put_cursor(name);
     for _ in 0..MOST_STEPS {
         walk.press(key);
@@ -412,7 +412,7 @@ fn pick_every_choice(walk: &mut UiPageWalk, field: &UiWalkedSetting, row: &Resol
     for (at, key) in picker.keys.iter().enumerate() {
         let change = walk.begin(format!("picking {key:?}"));
         walk.put_cursor(&field.name);
-        walk.click_place(&UiCursorPlace::Field(field.name.clone()), UiClickCount::Single);
+        walk.click_place(&Focus::Field(field.name.clone()), UiClickCount::Single);
         let rows = subwindow_list(&walk.window.subwindow);
         let Some(target) = rows.and_then(|list| list.rows.get(at)).map(|row| row.target) else {
             walk.problem(&format!("{}: a click opens no picker row {at}", field.at()));
@@ -437,7 +437,7 @@ fn pick_every_choice(walk: &mut UiPageWalk, field: &UiWalkedSetting, row: &Resol
 }
 
 /// A switch flipped by a key, as one undo step, which undo takes back.
-fn flip(walk: &mut UiPageWalk, name: &UiFieldName, key: Key) {
+fn flip(walk: &mut UiPageWalk, name: &FieldName, key: Key) {
     let change = walk.begin(format!("{key:?} on {}", name.label));
     walk.put_cursor(name);
     walk.press(key);
@@ -483,7 +483,7 @@ fn enter_prompted(walk: &mut UiPageWalk, field: &UiWalkedSetting) {
 
 /// ENTER on a field edited on a page or dialog of its own opens it; where that page is not built yet, ENTER says so,
 /// and the field is one of those known not to be built.
-fn open_editor(walk: &mut UiPageWalk, name: &UiFieldName) {
+fn open_editor(walk: &mut UiPageWalk, name: &FieldName) {
     let address = walk.window.page_address().clone();
     walk.put_cursor(name);
     walk.press(Key::Enter);
@@ -527,7 +527,7 @@ pub(super) fn walk_every_effect(walk: &mut UiPageWalk, entered: &mut BTreeSet<St
     for (at, key) in keys.iter().enumerate().filter(|(_, key)| key.is_some() && **key != empty) {
         let change = walk.begin(format!("{key:?} chosen"));
         walk.put_cursor(&choice.name);
-        walk.click_place(&UiCursorPlace::Field(choice.name.clone()), UiClickCount::Single);
+        walk.click_place(&Focus::Field(choice.name.clone()), UiClickCount::Single);
         let rows = subwindow_list(&walk.window.subwindow);
         let target = rows.and_then(|list| list.rows.get(at)).map(|row| row.target);
         if let Some(target) = target {
@@ -570,7 +570,7 @@ fn setting_fields(walk: &UiPageWalk) -> Vec<UiWalkedSetting> {
 
 impl UiPageWalk {
     /// How the page shown draws a field; fixed where it shows no such field.
-    fn control(&self, name: &UiFieldName) -> UiFieldControl {
+    fn control(&self, name: &FieldName) -> UiFieldControl {
         let control = match &*self.window.describe_page() {
             UiPageDescription::Details(page) => page.field(name).map(|field| field.control.clone()),
             _ => None,

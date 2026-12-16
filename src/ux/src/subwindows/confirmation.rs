@@ -7,6 +7,7 @@
 //! dialog may also only tell something.
 
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::focus::FieldName;
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::actions::bars::CONFIRM_BUTTONS;
@@ -16,7 +17,6 @@ use crate::description::details::UiTextArea;
 use crate::description::list::UiListDescription;
 use crate::description::page::UiPageDescription;
 use crate::description::subwindow::{UiSubwindowDescription, UiTextBox};
-use crate::window::cursor_place::UiFieldName;
 use crate::window::targets::{UiTargetId, UiTargetRange};
 
 /// An answer to a dialog asking to confirm.
@@ -40,7 +40,7 @@ impl UiAnswer {
 #[derive(Clone, Debug, PartialEq)]
 pub enum UiConfirmed {
     Prompt,
-    Field(UiFieldName),
+    Field(FieldName),
 }
 
 /// A confirmation open: its title, its lines, the text of its box where it asks for one, the answer the keys' cursor is
@@ -74,7 +74,7 @@ impl UiConfirmation {
     }
 
     /// A field's value typed in a box, as the text UI's prompt types it: titled as the field's prompt, its value first.
-    pub fn typing(title: &str, text: String, field: UiFieldName) -> UiConfirmation {
+    pub fn typing(title: &str, text: String, field: FieldName) -> UiConfirmation {
         let asked = UiConfirmation::of_prompt(title, Vec::new(), Some(text));
         UiConfirmation { confirmed: UiConfirmed::Field(field), ..asked }
     }
@@ -157,9 +157,10 @@ fn lines_look(lines: &[String]) -> UiPageDescription {
 
 #[cfg(test)]
 mod tests {
+    use llamatron_session::navigation::focus::FieldName;
+
     use super::{UiConfirmation, TYPING_ANSWERS};
     use crate::description::subwindow::UiSubwindowDescription;
-    use crate::window::cursor_place::UiFieldName;
 
     /// The titles of a confirmation's answers, as its dialog shows them.
     fn answers(confirmation: &UiConfirmation) -> Vec<String> {
@@ -172,7 +173,7 @@ mod tests {
     /// A dialog that asks for a value typed answers OK and Cancel; one that only asks answers YES and NO.
     #[test]
     fn a_typed_value_is_answered_ok_or_cancel_and_a_question_yes_or_no() {
-        let field = UiFieldName { heading: None, label: String::from("Tempo") };
+        let field = FieldName { heading: None, label: String::from("Tempo") };
         let typing = UiConfirmation::typing("Tempo", String::from("120"), field);
         assert_eq!(answers(&typing), TYPING_ANSWERS);
         let asking = UiConfirmation::of_prompt("Delete?", Vec::new(), None);

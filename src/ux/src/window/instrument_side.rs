@@ -9,16 +9,16 @@ use llamatron_model::addresses::sound_resets::{ResetTarget, SoundReset, RESET_PA
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::commands::prompt::Answer;
 use llamatron_model::objects::instrument::owner::InstrumentOwner;
+use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::page_address::PageAddress;
 
 use crate::description::details::UiFieldEdit;
-use crate::window::cursor_place::UiCursorPlace;
-use crate::window::page_address::UiPageAddress;
 use crate::window::UiWindow;
 
 impl UiWindow {
     /// The instrument of the track whose page is shown, by its key; none on any other page.
     fn shown_instrument(&self) -> Option<String> {
-        let &UiPageAddress::Track { track } = self.page_address() else {
+        let &PageAddress::Track { track } = self.page_address() else {
             return None;
         };
         let song = self.session.document.current_song_name();
@@ -44,8 +44,8 @@ impl UiWindow {
         };
         let sound = SoundOwner::Instrument(key).sound_in(self.session.document.scope());
         let renamed = sound.and_then(|sound| voice_name(&sound, number));
-        if let (Some(renamed), Some(UiCursorPlace::Field(name))) =
-            (renamed, self.trail.top_mut().cursor.as_mut())
+        if let (Some(renamed), Some(Focus::Field(name))) =
+            (renamed, self.session.navigation.trail_mut().top_mut().cursor.as_mut())
         {
             name.label = renamed;
         }

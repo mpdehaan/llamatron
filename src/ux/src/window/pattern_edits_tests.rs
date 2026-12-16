@@ -51,8 +51,8 @@ fn melodic_track(document: &Document) -> TrackId {
 /// The window on the wizard's song, a pattern's page open on it, the cursor on the tests' step.
 pub(super) fn on_pattern(name: &str) -> UiWindow {
     let mut window = UiWindow::new(SetSession::new(wizard_song()));
-    assert!(window.open(UiPageAddress::pattern(name)));
-    window.trail.top_mut().pattern.go_to_step(MUNGED_STEP);
+    assert!(window.open(PageAddress::pattern(name)));
+    window.session.navigation.trail_mut().top_mut().pattern.go_to_step(MUNGED_STEP);
     window
 }
 

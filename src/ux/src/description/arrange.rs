@@ -4,12 +4,12 @@
 //! The arrange look: the song's grid of scenes and tracks.
 
 use llamatron_model::objects::ids::{SceneId, TrackId};
+use llamatron_session::navigation::focus::Focus;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::description::button_bar::UiBarButton;
 use crate::lights::UiLightId;
-use crate::window::cursor_place::UiCursorPlace;
 use crate::window::targets::UiTargetId;
 
 /// The song's grid: the corner, the tracks' headers in groups each ending with the column that adds a track, a row a
@@ -41,33 +41,28 @@ impl UiArrangeDescription {
     /// The grid of places the cursor moves over, in the grid's columns: the gear over the Scenes column, the tracks'
     /// headers and each group's `+` that adds a track; then each scene's header and cells, nothing under the `+`
     /// columns; then the `+` that adds a scene.
-    pub fn grid(&self) -> Vec<Vec<Option<(UiTargetId, UiCursorPlace)>>> {
-        let corner = Some((self.corner.target, UiCursorPlace::Corner));
+    pub fn grid(&self) -> Vec<Vec<Option<(UiTargetId, Focus)>>> {
+        let corner = Some((self.corner.target, Focus::Corner));
         let headers = self.track_groups.iter().flat_map(|group| {
-            let tracks = group
-                .tracks
-                .iter()
-                .map(|track| Some((track.target, UiCursorPlace::TrackHeader(track.id))));
-            tracks.chain([Some((
-                group.add_track,
-                UiCursorPlace::AddTrack { is_drums: group.is_drums },
-            ))])
+            let tracks =
+                group.tracks.iter().map(|track| Some((track.target, Focus::TrackHeader(track.id))));
+            tracks.chain([Some((group.add_track, Focus::AddTrack { is_drums: group.is_drums }))])
         });
         let mut grid = vec![std::iter::once(corner).chain(headers).collect()];
         for scene in &self.scenes {
             let id = scene.header.id;
             let mut cells = self.tracks().zip(&scene.cells).map(|(track, cell)| {
-                let place = UiCursorPlace::Clip { track: track.id, scene: id };
+                let place = Focus::Clip { track: track.id, scene: id };
                 Some((cell.target, place))
             });
             let groups = self.track_groups.iter().flat_map(|group| {
                 let row: Vec<_> = cells.by_ref().take(group.tracks.len()).chain([None]).collect();
                 row
             });
-            let header = Some((scene.header.target, UiCursorPlace::SceneHeader(id)));
+            let header = Some((scene.header.target, Focus::SceneHeader(id)));
             grid.push(std::iter::once(header).chain(groups).collect());
         }
-        grid.push(vec![Some((self.add_scene, UiCursorPlace::AddScene))]);
+        grid.push(vec![Some((self.add_scene, Focus::AddScene))]);
         grid
     }
 
@@ -79,7 +74,7 @@ impl UiArrangeDescription {
     }
 
     /// Every target of the grid with the place it stands for, row by row.
-    pub fn places(&self) -> Vec<(UiTargetId, UiCursorPlace)> {
+    pub fn places(&self) -> Vec<(UiTargetId, Focus)> {
         self.grid().into_iter().flatten().flatten().collect()
     }
 }

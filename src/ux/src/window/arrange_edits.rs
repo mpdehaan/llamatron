@@ -17,19 +17,19 @@ use llamatron_model::objects::song::clipboard::ArrangePlace;
 use llamatron_model::objects::song::{ADD_TRACK, FRACTURE};
 use llamatron_model::objects::track;
 use llamatron_model::objects::track::solo::SOLO_TRACK;
+use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::page_address::PageAddress;
 
 use crate::description::details::UiFieldEdit;
 use crate::description::page::UiPageDescription;
 use crate::window::arrange_clipboard::arranged;
-use crate::window::cursor_place::UiCursorPlace;
-use crate::window::page_address::UiPageAddress;
 use crate::window::UiWindow;
 
 impl UiWindow {
     /// The place Arrange's cursor is on; none on any other page, which it never describes, since the actions' standing
     /// asks it on every key.
-    pub(crate) fn arrange_place(&self) -> Option<UiCursorPlace> {
-        if *self.page_address() != UiPageAddress::Arrange {
+    pub(crate) fn arrange_place(&self) -> Option<Focus> {
+        if *self.page_address() != PageAddress::Arrange {
             return None;
         }
         let page = self.describe_page();
@@ -39,9 +39,7 @@ impl UiWindow {
     /// The scene of the row Arrange's cursor is on, by its place: its header's or a cell's.
     pub(crate) fn cursor_scene(&self) -> Option<usize> {
         match self.arrange_place()? {
-            UiCursorPlace::SceneHeader(scene) | UiCursorPlace::Clip { scene, .. } => {
-                self.scene_index(scene)
-            }
+            Focus::SceneHeader(scene) | Focus::Clip { scene, .. } => self.scene_index(scene),
             _ => None,
         }
     }
@@ -49,7 +47,7 @@ impl UiWindow {
     /// The track of the column Arrange's cursor is on: its header's or a cell's.
     pub(crate) fn cursor_track(&self) -> Option<TrackId> {
         match self.arrange_place()? {
-            UiCursorPlace::TrackHeader(track) | UiCursorPlace::Clip { track, .. } => Some(track),
+            Focus::TrackHeader(track) | Focus::Clip { track, .. } => Some(track),
             _ => None,
         }
     }
@@ -57,7 +55,7 @@ impl UiWindow {
     /// The cell Arrange's cursor is on, by its scene's place and its track.
     pub(crate) fn cursor_cell(&self) -> Option<(usize, TrackId)> {
         match self.arrange_place()? {
-            UiCursorPlace::Clip { track, scene } => Some((self.scene_index(scene)?, track)),
+            Focus::Clip { track, scene } => Some((self.scene_index(scene)?, track)),
             _ => None,
         }
     }
@@ -71,9 +69,7 @@ impl UiWindow {
     /// Insert a scene after the row the cursor is on, or last from the row that adds one, the cursor on its header.
     pub(crate) fn insert_scene(&mut self) {
         let after = match self.arrange_place() {
-            Some(UiCursorPlace::SceneHeader(scene) | UiCursorPlace::Clip { scene, .. }) => {
-                Some(scene)
-            }
+            Some(Focus::SceneHeader(scene) | Focus::Clip { scene, .. }) => Some(scene),
             _ => None,
         };
         self.run_operation(&INSERT_SCENE, Request::new(Target::NewScene { after }));
@@ -83,10 +79,8 @@ impl UiWindow {
     /// after asking whether it is a drum or a kit.
     pub(crate) fn insert_track(&mut self) {
         let target = match self.arrange_place() {
-            Some(UiCursorPlace::AddTrack { is_drums }) => {
-                Target::NewTrack { after: None, is_drums }
-            }
-            Some(UiCursorPlace::TrackHeader(track)) => {
+            Some(Focus::AddTrack { is_drums }) => Target::NewTrack { after: None, is_drums },
+            Some(Focus::TrackHeader(track)) => {
                 let is_drums = self.session.document.song().track_type(track).is_drum();
                 Target::NewTrack { after: Some(track), is_drums }
             }
@@ -131,6 +125,6 @@ impl UiWindow {
 }
 
 /// The track or scene a header of Arrange stands for; none for any other place.
-pub(crate) fn listed_item_of(place: &UiCursorPlace) -> Option<ListedItem> {
+pub(crate) fn listed_item_of(place: &Focus) -> Option<ListedItem> {
     arranged(place)?.listed_item()
 }

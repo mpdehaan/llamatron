@@ -14,6 +14,7 @@ use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_model::objects::pattern::ENTRY_SIZE;
 use llamatron_model::objects::song::clip_patterns::patterns_for_track;
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::KeyRegion;
 use llamatron_strings::text::window::ActionTitle;
 
 use super::pattern_edits_tests::{
@@ -25,7 +26,7 @@ use crate::looks::bespoke::pattern::shown_pattern;
 use crate::testing::click_on;
 use crate::window::constants::NOTE_LETTERS;
 use crate::window::history::UiHistoryDirection;
-use crate::window::input::{UiGlassRoom, UiKeyRegion};
+use crate::window::input::UiGlassRoom;
 use crate::window::targets::UiTargetTable;
 
 /// The keys this file presses, each by what it does here.
@@ -60,8 +61,8 @@ pub(super) fn on_roll() -> UiWindow {
     let name = melodic_pattern(&wizard_song());
     let mut window = on_pattern(&name);
     let roll = tabs::ROLL;
-    window.trail.top_mut().tab = Some(roll);
-    window.trail.top_mut().cursor = Some(UiCursorPlace::Tab(roll));
+    window.session.navigation.trail_mut().top_mut().tab = Some(roll);
+    window.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Tab(roll));
     press(&mut window, &[DOWN_KEY]);
     window
 }
@@ -69,14 +70,15 @@ pub(super) fn on_roll() -> UiWindow {
 #[test]
 fn each_key_of_the_piano_roll_makes_the_models_edit_as_one_undo_step() {
     let mut window = on_roll();
-    assert_eq!(window.trail.top().cursor, Some(UiCursorPlace::Drawing));
+    assert_eq!(window.session.navigation.trail().top().cursor, Some(Focus::Drawing));
     for (key, operation) in ROLL_KEYS {
         if key == SPLIT_KEY {
             press(&mut window, &[RIGHT_KEY]);
         }
         let before = set(&window);
         let document = &window.session.document;
-        let shown = shown_pattern(document, window.trail.top()).expect("a pattern's page");
+        let shown = shown_pattern(document, window.session.navigation.trail().top())
+            .expect("a pattern's page");
         let expected =
             operated(&window, operation, Target::Note(shown.page(document).note_place()));
         press(&mut window, &[key]);
@@ -127,7 +129,7 @@ fn the_roll_shows_a_short_legend_of_its_own_keys_and_details_none() {
         !shown.contains(&ActionTitle::UNDO.to_string()),
         "the window's own keys are F1's alone"
     );
-    window.trail.top_mut().tab = Some(tabs::DETAILS);
+    window.session.navigation.trail_mut().top_mut().tab = Some(tabs::DETAILS);
     assert!(titles(&mut window).is_empty(), "Details has no legend");
 }
 
@@ -171,14 +173,14 @@ fn the_roll_chosen_puts_the_cursor_on_the_patterns_first_note() {
         .next()
         .expect("the first track's pattern");
     let mut window = UiWindow::new(SetSession::new(document));
-    assert!(window.open(UiPageAddress::pattern(&name)));
-    window.give_keys(UiKeyRegion::Page);
-    let roll = UiCursorPlace::Tab(tabs::ROLL);
+    assert!(window.open(PageAddress::pattern(&name)));
+    window.session.navigation.give_keys(KeyRegion::Page);
+    let roll = Focus::Tab(tabs::ROLL);
     let target = UiTargetTable::of(window.describe_page().places()).target(&roll);
     click_on(&mut window, target.expect("the Roll's tab"), UiClickCount::Single);
-    assert_eq!(window.trail.top().cursor, Some(UiCursorPlace::Drawing));
+    assert_eq!(window.session.navigation.trail().top().cursor, Some(Focus::Drawing));
     let page = window.describe_page();
-    assert_eq!(page.cursor_place(), Some(UiCursorPlace::Drawing), "the page's cursor is the roll");
+    assert_eq!(page.cursor_place(), Some(Focus::Drawing), "the page's cursor is the roll");
     let before = set(&window);
     press(&mut window, &[SPACE_KEY]);
     let pattern = window.session.document.setlist().pattern(&name).map(note_steps);

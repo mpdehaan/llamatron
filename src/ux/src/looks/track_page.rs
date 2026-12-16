@@ -13,19 +13,19 @@ use llamatron_model::objects::instrument::owner::InstrumentOwner;
 use llamatron_model::pages::page::Page;
 use llamatron_model::pages::page_object::PageObject;
 use llamatron_model::pages::sound_tabs::instrument_tabs;
+use llamatron_session::navigation::trail::PageVisit;
 
 use crate::description::details::UiDetailsDescription;
 use crate::looks::details::{describe_sourced_page, UiSides, UiSourcedPage};
 use crate::looks::page_colors::stripe_of;
 use crate::looks::pages::object_page;
-use crate::window::page_trail::UiPageVisit;
 
 /// A track's page on the tab or side its visit names, else on its Track side's first tab; None where the song has no
 /// such track.
 pub fn describe_track_page(
     document: &Document,
     track: TrackId,
-    visit: &UiPageVisit,
+    visit: &PageVisit,
 ) -> Option<UiDetailsDescription> {
     let object = PageObject::Holder(GeneratorOwner::Track(TrackRef { id: track }));
     let page = object_page(&object, document)?;

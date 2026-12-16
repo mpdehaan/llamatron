@@ -13,11 +13,11 @@ use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::constants::tabs::{MORE_GENERATORS, PATTERNS};
 use llamatron_model::objects::song::clip_patterns::{ADD_TO_CLIP, REMOVE_CLIP_PATTERN};
 use llamatron_model::objects::song::clipboard::ArrangePlace;
+use llamatron_model::pages::sidebar_modes::SidebarMode;
+use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::page_address::PageAddress;
 
 use crate::description::page::UiPageDescription;
-use crate::description::sidebar::UiModeId;
-use crate::window::cursor_place::UiCursorPlace;
-use crate::window::page_address::UiPageAddress;
 use crate::window::UiWindow;
 
 /// The list a page's tab shows: a clip's patterns, by its cell, or what a track, a scene or a clip lists on its More
@@ -48,17 +48,17 @@ impl UiPageList {
 impl UiWindow {
     /// The list the page's tab shows, and the place of a row of it among the items it lists, counted from 0; none on
     /// a tab of no such list.
-    fn page_list(&self, place: Option<&UiCursorPlace>) -> Option<(UiPageList, Option<usize>)> {
+    fn page_list(&self, place: Option<&Focus>) -> Option<(UiPageList, Option<usize>)> {
         let page = self.describe_page();
         let UiPageDescription::Details(details) = &*page else { return None };
         let tab = details.chosen_tab()?.name?;
         let rows = details.list.iter().flat_map(|list| &list.rows).filter(|row| !row.is_new_item);
         let at = match place {
-            Some(UiCursorPlace::Row(name)) => rows.clone().position(|row| row.name() == name),
+            Some(Focus::Row(name)) => rows.clone().position(|row| row.name() == name),
             _ => None,
         };
         let list = match self.page_address() {
-            &UiPageAddress::Clip { track, scene } if tab == PATTERNS => {
+            &PageAddress::Clip { track, scene } if tab == PATTERNS => {
                 UiPageList::Patterns(ArrangePlace::Cell { scene, track })
             }
             address if tab == MORE_GENERATORS => {
@@ -79,17 +79,17 @@ impl UiWindow {
     }
 
     /// ENTER or a double click on a row of More Generators: the generator's page opens, the keys on it.
-    pub(crate) fn open_listed(&mut self, place: &UiCursorPlace) {
+    pub(crate) fn open_listed(&mut self, place: &Focus) {
         let Some((UiPageList::Generators(holder), Some(at))) = self.page_list(Some(place)) else {
             return;
         };
         if let Some(name) = holder.listed(self.session.document.scope()).get(at).cloned() {
-            self.open_with_keys(UiPageAddress::Item { mode: UiModeId::Generators, name });
+            self.open_with_keys(PageAddress::Item { mode: SidebarMode::Generators, name });
         }
     }
 
     /// `Bksp` on a row of the page's list: what it names taken out of the list, a clip's last pattern refused.
-    pub(crate) fn remove_listed(&mut self, place: &UiCursorPlace) {
+    pub(crate) fn remove_listed(&mut self, place: &Focus) {
         let Some((list, Some(row))) = self.page_list(Some(place)) else { return };
         let (_, remove) = list.operations();
         let list = Box::new(list.into_target(self.session.playback.transport().is_playing()));

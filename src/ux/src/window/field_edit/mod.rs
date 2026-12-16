@@ -10,7 +10,7 @@
 
 use llamatron_core::editing::facts::ResolvedRow;
 use llamatron_core::editing::plain::PlainValue;
-use llamatron_document::{Document, GestureStart};
+use llamatron_document::Document;
 use llamatron_model::addresses::listed_item::{rename_title, ListedItem, RENAME};
 use llamatron_model::commands::operation::{Request, Target};
 use llamatron_model::commands::prompt::Answer;
@@ -20,17 +20,18 @@ use llamatron_model::fields::shown_numbers::numbered;
 use llamatron_model::file::constants::file_format::SetSectionWords;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::pages::lists::songs_by_name;
+use llamatron_model::pages::sidebar_modes::SidebarMode;
+use llamatron_session::navigation::focus::{FieldName, Focus};
+use llamatron_session::navigation::gesture::{DragStart, TypedDigits};
+use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::messages::MSG_RENAME_VOICE_PROMPT;
 
 use crate::actions::UiActionScope;
 use crate::description::details::{UiFieldControl, UiFieldDescription, UiFieldEdit};
-use crate::description::sidebar::UiModeId;
 use crate::subwindows::confirmation::UiConfirmation;
-use crate::window::cursor_place::{UiCursorPlace, UiFieldName};
 use crate::window::input::{UiDragPhase, UiDragStep};
-use crate::window::page_address::UiPageAddress;
 use crate::window::targets::UiTargetTable;
 use crate::window::UiWindow;
 
@@ -55,41 +56,11 @@ pub enum UiFieldInput {
     Prompt,
 }
 
-/// The digits typed into a field, or on a row of a pattern's steps, so far, and where the gesture of typing them began,
-/// so that the number's digits are one step.
-#[derive(Clone, PartialEq)]
-pub struct UiTypedDigits {
-    place: UiCursorPlace,
-    text: String,
-    start: GestureStart,
-}
-
-impl UiTypedDigits {
-    /// The digits typed on a place so far, from where their gesture began.
-    pub fn on(place: UiCursorPlace, text: String, start: GestureStart) -> UiTypedDigits {
-        UiTypedDigits { place, text, start }
-    }
-
-    /// The digits typed so far on a place; none where they were typed elsewhere.
-    pub fn text_on(&self, place: &UiCursorPlace) -> Option<&str> {
-        (self.place == *place).then_some(self.text.as_str())
-    }
-}
-
-/// A drag along a gauge as it began: where the pointer was along the gauge, the steps of `[` and `]` it has moved the
-/// gauge so far, and where its gesture began, so that the drag is one step.
-#[derive(Clone, Copy, PartialEq)]
-pub struct UiDragStart {
-    pointer: f64,
-    moved: i64,
-    start: GestureStart,
-}
-
 impl UiWindow {
     /// What an input does to a field of the page shown, the cursor put on it; nothing on a field the page does not let
     /// be changed.
-    pub(crate) fn edit_field(&mut self, name: UiFieldName, input: UiFieldInput) {
-        self.trail.top_mut().cursor = Some(UiCursorPlace::Field(name.clone()));
+    pub(crate) fn edit_field(&mut self, name: FieldName, input: UiFieldInput) {
+        self.session.navigation.trail_mut().top_mut().cursor = Some(Focus::Field(name.clone()));
         let Some(field) = self.live_page().and_then(|page| page.field(&name).cloned()) else {
             return;
         };
@@ -116,7 +87,7 @@ impl UiWindow {
     }
 
     /// Store the choice of a picker's row in the field it was opened from.
-    pub(crate) fn choose_for_field(&mut self, name: &UiFieldName, row: usize) {
+    pub(crate) fn choose_for_field(&mut self, name: &FieldName, row: usize) {
         let Some(edit) = self.field_edit(name) else {
             return;
         };
@@ -132,14 +103,14 @@ impl UiWindow {
     }
 
     /// Store a text typed in a field's box: a setting's value, or the page's new name.
-    pub(crate) fn type_into_field(&mut self, name: &UiFieldName, text: &str) {
+    pub(crate) fn type_into_field(&mut self, name: &FieldName, text: &str) {
         if let Some(edit) = self.field_edit(name) {
             self.change_field(&edit, FieldEdit::Type(text));
         }
     }
 
     /// The switch the page's cursor is on, where the keys are on the page; none on any other field or place.
-    pub(crate) fn toggle_under_cursor(&self) -> Option<UiFieldName> {
+    pub(crate) fn toggle_under_cursor(&self) -> Option<FieldName> {
         if self.key_scope() != UiActionScope::Page {
             return None;
         }
@@ -148,10 +119,10 @@ impl UiWindow {
     }
 
     /// The field the page's cursor is on, by its name; none where the cursor is on no field of the page shown.
-    pub(crate) fn field_under_cursor(&self) -> Option<(UiFieldName, UiFieldDescription)> {
+    pub(crate) fn field_under_cursor(&self) -> Option<(FieldName, UiFieldDescription)> {
         let page = self.live_page()?;
         let table = UiTargetTable::of(page.places());
-        let Some(UiCursorPlace::Field(name)) = table.place(page.cursor?).cloned() else {
+        let Some(Focus::Field(name)) = table.place(page.cursor?).cloned() else {
             return None;
         };
         let field = page.field(&name)?.clone();
@@ -159,7 +130,7 @@ impl UiWindow {
     }
 
     /// What a field of the page shown changes.
-    fn field_edit(&self, name: &UiFieldName) -> Option<UiFieldEdit> {
+    fn field_edit(&self, name: &FieldName) -> Option<UiFieldEdit> {
         self.live_page()?.field(name)?.edit.clone()
     }
 
@@ -236,23 +207,13 @@ impl UiWindow {
 
     /// A digit typed into a number field: it ends the number typed so far on that field, else starts a new one, and the
     /// number is stored as typed.
-    fn type_digit(&mut self, name: UiFieldName, edit: &UiFieldEdit, digit: char) {
+    fn type_digit(&mut self, name: FieldName, edit: &UiFieldEdit, digit: char) {
         let gesture = self.session.document.gesture_start();
-        let visit = self.trail.top_mut();
-        let typed = match visit.typed.take() {
-            Some(mut typed) if typed.place == UiCursorPlace::Field(name.clone()) => {
-                typed.text.push(digit);
-                typed
-            }
-            _ => UiTypedDigits {
-                place: UiCursorPlace::Field(name),
-                text: digit.to_string(),
-                start: gesture,
-            },
-        };
-        self.session.document.continue_gesture(typed.start);
-        let text = typed.text.clone();
-        self.trail.top_mut().typed = Some(typed);
+        let visit = self.session.navigation.trail_mut().top_mut();
+        let typed = TypedDigits::with_digit(visit.typed.take(), Focus::Field(name), digit, gesture);
+        self.session.document.continue_gesture(typed.start());
+        let text = typed.text().to_string();
+        self.session.navigation.trail_mut().top_mut().typed = Some(typed);
         self.change_field(edit, FieldEdit::Type(&text));
     }
 
@@ -264,24 +225,24 @@ impl UiWindow {
             return;
         }
         let gesture = self.session.document.gesture_start();
-        let visit = self.trail.top_mut();
+        let visit = self.session.navigation.trail_mut().top_mut();
         let start = match visit.drag.filter(|_| step.phase != UiDragPhase::Start) {
             Some(start) => start,
-            None => UiDragStart { pointer: step.fraction, moved: 0, start: gesture },
+            None => DragStart::new(step.fraction, gesture),
         };
         let pace =
             if step.modifiers.shift { DRAG_STEPS_ACROSS / FINE_DRAG } else { DRAG_STEPS_ACROSS };
-        let moved = ((step.fraction - start.pointer) * pace).trunc() as i64;
-        visit.drag = (step.phase != UiDragPhase::End).then_some(UiDragStart { moved, ..start });
-        for _ in 0..(moved - start.moved).abs() {
-            self.session.document.continue_gesture(start.start);
-            self.change_field(edit, FieldEdit::Step((moved - start.moved).signum()));
+        let moved = ((step.fraction - start.pointer()) * pace).trunc() as i64;
+        visit.drag = (step.phase != UiDragPhase::End).then_some(start.with_moved(moved));
+        for _ in 0..(moved - start.moved()).abs() {
+            self.session.document.continue_gesture(start.start());
+            self.change_field(edit, FieldEdit::Step((moved - start.moved()).signum()));
         }
     }
 
     /// Open the box a field's value is typed in, titled as its prompt and holding its value: the object's own value
     /// of a setting, in the numbering its field shows, or the page's name.
-    fn open_prompt(&mut self, name: UiFieldName, field: &UiFieldDescription, edit: &UiFieldEdit) {
+    fn open_prompt(&mut self, name: FieldName, field: &UiFieldDescription, edit: &UiFieldEdit) {
         let (title, text) = match edit {
             UiFieldEdit::Name => {
                 let Some(item) = renamed_item(self.page_address(), &self.session.document) else {
@@ -335,16 +296,16 @@ pub(crate) fn typed_prompt(row: &ResolvedRow, setlist: &Setlist) -> (String, Str
 
 /// The item a page stands for: a scene, a track, the set's page's current song, a scale or a pattern; none for a page
 /// of no such item.
-fn renamed_item(address: &UiPageAddress, document: &Document) -> Option<ListedItem> {
+fn renamed_item(address: &PageAddress, document: &Document) -> Option<ListedItem> {
     let named = |section, name: &String| ListedItem::Named { section, name: name.clone() };
     match address {
-        UiPageAddress::Scene { scene } => Some(ListedItem::Scene(*scene)),
-        UiPageAddress::Track { track } => Some(ListedItem::Track(*track)),
-        UiPageAddress::SetFile => Some(ListedItem::song(document.current_song_name())),
-        UiPageAddress::Item { mode: UiModeId::Scales, name } => {
+        PageAddress::Scene { scene } => Some(ListedItem::Scene(*scene)),
+        PageAddress::Track { track } => Some(ListedItem::Track(*track)),
+        PageAddress::SetFile => Some(ListedItem::song(document.current_song_name())),
+        PageAddress::Item { mode: SidebarMode::Scales, name } => {
             Some(named(SetSectionWords::SCALES, name))
         }
-        UiPageAddress::Item { mode: UiModeId::Patterns, name } => {
+        PageAddress::Item { mode: SidebarMode::Patterns, name } => {
             Some(named(SetSectionWords::PATTERNS, name))
         }
         _ => None,

@@ -6,15 +6,15 @@
 
 use llamatron_model::constants::tabs::PATTERNS;
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::focus::{FieldName, Focus};
+use llamatron_session::navigation::page_address::PageAddress;
 
 use crate::actions::UiActionId;
 use crate::description::arrange::UiArrangeDescription;
 use crate::description::details::{UiDetailsDescription, UiFieldChoices, UiFieldControl};
 use crate::description::list::UiListDescription;
-use crate::window::cursor_place::{UiCursorPlace, UiFieldName};
 use crate::window::field_edit::UiFieldInput;
 use crate::window::input::UiClickCount;
-use crate::window::page_address::UiPageAddress;
 use crate::window::UiPageInput;
 
 /// What a move on a page asks of the window.
@@ -22,31 +22,31 @@ use crate::window::UiPageInput;
 pub enum UiPageMove {
     Nothing,
     /// The cursor goes to a place.
-    Cursor(UiCursorPlace),
+    Cursor(Focus),
     /// A page opens over the others.
-    Open(UiPageAddress),
+    Open(PageAddress),
     /// Another tab is shown, the cursor where its description puts it.
     TabShown,
     /// The cursor goes to a choice field, whose picker opens on its choices.
-    Pick(UiFieldName, UiFieldChoices),
+    Pick(FieldName, UiFieldChoices),
     /// The cursor goes to a place whose action, by its title, is not built yet, which the status says.
-    NotBuilt(UiCursorPlace, String),
+    NotBuilt(Focus, String),
     /// The cursor goes to a field, which an input changes.
-    Edit(UiFieldName, UiFieldInput),
+    Edit(FieldName, UiFieldInput),
     /// The cursor goes to a place, and the action of it is done there, such as a `+` cell's adding.
-    Act(UiCursorPlace, UiActionId),
+    Act(Focus, UiActionId),
     /// The cursor goes to the row that adds to the page's list, which adds there, as a More Generators tab's does.
-    AddRow(UiCursorPlace),
+    AddRow(Focus),
     /// The cursor goes to a row of the page's list, which opens what it lists, as a generator on More Generators.
-    OpenRow(UiCursorPlace),
+    OpenRow(Focus),
     /// The cursor stays on a row of the page's list, which is taken out of it.
-    RemoveRow(UiCursorPlace),
+    RemoveRow(Focus),
 }
 
 /// The place an arrow key moves the cursor to over Arrange's grid: Left and Right go on past the `+` columns' empty
 /// cells to the next place on the row; Up and Down go to the place in the same column; nothing at an edge or where
 /// the column holds no place.
-fn arrange_step(arrange: &UiArrangeDescription, current: &UiCursorPlace, key: Key) -> UiPageMove {
+fn arrange_step(arrange: &UiArrangeDescription, current: &Focus, key: Key) -> UiPageMove {
     let grid = arrange.grid();
     let found = grid.iter().enumerate().find_map(|(row, places)| {
         let column =
@@ -78,15 +78,15 @@ fn arrange_step(arrange: &UiArrangeDescription, current: &UiCursorPlace, key: Ke
 }
 
 /// Whether a place of Arrange's grid is a button, acting on one click: the corner's gear, a `+` cell.
-fn is_button_cell(place: &UiCursorPlace) -> bool {
-    *place == UiCursorPlace::Corner || adding(place).is_some()
+fn is_button_cell(place: &Focus) -> bool {
+    *place == Focus::Corner || adding(place).is_some()
 }
 
 /// The cursor on a `+` cell, which adds a track or a scene there; none on any other place.
-pub fn adding(place: &UiCursorPlace) -> Option<UiPageMove> {
+pub fn adding(place: &Focus) -> Option<UiPageMove> {
     let action = match place {
-        UiCursorPlace::AddTrack { .. } => UiActionId::AddTrack,
-        UiCursorPlace::AddScene => UiActionId::AddScene,
+        Focus::AddTrack { .. } => UiActionId::AddTrack,
+        Focus::AddScene => UiActionId::AddScene,
         _ => return None,
     };
     Some(UiPageMove::Act(place.clone(), action))
@@ -95,15 +95,15 @@ pub fn adding(place: &UiCursorPlace) -> Option<UiPageMove> {
 /// The page the corner (the set's page on its Song tab, as the tracker's ENTER on its corner opens the song's settings), a track's header,
 /// a scene's header or a clip's cell opens; an empty cell asks the pattern of a clip there (1516 A); a `+` cell adds;
 /// nothing for anything else.
-fn opened(arrange: &UiArrangeDescription, place: &UiCursorPlace) -> UiPageMove {
+fn opened(arrange: &UiArrangeDescription, place: &Focus) -> UiPageMove {
     match place {
-        UiCursorPlace::Corner => UiPageMove::Act(place.clone(), UiActionId::SongSettings),
-        &UiCursorPlace::TrackHeader(track) => UiPageMove::Open(UiPageAddress::Track { track }),
-        &UiCursorPlace::SceneHeader(scene) => UiPageMove::Open(UiPageAddress::Scene { scene }),
-        &UiCursorPlace::Clip { track, scene } if arrange.clip_at(track, scene).is_some() => {
-            UiPageMove::Open(UiPageAddress::Clip { track, scene })
+        Focus::Corner => UiPageMove::Act(place.clone(), UiActionId::SongSettings),
+        &Focus::TrackHeader(track) => UiPageMove::Open(PageAddress::Track { track }),
+        &Focus::SceneHeader(scene) => UiPageMove::Open(PageAddress::Scene { scene }),
+        &Focus::Clip { track, scene } if arrange.clip_at(track, scene).is_some() => {
+            UiPageMove::Open(PageAddress::Clip { track, scene })
         }
-        UiCursorPlace::Clip { .. } => UiPageMove::Act(place.clone(), UiActionId::AddClip),
+        Focus::Clip { .. } => UiPageMove::Act(place.clone(), UiActionId::AddClip),
         _ => adding(place).unwrap_or(UiPageMove::Nothing),
     }
 }
@@ -113,7 +113,7 @@ fn opened(arrange: &UiArrangeDescription, place: &UiCursorPlace) -> UiPageMove {
 /// and one click on the corner's gear or a `+` cell does what ENTER does there.
 pub fn perform_on_arrange(
     arrange: &UiArrangeDescription,
-    current: Option<&UiCursorPlace>,
+    current: Option<&Focus>,
     input: &UiPageInput,
 ) -> UiPageMove {
     match (input, current) {
@@ -127,11 +127,7 @@ pub fn perform_on_arrange(
 }
 
 /// The place Up or Down moves the cursor to along a page's places in their order; nothing at either end.
-pub fn step_along(
-    places: &[UiCursorPlace],
-    current: Option<&UiCursorPlace>,
-    key: Key,
-) -> UiPageMove {
+pub fn step_along(places: &[Focus], current: Option<&Focus>, key: Key) -> UiPageMove {
     let at = current.and_then(|current| places.iter().position(|place| place == current));
     let moved = match (key, at) {
         (Key::Up, Some(at)) => at.checked_sub(1),
@@ -144,7 +140,7 @@ pub fn step_along(
 
 /// Where Up or Down moves the cursor in the sidebar's list; Down where no row is chosen yet, to its first row.
 pub fn sidebar_step(list: &UiListDescription, key: Key) -> UiPageMove {
-    let rows: Vec<UiCursorPlace> = list.places().into_iter().map(|(_, place)| place).collect();
+    let rows: Vec<Focus> = list.places().into_iter().map(|(_, place)| place).collect();
     match list.cursor_place() {
         None if key == Key::Down => {
             rows.into_iter().next().map_or(UiPageMove::Nothing, UiPageMove::Cursor)
@@ -155,28 +151,26 @@ pub fn sidebar_step(list: &UiListDescription, key: Key) -> UiPageMove {
 
 /// A details page's places Up and Down move over: the side shown, as the tracker's row of sides is one place above
 /// its tabs; the tab shown; then its list's rows or its fields.
-pub fn details_stops(details: &UiDetailsDescription) -> Vec<UiCursorPlace> {
+pub fn details_stops(details: &UiDetailsDescription) -> Vec<Focus> {
     let labels = details.sides.iter().chain(&details.tabs);
-    let chosen: Vec<UiCursorPlace> = labels
+    let chosen: Vec<Focus> = labels
         .filter(|label| label.is_chosen)
-        .filter_map(|label| Some(UiCursorPlace::Tab(label.name?)))
+        .filter_map(|label| Some(Focus::Tab(label.name?)))
         .collect();
     let places = details.places().into_iter().map(|(_, place)| place);
-    places
-        .filter(|place| !matches!(place, UiCursorPlace::Tab(_)) || chosen.contains(place))
-        .collect()
+    places.filter(|place| !matches!(place, Focus::Tab(_)) || chosen.contains(place)).collect()
 }
 
 /// The cursor on the tab shown, where Up from a field with nothing above it goes.
 pub fn tab_shown(details: &UiDetailsDescription) -> UiPageMove {
     let mut tabs =
-        details_stops(details).into_iter().filter(|place| matches!(place, UiCursorPlace::Tab(_)));
+        details_stops(details).into_iter().filter(|place| matches!(place, Focus::Tab(_)));
     tabs.next_back().map_or(UiPageMove::Nothing, UiPageMove::Cursor)
 }
 
 /// The picker a named choice field opens, on its choices; none for a field of another kind or whose choices are not
 /// known.
-pub fn picked(details: &UiDetailsDescription, name: &UiFieldName) -> Option<UiPageMove> {
+pub fn picked(details: &UiDetailsDescription, name: &FieldName) -> Option<UiPageMove> {
     let UiFieldControl::Choice { choices: Some(choices) } = &details.field(name)?.control else {
         return None;
     };
@@ -185,15 +179,15 @@ pub fn picked(details: &UiDetailsDescription, name: &UiFieldName) -> Option<UiPa
 
 /// What a row of a page's list does when pressed: the row that adds one adds there, a row of a clip's list of
 /// patterns opens its pattern, and any other row opens what it lists; nothing for any other place.
-pub fn opened_from_list(details: &UiDetailsDescription, place: &UiCursorPlace) -> UiPageMove {
-    let UiCursorPlace::Row(name) = place else {
+pub fn opened_from_list(details: &UiDetailsDescription, place: &Focus) -> UiPageMove {
+    let Focus::Row(name) = place else {
         return UiPageMove::Nothing;
     };
     let mut rows = details.list.iter().flat_map(|list| &list.rows);
     let is_patterns = details.chosen_tab().is_some_and(|tab| tab.name == Some(PATTERNS));
     match rows.find(|row| row.name() == name) {
         Some(row) if row.is_new_item => UiPageMove::AddRow(place.clone()),
-        Some(_) if is_patterns => UiPageMove::Open(UiPageAddress::pattern(name)),
+        Some(_) if is_patterns => UiPageMove::Open(PageAddress::pattern(name)),
         Some(_) => UiPageMove::OpenRow(place.clone()),
         None => UiPageMove::Nothing,
     }
@@ -202,15 +196,14 @@ pub fn opened_from_list(details: &UiDetailsDescription, place: &UiCursorPlace) -
 /// The row that adds to the page's list, where it has one, which A presses from anywhere on the page.
 pub fn adding_row(details: &UiDetailsDescription) -> UiPageMove {
     let mut rows = details.list.iter().flat_map(|list| &list.rows);
-    let row =
-        rows.find(|row| row.is_new_item).map(|row| UiCursorPlace::Row(row.name().to_string()));
+    let row = rows.find(|row| row.is_new_item).map(|row| Focus::Row(row.name().to_string()));
     row.map_or(UiPageMove::Nothing, UiPageMove::AddRow)
 }
 
 /// `Bksp` on a row of the page's list that names an item: the item taken out of the list; nothing on the row that adds
 /// one.
-pub fn removed_from_list(details: &UiDetailsDescription, place: &UiCursorPlace) -> UiPageMove {
-    let UiCursorPlace::Row(name) = place else {
+pub fn removed_from_list(details: &UiDetailsDescription, place: &Focus) -> UiPageMove {
+    let Focus::Row(name) = place else {
         return UiPageMove::Nothing;
     };
     let mut rows = details.list.iter().flat_map(|list| &list.rows);

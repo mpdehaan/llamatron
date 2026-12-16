@@ -3,10 +3,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The numbers that name what can be clicked or dragged on the page, and what each stands for.
 
+use llamatron_session::navigation::focus::Focus;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
-
-use crate::window::cursor_place::UiCursorPlace;
 
 /// A thing on the page that can be clicked or dragged. The page only sends the number back; the window's table says
 /// what it stands for.
@@ -46,22 +45,22 @@ impl UiTargetRange {
 
 /// What each target of a description stands for.
 pub struct UiTargetTable {
-    entries: Vec<(UiTargetId, UiCursorPlace)>,
+    entries: Vec<(UiTargetId, Focus)>,
 }
 
 impl UiTargetTable {
     /// The table of a description's places.
-    pub fn of(entries: Vec<(UiTargetId, UiCursorPlace)>) -> UiTargetTable {
+    pub fn of(entries: Vec<(UiTargetId, Focus)>) -> UiTargetTable {
         UiTargetTable { entries }
     }
 
     /// The place a target stands for.
-    pub fn place(&self, target: UiTargetId) -> Option<&UiCursorPlace> {
+    pub fn place(&self, target: UiTargetId) -> Option<&Focus> {
         self.entries.iter().find(|(id, _)| *id == target).map(|(_, place)| place)
     }
 
     /// The target that stands for a place.
-    pub fn target(&self, place: &UiCursorPlace) -> Option<UiTargetId> {
+    pub fn target(&self, place: &Focus) -> Option<UiTargetId> {
         self.entries.iter().find(|(_, held)| held == place).map(|(id, _)| *id)
     }
 }

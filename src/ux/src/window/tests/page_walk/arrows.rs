@@ -9,19 +9,19 @@
 use std::collections::{HashSet, VecDeque};
 
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::page_address::PageAddress;
 
 use super::UiPageWalk;
 use crate::description::details::{UiColumnDescription, UiColumnGroupDescription};
 use crate::description::page::UiPageDescription;
-use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::UiClickCount;
-use crate::window::page_address::UiPageAddress;
 
 /// The keys pressed from every field.
 const ARROWS: [Key; 4] = [Key::Left, Key::Right, Key::Down, Key::Up];
 
 /// An arrow pressed from a field.
-type UiArrowMove = (UiCursorPlace, Key);
+type UiArrowMove = (Focus, Key);
 
 /// The groups of fields of the page shown; none on a page of no fields.
 fn groups(walk: &UiPageWalk) -> Vec<UiColumnGroupDescription> {
@@ -34,27 +34,22 @@ fn groups(walk: &UiPageWalk) -> Vec<UiColumnGroupDescription> {
 /// Every arrow from every field of the groups shown.
 fn moves(groups: &[UiColumnGroupDescription]) -> Vec<UiArrowMove> {
     let columns = groups.iter().flat_map(|group| &group.columns);
-    let fields = columns.flat_map(|column| {
-        column.fields.iter().map(|field| UiCursorPlace::Field(column.name_of(field)))
-    });
+    let fields = columns
+        .flat_map(|column| column.fields.iter().map(|field| Focus::Field(column.name_of(field))));
     fields.flat_map(|from| ARROWS.map(|key| (from.clone(), key))).collect()
 }
 
 /// The places an arrow from a field may land on, as the groups shown place the field; none where they show no such
 /// field.
-fn landings(groups: &[UiColumnGroupDescription], (from, key): &UiArrowMove) -> Vec<UiCursorPlace> {
+fn landings(groups: &[UiColumnGroupDescription], (from, key): &UiArrowMove) -> Vec<Focus> {
     groups.iter().find_map(|group| group_landings(group, from, *key)).unwrap_or_default()
 }
 
 /// The places an arrow from a field of a group may land on; none where the group does not hold the field.
-fn group_landings(
-    group: &UiColumnGroupDescription,
-    from: &UiCursorPlace,
-    key: Key,
-) -> Option<Vec<UiCursorPlace>> {
+fn group_landings(group: &UiColumnGroupDescription, from: &Focus, key: Key) -> Option<Vec<Focus>> {
     let columns = &group.columns;
     let place = |column: &UiColumnDescription, row: usize| {
-        UiCursorPlace::Field(column.name_of(&column.fields[row]))
+        Focus::Field(column.name_of(&column.fields[row]))
     };
     let (at, row) = columns.iter().enumerate().find_map(|(at, column)| {
         let row = (0..column.fields.len()).find(|row| place(column, *row) == *from)?;
@@ -94,7 +89,7 @@ fn group_landings(
 
 /// Every arrow from every field of the tab, each made once, read from the page as it shows when made, since the cursor
 /// on a kit's voice's name shows that voice's settings beside.
-pub(super) fn walk(walk: &mut UiPageWalk, _: &UiPageAddress) {
+pub(super) fn walk(walk: &mut UiPageWalk, _: &PageAddress) {
     repeated_place_problems(walk);
     let mut shown = groups(walk);
     let mut pending: VecDeque<UiArrowMove> = moves(&shown).into();
@@ -127,7 +122,7 @@ pub(super) fn walk(walk: &mut UiPageWalk, _: &UiPageAddress) {
 
 /// A place the tab stands for more than once, which no cursor can tell apart.
 fn repeated_place_problems(walk: &mut UiPageWalk) {
-    let places: Vec<UiCursorPlace> =
+    let places: Vec<Focus> =
         walk.window.describe_page().places().into_iter().map(|(_, place)| place).collect();
     let mut once = HashSet::new();
     for place in places {

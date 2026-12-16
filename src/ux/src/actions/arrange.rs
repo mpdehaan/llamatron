@@ -10,10 +10,10 @@
 
 use llamatron_model::objects::song::clip_patterns::{ADD_CLIP, ADD_CLIP_HERE, BLANK_CLIP};
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::text::window::ActionTitle;
 
 use crate::actions::{applies_if, greyed_everywhere, UiActionId, UiActionStanding, UiUserAction};
-use crate::window::cursor_place::UiCursorPlace;
 use crate::window::UiWindow;
 
 pub static ACTIONS: [UiUserAction; 13] = [
@@ -37,12 +37,10 @@ pub static ACTIONS: [UiUserAction; 13] = [
         .when(|window| applies_if(window.is_on_clip() == Some(false)))
         .doing(|window, _| window.run_on_arranged(&ADD_CLIP_HERE)),
     UiUserAction::new(UiActionId::AddTrack, ActionTitle::ADD_TRACK, &[Key::Enter])
-        .when(|window| {
-            applies_if(matches!(window.arrange_place(), Some(UiCursorPlace::AddTrack { .. })))
-        })
+        .when(|window| applies_if(matches!(window.arrange_place(), Some(Focus::AddTrack { .. }))))
         .doing(|window, _| window.insert_track()),
     UiUserAction::new(UiActionId::AddScene, ActionTitle::ADD_SCENE, &[Key::Enter])
-        .when(|window| applies_if(window.arrange_place() == Some(UiCursorPlace::AddScene)))
+        .when(|window| applies_if(window.arrange_place() == Some(Focus::AddScene)))
         .doing(|window, _| window.insert_scene()),
     UiUserAction::new(UiActionId::Mute, ActionTitle::MUTE, &[Key::Character('m')])
         .when(|window| applies_if(window.cursor_track().is_some()))
@@ -61,16 +59,16 @@ pub static ACTIONS: [UiUserAction; 13] = [
 fn on_scene_or_clip(window: &UiWindow) -> UiActionStanding {
     applies_if(matches!(
         window.arrange_place(),
-        Some(UiCursorPlace::SceneHeader(_) | UiCursorPlace::Clip { .. } | UiCursorPlace::AddScene)
+        Some(Focus::SceneHeader(_) | Focus::Clip { .. } | Focus::AddScene)
     ))
 }
 
 fn on_track_heading(window: &UiWindow) -> UiActionStanding {
-    applies_if(matches!(window.arrange_place(), Some(UiCursorPlace::TrackHeader(_))))
+    applies_if(matches!(window.arrange_place(), Some(Focus::TrackHeader(_))))
 }
 
 fn on_scene_heading(window: &UiWindow) -> UiActionStanding {
-    applies_if(matches!(window.arrange_place(), Some(UiCursorPlace::SceneHeader(_))))
+    applies_if(matches!(window.arrange_place(), Some(Focus::SceneHeader(_))))
 }
 
 /// Applying where the cursor is on a cell of the grid with no clip in it.

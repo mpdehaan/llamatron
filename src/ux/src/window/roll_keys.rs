@@ -91,7 +91,7 @@ impl UiWindow {
         let Some(place) = self.act_on_roll(&SHARP_OR_FLAT) else { return };
         let roll = Roll::of(&self.session.document, &place.name);
         let pitch = place.note_under_cursor.and_then(|start| roll.pitch_of(start));
-        self.trail.top_mut().pattern.go_to_pitch(pitch);
+        self.session.navigation.trail_mut().top_mut().pattern.go_to_pitch(pitch);
     }
 
     /// A note just put on the roll heard once, by the step it starts on (1008 A, 1546 A); one that cannot be heard,

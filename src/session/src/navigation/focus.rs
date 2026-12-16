@@ -1,8 +1,8 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Where the cursor is on a page, by the names drawn there or the ids of the tracks and scenes, so that it stays put
-//! while targets are numbered afresh.
+//! What the cursor is on, by identity: the ids of the tracks and scenes, the names of tabs, rows and sections, so that
+//! it stays put while a page is described afresh.
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_model::objects::ids::{SceneId, TrackId};
@@ -13,7 +13,7 @@ use llamatron_model::objects::ids::{SceneId, TrackId};
 /// label; a list's row by its name; a drawing with a cursor of its own, such as a pattern's steps, whose own cursor
 /// says where in it.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub enum UiCursorPlace {
+pub enum Focus {
     Corner,
     TrackHeader(TrackId),
     SceneHeader(SceneId),
@@ -22,7 +22,7 @@ pub enum UiCursorPlace {
     AddScene,
     Tab(TabName),
     Section(String),
-    Field(UiFieldName),
+    Field(FieldName),
     Row(String),
     Drawing,
 }
@@ -30,7 +30,7 @@ pub enum UiCursorPlace {
 /// A field by the names drawn over and beside it: its column's heading, where the column has one, and its label. A
 /// label alone can stand in more than one column, as Start does in a ramp's In and Out.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct UiFieldName {
+pub struct FieldName {
     pub heading: Option<String>,
     pub label: String,
 }

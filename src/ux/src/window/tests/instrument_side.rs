@@ -9,6 +9,7 @@
 use llamatron_drawing::PICKED_MARK;
 use llamatron_model::pages::matrix_table::matrix_columns;
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::errors::ERR_FLUIDSYNTH_LIMIT_TITLE;
 use llamatron_strings::labels::{MSG_FLUIDSYNTH_ENGINE, MSG_INSTRUMENT_SIDE, MSG_OFF_ENGINE};
 use llamatron_strings::messages::MSG_RESET_QUESTION;
@@ -26,7 +27,6 @@ use crate::testing::constants::{
     CHOSEN_VOICE, ENGINE_FIELD, KIT_TRACK, MATRIX_LANE, MATRIX_TRACK, RENAMED_VOICE, TEST_TRACK,
 };
 use crate::testing::{test_window, UiDescriptionReader};
-use crate::window::cursor_place::UiCursorPlace;
 use crate::window::input::UiClickCount;
 use crate::window::tests::fluidsynth_full::UiFluidsynthFull;
 
@@ -113,8 +113,8 @@ fn a_kits_voice_is_chosen_by_the_cursor_renamed_by_enter_and_given_back_its_name
     assert!(reader.type_in_box(RENAMED_VOICE));
     reader.press(Key::Enter);
     assert_eq!(chosen_name(&reader), RENAMED_VOICE);
-    let on_name = |place: Option<UiCursorPlace>| match place {
-        Some(UiCursorPlace::Field(name)) => name.label,
+    let on_name = |place: Option<Focus>| match place {
+        Some(Focus::Field(name)) => name.label,
         _ => String::new(),
     };
     assert_eq!(on_name(reader.cursor()), RENAMED_VOICE, "the cursor follows the name");
@@ -197,7 +197,7 @@ fn cell_label(table: &UiFieldTable, row: usize, column: usize) -> String {
 /// Where the cursor is, by its column's heading and its label.
 fn cursor_name(reader: &UiDescriptionReader) -> Option<(Option<String>, String)> {
     match reader.cursor()? {
-        UiCursorPlace::Field(name) => Some((name.heading, name.label)),
+        Focus::Field(name) => Some((name.heading, name.label)),
         _ => None,
     }
 }
@@ -232,7 +232,7 @@ fn the_mod_matrix_is_a_table_of_lanes_under_their_headings_that_the_arrows_cross
     reader.press(Key::Up);
     reader.press(Key::Up);
     assert!(
-        matches!(reader.cursor(), Some(UiCursorPlace::Tab(_))),
+        matches!(reader.cursor(), Some(Focus::Tab(_))),
         "Up from the first lane reaches the tabs"
     );
 }
@@ -296,7 +296,7 @@ fn each_effect_block_and_modulators_slot_stands_in_a_box_of_its_own() {
 fn fluidsynth_chosen_in_the_engine_picker_past_the_limit_opens_the_limits_dialog() {
     let full = UiFluidsynthFull::new().expect("a song full of FluidSynth tracks");
     let mut reader = UiDescriptionReader::of(full.window);
-    let track = UiCursorPlace::TrackHeader(full.more);
+    let track = Focus::TrackHeader(full.more);
     assert!(reader.click_place(&track, UiClickCount::Double), "the track opens");
     assert!(reader.click(MSG_INSTRUMENT_SIDE, UiClickCount::Single));
     assert!(reader.click(ENGINE_FIELD, UiClickCount::Single), "the Engine's picker opens");

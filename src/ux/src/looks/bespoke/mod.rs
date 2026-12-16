@@ -15,20 +15,20 @@ use llamatron_document::Document;
 use llamatron_drawing::style::Style;
 use llamatron_drawing::text::Text;
 use llamatron_drawing::{Styles, SPACE};
+use llamatron_model::pages::sidebar_modes::SidebarMode;
+use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::text::marks::MSG_BLOCKED_CELL;
 
 use crate::description::details::{UiDetailsDescription, UiPageStripe};
 use crate::description::grid::{UiCharacterGrid, UiGridMark, UiGridSpan};
-use crate::description::sidebar::UiModeId;
 use crate::looks::mixers_page::MIXERS_PAGE;
-use crate::window::page_address::UiPageAddress;
-use crate::window::page_trail::UiPageVisit;
+use crate::looks::pages::UiShownVisit;
 
 /// A page drawn as the terminal draws it: the sidebar's mode whose rows open it, and its description from the open set
 /// by the row's name, as its visit shows it; none where the set has nothing by that name.
 pub struct UiBespokePage {
-    pub mode: UiModeId,
-    pub describe: fn(&Document, &str, &UiPageVisit) -> Option<UiDetailsDescription>,
+    pub mode: SidebarMode,
+    pub describe: fn(&Document, &str, &UiShownVisit) -> Option<UiDetailsDescription>,
 }
 
 /// Every bespoke page, a line each.
@@ -39,12 +39,12 @@ pub const BESPOKE_PAGES: [UiBespokePage; 4] =
 pub const FIELD_PAGES: [UiBespokePage; 1] = [MIXERS_PAGE];
 
 /// The page a visit to a row of the sidebar shows, from the open set; none for an address no such page draws.
-pub fn describe_bespoke(document: &Document, visit: &UiPageVisit) -> Option<UiDetailsDescription> {
-    let UiPageAddress::Item { mode, name } = &visit.address else {
+pub fn describe_bespoke(document: &Document, shown: &UiShownVisit) -> Option<UiDetailsDescription> {
+    let PageAddress::Item { mode, name } = &shown.visit.address else {
         return None;
     };
     let page = BESPOKE_PAGES.iter().chain(&FIELD_PAGES).find(|page| page.mode == *mode)?;
-    (page.describe)(document, name, visit)
+    (page.describe)(document, name, shown)
 }
 
 /// Drawn lines as the glass shows them, a character a cell, each line's trailing blanks left out but those its cursor

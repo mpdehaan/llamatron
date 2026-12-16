@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The list look: rows of cells in aligned columns, used by the sidebar, a list page and a picker alike.
 
+use llamatron_session::navigation::focus::Focus;
 use llamatron_strings::text::window::MSG_WINDOW_ADD_ROW;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::lights::UiLightId;
-use crate::window::cursor_place::UiCursorPlace;
 use crate::window::targets::{UiTargetId, UiTargetTable};
 
 /// A list: its columns' headings and widths, its rows, how many rows its box shows where it scrolls inside one, the
@@ -73,14 +73,13 @@ impl UiListDescription {
     }
 
     /// Every row's target with the place it stands for, a row by its first cell's text.
-    pub fn places(&self) -> Vec<(UiTargetId, UiCursorPlace)> {
-        let named =
-            self.rows.iter().map(|row| (row.target, UiCursorPlace::Row(row.name().to_string())));
+    pub fn places(&self) -> Vec<(UiTargetId, Focus)> {
+        let named = self.rows.iter().map(|row| (row.target, Focus::Row(row.name().to_string())));
         named.collect()
     }
 
     /// The row the list's own cursor is on.
-    pub fn cursor_place(&self) -> Option<UiCursorPlace> {
+    pub fn cursor_place(&self) -> Option<Focus> {
         UiTargetTable::of(self.places()).place(self.cursor?).cloned()
     }
 }

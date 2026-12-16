@@ -16,6 +16,8 @@ use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::gesture::TypedDigits;
 use llamatron_session::pattern_page::moves::PatternMove;
 use llamatron_session::pattern_page::questions::{PageQuestion, StepRowPlace};
 use llamatron_session::pattern_page::rows::edits::{
@@ -30,8 +32,6 @@ use crate::description::details::UiLegendKey;
 use crate::description::page::UiPageDescription;
 use crate::looks::bespoke::pattern::{drawing_room, shown_pattern, view_on, UiShownPattern};
 use crate::window::constants::NOTE_LETTERS;
-use crate::window::cursor_place::UiCursorPlace;
-use crate::window::field_edit::UiTypedDigits;
 use crate::window::input::UiPointerPress;
 use crate::window::UiWindow;
 
@@ -74,13 +74,13 @@ fn act_of(kind: RowKind, is_drum: bool, key: Key) -> Option<RowAct> {
 
 /// Where the window's cursor stands for a pattern's drawing: on the steps' section heading its own cursor is on, else
 /// in the drawing.
-fn drawing_place(page: &PatternPage<'_>) -> UiCursorPlace {
+fn drawing_place(page: &PatternPage<'_>) -> Focus {
     match page.view.row_cursor(&page.rows()) {
         (_, RowName::Section(word)) if page.shown() == PatternShown::Steps => {
             let title = RowSection::named(word).map_or(word, RowSection::shown_name);
-            UiCursorPlace::Section(title.to_string())
+            Focus::Section(title.to_string())
         }
-        _ => UiCursorPlace::Drawing,
+        _ => Focus::Drawing,
     }
 }
 
@@ -91,14 +91,14 @@ impl UiWindow {
     /// Details or another page.
     pub(crate) fn land_in_drawing(&mut self) {
         let document = &self.session.document;
-        let shown = shown_pattern(document, self.trail.top());
+        let shown = shown_pattern(document, self.session.navigation.trail().top());
         let Some(shown) = shown.filter(|shown| shown.tab != tabs::DETAILS) else {
             return;
         };
         let page = shown.page(document);
         let first_note = note_steps(page.pattern()).first().copied();
         let step = first_note.filter(|_| shown.tab == tabs::ROLL).unwrap_or_default();
-        let visit = self.trail.top_mut();
+        let visit = self.session.navigation.trail_mut().top_mut();
         visit.pattern.go_to_step(step);
         visit.pattern.go_to_pitch(None);
         let view = view_on(shown.tab, visit);
@@ -114,13 +114,13 @@ impl UiWindow {
         if shown.tab == tabs::DETAILS {
             return false;
         }
-        match self.trail.top().cursor.clone() {
-            Some(UiCursorPlace::Tab(name)) if key == Key::Down && name == shown.tab => {
+        match self.session.navigation.trail().top().cursor.clone() {
+            Some(Focus::Tab(name)) if key == Key::Down && name == shown.tab => {
                 let place = drawing_place(&shown.page(&self.session.document));
-                self.trail.top_mut().cursor = Some(place);
+                self.session.navigation.trail_mut().top_mut().cursor = Some(place);
                 true
             }
-            Some(UiCursorPlace::Drawing | UiCursorPlace::Section(_)) => match move_of(key) {
+            Some(Focus::Drawing | Focus::Section(_)) => match move_of(key) {
                 Some(way) => self.move_on_pattern(&shown, way),
                 None if shown.tab == tabs::KIT => self.press_on_kit(&shown, key),
                 None if shown.tab == tabs::ROLL => self.press_on_roll(key),
@@ -136,12 +136,12 @@ impl UiWindow {
         let page = shown.page(&self.session.document);
         let moved = page.moved(way);
         let place = drawing_place(&PatternPage { view: &moved, ..page });
-        let visit = self.trail.top_mut();
+        let visit = self.session.navigation.trail_mut().top_mut();
         visit.typed = None;
         if moved == shown.view {
             return match way {
                 PatternMove::Up => {
-                    visit.cursor = Some(UiCursorPlace::Tab(shown.tab));
+                    visit.cursor = Some(Focus::Tab(shown.tab));
                     true
                 }
                 PatternMove::Left => false,
@@ -167,8 +167,8 @@ impl UiWindow {
         let Some(act) = act_of(RowKind::of(row), rows.is_drum(), key) else {
             return false;
         };
-        let visit = self.trail.top();
-        let typed = visit.typed.as_ref().and_then(|typed| typed.text_on(&UiCursorPlace::Drawing));
+        let visit = self.session.navigation.trail().top();
+        let typed = visit.typed.as_ref().and_then(|typed| typed.text_on(&Focus::Drawing));
         let typed = typed.unwrap_or_default().to_string();
         let place = RowCell { row, step: page.cursor_step() };
         let edit = RowKeys { rows }.edit(place, &RowInput { act, key, typed: &typed });
@@ -184,9 +184,8 @@ impl UiWindow {
         if edit.continues {
             self.session.document.continue_edit();
         }
-        let typed =
-            edit.typed.clone().map(|text| UiTypedDigits::on(UiCursorPlace::Drawing, text, gesture));
-        self.trail.top_mut().typed = typed;
+        let typed = edit.typed.clone().map(|text| TypedDigits::on(Focus::Drawing, text, gesture));
+        self.session.navigation.trail_mut().top_mut().typed = typed;
         if let Some(question) = edit.question {
             return self.ask_on_row(at, question);
         }
@@ -267,13 +266,13 @@ impl UiWindow {
             };
             StepsLine::Section(&section.title, line)
         };
-        let width = drawing_room(self.trail.top()).width;
+        let width = drawing_room(self.room).width;
         let Some(view) = shown.page(&self.session.document).view_on_cell(width, at, column) else {
             return false;
         };
         let place =
             drawing_place(&PatternPage { view: &view, ..shown.page(&self.session.document) });
-        let visit = self.trail.top_mut();
+        let visit = self.session.navigation.trail_mut().top_mut();
         visit.pattern = view;
         visit.cursor = Some(place);
         true

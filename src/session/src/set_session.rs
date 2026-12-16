@@ -1,19 +1,22 @@
 // llamatron: a music program
 // Copyright (C) 2026  Michael DeHaan
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The set a person has open, as every front end holds it: the document, its playback, a draft held over the set while
-//! one is open, what a random edit draws from, and the operation waiting on a prompt.
+//! The set a person has open, as every front end holds it: the document, its playback, where the person is in it, a
+//! draft held over the set while one is open, what a random edit draws from, and the operation waiting on a prompt.
 
 use llamatron_document::Document;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_playback::launches::Playback;
 
+use crate::navigation::Navigation;
 use crate::prompts::PromptState;
 
 /// The set a person has open, with its playback.
 pub struct SetSession {
     pub document: Document,
     pub playback: Playback,
+    /// Where the person is: the pages open, the sidebar, the region the keys go to and the bars' cursors.
+    pub navigation: Navigation,
     /// What a munge that shuffles or randomizes draws from.
     pub random: MersenneTwister,
     /// The operation waiting on a prompt, where one is.
@@ -28,16 +31,18 @@ impl SetSession {
         SetSession {
             document,
             playback: Playback::default(),
+            navigation: Navigation::default(),
             random: MersenneTwister::unseeded(),
             prompt: None,
             behind_draft: None,
         }
     }
 
-    /// Open a set in place of the one open, whatever played of it stopped.
+    /// Open a set in place of the one open, whatever played of it stopped, the person back on Arrange of its first song.
     pub fn open_set(&mut self, document: Document) {
         self.playback.stop();
         self.document = document;
+        self.navigation.start_over();
     }
 
     /// Hold a draft of a set over the set being edited: every page opened meanwhile edits and plays the draft, and the

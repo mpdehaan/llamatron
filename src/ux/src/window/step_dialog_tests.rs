@@ -73,7 +73,8 @@ fn click_in_dialog(window: &mut UiWindow, cell: UiGridCell) {
 /// The name of the pattern shown and the step of the note under the Roll's cursor.
 fn roll_note(window: &UiWindow) -> (String, usize) {
     let document = &window.session.document;
-    let shown = shown_pattern(document, window.trail.top()).expect("a pattern's page");
+    let shown =
+        shown_pattern(document, window.session.navigation.trail().top()).expect("a pattern's page");
     let step = shown.page(document).note_place().covering.expect("a note under the cursor");
     (shown.name, step)
 }

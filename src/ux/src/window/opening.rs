@@ -16,9 +16,6 @@ use llamatron_session::program_start::open_at_start;
 use llamatron_strings::text::messages::MSG_STARTED_NEW;
 
 use crate::description::status::UiStatus;
-use crate::window::input::UiKeyRegion;
-use crate::window::page_trail::UiPageTrail;
-use crate::window::sidebar_state::UiSidebarState;
 use crate::window::UiWindow;
 
 impl UiWindow {
@@ -33,7 +30,7 @@ impl UiWindow {
     pub(crate) fn open_set_now(&mut self, path: &str) {
         match open_at_start(Some(Path::new(path))) {
             Ok(LoadedDocument { document, note }) => {
-                self.take_set(document);
+                self.session.open_set(document);
                 self.notice = note.map_or_else(UiStatus::default, UiStatus::new);
             }
             Err(problem) => self.show_refusal(Refused::said(problem)),
@@ -50,20 +47,11 @@ impl UiWindow {
     pub(crate) fn start_new_set(&mut self) {
         match Document::new_set() {
             Ok(document) => {
-                self.take_set(document);
+                self.session.open_set(document);
                 self.notice = UiStatus::new(MSG_STARTED_NEW.to_string());
             }
             Err(problem) => self.show_refusal(Refused::said(problem)),
         }
-    }
-
-    /// Hold a set in place of the one open, whatever played of it stopped, the window back on Arrange of its first song,
-    /// its sidebar and its songs read from it.
-    fn take_set(&mut self, document: Document) {
-        self.session.open_set(document);
-        self.trail = UiPageTrail::at_arrange();
-        self.sidebar = UiSidebarState::default();
-        self.give_keys(UiKeyRegion::Page);
     }
 }
 

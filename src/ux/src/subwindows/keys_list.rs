@@ -7,13 +7,13 @@
 //! ESC and Space or ENTER among them for what they do there (the user, 2026-12-14).
 
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::text::window::{
     MSG_WINDOW_KEYS_EDIT, MSG_WINDOW_KEYS_GLOBAL, MSG_WINDOW_KEYS_OPEN, MSG_WINDOW_KEYS_THIS_SCREEN,
 };
 
 use crate::actions::{screens_keys, taking_keys, UiActionOwner, UiActionScope, UiUserAction};
 use crate::description::list::UiListDescription;
-use crate::window::page_address::UiPageAddress;
 use crate::window::targets::UiTargetRange;
 use crate::window::UiWindow;
 
@@ -81,7 +81,7 @@ fn enter_title(window: &UiWindow) -> Option<&'static str> {
     }
     match window.key_scope() {
         UiActionScope::Sidebar => Some(MSG_WINDOW_KEYS_OPEN),
-        UiActionScope::Page if *window.page_address() == UiPageAddress::Arrange => {
+        UiActionScope::Page if *window.page_address() == PageAddress::Arrange => {
             Some(MSG_WINDOW_KEYS_OPEN)
         }
         UiActionScope::Page => Some(MSG_WINDOW_KEYS_EDIT),

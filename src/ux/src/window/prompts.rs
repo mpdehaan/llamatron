@@ -15,16 +15,16 @@ use llamatron_model::commands::operation::{Operation, Request};
 use llamatron_model::commands::outcome::{FocusAfter, Outcome, ProgramRequest, Status};
 use llamatron_model::commands::prompt::{Answer, Choice, Prompt, Question, TextBox};
 use llamatron_model::fields::picker::FieldPicker;
+use llamatron_session::navigation::focus::Focus;
+use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::pattern_page::questions::PageQuestion;
 use llamatron_session::prompts::{Answered, Reply};
 
 use crate::description::status::UiStatus;
 use crate::looks::details::shown_choices;
 use crate::subwindows::confirmation::{telling, UiConfirmation};
-use crate::window::cursor_place::UiCursorPlace;
 use crate::window::engine_request::{UiEngineRequest, UiFileChoice};
 use crate::window::field_edit::typed_prompt;
-use crate::window::page_address::UiPageAddress;
 use crate::window::picker::{UiPicker, UiPickerSubject};
 use crate::window::targets::UiTargetTable;
 use crate::window::UiWindow;
@@ -182,15 +182,19 @@ impl UiWindow {
     /// so that an item renamed on its own page leaves the cursor where it is.
     fn focus(&mut self, focus_after: FocusAfter) {
         let page_cursor = match focus_after {
-            FocusAfter::Step(step) => return self.trail.top_mut().pattern.go_to_step(step),
-            FocusAfter::Top => return self.trail.top_mut().pattern.go_to_top(),
-            FocusAfter::Scene(scene) => UiCursorPlace::SceneHeader(scene),
-            FocusAfter::Track(track) => UiCursorPlace::TrackHeader(track),
-            FocusAfter::Song => UiCursorPlace::Corner,
+            FocusAfter::Step(step) => {
+                return self.session.navigation.trail_mut().top_mut().pattern.go_to_step(step)
+            }
+            FocusAfter::Top => {
+                return self.session.navigation.trail_mut().top_mut().pattern.go_to_top()
+            }
+            FocusAfter::Scene(scene) => Focus::SceneHeader(scene),
+            FocusAfter::Track(track) => Focus::TrackHeader(track),
+            FocusAfter::Song => Focus::Corner,
             FocusAfter::SidebarRow(name) => {
-                let row = UiCursorPlace::Row(name);
+                let row = Focus::Row(name);
                 if UiTargetTable::of(self.sidebar().list.places()).target(&row).is_some() {
-                    self.sidebar.cursor = Some(row);
+                    self.session.navigation.sidebar_mut().cursor = Some(row);
                 }
                 return;
             }
@@ -200,14 +204,14 @@ impl UiWindow {
             }
             FocusAfter::Arrange => return self.show_arrange_of_song(),
             FocusAfter::Pattern(name) => {
-                self.open_with_keys(UiPageAddress::pattern(&name));
+                self.open_with_keys(PageAddress::pattern(&name));
                 return;
             }
-            FocusAfter::PageRow(name) => UiCursorPlace::Row(name),
+            FocusAfter::PageRow(name) => Focus::Row(name),
             FocusAfter::Voice(number) => return self.follow_voice_name(number),
         };
         if UiTargetTable::of(self.describe_page().places()).target(&page_cursor).is_some() {
-            self.trail.top_mut().cursor = Some(page_cursor);
+            self.session.navigation.trail_mut().top_mut().cursor = Some(page_cursor);
         }
     }
 

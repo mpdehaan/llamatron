@@ -23,6 +23,7 @@
 
 use llamatron_exporters::constants::export_kinds::ExportKind;
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::text::about::MSG_ABOUT_TITLE;
 use llamatron_strings::text::labels::{
     PageName, MSG_NEW_SET_BUTTON, MSG_NO_BUTTON, MSG_SAVE_AS_BUTTON, MSG_YES_BUTTON,
@@ -41,7 +42,6 @@ use crate::window::engine_request::UiFileChoice;
 use crate::window::field_edit::UiFieldInput;
 use crate::window::glass::UiTypeSizeStep;
 use crate::window::history::UiHistoryDirection;
-use crate::window::page_address::UiPageAddress;
 use crate::window::UiWindow;
 
 /// The digits that choose the sidebar's mode icons, in their order.
@@ -102,7 +102,7 @@ pub static ACTIONS: [UiUserAction; 42] = [
         .doing(|window, _| window.choose_under_picker_cursor()),
     UiUserAction::new(UiActionId::Cancel, ActionTitle::CANCEL, &[])
         .when(|window| present_if(window.has_picker_dialog()))
-        .doing(|window, _| window.go_back()),
+        .doing(|window, _| window.escape()),
     UiUserAction::new(UiActionId::GlassColor, ActionTitle::GLASS_COLOR, &[])
         .doing(|window, _| window.step_glass_color()),
     UiUserAction::new(
@@ -121,7 +121,7 @@ pub static ACTIONS: [UiUserAction; 42] = [
         .doing(|window, _| window.open_or_close_help(UiTabId::KeyboardNavigation)),
     UiUserAction::new(UiActionId::Back, ActionTitle::BACK, &[Key::Escape])
         .when(|window| present_if(window.can_go_back()))
-        .doing(|window, _| window.go_back()),
+        .doing(|window, _| window.escape()),
     UiUserAction::new(UiActionId::Jump, ActionTitle::JUMP, &[Key::Character('j')])
         .when(|window| present_if(window.jump_target().is_some()))
         .doing(|window, _| window.jump()),
@@ -204,7 +204,7 @@ pub static ACTIONS: [UiUserAction; 42] = [
             }
         }),
     UiUserAction::new(UiActionId::BackToArrange, ActionTitle::BACK_TO_ARRANGE, &[])
-        .when(|window| applies_if(*window.page_address() != UiPageAddress::Arrange))
+        .when(|window| applies_if(*window.page_address() != PageAddress::Arrange))
         .doing(|window, _| window.show_arrange()),
 ];
 
@@ -214,7 +214,7 @@ pub static ACTIONS: [UiUserAction; 42] = [
 fn play_standing(window: &UiWindow, action: UiActionId) -> UiActionStanding {
     let listens = window.is_listened_to();
     let is_from_a_scene =
-        matches!(window.page_address(), UiPageAddress::Arrange | UiPageAddress::Scene { .. });
+        matches!(window.page_address(), PageAddress::Arrange | PageAddress::Scene { .. });
     if listens != (action == UiActionId::Listen) {
         UiActionStanding::Absent
     } else if window.is_playing() {

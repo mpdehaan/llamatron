@@ -11,19 +11,18 @@ use llamatron_drawing::pattern_grid::CELL_WIDTH;
 use llamatron_drawing::row_grid::{RowGrid, RowGridLine, VisibleRowSteps};
 use llamatron_model::objects::groove::factory::groove_cells;
 use llamatron_model::pages::page_object::PageObject;
+use llamatron_model::pages::sidebar_modes::SidebarMode;
 
 use crate::description::details::UiDetailsDescription;
-use crate::description::sidebar::UiModeId;
 use crate::looks::bespoke::{character_grid, drawn_page, UiBespokePage};
-use crate::looks::pages::object_page;
-use crate::window::page_trail::UiPageVisit;
+use crate::looks::pages::{object_page, UiShownVisit};
 
-pub(super) const PAGE: UiBespokePage = UiBespokePage { mode: UiModeId::Grooves, describe };
+pub(super) const PAGE: UiBespokePage = UiBespokePage { mode: SidebarMode::Grooves, describe };
 
 /// The width the grid is drawn at: any, since every cell is shown and its heading names no steps out of sight.
 const ANY_WIDTH: usize = 0;
 
-fn describe(document: &Document, name: &str, _: &UiPageVisit) -> Option<UiDetailsDescription> {
+fn describe(document: &Document, name: &str, _: &UiShownVisit) -> Option<UiDetailsDescription> {
     let page = object_page(&PageObject::Groove(name.to_string()), document)?;
     let setlist = document.setlist();
     let count = groove_cells(setlist, name).0.len();

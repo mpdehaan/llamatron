@@ -21,6 +21,7 @@ pub mod window;
 mod tests;
 
 use llamatron_session::input::key::Key;
+use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_strings::named;
 use llamatron_strings::text::fill;
 use llamatron_strings::text::window::{
@@ -31,7 +32,6 @@ use ts_rs::TS;
 
 use crate::actions::instrument::is_on_instrument_side;
 use crate::actions::sections::has_sections;
-use crate::window::page_address::UiPageAddress;
 use crate::window::UiWindow;
 
 /// Every action, by the name the menu bar and the page send it back by.
@@ -191,7 +191,7 @@ impl UiActionOwner {
             | UiActionOwner::Sidebar
             | UiActionOwner::Modes
             | UiActionOwner::Lists => true,
-            UiActionOwner::Arrange => *window.page_address() == UiPageAddress::Arrange,
+            UiActionOwner::Arrange => *window.page_address() == PageAddress::Arrange,
             UiActionOwner::InstrumentSide => is_on_instrument_side(window),
             UiActionOwner::Pattern => window.page_address().is_pattern(),
             UiActionOwner::Sections => has_sections(window),
