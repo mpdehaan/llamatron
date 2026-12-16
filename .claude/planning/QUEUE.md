@@ -375,6 +375,14 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    typescript-eslint supports 7, a gap to move back; 2307 A: held files ignored until lane's batch lands; the trial
    config and findings in scratch/worktrees/lane3/scratch/lint_trial), then L after lane's translation-layer batch.
    2311 A (the user): ARRANGE.md's paste paragraph keeps its own words for the limit.
+   rustqual on today's main (scratch/reviews/rustqual/now/: all.json, summary.md, other_kinds.md). 2312 A (the user):
+   fix, each lane in its own files between its current steps: the 27 fragment groups outside tests, the 5 duplicate
+   functions, the 4 repeated matches, the 22 doubled struct constructions and the 34 variant-to-value matches (each
+   by a shared function or the enum's one table); the 18 methods that never use self, the 26 needless &mut self, the
+   7 impl blocks away from their types, the 2 downcasts and the 7-parameter MidiImport::warnings. First a read-only
+   check (scratch/reviews/rustqual_verified.md) of the unused code and types, the unsafe blocks, the structs and files
+   doing several jobs, and the error-handling, number, complexity and size warnings; the user sees its list of real
+   "several jobs" cases before any split.
    LANDED (lane2, run 55): 4ed495863 C6 items 2 to 4 (ClipSlot::marks; the About lines in model/pages/about.rs;
    saving in document/src/saving.rs; Document::random), -3; 3636c5326 item 1's first part (Roll in
    model/objects/pattern/roll.rs, RowSection in model/pages/row_sections.rs), +6. Decisions 2280 to 2285. Gaps 2287
