@@ -6,16 +6,14 @@
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_engine::generators::parts::parts_of;
-use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_math::Rational;
 use llamatron_model::objects::generators::constants::generators::ACCOMPANIMENT;
 use llamatron_model::objects::generators::{GeneratorSettings, CHORDS_FROM};
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_playback::constants::spec;
 use llamatron_tests::accompaniments::{
     accompanied_c_then_f, chords_track, AccompanimentStep, ClipContent, PLAYER_TRACK,
 };
-use llamatron_tests::track_id;
+use llamatron_tests::scenarios::first_clip;
 /// The octave the held note is written in.
 const MIDDLE_OCTAVE: i64 = 4;
 /// The pitch classes of the chords' roots and of the note F's chord has that C's has not, its third, A.
@@ -29,10 +27,7 @@ fn classes_in_bar(bar: i128) -> Vec<i64> {
     let step = AccompanimentStep { name: PLAYER_TRACK, settings: guitar };
     let set =
         accompanied_c_then_f(vec![step], ClipContent::HeldRootUnderChordsTrack, MIDDLE_OCTAVE);
-    let song = set.song(spec::SONG).expect("the scenario's song");
-    let grid =
-        SongRealizer::new(&set, song, Some(TEST_SEED)).render().expect("the scenario renders");
-    let clip = grid.rows[0].clip_of(track_id(song, PLAYER_TRACK)).expect("the player's clip");
+    let clip = first_clip(&set, PLAYER_TRACK);
     let sounds = clip.resolved_sounds().expect("the clip's sounds");
     let (start, end) = (Rational::whole(bar), Rational::whole(bar + 1));
     parts_of(&sounds)

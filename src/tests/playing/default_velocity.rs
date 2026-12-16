@@ -6,14 +6,15 @@
 //! before, never taken as a step with none.
 
 use llamatron_core::editing::described::HasSettings as _;
-use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
-use llamatron_exporters::midi::{song_file, SongFileKind};
+use llamatron_exporters::midi::SongFileKind;
 use llamatron_importers::reading::read_midi;
 use llamatron_midi::MIN_VELOCITY;
 use llamatron_model::objects::setlist::Setlist;
 use llamatron_model::objects::song::{DEFAULT_SONG_VELOCITY, DEFAULT_VELOCITY};
 use llamatron_playback::constants::spec;
 use llamatron_tests::{read_set, set_text};
+
+use super::midi_file;
 
 const DEFAULT_VELOCITY_SET: &str = "playing/default_velocity.yml";
 /// The second step's own velocity, and the Default velocity of the second track, as the set writes them.
@@ -25,11 +26,8 @@ const ZERO_VELOCITY: &str = "velocity: [0, 110]";
 
 /// The velocities of each track's notes in the set's MIDI export, a list a track, in the tracks' order.
 fn exported_velocities(setlist: &Setlist) -> Vec<Vec<i64>> {
-    let song = setlist.song(spec::SONG).expect("the song");
-    let grid =
-        SongRealizer::new(setlist, song, Some(TEST_SEED)).render().expect("the song renders");
-    let (_, bytes) = song_file(&grid, spec::SONG, SongFileKind::Plain).expect("the file writes");
-    let contents = read_midi(&bytes).expect("the file reads back");
+    let contents =
+        read_midi(&midi_file(setlist, SongFileKind::Plain)).expect("the file reads back");
     contents
         .parts
         .iter()

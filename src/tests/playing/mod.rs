@@ -23,3 +23,14 @@ mod loudness;
 mod mixers;
 mod musician_over_accompaniment;
 mod shared_names;
+
+use llamatron_exporters::midi::{song_file, SongFileKind};
+use llamatron_model::objects::setlist::Setlist;
+use llamatron_playback::constants::spec;
+use llamatron_tests::scenarios::rendered;
+
+/// The scenario's song exported as a MIDI file of a kind, played with the tests' seed.
+fn midi_file(set: &Setlist, kind: SongFileKind) -> Vec<u8> {
+    let (_, bytes) = song_file(&rendered(set), spec::SONG, kind).expect("the file writes");
+    bytes
+}

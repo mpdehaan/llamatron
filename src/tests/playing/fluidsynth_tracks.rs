@@ -8,8 +8,7 @@
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::refused::Refused;
 use llamatron_document::Document;
-use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
-use llamatron_exporters::midi::{song_file, SongFileKind};
+use llamatron_exporters::midi::SongFileKind;
 use llamatron_importers::import::MidiImport;
 use llamatron_importers::writing::add_imported;
 use llamatron_math::mersenne_twister::{MersenneTwister, Seed};
@@ -24,9 +23,10 @@ use llamatron_model::objects::song::clipboard::{
     ArrangeItem, ArrangePlace, CopiedPatterns, Taking, PASTE,
 };
 use llamatron_model::objects::track::Track;
-use llamatron_playback::constants::spec;
 use llamatron_playback::realtime::transport::routes;
 use llamatron_tests::{read_set, track_id};
+
+use super::midi_file;
 const FULL_SET: &str = "playing/as_many_melodic_tracks_as_fluidsynth_plays.yml";
 const SILENT_TRACK: &str = "silent melody";
 const IMPORTED: &str = "imported song";
@@ -70,11 +70,7 @@ fn a_copy_of_a_melodic_track_past_the_last_channel_is_refused_and_one_of_a_drum_
 #[test]
 fn an_import_gives_each_track_an_instrument_and_fluidsynth_the_melodic_tracks_it_can_play() {
     let setlist = read_set(FULL_SET);
-    let song = setlist.song(spec::SONG).expect("the song");
-    let grid =
-        SongRealizer::new(&setlist, song, Some(TEST_SEED)).render().expect("the song renders");
-    let (_, bytes) =
-        song_file(&grid, spec::SONG, SongFileKind::GeneralMidi).expect("the file writes");
+    let bytes = midi_file(&setlist, SongFileKind::GeneralMidi);
     let import = MidiImport::new(&bytes).expect("the file reads back");
     let imported = import.imported(&setlist, &import.choices(IMPORTED));
     let silent_tracks = 1;

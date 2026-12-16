@@ -5,16 +5,14 @@
 //! when it stands first in the clip's list, and of several that strum, the last one in the list strums the clip.
 
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_engine::timing::{timed_events, NoteEvent};
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
 use llamatron_model::objects::setlist::Setlist;
-use llamatron_playback::constants::spec;
 use llamatron_tests::accompaniments::{
     accompanied_c_then_f, keys_band, strum, AccompanimentStep, ClipContent, PLAYER_TRACK,
 };
-use llamatron_tests::track_id;
+use llamatron_tests::scenarios::first_clip;
 const MIDDLE_OCTAVE: i64 = 4;
 const QUARTERS_IN_A_WHOLE_NOTE: i128 = 4;
 /// The names the set holds the Accompaniments by: a block-chords figure, and two that strum.
@@ -27,11 +25,7 @@ const WIDE_SPREAD: i64 = 60;
 
 /// The notes the player's clip sends, each with its start, end, MIDI number and velocity.
 fn sent(set: &Setlist) -> Vec<NoteEvent> {
-    let song = set.song(spec::SONG).expect("the scenario's song");
-    let grid =
-        SongRealizer::new(set, song, Some(TEST_SEED)).render().expect("the scenario renders");
-    let clip = grid.rows[0].clip_of(track_id(song, PLAYER_TRACK)).expect("the player's clip");
-    let (notes, _) = timed_events(clip).expect("the clip's notes");
+    let (notes, _) = timed_events(&first_clip(set, PLAYER_TRACK)).expect("the clip's notes");
     notes
 }
 

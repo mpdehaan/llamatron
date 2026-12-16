@@ -6,14 +6,11 @@
 //! chords on the beats, and every style starts each chord on the chord's root, whichever way the chords are heard.
 
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_engine::generators::parts::parts_of;
-use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_math::Rational;
 use llamatron_model::file::constants::file_format::AccompanimentStyle;
 use llamatron_music_theory::constants::units::HALF_STEPS_PER_OCTAVE;
-use llamatron_playback::constants::spec;
 use llamatron_tests::accompaniments::{keys_band_over_c_then_f, ClipContent, PLAYER_TRACK};
-use llamatron_tests::track_id;
+use llamatron_tests::scenarios::{first_clip, heard_chords};
 /// The octave a bass part is written in, and the octave a keyboard's chords are written in.
 const BASS_OCTAVE: i64 = 3;
 const MIDDLE_OCTAVE: i64 = 4;
@@ -33,18 +30,7 @@ fn heard(
     octave: i64,
 ) -> Vec<(Rational, Vec<i64>)> {
     let set = keys_band_over_c_then_f(style.word(), written, octave);
-    let song = set.song(spec::SONG).expect("the scenario's song");
-    let grid =
-        SongRealizer::new(&set, song, Some(TEST_SEED)).render().expect("the scenario renders");
-    let clip = grid.rows[0].clip_of(track_id(song, PLAYER_TRACK)).expect("the player's clip");
-    let sounds = clip.resolved_sounds().expect("the clip's sounds");
-    let mut heard = Vec::new();
-    for part in parts_of(&sounds).iter().filter(|part| part.is_note()) {
-        let mut pitches: Vec<i64> = part.notes().iter().map(|note| note.midi).collect();
-        pitches.sort();
-        heard.push((part.start, pitches));
-    }
-    heard
+    heard_chords(&first_clip(&set, PLAYER_TRACK))
 }
 
 /// The lowest pitch class struck at a time, where a note starts then.

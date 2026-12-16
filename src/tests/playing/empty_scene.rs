@@ -6,9 +6,7 @@
 //! its longest clip. Played in real time, it stops playback: nothing of the scenes after it is sent, whether the song
 //! reaches it or it is launched by hand.
 
-use llamatron_document::Document;
 use llamatron_engine::realizer::grid::ExportedSong;
-use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_engine::song_events::{song_seconds, timed_track};
 use llamatron_engine::units::QUARTERS_A_WHOLE_NOTE;
 use llamatron_exporters::midi::{song_file, stems, SongFileKind};
@@ -16,9 +14,8 @@ use llamatron_importers::reading::read_midi;
 use llamatron_math::rational::Rational;
 use llamatron_playback::constants::spec;
 use llamatron_playback::realtime::player::{Player, Sender};
-use llamatron_playback::realtime::score::PlayableSong;
 use llamatron_playback::realtime::timeline::{ClipTag, TimelineEvent};
-use llamatron_playback::realtime::transport::routes;
+use llamatron_tests::scenarios::{rendered, scenario_player};
 use llamatron_tests::{exported_track_id, read_set, test_names};
 /// The scenario's tune lasts two quarter notes, and a bar four.
 const TUNE_QUARTERS: i128 = 2;
@@ -35,9 +32,7 @@ const LOOPING_ABOVE_AN_EMPTY_SCENE: &str = "playing/looping_above_an_empty_scene
 
 /// The scenario's song, rendered.
 fn tune_around_an_empty_scene() -> ExportedSong {
-    let setlist = read_set(TUNE_AROUND_AN_EMPTY_SCENE);
-    let song = setlist.song(spec::SONG).expect("the song");
-    SongRealizer::new(&setlist, song, Some(TEST_SEED)).render().expect("the song renders")
+    rendered(&read_set(TUNE_AROUND_AN_EMPTY_SCENE))
 }
 
 /// A count of quarter notes as a share of a whole note.
@@ -114,15 +109,6 @@ impl Sender for SceneRecorder {
     fn stop_tag(&mut self, _tag: &ClipTag) {}
 
     fn stop_all(&mut self) {}
-}
-
-/// A player of a scenario's song, sending straight away.
-fn scenario_player(file: &str) -> Player {
-    let document = Document::new(read_set(file), None);
-    let score =
-        PlayableSong::new(document.setlist(), document.song(), &routes(&document), Some(TEST_SEED));
-    let no_lead = 0.0;
-    Player::new(score.expect("the song renders"), no_lead)
 }
 
 /// Step the player's clock from a moment on, and return the moment it reached.

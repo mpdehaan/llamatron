@@ -10,7 +10,6 @@ use std::thread::{spawn, JoinHandle};
 
 use llamatron_core::editing::described::HasSettings as _;
 use llamatron_core::editing::word::ClosedSet;
-use llamatron_engine::generators::parts::parts_of;
 use llamatron_engine::realizer::grid::ExportedSong;
 use llamatron_engine::realizer::{SongRealizer, TEST_SEED};
 use llamatron_math::Rational;
@@ -30,6 +29,7 @@ use llamatron_song_writing::genres::SUBGENRES;
 use llamatron_song_writing::make_song;
 use llamatron_song_writing::subgenre::Subgenre;
 use llamatron_strings::song_wizard::MSG_WIZARD_CHORDS_TRACK;
+use llamatron_tests::scenarios::{heard_chords, HeardChord};
 use llamatron_tests::{built_ins_of, exported_track_id, track_id, ClipPlace};
 
 const SONG: &str = "made with keys and band styles";
@@ -43,9 +43,6 @@ const HALF_STEP: i64 = 1;
 /// triad with the low root under it on one and three and the triad alone on two and four.
 const SHORT_BEAT_CHORD_NOTES: [usize; BEATS] = [4, 4, 4, 4];
 const QUARTER_NOTE_CHORD_NOTES: [usize; BEATS] = [4, 3, 4, 3];
-
-/// A note or chord heard: when it starts in the scene, and its MIDI numbers, lowest first.
-type Heard = (Rational, Vec<i64>);
 
 /// A song of a subgenre made under a seed: its chart and the set holding it.
 /// The sum of a count taken of every subgenre's songs, each subgenre counted on a thread of its own.
@@ -154,22 +151,12 @@ fn rendered(set: &Setlist) -> ExportedSong {
 }
 
 /// What a track sounds in a scene: each note or chord's start and its MIDI numbers, lowest first.
-fn heard_in(grid: &ExportedSong, scene: usize, track: &str) -> Vec<Heard> {
-    let Some(clip) = grid.rows[scene].clip_of(exported_track_id(grid, track)) else {
-        return Vec::new();
-    };
-    let sounds = clip.resolved_sounds().expect("the clip's sounds");
-    let mut heard = Vec::new();
-    for part in parts_of(&sounds).iter().filter(|part| part.is_note()) {
-        let mut pitches: Vec<i64> = part.notes().iter().map(|note| note.midi).collect();
-        pitches.sort();
-        heard.push((part.start, pitches));
-    }
-    heard
+fn heard_in(grid: &ExportedSong, scene: usize, track: &str) -> Vec<HeardChord> {
+    grid.rows[scene].clip_of(exported_track_id(grid, track)).map(heard_chords).unwrap_or_default()
 }
 
 /// What is heard in one bar, in order.
-fn in_bar(heard: &[Heard], bar: usize) -> Vec<&Heard> {
+fn in_bar(heard: &[HeardChord], bar: usize) -> Vec<&HeardChord> {
     let start = Rational::whole(bar as i128);
     let end = start + Rational::whole(1);
     heard.iter().filter(|(at, _)| *at >= start && *at < end).collect()
@@ -186,7 +173,7 @@ fn chord_roots(grid: &ExportedSong, scene: usize, bars: usize) -> Vec<i64> {
 }
 
 /// The pitch class of the lowest note first struck in a bar.
-fn lowest_class(bar: &[&Heard]) -> i64 {
+fn lowest_class(bar: &[&HeardChord]) -> i64 {
     let (_, notes) = bar.first().expect("the guide strikes a chord in every bar");
     pitch_class(notes[0])
 }
