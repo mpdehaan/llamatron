@@ -342,6 +342,9 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    C1 to C5, and C6 (2227 A, the user): the pattern page's and Chord dialog's drawing and describing to the drawing
    crate and the window, the Arrange cell's and About text to the model, saving and the random source to the document
    crate (the pattern drawings' move, in N7's row, had been dropped from the new design by the coordinator's mistake).
+   In the commit that completes C6 (the user): CODE.md's "Today" notes on the session's and ux's lines in "Crates"
+   are brought up to date, each note naming only what still stands, and removed where nothing does; each of C2 to C6
+   also takes out of those notes what it settles, in its own commit.
    The user: no struct may only translate between the model and the window without adding anything; a read-only
    review lists any.
    LANDED (run 51): eb5119845 gap 2103 (NoteGlide, Off or IntoNext, across the engine's notes), +13; 822848805 N6's
