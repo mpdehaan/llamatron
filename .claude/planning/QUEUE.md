@@ -331,6 +331,18 @@ in the UX port implementation." T and P (test speedups) may come first. The revi
    operation, an Outcome able to carry a request to the program, the view drawing only the prompt kinds: the Quit
    choice, Save as copy, Overwrite, New set, Open over unsaved changes, the list edits' boxes, Add clip and Add
    pattern, New song, Row, Entry size, Lane number), then Reconfigure through Prompt::Field.
+   NOT LANDED (lane2, run 44): e967eb6b0, the track's, scene's, clip's, generator's and set's pages declared in the
+   model (PageObject, the PAGES registry, TabSource Own/CurrentSong/Generators/List, PageTab::head; the window's
+   clip_page.rs, generator_page.rs, listed_generators.rs, set_page.rs deleted), +89 (N5 about -58), its check passed;
+   stopped mid-rebase onto daa68223b, its use-line conflicts resolved, because the hook refuses the 1969 A git add in a
+   worktree (the rebase state is in .git/worktrees/lane2/); 2030 (coordinator): lane fixes the hook first, then lane2
+   stages the nine files (src/ux/src/looks/{bespoke/pattern.rs, bespoke/scale.rs, clip_page.rs, details.rs,
+   generator_page.rs, listed_generators.rs, pages.rs, set_page.rs, track_page.rs}), continues, re-records main,
+   compares, measures describing a page, and lands. Decisions 2040 to 2044. Gaps 2046 (the scale's and pattern's pages
+   put their name above the first tab by their own code), 2047 (each page's caption and color are the window's),
+   2048 (tabs found by their words until TabName). Not started: TabName (the mixers' tab labels built from their
+   number need a design choice), the Scales list and mode with the registries, S3d, S3f, the FluidSynth window test.
+   Open with the user: 2063 (where the WAV format's layout is declared, the crate map).
    LANDED (run 43): 9e25916de gap 1934 (the hook splits commands at newlines; heredoc bodies skipped). LANDED after the go-ahead
    as b7856dadf and 545d4c03d: N4's first batch, 261b5865e (the shared note timing into
    engine/src/song_events.rs, SongEventKind an enum; exporters::midi only writes bytes; +9, gap 2028) and da426b835
