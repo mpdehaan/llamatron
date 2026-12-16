@@ -19,8 +19,10 @@ pub const MSG_EFFECT_TAP_LABEL: &str = "FX {number} tap {tap}";
 pub(crate) const MSG_EFFECT_TAP_TIME_LABEL: &str = "FX {number} tap {tap} time";
 pub(crate) const MSG_EFFECT_TAP_LEVEL_LABEL: &str = "FX {number} tap {tap} level";
 pub(crate) const MSG_EFFECT_TAP_ON_LABEL: &str = "FX {number} tap {tap} on";
-/// A MultiTap tap's row as the FX block shows it.
+/// A MultiTap tap's row as the FX block shows it, the label of its switch; and its time's and its level's.
 pub(crate) const MSG_TAP_SHOWN_LABEL: &str = "Tap {tap}";
+pub(crate) const MSG_TAP_TIME_SHOWN: &str = "Tap {tap} time";
+pub(crate) const MSG_TAP_LEVEL_SHOWN: &str = "Tap {tap} level";
 /// The short labels the tab shows beside each setting.
 pub(crate) const MSG_EFFECT_MODE_SHOWN: &str = "Mode";
 pub(crate) const MSG_EFFECT_SYNC_SHOWN: &str = "Sync";

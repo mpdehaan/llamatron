@@ -22,7 +22,7 @@ use llamatron_core::editing::setting::SettingId;
 use llamatron_core::editing::value_error::ValueError;
 use llamatron_math::mersenne_twister::MersenneTwister;
 use llamatron_strings::text::fill;
-use llamatron_strings::{named, synths};
+use llamatron_strings::{named, synths, TemplateValue};
 use llamatron_synthesis::constants::spec::{EFFECTS, KIT_VOICES, LFOS, OSCILLATORS};
 use llamatron_synthesis::mixers::MixerPlace;
 use llamatron_synthesis::synth::oscillators::kit::{Kit, KitVoiceSettings};
@@ -148,9 +148,14 @@ impl VoicePlace {
             VoicePlace::Item { number, .. } | VoicePlace::KitVoice { number } => number,
         };
         let mut fills = vec![(fill::NUMBER, number.into())];
-        fills.extend(line.map(|line| (fill::TAP, line.place.into())));
+        fills.extend(line_fill(line));
         named(label, &fills)
     }
+}
+
+/// What a label of a row in a line of cells is filled with: the line's place, such as a tap's number.
+fn line_fill(line: Option<CellLine>) -> Option<(&'static str, TemplateValue)> {
+    line.map(|line| (fill::TAP, line.place.into()))
 }
 
 /// Whose sound a voice part is of: an instrument, by its key, or one of the current song's mixers.
@@ -546,13 +551,17 @@ impl SettingRows for VoicePartRef {
     }
 
     /// A field is labeled by its part, or by its item's number where it is one of several, and its column shows its
-    /// short label.
+    /// short label, filled with its line's place where it is in a line of cells.
     fn labels(&self, facts: &ResolvedRow) -> FieldLabels {
         let full = match facts.number {
             Some(number) => named(facts.label, &[(fill::NUMBER, number.into())]),
             None => self.place.label_in(facts.label, facts.line),
         };
-        let shown = facts.short_label.unwrap_or(facts.label).to_string();
+        let shown = facts.short_label.unwrap_or(facts.label);
+        let shown = match line_fill(facts.line) {
+            Some(place) => named(shown, &[place]),
+            None => shown.to_string(),
+        };
         FieldLabels { full, shown }
     }
 

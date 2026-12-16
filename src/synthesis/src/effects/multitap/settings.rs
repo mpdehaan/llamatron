@@ -164,16 +164,12 @@ impl HasLayout for MultiTapEffect {
 
     fn layout() -> ObjectLayout<MultiTapEffect> {
         let analog = MultiTapEffect::is_analog;
-        let mut entries = vec![
+        let taps = TAPS.iter().enumerate().flat_map(|(place, tap)| tap.entries(place)).collect();
+        let entries = vec![
             ObjectSetting::through(&MODE, MultiTapEffect::set_mode),
             ObjectSetting::of(&SYNC),
             // The analog device's one clock always glides, so it has no choice of how a time changes.
             ObjectSetting::of(&TIME_CHANGE).when(MultiTapEffect::is_digital),
-        ];
-        for (place, tap) in TAPS.iter().enumerate() {
-            entries.extend(tap.entries(place));
-        }
-        entries.extend([
             ObjectSetting::of(&FEEDBACK_FROM),
             ObjectSetting::of(&FEEDBACK),
             ObjectSetting::of(&TONE),
@@ -184,8 +180,8 @@ impl HasLayout for MultiTapEffect {
             ObjectSetting::of(&WOW).when(analog),
             ObjectSetting::of(&FLUTTER).when(analog),
             ObjectSetting::of(&MIX),
-        ]);
-        ObjectLayout::column(tabs::FX, entries)
+        ];
+        ObjectLayout::columns(tabs::FX, vec![(None, entries), (None, taps)])
     }
 
     fn heading() -> Vec<(&'static str, Data)> {

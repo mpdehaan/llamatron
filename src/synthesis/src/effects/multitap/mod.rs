@@ -88,15 +88,20 @@ const fn tap(
                 speeds::division_of,
             ),
         )
-        .defaulting_to(division_start),
+        .defaulting_to(division_start)
+        .short(text::MSG_TAP_TIME_SHOWN),
         ms: declared::milliseconds(
             ms,
             text::MSG_EFFECT_TAP_TIME_LABEL,
             (SHORTEST_TAP_MS, MAX_TAP_MS),
         )
-        .defaulting_to(ms_start),
-        level: declared::percent(level, text::MSG_EFFECT_TAP_LEVEL_LABEL, level_start),
-        on: Setting::new(on, text::MSG_EFFECT_TAP_ON_LABEL, FlagKind).defaulting_to(TAP_STARTS_ON),
+        .defaulting_to(ms_start)
+        .short(text::MSG_TAP_TIME_SHOWN),
+        level: declared::percent(level, text::MSG_EFFECT_TAP_LEVEL_LABEL, level_start)
+            .short(text::MSG_TAP_LEVEL_SHOWN),
+        on: Setting::new(on, text::MSG_EFFECT_TAP_ON_LABEL, FlagKind)
+            .defaulting_to(TAP_STARTS_ON)
+            .short(text::MSG_TAP_SHOWN_LABEL),
     }
 }
 

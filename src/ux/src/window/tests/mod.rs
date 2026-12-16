@@ -6,6 +6,7 @@ pub(super) mod fluidsynth_full;
 mod instrument_side;
 mod page_walk;
 mod pages;
+mod placeholders;
 mod set_page;
 
 use llamatron_core::editing::described::HasSettings as _;

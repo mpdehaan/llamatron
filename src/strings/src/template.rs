@@ -13,7 +13,7 @@ use crate::characters::FIRST_PRINTABLE;
 use crate::utils::pairs::lookup;
 
 /// The brace that opens a template's field, doubled where it stands for itself.
-const FIELD_OPENING: char = '{';
+pub const FIELD_OPENING: char = '{';
 /// The brace that closes a template's field, doubled where it stands for itself.
 const FIELD_CLOSING: char = '}';
 /// The colon between a field's name and its format.
