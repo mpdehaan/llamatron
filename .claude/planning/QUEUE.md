@@ -651,4 +651,5 @@ When a question waits on the user, do synth work that needs no mockup.
 - FluidSynth tracks (the user): adding a melodic FluidSynth track beyond the 15 that have channels
   (MOST_FLUIDSYNTH_TRACKS) is refused with a dialog saying why, wherever a track is added or its sound engine changed.
 - Manipulate (the user): Munge is renamed Manipulate wherever a person sees it: the action's title and legend word,
-  its dialogs, the keys list, the documents and the glossary.
+  its dialogs, the keys list, the documents and the glossary. 1886 A: the code's names follow (Munge, munge_groups,
+  the munges table and every other), one word everywhere. 1887 A: the key stays M.
