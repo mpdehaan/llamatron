@@ -71,7 +71,7 @@ impl PatternPage<'_> {
     /// The number in the lane under a kit's cursor asked in a box holding it, titled as the lane; none off a hit.
     pub fn lane_prompt(&self) -> Option<Prompt> {
         let hit = self.hit()?;
-        let lane = self.view.kit.lane();
+        let lane = self.view.kit().stepped_lane();
         Some(text_prompt(lane.title(), lane.number(hit).to_string()))
     }
 }

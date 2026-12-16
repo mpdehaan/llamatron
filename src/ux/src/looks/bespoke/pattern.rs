@@ -7,7 +7,7 @@
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::Document;
 use llamatron_drawing::geometry::Size;
-use llamatron_drawing::pattern::{KitCursorRow, PatternCursor, PatternDrawing, PatternScroll};
+use llamatron_drawing::pattern::{PatternDrawing, PatternScroll};
 use llamatron_drawing::text::Text;
 use llamatron_model::addresses::PatternRef;
 use llamatron_model::constants::tabs;
@@ -18,7 +18,6 @@ use llamatron_model::pages::sidebar_modes::SidebarMode;
 use llamatron_session::navigation::focus::FieldId;
 use llamatron_session::navigation::page_address::PageAddress;
 use llamatron_session::navigation::trail::PageVisit;
-use llamatron_session::pattern_page::kit::KitFocus;
 use llamatron_session::pattern_page::{MelodicView, PatternPage, PatternShown, PatternView};
 use llamatron_strings::text::window::ActionTitle;
 
@@ -104,14 +103,8 @@ fn drawing_of<'a>(
     view: &'a PatternView,
     scroll: PatternScroll,
 ) -> PatternDrawing<'a> {
-    let kit = view.kit();
-    let kit = match kit.part() {
-        KitFocus::Voices => KitCursorRow::Voice(kit.voice()),
-        KitFocus::Lanes => KitCursorRow::Lane { voice: kit.voice(), lane: kit.lane() },
-    };
-    let (step, row, pitch, open) = (view.step(), view.row(), view.pitch(), view.open_sections());
-    let cursor = PatternCursor { step, row, pitch, kit, open };
-    PatternDrawing { scope: document.scope(), name, cursor, scroll }
+    let (cursor, open) = (view.cursor(), view.open_sections());
+    PatternDrawing { scope: document.scope(), name, cursor, open, scroll }
 }
 
 /// The piano roll laid out in the room the glass has from how far it was scrolled, as the page draws it, its cursor's
@@ -125,8 +118,7 @@ pub(crate) fn lay_out_roll(
     let shown = shown_pattern(document, visit).filter(|shown| shown.tab == tabs::ROLL)?;
     let laid = shown.drawing(document, scroll).roll_laid_out(drawing_room(room));
     let mut view = shown.view.clone();
-    view.go_to_step(laid.cursor.step);
-    view.go_to_pitch(laid.cursor.pitch);
+    view.go_to(laid.cursor);
     visit.pattern = view;
     Some(laid.scroll)
 }

@@ -12,8 +12,8 @@ use llamatron_model::pages::row_sections::RowSection;
 
 /// What the cursor is on: Arrange's corner, a track's header, a scene's header, a clip's cell (each by the ids of its
 /// track and scene), the `+` that adds a track (of the drum tracks' kind or the others') or the `+` that adds a scene;
-/// a tab or a side by its name; a section of a pattern's rows view; a field; a list's row by its name; a drawing with a
-/// cursor of its own, such as a pattern's steps, whose own cursor says where in it.
+/// a tab or a side by its name; a section of a pattern's rows view; a field; a list's row by its name; a cell of a
+/// pattern's grid, which grid the tab shown says and which cell the page's own cursor (2442).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Focus {
     Corner,
@@ -26,7 +26,7 @@ pub enum Focus {
     Section(RowSection),
     Field(FieldId),
     Row(String),
-    Drawing,
+    GridCell,
 }
 
 /// A field by what it shows and changes: a setting of the rows at an address; one name's switch of a row of names; the

@@ -99,7 +99,7 @@ fn whole_at(window: &UiWindow, name: &str, row: &str, step: usize) -> Option<i64
 #[test]
 fn down_from_the_grid_tab_puts_the_cursor_in_the_steps_and_up_from_their_top_takes_it_back() {
     let (mut window, _) = on_grid();
-    assert_eq!(window.session.navigation.trail().top().cursor, Some(Focus::Drawing));
+    assert_eq!(window.session.navigation.trail().top().cursor, Some(Focus::GridCell));
     let page = window.live_page().expect("the pattern's page");
     let grid = page.grid.as_ref().expect("the steps' drawing");
     assert!(grid.marked(UiGridMark::Cursor).next().is_some(), "the drawing's cursor is drawn");

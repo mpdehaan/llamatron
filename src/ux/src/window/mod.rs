@@ -1046,7 +1046,7 @@ impl UiWindow {
             (UiPageDescription::Details(details), Some(Focus::Field(name))) => {
                 details.field(&name).is_some_and(|field| field.control.is_typed_into())
             }
-            (_, Some(Focus::Drawing)) => true,
+            (_, Some(Focus::GridCell)) => true,
             _ => false,
         }
     }

@@ -148,7 +148,7 @@ fn a_click_on_an_empty_cell_puts_a_note_as_space_does_and_plays_it() {
     click(&mut window, cell);
     assert_eq!(set(&window), set(&by_key), "the click puts the note Space puts");
     assert_eq!(window.session.document.undo_step_count(), steps + 1, "one undo step");
-    assert_eq!(window.session.navigation.trail().top().cursor, Some(Focus::Drawing));
+    assert_eq!(window.session.navigation.trail().top().cursor, Some(Focus::GridCell));
     assert_eq!(
         window.session.navigation.trail().top().pattern.step(),
         spot.step,

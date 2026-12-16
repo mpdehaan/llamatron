@@ -11,6 +11,7 @@ pub mod matrix_table;
 pub mod page;
 pub mod page_object;
 pub mod page_tab;
+pub mod pattern_cursor;
 pub mod pattern_header;
 pub mod pattern_rows;
 pub mod row_sections;

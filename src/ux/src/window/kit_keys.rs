@@ -15,10 +15,10 @@ use llamatron_model::objects::pattern::hit_edits::{
     CLEAR_CHANCE, ERASE_HIT, FLIP_ACCENT, LOWER_HIT, PUT_OR_TAKE_HIT, RAISE_HIT, TYPE_HIT_NUMBER,
 };
 use llamatron_model::objects::pattern::kit_lanes::KitLane;
+use llamatron_model::pages::pattern_cursor::KitCursorRow;
 use llamatron_playback::realtime::preview::PatternToHear;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::page_address::PageAddress;
-use llamatron_session::pattern_page::kit::KitFocus;
 use llamatron_session::pattern_page::questions::PageQuestion;
 
 use crate::looks::bespoke::pattern::UiShownPattern;
@@ -32,16 +32,16 @@ enum UiKitKey {
     AskNumber,
 }
 
-/// What a key does on a kit's grid, by the part the cursor is in and its lane there; none for a key it takes no act from.
-fn kit_key_of(part: KitFocus, lane: KitLane, key: Key) -> Option<UiKitKey> {
-    Some(match (part, lane, key) {
-        (_, _, Key::Character('[')) => UiKitKey::Step(&LOWER_HIT),
-        (_, _, Key::Character(']')) => UiKitKey::Step(&RAISE_HIT),
-        (KitFocus::Voices, _, Key::Space | Key::Enter) => UiKitKey::Edit(&PUT_OR_TAKE_HIT),
-        (KitFocus::Voices, _, Key::Backspace) => UiKitKey::Edit(&ERASE_HIT),
-        (KitFocus::Lanes, KitLane::Accent, Key::Space | Key::Enter) => UiKitKey::Edit(&FLIP_ACCENT),
-        (KitFocus::Lanes, KitLane::Chance, Key::Backspace) => UiKitKey::Edit(&CLEAR_CHANCE),
-        (KitFocus::Lanes, KitLane::Velocity | KitLane::Chance, Key::Enter) => UiKitKey::AskNumber,
+/// What a key does on a kit's grid, by the row the cursor is on; none for a key it takes no act from.
+fn kit_key_of(row: KitCursorRow, key: Key) -> Option<UiKitKey> {
+    Some(match (row.lane(), key) {
+        (_, Key::Character('[')) => UiKitKey::Step(&LOWER_HIT),
+        (_, Key::Character(']')) => UiKitKey::Step(&RAISE_HIT),
+        (None, Key::Space | Key::Enter) => UiKitKey::Edit(&PUT_OR_TAKE_HIT),
+        (None, Key::Backspace) => UiKitKey::Edit(&ERASE_HIT),
+        (Some(KitLane::Accent), Key::Space | Key::Enter) => UiKitKey::Edit(&FLIP_ACCENT),
+        (Some(KitLane::Chance), Key::Backspace) => UiKitKey::Edit(&CLEAR_CHANCE),
+        (Some(KitLane::Velocity | KitLane::Chance), Key::Enter) => UiKitKey::AskNumber,
         _ => return None,
     })
 }
@@ -50,8 +50,7 @@ impl UiWindow {
     /// A key on a kit's grid, its edit the model's operation on the hit under the cursor, one undo step; false for a
     /// key the grid takes nothing from.
     pub(crate) fn press_on_kit(&mut self, shown: &UiShownPattern, key: Key) -> bool {
-        let kit = shown.view.kit();
-        let Some(kit_key) = kit_key_of(kit.part(), kit.lane(), key) else { return false };
+        let Some(kit_key) = kit_key_of(shown.view.kit(), key) else { return false };
         let target = Target::Hit(shown.page(&self.session.document).kit_place());
         match kit_key {
             UiKitKey::Edit(operation) => {
@@ -70,13 +69,7 @@ impl UiWindow {
     fn keep_stepped_velocity(&mut self) {
         let Some(shown) = self.shown_pattern() else { return };
         if let Some(hit) = shown.page(&self.session.document).hit() {
-            self.session
-                .navigation
-                .trail_mut()
-                .top_mut()
-                .pattern
-                .kit_mut()
-                .keep_velocity(hit.velocity);
+            self.session.navigation.trail_mut().top_mut().pattern.keep_velocity(hit.velocity);
         }
     }
 
@@ -100,7 +93,7 @@ impl UiWindow {
         let Some(shown) = self.shown_pattern() else { return };
         let page = shown.page(&self.session.document);
         let sound = page.kit_row().sound;
-        let velocity = page.hit().map_or(shown.view.kit().velocity(), |hit| hit.velocity);
+        let velocity = page.hit().map_or(shown.view.velocity(), |hit| hit.velocity);
         let listened = PatternToHear { pattern: shown.name.clone(), opened_track: None };
         let session = &mut self.session;
         let heard = session.playback.hear_voice(&session.document, &listened, (sound, velocity));

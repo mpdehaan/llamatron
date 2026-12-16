@@ -27,7 +27,7 @@ impl PatternPage<'_> {
         let step = self.cursor_step();
         let roll = Roll::of(self.document.scope(), self.name);
         let rows = roll.rows();
-        let pitch = roll.cursor_pitch(self.view.pitch, &rows);
+        let pitch = roll.cursor_pitch(self.view.pitch(), &rows);
         let covering = roll.covering.get(&step).copied();
         let note_under_cursor = covering.filter(|start| roll.pitch_of(*start) == Some(pitch));
         NotePlace {

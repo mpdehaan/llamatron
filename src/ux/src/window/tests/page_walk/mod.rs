@@ -507,7 +507,7 @@ fn seen(walk: &UiPageWalk, change: &UiChange) -> String {
 fn double_click_problems(walk: &mut UiPageWalk, visit: &PageVisit) {
     let places: Vec<Focus> =
         walk.window.describe_page().places().into_iter().map(|(_, place)| place).collect();
-    let is_walked = |place: &Focus| !matches!(place, Focus::Tab(_) | Focus::Drawing);
+    let is_walked = |place: &Focus| !matches!(place, Focus::Tab(_) | Focus::GridCell);
     let places = places.into_iter().filter(is_walked);
     for place in places {
         let change = walk.begin(format!("ENTER on {place:?}"));

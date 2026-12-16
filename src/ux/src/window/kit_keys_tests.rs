@@ -13,7 +13,6 @@ use llamatron_model::objects::pattern::kit_hits::KitHit;
 use llamatron_model::objects::pattern::kit_lanes::{KitLane, LANES};
 use llamatron_model::objects::track_type::TrackType;
 use llamatron_session::input::key::Key;
-use llamatron_session::pattern_page::kit::KitFocus;
 
 use super::pattern_edits_tests::{operated, press, set};
 use super::tests::choose;
@@ -62,7 +61,7 @@ pub(super) fn on_kit() -> UiWindow {
 #[test]
 fn each_key_of_a_kits_voices_makes_the_models_edit_as_one_undo_step() {
     let mut window = on_kit();
-    assert_eq!(window.session.navigation.trail().top().cursor, Some(Focus::Drawing));
+    assert_eq!(window.session.navigation.trail().top().cursor, Some(Focus::GridCell));
     for (key, operation) in KIT_KEYS {
         let before = set(&window);
         let document = &window.session.document;
@@ -96,20 +95,19 @@ fn h_plays_the_voice_and_i_opens_the_instrument_on_its_instrument_side() {
 fn down_from_the_bottom_voice_reaches_the_lanes_and_up_comes_back() {
     let mut window = on_kit();
     press(&mut window, &[SPACE_KEY]);
-    let part = |window: &UiWindow| window.session.navigation.trail().top().pattern.kit().part();
+    let lane = |window: &UiWindow| window.session.navigation.trail().top().pattern.kit().lane();
     for _ in 0..MOST_VOICES {
-        if part(&window) == KitFocus::Lanes {
+        if lane(&window).is_some() {
             break;
         }
         press(&mut window, &[DOWN_KEY]);
     }
-    assert_eq!(part(&window), KitFocus::Lanes, "Down reaches the lanes");
-    assert_eq!(window.session.navigation.trail().top().pattern.kit().lane(), LANES[0]);
+    assert_eq!(lane(&window), Some(LANES[0]), "Down reaches the first lane");
     let before = set(&window);
     press(&mut window, &[Key::Character(']')]);
     assert_ne!(set(&window), before, "] on the lane steps the hit's number");
     press(&mut window, &[UP_KEY]);
-    assert_eq!(part(&window), KitFocus::Voices, "Up from the first lane is back on the voices");
+    assert_eq!(lane(&window), None, "Up from the first lane is back on the voices");
 }
 
 /// The hit under the kit's cursor.
@@ -124,7 +122,7 @@ fn hit(window: &UiWindow) -> Option<KitHit> {
 fn enter_on_the_velocity_lane_asks_the_number_in_a_box_and_writes_it() {
     let mut window = on_kit();
     press(&mut window, &[SPACE_KEY]);
-    while window.session.navigation.trail().top().pattern.kit().part() != KitFocus::Lanes {
+    while window.session.navigation.trail().top().pattern.kit().lane().is_none() {
         press(&mut window, &[DOWN_KEY]);
     }
     let held = hit(&window).expect("a hit").velocity;

@@ -17,23 +17,22 @@ use llamatron_document::Document;
 use llamatron_model::file::constants::file_format::PatternRowWords;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_model::objects::track_type::{TrackType, TRACK_TYPE};
+use llamatron_model::pages::pattern_cursor::{KitCursorRow, PatternCursor};
 use llamatron_model::pages::pattern_rows::{PatternRows, RowName};
 use llamatron_model::pages::row_sections::RowSection;
 
-use self::kit::KitCursor;
+/// The velocity of the first hit that a person puts in a kit's grid.
+const STARTING_VELOCITY: i64 = 100;
 
 /// The sections of the steps open as the program starts.
 const OPEN_AT_START: [RowSection; 2] = [RowSection::Basics, RowSection::Timing];
 
-/// What a pattern's page holds while it is open: the step under the cursor, the steps' row by its place among the rows
-/// reachable, the piano roll's pitch (none until the page first places it, on the pattern's first note), a kit's grid's
-/// cursor, the sections of the steps that are open, and which of its views a melodic pattern shows.
+/// What a pattern's page holds while it is open: its cursor, the velocity the next hit a person puts in a kit's grid
+/// starts at, the sections of the steps that are open, and which of its views a melodic pattern shows.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PatternView {
-    step: usize,
-    row: usize,
-    pitch: Option<i64>,
-    kit: KitCursor,
+    cursor: PatternCursor,
+    velocity: i64,
     open: BTreeSet<RowSection>,
     melodic: MelodicView,
 }
@@ -56,10 +55,8 @@ pub enum PatternShown {
 impl Default for PatternView {
     fn default() -> PatternView {
         PatternView {
-            step: 0,
-            row: 0,
-            pitch: None,
-            kit: KitCursor::default(),
+            cursor: PatternCursor::default(),
+            velocity: STARTING_VELOCITY,
             open: BTreeSet::from(OPEN_AT_START),
             melodic: MelodicView::PianoRoll,
         }
@@ -67,19 +64,49 @@ impl Default for PatternView {
 }
 
 impl PatternView {
+    /// Where the page has its cursor.
+    pub fn cursor(&self) -> PatternCursor {
+        self.cursor
+    }
+
     /// The step under the cursor, counted from 0.
     pub fn step(&self) -> usize {
-        self.step
+        self.cursor.step
     }
 
     /// The steps' row under the cursor, by its place among the rows reachable.
     pub fn row(&self) -> usize {
-        self.row
+        self.cursor.row
     }
 
     /// The piano roll's pitch under the cursor; none for the pattern's first note.
     pub fn pitch(&self) -> Option<i64> {
-        self.pitch
+        self.cursor.pitch
+    }
+
+    /// The row of a kit's grid under the cursor.
+    pub fn kit(&self) -> KitCursorRow {
+        self.cursor.kit
+    }
+
+    /// The velocity a hit a person puts in starts at: the last one stepped to.
+    pub fn velocity(&self) -> i64 {
+        self.velocity
+    }
+
+    /// Put the cursor on a place of the page.
+    pub fn go_to(&mut self, cursor: PatternCursor) {
+        self.cursor = cursor;
+    }
+
+    /// Put a kit's cursor on a row of its grid.
+    pub fn go_to_kit_row(&mut self, kit: KitCursorRow) {
+        self.cursor.kit = kit;
+    }
+
+    /// Keep a velocity stepped to for the next hit put in.
+    pub fn keep_velocity(&mut self, velocity: i64) {
+        self.velocity = velocity;
     }
 
     /// The sections of the steps open.
@@ -89,22 +116,22 @@ impl PatternView {
 
     /// Put the cursor on a step.
     pub fn go_to_step(&mut self, step: usize) {
-        self.step = step;
+        self.cursor.step = step;
     }
 
     /// Put the steps' cursor on a row.
     pub fn go_to_row(&mut self, row: usize) {
-        self.row = row;
+        self.cursor.row = row;
     }
 
     /// Put the steps' cursor on their first row.
     pub fn go_to_top(&mut self) {
-        self.row = 0;
+        self.cursor.row = 0;
     }
 
     /// Put the piano roll's cursor on a pitch; none puts it on the pattern's first note again.
     pub fn go_to_pitch(&mut self, pitch: Option<i64>) {
-        self.pitch = pitch;
+        self.cursor.pitch = pitch;
     }
 
     /// Open a section of the steps, or close it where it is open.
@@ -112,16 +139,6 @@ impl PatternView {
         if !self.open.remove(&section) {
             self.open.insert(section);
         }
-    }
-
-    /// A kit's grid's cursor.
-    pub fn kit(&self) -> &KitCursor {
-        &self.kit
-    }
-
-    /// A kit's grid's cursor, to move.
-    pub fn kit_mut(&mut self) -> &mut KitCursor {
-        &mut self.kit
     }
 
     /// The view a pattern's page shows.
@@ -169,7 +186,7 @@ impl<'a> PatternPage<'a> {
 
     /// The cursor's step, held to the pattern's last.
     pub fn cursor_step(&self) -> usize {
-        self.view.step.min(self.step_count().saturating_sub(1))
+        self.view.step().min(self.step_count().saturating_sub(1))
     }
 
     pub fn shown(&self) -> PatternShown {
@@ -190,7 +207,7 @@ impl<'a> PatternPage<'a> {
     /// letters take the key.
     pub fn can_remove_step(&self) -> bool {
         let rows = self.rows();
-        let (_, cursor) = rows.reachable_row(self.view.row);
+        let (_, cursor) = rows.reachable_row(self.view.row());
         let takes_letters = rows.is_drum() && cursor == RowName::Row(PatternRowWords::DEGREE);
         self.step_count() > 1 && !takes_letters
     }

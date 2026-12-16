@@ -70,7 +70,7 @@ pub(super) fn on_roll() -> UiWindow {
 #[test]
 fn each_key_of_the_piano_roll_makes_the_models_edit_as_one_undo_step() {
     let mut window = on_roll();
-    assert_eq!(window.session.navigation.trail().top().cursor, Some(Focus::Drawing));
+    assert_eq!(window.session.navigation.trail().top().cursor, Some(Focus::GridCell));
     for (key, operation) in ROLL_KEYS {
         if key == SPLIT_KEY {
             press(&mut window, &[RIGHT_KEY]);
@@ -178,9 +178,9 @@ fn the_roll_chosen_puts_the_cursor_on_the_patterns_first_note() {
     let roll = Focus::Tab(tabs::ROLL);
     let target = UiTargetTable::of(window.describe_page().places()).target(&roll);
     click_on(&mut window, target.expect("the Roll's tab"), UiClickCount::Single);
-    assert_eq!(window.session.navigation.trail().top().cursor, Some(Focus::Drawing));
+    assert_eq!(window.session.navigation.trail().top().cursor, Some(Focus::GridCell));
     let page = window.describe_page();
-    assert_eq!(page.cursor_place(), Some(Focus::Drawing), "the page's cursor is the roll");
+    assert_eq!(page.cursor_place(), Some(Focus::GridCell), "the page's cursor is the roll");
     let before = set(&window);
     press(&mut window, &[SPACE_KEY]);
     let pattern = window.session.document.setlist().pattern(&name).map(note_steps);

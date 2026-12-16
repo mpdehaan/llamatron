@@ -13,8 +13,8 @@ pub mod steps;
 use std::collections::BTreeSet;
 
 use llamatron_model::addresses::scope::ReadScope;
-use llamatron_model::objects::pattern::kit_lanes::KitLane;
 use llamatron_model::objects::pattern::roll::Roll;
+use llamatron_model::pages::pattern_cursor::PatternCursor;
 use llamatron_model::pages::pattern_rows::PatternRows;
 use llamatron_model::pages::row_sections::RowSection;
 
@@ -22,36 +22,6 @@ use crate::pattern::scroll::steps_window;
 use crate::pattern::steps::StepsGrid;
 use crate::text::cell_width;
 use crate::LABEL_GAP;
-
-/// The row of a kit's grid the cursor is on: a voice, counted from the bottom of the grid, or a lane under the voice
-/// it shows the hits of. A type of the drawing's own, since the drawing sits below the session, whose cursor keeps the
-/// lane and the part the cursor is in apart.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum KitCursorRow {
-    Voice(usize),
-    Lane { voice: usize, lane: KitLane },
-}
-
-impl KitCursorRow {
-    /// The voice under the cursor, or whose hits the lanes show.
-    pub fn voice(self) -> usize {
-        match self {
-            KitCursorRow::Voice(voice) | KitCursorRow::Lane { voice, .. } => voice,
-        }
-    }
-}
-
-/// Where a pattern's page has its cursor, as the drawing reads it: the step, the steps' row by its place among the rows
-/// reachable, the roll's pitch (none for the pattern's first note), the kit's row, and the steps' sections open. A type
-/// of the drawing's own, since the drawing sits below the session and cannot name the session's view.
-#[derive(Clone, Copy)]
-pub struct PatternCursor<'a> {
-    pub step: usize,
-    pub row: usize,
-    pub pitch: Option<i64>,
-    pub kit: KitCursorRow,
-    pub open: &'a BTreeSet<RowSection>,
-}
 
 /// How far a pattern's drawing is scrolled: the first step on screen, which the roll and the steps share, the roll's
 /// highest pitch on screen (none until the roll first places it), and a kit's first line of voices on screen.
@@ -62,13 +32,14 @@ pub struct PatternScroll {
     pub first_line: usize,
 }
 
-/// A pattern of the set by name, read on the song of a scope, with its page's cursor and scroll: what each of its views
-/// draws.
+/// A pattern of the set by name, read on the song of a scope, with its page's cursor, the steps' sections open and how
+/// far it is scrolled: what each of its views draws.
 #[derive(Clone, Copy)]
 pub struct PatternDrawing<'a> {
     pub scope: ReadScope<'a>,
     pub name: &'a str,
-    pub cursor: PatternCursor<'a>,
+    pub cursor: PatternCursor,
+    pub open: &'a BTreeSet<RowSection>,
     pub scroll: PatternScroll,
 }
 
@@ -79,7 +50,7 @@ impl<'a> PatternDrawing<'a> {
         reason = "a front end closes a pattern's page when its pattern is gone, and follows its renames"
     )]
     pub fn rows(&self) -> PatternRows<'a> {
-        PatternRows::new(self.scope, (self.name, None), self.cursor.open)
+        PatternRows::new(self.scope, (self.name, None), self.open)
             .expect("the page's pattern is in the set")
     }
 

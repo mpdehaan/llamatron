@@ -15,15 +15,13 @@ use llamatron_drawing::pattern::PatternScroll;
 use llamatron_model::commands::availability::CommandScope;
 use llamatron_model::commands::operation::{Operation, Request, Target};
 use llamatron_model::constants::tabs;
-use llamatron_model::objects::pattern::notes::note_steps;
 use llamatron_model::objects::pattern::step_rows::{StepWrite, WRITE_STEP};
 use llamatron_model::objects::pattern::whole_pattern::WholePattern;
 use llamatron_model::pages::pattern_rows::RowName;
-use llamatron_model::pages::row_sections::RowSection;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
 use llamatron_session::navigation::gesture::TypedDigits;
-use llamatron_session::pattern_page::moves::PatternMove;
+use llamatron_session::navigation::grid::GridMove;
 use llamatron_session::pattern_page::questions::{PageQuestion, StepRowPlace};
 use llamatron_session::pattern_page::rows::edits::{
     RowAct, RowCell, RowEdit, RowInput, RowKeys, RowKind, RowQuestion,
@@ -33,24 +31,22 @@ use llamatron_session::pattern_page::{PatternPage, PatternShown};
 use crate::actions::{shown_keys, title};
 use crate::description::details::{UiLegendKey, UiPageSection};
 use crate::description::page::UiPageDescription;
-use crate::looks::bespoke::pattern::{
-    drawing_room, lay_out_roll, shown_pattern, view_on, UiShownPattern,
-};
+use crate::looks::bespoke::pattern::{drawing_room, lay_out_roll, shown_pattern, UiShownPattern};
 use crate::window::constants::NOTE_LETTERS;
 use crate::window::input::UiPointerPress;
 use crate::window::UiWindow;
 
-/// The move a key makes of a pattern's cursor.
-fn move_of(key: Key) -> Option<PatternMove> {
+/// The move a key makes of a grid's cursor.
+fn move_of(key: Key) -> Option<GridMove> {
     Some(match key {
-        Key::Up => PatternMove::Up,
-        Key::Down => PatternMove::Down,
-        Key::Left => PatternMove::Left,
-        Key::Right => PatternMove::Right,
-        Key::Home => PatternMove::FirstStep,
-        Key::End => PatternMove::LastStep,
-        Key::PageUp => PatternMove::SectionBefore,
-        Key::PageDown => PatternMove::SectionAfter,
+        Key::Up => GridMove::Up,
+        Key::Down => GridMove::Down,
+        Key::Left => GridMove::Left,
+        Key::Right => GridMove::Right,
+        Key::Home => GridMove::FirstStep,
+        Key::End => GridMove::LastStep,
+        Key::PageUp => GridMove::SectionBefore,
+        Key::PageDown => GridMove::SectionAfter,
         _ => return None,
     })
 }
@@ -75,17 +71,6 @@ fn act_of(kind: RowKind, is_drum: bool, key: Key) -> Option<RowAct> {
         (RowKind::Gate | RowKind::Number, Key::Enter) => RowAct::Ask,
         _ => return None,
     })
-}
-
-/// Where the window's cursor stands for a pattern's drawing: on the steps' section heading its own cursor is on, else
-/// in the drawing.
-fn drawing_place(page: &PatternPage<'_>) -> Focus {
-    match page.rows().reachable_row(page.view.row()) {
-        (_, RowName::Section(word)) if page.shown() == PatternShown::Steps => {
-            RowSection::named(word).map_or(Focus::Drawing, Focus::Section)
-        }
-        _ => Focus::Drawing,
-    }
 }
 
 impl UiWindow {
@@ -123,13 +108,11 @@ impl UiWindow {
             return;
         };
         let page = shown.page(document);
-        let first_note = note_steps(page.pattern()).first().copied();
-        let step = first_note.filter(|_| shown.tab == tabs::ROLL).unwrap_or_default();
+        let view = page.landed();
+        let place = PatternPage { view: &view, ..page }.focus();
         let visit = self.session.navigation.trail_mut().top_mut();
-        visit.pattern.go_to_step(step);
-        visit.pattern.go_to_pitch(None);
-        let view = view_on(shown.tab, visit);
-        visit.cursor = Some(drawing_place(&PatternPage { view: &view, ..page }));
+        visit.pattern = view;
+        visit.cursor = Some(place);
     }
 
     /// What a key does on a pattern's drawing; false where the keys are not on one, or where the key does nothing there
@@ -143,11 +126,11 @@ impl UiWindow {
         }
         match self.session.navigation.trail().top().cursor.clone() {
             Some(Focus::Tab(name)) if key == Key::Down && name == shown.tab => {
-                let place = drawing_place(&shown.page(&self.session.document));
+                let place = shown.page(&self.session.document).focus();
                 self.session.navigation.trail_mut().top_mut().cursor = Some(place);
                 true
             }
-            Some(Focus::Drawing | Focus::Section(_)) => match move_of(key) {
+            Some(Focus::GridCell | Focus::Section(_)) => match move_of(key) {
                 Some(way) => self.move_on_pattern(&shown, way),
                 None if shown.tab == tabs::KIT => self.press_on_kit(&shown, key),
                 None if shown.tab == tabs::ROLL => self.press_on_roll(key),
@@ -159,22 +142,22 @@ impl UiWindow {
 
     /// Move the drawing's cursor; Up from its top puts the cursor on the tab shown, and Left from its first step goes on
     /// to the sidebar.
-    fn move_on_pattern(&mut self, shown: &UiShownPattern, way: PatternMove) -> bool {
+    fn move_on_pattern(&mut self, shown: &UiShownPattern, way: GridMove) -> bool {
         let page = shown.page(&self.session.document);
         let moved = page.moved(way);
-        let place = drawing_place(&PatternPage { view: &moved, ..page });
+        let place = moved.as_ref().map(|view| PatternPage { view, ..page }.focus());
         let visit = self.session.navigation.trail_mut().top_mut();
         visit.typed = None;
-        if moved == shown.view {
+        let (Some(moved), Some(place)) = (moved, place) else {
             return match way {
-                PatternMove::Up => {
+                GridMove::Up => {
                     visit.cursor = Some(Focus::Tab(shown.tab));
                     true
                 }
-                PatternMove::Left => false,
+                GridMove::Left => false,
                 _ => true,
             };
-        }
+        };
         visit.cursor = Some(place);
         visit.pattern = moved;
         true
@@ -195,7 +178,7 @@ impl UiWindow {
             return false;
         };
         let visit = self.session.navigation.trail().top();
-        let typed = visit.typed.as_ref().and_then(|typed| typed.text_on(&Focus::Drawing));
+        let typed = visit.typed.as_ref().and_then(|typed| typed.text_on(&Focus::GridCell));
         let typed = typed.unwrap_or_default().to_string();
         let place = RowCell { row, step: page.cursor_step() };
         let edit = RowKeys { rows }.edit(place, &RowInput { act, key, typed: &typed });
@@ -211,7 +194,7 @@ impl UiWindow {
         if edit.continues {
             self.session.document.continue_edit();
         }
-        let typed = edit.typed.clone().map(|text| TypedDigits::on(Focus::Drawing, text, gesture));
+        let typed = edit.typed.clone().map(|text| TypedDigits::on(Focus::GridCell, text, gesture));
         self.session.navigation.trail_mut().top_mut().typed = typed;
         if let Some(question) = edit.question {
             return self.ask_on_row(at, question);
@@ -306,8 +289,7 @@ impl UiWindow {
         let mut view = shown.view.clone();
         view.go_to_row(row);
         view.go_to_step(step);
-        let place =
-            drawing_place(&PatternPage { view: &view, ..shown.page(&self.session.document) });
+        let place = PatternPage { view: &view, ..shown.page(&self.session.document) }.focus();
         let visit = self.session.navigation.trail_mut().top_mut();
         visit.pattern = view;
         visit.cursor = Some(place);

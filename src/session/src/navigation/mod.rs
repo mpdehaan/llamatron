@@ -6,6 +6,7 @@
 
 pub mod focus;
 pub mod gesture;
+pub mod grid;
 pub mod page_address;
 pub mod sidebar;
 pub mod trail;

@@ -10,13 +10,14 @@ use llamatron_model::objects::pattern::kit_hits::KitHit;
 use llamatron_model::objects::pattern::kit_lanes::{KitLane, LANES};
 use llamatron_model::objects::pattern::kit_rows::{kit_rows, voice_line, KitRow};
 use llamatron_model::objects::pattern::Pattern;
+use llamatron_model::pages::pattern_cursor::KitCursorRow;
 use llamatron_model::pages::pattern_header::PatternHeaderCells;
 use llamatron_strings::marks;
 
 use crate::geometry::Size;
 use crate::map::{Map, PageImage};
 use crate::pattern::header::{kit_header, steps_shown_text, voices_shown_text};
-use crate::pattern::{KitCursorRow, PatternDrawing};
+use crate::pattern::PatternDrawing;
 use crate::pattern_grid::{
     LabelKind, PatternGridWidths, RowLines, RuledLine, RuledLineKind, StepSpan,
 };

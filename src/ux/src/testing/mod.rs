@@ -449,7 +449,7 @@ impl UiDescriptionReader {
             | Focus::Clip { .. }
             | Focus::AddTrack { .. }
             | Focus::AddScene
-            | Focus::Drawing => None,
+            | Focus::GridCell => None,
         };
         shown.unwrap_or_default().to_string()
     }

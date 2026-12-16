@@ -1,0 +1,138 @@
+// llamatron: a music program
+// Copyright (C) 2026  Michael DeHaan
+// SPDX-License-Identifier: GPL-3.0-or-later
+//! The cursor moved over a grid of cells, the same for every grid: along its steps and up and down its lines, stopping
+//! at every edge; what a grid's lines are, and the sections it jumps between, are each grid's own.
+
+/// A move of the cursor over a grid.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GridMove {
+    Up,
+    Down,
+    Left,
+    Right,
+    FirstStep,
+    LastStep,
+    SectionBefore,
+    SectionAfter,
+}
+
+impl GridMove {
+    /// How far the move goes along its line: back one, or on one.
+    fn by(self) -> isize {
+        match self {
+            GridMove::Up | GridMove::Left | GridMove::SectionBefore => -1,
+            _ => 1,
+        }
+    }
+}
+
+/// A place on a grid: its line from the top and its step from the left.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct GridPlace {
+    pub line: usize,
+    pub step: usize,
+}
+
+/// A grid of cells the cursor stands on one of, steps across and lines down.
+pub trait Grid {
+    /// What the grid's cursor is.
+    type Cursor;
+
+    fn step_count(&self) -> usize;
+
+    fn line_count(&self) -> usize;
+
+    /// The cursor's place, held to the grid.
+    fn place(&self) -> GridPlace;
+
+    /// The cursor put on a place of the grid.
+    fn cursor_at(&self, place: GridPlace) -> Self::Cursor;
+
+    /// The line of the section before or after the cursor's line, as far as a move goes; none on a grid without
+    /// sections, or past its first or last.
+    fn section_line(&self, _by: isize) -> Option<usize> {
+        None
+    }
+
+    /// The cursor moved; none where it stands at the grid's edge that way.
+    fn moved(&self, way: GridMove) -> Option<Self::Cursor> {
+        let place = self.place();
+        let line = match way {
+            GridMove::Up | GridMove::Down => stepped(place.line, self.line_count(), way.by())?,
+            GridMove::SectionBefore | GridMove::SectionAfter => self.section_line(way.by())?,
+            _ => place.line,
+        };
+        let step = match way {
+            GridMove::Left | GridMove::Right => stepped(place.step, self.step_count(), way.by())?,
+            GridMove::FirstStep => 0,
+            GridMove::LastStep => self.step_count().saturating_sub(1),
+            _ => place.step,
+        };
+        let moved = GridPlace { line, step };
+        (moved != place).then(|| self.cursor_at(moved))
+    }
+}
+
+/// A place a number of places on from another among a count; none past either end.
+fn stepped(place: usize, count: usize, by: isize) -> Option<usize> {
+    place.checked_add_signed(by).filter(|moved| *moved < count)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A grid of a size with its cursor on a place, its cursor its place.
+    struct Cells {
+        lines: usize,
+        steps: usize,
+        at: GridPlace,
+    }
+
+    impl Grid for Cells {
+        type Cursor = GridPlace;
+
+        fn step_count(&self) -> usize {
+            self.steps
+        }
+
+        fn line_count(&self) -> usize {
+            self.lines
+        }
+
+        fn place(&self) -> GridPlace {
+            self.at
+        }
+
+        fn cursor_at(&self, place: GridPlace) -> GridPlace {
+            place
+        }
+    }
+
+    #[test]
+    fn the_cursor_stops_at_every_edge_and_moves_within() {
+        let (lines, steps) = (3, 4);
+        let corner = Cells { lines, steps, at: GridPlace { line: 0, step: 0 } };
+        assert_eq!(corner.moved(GridMove::Up), None);
+        assert_eq!(corner.moved(GridMove::Left), None);
+        assert_eq!(corner.moved(GridMove::FirstStep), None);
+        assert_eq!(corner.moved(GridMove::Down), Some(GridPlace { line: 1, step: 0 }));
+        assert_eq!(corner.moved(GridMove::LastStep), Some(GridPlace { line: 0, step: steps - 1 }));
+        let last = GridPlace { line: lines - 1, step: steps - 1 };
+        let far = Cells { lines, steps, at: last };
+        assert_eq!(far.moved(GridMove::Down), None);
+        assert_eq!(far.moved(GridMove::Right), None);
+        let one_back = GridPlace { step: last.step - 1, ..last };
+        assert_eq!(far.moved(GridMove::Left), Some(one_back));
+    }
+
+    #[test]
+    fn a_grid_without_sections_does_not_jump_between_them() {
+        let (lines, steps) = (3, 4);
+        let middle = GridPlace { line: 1, step: 1 };
+        let grid = Cells { lines, steps, at: middle };
+        assert_eq!(grid.moved(GridMove::SectionBefore), None);
+        assert_eq!(grid.moved(GridMove::SectionAfter), None);
+    }
+}

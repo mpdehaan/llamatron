@@ -114,7 +114,7 @@ impl UiDetailsDescription {
         let is_only = self.sections.is_empty();
         let drawn =
             grids.filter(|grid| is_only || grid.marked(UiGridMark::Cursor).next().is_some());
-        places.extend(drawn.filter_map(|grid| Some((grid.target?, Focus::Drawing))));
+        places.extend(drawn.filter_map(|grid| Some((grid.target?, Focus::GridCell))));
         places
     }
 

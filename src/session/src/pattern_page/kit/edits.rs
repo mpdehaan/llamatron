@@ -17,13 +17,12 @@ impl PatternPage<'_> {
     /// The hit under the cursor as the model's hit edits take it: the voice's sound and the cursor's step, the lane `[`
     /// and `]` step there, and the velocity a hit put there starts at.
     pub fn kit_place(&self) -> KitPlace {
-        let kit = &self.view.kit;
         KitPlace {
             name: self.name.to_string(),
             sound: self.kit_row().sound,
             step: self.cursor_step(),
-            lane: kit.stepped_lane(),
-            velocity: kit.velocity(),
+            lane: self.view.kit().stepped_lane(),
+            velocity: self.view.velocity(),
         }
     }
 

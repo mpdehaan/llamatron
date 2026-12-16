@@ -10,7 +10,6 @@
 
 use llamatron_core::editing::tab_name::TabName;
 use llamatron_document::GestureStart;
-use llamatron_drawing::pattern::KitCursorRow;
 use llamatron_drawing::roll_grid::{RollGrip, RollSpot};
 use llamatron_model::commands::operation::Target;
 use llamatron_model::constants::tabs;
@@ -19,7 +18,6 @@ use llamatron_model::objects::pattern::notes::note_span;
 use llamatron_model::objects::pattern::Pattern;
 use llamatron_session::input::key::Key;
 use llamatron_session::navigation::focus::Focus;
-use llamatron_session::pattern_page::kit::KitFocus;
 use llamatron_session::pattern_page::roll_edits::RollDrag;
 
 use crate::description::page::UiPageDescription;
@@ -81,22 +79,11 @@ impl UiWindow {
         let scroll = laid.scroll;
         let mut view = shown.view.clone();
         view.go_to_step(step);
-        let kit = view.kit_mut();
-        match row {
-            KitCursorRow::Voice(voice) => {
-                kit.go_to_voice(voice);
-                kit.go_to_part(KitFocus::Voices);
-            }
-            KitCursorRow::Lane { voice, lane } => {
-                kit.go_to_voice(voice);
-                kit.go_to_lane(lane);
-                kit.go_to_part(KitFocus::Lanes);
-            }
-        }
+        view.go_to_kit_row(row);
         self.store_pattern_scroll(scroll);
         let visit = self.session.navigation.trail_mut().top_mut();
         visit.pattern = view.clone();
-        visit.cursor = Some(Focus::Drawing);
+        visit.cursor = Some(Focus::GridCell);
         visit.typed = None;
         self.press_on_kit(&UiShownPattern { view, ..shown }, Key::Space);
         true
@@ -121,7 +108,7 @@ impl UiWindow {
         let visit = self.session.navigation.trail_mut().top_mut();
         visit.pattern.go_to_step(spot.step);
         visit.pattern.go_to_pitch(Some(spot.pitch));
-        visit.cursor = Some(Focus::Drawing);
+        visit.cursor = Some(Focus::GridCell);
         visit.typed = None;
         let shown = UiShownPattern { view: view_on(tabs::ROLL, visit), ..shown };
         let has_note = shown.page(&self.session.document).note_place().note_under_cursor.is_some();
