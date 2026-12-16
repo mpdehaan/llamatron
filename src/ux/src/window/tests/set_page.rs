@@ -78,6 +78,27 @@ fn the_sets_page_shows_its_set_tab_with_save_and_save_as_then_its_song_tab() {
     assert!(page_buttons(&reader).is_empty(), "the set's buttons stand under the Set tab alone");
 }
 
+/// The set's page closed by the top bar's gear while the keys are on its Save button gives the keys to the page now
+/// shown, Arrange showing its cursor, as closing any page does.
+#[test]
+fn closing_the_sets_page_from_its_buttons_gives_the_keys_to_the_page_shown() {
+    let mut reader = UiDescriptionReader::new();
+    reader.send(choose(UiActionId::SetSettings));
+    let on_buttons = |reader: &UiDescriptionReader| {
+        reader.details().is_some_and(|details| details.button_cursor.is_some())
+    };
+    let most_downs = 50;
+    for _ in 0..most_downs {
+        if !on_buttons(&reader) {
+            reader.press(Key::Down);
+        }
+    }
+    assert!(on_buttons(&reader), "Down reaches the set's buttons");
+    reader.send(choose(UiActionId::SetSettings));
+    assert!(matches!(reader.page(), Some(UiPageDescription::Arrange(_))));
+    assert!(reader.cursor().is_some(), "Arrange shows its cursor, the keys on it");
+}
+
 /// Arrange's gear and the top bar's song each open the set's page on its Song tab: the choice of the current song,
 /// then its name, then its settings, every one the song's own page showed.
 #[test]

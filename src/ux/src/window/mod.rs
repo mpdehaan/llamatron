@@ -965,7 +965,7 @@ impl UiWindow {
     /// Open the set's page over the page shown; close it where it is the page shown.
     pub(crate) fn open_or_close_set_settings(&mut self) {
         if *self.page_address() == PageAddress::SetFile {
-            self.session.navigation.trail_mut().close();
+            self.session.navigation.close_page();
         } else {
             self.open_with_keys(PageAddress::SetFile);
         }
@@ -1372,7 +1372,7 @@ impl UiWindow {
             return;
         }
         if matches!(shown, PageAddress::Item { .. }) {
-            self.session.navigation.trail_mut().close();
+            self.session.navigation.close_page();
         }
         self.open(row);
     }
