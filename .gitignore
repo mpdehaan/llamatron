@@ -22,6 +22,9 @@ dist/
 tests/.cache/
 examples/**/*.wav
 .sample_profiles/
+# The user guide's screenshots, made from a record of the window by development/scripts/make_screenshots.sh and held
+# only by the website's gh-pages branch.
+docs/screenshots/
 # What cargo builds from the workspace's source.
 src/target/
 # Research reports, papers, manuals and scratch scripts, kept on this computer only, since they name makers and
